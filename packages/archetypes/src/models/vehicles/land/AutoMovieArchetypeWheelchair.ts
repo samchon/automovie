@@ -76,12 +76,12 @@ export namespace AutoMovieArchetypeWheelchair {
    * The affordance ids:
    *
    * - `seat`: the seat's front edge, facing forward.
-   * - `leftHandle`, `rightHandle`: the push handles behind the back.
+   * - `leftGrip`, `rightGrip`: the push handles behind the back.
    * - `leftArm`, `rightArm`: the armrests, pressed on to rise or held.
    * - `leftFootplate`, `rightFootplate`: the footplates.
    * - `leftSpin`, `rightSpin`: each rear wheel's roll about its axle, a positive
    *   travel rolling it forward.
-   * - `leftRim`, `rightRim`: the handrims, riding their wheels, where the chair has them.
+   * - `leftRimGrip`, `rightRimGrip`: the handrims, riding their wheels, where the chair has them.
    * - `leftCasterSwivel`, `rightCasterSwivel`: each front caster's turn about its
    *   upright pin, without a stop; at rest it trails the chair going
    *   forward.
@@ -109,16 +109,16 @@ export namespace AutoMovieArchetypeWheelchair {
     | "leftArmRelease"
     | "rightArmRelease"
     | "seat"
-    | "leftHandle"
-    | "rightHandle"
+    | "leftGrip"
+    | "rightGrip"
     | "leftArm"
     | "rightArm"
     | "leftFootplate"
     | "rightFootplate"
     | "leftSpin"
     | "rightSpin"
-    | "leftRim"
-    | "rightRim"
+    | "leftRimGrip"
+    | "rightRimGrip"
     | "leftCasterSwivel"
     | "rightCasterSwivel"
     | "leftCasterSpin"

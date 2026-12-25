@@ -110,7 +110,7 @@ export function createMouseArchetype(
       ],
       sites: touching([
         {
-          id: "padSurface",
+          id: "padTop",
           at: {
             part: "pad",
             align: { z: "min" },

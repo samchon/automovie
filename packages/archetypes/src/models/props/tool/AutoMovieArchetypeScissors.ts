@@ -18,7 +18,7 @@ export namespace AutoMovieArchetypeScissors {
    * half with the thumb ring turns about the pivot's `+Y` on the `pivot` hinge,
    * from closed at 0 to open at `opening` degrees. Both rings are open for a
    * finger. `fingerRing` is the handle the fingers hold, `thumbRing` the ring
-   * the thumb works; `cut` is the fixed blade's edge midway along it, where a
+   * the thumb works; `cutEdge` is the fixed blade's edge midway along it, where a
    * cut advances, and `tip` its point.
    *
    * @param params Source location, optional sizes and optional scene id.
@@ -44,11 +44,11 @@ export namespace AutoMovieArchetypeScissors {
    *   with `+Y` up and `+X` along `+Z`.
    * - `thumbRing`: the moving upper ring on `-X`, the handle the thumb works,
    *   framed like `fingerRing` and riding `pivot`.
-   * - `cut`: the fixed blade's edge midway along it, an unrotated socket where a
+   * - `cutEdge`: the fixed blade's edge midway along it, an unrotated socket where a
    *   cut advances.
    * - `tip`: the fixed blade's point, `blade` along `+Z`, an unrotated socket.
    */
-  export type Affordance = "pivot" | "fingerRing" | "thumbRing" | "cut" | "tip";
+  export type Affordance = "pivot" | "fingerRing" | "thumbRing" | "cutEdge" | "tip";
 
   /** The dimensions, as `ISize` explains them. */
   export type Dimension = keyof ISize;

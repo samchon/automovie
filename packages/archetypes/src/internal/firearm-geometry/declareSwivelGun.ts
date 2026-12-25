@@ -196,7 +196,7 @@ export function declareSwivelGun(
     ],
     sites: touching([
       {
-        id: "muzzle",
+        id: "mouth",
         at: {
           part: "tube",
           align: { y: "max" },

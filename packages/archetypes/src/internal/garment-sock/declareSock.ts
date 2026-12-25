@@ -46,8 +46,8 @@ export function declareSock(
     sites: [
       ...(
         [
-          ["cuffLeft", "left", "cuff"],
-          ["cuffRight", "right", "cuff"],
+          ["leftCuff", "left", "cuff"],
+          ["rightCuff", "right", "cuff"],
           ["heel", "left", "heel"],
           ["toe", "left", "toe"],
         ] as const
@@ -57,7 +57,7 @@ export function declareSock(
       ),
       {
         type: "socket",
-        id: "opening",
+        id: "mouth",
         depth: params.height,
         at: { type: "opening", opening: "cuff" },
       },

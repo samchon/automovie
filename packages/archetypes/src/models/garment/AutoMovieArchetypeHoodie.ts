@@ -111,10 +111,10 @@ export namespace AutoMovieArchetypeHoodie {
    * Hands find these sites:
    *
    * - `wear`, the hoodie from below;
-   * - `hoodCrown` and `hoodRimFront`, and `drawstringLeft` and
-   *   `drawstringRight` at the strings' free ends, or without strings at the
+   * - `hoodCrown` and `frontHoodEdge`, and `leftDrawstring` and
+   *   `rightDrawstring` at the strings' free ends, or without strings at the
    *   lower ends of the rim;
-   * - `kangarooPocketLeft`, `kangarooPocketRight`, `leftCuffEdge` and
+   * - `leftKangarooPocket`, `rightKangarooPocket`, `leftCuffEdge` and
    *   `rightCuffEdge`;
    * - with a zipper its slider `zip`.
    *

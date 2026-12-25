@@ -239,9 +239,8 @@ export function declareWoodenDummy(
       ...arms.map(
         ({
           name,
-
         }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeWoodenDummy.Affordance>, AutoMovieArchetypeWoodenDummy.Dimension> => ({
-          id: name,
+          id: name === "armLeft" ? "leftArm" : name === "armRight" ? "rightArm" : name,
           at: {
             part: name,
             axes: "model",

@@ -338,7 +338,7 @@ export function createDeskBoomMicArchetype(
         length: scaled(springs.lower.from, lowerArm),
       },
       {
-        id: "micClip",
+        id: "micMount",
         at: { part: "shockRing", axes: "model", facing: forward },
         rides: "headTilt",
       },

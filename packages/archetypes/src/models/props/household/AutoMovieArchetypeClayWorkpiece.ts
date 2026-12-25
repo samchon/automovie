@@ -59,8 +59,8 @@ export namespace AutoMovieArchetypeClayWorkpiece {
    * - `leftOuterWall`: the widest place of the outer wall on the `+X` side,
    *   facing `+X`.
    * - `rightOuterWall`: the same on the `-X` side, facing `-X`.
-   * - `innerFloor`: the floor of the hollow, facing `+Y`.
-   * - `innerRim`: the inner wall just below the rim on the `+X` side, facing
+   * - `inside`: the floor of the hollow, facing `+Y`.
+   * - `innerEdge`: the inner wall just below the rim on the `+X` side, facing
    *   `-X`.
    * - `rimTop`: the top of the rim on the `+X` side, facing `+Y`.
    */
@@ -68,8 +68,8 @@ export namespace AutoMovieArchetypeClayWorkpiece {
     | "mount"
     | "leftOuterWall"
     | "rightOuterWall"
-    | "innerFloor"
-    | "innerRim"
+    | "inside"
+    | "innerEdge"
     | "rimTop";
 
   /** Measurements of the clay, the same at every stage. */

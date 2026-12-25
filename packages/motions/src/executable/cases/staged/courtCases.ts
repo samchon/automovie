@@ -151,7 +151,7 @@ function ring(name: string, turns: Readonly<Record<AutoMovieBodySide, number>>):
     things: () => [placeModel({ declaration: AutoMovieArchetypeBasketballHoop.create({ location: here(), id: "hoop", mass: 10, basket: null }, 1), at: v(0, 1.5 - 3.05, RIM.behind), facing: 180, fixed: true })],
     does: () => SIDES.flatMap((side) => {
       const angle: number = 2 * Math.PI * turns[side];
-      const on = shifted(onPart("hoop", "rimOpening"), { x: RIM.ring * Math.cos(angle), z: RIM.ring * Math.sin(angle) }, turnedBy("y", 270 - 360 * turns[side]));
+      const on = shifted(onPart("hoop", "rimMouth"), { x: RIM.ring * Math.cos(angle), z: RIM.ring * Math.sin(angle) }, turnedBy("y", 270 - 360 * turns[side]));
       return [
         propAct.shapes(`the ${side} fingers close`, at(STAGE_START.id, 0.8), side, FINGERS.gripped, 0.2, null),
         ...propAct.steadies(`the ${side} hand hangs on`, side, BEGIN, barGrip.join(side, { on, radius: RIM.bar }), 0.6, null), seen.apart(on, `${side}Palm`, `the ${side} hand hangs on/contact`, { most: RIM.bar + 0.02 }),

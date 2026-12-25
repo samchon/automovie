@@ -41,16 +41,16 @@ export namespace AutoMovieArchetypeLeverMachine {
    * - `lever`: the swing of the arms, degrees from where the stack rests.
    * - `stack`: the rise of the selected plates, which follows `lever`.
    * - `seat`, `backRest`: the seat and the pad behind the back.
-   * - `leftHold`, `rightHold`: the handles beside the seat.
+   * - `leftSeatGrip`, `rightSeatGrip`: the handles beside the seat.
    * - `roller`: the padded roller between the arms, `+Y` toward the limb that moves
    *   it.
    * - `leftGrip`, `rightGrip`: the handles at the ends of the arms, `+Y` toward the
    *   palm that moves them.
-   * - `lapHold`: the roller over the thighs, `+Y` down on them.
+   * - `lapRest`: the roller over the thighs, `+Y` down on them.
    */
   export type Affordance =
     | MachineSeatAffordance
-    | "lever" | "stack" | "roller" | "leftGrip" | "rightGrip" | "lapHold";
+    | "lever" | "stack" | "roller" | "leftGrip" | "rightGrip" | "lapRest";
 
   /**
    * Every dimension, described at the parameters. `backRise` follows from the

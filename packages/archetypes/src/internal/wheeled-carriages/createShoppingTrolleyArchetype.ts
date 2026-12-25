@@ -248,7 +248,7 @@ function declareTrolley(free: boolean): ICartForm {
         length: handleSpacing,
       },
       ...CART_SIDES.map(({ side, sign }) => ({
-        id: `${side}Handle` as const,
+        id: `${side}Grip` as const,
         symmetry: "round" as const,
         at: placeCart(scaled(sign / 4, handleSpacing), handleHeight, bar),
         aperture: gripDiameter,

@@ -214,7 +214,7 @@ export function createHammockArchetype(
                 {
                   at: 1,
                   shape: cloth(laden),
-                  sites: [{ site: "bed", at: { part: null, offset: { y: bed(laden) } } }],
+                  sites: [{ site: "top", at: { part: null, offset: { y: bed(laden) } } }],
                 },
               ],
             },
@@ -247,7 +247,7 @@ export function createHammockArchetype(
     ],
     sites: touching([
       {
-        id: "bed",
+        id: "top",
         at: {
           part: "cloth",
           offset: { y: bed(sag) },

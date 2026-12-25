@@ -17,7 +17,7 @@ export namespace AutoMovieArchetypeTrampoline {
    * A trampoline: a bed hung by springs inside a frame on legs.
    *
    * It stands on the floor with the middle of the bed over the origin, the bed's
-   * length along `Z`. `bed` is the bed's middle at rest, `+Y` up: a jumper
+   * length along `Z`. `top` is the bed's middle at rest, `+Y` up: a jumper
    * bounces anywhere on it.
    *
    * With its `cloth` measured the bed is a limp sheet, fast along its edges, that gives
@@ -41,12 +41,12 @@ export namespace AutoMovieArchetypeTrampoline {
   /**
    * The affordance ids:
    *
-   * - `bed`: the bed's middle at rest, `+Y` up.
+   * - `top`: the bed's middle at rest, `+Y` up.
    * - `dip`: without a `cloth`, how far the bed lies below its place at rest, metres.
-   * - `hemLeft`, `hemRight`, `hemFront`, `hemBack`: with a `cloth`, the edges at `+X`,
+   * - `leftHemEdge`, `rightHemEdge`, `frontHemEdge`, `backHemEdge`: with a `cloth`, the edges at `+X`,
    *   `-X`, `+Z` and `-Z` along which it is fast.
    */
-  export type Affordance = "bed" | "dip" | "hemLeft" | "hemRight" | "hemFront" | "hemBack";
+  export type Affordance = "top" | "dip" | "leftHemEdge" | "rightHemEdge" | "frontHemEdge" | "backHemEdge";
 
   /**
    * The free dimensions, metres unless stated:
@@ -83,7 +83,7 @@ export namespace AutoMovieArchetypeTrampoline {
   /**
    * The parts that have a color of their own:
    *
-   * - `bed`, `springs`: each its own.
+   * - `top`, `springs`: each its own.
    * - `frame`: the rails and the legs.
    */
   export type Colored = "springs" | "bed" | "frame";

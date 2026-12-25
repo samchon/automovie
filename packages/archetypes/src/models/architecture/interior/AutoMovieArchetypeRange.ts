@@ -54,7 +54,7 @@ export namespace AutoMovieArchetypeRange {
    *   turns toward `-X`.
    * - `ovenDoor`: the oven door's hinge along its lower front edge, `+Y` along
    *   `+X` and `+X` up the leaf. It drops toward `+Z` by the build's `swing`.
-   * - `ovenHandle`: the door's bar at its middle, a handle a hand pulls in a
+   * - `ovenGrip`: the door's bar at its middle, a handle a hand pulls in a
    *   power grip, `+X` along the bar and `+Y` along `+Z`; it rides `ovenDoor`.
    * - `oven`: the oven's room, a cavity framed at the middle of its floor.
    * - `rack`: the oven's rack at its centre, an unrotated stack-top.
@@ -63,7 +63,7 @@ export namespace AutoMovieArchetypeRange {
     | "top"
     | "oven"
     | "ovenDoor"
-    | "ovenHandle"
+    | "ovenGrip"
     | "rack"
     | `knob${number}`
     | `zone${number}`;

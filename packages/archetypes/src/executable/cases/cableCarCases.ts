@@ -21,7 +21,7 @@ export const cableCarCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => cableCar(),
     promises: [
       MASS_PROMISE,
-      facingPromise("floor", "y", 0),
+      facingPromise("inside", "y", 0),
       spanPromise("z", "cabinLength", ["roof"]),
       {
         name: "the cabin hangs its hanger under the cable",
@@ -61,7 +61,7 @@ export const cableCarCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "frontSeat" },
           along: "z",
         },
-        equals: { read: { type: "size", site: "floor", of: "depth" } },
+        equals: { read: { type: "size", site: "inside", of: "depth" } },
       },
     ],
   },
@@ -128,7 +128,7 @@ export const cableCarCases: Readonly<Record<string, IArchetypeCase>> = {
     state: travelEndState({ hanger: "travel", frontDoor: "travel" }),
     promises: [
       MASS_PROMISE,
-      facingPromise("floor", "y", 30),
+      facingPromise("inside", "y", 30),
       spanPromise("x", "cabinWidth", ["roof"]),
       {
         name: "the grip is as long as its author drew it",
@@ -137,7 +137,7 @@ export const cableCarCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "a passenger stands between the benches",
-        read: { type: "size", site: "floor", of: "depth" },
+        read: { type: "size", site: "inside", of: "depth" },
         equals: 0.84,
       },
     ],

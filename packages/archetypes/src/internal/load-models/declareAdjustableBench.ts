@@ -318,8 +318,8 @@ export function declareAdjustableBench(
       sitting({ id: "seat", at: { part: "seat-pad", align: { y: "max", z: "max" } }, width, depth: seat }),
       { id: "edge", at: { part: "back-pad", align: { x: "max", y: "max" } }, depth: back },
       ...([
-        { id: "headLeft", side: 1 },
-        { id: "headRight", side: -1 },
+        { id: "leftHeadGrip", side: 1 },
+        { id: "rightHeadGrip", side: -1 },
       ] as const).map(({ id, side }): Site => ({
         id,
         symmetry: "none",
@@ -335,7 +335,7 @@ export function declareAdjustableBench(
       ...(held
         ? [
             {
-              id: "legHold",
+              id: "legRest",
               symmetry: "round",
               materialPart: "roller",
               at: {

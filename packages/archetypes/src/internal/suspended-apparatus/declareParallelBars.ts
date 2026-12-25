@@ -37,8 +37,8 @@ export function declareParallelBars(
   const posts = quantity<Dimension>("posts");
   const girder = quantity<Dimension>("girder");
   const sides = [
-    { name: "left", bar: "barLeft", side: 1 },
-    { name: "right", bar: "barRight", side: -1 },
+    { name: "left", bar: "barLeft", site: "leftGrip", side: 1 },
+    { name: "right", bar: "barRight", site: "rightGrip", side: -1 },
   ] as const;
   const ends = [
     { name: "front", ahead: 1 },
@@ -140,8 +140,8 @@ export function declareParallelBars(
             child: { part: `crossbar-${name}`, align: { y: "min" } },
           }))),
     ],
-    sites: touching(sides.map(({ name, bar }) => ({
-      id: bar,
+    sites: touching(sides.map(({ name, site }) => ({
+      id: site,
       symmetry: form.oval ? "half" : "round",
       at: {
         part: `bar-${name}`,

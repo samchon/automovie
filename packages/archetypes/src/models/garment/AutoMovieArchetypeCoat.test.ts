@@ -51,9 +51,9 @@ const KINDS: readonly AutoMovieArchetypeCoat.IParams[] = [
 
 /** The places every coat gives a hand, besides its lapels. */
 const SITES: readonly string[] = [
-  "collarBack", "collarLeft", "collarRight", "frontEdgeLeft", "frontEdgeRight",
-  "hemCenterBack", "hemLeft", "hemRight", "leftCuffEdge", "leftSleeveOpening",
-  "pocketLeft", "pocketRight", "rightCuffEdge", "rightSleeveOpening", "wear",
+  "backCollar", "leftCollar", "rightCollar", "frontLeftEdge", "frontRightEdge",
+  "backHem", "leftHem", "rightHem", "leftCuffEdge", "leftSleeveMouth",
+  "leftPocket", "rightPocket", "rightCuffEdge", "rightSleeveMouth", "wear",
   ...TORSO.stations.map((_, i) => `button${i}`),
 ];
 
@@ -71,7 +71,7 @@ describe("AutoMovieArchetypeCoat", (): void => {
   it.each(KINDS.map((params) => [params.kind, params] as const))(
     "cuts a %s and names where hands take it",
     (kind, params): void => {
-      const lapels = kind === "casualJacket" ? ["topButton"] : ["lapelLeft", "lapelRight"];
+      const lapels = kind === "casualJacket" ? ["topButton"] : ["leftLapel", "rightLapel"];
       assert.deepEqual(sites(params), [...SITES, ...lapels].sort());
     },
   );
@@ -133,7 +133,7 @@ describe("AutoMovieArchetypeCoat", (): void => {
 
   it("holds a belt at a loop on each back and closes it in front", (): void => {
     const params: AutoMovieArchetypeCoat.IParams = { ...KINDS[2]!, belt: BELT };
-    assert.deepEqual(sites(params), [...SITES, "lapelLeft", "lapelRight", "beltLeft", "beltRight"].sort());
+    assert.deepEqual(sites(params), [...SITES, "leftLapel", "rightLapel", "leftBelt", "rightBelt"].sort());
     const result = cut(params);
     assert.ok(result.success);
     const { closures, topology, pattern: { panels } } = result.value;
@@ -146,9 +146,9 @@ describe("AutoMovieArchetypeCoat", (): void => {
     const beltOf = ({ solids }: typeof result.value) => solids!.filter(({ id }) => id.startsWith("belt")).map(({ id, mass }) => [id, mass]);
     // Absent: default metal buckle frame; null: tied belt without buckle; stated: author's buckle.
     assert.equal(beltOf(result.value).length, 1);
-    assert.equal(beltOf(result.value)[0]![0], "beltLeft");
+    assert.equal(beltOf(result.value)[0]![0], "leftBelt");
     assert.ok(Number(beltOf(result.value)[0]![1]) > 0);
-    assert.deepEqual([beltOf(tied.value), beltOf(buckled.value)], [[], [["beltLeft", 0.03]]]);
+    assert.deepEqual([beltOf(tied.value), beltOf(buckled.value)], [[], [["leftBelt", 0.03]]]);
     assert.deepEqual(overlays.map(({ id, panel, side }) => [id, panel, side]),
       [["left.loop", "left.back", "outer"], ["right.loop", "right.back", "outer"]]);
     for (const { points } of overlays) {

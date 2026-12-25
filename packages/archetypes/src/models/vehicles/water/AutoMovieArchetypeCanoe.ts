@@ -48,7 +48,7 @@ export namespace AutoMovieArchetypeCanoe {
   /**
    * The boats' shared affordance ids, documented on
    * `AutoMovieArchetypeBoat.Affordance`. This producer builds `bow`, `stern`,
-   * `floor`, `gunwale`, and the bow and stern seats `thwart0` and `thwart1`.
+   * `inside`, `gunwale`, and the bow and stern seats `thwart0` and `thwart1`.
    */
   export type Affordance = AutoMovieArchetypeBoat.Affordance;
 

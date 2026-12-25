@@ -152,7 +152,7 @@ export function createSeatbeltTongueArchetype(
         },
       },
       {
-        id: "slot",
+        id: "mouth",
         at: {
           part: null,
           offset: {

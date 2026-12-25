@@ -456,7 +456,7 @@ export namespace AutoMovieArchetypeEnvironment {
    * exports `stops/<stop>` at the sill, `stops/<stop>/approach` at the landing's
    * outer edge and `stops/<stop>/call` on the fixed button. The cab, prop
    * `<lift>/cab`, and each landing, prop `<lift>/stops/<stop>/landing`, carry a
-   * `floor` and an aperture-width `sill` surface, where `<lift>` is the placed
+   * `inside` and an aperture-width `sillEdge` surface, where `<lift>` is the placed
    * entry's scoped id.
    *
    * The connector `travel` joins the neighbouring stops. The joints of each stop's

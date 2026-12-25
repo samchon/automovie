@@ -65,7 +65,7 @@ export function declareStretcher(
     sum(scaled(0.5 * sign, length), scaled(sign, handleLength));
   const corners = POLES.flatMap((pole) =>
     ENDS.map((end) => ({
-      id: `${pole.side}${end.end}Handle` as const,
+      id: `${pole.side}${end.end}Grip` as const,
       x: scaled(0.5 * pole.sign, width),
       // A grip runs along its pole from this end.
       gripZ:
@@ -205,7 +205,7 @@ export function declareStretcher(
                   shape: slung(1),
                   sites: [
                     {
-                      site: "bedSurface",
+                      site: "top",
                       at: {
                         part: null,
                         offset: { y: difference<Dimension>(sum(canvasLow, thickness), sag) },
@@ -231,8 +231,8 @@ export function declareStretcher(
             ],
           }),
       symmetries: sidesAlike([
-        ["leftHeadHandle", "rightHeadHandle"],
-        ["leftFootHandle", "rightFootHandle"],
+        ["leftHeadGrip", "rightHeadGrip"],
+        ["leftFootGrip", "rightFootGrip"],
       ]),
     },
     sites: touching([
@@ -249,7 +249,7 @@ export function declareStretcher(
         length: scaled(build.gripLength, handleLength),
       })),
       {
-        id: "bedSurface",
+        id: "top",
         at: {
           part: "canvas",
           align: { y: "max" },

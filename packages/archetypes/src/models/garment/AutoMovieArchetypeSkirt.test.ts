@@ -93,7 +93,7 @@ describe("AutoMovieArchetypeSkirt refusals", (): void => {
   });
 
   it("names where hands take the waistband, the hem and the pockets it has", (): void => {
-    const plain: string[] = ["hemLeft", "hemRight", "waistbandFront"];
+    const plain: string[] = ["leftHem", "rightHem", "frontWaistband"];
     const sites = (pockets?: AutoMovieArchetypeSkirt.IPockets): string[] => {
       const cut = cutGarment(AutoMovieArchetypeSkirt.draft(undefined, draft({ pockets, allowances: { seam: 0.01, hem: 0, waist: 0.01 } })));
       assert.ok(cut.success, JSON.stringify(cut));
@@ -102,7 +102,7 @@ describe("AutoMovieArchetypeSkirt refusals", (): void => {
     assert.deepEqual(sites(), plain);
     assert.deepEqual(
       sites({ front: 0.15, back: 0.12 }),
-      [...plain, "pocketBackLeft", "pocketBackRight", "pocketFrontLeft", "pocketFrontRight"].sort(),
+      [...plain, "backLeftPocket", "backRightPocket", "frontLeftPocket", "frontRightPocket"].sort(),
     );
   });
 

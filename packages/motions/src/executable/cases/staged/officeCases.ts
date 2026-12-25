@@ -274,9 +274,9 @@ function reading(): readonly IStagedCase[] {
       does: () => [
         inHand.pinched("paper", { side: "left", site: "grip" }), propAct.shapes("holds", STAGE_START, "left", FINGERS.pinched, 0.2, null), ...raises("paper", "reads/key3"),
         scans(1.1, 1, 2.6), propAct.shapes("pinches", at(STAGE_START.id, 1.9), "right", FINGERS.pinched, 0.5, at("snaps/end")),
-        propAct.drives({ id: "snaps", from: at(STAGE_START.id, 1.9), join: worked(gripOf({ on: onPart("paper", "fold-edge"), hold: LEAF })), joint: ["paper", "fold"], arrives: 0.5, values: [[40, 0.18], [0, 0.14]], lasts: 0.05 }),
+        propAct.drives({ id: "snaps", from: at(STAGE_START.id, 1.9), join: worked(gripOf({ on: onPart("paper", "foldEdge"), hold: LEAF })), joint: ["paper", "fold"], arrives: 0.5, values: [[40, 0.18], [0, 0.14]], lasts: 0.05 }),
         propAct.home(at("snaps/end"), "right", 0.4), propAct.home(at("raises/end"), "left"),
-        seen.moved(onPart("paper", "fold-edge"), "snaps/contact", "snaps/value0", { least: 0.02 }), seen.moved(onPart("paper", "fold-edge"), "snaps/contact", "snaps/value1", { most: 0.002 }),
+        seen.moved(onPart("paper", "foldEdge"), "snaps/contact", "snaps/value0", { least: 0.02 }), seen.moved(onPart("paper", "foldEdge"), "snaps/contact", "snaps/value1", { most: 0.002 }),
       ],
     }),
     companyCase("office-read-document", {

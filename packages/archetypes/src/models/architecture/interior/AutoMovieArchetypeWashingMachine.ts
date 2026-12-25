@@ -50,7 +50,7 @@ export namespace AutoMovieArchetypeWashingMachine {
    *   `+Y` the vertical axis and its `+X` along the door toward `+X`. It opens
    *   toward `+Z` by the build's `swing`, 160 degrees where none is stated, and
    *   carries the door ring and its handle.
-   * - `doorHandle`: an upright bar near the door's free `+X` edge, a handle
+   * - `doorGrip`: an upright bar near the door's free `+X` edge, a handle
    *   one hand pulls in a power grip; any turn about it is the
    *   same grasp. Its frame has `+X` up the bar and `+Y` along `+Z`, and rides
    *   the door.
@@ -62,7 +62,7 @@ export namespace AutoMovieArchetypeWashingMachine {
    * - `drumAperture`: the loading porthole in the body's front plane behind the
    *   door, an aperture twice `lipRadius` wide and tall centred on the door's axis,
    *   its `+Y` pointing out along `+Z`.
-   * - `loadOpening`: the porthole's centre in that plane, an unrotated socket
+   * - `loadMouth`: the porthole's centre in that plane, an unrotated socket
    *   where a load first passes in.
    * - `drumEntry`: the drum's front behind the rubber lip, on the same axis,
    *   an unrotated socket.
@@ -74,10 +74,10 @@ export namespace AutoMovieArchetypeWashingMachine {
   export type Affordance =
     | "dial"
     | "door"
-    | "doorHandle"
+    | "doorGrip"
     | "drum"
     | "drumAperture"
-    | "loadOpening"
+    | "loadMouth"
     | "drumEntry"
     | "drumSeat"
     | "top";

@@ -83,7 +83,7 @@ describe("AutoMovieArchetypeFood", (): void => {
     assert.ok(Math.abs(torn.low) <= 1e-12 && Math.abs(torn.high - ACCESSORY_INPUTS.food.bread.length / 2) <= 1e-12);
     assert.ok(Math.abs(archetypeExtent(reader, "y").high - ACCESSORY_INPUTS.food.bread.height) <= 1e-12);
     assert.ok(Math.abs(archetypeExtent(reader, "z").size - ACCESSORY_INPUTS.food.bread.width) <= 1e-12);
-    const hold = publication.model.affordances.find(({ id }) => id === "hold");
+    const hold = publication.model.affordances.find(({ id }) => id === "supportGrip");
     const tear = publication.model.affordances.find(({ id }) => id === "tear");
     const bite = publication.model.affordances.find(({ id }) => id === "bite");
     assert.ok(hold !== undefined && tear !== undefined && bite !== undefined);
@@ -323,7 +323,7 @@ describe("AutoMovieArchetypeFood", (): void => {
       const half = archetypeExtent(loaf.reader, "x", ["half"]);
       const torn = archetypeExtent(loaf.reader, "x", ["torn"]);
       const hold = loaf.publication.model.affordances.find(
-        ({ id }) => id === "hold",
+        ({ id }) => id === "supportGrip",
       )!;
       const tear = loaf.publication.model.affordances.find(
         ({ id }) => id === "tear",

@@ -14,7 +14,7 @@ export const bicycleCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the grips lie the reach ahead of the saddle's front",
         read: {
           type: "distance",
-          from: { site: "saddle" },
+          from: { site: "seat" },
           to: { site: "leftGrip" },
           along: "z",
         },
@@ -24,7 +24,7 @@ export const bicycleCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the grips are level with the saddle's top",
         read: {
           type: "distance",
-          from: { site: "saddle" },
+          from: { site: "seat" },
           to: { site: "leftGrip" },
           along: "y",
         },

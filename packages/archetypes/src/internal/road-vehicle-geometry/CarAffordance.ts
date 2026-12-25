@@ -5,15 +5,15 @@
  * - `driverDoor`, `passengerDoor`, and on a sedan, a hatchback and a pickup
  *   `rearLeftDoor`, `rearRightDoor`: the side doors' hinges at their front
  *   edges; a positive travel swings a door outward.
- * - `driverDoorHandle`, `passengerDoorHandle`, `rearLeftDoorHandle`,
- *   `rearRightDoorHandle`: the outside handles, each riding its door.
+ * - `driverDoorGrip`, `passengerDoorGrip`, `rearLeftDoorGrip`,
+ *   `rearRightDoorGrip`: the outside handles, each riding its door.
  * - `driverAperture`, `passengerAperture`, `rearLeftAperture`,
  *   `rearRightAperture`: the door openings, passed through into the car.
- * - `rearLeftSill`, `rearRightSill`: the bounded floor strip at each rear
+ * - `rearLeftSillEdge`, `rearRightSillEdge`: the bounded floor strip at each rear
  *   opening.
  * - `driverWindow`, `passengerWindow`, `rearLeftWindow`, `rearRightWindow`: each
  *   door's glass, sliding down into it, riding the door; and
- *   `driverWindowOpening` and the rest, the opening above the glass, its
+ *   `driverWindowMouth` and the rest, the opening above the glass, its
  *   threshold riding the glass's top edge, clear to `height` with the glass
  *   fully down.
  * - `driverSeat`, `passengerSeat`, and except in a van `rearSeat`: the seats,
@@ -57,9 +57,9 @@
  * - `cargoLeftDoor`, `cargoRightDoor`: a van's two rear doors, meeting at the
  *   middle. Each pivots at the outer edge of its inner face and swings
  *   outward through 180 degrees.
- * - `cargoLeftDoorHandle`, `cargoRightDoorHandle`: their outside handles near
+ * - `cargoLeftDoorGrip`, `cargoRightDoorGrip`: their outside handles near
  *   the middle, each riding its door.
- * - `tailgate`, `bed`: a pickup's tailgate, a positive travel lowering it, and
+ * - `tailgate`, `inside`: a pickup's tailgate, a positive travel lowering it, and
  *   the bed's floor.
  * - `tailgateGrip`: a hook grip on the middle of the pickup tailgate's top edge
  *   on its outer face, `+Y` back toward the opener and `+X` along the edge,
@@ -98,7 +98,7 @@
  *   the door, pulled into the cabin by the fingers behind it, riding the door.
  * - Per seat `...SeatbeltAnchor`, the guide on the body beside it,
  *   `...SeatbeltLowerAnchor`, the webbing's fixed end by the floor,
- *   `...SeatbeltTongue`, the place below the guide where the `slot` of an
+ *   `...SeatbeltTongue`, the place below the guide where the `mouth` of an
  *   `AutoMovieArchetypeSeatbeltTongue` rests, `...SeatbeltBuckle`, the mouth at
  *   the seat's other edge that takes its `tip`, and `...SeatbeltRelease`, the
  *   button beside the mouth; the rear bench has a left and a right belt, and a
@@ -152,24 +152,24 @@ export type CarAffordance =
   | "passengerDoor"
   | "rearLeftDoor"
   | "rearRightDoor"
-  | "driverDoorHandle"
-  | "passengerDoorHandle"
-  | "rearLeftDoorHandle"
-  | "rearRightDoorHandle"
+  | "driverDoorGrip"
+  | "passengerDoorGrip"
+  | "rearLeftDoorGrip"
+  | "rearRightDoorGrip"
   | "driverAperture"
   | "passengerAperture"
   | "rearLeftAperture"
   | "rearRightAperture"
-  | "rearLeftSill"
-  | "rearRightSill"
+  | "rearLeftSillEdge"
+  | "rearRightSillEdge"
   | "driverWindow"
   | "passengerWindow"
   | "rearLeftWindow"
   | "rearRightWindow"
-  | "driverWindowOpening"
-  | "passengerWindowOpening"
-  | "rearLeftWindowOpening"
-  | "rearRightWindowOpening"
+  | "driverWindowMouth"
+  | "passengerWindowMouth"
+  | "rearLeftWindowMouth"
+  | "rearRightWindowMouth"
   | "driverSeat"
   | "passengerSeat"
   | "rearSeat"
@@ -204,8 +204,8 @@ export type CarAffordance =
   | "cargo"
   | "cargoLeftDoor"
   | "cargoRightDoor"
-  | "cargoLeftDoorHandle"
-  | "cargoRightDoorHandle"
+  | "cargoLeftDoorGrip"
+  | "cargoRightDoorGrip"
   | "tailgate"
   | "tailgateGrip"
-  | "bed";
+  | "inside";

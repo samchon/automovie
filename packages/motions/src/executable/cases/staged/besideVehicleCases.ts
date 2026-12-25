@@ -83,7 +83,7 @@ function wheeled(): IStagedCase {
         AutoMovieMotionContact.hold({
           ...barGrip.join("right", { on: onPart("bicycle", "leftGrip"), radius: GRIP }), id: "holds the grip", location: here(), from: BEGIN, arrives: CLOSES, lasts: null, stance: UNSTATED,
         }),
-        seen.past(onPart("a"), onPart("bicycle", "saddle"), AXES.left, ["holds the grip/contact", null], { least: limbs.metre(0.3) }),
+        seen.past(onPart("a"), onPart("bicycle", "seat"), AXES.left, ["holds the grip/contact", null], { least: limbs.metre(0.3) }),
       ];
     },
   });

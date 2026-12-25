@@ -267,7 +267,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
       }),
     promises: [
       // The blade hangs below the head it rests on.
-      tops("handle", "length"),
+      tops("crankGrip", "length"),
       spans("x", "width", ["tines"]),
     ],
   },
@@ -296,17 +296,17 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
       spans("y", "length"),
       spans("x", "width", ["head"]),
       spans("y", "thickness", ["tines"]),
-      spans("x", "handleDiameter", ["handle"]),
+      spans("x", "handleDiameter", ["crankGrip"]),
     ],
   },
   "workshop-hoe-of-its-author": {
     create: () => ownHoe({}),
     promises: [
       RESTING,
-      tops("handle", "length"),
+      tops("crankGrip", "length"),
       tops("head", "bladeHeight"),
       spans("z", "reach", ["tines"]),
-      spans("x", "handleDiameter", ["handle"]),
+      spans("x", "handleDiameter", ["crankGrip"]),
     ],
   },
   "workshop-mop-of-its-author-turned-to-its-ends": {
@@ -954,13 +954,13 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
       spans("y", "reelHeight", ["reel"]),
       {
         name: "the knob has turned level with its hub",
-        read: { type: "distance", from: { site: "crank" }, to: { site: "handle" }, along: "y" },
+        read: { type: "distance", from: { site: "crank" }, to: { site: "crankGrip" }, along: "y" },
         equals: 0,
         within: 1e-9,
       },
       {
         name: "the knob stands the crank's radius ahead of its hub",
-        read: { type: "distance", from: { site: "crank" }, to: { site: "handle" }, along: "z" },
+        read: { type: "distance", from: { site: "crank" }, to: { site: "crankGrip" }, along: "z" },
         equals: { read: { type: "dimension", id: "crank" } },
         within: 1e-9,
       },

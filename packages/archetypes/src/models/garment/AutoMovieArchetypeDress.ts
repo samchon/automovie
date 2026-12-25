@@ -171,7 +171,7 @@ export namespace AutoMovieArchetypeDress {
    *
    * A support places the dress by the point midway between its shoulder tips.
    *
-   * Hands find `wear` at the skirt hem, `hemLeft` and `hemRight`, bodice cuff sites
+   * Hands find `wear` at the skirt hem, `leftHem` and `rightHem`, bodice cuff sites
    * (`leftCuffEdge`, `rightCuffEdge`, plus `leftCuffButton` and `rightCuffButton` on open
    * sleeved bodices) or `leftArmhole` and `rightArmhole` when sleeveless, `button0` and so
    * on when `bodice.closed` is false, any collar and pocket sites, and `zipPull` with its

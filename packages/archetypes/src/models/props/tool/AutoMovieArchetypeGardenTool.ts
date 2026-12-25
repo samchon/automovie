@@ -61,7 +61,7 @@ export namespace AutoMovieArchetypeGardenTool {
    * - `lowerGrip`: the shears' fixed grip on the `+X` side, facing out.
    * - `upperGrip`: the shears' turning grip on the `-X` side, facing out.
    * - `blade`: the tip of the shears' turning blade, facing `+Z`.
-   * - `cut`: where the shears' blades close on a stem that stands along `+Y`.
+   * - `cutEdge`: where the shears' blades close on a stem that stands along `+Y`.
    * - `pot`: the wall of a nursery pot, a round power grip.
    * - `potInside`: the room inside an empty pot.
    * - `stem`: a seedling's stem, a round precision grip below its leaves.
@@ -75,7 +75,7 @@ export namespace AutoMovieArchetypeGardenTool {
     | "lowerGrip"
     | "upperGrip"
     | "blade"
-    | "cut"
+    | "cutEdge"
     | "pot"
     | "potInside"
     | "stem"

@@ -29,8 +29,8 @@ export const markAndDoseCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       MASS_PROMISE,
       RESTING_PROMISE,
-      facingPromise("point", "y", 0),
-      ...placedAt("point", { x: 0, y: dart.length, z: 0 }),
+      facingPromise("tip", "y", 0),
+      ...placedAt("tip", { x: 0, y: dart.length, z: 0 }),
       ...placedAt("grip", {
         y: dart.length - dart.pointLength - dart.barrelLength / 2,
       }),

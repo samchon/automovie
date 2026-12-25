@@ -49,7 +49,7 @@ export namespace AutoMovieArchetypeCart {
    * The carrier stands on the floor with its front toward `+Z`. A trolley and a
    * wheelbarrow are pushed from behind at `-Z`: a trolley by the one `grip`
    * bar across its back, a wheelbarrow lifted and pushed by its two handles,
-   * `leftHandle` on `+X`; `load` is the floor of the basket or the tray. A
+   * `leftGrip` on `+X`; `load` is the floor of the basket or the tray. A
    * drawn kind's (rear) axle runs along `X` under the origin, and its
    * `coupling` is where it is drawn from, ahead along `+Z`: a cart's shafts at
    * the animal's tugs, a rickshaw's shafts at the runner's hands, a chariot's, a
@@ -338,19 +338,19 @@ export namespace AutoMovieArchetypeCart {
    * The affordance ids; a kind lacks the ids of the parts it does not have:
    *
    * - `grip`: a trolley's push bar.
-   * - `leftHandle`, `rightHandle`: the trolley's hand stations on its bar or the
+   * - `leftGrip`, `rightGrip`: the trolley's hand stations on its bar or the
    *   wheelbarrow's handgrips on `+X` and `-X`.
    * - `load`: the floor of a trolley's basket, a wheelbarrow's tray or a limber's
    *   chest.
    * - `coupling`: where a drawn kind is drawn from: the middle between a cart's
    *   shafts at the animal's tugs or a rickshaw's at the runner's hands, or the
    *   end of a chariot's, limber's, wagon's or carriage's pole.
-   * - `leftShaft`, `rightShaft`: a rickshaw's shafts where the runner's hands
+   * - `leftGrip`, `rightGrip`: a rickshaw's shafts where the runner's hands
    *   hold them, on `+X` and `-X`.
    * - `seat`: a cart's, rickshaw's or carriage's inside seat, or a limber
    *   chest's lid the gunners ride on, facing forward.
    * - `footboard`: where the feet rest ahead of a cart's or rickshaw's seat.
-   * - `floor`: a chariot's floor, where its crew stands.
+   * - `inside`: a chariot's floor, where its crew stands.
    * - `edge`: the top of a chariot's front siding, held by its crew.
    * - `chest`: a limber chest's lid on its hinge at its rear edge; a positive
    *   travel lifts its front.
@@ -374,7 +374,7 @@ export namespace AutoMovieArchetypeCart {
    * - `frontLeftSpin`, `frontRightSpin`, `rearLeftSpin`, `rearRightSpin`: a
    *   four-wheeled kind's road wheels' roll, the front pair riding
    *   `frontAxle`, or a trolley's castor wheels' roll.
-   * - `bed`: a wagon body's floor, inside.
+   * - `inside`: a wagon body's floor, inside.
    * - `box`: a carriage's box seat at its front, facing forward.
    * - `leftLineGrip`, `rightLineGrip`: where the driving lines are held: a
    *   cart's behind the terrets, `+X` forward along the line, a carriage's
@@ -387,15 +387,15 @@ export namespace AutoMovieArchetypeCart {
    */
   export type Affordance =
     | "grip"
-    | "leftHandle"
-    | "rightHandle"
+    | "leftGrip"
+    | "rightGrip"
     | "load"
     | "coupling"
-    | "leftShaft"
-    | "rightShaft"
+    | "leftGrip"
+    | "rightGrip"
     | "seat"
     | "footboard"
-    | "floor"
+    | "inside"
     | "edge"
     | "chest"
     | "pintle"
@@ -412,7 +412,7 @@ export namespace AutoMovieArchetypeCart {
     | "frontRightSpin"
     | "rearLeftSpin"
     | "rearRightSpin"
-    | "bed"
+    | "inside"
     | "box"
     | "leftDoor"
     | "rightDoor"
@@ -428,15 +428,15 @@ export namespace AutoMovieArchetypeCart {
   /** Every affordance id, for a caller that reads an id at run time. */
   export const AFFORDANCES: readonly Affordance[] = [
     "grip",
-    "leftHandle",
-    "rightHandle",
+    "leftGrip",
+    "rightGrip",
     "load",
     "coupling",
-    "leftShaft",
-    "rightShaft",
+    "leftGrip",
+    "rightGrip",
     "seat",
     "footboard",
-    "floor",
+    "inside",
     "edge",
     "chest",
     "pintle",
@@ -453,7 +453,7 @@ export namespace AutoMovieArchetypeCart {
     "frontRightSpin",
     "rearLeftSpin",
     "rearRightSpin",
-    "bed",
+    "inside",
     "box",
     "leftDoor",
     "rightDoor",
@@ -879,7 +879,7 @@ export namespace AutoMovieArchetypeCart {
    * What stands on the axles:
    *
    * - `bench`: a seat over the only or hind axle with a floor for the feet ahead of it.
-   * - `bed`: an open body of boards to load.
+   * - `inside`: an open body of boards to load.
    * - `chest`: a frame with a chest over the axle, whose lid is sat on.
    * - `platform`: a floor to stand on ahead of the axle, within a siding.
    *

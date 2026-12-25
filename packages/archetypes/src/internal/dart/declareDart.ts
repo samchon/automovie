@@ -89,7 +89,7 @@ export function declareDart(
         aperture: diameter,
         length: barrel,
       },
-      { id: "point", at: { part: "needle", align: { y: "max" } } },
+      { id: "tip", at: { part: "needle", align: { y: "max" } } },
       {
         id: "tail",
         at: {

@@ -251,7 +251,7 @@ export function declareShowcase(
         length,
       },
       {
-        id: "deck",
+        id: "inside",
         at: { part: "base", align: { y: "max" } },
         width: clear,
         depth: difference(depth, scaled(2, post)),

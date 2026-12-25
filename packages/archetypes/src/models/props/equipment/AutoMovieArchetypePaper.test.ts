@@ -64,7 +64,7 @@ describe("AutoMovieArchetypePaper", (): void => {
       assert.ok(Math.abs(frame.translation.y - 0.001 * (index + 1)) <= 1e-12, `crease ${index} between its layers`);
     });
     assert.equal(stationerySite(map.model, "face").rides, "fold-3");
-    assert.equal(stationerySite(map.model, "fold-edge").rides, "fold-3");
+    assert.equal(stationerySite(map.model, "foldEdge").rides, "fold-3");
     const open = { fold: [180], "fold-2": [180], "fold-3": [180] };
     assert.ok(Math.abs(archetypeExtent(map.reader, "x", undefined, open).size - 0.36) <= 1e-9, "four panels in a row");
   });

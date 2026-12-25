@@ -90,7 +90,7 @@ export namespace AutoMovieArchetypePaper {
 
   /**
    * Common near `grip` and `face`, plus the map's creases, the last panel's
-   * moving `fold-edge` and the fixed `support-grip`. `fold` is the lowest
+   * moving `foldEdge` and the fixed `supportGrip`. `fold` is the lowest
    * crease, at `+X`; `fold-2` is the next above, at `-X`, and so on, each riding
    * the one below.
    */
@@ -99,8 +99,8 @@ export namespace AutoMovieArchetypePaper {
     | "face"
     | "fold"
     | `fold-${number}`
-    | "fold-edge"
-    | "support-grip";
+    | "foldEdge"
+    | "supportGrip";
 
   /** Format values accepted by `create`. */
   export const FORMATS: readonly Format[] = ["sheet", "foldedMap"];

@@ -37,7 +37,7 @@ export const hammockCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       MASS_PROMISE,
       RESTING_PROMISE,
-      facingPromise("bed", "y", 0),
+      facingPromise("top", "y", 0),
       facingPromise("hanger", "x", 0),
       {
         name: "the swing's axis runs at the anchors' height",
@@ -81,7 +81,7 @@ export const hammockCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "bed" },
+          to: { site: "top" },
           along: "z",
         },
         most: -0.1,
@@ -98,7 +98,7 @@ export const hammockCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "bed" },
+          to: { site: "top" },
           along: "z",
         },
         equals:

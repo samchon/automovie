@@ -37,7 +37,7 @@ describe("AutoMovieArchetypeLandmine", (): void => {
   test("meets the end of a bar whose sleeve goes into the tube", (): void => {
     const bar = prepareArchetype(AutoMovieArchetypeBarbell.create({ kind: "mens", ...GYM_INPUTS.barbell }, 3));
     const { affordance } = prepareArchetype(AutoMovieArchetypeLandmine.create({ ...landmine }));
-    for (const [id, side] of [["endLeft", 1], ["endRight", -1]] as const) {
+    for (const [id, side] of [["leftEnd", 1], ["rightEnd", -1]] as const) {
       assertNear(bar.site(id).x, side * bar.model.dimensions.length! / 2, id);
       assert.ok(bar.affordance(id).radius! <= affordance("sleeve").radius!, `${id} goes in`);
     }

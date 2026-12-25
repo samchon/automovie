@@ -193,8 +193,8 @@ export namespace AutoMovieArchetypeScenicShip {
    *   between the benches.
    * - `boarding`: the entry through the port rail amidships, a surface as long as
    *   the clear gap and `walkway` across, crossed inward to board.
-   * - `aftDeck`: the clear work area on the centreline aft of the middle, whose
-   *   shares of the ship `aftDeck` of {@link IBuild} states.
+   * - `aftTop`: the clear work area on the centreline aft of the middle, whose
+   *   shares of the ship `aftTop` of {@link IBuild} states.
    * - `helm`: the helmsman's standing area, `stand` of {@link IBuild}, behind the
    *   wheel or, on the oared profile, at the tiller's end.
    * - `helmWheel`: the steering wheel, a joint one turns by its rim. Toward port
@@ -212,7 +212,7 @@ export namespace AutoMovieArchetypeScenicShip {
   export type Affordance =
     | "top"
     | "boarding"
-    | "aftDeck"
+    | "aftTop"
     | "helm"
     | "helmWheel"
     | "rudder"

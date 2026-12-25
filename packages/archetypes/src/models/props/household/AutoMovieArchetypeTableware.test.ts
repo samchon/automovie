@@ -39,12 +39,12 @@ test("declares catalogued plates, platters and the recorded saucer with stacking
     "sidePlate floor reaches as far as its foot",
   );
   near(
-    stationerySite(sidePlate.model, "leftRim").frame.translation.x,
+    stationerySite(sidePlate.model, "leftEdge").frame.translation.x,
     TABLEWARE_MODELS.plate.sidePlate.diameter / 2,
     "sidePlate leftRim x",
   );
   near(
-    stationerySite(sidePlate.model, "rightRim").frame.translation.x,
+    stationerySite(sidePlate.model, "rightEdge").frame.translation.x,
     -TABLEWARE_MODELS.plate.sidePlate.diameter / 2,
     "sidePlate rightRim x",
   );

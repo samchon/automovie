@@ -36,7 +36,7 @@ export namespace AutoMovieArchetypeCueTable {
   /**
    * The affordance ids:
    *
-   * - `bed`: the playing surface at `height` above the floor, an unrotated frame
+   * - `top`: the playing surface at `height` above the floor, an unrotated frame
    *   at its centre with `+Y` up; it is `width` along `X` and `length` along
    *   `Z`.
    * - `headRail`, `footRail`, `leftRail`, `rightRail`: the cushions' nose lines
@@ -56,7 +56,7 @@ export namespace AutoMovieArchetypeCueTable {
    * shot sends a ball to.
    */
   export type Affordance =
-    | "bed"
+    | "top"
     | "headRail"
     | "footRail"
     | "leftRail"

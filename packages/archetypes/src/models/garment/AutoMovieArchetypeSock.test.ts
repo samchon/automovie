@@ -30,7 +30,7 @@ describe("AutoMovieArchetypeSock", (): void => {
     assert.equal(sock.value.holds.length, 1);
     assert.deepEqual(
       sock.value.sites.map(({ id }) => id).sort(),
-      ["cuffLeft", "cuffRight", "heel", "opening", "toe"],
+      ["leftCuff", "rightCuff", "heel", "mouth", "toe"],
     );
   });
 

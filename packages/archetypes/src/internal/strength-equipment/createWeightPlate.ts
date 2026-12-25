@@ -87,12 +87,12 @@ export function createWeightPlate(
   });
   const middle = scaled(0.5, sum(outer, radius));
   const sides = [
-    { side: 1, rim: "rimLeft", opening: "openingLeft" },
-    { side: -1, rim: "rimRight", opening: "openingRight" },
+    { side: 1, rim: "leftRimEdge", opening: "leftMouth" },
+    { side: -1, rim: "rightRimEdge", opening: "rightMouth" },
   ] as const;
   const faces = [
-    { id: "front", side: 1 },
-    { id: "back", side: -1 },
+    { id: "frontFace", side: 1 },
+    { id: "backFace", side: -1 },
   ] as const;
   const seats = [
     { id: "bore", side: -1 },
@@ -121,7 +121,7 @@ export function createWeightPlate(
       depth: diameter,
     })),
     {
-      id: "rimTop",
+      id: "topRimEdge",
       symmetry: "half",
       at: spoke(1, 90, radius),
       aperture: thickness,

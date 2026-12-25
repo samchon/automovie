@@ -10,12 +10,12 @@ import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
 const FORWARD = [
-  "lapelLeft",
-  "lapelRight",
-  "frontEdgeLeft",
-  "frontEdgeRight",
-  "pocketLeft",
-  "pocketRight",
+  "leftLapel",
+  "rightLapel",
+  "frontLeftEdge",
+  "frontRightEdge",
+  "leftPocket",
+  "rightPocket",
 ] as const;
 
 /** One site lies half the front panel's height below another. */
@@ -64,14 +64,14 @@ export const stageJacketCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       MASS_PROMISE,
       ...FORWARD.map((site) => facingPromise(site, "z", 0)),
-      below("lapelLeft", "frontEdgeLeft"),
-      below("lapelRight", "frontEdgeRight"),
+      below("leftLapel", "frontLeftEdge"),
+      below("rightLapel", "frontRightEdge"),
       {
         name: "the pockets lie on their own sides",
         read: {
           type: "distance",
-          from: { site: "pocketRight" },
-          to: { site: "pocketLeft" },
+          from: { site: "rightPocket" },
+          to: { site: "leftPocket" },
           along: "x",
         },
         least: 0.1,
@@ -125,7 +125,7 @@ export const stageJacketCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the mouth is as wide as its author's",
-        read: { type: "size", site: "pocketLeft", of: "width" },
+        read: { type: "size", site: "leftPocket", of: "width" },
         equals: 0.12,
         within: 1e-9,
       },

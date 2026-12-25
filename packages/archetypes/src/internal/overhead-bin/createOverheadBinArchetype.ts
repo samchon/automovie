@@ -328,7 +328,7 @@ export function createOverheadBinArchetype(
         height: innerHeight,
       },
       {
-        id: "shelfSurface",
+        id: "inside",
         // The level floor in front of the rounded rear corner.
         at: {
           ...model,

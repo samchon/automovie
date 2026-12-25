@@ -21,7 +21,7 @@ export namespace AutoMovieArchetypeSurfboard {
    * It is one of the maker's three boards read, the model given or one drawn
    * from the seed, or a `specimen` of the author's own sizes. It is widest at
    * its middle, level along its deck, and narrows, thins and bends up toward its
-   * nose and tail. `deck` is the level top, the surface the feet stand on and the
+   * nose and tail. `top` is the level top, the surface the feet stand on and the
    * chest lies on. An author who wants fixed places on it for a rider gives
    * their distances, and a board without them has the deck alone. `rail` is the
    * carry grip on the `+X` edge. Both lower rail lines can be sampled on a
@@ -167,12 +167,12 @@ export namespace AutoMovieArchetypeSurfboard {
   /**
    * The affordance ids:
    *
-   * - `deck`: the level top, the surface the feet and the chest meet.
+   * - `top`: the level top, the surface the feet and the chest meet.
    * - `rail`: the `+X` edge at the board's middle and half its thickness, a
    *   handle whose `+X` runs along the edge and whose aperture is the
    *   thickness.
    * - `prone`: the deck patch the trunk lies on, `proneBehind` the middle.
-   * - `leftPalm`, `rightPalm`: the palms' deck patches for a surfer facing the
+   * - `leftPush`, `rightPush`: the palms' deck patches for a surfer facing the
    *   nose, `palmSpacing` apart and `palmAhead` of the middle.
    * - `frontStance`, `rearStance`: the feet's deck patches, `frontFoot` ahead of
    *   the middle and `rearFoot` behind it.
@@ -182,10 +182,10 @@ export namespace AutoMovieArchetypeSurfboard {
    * The model has a rider's place only when its distances are given.
    */
   export type Affordance =
-    | "deck"
+    | "top"
     | "prone"
-    | "leftPalm"
-    | "rightPalm"
+    | "leftPush"
+    | "rightPush"
     | "rail"
     | "frontStance"
     | "rearStance"

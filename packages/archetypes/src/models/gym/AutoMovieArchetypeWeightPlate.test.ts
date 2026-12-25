@@ -69,7 +69,7 @@ describe("AutoMovieArchetypeWeightPlate", (): void => {
       )).model;
       // The rules set 1.31 m between the inner collars, each 30 mm wide.
       const first = 1.31 / 2 + 0.03;
-      for (const [id, side] of [["sleeveLeft", 1], ["sleeveRight", -1]] as const) {
+      for (const [id, side] of [["leftSleeveMount", 1], ["rightSleeveMount", -1]] as const) {
         const sleeve = bar.affordances.find((site) => site.id === id)!;
         near(sleeve.frame.translation.x, side * (first + (load.stack ?? 0)), `${id} place`);
         near(up(sleeve.frame.rotation).x, side, `${id} runs out of the bar`);
@@ -82,8 +82,8 @@ describe("AutoMovieArchetypeWeightPlate", (): void => {
     const params = GYM_INPUTS.gripPlate;
     const { site } = prepare(params);
     for (const [ids, away, rise] of [
-      [["rimLeft", "rimRight"], params.diameter / 2, 0],
-      [["openingLeft", "openingRight"], (params.openings.outer + params.diameter / 2) / 2, params.openings.rise],
+      [["leftRimEdge", "rightRimEdge"], params.diameter / 2, 0],
+      [["leftMouth", "rightMouth"], (params.openings.outer + params.diameter / 2) / 2, params.openings.rise],
     ] as const) {
       const angle = (rise * Math.PI) / 180;
       ids.forEach((id, index) => {

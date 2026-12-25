@@ -125,15 +125,15 @@ describe("a spacecraft", (): void => {
     craft.affordances.find((contact) => contact.id === id)!;
 
   test("hinges a hatch over its rear opening and floors the cabin to the nose's shoulder", (): void => {
-    const opening = site("boardingOpening");
+    const opening = site("boardingMouth");
     near(opening.width!, 1.4, "opening width");
     near(opening.height!, 2.1, "opening height");
     const hatch = site("boardingHatch");
     near(hatch.frame.translation.z, -4, "hatch station");
     near(hatch.frame.translation.y, 1.05, "hatch height");
     assert.equal(hatch.travel, 90);
-    assert.equal(site("boardingHandle").rides, "boardingHatch");
-    const floor = site("cabinFloor");
+    assert.equal(site("boardingGrip").rides, "boardingHatch");
+    const floor = site("cabinTop");
     near(floor.depth!, 0.7 * 8, "floor depth");
     near(floor.frame.translation.z, -0.15 * 8, "floor station");
     near(floor.width!, 1.4, "floor width");
@@ -165,8 +165,8 @@ describe("a spacecraft", (): void => {
     near(archetypeExtent(reader, "x", ["hatch-leaf"], openState).high, -0.7, "open width", 0.001);
     near(archetypeExtent(reader, "z", ["hatch-leaf"], openState).low, -5.4, "open reach", 0.001);
     const pivot = site("boardingHatch").frame.translation;
-    const shut = site("boardingHandle").frame.translation;
-    const moved = openSite("boardingHandle").frame.translation;
+    const shut = site("boardingGrip").frame.translation;
+    const moved = openSite("boardingGrip").frame.translation;
     near(moved.x, pivot.x - (pivot.z - shut.z), "grip x", 0.001);
     near(moved.y, shut.y, "grip y", 0.001);
     near(moved.z, pivot.z - (shut.x - pivot.x), "grip z", 0.001);

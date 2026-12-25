@@ -238,7 +238,7 @@ export function declareSafe(
     ],
     sites: touching([
       {
-        id: "floor",
+        id: "inside",
         at: { part: "bottom", align: { y: "max" } },
         width: inner,
         depth: hollow,

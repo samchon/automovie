@@ -123,8 +123,8 @@ export function declareFireHydrant(
       },
     ],
     sites: touching(
-      outlets.map((id) => {
-        const { part, axis: along, sign } = FIRE_HYDRANT_OUTLETS[id];
+      outlets.map((outlet) => {
+        const { part, site: id, axis: along, sign } = FIRE_HYDRANT_OUTLETS[outlet];
         return {
           id,
           at: {

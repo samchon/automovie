@@ -271,7 +271,7 @@ export function createCheckoutCounterArchetype(
         depth: beltWidth,
       },
       {
-        id: "scannerBed",
+        id: "scannerTop",
         at: {
           part: "scanner-bed",
           align: { x: "center", y: "max", z: "center" },
@@ -291,7 +291,7 @@ export function createCheckoutCounterArchetype(
         },
       },
       {
-        id: "customerLedge",
+        id: "customerEdge",
         at: {
           part: "ledge",
           align: { x: "center", y: "max", z: "center" },

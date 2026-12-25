@@ -149,7 +149,7 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "a hand may take the shaft anywhere from the ferrule to the blade",
-        read: { type: "size", site: "leftShaft", of: "length" },
+        read: { type: "size", site: "leftShaftGrip", of: "length" },
         equals: {
           read: { type: "extent", parts: ["left-shaft"], along: "x" },
           plus: { read: { type: "dimension", id: "ferruleLength" }, times: -0.5 },

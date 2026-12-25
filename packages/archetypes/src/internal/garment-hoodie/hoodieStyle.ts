@@ -48,9 +48,9 @@ export function hoodieStyle(params: Hoodie.IParams): IShirtStyle {
       // Each mouth leans in from the bottom to the top. Both hands meet in the
       // middle of the pocket.
       ...SIDES.map(
-        ([side, word]): IAutoMovieGarmentSite => ({
+        ([side]): IAutoMovieGarmentSite => ({
           type: "socket",
-          id: `kangarooPocket${word}`,
+          id: `${side}KangarooPocket`,
           depth: pocket.top / 2,
           at: {
             type: "line",

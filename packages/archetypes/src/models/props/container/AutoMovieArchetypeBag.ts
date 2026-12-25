@@ -344,7 +344,7 @@ export namespace AutoMovieArchetypeBag {
    *   closed bag or over the front pocket of a tote.
    * - `wear`, `leftShoulderLoop`, `rightShoulderLoop`: with a backpack's
    *   `wear`, its back panel and the loop at the top of each strap.
-   * - `leftStrapOpening`, `rightStrapOpening`: with `wear`, the opening between
+   * - `leftStrapMouth`, `rightStrapMouth`: with `wear`, the opening between
    *   each strap and the back panel, an aperture whose `+Y` points toward the
    *   strap along `-Z` and whose `+Z` points sideways away from the bag's
    *   middle, the way an arm goes through; its width runs along the strap and
@@ -370,8 +370,8 @@ export namespace AutoMovieArchetypeBag {
     | "wear"
     | "leftShoulderLoop"
     | "rightShoulderLoop"
-    | "leftStrapOpening"
-    | "rightStrapOpening";
+    | "leftStrapMouth"
+    | "rightStrapMouth";
 
   /**
    * The free dimensions, metres unless stated:

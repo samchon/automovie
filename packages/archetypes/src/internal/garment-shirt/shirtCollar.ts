@@ -96,9 +96,9 @@ export function shirtCollar(
     sites: [
       ...(
         [
-          ["collarLeft", "top.left"],
-          ["collarRight", "top.right"],
-          ["collarBack", "top"],
+          ["leftCollar", "top.left"],
+          ["rightCollar", "top.right"],
+          ["backCollar", "top"],
         ] as const
       ).map(
         ([id, run]): IAutoMovieGarmentSite => ({

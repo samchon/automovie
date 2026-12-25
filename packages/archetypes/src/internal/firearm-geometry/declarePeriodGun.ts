@@ -220,7 +220,7 @@ export function declarePeriodGun<Id extends string>(
         },
       },
       {
-        id: "muzzle",
+        id: "mouth",
         at: {
           part: "barrel",
           align: { y: "max" },

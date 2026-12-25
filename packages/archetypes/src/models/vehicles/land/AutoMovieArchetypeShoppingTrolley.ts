@@ -55,7 +55,7 @@ export namespace AutoMovieArchetypeShoppingTrolley {
   /**
    * The carts' shared affordance ids, documented on
    * `AutoMovieArchetypeCart.Affordance`. A trolley has the push bar's
-   * `handle`, `leftHandle` and `rightHandle`, the basket's `load` and its
+   * `handle`, `leftGrip` and `rightGrip`, the basket's `load` and its
    * castors' swivels and spins.
    */
   export type Affordance = AutoMovieArchetypeCart.Affordance;

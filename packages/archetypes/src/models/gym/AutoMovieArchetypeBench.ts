@@ -50,15 +50,15 @@ export namespace AutoMovieArchetypeBench {
    *
    * On an adjustable bench only:
    *
-   * - `headLeft`, `headRight`: each half of the back pad's head end, held behind
+   * - `leftHeadGrip`, `rightHeadGrip`: each half of the back pad's head end, held behind
    *   the head. The left one lies on `+X`.
-   * - `legHold`: the padded roller ahead of the seat, which the shins hook behind.
+   * - `legRest`: the padded roller ahead of the seat, which the shins hook behind.
    * - `backAngle`: the back pad's hinge, degrees, positive with the head end up.
    * - `seatAngle`: the seat pad's hinge, degrees, positive with the front edge up.
    */
   export type Affordance =
     | "top" | "seat" | "edge"
-    | "headLeft" | "headRight" | "legHold"
+    | "leftHeadGrip" | "rightHeadGrip" | "legRest"
     | "backAngle" | "seatAngle";
 
   /**

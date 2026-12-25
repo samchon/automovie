@@ -53,7 +53,7 @@ describe("AutoMovieArchetypeStageJacket", (): void => {
     const jacket = publication.model;
     const { sleeveLength, sleeveWidth } = figures(jacket);
     const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
-      tables: ["direction"], sites: ["leftSleeveOpening", "rightSleeveOpening"],
+      tables: ["direction"], sites: ["leftSleeveMouth", "rightSleeveMouth"],
     }));
     for (const side of ["left", "right"] satisfies ("left" | "right")[]) {
       const inner = box(jacket, `${side}-sleeve-inner`);

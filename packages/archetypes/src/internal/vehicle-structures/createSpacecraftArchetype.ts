@@ -534,13 +534,13 @@ export function createSpacecraftArchetype(
             },
           ]),
       {
-        id: "boardingOpening",
+        id: "boardingMouth",
         at: { part: null, offset: { z: stern } },
         width: hatchWidth,
         height: hatchHeight,
       },
       {
-        id: "boardingHandle",
+        id: "boardingGrip",
         symmetry: "none",
         at: {
           part: "hatch-grip",
@@ -551,7 +551,7 @@ export function createSpacecraftArchetype(
         length: hatch.grip,
       },
       {
-        id: "cabinFloor",
+        id: "cabinTop",
         at: { part: "cabin-deck", align: { y: "max" } },
         width: hatchWidth,
         depth: cabin,

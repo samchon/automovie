@@ -36,12 +36,12 @@ export namespace AutoMovieArchetypeStageJacket {
    * The affordance ids. The jacket's origin is the middle of the upper back,
    * `+Y` up and `+Z` forward:
    *
-   * - `leftSleeveOpening`, `rightSleeveOpening`: each sleeve's top opening at the
+   * - `leftSleeveMouth`, `rightSleeveMouth`: each sleeve's top opening at the
    *   shoulder line on `+X` and `-X`, an aperture `sleeveWidth` square whose
    *   `+Y` points back along `-Z`, and its +Z points down the sleeve.
    * - `leftSleeveExit`, `rightSleeveExit`: where the arm leaves each sleeve, at
    *   the sleeve's bottom `sleeveLength` below, an unrotated socket.
-   * - `hold`: the front collar edge, a handle `collarLength` long that a hand
+   * - `grip`: the front collar edge, a handle `collarLength` long that a hand
    *   holds in a power grip round its `collarDiameter`, its `+Y` out along `+Z`; any turn about it is the same
    *   grasp.
    * - `backCollar`: the same handle on the back panel's collar edge, its `+Y` out
@@ -50,41 +50,41 @@ export namespace AutoMovieArchetypeStageJacket {
    *   back.
    * - `zip`: the zipper pull on the front placket, a slider whose travel moves it
    *   up toward the neck by up to `zipTravel`.
-   * - `lapelLeft`, `lapelRight`: the inner edge of each front panel a quarter of
+   * - `leftLapel`, `rightLapel`: the inner edge of each front panel a quarter of
    *   the way down it, pinched.
-   * - `frontEdgeLeft`, `frontEdgeRight`: the same edge three quarters of the way
+   * - `frontLeftEdge`, `frontRightEdge`: the same edge three quarters of the way
    *   down.
-   * - `pocketLeft`, `pocketRight`: the mouth cut into each front panel,
+   * - `leftPocket`, `rightPocket`: the mouth cut into each front panel,
    *   `pocketWidth` wide and `pocketMouth` high. Behind it a bag `pocketRoom`
    *   thick hangs `pocketDepth` down from the mouth's upper edge.
-   * - `shoulderSeamLeft`, `shoulderSeamRight`: the top edge of the back panel
+   * - `leftShoulderSeam`, `rightShoulderSeam`: the top edge of the back panel
    *   `shoulderSeam` from its middle, on `+X` and `-X`, pinched
    *   from behind with `+Y` out along `-Z`, so two hands hold the jacket up for
    *   its wearer.
-   * - `frontSeamLeft`, `frontSeamRight`: the top edge of each front panel, along
+   * - `frontLeftSeam`, `frontRightSeam`: the top edge of each front panel, along
    *   which it is sewn to the shoulder.
    *
    * The lapels, the front edges and the pockets follow a limp front.
    */
   export type Affordance =
-    | "leftSleeveOpening"
+    | "leftSleeveMouth"
     | "leftSleeveExit"
-    | "rightSleeveOpening"
+    | "rightSleeveMouth"
     | "rightSleeveExit"
-    | "hold"
+    | "grip"
     | "backCollar"
     | "wear"
     | "zip"
-    | "lapelLeft"
-    | "lapelRight"
-    | "frontEdgeLeft"
-    | "frontEdgeRight"
-    | "pocketLeft"
-    | "pocketRight"
-    | "shoulderSeamLeft"
-    | "shoulderSeamRight"
-    | "frontSeamLeft"
-    | "frontSeamRight";
+    | "leftLapel"
+    | "rightLapel"
+    | "frontLeftEdge"
+    | "frontRightEdge"
+    | "leftPocket"
+    | "rightPocket"
+    | "leftShoulderSeam"
+    | "rightShoulderSeam"
+    | "frontLeftSeam"
+    | "frontRightSeam";
 
   /** Torso, sleeves and zipper travel in metres, complete mass in kilograms. */
   export type Measure =

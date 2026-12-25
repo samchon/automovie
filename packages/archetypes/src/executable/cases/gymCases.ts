@@ -142,7 +142,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { parts: ["shaft"] },
-          to: { site: "gripLeft" },
+          to: { site: "leftGrip" },
           along: "x",
         },
         equals: 0.4,
@@ -152,7 +152,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the right hand is half of the grip from the shaft's middle",
         read: {
           type: "distance",
-          from: { site: "gripRight" },
+          from: { site: "rightGrip" },
           to: { parts: ["shaft"] },
           along: "x",
         },
@@ -352,7 +352,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       spans("x", "length"),
       { name: "the bare bar weighs what it states", read: { type: "mass" }, equals: dimension("mass"), within: 1e-9 },
-      faces("sleeveLeft", "x"),
+      faces("leftSleeveMount", "x"),
     ],
   },
   "gym-trap-bar": {
@@ -580,7 +580,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeExerciseBike.create({ ...GYM_INPUTS.bike }, 1),
     promises: [
       FLOOR,
-      atHeight("saddle", dimension("saddleHeight")),
+      atHeight("seat", dimension("saddleHeight")),
       atHeight("leftGrip", dimension("handlebarHeight")),
       atHeight("rightGrip", dimension("handlebarHeight")),
     ],
@@ -668,13 +668,13 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "cordSocket" },
+          to: { site: "cordMount" },
           along: "z",
         },
         equals: scaled("handleLength", 0.5),
         within: 1e-9,
       },
-      faces("cordSocket", "z"),
+      faces("cordMount", "z"),
     ],
   },
   "gym-parallel-bars": {
@@ -686,14 +686,14 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the bar axes stand their spacing apart across X",
         read: {
           type: "distance",
-          from: { site: "barRight" },
-          to: { site: "barLeft" },
+          from: { site: "rightGrip" },
+          to: { site: "leftGrip" },
           along: "x",
         },
         equals: dimension("spacing"),
         within: 1e-9,
       },
-      atHeight("barLeft", dimension("height")),
+      atHeight("leftGrip", dimension("height")),
     ],
   },
   "gym-pull-up-bar": {
@@ -966,7 +966,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "armLeft" },
+          to: { site: "leftArm" },
           along: "y",
         },
         least: dimension("shoulder"),

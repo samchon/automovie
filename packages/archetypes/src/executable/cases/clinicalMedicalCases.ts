@@ -208,19 +208,19 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => equipment("stretcher"),
     promises: [
       RESTING_PROMISE,
-      facingPromise("bedSurface", "y", 0),
-      facingPromise("leftHeadHandle", "y", 0),
-      ...placedAt("bedSurface", {
+      facingPromise("top", "y", 0),
+      facingPromise("leftHeadGrip", "y", 0),
+      ...placedAt("top", {
         x: 0,
         y: C.footHeight + C.poleDiameter + C.thickness,
         z: 0,
       }),
-      ...placedAt("leftHeadHandle", {
+      ...placedAt("leftHeadGrip", {
         x: C.width / 2,
         y: POLE_HEIGHT,
         z: -GRIP,
       }),
-      ...placedAt("rightFootHandle", {
+      ...placedAt("rightFootGrip", {
         x: -C.width / 2,
         y: POLE_HEIGHT,
         z: GRIP,
@@ -287,7 +287,7 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => equipment("stretcher", OTHER.stretcher),
     promises: [
       RESTING_PROMISE,
-      ...placedAt("bedSurface", {
+      ...placedAt("top", {
         x: 0,
         y: OTHER.stretcher.footHeight + OTHER.stretcher.poleDiameter + OTHER.stretcher.thickness,
         z: 0,

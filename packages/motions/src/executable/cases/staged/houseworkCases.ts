@@ -84,7 +84,7 @@ const over = (site: "top" | "underside", x: number, z: number, y: number = 0): I
 function dishInHands(until: { readonly plate?: string; readonly sponge?: string } = {}): readonly IAutoMovieStagingStatement[] {
   const [plate, sponge] = [until.plate, until.sponge].map((moment) => (moment === undefined ? null : at(moment)));
   return [
-    inHand.pinched("plate", { side: "left", site: "leftRim", out: AXES.down }, plate), inHand.pinched("sponge", { site: "grip" }, sponge),
+    inHand.pinched("plate", { side: "left", site: "leftEdge", out: AXES.down }, plate), inHand.pinched("sponge", { site: "grip" }, sponge),
     propAct.shapes("left pinches", STAGE_START, "left", FINGERS.pinched, 0.2, plate ?? null),
   ];
 }

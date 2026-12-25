@@ -41,10 +41,10 @@ export namespace AutoMovieArchetypeOverheadBin {
    * - `latch`: the push button on the door face, pressed along `-Y` of its
    *   frame. It holds the shut door until it is pressed.
    * - `mouth`: the shell's front opening inside its walls, `+Z` through.
-   * - `shelfSurface`: the level floor of the bin where luggage rests, from the
+   * - `inside`: the level floor of the bin where luggage rests, from the
    *   opening back to the rounded rear corner, `+Y` up.
    */
-  export type Affordance = "doorHinge" | "latch" | "mouth" | "shelfSurface";
+  export type Affordance = "doorHinge" | "latch" | "mouth" | "inside";
 
   /**
    * What the author states, and what the compiler reads from it for the latch's

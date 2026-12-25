@@ -23,8 +23,8 @@ type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 /** The two bud pockets, the left one toward `+X`. */
 const POCKETS = [
-  { id: "leftSlot", x: 1 },
-  { id: "rightSlot", x: -1 },
+  { id: "leftMouth", x: 1 },
+  { id: "rightMouth", x: -1 },
 ] as const;
 
 /** A hollow case with two open bud pockets and a hollow lid on a back hinge. */
@@ -209,7 +209,7 @@ export function createEarbudCase(
     ]),
     rig: {
       symmetries: sidesAlike([
-        ["leftSlot", "rightSlot"],
+        ["leftMouth", "rightMouth"],
       ]),
     },
     physics: {

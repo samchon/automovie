@@ -48,7 +48,7 @@ export const overheadBinCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { parts: ["shell"], align: { y: "min" } },
-          to: { site: "shelfSurface" },
+          to: { site: "inside" },
           along: "y",
         },
         equals: { read: { type: "dimension", id: "wall" } },
@@ -59,11 +59,11 @@ export const overheadBinCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { site: "mouth" },
-          to: { site: "shelfSurface" },
+          to: { site: "inside" },
           along: "z",
         },
         equals: {
-          read: { type: "size", site: "shelfSurface", of: "depth" },
+          read: { type: "size", site: "inside", of: "depth" },
           times: -0.5,
         },
         within: 1e-9,

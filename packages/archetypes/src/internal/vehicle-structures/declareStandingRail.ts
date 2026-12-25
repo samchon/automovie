@@ -185,7 +185,7 @@ export function declareStandingRail(rail: {
         sites: touching([
           {
             // The fingers go through the loop and close over its bar.
-            id: "strapHandle",
+            id: "strapGrip",
             symmetry: "round",
             at: {
               part: "strap-loop",

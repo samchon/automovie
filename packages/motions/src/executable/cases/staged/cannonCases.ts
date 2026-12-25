@@ -371,7 +371,7 @@ const POSTS = {
 } as const;
 const CREW = ["n1", "n2", "n3", "gunner", "n4"] as const;
 
-const MUZZLE = onPart("gun", "muzzle");
+const MUZZLE = onPart("gun", "mouth");
 const VENT = onPart("gun", "vent");
 const LANYARD = onPart("gun", "lanyard#contact");
 const SHAFT = onPart("staff", "grip");

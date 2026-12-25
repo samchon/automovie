@@ -127,7 +127,7 @@ export function declareSurcingle(
       ...HARNESS_SIDES.map(
         ([side]) =>
           ({
-            id: `${side}Handle`,
+            id: `${side}Grip`,
             symmetry: "none",
             at: {
               part: `handle-${side}`,

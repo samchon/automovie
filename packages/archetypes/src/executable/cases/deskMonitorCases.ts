@@ -45,7 +45,7 @@ export const deskMonitorCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => monitor("single"),
     promises: [
       RESTING_PROMISE,
-      facingPromise("screen", "z", 0),
+      facingPromise("face", "z", 0),
       facingPromise("baseSupport", "y", 180),
       facingPromise("powerButton", "y", 180),
       partReaches("panel", "y", "min", EDGE),
@@ -67,7 +67,7 @@ export const deskMonitorCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => monitor("dualStand"),
     promises: [
       RESTING_PROMISE,
-      facingPromise("secondScreen", "z", 0),
+      facingPromise("secondFace", "z", 0),
       facingPromise("secondBezelGrip", "y", 0),
       {
         name: "the two panels stand the stated gap apart",
@@ -81,8 +81,8 @@ export const deskMonitorCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeDeskMonitor.create({ kind: "dualStand", panels: 3, ...D }),
     promises: [
       RESTING_PROMISE,
-      facingPromise("screen3", "z", 0),
-      ...placedAt("secondScreen", { x: 0 }),
+      facingPromise("face3", "z", 0),
+      ...placedAt("secondFace", { x: 0 }),
       {
         name: "the second and the third panel stand the stated gap apart",
         read: { type: "gap", from: ["secondPanel"], to: ["panel3"] },
@@ -103,7 +103,7 @@ export const deskMonitorCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => monitor("single"),
     state: travelEndState("tilt"),
     promises: [
-      facingPromise("screen", "y", 90 + S.tiltForward),
+      facingPromise("face", "y", 90 + S.tiltForward),
       {
         name: "the panel tipped forward clears the sleeve",
         read: { type: "gap", from: ["panel"], to: ["sleeve"] },
@@ -124,7 +124,7 @@ export const deskMonitorCases: Readonly<Record<string, IArchetypeCase>> = {
   "deskMonitor-tipped-back": {
     create: () => monitor("single"),
     state: travelEndState("tilt", "reverse"),
-    promises: [facingPromise("screen", "y", 90 - S.tiltBack)],
+    promises: [facingPromise("face", "y", 90 - S.tiltBack)],
   },
   "deskMonitor-power-pressed": {
     create: () => monitor("single"),

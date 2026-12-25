@@ -125,7 +125,7 @@ export namespace AutoMovieArchetypeShowcase {
    *
    * - `top`: the counter's upper face.
    * - `edge`: its customer-side edge along model X.
-   * - `deck`: the base's upper face inside, where goods lie.
+   * - `inside`: the base's upper face inside, where goods lie.
    * - `shelf1` onward: the shelves from the lowest.
    * - `leftDoor`, `rightDoor`: the panes on `+X` and `-X`, each of which slides
    *   toward the other's side until they lap.
@@ -135,7 +135,7 @@ export namespace AutoMovieArchetypeShowcase {
   export type Affordance =
     | "top"
     | "edge"
-    | "deck"
+    | "inside"
     | `shelf${number}`
     | "leftDoor"
     | "rightDoor"

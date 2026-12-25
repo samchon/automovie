@@ -43,20 +43,20 @@ describe("AutoMovieArchetypeWheelchair", (): void => {
       assert.ok(Math.abs(y - chair.dimensions.wheelDiameter! / 2) <= 1e-12, id);
       assert.ok(Math.abs(z) <= 1e-12, id);
     }
-    assert.ok(chair.affordances.some(({ id }) => id === "leftRim"));
-    const rim = chair.affordances.find(({ id }) => id === "leftRim");
+    assert.ok(chair.affordances.some(({ id }) => id === "leftRimGrip"));
+    const rim = chair.affordances.find(({ id }) => id === "leftRimGrip");
     assert.equal(rim?.radius, 0.26);
     const transport = requireArchetypeFixture(
       compiler.model.compile(AutoMovieArchetypeWheelchair.create({ kind: "transport" }, 1)),
     ).model;
-    assert.ok(!transport.affordances.some(({ id }) => id === "leftRim"));
+    assert.ok(!transport.affordances.some(({ id }) => id === "leftRimGrip"));
   });
 
   test("leaves the handrims and the colors to its author", (): void => {
     const chair = requireArchetypeFixture(
       compiler.model.compile(AutoMovieArchetypeWheelchair.create({ kind: "selfPropelled", handrims: false, colors: { frame: "#aa0000" } }, 1)),
     ).model;
-    assert.ok(!chair.affordances.some(({ id }) => id === "leftRim"));
+    assert.ok(!chair.affordances.some(({ id }) => id === "leftRimGrip"));
     const declared = AutoMovieArchetypeWheelchair.create({ kind: "selfPropelled", colors: { frame: "#aa0000" } }, 1);
     const colors: Set<unknown> = new Set(declared.parts.map((part) => "color" in part && part.color));
     assert.ok(colors.has("#aa0000"));

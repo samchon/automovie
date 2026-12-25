@@ -231,7 +231,7 @@ test("each wooden arm contact follows the mounted specimen's top rim", () => {
   for (const shoulder of [1.2, 1.4]) {
     const { reader } = prepare(AutoMovieArchetypeWoodenDummy.create({ ...GYM_INPUTS.woodenDummy, shoulder }));
     const at = contacts(reader, {});
-    for (const id of ["armLeft", "armRight", "armMiddle"]) {
+    for (const id of ["leftArm", "rightArm", "armMiddle"]) {
       near(at(id).translation.y, archetypeExtent(reader, "y", [id]).high);
       near(at(id).translation.y, shoulder + GYM_INPUTS.woodenDummy.armRadius - (id === "armMiddle" ? GYM_INPUTS.woodenDummy.upperDrop : 0));
     }

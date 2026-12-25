@@ -68,7 +68,7 @@ function cycling(): IStagedCase {
   return satCase("machine-cycling", { on: { x: 0, y: 0.8, z: -0.2 }, sole: 0.32 }, {
     positions: [{ ...pose, name: "ready", arrives: 1.4 }, { ...pose, name: "drive1", arrives: 0.3 }, { ...pose, name: "half1", arrives: 0.5 }, { ...pose, name: "drive2", arrives: 0.5 }, { ...pose, name: "pedalled", arrives: 1 }],
     contacts: [
-      saddle("saddle"),
+      saddle("seat"),
       ...SIDES.flatMap((side): readonly IContact[] => [
         { a: onPart("machine", `${side}Pedal`), b: onPart("a", `${side}ToePads`), hold: PEDALS, from: "ready", to: null, sets: "still" }, barGrip.touch(side, { on: onPart("machine", `${side}Grip`), radius: 0.015 }, { from: "ready", to: null, sets: "still" }),
       ]),

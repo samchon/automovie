@@ -63,7 +63,7 @@ export function declareMachineSeat(form: {
     },
   };
   const sides = form.holds
-    ? ([{ name: "left", side: 1, hold: "leftHold" }, { name: "right", side: -1, hold: "rightHold" }] as const)
+    ? ([{ name: "left", side: 1, hold: "leftSeatGrip" }, { name: "right", side: -1, hold: "rightSeatGrip" }] as const)
     : [];
   const level = difference(under, half);
   return {

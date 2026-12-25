@@ -240,7 +240,7 @@ export function declareAircraftCabin(props: {
       rides: null,
     });
     for (const [id, part, out] of [
-      [`${side}DoorHandle`, `${side}-door-handle`, sign],
+      [`${side}DoorGrip`, `${side}-door-handle`, sign],
       [`${side}DoorPull`, `${side}-door-pull`, -sign],
     ] as const)
       sites.push({
@@ -255,7 +255,7 @@ export function declareAircraftCabin(props: {
         length: handle.length,
       });
     sites.push({
-      id: `${side}Sill`,
+      id: `${side}SillEdge`,
       at: {
         part: null,
         offset: { x, y: low, z: scaled(0.5, sum<Dimension>(rear, front)) },

@@ -45,17 +45,17 @@ export namespace AutoMovieArchetypeMicrowave {
    * - `door`: the door's hinge on the front's `-X` edge, halfway up, its `+Y` the
    *   vertical axis and its `+X` along the leaf toward `+X`. It opens toward
    *   `+Z` by the build's `swing`, 90 degrees where none is stated.
-   * - `doorHandle`: the upright bar near the door's free edge, its `+Y` out of the
+   * - `doorGrip`: the upright bar near the door's free edge, its `+Y` out of the
    *   door's face; it rides `door`.
    * - `key1`, `key2` and on: the panel's keys, buttons numbered in rows from the
    *   upper left, each with its `+Y` out of its face.
-   * - `floor`: the cavity's floor at its centre, a stack-top where a dish is set
+   * - `inside`: the cavity's floor at its centre, a stack-top where a dish is set
    *   inside, unrotated with `+Y` up, its footprint the cavity's width
    *   (`cavityWidth`) by depth (`cavityDepth`).
    * - `top`: the cabinet's top at its centre, a stack-top where something is set
    *   on the microwave, its footprint the whole `width` by `depth`.
    */
-  export type Affordance = "door" | "doorHandle" | "floor" | "top" | `key${number}`;
+  export type Affordance = "door" | "doorGrip" | "inside" | "top" | `key${number}`;
 
   /** The dimensions the author may fix inside the producer's bands. */
   export type Dimension =

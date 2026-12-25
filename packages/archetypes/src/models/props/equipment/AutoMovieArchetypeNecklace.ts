@@ -104,15 +104,15 @@ export namespace AutoMovieArchetypeNecklace {
 
   /**
    * Rear `wear` and pendant `face` sockets, inner `mouth`, and opposed
-   * `holdLeft` and `holdRight` along the loop. `clasp` is the gate of one, at the
+   * `leftGrip` and `rightGrip` along the loop. `clasp` is the gate of one, at the
    * back, a hinge about `+Z` that swings its free end up to open.
    */
   export type Affordance =
     | "wear"
     | "face"
     | "mouth"
-    | "holdLeft"
-    | "holdRight"
+    | "leftGrip"
+    | "rightGrip"
     | "clasp";
 
   /**

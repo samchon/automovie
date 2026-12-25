@@ -17,7 +17,7 @@ export namespace AutoMovieArchetypeWoodenDummy {
    * The origin is on the floor under the trunk's axis, `+Y` up, the arms and the
    * leg reaching toward `+Z`, the side the trainee stands on. Its affordances are
    * the surfaces a strike lands on: `trunk`, the trunk's face between the upper
-   * and middle arms; `armLeft` and `armRight`, the upper arms' ends, `armMiddle`
+   * and middle arms; `leftArm` and `rightArm`, the upper arms' ends, `armMiddle`
    * the middle arm's, and `leg`, the leg's knee where it bends down. The upright
    * trunk faces forward and the arm contacts lie on the top rims. The shoulder
    * height and limb placement come from the mounted specimen. A `mount` carries the
@@ -42,7 +42,7 @@ export namespace AutoMovieArchetypeWoodenDummy {
    * The affordance ids:
    *
    * - `trunk`: the trunk's face between the upper and middle arms, along `+Z`.
-   * - `armLeft`, `armRight`: the top of each upper arm near its end.
+   * - `leftArm`, `rightArm`: the top of each upper arm near its end.
    * - `armMiddle`: the top of the middle arm near its end.
    * - `leg`: the leg's knee, facing up and forward.
    * - `armLeftSway` and its like: an arm turning toward `+X` about its root, or
@@ -53,8 +53,8 @@ export namespace AutoMovieArchetypeWoodenDummy {
    */
   export type Affordance =
     | "trunk"
-    | "armLeft"
-    | "armRight"
+    | "leftArm"
+    | "rightArm"
     | "armMiddle"
     | "leg"
     | "trunkGive"

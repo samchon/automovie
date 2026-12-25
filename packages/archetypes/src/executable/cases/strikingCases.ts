@@ -542,7 +542,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("butt", "y", "max", 1.205 * INCH),
       partReaches("pin", "x", "max", 0.025),
       partReaches("shaftCollar", "x", "max", 0.025),
-      partReaches("shaft", "x", "max", 0.693),
+      partReaches("grip", "x", "max", 0.693),
       partReaches("ferrule", "x", "max", 0.713),
       ...placedAt("tip", { x: 0.72, y: 0.6025 * INCH, z: 0 }),
     ],
@@ -621,7 +621,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("toe", "y", "max", 0.06),
       partReaches("toe", "y", "min", 0),
       // The face is one plane from the toe to the top.
-      ...["head", "toe", "heel", "shaft", "handle"].map((part) =>
+      ...["head", "toe", "heel", "grip", "handle"].map((part) =>
         partReaches(part, "z", "max", 0),
       ),
       partReaches("toe", "z", "min", -0.022),
@@ -893,8 +893,8 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("guard", "y", "min", 0.11),
       partReaches("guard", "x", "max", 0.06),
       partReaches("guardBow", "z", "max", 0.06),
-      partReaches("shaft", "z", "max", 0.02),
-      partReaches("shaft", "x", "max", 0.01),
+      partReaches("grip", "z", "max", 0.02),
+      partReaches("grip", "x", "max", 0.01),
       partReaches("endCap", "y", "max", 1),
       facingPromise("edge", "z", 0),
       {
@@ -988,16 +988,16 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       MASS_PROMISE,
       RESTING_PROMISE,
-      partReaches("shaft", "y", "max", 1.5),
+      partReaches("grip", "y", "max", 1.5),
       partReaches("blade", "y", "max", 2),
       partReaches("blade", "x", "max", 0.1),
-      ...placedAt("grip-lower", { y: 0.4 }),
-      ...placedAt("grip-upper", { y: 1.2 }),
+      ...placedAt("lowerGrip", { y: 0.4 }),
+      ...placedAt("upperGrip", { y: 1.2 }),
     ],
   },
   "stage-weapon-linked-swung-out-of-its-plane": {
     create: () => padded({ kind: "linked", height: 1 }),
-    state: { link: [90], "link-end": [90] },
+    state: { link: [90], "linkEnd": [90] },
     promises: [
       // The lower link points along -X, and the upper one turns off it.
       partReaches("connector", "x", "min", -0.14),
@@ -1293,8 +1293,8 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       MASS_PROMISE,
       RESTING_PROMISE,
-      partReaches("shaft", "y", "max", 0.5),
-      partReaches("shaft", "z", "max", 0.014),
+      partReaches("grip", "y", "max", 0.5),
+      partReaches("grip", "z", "max", 0.014),
       ...placedAt("grip", { x: 0, y: 0.1, z: 0 }),
       ...placedAt("face", { x: 0, y: 0.41, z: 0.014 }),
     ],
@@ -1759,8 +1759,8 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       travelPromise("wrapRight"),
       travelPromise("hangMiddle"),
       // The side that turned back to flat reaches half the belt's length.
-      partReaches("beltLeft", "x", "max", 0.23),
-      partReaches("beltLeft", "z", "min", 0),
+      partReaches("leftBelt", "x", "max", 0.23),
+      partReaches("leftBelt", "z", "min", 0),
       // The rear flap follows the front one that it pushes.
       {
         name: "the rear left flap swings with the front one",
@@ -1795,9 +1795,9 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       MASS_PROMISE,
       RESTING_PROMISE,
-      partReaches("shaft", "y", "max", 1.45),
-      partReaches("shaft", "y", "min", 0.07),
-      partReaches("shaft", "x", "center", 0),
+      partReaches("grip", "y", "max", 1.45),
+      partReaches("grip", "y", "min", 0.07),
+      partReaches("grip", "x", "center", 0),
       partReaches("blade", "x", "min", -0.29),
       partReaches("blade", "x", "max", 0),
       partReaches("blade", "z", "max", 0.006),
@@ -1806,7 +1806,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "sport-ice-hockey-stick-longer-than-the-rules": {
     create: () => uprightStick({ length: 1.7 }),
-    promises: [RESTING_PROMISE, partReaches("shaft", "y", "max", 1.7)],
+    promises: [RESTING_PROMISE, partReaches("grip", "y", "max", 1.7)],
   },
   ...faultyCases(uprightStick, {
     "sport-ice-hockey-stick-leans-over-its-blade": [

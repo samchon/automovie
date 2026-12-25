@@ -32,7 +32,7 @@ export function declareTackSites(
       ...HARNESS_SIDES.map(
         ([side, sign]) =>
           ({
-            id: side === "left" ? "groomLeft" : "groomRight",
+            id: side === "left" ? "leftGroom" : "rightGroom",
             at: {
               // The barrel's widest point on this side, midway along the trunk.
               part: "trunk",

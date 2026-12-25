@@ -40,9 +40,9 @@ export namespace AutoMovieArchetypeHammock {
    *
    * - `hanger`: the swing about the line through both anchors, `swing` either
    *   way.
-   * - `bed`: the cloth at its lowest, facing up. It rides `hanger`.
+   * - `top`: the cloth at its lowest, facing up. It rides `hanger`.
    */
-  export type Affordance = "hanger" | "bed";
+  export type Affordance = "hanger" | "top";
 
   /**
    * The measurements, metres except where stated:

@@ -375,7 +375,7 @@ export function createSpinningRodArchetype(
         at: { part: "rod", align: { y: "max" } },
       },
       {
-        id: "handle",
+        id: "crankGrip",
         symmetry: "round",
         at: {
           part: "knob",

@@ -18,8 +18,8 @@ export namespace AutoMovieArchetypeKettlebell {
    * the origin, on a flat foot when a `base` is given, the handle a level bar
    * along `X` at the top joined to the body by two uprights. Its height, handle
    * and mass are those of the 16 kg Eleiko 3085430 bell where the author states
-   * none. One hand takes `grip`; two hands take `gripLeft` and `gripRight`, side
-   * by side on the bar, or `hornLeft` and `hornRight`.
+   * none. One hand takes `grip`; two hands take `leftGrip` and `rightGrip`, side
+   * by side on the bar, or `leftHornGrip` and `rightHornGrip`.
    *
    * @param params The body, the window and any other size the author fixes.
    * @param seed The draw's seed; no dimension is left to draw.
@@ -39,12 +39,12 @@ export namespace AutoMovieArchetypeKettlebell {
    * The affordance ids. The left one of a pair lies on `+X`, as on the barbell.
    *
    * - `grip`: the whole of the handle's level bar, taken from above by one hand.
-   * - `gripLeft`, `gripRight`: each half of that bar, for two hands on it at
+   * - `leftGrip`, `rightGrip`: each half of that bar, for two hands on it at
    *   once. A hand broader than half the `window` overlaps the other.
-   * - `hornLeft`, `hornRight`: the bare part of each upright between the bar and
+   * - `leftHornGrip`, `rightHornGrip`: the bare part of each upright between the bar and
    *   the body, taken from its outer side.
    */
-  export type Affordance = "grip" | "gripLeft" | "gripRight" | "hornLeft" | "hornRight";
+  export type Affordance = "grip" | "leftGrip" | "rightGrip" | "leftHornGrip" | "rightHornGrip";
 
   /**
    * The free dimensions, metres unless stated:

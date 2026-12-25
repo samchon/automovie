@@ -86,7 +86,7 @@ export const storageCases: Readonly<Record<string, IArchetypeCase>> = {
       // A lever 0.16 m long points down from its axis at 0.9 m.
       partReaches("lever", "y", "min", SAFE_REFERENCE.handleHeight - SAFE_REFERENCE.handleLength, 1e-6),
       // The walls are 50 mm thick, so the safe is hollow from there up.
-      ...placedAt("floor", { x: 0, y: SAFE_REFERENCE.wall }),
+      ...placedAt("inside", { x: 0, y: SAFE_REFERENCE.wall }),
       EQUAL_BAYS,
       MASS_PROMISE,
     ],
@@ -150,7 +150,7 @@ export const storageCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("y", "height"),
       spanPromise("z", "depth"),
       // The base is 100 mm high.
-      ...placedAt("deck", { x: 0, y: SHOWCASE_REFERENCE.base, z: 0 }),
+      ...placedAt("inside", { x: 0, y: SHOWCASE_REFERENCE.base, z: 0 }),
       EQUAL_BAYS,
       MASS_PROMISE,
     ],

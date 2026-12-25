@@ -280,9 +280,9 @@ export namespace AutoMovieArchetypeTrousers {
    * seams are as long as the front's. A dart adds its intake to the cut waist, so
    * the sewn waist keeps the arcs.
    *
-   * Hands find the sites `waistbandFront`, `hemLeft`, `hemRight` and the pockets
-   * `pocketFrontLeft`, `pocketFrontRight`, `pocketBackLeft` and
-   * `pocketBackRight`. A fly has its button at `waistButton` and its slider at `zipPull`, or
+   * Hands find the sites `frontWaistband`, `leftHem`, `rightHem` and the pockets
+   * `frontLeftPocket`, `frontRightPocket`, `backLeftPocket` and
+   * `backRightPocket`. A fly has its button at `waistButton` and its slider at `zipPull`, or
    * without a slider its buttons at `flyButton0` and so on up.
    *
    * @param params The wearer's measures with the trousers' signed ease.

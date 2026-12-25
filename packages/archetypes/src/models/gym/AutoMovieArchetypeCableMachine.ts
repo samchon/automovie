@@ -60,14 +60,14 @@ export namespace AutoMovieArchetypeCableMachine {
    * With a `seat`:
    *
    * - `seat`: the seat, its sitter facing the column.
-   * - `kneeHold`: the roller over the thighs.
+   * - `kneeRest`: the roller over the thighs.
    * - `leftFoot`, `rightFoot`: the plates the soles press on.
    */
   export type Affordance =
     | "carriage" | "swing" | "aim" | "twist" | "draw" | "stack" | "grip"
     | "leftCarriage" | "leftSwing" | "leftAim" | "leftTwist" | "leftDraw" | "leftStack" | "leftGrip"
     | "rightCarriage" | "rightSwing" | "rightAim" | "rightTwist" | "rightDraw" | "rightStack" | "rightGrip"
-    | "seat" | "kneeHold" | "leftFoot" | "rightFoot";
+    | "seat" | "kneeRest" | "leftFoot" | "rightFoot";
 
   /**
    * Every dimension, described at the parameters. Those of a seat, its roller and

@@ -22,7 +22,7 @@ export namespace AutoMovieArchetypeSpinningRod {
    * - `crank`: the reel's handle articulation, turning in degrees about its
    *   frame's `+Y`, the axis across the rod; the arm and the knob turn with
    *   it.
-   * - `handle`: the knob the other hand turns, riding `crank`.
+   * - `crankGrip`: the knob the other hand turns, riding `crank`.
    * - `rotor`: the wire that lays the line on the spool, driven by `crank`.
    *
    * A rod with a stated `bow` bends toward the line as far as its channel `bow`
@@ -55,13 +55,13 @@ export namespace AutoMovieArchetypeSpinningRod {
    * - `crank`: the reel's handle articulation at its hub on the reel's `-X` side,
    *   turning without limit about its `+Y` axis along `-X`, in degrees; the arm
    *   and the knob turn with it.
-   * - `handle`: the knob at the arm's end, `crank` below the hub at rest, a
+   * - `crankGrip`: the knob at the arm's end, `crank` below the hub at rest, a
    *   handle `knobLength` long the other hand turns in a precision grip round its
    *   `knobDiameter`, with `+X` along `X` and `+Y` toward `-Z`. It rides `crank`.
    * - `rotor`: the wire round the spool, which follows `crank` about `+Y`
    *   without limit.
    */
-  export type Affordance = "grip" | "tip" | "crank" | "handle" | "rotor";
+  export type Affordance = "grip" | "tip" | "crank" | "crankGrip" | "rotor";
 
   /**
    * What the author measures of a rod: its `length`, `mass` and `gripDiameter`,

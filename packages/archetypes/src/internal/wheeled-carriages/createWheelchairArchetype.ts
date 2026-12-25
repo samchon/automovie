@@ -225,7 +225,7 @@ export function createWheelchairArchetype(
       }),
       ...WHEELCHAIR_SIDES.map(({ side }) => ({
         // Along the grip, which runs fore and aft.
-        id: `${side}Handle` as const,
+        id: `${side}Grip` as const,
         symmetry: "round" as const,
         at: {
           part: `handle-${side}`,

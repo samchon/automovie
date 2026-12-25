@@ -33,7 +33,7 @@ describe("AutoMovieArchetypePoolEdge", (): void => {
     near(archetypeExtent(reader, "y", ["rest-ledge"]).high, -FREEBOARD - EDGE.ledgeDepth, "ledge top");
     near(archetypeExtent(reader, "z", ["wall"]).high, 0, "wall face on the edge line");
     near(archetypeExtent(reader, "z", ["rest-ledge"]).high, 0.12, "ledge width out from the wall");
-    near(edge.model.affordances.find((site) => site.id === "restLedge")!.frame.translation.z, 0.12, "rest ledge site on its outer edge");
+    near(edge.model.affordances.find((site) => site.id === "restEdge")!.frame.translation.z, 0.12, "rest ledge site on its outer edge");
   });
 
   test("gives a deck edge no platform and a starting platform its top, front and grip", (): void => {

@@ -94,17 +94,17 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
         handleHeight: 0.62,
       }),
     promises: [
-      stands("the left grip is half the spacing out", "leftHandle", "x", 0.295),
+      stands("the left grip is half the spacing out", "leftGrip", "x", 0.295),
       stands(
         "the right grip is half the spacing out",
-        "rightHandle",
+        "rightGrip",
         "x",
         -0.295,
       ),
-      stands("the grips are at the handle height", "leftHandle", "y", 0.62),
+      stands("the grips are at the handle height", "leftGrip", "y", 0.62),
       {
         name: "a grip is 38 mm across",
-        read: { type: "size", site: "leftHandle", of: "aperture" },
+        read: { type: "size", site: "leftGrip", of: "aperture" },
         equals: 0.038,
       },
       {

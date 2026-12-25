@@ -89,7 +89,7 @@ export namespace AutoMovieArchetypeCoat {
      */
     readonly loop?: number;
     /**
-     * A buckle on the left end, in the frame of the site `beltLeft`: `+X` along the end, `+Y`
+     * A buckle on the left end, in the frame of the site `leftBelt`: `+X` along the end, `+Y`
      * away from the belt and `+Z` out of it. Null: the belt has none, as one that is tied.
      * Absent: an estimated metal frame sized to the belt's width.
      */
@@ -154,16 +154,16 @@ export namespace AutoMovieArchetypeCoat {
    *
    * Hands find these sites:
    *
-   * - `wear`, the coat from below, and `leftSleeveOpening` and
-   *   `rightSleeveOpening`;
-   * - `collarLeft`, `collarRight` and `collarBack`, and with a shawl or a notched
-   *   collar `lapelLeft` and `lapelRight`;
-   * - `frontEdgeLeft`, `frontEdgeRight`, `hemLeft`, `hemRight` and
-   *   `hemCenterBack`;
-   * - `leftCuffEdge`, `rightCuffEdge`, `pocketLeft` and `pocketRight`;
+   * - `wear`, the coat from below, and `leftSleeveMouth` and
+   *   `rightSleeveMouth`;
+   * - `leftCollar`, `rightCollar` and `backCollar`, and with a shawl or a notched
+   *   collar `leftLapel` and `rightLapel`;
+   * - `frontLeftEdge`, `frontRightEdge`, `leftHem`, `rightHem` and
+   *   `backHem`;
+   * - `leftCuffEdge`, `rightCuffEdge`, `leftPocket` and `rightPocket`;
    * - with a zipper its slider `zipPull`, and without one the buttons `button0` and so on up
    *   the left front, one for each station, and with a shirt's collar `topButton`;
-   * - with a belt `beltLeft` and `beltRight` at its ends.
+   * - with a belt `leftBelt` and `rightBelt` at its ends.
    *
    * A support places the coat by the point midway between its shoulder tips.
    *

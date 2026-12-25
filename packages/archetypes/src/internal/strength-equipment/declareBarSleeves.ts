@@ -40,8 +40,8 @@ export function declareBarSleeves(
     outer: scaled(0.5, quantity<Dimension>("disc")),
   } as const;
   const sides = [
-    { name: "left", sleeve: "sleeveLeft", spin: "spinLeft", side: 1 },
-    { name: "right", sleeve: "sleeveRight", spin: "spinRight", side: -1 },
+    { name: "left", sleeve: "leftSleeveMount", spin: "spinLeft", side: 1 },
+    { name: "right", sleeve: "rightSleeveMount", spin: "spinRight", side: -1 },
   ] as const;
   const discs = loaded ? sides : [];
   return {

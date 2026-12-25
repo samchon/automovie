@@ -9,7 +9,7 @@ export namespace AutoMovieArchetypeServiceWheel {
    * The affordance ids:
    *
    * - `mount`: the bore on the axle, which meets the hub's `mount`.
-   * - `gripLeft`, `gripRight`: the outer tyre shoulder on either side, for the
+   * - `leftGrip`, `rightGrip`: the outer tyre shoulder on either side, for the
    *   two hands that carry the wheel.
    */
   export type Affordance = AutoMovieArchetypeWheelService.WheelAffordance;

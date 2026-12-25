@@ -166,7 +166,7 @@ function createMap(
         depth: length,
       },
       {
-        id: "support-grip",
+        id: "supportGrip",
         symmetry: "none",
         at: { part: "map", align: { z: "max" } },
         aperture: layer,
@@ -174,7 +174,7 @@ function createMap(
       },
       {
         // The uppermost panel's free edge, across from its crease.
-        id: "fold-edge",
+        id: "foldEdge",
         symmetry: "none",
         at: {
           part: last.part,

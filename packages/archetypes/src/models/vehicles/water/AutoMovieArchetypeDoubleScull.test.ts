@@ -19,7 +19,7 @@ describe("AutoMovieArchetypeDoubleScull vehicle", (): void => {
       for (const place of [
         "Slide", "Seat", "LeftFoot", "RightFoot",
         ...["Left", "Right"].flatMap((side) =>
-          ["Sweep", "Dip", "Feather", "Handle", "BladeTip"].map((part) => `${side}${part}`),
+          ["Sweep", "Dip", "Feather", "Grip", "Tip"].map((part) => `${side}${part}`),
         ),
       ])
         assert.ok(ids.has(`${station}${place}`), `${station}${place}`);

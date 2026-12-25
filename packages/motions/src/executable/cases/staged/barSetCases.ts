@@ -131,7 +131,7 @@ function kettlebellSwing(): IStagedCase {
   function at(y: number, z: number): setCase.IPose {
     return { hips: null, arms: HANGING, hands: onSides.GRIPPED, feet: [bellAt(y, z)] };
   }
-  return bell("exercise-bell-kettlebellSwing", { way, handles: ["gripLeft", "gripRight"], high: at(0.86, 0.12) }, [
+  return bell("exercise-bell-kettlebellSwing", { way, handles: ["leftGrip", "rightGrip"], high: at(0.86, 0.12) }, [
     { ...behind, name: "starts", arrives: 0.7 }, ...setCase.TWICE.flatMap((n) => [{ ...level, name: `effort${n}`, arrives: 0.7 }, { ...behind, name: `back${n}`, arrives: 0.7 }]), { ...at(0.86, 0.12), hips: {}, name: "stood", arrives: 0.8 },
   ], setCase.TWICE.flatMap((n) => [
     seen.moved("hips", n === 1 ? "set/starts" : "set/back1", `set/effort${n}`, { least: limbs.metre(0.05) }, AXES.up),
@@ -146,7 +146,7 @@ function gobletSquat(): IStagedCase {
   const cup = (y: number, z: number): Pick<setCase.IPose, "arms" | "hands" | "feet"> => ({ arms: HANGING, hands: onSides.GRIPPED, feet: [bellAt(y, z)] });
   const way = stanceWay.into({ pose: setCase.STANDS });
   const [first, last]: readonly [setCase.IPose, setCase.IPose] = [{ hips: {}, ...cup(1.3, 0.24) }, { ...lift.SQUAT, ...cup(0.86, 0.12) }];
-  return bell("exercise-bell-gobletSquat", { way, handles: ["hornLeft", "hornRight"], high: first }, [
+  return bell("exercise-bell-gobletSquat", { way, handles: ["leftHornGrip", "rightHornGrip"], high: first }, [
     { ...first, name: "starts", arrives: 0.8 }, ...setCase.TWICE.flatMap((n) => [{ ...last, name: `effort${n}`, arrives: 1.5 }, { ...last, name: `held${n}`, arrives: 0.2 }, { ...first, name: `back${n}`, arrives: 1.2 }, { ...first, name: `rest${n}`, arrives: 0.3 }]),
   ], setCase.TWICE.flatMap((n) => [...level(`set/effort${n}`), seen.apart("leftPalm", "rightPalm", `set/effort${n}`, { most: limbs.metre(0.35) }), ...SIDES.map((side) => seen.apart(`${side}Palm`, "sternum", `set/effort${n}`, { most: limbs.metre(0.35) }))]));
 }
@@ -162,7 +162,7 @@ function bell(name: string, { way, handles, high }: { readonly way: stanceWay.IW
     contacts: [
       ...way.contacts, ...way.on(null),
       // The thumbs are over the other fingers on the horns.
-      ...SIDES.map((side, index) => barGrip.touch(side, { on: onPart("weight", handles[index]!), radius: HANDLE / 2, turn: handles[0] === "hornLeft" && side === "right" ? 180 : 0 }, { from: "bends", to: null, sets: "stance" })),
+      ...SIDES.map((side, index) => barGrip.touch(side, { on: onPart("weight", handles[index]!), radius: HANDLE / 2, turn: handles[0] === "leftHornGrip" && side === "right" ? 180 : 0 }, { from: "bends", to: null, sets: "stance" })),
     ],
     balanced: [...way.balanced, { bodies: ["a"], from: "stance", to: "grips" }, { bodies: ["a", "weight"], from: "grips", to: null }],
     beside: () => [placeModel({ declaration: AutoMovieArchetypeKettlebell.create({ location: here(), id: "weight", diameter: 0.21, window: 0.2, handleDiameter: HANDLE }, 1), at: { x: 0, y: 0, z: 0.1 } })],

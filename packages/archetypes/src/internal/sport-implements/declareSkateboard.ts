@@ -197,7 +197,7 @@ export function declareSkateboard(
     ],
     sites: touching([
       ...wheels.map(({ end, side }) => ({
-        id: `wheel-${end}-${side}` as const,
+        id: `${end === "front" ? "front" : "rear"}${side === "left" ? "Left" : "Right"}WheelRest` as const,
         at: {
           part: `truck-${end}`,
           align: {
@@ -242,7 +242,7 @@ export function declareSkateboard(
         length: tip,
       },
       {
-        id: "tailStrike",
+        id: "tailFace",
         at: {
           part: "tail-kick",
           align: { y: "max", z: "max" },

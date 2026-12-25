@@ -212,7 +212,7 @@ export function createMicrowaveArchetype(
     ],
     sites: touching([
       {
-        id: "doorHandle",
+        id: "doorGrip",
         symmetry: "round",
         at: {
           part: "handle",
@@ -223,7 +223,7 @@ export function createMicrowaveArchetype(
         aperture: 2 * handle.radius,
       },
       {
-        id: "floor",
+        id: "inside",
         at: {
           part: "bottom",
           align: { x: "max", y: "max", z: "max" },

@@ -19,7 +19,7 @@ export function declareHandgunSights(
   height: Quantity,
   bore?: Quantity,
 ): readonly IAutoMovieModelDeclaration.INode<
-  IAutoMovieModelSite<"sight" | "frontSight" | "muzzle">,
+  IAutoMovieModelSite<"sight" | "frontSight" | "mouth">,
   Dimension
 >[] {
   const breech = {
@@ -46,7 +46,7 @@ export function declareHandgunSights(
       },
     },
     {
-      id: "muzzle",
+      id: "mouth",
       depth: bore,
       at: {
         part: "barrel",

@@ -167,7 +167,7 @@ describe("AutoMovieArchetypeShirt", (): void => {
     assert.deepEqual(sites({}), cuffs);
     assert.deepEqual(
       sites({ collar: { standHeight: 0.03, leafWidth: 0.05 }, breastPocket: true }),
-      [...cuffs, "collarBack", "collarLeft", "collarRight", "pocketOpeningLeft", "topButton"].sort(),
+      [...cuffs, "backCollar", "leftCollar", "rightCollar", "leftPocketMouth", "topButton"].sort(),
     );
   });
 

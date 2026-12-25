@@ -38,7 +38,7 @@ export namespace AutoMovieArchetypeComputerMouse {
    * - `leftButton`, `rightButton`: buttons pressed along `-Y`.
    * - `scrollWheel`: the wheel turning about model `X`.
    * - `baseSlide`: the underside that slides over the desk or pad.
-   * - `padSurface`: a mousepad's writing face.
+   * - `padTop`: a mousepad's writing face.
    */
   export type Affordance =
     | "grip"
@@ -47,7 +47,7 @@ export namespace AutoMovieArchetypeComputerMouse {
     | "rightButton"
     | "scrollWheel"
     | "baseSlide"
-    | "padSurface";
+    | "padTop";
 
   /** A mouse's sizes and button travel, or a pad's sizes, and the mass. */
   export type Dimension =

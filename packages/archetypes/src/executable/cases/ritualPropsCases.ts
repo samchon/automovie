@@ -235,22 +235,22 @@ export const ritualPropsCases: Readonly<Record<string, IArchetypeCase>> = {
       liesOn("floor", "footB"),
       liesOn("floor", "footC"),
       liesOn("ash", "floor"),
-      facingPromise("ashSocket", "y", 0),
+      facingPromise("ashMount", "y", 0),
       {
         name: "a stick is planted at the top of the ash",
         read: {
           type: "distance",
           from: { parts: ["ash"], align: { y: "min" } },
-          to: { site: "ashSocket" },
+          to: { site: "ashMount" },
           along: "y",
         },
-        equals: { read: { type: "size", site: "ashSocket", of: "depth" } },
+        equals: { read: { type: "size", site: "ashMount", of: "depth" } },
       },
       {
         name: "the ash lies below the rim",
         read: {
           type: "distance",
-          from: { site: "ashSocket" },
+          from: { site: "ashMount" },
           to: { parts: ["wall"], align: { y: "max" } },
           along: "y",
         },

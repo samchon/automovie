@@ -41,8 +41,8 @@ const ZIP_UP: AutoMovieArchetypeHoodie.IZipUp = {
 };
 
 const SITES: readonly string[] = [
-  "drawstringLeft", "drawstringRight", "hoodCrown", "hoodRimFront",
-  "kangarooPocketLeft", "kangarooPocketRight", "leftCuffEdge", "rightCuffEdge",
+  "leftDrawstring", "rightDrawstring", "hoodCrown", "frontHoodEdge",
+  "leftKangarooPocket", "rightKangarooPocket", "leftCuffEdge", "rightCuffEdge",
   "wear",
 ];
 

@@ -6,8 +6,8 @@ const SIDES = [
 ] as const;
 
 /**
- * The places hands touch on trousers besides their pockets: `waistbandFront` beside the
- * centre front, and `hemLeft` and `hemRight` in the front of each leg opening.
+ * The places hands touch on trousers besides their pockets: `frontWaistband` beside the
+ * centre front, and `leftHem` and `rightHem` in the front of each leg opening.
  *
  * @param waistband The run of the left front's waist that ends at the centre.
  */
@@ -15,13 +15,13 @@ export function trouserSites(waistband: string): readonly IAutoMovieGarmentSite[
   return [
     {
       type: "ledge",
-      id: "waistbandFront",
+      id: "frontWaistband",
       at: { type: "run", piece: "leftFront", run: waistband, from: 1 / 2 },
     },
     ...SIDES.map(
-      ({ side, name }): IAutoMovieGarmentSite => ({
+      ({ side }): IAutoMovieGarmentSite => ({
         type: "ledge",
-        id: `hem${name}`,
+        id: `${side}Hem`,
         at: { type: "run", piece: `${side}Front`, run: "hem" },
       }),
     ),

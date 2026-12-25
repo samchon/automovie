@@ -38,7 +38,7 @@ export namespace AutoMovieArchetypeSeesaw {
    *   beam and as wide and deep as the author states. Each frame sits at the
    *   seat's inboard front edge, with `+Y` up and `+Z`
    *   pointing back toward the end.
-   * - `frontLeftHandle`, `frontRightHandle`, `rearLeftHandle`, `rearRightHandle`:
+   * - `frontLeftGrip`, `frontRightGrip`, `rearLeftGrip`, `rearRightGrip`:
    *   the two grip segments of each bar, named for the rider's left and right.
    *
    * Seats and handles ride `beam`.
@@ -47,10 +47,10 @@ export namespace AutoMovieArchetypeSeesaw {
     | "beam"
     | "frontSeat"
     | "rearSeat"
-    | "frontLeftHandle"
-    | "frontRightHandle"
-    | "rearLeftHandle"
-    | "rearRightHandle";
+    | "frontLeftGrip"
+    | "frontRightGrip"
+    | "rearLeftGrip"
+    | "rearRightGrip";
 
   /**
    * The height of the `pivot`, the square post's `postWidth`, the beam's `length`,

@@ -337,7 +337,7 @@ export function createRangeArchetype(
         at: { part: "rack", align: { y: "max" } },
       },
       {
-        id: "ovenHandle",
+        id: "ovenGrip",
         symmetry: "round",
         at: {
           part: "oven-handle",

@@ -276,7 +276,7 @@ export function declareWindow(
         length: handle.length,
       },
       {
-        id: "sill",
+        id: "sillEdge",
         at: foot("max"),
         length: width,
       },

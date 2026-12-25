@@ -47,9 +47,9 @@ export namespace AutoMovieArchetypeRowboat {
   /**
    * The boats' shared affordance ids, documented on
    * `AutoMovieArchetypeBoat.Affordance`. This producer builds `bow`, `stern`,
-   * `floor`, `gunwale`, `thwart0`, `thwart1`, `sternSeat`, and each side's
+   * `inside`, `gunwale`, `thwart0`, `thwart1`, `sternSeat`, and each side's
    * oarlock, oar, feather, handle and blade tip, as `leftOarlock`, `leftOar`,
-   * `leftFeather`, `leftHandle` and `leftBladeTip`.
+   * `leftFeather`, `leftGrip` and `leftTip`.
    */
   export type Affordance = AutoMovieArchetypeBoat.Affordance;
 

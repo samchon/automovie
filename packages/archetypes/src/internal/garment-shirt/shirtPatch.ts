@@ -64,7 +64,7 @@ export function shirtPatch(params: Shirt.IDraft): IGarmentPart {
     sites: [
       {
         type: "socket",
-        id: "pocketOpeningLeft",
+        id: "leftPocketMouth",
         depth: depth * pocket.depth,
         at: {
           type: "line",

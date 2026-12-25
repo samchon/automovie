@@ -310,7 +310,7 @@ function lighter(): IStagedCase {
 /** The bare end of a stick goes two centimetres into the ash and stays upright. */
 function incense(): IStagedCase {
   const { create, REFERENCE } = AutoMovieArchetypeRitualProps;
-  const [ash, tip] = [onPart("burner", "ashSocket"), onPart("incense", "tip")];
+  const [ash, tip] = [onPart("burner", "ashMount"), onPart("incense", "tip")];
   return companyCase("ritual-plant-incense", {
     seconds: 3.1, tables: [tableAt(STAND)],
     things: () => [carried(create({ location: here(), id: "incense", kind: "incenseStick", ...REFERENCE.incenseStick })), placeModel({ declaration: create({ location: here(), id: "burner", kind: "incenseBurner", ...REFERENCE.incenseBurner }), at: STAND, fixed: true })],

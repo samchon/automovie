@@ -118,7 +118,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the ring's clear opening faces up",
         read: {
           type: "angle",
-          from: { site: "rimOpening", axis: "y" },
+          from: { site: "rimMouth", axis: "y" },
           to: "y",
         },
         equals: 0,
@@ -132,7 +132,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       `field-basketball-hoop-held-at-${hold}`,
       {
         create: () => AutoMovieArchetypeBasketballHoop.create({ ...SPORT_INPUTS.basketballHoop, hold }, 1),
-        promises: (["rimLeft", "rimRight"] as const).map((site) => ({
+        promises: (["leftRimGrip", "rightRimGrip"] as const).map((site) => ({
           name: `${site} lies ${hold} degrees round from the ring's front`,
           read: { type: "angle", from: { site, axis: "y" }, to: "z" },
           equals: hold,

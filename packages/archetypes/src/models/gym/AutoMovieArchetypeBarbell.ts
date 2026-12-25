@@ -24,22 +24,22 @@ export namespace AutoMovieArchetypeBarbell {
   /**
    * The affordance ids:
    *
-   * - `gripLeft`: where the left hand holds the shaft, on `+X`, taken from the
+   * - `leftGrip`: where the left hand holds the shaft, on `+X`, taken from the
    *   `-Z` side.
-   * - `gripRight`: where the right hand holds it, on `-X`.
-   * - `sleeveLeft`, `sleeveRight`: where the next loose plate goes on, against the
+   * - `rightGrip`: where the right hand holds it, on `-X`.
+   * - `leftSleeveMount`, `rightSleeveMount`: where the next loose plate goes on, against the
    *   collar or the discs of `load`, `+Y` out of the bar. The plate's `bore` is
    *   set here.
    * - `spinLeft`, `spinRight`: the bearing each sleeve turns on with its discs and
    *   its plates, without limit, while the hands hold the shaft still.
-   * - `endLeft`, `endRight`: the ends of the bar, `+Y` out of it, one of which a
+   * - `leftEnd`, `rightEnd`: the ends of the bar, `+Y` out of it, one of which a
    *   landmine's `sleeve` takes.
    */
   export type Affordance =
-    | "gripLeft" | "gripRight"
-    | "sleeveLeft" | "sleeveRight"
+    | "leftGrip" | "rightGrip"
+    | "leftSleeveMount" | "rightSleeveMount"
     | "spinLeft" | "spinRight"
-    | "endLeft" | "endRight";
+    | "leftEnd" | "rightEnd";
 
   /**
    * The free dimensions, metres unless stated:
@@ -97,7 +97,7 @@ export namespace AutoMovieArchetypeBarbell {
    *
    * The bar lies along `X` with its middle at the origin. The origin is on the
    * bar's axis, so a scene that rests the bar on the floor places it a loaded
-   * disc's radius up. `gripLeft` (on `+X`) and `gripRight` are where the two
+   * disc's radius up. `leftGrip` (on `+X`) and `rightGrip` are where the two
    * hands hold it, taken from the `-Z` side, `grip` apart.
    *
    * A shaft with a stated `whip` bends. The channel `whip` says how many metres the

@@ -375,7 +375,7 @@ export function createBicycleArchetype(
     ]),
     sites: touching([
       sitting({
-        id: "saddle",
+        id: "seat",
         at: { part: "saddle", align: { y: "max", z: "max" } },
         depth: saddleLength,
         width: saddleWidth,

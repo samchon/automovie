@@ -101,7 +101,7 @@ export function declarePoolEdge(
         width,
       },
       {
-        id: "restLedge",
+        id: "restEdge",
         at: { part: "rest-ledge", align: { y: "max", z: "max" } },
         length: width,
       },

@@ -346,7 +346,7 @@ export function declareSculler(
             depth: own("plateDepth"),
           },
           {
-            id: `${name}Handle`,
+            id: `${name}Grip`,
             symmetry: "round",
             at: {
               part: `${name}-grip`,
@@ -357,7 +357,7 @@ export function declareSculler(
             length: own("gripLength"),
           },
           {
-            id: `${name}BladeTip`,
+            id: `${name}Tip`,
             at: {
               part: `${name}-blade`,
               align: { x: sign > 0 ? "max" : "min" },

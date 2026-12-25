@@ -152,18 +152,18 @@ export function createClayWorkpieceArchetype(
       side("leftOuterWall", 1),
       side("rightOuterWall", -1),
       {
-        id: "innerFloor",
+        id: "inside",
         symmetry: "round",
         at: { part: "floor", align: { y: "max" } },
         width: { dimension: "floorDiameter" },
         depth: { dimension: "floorDiameter" },
       },
       {
-        id: "innerRim",
+        id: "innerEdge",
         symmetry: "none",
         at: {
           part: null,
-          offset: form.places.innerRim,
+          offset: form.places.innerEdge,
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
       },

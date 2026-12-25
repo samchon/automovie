@@ -111,10 +111,10 @@ export const fixtureDimensionCases: Readonly<Record<string, IArchetypeCase>> =
         },
         stands("its operating nut is on top", "nut", "y", 30.5 * INCH),
         stands("the pumper faces 8.84 in toward +Z", "pumper", "z", 8.84 * INCH),
-        stands("the left hose faces 8.48 in toward +X", "hoseLeft", "x", 8.48 * INCH),
+        stands("the left hose faces 8.48 in toward +X", "leftHoseMouth", "x", 8.48 * INCH),
         stands(
           "the right hose faces 8.48 in toward -X",
-          "hoseRight",
+          "rightHoseMouth",
           "x",
           -8.48 * INCH,
         ),

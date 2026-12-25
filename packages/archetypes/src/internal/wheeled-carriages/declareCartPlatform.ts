@@ -81,7 +81,7 @@ export function declareCartPlatform(axle: string): ICartBody {
       connections,
       sites: [
         {
-          id: "floor",
+          id: "inside",
           at: { part: "floor", align: { y: "max" } },
           width,
           depth,

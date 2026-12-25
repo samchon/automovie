@@ -27,7 +27,7 @@ export const draggedCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the handles stand a length behind the clevis",
         read: {
           type: "distance",
-          from: { site: "leftHandle" },
+          from: { site: "leftGrip" },
           to: { site: "coupling" },
           along: "z",
         },
@@ -38,7 +38,7 @@ export const draggedCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "leftHandle" },
+          to: { site: "leftGrip" },
           along: "x",
         },
         equals: 0.3,
@@ -47,8 +47,8 @@ export const draggedCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the handles stand the spread apart",
         read: {
           type: "distance",
-          from: { site: "rightHandle" },
-          to: { site: "leftHandle" },
+          from: { site: "rightGrip" },
+          to: { site: "leftGrip" },
           along: "x",
         },
         equals: 0.6,
@@ -58,7 +58,7 @@ export const draggedCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "rightHandle" },
+          to: { site: "rightGrip" },
           along: "y",
         },
         equals: 0.9,

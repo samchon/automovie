@@ -65,7 +65,7 @@ export namespace AutoMovieArchetypeRickshaw {
   /**
    * The carts' shared affordance ids, documented on
    * `AutoMovieArchetypeCart.Affordance`. A rickshaw has `coupling`,
-   * `leftShaft`, `rightShaft`, `seat`, `footboard`, `leftSpin` and
+   * `leftGrip`, `rightGrip`, `seat`, `footboard`, `leftSpin` and
    * `rightSpin`, and with a hood `hood` and `hoodFold`.
    */
   export type Affordance = AutoMovieArchetypeCart.Affordance;

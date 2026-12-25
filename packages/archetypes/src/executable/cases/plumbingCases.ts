@@ -378,8 +378,8 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "a measured tower's faucets stand as far apart as its author says",
         read: {
           type: "distance",
-          from: { site: "rightSpout" },
-          to: { site: "leftSpout" },
+          from: { site: "rightMouth" },
+          to: { site: "leftMouth" },
           along: "x",
         },
         equals: 0.2,
@@ -634,8 +634,8 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the faucets stand 5 1/2 in apart (Perlick EA2110)",
         read: {
           type: "distance",
-          from: { site: "rightSpout" },
-          to: { site: "leftSpout" },
+          from: { site: "rightMouth" },
+          to: { site: "leftMouth" },
           along: "x",
         },
         equals: BEER_TAP_BANDS.spacing.value,
@@ -645,7 +645,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the lever stud tops 97.64 mm over the spout's tip (Micro Matic 4933)",
         read: {
           type: "distance",
-          from: { site: "leftSpout" },
+          from: { site: "leftMouth" },
           to: { site: "leftTap" },
           along: "y",
         },

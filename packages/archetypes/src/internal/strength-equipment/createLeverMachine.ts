@@ -392,7 +392,7 @@ export function createLeverMachine(
         ? []
         : [{
             // The thighs press up against the roller's underside.
-            id: "lapHold", symmetry: "round", materialPart: "lap-roller",
+            id: "lapRest", symmetry: "round", materialPart: "lap-roller",
             at: {
               part: null, offset: { y: lapY, z: lapZ },
               facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },

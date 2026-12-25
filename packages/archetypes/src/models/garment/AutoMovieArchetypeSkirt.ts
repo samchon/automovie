@@ -185,9 +185,9 @@ export namespace AutoMovieArchetypeSkirt {
    * Declare a skirt from its finished arcs. Its waist is the opening a support
    * holds, whether a hanger or a wearer.
    *
-   * Hands find the sites `waistbandFront`, `hemLeft` and `hemRight`, and with
-   * pockets `pocketFrontLeft`, `pocketFrontRight`, `pocketBackLeft` and
-   * `pocketBackRight`. A zip has its slider at `zipPull`, below the first tooth.
+   * Hands find the sites `frontWaistband`, `leftHem` and `rightHem`, and with
+   * pockets `frontLeftPocket`, `frontRightPocket`, `backLeftPocket` and
+   * `backRightPocket`. A zip has its slider at `zipPull`, below the first tooth.
    *
    * @param input The finished arcs of each quarter and the style's measures.
    * @returns The panel and dart declarations for the cut.

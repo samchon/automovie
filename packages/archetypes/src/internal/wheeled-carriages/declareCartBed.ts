@@ -87,7 +87,7 @@ export function declareCartBed(middle: ICartTerms | null): ICartBody {
       ],
       sites: [
         {
-          id: "bed",
+          id: "inside",
           at: { part: "bed-floor", align: { y: "max" } },
           width,
           depth: length,

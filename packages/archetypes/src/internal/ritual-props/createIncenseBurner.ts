@@ -149,7 +149,7 @@ export function createIncenseBurner(
     connections: [stand("footA", 0), stand("footB", 120), stand("footC", 240)],
     sites: touching([
       {
-        id: "ashSocket",
+        id: "ashMount",
         at: { part: "ash", align: { y: "max" } },
         depth: ash,
       },

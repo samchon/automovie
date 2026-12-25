@@ -264,7 +264,7 @@ function declareWheelbarrow(): ICartForm {
     ],
     sites: [
       ...CART_SIDES.map(({ side }) => ({
-        id: `${side}Handle` as const,
+        id: `${side}Grip` as const,
         symmetry: "round" as const,
         at: {
           part: `grip-${side}`,

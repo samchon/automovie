@@ -253,7 +253,7 @@ function rows(id: string, { catches, drives, returns }: { readonly catches: numb
       ...SIDES.flatMap((side): readonly IContact[] => {
         const own = (part: string): IAutoMovieFrameReference => onPart("boat", `${id}${side === "left" ? "Left" : "Right"}${part}`);
         // The thumbs lie at the inner ends of the handles.
-        return [{ a: own("Foot"), b: onPart(id, `${side}Sole`), from: "begin", to: null, sets: null }, barGrip.touch(side, { person: id, on: own("Handle"), radius: 0.017, turn: side === "left" ? 0 : 180 }, { from: "catch1", to: null, sets: "still" })];
+        return [{ a: own("Foot"), b: onPart(id, `${side}Sole`), from: "begin", to: null, sets: null }, barGrip.touch(side, { person: id, on: own("Grip"), radius: 0.017, turn: side === "left" ? 0 : 180 }, { from: "catch1", to: null, sets: "still" })];
       }),
     ],
   });

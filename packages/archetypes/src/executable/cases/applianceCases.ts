@@ -83,8 +83,8 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "nothing stands before the open cavity",
         read: {
           type: "crossings",
-          from: { site: "floor", offset: { y: 0.09 } },
-          to: { site: "floor", offset: { y: 0.09, z: 0.4 } },
+          from: { site: "inside", offset: { y: 0.09 } },
+          to: { site: "inside", offset: { y: 0.09, z: 0.4 } },
         },
         most: 0,
       },
@@ -818,7 +818,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "its handle is as long as its author says",
-        read: { type: "size", site: "ovenHandle", of: "length" },
+        read: { type: "size", site: "ovenGrip", of: "length" },
         equals: 0.35,
       },
     ],

@@ -41,11 +41,11 @@ export namespace AutoMovieArchetypeSectionalDoor {
   /**
    * - `panel0`, `panel1` and so on: the outer faces of the panels, from the lowest
    *   up. Each goes with its panel.
-   * - `handle0`: the handle low on the outside, which a hand lifts the door by. It
+   * - `grip0`: the handle low on the outside, which a hand lifts the door by. It
    *   goes with the lowest panel.
    * - `passage`: the opening, `+Z` through.
    */
-  export type Affordance = `panel${number}` | "handle0" | "passage";
+  export type Affordance = `panel${number}` | "grip0" | "passage";
 
   /**
    * `width` and `height` of the opening, which the shut door covers, and

@@ -233,7 +233,7 @@ export function createPruningShears(
         },
       },
       {
-        id: "cut",
+        id: "cutEdge",
         at: {
           part: null,
           offset: { y: middle, z: scaled(form.throat, bladeLength) },

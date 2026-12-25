@@ -106,7 +106,7 @@ export function declareInhaler(
         radius: lip,
       },
       {
-        id: "foot",
+        id: "rest",
         at: {
           part: "foot",
           align: { y: "min" },

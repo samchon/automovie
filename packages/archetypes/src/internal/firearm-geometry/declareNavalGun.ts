@@ -259,7 +259,7 @@ export function declareNavalGun(
     relations: [{ type: "apart", things: ["tube"], from: ["carriage"] }],
     sites: touching([
       {
-        id: "muzzle",
+        id: "mouth",
         at: {
           part: "tube",
           align: { y: "max" },

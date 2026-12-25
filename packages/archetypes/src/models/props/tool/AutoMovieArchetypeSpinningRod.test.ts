@@ -61,9 +61,9 @@ describe("AutoMovieArchetypeSpinningRod", (): void => {
     for (const crank of [0.045, 0.055]) {
       const publication = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeSpinningRod.create({ ...FISHING_INPUTS.rod, crank }, 4)));
       const rod = publication.model;
-      const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["extent", "site"], sites: ["handle"] }));
+      const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["extent", "site"], sites: ["crankGrip"] }));
       const hub = rod.affordances.find(({ id }) => id === "crank")!;
-      const handle = rod.affordances.find(({ id }) => id === "handle")!;
+      const handle = rod.affordances.find(({ id }) => id === "crankGrip")!;
       assert.equal(handle.rides, "crank");
       assert.deepEqual(hub.parts, ["arm", "knob"]);
       assert.ok(Math.abs(hub.frame.translation.y - handle.frame.translation.y - crank) <= 1e-12, `${crank} below the hub`);
@@ -71,7 +71,7 @@ describe("AutoMovieArchetypeSpinningRod", (): void => {
       const reel = archetypeExtent(reader, "y", ["reel"]);
       assert.ok(reel.low >= rod.affordances.find(({ id }) => id === "grip")!.length! - 1e-12, `${crank} clear of the grip`);
       const turned = requireArchetypeFixture(reader.read({
-        type: "site", state: { crank: [90] }, id: "handle",
+        type: "site", state: { crank: [90] }, id: "crankGrip",
         placement: {
           translation: { x: 0, y: 0, z: 0 },
           rotation: { x: 0, y: 0, z: 0, w: 1 },

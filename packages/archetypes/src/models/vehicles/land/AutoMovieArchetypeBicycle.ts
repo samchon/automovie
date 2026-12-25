@@ -68,7 +68,7 @@ export namespace AutoMovieArchetypeBicycle {
    *   forward.
    */
   export type Affordance =
-    | "saddle"
+    | "seat"
     | "leftGrip"
     | "rightGrip"
     | "crank"

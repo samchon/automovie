@@ -236,7 +236,7 @@ export function createWheelServiceJack(
           part: null,
           cast: {
             from: { part: null },
-            stop: { plane: { part: "hub", contact: "liftPoint" } },
+            stop: { plane: { part: "hub", contact: "liftMount" } },
           },
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
@@ -290,7 +290,7 @@ export function createWheelServiceJack(
         length: crankGripLength,
       },
       {
-        id: "saddle",
+        id: "mount",
         at: { part: "saddle", align: { y: "max" } },
         width: saddleWidth,
         depth: saddleWidth,

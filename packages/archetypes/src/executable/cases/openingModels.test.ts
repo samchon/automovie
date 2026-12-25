@@ -638,7 +638,7 @@ describe("a window", (): void => {
       assert.ok(split?.remainder);
       assert.deepEqual(
         split.remainder.affordances.map(({ id }) => id),
-        ["sash", "grip", "sill", "aperture"],
+        ["sash", "grip", "sillEdge", "aperture"],
       );
       for (const part of split.remainder.parts)
         assert.ok(

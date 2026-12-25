@@ -20,13 +20,13 @@ export const seatbeltTongueCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       MASS_PROMISE,
       facingPromise("tip", "y", 0),
-      facingPromise("slot", "z", 0),
+      facingPromise("mouth", "z", 0),
       {
         name: "the webbing's way through the slot is open",
         read: {
           type: "crossings",
-          from: { site: "slot", offset: { y: -0.05 } },
-          to: { site: "slot", offset: { y: 0.05 } },
+          from: { site: "mouth", offset: { y: -0.05 } },
+          to: { site: "mouth", offset: { y: 0.05 } },
         },
         equals: 0,
       },

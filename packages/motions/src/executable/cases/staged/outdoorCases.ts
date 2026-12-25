@@ -218,7 +218,7 @@ const RAISED: IAutoMovieFrameReference = rodAt({ x: -0.12, y: 1.25, z: 0.32 }, {
 function cranks(from: IAutoMovieInstantReference, values: readonly [propAct.IReached, ...propAct.IReached[]]): readonly IAutoMovieStagingStatement[] {
   return [
     propAct.shapes("pinches knob", from, "left", FINGERS.pinched, 0.6, at("winds/end")), propAct.home(at("winds/end"), "left", 0.5),
-    propAct.drives({ id: "winds", from, join: { a: onPart("rod", "handle"), b: facing(shifted(onPart("a", "leftPalm"), gripOf.PINCH)), hold: ANYHOW }, joint: ["rod", "crank"], arrives: 0.7, values, lasts: 0.05 }),
+    propAct.drives({ id: "winds", from, join: { a: onPart("rod", "crankGrip"), b: facing(shifted(onPart("a", "leftPalm"), gripOf.PINCH)), hold: ANYHOW }, joint: ["rod", "crank"], arrives: 0.7, values, lasts: 0.05 }),
   ];
 }
 
@@ -229,7 +229,7 @@ function reels(): IStagedCase {
       ...wields(FINGERS.gripped, null), propAct.leads("readies", BEGIN, GRIP, [[READY, 0.7]], within(12)), ...cranks(at("readies/arrival0", -0.4), [[180, 0.4], [540, 1], [540, 0.25], [540, 0.4], [1260, 1.2]]),
       // The rod twitches and is let down between two spells of winding.
       propAct.leads("twitches", at("winds/value1"), GRIP, [[RAISED, 0.25], [READY, 0.4]], within(12)), propAct.keeps("rests", at("twitches/arrival1"), propAct.comes(GRIP, READY, 0.1, within(12))),
-      seen.moved(onPart("rod", "handle"), "winds/contact", "winds/value0", { least: 0.08 }), seen.moved(TIP, "winds/value1", "winds/value2", { least: 0.3 }, AXES.up), seen.moved(TIP, "winds/value2", "winds/value3", { most: -0.3 }, AXES.up),
+      seen.moved(onPart("rod", "crankGrip"), "winds/contact", "winds/value0", { least: 0.08 }), seen.moved(TIP, "winds/value1", "winds/value2", { least: 0.3 }, AXES.up), seen.moved(TIP, "winds/value2", "winds/value3", { most: -0.3 }, AXES.up),
     ],
   });
 }

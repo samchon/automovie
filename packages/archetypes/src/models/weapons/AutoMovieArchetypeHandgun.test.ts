@@ -61,8 +61,8 @@ test("draws a pistol's slide and sights back and leaves its muzzle", (): void =>
       id,
     );
   assert.deepEqual(
-    posed("muzzle").frame.translation,
-    rest("muzzle").frame.translation,
+    posed("mouth").frame.translation,
+    rest("mouth").frame.translation,
   );
 });
 

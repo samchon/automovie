@@ -107,7 +107,7 @@ const DISH: readonly IArchetypePromise[] = [
   },
   {
     name: "the fingers pinch the rim across its thickness",
-    read: { type: "size", site: "leftRim", of: "aperture" },
+    read: { type: "size", site: "leftEdge", of: "aperture" },
     equals: { read: { type: "dimension", id: "thickness" } },
     within: 1e-9,
   },
@@ -174,8 +174,8 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
       MASS_PROMISE,
       measures("x", "diameter"),
       measures("z", "diameter"),
-      ...placedAt("leftRim", { x: 0.12, y: 0.032 - 0.0025, z: 0 }),
-      ...placedAt("rightRim", { x: -0.12, y: 0.032 - 0.0025, z: 0 }),
+      ...placedAt("leftEdge", { x: 0.12, y: 0.032 - 0.0025, z: 0 }),
+      ...placedAt("rightEdge", { x: -0.12, y: 0.032 - 0.0025, z: 0 }),
       // Half way up, the wall stands half way from the foot to the rim.
       {
         name: "nothing stands under the flaring rim",
@@ -195,7 +195,7 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
       MASS_PROMISE,
       measures("x", "length"),
       measures("z", "width"),
-      ...placedAt("leftRim", { x: 0.2, y: 0.037, z: 0 }),
+      ...placedAt("leftEdge", { x: 0.2, y: 0.037, z: 0 }),
       {
         name: "the well is open from wall to wall",
         read: {

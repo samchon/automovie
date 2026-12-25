@@ -50,7 +50,7 @@ export function coatBelt(
       },
     })),
     pieces: [
-      // Its right end lies at positive `X`, as behind the neck in `collarBack`.
+      // Its right end lies at positive `X`, as behind the neck in `backCollar`.
       {
         id: "belt",
         grain: { x: 1, y: 0 },
@@ -114,13 +114,13 @@ export function coatBelt(
       right: { panel: "right.belt", point: { x: 0, y } },
     })),
     sites: SIDES.map(
-      ([side, word]): IAutoMovieGarmentSite => ({
+      ([side]): IAutoMovieGarmentSite => ({
         type: "ledge",
-        id: `belt${word}`,
+        id: `${side}Belt`,
         at: { type: "run", piece: `${side}.belt`, run: "end" },
       }),
     ),
-    ...(solid && { solids: [solidAt("beltLeft", solid)] }),
+    ...(solid && { solids: [solidAt("leftBelt", solid)] }),
     limits: [
       ...garmentLimits("belt", belt, ["width"], {
         above: 0,

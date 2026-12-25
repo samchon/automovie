@@ -12,7 +12,7 @@ import { TRAINING_COLORS } from "./TRAINING_COLORS";
 export function declareJumpRopeHandle(
   draw: IAutoMovieModelDraw<JumpRopeHandleDimension>,
   params: Pick<AutoMovieArchetypeJumpRope.IParams, "id" | "location" | "colors">,
-): IAutoMovieModelDeclaration<"grip" | "cordSocket", JumpRopeHandleDimension> {
+): IAutoMovieModelDeclaration<"grip" | "cordMount", JumpRopeHandleDimension> {
   const colors = { ...TRAINING_COLORS.jumpRope, ...params.colors };
   const length = { dimension: "handleLength" } as const;
   const gripDiameter = { dimension: "gripDiameter" } as const;
@@ -54,7 +54,7 @@ export function declareJumpRopeHandle(
         length,
       },
       {
-        id: "cordSocket",
+        id: "cordMount",
         at: {
           part: "barrel",
           axes: "model",

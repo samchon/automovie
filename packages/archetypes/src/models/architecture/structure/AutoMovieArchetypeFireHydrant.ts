@@ -42,12 +42,12 @@ export namespace AutoMovieArchetypeFireHydrant {
    *
    * - `pumper`: the large pumper outlet's mouth on `+Z`, `pumperReach` out from
    *   the barrel's axis.
-   * - `hoseLeft`, `hoseRight`: the two hose outlets' mouths on `+X` and `-X`,
+   * - `leftHoseMouth`, `rightHoseMouth`: the two hose outlets' mouths on `+X` and `-X`,
    *   `hoseReach` out from the axis.
    * - `nut`: the operating nut's top at `height`, an unrotated knob frame with
    *   `+Y` up that a hydrant wrench turns, the nut with it, to open the valve.
    */
-  export type Affordance = "hoseLeft" | "hoseRight" | "nut" | "pumper";
+  export type Affordance = "leftHoseMouth" | "rightHoseMouth" | "nut" | "pumper";
 
   /**
    * The dimensions, metres, degrees and kilograms. The heights and reaches an

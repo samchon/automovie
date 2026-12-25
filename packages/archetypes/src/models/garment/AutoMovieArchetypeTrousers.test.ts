@@ -154,14 +154,14 @@ describe("AutoMovieArchetypeTrousers", (): void => {
   });
 
   it("names where hands take the waistband, the hems and the pockets it has", (): void => {
-    const plain: string[] = ["hemLeft", "hemRight", "waistbandFront"];
+    const plain: string[] = ["leftHem", "rightHem", "frontWaistband"];
     const sites = (pockets: AutoMovieArchetypeTrousers.IPockets): string[] => {
       const cut = cutGarment(AutoMovieArchetypeTrousers.draft(undefined, { ...params, pockets }));
       assert.ok(cut.success, JSON.stringify(cut));
       return cut.value.sites.map(({ id }) => id).sort();
     };
-    assert.deepEqual(sites({ front: true, back: true }), [...plain, "pocketBackLeft", "pocketBackRight", "pocketFrontLeft", "pocketFrontRight"].sort());
-    assert.deepEqual(sites({ front: false, back: true }), [...plain, "pocketBackLeft", "pocketBackRight"].sort());
+    assert.deepEqual(sites({ front: true, back: true }), [...plain, "backLeftPocket", "backRightPocket", "frontLeftPocket", "frontRightPocket"].sort());
+    assert.deepEqual(sites({ front: false, back: true }), [...plain, "backLeftPocket", "backRightPocket"].sort());
     assert.deepEqual(sites({ front: false, back: false }), plain);
   });
 
@@ -169,7 +169,7 @@ describe("AutoMovieArchetypeTrousers", (): void => {
     const depths = (pockets: AutoMovieArchetypeTrousers.IPockets): (number | null)[] => {
       const cut = cutGarment(AutoMovieArchetypeTrousers.draft(undefined, { ...params, pockets }));
       assert.ok(cut.success, JSON.stringify(cut));
-      return ["pocketFrontLeft", "pocketBackLeft"].map((id) => cut.value.sites.find((site) => site.id === id)!.depth);
+      return ["frontLeftPocket", "backLeftPocket"].map((id) => cut.value.sites.find((site) => site.id === id)!.depth);
     };
     assert.deepEqual(depths({ front: 0.15, back: 0.12 }), [0.15, 0.12]);
     // From half the way between the waistband and the seat down to the fork, and from the waistband to the seat.

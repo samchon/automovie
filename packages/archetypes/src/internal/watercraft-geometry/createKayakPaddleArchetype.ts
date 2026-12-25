@@ -135,7 +135,7 @@ export function createKayakPaddleArchetype(
       >[] => [
         {
           // From the ferrule's end out to the blade.
-          id: `${side}Shaft`,
+          id: `${side}ShaftGrip`,
           symmetry: "round",
           at: {
             part: `${side}-shaft`,

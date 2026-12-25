@@ -264,7 +264,7 @@ export function declareBoat({
     relations: oars.relations ?? [],
     sites: touching([
       {
-        id: "floor",
+        id: "inside",
         at: { part: "floor", align: { y: "max" } },
         width: floorWidth,
         depth: floorLength,

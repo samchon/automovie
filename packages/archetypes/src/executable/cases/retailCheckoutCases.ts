@@ -180,8 +180,8 @@ export const retailCheckoutCases: Readonly<Record<string, IArchetypeCase>> = {
       MASS_PROMISE,
       spanPromise("y", "height"),
       heightOf("belt", COUNTER.height),
-      heightOf("scannerBed", COUNTER.height),
-      heightOf("customerLedge", UNDER_TOP),
+      heightOf("scannerTop", COUNTER.height),
+      heightOf("customerEdge", UNDER_TOP),
       {
         name: "the hook's tip rises to the underside of the top plate",
         read: {
@@ -244,8 +244,8 @@ export const retailCheckoutCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 0,
       },
       facingPromise("belt", "y", 0),
-      facingPromise("scannerBed", "y", 0),
-      facingPromise("customerLedge", "y", 0),
+      facingPromise("scannerTop", "y", 0),
+      facingPromise("customerEdge", "y", 0),
       facingPromise("baggingHook", "y", 0),
     ],
   },

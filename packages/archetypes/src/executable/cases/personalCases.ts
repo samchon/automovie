@@ -483,7 +483,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "a finger and a thumb close on the thread",
-        read: { type: "size", site: "holdLeft", of: "aperture" },
+        read: { type: "size", site: "leftGrip", of: "aperture" },
         equals: { read: { type: "dimension", id: "thread" }, times: 2 },
         within: 1e-9,
       },

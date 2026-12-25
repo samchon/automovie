@@ -621,8 +621,8 @@ function declareBagWear({ loops }: IBagMade): IBagFittings {
         }),
       ),
       ...([
-        { id: "leftStrapOpening", strap: "strap-left", up: 1 },
-        { id: "rightStrapOpening", strap: "strap-right", up: -1 },
+        { id: "leftStrapMouth", strap: "strap-left", up: 1 },
+        { id: "rightStrapMouth", strap: "strap-right", up: -1 },
       ] as const).map(
         (
           opening,
@@ -653,7 +653,7 @@ function declareBagWear({ loops }: IBagMade): IBagFittings {
     ],
     pairs: [
       ["leftShoulderLoop", "rightShoulderLoop"],
-      ["leftStrapOpening", "rightStrapOpening"],
+      ["leftStrapMouth", "rightStrapMouth"],
     ],
   };
 }

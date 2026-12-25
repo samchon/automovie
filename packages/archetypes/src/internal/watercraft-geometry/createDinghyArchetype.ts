@@ -472,8 +472,8 @@ export function createDinghyArchetype(
     sites: touching([
       ...(
         [
-          ["helmDeck", scaled(-1, own("helmDeckAstern"))],
-          ["crewDeck", own("crewDeckAhead")],
+          ["helmTop", scaled(-1, own("helmDeckAstern"))],
+          ["crewTop", own("crewDeckAhead")],
         ] as const
       ).map(
         ([stand, z]): IAutoMovieModelDeclaration.INode<

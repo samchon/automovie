@@ -41,7 +41,7 @@ export namespace AutoMovieArchetypeCurlBar {
    *   ends.
    * - `leftOuter`, `rightOuter`: the grips beside the sleeves, lower at their inner
    *   ends.
-   * - `sleeveLeft`, `sleeveRight`: where the `bore` of the next loose plate is set.
+   * - `leftSleeveMount`, `rightSleeveMount`: where the `bore` of the next loose plate is set.
    * - `spinLeft`, `spinRight`: the bearing each sleeve turns on, without limit.
    */
   export type Affordance =

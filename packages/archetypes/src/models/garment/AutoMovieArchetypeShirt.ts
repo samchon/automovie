@@ -368,8 +368,8 @@ export namespace AutoMovieArchetypeShirt {
    *
    * Hands find `leftCuffEdge` and `rightCuffEdge` (plus `leftCuffButton` and `rightCuffButton`
    * on open sleeved shirts), or `leftArmhole` and `rightArmhole` when sleeveless; `button0`
-   * and so on up the left front on open cuts; with a collar `collarLeft`, `collarRight`,
-   * `collarBack` and `topButton`; and with a chest pocket `pocketOpeningLeft`. At each site
+   * and so on up the left front on open cuts; with a collar `leftCollar`, `rightCollar`,
+   * `backCollar` and `topButton`; and with a chest pocket `leftPocketMouth`. At each site
    * of a button lies the button itself.
    *
    * @param params The wearer's measures with the garment's signed ease.

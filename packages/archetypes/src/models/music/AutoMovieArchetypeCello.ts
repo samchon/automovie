@@ -35,7 +35,7 @@ export namespace AutoMovieArchetypeCello {
   export type Kind = "cello" | "bow";
 
   /**
-   * - Cello: `endpin`, the knee contacts `upperBoutLeft` and `upperBoutRight`,
+   * - Cello: `endpin`, the knee contacts `leftUpperBout` and `rightUpperBout`,
    *   `chestContact`, `neck`, `fingerboard`, `bridge` and `string1` (the highest)
    *   to `string4`; `string1Stop1` onward, where a finger stops each string for
    *   each semitone above the open one, and `string1Bow` to `string4Bow`, where
@@ -48,8 +48,8 @@ export namespace AutoMovieArchetypeCello {
    */
   export type Affordance =
     | "endpin"
-    | "upperBoutLeft"
-    | "upperBoutRight"
+    | "leftUpperBout"
+    | "rightUpperBout"
     | "chestContact"
     | "neck"
     | "fingerboard"

@@ -173,8 +173,8 @@ export function declareCelloBody(
       },
       ...(
         [
-          { id: "upperBoutLeft", side: 1 },
-          { id: "upperBoutRight", side: -1 },
+          { id: "leftUpperBout", side: 1 },
+          { id: "rightUpperBout", side: -1 },
         ] as const
       ).map(({ id, side }) => ({
         id,
@@ -246,7 +246,7 @@ export function declareCelloBody(
       ...body.places,
     ]),
     rig: {
-      symmetries: sidesAlike([["upperBoutLeft", "upperBoutRight"]]),
+      symmetries: sidesAlike([["leftUpperBout", "rightUpperBout"]]),
       couplings: [
         {
           type: "latch",

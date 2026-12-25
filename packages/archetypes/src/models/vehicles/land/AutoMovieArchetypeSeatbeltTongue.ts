@@ -16,9 +16,9 @@ export namespace AutoMovieArchetypeSeatbeltTongue {
    *
    * The plate stands in the X-Y plane with its blade down. The origin is the
    * shoulder that stops on the buckle's mouth. In a car with a cockpit, mount
-   * `slot` on `<seat>SeatbeltTongue` while the belt is stowed and `tip` on
+   * `mouth` on `<seat>SeatbeltTongue` while the belt is stowed and `tip` on
    * `<seat>SeatbeltBuckle` once it is latched. The webbing is not part of this
-   * model: a movement line runs through `slot`.
+   * model: a movement line runs through `mouth`.
    *
    * @param params Source location, optional scene ID and the measurements.
    * @param seed Compiler seed recorded with the draw.
@@ -39,12 +39,12 @@ export namespace AutoMovieArchetypeSeatbeltTongue {
    *
    * - `grip`: the moulded head between thumb and finger, `+Y` out of its face
    *   and `+X` up toward the slot.
-   * - `slot`: the middle of the opening the webbing runs through, `+Y` out of
+   * - `mouth`: the middle of the opening the webbing runs through, `+Y` out of
    *   the plate and `+X` away from the blade.
    * - `tip`: the shoulder over the blade, which meets a buckle's mouth, `+Y`
    *   away from the blade and `+X` through the plate.
    */
-  export type Affordance = "grip" | "slot" | "tip";
+  export type Affordance = "grip" | "mouth" | "tip";
 
   /**
    * What the author states, and the plate's steel round its two openings, which

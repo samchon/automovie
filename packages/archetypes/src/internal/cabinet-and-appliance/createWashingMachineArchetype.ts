@@ -337,7 +337,7 @@ export function createWashingMachineArchetype(
     ],
     sites: touching([
       {
-        id: "doorHandle",
+        id: "doorGrip",
         symmetry: "round",
         at: {
           part: "door-handle",
@@ -354,7 +354,7 @@ export function createWashingMachineArchetype(
         height: clear,
       },
       {
-        id: "loadOpening",
+        id: "loadMouth",
         at: mouth,
       },
       {

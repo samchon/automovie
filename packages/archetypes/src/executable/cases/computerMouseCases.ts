@@ -93,7 +93,7 @@ export const computerMouseCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => device("mousepad"),
     promises: [
       RESTING_PROMISE,
-      facingPromise("padSurface", "y", 0),
+      facingPromise("padTop", "y", 0),
       partReaches("pad", "y", "max", P.padThickness),
     ],
   },

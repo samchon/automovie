@@ -93,19 +93,19 @@ export function hoodieHood(params: Hoodie.IParams): IGarmentPart {
       },
       {
         type: "ledge",
-        id: "hoodRimFront",
+        id: "frontHoodEdge",
         at: { type: "run", piece: "left.hood", run: "face", to: 1 / 4 },
       },
       ...(strings?.sites ??
         ([
           {
             type: "ledge",
-            id: "drawstringLeft",
+            id: "leftDrawstring",
             at: { type: "run", piece: "left.hood", run: "face", from: 3 / 4 },
           },
           {
             type: "ledge",
-            id: "drawstringRight",
+            id: "rightDrawstring",
             at: { type: "run", piece: "right.hood", run: "face", from: 3 / 4 },
           },
         ] as const)),

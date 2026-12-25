@@ -71,7 +71,7 @@ describe("AutoMovieArchetypeDress", (): void => {
     assert.deepEqual(rims, [["hem"], ["left.cuff"], ["neck"], ["right.cuff"]]);
     assert.deepEqual(
       sites.map(({ id }) => id).sort(),
-      ["hemLeft", "hemRight", "leftCuffEdge", "rightCuffEdge", "wear"],
+      ["leftHem", "rightHem", "leftCuffEdge", "rightCuffEdge", "wear"],
     );
   });
 
@@ -89,7 +89,7 @@ describe("AutoMovieArchetypeDress", (): void => {
     assert.deepEqual(rims, [["hem"], ["left.armhole"], ["neck"], ["right.armhole"]]);
     assert.deepEqual(
       result.value.sites.map(({ id }) => id).sort(),
-      ["hemLeft", "hemRight", "leftArmhole", "rightArmhole", "wear"],
+      ["leftHem", "rightHem", "leftArmhole", "rightArmhole", "wear"],
     );
   });
 
@@ -111,7 +111,7 @@ describe("AutoMovieArchetypeDress", (): void => {
       })),
     );
     assert.ok(gathered.success, JSON.stringify(gathered));
-    assert.ok(gathered.value.sites.some(({ id }) => id === "pocketFrontLeft"));
+    assert.ok(gathered.value.sites.some(({ id }) => id === "frontLeftPocket"));
 
     const zipped = cutGarment(
       AutoMovieArchetypeDress.draft(undefined, dressParams({

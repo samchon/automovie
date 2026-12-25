@@ -143,10 +143,10 @@ describe("stage prop shafts and ornaments", (): void => {
       const model = build(AutoMovieArchetypeStageWeaponProp.create({ ...inputs, kind, height: 1.6 }, 1),
       );
       near(archetypeExtent(model.reader, "y").high, 1.6, kind);
-      for (const id of ["grip", "grip-lower", "grip-upper", "shaft", "tip", "edge", "rear"])
+      for (const id of ["grip", "lowerGrip", "upperGrip", "shaftGrip", "tip", "edge", "rear"])
         assert.ok(model.model.affordances.some((site) => site.id === id), `${kind}: ${id}`);
       assert.equal(
-        model.model.affordances.some((site) => site.id === "side-edge"),
+        model.model.affordances.some((site) => site.id === "sideEdge"),
         kind === "sideBlade",
         kind,
       );

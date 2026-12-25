@@ -16,7 +16,7 @@ export const drawbridgeCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the deck is level with the gate's floor",
-        read: { type: "distance", from: { at: {} }, to: { site: "deck" }, along: "y" },
+        read: { type: "distance", from: { at: {} }, to: { site: "top" }, along: "y" },
         equals: 0,
         within: 1e-9,
       },

@@ -48,7 +48,7 @@ describe("AutoMovieArchetypeLeverMachine", (): void => {
   test("offers a roller to a leg, handles to the hands and a roller over the thighs", (): void => {
     const legs = prepareArchetype(AutoMovieArchetypeLeverMachine.create({ ...seatedCurl }));
     assertNear(legs.affordance("roller").radius!, seatedCurl.end.diameter / 2, "roller");
-    assertNear(legs.site("lapHold").y, seatedCurl.seat.height + seatedCurl.lap.rise, "lap");
+    assertNear(legs.site("lapRest").y, seatedCurl.seat.height + seatedCurl.lap.rise, "lap");
     const hands = prepareArchetype(AutoMovieArchetypeLeverMachine.create({ ...chestPress }));
     assertNear(
       hands.site("leftGrip").x - hands.site("rightGrip").x, chestPress.lever.spacing - chestPress.end.length, "grips",

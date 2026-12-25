@@ -595,7 +595,7 @@ export function createEspressoMachine(
         rides: "portafilter",
       },
       {
-        id: "cupTray",
+        id: "cupTop",
         at: {
           part: null,
           offset: { y: trayTop, z: difference(halfDepth, halfTray) },

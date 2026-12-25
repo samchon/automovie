@@ -33,7 +33,7 @@ export namespace AutoMovieArchetypeBoat {
    *
    * The origin is on the reference waterline at midships, with the bow toward
    * local `+Z`. Canoe thwarts face forward. Rowing thwarts face aft, and the
-   * rowboat's `sternSeat` faces forward. The `floor`, `gunwale`, `bow`, and
+   * rowboat's `sternSeat` faces forward. The `inside`, `gunwale`, `bow`, and
    * `stern` mark surfaces and edges for standing and boarding. A rowboat has two
    * oars and a launch one a side at every thwart, each in a horned lock that
    * turns, lets the oar lift and lets its blade feather.
@@ -135,7 +135,7 @@ export namespace AutoMovieArchetypeBoat {
    * - `thwart0` onward: the seats across the boat, a rowboat's rowing
    *   thwart first and a launch's from its stern to its bow.
    * - `sternSeat`: a rowboat's seat at its stern, facing forward.
-   * - `floor`: the floorboards, where people stand.
+   * - `inside`: the floorboards, where people stand.
    * - `gunwale`: the left gunwale amidships, taken while boarding.
    * - `bow`, `stern`: the stem's and the stern's top edges, a canoe's at its
    *   `endHeight`.
@@ -147,17 +147,17 @@ export namespace AutoMovieArchetypeBoat {
    *   working depth.
    * - `leftFeather`, `rightFeather`: each blade's turn about its own oar, riding
    *   it, from square in the water to flat over it.
-   * - `leftHandle`, `rightHandle`: each oar's handle, riding its oar.
-   * - `leftBladeTip`, `rightBladeTip`: each blade's outer end, a surface as deep
+   * - `leftGrip`, `rightGrip`: each oar's handle, riding its oar.
+   * - `leftTip`, `rightTip`: each blade's outer end, a surface as deep
    *   as the blade whose `+Y` points out along the oar, riding its feather.
    *
    * A launch has the same ids for each thwart, with the thwart's number behind
-   * them: `leftHandle2` is the handle of the left oar pulled from `thwart2`.
+   * them: `leftGrip2` is the handle of the left oar pulled from `thwart2`.
    */
   export type Affordance =
     | `thwart${number}`
     | "sternSeat"
-    | "floor"
+    | "inside"
     | "gunwale"
     | "bow"
     | "stern"
@@ -169,8 +169,8 @@ export namespace AutoMovieArchetypeBoat {
     | "Oarlock"
     | "Oar"
     | "Feather"
-    | "Handle"
-    | "BladeTip";
+    | "Grip"
+    | "Tip";
 
   /**
    * The affordance ids of every boat of up to eight thwarts, for a caller that
@@ -186,12 +186,12 @@ export namespace AutoMovieArchetypeBoat {
     "thwart6",
     "thwart7",
     "sternSeat",
-    "floor",
+    "inside",
     "gunwale",
     "bow",
     "stern",
     ...(["", 0, 1, 2, 3, 4, 5, 6, 7] as const).flatMap((bench) =>
-      (["Oarlock", "Oar", "Feather", "Handle", "BladeTip"] as const).flatMap(
+      (["Oarlock", "Oar", "Feather", "Grip", "Tip"] as const).flatMap(
         (part) =>
           (["left", "right"] as const).map((side) => `${side}${part}${bench}` as const),
       ),
@@ -421,7 +421,7 @@ export namespace AutoMovieArchetypeBoat {
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   > = BOAT_REFERENCE;
 
-  /** The floorboards' size, `floor` of `SIZES`. */
+  /** The floorboards' size, `inside` of `SIZES`. */
   export interface ISizesFloor {
     /** The floorboards' width as a share of the beam. */
     beam: number;

@@ -200,7 +200,7 @@ export function declarePistol(
       },
       {
         // The barrel stays when the slide is drawn back.
-        id: "muzzle",
+        id: "mouth",
         at: {
           part: "barrel",
           align: { y: "max" },

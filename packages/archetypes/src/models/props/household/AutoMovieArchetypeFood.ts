@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeFood {
    *
    * - A loaf lies along `X` in two halves that meet at its middle; the hand at
    *   `grip` holds it from above at its middle, and `bite` is its `-X` end. Two
-   *   hands tear it: one holds the `-X` half at `hold`, the other draws the
+   *   hands tear it: one holds the `-X` half at `supportGrip`, the other draws the
    *   `+X` half away along `+X` on the `tear` slider.
    * - An apple sits on its base with its stalk up; `grip` closes round it and
    *   `bite` is its side toward `+Z`, `+Y` the skin's outward normal.
@@ -75,12 +75,12 @@ export namespace AutoMovieArchetypeFood {
    * - `grip`: where the hand holds it; a loaf from above at its middle, an apple
    *   round it, a drumstick round its knuckle.
    * - `bite`: the place brought to the mouth.
-   * - `hold`: a loaf's `-X` half from above, held while the other half is torn
+   * - `supportGrip`: a loaf's `-X` half from above, held while the other half is torn
    *   away.
    * - `tear`: a loaf's `+X` half from above, a slider drawing that half away
    *   along `+X`.
    */
-  export type Affordance = "grip" | "bite" | "hold" | "tear";
+  export type Affordance = "grip" | "bite" | "supportGrip" | "tear";
 
   /**
    * The free dimensions, metres unless stated:

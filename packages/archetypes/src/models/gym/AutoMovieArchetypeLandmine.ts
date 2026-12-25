@@ -13,7 +13,7 @@ export namespace AutoMovieArchetypeLandmine {
   /**
    * Declares one landmine standing on the floor over the origin.
    *
-   * The barbell's `endLeft` or `endRight` is set in `sleeve`, and the bar then runs
+   * The barbell's `leftEnd` or `rightEnd` is set in `sleeve`, and the bar then runs
    * toward `-Z`, where the lifter stands and faces `+Z`. The bar swings to
    * either side, rises and turns about its own axis. A higher `pivot` makes the
    * kind that hangs on a rack's post.

@@ -52,8 +52,8 @@ export namespace AutoMovieArchetypeClinicalMedical {
    *   `buttonPad`, which moves with it.
    * - Bandage roll: `rollCore`, `tailEnd`, and `settle`, by which the roll sinks
    *   onto its tail as the channel `unwound` thins it.
-   * - Stretcher: `leftHeadHandle`, `rightHeadHandle`, `leftFootHandle`,
-   *   `rightFootHandle`, `bedSurface`, which goes down by `sag` as the channel
+   * - Stretcher: `leftHeadGrip`, `rightHeadGrip`, `leftFootGrip`,
+   *   `rightFootGrip`, `top`, which goes down by `sag` as the channel
    *   `load` goes to 1.
    */
   export type Affordance =
@@ -78,11 +78,11 @@ export namespace AutoMovieArchetypeClinicalMedical {
     | "rollCore"
     | "tailEnd"
     | "settle"
-    | "leftHeadHandle"
-    | "rightHeadHandle"
-    | "leftFootHandle"
-    | "rightFootHandle"
-    | "bedSurface";
+    | "leftHeadGrip"
+    | "rightHeadGrip"
+    | "leftFootGrip"
+    | "rightFootGrip"
+    | "top";
 
   /**
    * Sizes and travels in metres and the mass in kilograms. A needle cap takes the

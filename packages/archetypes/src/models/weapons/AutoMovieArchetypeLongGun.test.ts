@@ -20,7 +20,7 @@ test("takes the Kar 98k's printed length and barrel whole", (): void => {
     ),
   );
   const muzzle = publication.model.affordances.find(
-    (site) => site.id === "muzzle",
+    (site) => site.id === "mouth",
   )!.frame.translation;
   const sight = publication.model.affordances.find(
     (site) => site.id === "sight",
@@ -45,7 +45,7 @@ test("ends every receiver where the barrel starts, the barrel its drawn length t
     const receiver = archetypeExtent(reader, "z", ["receiver"]);
     const barrel = archetypeExtent(reader, "z", ["barrel"]);
     const muzzle = publication.model.affordances.find(
-      (site) => site.id === "muzzle",
+      (site) => site.id === "mouth",
     )!.frame.translation;
     assert.ok(nclose(receiver.high, barrel.low, 1e-9), `${kind} receiver`);
     assert.ok(

@@ -111,7 +111,7 @@ function getOut(door: "driver" | "passenger"): IStagedCase {
             stands(lead, first, "leadOut", "opened", shuts ? "upright" : null), stands(other, second, "otherOut", "leadOut", shuts ? "leadStepped" : null),
             ...(shuts ? [
               stands(lead, beside(1.35, -0.3, 0), "leadStepped", "upright", null), stands(other, beside(1.15, -0.3, 0), "stepped", "leadStepped", null),
-              barGrip.touch("left", { on: onPart("car", "driverDoorHandle"), radius: 0.01, turn: 180 }, { from: "doorHeld", to: "latched", sets: "upright" }),
+              barGrip.touch("left", { on: onPart("car", "driverDoorGrip"), radius: 0.01, turn: 180 }, { from: "doorHeld", to: "latched", sets: "upright" }),
             ] : []),
           ],
         },

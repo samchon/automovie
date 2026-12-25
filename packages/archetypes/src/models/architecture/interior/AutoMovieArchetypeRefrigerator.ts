@@ -48,7 +48,7 @@ export namespace AutoMovieArchetypeRefrigerator {
    *   its `+X` along the leaf toward `-X`. Each opens toward `+Z` by the build's
    *   `swing`, 90 degrees where none is stated, and carries its leaf and handle
    *   bar.
-   * - `fridgeHandle`, `freezerHandle`: each door's handle bar near its free `-X`
+   * - `fridgeGrip`, `freezerGrip`: each door's handle bar near its free `-X`
    *   edge, standing out from the door, a handle one hand pulls in a power
    *   grip; any turn about it is the same grasp. The fridge's sits at
    *   `pullHeight`, the freezer's bar ends at the freezer door's top. Each frame
@@ -60,9 +60,9 @@ export namespace AutoMovieArchetypeRefrigerator {
    */
   export type Affordance =
     | "freezerDoor"
-    | "freezerHandle"
+    | "freezerGrip"
     | "fridgeDoor"
-    | "fridgeHandle"
+    | "fridgeGrip"
     | `shelf${number}`;
 
   /** The dimensions the author may fix inside the producer's bands. */

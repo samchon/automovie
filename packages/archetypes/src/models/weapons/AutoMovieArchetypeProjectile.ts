@@ -177,7 +177,7 @@ export namespace AutoMovieArchetypeProjectile {
    * The affordance ids:
    *
    * - `body`: a ball, a shot, a grenade's body or a stone, taken from `-X`.
-   * - `shaft`: an arrow's or a bolt's shaft, taken from `-Z` anywhere along it.
+   * - `shaftGrip`: an arrow's or a bolt's shaft, taken from `-Z` anywhere along it.
    * - `nock`: an arrow's or a bolt's butt, facing down along it.
    * - `nockGrip`: an arrow's or a bolt's shaft just ahead of its nock, pinched
    *   there to set the nock on a string.
@@ -188,7 +188,7 @@ export namespace AutoMovieArchetypeProjectile {
    */
   export type Affordance =
     | "body"
-    | "shaft"
+    | "shaftGrip"
     | "nock"
     | "nockGrip"
     | "tip"

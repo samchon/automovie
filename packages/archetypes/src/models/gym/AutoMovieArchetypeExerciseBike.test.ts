@@ -34,7 +34,7 @@ describe("AutoMovieArchetypeExerciseBike", (): void => {
       assertNear(archetypeExtent(reader, "x", ["base"]).size, width, "base width");
       assertNear(archetypeExtent(reader, "y", ["base"]).low, 0, "floor");
       assertNear(model.properties!.mass, mass, "mass");
-      assertNear(site("saddle").y, params.saddleHeight, "saddle");
+      assertNear(site("seat").y, params.saddleHeight, "saddle");
       assertNear(archetypeExtent(reader, "z", ["seatPost"]).low, -params.setback - params.tube, "seat post");
       for (const [grip, sign] of [["leftGrip", 1], ["rightGrip", -1]] as const) {
         assertNear(site(grip).y, params.handlebarHeight, `${grip} height`);
@@ -76,10 +76,10 @@ describe("AutoMovieArchetypeExerciseBike", (): void => {
   test("sets the saddle and the handlebar up and to and fro, and nothing else", (): void => {
     const { reader, site } = prepareArchetype(AutoMovieArchetypeExerciseBike.create({ ...GYM_INPUTS.bike }));
     const { saddleHeight, handlebarHeight, reach } = GYM_INPUTS.bike;
-    const rest = site("saddle");
+    const rest = site("seat");
     const set = { saddleRise: [saddleSlide.rise], saddleShift: [-saddleSlide.shift], barRise: [barSlide.rise], barShift: [barSlide.shift] };
-    assertNear(site("saddle", set).y, saddleHeight + saddleSlide.rise, "raised saddle");
-    assertNear(site("saddle", set).z, rest.z - saddleSlide.shift, "saddle drawn back");
+    assertNear(site("seat", set).y, saddleHeight + saddleSlide.rise, "raised saddle");
+    assertNear(site("seat", set).z, rest.z - saddleSlide.shift, "saddle drawn back");
     for (const grip of ["leftGrip", "rightGrip"] as const) {
       assertNear(site(grip, set).y, handlebarHeight + barSlide.rise, `raised ${grip}`);
       assertNear(site(grip, set).z, reach + barSlide.shift, `${grip} pushed forward`);

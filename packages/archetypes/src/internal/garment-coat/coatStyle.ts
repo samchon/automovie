@@ -62,25 +62,25 @@ export function coatStyle(params: Coat.IParams): IShirtStyle {
       ...SIDES.flatMap(([side, word]): IAutoMovieGarmentSite[] => [
         {
           type: "socket",
-          id: `${side}SleeveOpening`,
+          id: `${side}SleeveMouth`,
           depth: (params[side] ?? params.left).length,
           at: { type: "opening", opening: `${side}.cuff` },
         },
         {
           type: "ledge",
-          id: `frontEdge${word}`,
+          id: `front${word}Edge`,
           at: { type: "run", piece: `${side}.placket`, run: "front" },
         },
         {
           type: "ledge",
-          id: `hem${word}`,
+          id: `${side}Hem`,
           at: { type: "run", piece: `${side}.front${hemSuffix}`, run: "hem" },
         },
       ]),
       // The hem starts at the centre back, beside the seam of both backs.
       {
         type: "ledge",
-        id: "hemCenterBack",
+        id: "backHem",
         at: { type: "run", piece: `left.back${hemSuffix}`, run: "hem", to: 1 / 4 },
       },
       ...front.sites,

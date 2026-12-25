@@ -30,7 +30,7 @@ export namespace AutoMovieArchetypeDeskBoomMic {
   /**
    * - `deskClamp`: the underside of the clamp's upper jaw, on the desk top.
    * - `armGrip`: the whole free length of the lower arm below its springs.
-   * - `micClip`: the shock mount's centre, facing along the microphone.
+   * - `micMount`: the shock mount's centre, facing along the microphone.
    * - `popFilterFace`: the filter's face toward the speaker.
    * - `baseYaw`, `lowerPitch`, `upperPitch`, `headTilt`: the arm's hinges, a
    *   nod positive down.
@@ -39,7 +39,7 @@ export namespace AutoMovieArchetypeDeskBoomMic {
   export type Affordance =
     | "deskClamp"
     | "armGrip"
-    | "micClip"
+    | "micMount"
     | "popFilterFace"
     | "baseYaw"
     | "lowerPitch"

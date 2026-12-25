@@ -59,7 +59,7 @@ export namespace AutoMovieArchetypeElevator {
    *   `leftDoor2` or `rightDoor2`, and so on.
    * - `rearEntrance`, `rearLeftDoor`, `rearRightDoor` and on, with `rear`: the same at
    *   the rear, on the same sides of `X`.
-   * - `floor`: the car's floor, the surface the riders stand on.
+   * - `inside`: the car's floor, the surface the riders stand on.
    * - `call`: the landing call button, pressed along `-Z`.
    * - `floorButton1` and on, with a `panel` only: the riders' floor buttons,
    *   pressed along `+Z`, the lowest floor's first.
@@ -70,7 +70,7 @@ export namespace AutoMovieArchetypeElevator {
     | RearLeaf
     | "entrance"
     | "rearEntrance"
-    | "floor"
+    | "inside"
     | "call";
 
   /** The slider of a leaf, counted from 2 behind the first one that goes to its side. */
@@ -269,7 +269,7 @@ export namespace AutoMovieArchetypeElevator {
    * What has a colour of its own:
    *
    * - `walls`: the car's walls, roof and front returns.
-   * - `floor`: the car's floor.
+   * - `inside`: the car's floor.
    * - `doors`: the leaves, and the frame of a landing door.
    * - `landing`: the landing's wall round the doorway.
    * - `plates`: the faceplates of the call station and the riders' panel.

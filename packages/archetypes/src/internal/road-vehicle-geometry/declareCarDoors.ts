@@ -240,7 +240,7 @@ function hinged(
     sites: [
       ...fittings.flatMap((fitting) => fitting.sites),
       {
-        id: `${role}DoorHandle`,
+        id: `${role}DoorGrip`,
         symmetry: "none",
         at: { part: handle, axes: "model", facing: { out, along: AHEAD } },
         aperture: 2 * l.build.door.rod,
@@ -259,7 +259,7 @@ function hinged(
       ...(role === "rearLeft" || role === "rearRight" ? [sill(l, role, sign)] : []),
       {
         // The opening's threshold rides the glass's top edge.
-        id: `${role}WindowOpening`,
+        id: `${role}WindowMouth`,
         at: { part: glass, align: { y: "max" }, ...lie },
         width: difference(span, 2 * l.build.door.inset),
         height: windowHeight,
@@ -275,7 +275,7 @@ function hinged(
 function sill(l: ICarLayout, role: "rearLeft" | "rearRight", sign: -1 | 1) {
   const foot = l.body.passes ? cutCarRearDoor(l, 0).foot : l.at.doorEnd;
   return {
-    id: `${role}Sill`,
+    id: `${role}SillEdge`,
     materialPart: "floor",
     at: {
       // Half of the cut's foot and half of the hinge's: their middle.

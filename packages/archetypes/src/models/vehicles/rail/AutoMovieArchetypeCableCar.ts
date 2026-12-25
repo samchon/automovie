@@ -42,10 +42,10 @@ export namespace AutoMovieArchetypeCableCar {
    *   gives it.
    * - `frontDoor`: slides toward `+Z` to open; the rear leaf follows.
    * - `rearDoor`: slides toward `-Z` as `frontDoor` opens.
-   * - `floor`: where passengers stand.
+   * - `inside`: where passengers stand.
    * - `frontSeat` and `rearSeat`: the benches, each facing the other.
    */
-  export type Affordance = "hanger" | "frontDoor" | "rearDoor" | "floor" | "frontSeat" | "rearSeat";
+  export type Affordance = "hanger" | "frontDoor" | "rearDoor" | "inside" | "frontSeat" | "rearSeat";
 
   /**
    * The measurements, metres except where stated:

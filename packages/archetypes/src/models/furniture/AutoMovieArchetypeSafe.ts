@@ -53,7 +53,7 @@ export namespace AutoMovieArchetypeSafe {
    * - `handle`: the lever, which lies level toward the hinge and goes down by
    *   `handleTurn` about its spindle.
    * - `dial`: the combination dial, which turns either way without a stop.
-   * - `floor`: the bottom inside, where things are put.
+   * - `inside`: the bottom inside, where things are put.
    * - `shelf1` onward: the shelves from the lowest, where the author asks for
    *   some.
    * - `top`: the roof's upper face between the sides.
@@ -62,7 +62,7 @@ export namespace AutoMovieArchetypeSafe {
     | "door"
     | "handle"
     | "dial"
-    | "floor"
+    | "inside"
     | "top"
     | `shelf${number}`;
 

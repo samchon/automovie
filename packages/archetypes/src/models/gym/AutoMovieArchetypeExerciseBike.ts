@@ -49,7 +49,7 @@ export namespace AutoMovieArchetypeExerciseBike {
    * - `saddleShift`, `barShift`: slide forward, and backward by a negative travel.
    */
   export type Affordance =
-    | "saddle"
+    | "seat"
     | "leftGrip"
     | "rightGrip"
     | "crank"

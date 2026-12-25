@@ -102,14 +102,14 @@ export namespace AutoMovieArchetypeTableware {
    * - `top`: the floor inside, one `thickness` above the table, an unrotated
    *   stack-top whose footprint is the floor's outline, where food or another
    *   piece is set.
-   * - `leftRim`, `rightRim`: the rim at the `+X` and `-X` ends, handles the
+   * - `leftEdge`, `rightEdge`: the rim at the `+X` and `-X` ends, handles the
    *   fingers pinch from above in a precision grip across the `thickness`. Each
    *   frame has `+Y` up and `+X` along the edge; its two faces make the grasp
    *   repeat after half a turn.
    * - `underside`: the foot at the origin, a surface whose `+Y` points down, the
    *   foot's length along `X` by its width along `Z`, set on a table.
    */
-  export type Affordance = "top" | "leftRim" | "rightRim" | "underside";
+  export type Affordance = "top" | "leftEdge" | "rightEdge" | "underside";
 
   /**
    * The free dimensions, metres unless stated:

@@ -61,8 +61,8 @@ export namespace AutoMovieArchetypeHelicopter {
    *   The main rotor's follow the collective levers and the tail rotor's the
    *   pedals.
    * - `leftFrontDoor` and the rest: a door's hinge at its front edge; a positive
-   *   turn opens it. `leftFrontDoorHandle` is outside it, `leftFrontDoorPull`
-   *   inside and `leftFrontSill` the edge a person climbs over. A shut door is
+   *   turn opens it. `leftFrontDoorGrip` is outside it, `leftFrontDoorPull`
+   *   inside and `leftFrontSillEdge` the edge a person climbs over. A shut door is
    *   held until its channel `leftFrontDoorRelease`, a pull of either handle, is
    *   above 0.
    * - `leftFrontSeat` and the rest: the four seats, facing `+Z`. The pilot's is
@@ -83,7 +83,7 @@ export namespace AutoMovieArchetypeHelicopter {
     | "tailRotor"
     | `mainBlade${number}`
     | `tailBlade${number}`
-    | `${Side}${Row}${"Door" | "DoorHandle" | "DoorPull" | "Sill" | "Seat"}`
+    | `${Side}${Row}${"Door" | "DoorGrip" | "DoorPull" | "SillEdge" | "Seat"}`
     | `${Side}${"Collective" | "CollectiveGrip" | "CyclicGrip"}`
     | `${Side}${"Pedal" | "SeatLeftPedal" | "SeatRightPedal"}`
     | "cyclicPitch"

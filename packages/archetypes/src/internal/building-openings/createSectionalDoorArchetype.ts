@@ -184,7 +184,7 @@ export function createSectionalDoorArchetype(
         travels: { id: "handle", by: { of: "lift" }, step: panel },
         sites: touching([
           {
-            id: "handle",
+            id: "grip",
             symmetry: "none",
             at: { part: "handle", facing: outward },
             aperture: handle.height,

@@ -169,7 +169,7 @@ export function createScissorsArchetype(
       },
       {
         // On the fixed half's edge, which the other edge passes from `+X`.
-        id: "cut",
+        id: "cutEdge",
         at: { part: null, offset: { x: lap, z: scaled(0.5, blade) } },
       },
       { id: "tip", at: { part: null, offset: { z: blade } } },

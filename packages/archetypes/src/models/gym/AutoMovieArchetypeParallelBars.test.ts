@@ -59,9 +59,9 @@ describe("AutoMovieArchetypeParallelBars", (): void => {
         AutoMovieArchetypeParallelBars.create({ ...params }, 1),
       );
       assert.ok(!model.parts.some(({ id }) => id.startsWith("crossbar")));
-      assertNear(site("barLeft").y, params.height, "bar height");
-      assertNear(site("barLeft").x - site("barRight").x, params.spacing, "between the bars");
-      assertNear(affordance("barLeft").length!, params.length, "bar length");
+      assertNear(site("leftGrip").y, params.height, "bar height");
+      assertNear(site("leftGrip").x - site("rightGrip").x, params.spacing, "between the bars");
+      assertNear(affordance("leftGrip").length!, params.length, "bar length");
       const reach = (model.dimensions as Record<string, number>).foot!;
       if ("foot" in params) assertNear(reach, params.foot, "the author's foot");
       for (const end of ["front", "back"]) {
@@ -82,7 +82,7 @@ describe("AutoMovieArchetypeParallelBars", (): void => {
       const has = (part: string): boolean => model.parts.some(({ id }) => id.startsWith(part));
       assert.equal(has("foot-"), feet);
       assert.equal(has("crossbar-"), !feet);
-      assertNear(site("barLeft").y, round.height, "height");
+      assertNear(site("leftGrip").y, round.height, "height");
       assertNear(archetypeExtent(reader, "y", ["bar-left"]).size, oval ? 0.06 : round.diameter, "a rail's height");
     }
   });

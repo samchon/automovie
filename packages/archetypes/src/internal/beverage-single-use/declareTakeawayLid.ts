@@ -149,7 +149,7 @@ export function declareTakeawayLid(props: {
         depth: scaled(2 * build.spoutTop, sip),
       },
       {
-        id: "lidRim",
+        id: "lidEdge",
         at: { part: null, offset: { y: top } },
         width: scaled(2, lidRadius),
         depth: scaled(2, lidRadius),

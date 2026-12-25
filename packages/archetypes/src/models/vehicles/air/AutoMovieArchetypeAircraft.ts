@@ -53,8 +53,8 @@ export namespace AutoMovieArchetypeAircraft {
    * - `propeller`: the propeller's crank at its hub, its `+Y` along the body's
    *   `+Z`, turning continuously with the spinner and both blades.
    * - `leftDoor`, `rightDoor`: a door's hinge at its front edge; a positive turn
-   *   opens it. `leftDoorHandle` is outside it, `leftDoorPull` inside and
-   *   `leftSill` the edge a person climbs over. A shut door is held until its
+   *   opens it. `leftDoorGrip` is outside it, `leftDoorPull` inside and
+   *   `leftSillEdge` the edge a person climbs over. A shut door is held until its
    *   channel `leftDoorRelease`, a pull of either handle, is above 0.
    * - `leftSeat`, `rightSeat`: the two seats, facing `+Z`.
    * - `leftColumn`, `rightColumn`: a yoke's slide; a positive travel pulls it
@@ -73,7 +73,7 @@ export namespace AutoMovieArchetypeAircraft {
    */
   export type Affordance =
     | "propeller"
-    | `${Side}${"Door" | "DoorHandle" | "DoorPull" | "Sill" | "Seat"}`
+    | `${Side}${"Door" | "DoorGrip" | "DoorPull" | "SillEdge" | "Seat"}`
     | `${Side}${"Column" | "Yoke" | "YokeLeftGrip" | "YokeRightGrip"}`
     | `${Side}${"Pedal" | "SeatLeftPedal" | "SeatRightPedal"}`
     | `${Side}${"Flap" | "Aileron" | "Wheel"}`

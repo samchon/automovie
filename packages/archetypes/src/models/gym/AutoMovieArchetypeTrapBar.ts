@@ -40,7 +40,7 @@ export namespace AutoMovieArchetypeTrapBar {
    *
    * - `leftGrip`, `rightGrip`: the handles in the plane of the sleeves.
    * - `leftHighGrip`, `rightHighGrip`: the raised handles, with `raise`.
-   * - `sleeveLeft`, `sleeveRight`: where the `bore` of the next loose plate is set.
+   * - `leftSleeveMount`, `rightSleeveMount`: where the `bore` of the next loose plate is set.
    * - `spinLeft`, `spinRight`: the bearing each sleeve turns on, without limit.
    */
   export type Affordance =

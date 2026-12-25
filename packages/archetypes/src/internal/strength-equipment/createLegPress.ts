@@ -41,8 +41,8 @@ export function createLegPress(
   const halfPlate = scaled(0.5, q("plateWidth"));
   const seated = loaded ? sum(halfPlate, q("stack")) : halfPlate;
   const sides = [
-    { name: "left", side: 1, foot: "leftFoot", peg: "pegLeft", edge: "min" },
-    { name: "right", side: -1, foot: "rightFoot", peg: "pegRight", edge: "max" },
+    { name: "left", side: 1, foot: "leftFoot", peg: "leftPegMount", edge: "min" },
+    { name: "right", side: -1, foot: "rightFoot", peg: "rightPegMount", edge: "max" },
   ] as const;
   /** A place over a rail, `up` square to it and `along` from its low end. */
   const railed = (

@@ -132,7 +132,7 @@ test("pans and tilts a swivel gun by its tiller within its stops, and lays a nav
         requireArchetypeFixture(read(travel)).affordances.find(
           ({ id }) => id === site,
         )!.frame.translation.y;
-      assert.ok(height(raised, "muzzle") > height(0, "muzzle"), "muzzle rises");
+      assert.ok(height(raised, "mouth") > height(0, "mouth"), "muzzle rises");
       if (params.kind === "swivelGun")
         assert.ok(height(raised, "tiller") < height(0, "tiller"), "tiller sinks");
     }
@@ -240,7 +240,7 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
     const { publication, reader } = buildGun();
     const disc = assemblyParts(publication)("wheel-left", "disc");
     const front: number = archetypeExtent(reader, "z", [disc]).high;
-    const muzzle: number = affordance(publication, "muzzle").frame.translation.z;
+    const muzzle: number = affordance(publication, "mouth").frame.translation.z;
     near(muzzle - front, 5.91 * INCH, "muzzle ahead of the wheels (p. 74)");
     near(muzzle, TUBE - FIELD_GUN_CARRIAGE.trunnionBehind, "muzzle by the tube's table");
     near(
@@ -276,11 +276,11 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
 
   test("raises the muzzle about the trunnions from 8 degrees down to 12 up, and no further (p. 74)", (): void => {
     const { publication, reader } = buildGun();
-    const level: number = affordance(publication, "muzzle").frame.translation.y;
+    const level: number = affordance(publication, "mouth").frame.translation.y;
     const height = (elevation: number): number =>
       requireArchetypeFixture(
         reader.read({ type: "pose", state: { elevation: [elevation] } }),
-      ).affordances.find((site) => site.id === "muzzle")!.frame.translation.y;
+      ).affordances.find((site) => site.id === "mouth")!.frame.translation.y;
     near(height(12) - level, TUBE * Math.sin((12 * Math.PI) / 180), "raised");
     near(level - height(-8), TUBE * Math.sin((8 * Math.PI) / 180), "lowered");
     for (const beyond of [13, -9]) {
@@ -326,7 +326,7 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
     const cascabel = archetypeExtent(reader, "z", [part("tube", "cascabel")]);
     near(cascabel.high, breech.low, "cascabel against the base ring");
     near(
-      affordance(publication, "muzzle").frame.translation.z - breech.low,
+      affordance(publication, "mouth").frame.translation.z - breech.low,
       60 * INCH,
       "ring to face",
     );

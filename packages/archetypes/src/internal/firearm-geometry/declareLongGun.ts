@@ -269,7 +269,7 @@ export function declareLongGun(
         depth: build.stockHeight,
       },
       {
-        id: "muzzle",
+        id: "mouth",
         at: { ...muzzle, facing: { out: { x: 0, y: 0, z: 1 } } },
         depth: muzzleLoaded ? difference(barrel, build.plug) : undefined,
       },

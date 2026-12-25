@@ -148,7 +148,7 @@ export function declareSurfboard(
   });
   const palms: boolean = has("palmAhead") || has("palmSpacing");
   const patches: readonly Node<IAutoMovieModelSite<Affordance>>[] = [
-    patch("deck", {}, { width: deckWidth, depth: deckLength }),
+    patch("top", {}, { width: deckWidth, depth: deckLength }),
     ...(has("proneBehind")
       ? [
           patch(
@@ -159,7 +159,7 @@ export function declareSurfboard(
         ]
       : []),
     ...(palms
-      ? [patch("leftPalm", palmAt(-1), palm), patch("rightPalm", palmAt(1), palm)]
+      ? [patch("leftPush", palmAt(-1), palm), patch("rightPush", palmAt(1), palm)]
       : []),
     ...(has("frontFoot")
       ? [patch("frontStance", { z: scaled(-1, quantity<Dimension>("frontFoot")) }, foot)]
@@ -172,10 +172,10 @@ export function declareSurfboard(
     {
       type: "on",
       things: [
-        { site: "deck" },
+        { site: "top" },
         ...(has("proneBehind") ? [{ site: "prone" as const }] : []),
         ...(palms
-          ? [{ site: "leftPalm" as const }, { site: "rightPalm" as const }]
+          ? [{ site: "leftPush" as const }, { site: "rightPush" as const }]
           : []),
         ...(has("frontFoot") ? [{ site: "frontStance" as const }] : []),
         ...(has("rearFoot") ? [{ site: "rearStance" as const }] : []),
@@ -290,7 +290,7 @@ export function declareSurfboard(
     rig: {
       symmetries: sidesAlike([
         ["leftRail", "rightRail"],
-        ...(palms ? ([["leftPalm", "rightPalm"]] as const) : []),
+        ...(palms ? ([["leftPush", "rightPush"]] as const) : []),
       ]),
     },
     physics: {

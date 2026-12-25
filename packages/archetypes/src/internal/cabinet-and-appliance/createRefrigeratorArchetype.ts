@@ -72,7 +72,7 @@ export function createRefrigeratorArchetype(
   const doors = [
     {
       id: "fridgeDoor",
-      handle: "fridgeHandle",
+      handle: "fridgeGrip",
       height: fridge,
       behind: { part: "roof", align: { y: "max", z: "max" } },
       low: { operator: "-", left: pullHeight, right: grip / 2 },
@@ -80,7 +80,7 @@ export function createRefrigeratorArchetype(
     },
     {
       id: "freezerDoor",
-      handle: "freezerHandle",
+      handle: "freezerGrip",
       height: freezer,
       behind: { part: "divider", align: { y: "max", z: "max" } },
       low: { operator: "-", left: freezer, right: grip },

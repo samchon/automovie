@@ -350,7 +350,7 @@ export function declareFieldGun(
     ],
     sites: touching([
       {
-        id: "muzzle",
+        id: "mouth",
         at: {
           part: "tube",
           offset: { z: tube.trunnionToFace },

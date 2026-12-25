@@ -30,8 +30,8 @@ const WORKED: readonly IArchetypePromise[] = [
   facingPromise("leftOuterWall", "x", 0),
   facingPromise("rightOuterWall", "x", 180),
   facingPromise("mount", "y", 180),
-  facingPromise("innerFloor", "y", 0),
-  facingPromise("innerRim", "x", 180),
+  facingPromise("inside", "y", 0),
+  facingPromise("innerEdge", "x", 180),
   facingPromise("rimTop", "y", 0),
   {
     name: "the hands meet the clay across its widest place",
@@ -58,7 +58,7 @@ const WORKED: readonly IArchetypePromise[] = [
     read: {
       type: "distance",
       from: { at: {} },
-      to: { site: "innerRim" },
+      to: { site: "innerEdge" },
       along: "x",
     },
     equals: { read: { type: "dimension", id: "mouthDiameter" }, times: 0.5 },
@@ -68,7 +68,7 @@ const WORKED: readonly IArchetypePromise[] = [
     read: {
       type: "distance",
       from: { site: "mount" },
-      to: { site: "innerFloor" },
+      to: { site: "inside" },
       along: "y",
     },
     equals: { read: { type: "dimension", id: "floorThickness" } },
@@ -114,7 +114,7 @@ export const clayWorkpieceCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the bowl is widest where its author drew it",
         read: {
           type: "distance",
-          from: { site: "innerFloor" },
+          from: { site: "inside" },
           to: { site: "leftOuterWall" },
           along: "y",
         },

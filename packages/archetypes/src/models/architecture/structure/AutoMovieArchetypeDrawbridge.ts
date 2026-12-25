@@ -57,7 +57,7 @@ export namespace AutoMovieArchetypeDrawbridge {
   /** The top of the lowered leaf, for `grounds` of the object that places the bridge. */
   export const GROUNDS: readonly Affordance[] = DRAWBRIDGE_GROUNDS;
 
-  /** What a way over the bridge joins; its name is `deck` when absent. */
+  /** What a way over the bridge joins; its name is `top` when absent. */
   export interface IWayProps
     extends Pick<IAutoMovieEnvironmentWay, "from" | "to" | "height" | "direction">,
       Partial<Pick<IAutoMovieEnvironmentWay, "id">> {}
@@ -67,7 +67,7 @@ export namespace AutoMovieArchetypeDrawbridge {
    *
    * - `leaf`: the hinge at the heel. 0 is down, and a positive travel raises the toe
    *   by as many degrees, up to `raise`.
-   * - `deck`: the top of the leaf from heel to toe, a surface frame at its middle with
+   * - `top`: the top of the leaf from heel to toe, a surface frame at its middle with
    *   `+Y` up, the leaf's `width` across and its `length` along `Z` deep.
    * - `heel`: the middle of the leaf's near edge, on the sill. It stays.
    * - `toe`: the middle of the far edge.
@@ -78,7 +78,7 @@ export namespace AutoMovieArchetypeDrawbridge {
    */
   export type Affordance =
     | "leaf"
-    | "deck"
+    | "top"
     | "heel"
     | "toe"
     | "leftCorner"

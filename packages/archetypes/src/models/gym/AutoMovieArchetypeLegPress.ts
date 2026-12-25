@@ -41,12 +41,12 @@ export namespace AutoMovieArchetypeLegPress {
    * - `press`: how far the sled is up its rails, metres from its stops.
    * - `seat`, `backRest`: the seat and the pad behind the back.
    * - `leftFoot`, `rightFoot`: the halves of the plate, which move with the sled.
-   * - `leftHold`, `rightHold`: the handles beside the seat.
-   * - `pegLeft`, `pegRight`: where the `bore` of the next loose plate is set.
+   * - `leftSeatGrip`, `rightSeatGrip`: the handles beside the seat.
+   * - `leftPegMount`, `rightPegMount`: where the `bore` of the next loose plate is set.
    */
   export type Affordance =
     | MachineSeatAffordance
-    | "press" | "leftFoot" | "rightFoot" | "pegLeft" | "pegRight";
+    | "press" | "leftFoot" | "rightFoot" | "leftPegMount" | "rightPegMount";
 
   /**
    * Every dimension, described at the parameters. `backRise` follows from the

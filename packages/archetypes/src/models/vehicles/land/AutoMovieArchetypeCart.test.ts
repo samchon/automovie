@@ -121,10 +121,10 @@ describe("AutoMovieArchetypeCart of an author's own parts", (): void => {
     const { model } = requireArchetypeFixture(
       compiler.model.compile(AutoMovieArchetypeCart.create(handcart)),
     );
-    for (const id of ["bed", "leftShaft", "rightShaft", "leftSpin", "rightSpin", "coupling"])
+    for (const id of ["inside", "leftGrip", "rightGrip", "leftSpin", "rightSpin", "coupling"])
       siteOf(model, id);
-    near(siteOf(model, "leftShaft").frame.translation.x, 0.275, "left shaft");
-    near(siteOf(model, "leftShaft").frame.translation.y, 0.9, "grip height");
+    near(siteOf(model, "leftGrip").frame.translation.x, 0.275, "left shaft");
+    near(siteOf(model, "leftGrip").frame.translation.y, 0.9, "grip height");
   });
 
   test("a wagonette has a bench on two axles, the front one turning", (): void => {
