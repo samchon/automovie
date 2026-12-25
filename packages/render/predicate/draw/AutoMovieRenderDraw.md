@@ -1,0 +1,467 @@
+# src/draw/AutoMovieRenderDraw.ts#AutoMovieRenderDraw.admitControlPasses
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+Searched the code of `src/draw/AutoMovieRenderDraw.ts` and the 217 internal modules reachable from `admitDrawControlPasses` for subject words. Words found: character, eye. They name traversal trees and walks, view geometry, text characters, geometric feet, tone-curve knees, colour wheels, carried-part riders and the ids of any performing body. No branch or table found there chooses by action, body, body part or kind of object.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+Reads, admits, formats, orders or binds declared values (`internal/draw-session/admitDrawControlPasses.ts`). It applies no optical, rendering or geometric method and no fitted constant, so there is none to name and no limit of its own ends its work.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
+
+Its call path reaches module-level `WeakMap`/`WeakSet` stores that keep state from one request to the next: `INSTANCE_PICK_SOURCES` (`src/internal/formation-instancing/INSTANCE_PICK_SOURCES.ts:6`), `READABLE_VERTEX_PATCHES` (`src/internal/material-textures/READABLE_VERTEX_PATCHES.ts:4`), `SCENE_NODE_IDS` (`src/internal/semantic-mask/SCENE_NODE_IDS.ts:4`) and 1 more. `.agents/skills/optimization/reuse.md:9` forbids storing in them. Repair: keep that state on an owner that is handed in and released with its subject.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
+
+No test calls it through the public name. Its delegate `admitDrawControlPasses` is tested directly (`internal/draw-session/admitDrawControlPasses.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderDraw.admitControlPasses` through the public export on two unrelated inputs.
+
+- satisfied: false
+
+# src/draw/AutoMovieRenderDraw.ts#AutoMovieRenderDraw.bindAutoMovieDrawSceneSoftProps
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+Searched the code of `src/draw/AutoMovieRenderDraw.ts` and the 91 internal modules reachable from `bindDrawnSources`, `mountSoftPropSource` for subject words. Words found: eye. They name traversal trees and walks, view geometry, text characters, geometric feet, tone-curve knees, colour wheels, carried-part riders and the ids of any performing body. No branch or table found there chooses by action, body, body part or kind of object.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+Reads, admits, formats, orders or binds declared values (`internal/drawn-sources/bindDrawnSources.ts`). It applies no optical, rendering or geometric method and no fitted constant, so there is none to name and no limit of its own ends its work.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
+
+Its call path reaches module-level `WeakMap`/`WeakSet` stores that keep state from one request to the next: `READABLE_VERTEX_PATCHES` (`src/internal/material-textures/READABLE_VERTEX_PATCHES.ts:4`), `SHADER_BINDINGS` (`src/internal/material-textures/SHADER_BINDINGS.ts:6`), `SHADOW_MASKS` (`src/internal/environment-lighting/SHADOW_MASKS.ts:6`) and 2 more. `.agents/skills/optimization/reuse.md:9` forbids storing in them. Repair: keep that state on an owner that is handed in and released with its subject.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
+
+No test calls it through the public name. Its delegate `bindDrawnSources` is tested directly (`internal/drawn-sources/bindDrawnSources.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderDraw.bindAutoMovieDrawSceneSoftProps` through the public export on two unrelated inputs.
+
+- satisfied: false
+
+# src/draw/AutoMovieRenderDraw.ts#AutoMovieRenderDraw.blendsTransition
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+Searched the code of `src/draw/AutoMovieRenderDraw.ts` and the 218 internal modules reachable from `blendsTransition` for subject words. Words found: character, eye. They name traversal trees and walks, view geometry, text characters, geometric feet, tone-curve knees, colour wheels, carried-part riders and the ids of any performing body. No branch or table found there chooses by action, body, body part or kind of object.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+Reads, admits, formats, orders or binds declared values (`internal/draw-session/blendsTransition.ts`). It applies no optical, rendering or geometric method and no fitted constant, so there is none to name and no limit of its own ends its work.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
+
+Its call path reaches module-level `WeakMap`/`WeakSet` stores that keep state from one request to the next: `INSTANCE_PICK_SOURCES` (`src/internal/formation-instancing/INSTANCE_PICK_SOURCES.ts:6`), `READABLE_VERTEX_PATCHES` (`src/internal/material-textures/READABLE_VERTEX_PATCHES.ts:4`), `SCENE_NODE_IDS` (`src/internal/semantic-mask/SCENE_NODE_IDS.ts:4`) and 1 more. `.agents/skills/optimization/reuse.md:9` forbids storing in them. Repair: keep that state on an owner that is handed in and released with its subject.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
+
+No test calls it through the public name. Its delegate `blendsTransition` is tested directly (`internal/draw-session/blendsTransition.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderDraw.blendsTransition` through the public export on two unrelated inputs.
+
+- satisfied: false
+
+# src/draw/AutoMovieRenderDraw.ts#AutoMovieRenderDraw.composeLayers
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+Searched the code of `src/draw/AutoMovieRenderDraw.ts` and the 1 internal modules reachable from `composeDrawLayers` for subject words. The search finds no subject word. No branch or table found there chooses by action, body, body part or kind of object.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+This unit computes, but no `@reference` on its call path (1 internal modules) names the method it uses or the work it comes from. Its docs also do not state how the cost grows and what a limit returns. Repair: cite the published method at the code in `src/internal/draw-session/composeDrawLayers.ts` that applies it (or show it is plain arithmetic), and state origin, unit, valid sizes and cost there.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
+
+Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` store, and a search of `packages/render/src` finds no `Math.random`, `Date.now` or `node:`/React import. Its doc hands it no resource to own beyond what it returns or restores.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
+
+No test calls it through the public name. Its delegate `composeDrawLayers` is tested directly (`internal/draw-session/composeDrawLayers.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderDraw.composeLayers` through the public export on two unrelated inputs.
+
+- satisfied: false
+
+# src/draw/AutoMovieRenderDraw.ts#AutoMovieRenderDraw.disturbsPlacedSteps
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+Searched the code of `src/draw/AutoMovieRenderDraw.ts` and the 3 internal modules reachable from `disturbsPlacedSteps` for subject words. The search finds no subject word. No branch or table found there chooses by action, body, body part or kind of object.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+Reads, admits, formats, orders or binds declared values (`internal/draw-session/disturbsPlacedSteps.ts`). It applies no optical, rendering or geometric method and no fitted constant, so there is none to name and no limit of its own ends its work.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
+
+Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` store, and a search of `packages/render/src` finds no `Math.random`, `Date.now` or `node:`/React import. Ownership as its doc states it: "Restore such an inspection before placing the subject, run the steps, and install it again."
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
+
+No test calls it through the public name. Its delegate `disturbsPlacedSteps` is tested directly (`internal/draw-session/readPlacedSteps.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderDraw.disturbsPlacedSteps` through the public export on two unrelated inputs.
+
+- satisfied: false
+
+# src/draw/AutoMovieRenderDraw.ts#AutoMovieRenderDraw.installAutoMovieDraw
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+Searched the code of `src/draw/AutoMovieRenderDraw.ts` and the 1008 internal modules reachable from `installDraw` for subject words. Words found: character, eye, foot, leaf, leaves, tree, walk. They name traversal trees and walks, view geometry, text characters, geometric feet, tone-curve knees, colour wheels, carried-part riders and the ids of any performing body. Leaf words also name the model instance's `leaves` member, which this unit does not call and which is judged on its own unit. No branch or table found there chooses by action, body, body part or kind of object.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+Reads, admits, formats, orders or binds declared values (`internal/draw-session/installDraw.ts`). It applies no optical, rendering or geometric method and no fitted constant, so there is none to name and no limit of its own ends its work.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
+
+Its call path reaches module-level `WeakMap`/`WeakSet` stores that keep state from one request to the next: `ASSEMBLY_BINDINGS` (`src/internal/collision-inspection/ASSEMBLY_BINDINGS.ts:6`), `CARTOON_STAGES` (`src/internal/cartoon-drawing/CARTOON_STAGES.ts:6`), `DIRECTIONAL_ANCHORS` (`src/internal/environment-lighting/DIRECTIONAL_ANCHORS.ts:6`) and 12 more. `.agents/skills/optimization/reuse.md:9` forbids storing in them. Repair: keep that state on an owner that is handed in and released with its subject.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
+
+Tests at commit 0c3c9c9833 exercise it through the public name (CI job 160235514070), but commit 4b6030e49c then changed `encodeDeepTransfer.ts`, `listCrowdBoneBatches.ts`, `listUndrawnBodies.ts` on this call path and no CI run has verified that. Repair: cite a CI run of a commit that holds the change.
+
+- satisfied: false
+
+# src/draw/AutoMovieRenderDraw.ts#AutoMovieRenderDraw.isAutoMoviePlainBeautyRequest
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+Searched the code of `src/draw/AutoMovieRenderDraw.ts` and the 4 internal modules reachable from `readRequestEffects`, `BEAUTY_PASS` for subject words. The search finds no subject word. No branch or table found there chooses by action, body, body part or kind of object.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+Reads, admits, formats, orders or binds declared values (`internal/inspection-identity/readRequestEffects.ts`). It applies no optical, rendering or geometric method and no fitted constant, so there is none to name and no limit of its own ends its work.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
+
+Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` store, and a search of `packages/render/src` finds no `Math.random`, `Date.now` or `node:`/React import. Ownership as its doc states it: "Recognize requests for the film's own picture without inspection changes."
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
+
+No test calls it through the public name. Its delegate `readRequestEffects` is tested directly (`internal/inspection-identity/readRequestEffects.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderDraw.isAutoMoviePlainBeautyRequest` through the public export on two unrelated inputs.
+
+- satisfied: false
+
+# src/draw/AutoMovieRenderDraw.ts#AutoMovieRenderDraw.mixedSources
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+Searched the code of `src/draw/AutoMovieRenderDraw.ts` and the 2 internal modules reachable from `readMixedSources` for subject words. The search finds no subject word. No branch or table found there chooses by action, body, body part or kind of object.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+Reads, admits, formats, orders or binds declared values (`internal/draw-session/readMixedSources.ts`). It applies no optical, rendering or geometric method and no fitted constant, so there is none to name and no limit of its own ends its work.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
+
+Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` store, and a search of `packages/render/src` finds no `Math.random`, `Date.now` or `node:`/React import. Its doc hands it no resource to own beyond what it returns or restores.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
+
+No test calls `AutoMovieRenderDraw.mixedSources` or a delegate of it by name. Repair: test it through the public export on two unrelated inputs, and show why each result without a value has nothing to give.
+
+- satisfied: false
+
+# src/draw/AutoMovieRenderDraw.ts#AutoMovieRenderDraw.observeAutoMoviePlacedInspection
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+Searched the code of `src/draw/AutoMovieRenderDraw.ts` and the 33 internal modules reachable from `observePlacedInspection` for subject words. The search finds no subject word. No branch or table found there chooses by action, body, body part or kind of object.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+This unit computes, but no `@reference` on its call path (33 internal modules) names the method it uses or the work it comes from. Its docs also do not state how the cost grows and what a limit returns. Repair: cite the published method at the code in `src/internal/draw-session/observePlacedInspection.ts` that applies it (or show it is plain arithmetic), and state origin, unit, valid sizes and cost there.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
+
+Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` store, and a search of `packages/render/src` finds no `Math.random`, `Date.now` or `node:`/React import. Its doc hands it no resource to own beyond what it returns or restores.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
+
+Called through the public name in 3 test blocks, among them "reports playback, reverse seek, capture and delivery packets" (`film/AutoMovieRenderFilm.test.ts:35`); "gives the delivery camera and exact output frame to an admitted placed sample and refuses other clocks" (`internal/draw-session/observePlacedInspection.test.ts:32`); "joins the findings of every observation of one placed sample" (`internal/draw-session/observePlacedInspection.test.ts:176`). CI job 160235514070 (`unit (rest)`, commit 0c3c9c9833, 2496 of 2496 render tests passed; this call path is unchanged since).
+
+- satisfied: true
+
+# src/draw/AutoMovieRenderDraw.ts#AutoMovieRenderDraw.placeAutoMovieDrawLayer
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+Searched the code of `src/draw/AutoMovieRenderDraw.ts` and the 7 internal modules reachable from `placeDrawLayer` for subject words. The search finds no subject word. No branch or table found there chooses by action, body, body part or kind of object.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+Reads, admits, formats, orders or binds declared values (`internal/draw-session/placeDrawLayer.ts`). It applies no optical, rendering or geometric method and no fitted constant, so there is none to name and no limit of its own ends its work.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
+
+Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` store, and a search of `packages/render/src` finds no `Math.random`, `Date.now` or `node:`/React import. Ownership as its doc states it: "Place a draw subject as one layer of its film picture shows it at an output second: on that layer's own entry clock, never on another entry's."
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
+
+Only one test block calls it through the public name: "places each layer on its own entry's clock before delegating" (`internal/draw-session/placeDrawLayer.test.ts:42`). Repair: add a case on an unrelated scene, shape, size or format through the public export.
+
+- satisfied: false
+
+# src/draw/AutoMovieRenderDraw.ts#AutoMovieRenderDraw.planCall
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+Searched the code of `src/draw/AutoMovieRenderDraw.ts` and the 10 internal modules reachable from `planDrawCall` for subject words. The search finds no subject word. No branch or table found there chooses by action, body, body part or kind of object.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+This unit computes, but no `@reference` on its call path (10 internal modules) names the method it uses or the work it comes from. Its docs also do not state how the cost grows and what a limit returns. Repair: cite the published method at the code in `src/internal/draw-session/planDrawCall.ts` that applies it (or show it is plain arithmetic), and state origin, unit, valid sizes and cost there.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
+
+Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` store, and a search of `packages/render/src` finds no `Math.random`, `Date.now` or `node:`/React import. Its doc hands it no resource to own beyond what it returns or restores.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
+
+No test calls it through the public name. Its delegate `planDrawCall` is tested directly (`internal/draw-session/planDrawCall.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderDraw.planCall` through the public export on two unrelated inputs.
+
+- satisfied: false
+
+# src/draw/AutoMovieRenderDraw.ts#AutoMovieRenderDraw.planLayers
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+Searched the code of `src/draw/AutoMovieRenderDraw.ts` and the 8 internal modules reachable from `planDrawLayers` for subject words. The search finds no subject word. No branch or table found there chooses by action, body, body part or kind of object.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+Reads, admits, formats, orders or binds declared values (`internal/draw-session/planDrawLayers.ts`). It applies no optical, rendering or geometric method and no fitted constant, so there is none to name and no limit of its own ends its work.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
+
+Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` store, and a search of `packages/render/src` finds no `Math.random`, `Date.now` or `node:`/React import. Its doc hands it no resource to own beyond what it returns or restores.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
+
+No test calls it through the public name. Its delegate `planDrawLayers` is tested directly (`internal/draw-session/planDrawLayers.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderDraw.planLayers` through the public export on two unrelated inputs.
+
+- satisfied: false
+
+# src/draw/AutoMovieRenderDraw.ts#AutoMovieRenderDraw.planPicture
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+Searched the code of `src/draw/AutoMovieRenderDraw.ts` and the 7 internal modules reachable from `planDrawPicture` for subject words. The search finds no subject word. No branch or table found there chooses by action, body, body part or kind of object.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+Reads, admits, formats, orders or binds declared values (`internal/draw-session/planDrawPicture.ts`). It applies no optical, rendering or geometric method and no fitted constant, so there is none to name and no limit of its own ends its work.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
+
+Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` store, and a search of `packages/render/src` finds no `Math.random`, `Date.now` or `node:`/React import. Its doc hands it no resource to own beyond what it returns or restores.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
+
+No test calls it through the public name. Its delegate `planDrawPicture` is tested directly (`internal/draw-session/planDrawLayers.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderDraw.planPicture` through the public export on two unrelated inputs.
+
+- satisfied: false
+
+# src/draw/AutoMovieRenderDraw.ts#AutoMovieRenderDraw.prepareInspectionMarks
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+Searched the code of `src/draw/AutoMovieRenderDraw.ts` and the 4 internal modules reachable from `prepareDrawInspectionMarks` for subject words. The search finds no subject word. No branch or table found there chooses by action, body, body part or kind of object.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+Reads, admits, formats, orders or binds declared values (`internal/draw-session/prepareDrawInspectionMarks.ts`). It applies no optical, rendering or geometric method and no fitted constant, so there is none to name and no limit of its own ends its work.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
+
+Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` store, and a search of `packages/render/src` finds no `Math.random`, `Date.now` or `node:`/React import. Its doc hands it no resource to own beyond what it returns or restores.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
+
+No test calls it through the public name. Its delegate `prepareDrawInspectionMarks` is tested directly (`internal/draw-session/updateInspectionTransforms.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderDraw.prepareInspectionMarks` through the public export on two unrelated inputs.
+
+- satisfied: false
+
+# src/draw/AutoMovieRenderDraw.ts#AutoMovieRenderDraw.preparePlacedScene
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+Searched the code of `src/draw/AutoMovieRenderDraw.ts` and the 4 internal modules reachable from `preparePlacedScene` for subject words. The search finds no subject word. No branch or table found there chooses by action, body, body part or kind of object.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+Reads, admits, formats, orders or binds declared values (`internal/draw-session/preparePlacedScene.ts`). It applies no optical, rendering or geometric method and no fitted constant, so there is none to name and no limit of its own ends its work.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
+
+Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` store, and a search of `packages/render/src` finds no `Math.random`, `Date.now` or `node:`/React import. Its doc hands it no resource to own beyond what it returns or restores.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
+
+No test calls it through the public name. Its delegate `preparePlacedScene` is tested directly (`internal/draw-session/preparePlacedScene.test.ts`), which leaves the public promise unchecked. Repair: test `AutoMovieRenderDraw.preparePlacedScene` through the public export on two unrelated inputs.
+
+- satisfied: false
+
+# src/draw/AutoMovieRenderDraw.ts#AutoMovieRenderDraw.reportMarkFindings
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+Searched the code of `src/draw/AutoMovieRenderDraw.ts` and the 1 internal modules reachable from `appendInspectionMarkFindings` for subject words. The search finds no subject word. No branch or table found there chooses by action, body, body part or kind of object.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+Reads, admits, formats, orders or binds declared values (`internal/diagnostic-overlays/appendInspectionMarkFindings.ts`). It applies no optical, rendering or geometric method and no fitted constant, so there is none to name and no limit of its own ends its work.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
+
+Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` store, and a search of `packages/render/src` finds no `Math.random`, `Date.now` or `node:`/React import. Its doc hands it no resource to own beyond what it returns or restores.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
+
+No test calls `AutoMovieRenderDraw.reportMarkFindings` or a delegate of it by name. Repair: test it through the public export on two unrelated inputs, and show why each result without a value has nothing to give.
+
+- satisfied: false
+
+# src/draw/AutoMovieRenderDraw.ts#AutoMovieRenderDraw.samplePlayedTrails
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+Searched the code of `src/draw/AutoMovieRenderDraw.ts` and the 49 internal modules reachable from `samplePlayedTrails` for subject words. The search finds no subject word. No branch or table found there chooses by action, body, body part or kind of object.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+This unit computes, but no `@reference` on its call path (49 internal modules) names the method it uses or the work it comes from. Its docs also do not state how the cost grows and what a limit returns. Repair: cite the published method at the code in `src/internal/draw-session/samplePlayedTrails.ts` that applies it (or show it is plain arithmetic), and state origin, unit, valid sizes and cost there.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
+
+Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` store, and a search of `packages/render/src` finds no `Math.random`, `Date.now` or `node:`/React import. Ownership as its doc states it: "The caller must place the drawn second again before observing or painting it."
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
+
+Called through the public name in 2 test blocks, among them "separates a hard cut, restores the present frame and shares one placement per grid time" (`internal/draw-session/samplePlayedTrails.test.ts:24`); "records the played clock and what the owners read of the placed object" (`internal/draw-session/samplePlayedTrails.test.ts:145`). CI job 160235514070 (`unit (rest)`, commit 0c3c9c9833, 2496 of 2496 render tests passed; this call path is unchanged since).
+
+- satisfied: true
+
+# src/draw/AutoMovieRenderDraw.ts#AutoMovieRenderDraw.selectAutoMovieDrawSubject
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+Searched the code of `src/draw/AutoMovieRenderDraw.ts` and the 1 internal modules reachable from `selectDrawSubject` for subject words. The search finds no subject word. No branch or table found there chooses by action, body, body part or kind of object.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+Reads, admits, formats, orders or binds declared values (`internal/draw-session/selectDrawSubject.ts`). It applies no optical, rendering or geometric method and no fitted constant, so there is none to name and no limit of its own ends its work.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
+
+Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` store, and a search of `packages/render/src` finds no `Math.random`, `Date.now` or `node:`/React import. Its doc hands it no resource to own beyond what it returns or restores.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
+
+No test calls `AutoMovieRenderDraw.selectAutoMovieDrawSubject` or a delegate of it by name. Repair: test it through the public export on two unrelated inputs, and show why each result without a value has nothing to give.
+
+- satisfied: false
