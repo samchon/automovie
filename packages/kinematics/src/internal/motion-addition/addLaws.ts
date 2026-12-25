@@ -137,6 +137,15 @@ export function addLaws(
   for (const number of order) {
     const { body, coordinate, uses, drawn } = slots[number]!;
     const track: IAutoMovieStagedCurve = readTrack(pieces, body, coordinate)!;
+    let trackStart: number = Infinity;
+    let trackEnd: number = -Infinity;
+    for (let i: number = 0; i < pieces.length; ++i) {
+      const one = pieces[i]!;
+      if (one.body === body && one.interval.start < one.interval.end) {
+        if (one.interval.start < trackStart) trackStart = one.interval.start;
+        if (one.interval.end > trackEnd) trackEnd = one.interval.end;
+      }
+    }
     const own: IPart[] = drawn.map(({ statement, curve }) => ({
       statement,
       body,
@@ -152,19 +161,12 @@ export function addLaws(
         coordinate,
         curve: scalePieces(term, weight),
       });
-      const trackEnd: number = track.repeats === undefined
-        ? track.times[track.times.length - 1]!
-        : AutoMovieGeometryCubicPieceOperations.curveKnotSecond(
-            track.times,
-            track.times.length - 1,
-            track.repeats.count - 1,
-          );
       noteJump(
         work,
         term,
         Math.abs(weight),
         coordinateTolerance(staging.bodies[body]!.rig, coordinate, tolerance),
-        { start: track.times[0]!, end: trackEnd },
+        { start: trackStart, end: trackEnd },
         coordinateName(staging, body, coordinate),
       );
     }

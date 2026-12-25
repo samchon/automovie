@@ -97,6 +97,8 @@ export function samplePlaced(
   const uncertifiedDist: Float64Array = new Float64Array(pairs.length);
   const uncertifiedSpeed: Float64Array = new Float64Array(pairs.length);
   const hasUncertified: Uint8Array = new Uint8Array(pairs.length);
+  const hasBreach: Uint8Array = new Uint8Array(pairs.length);
+  const uncertifiedGrazing: Uint8Array = new Uint8Array(pairs.length);
 
   const evalDue = (second: number, due: readonly number[]): (number | null)[] => {
     place(second, places);
@@ -115,13 +117,19 @@ export function samplePlaced(
       const one = read.value[n];
       const dist: number | null = one !== null ? one.distance : null;
       dists[n] = dist;
+      if (dist !== null && dist < pairs[p]!.law.gap - pairs[p]!.law.slack)
+        hasBreach[p] = 1;
       pairSeconds[p]!.push(second);
       pairDistances[p]!.push(dist ?? 0);
     }
     return dists;
   };
 
-  /** Bisect an uncertified grazing sub-interval `[a, b]` until every sub-span is certified clear, finds a breach, or reaches finest depth (marked untested). */
+  /**
+   * Bisect an uncertified grazing sub-interval `[a, b]` against `breach = law.gap - law.slack`
+   * until every sub-span is Lipschitz-certified clear, finds a breach, or hits `MAX_BISECT_DEPTH`.
+   * Returns `true` when bisection stopped early due to depth exhaustion or a physics read fault.
+   */
   const verifyInterval = (
     p: number,
     a: number,
@@ -131,22 +139,22 @@ export function samplePlaced(
     breach: number,
     speedSum: number,
     depth: number,
-  ): void => {
-    if (missing[p] !== null) return;
-    if (distA < breach || distB < breach) return;
+  ): boolean => {
+    if (missing[p] !== null) return true;
+    if (distA < breach || distB < breach) return false;
     // Exact Lipschitz lower bound on [a, b]: dist(tau) >= 0.5 * (distA + distB - speedSum * (b - a)).
-    if (distA + distB - speedSum * (b - a) >= 2 * breach) return;
+    if (distA + distB - speedSum * (b - a) >= 2 * breach) return false;
     const mid: number = a + (b - a) / 2;
     if (depth >= MAX_BISECT_DEPTH || !(mid > a && mid < b)) {
-      missing[p] = "Clearance could not be certified across a grazing interval.";
-      return;
+      if (hasBreach[p] === 0) uncertifiedGrazing[p] = 1;
+      return true;
     }
     const [distMid] = evalDue(mid, [p]);
-    if (missing[p] !== null || distMid === null) return;
-    if (distMid < breach) return;
-    verifyInterval(p, a, distA, mid, distMid, breach, speedSum, depth + 1);
-    if (missing[p] !== null) return;
-    verifyInterval(p, mid, distMid, b, distB, breach, speedSum, depth + 1);
+    if (missing[p] !== null || distMid === null) return true;
+    if (distMid < breach) return false;
+    if (verifyInterval(p, a, distA, mid, distMid, breach, speedSum, depth + 1))
+      return true;
+    return verifyInterval(p, mid, distMid, b, distB, breach, speedSum, depth + 1);
   };
 
   for (let b: number = 0; b < borders.length - 1; ++b) {
@@ -179,21 +187,24 @@ export function samplePlaced(
           continue;
         }
         const dist: number | null = dists[n] ?? null;
-        const limit: number = asked[p]!.gap;
+        const displayGap: number = asked[p]!.gap;
+        const lawGap: number = pairs[p]!.law.gap;
         const slack: number = pairs[p]!.law.slack;
-        const breach: number = limit - slack;
+        const breach: number = lawGap - slack;
         if (hasUncertified[p] === 1 && dist !== null) {
           hasUncertified[p] = 0;
-          verifyInterval(
-            p,
-            uncertifiedStart[p]!,
-            uncertifiedDist[p]!,
-            t,
-            dist,
-            breach,
-            uncertifiedSpeed[p]!,
-            0,
-          );
+          if (uncertifiedGrazing[p] === 0) {
+            verifyInterval(
+              p,
+              uncertifiedStart[p]!,
+              uncertifiedDist[p]!,
+              t,
+              dist,
+              breach,
+              uncertifiedSpeed[p]!,
+              0,
+            );
+          }
           if (missing[p] !== null) {
             nextTime[p] = to;
             continue;
@@ -204,7 +215,7 @@ export function samplePlaced(
         if (dist === null) {
           safeDt = Math.min(safeDt, AutoMovieGeometryMotionSampling.FRAME_STEP);
         } else if (dist < breach) {
-          // Already violating: bracket at quarter-frame step.
+          // Already violating law.gap - slack: bracket at quarter-frame step.
           safeDt = Math.min(safeDt, step);
         } else {
           const speedSum: number = maxSpeed(pairs[p]!.a, t, to) + maxSpeed(pairs[p]!.b, t, to);
@@ -214,24 +225,34 @@ export function samplePlaced(
           } else if (!(speedSum < Infinity)) {
             safeDt = Math.min(
               safeDt,
-              dist > limit ? AutoMovieGeometryMotionSampling.FRAME_STEP : step,
+              dist > displayGap ? AutoMovieGeometryMotionSampling.FRAME_STEP : step,
             );
-          } else if (dist > limit && slack > 0) {
-            // Certified conservative step proving dist(tau) >= breach on [t, t + dt].
+          } else if (dist > lawGap && slack > 0) {
+            // Certified conservative step proving dist(tau) >= law.gap - slack on [t, t + dt].
             const certified: number = (dist - breach) / speedSum;
             if (certified < safeDt) safeDt = certified;
+            // Inside an inflated near-reporting display band, keep quarter-frame resolution without exceeding `certified`.
+            if (dist < displayGap - slack && step < safeDt) safeDt = step;
           } else {
-            // Inside the grazing band [breach, limit] or zero-slack: advance a bounded probe and bisect if not Lipschitz-certified clear.
+            // Inside the grazing band [breach, lawGap] or zero-slack: advance a bounded probe and bisect if not Lipschitz-certified clear.
             safeDt = Math.min(safeDt, step);
-            hasUncertified[p] = 1;
-            uncertifiedStart[p] = t;
-            uncertifiedDist[p] = dist;
-            uncertifiedSpeed[p] = speedSum;
+            if (uncertifiedGrazing[p] === 0) {
+              hasUncertified[p] = 1;
+              uncertifiedStart[p] = t;
+              uncertifiedDist[p] = dist;
+              uncertifiedSpeed[p] = speedSum;
+            }
           }
         }
         let candidate: number = t + safeDt;
         if (!(candidate > t)) {
-          if (dist !== null && dist >= breach && speedForCert > 0 && speedForCert < Infinity) {
+          if (
+            uncertifiedGrazing[p] === 0 &&
+            dist !== null &&
+            dist >= breach &&
+            speedForCert > 0 &&
+            speedForCert < Infinity
+          ) {
             hasUncertified[p] = 1;
             uncertifiedStart[p] = t;
             uncertifiedDist[p] = dist;
@@ -252,8 +273,8 @@ export function samplePlaced(
         const p: number = boundaryDue[n]!;
         hasUncertified[p] = 0;
         const dist: number | null = dists[n] ?? null;
-        if (missing[p] === null && dist !== null) {
-          const breach: number = asked[p]!.gap - pairs[p]!.law.slack;
+        if (missing[p] === null && dist !== null && uncertifiedGrazing[p] === 0) {
+          const breach: number = pairs[p]!.law.gap - pairs[p]!.law.slack;
           verifyInterval(
             p,
             uncertifiedStart[p]!,
@@ -280,6 +301,11 @@ export function samplePlaced(
   return pairs.map((pair, number) => {
     const secs: number[] = pairSeconds[number]!;
     const dists: number[] = pairDistances[number]!;
+    const pairMissing: string | null =
+      missing[number] ??
+      (hasBreach[number] === 0 && uncertifiedGrazing[number] === 1
+        ? "Clearance could not be certified across a grazing interval."
+        : null);
     // Ensure strictly rising chronological order when bisection or knot boundaries added samples.
     let sorted: boolean = true;
     for (let i: number = 1; i < secs.length; ++i) {
@@ -305,14 +331,14 @@ export function samplePlaced(
       }
       return {
         pair,
-        missing: missing[number]!,
+        missing: pairMissing,
         seconds: outSecs,
         distances: Float64Array.from(outDists),
       };
     }
     return {
       pair,
-      missing: missing[number]!,
+      missing: pairMissing,
       seconds: secs,
       distances: Float64Array.from(dists),
     };

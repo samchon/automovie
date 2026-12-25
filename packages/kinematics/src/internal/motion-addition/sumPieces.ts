@@ -69,13 +69,9 @@ export function sumPieces(
       }
     }
     if (compatible) {
-      const endTolerance: number = 4 * Number.EPSILON * Math.max(1, Math.abs(refFullEnd));
       for (let i: number = 0; i < constants.length; ++i) {
         const c: IAutoMovieStagedCurve = constants[i]!;
-        if (
-          c.times[0] !== refStart ||
-          Math.abs(c.times[1]! - refFullEnd) > endTolerance
-        ) {
+        if (c.times[0] !== refStart || c.times[1] !== refFullEnd) {
           compatible = false;
           break;
         }

@@ -68,7 +68,12 @@ export function writeWave(
     if (periods.times.length === 2 && first === 0 && count >= COMPRESS_PIECES) {
       const period: number = periods.coefficients[0]!;
       const wholeCycles: number = Math.round(seconds / period);
-      if (wholeCycles >= 2 && wholeCycles * period === seconds) {
+      const periodEnd: number = begin + period;
+      if (
+        wholeCycles >= 2 &&
+        wholeCycles * period === seconds &&
+        periodEnd + (wholeCycles - 1) * (periodEnd - begin) === end
+      ) {
         const countOne: number = Math.ceil(count / wholeCycles);
         const repTimes: Float64Array = new Float64Array(countOne + 1);
         const repCoeffs: Float64Array = new Float64Array(4 * countOne);

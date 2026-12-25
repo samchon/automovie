@@ -21,10 +21,7 @@ export function spanPieces(
       last,
       curve.repeats.count - 1,
     );
-    if (
-      curve.times[0] === begin &&
-      Math.abs(curveEnd - end) <= 4 * Number.EPSILON * Math.max(1, Math.abs(end))
-    )
+    if (curve.times[0] === begin && curveEnd === end)
       return curve;
   }
   const { times, coefficients } = unrollPieces(curve);

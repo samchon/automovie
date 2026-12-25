@@ -176,4 +176,102 @@ describe("samplePlaced conservative advancement", (): void => {
     const [uncertified] = samplePlaced(tangent, [zeroSlackPair], ({ law }) => law.gap, { start: 0, end: 0.01 });
     assert.ok(uncertified !== undefined && uncertified.missing !== null);
   });
+
+  test("certifies against law.gap - slack even under an inflated near display gap and keeps proven breaches alongside grazing tangency", (): void => {
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [
+        {
+          parent: -1,
+          line: null,
+          solids: [
+            {
+              kind: "sphere",
+              id: "n0",
+              material: "rubber",
+              radius: 0.05,
+              transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            },
+          ],
+        },
+        {
+          parent: -1,
+          line: null,
+          solids: [
+            {
+              kind: "sphere",
+              id: "n1",
+              material: "rubber",
+              radius: 0.05,
+              transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            },
+          ],
+        },
+      ],
+    });
+    assert.equal(prepared.success, true);
+
+    // Inflated display gap (0.03) > law.gap (0.02); starts at dist = 0.0268 (< 0.03 - 0.0025) and dips to 0.0165 (< 0.0175) at t = 0.0002.
+    const nearDip: IPlacedUnits = {
+      bodies: prepared.value,
+      knots: new Float64Array(0),
+      slots: [0, 1],
+      missing: [null, null],
+      maxSpeed: (unit) => (unit === 1 ? 60 : 0),
+      place: (second, out) => {
+        out.fill(0);
+        out[6] = 1;
+        const dist: number = 0.0165 + 51.5 * Math.abs(second - 0.0002);
+        out[8] = 0.1 + dist;
+        out[13] = 1;
+      },
+    };
+    const nearPair: IAskedPair = {
+      a: 0,
+      b: 1,
+      law: {
+        type: "clear",
+        isFirstInside: false,
+        gap: 0.02,
+        slack: 0.0025,
+        statement: -1,
+        away: true,
+        yields: null,
+      },
+    };
+    const [nearSampled] = samplePlaced(nearDip, [nearPair], ({ law }) => law.gap + 0.01, { start: 0, end: 0.01 });
+    assert.ok(nearSampled !== undefined && nearSampled.missing === null);
+    assert.ok(spansBelow(nearSampled, 0.0175).length > 0, "breach below law.gap - slack must be caught under near display gap");
+
+    // Exact zero-slack tangency on [0, 0.005) followed by a proven breach at t >= 0.005 must preserve the breach instead of reporting untested.
+    const tangentThenBreach: IPlacedUnits = {
+      bodies: prepared.value,
+      knots: new Float64Array(0),
+      slots: [0, 1],
+      missing: [null, null],
+      maxSpeed: (unit) => (unit === 1 ? 20 : 0),
+      place: (second, out) => {
+        out.fill(0);
+        out[6] = 1;
+        const dist: number = second < 0.005 ? 0.02 + Math.abs(second - 0.0025) : 0.015;
+        out[8] = 0.1 + dist;
+        out[13] = 1;
+      },
+    };
+    const zeroSlackPair: IAskedPair = {
+      a: 0,
+      b: 1,
+      law: {
+        type: "clear",
+        isFirstInside: false,
+        gap: 0.02,
+        slack: 0,
+        statement: -1,
+        away: true,
+        yields: null,
+      },
+    };
+    const [breached] = samplePlaced(tangentThenBreach, [zeroSlackPair], ({ law }) => law.gap, { start: 0, end: 0.01 });
+    assert.ok(breached !== undefined && breached.missing === null);
+    assert.ok(spansBelow(breached, 0.02).length > 0, "proven breach must not be masked by an uncertified grazing span");
+  });
 });

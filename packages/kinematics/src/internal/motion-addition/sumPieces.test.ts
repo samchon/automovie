@@ -7,6 +7,7 @@ import { drawRig } from "../test/drawRig";
 import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
 import { layAdditions } from "../test/layAdditions";
 import { constantPieces } from "./constantPieces";
+import { spanPieces } from "./spanPieces";
 import { sumPieces } from "./sumPieces";
 import { writeWave } from "./writeWave";
 
@@ -99,5 +100,42 @@ describe("sumPieces with repeated curves", (): void => {
       assert.ok(Math.abs(evaluateStagedCurve(coordCurve, second)[0]! - expected) <= 2e-3, `coord at ${second} s`);
       assert.ok(Math.abs(evaluateStagedCurve(frameMove, second)[1]! - 0.01 * expected) <= 2e-4, `frame at ${second} s`);
     }
+  });
+
+  test("requires exact end equality in sumPieces/spanPieces and avoids false interior-jump warnings on 0.1 x 3 over 0.3", (): void => {
+    const rep01x3: IAutoMovieStagedCurve = {
+      kind: "scalar",
+      width: 1,
+      times: Float64Array.of(0, 0.1),
+      coefficients: Float64Array.of(0, 0, 0, 0),
+      repeats: { count: 3, rise: Float64Array.of(0) },
+    };
+    const spanned: IAutoMovieStagedCurve = spanPieces(rep01x3, 0, 0.3);
+    assert.equal(spanned.repeats, undefined);
+    assert.equal(spanned.times[spanned.times.length - 1], 0.3);
+
+    const summed: IAutoMovieStagedCurve = sumPieces([constantPieces(0, 0, 0.3), rep01x3], [0, 0.3]);
+    assert.equal(summed.repeats, undefined);
+
+    const { answer } = layAdditions({
+      rig: drawRig([-1, 0]),
+      end: 0.3,
+      below: { 0: rep01x3 },
+      additions: [
+        {
+          type: "addition",
+          id: "step",
+          during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
+          ramp: 0,
+          law: { type: "wave", period: 0.2, sines: [{ amplitude: 0.2, phase: 0.25 }] },
+          on: [{ type: "coordinate", coordinate: { body: "drawn", of: "j1", axis: "turn" }, factor: 1, delay: 0 }],
+        },
+      ],
+    });
+    assert.equal(answer.success, true);
+    assert.equal(
+      (answer.warnings ?? []).filter((one) => one.reason.includes("Without a ramp")).length,
+      0,
+    );
   });
 });
