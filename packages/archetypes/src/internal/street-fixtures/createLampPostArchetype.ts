@@ -25,7 +25,7 @@ export function createLampPostArchetype(
         {
           terms: { height: 1, baseHeight: -1 },
           minimum: 0,
-        open: "minimum",
+          open: "minimum",
           reason: "The shaft rises out of its base.",
         },
       ],
