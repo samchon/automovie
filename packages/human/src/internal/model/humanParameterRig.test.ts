@@ -47,6 +47,28 @@ test("an unstated tape rests on every stated one without preparing a skeleton", 
   }
 });
 
+test("a measure that was filled in says once what the person did not state", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const subject = { target: "human", id: "sexless" } as const;
+    const added = compiler.add({
+      type: "human", id: subject.id, location: { file: "sexless.ts", line: 1, column: 1 },
+      parameters: { body: { anatomy: { stature: 1700 } } },
+    });
+    if (!added.success) assert.fail(JSON.stringify(added.errors));
+    for (const read of [
+      compiler.model.product(subject, { type: "bodyMeasure", name: "headRadius" }),
+      compiler.model.product(subject, { type: "bodyMeasure", name: "footLength" }),
+      compiler.model.product(subject, { type: "tailorMeasurements" }),
+    ]) {
+      if (!read.success) assert.fail(JSON.stringify(read.errors));
+      assert.equal(read.warnings?.filter(({ reason }) => reason.startsWith("The person's sex is not stated.")).length, 1);
+    }
+  } finally {
+    compiler.close();
+  }
+});
+
 test.each(["averageMan", "smallWoman", "unequalWoman"] as const)("a generated skeleton of the %s shares its derived tapes and T stations with motion and drawing", (name) => {
   const { mass, params } = HUMAN_TEST_PEOPLE[name];
   const { body, head, extremities } = structuredClone<typeof params>(params);

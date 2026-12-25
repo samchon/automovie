@@ -488,10 +488,7 @@ export function installHumanModel(
             if (type === "human") {
               const human = readHumanScope(local, scope, (owners) => context.member("human", target.id, owners));
               if (!human) return unavailable("wearer", "a registered Human");
-              return hear(prepareHumanSurface(context, human, {
-                accuracy: HUMAN_SKIN_ACCURACY,
-                detail: "coordinates",
-              }, calibration, skeleton));
+              return hear(prepareFigure(human));
             }
             if (type !== "skin")
               return unavailable("wearerSkin", "a registered Human or skin");
@@ -549,6 +546,14 @@ export function installHumanModel(
             told.push(...result.warnings ?? []);
             return result;
           }
+          /** The measures that the person is built with, whose warnings go with every product of this read. */
+          function admit(member: Member): ReturnType<typeof calibration.admit> {
+            return hear(calibration.admit(context, member));
+          }
+          /** The surface of a Human without a skin of its own: one demand, so that dressing, sections and rig read one surface. */
+          function prepareFigure(member: Member): ReturnType<typeof prepareHumanSurface> {
+            return prepareHumanSurface(context, member, { accuracy: HUMAN_SKIN_ACCURACY, detail: "coordinates" }, calibration, skeleton);
+          }
           let cached: ReturnType<typeof calibration.generate> | undefined;
           function generated(
             member: Member,
@@ -562,7 +567,7 @@ export function installHumanModel(
                   "The masses of the parts come without the joints of their subject. They are laid on the predicted body."),
                 severity: "warning",
               });
-            const admitted = hear(calibration.admit(context, member));
+            const admitted = admit(member);
             if (!admitted.success) return admitted;
             cached = calibration.generate(context, admitted.value);
             return cached;
@@ -599,7 +604,7 @@ export function installHumanModel(
               if (direct?.success) return direct;
               // Omitted tapes and ankles resolve through the same body-anatomy law as
               // the skeleton. A tape that the survey prior should have given is named.
-              const admitted = calibration.admit(context, member);
+              const admitted = admit(member);
               if (!admitted.success) return direct ?? admitted;
               const ankles = admitted.value.extremities!.feet!;
               return withHumanWarnings(
@@ -611,11 +616,7 @@ export function installHumanModel(
               const member = find(context, source);
               if (!member)
                 return unavailable("bodySections", "a registered Human");
-              // The same demand as a dressed Human's, so both read one surface.
-              const prepared = hear(prepareHumanSurface(context, member, {
-                accuracy: HUMAN_SKIN_ACCURACY,
-                detail: "coordinates",
-              }, calibration, skeleton));
+              const prepared = hear(prepareFigure(member));
               return prepared.success ? registered.sections(context, prepared.value) : prepared;
             },
             skinPreparation: (): IProjection<"skinPreparation"> =>
@@ -888,7 +889,7 @@ export function installHumanModel(
               const input = humanMeasureInput(member, demand.name);
               if ((input.type === "head" && input.value === undefined) ||
                   (input.type === "pair" && (input.left === undefined || input.right === undefined))) {
-                const admitted = calibration.admit(context, member);
+                const admitted = admit(member);
                 return admitted.success
                   ? dimension(context, { input: fillHumanMeasureInput(input, admitted.value) })
                   : admitted;
@@ -920,7 +921,7 @@ export function installHumanModel(
                 success: false, value: null,
                 errors: [...(anatomy.success ? [] : anatomy.errors), ...(rig.success ? [] : rig.errors)],
               };
-              const admitted = calibration.admit(context, member);
+              const admitted = admit(member);
               if (!admitted.success) return admitted;
               return measure(context, { input: {
                 skeleton: rig.value, anatomy: anatomy.value, prior: member.field("prior")?.value,
@@ -957,9 +958,7 @@ export function installHumanModel(
               const observations = member.field("segmentMasses")?.value;
               const anatomy = member.child("parameters")?.child("body")?.child("anatomy");
               // The jaw turns about the hinge of the skin that this person would have.
-              const face = member.child("parameters") ? prepareHumanSurface(context, member, {
-                accuracy: HUMAN_SKIN_ACCURACY, detail: "coordinates",
-              }, calibration, skeleton) : null;
+              const face = member.child("parameters") ? prepareFigure(member) : null;
               const hinge = face?.success && face.value.bind ? jaw(context, { input: {
                 parameters: face.value.parameters, bind: face.value.bind, construction: face.value.construction,
               } }) : null;
