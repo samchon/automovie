@@ -66,16 +66,6 @@ export function drawDumpster(
         open: "minimum",
         reason: "A fork pocket is open between its top and its bottom.",
       },
-      {
-        terms: { depth: 1, baseDepth: -1 },
-        minimum: 0,
-        reason: "The body is no deeper at its base than at its lid.",
-      },
-      {
-        terms: { top: 1, height: -1 },
-        minimum: 0,
-        reason: "The lid sheds rain toward the front.",
-      },
     ],
     choices: {
       source: chooseBinModel(params, BIN_MODELS.dumpster, [

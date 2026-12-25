@@ -967,7 +967,6 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases(ownDumpster, {
     "bin-dumpster-of-pockets-alone": [{ pocketWidth: 0.75 }, "Extrusion depth must be positive"],
     "bin-dumpster-with-pockets-over-its-edge": [{ pocketHeight: 0.6 }, "pocket-left reaches"],
-    "bin-dumpster-wider-at-its-base": [{ baseDepth: 1.1 }, "The body is no deeper at its base than at its lid."],
   }),
   "bin-dumpster-2yd": {
     // Wastequip 2 yd: the lid slopes from the back height to the front height.
