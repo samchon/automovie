@@ -37,7 +37,7 @@ export function stateProblem(
   const ascending = (numbers: readonly number[]): readonly number[] => [...new Set(numbers)].sort(
     (a: number, b: number): number => a - b,
   );
-  const { bodies, freedoms } = listFreedoms(props);
+  const { bodies, bodyIndex, freedoms } = listFreedoms(props);
   const statements: readonly number[] = ascending(
     [...part.statements].filter(
       (number: number): boolean => staging.statements[number]!.rank !== null,
@@ -134,6 +134,7 @@ export function stateProblem(
     additions,
     freedoms,
     bodies,
+    bodyIndex,
     ranks,
     joints,
     bends,

@@ -18,16 +18,17 @@ import { settleValues } from "./settleValues";
  * @param step One number for each unknown, radians or metres.
  */
 export function movePose(
-  { bodies, freedoms }: Pick<IPoseProblem, "bodies" | "freedoms">,
+  { bodies, bodyIndex, freedoms }: Pick<IPoseProblem, "bodies" | "bodyIndex" | "freedoms">,
   pose: IAutoMovieResolvedPose,
   step: Float64Array,
 ): IAutoMovieResolvedPose {
   const { turnOfVector, multiplyTurns } = AutoMovieGeometryRotationVectorOperations;
+  const byBody: ReadonlyMap<number, IPoseProblem.IBody> =
+    bodyIndex ?? new Map(bodies.map((one) => [one.body, one]));
+  const turn: Float64Array = new Float64Array(4);
   return {
     bodies: pose.bodies.map((one): IAutoMovieResolvedPose.IBody => {
-      const own: IPoseProblem.IBody | undefined = bodies.find(
-        ({ body }) => body === one.body,
-      );
+      const own: IPoseProblem.IBody | undefined = byBody.get(one.body);
       if (own === undefined) return one;
       const { first, columns } = own;
       let { position, rotation } = one.root;
@@ -37,7 +38,6 @@ export function movePose(
           position = { x: position.x + a, y: position.y + b, z: position.z + c };
         const [x, y, z] = [step[first + 3]!, step[first + 4]!, step[first + 5]!];
         if (x !== 0 || y !== 0 || z !== 0) {
-          const turn: Float64Array = new Float64Array(4);
           turnOfVector(x, y, z, turn, 0);
           multiplyTurns(
             turn,
@@ -48,18 +48,21 @@ export function movePose(
             0,
           );
           const length: number = lengthOf(turn);
-          const [p, q, r, s] = turn.map(
-            (value: number): number => value / length,
-          );
-          const turned: IAutoMovieQuaternion = { x: p!, y: q!, z: r!, w: s! };
+          const turned: IAutoMovieQuaternion = {
+            x: turn[0]! / length,
+            y: turn[1]! / length,
+            z: turn[2]! / length,
+            w: turn[3]! / length,
+          };
           rotation = turned;
         }
       }
       const values: Float64Array = one.values.slice();
-      columns.forEach((unknown: number, coordinate: number): void => {
+      for (let coordinate: number = 0; coordinate < columns.length; ++coordinate) {
+        const unknown: number = columns[coordinate]!;
         if (unknown >= 0 && step[unknown] !== 0)
           values[coordinate] = values[coordinate]! + step[unknown]! * freedoms[unknown]!.scale;
-      });
+      }
       settleValues(own, values);
       return { ...one, root: { position, rotation }, values };
     }),

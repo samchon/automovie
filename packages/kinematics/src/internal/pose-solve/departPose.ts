@@ -15,10 +15,16 @@ export function departPose(
 ): Float64Array {
   const { multiplyTurns, vectorOfTurn } = AutoMovieGeometryRotationVectorOperations;
   const departure: Float64Array = new Float64Array(freedoms.length);
+  const poseByBody: Map<number, IAutoMovieResolvedPose.IBody> = new Map(
+    pose.bodies.map((one) => [one.body, one]),
+  );
+  const fromByBody: Map<number, IAutoMovieResolvedPose.IBody> = new Map(
+    from.bodies.map((one) => [one.body, one]),
+  );
+  const turn: Float64Array = new Float64Array(4);
   for (const { body, root, first, columns } of bodies) {
-    const [here, there] = [pose, from].map(
-      ({ bodies: all }) => all.find((one) => one.body === body)!,
-    ) as [IAutoMovieResolvedPose.IBody, IAutoMovieResolvedPose.IBody];
+    const here: IAutoMovieResolvedPose.IBody = poseByBody.get(body)!;
+    const there: IAutoMovieResolvedPose.IBody = fromByBody.get(body)!;
     if (root) {
       const [a, b] = [here.root, there.root];
       departure[first] = a.position.x - b.position.x;
@@ -27,7 +33,6 @@ export function departPose(
       const [p, q] = [a.rotation, b.rotation];
       // Equal attitudes differ by nothing, whatever the rounding of their product is.
       if (p.x !== q.x || p.y !== q.y || p.z !== q.z || p.w !== q.w) {
-        const turn: Float64Array = new Float64Array(4);
         multiplyTurns(
           [p.x, p.y, p.z, p.w],
           0,
@@ -46,10 +51,11 @@ export function departPose(
         );
       }
     }
-    columns.forEach((unknown: number, coordinate: number): void => {
+    for (let coordinate: number = 0; coordinate < columns.length; ++coordinate) {
+      const unknown: number = columns[coordinate]!;
       if (unknown >= 0)
         departure[unknown] = (here.values[coordinate]! - there.values[coordinate]!) / freedoms[unknown]!.scale;
-    });
+    }
   }
   return departure;
 }

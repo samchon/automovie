@@ -2,6 +2,7 @@ import type { AutoMovieGeometryFrameRuleOperations as Rule } from "@automovie/ge
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameDerived,
+  IAutoMovieRigMass,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
@@ -53,12 +54,13 @@ export function prepareGround(
   const stays: AutoMovieKinematicsFrameReading.IKept[] = [
     ...readTracks(tracks, frames, second, side),
   ];
+  const cachedMasses: Map<number, readonly IAutoMovieRigMass[]> = new Map();
   const whole: Pick<IFrameScene, "bodies" | "relations"> = {
     bodies: staging.bodies,
     relations: holdingRelations(staging, seconds, second, side),
   };
   const bases: IFrameScene["bases"] = props.bases !== null && based.length > 0
-    ? sweepBodies(whole, props.bases, based.flatMap(({ of }) => of), null, true).links
+    ? sweepBodies(whole, props.bases, based.flatMap(({ of }) => of), null, true, null, cachedMasses).links
     : null;
   const placing: IMeasuringGround["placing"] = {
     ...whole,
@@ -79,7 +81,7 @@ export function prepareGround(
       ...frames,
       ...held.flatMap(({ of }) => of),
     ];
-    const { links, moves } = sweepBodies(then, pose, asked, null, false);
+    const { links, moves } = sweepBodies(then, pose, asked, null, false, null, cachedMasses);
     const own: AutoMovieKinematicsFrameReading.IKept[] = [
       ...readTracks(tracks, asked, seconds[moment]!, side),
     ];
@@ -119,5 +121,6 @@ export function prepareGround(
     kept,
     solids,
     findings,
+    masses: cachedMasses,
   };
 }

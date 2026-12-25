@@ -1,6 +1,7 @@
 import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedStaging,
+  IAutoMovieRigMass,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
@@ -37,4 +38,7 @@ export interface IMeasuringGround {
 
   /** What was left out or assumed, which is the same at every pose. */
   readonly findings: readonly StagedFinding[];
+
+  /** Precomputed link masses cached per body index for repeated pose sweeps. */
+  readonly masses?: Map<number, readonly IAutoMovieRigMass[]>;
 }

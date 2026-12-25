@@ -1,6 +1,7 @@
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedPose,
+  IAutoMovieRigMass,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -9,6 +10,7 @@ import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinem
 import type { IFrameScene } from "../frame-reading/IFrameScene";
 import { massGroup } from "../frame-reading/massGroup";
 import { sweepTree } from "../tree-sweep/sweepTree";
+import { weighLinks } from "../tree-sweep/weighLinks";
 import type { IMeasuringScene } from "./IMeasuringScene";
 
 /**
@@ -19,6 +21,8 @@ import type { IMeasuringScene } from "./IMeasuringScene";
  * Whoever reads the mass tells what is missing.
  *
  * @param velocities Whether links get the velocities of a pose that has rates.
+ * @param derivativeBodies Bodies that need dense link Jacobians, `null` for none, or `undefined` for all swept bodies.
+ * @param cachedMasses Optional cache of precomputed link masses per body index.
  */
 export function sweepBodies(
   { bodies, relations }: Pick<IFrameScene, "bodies" | "relations">,
@@ -26,6 +30,8 @@ export function sweepBodies(
   frames: readonly IAutoMovieResolvedFrame[],
   solids: AutoMovieKinematicsStatementMeasuring.ISolids | null,
   velocities: boolean,
+  derivativeBodies?: ReadonlySet<number> | null,
+  cachedMasses?: Map<number, readonly IAutoMovieRigMass[]>,
 ): ISweptBodies {
   const read: Map<number, Set<number>> = new Map();
   const masses: Set<number> = new Set();
@@ -68,40 +74,56 @@ export function sweepBodies(
   const moves: Map<number, ReadonlyMap<number, Float64Array>> = new Map();
   for (const one of pose.bodies) {
     const own: ReadonlySet<number> = read.get(one.body) ?? new Set();
-    if (own.size === 0 && !masses.has(one.body)) continue;
+    const wantsMass: boolean = masses.has(one.body);
+    if (own.size === 0 && !wantsMass) continue;
     const asked: Int32Array = Int32Array.from(own).sort(
       (a: number, b: number): number => a - b,
     );
+    const wantsDerivatives: boolean =
+      derivativeBodies === undefined
+        ? true
+        : derivativeBodies !== null && derivativeBodies.has(one.body);
+    const rig = bodies[one.body]!.rig;
+    let knownMasses: readonly IAutoMovieRigMass[] | undefined;
+    if (wantsMass && cachedMasses !== undefined) {
+      knownMasses = cachedMasses.get(one.body);
+      if (knownMasses === undefined) {
+        knownMasses = weighLinks(rig).masses;
+        cachedMasses.set(one.body, knownMasses);
+      }
+    }
     const sweep = (
       mass: boolean,
     ): IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> => sweepTree(
       {
-        rig: bodies[one.body]!.rig,
+        rig,
         pose: one,
+        ...(mass && knownMasses !== undefined ? { masses: knownMasses } : {}),
         want: {
           links: asked,
-          derivatives: asked,
+          ...(wantsDerivatives ? { derivatives: asked } : {}),
           mass,
           velocities: velocities && one.velocity !== null && one.rates !== null,
         },
       },
     );
-    const swept: AutoMovieKinematicsTreeSweep.ISweep | null = (masses.has(one.body) ? sweep(true).value : null) ??
+    const swept: AutoMovieKinematicsTreeSweep.ISweep | null = (wantsMass ? sweep(true).value : null) ??
       sweep(false).value;
     if (swept === null) continue;
     links[one.body] = swept;
-    moves.set(
-      one.body,
-      new Map(
-        Array.from(
-          asked,
-          (link: number, index: number): readonly [number, Float64Array] => [
-            link,
-            swept.derivatives![index]!,
-          ],
+    if (wantsDerivatives && swept.derivatives !== null)
+      moves.set(
+        one.body,
+        new Map(
+          Array.from(
+            asked,
+            (link: number, index: number): readonly [number, Float64Array] => [
+              link,
+              swept.derivatives![index]!,
+            ],
+          ),
         ),
-      ),
-    );
+      );
   }
   return { links, moves };
 }

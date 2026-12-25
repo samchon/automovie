@@ -18,7 +18,7 @@ const DEGREE: number = 180 / Math.PI;
 /** What the unknowns of a part are, body by body and in the order of the costs. */
 export function listFreedoms(
   { staging, part, near, costs, habits }: AutoMovieKinematicsPoseSolve.IProps,
-): Pick<IPoseProblem, "bodies" | "freedoms"> {
+): Pick<IPoseProblem, "bodies" | "bodyIndex" | "freedoms"> {
   const open: ReadonlySet<number> = new Set(habits);
   const bodies: IPoseProblem.IBody[] = [];
   const freedoms: IPoseProblem.IFreedom[] = [];
@@ -75,5 +75,8 @@ export function listFreedoms(
     }
     bodies.push({ body, rig, root, first, columns, reach, near: inside });
   }
-  return { bodies, freedoms };
+  const bodyIndex: Map<number, IPoseProblem.IBody> = new Map(
+    bodies.map((one) => [one.body, one]),
+  );
+  return { bodies, bodyIndex, freedoms };
 }

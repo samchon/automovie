@@ -10,16 +10,22 @@ import { sweepBodies } from "./sweepBodies";
 
 /** Sweep the bodies of one pose for everything that the prepared statements read of it. */
 export function sweepScene(
-  { asks, placing, kept, solids }: IMeasuringGround,
+  { asks, placing, kept, solids, masses }: IMeasuringGround,
   pose: IAutoMovieResolvedPose,
   unknowns: readonly IAutoMovieResolvedPart.IUnknown[],
 ): IMeasuringScene {
+  const derivativeBodies: ReadonlySet<number> | null =
+    unknowns.length === 0
+      ? null
+      : new Set(unknowns.map(({ body }) => body));
   const { links, moves } = sweepBodies(
     placing,
     pose,
     [...asks.values()].flat().flatMap(framesOfAsk),
     solids,
     false,
+    derivativeBodies,
+    masses,
   );
   let width: number = 0;
   const columns: readonly IMeasuringScene.IColumns[] = unknowns.map(

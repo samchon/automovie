@@ -11,6 +11,7 @@ import { proveMisses } from "./proveMisses";
 import { readState } from "./readState";
 import { solveSteps } from "./solveSteps";
 import { tryDirect } from "./tryDirect";
+import { warmPose } from "./warmPose";
 
 /**
  * Search the pose by the least work that finds it.
@@ -23,9 +24,24 @@ import { tryDirect } from "./tryDirect";
 export function searchPose(problem: IPoseProblem): ISolvedSteps {
   const { props, freedoms, bodies, ranks } = problem;
   const { rounds: limit, guess, solids, near } = props;
-  const begun: IPoseState = readState(problem, beginPose(problem));
+  let begun: IPoseState = readState(problem, beginPose(problem));
   if (freedoms.length === 0)
     return { state: begun, rounds: 0, settled: true, eased: true };
+
+  // Try analytical softmin reach-ceiling + 2-link warm-start when starting cold on a far target.
+  const wishes: number = ranks.filter(({ phase }) => phase <= 2).length;
+  if (
+    guess === null &&
+    solids === null &&
+    problem.joints.length === 0 &&
+    begun.misses.slice(0, wishes).some(({ most }) => most > 1)
+  ) {
+    const candidate: IAutoMovieResolvedPose | null = warmPose(problem, begun.pose);
+    if (candidate !== null) {
+      const warmed: IPoseState = readState(problem, candidate);
+      if (comparePoses(warmed, begun, wishes)) begun = warmed;
+    }
+  }
 
   const { rounds: spent, state } = tryDirect(problem, begun, limit);
   if (state !== null)

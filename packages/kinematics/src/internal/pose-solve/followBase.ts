@@ -60,25 +60,43 @@ export function followBase(
   const half: number = Math.floor(limit / 2);
   let state: IPoseState = start;
   let rounds: number = 0;
-  for (let part: number = 1; part < parts && rounds < half; ++part) {
-    const spared: ReadonlyMap<number, readonly number[]> = new Map(
-      Array.from(
-        lacks,
-        ([number, own]) => [number, own.map((lack: number): number => (1 - part / parts) * lack)] as const,
-      ),
-    );
-    const here: IPoseState = readState(problem, state.pose, spared);
-    const tried = tryDirect(problem, here, half - rounds, spared);
-    rounds += tried.rounds;
-    if (tried.state !== null) {
-      ({ state } = tried);
-      continue;
+  if (parts > 1) {
+    // Adaptive homotopy continuation: double step size on easy direct steps, halve back to 1/parts on bends.
+    const minStep: number = 1 / parts;
+    let progress: number = 0;
+    let stepSize: number = Math.min(1, parts > 4 ? 2 * minStep : minStep);
+    while (progress < 1 - 1e-9 && rounds < half) {
+      const nextProgress: number =
+        progress + stepSize >= 1 - 0.5 * minStep ? 1 : progress + stepSize;
+      if (nextProgress >= 1) break;
+      const remain: number = 1 - nextProgress;
+      const spared: ReadonlyMap<number, readonly number[]> = new Map(
+        Array.from(
+          lacks,
+          ([number, own]) => [number, own.map((lack: number): number => remain * lack)] as const,
+        ),
+      );
+      const here: IPoseState = readState(problem, state.pose, spared);
+      const tried = tryDirect(problem, here, half - rounds, spared);
+      rounds += tried.rounds;
+      if (tried.state !== null) {
+        ({ state } = tried);
+        progress = nextProgress;
+        if (tried.rounds <= 4)
+          stepSize = Math.min(1 - progress, stepSize * 2);
+        continue;
+      }
+      if (stepSize > minStep * 1.01) {
+        stepSize = Math.max(minStep, stepSize * 0.5);
+        continue;
+      }
+      const left: number = half - rounds;
+      if (left <= 0) break;
+      const stepped: ISolvedSteps = solveSteps(problem, here, left, spared);
+      ({ state } = stepped);
+      rounds += stepped.rounds;
+      progress = nextProgress;
     }
-    const left: number = half - rounds;
-    if (left <= 0) break;
-    const stepped: ISolvedSteps = solveSteps(problem, here, left, spared);
-    ({ state } = stepped);
-    rounds += stepped.rounds;
   }
 
   const last: IPoseState = readState(problem, state.pose);

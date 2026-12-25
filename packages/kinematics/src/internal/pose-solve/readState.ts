@@ -97,13 +97,15 @@ export function readState(
     },
   );
   const departure: Float64Array = departPose(problem, pose, near);
-  const values: Float64Array = Float64Array.from(
-    freedoms,
-    ({ body, coordinate }): number =>
-      coordinate < 0
-        ? 0
-        : pose.bodies.find((one) => one.body === bodies[body]!.body)!.values[coordinate]!,
+  const poseByBody: Map<number, IAutoMovieResolvedPose.IBody> = new Map(
+    pose.bodies.map((one) => [one.body, one]),
   );
+  const values: Float64Array = new Float64Array(freedoms.length);
+  for (let i: number = 0; i < freedoms.length; ++i) {
+    const { body, coordinate } = freedoms[i]!;
+    if (coordinate >= 0)
+      values[i] = poseByBody.get(bodies[body]!.body)!.values[coordinate]!;
+  }
   return {
     pose,
     rows,
