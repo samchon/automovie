@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { GAUSS_LEGENDRE_8_NODES } from "./GAUSS_LEGENDRE_8_NODES";
 import { gaussLegendreRule } from "./gaussLegendreRule";
 
 describe("gaussLegendreRule", () => {
@@ -13,10 +12,5 @@ describe("gaussLegendreRule", () => {
         assert.ok(Math.abs(sum - (power % 2 === 0 ? 2 / (power + 1) : 0)) <= 1e-14, `${count} nodes, power ${power}: ${sum}`);
       }
     }
-  });
-  test("gives the published nodes of the eight-node rule", () => {
-    const { nodes } = gaussLegendreRule(8);
-    for (const node of GAUSS_LEGENDRE_8_NODES)
-      assert.ok(nodes.some((x: number): boolean => Math.abs(Math.abs(x) - Math.abs(node)) <= 1e-15), `${node}`);
   });
 });

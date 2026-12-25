@@ -1,3 +1,4 @@
+import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import type { IGaussLegendreRule } from "./IGaussLegendreRule";
 
 /**
@@ -16,7 +17,7 @@ export function gaussLegendreRule(count: number): IGaussLegendreRule {
     let x: number =
       2 * i + 1 === count
         ? 0
-        : Math.cos((Math.PI * (i + 0.75)) / (count + 0.5));
+        : cosBinary64((Math.PI * (i + 0.75)) / (count + 0.5));
     let slope: number = 0;
     let last: number = Infinity;
     for (;;) {

@@ -6,8 +6,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { GAUSS_LEGENDRE_8_NODES } from "../../numeric-integration/GAUSS_LEGENDRE_8_NODES";
-import { GAUSS_LEGENDRE_8_WEIGHTS } from "../../numeric-integration/GAUSS_LEGENDRE_8_WEIGHTS";
+import { GAUSS_LEGENDRE_8 } from "../../numeric-integration/GAUSS_LEGENDRE_8";
 import { roundingBound } from "../../scalar-arithmetic/roundingBound";
 
 /** A part of one piece still to be measured, with its length on eight nodes. */
@@ -181,7 +180,7 @@ export function measure<ErrorT extends IAutoMovieError>(
     const width: number = piece.domain.end - start;
     const share: number = high - low;
     let length: number = 0;
-    for (let i: number = 0; i < GAUSS_LEGENDRE_8_NODES.length; ++i) {
+    for (let i: number = 0; i < GAUSS_LEGENDRE_8.nodes.length; ++i) {
       const parameter: number = start + width * nodeShare(low, share, i);
       // Rounding must not send a strict source callback outside its closed
       // chart; a part without room for its nodes is told by `hasRoom`.
@@ -191,7 +190,7 @@ export function measure<ErrorT extends IAutoMovieError>(
       );
       if (typeof value !== "number") return value;
       const contribution: number =
-        (GAUSS_LEGENDRE_8_WEIGHTS[i]! * value * width * share) / 2;
+        (GAUSS_LEGENDRE_8.weights[i]! * value * width * share) / 2;
       underflowingContribution ||= value > 0 && contribution === 0;
       // Detects overflow of this code's own weighted product, not an
       // invalid input.
@@ -212,7 +211,7 @@ function hasRoom(
   const width: number = piece.domain.end - start;
   const from: number = start + width * low;
   const to: number = start + width * high;
-  for (let i: number = 0; i < GAUSS_LEGENDRE_8_NODES.length; ++i) {
+  for (let i: number = 0; i < GAUSS_LEGENDRE_8.nodes.length; ++i) {
     const parameter: number = start + width * nodeShare(low, high - low, i);
     if (parameter <= from || parameter >= to) return false;
   }
@@ -221,5 +220,5 @@ function hasRoom(
 
 /** Place of a node within its piece, as a share of the piece. */
 function nodeShare(low: number, share: number, index: number): number {
-  return low + (share * (GAUSS_LEGENDRE_8_NODES[index]! + 1)) / 2;
+  return low + (share * (GAUSS_LEGENDRE_8.nodes[index]! + 1)) / 2;
 }
