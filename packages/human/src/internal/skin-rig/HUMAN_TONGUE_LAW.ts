@@ -4,7 +4,7 @@ import type { IHumanTongueLaw } from "./IHumanTongueLaw";
 const LENGTH: number = 68.69;
 
 /**
- * Own: the measured tongue lies off its bends by 2.3 mm at most in any one motion at its
+ * Own: the measured tongue lies off its bends by 2.9 mm at most in any one motion at its
  * usual strength, so an adult keeps its joints. Motions that add up bend it further: put
  * out and lowered at once, its root lies off by 4.3 mm.
  */
@@ -18,6 +18,12 @@ const TIP_ELEVATION: number = 22;
 
 /** Turn of the blade and of the tip toward a side at `tipLateral` 1, degrees. */
 const TIP_LATERAL: number = 20;
+
+/**
+ * Turn of the root, the body, the blade and the tip toward a side at
+ * `lateralProtrusion` 1, degrees.
+ */
+const SWING: number = 27.1;
 
 /** Twist of the body, the blade and the tip at `roll` 1, degrees. */
 const ROLL: number = 25;
@@ -46,6 +52,12 @@ const PRESS: readonly [root: number, body: number, blade: number] = [
  *   by 0.3 of the length.
  * - `tipLateral` turns the blade and the tip by `TIP_LATERAL` each. Bounds:
  *   0 and 45, a quarter turn of the tip.
+ * - `lateralProtrusion` puts the tongue out as `protrusion` 1 does and turns its
+ *   four joints by `SWING` each, so that the tip of the measured tongue stands
+ *   42 mm to the side of its rest. The shares are even, since no measurement of
+ *   the single joints was found. 42 mm is half of the 85 mm from side to side
+ *   that healthy adults most often reach. Bounds: 0 and 39, where the tip would
+ *   stand no further forward than at rest.
  * - `roll` twists three joints by `ROLL` each. Bounds: 0 and 30, a quarter turn
  *   of the tip.
  * - `width` moves the margins by `WIDTH` lengths. Bounds: 0 and 0.2, where a
@@ -97,6 +109,12 @@ export const HUMAN_TONGUE_LAW: IHumanTongueLaw = {
       }),
     ),
     ...([1, -1] as const).flatMap((direction): IHumanTongueLaw.IMotion[] => [
+      // One row holds both turns of a joint, so its bend counts whole (`divideHumanTongue`).
+      { field: "lateralProtrusion", direction, helper: "tongueRoot", values: [35.99, direction * SWING, 0, 42.78, 14, 0] },
+      { field: "lateralProtrusion", direction, helper: "tongueBody", values: [-32.68, direction * SWING, 0, 0, 0, 0] },
+      { field: "lateralProtrusion", direction, helper: "leftTongueBodyMargin", values: [3.05, -18.26, 17.23, 5.41, 4.85, -0.62] },
+      { field: "lateralProtrusion", direction, helper: "tongueBlade", values: [0, direction * SWING, 0, 0, 0, 0] },
+      { field: "lateralProtrusion", direction, helper: "tongueTip", values: [0, direction * SWING, 0, 0, 0, 0] },
       ...(["tongueBlade", "tongueTip"] as const).flatMap(
         (helper): IHumanTongueLaw.IMotion[] => [
           {

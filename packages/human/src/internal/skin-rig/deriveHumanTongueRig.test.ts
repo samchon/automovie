@@ -373,12 +373,26 @@ describe("deriveHumanTongueRig", (): void => {
     assert.ok(shift({ tipElevation: -1 })[1] < -0.06, "tipElevation -1 lowers it");
     assert.ok(shift({ curl: 1 })[1] > 0.06, "curl 1 raises it");
     assert.ok(shift({ press: 1 })[1] > 0.06, "press 1 raises it");
-    for (const field of ["lateral", "tipLateral"] as const) {
+    for (const field of ["lateral", "lateralProtrusion", "tipLateral"] as const) {
       const left = shift({ [field]: 1 });
       const right = shift({ [field]: -1 });
       assert.ok(left[2] < -0.06, `${field} 1 turns it to the person's left`);
       assert.ok(Math.abs(left[2] + right[2]) < 1e-9, `${field} mirrors`);
       assert.ok(Math.abs(left[0] - right[0]) < 1e-9 && Math.abs(left[1] - right[1]) < 1e-9);
+    }
+  });
+
+  test("an adult's tongue put out and swung reaches 42 mm to each side", (): void => {
+    const { tip, back } = rest();
+    const size: number = HUMAN_TONGUE_LAW.length / (tip - back);
+    const adult: IHumanTongueRig = deriveHumanTongueRig(rest(size), JAW);
+    const still: AutoMovieVector3Tuple = tipAt(adult, {}, size);
+    for (const side of [1, -1]) {
+      const reached: AutoMovieVector3Tuple = tipAt(adult, { lateralProtrusion: side }, size);
+      // The person's left lies at negative Z.
+      const reach: number = side * (still[2] - reached[2]);
+      assert.ok(Math.abs(reach - 42) <= 1, `${reach} mm to side ${side}`);
+      assert.ok(reached[0] > still[0], "the tip stands in front of its rest");
     }
   });
 

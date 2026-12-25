@@ -139,6 +139,7 @@ export function deriveHumanTongueRig(
   // slide's Z change sign, and so does a field that turns toward a side.
   const sided: ReadonlySet<keyof IAutoMovieHumanTonguePose> = new Set([
     "lateral",
+    "lateralProtrusion",
     "tipLateral",
     "roll",
   ]);
