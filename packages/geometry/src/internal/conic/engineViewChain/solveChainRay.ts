@@ -1,4 +1,6 @@
 import * as AutoMovieGeometryConicOperations from "../../../operations/AutoMovieGeometryConicOperations";
+import { cosBinary64, sinBinary64 } from "../../binary64/binary64Operations";
+
 type ICompiledChainSection = AutoMovieGeometryConicOperations.ICompiledChainSection;
 const locateCompiledArc = AutoMovieGeometryConicOperations.locateCompiledArc;
 const solveCompiledArcRay = AutoMovieGeometryConicOperations.solveCompiledArcRay;
@@ -24,5 +26,5 @@ export function solveChainRay(
     p,
     0,
   );
-  return solveCompiledArcRay(compiled, arc, p, Math.cos(p), Math.sin(p));
+  return solveCompiledArcRay(compiled, arc, p, cosBinary64(p), sinBinary64(p));
 }

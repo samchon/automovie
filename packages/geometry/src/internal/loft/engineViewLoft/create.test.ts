@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieGeometryViewChain } from "../../../geometry/surface/AutoMovieGeometryViewChain";
+import { cosBinary64, sinBinary64 } from "../../binary64/binary64Operations";
 import { ConstructionNativeContinuation as Made } from "../../test/engine/construction/ConstructionNativeContinuation";
 import { CONTINUITY } from "./CONTINUITY";
 import { create } from "./create";
@@ -158,7 +159,7 @@ describe("create", () => {
         (_: unknown, m: number): [number, number] => {
           const phi: number = (2 * Math.PI * m) / splitPart.order;
           const r: number = radius(phi);
-          return [r * Math.cos(phi), r * Math.sin(phi)];
+          return [r * cosBinary64(phi), r * sinBinary64(phi)];
         },
       );
       const expectedCoeffs: number[] =
