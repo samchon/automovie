@@ -1,0 +1,19 @@
+# src/models/sport/equipment/AutoMovieArchetypeRunnerSled.ts#AutoMovieArchetypeRunnerSled.create
+
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
+
+In `src/internal/sport-implements/declareRunnerSled.ts:149-157`, the steering bar turns and the runners it is screwed to do not bend. Repair: declare the runners' bend, driven by the steering joint.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
+
+No expression in the 23 source files it reaches was found to compute mass, support, clearance, fit or placement. Their arithmetic composes authored sizes.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+`src/executable/cases/glidingCases.ts` calls it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. The case harness reads the model's mass, the ends of its finite joint travels and its sites. A faulty case or test expects the finding for an input it cannot honour, and each parameter is named by a test, case, input table or band. Engine packages changed after that run and were not run again.
+
+- satisfied: true
