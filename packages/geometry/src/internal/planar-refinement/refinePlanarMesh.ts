@@ -9,12 +9,10 @@ import { planarEdgeKey } from "../planar-triangulation/planarEdgeKey";
  * Fill a constrained Delaunay triangulation with a triangular lattice, so that
  * its outline keeps every vertex and gains none.
  *
- * Humanoit ab8ca9cf, `src/clothing/pattern-mesh.js` `triangulate`: take the
- * points of a lattice whose rows stand `sqrt(3) / 2` spacings apart, leave out those
- * outside the piece or too close to a drawn line, put each into the face that
- * holds it, and flip the edges around it until none is worse than its other
- * diagonal. The source judges by tolerances. The predicates here are exact, so
- * the flips end and leave a Delaunay mesh.
+ * Take the points of a lattice whose rows stand `sqrt(3) / 2` spacings apart, leave
+ * out those outside the piece or too close to a drawn line, put each into the face
+ * that holds it, and flip the edges around it until none is worse than its other
+ * diagonal. The predicates are exact, so the flips end and leave a Delaunay mesh.
  *
  * Between lattice points an edge is one spacing long. Along a straight side whose
  * corners stand at most a spacing apart it is shorter than 1.87 spacings: a circle
@@ -29,6 +27,7 @@ import { planarEdgeKey } from "../planar-triangulation/planarEdgeKey";
  * @param held Edges inside the outline that stay whole. The lattice keeps clear
  *   of them as it does of the outline.
  * @returns The filled triples.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the lattice and its filling.
  */
 export function refinePlanarMesh(
   points: AutoMovieVector2Tuple[],

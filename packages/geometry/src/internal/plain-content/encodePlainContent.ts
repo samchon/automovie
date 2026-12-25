@@ -21,9 +21,8 @@ import { placeInPlainContent } from "./placeInPlainContent";
  * them. So the content alone decides the form, and what is known of a part by `kept` only
  * saves writing it. A `null` there says that the part is not large.
  *
- * @reference llvm/llvm-project 7d9aa87dfaff (Apache-2.0 with LLVM exceptions),
- *   `llvm/include/llvm/Support/HashBuilder.h` lines 146 to 201. The method is taken: data
- *   of variable length is framed before it is joined.
+ * @reference [LLVM](https://github.com/llvm/llvm-project): data of variable length is
+ *   framed before it is joined.
  */
 export function encodePlainContent(
   value: unknown,

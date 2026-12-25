@@ -11,8 +11,7 @@ import { planarEdgeKey } from "./planarEdgeKey";
  * @returns The edges of the segment, and the fixed edge that it crosses, where it stops.
  * @reference Sloan, "A fast algorithm for generating constrained Delaunay triangulations",
  *   Computers and Structures 47(3), 1993: the flips of the crossed edges.
- * @reference CDT at `2a67cbd0493f6162534f321599689a95a7b91461`,
- *   `CDT/include/Triangulation.h`, `insertEdge`: a segment that passes through a vertex.
+ * @reference [CDT](https://github.com/artem-ogre/CDT): a segment that passes through a vertex.
  */
 export function drawPlanarEdge(
   mesh: IPlanarMesh,
