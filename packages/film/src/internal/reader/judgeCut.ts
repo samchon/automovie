@@ -1,3 +1,4 @@
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import type {
   IAutoMovieFilmCutMeasure,
   IAutoMovieSequenceShot,
@@ -32,7 +33,7 @@ export function judgeCut(
   const found: IFindings = { errors: [], warnings: [] };
   const stated: Set<string> = new Set();
   function key(type: "side" | "order", a: string, b: string): string {
-    return JSON.stringify([type, ...[a, b].sort()]);
+    return JSON.stringify([type, ...[a, b].sort(AutoMovieGeometryText.compareCodeUnits)]);
   }
   for (const [i, rule] of rules.entries()) {
     if ("between" in rule)
