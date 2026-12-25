@@ -63,7 +63,7 @@ describe("Frames that meet and stay together", (): void => {
       seconds: 3, bodies: [placeReacher({ id: "arm", length, at: ORIGIN }), table, cube(LIES)],
       statements: [
         lies("takes/contact"),
-        AutoMovieMotionContact.hold({ id: "takes", from: STAGE_START, a: tip, b: onPart("cube", "top"), hold: OPEN, lead: 1, arrives: 1, lasts: null, stance: UNSTATED }),
+        AutoMovieMotionContact.hold({ id: "takes", from: STAGE_START, a: tip, b: onPart("cube", "top"), hold: OPEN, arrives: 1, lasts: null, stance: UNSTATED }),
         AutoMovieMotionReach.bring({ id: "lifts", from: { type: "instant", id: "takes/contact" }, end: onPart("cube", "top"), target: worldAt(goal), arrives: 1.2, stance: UNSTATED }),
       ],
     });
@@ -118,7 +118,7 @@ describe("Frames that meet and stay together", (): void => {
       statements: [
         lies("takes/contact"),
         AutoMovieMotionContact.hold({
-          id: "takes", from: STAGE_START, a: tip, b: onPart("cube", "top"), hold: OPEN, lead: 1, arrives: 0.8, lasts: { type: "instant", id: "gives/begin" }, stance: UNSTATED,
+          id: "takes", from: STAGE_START, a: tip, b: onPart("cube", "top"), hold: OPEN, arrives: 0.8, lasts: { type: "instant", id: "gives/begin" }, stance: UNSTATED,
         }),
         AutoMovieMotionContact.handOver({
           // The first hold needs a time of its own before the act that takes it over begins.

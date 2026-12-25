@@ -27,10 +27,10 @@ describe("Work of several bodies", (): void => {
     const side = (id: string): IAutoMovieFrameReference => ({ type: "offset", from: onPart(id, "middle"), by: { position: { x: 0, y: 0, z: 0.04 }, rotation: turnedBy("x", 90) } });
     const on = (table: string, x: number): IAutoMovieFrameReference => ({ type: "offset", from: onPart(table, "top"), by: { position: { x, y: 0, z: 0 }, rotation: turnedBy("y", 0) } });
     const item = (id: string, x: number): AutoMovieMotionCollaboration.IBucketBrigade.IItem => ({
-      lifts: { support: { a: on("source", x), b: onPart(id, "bottom"), clear: 0.03 }, grip: { a: tip("one"), b: onPart(id, "top"), hold: OPEN, lead: 1 }, arrives: 0.8, loads: 0.2, closes: null, carry: null, stays: 0, pose: UNSTATED },
+      lifts: { support: { a: on("source", x), b: onPart(id, "bottom"), clear: 0.03 }, grip: { a: tip("one"), b: onPart(id, "top"), hold: OPEN }, arrives: 0.8, loads: 0.2, closes: null, carry: null, stays: 0, pose: UNSTATED },
       passes: [{
         offers: { end: onPart(id, "middle"), target: worldAt(MEETS), arrives: 0.6, stance: UNSTATED }, dwell: 0.2, receives: UNSTATED, returns: [],
-        takes: { grip: { a: tip("two"), b: side(id), hold: OPEN, lead: 1 }, closes: null, opens: null },
+        takes: { grip: { a: tip("two"), b: side(id), hold: OPEN }, closes: null, opens: null },
       }],
       stacks: { place: { a: on("goal", x), b: onPart(id, "bottom"), clear: 0.03 }, arrives: 0.7, releases: 0.1, opens: null, returns: null, stays: null, pose: UNSTATED },
     });

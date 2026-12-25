@@ -22,7 +22,7 @@ const table = placeBox({ id: "table", half: { x: 0.4, y: 0.3, z: 0.2 }, mass: nu
 const cube = (id: string, x: number) => placeBox({ id, half: { x: 0.03, y: 0.03, z: 0.03 }, mass: 0.1, at: { x, y: 0.63, z: 0.6 } });
 const onTable = (x: number) => ({ type: "offset" as const, from: onPart("table", "top"), by: { position: { x, y: 0, z: 0 }, rotation: turnedBy("y", 0) } });
 const takes = (id: string, x: number, carried: IAutoMovieVector3) => ({
-  support: { a: onTable(x), b: onPart(id, "bottom"), clear: 0.04 }, grip: { a: onPart("arm", "tip"), b: onPart(id, "top"), hold: OPEN, lead: 1 },
+  support: { a: onTable(x), b: onPart(id, "bottom"), clear: 0.04 }, grip: { a: onPart("arm", "tip"), b: onPart(id, "top"), hold: OPEN },
   arrives: 0.8, loads: 0.1, closes: null, stance: UNSTATED, carry: { end: onPart(id, "middle"), target: worldAt(carried), arrives: 0.7, stance: UNSTATED },
 });
 

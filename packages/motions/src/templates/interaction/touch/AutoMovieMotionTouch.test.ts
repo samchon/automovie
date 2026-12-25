@@ -77,7 +77,7 @@ describe("Ends that touch and leave again", (): void => {
       seconds: 3, bodies: [arm("arm", 0), placeBox({ id: "cube", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at: { x: -0.2, y: 0.64, z: 0.65 } }), table],
       statements: [
         AutoMovieMotionContact.hold({ id: "lies", from: STAGE_START, a: onPart("cube", "bottom"), b: facing(onTable(-0.2)), lead: 0, lasts: { type: "instant", id: "takes/contact" }, stance: UNSTATED }),
-        AutoMovieMotionContact.hold({ id: "takes", from: STAGE_START, a: grip[0], b: grip[1], hold: OPEN, lead: 1, arrives: 0.8, lasts: null, stance: UNSTATED }),
+        AutoMovieMotionContact.hold({ id: "takes", from: STAGE_START, a: grip[0], b: grip[1], hold: OPEN, arrives: 0.8, lasts: null, stance: UNSTATED }),
         AutoMovieMotionTouch.touch({
           id: "wipes", from: { type: "instant", id: "takes/contact" }, arrives: 0.8, lasts: 0.6, stance: UNSTATED,
           ends: [{
