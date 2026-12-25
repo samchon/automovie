@@ -31,7 +31,7 @@ interface IPress {
 /** A stand that carries a balanced shaft and an upright slide with a load, both at rest. */
 const press = ({ load, coupling, drum, tray }: IPress, asked: "drum" | "tray", values: { readonly drum: number; readonly tray: number }): ISpan => {
   const rig: IAutoMovieRig = {
-    type: "rig", id: "press", location: { file: "press.ts", line: 1, column: 1 },
+    type: "rig", id: "press",
     links: [{ id: "stand", mass: weighs(20), solids: [] }, { id: "shaft", mass: weighs(3), solids: [] }, { id: "table", mass: weighs(load), solids: [] }],
     joints: [
       {

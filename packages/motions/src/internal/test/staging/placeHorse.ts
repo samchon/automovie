@@ -3,7 +3,6 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { HORSE_INPUTS } from "./HORSE_INPUTS";
 import type { IPlacedModel } from "./IPlacedModel";
-import { STAGE_LOCATION } from "./STAGE_LOCATION";
 import { placeModel } from "./placeModel";
 
 /**
@@ -14,5 +13,5 @@ import { placeModel } from "./placeModel";
  */
 export function placeHorse(props: { readonly id: string; readonly horse: "horse" | "cob"; readonly at: IAutoMovieVector3 }): IPlacedModel {
   const { id, horse, at } = props;
-  return placeModel({ declaration: AutoMovieArchetypeHorse.create({ ...HORSE_INPUTS[horse], location: STAGE_LOCATION, id }, 3), at });
+  return placeModel({ declaration: AutoMovieArchetypeHorse.create({ ...HORSE_INPUTS[horse], id }, 3), at });
 }

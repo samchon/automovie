@@ -1,7 +1,6 @@
 import { AutoMovieArchetypeAircraft, AutoMovieArchetypeHelicopter, AutoMovieArchetypeSpacecraft } from "@automovie/archetypes";
 
 import { here } from "../../../internal/test/here";
-import { STAGE_LOCATION } from "../../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { AutoMovieMotionTravel } from "../../../primitives/passage/AutoMovieMotionTravel";
@@ -90,9 +89,9 @@ const WINGED: Readonly<Record<string, Winged>> = {
 };
 
 const CRAFTS = {
-  aircraft: () => placeModel({ declaration: AutoMovieArchetypeAircraft.create({ location: STAGE_LOCATION, id: "craft", ...AIRCRAFT_FORM }, 1), at: ORIGIN }),
-  helicopter: () => placeModel({ declaration: AutoMovieArchetypeHelicopter.create({ location: STAGE_LOCATION, id: "craft", ...HELICOPTER_FORM }, 1), at: ORIGIN }),
-  spacecraft: () => placeModel({ declaration: AutoMovieArchetypeSpacecraft.create({ location: STAGE_LOCATION, id: "craft", length: 8, width: 4, cabinHeight: 2.75, hatchWidth: 1.4, hatchHeight: 2.1, walkwayLength: 3, walkway: false }, 18), at: ORIGIN }),
+  aircraft: () => placeModel({ declaration: AutoMovieArchetypeAircraft.create({ id: "craft", ...AIRCRAFT_FORM }, 1), at: ORIGIN }),
+  helicopter: () => placeModel({ declaration: AutoMovieArchetypeHelicopter.create({ id: "craft", ...HELICOPTER_FORM }, 1), at: ORIGIN }),
+  spacecraft: () => placeModel({ declaration: AutoMovieArchetypeSpacecraft.create({ id: "craft", length: 8, width: 4, cabinHeight: 2.75, hatchWidth: 1.4, hatchHeight: 2.1, walkwayLength: 3, walkway: false }, 18), at: ORIGIN }),
 } as const;
 
 /** Turns of a part in a minute, in degrees per second. */

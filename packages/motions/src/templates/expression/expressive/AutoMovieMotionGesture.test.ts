@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
-import { STAGE_LOCATION as location } from "../../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
@@ -26,7 +25,7 @@ describe("Signs that a body gives in the air", (): void => {
         placeReacher({ id: "eye", length: 0.2, at: { x: -1.2, y: 0, z: 0.2 } }),
       ],
       statements: [AutoMovieMotionGesture.gesture({
-        id: "signs", location, from: STAGE_START, stance: UNSTATED,
+        id: "signs", from: STAGE_START, stance: UNSTATED,
         strokes: [
           {
             arrives: 1, lasts: 0.8, places: [place(first)], shape: [{ coordinate: lift, value: 70 }],
@@ -64,7 +63,7 @@ describe("Signs that a body gives in the air", (): void => {
     const played = playActs({
       seconds: 1.5, bodies: [placeReacher({ id: "sign", length: 0.4, at: { x: 0, y: 0, z: 0 } })],
       statements: [AutoMovieMotionGesture.gesture({
-        id: "nods", location, from: STAGE_START, stance: UNSTATED, aims: [], returns: [], strokes: [nods(20), nods(40)],
+        id: "nods", from: STAGE_START, stance: UNSTATED, aims: [], returns: [], strokes: [nods(20), nods(40)],
       })],
     });
     assertNear(played.second("nods/end"), 0.8, "end");

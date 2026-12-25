@@ -12,7 +12,6 @@ import { createDrive } from "../test/trial/createDrive";
 import { createReachRig } from "../test/trial/createReachRig";
 import { near } from "../test/trial/near";
 import { placeBody } from "../test/trial/placeBody";
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import type { ILegTies } from "./ILegTies";
 import type { ITieChange } from "./ITieChange";
 import { coordinatesAt } from "./coordinatesAt";
@@ -32,7 +31,6 @@ const stage = (from: number = CATCH): IAutoMovieStaging => {
     {
       type: "keys",
       id: "turns",
-      location: TRIAL_LOCATION,
       body: "arm",
       pace: { type: "keyed" },
       keys: [

@@ -1,6 +1,5 @@
 import { AutoMovieArchetypeUnderwear } from "@automovie/archetypes";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieDressing,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanUnderwear,
@@ -33,10 +32,7 @@ export function declareHumanUnderwear(
     throw new Error(`Cannot measure the wearer: ${taken.errors.map(({ path, reason }) =>
       `${path}: ${reason}`).join(" ")}`, { cause: taken.errors });
   const { measures, waist }: AutoMovieHumanGarmentWearer.IMeasurement = taken.value;
-  const location: IAutoMovieCompilerLocation = {
-    file: "src/executable/capture/underwear/declareHumanUnderwear.ts", line: 29, column: 45,
-  };
-  const set: AutoMovieArchetypeUnderwear.ISet = AutoMovieArchetypeUnderwear.draft(location, {
+  const set: AutoMovieArchetypeUnderwear.ISet = AutoMovieArchetypeUnderwear.draft(undefined, {
     ...HUMAN_CAPTURE_KNIT, fit,
     // The skin's measures have no level of the underbust.
     measures: { ...measures, waistToUnderbust: "block" },
@@ -47,7 +43,7 @@ export function declareHumanUnderwear(
     throw new Error("Invalid fitting stance.", { cause: posed.errors });
   const { accepts, ...surface } = posed?.value ?? binding.value.neutral;
   return {
-    type: "dressing", id: "underwear", location,
+    type: "dressing", id: "underwear",
     wearer: { type: "surface", ...surface, sections: { waist }, ...(accepts ? { vertices } : {}) },
     ...set,
   };

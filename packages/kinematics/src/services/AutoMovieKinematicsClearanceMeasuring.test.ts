@@ -8,10 +8,9 @@ import { acceptStaged } from "../internal/test/acceptStaged";
 import { playStated } from "../internal/test/playStated";
 import { AutoMovieKinematicsClearanceMeasuring } from "./AutoMovieKinematicsClearanceMeasuring";
 
-const location = { file: "measured.ts", line: 1, column: 1 };
 /** A loose ball with a radius of 0.1 m. */
 const BALL: IAutoMovieRig = {
-  type: "rig", id: "ball", location, materials: [{ id: "steel", friction: 0.4 }], sites: [],
+  type: "rig", id: "ball", materials: [{ id: "steel", friction: 0.4 }], sites: [],
   links: [{
     id: "ball", mass: null,
     solids: [{ kind: "sphere", id: "round", material: "steel", radius: 0.1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } }],
@@ -30,7 +29,7 @@ const RAIL: IAutoMovieRig = {
 };
 
 const meets = (law: IAutoMovieStagingMeetingLaw, id: string = "law", during: IAutoMovieStagingMeeting["during"] = { type: "interval", from: { type: "instant", id: "start" }, to: null }): IAutoMovieStagingMeeting =>
-  ({ type: "meeting", id, location, during, a: { bodies: ["post"] }, b: { bodies: ["runner"] }, law });
+  ({ type: "meeting", id, during, a: { bodies: ["post"] }, b: { bodies: ["runner"] }, law });
 
 /** A runner passes a post at `aside` metres from centre to centre, half a second after the begin. */
 function run(aside: number, stated: Partial<playStated.IProps> = {}) {

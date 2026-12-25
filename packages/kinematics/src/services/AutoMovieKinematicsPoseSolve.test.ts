@@ -115,7 +115,7 @@ describe("The pose of one moment", (): void => {
       statements: [
         ...EXCAVATOR_DIGS_STAGING.statements.filter((statement) => statement.type === "instant"),
         {
-          type: "goal", id: "far", location: EXCAVATOR_DIGS_STAGING.location, when: { type: "moment", at: { type: "instant", id: "start" } },
+          type: "goal", id: "far", when: { type: "moment", at: { type: "instant", id: "start" } },
           aim: {
             type: "frame", in: { type: "body", body: "excavator", frame: "house" }, frame: { type: "body", body: "excavator", frame: "teeth" },
             hold: { x: { type: "open" }, y: { type: "held", value: 0.8 }, z: { type: "held", value: 0.9 + longest + 1 }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
@@ -144,7 +144,7 @@ describe("The pose of one moment", (): void => {
 
   test("an addition that moves a frame gives way to a contact", (): void => {
     const sway: IAutoMovieStagingAddition = {
-      type: "addition", id: "sways", location: PERSON_LIFTS_STAGING.location, ramp: 0, law: { type: "wave", period: 1, sines: [{ amplitude: 1, phase: 0.25 }] },
+      type: "addition", id: "sways", ramp: 0, law: { type: "wave", period: 1, sines: [{ amplitude: 1, phase: 0.25 }] },
       during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
       on: [{ type: "frame", frame: { type: "body", body: "person" }, in: { type: "world" }, move: { x: 0, y: 1, z: 0 } }],
     };
@@ -168,7 +168,6 @@ describe("The pose of one moment", (): void => {
     assert.deepEqual(solve(staging, turned, rest(staging)).pose, solve(staging, part, rest(staging)).pose);
   });
 
-  const location: IAutoMovieStaging["location"] = { file: "solved.ts", line: 1, column: 1 };
   const DEGREE: number = 180 / Math.PI;
   const still: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
   const { fromAxisAngleVector } = AutoMovieGeometryQuaternion;
@@ -181,7 +180,7 @@ describe("The pose of one moment", (): void => {
   const frame = (body: string, name?: string): IAutoMovieFrameReference => ({ type: "body", body, ...(name === undefined ? {} : { frame: name }) });
   const from: IAutoMovieStagingInterval = { type: "interval", from: { type: "instant", id: "start" }, to: null };
   const relate = (id: string, a: IAutoMovieFrameReference, b: IAutoMovieFrameReference, more: Partial<IAutoMovieStagingRelation> = {}): IAutoMovieStagingRelation =>
-    ({ type: "relation", id, location, during: from, a, b, meet: "frames", hold: {}, ...more });
+    ({ type: "relation", id, during: from, a, b, meet: "frames", hold: {}, ...more });
   const close = (value: number, wanted: number, error: number, name: string = ""): void => assert.ok(Math.abs(value - wanted) <= error, `${name}: ${value} in place of ${wanted}`);
 
   type Asked = Partial<AutoMovieKinematicsPoseSolve.IProps>;
@@ -516,7 +515,7 @@ describe("The pose of one moment", (): void => {
   });
 
   const sway = (body: string): IAutoMovieStagingAddition => ({
-    type: "addition", id: "sways", location, ramp: 0, during: from, law: { type: "wave", period: 1, sines: [{ amplitude: 1, phase: 0.25 }] },
+    type: "addition", id: "sways", ramp: 0, during: from, law: { type: "wave", period: 1, sines: [{ amplitude: 1, phase: 0.25 }] },
     on: [{ type: "frame", frame: frame(body, "tip"), in: { type: "world" }, move: { x: 0, y: 0.02, z: 0 } }],
   });
   const lifted = (stated: stateBodies.IStated, pose: IAutoMovieResolvedPose, body: string, height: number): AutoMovieKinematicsPoseSolve.IProps["moved"] => {
@@ -569,7 +568,7 @@ describe("The pose of one moment", (): void => {
   const wall = (front: number, back: number, top: number, low: number = -2): stateBodies.IBody => ({
     fixed: true, place: place(0, (top + low) / 2, (front + back) / 2),
     rig: {
-      type: "rig", id: "wall", location, materials: [{ id: "steel", friction: 0.4 }],
+      type: "rig", id: "wall", materials: [{ id: "steel", friction: 0.4 }],
       links: [{ id: "wall", mass: null, solids: [{ kind: "box", id: "stone", material: "steel", halfExtents: { x: 1, y: (top - low) / 2, z: (back - front) / 2 }, transform: place(0, 0, 0) }] }],
     },
   });
@@ -577,7 +576,7 @@ describe("The pose of one moment", (): void => {
     bodies: [{ rig: bars(LENGTHS), fixed: true, values: joints(base) }, barrier],
     statements: [
       wishFrame({ id: "asked", of: frame("plane", "tip"), hold: { y: goal[0], z: goal[1] } }),
-      { type: "meeting", id: "keeps", location, during: from, a: { bodies: ["plane"] }, b: { bodies: ["wall"] }, law: { type: "clear" } },
+      { type: "meeting", id: "keeps", during: from, a: { bodies: ["plane"] }, b: { bodies: ["wall"] }, law: { type: "clear" } },
     ],
   });
   const pairs = (stated: stateBodies.IStated, gap: number, slack: number): NonNullable<AutoMovieKinematicsPoseSolve.IProps["solids"]> =>
@@ -709,7 +708,7 @@ describe("The pose of one moment", (): void => {
       twistBySwing: [{ x: 0, y: 0, range: { least: -10, most: 10 } }, { x: 60, y: 0, range: { least: -60, most: 60 } }, { x: 0, y: 60, range: { least: -10, most: 10 } }],
     } }]);
     const knob = stateBodies({ bodies: [{ rig: twisted, fixed: true, values: [{ of: "joint-1", axis: "x", value: 15 }] }], statements: [{
-      type: "goal", id: "asked", location, when: { type: "moment", at: { type: "instant", id: "start" } },
+      type: "goal", id: "asked", when: { type: "moment", at: { type: "instant", id: "start" } },
       aim: { type: "measure", measure: { type: "coordinate", coordinate: { body: "knob", of: "joint-1", axis: "twist" } }, within: { least: 35, most: 35 } },
     }] });
     const swung = ask(knob, { rounds: 200 });
@@ -835,7 +834,7 @@ describe("The pose of one moment", (): void => {
 
   /** A thing of one link that is held at its root. Who carries it carries its 200 grams. */
   const thing = (id: string): IAutoMovieRig => ({
-    type: "rig", id, location,
+    type: "rig", id,
     links: [{ id, mass: { mass: 0.2, centre: { x: 0, y: 0, z: 0 }, moments: { x: 1e-4, y: 1e-4, z: 1e-4 }, products: { x: 0, y: 0, z: 0 } }, solids: [] }],
   });
 
@@ -957,7 +956,7 @@ describe("The pose of one moment", (): void => {
       bodies: [{ rig: plane(LENGTHS), fixed: true, values: joints(BASE) }],
       statements: [
         wishFrame({ id: "asked", of: frame("plane", "tip"), hold: { y: 0.45, z: 0.8 } }),
-        { type: "goal", id: "kept", location, when: { type: "moment", at: { type: "instant", id: "start" } }, aim: { type: "measure", measure: { type: "angle", a: frame("plane"), axisA: X, b: frame("plane", "tip"), axisB: X, about: X }, within: { least: 0, most: 0 } } },
+        { type: "goal", id: "kept", when: { type: "moment", at: { type: "instant", id: "start" } }, aim: { type: "measure", measure: { type: "angle", a: frame("plane"), axisA: X, b: frame("plane", "tip"), axisB: X, about: X }, within: { least: 0, most: 0 } } },
       ],
     });
     const answer = AutoMovieKinematicsPoseSolve.solve(askPose(both));

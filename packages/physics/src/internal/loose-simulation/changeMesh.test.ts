@@ -18,7 +18,7 @@ describe("The change of a mesh", (): void => {
     const rest: Float64Array = Float64Array.of(0, 0, 0, 0.2, 0, 0, 0.5, 0.1, 0, 0.9, 0, 0.1).map((value) => scale * value);
     const cord: IAutoMovieRigLooseCord = { type: "cord", id: "cord", closed: false, radius: 0.004 * scale, density: 0.1, stretch: 100, bend: 0.01, twist: 0, damping: 0, material: "hemp", rest, fixed: [] };
     const rig: IAutoMovieResolvedRig = {
-      rig: { type: "rig", id: "one", location: { file: "cord.ts", line: 1, column: 1 }, links: [{ id: "root", mass: null, solids: [] }], materials: [{ id: "hemp" }], loose: [cord] },
+      rig: { type: "rig", id: "one", links: [{ id: "root", mass: null, solids: [] }], materials: [{ id: "hemp" }], loose: [cord] },
       digest: "one", links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
       coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null,
     };

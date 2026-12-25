@@ -15,7 +15,6 @@ import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { placeGround } from "../test/trial/placeGround";
 import { spanOf } from "../test/trial/spanOf";
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { turnBy } from "../test/trial/turnBy";
@@ -42,7 +41,7 @@ const createStandRig = (id: string, mass: number): IAutoMovieRig => {
     });
   const patch = [{ x: -0.1, z: -0.1 }, { x: 0.1, z: -0.1 }, { x: 0.1, z: 0.1 }, { x: -0.1, z: 0.1 }];
   return {
-    type: "rig", id, location: TRIAL_LOCATION,
+    type: "rig", id,
     materials: [{ id: "surface", friction: 0.6, restitution: 0, compliance: 0, damping: 0 }],
     links: [bar("trunk", 0, 0.6, 0.9 * mass), bar("foot", -0.1, 0, 0.1 * mass)],
     joints: [{

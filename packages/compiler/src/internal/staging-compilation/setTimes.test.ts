@@ -19,7 +19,6 @@ import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
@@ -45,7 +44,7 @@ const cart = (id: string, x: number) =>
 
 /** A cart that sets off from rest and passes its last point at 1 m/s. */
 const drive = (id: string, x: number, length: number, end: string, pace: IAutoMovieStagingPath["pace"] = { type: "eased" }): IAutoMovieStagingStatement => ({
-  type: "path", id: `${id}-drives`, location: TRIAL_LOCATION, during: spanOf(atMoment("begin"), atMoment(end)), pace,
+  type: "path", id: `${id}-drives`, during: spanOf(atMoment("begin"), atMoment(end)), pace,
   course: {
     type: "points", frame: onBody(id), in: TRIAL_WORLD, attitude: { type: "free" },
     points: [{ place: { x, y: 0, z: 0 } }, { place: { x, y: 0, z: length }, velocity: { x: 0, y: 0, z: 1 } }],
@@ -54,7 +53,7 @@ const drive = (id: string, x: number, length: number, end: string, pace: IAutoMo
 
 /** A moment that would like to come 50 s behind the begin. */
 const COMES: IAutoMovieStagingStatement = {
-  type: "instant", id: "comes", location: TRIAL_LOCATION, bounds: [{ after: atMoment("begin"), least: 0, prefers: 50 }],
+  type: "instant", id: "comes", bounds: [{ after: atMoment("begin"), least: 0, prefers: 50 }],
 };
 
 const stageOf = (bodies: IAutoMovieStaging["bodies"], statements: readonly IAutoMovieStagingStatement[]): IAutoMovieStaging => ({
@@ -116,7 +115,7 @@ describe("Stated seconds that exclude each other", (): void => {
     stageOf([cart("free", 0)], [
       momentAt("soon", 1),
       {
-        type: "instant", id: "late", location: TRIAL_LOCATION,
+        type: "instant", id: "late",
         bounds: [{ after: atMoment("soon"), least: 2 }, { after: atMoment("begin"), most }],
       },
       COMES,
@@ -143,13 +142,13 @@ describe("The times of a leg that an event has begun", (): void => {
   /** The cart comes a metre far, and something follows on that. */
   const staging: IAutoMovieStaging = stageOf([cart("free", 0)], [
     {
-      type: "instant", id: "arrives", location: TRIAL_LOCATION,
+      type: "instant", id: "arrives",
       at: {
         type: "event",
         that: { type: "within", within: { least: 1 }, measure: { type: "distance", from: TRIAL_WORLD, to: onBody("free"), along: { x: 0, y: 0, z: 1 } } },
       },
     },
-    { type: "instant", id: "follows", location: TRIAL_LOCATION, bounds: [{ after: atMoment("arrives"), least: 0.5, most: 0.5 }] },
+    { type: "instant", id: "follows", bounds: [{ after: atMoment("arrives"), least: 0.5, most: 0.5 }] },
   ]);
   const COME: number = 10 / 3;
 
@@ -177,7 +176,7 @@ describe("A way that has more time than its speed at the begin allows", (): void
   test("it is played in this time with the nearest course, which is told", (): void => {
     // At 4 m/s it passes 1 m long before 2 s are over, and it does not run back.
     const fast: IAutoMovieStagingStatement = {
-      type: "path", id: "fast-drives", location: TRIAL_LOCATION, during: spanOf(atMoment("begin"), atMoment("soon")), pace: { type: "eased" },
+      type: "path", id: "fast-drives", during: spanOf(atMoment("begin"), atMoment("soon")), pace: { type: "eased" },
       course: {
         type: "points", frame: onBody("fast"), in: TRIAL_WORLD, attitude: { type: "free" },
         points: [{ place: { x: 0, y: 0, z: 0 }, velocity: { x: 0, y: 0, z: 4 } }, { place: { x: 0, y: 0, z: 1 } }],

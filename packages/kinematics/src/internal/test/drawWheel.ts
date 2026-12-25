@@ -11,7 +11,7 @@ export function drawWheel({ kind, radius, offset = ORIGIN, rolls = true }: drawW
   // A cylinder stands along its own +Y, and a quarter turn about +X lays it along the axis.
   const tyre = { id: "tyre", material: "rubber", transform: { position: ORIGIN, rotation: { x: half, y: 0, z: 0, w: half } } } as const;
   return {
-    type: "rig", id: "cart", location: { file: "wheels.ts", line: 1, column: 1 },
+    type: "rig", id: "cart",
     materials: [{ id: "rubber", friction: 0.8, restitution: 0, compliance: 0, damping: 0 }],
     links: [{ id: "axle", mass: null, solids: [] }, {
       id: "wheel", mass: null,

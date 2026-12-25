@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { UNSTATED } from "../../internal/statement/UNSTATED";
-import { STAGE_LOCATION as location } from "../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
@@ -35,7 +34,7 @@ describe("A body that goes from place to place", (): void => {
     const { steps, seconds } = walkerSteps({ legs, height: HEIGHT, stride: STRIDE, passes: PASSES });
     const played = playActs({
       seconds, bodies: [ground, placeWalker({ id: "walker", legs, height: HEIGHT, speed: STRIDE })],
-      statements: [AutoMovieMotionPassage.steps({ ...steps, id: "goes", location, from: STAGE_START })],
+      statements: [AutoMovieMotionPassage.steps({ ...steps, id: "goes", from: STAGE_START })],
     });
     // Three passes, and the last end runs later than they do by its phase.
     assertNear(played.second("goes/end"), 3 + (legs - 1) / legs, "end");
@@ -58,7 +57,7 @@ describe("A body that goes from place to place", (): void => {
     const played = playActs({
       seconds: 3.5, bodies: [table, placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0, z: 0 } })],
       statements: [AutoMovieMotionPassage.steps({
-        id: "taps", location, from: STAGE_START, period: { least: 1, most: 1 }, count: 3, balanced: [], shift: null, beside: [], carrier: null,
+        id: "taps", from: STAGE_START, period: { least: 1, most: 1 }, count: 3, balanced: [], shift: null, beside: [], carrier: null,
         ends: [{
           id: "tip", phase: 0, limb: null, hangs: true,
           contacts: [{
@@ -81,7 +80,7 @@ describe("A body that goes from place to place", (): void => {
     const played = playActs({
       seconds: 2.6, bodies: [table, placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0, z: 0 } }), placeReacher({ id: "other", length: 0.3, at: { x: 3, y: 0, z: 0 } })],
       statements: [AutoMovieMotionPassage.repeat({
-        id: "works", location, from: STAGE_START, period: { least: 1, most: 1 }, count: 2,
+        id: "works", from: STAGE_START, period: { least: 1, most: 1 }, count: 2,
         parts: [
           {
             id: "taps", phase: 0, positions: [], joints: [],
@@ -116,7 +115,7 @@ describe("A body that goes from place to place", (): void => {
     const played = playActs({
       seconds: 2.6, bodies: [table, placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0, z: 0 } })],
       statements: [AutoMovieMotionPassage.steps({
-        id: "taps", location, from: { ...STAGE_START, offset: 0.6 }, period: { least: 1, most: 1 }, count: 2, balanced: [], shift: null, beside: [], carrier: null,
+        id: "taps", from: { ...STAGE_START, offset: 0.6 }, period: { least: 1, most: 1 }, count: 2, balanced: [], shift: null, beside: [], carrier: null,
         ends: [{
           id: "tip", phase: 0, limb: null, hangs: true,
           contacts: [{
@@ -141,7 +140,7 @@ describe("A body that goes from place to place", (): void => {
     const played = playActs({
       seconds: 3, bodies: [table, placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0, z: 0 } })],
       statements: [AutoMovieMotionPassage.steps({
-        id: "taps", location, from: STAGE_START, period: { least: 1, most: 1 }, count: 3, balanced: [], shift: null, beside: [], carrier: null,
+        id: "taps", from: STAGE_START, period: { least: 1, most: 1 }, count: 3, balanced: [], shift: null, beside: [], carrier: null,
         ends: [{
           id: "tip", phase: 0, hangs: true, limb: { body: "arm", pace: { type: "keyed" }, ramp: 0.3, keys: [{ share: 0, values }, { share: 1, values }] },
           contacts: [{
@@ -163,7 +162,7 @@ describe("A body that goes from place to place", (): void => {
     const played = playActs({
       seconds: 2, bodies: [ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: 0 })],
       statements: [AutoMovieMotionPassage.jump({
-        id: "jumps", location, from: STAGE_START, leaves: feet(0), lands: feet(0.3), crouches: 0.4, pushes: 0.25, flies: 0.4, lasts: null,
+        id: "jumps", from: STAGE_START, leaves: feet(0), lands: feet(0.3), crouches: 0.4, pushes: 0.25, flies: 0.4, lasts: null,
         low: { ...UNSTATED, root: at(0.4, 0) }, air: { ...UNSTATED, share: 0.3 }, turns: null,
       })],
     });
@@ -194,7 +193,7 @@ describe("A body that goes from place to place", (): void => {
     const played = playActs({
       seconds: 2.4, bodies: [ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: 0 })],
       statements: [AutoMovieMotionPassage.course({
-        id: "hops", location, from: STAGE_START, balanced: [{ bodies: ["walker"], from: "begin", to: "crouched" }],
+        id: "hops", from: STAGE_START, balanced: [{ bodies: ["walker"], from: "begin", to: "crouched" }],
         contacts: [...stands(0, "begin", "leaves", null), ...stands(0.15, "lands", "leaves again", "leaves"), ...stands(0.3, "lands again", null, "leaves again")],
         beats: [
           { ...beat("crouched", 0.4), root: low(0), sets: "begin" }, beat("leaves", 0.25), beat("lands", 0.3),
@@ -221,9 +220,9 @@ describe("A body that goes from place to place", (): void => {
     const played = playActs({
       seconds: 1.6, bodies: [ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: 0 })],
       statements: [
-        AutoMovieMotionContact.bear({ id: "stands", location, from: STAGE_START, ends: [first, ...others], lasts: 0.6, balanced: [], pose: UNSTATED }),
+        AutoMovieMotionContact.bear({ id: "stands", from: STAGE_START, ends: [first, ...others], lasts: 0.6, balanced: [], pose: UNSTATED }),
         AutoMovieMotionPassage.jump({
-          id: "jumps", location, from: { type: "instant", id: "stands/end" }, leaves: [first, ...others], lands: [first, ...others], crouches: 0.4, pushes: 0.25, flies: 0.2, lasts: null,
+          id: "jumps", from: { type: "instant", id: "stands/end" }, leaves: [first, ...others], lands: [first, ...others], crouches: 0.4, pushes: 0.25, flies: 0.2, lasts: null,
           low: { ...UNSTATED, root: { frame: onPart("walker"), in: { type: "world" }, place: { x: 0, y: 0.4, z: 0 }, facing: 0, spread: { distance: 0.01, angle: 1 } } },
           air: { ...UNSTATED, share: 0.5 }, turns: null,
         }),
@@ -242,7 +241,7 @@ describe("A body that goes from place to place", (): void => {
     const played = playActs({
       seconds: 1, bodies: [ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: 0 })],
       statements: [AutoMovieMotionPassage.turn({
-        id: "turns", location, from: STAGE_START, arrives: 1, balanced: ["walker"], pivots: hips.map((hip, leg) => ({ a: spot(hip.x, hip.z), b: onPart("walker", `foot${leg}`), ...held })),
+        id: "turns", from: STAGE_START, arrives: 1, balanced: ["walker"], pivots: hips.map((hip, leg) => ({ a: spot(hip.x, hip.z), b: onPart("walker", `foot${leg}`), ...held })),
         faces: { frame: onPart("walker"), in: { type: "world" }, facing: 12, spread: { distance: 0.01, angle: 0.5 } },
       })],
     });
@@ -261,7 +260,7 @@ describe("A body that goes from place to place", (): void => {
         placeBox({ id: "rider", half: { x: 0.1, y: 0.2, z: 0.1 }, mass: 5, at: { x: 0, y: 0.4, z: 0 } }),
       ],
       statements: [AutoMovieMotionPassage.ride({
-        id: "rides", location, from: STAGE_START, seats: [{ a: onPart("cart", "top"), b: onPart("rider", "bottom") }], lasts: null, balanced: [], pose: UNSTATED,
+        id: "rides", from: STAGE_START, seats: [{ a: onPart("cart", "top"), b: onPart("rider", "bottom") }], lasts: null, balanced: [], pose: UNSTATED,
         carrier: {
           pace: { type: "eased" },
           // The way leads aside by half of what it leads ahead, and the cart keeps facing ahead.

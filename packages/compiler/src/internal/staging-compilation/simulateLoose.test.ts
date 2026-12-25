@@ -3,7 +3,6 @@ import type { IAutoMovieResolvedPieces, IAutoMovieRig, IAutoMovieStagedLoose, IA
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
@@ -99,7 +98,7 @@ describe("Loose things over a time", (): void => {
       statements: [
         momentAt("begin", 0), momentAt("end", 1),
         {
-          type: "influence", id: "ties", location: TRIAL_LOCATION, when: spanOf(atMoment("begin"), atMoment("end")),
+          type: "influence", id: "ties", when: spanOf(atMoment("begin"), atMoment("end")),
           law: { type: "tie", a: TRIAL_WORLD, b: onBody("stone"), length, stretch: null },
         } as const,
       ],
@@ -127,7 +126,7 @@ describe("Loose things over a time", (): void => {
       statements: [
         momentAt("begin", 0), momentAt("end", 1),
         {
-          type: "relation", id: "holds", location: TRIAL_LOCATION, during: spanOf(atMoment("begin"), atMoment("end")), meet: "frames",
+          type: "relation", id: "holds", during: spanOf(atMoment("begin"), atMoment("end")), meet: "frames",
           a: { type: "between", members: [{ frame: onBody("left"), weight: left }, { frame: onBody("right"), weight: right }] }, b: onBody("stone"),
         } as const,
       ],

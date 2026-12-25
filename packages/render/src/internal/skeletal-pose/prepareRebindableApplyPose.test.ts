@@ -160,7 +160,7 @@ describe("prepareRebindableApplyPose", (): void => {
       ] } }],
     }, {
       rig: {
-        type: "rig", id: "face", location: { file: "rigs.ts", line: 1, column: 1 },
+        type: "rig", id: "face",
         links: names.map((id) => ({ id, mass: null, solids: [] })),
         joints: [
           hang("head", "hips", { x: 0, y: 0.6, z: 0 }, "flexion", "turn", X),

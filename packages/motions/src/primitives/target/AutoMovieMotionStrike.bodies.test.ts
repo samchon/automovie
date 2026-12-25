@@ -7,7 +7,6 @@ import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { during } from "../../internal/statement/during";
 import type { IPlacedModel } from "../../internal/test/staging/IPlacedModel";
 import type { IPlayedActs } from "../../internal/test/staging/IPlayedActs";
-import { STAGE_LOCATION as location } from "../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertInRange } from "../../internal/test/staging/assertInRange";
 import { assertNear } from "../../internal/test/staging/assertNear";
@@ -62,7 +61,7 @@ function blow(props: {
     seconds: 2.5, gravity: 0, bodies: [placeReacher({ id: "arm", length: LENGTH, at: ORIGIN }), struck],
     statements: [
       AutoMovieMotionStrike.strike({
-        id: "blow", location, from: STAGE_START, end: onPart("arm", "tip"), target: worldAt(place), speed, windup: { type: "joints", joints },
+        id: "blow", from: STAGE_START, end: onPart("arm", "tip"), target: worldAt(place), speed, windup: { type: "joints", joints },
         between: { a: { bodies: ["arm"], only: [{ body: "arm", part: "far" }] }, b: { bodies: ["pad"] } }, law,
         preparation: 0.5, delivery: 0.4, finish: 0.4, ...alone, free, ...(until === undefined ? {} : { until }),
       }),
@@ -77,7 +76,7 @@ const leaving = (played: IPlayedActs, second: number): number =>
 
 /** A wish of the author about the struck thing. */
 const wished = (id: string, second: number, aim: Partial<Extract<Extract<IAutoMovieStagingStatement, { type: "goal" }>["aim"], { type: "frame" }>>): IAutoMovieStagingStatement => ({
-  type: "goal", id, location, when: { type: "moment", at: { type: "instant", id: "blow/contact", offset: second } },
+  type: "goal", id, when: { type: "moment", at: { type: "instant", id: "blow/contact", offset: second } },
   aim: {
     type: "frame", in: { type: "world" }, frame: onPart("pad"),
     hold: { x: { type: "open" }, y: { type: "open" }, z: { type: "open" }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } }, ...aim,
@@ -94,12 +93,12 @@ describe("One blow on bodies of every kind", (): void => {
     const played = playActs({
       seconds: 6, bodies: [placeExcavator({ id: "machine", at: ORIGIN, start: [7, 1.5, pitch] }), pad],
       statements: [AutoMovieMotionStrike.strike({
-        id: "digs", location, from: STAGE_START, end: onPart("machine", "teeth"), target, speed: { along: { x: 0, y: 0, z: 1 }, value: 0.5, tolerance: 0.05 },
+        id: "digs", from: STAGE_START, end: onPart("machine", "teeth"), target, speed: { along: { x: 0, y: 0, z: 1 }, value: 0.5, tolerance: 0.05 },
         windup: { type: "place", turn: { x: 0, y: 0, z: -0.5 } }, between: { a: { bodies: ["machine"] }, b: { bodies: ["pad"] } }, law: { type: "pass" },
         preparation: 2, delivery: 2, finish: 1, ...alone,
         // The pitch of the bucket is the author's, at the turn and at the contact.
         free: ["turn", "contact"].map((id) => ({
-          type: "goal" as const, id: `pitch-${id}`, location, when: { type: "moment" as const, at: { type: "instant" as const, id: `digs/${id}` } },
+          type: "goal" as const, id: `pitch-${id}`, when: { type: "moment" as const, at: { type: "instant" as const, id: `digs/${id}` } },
           aim: {
             type: "frame" as const, frame: onPart("machine", "teeth"), in: { type: "offset" as const, from: { type: "world" as const }, by: { position: ORIGIN, rotation: turnedBy("x", -pitch) } },
             hold: { x: { type: "open" as const }, y: { type: "open" as const }, z: { type: "open" as const }, turnY: { type: "open" as const }, turnZ: { type: "open" as const }, turnX: { type: "held" as const, value: 0 } },
@@ -126,7 +125,7 @@ describe("One blow on bodies of every kind", (): void => {
     const played = playActs({
       seconds: 1.6, bodies: [ground, placed.body, pad], declarations: [placed.declaration],
       statements: [AutoMovieMotionStrike.strike({
-        id: "blow", location, from: STAGE_START, end: onPart("person", "rightPalm"), target: worldAt(target), speed: null,
+        id: "blow", from: STAGE_START, end: onPart("person", "rightPalm"), target: worldAt(target), speed: null,
         windup: { type: "joints", joints: [
           { coordinate: { body: "person", of: "rightUpperArm", axis: "x" }, begins: 0.3, turn: -20, at: 65, share: 0.7 },
           { coordinate: { body: "person", of: "rightLowerArm", axis: "flexion" }, begins: 0.2, turn: 110, at: 40, share: 0.7 },
@@ -160,11 +159,11 @@ describe("One blow on bodies of every kind", (): void => {
       ...scene,
       statements: [
         AutoMovieMotionContact.bear({
-          id: "stands", location, from: STAGE_START, lasts: null, balanced: [], pose: UNSTATED,
+          id: "stands", from: STAGE_START, lasts: null, balanced: [], pose: UNSTATED,
           ends: [{ a: first.on, b: first.end }, { a: second.on, b: second.end }],
         }),
         ...ways.map(({ of, axis, begins, turn, at, share }): IAutoMovieStagingStatement => ({
-          type: "base", id: of, location, body: "person", during: during(STAGE_START, { ...STAGE_START, offset: 1.4 }),
+          type: "base", id: of, body: "person", during: during(STAGE_START, { ...STAGE_START, offset: 1.4 }),
           keys: [{ at: { ...STAGE_START, offset: 1 - begins }, values: [{ of, axis, value: turn }] }, { at: { ...STAGE_START, offset: 1 }, values: [{ of, axis, value: at }] }],
           pace: { type: "eased", passes: share }, ramp: { ...STAGE_START, offset: 1 - begins },
         })),
@@ -186,7 +185,7 @@ describe("One blow on bodies of every kind", (): void => {
     const punch = (value: number): IPlayedActs => playActs({
       ...scene, report: ["corrections"],
       statements: [AutoMovieMotionStrike.strike({
-        id: "blow", location, from: STAGE_START, end: onPart("person", "rightPalm"), target: worldAt(target), speed: { along, value, tolerance: 0.3 },
+        id: "blow", from: STAGE_START, end: onPart("person", "rightPalm"), target: worldAt(target), speed: { along, value, tolerance: 0.3 },
         windup: { type: "joints", joints: ways.map(({ of, axis, ...way }) => ({ coordinate: { body: "person", of, axis }, ...way })) as unknown as IAutoMovieMotionWindupJoints["joints"] },
         between: { a: { bodies: ["person"] }, b: { bodies: ["pad"] } }, law: { type: "pass" }, preparation: 0.6, delivery: 0.4, finish: 0.4, ...alone, bearings: [first, second],
       })],
@@ -221,10 +220,10 @@ describe("One blow on bodies of every kind", (): void => {
     const link = (id: string): IAutoMovieRigLink => ({ id, mass: null, solids: [{ kind: "box", id: `${id}Hull`, material: "steel", halfExtents: { x: 0.02, y: 0.02, z: 0.02 }, transform: { position: ORIGIN, rotation: level } }] });
     const [start, target] = [0.9, 1];
     const slider: IAutoMovieStagingBody = {
-      id: "slider", location, fixed: true,
+      id: "slider", fixed: true,
       start: { in: { type: "world" }, place: { position: { x: 0, y: 1, z: 0 }, rotation: level }, values: [{ of: "way", value: start }] },
       rig: {
-        type: "rig", id: "slider", location, materials: [{ id: "steel", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
+        type: "rig", id: "slider", materials: [{ id: "steel", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
         links: [link("rail"), link("head")],
         joints: [{ id: "way", parent: "rail", child: "head", frame: { position: ORIGIN, rotation: level }, motion: { type: "axes", axes: [{ id: "along", motion: "slide", direction: { x: 0, y: 0, z: 1 }, range: { least: 0.1, most: 3 }, rest: 1 }] } }],
         sites: [{ id: "tip", material: "steel", surface: { type: "point" }, on: { type: "link", id: "head", frame: { position: ORIGIN, rotation: level } } }],
@@ -233,7 +232,7 @@ describe("One blow on bodies of every kind", (): void => {
     const played = playActs({
       seconds: 1.5, gravity: 0, bodies: [slider, pad],
       statements: [AutoMovieMotionStrike.strike({
-        id: "blow", location, from: STAGE_START, end: onPart("slider", "tip"), target: worldAt({ x: 0, y: 1, z: target }), speed: { along: { x: 0, y: 0, z: 1 }, value: 6.18, tolerance: 0.05 },
+        id: "blow", from: STAGE_START, end: onPart("slider", "tip"), target: worldAt({ x: 0, y: 1, z: target }), speed: { along: { x: 0, y: 0, z: 1 }, value: 6.18, tolerance: 0.05 },
         windup: { type: "place", turn: { x: 0, y: 0, z: -0.3 } }, between: { a: { bodies: ["slider"] }, b: { bodies: ["pad"] } }, law: { type: "pass" },
         preparation: 0.5, delivery: 0.15, finish: 0.5, ...alone,
       })],
@@ -259,7 +258,7 @@ describe("One blow on bodies of every kind", (): void => {
     const played = playActs({
       seconds: 1.4, bodies: [ground, placed.body, pad], declarations: [placed.declaration],
       statements: [AutoMovieMotionStrike.strike({
-        id: "kick", location, from: STAGE_START, end: onPart("horse", "leftHind"), target: worldAt(target), speed: { along: { x: 0, y: 0, z: -1 }, value: 4, tolerance: 0.3 },
+        id: "kick", from: STAGE_START, end: onPart("horse", "leftHind"), target: worldAt(target), speed: { along: { x: 0, y: 0, z: -1 }, value: 4, tolerance: 0.3 },
         windup: { type: "place", turn: { x: 0, y: 0, z: 0.4 } }, between: { a: { bodies: ["horse"] }, b: { bodies: ["pad"] } }, law: { type: "pass" },
         preparation: 0.6, delivery: 0.2, finish: 0.4, ...alone,
         bearings: stands.map((end) => ({ type: "stays" as const, end: onPart("horse", end), on: onPart("ground", "top") })),
@@ -345,7 +344,7 @@ describe("One blow on bodies of every kind", (): void => {
       const plain = playActs(blow({ struck: pad, law, place, joints: mixed as unknown as IAutoMovieMotionWindupJoints["joints"] }));
       const read = playActs(blow({
         struck: pad, law, place, joints: tabled,
-        beside: [{ type: "manner", id: "reaches", location, body: "arm", during: during(STAGE_START, null), values: [{ name: "far", value: far }] }],
+        beside: [{ type: "manner", id: "reaches", body: "arm", during: during(STAGE_START, null), values: [{ name: "far", value: far }] }],
       }));
       for (const second of [0.3, 0.6, 0.7, 0.8, 0.9, 1.2]) {
         for (const joint of ["turn", "lift", "bend"]) assertNear(read.value("arm", joint, second), plain.value("arm", joint, second), `${joint} at ${second} with ${far}`, 0.5);
@@ -358,7 +357,7 @@ describe("One blow on bodies of every kind", (): void => {
       const played = playActs(blow({
         struck: pad, law: { type: "pass" }, speed,
         free: [{
-          type: "goal", id: "bends", location, when: { type: "moment", at: { type: "instant", id: "blow/contact" } },
+          type: "goal", id: "bends", when: { type: "moment", at: { type: "instant", id: "blow/contact" } },
           aim: { type: "measure", measure: { type: "coordinate", coordinate: { body: "arm", of: "bend" } }, within: { least: AT.bend - 3, most: AT.bend + 3 }, tolerance: 0.5 },
         }],
       }));

@@ -39,7 +39,7 @@ const lift: IAutoMovieStaging = {
   statements: [
     ...EXCAVATOR_DIGS_STAGING.statements.filter((statement) => statement.type === "instant"),
     {
-      type: "base", id: "raise", location: EXCAVATOR_DIGS_STAGING.location, body: "excavator", pace: { type: "keyed" },
+      type: "base", id: "raise", body: "excavator", pace: { type: "keyed" },
       during: { type: "interval", from: { type: "instant", id: "start" }, to: { type: "instant", id: "turned" } },
       keys: [
         { at: { type: "instant", id: "start" }, values: [{ of: "boom", value: -20, rate: 0 }] },
@@ -514,7 +514,7 @@ describe("Coordinates that follow others", (): void => {
     const joint = (id: string, parent: string, position: ReturnType<typeof at>, motion: ReturnType<typeof axis>) => ({ id, parent, child: id, frame: { position, rotation: LEVEL }, motion });
     const pin = (id: string, link: string, position: ReturnType<typeof at>) => ({ id, on: { type: "link" as const, id: link, frame: { position, rotation: LEVEL } }, surface: { type: "point" as const }, material: "steel" });
     return {
-      type: "rig", id: "linkage", location: { file: "linkage.ts", line: 1, column: 1 }, materials: [{ id: "steel", friction: 0.5 }],
+      type: "rig", id: "linkage", materials: [{ id: "steel", friction: 0.5 }],
       links: ["ground", "crank", "coupler", "rocker", "barrel", "rod", "cam", "wheel"].map((id) => ({ id, mass: null, solids: [] })),
       joints: [
         joint("crank", "ground", at(0, 0), axis("turn", -60, 60)), joint("coupler", "crank", at(1, 0), axis("turn", -90, 90)),

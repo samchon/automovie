@@ -93,7 +93,6 @@ export function resolveTie(
       rig: {
         type: "rig",
         id: statement.id,
-        location: { file: "", line: 1, column: 1 },
         links: [],
         joints: [],
       },

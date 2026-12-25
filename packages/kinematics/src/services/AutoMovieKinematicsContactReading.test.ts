@@ -57,7 +57,7 @@ function square(half: number): IAutoMovieRigSurface {
 /** A rig of one link with one site at its origin. */
 function slab(id: string, surface: IAutoMovieRigSurface, material: IAutoMovieRigMaterial = { id }, more: Partial<IAutoMovieRigSite> = {}): IAutoMovieRig {
   return {
-    type: "rig", id, location: { file: "slabs.ts", line: 1, column: 1 }, materials: [material],
+    type: "rig", id, materials: [material],
     links: [{ id: "slab", mass: { mass: 1, centre: { x: 0, y: 0, z: 0 }, moments: { x: 1, y: 1, z: 1 }, products: { x: 0, y: 0, z: 0 } }, solids: [] }],
     sites: [{ id: "face", on: { type: "link", id: "slab", frame: ORIGIN }, surface, material: material.id, ...more }],
   };
@@ -265,7 +265,7 @@ describe("Contacts of a phase", (): void => {
     const { staging, schedule, motion } = playStated({
       end: 2, bodies: [{ id: "ground", rig: GROUND_RIG, fixed: true }, { id: "cart", rig, place: [[0, 0.6], 0.3, 0], values: { hub: [0, turning] } }],
       statements: [{
-        type: "relation", id: "tread", location: { file: "wheels.ts", line: 2, column: 1 }, meet: "surfaces", during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
+        type: "relation", id: "tread", meet: "surfaces", during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
         a: { type: "body", body: "ground", frame: "top" }, b: { type: "body", body: "cart", frame: "tread" },
         hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
       }],

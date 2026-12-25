@@ -20,8 +20,6 @@ import { spanOf } from "./internal/test/trial/spanOf";
 import { TRIAL_SETTING } from "./internal/test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "./internal/test/trial/TRIAL_WORLD";
 
-const location = { file: "attachment.ts", line: 1, column: 1 } as const;
-
 const frame = (translation: Partial<IAutoMovieVector3> = {}): IAutoMovieTransform => ({
   translation: { x: 0, y: 0, z: 0, ...translation }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 },
 });
@@ -58,7 +56,7 @@ const saddle = (at: IAutoMovieTransform, clear?: Clear): IAutoMovieModelDeclarat
   ],
   sites: [{ id: "under", at: { part: "seat", align: { y: "min" }, turn: { z: 180 } }, surface: { type: "point" } }],
   attachment: {
-    wearer: { type: "reference", target: "model", id: "horse", location }, target: "joint", id: "spine", frame: at,
+    wearer: { type: "reference", target: "model", id: "horse" }, target: "joint", id: "spine", frame: at,
     ...(clear && { clear }),
   },
 });
@@ -93,7 +91,7 @@ test("a box mounted by the middle of its bottom stands on the top of a table", (
     }).success);
     const extent = compiler.model.product({
       ...box(), origin: { part: "shape", align: { y: "min" } }, stands: true,
-      attachment: { wearer: { type: "reference", target: "model", id: "table", location }, target: "site", id: "plate", frame: frame() },
+      attachment: { wearer: { type: "reference", target: "model", id: "table" }, target: "site", id: "plate", frame: frame() },
     }, { type: "restExtent" });
     assert.ok(extent.success, JSON.stringify(extent));
     assert.ok(nclose(extent.value.min.y, 0.75, 1e-12));
@@ -151,7 +149,7 @@ test("a saddle goes with the back that it lies on through a clip", (): void => {
       assert.ok(model.success, JSON.stringify(model));
       const { frame: { translation: position, rotation } } = model.value.model.affordances.find((one: IAutoMovieAffordance) => one.id === site)!;
       return {
-        id, location, rig: { type: "reference", target: "model", id, location }, fixed: id === "horse",
+        id, rig: { type: "reference", target: "model", id }, fixed: id === "horse",
         start: { in: TRIAL_WORLD, frame: site, place: { position, rotation } },
       };
     };
@@ -188,12 +186,12 @@ test("a saddle goes with the back that it lies on through a clip", (): void => {
 test("a cap comes down on the head of a person, however high it is held", (): void => {
   const compiler = new AutoMovieCompiler();
   try {
-    assert.ok(compiler.add(createAdult("adult", location)).success);
+    assert.ok(compiler.add(createAdult("adult")).success);
     const cap = (y: number, gap: number | null): number => {
       const mounted = compiler.model.compile({
         ...box(), id: "cap", parts: [{ id: "seat", shape: { type: "box", width: 0.4, height: 0.1, depth: 0.4 } }],
         attachment: {
-          wearer: { type: "reference", target: "human", id: "adult", location }, target: "joint", id: "head", frame: frame({ y }),
+          wearer: { type: "reference", target: "human", id: "adult" }, target: "joint", id: "head", frame: frame({ y }),
           ...(gap !== null && { clear: { parts: ["head"], toward: { x: 0, y: 1, z: 0 }, gap } }),
         },
       });

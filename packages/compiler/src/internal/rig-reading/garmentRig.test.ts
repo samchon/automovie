@@ -9,7 +9,7 @@ import { layPieces } from "./layPieces";
 
 /** A bag 0.3 m wide and 0.2 m deep, open at one side, sewn from two alike panels. */
 const bag: IAutoMovieGarmentDeclaration = {
-  type: "garment", id: "bag", location: { file: "garmentRig.test.ts", line: 1, column: 1 }, name: "bag", density: 0.3, spacing: 0.06,
+  type: "garment", id: "bag", name: "bag", density: 0.3, spacing: 0.06,
   pieces: (["front", "back"] as const).map((id) => ({
     id,
     grain: { x: 0, y: 1 },

@@ -20,7 +20,6 @@ import { placeGround } from "./placeGround";
 import { placeStand } from "./placeStand";
 import { poseExcavator } from "./poseExcavator";
 import { spanOf } from "./spanOf";
-import { TRIAL_LOCATION } from "./TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "./TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "./TRIAL_SETTING";
 import type { TrialVariant } from "./TrialVariant";
@@ -43,7 +42,7 @@ export function createExcavatorPipe(scale: number, variant: TrialVariant): IAuto
     return { x: radius * s * Math.sin(angle), y: height * s, z: radius * s * Math.cos(angle) };
   };
   const way = (from: (typeof MOMENTS)[number], to: (typeof MOMENTS)[number], points: readonly IAutoMovieVector3[]): IAutoMovieStagingPath => ({
-    type: "path", id: `to-${to}`, location: TRIAL_LOCATION, during: spanOf(atMoment(from), atMoment(to)), pace: { type: "fastest" },
+    type: "path", id: `to-${to}`, during: spanOf(atMoment(from), atMoment(to)), pace: { type: "fastest" },
     course: { type: "points", frame: hook, in: onBody("machine", "tracks"), attitude: { type: "free" }, points: points.map((point) => ({ place: point })) },
   });
   const tall: number = 0.45 * s;
@@ -65,11 +64,11 @@ export function createExcavatorPipe(scale: number, variant: TrialVariant): IAuto
     statements: [
       momentAt("begin", 0),
       ...MOMENTS.slice(1).map((id, index): IAutoMovieStagingInstant => ({
-        type: "instant", id, location: TRIAL_LOCATION, bounds: [{ after: atMoment(MOMENTS[index] ?? "begin"), least: 0 }],
+        type: "instant", id, bounds: [{ after: atMoment(MOMENTS[index] ?? "begin"), least: 0 }],
       })),
       meetAt("onA", spanOf(atMoment("begin"), atMoment("grip", 0.05)), onBody("standA", "top"), onBody("pipe", "foot")),
       {
-        type: "relation", id: "hangs", location: TRIAL_LOCATION, during: spanOf(atMoment("grip"), atMoment("lay")), meet: "frames",
+        type: "relation", id: "hangs", during: spanOf(atMoment("grip"), atMoment("lay")), meet: "frames",
         a: hook, b: onBody("pipe", "eye"),
       },
       meetAt("onB", spanOf(atMoment("lay", -0.05)), onBody("standB", "top"), onBody("pipe", "foot")),

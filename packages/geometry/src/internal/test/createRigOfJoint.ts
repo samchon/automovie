@@ -10,7 +10,7 @@ export function createRigOfJoint(
   const plain = { axis: null, unit: "deg", least: -Infinity, most: Infinity, rest: 0, by: null } as const;
   return {
     rig: {
-      type: "rig", id: "rig", location: { file: "rig.ts", line: 1, column: 1 },
+      type: "rig", id: "rig",
       links: ["base", "arm"].map((id) => ({ id, mass: null, solids: [] })),
       joints: [{ id: "joint", parent: "base", child: "arm", frame, motion }],
     },

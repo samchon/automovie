@@ -56,7 +56,7 @@ describe("One more statement", (): void => {
     const [error] = refuseStaged(AutoMovieKinematicsStatementResolving.resolve({
       staging,
       statement: {
-        type: "condition", id: "asks", location: EXCAVATOR_DIGS_STAGING.location, when: { type: "moment", at: { type: "instant", id: "start" } },
+        type: "condition", id: "asks", when: { type: "moment", at: { type: "instant", id: "start" } },
         that: { type: "within", measure: { type: "power", body: "nobody" }, within: { most: 1 } },
       },
     }));

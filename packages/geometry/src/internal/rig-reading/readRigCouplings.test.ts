@@ -12,7 +12,7 @@ const between = (least: number, most: number): Pick<IAutoMovieRigFreedom, "range
 
 /** A wheel, a slide of 0.2 m, a flap and a ball beside each other, with a lever that engages them. */
 const rigOf = (...couplings: readonly IAutoMovieRigCoupling[]): IAutoMovieRig => ({
-  type: "rig", id: "engine", location: { file: "engine.ts", line: 1, column: 1 }, couplings,
+  type: "rig", id: "engine", couplings,
   links: ["ground", "wheel", "slide", "flap", "ball"].map((id) => ({ id, mass: null, solids: [] })),
   joints: [
     { id: "wheel", parent: "ground", child: "wheel", frame: FRAME, motion: { type: "axes", axes: [{ id: "turn", motion: "turn", direction: X, range: null, rest: 0 }] } },

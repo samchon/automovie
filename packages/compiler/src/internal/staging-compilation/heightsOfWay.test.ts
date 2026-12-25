@@ -9,7 +9,6 @@ import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { withTimed } from "../test/trial/withTimed";
@@ -39,7 +38,7 @@ const riseOf = (x: number, onto: readonly string[], within: IAutoMovieFrameRefer
     statements: [
       momentAt("begin", 0), momentAt("end", 4),
       {
-        type: "path", id: "rolls", location: TRIAL_LOCATION, during: spanOf(atMoment("begin"), atMoment("end")), pace: { type: "eased" },
+        type: "path", id: "rolls", during: spanOf(atMoment("begin"), atMoment("end")), pace: { type: "eased" },
         course: { type: "route", frame: onBody("cart"), in: within, pieces: [{ kind: "straight", length: 10 }], onto, attitude: { type: "free" } },
       },
     ],

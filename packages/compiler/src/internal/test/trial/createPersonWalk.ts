@@ -22,7 +22,6 @@ import { placeBody } from "./placeBody";
 import { placeGround } from "./placeGround";
 import { readWalkFigures } from "./readWalkFigures";
 import { spanOf } from "./spanOf";
-import { TRIAL_LOCATION } from "./TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "./TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "./TRIAL_SETTING";
 import { TRIAL_SIDES } from "./TRIAL_SIDES";
@@ -89,7 +88,7 @@ export function createPersonWalk(stature: number, mass: number, variant: TrialVa
   const legs = (id: string, name: TrialSide, from: number, to: number, at: (share: number) => IAutoMovieInstantReference): IAutoMovieStagingStatement =>
     baseOf(id, "person", spanOf(at(from), at(to)), SWING.filter(({ share }) => share >= from && share <= to).map((row) => ({ at: at(row.share), values: swing(name, row) })));
   const massAt = (id: string, at: IAutoMovieInstantReference, second: number): IAutoMovieStagingGoal => ({
-    type: "goal", id, location: TRIAL_LOCATION, when: { type: "moment", at },
+    type: "goal", id, when: { type: "moment", at },
     aim: {
       type: "frame", in: TRIAL_WORLD, frame: { type: "mass", bodies: ["person"] },
       hold: {
@@ -118,7 +117,7 @@ export function createPersonWalk(stature: number, mass: number, variant: TrialVa
     statements: [
       momentAt("begin", 0), momentAt("last", 2 * period), momentAt("close", close),
       {
-        type: "cycle", id: "walk", location: TRIAL_LOCATION, from: atMoment("begin"), until: { type: "passes", count: 2 },
+        type: "cycle", id: "walk", from: atMoment("begin"), until: { type: "passes", count: 2 },
         period: { least: period, most: period },
         shift: { in: onBody("ground", "floor"), by: { position: { x: 0, y: 0, z: stride }, rotation: TRIAL_ORIGIN.rotation } },
         members: TRIAL_SIDES.map(({ side: name }) => ({

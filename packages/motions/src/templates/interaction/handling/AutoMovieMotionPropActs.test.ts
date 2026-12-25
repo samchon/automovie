@@ -3,7 +3,6 @@ import { describe, test } from "vitest";
 
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
-import { STAGE_LOCATION as location } from "../../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
@@ -27,7 +26,7 @@ describe("Things that are let go and loads that are worked against", (): void =>
     const played = playActs({
       seconds: 1, bodies: [shelf, cube],
       statements: [AutoMovieMotionPropActs.release({
-        id: "lets", location, from: STAGE_START, lets: 0.4, after: 0.3, opens: null, stance: UNSTATED,
+        id: "lets", from: STAGE_START, lets: 0.4, after: 0.3, opens: null, stance: UNSTATED,
         grip: {
           // A thing that only falls hangs below what holds it.
           a: speed === 0 ? { type: "offset", from: onPart("shelf", "bottom"), by: { position: ORIGIN, rotation: turnedBy("z", 180) } } : onPart("shelf", "top"),
@@ -48,7 +47,7 @@ describe("Things that are let go and loads that are worked against", (): void =>
     const played = playActs({
       seconds: 3, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), table],
       statements: [AutoMovieMotionPropActs.pushPull({
-        id: "presses", location, from: STAGE_START, arrives: 0.8, work: { type: "presses", lasts: 1 }, stance: UNSTATED, recovers: 0.6,
+        id: "presses", from: STAGE_START, arrives: 0.8, work: { type: "presses", lasts: 1 }, stance: UNSTATED, recovers: 0.6,
         handles: [{ a: onPart("table", "top"), b: tip, hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } }, load: { type: "force", normal: 40 } }],
         returns: [{ end: tip, target: worldAt(back), arrives: 0.6, stance: UNSTATED }],
       })],
@@ -66,7 +65,7 @@ describe("Things that are let go and loads that are worked against", (): void =>
     const played = playActs({
       seconds: last, bodies: [ground, cart, placeWalker({ id: "walker", legs, height, speed: stride })],
       statements: [AutoMovieMotionPropActs.pushPull({
-        id: "pushes", location, from: STAGE_START, arrives: 0, stance: UNSTATED, returns: [], recovers: 0,
+        id: "pushes", from: STAGE_START, arrives: 0, stance: UNSTATED, returns: [], recovers: 0,
         handles: [{ a: { type: "offset", from: onPart("cart"), by: { position: { x: 0, y: height - 0.2, z: -0.6 }, rotation: turnedBy("z", 180) } }, b: onPart("walker") }],
         work: {
           type: "travels",

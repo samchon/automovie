@@ -67,7 +67,6 @@ it("reads every measure before drafting any layer on a figure of blocks", ({ onT
   onTestFinished(() => compiler.close());
   const dressing: IAutoMovieDressing = {
     type: "dressing", id: "blocks", layers: [],
-    location: { file: "measureGarmentWearer.test.ts", line: 66, column: 9 },
     wearer: {
       type: "surface", joints: FIGURE.joints,
       positions: Array.from(FIGURE.positions), indices: Array.from(FIGURE.indices),

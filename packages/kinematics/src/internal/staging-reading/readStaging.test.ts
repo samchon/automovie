@@ -22,13 +22,12 @@ import { stageSixLegged } from "../test/stageSixLegged";
 import { valueAt } from "../test/valueAt";
 import { readStaging } from "./readStaging";
 
-const location: IAutoMovieStaging["location"] = { file: "mended.ts", line: 1, column: 1 };
 const at = (id: string, offset?: number): IAutoMovieInstantReference => ({ type: "instant", id, ...(offset === undefined ? {} : { offset }) });
-const START: IAutoMovieStagingStatement = { type: "instant", id: "start", location, at: { type: "second", second: 0 } };
+const START: IAutoMovieStagingStatement = { type: "instant", id: "start", at: { type: "second", second: 0 } };
 const stands: IAutoMovieStagingPredicate = {
   type: "within", measure: { type: "distance", from: { type: "world" }, to: { type: "body", body: "walker", frame: "hub" } }, within: { most: 9 },
 };
-const asks = (id: string, moment: IAutoMovieInstantReference): IAutoMovieStagingStatement => ({ type: "condition", id, location, when: { type: "moment", at: moment }, that: stands });
+const asks = (id: string, moment: IAutoMovieInstantReference): IAutoMovieStagingStatement => ({ type: "condition", id, when: { type: "moment", at: moment }, that: stands });
 
 type Answer = IAutoMovieStagingResult<IAutoMovieResolvedStaging, IAutoMovieResolvedStaging | null>;
 
@@ -76,8 +75,8 @@ describe("Reading without what cannot be read", (): void => {
 
   test("a number outside its range is read as the nearest one inside", (): void => {
     const cycle: IAutoMovieStagingStatement = {
-      type: "cycle", id: "steps", location, from: at("start"), until: { type: "passes", count: 3 }, period: { prefers: 1 },
-      members: [{ phase: 0, statements: [{ type: "instant", id: "down", location }] }],
+      type: "cycle", id: "steps", from: at("start"), until: { type: "passes", count: 3 }, period: { prefers: 1 },
+      members: [{ phase: 0, statements: [{ type: "instant", id: "down" }] }],
     };
     for (const [pass, taken] of [[3, 2], [-4, 0]] as const) {
       const { value } = mended(stageSixLegged([START, cycle, asks("beyond", { type: "instant", id: "down", pass })]));
@@ -107,11 +106,11 @@ describe("Reading without what cannot be read", (): void => {
   test("keys follow each other for each coordinate alone, in the order of the seconds that are stated", (): void => {
     const key = (of: string, moment: IAutoMovieInstantReference) => ({ at: moment, values: [{ of, axis: "turn", value: 5 }] });
     const keys: IAutoMovieStagingStatement = {
-      type: "keys", id: "bends", location, body: "walker", pace: { type: "keyed" },
+      type: "keys", id: "bends", body: "walker", pace: { type: "keyed" },
       keys: [key("upper-0", at("start")), key("upper-0", at("late")), key("upper-1", at("start", 0.3)), key("upper-0", at("start", 0.2)), key("upper-1", at("late", 0.4))],
     };
     // The instant is declared behind the keys that name it.
-    const { durations, statements } = acceptStaged(read(stageSixLegged([START, keys, { type: "instant", id: "late", location, bounds: [{ after: at("start"), least: 0.5, most: 0.5 }] }])));
+    const { durations, statements } = acceptStaged(read(stageSixLegged([START, keys, { type: "instant", id: "late", bounds: [{ after: at("start"), least: 0.5, most: 0.5 }] }])));
     const [start, late] = [statements[0]!.from, statements.at(-1)!.from];
     const offset = (from: number, seconds: number): number => durations.find((one) => one.from === from && one.least === seconds && one.most === seconds)!.to;
     const follows = durations.flatMap(({ from, to, least, statement }) => (statement?.path[0] === "bends" && least > 0 && Number.isFinite(least) ? [[from, to].join()] : []));
@@ -121,9 +120,9 @@ describe("Reading without what cannot be read", (): void => {
   });
 
   test("a cycle that nothing bounds runs once", (): void => {
-    const { errors, value } = mended(stageSixLegged([START, { type: "instant", id: "stop", location, bounds: [{ after: at("start"), least: 3 }] }, {
-      type: "cycle", id: "steps", location, from: at("start"), until: { type: "moment", at: at("stop"), pass: "finished" }, period: { least: 0.4 },
-      members: [{ phase: 0, statements: [{ type: "instant", id: "down", location }] }],
+    const { errors, value } = mended(stageSixLegged([START, { type: "instant", id: "stop", bounds: [{ after: at("start"), least: 3 }] }, {
+      type: "cycle", id: "steps", from: at("start"), until: { type: "moment", at: at("stop"), pass: "finished" }, period: { least: 0.4 },
+      members: [{ phase: 0, statements: [{ type: "instant", id: "down" }] }],
     }]));
     assert.deepEqual(errors.map(({ kind }) => kind), ["missing"]);
     assert.deepEqual(idsOf(value), ["start", "stop", "steps/down"]);
@@ -137,7 +136,7 @@ describe("Reading without what cannot be read", (): void => {
 
   test("two wishes that disagree are both kept, and a speed without its error is no error", (): void => {
     const wish = (id: string, frame: string, overlap: number, speed: boolean): IAutoMovieStagingStatement => ({
-      type: "goal", id, location, when: { type: "moment", at: at("start", 1) }, rank: 500, approach: { from: at("start"), overlap },
+      type: "goal", id, when: { type: "moment", at: at("start", 1) }, rank: 500, approach: { from: at("start"), overlap },
       aim: {
         type: "frame", frame: { type: "body", body: "walker", frame }, in: { type: "world" },
         ...(speed ? { velocity: { linear: { x: 0, y: 3, z: 4 } } } : {}),

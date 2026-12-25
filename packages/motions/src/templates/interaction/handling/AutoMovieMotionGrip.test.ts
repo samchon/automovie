@@ -5,7 +5,6 @@ import { describe, test } from "vitest";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
-import { STAGE_LOCATION as location } from "../../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import type { IPlayedActs } from "../../../internal/test/staging/IPlayedActs";
 import { placePerson } from "../../../internal/test/staging/placePerson";
@@ -31,8 +30,8 @@ describe("A hand that closes on a ball in its palm", (): void => {
     const played = playActs({
       seconds: 1.5, gravity: 0, declarations: [declaration!], bodies: [{ ...body, fixed: true }, ball(radius)],
       statements: [
-        AutoMovieMotionContact.hold({ id: "lies", location, from: STAGE_START, a: onPart("ball", "middle"), b: shifted(onPart("a", "rightPalm"), { y: radius }), lead: 0, lasts: null, stance: UNSTATED }),
-        AutoMovieMotionClosing.close({ ...grasp, id: "grips", location, from: STAGE_START, members: [first!, ...others], depth: 0, arrives: 0.4, closes: 0.6, lasts: null }),
+        AutoMovieMotionContact.hold({ id: "lies", from: STAGE_START, a: onPart("ball", "middle"), b: shifted(onPart("a", "rightPalm"), { y: radius }), lead: 0, lasts: null, stance: UNSTATED }),
+        AutoMovieMotionClosing.close({ ...grasp, id: "grips", from: STAGE_START, members: [first!, ...others], depth: 0, arrives: 0.4, closes: 0.6, lasts: null }),
       ],
     });
     grasp.members.forEach(({ solid, by }, index) => {
@@ -64,9 +63,9 @@ function ball(radius: number): IAutoMovieStagingBody {
   const [origin, still, mass] = [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0, w: 1 }, 0.145];
   const moment: number = 0.4 * mass * radius ** 2;
   return {
-    id: "ball", location,
+    id: "ball",
     rig: {
-      type: "rig", id: "ball", location, materials: [{ id: "hide", friction: 0.6, restitution: 0, compliance: 0, damping: 0 }],
+      type: "rig", id: "ball", materials: [{ id: "hide", friction: 0.6, restitution: 0, compliance: 0, damping: 0 }],
       links: [{ id: "ball", mass: { mass, centre: origin, moments: { x: moment, y: moment, z: moment }, products: origin }, solids: [{ kind: "sphere", id: "hull", material: "hide", radius, transform: { position: origin, rotation: still } }] }],
       sites: [{ id: "middle", material: "hide", on: { type: "link", id: "ball", frame: { position: origin, rotation: still } }, surface: { type: "point" } }],
     },

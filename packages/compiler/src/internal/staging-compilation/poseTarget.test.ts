@@ -10,7 +10,6 @@ import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 
@@ -19,7 +18,7 @@ const LENGTH: number = 0.5;
 
 /** An arm on a post that swings about the upright and then lifts. Its rest is straight ahead. */
 const crane: IAutoMovieRig = {
-  type: "rig", id: "crane", location: TRIAL_LOCATION,
+  type: "rig", id: "crane",
   links: [{ id: "post", mass: null, solids: [] }, { id: "arm", mass: null, solids: [] }],
   joints: [{
     id: "hinge", parent: "post", child: "arm", frame: TRIAL_ORIGIN,

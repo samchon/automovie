@@ -1,7 +1,6 @@
 import { describe, test } from "vitest";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
-import { STAGE_LOCATION as location } from "../../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
@@ -22,7 +21,7 @@ describe("A guard", (): void => {
         placeBox({ id: "opponent", half, mass: 1, at: { x: -0.2, y: 1.6, z: 0.9 }, velocity: { x: 0.5, y: 0, z: 0 } }),
       ],
       statements: [AutoMovieMotionCourt.guard({
-        id: "guards", location, from: STAGE_START, end: onPart("arm", "tip"), arrives: 0.2, lasts: 0.2, steps: null, raises: [], looks: [], stance: UNSTATED,
+        id: "guards", from: STAGE_START, end: onPart("arm", "tip"), arrives: 0.2, lasts: 0.2, steps: null, raises: [], looks: [], stance: UNSTATED,
         between: [{ frame: onPart("opponent", "middle"), weight: 2 }, { frame: onPart("goal", "middle"), weight: 1 }],
       })],
     });

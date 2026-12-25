@@ -113,7 +113,7 @@ function rigOf(sheet: IAutoMovieRigLooseSheet): IAutoMovieResolvedRig {
   const { id } = sheet;
   return {
     rig: {
-      type: "rig", id, location: { file: "", line: 1, column: 1 },
+      type: "rig", id,
       links: [{ id: "root", mass: null, solids: [] }], loose: [sheet],
     },
     digest: id,

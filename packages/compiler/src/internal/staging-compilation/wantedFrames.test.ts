@@ -10,7 +10,6 @@ import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { turnBy } from "../test/trial/turnBy";
@@ -30,7 +29,7 @@ const FIRST: number = 4;
 
 /** An addition of a constant size on frames, over some seconds. */
 const shake = (id: string, from: string, to: string, targets: readonly Omit<IAutoMovieStagingAdditionFrame, "type">[]): IAutoMovieStagingStatement => ({
-  type: "addition", id, location: TRIAL_LOCATION, during: spanOf(atMoment(from), atMoment(to)), ramp: 0,
+  type: "addition", id, during: spanOf(atMoment(from), atMoment(to)), ramp: 0,
   law: { type: "keys", curve: { keys: [{ at: atMoment(from), value: 1 }] } },
   on: targets.map((one) => ({ type: "frame", ...one })),
 });
@@ -102,7 +101,7 @@ describe("Where additions want a frame", (): void => {
 
   test("a frame swings on by the speed that it has as seen from the named axes", (): void => {
     const swing = (within: IAutoMovieFrameReference, ends: string = "end", share: number = 0.5): IAutoMovieStagingStatement => ({
-      type: "addition", id: "overshoots", location: TRIAL_LOCATION, during: spanOf(atMoment("one"), atMoment(ends)), ramp: 0,
+      type: "addition", id: "overshoots", during: spanOf(atMoment("one"), atMoment(ends)), ramp: 0,
       law: { type: "decay", from: atMoment("one"), frequency: 1, damping: 0.5, start: "motion" },
       on: [{ type: "frame", frame: onBody("mast"), in: within, move: { x: 1, y: 1, z: share } }],
     });

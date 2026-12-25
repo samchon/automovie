@@ -3,7 +3,6 @@ import { describe, test } from "vitest";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { facing } from "../../../internal/statement/facing";
-import { STAGE_LOCATION as location } from "../../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
@@ -31,7 +30,7 @@ describe("Ends that touch and leave again", (): void => {
     const played = playActs({
       seconds: 3, bodies: [arm("strokes", -0.3), arm("taps", 0.3), arm("misses", 0), member, table],
       statements: [AutoMovieMotionTouch.touch({
-        id: "touches", location, from: STAGE_START, arrives: 1, lasts: 1, stance: UNSTATED,
+        id: "touches", from: STAGE_START, arrives: 1, lasts: 1, stance: UNSTATED,
         ends: [
           {
             type: "rests", touch: { a: onTable(-0.3), b: onPart("strokes", "tip"), hold: { ...OPEN, z: { type: "open" } } }, shape: null,
@@ -74,10 +73,10 @@ describe("Ends that touch and leave again", (): void => {
     const played = playActs({
       seconds: 3, bodies: [arm("arm", 0), placeBox({ id: "cube", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at: { x: -0.2, y: 0.64, z: 0.65 } }), table],
       statements: [
-        AutoMovieMotionContact.hold({ id: "lies", location, from: STAGE_START, a: onPart("cube", "bottom"), b: facing(onTable(-0.2)), lead: 0, lasts: { type: "instant", id: "takes/contact" }, stance: UNSTATED }),
-        AutoMovieMotionContact.hold({ id: "takes", location, from: STAGE_START, a: grip[0], b: grip[1], hold: OPEN, lead: 1, arrives: 0.8, lasts: null, stance: UNSTATED }),
+        AutoMovieMotionContact.hold({ id: "lies", from: STAGE_START, a: onPart("cube", "bottom"), b: facing(onTable(-0.2)), lead: 0, lasts: { type: "instant", id: "takes/contact" }, stance: UNSTATED }),
+        AutoMovieMotionContact.hold({ id: "takes", from: STAGE_START, a: grip[0], b: grip[1], hold: OPEN, lead: 1, arrives: 0.8, lasts: null, stance: UNSTATED }),
         AutoMovieMotionTouch.touch({
-          id: "wipes", location, from: { type: "instant", id: "takes/contact" }, arrives: 0.8, lasts: 0.6, stance: UNSTATED,
+          id: "wipes", from: { type: "instant", id: "takes/contact" }, arrives: 0.8, lasts: 0.6, stance: UNSTATED,
           ends: [{
             type: "slides", shape: null, returns: { end: onPart("cube", "top"), target: worldAt(back), arrives: 0.5, stance: UNSTATED },
             slides: {
@@ -101,7 +100,7 @@ describe("Ends that touch and leave again", (): void => {
     const played = playActs({
       seconds: 2.5, bodies: [arm("one", 0), placeReacher({ id: "two", length: 0.5, at: { x: 0, y: 0, z: 1.2 }, facing: 180 })],
       statements: [AutoMovieMotionTouch.highFive({
-        id: "claps", location, from: STAGE_START, arrives: 1, dwell: 0.2, stance: UNSTATED,
+        id: "claps", from: STAGE_START, arrives: 1, dwell: 0.2, stance: UNSTATED,
         meets: [{ a: onPart("one", "tip"), b: onPart("two", "tip"), hold: OPEN }],
         offers: [{ end: onPart("one", "tip"), target: worldAt(meets), stance: UNSTATED }],
         returns: [{ end: onPart("one", "tip"), target: worldAt(back), arrives: 0.5, stance: UNSTATED }],
@@ -119,7 +118,7 @@ describe("Ends that touch and leave again", (): void => {
     const played = playActs({
       seconds: 3, bodies: [arm("arm", 0), member, table],
       statements: [AutoMovieMotionTouch.blownKiss({
-        id: "sends", location, from: STAGE_START, touch: { a: onTable(0), b: onPart("arm", "tip"), hold: OPEN }, arrives: 1, dwell: 0.2,
+        id: "sends", from: STAGE_START, touch: { a: onTable(0), b: onPart("arm", "tip"), hold: OPEN }, arrives: 1, dwell: 0.2,
         sends: place(sent, 0.5), opens: { bends: bend(-30), arrives: 0.4 }, stays: 0.3, returns: place(back, 0.5), stance: UNSTATED,
       })],
     });

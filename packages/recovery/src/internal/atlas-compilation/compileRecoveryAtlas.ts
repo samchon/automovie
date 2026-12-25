@@ -44,7 +44,6 @@ export function compileRecoveryAtlas(
     recipeModel,
     compiledModel: recoveredModel(
       base.id,
-      "compileRecoveryAtlas.ts",
       generated.mesh.indices!.length
         ? [
             {

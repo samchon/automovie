@@ -9,7 +9,6 @@ import { meetAt } from "../test/trial/meetAt";
 import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { spanOf } from "../test/trial/spanOf";
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { turnBy } from "../test/trial/turnBy";
@@ -33,7 +32,7 @@ const valueOf = <Value>(result: IAutoMovieStagingResult<Value, unknown>): Value 
 };
 
 const way = (id: string, body: string, from: string, within: IAutoMovieFrameReference, points: readonly IAutoMovieVector3[]): IAutoMovieStagingStatement => ({
-  type: "path", id, location: TRIAL_LOCATION, during: spanOf(atMoment(from), atMoment("end")), pace: { type: "eased" },
+  type: "path", id, during: spanOf(atMoment(from), atMoment("end")), pace: { type: "eased" },
   course: { type: "points", frame: onBody(body), in: within, attitude: { type: "free" }, points: points.map((place) => ({ place })) },
 });
 

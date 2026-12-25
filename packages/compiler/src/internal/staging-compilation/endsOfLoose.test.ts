@@ -10,7 +10,6 @@ import type { AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
@@ -121,7 +120,6 @@ function play(law: IAutoMovieStagingInfluenceLaw): {
       {
         type: "influence",
         id: "acts",
-        location: TRIAL_LOCATION,
         when: spanOf(atMoment("begin"), atMoment("end")),
         law,
       } as const,

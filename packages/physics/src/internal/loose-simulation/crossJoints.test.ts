@@ -12,7 +12,7 @@ describe("A cut through loose joints", (): void => {
     const mass = { mass: 1, centre: { x: 0, y: -0.05, z: 0 }, moments: { x: 0.01, y: 0.01, z: 0.01 }, products: { x: 0, y: 0, z: 0 } };
     const rig: IAutoMovieResolvedRig = {
       rig: {
-        type: "rig", id: "chain", location: { file: "chain.ts", line: 1, column: 1 },
+        type: "rig", id: "chain",
         links: names.map((id, link) => ({ id, mass: link === 0 ? null : mass, solids: [] })),
         joints: names.slice(1).map((child, k) => ({
           id: `joint${k}`, parent: names[k], child, frame: { position: { x: 0, y: k === 0 ? 0 : -0.1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, motion: { type: "axes", axes: [{ id: "swing", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: null, rest: 0, stiffness: 0, damping: 0, friction: 0 }] },

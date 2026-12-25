@@ -11,7 +11,6 @@ import { goalOnValue } from "../test/trial/goalOnValue";
 import { near } from "../test/trial/near";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { withTimed } from "../test/trial/withTimed";
 import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";
@@ -29,7 +28,7 @@ const valueOf = <Value>(result: IAutoMovieStagingResult<Value, unknown>): Value 
 
 /** A hinge of an arm runs at 40 degrees a second between two moments. */
 const run = (id: string, from: string, to: string, ramp: number, rate: number = 40): IAutoMovieStagingPath => ({
-  type: "path", id, location: TRIAL_LOCATION, during: spanOf(atMoment(from), atMoment(to)), pace: { type: "even", ramp },
+  type: "path", id, during: spanOf(atMoment(from), atMoment(to)), pace: { type: "even", ramp },
   course: { type: "rate", coordinate: { body: "arm", of: "h0" }, rate },
 });
 const reaches = (at: string, value: number): IAutoMovieStagingStatement =>

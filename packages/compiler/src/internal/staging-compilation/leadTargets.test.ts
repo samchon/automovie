@@ -10,7 +10,6 @@ import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 
@@ -28,7 +27,7 @@ const play = (rig: IAutoMovieRig, statements: readonly IAutoMovieStagingStatemen
 
 /** The wish that the end is turned by some degrees about +Y, behind some whole turns when they are stated. */
 const turned = (id: string, at: IAutoMovieInstantNamed, degrees: number, count?: number): IAutoMovieStagingStatement => ({
-  type: "goal", id, location: TRIAL_LOCATION, when: { type: "moment", at },
+  type: "goal", id, when: { type: "moment", at },
   aim: {
     type: "frame", in: TRIAL_WORLD, frame: onBody("arm", "tip"),
     hold: { x: OPEN, y: OPEN, z: OPEN, turnX: OPEN, turnY: { type: "held", value: degrees }, turnZ: OPEN },

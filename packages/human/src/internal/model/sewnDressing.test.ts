@@ -9,7 +9,6 @@ import type {
 } from "@automovie/interface";
 import { test } from "vitest";
 
-const location = { file: "sewnDressing.test.ts", line: 15, column: 1 };
 const WIDTH: number = 0.3;
 const HEIGHT: number = 0.2;
 
@@ -20,7 +19,7 @@ const fabric: IAutoMovieGarmentFabric = {
 
 /** A tube of two panels, its waist along `Y = 0`. */
 const declaration: IAutoMovieGarmentDeclaration = {
-  type: "garment", id: "tube", location, name: "tube",
+  type: "garment", id: "tube", name: "tube",
   density: fabric.density,
   spacing: 0.06,
   pieces: (["front", "back"] as const).map((id) => ({
@@ -82,10 +81,10 @@ function post(radius: number): IAutoMovieGarmentSupport["wearer"] {
 test("sew a held tube around a post and preserve its rest placement on display", () => {
   const stand = post(0.06);
   const dressing: IAutoMovieDressing = {
-    type: "dressing", id: "stand", location,
+    type: "dressing", id: "stand",
     wearer: { type: "surface", positions: stand.positions, indices: stand.indices, joints: {} },
     layers: [{
-      id: "tube", location, garment: declaration, color: "#124155",
+      id: "tube", garment: declaration, color: "#124155",
       at: { x: 0, y: 1.25, z: 0 }, fabric, clearance: 0.002, stretch: 0.05,
     }],
   };
@@ -136,10 +135,10 @@ test("one faulty garment of three leaves the two others on the person in their o
   };
   // Three flat pieces before the post, one behind the other.
   const layer = (id: string, color: string, z: number) => ({
-    id, location, garment: { ...flat, id, name: id }, color, at: { x: 0, y: 1, z }, fabric, clearance: 0.002, stretch: 0.05,
+    id, garment: { ...flat, id, name: id }, color, at: { x: 0, y: 1, z }, fabric, clearance: 0.002, stretch: 0.05,
   });
   const dressing: IAutoMovieDressing = {
-    type: "dressing", id: "stand", location,
+    type: "dressing", id: "stand",
     wearer: { type: "surface", positions: stand.positions, indices: stand.indices, joints: {} },
     layers: [
       layer("bib", "#ff0000", 0),
@@ -166,10 +165,10 @@ test("one faulty garment of three leaves the two others on the person in their o
 test("a person whose only garment cannot be worn stands there without it, with the finding", () => {
   const stand = post(0.06);
   const dressing: IAutoMovieDressing = {
-    type: "dressing", id: "stand", location,
+    type: "dressing", id: "stand",
     wearer: { type: "surface", positions: stand.positions, indices: stand.indices, joints: {} },
     layers: [{
-      id: "tube", location, garment: declaration, color: "#124155",
+      id: "tube", garment: declaration, color: "#124155",
       at: { x: 0, y: 1.25, z: 0 }, fabric, clearance: 0, stretch: 0.05,
     }],
   };
@@ -193,10 +192,10 @@ test("a cuff is held round the one of two legs that its layer names", () => {
   const compiler = new AutoMovieCompiler();
   try {
     const fit = compiler.model.product({
-      type: "dressing", id: "legs", location,
+      type: "dressing", id: "legs",
       wearer: { type: "surface", positions: legs.positions, indices: legs.indices, joints: {} },
       layers: [{
-        id: "tube", location, color: "#124155",
+        id: "tube", color: "#124155",
         garment: {
           ...declaration, holds: [{ opening: "cuff" }],
           pieces: declaration.pieces.map((piece) => ({

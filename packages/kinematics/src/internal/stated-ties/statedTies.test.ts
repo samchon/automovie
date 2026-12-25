@@ -21,11 +21,10 @@ import { sampleTie } from "./sampleTie";
 import { tieFaults } from "./tieFaults";
 
 describe("A coupling that a staging states", (): void => {
-  const location = { file: "tied.ts", line: 1, column: 1 } as const;
   const during = { type: "interval", from: { type: "instant", id: "start" }, to: null } as const;
   const wheel = drawChain("wheel", [{ length: 0.5 }]);
   const turnOf = (body: string): IAutoMovieStagingCouplingMember => ({ type: "coordinate", coordinate: { body, of: "joint-1" } });
-  const couple = (tie: IAutoMovieStagingCoupling["tie"]): IAutoMovieStagingStatement => ({ type: "coupling", id: "tied", location, during, tie });
+  const couple = (tie: IAutoMovieStagingCoupling["tie"]): IAutoMovieStagingStatement => ({ type: "coupling", id: "tied", during, tie });
   const difference = (factor: number) => ({
     type: "sum" as const, terms: [{ coordinate: turnOf("drive"), factor: 1 }, { coordinate: turnOf("driven"), factor: 0 - factor }], range: { least: 0, most: 0 },
   });
@@ -105,7 +104,7 @@ describe("A coupling that a staging states", (): void => {
       bodies: [{ id: "bolt", rig: wheel, fixed: true }, { id: "nut", rig: wheel, attitude, place: [0, [0, advance / 4], 0] }],
       statements: [
         {
-          type: "relation", id: "threaded", location, during, meet: "frames", a: { type: "body", body: "bolt" }, b: { type: "body", body: "nut" },
+          type: "relation", id: "threaded", during, meet: "frames", a: { type: "body", body: "bolt" }, b: { type: "body", body: "nut" },
           hold: { y: { type: "open" }, turnY: { type: "open" } },
         },
         couple({

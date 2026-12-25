@@ -19,7 +19,7 @@ describe("Sheets and volumes that are moved", (): void => {
   /** One loose part on a root that stands at the origin. */
   function body(number: number, loose: IAutoMovieRigLoose): IBody {
     const rig: IAutoMovieResolvedRig = {
-      rig: { type: "rig", id: `body${number}`, location: { file: "sheets.ts", line: 1, column: 1 }, links: [{ id: "root", mass: null, solids: [] }], materials: [linen], loose: [loose] },
+      rig: { type: "rig", id: `body${number}`, links: [{ id: "root", mass: null, solids: [] }], materials: [linen], loose: [loose] },
       digest: `body${number}`, links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
       coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null,
     };

@@ -17,7 +17,6 @@ import { solveSteps } from "../test/solveSteps";
 import type { IDatabase } from "./IDatabase";
 import { createDatabase } from "./createDatabase";
 
-const location = { file: "lever.ts", line: 1, column: 1 };
 const origin: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 
 /** Seconds at which each body is asked for an angle, and the angles in degrees. */
@@ -30,7 +29,7 @@ const ROUNDING: number = 1e-10;
 /** Links of equal length in a row, each on a hinge at the end of the one before it. */
 function createHinged(id: string, count: number, length: number): IAutoMovieRig {
   return {
-    type: "rig", id, location,
+    type: "rig", id,
     links: Array.from({ length: count + 1 }, (_, i) => ({
       id: `link-${i}`, solids: [],
       mass: i === 0 ? null : {
@@ -56,18 +55,18 @@ function createStaging(angle: number): IAutoMovieStaging {
     [createHinged("chain", 4, 0.25), 5, CHAIN],
   ];
   return {
-    type: "staging", id: "two", location, tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+    type: "staging", id: "two", tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
     gravity: { x: 0, y: -9.81, z: 0 }, clearance: null, end: { type: "instant", id: "lever-7" },
     bodies: bodies.map(([rig, x]) => ({
-      id: rig.id, location, rig, fixed: true,
+      id: rig.id, rig, fixed: true,
       start: { in: { type: "world" }, place: { ...origin, position: { x, y: 1, z: 0 } } },
     })),
     statements: bodies.flatMap(([rig, , asked]) => asked.flatMap(([second, value]): IAutoMovieStaging["statements"] => {
       const id: string = `${rig.id}-${second}`;
       return [
-        { type: "instant", id, location, at: { type: "second", second } },
+        { type: "instant", id, at: { type: "second", second } },
         {
-          type: "goal", id: `${id}-angle`, location, when: { type: "moment", at: { type: "instant", id } },
+          type: "goal", id: `${id}-angle`, when: { type: "moment", at: { type: "instant", id } },
           aim: {
             type: "measure", measure: { type: "coordinate", coordinate: { body: rig.id, of: "hinge-0", axis: "turn" } },
             within: { least: value, most: value },

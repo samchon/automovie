@@ -17,7 +17,7 @@ import { stage } from "./stage";
 
 function supplied(id: string): IAutoMovieSuppliedModel {
   return {
-    type: "supplied-model", id, location: { file: "rig.ts", line: 2, column: 1 },
+    type: "supplied-model", id,
     source: { type: "rig", entity: {
       root: { id: "root", frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
       joints: [], bodies: [], sites: [],
@@ -27,7 +27,7 @@ function supplied(id: string): IAutoMovieSuppliedModel {
 
 function scene(id: string, act: string): IAutoMovieScene {
   return {
-    type: "scene", id, name: null, location: sequence("s").location, environment: null, staging: stillBall(act),
+    type: "scene", id, name: null, environment: null, staging: stillBall(act),
   };
 }
 

@@ -8,7 +8,6 @@ import { createReachRig } from "../test/trial/createReachRig";
 import { near } from "../test/trial/near";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { withTimed } from "../test/trial/withTimed";
 import type { IAskedDuration } from "./IAskedDuration";
 import type { IRateRun } from "./IRateRun";
@@ -32,7 +31,7 @@ const run = <Value>(
     ),
   };
   const drive = createDrive([{
-    type: "path", id: "runs", location: TRIAL_LOCATION, during: spanOf(atMoment("begin"), atMoment("end")), pace,
+    type: "path", id: "runs", during: spanOf(atMoment("begin"), atMoment("end")), pace,
     course: { type: "rate", coordinate: { body: "arm", of: "h0" }, rate },
   }]);
   return withTimed({ ...drive, bodies: [...drive.bodies, placeBody("arm", limited, {}, true)] }, (timed) => {

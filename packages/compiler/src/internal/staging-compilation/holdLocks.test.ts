@@ -3,7 +3,6 @@ import type { AutoMovieCompilerSide, IAutoMovieResolvedPieces, IAutoMovieRig, IA
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createReachRig } from "../test/trial/createReachRig";
@@ -36,7 +35,7 @@ const CRANE: IAutoMovieRig = {
 };
 
 const lock = (id: string, from: string, to: string, hinges: readonly string[], more: object = {}): IAutoMovieStagingStatement => ({
-  type: "lock", id, location: TRIAL_LOCATION, during: spanOf(atMoment(from), atMoment(to)),
+  type: "lock", id, during: spanOf(atMoment(from), atMoment(to)),
   coordinates: hinges.map((of) => ({ body: "crane", of, axis: "turn" })), ...more,
 });
 const time = (statements: readonly IAutoMovieStagingStatement[]): ITimed => timeStaging({

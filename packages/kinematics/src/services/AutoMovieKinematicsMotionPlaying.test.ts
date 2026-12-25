@@ -40,7 +40,7 @@ import { AutoMovieKinematicsTreeSweep } from "./AutoMovieKinematicsTreeSweep";
 
 /** A wheel of one hinge on an axle, or any other rig of one hinge. */
 const WHEEL_RIG: IAutoMovieRig = {
-  type: "rig", id: "wheel", location: { file: "rigs.ts", line: 5, column: 1 },
+  type: "rig", id: "wheel",
   materials: [{ id: "rubber", friction: 0.8, restitution: 0, compliance: 0, damping: 0 }],
   links: [{ id: "axle", mass: null, solids: [] }, { id: "wheel", mass: null, solids: [] }],
   joints: [{

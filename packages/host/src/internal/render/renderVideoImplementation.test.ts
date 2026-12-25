@@ -270,7 +270,7 @@ describe("published cut", () => {
           return {
             ...entry,
             trim: {
-              type: "seconds", location: entry.location,
+              type: "seconds",
               start: index === 0 ? 0 : 2, duration: index === 0 ? 0.6 : 0.4,
             },
           };

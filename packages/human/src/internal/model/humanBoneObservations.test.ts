@@ -35,7 +35,7 @@ test("a bare skeleton serves anatomical requests without surface work", () => {
   });
   const T = chain();
   const human = {
-    type: "human", id: "chains", location: { file: "chains.ts", line: 1, column: 1 }, bones: { T },
+    type: "human", id: "chains", bones: { T },
   } satisfies IAutoMovieHumanInput;
   const subject = { target: "human", id: human.id } as const;
   try {
@@ -77,7 +77,7 @@ test("a bare skeleton serves anatomical requests without surface work", () => {
     assert.ok(!compiler.model.product(subject, { type: "site", site: "sternum" }).success);
     assert.ok(!compiler.model.product(subject, { type: "polygonModules" }).success);
     const skin = compiler.model.product({
-      type: "skin", id: "skin", location: human.location, human, detail: "draw",
+      type: "skin", id: "skin", human, detail: "draw",
     }, { type: "skinPreparation" });
     assert.ok(!skin.success && skin.errors.some((error) => error.segments.includes("parameters")));
   } finally {
@@ -104,7 +104,7 @@ test("an ankle-relative heel follows the leg through a length edit", () => {
     for (const length of [0.125, 0.25]) {
       const T = chain().map((row) => row.joint === "leftUpperLeg" ? { ...row, length } : row);
       const human = {
-        type: "human", id: "heel", location: { file: "heel.ts", line: 1, column: 1 },
+        type: "human", id: "heel",
         bones: { T, sections: { leftFoot: { foot } } },
       } satisfies IAutoMovieHumanInput;
       const result = compiler.model.product(human, { type: "site", site: "heelLeft" });

@@ -3,7 +3,6 @@ import { describe, test } from "vitest";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { REACHER_HEIGHT } from "../../../internal/test/staging/REACHER_HEIGHT";
-import { STAGE_LOCATION as location } from "../../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
@@ -29,7 +28,7 @@ describe("Things that are thrown and caught", (): void => {
         placeBox({ id: "ball", half: { x: 0.03, y: 0.03, z: 0.03 }, mass: 0.1, at: { ...place(0.3), y: REACHER_HEIGHT + 0.03 } }),
       ],
       statements: [AutoMovieMotionJuggling.juggle({
-        id: "juggles", location, from: STAGE_START, prepares: 0.4, lasts: 0.3, stance: UNSTATED, before: [holds("one")], after: [holds("one")],
+        id: "juggles", from: STAGE_START, prepares: 0.4, lasts: 0.3, stance: UNSTATED, before: [holds("one")], after: [holds("one")],
         pattern: {
           places: [stays("one", 0.3), stays("other", -0.3)], period: { least: 1.2, most: 1.2 }, count: 2,
           touches: [{ ...holds("one"), from: 0, to: 0.25, sets: null }, { ...holds("other"), from: 0.5, to: 0.75, sets: null }],

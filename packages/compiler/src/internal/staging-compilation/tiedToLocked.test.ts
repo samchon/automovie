@@ -17,7 +17,7 @@ const CRANK: RigCoupling = { type: "rod", leader: 0, follower: 1, crank: 0.05, r
 
 /** A rig of three channels, the first of them from `least` to 30. */
 const rigOf = (couplings: readonly RigCoupling[], least: number): IAutoMovieResolvedRig => ({
-  rig: { type: "rig", id: "tied", location: { file: "tied.ts", line: 1, column: 1 }, links: [{ id: "base", mass: null, solids: [] }] },
+  rig: { type: "rig", id: "tied", links: [{ id: "base", mass: null, solids: [] }] },
   digest: "",
   links: [{ id: "base", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
   coordinates: ([[least, 30], [-Infinity, Infinity], [-Infinity, Infinity]] as const).map(([from, most]): IAutoMovieResolvedCoordinate => ({

@@ -3,7 +3,6 @@ import { describe, test } from "vitest";
 
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
-import { STAGE_LOCATION as location } from "../../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
@@ -23,7 +22,7 @@ const table: IAutoMovieStagingBody = placeBox({ id: "table", half: { x: 0.4, y: 
 
 /** A handle that goes with a sledge along X and carries a lever of 0.1 m. */
 const TOOL: IAutoMovieRig = {
-  type: "rig", id: "tool", location,
+  type: "rig", id: "tool",
   links: [{ id: "rail", mass: null, solids: [] }, ...["handle", "lever"].map((id) => ({ id, solids: [], mass: { mass: 0.3, centre: ORIGIN, moments: { x: 0.001, y: 0.001, z: 0.001 }, products: ORIGIN } }))],
   joints: [
     {
@@ -47,7 +46,7 @@ describe("Work with a tool that is held", (): void => {
     const played = playActs({
       seconds: 3, bodies: [arm, table],
       statements: [AutoMovieMotionHeldTool.write({
-        id: "writes", location, from: STAGE_START, tip, surface: onPart("table", "top"), hold: OPEN, stance: UNSTATED,
+        id: "writes", from: STAGE_START, tip, surface: onPart("table", "top"), hold: OPEN, stance: UNSTATED,
         first: { x: -0.1, z: 0, when: 0.8 }, further: [{ x: 0.1, z: 0, when: 0.6, corner: true }, { x: 0.1, z: -0.1, when: 0.4 }],
         lifts: { end: tip, target: worldAt(lifted), arrives: 0.5, stance: UNSTATED },
       })],
@@ -65,11 +64,11 @@ describe("Work with a tool that is held", (): void => {
     const played = playActs({
       seconds: 3.5,
       bodies: [arm, {
-        id: "tool", location, rig: TOOL, fixed: true,
+        id: "tool", rig: TOOL, fixed: true,
         start: { in: { type: "world" }, place: { position: { x: -0.1, y: 0.8, z: 0.5 }, rotation: STILL }, values: [{ of: "goes", value: 0 }, { of: "trigger", value: 0 }] },
       }],
       statements: [AutoMovieMotionHeldTool.workHeld({
-        id: "works", location, from: STAGE_START, position: { end: onPart("tool", "body"), target: worldAt({ x: 0.1, y: 0.8, z: 0.5 }), arrives: 0.8, stance: UNSTATED },
+        id: "works", from: STAGE_START, position: { end: onPart("tool", "body"), target: worldAt({ x: 0.1, y: 0.8, z: 0.5 }), arrives: 0.8, stance: UNSTATED },
         by: { a: tip, b: onPart("tool", "pad"), hold: OPEN, lead: 0 }, coordinate: { body: "tool", of: "trigger" },
         worked: 30, released: 0, pace: { type: "eased" }, meets: 0.6, squeezes: 0.3, dwell: 0.4, releases: 0.5, stance: UNSTATED,
       })],

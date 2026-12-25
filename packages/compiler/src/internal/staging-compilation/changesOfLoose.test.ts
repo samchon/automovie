@@ -3,7 +3,6 @@ import type { IAutoMovieFrameReference, IAutoMovieResolvedPieces, IAutoMovieRig,
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
@@ -66,10 +65,10 @@ function change(statements: readonly IAutoMovieStagingStatement[], rig: IAutoMov
   return changesOfLoose(timed, pieces, [{ body: 0, loose: [0] }]);
 }
 const cut = (along: IAutoMovieStagingChangeCut["along"], loose: string = "cloth"): IAutoMovieStagingStatement => ({
-  type: "cut", id: "cuts", location: TRIAL_LOCATION, during: spanOf(atMoment("1"), atMoment("3")), body: "loom", loose, along,
+  type: "cut", id: "cuts", during: spanOf(atMoment("1"), atMoment("3")), body: "loom", loose, along,
 });
 const shape = (id: string, from: string, to: string, height: number): IAutoMovieStagingStatement => ({
-  type: "shape", id, location: TRIAL_LOCATION, during: spanOf(atMoment(from), atMoment(to)), body: "loom", loose: "cloth", rest: Float64Array.of(0, height, 0, 1, 0, 0, 0, 0, 1),
+  type: "shape", id, during: spanOf(atMoment(from), atMoment(to)), body: "loom", loose: "cloth", rest: Float64Array.of(0, height, 0, 1, 0, 0, 0, 0, 1),
 });
 function placeAt(curve: IAutoMovieStagedCurve, second: number): readonly number[] {
   const values: Float64Array = new Float64Array(curve.width);

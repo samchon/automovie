@@ -4,7 +4,6 @@ import { describe, test } from "vitest";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { shifted } from "../../../internal/statement/shifted";
-import { STAGE_LOCATION as location } from "../../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
@@ -27,7 +26,7 @@ const BODIES = [
   placeBox({ id: "pad", half: SMALL, mass: null, at: { x: 5, y: 1, z: 5 } }),
 ];
 const BLOW = {
-  id: "hits", location, from: STAGE_START, end: onPart("arm", "tip"), target: worldAt(TARGET), speed: { along: { x: 0, y: 0, z: 1 }, value: 1, tolerance: 0.05 },
+  id: "hits", from: STAGE_START, end: onPart("arm", "tip"), target: worldAt(TARGET), speed: { along: { x: 0, y: 0, z: 1 }, value: 1, tolerance: 0.05 },
   windup: { type: "place", turn: { x: 0, y: 0.05, z: -0.25 } }, between: { a: { bodies: ["arm"], only: [{ body: "arm", part: "far" }] }, b: { bodies: ["pad"] } },
   law: { type: "pass" }, preparation: 0.6, delivery: 0.4, finish: 0.3, grips: [], holds: null, goes: null, raises: [], returns: [],
   bearings: [], balanced: [], root: null, named: [], free: [],
@@ -55,7 +54,7 @@ describe("Bodies that fight", (): void => {
       seconds: 0.4,
       bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), placeBox({ id: "opponent", half: SMALL, mass: 1, at: { x: 0, y: 0.9, z: 0.7 }, velocity: { x: 0.3, y: 1, z: 0 } })],
       statements: [AutoMovieMotionStriking.guard({
-        id: "guards", location, from: STAGE_START, arrives: { type: "instant", id: "guards/goes/set" }, lasts: 0.15, sways: [], looks: [], stance: UNSTATED,
+        id: "guards", from: STAGE_START, arrives: { type: "instant", id: "guards/goes/set" }, lasts: 0.15, sways: [], looks: [], stance: UNSTATED,
         goes: { beats: [{ name: "set", arrives: 0.25, sets: null, turns: null, root: null, named: [], joints: [], free: [] }], contacts: [], balanced: [] },
         raises: [{ end: onPart("arm", "tip"), target: place, arrives: { type: "instant", id: "guards/goes/set" }, stance: UNSTATED }],
       })],
@@ -74,7 +73,7 @@ describe("Bodies that fight", (): void => {
       statements: [
         AutoMovieMotionStriking.blow(BLOW),
         AutoMovieMotionStriking.defend({
-          id: "defends", location, from: STAGE_START, reads: 0.3, goes: null, arrives: 0.4, contact: { type: "instant", id: "hits/contact" }, lasts: 0.2, stance: UNSTATED,
+          id: "defends", from: STAGE_START, reads: 0.3, goes: null, arrives: 0.4, contact: { type: "instant", id: "hits/contact" }, lasts: 0.2, stance: UNSTATED,
           answers: [{ end: onPart("other", "tip"), target: worldAt(UP), stance: UNSTATED }],
           returns: [{ end: onPart("other", "tip"), target: worldAt(start), arrives: 0.5, stance: UNSTATED }],
         }),
@@ -87,12 +86,12 @@ describe("Bodies that fight", (): void => {
   });
 
   test("blows of an exchange follow the contact before, and each answer reads its own blow", (): void => {
-    const { id: _, location: __, from: ___, ...blow } = BLOW;
+    const { id: _, from: __, ...blow } = BLOW;
     const start: IAutoMovieVector3 = { ...START, x: START.x + ASIDE.x };
     const played = playActs({
       seconds: 3.4, bodies: BODIES,
       statements: [AutoMovieMotionStriking.exchange({
-        id: "trade", location, from: STAGE_START, blows: [
+        id: "trade", from: STAGE_START, blows: [
           { when: 0.1, blow, answers: [] },
           {
             when: 0.5, blow, answers: [{

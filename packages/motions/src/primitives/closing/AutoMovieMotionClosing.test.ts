@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { ORIGIN } from "../../internal/statement/ORIGIN";
-import { STAGE_LOCATION as location } from "../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
@@ -18,7 +17,7 @@ const SIDES = [{ id: "left", sign: 1 }, { id: "right", sign: -1 }] as const;
 
 /** Two jaws that slide toward each other. The value of each is the distance of its face from the middle. */
 const VICE: IAutoMovieRig = {
-  type: "rig", id: "vice", location,
+  type: "rig", id: "vice",
   links: [{ id: "bed", mass: null, solids: [] }, ...SIDES.map(({ id, sign }): IAutoMovieRigLink => ({
     id: `${id}Jaw`, mass: { mass: 0.2, centre: ORIGIN, moments: { x: 1e-4, y: 1e-4, z: 1e-4 }, products: ORIGIN },
     solids: [{ kind: "box", id: `${id}Hull`, material: "steel", halfExtents: { x: 0.01, y: 0.03, z: 0.03 }, transform: { position: { x: 0.01 * sign, y: 0, z: 0 }, rotation: STILL } }],
@@ -39,11 +38,11 @@ describe("Members that close and members that stand between others", (): void =>
     const played = playActs({
       seconds: 2,
       bodies: [
-        { id: "vice", location, rig: VICE, fixed: true, start: { in: { type: "world" }, place: { position: ORIGIN, rotation: STILL } } },
+        { id: "vice", rig: VICE, fixed: true, start: { in: { type: "world" }, place: { position: ORIGIN, rotation: STILL } } },
         placeBox({ id: "block", half: { x: half, y: 0.05, z: 0.05 }, mass: null, at: ORIGIN }),
       ],
       statements: [AutoMovieMotionClosing.close({
-        id: "grips", location, from: STAGE_START, on: { bodies: ["block"] }, arrives: 0.4, closes: 0.6, depth: 0.001, lasts: null,
+        id: "grips", from: STAGE_START, on: { bodies: ["block"] }, arrives: 0.4, closes: 0.6, depth: 0.001, lasts: null,
         opens: [{ coordinate: { body: "vice", of: "left" }, value: 0.09, spread: 0.001 }, { coordinate: { body: "vice", of: "right" }, value: 0.07, spread: 0.001 }],
         members: [member("left", 0), member("right", 0.2)], parts,
       })],
@@ -62,11 +61,11 @@ describe("Members that close and members that stand between others", (): void =>
     const played = playActs({
       seconds: 2.5,
       bodies: [
-        { id: "vice", location, rig: VICE, fixed: true, start: { in: { type: "world" }, place: { position: ORIGIN, rotation: STILL } } },
+        { id: "vice", rig: VICE, fixed: true, start: { in: { type: "world" }, place: { position: ORIGIN, rotation: STILL } } },
         placeBox({ id: "block", half: { x: half, y: 0.05, z: 0.05 }, mass: null, at: ORIGIN }),
       ],
       statements: [AutoMovieMotionClosing.close({
-        id: "grips", location, from: { ...STAGE_START, offset: 0.2 }, on: { bodies: ["block"] }, arrives: 0.3, closes: 0.5, depth: 0.001, lasts: 1,
+        id: "grips", from: { ...STAGE_START, offset: 0.2 }, on: { bodies: ["block"] }, arrives: 0.3, closes: 0.5, depth: 0.001, lasts: 1,
         opens: [{ coordinate: { body: "vice", of: "left" }, value: 0.09, spread: 0.001 }, { coordinate: { body: "vice", of: "right" }, value: 0.07, spread: 0.001 }],
         members: [member("left", 0), member("right", 0.2)],
         parts: {
@@ -90,7 +89,7 @@ describe("Members that close and members that stand between others", (): void =>
     const played = playActs({
       seconds: 2, gravity: 0, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), post("one", -0.05), post("two", 0.15)],
       statements: [AutoMovieMotionClosing.thread({
-        id: "threads", location, from: STAGE_START, arrives: 1, lasts: null,
+        id: "threads", from: STAGE_START, arrives: 1, lasts: null,
         members: [{
           frame: onPart("arm", "tip"), gap: [onPart("one", "middle"), onPart("two", "middle")], by: ["turn", "lift", "bend"].map((of) => ({ body: "arm", of })),
           // The turns are absent, which leaves them open.

@@ -15,7 +15,6 @@ import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { placeGround } from "../test/trial/placeGround";
 import { spanOf } from "../test/trial/spanOf";
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { turnBy } from "../test/trial/turnBy";
@@ -37,7 +36,7 @@ const createMastRig = (): IAutoMovieRig => {
       id, from: { x: 0, y: from, z: 0 }, to: { x: 0, y: to, z: 0 }, radius: 0.05, material: "surface", mass, centre: 0.5, gyration: 0.3,
     });
   return {
-    type: "rig", id: "mast", location: TRIAL_LOCATION,
+    type: "rig", id: "mast",
     materials: [{ id: "surface", friction: 0.6, restitution: 0, compliance: 0, damping: 0 }],
     links: [bar("trunk", 0, 0.6, 1), bar("foot", -0.1, 0, 1), bar("weight", 0.1, 0.3, 8)],
     joints: [

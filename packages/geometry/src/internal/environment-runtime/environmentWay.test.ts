@@ -10,8 +10,7 @@ import type { IEnvironmentState } from "./IEnvironmentState";
 import { environmentLayout } from "./environmentLayout";
 import { placedModelPath } from "./placedModelPath";
 
-const DECK = { type: "reference", target: "model", id: "deck",
-  location: { file: "environmentWay.test.ts", line: 1, column: 1 } } as const;
+const DECK = { type: "reference", target: "model", id: "deck" } as const;
 const REST = { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } };
 
 /** A deck of 4 m by 2 m that a hinge at its near end raises, between two grounds 4 m apart. */

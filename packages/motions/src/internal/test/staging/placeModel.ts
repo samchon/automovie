@@ -3,7 +3,6 @@ import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type { IAutoMovieModelDeclaration, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IPlacedModel } from "./IPlacedModel";
-import { STAGE_LOCATION } from "./STAGE_LOCATION";
 import { assure } from "./assure";
 import { turnedBy } from "../../statement/turnedBy";
 
@@ -32,7 +31,7 @@ export function placeModel(props: {
   return {
     declaration, height: root.position.y,
     body: {
-      id, location: STAGE_LOCATION, rig: { type: "reference", target: "model", id, location: STAGE_LOCATION },
+      id, rig: { type: "reference", target: "model", id },
       start: { in: { type: "world" }, place: AutoMovieGeometryRigidTransform.prepareCompose({ position: at, rotation: turnedBy("y", facing) })(root) },
       ...(fixed ? { fixed } : {}),
     },

@@ -53,7 +53,7 @@ function joint(id: string, parent: string, position: IAutoMovieVector3, motion: 
 }
 function rigOf(links: readonly IAutoMovieRigLink[], joints: readonly IAutoMovieRigJoint[], couplings: readonly IAutoMovieRigCoupling[] = [], sites: readonly IAutoMovieRigSite[] = []): IAutoMovieRig {
   return {
-    type: "rig", id: "asked", location: { file: "asked.ts", line: 1, column: 1 },
+    type: "rig", id: "asked",
     materials: [{ id: "any", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
     links, joints, couplings, sites,
   };

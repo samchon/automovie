@@ -26,7 +26,7 @@ describe("modelRigSolids", (): void => {
         positions: Float64Array.from(tetrahedron), indices: Uint32Array.of(0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3) },
     ];
     const admitted = AutoMovieKinematicsRigAdmission.admit({ rig: {
-      type: "rig", id: "arm", location: { file: "rigs.ts", line: 1, column: 1 },
+      type: "rig", id: "arm",
       links: [{ id: "post", mass: null, solids: [] }, { id: "arm", mass: null, solids }],
       joints: [{ id: "arm", parent: "post", child: "arm", frame: at(0, 2, 0),
         motion: { type: "axes", axes: [{ id: "swing", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: null, rest: 0 }] } }],
@@ -62,7 +62,7 @@ describe("modelRigSolids", (): void => {
 
   test("leaves out a solid without a face, and names it", (): void => {
     const admitted = AutoMovieKinematicsRigAdmission.admit({ rig: {
-      type: "rig", id: "sheet", location: { file: "rigs.ts", line: 1, column: 1 }, joints: [], materials: [{ id: "wood" }],
+      type: "rig", id: "sheet", joints: [], materials: [{ id: "wood" }],
       links: [{ id: "sheet", mass: null, solids: [{ kind: "mesh", id: "empty", material: "wood", transform: at(0, 0, 0),
         closed: false, positions: new Float64Array(9), indices: new Uint32Array(0) }] }],
     } });

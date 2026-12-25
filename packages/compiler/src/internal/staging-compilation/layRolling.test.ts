@@ -3,7 +3,6 @@ import type { IAutoMovieDirections, IAutoMovieResolvedPieces, IAutoMovieStagedCu
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
@@ -38,7 +37,7 @@ const time = (rolls: boolean): ITimed => timeStaging({
       root: { in: TRIAL_WORLD, keys: [0, 2].map((z, index) => ({ at: atMoment(index === 0 ? "begin" : "end"), place: { position: { x: 0, y: RADIUS, z }, rotation: TRIAL_ORIGIN.rotation } })) },
     }),
     ...(rolls ? [{
-      type: "relation" as const, id: "rolls", location: TRIAL_LOCATION, during: spanOf(atMoment("begin"), atMoment("half")),
+      type: "relation" as const, id: "rolls", during: spanOf(atMoment("begin"), atMoment("half")),
       a: onBody("ground", "floor"), b: onBody("cart", "rearTread"), meet: "surfaces" as const, hold: FREE,
     }] : []),
   ],

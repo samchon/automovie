@@ -31,7 +31,7 @@ describe("Cords that meet each other and that rebound", (): void => {
         rest: Float64Array.from(points.flat()), fixed: fixed.length > 0 ? [{ link: "root", points: Uint32Array.from(fixed) }] : [], ...more,
       };
       const rig: IAutoMovieResolvedRig = {
-        rig: { type: "rig", id: "one", location: { file: "laps.ts", line: 1, column: 1 }, links: [{ id: "root", mass: null, solids: [] }], materials: [{ id: "hemp", friction: 0.4, restitution: 0 }], loose: [cord] },
+        rig: { type: "rig", id: "one", links: [{ id: "root", mass: null, solids: [] }], materials: [{ id: "hemp", friction: 0.4, restitution: 0 }], loose: [cord] },
         digest: "one", links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
         coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null,
       };

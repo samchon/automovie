@@ -31,7 +31,7 @@ export function stageOne(
     bodies: [{
       id: "body",
       rig: acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: {
-        type: "rig", id: "body", location: { file: "rigs.ts", line: 1, column: 1 }, ...rig,
+        type: "rig", id: "body", ...rig,
         links: links.map((id) => ({ id, mass: null, solids: [] })),
       } })),
       exists: [life], loose: [],

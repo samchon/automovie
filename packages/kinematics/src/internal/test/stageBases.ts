@@ -47,7 +47,6 @@ export interface IPlainWish extends Pick<IAutoMovieStagingValue, "of" | "axis"> 
 }
 
 const still: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
-const location = { file: "plain.ts", line: 1, column: 1 };
 
 /**
  * State bodies and bases on them as they are after the reading of a staging, with seconds
@@ -85,7 +84,7 @@ export function stageBases(
     const at = { type: "instant" as const, id: "plain" };
     const ends: readonly [number, number] = [moment(from), moment(to)];
     return {
-      address: { path: [`base-${index}`], passes: [] }, location, from: ends[0], to: ends[1], cuts: new Int32Array(0),
+      address: { path: [`base-${index}`], passes: [] }, from: ends[0], to: ends[1], cuts: new Int32Array(0),
       frames: root === undefined || frame === null ? [] : [frame],
       bodies: Int32Array.of(body), sets: [], statements: new Int32Array(0), rank: null,
       moments: Int32Array.from([...ends, ...keys.map(([second]) => moment(second)), ...(root ?? []).map(([second]) => moment(second))]),
@@ -95,7 +94,7 @@ export function stageBases(
         ...(correction?.costs ?? []).map((one) => use(body, one.coordinate)),
       ],
       statement: {
-        type: "base", id: `base-${index}`, location, body: `body-${body}`, during: { type: "interval", from: at, to: at },
+        type: "base", id: `base-${index}`, body: `body-${body}`, during: { type: "interval", from: at, to: at },
         keys: keys.map(([, values]) => ({ at, values: [...values] })), pace,
         ...(root === undefined ? {} : { root: { ...(frame === null ? {} : { in: { type: "world" } }), keys: root.map(([, one]) => ({ at, place: one })) } }),
         ...(ramp === undefined ? {} : { ramp }), ...(correction === undefined ? {} : { correction }),
@@ -107,11 +106,11 @@ export function stageBases(
     const begin: number = moment(from);
     const ends: readonly number[] = to === undefined ? [begin, begin] : [begin, moment(to)];
     return {
-      address: { path: [`wish-${index}`], passes: [] }, location, from: ends[0], to: ends[1], cuts: new Int32Array(0), frames: [],
+      address: { path: [`wish-${index}`], passes: [] }, from: ends[0], to: ends[1], cuts: new Int32Array(0), frames: [],
       bodies: new Int32Array(0), sets: [], statements: new Int32Array(0), rank: 1000 + index, moments: Int32Array.from(new Set(ends)),
       coordinates: [use(body, { of, ...(axis === undefined ? {} : { axis }) })],
       statement: {
-        type: "goal", id: `wish-${index}`, location, when: to === undefined ? { type: "moment", at } : { type: "interval", from: at, to: at },
+        type: "goal", id: `wish-${index}`, when: to === undefined ? { type: "moment", at } : { type: "interval", from: at, to: at },
         aim: {
           type: "measure", measure: { type: "coordinate", coordinate: { body: `body-${body}`, of, ...(axis === undefined ? {} : { axis }) } },
           within: { ...(least === undefined ? {} : { least }), ...(most === undefined ? {} : { most }) }, tolerance: 0.1,
@@ -136,9 +135,9 @@ export function stageBases(
   };
   const staging: IAutoMovieResolvedStaging = {
     staging: {
-      type: "staging", id: "plain", location, tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      type: "staging", id: "plain", tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
       gravity: { x: 0, y: -9.81, z: 0 }, clearance: null, statements: [],
-      bodies: rigs.map((rig, body) => ({ id: `body-${body}`, location, rig, start: { in: { type: "world" }, place: place(body), values: [...(starts[body] ?? [])] } })),
+      bodies: rigs.map((rig, body) => ({ id: `body-${body}`, rig, start: { in: { type: "world" }, place: place(body), values: [...(starts[body] ?? [])] } })),
     },
     moments: seconds.map((second) => ({ statement: null, side: "at", second, between: null, shift: 0 })),
     bodies: admitted.map((rig, body) => {

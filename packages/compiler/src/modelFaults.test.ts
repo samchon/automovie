@@ -5,7 +5,6 @@ import { test } from "vitest";
 import { AutoMovieCompiler } from "./index";
 import { box } from "./internal/test/box";
 
-const location = { file: "faults.ts", line: 1, column: 1 } as const;
 const identity = { x: 0, y: 0, z: 0, w: 1 };
 
 /** A box of 1 by 2 by 3 m beside a part whose model nobody declared. */
@@ -13,7 +12,7 @@ const broken: IAutoMovieModelDeclaration = {
   ...box(), id: "broken",
   parts: [
     { id: "shape", shape: { type: "box", width: 1, height: 2, depth: 3 } },
-    { id: "lost", shape: { type: "assembly", model: { type: "reference", target: "model", id: "nobody", location } } },
+    { id: "lost", shape: { type: "assembly", model: { type: "reference", target: "model", id: "nobody" } } },
   ],
 };
 
@@ -52,9 +51,9 @@ test("a model with a part that nobody declared is handed out without that part, 
 test("a faulty model is placed, and its errors reach the environment once", (): void => {
   const compiler = new AutoMovieCompiler();
   const stage: IAutoMovieEnvironmentDeclaration = {
-    type: "environment", id: "stage", location,
-    entries: [{ type: "place", id: "crate", location, place: { offset: { x: 5, y: 0, z: 0 } },
-      content: { type: "object", model: { type: "reference", target: "model", id: "broken", location } } }],
+    type: "environment", id: "stage",
+    entries: [{ type: "place", id: "crate", place: { offset: { x: 5, y: 0, z: 0 } },
+      content: { type: "object", model: { type: "reference", target: "model", id: "broken" } } }],
   };
   try {
     assert.ok(compiler.add(broken).success);
@@ -83,7 +82,7 @@ test("a faulty model is placed, and its errors reach the environment once", (): 
 test("a model whose carrier nobody declared stands in its own frame", (): void => {
   const compiler = new AutoMovieCompiler();
   const mounted: IAutoMovieModelDeclaration = { ...box(), attachment: {
-    wearer: { type: "reference", target: "model", id: "nobody", location }, target: "joint", id: "top",
+    wearer: { type: "reference", target: "model", id: "nobody" }, target: "joint", id: "top",
     frame: { translation: { x: 0, y: 7, z: 0 }, rotation: identity, scale: { x: 1, y: 1, z: 1 } },
   } };
   try {
@@ -110,7 +109,7 @@ test("a model takes its sizes from the named dimensions of the model that carrie
   const cover = (measure: string): IAutoMovieModelDeclaration => ({
     ...box(), id: "cover", draw: { family: "cover", units: { width: "m" }, wearer: { width: measure } },
     parts: [{ id: "shape", shape: { type: "box", width: { dimension: "width" }, height: 2, depth: 3 } }],
-    attachment: { wearer: { type: "reference", target: "model", id: "stand", location }, target: "site", id: "waist",
+    attachment: { wearer: { type: "reference", target: "model", id: "stand" }, target: "site", id: "waist",
       frame: { translation: { x: 0, y: 0, z: 0 }, rotation: identity, scale: { x: 1, y: 1, z: 1 } } },
   });
   try {

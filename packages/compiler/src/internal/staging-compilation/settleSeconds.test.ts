@@ -20,7 +20,6 @@ import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
@@ -50,7 +49,7 @@ const follow = (props: {
 }): IAutoMovieStaging => {
   const block = (id: string) => createBlockRig({ id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 2, sites: [] });
   const drive: IAutoMovieStagingStatement = {
-    type: "path", id: "drives", location: TRIAL_LOCATION, during: spanOf(atMoment("begin"), atMoment("end")), pace: { type: "eased" },
+    type: "path", id: "drives", during: spanOf(atMoment("begin"), atMoment("end")), pace: { type: "eased" },
     course: {
       type: "points", frame: onBody("cart"), in: TRIAL_WORLD, attitude: { type: "free" },
       points: [{ place: { x: 0, y: 0, z: props.apart } }, { place: { x: 0, y: 0, z: props.apart + 4 } }],
@@ -65,7 +64,7 @@ const follow = (props: {
     statements: [
       momentAt("begin", 0), momentAt("end", 4),
       {
-        type: "instant", id: "met", location: TRIAL_LOCATION,
+        type: "instant", id: "met",
         bounds: [{ after: atMoment("begin"), least: 0, prefers: { type: "reach", frame: onBody("box"), to: onBody("cart"), ...props.reach } }],
       },
       ...(props.drives ? [drive] : []),
@@ -84,7 +83,7 @@ const pull = (props: {
       id, from: { x: 0, y: 0, z: 0 }, to: { x: 0, y: 0, z: 0.3 }, radius: 0.05, material: "surface", mass: 1, centre: 0.5, gyration: 0.3,
     });
   const rig: IAutoMovieRig = {
-    type: "rig", id: "chest", location: TRIAL_LOCATION,
+    type: "rig", id: "chest",
     materials: [{ id: "surface", friction: 0.6, restitution: 0, compliance: 0, damping: 0 }],
     links: [bar("case"), bar("drawer")],
     joints: [{
@@ -101,7 +100,7 @@ const pull = (props: {
     statements: [
       momentAt("begin", 0), momentAt("end", 60),
       props.second === undefined
-        ? { type: "instant", id: "met", location: TRIAL_LOCATION, bounds: [{ after: atMoment("begin"), least: 0 }] }
+        ? { type: "instant", id: "met", bounds: [{ after: atMoment("begin"), least: 0 }] }
         : momentAt("met", props.second),
       {
         ...goalOnValue({ id: "opens", at: atMoment("met"), body: "chest", of: "rail", axis: "out", value: props.way, spread: 0 }),

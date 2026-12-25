@@ -76,7 +76,7 @@ test("declarations, pinned states and the peak of a request are counted apart", 
 test("a declaration that comes, goes and comes back is seen in its own entry alone", (): void => {
   const { db, names }: ReturnType<typeof observed> = observed();
   function place(id: string, seed?: number): IAutoMovieEnvironmentDeclaration {
-    return { type: "environment", id, location: sequence(id).location, ...(seed !== undefined && { seed }), entries: [] };
+    return { type: "environment", id, ...(seed !== undefined && { seed }), entries: [] };
   }
   const name: ReturnType<typeof query<number | string | undefined>> = query(db, "label", (context, id) => {
     const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieEnvironmentDeclaration> | undefined = context.member("environment", id);
@@ -237,10 +237,9 @@ test("a kind that the session has never heard of states what it is made of", ():
     ["meadow", { space: "orchard" }],
     ["fruit", {}],
   ]);
-  const location: IAutoMovieDeclaration["location"] = { file: "orchard.ts", line: 1, column: 1 };
-  const fruit = (id: string, color: string): object => ({ type: "fruit", id, location, color });
+  const fruit = (id: string, color: string): object => ({ type: "fruit", id, color });
   const root = (type: string, fields: object): IAutoMovieDeclaration =>
-    ({ type, id: "north", location, ...fields }) as object as IAutoMovieDeclaration;
+    ({ type, id: "north", ...fields }) as object as IAutoMovieDeclaration;
   function errorsOf(...nodes: readonly IAutoMovieDeclaration[]): readonly string[] {
     const result: ReturnType<IDatabase["submit"]> = createDatabase({}, kinds).submit("", nodes);
     return result.success ? [] : result.errors.map(({ kind }) => kind);
@@ -329,7 +328,7 @@ test("a row that is read by its id is followed, and one that is read by its slot
 test("what was read is tested in its order, and an equal answer ends an edit", (): void => {
   const { db, names }: ReturnType<typeof observed> = observed();
   const env: IAutoMovieEnvironmentDeclaration = {
-    type: "environment", id: "set", seed: 1, entries: [], location: sequence("set").location,
+    type: "environment", id: "set", seed: 1, entries: [],
   };
   db.submit("", [env, sequence("a", "1")]);
   const number: ReturnType<typeof query<number>> = query(db, "number", (context, id) => Number(nameOf(context, id)));

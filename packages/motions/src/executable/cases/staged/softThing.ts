@@ -1,6 +1,5 @@
 import type { IAutoMovieFrameReference, IAutoMovieRig, IAutoMovieRigLooseMatter, IAutoMovieRigSite, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 
-import { STAGE_LOCATION } from "../../../internal/test/staging/STAGE_LOCATION";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { softMatter } from "./softMatter";
@@ -210,8 +209,8 @@ function passed(places: NonNullable<softThing.ICord["begins"]>, share: number): 
 /** A body of loose matter alone. The link in whose frame it lies weighs nothing. */
 function free({ id, matter }: INamed, from: IAutoMovieFrameReference, at: IAutoMovieVector3, loose: NonNullable<IAutoMovieRig["loose"]>, sites: readonly IAutoMovieRigSite[]): IAutoMovieStagingBody {
   return {
-    id, location: STAGE_LOCATION, start: { in: from, place: { position: at, rotation: turnedBy("y", 0) } },
-    rig: { type: "rig", id, location: STAGE_LOCATION, links: [{ id: ROOT, mass: WEIGHTLESS, solids: [] }], sites, materials: [surfaceOf({ id, matter })], loose },
+    id, start: { in: from, place: { position: at, rotation: turnedBy("y", 0) } },
+    rig: { type: "rig", id, links: [{ id: ROOT, mass: WEIGHTLESS, solids: [] }], sites, materials: [surfaceOf({ id, matter })], loose },
   };
 }
 

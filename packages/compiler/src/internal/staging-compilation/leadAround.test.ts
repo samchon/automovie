@@ -9,7 +9,6 @@ import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { withTimed } from "../test/trial/withTimed";
@@ -25,7 +24,7 @@ const GAP: number = 0.02;
 
 /** A pad that slides along Z and across it below a beam without a solid. */
 const GANTRY: IAutoMovieRig = {
-  type: "rig", id: "gantry", location: TRIAL_LOCATION, materials: [{ id: "surface", friction: 0.6, restitution: 0, compliance: 0, damping: 0 }],
+  type: "rig", id: "gantry", materials: [{ id: "surface", friction: 0.6, restitution: 0, compliance: 0, damping: 0 }],
   links: [
     { id: "beam", mass: null, solids: [] },
     { id: "pad", mass: null, solids: [{ kind: "box", id: "padSolid", material: "surface", halfExtents: HALF, transform: TRIAL_ORIGIN }] },
@@ -44,7 +43,7 @@ const GANTRY: IAutoMovieRig = {
 };
 
 const CLEAR: IAutoMovieStagingStatement = {
-  type: "meeting", id: "apart", location: TRIAL_LOCATION, during: spanOf(atMoment("begin"), atMoment("end")),
+  type: "meeting", id: "apart", during: spanOf(atMoment("begin"), atMoment("end")),
   a: { bodies: ["gantry"] }, b: { bodies: ["post"] }, law: { type: "clear" },
 };
 

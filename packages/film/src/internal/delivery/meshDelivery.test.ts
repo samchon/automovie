@@ -72,7 +72,7 @@ test("says which link of the meshes leads nowhere, and delivers the rest", (): v
 test("a rigged model at rest hangs its parts on its joints", (): void => {
   const place = (x: number) => ({ position: { x, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } });
   const model = { id: "robot", materials: [red], rig: { root: place(1), rig: {
-    type: "rig", id: "robot", location: { file: "rigs.ts", line: 1, column: 1 },
+    type: "rig", id: "robot",
     links: ["hips", "spine"].map((id) => ({ id, mass: null, solids: [] })),
     joints: [{ id: "waist", parent: "hips", child: "spine", frame: place(2), motion: { type: "axes", axes: [] } }],
   } }, parts: [{ id: "plate", name: null, geometry: { type: "mesh", mesh }, material: "red", attachedBone: "spine", transform: null }],

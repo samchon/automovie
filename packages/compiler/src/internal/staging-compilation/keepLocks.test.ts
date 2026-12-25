@@ -9,7 +9,6 @@ import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { withTimed } from "../test/trial/withTimed";
 import type { IMovement } from "./IMovement";
@@ -24,7 +23,7 @@ import { solveSecond } from "./solveSecond";
 
 const { angle } = TRIAL_SETTING.tolerance;
 const LOCK: IAutoMovieStagingStatement = {
-  type: "lock", id: "jams", location: TRIAL_LOCATION, during: spanOf(atMoment("half"), atMoment("late")),
+  type: "lock", id: "jams", during: spanOf(atMoment("half"), atMoment("late")),
   coordinates: [{ body: "arm", of: "h0", axis: "turn" }],
 };
 

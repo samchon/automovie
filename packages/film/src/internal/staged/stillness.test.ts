@@ -13,7 +13,7 @@ const UNTURNED: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rot
 /** A thin rod of 2 m and 3 kg along x whose origin is one end. */
 function rod(known: boolean): IAutoMovieResolvedRig {
   const rig: ReturnType<typeof AutoMovieKinematicsRigAdmission.admit> = AutoMovieKinematicsRigAdmission.admit({ rig: {
-    type: "rig", id: "rod", location: { file: "rigs.ts", line: 1, column: 1 }, materials: [],
+    type: "rig", id: "rod", materials: [],
     links: [{ id: "rod", solids: [], mass: known ? {
       mass: 3, centre: { x: 1, y: 0, z: 0 }, moments: { x: 0, y: 1, z: 1 }, products: { x: 0, y: 0, z: 0 },
     } : null }],

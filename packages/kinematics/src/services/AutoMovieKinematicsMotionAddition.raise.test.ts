@@ -15,13 +15,12 @@ import { stateBodies } from "../internal/test/stateBodies";
 import { AutoMovieKinematicsMotionAddition } from "./AutoMovieKinematicsMotionAddition";
 
 describe("Additions on frames over a finished movement", (): void => {
-  const location = { file: "raised.ts", line: 1, column: 1 };
   const END: number = 4;
   const LINKS: number = 4;
   /** A chain of four links that stands bent, with an addition that lifts its tip. */
   const build = (fixed: boolean): stateBodies.IStated => {
     const sways: IAutoMovieStagingAddition = {
-      type: "addition", id: "sways", location, ramp: 0, law: { type: "wave", period: END, sines: [{ amplitude: 1, phase: 0 }] },
+      type: "addition", id: "sways", ramp: 0, law: { type: "wave", period: END, sines: [{ amplitude: 1, phase: 0 }] },
       during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
       on: [{ type: "frame", frame: { type: "body", body: "chain", frame: "tip" }, in: { type: "world" }, move: { x: 0, y: 1, z: 0 } }],
     };

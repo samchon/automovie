@@ -20,7 +20,7 @@ import { readSparseMorphUniforms } from "./readSparseMorphUniforms";
 /** A rig of one link, which carries the whole skin. */
 const RIG: IAutoMovieSkinRig = {
   rig: {
-    type: "rig", id: "rig", location: { file: "rig.ts", line: 1, column: 1 }, joints: [],
+    type: "rig", id: "rig", joints: [],
     links: [{ id: "hips", mass: null, solids: [] }],
   },
   root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },

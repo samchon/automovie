@@ -41,13 +41,12 @@ function width(model: IAutoMovieCompilerModel): number {
 }
 
 function stage(): IAutoMovieEnvironmentDeclaration {
-  const location: IAutoMovieEnvironmentDeclaration["location"] = { file: "stage.ts", line: 1, column: 1 };
   return {
-    type: "environment", id: "stage", location,
+    type: "environment", id: "stage",
     entries: [{
-      type: "place", id: "crate", location,
+      type: "place", id: "crate",
       place: { offset: { x: 5, y: 0, z: 0 } },
-      content: { type: "object", model: { type: "reference", target: "model", id: "box", location } },
+      content: { type: "object", model: { type: "reference", target: "model", id: "box" } },
     }],
   };
 }
@@ -254,16 +253,17 @@ test("reject detached data and symbols at their source without replacing the acc
   assert.ok(compiler.add(box()).success);
   const data: Uint8Array = new Uint8Array(4);
   structuredClone(data, { transfer: [data.buffer] });
+  const location: IAutoMovieCompilerLocation = { file: "box.ts", line: 4, column: 1 };
   const next: ReturnType<typeof box> & { payload: unknown[] } = {
-    ...box(2), payload: [data, data.buffer, Symbol("value"), (): number => 3],
+    ...box(2), location, payload: [data, data.buffer, Symbol("value"), (): number => 3],
   };
   const result: ReturnType<typeof compiler.update> = compiler.update(next);
   assert.ok(!result.success);
   assert.deepEqual(result.errors.map((error) => [error.kind, error.path, error.sources]), [
-    ["unsupported", "$.update[0].payload[0]", [next.location]],
-    ["unsupported", "$.update[0].payload[1]", [next.location]],
-    ["unsupported", "$.update[0].payload[2]", [next.location]],
-    ["function", "$.update[0].payload[3]", [next.location]],
+    ["unsupported", "$.update[0].payload[0]", [location]],
+    ["unsupported", "$.update[0].payload[1]", [location]],
+    ["unsupported", "$.update[0].payload[2]", [location]],
+    ["function", "$.update[0].payload[3]", [location]],
   ]);
   assert.equal(width(compiler.model), 1);
   compiler.close();
@@ -272,12 +272,13 @@ test("reject detached data and symbols at their source without replacing the acc
 test("inline admission refuses symbols before content encoding", async (): Promise<void> => {
   const sdk: typeof import("./index") = await import("./index");
   const compiler: AutoMovieCompiler = new sdk.AutoMovieCompiler();
-  const input: ReturnType<typeof box> & { payload: symbol } = { ...box(), payload: Symbol() };
+  const location: IAutoMovieCompilerLocation = { file: "box.ts", line: 4, column: 1 };
+  const input: ReturnType<typeof box> & { payload: symbol } = { ...box(), location, payload: Symbol() };
   const result: ReturnType<IAutoMovieCompilerModel["product"]> =
     compiler.model.product(input, { type: "restExtent" });
   assert.ok(!result.success);
   assert.equal(result.errors[0].kind, "unsupported");
-  assert.deepEqual(result.errors[0].sources, [input.location]);
+  assert.deepEqual(result.errors[0].sources, [location]);
   compiler.close();
 });
 

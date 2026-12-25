@@ -53,7 +53,7 @@ test("a contact that never came says what its relation missed, and a subject wit
   const motion: Pick<IAutoMovieStagedMotion, "bodies" | "events" | "relations"> =
     { bodies: [], relations: [relation("stand", 0, 1)], events: [] };
   const report: NonNullable<Parameters<typeof declaredContact>[1]> = { statements: [{
-    statement: { path: ["stand"], passes: [] }, location: { file: "a.ts", line: 1, column: 1 }, unread: [], assumed: [], removed: null,
+    statement: { path: ["stand"], passes: [] }, unread: [], assumed: [], removed: null,
     answers: [{ interval: { start: 0, end: 0 }, part: null, worst: 0, outcome: { type: "nearest", remains: { value: 0.3, unit: "m" }, against: [] } }],
   }] };
   const missed: ReturnType<typeof declaredContact> = declaredContact(motion, report, [cup, table], 2, { start: 1, end: 3 });
@@ -124,7 +124,7 @@ test("a cloth that meets the world closes with the speed of its nearest point an
 
 test("the solid nearest to a touch is found wherever its link stands", (): void => {
   const declared: IAutoMovieRig = {
-    type: "rig", id: "boot", location: { file: "rigs.ts", line: 1, column: 1 }, materials: [{ id: "rubber" }, { id: "leather" }],
+    type: "rig", id: "boot", materials: [{ id: "rubber" }, { id: "leather" }],
     links: [
       { id: "shaft", mass: null, solids: [{ kind: "sphere", id: "top", material: "leather", radius: 0.1, transform: frame(0, 0, 0) }] },
       { id: "sole", mass: null, solids: [{ kind: "sphere", id: "bottom", material: "rubber", radius: 0.1, transform: frame(0, 0, 0.2) }] },

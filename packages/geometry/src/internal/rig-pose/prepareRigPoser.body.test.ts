@@ -42,7 +42,7 @@ function poserOf(
 ): IRigPoser {
   return prepareRigPoser({
     rig: {
-      type: "rig", id: "body", location: { file: "body.ts", line: 1, column: 1 }, joints,
+      type: "rig", id: "body", joints,
       links: ["ground", ...joints.map(({ child }) => child)].map((id) => ({ id, mass: null, solids: [] })),
       ...(channels && { channels }), ...(couplings && { couplings }),
     },

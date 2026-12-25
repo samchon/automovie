@@ -10,8 +10,7 @@ import { environmentLayout } from "./environmentLayout";
 import { openingFill } from "./openingFill";
 import { placedModelPath } from "./placedModelPath";
 
-const DOOR = { type: "reference", target: "model", id: "door",
-  location: { file: "openingFill.test.ts", line: 1, column: 1 } } as const;
+const DOOR = { type: "reference", target: "model", id: "door" } as const;
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 
 function box(id: string, size: readonly [number, number, number], at: readonly [number, number, number]): IAutoMovieModelPart {

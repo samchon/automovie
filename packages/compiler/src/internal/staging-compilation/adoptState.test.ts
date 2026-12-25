@@ -20,7 +20,7 @@ const NOTHING: IAutoMovieRigMass = { mass: 0, centre: { x: 0, y: 0, z: 0 }, mome
 
 /** A clock whose hands follow its weight. */
 const CLOCK: IAutoMovieRig = {
-  type: "rig", id: "clock", location: { file: "clock.ts", line: 1, column: 1 },
+  type: "rig", id: "clock",
   links: ["case", "hour", "minute", "weight"].map((id) => ({ id, mass: id === "weight" ? { ...NOTHING, mass: 2 } : NOTHING, solids: [] })),
   joints: ["hour", "minute", "weight"].map((id, i) => ({
     id, parent: "case", child: id, frame: { position: { x: i, y: 1, z: 0 }, rotation: UPRIGHT },

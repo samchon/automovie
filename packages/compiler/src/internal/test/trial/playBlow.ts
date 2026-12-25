@@ -9,7 +9,6 @@ import type {
 
 import type { ITimed } from "../../staging-compilation/ITimed";
 import { standCurve } from "../../staging-compilation/standCurve";
-import { TRIAL_LOCATION } from "./TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "./TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "./TRIAL_SETTING";
 import { atMoment } from "./atMoment";
@@ -64,7 +63,7 @@ export function playBlow<Value>(
       momentAt("begin", 0), momentAt("hit", 1), momentAt("lands", 2),
       { ...goal, aim: { ...goal.aim, in: onBody("block", site) } as typeof goal.aim },
       ...(law === undefined ? [] : [{
-        type: "meeting" as const, id: "meets", location: TRIAL_LOCATION, during: spanOf(atMoment("begin")), a: { bodies: ["hand"] }, b: { bodies: ["block"] }, law,
+        type: "meeting" as const, id: "meets", during: spanOf(atMoment("begin")), a: { bodies: ["hand"] }, b: { bodies: ["block"] }, law,
       }]),
       ...more,
     ],

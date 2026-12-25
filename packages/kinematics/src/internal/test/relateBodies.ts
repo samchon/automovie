@@ -7,7 +7,6 @@ import type {
   IAutoMovieResolvedStaging,
   IAutoMovieResolvedStatement,
   IAutoMovieRig,
-  IAutoMovieStaging,
   IAutoMovieStagingAddress,
   IAutoMovieStagingRelation,
 } from "@automovie/interface";
@@ -24,7 +23,6 @@ import { acceptStaged } from "./acceptStaged";
  * phases are cut wherever a relation or a body begins or ends.
  */
 export function relateBodies(props: relateBodies.IProps): relateBodies.IRelated {
-  const location: IAutoMovieStaging["location"] = { file: "related.ts", line: 1, column: 1 };
   const moments: IAutoMovieResolvedMoment[] = [];
   const seconds: number[] = [];
   const add = (statement: IAutoMovieStagingAddress | null, side: IAutoMovieResolvedMoment["side"], second: number): number => {
@@ -35,7 +33,7 @@ export function relateBodies(props: relateBodies.IProps): relateBodies.IRelated 
   add(null, "begin", start);
   add(null, "end", props.end);
   const plain = (address: IAutoMovieStagingAddress): Omit<IAutoMovieResolvedStatement, "statement" | "from" | "to" | "frames"> => ({
-    address, location, cuts: new Int32Array(0), bodies: new Int32Array(0), sets: [], statements: new Int32Array(0),
+    address, cuts: new Int32Array(0), bodies: new Int32Array(0), sets: [], statements: new Int32Array(0),
     moments: new Int32Array(0), coordinates: [], rank: null,
   });
   const relations: readonly IAutoMovieResolvedStatement[] = props.relations.map((one) => {
@@ -45,7 +43,7 @@ export function relateBodies(props: relateBodies.IProps): relateBodies.IRelated 
       ...plain(address), rank: 100, from, to, frames: [one.a, one.b],
       ...(one.leadSeconds ? { moments: Int32Array.from([from, to, ...one.leadSeconds.map((second) => add(null, "at", second))]) } : {}),
       statement: {
-        type: "relation", id: one.id, location, meet: one.meet ?? "frames", a: { type: "world" }, b: { type: "world" },
+        type: "relation", id: one.id, meet: one.meet ?? "frames", a: { type: "world" }, b: { type: "world" },
         during: { type: "interval", from: { type: "edge", statement: one.id, side: "begin" }, to: null },
         ...(one.lead === undefined ? {} : { lead: one.lead }),
       },
@@ -54,14 +52,14 @@ export function relateBodies(props: relateBodies.IProps): relateBodies.IRelated 
   const instants: readonly IAutoMovieResolvedStatement[] = Object.entries(props.instants ?? {}).map(([id, second]) => {
     const address: IAutoMovieStagingAddress = { path: [id], passes: [] };
     const at: number = add(address, "at", second);
-    return { ...plain(address), from: at, to: at, frames: [], statement: { type: "instant", id, location } };
+    return { ...plain(address), from: at, to: at, frames: [], statement: { type: "instant", id } };
   });
   const changes: readonly IAutoMovieResolvedStatement[] = (props.changes ?? []).map(({ id, second, bodies }) => {
     const address: IAutoMovieStagingAddress = { path: [id], passes: [] };
     const at: number = add(address, "at", second);
     return {
       ...plain(address), bodies: Int32Array.from(bodies), from: at, to: at, frames: [],
-      statement: { type: "replace", id, location, at: { type: "instant", id }, ends: [], begins: [] },
+      statement: { type: "replace", id, at: { type: "instant", id }, ends: [], begins: [] },
     };
   });
   const bodies: IAutoMovieResolvedStaging["bodies"] = props.bodies.map((one) => ({
@@ -82,7 +80,7 @@ export function relateBodies(props: relateBodies.IProps): relateBodies.IRelated 
   return {
     staging: {
       staging: {
-        type: "staging", id: "related", location, bodies: [], statements: [],
+        type: "staging", id: "related", bodies: [], statements: [],
         tolerance: { distance: 0.005, angle: 0.5, time: 0.001 }, gravity: { x: 0, y: -9.81, z: 0 }, clearance: null,
       },
       bodies, moments, durations: [], statements: [...relations, ...instants, ...changes], choices: [], cycles: [],

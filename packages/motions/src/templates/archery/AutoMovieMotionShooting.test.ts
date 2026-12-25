@@ -3,7 +3,6 @@ import { describe, test } from "vitest";
 
 import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
-import { STAGE_LOCATION as location } from "../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
@@ -21,7 +20,7 @@ const tip = onPart("arm", "tip");
 
 /** A rail that never moves, with a string that slides along Z and a lever of 0.1 m that turns about X. */
 const WEAPON: IAutoMovieRig = {
-  type: "rig", id: "weapon", location,
+  type: "rig", id: "weapon",
   links: [{ id: "rail", mass: null, solids: [] }, ...["string", "lever"].map((id) => ({ id, solids: [], mass: { mass: 0.05, centre: ORIGIN, moments: { x: 0.0001, y: 0.0001, z: 0.0001 }, products: ORIGIN } }))],
   joints: [
     {
@@ -39,7 +38,7 @@ const WEAPON: IAutoMovieRig = {
   ],
 };
 const weapon = (at: IAutoMovieVector3, drawn: number): IAutoMovieStagingBody => ({
-  id: "weapon", location, rig: WEAPON, fixed: true,
+  id: "weapon", rig: WEAPON, fixed: true,
   start: { in: { type: "world" }, place: { position: at, rotation: STILL }, values: [{ of: "drawn", value: drawn }, { of: "trigger", value: 0 }] },
 });
 const cord = { body: "weapon", of: "drawn" };
@@ -53,7 +52,7 @@ describe("Things that are shot", (): void => {
     const played = playActs({
       seconds: 3, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), placeReacher({ id: "other", length: 0.5, at: { x: 0.4, y: 0, z: 0 } }), weapon({ x: 0, y: 0.9, z: 0.7 }, 0)],
       statements: [AutoMovieMotionShooting.drawBow({
-        id: "draws", location, from: STAGE_START, draws: [{ a: tip, b: onPart("weapon", "nock"), hold: OPEN, lead: 1 }], meets: 0.6,
+        id: "draws", from: STAGE_START, draws: [{ a: tip, b: onPart("weapon", "nock"), hold: OPEN, lead: 1 }], meets: 0.6,
         anchors: [{ type: "placed", end: tip, target: worldAt(anchor) }], pulls: 0.8,
         raises: [{ end: onPart("other", "tip"), target: worldAt(raised), arrives: 0.7, stance: UNSTATED }], aims: [], lasts: 0.5,
         holds: { type: "instant", id: "draws/end" }, stance: UNSTATED,
@@ -72,7 +71,7 @@ describe("Things that are shot", (): void => {
       seconds: 1.5, gravity: 0, bodies: [weapon(rest, -0.4), bolt({ x: 0, y: 1, z: -0.4 })],
       // From rest over 0.4 m in 0.05 s an even push gives 2 x 0.4 / 0.05 = 16 m/s.
       statements: [AutoMovieMotionShooting.shoot({
-        ...alone, id: "shoots", location, from: STAGE_START, breaks: 0.6, lock: 0.05, drives: [{ coordinate: cord, value: 0 }],
+        ...alone, id: "shoots", from: STAGE_START, breaks: 0.6, lock: 0.05, drives: [{ coordinate: cord, value: 0 }],
         shots: [{
           grip: { a: onPart("weapon", "nock"), b: onPart("bolt", "middle"), lead: 1 }, thing: onPart("bolt", "middle"),
           leaves: { type: "speed", in: { type: "world" }, velocity: { linear: { x: 0, y: 0, z: 16 } }, speedTolerance: 0.1 },
@@ -93,7 +92,7 @@ describe("Things that are shot", (): void => {
     const played = playActs({
       seconds: 1.5, gravity: 0, bodies: [gun, bolt({ x: 0, y: 1.11, z: 0 })],
       statements: [AutoMovieMotionShooting.shoot({
-        ...alone, id: "shoots", location, from: STAGE_START, breaks: 0.4, lock: 0.1,
+        ...alone, id: "shoots", from: STAGE_START, breaks: 0.4, lock: 0.1,
         // The muzzle is the upper side, whose normal is +Y.
         shots: [{
           grip: { a: onPart("gun", "top"), b: { type: "offset", from: onPart("bolt", "middle"), by: { position: { x: 0, y: -0.01, z: 0 }, rotation: STILL } }, end: { over: 0, speed: 20.5, speedTolerance: 0.05 } },
@@ -112,7 +111,7 @@ describe("Things that are shot", (): void => {
     const played = playActs({
       seconds: 1.5, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
       statements: [AutoMovieMotionShooting.shoot({
-        ...alone, id: "shoots", location, from: STAGE_START, breaks: 0.4, lock: 0.1,
+        ...alone, id: "shoots", from: STAGE_START, breaks: 0.4, lock: 0.1,
         kicks: [{ on: [{ type: "coordinate", coordinate: { body: "arm", of: "turn" }, factor: 8 }], rises: 0.1, holds: null, returns: 0.3 }],
       })],
     });
@@ -124,7 +123,7 @@ describe("Things that are shot", (): void => {
     const played = playActs({
       seconds: 2.5, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), placeReacher({ id: "other", length: 0.5, at: { x: 0.5, y: 0, z: 0 } }), weapon({ x: 0, y: 0.8, z: 0.5 }, 0)],
       statements: [AutoMovieMotionShooting.shoot({
-        ...alone, id: "shoots", location, from: STAGE_START, breaks: 0.9, lock: 0.2,
+        ...alone, id: "shoots", from: STAGE_START, breaks: 0.9, lock: 0.2,
         trigger: {
           by: { a: tip, b: onPart("weapon", "pad"), hold: OPEN, lead: 0 }, meets: 0.6, coordinate: { body: "weapon", of: "trigger" },
           pulled: 30, released: 0, releases: 0.3, pace: { type: "eased" },

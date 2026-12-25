@@ -2,7 +2,6 @@ import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieSt
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
@@ -80,7 +79,7 @@ describe("A value that is kept from a later moment", (): void => {
 
   test("a moment that never comes gives the value at the begin of the statement, and that is told", (): void => {
     const never: IAutoMovieStagingStatement = {
-      type: "instant", id: "never", location: TRIAL_LOCATION,
+      type: "instant", id: "never",
       at: { type: "event", that: { type: "within", within: { least: 9 }, measure: { type: "distance", from: TRIAL_WORLD, to: onBody("cart") } } },
     };
     const { place, told } = settle([goes("follows", "box", "half", stays("cart", atMoment("never"))), never]);

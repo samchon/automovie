@@ -116,7 +116,7 @@ const opposite = (id: string): string => id.startsWith("left") ? id.replace("lef
  * Every link lies level toward `+Z` when all turns are 0.
  */
 export const LOOPED_EXCAVATOR_RIG: IAutoMovieRig = {
-  type: "rig", id: "excavator", location: { file: "excavator.ts", line: 1, column: 1 },
+  type: "rig", id: "excavator",
   materials: [{ id: "steel", friction: 0.6 }, { id: "track", friction: 0.84 }],
   links: [
     body("base", 8_000, at(0.5, 0), { x: 2.99, y: 0.9, z: 4.46 }),

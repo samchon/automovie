@@ -2,7 +2,6 @@ import type { IAutoMovieStagingGoal, IAutoMovieStagingStatement } from "@automov
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
@@ -50,7 +49,7 @@ describe("What a strike has to give", (): void => {
   test("a push that the flying block shares with another body is calculated like one that it has alone, and nothing is told", (): void => {
     const kindsOf = (other: string): readonly string[] => {
       const pushes: IAutoMovieStagingStatement = {
-        type: "influence", id: "pushes", location: TRIAL_LOCATION, when: spanOf(atMoment("hit"), atMoment("lands")),
+        type: "influence", id: "pushes", when: spanOf(atMoment("hit"), atMoment("lands")),
         law: {
           type: "force", in: TRIAL_WORLD, force: { x: 0, y: 0, z: 1 },
           at: { type: "between", members: [{ frame: onBody("block", "middle"), weight: 1 }, { frame: onBody(other, "side"), weight: 1 }] },

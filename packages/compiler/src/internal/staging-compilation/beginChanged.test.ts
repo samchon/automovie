@@ -9,7 +9,6 @@ import { meetAt } from "../test/trial/meetAt";
 import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { spanOf } from "../test/trial/spanOf";
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { turnBy } from "../test/trial/turnBy";
@@ -32,7 +31,7 @@ const valueOf = <Value>(result: IAutoMovieStagingResult<Value, unknown>): Value 
 /** The cart drives until the half, and from then on a wreck is there where its top was. */
 const breaks = (added: readonly IAutoMovieStagingStatement[] = []): IAutoMovieStaging => {
   const drive: IAutoMovieStaging = createDrive([
-    { type: "replace", id: "breaks", location: TRIAL_LOCATION, at: atMoment("half"), ends: ["cart"], begins: [{ body: "wreck", at: onBody("cart", "top") }] },
+    { type: "replace", id: "breaks", at: atMoment("half"), ends: ["cart"], begins: [{ body: "wreck", at: onBody("cart", "top") }] },
     ...added,
   ]);
   const patch = { x: 0.1, z: 0.1 };
@@ -41,7 +40,7 @@ const breaks = (added: readonly IAutoMovieStagingStatement[] = []): IAutoMovieSt
     bodies: [
       ...drive.bodies,
       {
-        id: "wreck", location: TRIAL_LOCATION, fixed: true,
+        id: "wreck", fixed: true,
         rig: createBlockRig({ id: "wreck", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 2, sites: [
           { id: "top", frame: { position: { x: 0, y: 0.1, z: 0 }, rotation: TRIAL_ORIGIN.rotation }, patch },
           { id: "under", frame: { position: { x: 0, y: -0.1, z: 0 }, rotation: turnBy("z", 180) }, patch },

@@ -2,7 +2,6 @@ import type { IAutoMovieRig, IAutoMovieStagedLoose, IAutoMovieStaging, IAutoMovi
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
@@ -45,7 +44,7 @@ function drive(): IAutoMovieStaging {
       return { ...goal, id: `at-${moment}`, aim: { ...goal.aim, in: onBody("cart", "tip") } };
     }),
     {
-      type: "influence", id: "pull", location: TRIAL_LOCATION, when: spanOf(atMoment("begin"), atMoment("end")),
+      type: "influence", id: "pull", when: spanOf(atMoment("begin"), atMoment("end")),
       law: { type: "force", at: onBody("box"), in: onBody("cart", "tip"), force: { x: 1, y: 0, z: 0 } },
     },
   ]);

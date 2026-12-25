@@ -56,7 +56,7 @@ describe("Order of kept values", (): void => {
 
   test("a frame that stays where another kept value puts it comes behind that value", (): void => {
     const held = (id: string, moment: string, when: string): IAutoMovieStagingStatement => ({
-      type: "goal", id, location: PERSON_LIFTS_STAGING.location, when: { type: "moment", at: { type: "instant", id: when } },
+      type: "goal", id, when: { type: "moment", at: { type: "instant", id: when } },
       aim: {
         type: "frame", frame: { type: "body", body: "person", frame: "palm" }, hold: {},
         in: { type: "held", frame: { type: "body", body: "person", frame: "palm" }, at: { type: "instant", id: moment } },
@@ -74,7 +74,7 @@ describe("Order of kept values", (): void => {
   test("two frames that wait for each other are a conflict, and the later one does not count for the first", (): void => {
     const at = { type: "instant" as const, id: "taken" };
     const goal = (id: string, body: string, frame: string, to: string, target: string): IAutoMovieStagingStatement => ({
-      type: "goal", id, location: PERSON_LIFTS_STAGING.location, when: { type: "moment", at },
+      type: "goal", id, when: { type: "moment", at },
       aim: { type: "frame", in: { type: "held", frame: { type: "body", body: to, frame: target }, at }, frame: { type: "body", body, frame }, hold: {} },
     });
     const statements = [...PERSON_LIFTS_STAGING.statements, goal("one", "person", "palm", "crate", "handle"), goal("two", "crate", "handle", "person", "palm")];

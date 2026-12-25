@@ -17,7 +17,6 @@ import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { cutPieces } from "./cutPieces";
@@ -30,7 +29,7 @@ const beyond = (metres: number): IAutoMovieStagingPredicate => ({
   measure: { type: "distance", from: TRIAL_WORLD, to: onBody("cart"), along: { x: 0, y: 0, z: 1 } },
 });
 const comes = (id: string, metres: number, after?: string): IAutoMovieStagingStatement => ({
-  type: "instant", id, location: TRIAL_LOCATION,
+  type: "instant", id,
   at: { type: "event", that: beyond(metres), ...(after === undefined ? {} : { after: atMoment(after) }) },
 });
 const goes = (id: string, body: string, at: IAutoMovieInstantReference, x: number): IAutoMovieStagingStatement =>
@@ -119,7 +118,7 @@ describe("A staging that is played from one decision to the next", (): void => {
 
   test("a choice takes its group when its moment comes, and nothing of it happens before", (): void => {
     const choice: IAutoMovieStagingStatement = {
-      type: "choice", id: "chooses", location: TRIAL_LOCATION, at: atMoment("half"),
+      type: "choice", id: "chooses", at: atMoment("half"),
       groups: [
         { id: "far", when: beyond(1), statements: [goes("reaches", "box", atMoment("half", 1), 2)] },
         { id: "near", statements: [goes("stays", "other", atMoment("half", 1), 0)] },
@@ -136,7 +135,7 @@ describe("A staging that is played from one decision to the next", (): void => {
     const statements = (until: string | null): readonly IAutoMovieStagingStatement[] => [
       ...half,
       {
-        type: "group", id: "called", location: TRIAL_LOCATION, statements: [goes("reaches", "box", atMoment("end"), 3)],
+        type: "group", id: "called", statements: [goes("reaches", "box", atMoment("end"), 3)],
         ...(until === null ? {} : { until: atMoment(until) }),
       },
     ];

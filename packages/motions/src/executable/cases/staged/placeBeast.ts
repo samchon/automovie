@@ -19,7 +19,6 @@ import type { IAutoMovieModelDeclaration, IAutoMovieVector3 } from "@automovie/i
 
 import { HORSE_INPUTS } from "../../../internal/test/staging/HORSE_INPUTS";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
-import { STAGE_LOCATION } from "../../../internal/test/staging/STAGE_LOCATION";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 
@@ -60,23 +59,23 @@ export namespace placeBeast {
 type Declared = (id: string) => { readonly declaration: IAutoMovieModelDeclaration; readonly size?: number };
 
 const KINDS: Readonly<Record<placeBeast.Kind, Declared>> = {
-  horse: (id) => ({ declaration: AutoMovieArchetypeHorse.create({ ...HORSE_INPUTS.horse, location: STAGE_LOCATION, id }, 3) }),
-  cob: (id) => ({ declaration: AutoMovieArchetypeHorse.create({ ...HORSE_INPUTS.cob, location: STAGE_LOCATION, id }, 3) }),
-  foal: (id) => ({ declaration: AutoMovieArchetypeHorse.create({ ...HORSE_INPUTS.foal, location: STAGE_LOCATION, id }, 3) }),
-  dog: (id) => ({ declaration: AutoMovieArchetypeDog.create({ ...AutoMovieArchetypeDog.REFERENCE, location: STAGE_LOCATION, id }, 1) }),
-  ox: (id) => ({ declaration: AutoMovieArchetypeOx.create({ ...AutoMovieArchetypeOx.REFERENCE, location: STAGE_LOCATION, id }, 1) }),
-  camel: (id) => ({ declaration: AutoMovieArchetypeCamel.create({ ...AutoMovieArchetypeCamel.REFERENCE, location: STAGE_LOCATION, id }, 3) }),
-  cat: (id) => ({ declaration: AutoMovieArchetypeCat.create({ location: STAGE_LOCATION, id }, 3) }),
-  frog: (id) => ({ declaration: AutoMovieArchetypeFrog.create({ ...AutoMovieArchetypeFrog.REFERENCE, location: STAGE_LOCATION, id }), size: AutoMovieArchetypeFrog.REFERENCE.length }),
-  crab: (id) => ({ declaration: AutoMovieArchetypeCrab.create({ ...AutoMovieArchetypeCrab.REFERENCE, location: STAGE_LOCATION, id }), size: AutoMovieArchetypeCrab.REFERENCE.width }),
-  spider: (id) => ({ declaration: AutoMovieArchetypeSpider.create({ ...AutoMovieArchetypeSpider.REFERENCE, location: STAGE_LOCATION, id }), size: AutoMovieArchetypeSpider.REFERENCE.length }),
-  insect: (id) => ({ declaration: AutoMovieArchetypeInsect.create({ location: STAGE_LOCATION, id, sizes: "specimen", ...BEE }), size: BEE.length }),
-  myriapod: (id) => ({ declaration: AutoMovieArchetypeMyriapod.create({ ...AutoMovieArchetypeMyriapod.REFERENCE, location: STAGE_LOCATION, id }), size: AutoMovieArchetypeMyriapod.REFERENCE.length }),
-  bird: (id) => ({ declaration: AutoMovieArchetypeBird.create({ location: STAGE_LOCATION, id, sizes: "specimen", ...PIGEON }), size: PIGEON.length }),
-  fish: (id) => ({ declaration: AutoMovieArchetypeFish.create({ location: STAGE_LOCATION, id, ...TROUT }), size: TROUT.length }),
-  snake: (id) => ({ declaration: AutoMovieArchetypeSnake.create({ location: STAGE_LOCATION, id, ...ADDER }), size: ADDER.length }),
-  squid: (id) => ({ declaration: AutoMovieArchetypeSquid.create({ location: STAGE_LOCATION, id, ...SQUID }), size: SQUID.mantleLength }),
-  jellyfish: (id) => ({ declaration: AutoMovieArchetypeJellyfish.create({ location: STAGE_LOCATION, id, ...JELLYFISH }), size: JELLYFISH.bellDiameter }),
+  horse: (id) => ({ declaration: AutoMovieArchetypeHorse.create({ ...HORSE_INPUTS.horse, id }, 3) }),
+  cob: (id) => ({ declaration: AutoMovieArchetypeHorse.create({ ...HORSE_INPUTS.cob, id }, 3) }),
+  foal: (id) => ({ declaration: AutoMovieArchetypeHorse.create({ ...HORSE_INPUTS.foal, id }, 3) }),
+  dog: (id) => ({ declaration: AutoMovieArchetypeDog.create({ ...AutoMovieArchetypeDog.REFERENCE, id }, 1) }),
+  ox: (id) => ({ declaration: AutoMovieArchetypeOx.create({ ...AutoMovieArchetypeOx.REFERENCE, id }, 1) }),
+  camel: (id) => ({ declaration: AutoMovieArchetypeCamel.create({ ...AutoMovieArchetypeCamel.REFERENCE, id }, 3) }),
+  cat: (id) => ({ declaration: AutoMovieArchetypeCat.create({ id }, 3) }),
+  frog: (id) => ({ declaration: AutoMovieArchetypeFrog.create({ ...AutoMovieArchetypeFrog.REFERENCE, id }), size: AutoMovieArchetypeFrog.REFERENCE.length }),
+  crab: (id) => ({ declaration: AutoMovieArchetypeCrab.create({ ...AutoMovieArchetypeCrab.REFERENCE, id }), size: AutoMovieArchetypeCrab.REFERENCE.width }),
+  spider: (id) => ({ declaration: AutoMovieArchetypeSpider.create({ ...AutoMovieArchetypeSpider.REFERENCE, id }), size: AutoMovieArchetypeSpider.REFERENCE.length }),
+  insect: (id) => ({ declaration: AutoMovieArchetypeInsect.create({ id, sizes: "specimen", ...BEE }), size: BEE.length }),
+  myriapod: (id) => ({ declaration: AutoMovieArchetypeMyriapod.create({ ...AutoMovieArchetypeMyriapod.REFERENCE, id }), size: AutoMovieArchetypeMyriapod.REFERENCE.length }),
+  bird: (id) => ({ declaration: AutoMovieArchetypeBird.create({ id, sizes: "specimen", ...PIGEON }), size: PIGEON.length }),
+  fish: (id) => ({ declaration: AutoMovieArchetypeFish.create({ id, ...TROUT }), size: TROUT.length }),
+  snake: (id) => ({ declaration: AutoMovieArchetypeSnake.create({ id, ...ADDER }), size: ADDER.length }),
+  squid: (id) => ({ declaration: AutoMovieArchetypeSquid.create({ id, ...SQUID }), size: SQUID.mantleLength }),
+  jellyfish: (id) => ({ declaration: AutoMovieArchetypeJellyfish.create({ id, ...JELLYFISH }), size: JELLYFISH.bellDiameter }),
 };
 
 /** Chosen sizes. No specimen was measured. */

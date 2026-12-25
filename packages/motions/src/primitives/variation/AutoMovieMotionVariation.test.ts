@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { at } from "../../internal/statement/at";
-import { STAGE_LOCATION as location } from "../../internal/test/staging/STAGE_LOCATION";
 import { drawnOff } from "../../internal/variation/drawnOff";
 import { AutoMovieMotionVariation } from "./AutoMovieMotionVariation";
 
@@ -26,7 +25,7 @@ describe("Deviations of a body and of an occasion", (): void => {
   });
 
   test("a moment follows the plan through its habit", (): void => {
-    const [habit, moment] = AutoMovieMotionVariation.offMoment({ id: "late", location, planned: at("planned"), by: 0.02, habit: 0.5, key: "beat" });
+    const [habit, moment] = AutoMovieMotionVariation.offMoment({ id: "late", planned: at("planned"), by: 0.02, habit: 0.5, key: "beat" });
     assert.deepEqual(habit.bounds?.map(({ after }) => after), [at("planned")]);
     assert.deepEqual([moment.id, moment.bounds?.map(({ after }) => after)], ["late", [at(habit.id)]]);
     // One draw is both bounds, so the moment is exact.

@@ -21,7 +21,7 @@ describe("Layers, pairs that are drawn shut and cords that are given out", (): v
   /** Loose parts of one body whose root stands at the origin. */
   function body(...loose: readonly IAutoMovieRigLoose[]): IBody {
     const rig: IAutoMovieResolvedRig = {
-      rig: { type: "rig", id: "one", location: { file: "layers.ts", line: 1, column: 1 }, links: [{ id: "root", mass: null, solids: [] }], materials: [linen], loose },
+      rig: { type: "rig", id: "one", links: [{ id: "root", mass: null, solids: [] }], materials: [linen], loose },
       digest: "one", links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
       coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null,
     };

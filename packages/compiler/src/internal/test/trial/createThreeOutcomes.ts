@@ -27,7 +27,6 @@ import { PUNCH_SECONDS } from "./PUNCH_SECONDS";
 import { PUNCH_WAYS } from "./PUNCH_WAYS";
 import { punchWith } from "./punchWith";
 import { spanOf } from "./spanOf";
-import { TRIAL_LOCATION } from "./TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "./TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "./TRIAL_SETTING";
 import { TRIAL_SIDES } from "./TRIAL_SIDES";
@@ -79,7 +78,7 @@ export function createThreeOutcomes(stature: number, variation: TrialOutcome): I
       meetAt(`${id}${side}${part}`, during, offsetFrom(under, { x: sign * 0.0955 * h, y: 0, z: (z - back) * h }), onBody("b", `${side}${part}`))));
 
   const place = (id: string, when: IAutoMovieStagingGoal["when"], frame: IAutoMovieFrameReference, from: IAutoMovieFrameReference, shift: Partial<IAutoMovieVector3>, rank?: number): IAutoMovieStagingGoal => ({
-    type: "goal", id, location: TRIAL_LOCATION, when, ...(rank === undefined ? {} : { rank }),
+    type: "goal", id, when, ...(rank === undefined ? {} : { rank }),
     aim: {
       type: "frame", in: from, frame,
       hold: {
@@ -137,19 +136,19 @@ export function createThreeOutcomes(stature: number, variation: TrialOutcome): I
     ],
     statements: [
       momentAt("begin", 0), momentAt("contact", PUNCH_SECONDS), momentAt("turned", PUNCH_SECONDS - 0.237),
-      { type: "condition", id: "late", location: TRIAL_LOCATION, when: spanOf(atMoment("contact")), that: touching(fist, head) },
+      { type: "condition", id: "late", when: spanOf(atMoment("contact")), that: touching(fist, head) },
       {
-        type: "instant", id: "met", location: TRIAL_LOCATION,
+        type: "instant", id: "met",
         at: { type: "event", after: atMoment("turned"), that: { type: "any", of: [touching(fist, guard), touching(fist, head), { type: "active", statement: "late" }] } },
       },
       ...strikerStands("stands", spanOf(atMoment("begin"), atMoment("met"))),
       ...otherStands("stands", spanOf(atMoment("begin"), atMoment("met"))),
       {
-        type: "group", id: "blow", location: TRIAL_LOCATION, until: atMoment("met"),
+        type: "group", id: "blow", until: atMoment("met"),
         statements: [
           place("meets", moment(atMoment("contact")), tip, chinAlone, { x: 0, y: 0, z: 0 }),
           {
-            type: "goal", id: "speed", location: TRIAL_LOCATION, when: moment(atMoment("contact")),
+            type: "goal", id: "speed", when: moment(atMoment("contact")),
             aim: {
               type: "measure", within: { least: -3, most: -3 }, tolerance: 0.3,
               measure: { type: "rate", of: { type: "distance", from: chinAlone, to: onBody("a", "rightKnuckles"), along: { x: 0, y: 1, z: 0 } } },
@@ -163,19 +162,19 @@ export function createThreeOutcomes(stature: number, variation: TrialOutcome): I
         ...place("evades", moment(atMoment("contact")), chin, chinAlone, { x: 0.25 }), approach: { from: atMoment("contact", -0.2) },
       }] : []),
       {
-        type: "meeting", id: "solid", location: TRIAL_LOCATION, during: spanOf(atMoment("begin")),
+        type: "meeting", id: "solid", during: spanOf(atMoment("begin")),
         a: partsOf("a", "rightUpperArm", "rightForearm", "rightHand"), b: { bodies: ["b"] }, law: { type: "solid" },
       },
-      { type: "meeting", id: "onGuard", location: TRIAL_LOCATION, during: spanOf(atMoment("begin")), a: fist, b: guard, law: { type: "solid", rebound: 0 } },
+      { type: "meeting", id: "onGuard", during: spanOf(atMoment("begin")), a: fist, b: guard, law: { type: "solid", rebound: 0 } },
       {
-        type: "choice", id: "outcome", location: TRIAL_LOCATION, at: atMoment("met"),
+        type: "choice", id: "outcome", at: atMoment("met"),
         groups: [
           { id: "blocked", when: touching(fist, guard), statements: blocked },
           { id: "landed", when: touching(fist, head), statements: landed },
           { id: "missed", statements: missed },
         ],
       },
-      { type: "instant", id: "again", location: TRIAL_LOCATION, bounds: [{ after: atEdge("outcome", "end"), least: 0, most: 0 }] },
+      { type: "instant", id: "again", bounds: [{ after: atEdge("outcome", "end"), least: 0, most: 0 }] },
     ],
   };
 }

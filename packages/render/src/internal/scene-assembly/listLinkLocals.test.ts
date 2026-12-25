@@ -17,7 +17,7 @@ test("reads each link in the one that it hangs on, also when a rig lists them ou
   const poser: AutoMovieGeometryRigPoseOperations.IRigPoser = AutoMovieGeometryRigPoseOperations.prepareRigPoser({
     root: { position: { x: 1, y: 0, z: 0 }, rotation: QUARTER },
     rig: {
-      type: "rig", id: "crane", location: { file: "crane.ts", line: 1, column: 1 },
+      type: "rig", id: "crane",
       links: ["hook", "arm", "post"].map((id) => ({ id, mass: null, solids: [] })),
       joints: [
         { id: "hook", parent: "arm", child: "hook", frame: { position: { x: 2, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
@@ -38,7 +38,7 @@ test("reads a rig at rest with parents first, and its links in the model", (): v
   const { links, bones } = readRigRest({
     root: { position: { x: 0, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
     rig: {
-      type: "rig", id: "lamp", location: { file: "lamp.ts", line: 1, column: 1 },
+      type: "rig", id: "lamp",
       links: ["shade", "foot"].map((id) => ({ id, mass: null, solids: [] })),
       joints: [{ id: "shade", parent: "foot", child: "shade", frame: { position: { x: 0, y: 0.5, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
         motion: { type: "axes", axes: [] } }],

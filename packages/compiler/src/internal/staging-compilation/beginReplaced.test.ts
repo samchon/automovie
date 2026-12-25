@@ -3,7 +3,6 @@ import type { IAutoMovieResolvedPieces, IAutoMovieRig, IAutoMovieRigidTransform,
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
@@ -50,10 +49,10 @@ function replace(
 ): { readonly begun: IReplaced; readonly told: readonly IPasses.IFinding[] } {
   const timed = timeStaging({
     ...TRIAL_SETTING, id: "breaks", end: atMoment("end"),
-    bodies: [placeBody("old", old), ...begins.map(({ id, rig }): IAutoMovieStagingBody => ({ id, location: TRIAL_LOCATION, rig }))],
+    bodies: [placeBody("old", old), ...begins.map(({ id, rig }): IAutoMovieStagingBody => ({ id, rig }))],
     statements: [
       momentAt("change", 1), momentAt("end", 2),
-      { type: "replace", id: "change2", location: TRIAL_LOCATION, at: atMoment("change"), ends: ["old"], begins: begins.map(({ id, at }) => ({ body: id, at: onBody("old", at) })) },
+      { type: "replace", id: "change2", at: atMoment("change"), ends: ["old"], begins: begins.map(({ id, at }) => ({ body: id, at: onBody("old", at) })) },
     ],
   });
   const count: number = timed.staging.bodies[0]!.rig.coordinates.length;

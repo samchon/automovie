@@ -22,7 +22,6 @@ import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { placeStand } from "../test/trial/placeStand";
 import { spanOf } from "../test/trial/spanOf";
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { turnBy } from "../test/trial/turnBy";
@@ -77,7 +76,7 @@ describe("What no written part of the engine calculates", (): void => {
   test("a distance that pairs shall keep is calculated and not told", (): void => {
     assert.deepEqual(uncalculated(stage({ clearance: { margin: 0.01 } })), []);
     const meeting = (law: "clear" | "pass" | "solid" | "stick"): IAutoMovieStagingStatement => ({
-      type: "meeting", id: "pair", location: TRIAL_LOCATION, during: whole, a: { bodies: ["stand"] }, b: { bodies: ["block"] }, law: { type: law },
+      type: "meeting", id: "pair", during: whole, a: { bodies: ["stand"] }, b: { bodies: ["block"] }, law: { type: law },
     });
     assert.deepEqual(uncalculated(stage({ more: [meeting("clear")] })), []);
     assert.deepEqual(uncalculated(stage({ more: [meeting("pass")] })), []);
@@ -97,7 +96,7 @@ describe("What no written part of the engine calculates", (): void => {
 
   test("a manner is played whole", (): void => {
     const manner = (shift: IAutoMovieStagingManner["shift"]): IAutoMovieStagingStatement => ({
-      type: "manner", id: "tired", location: TRIAL_LOCATION, body: "block", during: whole, seed: 7, ...(shift === undefined ? {} : { shift }),
+      type: "manner", id: "tired", body: "block", during: whole, seed: 7, ...(shift === undefined ? {} : { shift }),
     });
     assert.deepEqual(uncalculated(stage({ more: [manner(undefined)] })), []);
     assert.deepEqual(uncalculated(stage({ more: [manner({ free: 0 })] })), []);
@@ -106,7 +105,7 @@ describe("What no written part of the engine calculates", (): void => {
 
   test("an addition is played, on a frame too", (): void => {
     const shake = (on: IAutoMovieStagingAddition["on"][number]): IAutoMovieStagingStatement => ({
-      type: "addition", id: "shakes", location: TRIAL_LOCATION, during: whole, ramp: 0.1, on: [on],
+      type: "addition", id: "shakes", during: whole, ramp: 0.1, on: [on],
       law: { type: "wave", period: 1, sines: [{ amplitude: 1, phase: 0 }] },
     });
     const frame = shake({ type: "frame", frame: onBody("block"), in: onBody("stand"), move: { x: 0, y: 0.01, z: 0 } });
@@ -115,7 +114,7 @@ describe("What no written part of the engine calculates", (): void => {
 
   test("a time that follows from a distance is computed and not told", (): void => {
     const later: IAutoMovieStagingStatement = {
-      type: "instant", id: "later", location: TRIAL_LOCATION, bounds: [{
+      type: "instant", id: "later", bounds: [{
         after: atMoment("begin"), least: 0,
         prefers: { type: "reach", frame: onBody("block"), to: onBody("stand", "top"), distance: 1, seconds: 1, power: 0.5 },
       }],
@@ -125,11 +124,11 @@ describe("What no written part of the engine calculates", (): void => {
 
   test("a place that the base alone gives is read, for a movement and for a judgement", (): void => {
     const goal: IAutoMovieStagingStatement = {
-      type: "goal", id: "stays", location: TRIAL_LOCATION, when: { type: "moment", at: atMoment("half") },
+      type: "goal", id: "stays", when: { type: "moment", at: atMoment("half") },
       aim: { type: "frame", in: alone, frame: onBody("block") },
     };
     const condition: IAutoMovieStagingStatement = {
-      type: "condition", id: "near", location: TRIAL_LOCATION, when: whole,
+      type: "condition", id: "near", when: whole,
       that: { type: "within", measure: { type: "distance", from: alone, to: onBody("block") }, within: { most: 1 } },
     };
     assert.deepEqual(uncalculated(stage({ more: [goal] })), []);
@@ -145,7 +144,7 @@ describe("What no written part of the engine calculates", (): void => {
       }],
     };
     const pushes: IAutoMovieStagingStatement = {
-      type: "influence", id: "blows", location: TRIAL_LOCATION, when: whole, law: { type: "field", on: { bodies: ["block"] }, in: { type: "world" }, even: { x: 0.1, y: 0, z: 0 } },
+      type: "influence", id: "blows", when: whole, law: { type: "field", on: { bodies: ["block"] }, in: { type: "world" }, even: { x: 0.1, y: 0, z: 0 } },
     };
     assert.deepEqual(uncalculated(stage({ rig })), []);
     assert.deepEqual(uncalculated(stage({ more: [pushes] })), []);
@@ -153,14 +152,14 @@ describe("What no written part of the engine calculates", (): void => {
 
   test("an event that never comes is calculated and not told", (): void => {
     const event: IAutoMovieStagingStatement = {
-      type: "instant", id: "falls", location: TRIAL_LOCATION,
+      type: "instant", id: "falls",
       at: {
         type: "event", after: atMoment("begin"),
         that: { type: "within", measure: { type: "distance", from: onBody("stand", "top"), to: onBody("block", "under") }, within: { least: 1 } },
       },
     };
     const goal: IAutoMovieStagingStatement = {
-      type: "goal", id: "behind", location: TRIAL_LOCATION, when: { type: "moment", at: atMoment("falls") },
+      type: "goal", id: "behind", when: { type: "moment", at: atMoment("falls") },
       aim: { type: "frame", in: onBody("stand", "top"), frame: onBody("block"), hold: { y: { type: "held", value: 5 } } },
     };
     assert.deepEqual(uncalculated(stage({ more: [event, goal] })), []);

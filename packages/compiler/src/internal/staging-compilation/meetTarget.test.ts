@@ -9,7 +9,6 @@ import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { withTimed } from "../test/trial/withTimed";
 import type { IFreeContact } from "./IFreeContact";
 import type { ITimed } from "./ITimed";
@@ -25,7 +24,7 @@ const chases = (speed: number, most?: number): readonly IAutoMovieStagingStateme
   assert.ok(goal.aim.type === "frame");
   return [
     {
-      type: "instant", id: "met", location: TRIAL_LOCATION,
+      type: "instant", id: "met",
       bounds: [{
         after: atMoment("begin"), least: 0.01, ...(most === undefined ? {} : { most }),
         prefers: { type: "reach", frame: onBody("box"), to: onBody("cart"), distance: speed, seconds: 1, power: 1 },

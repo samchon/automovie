@@ -15,7 +15,7 @@ function wheelsOf(
   couplings: readonly IAutoMovieRigCoupling[],
 ): INumberedRig {
   return numberRig({
-    type: "rig", id: "drive", location: { file: "drive.ts", line: 1, column: 1 }, couplings,
+    type: "rig", id: "drive", couplings,
     links: ["frame", ...Object.keys(wheels)].map((id) => ({ id, mass: null, solids: [] })),
     joints: Object.entries(wheels).map(([id, more]) => ({
       id, parent: "frame", child: id, frame: LEVEL,

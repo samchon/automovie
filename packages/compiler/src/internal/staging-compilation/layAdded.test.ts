@@ -11,7 +11,6 @@ import { near } from "../test/trial/near";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import type { IAddedLayer } from "./IAddedLayer";
 import type { ITimed } from "./ITimed";
@@ -121,7 +120,7 @@ describe("The layer of the additions", (): void => {
 
   test("a manner is drawn with a seed alone", (): void => {
     const manner = (seed: number | undefined): IAutoMovieStagingStatement => ({
-      type: "manner", id: "loose", location: TRIAL_LOCATION, body: "mast", during: whole, shift: { free: 3 },
+      type: "manner", id: "loose", body: "mast", during: whole, shift: { free: 3 },
       ...(seed === undefined ? {} : { seed }),
     });
     assert.deepEqual(layAdded(time([manner(undefined)]), state(40, 20), null).parts, []);

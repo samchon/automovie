@@ -9,7 +9,6 @@ import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { withTimed } from "../test/trial/withTimed";
 import type { ITimed } from "./ITimed";
@@ -42,14 +41,14 @@ const ask = <Value>(
 const nears = (most: number): IAutoMovieStaging =>
   createDrive([
     {
-      type: "instant", id: "met", location: TRIAL_LOCATION,
+      type: "instant", id: "met",
       bounds: [{
         after: atMoment("begin"), least: 0.01,
         prefers: { type: "reach", frame: onBody("box"), to: onBody("cart"), distance: 3, seconds: 1, power: 1 },
       }],
     },
     {
-      type: "goal", id: "nears", location: TRIAL_LOCATION, when: { type: "moment", at: atMoment("met") },
+      type: "goal", id: "nears", when: { type: "moment", at: atMoment("met") },
       aim: { type: "measure", measure: { type: "distance", from: onBody("cart"), to: onBody("box") }, within: { most } },
     },
   ]);
@@ -58,9 +57,9 @@ const nears = (most: number): IAutoMovieStaging =>
 const folds = (most: number): IAutoMovieStaging => {
   const statements: readonly IAutoMovieStagingStatement[] = [
     momentAt("begin", 0), momentAt("end", 4),
-    { type: "instant", id: "met", location: TRIAL_LOCATION, bounds: [{ after: atMoment("begin"), least: 0.01 }] },
+    { type: "instant", id: "met", bounds: [{ after: atMoment("begin"), least: 0.01 }] },
     {
-      type: "goal", id: "folds", location: TRIAL_LOCATION, when: { type: "moment", at: atMoment("met") },
+      type: "goal", id: "folds", when: { type: "moment", at: atMoment("met") },
       aim: { type: "measure", measure: { type: "distance", from: onBody("machine", "tracks"), to: onBody("machine", "hook") }, within: { most } },
     },
   ];

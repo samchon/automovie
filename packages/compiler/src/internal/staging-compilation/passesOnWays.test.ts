@@ -8,13 +8,12 @@ import { cartWithout } from "../test/trial/cartWithout";
 import { createDrive } from "../test/trial/createDrive";
 import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { withTimed } from "../test/trial/withTimed";
 
 /** A cycle whose passes each last as long as a frame needs for some metres in another one. */
 const strides = (metres: number, frame: IAutoMovieFrameReference, within: IAutoMovieFrameReference = TRIAL_WORLD, least: number = 0.1): IAutoMovieStagingStatement => ({
-  type: "cycle", id: "strides", location: TRIAL_LOCATION, from: atMoment("begin"),
+  type: "cycle", id: "strides", from: atMoment("begin"),
   period: { least, prefers: { type: "way", frame, in: within, metres } },
   until: { type: "moment", at: atMoment("end"), pass: "cut" }, members: [{ phase: 0, statements: [] }],
 });

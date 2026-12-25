@@ -21,11 +21,11 @@ const compiler: AutoMovieCompiler = new AutoMovieCompiler();
 function figureOf(jointRanges: readonly IAutoMovieHumanJointRange[]): IAutoMovieRig {
   const { params, mass } = HUMAN_TEST_PEOPLE.averageMan;
   const result = compiler.model.product({
-    type: "human", id: "person", location: { file: "person.ts", line: 1, column: 1 },
+    type: "human", id: "person",
     parameters: { ...params, body: { ...params.body, jointRanges } }, massKg: mass,
   }, { type: "rig" });
   if (!result.success) assert.fail(JSON.stringify(result.errors));
-  return { ...result.value, location: { file: "person.ts", line: 1, column: 1 } };
+  return { ...result.value };
 }
 
 /** The rig of a drawn skin of a person with some joints of their own. */
@@ -35,7 +35,7 @@ function skinOf(jointRanges: readonly IAutoMovieHumanJointRange[]): IAutoMovieRi
   const { rig } = stateHumanSkinRig({
     ...derived, skeleton: { ...derived.skeleton, helpers: [], floors: [] }, expressionJoints: [],
   });
-  return { ...rig, location: { file: "skin.ts", line: 1, column: 1 } };
+  return { ...rig };
 }
 
 const poserOf = (rig: IAutoMovieRig) =>

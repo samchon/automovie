@@ -28,7 +28,7 @@ export function sdkPublished(): sdkPublished.IPublished {
         shown ||= Object.keys(example).length > 0;
         const id: string = kind === null ? name : `${name} ${kind}`;
         try {
-          const model: IAutoMovieModelDeclaration = owner.create({ ...example, ...(kind === null ? {} : { [key]: kind }), id: "published", location: HERE }, 1);
+          const model: IAutoMovieModelDeclaration = owner.create({ ...example, ...(kind === null ? {} : { [key]: kind }), id: "published" }, 1);
           models.push({ family, name: id, model });
           ++made;
         } catch (error) {
@@ -100,6 +100,3 @@ function exampleOf(owner: IProducer | undefined, kind: string | null): Example {
   const own: unknown = kind === null ? undefined : example[kind];
   return typeof own === "object" && own !== null ? own as Example : example;
 }
-
-/** No author wrote these declarations. */
-const HERE = { file: "sdkPublished.ts", line: 1, column: 1 } as const;

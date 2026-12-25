@@ -1,6 +1,5 @@
 import type { IAutoMovieRig, IAutoMovieStagingBody } from "@automovie/interface";
 
-import { TRIAL_LOCATION } from "./TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "./TRIAL_ORIGIN";
 import { TRIAL_WORLD } from "./TRIAL_WORLD";
 
@@ -11,5 +10,5 @@ export function placeBody(
   start: Partial<NonNullable<IAutoMovieStagingBody["start"]>> = {},
   fixed: boolean = false,
 ): IAutoMovieStagingBody {
-  return { id, location: TRIAL_LOCATION, rig, start: { in: TRIAL_WORLD, place: TRIAL_ORIGIN, ...start }, ...(fixed ? { fixed } : {}) };
+  return { id, rig, start: { in: TRIAL_WORLD, place: TRIAL_ORIGIN, ...start }, ...(fixed ? { fixed } : {}) };
 }

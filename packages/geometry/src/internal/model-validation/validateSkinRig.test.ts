@@ -32,7 +32,6 @@ const joint = (parent: string, child: string, ...axes: readonly IAutoMovieRigAxi
 const CRANE: IAutoMovieRig = {
   type: "rig",
   id: "crane",
-  location: { file: "crane.ts", line: 1, column: 1 },
   links: ["base", "mast", "boom", "hook"].map((id) => ({ id, mass: null, solids: [] })),
   joints: [
     joint("base", "mast", axis("rise", "slide")),

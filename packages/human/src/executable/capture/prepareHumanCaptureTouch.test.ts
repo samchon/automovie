@@ -20,7 +20,7 @@ import { prepareHumanCaptureTouch } from "./prepareHumanCaptureTouch";
 const NEAR: number = 0.0005;
 
 const person: IAutoMovieHumanInput = {
-  type: "human", id: "person", location: { file: "person.ts", line: 1, column: 1 }, parameters: HUMAN_TEST_PEOPLE.averageMan.params,
+  type: "human", id: "person", parameters: HUMAN_TEST_PEOPLE.averageMan.params,
 };
 const compiler: AutoMovieCompiler = new AutoMovieCompiler();
 const rig = compiler.model.product(person, { type: "rig" });

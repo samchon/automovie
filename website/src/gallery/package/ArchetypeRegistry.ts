@@ -1,7 +1,6 @@
 import * as archetypes from "@automovie/archetypes";
 import type {
   IAutoMovieArchetypeError,
-  IAutoMovieCompilerLocation,
   IAutoMovieError,
   IAutoMovieModelDeclaration,
   IAutoMovieResult,
@@ -11,13 +10,6 @@ import { prepareArchetypeModel } from "./prepareArchetypeModel";
 
 /** What every public archetype owner's name starts with. */
 const OWNER_PREFIX: string = "AutoMovieArchetype";
-
-/** Where a declaration of these pages is written, which its findings name: this file calls the producers. */
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "website/src/gallery/package/ArchetypeRegistry.ts",
-  line: 1,
-  column: 1,
-};
 
 /** The producers of the archetype package by the ids that the pages' addresses carry. */
 export namespace ArchetypeRegistry {
@@ -217,7 +209,6 @@ export namespace ArchetypeRegistry {
     try {
       const declaration: IAutoMovieModelDeclaration = producer.call({
         ...params,
-        location: LOCATION,
       }, seed);
       return {
         success: true,

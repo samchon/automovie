@@ -5,7 +5,6 @@ import { SIDES } from "../../internal/whole-body/SIDES";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
 import type { IPlacedModel } from "../../internal/test/staging/IPlacedModel";
 import type { IPlayedActs } from "../../internal/test/staging/IPlayedActs";
-import { STAGE_LOCATION as location } from "../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
@@ -51,9 +50,9 @@ describe("A body that repeats its stances on ends that stay", (): void => {
     const played = playActs({
       seconds: 6.5, bodies: [body], declarations: [placed.declaration],
       statements: [
-        AutoMovieMotionContact.bear({ id: "bears", location, from: STAGE_START, lasts: null, balanced: [], pose: UNSTATED, ends: [first, ...others] }),
+        AutoMovieMotionContact.bear({ id: "bears", from: STAGE_START, lasts: null, balanced: [], pose: UNSTATED, ends: [first, ...others] }),
         AutoMovieMotionPassage.repeat({
-          id: "presses", location, from: STAGE_START, period: { least: 2, most: 2 }, count: 3,
+          id: "presses", from: STAGE_START, period: { least: 2, most: 2 }, count: 3,
           parts: [{
             id: "body", phase: 0, contacts: [], joints: [],
             positions: [{ name: "low", share: 0.5, root: null, named: [], bends: bends(90) }, { name: "high", share: 1, root: null, named: [], bends: bends(0) }],

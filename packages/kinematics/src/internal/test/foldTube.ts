@@ -58,7 +58,7 @@ export function foldTube(
       id: "tube", name: "tube", origin: "generated", materials: [], asset: null, body: null,
       rig: {
         rig: {
-          type: "rig", id: "tube", location: { file: "rigs.ts", line: 1, column: 1 }, joints,
+          type: "rig", id: "tube", joints,
           links: [lower, upper].map((id) => ({ id, mass: null, solids: [] })),
         },
         root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },

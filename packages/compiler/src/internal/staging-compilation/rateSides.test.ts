@@ -9,7 +9,6 @@ import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { withTimed } from "../test/trial/withTimed";
@@ -26,7 +25,7 @@ const key = (moment: string, value: number, rate: number) => ({ at: atMoment(mom
 
 /** The tip of an arm is where the world has it, at a place along X and at one height. */
 const holds = (id: string, from: string, to: string, x: IAutoMovieDirections["x"]): IAutoMovieStagingStatement => ({
-  type: "relation", id, location: TRIAL_LOCATION, during: spanOf(atMoment(from), atMoment(to)), meet: "frames", a: TRIAL_WORLD, b: onBody("arm", "tip"),
+  type: "relation", id, during: spanOf(atMoment(from), atMoment(to)), meet: "frames", a: TRIAL_WORLD, b: onBody("arm", "tip"),
   hold: { x, y: OPEN, z: { type: "held", value: HEIGHT }, turnX: OPEN, turnY: OPEN, turnZ: OPEN },
 });
 /** It goes along X by a metre a second and is at 0 after half a second. */

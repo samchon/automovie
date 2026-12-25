@@ -4,7 +4,6 @@ import type { IAutoMovieRig } from "@automovie/interface";
 export const GROUND_RIG: IAutoMovieRig = {
   type: "rig",
   id: "ground",
-  location: { file: "rigs.ts", line: 4, column: 1 },
   materials: [{ id: "earth", friction: 0.9, restitution: 0, compliance: 0, damping: 0 }],
   links: [{
     id: "slab",

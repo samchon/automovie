@@ -13,7 +13,7 @@ const Q: number = Math.SQRT1_2;
 
 function declare(rig: Pick<IAutoMovieRig, "joints" | "channels" | "couplings"> & { readonly links: readonly string[] }): IAutoMovieRig {
   return {
-    type: "rig", id: "crane", location: { file: "rigs.ts", line: 1, column: 1 }, ...rig,
+    type: "rig", id: "crane", ...rig,
     links: rig.links.map((id) => ({ id, mass: null, solids: [] })),
   };
 }
@@ -304,7 +304,7 @@ describe("bindStagedBody", (): void => {
 
   test("draws the points of a loose part where the sample puts them in the world", (): void => {
     const admitted: ReturnType<typeof AutoMovieKinematicsRigAdmission.admit> = AutoMovieKinematicsRigAdmission.admit({ rig: {
-      type: "rig", id: "flail", location: { file: "rigs.ts", line: 1, column: 1 },
+      type: "rig", id: "flail",
       links: [{ id: "handle", mass: null, solids: [] }], joints: [], materials: [{ id: "hemp" }],
       loose: [{ type: "cord", id: "rope", rest: Float64Array.of(0, 0, 0, 0, -0.5, 0, 0, -1, 0), material: "hemp",
         fixed: [{ link: "handle", points: Uint32Array.of(0) }], closed: false, radius: 0.01, density: 0.1, stretch: null, bend: 0, twist: 0 }],

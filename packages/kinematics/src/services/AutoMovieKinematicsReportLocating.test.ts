@@ -13,16 +13,20 @@ import { refuseStaged } from "../internal/test/refuseStaged";
 import { AutoMovieKinematicsReportLocating } from "./AutoMovieKinematicsReportLocating";
 
 describe("The place of a statement in the source", (): void => {
-  const statements = EXCAVATOR_DIGS_STAGING.statements;
+  const staged: IAutoMovieStaging = {
+    ...EXCAVATOR_DIGS_STAGING,
+    statements: EXCAVATOR_DIGS_STAGING.statements.map((one, index) => ({ ...one, location: { file: "digs.ts", line: 10 + index, column: 1 } })),
+  };
+  const statements = staged.statements;
   const report = (ids: readonly string[]): IAutoMovieStagingReport => ({
-    type: "staging-report", staging: EXCAVATOR_DIGS_STAGING.id, motion: "motion",
+    type: "staging-report", staging: staged.id, motion: "motion",
     statements: ids.map((id) => ({ statement: { path: [id], passes: [] }, location: { file: "old.ts", line: 1, column: 1 }, answers: [], unread: [], assumed: [], removed: null })),
     asked: [], corrections: null, limits: [], pairs: [], comfort: null, rounds: [],
   });
 
   test("a moved line reaches the report and changes nothing else", (): void => {
     const moved: IAutoMovieStaging = {
-      ...EXCAVATOR_DIGS_STAGING,
+      ...staged,
       statements: statements.map((one) => ({ ...one, location: { ...one.location!, line: one.location!.line + 7 } })),
     };
     const before: IAutoMovieStagingReport = report(statements.map((one) => one.id));
@@ -34,7 +38,7 @@ describe("The place of a statement in the source", (): void => {
 
   test("a statement that is gone is named, and its entry keeps its place", (): void => {
     const kept: string = statements[0]!.id;
-    const answer = AutoMovieKinematicsReportLocating.locate({ report: report(["gone", kept]), staging: EXCAVATOR_DIGS_STAGING });
+    const answer = AutoMovieKinematicsReportLocating.locate({ report: report(["gone", kept]), staging: staged });
     const errors = refuseStaged(answer);
     assert.equal(errors.length, 1);
     assert.match(errors[0]?.reason ?? "", /gone/);
@@ -92,7 +96,7 @@ describe("The place of a statement in the source", (): void => {
 
   test("a report of another staging is told, and its equal names get their places", (): void => {
     const answer = AutoMovieKinematicsReportLocating.locate({
-      report: { ...report([statements[0]!.id]), staging: "another" }, staging: EXCAVATOR_DIGS_STAGING,
+      report: { ...report([statements[0]!.id]), staging: "another" }, staging: staged,
     });
     assert.match(refuseStaged(answer)[0]?.reason ?? "", /another/);
     assert.equal(answer.value.staging, "another");

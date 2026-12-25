@@ -2,7 +2,6 @@ import type { IAutoMovieDirections, IAutoMovieVector3 } from "@automovie/interfa
 import { describe, test } from "vitest";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
-import { STAGE_LOCATION as location } from "../../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
@@ -22,7 +21,7 @@ const BACK: IAutoMovieVector3 = { x: 0.1, y: 0.95, z: 0.5 };
 const middle = onPart("ball", "middle");
 const STANDS = { bearings: [], balanced: [], root: null, named: [], free: [] } as const;
 const THROW = {
-  id: "throws", location, from: STAGE_START, thrown: middle, grips: [{ a: onPart("arm", "tip"), b: middle, hold: OPEN }],
+  id: "throws", from: STAGE_START, thrown: middle, grips: [{ a: onPart("arm", "tip"), b: middle, hold: OPEN }],
   windup: {
     type: "joints",
     joints: [
@@ -80,7 +79,7 @@ describe("A thing that is thrown and caught", (): void => {
     const played = playActs({
       seconds: 1.3, bodies: [placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0, z: 0 } }), placeBox({ id: "ball", half: SMALL, mass: 0.2, at: flies(0), velocity: speed })],
       statements: [AutoMovieMotionThrowing.catchObject({
-        id: "catches", location, from: STAGE_START, goes: null, arrives: 0.6, loads: 0.1, lasts: null, stance: UNSTATED,
+        id: "catches", from: STAGE_START, goes: null, arrives: 0.6, loads: 0.1, lasts: null, stance: UNSTATED,
         holds: [{ grip: { a: onPart("arm", "tip"), b: middle, hold: OPEN }, closes: null }],
         gives: { end: middle, target: worldAt(drawn), arrives: 0.3, stance: UNSTATED },
       })],

@@ -31,7 +31,7 @@ test("an unstated tape rests on every stated one without preparing a skeleton", 
     parameters.body.anatomy.calfCircumference = 360;
     const subject = { target: "human", id: "partial" } as const;
     const added = compiler.add({
-      type: "human", id: subject.id, location: { file: "partial.ts", line: 1, column: 1 },
+      type: "human", id: subject.id,
       parameters, prior: { type: "mass", massKg: 78, ageYears: 30 },
     });
     if (!added.success) assert.fail(JSON.stringify(added.errors));
@@ -52,7 +52,7 @@ test("a measure that was filled in says once what the person did not state", () 
   try {
     const subject = { target: "human", id: "sexless" } as const;
     const added = compiler.add({
-      type: "human", id: subject.id, location: { file: "sexless.ts", line: 1, column: 1 },
+      type: "human", id: subject.id,
       parameters: { body: { anatomy: { stature: 1700 } } },
     });
     if (!added.success) assert.fail(JSON.stringify(added.errors));
@@ -100,7 +100,7 @@ test.each(["averageMan", "smallWoman", "unequalWoman"] as const)("a generated sk
   try {
     const subject = { target: "human", id: "generated" } as const;
     const added = compiler.add({
-      type: "human", id: subject.id, location: { file: "generated.ts", line: 1, column: 1 },
+      type: "human", id: subject.id,
       parameters: { body, head, extremities }, massKg: mass,
     });
     if (!added.success) assert.fail(JSON.stringify(added.errors));

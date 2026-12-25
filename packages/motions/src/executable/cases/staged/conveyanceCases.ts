@@ -19,7 +19,6 @@ import { during } from "../../../internal/statement/during";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
-import { STAGE_LOCATION } from "../../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assure } from "../../../internal/test/staging/assure";
 import { placeModel } from "../../../internal/test/staging/placeModel";
@@ -49,7 +48,7 @@ function landingsFollow(): IStagedCase {
   return {
     name: "conveyance-lift-landings",
     stage: () => {
-      const { cars, stops: landings, couplings = [] } = AutoMovieArchetypeEnvironment.lift(STAGE_LOCATION, {
+      const { cars, stops: landings, couplings = [] } = AutoMovieArchetypeEnvironment.lift(undefined, {
         stops, rest: { stop: "lobby", doors: "closed" }, gap, landingDepth: 1.5, car: { mass: 750, wall, leaf: 0.03 },
       }, 1);
       const [cab, fill] = [cars[0]?.model, landings?.[0]?.doors?.fill];
@@ -113,9 +112,9 @@ function dying(degrees: number, period: number, swings: number, keeps: number, f
 }
 
 const AXLES: readonly string[] = ["frontTruckFrontAxle", "frontTruckRearAxle", "rearTruckFrontAxle", "rearTruckRearAxle"];
-const carriage = () => placed(AutoMovieArchetypeRailCarriage.create({ location: STAGE_LOCATION, id: "carriage", seatHeight: 0.45 }));
-const lift = () => placed(AutoMovieArchetypeElevator.create({ location: STAGE_LOCATION, id: "lift", mass: 750, wall: 0.05, leaf: 0.03 }, 1));
-const cabin = () => placed(AutoMovieArchetypeCableCar.create({ location: STAGE_LOCATION, id: "cabin", ...AutoMovieArchetypeCableCar.REFERENCE }), 4);
+const carriage = () => placed(AutoMovieArchetypeRailCarriage.create({ id: "carriage", seatHeight: 0.45 }));
+const lift = () => placed(AutoMovieArchetypeElevator.create({ id: "lift", mass: 750, wall: 0.05, leaf: 0.03 }, 1));
+const cabin = () => placed(AutoMovieArchetypeCableCar.create({ id: "cabin", ...AutoMovieArchetypeCableCar.REFERENCE }), 4);
 
 /** Chosen sizes of a playground, metres and kilograms. */
 const SWING = {
@@ -134,14 +133,14 @@ const MOVES: Readonly<Record<string, movedCase.IRow>> = {
   "train-passes": { make: carriage, marks: [{ at: 0 }, { at: 4, z: 80 }], rolls: AXLES },
   // The cabin hangs behind as the rope starts and swings out while it goes on.
   "cable-car": { make: cabin, marks: [{ at: 0 }, { at: 2, y: 0.8, z: 4 }, { at: 8, y: 8, z: 40 }], keys: { hanger: [[0, 0], [1, 5], [3, -4], [5, 2], [7, -1], [8, 0]] } },
-  "hammock-swings": { make: () => standing(AutoMovieArchetypeHammock.create({ location: STAGE_LOCATION, id: "hammock", ...AutoMovieArchetypeHammock.REFERENCE })), marks: [{ at: 0 }], lasts: 8, keys: { hanger: dying(25, 2, 4, 0.7) } },
+  "hammock-swings": { make: () => standing(AutoMovieArchetypeHammock.create({ id: "hammock", ...AutoMovieArchetypeHammock.REFERENCE })), marks: [{ at: 0 }], lasts: 8, keys: { hanger: dying(25, 2, 4, 0.7) } },
   "pogo-stick": {
-    make: () => placed(AutoMovieArchetypePogoStick.create({ location: STAGE_LOCATION, id: "pogo", ...AutoMovieArchetypePogoStick.REFERENCE })),
+    make: () => placed(AutoMovieArchetypePogoStick.create({ id: "pogo", ...AutoMovieArchetypePogoStick.REFERENCE })),
     marks: [0, 1, 2, 3].flatMap((hop) => [{ at: hop }, { at: hop + 0.25, y: -0.08 }, { at: hop + 0.4 }, { at: hop + 0.7, y: 0.25 }]).concat({ at: 4 }),
     keys: { tip: [0, 1, 2, 3].flatMap((hop): readonly (readonly [number, number])[] => [[hop, 0], [hop + 0.25, 0.08], [hop + 0.4, 0]]) },
   },
-  swing: { make: () => standing(AutoMovieArchetypeSwing.create({ location: STAGE_LOCATION, ...SWING })), marks: [{ at: 0 }], lasts: 11.6, keys: { swing: swinging(40, 2.9, 4, 0.9) } },
-  seesaw: { make: () => standing(AutoMovieArchetypeSeesaw.create({ location: STAGE_LOCATION, ...SEESAW })), marks: [{ at: 0 }], lasts: 7.2, keys: { beam: swinging(14, 2.4, 3, 1) } },
-  roundabout: { make: () => standing(AutoMovieArchetypeRoundabout.create({ location: STAGE_LOCATION, ...ROUNDABOUT })), marks: [{ at: 0 }], lasts: 9, keys: { disc: ending(540, 9, 24) } },
-  "clock-runs": { make: () => standing(AutoMovieArchetypeWallClock.create({ location: STAGE_LOCATION, id: "clock", ...AutoMovieArchetypeWallClock.REFERENCE })), marks: [{ at: 0 }], lasts: 5, turns: { secondHand: 6 } },
+  swing: { make: () => standing(AutoMovieArchetypeSwing.create({ ...SWING })), marks: [{ at: 0 }], lasts: 11.6, keys: { swing: swinging(40, 2.9, 4, 0.9) } },
+  seesaw: { make: () => standing(AutoMovieArchetypeSeesaw.create({ ...SEESAW })), marks: [{ at: 0 }], lasts: 7.2, keys: { beam: swinging(14, 2.4, 3, 1) } },
+  roundabout: { make: () => standing(AutoMovieArchetypeRoundabout.create({ ...ROUNDABOUT })), marks: [{ at: 0 }], lasts: 9, keys: { disc: ending(540, 9, 24) } },
+  "clock-runs": { make: () => standing(AutoMovieArchetypeWallClock.create({ id: "clock", ...AutoMovieArchetypeWallClock.REFERENCE })), marks: [{ at: 0 }], lasts: 5, turns: { secondHand: 6 } },
 };

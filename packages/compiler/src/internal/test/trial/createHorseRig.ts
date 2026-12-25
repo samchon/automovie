@@ -8,7 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import { createBarLink } from "./createBarLink";
-import { TRIAL_LOCATION } from "./TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "./TRIAL_ORIGIN";
 import { TRIAL_SIDES } from "./TRIAL_SIDES";
 import { turnBy } from "./turnBy";
@@ -110,7 +109,7 @@ export function createHorseRig(withers: number): IAutoMovieRig {
   ];
   const turned = (of: string, axis: string): IAutoMovieRigSymmetry.IValue => ({ coordinate: { of, axis }, factor: -1, offset: 0 });
   return {
-    type: "rig", id: "horse", location: TRIAL_LOCATION,
+    type: "rig", id: "horse",
     materials: [{ id: "horn", friction: 0.6, restitution: 0, compliance: 0, damping: 0 }],
     links: [
       createBarLink({

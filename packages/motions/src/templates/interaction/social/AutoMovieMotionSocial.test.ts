@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
-import { STAGE_LOCATION as location } from "../../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import type { IPlayedActs } from "../../../internal/test/staging/IPlayedActs";
 import { assertNear } from "../../../internal/test/staging/assertNear";
@@ -63,7 +62,7 @@ describe("What bodies do with each other in company", (): void => {
     const played = playActs({
       seconds: 3.2, bodies: [...pair("guest", "host"), placeReacher({ id: "mouth", length: 0.5, at: { x: 0.6, y: 0, z: 0.6 }, facing: -90 })],
       statements: [AutoMovieMotionSocial.handKiss({
-        id: "greets", location, from: STAGE_START, arrives: 1, loads: 0.1, stance: UNSTATED, hold: { grip: clasp("guest", "host"), closes: null },
+        id: "greets", from: STAGE_START, arrives: 1, loads: 0.1, stance: UNSTATED, hold: { grip: clasp("guest", "host"), closes: null },
         offers: { end: tip("guest"), target: worldAt(MEETS), stance: UNSTATED }, lifts: place("guest", high, 0.6),
         touch: { a: tip("guest"), b: tip("mouth"), hold: OPEN, lead: 1 }, kisses: 0.8, dwell: 0.3, bows: UNSTATED, releases: 0.2, returns: [place("host", { x: 0, y: 0.8, z: 0.8 }, 0.5)],
       })],
@@ -80,7 +79,7 @@ describe("What bodies do with each other in company", (): void => {
     const played = playActs({
       seconds: 2.6, bodies: [...pair("one", "two"), ...pair("thumb", "other", 1)],
       statements: [AutoMovieMotionSocial.pinkyPromise({
-        id: "promises", location, from: STAGE_START, arrives: 1, receives: UNSTATED, bearings: [], balanced: [], offers: place("one", MEETS, 1),
+        id: "promises", from: STAGE_START, arrives: 1, receives: UNSTATED, bearings: [], balanced: [], offers: place("one", MEETS, 1),
         hook: { clasp: clasp("one", "two"), closes: [], loads: 0.1, shake: null }, stamp: { a: tip("thumb"), b: tip("other"), hold: OPEN }, stamps: 0.4, presses: 0.3, returns: [place("one", BACK, 0.5)],
       })],
     });
@@ -96,7 +95,7 @@ describe("What bodies do with each other in company", (): void => {
     const played = playActs({
       seconds: 3.2, bodies: [...pair("one", "two"), placeReacher({ id: "pats", length: 0.5, at: { x: 0.6, y: 0, z: 0 } })],
       statements: [AutoMovieMotionSocial.hug({
-        id: "hugs", location, from: STAGE_START, holds: [{ grip: clasp("one", "two"), closes: null }], arrives: 1, loads: 0.2, lasts: 1, stance: UNSTATED, returns: [], sways: null,
+        id: "hugs", from: STAGE_START, holds: [{ grip: clasp("one", "two"), closes: null }], arrives: 1, loads: 0.2, lasts: 1, stance: UNSTATED, returns: [], sways: null,
         pats: [{ begins: 0.1, period: { least: 0.4, most: 0.4 }, count, touches: [], places: [at(low, 0.5), at({ ...low, y: 0.8 }, 1)] }],
       })],
     });
@@ -113,7 +112,7 @@ describe("What bodies do with each other in company", (): void => {
     const played = playActs({
       seconds: 3, bodies: [placeReacher({ id: "one", length: 0.5, at: { x: 0.4, y: 0, z: 0 } }), placeReacher({ id: "two", length: 0.5, at: { x: -0.4, y: 0, z: 0 } }), member],
       statements: [AutoMovieMotionSocial.rockPaperScissors({
-        id: "plays", location, from: STAGE_START, stance: { bearings: [], balanced: [] }, signs: bend(-30), opens: 0.3, stays: 0.5, returns: [],
+        id: "plays", from: STAGE_START, stance: { bearings: [], balanced: [] }, signs: bend(-30), opens: 0.3, stays: 0.5, returns: [],
         pumps: { period: { least: 0.5, most: 0.5 }, count, touches: [], places: [at("one", high, 0.5), at("two", left(high), 0.5), at("one", low, 1), at("two", left(low), 1)] },
         places: [{ end: tip("one"), target: worldAt(low), stance: UNSTATED }, { end: tip("two"), target: worldAt(left(low)), stance: UNSTATED }],
       })],
@@ -135,7 +134,7 @@ describe("What bodies do with each other in company", (): void => {
     const played = playActs({
       seconds: 3, bodies: [...pair("one", "two"), table],
       statements: [AutoMovieMotionSocial.armWrestle({
-        id: "fights", location, from: STAGE_START, holds: [{ grip: clasp("one", "two"), closes: null }], arrives: 1, loads: 0.1, stance: UNSTATED, returns: [],
+        id: "fights", from: STAGE_START, holds: [{ grip: clasp("one", "two"), closes: null }], arrives: 1, loads: 0.1, stance: UNSTATED, returns: [],
         swings: sides.map((side) => place("one", side, 0.4)), pin: { a: onPart("table", "top"), b: tip("one"), hold: OPEN }, pins: 0.5, stays: 0.3,
       })],
     });
@@ -152,7 +151,7 @@ describe("What bodies do with each other in company", (): void => {
     const played = playActs({
       seconds: 2.6, bodies: [...pair("palm", "palms"), ...pair("fist", "fists", 1)],
       statements: [AutoMovieMotionSocial.secretHandshake({
-        id: "greets", location, from: STAGE_START, stance: { bearings: [], balanced: [] },
+        id: "greets", from: STAGE_START, stance: { bearings: [], balanced: [] },
         beats: [beat("palm", "palms", 0.8, 0.4, [place("palm", MEETS, 0.3)]), beat("fist", "fists", 0.5, 0.3, [])], returns: [place("fist", { ...BACK, x: 1 }, 0.4)],
       })],
     });
@@ -178,7 +177,7 @@ describe("What bodies do with each other in company", (): void => {
         placeWalker({ id: "one", legs: 4, height, speed: 0 }), placeWalker({ id: "two", legs: 4, height, speed: 0, x: apart }),
       ],
       statements: [AutoMovieMotionSocial.chestBump({
-        id: "bumps", location, from: STAGE_START, jumps: [jump("one", 0), jump("two", apart)], crouches: 0.4, pushes: 0.25, flies: 0.4, share: 0.5, dwell: 0.05, lasts: 0.5,
+        id: "bumps", from: STAGE_START, jumps: [jump("one", 0), jump("two", apart)], crouches: 0.4, pushes: 0.25, flies: 0.4, share: 0.5, dwell: 0.05, lasts: 0.5,
         meets: [{ a: onPart("one", "flank0"), b: onPart("two", "flank1"), hold: OPEN }],
       })],
     });
@@ -201,7 +200,7 @@ describe("What bodies do with each other in company", (): void => {
         placeReacher({ id: "arm", length: 0.5, at: { x: 1.5, y: 0, z: 0 } }), box("crowd", { x: 1.5, y: 0.7, z: 0.6 }),
       ],
       statements: [AutoMovieMotionSocial.crowdNavigate({
-        id: "goes", location, from: STAGE_START, steps, gaps: [{ a: { bodies: ["walker"] }, b: { bodies: ["crowd"] }, margin: 0.1 }],
+        id: "goes", from: STAGE_START, steps, gaps: [{ a: { bodies: ["walker"] }, b: { bodies: ["crowd"] }, margin: 0.1 }],
         shows: [{ begins: 0.2, bends: bend(-30), arrives: 0.4, lasts: 0.3 }], parts: [{ begins: 0.5, a: onPart("crowd", "top"), b: tip("arm"), hold: OPEN, arrives: 0.6, lasts: 0.3 }],
       })],
     });
@@ -216,7 +215,7 @@ describe("What bodies do with each other in company", (): void => {
     const played = playActs({
       seconds: 2.2, bodies: [placeReacher({ id: "eyes", length: 0.4, at: { x: 0, y: 0, z: 0 } }), placeReacher({ id: "head", length: 0.4, at: { x: 1, y: 0, z: 0 } }), box("speaker", { x: 0.5, y: 1, z: 2 })],
       statements: [AutoMovieMotionSocial.turnToSpeaker({
-        id: "turns", location, from: STAGE_START, pivot: null, lasts: 0.6,
+        id: "turns", from: STAGE_START, pivot: null, lasts: 0.6,
         looks: [{ ...attends("eyes", "speaker"), begins: 0, arrives: 0.4 }, { ...attends("head", "speaker"), begins: 0.5, arrives: 0.7 }],
       })],
     });
@@ -230,7 +229,7 @@ describe("What bodies do with each other in company", (): void => {
     const take = (target: string, arrives: number, stays: number, shows: AutoMovieMotionSocial.IDoubleTake.ITake["shows"]) => ({ looks: [attends("eyes", target)] as const, arrives, stays, shows });
     const played = playActs({
       seconds: 3, bodies: [placeReacher({ id: "eyes", length: 0.4, at: { x: 0, y: 0, z: 0 } }), member, box("sight", { x: 0.6, y: 1, z: 2 }), box("away", { x: -0.6, y: 1, z: 2 })],
-      statements: [AutoMovieMotionSocial.doubleTake({ id: "looks", location, from: STAGE_START, takes: [take("sight", 0.5, 0.3, null), take("away", 0.5, 0.4, null), take("sight", 0.3, 0.6, { bends: bend(-30), arrives: 0.2 })] })],
+      statements: [AutoMovieMotionSocial.doubleTake({ id: "looks", from: STAGE_START, takes: [take("sight", 0.5, 0.3, null), take("away", 0.5, 0.4, null), take("sight", 0.3, 0.6, { bends: bend(-30), arrives: 0.2 })] })],
     });
     assertSeconds(played, "looks", { arrival0: 0.5, leaves0: 0.8, arrival1: 1.3, leaves1: 1.7, arrival2: 2, leaves2: 2.6, end: 2.6 });
     for (const [target, seconds] of [["sight", [0.5, 0.7]], ["away", [1.3, 1.6]], ["sight", [2, 2.5]]] as const)
@@ -247,7 +246,7 @@ describe("What bodies do with each other in company", (): void => {
         box("sight", { x: 1.3, y: 1, z: 2 }), box("edge", { x: -1, y: 0.7, z: 0.6 }),
       ],
       statements: [AutoMovieMotionSocial.peek({
-        id: "peeks", location, from: STAGE_START, leans: place("face", MEETS, 0.8), looks: [attends("eyes", "sight")], rests: [{ a: onPart("edge", "top"), b: tip("hand"), hold: OPEN }],
+        id: "peeks", from: STAGE_START, leans: place("face", MEETS, 0.8), looks: [attends("eyes", "sight")], rests: [{ a: onPart("edge", "top"), b: tip("hand"), hold: OPEN }],
         stays: 0.7, returns: [place("face", BACK, 0.4)], stance: { bearings: [], balanced: [] },
       })],
     });

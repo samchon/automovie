@@ -7,7 +7,6 @@ import { createDrive } from "../test/trial/createDrive";
 import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { withTimed } from "../test/trial/withTimed";
 import type { IPassState } from "./IPassState";
 import type { ITimed } from "./ITimed";
@@ -24,7 +23,7 @@ const chases = (most?: number): readonly IAutoMovieStagingStatement[] => {
   assert.ok(goal.aim.type === "frame");
   return [
     {
-      type: "instant", id: "met", location: TRIAL_LOCATION,
+      type: "instant", id: "met",
       bounds: [{
         after: atMoment("begin"), least: 0.01, ...(most === undefined ? {} : { most }),
         prefers: { type: "reach", frame: onBody("box"), to: onBody("cart"), distance: 3, seconds: 1, power: 1 },

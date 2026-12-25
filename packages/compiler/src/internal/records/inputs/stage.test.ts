@@ -32,7 +32,7 @@ test("a declared and a supplied model cannot share an id, and a function is refu
       joints: [], bodies: [], sites: [],
     } },
   };
-  const duplicate: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [box(), supplied], 2);
+  const duplicate: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [{ ...box(), location: { file: "box.ts", line: 1, column: 1 } }, supplied], 2);
   assert.ok(!duplicate.success);
   assert.equal(duplicate.errors[0]!.kind, "duplicate");
   assert.deepEqual(duplicate.errors[0]!.sources.map((source) => source.file), ["box.ts", "rig.ts"]);

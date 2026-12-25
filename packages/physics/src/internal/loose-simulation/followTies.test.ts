@@ -15,7 +15,7 @@ describe("Ties that engage, let go and go one way between loose coordinates", ()
   function poseOf(couplings: readonly IAutoMovieResolvedRig.ICoupling[], count: number): ILoosePose {
     return {
       rig: {
-        rig: { type: "rig", id: "one", location: { file: "ties.ts", line: 1, column: 1 }, links: [{ id: "root", solids: [], mass: null }] },
+        rig: { type: "rig", id: "one", links: [{ id: "root", solids: [], mass: null }] },
         digest: "one", links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
         coordinates: Array.from({ length: count }, () => ({ ...free, motion: "channel" })) as unknown as IAutoMovieResolvedRig["coordinates"],
         sites: [], shares: [], couplings, ends: [], carriers: [], symmetries: [], mass: null,

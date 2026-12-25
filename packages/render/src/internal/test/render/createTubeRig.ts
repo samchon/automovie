@@ -18,7 +18,7 @@ export function createTubeRig(
   };
   return {
     rig: {
-      type: "rig", id: "tube-rig", location: { file: "rigs.ts", line: 1, column: 1 },
+      type: "rig", id: "tube-rig",
       links: ["hips", "spine"].map((id) => ({ id, mass: null, solids: [] })),
       joints: [{
         id: "spine", parent: "hips", child: "spine", frame: { position: place, rotation },

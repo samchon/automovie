@@ -43,7 +43,7 @@ describe("What a statement reads", (): void => {
     return reads({
       ...PERSON_LIFTS_STAGING,
       statements: [...PERSON_LIFTS_STAGING.statements, {
-        type: "goal", id: "reaches", location: PERSON_LIFTS_STAGING.location, when: { type: "moment", at: { type: "instant", id: "start" } }, ...rest,
+        type: "goal", id: "reaches", when: { type: "moment", at: { type: "instant", id: "start" } }, ...rest,
         aim: { type: "frame", in: target, frame: { type: "body", body: "person", frame: "palm" }, hold: {} },
       }],
     }, "reaches");
@@ -80,7 +80,7 @@ describe("What a statement reads", (): void => {
     const declared: IAutoMovieStaging = {
       ...PERSON_LIFTS_STAGING,
       statements: [...PERSON_LIFTS_STAGING.statements, {
-        type: "goal", id: "reaches", location: PERSON_LIFTS_STAGING.location, when: { type: "moment", at: { type: "instant", id: "start" } },
+        type: "goal", id: "reaches", when: { type: "moment", at: { type: "instant", id: "start" } },
         aim: { type: "frame", in: { type: "body", body: "crate", frame: "handle" }, frame: { type: "body", body: "person", frame: "palm" }, hold: {} },
       }],
     };
@@ -97,7 +97,7 @@ describe("What a statement reads", (): void => {
     const relate = (a: IAutoMovieFrameReference, b: IAutoMovieFrameReference): IAutoMovieResolvedReads.IStatement => reads({
       ...PERSON_LIFTS_STAGING,
       statements: [...PERSON_LIFTS_STAGING.statements, {
-        type: "relation", id: "follows", location: PERSON_LIFTS_STAGING.location, a, b, meet: "frames",
+        type: "relation", id: "follows", a, b, meet: "frames",
         during: { type: "interval", from: { type: "instant", id: "start" }, to: null }, hold: { y: { type: "open" } },
       }],
     }, "follows");
@@ -146,7 +146,7 @@ describe("What a statement reads", (): void => {
     const index = (count: number): number => Math.floor(float(0, count));
     /** A random tree of joints with one to three freedoms, of which some have only one value. */
     const rig = (id: string, count: number): IAutoMovieRig => ({
-      type: "rig", id, location: PERSON_LIFTS_STAGING.location,
+      type: "rig", id,
       links: Array.from({ length: count }, (_, link) => ({ id: `l${link}`, mass: null, solids: [] })),
       joints: Array.from({ length: count - 1 }, (_, link) => ({
         id: `j${link + 1}`, parent: `l${index(link + 1)}`, child: `l${link + 1}`, frame: place(),
@@ -223,7 +223,7 @@ describe("What a statement reads", (): void => {
     const added = (change: Partial<Extract<IAutoMovieStagingStatement, { readonly type: "addition" }>>) => reads({
       ...PERSON_LIFTS_STAGING,
       statements: [...PERSON_LIFTS_STAGING.statements, {
-        type: "addition", id: "shakes", location: PERSON_LIFTS_STAGING.location, ramp: 0,
+        type: "addition", id: "shakes", ramp: 0,
         during: { type: "interval", from: start, to: { ...start, offset: 0.1 } }, on: [{ type: "frame", frame: palm, in: handle, move: { x: 0, y: 1, z: 0 } }],
         law: { type: "noise", seed: 1, frequency: 2, parts: 1 }, ...change,
       }],

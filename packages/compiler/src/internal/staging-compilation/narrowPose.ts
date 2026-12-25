@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieResolvedBody,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameDerived,
@@ -25,9 +24,6 @@ interface INarrowed {
   ) => AutoMovieKinematicsPoseSolve.ISolved;
 }
 
-/** A place in no file. Where a statement stands changes no pose. */
-const NOWHERE: IAutoMovieCompilerLocation = { file: "", line: 1, column: 1 };
-
 /** Stands for a body that a question does not read, so that the others keep their numbers. */
 const UNREAD: IAutoMovieResolvedBody = {
   id: "",
@@ -36,7 +32,7 @@ const UNREAD: IAutoMovieResolvedBody = {
   from: 0,
   to: 0,
   rig: {
-    rig: { type: "rig", id: "", location: NOWHERE, links: [], joints: [] },
+    rig: { type: "rig", id: "", links: [], joints: [] },
     digest: "",
     links: [],
     coordinates: [],
@@ -158,7 +154,7 @@ export function narrowPose(props: IProps): INarrowed {
       ...props,
       ...(isTimed ? clock : orderSeconds(clock)),
       staging: {
-        staging: { ...staging.staging, location: NOWHERE, bodies: [], statements: [], end: { type: "instant", id: "" } },
+        staging: { ...staging.staging, location: undefined, bodies: [], statements: [], end: { type: "instant", id: "" } },
         bodies: Array.from({ length: 1 + Math.max(-1, ...bodies) }, (_, body) =>
           bodies.has(body) ? { ...staging.bodies[body]!, start: null, from: 0, to: 0 } : UNREAD,
         ),
@@ -166,8 +162,9 @@ export function narrowPose(props: IProps): INarrowed {
         durations: [],
         statements: asked.map((one) => ({
           ...one,
-          location: NOWHERE,
-          statement: { ...one.statement, location: NOWHERE },
+          // Where a statement stands changes no pose.
+          location: undefined,
+          statement: { ...one.statement, location: undefined },
           from: momentIn(one.from),
           to: momentIn(one.to),
           cuts: list(one.cuts, momentIn),

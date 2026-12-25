@@ -239,7 +239,7 @@ export function reconstructRecoveryWalls(
     }];
   });
   const reconstruction: IAutoMovieRecoveryReconstruction = {
-    model: recoveredModel("recovered-curves", "reconstructRecovery.ts", parts),
+    model: recoveredModel("recovered-curves", parts),
     construction,
     diagnostics,
     unresolved,

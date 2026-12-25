@@ -11,7 +11,6 @@ function about(degrees: number): IAutoMovieRigidTransform["rotation"] {
 export const SIX_LEGGED_RIG: IAutoMovieRig = {
   type: "rig",
   id: "six-legged",
-  location: { file: "rigs.ts", line: 5, column: 1 },
   links: [{ id: "hub", mass: null, solids: [] }, ...LEGS.flatMap((leg) => ["upper", "lower"].map((part) => ({ id: `${part}-${leg}`, mass: null, solids: [] })))],
   joints: LEGS.flatMap((leg) => ["upper", "lower"].map((part) => ({
     id: `${part}-${leg}`, parent: part === "upper" ? "hub" : `upper-${leg}`, child: `${part}-${leg}`,

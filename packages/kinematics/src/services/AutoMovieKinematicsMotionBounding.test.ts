@@ -33,7 +33,7 @@ describe("Bounds between two seconds", (): void => {
 
   /** A rod or wheel on one hinge about x, with the given solids on the moving link. */
   const hinge = (solids: readonly IAutoMovieRigSolid[]): IAutoMovieRig => ({
-    type: "rig", id: "hinge", location: { file: "rigs.ts", line: 5, column: 1 },
+    type: "rig", id: "hinge",
     materials: [{ id: "steel", friction: 0.8, restitution: 0, compliance: 0, damping: 0 }],
     links: [{ id: "base", mass: null, solids: [] }, { id: "arm", mass: null, solids }],
     joints: [{

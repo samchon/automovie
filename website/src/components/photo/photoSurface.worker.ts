@@ -17,17 +17,12 @@ export interface IPhotoSurfaceComparison {
 export type PhotoSurfaceResult = IPhotoSurfaceComparison | string;
 
 const compiler = new AutoMovieCompilerModel();
-const LOCATION = {
-  file: "website/src/components/photo/photoSurface.worker.ts",
-  line: 1,
-  column: 1,
-} as const;
 
 /** Only the comparison rows leave this worker. */
 function compare({ parameters, views, stature }: IPhotoSurfaceRequest): PhotoSurfaceResult {
   const { pose: _pose, ...clean } = parameters;
   const body = compiler.product(
-    { type: "human", id: "photo-subject", location: LOCATION, parameters: clean },
+    { type: "human", id: "photo-subject", parameters: clean },
     { type: "bodySections" },
   );
   const fixes: string[] = body.success ? [] : body.errors.map((error) => error.fix);

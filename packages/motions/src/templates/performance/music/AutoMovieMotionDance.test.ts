@@ -1,14 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { STAGE_LOCATION as location } from "../../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { AutoMovieMotionDance } from "./AutoMovieMotionDance";
 
 /** Seconds for which the foot waits on the floor before its second step, a second after the first one. */
 const waits = (air?: AutoMovieMotionDance.ISteps["air"]): number => {
   const { statements } = AutoMovieMotionDance.steps({
-    id: "dances", location, from: STAGE_START, body: "a", by: "leg", ...(air === undefined ? {} : { air }),
+    id: "dances", from: STAGE_START, body: "a", by: "leg", ...(air === undefined ? {} : { air }),
     steps: [{ name: "one", at: 1, side: "left", foot: { x: 0.2 } }, { name: "two", at: 2, side: "right", foot: { x: 0.2 } }],
   });
   const off = statements.find(({ id }) => id === "off two");

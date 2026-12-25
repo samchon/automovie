@@ -2,7 +2,6 @@ import { AutoMovieCompilerStaging } from "@automovie/compiler";
 import type { IAutoMovieDeclaration, IAutoMovieStaging, IAutoMovieStagingBody, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { STAGE_GRAVITY } from "./STAGE_GRAVITY";
-import { STAGE_LOCATION } from "./STAGE_LOCATION";
 import { STAGE_START } from "./STAGE_START";
 import { assure } from "./assure";
 
@@ -28,11 +27,11 @@ export function compileActs(props: {
   const { bodies, declarations = [], statements, seconds, gravity = STAGE_GRAVITY, report = [] } = props;
   assure(isPlain(statements), "a builder returned something that is no plain data");
   const staging: IAutoMovieStaging = {
-    type: "staging", id: "acts", location: STAGE_LOCATION, tolerance: { distance: 0.001, angle: 0.5, time: 0.001 },
+    type: "staging", id: "acts", tolerance: { distance: 0.001, angle: 0.5, time: 0.001 },
     gravity: { x: 0, y: -gravity, z: 0 }, clearance: null, ...(seconds === undefined ? {} : { end: { type: "instant", id: "close" } }), report, bodies,
     statements: [
-      { type: "instant", id: STAGE_START.id, location: STAGE_LOCATION, at: { type: "second", second: 0 } },
-      ...(seconds === undefined ? [] : [{ type: "instant" as const, id: "close", location: STAGE_LOCATION, at: { type: "second" as const, second: seconds } }]),
+      { type: "instant", id: STAGE_START.id, at: { type: "second", second: 0 } },
+      ...(seconds === undefined ? [] : [{ type: "instant" as const, id: "close", at: { type: "second" as const, second: seconds } }]),
       ...statements,
     ],
   };

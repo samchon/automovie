@@ -9,7 +9,6 @@ import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { withTimed } from "../test/trial/withTimed";
@@ -31,7 +30,7 @@ const valueOf = <Value>(result: IAutoMovieStagingResult<Value, unknown>): Value 
 
 /** The wish that a frame is turned by some degrees about +Y at a moment, behind some whole turns. */
 const turns = (body: string, frame: string | undefined, at: string, degrees: number, count: number, up: number = 1): IAutoMovieStagingStatement => ({
-  type: "goal", id: "turns", location: TRIAL_LOCATION, when: { type: "moment", at: atMoment(at) },
+  type: "goal", id: "turns", when: { type: "moment", at: atMoment(at) },
   aim: {
     type: "frame", in: TRIAL_WORLD, frame: onBody(body, frame),
     hold: { x: OPEN, y: OPEN, z: OPEN, turnX: OPEN, turnY: { type: "held", value: degrees }, turnZ: OPEN },

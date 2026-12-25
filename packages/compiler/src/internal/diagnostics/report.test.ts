@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCompilerFinding,
+  IAutoMovieCompilerLocation,
   IAutoMovieCompilerRegistry,
   IAutoMovieSequence,
 } from "@automovie/interface";
@@ -12,6 +13,9 @@ import { createDatabase } from "../records/createDatabase";
 import { play } from "../test/play";
 import { sequence } from "../test/sequence";
 import { shot } from "../test/shot";
+
+/** A line of the file that a test speaks of. */
+const at = (line: number): IAutoMovieCompilerLocation => ({ file: "film.ts", line, column: 1 });
 
 test("report the current authored field for a shared relative finding", (): void => {
   const db: IDatabase = createDatabase();
@@ -41,12 +45,12 @@ test("report the current authored field for a shared relative finding", (): void
 test("an explicit reference to a nested declaration includes the target owner chain", (): void => {
   const db: IDatabase = createDatabase();
   const library: IAutoMovieSequence = {
-    ...sequence("library", "library", 4), entries: [play("definition", shot("inner", "inner", 6), 5)],
+    ...sequence("library", "library", at(4)), entries: [play("definition", shot("inner", "inner", at(6)), at(5))],
   };
-  const caller: IAutoMovieSequence = { ...sequence("caller"), entries: [play("use", {
-    type: "reference", target: "shot", id: "inner", location: { file: "ref.ts", line: 3, column: 1 },
+  const caller: IAutoMovieSequence = { ...sequence("caller", null, at(1)), entries: [play("use", {
+    type: "reference", target: "shot", id: "inner", location: at(3),
     scope: [{ type: "sequence", id: "library" }, { type: "play", id: "definition" }],
-  }, 2)] };
+  }, at(2))] };
   assert.ok(db.submit("", [caller, library]).success);
   const warning: IAutoMovieCompilerRegistry.IRelative<"range"> = {
     domain: "compiler", producer: "check", severity: "warning", kind: "range", path: "",
@@ -57,7 +61,7 @@ test("an explicit reference to a nested declaration includes the target owner ch
     () => ({ success: true, value: 1, warnings: [warning] }));
   assert.deepEqual(result.warnings![0].sources.map((location) => location.line), [1, 2, 3, 4, 5, 6]);
   assert.equal(result.warnings![0].value, "inner");
-  const extra = { ...caller.entries[0]!, id: "another", location: { file: "other.ts", line: 8, column: 1 } };
+  const extra = { ...caller.entries[0]!, id: "another", location: at(8) };
   for (const entries of [[extra, ...caller.entries], [...caller.entries, extra]]) {
     assert.ok(db.submit("", { update: [{ ...caller, entries }] }).success);
     const named = db.bind("", [])({ selection: { target: "sequence", id: "caller" } },
@@ -135,11 +139,11 @@ test.each([
         }] };
       },
     });
-  const outer: IAutoMovieSequence = { ...sequence("outer"), entries: [play("through", {
-    type: "reference", target: "shot", id: "target", location: { file: "use", line: 3, column: 1 },
-  }, 2)] };
+  const outer: IAutoMovieSequence = { ...sequence("outer", null, at(1)), entries: [play("through", {
+    type: "reference", target: "shot", id: "target", location: at(3),
+  }, at(2))] };
   for (const line of [5, 8, 9]) {
-    db.submit("", [outer, shot("target", "same", line)]);
+    db.submit("", [outer, shot("target", "same", at(line))]);
     const result: ReturnType<IBinding> = db.bind("", [])({
       selection: { target: "sequence", id: "outer" }, segments: ["a/b"], iterations: [line],
     }, (ctx) => call(ctx, { input: "" }));

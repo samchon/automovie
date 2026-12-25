@@ -6,7 +6,6 @@ import { onBody } from "./onBody";
 import { PUNCH_SECONDS } from "./PUNCH_SECONDS";
 import { PUNCH_WAYS } from "./PUNCH_WAYS";
 import { spanOf } from "./spanOf";
-import { TRIAL_LOCATION } from "./TRIAL_LOCATION";
 import { TRIAL_WORLD } from "./TRIAL_WORLD";
 
 /**
@@ -17,7 +16,7 @@ export function punchWith(body: string, front: IAutoMovieFrameReference, rear: I
   const spread = { type: "bounded", least: -0.05, most: 0.05 } as const;
   return [
     {
-      type: "goal", id: "hips", location: TRIAL_LOCATION, when: { type: "moment", at: atMoment("contact") },
+      type: "goal", id: "hips", when: { type: "moment", at: atMoment("contact") },
       aim: {
         type: "frame", frame: onBody(body),
         in: { type: "between", members: [{ frame: front, weight: 1 }, { frame: rear, weight: 1 }] },
@@ -25,7 +24,7 @@ export function punchWith(body: string, front: IAutoMovieFrameReference, rear: I
       },
     },
     {
-      type: "goal", id: "faces", location: TRIAL_LOCATION, when: { type: "moment", at: atMoment("contact") },
+      type: "goal", id: "faces", when: { type: "moment", at: atMoment("contact") },
       aim: {
         type: "measure", within: { least: -8, most: 8 },
         measure: {

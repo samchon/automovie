@@ -2,7 +2,6 @@ import type { IAutoMovieDirections, IAutoMovieVector3 } from "@automovie/interfa
 import { describe, test } from "vitest";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
-import { STAGE_LOCATION as location } from "../../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
@@ -22,7 +21,7 @@ const bodies = [
 ];
 /** What is common to all three: the holder comes to where the partner is. */
 const takes = {
-  id: "takes", location, from: STAGE_START, holds: [{ grip: { a: holder, b: partner, hold: OPEN, lead: 0 }, closes: null }], arrives: 1, loads: 0.2, stance: UNSTATED,
+  id: "takes", from: STAGE_START, holds: [{ grip: { a: holder, b: partner, hold: OPEN, lead: 0 }, closes: null }], arrives: 1, loads: 0.2, stance: UNSTATED,
   returns: [{ end: holder, target: worldAt(BACK), arrives: 0.5, stance: UNSTATED }],
 } as const;
 const assertHeld = (played: ReturnType<typeof playActs>, seconds: readonly number[]): void => {

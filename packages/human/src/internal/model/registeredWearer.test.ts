@@ -16,9 +16,8 @@ test("a body of a generator of the caller is dressed on the surface that this ge
     products: { mannequin: ["wearer"] } as IAutoMovieCompilerGenerator["products"],
     install: () => () => ({ product: (() => ({ success: true, value: surface })) as never }),
   };
-  const location = { file: "wearer.ts", line: 1, column: 1 };
   const dressing = {
-    type: "dressing", id: "fit", location, layers: [], wearer: { type: "mannequin", id: "stand", location },
+    type: "dressing", id: "fit", layers: [], wearer: { type: "mannequin", id: "stand" },
   } as unknown as IAutoMovieDressing;
   const compiler = new AutoMovieCompiler({ generators: [generator] });
   try {
@@ -43,10 +42,9 @@ test("an inline Human supplies one neutral surface without rigging for measureme
       if (event.type === "evict") evictions.push(event.name);
     },
   });
-  const location = { file: "wearer.ts", line: 1, column: 1 };
   const dressing = {
-    type: "dressing", id: "fit", location, layers: [],
-    wearer: { type: "human", id: "body", location, parameters: HUMAN_TEST_PEOPLE.averageMan.params },
+    type: "dressing", id: "fit", layers: [],
+    wearer: { type: "human", id: "body", parameters: HUMAN_TEST_PEOPLE.averageMan.params },
   } satisfies IAutoMovieDressing;
   try {
     const taken = compiler.model.product(dressing, { type: "garmentMeasurements" });

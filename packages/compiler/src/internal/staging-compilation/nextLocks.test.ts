@@ -10,7 +10,6 @@ import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import type { ILeg } from "./ILeg";
 import { addressKey } from "./addressKey";
@@ -21,7 +20,7 @@ import { openedLocks } from "./openedLocks";
 
 /** A hinge of an arm is locked while a cart, which drives 4 m in 4 s, is beyond the middle of its way. */
 const LOCK: IAutoMovieStagingStatement = {
-  type: "lock", id: "jams", location: TRIAL_LOCATION, during: spanOf(atMoment("begin"), atMoment("end")),
+  type: "lock", id: "jams", during: spanOf(atMoment("begin"), atMoment("end")),
   coordinates: [{ body: "arm", of: "h0", axis: "turn" }],
   while: {
     type: "within", within: { least: 2 },

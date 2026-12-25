@@ -2,7 +2,6 @@ import type { IAutoMovieFrameReference, IAutoMovieResolvedPieces, IAutoMovieStag
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createDrive } from "../test/trial/createDrive";
@@ -64,7 +63,7 @@ describe("A frame as it was some seconds ago", (): void => {
 
   test("who has a way in it goes the way of the leader that much later", (): void => {
     const way: IAutoMovieStagingStatement = {
-      type: "path", id: "trails", location: TRIAL_LOCATION, during: spanOf(atMoment("begin"), atMoment("end")), pace: { type: "eased" },
+      type: "path", id: "trails", during: spanOf(atMoment("begin"), atMoment("end")), pace: { type: "eased" },
       course: {
         type: "points", frame: onBody("box"), in: late("cart", 1), attitude: { type: "free" },
         points: [{ place: { x: 1, y: 0, z: 0 } }, { place: { x: 1, y: 0, z: -1 } }],

@@ -13,7 +13,6 @@ import { near } from "../internal/test/trial/near";
 import { onBody } from "../internal/test/trial/onBody";
 import { placeBody } from "../internal/test/trial/placeBody";
 import { spanOf } from "../internal/test/trial/spanOf";
-import { TRIAL_LOCATION } from "../internal/test/trial/TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "../internal/test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../internal/test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../internal/test/trial/TRIAL_WORLD";
@@ -28,7 +27,7 @@ import { AutoMovieCompilerStagingCompilation } from "./AutoMovieCompilerStagingC
 
 /** A leaf on an upright hinge that turns 30 degrees per second and gains 60 in a second. */
 const DOOR: IAutoMovieRig = {
-  type: "rig", id: "door", location: TRIAL_LOCATION,
+  type: "rig", id: "door",
   materials: [{ id: "wood", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
   links: ["frame", "leaf"].map((id) => createBarLink({
     id, material: "wood", from: { x: 0, y: 1, z: id === "frame" ? -0.2 : 0 }, to: { x: 0, y: 1, z: id === "frame" ? 0 : 0.9 },
@@ -49,10 +48,10 @@ const createDoor = (second: number | null): IAutoMovieStaging => ({
   statements: [
     momentAt("begin", 0),
     second === null
-      ? { type: "instant", id: "open", location: TRIAL_LOCATION, bounds: [{ after: atMoment("begin"), least: 0 }] }
+      ? { type: "instant", id: "open", bounds: [{ after: atMoment("begin"), least: 0 }] }
       : momentAt("open", second),
     {
-      type: "keys", id: "opens", location: TRIAL_LOCATION, body: "door", pace: { type: "fastest" },
+      type: "keys", id: "opens", body: "door", pace: { type: "fastest" },
       keys: [
         { at: atMoment("begin"), values: [{ of: "hinge", axis: "turn", value: 0, rate: 0 }] },
         { at: atMoment("open"), values: [{ of: "hinge", axis: "turn", value: 90, rate: 0 }] },
@@ -72,7 +71,7 @@ const createRide = (
     statements: [
       momentAt("begin", 0), momentAt("end", end), ...Object.entries(moments).map(([name, second]) => momentAt(name, second)),
       {
-        type: "path", id: "ride", location: TRIAL_LOCATION, during: spanOf(atMoment("begin"), atMoment("end")), pace: { type: pace },
+        type: "path", id: "ride", during: spanOf(atMoment("begin"), atMoment("end")), pace: { type: pace },
         course: {
           type: "points", frame: onBody(id), in: TRIAL_WORLD, attitude: { type: "free" },
           points: points.map(({ z, at }) => ({ place: place(z), ...(at === undefined ? {} : { at: atMoment(at) }) })),

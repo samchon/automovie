@@ -43,7 +43,7 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
   }
   function resolve(links: readonly IAutoMovieRigLink[], more: Partial<IAutoMovieResolvedRig> = {}, declared: Partial<IAutoMovieResolvedRig["rig"]> = {}): IAutoMovieResolvedRig {
     return {
-      rig: { type: "rig", id: "one", location: { file: "rigid.ts", line: 1, column: 1 }, links, materials: [wood], ...declared }, digest: "one",
+      rig: { type: "rig", id: "one", links, materials: [wood], ...declared }, digest: "one",
       links: links.map(({ id }, k) => ({ id, parent: k - 1, last: links.length - 1, joint: k - 1, first: k === 0 ? -1 : k - 1, count: k === 0 ? 0 : 1 })),
       coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null, ...more,
     };

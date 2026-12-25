@@ -30,7 +30,7 @@ type Rig = IAutoMovieModelProducts["rig"];
 
 const compiler: AutoMovieCompiler = new AutoMovieCompiler();
 const person: IAutoMovieHumanInput = {
-  type: "human", id: "person", location: { file: "person.ts", line: 1, column: 1 },
+  type: "human", id: "person",
   parameters: HUMAN_TEST_PEOPLE.averageMan.params, massKg: HUMAN_TEST_PEOPLE.averageMan.mass,
 };
 

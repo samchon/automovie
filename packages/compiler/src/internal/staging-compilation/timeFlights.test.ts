@@ -2,7 +2,6 @@ import type { IAutoMovieInstantReference, IAutoMovieRig, IAutoMovieStagedCurve, 
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
@@ -37,9 +36,9 @@ function way(...knots: readonly (readonly [second: number, place: Point])[]): IA
   };
 }
 /** A moment that comes a tenth of a second behind another one, as long as nobody asks for more. */
-const later = (id: string, after: IAutoMovieInstantReference): IAutoMovieStagingStatement => ({ type: "instant", id, location: TRIAL_LOCATION, bounds: [{ after, least: 0.1 }] });
+const later = (id: string, after: IAutoMovieInstantReference): IAutoMovieStagingStatement => ({ type: "instant", id, bounds: [{ after, least: 0.1 }] });
 const HELD: IAutoMovieStagingStatement = {
-  type: "relation", id: "holds", location: TRIAL_LOCATION, during: spanOf(atMoment("begin"), atMoment("lets")), a: onBody("hand", "top"), b: onBody("ball", "top"), meet: "frames",
+  type: "relation", id: "holds", during: spanOf(atMoment("begin"), atMoment("lets")), a: onBody("hand", "top"), b: onBody("ball", "top"), meet: "frames",
 };
 const at = ([x, y, z]: Point): IAutoMovieVector3 => ({ x, y, z });
 
@@ -88,7 +87,7 @@ describe("The time of a flight that nobody states", (): void => {
 
   test("a speed that is stated where it is let go counts", (): void => {
     const leaves: IAutoMovieStagingStatement = {
-      type: "goal", id: "leaves", location: TRIAL_LOCATION, when: { type: "moment", at: atMoment("lets") },
+      type: "goal", id: "leaves", when: { type: "moment", at: atMoment("lets") },
       aim: { type: "frame", in: onBody("hand", "top"), frame: onBody("ball", "top"), velocity: { linear: at([8, G / 4, 0]) }, speedTolerance: 0.01 },
     };
     const { bounds } = ask({

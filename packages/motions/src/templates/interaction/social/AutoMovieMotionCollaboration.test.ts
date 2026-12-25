@@ -2,7 +2,6 @@ import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieVector3 
 import { describe, test } from "vitest";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
-import { STAGE_LOCATION as location } from "../../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
@@ -36,7 +35,7 @@ describe("Work and protection of several bodies", (): void => {
     const table = (id: string, z: number) => placeBox({ id, half: { x: 0.25, y: 0.3, z: 0.08 }, mass: null, at: { x: 0, y: 0.3, z } });
     const played = playActs({
       seconds: 4.6, bodies: [...both, table("source", 0.42), table("goal", 0.78), cube("first", -0.12), cube("second", 0.12)],
-      statements: [AutoMovieMotionCollaboration.bucketBrigadePass({ id: "line", location, from: STAGE_START, bearings: [], balanced: [], items: [item("first", -0.12), item("second", 0.12)] })],
+      statements: [AutoMovieMotionCollaboration.bucketBrigadePass({ id: "line", from: STAGE_START, bearings: [], balanced: [], items: [item("first", -0.12), item("second", 0.12)] })],
     });
     const seconds: readonly (readonly [string, number])[] = [
       ["way/item0Step1/offered", 1.6], ["way/item0Step1/leaves", 1.8], ["placed0", 2.5],
@@ -65,7 +64,7 @@ describe("Work and protection of several bodies", (): void => {
     });
     const played = playActs({
       seconds: 2.5, gravity: 0, bodies: [...both, placeBox({ id: "rope", half: { x: 0.1, y: 0.02, z: 0.02 }, mass: 0.5, at: MEETS })],
-      statements: [AutoMovieMotionCollaboration.tugOfWar({ id: "pulls", location, from: STAGE_START, holds: [holds("one", -0.02), holds("two", 0.02)], arrives: 1, loads: 0.1, stance: UNSTATED, heaves: [heave(0), heave(1)], steps: [], returns: [] })],
+      statements: [AutoMovieMotionCollaboration.tugOfWar({ id: "pulls", from: STAGE_START, holds: [holds("one", -0.02), holds("two", 0.02)], arrives: 1, loads: 0.1, stance: UNSTATED, heaves: [heave(0), heave(1)], steps: [], returns: [] })],
     });
     for (const [name, second] of [["contact", 1], ["closed", 1.1], ["leaves", 2.1], ["end", 2.1]] as const) assertNear(played.second(`pulls/${name}`), second, name);
     places.forEach((place, index): void => assertNear(distanceOf(played.frame("rope", "middle", 1.6 + 0.5 * index, "left").position, place), 0, `heave ${index}`));
@@ -77,7 +76,7 @@ describe("Work and protection of several bodies", (): void => {
     const played = playActs({
       seconds: 3.4, bodies: [...both, table, placeReacher({ id: "goes", length: 0.5, at: { x: 1, y: 0, z: 0 } })],
       statements: [AutoMovieMotionCollaboration.blockAndShieldPartner({
-        id: "shields", location, from: STAGE_START, arrives: 0.4, loads: 0.1, lasts: 0.5, stance: UNSTATED, looks: [],
+        id: "shields", from: STAGE_START, arrives: 0.4, loads: 0.1, lasts: 0.5, stance: UNSTATED, looks: [],
         steps: [{
           ends: [{ id: "tip", phase: 0, limb: null, hangs: true, contacts: [{ a: onPart("table", "top"), b: tip("goes"), hold: OPEN, from: 0.4, to: 0.6, begin: { over: 0, clear: 0.03 }, end: { over: 0, clear: 0.03 } }] }],
           period: { least: 1, most: 1 }, count: 2, shift: null, beside: [], carrier: null, balanced: [],

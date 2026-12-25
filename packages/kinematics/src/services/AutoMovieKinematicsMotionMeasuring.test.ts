@@ -115,7 +115,7 @@ describe("A measure of a motion", (): void => {
         { id: "cart", rig: drawWheel({ kind, radius }), place: [way, radius, 0], values: { hub: rolled.map((one) => (-one / radius) * (180 / Math.PI)) } },
       ],
       statements: [{
-        type: "relation", id: "rolls", location: { file: "wheels.ts", line: 2, column: 1 }, meet: "surfaces",
+        type: "relation", id: "rolls", meet: "surfaces",
         during: { type: "interval", from: { type: "instant", id: "start" }, to: null }, a: first ? tread : ground, b: first ? ground : tread,
         hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
       }],
@@ -181,7 +181,7 @@ describe("A measure of a motion", (): void => {
           { id: "high", rig: drawWheel({ kind, radius: high }), place: [0, low + high, 0], values: { hub: turn([0, beyond - 0.1, -0.1], high) } },
         ],
         statements: [{
-          type: "relation", id: "drives", location: { file: "wheels.ts", line: 2, column: 1 }, meet: "surfaces",
+          type: "relation", id: "drives", meet: "surfaces",
           during: { type: "interval", from: { type: "instant", id: "start" }, to: null }, a: { type: "body", body: "low", frame: "tread" }, b: { type: "body", body: "high", frame: "tread" },
           hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
         }],

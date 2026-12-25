@@ -30,13 +30,12 @@ import { stageCord } from "../internal/test/stageCord";
 import { stageSixLegged } from "../internal/test/stageSixLegged";
 import { AutoMovieKinematicsTreeSweep } from "./AutoMovieKinematicsTreeSweep";
 
-const location: IAutoMovieStaging["location"] = { file: "reading.ts", line: 1, column: 1 };
 const at = (id: string, offset?: number): IAutoMovieInstantReference => ({ type: "instant", id, ...(offset === undefined ? {} : { offset }) });
-const START: IAutoMovieStagingStatement = { type: "instant", id: "start", location, at: { type: "second", second: 0 } };
+const START: IAutoMovieStagingStatement = { type: "instant", id: "start", at: { type: "second", second: 0 } };
 const stands: IAutoMovieStagingPredicate = {
   type: "within", measure: { type: "distance", from: { type: "world" }, to: { type: "body", body: "walker", frame: "hub" } }, within: { most: 9 },
 };
-const asks = (id: string, moment: IAutoMovieInstantReference): IAutoMovieStagingStatement => ({ type: "condition", id, location, when: { type: "moment", at: moment }, that: stands });
+const asks = (id: string, moment: IAutoMovieInstantReference): IAutoMovieStagingStatement => ({ type: "condition", id, when: { type: "moment", at: moment }, that: stands });
 
 /** Every number of some frames that are fixed to links or to the world. */
 function flat(frames: readonly IAutoMovieResolvedFrame[]): readonly number[] {
@@ -149,9 +148,9 @@ describe("Reading of a staging", (): void => {
 
   test("the passes of a cycle want the time in which a frame covers a way", (): void => {
     const strides = (metres: number, body: string = "walker"): ReturnType<typeof readStaged> => readStaged(stageSixLegged([START, {
-      type: "cycle", id: "strides", location, from: at("start"), until: { type: "passes", count: 3 },
+      type: "cycle", id: "strides", from: at("start"), until: { type: "passes", count: 3 },
       period: { least: 0.2, prefers: { type: "way", frame: { type: "body", body, frame: "hub" }, in: { type: "world" }, metres } },
-      members: [{ phase: 0, statements: [{ type: "instant", id: "mark", location }] }],
+      members: [{ phase: 0, statements: [{ type: "instant", id: "mark" }] }],
     }]));
     const wishes = (read: IAutoMovieResolvedStaging): readonly unknown[] => read.durations.flatMap(({ prefers }) => (prefers !== null && typeof prefers === "object" && prefers.type === "way" ? [prefers.metres] : []));
     assert.deepEqual(wishes(acceptStaged(strides(0.7))), [0.7, 0.7, 0.7]);
@@ -161,13 +160,13 @@ describe("Reading of a staging", (): void => {
 
   test("a cycle inside of a mirrored member lasts by the way of the image", (): void => {
     const sites = (count: number): readonly number[] => acceptStaged(readStaged(stageSixLegged([START, {
-      type: "cycle", id: "once", location, from: at("start"), until: { type: "passes", count: 1 }, period: { prefers: 1 },
+      type: "cycle", id: "once", from: at("start"), until: { type: "passes", count: 1 }, period: { prefers: 1 },
       members: [{
         phase: 0, symmetries: Array.from({ length: count }, () => ({ body: "walker", symmetry: "next" })),
         statements: [{
-          type: "cycle", id: "strides", location, from: at("start"), until: { type: "passes", count: 1 },
+          type: "cycle", id: "strides", from: at("start"), until: { type: "passes", count: 1 },
           period: { least: 0.2, prefers: { type: "way", frame: { type: "body", body: "walker", frame: "tip-2" }, in: { type: "world" }, metres: 0.7 } },
-          members: [{ phase: 0, statements: [{ type: "instant", id: "mark", location }] }],
+          members: [{ phase: 0, statements: [{ type: "instant", id: "mark" }] }],
         }],
       }],
     }]))).durations.flatMap(({ prefers }) => (prefers !== null && typeof prefers === "object" && prefers.type === "way" && prefers.frame.type === "fixed" ? [prefers.frame.site] : []));
@@ -212,8 +211,8 @@ describe("Reading of a staging", (): void => {
     for (const count of [1, 2, 7]) {
       const phases: readonly number[] = [0, 0.5, 0.9];
       const read: IAutoMovieResolvedStaging = acceptStaged(readStaged(stageSixLegged([START, {
-        type: "cycle", id: "steps", location, from: at("start"), until: { type: "passes", count }, period: { least: 1, most: 1 },
-        members: phases.map((phase, index) => ({ phase, statements: [{ type: "instant", id: `down-${index}`, location }] })),
+        type: "cycle", id: "steps", from: at("start"), until: { type: "passes", count }, period: { least: 1, most: 1 },
+        members: phases.map((phase, index) => ({ phase, statements: [{ type: "instant", id: `down-${index}` }] })),
       }])));
       // With a period of one second pass k begins at the second k.
       const begins: readonly number[] = read.moments.flatMap(({ side, statement }, index) => (side === "begin" && statement !== null ? [index] : []));
@@ -234,11 +233,11 @@ describe("Reading of a staging", (): void => {
 
   test("a pass is named from either end, and one that does not run gives the edge of the cycle", (): void => {
     const cycle: IAutoMovieStagingStatement = {
-      type: "cycle", id: "steps", location, from: at("start"), until: { type: "passes", count: 3 }, period: { prefers: 1 },
+      type: "cycle", id: "steps", from: at("start"), until: { type: "passes", count: 3 }, period: { prefers: 1 },
       members: [{
         phase: 0,
         statements: [
-          { type: "instant", id: "down", location },
+          { type: "instant", id: "down" },
           asks("before", { type: "instant", id: "down", later: -1 }), asks("after", { type: "instant", id: "down", later: 1 }),
         ],
       }],
@@ -262,7 +261,7 @@ describe("Reading of a staging", (): void => {
 
   test("a mirror read twice changes nothing, and once it puts every place on the other side", (): void => {
     const goal: IAutoMovieStagingStatement = {
-      type: "goal", id: "reaches", location, when: { type: "moment", at: at("start") },
+      type: "goal", id: "reaches", when: { type: "moment", at: at("start") },
       aim: {
         type: "frame", frame: { type: "body", body: "person", frame: "left-sole" },
         in: { type: "offset", from: { type: "body", body: "person", frame: "pelvis" }, by: { position: { x: 0.3, y: -1, z: 0.2 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
@@ -274,7 +273,7 @@ describe("Reading of a staging", (): void => {
         ...PERSON_LIFTS_STAGING,
         end: at("start", 1),
         statements: [START, {
-          type: "cycle", id: "once", location, from: at("start"), until: { type: "passes", count: 1 }, period: { prefers: 1 },
+          type: "cycle", id: "once", from: at("start"), until: { type: "passes", count: 1 }, period: { prefers: 1 },
           members: [{ phase: 0, symmetries: Array.from({ length: count }, () => ({ body: "person", symmetry: "other-side" })), statements: [goal] }],
         }],
       }));
@@ -306,15 +305,15 @@ describe("Reading of a staging", (): void => {
     const pelvis: IAutoMovieFrameReference = { type: "body", body: "person", frame: "pelvis" };
     const sole: IAutoMovieFrameReference = { type: "body", body: "person", frame: "left-sole" };
     const during = { type: "interval", from: at("start"), to: at("start", 1) } as const;
-    const relation: IAutoMovieStagingStatement = { type: "relation", id: "beside", location, during, a: pelvis, b: sole, meet: "frames", hold: { y: { type: "open" } } };
+    const relation: IAutoMovieStagingStatement = { type: "relation", id: "beside", during, a: pelvis, b: sole, meet: "frames", hold: { y: { type: "open" } } };
     const inside: readonly IAutoMovieStagingStatement[] = [{
-      type: "path", id: "swings", location, during, pace: { type: "even", ramp: 0 },
+      type: "path", id: "swings", during, pace: { type: "even", ramp: 0 },
       course: {
         type: "route", frame: sole, in: pelvis, pieces: [{ kind: "turn", radius: 1, angle: 40, rise: 0.1 }],
         attitude: { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 }, heading: 5, bank: 10 },
       },
     }, {
-      type: "coupling", id: "tied", location, during,
+      type: "coupling", id: "tied", during,
       tie: {
         type: "sum", range: { least: 0, most: 0 },
         terms: [
@@ -329,7 +328,7 @@ describe("Reading of a staging", (): void => {
         ...PERSON_LIFTS_STAGING,
         end: at("start", 1),
         statements: [START, ...(mirrored ? [] : [relation]), {
-          type: "cycle", id: "once", location, from: at("start"), until: { type: "passes", count: 1 }, period: { prefers: 1 },
+          type: "cycle", id: "once", from: at("start"), until: { type: "passes", count: 1 }, period: { prefers: 1 },
           members: [{
             phase: 0, symmetries: Array.from({ length: count }, () => ({ body: "person", symmetry: "other-side" })),
             statements: [...(mirrored ? [relation] : []), ...inside],
@@ -355,7 +354,7 @@ describe("Reading of a staging", (): void => {
 
   test("a delay below 0 is told, and the frame is read without it", (): void => {
     const read = (seconds: number) => readStaged(stageSixLegged([START, {
-      type: "goal", id: "follows", location, when: { type: "moment", at: at("start") },
+      type: "goal", id: "follows", when: { type: "moment", at: at("start") },
       aim: { type: "frame", frame: { type: "body", body: "walker", frame: "tip-2" }, in: { type: "delayed", frame: { type: "body", body: "walker", frame: "hub" }, seconds } },
     }]));
     const errors = refuseStaged(read(-0.5));
@@ -366,11 +365,11 @@ describe("Reading of a staging", (): void => {
 
   test("a turn by a sixth read six times changes nothing", (): void => {
     const goal: IAutoMovieStagingStatement = {
-      type: "goal", id: "reaches", location, when: { type: "moment", at: at("start") }, by: [{ body: "walker", of: "lower-2", axis: "turn" }],
+      type: "goal", id: "reaches", when: { type: "moment", at: at("start") }, by: [{ body: "walker", of: "lower-2", axis: "turn" }],
       aim: { type: "frame", frame: { type: "body", body: "walker", frame: "tip-2" }, in: { type: "body", body: "walker", frame: "hub" } },
     };
     const through = (count: number): IAutoMovieResolvedStatement => acceptStaged(readStaged(stageSixLegged([START, {
-      type: "cycle", id: "once", location, from: at("start"), until: { type: "passes", count: 1 }, period: { prefers: 1 },
+      type: "cycle", id: "once", from: at("start"), until: { type: "passes", count: 1 }, period: { prefers: 1 },
       members: [{ phase: 0, symmetries: Array.from({ length: count }, () => ({ body: "walker", symmetry: "next" })), statements: [goal] }],
     }]))).statements.at(-1)!;
     near(flat(through(6).frames), flat(through(0).frames), 1e-4);
@@ -387,10 +386,10 @@ describe("Reading of a staging", (): void => {
     for (const [axes, along] of [[left, 0.3], [turned, -0.3]] as const) {
       const wishes = { bare: left, moved: beside(left, 0.2), other: beside({ ...left, at: at("start", 1) }, 0.2) };
       const { statements }: IAutoMovieResolvedStaging = acceptStaged(readStaged(stageSixLegged([START, {
-        type: "cycle", id: "steps", location, from: at("start"), until: { type: "passes", count: 3 }, period: { prefers: 1 },
+        type: "cycle", id: "steps", from: at("start"), until: { type: "passes", count: 3 }, period: { prefers: 1 },
         shift: { in: axes, by: { position: { x: 0, y: 0, z: 0.3 }, rotation: still } },
         members: [{ phase: 0, statements: Object.entries(wishes).map(([id, frame]) => ({
-          type: "goal", id, location, when: { type: "moment", at: { type: "edge", statement: "steps", side: "begin" } },
+          type: "goal", id, when: { type: "moment", at: { type: "edge", statement: "steps", side: "begin" } },
           aim: { type: "frame", frame: { type: "body", body: "walker", frame: "tip-0" }, in: frame },
         })) }],
       }])));
@@ -408,9 +407,9 @@ describe("Reading of a staging", (): void => {
   test("the step of a cycle carries a place along a screw", (): void => {
     const half: number = Math.PI / 12;
     const read: IAutoMovieResolvedStaging = acceptStaged(readStaged(stageSixLegged([START, {
-      type: "cycle", id: "steps", location, from: at("start"), until: { type: "passes", count: 500 }, period: { prefers: 1 },
+      type: "cycle", id: "steps", from: at("start"), until: { type: "passes", count: 500 }, period: { prefers: 1 },
       shift: { in: { type: "body", body: "ground", frame: "top" }, by: { position: { x: 0, y: 0.1, z: 0.7 }, rotation: { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) } } },
-      members: [{ phase: 0, statements: [{ type: "goal", id: "reaches", location, when: { type: "interval", from: { type: "edge", statement: "steps", side: "begin" }, to: { type: "edge", statement: "steps", side: "end" } },
+      members: [{ phase: 0, statements: [{ type: "goal", id: "reaches", when: { type: "interval", from: { type: "edge", statement: "steps", side: "begin" }, to: { type: "edge", statement: "steps", side: "end" } },
         aim: { type: "frame", frame: { type: "body", body: "walker", frame: "hub" }, in: { type: "body", body: "ground", frame: "top" } } }] }],
     }])));
     // Turns of 30 degrees lie on a circle: its centre is the point that one step leaves in place.
@@ -430,7 +429,7 @@ describe("Reading of a staging", (): void => {
     const place = (body: string, frame: string, along: number, across?: number): ReturnType<typeof readStaged> => readStaged({
       ...PERSON_LIFTS_STAGING,
       statements: [...PERSON_LIFTS_STAGING.statements, {
-        type: "goal", id: "there", location, when: { type: "moment", at: at("start") },
+        type: "goal", id: "there", when: { type: "moment", at: at("start") },
         aim: { type: "frame", in: { type: "world" }, frame: { type: "body", body, frame, at: { along, ...(across === undefined ? {} : { across }) } } },
       }],
     });
@@ -450,9 +449,9 @@ describe("Reading of a staging", (): void => {
   test("a choice takes each group as often as its weight says", (): void => {
     const passes: number = 8000;
     const { statements } = acceptStaged(readStaged(stageSixLegged([START, {
-      type: "cycle", id: "steps", location, from: at("start"), until: { type: "passes", count: passes }, period: { prefers: 1 },
+      type: "cycle", id: "steps", from: at("start"), until: { type: "passes", count: passes }, period: { prefers: 1 },
       members: [{ phase: 0, statements: [{
-        type: "choice", id: "which", location, seed: 7, at: { type: "edge", statement: "steps", side: "begin" },
+        type: "choice", id: "which", seed: 7, at: { type: "edge", statement: "steps", side: "begin" },
         groups: [1, 2, 5].map((weight) => ({ id: `of-${weight}`, weight, statements: [asks("asks", { type: "edge", statement: "steps", side: "begin" })] })),
       }] }],
     }])));
@@ -465,7 +464,7 @@ describe("Reading of a staging", (): void => {
 
   test("a moment that follows from itself is told with its ring", (): void => {
     const ring = (id: string, other: string): IAutoMovieStagingStatement => ({
-      type: "condition", id, location, that: stands, when: { type: "interval", from: { type: "edge", statement: other, side: "begin", offset: 1 }, to: null },
+      type: "condition", id, that: stands, when: { type: "interval", from: { type: "edge", statement: other, side: "begin", offset: 1 }, to: null },
     });
     const alone = refuseStaged(readStaged(stageSixLegged([START, ring("one", "one")])));
     assert.ok(alone.every(({ kind }) => kind === "cycle") && alone.length > 0);
@@ -475,7 +474,7 @@ describe("Reading of a staging", (): void => {
 
   test("the ids of a group are its own", (): void => {
     const group = (id: string): IAutoMovieStagingStatement => ({
-      type: "group", id, location, statements: [{ type: "instant", id: "done", location, bounds: [{ after: at("start"), least: 1 }] }, asks("inner", at("done"))],
+      type: "group", id, statements: [{ type: "instant", id: "done", bounds: [{ after: at("start"), least: 1 }] }, asks("inner", at("done"))],
     });
     const statements: readonly IAutoMovieStagingStatement[] = [START, group("first"), group("second")];
     const read: IAutoMovieResolvedStaging = acceptStaged(readStaged(stageSixLegged([...statements, asks("outer", at("first/done"))])));
@@ -489,9 +488,9 @@ describe("Reading of a staging", (): void => {
   test("a manner moves the place of a wish in the axes of its frame", (): void => {
     const read: IAutoMovieResolvedStaging = acceptStaged(readStaged(stageSixLegged([
       START,
-      { type: "manner", id: "careless", location, body: "walker", during: { type: "interval", from: at("start"), to: null }, shift: { place: { x: 0.05 } } },
+      { type: "manner", id: "careless", body: "walker", during: { type: "interval", from: at("start"), to: null }, shift: { place: { x: 0.05 } } },
       {
-        type: "goal", id: "reaches", location, when: { type: "moment", at: at("start", 1) },
+        type: "goal", id: "reaches", when: { type: "moment", at: at("start", 1) },
         aim: {
           type: "frame", frame: { type: "body", body: "walker", frame: "tip-0" },
           in: { type: "offset", from: { type: "world" }, by: { position: { x: 1, y: 0, z: 2 }, rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 } } },
@@ -508,9 +507,9 @@ describe("Reading of a staging", (): void => {
       const read: IAutoMovieResolvedStaging = acceptStaged(readStaged(stageSixLegged([
         START,
         ...(name === undefined ? [] : [{
-          type: "manner" as const, id: "how", location, body: "walker", during: { type: "interval" as const, from: at("start"), to: null }, values: [{ name: "care", value: name }],
+          type: "manner" as const, id: "how", body: "walker", during: { type: "interval" as const, from: at("start"), to: null }, values: [{ name: "care", value: name }],
         }]),
-        { type: "keys", id: "bends", location, body: "walker", pace: { type: "keyed" }, keys: [{ at: at("start"), values: [{ of: "upper-0", axis: "turn", value }] }] },
+        { type: "keys", id: "bends", body: "walker", pace: { type: "keyed" }, keys: [{ at: at("start"), values: [{ of: "upper-0", axis: "turn", value }] }] },
       ])));
       const last = read.statements.at(-1)?.statement;
       return last?.type === "keys" ? last.keys[0]?.values[0]?.value ?? NaN : NaN;
@@ -528,7 +527,7 @@ describe("Reading of a staging", (): void => {
 
   test("the error of a place may be a share of a length of the body that it asks", (): void => {
     const read = (share: number) => readStaged(stageSixLegged([START, {
-      type: "goal", id: "reaches", location, when: { type: "moment", at: at("start") },
+      type: "goal", id: "reaches", when: { type: "moment", at: at("start") },
       aim: {
         type: "frame", frame: { type: "body", body: "walker", frame: "tip-2" }, in: { type: "world" },
         tolerance: { distance: { type: "length", from: { type: "body", body: "walker", frame: "hub" }, to: { type: "body", body: "walker", frame: "tip-2" }, share } },
@@ -546,7 +545,7 @@ describe("Reading of a staging", (): void => {
   test("a base takes over in seconds that depend on the body, or until a moment", (): void => {
     const bend = (ramp: IAutoMovieStagingBase["ramp"]): readonly [IAutoMovieResolvedStaging, IAutoMovieResolvedStatement] => {
       const read: IAutoMovieResolvedStaging = acceptStaged(readStaged(stageSixLegged([START, {
-        type: "base", id: "bends", location, body: "walker", during: { type: "interval", from: at("start"), to: null }, pace: { type: "keyed" }, ramp,
+        type: "base", id: "bends", body: "walker", during: { type: "interval", from: at("start"), to: null }, pace: { type: "keyed" }, ramp,
         keys: [{ at: at("start"), values: [{ of: "upper-0", axis: "turn", value: 10 }] }],
       }])));
       return [read, read.statements.at(-1)!];
@@ -570,7 +569,7 @@ describe("Reading of a staging", (): void => {
       }],
     });
     const reach = (approach: IAutoMovieStagingApproach): ReturnType<typeof readStaged> => readStaged(stageSixLegged([START, {
-      type: "goal", id: "reaches", location, when: { type: "moment", at: at("start", 1) }, approach,
+      type: "goal", id: "reaches", when: { type: "moment", at: at("start", 1) }, approach,
       aim: { type: "frame", frame: { type: "body", body: "walker", frame: "tip-0" }, in: { type: "world" } },
     }]));
     for (const later of [0.12, -0.1]) {
@@ -586,8 +585,8 @@ describe("Reading of a staging", (): void => {
 
   test("a wish that names no begin of its approach takes time, unless it is wanted at the begin", (): void => {
     const read = (when: IAutoMovieInstantReference): IAutoMovieResolvedStaging => acceptStaged(readStaged(stageSixLegged([
-      START, { type: "instant", id: "free", location }, {
-        type: "goal", id: "reaches", location, when: { type: "moment", at: when },
+      START, { type: "instant", id: "free" }, {
+        type: "goal", id: "reaches", when: { type: "moment", at: when },
         aim: { type: "frame", frame: { type: "body", body: "walker", frame: "tip-0" }, in: { type: "world" } },
       },
     ])));
@@ -606,14 +605,14 @@ describe("Reading of a staging", (): void => {
   });
 
   test("wishes without a rank follow the text", (): void => {
-    const keys: IAutoMovieStagingStatement = { type: "keys", id: "bends", location, body: "walker", pace: { type: "keyed" }, keys: [{ at: at("start"), values: [{ of: "upper-0", axis: "turn", value: 5 }] }] };
+    const keys: IAutoMovieStagingStatement = { type: "keys", id: "bends", body: "walker", pace: { type: "keyed" }, keys: [{ at: at("start"), values: [{ of: "upper-0", axis: "turn", value: 5 }] }] };
     const read: IAutoMovieResolvedStaging = acceptStaged(readStaged(stageSixLegged([START, ...["c", "a", "b"].map((id) => ({ ...keys, id }))])));
     assert.deepEqual(read.statements.slice(1).map(({ rank }) => rank), [1000, 1001, 1002]);
   });
 
   test("two wishes of one rank for one moment come to a joint that both move by one approach", (): void => {
     const wish = (id: string, frame: string, rank: number | undefined, approach: IAutoMovieStagingApproach): IAutoMovieStagingStatement => ({
-      type: "goal", id, location, when: { type: "moment", at: at("start", 1) }, approach, ...(rank === undefined ? {} : { rank }),
+      type: "goal", id, when: { type: "moment", at: at("start", 1) }, approach, ...(rank === undefined ? {} : { rank }),
       aim: { type: "frame", frame: { type: "body", body: "walker", frame }, in: { type: "world" } },
     });
     const slow: IAutoMovieStagingApproach = { from: at("start") };
@@ -638,7 +637,7 @@ describe("Reading of a staging", (): void => {
       const result = readStaged(stageSixLegged([START, ...[
         ...(touches ? [{ id: "touches", frame: "tip-0", hold: {} }] : []), { id: "leans", frame: "hub", hold },
       ].map(({ id, frame, hold: own }): IAutoMovieStagingStatement => ({
-        type: "goal", id, location, when: { type: "moment", at: at("start", 1) },
+        type: "goal", id, when: { type: "moment", at: at("start", 1) },
         aim: { type: "frame", frame: { type: "body", body: "walker", frame }, in: { type: "world" }, hold: own },
       }))]));
       acceptStaged(result);
@@ -653,7 +652,7 @@ describe("Reading of a staging", (): void => {
 
   test("a root that is stated without a frame counts from a way or from the begin of its body", (): void => {
     const base: IAutoMovieStagingStatement = {
-      type: "base", id: "moves", location, body: "person", during: { type: "interval", from: at("start"), to: null }, keys: [], pace: { type: "keyed" },
+      type: "base", id: "moves", body: "person", during: { type: "interval", from: at("start"), to: null }, keys: [], pace: { type: "keyed" },
       root: { keys: [{ at: at("start"), place: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } }] },
     };
     const staging: IAutoMovieStaging = { ...PERSON_LIFTS_STAGING, statements: [...PERSON_LIFTS_STAGING.statements, base] };
@@ -664,7 +663,7 @@ describe("Reading of a staging", (): void => {
 
   test("a condition that joins none is a warning where it stands", (): void => {
     const empty: IAutoMovieStagingStatement = {
-      type: "condition", id: "asks", location, when: { type: "moment", at: at("start") },
+      type: "condition", id: "asks", when: { type: "moment", at: at("start") },
       that: { type: "any", of: [stands, { type: "not", of: { type: "all", of: [] } }] },
     };
     const { warnings = [] } = readStaged(stageSixLegged([START, empty]));
@@ -718,14 +717,14 @@ describe("Reading of a staging", (): void => {
   test("a machine with six legs walks from its declaration alone", (): void => {
     const half: readonly (readonly number[])[] = [[0, 2, 4], [1, 3, 5]];
     const read: IAutoMovieResolvedStaging = acceptStaged(readStaged(stageSixLegged([START, {
-      type: "cycle", id: "walk", location, from: at("start"), until: { type: "passes", count: 10 }, period: { prefers: 1 },
+      type: "cycle", id: "walk", from: at("start"), until: { type: "passes", count: 10 }, period: { prefers: 1 },
       shift: { in: { type: "world" }, by: { position: { x: 0, y: 0, z: 0.3 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
       members: half.map((legs, member) => ({
         phase: member / 2,
         statements: [
-          { type: "instant", id: `down-${member}`, location }, { type: "instant", id: `up-${member}`, location, bounds: [{ after: at(`down-${member}`), least: 0.4 }] },
+          { type: "instant", id: `down-${member}` }, { type: "instant", id: `up-${member}`, bounds: [{ after: at(`down-${member}`), least: 0.4 }] },
           ...legs.map((leg): IAutoMovieStagingStatement => ({
-            type: "relation", id: `leg-${leg}`, location, meet: "frames", during: { type: "interval", from: at(`down-${member}`), to: at(`up-${member}`) },
+            type: "relation", id: `leg-${leg}`, meet: "frames", during: { type: "interval", from: at(`down-${member}`), to: at(`up-${member}`) },
             a: { type: "offset", from: { type: "world" }, by: { position: { x: 0.9 * Math.sin((leg * Math.PI) / 3), y: 0, z: 0.9 * Math.cos((leg * Math.PI) / 3) }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
             b: { type: "body", body: "walker", frame: `tip-${leg}` },
           })),
@@ -751,10 +750,10 @@ describe("Reading of a staging", (): void => {
   test("a cycle until a moment has the passes that its bounds can need", (): void => {
     const run = (pass: "finished" | "cut", most: number | undefined, least: number | undefined, decided?: readonly IAutoMovieResolvedDecision[]): ReturnType<typeof readStaged> =>
       readStaged(stageSixLegged([
-        START, { type: "instant", id: "stop", location, bounds: [{ after: at("start"), least: 3, ...(most === undefined ? {} : { most }) }] },
+        START, { type: "instant", id: "stop", bounds: [{ after: at("start"), least: 3, ...(most === undefined ? {} : { most }) }] },
         {
-          type: "cycle", id: "steps", location, from: at("start"), until: { type: "moment", at: at("stop"), pass },
-          period: least === undefined ? { prefers: 0.5 } : { least }, members: [{ phase: 0, statements: [{ type: "instant", id: "down", location }] }],
+          type: "cycle", id: "steps", from: at("start"), until: { type: "moment", at: at("stop"), pass },
+          period: least === undefined ? { prefers: 0.5 } : { least }, members: [{ phase: 0, statements: [{ type: "instant", id: "down" }] }],
         },
       ]), decided);
     for (const pass of ["finished", "cut"] as const) {
@@ -777,11 +776,11 @@ describe("Reading of a staging", (): void => {
 
   test("what is called off owns its begin and its end", (): void => {
     const { statements, moments, durations }: IAutoMovieResolvedStaging = acceptStaged(readStaged(stageSixLegged([
-      START, { type: "instant", id: "stop", location, bounds: [{ after: at("start"), least: 1, most: 2 }] },
-      { type: "instant", id: "late", location, bounds: [{ after: at("start"), least: 3 }] },
+      START, { type: "instant", id: "stop", bounds: [{ after: at("start"), least: 1, most: 2 }] },
+      { type: "instant", id: "late", bounds: [{ after: at("start"), least: 3 }] },
       {
-        type: "group", id: "all", location, until: at("stop"),
-        statements: [{ type: "condition", id: "asks", location, that: stands, when: { type: "interval", from: at("start"), to: at("late") } }],
+        type: "group", id: "all", until: at("stop"),
+        statements: [{ type: "condition", id: "asks", that: stands, when: { type: "interval", from: at("start"), to: at("late") } }],
       },
       asks("outer", { type: "edge", statement: "all/asks", side: "end" }),
     ])));
@@ -799,12 +798,12 @@ describe("Reading of a staging", (): void => {
 
   test("an event may cut what it reads, and may not begin it", (): void => {
     const bends = (from: IAutoMovieInstantReference, to: IAutoMovieInstantReference): IAutoMovieStagingStatement => ({
-      type: "keys", id: "bends", location, body: "walker", pace: { type: "keyed" },
+      type: "keys", id: "bends", body: "walker", pace: { type: "keyed" },
       keys: [from, to].map((moment, index) => ({ at: moment, values: [{ of: "upper-0", axis: "turn", value: 10 * index }] })),
     });
-    const hits = (that: IAutoMovieStagingPredicate): IAutoMovieStagingStatement => ({ type: "instant", id: "hits", location, at: { type: "event", that, after: at("start") } });
+    const hits = (that: IAutoMovieStagingPredicate): IAutoMovieStagingStatement => ({ type: "instant", id: "hits", at: { type: "event", that, after: at("start") } });
     const cut: IAutoMovieResolvedStaging = acceptStaged(readStaged(stageSixLegged([
-      START, hits({ type: "active", statement: "all/bends" }), { type: "group", id: "all", location, until: at("hits"), statements: [bends(at("start"), at("start", 2))] },
+      START, hits({ type: "active", statement: "all/bends" }), { type: "group", id: "all", until: at("hits"), statements: [bends(at("start"), at("start", 2))] },
     ])));
     assert.equal(cut.statements.at(-1)?.cuts.length, 1);
     assert.deepEqual(refuseStaged(readStaged(stageSixLegged([START, hits({ type: "active", statement: "bends" }), bends(at("hits"), at("hits", 1))]))).map(({ kind }) => kind), ["cycle"]);
@@ -820,9 +819,9 @@ describe("Reading of a staging", (): void => {
 
   test("a choice may ask about a later moment that it does not change", (): void => {
     const choice = (body: "walker" | "ground", frame: string, moves: number): ReturnType<typeof readStaged> => readStaged(stageSixLegged([START, {
-      type: "choice", id: "which", location, at: at("start", 1),
+      type: "choice", id: "which", at: at("start", 1),
       groups: [{
-        id: "one", statements: [{ type: "keys", id: "bends", location, body: "walker", pace: { type: "keyed" }, keys: [{ at: at("start", moves), values: [{ of: "upper-0", axis: "turn", value: 5 }] }] }],
+        id: "one", statements: [{ type: "keys", id: "bends", body: "walker", pace: { type: "keyed" }, keys: [{ at: at("start", moves), values: [{ of: "upper-0", axis: "turn", value: 5 }] }] }],
         when: { type: "within", measure: { type: "distance", from: { type: "world" }, to: { type: "held", frame: { type: "body", body, frame }, at: at("start", 2) } }, within: { most: 3 } },
       }],
     }]));
@@ -833,7 +832,7 @@ describe("Reading of a staging", (): void => {
 
   test("a choice with a condition is listed until it was decided", (): void => {
     const which: IAutoMovieStagingStatement = {
-      type: "choice", id: "which", location, at: at("start"),
+      type: "choice", id: "which", at: at("start"),
       groups: [{ id: "one", when: stands, statements: [asks("asks", at("start", 1))] }, { id: "two", statements: [] }],
     };
     const read = (...groups: readonly (readonly number[])[]): IAutoMovieResolvedStaging =>
@@ -855,7 +854,7 @@ describe("Reading of a staging", (): void => {
 
   test("what a group could cause has moments behind those of the staging", (): void => {
     const which = (id: string, later: number): IAutoMovieStagingStatement => ({
-      type: "choice", id, location, at: at("start"),
+      type: "choice", id, at: at("start"),
       groups: [{
         id: "one", statements: [asks("asks", at("start", 10 + later))],
         when: { type: "within", measure: { type: "distance", from: { type: "world" }, to: { type: "held", frame: { type: "body", body: "ground", frame: "top" }, at: at("start", later) } }, within: { most: 3 } },
@@ -871,10 +870,10 @@ describe("Reading of a staging", (): void => {
 
   test("a choice in a cycle asks at the moment of each pass", (): void => {
     const { choices, durations }: IAutoMovieResolvedStaging = acceptStaged(readStaged(stageSixLegged([START, {
-      type: "cycle", id: "steps", location, from: at("start"), until: { type: "passes", count: 3 }, period: { prefers: 1 },
+      type: "cycle", id: "steps", from: at("start"), until: { type: "passes", count: 3 }, period: { prefers: 1 },
       members: [{ phase: 0, statements: [
-        { type: "instant", id: "down", location, bounds: [{ after: { type: "edge", statement: "steps", side: "begin" }, least: 0.1 }] },
-        { type: "choice", id: "which", location, at: at("down"), groups: [{ id: "one", when: stands, statements: [] }] },
+        { type: "instant", id: "down", bounds: [{ after: { type: "edge", statement: "steps", side: "begin" }, least: 0.1 }] },
+        { type: "choice", id: "which", at: at("down"), groups: [{ id: "one", when: stands, statements: [] }] },
       ] }],
     }])));
     assert.deepEqual(choices.map(({ address }) => address), [0, 1, 2].map((pass) => ({ path: ["steps", "which"], passes: [pass] })));
@@ -884,8 +883,8 @@ describe("Reading of a staging", (): void => {
   });
 
   test("the wanted seconds of a cycle may follow a curve over moments", (): void => {
-    const staging = (id: string): IAutoMovieStaging => stageSixLegged([START, { type: "instant", id: "last", location, bounds: [{ after: at("start"), least: 9 }] }, {
-      type: "cycle", id: "steps", location, from: at("start"), until: { type: "passes", count: 3 },
+    const staging = (id: string): IAutoMovieStaging => stageSixLegged([START, { type: "instant", id: "last", bounds: [{ after: at("start"), least: 9 }] }, {
+      type: "cycle", id: "steps", from: at("start"), until: { type: "passes", count: 3 },
       period: { prefers: { keys: [{ at: at("start"), value: 1.2 }, { at: at(id), value: 0.6, rate: 0.1 }] } },
       members: [{ phase: 0, statements: [asks("asks", { type: "edge", statement: "steps", side: "begin" })] }],
     }]);
@@ -902,9 +901,9 @@ describe("Reading of a staging", (): void => {
     const passes: number = 8000;
     const shares = (seed: number | undefined): readonly number[] => {
       const { statements } = acceptStaged(readStaged(stageSixLegged([START, {
-        type: "cycle", id: "steps", location, from: at("start"), until: { type: "passes", count: passes }, period: { prefers: 1 },
+        type: "cycle", id: "steps", from: at("start"), until: { type: "passes", count: passes }, period: { prefers: 1 },
         members: [{ phase: 0, statements: [{
-          type: "choice", id: "which", location, ...(seed === undefined ? {} : { seed }), at: { type: "edge", statement: "steps", side: "begin" },
+          type: "choice", id: "which", ...(seed === undefined ? {} : { seed }), at: { type: "edge", statement: "steps", side: "begin" },
           groups: [1, 2, 5].map((weight) => ({ id: `of-${weight}`, when: stands, weight, statements: [asks("asks", { type: "edge", statement: "steps", side: "begin" })] })),
         }] }],
       }]), Array.from({ length: passes }, (_, pass) => ({ type: "taken", address: { path: ["steps", "which"], passes: [pass] }, groups: [1, 2] }))));
@@ -921,9 +920,9 @@ describe("Reading of a staging", (): void => {
     const passes: number = 4000;
     const drawn = (value: Extract<IAutoMovieStagingNumber, { readonly type: "drawn" }>, count: number, ...beside: readonly IAutoMovieStagingStatement[]): readonly number[] =>
       acceptStaged(readStaged(stageSixLegged([START, ...beside, {
-        type: "cycle", id: "steps", location, from: at("start"), until: { type: "passes", count }, period: { least: 0.5 },
+        type: "cycle", id: "steps", from: at("start"), until: { type: "passes", count }, period: { least: 0.5 },
         members: [{ phase: 0, statements: [{
-          type: "keys", id: "bends", location, body: "walker", pace: { type: "keyed" },
+          type: "keys", id: "bends", body: "walker", pace: { type: "keyed" },
           keys: [{ at: { type: "edge", statement: "steps", side: "begin" }, values: [{ of: "upper-0", axis: "turn", value }] }],
         }] }],
       }]))).statements.flatMap(({ statement }) => (statement.type === "keys" ? [statement.keys[0]!.values[0]!.value] : []));
@@ -945,16 +944,16 @@ describe("Reading of a staging", (): void => {
     assert.equal(new Set(drawn({ ...law, law: "even", per: "body" }, 20)).size, 1);
     const { seed, ...unseeded } = law;
     assert.deepEqual(drawn({ ...unseeded, law: "even" }, 2), [10, 10]);
-    const manner: IAutoMovieStagingStatement = { type: "manner", id: "how", location, body: "walker", during: { type: "interval", from: at("start"), to: null }, seed };
+    const manner: IAutoMovieStagingStatement = { type: "manner", id: "how", body: "walker", during: { type: "interval", from: at("start"), to: null }, seed };
     assert.deepEqual(drawn({ ...unseeded, law: "normal" }, 20, manner), some);
   });
 
   test("a scattered place stays within its bounds on both sides", (): void => {
     const passes: number = 4000;
     const { statements } = acceptStaged(readStaged(stageSixLegged([START, {
-      type: "cycle", id: "steps", location, from: at("start"), until: { type: "passes", count: passes }, period: { prefers: 1 },
+      type: "cycle", id: "steps", from: at("start"), until: { type: "passes", count: passes }, period: { prefers: 1 },
       members: [{ phase: 0, statements: [{
-        type: "goal", id: "reaches", location, when: { type: "moment", at: { type: "edge", statement: "steps", side: "begin" } },
+        type: "goal", id: "reaches", when: { type: "moment", at: { type: "edge", statement: "steps", side: "begin" } },
         aim: {
           type: "frame", frame: { type: "body", body: "walker", frame: "tip-0" },
           in: {
@@ -980,11 +979,11 @@ describe("Reading of a staging", (): void => {
   });
 
   test("a manner moves an instant once and no moment that is stated or awaited", (): void => {
-    const late: IAutoMovieStagingStatement = { type: "manner", id: "late", location, body: "walker", during: { type: "interval", from: at("start"), to: null }, shift: { time: 0.1 } };
+    const late: IAutoMovieStagingStatement = { type: "manner", id: "late", body: "walker", during: { type: "interval", from: at("start"), to: null }, shift: { time: 0.1 } };
     const reach = (id: string, moment: IAutoMovieInstantReference): IAutoMovieStagingStatement => ({
-      type: "goal", id, location, when: { type: "moment", at: moment }, aim: { type: "frame", frame: { type: "body", body: "walker", frame: "tip-0" }, in: { type: "world" } },
+      type: "goal", id, when: { type: "moment", at: moment }, aim: { type: "frame", frame: { type: "body", body: "walker", frame: "tip-0" }, in: { type: "world" } },
     });
-    const touch: IAutoMovieStagingStatement = { type: "instant", id: "touch", location, bounds: [{ after: at("start"), least: 1 }] };
+    const touch: IAutoMovieStagingStatement = { type: "instant", id: "touch", bounds: [{ after: at("start"), least: 1 }] };
     const { moments, statements }: IAutoMovieResolvedStaging = acceptStaged(readStaged(stageSixLegged([START, late, touch, reach("one", at("touch")), reach("two", at("touch")), reach("then", at("touch", 0.2))])));
     const shifted: number = statements.find(({ address }) => address.path[0] === "touch")!.from;
     assert.deepEqual(moments.flatMap(({ shift }, moment) => (shift === 0 ? [] : [[moment, shift]])), [[shifted, 0.1]]);
@@ -992,7 +991,7 @@ describe("Reading of a staging", (): void => {
     const stated = readStaged(stageSixLegged([START, late, reach("one", at("start", 1))]));
     assert.ok(acceptStaged(stated).moments.every(({ shift }) => shift === 0));
     assert.deepEqual(stated.warnings?.map(({ kind }) => kind), ["conflict"]);
-    assert.deepEqual(refuseStaged(readStaged(stageSixLegged([START, late, { type: "instant", id: "falls", location, at: { type: "event", that: stands } }, reach("one", at("falls"))]))).map(({ kind }) => kind), ["unsupported"]);
+    assert.deepEqual(refuseStaged(readStaged(stageSixLegged([START, late, { type: "instant", id: "falls", at: { type: "event", that: stands } }, reach("one", at("falls"))]))).map(({ kind }) => kind), ["unsupported"]);
   });
 
   test("a place on a round solid lies on the solid", (): void => {
@@ -1001,14 +1000,14 @@ describe("Reading of a staging", (): void => {
     const top = (y: number): IAutoMovieRigidTransform => ({ ...still, position: { x: 0, y, z: 0 } });
     const place = (solids: readonly IAutoMovieRigSolid[], frame: IAutoMovieRigidTransform, surface: IAutoMovieRigSurface, along: number, across: number): ReturnType<typeof readStaged> => {
       const six: IAutoMovieStaging = stageSixLegged([START, {
-        type: "goal", id: "there", location, when: { type: "moment", at: at("start") },
+        type: "goal", id: "there", when: { type: "moment", at: at("start") },
         aim: { type: "frame", in: { type: "world" }, frame: { type: "body", body: "piece", frame: "on-it", at: { along, across } } },
       }]);
       const rig: IAutoMovieRig = {
-        type: "rig", id: "piece", location, materials: [{ id: "stuff" }], links: [{ id: "link", mass: null, solids }],
+        type: "rig", id: "piece", materials: [{ id: "stuff" }], links: [{ id: "link", mass: null, solids }],
         sites: [{ id: "on-it", on: { type: "link", id: "link", frame }, surface }],
       };
-      return readStaged({ ...six, bodies: [...six.bodies, { id: "piece", location, rig, start: { in: { type: "world" }, place: still } }] });
+      return readStaged({ ...six, bodies: [...six.bodies, { id: "piece", rig, start: { in: { type: "world" }, place: still } }] });
     };
     const found = (answer: ReturnType<typeof readStaged>): readonly number[] => {
       const frame = acceptStaged(answer).statements.at(-1)?.frames.find((one) => one.type === "fixed" && one.body >= 0);
@@ -1040,8 +1039,8 @@ describe("Reading of a staging", (): void => {
   });
 
   test("two dots and a slash leave a scope before a name is looked up", (): void => {
-    const mark: IAutoMovieStagingStatement = { type: "instant", id: "mark", location, bounds: [{ after: at("start"), least: 1 }] };
-    const group = (name: string): IAutoMovieStaging => stageSixLegged([START, mark, { type: "group", id: "one", location, statements: [mark, asks("inner", at(name))] }]);
+    const mark: IAutoMovieStagingStatement = { type: "instant", id: "mark", bounds: [{ after: at("start"), least: 1 }] };
+    const group = (name: string): IAutoMovieStaging => stageSixLegged([START, mark, { type: "group", id: "one", statements: [mark, asks("inner", at(name))] }]);
     const from = (name: string): string | undefined => {
       const { statements } = acceptStaged(readStaged(group(name)));
       const inner: number | undefined = statements.find(({ address }) => address.path.at(-1) === "inner")?.from;
@@ -1056,10 +1055,10 @@ describe("Reading of a staging", (): void => {
   test("a loose part is named, cut and formed", (): void => {
     const change = (...statements: readonly IAutoMovieStagingStatement[]): ReturnType<typeof readStaged> => readStaged(stageCord([START, ...statements]));
     const during = { type: "interval", from: at("start"), to: null } as const;
-    const cut: IAutoMovieStagingStatement = { type: "cut", id: "cuts", location, during, body: "line", loose: "cord", along: { type: "line", places: [{ x: 1, y: 0, z: 0 }, { x: 1, y: 1, z: 0 }] } };
-    const shape: IAutoMovieStagingStatement = { type: "shape", id: "forms", location, during, body: "line", loose: "cord", rest: Float64Array.of(0, 0, 0, 0, 1, 0, 0, 2, 0) };
+    const cut: IAutoMovieStagingStatement = { type: "cut", id: "cuts", during, body: "line", loose: "cord", along: { type: "line", places: [{ x: 1, y: 0, z: 0 }, { x: 1, y: 1, z: 0 }] } };
+    const shape: IAutoMovieStagingStatement = { type: "shape", id: "forms", during, body: "line", loose: "cord", rest: Float64Array.of(0, 0, 0, 0, 1, 0, 0, 2, 0) };
     const far: IAutoMovieStagingStatement = {
-      type: "condition", id: "far", location, when: { type: "moment", at: at("start") },
+      type: "condition", id: "far", when: { type: "moment", at: at("start") },
       that: { type: "within", measure: { type: "distance", from: { type: "world" }, to: { type: "body", body: "line", frame: "end" } }, within: { most: 9 } },
     };
     const { statements } = acceptStaged(change(cut, shape, far));

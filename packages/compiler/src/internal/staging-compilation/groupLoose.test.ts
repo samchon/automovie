@@ -2,7 +2,6 @@ import type { IAutoMovieRig, IAutoMovieStagingBody, IAutoMovieStagingStatement }
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
@@ -57,7 +56,7 @@ describe("Loose things that are run together", (): void => {
     for (const [body, { leaders }] of answer.value.entries())
       assert.ok(leaders.includes(body), "its body leads it");
     const pushes: IAutoMovieStagingStatement = {
-      type: "influence", id: "pushes", location: TRIAL_LOCATION, when: spanOf(atMoment("begin")),
+      type: "influence", id: "pushes", when: spanOf(atMoment("begin")),
       law: { type: "force", at: onBody("one"), in: TRIAL_WORLD, force: { x: 0, y: 1, z: 0 } },
     };
     const { answer: thrown } = group([follows("one", 0, false)], [pushes]);
@@ -81,7 +80,7 @@ describe("Loose things that are run together", (): void => {
   test("matter that nothing holds is told where its body comes free of what carried it, unless it is simulated", (): void => {
     const cloth: IAutoMovieRig = { ...HANGER, loose: HANGER.loose!.map((part) => (part.type === "joints" ? part : { ...part, fixed: [] })) };
     const carries = (to: string | null): IAutoMovieStagingStatement => ({
-      type: "relation", id: "carries", location: TRIAL_LOCATION, meet: "frames", a: onBody("hand"), b: onBody("cloth"),
+      type: "relation", id: "carries", meet: "frames", a: onBody("hand"), b: onBody("cloth"),
       during: to === null ? spanOf(atMoment("begin")) : spanOf(atMoment("begin"), atMoment(to)),
     });
     const told = (more: Partial<IAutoMovieStagingBody>, statements: readonly IAutoMovieStagingStatement[]): readonly unknown[] => {
@@ -95,7 +94,7 @@ describe("Loose things that are run together", (): void => {
 
   test("a passage that is stated for all of the time parts what lies close", (): void => {
     const passes: IAutoMovieStagingStatement = {
-      type: "meeting", id: "through", location: TRIAL_LOCATION, during: spanOf(atMoment("begin")), a: { bodies: ["one"] }, b: { bodies: ["other"] }, law: { type: "pass" },
+      type: "meeting", id: "through", during: spanOf(atMoment("begin")), a: { bodies: ["one"] }, b: { bodies: ["other"] }, law: { type: "pass" },
     };
     assert.deepEqual(group([hangs("one", 0), hangs("other", 0.3)], [passes]).bodies, [[0], [1]]);
   });
@@ -104,7 +103,7 @@ describe("Loose things that are run together", (): void => {
     const falls: IAutoMovieStagingBody = placeBody("stone", BLOCK);
     assert.deepEqual(group([falls]).bodies, []);
     const wind: IAutoMovieStagingStatement = {
-      type: "influence", id: "blows", location: TRIAL_LOCATION, when: spanOf(atMoment("begin")), law: { type: "field", on: { bodies: ["stone"] }, in: TRIAL_WORLD, even: { x: 1, y: 0, z: 0 } },
+      type: "influence", id: "blows", when: spanOf(atMoment("begin")), law: { type: "field", on: { bodies: ["stone"] }, in: TRIAL_WORLD, even: { x: 1, y: 0, z: 0 } },
     };
     const { answer, bodies } = group([falls], [wind]);
     assert.deepEqual([bodies, answer.value.map(({ leaders }) => leaders.length)], [[[0]], [0]]);
@@ -115,16 +114,16 @@ describe("Loose things that are run together", (): void => {
       placeBody(id, BLOCK, { place: { position: { x: 10 * index, y: 0, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }));
     const during = spanOf(atMoment("begin"));
     const tie: IAutoMovieStagingStatement = {
-      type: "influence", id: "ties", location: TRIAL_LOCATION, when: during, law: { type: "tie", a: onBody("one"), b: onBody("other"), length: 12, stretch: null },
+      type: "influence", id: "ties", when: during, law: { type: "tie", a: onBody("one"), b: onBody("other"), length: 12, stretch: null },
     };
     assert.deepEqual(group(stones.slice(0, 2), [tie]).bodies, [[0, 1]]);
     const holds: IAutoMovieStagingStatement = {
-      type: "relation", id: "holds", location: TRIAL_LOCATION, during, meet: "frames",
+      type: "relation", id: "holds", during, meet: "frames",
       a: { type: "between", members: [{ frame: onBody("one"), weight: 1 }, { frame: onBody("other"), weight: 1 }] }, b: onBody("third"),
     };
     assert.deepEqual(group(stones, [holds]).bodies, [[0, 1, 2]]);
     const pushes: IAutoMovieStagingStatement = {
-      type: "influence", id: "pushes", location: TRIAL_LOCATION, when: during,
+      type: "influence", id: "pushes", when: during,
       law: { type: "force", at: { type: "between", members: [{ frame: onBody("one"), weight: 1 }, { frame: onBody("other"), weight: 1 }] }, in: TRIAL_WORLD, force: { x: 0, y: 1, z: 0 } },
     };
     assert.deepEqual(group(stones, [pushes]).bodies, [[0, 1]]);
@@ -137,7 +136,7 @@ describe("Loose things that are run together", (): void => {
     });
     const knife: IAutoMovieStagingBody = placeBody("knife", blade, { place: { position: { x: 10, y: 0, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }, true);
     const cuts: IAutoMovieStagingStatement = {
-      type: "cut", id: "cuts", location: TRIAL_LOCATION, during: spanOf(atMoment("begin")), body: "one", loose: "line",
+      type: "cut", id: "cuts", during: spanOf(atMoment("begin")), body: "one", loose: "line",
       along: { type: "edge", from: onBody("knife", "heel"), to: onBody("knife", "tip") },
     };
     const leadersOf = (statements: readonly IAutoMovieStagingStatement[]): readonly (readonly number[])[] =>

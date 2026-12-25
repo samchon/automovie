@@ -27,7 +27,7 @@ const STAGING: IAutoMovieStaging = {
   bodies: [
     placeStand("stand", { x: 3, y: 1, z: 0 }, { x: 0.5, z: 0.5 }),
     placeBody("above", BLOCK, { in: onBody("stand", "top"), place: { position: { x: 0, y: 0.1, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }),
-    { id: "nowhere", location: TRIAL_SETTING.location, rig: BLOCK },
+    { id: "nowhere", rig: BLOCK },
   ],
   statements: [momentAt("begin", 0), momentAt("end", 2)],
 };

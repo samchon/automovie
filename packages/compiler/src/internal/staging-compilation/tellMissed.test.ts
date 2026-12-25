@@ -17,7 +17,6 @@ import { createBlockRig } from "../test/trial/createBlockRig";
 import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { readDeclaration } from "./readDeclaration";
@@ -123,7 +122,7 @@ function tell(
 
 function readStaging(): IAutoMovieResolvedStaging {
   const goal = (id: string, required: boolean): IAutoMovieStagingGoal => ({
-    type: "goal", id, location: TRIAL_LOCATION, when: { type: "moment", at: atMoment("end") }, required,
+    type: "goal", id, when: { type: "moment", at: atMoment("end") }, required,
     aim: { type: "frame", in: TRIAL_WORLD, frame: onBody("first") },
   });
   const block = (id: string): ReturnType<typeof placeBody> =>

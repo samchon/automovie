@@ -153,7 +153,7 @@ export function compileRecoveryImageLoft(
       operator,
       "partial",
       {
-        model: recoveredModel(named.objectId, "compileRecoveryImageLoft.ts", [
+        model: recoveredModel(named.objectId, [
           {
             id: "lateral-surface",
             name: null,

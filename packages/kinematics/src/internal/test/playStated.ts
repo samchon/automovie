@@ -26,7 +26,6 @@ import { readStaged } from "./readStaged";
  */
 export function playStated(props: playStated.IProps): playStated.IPlayed {
   const { end, bodies, happened = {}, instants = {} } = props;
-  const location: IAutoMovieStaging["location"] = { file: "played.ts", line: 1, column: 1 };
   const curves: IAutoMovieStagedCurve[] = [];
   const add = (kind: IAutoMovieStagedCurve["kind"], stated: playStated.ICurve): number => curves.push(curveOf(kind, stated, end)) - 1;
   const firstOf = (stated: playStated.ICurve): readonly number[] => {
@@ -39,12 +38,12 @@ export function playStated(props: playStated.IProps): playStated.IPlayed {
   };
 
   const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged({
-    type: "staging", id: props.id ?? "played", location, tolerance: { distance: 0.001, angle: 0.1, time: 0.001, ...props.tolerance },
+    type: "staging", id: props.id ?? "played", tolerance: { distance: 0.001, angle: 0.1, time: 0.001, ...props.tolerance },
     gravity: props.gravity ?? { x: 0, y: -9.81, z: 0 }, clearance: props.clearance ?? null, end: { type: "instant", id: "last" },
     bodies: bodies.map(({ id, rig, fixed = false, place = NOWHERE, attitude = UPRIGHT, values = {}, by }) => {
       const [[x, y, z], [qx, qy, qz, qw]] = [firstOf(place), firstOf(attitude)];
       return {
-        id, location, rig, fixed,
+        id, rig, fixed,
         start: {
           in: by === undefined ? { type: "world" } : { type: "body", body: by.body, ...(by.frame === undefined ? {} : { frame: by.frame }) },
           place: { position: { x: x!, y: y!, z: z! }, rotation: { x: qx!, y: qy!, z: qz!, w: qw! } },
@@ -54,7 +53,7 @@ export function playStated(props: playStated.IProps): playStated.IPlayed {
     }),
     statements: [
       ...Object.entries({ start: 0, last: end, ...instants }).map(([id, second]): IAutoMovieStagingStatement =>
-        ({ type: "instant", id, location, at: { type: "second", second } })),
+        ({ type: "instant", id, at: { type: "second", second } })),
       ...props.statements,
     ],
   }));

@@ -18,7 +18,7 @@ function rigOf(
   couplings: NonNullable<IAutoMovieRig["couplings"]>,
 ): IAutoMovieRig {
   return {
-    type: "rig", id: "drive", location: { file: "drive.ts", line: 1, column: 1 }, couplings,
+    type: "rig", id: "drive", couplings,
     links: links.map(({ on: _on, axis: _axis, ...link }) => ({ mass: EMPTY, solids: [], ...link })),
     joints: links.flatMap(({ id, on, axis }) => (on === undefined ? [] : [{
       id, parent: on, child: id, frame: LEVEL,

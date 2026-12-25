@@ -20,7 +20,7 @@ export function createSkinRig(): IAutoMovieSkinRig {
   ];
   return {
     rig: {
-      type: "rig", id: "rig-1", location: { file: "rigs.ts", line: 1, column: 1 }, joints,
+      type: "rig", id: "rig-1", joints,
       links: ["hips", ...joints.map(({ child }) => child)].map((id) => ({ id, mass: null, solids: [] })),
     },
     root: { position: { x: 0, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },

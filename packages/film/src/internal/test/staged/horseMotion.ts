@@ -19,7 +19,7 @@ export function horseMotion(swings: readonly [number, number, number, number]): 
     return { position: { x, y, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
   }
   const rig: ReturnType<typeof AutoMovieKinematicsRigAdmission.admit> = AutoMovieKinematicsRigAdmission.admit({ rig: {
-    type: "rig", id: "horse", location: { file: "rigs.ts", line: 1, column: 1 }, materials: [{ id: "hide" }],
+    type: "rig", id: "horse", materials: [{ id: "hide" }],
     links: [
       { id: "trunk", mass: null, solids: [{ kind: "box", id: "barrel", material: "hide", halfExtents: { x: 0.7, y: 0.25, z: 0.2 }, transform: at(0, 0, 0) }] },
       ...LEGS.map(([id]) => ({ id, mass: null, solids: [] })),

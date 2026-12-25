@@ -28,7 +28,7 @@ describe("A sheet at the begin", (): void => {
   function begin(points: readonly number[], place: readonly number[]): ILooseCase {
     const rig: IAutoMovieResolvedRig = {
       rig: {
-        type: "rig", id: "one", location: { file: "sheet.ts", line: 1, column: 1 }, links: [{ id: "root", mass: null, solids: [] }], materials: [{ id: "linen" }],
+        type: "rig", id: "one", links: [{ id: "root", mass: null, solids: [] }], materials: [{ id: "linen" }],
         loose: [{
           type: "sheet", id: "strip", triangles: Uint32Array.of(0, 1, 3, 1, 4, 3, 1, 2, 4, 2, 5, 4), thickness: 0.001, density: 0.2, stretch: 5000, shear: 2000, bend: 1e-5, material: "linen", damping: 0.5,
           rest: Float64Array.of(0, 0, 0, 1, 0, 0, 2, 0, 0, 0, 0, 1, 1, 0, 1, 2, 0, 1), fixed: [{ link: "root", points: Uint32Array.of(0) }],

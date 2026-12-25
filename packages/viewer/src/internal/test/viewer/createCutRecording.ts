@@ -1,6 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieProductionReader,
   IAutoMovieRigidTransform,
   IAutoMovieSequence,
@@ -113,12 +112,6 @@ interface ITransition {
   readonly duration: number;
 }
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "cut.ts",
-  line: 1,
-  column: 1,
-};
-
 const REST: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
   rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -136,39 +129,35 @@ function prepareCut(transition: ITransition | null): IAutoMovieProductionReader 
     const shot: IAutoMovieShot = {
       type: "shot",
       id,
-      location: LOCATION,
       name: null,
-      scene: { type: "scene", id: "studio", name: null, location: LOCATION, staging, environment: null },
+      scene: { type: "scene", id: "studio", name: null, staging, environment: null },
       source: {
-        start: { type: "second", seconds: 0, location: LOCATION },
-        end: { type: "second", seconds: 8, location: LOCATION },
+        start: { type: "second", seconds: 0 },
+        end: { type: "second", seconds: 8 },
       },
       subjects: [],
       placement: {
         type: "fixed",
-        location: LOCATION,
         frame: { ...REST, position: { x: 0, y: 0, z: 4 } },
       },
-      solve: { type: "track", location: LOCATION },
+      solve: { type: "track" },
       lens: {
-        location: LOCATION, focalLength: 50, sensorWidth: 36, sensorHeight: 24,
+        focalLength: 50, sensorWidth: 36, sensorHeight: 24,
         shiftX: 0, shiftY: 0, near: 0.1, far: 100,
       },
-      focus: { type: "distance", location: LOCATION, metres: 4 },
-      exposure: { location: LOCATION, aperture: 4, shutter: 1 / 48, iso: 100, circleOfConfusion: 0.03 },
-      clearance: { type: "refuse", location: LOCATION, radius: 0.1 },
+      focus: { type: "distance", metres: 4 },
+      exposure: { aperture: 4, shutter: 1 / 48, iso: 100, circleOfConfusion: 0.03 },
+      clearance: { type: "refuse", radius: 0.1 },
       lightSet: null,
     };
     return {
       type: "play",
       id: `play-${id}`,
-      location: LOCATION,
       shot,
       playbackRate: 1,
-      trim: { type: "seconds", start, duration, location: LOCATION },
+      trim: { type: "seconds", start, duration },
       transition: leaves && {
         kind: leaves.kind,
-        location: LOCATION,
         inOffset: 0,
         outOffset: leaves.duration,
       },
@@ -178,7 +167,6 @@ function prepareCut(transition: ITransition | null): IAutoMovieProductionReader 
     type: "sequence",
     id: "cut",
     name: null,
-    location: LOCATION,
     rate: { numerator: 24, denominator: 1 },
     entries: [
       // A's played second under the transition comes from its source handle.
@@ -202,23 +190,21 @@ function restBall(seconds: number): IAutoMovieStaging {
   return {
     type: "staging",
     id: "rest",
-    location: LOCATION,
     tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
     gravity: { x: 0, y: -9.80665, z: 0 },
     clearance: null,
     end: { type: "instant", id: "stop" },
     bodies: [{
       id: "ball",
-      location: LOCATION,
       fixed: true,
       start: { in: { type: "world" }, place: REST },
       rig: {
-        type: "rig", id: "sphere", location: LOCATION,
+        type: "rig", id: "sphere",
         links: [{ id: "ball", mass: null, solids: [] }],
       },
     }],
     statements: [{
-      type: "instant", id: "stop", location: LOCATION, at: { type: "second", second: seconds },
+      type: "instant", id: "stop", at: { type: "second", second: seconds },
     }],
   };
 }

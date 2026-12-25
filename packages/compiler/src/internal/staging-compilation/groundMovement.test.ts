@@ -11,7 +11,6 @@ import { meetAt } from "../test/trial/meetAt";
 import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { spanOf } from "../test/trial/spanOf";
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { withTimed } from "../test/trial/withTimed";
@@ -44,7 +43,7 @@ const RESTS: IAutoMovieStagingStatement = meetAt("rests", spanOf(atMoment("begin
 
 /** The box goes from 1 m to 3 m beside a frame. */
 const besides = (within: IAutoMovieFrameReference): IAutoMovieStagingStatement => ({
-  type: "path", id: "besides", location: TRIAL_LOCATION, during: spanOf(atMoment("begin"), atMoment("end")), pace: { type: "eased" },
+  type: "path", id: "besides", during: spanOf(atMoment("begin"), atMoment("end")), pace: { type: "eased" },
   course: { type: "points", frame: onBody("box"), in: within, attitude: { type: "free" }, points: [{ place: { x: 1, y: 0, z: 0 } }, { place: { x: 3, y: 0, z: 0 } }] },
 });
 
@@ -119,7 +118,7 @@ describe("Frames that are read from what is stated by itself", (): void => {
     assert.ok(goal.aim.type === "frame");
     const [track, ...others] = tracksOf(createDrive([
       {
-        type: "instant", id: "met", location: TRIAL_LOCATION,
+        type: "instant", id: "met",
         bounds: [{
           after: atMoment("begin"), least: 0.01, most: 1.5,
           prefers: { type: "reach", frame: onBody("box"), to: cartWithout(), distance: 3, seconds: 1, power: 1 },

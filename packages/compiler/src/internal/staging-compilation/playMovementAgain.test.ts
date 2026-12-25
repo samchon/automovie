@@ -18,7 +18,6 @@ import { placeBody } from "../test/trial/placeBody";
 import { placeGround } from "../test/trial/placeGround";
 import { poseExcavator } from "../test/trial/poseExcavator";
 import { spanOf } from "../test/trial/spanOf";
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
@@ -93,7 +92,6 @@ const STAGING: IAutoMovieStaging = {
         ({
           type: "relation",
           id: `${body}Rolls`,
-          location: TRIAL_LOCATION,
           during: spanOf(atMoment("begin"), atMoment("end")),
           a: onBody("ground", "floor"),
           b: onBody(body, "rearTread"),
@@ -108,7 +106,6 @@ const STAGING: IAutoMovieStaging = {
     {
       type: "relation",
       id: "rides",
-      location: TRIAL_LOCATION,
       during: spanOf(atMoment("begin"), atMoment("half")),
       a: onBody("cart"),
       b: onBody("load"),
@@ -117,7 +114,6 @@ const STAGING: IAutoMovieStaging = {
     {
       type: "relation",
       id: "hangs",
-      location: TRIAL_LOCATION,
       during: spanOf(atMoment("begin"), atMoment("end")),
       a: onBody("machine", "hook"),
       b: onBody("pipe"),

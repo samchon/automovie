@@ -5,7 +5,6 @@ import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { here } from "../../../internal/test/here";
 import { STAGE_GRAVITY } from "../../../internal/test/staging/STAGE_GRAVITY";
-import { STAGE_LOCATION } from "../../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
@@ -40,12 +39,12 @@ function thrown({ ahead, up, seconds, spins = 0, from = {} }: { readonly ahead: 
   });
 }
 
-const arrow = () => AutoMovieArchetypeStageShaftToken.create({ location: STAGE_LOCATION, id: "arrow", kind: "arrow", model: "westminster", length: 0.78, pinch: 0.04 }, 1);
-const coin = () => AutoMovieArchetypeCoin.create({ location: STAGE_LOCATION, id: "coin", ...AutoMovieArchetypeCoin.REFERENCE });
-const ball = () => AutoMovieArchetypeBall.create({ location: STAGE_LOCATION, id: "ball", kind: "basketball" }, 1);
-const puck = () => AutoMovieArchetypeBall.create({ location: STAGE_LOCATION, id: "puck", kind: "puck" }, 3);
-const vase = () => AutoMovieArchetypeVase.create({ location: STAGE_LOCATION, id: "vase", diameter: 0.155, height: 0.3, mass: 1.2 }, 1);
-const discus = () => AutoMovieArchetypeDiscus.create({ location: STAGE_LOCATION, id: "discus", kind: "women", diameter: 0.181, thickness: 0.038, flat: 0.052, rim: 0.0125, mass: 1.2, hook: 0.07, rimDensity: 4 });
+const arrow = () => AutoMovieArchetypeStageShaftToken.create({ id: "arrow", kind: "arrow", model: "westminster", length: 0.78, pinch: 0.04 }, 1);
+const coin = () => AutoMovieArchetypeCoin.create({ id: "coin", ...AutoMovieArchetypeCoin.REFERENCE });
+const ball = () => AutoMovieArchetypeBall.create({ id: "ball", kind: "basketball" }, 1);
+const puck = () => AutoMovieArchetypeBall.create({ id: "puck", kind: "puck" }, 3);
+const vase = () => AutoMovieArchetypeVase.create({ id: "vase", diameter: 0.155, height: 0.3, mass: 1.2 }, 1);
+const discus = () => AutoMovieArchetypeDiscus.create({ id: "discus", kind: "women", diameter: 0.181, thickness: 0.038, flat: 0.052, rim: 0.0125, mass: 1.2, hook: 0.07, rimDensity: 4 });
 
 const FLIGHTS: Readonly<Record<string, movedCase.IRow>> = {
   // The shaft of an arrow runs along +Y of its model, so a pitch of -90 degrees lays it ahead.

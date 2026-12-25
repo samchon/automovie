@@ -7,7 +7,6 @@ import { createReachRig } from "../test/trial/createReachRig";
 import { nearAll } from "../test/trial/nearAll";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { withTimed } from "../test/trial/withTimed";
 
 /** Degrees per second that decide nothing here. */
@@ -28,7 +27,7 @@ const ratesOf = (rate: IAutoMovieStagingCourseRate["rate"], comforts: readonly (
     shares: [{ id: "both", parts: [{ coordinate: { of: "h0" } }, { coordinate: { of: "h1" } }] }],
   };
   const drive = createDrive([{
-    type: "path", id: "runs", location: TRIAL_LOCATION, during: spanOf(atMoment("begin"), atMoment("end")), pace: { type: "even", ramp: 0 },
+    type: "path", id: "runs", during: spanOf(atMoment("begin"), atMoment("end")), pace: { type: "even", ramp: 0 },
     course: { type: "rate", coordinate: { body: "arm", of: "both" }, rate },
   }]);
   return withTimed({ ...drive, bodies: [...drive.bodies, placeBody("arm", shared, {}, true)] }, ({ rates }) => rates.map((one) => one.rate.coefficients[0]!));

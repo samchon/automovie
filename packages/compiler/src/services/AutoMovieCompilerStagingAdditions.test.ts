@@ -24,7 +24,6 @@ import { PAST_RANGE } from "../internal/test/trial/PAST_RANGE";
 import { placeBody } from "../internal/test/trial/placeBody";
 import { placeStand } from "../internal/test/trial/placeStand";
 import { spanOf } from "../internal/test/trial/spanOf";
-import { TRIAL_LOCATION } from "../internal/test/trial/TRIAL_LOCATION";
 import { TRIAL_SETTING } from "../internal/test/trial/TRIAL_SETTING";
 import { within } from "../internal/test/trial/within";
 
@@ -115,9 +114,9 @@ describe("A wave over hinges in a row", (): void => {
       bodies: [placeBody("row", createRowRig("row", ["low", "high"], { speed: 30, acceleration: 60 }), {}, true)],
       statements: [
         momentAt("begin", 0),
-        { type: "instant", id: "open", location: TRIAL_LOCATION, bounds: [{ after: atMoment("begin"), least: 0 }] },
+        { type: "instant", id: "open", bounds: [{ after: atMoment("begin"), least: 0 }] },
         {
-          type: "keys", id: "opens", location: TRIAL_LOCATION, body: "row", pace: { type: "fastest" },
+          type: "keys", id: "opens", body: "row", pace: { type: "fastest" },
           keys: [
             { at: atMoment("begin"), values: [{ of: "low", axis: "turn", value: 0, rate: 0 }] },
             { at: atMoment("open"), values: [{ of: "low", axis: "turn", value: 90, rate: 0 }] },
@@ -144,7 +143,7 @@ describe("Noise and draws over an arm whose end is held", (): void => {
     END,
     [placeStand("stand", TOP, { x: 0.05, z: 0.05 }), placeBody("arm", createReachRig("arm", ["y", "x", "y", "x", "y", "x", "y"], 0.2, 10), {}, true)],
     [{
-      type: "relation", id: "holds", location: TRIAL_LOCATION, during: whole, meet: "frames", a: onBody("stand", "top"), b: onBody("arm", "tip"),
+      type: "relation", id: "holds", during: whole, meet: "frames", a: onBody("stand", "top"), b: onBody("arm", "tip"),
       hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
     }, ...added],
   ));
@@ -156,7 +155,7 @@ describe("Noise and draws over an arm whose end is held", (): void => {
   const apart = (one: ITrialReader, other: ITrialReader): number => Math.max(...within(0, END, 20).flatMap((second) =>
     HINGES.map((hinge) => Math.abs(one.value("arm", `${hinge}.turn`, second) - other.value("arm", `${hinge}.turn`, second)))));
   const manner = (seed: number, free: number): IAutoMovieStagingStatement =>
-    ({ type: "manner", id: "loose", location: TRIAL_LOCATION, body: "arm", during: whole, shift: { free }, seed });
+    ({ type: "manner", id: "loose", body: "arm", during: whole, shift: { free }, seed });
   const quiet: { reader: ITrialReader | null } = { reader: null };
   const still = (): ITrialReader => (quiet.reader ??= hold([]));
 

@@ -61,11 +61,10 @@ describe("prepareDrawFilm", (): void => {
     const draw: IPrepareWorld = world(true);
     const compiler: AutoMovieCompiler = new AutoMovieCompiler();
     try {
-      const location = { file: "gap.ts", line: 1, column: 1 };
       const result = compiler.film.prepare({
-        type: "sequence", id: "sequence", name: null, location,
+        type: "sequence", id: "sequence", name: null,
         rate: { numerator: 24, denominator: 1 },
-        entries: [{ type: "gap", id: "gap", location, frames: 48,
+        entries: [{ type: "gap", id: "gap", frames: 48,
           filler: { r: 0.25, g: 0.5, b: 1, a: 1, hex: null } }],
       });
       assert(result.success);

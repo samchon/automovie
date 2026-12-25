@@ -35,7 +35,7 @@ function rig(): IRig & { readonly face: THREE.Mesh } {
     rig: {
       root: at(1),
       rig: {
-        type: "rig", id: "crane", location: { file: "rigs.ts", line: 1, column: 1 },
+        type: "rig", id: "crane",
         links: ["post", "arm"].map((id) => ({ id, mass: null, solids: [] })),
         joints: [{ id: "elbow", parent: "post", child: "arm", frame: at(0.5), motion: { type: "axes", axes: [
           { id: "lift", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: null, rest: 0 },

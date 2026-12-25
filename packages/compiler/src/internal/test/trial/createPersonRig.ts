@@ -9,7 +9,6 @@ import type {
 } from "@automovie/interface";
 
 import { createBarLink } from "./createBarLink";
-import { TRIAL_LOCATION } from "./TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "./TRIAL_ORIGIN";
 import { TRIAL_SIDES } from "./TRIAL_SIDES";
 import { turnBy } from "./turnBy";
@@ -102,7 +101,7 @@ export function createPersonRig(stature: number, mass: number): IAutoMovieRig {
   const turned = (of: string, axis: string): IAutoMovieRigSymmetry.IValue => ({ coordinate: { of, axis }, factor: -1, offset: 0 });
   const legLength: number = 0.53;
   return {
-    type: "rig", id: "person", location: TRIAL_LOCATION,
+    type: "rig", id: "person",
     materials: [{ id: "skin", friction: 0.62,restitution: 0, compliance: 0, damping: 0 }],
     links: [
       trunk("pelvis", 0.084, 0.142, 0.04),

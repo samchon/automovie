@@ -58,7 +58,7 @@ function curve(kind: IAutoMovieStagedCurve["kind"], rows: readonly (readonly num
 /** Links one after the other on joints that turn or slide without a bound. */
 function chain(links: readonly { readonly mass: IAutoMovieRigMass; readonly joint?: { readonly motion: "turn" | "slide"; readonly direction: IAutoMovieVector3; readonly at: IAutoMovieVector3 } }[], half: number, friction?: number): IAutoMovieRig {
   return {
-    type: "rig", id: "chain", location: { file: "chain.ts", line: 1, column: 1 },
+    type: "rig", id: "chain",
     materials: [{ id: "stuff", ...(friction === undefined ? {} : { friction }) }],
     links: links.map(({ mass }, index): IAutoMovieRigLink => ({ id: `link-${index}`, mass, solids: [] })),
     joints: links.flatMap(({ joint }, index): IAutoMovieRigJoint[] => (joint ? [{

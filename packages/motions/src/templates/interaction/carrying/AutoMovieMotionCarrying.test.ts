@@ -3,7 +3,6 @@ import { describe, test } from "vitest";
 
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
-import { STAGE_LOCATION as location } from "../../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
@@ -37,13 +36,13 @@ const instant = (id: string): IAutoMovieInstantNamed => ({ type: "instant", id }
 describe("Loads that several holders move", (): void => {
   test("a load slides along the surface and takes both holders along", (): void => {
     const before: readonly IAutoMovieStagingStatement[] = [
-      AutoMovieMotionContact.rest({ id: "waits", location, from: STAGE_START, a: onPart("table", "top"), b: onPart("load", "bottom"), lasts: instant("slides/begin"), stance: UNSTATED }),
-      ...SIDES.map(([holder, z]) => AutoMovieMotionContact.hold({ ...grip(holder, z, 0), id: `takes-${holder}`, location, from: STAGE_START, arrives: 0.9, lasts: instant("slides/begin"), stance: UNSTATED })),
+      AutoMovieMotionContact.rest({ id: "waits", from: STAGE_START, a: onPart("table", "top"), b: onPart("load", "bottom"), lasts: instant("slides/begin"), stance: UNSTATED }),
+      ...SIDES.map(([holder, z]) => AutoMovieMotionContact.hold({ ...grip(holder, z, 0), id: `takes-${holder}`, from: STAGE_START, arrives: 0.9, lasts: instant("slides/begin"), stance: UNSTATED })),
     ];
     const played = playActs({
       seconds: 1.8, bodies: [...arms, table, cube("load", { x: 0, y: 0.64, z: 0.65 })],
       statements: [...before, AutoMovieMotionCarrying.slideOnSurface({
-        id: "slides", location, from: { ...STAGE_START, offset: 1 }, grips: SIDES.map(([holder, z]) => grip(holder, z, 0)), lasts: 0.8, stance: UNSTATED,
+        id: "slides", from: { ...STAGE_START, offset: 1 }, grips: SIDES.map(([holder, z]) => grip(holder, z, 0)), lasts: 0.8, stance: UNSTATED,
         surface: { a: onPart("table", "top"), b: onPart("load", "bottom"), hold: { x: { type: "open" }, z: { type: "open" } } },
         way: { points: [{ place: { x: 0.15, y: 0, z: -0.05 } }], attitude: { type: "free" }, pace: { type: "eased" } },
       })],
@@ -64,12 +63,12 @@ describe("Loads that several holders move", (): void => {
       seconds: 4, bodies: [...arms, table, cube("load", { x: 0, y: 0.64, z: 0.65 })],
       statements: [
         AutoMovieMotionCarrying.lift({
-          id: "lifts", location, from: STAGE_START, support: { a: onPart("table", "top"), b: onPart("load", "bottom"), clear: 0.05 },
+          id: "lifts", from: STAGE_START, support: { a: onPart("table", "top"), b: onPart("load", "bottom"), clear: 0.05 },
           grip: grip("arm", -0.03, 1), others: [{ grip: grip("other", 0.03, 0), closes: null }], arrives: 1, loads: 0.1, closes: null, stance: UNSTATED, stays: 0, holds: instant("sets/leaves"),
           carry: { end: onPart("load", "middle"), target: worldAt(carried), hold: LEVEL, arrives: 0.7, stance: UNSTATED },
         }),
         AutoMovieMotionCarrying.setDown({
-          id: "sets", location, from: instant("lifts/end"), grip: null, place: { a: beside("table", "top", { x: 0.1, y: 0, z: 0 }), b: onPart("load", "bottom"), clear: 0.05 },
+          id: "sets", from: instant("lifts/end"), grip: null, place: { a: beside("table", "top", { x: 0.1, y: 0, z: 0 }), b: onPart("load", "bottom"), clear: 0.05 },
           arrives: 0.8, releases: 0.1, opens: null, stays: null, stance: UNSTATED, returns: back("arm", 0.5, 0.5), others: [{ grip: null, opens: null, returns: back("other", 0.8, 0.7) }],
         }),
       ],
@@ -94,7 +93,7 @@ describe("Loads that several holders move", (): void => {
     const played = playActs({
       seconds: 1, bodies: [ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: 0 }), cube("load", { x: 0, y: HEIGHT + 0.25, z: 0.2 })],
       statements: [AutoMovieMotionCarrying.turn({
-        id: "turns", location, from: STAGE_START, arrives: 1, balanced: ["walker", "load"], grips: [{ a: beside("walker", undefined, { x: 0, y: 0.25, z: 0.2 }), b: onPart("load"), lead: 1 }],
+        id: "turns", from: STAGE_START, arrives: 1, balanced: ["walker", "load"], grips: [{ a: beside("walker", undefined, { x: 0, y: 0.25, z: 0.2 }), b: onPart("load"), lead: 1 }],
         pivots: walkerHips(4).map(({ x, z }, leg) => ({ a: beside("ground", "top", { x, y: 0, z }), b: onPart("walker", `foot${leg}`) })),
         faces: { frame: onPart("walker"), in: { type: "world" }, facing: 12, spread: { distance: 0.01, angle: 0.5 } },
       })],
@@ -112,7 +111,7 @@ describe("Loads that several holders move", (): void => {
     const start: IAutoMovieVector3 = { x: 0, y: HEIGHT + 0.21, z: 0.2 };
     const hung = { a: beside("walker", undefined, { x: 0, y: 0.25, z: 0.2 }), b: onPart("load", "top"), hold: OPEN, lead: 1 };
     const level = { end: onPart("load"), target: { type: "world" as const }, arrives: 0, stance: UNSTATED, hold: { ...LEVEL, x: { type: "open" as const }, y: { type: "open" as const }, z: { type: "open" as const } } };
-    const base = { id: "goes", location, from: STAGE_START };
+    const base = { id: "goes", from: STAGE_START };
     const played = playActs({
       seconds, bodies: [
         ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: stride }),
@@ -141,7 +140,7 @@ describe("Loads that several holders move", (): void => {
         cube("kept", { ...tip, y: tip.y - 0.04 }), cube("hanging", { x: 1, y: tip.y - 0.04, z: tip.z }), cube("foot", { x: 0.5, y: 0.04, z: 0 }),
       ],
       statements: [AutoMovieMotionCarrying.carryHang({
-        id: "holds", location, from: STAGE_START,
+        id: "holds", from: STAGE_START,
         moves: { type: "stands", bears: { ends: [{ a: beside("ground", "top", { x: 0.5, y: 0, z: 0 }), b: onPart("foot", "bottom") }], lasts: 1.5, balanced: [], pose: UNSTATED } },
         loads: [
           { grip: hung("arm", "kept"), place: { end: onPart("kept", "middle"), target: worldAt(place), arrives: 0.8, stance: UNSTATED }, limb: null },

@@ -1,6 +1,5 @@
 import type { IAutoMovieRig } from "@automovie/interface";
 
-import { TRIAL_LOCATION } from "./TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "./TRIAL_ORIGIN";
 
 /**
@@ -15,7 +14,7 @@ export function createRowRig(
   limits: { readonly speed?: number; readonly acceleration?: number } = {},
 ): IAutoMovieRig {
   return {
-    type: "rig", id, location: TRIAL_LOCATION,
+    type: "rig", id,
     links: [{ id: "root", mass: null, solids: [] }, ...hinges.map((hinge) => ({ id: `${hinge}Link`, mass: null, solids: [] }))],
     joints: hinges.map((hinge, index) => ({
       id: hinge, parent: index === 0 ? "root" : `${hinges[index - 1]}Link`, child: `${hinge}Link`, frame: TRIAL_ORIGIN,

@@ -17,7 +17,6 @@ function stand(): IAutoMovieResolvedRig {
       rig: {
         type: "rig",
         id: "stand",
-        location: { file: "rigs.ts", line: 1, column: 1 },
         links: [{ id: "stand", mass: null, solids: [] }],
         joints: [],
       },

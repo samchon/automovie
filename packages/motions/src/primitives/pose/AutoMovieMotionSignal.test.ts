@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { STAGE_LOCATION as location } from "../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { excavatorPose } from "../../internal/test/staging/excavatorPose";
@@ -21,7 +20,6 @@ describe("Coordinates that follow a signal", (): void => {
       statements: [
         AutoMovieMotionSignal.speak({
           id: "speaks",
-          location,
           from: STAGE_START,
           body: "arm",
           shapes: {
@@ -68,7 +66,6 @@ describe("Coordinates that follow a signal", (): void => {
       statements: [
         AutoMovieMotionSignal.measure({
           id: "follows",
-          location,
           from: STAGE_START,
           body: "machine",
           ramp: 0,

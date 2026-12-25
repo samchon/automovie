@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { STAGE_LOCATION as location } from "../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
@@ -16,7 +15,7 @@ describe("Values of joints that are the act", (): void => {
   test("a posture is reached at its second and shown for its time", (): void => {
     const played = playActs({
       seconds: 2, bodies,
-      statements: [AutoMovieMotionPosture.show({ id: "shows", location, from: STAGE_START, bends: [{ coordinate: lift, value: 70 }, { coordinate: bend, value: -30, spread: 0.2 }], arrives: 0.8, lasts: 0.7 })],
+      statements: [AutoMovieMotionPosture.show({ id: "shows", from: STAGE_START, bends: [{ coordinate: lift, value: 70 }, { coordinate: bend, value: -30, spread: 0.2 }], arrives: 0.8, lasts: 0.7 })],
     });
     assertNear(played.second("shows/end"), 1.5, "end");
     for (const second of [0.8, 1.1, 1.5]) {
@@ -30,7 +29,7 @@ describe("Values of joints that are the act", (): void => {
     const played = playActs({
       seconds: 2, bodies,
       statements: [AutoMovieMotionPosture.play({
-        id: "plays", location, from: STAGE_START, body: "arm", pace: { type: "keyed" },
+        id: "plays", from: STAGE_START, body: "arm", pace: { type: "keyed" },
         keys: [
           { when: 0.5, values: [{ of: "lift", value: 50 }, { of: "bend", value: -60 }] },
           { when: 0.4, values: [{ of: "lift", value: 20 }] },
@@ -50,7 +49,7 @@ describe("Values of joints that are the act", (): void => {
     const played = playActs({
       seconds: 3, bodies,
       statements: [AutoMovieMotionPosture.groove({
-        id: "sways", location, from: STAGE_START, period: { least: 0.8, most: 0.8 }, count: 3,
+        id: "sways", from: STAGE_START, period: { least: 0.8, most: 0.8 }, count: 3,
         voices: [{
           phase: 0, body: "arm", pace: { type: "keyed" },
           keys: [{ share: 0, values: [{ of: "lift", value: 40 }] }, { share: 0.5, values: [{ of: "lift", value: 60 }] }, { share: 1, values: [{ of: "lift", value: 40 }] }],
@@ -68,7 +67,7 @@ describe("Values of joints that are the act", (): void => {
     const played = playActs({
       seconds: 3, bodies,
       statements: [AutoMovieMotionPosture.layOver({
-        id: "shakes", location, from: STAGE_START, lasts: 2, ramp: 0.5, on: [{ type: "coordinate", coordinate: bend, factor: 1 }],
+        id: "shakes", from: STAGE_START, lasts: 2, ramp: 0.5, on: [{ type: "coordinate", coordinate: bend, factor: 1 }],
         law: { type: "wave", period: 1, sines: [{ amplitude: 5, phase: 0 }] },
       })],
     });
@@ -84,11 +83,11 @@ describe("Values of joints that are the act", (): void => {
       seconds: 2, bodies: [placeReacher({ id: "driver", length: 0.4, at: { x: 0, y: 0, z: 0 } }), placeReacher({ id: "arm", length: 0.4, at: { x: 2, y: 0, z: 0 } })],
       statements: [
         AutoMovieMotionPosture.play({
-          id: "plays", location, from: STAGE_START, body: "driver", pace: { type: "keyed" },
+          id: "plays", from: STAGE_START, body: "driver", pace: { type: "keyed" },
           keys: [{ when: 0.5, values: [{ of: "turn", value: 30 }, { of: "lift", value: 40 }] }, { when: 0.5, values: [{ of: "turn", value: 30 }, { of: "lift", value: 50 }] }, { when: 0.5, values: [{ of: "turn", value: 30 }, { of: "lift", value: 60 }] }],
         }),
         AutoMovieMotionPosture.follow({
-          id: "follows", location, from: STAGE_START, lasts: null,
+          id: "follows", from: STAGE_START, lasts: null,
           as: ({ thing: [body], joint }) => ({ type: "coordinate", coordinate: { body: body!, of: joint } }),
           couplings: [
             { thing: ["arm"], joint: "lift", follows: { type: "ratio", id: driver("lift"), ratio: 1 } },

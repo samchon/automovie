@@ -13,15 +13,16 @@ const MAPS: Map<string, IMap | null> = new Map();
  * A suite of Node.js runs from a bundle, so the position is read through the
  * bundle's map there. A page has the position in its own module instead.
  *
- * @returns The caller's file below the repository root, its line and column.
+ * @returns The caller's file below the repository root, its line and column, or `undefined` where
+ *   the engine names no caller.
  */
-export function here(): IAutoMovieCompilerLocation {
+export function here(): IAutoMovieCompilerLocation | undefined {
   // The first frame is this function and the second is its caller, in every engine.
   const match: RegExpExecArray | undefined = (new Error().stack ?? "")
     .split("\n")
     .map((frame) => PLACE.exec(frame))
     .filter((place) => place !== null)[1];
-  if (match === undefined) return { file: "unknown", line: 1, column: 1 };
+  if (match === undefined) return undefined;
   const line: number = Number(match[2]);
   const column: number = Number(match[3]);
   const address: string = match[1]!.replace(/\?.*$/, "");

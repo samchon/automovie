@@ -5,7 +5,6 @@ import {
   AutoMovieArchetypeTrousers,
 } from "@automovie/archetypes";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieDressing,
   IAutoMovieDressingSurface,
   IAutoMovieGarmentDeclaration,
@@ -109,7 +108,7 @@ export function declareHumanOutfit(
     stretch: number,
     fabric: IAutoMovieGarmentFabric = TWILL,
   ): IAutoMovieDressing.ILayer => ({
-    id, location: LOCATION, fabric, clearance: 0.001, stretch, at, color, garment,
+    id, fabric, clearance: 0.001, stretch, at, color, garment,
     ...(garment.closures?.length ? { fastened: garment.closures.map((closure) => closure.id) } : {}),
   });
   const leg: AutoMovieArchetypeTrousers.ILeg = {
@@ -130,7 +129,7 @@ export function declareHumanOutfit(
     { quarter: `front${side}` as const, centre: 1.01 * m.seat / 4 / 2.4, intake: intake.front, depth: 0.45 * m.waistToSeat },
     { quarter: `back${side}` as const, centre: 1.01 * m.seat / 4 / 2.4, intake: intake.back, depth: 0.5 * m.waistToSeat },
   ]);
-  const trousers: IAutoMovieDressing.ILayer = layer("trousers", AutoMovieArchetypeTrousers.draft(LOCATION, {
+  const trousers: IAutoMovieDressing.ILayer = layer("trousers", AutoMovieArchetypeTrousers.draft(undefined, {
     density: TWILL.density, waist: halves(m.waist, m.waistBack), waistEase: halves(WAIST_EASE * m.waist),
     seat: halves(m.seat, m.seatBack), seatEase: halves(SEAT_EASE * m.seat),
     crotch: { front: m.crossSeamFront, back: m.crossSeam - m.crossSeamFront },
@@ -145,7 +144,7 @@ export function declareHumanOutfit(
   const layers = (): IAutoMovieDressing.ILayer[] => {
     if (outfit === "hoodie") {
       const cut = top(0.04, 0.06);
-      return [layer("hoodie", AutoMovieArchetypeHoodie.draft(LOCATION, {
+      return [layer("hoodie", AutoMovieArchetypeHoodie.draft(undefined, {
         ...cut, kind: "pullover", head: m.neck + 0.24, halfNeck: 0.1, frontDrop: 0.145 + rise({ ...cut, halfNeck: 0.1 }),
         pocket: { level: 0.05, height: 0.18, width: 0.28, top: 0.18 }, strings: { length: 0.2, width: 0.01 }, hoodUp: false,
       }), shoulders(0.01), "#adb5bc", 0.126)];
@@ -163,7 +162,7 @@ export function declareHumanOutfit(
       drop: tip - wide.depth - waist.y, arcs: halves(m.waist),
       ease: halves(1.15 * m.chest - 0.75 * 1.15 * (m.chest - m.waist) - m.waist),
     }] };
-    const worn: IAutoMovieDressing.ILayer = layer("shirt", AutoMovieArchetypeShirt.draft(LOCATION, {
+    const worn: IAutoMovieDressing.ILayer = layer("shirt", AutoMovieArchetypeShirt.draft(undefined, {
       ...shirt, left: { ...shirt.left, rolled: 0.1 }, stations: buttons({ ...shirt, frontDrop: shirt.halfNeck }, 6),
       // Four rows of cloth across the band let it bend round the neck and its leaf over it.
       collar: { standHeight: 0.03, leafWidth: 0.045, spacing: 0.0075 }, breastPocket: true,
@@ -174,7 +173,7 @@ export function declareHumanOutfit(
     const frontDrop: number = coat.depth - 0.03 + rise(coat);
     return [
       worn,
-      layer("coat", AutoMovieArchetypeCoat.draft(LOCATION, {
+      layer("coat", AutoMovieArchetypeCoat.draft(undefined, {
         ...coat, kind: "trench", stations: buttons({ ...coat, frontDrop }, 4), frontDrop,
         // The collar meets the lapels where the neckline would lie without them.
         collar: { width: 0.08, standHeight: 0.03, gorge: coat.halfNeck, lapel: 0.08, notch: 0.03 },
@@ -183,7 +182,7 @@ export function declareHumanOutfit(
       }), shoulders(0.012), "#cbb899", 0.126),
     ];
   };
-  return { type: "dressing", id: outfit, location: LOCATION, wearer, layers: [trousers, ...layers()] };
+  return { type: "dressing", id: outfit, wearer, layers: [trousers, ...layers()] };
 }
 
 /**
@@ -198,10 +197,6 @@ function halves(girth: number, back: number = girth / 2): AutoMovieArchetypeTrou
 function distance(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
   return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 }
-
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "src/executable/capture/outfit/declareHumanOutfit.ts", line: 1, column: 1,
-};
 
 /** Half the width of a neckline that lies on the neck's sides, metres. */
 const HALF_NECK: number = 0.075;

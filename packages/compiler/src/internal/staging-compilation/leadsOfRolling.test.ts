@@ -2,7 +2,6 @@ import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingI
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
@@ -41,12 +40,12 @@ const plan = (props: {
 }, leadsOfRolling);
 
 const touch = (id: string, tread: string, during: IAutoMovieStagingInterval = whole, flat: IAutoMovieFrameReference = onBody("ground", "floor")): IAutoMovieStagingStatement => ({
-  type: "relation", id, location: TRIAL_LOCATION, during, a: flat, b: onBody("cart", tread), meet: "surfaces", hold: FREE,
+  type: "relation", id, during, a: flat, b: onBody("cart", tread), meet: "surfaces", hold: FREE,
 });
 const root = (during: IAutoMovieStagingInterval = whole): IAutoMovieStagingStatement =>
   baseOf("travels", "cart", during, [], { root: { in: TRIAL_WORLD, keys: [{ at: atMoment("begin"), place: { ...AHEAD, position: { ...AHEAD.position, z: 0 } } }, { at: atMoment("end"), place: AHEAD }] } });
 const turns = (of: string, from: string, to: string): IAutoMovieStagingStatement => ({
-  type: "keys", id: `turns-${of}`, location: TRIAL_LOCATION, body: "cart", pace: { type: "keyed" },
+  type: "keys", id: `turns-${of}`, body: "cart", pace: { type: "keyed" },
   keys: [{ at: atMoment(from), values: [{ of, axis: "turn", value: 0 }] }, { at: atMoment(to), values: [{ of, axis: "turn", value: 360 }] }],
 });
 
@@ -85,7 +84,7 @@ describe("What leads and what follows where something rolls", (): void => {
   test("a rate that takes a turn over goes on from where it is", (): void => {
     const early: IAutoMovieStagingInterval = spanOf(atMoment("begin"), atMoment("begin", 1));
     const spins: IAutoMovieStagingStatement = {
-      type: "path", id: "spins", location: TRIAL_LOCATION, during: spanOf(atMoment("half"), atMoment("end")), pace: { type: "eased" },
+      type: "path", id: "spins", during: spanOf(atMoment("half"), atMoment("end")), pace: { type: "eased" },
       course: { type: "rate", coordinate: { body: "cart", of: "rearHub", axis: "turn" }, rate: 90 },
     };
     const { layers, written } = plan({ added: [root(), touch("rolls", "rearTread", early), spins] });
@@ -95,7 +94,7 @@ describe("What leads and what follows where something rolls", (): void => {
 
   test("on a way without an attitude the wheels turn the body about the point that is led", (): void => {
     const way: IAutoMovieStagingStatement = {
-      type: "path", id: "travels", location: TRIAL_LOCATION, during: whole, pace: { type: "eased" },
+      type: "path", id: "travels", during: whole, pace: { type: "eased" },
       course: {
         type: "points", frame: onBody("cart"), in: TRIAL_WORLD, attitude: { type: "free" },
         points: [{ place: { x: 0, y: 0.25, z: 0 } }, { place: { x: 2, y: 0.25, z: 4 } }],

@@ -14,7 +14,6 @@ it("moves each point by the length that depends on a body and keeps the others",
   const way: PlainStatement = {
     type: "path",
     id: "way",
-    location: { file: "stage.ts", line: 1, column: 1 },
     during: {
       type: "interval",
       from: { type: "edge", statement: "way", side: "begin" },

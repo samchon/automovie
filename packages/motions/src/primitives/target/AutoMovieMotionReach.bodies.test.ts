@@ -7,7 +7,6 @@ import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { during } from "../../internal/statement/during";
 import type { IPlacedModel } from "../../internal/test/staging/IPlacedModel";
 import type { IPlayedActs } from "../../internal/test/staging/IPlayedActs";
-import { STAGE_LOCATION as location } from "../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertInRange } from "../../internal/test/staging/assertInRange";
 import { assertNear } from "../../internal/test/staging/assertNear";
@@ -56,7 +55,7 @@ function reaching(props: {
   return playActs({
     seconds: 1.2, bodies: [ground, body], declarations: [declaration],
     statements: [AutoMovieMotionReach.bring({
-      id: "goes", location, from: STAGE_START, end: onPart(body.id, `${side}Palm`), target: worldAt(target), arrives: 1,
+      id: "goes", from: STAGE_START, end: onPart(body.id, `${side}Palm`), target: worldAt(target), arrives: 1,
       stance: { ...UNSTATED, ...stays(body.id, SOLES), ...stance },
     })],
   });
@@ -97,7 +96,7 @@ describe("One reach on bodies of every kind", (): void => {
     const played = playActs({
       seconds: 1.7, bodies: [ground, placed.body], declarations: [placed.declaration],
       statements: [AutoMovieMotionReach.bring({
-        id: "goes", location, from: STAGE_START, end: onPart("horse", "muzzle"), target: worldAt(target), arrives: 1.5,
+        id: "goes", from: STAGE_START, end: onPart("horse", "muzzle"), target: worldAt(target), arrives: 1.5,
         stance: { ...UNSTATED, ...stays("horse", HOOVES) },
       })],
     });
@@ -121,7 +120,7 @@ describe("One reach on bodies of every kind", (): void => {
     const played = playActs({
       seconds: 5, bodies: [placeExcavator({ id: "machine", at: ORIGIN, start: [6, 2, -40] })],
       statements: [AutoMovieMotionReach.bring({
-        id: "goes", location, from: STAGE_START, end: onPart("machine", "teeth"), target, hold: { turnX: { type: "held", value: 0 } }, arrives: 4, stance: UNSTATED,
+        id: "goes", from: STAGE_START, end: onPart("machine", "teeth"), target, hold: { turnX: { type: "held", value: 0 } }, arrives: 4, stance: UNSTATED,
       })],
     });
     assertNear(distanceOf(played.frame("machine", "teeth", 4).position, place), 0, "target", MET);
@@ -212,13 +211,13 @@ describe("One reach on bodies of every kind", (): void => {
         ],
         statements: [
           ...(speed === 0 ? [] : [{
-            type: "path" as const, id: "rides", location, during: during(STAGE_START, null), pace: { type: "even" as const, ramp: 0 },
+            type: "path" as const, id: "rides", during: during(STAGE_START, null), pace: { type: "even" as const, ramp: 0 },
             course: {
               type: "points" as const, frame: onPart("arm"), in: { type: "world" as const }, points: [{ place: { x: 0, y: 0, z: 1.5 * speed } }],
               attitude: { type: "along" as const, axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } },
             },
           }]),
-          AutoMovieMotionReach.bring({ id: "goes", location, from: STAGE_START, end: onPart("arm", "tip"), target: onPart("box", "middle"), arrives: 1, stays: null, stance: UNSTATED }),
+          AutoMovieMotionReach.bring({ id: "goes", from: STAGE_START, end: onPart("arm", "tip"), target: onPart("box", "middle"), arrives: 1, stays: null, stance: UNSTATED }),
         ],
       });
     });
@@ -247,11 +246,11 @@ describe("One reach on bodies of every kind", (): void => {
           },
         }],
         statements: [AutoMovieMotionReach.bring({
-          id: "goes", location, from: STAGE_START, end: onPart("arm", "tip"), target: worldAt(reacherTip(0.5, meant)), hold: { x: { type: "open" }, y: { type: "open" } }, arrives: 1,
+          id: "goes", from: STAGE_START, end: onPart("arm", "tip"), target: worldAt(reacherTip(0.5, meant)), hold: { x: { type: "open" }, y: { type: "open" } }, arrives: 1,
           stance: {
             ...UNSTATED,
             free: (["turn", "lift"] as const).map((of) => ({
-              type: "goal" as const, id: of, location, when: { type: "moment" as const, at: { type: "instant" as const, id: "goes/arrival" } },
+              type: "goal" as const, id: of, when: { type: "moment" as const, at: { type: "instant" as const, id: "goes/arrival" } },
               aim: { type: "measure" as const, measure: { type: "coordinate" as const, coordinate: { body: "arm", of } }, within: { least: meant[of] - 2, most: meant[of] + 2 }, tolerance: 0.5 },
             })),
           },

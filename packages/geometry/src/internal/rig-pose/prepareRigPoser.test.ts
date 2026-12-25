@@ -46,7 +46,7 @@ function rowOf(
     id: `to-${id}`, parent: ids[index]!, child: id, frame: at(1, 0, 0), motion,
   }));
   return {
-    type: "rig", id: "row", location: { file: "row.ts", line: 1, column: 1 },
+    type: "rig", id: "row",
     links: ids.map((id) => ({ id, mass: null, solids: [] })), joints, ...more,
   };
 }

@@ -119,7 +119,7 @@ function rig(): IAutoMovieResolvedRig {
   const admitted: ReturnType<typeof AutoMovieKinematicsRigAdmission.admit> =
     AutoMovieKinematicsRigAdmission.admit({
       rig: {
-        type: "rig", id: "person", location: { file: "rigs.ts", line: 1, column: 1 },
+        type: "rig", id: "person",
         links: ["hips", "head"].map((id) => ({ id, mass: null, solids: [] })),
         joints: [{
           id: "head", parent: "hips", child: "head", frame: at(0.7),

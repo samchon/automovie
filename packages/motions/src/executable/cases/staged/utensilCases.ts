@@ -9,7 +9,6 @@ import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
-import { STAGE_LOCATION } from "../../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
@@ -257,9 +256,9 @@ function drillBody(): IAutoMovieStagingBody {
     return { mass: kilograms, centre, products: ORIGIN, moments: { x: moment, y: moment, z: moment } };
   };
   return {
-    id: "drill", location: STAGE_LOCATION,
+    id: "drill",
     rig: {
-      type: "rig", id: "drill", location: STAGE_LOCATION, materials: [{ id: "plastic", friction: 0.6, restitution: 0, compliance: 0, damping: 0 }],
+      type: "rig", id: "drill", materials: [{ id: "plastic", friction: 0.6, restitution: 0, compliance: 0, damping: 0 }],
       links: [
         {
           id: "body", mass: mass(1.19, { x: 0, y: 0.1, z: 0.03 }, 0.07),

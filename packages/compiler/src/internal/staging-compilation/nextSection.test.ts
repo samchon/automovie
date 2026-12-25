@@ -11,7 +11,6 @@ import { createDrive } from "../test/trial/createDrive";
 import { meetAt } from "../test/trial/meetAt";
 import { onBody } from "../test/trial/onBody";
 import { spanOf } from "../test/trial/spanOf";
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { withTimed } from "../test/trial/withTimed";
 import type { IRootSection } from "./IRootSection";
 import type { ITimed } from "./ITimed";
@@ -82,7 +81,7 @@ describe("The order in which roots are placed", (): void => {
 describe("Bodies whose ways follow each other", (): void => {
   test("are drawn, and the ring is told at the way that goes first", (): void => {
     const way = (id: string, body: string, other: string): IAutoMovieStagingPath => ({
-      type: "path", id, location: TRIAL_LOCATION, during: spanOf(atMoment("begin"), atMoment("end")), pace: { type: "eased" },
+      type: "path", id, during: spanOf(atMoment("begin"), atMoment("end")), pace: { type: "eased" },
       course: {
         type: "points", frame: onBody(body), in: onBody(other), attitude: { type: "free" },
         points: [{ place: { x: 1, y: 0, z: 0 } }, { place: { x: 1, y: 0, z: 1 } }],

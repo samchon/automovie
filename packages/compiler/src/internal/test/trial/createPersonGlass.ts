@@ -27,7 +27,6 @@ import { placeGround } from "./placeGround";
 import { placeStand } from "./placeStand";
 import { spanOf } from "./spanOf";
 import { standFeet } from "./standFeet";
-import { TRIAL_LOCATION } from "./TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "./TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "./TRIAL_SETTING";
 import { TRIAL_SIDES } from "./TRIAL_SIDES";
@@ -84,7 +83,7 @@ export function createPersonGlass(stature: number, mass: number, variant: TrialV
   const grip = (side: TrialSide, height: number): IAutoMovieFrameOffset =>
     offsetFrom(onBody("person", `${side}Palm`), { x: 0, y: RADIUS, z: -height }, turnBy("x", 90));
   const holds = (side: TrialSide, height: number, from: "grasp" | "meet", to: "give" | "down", rest: IAutoMovieStagingRelation["begin"]): IAutoMovieStagingRelation => ({
-    type: "relation", id: `${side}Holds`, location: TRIAL_LOCATION, during: spanOf(atMoment(from), atMoment(to)), meet: "frames",
+    type: "relation", id: `${side}Holds`, during: spanOf(atMoment(from), atMoment(to)), meet: "frames",
     a: onBody("glass"), b: grip(side, height),
     hold: { turnX: { type: "kept", at: atMoment(from) }, turnY: { type: "kept", at: atMoment(from) }, turnZ: { type: "kept", at: atMoment(from) } },
     begin: { over: 0, clear: 0.05, ...rest }, end: { over: 0, clear: 0.05 },
@@ -146,7 +145,7 @@ export function createPersonGlass(stature: number, mass: number, variant: TrialV
       goalOnPlace("between", atMoment("meet"), onBody("glass"), between, 100),
       goalOnLevel("upright", spanOf(atMoment("grasp"), atMoment("down")), onBody("glass")),
       {
-        type: "goal", id: "shoulder", location: TRIAL_LOCATION, when: spanOf(atMoment("begin")),
+        type: "goal", id: "shoulder", when: spanOf(atMoment("begin")),
         aim: {
           type: "measure", within: { least: 0, most: 0.076 },
           measure: { type: "distance", from: { type: "held", frame: upperArm, at: atMoment("begin") }, to: upperArm },

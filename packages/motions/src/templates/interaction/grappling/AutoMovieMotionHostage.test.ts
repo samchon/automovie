@@ -2,7 +2,6 @@ import type { IAutoMovieDirections, IAutoMovieVector3 } from "@automovie/interfa
 import { describe, test } from "vitest";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
-import { STAGE_LOCATION as location } from "../../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
@@ -35,7 +34,7 @@ describe("A thing that is fought over and a body that is led", (): void => {
   const fight = (outcome: AutoMovieMotionHostage.IDisarm["outcome"]) => playActs({
     seconds: 3.2, bodies: [partner, taker, helper, cube],
     statements: [AutoMovieMotionHostage.disarm({
-      id: "fights", location, from: STAGE_START, arrives: 1, loads: 0.1, struggles: 0.5, stance: UNSTATED, outcome,
+      id: "fights", from: STAGE_START, arrives: 1, loads: 0.1, struggles: 0.5, stance: UNSTATED, outcome,
       holds: [{ ...holds("taker"), frees: true }, { ...holds("helper"), frees: false }],
       grip: { a: tip("partner"), b: onPart("cube", "top"), hold: OPEN, lead: 1 },
       returns: [{ end: tip("helper"), target: worldAt(BACK), arrives: 0.5, stance: UNSTATED }],
@@ -63,7 +62,7 @@ describe("A thing that is fought over and a body that is led", (): void => {
     const played = playActs({
       seconds: 3, bodies: [partner, taker, helper],
       statements: [AutoMovieMotionHostage.hold({
-        id: "holds", location, from: STAGE_START, holds: [holds("taker")], arrives: 1, loads: 0.2, stance: UNSTATED, moves: { type: "stays", lasts: 0.8 },
+        id: "holds", from: STAGE_START, holds: [holds("taker")], arrives: 1, loads: 0.2, stance: UNSTATED, moves: { type: "stays", lasts: 0.8 },
         points: { end: tip("helper"), target: worldAt({ x: HELD.x + mark.x, y: HELD.y + mark.y, z: HELD.z + mark.z }), stance: UNSTATED },
         returns: [{ end: tip("taker"), target: worldAt({ x: 0, y: 0.8, z: 0.4 }), arrives: 0.5, stance: UNSTATED }],
       })],
@@ -89,7 +88,7 @@ describe("A thing that is fought over and a body that is led", (): void => {
         placeWalker({ id: "walker", legs, height, speed: stride }), placeReacher({ id: "holder", length: 0.45, at: { x: 0.9, y: 0, z: 0 }, facing: -90 }),
       ],
       statements: [AutoMovieMotionHostage.hold({
-        id: "leads", location, from: STAGE_START, arrives: 0, loads: 0, stance: UNSTATED, points: null, returns: [],
+        id: "leads", from: STAGE_START, arrives: 0, loads: 0, stance: UNSTATED, points: null, returns: [],
         holds: [{ grip: { a: tip("holder"), b: { type: "offset", from: onPart("walker"), by: { position: side, rotation: turnedBy("y", 0) } }, hold: OPEN, lead: 0 }, closes: null }],
         moves: { type: "walks", steps: [steps] },
       })],

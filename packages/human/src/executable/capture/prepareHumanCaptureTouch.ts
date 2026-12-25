@@ -4,7 +4,6 @@ import {
   AutoMovieGeometryRigPoseOperations as RigPose,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieFrameReference,
   IAutoMovieHumanInput,
   IAutoMovieHumanParameters,
@@ -60,7 +59,7 @@ export function prepareHumanCaptureTouch(
 }
 
 function figureOf(parameters: IAutoMovieHumanParameters): IAutoMovieModelProducts["rig"] {
-  const person: IAutoMovieHumanInput = { type: "human", id: PERSON, location: LOCATION, parameters };
+  const person: IAutoMovieHumanInput = { type: "human", id: PERSON, parameters };
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
     return takeHumanProduct("the person's rig", compiler.model.product(person, { type: "rig" }));
@@ -76,18 +75,18 @@ function compile(
 ): IAutoMovieStagedMotion {
   const site = (frame: string): IAutoMovieFrameReference => ({ type: "body", body: PERSON, frame });
   const instant = (id: string, second: number) =>
-    ({ type: "instant", id, location: LOCATION, at: { type: "second", second } }) as const;
+    ({ type: "instant", id, at: { type: "second", second } }) as const;
   const staging: IAutoMovieStaging = {
-    type: "staging", id: "touch", location: LOCATION, clearance: null, gravity: { x: 0, y: 0, z: 0 },
+    type: "staging", id: "touch", clearance: null, gravity: { x: 0, y: 0, z: 0 },
     tolerance: { distance: 0.0005, angle: 0.5, time: 0.001 }, end: { type: "instant", id: "close" },
     bodies: [{
-      id: PERSON, location: LOCATION, rig, fixed: true,
+      id: PERSON, rig, fixed: true,
       start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() }, values: from },
     }],
     statements: [
       instant("begin", 0), instant("contact", TOUCH), instant("close", 2 * TOUCH),
       {
-        type: "relation", id: "touches", location: LOCATION, meet: "frames", hold, a: site(on),
+        type: "relation", id: "touches", meet: "frames", hold, a: site(on),
         // The outward normals of two sites that touch oppose each other. Both +Z run the same way.
         b: { type: "offset", from: site(by), by: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 1, w: 0 } } },
         during: { type: "interval", from: { type: "instant", id: "contact" }, to: null },
@@ -120,8 +119,6 @@ function linksBetween(
 }
 
 const PERSON: string = "person";
-
-const LOCATION: IAutoMovieCompilerLocation = { file: "prepareHumanCaptureTouch.ts", line: 1, column: 1 };
 
 /** Second at which both places have met. Only the pose there is drawn. */
 const TOUCH: number = 1;

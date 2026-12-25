@@ -12,12 +12,10 @@ import { takeSequence } from "../test/takeSequence";
 import { continueStagedTake } from "./continueStagedTake";
 import { resolveMotionTakeCut } from "./resolveMotionTakeCut";
 
-const location = { file: "ball.ts", line: 1, column: 1 };
-
 const BALL: IAutoMovieStagingBody = {
-  id: "ball", location,
+  id: "ball",
   rig: {
-    type: "rig", id: "ball", location, links: [{
+    type: "rig", id: "ball", links: [{
       id: "ball",
       mass: { mass: 1, centre: { x: 0, y: 0, z: 0 }, moments: { x: 0.01, y: 0.01, z: 0.01 }, products: { x: 0, y: 0, z: 0 } },
       solids: [],
@@ -28,10 +26,10 @@ const BALL: IAutoMovieStagingBody = {
 /** A free ball for so many seconds. */
 function falls(id: string, seconds: number, body: IAutoMovieStagingBody): IAutoMovieStaging {
   return {
-    type: "staging", id, location, tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+    type: "staging", id, tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
     gravity: { x: 0, y: -9.81, z: 0 }, clearance: null, end: { type: "instant", id: "stop" },
     bodies: [body],
-    statements: [{ type: "instant", id: "stop", location, at: { type: "second", second: seconds } }],
+    statements: [{ type: "instant", id: "stop", at: { type: "second", second: seconds } }],
   };
 }
 
@@ -55,7 +53,7 @@ test("a staging goes on from the place and the speed at the saved second", (): v
     ...played,
     entries: [{
       ...entry,
-      shot: { ...entry.shot, scene: { type: "scene", id: "yard", name: null, location, staging, environment: null } },
+      shot: { ...entry.shot, scene: { type: "scene", id: "yard", name: null, staging, environment: null } },
     }],
   };
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();

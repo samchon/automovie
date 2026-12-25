@@ -3,7 +3,6 @@ import type { AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
@@ -31,7 +30,7 @@ function read(meeting: Pick<IAutoMovieStagingMeeting, "a" | "b" | "law">, loose:
     ...TRIAL_SETTING, id: "meets", end: atMoment("end"), bodies: [placeBody("hand", PLAIN), placeBody("blade", RIDGED)],
     statements: [
       momentAt("begin", 0), momentAt("end", 1),
-      { type: "meeting" as const, id: "touch", location: TRIAL_LOCATION, during: spanOf(atMoment("begin"), atMoment("end")), ...meeting },
+      { type: "meeting" as const, id: "touch", during: spanOf(atMoment("begin"), atMoment("end")), ...meeting },
     ],
   };
   return withTimed(staging, (timed) => contactsOfLoose(timed, ({ body }) => loose.includes(body)).map(({ statement: _, during: __, ...rest }) => rest));

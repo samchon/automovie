@@ -10,7 +10,6 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
@@ -85,7 +84,6 @@ const release = (
 ): IAutoMovieStagingStatement => ({
   type: "release",
   id,
-  location: TRIAL_LOCATION,
   during: spanOf(atMoment(from), atMoment(to)),
   body: "crane",
   ...more,
@@ -155,7 +153,6 @@ describe("A release", (): void => {
     const goes: IAutoMovieStagingStatement = {
       type: "path",
       id: "goes",
-      location: TRIAL_LOCATION,
       during: spanOf(atMoment("0"), atMoment("4")),
       course: {
         type: "points",
@@ -320,7 +317,7 @@ describe("A release", (): void => {
         statements: [
           ...[0, 1, 2, 3, 4].map((second) => momentAt(`${second}`, second)),
           {
-            type: "relation", id: "bears", location: TRIAL_LOCATION, during: spanOf(atMoment("0"), atMoment("4")),
+            type: "relation", id: "bears", during: spanOf(atMoment("0"), atMoment("4")),
             meet: "frames", a: onBody("post"), b: onBody("crane"),
           },
           release("falls", "1", "2"),
@@ -401,7 +398,7 @@ describe("A hold on a cord", (): void => {
     const timed: ITimed = time(
       [
         {
-          type: "relation", id: "winds", location: TRIAL_LOCATION, during: spanOf(atMoment("0"), atMoment("4")), meet: "frames",
+          type: "relation", id: "winds", during: spanOf(atMoment("0"), atMoment("4")), meet: "frames",
           a: TRIAL_WORLD, b: onBody("post", "end"), closes: 0.5,
           cord: { at: { keys: [{ at: atMoment("0"), value: 1 }, { at: atMoment("4"), value: 0.2 }] } },
         },

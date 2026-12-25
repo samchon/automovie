@@ -294,8 +294,8 @@ describe("prepareMotionTake", () => {
         shot: {
           ...shot,
           events: [{
-            location: shot.location, id: "arrive", kind: "arrival", subjects: ["ball"],
-            at: { type: "second", location: shot.location, seconds },
+            id: "arrive", kind: "arrival", subjects: ["ball"],
+            at: { type: "second", seconds },
           }],
         },
       });
@@ -304,14 +304,14 @@ describe("prepareMotionTake", () => {
         { ...sequence, entries: [{ ...a, playbackRate: 2 }, b] },
         { ...sequence, entries: [{ ...a, shot: { ...a.shot, name: "Renamed" } }, b] },
         { ...sequence, entries: [{ ...a, shot }, b] },
-        changed({ trim: { type: "seconds", start: 0.25, duration: 1.75, location: b.location } }),
+        changed({ trim: { type: "seconds", start: 0.25, duration: 1.75 } }),
         changed({ shot: { ...shot, scene: { ...shot.scene, id: "hall" } } }),
         changed({ shot: { ...shot, lens: { ...shot.lens, focalLength: 35 } } }),
         {
           ...sequence,
           entries: [
-            { ...a, transition: { kind: "fade", location: a.location, inOffset: 0.25, outOffset: 0 } },
-            { ...b, trim: { type: "seconds", location: b.location, start: 0.25, duration: 1.75 } },
+            { ...a, transition: { kind: "fade", inOffset: 0.25, outOffset: 0 } },
+            { ...b, trim: { type: "seconds", start: 0.25, duration: 1.75 } },
           ],
         },
         event(0.5),

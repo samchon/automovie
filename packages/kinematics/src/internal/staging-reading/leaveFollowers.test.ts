@@ -18,7 +18,7 @@ const HEAVY: IAutoMovieRigMass = { ...NOTHING, mass: 3, moments: { x: 1, y: 1, z
 
 /** A crane whose drum winds a hook up, which turns a tag, before an arm in the order of the rig. */
 const CRANE: IAutoMovieRig = {
-  type: "rig", id: "crane", location: { file: "crane.ts", line: 1, column: 1 },
+  type: "rig", id: "crane",
   links: [
     { id: "mast", mass: HEAVY, solids: [] }, { id: "hook", mass: NOTHING, solids: [] }, { id: "tag", mass: NOTHING, solids: [] },
     { id: "drum", mass: HEAVY, solids: [] }, { id: "arm", mass: HEAVY, solids: [] },

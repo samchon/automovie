@@ -12,7 +12,7 @@ export function wishFrame({ id, around = { type: "world" }, of, hold, speed, ...
     return [name, typeof wanted === "number" ? { type: "held", value: wanted } : wanted];
   }));
   return {
-    type: "goal", id, location: { file: "wished.ts", line: 1, column: 1 }, when: { type: "moment", at: { type: "instant", id: "start" } },
+    type: "goal", id, when: { type: "moment", at: { type: "instant", id: "start" } },
     aim: { type: "frame", in: around, frame: of, hold: directions, ...speed }, ...more,
   };
 }

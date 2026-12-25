@@ -179,16 +179,15 @@ const MISSED: IAutoMovieCompilerFinding<"storage"> = {
 test("a staging is stored by its inputs, and the page loads its motion with the identity of the program", async (): Promise<void> => {
   const root: string = await mkdtemp(path.join(tmpdir(), "motion-staging-"));
   const storage: IAutoMovieCompilerStorage = createCompilerStorage(root);
-  const location = { file: "ball.ts", line: 1, column: 1 };
   /** A ball that leaves a height of 1 m and flies freely until `end`. */
   function fly(end: number): IAutoMovieStaging {
     return {
-      type: "staging", id: "flight", location, tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      type: "staging", id: "flight", tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
       gravity: { x: 0, y: -9.81, z: 0 }, clearance: null, end: { type: "instant", id: "end" },
       bodies: [{
-        id: "ball", location,
+        id: "ball",
         rig: {
-          type: "rig", id: "ball", location,
+          type: "rig", id: "ball",
           links: [{
             id: "ball", solids: [],
             mass: { mass: 0.4, centre: { x: 0, y: 0, z: 0 }, moments: { x: 0.002, y: 0.002, z: 0.002 }, products: { x: 0, y: 0, z: 0 } },
@@ -199,7 +198,7 @@ test("a staging is stored by its inputs, and the page loads its motion with the 
           velocity: { linear: { x: 0, y: 6, z: 0 }, angular: { x: 0, y: 0, z: 0 } },
         },
       }],
-      statements: [{ type: "instant", id: "end", location, at: { type: "second", second: end } }],
+      statements: [{ type: "instant", id: "end", at: { type: "second", second: end } }],
     };
   }
   /** @param differs Makes the answer one that is not as declared, with or without a motion. */

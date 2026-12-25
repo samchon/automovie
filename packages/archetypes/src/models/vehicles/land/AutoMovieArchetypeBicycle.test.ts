@@ -10,22 +10,20 @@ import { BICYCLE_INPUTS } from "../../../executable/cases/internal/BICYCLE_INPUT
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeBicycle } from "./AutoMovieArchetypeBicycle";
 
-const location = { file: "ride.ts", line: 1, column: 1 } as const;
-
 /** A bicycle on its stand whose crank goes once round and on. */
 function ride(id: string): IAutoMovieStaging {
   const at = (moment: string) => ({ type: "instant", id: moment }) as const;
   return {
-    type: "staging", id: "ride", location, end: at("end"),
+    type: "staging", id: "ride", end: at("end"),
     tolerance: { distance: 0.005, angle: 1, time: 0.001 }, gravity: { x: 0, y: -9.80665, z: 0 }, clearance: null,
     bodies: [{
-      id: "bicycle", location, fixed: true, rig: { type: "reference", target: "model", id, location },
+      id: "bicycle", fixed: true, rig: { type: "reference", target: "model", id },
       start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
     }],
     statements: [
-      { type: "instant", id: "begin", location, at: { type: "second", second: 0 } },
-      { type: "instant", id: "end", location, at: { type: "second", second: 2 } },
-      { type: "base", id: "turns", location, body: "bicycle", during: { type: "interval", from: at("begin"), to: null }, pace: { type: "keyed" }, keys: [
+      { type: "instant", id: "begin", at: { type: "second", second: 0 } },
+      { type: "instant", id: "end", at: { type: "second", second: 2 } },
+      { type: "base", id: "turns", body: "bicycle", during: { type: "interval", from: at("begin"), to: null }, pace: { type: "keyed" }, keys: [
         { at: at("begin"), values: [{ of: "crank", value: 0 }] }, { at: at("end"), values: [{ of: "crank", value: 400 }] },
       ] },
     ],

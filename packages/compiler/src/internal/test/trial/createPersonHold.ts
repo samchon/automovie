@@ -18,7 +18,6 @@ import { placeBody } from "./placeBody";
 import { placeGround } from "./placeGround";
 import { spanOf } from "./spanOf";
 import { standFeet } from "./standFeet";
-import { TRIAL_LOCATION } from "./TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "./TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "./TRIAL_SETTING";
 import { TRIAL_SIDES } from "./TRIAL_SIDES";
@@ -69,14 +68,14 @@ export function createPersonHold(stature: number, mass: number, variant: TrialVa
         { lead: 1, hold: { turnY: { type: "bounded", least: -45, most: 45 } } },
       )),
       {
-        type: "path", id: "lift", location: TRIAL_LOCATION, during: spanOf(atMoment("rise"), atMoment("top")), pace: { type: "eased" },
+        type: "path", id: "lift", during: spanOf(atMoment("rise"), atMoment("top")), pace: { type: "eased" },
         course: {
           type: "points", frame: onBody("box"), in: TRIAL_WORLD, attitude: { type: "free" },
           points: [{ place: low }, { place: { ...low, y: low.y + 0.5 } }],
         },
       },
       {
-        type: "goal", id: "level", location: TRIAL_LOCATION, rank: 100, when: spanOf(atMoment("begin")),
+        type: "goal", id: "level", rank: 100, when: spanOf(atMoment("begin")),
         aim: { type: "frame", in: TRIAL_WORLD, frame: onBody("box"), hold: { x: { type: "open" }, y: { type: "open" }, z: { type: "open" } } },
       },
       ...upright("rise"), ...upright("top"),

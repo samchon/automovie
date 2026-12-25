@@ -23,7 +23,7 @@ function statement(
   fields: Partial<IAutoMovieStagingReportStatement> = {},
 ): IAutoMovieStagingReportStatement {
   return {
-    statement: { path: [id], passes: [] }, location: { file: "yard.ts", line: 1, column: 1 },
+    statement: { path: [id], passes: [] },
     answers, unread: [], assumed: [], removed: null, ...fields,
   };
 }

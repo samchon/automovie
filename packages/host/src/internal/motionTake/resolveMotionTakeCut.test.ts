@@ -55,7 +55,7 @@ test("refuses an unresolved shot and retiming that collapses a boundary", (): vo
   for (const id of ["C", "toString", "constructor"]) {
     const refused: ReturnType<typeof resolve> = resolve({
       ...sequence,
-      entries: [{ ...second, shot: { type: "reference", target: "shot", location: second.location, id } }],
+      entries: [{ ...second, shot: { type: "reference", target: "shot", id } }],
     }, { outputSeconds: 1 });
     assert(!refused.success);
     assert.equal(refused.value, null);

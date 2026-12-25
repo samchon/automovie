@@ -126,7 +126,6 @@ function statement(
 ): IAutoMovieStagingReportStatement {
   return {
     statement: { path: ["stand"], passes: [] },
-    location: { file: "scene.ts", line: 1, column: 1 },
     answers: outcomes.map(answer),
     unread: [],
     assumed: [],

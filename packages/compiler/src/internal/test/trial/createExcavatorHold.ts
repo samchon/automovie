@@ -10,7 +10,6 @@ import { placeBody } from "./placeBody";
 import { placeGround } from "./placeGround";
 import { poseExcavator } from "./poseExcavator";
 import { spanOf } from "./spanOf";
-import { TRIAL_LOCATION } from "./TRIAL_LOCATION";
 import { TRIAL_SETTING } from "./TRIAL_SETTING";
 import type { TrialVariant } from "./TrialVariant";
 import { TRIAL_WORLD } from "./TRIAL_WORLD";
@@ -30,11 +29,11 @@ export function createExcavatorHold(scale: number, variant: TrialVariant): IAuto
     statements: [
       momentAt("begin", 0), momentAt("end", 8),
       {
-        type: "relation", id: "cut", location: TRIAL_LOCATION, during: spanOf(atMoment("begin")), meet: "frames",
+        type: "relation", id: "cut", during: spanOf(atMoment("begin")), meet: "frames",
         a: onBody("ground", "floor"), b: level, hold: { z: { type: "open" } },
       },
       {
-        type: "path", id: "line", location: TRIAL_LOCATION, during: spanOf(atMoment("begin"), atMoment("end")), pace: { type: "even", ramp: 3 },
+        type: "path", id: "line", during: spanOf(atMoment("begin"), atMoment("end")), pace: { type: "even", ramp: 3 },
         course: {
           type: "points", frame: level, in: TRIAL_WORLD, attitude: { type: "free" },
           points: [{ place: { x: 0, y: 0, z: 9 * scale } }, { place: { x: 0, y: 0, z: 6 * scale } }],

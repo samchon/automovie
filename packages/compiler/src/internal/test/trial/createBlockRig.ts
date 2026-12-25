@@ -1,6 +1,5 @@
 import type { IAutoMovieRig, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import { TRIAL_LOCATION } from "./TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "./TRIAL_ORIGIN";
 
 /** A thing without joints: one even box around its origin. */
@@ -19,7 +18,7 @@ export function createBlockRig(props: {
   const { id, half, mass, sites } = props;
   const share: number = (mass ?? 0) / 3;
   return {
-    type: "rig", id, location: TRIAL_LOCATION,
+    type: "rig", id,
     materials: [{ id: "surface", friction: 0.6, restitution: 0, compliance: 0, damping: 0 }],
     links: [{
       id: `${id}Body`,

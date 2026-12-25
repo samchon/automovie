@@ -9,7 +9,6 @@ import type {
 
 import { createBarLink } from "./createBarLink";
 import { EXCAVATOR_LENGTHS } from "./EXCAVATOR_LENGTHS";
-import { TRIAL_LOCATION } from "./TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "./TRIAL_ORIGIN";
 import { turnBy } from "./turnBy";
 
@@ -53,7 +52,7 @@ export function createExcavatorRig(scale: number): IAutoMovieRig {
       : { type: "point" },
   });
   return {
-    type: "rig", id: "machine", location: TRIAL_LOCATION,
+    type: "rig", id: "machine",
     materials: [{ id: "steel", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
     links: [
       bar("tracks", { x: 0, y: 0.5 * s, z: -1.8 * s }, { x: 0, y: 0.5 * s, z: 1.8 * s }, 0.5),

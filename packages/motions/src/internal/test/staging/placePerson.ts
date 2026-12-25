@@ -2,7 +2,6 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieHumanInput, IAutoMovieStagingValue, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IPlacedModel } from "./IPlacedModel";
-import { STAGE_LOCATION } from "./STAGE_LOCATION";
 import { PEOPLE } from "../people/PEOPLE";
 import { assure } from "./assure";
 import { turnedBy } from "../../statement/turnedBy";
@@ -23,7 +22,7 @@ export function placePerson(props: {
   readonly values?: readonly IAutoMovieStagingValue[];
 }): IPlacedModel {
   const { id, person, at, facing = 0, values = [] } = props;
-  const declaration: IAutoMovieHumanInput = { type: "human", id, location: STAGE_LOCATION, ...PEOPLE[person] };
+  const declaration: IAutoMovieHumanInput = { type: "human", id, ...PEOPLE[person] };
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   const rig = compiler.model.product(declaration, { type: "rig" });
   compiler.close();
@@ -35,7 +34,7 @@ export function placePerson(props: {
   return {
     declaration, height,
     body: {
-      id, location: STAGE_LOCATION, rig: { type: "reference", target: "human", id, location: STAGE_LOCATION },
+      id, rig: { type: "reference", target: "human", id },
       start: { in: { type: "world" }, place: { position: { ...at, y: at.y + height }, rotation: turnedBy("y", facing) }, values },
     },
   };

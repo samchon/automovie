@@ -60,7 +60,6 @@ function link(id: string, mass: number, length: number, radius: number): IAutoMo
 export const TWO_LEGGED_RIG: IAutoMovieRig = {
   type: "rig",
   id: "two-legged",
-  location: { file: "rigs.ts", line: 1, column: 1 },
   materials: [{ id: "skin", friction: 0.8, restitution: 0, compliance: 0, damping: 0 }],
   links: [
     link("pelvis", 38, 0.5, 0.14),

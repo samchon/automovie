@@ -1,13 +1,13 @@
 import type { IAutoMovieHumanInput } from "@automovie/interface";
 
 /** A person of 75 kg with equal sides, measured in round millimetres. */
-export function createAdult(id: string, location: IAutoMovieHumanInput["location"]): IAutoMovieHumanInput {
+export function createAdult(id: string): IAutoMovieHumanInput {
   const eye = { palpebralFissureLength: 29, palpebralFissureHeight: 12 };
   const ear = { length: 65, breadth: 29, protrusion: 24 };
   const hand = { handLength: 194, palmLength: 117, handBreadth: 90, thumbLength: 70 };
   const foot = { footLength: 270, footBreadth: 100, ankleHeight: 67 };
   return {
-    type: "human", id, location, massKg: 75,
+    type: "human", id, massKg: 75,
     parameters: {
       body: { anatomy: {
         sex: "male", bodyFatPercentage: 20, inseam: 770, stature: 1755, biacromialBreadth: 397,

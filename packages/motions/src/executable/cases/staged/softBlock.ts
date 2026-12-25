@@ -2,7 +2,6 @@ import type { IAutoMovieStagingBody, IAutoMovieStagingChangeShape, IAutoMovieSta
 
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { here } from "../../../internal/test/here";
-import { STAGE_LOCATION } from "../../../internal/test/staging/STAGE_LOCATION";
 
 /**
  * A block of soft matter that lies where it is put, such as dough, and goes from one stated shape to the next.
@@ -17,9 +16,9 @@ export function softBlock({ id, at, form, density, stiffness, contraction, sites
     corners.map(([i, j, k]) => pointAt(x + i, y + j, z + k)))))));
   const matter: string = matterOf(id);
   return {
-    id, location: STAGE_LOCATION, start: { in: { type: "world" }, place: { position: at, rotation: turnedBy("y", 0) } },
+    id, start: { in: { type: "world" }, place: { position: at, rotation: turnedBy("y", 0) } },
     rig: {
-      type: "rig", id, location: STAGE_LOCATION, links: [{ id: ROOT, mass: null, solids: [] }], materials: [{ id: "soft", friction: 0.5 }],
+      type: "rig", id, links: [{ id: ROOT, mass: null, solids: [] }], materials: [{ id: "soft", friction: 0.5 }],
       sites: Object.entries(sites).map(([site, [x, z]]) => ({
         id: site, material: "soft", on: { type: "loose", id: matter, points: [{ index: pointAt(x, up, z), weight: 1 }] }, surface: { type: "point" },
       })),

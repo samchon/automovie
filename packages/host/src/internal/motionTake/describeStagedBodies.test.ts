@@ -7,7 +7,7 @@ import { describeStagedBodies } from "./describeStagedBodies";
 /** A lamp on a hinge with a dimmer, a cord of three points and a pull chain of joints. */
 const RIG: IAutoMovieResolvedRig = {
   rig: {
-    type: "rig", id: "lamp", location: { file: "lamp.ts", line: 1, column: 1 },
+    type: "rig", id: "lamp",
     links: [{ id: "foot", mass: null, solids: [] }, { id: "head", mass: null, solids: [] }],
     loose: [
       { type: "joints", id: "chain", joints: ["neck"] },

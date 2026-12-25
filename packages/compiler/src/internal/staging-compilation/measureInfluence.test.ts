@@ -11,7 +11,6 @@ import type { AutoMoviePhysicsInfluencePreparing } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
@@ -56,11 +55,11 @@ function stage(statements: readonly IAutoMovieStagingStatement[], box: IAutoMovi
   return { timed, pieces };
 }
 const act = (id: string, law: IAutoMovieStagingInfluenceLaw, from: string = "0", to: string = "4"): IAutoMovieStagingStatement => ({
-  type: "influence", id, location: TRIAL_LOCATION, when: spanOf(atMoment(from), atMoment(to)), law,
+  type: "influence", id, when: spanOf(atMoment(from), atMoment(to)), law,
 });
 /** The table bears the box from the first to the third second. */
 const BEARS: IAutoMovieStagingStatement = {
-  type: "relation", id: "bears", location: TRIAL_LOCATION, during: spanOf(atMoment("1"), atMoment("3")), a: onBody("table", "top"), b: onBody("box", "side"), meet: "frames",
+  type: "relation", id: "bears", during: spanOf(atMoment("1"), atMoment("3")), a: onBody("table", "top"), b: onBody("box", "side"), meet: "frames",
 };
 function laws(statements: readonly IAutoMovieStagingStatement[], owns: (body: number) => boolean = () => true): {
   readonly laws: readonly AutoMoviePhysicsInfluencePreparing.ILaw[];

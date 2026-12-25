@@ -3,7 +3,6 @@ import { describe, test } from "vitest";
 
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
-import { STAGE_LOCATION as location } from "../../../internal/test/staging/STAGE_LOCATION";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
@@ -26,7 +25,7 @@ const CARRIED: IAutoMovieVector3 = { x: -0.2, y: 0.9, z: 0.5 };
 
 /** A cup that slides up a mast and tips about its lip. */
 const JUG: IAutoMovieRig = {
-  type: "rig", id: "jug", location,
+  type: "rig", id: "jug",
   links: [{ id: "mast", mass: null, solids: [] }, ...["sledge", "cup"].map((id): IAutoMovieRigLink => ({ id, solids: [], mass: { mass: 0.5, centre: ORIGIN, moments: { x: 0.001, y: 0.001, z: 0.001 }, products: ORIGIN } }))],
   joints: [
     {
@@ -46,7 +45,7 @@ const onTable = (x: number, z: number): IAutoMovieFrameReference => ({ type: "of
 const grip = { a: tip, b: onPart("cube", "top"), hold: OPEN };
 const brings = (at: IAutoMovieVector3, arrives: number) => ({ end: onPart("cube", "top"), target: worldAt(at), arrives, stance: UNSTATED });
 const picks = {
-  id: "picks", location, from: STAGE_START, support: { a: onTable(LIES.x, LIES.z - 0.65), b: onPart("cube", "bottom"), clear: 0.05 },
+  id: "picks", from: STAGE_START, support: { a: onTable(LIES.x, LIES.z - 0.65), b: onPart("cube", "bottom"), clear: 0.05 },
   grip: { ...grip, lead: 1 }, arrives: 1, loads: 0.1, closes: null, stance: UNSTATED, carry: brings(CARRIED, 0.9), stays: 0,
 };
 
@@ -57,7 +56,7 @@ describe("Things that are taken, used and put down", (): void => {
       statements: [
         AutoMovieMotionHandling.pickUp({ ...picks, holds: { type: "instant", id: "puts/leaves" } }),
         AutoMovieMotionHandling.putDown({
-          id: "puts", location, from: { type: "instant", id: "picks/end" }, grip: null, place: { a: onTable(-0.15, 0), b: onPart("cube", "bottom"), clear: 0.05 },
+          id: "puts", from: { type: "instant", id: "picks/end" }, grip: null, place: { a: onTable(-0.15, 0), b: onPart("cube", "bottom"), clear: 0.05 },
           arrives: 1, releases: 0.2, opens: null, stays: null, stance: UNSTATED, returns: { end: tip, target: worldAt({ x: 0, y: 1, z: 0.4 }), arrives: 0.8, stance: UNSTATED },
         }),
       ],
@@ -78,7 +77,7 @@ describe("Things that are taken, used and put down", (): void => {
       statements: [
         AutoMovieMotionHandling.pickUp({ ...picks, holds: { type: "instant", id: "puts/leaves" } }),
         AutoMovieMotionHandling.putDownAperture({
-          id: "puts", location, from: { type: "instant", id: "picks/end" }, grip: null, through: [brings(opening, 0.7)],
+          id: "puts", from: { type: "instant", id: "picks/end" }, grip: null, through: [brings(opening, 0.7)],
           place: { a: onTable(-0.15, 0), b: onPart("cube", "bottom"), clear: 0.05 }, arrives: 0.6, releases: 0.1, opens: null, returns: null, stays: null, stance: UNSTATED,
         }),
       ],
@@ -94,10 +93,10 @@ describe("Things that are taken, used and put down", (): void => {
     const played = playActs({
       seconds: 3.5, bodies: [arm(0.5), table, cube(LIES)],
       statements: [
-        AutoMovieMotionHandling.takeFromCarrier({ id: "takes", location, from: STAGE_START, grip, arrives: 1, loads: { ...STAGE_START, offset: 1.2 }, closes: null, holds: null, stance: UNSTATED }),
+        AutoMovieMotionHandling.takeFromCarrier({ id: "takes", from: STAGE_START, grip, arrives: 1, loads: { ...STAGE_START, offset: 1.2 }, closes: null, holds: null, stance: UNSTATED }),
         // The carrier leaves the way along its normal open from the begin on, and the thing lies on its ground until it is drawn.
         AutoMovieMotionHandling.drawFromCarrier({
-          id: "draws", location, from: { type: "instant", id: "takes/end" }, free: brings(free, 0.8), carry: brings(CARRIED, 0.7),
+          id: "draws", from: { type: "instant", id: "takes/end" }, free: brings(free, 0.8), carry: brings(CARRIED, 0.7),
           guide: { a: onTable(LIES.x, LIES.z - 0.65), b: { type: "offset", from: onPart("cube", "bottom"), by: { position: ORIGIN, rotation: turnedBy("z", 180) } }, hold: { y: { type: "bounded", least: 0 } } },
         }),
       ],
@@ -118,9 +117,9 @@ describe("Things that are taken, used and put down", (): void => {
       // The arm is turned away, so that nothing but the coupling moves the cube.
       seconds: 3.2, bodies: [placeReacher({ id: "arm", length: 0.45, at: ORIGIN, facing: 180 }), table, cube(LIES)],
       statements: [
-        AutoMovieMotionPosture.play({ id: "lifts", location, from: STAGE_START, body: "arm", pace: { type: "keyed" }, keys: [lifted(0, 40), lifted(0.5, 40), lifted(1, 50), lifted(1, 60)] }),
+        AutoMovieMotionPosture.play({ id: "lifts", from: STAGE_START, body: "arm", pace: { type: "keyed" }, keys: [lifted(0, 40), lifted(0.5, 40), lifted(1, 50), lifted(1, 60)] }),
         AutoMovieMotionHandling.feed({
-          id: "feeds", location, from: STAGE_START, thing: onPart("cube"), rest: worldAt(LIES), into: worldAt(into), by: { type: "coordinate", coordinate: { body: "arm", of: "lift" } },
+          id: "feeds", from: STAGE_START, thing: onPart("cube"), rest: worldAt(LIES), into: worldAt(into), by: { type: "coordinate", coordinate: { body: "arm", of: "lift" } },
           way: [{ at: 40, place: { x: 0.3, y: 0, z: -0.05 } }, { at: 50, place: { x: 0.15, y: 0.1 } }, { at: 60, place: { x: 0, y: 0, z: 0 } }],
           takes: { type: "instant", id: "lifts/key1" }, arrives: { type: "instant", id: "lifts/key3" }, lasts: 0.4,
         }),
@@ -137,7 +136,7 @@ describe("Things that are taken, used and put down", (): void => {
     const played = playActs({
       seconds: 2.5, bodies: [arm(0.5), placeReacher({ id: "other", length: 0.5, at: { x: 0, y: 0, z: 1.2 }, facing: 180 })],
       statements: [AutoMovieMotionHandling.bring({
-        id: "brings", location, from: STAGE_START, stays: 0.5,
+        id: "brings", from: STAGE_START, stays: 0.5,
         brings: [{ end: tip, target: worldAt(marks[0]), arrives: 0.7, stance: UNSTATED }, { end: onPart("other", "tip"), target: worldAt(marks[1]), arrives: 1, stance: UNSTATED }],
       })],
     });
@@ -159,7 +158,7 @@ describe("Things that are taken, used and put down", (): void => {
         placeReacher({ id: "arm", length: 0.6, at: ORIGIN, values: { lift: 95, bend: -140 } }), placeBox({ id: "cube", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at: along(0.6) }),
       ],
       statements: [AutoMovieMotionHandling.ram({
-        id: "rams", location, from: STAGE_START, guide: { a: worldAt(mouth), b: tip, hold: open }, arrives: 0.8, stance: UNSTATED,
+        id: "rams", from: STAGE_START, guide: { a: worldAt(mouth), b: tip, hold: open }, arrives: 0.8, stance: UNSTATED,
         home: { end: tip, target: worldAt(along(0.8)), arrives: 0.6, stance: UNSTATED }, dwell: 0.2, out: { end: tip, target: worldAt(mouth), arrives: 0.5, stance: UNSTATED },
         pushes: { guide: { a: worldAt(mouth), b: onPart("cube", "middle"), hold: { z: { type: "open" } }, friction: 2 }, between: { a: { bodies: ["arm"] }, b: { bodies: ["cube"] } }, law: { type: "solid", rebound: 0 }, holds: null },
       })],
@@ -178,9 +177,9 @@ describe("Things that are taken, used and put down", (): void => {
 
   test("a lip is over the mouth upright, tipped and upright again", (): void => {
     const played = playActs({
-      seconds: 3.5, bodies: [{ id: "jug", location, rig: JUG, fixed: true, start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0.65 }, rotation: turnedBy("x", 0) } } }, table],
+      seconds: 3.5, bodies: [{ id: "jug", rig: JUG, fixed: true, start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0.65 }, rotation: turnedBy("x", 0) } } }, table],
       statements: [AutoMovieMotionHandling.pour({
-        id: "pours", location, from: STAGE_START, lip: onPart("jug", "lip"), mouth: onPart("table", "top"), gap: 0.2, stance: UNSTATED,
+        id: "pours", from: STAGE_START, lip: onPart("jug", "lip"), mouth: onPart("table", "top"), gap: 0.2, stance: UNSTATED,
         upright: { turnX: { type: "held", value: 0 }, turnY: { type: "open" }, turnZ: { type: "open" } },
         tipped: { turnX: { type: "held", value: 70 }, turnY: { type: "open" }, turnZ: { type: "open" } },
         times: { approach: 1, tip: 0.6, flow: 0.8, right: 0.5 },
@@ -200,7 +199,7 @@ describe("Things that are taken, used and put down", (): void => {
     const played = playActs({
       seconds: 3, bodies: [arm(0.5), placeReacher({ id: "other", length: 0.5, at: { x: 0, y: 0, z: 1.3 }, facing: 180 }), table],
       statements: [AutoMovieMotionHandling.play({
-        id: "plays", location, from: STAGE_START, supports: [], stance: UNSTATED,
+        id: "plays", from: STAGE_START, supports: [], stance: UNSTATED,
         voices: [
           { id: "low", end: tip, hold: OPEN, force: null, clear: 0.02, sites: [key(0.1, 1), key(0.2, 0.4)] },
           { id: "high", end: onPart("other", "tip"), hold: OPEN, force: null, clear: 0.02, sites: [key(-0.2, 1.2)] },

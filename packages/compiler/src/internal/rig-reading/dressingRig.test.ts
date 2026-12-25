@@ -8,14 +8,13 @@ import { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import type { IMadeRig } from "./IMadeRig";
 import { dressingRig } from "./dressingRig";
 
-const location = { file: "dressingRig.test.ts", line: 1, column: 1 };
 const fabric: IAutoMovieGarmentFabric = {
   id: "sheet", density: 0.2, thickness: 0.001, warp: 800, weft: 400, shear: 50, bending: 0.0001, damping: 0.03,
 };
 
 /** A tube 0.2 m high, sewn from two panels 0.3 m wide whose warp runs upright. */
 const garment: IAutoMovieGarmentDeclaration = {
-  type: "garment", id: "tube", location, name: "tube", density: fabric.density, spacing: 0.06,
+  type: "garment", id: "tube", name: "tube", density: fabric.density, spacing: 0.06,
   pieces: (["front", "back"] as const).map((id) => ({
     id,
     grain: { x: 0, y: 3 },
@@ -55,8 +54,8 @@ function post(): Pick<IAutoMovieModelProducts.IPolygonModule, "indices" | "posit
 }
 
 const dressing: IAutoMovieDressing = {
-  type: "dressing", id: "stand", location, wearer: { type: "surface", ...post(), joints: {} },
-  layers: [{ id: "tube", location, garment, at: { x: 0, y: 1.25, z: 0 }, fabric, clearance: 0.002, stretch: 0.05 }],
+  type: "dressing", id: "stand", wearer: { type: "surface", ...post(), joints: {} },
+  layers: [{ id: "tube", garment, at: { x: 0, y: 1.25, z: 0 }, fabric, clearance: 0.002, stretch: 0.05 }],
 };
 
 describe("The rig of a dressing", (): void => {

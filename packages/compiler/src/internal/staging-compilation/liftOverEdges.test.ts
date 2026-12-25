@@ -11,7 +11,6 @@ import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { placeGround } from "../test/trial/placeGround";
 import { spanOf } from "../test/trial/spanOf";
-import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { turnBy } from "../test/trial/turnBy";
@@ -29,7 +28,7 @@ const TOLERANCE: number = TRIAL_SETTING.tolerance.distance;
 
 /** A gantry: a pad that slides along Z and up and down below a fixed beam. */
 const gantry = (most: number): IAutoMovieRig => ({
-  type: "rig", id: "gantry", location: TRIAL_LOCATION,
+  type: "rig", id: "gantry",
   links: [{ id: "beam", mass: null, solids: [] }, { id: "pad", mass: null, solids: [] }],
   joints: [{
     id: "slide", parent: "beam", child: "pad", frame: TRIAL_ORIGIN,
@@ -69,7 +68,7 @@ interface IStage {
 const lineOf = (turn: number): NonNullable<IStage["on"]> => ({
   site: "spot",
   body: placeBody("line", {
-    type: "rig", id: "line", location: TRIAL_LOCATION, materials: [{ id: "stuff" }], links: [{ id: "post", mass: null, solids: [] }],
+    type: "rig", id: "line", materials: [{ id: "stuff" }], links: [{ id: "post", mass: null, solids: [] }],
     loose: [{
       type: "cord", id: "cord", material: "stuff", fixed: [{ link: "post", points: Uint32Array.of(0, 2) }], closed: false, radius: 0.01,
       density: 0.2, stretch: null, bend: 0, twist: 0, rest: Float64Array.of(-1, 0, 0, 0, 0, 0, 1, 0, 0),

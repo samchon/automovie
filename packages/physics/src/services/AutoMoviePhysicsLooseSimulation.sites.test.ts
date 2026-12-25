@@ -19,7 +19,7 @@ describe("Holds in the axes of a place on a cord", (): void => {
   function cord(fixed: readonly number[]): AutoMoviePhysicsLooseSimulation.IBody {
     const rig: IAutoMovieResolvedRig = {
       rig: {
-        type: "rig", id: "cord", location: { file: "cord.ts", line: 1, column: 1 }, links: [{ id: "root", mass: null, solids: [] }], materials: [{ id: "hemp" }],
+        type: "rig", id: "cord", links: [{ id: "root", mass: null, solids: [] }], materials: [{ id: "hemp" }],
         loose: [{
           type: "cord", id: "cord", closed: false, radius: 0.004, density: 0.1, stretch: null, bend: 0, twist: 0, damping: 0, material: "hemp",
           rest: Float64Array.from({ length: 3 * (count + 1) }, (_, k) => (k % 3 === 0 ? (length * k) / 3 / count : 0)),

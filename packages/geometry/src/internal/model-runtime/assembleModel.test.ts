@@ -430,8 +430,7 @@ test("an assembly moves its joints, collision and measured mass without parsing 
   const model = compile({
     ...panel, assemblies: { 1: compile(panel) },
     parts: [{ id: '["unit","leaf"]', shape: { type: "sphere", radius: 0.5 } },
-      { id: "unit", shape: { type: "assembly", model: { type: "reference", target: "model", id: "panel",
-        location: { file: "assembleModel.test.ts", line: 56, column: 54 } } } }],
+      { id: "unit", shape: { type: "assembly", model: { type: "reference", target: "model", id: "panel" } } }],
     joints: [],
     connections: [{ child: { part: "unit" }, parent: { part: null, offset: { x: 3 } } }],
     sites: [{ id: "edge", at: { part: { path: ["unit", "leaf"] }, align: { x: "max" } } }],
@@ -454,8 +453,7 @@ test("an assembly moves its joints, collision and measured mass without parsing 
 });
 
 test("a bar ends off the model it is used with, which the compiled bar does not contain", (): void => {
-  const reference = { type: "reference", target: "model",
-    location: { file: "assembleModel.test.ts", line: 1, column: 1 } } as const;
+  const reference = { type: "reference", target: "model" } as const;
   const wheel = compile({ ...panel, id: "wheel", joints: [],
     parts: [{ id: "tyre", shape: { type: "cylinder", height: 0.2, radius: 0.3 } }],
     connections: [{ parent: { part: null }, child: { part: "tyre", align: { y: "min" } } }],
@@ -508,8 +506,7 @@ test("a part's own friction and give reach the product through a nested model, u
   assert.deepEqual(modelProduct(child, { type: "friction", part: "leaf", against: "rubber" }),
     { static: 0.7, kinetic: 0.5, source: "wet" });
   const model = compile({ ...panel, assemblies: { 0: child }, joints: [], connections: [],
-    physics: { material: "wood" }, parts: [{ id: "unit", shape: { type: "assembly", model: { type: "reference", target: "model", id: "panel",
-      location: { file: "assembleModel.test.ts", line: 1, column: 1 } } } }],
+    physics: { material: "wood" }, parts: [{ id: "unit", shape: { type: "assembly", model: { type: "reference", target: "model", id: "panel" } } }],
     sites: [{ id: "pull", at: { part: "unit" } }] });
   const id = model.features.find((f) => f.source.path.length === 2)!.partId;
   assert.deepEqual(modelProduct(model, { type: "friction", part: id, against: "rubber" }),
@@ -533,8 +530,7 @@ test("a cord and what lies on it keep their names through a nested model", (): v
   const child = compile(rope);
   assert.deepEqual(child.model.yields, { lash: cord });
   const model = compile({ ...panel, assemblies: { 0: child }, joints: [], connections: [], sites: [],
-    parts: [{ id: "unit", shape: { type: "assembly", model: { type: "reference", target: "model", id: "panel",
-      location: { file: "assembleModel.test.ts", line: 1, column: 1 } } } }] });
+    parts: [{ id: "unit", shape: { type: "assembly", model: { type: "reference", target: "model", id: "panel" } } }] });
   const [give] = Object.values(model.model.yields);
   assert.ok(give?.type === "cord");
   assert.ok(model.model.affordances.some((site) => site.id === give.held[0]));
@@ -1054,8 +1050,7 @@ test("the parts with matter and without mass are named, also below another model
   assert.deepEqual(names(whole), []);
   assert.deepEqual(names({ ...whole, parts: bare.parts.map((part) => part.id === "sheet" ? { ...part, mass: 3 } : part) }), ["sheet"]);
 
-  const reference = { type: "reference", target: "model", id: "child",
-    location: { file: "model.test.ts", line: 1, column: 1 } } as const;
+  const reference = { type: "reference", target: "model", id: "child" } as const;
   const parent = (child: IModelInput, over: Partial<IModelInput>, drawn?: true): IModelInput => ({
     ...bare, id: "parent", parts: [{ id: "held", drawn, shape: { type: "assembly", model: reference } }],
     assemblies: { 0: compile(child) }, ...over,
@@ -1175,8 +1170,7 @@ test("a light rides the joint of its part and shines along its anchor, also in a
   const way = rotateVector(rotation, { x: 0, y: 0, z: -1 });
   assert.ok(Math.hypot(way.x, way.y - 1, way.z) < 1e-12);
   const parent = compile({ ...panel, joints: [], sites: [], assemblies: { 0: child },
-    parts: [{ id: "unit", shape: { type: "assembly", model: { type: "reference", target: "model", id: "panel",
-      location: { file: "assembleModel.test.ts", line: 1, column: 1 } } } }],
+    parts: [{ id: "unit", shape: { type: "assembly", model: { type: "reference", target: "model", id: "panel" } } }],
     connections: [{ parent: { part: null, offset: { x: 3 } }, child: { part: "unit" } }] });
   const id = (name: string): string => JSON.stringify(["unit", name]);
   assert.equal(parent.scene.lights![0]!.link, id("hinge"));
@@ -1206,8 +1200,7 @@ test("a fit reaches the scene by part id, also from a nested model, and a lost n
   assert.deepEqual(child.scene.fits, [{ parts: ["leaf", "pin"], depth: 0.1 }]);
   const parent = compile({ ...panel, joints: [], sites: [], assemblies: { 0: child },
     connections: [{ parent: { part: null }, child: { part: "unit" } }],
-    parts: [{ id: "unit", shape: { type: "assembly", model: { type: "reference", target: "model", id: "panel",
-      location: { file: "assembleModel.test.ts", line: 1, column: 1 } } } }] });
+    parts: [{ id: "unit", shape: { type: "assembly", model: { type: "reference", target: "model", id: "panel" } } }] });
   const id = (name: string): string => JSON.stringify(["unit", name]);
   assert.deepEqual(parent.scene.fits, [{ parts: [id("leaf"), id("pin")], depth: 0.1 }]);
   for (const [fit, segments] of [
@@ -1738,7 +1731,7 @@ test("nested images cannot silently replace a project texture", (): void => {
   const parent: IModelInput = {
     ...panel, joints: [], sites: [], connections: [], assemblies: { 0: member },
     parts: [{ id: "unit", shape: { type: "assembly", model: { type: "reference", target: "model",
-      id: "panel", location: { file: "assembleModel.test.ts", line: 1, column: 1 } } } }],
+      id: "panel" } } }],
     physics: null,
   };
   assert.equal(compile(parent).model.materials[0]!.baseColorTexture, "oak");

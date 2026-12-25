@@ -116,7 +116,7 @@ export function compileRecoverySupportLoft(
       });
     const generated: NonNullable<(typeof realized)["value"]> = realized.value!;
     const value: IAutoMovieRecoverySupportRealization = {
-      model: recoveredModel(named.objectId, "compileRecoverySupportLoft.ts", [
+      model: recoveredModel(named.objectId, [
         {
           id: "lateral-surface",
           name: null,

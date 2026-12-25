@@ -151,7 +151,7 @@ describe("One pass over a body", (): void => {
   test("a box that turns about its centre has the momentum of a box", (): void => {
     const rig: IAutoMovieResolvedRig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({
       rig: {
-        type: "rig", id: "box", location: { file: "rigs.ts", line: 6, column: 1 },
+        type: "rig", id: "box",
         links: [{ id: "box", solids: [], mass: { mass: 24, centre: { x: 0, y: 0, z: 0 }, moments: { x: 50, y: 40, z: 26 }, products: { x: 0, y: 0, z: 0 } } }],
       },
     }));

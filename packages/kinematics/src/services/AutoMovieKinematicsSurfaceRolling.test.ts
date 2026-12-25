@@ -65,7 +65,7 @@ describe("A round surface that rolls", (): void => {
       statements: treads.map((frame) => {
         const [ground, tread] = [{ type: "body", body: "ground", frame: "top" }, { type: "body", body: "cart", frame }] as const;
         return {
-          type: "relation", id: frame, location: { file: "wheels.ts", line: 2, column: 1 }, meet: "surfaces",
+          type: "relation", id: frame, meet: "surfaces",
           during: { type: "interval", from: { type: "instant", id: "start" }, to: null }, a: first ? tread : ground, b: first ? ground : tread, hold,
         };
       }),
@@ -476,7 +476,7 @@ describe("A round surface that rolls", (): void => {
     const { staging, schedule, motion, numberOf } = playStated({
       end: 2, bodies: [{ id: "low", ...low }, { id: "high", place: [0, 1.2, 0], ...high }],
       statements: [{
-        type: "relation", id: "rolls", location: { file: "wheels.ts", line: 2, column: 1 }, meet: "surfaces", hold: FREE,
+        type: "relation", id: "rolls", meet: "surfaces", hold: FREE,
         during: { type: "interval", from: { type: "instant", id: "start" }, to: null }, a: { type: "body", body: "low", frame }, b: { type: "body", body: "high", frame },
       }],
     });

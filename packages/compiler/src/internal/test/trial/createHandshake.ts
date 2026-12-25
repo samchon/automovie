@@ -22,7 +22,6 @@ import { poseArm } from "./poseArm";
 import { spanOf } from "./spanOf";
 import { standFeet } from "./standFeet";
 import { standUpright } from "./standUpright";
-import { TRIAL_LOCATION } from "./TRIAL_LOCATION";
 import { TRIAL_ORIGIN } from "./TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "./TRIAL_SETTING";
 import { TRIAL_WORLD } from "./TRIAL_WORLD";
@@ -79,7 +78,7 @@ export function createHandshake(statures: readonly [number, number], apart: numb
       ...Object.entries(SECONDS).map(([id, second]) => momentAt(id, second)),
       ...people.flatMap(({ body, stature, under }) => standFeet(stature, 0, { prefix: `${body}-`, body, under })),
       {
-        type: "relation", id: "clasp", location: TRIAL_LOCATION, during: spanOf(atMoment("touch"), atMoment("apart")), meet: "frames",
+        type: "relation", id: "clasp", during: spanOf(atMoment("touch"), atMoment("apart")), meet: "frames",
         a: onBody("a", "rightWeb"), b: facingInto(onBody("b", "rightWeb")),
         hold: { turnX: within(10), turnY: within(15), turnZ: within(10) },
         begin: { over: 0, approach: { from: atMoment("begin") } }, end: { over: 0 },
@@ -94,11 +93,11 @@ export function createHandshake(statures: readonly [number, number], apart: numb
         ...hangArm(`${body}-hangs`, atMoment("end"), body, "right"),
       ]),
       {
-        type: "meeting", id: "skin", location: TRIAL_LOCATION, during: spanOf(atMoment("begin"), atMoment("end")),
+        type: "meeting", id: "skin", during: spanOf(atMoment("begin"), atMoment("end")),
         a: handOf("a", "right"), b: handOf("b", "right"), law: { type: "solid", depth: 0.003 },
       },
       {
-        type: "addition", id: "shake", location: TRIAL_LOCATION, during: shaking, ramp: 0.05,
+        type: "addition", id: "shake", during: shaking, ramp: 0.05,
         on: people.map(({ body }) => ({ type: "frame", frame: onBody(body, "rightWeb"), in: TRIAL_WORLD, move: { x: 0, y: 1, z: 0 } })),
         law: { type: "wave", period: 0.355, sines: [{ amplitude: -0.053, phase: 0 }] },
         size: { keys: [{ at: shaking.from, value: 1 }, { at: atMoment("shaken"), value: 0.04 }] },
