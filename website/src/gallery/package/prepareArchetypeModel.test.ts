@@ -26,14 +26,36 @@ describe("prepareArchetypeModel.pose", (): void => {
       const spy = vi.spyOn(model.reader, "read");
       try {
         const posed = prepareArchetypeModel.pose(model, { pinch: [pinch] });
-        assert.equal(spy.mock.calls.length, 1);
+        assert.deepEqual(spy.mock.calls, [[{ type: "pose", state: { pinch: [pinch] } }]]);
         assert.ok(!posed.success);
         assert.deepEqual(posed.errors, direct.errors);
+        assert.deepEqual(posed.warnings, direct.warnings);
         assert.deepEqual(posed.value.parts, direct.value.parts);
         assert.deepEqual(posed.value.affordances, direct.value.affordances);
       } finally {
         spy.mockRestore();
       }
+    }
+  });
+
+  test("keeps the current model when the reader fails without a fallback pose", (): void => {
+    const direct = model.reader.read({ type: "pose", state: { pinch: [2 * travel] } });
+    assert.ok(!direct.success && direct.errors.length > 0);
+    const spy = vi.spyOn(model.reader, "read").mockReturnValueOnce({
+      success: false,
+      value: null,
+      errors: direct.errors,
+      warnings: direct.errors,
+    });
+    try {
+      const posed = prepareArchetypeModel.pose(model, { pinch: [2 * travel] });
+      assert.deepEqual(spy.mock.calls, [[{ type: "pose", state: { pinch: [2 * travel] } }]]);
+      assert.ok(!posed.success);
+      assert.equal(posed.value, model);
+      assert.deepEqual(posed.errors, direct.errors);
+      assert.deepEqual(posed.warnings, direct.errors);
+    } finally {
+      spy.mockRestore();
     }
   });
 
