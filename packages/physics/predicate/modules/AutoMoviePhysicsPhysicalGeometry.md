@@ -20,9 +20,9 @@ No module-level cache. The geometry workspace belongs to one pair and is guarded
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-`src/internal/physical-geometry/admitPhysicalGeometryPrediction.ts:3` refuses only a negative prediction. With `NaN`, both `> prediction` tests of `readPhysicalGeometryContactReceipt.ts:28-39` are false and a receipt is returned for shapes that are apart. Repair: refuse a prediction that is not finite.
+`src/internal/physical-geometry/admitPhysicalGeometryPrediction.ts:3` refuses negative and non-finite (`NaN`, `±Infinity`) predictions before evaluating contact geometry, so separated shapes can never fabricate a contact receipt via a `NaN` comparison.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 

@@ -8,9 +8,9 @@ The path is `src/services/AutoMoviePhysicsContentsWeighing.ts:37-43` to `src/int
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-Sums of masses, first moments and inertias are a stated invariant (`fillLink.ts:14-17`), but the laws that give the mass properties of what fills a room (`fillLink.ts:55-96`) name no work, and `ROUNDING = 16 * EPSILON` (`fillLink.ts:9`) gives no origin for 16. Repair: cite the mass-property formulas and derive the factor from the number of rounded operations.
+`fillLink.ts:8-27` cites Goldstein, Poole & Safko, Classical Mechanics, 3rd ed., Ch. 5 for additivity of mass, first moment, and parallel-axis inertia tensors, and derives `ROUNDING = 16 * Number.EPSILON` from the ~8 multiply-add roundings when removing and re-adding interpolated room rows.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 
@@ -20,7 +20,7 @@ No module-level cache or mutable state. The load is built anew for each link, an
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-`fillLink.ts:101-104` clamps a mass that is not above the rounding share to nothing, `fillLink.ts:51` adds nothing for a channel the rig does not have, and `AutoMoviePhysicsContentsWeighing.ts:41` returns a link unchanged when its id is not found. None is told. The search at `AutoMoviePhysicsContentsWeighing.ts:40` is also quadratic in the number of links. Repair: return findings for these cases and index the links by id once.
+Link lookup in `AutoMoviePhysicsContentsWeighing.ts:39-43` and channel lookup in `fillLink.ts:35-39` are now indexed in `O(L)` and `O(C)` per call. However, `fillLink.ts:109-112` still zeroes near-rounding residual mass and missing channels/links still emit no finding because the public signature returns `readonly IAutoMovieRigMass[]` rather than a result with findings.
 
 - satisfied: false
 

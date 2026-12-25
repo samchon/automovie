@@ -212,7 +212,7 @@ A prepared sea belongs to its caller. No module-level cache.
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-`src/internal/fluid-waves/prepareFluidWaves.ts:32`, `:107`, `:152` and `:171` let `NaN` gravity, amplitude, length and steepness through, so preparation succeeds with `NaN` values. `:126-127` limits the choppiness of a wind sea with no finding. Repair: refuse non-finite input and tell the limited choppiness.
+`src/internal/fluid-waves/prepareFluidWaves.ts` now refuses non-finite (`NaN`/`Infinity`) gravity, sea level, wind speed, shortest wavelength, choppiness, amplitude, length, direction, phase, and steepness, but `:126-127` still limits the choppiness of a wind sea without a finding. Repair: tell the limited choppiness.
 
 - satisfied: false
 

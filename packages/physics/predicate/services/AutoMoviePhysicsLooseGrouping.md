@@ -8,15 +8,15 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-The walk over shortest chains (`listRooms.ts:4-10`) is Dijkstra's method and the grouping is a disjoint set, but neither is named with a work. Repair: cite them.
+Shortest-chain relaxation cites Dijkstra 1959 (`listRooms.ts:10-11`), and connected-component grouping cites Tarjan 1975 (`groupLoose.ts:15-16`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 
-`listRooms.ts:33-35` keeps the first of two holds with equal reach, so the box a member gets depends on the order of the joins. Repair: keep the intersection of all equal holds.
+`listRooms.ts:34-55,134-184` expands each hold's bounding boxes by reach and intersects equal-reach holds commutatively over sorted shared time knots (with symmetric hull fallback when simultaneous holds are disjoint), making the rooms and groups independent of `joins` order.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 

@@ -64,14 +64,25 @@ export function prepareBeamHinge(
 
   const stiffness: number = taperedBeamHingeStiffness(props);
   const inertia: number | null = axisValid ? subtreeTurningInertia(props) : null;
-  if (axisValid && inertia === null)
-    report.tell(
-      "missing",
-      null,
-      "the mass of all links carried by this hinge",
-      `The damping of the beam on link "${props.link}" follows from its carried inertia, and at least one carried link has no stated mass.`,
-      "State the mass of all carried links, or state hinge damping directly.",
-    );
+  if (axisValid && inertia === null) {
+    const missing: boolean = hasMissingCarriedMass(props);
+    if (missing)
+      report.tell(
+        "missing",
+        null,
+        "the mass of all links carried by this hinge",
+        `The damping of the beam on link "${props.link}" follows from its carried inertia, and at least one carried link has no stated mass.`,
+        "State the mass of all carried links, or state hinge damping directly.",
+      );
+    else
+      report.tell(
+        "range",
+        null,
+        "finite non-negative mass and inertia on every link carried by this hinge",
+        `The damping of the beam on link "${props.link}" follows from its carried inertia, and at least one carried link has non-finite or negative mass properties.`,
+        "State finite non-negative mass, moments, and finite centre and products on every carried link.",
+      );
+  }
 
   const damping: number | null =
     inertia !== null &&
@@ -94,4 +105,33 @@ export function prepareBeamHinge(
     },
     report.findings,
   );
+}
+
+/** Whether any link carried by `props.link` has an absent or `null` mass entry. */
+function hasMissingCarriedMass(
+  props: AutoMoviePhysicsBeamMechanics.IBeamHingeProps,
+): boolean {
+  const childrenByParent: Map<string, string[]> = new Map();
+  for (const joint of props.joints) {
+    const existing: string[] | undefined = childrenByParent.get(joint.parent);
+    if (existing !== undefined) existing.push(joint.child);
+    else childrenByParent.set(joint.parent, [joint.child]);
+  }
+  const masses: Map<string, unknown> = new Map(
+    props.links.map((entry): readonly [string, unknown] => [entry.id, entry.mass]),
+  );
+  const visited: Set<string> = new Set([props.link]);
+  const queue: string[] = [props.link];
+  for (let head: number = 0; head < queue.length; ++head) {
+    const current: string = queue[head]!;
+    if ((masses.get(current) ?? null) === null) return true;
+    const outgoing: readonly string[] | undefined = childrenByParent.get(current);
+    if (outgoing === undefined) continue;
+    for (const child of outgoing) {
+      if (visited.has(child)) continue;
+      visited.add(child);
+      queue.push(child);
+    }
+  }
+  return false;
 }

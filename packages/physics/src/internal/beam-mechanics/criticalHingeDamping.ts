@@ -6,6 +6,9 @@ import type { AutoMoviePhysicsBeamMechanics } from "../../services/AutoMoviePhys
  *
  * Returns `0` when stiffness, inertia, or damping ratio is non-positive or
  * non-finite.
+ *
+ * @reference Rao, Mechanical Vibrations, 6th ed., Pearson, Ch. 2: critical
+ *   viscous damping `c_c = 2 √(k J)` of a single-degree-of-freedom oscillator.
  */
 export function criticalHingeDamping(
   props: AutoMoviePhysicsBeamMechanics.ICriticalDampingProps,

@@ -20,12 +20,12 @@ Maps and trees are made per call. No module-level cache.
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-Faults of surfaces are told, but non-finite solid or vertex positions are not refused on this path. Repair: check them and tell a fault for the link.
+Faults of surfaces, non-finite solid placements/dimensions, and non-finite mesh vertex coordinates are refused with named findings and link faults, while valid solids and valid triangles beside them are kept.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 
-`src/services/AutoMoviePhysicsClearancePreparing.test.ts` has seven cases and no unit rescaling. Repair: add one and a non-finite case. `unit (physics)` passed 901/901 on CI `d7d2963f66` (`160182091372`); no test was run for this statement.
+`src/services/AutoMoviePhysicsClearancePreparing.test.ts` covers shapes, grounds, faults, non-finite solid/mesh refusal, and length rescaling, but has not been run on CI on the current head. Repair: run CI on the current head.
 
 - satisfied: false

@@ -9,7 +9,12 @@ import type { IRoom } from "./IRoom";
 import { canMeet } from "./canMeet";
 import { listRooms } from "./listRooms";
 
-/** Divide the members by what each of them can meet or is held by. */
+/**
+ * Divide the members by what each of them can meet or is held by using disjoint-set union.
+ *
+ * @reference Tarjan, Efficiency of a Good But Not Linear Set Union Algorithm,
+ *   Journal of the ACM 22(2), 1975: disjoint-set connected components for grouping.
+ */
 export function groupLoose(
   { members, leaders, joins, together = [], contacts }: AutoMoviePhysicsLooseGrouping.IProps,
 ): IAutoMovieStagingResult<readonly AutoMoviePhysicsLooseGrouping.IGroup[], readonly AutoMoviePhysicsLooseGrouping.IGroup[]> {

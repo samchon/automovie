@@ -8,9 +8,9 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-`circularSecondMoment.ts:1-9` gives `π r⁴ / 4` but cites no work. Repair: cite beam theory.
+`circularSecondMoment.ts:1-11` gives `π r⁴ / 4` and cites Beer, Johnston, DeWolf & Mazurek, Mechanics of Materials, 7th ed.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 
@@ -72,9 +72,9 @@ The refused inputs have no verified outcome. Repair: add the finding and its cas
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-`criticalHingeDamping.ts:3-9` gives `2 ζ sqrt(k J)` but cites no work. Repair: cite the damped oscillator.
+`criticalHingeDamping.ts:3-12` gives `2 ζ sqrt(k J)` and cites Rao, Mechanical Vibrations, 6th ed., Ch. 2.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 
@@ -104,9 +104,9 @@ The refused inputs have no verified outcome. Repair: add the finding and its cas
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-`subtreeTurningInertia.ts:21-30` names the parallel-axis theorem but no work. Repair: cite it.
+`subtreeTurningInertia.ts:21-33` cites Goldstein, Poole & Safko, Classical Mechanics, 3rd ed., Ch. 5 for inertia tensor projection and the parallel-axis theorem.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 
@@ -116,7 +116,7 @@ No module state. The maps are built per call, and the sum over carried links dep
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-`subtreeTurningInertia.ts:87` returns `null` only for a `null` mass. A `NaN` or negative mass or tensor is summed at `:100-105` and returned as an inertia, with no finding. Repair: check every mass property and tell what is refused.
+`subtreeTurningInertia.ts:90-134` now validates every carried link's mass, centre, moments, and products for finiteness and non-negativity and returns `null` on invalid entries, but the direct scalar `number | null` signature cannot emit a structured finding itself (covered with a `"range"` finding in `beamHinge`).
 
 - satisfied: false
 
@@ -136,9 +136,9 @@ No case states a non-finite mass or a negative one and verifies the outcome. Rep
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-The path uses `π r⁴ / 4` and `2 ζ sqrt(k J)` without a cited work (`circularSecondMoment.ts:1-9`, `criticalHingeDamping.ts:3-9`); only the stiffness is cited. Repair: cite both.
+All three formulas cite their standard works: `circularSecondMoment.ts:1-11` (Beer et al.), `taperedBeamHingeStiffness.ts:17-19` (Habel et al. 2009, eq. 16), `subtreeTurningInertia.ts:21-33` (Goldstein et al.), and `criticalHingeDamping.ts:3-12` (Rao).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 
@@ -148,9 +148,9 @@ No module state. Equal inputs give equal answers.
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-A `NaN` link mass gives a `NaN` inertia (`subtreeTurningInertia.ts:100-105`), then `criticalHingeDamping.ts:14-22` returns damping 0 and `prepareBeamHinge.ts:76-86` passes it on. A missing mass is told, but a broken one is not. Repair: refuse non-finite mass with a finding.
+`subtreeTurningInertia.ts:90-134` rejects non-finite or negative carried mass/inertia as `null`, and `prepareBeamHinge.ts:65-86` distinguishes missing carried mass (`"missing"` warning) from non-finite/negative carried mass (`"range"` error), leaving `inertia` and `damping` as `null` rather than passing `0`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-across-scales-and-unrelated-inputs
 

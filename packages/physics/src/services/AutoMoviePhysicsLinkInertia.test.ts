@@ -1,4 +1,5 @@
 import { nclose } from "@automovie/config";
+import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
 import type {
   IAutoMovieCombinePhysicalMassProperties,
   IAutoMovieRigMass,
@@ -82,7 +83,7 @@ describe("Composite link mass and inertia aggregation", (): void => {
           mass: 1,
           centerOfMass: { x: 0, y: 0, z: 0 },
           inertia: { x: 1, y: 2, z: 3 },
-          inertiaRotation: { x: 0, y: 0, z: Math.sin(half), w: Math.cos(half) },
+          inertiaRotation: { x: 0, y: 0, z: Math3.sin(half), w: Math3.cos(half) },
         },
       ],
     });
@@ -122,7 +123,7 @@ describe("Composite link mass and inertia aggregation", (): void => {
 
   test("aggregates and rescales nonzero off-diagonal products under 3-axis offsets and rotations", (): void => {
     const half: number = Math.PI / 8;
-    const rotZ45 = { x: 0, y: 0, z: Math.sin(half), w: Math.cos(half) };
+    const rotZ45 = { x: 0, y: 0, z: Math3.sin(half), w: Math3.cos(half) };
     function pair(sL: number, sM: number): IAutoMovieRigMass {
       return AutoMoviePhysicsLinkInertia.combine({
         parts: [
@@ -164,5 +165,57 @@ describe("Composite link mass and inertia aggregation", (): void => {
     assert.ok(nclose(scaled.products.x / base.products.x, factor, 1e-9));
     assert.ok(nclose(scaled.products.y / base.products.y, factor, 1e-9));
     assert.ok(nclose(scaled.products.z / base.products.z, factor, 1e-9));
+  });
+
+  test("rotates part principal axes about X and Y and handles non-empty zero-mass parts", (): void => {
+    const half: number = Math.PI / 8;
+    const s: number = Math3.sin(half);
+    const c: number = Math3.cos(half);
+    const rotX = AutoMoviePhysicsLinkInertia.combine({
+      parts: [
+        {
+          mass: 1,
+          centerOfMass: { x: 0, y: 0, z: 0 },
+          inertia: { x: 1, y: 2, z: 4 },
+          inertiaRotation: { x: s, y: 0, z: 0, w: c },
+        },
+      ],
+    });
+    assert.ok(nclose(rotX.moments.x, 1, 1e-9));
+    assert.ok(nclose(rotX.moments.y, 3, 1e-9));
+    assert.ok(nclose(rotX.moments.z, 3, 1e-9));
+    assert.ok(nclose(rotX.products.x, -1, 1e-9));
+
+    const rotY = AutoMoviePhysicsLinkInertia.combine({
+      parts: [
+        {
+          mass: 1,
+          centerOfMass: { x: 0, y: 0, z: 0 },
+          inertia: { x: 2, y: 1, z: 4 },
+          inertiaRotation: { x: 0, y: s, z: 0, w: c },
+        },
+      ],
+    });
+    assert.ok(nclose(rotY.moments.x, 3, 1e-9));
+    assert.ok(nclose(rotY.moments.y, 1, 1e-9));
+    assert.ok(nclose(rotY.moments.z, 3, 1e-9));
+    assert.ok(nclose(rotY.products.y, 1, 1e-9));
+
+    const zeroMass = AutoMoviePhysicsLinkInertia.combine({
+      parts: [
+        {
+          mass: 0,
+          centerOfMass: { x: 2, y: 3, z: 4 },
+          inertia: { x: 0, y: 0, z: 0 },
+          inertiaRotation: UPRIGHT,
+        },
+      ],
+    });
+    assert.deepEqual(zeroMass, {
+      mass: 0,
+      centre: { x: 0, y: 0, z: 0 },
+      moments: { x: 0, y: 0, z: 0 },
+      products: { x: 0, y: 0, z: 0 },
+    });
   });
 });

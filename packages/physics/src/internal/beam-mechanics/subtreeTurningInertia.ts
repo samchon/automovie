@@ -26,7 +26,11 @@ const IDENTITY: IAutoMovieRigidTransform = {
  * tensor and applies the parallel-axis theorem from the link's origin to each
  * carried centre of mass. Returns `null` when `axis` is zero or non-finite, or
  * when any link in the carried subtree has no stated mass (`mass === null` or
- * absent).
+ * absent) or non-finite/negative mass properties.
+ *
+ * @reference Goldstein, Poole and Safko, Classical Mechanics, 3rd ed.,
+ *   Addison-Wesley, 2002, Ch. 5: inertia tensor projection and the
+ *   parallel-axis theorem.
  */
 export function subtreeTurningInertia(
   props: AutoMoviePhysicsBeamMechanics.ISubtreeInertiaProps,
@@ -84,7 +88,7 @@ export function subtreeTurningInertia(
   let sum: number = 0;
   for (const [id, frame] of frames) {
     const mass: IAutoMovieRigMass | null = masses.get(id) ?? null;
-    if (mass === null) return null;
+    if (mass === null || !isValidMass(mass)) return null;
     const back: IAutoMovieRigidTransform =
       AutoMovieGeometryRigidTransform.inverse({
         position: ZERO,
@@ -97,12 +101,34 @@ export function subtreeTurningInertia(
       unitAxis,
       AutoMovieGeometryRigidTransform.preparePoint(frame)(mass.centre),
     );
-    sum +=
+    const term: number =
       moments.x * x * x +
       moments.y * y * y +
       moments.z * z * z +
       2 * (products.x * y * z + products.y * z * x + products.z * x * y) +
       mass.mass * AutoMovieGeometryVector3.dot(arm, arm);
+    if (!Number.isFinite(term) || term < 0) return null;
+    sum += term;
   }
-  return sum;
+  return Number.isFinite(sum) && sum >= 0 ? sum : null;
+}
+
+function isValidMass(mass: IAutoMovieRigMass): boolean {
+  const { centre, moments, products } = mass;
+  return (
+    Number.isFinite(mass.mass) &&
+    mass.mass >= 0 &&
+    Number.isFinite(centre.x) &&
+    Number.isFinite(centre.y) &&
+    Number.isFinite(centre.z) &&
+    Number.isFinite(moments.x) &&
+    moments.x >= 0 &&
+    Number.isFinite(moments.y) &&
+    moments.y >= 0 &&
+    Number.isFinite(moments.z) &&
+    moments.z >= 0 &&
+    Number.isFinite(products.x) &&
+    Number.isFinite(products.y) &&
+    Number.isFinite(products.z)
+  );
 }

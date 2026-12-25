@@ -23,8 +23,22 @@ describe("Cord catenary curvature bounds, bending length, and chord deviation", 
       piece: 0.02,
     });
     const sagitta: number = (0.04 * 0.04) / (8 * a);
+    const radius: number = 1 / curvature;
+    const exactCoarse: number = radius - Math.sqrt(radius * radius - 0.02 * 0.02);
+    const exactFine: number = radius - Math.sqrt(radius * radius - 0.01 * 0.01);
     assert.ok(coarse >= sagitta && coarse < 1.1 * sagitta);
-    assert.ok(nclose(coarse / fine, 4, 0.001));
+    assert.ok(nclose(coarse, exactCoarse, 1e-12));
+    assert.ok(nclose(fine, exactFine, 1e-12));
+    // In the small-chord regime (p * kappa << 1), halving the chord quarters the sagitta.
+    const smallCoarse: number = AutoMoviePhysicsCordMechanics.chordError({
+      curvature,
+      piece: 0.004,
+    });
+    const smallFine: number = AutoMoviePhysicsCordMechanics.chordError({
+      curvature,
+      piece: 0.002,
+    });
+    assert.ok(nclose(smallCoarse / smallFine, 4, 1e-4));
 
     // Rotating both endpoints and gravity together leaves the curvature bound unchanged.
     const rotated: number = AutoMoviePhysicsCordMechanics.catenaryCurvature({
@@ -184,6 +198,62 @@ describe("Cord catenary curvature bounds, bending length, and chord deviation", 
     assert.equal(
       AutoMoviePhysicsCordMechanics.inPlaneBendingRigidity({ bend, width, thickness: -1 }),
       0,
+    );
+  });
+
+  test("matches exact circular-arc sagitta and exact inverse chord length at large p*kappa", (): void => {
+    // Semicircle: R = 0.5 (kappa = 2), chord p = 1.0 -> exact sagitta is R = 0.5 (not p^2*k/8 = 0.25).
+    assert.ok(
+      nclose(
+        AutoMoviePhysicsCordMechanics.chordError({ curvature: 2, piece: 1 }),
+        0.5,
+        1e-12,
+      ),
+    );
+    // Chord p = 0.8 on R = 0.5 (kappa = 2): exact sagitta is 0.5 - sqrt(0.25 - 0.16) = 0.2.
+    assert.ok(
+      nclose(
+        AutoMoviePhysicsCordMechanics.chordError({ curvature: 2, piece: 0.8 }),
+        0.2,
+        1e-12,
+      ),
+    );
+    // Inverse at delta = 0.25 * R (R = 0.5, kappa = 2, delta = 0.125):
+    // exact chord p = 2 * sqrt(0.125 * (1 - 0.125)) = sqrt(0.4375).
+    const radius: number = 0.5;
+    const delta: number = 0.25 * radius;
+    const chord: number = AutoMoviePhysicsCordMechanics.pieceLengthForDeviation({
+      curvature: 1 / radius,
+      deviation: delta,
+    });
+    const exactChord: number = 2 * Math.sqrt(delta * (2 * radius - delta));
+    assert.ok(nclose(chord, exactChord, 1e-12));
+    // Verify true circle sagitta of returned chord never exceeds delta.
+    const trueSagitta: number =
+      radius - Math.sqrt(radius * radius - (chord * chord) / 4);
+    assert.ok(nclose(trueSagitta, delta, 1e-12));
+
+    // Dimensional rescaling of chordError and pieceLengthForDeviation.
+    const sL: number = 3.7;
+    assert.ok(
+      nclose(
+        AutoMoviePhysicsCordMechanics.chordError({
+          curvature: 2 / sL,
+          piece: 0.8 * sL,
+        }) / 0.2,
+        sL,
+        1e-12,
+      ),
+    );
+    assert.ok(
+      nclose(
+        AutoMoviePhysicsCordMechanics.pieceLengthForDeviation({
+          curvature: 1 / (radius * sL),
+          deviation: delta * sL,
+        }) / chord,
+        sL,
+        1e-12,
+      ),
     );
   });
 });

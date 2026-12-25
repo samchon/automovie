@@ -20,7 +20,7 @@ The workspaces are reset for each pair and cached per call only. The module-leve
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-The 8 steps at `readSurfaceDistance.ts:254` end without a finding, and `NaN` places or a `NaN` near distance give `NaN` readings without a fault. A bound that is not exact is marked by `exact: false`. Repair: refuse non-finite input and tell a spent budget.
+`src/internal/clearance/readClearances.ts` now refuses non-finite `places` and `NaN`/negative `near` distances with named findings (returning `null` readings for affected links), and marks inexact bounds with `exact: false`, but the 8 refinement steps at `readSurfaceDistance.ts:254` still end without a finding. Repair: tell a spent refinement budget.
 
 - satisfied: false
 

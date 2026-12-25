@@ -18,6 +18,9 @@ import type { AutoMoviePhysicsCordMechanics } from "../../services/AutoMoviePhys
  *
  * Returns `0` on a taut cord and `Infinity` where the cord hangs folded over
  * zero horizontal span.
+ *
+ * @reference Meriam and Kraige, Engineering Mechanics: Statics, 8th ed., Wiley,
+ *   Ch. 5: inextensible hanging cable catenary equation and vertex curvature.
  */
 export function catenaryCurvatureBound(
   props: AutoMoviePhysicsCordMechanics.ICatenaryProps,

@@ -8,9 +8,9 @@ The path is `combine` to `src/internal/link-inertia/combineLinkMass.ts:23-52`, w
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-`combineLinkMass.ts:15-21` names the parallel-axis theorem, but the work cited is the MuJoCo repository as a whole, with no section or file. Repair: cite the theorem from a textbook or the MuJoCo function that is followed.
+`combineLinkMass.ts:15-22` cites Goldstein, Poole & Safko, Classical Mechanics, 3rd ed., Ch. 5 for composite centre of mass, tensor frame rotation, and the parallel-axis theorem.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 

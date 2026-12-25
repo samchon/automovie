@@ -8,9 +8,9 @@ The path is `src/internal/cord-mechanics/catenaryCurvatureBound.ts:22-68`. Input
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-`catenaryCurvatureBound.ts:9-21` derives the bound from the series of `sinh(u)/u` but cites no work on the catenary. Repair: cite one.
+`catenaryCurvatureBound.ts:9-23` derives the bound from the series of `sinh(u)/u` and cites Meriam & Kraige, Engineering Mechanics: Statics, Ch. 5.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 
@@ -104,9 +104,9 @@ No case verifies the refused values or the two defaults as assumptions. Repair: 
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-`chordDeviationError.ts:3-10` states no work, and the bound is wrong for its documented input. It calls `piece` a chord length, but `p² κ / 8` is below the true sagitta of a chord: with `p = 1` on radius 0.5 the sagitta is 0.5 and `:16` returns 0.25. It holds only when `piece` is the arc length. Repair: return `R − sqrt(R² − (p/2)²)` for a chord, or document `piece` as arc length, and cite the sagitta formula.
+`chordDeviationError.ts:3-25` computes the exact circular-arc sagitta `R − sqrt(R² − (p/2)²)` without subtractive cancellation as `(h² κ) / (1 + sqrt(1 − (h κ)²))` with folded-corner bound `p / 2` for `h κ >= 1`, citing Coxeter, Introduction to Geometry, 2nd ed., 1969.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 
@@ -116,7 +116,7 @@ A pure function of two numbers.
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-As documented, `chordDeviationError.ts:16` reports an error that is too small, so a cord passes a deviation budget that it misses. `:15` also returns 0 for `NaN` or negative input without a finding. Repair: fix the bound and tell refused input.
+The exact circular-arc sagitta bound is fixed in `chordDeviationError.ts:15-29` so no chord passes a deviation budget that it misses. However, the public scalar `number` return signature still returns `0` for `NaN` or negative input without a finding (changing the return type requires updating cross-package callers).
 
 - satisfied: false
 
@@ -136,9 +136,9 @@ No case compares the bound with the sagitta of an actual chord. Repair: add one 
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-`chordPieceForDeviation.ts:3-9` cites no work. `:16` returns `sqrt(8 δ / κ)`, which as a chord length misses the budget: at `δ = 0.25 R` the sagitta is 0.293 R, 17 % over. Repair: return `2 sqrt(δ (2 R − δ))`, or document the result as an arc length.
+`chordPieceForDeviation.ts:3-28` computes the exact inverse chord length `2 sqrt(δ (2 R − δ)) = 2 sqrt(δ (2 − δ κ) / κ)` for `δ κ < 1` and `2 δ` for `δ κ >= 1`, citing Coxeter, Introduction to Geometry, 2nd ed., 1969.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 
@@ -148,7 +148,7 @@ A pure function of two numbers.
 
 ## @evidence .agents/skills/contracts/clauses.md#conservation-tolerance-integrity-and-staged-cost
 
-As a chord length the answer allows more deviation than the caller asked for (`chordPieceForDeviation.ts:16`), and `:14` returns 0 for refused input without a finding. Repair: fix the inverse and tell refused input.
+The exact chord inverse is fixed in `chordPieceForDeviation.ts:14-28` so the returned chord never exceeds the requested sagitta budget. However, the public scalar `number` return signature still returns `0` for refused input without a finding (changing the return type requires updating cross-package callers).
 
 - satisfied: false
 
@@ -200,9 +200,9 @@ The refused inputs have no verified outcome. Repair: add the finding and its cas
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
 
-`rectangularInPlaneBending.ts:3-12` gives the ratio `(w/t)²` of second moments of a rectangle and its assumption of a uniform section, but no work. Repair: cite beam theory.
+`rectangularInPlaneBending.ts:3-15` gives the ratio `(w/t)²` of rectangular second moments of area with its uniform-section assumption and cites Beer, Johnston, DeWolf & Mazurek, Mechanics of Materials, 7th ed.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#request-scoped-purity-and-determinism
 

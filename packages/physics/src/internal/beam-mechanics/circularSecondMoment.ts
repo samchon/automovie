@@ -4,6 +4,8 @@
  *
  * Returns `0` when the radius is not positive.
  *
+ * @reference Beer, Johnston, DeWolf and Mazurek, Mechanics of Materials, 7th
+ *   ed., McGraw-Hill: second moment of area of a circular cross-section.
  * @param radius Cross-section radius, m.
  * @returns Second moment of area, m⁴.
  */

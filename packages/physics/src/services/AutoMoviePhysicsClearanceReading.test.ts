@@ -320,6 +320,16 @@ describe("The distance of solids at one pose", (): void => {
     // Places for one link of two leave the pair without a reading.
     const short = AutoMoviePhysicsClearanceReading.read({ bodies: prepared.value, pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }], places: places.slice(0, 7) });
     assert.deepEqual([short.success, short.value], [false, [null]]);
+    // Non-finite places or NaN/negative near are refused with range errors instead of NaN readings.
+    const nanPlaces: Float64Array = places.slice();
+    nanPlaces[0] = Number.NaN;
+    const badPose = AutoMoviePhysicsClearanceReading.read({ bodies: prepared.value, pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }], places: nanPlaces });
+    assert.equal(badPose.success, false);
+    assert.equal(badPose.value[0], null);
+    assert.ok(badPose.errors.some(({ kind }) => kind === "range"));
+    const badNear = AutoMoviePhysicsClearanceReading.read({ bodies: prepared.value, pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }], places, near: Number.NaN });
+    assert.equal(badNear.success, false);
+    assert.ok(badNear.errors.some(({ kind, segments }) => kind === "range" && segments[0] === "near"));
   });
 
   test("preserves A->B->A and permutation parity across batched mixed pairs, pair reversal witness swap, and pruned far bounds", (): void => {

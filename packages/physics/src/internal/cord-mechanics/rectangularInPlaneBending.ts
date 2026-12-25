@@ -9,6 +9,9 @@ import type { AutoMoviePhysicsCordMechanics } from "../../services/AutoMoviePhys
  * area scales as `I_in / I_out = (t w³ / 12) / (w t³ / 12) = (w / t)²`.
  * Returns `0` when `bend`, `width`, or `thickness` is non-positive or
  * non-finite.
+ *
+ * @reference Beer, Johnston, DeWolf and Mazurek, Mechanics of Materials, 7th
+ *   ed., McGraw-Hill: second moments of area of a rectangular cross-section.
  */
 export function rectangularInPlaneBending(
   props: AutoMoviePhysicsCordMechanics.IInPlaneBendingProps,

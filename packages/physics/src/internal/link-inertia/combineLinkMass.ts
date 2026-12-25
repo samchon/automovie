@@ -17,8 +17,9 @@ import type {
  * parallel-axis theorem. An empty list or parts with zero total mass yield
  * zero mass, origin centre, and zero inertia.
  *
- * @reference [MuJoCo](https://github.com/google-deepmind/mujoco): combining
- *   part mass properties into one body inertia tensor.
+ * @reference Goldstein, Poole and Safko, Classical Mechanics, 3rd ed.,
+ *   Addison-Wesley, 2002, Ch. 5: composite rigid-body centre of mass, tensor
+ *   frame rotation, and the parallel-axis theorem.
  */
 export function combineLinkMass(
   parts: readonly IAutoMovieCombinePhysicalMassProperties.IPart[],

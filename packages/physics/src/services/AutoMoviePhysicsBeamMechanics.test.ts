@@ -230,4 +230,38 @@ describe("Tapered beam elasticity, subtree turning inertia, and critical damping
     // a: 1 kg at (1,0,0) -> 1; b: 2 kg at (2,0,0) -> 8; total = 9.
     assert.ok(inertia !== null && nclose(inertia, 9, 1e-12));
   });
+
+  test("rejects NaN or negative carried link mass in subtreeTurningInertia and beamHinge", (): void => {
+    for (const badMass of [
+      pointMass(Number.NaN, 1),
+      pointMass(-2, 1),
+      { mass: 1, centre: { x: Number.NaN, y: 0, z: 0 }, moments: ZERO, products: ZERO },
+      { mass: 1, centre: ZERO, moments: { x: -1, y: 0, z: 0 }, products: ZERO },
+    ]) {
+      assert.equal(
+        AutoMoviePhysicsBeamMechanics.subtreeTurningInertia({
+          link: "rod",
+          axis: { x: 0, y: 0, z: 1 },
+          joints: [],
+          links: [{ id: "rod", mass: badMass }],
+        }),
+        null,
+      );
+      const hinged = AutoMoviePhysicsBeamMechanics.beamHinge({
+        ...beam,
+        damping: 0.1,
+        link: "rod",
+        axis: { x: 0, y: 0, z: 1 },
+        joints: [],
+        links: [{ id: "rod", mass: badMass }],
+      });
+      assert.equal(hinged.success, false);
+      assert.equal(hinged.value.inertia, null);
+      assert.equal(hinged.value.damping, null);
+      assert.deepEqual(
+        hinged.errors.map(({ kind }) => kind),
+        ["range"],
+      );
+    }
+  });
 });
