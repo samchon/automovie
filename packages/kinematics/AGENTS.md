@@ -6,6 +6,7 @@
 | --- | --- |
 | Write or change a service or public function, or its evidence statement | [Contracts](.agents/skills/contracts/SKILL.md) |
 | Test a pass for generality, add an operation, bind a declaration, agree on time or join actions | [Motion compiler](.agents/skills/compiler/SKILL.md) |
+| Write or change a pass that compiles a staging, or add a kind of state | [Passes of a staging](../compiler/.agents/skills/incremental/staging.md) |
 | Solve poses, fit paths or clips, or judge a miss | [Motion solving](.agents/skills/solving/SKILL.md) |
 | Check compiled motion, execution order or cost | [Verification](.agents/skills/verification/SKILL.md) |
 | Apply joint ranges | [Joint ranges](../geometry/.agents/skills/geometry/SKILL.md#joint-ranges) |
