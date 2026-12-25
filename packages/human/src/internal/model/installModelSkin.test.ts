@@ -157,18 +157,13 @@ test("equal measures find one calibration again, and an edit of its result does 
   const { skeleton } = generated.value;
   const prepared = identify({ ...generated.value, parameters: shape, construction });
   assert.ok(verifyHumanPreparation(prepared, context.digest));
-  const refused = queries.generate(context, { body, head });
-  assert.ok(!refused.success);
-  assert.deepEqual(refused.errors.map(({ segments }) => segments.at(-1)), ["hands", "feet"]);
-  const missing = queries.generate(context, { ...shape, body: { anatomy: {} } });
-  assert.ok(!missing.success && missing.errors.some(({ segments }) => segments.at(-1) === "stature"));
   const original = skeleton.bones[0]!.rest.translation.y;
   skeleton.bones[0]!.rest.translation.y += 1;
   const again = queries.generate(context, structuredClone(shape));
   assert.ok(again.success);
   assert.equal(again.value.skeleton.bones[0]!.rest.translation.y, original);
-  // Neither refusal reached the calibration, and equal measures found it again.
-  assert.equal(queries.executions("human.rigPlacement"), 3);
+  // Equal measures found the placement and its calibration again.
+  assert.equal(queries.executions("human.rigPlacement"), 1);
   assert.equal(queries.executions("human.parameterRig"), 1);
   assert.equal(queries.executions("human.skin"), 0);
 

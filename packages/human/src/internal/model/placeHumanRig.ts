@@ -23,23 +23,13 @@ export namespace placeHumanRig {
 /**
  * Place the joints of a person from the measures, before anything is calibrated.
  *
- * Optional sites are resolved here once. The stock bind takes the same laws.
+ * Optional sites are resolved here once. The stock bind takes the same laws. A measure
+ * that was not taken, the stature too, is the likeliest one beside those that were, and
+ * without a sex it is that of a woman.
  */
 export function placeHumanRig(
   parameters: placeHumanRig.IInput,
 ): IAutoMovieResult<IHumanRigPlacement, ReturnType<typeof humanFinding>, null> {
-  const producer: string = "human.skeleton";
-  const errors: ReturnType<typeof humanFinding>[] = [];
-  for (const key of ["sex", "stature"] as const)
-    if (parameters.body.anatomy[key] === undefined)
-      errors.push(humanFinding(producer, "unsupported", ["parameters", "body", "anatomy", key],
-        "an observed or survey-resolved measurement", `No registered value for ${key}.`));
-  for (const key of ["hands", "feet"] as const)
-    if (!parameters.extremities?.[key])
-      errors.push(humanFinding(producer, "unsupported", ["parameters", "extremities", key],
-        "independent left and right measurements", `Missing ${key} for the distal joints.`));
-  if (errors.length) return { success: false, value: null, errors };
-
   try {
     const { body, head, extremities }: placeHumanRig.IInput = parameters;
     const definition: IHumanBodyDefinition = humanBodyAnatomyPrepare({
@@ -68,7 +58,7 @@ export function placeHumanRig(
       value: null,
       errors: [
         humanFinding(
-          producer,
+          "human.skeleton",
           "unsupported",
           ["parameters"],
           "compatible body measurements",

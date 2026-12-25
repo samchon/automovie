@@ -984,7 +984,9 @@ export function installHumanModel(
                   observations: observations?.length ? observations : undefined,
                   massKg: member.field("massKg")?.value, prior: member.field("prior")?.value,
                 },
-                sex: anatomy?.child("sex")?.value, stature: anatomy?.child("stature")?.value,
+                // A generated person has every measure. One with joints of their own has those that were taken.
+                sex: cached?.success ? cached.value.measures.sex : anatomy?.child("sex")?.value,
+                stature: cached?.success ? cached.value.measures.stature : anatomy?.child("stature")?.value,
               } });
               return made.success
                 ? { ...made, value: { ...made.value, id: member.id }, warnings: [...reasons, ...(made.warnings ?? [])] } : made;

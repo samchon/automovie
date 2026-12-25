@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from "node:util";
 
 import { test } from "vitest";
 
+import { HUMAN_MEASURE_TABLE } from "../measure-estimate/HUMAN_MEASURE_TABLE";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import type { IHumanParameterRig } from "./IHumanParameterRig";
 import { humanParameterRig } from "./humanParameterRig";
@@ -48,4 +49,29 @@ test("the placement of a person changes with exactly those measures that change 
     else ++moved;
   }
   assert.ok(kept > 0 && moved > 0);
+});
+
+test("a person of whom nobody took a measure stands as the average of the sex", (): void => {
+  for (const sex of ["female", "male", undefined] as const) {
+    const placed: IPlaced = placeHumanRig({
+      body: { anatomy: sex === undefined ? {} : { sex } },
+      head: {} as placeHumanRig.IInput["head"],
+    });
+    if (!placed.success) assert.fail(JSON.stringify(placed.errors));
+    const { measures } = placed.value;
+    assert.equal(measures.sex, sex ?? "female");
+    assert.ok(Math.abs(measures.stature - HUMAN_MEASURE_TABLE[measures.sex].stature[0]!) < 1e-9);
+    assert.ok(rigOf(placed) !== null);
+  }
+});
+
+test("a measure that was not taken follows those that were", (): void => {
+  const { body, head } = HUMAN_TEST_PEOPLE.averageMan.params;
+  const statureOf = (inseam: number): number => {
+    const placed: IPlaced = placeHumanRig({ body: { anatomy: { sex: "male", inseam } }, head });
+    if (!placed.success) assert.fail(JSON.stringify(placed.errors));
+    return placed.value.measures.stature;
+  };
+  const inseam: number = body.anatomy.inseam ?? HUMAN_MEASURE_TABLE.male.inseam[0]!;
+  assert.ok(statureOf(inseam * 1.05) > statureOf(inseam));
 });
