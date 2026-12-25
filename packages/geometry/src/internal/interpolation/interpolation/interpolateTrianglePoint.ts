@@ -22,7 +22,7 @@ export function interpolateTrianglePoint(
   if (
     points.length !== 3 ||
     weights.length !== 3 ||
-    weights.some((w: number): boolean => w < 0)
+    weights.some((w: number): boolean => !(w >= 0) || !Number.isFinite(w))
   )
     throw new Error(
       "Triangle seating requires three points and nonnegative weights.",
@@ -33,7 +33,7 @@ export function interpolateTrianglePoint(
     low = adjacentFloat64(low + weight, false);
     high = adjacentFloat64(high + weight, true);
   }
-  if (low > 1 || high < 1)
+  if (!(low <= 1 && high >= 1))
     throw new Error(
       "Triangle seating weights need a represented unit-sum enclosure.",
     );

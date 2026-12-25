@@ -7,7 +7,6 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryViolationCollector } from "../../../validation/AutoMovieGeometryViolationCollector";
-import { overflowsBinary64 } from "../../binary64/overflowsBinary64";
 import { inverse } from "../../rotation/quaternion/inverse";
 import { multiply } from "../../rotation/quaternion/multiply";
 import { normalize } from "../../rotation/quaternion/normalize";
@@ -35,7 +34,7 @@ export function rigidTransformVelocity(
   current: Readonly<Pick<IAutoMovieTransform, "translation" | "rotation">>,
   elapsedSeconds: number,
 ): IAutoMovieRigidTransformVelocity.IResult {
-  if (elapsedSeconds <= 0)
+  if (!Number.isFinite(elapsedSeconds) || elapsedSeconds <= 0)
     throw new RangeError("Rigid velocity requires positive seconds");
 
   const admission: IAutoMovieViolationCollector =
@@ -75,12 +74,12 @@ export function rigidTransformVelocity(
   };
   // The displacement and the quotients by a subnormal interval can overflow.
   if (
-    overflowsBinary64(linear.x) ||
-    overflowsBinary64(linear.y) ||
-    overflowsBinary64(linear.z) ||
-    overflowsBinary64(angular.x) ||
-    overflowsBinary64(angular.y) ||
-    overflowsBinary64(angular.z)
+    !Number.isFinite(linear.x) ||
+    !Number.isFinite(linear.y) ||
+    !Number.isFinite(linear.z) ||
+    !Number.isFinite(angular.x) ||
+    !Number.isFinite(angular.y) ||
+    !Number.isFinite(angular.z)
   )
     throw new RangeError("Rigid velocity arithmetic is not representable");
   return { linear, angular };

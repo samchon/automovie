@@ -475,4 +475,209 @@ describe("AutoMovieGeometryMath", (): void => {
       { x: 0, y: 0, z: 0, w: 1 },
     );
   });
+
+  test("verifies segment proximity, hull distance, exact 3x3 determinant, triangle interpolation, mesh partition, swing-twist, rigid velocity and compensated products", (): void => {
+    // Segment proximity (7 operations) across scales and degenerate endpoints
+    const segLen = AutoMovieGeometryMath.preparePointSegmentDistance(
+      { x: 0, y: 0, z: 0 },
+      { x: 4, y: 0, z: 0 },
+    );
+    const segSq = AutoMovieGeometryMath.preparePointSegmentDistanceSquared(
+      { x: 0, y: 0, z: 0 },
+      { x: 4, y: 0, z: 0 },
+    );
+    assert.equal(segLen({ x: 2, y: 3, z: 0 }), 3);
+    assert.equal(segSq({ x: 2, y: 3, z: 0 }), 9);
+    assert.equal(segLen({ x: -3, y: 4, z: 0 }), 5);
+
+    const closest = AutoMovieGeometryMath.closestPointsBetweenSegments(
+      { x: 0, y: 0, z: 0 },
+      { x: 2, y: 0, z: 0 },
+      { x: 1, y: 3, z: -1 },
+      { x: 1, y: 3, z: 1 },
+    );
+    assert.equal(closest.distance, 3);
+    assert.deepEqual(closest.pointA, { x: 1, y: 0, z: 0 });
+    assert.deepEqual(closest.pointB, { x: 1, y: 3, z: 0 });
+    assert.equal(
+      AutoMovieGeometryMath.segmentSegmentDistance(
+        { x: 0, y: 0, z: 0 },
+        { x: 2, y: 0, z: 0 },
+        { x: 1, y: 3, z: -1 },
+        { x: 1, y: 3, z: 1 },
+      ),
+      3,
+    );
+    assert.equal(
+      AutoMovieGeometryMath.segmentSegmentDistanceSquared(
+        { x: 0, y: 0, z: 0 },
+        { x: 2, y: 0, z: 0 },
+        { x: 1, y: 3, z: -1 },
+        { x: 1, y: 3, z: 1 },
+      ),
+      9,
+    );
+    const below35 = AutoMovieGeometryMath.prepareSegmentSegmentDistanceBelow(3.5);
+    const below25 = AutoMovieGeometryMath.prepareSegmentSegmentDistanceBelow(2.5);
+    assert.equal(
+      below35(
+        { x: 0, y: 0, z: 0 },
+        { x: 2, y: 0, z: 0 },
+        { x: 1, y: 3, z: -1 },
+        { x: 1, y: 3, z: 1 },
+      ),
+      true,
+    );
+    assert.equal(
+      below25(
+        { x: 0, y: 0, z: 0 },
+        { x: 2, y: 0, z: 0 },
+        { x: 1, y: 3, z: -1 },
+        { x: 1, y: 3, z: 1 },
+      ),
+      false,
+    );
+    const xzSeg = AutoMovieGeometryMath.prepareClosestPointOnSegmentXZ(
+      { x: 0, z: 0 },
+      { x: 4, z: 0 },
+    );
+    assert.deepEqual(xzSeg({ x: 2.5, z: 7 }), { x: 2.5, y: 0, z: 0 });
+    assert.deepEqual(xzSeg({ x: 9, z: -2 }), { x: 4, y: 0, z: 0 });
+
+    // Hull distance (2 operations)
+    const sqA: readonly IAutoMovieVector3[] = [
+      { x: 0, y: 0, z: 0 },
+      { x: 2, y: 0, z: 0 },
+      { x: 2, y: 0, z: 2 },
+      { x: 0, y: 0, z: 2 },
+    ];
+    const sqB: readonly IAutoMovieVector3[] = [
+      { x: 5, y: 0, z: 0 },
+      { x: 7, y: 0, z: 0 },
+      { x: 7, y: 0, z: 2 },
+      { x: 5, y: 0, z: 2 },
+    ];
+    const ptDist = AutoMovieGeometryMath.preparePointHullDistance(sqA);
+    assert.equal(ptDist({ x: 1, y: 5, z: 1 }), 0);
+    assert.equal(ptDist({ x: 5, y: 0, z: 1 }), 3);
+    assert.equal(AutoMovieGeometryMath.preparePointHullDistance([])({ x: 0, y: 0, z: 0 }), Infinity);
+    assert.equal(AutoMovieGeometryMath.hullDistance2D(sqA, sqB), 3);
+    assert.equal(AutoMovieGeometryMath.hullDistance2D(sqA, sqA), 0);
+    assert.equal(AutoMovieGeometryMath.hullDistance2D(sqA, []), Infinity);
+
+    // Exact 3x3 determinant & Delaunay orientation
+    assert.equal(
+      AutoMovieGeometryMath.determinantMatrix3([1, 2, 3, 0, 4, 5, 1, 0, 6]),
+      22,
+    );
+    assert.equal(
+      AutoMovieGeometryMath.determinantMatrix3([1, 2, 3, 2, 4, 6, 3, 6, 9]),
+      0,
+    );
+    assert.throws(() => AutoMovieGeometryMath.determinantMatrix3([1, 2, 3]));
+    const tetPts: readonly IAutoMovieVector3[] = [
+      { x: 0, y: 0, z: 0 },
+      { x: 1, y: 0, z: 0 },
+      { x: 0, y: 1, z: 0 },
+      { x: 0, y: 0, z: 1 },
+    ];
+    assert.deepEqual(
+      AutoMovieGeometryMath.orientDelaunayTetrahedron(tetPts, [1, 0, 2, 3]),
+      [0, 1, 2, 3],
+    );
+
+    // Triangle barycentric seating + NaN refusal
+    const seated = AutoMovieGeometryMath.interpolateTrianglePoint(
+      [
+        { x: 0, y: 0, z: 0 },
+        { x: 4, y: 0, z: 0 },
+        { x: 0, y: 8, z: 0 },
+      ],
+      [0.25, 0.5, 0.25],
+    );
+    assert.deepEqual(seated, { x: 2, y: 2, z: 0 });
+    assert.throws(() =>
+      AutoMovieGeometryMath.interpolateTrianglePoint(
+        [
+          { x: 0, y: 0, z: 0 },
+          { x: 1, y: 0, z: 0 },
+          { x: 0, y: 1, z: 0 },
+        ],
+        [Number.NaN, 0.5, 0.5],
+      ),
+    );
+
+    // Mesh welding, physical vertices & partition matcher
+    const welded = AutoMovieGeometryMath.weldMeshVertices([
+      0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0,
+    ]);
+    assert.deepEqual(welded.vertices, [0, 1, 2, 0]);
+    assert.throws(() => AutoMovieGeometryMath.weldMeshVertices([0, 1]));
+
+    const mesh = {
+      positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+      indices: [0, 1, 2],
+      physicalVertices: {
+        sources: [{ domain: "p", id: 1 }],
+        vertices: [0, null, null],
+      },
+    };
+    const resolved = AutoMovieGeometryMath.resolveMeshPhysicalVertices(mesh);
+    assert.equal(resolved.vertices.length, 3);
+    assert.throws(() =>
+      AutoMovieGeometryMath.resolveMeshPhysicalVertices({
+        positions: [0, 0, 0],
+        physicalVertices: {
+          sources: [{ domain: "p", id: 0.5 }],
+          vertices: [0],
+        },
+      }),
+    );
+    const matcher = AutoMovieGeometryMath.createMeshPhysicalPartitionMatcher(mesh);
+    assert.equal(matcher(mesh), true);
+    assert.equal(matcher({ ...mesh, indices: [0, 2, 1] }), false);
+
+    // Swing-twist decomposition & projection
+    const twistAxis: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+    const splitST = AutoMovieGeometryMath.prepareDecomposeSwingTwist(twistAxis);
+    const projST = AutoMovieGeometryMath.prepareSwingTwistComponent(twistAxis);
+    const pureTwist = { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };
+    const st = splitST(pureTwist);
+    assert.ok(Math.abs(st.swing.w - 1) <= 1e-12);
+    assert.ok(Math.abs(st.twist.y - Math.SQRT1_2) <= 1e-12);
+    assert.equal(projST({ x: 1, y: 0, z: 0, w: 0 }), null);
+
+    // Rigid transform velocity + NaN / half-turn refusals
+    const vel = AutoMovieGeometryMath.rigidTransformVelocity(
+      { translation: { x: 1, y: 2, z: 3 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      {
+        translation: { x: 5, y: 2, z: -1 },
+        rotation: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
+      },
+      2,
+    );
+    assert.deepEqual(vel.linear, { x: 2, y: 0, z: -2 });
+    assert.ok(Math.abs(vel.angular.z - Math.PI / 4) <= 1e-12);
+    assert.throws(() =>
+      AutoMovieGeometryMath.rigidTransformVelocity(
+        { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        Number.NaN,
+      ),
+    );
+    assert.throws(() =>
+      AutoMovieGeometryMath.rigidTransformVelocity(
+        { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 1, y: 0, z: 0, w: 0 } },
+        1,
+      ),
+    );
+
+    // Compensated TwoProduct/TwoSum accumulator (Ogita-Rump-Oishi 2005)
+    const acc: Float64Array = new Float64Array(2);
+    AutoMovieGeometryMath.addQuadraticProduct(acc, 0, 1e16, 1);
+    AutoMovieGeometryMath.addQuadraticProduct(acc, 0, 1, 1);
+    AutoMovieGeometryMath.addQuadraticProduct(acc, 0, -1e16, 1);
+    assert.equal(acc[0]! + acc[1]!, 1);
+  });
 });

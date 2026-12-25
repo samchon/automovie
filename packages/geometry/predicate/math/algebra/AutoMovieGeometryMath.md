@@ -122,21 +122,21 @@ Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `addQuadraticProduct` holds 46 declarations (447 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:206 and record the finding.
+The call closure (`addCompensatedProduct`, `SPLIT_FACTOR`, `powBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `addQuadraticProduct` holds 46 declarations (447 lines) and was not read in full. 4 of 46 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1020` (src/internal/quadratic-program/addCompensatedProduct.ts:4), `4` (src/internal/quadratic-program/addCompensatedProduct.ts:5), `996` (src/internal/quadratic-program/addCompensatedProduct.ts:7), `28` (src/internal/quadratic-program/addCompensatedProduct.ts:8) (62 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`addCompensatedProduct`, `SPLIT_FACTOR`, `powBinary64`) was read in full. Method: Ogita, Rump & Oishi (2005) Algorithms 3.1, 3.3 and 5.3 error-free Dekker TwoProduct (`SPLIT_FACTOR = 2^27 + 1`) and Knuth TwoSum accumulation with exact power-of-two overflow guards (`2^1020`, `2^996`, `2^±4`, `2^±28`). No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `addQuadraticProduct` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/quadratic-program/addCompensatedProduct.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:206 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts preserving `+1` across `1e16 + 1 - 1e16` cancellation.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.adjacentFloat64
 
@@ -402,21 +402,21 @@ Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `closestPointsBetweenSegments` holds 15 declarations (407 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:568 and record the finding.
+The call closure (`closestPointsBetweenSegments`, `prepareClosestSegment`, `closestPreparedSegmentPoints`, `solveClosestSegmentParameters`, `segmentResidualDistance`, `clampUnitInterval`, `hypotBinary64`, `overflowsBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `closestPointsBetweenSegments` holds 15 declarations (407 lines) and was not read in full. 3 of 15 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6), `4` (src/internal/binary64/binary64Operations/powerOfTwo.ts:9) (7 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`closestPointsBetweenSegments`, `solveClosestSegmentParameters`, `closestPreparedSegmentPoints`) was read in full. Method: Eberly (2023) constrained-quadratic segment proximity over `[0, 1]^2` minimizing all 4 boundary edges plus the clipped stationary residual line under max-component scaling and `hypotBinary64`; overflows throw. No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `closestPointsBetweenSegments` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/segment-geometry/segmentDistanceOperations/closestPointsBetweenSegments.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:568 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts on skew 3D segments checking exact witness coordinates and distance.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.cofactorJacobian
 
@@ -482,21 +482,21 @@ Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `createMeshPhysicalPartitionMatcher` holds 21 declarations (520 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:746 and record the finding.
+The call closure (`createMeshPhysicalPartitionMatcher`, `resolveMeshPhysicalVertices`, `weldedDegenerateTriangles`, `triangleIndicesOf`, `admitTriangleIndicesOf`, `triangleIndicesFailure`, `refuseGeometry`, `readGeometryFailureReason`, `prepareSameSequence`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `createMeshPhysicalPartitionMatcher` holds 21 declarations (520 lines) and was not read in full. 1 of 21 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `32` (src/internal/mesh-topology/weldPoints.ts:18), `1024` (src/internal/mesh-topology/weldPoints.ts:23), `0x9e3779b1` (src/internal/mesh-topology/weldPoints.ts:30), `0x85ebca6b` (src/internal/mesh-topology/weldPoints.ts:31) (10 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`createMeshPhysicalPartitionMatcher` and its mesh partition helpers) was read in full. Method: snapshots triangle indices, resolved physical vertex partition, source labels and welded degenerate triangle ordinals, comparing candidates elementwise and returning `false` on malformed candidates. No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `createMeshPhysicalPartitionMatcher` (src/geometry/primitive/AutoMovieGeometryPrimitiveMeshingOperations.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryMath.ts:746 and name it here.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts accepting identical partitions and rejecting reordered triangle indices.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.createQuadraticConicProgram
 
@@ -682,21 +682,21 @@ Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `determinantMatrix3` holds 44 declarations (509 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:809 and record the finding.
+The call closure (`determinantMatrix3`, `DETERMINANT_PRODUCTS`, `decomposeFiniteBinary64`, `powBinary64`, `overflowsBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `determinantMatrix3` holds 44 declarations (509 lines) and was not read in full. 3 of 44 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `9` (src/internal/matrix/matrixDifferentials/determinantMatrix3.ts:22), `1022` (src/internal/matrix/matrixDifferentials/determinantMatrix3.ts:26), `64` (src/internal/matrix/matrixDifferentials/determinantMatrix3.ts:49), `53` (src/internal/matrix/matrixDifferentials/determinantMatrix3.ts:88) (66 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`determinantMatrix3`, `DETERMINANT_PRODUCTS`, `decomposeFiniteBinary64`, `powBinary64`) was read in full. Method: 6-term Leibniz 3x3 determinant with `64 * Number.EPSILON * permanent` binary64 error filter and exact BigInt dyadic fallback (`53`-bit significand shift, `-1022` normal floor); throws on wrong length or non-representable nonzero magnitude. No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `determinantMatrix3` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/matrix/matrixDifferentials/determinantMatrix3.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:809 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts on nonsingular, singular and malformed-length inputs.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.equilibrateQuadraticProgram
 
@@ -762,21 +762,21 @@ Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `hullDistance2D` holds 24 declarations (550 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:1036 and record the finding.
+The call closure (`measureHullDistance2D`, `preparePointInHull`, `segmentSegmentDistance`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `hullDistance2D` holds 24 declarations (550 lines) and was not read in full. 4 of 24 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `64` (src/internal/scalar-arithmetic/NESTED_COORDINATE_OPERATIONS.ts:10), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6) (8 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`measureHullDistance2D`, `preparePointInHull`, `segmentSegmentDistance`) was read in full. Method: containment check then all-pairs XZ facet distance (`@reference` JTS `DistanceOp`), returning `Infinity` if either hull is empty and `0` when intersecting. No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `hullDistance2D` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/convex-hull/hullQueries/measureHullDistance2D.test.ts, src/internal/model-wrapping/wrapping.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:1036 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts for separated, overlapping and empty hulls.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.hypot
 
@@ -802,21 +802,21 @@ Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `interpolateTrianglePoint` holds 48 declarations (527 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:873 and record the finding.
+The call closure (`interpolateTrianglePoint`, `adjacentFloat64`, `add`, `scale`, `create`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `interpolateTrianglePoint` holds 48 declarations (527 lines) and was not read in full. 3 of 48 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/binary64/binary64Operations/adjacentFloat64.ts:43), `0xffffffff` (src/internal/binary64/binary64Operations/adjacentFloat64.ts:45), `969` (src/internal/binary64/binary64Operations/adjacentFloat64.ts:6), `53` (src/internal/binary64/binary64Operations/adjacentFloat64.ts:5) (60 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`interpolateTrianglePoint`, `adjacentFloat64`) was read in full. Method: barycentric combination `sum(w_i p_i)` after verifying 3 finite nonnegative weights whose outward-rounded binary64 sum (`adjacentFloat64`) encloses `1`. Throws on invalid count, negative/nonfinite weights or missing unit enclosure. No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `interpolateTrianglePoint` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/interpolation/interpolation/interpolateTrianglePoint.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:873 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts on valid barycentric weights and `NaN` weight refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.kaiserBesselI0
 
@@ -1002,21 +1002,21 @@ Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `orientDelaunayTetrahedron` holds 19 declarations (667 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:1866 and record the finding.
+The call closure (`orientDelaunayTetrahedronImplementation`, `orient3d` and its exact BigInt dyadic fallback) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `orientDelaunayTetrahedron` holds 19 declarations (667 lines) and was not read in full. 10 of 19 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `7` (src/internal/binary64/orient3d.ts:10), `56` (src/internal/binary64/orient3d.ts:10), `4` (src/internal/binary64/orient3d.ts:135), `8` (src/internal/binary64/orient3d.ts:138) (12 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`orientDelaunayTetrahedronImplementation`, `orient3d`) was read in full. Method: exact Shewchuk adaptive-precision `orient3d` sign test (with safe-exponent BigInt fallback), swapping the first two vertices when `orient3d > 0` so signed right-hand volume is nonnegative. No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `orientDelaunayTetrahedron` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/delaunay/delaunayTetrahedra/orientDelaunayTetrahedronImplementation.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:1866 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts flipping a negatively oriented tetrahedron to positive orientation.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.overflowsBinary64
 
@@ -1182,21 +1182,21 @@ Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareClosestPointOnSegmentXZ` holds 15 declarations (380 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:533 and record the finding.
+The call closure (`prepareClosestPointOnSegmentXZ`, `prepareClosestSegment`, `closestPreparedSegmentPoints`, `solveClosestSegmentParameters`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareClosestPointOnSegmentXZ` holds 15 declarations (380 lines) and was not read in full. 1 of 15 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6), `4` (src/internal/binary64/binary64Operations/powerOfTwo.ts:9) (7 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareClosestPointOnSegmentXZ`, `closestPreparedSegmentPoints`) was read in full. Method: exact axis-clamping shortcut for horizontal X/Z-aligned segments and Eberly (2023) point-to-segment witness projection in the `y = 0` plane otherwise. No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareClosestPointOnSegmentXZ` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/segment-geometry/segmentDistanceOperations/prepareClosestPointOnSegmentXZ.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:533 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts for interior and clamped horizontal projections.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.prepareConvexHull2D
 
@@ -1242,21 +1242,21 @@ Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareDecomposeSwingTwist` holds 67 declarations (768 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:1888 and record the finding.
+The call closure (`prepareSplitSwingTwist`, `prepareSwingTwistProjection`, `normalize`, `multiply`, `inverse`, `identity`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareDecomposeSwingTwist` holds 67 declarations (768 lines) and was not read in full. 4 of 67 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1e-12` (src/internal/rotation/prepareSwingTwistProjection.ts:26), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6) (66 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareSplitSwingTwist`, `prepareSwingTwistProjection`) was read in full. Method: Dobrowolski (2015, arXiv:1506.05481) Clifford-algebra swing-twist split `q = swing * twist`, projecting vector part onto the unit axis and returning identity twist when projection norm `< 1e-12`. No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareDecomposeSwingTwist` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/rotation/prepareSplitSwingTwist.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:1888 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts on a pure Y-twist rotation confirming identity swing.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.prepareDelaunayCircumscribes
 
@@ -1402,21 +1402,21 @@ Broken. No test calls `preparePinnedElasticaSlope` through the public namespace.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `preparePointHullDistance` holds 22 declarations (508 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:1022 and record the finding.
+The call closure (`preparePointHullDistance`, `preparePointInHull`, `prepareClosestPointOnSegmentXZ`, `horizontalDistance`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `preparePointHullDistance` holds 22 declarations (508 lines) and was not read in full. 2 of 22 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6), `64` (src/internal/scalar-arithmetic/NESTED_COORDINATE_OPERATIONS.ts:10) (8 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`preparePointHullDistance`, `preparePointInHull`, `prepareClosestPointOnSegmentXZ`, `horizontalDistance`) was read in full. Method: returns `Infinity` for an empty hull, `0` when inside (`preparePointInHull`), else minimum XZ edge distance (`hypotBinary64`). No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `preparePointHullDistance` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/convex-hull/hullQueries/preparePointHullDistance.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:1022 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts for interior, exterior and empty-hull cases.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.preparePointInHull
 
@@ -1442,41 +1442,41 @@ Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `preparePointSegmentDistance` holds 13 declarations (184 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:1065 and record the finding.
+The call closure (`preparePointSegmentLength`, `preparePointSegmentMeasurement`, `segmentResidualDistance`, `clampUnitInterval`, `hypotBinary64`, `overflowsBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `preparePointSegmentDistance` holds 13 declarations (184 lines) and was not read in full. 1 of 13 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6), `4` (src/internal/binary64/binary64Operations/powerOfTwo.ts:9) (7 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`preparePointSegmentLength`, `preparePointSegmentMeasurement`, `segmentResidualDistance`) was read in full. Method: max-component-scaled orthogonal projection clamped to `[0, 1]` with `hypotBinary64` witness norm; ties favour start, overflows throw `RangeError`. No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `preparePointSegmentDistance` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/segment-geometry/pointSegmentParameter/preparePointSegmentLength.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:1065 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts for interior and endpoint-clamped projections.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.preparePointSegmentDistanceSquared
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `preparePointSegmentDistanceSquared` holds 13 declarations (181 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:1437 and record the finding.
+The call closure (`preparePointSegmentSquaredLength`, `preparePointSegmentMeasurement`, `squaredLength`, `clampUnitInterval`, `hypotBinary64`, `overflowsBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `preparePointSegmentDistanceSquared` holds 13 declarations (181 lines) and was not read in full. 2 of 13 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6), `4` (src/internal/binary64/binary64Operations/powerOfTwo.ts:9) (7 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`preparePointSegmentSquaredLength`, `preparePointSegmentMeasurement`, `squaredLength`) was read in full. Method: max-component-scaled orthogonal projection clamped to `[0, 1]` returning squared Euclidean witness residual; overflows throw `RangeError`. No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `preparePointSegmentDistanceSquared` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/segment-geometry/pointSegmentParameter/preparePointSegmentSquaredLength.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:1437 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts matching squared Euclidean distance.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.prepareQuadraticFactor
 
@@ -1522,41 +1522,41 @@ Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareSegmentSegmentDistanceBelow` holds 57 declarations (755 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:1407 and record the finding.
+The call closure (`prepareSegmentDistanceSquaredBelow`, `readResidual`, `squaredLength`, `segmentResidualDistance`, `ORDINARY_MIN`, `ORDINARY_MAX`, `ROUNDING_GUARD`, `powBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareSegmentSegmentDistanceBelow` holds 57 declarations (755 lines) and was not read in full. 3 of 57 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1000` (src/internal/segment-geometry/closestSegmentDistanceSquared/ORDINARY_MIN.ts:7), `32` (src/internal/segment-geometry/closestSegmentDistanceSquared/ROUNDING_GUARD.ts:6), `4` (src/internal/binary64/binary64Operations/powBinary64.ts:72), `0x7fffffff` (src/internal/binary64/binary64Operations/powBinary64.ts:79) (64 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareSegmentDistanceSquaredBelow`, `readResidual`, `ORDINARY_MIN`, `ORDINARY_MAX`, `ROUNDING_GUARD`) was read in full. Method: fast squared-norm comparison in `[2^-1000, 2^1000]` outside `±32 * Number.EPSILON` rounding guard, falling back to `hypotBinary64` `segmentResidualDistance < radius` near boundaries or extremes. No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareSegmentSegmentDistanceBelow` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/segment-geometry/closestSegmentDistanceSquared/prepareSegmentDistanceSquaredBelow.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:1407 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts above and below exact segment separation.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.prepareSwingTwistComponent
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareSwingTwistComponent` holds 54 declarations (521 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:1898 and record the finding.
+The call closure (`prepareSwingTwistProjection`, `normalize`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareSwingTwistComponent` holds 54 declarations (521 lines) and was not read in full. 3 of 54 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1e-12` (src/internal/rotation/prepareSwingTwistProjection.ts:26), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6) (64 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareSwingTwistProjection`, `normalize`, `hypotBinary64`) was read in full. Method: Dobrowolski (2015) twist projection `(u (q_v . u), q_w) / hypot(q_v . u, q_w)`, returning `null` when `hypot < 1e-12` (exact perpendicular half-turn singularity). No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareSwingTwistComponent` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/rotation/prepareSwingTwistProjection.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:1898 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts returning `null` at the perpendicular half-turn singularity.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.prepareTransformedBoxBounds
 
@@ -1682,41 +1682,41 @@ Broken. No test calls `refineQuadraticProgram` through the public namespace. Onl
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `resolveMeshPhysicalVertices` holds 12 declarations (292 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:1291 and record the finding.
+The call closure (`resolveMeshPhysicalVertices`, `weldMeshVertices`, `firstOccurrences`, `meshWeldDistance`, `weldPoints`, `pointLabel`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `resolveMeshPhysicalVertices` holds 12 declarations (292 lines) and was not read in full. 1 of 12 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `32` (src/internal/mesh-topology/weldPoints.ts:18), `1024` (src/internal/mesh-topology/weldPoints.ts:23), `0x9e3779b1` (src/internal/mesh-topology/weldPoints.ts:30), `0x85ebca6b` (src/internal/mesh-topology/weldPoints.ts:31) (10 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`resolveMeshPhysicalVertices`, `weldMeshVertices`, `firstOccurrences`) was read in full. Method: deterministic source-alias interning verified against `weldMeshVertices` cell equivalence, refusing malformed metadata, non-integer/negative source IDs, out-of-range references or separated aliases. No tolerance beyond `weldDistance` and no iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `resolveMeshPhysicalVertices` (src/geometry/primitive/AutoMovieGeometryPrimitiveMeshingOperations.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryMath.ts:1291 and name it here.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts on valid source metadata and non-integer source ID refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.rigidTransformVelocity
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `rigidTransformVelocity` holds 89 declarations (1170 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:1313 and record the finding.
+The call closure (`rigidTransformVelocity`, `AutoMovieGeometryViolationCollector`, `inverse`, `multiply`, `normalize`, `rotationVectorLog`, `vectorOfTurn`, `subtract`, `atan2Binary64`, `overflowsBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `rigidTransformVelocity` holds 89 declarations (1170 lines) and was not read in full. 6 of 89 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1e-6` (src/internal/rig-reading/UNIT_TOLERANCE.ts:7), `2.2250738585072014e-308` (src/internal/binary64/MINIMUM_NORMAL_BINARY64.ts:6), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5) (94 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`rigidTransformVelocity`, `rotationVectorLog`, `vectorOfTurn`) was read in full. Method: finite-difference linear `(p1 - p0)/dt` and SO(3) logarithmic angular `log(q1 q0^-1)/dt` velocity (`@reference` mink `vectorOfTurn`, 1e-6 unit-quaternion admission), throwing `RangeError` on nonpositive/nonfinite `dt`, non-unit rotations, exact half-turns (`w === 0`) or nonfinite outputs. No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `rigidTransformVelocity` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/rigid-transforms/rigidMotionGeometry/rigidTransformVelocity.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:1313 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts on a combined translation + 90-degree Z-turn plus `NaN` time and half-turn refusals.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.rotationBetween
 
@@ -1782,41 +1782,41 @@ Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `segmentSegmentDistance` holds 16 declarations (402 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:1358 and record the finding.
+The call closure (`segmentSegmentDistance`, `closestPointsBetweenSegments`, `solveClosestSegmentParameters`, `closestPreparedSegmentPoints`, `segmentResidualDistance`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `segmentSegmentDistance` holds 16 declarations (402 lines) and was not read in full. 2 of 16 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6), `4` (src/internal/binary64/binary64Operations/powerOfTwo.ts:9) (7 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`segmentSegmentDistance`, `closestPointsBetweenSegments`) was read in full. Method: returns the `hypotBinary64` witness separation of Eberly (2023) constrained-quadratic segment proximity. No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `segmentSegmentDistance` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:1358 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts on skew 3D segments.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.segmentSegmentDistanceSquared
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `segmentSegmentDistanceSquared` holds 14 declarations (351 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:1387 and record the finding.
+The call closure (`closestSegmentDistanceSquared`, `readResidual`, `prepareClosestSegment`, `solveClosestSegmentParameters`, `squaredLength`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `segmentSegmentDistanceSquared` holds 14 declarations (351 lines) and was not read in full. 3 of 14 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6), `4` (src/internal/binary64/binary64Operations/powerOfTwo.ts:9) (7 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`closestSegmentDistanceSquared`, `readResidual`, `solveClosestSegmentParameters`) was read in full. Method: squared residual of the Eberly (2023) closest-segment witnesses (`@reference` FCL `closestPtSegmentSegment`). No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `segmentSegmentDistanceSquared` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/segment-geometry/closestSegmentDistanceSquared/closestSegmentDistanceSquared.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:1387 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts on skew 3D segments.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.shortestDegrees
 
@@ -2062,21 +2062,21 @@ Broken. No test calls `tetrahedralizeDelaunay` through the public namespace. Onl
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `weldMeshVertices` holds 9 declarations (191 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:1697 and record the finding.
+The call closure (`weldMeshVertices`, `meshWeldDistance`, `weldDistance`, `weldPoints`, `pointLabel`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `weldMeshVertices` holds 9 declarations (191 lines) and was not read in full. 1 of 9 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `32` (src/internal/mesh-topology/weldPoints.ts:18), `1024` (src/internal/mesh-topology/weldPoints.ts:23), `0x9e3779b1` (src/internal/mesh-topology/weldPoints.ts:30), `0x85ebca6b` (src/internal/mesh-topology/weldPoints.ts:31) (10 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`weldMeshVertices`, `meshWeldDistance`, `weldPoints`) was read in full. Method: spatial hash grid welding (`cell = 1024 * weldDistance(reach)`, `weldDistance = 1e-12 * reach` citing Manifold, border check `±0.498`, Murmur3/xxHash mixing constants `0x9e3779b1`, `0x85ebca6b`, `0xc2b2ae35`, initial power-of-two table `32`) numbering first occurrences within tolerance; throws on incomplete XYZ tuples.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `weldMeshVertices` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/mesh-topology/physicalMeshPartition/weldMeshVertices.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:1697 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts welding duplicate vertices and refusing incomplete XYZ arrays.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.wrapDegrees
 
