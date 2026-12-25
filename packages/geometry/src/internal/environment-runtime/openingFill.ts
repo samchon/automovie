@@ -1,7 +1,5 @@
 import type {
   IAutoMovieEnvironmentOpeningFill,
-  IAutoMovieMovablePanel,
-  IAutoMovieOpeningOperation,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -15,6 +13,7 @@ import { scale, subtract } from "../vectors/vector3";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
+import type { IOpeningLeaf } from "./IOpeningLeaf";
 import { carrierEdge } from "./carrierEdge";
 import { leafCovers } from "./leafCovers";
 import { openPassage } from "./openPassage";
@@ -31,23 +30,13 @@ import { openPassage } from "./openPassage";
  * @param posed The model as it stands there, whose joints have followed each other.
  */
 export function openingFill(
-  builder: IEnvironmentBuilder, entry: string, name: string, fill: IAutoMovieEnvironmentOpeningFill,
+  builder: IEnvironmentBuilder, entry: string, fill: IAutoMovieEnvironmentOpeningFill,
   at: readonly (string | number)[], posed?: (model: IEnvironmentInput.IModel) => IEnvironmentInput.IModel | undefined,
 ): {
   width: number; height: number; clear: IAutoMovieVector3 | null;
-  model?: IEnvironmentInput.IModel; operation?: IAutoMovieOpeningOperation;
-  /** The least corner of each leaf, in the frame of the model. */
-  origins: Map<string, IAutoMovieVector3>;
-  /** The leaf that carries a leaf, for those that hang from another. */
-  parents: Map<string, string>;
-  /** The leaf that carries a part. */
-  members: Map<string, string>;
-  passage: IAutoMovieVector3 | null;
+  model?: IEnvironmentInput.IModel; leaves: IOpeningLeaf[]; passage: IAutoMovieVector3 | null;
 } {
   type Joint = IEnvironmentInput.IModel["joints"][number];
-  const origins: Map<string, IAutoMovieVector3> = new Map();
-  const parents: Map<string, string> = new Map();
-  const members: Map<string, string> = new Map();
   if (fill.type === "void") {
     const clear: IAutoMovieVector3 = { x: fill.width, y: fill.height, z: 0 };
     return {
@@ -55,9 +44,7 @@ export function openingFill(
       height: fill.height,
       clear,
       passage: clear,
-      origins,
-      parents,
-      members,
+      leaves: [],
     };
   }
   const model = builder.lookup(entry, fill.model);
@@ -91,13 +78,12 @@ export function openingFill(
     else selected.add(joint.id);
   }
   if (named.size) tell("Missing panel joint");
-  const elementOf = (id: string): string => selected.size === 1
-    ? name
-    : name + "/" + id;
+  /** The joint of the leaf that carries a part. */
+  const members: Map<string, string> = new Map();
   for (const joint of model.joints) {
     const leaf: Joint | undefined = leafOf(joint);
     if (leaf)
-      for (const part of joint.parts) members.set(part, elementOf(leaf.id));
+      for (const part of joint.parts) members.set(part, leaf.id);
   }
   const bounds = restExtent(model.scene.parts.filter((p) => !members.has(p.id)));
   const width: number = bounds.max.x - bounds.min.x;
@@ -109,9 +95,8 @@ export function openingFill(
     ? { x: aperture.width, y: aperture.height, z: aperture.frame.position.x }
     : null;
   if (!selected.size)
-    return { width, height, clear, model, origins, parents, members, passage: clear };
-  const panels: IAutoMovieMovablePanel[] = [];
-  const opened: { panel: string; value: number }[] = [];
+    return { width, height, clear, model, leaves: [], passage: clear };
+  const leaves: IOpeningLeaf[] = [];
   const covers: ReturnType<typeof leafCovers> = [];
   const closed: ReturnType<typeof leafCovers> = [];
   const values: Map<string, number> = new Map();
@@ -126,61 +111,37 @@ export function openingFill(
       : value - 360 * Math.round(value / 360);
     const asked: number | undefined = state?.[joint.id]?.[0] ??
       fill.values?.[joint.id];
-    const value: number = stop(asked ?? 0);
-    values.set(joint.id, value);
-    const element: string = elementOf(joint.id);
-    const own = model.scene.parts.filter((part) => members.get(part.id) === element);
+    values.set(joint.id, stop(asked ?? 0));
+    const own = model.scene.parts.filter((part) => members.get(part.id) === joint.id);
     const carried = riding(joint);
     const leaf = restExtent(own.length ? own : model.scene.parts.filter((part) => carried.includes(part.id)));
     const { axis, translation } = hinge(joint);
     const origin = { ...leaf.min, z: (leaf.min.z + leaf.max.z) / 2 };
-    const pivot = subtract(translation, origin);
-    const factor: number = channel.unit === "deg" ? Math.PI / 180 : 1;
-    const range = { min: low * factor, max: high * factor, axis };
-    origins.set(element, origin);
     const carrier: Joint | undefined = above(joint) && leafOf(above(joint)!);
-    if (carrier) parents.set(element, elementOf(carrier.id));
-    panels.push({
+    leaves.push({
       id: joint.id,
-      element,
+      carrier: carrier?.id ?? null,
+      origin,
       width: leaf.max.x - leaf.min.x,
       height: leaf.max.y - leaf.min.y,
-      motion: channel.unit === "deg"
-        ? { ...range, kind: "revolute", pivot }
-        : { ...range, kind: "prismatic" },
-    });
-    opened.push({
-      panel: joint.id,
-      value: (fill.values?.[joint.id] === undefined && !value ? Math.abs(low) > Math.abs(high) ? low : high : value) * factor,
+      range: [low, high],
+      axis,
+      pivot: channel.unit === "deg" ? subtract(translation, origin) : null,
     });
   }
   if (clear) for (const id of selected) {
-    const parts = model.scene.parts.filter((part) => members.get(part.id) === elementOf(id));
+    const parts = model.scene.parts.filter((part) => members.get(part.id) === id);
     if (!parts.length) continue;
     covers.push(...leafCovers(parts, moved(joints.get(id)!)));
     closed.push(...leafCovers(parts, identity()));
   }
 
-  const operation: IAutoMovieOpeningOperation = {
-    panels,
-    hardware: [],
-    state: [...values.values()].some((v) => v !== 0)
-      ? "open"
-      : "closed",
-    states: [
-      { id: "closed", panels: opened.map(({ panel }) => ({ panel, value: 0 })) },
-      { id: "open", panels: opened },
-    ],
-  };
   return {
     width,
     height,
     clear,
     model,
-    origins,
-    parents,
-    members,
-    operation,
+    leaves,
     passage: clear && openPassage(clear, covers, closed),
   };
 
