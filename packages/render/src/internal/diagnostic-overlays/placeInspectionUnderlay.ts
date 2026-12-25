@@ -1,13 +1,13 @@
 import type { IAutoMovieInspectionUnderlay } from "@automovie/interface";
 
-import type { IInspectionUnderlayPlacement } from "./IInspectionUnderlayPlacement";
 import type { IInspectionUnderlaySize } from "./IInspectionUnderlaySize";
+import type { IPlacedInspectionUnderlay } from "./IPlacedInspectionUnderlay";
 import { formatInspectionFour } from "./formatInspectionFour";
 import { wrapInspectionAngle } from "./wrapInspectionAngle";
 
 /**
  * Place a reference image on the floor from its underlay and the texture's
- * pixel size, in closed form, or throw for a placement that would misread it.
+ * pixel size, in closed form.
  *
  * Both forms give a similarity of the top view, x to the right and z down,
  * which keeps the image's handedness, so it is never mirrored:
@@ -21,37 +21,42 @@ import { wrapInspectionAngle } from "./wrapInspectionAngle";
  *   `H + b` pixels with `|a|, |b| <= 1/2`. A rectangle `X` by `Z` metres has
  *   that shape for some `a` and `b` exactly when
  *   `|W Z - H X| = |b X - a Z| <= (X + Z) / 2`. Any other rectangle would
- *   stretch the image by more than rounding explains and throws, naming both
- *   sizes, the depth that fits and the pin form. Its scale is the rectangle's
+ *   stretch the image by more than rounding explains, so the image keeps its shape
+ *   at the rectangle's width about its centre. Its scale is the rectangle's
  *   width over the image's.
  *
- * It also throws for a texture with no pixel size yet, whose image is missing.
+ * A texture without pixels, whose image is missing, is not laid.
  */
 export function placeInspectionUnderlay(
   underlay: IAutoMovieInspectionUnderlay,
   size: IInspectionUnderlaySize,
-): IInspectionUnderlayPlacement {
+): IPlacedInspectionUnderlay {
   const { width, height }: IInspectionUnderlaySize = size;
   if (width <= 0 || height <= 0)
-    throw new Error(
-      `Inspection underlay "${underlay.name}" has a texture of ${width} x ${height} pixels; a reference image needs its pixels loaded before it is laid`,
-    );
+    return {
+      placement: null,
+      problem: `The underlay "${underlay.name}" is not laid, because its image has ${width} by ${height} pixels.`,
+    };
   if (underlay.kind === "corners") {
     const across: number = underlay.max.x - underlay.min.x;
     const deep: number = underlay.max.z - underlay.min.z;
-    if (Math.abs(width * deep - height * across) > (across + deep) / 2)
-      throw new Error(
-        `Inspection underlay "${underlay.name}" spans a ${across} by ${deep} m rectangle, width over depth ${formatInspectionFour(across / deep)}, over an image of ${width} by ${height} pixels, width over height ${formatInspectionFour(width / height)}; they differ by more than half a pixel of rounding on each side, which stretches the image. A depth of ${formatInspectionFour((across * height) / width)} m keeps its shape at this width. Or place it by two pins instead, as name@pin=u0,v0,x0,z0@pin=u1,v1,x1,z1`,
-      );
+    const fits: boolean =
+      Math.abs(width * deep - height * across) <= (across + deep) / 2;
+    const depth: number = fits ? deep : (across * height) / width;
     return {
-      width: across,
-      depth: deep,
-      centre: {
-        x: (underlay.min.x + underlay.max.x) / 2,
-        z: (underlay.min.z + underlay.max.z) / 2,
+      placement: {
+        width: across,
+        depth,
+        centre: {
+          x: (underlay.min.x + underlay.max.x) / 2,
+          z: (underlay.min.z + underlay.max.z) / 2,
+        },
+        turn: 0,
+        metresPerPixel: across / width,
       },
-      turn: 0,
-      metresPerPixel: across / width,
+      problem: fits
+        ? null
+        : `The underlay "${underlay.name}" is laid ${formatInspectionFour(depth)} m deep instead of ${deep} m, because an image of ${width} by ${height} pixels keeps its shape so at ${across} m of width.`,
     };
   }
 
@@ -73,13 +78,16 @@ export function placeInspectionUnderlay(
   const cos: number = Math.cos(turn);
   const sin: number = Math.sin(turn);
   return {
-    width: width * scale,
-    depth: height * scale,
-    centre: {
-      x: first.floor.x + cx * cos - cz * sin,
-      z: first.floor.z + cx * sin + cz * cos,
+    placement: {
+      width: width * scale,
+      depth: height * scale,
+      centre: {
+        x: first.floor.x + cx * cos - cz * sin,
+        z: first.floor.z + cx * sin + cz * cos,
+      },
+      turn,
+      metresPerPixel: scale,
     },
-    turn,
-    metresPerPixel: scale,
+    problem: null,
   };
 }

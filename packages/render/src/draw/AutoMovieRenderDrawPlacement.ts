@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieConstraintError,
   IAutoMovieDrawCall,
   IAutoMovieInspectionRequest,
   IAutoMovieInspectionTrail,
@@ -100,11 +101,15 @@ export class AutoMovieRenderDrawPlacement {
     );
   }
 
-  /** The framing box of a fitted view over the call's seconds. */
+  /**
+   * The framing box of a fitted view over the call's seconds. A focus that frames
+   * nothing is told to `onFindings`, and the box holds all that is drawn.
+   */
   public frame(
     call: IAutoMovieDrawCall,
     view: IAutoMovieInspectionViewNamed,
+    onFindings?: (findings: readonly IAutoMovieConstraintError[]) => void,
   ): Promise<IAutoMovieRenderViewerSubjectBounds | null> {
-    return frameDrawPlacement(this.placement_, call, view);
+    return frameDrawPlacement(this.placement_, call, view, onFindings);
   }
 }

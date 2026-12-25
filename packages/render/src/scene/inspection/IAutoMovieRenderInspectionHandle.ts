@@ -80,12 +80,9 @@ export interface IAutoMovieRenderInspectionHandle {
 
   /**
    * The world-space box of what the inspection leaves drawn now, marks
-   * included, or null when nothing is; or, given a view's focus, the box of the
-   * drawn objects and marks its pattern matches or of the drawn flagged marks.
-   * A view is framed on it.
-   *
-   * A focus that frames nothing throws, the flagged focus saying no mark is
-   * flagged.
+   * included; or, given a view's focus, the box of the drawn objects and marks
+   * its pattern matches or of the drawn flagged marks. Null when nothing of it is
+   * drawn. A view is framed on it.
    */
   bounds: (
     focus?: IAutoMovieInspectionFocus | null,

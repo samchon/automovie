@@ -12,6 +12,7 @@ import type { IAutoMovieRenderTrailChannel } from "../../draw/IAutoMovieRenderTr
 import { prepareCameraCopy } from "../camera-inspection/prepareCameraCopy";
 import type { IStatelessCompilerFilm } from "../compiler-services/IStatelessCompilerFilm";
 import { statelessFilm } from "../compiler-services/statelessFilm";
+import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { sampleInspectionTrails } from "../diagnostic-overlays/sampleInspectionTrails";
 import { planInspectionTrailTimes } from "../inspection-identity/planInspectionTrailTimes";
 import { placePlannedLayer } from "./placePlannedLayer";
@@ -45,6 +46,7 @@ export async function samplePlayedTrails(
   current?: () => boolean,
 ): Promise<IAutoMovieInspectionTrail[]> {
   if (request.trail.length === 0 || current?.() === false) return [];
+  clearDrawFaults(scene.scene, "trail-channel");
   const times: number[] = planInspectionTrailTimes({
     request,
     seconds,
@@ -58,7 +60,11 @@ export async function samplePlayedTrails(
     let channels: readonly IAutoMovieRenderTrailChannel[] | undefined =
       registered.get(path);
     if (channels === undefined) {
-      channels = selectTrailChannels(source?.channels ?? [], path);
+      channels = selectTrailChannels(
+        scene.scene,
+        source?.channels ?? [],
+        path,
+      );
       registered.set(path, channels);
     }
     return channels;

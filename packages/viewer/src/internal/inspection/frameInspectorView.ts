@@ -70,16 +70,12 @@ function ownersOf(inspection: IInspectorLive["inspection"]): IBounds[] {
     for (const path of paths) owners.add(path);
   }
   return [...owners].flatMap((path: string): IBounds[] => {
-    try {
-      const box: IBounds | null = inspection.bounds({
-        type: "pattern",
-        pattern: AutoMovieRenderInspectionPath.select(path, true),
-      });
-      return box === null ? [] : [box];
-    } catch {
-      // An owner with nothing drawn has no size to give.
-      return [];
-    }
+    // An owner with nothing drawn has no size to give.
+    const box: IBounds | null = inspection.bounds({
+      type: "pattern",
+      pattern: AutoMovieRenderInspectionPath.select(path, true),
+    });
+    return box === null ? [] : [box];
   });
 }
 

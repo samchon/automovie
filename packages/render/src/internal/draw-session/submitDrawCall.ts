@@ -106,9 +106,12 @@ export async function submitDrawCall(
   const fitted: boolean =
     view.type === "named" &&
     (view.from === "viewpoint" || scene.views?.[view.name] === undefined);
+  let viewFindings: readonly IAutoMovieConstraintError[] = [];
   const bounds: IAutoMovieRenderViewerSubjectBounds | null =
     fitted && view.type === "named"
-      ? await frameDrawPlacement(placement, call, view)
+      ? await frameDrawPlacement(placement, call, view, (findings): void => {
+          viewFindings = findings;
+        })
       : null;
   fitCameraAspect(scene.camera, call.width / call.height);
   function resolveAt(
@@ -258,7 +261,8 @@ export async function submitDrawCall(
     picture.filler !== undefined,
   );
   diagnostics = appendInspectionMarkFindings(
-    diagnostics, placement.name, { filmTime: call.seconds }, markFindings,
+    diagnostics, placement.name, { filmTime: call.seconds },
+    [...viewFindings, ...markFindings],
   );
 
   // 5. Draw through the resolved camera at the drawn raster.

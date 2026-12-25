@@ -10,6 +10,7 @@ import {
   AutoMovieRenderInspection,
   type IAutoMovieRenderDrawScene,
 } from "../../index";
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { InspectionScene } from "../test/render/InspectionScene";
 import { createRecordedFilmSubject } from "../test/render/createRecordedFilmSubject";
 
@@ -319,8 +320,9 @@ test("records the played clock and what the owners read of the placed object", a
   // A thing nobody registered anything for still has its clock and projection.
   assert.deepEqual(earlier.map(({ channels }) => channels), [[], []]);
   assert.deepEqual(earlier.flatMap(({ samples }) => samples), sampled);
-  await assert.rejects(
-    AutoMovieRenderDraw.samplePlayedTrails(
+  const faults = (): string[] =>
+    readDrawFaults(subject.scene).map(({ message }): string => message);
+  await AutoMovieRenderDraw.samplePlayedTrails(
       "two shots",
       {
         ...subject,
@@ -330,11 +332,9 @@ test("records the played clock and what the owners read of the placed object", a
       },
       request,
       2,
-    ),
-    /"phase" of "hero" is registered by the cycle and by the cycle/u,
   );
-  await assert.rejects(
-    AutoMovieRenderDraw.samplePlayedTrails(
+  assert.match(faults().join(), /^The trail channel "phase" of "hero" is registered by the cycle and by the cycle[^"]*$/u);
+  await AutoMovieRenderDraw.samplePlayedTrails(
       "two shots",
       {
         ...subject,
@@ -345,9 +345,8 @@ test("records the played clock and what the owners read of the placed object", a
       },
       request,
       2,
-    ),
-    /"support" of "hero" is registered by the cycle and by the bound support/u,
   );
+  assert.match(faults().join(), /^The trail channel "support" of "hero" is registered by the cycle and by the bound support[^"]*$/u);
   await checkAuthoredBoundaries();
 });
 

@@ -1,11 +1,12 @@
 import type {
   IAutoMovieAnalysisMetric,
-  IAutoMovieAnalysisRun,
   IAutoMovieAnalysisSample,
 } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderAnalysisOverlayObject } from "../../scene/inspection/IAutoMovieRenderAnalysisOverlayObject";
+import type { IDrawFault } from "../draw-faults/IDrawFault";
+import { setDrawFault } from "../draw-faults/setDrawFault";
 import { analysisRampColor } from "../render-modes/analysisRampColor";
 import { markSceneHelper } from "../render-modes/markSceneHelper";
 import type { IBuildAnalysisOverlayObjectColor } from "./IBuildAnalysisOverlayObjectColor";
@@ -16,62 +17,67 @@ import type { IBuildAnalysisOverlayObjectPropsDomain } from "./IBuildAnalysisOve
  * Draw one solved analysis metric as a field of coloured points.
  *
  * The points are the run's recorded samples of the metric; no measurement is
- * recomputed, so a run without a drawable field is refused rather than drawn.
+ * recomputed, so a run without samples of it gives a field without points, with a
+ * fault on the object that says why.
  * The ramp spans the drawn samples unless the caller pins a domain, so two
  * instants of one study can share one scale. A field whose values are all
  * equal is drawn at the middle of the ramp. A point keeps its size in pixels at
- * every distance unless the caller states one in metres.
+ * every distance unless the caller states one in metres. A size that is not above
+ * zero and a domain that ends below its start are left out, each with a fault.
  *
  * @param props The run, the metric key, and the optional point size, ramp
  *   domain and borrowed material.
  * @returns The point field, its sample count and range, and a release that
  *   keeps a borrowed material.
- * @throws For a run that is not a success, with its reason; a metric the run
- *   does not carry; a metric without a value, with its gap reason; a metric
- *   without spatial samples; a point size at or below zero; and a domain whose
- *   maximum is below its minimum.
  */
 export function buildAnalysisOverlay(
   props: IBuildAnalysisOverlayObjectProps,
 ): IAutoMovieRenderAnalysisOverlayObject {
-  const run: IAutoMovieAnalysisRun = props.run;
-  if (!run.outcome.success)
-    throw new Error(
-      `analysis run "${run.id}" is "${run.outcome.type}", so it has no field to draw: ${run.outcome.reason}`,
-    );
-  const metric: IAutoMovieAnalysisMetric | undefined = run.outcome.metrics.find(
-    (entry: IAutoMovieAnalysisMetric): boolean => entry.key === props.metric,
-  );
-  if (metric === undefined)
-    throw new Error(
-      `analysis run "${run.id}" carries no metric "${props.metric}" to draw`,
-    );
-  if (metric.value === null)
-    throw new Error(
-      `analysis run "${run.id}" produced no value for "${props.metric}", so it has no field to draw: ${metric.gap!.reason}`,
-    );
-  const samples: IAutoMovieAnalysisSample[] = run.outcome.samples.filter(
-    (sample: IAutoMovieAnalysisSample): boolean => sample.key === props.metric,
-  );
+  const { run }: IBuildAnalysisOverlayObjectProps = props;
+  const faults: IDrawFault[] = [];
+  const metric: IAutoMovieAnalysisMetric | undefined = run.outcome.success
+    ? run.outcome.metrics.find(
+        (entry: IAutoMovieAnalysisMetric): boolean => entry.key === props.metric,
+      )
+    : undefined;
+  const samples: IAutoMovieAnalysisSample[] = run.outcome.success
+    ? run.outcome.samples.filter(
+        (sample: IAutoMovieAnalysisSample): boolean => sample.key === props.metric,
+      )
+    : [];
   if (samples.length === 0)
-    throw new Error(
-      `analysis run "${run.id}" measured "${props.metric}" but recorded no spatial samples of it, so there is no field to draw`,
-    );
-  const size: number = props.size ?? DEFAULT_POINT_PIXELS;
-  if (size <= 0)
-    throw new Error(
-      `an analysis overlay point size must be above zero, but was ${size}`,
-    );
+    faults.push({
+      code: "analysis-without-field",
+      message: `The analysis "${run.id}" has no field of "${props.metric}" to draw: ${
+        !run.outcome.success
+          ? run.outcome.reason
+          : metric === undefined
+            ? "it does not carry this metric"
+            : (metric.gap?.reason ?? "it recorded no spatial sample")
+      }`,
+    });
+  const sized: boolean = props.size !== undefined && props.size > 0;
+  if (props.size !== undefined && !sized)
+    faults.push({
+      code: "analysis-point-size",
+      message: `The points of the analysis "${run.id}" are ${DEFAULT_POINT_PIXELS} pixels wide instead of ${props.size} m.`,
+    });
+  const size: number = sized ? props.size! : DEFAULT_POINT_PIXELS;
 
-  const values: number[] = samples.map(
-    (sample: IAutoMovieAnalysisSample): number => sample.value,
-  );
-  const min: number = props.domain?.min ?? Math.min(...values);
-  const max: number = props.domain?.max ?? Math.max(...values);
-  if (max < min)
-    throw new Error(
-      `an analysis overlay ramp domain must be a range with max at or above min, but was [${min}, ${max}]`,
-    );
+  let min: number = samples.length === 0 ? 0 : Infinity;
+  let max: number = samples.length === 0 ? 0 : -Infinity;
+  for (const { value } of samples) {
+    min = Math.min(min, value);
+    max = Math.max(max, value);
+  }
+  const { domain }: IBuildAnalysisOverlayObjectProps = props;
+  if (domain !== undefined && domain.max >= domain.min)
+    ({ min, max } = domain);
+  else if (domain !== undefined)
+    faults.push({
+      code: "analysis-domain",
+      message: `The colours of the analysis "${run.id}" span its samples from ${min} to ${max}, because the domain from ${domain.min} to ${domain.max} ends below its start.`,
+    });
   const span: number = max - min;
 
   const positions: Float32Array<ArrayBuffer> = new Float32Array(
@@ -108,7 +114,7 @@ export function buildAnalysisOverlay(
     new THREE.PointsMaterial({
       size,
       vertexColors: true,
-      sizeAttenuation: props.size !== undefined,
+      sizeAttenuation: sized,
     });
   const object: THREE.Points<
     THREE.BufferGeometry<
@@ -118,14 +124,15 @@ export function buildAnalysisOverlay(
     THREE.PointsMaterial,
     THREE.Object3DEventMap
   > = new THREE.Points(geometry, material);
+  for (const fault of faults) setDrawFault(object, fault);
   markSceneHelper(object);
   object.name = `analysis:${run.id}:${props.metric}`;
   object.userData.autoMovieAnalysis = {
     run: run.id,
     domain: run.domain,
-    metric: metric.key,
-    unit: metric.unit,
-    status: metric.status,
+    metric: props.metric,
+    unit: metric?.unit ?? null,
+    status: metric?.status ?? null,
     min,
     max,
     digest: run.digest,

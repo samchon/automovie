@@ -28,11 +28,12 @@ export function readMotionTrailSample(
   const compatibleRemount = continuity?.compatibleRemount;
   const support: ITrailSupport | undefined =
     binding === undefined ? undefined : observeSupport(subject.scene, binding);
-  // An owner's channel with the id of a support's is refused like any other two.
+  // An owner's channel goes before a support's of the same id.
   const read: readonly IAutoMovieRenderTrailChannel[] =
     support === undefined
       ? channels
       : selectTrailChannels(
+          subject.scene,
           [...channels, ...listSupportChannels(query.path, support)],
           query.path,
         );

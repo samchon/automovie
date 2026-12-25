@@ -29,6 +29,8 @@ describe("resolveInspectorCamera", (): void => {
     copy: THREE.Camera;
     focuses: (IAutoMovieInspectionFocus | null | undefined)[];
     delivery: THREE.PerspectiveCamera;
+    /** What the view told of its focus. */
+    unframed: string[];
   }
 
   /**
@@ -41,6 +43,7 @@ describe("resolveInspectorCamera", (): void => {
     aspect: number,
     views?: Readonly<Record<string, (seconds: number) => IAutoMovieRenderDrawView>>,
     scale: number = 1,
+    unfocused: boolean = false,
   ): IResolved {
     const delivery: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(50, aspect);
     const resolved: THREE.PerspectiveCamera = new THREE.PerspectiveCamera();
@@ -48,6 +51,7 @@ describe("resolveInspectorCamera", (): void => {
     resolved.updateMatrixWorld();
     const asked: AutoMovieRenderInspectionCamera.IResolveViewProps[] = [];
     const focuses: (IAutoMovieInspectionFocus | null | undefined)[] = [];
+    const unframed: string[] = [];
     const { camera }: { camera: THREE.Camera } = resolveInspectorCamera({
       resolveView: (
         props: AutoMovieRenderInspectionCamera.IResolveViewProps,
@@ -81,12 +85,13 @@ describe("resolveInspectorCamera", (): void => {
           focus?: IAutoMovieInspectionFocus | null,
         ): IAutoMovieRenderViewerSubjectBounds | null => {
           focuses.push(focus);
-          return BOUNDS;
+          return unfocused && focus ? null : BOUNDS;
         },
       },
       seconds: 1.5,
+      unframed: ({ reason }): void => void unframed.push(reason),
     });
-    return { camera, resolved, asked, copy: asked[0]!.camera, focuses, delivery };
+    return { camera, resolved, asked, copy: asked[0]!.camera, focuses, delivery, unframed };
   }
 
   test("gives a stand-in of the delivery camera the raster's aspect, and the delivery camera nothing", (): void => {
@@ -129,6 +134,14 @@ describe("resolveInspectorCamera", (): void => {
         height: 320,
       },
     ]);
+  });
+
+  test("frames all that is drawn when the focus frames nothing, and tells it", (): void => {
+    const missed: IResolved = resolve("front@focus=nobody", 2, undefined, 1, true);
+    assert.deepEqual(missed.asked[0]?.bounds, BOUNDS);
+    assert.equal(missed.unframed.length, 1);
+    assert.match(missed.unframed[0]!, /"front@focus=nobody" matches nothing drawn/u);
+    assert.deepEqual(resolve("front@focus=hero", 2).unframed, []);
   });
 
   test("asks no bounds for a placed view and passes the subject's own views", (): void => {

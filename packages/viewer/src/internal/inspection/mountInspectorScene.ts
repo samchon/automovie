@@ -812,24 +812,26 @@ export function mountInspectorScene(
           now.dirty = true;
         }
       }
-      const diagnostics: IAutoMovieInspectionDiagnostics | undefined =
-        AutoMovieRenderDraw.reportMarkFindings(
-          authoredDiagnostics,
-          props.name,
-          { filmTime: snapshot.seconds },
-          markFindings,
-        );
-
       // The pictures of one view share its camera.
       const viewed: Map<string, IViewed> = new Map();
+      const viewFindings: IAutoMovieConstraintError[] = [];
       for (const cell of cells)
         if (!viewed.has(cell.view))
           attempt(now, cell, (): void => {
             viewed.set(
               cell.view,
-              viewCamera(now, snapshot.seconds, cell, "shown"),
+              viewCamera(now, snapshot.seconds, cell, "shown", (finding): void => {
+                viewFindings.push(finding);
+              }),
             );
           });
+      const diagnostics: IAutoMovieInspectionDiagnostics | undefined =
+        AutoMovieRenderDraw.reportMarkFindings(
+          authoredDiagnostics,
+          props.name,
+          { filmTime: snapshot.seconds },
+          [...viewFindings, ...markFindings],
+        );
       const cameras: readonly THREE.Camera[] = [...viewed.values()].map(
         ({ camera }: IViewed): THREE.Camera => camera,
       );
@@ -997,6 +999,7 @@ export function mountInspectorScene(
     seconds: number,
     cell: Pick<IInspectorCell, "view" | "order">,
     purpose: "shown" | "held",
+    unframed?: (finding: IAutoMovieConstraintError) => void,
   ): IViewed {
     function open(): (typeof now.cameras)[number]["shown"] {
       return {
@@ -1011,6 +1014,7 @@ export function mountInspectorScene(
       text: cell.view,
       inspection: now.inspection,
       seconds,
+      ...(unframed === undefined ? {} : { unframed }),
     });
   }
 

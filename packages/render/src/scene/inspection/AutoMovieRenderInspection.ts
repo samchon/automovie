@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieConstraintError,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionDroppedLabel,
   IAutoMovieInspectionFocus,
@@ -26,6 +27,7 @@ import { applyInspectionSection } from "../../internal/inspection-identity/apply
 import { applyInspectionShade } from "../../internal/inspection-identity/applyInspectionShade";
 import { applyRenderInspection } from "../../internal/inspection-identity/applyRenderInspection";
 import { describeDroppedInspectionLabel } from "../../internal/inspection-identity/describeDroppedInspectionLabel";
+import { describeMissedFocus as describeMissedFocusImplementation } from "../../internal/inspection-identity/describeMissedFocus";
 import { focusRenderInspection } from "../../internal/inspection-identity/focusRenderInspection";
 import { markInspectionTrails } from "../../internal/inspection-identity/markInspectionTrails";
 import { observePlacedScene as observePlacedSceneImplementation } from "../../internal/inspection-identity/observePlacedScene";
@@ -174,12 +176,16 @@ export namespace AutoMovieRenderInspection {
   /**
    * Measure one world box for the focused paths or flagged marks.
    *
-   * Refuse a pattern with no drawn match or flagged focus without a flagged mark.
+   * Null when the pattern has no drawn match, or no mark is flagged.
    */
   export function focus(
     props: AutoMovieRenderInspection.IFocusProps,
-  ): IAutoMovieRenderViewerSubjectBounds {
+  ): IAutoMovieRenderViewerSubjectBounds | null {
     return focusRenderInspection(props);
+  }
+  /** Tell that a view with a focus on nothing frames all that is drawn. */
+  export function describeMissedFocus(view: string): IAutoMovieConstraintError {
+    return describeMissedFocusImplementation(view);
   }
   /** Operations for production policy active on a placed scene. */
   /** Named inputs for checking collisions between consecutive placed frames. */

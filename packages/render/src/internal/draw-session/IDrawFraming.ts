@@ -1,4 +1,7 @@
-import type { IAutoMovieInspectionRequest } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieInspectionRequest,
+} from "@automovie/interface";
 
 import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/viewer/IAutoMovieRenderViewerSubjectBounds";
 
@@ -18,4 +21,7 @@ export interface IDrawFraming {
 
   /** The union of what the inspection leaves drawn, or null for nothing. */
   bounds: IAutoMovieRenderViewerSubjectBounds | null;
+
+  /** That the focus of the view framed nothing, if it did. */
+  findings: readonly IAutoMovieConstraintError[];
 }

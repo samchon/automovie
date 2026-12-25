@@ -26,6 +26,7 @@ import type { IBuildInspectionMarksOptions } from "../diagnostic-overlays/IBuild
 import type { IInspectionGridPlane } from "../diagnostic-overlays/IInspectionGridPlane";
 import type { IInspectionUnderlay } from "../diagnostic-overlays/IInspectionUnderlay";
 import type { IInspectionUnderlayPlacement } from "../diagnostic-overlays/IInspectionUnderlayPlacement";
+import type { IPlacedInspectionUnderlay } from "../diagnostic-overlays/IPlacedInspectionUnderlay";
 import { buildInspectionMarks } from "../diagnostic-overlays/buildInspectionMarks";
 import { chooseInspectionMarks } from "../diagnostic-overlays/chooseInspectionMarks";
 import { colorInspectionObjects } from "../diagnostic-overlays/colorInspectionObjects";
@@ -127,9 +128,9 @@ import { underlayLegend } from "./underlayLegend";
  *    metres per pixel and its turn in closed form from the texture's pixel
  *    size, with the first pin's pixel on its floor point; corners lay it
  *    unturned. The legend lists it with the resolved metres per pixel and
- *    turn. A name the references lack, a texture without pixels, and a corner
- *    rectangle whose shape is not the image's to half a pixel on each side
- *    throw before anything changes.
+ *    turn. An image that the references lack or that has no pixels is not laid,
+ *    and one whose shape is not the corner rectangle's to half a pixel on each side
+ *    keeps its shape at the rectangle's width. The legend tells both.
  * 7. **Section.** With `section`, the plane is given to every material in the
  *    scene, marks included. It cuts three.js's built-in materials, the guide
  *    passes and inspection shades, and the marks. A film's own shader
@@ -228,23 +229,25 @@ export function applyRenderInspection(
     return hiddenAt(path, identify(path));
   }
 
-  // The underlay's image must exist, and its placement hold, before anything
-  // is measured or changed.
+  // An underlay that cannot be laid as asked is laid as near as it can be, and told in the legend.
   const underlayTexture: THREE.Texture | null =
     request.underlay === null
       ? null
       : (props.references?.[request.underlay.name] ?? null);
-  if (request.underlay !== null && underlayTexture === null)
-    throw new Error(
-      `Inspection underlay "${request.underlay.name}" names no reference image of the subject; the references available are ${Object.keys(props.references ?? {}).join(", ") || "none"}`,
-    );
+  const underlay: IPlacedInspectionUnderlay =
+    request.underlay === null
+      ? { placement: null, problem: null }
+      : underlayTexture === null
+        ? {
+            placement: null,
+            problem: `The underlay "${request.underlay.name}" is not laid, because the subject has no reference image of this name; it has ${Object.keys(props.references ?? {}).join(", ") || "none"}.`,
+          }
+        : placeInspectionUnderlay(request.underlay, {
+            width: underlayTexture.width,
+            height: underlayTexture.height,
+          });
   const underlayPlacement: IInspectionUnderlayPlacement | null =
-    request.underlay === null || underlayTexture === null
-      ? null
-      : placeInspectionUnderlay(request.underlay, {
-          width: underlayTexture.width,
-          height: underlayTexture.height,
-        });
+    underlay.placement;
 
   // Measured marks on every drawn, visible mesh the request does not hide, and
   // the floor grid, read before any state changes.
@@ -644,6 +647,7 @@ export function applyRenderInspection(
           : [],
         surfaces,
         underlayLegend(request, underlayPlacement),
+        legendUndrawn(underlay.problem ?? "", underlay.problem === null ? 0 : 1),
         legendUndrawn("marks not drawn", countUndrawn()),
         legendUndrawn(`surfaces that keep the ${request.shade} shade`, uncoloured),
       ])) legend.push(entry);
