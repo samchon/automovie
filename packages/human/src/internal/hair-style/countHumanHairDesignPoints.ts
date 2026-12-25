@@ -10,8 +10,9 @@ import { HUMAN_HAIR_WAVE } from "./HUMAN_HAIR_WAVE";
 /**
  * Points that every hair of a style needs.
  *
- * Hair takes one for each 14 mm, a coil seven a turn, a wide curl nine and a
- * rope eight a pitch, up to `MOST`.
+ * Hair takes one for each 14 mm, a coil seven a turn and a rope eight a pitch, up to
+ * `MOST`. A wide curl takes twelve, for its corners are seen one by one at the outline: a
+ * chord over 30 degrees leaves the circle by a thirtieth of its radius.
  *
  * @param design Style.
  * @param length Length that its shares refer to, metres.
@@ -32,7 +33,7 @@ export function countHumanHairDesignPoints(
   );
   if (helix !== null)
     count =
-      Math.max(count, (helix.pitch > HUMAN_HAIR_WAVE ? 9 : 7) * longest / Math.hypot(helix.pitch, 2 * Math.PI * helix.radius));
+      Math.max(count, (helix.pitch > HUMAN_HAIR_WAVE ? 12 : 7) * longest / Math.hypot(helix.pitch, 2 * Math.PI * helix.radius));
   for (
     const { rope } of
     [...design.locks, ...design.ties] as (IAutoMovieHumanHairLock | IAutoMovieHumanHairTie)[]
