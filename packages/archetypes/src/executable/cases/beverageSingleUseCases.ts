@@ -103,7 +103,14 @@ export const beverageSingleUseCases: Readonly<Record<string, IArchetypeCase>> = 
   },
   "beverage-single-use-cup-rim-inside-wall": {
     create: () => AutoMovieArchetypeBeverageSingleUse.create({ kind: "takeawayCup", ...R.takeawayCup, rimDiameter: 0.05 }, 1),
-    promises: [RESTING_PROMISE, MASS_PROMISE],
+    faults: "The lid's skirt goes down over the wall.",
+  },
+  "beverage-single-use-open-cup-rim-inside-wall": {
+    create: () => {
+      const { lidHeight: _lidHeight, sipDiameter: _sipDiameter, ...cup } = R.takeawayCup;
+      return AutoMovieArchetypeBeverageSingleUse.create({ kind: "takeawayCup", lid: false, ...cup, rimDiameter: 0.05 });
+    },
+    promises: [RESTING_PROMISE, MASS_PROMISE, spanPromise("y", "height")],
   },
   "beverage-single-use-cup-narrow-above-sleeve": {
     create: () => AutoMovieArchetypeBeverageSingleUse.create({ kind: "takeawayCup", ...R.takeawayCup, upperDiameter: 0.04 }, 1),

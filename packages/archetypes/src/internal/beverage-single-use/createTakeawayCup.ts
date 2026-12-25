@@ -270,6 +270,15 @@ export function createTakeawayCup(
           minimum: 0,
           reason: "The base is wider than its two walls.",
         },
+        ...(lidded
+          ? [
+              {
+                terms: { rimDiameter: 1, upperDiameter: -1 },
+                minimum: 0,
+                reason: "The lid's skirt goes down over the wall.",
+              },
+            ]
+          : []),
         ...lid.constraints,
         ...(straw !== undefined
           ? [
