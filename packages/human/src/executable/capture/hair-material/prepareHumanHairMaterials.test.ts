@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { test } from "vitest";
 
 import { HUMAN_HAIR_BRIGHTEST } from "../../../internal/hair-material/HUMAN_HAIR_BRIGHTEST";
+import { HUMAN_HAIR_SWATCHES } from "../../../internal/hair-material/HUMAN_HAIR_SWATCHES";
 import type { IHumanHairMaterials } from "./IHumanHairMaterials";
 import type { IHumanHairSurface } from "./IHumanHairSurface";
 import { prepareHumanHairMaterials } from "./prepareHumanHairMaterials";
@@ -40,23 +41,26 @@ test("a colour lends one opaque surface to strands and one to shafts", (): void 
   }
   assert.equal(observed.size, COLORS.length);
   assert.equal(owner.materialCount, 2 * COLORS.length);
-  // D65 photometric luminance from the independent L* means. Half a display
-  // byte through the steepest sRGB slope in these swatches (below 0.75 encoded)
-  // gives < 0.0032 absolute linear error.
-  for (const [color, l] of [
-    ["black", 17], ["darkBrown", 30.14], ["brown", 33.92], ["lightBrown", 38.48],
-    ["blond", 47.79], ["red", 39.58], ["white", 74.62],
-  ] as const) {
-    const { r, g, b }: THREE.Color = owner.shaft(color).color;
-    const y: number = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    const f: number = (l + 16) / 116;
-    assert.ok(Math.abs(y - f * f * f) < 0.0032);
-    // A mean strand shows the swatch, and the lightest one the material.
-    const lightest: THREE.Color = owner.strands(color).color;
+  // Each named swatch keeps its exact internal fibre colour and monotonic D65 luminance.
+  const luminance = ({ r, g, b }: THREE.Color): number => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  for (const color of COLORS) {
+    const expected: THREE.Color = new THREE.Color().setStyle(HUMAN_HAIR_SWATCHES[color], THREE.SRGBColorSpace);
+    const actual: THREE.Color = owner.shaft(color).color;
+    // Gray is a linear mixture of white and darkBrown; its hex swatch is rounded to 8-bit sRGB.
+    const tolerance: number = color === "gray" ? 0.0032 : 1e-6;
     for (const channel of ["r", "g", "b"] as const)
-      assert.ok(Math.abs(lightest[channel] -
-        Math.min(1, HUMAN_HAIR_BRIGHTEST * owner.shaft(color).color[channel])) < 1e-12);
+      assert.ok(Math.abs(actual[channel] - expected[channel]) < tolerance, `${color}.${channel}`);
+    // A mean strand shows the swatch, and the lightest one the material.
+    if (color !== "gray") {
+      const lightest: THREE.Color = owner.strands(color).color;
+      for (const channel of ["r", "g", "b"] as const)
+        assert.ok(Math.abs(lightest[channel] -
+          Math.min(1, HUMAN_HAIR_BRIGHTEST * actual[channel])) < 1e-12);
+    }
   }
+  const scale: readonly AutoMovieHumanHairColor[] = ["black", "darkBrown", "brown", "lightBrown", "blond", "white"];
+  for (let i: number = 1; i < scale.length; ++i)
+    assert.ok(luminance(owner.shaft(scale[i - 1]!).color) < luminance(owner.shaft(scale[i]!).color));
   // The white strands of a mixture show the material, and the others darken it.
   assert.ok(owner.strands("gray").color.equals(owner.strands("white").color));
   owner.dispose();
