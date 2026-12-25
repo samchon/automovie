@@ -20,7 +20,7 @@ import type { HumanHipSizes } from "./HumanHipSizes";
 import type { HumanLimbTape } from "./HumanLimbTape";
 import type { IHumanHipFit } from "./IHumanHipFit";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
-import { fitHumanHip } from "./fitHumanHip";
+import { fitHumanHipLayout } from "./fitHumanHipLayout";
 import { formHumanHip } from "./formHumanHip";
 import { layHumanLimbOnTrunk } from "./layHumanLimbOnTrunk";
 import { layHumanTrunkWay } from "./layHumanTrunkWay";
@@ -109,17 +109,26 @@ export function sketchHumanBody(
   /** Each side with the notes on its limbs. */
   const sides: readonly { readonly own: typeof joints; readonly told: IAutoMovieConstructionDiagnostic[] }[] =
     [joints, ...(mirror ? [mirror] : [])].map((own) => ({ own, told: [] }));
-  const layHip = (fit: IHumanHipFit, tell: boolean = false): readonly IHip[] => {
+  const layHip = (fit: IHumanHipFit): {
+    readonly hips: readonly IHip[];
+    readonly trunkNotes: readonly IAutoMovieConstructionDiagnostic[];
+    readonly legNotes: readonly (readonly IAutoMovieConstructionDiagnostic[])[];
+  } => {
     const girths: typeof body = { ...body, hipCircumference: fit.girth };
+    const trunkNotes: IAutoMovieConstructionDiagnostic[] = [];
     const bare: IHumanLimbTube = prepareHumanLimbTube(
-      formHumanHip(trunkForm, fit), way, AHEAD, girths, tell ? noteHumanGirths(notes, "trunk") : undefined, undefined, true);
-    return sides.map(({ own, told }) => {
+      formHumanHip(trunkForm, fit), way, AHEAD, girths, noteHumanGirths(trunkNotes, "trunk"), undefined, true);
+    const legNotes: IAutoMovieConstructionDiagnostic[][] = [];
+    const hips: readonly IHip[] = sides.map(({ own }) => {
+      const ownLegNotes: IAutoMovieConstructionDiagnostic[] = [];
+      legNotes.push(ownLegNotes);
       const thigh: IHumanLimbTube = prepareHumanLimbTube(formHumanHip(legForm, fit),
-        at(["leftUpperLeg", "leftLowerLeg", "leftFoot"], own), AHEAD, girths, tell ? noteHumanGirths(told, "leg") : undefined, undefined, true);
+        at(["leftUpperLeg", "leftLowerLeg", "leftFoot"], own), AHEAD, girths, noteHumanGirths(ownLegNotes, "leg"), undefined, true);
       // The trunk's sides begin to dive where the side of the leg comes up bare.
       const root: number = bare.placeOf(thigh.at(thigh.reach.root, 0)) ?? bare.reach.root;
       return [{ ...bare, reach: { ...bare.reach, root } }, thigh];
     });
+    return { hips, trunkNotes, legNotes };
   };
   const bodyScale: number = Math.min(1.15, Math.max(0.65, body.stature / BODY_SCALE_REF));
   const detail: number = DETAIL * bodyScale;
@@ -135,12 +144,20 @@ export function sketchHumanBody(
   // The tape goes once round both sides, so each gives half of it, and half of the breadth and the depth.
   const sizeHip = (hips: readonly IHip[]): HumanHipSizes => hips.map((hip) => readHumanHip(...drawHip(hip)))
     .reduce((sum, own) => [0, 1, 2].map((k) => sum[k]! + own[k]! / hips.length) as [number, number, number], [0, 0, 0]);
-  const hipFit: IHumanHipFit = fitHumanHip([body.hipCircumference, body.hipBreadth, body.buttockDepth], (fit) => sizeHip(layHip(fit)),
-    (drawn) => missHip("hipCircumference", body.hipCircumference, drawn));
+  const { sizes: hipSizes, value: acceptedHip } = fitHumanHipLayout(
+    [body.hipCircumference, body.hipBreadth, body.buttockDepth],
+    (fit) => {
+      const built = layHip(fit);
+      return { sizes: sizeHip(built.hips), value: built };
+    },
+    (drawn) => missHip("hipCircumference", body.hipCircumference, drawn),
+  );
   const arms: readonly IHumanLimbTube[] = sides.map(({ own, told }) => prepareHumanLimbTube(armForm,
     at(["leftShoulder", "leftUpperArm", "leftLowerArm", "leftHand"], own), AHEAD, body, noteHumanGirths(told, "arm"), undefined, true));
-  const laid: readonly IHip[] = layHip(hipFit, true);
-  missHumanHip(body, sizeHip(laid), missHip);
+  const laid: readonly IHip[] = acceptedHip.hips;
+  notes.push(...acceptedHip.trunkNotes);
+  sides.forEach(({ told }, side) => told.push(...acceptedHip.legNotes[side]!));
+  missHumanHip(body, hipSizes, missHip);
   const { acrossBackShoulderWidth: across } = body;
   // The bones hold the shoulder points apart, so the skin of the back can only tell of another width.
   if (across !== undefined) {
