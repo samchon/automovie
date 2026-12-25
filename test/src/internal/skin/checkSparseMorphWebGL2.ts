@@ -19,12 +19,14 @@ import {
 import * as THREE from "three";
 
 import type { ISparseMorphWebGL2Report } from "./ISparseMorphWebGL2Report";
+import type { ITurnedPatch } from "./ITurnedPatch";
 import type { IUploads } from "./IUploads";
 import { countLitPixels } from "./countLitPixels";
 import { countUploads } from "./countUploads";
 import { farthestOnGpu } from "./farthestOnGpu";
 import { pairPose } from "./pairPose";
 import { pairRig } from "./pairRig";
+import { turnPatchNormal } from "./turnPatchNormal";
 
 /**
  * Exercise real WebGL2 rendering, shadow passes, multi-region CSR sparse morph
@@ -526,6 +528,13 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
       -0.12, 1.68, 0.0, 0.12, 1.68, 0.0, 0.0, 1.88, 0.04,
     ];
     const denseNormals: number[] = [0, 0, 1, 0, 0, 1, 0, 0, 1];
+    const denseJoints: number[] = [
+      0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1,
+    ];
+    const denseWeightsOfJoints: number[] = [
+      0.25, 0.15, 0.1, 0.1, 0.15, 0.1, 0.08, 0.07, 0.2, 0.2, 0.1, 0.1, 0.1, 0.1,
+      0.1, 0.1, 0.15, 0.25, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1,
+    ];
     const denseWeights: number[] = [];
     const denseTargets: NonNullable<IAutoMovieMesh["targets"]> = [];
     for (let t: number = 0; t < 16; ++t) {
@@ -593,15 +602,8 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
                 method: "dual-quaternion",
                 influences: 8,
                 joints: ["a", "b"],
-                boneIndices: [
-                  0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0,
-                  1, 0, 1,
-                ],
-                weights: [
-                  0.25, 0.15, 0.1, 0.1, 0.15, 0.1, 0.08, 0.07, 0.2, 0.2, 0.1,
-                  0.1, 0.1, 0.1, 0.1, 0.1, 0.15, 0.25, 0.1, 0.1, 0.1, 0.1, 0.1,
-                  0.1,
-                ],
+                boneIndices: denseJoints,
+                weights: denseWeightsOfJoints,
               },
             },
           },
@@ -645,6 +647,27 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
         (_id: string, piece: THREE.SkinnedMesh, nxyz: Float32Array): void => {
           if (!(piece instanceof AutoMovieRenderSkinnedMesh))
             throw new Error("Expected AutoMovieRenderSkinnedMesh in readNormals.");
+          // Joint "a" stays at rest, so the motion of "b" alone bends the skin.
+          const patch: ITurnedPatch = {
+            corners: [0, 1, 2].map(
+              (i: number): THREE.Vector3 =>
+                new THREE.Vector3().fromArray(densePositions, 3 * i),
+            ),
+            shares: [0, 1, 2].map((i: number): number =>
+              denseWeightsOfJoints
+                .slice(8 * i, 8 * i + 8)
+                .reduce(
+                  (sum: number, w: number, k: number): number =>
+                    sum + (denseJoints[8 * i + k] === 1 ? w : 0),
+                  0,
+                ),
+            ),
+            motion: piece.bindMatrixInverse
+              .clone()
+              .multiply(piece.skeleton.bones[1]!.matrixWorld)
+              .multiply(piece.skeleton.boneInverses[1]!)
+              .multiply(piece.bindMatrix),
+          };
           for (let i: number = 0; i < nxyz.length / 3; ++i) {
             let nx: number = denseNormals[3 * i]!;
             let ny: number = denseNormals[3 * i + 1]!;
@@ -669,9 +692,10 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
                   THREE.DataUtils.toHalfFloat(dn[3 * i + 2]!),
                 );
             }
-            const cpuNormal: THREE.Vector4 = piece.applyBoneTransform(
+            const cpuNormal: THREE.Vector3 = turnPatchNormal(
+              patch,
               i,
-              new THREE.Vector4(nx, ny, nz, 0),
+              new THREE.Vector3(nx, ny, nz),
             );
             const err: number = Math.hypot(
               nxyz[3 * i]! - cpuNormal.x,
