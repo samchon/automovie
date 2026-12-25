@@ -74,16 +74,6 @@ type Dimension = AutoMovieArchetypeControl.Dimension;
 
 const ROWS: readonly IAutoMovieModelConstraint<Dimension>[] = [
   {
-    terms: { hub: 1, arm: -1 },
-    minimum: 0,
-    reason: "The arm is no thicker than the hub it stands in.",
-  },
-  {
-    terms: { knob: 1, arm: -1 },
-    minimum: 0,
-    reason: "The knob is no thinner than the arm it stands on.",
-  },
-  {
     terms: { length: 1, hub: -0.5, knob: -0.5 },
     minimum: 0,
     reason: "The knob lies beyond the hub.",

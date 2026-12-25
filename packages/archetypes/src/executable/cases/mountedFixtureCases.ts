@@ -1195,7 +1195,6 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   ...faultyCases(lever, {
-    "control-lever-thicker-than-its-hub": [{ arm: 0.05 }, "The arm is no thicker than the hub it stands in."],
     "control-lever-shorter-than-its-hub": [{ length: 0.03 }, "The knob lies beyond the hub."],
     "control-lever-measured-and-catalogued": [{ lever: "80" }, "Unknown option on lever"],
   }),
