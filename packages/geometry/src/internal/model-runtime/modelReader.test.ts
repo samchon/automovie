@@ -19,6 +19,7 @@ import type { IModelInput } from "./IModelInput";
 import type { IModelRecord } from "./IModelRecord";
 import { ModelIssues } from "./ModelIssues";
 import { assembleModel } from "./assembleModel";
+import { modelProduct } from "./modelProduct";
 import { modelReader } from "./modelReader";
 
 function buildWalkwayRecord(count: number): IModelRecord {
@@ -352,5 +353,221 @@ describe("modelReader rest caching and O(1) lookups", (): void => {
       firstCoupled.errors.some((e) => e.reason.includes("No transmission interval on travel_0")),
     );
     assert.ok(Math.abs(secondCoupled.value!.frame.translation.x - 0.7) < 1e-12);
+  });
+
+  test("resolves statedRig channels, periodic/oneWay/push couplings, freedoms, multi-form surfaces, line extents, and merged fill rooms", (): void => {
+    const issues: ModelIssues = new ModelIssues();
+    const record: IModelRecord = assembleModel(
+      {
+        id: "mechanisms",
+        family: "mechanisms",
+        name: "mechanisms",
+        stands: false,
+        dimensions: {},
+        provenance: { models: {}, bands: {}, figures: {}, units: {} },
+        parts: [
+          {
+            id: "limb",
+            surface: "steel",
+            shape: {
+              type: "tube",
+              segments: 6,
+              stations: [
+                { y: 0, outer: 0.05, inner: 0.03 },
+                { y: 0.2, outer: 0.05, inner: 0.03 },
+              ],
+            },
+          },
+          {
+            id: "drinkRoom",
+            drawn: true,
+            shape: {
+              type: "tube",
+              segments: 8,
+              stations: [
+                { y: 0, outer: 0.04 },
+                { y: 0.1, outer: 0.04 },
+                { y: 0.15, outer: 0.02 },
+                { y: 0.2, outer: 0.02 },
+              ],
+            },
+          },
+          {
+            id: "pallet",
+            shape: { type: "box", width: 0.1, height: 0.05, depth: 0.1 },
+          },
+        ],
+        connections: [],
+        joints: [
+          {
+            id: "crank",
+            kind: "hinge",
+            at: { part: null },
+            carries: [],
+            travel: 360,
+          },
+          {
+            id: "string",
+            kind: "slider",
+            at: { part: null },
+            carries: [],
+            travel: 0.2,
+          },
+          {
+            id: "hammer",
+            kind: "hinge",
+            at: { part: null },
+            carries: [],
+            travel: 60,
+          },
+          {
+            id: "cylinder",
+            kind: "hinge",
+            at: { part: null },
+            carries: [],
+            endless: true,
+          },
+        ],
+        repeats: [
+          {
+            parts: ["pallet"],
+            course: { type: "oval", lap: 2 + Math.PI, radius: 0.5, link: 0.1 },
+            count: 6,
+            travels: { id: "band", by: { of: "run" }, step: 1 },
+          },
+        ],
+        lines: [
+          {
+            id: "spring",
+            radius: 0.01,
+            from: { part: null, offset: { y: 0 } },
+            to: { part: null, offset: { y: 0.5 } },
+          },
+        ],
+        outputs: [
+          {
+            channel: "filling",
+            factor: 1,
+            to: { type: "fill", part: "drinkRoom", share: 0.5, density: 1000 },
+          },
+        ],
+        rig: {
+          channels: [
+            { id: "run", unit: "m", range: null, rest: 0 },
+            { id: "filling", unit: "share", range: { least: -1, most: 1 }, rest: 0 },
+          ],
+          couplings: [
+            {
+              type: "sum",
+              id: "stringPush",
+              terms: [
+                {
+                  coordinate: { of: "string" },
+                  factor: 1,
+                  table: { rows: [{ at: 0, value: 0 }, { at: 0.2, value: 1 }] },
+                },
+                {
+                  coordinate: { of: "crank" },
+                  factor: -1,
+                  table: { rows: [{ at: 0, value: 0 }, { at: 360, value: 1 }] },
+                },
+              ],
+              range: { least: 0, most: 1 },
+            },
+            {
+              type: "table",
+              id: "cylinderHand",
+              leader: { of: "hammer" },
+              follower: { of: "cylinder" },
+              rows: [
+                { leader: 0, follower: 0 },
+                { leader: 60, follower: 60 },
+              ],
+              oneWay: { toward: "greater", pitch: 60 },
+            },
+          ],
+        },
+        sites: [],
+        materials: [],
+        images: [],
+        fragments: [],
+        physics: { mass: 5, material: "steel" },
+      },
+      (shape: IAutoMovieModelShape, physical: boolean, index: number) =>
+        issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]),
+      digestTestContent,
+      issues,
+    );
+    assert.equal(issues.errors.length, 0);
+
+    // 1. Multi-form part surface & friction resolve by logical element name.
+    assert.equal(
+      modelProduct(record, { type: "surface", part: "limb" }),
+      "steel",
+    );
+    const fric = modelProduct(record, {
+      type: "friction",
+      part: "limb",
+      against: "steel",
+    }) as { readonly static: number; readonly kinetic: number };
+    assert.equal(fric.static, 0.6);
+
+    // 2. Multi-station drawn fill room merges to 1 compiled part and 1 output.
+    assert.equal(record.scene.outputs?.length, 1);
+    assert.equal(record.scene.outputs![0]!.to.type, "fill");
+    assert.equal(
+      record.scene.outputs![0]!.to.type === "fill"
+        ? record.scene.outputs![0]!.to.part
+        : "",
+      "drinkRoom",
+    );
+
+    // 3. Freedoms exclude channel-driven repeat joints, pushedBy followers, and oneWay followers.
+    const freedoms = modelProduct(record, { type: "freedoms" }) as Readonly<
+      Record<string, number>
+    >;
+    assert.equal(freedoms.crank, 1);
+    assert.equal(freedoms.hammer, 1);
+    assert.equal(freedoms.string, 0);
+    assert.equal(freedoms.cylinder, 0);
+    for (const { id } of record.joints)
+      if (id.startsWith("band")) assert.equal(freedoms[id], 0, id);
+
+    // 4. Reader handles rig channels + periodic travel, oneWay, pushedBy, and named line extents.
+    const reader: IAutoMovieModelReader = modelReader(record, {
+      tables: ["state", "extent"],
+      sites: [],
+    });
+    const pushed = reader.read({ type: "state", state: { crank: [180] } });
+    assert.equal(pushed.success, true);
+    assert.ok(Math.abs(pushed.value!.state.string![0]! - 0.1) < 1e-12);
+    // Driving pushed follower alone fails; driving both at consistent values succeeds.
+    assert.equal(
+      reader.read({ type: "state", state: { string: [0.1] } }).success,
+      false,
+    );
+    assert.equal(
+      reader.read({ type: "state", state: { crank: [180], string: [0.1] } }).success,
+      true,
+    );
+
+    const cocked = reader.read({ type: "state", state: { hammer: [60] } });
+    assert.equal(cocked.success, true);
+    assert.ok(Math.abs(cocked.value!.state.cylinder![0]! - 60) < 1e-12);
+
+    const ran = reader.read({ type: "state", state: { run: [6] } });
+    assert.equal(ran.success, true);
+    assert.ok(Math.abs(ran.value!.state["band0-turn"]![0]! - 360) < 1e-9);
+
+    const springExtent = reader.read({
+      type: "extent",
+      geometry: "solids",
+      parts: ["spring"],
+      state: {},
+      along: { x: 0, y: 1, z: 0 },
+    });
+    assert.equal(springExtent.success, true);
+    assert.ok(Math.abs(springExtent.value!.min) < 1e-9);
+    assert.ok(Math.abs(springExtent.value!.max - 0.5) < 1e-9);
   });
 });

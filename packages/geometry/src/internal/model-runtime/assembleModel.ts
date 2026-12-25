@@ -23,6 +23,8 @@ import type {
 import { siteSurface } from "../affordance-admission/siteSurface";
 import { familyFinding } from "../family/familyFinding";
 import type { IModelForm } from "../model-form/IModelForm";
+import { drawnForm } from "../model-form/drawnForm";
+import { formsMesh } from "../model-form/formsMesh";
 import { lineForm } from "../model-lines/lineForm";
 import { resolveLine } from "../model-lines/resolveLine";
 import type { IPathTree } from "../path-tree/IPathTree";
@@ -133,10 +135,19 @@ export function assembleModel(
       issues.tell("model.light", "duplicate", [...layout.path(light), "id"], "Two lights have this name.", light.id);
     return first;
   });
+  const fillTargets: ReadonlySet<string> = new Set(
+    (input.outputs ?? []).flatMap(({ to }) =>
+      to.type === "fill" ? [to.part] : [],
+    ),
+  );
   const mounts: ReturnType<typeof placeAssembly>[] = [];
   for (const [name, placement] of layout.placed) {
     const { element, frame, nested, bend } = placement;
-    const forms = bend?.forms ?? placement.forms;
+    const rawForms = bend?.forms ?? placement.forms;
+    const forms =
+      fillTargets.has(name) && element.drawn && rawForms.length > 1
+        ? [drawnForm(formsMesh(rawForms))]
+        : rawForms;
     if (nested) {
       mounts.push(
         placeAssembly(

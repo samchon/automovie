@@ -15,6 +15,7 @@ import { assumedFriction } from "./assumedFriction";
 import { modelFills } from "./modelFills";
 import { modelFreedoms } from "./modelFreedoms";
 import { modelFriction } from "./modelFriction";
+import { statedPoseCouplings } from "./statedPoseCouplings";
 
 /** Read each product that a record holds without a computation of its own. */
 export const MODEL_PRODUCTS: {
@@ -46,12 +47,22 @@ export const MODEL_PRODUCTS: {
       .map(({ id }) => id);
   },
   joints: ({ joints }) => joints,
-  freedoms: ({ joints, laws }) => modelFreedoms(joints, laws ?? []),
+  freedoms: ({ joints, laws, statedRig }) => {
+    const base = laws ?? [];
+    const extra = statedPoseCouplings(
+      joints,
+      statedRig,
+      new Set(base.map(({ id }) => id)),
+    );
+    return modelFreedoms(joints, extra.length ? [...base, ...extra] : base);
+  },
   lines: ({ model }) => model.spans,
   beams: ({ model }) => model.stems,
   friction,
   surface: ({ model }, { part }) => {
-    if (Object.hasOwn(model.surfaces, part)) return surfaceOf(model, part);
+    const resolved: string = resolvePartId(model, part);
+    if (Object.hasOwn(model.surfaces, resolved))
+      return surfaceOf(model, resolved);
     throw new RangeError(`No measured surface for ${part}`);
   },
   substances: ({ model, solids }) => {
@@ -81,15 +92,17 @@ function friction(
   { part, against: other }: IAutoMovieCompilerModel.IFriction,
   issues: ModelIssues,
 ): IAutoMovieModelProducts.IFriction {
+  const resolved: string | null =
+    part === null ? null : resolvePartId(model, part);
   const against: string = materialId(other);
-  const own = part !== null && Object.hasOwn(model.frictions, part)
-    ? model.frictions[part]!.find((pair) => pair.against === against)
+  const own = resolved !== null && Object.hasOwn(model.frictions, resolved)
+    ? model.frictions[resolved]!.find((pair) => pair.against === against)
     : undefined;
   if (own)
     return { static: own.static, kinetic: own.kinetic, source: own.source };
-  const surface = part === null
+  const surface = resolved === null
     ? rests
-    : Object.hasOwn(model.surfaces, part) && surfaceOf(model, part);
+    : Object.hasOwn(model.surfaces, resolved) && surfaceOf(model, resolved);
   if (!surface)
     return issues.fail(
       "model.friction",
@@ -117,6 +130,19 @@ function friction(
     ),
   );
   return assumed;
+}
+
+/** Resolve a logical multi-form element name to its first compiled part id when not directly keyed. */
+function resolvePartId(
+  model: IModelRecord["model"],
+  part: string,
+): string {
+  if (
+    Object.hasOwn(model.surfaces, part) ||
+    Object.hasOwn(model.frictions, part)
+  )
+    return part;
+  return model.parts.find((candidate) => candidate.name === part)?.id ?? part;
 }
 
 /** A material the model states itself reads as its record, a common one by name. */
