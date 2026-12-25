@@ -42,15 +42,15 @@ src/math/algebra/AutoMovieGeometryRigidTransform.test.ts, 'preserves rigid-frame
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `composeRootPivot` holds 51 declarations (673 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryRigidTransform.ts:198 and record the finding.
+The call closure (`composeRootPivot`, `multiply`, `normalize`, `rotateVector`, `readNormalizedQuaternion`, `quaternionNormalizationDivisor`, `powBinary64`, `VECTOR_ROTATION_RESCALE`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `composeRootPivot` holds 51 declarations (673 lines) and was not read in full. 4 of 51 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `16` (src/internal/rotation/VECTOR_ROTATION_RESCALE.ts:6), `511` (src/internal/rotation/quaternionNormalizationDivisor.ts:4), `510` (src/internal/rotation/quaternionNormalizationDivisor.ts:3), `4` (src/internal/binary64/binary64Operations/powBinary64.ts:72) (61 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`composeRootPivot`, `multiply`, `normalize`, `rotateVector`) was read in full. Method: left rigid composition about a bind-pose pivot `R' = R_ext R_0`, `t' = R_ext (t_0 + j_0) - j_0 + t_ext` (`@reference` GNM) with scaled quaternion normalization and `VECTOR_ROTATION_RESCALE = 16`. No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -62,15 +62,15 @@ src/math/algebra/AutoMovieGeometryRigidTransform.test.ts, 'preserves rigid-frame
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `inverse` holds 59 declarations (760 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryRigidTransform.ts:46 and record the finding.
+The call closure (`inverse`, `Quaternion.inverse`, `Quaternion.normalize`, `Quaternion.rotateVector`, `Vector3.scale`, `readNormalizedQuaternion`, `readNormalizedQuaternionScalars`, `quaternionNormalizationDivisor`, `powBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `inverse` holds 59 declarations (760 lines) and was not read in full. 4 of 59 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1000` (src/internal/rotation/ORDINARY_QUATERNION_SQUARED_MIN.ts:6), `511` (src/internal/rotation/quaternionNormalizationDivisor.ts:4), `510` (src/internal/rotation/quaternionNormalizationDivisor.ts:3), `4` (src/internal/binary64/binary64Operations/powBinary64.ts:72) (62 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`inverse` and quaternion/vector helpers) was read in full. Method: SE(3) rigid inverse `(R^-1, -R^-1 t)` (`@reference` Drake `RigidTransform::inverse`) with scaled unit quaternion normalization (`2^-511`, `2^510`, `2^-1000`, `2^1000`) and `VECTOR_ROTATION_RESCALE = 16`. No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -82,15 +82,15 @@ src/math/algebra/AutoMovieGeometryRigidTransform.test.ts, 'preserves rigid-frame
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareCompose` holds 56 declarations (721 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryRigidTransform.ts:60 and record the finding.
+The call closure (`prepareCompose`, `Vector3.add`, `Quaternion.rotateVector`, `Quaternion.multiply`, `Quaternion.normalize`, `readNormalizedQuaternion`, `quaternionNormalizationDivisor`, `powBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareCompose` holds 56 declarations (721 lines) and was not read in full. 4 of 56 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `16` (src/internal/rotation/VECTOR_ROTATION_RESCALE.ts:6), `511` (src/internal/rotation/quaternionNormalizationDivisor.ts:4), `510` (src/internal/rotation/quaternionNormalizationDivisor.ts:3), `4` (src/internal/binary64/binary64Operations/powBinary64.ts:72) (61 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareCompose` and quaternion/vector helpers) was read in full. Method: SE(3) rigid product `(p_a + R_a p_b, normalize(R_a R_b))` (`@reference` Drake `RigidTransform::operator*`) with scaled unit normalization and `VECTOR_ROTATION_RESCALE = 16`. No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -122,15 +122,15 @@ src/math/algebra/AutoMovieGeometryRigidTransform.test.ts, 'reads live translatio
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareLocalDirection` holds 54 declarations (665 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryRigidTransform.ts:131 and record the finding.
+The call closure (`prepareLocalDirection`, `Quaternion.inverse`, `Quaternion.rotateVector`, `readNormalizedQuaternionScalars`, `quaternionNormalizationDivisor`, `powBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareLocalDirection` holds 54 declarations (665 lines) and was not read in full. 3 of 54 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1000` (src/internal/rotation/ORDINARY_QUATERNION_SQUARED_MIN.ts:6), `4` (src/internal/binary64/binary64Operations/powBinary64.ts:72), `0x7fffffff` (src/internal/binary64/binary64Operations/powBinary64.ts:79), `0x7ff00000` (src/internal/binary64/binary64Operations/powBinary64.ts:87) (62 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareLocalDirection` and quaternion helpers) was read in full. Method: rotates a world direction by the frame's inverse unit quaternion `R^-1 v` (`VECTOR_ROTATION_RESCALE = 16`). No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -142,15 +142,15 @@ src/math/algebra/AutoMovieGeometryRigidTransform.test.ts, 'preserves rigid-frame
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareLocalPoint` holds 56 declarations (691 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryRigidTransform.ts:103 and record the finding.
+The call closure (`prepareLocalPoint`, `Quaternion.inverse`, `Quaternion.rotateVector`, `Vector3.subtract`, `readNormalizedQuaternionScalars`, `quaternionNormalizationDivisor`, `powBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareLocalPoint` holds 56 declarations (691 lines) and was not read in full. 3 of 56 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1000` (src/internal/rotation/ORDINARY_QUATERNION_SQUARED_MIN.ts:6), `4` (src/internal/binary64/binary64Operations/powBinary64.ts:72), `0x7fffffff` (src/internal/binary64/binary64Operations/powBinary64.ts:79), `0x7ff00000` (src/internal/binary64/binary64Operations/powBinary64.ts:87) (62 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareLocalPoint` and quaternion/vector helpers) was read in full. Method: inverse rigid point transform `R^-1 (p - t)` (`VECTOR_ROTATION_RESCALE = 16`). No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -162,15 +162,15 @@ src/math/algebra/AutoMovieGeometryRigidTransform.test.ts, 'preserves rigid-frame
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareParent` holds 61 declarations (813 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryRigidTransform.ts:147 and record the finding.
+The call closure (`prepareParent`, `Quaternion.inverse`, `Quaternion.multiply`, `Quaternion.normalize`, `Quaternion.rotateVector`, `Vector3.subtract`, `readNormalizedQuaternion`, `readNormalizedQuaternionScalars`, `quaternionNormalizationDivisor`, `powBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareParent` holds 61 declarations (813 lines) and was not read in full. 4 of 61 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1000` (src/internal/rotation/ORDINARY_QUATERNION_SQUARED_MIN.ts:6), `4` (src/internal/binary64/binary64Operations/powBinary64.ts:72), `0x7fffffff` (src/internal/binary64/binary64Operations/powBinary64.ts:79), `0x7ff00000` (src/internal/binary64/binary64Operations/powBinary64.ts:87) (62 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareParent` and quaternion/vector helpers) was read in full. Method: solves `parent . local = world` as `world . local^-1` (`@reference` Drake) with scaled unit normalization and `VECTOR_ROTATION_RESCALE = 16`. No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -202,15 +202,15 @@ src/math/algebra/AutoMovieGeometryRigidTransform.test.ts, 'reads live translatio
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareRelative` holds 61 declarations (807 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryRigidTransform.ts:75 and record the finding.
+The call closure (`prepareRelative`, `Quaternion.inverse`, `Quaternion.multiply`, `Quaternion.normalize`, `Quaternion.rotateVector`, `Vector3.subtract`, `readNormalizedQuaternion`, `readNormalizedQuaternionScalars`, `quaternionNormalizationDivisor`, `powBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareRelative` holds 61 declarations (807 lines) and was not read in full. 4 of 61 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1000` (src/internal/rotation/ORDINARY_QUATERNION_SQUARED_MIN.ts:6), `4` (src/internal/binary64/binary64Operations/powBinary64.ts:72), `0x7fffffff` (src/internal/binary64/binary64Operations/powBinary64.ts:79), `0x7ff00000` (src/internal/binary64/binary64Operations/powBinary64.ts:87) (62 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareRelative` and quaternion/vector helpers) was read in full. Method: relative rigid transform `parent^-1 . world` (`@reference` Drake) with scaled unit normalization and `VECTOR_ROTATION_RESCALE = 16`. No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

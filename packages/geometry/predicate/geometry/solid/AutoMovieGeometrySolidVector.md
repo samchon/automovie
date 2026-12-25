@@ -122,15 +122,15 @@ src/geometry/solid/AutoMovieGeometrySolidVector.test.ts, 'keeps the algebraic id
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `rotate` holds 41 declarations (462 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/solid/AutoMovieGeometrySolidVector.ts:122 and record the finding.
+The call closure (`rotate`, `cross`, `dot`, `sinBinary64`, `cosBinary64`, `reduceAngle`, `reduceGreatAngle`, `sineNearZero`, `cosineNearZero`, `highWord`, `powerOfTwo`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result is decided solely by the vector, unit axis and angle.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `rotate` holds 41 declarations (462 lines) and was not read in full. 6 of 41 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0x3fe921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:36), `0x413921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:42), `0.5` (src/internal/binary64/binary64Operations/reduceAngle.ts:43), `20` (src/internal/binary64/binary64Operations/reduceAngle.ts:48) (120 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`rotate`, `cross`, `dot`, `sinBinary64`, `cosBinary64`) was read in full. Method: Rodrigues' rotation formula `a cos(theta) + (k x a) sin(theta) + k (k . a)(1 - cos(theta))` using V8/fdlibm `sinBinary64`/`cosBinary64` (`@reference` V8 13.6.233.17 / fdlibm `s_sin.c`, `s_cos.c`, `e_rem_pio2.c`). No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

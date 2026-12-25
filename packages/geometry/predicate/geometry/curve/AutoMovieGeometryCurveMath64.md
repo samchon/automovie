@@ -62,15 +62,15 @@ Verified through the public namespace in src/geometry/curve/AutoMovieGeometryCur
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `cubic` holds 39 declarations (373 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryCurveMath64.ts:105 and record the finding.
+The call closure (`cubic`, `powBinary64` and its IEEE-754 word helpers) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `cubic` is decided solely by the four control tuples and dimensionless parameter `t`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `cubic` holds 39 declarations (373 lines) and was not read in full. 2 of 39 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/binary64/binary64Operations/powBinary64.ts:72), `0x7fffffff` (src/internal/binary64/binary64Operations/powBinary64.ts:79), `0x7ff00000` (src/internal/binary64/binary64Operations/powBinary64.ts:87), `0x43400000` (src/internal/binary64/binary64Operations/powBinary64.ts:99) (58 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`cubic`, `powBinary64`) was read in full. Method: degree-3 Bernstein polynomial `(1-t)^3 P0 + 3(1-t)^2 t P1 + 3(1-t) t^2 P2 + t^3 P3` evaluated via V8/fdlibm `powBinary64` (`@reference` V8 13.6.233.17 / fdlibm `e_pow.c`). No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

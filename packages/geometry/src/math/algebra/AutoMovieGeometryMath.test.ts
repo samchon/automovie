@@ -398,4 +398,81 @@ describe("AutoMovieGeometryMath", (): void => {
     assert.ok(Math.abs(measured.primalResidual) <= 1e-12);
     assert.ok(Number.isFinite(measured.objective));
   });
+
+  test("verifies QR design reduction, Jacobi SVD, basis quaternion and shortest-arc rotations", (): void => {
+    // reduceQrDesign: overdetermined 3x2 least-squares system with known exact residual.
+    const qr = AutoMovieGeometryMath.reduceQrDesign(
+      [
+        [1, 0],
+        [0, 1],
+        [1, 1],
+      ],
+      [2, 3, 5],
+      { maxEntries: 64, maxWork: 256 },
+    );
+    assert.equal(qr.rows.length, 2);
+    assert.ok(qr.orthogonalResidualNorm <= 1e-12);
+    // Inconsistent system [1;1] x = [1;3] has best fit x=2 and orthogonal residual sqrt(2).
+    const qrInconsistent = AutoMovieGeometryMath.reduceQrDesign(
+      [[1], [1]],
+      [1, 3],
+      { maxEntries: 16, maxWork: 64 },
+    );
+    assert.ok(Math.abs(qrInconsistent.orthogonalResidualNorm - Math.SQRT2) <= 1e-12);
+    assert.throws(() =>
+      AutoMovieGeometryMath.reduceQrDesign([[1, 2]], [1], {
+        maxEntries: 16,
+        maxWork: 64,
+      }),
+    );
+
+    // decomposeSingularMatrix: 3x2 matrix with known singular values 5 and 2.
+    const svd = AutoMovieGeometryMath.decomposeSingularMatrix(
+      [
+        [3, 0],
+        [4, 0],
+        [0, 2],
+      ],
+      { maxEntries: 64, maxSweeps: 32 },
+    );
+    assert.equal(svd.numericalRank, 2);
+    assert.ok(Math.abs(svd.singularValues[0]! - 5) <= 1e-12);
+    assert.ok(Math.abs(svd.singularValues[1]! - 2) <= 1e-12);
+    assert.ok(svd.relativeReconstructionResidual <= 1e-12);
+    assert.throws(() =>
+      AutoMovieGeometryMath.decomposeSingularMatrix([], {
+        maxEntries: 16,
+        maxSweeps: 16,
+      }),
+    );
+
+    // quaternionFromBasis: 90-degree rotation about +Z maps X->+Y, Y->-X, Z->+Z.
+    const qz = AutoMovieGeometryMath.quaternionFromBasis(
+      { x: 0, y: 1, z: 0 },
+      { x: -1, y: 0, z: 0 },
+      { x: 0, y: 0, z: 1 },
+    );
+    assert.ok(Math.abs(qz.x) <= 1e-12);
+    assert.ok(Math.abs(qz.y) <= 1e-12);
+    assert.ok(Math.abs(Math.abs(qz.z) - Math.SQRT1_2) <= 1e-12);
+    assert.ok(Math.abs(Math.abs(qz.w) - Math.SQRT1_2) <= 1e-12);
+
+    // rotationBetween & prepareRotationBetween across orthogonal, parallel, antiparallel and zero inputs.
+    const from: IAutoMovieVector3 = { x: 2, y: 0, z: 0 };
+    const to: IAutoMovieVector3 = { x: 0, y: 3, z: 0 };
+    const directRot = AutoMovieGeometryMath.rotationBetween(from, to);
+    const preparedRot = AutoMovieGeometryMath.prepareRotationBetween(from);
+    assert.deepEqual(preparedRot(to), directRot);
+    assert.ok(Math.abs(directRot.z - Math.SQRT1_2) <= 1e-12);
+    assert.ok(Math.abs(directRot.w - Math.SQRT1_2) <= 1e-12);
+    // Parallel -> identity; antiparallel -> 180-degree unit turn (w == 0).
+    assert.deepEqual(preparedRot({ x: 5, y: 0, z: 0 }), { x: 0, y: 0, z: 0, w: 1 });
+    const flip = preparedRot({ x: -1, y: 0, z: 0 });
+    assert.ok(Math.abs(flip.w) <= 1e-12);
+    assert.ok(Math.abs(AutoMovieGeometryMath.hypot(flip.x, flip.y, flip.z) - 1) <= 1e-12);
+    assert.deepEqual(
+      AutoMovieGeometryMath.rotationBetween({ x: 0, y: 0, z: 0 }, to),
+      { x: 0, y: 0, z: 0, w: 1 },
+    );
+  });
 });

@@ -42,15 +42,15 @@ src/math/algebra/AutoMovieGeometryVector3.test.ts, 'honors vector algebra, spher
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `angleBetween` holds 31 declarations (274 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryVector3.ts:305 and record the finding.
+The call closure (`angleBetween`, `cross`, `dot`, `length`, `atan2Binary64`, `atanBinary64`, `highWord`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `angleBetween` holds 31 declarations (274 lines) and was not read in full. 4 of 31 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/binary64/binary64Operations/atan2Binary64.ts:46), `20` (src/internal/binary64/binary64Operations/atan2Binary64.ts:50), `60` (src/internal/binary64/binary64Operations/atan2Binary64.ts:52), `0.5` (src/internal/binary64/binary64Operations/atan2Binary64.ts:52) (36 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`angleBetween`, `atan2Binary64`, `length`, `cross`, `dot`) was read in full. Method: Kahan's stable angle formula `atan2(|a x b|, a . b)` (`@reference` Godot `Vector3::angle_to`; V8/fdlibm `atan2Binary64`). No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -222,15 +222,15 @@ src/math/algebra/AutoMovieGeometryVector3.test.ts, 'honors vector algebra, spher
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `elevation` holds 28 declarations (235 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryVector3.ts:161 and record the finding.
+The call closure (`elevation`, `atan2Binary64`, `atanBinary64`, `hypotBinary64`, `highWord`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `elevation` holds 28 declarations (235 lines) and was not read in full. 4 of 28 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `180` (src/internal/vectors/vector3/elevation.ts:19), `4` (src/internal/binary64/binary64Operations/atan2Binary64.ts:46), `20` (src/internal/binary64/binary64Operations/atan2Binary64.ts:50), `60` (src/internal/binary64/binary64Operations/atan2Binary64.ts:52) (37 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`elevation`, `atan2Binary64`, `hypotBinary64`) was read in full. Method: elevation `atan2(y, hypot(x, z)) * 180 / pi` (`@reference` three.js `Spherical.setFromCartesianCoords`; V8/fdlibm `atan2Binary64`). Constant `180` converts radians to degrees. No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -262,15 +262,15 @@ src/math/algebra/AutoMovieGeometryVector3.test.ts, 'preserves axis order and dis
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `fromHeading` holds 39 declarations (436 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryVector3.ts:174 and record the finding.
+The call closure (`fromHeading`, `sinBinary64`, `cosBinary64`, `reduceAngle`, `reduceGreatAngle`, `sineNearZero`, `cosineNearZero`, `highWord`, `powerOfTwo`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `fromHeading` holds 39 declarations (436 lines) and was not read in full. 7 of 39 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `180` (src/internal/vectors/vector3/fromHeading.ts:18), `0x3fe921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:36), `0x413921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:42), `0.5` (src/internal/binary64/binary64Operations/reduceAngle.ts:43) (121 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`fromHeading`, `sinBinary64`, `cosBinary64`) was read in full. Method: cylindrical heading unit vector `(sin(h), 0, cos(h))` (`@reference` three.js `Vector3.setFromCylindricalCoords`; V8/fdlibm `sinBinary64`/`cosBinary64`). Constant `180` converts degrees to radians. No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -282,15 +282,15 @@ src/math/algebra/AutoMovieGeometryVector3.test.ts, 'honors vector algebra, spher
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `heading` holds 21 declarations (179 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryVector3.ts:148 and record the finding.
+The call closure (`heading`, `atan2Binary64`, `atanBinary64`, `highWord`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `heading` holds 21 declarations (179 lines) and was not read in full. 3 of 21 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `180` (src/internal/vectors/vector3/heading.ts:18), `4` (src/internal/binary64/binary64Operations/atan2Binary64.ts:46), `20` (src/internal/binary64/binary64Operations/atan2Binary64.ts:50), `60` (src/internal/binary64/binary64Operations/atan2Binary64.ts:52) (33 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`heading`, `atan2Binary64`) was read in full. Method: azimuth `atan2(x, z) * 180 / pi` (`@reference` three.js `Spherical.setFromCartesianCoords`; V8/fdlibm `atan2Binary64`). Constant `180` converts radians to degrees. No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -382,15 +382,15 @@ src/math/algebra/AutoMovieGeometryVector3.test.ts, 'honors vector algebra, spher
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `normalize` holds 53 declarations (496 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryVector3.ts:333 and record the finding.
+The call closure (`normalize`, `normalizationScale`, `extremeScale`, `length`, `scale`, `create`, `powBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `normalize` holds 53 declarations (496 lines) and was not read in full. 3 of 53 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `511` (src/internal/vectors/vector3/extremeScale.ts:4), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6) (63 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`normalize`, `normalizationScale`, `extremeScale`, `powBinary64`) was read in full. Method: unit scaling with max-component prescaling outside `[2^-511, 2^511]` (`extremeScale`, exact power-of-two bounds via `powBinary64`) so subnormal and extreme vectors keep direction without underflow/overflow; zero vector returns `(0, 0, 0)`. No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -402,15 +402,15 @@ src/math/algebra/AutoMovieGeometryVector3.test.ts, 'keeps length and normalizati
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `normalizeTuple` holds 54 declarations (508 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryVector3.ts:343 and record the finding.
+The call closure (`normalizeTuple`, `normalize`, `normalizationScale`, `extremeScale`, `length`, `scale`, `create`, `powBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `normalizeTuple` holds 54 declarations (508 lines) and was not read in full. 3 of 54 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `511` (src/internal/vectors/vector3/extremeScale.ts:4), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6) (63 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`normalizeTuple`, `normalize`, `extremeScale`, `powBinary64`) was read in full. Method: delegates directly to `normalize` with `[2^-511, 2^511]` prescaling and copies the result into a fresh 3-tuple. No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

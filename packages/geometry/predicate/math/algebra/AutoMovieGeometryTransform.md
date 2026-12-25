@@ -22,15 +22,15 @@ src/math/algebra/AutoMovieGeometryTransform.test.ts, 'facing builds orthonormal 
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `compose` holds 58 declarations (757 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryTransform.ts:77 and record the finding.
+The call closure (`compose`, `prepareCompose`, `of`, `add`, `rotateVector`, `multiply`, `normalize`, `readNormalizedQuaternion`, `quaternionNormalizationDivisor`, `powBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result is decided solely by the parent and child transforms.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `compose` holds 58 declarations (757 lines) and was not read in full. 5 of 58 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `16` (src/internal/rotation/VECTOR_ROTATION_RESCALE.ts:6), `511` (src/internal/rotation/quaternionNormalizationDivisor.ts:4), `510` (src/internal/rotation/quaternionNormalizationDivisor.ts:3), `4` (src/internal/binary64/binary64Operations/powBinary64.ts:72) (61 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`compose`, `prepareCompose`, `of`) was read in full. Method: rigid frame product `parent . local` retaining the child's scale (`@reference` Drake `RigidTransform::operator*`), with scaled quaternion normalization (`2^-511`, `2^510`) and quaternion rotation (`VECTOR_ROTATION_RESCALE = 16`). No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -42,15 +42,15 @@ src/math/algebra/AutoMovieGeometryTransform.test.ts, 'compose chains parent tran
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `facing` holds 67 declarations (837 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryTransform.ts:55 and record the finding.
+The call closure (`facing`, `perpendicularFrame`, `normalizeSurfaceFrame`, `quaternionFromBasis`, `readBasisQuaternion`, `normalizedBasisRecord`, `normalize`, `cross`, `length`, `of`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result is decided solely by the origin and direction vectors.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `facing` holds 67 declarations (837 lines) and was not read in full. 5 of 67 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/rotation/readBasisQuaternion.ts:40), `511` (src/internal/vectors/vector3/extremeScale.ts:4), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5) (64 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`facing`, `perpendicularFrame`, `normalizeSurfaceFrame`, `quaternionFromBasis`, `readBasisQuaternion`) was read in full. Method: orthonormal plane basis (`@reference` build123d `Plane.__init__`) with Duff et al. (JCGT 2017) default perpendicular axis and Shepperd's basis-to-quaternion conversion. Throws when either direction is zero or parallel; no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

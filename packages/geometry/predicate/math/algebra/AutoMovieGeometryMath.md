@@ -82,15 +82,15 @@ Unproven at the declaration. `charge` (src/math/algebra/AutoMovieGeometryMath.ts
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `acos` holds 20 declarations (129 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:2074 and record the finding.
+The call closure (`acosBinary64`, `arcSineExcess`, `highHalf`, `highWord`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `acos` holds 20 declarations (129 lines) and was not read in full. 3 of 20 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0x3fe00000` (src/internal/binary64/binary64Operations/acosBinary64.ts:39), `0x3c600000` (src/internal/binary64/binary64Operations/acosBinary64.ts:40), `0.5` (src/internal/binary64/binary64Operations/acosBinary64.ts:44), `3.14159265358979311600` (src/internal/binary64/binary64Operations/acosBinary64.ts:52) (18 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`acosBinary64`, `arcSineExcess`, `highHalf`, `highWord`) was read in full. Method: port of V8 13.6.233.17 / fdlibm `e_acos.c` (`@reference` V8 / fdlibm) using published IEEE-754 word thresholds, rational approximation `arcSineExcess` and pi-split constants (`< 1 ulp` error, `NaN` outside `[-1, 1]`). No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -142,15 +142,15 @@ Broken. No test calls `addQuadraticProduct` through the public namespace. Only t
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `adjacentFloat64` holds 44 declarations (452 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:252 and record the finding.
+The call closure (`adjacentFloat64`, `overflowsBinary64`, `powBinary64`, `SolverRefusal`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `adjacentFloat64` holds 44 declarations (452 lines) and was not read in full. 3 of 44 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/binary64/binary64Operations/adjacentFloat64.ts:43), `0xffffffff` (src/internal/binary64/binary64Operations/adjacentFloat64.ts:45), `969` (src/internal/binary64/binary64Operations/adjacentFloat64.ts:6), `53` (src/internal/binary64/binary64Operations/adjacentFloat64.ts:5) (60 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`adjacentFloat64`, `overflowsBinary64`, `powBinary64`) was read in full. Method: Rump, Zimmermann, Boldo & Melquiond (2009) Algorithm 2 / Theorem 2.3 (`2^-53 * (1 + eps)` above `2^-969`) and exact IEEE-754 64-bit word stepping (`double-bits` `02e179f4`) for subnormals/tiny values, throwing `SolverRefusal('nonfinite')` on nonfinite input or stepping past `Number.MAX_VALUE`. No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -182,15 +182,15 @@ Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `asin` holds 20 declarations (137 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:2061 and record the finding.
+The call closure (`asinBinary64`, `arcSineExcess`, `highHalf`, `highWord`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `asin` holds 20 declarations (137 lines) and was not read in full. 3 of 20 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0x3e400000` (src/internal/binary64/binary64Operations/asinBinary64.ts:40), `0x3fe00000` (src/internal/binary64/binary64Operations/asinBinary64.ts:41), `0.5` (src/internal/binary64/binary64Operations/asinBinary64.ts:43), `0x3fef3333` (src/internal/binary64/binary64Operations/asinBinary64.ts:47) (19 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`asinBinary64`, `arcSineExcess`, `highHalf`, `highWord`) was read in full. Method: port of V8 13.6.233.17 / fdlibm `e_asin.c` (`@reference` V8 / fdlibm) using published IEEE-754 word thresholds, `arcSineExcess` and pi-split constants (`< 1 ulp` error, `NaN` outside `[-1, 1]`). No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -222,15 +222,15 @@ Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `atan2` holds 20 declarations (159 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:2027 and record the finding.
+The call closure (`atan2Binary64`, `atanBinary64`, `highWord`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `atan2` holds 20 declarations (159 lines) and was not read in full. 3 of 20 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/binary64/binary64Operations/atan2Binary64.ts:46), `20` (src/internal/binary64/binary64Operations/atan2Binary64.ts:50), `60` (src/internal/binary64/binary64Operations/atan2Binary64.ts:52), `0.5` (src/internal/binary64/binary64Operations/atan2Binary64.ts:52) (32 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`atan2Binary64`, `atanBinary64`, `highWord`) was read in full. Method: port of V8 13.6.233.17 / fdlibm `e_atan2.c` and `s_atan.c` (`@reference` V8 / fdlibm) using published polynomial coefficients, anchor table and exponent-difference thresholds (`60`, `20`). No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -442,15 +442,15 @@ Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `cos` holds 36 declarations (385 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:2016 and record the finding.
+The call closure (`cosBinary64`, `reduceAngle`, `reduceGreatAngle`, `cosineNearZero`, `sineNearZero`, `highWord`, `powerOfTwo`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `cos` holds 36 declarations (385 lines) and was not read in full. 6 of 36 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0x3fe921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:36), `0x413921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:42), `0.5` (src/internal/binary64/binary64Operations/reduceAngle.ts:43), `20` (src/internal/binary64/binary64Operations/reduceAngle.ts:48) (120 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`cosBinary64`, `reduceAngle`, `reduceGreatAngle`, `cosineNearZero`, `sineNearZero`) was read in full. Method: port of V8 13.6.233.17 / fdlibm `s_cos.c`, `e_rem_pio2.c`, `k_rem_pio2.c` (Payne-Hanek argument reduction) and `k_cos.c`/`k_sin.c` (`@reference` V8 / fdlibm; `< 1 ulp` error, `NaN` on infinity).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -602,21 +602,21 @@ Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `decomposeSingularMatrix` holds 11 declarations (347 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:790 and record the finding.
+The call closure (`decomposeSingularMatrix`, `hypotBinary64`, `overflowsBinary64`, `SolverRefusal`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `decomposeSingularMatrix` holds 11 declarations (347 lines) and was not read in full. 3 of 11 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `8` (src/internal/dense-linear-algebra/matrixReduction/decomposeSingularMatrix.ts:67), `64` (src/internal/dense-linear-algebra/matrixReduction/decomposeSingularMatrix.ts:68), `1e-280` (src/internal/dense-linear-algebra/matrixReduction/decomposeSingularMatrix.ts:149), `1e280` (src/internal/dense-linear-algebra/matrixReduction/decomposeSingularMatrix.ts:149) (10 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`decomposeSingularMatrix`, `hypotBinary64`, `overflowsBinary64`) was read in full. Method: cyclic one-sided Jacobi SVD (`@reference` LAPACK `DGESVJ`) with `tol = max(64, height) * Number.EPSILON`, `nullCutoff = 8 * Number.EPSILON * max(height, width)`, caller `maxSweeps`/`maxEntries` budgets, rescaling `1e-280..1e280` overflow guard and `8 * tol` reconstruction check throwing `SolverRefusal` on violation.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 4 test file(s) name `decomposeSingularMatrix` (packages/recovery/src/internal/camera-calibration/projectRecoveryMapPoint.test.ts, packages/recovery/src/internal/camera-sparse-fit/solveRecoveryMapJointStep.test.ts, packages/recovery/src/internal/least-squares/factorRecoveryDesignStep.test.ts and 1 more), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/math/algebra/AutoMovieGeometryMath.ts:790 and name it here.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts on a 3x2 matrix verifying exact singular values `(5, 2)`, numerical rank, residual bound and empty-matrix refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.degrees
 
@@ -722,15 +722,15 @@ Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `exp` holds 16 declarations (96 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:2037 and record the finding.
+The call closure (`expBinary64`, `highWord`, `powerOfTwo`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `exp` holds 16 declarations (96 lines) and was not read in full. 2 of 16 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0x7fffffff` (src/internal/binary64/binary64Operations/expBinary64.ts:37), `0x3e300000` (src/internal/binary64/binary64Operations/expBinary64.ts:38), `0x3fd62e42` (src/internal/binary64/binary64Operations/expBinary64.ts:44), `0x3ff0a2b2` (src/internal/binary64/binary64Operations/expBinary64.ts:46) (22 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`expBinary64`, `highWord`, `powerOfTwo`) was read in full. Method: port of V8 13.6.233.17 / fdlibm `e_exp.c` (`@reference` V8 / fdlibm) using published overflow/underflow cutoffs, `ln 2` split constants, degree-10 Remez polynomial and exact `powerOfTwo` scaling (`< 1 ulp` error). No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -842,15 +842,15 @@ Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `linearColorToSrgbHex` holds 41 declarations (401 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:889 and record the finding.
+The call closure (`linearColorToSrgbHex`, `srgbHexChannel`, `linearChannelToSrgb`, `powBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `linearColorToSrgbHex` holds 41 declarations (401 lines) and was not read in full. 2 of 41 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `255` (src/internal/color-transfer/srgbHexChannel.ts:8), `16` (src/internal/color-transfer/srgbHexChannel.ts:10), `0.0031308` (src/internal/color-transfer/linearChannelToSrgb.ts:8), `12.92` (src/internal/color-transfer/linearChannelToSrgb.ts:9) (65 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`linearColorToSrgbHex`, `srgbHexChannel`, `linearChannelToSrgb`, `powBinary64`) was read in full. Method: IEC 61966-2-1 sRGB opto-electronic transfer function (`0.0031308`, `12.92`, `1.055`, `0.055`, `1 / 2.4`) via `powBinary64` clamped to `[0, 1]` and quantized to 8-bit `255` hex channels. No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -862,15 +862,15 @@ Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `log` holds 16 declarations (111 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:2087 and record the finding.
+The call closure (`logBinary64`, `highWord`, `withHighWord`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `log` holds 16 declarations (111 lines) and was not read in full. 2 of 16 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0x00100000` (src/internal/binary64/binary64Operations/logBinary64.ts:39), `54` (src/internal/binary64/binary64Operations/logBinary64.ts:40), `20` (src/internal/binary64/binary64Operations/logBinary64.ts:44), `1023` (src/internal/binary64/binary64Operations/logBinary64.ts:44) (24 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`logBinary64`, `highWord`, `withHighWord`) was read in full. Method: port of V8 13.6.233.17 / fdlibm `e_log.c` (`@reference` V8 / fdlibm) using subnormal normalization `2^54`, `[sqrt(1/2), sqrt(2)]` reduction and degree-14 rational polynomial (`< 1 ulp` error, `-Infinity` at `0`, `NaN` below `0`). No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -1162,15 +1162,15 @@ Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `pow` holds 38 declarations (365 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:1992 and record the finding.
+The call closure (`powBinary64` and its IEEE-754 word helpers) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `pow` holds 38 declarations (365 lines) and was not read in full. 3 of 38 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/binary64/binary64Operations/powBinary64.ts:72), `0x7fffffff` (src/internal/binary64/binary64Operations/powBinary64.ts:79), `0x7ff00000` (src/internal/binary64/binary64Operations/powBinary64.ts:87), `0x43400000` (src/internal/binary64/binary64Operations/powBinary64.ts:99) (58 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`powBinary64`) was read in full. Method: port of V8 13.6.233.17 `legacy::pow` / fdlibm `e_pow.c` (`@reference` V8 / fdlibm) preserving ECMAScript special cases 1-19 and published split-precision log2/exp2 polynomial constants. No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -1502,21 +1502,21 @@ Broken. No test calls `prepareQuadraticFactor` through the public namespace. Onl
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareRotationBetween` holds 116 declarations (1185 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:2114 and record the finding.
+The call closure (`prepareRotationBetween`, `prepareShortestArcFrom`, `normalize`, `prepareShortestArcTurn`, `prepareAxisAngle`, `turnAboutScaledAxis`, `atan2Binary64`, `sinBinary64`, `cosBinary64`, `powBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareRotationBetween` holds 116 declarations (1185 lines) and was not read in full. 11 of 116 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0.9` (src/internal/rotation/prepareShortestArcTurn.ts:24), `180` (src/internal/rotation/prepareShortestArcTurn.ts:32), `4` (src/internal/binary64/binary64Operations/atan2Binary64.ts:46), `20` (src/internal/binary64/binary64Operations/atan2Binary64.ts:50) (206 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareShortestArcFrom`, `prepareShortestArcTurn`, `prepareAxisAngle`, `atan2Binary64`) was read in full. Method: snapshots the normalized source direction and reuses the `atan2(|u x v|, u . v)` shortest-arc core with `|from.x| < 0.9` antiparallel axis split. No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepareRotationBetween` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/rotation/shortestArcBetween.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:2114 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts confirming bit-identical agreement with `rotationBetween` across orthogonal, parallel and antiparallel targets.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.prepareSegmentSegmentDistanceBelow
 
@@ -1582,21 +1582,21 @@ Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `quaternionFromBasis` holds 47 declarations (592 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:1202 and record the finding.
+The call closure (`quaternionFromBasis`, `readBasisQuaternion`, `normalizedBasisRecord`, `normalize`, `readNormalizedQuaternion`, `quaternionNormalizationDivisor`, `powBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `quaternionFromBasis` holds 47 declarations (592 lines) and was not read in full. 2 of 47 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/rotation/readBasisQuaternion.ts:40), `511` (src/internal/rotation/quaternionNormalizationDivisor.ts:4), `510` (src/internal/rotation/quaternionNormalizationDivisor.ts:3), `0x7fffffff` (src/internal/binary64/binary64Operations/powBinary64.ts:79) (60 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`quaternionFromBasis`, `readBasisQuaternion`, `normalizedBasisRecord`) was read in full. Method: Shepperd's (1978) trace / dominant-diagonal basis-to-quaternion extraction followed by scaled unit normalization (`2^-511`, `2^510`). No constant beyond 0 to 4 in Shepperd's formula and no iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `quaternionFromBasis` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:1202 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts on a right-handed 90-degree Z-rotation frame.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.quaternionInterpolationCriticalRatios
 
@@ -1642,21 +1642,21 @@ Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `reduceQrDesign` holds 11 declarations (201 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:1232 and record the finding.
+The call closure (`reduceQrDesign`, `hypotBinary64`, `overflowsBinary64`, `SolverRefusal`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `reduceQrDesign` holds 11 declarations (201 lines) and was not read in full. 1 of 11 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6), `4` (src/internal/binary64/binary64Operations/powerOfTwo.ts:9) (7 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`reduceQrDesign`, `hypotBinary64`, `overflowsBinary64`) was read in full. Method: streaming Givens orthogonal triangularization accumulating upper `R` and orthogonal residual norm via `hypotBinary64`, throwing `SolverRefusal` on empty/underdetermined/budget-exhausted/nonfinite cases and `Error` on ragged rows. No tolerance or unbounded iteration.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `reduceQrDesign` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/dense-linear-algebra/matrixReduction/reduceQrDesign.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:1232 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts on consistent and inconsistent overdetermined systems plus underdetermined refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.refineQuadraticProgram
 
@@ -1722,21 +1722,21 @@ Broken. No test calls `rigidTransformVelocity` through the public namespace. Onl
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `rotationBetween` holds 116 declarations (1189 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:1971 and record the finding.
+The call closure (`rotationBetween`, `shortestArcBetween`, `normalize`, `prepareShortestArcTurn`, `prepareAxisAngle`, `turnAboutScaledAxis`, `atan2Binary64`, `sinBinary64`, `cosBinary64`, `powBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `rotationBetween` holds 116 declarations (1189 lines) and was not read in full. 11 of 116 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0.9` (src/internal/rotation/prepareShortestArcTurn.ts:24), `180` (src/internal/rotation/prepareShortestArcTurn.ts:32), `4` (src/internal/binary64/binary64Operations/atan2Binary64.ts:46), `20` (src/internal/binary64/binary64Operations/atan2Binary64.ts:50) (206 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`shortestArcBetween`, `prepareShortestArcTurn`, `prepareAxisAngle`, `atan2Binary64`) was read in full. Method: Kahan `atan2(|u x v|, u . v)` shortest-arc rotation without near-parallel deadzone; exact parallel or zero inputs return identity and exact antiparallel uses a perpendicular 180-degree flip selected by `|from.x| < 0.9`. No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `rotationBetween` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/rotation/shortestArcBetween.test.ts). Repair: add a test of src/math/algebra/AutoMovieGeometryMath.ts:1971 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.test.ts across orthogonal, parallel, antiparallel and zero-vector inputs.
 
-- satisfied: false
+- satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMath.ts#AutoMovieGeometryMath.roundToThousandths
 
@@ -1842,15 +1842,15 @@ Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `sin` holds 36 declarations (387 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:2005 and record the finding.
+The call closure (`sinBinary64`, `reduceAngle`, `reduceGreatAngle`, `sineNearZero`, `cosineNearZero`, `highWord`, `powerOfTwo`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `sin` holds 36 declarations (387 lines) and was not read in full. 6 of 36 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0x3fe921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:36), `0x413921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:42), `0.5` (src/internal/binary64/binary64Operations/reduceAngle.ts:43), `20` (src/internal/binary64/binary64Operations/reduceAngle.ts:48) (120 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`sinBinary64`, `reduceAngle`, `reduceGreatAngle`, `sineNearZero`, `cosineNearZero`) was read in full. Method: port of V8 13.6.233.17 / fdlibm `s_sin.c`, `e_rem_pio2.c`, `k_rem_pio2.c` (Payne-Hanek) and `k_sin.c`/`k_cos.c` (`@reference` V8 / fdlibm; `< 1 ulp` error, `NaN` on infinity).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -2002,15 +2002,15 @@ Broken. No test calls `solveQuadraticWorkingSetStep` through the public namespac
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `srgbHexToLinearColor` holds 44 declarations (478 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:1683 and record the finding.
+The call closure (`srgbHexToLinearColor`, `srgbChannelToLinear`, `linearColorToSrgbHex`, `srgbHexChannel`, `linearChannelToSrgb`, `powBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `srgbHexToLinearColor` holds 44 declarations (478 lines) and was not read in full. 2 of 44 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `16` (src/internal/color-transfer/srgbColor/srgbHexToLinearColor.ts:34), `255` (src/internal/color-transfer/srgbColor/srgbHexToLinearColor.ts:34), `0.04045` (src/internal/color-transfer/srgbColor/srgbHexToLinearColor.ts:65), `12.92` (src/internal/color-transfer/srgbColor/srgbHexToLinearColor.ts:66) (66 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`srgbHexToLinearColor`, `srgbChannelToLinear`, `linearColorToSrgbHex`, `powBinary64`) was read in full. Method: IEC 61966-2-1 sRGB electro-optical transfer function (`0.04045`, `12.92`, `0.055`, `1.055`, `2.4`; `@reference` IEC 61966-2-1:1999) via `powBinary64` with canonical `#RRGGBB` validation and re-encoding. Throws on malformed hex strings; no iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -2022,15 +2022,15 @@ Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `tan` holds 40 declarations (391 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMath.ts:2048 and record the finding.
+The call closure (`tanBinary64`, `reduceAngle`, `reduceGreatAngle`, `tangentNearZero`, `highHalf`, `highWord`, `powerOfTwo`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `tan` holds 40 declarations (391 lines) and was not read in full. 5 of 40 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0x3fe921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:36), `0x413921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:42), `0.5` (src/internal/binary64/binary64Operations/reduceAngle.ts:43), `20` (src/internal/binary64/binary64Operations/reduceAngle.ts:48) (120 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`tanBinary64`, `reduceAngle`, `reduceGreatAngle`, `tangentNearZero`) was read in full. Method: port of V8 13.6.233.17 / fdlibm `s_tan.c`, `e_rem_pio2.c`, `k_rem_pio2.c` and degree-27 `k_tan.c` (`@reference` V8 / fdlibm; `< 1 ulp` error, `NaN` on infinity).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

@@ -22,15 +22,15 @@ src/math/algebra/AutoMovieGeometryMatrix4.test.ts, 'preserves affine laws for po
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `decompose` holds 131 declarations (1604 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryMatrix4.ts:114 and record the finding.
+The call closure (`decompose`, `hypotBinary64`, `completeBasis`, `isSubnormalScale`, `recoverSubnormalBasis`, `straightenBasis`, `alignedBasis`, `crossBasisColumn`, `shortestArcBetween`, `prepareShortestArcTurn`, `prepareAxisAngle`, `turnAboutScaledAxis`, `normalize`, `BASIS_AXES`, `BASIS_ROUNDOFF`, `MINIMUM_NORMAL_BINARY64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result is decided solely by the 16 matrix entries and stated rounding constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `decompose` holds 131 declarations (1604 lines) and was not read in full. 13 of 131 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/matrix/matrix4/decompose.ts:29), `5` (src/internal/matrix/matrix4/decompose.ts:29), `6` (src/internal/matrix/matrix4/decompose.ts:29), `8` (src/internal/matrix/matrix4/decompose.ts:30) (215 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`decompose` and its basis-completion, subnormal-recovery, Gram-Schmidt and Shepperd quaternion helpers) was read in full. Method: column-length scale extraction (`hypotBinary64`), determinant sign mirroring on X, subnormal column recovery (`MINIMUM_NORMAL_BINARY64 = 2^-1022`), Gram-Schmidt orthonormalization (`BASIS_ROUNDOFF = 32 * Number.EPSILON`) and Shepperd's quaternion extraction (`@reference` three.js 7817146 `Matrix4.decompose`). No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 

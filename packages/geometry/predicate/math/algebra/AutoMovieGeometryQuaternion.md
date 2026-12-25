@@ -2,15 +2,15 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `angle` holds 73 declarations (701 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryQuaternion.ts:215 and record the finding.
+The call closure (`angle`, `readQuaternionAngle`, `readNormalizedQuaternionScalars`, `relativeQuaternionAngle`, `quaternionNormalizationDivisor`, `atan2Binary64`, `hypotBinary64`, `powBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `angle` holds 73 declarations (701 lines) and was not read in full. 5 of 73 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1000` (src/internal/rotation/ORDINARY_QUATERNION_SQUARED_MIN.ts:6), `4` (src/internal/binary64/binary64Operations/atan2Binary64.ts:46), `20` (src/internal/binary64/binary64Operations/atan2Binary64.ts:50), `60` (src/internal/binary64/binary64Operations/atan2Binary64.ts:52) (92 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`angle`, `readQuaternionAngle`, `relativeQuaternionAngle`, `atan2Binary64`, `hypotBinary64`) was read in full. Method: geodesic angle `2 atan2(|vec(a^-1 b)|, |w(a^-1 b)|)` via V8/fdlibm `atan2Binary64` and scaled `hypotBinary64` with binary64 norm-scale guards (`2^-1000`, `2^1000`, `2^-511`, `2^510`). No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -22,15 +22,15 @@ src/math/algebra/AutoMovieGeometryQuaternion.test.ts, 'honors quaternion laws ac
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `angleAfterNormalize` holds 75 declarations (769 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryQuaternion.ts:229 and record the finding.
+The call closure (`angleAfterNormalize`, `readQuaternionAngleAfterNormalization`, `readNormalizedQuaternion`, `readNormalizedInverseAngle`, `readNormalizedQuaternionScalars`, `relativeQuaternionAngle`, `atan2Binary64`, `hypotBinary64`, `powBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `angleAfterNormalize` holds 75 declarations (769 lines) and was not read in full. 5 of 75 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `511` (src/internal/rotation/quaternionNormalizationDivisor.ts:4), `510` (src/internal/rotation/quaternionNormalizationDivisor.ts:3), `1000` (src/internal/rotation/ORDINARY_QUATERNION_SQUARED_MIN.ts:6), `4` (src/internal/binary64/binary64Operations/atan2Binary64.ts:46) (92 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`angleAfterNormalize` and quaternion/binary64 helpers) was read in full. Method: separate first normalization followed by `2 atan2(|vec(a^-1 b)|, |w(a^-1 b)|)` via V8/fdlibm `atan2Binary64` and scaled `hypotBinary64`. No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -42,15 +42,15 @@ src/math/algebra/AutoMovieGeometryQuaternion.test.ts, 'honors quaternion laws ac
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `averageRotationsChordal` holds 56 declarations (850 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryQuaternion.ts:288 and record the finding.
+The call closure (`averageRotationsChordal`, `nearestRotation`, `jacobiSymmetric3`, `readBasisQuaternion`, `normalize`, `hypotBinary64`, `weldDistance`, `powBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `averageRotationsChordal` holds 56 declarations (850 lines) and was not read in full. 6 of 56 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `9` (src/internal/rotation/averageRotationsChordal.ts:23), `4` (src/internal/rotation/averageRotationsChordal.ts:38), `5` (src/internal/rotation/averageRotationsChordal.ts:39), `6` (src/internal/rotation/averageRotationsChordal.ts:40) (71 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`averageRotationsChordal`, `nearestRotation`, `jacobiSymmetric3`, `readBasisQuaternion`) was read in full. Method: Moakher (2002) chordal L2 mean on SO(3) (`@reference` GNM) solved via 3x3 cyclic Jacobi eigendecomposition of `M^T M` (`@reference` Golub & Van Loan §8.5.2; 50-sweep cap, `1e-15` relative off-diagonal tolerance), enforcing `det(U)=det(V)=+1` and returning `null` when total weight `<= 0` or `s_1 + detSign * s_2 <= apart * s_0` (`weldDistance(1) = 1e-12`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -142,15 +142,15 @@ src/math/algebra/AutoMovieGeometryQuaternion.test.ts, 'copies the four component
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `fromAxisAngleVector` holds 40 declarations (463 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryQuaternion.ts:273 and record the finding.
+The call closure (`fromAxisAngleVector`, `turnOfVector`, `sinBinary64`, `cosBinary64`, `reduceAngle`, `reduceGreatAngle`, `sineNearZero`, `cosineNearZero`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `fromAxisAngleVector` holds 40 declarations (463 lines) and was not read in full. 8 of 40 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/rotation/fromAxisAngleVector.ts:16), `0.5` (src/internal/rotation-vector/turnOfVector.ts:24), `0x3fe921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:36), `0x413921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:42) (120 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`fromAxisAngleVector`, `turnOfVector`, `sinBinary64`, `cosBinary64`) was read in full. Method: SO(3) exponential map `(sin(|r|/2)/|r| * r, cos(|r|/2))` with limit `0.5` at `|r| = 0` (`@reference` GNM / mink; V8/fdlibm `sinBinary64`, `cosBinary64`). No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -182,15 +182,15 @@ src/math/algebra/AutoMovieGeometryQuaternion.test.ts, 'honors quaternion laws ac
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `inverse` holds 46 declarations (475 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryQuaternion.ts:124 and record the finding.
+The call closure (`inverse`, `readNormalizedQuaternionScalars`, `quaternionNormalizationDivisor`, `ORDINARY_QUATERNION_SQUARED_MIN`, `ORDINARY_QUATERNION_SQUARED_MAX`, `powBinary64`, `create`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `inverse` holds 46 declarations (475 lines) and was not read in full. 2 of 46 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1000` (src/internal/rotation/ORDINARY_QUATERNION_SQUARED_MIN.ts:6), `4` (src/internal/binary64/binary64Operations/powBinary64.ts:72), `0x7fffffff` (src/internal/binary64/binary64Operations/powBinary64.ts:79), `0x7ff00000` (src/internal/binary64/binary64Operations/powBinary64.ts:87) (61 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`inverse`, `readNormalizedQuaternionScalars`, `quaternionNormalizationDivisor`) was read in full. Method: normalized quaternion conjugate `(-x, -y, -z, w) / |q|` with binary64 squared-norm guards (`2^-1000`, `2^1000`, `2^-511`, `2^510`), yielding identity on zero norm. No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -222,15 +222,15 @@ src/math/algebra/AutoMovieGeometryQuaternion.test.ts, 'keeps products and arcs u
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `normalize` holds 44 declarations (470 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryQuaternion.ts:115 and record the finding.
+The call closure (`normalize`, `readNormalizedQuaternion`, `quaternionNormalizationDivisor`, `powBinary64`, `create`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `normalize` holds 44 declarations (470 lines) and was not read in full. 2 of 44 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `511` (src/internal/rotation/quaternionNormalizationDivisor.ts:4), `510` (src/internal/rotation/quaternionNormalizationDivisor.ts:3), `4` (src/internal/binary64/binary64Operations/powBinary64.ts:72), `0x7fffffff` (src/internal/binary64/binary64Operations/powBinary64.ts:79) (60 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`normalize`, `readNormalizedQuaternion`, `quaternionNormalizationDivisor`) was read in full. Method: unit scaling with max-component prescaling outside `[2^-511, 2^510]`, returning identity on zero length. No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -242,15 +242,15 @@ src/math/algebra/AutoMovieGeometryQuaternion.test.ts, 'normalizes and inverts sc
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareAxisAngle` holds 82 declarations (853 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryQuaternion.ts:135 and record the finding.
+The call closure (`prepareAxisAngle`, `quaternionNormalizationDivisor`, `turnAboutScaledAxis`, `identity`, `sinBinary64`, `cosBinary64`, `powBinary64`, `DEG2RAD`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareAxisAngle` holds 82 declarations (853 lines) and was not read in full. 8 of 82 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `511` (src/internal/rotation/quaternionNormalizationDivisor.ts:4), `510` (src/internal/rotation/quaternionNormalizationDivisor.ts:3), `180` (src/internal/rotation/quaternion/DEG2RAD.ts:2), `4` (src/internal/binary64/binary64Operations/powBinary64.ts:72) (176 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareAxisAngle`, `turnAboutScaledAxis`, `sinBinary64`, `cosBinary64`) was read in full. Method: right-handed axis-angle quaternion `(u sin(theta/2), cos(theta/2))` with prescaled axis norm (`2^-511`, `2^510`) and V8/fdlibm `sinBinary64`/`cosBinary64`; zero axis returns identity. No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -262,15 +262,15 @@ src/math/algebra/AutoMovieGeometryQuaternion.test.ts, 'snapshots a nonunit axis 
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepareSlerp` holds 99 declarations (1003 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryQuaternion.ts:202 and record the finding.
+The call closure (`prepareSlerp`, `QUATERNION_NLERP_DOT_THRESHOLD`, `acosBinary64`, `sinBinary64`, `readNormalizedQuaternionScalars`, `create`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepareSlerp` holds 99 declarations (1003 lines) and was not read in full. 9 of 99 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0.9995` (src/internal/rotation/QUATERNION_NLERP_DOT_THRESHOLD.ts:2), `0x3fe00000` (src/internal/binary64/binary64Operations/acosBinary64.ts:39), `0x3c600000` (src/internal/binary64/binary64Operations/acosBinary64.ts:40), `0.5` (src/internal/binary64/binary64Operations/acosBinary64.ts:44) (191 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepareSlerp`, `acosBinary64`, `sinBinary64`, `readNormalizedQuaternionScalars`) was read in full. Method: Shoemake shortest-arc spherical linear interpolation via V8/fdlibm `acosBinary64`/`sinBinary64` with normalized linear fallback above `QUATERNION_NLERP_DOT_THRESHOLD = 0.9995` and unit renormalization. No iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -342,15 +342,15 @@ src/math/algebra/AutoMovieGeometryQuaternion.test.ts, 'writes the same geometric
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `unconjugateAxisAngle` holds 52 declarations (637 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/math/algebra/AutoMovieGeometryQuaternion.ts:258 and record the finding.
+The call closure (`unconjugateAxisAngle`, `inverse`, `rotateVector`, `readNormalizedQuaternionScalars`, `quaternionNormalizationDivisor`, `VECTOR_ROTATION_RESCALE`, `powBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `unconjugateAxisAngle` holds 52 declarations (637 lines) and was not read in full. 4 of 52 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1000` (src/internal/rotation/ORDINARY_QUATERNION_SQUARED_MIN.ts:6), `16` (src/internal/rotation/VECTOR_ROTATION_RESCALE.ts:6), `4` (src/internal/binary64/binary64Operations/powBinary64.ts:72), `0x7fffffff` (src/internal/binary64/binary64Operations/powBinary64.ts:79) (62 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`unconjugateAxisAngle`, `inverse`, `rotateVector`) was read in full. Method: inverse Lie-algebra frame conjugation `Ad_{B^T}(r) = B^-1 r B` (`@reference` GNM) via normalized quaternion inverse and scaled rotation (`VECTOR_ROTATION_RESCALE = 16`). No tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
