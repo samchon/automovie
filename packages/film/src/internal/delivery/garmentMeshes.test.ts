@@ -37,6 +37,11 @@ test("exports the flat cut with allowances in panel space and preserves panel id
       (positions[b + 1]! - positions[a + 1]!) * (positions[c]! - positions[a]!)) / 2;
   }
   assert.ok(Math.abs(area - (outline!.cutArea - 0.02)) < 1e-12);
+  // An outline that crosses itself is drawn in its two parts.
+  const crossed = garmentMeshes({ ...cut, outlines: [{ ...outline!, points: [{ x: 0, y: 0 }, { x: 2, y: 2 }, { x: 2, y: 0 }, { x: 0, y: 2 }] }] });
+  assert.equal(crossed.meshes[0]!.mesh.indices!.length, 6);
+  assert.equal(crossed.lacks.length, 1);
+  assert.match(crossed.lacks[0]!, /front outer ring crosses itself between edge 0 and edge 2/u);
   const torn = garmentMeshes({ ...cut, pattern: { panels: [cut.pattern.panels[0]!, { ...cut.pattern.panels[0]!, id: "back" }, { ...cut.pattern.panels[0]!, id: "cuff" }] },
     outlines: [outline!, { ...outline!, panel: "back", points: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }] }] });
   assert.deepEqual(torn.meshes, meshes.meshes);

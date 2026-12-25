@@ -6,7 +6,7 @@ import type {
 
 // The flat subject comprises the cut outlines, including allowances, and the loops inside them.
 // Do not substitute the stitch lines or a worn surface for the cut.
-/** Read a flat garment cut as one mesh for each panel. A panel whose outline has no area is left out and told. */
+/** Read a flat garment cut as one mesh for each panel. One whose outline crosses itself is drawn in its parts, one without an area is left out, and both are told. */
 export function garmentMeshes(
   cut: IAutoMovieGarmentCut,
 ): Omit<IAutoMovieFilmDeliveryMeshes, "type"> & { lacks: string[] } {
@@ -18,22 +18,31 @@ export function garmentMeshes(
   for (const { panel, points, holes = [] } of cut.outlines) {
     if (!cut.pattern.panels.some(({ id }): boolean => id === panel))
       lacks.push(`The outline "${panel}" belongs to no panel of the pattern.`);
-    const area = AutoMovieGeometryPlanarAreaOperations.triangulateRegion(
+    const area = AutoMovieGeometryPlanarAreaOperations.triangulatePlanarParts(
       points,
       holes,
       panel,
     );
-    if (!area.success) {
+    if (area.value.length === 0) {
       lacks.push(
         `The outline of the panel "${panel}" encloses no area and is left out.`,
       );
       continue;
     }
+    if (!area.success)
+      lacks.push(`The outline of the panel is drawn in parts: ${area.errors[0]!.reason}.`);
+    const positions: number[] = [];
+    const indices: number[] = [];
+    for (const { points: corners, triangles } of area.value) {
+      const base: number = positions.length / 3;
+      for (const { x, y } of corners) positions.push(x, y, 0);
+      for (const corner of triangles) indices.push(base + corner);
+    }
     meshes.push({
       id: panel,
       mesh: {
-        positions: area.value.points.flatMap(({ x, y }): number[] => [x, y, 0]),
-        indices: area.value.triangles,
+        positions,
+        indices,
         normals: null,
         uvs: null,
         skin: null,
