@@ -26,7 +26,8 @@ import { placeAlongGun } from "./placeAlongGun";
  *
  * Its two catches are channels, since neither is drawn: the magazine stays in the
  * grip until its release is pressed, and the raised stop holds a slide that is
- * all the way back.
+ * all the way back. The trigger lets go a striker inside, which is not drawn, so it
+ * holds nothing here.
  */
 export function declarePistol(
   location: IAutoMovieCompilerLocation | undefined,
