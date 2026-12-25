@@ -104,7 +104,7 @@ export function buildScene(
 
   applyShadowParticipation(root);
 
-  const cameras: THREE.PerspectiveCamera[] = scene.cameras.map(buildCamera);
+  const cameras: THREE.Camera[] = scene.cameras.map(buildCamera);
   if (softFrame === undefined) return { scene: root, cameras, lights };
   const softProps: IAutoMovieRenderSceneSoftProps = buildSceneSoftProps(root);
   try {

@@ -12,9 +12,11 @@ import { guardRenderModeRetirement } from "../render-modes/guardRenderModeRetire
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { findRenderPass } from "../render-passes/findRenderPass";
 import { readPassTraits } from "../render-passes/readPassTraits";
+import { PanoramaCamera } from "../scene-assembly/PanoramaCamera";
 import { readSceneMedia } from "../volumetric-lighting/readSceneMedia";
 import type { IRenderScenePassImplementationPriorShadows } from "./IRenderScenePassImplementationPriorShadows";
 import { drawBeautyScene } from "./drawBeautyScene";
+import { drawPanorama } from "./drawPanorama";
 import { drawSceneMedium } from "./drawSceneMedium";
 import { drawStructuralScene } from "./drawStructuralScene";
 
@@ -78,10 +80,20 @@ export function renderScenePass(
       passes === undefined ? {} : { passes },
     );
     // Structural passes ignore a medium, as they ignore fog.
-    if (!lit) drawStructuralScene(renderer, scene, camera, pass, passes);
-    else if (readSceneMedia(scene).length !== 0)
-      drawSceneMedium(renderer, scene, camera);
-    else drawBeautyScene(renderer, scene, camera);
+    function draw(view: THREE.Camera): void {
+      if (!lit) drawStructuralScene(renderer, scene, view, pass, passes);
+      else if (readSceneMedia(scene).length !== 0)
+        drawSceneMedium(renderer, scene, view);
+      else drawBeautyScene(renderer, scene, view);
+    }
+    if (camera instanceof PanoramaCamera)
+      drawPanorama(
+        renderer as IAutoMovieRenderScenePassRenderer & Pick<THREE.WebGLRenderer, "autoClear">,
+        camera,
+        lit,
+        draw,
+      );
+    else draw(camera);
   } catch (error) {
     failures.push(error);
   }
