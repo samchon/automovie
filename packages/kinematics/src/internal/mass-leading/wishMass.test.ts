@@ -1,0 +1,182 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type {
+  IAutoMovieDirections,
+  IAutoMovieResolvedPose,
+  IAutoMovieRig,
+  IAutoMovieStaging,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import type { IMovement } from "../leg-solving/IMovement";
+import type { IPasses } from "../leg-solving/IPasses";
+import type { ITimed } from "../leg-solving/ITimed";
+import { firstWay } from "../leg-solving/firstWay";
+import { layBase } from "../root-carrying/layBase";
+import { setTimes } from "../schedule-setting/setTimes";
+import { readDeclaration } from "../staging-opening/readDeclaration";
+import type { IPosedTarget } from "../target-solving/IPosedTarget";
+import { bindPasses } from "../test/bindPasses";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { atMoment } from "../test/trial/atMoment";
+import { createBarLink } from "../test/trial/createBarLink";
+import { meetAt } from "../test/trial/meetAt";
+import { momentAt } from "../test/trial/momentAt";
+import { near } from "../test/trial/near";
+import { offsetFrom } from "../test/trial/offsetFrom";
+import { onBody } from "../test/trial/onBody";
+import { placeBody } from "../test/trial/placeBody";
+import { placeGround } from "../test/trial/placeGround";
+import { spanOf } from "../test/trial/spanOf";
+import { turnBy } from "../test/trial/turnBy";
+import { layWays } from "../way-playing/layWays";
+import { askLed } from "./askLed";
+import { findMassGroups } from "./findMassGroups";
+import { massAt } from "./massAt";
+import { wishMass } from "./wishMass";
+
+const POST: number = 1;
+
+describe("How explicit mass wishes combine with solved target poses", (): void => {
+  test("a horizontal mass wish with open height preserves the lowered vertical centre from the solved target pose", (): void => {
+    const wishes = collectWishes(
+      { x: { type: "held", value: 0 }, y: { type: "open" }, z: { type: "held", value: 0 } },
+      0,
+      0.06,
+    );
+    assert.equal(wishes.length, 2, "explicit horizontal mass wish plus vertical complement from target pose");
+    const [explicit, complement] = wishes;
+    assert.equal(explicit!.along.length, 2);
+    assert.equal(complement!.along.length, 1);
+    near(Math.abs(complement!.along[0]!.direction.x), 0, 1e-12, "complement x");
+    near(Math.abs(complement!.along[0]!.direction.y), 1, 1e-12, "complement y");
+    near(Math.abs(complement!.along[0]!.direction.z), 0, 1e-12, "complement z");
+    const sign: number = complement!.along[0]!.direction.y;
+    near(sign * complement!.along[0]!.place, loweredCentreY(0.06), 1e-6, "preserves lowered target CoM.y");
+  });
+
+  test("a yaw-rotated horizontal mass wish still fills only the open vertical direction from the target pose", (): void => {
+    const wishes = collectWishes(
+      { x: { type: "held", value: 0 }, y: { type: "open" }, z: { type: "held", value: 0 } },
+      35,
+      0.05,
+    );
+    assert.equal(wishes.length, 2);
+    const [explicit, complement] = wishes;
+    assert.equal(explicit!.along.length, 2);
+    assert.equal(complement!.along.length, 1);
+    for (const { direction } of explicit!.along)
+      near(AutoMovieGeometryVector3.dot(direction, complement!.along[0]!.direction), 0, 1e-12, "orthogonal to explicit directions");
+    near(Math.abs(complement!.along[0]!.direction.y), 1, 1e-12, "vertical complement");
+    const sign: number = complement!.along[0]!.direction.y;
+    near(sign * complement!.along[0]!.place, loweredCentreY(0.05), 1e-6, "preserves lowered target CoM.y");
+  });
+
+  test("a full 3D mass wish covers all directions and skips the solved target pose", (): void => {
+    const wishes = collectWishes(
+      { x: { type: "held", value: 0 }, y: { type: "held", value: 0 }, z: { type: "held", value: 0 } },
+      0,
+      0.06,
+    );
+    assert.equal(wishes.length, 1, "full 3D mass wish leaves no open direction for the target pose");
+    assert.equal(wishes[0]!.along.length, 3);
+  });
+
+  test("without an explicit mass wish the solved target pose supplies all three axes", (): void => {
+    const wishes = collectWishes(null, 0, 0.06);
+    assert.equal(wishes.length, 1);
+    assert.equal(wishes[0]!.along.length, 3);
+    near(wishes[0]!.along[1]!.place, loweredCentreY(0.06), 1e-6, "target CoM.y");
+  });
+});
+
+function createPostRig(): IAutoMovieRig {
+  const bar = (id: string, from: number, to: number, weight: number): ReturnType<typeof createBarLink> =>
+    createBarLink({
+      id, from: { x: 0, y: from, z: 0 }, to: { x: 0, y: to, z: 0 }, radius: 0.05, material: "surface", mass: weight, centre: 0.5, gyration: 0.3,
+    });
+  return {
+    type: "rig", id: "post",
+    materials: [{ id: "surface", friction: 0.6, restitution: 0, compliance: 0, damping: 0 }],
+    links: [bar("trunk", 0, 1.0, 9), bar("foot", -0.1, 0, 1)],
+    joints: [{
+      id: "ankle", parent: "trunk", child: "foot", frame: TRIAL_ORIGIN,
+      motion: { type: "axes", axes: [{ id: "bend", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: -40, most: 40 }, rest: 0 }] },
+    }],
+    sites: [{
+      id: "sole", material: "surface",
+      surface: { type: "patch", outline: [{ x: -0.1, z: -0.1 }, { x: 0.1, z: -0.1 }, { x: 0.1, z: 0.1 }, { x: -0.1, z: 0.1 }] },
+      on: { type: "link", id: "foot", frame: { position: { x: 0, y: -0.1, z: 0 }, rotation: turnBy("x", 180) } },
+    }],
+  };
+}
+
+/** Expected CoM.y of the post when its root starts at y = 0.1 and drops by `drop` metres. */
+function loweredCentreY(drop: number): number {
+  // 9 kg trunk centred at root.y + 0.5, 1 kg foot centred at root.y - 0.05 -> CoM.y = root.y + 0.445.
+  return 0.1 - drop + 0.445;
+}
+
+function collectWishes(
+  hold: IAutoMovieDirections | null,
+  yawDeg: number,
+  drop: number,
+) {
+  const weight = { type: "mass" as const, bodies: ["post"] };
+  const ref = offsetFrom({ type: "held", frame: weight, at: atMoment("begin") }, TRIAL_ORIGIN.position, turnBy("y", yawDeg));
+  const staging: IAutoMovieStaging = {
+    ...TRIAL_SETTING, id: "wish-mass", end: atMoment("end"),
+    bodies: [
+      placeGround(),
+      placeBody("post", createPostRig(), { place: { position: { x: 0, y: 0.1, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }),
+    ],
+    statements: [
+      momentAt("begin", 0), momentAt("middle", 0.5), momentAt("end", 1),
+      meetAt("stands", spanOf(atMoment("begin")), onBody("ground", "floor"), onBody("post", "sole")),
+      ...(hold === null
+        ? []
+        : [{
+            type: "goal" as const, id: "above", when: { type: "moment" as const, at: atMoment("middle") },
+            aim: { type: "frame" as const, in: ref, frame: weight, hold },
+          }]),
+    ],
+  };
+  const passes: IPasses = bindPasses();
+  const declared = valueOf(readDeclaration({ passes, staging, rig: () => { throw new Error("Inline rig."); } }));
+  const ways = valueOf(layWays({ passes, ...declared }));
+  const timed: ITimed = valueOf(setTimes({ passes, ...declared, ways, state: { durations: [], limits: new Map(), wanted: [] } }));
+  const step: number = timed.steps.findIndex(({ stretches }) => stretches.some((one) => one.body === POST));
+  const first: IMovement = valueOf(firstWay(timed, { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] }, step));
+  const group = valueOf(findMassGroups(timed, first.pieces, step, askLed(timed, step), first.outside)).groups.find(
+    ({ body }) => body === POST,
+  )!;
+  const pose: IAutoMovieResolvedPose = {
+    bodies: [
+      { body: 0, root: TRIAL_ORIGIN, values: new Float64Array(), velocity: null, rates: null },
+      { body: POST, root: { position: { x: 0, y: 0.1 - drop, z: 0 }, rotation: TRIAL_ORIGIN.rotation }, values: Float64Array.of(0), velocity: null, rates: null },
+    ],
+  };
+  // Sanity-check the helper formula against kinematics' own `massAt`.
+  near(valueOf(massAt(passes, timed.staging, pose, [POST])).centre.y, loweredCentreY(drop), 1e-12, "massAt sanity");
+  const goalIndex: number = timed.staging.statements.findIndex(({ statement }) => statement.type === "goal");
+  const standIndex: number = timed.staging.statements.findIndex(({ statement }) => statement.type === "relation");
+  const laid = [{ body: POST, root: true, coordinates: Int32Array.of(0) }] as const;
+  const target: IPosedTarget = {
+    second: 0.5,
+    statements: [goalIndex >= 0 ? goalIndex : standIndex],
+    open: laid,
+    roots: [POST],
+    laid,
+    knot: { second: 0.5, pose, asked: [], parts: [] },
+    near: pose,
+    stated: () => false,
+  };
+  return valueOf(wishMass(timed, first.pieces, group, [target]));
+}
+
+function valueOf<Value>(result: IAutoMovieStagingResult<Value, unknown>): Value {
+  assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors.map(({ segments, reason }) => ({ segments, reason }))));
+  return result.value;
+}

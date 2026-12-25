@@ -72,7 +72,8 @@ export namespace AutoMovieMotionBow {
     };
     return AutoMovieMotionPassage.course({
       ...start, balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: null }],
-      beats: [beat("still", still), beat("low", lowers, { ...down, free: [leans], sets: "still" }), beat("left", stays, down), beat("risen", rises, { root: hipsAt({}), named: [chestAt({})] })],
+      // Declare `leans` before `down` so the trunk lean outranks the centering wishes at both `low` and `left`.
+      beats: [beat("still", still, { free: [leans] }), beat("low", lowers, { ...down, sets: "still" }), beat("left", stays, down), beat("risen", rises, { root: hipsAt({}), named: [chestAt({})] })],
       contacts: SIDES.flatMap((side) => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null }))),
     });
   }
