@@ -7,14 +7,14 @@ import { F1_PARAMETERS } from "../../executable/F1_PARAMETERS";
 import type { IHumanJawRig } from "../skin-rig/IHumanJawRig";
 import { deriveHumanJawRig } from "../skin-rig/deriveHumanJawRig";
 import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
+import { prepareHumanMasterPackedSurface } from "../test/skin-rig/prepareHumanMasterPackedSurface";
 import type { IHumanJawJoint } from "./IHumanJawJoint";
 import { humanJawJoint } from "./humanJawJoint";
-import { prepareHumanSkinSurface } from "./prepareHumanSkinSurface";
 
 const SURVEY: IAutoMovieModelProducts.ISkinPreparation = createRegisteredHumanSurvey({ params: F1_PARAMETERS });
-let surface: ReturnType<typeof prepareHumanSkinSurface>;
+let surface: ReturnType<typeof prepareHumanMasterPackedSurface>;
 beforeAll((): void => {
-  surface = prepareHumanSkinSurface(SURVEY);
+  surface = prepareHumanMasterPackedSurface({ params: F1_PARAMETERS });
 }, 900_000);
 
 function jointOf(survey: IAutoMovieModelProducts.ISkinPreparation): IHumanJawJoint {
@@ -25,8 +25,7 @@ function jointOf(survey: IAutoMovieModelProducts.ISkinPreparation): IHumanJawJoi
 
 test("the jaw found from the measures is the jaw of the prepared skin", (): void => {
   const joint: IHumanJawJoint = jointOf(SURVEY);
-  assert.ok(surface.success, surface.success ? "" : JSON.stringify(surface.errors));
-  const { options } = surface.value;
+  const { options } = surface;
   const station = SURVEY.bind!.flatMap(({ stations }) => stations).find(({ joints }) => joints.includes("jaw"))!;
   const { x, y, z } = station.position;
   const jaw: IHumanJawRig = deriveHumanJawRig(options.mouth, options.jaw, [z, y, -x]);
@@ -41,8 +40,7 @@ test("the jaw found from the measures is the jaw of the prepared skin", (): void
 
 test("a positive flexion takes the lower incisors down and back about the joint", (): void => {
   const { pivot, axes: { flexion, abduction, twist }, range }: IHumanJawJoint = jointOf(SURVEY);
-  assert.ok(surface.success);
-  const { neck: [forward, up, right], axis, crown }: IAutoMovieHumanToothPlacement = surface.value.options.mouth.teeth
+  const { neck: [forward, up, right], axis, crown }: IAutoMovieHumanToothPlacement = surface.options.mouth.teeth
     .find(({ name }) => name === "lower.left.centralIncisor")!;
   const edge: IAutoMovieVector3 = V.scale({
     x: -(right + axis[2] * crown.height), y: up + axis[1] * crown.height, z: forward + axis[0] * crown.height,

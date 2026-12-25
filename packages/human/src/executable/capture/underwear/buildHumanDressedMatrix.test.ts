@@ -19,6 +19,7 @@ import type { IHumanLashOutcome } from "../../../internal/eyelashes/IHumanLashOu
 import type { IHumanIrisPaint } from "../../../internal/skin-appearance/IHumanIrisPaint";
 import type { IHumanSkinPaint } from "../../../internal/skin-appearance/IHumanSkinPaint";
 import { HUMAN_TEST_PEOPLE } from "../../../internal/test/people/HUMAN_TEST_PEOPLE";
+import { humanTestSharedStore } from "../../../internal/test/skin-rig/humanTestSharedStore";
 import { prepareHumanMasterSkin } from "../../../internal/test/skin-rig/prepareHumanMasterSkin";
 import { bindHumanTube } from "../../../internal/test/skin-rig/bindHumanTube";
 import type { IHumanCaptureActionScene } from "../IHumanCaptureActionScene";
@@ -87,7 +88,7 @@ const PROFILE: IHumanAppearanceProfile = {
 let wearer: IAutoMovieHumanPreparedSkin;
 let compiler: AutoMovieCompiler;
 beforeAll((): void => {
-  compiler = new AutoMovieCompiler();
+  compiler = new AutoMovieCompiler({ shared: humanTestSharedStore.store() });
   wearer = prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman);
 }, 900_000);
 afterAll((): void => {

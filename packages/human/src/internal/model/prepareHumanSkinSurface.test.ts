@@ -13,6 +13,7 @@ import { humanCanonicalJointsOf } from "../canonical-body/canonical-bind/humanCa
 import { readHumanMouthRimSides } from "../skin-rig/readHumanMouthRimSides";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
+import { prepareHumanMasterPackedSurface } from "../test/skin-rig/prepareHumanMasterPackedSurface";
 import { readHumanSkinMeasures } from "../test/skin-rig/readHumanSkinMeasures";
 import { windHumanSurface } from "../test/skin-rig/windHumanSurface";
 import { prepareHumanSkinSurface } from "./prepareHumanSkinSurface";
@@ -20,10 +21,10 @@ import { prepareHumanSkinSurface } from "./prepareHumanSkinSurface";
 type IPreparation = IAutoMovieModelProducts.ISkinPreparation;
 
 let defaultSurvey: IPreparation;
-let defaultSurface: ReturnType<typeof prepareHumanSkinSurface>;
+let defaultSurface: ReturnType<typeof prepareHumanMasterPackedSurface>;
 beforeAll((): void => {
   defaultSurvey = createRegisteredHumanSurvey();
-  defaultSurface = prepareHumanSkinSurface(defaultSurvey);
+  defaultSurface = prepareHumanMasterPackedSurface(HUMAN_TEST_PEOPLE.averageMan);
 }, 900_000);
 
 test("a preparation without a needed bind station is refused", (): void => {
@@ -41,9 +42,7 @@ test("a preparation without a needed bind station is refused", (): void => {
 
 test("the measures of a person close one skin round the bind", (): void => {
   const input: IPreparation = defaultSurvey;
-  const result: ReturnType<typeof prepareHumanSkinSurface> = defaultSurface;
-  assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
-  const { mesh: { positions, indices, coordinates, owners }, options } = result.value;
+  const { mesh: { positions, indices, coordinates, owners }, options } = defaultSurface;
   assertClosed(indices);
 
   // The skin holds every joint of the bind and spreads no further than twice their height.
@@ -140,10 +139,10 @@ test.each([
 
 test("the mouth of every person opens in one rim between lips that touch", (): void => {
   for (const params of [undefined, F1_PARAMETERS]) {
-    const result: ReturnType<typeof prepareHumanSkinSurface> =
-      params === undefined ? defaultSurface : prepareHumanSkinSurface(createRegisteredHumanSurvey({ params }));
-    assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
-    const { mesh: { positions, indices, coordinates, owners } } = result.value;
+    const packed = params === undefined
+      ? defaultSurface
+      : prepareHumanMasterPackedSurface({ params });
+    const { mesh: { positions, indices, coordinates, owners } } = packed;
     // The reader refuses a rim of several loops.
     const sides: Int8Array = readHumanMouthRimSides(Array.from(indices), coordinates, owners, positions);
     const [upper, lower]: (readonly [across: number, up: number])[][] = [1, -1].map((side) => Array.from(sides.keys())

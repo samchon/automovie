@@ -11,11 +11,10 @@ import assert from "node:assert/strict";
 import { inflateSync } from "node:zlib";
 import { beforeAll, describe, test } from "vitest";
 
-import { AutoMovieHumanPreparedSkin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
+import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
+import { prepareHumanMasterSkin } from "../test/skin-rig/prepareHumanMasterSkin";
 import type { IHumanFaceLandmarks } from "../skin-relief/IHumanFaceLandmarks";
 import { locateHumanFaceLandmarks } from "../skin-relief/locateHumanFaceLandmarks";
-import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
-import { prepareHumanMasterSurface } from "../test/skin-rig/prepareHumanMasterSurface";
 import type { IHumanSkinSites } from "./IHumanSkinSites";
 import type { IHumanTexturedSkin } from "./IHumanTexturedSkin";
 import { findHumanConjunctiva } from "./findHumanConjunctiva";
@@ -56,8 +55,7 @@ describe.each([
   let wall: Uint8Array;
 
   beforeAll((): void => {
-    const surface: ReturnType<typeof prepareHumanMasterSurface> = prepareHumanMasterSurface(person);
-    skin = AutoMovieHumanPreparedSkin.prepare(surface);
+    skin = prepareHumanMasterSkin(person);
     corners = skin.bodyMesh.indices!;
     const at: ArrayLike<number> = skin.bodyMesh.positions;
     areas = Float64Array.from({ length: corners.length / 3 }, (_: unknown, t: number): number => {

@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanUnderwear,
@@ -9,6 +10,7 @@ import { beforeAll, test, vi, type MockInstance } from "vitest";
 
 import { HUMAN_TEST_PEOPLE } from "../../../internal/test/people/HUMAN_TEST_PEOPLE";
 import { createHumanCaptureTubeFigure } from "../../../internal/test/skin-rig/createHumanCaptureTubeFigure";
+import { humanTestSharedStore } from "../../../internal/test/skin-rig/humanTestSharedStore";
 import { prepareHumanMasterSkin } from "../../../internal/test/skin-rig/prepareHumanMasterSkin";
 import { bindHumanTube } from "../../../internal/test/skin-rig/bindHumanTube";
 import type { IHumanCaptureActionScene } from "../IHumanCaptureActionScene";
@@ -142,6 +144,7 @@ test("a person whose garments cannot be mounted is drawn without them, and the r
 });
 
 test("the sports set follows posed thighs and leaves the hands at waist level alone", async (): Promise<void> => {
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler({ shared: humanTestSharedStore.store() });
   const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman));
   const { root, instance: { model: { object: model } } }: IHumanCaptureFigure = figure;
   const matrix: IHumanCaptureActionScene = buildHumanUnderwearMatrix(figure, garmentShots(figure, ["neutral", "seated", "hip-abduction"]), (
@@ -149,7 +152,7 @@ test("the sports set follows posed thighs and leaves the hands at waist level al
     current: IAutoMovieRenderModelInstance,
     choice: IAutoMovieHumanUnderwear,
   ) => {
-    const { update, dispose } = prepareHumanUnderwearMount(prepared, current, choice);
+    const { update, dispose } = prepareHumanUnderwearMount(prepared, current, choice, undefined, compiler);
     return {
       dispose,
       // The mount also draws a pose that it does not cover. No pose here may be one.
@@ -190,6 +193,7 @@ test("the sports set follows posed thighs and leaves the hands at waist level al
     assert.deepEqual(positions.array, rest);
   } finally {
     matrix.dispose();
+    compiler.close();
   }
   assert.equal(model.getObjectByName("underwear.boxerBriefs"), undefined);
   await assert.rejects(matrix.seek(0), /Disposed garment/u);

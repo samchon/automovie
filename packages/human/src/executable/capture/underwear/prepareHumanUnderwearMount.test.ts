@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieGarmentStretchFit,
   IAutoMovieHumanPreparedSkin,
@@ -12,6 +13,7 @@ import * as THREE from "three";
 import { afterAll, beforeAll, describe, it } from "vitest";
 
 import { HUMAN_TEST_PEOPLE } from "../../../internal/test/people/HUMAN_TEST_PEOPLE";
+import { humanTestSharedStore } from "../../../internal/test/skin-rig/humanTestSharedStore";
 import { prepareHumanMasterSkin } from "../../../internal/test/skin-rig/prepareHumanMasterSkin";
 import { bindHumanTube } from "../../../internal/test/skin-rig/bindHumanTube";
 import type { IHumanUnderwearMount } from "./IHumanUnderwearMount";
@@ -34,6 +36,8 @@ describe("prepareHumanUnderwearMount", (): void => {
 
   // One body carries the fitted set through every case that leaves it whole.
   beforeAll((): void => {
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler({ shared: humanTestSharedStore.store() });
+    releases.push(() => compiler.close());
     skin = prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman);
     const template = AutoMovieRenderPreparedModel.prepare(skin.model);
     releases.push(() => template.dispose());
@@ -71,7 +75,7 @@ describe("prepareHumanUnderwearMount", (): void => {
       return target;
     };
     body.add(copy);
-    mount = prepareHumanUnderwearMount(skin, instance, CHOICE);
+    mount = prepareHumanUnderwearMount(skin, instance, CHOICE, undefined, compiler);
     releases.push(() => mount.dispose());
     const model: THREE.Object3D = instance.model.object;
     model.updateMatrixWorld(true);

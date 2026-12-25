@@ -5,6 +5,7 @@ import type { IAutoMovieDressing, IAutoMovieModelProducts } from "@automovie/int
 import { test } from "vitest";
 
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
+import { humanTestSharedStore } from "../test/skin-rig/humanTestSharedStore";
 
 test("a body of a generator of the caller is dressed on the surface that this generator gives", () => {
   const surface: IAutoMovieModelProducts["wearer"] = {
@@ -34,7 +35,7 @@ test("a body of a generator of the caller is dressed on the surface that this ge
 });
 
 test("the skin that bears cloth on a moving person leaves the drawn one as far as the dressing states", () => {
-  const compiler = new AutoMovieCompiler({});
+  const compiler = new AutoMovieCompiler({ shared: humanTestSharedStore.store() });
   function read(deviation?: number) {
     const product = compiler.model.product({
       type: "dressing", id: "fit", layers: [], ...(deviation !== undefined && { deviation }),
