@@ -1,10 +1,8 @@
 import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import { HUMAN_EYE_POCKET_FILM as FILM } from "./HUMAN_EYE_POCKET_FILM";
 import type { IHumanLidOpening } from "./IHumanLidOpening";
-
-/** Tear film between the eyeball and its hollow, in millimetres. */
-const FILM: number = 0.2;
 /** Finest cell as a share of globe radius (1.0 mm on a 12 mm globe), bounded so the lid-margin cut follows the globe closely across all eye sizes. */
 const DETAIL_SHARE: number = 1 / 12;
 const DETAIL_BOUNDS: readonly [min: number, max: number] = [0.8, 1.2];
@@ -19,10 +17,10 @@ const POINTS: number = 32;
  * shell on which the back edges of the lids lie. Its inner side ends at the
  * globe, for the lids meet over that corner.
  */
-export function drawHumanEyePocket({ eye: [left, up, ahead], radius: globe, axial, middle, half, shell, cornea }: IHumanLidOpening): AutoMovieGeometryLoftAssembly.ISketch {
+export function drawHumanEyePocket({ eye: [left, up, ahead], radius: globe, axial, inner, shell, cornea }: IHumanLidOpening): AutoMovieGeometryLoftAssembly.ISketch {
   const radius: number = globe + FILM;
   const axialRadius: number = axial + FILM;
-  const outside: number = Math.max(radius, middle[0] + half[0]);
+  const outside: number = Math.max(radius, inner(1, "upper")[0]);
   const detail: number = Math.max(DETAIL_BOUNDS[0], Math.min(DETAIL_BOUNDS[1], DETAIL_SHARE * globe));
   return {
     detail,

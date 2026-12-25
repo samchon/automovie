@@ -77,10 +77,14 @@ export function measureHumanHead(
   const lawGonion: AutoMovieVector3Tuple = put(landmarks.gonion);
   // The mandibular angle (gonion) lies anterior to the C1 atlas vertebra (Gray's Anatomy; Farkas 1994),
   // keeping the oropharyngeal posterior wall anterior to C1/skull even on large-vault pediatric or high-BMI builds.
-  // Placing the soft-tissue gonial corner 72% of the way from tragion to the bony ANSUR gonion gives a
-  // 118–127° gonial angle across both female and male builds (Farkas 1994).
+  // Sexual dimorphism of the mandibular ramus and gonial angle follows published craniofacial norms
+  // (Farkas 1994; Chole et al. 2013): women retain a softer, higher gonial angle (~125–128° from the
+  // ANSUR headboard landmark), whereas men carry a longer vertical ramus and squarer posterior gonial
+  // corner (~118–121°).
   const atlasAhead: number = ahead + Math.max(joints.atlas[0], joints.skull[0]) - landmarks.nasion[0];
-  const gonionAhead: number = forward + 0.72 * (lawGonion[2] - forward);
+  const isFemale: boolean = measures.sex === "female";
+  const gonionY: number = isFemale ? lawGonion[1] : up - 0.75 * (up - menton[1]);
+  const gonionAhead: number = isFemale ? lawGonion[2] : forward + 0.72 * (lawGonion[2] - forward);
   return { stomion: stomionPoint[1], tragion: [humanBitragionBreadth(measures.sex, head) / 2, up, forward], goals: {
     vertex: beside(0, own.vertex), opisthocranion: beside(0, own.opisthocranion),
     eurion: beside(head.length * head.cephalicIndex / 200, own.eurion),
@@ -92,9 +96,8 @@ export function measureHumanHead(
     frontotemporale: beside(head.minimumFrontalWidth / 2, own.frontotemporale),
     gonion: [
       head.mandibularWidth / 2,
-      // Mandibular angle lies above menton (~25–35% of lower facial height menton–subnasale; Farkas 1994).
-      // Guard against backward-tilted neck sections placing own.gonion below own.menton.
-      Math.max(menton[1] + 0.25 * (subnasale[1] - menton[1]), level(own.gonion[1])),
+      // Mandibular angle lies above menton (>= 22% of lower facial height menton–subnasale; Farkas 1994).
+      Math.max(menton[1] + 0.22 * (subnasale[1] - menton[1]), gonionY),
       Math.max(atlasAhead + 0.005 * head.length, gonionAhead),
     ],
   } };

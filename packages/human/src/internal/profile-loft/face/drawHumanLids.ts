@@ -2,6 +2,7 @@ import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeo
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { lapHumanSkin } from "../limb/lapHumanSkin";
+import { HUMAN_EYE_POCKET_FILM } from "./HUMAN_EYE_POCKET_FILM";
 import { HUMAN_LID_FILM as FILM } from "./HUMAN_LID_FILM";
 import type { IHumanHead } from "./IHumanHead";
 import type { IHumanLidOpening } from "./IHumanLidOpening";
@@ -20,7 +21,7 @@ const OUTWARD: readonly number[] = [0.08, 0.14, 0.2, 0.27, 0.36, 0.47, 0.58, 0.7
  * over this share of the lid's breadth, faster at the margin than at the end.
  * ESTIMATE: read on one woman.
  */
-const FADES = { up: 0.667, down: 0.703, aside: 0.854, power: 1.283 } as const;
+const FADES = { up: 0.667, down: 0.88, aside: 0.854, power: 1.283 } as const;
 /** Share of the lid's breadth at which the points of a sketch lie closest. A crease that lies elsewhere takes them along. Own: where the crease of one woman lies. */
 const CLOSE: number = 0.188;
 /**
@@ -47,10 +48,11 @@ const ROUND: number = 0.519;
  */
 const UNDER = { wall: 0.72, deep: 0.68 } as const;
 
-/** Tear film of the eye pocket (`drawHumanEyePocket`), minimum soft-tissue cover over it (share of fissure length), and smooth-floor half-width in mm. */
-const POCKET_FILM: number = 0.2;
-const COVER_SHARE: number = 0.05;
-const SOFT_FLOOR: number = 0.6;
+/** Minimum soft-tissue cover over the eye pocket (`HUMAN_EYE_POCKET_FILM`) and smooth-floor half-width, as shares of palpebral fissure length. */
+const COVER_SHARE: number = 0.025;
+const SOFT_FLOOR_SHARE: number = 0.02;
+/** Normalized squared radius where pre-septal globe clearance begins feathering smoothly to zero before the orbital rim (`rho2 = 1`). */
+const COVER_FEATHER_START: number = 0.65;
 /** The body of the lids lies this far behind their skin, inside the head, as a share of the opening's length. */
 const BEHIND: number = 0.2524;
 
@@ -97,20 +99,24 @@ function sketch(
   const thick = (way: number): number => AutoMovieGeometryMath.pow(Math.max(0, 1 - way), FADES.power);
   const folded: number = FOLD.depth * length * Math.min(1, crease.depth / (FOLD.full * length));
   // Minimum pre-tarsal/orbicularis cover over the eye pocket (`drawHumanEyePocket`) so
-  // deep-set orbits never allow the lower or upper lid skin to dip inside the globe cut.
-  const pocketR: number = radius + POCKET_FILM;
+  // deep-set orbits never allow the lower or upper lid skin to dip inside the globe cut,
+  // smoothly feathered to zero across the orbital rim (`COVER_FEATHER_START..1`) so no
+  // hard cliff or infraorbital trough forms on deep-set eyes.
+  const pocketR: number = radius + HUMAN_EYE_POCKET_FILM;
   const cover: number = COVER_SHARE * length;
+  const softFloor: number = SOFT_FLOOR_SHARE * length;
   const coverR: number = pocketR + cover;
-  const coverAxial: number = axial + POCKET_FILM + cover;
-  const coverOutside: number = Math.max(pocketR, middle[0] + half[0]) + cover;
-  const coverAt = (ax: number, ay: number): number => {
+  const coverAxial: number = axial + HUMAN_EYE_POCKET_FILM + cover;
+  const coverOutside: number = Math.max(pocketR, inner(1, "upper")[0]) + cover;
+  const coverAt = (ax: number, ay: number): readonly [z: number, weight: number] => {
     const rx: number = ax / (ax > 0 ? coverOutside : coverR);
     const ry: number = ay / coverR;
     const rho2: number = rx * rx + ry * ry;
-    if (rho2 >= 1) return -Infinity;
+    if (rho2 >= 1) return [0, 0];
     const deep: number = coverAxial * Math.sqrt(1 - rho2);
     const cap: number = cornea(coverR, ax, ay);
-    return Math.min(Math.max(deep, cap), shell(coverR, ax, ay));
+    const t: number = Math.max(0, Math.min(1, (1 - rho2) / (1 - COVER_FEATHER_START)));
+    return [Math.min(Math.max(deep, cap), shell(coverR, ax, ay)), t * t * (3 - 2 * t)];
   };
   const skin: AutoMovieVector3Tuple[] = OUTWARD.map((place) => {
     const part: number = place <= OUTWARD[0]!
@@ -126,9 +132,9 @@ function sketch(
       folded * AutoMovieGeometryMath.exp(-(foldRatio * foldRatio))
       - crease.depth * AutoMovieGeometryMath.exp(-(creaseRatio * creaseRatio)));
     const rawZ: number = lies(at[0], at[1]) + own * thick(part / fades) + fold;
-    const floorZ: number = coverAt(at[0], at[1]);
-    const drapedZ: number = floorZ > -Infinity
-      ? 0.5 * (rawZ + floorZ + AutoMovieGeometryMath.hypot(rawZ - floorZ, SOFT_FLOOR))
+    const [floorZ, floorWeight]: readonly [number, number] = coverAt(at[0], at[1]);
+    const drapedZ: number = floorWeight > 0
+      ? rawZ + floorWeight * (0.5 * (floorZ - rawZ + AutoMovieGeometryMath.hypot(rawZ - floorZ, softFloor)))
       : rawZ;
     return [at[0], at[1], drapedZ
       - (part > lap ? lapHumanSkin((part - lap) / (1 - lap)) * head.steep(Math.max(0, eye[0] + at[0]), eye[1] + at[1]) : 0)];

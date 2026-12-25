@@ -26,8 +26,10 @@ type IPair = readonly [from: AutoMovieVector3Tuple, to: AutoMovieVector3Tuple];
 
 /** Millimetres to the third power would leave the spline's system badly scaled. */
 const METRES: number = 0.001;
-/** Cervical stations held to the trunk's `[neck, neckMiddle]` axis across the `seatHead` mating band. */
-const HELD: readonly number[] = [-0.1, 0.35, 0.8];
+/** Cervical stations held to the trunk's `[neck, neckMiddle]` axis across the lower `seatHead` mating band, leaving an elastic sub-jaw TPS buffer below `menton`. */
+const HELD: readonly number[] = [-0.1, 0.25, 0.55];
+/** Minimum vertical clearance below `menton` as a share of `head.height` before a cervical anchor ring is placed, leaving an elastic sub-jaw TPS buffer. */
+const JAW_BUFFER_SHARE: number = 0.1;
 const ROUND: readonly number[] = [-90, -30, 30, 90];
 /** Upper bound on forward cervical pitch relative to the Frankfort base so extreme neck tilt never folds the throat. */
 const MAX_FORWARD_PITCH_DELTA: number = 0.25;
@@ -97,9 +99,11 @@ export function layHumanHead(
   const [cosP, sinP]: [number, number] = [AutoMovieGeometryMath.cos(safePitch), AutoMovieGeometryMath.sin(safePitch)];
   const mentonY: number = goals.menton![1];
   const gonionY: number = goals.gonion![1];
+  const jawBuffer: number = JAW_BUFFER_SHARE * head.height;
   for (const place of HELD) {
     const cFrame = tube.frame(place);
     const oy: number = neck[1] + place * (neckMiddle[1] - neck[1]);
+    if (oy > mentonY - jawBuffer) continue;
     const oz: number = neck[2] + place * (neckMiddle[2] - neck[2]);
     const ring: IPair[] = [];
     for (const turn of ROUND) {
