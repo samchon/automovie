@@ -269,7 +269,11 @@ export function prepareGltfAsset(
     }
     // The request check has told a placement without a named part.
     if (parts?.length === 0) return;
-    if (!model.rig && model.parts.length === 0)
+    const effectiveRig: IAutoMovieSkinRig | null =
+      appearance.externalRig ?? model.rig ?? null;
+    const effectiveParts: readonly IAutoMovieModelPart[] =
+      appearance.selectedParts ?? model.parts;
+    if (!effectiveRig && effectiveParts.length === 0)
       return tell(placed, "The model contains no geometry. The placement is left out.");
     const transform: IAutoMovieTransform | null = level(staged, placed);
     const placement: number[] | undefined = transform === null
@@ -291,8 +295,8 @@ export function prepareGltfAsset(
     const file: string = `scene.${request.target.format}`;
     let skin: IAutoMovieSkinRig | null | undefined = rigs.get(model);
     if (skin === undefined) {
-      skin = model.rig
-        ? settleGltfRig(model.rig, (link: string, reason: string): void =>
+      skin = effectiveRig
+        ? settleGltfRig(effectiveRig, (link: string, reason: string): void =>
             tell(JSON.stringify(["model", model.id, "joint", link]), reason))
         : null;
       rigs.set(model, skin);

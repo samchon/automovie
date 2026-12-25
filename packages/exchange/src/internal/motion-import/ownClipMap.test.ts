@@ -26,3 +26,33 @@ test("a take of a crane plays on the crane of its own file by the names of the n
   const { place, pairs }: IAutoMovieClipMap = AutoMovieIngestMotion.ownMap({ clip: { id: "none", name: null, duration: 0, loop: "none", tracks: [] }, links: [] });
   assert.deepEqual([place.root.position, pairs], [{ x: 0, y: 0, z: 0 }, []]);
 });
+
+test("selects the articulated skeleton root when a static sibling mesh precedes it, keeping angled rest poses", (): void => {
+  // node_0 is a static mesh sibling; node_1 -> node_2 is an angled-rest-pose (e.g., A-pose or boom) chain.
+  const angle: number = Math.PI / 4;
+  const rotZ: [number, number, number, number] = [0, 0, Math.sin(angle / 2), Math.cos(angle / 2)];
+  const bytes: Uint8Array = encodeMotionFixture({
+    nodes: [
+      { name: "MeshNode", translation: [0, 0, 0], rotation: [0, 0, 0, 1], children: [] },
+      { name: "Root", translation: [0, 1, 0], rotation: [0, 0, 0, 1], children: [2] },
+      { name: "Arm", translation: [0.3, 0.4, 0], rotation: rotZ, children: [] },
+    ],
+    tracks: [
+      { node: 1, path: "translation", times: [0, 1], values: [0, 1, 0, 1, 1, 0], interpolation: "LINEAR" },
+      { node: 2, path: "rotation", times: [0, 1], values: [...rotZ, 0, 0, 0, 1], interpolation: "LINEAR" },
+    ],
+  });
+  const prepared = AutoMovieIngestMotion.prepare({
+    source: AutoMovieIngestMotion.readGltf(bytes),
+    take: "clip_0",
+  });
+  const map: IAutoMovieClipMap = AutoMovieIngestMotion.ownMap(prepared);
+  assert.equal(map.carrier, "node_1");
+  assert.deepEqual(map.place.root.position, { x: 0, y: 1, z: 0 });
+  assert.deepEqual(prepared.links[2]!.rest.rotation, {
+    x: rotZ[0],
+    y: rotZ[1],
+    z: rotZ[2],
+    w: rotZ[3],
+  });
+});
