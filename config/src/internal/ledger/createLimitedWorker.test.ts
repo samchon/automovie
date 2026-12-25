@@ -204,4 +204,30 @@ describe("a worker with a limit for each file", () => {
     await end;
     assert.deepEqual(processes.map(played), [[HANGS], []]);
   });
+
+  test("handles sequential single-file runs with timeout replacement as fileParallelism dispatches them", async (): Promise<void> => {
+    const { worker, processes, stops, end }: IScene = await play([FIRST]);
+    assert.deepEqual(messages(await end), []);
+    const runFile = (filepath: string): Promise<WorkerResponse> =>
+      new Promise((resolve: (response: WorkerResponse) => void): void => {
+        const listener = (response: WorkerResponse): void => {
+          if (response.type !== "testfileFinished") return;
+          worker.off("message", listener);
+          resolve(response);
+        };
+        worker.on("message", listener);
+        worker.send({
+          __vitest_worker_request__: true,
+          type: "run",
+          context: { files: [{ filepath }] },
+        } as unknown as WorkerRequest);
+      });
+    assert.deepEqual(messages(await runFile(HANGS)), [
+      `${HANGS} was stopped after its limit of ${LIMIT} ms and counts as failed.`,
+    ]);
+    assert.deepEqual(messages(await runFile(LAST)), []);
+    assert.deepEqual(stops, [HANGS]);
+    assert.deepEqual(processes.map(played), [[FIRST, HANGS], [LAST]]);
+    await worker.stop();
+  });
 });

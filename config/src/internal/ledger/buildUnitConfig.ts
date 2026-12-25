@@ -1,3 +1,4 @@
+import * as os from "node:os";
 import * as path from "node:path";
 import type { ViteUserConfig } from "vitest/config";
 
@@ -5,6 +6,7 @@ import { bundledTests } from "../bundle/bundledTests.ts";
 import { SOURCE_ENDINGS } from "../workspace/SOURCE_ENDINGS.ts";
 import { HANG_LIMIT_MS } from "./HANG_LIMIT_MS.ts";
 import { recordUnits } from "./recordUnits.ts";
+import { resolveUnitWorkers } from "./resolveUnitWorkers.ts";
 
 /** Build a package's unit configuration, with its ledger where one is asked for. */
 export function buildUnitConfig(
@@ -12,6 +14,10 @@ export function buildUnitConfig(
   limitMs: number = HANG_LIMIT_MS,
 ): ViteUserConfig {
   const ledger: string | undefined = process.env.UNIT_LEDGER;
+  const maxWorkers: number = resolveUnitWorkers(
+    os.availableParallelism(),
+    process.env.UNIT_WORKERS,
+  );
   return {
     root,
     plugins: [bundledTests()],
@@ -21,7 +27,8 @@ export function buildUnitConfig(
     test: {
       environment: "node",
       pool: "forks",
-      fileParallelism: false,
+      fileParallelism: maxWorkers > 1,
+      maxWorkers,
       isolate: false,
       globalSetup: [path.join(__dirname, "../bundle/setupBundle.ts")],
       // This cache keys a test file by its own text, so it would answer with an
