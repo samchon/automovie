@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { authoredLimit } from "./authoredLimit";
+import { figureOptions } from "./figureOptions";
 
 /**
  * Which of the read models an object is, or that it is its author's own, the
@@ -40,10 +41,8 @@ export function modelChoice<D extends string>(
       limits[key] =
         typeof row === "string" ? authoredLimit<D>(units[key], row) : row;
   }
-  const options: Record<string, IAutoMovieModelOption<D>> = {
-    specimen: { limits },
+  return {
+    value,
+    options: { specimen: { limits }, ...figureOptions<D>(models, beside) },
   };
-  for (const [name, figures] of Object.entries(models))
-    options[name] = { ...beside[name], figures };
-  return { value, options };
 }

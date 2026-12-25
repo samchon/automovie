@@ -6,7 +6,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { countLimit } from "../authored-measures/countLimit";
+import { figureOptions } from "../authored-measures/figureOptions";
+import { limitWithin } from "../authored-measures/limitWithin";
+import { optionalLimit } from "../authored-measures/optionalLimit";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { HOLSTER_BANDS } from "../wearable-geometry/HOLSTER_BANDS";
 import { HOLSTER_BLADES } from "../wearable-geometry/HOLSTER_BLADES";
@@ -16,40 +20,32 @@ import { HOLSTER_UNITS } from "./HOLSTER_UNITS";
 
 type Dimension = AutoMovieArchetypeHolster.Dimension;
 
-const POSITIVE_LENGTH: IAutoMovieModelLimit<Dimension> = {
-  required: true,
-  minimum: 0,
-  maximum: null,
-  open: "minimum",
-  unit: "m",
-  source: "Measured carrier dimension in metres.",
-};
+const POSITIVE_LENGTH: IAutoMovieModelLimit<Dimension> = authoredLimit(
+  "m",
+  "Measured carrier dimension in metres.",
+);
 
-const POSITIVE_MASS: IAutoMovieModelLimit<Dimension> = {
-  required: true,
-  minimum: 0,
-  maximum: null,
-  open: "minimum",
-  unit: "kg",
-  source: "Measured carrier mass in kilograms.",
-};
+const POSITIVE_MASS: IAutoMovieModelLimit<Dimension> = authoredLimit(
+  "kg",
+  "Measured carrier mass in kilograms.",
+);
 
-const THROAT_LENGTH: IAutoMovieModelLimit<Dimension> = {
-  required: true,
-  minimum: 0,
-  maximum: "length",
-  open: "both",
-  unit: "m",
-  source: "Authored metal throat length shorter than the blade carrier.",
-};
-
-const THROAT_LIP: IAutoMovieModelLimit<Dimension> = {
-  required: true,
-  minimum: 0,
-  maximum: null,
-  open: "minimum",
-  unit: "m",
-  source: "Authored throat lip overhang past the body width and thickness.",
+/** What the carrier of any blade states beside the blade's own fit. */
+const BLADE_CARRIER: Readonly<
+  Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>
+> = {
+  thickness: POSITIVE_LENGTH,
+  wall: POSITIVE_LENGTH,
+  throat: limitWithin(
+    "m",
+    "length",
+    "Authored metal throat length shorter than the blade carrier.",
+  ),
+  throatLip: authoredLimit(
+    "m",
+    "Authored throat lip overhang past the body width and thickness.",
+  ),
+  mass: optionalLimit("kg", "Measured carrier mass in kilograms."),
 };
 
 const QUIVER_SLOTS: IAutoMovieModelLimit<Dimension> = countLimit(
@@ -58,12 +54,11 @@ const QUIVER_SLOTS: IAutoMovieModelLimit<Dimension> = countLimit(
 );
 
 const FLAP_OPEN: IAutoMovieModelLimit<Dimension> = {
-  required: true,
-  minimum: 0,
+  ...authoredLimit<Dimension>(
+    "degrees",
+    "Authored cartridge-box flap opening angle in degrees.",
+  ),
   maximum: 360,
-  open: "minimum",
-  unit: "degrees",
-  source: "Authored cartridge-box flap opening angle in degrees.",
 };
 
 /**
@@ -85,7 +80,6 @@ export function drawHolster(
   seed?: number,
   places: number | null = null,
 ): IAutoMovieModelDraw<Dimension> {
-  const { midRide, lowRide, highRide } = HOLSTER_MODELS.holster!;
   const { scabbard, sheath } = HOLSTER_BLADES;
   // The author states the size of the blade's carrier, or its source does.
   const made = (
@@ -138,22 +132,12 @@ export function drawHolster(
             choices: {
               model: {
                 value: params.model,
-                options: {
-                  midRide: { figures: midRide },
-                  lowRide: { figures: lowRide },
-                  highRide: { figures: highRide },
-                },
+                options: figureOptions<Dimension>(HOLSTER_MODELS.holster!),
               },
             },
           },
           scabbard: {
-            limits: {
-              thickness: POSITIVE_LENGTH,
-              wall: POSITIVE_LENGTH,
-              throat: THROAT_LENGTH,
-              throatLip: THROAT_LIP,
-              mass: { ...POSITIVE_MASS, required: undefined },
-            },
+            limits: BLADE_CARRIER,
             choices: {
               blade: {
                 value: params.blade,
@@ -170,13 +154,7 @@ export function drawHolster(
             },
           },
           sheath: {
-            limits: {
-              thickness: POSITIVE_LENGTH,
-              wall: POSITIVE_LENGTH,
-              throat: THROAT_LENGTH,
-              throatLip: THROAT_LIP,
-              mass: { ...POSITIVE_MASS, required: undefined },
-            },
+            limits: BLADE_CARRIER,
             choices: {
               blade: {
                 value: params.blade,

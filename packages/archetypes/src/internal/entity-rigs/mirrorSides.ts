@@ -1,5 +1,9 @@
-import type { IAutoMovieRigSymmetry } from "@automovie/interface";
+import type {
+  IAutoMovieRigCoordinate,
+  IAutoMovieRigSymmetry,
+} from "@automovie/interface";
 
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import type { ISidedJoint } from "./ISidedJoint";
 import { MODEL_MIRROR } from "./MODEL_MIRROR";
 
@@ -27,27 +31,23 @@ export function mirrorSides(
     ...joints.map(({ id }) => id),
     ...places,
   ]);
-  return {
-    id: MODEL_MIRROR,
-    map: { type: "mirror", point: { x: 0, y: 0, z: 0 }, normal: { x: 1, y: 0, z: 0 } },
-    parts: paired
-      .filter((pair) => pair.every((id) => names.has(id)))
-      .flatMap(([left, right]): readonly IAutoMovieRigSymmetry.IPart[] => [
-        { from: left, to: right },
-        { from: right, to: left },
-      ]),
-    values: [
-      ...joints.flatMap(({ id, kind, abduction, twist }) =>
-        kind === "ball"
-          ? [
-              ...(held(abduction) ? [] : [opposed(id, "abduction")]),
-              ...(held(twist) ? [] : [opposed(id, "twist")]),
-            ]
-          : [],
-      ),
-      ...turned.map((id) => opposed(id)),
-    ],
-  };
+  const opposed: readonly IAutoMovieRigCoordinate[] = [
+    ...joints.flatMap(({ id: of, kind, abduction, twist }) =>
+      kind === "ball"
+        ? [
+            ...(held(abduction) ? [] : [{ of, axis: "abduction" }]),
+            ...(held(twist) ? [] : [{ of, axis: "twist" }]),
+          ]
+        : [],
+    ),
+    ...turned.map((of) => ({ of })),
+  ];
+  const [sides] = sidesAlike(
+    paired.filter((pair) => pair.every((id) => names.has(id))),
+    "x",
+    opposed,
+  );
+  return { ...sides!, id: MODEL_MIRROR };
 }
 
 /** Whether a joint cannot leave rest about an axis. */
@@ -55,10 +55,3 @@ function held(limit: ISidedJoint["twist"]): boolean {
   return limit?.least === 0 && limit.most === 0;
 }
 
-function opposed(of: string, axis?: string): IAutoMovieRigSymmetry.IValue {
-  return {
-    coordinate: { of, ...(axis === undefined ? {} : { axis }) },
-    factor: -1,
-    offset: 0,
-  };
-}

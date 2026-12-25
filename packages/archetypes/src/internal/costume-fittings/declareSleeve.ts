@@ -1,8 +1,9 @@
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
-  IAutoMovieModelOutlinePoint,
 } from "@automovie/interface";
+
+import { rectangleOutline } from "../device-parts/rectangleOutline";
 
 /**
  * An upright wall round a rectangular opening that runs through its height, as
@@ -24,7 +25,7 @@ export function declareSleeve<D extends string>(
     color,
     shape: {
       type: "extrusion",
-      outer: rectangle(outer),
+      outer: rectangleOutline(outer.across, outer.along),
       wall: { thickness: wall },
       depth: outer.height,
     },
@@ -32,19 +33,3 @@ export function declareSleeve<D extends string>(
 }
 
 type Value<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
-
-/** The four corners of a rectangle about the origin. */
-function rectangle<D extends string>(
-  size: Readonly<{ across: Value<D>; along: Value<D> }>,
-): IAutoMovieModelDeclaration.INode<IAutoMovieModelOutlinePoint, D>[] {
-  const x = { operator: "*", left: 0.5, right: size.across } as const;
-  const y = { operator: "*", left: 0.5, right: size.along } as const;
-  const left = { operator: "*", left: -0.5, right: size.across } as const;
-  const down = { operator: "*", left: -0.5, right: size.along } as const;
-  return [
-    { x: left, y: down },
-    { x, y: down },
-    { x, y },
-    { x: left, y },
-  ];
-}

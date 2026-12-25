@@ -5,6 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWeaponLoop } from "../../models/weapons/AutoMovieArchetypeWeaponLoop";
+import { authoredLimit } from "../authored-measures/authoredLimit";
+import { figureOptions } from "../authored-measures/figureOptions";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { WEAPON_LOOP_FORMS } from "./WEAPON_LOOP_FORMS";
 import { WEAPON_LOOP_MODELS } from "./WEAPON_LOOP_MODELS";
@@ -13,31 +15,22 @@ import { declareWeaponLoop } from "./declareWeaponLoop";
 
 type Dimension = AutoMovieArchetypeWeaponLoop.Dimension;
 
-const POSITIVE_LENGTH: IAutoMovieModelLimit<Dimension> = {
-  required: true,
-  minimum: 0,
-  maximum: null,
-  open: "minimum",
-  unit: "m",
-  source: "Measured weapon loop dimension in metres.",
-};
+const POSITIVE_LENGTH: IAutoMovieModelLimit<Dimension> = authoredLimit(
+  "m",
+  "Measured weapon loop dimension in metres.",
+);
 
-const POSITIVE_MASS: IAutoMovieModelLimit<Dimension> = {
-  required: true,
-  minimum: 0,
-  maximum: null,
-  open: "minimum",
-  unit: "kg",
-  source: "Measured weapon loop mass in kilograms.",
-};
+const POSITIVE_MASS: IAutoMovieModelLimit<Dimension> = authoredLimit(
+  "kg",
+  "Measured weapon loop mass in kilograms.",
+);
 
 const MIDDLE_STRAP_LENGTH: IAutoMovieModelLimit<Dimension> = {
-  required: true,
-  minimum: 0,
+  ...authoredLimit<Dimension>(
+    "m",
+    "A strap along the middle of the opening ends within its length.",
+  ),
   maximum: "length",
-  open: "minimum",
-  unit: "m",
-  source: "A strap along the middle of the opening ends within its length.",
 };
 
 /** Declare a belt loop or a back sleeve for a baton, a bat or a blade. */
@@ -48,7 +41,6 @@ export function createWeaponLoopArchetype(
   AutoMovieArchetypeWeaponLoop.Affordance,
   AutoMovieArchetypeWeaponLoop.Dimension
 > {
-  const rings = WEAPON_LOOP_MODELS.belt!;
   const { aperture, length, wall, strap, strapWidth, mass, passes } = params;
   const strapAt = params.strapAt ?? WEAPON_LOOP_FORMS[params.kind].strapAt;
   const draw: IAutoMovieModelDraw<Dimension> = {
@@ -90,11 +82,7 @@ export function createWeaponLoopArchetype(
                   choices: {
                     model: {
                       value: params.model,
-                      options: {
-                        safariland692s: { figures: rings.safariland692s },
-                        rothco: { figures: rings.rothco },
-                        highSpeedGear: { figures: rings.highSpeedGear },
-                      },
+                      options: figureOptions<Dimension>(WEAPON_LOOP_MODELS.belt!),
                     },
                   },
                   fixes: ["aperture"],
