@@ -185,14 +185,35 @@ export function playSteps(
       Array.from(bodiesOfRequest(timed.requests[request]!)),
     ),
   ];
-  const statementGroups: readonly (readonly number[])[] = timed.staging.statements.map((one) => {
+  const statementSets: Set<number>[] = timed.staging.statements.map((one) => {
     const set: Set<number> = new Set(one.bodies);
     for (const s of one.sets)
       for (const part of s.parts) set.add(part.body);
     for (const frame of one.frames)
       for (const b of bodiesOfFrame(frame)) set.add(b);
-    return [...set];
+    for (const coord of one.coordinates) set.add(coord.body);
+    return set;
   });
+  let stGrew: boolean = true;
+  while (stGrew) {
+    stGrew = false;
+    for (let i: number = 0; i < timed.staging.statements.length; ++i) {
+      const target: Set<number> = statementSets[i]!;
+      for (const ref of timed.staging.statements[i]!.statements) {
+        const refSet: Set<number> | undefined = statementSets[ref];
+        if (refSet === undefined) continue;
+        for (const body of refSet) {
+          if (!target.has(body)) {
+            target.add(body);
+            stGrew = true;
+          }
+        }
+      }
+    }
+  }
+  const statementGroups: readonly (readonly number[])[] = statementSets.map(
+    (set) => [...set],
+  );
   const startGroups: readonly (readonly number[])[] = timed.staging.bodies.flatMap(
     (one, body) => (one.start === null ? [] : [[body, ...bodiesOfFrame(one.start.in)]]),
   );
@@ -234,10 +255,16 @@ export function playSteps(
   const hasCarriedSet: boolean = timed.staging.statements.some(({ sets }) =>
     sets.some((s) => s.carried === true),
   );
+  const hasFollowingAddition: boolean = timed.staging.statements.some(
+    ({ statement }) =>
+      statement.type === "addition" && statement.follows !== undefined,
+  );
   const canReuseUncoupled: boolean =
+    asked === null &&
     !isResumed &&
     !hasInfluence &&
     !hasCarriedSet &&
+    !hasFollowingAddition &&
     coupledSteps.size < timed.steps.length &&
     timed.staging.staging.clearance === undefined &&
     (first.played.movement.gaps?.length ?? 0) === 0 &&
