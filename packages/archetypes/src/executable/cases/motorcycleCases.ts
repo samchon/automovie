@@ -173,6 +173,35 @@ export const motorcycleCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "motorcycle-scooter-on-pegs-full-lock": {
+    create: () =>
+      AutoMovieArchetypeMotorcycle.create(
+        { ...MOTORCYCLE_INPUTS.scooter, feet: "pegs", pegRadius: 0.012, steeringLock: 10 },
+        31,
+      ),
+    state: travelEndState("steering"),
+    promises: [
+      {
+        name: "the front wheel and fork turn free of the body",
+        read: {
+          type: "gap",
+          from: ["wheel-front", "front-axle", "fork-left", "fork-right"],
+          to: ["body", "seat"],
+        },
+        least: 0.005,
+      },
+    ],
+  },
+  "motorcycle-lamp-clear-of-the-stem": {
+    create: () => scooter(),
+    promises: [
+      {
+        name: "the head lamp stays behind the steering stem",
+        read: { type: "gap", from: ["headlamp-shell", "headlamp"], to: ["stem-lower"] },
+        least: 0.002,
+      },
+    ],
+  },
   ...faultyCases(motorcycle, {
     "motorcycle-pegs-below-its-body": [
       { footrestHeight: 0.15 },
