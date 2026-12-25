@@ -37,6 +37,8 @@
     "src",
     "!src/**/*.test.ts",
     "!src/**/*.test.tsx",
+    "!lib/internal/test",
+    "!src/internal/test",
     "!lib/bin.d.ts",
     "package.json",
     "LICENSE",
