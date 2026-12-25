@@ -157,17 +157,27 @@ export function drawWearable(
       topShare: { ...share, source: "The dome ends in a small flat top." },
     },
   } as const;
+  const laws = Object.fromEntries(
+    Object.entries(WORN_PROP_DRAW_LAWS[kind]).filter(([size]) => {
+      const piece = PIECES[size];
+      return piece === undefined || fixed[piece] !== undefined;
+    }),
+  );
+  const lesser = Object.fromEntries(
+    Object.entries(LESSER).filter(
+      ([size]) =>
+        Object.hasOwn(laws, size) ||
+        (kind === "watch" &&
+          size === "minuteLength" &&
+          fixed.minuteLength !== undefined),
+    ),
+  );
   const draw: IAutoMovieModelDraw<WornPropDrawDimension> = {
     family: "wearable",
     units: WORN_PROP_DRAW_UNITS,
     seed,
     fixed,
-    laws: Object.fromEntries(
-      Object.entries(WORN_PROP_DRAW_LAWS[kind]).filter(([size]) => {
-        const piece = PIECES[size];
-        return piece === undefined || fixed[piece] !== undefined;
-      }),
-    ),
+    laws,
     choices: {
       kind: {
         value: kind,
@@ -178,7 +188,10 @@ export function drawWearable(
                 bands: WORN_PROP_DRAW_BANDS[kind],
                 limits: {
                   ...limits[name],
-                  ...authoredLimits<WornPropDrawDimension>(WORN_PROP_DRAW_UNITS, LESSER),
+                  ...authoredLimits<WornPropDrawDimension>(
+                    WORN_PROP_DRAW_UNITS,
+                    lesser,
+                  ),
                 },
               }
             : { bands: WORN_PROP_DRAW_BANDS[name], limits: limits[name] },

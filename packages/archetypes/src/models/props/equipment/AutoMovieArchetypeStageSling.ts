@@ -82,4 +82,14 @@ export namespace AutoMovieArchetypeStageSling {
 
   /** The authored colors of an implement whose author states none. */
   export const COLORS: Readonly<Record<Colored, string>> = STAGE_SLING_COLORS;
+
+  /**
+   * Reference loop, knot and mass in metres and kilograms, for display and for
+   * callers without a measured sling.
+   */
+  export const REFERENCE: Readonly<Pick<IParams, "loop" | "knot" | "mass">> = {
+    loop: 0.025,
+    knot: 0.015,
+    mass: 0.075,
+  };
 }

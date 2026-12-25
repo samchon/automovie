@@ -101,4 +101,18 @@ export namespace AutoMovieArchetypeToothbrush {
   /** Metres for lengths, kilograms for the mass and degrees for a turn. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     GROOMING_PROP_DRAW_UNITS;
+
+  /**
+   * Reference specimen measurements in metres and kilograms, for display and
+   * for callers without a measured toothbrush.
+   */
+  export const REFERENCE: Readonly<
+    Pick<IParams, "length" | "width" | "mass" | "headLength" | "headHeight">
+  > = {
+    length: 0.185,
+    width: 0.011,
+    mass: 0.021,
+    headLength: 0.028,
+    headHeight: 0.017,
+  };
 }

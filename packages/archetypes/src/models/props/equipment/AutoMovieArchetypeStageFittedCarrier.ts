@@ -74,9 +74,15 @@ export namespace AutoMovieArchetypeStageFittedCarrier {
     | "wall"
     | "gap";
 
-  /** The walls and the clearance where the author says nothing, metres. */
-  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
-    STAGE_FITTED_CARRIER_REFERENCE;
+  /**
+   * One complete layout for display and for callers without a measured fitted
+   * carrier. Its sizes are estimates that an author can state over.
+   */
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = {
+    ...STAGE_FITTED_CARRIER_REFERENCE,
+    display: 1.16,
+    mass: 0.25,
+  };
 
   /** The sword the carrier is made for and its scene identity. */
   export interface IParams extends Partial<Record<Dimension, number>> {

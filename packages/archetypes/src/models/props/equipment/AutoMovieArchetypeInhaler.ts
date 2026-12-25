@@ -58,9 +58,14 @@ export namespace AutoMovieArchetypeInhaler {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     INHALER_UNITS;
 
-  /** What a dimension is where the author states none. */
-  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
-    INHALER_REFERENCE;
+  /**
+   * One complete layout for display and for callers without a measured
+   * inhaler. Its sizes are estimates that an author can state over.
+   */
+  export const REFERENCE: Readonly<Record<Dimension, number>> = {
+    ...INHALER_REFERENCE,
+    mass: 0.03,
+  };
 
   /** How an inhaler is made, beside its sizes. */
   export interface IBuild {

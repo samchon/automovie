@@ -69,4 +69,12 @@ export namespace AutoMovieArchetypeStagePrimingWire {
 
   /** The authored colors of an implement whose author states none. */
   export const COLORS: Readonly<Record<Colored, string>> = STAGE_PRIMING_WIRE_COLORS;
+
+  /**
+   * Reference mass in kilograms, for display and for callers without a weighed
+   * priming wire.
+   */
+  export const REFERENCE: Readonly<Pick<IParams, "mass">> = {
+    mass: 0.025,
+  };
 }

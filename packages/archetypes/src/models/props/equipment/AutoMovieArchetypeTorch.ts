@@ -131,4 +131,16 @@ export namespace AutoMovieArchetypeTorch {
   export const CHOICES = {
     model: kindsOf<Model>(TORCH_MODELS),
   } as const;
+
+  /**
+   * Reference head and switch measurements in metres, for display and for
+   * callers without a measured flashlight.
+   */
+  export const REFERENCE: Readonly<
+    Pick<IParams, "headLength" | "switchOffset" | "switchTravel">
+  > = {
+    headLength: 0.04,
+    switchOffset: 0.02,
+    switchTravel: 0.002,
+  };
 }

@@ -136,9 +136,20 @@ export namespace AutoMovieArchetypeStageJacket {
     | "lining"
     | "shoulderSeam";
 
-  /** The sizes a jacket has where its author says nothing, metres. */
-  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
-    STAGE_JACKET_REFERENCE;
+  /**
+   * One complete layout for display and for callers without a measured stage
+   * jacket. Its sizes are estimates that an author can state over.
+   */
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = {
+    ...STAGE_JACKET_REFERENCE,
+    width: 0.39,
+    depth: 0.3,
+    length: 0.48,
+    sleeveWidth: 0.19,
+    sleeveLength: 0.04,
+    zipTravel: 0.15,
+    mass: 0.46,
+  };
 
   /** Input constraints and optional scene identity. */
   export interface IParams
