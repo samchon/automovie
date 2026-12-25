@@ -235,7 +235,7 @@ function sits(): IAutoMovieStagingGroup {
   return AutoMovieMotionContact.bear({
     id: "a sits", location: here(), from: STAGE_START, lasts: null, balanced: [], pose: UNSTATED,
     ends: [
-      { a: CHAIR.seat, b: onPart("a", "seat"), hold: placeOnSeat.LEANS }, ...placeOnSeat.soles({ left: onPart("chair", "leftFootplate#contact"), right: onPart("chair", "rightFootplate#contact") }),
+      { a: CHAIR.seat, b: onPart("a", "seat"), hold: placeOnSeat.LEANS }, ...placeOnSeat.soles({ left: onPart("chair", "leftFootplate"), right: onPart("chair", "rightFootplate") }),
     ],
   });
 }

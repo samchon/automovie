@@ -239,7 +239,7 @@ const THREADED: IAutoMovieDirections = { turnX: TILT, turnY: TILT, turnZ: OPEN }
 
 /** The hand goes through a strap from the middle of the pack outward, or back in. */
 function arm(id: string, from: IAutoMovieInstantReference, side: AutoMovieBodySide, way: "in" | "out"): readonly IAutoMovieStagingGroup[] {
-  const opening = (metres: number) => shifted(onPart("pack", `${side}StrapOpening`), { z: metres });
+  const opening = (metres: number) => shifted(onPart("pack", `${side}StrapMouth`), { z: metres });
   const [inside, outside] = [opening(-0.06), opening(0.14)];
   return [propAct.leads(id, from, onPart("a", `${side}Palm`), way === "in" ? [[inside, 0.5], [outside, 0.6]] : [[outside, 0.6], [inside, 0.6]], THREADED)];
 }

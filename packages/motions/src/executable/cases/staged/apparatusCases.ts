@@ -216,7 +216,7 @@ function doubleScull(): IStagedCase {
   ];
   const keys = Object.fromEntries(STATIONS.flatMap(({ id }) => oar(id)));
   const boat = (): IPlacedModel => withJoints(placeModel({ declaration: AutoMovieArchetypeDoubleScull.create({ location: here(), id: "boat" }), at: { x: 0, y: water, z: 0 } }), Object.entries(keys).map(([of, rows]) => ({ of, value: rows[0]![1] })));
-  const tip = (station: string) => onPart("boat", `${station}LeftBladeTip`);
+  const tip = (station: string) => onPart("boat", `${station}LeftTip`);
   return companyCase("rowing-double-scull", {
     seconds: catches + 2 * stroke + 0.3, persons: [],
     things: (person) => [boat(), ...STATIONS.map(({ id, z }) => placeSitter({ id, person, on: { x: 0, y: water + 0.16, z }, facing: 180, sole: water }))],

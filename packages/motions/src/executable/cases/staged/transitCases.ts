@@ -168,7 +168,7 @@ function standing(): IStagedCase {
         on: [1, 2, 3, 5, 6].map((strap) => ({ type: "coordinate", coordinate: { body: "bus", of: `strapPendulum${strap}` }, factor: 40 })),
         law: { type: "decay", from: at(STAGE_START.id, stops), frequency: 1.1, damping: 0.1, start: "speed" },
       }),
-      AutoMovieMotionContact.hold({ ...barGrip.join("left", { on: onPart("bus", "strapHandle4"), radius: 0.011 }), id: "holds the strap", location: here(), from: STAGE_START, arrives: 0.8, lasts: at(STAGE_START.id, 3.9), stance: UNSTATED }),
+      AutoMovieMotionContact.hold({ ...barGrip.join("left", { on: onPart("bus", "strapGrip4"), radius: 0.011 }), id: "holds the strap", location: here(), from: STAGE_START, arrives: 0.8, lasts: at(STAGE_START.id, 3.9), stance: UNSTATED }),
       propAct.passes("left hand hangs", at("holds the strap/end"), [handHangs("left", 0.6)]),
     ],
   });

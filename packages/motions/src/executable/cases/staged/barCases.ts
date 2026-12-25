@@ -32,7 +32,7 @@ export function barCases(): readonly IStagedCase[] {
   return [
     pullUp("bar-pull-up-overhand", { width: 0.6 }), pullUp("bar-pull-up-underhand", { width: 0.4, turn: 180 }),
     { ...asPerson(pullUp("bar-pull-up", { width: 0.5, height: 1.75 }), "f-small"), name: "bar-pull-up-small" },
-    pullUp("hang-neutral-pull-up", { on: (side) => ({ on: onPart(APPARATUS, sided("bar", side)), x: BAR, turn: side === "left" ? 0 : 180, radius: 0.017 }), beside: () => [twoBars(HEIGHT, 0.42, 0.034, [1.2, 1.1])] }),
+    pullUp("hang-neutral-pull-up", { on: (side) => ({ on: onPart(APPARATUS, `${side}Grip`), x: BAR, turn: side === "left" ? 0 : 180, radius: 0.017 }), beside: () => [twoBars(HEIGHT, 0.42, 0.034, [1.2, 1.1])] }),
     kneeRaise(), legRaise("level", 0), legRaise("high", 35), hangs("bar-stay-hanging", 0.4), hangs("apparatus-hold-bar", 2), hangs("apparatus-dead-hang", 2),
     hangs("apparatus-ring-hang", 2, { on: (side) => ({ on: onPart(APPARATUS, `${side}Grip`), radius: RING / 2 }), beside: () => [rings()] }),
     swing(20, [8, -14, 20, -20]), swing(60, [15, -28, 42, -52, 60, -60]), dip(), supportedKneeRaise(), invertedRow(),
@@ -183,7 +183,7 @@ function supported(name: string, moves: readonly setCase.IPosition[], also: setC
     contacts: SIDES.flatMap((side) => [
       footing(`${side}Heel`, {}, { from: "begin", to: "grips", sets: null }), footing(`${side}ToePads`, {}, { from: "begin", to: "grips", sets: null }),
       // The palm lies on the bar from its inner side, with the fingers over the outer one.
-      barGrip.touch(side, { on: onPart(APPARATUS, sided("bar", side)), turn: side === "left" ? 180 : 0, radius: 0.02 }, { from: "reaches", to: "stood", sets: "still" }),
+      barGrip.touch(side, { on: onPart(APPARATUS, `${side}Grip`), turn: side === "left" ? 180 : 0, radius: 0.02 }, { from: "reaches", to: "stood", sets: "still" }),
       footing(`${side}ToePads`, {}, { from: "lands", to: null, sets: last }), footing(`${side}Heel`, {}, { from: "stood", to: null, sets: "lands" }),
     ]),
     balanced: [{ bodies: ["a"], from: "begin", to: "grips" }, { bodies: ["a"], from: "stood", to: null }],
@@ -212,10 +212,6 @@ function rings(): IPlacedModel {
 /** Both feet under a body that has gone up by some metres, as `limbs.metres` counts them. */
 function hanging(y: number, z: number): readonly IAutoMovieMotionPlacing[] {
   return SIDES.map((side) => footRaised(side, limbs.metres({ y, z })));
-}
-
-function sided(name: string, side: AutoMovieBodySide): string {
-  return `${name}${side === "left" ? "Left" : "Right"}`;
 }
 
 const APPARATUS: string = "apparatus";
