@@ -228,6 +228,30 @@ describe("Ends and frames on what is found in a run", (): void => {
     assert.deepEqual(shortOf(end), ["aimed", ["link 2", 1], ["link 3", 0]]);
   });
 
+  test("carried and aligned ends stay live on physics-moved members", (): void => {
+    const aligned = way({
+      type: "aligned",
+      place: onBody("boom"),
+      attitude: onBody("stone"),
+    });
+    assert.deepEqual(aligned.findings, []);
+    assert.deepEqual(shortOf(aligned.end), ["aligned", ["link 2", 1], ["link 3", 0]]);
+
+    const carried = way({
+      type: "carried",
+      frame: onBody("one", "low"),
+      from: { type: "held", frame: onBody("boom"), at: atMoment("middle") },
+      to: onBody("boom"),
+    });
+    assert.deepEqual(carried.findings, []);
+    assert.deepEqual(shortOf(carried.end), [
+      "carried",
+      ["points 0/0: 1,2", 0],
+      ["link 4", 0],
+      ["link 2", 1],
+    ]);
+  });
+
   test("a common mass and a projection are handed over with all that bears them", (): void => {
     assert.deepEqual(
       shortOf(way({ type: "mass", bodies: ["boom", "stone"] }).end),

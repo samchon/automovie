@@ -3,10 +3,11 @@ import type { IAutoMovieResolvedFrame } from "@automovie/interface";
 /**
  * Tell what bears a push on a frame, or nothing when the world does.
  *
- * What lies beside or is aimed from another frame hangs on that one, a mean on
- * each member that has a weight, a common mass on all of its bodies, and what is
- * laid onto a surface on the body that is met, or on the start where none is. A
- * frame that is read at another second, or where a base has it, leads and bears nothing.
+ * What lies beside, is aimed from, or takes its attitude beside another frame hangs on
+ * that one, what is carried hangs on the carrier that takes it, a mean on each member
+ * that has a weight, a common mass on all of its bodies, and what is laid onto a surface
+ * on the body that is met, or on the start where none is. A frame that is read at another
+ * second, or where a base has it, leads and bears nothing.
  *
  * @param groupOf Gives the bodies of a common mass with all that they carry.
  */
@@ -29,7 +30,7 @@ export function bearersOfFrame(
     case "aligned":
       return bearersOfFrame(of[0]!, groupOf);
     case "carried":
-      return of.flatMap((one) => bearersOfFrame(one, groupOf));
+      return bearersOfFrame(of[2]!, groupOf);
     case "between":
       return rule.members.flatMap(({ weight }, index) =>
         weight === 0 ? [] : bearersOfFrame(of[index]!, groupOf),

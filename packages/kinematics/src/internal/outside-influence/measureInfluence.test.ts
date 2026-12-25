@@ -153,10 +153,74 @@ describe("Influences on bodies whose movement is known", (): void => {
     };
     // A cable whose frame aims at its load pulls at the body from which it is aimed.
     assert.deepEqual(membersOf({ type: "aimed", from: onBody("table", "top"), axis: { x: 0, y: 1, z: 0 }, toward: onBody("box") }), [["link 0", 1], ["moves", 0]]);
+    // An aligned frame hangs on its place; the attitude frame only orients it.
+    assert.deepEqual(membersOf({ type: "aligned", place: onBody("table", "top"), attitude: onBody("box") }), [["link 0", 1], ["moves", 0]]);
+    // A carried frame hangs on its destination carrier (`to`); `frame` and `from` only place it.
+    assert.deepEqual(
+      membersOf({
+        type: "carried",
+        frame: { type: "held", frame: onBody("box", "side"), at: atMoment("0") },
+        from: { type: "held", frame: onBody("table", "top"), at: atMoment("0") },
+        to: onBody("table", "top"),
+      }),
+      [["moves", 0], ["moves", 0], ["link 0", 1]],
+    );
     // A push where a line meets a surface goes to that surface, or to the start where it meets none.
     assert.deepEqual(membersOf({ type: "projected", from: onBody("box"), onto: ["table"] }), [["link 1", 1], ["link 0", 1]]);
     // A common mass bears it by the masses.
     assert.deepEqual(membersOf({ type: "mass", bodies: ["table", "box"] }), [["link 0", 20], ["link 1", 2]]);
+  });
+
+  test("carried and aligned frames stay live on physics-moved bodies and bear only on their carrier", (): void => {
+    const carried = {
+      type: "carried",
+      frame: onBody("box", "side"),
+      from: { type: "held", frame: onBody("table", "top"), at: atMoment("0") },
+      to: onBody("table", "top"),
+    } as const;
+    const aligned = {
+      type: "aligned",
+      place: onBody("table", "top"),
+      attitude: onBody("box"),
+    } as const;
+    const [carriedLaw, alignedLaw] = readLaws({
+      ...stage([
+        act("pushCarried", { type: "force", at: carried, in: TRIAL_WORLD, force: { x: 1, y: 0, z: 0 } }),
+        act("pushAligned", { type: "force", at: aligned, in: TRIAL_WORLD, force: { x: 0, y: 1, z: 0 } }),
+      ]),
+      bodies: [0, 1],
+      owns: () => true,
+      finds: ({ body }) => body === 0 || body === 1,
+      interval: LIFE,
+      tell: ({ reason }) => assert.fail(reason),
+    });
+    assert.ok(carriedLaw?.type === "force" && carriedLaw.at.type === "made" && carriedLaw.at.rule?.type === "carried");
+    assert.deepEqual(
+      carriedLaw.at.members.map(({ frame, weight }) => [frame.type === "link" ? `link ${frame.body}` : frame.type, weight]),
+      [["link 1", 0], ["moves", 0], ["link 0", 1]],
+    );
+    assert.ok(alignedLaw?.type === "force" && alignedLaw.at.type === "made" && alignedLaw.at.rule?.type === "aligned");
+    assert.deepEqual(
+      alignedLaw.at.members.map(({ frame, weight }) => [frame.type === "link" ? `link ${frame.body}` : frame.type, weight]),
+      [["link 0", 1], ["link 1", 0]],
+    );
+    // When `to` is held, no body carries the frame even if `frame` is live.
+    const heldCarrier = act("heldCarry", {
+      type: "force",
+      at: {
+        type: "carried",
+        frame: onBody("box", "side"),
+        from: { type: "held", frame: onBody("table", "top"), at: atMoment("0") },
+        to: { type: "held", frame: onBody("table", "top"), at: atMoment("0") },
+      },
+      in: TRIAL_WORLD,
+      force: { x: 1, y: 0, z: 0 },
+    });
+    const { laws: heldLaws, findings } = laws([heldCarrier]);
+    assert.deepEqual(heldLaws, []);
+    assert.deepEqual(findings.map(({ kind, segments }) => [kind, segments]), [
+      ["unsupported", ["statements", 5, "law", "at"]],
+    ]);
   });
 
   test("a push on a common mass is written anew where a body is taken up and let go", (): void => {
