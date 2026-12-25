@@ -58,7 +58,6 @@ export function placeContact(
   span: IContactSpan,
   standing: readonly IStandingContact[],
   findings: StagedFinding[],
-  reachCache?: Map<string, AutoMovieKinematicsReach.IReach | null>,
 ): ISettledContact {
   const { staging, schedule } = props;
   const resolved = staging.statements[span.statement]!;
@@ -236,33 +235,14 @@ export function placeContact(
   const height: number = directions[1]!.type === "held"
     ? sign * directions[1]!.least!
     : pose.position.y;
-  let reach: AutoMovieKinematicsReach.IReach | null = null;
-  if (!follows) {
-    const fromTransform = rig.rig.joints![rig.links[chain.links[0]!]!.joint]!.frame;
-    const freeSet: ReadonlySet<number> = new Set(chain.coordinates);
-    const heldValues: number[] = [];
-    for (let i: number = 0; i < wanted.values.length; ++i)
-      if (!freeSet.has(i)) heldValues.push(wanted.values[i]!);
-    const key: string = reachCache
-      ? JSON.stringify([
-          tip.body,
-          chain.from,
-          tip.link,
-          fromTransform,
-          tip.transform,
-          chain.coordinates,
-          heldValues,
-        ])
-      : "";
-    if (reachCache && reachCache.has(key)) {
-      reach = reachCache.get(key)!;
-    } else {
-      reach = takeStaged(
+  const reach: AutoMovieKinematicsReach.IReach | null = follows
+    ? null
+    : takeStaged(
         AutoMovieKinematicsReach.bound({
           rig,
           from: {
             link: chain.from,
-            transform: fromTransform,
+            transform: rig.rig.joints![rig.links[chain.links[0]!]!.joint]!.frame,
           },
           to: { link: tip.link, transform: tip.transform },
           free: chain.coordinates,
@@ -270,9 +250,6 @@ export function placeContact(
         }),
         findings,
       );
-      if (reachCache) reachCache.set(key, reach);
-    }
-  }
   const { x, z } = wanted.carrier.position;
   const away: number = Math.sqrt(x * x + z * z);
   const aside: IPlanePoint = away === 0

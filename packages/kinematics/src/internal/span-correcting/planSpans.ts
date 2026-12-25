@@ -30,11 +30,19 @@ import { uniteSpans } from "./uniteSpans";
 export function planSpans(
   works: readonly ISpanWork[],
   spans: readonly IAutoMovieResolvedSpan[],
-  { violations }: AutoMovieKinematicsBaseChecking.IChecked,
+  { violations, answers }: AutoMovieKinematicsBaseChecking.IChecked,
   mayGrow: boolean,
   ids: readonly string[],
   known: readonly IAutoMovieResolvedSpan[] = [],
 ): IPlan {
+  const weights: Map<AutoMovieKinematicsBaseChecking.IViolation, number> = new Map();
+  for (const list of [answers.requirements, answers.supports, answers.clearances])
+    for (const answer of list)
+      for (const miss of answer.violations)
+        weights.set(miss, miss.weight);
+  const weightOf = (
+    violation: AutoMovieKinematicsBaseChecking.IViolation,
+  ): number => weights.get(violation) ?? violation.remains.value;
   const older: readonly IAutoMovieResolvedSpan[] = works.map(
     ({ span }) => span,
   );
@@ -85,6 +93,7 @@ export function planSpans(
         work,
         Array.from(found.get(work) ?? [], (number) => violations[number]!),
         ids,
+        weightOf,
       ),
     ]),
   );

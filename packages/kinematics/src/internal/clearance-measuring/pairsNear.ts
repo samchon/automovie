@@ -17,67 +17,49 @@ export function pairsNear(
   { pieces, prepared, staging }: AutoMovieKinematicsClearanceMeasuring.IMovement,
   { during, moves, times }: IPairTable,
   { named, second, side }: AutoMovieKinematicsClearanceMeasuring.IAt,
-  travelCache?: Map<
-    IAutoMovieMotionInterval,
-    {
-      readonly travel: AutoMovieKinematicsLinkTravel.ITravel;
-      readonly places: Float64Array;
-      readonly secondBuf: Float64Array;
-    }
-  >,
+  preparedSlice?: {
+    readonly time: IAutoMovieMotionInterval;
+    readonly travel: AutoMovieKinematicsLinkTravel.ITravel;
+  },
 ): AutoMovieKinematicsStatementMeasuring.ISolids {
   const { bodies, first } = prepared;
   const { clearance, tolerance } = staging.staging;
   const slack: number = (clearance?.tolerance ?? tolerance.distance) / 2;
-  // Binary search `times` (sorted, non-overlapping intervals) for the interval holding `(second, side)`.
-  let time: IAutoMovieMotionInterval | undefined;
-  if (times.length > 0) {
-    let low: number = 0;
-    let high: number = times.length - 1;
-    while (low <= high) {
-      const mid: number = (low + high) >> 1;
-      const cur: IAutoMovieMotionInterval = times[mid]!;
-      if (second < cur.start) high = mid - 1;
-      else if (second > cur.end) low = mid + 1;
-      else {
-        // Check if adjacent interval shares boundary `second` and matches `side`.
-        time = cur;
-        if (side === "left" && second === cur.start && mid > 0 && times[mid - 1]!.end === second)
-          time = times[mid - 1]!;
-        else if (side === "right" && second === cur.end && mid + 1 < times.length && times[mid + 1]!.start === second)
-          time = times[mid + 1]!;
-        break;
-      }
-    }
+  let time: IAutoMovieMotionInterval | undefined = preparedSlice?.time;
+  if (time === undefined) {
+    const around: readonly IAutoMovieMotionInterval[] = times.filter(
+      ({ start, end }) => start <= second && second <= end,
+    );
+    time =
+      around.find(({ start, end }) =>
+        side === "left" ? start < second : second < end,
+      ) ?? around[0];
   }
   if (time === undefined)
     return { bodies, first: first.map(() => -1), pairs: [], slack };
 
   const table: IPairTable.IDuring = during(time);
-  let cached = travelCache?.get(time);
-  if (cached === undefined) {
-    const travel = AutoMovieKinematicsLinkTravel.prepare({
+  const travel: AutoMovieKinematicsLinkTravel.ITravel =
+    preparedSlice?.travel ??
+    AutoMovieKinematicsLinkTravel.prepare({
       movement: {
         type: "pieces",
         staging,
         pieces: pieces.filter(
           ({ interval: { start, end } }) =>
-            start <= time.start && time.end <= end,
+            start <= second &&
+            second <= end &&
+            (start === end ||
+              (side === "left"
+                ? start < second || second === time!.start
+                : second < end || second === time!.end)),
         ),
       },
       bodies: Int32Array.from(new Set(table.units.map(({ body }) => body))),
-      interval: time,
+      interval: { start: second, end: second },
     }).value;
-    cached = {
-      travel,
-      places: new Float64Array(7 * travel.links.length),
-      secondBuf: new Float64Array(1),
-    };
-    travelCache?.set(time, cached);
-  }
-  const { travel, places, secondBuf } = cached;
-  secondBuf[0] = second;
-  travel.place(secondBuf, places);
+  const places: Float64Array = new Float64Array(7 * travel.links.length);
+  travel.place(Float64Array.of(second), places);
   /** Centre and radius of the ball of each link in the world, or `null` where its body has no place. */
   const balls: readonly (readonly [x: number, y: number, z: number, radius: number] | null)[] = staging.bodies.flatMap(
     ({ rig }, body) =>

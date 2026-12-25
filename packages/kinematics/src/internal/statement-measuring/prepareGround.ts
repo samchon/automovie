@@ -8,11 +8,13 @@ import type {
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import type { IFrameScene } from "../frame-reading/IFrameScene";
+import { massGroup } from "../frame-reading/massGroup";
 import { placeFrame } from "../frame-reading/placeFrame";
 import { readTracks } from "../frame-reading/readTracks";
 import { sameContent } from "../frame-reading/sameContent";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { takeStaged } from "../staged-answers/takeStaged";
+import { weighLinks } from "../tree-sweep/weighLinks";
 import type { IMeasuringGround } from "./IMeasuringGround";
 import type { IMeasuringScene } from "./IMeasuringScene";
 import type { StatementAsk } from "./StatementAsk";
@@ -54,13 +56,35 @@ export function prepareGround(
   const stays: AutoMovieKinematicsFrameReading.IKept[] = [
     ...readTracks(tracks, frames, second, side),
   ];
-  const cachedMasses: Map<number, readonly IAutoMovieRigMass[]> = new Map();
   const whole: Pick<IFrameScene, "bodies" | "relations"> = {
     bodies: staging.bodies,
     relations: holdingRelations(staging, seconds, second, side),
   };
+  // Precompute an immutable link-mass table once for all bodies referenced by mass frames.
+  const massBodies: Set<number> = new Set();
+  const collectMassBodies = (
+    list: readonly IAutoMovieResolvedFrame[],
+    relations: IFrameScene["relations"],
+  ): void => {
+    for (const frame of list) {
+      if (frame.type !== "derived") continue;
+      if (frame.rule.type === "mass")
+        for (const body of massGroup(relations, frame.bodies))
+          massBodies.add(body);
+      collectMassBodies(frame.of, relations);
+    }
+  };
+  collectMassBodies(frames, whole.relations);
+  for (const { moment } of props.kept) {
+    const thenRelations = holdingRelations(staging, seconds, seconds[moment]!, side);
+    collectMassBodies(frames, thenRelations);
+    collectMassBodies(held.flatMap(({ of }) => of), thenRelations);
+  }
+  const precomputedMasses: ReadonlyMap<number, readonly IAutoMovieRigMass[]> = new Map(
+    Array.from(massBodies, (body) => [body, weighLinks(staging.bodies[body]!.rig).masses]),
+  );
   const bases: IFrameScene["bases"] = props.bases !== null && based.length > 0
-    ? sweepBodies(whole, props.bases, based.flatMap(({ of }) => of), null, true, null, cachedMasses).links
+    ? sweepBodies(whole, props.bases, based.flatMap(({ of }) => of), null, true, null, precomputedMasses).links
     : null;
   const placing: IMeasuringGround["placing"] = {
     ...whole,
@@ -81,7 +105,7 @@ export function prepareGround(
       ...frames,
       ...held.flatMap(({ of }) => of),
     ];
-    const { links, moves } = sweepBodies(then, pose, asked, null, false, null, cachedMasses);
+    const { links, moves } = sweepBodies(then, pose, asked, null, false, null, precomputedMasses);
     const own: AutoMovieKinematicsFrameReading.IKept[] = [
       ...readTracks(tracks, asked, seconds[moment]!, side),
     ];
@@ -121,6 +145,6 @@ export function prepareGround(
     kept,
     solids,
     findings,
-    masses: cachedMasses,
+    masses: precomputedMasses,
   };
 }

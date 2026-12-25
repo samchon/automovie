@@ -39,6 +39,6 @@ export interface IMeasuringGround {
   /** What was left out or assumed, which is the same at every pose. */
   readonly findings: readonly StagedFinding[];
 
-  /** Precomputed link masses cached per body index for repeated pose sweeps. */
-  readonly masses?: Map<number, readonly IAutoMovieRigMass[]>;
+  /** Precomputed immutable link masses per body index for repeated pose sweeps. */
+  readonly masses?: ReadonlyMap<number, readonly IAutoMovieRigMass[]>;
 }

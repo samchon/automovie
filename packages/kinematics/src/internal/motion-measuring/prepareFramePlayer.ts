@@ -1,3 +1,4 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieCompilerReader,
@@ -16,6 +17,7 @@ import { delayedSecond } from "../frame-reading/delayedSecond";
 import { firstExistence } from "../frame-reading/firstExistence";
 import { holdLines } from "../frame-reading/holdLines";
 import { readTracks } from "../frame-reading/readTracks";
+import { holdsAt } from "../staged-motion/holdsAt";
 import { liveParts } from "../staged-motion/liveParts";
 import { weighLinks } from "../tree-sweep/weighLinks";
 import type { IFramePlayer } from "./IFramePlayer";
@@ -163,11 +165,26 @@ export function prepareFramePlayer(
       ? sweep(context.laid, laid, second, side)
       : null;
     if (sweptBases && "type" in sweptBases) return sweptBases;
-    // Reuse section-precomputed active relations directly from the played sample.
-    const activeRelations = Array.from(
-      sweptLinks.relations,
-      (index) => context.motion.relations[index]!,
-    );
+    // Reuse section-precomputed active relation indices and evaluate each lead share curve.
+    const shareBuf: Float64Array = new Float64Array(1);
+    const activeRelations: AutoMovieKinematicsFrameReading.IRelation[] = [];
+    for (let i: number = 0; i < sweptLinks.relations.length; ++i) {
+      const relation = context.motion.relations[sweptLinks.relations[i]!]!;
+      if (!holdsAt(relation.interval, second, side)) continue;
+      shareBuf[0] = 1;
+      if (relation.lead >= 0)
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+          context.motion.curves[relation.lead]!,
+          second,
+          side,
+          shareBuf,
+        );
+      activeRelations.push({
+        a: relation.a,
+        b: relation.b,
+        lead: shareBuf[0]!,
+      });
+    }
     const answer = AutoMovieKinematicsFrameReading.place({
       bodies,
       relations: activeRelations,

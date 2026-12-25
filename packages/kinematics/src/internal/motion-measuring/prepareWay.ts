@@ -76,16 +76,19 @@ export function prepareWay(props: {
     .filter((cut) => cut > begun)
     .sort((a, b) => a - b);
   let openFailure: IMeasureOpen | null = null;
+  let failedAt: number = Infinity;
   for (const cut of orderedCuts) {
     const prevTime: number = knotTimes[knotTimes.length - 1]!;
     const first: Sums | IMeasureOpen = integrate(prevTime, cut);
     if ("type" in first) {
       openFailure = first;
+      failedAt = cut;
       break;
     }
     const next: Sums | IMeasureOpen = refine(prevTime, cut, first);
     if ("type" in next) {
       openFailure = next;
+      failedAt = cut;
       break;
     }
     const prevSum: Sums | null = knotSums[knotSums.length - 1]!;
@@ -99,8 +102,7 @@ export function prepareWay(props: {
   return (second) => {
     const cached: Sums | undefined = cache.get(second);
     if (cached !== undefined) return cached;
-    if (openFailure !== null && second > knotTimes[knotTimes.length - 1]!)
-      return openFailure;
+    if (openFailure !== null && second >= failedAt) return openFailure;
     // Binary search `knotTimes` for the largest knot <= second.
     let low: number = 0;
     let high: number = knotTimes.length - 1;

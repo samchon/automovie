@@ -641,4 +641,90 @@ describe("Effect compiled particle retention", (): void => {
       assert.deepEqual(JSON.stringify(sample(8)), JSON.stringify(late), "late lifecycle is seek-order independent");
     }
   });
+
+  test("omitted count under budget saturation excludes floor-terminated ballistic particles and zero-lifetime particles", (): void => {
+    const floorKilledRecipe: IAutoMovieEffectRecipe = {
+      id: "floor-kill",
+      kind: "spray",
+      seed: 7,
+      emission: { rate: 100, burst: 2, duration: 5 },
+      particle: {
+        lifetime: { min: 10, max: 10 },
+        size: { min: 0.01, max: 0.01 },
+        color: "#335577",
+        opacity: { min: 1, max: 1, fade: { points: [{ source: 0, output: 1 }] } },
+      },
+      motion: {
+        wind: { x: 0, y: 0, z: 0 },
+        rise: 0,
+        turbulence: 0,
+        // Particles spawn below floor with retainStains: false -> immediately settled/dead.
+        ballistic: { gravity: 9.81, floor: 5, retainStains: false },
+      },
+      budget: { maxParticles: 1 },
+      blend: "alpha",
+    };
+    const floorEffect: IAutoMovieCompiledEffect =
+      materializeCompiledEffects({
+        type: "film",
+        world: {
+          effectRecipes: [floorKilledRecipe],
+          effectZones: [
+            {
+              id: floorKilledRecipe.id,
+              recipe: floorKilledRecipe.id,
+              seed: 7,
+              bounds: { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } },
+            },
+          ],
+        },
+        seedOwner: { production: "floor-kill-test", film: "surface" },
+        fixedStepSeconds: 1 / 60,
+        cues: [{ id: "floor-kill", zone: floorKilledRecipe.id, start: 0, end: 5, intensity: { from: 1, to: 1 } }],
+      }).value[0]!;
+    const floorSample = prepareEffectSample(floorEffect)(2);
+    assert.equal(floorSample.particles.length, 0);
+    assert.equal(floorSample.omitted, 0, "floor-terminated particles must not be counted as omitted");
+
+    // Non-retaining ballistic with some particles above floor (alive) and budget saturated:
+    // omitted count must equal exact count of still-airborne particles past budget.
+    const partialRecipe: IAutoMovieEffectRecipe = {
+      ...floorKilledRecipe,
+      id: "partial-floor",
+      emission: { rate: 20, burst: 0, duration: 5 },
+      motion: {
+        wind: { x: 0, y: 0, z: 0 },
+        rise: 0,
+        turbulence: 0,
+        // Drop from y = 0.05 to floor = 0 takes ~0.101 s, so at t = 2s only particles
+        // spawned in (1.899, 2.0] (~2 particles) are airborne; earlier ones landed and vanished.
+        ballistic: { gravity: 9.81, floor: 0, retainStains: false },
+      },
+      budget: { maxParticles: 1 },
+    };
+    const partialEffect: IAutoMovieCompiledEffect =
+      materializeCompiledEffects({
+        type: "film",
+        world: {
+          effectRecipes: [partialRecipe],
+          effectZones: [
+            {
+              id: partialRecipe.id,
+              recipe: partialRecipe.id,
+              seed: 7,
+              bounds: { min: { x: 0, y: 0.05, z: 0 }, max: { x: 0, y: 0.05, z: 0 } },
+            },
+          ],
+        },
+        seedOwner: { production: "partial-floor-test", film: "surface" },
+        fixedStepSeconds: 1 / 60,
+        cues: [{ id: "partial-floor", zone: partialRecipe.id, start: 0, end: 5, intensity: { from: 1, to: 1 } }],
+      }).value[0]!;
+    const partialSample = prepareEffectSample(partialEffect)(2);
+    assert.equal(partialSample.particles.length, 1);
+    assert.ok(
+      partialSample.omitted <= 3,
+      `expected only airborne particles omitted (<= 3), got ${partialSample.omitted}`,
+    );
+  });
 });

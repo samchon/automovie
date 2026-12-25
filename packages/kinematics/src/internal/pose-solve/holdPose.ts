@@ -242,22 +242,27 @@ export function holdPose(
       const scaleVec: number = Math.sqrt(invB);
       const easedS: number = easedSlope[u]!;
       const x: Float64Array = new Float64Array(m);
-      let touchedRepeat: boolean = false;
-      let anyNonZero: boolean = false;
+      let firstNonZero: number = -1;
       for (let i: number = 0; i < m; ++i) {
         const val: number = held[active[i]!]!.change[u]!;
         if (val !== 0) {
-          anyNonZero = true;
+          if (firstNonZero < 0) firstNonZero = i;
           x[i] = val * scaleVec;
           rhs[i] = rhs[i]! + val * easedS;
-          if (repeats[i] === 1) touchedRepeat = true;
         }
       }
-      if (anyNonZero) {
-        for (let i: number = 0; i < m; ++i) {
+      if (firstNonZero >= 0) {
+        let hasRepeatAtOrAfter: boolean = false;
+        for (let i: number = firstNonZero; i < m; ++i) {
+          if (repeats[i] === 1) {
+            hasRepeatAtOrAfter = true;
+            break;
+          }
+        }
+        for (let i: number = firstNonZero; i < m; ++i) {
           const xi: number = x[i]!;
           if (xi === 0) continue;
-          for (let j: number = 0; j <= i; ++j) {
+          for (let j: number = firstNonZero; j <= i; ++j) {
             const xj: number = x[j]!;
             if (xj === 0) continue;
             const add: number = xi * xj;
@@ -265,8 +270,8 @@ export function holdPose(
             if (j !== i) gram[m * j + i] = gram[m * j + i]! + add;
           }
         }
-        if (touchedRepeat) factorRange(gram, lower, repeats, m, 0);
-        else rankOneCholeskyUpdate(lower, repeats, m, 0, x);
+        if (hasRepeatAtOrAfter) factorRange(gram, lower, repeats, m, firstNonZero);
+        else rankOneCholeskyUpdate(lower, repeats, m, firstNonZero, x);
       }
     }
   }

@@ -1,9 +1,14 @@
-import type { IAutoMovieResolvedFrameDerived } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedFrameDerived,
+  IAutoMovieRigMass,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
+import { massGroup } from "../frame-reading/massGroup";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { StatementAsk } from "../statement-measuring/StatementAsk";
 import { prepareGround } from "../statement-measuring/prepareGround";
+import { weighLinks } from "../tree-sweep/weighLinks";
 import type { IPoseProblem } from "./IPoseProblem";
 import { askBegun } from "./askBegun";
 import { askSpeeds } from "./askSpeeds";
@@ -126,9 +131,19 @@ export function stateProblem(
     ...(bends.length > 0 ? [{ phase: 3, rank: 0 }] : []),
     ...(masses.some(({ edges }) => edges.length > 0) ? [{ phase: 4, rank: 0 }] : []),
   ];
+  // Extend the immutable precomputed link-mass table for any added common-mass centre frames.
+  const massMap: Map<number, readonly IAutoMovieRigMass[]> = new Map(
+    ground.masses ?? [],
+  );
+  for (const { bodies: group } of masses) {
+    for (const body of massGroup(ground.placing.relations, group)) {
+      if (!massMap.has(body))
+        massMap.set(body, weighLinks(staging.bodies[body]!.rig).masses);
+    }
+  }
   return {
     props,
-    ground: { ...ground, asks },
+    ground: { ...ground, asks, masses: massMap },
     statements,
     ties,
     additions,

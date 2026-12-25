@@ -1,4 +1,7 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -86,6 +89,68 @@ describe("A curve of a movement that is known at every second", (): void => {
     );
     assert.ok(turning.success);
     assert.equal(turningFindings.length, 1);
-    assert.ok(turningReads < 80, `expected bounded reads on turning kink, got ${turningReads}`);
+    assert.ok(turningReads < 120, `expected bounded reads on turning kink, got ${turningReads}`);
+  });
+
+  test("fitCurve and fitTurning accurately resolve localized smooth Gaussian pulses without stalling", (): void => {
+    const center: number = 0.5;
+    const sigma: number = 0.03;
+    const gaussian = (t: number): number =>
+      AutoMovieGeometryMath.exp(-(((t - center) / sigma) ** 2));
+    const gaussianRate = (t: number): number =>
+      (-2 * (t - center) / (sigma * sigma)) * gaussian(t);
+
+    const curve = fitCurve({
+      kind: "scalar",
+      seconds: [0, 1],
+      tolerance: 0.001,
+      shortest: 0.0005,
+      name: "A localized pulse",
+      tell: ({ reason }) => assert.fail(`unexpected stall finding: ${reason}`),
+      read: (second) => ({
+        success: true,
+        value: {
+          values: Float64Array.of(gaussian(second)),
+          rates: Float64Array.of(gaussianRate(second)),
+        },
+      }),
+    });
+    assert.ok(curve.success);
+    const sample: Float64Array = new Float64Array(1);
+    for (let i: number = 0; i <= 200; ++i) {
+      const t: number = i / 200;
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve.value, t, "right", sample);
+      assert.ok(
+        Math.abs(sample[0]! - gaussian(t)) <= 0.002,
+        `pulse miss at t=${t}: ${sample[0]} vs ${gaussian(t)}`,
+      );
+    }
+
+    const turning = fitTurning(
+      [0, 1],
+      (second) => ({
+        success: true,
+        value: {
+          mass: 10,
+          centre: { x: 0, y: 0, z: 0 },
+          velocity: { x: 0, y: 0, z: 0 },
+          turning: { x: 5 * gaussian(second), y: 0, z: 0 },
+        },
+      }),
+      9.81,
+      0.005,
+      ({ reason }) => assert.fail(`unexpected turning stall finding: ${reason}`),
+      0.0005,
+    );
+    assert.ok(turning.success);
+    const turnVal: Float64Array = new Float64Array(3);
+    for (let i: number = 0; i <= 200; ++i) {
+      const t: number = i / 200;
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(turning.value, t, "right", turnVal);
+      assert.ok(
+        Math.abs(turnVal[0]! - 5 * gaussian(t)) <= 0.05,
+        `localized turning miss at t=${t}: ${turnVal[0]} vs ${5 * gaussian(t)}`,
+      );
+    }
   });
 });

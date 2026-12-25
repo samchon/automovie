@@ -25,8 +25,14 @@ const LOOKS: readonly number[] = [
 /** Rounding of a sum over the links of a body. */
 const ROUNDING: number = 64 * Number.EPSILON;
 
-/** Share of parent miss above which halving counts as stalled on a kink. */
-const STALL: number = 0.75;
+/** Share of parent raw turning miss above which a split counts as non-improving. */
+const STALL: number = 0.85;
+
+/** Consecutive non-improving halvings required before declaring a jump discontinuity stall. */
+const STALL_STREAK: number = 5;
+
+/** Minimum halving depth before a jump stall may stop refinement, protecting localized smooth turns. */
+const STALL_DEPTH: number = 8;
 
 /**
  * Write the angular momentum of some bodies about their common centre over time.
@@ -65,7 +71,8 @@ export function fitTurning(
     a: IMassState,
     d: IMassState,
     depth: number,
-    parentMiss: number,
+    parentRawMiss: number,
+    stallStreak: number,
   ): IAutoMovieStagingResult<null> => {
     const length: number = end - start;
     const inner: IMassState[] = [];
@@ -95,6 +102,7 @@ export function fitTurning(
     const scale: number = ROUNDING * Math.max(...states.map((one) =>
       AutoMovieGeometryVector3.length(one.turning)));
     let worst: number = 0;
+    let worstRaw: number = 0;
     for (let look: number = 0; look < looks.length; ++look) {
       const { turning, mass } = looks[look]!;
       const u: number = LOOKS[look]! * length;
@@ -103,12 +111,17 @@ export function fitTurning(
       const missed: IAutoMovieVector3 = { x: at(0) - turning.x, y: at(1) - turning.y, z: at(2) - turning.z };
       const missLen: number = AutoMovieGeometryVector3.length(missed);
       if (missLen <= scale) continue;
+      if (missLen > worstRaw) worstRaw = missLen;
       const limit: number = mass * pull * tolerance;
       const ratio: number = limit > 0 ? (18 * missLen) / (length * limit) : Infinity;
       if (ratio > worst) worst = ratio;
     }
     const isMet: boolean = worst <= 1;
-    const stalled: boolean = depth >= 2 && worst >= STALL * parentMiss;
+    // Compare length-independent raw turning miss so halving `length` never inflates the stall test.
+    const nextStreak: number =
+      depth > 0 && worstRaw >= STALL * parentRawMiss ? stallStreak + 1 : 0;
+    const stalled: boolean =
+      depth >= STALL_DEPTH && nextStreak >= STALL_STREAK;
     if (isMet || length <= shortest || depth === HALVINGS || unmet === UNMET || stalled) {
       if (!isMet && unmet < UNMET && ++unmet === 1)
         tell(
@@ -136,10 +149,11 @@ export function fitTurning(
       a,
       midLeft.value,
       depth + 1,
-      worst,
+      worstRaw,
+      nextStreak,
     );
     return first.success
-      ? lay(middle, end, midRight.value, d, depth + 1, worst)
+      ? lay(middle, end, midRight.value, d, depth + 1, worstRaw, nextStreak)
       : first;
   };
 
@@ -159,6 +173,7 @@ export function fitTurning(
       last.value,
       0,
       Infinity,
+      0,
     );
     if (!laid.success) return laid;
   }

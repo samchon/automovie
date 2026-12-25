@@ -110,15 +110,20 @@ export function prepareEffectSample(
       stop = Math.min(Number.MAX_SAFE_INTEGER, safeBurst + boundedRegular);
       first = safeBurst;
     }
-    // Every regular particle emitted within `lifetime.min` of `sampledTime` is guaranteed alive.
-    const guaranteedAliveIndex: number = recipe.emission.rate > 0
+    // A regular particle emitted strictly within `lifetime.min` of `sampledTime` is guaranteed
+    // alive only when lifetime.min > 0 and particles cannot vanish early on a non-retaining floor.
+    const canFastOmit: boolean =
+      (ballistic === undefined || retainsStains) &&
+      recipe.particle.lifetime.min > 0 &&
+      recipe.emission.rate > 0;
+    const guaranteedAliveIndex: number = canFastOmit
       ? safeBurst +
         Math.max(
           0,
-          Math.ceil(
+          Math.floor(
             Math.max(0, sampledTime - effect.start - recipe.particle.lifetime.min) *
               recipe.emission.rate,
-          ),
+          ) + 1,
         )
       : stop;
     // Visit the original stream in order. Skip the expired prefix without
@@ -127,11 +132,15 @@ export function prepareEffectSample(
       if (index >= safeBurst && index < first) index = first;
       if (index >= stop) break;
       if (
+        canFastOmit &&
         particles.length >= recipe.budget.maxParticles &&
-        index >= guaranteedAliveIndex
+        index >= guaranteedAliveIndex &&
+        index < stop - 1
       ) {
-        omitted += stop - index;
-        break;
+        // Count interior guaranteed-alive particles in O(1), still verifying boundary `stop - 1` via `stateAt`.
+        omitted += stop - 1 - index;
+        index = stop - 2;
+        continue;
       }
       const state: IEffectParticleState | null = stateAt(index, sampledTime);
       if (state === null) continue;

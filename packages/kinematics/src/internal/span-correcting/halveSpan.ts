@@ -42,6 +42,7 @@ export function halveSpan(
   work: ISpanWork,
   violations: readonly IViolation[],
   ids: readonly string[],
+  weightOf: (violation: IViolation) => number = (violation) => violation.remains.value,
 ): IHalving {
   // Mostly the first and the last solve stand at the ends themselves.
   const solved: readonly number[] = [
@@ -51,9 +52,20 @@ export function halveSpan(
       work.span.interval.end,
     ]),
   ];
+  const mendable: readonly {
+    readonly violation: IViolation;
+    readonly gap: IAutoMovieMotionInterval;
+  }[] = violations.flatMap((violation) => {
+    const gap: IAutoMovieMotionInterval | null =
+      gapAround(solved, violation.worst) ?? gapBeside(solved, violation);
+    return gap !== null && isMended(work, violation, gap)
+      ? [{ violation, gap }]
+      : [];
+  });
   let worstMiss: number = 0;
-  for (const violation of violations) {
-    if (violation.remains.value > worstMiss) worstMiss = violation.remains.value;
+  for (const { violation } of mendable) {
+    const miss: number = weightOf(violation);
+    if (miss > worstMiss) worstMiss = miss;
   }
   const stalled: boolean =
     work.worstMiss !== undefined &&
@@ -63,10 +75,7 @@ export function halveSpan(
   const halved: IAutoMovieMotionInterval[] = [];
   const seconds: number[] = [];
   const ended: IAutoMovieStagingReportRound[] = [];
-  for (const violation of violations) {
-    const gap: IAutoMovieMotionInterval | null = gapAround(solved, violation.worst) ??
-      gapBeside(solved, violation);
-    if (gap === null || !isMended(work, violation, gap)) continue;
+  for (const { violation, gap } of mendable) {
     const { start, end } = gap;
     const divided: number = work.halved.filter(
       (one) => one.start <= start && end <= one.end,

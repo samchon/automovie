@@ -52,9 +52,14 @@ export function placeUnits(
   for (let u: number = 0; u < units.length; ++u) {
     const off: number = 4 * (count + u);
     const r: number = balls[off + 3]!;
-    unitReach[u] = Number.isFinite(r)
-      ? Math.hypot(balls[off]!, balls[off + 1]!, balls[off + 2]!) + r
-      : Infinity;
+    if (Number.isFinite(r)) {
+      const bx: number = balls[off]!;
+      const by: number = balls[off + 1]!;
+      const bz: number = balls[off + 2]!;
+      unitReach[u] = Math.sqrt(bx * bx + by * by + bz * bz) + r;
+    } else {
+      unitReach[u] = Infinity;
+    }
   }
   const maxSpeed = (unit: number, from: number, to: number): number => {
     const parent: number = parents[unit]!;

@@ -47,19 +47,22 @@ export function keyClipPoses(
     error,
   }));
   // Precompute downstream lever-arm upper bounds per link so smooth spans skip full FK sweeps.
-  const reachFromLink: Float64Array = computeDownstreamReach(rig);
-  const rootReach: number = reachFromLink[0]!;
+  // Returns `null` when non-link site offsets or unbounded prismatic slides cannot be bounded statically.
+  const reachFromLink: Float64Array | null = computeDownstreamReach(rig);
+  const rootReach: number = reachFromLink !== null ? reachFromLink[0]! : Infinity;
   const coordCount: number = rig.coordinates.length;
   const coordLever: Float64Array = new Float64Array(coordCount);
   const coordIsTurn: Uint8Array = new Uint8Array(coordCount);
-  for (let c: number = 0; c < coordCount; ++c) {
-    const info = rig.coordinates[c]!;
-    if (info.unit === "deg") {
-      coordIsTurn[c] = 1;
-      coordLever[c] = reachFromLink[info.link]! * RAD_PER_DEG;
-    } else {
-      coordIsTurn[c] = 0;
-      coordLever[c] = 1;
+  if (reachFromLink !== null) {
+    for (let c: number = 0; c < coordCount; ++c) {
+      const info = rig.coordinates[c]!;
+      if (info.unit === "deg") {
+        coordIsTurn[c] = 1;
+        coordLever[c] = reachFromLink[info.link]! * RAD_PER_DEG;
+      } else {
+        coordIsTurn[c] = 0;
+        coordLever[c] = 1;
+      }
     }
   }
   const halfDistTol: number = 0.5 * tolerance.distance;
@@ -87,27 +90,29 @@ export function keyClipPoses(
       const err: number = Math.abs(pose.values[coordinate]! - ref.values[coordinate]!) / error;
       if (err > channel) channel = err;
     }
-    // Cheap sound Lipschitz upper bound before full FK sweep.
-    const rootDist: number = V.distance(
-      vectorAt(pose.root, 0),
-      vectorAt(ref.root, 0),
-    );
-    const rootAngleRad: number = Q.angle(
-      quaternionAt(pose.root, 3),
-      quaternionAt(ref.root, 3),
-    );
-    let boundAngleDeg: number = M.degrees(rootAngleRad);
-    let boundDist: number = rootDist + rootAngleRad * rootReach;
-    if (boundDist <= halfDistTol && boundAngleDeg <= halfAngleTol) {
-      for (let c: number = 0; c < coordCount; ++c) {
-        const diff: number = Math.abs(pose.values[c]! - ref.values[c]!);
-        if (diff === 0) continue;
-        boundDist += diff * coordLever[c]!;
-        if (coordIsTurn[c] === 1) boundAngleDeg += diff;
-        if (boundDist > halfDistTol || boundAngleDeg > halfAngleTol) break;
+    if (reachFromLink !== null) {
+      // Cheap sound Lipschitz upper bound before full FK sweep.
+      const rootDist: number = V.distance(
+        vectorAt(pose.root, 0),
+        vectorAt(ref.root, 0),
+      );
+      const rootAngleRad: number = Q.angle(
+        quaternionAt(pose.root, 3),
+        quaternionAt(ref.root, 3),
+      );
+      let boundAngleDeg: number = M.degrees(rootAngleRad);
+      let boundDist: number = rootDist + rootAngleRad * rootReach;
+      if (boundDist <= halfDistTol && boundAngleDeg <= halfAngleTol) {
+        for (let c: number = 0; c < coordCount; ++c) {
+          const diff: number = Math.abs(pose.values[c]! - ref.values[c]!);
+          if (diff === 0) continue;
+          boundDist += diff * coordLever[c]!;
+          if (coordIsTurn[c] === 1) boundAngleDeg += diff;
+          if (boundDist > halfDistTol || boundAngleDeg > halfAngleTol) break;
+        }
+        if (boundDist <= halfDistTol && boundAngleDeg <= halfAngleTol)
+          return { distance: boundDist, angle: boundAngleDeg, channel };
       }
-      if (boundDist <= halfDistTol && boundAngleDeg <= halfAngleTol)
-        return { distance: boundDist, angle: boundAngleDeg, channel };
     }
     return {
       ...compareClipPoses(rig, sweep(pose), bodies[at]!),
@@ -141,21 +146,35 @@ export function keyClipPoses(
   return { kept, poses, rates, distance, angle };
 }
 
-/** Upper bound on distance from each link origin to any descendant link or site, metres. */
-function computeDownstreamReach(rig: IAutoMovieResolvedRig): Float64Array {
+/**
+ * Upper bound on distance from each link origin to any descendant link or site, metres.
+ * Returns `null` if any site uses a non-link placement or any prismatic joint has unbounded travel.
+ */
+function computeDownstreamReach(rig: IAutoMovieResolvedRig): Float64Array | null {
   const count: number = rig.links.length;
   const reach: Float64Array = new Float64Array(count);
   for (let s: number = 0; s < rig.sites.length; ++s) {
     const link: number = rig.sites[s]!.link;
     if (link < 0) continue;
     const on = rig.rig.sites![s]!.on;
-    const siteOff: number = on.type === "link" ? V.length(on.frame.position) : 0;
+    if (on.type !== "link") return null;
+    const siteOff: number = V.length(on.frame.position);
     if (siteOff > reach[link]!) reach[link] = siteOff;
   }
   for (let l: number = count - 1; l > 0; --l) {
-    const { parent, joint } = rig.links[l]!;
+    const { parent, joint, first, count: dofCount } = rig.links[l]!;
     if (parent < 0) continue;
-    const jointOff: number = V.length(rig.rig.joints![joint]!.frame.position);
+    let slideMax: number = 0;
+    for (let d: number = 0; d < dofCount; ++d) {
+      const coord = rig.coordinates[first + d]!;
+      if (coord.unit !== "deg") {
+        const travel: number = Math.max(Math.abs(coord.least), Math.abs(coord.most));
+        if (!Number.isFinite(travel)) return null;
+        slideMax += travel;
+      }
+    }
+    const jointOff: number =
+      V.length(rig.rig.joints![joint]!.frame.position) + slideMax;
     const candidate: number = jointOff + reach[l]!;
     if (candidate > reach[parent]!) reach[parent] = candidate;
   }

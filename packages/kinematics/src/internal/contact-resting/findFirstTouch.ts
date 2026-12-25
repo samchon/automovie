@@ -44,10 +44,10 @@ export function findFirstTouch(props: {
     let [left, right, open]: [number, number, number] = [apart, together, gap];
     let closed: number | null = togetherGap;
     const span: number = Math.max(time, together - apart);
-    const maxHalvings: number = Math.min(
-      HALVINGS,
-      Math.ceil(Math.log2(Math.max(2, span / time))) + 8,
-    );
+    const ratio: number = span / time;
+    let needed: number = 1;
+    for (let p: number = 2; p < ratio && needed < HALVINGS; p *= 2) ++needed;
+    const maxHalvings: number = Math.min(HALVINGS, needed + 8);
     let prevSpread: number | null = null;
     let stalled: number = 0;
     for (

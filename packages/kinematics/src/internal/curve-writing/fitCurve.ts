@@ -25,8 +25,14 @@ const UNMET: number = 16;
 /** Where a piece is compared, as shares of it. An error that is even or odd about the middle shows at one of them. */
 const LOOKS: readonly number[] = [1 / 2, 1 / 4];
 
-/** Share of parent miss above which a split counts as stalled on a kink. */
-const STALL: number = 0.75;
+/** Share of parent miss above which a split counts as non-improving. */
+const STALL: number = 0.85;
+
+/** Consecutive non-improving halvings required before declaring a jump discontinuity stall. */
+const STALL_STREAK: number = 5;
+
+/** Minimum halving depth before a jump stall may stop refinement, protecting localized smooth pulses. */
+const STALL_DEPTH: number = 8;
 
 /**
  * Write a movement that is known at every second as one curve.
@@ -74,6 +80,7 @@ export function fitCurve(props: {
     to: INumbers,
     depth: number,
     parentMiss: number,
+    stallStreak: number,
     preMid: INumbers | null,
   ): IAutoMovieStagingResult<null> => {
     const length: number = end - start;
@@ -115,7 +122,10 @@ export function fitCurve(props: {
       }
     }
     const isMet: boolean = worst <= 1;
-    const stalled: boolean = depth >= 2 && worst >= STALL * parentMiss;
+    const nextStreak: number =
+      depth > 0 && worst >= STALL * parentMiss ? stallStreak + 1 : 0;
+    const stalled: boolean =
+      depth >= STALL_DEPTH && nextStreak >= STALL_STREAK;
     if (isMet || length <= shortest || depth === HALVINGS || unmet === UNMET || stalled) {
       if (!isMet && unmet < UNMET && ++unmet === 1)
         props.tell(
@@ -142,6 +152,7 @@ export function fitCurve(props: {
       looks[0]!,
       depth + 1,
       worst,
+      nextStreak,
       looks[1]!,
     );
     return first.success
@@ -152,6 +163,7 @@ export function fitCurve(props: {
           nearSide(kind, to, looks[0]!.values),
           depth + 1,
           worst,
+          nextStreak,
           null,
         )
       : first;
@@ -178,6 +190,7 @@ export function fitCurve(props: {
       nearSide(kind, to.value, begin.values),
       0,
       Infinity,
+      0,
       null,
     );
     if (!laid.success) return laid;

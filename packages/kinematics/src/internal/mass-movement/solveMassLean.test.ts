@@ -1,4 +1,7 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -7,8 +10,8 @@ import { solveMassLean } from "./solveMassLean";
 describe("Closed-form cyclic DCM mass lean solver", (): void => {
   test("closes a rotated and shifted cyclic gait in 1 pass to machine precision", (): void => {
     const theta: number = Math.PI / 6;
-    const c: number = Math.cos(theta);
-    const s: number = Math.sin(theta);
+    const c: number = AutoMovieGeometryMath.cos(theta);
+    const s: number = AutoMovieGeometryMath.sin(theta);
     const turn = ({ x, y, z }: { x: number; y: number; z: number }) => ({
       x: c * x - s * z,
       y,

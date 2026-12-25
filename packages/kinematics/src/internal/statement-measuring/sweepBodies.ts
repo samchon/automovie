@@ -10,7 +10,6 @@ import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinem
 import type { IFrameScene } from "../frame-reading/IFrameScene";
 import { massGroup } from "../frame-reading/massGroup";
 import { sweepTree } from "../tree-sweep/sweepTree";
-import { weighLinks } from "../tree-sweep/weighLinks";
 import type { IMeasuringScene } from "./IMeasuringScene";
 
 /**
@@ -22,7 +21,7 @@ import type { IMeasuringScene } from "./IMeasuringScene";
  *
  * @param velocities Whether links get the velocities of a pose that has rates.
  * @param derivativeBodies Bodies that need dense link Jacobians, `null` for none, or `undefined` for all swept bodies.
- * @param cachedMasses Optional cache of precomputed link masses per body index.
+ * @param knownMasses Optional read-only table of precomputed link masses per body index.
  */
 export function sweepBodies(
   { bodies, relations }: Pick<IFrameScene, "bodies" | "relations">,
@@ -31,7 +30,7 @@ export function sweepBodies(
   solids: AutoMovieKinematicsStatementMeasuring.ISolids | null,
   velocities: boolean,
   derivativeBodies?: ReadonlySet<number> | null,
-  cachedMasses?: Map<number, readonly IAutoMovieRigMass[]>,
+  knownMasses?: ReadonlyMap<number, readonly IAutoMovieRigMass[]>,
 ): ISweptBodies {
   const read: Map<number, Set<number>> = new Map();
   const masses: Set<number> = new Set();
@@ -84,21 +83,15 @@ export function sweepBodies(
         ? true
         : derivativeBodies !== null && derivativeBodies.has(one.body);
     const rig = bodies[one.body]!.rig;
-    let knownMasses: readonly IAutoMovieRigMass[] | undefined;
-    if (wantsMass && cachedMasses !== undefined) {
-      knownMasses = cachedMasses.get(one.body);
-      if (knownMasses === undefined) {
-        knownMasses = weighLinks(rig).masses;
-        cachedMasses.set(one.body, knownMasses);
-      }
-    }
+    const precomputed: readonly IAutoMovieRigMass[] | undefined =
+      wantsMass ? knownMasses?.get(one.body) : undefined;
     const sweep = (
       mass: boolean,
     ): IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> => sweepTree(
       {
         rig,
         pose: one,
-        ...(mass && knownMasses !== undefined ? { masses: knownMasses } : {}),
+        ...(mass && precomputed !== undefined ? { masses: precomputed } : {}),
         want: {
           links: asked,
           ...(wantsDerivatives ? { derivatives: asked } : {}),
