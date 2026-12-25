@@ -20,8 +20,9 @@ export class AutoMovieRenderAudio {
   /**
    * Admit film dialogue in list order on the film clock.
    *
-   * Read through the supplied host and decode at 48 kHz. Refuse repeated line
-   * ids and speech extending past the film.
+   * Read through the supplied host and decode at 48 kHz. A line that repeats an
+   * id or cannot be read is left out, and speech past the film is cut there. Each
+   * is an error beside the lines that sound.
    *
    * @param props The film sound, clock, frame count and file reader.
    * @returns Admitted lines in list order, with speech spans and samples.

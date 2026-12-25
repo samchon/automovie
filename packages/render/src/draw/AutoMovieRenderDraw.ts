@@ -227,7 +227,7 @@ export namespace AutoMovieRenderDraw {
   }
 
   /**
-   * Sample bounded world-origin trails for the paths matching the drawn pose.
+   * Sample world-origin trails for the paths matching the drawn pose.
    * Each time uses the entry the film picture actually shows. Entry changes,
    * declared playback breaks and missing samples separate segments. An object
    * or ancestor change also starts a segment unless the producer authorizes the
@@ -237,9 +237,8 @@ export namespace AutoMovieRenderDraw {
    * `motionTrails`, a trail also carries every channel registered for its path,
    * and changes in what the object does or in its support split segments.
    *
-   * An empty trail request takes no placements. Invalid time or more than 16
-   * patterns rejects before placement, and more than 64 selected paths rejects
-   * before sampling. Selection first places the drawn second; sampling then
+   * An empty trail request takes no placements. Invalid time rejects before
+   * placement. Selection first places the drawn second; sampling then
    * shares one awaited placement across paths at each planned second. The
    * caller must place the drawn second again before observing or painting it.
    * An optional current check stops obsolete work between placements and
