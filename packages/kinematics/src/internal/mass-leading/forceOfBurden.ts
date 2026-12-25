@@ -33,9 +33,10 @@ export function forceOfBurden(props: {
   readonly gravity: IAutoMovieVector3;
   readonly fall: number;
   readonly tolerance: number;
+  readonly shortest?: number;
   readonly tell: IPasses["tell"];
 }): IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IApplied> {
-  const { relation, seconds, read, gravity, fall, tolerance, tell } = props;
+  const { relation, seconds, read, gravity, fall, tolerance, shortest = 0, tell } = props;
   const first: IAutoMovieStagingResult<IMassState> = read(seconds[0]!, "right");
   if (!first.success) return first;
   const { mass } = first.value;
@@ -55,6 +56,7 @@ export function forceOfBurden(props: {
       };
     },
     tolerance,
+    shortest,
     name: "The mass of a thing that is borne",
     tell,
   });
@@ -65,6 +67,7 @@ export function forceOfBurden(props: {
     fall,
     tolerance,
     tell,
+    shortest,
   );
   if (!turning.success) return turning;
   const pull: readonly number[] = [gravity.x, gravity.y, gravity.z];

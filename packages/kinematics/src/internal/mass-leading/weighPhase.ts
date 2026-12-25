@@ -71,6 +71,7 @@ export function weighPhase(
     fall,
     tolerance.distance,
     timed.passes.tell,
+    tolerance.time,
   );
   if (!inner.success) return inner;
   const applied: AutoMovieKinematicsMassMovement.IApplied[] = [];
@@ -91,6 +92,7 @@ export function weighPhase(
         gravity,
         fall,
         tolerance: tolerance.distance,
+        shortest: tolerance.time,
         tell: timed.passes.tell,
       },
     );

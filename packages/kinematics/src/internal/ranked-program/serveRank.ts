@@ -44,11 +44,11 @@ export function serveRank(
   let exact: boolean = false;
   for (
     let round: number = 0;
-    round < RANKED_LIMITS.exactRounds && !exact;
+    round < state.exactRounds && !exact;
     ++round
   ) {
     if (!state.active.some((row: number, position: number): boolean =>
-      soft[row] === 1 && Math.abs(RANKED_LIMITS.softness * state.multipliers[position]!) > RANKED_LIMITS.exact)) break;
+      soft[row] === 1 && Math.abs(RANKED_LIMITS.softness * state.multipliers[position]!) > state.exact)) break;
     move(vector, -1);
     let step: number = 0;
     let way: number = 0;
@@ -59,7 +59,7 @@ export function serveRank(
       way += centre[column]! * centre[column]!;
       vector[column] = 0;
     }
-    exact = round > 0 && step <= RANKED_LIMITS.exactStep * way;
+    exact = round > 0 && step <= state.exactStep * way;
     if (!exact && leastDistance(state, end) !== "met") return "rounds";
   }
   move(centre, 1);

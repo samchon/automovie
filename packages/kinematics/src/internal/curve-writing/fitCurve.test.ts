@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { fitCurve } from "./fitCurve";
+import { fitTurning } from "./fitTurning";
 
 /** A tremor of 1 mm at 40 rad/s, whose speed is up to 0.04 m/s. */
 const [WIDTH, FREQUENCY]: readonly [number, number] = [0.001, 40];
@@ -37,5 +38,54 @@ describe("A curve of a movement that is known at every second", (): void => {
     assert.ok(missedBy(loose) > rate);
     // A cubic is compared near the places at which its speed errs most, so little is missed between them.
     assert.ok(missedBy(fit(0.05, rate)) <= 1.1 * rate);
+  });
+
+  test("fitCurve and fitTurning stop on a kink stall or time floor without runaway halving", (): void => {
+    let curveReads: number = 0;
+    const curveFindings: number[] = [];
+    const jumped = fitCurve({
+      kind: "scalar",
+      seconds: [0, 1],
+      tolerance: 0.001,
+      shortest: 0.001,
+      name: "A jump",
+      tell: (finding) => curveFindings.push(Number(finding.value)),
+      read: (second) => {
+        ++curveReads;
+        return {
+          success: true,
+          value: { values: Float64Array.of(second < 0.5 ? 0 : 1), rates: Float64Array.of(0) },
+        };
+      },
+    });
+    assert.ok(jumped.success);
+    assert.equal(curveFindings.length, 1);
+    assert.ok(curveReads < 40, `expected bounded reads on kink, got ${curveReads}`);
+
+    let turningReads: number = 0;
+    const turningFindings: number[] = [];
+    const turning = fitTurning(
+      [0, 1],
+      (second) => {
+        ++turningReads;
+        const step: number = second < 0.5 ? 0 : 2;
+        return {
+          success: true,
+          value: {
+            mass: 10,
+            centre: { x: 0, y: 0, z: 0 },
+            velocity: { x: 0, y: 0, z: 0 },
+            turning: { x: step, y: 0, z: 0 },
+          },
+        };
+      },
+      9.81,
+      0.001,
+      (finding) => turningFindings.push(Number(finding.value)),
+      0.001,
+    );
+    assert.ok(turning.success);
+    assert.equal(turningFindings.length, 1);
+    assert.ok(turningReads < 80, `expected bounded reads on turning kink, got ${turningReads}`);
   });
 });

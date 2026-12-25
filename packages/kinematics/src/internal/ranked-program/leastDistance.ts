@@ -72,7 +72,7 @@ export function leastDistance(
       }
     }
     if (entering < 0) return "met";
-    if (distance - best < RANKED_LIMITS.progress) {
+    if (distance - best < state.progress) {
       if (++still > RANKED_LIMITS.still) return "rounds";
     } else {
       best = distance;

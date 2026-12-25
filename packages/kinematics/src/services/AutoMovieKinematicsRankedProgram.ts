@@ -24,6 +24,12 @@ export namespace AutoMovieKinematicsRankedProgram {
 
     /** Greatest number of changes of the rows at a bound. */
     readonly rounds: number;
+
+    /**
+     * Optional caller tolerance for proximal softening removal and least-distance progress.
+     * Omitted, tight machine-scale limits are used.
+     */
+    readonly tolerance?: number;
   }
 
   /**

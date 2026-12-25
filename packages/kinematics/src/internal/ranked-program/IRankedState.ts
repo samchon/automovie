@@ -76,4 +76,16 @@ export interface IRankedState {
 
   /** Greatest number of such changes. */
   readonly limit: number;
+
+  /** Greatest number of proximal softening-removal rounds for one rank. */
+  readonly exactRounds: number;
+
+  /** Relative squared step below which proximal rounds stop. */
+  readonly exactStep: number;
+
+  /** Scaled softening residual below which proximal rounds stop. */
+  readonly exact: number;
+
+  /** Least squared-distance progress in least-distance programming. */
+  readonly progress: number;
 }

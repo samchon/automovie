@@ -25,6 +25,9 @@ const UNMET: number = 16;
 /** Where a piece is compared, as shares of it. An error that is even or odd about the middle shows at one of them. */
 const LOOKS: readonly number[] = [1 / 2, 1 / 4];
 
+/** Share of parent miss above which a split counts as stalled on a kink. */
+const STALL: number = 0.75;
+
 /**
  * Write a movement that is known at every second as one curve.
  *
@@ -36,6 +39,7 @@ const LOOKS: readonly number[] = [1 / 2, 1 / 4];
  * @param props.read Reads it. At a second at which it bends both sides are asked.
  * @param props.tolerance Greatest error of each component.
  * @param props.rate Greatest error of the change of each component per second. Absent, only the values are compared.
+ * @param props.shortest Seconds below which a piece is no longer halved.
  * @param props.name What moves, for a finding.
  * @param props.tell Takes a finding without a place.
  */
@@ -48,10 +52,11 @@ export function fitCurve(props: {
   ) => IAutoMovieStagingResult<INumbers>;
   readonly tolerance: number;
   readonly rate?: number;
+  readonly shortest?: number;
   readonly name: string;
   readonly tell: IPasses["tell"];
 }): IAutoMovieStagingResult<IAutoMovieStagedCurve> {
-  const { kind, seconds, read, tolerance, rate = Infinity, name } = props;
+  const { kind, seconds, read, tolerance, rate = Infinity, shortest = 0, name } = props;
   const width: IAutoMovieStagedCurve["width"] = kind === "scalar"
     ? 1
     : kind === "place"
@@ -68,30 +73,50 @@ export function fitCurve(props: {
     from: INumbers,
     to: INumbers,
     depth: number,
+    parentMiss: number,
+    preMid: INumbers | null,
   ): IAutoMovieStagingResult<null> => {
+    const length: number = end - start;
     const piece: Float64Array = new Float64Array(4 * width);
     for (let c: number = 0; c < width; ++c)
       AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
-        piece, 4 * c, end - start, from.values[c]!, from.rates[c]!, to.values[c]!, to.rates[c]!,
+        piece, 4 * c, length, from.values[c]!, from.rates[c]!, to.values[c]!, to.rates[c]!,
       );
     const looks: INumbers[] = [];
-    for (const share of LOOKS) {
+    for (let look: number = 0; look < LOOKS.length; ++look) {
+      if (look === 0 && preMid !== null) {
+        looks.push(nearSide(kind, preMid, from.values));
+        continue;
+      }
       const one: IAutoMovieStagingResult<INumbers> = read(
-        start + share * (end - start),
+        start + LOOKS[look]! * length,
         "right",
       );
       if (!one.success) return one;
       looks.push(nearSide(kind, one.value, from.values));
     }
-    const isMet: boolean = looks.every(({ values, rates }, look) => {
-      const second: number = LOOKS[look]! * (end - start);
-      return values.every(
-        (value, c) =>
-          Math.abs(AutoMovieGeometryCubicPieceOperations.cubicValue(piece, 4 * c, second) - value) <= tolerance &&
-          (rate === Infinity || Math.abs(AutoMovieGeometryCubicPieceOperations.cubicRate(piece, 4 * c, second) - rates[c]!) <= rate),
-      );
-    });
-    if (isMet || depth === HALVINGS || unmet === UNMET) {
+    let worst: number = 0;
+    for (let look: number = 0; look < looks.length; ++look) {
+      const { values, rates } = looks[look]!;
+      const second: number = LOOKS[look]! * length;
+      for (let c: number = 0; c < width; ++c) {
+        const valueMiss: number = Math.abs(
+          AutoMovieGeometryCubicPieceOperations.cubicValue(piece, 4 * c, second) - values[c]!,
+        );
+        const valueRatio: number = tolerance > 0 ? valueMiss / tolerance : valueMiss > 0 ? Infinity : 0;
+        if (valueRatio > worst) worst = valueRatio;
+        if (rate !== Infinity) {
+          const rateMiss: number = Math.abs(
+            AutoMovieGeometryCubicPieceOperations.cubicRate(piece, 4 * c, second) - rates[c]!,
+          );
+          const rateRatio: number = rate > 0 ? rateMiss / rate : rateMiss > 0 ? Infinity : 0;
+          if (rateRatio > worst) worst = rateRatio;
+        }
+      }
+    }
+    const isMet: boolean = worst <= 1;
+    const stalled: boolean = depth >= 2 && worst >= STALL * parentMiss;
+    if (isMet || length <= shortest || depth === HALVINGS || unmet === UNMET || stalled) {
       if (!isMet && unmet < UNMET && ++unmet === 1)
         props.tell(
           stagingFinding({
@@ -109,12 +134,15 @@ export function fitCurve(props: {
       return { success: true, value: null };
     }
     const middle: number = (start + end) / 2;
+    // looks[1] was evaluated at 1/4 of [start, end], which is the midpoint of [start, middle].
     const first: IAutoMovieStagingResult<null> = lay(
       start,
       middle,
       from,
       looks[0]!,
       depth + 1,
+      worst,
+      looks[1]!,
     );
     return first.success
       ? lay(
@@ -123,6 +151,8 @@ export function fitCurve(props: {
           looks[0]!,
           nearSide(kind, to, looks[0]!.values),
           depth + 1,
+          worst,
+          null,
         )
       : first;
   };
@@ -147,6 +177,8 @@ export function fitCurve(props: {
       begin,
       nearSide(kind, to.value, begin.values),
       0,
+      Infinity,
+      null,
     );
     if (!laid.success) return laid;
   }

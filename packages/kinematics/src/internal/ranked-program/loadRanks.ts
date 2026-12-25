@@ -2,6 +2,7 @@ import { AutoMovieGeometryDenseLinearAlgebraOperations } from "@automovie/geomet
 
 import type { AutoMovieKinematicsRankedProgram } from "../../services/AutoMovieKinematicsRankedProgram";
 import type { IRankedState } from "./IRankedState";
+import { RANKED_LIMITS } from "./RANKED_LIMITS";
 
 /**
  * Bring all rows to one scale.
@@ -14,7 +15,7 @@ import type { IRankedState } from "./IRankedState";
  * right only when all of them can be kept.
  */
 export function loadRanks(
-  { size, ranks, weights, rounds }: AutoMovieKinematicsRankedProgram.IProps,
+  { size, ranks, weights, rounds, tolerance }: AutoMovieKinematicsRankedProgram.IProps,
   apart: boolean,
 ): IRankedState {
   const ends: Int32Array = new Int32Array(ranks.length + 1);
@@ -86,5 +87,17 @@ export function loadRanks(
     pressures: new Float64Array(count),
     changes: 0,
     limit: rounds,
+    exactRounds: tolerance !== undefined && tolerance > 0
+      ? Math.min(RANKED_LIMITS.exactRounds, 3)
+      : RANKED_LIMITS.exactRounds,
+    exactStep: tolerance !== undefined && tolerance > 0
+      ? Math.max(RANKED_LIMITS.exactStep, tolerance * tolerance)
+      : RANKED_LIMITS.exactStep,
+    exact: tolerance !== undefined && tolerance > 0
+      ? Math.max(RANKED_LIMITS.exact, tolerance)
+      : RANKED_LIMITS.exact,
+    progress: tolerance !== undefined && tolerance > 0
+      ? Math.max(RANKED_LIMITS.progress, tolerance * tolerance * 1e-4)
+      : RANKED_LIMITS.progress,
   };
 }

@@ -1,9 +1,7 @@
 import type { IEnclosed } from "../motion-measuring/IEnclosed";
 import type { IMeasurePredicate } from "../motion-measuring/IMeasurePredicate";
 import type { IPredicateLeaf } from "../motion-measuring/IPredicateLeaf";
-import { listLeaves } from "../motion-measuring/listLeaves";
 import { answerMiss } from "./answerMiss";
-import { combineMisses } from "./combineMisses";
 
 /**
  * Find the leaves that decide a predicate where its answer does not change.
@@ -19,34 +17,74 @@ export function decideWindow(
   read: (leaf: IPredicateLeaf) => IEnclosed,
   cost: (leaf: IPredicateLeaf) => number,
 ): readonly IPredicateLeaf[] {
-  if (!("of" in predicate)) return [predicate];
-  const misses: ReadonlyMap<IMeasurePredicate, IEnclosed> = new Map(
-    predicate.of.map((part) => [part, combineMisses(part, read)]),
-  );
-  const answer: boolean | null = answerMiss(combineMisses(predicate, read));
-  const same: readonly IMeasurePredicate[] = predicate.of.filter(
-    (part) => answerMiss(misses.get(part)!) === answer,
-  );
-  const into = (part: IMeasurePredicate): readonly IPredicateLeaf[] => decideWindow(
-    part,
-    read,
-    cost,
-  );
-  if (answer === null || (answer &&
-    predicate.type === "all"))
-    return same.flatMap(into);
+  const misses: Map<IMeasurePredicate, IEnclosed> = new Map();
+  const minCosts: Map<IMeasurePredicate, number> = new Map();
 
-  // The first of equal parts counts, so the answer does not depend on how they are gone through.
-  const weigh = (part: IMeasurePredicate): number => {
-    if (answer) return Math.min(...listLeaves(part).map(cost));
-    const { first, last } = misses.get(part)!;
-    return predicate.type === "all"
-      ? -Math.max(first, last)
-      : Math.max(first, last);
+  const evaluate = (node: IMeasurePredicate): IEnclosed => {
+    const cached: IEnclosed | undefined = misses.get(node);
+    if (cached !== undefined) return cached;
+    if (!("of" in node)) {
+      const value: IEnclosed = read(node);
+      misses.set(node, value);
+      minCosts.set(node, cost(node));
+      return value;
+    }
+    const isAll: boolean = node.type === "all";
+    let least: number = isAll ? 0 : Infinity;
+    let most: number = isAll ? 0 : Infinity;
+    let first: number = isAll ? 0 : Infinity;
+    let last: number = isAll ? 0 : Infinity;
+    let minCost: number = Infinity;
+    for (const part of node.of) {
+      const m: IEnclosed = evaluate(part);
+      const c: number = minCosts.get(part)!;
+      if (c < minCost) minCost = c;
+      if (isAll) {
+        if (m.least > least) least = m.least;
+        if (m.most > most) most = m.most;
+        if (m.first > first) first = m.first;
+        if (m.last > last) last = m.last;
+      } else {
+        if (m.least < least) least = m.least;
+        if (m.most < most) most = m.most;
+        if (m.first < first) first = m.first;
+        if (m.last < last) last = m.last;
+      }
+    }
+    const combined: IEnclosed = { least, most, first, last };
+    misses.set(node, combined);
+    minCosts.set(node, minCost);
+    return combined;
   };
-  const [chosen]: readonly IMeasurePredicate[] = [...same].sort((a, b) => {
-    const [one, other] = [weigh(a), weigh(b)];
-    return one === other ? 0 : one - other;
-  });
-  return chosen ? into(chosen) : [];
+
+  evaluate(predicate);
+
+  const pick = (node: IMeasurePredicate): readonly IPredicateLeaf[] => {
+    if (!("of" in node)) return [node];
+    const answer: boolean | null = answerMiss(misses.get(node)!);
+    const same: readonly IMeasurePredicate[] = node.of.filter(
+      (part) => answerMiss(misses.get(part)!) === answer,
+    );
+    if (answer === null || (answer && node.type === "all"))
+      return same.flatMap(pick);
+
+    // The first of equal parts counts, so the answer does not depend on how they are gone through.
+    let chosen: IMeasurePredicate | undefined;
+    let bestKey: number = Infinity;
+    for (const part of same) {
+      let key: number;
+      if (answer) key = minCosts.get(part)!;
+      else {
+        const { first, last } = misses.get(part)!;
+        key = node.type === "all" ? -Math.max(first, last) : Math.max(first, last);
+      }
+      if (chosen === undefined || key < bestKey) {
+        chosen = part;
+        bestKey = key;
+      }
+    }
+    return chosen ? pick(chosen) : [];
+  };
+
+  return pick(predicate);
 }

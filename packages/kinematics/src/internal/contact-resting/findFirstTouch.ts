@@ -22,28 +22,58 @@ export function findFirstTouch(props: {
   const most: number = Math.max(time, (from - low) / PARTS);
   let at: number = from;
   let overlaps: number = from;
+  let overlapsGap: number | null = null;
   for (let step: number = time;; step = Math.min(2 * step, most)) {
     at = Math.max(low, at - step);
     const gap: number | null = gapAt(at);
     if (gap === null) return null;
-    if (gap > distance) return halve(at, overlaps, gap);
+    if (gap > distance) return halve(at, overlaps, gap, overlapsGap);
     if (at === low) return { second: low, isOpen: true };
-    if (gap < 0) overlaps = at;
+    if (gap < 0) {
+      overlaps = at;
+      overlapsGap = gap;
+    }
   }
 
-  function halve(apart: number, together: number, gap: number): IFirst | null {
+  function halve(
+    apart: number,
+    together: number,
+    gap: number,
+    togetherGap: number | null,
+  ): IFirst | null {
     let [left, right, open]: [number, number, number] = [apart, together, gap];
+    let closed: number | null = togetherGap;
+    const span: number = Math.max(time, together - apart);
+    const maxHalvings: number = Math.min(
+      HALVINGS,
+      Math.ceil(Math.log2(Math.max(2, span / time))) + 8,
+    );
+    let prevSpread: number | null = null;
+    let stalled: number = 0;
     for (
       let count: number = 0;
-      count < HALVINGS && (right - left > time ||
-      open > distance);
+      count < maxHalvings && (right - left > time || open > distance);
       ++count
     ) {
-      const middle: number = (left + right) / 2;
+      // Once bracket width is within time tolerance, use a safeguarded secant step when
+      // closing speed is high (open > distance) and abort promptly on jump discontinuities.
+      const narrow: boolean = right - left <= time;
+      const share: number = narrow && closed !== null && open - closed > 0
+        ? Math.min(0.95, Math.max(0.05, open / (open - closed)))
+        : 0.5;
+      const middle: number = left + (right - left) * share;
+      if (!(middle > left && middle < right)) break;
       const between: number | null = gapAt(middle);
       if (between === null) return null;
       if (between >= 0) [left, open] = [middle, between];
-      else right = middle;
+      else [right, closed] = [middle, between];
+      if (narrow && open > distance && closed !== null) {
+        const spread: number = open - closed;
+        if (prevSpread !== null && spread >= 0.9 * prevSpread) {
+          if (++stalled >= 2) break;
+        } else stalled = 0;
+        prevSpread = spread;
+      }
     }
     return open > distance ? null : { second: left, isOpen: false };
   }
@@ -52,8 +82,8 @@ export function findFirstTouch(props: {
 /** Parts of the time before an overlap of which each is looked at once at least. */
 const PARTS: number = 16;
 
-/** Halvings after which two seconds have no number between them that a double could tell apart. */
-const HALVINGS: number = 60;
+/** Hard cap on bisection iterations so steep crossings converge without chasing float ulps. */
+const HALVINGS: number = 24;
 
 /** The second at which two things began to touch. */
 interface IFirst {

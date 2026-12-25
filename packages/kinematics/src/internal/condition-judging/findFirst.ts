@@ -70,33 +70,16 @@ export function findFirst(
       (parts, interval) => look(combine(parts), interval),
     );
 
-  let least: number = Infinity;
+  // Stop on the first bracket within consumer tolerance (<= 1), avoiding repeated walks chasing 0.
   let found: number | null = null;
   walk((miss, { start, end }) => {
-    least = Math.min(least, miss.first, miss.last);
-    if (miss.least > 0) return "go";
-    if (miss.first === 0) {
+    if (miss.least > 1) return "go";
+    if (miss.first <= 1) {
       found = start;
       return "stop";
     }
-    if (end - start > shortest || miss.first > 0.25) return "halve";
-    if (miss.last > 0) return "go";
-    found = start;
-    return "stop";
-  });
-  if (found !== null) return found;
-
-  walk((miss, { start, end }) => {
-    least = Math.min(least, miss.first, miss.last);
-    return miss.least >= least - 0.25 || end - start <= shortest
-      ? "go"
-      : "halve";
-  });
-  const enough: number = Math.min(1, least + 0.25);
-  walk((miss, { start, end }) => {
-    if (miss.least > enough) return "go";
-    if (miss.first > enough && end - start > shortest) return "halve";
-    if (miss.first > enough && miss.last > enough) return "go";
+    if (end - start > shortest) return "halve";
+    if (miss.last > 1) return "go";
     found = start;
     return "stop";
   });

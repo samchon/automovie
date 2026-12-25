@@ -44,6 +44,7 @@ export function stepRanks(
   ): IAutoMovieStagingResult<AutoMovieKinematicsRankedProgram.IStep> =>
     AutoMovieKinematicsRankedProgram.solve({
       size, weights, start: null, rounds: Math.max(200, 10 * (size + rows.flat().length)),
+      tolerance: 1e-4,
       ranks: [roomRank(freedoms, { ...box, lines: linesToward(box, sense) }, radius, offsets), ...rows.map((
         own: readonly IPoseRow[],
         rank: number,
@@ -73,8 +74,15 @@ export function stepRanks(
     (value: number, unknown: number): number => value - offsets[unknown]!,
   );
   const sense: Float64Array = stepOf(answer.value);
+  // Only re-solve when the chosen step violates an active dent side or activates a directional slope.
+  const dentViolated: boolean = box.dents.some(({ sides: [lower, higher], across }) => {
+    const grows: boolean = across.reduce((sum: number, [unknown, factor]) => sum + factor * sense[unknown]!, 0) > 0;
+    const kept = box.lines[grows ? higher : lower]!;
+    const value: number = kept.terms.reduce((sum: number, [unknown, factor]) => sum + factor * sense[unknown]!, 0);
+    return value > kept.room + 1e-9;
+  });
   if (
-    box.dents.length > 0 ||
+    dentViolated ||
     rows.some((own) => own.some(({ along }) => along !== null && along(sense) !== null))
   ) {
     answer = ask(sense);
