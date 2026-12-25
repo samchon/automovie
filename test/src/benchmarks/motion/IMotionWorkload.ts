@@ -1,3 +1,5 @@
+import type { IAutoMovieCompilerExecution } from "@automovie/compiler";
+
 import type { IMotionRow } from "./IMotionRow.ts";
 
 /**
@@ -52,6 +54,9 @@ export declare namespace IMotionWorkload {
 
     /** Seed of everything the work draws at random. */
     readonly seed: number;
+
+    /** Give this to every session, so that its work is counted. `undefined` when nobody asks. */
+    readonly observe: IAutoMovieCompilerExecution.Observe | undefined;
 
     /** Hand over the row of one case. */
     report(row: IReport): void;

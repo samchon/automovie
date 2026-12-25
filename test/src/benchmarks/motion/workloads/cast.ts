@@ -16,12 +16,13 @@ export const cast: IMotionWorkload<loadCast.ISource> = {
   load: loadCast,
   async run(
     source: loadCast.ISource,
-    { input, seed, report }: IMotionWorkload.ITrial,
+    { input, seed, report, observe }: IMotionWorkload.ITrial,
   ): Promise<void> {
     report(
       measureStaging({
         source,
         seed,
+        observe,
         stage: (compiler) =>
           createCast(compiler, source, input.subjects!, Number(input.count)),
       }),

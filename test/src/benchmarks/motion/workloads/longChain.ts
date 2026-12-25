@@ -12,12 +12,13 @@ export const longChain: IMotionWorkload<loadCast.ISource> = {
   load: loadCast,
   async run(
     source: loadCast.ISource,
-    { input, seed, report }: IMotionWorkload.ITrial,
+    { input, seed, report, observe }: IMotionWorkload.ITrial,
   ): Promise<void> {
     report(
       measureStaging({
         source,
         seed,
+        observe,
         stage: (compiler) => {
           const { person, motions, sdkFrames, sdkStage } = source;
           const { moment, on, kept, UNSTATED } = sdkFrames;

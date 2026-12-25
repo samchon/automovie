@@ -59,6 +59,7 @@ interface ISummary {
 //   node test/src/benchmarks/motion/compare.cts --base <checkout> [--workload a,b] [--input name=v1,v2]
 // Both versions run the workloads of this checkout, in turn, `--repeat` times.
 // `--profile` runs once more, apart from the timed trials.
+// `--owner-counts` and `--count <name>` go to both versions, as `run.cts` reads them.
 const runner: string = path.join(__dirname, "run.cts");
 const head: string = path.resolve(__dirname, "../../../..");
 
@@ -266,6 +267,8 @@ async function main(): Promise<void> {
       seed: { type: "string", default: "307" },
       repeat: { type: "string", default: "2" },
       profile: { type: "boolean", default: false },
+      "owner-counts": { type: "boolean", default: false },
+      count: { type: "string", multiple: true, default: [] },
       "summary-file": { type: "string" },
     },
   });
@@ -315,6 +318,8 @@ async function main(): Promise<void> {
     "--seed",
     values.seed,
     ...values.input.flatMap((text: string): string[] => ["--input", text]),
+    ...(values["owner-counts"] ? ["--owner-counts"] : []),
+    ...values.count.flatMap((name: string): string[] => ["--count", name]),
   ];
   const note = (
     workload: string,

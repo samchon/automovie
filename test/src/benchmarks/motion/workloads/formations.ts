@@ -45,10 +45,10 @@ export const formations: IMotionWorkload<ISource> = {
   }),
   async run(
     source: ISource,
-    { input, seed, report }: IMotionWorkload.ITrial,
+    { input, seed, report, observe }: IMotionWorkload.ITrial,
   ): Promise<void> {
     const count: number = Number(input.count);
-    const model: IAutoMovieModel = createProxy(source, seed);
+    const model: IAutoMovieModel = createProxy(source, seed, observe);
     const origin = { x: 0, y: 0, z: 0 };
     const columns: number = Math.min(20, count);
     const design: IAutoMoviePopulationDesign = {
@@ -137,6 +137,7 @@ export const formations: IMotionWorkload<ISource> = {
 function createProxy(
   { archetypes, compiler: source }: ISource,
   seed: number,
+  observe: IMotionWorkload.ITrial["observe"],
 ): IAutoMovieModel {
   const box: IAutoMovieModelDeclaration = archetypes.AutoMovieArchetypeBox.create(
     {
@@ -150,6 +151,7 @@ function createProxy(
   );
   const result = withCompiler(source, (compiler: AutoMovieCompiler) =>
     compiler.model.product(box, { type: "scene" }),
+    observe,
   );
   if (!result.success) throw new Error(JSON.stringify(result.errors));
   return result.value;

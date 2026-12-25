@@ -1,5 +1,6 @@
 import type { IMotionRow } from "./IMotionRow.ts";
 import type { IMotionWorkload } from "./IMotionWorkload.ts";
+import type { countWork } from "./internal/countWork.ts";
 
 const { createRequire }: typeof import("node:module") = require("node:module");
 const os: typeof import("node:os") = require("node:os");
@@ -26,12 +27,19 @@ interface IRun {
   readonly workload: IMotionWorkload;
   readonly chosen: IMotionWorkload.IInputs;
   readonly seed: number;
+
+  /** The counts that have to stand in every row. Absent, no work is counted. */
+  readonly counts?: readonly string[];
 }
 
 // Run one workload of `workloads/` over its inputs, one JSON line per result:
 //   pnpm --filter @automovie/test exec node (Join-Path $PWD 'test/src/benchmarks/motion/run.cts') --workload cast --seed 307
 // `--input name=v1,v2` replaces the values of an input and can be repeated.
 // `--profile` samples the processor.
+// `--owner-counts` adds to each row how often the compiler ran and used again each of its
+// queries, such as `stagingCompilation.pose.execute` and `stagingCompilation.pose.reuse`.
+// `--count <name>` does the same and fails when that count is missing. It can be repeated.
+// Take times from a run that counts nothing.
 // AUTOMOVIE_BENCHMARK_SOURCE_ROOT names another checkout to measure.
 const benchmarkRoot: string = path.resolve(__dirname, "../../../..");
 const root: string = path.resolve(
@@ -73,10 +81,11 @@ function readSeed(text: string): number {
 
 /** Load the version under test and return the work of every input. */
 async function prepareInputs(
-  { workload, chosen, seed }: IRun,
+  { workload, chosen, seed, counts }: IRun,
 ): Promise<() => Promise<void>> {
   const { expandInputs } = await import("./internal/expandInputs.ts");
   const { measure } = await import("./internal/measure.ts");
+  const { countWork } = await import("./internal/countWork.ts");
   const inputs: IMotionWorkload.IInput[] = expandInputs(
     workload.inputs,
     chosen,
@@ -97,24 +106,31 @@ async function prepareInputs(
     ...load.timing,
   });
   return async (): Promise<void> => {
-    for (const input of inputs)
+    for (const input of inputs) {
+      const counter: countWork.ICounter | undefined = counts && countWork();
       try {
         await workload.run(load.value, {
           input,
           seed,
+          observe: counter?.observe,
           report: (reported: IMotionWorkload.IReport): void => {
             if (reported.outcome !== "measured") process.exitCode = 1;
             const row: IMotionRow = {
               ...reported,
               workload: workload.name,
               input,
+              ...(counter && { work: counter.read() }),
             };
             print("row", row);
+            for (const name of counts ?? [])
+              if (row.work?.[name] === undefined)
+                printError({ workload: workload.name, input }, new Error(`The count ${name} never fired`));
           },
         });
       } catch (error: unknown) {
         printError({ workload: workload.name, input }, error);
       }
+    }
   };
 }
 
@@ -125,6 +141,8 @@ async function main(): Promise<void> {
       input: { type: "string", multiple: true, default: [] },
       seed: { type: "string", default: "307" },
       profile: { type: "boolean", default: false },
+      "owner-counts": { type: "boolean", default: false },
+      count: { type: "string", multiple: true, default: [] },
     },
   });
   const { readWorkloads } = await import("./internal/readWorkloads.ts");
@@ -138,6 +156,7 @@ async function main(): Promise<void> {
     workload,
     chosen: readChosen(values.input),
     seed: readSeed(values.seed),
+    ...((values["owner-counts"] || values.count.length !== 0) && { counts: values.count }),
   };
   const { recordCpuProfile } = await import("./internal/recordCpuProfile.ts");
   const { summarizeCpuProfile } = await import(

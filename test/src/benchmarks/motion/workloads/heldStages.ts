@@ -27,12 +27,13 @@ export const heldStages: IMotionWorkload<ISource> = {
   }),
   async run(
     source: ISource,
-    { input, seed, report }: IMotionWorkload.ITrial,
+    { input, seed, report, observe }: IMotionWorkload.ITrial,
   ): Promise<void> {
     report(
       measureStaging({
         source,
         seed,
+        observe,
         stage: (compiler) => source.read(input.stage!)(compiler),
       }),
     );

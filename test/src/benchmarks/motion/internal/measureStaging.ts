@@ -33,7 +33,7 @@ const INSTANTS = 48;
  * reads. What is not as declared stands in `findings`, and the motion is measured all the same.
  */
 export function measureStaging(
-  { source, seed, stage }: measureStaging.IProps,
+  { source, seed, observe, stage }: measureStaging.IProps,
 ): IMotionWorkload.IReport {
   return withCompiler(source.compiler, (
     compiler: AutoMovieCompiler,
@@ -87,7 +87,7 @@ export function measureStaging(
       verify: verify.timing,
       ...(findings.length === 0 ? {} : { findings }),
     };
-  });
+  }, observe);
 }
 
 interface IPrepared {
@@ -116,6 +116,9 @@ export declare namespace measureStaging {
 
     /** Seed of the order in which the seconds are read again. */
     readonly seed: number;
+
+    /** Hears the work of the session, when somebody counts it. */
+    readonly observe: IMotionWorkload.ITrial["observe"];
 
     /** Submit everything that the staging names to the session, and declare it. */
     readonly stage: (compiler: AutoMovieCompiler) => IMotionStage;

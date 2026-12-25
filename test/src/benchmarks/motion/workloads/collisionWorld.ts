@@ -40,15 +40,15 @@ const DURATION: number = (FRAMES - 1) / FPS;
 const SPACING = 2;
 const SWAY = 0.3;
 
-const STAMPS: Readonly<Record<string, (source: ISource) => Stamp>> = {
+const STAMPS: Readonly<Record<string, (source: ISource, observe: IMotionWorkload.ITrial["observe"]) => Stamp>> = {
   /** A closed carton, one rigid part without a skeleton. */
-  box: ({ archetypes, compiler: source, render }: ISource): Stamp => {
+  box: ({ archetypes, compiler: source, render }: ISource, observe): Stamp => {
     const model = withCompiler(source, (compiler: AutoMovieCompiler) => compiler.model.product(
       archetypes.AutoMovieArchetypeBox.create({
         id: "carton", width: 0.4, height: 0.3, depth: 0.3, mass: 0.6,
       }, 1),
       { type: "scene" },
-    ));
+    ), observe);
     if (!model.success) throw new Error(JSON.stringify(model.errors));
     const template = render.AutoMovieRenderPreparedModel.prepare(model.value);
     return (): IFigure => {
@@ -57,7 +57,7 @@ const STAMPS: Readonly<Record<string, (source: ISource) => Stamp>> = {
     };
   },
   /** A person of rigid parts, whose rig tells which of them may touch. */
-  person: ({ compiler: source, human, person, render }: ISource): Stamp => {
+  person: ({ compiler: source, human, person, render }: ISource, observe): Stamp => {
     const { model, contacts } = withCompiler(source, (
       compiler: AutoMovieCompiler,
     ) => {
@@ -70,7 +70,7 @@ const STAMPS: Readonly<Record<string, (source: ISource) => Stamp>> = {
       ) => id));
       if (!pairs.success) throw new Error(JSON.stringify(pairs.errors));
       return { model: polygon.value, contacts: pairs.value };
-    });
+    }, observe);
     const template = render.AutoMovieRenderPreparedModel.prepare(model);
     return (): IFigure => {
       const drawing = template.instantiate();
@@ -102,11 +102,11 @@ export const collisionWorld: IMotionWorkload<ISource> = {
   }),
   async run(
     source: ISource,
-    { input, seed, report }: IMotionWorkload.ITrial,
+    { input, seed, report, observe }: IMotionWorkload.ITrial,
   ): Promise<void> {
     const { three, render } = source;
     const count: number = Number(input.count);
-    const stamp: Stamp = STAMPS[input.subject!]!(source);
+    const stamp: Stamp = STAMPS[input.subject!]!(source, observe);
     const columns: number = Math.ceil(Math.sqrt(count));
     // Golden-ratio phases offset by the seed, so neighbours never sway together.
     const phases: number[] = Array.from({ length: count }, (
