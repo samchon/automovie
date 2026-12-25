@@ -24,17 +24,25 @@ export function preparePlannedHorizon(props: {
   }) => { readonly second: number; readonly hasDynamic: boolean };
 } {
   const { staging, leg, horizon = Infinity } = props;
+  const { choices, cycles, durations, statements, moments } = staging;
   const keys: readonly string[] =
-    props.keys ?? AutoMovieKinematicsStagingNaming.nameMoments(staging);
+    props.keys ??
+    AutoMovieKinematicsStagingNaming.nameMoments({ moments, durations });
 
   const staticMoments: number[] = [];
-  for (const { moment } of staging.choices) {
-    const named: number | undefined = staging.durations.find(
-      ({ to, least, most }) => to === moment && least === 0 && most === 0,
-    )?.from;
-    if (named !== undefined) staticMoments.push(named);
+  if (choices.length > 0) {
+    const zeroFrom: Map<number, number> = new Map();
+    for (let i: number = 0; i < durations.length; ++i) {
+      const { from, to, least, most } = durations[i]!;
+      if (least === 0 && most === 0 && !zeroFrom.has(to))
+        zeroFrom.set(to, from);
+    }
+    for (let i: number = 0; i < choices.length; ++i) {
+      const named: number | undefined = zeroFrom.get(choices[i]!.moment);
+      if (named !== undefined) staticMoments.push(named);
+    }
   }
-  for (const { address, until } of staging.cycles) {
+  for (const { address, until } of cycles) {
     const end: IAutoMovieStagingCycleEnd | undefined =
       AutoMovieKinematicsStagingNaming.cycleAt(
         staging.staging.statements,
@@ -47,7 +55,7 @@ export function preparePlannedHorizon(props: {
   let hasStaticDynamic: boolean =
     leg.ties !== undefined && leg.ties.states.size > 0;
   if (!hasStaticDynamic) {
-    for (const { statement, from } of staging.statements) {
+    for (const { statement, from } of statements) {
       if (
         statement.type === "instant" &&
         statement.at?.type === "event" &&
@@ -68,7 +76,7 @@ export function preparePlannedHorizon(props: {
 
   let hasConditionalLock: boolean = false;
   if (!hasStaticDynamic) {
-    for (const { statement } of staging.statements) {
+    for (const { statement } of statements) {
       if (statement.type === "lock" && statement.while !== undefined) {
         hasConditionalLock = true;
         break;
