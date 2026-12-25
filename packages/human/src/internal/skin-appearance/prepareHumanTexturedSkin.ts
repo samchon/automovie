@@ -17,7 +17,6 @@ import type {
   IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMovieTextureReference,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IHumanAppearanceFinding } from "../appearance-model/IHumanAppearanceFinding";
@@ -562,11 +561,21 @@ function drawSkin(
       active[(i /
       3) |
       0] = 1;
-  const place = (v: number, of: ArrayLike<number>): IAutoMovieVector3 =>
-    ({ x: of[3 * v]!, y: of[3 * v + 1]!, z: of[3 * v + 2]! });
   const creases: IHumanHandCreases = creaseHumanHands(prepared.restBones);
-  const folding: Uint8Array = Uint8Array.from({ length: positions.length / 3 }, (_: unknown, v: number): number =>
-    Number(creases.near(place(v, positions), place(v, normals))));
+  const vertexCount: number = positions.length / 3;
+  const folding: Uint8Array = new Uint8Array(vertexCount);
+  const creasePoint: { x: number; y: number; z: number } = { x: 0, y: 0, z: 0 };
+  const creaseNormal: { x: number; y: number; z: number } = { x: 0, y: 0, z: 0 };
+  for (let v: number = 0; v < vertexCount; ++v) {
+    const o: number = 3 * v;
+    creasePoint.x = positions[o]!;
+    creasePoint.y = positions[o + 1]!;
+    creasePoint.z = positions[o + 2]!;
+    creaseNormal.x = normals[o]!;
+    creaseNormal.y = normals[o + 1]!;
+    creaseNormal.z = normals[o + 2]!;
+    folding[v] = Number(creases.near(creasePoint, creaseNormal));
+  }
   const creased: Uint8Array = active.map((fine: number, t: number): number =>
     fine === 1 ? 0 : folding[corners[3 * t]!]! | folding[corners[3 * t + 1]!]! | folding[corners[3 * t + 2]!]!);
   // The furrows of the lips and the creases of the hands are drawn beside the lines and the grain of the face.
@@ -649,9 +658,14 @@ function drawSkin(
 
   // Mucosa has neither pores nor lines.
   const across = (values: Float32Array): (triangle: number, weights: readonly [number, number, number]) => number =>
-    (triangle: number, weights: readonly [number, number, number]): number =>
-      Math.max(0, weights.reduce((sum: number, weight: number, k: number): number =>
-        sum + weight * values[corners[3 * triangle + k]!]!, 0));
+    (triangle: number, weights: readonly [number, number, number]): number => {
+      const base: number = 3 * triangle;
+      const sum: number =
+        weights[0] * values[corners[base]!]! +
+        weights[1] * values[corners[base + 1]!]! +
+        weights[2] * values[corners[base + 2]!]!;
+      return sum > 0 ? sum : 0;
+    };
   const wet: ReturnType<typeof across> = across(weighHumanLidMargins(prepared));
   const lined: ReturnType<typeof across> = across(weighHumanLidGrain(prepared));
 
@@ -679,31 +693,63 @@ function drawSkin(
       sampler: { wrapS: "repeat", wrapT: "repeat", minFilter: "linearMipmapLinear", magFilter: "linear" },
     };
     const grain: number = (grown * HUMAN_SKIN_GRAIN.faceMm) / 1000;
+    const porePoint: [number, number, number] = [0, 0, 0];
+    const poreNormal: [number, number, number] = [0, 0, 0];
     pores = {
       triangles: active.map((fine: number, t: number): number => fine | creased[t]!),
       depth(triangle, weights, vermilion): number {
-        const point: [number, number, number] = [0, 0, 0];
-        const normal: [number, number, number] = [0, 0, 0];
-        for (let k: number = 0; k < 3; ++k) {
-          const at: number = 3 * corners[3 * triangle + k]!;
-          for (let d: number = 0; d < 3; ++d) {
-            point[d]! += weights[k]! * positions[at + d]!;
-            normal[d]! += Math.max(0, weights[k]!) * normals[at + d]!;
-          }
-        }
-        const length: number = Math.hypot(...normal);
+        const base: number = 3 * triangle;
+        const a3: number = 3 * corners[base]!;
+        const b3: number = 3 * corners[base + 1]!;
+        const c3: number = 3 * corners[base + 2]!;
+        const w0: number = weights[0];
+        const w1: number = weights[1];
+        const w2: number = weights[2];
+        const n0: number = w0 > 0 ? w0 : 0;
+        const n1: number = w1 > 0 ? w1 : 0;
+        const n2: number = w2 > 0 ? w2 : 0;
+        const px: number = w0 * positions[a3]! + w1 * positions[b3]! + w2 * positions[c3]!;
+        const py: number = w0 * positions[a3 + 1]! + w1 * positions[b3 + 1]! + w2 * positions[c3 + 1]!;
+        const pz: number = w0 * positions[a3 + 2]! + w1 * positions[b3 + 2]! + w2 * positions[c3 + 2]!;
+        let nx: number = n0 * normals[a3]! + n1 * normals[b3]! + n2 * normals[c3]!;
+        let ny: number = n0 * normals[a3 + 1]! + n1 * normals[b3 + 1]! + n2 * normals[c3 + 1]!;
+        let nz: number = n0 * normals[a3 + 2]! + n1 * normals[b3 + 2]! + n2 * normals[c3 + 2]!;
+        const length: number = Math.hypot(nx, ny, nz);
         if (length === 0) return 0;
-        for (let d: number = 0; d < 3; ++d) normal[d]! /= length;
-        if (creased[triangle] === 1) return creases.depth(place(0, point), place(0, normal));
+        nx /= length;
+        ny /= length;
+        nz /= length;
+        if (creased[triangle] === 1) {
+          creasePoint.x = px;
+          creasePoint.y = py;
+          creasePoint.z = pz;
+          creaseNormal.x = nx;
+          creaseNormal.y = ny;
+          creaseNormal.z = nz;
+          return creases.depth(creasePoint, creaseNormal);
+        }
+        porePoint[0] = px;
+        porePoint[1] = py;
+        porePoint[2] = pz;
+        poreNormal[0] = nx;
+        poreNormal[1] = ny;
+        poreNormal[2] = nz;
         return grown * HUMAN_SKIN_GRAIN.hollow * (1 - vermilion) * lined(triangle, weights) *
-          weighHumanFaceSkin(face, 1000 * point[1], normal[0]) * micro.cavity(point, normal);
+          weighHumanFaceSkin(face, 1000 * py, nx) * micro.cavity(porePoint, poreNormal);
       },
     };
     facial = (point, normal, triangle, weights): number => {
       // The finer texel holds the grain of the body itself, as in the face.
-      if (creased[triangle] === 1)
+      if (creased[triangle] === 1) {
+        creasePoint.x = point[0]!;
+        creasePoint.y = point[1]!;
+        creasePoint.z = point[2]!;
+        creaseNormal.x = normal[0]!;
+        creaseNormal.y = normal[1]!;
+        creaseNormal.z = normal[2]!;
         return grown * HUMAN_SKIN_GRAIN.bodyMm / 1000 * micro.height(point, normal) -
-          CREASE * creases.depth(place(0, point), place(0, normal));
+          CREASE * creases.depth(creasePoint, creaseNormal);
+      }
       const vermilion: number = lips?.triangles[triangle] === 1 ? lips.weigh(triangle, weights) : 0;
       const furrow: number = vermilion === 0 ? 0 : vermilion * lips!.detail(triangle, weights)[0];
       return furrow + lined(triangle, weights) * (height(point[0]!, point[1]!, point[2]!, normal[0]!, vermilion) +

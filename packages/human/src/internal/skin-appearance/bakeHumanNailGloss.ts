@@ -52,6 +52,7 @@ export function bakeHumanNailGloss(
   const { size, sources, indices, uvs }: typeof unwrap = unwrap;
   const roughness: Uint8Array = new Uint8Array(3 * owners.length).fill(255);
   const strength: Uint8Array = new Uint8Array(2 * owners.length).fill(255);
+  const weights: [number, number, number] = [0, 0, 0];
   for (let i: number = 0; i < owners.length; ++i) {
     const t: number = owners[i]!;
     if (t < 0) continue;
@@ -95,16 +96,20 @@ export function bakeHumanNailGloss(
     const py: number = (Math.floor(i / size) + 0.5) / size - v0;
     const w1: number = (px * vy - py * vx) / area;
     const w2: number = (ux * py - uy * px) / area;
-    const deep: number = hollow === null ? 0 : hollow(t, [1 - w1 - w2, w1, w2]);
-    const moist: number = lip === null ? 0 : lip(t, [1 - w1 - w2, w1, w2]);
+    const w0: number = 1 - w1 - w2;
+    weights[0] = w0;
+    weights[1] = w1;
+    weights[2] = w2;
+    const deep: number = hollow === null ? 0 : hollow(t, weights);
+    const moist: number = lip === null ? 0 : lip(t, weights);
     const dry: number = AutoMovieGeometryMath.clamp(
-      (1 - w1 - w2) * oa + w1 * ob + w2 * oc - deep * oiliness * HUMAN_SKIN_HOLLOW_GLOSS.oil,
+      w0 * oa + w1 * ob + w2 * oc - deep * oiliness * HUMAN_SKIN_HOLLOW_GLOSS.oil,
       0,
       1,
     );
     const own: number = dry + moist * (Math.max(dry, LIP) - dry);
     const grain: number = AutoMovieGeometryMath.clamp(
-      (1 - w1 - w2) * ra + w1 * rb + w2 * rc + deep * HUMAN_SKIN_HOLLOW_GLOSS.roughness,
+      w0 * ra + w1 * rb + w2 * rc + deep * HUMAN_SKIN_HOLLOW_GLOSS.roughness,
       0,
       1,
     );
@@ -116,8 +121,8 @@ export function bakeHumanNailGloss(
     }
     // The smoothstep clamps a texel of the gutter, outside the triangle.
     const cover: number = ends === null
-      ? U.smoothstepBetween(0.24, 0.88, (1 - w1 - w2) * na + w1 * nb + w2 * nc)
-      : ends(t, [1 - w1 - w2, w1, w2]);
+      ? U.smoothstepBetween(0.24, 0.88, w0 * na + w1 * nb + w2 * nc)
+      : ends(t, weights);
     roughness[3 * i +
       1] =
       Math.round(255 * (rough + cover * (HUMAN_GLOSS_ROUGHNESS.nail - rough)));

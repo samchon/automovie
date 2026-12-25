@@ -47,38 +47,85 @@ export function groupHumanHair(
     else members.push(hair);
   }
   const nodes: INode[] = [...seams].map(([seam, members]): INode => analyse(members, seam));
-  while (nodes.length < count) {
-    let worst: number = 0;
-    nodes.forEach(({ score }: INode, i: number): void => {
-      if (score > nodes[worst]!.score) worst = i;
-    });
-    if (nodes.length === 0 || nodes[worst]!.score === 0) break;
+  const heap: number[] = [];
+  const better = (a: number, b: number): boolean => {
+    const sa: number = nodes[a]!.score;
+    const sb: number = nodes[b]!.score;
+    return sa > sb || (sa === sb && a < b);
+  };
+  const pushHeap = (idx: number): void => {
+    let i: number = heap.length;
+    heap.push(idx);
+    while (i > 0) {
+      const parent: number = (i - 1) >> 1;
+      if (!better(heap[i]!, heap[parent]!)) break;
+      const swap: number = heap[parent]!;
+      heap[parent] = heap[i]!;
+      heap[i] = swap;
+      i = parent;
+    }
+  };
+  const popHeap = (): number => {
+    const top: number = heap[0]!;
+    const last: number = heap.pop()!;
+    const n: number = heap.length;
+    if (n > 0) {
+      heap[0] = last;
+      let i: number = 0;
+      for (;;) {
+        const leftChild: number = 2 * i + 1;
+        if (leftChild >= n) break;
+        const rightChild: number = leftChild + 1;
+        const bestChild: number =
+          rightChild < n && better(heap[rightChild]!, heap[leftChild]!) ? rightChild : leftChild;
+        if (!better(heap[bestChild]!, heap[i]!)) break;
+        const swap: number = heap[bestChild]!;
+        heap[bestChild] = heap[i]!;
+        heap[i] = swap;
+        i = bestChild;
+      }
+    }
+    return top;
+  };
+  for (let i: number = 0; i < nodes.length; ++i)
+    if (nodes[i]!.score > 0) pushHeap(i);
+  while (nodes.length < count && heap.length > 0) {
+    const worst: number = popHeap();
+    if (nodes[worst]!.score === 0) break;
     const halves: readonly [INode, INode] | null = split(nodes[worst]!);
     if (halves === null) nodes[worst] = { ...nodes[worst]!, score: 0 };
     else {
       nodes[worst] = halves[0];
+      if (halves[0].score > 0) pushHeap(worst);
+      const rightIndex: number = nodes.length;
       nodes.push(halves[1]);
+      if (halves[1].score > 0) pushHeap(rightIndex);
     }
   }
   return refine();
 
   function analyse(members: readonly number[], seam: string): INode {
-    const mean: Float64Array = new Float64Array(rows.get(members[0]!)!.length);
-    for (const hair of members)
-      rows.get(hair)!.forEach((value: number, i: number): void => { mean[i]! += value / members.length; });
+    const memberCount: number = members.length;
+    const dim: number = rows.get(members[0]!)!.length;
+    const mean: Float64Array = new Float64Array(dim);
+    for (let m: number = 0; m < memberCount; ++m) {
+      const row: Float64Array = rows.get(members[m]!)!;
+      for (let i: number = 0; i < dim; ++i) mean[i]! += row[i]! / memberCount;
+    }
     let near: number = Infinity;
     let far: number = -1;
     let error: number = 0;
     let leader: number = members[0]!;
     let pole: number = members[0]!;
-    for (const hair of members) {
+    for (let m: number = 0; m < memberCount; ++m) {
+      const hair: number = members[m]!;
       const distance: number = measure(rows.get(hair)!, mean);
       if (distance < near) { near = distance; leader = hair; }
       if (distance > far) { far = distance; pole = hair; }
       error += distance;
     }
     return {
-      members, seam, leader, pole, mean, score: members.length === 1 ? 0 : error + 4 * far + 0.00025 * members.length,
+      members, seam, leader, pole, mean, score: memberCount === 1 ? 0 : error + 4 * far + 0.00025 * memberCount,
     };
   }
 
@@ -87,19 +134,24 @@ export function groupHumanHair(
     let halves: readonly [INode, INode] | null = null;
     let a: Float64Array = rows.get(node.pole)!;
     let b: Float64Array = node.mean;
+    const dim: number = a.length;
+    const normal: Float64Array = new Float64Array(dim);
     for (let pass: number = 0; pass < 2; ++pass) {
-      const normal: Float64Array = a.map((value: number, i: number): number => value - b[i]!);
       let threshold: number = 0;
-      for (let i: number = 0; i < normal.length; ++i)
-        threshold += normal[i]! * (pass === 0 ? b[i]! : (a[i]! + b[i]!) / 2);
+      for (let i: number = 0; i < dim; ++i) {
+        const diff: number = a[i]! - b[i]!;
+        normal[i] = diff;
+        threshold += diff * (pass === 0 ? b[i]! : (a[i]! + b[i]!) / 2);
+      }
       const first: number = locks.of[halves?.[0].leader ?? node.pole]!;
       const second: number = locks.of[halves?.[1].leader ?? node.leader]!;
       const left: number[] = [];
       const right: number[] = [];
-      for (const hair of node.members) {
+      for (let m: number = 0; m < node.members.length; ++m) {
+        const hair: number = node.members[m]!;
         const row: Float64Array = rows.get(hair)!;
         let place: number = 0;
-        for (let i: number = 0; i < row.length; ++i) place += row[i]! * normal[i]!;
+        for (let i: number = 0; i < dim; ++i) place += row[i]! * normal[i]!;
         if (first !== second) {
           if (locks.of[hair] === first) place += 0.0001;
           if (locks.of[hair] === second) place -= 0.0001;
@@ -116,30 +168,94 @@ export function groupHumanHair(
 
   /** Let every hair but the leaders change to a nearer leader of the same seam. */
   function refine(): IHumanHairGroup[] {
-    const next: number[][] = nodes.map((): number[] => []);
-    const leaders: readonly Float64Array[] = nodes.map(({ leader }: INode): Float64Array => rows.get(leader)!);
-    nodes.forEach((node: INode, i: number): void => {
-      const near: { readonly at: number; readonly distance: number }[] = nodes
-        .flatMap((other: INode, j: number): { at: number; distance: number }[] =>
-          i === j || other.seam !== node.seam ? [] : [{ at: j, distance: measure(leaders[i]!, leaders[j]!) }])
-        .sort((p, q): number => p.distance - q.distance)
-        .slice(0, 12);
-      const cost = (hair: number, to: number): number =>
-        measure(rows.get(hair)!, leaders[to]!) + (locks.of[nodes[to]!.leader] === locks.of[hair] ? 0 : 0.0002);
-      for (const hair of node.members) {
-        let best: number = i;
-        if (hair !== node.leader) {
-          let score: number = cost(hair, i);
-          const limit: number = 4 * score;
-          for (const { at, distance } of near) {
-            if (distance > limit) break;
-            const other: number = cost(hair, at);
-            if (other < score) { best = at; score = other; }
-          }
-        }
-        next[best]!.push(hair);
+    const nodeCount: number = nodes.length;
+    const next: number[][] = Array.from({ length: nodeCount }, (): number[] => []);
+    const leaders: Float64Array[] = new Array<Float64Array>(nodeCount);
+    const leaderLocks: Int32Array = new Int32Array(nodeCount);
+    const bySeam: Map<string, number[]> = new Map();
+    for (let i: number = 0; i < nodeCount; ++i) {
+      const node: INode = nodes[i]!;
+      leaders[i] = rows.get(node.leader)!;
+      leaderLocks[i] = locks.of[node.leader]!;
+      let list: number[] | undefined = bySeam.get(node.seam);
+      if (list === undefined) {
+        list = [];
+        bySeam.set(node.seam, list);
       }
-    });
+      list.push(i);
+    }
+    for (const group of bySeam.values()) {
+      const groupLen: number = group.length;
+      const nearAt: number[][] = Array.from({ length: groupLen }, (): number[] => []);
+      const nearDist: number[][] = Array.from({ length: groupLen }, (): number[] => []);
+      const insertNear = (slot: number, target: number, dist: number): void => {
+        const ats: number[] = nearAt[slot]!;
+        const dists: number[] = nearDist[slot]!;
+        let pos: number = ats.length;
+        if (pos === 12 && dist >= dists[11]!) return;
+        while (pos > 0 && (dist < dists[pos - 1]! || (dist === dists[pos - 1]! && target < ats[pos - 1]!))) --pos;
+        if (ats.length < 12) {
+          ats.push(target);
+          dists.push(dist);
+        }
+        for (let k: number = ats.length - 1; k > pos; --k) {
+          ats[k] = ats[k - 1]!;
+          dists[k] = dists[k - 1]!;
+        }
+        ats[pos] = target;
+        dists[pos] = dist;
+      };
+      for (let a: number = 0; a < groupLen; ++a) {
+        const i: number = group[a]!;
+        const li: Float64Array = leaders[i]!;
+        const distsA: number[] = nearDist[a]!;
+        for (let b: number = a + 1; b < groupLen; ++b) {
+          const j: number = group[b]!;
+          const distsB: number[] = nearDist[b]!;
+          const boundA: number = distsA.length === 12 ? distsA[11]! : Infinity;
+          const boundB: number = distsB.length === 12 ? distsB[11]! : Infinity;
+          const cutoff: number = boundA > boundB ? boundA : boundB;
+          const d: number = measureBounded(li, leaders[j]!, cutoff);
+          if (d <= boundA) insertNear(a, j, d);
+          if (d <= boundB) insertNear(b, i, d);
+        }
+      }
+      for (let a: number = 0; a < groupLen; ++a) {
+        const i: number = group[a]!;
+        const node: INode = nodes[i]!;
+        const li: Float64Array = leaders[i]!;
+        const lockI: number = leaderLocks[i]!;
+        const ats: number[] = nearAt[a]!;
+        const dists: number[] = nearDist[a]!;
+        const nearLen: number = ats.length;
+        for (let m: number = 0; m < node.members.length; ++m) {
+          const hair: number = node.members[m]!;
+          let best: number = i;
+          if (hair !== node.leader) {
+            const row: Float64Array = rows.get(hair)!;
+            const hairLock: number = locks.of[hair]!;
+            let score: number = measure(row, li) + (lockI === hairLock ? 0 : 0.0002);
+            const limit: number = 4 * score;
+            for (let n: number = 0; n < nearLen; ++n) {
+              if (dists[n]! > limit) break;
+              const at: number = ats[n]!;
+              const penalty: number = leaderLocks[at] === hairLock ? 0 : 0.0002;
+              const budget: number = score - penalty;
+              if (budget <= 0) continue;
+              const d: number = measureBounded(row, leaders[at]!, budget);
+              if (d < budget) {
+                const other: number = d + penalty;
+                if (other < score) {
+                  best = at;
+                  score = other;
+                }
+              }
+            }
+          }
+          next[best]!.push(hair);
+        }
+      }
+    }
     return next.map((members: number[], i: number): IHumanHairGroup => {
       const { leader }: INode = analyse(members.sort((p: number, q: number): number => p - q), nodes[i]!.seam);
       return { members, leader };
@@ -210,7 +326,20 @@ function describe({ positions, points }: IHumanHairStrands, hair: number): Float
 
 function measure(a: Float64Array, b: Float64Array): number {
   let sum: number = 0;
-  for (let i: number = 0; i < a.length; ++i) sum += (a[i]! - b[i]!) ** 2;
+  for (let i: number = 0; i < a.length; ++i) {
+    const diff: number = a[i]! - b[i]!;
+    sum += diff * diff;
+  }
+  return sum;
+}
+
+function measureBounded(a: Float64Array, b: Float64Array, limit: number): number {
+  let sum: number = 0;
+  for (let i: number = 0; i < a.length; ++i) {
+    const diff: number = a[i]! - b[i]!;
+    sum += diff * diff;
+    if (sum > limit) return sum;
+  }
   return sum;
 }
 
