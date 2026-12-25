@@ -20,12 +20,20 @@ import {
 } from "@automovie/render";
 import * as THREE from "three";
 
+import { countLitPixels } from "../../internal/skin/countLitPixels";
+import { farthestOnGpu } from "../../internal/skin/farthestOnGpu";
 import type { IWarmArchiveWebGL2Report } from "./IWarmArchiveWebGL2Report";
+import { bendRig } from "./bendRig";
 
+/** The most that an archive may decode to: a gibibyte, more than any prepared skin takes. */
 const MAX_DECODE_BYTES: number = 1024 * 1024 * 1024;
+
 /**
- * Specimen-agnostic WebGL2 verifier for any already-prepared warm human skin
- * archive (#5149, #5152).
+ * Measure the live updates of any prepared skin archive in WebGL2, and check
+ * what it draws.
+ *
+ * The expression and the pose come from the archive itself: the targets that
+ * move the most vertices, and every hinge of its rig.
  *
  * Every drag step consumes its updated geometry through `applyPose`, world
  * matrix update, and `renderer.render`, while keeping float32 GPU readback
@@ -63,7 +71,19 @@ export async function checkWarmArchiveWebGL2(
   ).bodyMesh;
   const baseBodyPositions: Float32Array = Float32Array.from(copy.positions);
   const bodyVertices: number = baseBodyPositions.length / 3;
-  const morphTargetCount: number = preparedSkin.bodyMesh.targets?.length ?? 0;
+  const targets: readonly IAutoMovieMeshMorphTarget[] =
+    preparedSkin.bodyMesh.targets ?? [];
+  const morphTargetCount: number = targets.length;
+  // A target that a pose drives has no channel to weigh it.
+  const weighted: readonly IAutoMovieMeshMorphTarget[] = targets
+    .filter(({ weight }): boolean => weight === undefined)
+    .sort((a, b): number => b.positions.length - a.positions.length)
+    .slice(0, WEIGHTED);
+  const weigh = (share: number): ReadonlyMap<string, number> =>
+    new Map(weighted.map(({ name }) => [name, share]));
+  const rig: IAutoMovieSkinRig | undefined = preparedSkin.model.rig;
+  if (rig === undefined)
+    throw new Error("Decoded warm skin model is missing its rig.");
 
   const bodyPart: IAutoMovieModelPart | undefined =
     preparedSkin.model.parts.find(
@@ -122,15 +142,9 @@ export async function checkWarmArchiveWebGL2(
     keyLight.position.set(1.5, 3, 2.5);
     scene.add(keyLight, keyLight.target, rootGroup);
 
-    const activeWeights: ReadonlyMap<string, number> = new Map([
-      ["jawOpen", 0.4],
-      ["mouthSmileLeft", 0.5],
-      ["mouthSmileRight", 0.45],
-      ["browInnerUp", 0.3],
-    ]);
-    const activePose: IAutoMovieRigPose = bendElbows(60, 35);
+    const activePose: IAutoMovieRigPose = bendRig(rig.rig, HELD);
 
-    AutoMovieRenderSceneMotion.applyWeights(instance.model.object, activeWeights);
+    AutoMovieRenderSceneMotion.applyWeights(instance.model.object, weigh(HELD));
     const [fault] = instance.applyPose(activePose);
     if (fault !== undefined)
       throw new Error(
@@ -173,16 +187,14 @@ export async function checkWarmArchiveWebGL2(
     });
 
     const centre: THREE.Vector3 = framingBox.getCenter(new THREE.Vector3());
-    const diagonal: number = Math.max(
-      0.5,
-      framingBox.getSize(new THREE.Vector3()).length(),
-    );
+    const diagonal: number = framingBox.getSize(new THREE.Vector3()).length();
     const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
       35,
       1,
-      0.05,
+      diagonal / 100,
       diagonal * 10,
     );
+    // The spheres around the pieces are larger than the body, which fills the picture from here.
     camera.position.set(centre.x, centre.y, centre.z + diagonal * 1.4);
     camera.lookAt(centre);
     camera.updateMatrixWorld(true);
@@ -194,31 +206,12 @@ export async function checkWarmArchiveWebGL2(
     renderer.render(scene, camera);
     drainGlErrors();
 
-    const pixels: Uint8Array = new Uint8Array(64 * 64 * 4);
-    renderer.readRenderTargetPixels(colorTarget, 0, 0, 64, 64, pixels);
-    let litNonEmptyPixels: number = 0;
-    for (let i: number = 0; i < pixels.length; i += 4) {
-      if (pixels[i]! > 0 || pixels[i + 1]! > 0 || pixels[i + 2]! > 0)
-        ++litNonEmptyPixels;
-    }
+    const litNonEmptyPixels: number = countLitPixels(renderer, colorTarget);
 
-    let pieceCount: number = 0;
-    let maxInitialGpuError: number = 0;
-    const gpuPoint: THREE.Vector3 = new THREE.Vector3();
-    const cpuPoint: THREE.Vector3 = new THREE.Vector3();
     const initialReadbackStart: number = performance.now();
-    reader.read(
+    const { pieces: pieceCount, metres: maxInitialGpuError } = farthestOnGpu(
       renderer,
-      (_id: string, piece: THREE.SkinnedMesh, xyz: Float32Array): void => {
-        ++pieceCount;
-        const vertexCount: number = xyz.length / 3;
-        for (let i: number = 0; i < vertexCount; ++i) {
-          gpuPoint.fromArray(xyz, 3 * i);
-          piece.getVertexPosition(i, cpuPoint);
-          const error: number = gpuPoint.distanceTo(cpuPoint);
-          if (error > maxInitialGpuError) maxInitialGpuError = error;
-        }
-      },
+      reader,
     );
     const initialReadbackMs: number = performance.now() - initialReadbackStart;
     drainGlErrors();
@@ -227,15 +220,13 @@ export async function checkWarmArchiveWebGL2(
     let applyPoseTotalMs: number = 0;
     let applyPoseMaxMs: number = 0;
     for (let frame: number = 0; frame < APPLY_POSE_FRAMES; ++frame) {
-      const t: number = frame / (APPLY_POSE_FRAMES - 1);
+      // From half of the held share to one and a half of it.
+      const share: number = HELD * (0.5 + frame / (APPLY_POSE_FRAMES - 1));
+      const weights: ReadonlyMap<string, number> = weigh(share);
+      const pose: IAutoMovieRigPose = bendRig(rig.rig, share);
       const frameStart: number = performance.now();
-      AutoMovieRenderSceneMotion.applyWeights(instance.model.object, new Map([
-        ["jawOpen", 0.25 + 0.35 * t],
-        ["mouthSmileLeft", 0.3 + 0.4 * t],
-        ["mouthSmileRight", 0.3 + 0.35 * t],
-        ["browInnerUp", 0.2 + 0.25 * t],
-      ]));
-      instance.applyPose(bendElbows(45 + 30 * t, 25 + 25 * t));
+      AutoMovieRenderSceneMotion.applyWeights(instance.model.object, weights);
+      instance.applyPose(pose);
       const elapsed: number = performance.now() - frameStart;
       applyPoseTotalMs += elapsed;
       if (elapsed > applyPoseMaxMs) applyPoseMaxMs = elapsed;
@@ -249,11 +240,9 @@ export async function checkWarmArchiveWebGL2(
     const baseBodyNormals: Float32Array | undefined = copy.normals
       ? Float32Array.from(copy.normals)
       : undefined;
-    const rig: IAutoMovieSkinRig | undefined = preparedSkin.model.rig;
-    if (rig === undefined)
-      throw new Error("Decoded warm skin model is missing its rig.");
-    const sampleTarget: IAutoMovieMeshMorphTarget | undefined =
-      pickSparseTargetForUpdate(preparedSkin.bodyMesh);
+    const sampleTarget: IAutoMovieMeshMorphTarget | undefined = weighted.find(
+      ({ indices }): boolean => indices !== undefined && indices !== null,
+    );
     const targetPosScratch: Float32Array | null =
       sampleTarget !== undefined
         ? new Float32Array(sampleTarget.positions.length)
@@ -273,7 +262,7 @@ export async function checkWarmArchiveWebGL2(
     let memoryTexturesStepLast: number = 0;
 
     for (let step: number = 0; step < APPLY_SHAPE_STEPS; ++step) {
-      const yShift: number = 0.0015 * (step + 1);
+      const yShift: number = RAISED * (step + 1);
       for (let i: number = 0; i < baseBodyPositions.length; i += 3) {
         posScratch[i] = baseBodyPositions[i]!;
         posScratch[i + 1] = baseBodyPositions[i + 1]! + yShift;
@@ -284,7 +273,7 @@ export async function checkWarmArchiveWebGL2(
         | ReadonlyMap<string, readonly IAutoMovieRenderShapeMorphDelta[]>
         | undefined;
       if (sampleTarget !== undefined && targetPosScratch !== null) {
-        const scale: number = 1 + 0.02 * (step + 1);
+        const scale: number = 1 + GROWN * (step + 1);
         for (let i: number = 0; i < targetPosScratch.length; ++i)
           targetPosScratch[i] = sampleTarget.positions[i]! * scale;
         morphDeltas = new Map<
@@ -305,7 +294,7 @@ export async function checkWarmArchiveWebGL2(
         ]);
       }
 
-      const raisedRig: IAutoMovieSkinRig = raiseSpine(rig, yShift);
+      const raisedRig: IAutoMovieSkinRig = raiseFirstJoint(rig, yShift);
 
       const cpuStart: number = performance.now();
       instance.applyShape({
@@ -360,20 +349,10 @@ export async function checkWarmArchiveWebGL2(
     const applyShapeFrameAvgMs: number =
       applyShapeFrameSteadyTotalMs / steadyStandaloneCount;
 
-    let maxPostApplyShapeGpuError: number = 0;
     const standaloneReadbackStart: number = performance.now();
-    reader.read(
+    const { metres: maxPostApplyShapeGpuError } = farthestOnGpu(
       renderer,
-      (_id: string, piece: THREE.SkinnedMesh, xyz: Float32Array): void => {
-        const vertexCount: number = xyz.length / 3;
-        for (let i: number = 0; i < vertexCount; ++i) {
-          gpuPoint.fromArray(xyz, 3 * i);
-          piece.getVertexPosition(i, cpuPoint);
-          const error: number = gpuPoint.distanceTo(cpuPoint);
-          if (error > maxPostApplyShapeGpuError)
-            maxPostApplyShapeGpuError = error;
-        }
-      },
+      reader,
     );
     const applyShapeReadbackMs: number =
       performance.now() - standaloneReadbackStart;
@@ -413,6 +392,7 @@ export async function checkWarmArchiveWebGL2(
       pieceCount,
       bodyVertices,
       morphTargetCount,
+      weightedTargets: weighted.map(({ name }): string => name),
       preparedMorphBytes,
       groupMorphBytes,
       glErrorCount,
@@ -447,29 +427,37 @@ export async function checkWarmArchiveWebGL2(
     renderer.dispose();
   }
 }
+
+/** Steps of the shape. The first one makes the buffers that the others rewrite. */
 const APPLY_SHAPE_STEPS: number = 10;
 
+/** Frames that move the pose and the weights. */
 const APPLY_POSE_FRAMES: number = 10;
 
-/** Bend both elbows by degrees, and leave everything else at rest. */
-function bendElbows(left: number, right: number): IAutoMovieRigPose {
-  return {
-    root: null,
-    values: [
-      { coordinate: { of: "leftLowerArm", axis: "flexion" }, value: left },
-      { coordinate: { of: "rightLowerArm", axis: "flexion" }, value: right },
-    ],
-  };
-}
+/** Number of the targets that are weighed at once, as an expression weighs several. */
+const WEIGHTED: number = 4;
 
-/** The same rig with the spine higher on its parent by metres. */
-function raiseSpine(skin: IAutoMovieSkinRig, metres: number): IAutoMovieSkinRig {
+/** Share of its way at which every weight and every joint is held, so that all of them count. */
+const HELD: number = 0.4;
+
+/**
+ * What each step of the shape adds: metres of height and a share of a target.
+ * Both are small as those of a slider, and change every number that is written.
+ */
+const RAISED: number = 0.0015;
+const GROWN: number = 0.02;
+
+/** The same rig with the child of its first joint higher on its parent by metres. */
+function raiseFirstJoint(
+  skin: IAutoMovieSkinRig,
+  metres: number,
+): IAutoMovieSkinRig {
   return {
     ...skin,
     rig: {
       ...skin.rig,
-      joints: skin.rig.joints?.map((joint): IAutoMovieRigJoint =>
-        joint.child === "spine"
+      joints: skin.rig.joints?.map((joint, index): IAutoMovieRigJoint =>
+        index === 0
           ? {
               ...joint,
               frame: {
@@ -484,33 +472,4 @@ function raiseSpine(skin: IAutoMovieSkinRig, metres: number): IAutoMovieSkinRig 
       ),
     },
   };
-}
-
-function pickSparseTargetForUpdate(
-  mesh: IAutoMovieMesh,
-): IAutoMovieMeshMorphTarget | undefined {
-  const targets: readonly IAutoMovieMeshMorphTarget[] | undefined =
-    mesh.targets;
-  if (targets === undefined || targets.length === 0) return undefined;
-  const preferredNames: readonly string[] = [
-    "mouthSmileLeft",
-    "jawOpen",
-    "browInnerUp",
-  ];
-  for (const preferred of preferredNames) {
-    const found: IAutoMovieMeshMorphTarget | undefined = targets.find(
-      (target: IAutoMovieMeshMorphTarget): boolean =>
-        target.name === preferred &&
-        target.indices !== undefined &&
-        target.indices !== null &&
-        target.positions.length > 0,
-    );
-    if (found !== undefined) return found;
-  }
-  return targets.find(
-    (target: IAutoMovieMeshMorphTarget): boolean =>
-      target.indices !== undefined &&
-      target.indices !== null &&
-      target.positions.length > 0,
-  );
 }

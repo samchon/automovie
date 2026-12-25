@@ -15,6 +15,11 @@ const {
 }: typeof import("../../internal/bundleForBrowser.ts") = require(
   "../../internal/bundleForBrowser.ts",
 );
+const {
+  GPU_SKIN_ERROR,
+}: typeof import("../../internal/skin/GPU_SKIN_ERROR.ts") = require(
+  "../../internal/skin/GPU_SKIN_ERROR.ts",
+);
 
 // Measure the live updates of a prepared skin archive in Chromium:
 //   node test/src/benchmarks/skin/measure.cts --archive <file> --identity <text>
@@ -64,11 +69,11 @@ async function measure(archive: string, identity: string): Promise<void> {
     assert.equal(report.lazyGettersPreserved, true);
     assert.equal(report.groupMorphBytes, report.preparedMorphBytes);
     assert.ok(
-      report.maxInitialGpuError <= 1e-6,
+      report.maxInitialGpuError <= GPU_SKIN_ERROR,
       `The first frame is off by ${report.maxInitialGpuError} m`,
     );
     assert.ok(
-      report.maxPostApplyShapeGpuError <= 1e-6,
+      report.maxPostApplyShapeGpuError <= GPU_SKIN_ERROR,
       `A changed shape is off by ${report.maxPostApplyShapeGpuError} m`,
     );
     assert.equal(report.memoryGeometriesStepLast, report.memoryGeometriesStep0);

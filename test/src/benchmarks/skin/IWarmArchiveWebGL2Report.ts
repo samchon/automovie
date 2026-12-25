@@ -1,7 +1,5 @@
 /**
- * Specimen-agnostic WebGL2 verification report returned by
- * `checkWarmArchiveWebGL2` for any pre-prepared warm human skin archive
- * (#5149, #5152).
+ * What `checkWarmArchiveWebGL2` measures of a prepared skin archive.
  *
  * Separates CPU staging, WebGL2 GPU submission (`renderer.render` consuming
  * every edited step), and float32 readback boundaries, and reports both mean
@@ -31,6 +29,9 @@ export interface IWarmArchiveWebGL2Report {
 
   /** Number of morph targets declared on the decoded body mesh. */
   readonly morphTargetCount: number;
+
+  /** Names of the targets that were weighed. */
+  readonly weightedTargets: readonly string[];
 
   /** `prepared.morphBytes` reported on the prepared render model. */
   readonly preparedMorphBytes: number;

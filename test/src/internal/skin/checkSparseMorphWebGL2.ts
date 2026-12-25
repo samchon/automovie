@@ -20,7 +20,9 @@ import * as THREE from "three";
 
 import type { ISparseMorphWebGL2Report } from "./ISparseMorphWebGL2Report";
 import type { IUploads } from "./IUploads";
+import { countLitPixels } from "./countLitPixels";
 import { countUploads } from "./countUploads";
+import { farthestOnGpu } from "./farthestOnGpu";
 import { pairPose } from "./pairPose";
 import { pairRig } from "./pairRig";
 
@@ -30,7 +32,7 @@ import { pairRig } from "./pairRig";
  * outline morph paths, post-`applyShape` (`positions` + `morphDeltas` +
  * `rig` and `morphDeltas`-only) GPU readback parity, 1,000-step
  * `renderer.info.memory` leak invariance, and the morph bytes of a model and
- * its instance up to a 60k-vertex master-LOD workload (#5149, #5154, #5151 B7).
+ * its instance up to a mesh of 60,000 vertices.
  */
 export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
   const renderer: THREE.WebGLRenderer = new THREE.WebGLRenderer({
@@ -252,31 +254,11 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
     renderer.clear();
     renderer.render(scene, camera);
     drainGlErrors();
-    const pixels: Uint8Array = new Uint8Array(64 * 64 * 4);
-    renderer.readRenderTargetPixels(colorTarget, 0, 0, 64, 64, pixels);
-    let litNonEmptyPixels: number = 0;
-    for (let i: number = 0; i < pixels.length; i += 4)
-      if (pixels[i]! > 0 || pixels[i + 1]! > 0 || pixels[i + 2]! > 0)
-        ++litNonEmptyPixels;
+    const litNonEmptyPixels: number = countLitPixels(renderer, colorTarget);
 
-    let pieceCount: number = 0;
-    let maxInitialGpuError: number = 0;
-    reader.read(
+    const { pieces: pieceCount, metres: maxInitialGpuError } = farthestOnGpu(
       renderer,
-      (_id: string, piece: THREE.SkinnedMesh, xyz: Float32Array): void => {
-        ++pieceCount;
-        for (let i: number = 0; i < xyz.length / 3; ++i) {
-          const gpu: THREE.Vector3 = new THREE.Vector3().fromArray(xyz, 3 * i);
-          const cpu: THREE.Vector3 = piece.getVertexPosition(
-            i,
-            new THREE.Vector3(),
-          );
-          maxInitialGpuError = Math.max(
-            maxInitialGpuError,
-            gpu.distanceTo(cpu),
-          );
-        }
-      },
+      reader,
     );
     drainGlErrors();
 
@@ -326,33 +308,14 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
       .traverse((obj: THREE.Object3D): void => {
         if (obj instanceof THREE.SkinnedMesh) freshPieces.push(obj);
       });
-    let maxPostApplyShapeGpuError: number = 0;
-    let maxPostApplyShapeVsFreshError: number = 0;
-    let pieceIdx: number = 0;
-    reader.read(
+    const { metres: maxPostApplyShapeGpuError } = farthestOnGpu(
       renderer,
-      (_id: string, piece: THREE.SkinnedMesh, xyz: Float32Array): void => {
-        const freshPiece: THREE.SkinnedMesh = freshPieces[pieceIdx++]!;
-        for (let i: number = 0; i < xyz.length / 3; ++i) {
-          const gpu: THREE.Vector3 = new THREE.Vector3().fromArray(xyz, 3 * i);
-          const cpu: THREE.Vector3 = piece.getVertexPosition(
-            i,
-            new THREE.Vector3(),
-          );
-          const ref: THREE.Vector3 = freshPiece.getVertexPosition(
-            i,
-            new THREE.Vector3(),
-          );
-          maxPostApplyShapeGpuError = Math.max(
-            maxPostApplyShapeGpuError,
-            gpu.distanceTo(cpu),
-          );
-          maxPostApplyShapeVsFreshError = Math.max(
-            maxPostApplyShapeVsFreshError,
-            gpu.distanceTo(ref),
-          );
-        }
-      },
+      reader,
+    );
+    const { metres: maxPostApplyShapeVsFreshError } = farthestOnGpu(
+      renderer,
+      reader,
+      freshPieces,
     );
     drainGlErrors();
 
@@ -371,22 +334,9 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
     instance.applyShape({
       morphDeltas: new Map([["body", scaledOnlyDeltas]]),
     });
-    let maxMorphDeltasOnlyGpuError: number = 0;
-    reader.read(
+    const { metres: maxMorphDeltasOnlyGpuError } = farthestOnGpu(
       renderer,
-      (_id: string, piece: THREE.SkinnedMesh, xyz: Float32Array): void => {
-        for (let i: number = 0; i < xyz.length / 3; ++i) {
-          const gpu: THREE.Vector3 = new THREE.Vector3().fromArray(xyz, 3 * i);
-          const cpu: THREE.Vector3 = piece.getVertexPosition(
-            i,
-            new THREE.Vector3(),
-          );
-          maxMorphDeltasOnlyGpuError = Math.max(
-            maxMorphDeltasOnlyGpuError,
-            gpu.distanceTo(cpu),
-          );
-        }
-      },
+      reader,
     );
     drainGlErrors();
 
@@ -570,8 +520,8 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
     unskinnedInst.dispose();
     unskinnedPrep.dispose();
 
-    // Dense 16-target head-height (y ~ 1.7 m) + 8-slot DQ skinning position/normal readback
-    // and film indirect occlusion prepass verification (#5149, #5151 B7).
+    // Sixteen dense targets at the height of a head with eight influences of
+    // dual quaternions: its positions, its normals and the film's occlusion.
     const densePositions: number[] = [
       -0.12, 1.68, 0.0, 0.12, 1.68, 0.0, 0.0, 1.88, 0.04,
     ];
@@ -686,22 +636,10 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
       for (let t: number = 0; t < denseWeights.length; ++t)
         headMesh.morphTargetInfluences![t] = denseWeights[t]!;
 
-      denseReader.read(
+      ({ metres: maxDenseMultiTargetGpuError } = farthestOnGpu(
         renderer,
-        (_id: string, piece: THREE.SkinnedMesh, xyz: Float32Array): void => {
-          for (let i: number = 0; i < xyz.length / 3; ++i) {
-            const gpu: THREE.Vector3 = new THREE.Vector3().fromArray(xyz, 3 * i);
-            const cpu: THREE.Vector3 = piece.getVertexPosition(
-              i,
-              new THREE.Vector3(),
-            );
-            maxDenseMultiTargetGpuError = Math.max(
-              maxDenseMultiTargetGpuError,
-              gpu.distanceTo(cpu),
-            );
-          }
-        },
-      );
+        denseReader,
+      ));
       denseReader.readNormals(
         renderer,
         (_id: string, piece: THREE.SkinnedMesh, nxyz: Float32Array): void => {
@@ -788,15 +726,7 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
         },
       );
       filmOcclusionGlError = drainGlErrors();
-      const filmPixels: Uint8Array = new Uint8Array(64 * 64 * 4);
-      renderer.readRenderTargetPixels(colorTarget, 0, 0, 64, 64, filmPixels);
-      for (let i: number = 0; i < filmPixels.length; i += 4)
-        if (
-          filmPixels[i]! > 0 ||
-          filmPixels[i + 1]! > 0 ||
-          filmPixels[i + 2]! > 0
-        )
-          ++filmOcclusionLitPixels;
+      filmOcclusionLitPixels = countLitPixels(renderer, colorTarget);
     } finally {
       filmStage.dispose();
       denseReader.dispose();

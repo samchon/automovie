@@ -3,8 +3,7 @@ import type { IUploads } from "./IUploads";
 /**
  * WebGL2 verification report returned by `checkSparseMorphWebGL2` for
  * multi-region CSR sparse morphs, wear/unskinned/outline paths, post-`applyShape`
- * GPU readback parity, 1,000-step GPU memory invariance, and VRAM accounting
- * (#5149, #5154, #5151 B7).
+ * GPU readback parity, 1,000-step GPU memory invariance, and VRAM accounting.
  */
 export interface ISparseMorphWebGL2Report {
   /** Number of drawn skinned pieces visited by `AutoMovieRenderSkinReadback`. */
