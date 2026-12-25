@@ -157,9 +157,10 @@ describe("Ends that hold each other or a thing", (): void => {
 
   test("hold covers lasts: null, non-null closes, stance bearings, and lead: 1", (): void => {
     const cube = placeBox({ id: "cube", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.2, at: { x: 0, y: 0.85, z: 0.6 } });
+    const finger = placeReacher({ id: "finger", length: 0.4, at: { x: 0.65, y: 0.25, z: 0.6 }, facing: -90, values: { lift: 40, bend: -50 } });
     const played = playActs({
       seconds: 2, gravity: 0,
-      bodies: [placeReacher({ id: "holder", length: 0.5, at: { x: 0, y: 0, z: 0 } }), cube],
+      bodies: [placeReacher({ id: "holder", length: 0.5, at: { x: 0, y: 0, z: 0 } }), cube, finger],
       statements: [
         AutoMovieMotionGrappling.hold({
           id: "grips", from: STAGE_START, arrives: 0.6, loads: 0.2, lasts: null, returns: [],
@@ -167,8 +168,8 @@ describe("Ends that hold each other or a thing", (): void => {
           holds: [{
             grip: { a: tip("holder"), b: onPart("cube", "top"), hold: OPEN, lead: 1 },
             closes: {
-              on: { bodies: ["cube"] }, depth: 0.001, opens: [{ coordinate: { body: "holder", of: "bend" }, value: -80 }],
-              members: [{ solid: { body: "holder", part: "far" }, by: [{ body: "holder", of: "bend" }], later: 0, spread: 0.5 }],
+              on: { bodies: ["cube"] }, depth: 0, opens: [{ coordinate: { body: "finger", of: "bend" }, value: -50 }],
+              members: [{ solid: { body: "finger", part: "far" }, by: [{ body: "finger", of: "bend" }], later: 0, spread: 0.5 }],
               parts: null,
             },
           }],

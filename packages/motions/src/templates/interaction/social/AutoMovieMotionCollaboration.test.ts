@@ -67,13 +67,14 @@ describe("Work of several bodies", (): void => {
     const back3: IAutoMovieVector3 = { x: 0, y: 0.85, z: 1.8 };
     const table = (id: string, z: number) => placeBox({ id, half: { x: 0.25, y: 0.3, z: 0.08 }, mass: null, at: { x: 0, y: 0.3, z } });
     const cube = placeBox({ id: "bucket", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at: { x: 0, y: 0.64, z: 0.42 } });
+    const finger = placeReacher({ id: "finger", length: 0.4, at: { x: 0.6, y: 0.04, z: 0.42 }, facing: -90, values: { lift: 40, bend: -50 } });
     const played = playActs({
       seconds: 4.5,
       bodies: [
         placeReacher({ id: "one", length: 0.5, at: { x: 0, y: 0, z: 0 } }),
         placeReacher({ id: "two", length: 0.5, at: { x: 0, y: 0, z: 1.1 }, facing: 180 }),
         placeReacher({ id: "three", length: 0.5, at: { x: 0, y: 0, z: 2.1 }, facing: 180 }),
-        table("source", 0.42), table("goal", 1.75), cube,
+        table("source", 0.42), table("goal", 1.75), cube, finger,
       ],
       statements: [AutoMovieMotionCollaboration.bucketBrigadePass({
         id: "relay", from: STAGE_START,
@@ -84,8 +85,8 @@ describe("Work of several bodies", (): void => {
             support: { a: on("source", 0), b: onPart("bucket", "bottom"), clear: 0.03 },
             grip: { a: tip("one"), b: onPart("bucket", "top"), hold: OPEN }, arrives: 0.6, loads: 0.15,
             closes: {
-              on: { bodies: ["bucket"] }, depth: 0.001, opens: [{ coordinate: { body: "one", of: "bend" }, value: -80 }],
-              members: [{ solid: { body: "one", part: "far" }, by: [{ body: "one", of: "bend" }], later: 0, spread: 0.5 }],
+              on: { bodies: ["bucket"] }, depth: 0, opens: [{ coordinate: { body: "finger", of: "bend" }, value: -50 }],
+              members: [{ solid: { body: "finger", part: "far" }, by: [{ body: "finger", of: "bend" }], later: 0, spread: 0.5 }],
               parts: null,
             },
             carry: { end: onPart("bucket", "middle"), target: worldAt({ x: 0, y: 0.85, z: 0.5 }), arrives: 0.4, stance: UNSTATED },

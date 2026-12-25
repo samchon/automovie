@@ -245,11 +245,20 @@ export namespace AutoMovieMotionExchange {
       const parted = answer.type === "refuses" ? [follows("leaves", at("contact"), answer.dwell)] : [
         follows("closed", at("contact"), answer.loads), follows("shaken", at("closed"), shaken), follows("leaves", at("shaken"), answer.dwell),
       ];
+      const shakingOffer: boolean =
+        answer.type === "shakes" && answer.shake !== null;
       return {
         moments: [comes("contact", at("begin"), arrives), ...parted, back.end],
         lasting: borne({ bearings, balanced }, at("end")),
         way: [
-          ...(offers === null ? [] : [brought("offers", location, at("begin"), { ...offers, arrives: at("contact") }, at("leaves"))]),
+          ...(offers === null
+            ? []
+            : shakingOffer
+              ? [
+                  brought("offers", location, at("begin"), { ...offers, arrives: at("contact") }, at("closed")),
+                  brought("offersAfter", location, at("closed"), { ...offers, arrives: at("shaken") }, at("leaves")),
+                ]
+              : [brought("offers", location, at("begin"), { ...offers, arrives: at("contact") }, at("leaves"))]),
           ...(answer.type === "refuses" ? [] : [
             AutoMovieMotionContact.hold({
               ...answer.clasp, id: "clasps", location, from: at("begin"), arrives: at("contact"), lasts: at("leaves"), stance: standing(receives),

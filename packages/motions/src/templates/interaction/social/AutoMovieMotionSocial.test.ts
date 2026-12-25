@@ -212,8 +212,9 @@ describe("What bodies do with each other in company", (): void => {
   });
 
   test("pinkyPromise covers shake, non-empty closes, bearings/balanced, and join continuity", (): void => {
+    const finger = placeReacher({ id: "finger", length: 0.4, at: { x: 0.6, y: 0.35, z: 0.6 }, facing: -90, values: { lift: 40, bend: -50 } });
     const played = playActs({
-      seconds: 3, bodies: [...pair("one", "two"), ...pair("thumb", "other", 1)],
+      seconds: 3, bodies: [...pair("one", "two"), ...pair("thumb", "other", 1), finger],
       statements: [AutoMovieMotionSocial.pinkyPromise({
         id: "promises", from: STAGE_START, arrives: 0.8, receives: UNSTATED,
         bearings: [{ type: "stays", end: onPart("one"), on: worldAt({ x: 0, y: 0, z: 0 }) }], balanced: [],
@@ -221,8 +222,8 @@ describe("What bodies do with each other in company", (): void => {
         hook: {
           clasp: clasp("one", "two"),
           closes: [{
-            on: { bodies: ["two"] }, depth: 0.001, opens: [{ coordinate: { body: "one", of: "bend" }, value: -80 }],
-            members: [{ solid: { body: "one", part: "far" }, by: [{ body: "one", of: "bend" }], later: 0, spread: 0.5 }],
+            on: { bodies: ["two"] }, depth: 0, opens: [{ coordinate: { body: "finger", of: "bend" }, value: -50 }],
+            members: [{ solid: { body: "finger", part: "far" }, by: [{ body: "finger", of: "bend" }], later: 0, spread: 0.5 }],
             parts: null,
           }],
           loads: 0.1,

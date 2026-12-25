@@ -17,8 +17,10 @@ import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { placeWalker } from "../../../internal/test/staging/placeWalker";
 import { turnedBy } from "../../../internal/statement/turnedBy";
+import { walkerHips } from "../../../internal/test/staging/walkerHips";
 import { walkerSteps } from "../../../internal/test/staging/walkerSteps";
 import { worldAt } from "../../../internal/test/staging/worldAt";
+import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPropActs } from "./AutoMovieMotionPropActs";
 
 let suiteCompiler: AutoMovieCompiler;
@@ -213,21 +215,37 @@ describe("Things that are let go and loads that are worked against", (): void =>
     const cart = placeBox({ id: "cart", half: { x: 0.15, y: 0.2, z: 0.1 }, mass: 5, at: { x: 0, y: 0.2, z: 0.6 }, velocity: { x: 0, y: 0, z: stride } });
     const helper = placeReacher({ id: "helper", length: 0.5, at: { x: 2, y: 0, z: 0 } });
     const back: IAutoMovieVector3 = { x: 2, y: 0.9, z: 0.5 };
+    const [firstFoot, ...otherFeet] = walkerHips(legs).map((hip, leg) => ({
+      a: { type: "offset" as const, from: onPart("ground", "top"), by: { position: { x: hip.x, y: 0, z: hip.z + stride * last }, rotation: STILL } },
+      b: onPart("walker", `foot${leg}`),
+    }));
     const travelled = playActs({
-      seconds: last + 0.6, bodies: [ground, cart, placeWalker({ id: "walker", legs, height, speed: stride }), helper],
-      statements: [AutoMovieMotionPropActs.pushPull({
-        id: "pushes", from: STAGE_START, arrives: 0, stance: UNSTATED, recovers: 0.5,
-        returns: [{ end: onPart("helper", "tip"), target: worldAt(back), arrives: 0.5, stance: UNSTATED }],
-        handles: [{ a: { type: "offset", from: onPart("cart"), by: { position: { x: 0, y: height - 0.2, z: -0.6 }, rotation: turnedBy("z", 180) } }, b: onPart("walker") }],
-        work: {
-          type: "travels",
-          load: {
-            pace: { type: "even", ramp: 0 },
-            course: { type: "points", frame: onPart("cart"), in: { type: "world" }, points: [{ place: { x: 0, y: 0.2, z: 0.6 + stride * last } }], attitude: { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } } },
+      seconds: last + 0.5, bodies: [ground, cart, placeWalker({ id: "walker", legs, height, speed: stride }), helper],
+      statements: [
+        AutoMovieMotionPropActs.pushPull({
+          id: "pushes", from: STAGE_START, arrives: 0, stance: UNSTATED, recovers: 0.5,
+          returns: [{ end: onPart("helper", "tip"), target: worldAt(back), arrives: 0.5, stance: UNSTATED }],
+          handles: [{ a: { type: "offset", from: onPart("cart"), by: { position: { x: 0, y: height - 0.2, z: -0.6 }, rotation: turnedBy("z", 180) } }, b: onPart("walker") }],
+          work: {
+            type: "travels",
+            load: {
+              pace: { type: "even", ramp: 0 },
+              course: { type: "points", frame: onPart("cart"), in: { type: "world" }, points: [{ place: { x: 0, y: 0.2, z: 0.6 + stride * last } }], attitude: { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } } },
+            },
+            steps: { ...steps, carrier: null },
           },
-          steps: { ...steps, carrier: null },
-        },
-      })],
+        }),
+        AutoMovieMotionContact.rest({
+          id: "parked", from: { type: "instant", id: "pushes/release" },
+          a: { type: "offset", from: onPart("ground", "top"), by: { position: { x: 0, y: 0, z: 0.6 + stride * last }, rotation: STILL } },
+          b: onPart("cart", "bottom"), lasts: null, stance: UNSTATED,
+        }),
+        AutoMovieMotionContact.bear({
+          id: "stands", from: { type: "instant", id: "pushes/release" },
+          ends: [firstFoot!, ...otherFeet],
+          lasts: null, balanced: [], pose: UNSTATED,
+        }),
+      ],
     });
     assertNear(travelled.second("pushes/end"), last + 0.5, "returns after travelling load extends end");
     assertNear(distanceOf(travelled.frame("helper", "tip", last + 0.5).position, back), 0, "return met after travelling load");

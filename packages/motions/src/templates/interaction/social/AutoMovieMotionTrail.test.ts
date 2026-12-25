@@ -149,9 +149,10 @@ describe("Follow-through along coordinate chains", (): void => {
     const large = run(0.8, 0.2);
     assertNear(small.second("chain/end"), 1.4, "finite lasts end");
     assertNear(large.second("chain/end"), 1.4, "finite lasts end with ramp");
-    // Larger factor yields larger trailing deflection on link 1 (lift) and cascades to link 2 (bend).
+    // Larger factor yields larger trailing deflection on link 1 (lift) and cascades to link 2 (bend)
+    // once lift itself changes (after turn finishes its ramp at t = 1.0 s).
     assert.ok(Math.abs(large.value("arm", "lift", 0.6) - 40) > Math.abs(small.value("arm", "lift", 0.6) - 40) + 0.5, "factor scales trailing amplitude");
-    assert.ok(Math.abs(large.value("arm", "bend", 0.7) + 80) > 0.1, "3-link chain cascades lag to third coordinate");
+    assert.ok(Math.abs(large.value("arm", "bend", 1.15) + 80) > 0.1, "3-link chain cascades lag to third coordinate");
     // Ramp attenuates trailing near start (t = 0.05) compared to ramp = 0.
     assert.ok(Math.abs(large.value("arm", "lift", 0.05) - 40) <= Math.abs(small.value("arm", "lift", 0.05) - 40) + 1, "ramp fades onset");
     // After finite lasts (1.4 s), both followers rest at their base values.

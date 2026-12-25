@@ -63,7 +63,7 @@ describe("Things that are taken, used and put down", (): void => {
         AutoMovieMotionHandling.pickUp({ ...picks, holds: { type: "instant", id: "puts/leaves" } }),
         AutoMovieMotionHandling.putDown({
           id: "puts", from: { type: "instant", id: "picks/end" }, grip: null, place: { a: onTable(-0.15, 0), b: onPart("cube", "bottom"), clear: 0.05 },
-          arrives: 1, releases: 0.2, opens: null, stays: null, stance: UNSTATED, returns: { end: tip, target: worldAt({ x: 0, y: 1, z: 0.4 }), arrives: 0.8, stance: UNSTATED },
+          arrives: 1, releases: 0.2, opens: null, stays: null, stance: UNSTATED, returns: { end: tip, target: worldAt({ x: 0, y: 0.95, z: 0.5 }), arrives: 0.8, stance: UNSTATED },
         }),
       ],
     });
@@ -73,7 +73,7 @@ describe("Things that are taken, used and put down", (): void => {
     assertNear(distanceOf(played.frame("cube", "top", 2).position, CARRIED), 0, "it is carried");
     for (const second of [1, 1.5, 2, 2.6, 3.2]) assertNear(distanceOf(played.frame("arm", "tip", second, "left").position, played.frame("cube", "top", second, "left").position), 0, `grip at ${second}`);
     for (const second of [3, 3.2, 4, 5]) assertNear(distanceOf(played.frame("cube", null, second).position, { x: -0.15, y: 0.64, z: 0.65 }), 0, `it rests at ${second}`);
-    assertNear(distanceOf(played.frame("arm", "tip", 4).position, { x: 0, y: 1, z: 0.4 }), 0, "the holder comes back");
+    assertNear(distanceOf(played.frame("arm", "tip", 4).position, { x: 0, y: 0.95, z: 0.5 }), 0, "the holder comes back");
   });
 
   test("a thing passes an opening on the way to its place", (): void => {
@@ -220,15 +220,16 @@ describe("Things that are taken, used and put down", (): void => {
   });
 
   test("pickUp covers closing members, support: null, carry: null, kept stays, and stated stance", (): void => {
+    const finger = placeReacher({ id: "finger", length: 0.4, at: { x: 0.75, y: 0.04, z: 0.6 }, facing: -90, values: { lift: 40, bend: -50 } });
     const closeCube = {
-      on: { bodies: ["cube"] }, depth: 0.001, opens: [{ coordinate: { body: "arm", of: "bend" }, value: -80 }] as const,
-      members: [{ solid: { body: "arm", part: "far" }, by: [{ body: "arm", of: "bend" }] as const, later: 0, spread: 0.5 }] as const,
+      on: { bodies: ["cube"] }, depth: 0, opens: [{ coordinate: { body: "finger", of: "bend" }, value: -50 }] as const,
+      members: [{ solid: { body: "finger", part: "far" }, by: [{ body: "finger", of: "bend" }] as const, later: 0, spread: 0.5 }] as const,
       parts: null,
     };
     const stance = { ...UNSTATED, bearings: [{ type: "stays" as const, end: onPart("arm"), on: worldAt(ORIGIN) }] };
     // Free-floating cube (support: null) with closing members and kept stays = 0.4.
     const kept = playActs({
-      seconds: 3, gravity: 0, bodies: [arm(0.5), cube(LIES)],
+      seconds: 3, gravity: 0, bodies: [arm(0.5), cube(LIES), finger],
       statements: [AutoMovieMotionHandling.pickUp({
         id: "picks", from: STAGE_START, support: null, grip, arrives: 0.8, loads: 0.1,
         closes: closeCube, stance, carry: brings(CARRIED, 0.7), stays: 0.4, holds: null,
@@ -387,16 +388,17 @@ describe("Things that are taken, used and put down", (): void => {
     });
     assertNear(poured.second("pours/end"), 2.0, "pour end with stated stance");
 
+    const topClear = { type: "offset" as const, from: onPart("cube", "top"), by: { position: { x: 0, y: 0.025, z: 0 }, rotation: turnedBy("x", 0) } };
     const played = playActs({
-      seconds: 2.2, gravity: 0, bodies: [arm(0.5), placeReacher({ id: "holder", length: 0.5, at: { x: 0, y: 0, z: 1.3 }, facing: 180 }), table, cube({ x: 0, y: 0.64, z: 0.65 })],
+      seconds: 1.0, gravity: 0, bodies: [arm(0.5), placeReacher({ id: "holder", length: 0.5, at: { x: 0, y: 0, z: 1.3 }, facing: 180 }), table, cube({ x: 0, y: 0.65, z: 0.65 })],
       statements: [AutoMovieMotionHandling.play({
         id: "plays", from: STAGE_START,
-        supports: [{ a: onPart("holder", "tip"), b: onPart("cube", "top"), hold: OPEN }],
+        supports: [{ a: onPart("holder", "tip"), b: topClear, hold: OPEN }],
         stance: { ...UNSTATED, bearings: [{ type: "stays", end: onPart("arm"), on: worldAt(ORIGIN) }] },
         voices: [{ id: "key", end: tip, hold: OPEN, force: null, clear: 0.02, sites: [{ on: onTable(0.1, 0), when: 0.7, lasts: 0.1 }] }],
       })],
     });
     assertNear(played.second("plays/end"), 0.8, "play end with supports and stance");
-    assertNear(distanceOf(played.frame("holder", "tip", 0.75).position, played.frame("cube", "top", 0.75).position), 0, "support holds instrument during play");
+    assertNear(distanceOf(played.frame("holder", "tip", 0.75).position, played.frame("cube", "top", 0.75).position), 0.025, "support holds instrument during play");
   });
 });

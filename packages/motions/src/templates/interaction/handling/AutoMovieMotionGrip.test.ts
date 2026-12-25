@@ -38,12 +38,12 @@ describe("A hand that closes on a ball in its palm", (): void => {
       ],
     });
     grasp.members.forEach(({ solid, by }, index) => {
-      const { answers } = said(played, `grips/closes${index}`);
+      const { answers } = said(played, `grips/way/closes${index}`);
       assert.ok(answers.length > 0, `${solid.part} has no answer`);
       if (answers.every(({ outcome }) => outcome.type === "met")) return;
       for (const joint of by) assert.ok(played.value("a", joint.of, 1.5, joint.axis) >= mostOf(played, joint) - RANGE_END, `${joint.of} stopped short`);
     });
-    const [pair, ...more] = played.report.pairs.filter(({ meeting }) => meeting?.path.join("/") === "grips/solid");
+    const [pair, ...more] = played.report.pairs.filter(({ meeting }) => meeting?.path.join("/") === "grips/way/solid");
     assert.ok(pair !== undefined && more.length === 0, "the digits and the ball were not tested");
     assert.ok(pair.least !== null && pair.least.value >= 0, `a digit entered the ball: ${JSON.stringify(pair)}`);
   });

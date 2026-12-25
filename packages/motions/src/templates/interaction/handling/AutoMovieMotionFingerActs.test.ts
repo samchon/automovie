@@ -83,13 +83,13 @@ describe("Fine work on small places and light things", (): void => {
 
   test("a card lands on its mark, and pieces land one after another", (): void => {
     const deals = (body: string, card: string, x: number): AutoMovieMotionFingerActs.ICountMoney.IPiece => ({
-      grip: { a: onPart(body, "tip"), b: onPart(card, "top"), hold: OPEN, lead: 1 }, place: { a: onTable(x), b: onPart(card, "bottom"), clear: 0.02 },
+      grip: { a: onPart(body, "tip"), b: onPart(card, "top"), hold: OPEN }, place: { a: onTable(x), b: onPart(card, "bottom"), clear: 0.02 },
       arrives: 0.7, releases: 0.1, opens: null, stays: null, stance: UNSTATED,
       returns: { end: onPart(body, "tip"), target: worldAt({ x, y: 0.7, z: 0.6 }), arrives: 0.4, stance: UNSTATED },
     });
     const bodies = [arm, other, table, piece("one", HELD.z), piece("two", 1.2 - HELD.z)];
     const waits = AutoMovieMotionContact.hold({
-      id: "waits", from: STAGE_START, a: onPart("other", "tip"), b: onPart("two", "top"), hold: OPEN, lead: 1, lasts: { type: "instant", id: "counts/counted1" }, stance: UNSTATED,
+      id: "waits", from: STAGE_START, a: onPart("other", "tip"), b: onPart("two", "top"), hold: OPEN, lasts: { type: "instant", id: "counts/counted1" }, stance: UNSTATED,
     });
     const counted = playActs({
       seconds: 3, bodies, statements: [waits, AutoMovieMotionFingerActs.countMoney({ id: "counts", from: STAGE_START, pieces: [deals("arm", "one", 0.1), { ...deals("other", "two", -0.1), grip: null }] })],
@@ -167,26 +167,30 @@ describe("Fine work on small places and light things", (): void => {
   });
 
   test("regrasp covers closing members, finite holds, and stated stance", (): void => {
-    const lying = placeBox({ id: "one", half: { x: 0.03, y: 0.01, z: 0.03 }, mass: 0.01, at: { x: 0, y: 0.51, z: 0.6 } });
+    const lying = placeBox({ id: "one", half: { x: 0.03, y: 0.01, z: 0.03 }, mass: 0.01, at: { x: 0, y: 0.515, z: 0.6 } });
+    const member = placeReacher({ id: "member", length: 0.3, at: { x: 2, y: 0, z: 0 } });
+    const topClear = { type: "offset" as const, from: onPart("one", "top"), by: { position: { x: 0, y: 0.025, z: 0 }, rotation: STILL } };
+    const restAt = { type: "offset" as const, from: onTable(0), by: { position: { x: 0, y: 0.005, z: 0 }, rotation: STILL } };
     const turned = { type: "offset" as const, from: onPart("one", "bottom"), by: { position: ORIGIN, rotation: turnedBy("z", 180) } };
     const played = playActs({
-      seconds: 2.5, gravity: 0, bodies: [arm, table, lying],
+      seconds: 2.2, gravity: 0, bodies: [arm, table, lying, member],
       statements: [AutoMovieMotionFingerActs.regrasp({
         id: "changes", from: STAGE_START, arrives: 0.6,
         stance: { ...UNSTATED, bearings: [{ type: "stays", end: onPart("arm"), on: worldAt(ORIGIN) }] },
         move: {
           type: "changes",
-          from: { a: onTable(0), b: turned },
-          to: { a: tip, b: onPart("one", "top"), hold: OPEN },
+          from: { a: restAt, b: turned },
+          to: { a: tip, b: topClear, hold: OPEN },
           overlap: 0.2, holds: 0.6,
-          closes: { bends: [{ coordinate: { body: "arm", of: "bend" }, value: -75 }], arrives: 0.15 },
+          closes: { bends: [{ coordinate: { body: "member", of: "bend" }, value: -45 }], arrives: 0.15 },
         },
       })],
     });
     assertNear(played.second("changes/regrasped"), 0.6, "regrasped");
     assertNear(played.second("changes/end"), 0.8, "end after overlap");
+    assertNear(played.value("member", "bend", 0.85), -45, "closing member reached", 0.6);
     for (const second of [0.6, 0.9, 1.35]) {
-      assertNear(distanceOf(played.frame("arm", "tip", second, "left").position, played.frame("one", "top", second, "left").position), 0, `held during finite holds at ${second}`);
+      assertNear(distanceOf(played.frame("arm", "tip", second, "left").position, played.frame("one", "top", second, "left").position), 0.025, `held during finite holds at ${second}`);
     }
   });
 });
