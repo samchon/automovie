@@ -431,6 +431,7 @@ describe("installModel products, findings, isolation, and caching", () => {
         step: { x: 0.5, y: 0, z: 0 },
         row: { x: 0, y: 0.5, z: 0 },
         fill: {
+          edge: "whole" as const,
           outline: [
             { x: 0, y: 0 },
             { x: 1, y: 0 },

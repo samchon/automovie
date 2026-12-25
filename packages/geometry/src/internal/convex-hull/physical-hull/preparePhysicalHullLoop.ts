@@ -128,6 +128,20 @@ export function preparePhysicalHullLoop(
       }
     }
     flat.sort(comparePhysicalHullPlanarPoints);
+    // Keep the canonical smallest input index for coincident projected corners
+    // so Andrew's lower and upper chains never select different duplicate copies.
+    let unique: number = 0;
+    for (let i: number = 0; i < flat.length; ++i) {
+      const cur: IPlanarPoint = flat[i]!;
+      if (
+        unique > 0 &&
+        flat[unique - 1]!.x === cur.x &&
+        flat[unique - 1]!.y === cur.y
+      )
+        continue;
+      flat[unique++] = cur;
+    }
+    flat.length = unique;
     const hull: IPlanarPoint[] = walk(flat);
     const out: number[] = new Array<number>(hull.length);
     for (let i: number = 0; i < hull.length; ++i) out[i] = hull[i]!.index;

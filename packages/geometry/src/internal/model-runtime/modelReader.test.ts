@@ -170,15 +170,19 @@ describe("modelReader rest caching and O(1) lookups", (): void => {
       const axesReadsAfterFirst: number = axesReads;
 
       for (let i: number = 0; i < siteIds.length; ++i) {
+        const id: string = siteIds[i]!;
         const sample = reader.read({
           type: "site",
-          id: siteIds[i]!,
+          id,
           state: {},
           placement: identity(),
         });
         assert.equal(sample.success, true);
         assert.ok(sample.value);
-        assert.ok(Math.abs(sample.value.frame.translation.x - i * 0.5) < 1e-12);
+        const expectedX: number = id.startsWith("step_")
+          ? Number(id.slice(5)) * 0.5
+          : base.model.affordances[i]!.frame.translation.x;
+        assert.ok(Math.abs(sample.value.frame.translation.x - expectedX) < 1e-12);
       }
 
       const axesReadsAfterAll: number = axesReads;
@@ -267,7 +271,10 @@ describe("modelReader rest caching and O(1) lookups", (): void => {
     assert.equal(restPose.success, true);
     const mutableTravel1: number[] = restPose.value!.state.travel_1 as number[];
     mutableTravel1[0] = 42;
-    restPose.value!.affordances[1]!.frame.translation.x = -999;
+    const step1Affordance: IAutoMovieModelPlace | undefined =
+      restPose.value!.affordances.find((a) => a.id === "step_1");
+    assert.ok(step1Affordance);
+    step1Affordance.frame.translation.x = -999;
 
     const restSiteAgain = reader.read({
       type: "site",

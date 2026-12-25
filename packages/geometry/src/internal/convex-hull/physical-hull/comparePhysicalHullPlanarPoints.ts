@@ -1,7 +1,7 @@
 import type { IPhysicalHullPlanarPoint } from "./IPhysicalHullPlanarPoint";
 
 /**
- * Order planar points by X, then Y.
+ * Order planar points by X, then Y, then original input index.
  *
  * @param a The first point.
  * @param b The second point.
@@ -11,5 +11,5 @@ export function comparePhysicalHullPlanarPoints(
   a: IPhysicalHullPlanarPoint,
   b: IPhysicalHullPlanarPoint,
 ): number {
-  return a.x - b.x || a.y - b.y;
+  return a.x - b.x || a.y - b.y || a.index - b.index;
 }
