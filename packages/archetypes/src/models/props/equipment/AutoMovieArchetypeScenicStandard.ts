@@ -131,4 +131,16 @@ export namespace AutoMovieArchetypeScenicStandard {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /**
+   * Reference specimen measurements in metres and kilograms, for display and
+   * for callers without a measured scenic standard.
+   */
+  export const REFERENCE: Readonly<Record<StatedDimension, number>> = {
+    length: 1.7,
+    shaftDiameter: 0.036,
+    headSpan: 0.53,
+    faceDepth: 0.016,
+    mass: 1.1,
+  };
 }

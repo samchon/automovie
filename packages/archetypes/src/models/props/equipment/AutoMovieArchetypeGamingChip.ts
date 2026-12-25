@@ -70,4 +70,14 @@ export namespace AutoMovieArchetypeGamingChip {
     /** Chip mass in kilograms. */
     mass: number;
   }
+
+  /**
+   * Reference specimen measurements in metres and kilograms, for display and
+   * for callers without a measured gaming chip.
+   */
+  export const REFERENCE: Readonly<IChip> = {
+    diameter: 0.039,
+    thickness: 0.0033,
+    mass: 0.01,
+  };
 }

@@ -89,9 +89,16 @@ export namespace AutoMovieArchetypeScubaSet {
   /** Every dimension of a set. */
   export type Dimension = CylinderDimension | ShapeDimension;
 
-  /** The estimated jacket, valve, hose and stages of a set that states none. */
-  export const REFERENCE: Readonly<Record<ShapeDimension, number>> =
-    SCUBA_SET_REFERENCE;
+  /**
+   * One complete layout for display and for callers without a measured scuba
+   * set. Its sizes are estimates that an author can state over.
+   */
+  export const REFERENCE: Readonly<Record<Dimension, number>> = {
+    ...SCUBA_SET_REFERENCE,
+    length: 0.65,
+    diameter: 0.18,
+    mass: 17.5,
+  };
 
   /**
    * The parts that have a color of their own:

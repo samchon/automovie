@@ -74,8 +74,15 @@ export namespace AutoMovieArchetypeStageAtlatl {
     Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
   > = THROWERS_BANDS.atlatl;
 
-  /** The estimated spur of an atlatl whose author measured none, metres. */
-  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = ATLATL_SPUR;
+  /**
+   * One complete layout for display and for callers without a measured atlatl.
+   * Its sizes are estimates that an author can state over.
+   */
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = {
+    ...ATLATL_SPUR,
+    thickness: 0.012,
+    mass: 0.2,
+  };
 
   /** The scene id, the dimensions to fix, the build and the colors. */
   export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "atlatl" }>, "kind"> & {

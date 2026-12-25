@@ -47,4 +47,19 @@ export namespace AutoMovieArchetypeScenicParadeBanner {
     /** The poles' colour and what differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /**
+   * Reference specimen measurements in metres and kilograms, for display and
+   * for callers without a measured parade banner.
+   */
+  export const REFERENCE: Readonly<
+    Record<ScenicParadeBannerDimension, number>
+  > = {
+    width: 1.8,
+    panelHeight: 0.5,
+    depth: 0.012,
+    poleHeight: 1.4,
+    poleDiameter: 0.034,
+    mass: 1.5,
+  };
 }

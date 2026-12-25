@@ -72,4 +72,17 @@ export namespace AutoMovieArchetypeFireTorch {
   /** A torch's authored colors. */
   export const COLORS: Readonly<Record<Colored, string>> =
     LIGHT_COLORS.fireTorch;
+
+  /**
+   * Reference specimen measurements in metres and kilograms, for display and
+   * for callers without a measured torch.
+   */
+  export const REFERENCE: Readonly<
+    Pick<IParams, "length" | "diameter" | "headDiameter" | "mass">
+  > = {
+    length: 0.508,
+    diameter: 0.035,
+    headDiameter: 0.065,
+    mass: 0.235,
+  };
 }

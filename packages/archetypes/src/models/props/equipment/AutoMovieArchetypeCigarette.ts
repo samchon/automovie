@@ -76,4 +76,17 @@ export namespace AutoMovieArchetypeCigarette {
    * records kilograms.
    */
   export type Dimension = "diameter" | "filter" | "length" | "mass" | "pinch";
+
+  /**
+   * Reference specimen dimensions in metres and kilograms, for display and for
+   * callers without a measured cigarette.
+   */
+  export const REFERENCE: Readonly<
+    Pick<IParams, "length" | "diameter" | "filter" | "mass">
+  > = {
+    length: 0.084,
+    diameter: 0.0079,
+    filter: 0.025,
+    mass: 0.0009,
+  };
 }

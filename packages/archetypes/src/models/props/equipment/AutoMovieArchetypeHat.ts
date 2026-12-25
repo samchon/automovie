@@ -250,4 +250,42 @@ export namespace AutoMovieArchetypeHat {
   export const BANDS: Readonly<
     Record<"brimHat", Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>>>
   > = { brimHat: WORN_PROP_DRAW_BANDS.hat };
+
+  /**
+   * Reference specimen measurements for each hat style, for display and for
+   * callers without a measured hat.
+   */
+  export const REFERENCE: Readonly<{
+    brimHat: Readonly<
+      Pick<IBrimHat, "width" | "height" | "depth" | "thickness" | "mass">
+    >;
+    baseballCap: Readonly<
+      Pick<ICap, "depth" | "height" | "thickness" | "visorLength" | "mass">
+    >;
+    beanie: Readonly<
+      Pick<IBeanie, "depth" | "height" | "thickness" | "cuffHeight" | "mass">
+    >;
+  }> = {
+    brimHat: {
+      width: 0.32,
+      height: 0.11,
+      depth: 0.176,
+      thickness: 0.003,
+      mass: 0.14,
+    },
+    baseballCap: {
+      depth: 0.176,
+      height: 0.11,
+      thickness: 0.003,
+      visorLength: 0.07,
+      mass: 0.09,
+    },
+    beanie: {
+      depth: 0.176,
+      height: 0.19,
+      thickness: 0.004,
+      cuffHeight: 0.05,
+      mass: 0.08,
+    },
+  };
 }

@@ -201,8 +201,35 @@ export namespace AutoMovieArchetypeHandcuffs {
   export const BANDS: Readonly<Record<"perimeter", IAutoMovieModelBand>> =
     HANDCUFFS_BANDS;
 
-  /** The estimated clearance and swings of a pair that states none. */
-  export const REFERENCE: IReference = HANDCUFFS_REFERENCE;
+  /**
+   * One complete layout for each model, for display and for callers without a
+   * measured pair of handcuffs. Its sizes are estimates that an author can
+   * state over.
+   */
+  export const REFERENCE: Readonly<{
+    "700C": Readonly<
+      Record<HardwareDimension | keyof IReference | "chain", number>
+    >;
+    "700C-6X": Readonly<Record<HardwareDimension | keyof IReference, number>>;
+  }> = {
+    "700C": {
+      ...HANDCUFFS_REFERENCE,
+      strand: 0.0035,
+      link: 0.003,
+      boxLength: 0.0145,
+      boxHeight: 0.012,
+      boxWidth: 0.028,
+      chain: 0.048,
+    },
+    "700C-6X": {
+      ...HANDCUFFS_REFERENCE,
+      strand: 0.0035,
+      link: 0.003,
+      boxLength: 0.0145,
+      boxHeight: 0.012,
+      boxWidth: 0.028,
+    },
+  };
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = {

@@ -82,4 +82,18 @@ export namespace AutoMovieArchetypeLongCane {
   /** The lengths one maker offers. The author may state any other. */
   export const BANDS: Readonly<Record<"length", IAutoMovieModelBand>> = LONG_CANE_BANDS;
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = LONG_CANE_UNITS;
+
+  /**
+   * Reference specimen measurements in metres and kilograms, for display and
+   * for callers without a measured long cane.
+   */
+  export const REFERENCE: Readonly<
+    Pick<IParams, "length" | "diameter" | "mass" | "gripLength" | "gripDiameter">
+  > = {
+    length: 1.22,
+    diameter: 0.013,
+    mass: 0.2,
+    gripLength: 0.2,
+    gripDiameter: 0.019,
+  };
 }

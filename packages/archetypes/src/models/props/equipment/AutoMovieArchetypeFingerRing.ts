@@ -80,4 +80,13 @@ export namespace AutoMovieArchetypeFingerRing {
   /** Nominal inside circumference in metres. */
   export const BANDS: Readonly<Record<"circumference", IAutoMovieModelBand>> =
     FINGER_RING_BANDS;
+
+  /**
+   * Reference wire diameter and mass in metres and kilograms, for display and
+   * for callers without a measured ring.
+   */
+  export const REFERENCE: Readonly<Pick<IParams, "wire" | "mass">> = {
+    wire: 0.002,
+    mass: 0.005,
+  };
 }

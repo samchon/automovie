@@ -101,4 +101,16 @@ export namespace AutoMovieArchetypeLipstick {
   /** The published lipstick's case. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> =
     GROOMING_PROP_DRAW_BANDS.lipstick;
+
+  /**
+   * Reference specimen measurements in metres and kilograms, for display and
+   * for callers without a measured lipstick.
+   */
+  export const REFERENCE: Readonly<
+    Pick<IParams, "exposure" | "tipDiameter" | "mass">
+  > = {
+    exposure: 0.015,
+    tipDiameter: 0.0126,
+    mass: 0.02,
+  };
 }

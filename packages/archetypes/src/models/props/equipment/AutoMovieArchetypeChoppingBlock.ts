@@ -62,4 +62,14 @@ export namespace AutoMovieArchetypeChoppingBlock {
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = CHOPPING_BLOCK_UNITS;
+
+  /**
+   * Reference specimen dimensions in metres and kilograms, for display and for
+   * callers without a measured chopping block.
+   */
+  export const REFERENCE: Readonly<Record<Dimension, number>> = {
+    radius: 0.2,
+    height: 0.55,
+    mass: 35,
+  };
 }

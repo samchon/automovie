@@ -104,4 +104,17 @@ export namespace AutoMovieArchetypeEasel {
     /** The canvas' thickness on its stretcher, metres; an estimated 0.02. */
     depth?: number;
   }
+
+  /**
+   * Reference specimen measurements in metres and kilograms, for display and
+   * for callers without a measured easel.
+   */
+  export const REFERENCE: Readonly<
+    Pick<ISize, "width" | "height" | "centre" | "mass">
+  > = {
+    width: 0.5,
+    height: 0.6,
+    centre: 1.35,
+    mass: 6,
+  };
 }

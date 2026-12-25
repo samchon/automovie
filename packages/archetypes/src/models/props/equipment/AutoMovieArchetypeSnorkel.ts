@@ -92,4 +92,13 @@ export namespace AutoMovieArchetypeSnorkel {
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = SNORKEL_UNITS;
+
+  /**
+   * Reference specimen measurements in metres and kilograms, for display and
+   * for callers without a measured snorkel.
+   */
+  export const REFERENCE: Readonly<Record<"length" | "mass", number>> = {
+    length: 0.36,
+    mass: 0.15,
+  };
 }

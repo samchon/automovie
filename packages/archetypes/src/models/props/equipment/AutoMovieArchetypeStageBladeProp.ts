@@ -166,4 +166,18 @@ export namespace AutoMovieArchetypeStageBladeProp {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /**
+   * Reference display length and mass for each silhouette, for display and for
+   * callers without a measured prop.
+   */
+  export const REFERENCE: Readonly<
+    Record<Kind, Readonly<Record<"length" | "mass", number>>>
+  > = {
+    foil: { length: STAGE_BLADE_LENGTHS.foil, mass: 0.2 },
+    epee: { length: STAGE_BLADE_LENGTHS.epee, mass: 0.2 },
+    sabre: { length: STAGE_BLADE_LENGTHS.sabre, mass: 0.2 },
+    shinai: { length: STAGE_BLADE_LENGTHS.shinai, mass: 0.2 },
+    longsword: { length: STAGE_BLADE_LENGTHS.longsword, mass: 0.2 },
+  };
 }
