@@ -16,8 +16,8 @@ function bones(degrees: number): IAutoMovieResolvedBone[] {
   });
 }
 
-/** Three points beside the joint: 0.4 m under it, on the outside of the bend, and one that the post holds alone. */
-const POINTS: number[] = [0.2, 0.6, 0, 0, 1.2, 0, 0.2, 0.6, 0];
+/** A point below the joint, one on the boom, a single-bone copy of the first, and one inside the bend. */
+const POINTS: number[] = [0.2, 0.6, 0, 0, 1.2, 0, 0.2, 0.6, 0, -0.2, 1.1, 0];
 
 function mesh(): IAutoMovieMesh {
   return {
@@ -29,8 +29,8 @@ function mesh(): IAutoMovieMesh {
       joints: ["post", "boom"],
       method: "dual-quaternion",
       influences: 2,
-      boneIndices: [0, 1, 0, 1, 0, 1],
-      weights: [0.5, 0.5, 0.5, 0.5, 1, 0],
+      boneIndices: [0, 1, 0, 1, 0, 1, 0, 1],
+      weights: [0.5, 0.5, 0.5, 0.5, 1, 0, 0.5, 0.5],
     },
   } as unknown as IAutoMovieMesh;
 }
@@ -61,16 +61,18 @@ describe("prepareSkinHold", (): void => {
     assert.ok(wayOf(BONES, 0).every((value) => Math.abs(value) < 1e-12));
   });
 
-  test("a point that a bend swings away from both bones comes back towards them", (): void => {
+  test("a bend pulls points back towards the bones they leave", (): void => {
     // Turned by 90 degrees towards -X, half of the turn takes the point out to +X.
     const [free]: number[] = at(false, 90, 0);
     const [kept]: number[] = at(true, 90, 0);
     assert.ok(free! > 0.4);
     assert.ok(kept! < free! - 0.05 && kept! > 0.2);
+    // The boom turns twice as far as its point, which ends up above it.
+    assert.ok(at(true, 90, 1)[1]! < at(false, 90, 1)[1]!);
   });
 
   test("a point no farther from its bones than at rest stays, and so does one of a single bone", (): void => {
-    for (const v of [1, 2])
+    for (const v of [3, 2])
       at(true, 90, v).forEach((value, k): void => {
         assert.ok(Math.abs(value - at(false, 90, v)[k]!) < 1e-12);
       });
@@ -79,6 +81,11 @@ describe("prepareSkinHold", (): void => {
   test("a joint without a bone asks for nothing and holds the way back small", (): void => {
     const way = (lines: typeof BONES): number => Math.hypot(...wayOf(lines, 90).slice(0, 3));
     assert.equal(way([]), 0);
-    assert.ok(way(BONES.slice(0, 1)) < way(BONES) / 2);
+    // The original boom ends at the pivot on this side. A brace from
+    // the pivot to the rest point makes the point leave both bones.
+    const post = BONES[0]!;
+    const brace = { joint: "boom", pieces: [{ from: { x: 0, y: 1, z: 0 }, to: { x: 0.2, y: 0.6, z: 0 } }] };
+    assert.ok(way([post]) > 0);
+    assert.ok(way([post]) < way([post, brace]) / 2);
   });
 });

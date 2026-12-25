@@ -6,6 +6,8 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { openReport } from "../rig-reading/openReport";
+import { readRigLaws } from "../rig-reading/readRigLaws";
 import { listPureFollowers } from "./listPureFollowers";
 import { numberRig } from "./numberRig";
 
@@ -110,7 +112,16 @@ describe("listPureFollowers", (): void => {
       [...FRAME, { id: "cam", on: "frame" }, { id: "bolt", on: "frame", mass: { ...EMPTY, mass: 1 } }],
       [follows("cam", "drum"), { type: "latch", id: "catch", locked: { of: "bolt" }, by: { of: "cam" }, free: { least: 10, most: 20 } }],
     );
-    assert.deepEqual(leaves(rig), []);
-    assert.deepEqual(leaves({ ...rig, couplings: rig.couplings!.slice(0, 1) }), ["cam"]);
+    // A single pose omits latches. The staged rig retains their conditions.
+    const staged = (source: IAutoMovieRig): readonly string[] => {
+      const report = openReport();
+      const { layout, coordinates, couplings } = readRigLaws(source, report);
+      assert.deepEqual(report.errors, []);
+      const { links } = layout;
+      return listPureFollowers({ rig: source, links, coordinates, couplings }, new Set())
+        .links.map((link) => links[link]!.id);
+    };
+    assert.deepEqual(staged(rig), []);
+    assert.deepEqual(staged({ ...rig, couplings: rig.couplings!.slice(0, 1) }), ["cam"]);
   });
 });

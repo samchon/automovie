@@ -270,10 +270,11 @@ describe("the rig of a drawn model", (): void => {
       "[0].leader",
     ]);
     assert.deepEqual(coupled(table, { ...table, id: "again" }), ["[1].follower"]);
-    assert.deepEqual(coupled(
-      { ...table, leader: boom, follower: swing, repeats: true },
-      { ...table, id: "back", leader: swing, repeats: true },
-    ), ["[0].leader"]);
+    // The cycle is reported at the law giving the first coordinate in rig order, the boom.
+    const out: IAutoMovieRigCoupling = { ...table, leader: boom, follower: swing, repeats: true };
+    const back: IAutoMovieRigCoupling = { ...table, id: "back", leader: swing, repeats: true };
+    assert.deepEqual(coupled(out, back), ["[1].leader"]);
+    assert.deepEqual(coupled(back, out), ["[0].leader"]);
   });
 
   test("the links make one tree, and a ring of links is told and not followed", (): void => {
