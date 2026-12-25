@@ -160,7 +160,7 @@ describe("Things that are taken, used and put down", (): void => {
       statements: [AutoMovieMotionHandling.ram({
         id: "rams", from: STAGE_START, guide: { a: worldAt(mouth), b: tip, hold: open }, arrives: 0.8, stance: UNSTATED,
         home: { end: tip, target: worldAt(along(0.8)), arrives: 0.6, stance: UNSTATED }, dwell: 0.2, out: { end: tip, target: worldAt(mouth), arrives: 0.5, stance: UNSTATED },
-        pushes: { guide: { a: worldAt(mouth), b: onPart("cube", "middle"), hold: { z: { type: "open" } }, friction: 2 }, between: { a: { bodies: ["arm"] }, b: { bodies: ["cube"] } }, law: { type: "solid", rebound: 0 }, holds: null },
+        pushes: { guide: { a: worldAt(mouth), b: onPart("cube", "middle"), hold: {} }, along: "z", meets: { tool: 0.06, thing: 0.1 }, left: { tool: 0.3, thing: 0.34 }, holds: null },
       })],
     });
     for (const [name, second] of [["contact", 0.8], ["home", 1.4], ["leaves", 1.6], ["end", 2.1]] as const) assertNear(played.second(`rams/${name}`), second, name);
@@ -170,8 +170,7 @@ describe("Things that are taken, used and put down", (): void => {
     }
     for (const second of [1.4, 1.6]) assertNear(distanceOf(played.frame("arm", "tip", second, "left").position, along(0.8)), 0, `it is home at ${second}`);
     assertNear(played.frame("cube", null, 0.7).position.z, 0.6, "it lies in the passage until it is met");
-    // The bar leans by 32.6 degrees there, so its round end of 0.02 m stands 0.02 (1 - cos 32.6) before its site.
-    for (const second of [1.6, 2.1, 3.5]) assertNear(played.frame("cube", null, second).position.z, 0.8432, `it stays where it was driven at ${second}`, 0.0021);
+    for (const second of [1.6, 2.1, 3.5]) assertNear(played.frame("cube", null, second).position.z, 0.84, `it stays where it was driven at ${second}`);
     assertNear(distanceOf(played.frame("arm", "tip", 2.1).position, mouth), 0, "it is out");
   });
 

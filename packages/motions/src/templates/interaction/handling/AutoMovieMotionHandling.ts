@@ -1,9 +1,12 @@
 import type {
+  IAutoMovieDirection,
   IAutoMovieDirections,
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
+  IAutoMovieStagingCouplingDirection,
   IAutoMovieStagingCouplingMember,
   IAutoMovieStagingGroup,
+  IAutoMovieStagingInterval,
 } from "@automovie/interface";
 
 import type { IActParts } from "../../../internal/statement/IActParts";
@@ -11,6 +14,7 @@ import type { StatementDraft } from "../../../internal/statement/StatementDraft"
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
+import { approached } from "../../../internal/statement/approached";
 import { at } from "../../../internal/statement/at";
 import { borne } from "../../../internal/statement/borne";
 import { brought } from "../../../internal/statement/brought";
@@ -26,7 +30,6 @@ import { shifted } from "../../../internal/statement/shifted";
 import { standing } from "../../../internal/statement/standing";
 import { stood } from "../../../internal/statement/stood";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
-import type { IAutoMovieMotionImpact } from "../../../primitives/act/IAutoMovieMotionImpact";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import type { IAutoMovieMotionStance } from "../../../primitives/act/IAutoMovieMotionStance";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
@@ -274,16 +277,28 @@ export namespace AutoMovieMotionHandling {
     readonly stance: IAutoMovieMotionStance;
   }
   export namespace IRam {
-    /** A loose thing in the passage. */
-    export interface IPushed extends Pick<
-      IAutoMovieMotionImpact,
-      "between" | "law"
-    > {
-      /** The passage, `a`, and the thing in it, `b`. It is free along the passage, and its friction there keeps it where it was left. */
+    /** A loose thing in the passage. It lies still until the tool meets it, rides on the tool and stays where that leaves it. */
+    export interface IPushed {
+      /** The passage, `a`, and the thing in it, `b`. */
       readonly guide: IAutoMovieMotionJoin;
+
+      /** The direction, in the axes of both guides, along which the tool goes in and the thing with it. */
+      readonly along: keyof IAutoMovieDirections;
+
+      /** Where both are when the tool meets the thing. */
+      readonly meets: IRam.IDepth;
+
+      /** Where both are at `home`. */
+      readonly left: IRam.IDepth;
 
       /** Until when the passage guides it. `null`, to the end of the staging. */
       readonly holds: IAutoMovieInstantReference | null;
+    }
+
+    /** Values of both guides along the passage, metres, or degrees where it is a turn. */
+    export interface IDepth {
+      readonly tool: number;
+      readonly thing: number;
     }
   }
 
@@ -292,6 +307,8 @@ export namespace AutoMovieMotionHandling {
    *
    * It swabs or rams a barrel, pricks a vent, cleans a pipe and drives a plug home. A tool that
    * goes to and fro is several acts. A statement of the author holds the tool.
+   *
+   * What it drives follows the depth of the tool and no clock of its own.
    *
    * @returns The act with the moments `begin`, `contact`, `home`, `leaves` and `end`.
    */
@@ -302,14 +319,16 @@ export namespace AutoMovieMotionHandling {
         comes("contact", at("begin"), arrives), comes("home", at("contact"), home.arrives), follows("leaves", at("home"), dwell), comes("end", at("leaves"), out.arrives),
       ],
       lasting: [
-        ...(pushes === null ? [] : [
-          joined("pushed", during(at("begin"), pushes.holds), pushes.guide.a, pushes.guide.b, pushes.guide),
-          { type: "meeting" as const, id: "touch", during: during(at("begin"), at("end")), a: pushes.between.a, b: pushes.between.b, law: pushes.law },
-        ]),
+        ...(pushes === null ? [] : [inPassage("stays", during(at("home"), pushes.holds), pushes, { type: "held", value: pushes.left.thing })]),
         ...borne(stance, at("end")),
       ],
       way: [
-        AutoMovieMotionContact.hold({ ...guide, id: "guides", location, from: at("begin"), arrives: at("contact"), lasts: at("end"), stance: UNSTATED }),
+        joined("guides", during(at("contact"), at("end")), guide.a, guide.b, { ...guide, begin: approached(guide.begin, at("begin")) }),
+        ...(pushes === null ? [] : [
+          inPassage("waits", during(at("begin"), at("contact")), pushes, { type: "held", value: pushes.meets.thing }),
+          inPassage("rides", during(at("contact"), at("home")), pushes, { type: "open" }),
+          followed("driven", during(at("contact"), at("home")), { relation: "rides", direction: pushes.along }, { type: "direction", relation: "guides", direction: pushes.along }, risen(pushes)),
+        ]),
         brought("goes", location, at("contact"), { ...home, arrives: at("home") }, at("leaves")),
         brought("returns", location, at("leaves"), { ...out, arrives: at("end") }),
         ...stood(during(at("begin"), at("contact")), at("contact"), stance),
@@ -394,19 +413,8 @@ export namespace AutoMovieMotionHandling {
         way: [
           ...(rest === null ? [] : [joined("waits", during(at("begin"), at("takes")), rest, thing, { lead: 1 })]),
           joined("rides", during(at("takes"), at("home")), into, thing, { hold, lead: 1 }),
-          ...moves.filter(({ rows }) => rows.length > 1).map(({ direction, rows }): StatementDraft => ({
-            type: "coupling",
-            id: `by ${direction}`,
-            during: during(at("takes"), at("home")),
-            tie: {
-              type: "sum",
-              terms: [
-                { coordinate: { type: "direction", relation: "rides", direction }, factor: 1 },
-                { coordinate: by, factor: -1, table: { rows } },
-              ],
-              range: { least: 0, most: 0 },
-            },
-          })),
+          ...moves.filter(({ rows }) => rows.length > 1).map(({ direction, rows }): StatementDraft =>
+            followed(`by ${direction}`, during(at("takes"), at("home")), { relation: "rides", direction }, by, rows)),
           ...(stays === 0 ? [] : [joined("stays", during(at("home"), end), into, thing, { lead: 1 })]),
         ],
       };
@@ -622,6 +630,47 @@ export namespace AutoMovieMotionHandling {
         ...(returns === null ? [] : [brought("returns", location, at("places/parts"), returns)]),
       ],
     };
+  }
+
+  /** A direction that follows the value of a member through rows, straight between two of them. */
+  function followed(
+    id: string,
+    interval: IAutoMovieStagingInterval,
+    follower: Omit<IAutoMovieStagingCouplingDirection, "type">,
+    by: IAutoMovieStagingCouplingMember,
+    rows: readonly IFollowed[],
+  ): StatementDraft {
+    return {
+      type: "coupling",
+      id,
+      during: interval,
+      tie: {
+        type: "sum",
+        terms: [{ coordinate: { type: "direction", ...follower }, factor: 1 }, { coordinate: by, factor: -1, table: { rows } }],
+        range: { least: 0, most: 0 },
+      },
+    };
+  }
+
+  /** One row: the value of the member and that of what follows it. */
+  interface IFollowed {
+    readonly at: number;
+    readonly value: number;
+  }
+
+  /** The thing in its passage, with what holds along it. */
+  function inPassage(
+    id: string,
+    interval: IAutoMovieStagingInterval,
+    { guide: { a, b, ...guide }, along }: IRam.IPushed,
+    held: IAutoMovieDirection,
+  ): StatementDraft {
+    return joined(id, interval, a, b, { ...guide, hold: { ...guide.hold, [along]: held }, lead: 1 });
+  }
+
+  /** Both depths of the tool with those of the thing, the lower one of the tool first. */
+  function risen({ meets, left }: IRam.IPushed): readonly IFollowed[] {
+    return (meets.tool < left.tool ? [meets, left] : [left, meets]).map(({ tool, thing }: IRam.IDepth): IFollowed => ({ at: tool, value: thing }));
   }
 
   /** The directions between two frames. */
