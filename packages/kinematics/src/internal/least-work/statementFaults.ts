@@ -44,6 +44,7 @@ export function statementFaults(
       interval,
     ),
     side: one.from === one.to ? "left" : "right",
+    time: staging.staging.tolerance.time,
     read: (second, side): ISampled | string =>
       sampleStatement(props, look, second, side),
   });

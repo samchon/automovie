@@ -652,7 +652,7 @@ describe("Where a speed changes at once", (): void => {
     // Something takes the load at that second, and the load hangs on the arm.
     const taken: IAutoMovieStagingStatement = {
       type: "relation", id: "takes", meet: "frames", a: frameOf("ground", "top"), b: frameOf("load", "side"),
-      hold: { x: { type: "open" }, y: { type: "open" }, z: { type: "open" }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+      hold: { x: { type: "open" }, z: { type: "open" }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
       during: { type: "interval", from: instant("s25"), to: null },
     };
     assert.equal(jumps({ kink: { second: 25, speed: 0.02 }, load: 1 }).length, 1);

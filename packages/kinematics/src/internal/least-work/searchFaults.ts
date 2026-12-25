@@ -12,13 +12,14 @@ import { joinFaults } from "./joinFaults";
  * Find where something that is asked does not hold.
  *
  * It is read at both ends of each part, in the middle and at every step of the pictures between
- * them. A fault reaches from the last reading that holds before it to the first one behind it. What
- * comes and goes between two readings is not seen.
+ * them. Where a time tolerance is stated, narrow each change of verdict to that time.
+ * A fault reaches from the last reading that holds before it to the first one behind it.
+ * What comes and goes between two readings is not seen.
  *
  * Where something is missing the search goes on with the next part, and what was found is
  * kept.
  */
-export function searchFaults({ parts, side, read }: ISearch): IFaults {
+export function searchFaults({ parts, side, read, time }: ISearch): IFaults {
   const faults: IFault[] = [];
   let missing: string | null = null;
   for (const part of parts) {
@@ -32,6 +33,26 @@ export function searchFaults({ parts, side, read }: ISearch): IFaults {
       if (typeof found === "string") {
         missing ??= found;
         break;
+      }
+      const previous: ISampled | undefined = samples.at(-1);
+      if (!still && time !== undefined && previous !== undefined &&
+          (previous.weight > 1) !== (found.weight > 1)) {
+        let left: ISampled = previous;
+        let right: ISampled = found;
+        const between: ISampled[] = [];
+        while (right.second - left.second > time) {
+          const middle: number = (left.second + right.second) / 2;
+          if (middle === left.second || middle === right.second) break;
+          const at: ISampled | string = read(middle, "right");
+          if (typeof at === "string") {
+            missing ??= at;
+            break;
+          }
+          between.push(at);
+          if ((at.weight > 1) === (left.weight > 1)) left = at;
+          else right = at;
+        }
+        samples.push(...between.sort((a, b) => a.second - b.second));
       }
       samples.push(found);
       if (found.rows.length === 0) break;
@@ -79,6 +100,9 @@ interface ISearch {
 
   /** Side from which one second alone is read. */
   readonly side: AutoMovieCompilerSide;
+
+  /** Greatest separation of the readings bracketing a changed verdict, seconds. */
+  readonly time?: number;
 
   /** Read what is asked at a second, or say what is missing. */
   readonly read: (
