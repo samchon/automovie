@@ -80,10 +80,19 @@ describe("AutoMovieArchetypeSock", (): void => {
     }
   });
 
-  it("refuses a turn into the leg that is tighter than its seam", (): void => {
-    // The turn is 5 mm long and high, and its cut line would lie 5 mm inside it.
+  it("trims a turn into the leg that is tighter than its seam without crossing itself", (): void => {
+    // The turn is 5 mm long and high under a 5 mm seam allowance; its cut line trims cleanly
+    // at the intersection of the instep and shin offsets `(0.105, 0.115)`.
     const sock = cut({ ankleHeight: 0.115 });
-    assert.ok(!sock.success);
-    assert.ok(sock.errors.some((error) => error.path.startsWith("$.pieces")), JSON.stringify(sock.errors));
+    assert.ok(sock.success, JSON.stringify(sock));
+    assert.equal(sock.value.outlines.length, 2);
+    for (const outline of sock.value.outlines) assert.ok(outline.cutArea > outline.grossArea);
+    const right = sock.value.outlines.find(({ panel }) => panel === "right")!;
+    assert.ok(
+      right.points.some(
+        (point) => Math.abs(point.x - 0.105) < 1e-12 && Math.abs(point.y - 0.115) < 1e-12,
+      ),
+      JSON.stringify(right.points),
+    );
   });
 });

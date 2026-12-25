@@ -379,8 +379,9 @@ function piece(
         id: "rise",
         from: top("waistIn"),
         allowance: seam,
-        // Each tooth is a corner of both lips.
-        ...(fly && { through: fly.map((_, i) => `fly.${i}`).reverse(), opening: "fly" }),
+        // `sewPanels` marks each fly closure as a vertex on both lips without
+        // splitting the straight run before `fitPanels` solves `turn`.
+        ...(fly && { opening: "fly" }),
       },
       {
         id: "crotch",
