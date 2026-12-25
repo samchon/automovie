@@ -387,6 +387,7 @@ export const storageCases: Readonly<Record<string, IArchetypeCase>> = {
         swing: 110,
         mass: 28,
       }),
+    state: travelEndState("door"),
     promises: [
       RESTING_PROMISE,
       spanPromise("y", "height"),
@@ -415,6 +416,7 @@ export const storageCases: Readonly<Record<string, IArchetypeCase>> = {
         travel: 0.35,
         mass: 24,
       }),
+    state: travelEndState("drawer1"),
     promises: [
       RESTING_PROMISE,
       // Two bays of 0.25 m over legs of 0.2 m.

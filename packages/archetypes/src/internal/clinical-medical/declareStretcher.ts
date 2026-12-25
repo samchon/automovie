@@ -66,6 +66,7 @@ export function declareStretcher(
   const corners = POLES.flatMap((pole) =>
     ENDS.map((end) => ({
       id: `${pole.side}${end.end}Grip` as const,
+      part: `${pole.side}${end.end}Handle`,
       x: scaled(0.5 * pole.sign, width),
       // A grip runs along its pole from this end.
       gripZ:
@@ -137,16 +138,16 @@ export function declareStretcher(
           false,
         );
       }),
-      ...corners.flatMap(({ id, x, footZ }) => [
+      ...corners.flatMap(({ part, x, footZ }) => [
         roundPart<Dimension>(
-          `${id}Grip`,
+          `${part}Grip`,
           scaled(build.grip / 2, poleDiameter),
           scaled(build.gripLength, handleLength),
           colors.grips,
           radius,
         ),
         rodPart<Dimension>(
-          `${id}Foot`,
+          `${part}Foot`,
           scaled(build.foot / 2, poleDiameter),
           { x, y: 0, z: footZ },
           { x, y: poleY, z: footZ },
@@ -161,7 +162,7 @@ export function declareStretcher(
         parts: [
           ...POLES.flatMap(({ side }) => [`${side}Pole`, `${side}Sleeve`]),
           ...ENDS.map(({ end }) => `spreader${end}`),
-          ...corners.map(({ id }) => `${id}Foot`),
+          ...corners.map(({ part }) => `${part}Foot`),
         ],
         depth: radius,
       },
@@ -181,9 +182,9 @@ export function declareStretcher(
           FORWARD,
         ),
       ),
-      ...corners.map(({ id, x, gripZ }) =>
+      ...corners.map(({ part, x, gripZ }) =>
         placeAt<Dimension>(
-          `${id}Grip`,
+          `${part}Grip`,
           { x, y: poleY, z: gripZ },
           undefined,
           FORWARD,
@@ -236,11 +237,11 @@ export function declareStretcher(
       ]),
     },
     sites: touching([
-      ...corners.map(({ id }) => ({
+      ...corners.map(({ id, part }) => ({
         id,
         symmetry: "round" as const,
         at: {
-          part: `${id}Grip`,
+          part: `${part}Grip`,
           align: { y: "center" as const },
           axes: "model" as const,
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },

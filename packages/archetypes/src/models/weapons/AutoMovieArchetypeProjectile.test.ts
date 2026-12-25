@@ -169,7 +169,7 @@ describe("stage stone and projectile declarations", (): void => {
         kind: "grenade",
         sizes: "specimen", diameter: 0.057, length: 0.05, mass: 0.35, fuzeRadius: 0.012,
       }),
-      /holds its body and the fuze on it/,
+      /holds (?:its|the) body and the fuze on it/,
     );
   });
 

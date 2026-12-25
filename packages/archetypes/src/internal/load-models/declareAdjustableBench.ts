@@ -201,17 +201,13 @@ export function declareAdjustableBench(
           ]
         : []),
     ],
-    // The roller's post ends in the roller's axis, and each prop on what it holds up.
-    fits: [
-      ...(held
-        ? [
-            { parts: ["roller-post", "roller"], depth: { operator: "*" as const, left: 0.5, right: rollerDiameter } },
-            { parts: ["foot-front", "roller-post"], depth: thin },
-          ]
-        : []),
-      { parts: ["back-support", "spine", "back-pad"], depth: thin },
-      { parts: ["seat-support", "yoke", "seat-pad"], depth: thin },
-    ],
+    // The roller's post ends in the roller's axis.
+    fits: held
+      ? [
+          { parts: ["roller-post", "roller"], depth: { operator: "*" as const, left: 0.5, right: rollerDiameter } },
+          { parts: ["foot-front", "roller-post"], depth: thin },
+        ]
+      : [],
     connections: [
       {
         parent: { part: null, offset: { y: height, z: { operator: "*", left: -1, right: halfGap } } },

@@ -953,7 +953,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
       FLOOR,
       spans("x", "width", ["bed"]),
       spans("z", "length", ["bed"]),
-      atHeight("bed", dimension("height")),
+      atHeight("top", dimension("height")),
     ],
   },
   "gym-wooden-dummy": {

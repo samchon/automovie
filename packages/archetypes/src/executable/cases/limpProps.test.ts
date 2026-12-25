@@ -58,6 +58,9 @@ interface ILimpProp {
 
   /** The seams of one part alone, where each hangs from its own. */
   heldBy?: Readonly<Record<string, readonly string[]>>;
+
+  /** Rigid parts carried on the sheet. */
+  carries?: readonly string[];
 }
 
 const PROPS: Readonly<Record<string, ILimpProp>> = {
@@ -310,13 +313,20 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
             "rightLoopLower",
             "noseBridge",
           ],
+          ...(kind === "pleatedSurgical"
+            ? {
+                carries: ["pleatLower", "pleatMiddle", "pleatUpper"].flatMap(
+                  (pleat) => [1, 2, 3].map((bar) => `${pleat}-${bar}`),
+                ),
+              }
+            : {}),
         },
       ],
     ),
   ),
 };
 
-for (const [name, { create, parts, along, held, heldBy }] of Object.entries(PROPS))
+for (const [name, { create, parts, along, held, heldBy, carries }] of Object.entries(PROPS))
   test(`${name} hangs limp from its rigid parts only when its cloth is measured`, (): void => {
     const read = (sheet: Sheet) => {
       const publication = requireArchetypeFixture(
@@ -338,7 +348,13 @@ for (const [name, { create, parts, along, held, heldBy }] of Object.entries(PROP
         parts.flatMap((part) =>
           publishedParts({ compiler, publication }, part).map((id) => [
             id,
-            { type: "sheet", ...SHEET, along, held: heldBy?.[part] ?? held },
+            {
+              type: "sheet",
+              ...SHEET,
+              along,
+              held: heldBy?.[part] ?? held,
+              ...(carries === undefined ? {} : { carries }),
+            },
           ]),
         ),
       ),

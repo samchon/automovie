@@ -90,7 +90,7 @@ describe("a way over a model", () => {
       const { links, portals } = graph(bridged(size));
       assert.deepEqual(portals.map(({ spaceId }) => spaceId), ["yard/near", "yard/far"]);
       for (const portal of portals) assert.ok(Math.abs(portal.width - width) < PLACED, String(portal.width));
-      assert.deepEqual(links.map(({ fixtureId }) => fixtureId), ["yard/model/deck", "yard/model/deck"]);
+      assert.deepEqual(links.map(({ fixtureId }) => fixtureId), ["yard/model/top", "yard/model/top"]);
       for (const link of links) assert.ok(Math.abs(link.length - length) < PLACED, String(link.length));
     }
   });

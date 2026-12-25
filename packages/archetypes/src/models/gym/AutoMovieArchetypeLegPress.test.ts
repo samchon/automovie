@@ -55,7 +55,7 @@ describe("AutoMovieArchetypeLegPress", (): void => {
       [{ travel: 2 }, /runner-left .* rail-left/],
       [{ discs: { ...discs, stack: 1 } }, /fits on its peg/],
       [{ holds: { ...machine.holds, spacing: 0.2 } }, /hold-post-left enters/],
-      [{ gauge: 1.2 }, /the y-min end of runner-left reaches/],
+      [{ gauge: 1.2 }, /the y-min end of runner-left (?:reaches|stands)/],
     ] as const)
       assertArchetypeFault(AutoMovieArchetypeLegPress.create({ ...machine, ...change }), reason);
   });

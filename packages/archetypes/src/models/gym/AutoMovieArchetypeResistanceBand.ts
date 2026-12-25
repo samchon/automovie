@@ -153,7 +153,7 @@ export namespace AutoMovieArchetypeResistanceBand {
     strapDiameter?: number;
   }
 
-  /** Reference loop band measurements in metres and kilograms. */
+  /** Reference loop band measurements in metres, kilograms and newtons. */
   export const REFERENCE = {
     length: 1.0414,
     stretch: 1.5,
@@ -161,5 +161,6 @@ export namespace AutoMovieArchetypeResistanceBand {
     thickness: 0.004572,
     opening: 0,
     mass: 0.4,
+    pull: 289,
   } as const;
 }

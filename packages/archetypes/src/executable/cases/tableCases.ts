@@ -76,7 +76,7 @@ function ledges(kind: keyof typeof specimens): IArchetypeCase {
     z: "min" | "max",
   ): ArchetypePoint => ({ parts: ["top"], align: { x, y: "max", z } });
   const edges: readonly [string, ArchetypePoint, ArchetypePoint][] = [
-    ["front", corner("min", "max"), corner("max", "max")],
+    ["face", corner("min", "max"), corner("max", "max")],
     ["back", corner("max", "min"), corner("min", "min")],
     ["left", corner("max", "max"), corner("max", "min")],
     ["right", corner("min", "min"), corner("min", "max")],

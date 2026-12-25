@@ -61,7 +61,7 @@ test("a rope, a strap or a bed is limp only when its matter is measured", (): vo
     "right-strap": ["rightStrapTop", "rightStrapFoot"],
   });
   assert.deepEqual(held(AutoMovieArchetypeTrampoline.create({ ...bed, cloth: CLOTH }, 1)), {
-    bed: ["leftHem", "rightHem", "frontHemEdge", "backHemEdge"],
+    bed: ["leftHemEdge", "rightHemEdge", "frontHemEdge", "backHemEdge"],
   });
   assert.deepEqual(
     new Set(Object.values(held(AutoMovieArchetypeLariat.create({ ...lariat, matter: MATTER }))).flat()),

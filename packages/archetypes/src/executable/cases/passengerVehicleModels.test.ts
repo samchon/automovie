@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { RAIL_PLATFORM_BUILD } from "../../internal/road-vehicle-geometry/RAIL_PLATFORM_BUILD";
 import { TRANSIT_BUS } from "../../internal/road-vehicle-geometry/TRANSIT_BUS";
 import { TRANSIT_BUS_CAB } from "../../internal/road-vehicle-geometry/TRANSIT_BUS_CAB";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
@@ -258,13 +259,13 @@ describe("a rail carriage", (): void => {
     }
   });
 
-  test("weighs its platform as concrete at 2400 kg per cubic metre", (): void => {
+  test("weighs its platform as concrete at its declared density", (): void => {
     const platform = build(
       AutoMovieArchetypeRailCarriage.createPlatform({}),
     );
     near(
       platform.model.properties!.mass,
-      2400 *
+      RAIL_PLATFORM_BUILD.density *
         (11 * AutoMovieArchetypeUnits.FOOT) *
         (75 * AutoMovieArchetypeUnits.FOOT) *
         AutoMovieArchetypeRailCarriage.REFERENCE.floor,

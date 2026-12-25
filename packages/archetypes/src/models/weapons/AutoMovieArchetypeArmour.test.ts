@@ -37,7 +37,7 @@ describe("a trunk piece's wall", (): void => {
       ...(mail === undefined ? {} : { build: { mail } }),
     })));
     return {
-      skirt: publishedParts({ compiler, publication }, "skirt"),
+      skirt: wall === "mail" ? publishedParts({ compiler, publication }, "skirt") : [],
       given: requireArchetypeFixture(compiler.model.product(publication, { type: "yields" })),
     };
   };

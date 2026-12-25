@@ -157,12 +157,23 @@ export function createPrayerMat(
             prayerMat: {
               limits: {
                 ...RITUAL_PROPS_OPTIONS.prayerMat.limits,
-                ...authoredLimits<Dimension>(RITUAL_PROPS_UNITS, {
-                  kneeDistance: "The knee zone lies ahead of the near end.",
-                  palmDistance: "The palm zone lies ahead of the near end.",
-                  foreheadDistance: "The forehead zone lies ahead of the near end.",
-                }),
-                ...authoredLimits<Dimension>(RITUAL_PROPS_UNITS, SPREAD),
+                ...Object.fromEntries(
+                  Object.entries(
+                    authoredLimits<Dimension>(RITUAL_PROPS_UNITS, {
+                      kneeDistance: "The knee zone lies ahead of the near end.",
+                      palmDistance: "The palm zone lies ahead of the near end.",
+                      foreheadDistance: "The forehead zone lies ahead of the near end.",
+                    }),
+                  ).map(([key, limit]) => [key, { ...limit, required: false }]),
+                ),
+                ...Object.fromEntries(
+                  Object.entries(
+                    authoredLimits<Dimension>(RITUAL_PROPS_UNITS, SPREAD),
+                  ).map(([key, limit]) => [
+                    key,
+                    zones.length === 0 ? { ...limit, required: false } : limit,
+                  ]),
+                ),
               },
             },
           },

@@ -41,12 +41,14 @@ export function createScenicBasketArchetype(
   const depth = { dimension: "depth" } as const;
   const height = { dimension: "height" } as const;
   const mass = { dimension: "mass" } as const;
+  const { piece: _piece, ...drawParams } =
+    params.kind === "coilBasket" ? params : { ...params, piece: undefined };
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "scenicContainer",
     name: SCENIC_CONTAINER_NAMES[params.kind],
-    draw: drawScenicContainer(params.kind, params, seed),
+    draw: drawScenicContainer(params.kind, drawParams, seed),
     ...(params.kind === "coilBasket"
       ? declareCoilBasket(
           width,

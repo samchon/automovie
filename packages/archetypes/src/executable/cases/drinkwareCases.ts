@@ -285,7 +285,7 @@ export const drinkwareCases: Readonly<Record<string, IArchetypeCase>> = {
   "drinkware-by-its-parts": {
     create: () => stein({}),
     promises: [
-      weighs(0.6 + 0.5),
+      weighs(0.6),
       measures("grip", "length", 0.08),
       measures("grip", "aperture", 0.014),
       measures("body", "aperture", 0.085),

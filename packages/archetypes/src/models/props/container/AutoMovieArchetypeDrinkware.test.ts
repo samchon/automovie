@@ -65,7 +65,7 @@ test("a bottle edit preserves the carton grips and earlier mouth placement", ():
     const water = requireArchetypeFixture(compiler.model.compile("water"));
     near(water.model.properties!.mass, 0.0225);
     const original = prepare("water", ["body", "mouth"]);
-    const grips = prepare("carton", ["left", "right"]);
+    const grips = prepare("carton", ["leftGrip", "rightGrip"]);
     const prepared = performance.now();
     near(read(original, "mouth").y, 0.997);
     // Half way up the upright wall, which ends at .75 of the body's .1376 m.
@@ -77,7 +77,7 @@ test("a bottle edit preserves the carton grips and earlier mouth placement", ():
     for (let i = 0; i < iterations; i++) {
       const reverse = i % 2 !== 0;
       const [first, second] = grips.batch([
-        site(reverse ? "right" : "left"), site(reverse ? "left" : "right"),
+        site(reverse ? "rightGrip" : "leftGrip"), site(reverse ? "leftGrip" : "rightGrip"),
       ]);
       near(requireArchetypeFixture(first).frame.translation.x, reverse ? 0.72 : 1.28);
       near(requireArchetypeFixture(second).frame.translation.x, reverse ? 1.28 : 0.72);
@@ -90,11 +90,11 @@ test("a bottle edit preserves the carton grips and earlier mouth placement", ():
     assert.ok(!unavailable.success);
     near(requireArchetypeFixture(after).frame.translation.y, 0.852);
     assert.ok(!compiler.add(carton).success);
-    near(read(grips, "left").x, 1.28);
+    near(read(grips, "leftGrip").x, 1.28);
     const editStart = performance.now();
     assert.ok(requireArchetypeFixture(compiler.update(bottle(0.229))));
-    const unchanged = prepare("carton", ["left", "right"]);
-    near(read(unchanged, "right").x, 0.72);
+    const unchanged = prepare("carton", ["leftGrip", "rightGrip"]);
+    near(read(unchanged, "rightGrip").x, 0.72);
     assert.equal(executions.length, initial, "unrelated carton work reran");
     const revised = prepare("water", ["mouth"]);
     near(read(revised, "mouth").y, 1.029);
