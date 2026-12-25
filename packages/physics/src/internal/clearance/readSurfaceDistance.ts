@@ -1,3 +1,5 @@
+import { AutoMovieGeometryTriangleGeometryOperations } from "@automovie/geometry";
+
 import type { IClearanceConvex } from "./IClearanceConvex";
 import type { IClearanceReadout } from "./IClearanceReadout";
 import type { IClearanceSurface } from "./IClearanceSurface";
@@ -62,7 +64,7 @@ export function readSurfaceDistance(
       work,
       out,
     );
-  const { found, point, spot, way } = work;
+  const { found, point, spot, way, weights } = work;
   const { corners } = a;
   const { radius } = corners;
   const spread: number = a.type === "convex" ? a.spread : 0;
@@ -120,9 +122,8 @@ export function readSurfaceDistance(
     if (!witnessed) {
       // No corner of A lies inside B, so `out.normal` still holds the two-sided triangle
       // separation direction from `searchSurface`, whose sign is arbitrary on a closed surface.
-      // Check interior points of a convex solid (centroid and, for a triangle, edge midpoints)
-      // and the cut witness `out.pointB` so `out.normal` always points into B (for `"apart"`)
-      // and `-out.normal` escapes B.
+      // Check genuine A-side interior points (centroid, triangle edge midpoints, and raw A
+      // separation witness) while using `out.pointB` strictly for inward-normal orientation.
       const centreDist: number = centreSigned - radius;
       if (a.type === "convex" && centreDist + spread < out.far) {
         out.far = centreDist + spread;
@@ -163,16 +164,21 @@ export function readSurfaceDistance(
         }
       }
       if (!witnessed) {
+        // Probe the genuine A-side separation point (`rawA = pointA - radius * normal`),
+        // never `pointB`, when testing whether A lies deeper in B.
+        const rawX: number = out.pointA.x - radius * out.normal.x;
+        const rawY: number = out.pointA.y - radius * out.normal.y;
+        const rawZ: number = out.pointA.z - radius * out.normal.z;
         turnDirection(
           places,
           atB,
           -1,
-          out.pointB.x - places[atB]!,
-          out.pointB.y - places[atB + 1]!,
-          out.pointB.z - places[atB + 2]!,
+          rawX - places[atB]!,
+          rawY - places[atB + 1]!,
+          rawZ - places[atB + 2]!,
           point,
         );
-        const hitDist: number = sign * readSurfaceSpot(b, point, work) - radius;
+        const rawDist: number = sign * readSurfaceSpot(b, point, work) - radius;
         turnDirection(
           places,
           atB,
@@ -182,21 +188,130 @@ export function readSurfaceDistance(
           sign * spot[6]!,
           way,
         );
-        const dot: number =
-          out.normal.x * way[0]! +
-          out.normal.y * way[1]! +
-          out.normal.z * way[2]!;
-        if (hitDist + spread < out.far) {
-          out.far = hitDist + spread;
-          point[0] = out.pointB.x;
-          point[1] = out.pointB.y;
-          point[2] = out.pointB.z;
-          writeWitness(point, way, radius, hitDist, out);
-        } else if (dot < 0) {
-          point[0] = out.pointB.x;
-          point[1] = out.pointB.y;
-          point[2] = out.pointB.z;
-          writeWitness(point, way, radius, out.far - spread, out);
+        if (rawDist + spread < out.far) {
+          out.far = rawDist + spread;
+          point[0] = rawX;
+          point[1] = rawY;
+          point[2] = rawZ;
+          writeWitness(point, way, radius, rawDist, out);
+        } else {
+          // Use `out.pointB` strictly for inward-normal orientation on closed-surface cuts.
+          // Never overwrite an A-side witness or lower `out.far` with B's own point.
+          turnDirection(
+            places,
+            atB,
+            -1,
+            out.pointB.x - places[atB]!,
+            out.pointB.y - places[atB + 1]!,
+            out.pointB.z - places[atB + 2]!,
+            point,
+          );
+          readSurfaceSpot(b, point, work);
+          turnDirection(
+            places,
+            atB,
+            1,
+            sign * spot[4]!,
+            sign * spot[5]!,
+            sign * spot[6]!,
+            way,
+          );
+          const dot: number =
+            out.normal.x * way[0]! +
+            out.normal.y * way[1]! +
+            out.normal.z * way[2]!;
+          if (dot < 0) {
+            out.far = rawDist + spread;
+            point[0] = rawX;
+            point[1] = rawY;
+            point[2] = rawZ;
+            writeWitness(point, way, radius, rawDist, out);
+          }
+        }
+        // Refine off-centre triangle through-cuts that miss corners, centroid, and edge midpoints
+        // by projected-gradient stepping strictly inside convex triangle A.
+        if (cut && a.type === "convex" && corners.count === 3) {
+          placePoint(places, atA, corners.vertices, 0, point);
+          const ax0: number = point[0]!;
+          const ay0: number = point[1]!;
+          const az0: number = point[2]!;
+          placePoint(places, atA, corners.vertices, 3, point);
+          const ax1: number = point[0]!;
+          const ay1: number = point[1]!;
+          const az1: number = point[2]!;
+          placePoint(places, atA, corners.vertices, 6, point);
+          const ax2: number = point[0]!;
+          const ay2: number = point[1]!;
+          const az2: number = point[2]!;
+          let sx: number = out.pointA.x - radius * out.normal.x;
+          let sy: number = out.pointA.y - radius * out.normal.y;
+          let sz: number = out.pointA.z - radius * out.normal.z;
+          let wx: number = out.normal.x;
+          let wy: number = out.normal.y;
+          let wz: number = out.normal.z;
+          const stepTolSq: number = edge * edge;
+          let step: number = 2 * corners.reach;
+          for (let iter: number = 0; iter < 8; ++iter) {
+            AutoMovieGeometryTriangleGeometryOperations.closestPointOnTriangle(
+              sx + step * wx,
+              sy + step * wy,
+              sz + step * wz,
+              ax0,
+              ay0,
+              az0,
+              ax1,
+              ay1,
+              az1,
+              ax2,
+              ay2,
+              az2,
+              weights,
+            );
+            const w0: number = weights[0]!;
+            const w1: number = weights[1]!;
+            const w2: number = weights[2]!;
+            const qx: number = w0 * ax0 + w1 * ax1 + w2 * ax2;
+            const qy: number = w0 * ay0 + w1 * ay1 + w2 * ay2;
+            const qz: number = w0 * az0 + w1 * az1 + w2 * az2;
+            const dx: number = qx - sx;
+            const dy: number = qy - sy;
+            const dz: number = qz - sz;
+            const movedSq: number = dx * dx + dy * dy + dz * dz;
+            if (!(movedSq > stepTolSq)) break;
+            turnDirection(
+              places,
+              atB,
+              -1,
+              qx - places[atB]!,
+              qy - places[atB + 1]!,
+              qz - places[atB + 2]!,
+              point,
+            );
+            const probeDist: number = sign * readSurfaceSpot(b, point, work) - radius;
+            if (probeDist + spread < out.far) {
+              out.far = probeDist + spread;
+              turnDirection(
+                places,
+                atB,
+                1,
+                sign * spot[4]!,
+                sign * spot[5]!,
+                sign * spot[6]!,
+                way,
+              );
+              point[0] = qx;
+              point[1] = qy;
+              point[2] = qz;
+              writeWitness(point, way, radius, probeDist, out);
+              sx = qx;
+              sy = qy;
+              sz = qz;
+              wx = way[0]!;
+              wy = way[1]!;
+              wz = way[2]!;
+            }
+            step *= 0.5;
+          }
         }
       }
     }
