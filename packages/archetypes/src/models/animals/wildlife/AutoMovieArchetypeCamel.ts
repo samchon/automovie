@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { CAMEL_COHORTS_MEASURES } from "../../../internal/quadruped-anatomy/CAMEL_COHORTS_MEASURES";
 import { CAMEL_COLORS } from "../../../internal/quadruped-anatomy/CAMEL_COLORS";
 import { CAMEL_CONSTRUCTION } from "../../../internal/quadruped-anatomy/CAMEL_CONSTRUCTION";
 import { CAMEL_HUMPS } from "../../../internal/quadruped-anatomy/CAMEL_HUMPS";
@@ -113,13 +114,6 @@ export namespace AutoMovieArchetypeCamel {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = {
-    cohort: kindsOf<CamelCohortsName>({
-      "mauritanian-adult-female": true,
-      maur1: true,
-      maur2: true,
-      maur3: true,
-      maur4: true,
-      maur5: true,
-    }),
+    cohort: kindsOf<CamelCohortsName>(CAMEL_COHORTS_MEASURES),
   } as const;
 }

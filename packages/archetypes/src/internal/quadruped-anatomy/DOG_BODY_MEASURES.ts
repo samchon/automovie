@@ -1,13 +1,10 @@
-import type { DogCohort } from "./DogCohort";
 import type { IDogBodyMeasures } from "./IDogBodyMeasures";
 
 /**
  * Table 1 cohort means, without the standard deviations being treated as
  * independent trait bands.
  */
-export const DOG_BODY_MEASURES: Readonly<
-  Record<DogCohort, Readonly<IDogBodyMeasures>>
-> = {
+export const DOG_BODY_MEASURES = {
   pet: {
     eyes: 4.45,
     snout: 9.45,
@@ -47,4 +44,4 @@ export const DOG_BODY_MEASURES: Readonly<
     tail: 34.42,
     foreCircumference: 10.13,
   },
-};
+} satisfies Readonly<Record<string, Readonly<IDogBodyMeasures>>>;

@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { DEER_COHORTS_MEASURES } from "../../../internal/quadruped-anatomy/DEER_COHORTS_MEASURES";
 import { DEER_COLORS } from "../../../internal/quadruped-anatomy/DEER_COLORS";
 import { DEER_ANTLERS } from "../../../internal/quadruped-anatomy/DEER_ANTLERS";
 import { DEER_ANTLER_FORM } from "../../../internal/quadruped-anatomy/DEER_ANTLER_FORM";
@@ -143,9 +144,6 @@ export namespace AutoMovieArchetypeDeer {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = {
-    cohort: kindsOf<DeerCohortsName>({
-      "boso-adult-male": true,
-      "boso-adult-female": true,
-    }),
+    cohort: kindsOf<DeerCohortsName>(DEER_COHORTS_MEASURES),
   } as const;
 }

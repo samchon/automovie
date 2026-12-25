@@ -1,3 +1,5 @@
+import type { CAMEL_COHORTS_MEASURES } from "./CAMEL_COHORTS_MEASURES";
+
 /*
  * Whole dromedary reference means from one measured Mauritanian sample.
  *
@@ -9,10 +11,4 @@
  * measured morphotype frequency or continuous population distribution.
  */
 /** The overall point and the five source-defined adult-female morphotypes. */
-export type CamelCohortsName =
-  | "mauritanian-adult-female"
-  | "maur1"
-  | "maur2"
-  | "maur3"
-  | "maur4"
-  | "maur5";
+export type CamelCohortsName = keyof typeof CAMEL_COHORTS_MEASURES;
