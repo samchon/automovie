@@ -2,6 +2,7 @@ import type { IAutoMovieCompilerFilm } from "@automovie/compiler";
 import { AutoMovieGeometryMatrix4 } from "@automovie/geometry";
 import type {
   AutoMovieExportFeature,
+  IAutoMovieCameraProjection,
   IAutoMovieExportError,
   IAutoMovieExportObservation,
   IAutoMovieExportOutcome,
@@ -15,6 +16,7 @@ import { EXPORT_FALLBACKS } from "../admission/EXPORT_FALLBACKS";
 import { exportError } from "../admission/exportError";
 import { reportExportFields } from "../admission/reportExportFields";
 import type { IGltfAsset } from "./IGltfAsset";
+import type { IGltfCamera } from "./IGltfCamera";
 import type { IGltfLight } from "./IGltfLight";
 import { fitsGltfProjection } from "./fitsGltfProjection";
 import { fitsGltfSpot } from "./fitsGltfSpot";
@@ -32,7 +34,9 @@ import { writeGltfPanel } from "./writeGltfPanel";
  * has no punctual form and becomes a glowing panel of its size.
  *
  * A camera or light that no recipient could place is left out and told. A number of a
- * light beyond the range of its field is written at the nearest limit and told.
+ * light beyond the range of its field is written at the nearest limit and told. A
+ * panorama, a shifted frame and the pattern of a light have no glTF form, so the
+ * nearest plain camera or light is written and told.
  *
  * @see https://github.com/KhronosGroup/glTF/tree/f6925ecaa292418b810369de31949e898e81a467/extensions/2.0/Khronos/KHR_lights_punctual
  */
@@ -81,12 +85,20 @@ export function prepareGltfScene(
     if (near <= 0 || near >= far || far === Infinity)
       errors.push(exportError("binding", "camera.clip", camera.id, "Ordered positive finite clip planes",
         "The clip planes do not survive projection precision. The camera is left out.", "Choose distinct representable distances."));
+    const projection: IAutoMovieCameraProjection = camera.projection ?? { type: "perspective" };
     const yfov: number = camera.fovY * Math.PI / 180;
     const radians: number = Math.fround(yfov);
-    if (radians <= 0 || radians >= Math.PI)
+    const ymag: number | null = projection.type === "orthographic" ? projection.height / 2 : null;
+    const xmag: number = (ymag ?? 1) * (aspect ?? 1);
+    if (ymag !== null) {
+      if (before === errors.length && ![ymag, xmag, 1 / ymag, 1 / xmag, 2 / (far - near)].every(positive))
+        errors.push(exportError("binding", "camera.projection", camera.id, "A finite orthographic matrix",
+          "Projection coefficients overflow or collapse. The camera is left out.", "Adjust the height of the picture or the clipping distances."));
+    } else if (radians <= 0 || radians >= Math.PI)
       errors.push(exportError("binding", "camera.fovY", camera.id, "A field of view between zero and pi",
         "The perspective projection degenerates at recipient precision. The camera is left out.", "Choose a representable field of view."));
     if (
+      ymag === null &&
       aspect !== undefined &&
       before === errors.length &&
       !fitsGltfProjection(radians, Math.fround(aspect), near, far)
@@ -109,22 +121,25 @@ export function prepareGltfScene(
       camera: asset.cameras.length,
       matrix,
     });
-    asset.cameras.push({
-      type: "perspective",
-      extras: asset.crop && camera.id === asset.activeCamera
-        ? { crop: asset.crop }
-        : undefined,
-      perspective: {
-        aspectRatio: aspect,
-        yfov,
-        znear: camera.near,
-        zfar: camera.far,
-      },
-    });
+    const extras: IGltfCamera["extras"] = asset.crop && camera.id === asset.activeCamera
+      ? { crop: asset.crop }
+      : undefined;
+    const clip: { znear: number; zfar: number } = { znear: camera.near, zfar: camera.far };
+    asset.cameras.push(ymag === null
+      ? { type: "perspective", extras, perspective: { aspectRatio: aspect, yfov, ...clip } }
+      : { type: "orthographic", extras, orthographic: { xmag, ymag, ...clip } });
+    const lost: string | null = projection.type === "panorama"
+      ? "glTF has no panorama. The camera is written as a perspective one with its field of view."
+      : projection.shiftX || projection.shiftY
+        ? "glTF has no shift of the frame. The camera is written without it."
+        : null;
+    if (lost !== null)
+      errors.push(exportError("binding", "camera.projection", camera.id, "A centred perspective or orthographic projection",
+        lost, "Draw the picture with the renderer, or stage a centred camera for the file."));
     outcomes.push({
       source: ["scene", scene.id, "camera", camera.id],
       feature: "camera",
-      status: "preserved",
+      status: lost === null ? "preserved" : "approximated",
       destination: { file, pointer: `/nodes/${index}` },
       evidence: [
         {
@@ -277,6 +292,11 @@ export function prepareGltfScene(
       }
       spot = { innerConeAngle: inner, outerConeAngle: outer };
     }
+    if (light.type !== "directional")
+      for (const part of ["distribution", "picture"] as const)
+        if (light[part] !== undefined)
+          errors.push(exportError("binding", `light.${part}`, light.id, "A light alike in every direction it reaches",
+            `A punctual light has no ${part}. The light is written without it.`, "Light the recipient's scene with a pattern of its own."));
     const index: number = asset.nodes.length;
     asset.roots.push(index);
     asset.nodes.push({

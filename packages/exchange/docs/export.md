@@ -362,11 +362,11 @@ Declare each material extension supported by the recipient in `target.extensions
 
 ### Cameras and lights
 
-Supply the camera viewport width divided by height as `aspectRatio`. Select the active camera by ID or use the first staged camera. The source camera's vertical `fovY` is in degrees. Exchange converts it to glTF `yfov` in radians. Supply positive near and far distances in metres that remain ordered at float32 precision. The camera and aimed lights look along local −Z.
+Supply the camera viewport width divided by height as `aspectRatio`. Select the active camera by ID or use the first staged camera. The source camera's vertical `fovY` is in degrees. Exchange converts it to glTF `yfov` in radians. Supply positive near and far distances in metres that remain ordered at float32 precision. The camera and aimed lights look along local −Z. A camera whose `projection` is `orthographic` becomes a glTF orthographic camera with half of the picture's `height` as `ymag`. glTF has no shifted frame and no panorama. A shifted camera is written centred, and a panorama as a perspective camera with its `fovY`, each as an approximated `camera` with a finding.
 
 For a scene or shot, specify `crop` as normalized pixel edges `{ left, top, right, bottom }` measured from the top left of the uncropped projection. A nonempty window must lie inside the full frame, or the full picture is written with a finding. A partial crop goes into the camera's `extras.crop` and, for a production, the shot entry in `timeline.json`. Standard glTF viewers still show the full projection. Allow `unsupported` for `crop` only if the recipient can apply that window separately or the uncropped view is acceptable.
 
-Declare `KHR_lights_punctual` on recipients that support it. Directional light intensity uses lux. Point and spot intensity uses candela. Set a positive range in metres or use zero for an unlimited source, which omits the glTF range. Point and spot lights are approximations because near-field and cutoff behavior varies between recipients. A spot's static `coneAngle` is its outer half-angle in degrees. Set `target.spotPenumbra` in (0, 1] to choose the transition fraction. The inner half-angle equals the outer half-angle times `1 - spotPenumbra`. A light whose cone edges collapse in float32 is left out with a finding.
+Declare `KHR_lights_punctual` on recipients that support it. Directional light intensity uses lux. Point and spot intensity uses candela. Set a positive range in metres or use zero for an unlimited source, which omits the glTF range. Point and spot lights are approximations because near-field and cutoff behavior varies between recipients. A spot's static `coneAngle` is its outer half-angle in degrees. Set `target.spotPenumbra` in (0, 1] to choose the transition fraction. The inner half-angle equals the outer half-angle times `1 - spotPenumbra`. A light whose cone edges collapse in float32 is left out with a finding. A `distribution` or a `picture` of a light has no glTF form, so the light is written without it, with a finding.
 
 An area light becomes a flat mesh of its width and height that glows towards its local negative Z axis, with `approximated` loss for `area-light`. Declare `KHR_materials_emissive_strength` to give it the luminance of the source in nits. Without it the product of color and intensity is written up to one. Most recipients draw the panel but light nothing with it. Only one that traces emitters does.
 
@@ -374,7 +374,7 @@ Address camera motion with `["scene", sceneId, "camera", cameraId]` and light mo
 
 | Channel path | Values returned by the clip sampler | Animation error metric |
 | --- | --- | --- |
-| `yfov` | One vertical field of view in radians | `angle-rad` |
+| `yfov` | One vertical field of view in radians for a perspective camera | `angle-rad` |
 | `color` | Three linear RGB components from zero to one | `linear-rgb` |
 | `intensity` | One nonnegative intensity in the source light's units | `illuminance-lux` for directional, `intensity-cd` for point and spot, `scale` for the panel of an area light |
 | `range` | One positive distance in metres for a point or spot with a finite range | `position-m` |

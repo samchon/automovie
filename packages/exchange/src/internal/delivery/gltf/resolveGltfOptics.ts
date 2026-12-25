@@ -21,6 +21,8 @@ export function resolveGltfOptics(
 ): IGltfOptics | undefined {
   const camera: number | undefined = node.camera;
   if (path === "yfov" && camera !== undefined) {
+    const current: IGltfCamera = asset.cameras[camera]!;
+    if (current.type !== "perspective") return undefined;
     return {
       outputs: [
         { address: `/cameras/${camera}/perspective/yfov`, type: "SCALAR" },
@@ -28,7 +30,6 @@ export function resolveGltfOptics(
       metric: "angle-rad",
       width: 1,
       apply: (value: number[]): void => {
-        const current: IGltfCamera = asset.cameras[camera]!;
         asset.cameras[camera] = { ...current, perspective: { ...current.perspective, yfov: value[0]! } };
       },
     };

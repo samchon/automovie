@@ -375,6 +375,52 @@ describe("staged file set", (): void => {
     assert.equal(doc.getRoot().listMeshes().length, 1);
   });
 
+  test("writes an orthographic camera, and the nearest plain form of a shift, a panorama and a patterned light", async (): Promise<void> => {
+    const input: IAutoMovieExportAdmission = capture("gltf", (): void => {}, { row: "first", premultiplied: false }, {
+      request: {
+        required: [], allow: ["camera" as const, "light" as const].map((feature): IAutoMovieExportOptions.IGrant =>
+          ({ feature, source: null, loss: "approximated" })),
+      },
+      stage(scene: IAutoMovieSceneDisplay): void {
+        const camera: IAutoMovieCamera = scene.cameras[0]!;
+        // An orthographic camera does not read its field of view.
+        scene.cameras.push(
+          { ...camera, id: "plan", fovY: Number.MIN_VALUE, projection: { type: "orthographic", height: 4 } },
+          { ...camera, id: "tower", projection: { type: "perspective", shiftY: 0.25 } },
+          { ...camera, id: "centred", projection: { type: "perspective", shiftX: 0, shiftY: 0 } },
+          { ...camera, id: "sphere", projection: { type: "panorama" } },
+          { ...camera, id: "none", projection: { type: "orthographic", height: Number.MIN_VALUE } },
+        );
+        const light: IAutoMovieLight = scene.lights[0]!;
+        if (light.type !== "spot") throw new Error("Expected the spot witness.");
+        light.distribution = { polar: [0, 90], shares: [[1, 0]] };
+        light.picture = { halfAngle: 20, columns: 1, colors: [light.color] };
+      },
+    });
+    const result: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> = await input.prepare(async (): Promise<Uint8Array> => checker());
+    assert.ok(result.success, JSON.stringify(result));
+    assert.deepEqual(findings(result), [
+      ["camera.projection", "tower"], ["camera.projection", "sphere"], ["camera.projection", "none"],
+      ["light.distribution", "key"], ["light.picture", "key"],
+    ]);
+    assert.deepEqual(result.value.report.outcomes
+      .filter(({ feature }: IAutoMovieExportOutcome): boolean => feature === "camera")
+      .map(({ source, status }: IAutoMovieExportOutcome): unknown[] => [source.at(-1), status]), [
+      ["wide", "preserved"], ["plan", "preserved"], ["tower", "approximated"], ["centred", "preserved"], ["sphere", "approximated"],
+    ]);
+    const output: ReturnType<typeof result.value.write> = result.value.write();
+    assert.ok(output.success);
+    await checkGltfFiles(output.value.files);
+    const { cameras }: { cameras: { type: string }[] } =
+      JSON.parse(new TextDecoder().decode(output.value.files[0]!.bytes));
+    const plain: object = {
+      type: "perspective", perspective: { aspectRatio: 2, yfov: Math.PI / 2, znear: 0.1, zfar: 100 },
+    };
+    assert.deepEqual(cameras, [
+      plain, { type: "orthographic", orthographic: { xmag: 4, ymag: 2, znear: 0.1, zfar: 100 } }, plain, plain, plain,
+    ]);
+  });
+
   test("tells collapsed frames and finite ranges that would become unlimited", async (): Promise<void> => {
     const calls: string[] = [];
     const input: IAutoMovieExportAdmission = capture("gltf", (): void => { calls.push("release"); },
