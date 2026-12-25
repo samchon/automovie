@@ -9,7 +9,10 @@ import type {
 import * as THREE from "three";
 
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
+import { buildSceneModel } from "../scene-assembly/buildSceneModel";
 import { createModel } from "../test/engine/createModel";
+import { createSkinnedTubeModel } from "../test/render/createSkinnedTubeModel";
+import { foldStagedTube } from "../test/render/foldStagedTube";
 import { vertexColourMesh } from "../test/render/vertexColourMesh";
 import { vertexColourModel } from "../test/render/vertexColourModel";
 import type { IRigidPrototype } from "./IRigidPrototype";
@@ -166,5 +169,73 @@ describe("preparePopulationRepresentation", (): void => {
     assert.deepEqual(built.errors.map((error): string => error.path), ["$input.population.prototypes[1].lod[1].runtimeModel"]);
     assert.equal(disposals, 0);
     assert.deepEqual([...prepared.entries()], [[model, shared]]);
+  });
+
+  test("bakes cycles from a loaded model object with the same rows and matrices as a built model and leaves it at rest", (): void => {
+    const tube: IAutoMovieModel = { ...createSkinnedTubeModel(), id: runtimeModel };
+    const loaded: IAutoMovieRenderModelObject = buildSceneModel(tube);
+    loaded.object.updateMatrixWorld(true);
+    const restPos: number[] = loaded.object.position.toArray();
+    const restQuat: number[] = loaded.object.quaternion.toArray();
+    const restBones: Map<string, [number[], number[]]> = new Map(
+      [...loaded.bones.entries()].map(([id, bone]): [string, [number[], number[]]] => [
+        id,
+        [bone.position.toArray(), bone.quaternion.toArray()],
+      ]),
+    );
+    const { staged, motion } = foldStagedTube();
+    const cycles = new Map([
+      [runtimeModel, [{ ...motion, name: "fold", shown: staged, samples: 4 }]],
+    ]);
+    const fromBuilt = preparePopulationRepresentation(
+      { population, models: new Map([[runtimeModel, tube]]), cycles },
+      base,
+      0,
+      new Map(),
+    );
+    const fromLoaded = preparePopulationRepresentation(
+      {
+        population,
+        models: new Map([[runtimeModel, tube]]),
+        prototypeObjects: new Map([[runtimeModel, loaded]]),
+        cycles,
+      },
+      base,
+      0,
+      new Map(),
+    );
+    assert.ok(fromBuilt.success);
+    assert.ok(fromLoaded.success);
+    const builtTier: IFormationTierRepresentation = fromBuilt.value.get("full")!;
+    const loadedTier: IFormationTierRepresentation = fromLoaded.value.get("full")!;
+    try {
+      assert.ok(builtTier.cycle !== null && loadedTier.cycle !== null);
+      assert.deepEqual(loadedTier.cycle.names, builtTier.cycle.names);
+      assert.equal(
+        loadedTier.cycle.fallback.matrices.length,
+        builtTier.cycle.fallback.matrices.length,
+      );
+      for (let i: number = 0; i < builtTier.cycle.fallback.matrices.length; ++i)
+        assert.ok(
+          Math.abs(
+            loadedTier.cycle.fallback.matrices[i]! -
+              builtTier.cycle.fallback.matrices[i]!,
+          ) <= 1e-5,
+        );
+      assert.deepEqual(loaded.object.position.toArray(), restPos);
+      assert.deepEqual(loaded.object.quaternion.toArray(), restQuat);
+      for (const [id, [pos, quat]] of restBones) {
+        const bone: THREE.Object3D = loaded.bones.get(id)!;
+        assert.deepEqual(bone.position.toArray(), pos);
+        assert.deepEqual(bone.quaternion.toArray(), quat);
+      }
+    } finally {
+      for (const tier of [builtTier, loadedTier]) {
+        tier.geometry.dispose();
+        for (const material of tier.materials) material.dispose();
+        for (const { texture } of tier.cycle?.takes.values() ?? []) texture.dispose();
+        tier.shadows?.dispose();
+      }
+    }
   });
 });
