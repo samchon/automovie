@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
-import { prepareStationery, stationerySite } from "../../../internal/test/archetypes/prepareStationery";
+import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
+import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
 import { AutoMovieArchetypeTablet } from "./AutoMovieArchetypeTablet";
 
 /** Apple's 10th-generation iPad (support.apple.com 111840): 179.5 by 248.6 by 7 mm, 477 g with Wi-Fi and 481 g cellular. */

@@ -6,7 +6,8 @@ import { AutoMovieArchetypeHat } from "../../models/props/equipment/AutoMovieArc
 import { AutoMovieArchetypeWatch } from "../../models/props/instrument/AutoMovieArchetypeWatch";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { archetypeRange } from "../test/archetypes/archetypeRange";
-import { prepareStationery, stationerySite } from "../test/archetypes/prepareStationery";
+import { prepareStationery } from "../test/archetypes/prepareStationery";
+import { stationerySite } from "../test/archetypes/stationerySite";
 import { WORN_PROP_DRAW_BANDS } from "./WORN_PROP_DRAW_BANDS";
 
 test("uses the dial length along the strap and the crown interior for seating", () => {

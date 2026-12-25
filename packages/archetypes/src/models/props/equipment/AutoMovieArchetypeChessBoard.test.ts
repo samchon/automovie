@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { TABLETOP_INPUTS } from "../../../executable/cases/internal/TABLETOP_INPUTS";
-import { prepareStationery, stationerySite } from "../../../internal/test/archetypes/prepareStationery";
+import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
+import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { markCentre } from "../../../internal/test/archetypes/markCentre";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";

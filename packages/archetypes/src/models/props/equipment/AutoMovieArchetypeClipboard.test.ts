@@ -1,4 +1,5 @@
-import { prepareStationery, stationerySite } from "../../../internal/test/archetypes/prepareStationery";
+import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
+import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 

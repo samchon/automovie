@@ -11,10 +11,8 @@ import { inspectArchetypeKindFaults } from "../../../executable/cases/internal/i
 import { inspectArchetypeKindSelection } from "../../../executable/cases/internal/inspectArchetypeKindSelection";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
-import {
-  prepareStationery,
-  stationerySite,
-} from "../../../internal/test/archetypes/prepareStationery";
+import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
+import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
 import { AutoMovieArchetypeFireTorch } from "../equipment/AutoMovieArchetypeFireTorch";
 import { AutoMovieArchetypeLantern } from "../equipment/AutoMovieArchetypeLantern";
 import { AutoMovieArchetypeCandle } from "./AutoMovieArchetypeCandle";

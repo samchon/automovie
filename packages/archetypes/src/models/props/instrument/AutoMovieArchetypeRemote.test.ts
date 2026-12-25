@@ -6,7 +6,8 @@ import { describe, test } from "vitest";
 
 
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
-import { prepareStationery, stationerySite } from "../../../internal/test/archetypes/prepareStationery";
+import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
+import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
 import { AutoMovieArchetypeRemote } from "./AutoMovieArchetypeRemote";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 

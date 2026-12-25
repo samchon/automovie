@@ -11,10 +11,8 @@ import { requireArchetypeFixture } from "../../../internal/test/archetypes/requi
 import { OWN_LONG_TOOL_INPUTS } from "../../../executable/cases/internal/OWN_LONG_TOOL_INPUTS";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
-import {
-  prepareStationery,
-  stationerySite,
-} from "../../../internal/test/archetypes/prepareStationery";
+import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
+import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
 import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
 import { AutoMovieArchetypeRake } from "./AutoMovieArchetypeRake";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";

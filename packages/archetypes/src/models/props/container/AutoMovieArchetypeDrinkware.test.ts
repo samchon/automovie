@@ -14,10 +14,8 @@ import { impactBottle } from "../../../executable/cases/internal/impactBottle";
 import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
-import {
-  prepareStationery,
-  stationerySite,
-} from "../../../internal/test/archetypes/prepareStationery";
+import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
+import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
 import { AutoMovieArchetypeBox } from "./AutoMovieArchetypeBox";
 import { AutoMovieArchetypeDrinkware } from "./AutoMovieArchetypeDrinkware";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";

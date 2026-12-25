@@ -7,7 +7,7 @@ import { requireArchetypeFixture } from "../../../internal/test/archetypes/requi
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { stationerySite } from "../../../internal/test/archetypes/prepareStationery";
+import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
 import { AutoMovieArchetypeLugWrench } from "./AutoMovieArchetypeLugWrench";
 import { AutoMovieArchetypeServiceJack } from "./AutoMovieArchetypeServiceJack";
 import { AutoMovieArchetypeServiceWheel } from "./AutoMovieArchetypeServiceWheel";
