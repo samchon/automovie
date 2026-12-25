@@ -129,9 +129,12 @@ export namespace runStagedCasesBucket {
    * (or all variable cases when `MOTION_CASE_PEOPLE=all`) sweep {@link UNLIKE_PEOPLE}; all
    * other variable cases play once on the canonical representative (`UNLIKE_PEOPLE[0]`).
    */
-  export function peopleFor(one: IStagedCase): readonly IStagedCase.PersonName[] {
+  export function peopleFor(
+    one: IStagedCase,
+    sweepAllPeople: boolean = process.env.MOTION_CASE_PEOPLE === "all",
+  ): readonly IStagedCase.PersonName[] {
     if (one.invariant === true) return [UNLIKE_PEOPLE[UNLIKE_PEOPLE.length - 1]!];
-    if (process.env.MOTION_CASE_PEOPLE === "all" || CROSS_PROPORTION_CASES.has(one.name)) return UNLIKE_PEOPLE;
+    if (sweepAllPeople || CROSS_PROPORTION_CASES.has(one.name)) return UNLIKE_PEOPLE;
     return [UNLIKE_PEOPLE[0]!];
   }
 

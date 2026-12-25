@@ -16,7 +16,6 @@ import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { worldAt } from "../../../internal/test/staging/worldAt";
-import { betweenSkill } from "../../../internal/variation/betweenSkill";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionVariation } from "../../../primitives/variation/AutoMovieMotionVariation";
@@ -26,28 +25,15 @@ import { variationCases } from "./variationCases";
 /** What a staging may be off, metres and seconds. */
 const TOLERANCE = 0.001;
 
-const { CROWD } = variationCases;
-const REPEATS: readonly number[] = [0, 1, 2, 3, 4, 5];
+const { CROWD, SKILL_LEVELS: SKILLS, STAND_SWAYS: SWAYS, PALM_SCHEDULE } = variationCases;
+const { habit: HABIT, count: COUNT, first: FIRST, each: EACH } = PALM_SCHEDULE;
+const REPEATS: readonly number[] = Array.from({ length: COUNT }, (_, index) => index);
 
 /** Reachable mark for the lightweight articulated arm rig, metres. */
 const MARK: IAutoMovieVector3 = { x: 0, y: 0.85, z: 0.65 };
 
 /** Resting return point between repeated shows, metres. */
 const REST: IAutoMovieVector3 = { x: 0, y: 0.7, z: 0.55 };
-
-const NOVICE = { place: 0.02, time: 0.05 } as const;
-const ELITE = { place: 0.008, time: 0.02 } as const;
-const SKILLS = {
-  novice: NOVICE,
-  practised: betweenSkill(NOVICE, ELITE, 0.5),
-  elite: ELITE,
-  steady: { place: 0, time: 0 },
-} as const;
-const SWAYS = { novice: 0.0096, elite: 0.006 } as const;
-
-const HABIT: number = 0.5;
-const FIRST: number = 0.9;
-const EACH: number = 0.8;
 
 useStageCompiler();
 
@@ -63,7 +49,10 @@ describe("Levels of one act", (): void => {
 
   test("the same seed misses the same way at every level, by as much as its set says", (): void => {
     // 20, 14 and 8 mm.
-    for (const [level, times] of [[novice, 2.5], [practised, 1.75]] as const)
+    for (const [level, times] of [
+      [novice, SKILLS.novice.place / SKILLS.elite.place],
+      [practised, SKILLS.practised.place / SKILLS.elite.place],
+    ] as const)
       for (const index of REPEATS) {
         const [far, near] = [missedBy(level, index), missedBy(elite, index)];
         for (const axis of ["x", "y", "z"] as const) assert.ok(Math.abs(far[axis] - times * near[axis]) < (1 + times) * TOLERANCE, `${axis} of ${index}: ${far[axis]} and ${near[axis]}`);
@@ -72,7 +61,10 @@ describe("Levels of one act", (): void => {
 
   test("the same holds for the moments", (): void => {
     // 50, 35 and 20 ms.
-    for (const [level, times] of [[novice, 2.5], [practised, 1.75]] as const)
+    for (const [level, times] of [
+      [novice, SKILLS.novice.time / SKILLS.elite.time],
+      [practised, SKILLS.practised.time / SKILLS.elite.time],
+    ] as const)
       for (const index of REPEATS) assert.ok(Math.abs(lateBy(level, index) - times * lateBy(elite, index)) < (1 + times) * TOLERANCE, `${index}`);
   });
 
@@ -95,7 +87,7 @@ test("nobody in a crowd raises the hand together with another one", (): void => 
     bodies: CROWD.map((id, index) => placeReacher({ id, length: 0.5, at: { x: 1.4 * index, y: 0, z: 0 } })),
     statements: CROWD.flatMap((person, index): readonly IAutoMovieStagingStatement[] => {
       const moments = AutoMovieMotionVariation.offMoment({
-        id: `raised ${person}`, location: here(), planned: at(STAGE_START.id, 0.9), by: ELITE.time, habit: HABIT, key: "raised", cut: 2,
+        id: `raised ${person}`, location: here(), planned: at(STAGE_START.id, 0.9), by: SKILLS.elite.time, habit: HABIT, key: "raised", cut: 2,
       });
       return [
         ...moments,
@@ -115,9 +107,15 @@ test("a novice sways as much more than an elite as was measured", (): void => {
   const [novice, elite] = (["novice", "elite"] as const).map(playStandLevel) as [IPlayedActs, IPlayedActs];
   const gone = (acts: IPlayedActs, second: number) => acts.frame("a", null, second).position;
   const [far, near] = [gone(novice, 0), gone(elite, 0)];
+  const ratio: number = SWAYS.novice / SWAYS.elite;
+  const peak: Record<"x" | "z", number> = { x: 0, z: 0 };
   for (let second: number = 1; second < 8; second += 0.5)
-    for (const axis of ["x", "z"] as const)
-      assert.ok(Math.abs(gone(novice, second)[axis] - far[axis] - (4.8 / 3) * (gone(elite, second)[axis] - near[axis])) < 2.6 * TOLERANCE, `${axis} at ${second}`);
+    for (const axis of ["x", "z"] as const) {
+      const eliteShift: number = gone(elite, second)[axis] - near[axis];
+      peak[axis] = Math.max(peak[axis], Math.abs(eliteShift));
+      assert.ok(Math.abs(gone(novice, second)[axis] - far[axis] - ratio * eliteShift) < 2.6 * TOLERANCE, `${axis} at ${second}`);
+    }
+  assert.ok(peak.x > TOLERANCE && peak.z > TOLERANCE, `expected nonzero elite sway, got x=${peak.x}, z=${peak.z}`);
 });
 
 function playPalmLevel(level: keyof typeof SKILLS): IPlayedActs {

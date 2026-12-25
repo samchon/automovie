@@ -292,7 +292,7 @@ describe("Staged harness performance and count guards", (): void => {
     const variablePair: IStagedCase = all.find((one) => one.name === "exchange-handshake-alike")!;
     assert.notEqual(variablePair.invariant, true);
 
-    const runCases = (cases: readonly IStagedCase[]) => {
+    const runCases = (cases: readonly IStagedCase[], sweepAllPeople: boolean = false) => {
       const staged: Map<string, IStagedCase.IStage> = new Map();
       let builds: number = 0;
       let plays: number = 0;
@@ -309,7 +309,11 @@ describe("Staged harness performance and count guards", (): void => {
       return withStageCompiler(fakeCompiler, () => {
         for (const one of cases) assert.equal(statesOutcome(stageOf(one, UNLIKE_PEOPLE[0]!).statements), true);
         for (const one of cases) {
-          const selected = runStagedCasesBucket.selectStages(one, stageOf);
+          const selected = runStagedCasesBucket.selectStages(
+            one,
+            stageOf,
+            runStagedCasesBucket.peopleFor(one, sweepAllPeople),
+          );
           plays += selected.length;
           representatives.push(selected.map(([person]) => person));
         }
@@ -317,28 +321,37 @@ describe("Staged harness performance and count guards", (): void => {
       });
     };
 
-    const invariantResult = runCases(invariantPairs);
+    const invariantResult = runCases(invariantPairs, false);
     assert.equal(invariantResult.builds, 5);
     assert.equal(productCalls, 10);
     assert.equal(invariantResult.plays, 5);
     for (const reps of invariantResult.representatives) {
       assert.deepEqual(reps, [UNLIKE_PEOPLE[UNLIKE_PEOPLE.length - 1]!]);
     }
+    // Invariant cases stay single-play even when full people sweeping is enabled.
+    const invariantSweepResult = runCases(invariantPairs, true);
+    assert.equal(invariantSweepResult.builds, 5);
+    assert.equal(invariantSweepResult.plays, 5);
 
     productCalls = 0;
-    const variableResult = runCases([variablePair]);
+    const variableResult = runCases([variablePair], false);
     assert.equal(variableResult.builds, 3);
     assert.equal(productCalls, 6);
     assert.equal(variableResult.plays, 3);
     assert.deepEqual(variableResult.representatives, [[...UNLIKE_PEOPLE]]);
 
-    // Non-cross-proportion variable cases play once on the canonical person instead of sweeping all unlike people.
+    // Non-cross-proportion variable cases play once on the canonical person by default and sweep all unlike people when enabled.
     const standardCase: IStagedCase = all.find((one) => one.invariant !== true && !runStagedCasesBucket.CROSS_PROPORTION_CASES.has(one.name))!;
     assert.ok(standardCase !== undefined, "expected a standard non-cross-proportion exchange case");
-    const standardResult = runCases([standardCase]);
+    const standardResult = runCases([standardCase], false);
     assert.equal(standardResult.builds, 1);
     assert.equal(standardResult.plays, 1);
     assert.deepEqual(standardResult.representatives, [[UNLIKE_PEOPLE[0]!]]);
+
+    const standardSweepResult = runCases([standardCase], true);
+    assert.equal(standardSweepResult.builds, UNLIKE_PEOPLE.length);
+    assert.equal(standardSweepResult.plays, UNLIKE_PEOPLE.length);
+    assert.deepEqual(standardSweepResult.representatives, [[...UNLIKE_PEOPLE]]);
 
     // Default unit bucket selection takes one representative per family plus any cross-proportion cases; playAll takes every case.
     const unitPicked = runStagedCasesBucket.selectBucketCases([["exchange", all]], false);

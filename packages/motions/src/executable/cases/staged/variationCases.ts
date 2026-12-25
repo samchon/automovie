@@ -172,4 +172,13 @@ export namespace variationCases {
 
   /** Who waves. */
   export const CROWD = ["a", "b", "c", "d"] as const;
+
+  /** Shared skill levels used by the variation cases. */
+  export const SKILL_LEVELS = SKILLS;
+
+  /** Shared postural sway amplitudes used by the standing variation cases. */
+  export const STAND_SWAYS = SWAYS;
+
+  /** Shared habit share and repeat timing of the palm variation cases. */
+  export const PALM_SCHEDULE = { habit: HABIT, count: COUNT, first: FIRST, each: EACH } as const;
 }
