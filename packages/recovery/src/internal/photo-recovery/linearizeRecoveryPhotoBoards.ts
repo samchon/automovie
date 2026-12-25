@@ -12,6 +12,9 @@ import { projectRecoveryBoardCorner } from "./projectRecoveryBoardCorner";
  * c² log(1 + ‖r‖²/c²) / 2, with the first-order correction applied to
  * residual and derivative alike. Preserve the same support for every retry.
  * https://github.com/ceres-solver/ceres-solver/blob/70d6efc7c7562865e8939afae5ef15846369b6b1/internal/ceres/corrector.cc
+ *
+ * @reference [Ceres Solver](https://github.com/ceres-solver/ceres-solver): the
+ * correction of a robust loss
  */
 export function linearizeRecoveryPhotoBoards(
   trial: IRecoveryPhotoBoardTrial,

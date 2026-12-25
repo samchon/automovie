@@ -12,6 +12,9 @@ import type { IRecoveryPhotoRow } from "./IRecoveryPhotoRow";
  * Apply the truncated singular expansion of LAPACK DGELSS to normalized
  * columns. Keep original units on return. Zero columns remain inactive.
  * https://netlib.org/lapack/double/dgelss.f
+ *
+ * @reference [LAPACK](https://github.com/Reference-LAPACK/lapack): the least squares by
+ * singular values
  */
 export function solveRecoveryPhotoFace(
   rows: readonly IRecoveryPhotoRow[],

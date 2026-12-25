@@ -21,6 +21,9 @@ import type { IRecoveryTangentEnd } from "./IRecoveryTangentEnd";
  * and the Cholesky factor of the Bernstein Gram matrix turns the integral of its
  * square into a sum of squares of its coefficients.
  *
+ * @reference [Graphics Gems](https://github.com/erich666/GraphicsGems): the fit of two
+ * handles along fixed tangents
+ * @reference [LAPACK](https://github.com/Reference-LAPACK/lapack): the number of sweeps
  * @param ends The source position and unit tangent at the start and at the end.
  * @returns The piece, or null when the interval does not determine it or a
  *   tangent would run backwards.

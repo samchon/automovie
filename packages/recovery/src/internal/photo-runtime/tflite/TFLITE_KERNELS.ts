@@ -14,6 +14,9 @@ import type { ITfliteStep } from "./ITfliteStep";
  * the place inside the image, so only the unpooling here can read the places
  * that the pooling here found. The CPU backend keeps the first of equal maxima
  * in row order as MediaPipe's own kernel does, and WebGL may keep the last.
+ *
+ * @reference [MediaPipe](https://github.com/google-ai-edge/mediapipe): its three custom
+ * operators
  */
 export const TFLITE_KERNELS: Readonly<Record<string, (
   step: ITfliteStep,

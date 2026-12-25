@@ -8,6 +8,9 @@ import type { IFaceDesign } from "./IFaceDesign";
  * The modifiers are the CC0 signed pairs in MPFB2 d9648f3 targets/target.json.
  * Two of the measured chords only condition the correction: mirrored ends share
  * a depth, so projection does not shorten them.
+ *
+ * @reference [MPFB2](https://github.com/makehumancommunity/mpfb2): the signed pairs of
+ * its face targets
  */
 export const HM08_FACE_DESIGN: IFaceDesign = {
   seed: "face-v1",

@@ -27,6 +27,8 @@ const UNKNOWN: IRecoverySettingRule = { above: 0, assumed: null };
  * Unit normalization preserves nuisance spans. The target keeps its
  * physical scale. Numerical rank alone cannot establish a measurement.
  *
+ * @reference [LAPACK](https://github.com/Reference-LAPACK/lapack): the residual off the
+ * resolved subspace
  * @param design Finite, frozen, weighted rows for one target change.
  * @param radii Positive maximum absolute nuisance changes in the local
  *   physical coordinate chart. Use null for an unknown range and positive

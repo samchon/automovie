@@ -44,6 +44,8 @@ import { fitRecoveryTangentPiece } from "./fitRecoveryTangentPiece";
  * interpolant is added to the bound; the result then states no proven bound.
  * Topology and likeness are not judged.
  *
+ * @reference [Graphics Gems](https://github.com/erich666/GraphicsGems): the fit of
+ * tangents and its subdivision
  * @param curve The piecewise planar source.
  * @param given The tolerance in millimetres and the piece, depth and query
  *   budgets. One without a meaning is assumed and named in the diagnostics.

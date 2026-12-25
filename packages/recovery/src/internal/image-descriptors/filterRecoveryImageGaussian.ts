@@ -6,6 +6,8 @@
  * documents. A first derivative uses the Gaussian's own derivative, not a
  * finite difference of a blur.
  *
+ * @reference [SciPy](https://github.com/scipy/scipy): the width and the edges of its
+ * filter
  * @param source The raster; it is only read.
  * @param width The raster's width in pixels.
  * @param height The raster's height in pixels.

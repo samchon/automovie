@@ -5,6 +5,9 @@ import type { IFaceSiteTable } from "../photo-runtime/face-fit/IFaceSiteTable";
  *
  * The numbers count the vertices of MakeHuman's base mesh, and each side holds the mirror vertices
  * of the other. No HD triangle indices are involved.
+ *
+ * @reference [MakeHuman](https://github.com/makehumancommunity/makehuman): the vertices
+ * of its base mesh
  */
 export const HM08_FACE_SITES: IFaceSiteTable = {
   outerLeft: [6807],

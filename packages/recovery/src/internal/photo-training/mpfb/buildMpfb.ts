@@ -12,6 +12,10 @@ import { readMpfbGeometry } from "./readMpfbGeometry";
  * MPFB2's CC0 macro.json supplies the knots. The tensor product is also
  * described by Anny's phenotype_blendshape_weights (naver/anny, 8f35dc2d).
  * Only the varying axes and the fixed factors of the design contribute. No Blender objects are constructed.
+ *
+ * @reference [MPFB2](https://github.com/makehumancommunity/mpfb2): the knots of its
+ * macro targets and the rounding and the cutoff of weights
+ * @reference [Anny](https://github.com/naver/anny): the product of the axes' weights
  */
 export async function buildMpfb(
   obj: string,

@@ -23,6 +23,8 @@ import type { ILandmarkWeightNormalizationResult } from "./ILandmarkWeightNormal
  *
  * Keep unweighted reprojection reporting in `AutoMovieRecoveryHumanPhoto.project`
  * separate from these fitting weights.
+ *
+ * @reference [GNM](https://github.com/google/GNM): the weights of landmarks
  */
 export function normalizeRecoveryLandmarkWeights(
   input: ILandmarkWeightNormalizationInput,

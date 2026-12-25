@@ -109,6 +109,8 @@ export function factorPhotoFit(
  * Passes of the singular value decomposition, `NSWEEP` of LAPACK's `dgesvj`.
  *
  * https://github.com/Reference-LAPACK/lapack/blob/5337c64e638212e4277ce2a7be83104e82d22e9c/SRC/dgesvj.f
+ *
+ * @reference [LAPACK](https://github.com/Reference-LAPACK/lapack): the number of sweeps
  */
 const SWEEPS: number = 30;
 

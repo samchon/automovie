@@ -312,6 +312,9 @@ function fit(
  * following Schneider's tangent-constrained adaptive fit. The local weighted
  * solve and the Bernstein chord estimate govern this implementation.
  * https://github.com/erich666/GraphicsGems/blob/master/gems/FitCurves.c
+ *
+ * @reference [Graphics Gems](https://github.com/erich666/GraphicsGems): the fit of two
+ * handles along fixed tangents
  */
 function solve(
   p: AutoMovieVector3Tuple[],

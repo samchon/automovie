@@ -15,6 +15,9 @@ import { undecidedRecoveryFinding } from "../operation-results/undecidedRecovery
  * Match two admitted descriptor populations by unique reciprocal nearest
  * choices and a strict first-to-second distance ratio. Both populations must
  * come from one extractor, because distances between two methods mean nothing.
+ *
+ * @reference [FLANN](https://github.com/flann-lib/flann): the sum left early, four
+ * channels at a time
  */
 export function matchRecoveryImageFeatures(
   one: Pick<IAutoMovieRecoveryImageFeaturesExtraction.IResult, "extractor" | "points">,

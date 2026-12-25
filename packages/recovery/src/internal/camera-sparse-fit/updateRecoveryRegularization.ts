@@ -10,6 +10,8 @@ import type { IAutoMovieRecoveryRegularizationUpdate } from "@automovie/interfac
  * diagonal clamps and rejected-step rules are absent, so the rule alone
  * carries no Levenberg-Marquardt or constrained convergence theorem.
  *
+ * @reference [Ceres Solver](https://github.com/ceres-solver/ceres-solver): the radius
+ * after an accepted step
  * @param damping The previous damping.
  * @param actualDecrease The step's computed objective decrease.
  * @param predictedDecrease The undamped model's predicted decrease, or `null`

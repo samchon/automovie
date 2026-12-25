@@ -19,6 +19,9 @@ import type { IRecoveryLeastSquaresStep } from "./IRecoveryLeastSquaresStep";
  * tried on it.
  *
  * https://github.com/ceres-solver/ceres-solver/blob/70d6efc7c7562865e8939afae5ef15846369b6b1/internal/ceres/levenberg_marquardt_strategy.cc
+ *
+ * @reference [Ceres Solver](https://github.com/ceres-solver/ceres-solver): the damping
+ * of its trust region
  */
 export function refineRecoveryLeastSquares<
   State,

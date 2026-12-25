@@ -12,6 +12,8 @@ import type { IPhotoEngineFile } from "../../../photo/runtime/structures/IPhotoE
  * manifest names without a pinned file, or a pinned file it does not name,
  * refuses the graph.
  *
+ * @reference [TensorFlow.js](https://github.com/tensorflow/tfjs): the fields of a model
+ * file
  * @param files The verified files, in any order.
  * @returns The artifacts, ready for `io.fromMemory`.
  * @throws {Error} When the topology is absent, doubled or no JSON object, or

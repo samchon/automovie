@@ -13,7 +13,11 @@ import { RECOVERY_LEAST_SQUARES_RULES } from "./RECOVERY_LEAST_SQUARES_RULES";
 import { factorRecoveryDesignStep } from "./factorRecoveryDesignStep";
 import { refineRecoveryWithinLimits } from "./refineRecoveryWithinLimits";
 
-/** Refine a caller's own state by its residuals and limits. */
+/**
+ * Refine a caller's own state by its residuals and limits.
+ *
+ * @reference [LAPACK](https://github.com/Reference-LAPACK/lapack): the number of sweeps
+ */
 export function refineRecoveryLimitedState<State>(
   problem: IAutoMovieRecoveryLimitedProblem<State>,
   indifference: number,

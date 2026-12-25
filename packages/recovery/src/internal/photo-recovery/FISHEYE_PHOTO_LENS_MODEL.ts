@@ -8,6 +8,8 @@ import type { IRecoveryPhotoLensModel } from "./IRecoveryPhotoLensModel";
  * t (1 + k1 t^2 + k2 t^4 + k3 t^6 + k4 t^8), where a pinhole has tan t.
  *
  * https://github.com/colmap/colmap/blob/f2b7f77805e3ee0300501219d9593636e23e2d26/src/colmap/sensor/models.h
+ *
+ * @reference [COLMAP](https://github.com/colmap/colmap): the fisheye lens
  */
 export const FISHEYE_PHOTO_LENS_MODEL: IRecoveryPhotoLensModel = {
   coefficients: ["k1", "k2", "k3", "k4"],
