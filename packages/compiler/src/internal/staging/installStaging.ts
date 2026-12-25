@@ -17,6 +17,7 @@ import { locateCompilation } from "../motion-archive/locateCompilation";
 import { readJoin } from "../motion-archive/readJoin";
 import { recordCompilation } from "../motion-archive/recordCompilation";
 import { tellBeside } from "../motion-archive/tellBeside";
+import { isWornBy } from "../rig-reading/isWornBy";
 import type { IServiceHost } from "../session/IServiceHost";
 import type { ISkinInput } from "../staging-skins/ISkinInput";
 import { recordSkins } from "../staging-skins/recordSkins";
@@ -33,6 +34,7 @@ export function installStaging(
   const { compile, loads } = AutoMovieCompilerStagingCompilation.open({
     records,
     rig: AutoMovieCompilerRigReading.install({ records }),
+    isWornBy,
   });
   const ask = recordCompilation(records, compile);
   const solve = recordSkins(records, ask);

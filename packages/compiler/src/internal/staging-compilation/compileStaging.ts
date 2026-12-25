@@ -23,6 +23,7 @@ import { locateFindings } from "./locateFindings";
 import { playStaging } from "./playStaging";
 import { readDeclaration } from "./readDeclaration";
 import { standStaging } from "./standStaging";
+import { tellWorn } from "./tellWorn";
 
 /**
  * Compile one staging: read it, and play as much of it as can be played.
@@ -41,8 +42,11 @@ export function compileStaging(props: {
   readonly rig: (
     reference: IAutoMovieCompilerReference<IAutoMovieDeclaration["type"]>,
   ) => IAutoMovieStagingResult<IAutoMovieRig, IAutoMovieRig | null>;
+
+  /** Whether a declaration is a dressing on the body of another one. Absent, none is. */
+  readonly isWornBy?: Parameters<typeof tellWorn>[2];
 }): IAutoMovieStagingResult<ICompiled, ICompiled | null> {
-  const { passes } = props;
+  const { passes, isWornBy = (): boolean => false } = props;
   const declared: ReturnType<typeof readDeclaration> = readDeclaration(props);
   if (declared.value === null) return answer(findingsOf(declared), null);
   const { reads: all, rigs } = declared.value;
@@ -53,11 +57,17 @@ export function compileStaging(props: {
   );
   const { id } = whole.staging;
   const played: ReturnType<typeof playStaging> = playStaging(passes, readLeg);
-  if (played.success)
+  if (played.success) {
+    const { staging } = played.value.timed ?? { staging: whole };
     return answer(
-      [...findingsOf(declared), ...played.value.findings],
+      [
+        ...findingsOf(declared),
+        ...played.value.findings,
+        ...declare(staging, tellWorn(props.staging.bodies, played.value, isWornBy)),
+      ],
       played.value,
     );
+  }
   const last: IAutoMovieResolvedStaging = played.value?.staging ?? whole;
   const drawn: IDrawn = standStaging(passes, last);
   return answer(

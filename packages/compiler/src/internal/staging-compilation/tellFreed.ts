@@ -40,7 +40,7 @@ export function tellFreed(
   });
 }
 
-/** Second at which the first time without a carrier begins behind one with a carrier, or \`null\` without such a time. */
+/** Second at which the first time without a carrier begins behind one with a carrier, or `null` without such a time. */
 function freedAt(timed: ITimed, body: number): number | null {
   const { holders, rolling, schedule: { phases } } = timed;
   const led: readonly IAutoMovieMotionInterval[] = [

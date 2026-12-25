@@ -29,7 +29,20 @@ export namespace AutoMovieCompilerStagingCompilation {
      * owns the declaration makes it.
      */
     readonly rig: IReadRig;
+
+    /**
+     * Whether a declaration that one body names is a dressing on the body of what another
+     * one names. Absent, no body wears another one, and nothing is told of it.
+     */
+    readonly isWornBy?: IIsWornBy;
   }
+
+  /** Tell whether one declaration is worn by another one. */
+  export type IIsWornBy = (
+    context: IAutoMovieCompilerQueryContext,
+    dressing: IAutoMovieCompilerReference<IAutoMovieDeclaration["type"]>,
+    body: IAutoMovieCompilerReference<IAutoMovieDeclaration["type"]>,
+  ) => boolean;
 
   /**
    * Give the rig of a declaration that a body names, and what is wrong with it beside the best
@@ -140,6 +153,7 @@ export namespace AutoMovieCompilerStagingCompilation {
           staging,
           continues: continues ?? null,
           rig: (reference) => props.rig(context, reference),
+          isWornBy: (dressing, body) => props.isWornBy?.(context, dressing, body) ?? false,
         }));
     return {
       compile: (context, request) => {
