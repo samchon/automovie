@@ -1,4 +1,4 @@
-import type { IAutoMovieMeasured, IAutoMovieRig, IAutoMovieRigCoupling, IAutoMovieRigMass, IAutoMovieRigStrength } from "@automovie/interface";
+import type { IAutoMovieMeasured, IAutoMovieRig, IAutoMovieRigCoupling, IAutoMovieRigJoint, IAutoMovieRigMass, IAutoMovieRigSite, IAutoMovieRigStrength } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -47,6 +47,11 @@ const press = ({ load, coupling, drum, tray }: IPress, asked: "drum" | "tray", v
     ],
     couplings: [coupling],
   };
+  return effortOf(rig, asked, values);
+};
+
+/** The effort of one coordinate of a rig that the world carries, at rest in a pose. */
+const effortOf = (rig: IAutoMovieRig, asked: string, values: Readonly<Record<string, number>>): ISpan => {
   const { staging, schedule, motion } = playStated({ end: 1, bodies: [{ id: "press", rig, fixed: true, values }], statements: [] });
   const { spans } = acceptStaged(AutoMovieKinematicsMotionMeasuring.measure({
     staging, schedule, motion, interval: { start: 0.5, end: 0.5 }, question: null, measure: 0, side: "right", resolution: 0.01,
@@ -106,6 +111,55 @@ describe("The effort of coordinates that a coupling ties", (): void => {
       const arm: number = Math.abs(-crank * Math.sin(angle) - (crank ** 2 * Math.sin(angle) * Math.cos(angle)) / Math.sqrt(rod ** 2 - (crank * Math.sin(angle)) ** 2));
       near(shareOf(press({ load, coupling, drum }, "drum", { drum: degrees, tray: placeAt(angle) })), (load * GRAVITY * arm) / drum);
     }
+  });
+
+  test("a rod whose end a loop closes passes the load on to the shaft by the work of both", (): void => {
+    const [crank, rod, load, shank, drum]: readonly [number, number, number, number, number] = [0.1, 0.4, 25, 4, 60];
+    const turns = (id: string, parent: string, child: string, y: number, strength?: IAutoMovieRigStrength): IAutoMovieRigJoint => ({
+      id, parent, child, frame: { ...STILL, position: { x: 0, y, z: 0 } },
+      motion: { type: "axes", axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: null, rest: 0, ...(strength && { strength }) }] },
+    });
+    const rig: IAutoMovieRig = {
+      type: "rig", id: "engine",
+      links: [["stand", 20], ["shaft", 3], ["shank", shank], ["table", load]].map(([id, mass]) => ({ id: id as string, mass: weighs(mass as number), solids: [] })),
+      joints: [
+        turns("drum", "stand", "shaft", 0, gives(drum)), turns("wrist", "shaft", "shank", crank),
+        {
+          id: "tray", parent: "stand", child: "table", frame: { ...STILL, position: { x: 0, y: crank + rod, z: 0 } },
+          motion: { type: "axes", axes: [{ id: "lift", motion: "slide", direction: { x: 0, y: 1, z: 0 }, range: null, rest: 0 }] },
+        },
+      ],
+      sites: [{ id: "tip", on: { type: "link", id: "shank", frame: { ...STILL, position: { x: 0, y: rod, z: 0 } } }, surface: { type: "point" } }],
+      couplings: [{ type: "loop", id: "pin", a: "table", b: "tip", hold: { turnZ: { type: "open" } } }],
+    };
+    for (const degrees of [0, 40, 90, 200]) {
+      const angle: number = (degrees * Math.PI) / 180;
+      const lean: number = Math.asin((-crank * Math.sin(angle)) / rod);
+      const values = { drum: degrees, wrist: ((lean - angle) * 180) / Math.PI, tray: crank * Math.cos(angle) + rod * Math.cos(lean) - crank - rod };
+      const lift: number = -crank * Math.sin(angle) + crank * Math.cos(angle) * Math.tan(lean);
+      const wanted: number = (GRAVITY * Math.abs(load * lift - shank * crank * Math.sin(angle))) / drum;
+      for (const asked of ["drum", "wrist"]) near(shareOf(effortOf(rig, asked, values)), wanted);
+    }
+  });
+
+  test("two bars that a loop pins at their tips bear a load without a strength", (): void => {
+    const lean = (id: string, child: string, x: number): IAutoMovieRigJoint => ({
+      id, parent: "stand", child, frame: { ...STILL, position: { x, y: 0, z: 0 } },
+      motion: { type: "axes", axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: null, rest: 0 }] },
+    });
+    const tip = (id: string, link: string): IAutoMovieRigSite =>
+      ({ id, on: { type: "link", id: link, frame: { ...STILL, position: { x: 0, y: 1, z: 0 } } }, surface: { type: "point" } });
+    const rig: IAutoMovieRig = {
+      type: "rig", id: "trestle",
+      links: [{ id: "stand", mass: weighs(20), solids: [] }, { id: "left", mass: { ...weighs(50), centre: { x: 0, y: 1, z: 0 } }, solids: [] }, { id: "right", mass: weighs(5), solids: [] }],
+      joints: [lean("one", "left", -0.6), lean("other", "right", 0.6)],
+      sites: [tip("first", "left"), tip("second", "right")],
+    };
+    const degrees: number = (Math.asin(0.6) * 180) / Math.PI;
+    const values = { one: -degrees, other: degrees };
+    const pinned: IAutoMovieRig = { ...rig, couplings: [{ type: "loop", id: "pin", a: "first", b: "second", hold: { turnZ: { type: "open" } } }] };
+    near(shareOf(effortOf(pinned, "one", values)), 0);
+    assert.equal(effortOf(rig, "one", values).type, "unknown");
   });
 
   test("a joint that states no strength tells the greatest moment that it had to give over the whole time", (): void => {

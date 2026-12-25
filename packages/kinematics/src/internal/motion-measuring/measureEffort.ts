@@ -48,9 +48,10 @@ import { weighBody } from "./weighBody";
  * inside the cone and that with one around it.
  *
  * What a coupling holds in place needs no strength of its own. One that holds nothing passes the load
- * of each side on to the other, by its ratio at that moment. So those that it ties bear their loads
- * together, and one of them that states no strength gives none. Where several state one, the
- * motion does not say who works, and the answer is the least share for all of them.
+ * of each side on to the other, by its ratio at that moment, and so does a closed loop of joints by how
+ * they move each other. So those that it ties bear their loads together, and one of them that states no
+ * strength gives none. Where several state one, the motion does not say who works, and the answer is the
+ * least share for all of them.
  *
  * One that states no strength and gets none from another has no share. What it had to give is told where
  * the contacts tell it.
@@ -77,8 +78,10 @@ export function measureEffort(
   const played: IAutoMovieStagedBody = motion.bodies[body]!;
   const absent: IMeasureOpen | null = missingBody(played, second, side);
   if (absent) return absent;
-  if (resolved.rig.couplings.some(({ type }) => type === "loop"))
-    return open(`force in a closed loop of ${resolved.id}`);
+  const isOpen = (coupling: number): boolean =>
+    played.opened?.some((one) =>
+      one.coupling === coupling &&
+      (side === "left" ? one.second < second : one.second <= second)) ?? false;
 
   const read: (body: number) => IMovedBody = moveBodies(motion, second, side);
   const own: IWeighedBody | string = weighBody(
@@ -88,6 +91,15 @@ export function measureEffort(
     gravity,
   );
   if (typeof own === "string") return open(own);
+  // A loop between two pieces of a body that came apart pulls on them from outside of their joints.
+  const pieceOf = (link: number): number => {
+    let at: number = link;
+    while (at > 0 && !own.moved.parted.has(at)) at = resolved.rig.links[at]!.parent;
+    return at;
+  };
+  if (resolved.rig.couplings.some((one, index) =>
+    one.type === "loop" && !isOpen(index) && pieceOf(one.a.link) !== pieceOf(one.b.link)))
+    return open(`force in a loop between parted links of ${resolved.id}`);
   const forces: readonly IRelationForce[] | string = readRelationForces(
     context,
     read,
@@ -139,15 +151,18 @@ export function measureEffort(
     resolved.rig,
     own.moved,
     values,
+    isHeld,
+    isOpen,
   );
-  /** Whether something that a coupling ties to a coordinate can take its load. */
+  /**
+   * Whether something that couplings tie to a coordinate can take its load: a strength, or the ties
+   * alone where they are as many as what they tie, because then nothing of it can move.
+   */
   const isServed = (coordinate: number): boolean => {
     const reached: readonly number[] = reachTied(ties, [coordinate], isHeld);
     return (
       reached.some((one) => statedOf(one) !== undefined) ||
-      ties.some(({ coordinates: tied }) => tied.some(isHeld) && tied.some((
-        one,
-      ) => reached.includes(one)))
+      ties.filter(({ coordinates: tied }) => tied.some((one) => reached.includes(one))).length >= reached.length
     );
   };
   const isTied = (coordinate: number): boolean => !isHeld(coordinate) &&
@@ -203,8 +218,14 @@ export function measureEffort(
   );
   if ("type" in together) return together;
   if (influence !== null) return open(influence);
-  if (direct?.borne)
-    return instantRange(directEffort(direct.loads, { alone, together, ties }));
+  if (direct?.borne) {
+    const share: number = directEffort(direct.loads, { alone, together, ties });
+    // The ties leave a part of the load to one that states nothing.
+    const weak: ICoordinateStrength | undefined = share === Infinity
+      ? together.find(({ coordinate }) => statedOf(coordinate) === undefined)
+      : undefined;
+    return weak ? lacking(weak.coordinate) : instantRange(share);
+  }
 
   const free: readonly number[] = resolved.rig.coordinates.flatMap(
     ({ link }, coordinate) => (link >= 0 && !isHeld(coordinate)

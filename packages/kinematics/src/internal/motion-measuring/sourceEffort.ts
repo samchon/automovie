@@ -18,7 +18,8 @@ import { tieStretches } from "./tieStretches";
 
 /**
  * The share of its strength that a coordinate needs, of a turn that several share the
- * greatest one. A tie that binds for a while bears and passes on only while it does.
+ * greatest one. A tie that binds for a while bears and passes on only while it does, and a closed
+ * loop until it lets go.
  *
  * Nothing bounds a load between two readings, so the answer over a time is one by samples. Where a
  * strength is not stated, the greatest load over all of them is told with it, so that one answer
@@ -35,6 +36,8 @@ export function sourceEffort(
   const cuts: readonly number[] = [
     ...cutBodies(context.motion, [body], interval),
     ...stretches.slice(1).map((one) => one.interval.start),
+    ...(context.motion.bodies[body]!.opened ?? []).flatMap(({ second }) =>
+      (second > interval.start && second < interval.end ? [second] : [])),
   ];
   const { read } = sampleSeen((second, side) => measureEffort(
     context,

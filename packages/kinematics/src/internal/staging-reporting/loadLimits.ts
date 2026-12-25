@@ -12,6 +12,7 @@ import { heldCoordinate } from "../motion-measuring/heldCoordinate";
 import { nameCoordinate } from "../motion-measuring/nameCoordinate";
 import { reachTied } from "../motion-measuring/reachTied";
 import { sourceEffort } from "../motion-measuring/sourceEffort";
+import { walkBetweenLinks } from "../rig-asking/walkBetweenLinks";
 import type { IAskedLimit } from "./IAskedLimit";
 import { askLimit } from "./askLimit";
 import { askWithin } from "./askWithin";
@@ -63,7 +64,12 @@ export function loadLimits(
   const { followersOf, leadersOf } = AutoMovieGeometryRigRoomOperations;
   const isStrong = (coordinate: number): boolean => coordinateFreedomOf(rig, coordinate)?.strength !== undefined;
   const ties = rig.couplings.filter((coupling) => heldCoordinate(coupling) === null).map((coupling) => ({
-    coordinates: followersOf(coupling).flatMap((follower) => [follower, ...leadersOf(coupling, follower)]),
+    coordinates: coupling.type === "loop"
+      ? walkBetweenLinks(rig, coupling.a.link, coupling.b.link).flatMap((link) => {
+          const { first, count } = rig.links[link]!;
+          return Array.from({ length: count }, (_, index) => first + index);
+        })
+      : followersOf(coupling).flatMap((follower) => [follower, ...leadersOf(coupling, follower)]),
   }));
   const strengths: readonly IAskedLimit[] = [...(effort ? rig.coordinates.keys() : [])]
     .filter((coordinate) => coordinateFreedomOf(rig, coordinate) !== null &&
