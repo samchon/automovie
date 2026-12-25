@@ -11,6 +11,7 @@ import { AutoMovieRenderPreparedModel } from "@automovie/render";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 
+import { SDK_MISS } from "../../fixtures/e2e-template-sdk/internal/SDK_MISS";
 import { deliverExport } from "../../fixtures/e2e-template-sdk/internal/deliverExport";
 import { sdkCruise } from "../../fixtures/e2e-template-sdk/internal/sdkCruise";
 import { sdkFrames } from "../../fixtures/e2e-template-sdk/internal/sdkFrames";
@@ -115,7 +116,7 @@ function checkFeet(take: sdkPlay.IPlayed, dog: string, second: number): void {
   for (const foot of plantedFeet(take, dog, second)) {
     const { y } = take.place(dog, foot, second).position;
     assert.ok(
-      Math.abs(y) <= MISS,
+      Math.abs(y) <= SDK_MISS,
       `${foot} stands ${y} m above the ground at ${second} s.`,
     );
   }
@@ -171,6 +172,3 @@ function measure(model: IAutoMovieModel, world: THREE.Matrix4): number[] {
     template.dispose(true);
   }
 }
-
-/** Metres that a held place may miss its target. */
-const MISS: number = 0.005;

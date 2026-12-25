@@ -7,6 +7,7 @@ import {
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import assert from "node:assert/strict";
 
+import { SDK_MISS } from "../../fixtures/e2e-template-sdk/internal/SDK_MISS";
 import { sdkBody } from "../../fixtures/e2e-template-sdk/internal/sdkBody";
 import { gripMiss } from "../../internal/export/gripMiss";
 import { checkPropDeliveries } from "../export/checkPropDeliveries";
@@ -109,7 +110,7 @@ async function exchange(compiler: AutoMovieCompiler): Promise<void> {
         wide.place(person, sole, second).position,
       );
       assert.ok(
-        moved <= MISS,
+        moved <= SDK_MISS,
         `The ${sole} of the ${person} moves ${moved} m.`,
       );
     }
@@ -126,7 +127,7 @@ async function exchange(compiler: AutoMovieCompiler): Promise<void> {
       second,
     );
     assert.ok(
-      miss <= MISS,
+      miss <= SDK_MISS,
       `The hand of the ${person} is ${miss} m beside the ${bar} bar.`,
     );
   }
@@ -194,6 +195,3 @@ const SECOND_ERROR: number = 1e-9;
 /** Metres and degrees by which the staging lets a declared place be missed, the degrees as a quaternion component. */
 const PLACE_ERROR: number = 0.001;
 const TURN_ERROR: number = Math.sin((0.5 * Math.PI) / 360);
-
-/** Metres that a held place may miss its target. */
-const MISS: number = 0.005;

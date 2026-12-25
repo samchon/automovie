@@ -12,6 +12,7 @@ import { AutoMovieKinematicsTreeSweep } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 
+import { SDK_MISS } from "../../fixtures/e2e-template-sdk/internal/SDK_MISS";
 import { sdkBody } from "../../fixtures/e2e-template-sdk/internal/sdkBody";
 import { sdkFrames } from "../../fixtures/e2e-template-sdk/internal/sdkFrames";
 import { sdkPlay } from "../../fixtures/e2e-template-sdk/internal/sdkPlay";
@@ -53,7 +54,7 @@ export function createExportWalker(
           metres: 2,
           steps: 4,
           seconds: 0.6,
-          within: MISS,
+          within: SDK_MISS,
         }),
       ],
     }),
@@ -162,6 +163,3 @@ function linkFrame(frames: Float64Array, link: number): THREE.Matrix4 {
     new THREE.Vector3(1, 1, 1),
   );
 }
-
-/** Metres that a held place may miss its target. */
-const MISS: number = 0.005;

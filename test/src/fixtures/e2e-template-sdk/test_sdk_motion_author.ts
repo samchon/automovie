@@ -12,6 +12,7 @@ import {
 } from "@automovie/motions";
 import assert from "node:assert/strict";
 
+import { SDK_MISS } from "./internal/SDK_MISS";
 import { sdkBody } from "./internal/sdkBody";
 import { sdkFrames } from "./internal/sdkFrames";
 import { sdkPlay } from "./internal/sdkPlay";
@@ -111,7 +112,7 @@ export function test_sdk_motion_author(): void {
       const { x, y, z } = played.place("a", "rightIndexTip", second).position;
       const miss: number = Math.hypot(x - bell.x, y - bell.y, z - bell.z);
       assert.ok(
-        miss <= MISS,
+        miss <= SDK_MISS,
         `The finger presses ${miss} m beside the bell at ${second} s`,
       );
     }
@@ -151,6 +152,3 @@ export function test_sdk_motion_author(): void {
     compiler.close();
   }
 }
-
-/** Metres that a held place may miss its target. */
-const MISS: number = 0.005;

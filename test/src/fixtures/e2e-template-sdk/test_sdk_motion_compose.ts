@@ -15,6 +15,7 @@ import {
 } from "@automovie/motions";
 import assert from "node:assert/strict";
 
+import { SDK_MISS } from "./internal/SDK_MISS";
 import { sdkBody } from "./internal/sdkBody";
 import { sdkFrames } from "./internal/sdkFrames";
 import { sdkPlay } from "./internal/sdkPlay";
@@ -40,7 +41,6 @@ import { sdkWalk } from "./internal/sdkWalk";
  */
 export function test_sdk_motion_compose(): void {
   const { moment, near, on, stood, UNSTATED } = sdkFrames;
-  const within: number = MISS;
   const beat: number = (2 * 60) / 90;
   // A vertical palm halfway between both, whose fingers point at the partner.
   const offered: IAutoMovieRigidTransform = {
@@ -92,7 +92,7 @@ export function test_sdk_motion_compose(): void {
         sdkStand("b", null),
         sdkWalk({
           id: "closes", person: "a", from: moment("start", 0.5),
-          at: { x: 0, z: 0 }, metres: 0.5, steps: 2, seconds: 0.55, within,
+          at: { x: 0, z: 0 }, metres: 0.5, steps: 2, seconds: 0.55, within: SDK_MISS,
         }),
         turnsHead("listens", moment("beat"), "abduction", [8, 8]),
         AutoMovieMotionContact.rest({
@@ -127,7 +127,7 @@ export function test_sdk_motion_compose(): void {
       compiler,
       staging,
     );
-    const near6 = (
+    const together = (
       left: string,
       right: string | number,
       message: string,
@@ -135,14 +135,14 @@ export function test_sdk_motion_compose(): void {
       const other: number = typeof right === "number"
         ? right
         : played.second(right);
-      assert.ok(Math.abs(played.second(left) - other) <= 1e-6, message);
+      assert.ok(Math.abs(played.second(left) - other) <= SAME_MOMENT, message);
     };
-    near6("closes/begin", 0.5, "The stand is cut after half a second");
-    near6("listens/begin", beat, "The listener starts on the beat");
-    near6("palms/begin", "closes/end", "The gesture follows the walk");
-    near6("raises/arrival", "palms/contact", "Both palms arrive together");
-    near6("offers/begin", "palms/end", "The offer follows the gesture");
-    near6(
+    together("closes/begin", 0.5, "The stand is cut after half a second");
+    together("listens/begin", beat, "The listener starts on the beat");
+    together("palms/begin", "closes/end", "The gesture follows the walk");
+    together("raises/arrival", "palms/contact", "Both palms arrive together");
+    together("offers/begin", "palms/end", "The offer follows the gesture");
+    together(
       "refuses/begin",
       "offers/contact",
       "The answer comes with the offered hand",
@@ -169,13 +169,13 @@ export function test_sdk_motion_compose(): void {
     ): IAutoMovieVector3 =>
       played.place(person, `${side}Palm`, played.second(id)).position;
     assert.ok(
-      distance(palm("a", "left", "palms/contact"), palm("a", "right", "palms/contact")) <= within,
+      distance(palm("a", "left", "palms/contact"), palm("a", "right", "palms/contact")) <= SDK_MISS,
     );
     assert.ok(
-      distance(palm("a", "right", "offers/contact"), offered.position) <= within,
+      distance(palm("a", "right", "offers/contact"), offered.position) <= SDK_MISS,
     );
     assert.ok(
-      distance(palm("b", "right", "offers/begin"), palm("b", "right", "offers/leaves")) <= 0.05,
+      distance(palm("b", "right", "offers/begin"), palm("b", "right", "offers/leaves")) <= KEPT_DOWN,
       "The partner keeps the hand down",
     );
     const [one, other] = ["a", "b"].map((person) =>
@@ -191,5 +191,11 @@ export function test_sdk_motion_compose(): void {
   }
 }
 
-/** Metres that a held place may miss its target. */
-const MISS: number = 0.005;
+/**
+ * Seconds by which two moments may differ that are declared as one: a
+ * thousandth of what the staging may miss a moment by.
+ */
+const SAME_MOMENT: number = 1e-6;
+
+/** Metres that a hand may move that nobody raises. One that is raised moves by decimetres. */
+const KEPT_DOWN: number = 0.05;

@@ -11,6 +11,7 @@ import {
 } from "@automovie/motions";
 import assert from "node:assert/strict";
 
+import { SDK_MISS } from "../../fixtures/e2e-template-sdk/internal/SDK_MISS";
 import { sdkBody } from "../../fixtures/e2e-template-sdk/internal/sdkBody";
 import { sdkFrames } from "../../fixtures/e2e-template-sdk/internal/sdkFrames";
 import { sdkGrasp } from "../../fixtures/e2e-template-sdk/internal/sdkGrasp";
@@ -150,7 +151,7 @@ export function prepareExportHandover(
         second,
       );
       assert.ok(
-        miss <= MISS,
+        miss <= SDK_MISS,
         `The hand of ${person} is ${miss} m beside the bottle at ${second} s.`,
       );
     }
@@ -193,6 +194,3 @@ function around(
     by: { position: { x: 0, y, z: 0 }, rotation },
   };
 }
-
-/** Metres that a held place may miss its target. */
-const MISS: number = 0.005;

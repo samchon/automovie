@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
+import { SDK_MISS } from "./internal/SDK_MISS";
 import { sdkBody } from "./internal/sdkBody";
 import { sdkFrames } from "./internal/sdkFrames";
 import { sdkPlay } from "./internal/sdkPlay";
@@ -17,7 +18,6 @@ import { sdkWalk } from "./internal/sdkWalk";
 export function test_sdk_motion_run(): void {
   const { moment } = sdkFrames;
   const goal: IAutoMovieVector3 = { x: 0, y: 0, z: 2 };
-  const within: number = MISS;
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
     const staging: IAutoMovieStaging = sdkStage(compiler, {
@@ -34,7 +34,7 @@ export function test_sdk_motion_run(): void {
           metres: goal.z,
           steps: 4,
           seconds: 0.6,
-          within,
+          within: SDK_MISS,
         }),
       ],
     });
@@ -49,7 +49,7 @@ export function test_sdk_motion_run(): void {
     for (const second of [played.second("crosses/end"), end]) {
       const { position } = played.place("a", null, second);
       assert.ok(
-        Math.hypot(position.x - goal.x, position.z - goal.z) <= within,
+        Math.hypot(position.x - goal.x, position.z - goal.z) <= SDK_MISS,
         `The walk ends away from its goal at ${JSON.stringify(position)}`,
       );
     }
@@ -83,6 +83,3 @@ export function test_sdk_motion_run(): void {
     compiler.close();
   }
 }
-
-/** Metres that a held place may miss its target. */
-const MISS: number = 0.005;

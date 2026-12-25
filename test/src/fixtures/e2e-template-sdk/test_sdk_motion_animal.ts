@@ -3,6 +3,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
+import { SDK_MISS } from "./internal/SDK_MISS";
 import { sdkCruise } from "./internal/sdkCruise";
 import { sdkFrames } from "./internal/sdkFrames";
 import { sdkPlay } from "./internal/sdkPlay";
@@ -31,16 +32,13 @@ export function test_sdk_motion_animal(): void {
       return { x: to.x - from.x, y: to.y - from.y, z: to.z - from.z };
     };
     const way: IAutoMovieVector3 = moved(null, seconds);
-    assert.ok(Math.abs(way.z - sdkTrot.SPEED * seconds) <= MISS, `The dog went ${way.z} m`);
+    assert.ok(Math.abs(way.z - sdkTrot.SPEED * seconds) <= SDK_MISS, `The dog went ${way.z} m`);
     // Both are in the middle of their stance at the start and stand for a tenth of a second more.
     for (const foot of ["leftFore", "rightHind"]) {
       const { x, y, z } = moved(foot, 0.1);
-      assert.ok(Math.hypot(x, y, z) <= MISS, `${foot} slides ${Math.hypot(x, y, z)} m`);
+      assert.ok(Math.hypot(x, y, z) <= SDK_MISS, `${foot} slides ${Math.hypot(x, y, z)} m`);
     }
   } finally {
     compiler.close();
   }
 }
-
-/** Metres that a held place may miss its target. */
-const MISS: number = 0.005;

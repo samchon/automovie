@@ -24,6 +24,7 @@ import type {
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
+import { SDK_MISS } from "./internal/SDK_MISS";
 import { exportSource } from "./internal/exportSource";
 import { figureRig } from "./internal/figureRig";
 import { sdkBody } from "./internal/sdkBody";
@@ -32,9 +33,6 @@ import { sdkParameters } from "./internal/sdkParameters";
 import { sdkPlay } from "./internal/sdkPlay";
 import { sdkStage } from "./internal/sdkStage";
 import { sdkWalk } from "./internal/sdkWalk";
-
-/** Metres that the walk may end away from its goal. */
-const MISS: number = 0.005;
 
 /**
  * Reload an edited person, verify the resulting eye spacing and walk the rig.
@@ -139,7 +137,7 @@ export async function test_sdk_human_export(): Promise<void> {
           metres: 2,
           steps: 4,
           seconds: 0.6,
-          within: MISS,
+          within: SDK_MISS,
         }),
       ],
     }),
@@ -163,7 +161,7 @@ export async function test_sdk_human_export(): Promise<void> {
   }
   assert.ok(
     Math.hypot(values[3 * intervals]!, values[3 * intervals + 2]! - 2) <=
-      MISS,
+      SDK_MISS,
     "The walk ends away from its goal",
   );
   const asset: Omit<IAutoMovieModel, "id"> = {

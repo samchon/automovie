@@ -1,6 +1,7 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieHumanInput, IAutoMovieModelDeclaration, IAutoMovieStaging } from "@automovie/interface";
 
+import { SDK_MISS } from "../../../fixtures/e2e-template-sdk/internal/SDK_MISS";
 import { exportSedan } from "../../../fixtures/e2e-template-sdk/internal/exportSedan";
 import { sdkBody } from "../../../fixtures/e2e-template-sdk/internal/sdkBody";
 import { sdkCruise } from "../../../fixtures/e2e-template-sdk/internal/sdkCruise";
@@ -27,7 +28,7 @@ function move(): readonly [IAutoMovieStaging, IAutoMovieHumanInput, IAutoMovieMo
       things: [{ id: "car", model, at: { x: 5, y: 0, z: 0 } }],
       statements: [
         sdkStand("walker", moment("walks/begin")),
-        sdkWalk({ id: "walks", person: "walker", from: moment("start", 0.5), at: { x: 0, z: 0 }, metres: 2, steps: 4, seconds: 0.6, within: 0.005 }),
+        sdkWalk({ id: "walks", person: "walker", from: moment("start", 0.5), at: { x: 0, z: 0 }, metres: 2, steps: 4, seconds: 0.6, within: SDK_MISS }),
         ...sdkDrive(compiler, model, "car").rolls,
       ],
     }), [{ body: "car", speed: 1, seconds: SECONDS }]);
