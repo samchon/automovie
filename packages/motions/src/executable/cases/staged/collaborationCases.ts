@@ -105,7 +105,8 @@ function passedAlong(): IStagedCase {
 
 /** Two take a table at its ends, one goes back and one ahead, and it leans over its long axis between the jambs. */
 function throughDoor(): IStagedCase {
-  const [height, length, depth, top, stands] = [0.75, 0.8, 0.8, 0.03, 0.75];
+  const { dining } = AutoMovieArchetypeTable.REFERENCE;
+  const [height, length, depth, top, stands] = [dining.height!, 0.8, dining.depth!, dining.top!, 0.75];
   const [door, clear, wall, tilt] = [1.5, 0.95, 1, 15];
   const gait = { step: 0.34, seconds: 0.55, steps: 8 } as const;
   const far: number = (gait.steps - 0.5) * gait.step;

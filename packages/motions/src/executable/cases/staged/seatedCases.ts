@@ -65,13 +65,13 @@ function shifts(side: AutoMovieBodySide): IStagedCase {
 
 /** Down on a seat 0.59 m high, and then each foot up onto its own half of the bar. */
 function mounts(): IStagedCase {
-  const [seat, width, drop, z] = [0.585, 0.35, 0.43, -0.42] as const;
+  const [seat, drop, z] = [0.585, 0.43, -0.42] as const;
   /** The stool says where the hips are. */
   const over: IAutoMovieMotionPlacing = { frame: onPart("a"), in: onPart("stool", "seat"), place: { x: 0, z: 0 }, spread: { distance: 0.06, angle: 15 } };
   const on = { hips: null, chest: { z }, feet: [over], arms: HANGING } as const;
   const raised = (side: AutoMovieBodySide) => footRaised(side, { y: seat - drop + 0.06, z: 0 });
   return setCase("seated-mount-stool", {
-    beside: () => [placeModel({ declaration: AutoMovieArchetypeSeat.create({ location: here(), id: "stool", kind: "barStool", mass: 6, seatHeight: seat, seatWidth: width, footrestDrop: drop }), at: { x: 0, y: 0, z: z - 0.04 }, fixed: true })],
+    beside: () => [placeModel({ declaration: AutoMovieArchetypeSeat.create({ location: here(), id: "stool", kind: "barStool", mass: 6, seatHeight: seat, footrestDrop: drop }), at: { x: 0, y: 0, z: z - 0.04 }, fixed: true })],
     positions: [
       { hips: { y: limbs.leg(-0.13), z: z * 0.7 }, chest: limbs.legs({ z: 0.05 }), arms: [30, 10], name: "lowers", arrives: 0.8 }, { ...on, chest: { z: z + 0.15 }, name: "seatContact", arrives: 0.6 }, { ...on, name: "sits", arrives: 0.4 },
       { ...on, feet: [over, raised("left")], name: "lifts left", arrives: 0.3 }, { ...on, name: "left up", arrives: 0.3 }, { ...on, feet: [over, raised("right")], name: "lifts right", arrives: 0.3 },

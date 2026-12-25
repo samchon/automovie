@@ -103,7 +103,8 @@ function holdsInfant(): IStagedCase {
 
 /** Two people take a table at its long edges and carry it a metre, one of them ahead and the other one back. */
 function movesTable(): IStagedCase {
-  const [height, depth, top] = [0.75, 0.7, 0.03];
+  const { dining } = AutoMovieArchetypeTable.REFERENCE;
+  const [height, depth, top] = [dining.height!, 0.7, dining.top!];
   const gait = { step: 0.28, seconds: 0.55, steps: 4 } as const;
   const rests = { x: 0, y: 0, z: 0.7 } as const;
   const under = (person: string, side: AutoMovieBodySide): IAutoMovieMotionJoin => {

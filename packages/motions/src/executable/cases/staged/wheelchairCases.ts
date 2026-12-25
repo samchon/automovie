@@ -276,7 +276,7 @@ const WHEEL: number = 0.305;
 const TRACK: number = 0.565;
 /** Site of each seat, how far behind its front edge somebody sits, and its height. The cushion of the chair falls to the rear. */
 const CHAIR = { seat: shifted(onPart("chair", "seat"), { y: -0.02 }), back: 0.2, height: 0.465 } as const;
-const DINING = { seat: onPart("dining", "seat"), back: 0.17, height: 0.445 } as const;
+const DINING = { seat: onPart("dining", "seat"), back: 0.17, height: AutoMovieArchetypeSeat.REFERENCE.dining.seatHeight! } as const;
 const SEATED: IAutoMovieDirections = { x: bounded(0.08), y: ZERO, z: bounded(0.08), turnX: OPEN, turnY: OPEN, turnZ: bounded(15) };
 const LEVEL: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: bounded(15), turnY: bounded(20), turnZ: bounded(10) };
 const X: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };

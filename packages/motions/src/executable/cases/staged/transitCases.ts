@@ -130,7 +130,7 @@ function lift(): IStagedCase {
     things: () => [placeModel({
       at: { x: 0, y: 0, z: 0.7 }, facing: 180, fixed: true,
       declaration: AutoMovieArchetypeElevator.create({
-        location: here(), id: "lift", wall: 0.05, leaf: 0.03, mass: 900, width: 2.03, depth: 1.37, returnDepth: 1.295, door: 1.05, callHeight: 1.05,
+        location: here(), id: "lift", wall: 0.05, leaf: 0.03, mass: 900, door: 1.05, callHeight: 1.05,
         car: "2200", doorway: "2100", panel: { floors: 5, lowest: 1, pitch: 0.07, button: 0.035, travel: 0.003 },
       }),
     })],

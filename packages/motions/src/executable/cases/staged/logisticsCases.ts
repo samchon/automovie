@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeBox, AutoMovieArchetypeDrinkware, AutoMovieArchetypePackingTools } from "@automovie/archetypes";
+import { AutoMovieArchetypeBox, AutoMovieArchetypePackingTools } from "@automovie/archetypes";
 import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
@@ -24,6 +24,7 @@ import { limbs } from "./limbs";
 import { outAt } from "./outAt";
 import { propAct } from "./propAct";
 import { tableAt } from "./tableAt";
+import { vesselOf } from "./vesselOf";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { upright } from "./upright";
 
@@ -91,7 +92,7 @@ function unpacks(): IStagedCase {
     seconds: 13.2, tables: [table()],
     things: () => [
       carton(0), lying(create({ location: here(), id: "cutter", kind: "boxCutter", ...REFERENCE.boxCutter }), { at: { ...rest, y: TABLE } }),
-      lying(AutoMovieArchetypeDrinkware.create({ location: here(), id: "mug", kind: "mug", wall: 0.004, handleLoop: 0.052, handleOpening: 0.03, handleDiameter: 0.012, mass: 0.31 }, 1), { at: { ...inside, y: TABLE + 0.004 } }),
+      lying(vesselOf("mug"), { at: { ...inside, y: TABLE + 0.004 } }),
     ],
     does: () => [
       propAct.takes({
@@ -101,7 +102,7 @@ function unpacks(): IStagedCase {
       propAct.leads("cuts", at("readies/arrival1"), tip, [[blade(-0.16, -0.006), 0.9]], nearly(20)), propAct.puts({ id: "lays cutter", from: at("cuts/arrival0"), thing: "cutter", on: onTable(rest), arrives: 0.7, returns: { arrives: 0.3 } }),
       ...steadies("steadies", "left", BEGIN, { a: shifted(onPart("box", "leftGrip"), { y: 0.002 }), b: facing(onPart("a", "leftPalm")), hold: nearly(30) }, 0.7, "cuts/end"),
       ...folds("majors", at("lays cutter/end"), 160), ...folds("minors", at("right majors/end"), 160), propAct.home(at("left minors/end"), "left", 0.5),
-      propAct.takes({ id: "takes mug", from: at("right minors/end"), thing: "mug", grip: barGrip.join("right", { on: upright(shifted(onPart("mug"), { y: 0.06 })), radius: 0.042, hold: "firm" }), lies: shifted(onTable(inside), { y: 0.004 }), arrives: 0.7, clear: HEIGHT, closes: { digits: ["Thumb", "Index", "Middle", "Ring"], open: "rounded" }, holds: at("puts mug/leaves") }),
+      propAct.takes({ id: "takes mug", from: at("right minors/end"), thing: "mug", grip: barGrip.join("right", { on: upright(shifted(onPart("mug"), { y: 0.06 })), radius: vesselOf.radius("mug"), hold: "firm" }), lies: shifted(onTable(inside), { y: 0.004 }), arrives: 0.7, clear: HEIGHT, closes: { digits: ["Thumb", "Index", "Middle", "Ring"], open: "rounded" }, holds: at("puts mug/leaves") }),
       propAct.puts({ id: "puts mug", from: at("takes mug/end"), thing: "mug", on: onTable(out), arrives: 0.9, clear: 0.05 }),
       seen.apart(tip, onPart("cutter", "grip"), ["cuts/begin", "cuts/arrival0"], { least: 0.14 }), seen.apart(tip, onPart("cutter", "grip"), "takes cutter/contact", { most: 0.13 }),
       seen.apart(tip, "leftPalm", ["cuts/begin", "cuts/arrival0"], { least: 0.1 }), seen.apart(onPart("mug"), onTable(out), "puts mug/end", { most: 0.02 }),

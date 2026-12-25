@@ -29,6 +29,7 @@ import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { floorTool } from "./floorTool";
 import { gripOf } from "./gripOf";
+import { GIVES } from "./GIVES";
 import { inHand } from "./inHand";
 import { jointKept } from "./jointKept";
 import { letsOut } from "./letsOut";
@@ -54,8 +55,7 @@ import { ORIGIN } from "../../../internal/statement/ORIGIN";
  * whoever plays the case, and what stands in the room is where it is.
  *
  * A towel, a cover and a sheet are cloth that the hands take and lead. The linen on its board and the cloth on the mirror stay flat. The back of the jacket keeps its form, since the hanger
- * bears it by its shoulders, and its fronts and sleeves are limp. The mattress goes as one piece too, for only cloth and a pillow lie
- * on it. Water leaves the rose of the can while it is tipped, and ends at the soil.
+ * bears it by its shoulders, and its fronts and sleeves are limp. The mattress is lifted as one piece and gives way under a load. Water leaves the rose of the can while it is tipped, and ends at the soil.
  */
 export function houseworkCases(): readonly IStagedCase[] {
   return [
@@ -151,8 +151,8 @@ function makesBed(): IStagedCase {
     seconds: 0.3 + 0.9 + 0.2 + 0.7 + 0.5 + 1.4 + 0.8 + 0.2 + 0.7 + 1 + 0.8 + 0.8,
     boxes: [softThing.cloth({ id: "cover", width: 0.7, length: 0.7, matter: "blanket", at: { x: 0, y: BED + 0.001, z: 0.9 }, sites: { leftHem: [7, 0], rightHem: [1, 0], middle: [4, 4] } })],
     things: () => [
-      lying(AutoMovieArchetypeBed.create({ location: here(), id: "bed", kind: "single", height: BED, thickness: 0.2, mass: 45 }, 1), { at: { x: 0, y: 0, z: 0.82 }, facing: 90, fixed: true }),
-      lying(AutoMovieArchetypePillow.create({ location: here(), id: "pillow", kind: "bed", ...AutoMovieArchetypePillow.REFERENCE.bed }), { at: { x: 0, y: BED + 0.002, z: 0.8 }, facing: 180 }),
+      lying(AutoMovieArchetypeBed.create({ location: here(), id: "bed", kind: "single", height: BED, thickness: 0.2, mass: 45, squeeze: GIVES.mattress }, 1), { at: { x: 0, y: 0, z: 0.82 }, facing: 90, fixed: true }),
+      lying(AutoMovieArchetypePillow.create({ location: here(), id: "pillow", kind: "bed", ...AutoMovieArchetypePillow.REFERENCE.bed, squeeze: GIVES.pillow }), { at: { x: 0, y: BED + 0.002, z: 0.8 }, facing: 180 }),
     ],
     does: () => [
       thingStays("pillow", at("shakes/begin")),
@@ -189,7 +189,7 @@ function tucksCorner(): IStagedCase {
   const [pushed, edge] = [at("brings hem/arrival3", 0.1), outAt({ x: half.z - 0.05, y: 0, z: 0.2 }, AXES.down, AXES.right, mattress)];
   return companyCase("housework-tuck-corner", {
     seconds: 0.3 + 0.9 + 0.5 + 1.8 + 0.8 + 0.4,
-    things: () => [lying(AutoMovieArchetypeMattress.create({ location: here(), id: "mattress", sizes: "specimen", width: 2 * half.z, length: 2 * half.x, thickness, mass: 14 }), { at: lies, facing: 90 })],
+    things: () => [lying(AutoMovieArchetypeMattress.create({ location: here(), id: "mattress", sizes: "specimen", width: 2 * half.z, length: 2 * half.x, thickness, mass: 14, squeeze: GIVES.mattress }), { at: lies, facing: 90 })],
     boxes: [
       // The base of the bed is a plain box, narrower than the mattress, so a hand reaches below the edge.
       // The models of a bed have their own mattress as one piece with the base, which no hand can lift.

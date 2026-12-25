@@ -14,7 +14,7 @@ export namespace seatOf {
   export const ID: string = "stool";
 
   /** Metres from the ground to its top, about as high as the hollow of the knee. */
-  export const HEIGHT: number = 0.45;
+  export const HEIGHT: number = AutoMovieArchetypeSeat.REFERENCE.stool.seatHeight!;
 
   export type Kind = "stool" | "armchair";
 

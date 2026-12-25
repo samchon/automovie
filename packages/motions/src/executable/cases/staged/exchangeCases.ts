@@ -1,4 +1,3 @@
-import { AutoMovieArchetypeDrinkware } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -26,6 +25,7 @@ import { gripOf } from "./gripOf";
 import { limbs } from "./limbs";
 import { palmsMeet } from "./palmsMeet";
 import { tableAt } from "./tableAt";
+import { vesselOf } from "./vesselOf";
 import { tilted } from "../../../internal/whole-body/tilted";
 
 type IName = IStagedCase.PersonName;
@@ -105,7 +105,7 @@ function handed(name: string, { one, other, answer = "takes", bows = false }: {
   };
   return companyCase(`exchange-handover-${name}`, {
     seconds: 3.4, persons: facingEachOther(one, other), tables: [tableAt(place, { x: 0.12, z: 0.08, kind: "counter" })],
-    things: () => [placeModel({ declaration: AutoMovieArchetypeDrinkware.create({ location: here(), id: "bottle", kind: "waterBottle", height: 0.19, diameter: 0.07, mass: 0.42 }, 1), at: place })],
+    things: () => [placeModel({ declaration: vesselOf("waterBottle", "bottle", 0.42), at: place })],
     does: () => [
       takes(),
       AutoMovieMotionExchange.handOver({
@@ -138,4 +138,4 @@ const PUMP: number = 0.41;
 /** Metres up the bottle to each hand, and from a palm to the middle line of it. */
 const LOW: number = 0.05;
 const HIGH: number = 0.14;
-const ROUND = { y: 0.035 } as const;
+const ROUND = { y: vesselOf.radius("waterBottle") } as const;

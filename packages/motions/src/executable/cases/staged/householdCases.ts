@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeCleaning, AutoMovieArchetypeDrinkware, AutoMovieArchetypeFood, AutoMovieArchetypeInhaler, AutoMovieArchetypePourVessel, AutoMovieArchetypeTableKnife, AutoMovieArchetypeTableware } from "@automovie/archetypes";
+import { AutoMovieArchetypeCleaning, AutoMovieArchetypeFood, AutoMovieArchetypeInhaler, AutoMovieArchetypePourVessel, AutoMovieArchetypeTableKnife, AutoMovieArchetypeTableware } from "@automovie/archetypes";
 import type { IAutoMovieFrameReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
@@ -27,6 +27,7 @@ import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { still } from "../../../internal/expression/still";
 import { tableAt } from "./tableAt";
+import { vesselOf } from "./vesselOf";
 import { workBench } from "./workBench";
 import { inclined } from "./inclined";
 
@@ -113,13 +114,14 @@ function chops(): IStagedCase {
 
 /** The mouthpiece is at the lips while the index presses the canister down and a breath is drawn. */
 function inhales(): IStagedCase {
-  const [width, travel, piece] = [0.025, 0.003, onPart("inhaler", "mouthpiece")];
+  const { create, REFERENCE } = AutoMovieArchetypeInhaler;
+  const [width, travel, piece] = [REFERENCE.width!, REFERENCE.travel!, onPart("inhaler", "mouthpiece")];
   // It looks into the mouth, and the canister is up.
   const lips = shifted(onPart("a", "mouth"), { y: 0.003 }, turnedBy("x", 180));
   const pushed = (when: number, value: number) => ({ when, values: [{ of: "canister", value }] as const });
   const [presses, breathes] = [{ "rightIndexProximal.flexion": 40 }, { "chest.flexion": -4, mouthPucker: 0.3 }];
   return companyCase("household-use-inhaler", {
-    seconds: 5, tables: [shelf()], things: () => [lying(AutoMovieArchetypeInhaler.create({ location: here(), id: "inhaler", width, travel, mass: 0.03 }), { at: SHELF, facing: 180 })],
+    seconds: 5, tables: [shelf()], things: () => [lying(create({ location: here(), id: "inhaler", mass: 0.03 }), { at: SHELF, facing: 180 })],
     does: () => [
       propAct.takes({
         id: "takes", from: BEGIN, thing: "inhaler", grip: gripOf({ on: onPart("inhaler", "grip"), out: AXES.back, fingers: AXES.up, at: { x: 0, y: 0, z: -width / 2 }, before: { y: 0.01, z: 0.05 } }), lies: onShelf, base: "foot", arrives: 0.7, clear: 0.06,
@@ -153,10 +155,10 @@ function sips(cradled: boolean): IStagedCase {
   const { blowing } = FACES;
   return companyCase(cradled ? "dining-sip-cradled" : "dining-sip-hot-drink", {
     seconds: 8.4, tables: [workBench()],
-    things: () => [lying(AutoMovieArchetypeDrinkware.create({ location: here(), id: "mug", kind: "mug", wall: 0.004, handleLoop: 0.052, handleOpening: 0.03, handleDiameter: 0.012, mass: 0.31 }, 1), { at: workBench.place(-0.14, 0.44), facing: 180 })],
+    things: () => [lying(vesselOf("mug"), { at: workBench.place(-0.14, 0.44), facing: 180 })],
     does: () => [
       propAct.takes({
-        id: "takes", from: BEGIN, thing: "mug", grip: barGrip.join("right", { on: onPart("mug", "grip"), radius: 0.006, hold: "firm" }), lies: stands, arrives: 0.8, clear: 0.05, closes: { digits: ["Thumb", "Index", "Middle", "Ring"], open: "cupped" }, holds: cradled ? null : at("puts/leaves"),
+        id: "takes", from: BEGIN, thing: "mug", grip: barGrip.join("right", { on: onPart("mug", "grip"), radius: vesselOf.HANDLE, hold: "firm" }), lies: stands, arrives: 0.8, clear: 0.05, closes: { digits: ["Thumb", "Index", "Middle", "Ring"], open: "cupped" }, holds: cradled ? null : at("puts/leaves"),
         carry: propAct.comes(lip, atLips(0.05, 0.05), 1, nearly(6)), stays: 1.2,
       }),
       propAct.leads("sips", at("takes/end"), lip, [[atLips(0.004, 0), 0.5], [atLips(0.004, 0, 18), 0.4], [atLips(0.004, 0, 18), 0.8], [atLips(0.05, 0.05), 0.4], [atLips(0.05, 0.05), 0.6]], nearly(6)),

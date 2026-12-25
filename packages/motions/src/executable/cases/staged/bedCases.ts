@@ -21,6 +21,7 @@ import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { floorWay } from "./floorWay";
+import { GIVES } from "./GIVES";
 import { inHand } from "./inHand";
 import { knelt } from "./knelt";
 import { liesOnBack } from "./liesOnBack";
@@ -53,7 +54,7 @@ const SURFACE: IAutoMovieFrameReference = onPart("bed", "top");
 
 /** A single bed 0.9 m wide, whose head end looks to `-Z` until it is turned. */
 function bed(place: { readonly x: number; readonly y: number; readonly z: number }, facing: number = 0): IPlacedModel {
-  return inHand.lying(AutoMovieArchetypeBed.create({ location: here(), id: "bed", kind: "single", height: HEIGHT, mass: 40, thickness: 0.2 }, 1), { at: place, facing, fixed: true });
+  return inHand.lying(AutoMovieArchetypeBed.create({ location: here(), id: "bed", kind: "single", height: HEIGHT, mass: 40, thickness: 0.2, squeeze: GIVES.mattress }, 1), { at: place, facing, fixed: true });
 }
 
 /** The sleeper sits up while the legs go over the right edge, blinks there for a while, and stands up. */

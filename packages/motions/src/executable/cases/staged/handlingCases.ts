@@ -1,7 +1,6 @@
 import {
   AutoMovieArchetypeBox,
   AutoMovieArchetypeCraftTool,
-  AutoMovieArchetypeDrinkware,
   AutoMovieArchetypeFireExtinguisher,
   AutoMovieArchetypePaper,
   AutoMovieArchetypePen,
@@ -38,6 +37,7 @@ import { limbs } from "./limbs";
 import { propAct } from "./propAct";
 import { standsUntil } from "./standsUntil";
 import { tableAt } from "./tableAt";
+import { vesselOf } from "./vesselOf";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { upright } from "./upright";
 import { BEGIN } from "./BEGIN";
@@ -112,12 +112,12 @@ function bottle(): IStagedCase {
     seconds: 5.6, persons: [{ id: "a", moves: true }],
     // The first table stands beside the way.
     tables: [tableAt({ x: -0.42, y: 0.9, z: 0.4 }, { x: 0.12, z: 0.08, kind: "counter" }), tableAt({ x: -0.18, y: 0.95, z: far + 0.7 }, { id: "shelf", x: 0.3, z: 0.1, kind: "counter" })],
-    things: () => [placeModel({ declaration: AutoMovieArchetypeDrinkware.create({ location: here(), id: "bottle", kind: "waterBottle", height: 0.19, diameter: 0.07, mass: 0.5 }, 1), at: { x: -0.42, y: 0.9, z: 0.4 } })],
+    things: () => [placeModel({ declaration: vesselOf("waterBottle", "bottle", 0.5), at: { x: -0.42, y: 0.9, z: 0.4 } })],
     does: () => [
       standsUntil("a", at("walks/begin")),
       propAct.takes({
         id: "picks", from: BEGIN, thing: "bottle", lies: tableAt.spot(), clear: 0.05,
-        grip: barGrip.join("right", { on: upright(shifted(onPart("bottle"), { y: 0.07 })), radius: 0.035, hold: "firm" }), arrives: 0.6,
+        grip: barGrip.join("right", { on: upright(shifted(onPart("bottle"), { y: 0.07 })), radius: vesselOf.radius("waterBottle"), hold: "firm" }), arrives: 0.6,
         closes: propAct.WHOLE_HAND, holds: at("puts/leaves"), carry: comesTo(onPart("bottle"), shifted(onPart("a", "chest"), { ...place, y: -0.25, z: 0.35 }), 0.5), stays: at("walks/end"),
       }),
       goesAlong({ id: "walks", from: at("picks/end"), carries: ["bottle"], ...walk }),

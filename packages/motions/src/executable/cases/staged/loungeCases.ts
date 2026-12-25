@@ -22,6 +22,7 @@ import { AXES } from "./AXES";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { chestLifted } from "./chestLifted";
+import { GIVES } from "./GIVES";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
@@ -56,7 +57,7 @@ const { beats, clasped, KEPT, lies, ON_THIGHS, stir, turned } = idleCase;
  * Moods of somebody who sits, lies on the back, lounges on a sofa, hugs the knees on the ground or
  * swivels on an office chair.
  *
- * All sizes, degrees and seconds are chosen.
+ * The seats have the sizes of their references. All masses, degrees and seconds are chosen.
  */
 export function loungeCases(): readonly IStagedCase[] {
   return [...seatedMoods(), slouches(), ...lying(), sprawls("stretched"), sprawls("crossed"), curls(), hugsKnees(false), hugsKnees(true), swivels(), greets()];
@@ -72,18 +73,19 @@ interface IPlace {
   readonly height: number;
   readonly ahead: number;
 }
-const DINING: IPlace = { kind: "dining", height: 0.445, ahead: 0 };
-const ARMCHAIR: IPlace = { kind: "armchair", height: 0.42, ahead: 0.05 };
-const SOFA: IPlace = { kind: "sofa", height: 0.42, ahead: 0.02 };
+const { dining, armchair, sofa, office } = AutoMovieArchetypeSeat.REFERENCE;
+const DINING: IPlace = { kind: "dining", height: dining.seatHeight!, ahead: 0 };
+const ARMCHAIR: IPlace = { kind: "armchair", height: armchair.seatHeight!, ahead: 0.05 };
+const SOFA: IPlace = { kind: "sofa", height: sofa.seatHeight!, ahead: 0.02 };
 
 /** Half the way between the two places of the sofa, on whose right one the person sits. */
-const BESIDE: number = 0.275;
+const BESIDE: number = sofa.seatWidth! / 2;
 
 function chairOf({ kind, ahead }: IPlace): IPlacedModel {
   const named = { location: here(), id: SEAT } as const;
   return placeModel({
-    declaration: kind === "sofa" ? AutoMovieArchetypeSeat.create({ ...named, kind, places: 2, mass: 20, seatDepth: 0.55, backHeight: 0.4, armHeight: 0.25 }, 1)
-      : AutoMovieArchetypeSeat.create({ ...named, kind, mass: 15, ...(kind === "dining" ? {} : { seatWidth: 0.48 }) }, 1),
+    declaration: kind === "sofa" ? AutoMovieArchetypeSeat.create({ ...named, kind, places: 2, mass: 20, squeeze: GIVES.seat }, 1)
+      : AutoMovieArchetypeSeat.create({ ...named, kind, mass: 15, ...(kind === "dining" ? {} : { squeeze: GIVES.seat }) }, 1),
     at: { x: kind === "sofa" ? BESIDE : 0, y: 0, z: -ahead }, fixed: true,
   });
 }
@@ -182,7 +184,7 @@ function curls(): IStagedCase {
   const corner = { out: AXES.ahead, fingers: AXES.down } as const;
   const shown = sits("idle-curl-up-with-pillow", SOFA, {
     settles, leaves: 0.8, lasts, pose: { chest: limbs.legs({ z: -0.05 }), hands: { left: { fingers: FINGERS.pinched }, right: { fingers: FINGERS.pinched } } },
-    beside: () => [inHand.loose(AutoMovieArchetypePillow.create({ location: here(), id: "cushion", kind: "throwCushion", ...AutoMovieArchetypePillow.REFERENCE.throwCushion }, 1))],
+    beside: () => [inHand.loose(AutoMovieArchetypePillow.create({ location: here(), id: "cushion", kind: "throwCushion", ...AutoMovieArchetypePillow.REFERENCE.throwCushion, squeeze: GIVES.pillow }, 1))],
     legs: { sides: SIDES, through: [footRaised("left", limbs.legs({ x: 0.22, y: 0.55, z: -0.02 })), footRaised("right", limbs.legs({ x: 0.22, y: 0.55, z: -0.02 }))], on: [onSofa("left", 0.45), onSofa("right", 0.32)] },
     also: SIDES.map((side) => seen.moved(`${side}Sole`, "set/begin", "set/settled", { least: limbs.leg(0.22) }, AXES.up)),
   });
@@ -272,7 +274,7 @@ function turnsOn(name: string, seconds: number, { swivel, recline, does }: { rea
   return companyCase(name, {
     seconds, persons: [],
     things: (person) => [
-      placeModel({ declaration: AutoMovieArchetypeSeat.create({ location: here(), id: SEAT, kind: "office", mass: 15, seatWidth: 0.48 }, 1), at: ORIGIN, fixed: true }), placeOnSeat({ person, seat: onPart(SEAT, "seat"), back: 0.24, sole: 0.45 }),
+      placeModel({ declaration: AutoMovieArchetypeSeat.create({ location: here(), id: SEAT, kind: "office", mass: 15, squeeze: GIVES.seat }, 1), at: ORIGIN, fixed: true }), placeOnSeat({ person, seat: onPart(SEAT, "seat"), back: 0.24, sole: office.seatHeight! }),
     ],
     does: () => [
       placeOnSeat.stays(onPart(SEAT, "seat"), {}), AutoMovieMotionContact.bear({ id: "feet stand", location: here(), from: STAGE_START, lasts: null, balanced: [], pose: UNSTATED, ends: toes(["left", "right"]) }),

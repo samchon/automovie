@@ -1,4 +1,3 @@
-import { AutoMovieArchetypeDrinkware } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
@@ -24,6 +23,7 @@ import { goesHome } from "./goesHome";
 import { gripOf } from "./gripOf";
 import { handShown } from "./handShown";
 import { inHand } from "./inHand";
+import { vesselOf } from "./vesselOf";
 import { knucklesOf } from "./knucklesOf";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { upright } from "./upright";
@@ -120,7 +120,7 @@ function toast(name: string, other: AutoMovieBodySide): IStagedCase {
 }
 
 function glassOf(person: string): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeDrinkware.create({ location: here(), id: `glass ${person}`, kind: "wineGlass", mass: 0.18, wall: 0.002 }, 1));
+  return inHand.loose(vesselOf("wineGlass", `glass ${person}`));
 }
 
 const IDS = ["a", "b", "c", "d", "e", "f"] as const;

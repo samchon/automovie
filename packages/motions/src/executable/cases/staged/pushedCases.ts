@@ -36,7 +36,8 @@ import { stepsTo } from "./stepsTo";
 import { tableAt } from "./tableAt";
 import { thingStays } from "./thingStays";
 import { upright } from "./upright";
-import { waterBottle } from "./waterBottle";
+import { inHand } from "./inHand";
+import { vesselOf } from "./vesselOf";
 
 /**
  * A shopping trolley that is steered round a corner and filled from a shelf, and a pram that goes up
@@ -87,13 +88,13 @@ function shopped(): IStagedCase {
     seconds: 4 + gaitOf.lasts(gait) + 0.5, persons: [{ id: "a", moves: true }], tables: [tableAt({ x: 0.75, y: 0.9, z: 0.35 }, { id: "shelf", x: 0.2, z: 0.4 })],
     things: () => [
       trolley(),
-      waterBottle("bottle", { x: 0.65, y: 0.9, z: 0.35 }),
+      inHand.lying(vesselOf("waterBottle", "bottle"), { at: { x: 0.65, y: 0.9, z: 0.35 } }),
     ],
     does: () => [
       standsUntil("a", at("pushes/contact")), thingStays("trolley", at("pushes/contact")), ...rollsOn("trolley", CASTORS),
       AutoMovieMotionContact.rest({ ...join, a, b, id: "keeps the bar", location: here(), from: BEGIN, arrives: 0.5, lasts: at("pushes/contact"), stance: UNSTATED }),
       propAct.takes({
-        id: "takes", from: BEGIN, thing: "bottle", grip: propAct.worked(barGrip.join("left", { on: upright(shifted(onPart("bottle"), { y: 0.11 }), "left"), radius: waterBottle.RADIUS, hold: "firm" })),
+        id: "takes", from: BEGIN, thing: "bottle", grip: propAct.worked(barGrip.join("left", { on: upright(shifted(onPart("bottle"), { y: 0.11 }), "left"), radius: vesselOf.radius("waterBottle"), hold: "firm" })),
         lies: tableAt.spot({ x: -0.1 }, 0, "shelf"), arrives: 0.9, loads: 0.2, closes: { side: "left", ...propAct.WHOLE_HAND, open: "rounded" }, holds: at("puts/leaves"),
       }),
       propAct.puts({ id: "puts", from: at("takes/end"), thing: "bottle", on: shifted(onPart("trolley", "load"), { x: 0.12, z: -0.2 }), arrives: 0.9, returns: null }),

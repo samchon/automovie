@@ -1,5 +1,5 @@
 import {
-  AutoMovieArchetypeBag, AutoMovieArchetypeBarHospitality, AutoMovieArchetypeDrinkware, AutoMovieArchetypePaper, AutoMovieArchetypePaymentHardware, AutoMovieArchetypeRetailCheckout, AutoMovieArchetypeServingTray,
+  AutoMovieArchetypeBag, AutoMovieArchetypeBarHospitality, AutoMovieArchetypePaper, AutoMovieArchetypePaymentHardware, AutoMovieArchetypeRetailCheckout, AutoMovieArchetypeServingTray,
 } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
@@ -36,7 +36,7 @@ import { tableAt } from "./tableAt";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { upright } from "./upright";
 import { workBench } from "./workBench";
-import { waterBottle } from "./waterBottle";
+import { vesselOf } from "./vesselOf";
 
 /**
  * Goods are scanned and bagged, a card and a code pay, a receipt is torn off, a tray serves a table, and drinks are shaken, tamped and poured.
@@ -69,7 +69,7 @@ function scansOnGlass(): IStagedCase {
   const scans = (name: string, place: IAutoMovieVector3, slot: number, from: IAutoMovieInstantReference): readonly IAutoMovieStagingStatement[] => {
     const [takes, hands, bags] = [`takes ${name}`, `gives ${name}`, `bags ${name}`];
     return [
-      propAct.takes({ id: takes, from, thing: name, grip: roundBody(name, "right", 0.08, waterBottle.RADIUS), lies: worldAt(place), arrives: 0.7, closes: ROUND, holds: at(`${hands}/lifts`, 0.1) }),
+      propAct.takes({ id: takes, from, thing: name, grip: roundBody(name, "right", 0.08, vesselOf.radius("waterBottle")), lies: worldAt(place), arrives: 0.7, closes: ROUND, holds: at(`${hands}/lifts`, 0.1) }),
       propAct.leads(`sweeps ${name}`, at(`${takes}/end`), onPart(name), [[swept(-0.08, 0), 0.6], [swept(0.12, 15), 0.5], [worldAt({ x: 0.1, y: height + 0.2, z: 0.35 }), 0.4]], within(20)),
       // The other hand has the neck before the first one lets go.
       propAct.takes({ id: hands, from: at(`sweeps ${name}/arrival1`), thing: name, grip: roundBody(name, "left", 0.17, 0.02), lies: null, arrives: 0.45, loads: 0.1, closes: { ...ROUND, side: "left" }, holds: at(`${bags}/leaves`) }),
@@ -82,7 +82,7 @@ function scansOnGlass(): IStagedCase {
     things: () => [
       lying(AutoMovieArchetypeRetailCheckout.create({ location: here(), id: "counter", kind: "checkoutCounter", ...counter }), { at: { x: -0.3, y: 0, z: 0.6 }, fixed: true }),
       lying(AutoMovieArchetypeBag.create({ location: here(), id: "tote", kind: "tote", width: 0.34, height: 0.32, depth: 0.16, handleDrop: 0.18, strapDrop: 0.58, handleDiameter: 0.025, mass: 0.6 }), { at: { x: 0.42, y: height, z: 0.45 }, fixed: true }),
-      ...goods.map(([name, place]) => waterBottle(name, place)),
+      ...goods.map(([name, place]) => lying(vesselOf("waterBottle", name), { at: place })),
     ],
     does: () => [...scans(...goods[0], BEGIN), ...scans(...goods[1], at("bags water/end"))],
   });
@@ -94,7 +94,7 @@ function scansWithGun(): IStagedCase {
   const gun = AutoMovieArchetypeRetailCheckout.REFERENCE.barcodeScanner;
   const [glass, trigger] = [onPart("scanner", "scanWindow"), onPart("scanner", "triggerPush")];
   return companyCase("service-handheld-scan", {
-    seconds: 4.6, tables: [workBench()], things: () => [waterBottle("water", workBench.place(0.1, 0.6)), lying(AutoMovieArchetypeRetailCheckout.create({ location: here(), id: "scanner", kind: "barcodeScanner", ...gun }), { at: workBench.place(rest.x, rest.z) })],
+    seconds: 4.6, tables: [workBench()], things: () => [lying(vesselOf("waterBottle", "water"), { at: workBench.place(0.1, 0.6) }), lying(AutoMovieArchetypeRetailCheckout.create({ location: here(), id: "scanner", kind: "barcodeScanner", ...gun }), { at: workBench.place(rest.x, rest.z) })],
     does: () => [
       propAct.takes({ id: "takes", from: BEGIN, thing: "scanner", grip: roundBody("scanner", "right", 0.06, 0.015), lies: workBench.spot(rest.x, rest.z), arrives: 0.7, closes: { digits: ["Thumb", "Middle", "Ring", "Little"], open: "cupped" }, holds: at("puts/leaves") }),
       // The window looks at the bottle from its right.
@@ -185,14 +185,14 @@ function serves(name: string, side: AutoMovieBodySide, height: keyof typeof CARR
   const palm = onPart("a", `${side}Palm`);
   // The fingers look out to the side.
   const level: IAutoMovieFrameReference = outAt({ x: -out * x, y, z }, AXES.ahead, { x: -out, y: 0, z: 0 }, onPart("a", "sternum"));
-  const glass = AutoMovieArchetypeDrinkware.create({ location: here(), id: "glass", kind: "glass", wall: 0.003, height: 0.12, diameter: 0.075, mass: 0.23 }, 1);
+  const glass = vesselOf("glass");
   return companyCase(name, {
     seconds: 0.3 + 0.8 + goesAlong.lasts(gait) + 3.2, persons: [{ id: "a", moves: true }], tables: [tableAt({ x: 0, y: high, z: 2.75 }, { x: 0.6, z: 0.3175 })],
     things: () => [loose(AutoMovieArchetypeServingTray.create({ location: here(), id: "tray", model: "grilltider", mass: 0.6, wall: 0.004 })), stands ? loose(glass) : lying(glass, { at: spot })],
     does: () => [
       inHand.holds("tray", { a: onPart("tray", "push"), b: facing(palm) }), propAct.shapes("bears", STAGE_START, side, FINGERS.eased, 0.2, null), propAct.keeps("carries", BEGIN, propAct.comes(palm, level, 0.8, within(5))),
       standsUntil("a", at("walks/begin")), goesAlong({ ...gait, id: "walks", from: at("carries/arrival"), carries: ["tray", ...(stands ? ["glass"] : [])] }), ...(stands ? [inHand.holds("glass", { a: onPart("glass"), b: onTray }, at("takes/lifts"))] : []),
-      propAct.takes({ id: "takes", from: at("walks/end"), thing: "glass", grip: roundBody("glass", other, 0.06, 0.0375), lies: stands ? null : onTable, arrives: 0.7, closes: { ...ROUND, side: other }, holds: at("puts/leaves") }),
+      propAct.takes({ id: "takes", from: at("walks/end"), thing: "glass", grip: roundBody("glass", other, 0.06, vesselOf.radius("glass")), lies: stands ? null : onTable, arrives: 0.7, closes: { ...ROUND, side: other }, holds: at("puts/leaves") }),
       propAct.puts({ id: "puts", from: at("takes/end"), thing: "glass", on: stands ? onTable : onTray, arrives: 0.8, clear: 0.05, returns: null }),
       seen.moved(onPart("a"), "walks/begin", "walks/end", { least: limbs.leg(2.044) }, AXES.ahead), seen.past(onPart("tray", "leftGrip"), onPart("tray", "rightGrip"), AXES.up, ["carries/arrival", "puts/end"], { least: -0.04, most: 0.04 }),
       stands ? seen.past(onPart("tray", "push"), `${side}ShoulderTop`, AXES[side], "walks/end", { least: limbs.metre(0.03) }) : seen.past(`${side}ShoulderTop`, onPart("tray", "push"), AXES.up, "walks/end", { least: limbs.metre(0.15) }),

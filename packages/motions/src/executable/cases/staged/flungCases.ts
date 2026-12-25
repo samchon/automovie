@@ -44,7 +44,7 @@ const coin = () => AutoMovieArchetypeCoin.create({ id: "coin", ...AutoMovieArche
 const ball = () => AutoMovieArchetypeBall.create({ id: "ball", kind: "basketball" }, 1);
 const puck = () => AutoMovieArchetypeBall.create({ id: "puck", kind: "puck" }, 3);
 const vase = () => AutoMovieArchetypeVase.create({ id: "vase", diameter: 0.155, height: 0.3, mass: 1.2 }, 1);
-const discus = () => AutoMovieArchetypeDiscus.create({ id: "discus", kind: "women", diameter: 0.181, thickness: 0.038, flat: 0.052, rim: 0.0125, mass: 1.2, hook: 0.07, rimDensity: 4 });
+const discus = () => AutoMovieArchetypeDiscus.create({ id: "discus", kind: "women", diameter: 0.181, thickness: 0.038, flat: 0.052, rim: 0.0125 });
 
 const FLIGHTS: Readonly<Record<string, movedCase.IRow>> = {
   // The shaft of an arrow runs along +Y of its model, so a pitch of -90 degrees lays it ahead.
