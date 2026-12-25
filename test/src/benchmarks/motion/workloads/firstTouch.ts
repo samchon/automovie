@@ -86,7 +86,6 @@ export const firstTouch: IMotionWorkload<ISource> = {
         events: [{
           second, kind: "first touch", subject: stage.subject, counterpart: stage.counterpart,
         }] satisfies IMotionEvent[],
-        eventTolerance: source.physics.AutoMoviePhysicsLooseSimulation.SAME_INSTANT,
         fps: FPS,
         margin: MARGIN,
         links: body.length,

@@ -1,6 +1,5 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieModelDeclaration, IAutoMovieStaging } from "@automovie/interface";
-import type * as Physics from "@automovie/physics";
 import assert from "node:assert/strict";
 
 import type { IMotionEvent } from "../IMotionEvent.ts";
@@ -10,10 +9,6 @@ import { digest } from "../internal/digest.ts";
 import { loadCast } from "../internal/loadCast.ts";
 import { measure } from "../internal/measure.ts";
 import { withCompiler } from "../internal/withCompiler.ts";
-
-interface ISource extends loadCast.ISource {
-  readonly physics: typeof Physics;
-}
 
 /** The two subjects. */
 const [LEFT, RIGHT] = ["left", "right"] as const;
@@ -34,15 +29,12 @@ const MIDDLE: number = AWAY / SPEED;
  * than two radii, and the declared ways give that time in closed form. An instant outside of
  * it fails the case, and so does another depth.
  */
-export const overlap: IMotionWorkload<ISource> = {
+export const overlap: IMotionWorkload<loadCast.ISource> = {
   name: "overlap",
   inputs: [{ depth: ["0.01", "0.1"] }],
-  load: (read: IMotionWorkload.IRead): ISource => ({
-    ...loadCast(read),
-    physics: read<typeof Physics>("@automovie/physics"),
-  }),
+  load: loadCast,
   async run(
-    source: ISource,
+    source: loadCast.ISource,
     { input, report, observe }: IMotionWorkload.ITrial,
   ): Promise<void> {
     report(withCompiler(source.compiler, (compiler: AutoMovieCompiler): IMotionWorkload.IReport => {
@@ -82,7 +74,6 @@ export const overlap: IMotionWorkload<ISource> = {
         outcome: "measured",
         inputHash,
         events: [{ second, kind: "deepest overlap", subject: LEFT, counterpart: RIGHT }] satisfies IMotionEvent[],
-        eventTolerance: source.physics.AutoMoviePhysicsLooseSimulation.SAME_INSTANT,
         known,
         found,
         told,
@@ -98,7 +89,7 @@ export const overlap: IMotionWorkload<ISource> = {
 /** Send both balls past each other in the air, their middles so many metres aside. */
 function passBy(
   compiler: AutoMovieCompiler,
-  { sdkCruise, sdkFrames, sdkStage }: ISource,
+  { sdkCruise, sdkFrames, sdkStage }: loadCast.ISource,
   model: IAutoMovieModelDeclaration,
   aside: number,
 ): IAutoMovieStaging {

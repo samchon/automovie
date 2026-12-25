@@ -8,11 +8,14 @@ import type { IMotionWorkload } from "../IMotionWorkload.ts";
  * the same input, or have no function for it: the case is then gained. Two
  * measured rows need equal hashes, whatever their size, and whatever the
  * workload itself compares.
+ *
+ * @param read Loads the modules of the newer version for a workload that compares with them.
  */
 export function compareRows(
   workload: Pick<IMotionWorkload, "required" | "compare">,
   base: readonly IMotionRow[],
   head: readonly IMotionRow[],
+  read: IMotionWorkload.IRead,
 ): compareRows.IVerdict {
   const faults: string[] = [];
   if (head.length === 0) faults.push("the newer version reports nothing");
@@ -53,7 +56,7 @@ export function compareRows(
   if (workload.compare !== undefined && lacking.length === 0)
     for (const former of base)
       for (const latter of head)
-        faults.push(...workload.compare(former, latter));
+        faults.push(...workload.compare(former, latter, read));
   return {
     status: faults.length !== 0
       ? "fault"

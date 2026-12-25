@@ -16,6 +16,12 @@ const { createInterface }: typeof import("node:readline") = require(
   "node:readline",
 );
 const { parseArgs }: typeof import("node:util") = require("node:util");
+const { nodeTarget }: typeof import("@automovie/config/node-target") = require(
+  "@automovie/config/node-target",
+);
+const { loadSources }: {
+  loadSources(sources: { root: string; benchmarkRoot: string; target: string }): IMotionWorkload.IRead;
+} = require("./loadSources.cts");
 
 type VersionName = "base" | "head";
 
@@ -285,6 +291,7 @@ async function main(): Promise<void> {
   );
   const { readWorkloads } = await import("./internal/readWorkloads.ts");
   const { compareRows: judge } = await import("./internal/compareRows.ts");
+  const read: IMotionWorkload.IRead = loadSources({ root: head, benchmarkRoot: head, target: nodeTarget(path.join(head, "test")) });
   const workloads: ReadonlyMap<string, IMotionWorkload> = await readWorkloads(
     path.join(__dirname, "workloads"),
   );
@@ -344,6 +351,7 @@ async function main(): Promise<void> {
           workloads.get(name)!,
           found.base,
           found.head,
+          read,
         );
         // A trial that lost a case has printed fewer rows than the others.
         const lost: VersionName[] = (["base", "head"] as const).filter((

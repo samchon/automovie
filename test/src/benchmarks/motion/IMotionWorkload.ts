@@ -28,9 +28,10 @@ export interface IMotionWorkload<Source = unknown> {
 
   /**
    * What differs between two measured rows of one input beyond their hashes,
-   * which the comparison always holds equal. Each entry is a fault.
+   * which the comparison always holds equal. Each entry is a fault. `read` loads the modules of
+   * the newer version.
    */
-  compare?(base: IMotionRow, head: IMotionRow): readonly string[];
+  compare?(base: IMotionRow, head: IMotionRow, read: IMotionWorkload.IRead): readonly string[];
 }
 
 /** What a workload reads, is given and reports. */

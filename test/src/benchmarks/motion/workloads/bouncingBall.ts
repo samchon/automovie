@@ -44,7 +44,6 @@ export const bouncingBall: IMotionWorkload<ISource> = {
       inputHash: digest(setup),
       events: flight.value.touches.map(({ second }: ITouched): IMotionEvent =>
         ({ second, kind: "impact", subject: "ball", counterpart: "floor" })),
-      eventTolerance: physics.AutoMoviePhysicsLooseSimulation.SAME_INSTANT,
       flight: flight.timing,
     });
   },

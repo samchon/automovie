@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { SAME } from "../internal/loose-simulation/SAME";
+import { compareInstants } from "../internal/loose-simulation/compareInstants";
 import { simulateLoose } from "../internal/loose-simulation/simulateLoose";
 import type { AutoMoviePhysicsFlight } from "./AutoMoviePhysicsFlight";
 import type { AutoMoviePhysicsImpact } from "./AutoMoviePhysicsImpact";
@@ -617,12 +618,53 @@ export namespace AutoMoviePhysicsLooseSimulation {
     readonly restitution: number;
   }
 
-  /**
-   * Seconds within which two instants of {@link simulate} count as one.
-   *
-   * Compare the events of two answers with it: what moved by more happened at another instant.
-   */
+  /** Seconds within which {@link simulate} takes two instants for one. */
   export const SAME_INSTANT: number = SAME;
+
+  /** Two movements of the same things, by what happens in each. */
+  export interface ICompared {
+    /** What happens in one, in any order. */
+    readonly before: readonly IInstant[];
+
+    /** What happens in the other one. */
+    readonly after: readonly IInstant[];
+  }
+
+  /** Something that happens at one instant. */
+  export interface IInstant {
+    /** What happens to whom, such as an impact between two parts. It may happen several times. */
+    readonly name: string;
+
+    /** Second. */
+    readonly second: number;
+  }
+
+  /** Something that both movements do not do at the same instant. */
+  export interface IDifference {
+    /** What happens to whom. */
+    readonly name: string;
+
+    /** Which time it is that this happens, counted from 0. */
+    readonly order: number;
+
+    /** Second of the one movement, or `null` where it does not happen. */
+    readonly before: number | null;
+
+    /** Second of the other movement, or `null` where it does not happen. */
+    readonly after: number | null;
+  }
+
+  /**
+   * Tell what happens at different instants in two movements, such as the impacts or the bounces
+   * that two versions of a solver find for the same request.
+   *
+   * The first instant of a name is held against the first one of that name in the other movement, the
+   * second against the second, and so on. Two within {@link SAME_INSTANT} are one. An empty
+   * list says that both movements do the same.
+   */
+  export function compare(props: ICompared): readonly IDifference[] {
+    return compareInstants(props);
+  }
 
   /**
    * Step everything that has its own mechanics through time.
