@@ -4,7 +4,13 @@ import type { IAutoMovieResolvedRig } from "@automovie/interface";
 import type { AutoMovieKinematicsSurfacePreparing } from "../../services/AutoMovieKinematicsSurfacePreparing";
 import { listSolids } from "../motion-measuring/listSolids";
 
-/** Prepare the solids that sites of a rig name. What is wrong with a solid is told where its rig is read. */
+/**
+ * Prepare the solids that sites of an admitted rig name for surface-gap distance queries.
+ * Solid defects are validated and reported during `AutoMovieKinematicsRigAdmission.admit`
+ * (`checkRigLinks.ts`).
+ *
+ * @reference [C. Ericson, Real-Time Collision Detection (Morgan Kaufmann, 2005), Ch. 6]: bounding-volume hierarchy and convex separation core preparation.
+ */
 export function listGaps(
   rig: IAutoMovieResolvedRig,
 ): AutoMovieKinematicsSurfacePreparing.IGaps {

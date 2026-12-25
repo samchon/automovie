@@ -15,6 +15,8 @@ import { relayFramePlaces } from "./relayFramePlaces";
  *
  * With `delta = to.rotation * inverse(from.rotation)` and `arm = frame.position - from.position`:
  * `position = to.position + delta * arm` and `rotation = delta * frame.rotation`.
+ *
+ * @reference [R. M. Murray, Z. Li, and S. S. Sastry, A Mathematical Introduction to Robotic Manipulation (CRC Press, 1994), Ch. 2.2-2.4]: rigid-body SE(3) frame transport and spatial velocity Jacobian.
  */
 export function placeCarried(
   carried: Rule.IFramePlace,

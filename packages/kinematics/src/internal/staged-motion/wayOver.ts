@@ -12,8 +12,10 @@ import { locatePiece } from "./locatePiece";
 const ROUNDING: number = 1 / 1099511627776;
 
 /**
- * The way that one component covers between two seconds: every turn back counts, so it is
- * never below the distance of any two of its values there. It is 0 where nothing moves.
+ * The way (total variation) that one component covers between two seconds: every turn back counts,
+ * so it is never below the distance of any two of its values there. It is 0 where nothing moves.
+ *
+ * @reference [C. de Boor, A Practical Guide to Splines (Springer, rev. ed., 2001), Ch. IV]: piecewise cubic evaluation and derivative-root total variation over knot intervals.
  */
 export function wayOver(
   { width, knots, stretches, ways, moved }: ICurveTrack,

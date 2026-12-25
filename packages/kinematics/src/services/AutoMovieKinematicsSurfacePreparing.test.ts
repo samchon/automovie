@@ -162,4 +162,89 @@ describe("The solids of a rig that its reader holds", (): void => {
       assert.deepEqual(meetRound(cachedPair.touch, cachedPair.over, pose), meetRound(plainPair.touch, plainPair.over, pose));
     }
   });
+
+  test("rig admission reports degenerate open mesh, flat hull, and degenerate terrain before SurfacePreparing runs", (): void => {
+    const materials = [{ id: "mat", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }] as const;
+    const degenerateOpenMesh: IAutoMovieRig = {
+      type: "rig",
+      id: "degenerate-open-mesh",
+      materials: [...materials],
+      links: [{
+        id: "base",
+        mass: null,
+        solids: [{
+          id: "collinear",
+          kind: "mesh",
+          material: "mat",
+          closed: false,
+          positions: Float64Array.of(0, 0, 0, 1, 0, 0, 2, 0, 0),
+          indices: Uint32Array.of(0, 1, 2),
+          transform: still,
+        }],
+      }],
+      sites: [{
+        id: "top",
+        on: { type: "link", id: "base", frame: still },
+        surface: { type: "solid", solid: "collinear" },
+      }],
+    };
+    const flatHull: IAutoMovieRig = {
+      type: "rig",
+      id: "flat-hull",
+      materials: [...materials],
+      links: [{
+        id: "base",
+        mass: null,
+        solids: [{
+          id: "planar",
+          kind: "hull",
+          material: "mat",
+          points: [
+            { x: 0, y: 0, z: 0 },
+            { x: 1, y: 0, z: 0 },
+            { x: 0, y: 0, z: 1 },
+            { x: 1, y: 0, z: 1 },
+          ],
+          transform: still,
+        }],
+      }],
+    };
+    const degenerateTerrain: IAutoMovieRig = {
+      type: "rig",
+      id: "degenerate-terrain",
+      materials: [...materials],
+      links: [{
+        id: "ground",
+        mass: null,
+        solids: [{
+          id: "flat-line",
+          kind: "terrain",
+          material: "mat",
+          ground: {
+            boundary: [
+              { x: 0, z: 0 },
+              { x: 1, z: 0 },
+              { x: 2, z: 0 },
+            ],
+            holes: [],
+            rule: { kind: "constant", value: 0 },
+          },
+        }],
+      }],
+      sites: [{
+        id: "top",
+        on: { type: "link", id: "ground", frame: still },
+        surface: { type: "solid", solid: "flat-line" },
+      }],
+    };
+    for (const rig of [degenerateOpenMesh, flatHull, degenerateTerrain]) {
+      const admitted = AutoMovieKinematicsRigAdmission.admit({ rig });
+      assert.equal(admitted.success, false, `${rig.id}: admission must report solid fault`);
+      assert.ok(admitted.errors.length > 0, `${rig.id}: expected at least one admission error`);
+      assert.ok(admitted.value !== null, `${rig.id}: mended rig should remain playable without bad solid`);
+      assert.equal(admitted.value.rig.links[0]!.solids.length, 0, `${rig.id}: bad solid must be removed on admission`);
+      assert.equal(AutoMovieKinematicsSurfacePreparing.lines(admitted.value).length, 0);
+      assert.equal(AutoMovieKinematicsSurfacePreparing.gaps(admitted.value).size, 0);
+    }
+  });
 });

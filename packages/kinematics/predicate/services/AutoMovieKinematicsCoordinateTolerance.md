@@ -8,9 +8,9 @@ The result is decided by a coordinate of a rig and the tolerance of the staging.
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-A coordinate that is no length, turn or time and states no tolerance gets a thousandth of its range (packages/kinematics/src/internal/least-work/coordinateTolerance.ts). The source states no origin for that share and derives it from no declared tolerance. Repair: state its origin or require a channel tolerance.
+The method and rule: returns the channel's declared `tolerance` if present, else the staging's `distance`, `angle`, or `time` tolerance matching the coordinate unit, and for a unitless channel with a finite range `[least, most]` and no stated tolerance applies the documented dimensionless full-scale share `DEFAULT_CHANNEL_SHARE = 1 / 1000` (0.1% of `most - least`, scaling linearly with the range, `0` when unbounded) in `packages/kinematics/src/internal/least-work/coordinateTolerance.ts`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 

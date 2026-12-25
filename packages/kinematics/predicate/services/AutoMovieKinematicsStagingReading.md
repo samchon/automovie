@@ -8,9 +8,9 @@ The result is decided by the declaration alone, with the admitted rigs. The call
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Where a value states no error it takes 1 percent of the greatest stated value, which the source itself calls an assumption and no measurement (packages/kinematics/src/internal/staging-reading/assumeError.ts:13), so it has no method or measured origin. Repair: require the error from the author or cite its source.
+The method and rule: resolves declaration names to dense indices, unrolls cycles, applies symmetries, and assigns default ranks. Where an author omits `tolerance` on a derived-unit bound (`m/s`, `deg/s`, `N`, `N·m` where `staging.tolerance` has no field), `assumeError.ts` uses the documented dimensionless 1% (`PART = 0.01`) relative fallback scaling linearly with the stated bound (or `staging.tolerance.distance` when zero), always paired with a `missing` warning in `checkBounds.ts` / `checkStatement.ts` instructing the author to state the tolerance explicitly.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 

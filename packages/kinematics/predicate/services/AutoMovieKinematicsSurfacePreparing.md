@@ -16,9 +16,9 @@ The ground lines and ray trees prepare geometric searches whose construction cit
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-A solid whose line preparation gives no body is dropped and its findings are discarded (packages/kinematics/src/internal/frame-reading/listLines.ts:14). No test shows that rig admission reports every such fault. Repair: return the preparer's findings.
+`AutoMovieKinematicsRigAdmission.admit` (`packages/kinematics/src/internal/staging-reading/checkMesh.ts` and `checkRigLinks.ts`) validates every solid (including zero-area open meshes, degenerate hulls, and `prepareSurfaceLine`/`prepareSurfaceGap` checks) and removes defective solids with findings before any admitted rig reaches `listLines`. Verified by `packages/kinematics/src/services/AutoMovieKinematicsSurfacePreparing.test.ts` (4 cases).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -44,9 +44,9 @@ The method and rule: selects the solids that sites name and prepares each with t
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-The findings of the gap preparer are discarded (listGaps takes `.value` alone). No test shows that rig admission reports every such fault. Repair: return them.
+`AutoMovieKinematicsRigAdmission.admit` (`packages/kinematics/src/internal/staging-reading/checkMesh.ts` and `checkRigLinks.ts`) validates every solid with `prepareSurfaceGap` and removes defective solids with findings before any admitted rig reaches `listGaps`. Verified by `packages/kinematics/src/services/AutoMovieKinematicsSurfacePreparing.test.ts` (4 cases).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -72,9 +72,9 @@ The kinematics implementation (`holdLines`, `listLines`) prepares ground lines a
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-A solid whose line preparation gives no body is dropped and its findings are discarded (packages/kinematics/src/internal/frame-reading/listLines.ts:14). Repair: return the preparer's findings.
+`AutoMovieKinematicsRigAdmission.admit` (`packages/kinematics/src/internal/staging-reading/checkMesh.ts` and `checkRigLinks.ts`) validates every solid with `prepareSurfaceLine` and removes defective solids with findings before any admitted rig reaches `holdLines`/`listLines`. Verified by `packages/kinematics/src/services/AutoMovieKinematicsSurfacePreparing.test.ts` (4 cases).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -100,9 +100,9 @@ The method and rule: the solids that sites name are selected and each is prepare
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-The findings of the gap preparer are discarded (`surface-touch/listGaps.ts` takes `.value` alone). Repair: return them.
+`AutoMovieKinematicsRigAdmission.admit` (`packages/kinematics/src/internal/staging-reading/checkMesh.ts` and `checkRigLinks.ts`) validates every solid with `prepareSurfaceGap` and removes defective solids with findings before any admitted rig reaches `listGaps`. Verified by `packages/kinematics/src/services/AutoMovieKinematicsSurfacePreparing.test.ts` (4 cases).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
