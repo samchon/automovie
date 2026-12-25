@@ -16,9 +16,6 @@ export namespace IHumanMouthConstruction {
     /** Lower vermilion height. */
     lower: number;
 
-    /** Rest gap of the lips. */
-    gap: number;
-
     /** Height of the subnasale. */
     subnasale: number;
 

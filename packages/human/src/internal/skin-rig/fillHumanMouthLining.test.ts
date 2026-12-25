@@ -13,7 +13,6 @@ const INPUTS: IHumanMouthConstruction.IInputs = {
   width: 25,
   upper: 8,
   lower: 10,
-  gap: 0,
   subnasale: 20,
   menton: [65, -45],
   cervical: [40, -45],

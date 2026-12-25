@@ -66,7 +66,6 @@ export function registerHumanSkinFace(
     width: Math.abs(cheilion[2]),
     upper: upper[1] - stomion[1],
     lower: stomion[1] - lower[1],
-    gap: 0,
     subnasale: place("subnasale")[1],
     menton: [menton[0], menton[1]],
     cervical: [cervical[0], cervical[1]],

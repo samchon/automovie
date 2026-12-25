@@ -27,7 +27,6 @@ export function createHumanSkinTubeFace(scale: number = 1, sex: number = 0): {
     width: 25 * scale,
     upper: 8 * scale,
     lower: 10 * scale,
-    gap: 0,
     subnasale: 1528 * scale,
     menton: [85 * scale, 1453 * scale],
     cervical: [55 * scale, 1453 * scale],
