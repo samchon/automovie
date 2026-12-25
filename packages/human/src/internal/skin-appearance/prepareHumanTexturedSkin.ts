@@ -1086,9 +1086,11 @@ function closeTriangles(
   );
   for (let v: number = 0; v < count; ++v)
     if (canal[coordinates[3 * v]!] === 1) covered[v] = 1;
-  return wall.map((walled: number, t: number): number =>
-    walled === 1 || (covered[corners[3 * t]!]! + covered[corners[3 * t + 1]!]! + covered[corners[3 * t + 2]!]! === 3)
-      ? 1
-      : 0,
-  );
+  return wall.map((walled: number, t: number): number => {
+    const hits: number =
+      covered[corners[3 * t]!]! +
+      covered[corners[3 * t + 1]!]! +
+      covered[corners[3 * t + 2]!]!;
+    return walled === 1 || hits === 3 ? 1 : 0;
+  });
 }
