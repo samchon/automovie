@@ -63,4 +63,18 @@ describe("AutoMovieArchetypeStageTrailHandspike", (): void => {
         reason,
       );
   });
+
+  test("sizes the stop, strap and ring from a custom build", (): void => {
+    const { reader } = prepareStationery(
+      AutoMovieArchetypeStageTrailHandspike.create(
+        {
+          ...OWN_LONG_TOOL_INPUTS.trailHandspike,
+          build: { stop: 0.016, strap: 0.05, ring: 0.035, bar: 0.006 },
+        },
+        1,
+      ),
+    );
+    assert.ok(Math.abs(archetypeExtent(reader, "y", ["stop"]).size - 0.016) <= 1e-9);
+    assert.ok(Math.abs(archetypeExtent(reader, "y", ["strap"]).size - 0.05) <= 1e-9);
+  });
 });

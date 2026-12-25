@@ -41,3 +41,29 @@ test("reporting a covered grip leaves both unstrained cord measurements usable",
     assert.ok(Math.abs(model.masses.line! - cord.linearMass * cord.length) < 1e-9);
   }
 });
+
+test("a cord yields as a loose limp cord only when matter is stated", () => {
+  const rope = TEXTILE_INPUTS.cord.rope;
+  const stiff = requireArchetypeFixture(
+    compiler.model.compile(AutoMovieArchetypeCord.create({ ...rope })),
+  );
+  assert.deepEqual(
+    requireArchetypeFixture(compiler.model.product(stiff, { type: "yields" })),
+    {},
+  );
+  const matter = {
+    stretch: null,
+    bend: 0.002,
+    twist: 0.001,
+    damping: 0.5,
+    source: "Authored for this test.",
+  } as const;
+  const limp = requireArchetypeFixture(
+    compiler.model.compile(AutoMovieArchetypeCord.create({ ...rope, matter })),
+  );
+  const yields = requireArchetypeFixture(
+    compiler.model.product(limp, { type: "yields" }),
+  );
+  assert.ok(yields.line && yields.line.type === "cord");
+  assert.deepEqual(yields.line.held, []);
+});

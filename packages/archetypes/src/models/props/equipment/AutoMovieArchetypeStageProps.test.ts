@@ -89,6 +89,22 @@ describe("stage prop blades", (): void => {
     }
     requireDrawnFaults(compiler.model.compile(AutoMovieArchetypeStageBladeProp.create({ kind: "longsword", ...inputs, length: 0 })));
   });
+
+  test("overrides a silhouette's guard and edge with a custom form", (): void => {
+    const custom = build(
+      AutoMovieArchetypeStageBladeProp.create(
+        {
+          kind: "foil",
+          ...inputs,
+          length: 1.1,
+          form: { cuts: true, guard: "cross" },
+        },
+        1,
+      ),
+    );
+    assert.ok(custom.model.affordances.some(({ id }) => id === "edge"));
+    assert.deepEqual(inspectArchetypeModel(compiler, custom.publication), []);
+  });
 });
 
 describe("stage prop shafts and ornaments", (): void => {

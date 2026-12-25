@@ -167,4 +167,11 @@ describe("AutoMovieArchetypeLiddedCase", () => {
       assert.ok(open.y < 0.36 && open.z > 0.25, `${tab} down and ahead`);
     }
   });
+
+  it("opens to a custom build opening angle", () => {
+    const model = create({ model: "thon60", build: { opening: 105 } });
+    const lid = model.affordances.find(({ id }) => id === "lid");
+    assert.equal(lid?.travel, 105);
+    assert.ok(model.reader.read({ type: "pose", state: { lid: [105] } }).success);
+  });
 });

@@ -636,3 +636,15 @@ test("keeps sourced floor-lamp shade mass and authored table-lamp and pendant ma
     "pendant light points downward",
   );
 });
+
+test("sets a lantern globe's opacity from the stated opacity parameter", (): void => {
+  const stock = AutoMovieArchetypeLantern.create({ ...LIGHT_INPUTS.lantern }, 1);
+  const frosted = AutoMovieArchetypeLantern.create(
+    { ...LIGHT_INPUTS.lantern, opacity: 0.4 },
+    1,
+  );
+  requireArchetypeFixture(compiler.model.compile(stock));
+  requireArchetypeFixture(compiler.model.compile(frosted));
+  assert.equal(stock.parts.find(({ id }) => id === "globe")?.opacity, 0.15);
+  assert.equal(frosted.parts.find(({ id }) => id === "globe")?.opacity, 0.4);
+});

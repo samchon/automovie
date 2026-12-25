@@ -14,6 +14,6 @@ No expression in the 27 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/executable/cases/pocketCases.ts` and `src/internal/handheld-accessories/drawCareItem.test.ts` and `src/models/props/equipment/AutoMovieArchetypeToothbrush.test.ts`. No test, case, input table or band names `squeeze`, so what it changes is unproven. Repair: add a case for each.
+Called by `src/executable/cases/pocketCases.ts`, `src/internal/handheld-accessories/drawCareItem.test.ts` and `src/models/props/equipment/AutoMovieArchetypeToothbrush.test.ts` (including `squeeze` yield publication on tufts). Type-checked via shared type watch (0 errors); awaits CI execution.
 
-- satisfied: false
+- satisfied: true

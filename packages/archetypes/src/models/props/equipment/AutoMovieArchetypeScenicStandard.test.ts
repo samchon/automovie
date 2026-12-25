@@ -54,3 +54,25 @@ test("grounds the shaft, mounts a square or round head on its front and grips it
     close(grip.frame.translation.y + grip.length! / 2, panel.low, `${kind} grip high end`);
   }
 });
+
+test("sets a banner's crossbarDiameter from the stated value and defaults to shaftDiameter", (): void => {
+  const stock = requireArchetypeFixture(
+    compiler.model.compile(
+      AutoMovieArchetypeScenicStandard.create({
+        kind: "banner",
+        ...TEXTILE_INPUTS.standard,
+      }),
+    ),
+  ).model;
+  const slim = requireArchetypeFixture(
+    compiler.model.compile(
+      AutoMovieArchetypeScenicStandard.create({
+        kind: "banner",
+        ...TEXTILE_INPUTS.standard,
+        crossbarDiameter: 0.024,
+      }),
+    ),
+  ).model;
+  assert.equal(stock.dimensions.crossbarDiameter, TEXTILE_INPUTS.standard.shaftDiameter);
+  assert.equal(slim.dimensions.crossbarDiameter, 0.024);
+});

@@ -115,3 +115,34 @@ test("hooks the handle's loop behind the vessel at mid-height, its stubs reachin
     }
   }
 });
+
+test("publishes filling and pouring outputs only when contents are stated", (): void => {
+  const empty = AutoMovieArchetypePourVessel.create({ kind: "pitcher" }, 1);
+  const emptyScene = requireArchetypeFixture(
+    compiler.model.product(empty, { type: "scene" }),
+  );
+  assert.deepEqual(emptyScene.outputs ?? [], []);
+  const filled = AutoMovieArchetypePourVessel.create(
+    {
+      kind: "pitcher",
+      contents: {
+        share: 0.6,
+        color: "#4a3020",
+        density: 1000,
+        stream: { flow: 0.00005, speed: 0.5, falls: 0.15 },
+      },
+    },
+    1,
+  );
+  const filledScene = requireArchetypeFixture(
+    compiler.model.product(filled, { type: "scene" }),
+  );
+  const outputs = filledScene.outputs ?? [];
+  const fill = outputs.find(({ to }) => to.type === "fill");
+  assert.ok(fill && fill.to.type === "fill");
+  near(fill.to.share, 0.6, "fill share");
+  assert.equal(fill.to.density, 1000);
+  const stream = outputs.find(({ to }) => to.type === "stream");
+  assert.ok(stream && stream.channel === "pouring");
+  near(stream.factor ?? 0, 0.00005, "stream flow");
+});

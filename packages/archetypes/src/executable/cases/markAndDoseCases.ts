@@ -121,4 +121,31 @@ export const markAndDoseCases: Readonly<Record<string, IArchetypeCase>> = {
       "The pressed canister still stands out of the sleeve.",
     ],
   }),
+  "inhaler-custom-build": {
+    create: () =>
+      inhaler({
+        build: {
+          sleeve: 0.65,
+          wall: 0.06,
+          canister: 0.75,
+          mouthpiece: { wide: 0.7, above: 0.12 },
+        },
+      }),
+    promises: [
+      MASS_PROMISE,
+      RESTING_PROMISE,
+      {
+        name: "the canister has its authored share of the sleeve width",
+        read: { type: "extent", parts: ["canister"], along: "x" },
+        equals: 0.75 * INHALER_REFERENCE.width,
+        within: 1e-6,
+      },
+      {
+        name: "the sleeve rises to its authored share of the height above the foot",
+        read: { type: "extent", parts: ["sleeve"], along: "y" },
+        equals: 0.65 * INHALER_REFERENCE.height - 0.06 * INHALER_REFERENCE.width,
+        within: 1e-6,
+      },
+    ],
+  },
 };

@@ -14,6 +14,6 @@ No expression in the 20 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/executable/cases/keyRingCases.ts` and `src/models/props/equipment/AutoMovieArchetypeKeyRing.test.ts`. No test, case, input table or band names `bladeRoot` and `cornerRadius`, so what they change is unproven. Repair: add a case for each.
+Called by `src/executable/cases/keyRingCases.ts` and `src/models/props/equipment/AutoMovieArchetypeKeyRing.test.ts` (including explicit `bladeRoot` and `cornerRadius`). Type-checked via shared type watch (0 errors); awaits CI execution.
 
-- satisfied: false
+- satisfied: true

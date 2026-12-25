@@ -14,6 +14,6 @@ No expression in the 18 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/executable/cases/containerCases.ts` and `src/models/props/container/AutoMovieArchetypePourVessel.test.ts`. No test, case, input table or band names `contents`, so what it changes is unproven. Repair: add a case for each.
+Called by `src/executable/cases/containerCases.ts` and `src/models/props/container/AutoMovieArchetypePourVessel.test.ts` (including `contents` filling and pouring outputs). Type-checked via shared type watch (0 errors); awaits CI execution.
 
-- satisfied: false
+- satisfied: true

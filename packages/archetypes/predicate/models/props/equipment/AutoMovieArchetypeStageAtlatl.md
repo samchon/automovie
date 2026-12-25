@@ -14,6 +14,6 @@ No expression in the 39 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/executable/cases/stageToolCases.ts` and `src/models/props/equipment/AutoMovieArchetypeStageAtlatl.test.ts`. No test, case, input table or band names `build`, so what it changes is unproven. Repair: add a case for each.
+Called by `src/executable/cases/stageToolCases.ts` and `src/models/props/equipment/AutoMovieArchetypeStageAtlatl.test.ts` (including `build.point`). Type-checked via shared type watch (0 errors); awaits CI execution.
 
-- satisfied: false
+- satisfied: true

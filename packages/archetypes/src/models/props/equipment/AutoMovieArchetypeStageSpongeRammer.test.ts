@@ -53,4 +53,20 @@ describe("AutoMovieArchetypeStageSpongeRammer", (): void => {
         reason,
       );
   });
+
+  test("divides the rammer head and its neck by build.neck", (): void => {
+    const { model, reader } = prepareStationery(
+      AutoMovieArchetypeStageSpongeRammer.create(
+        { ...OWN_LONG_TOOL_INPUTS.spongeRammer, build: { neck: 0.45 } },
+        1,
+      ),
+    );
+    const rammerLength = model.dimensions.rammerLength!;
+    assert.ok(
+      Math.abs(archetypeExtent(reader, "y", ["neck"]).size - 0.45 * rammerLength) <= 1e-9,
+    );
+    assert.ok(
+      Math.abs(archetypeExtent(reader, "y", ["rammer"]).size - 0.55 * rammerLength) <= 1e-9,
+    );
+  });
 });

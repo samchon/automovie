@@ -105,6 +105,22 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "instrument-cymbal-felt-radius": {
+    create: () =>
+      AutoMovieArchetypeCymbal.create({
+        ...CYMBAL_INPUTS,
+        id: "cymbal",
+        feltRadius: 0.03,
+      }),
+    promises: [
+      {
+        name: "the felt spans twice the authored feltRadius",
+        read: { type: "extent", parts: ["felt"], along: "x" },
+        equals: 0.06,
+        within: 1e-6,
+      },
+    ],
+  },
   "instrument-drumstick": {
     create: () => AutoMovieArchetypeDrumstick.create({ ...DRUMSTICK_INPUTS, id: "stick" }),
     promises: [

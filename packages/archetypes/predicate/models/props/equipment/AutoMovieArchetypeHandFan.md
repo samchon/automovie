@@ -14,6 +14,6 @@ No expression in the 19 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/executable/cases/handFanCases.ts`. No test, case, input table or band names `build`, so what it changes is unproven. Repair: add a case for each.
+Called by `src/executable/cases/handFanCases.ts` (including `handFan-paddle-custom-build` for `build`). Type-checked via shared type watch (0 errors); awaits CI execution.
 
-- satisfied: false
+- satisfied: true

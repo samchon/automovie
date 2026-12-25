@@ -74,4 +74,20 @@ describe("AutoMovieArchetypeStageWorm", (): void => {
         reason,
       );
   });
+
+  test("winds the branches to a custom build's turns and wound share", (): void => {
+    const stock = prepareStationery(
+      AutoMovieArchetypeStageWorm.create({ ...OWN_LONG_TOOL_INPUTS.worm }, 1),
+    );
+    const custom = prepareStationery(
+      AutoMovieArchetypeStageWorm.create(
+        { ...OWN_LONG_TOOL_INPUTS.worm, build: { turns: 1.25, wound: 0.8 } },
+        1,
+      ),
+    );
+    const branchesOf = (model: typeof stock.model) =>
+      Object.keys(model.masses).filter((id) => id.startsWith("branchLeft"));
+    assert.ok(branchesOf(custom.model).length > 1);
+    assert.notEqual(branchesOf(custom.model).length, branchesOf(stock.model).length);
+  });
 });
