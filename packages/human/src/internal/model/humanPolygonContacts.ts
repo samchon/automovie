@@ -17,6 +17,9 @@ import { restingLinks } from "./restingLinks";
  * the first dot. A capsule has the name of its segment. As in MuJoCo, a body, its direct
  * neighbour and declared pairs are excluded. Uncarried parts stay eligible. The pairs
  * beside the neighbours are those that lie in each other anyway.
+ *
+ * @reference [MuJoCo](https://github.com/google-deepmind/mujoco): which pairs are left
+ * out
  */
 export function humanPolygonContacts(
   input: humanPolygonContacts.IInput,

@@ -65,6 +65,8 @@ import { nameHumanLidGroup } from "./nameHumanLidGroup";
  * the lids: a vertex keeps its carried shift outside the bound port. On a point cloud,
  * the complement of radial conformity remains to be applied here.
  *
+ * @reference [MPFB2](https://github.com/makehumancommunity/mpfb2): the least shift that
+ * counts
  * @param input The lids' rig and the rig of the whole skin, the rest skin and its weights, the
  *   carried targets, the turns of the gaze and the target storer.
  * @returns Lid channels and their lid and gaze correctives.

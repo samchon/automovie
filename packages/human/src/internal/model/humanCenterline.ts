@@ -13,6 +13,11 @@ import type {
  *
  * The transport follows Blender's and three.js' curves. A missing phase or reversing
  * tangent has no unique anatomical frame.
+ *
+ * @reference [three.js](https://github.com/mrdoob/three.js): the frame carried along a
+ * curve
+ * @reference [Blender](https://github.com/blender/blender): the frame carried along a
+ * curve, its principle alone
  */
 export function humanCenterline(
   points: readonly IHumanStation[],

@@ -7,6 +7,8 @@ import type { IHumanStoredSkinRows } from "./IHumanStoredSkinRows";
  * its length in place of its offset. Its padding repeats the first joint at no weight, as
  * `packHumanSkinSlotWeights` writes it.
  *
+ * @reference [SOMA-X](https://github.com/NVlabs/SOMA-X): the weights kept in sparse
+ * rows
  * @param stride Influences per vertex.
  */
 export function storeHumanSkinRows(

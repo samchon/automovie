@@ -20,6 +20,10 @@ import { humanObservationFrame } from "./humanObservationFrame";
 import { humanPolygonMesh } from "./humanPolygonMesh";
 
 // A station in its carrier, as OpenSim stores one. T carrier rotations are identity.
+/**
+ * @reference [OpenSim](https://github.com/opensim-org/opensim-core): the station kept
+ * in its carrier
+ */
 export function humanFootSite(
   input: IFootSite,
 ): IAutoMovieResult<Frame, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {

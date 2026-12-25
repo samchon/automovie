@@ -10,6 +10,8 @@ import type { IHumanFootToeLines } from "../IHumanFootToeLines";
  * its apex. A toe runs through the middle of its distal pad as MakeHuman's
  * average young woman's and man's toes do.
  *
+ * @reference [MakeHuman](https://github.com/makehumancommunity/makehuman): the place of
+ * a toe's line
  * @param frame The foot's frame.
  * @param heads The metatarsal heads' centres, hallux first.
  */

@@ -16,6 +16,9 @@ const FRACTIONS: readonly number[] = [0.05, 0.3333333, 0.6666667, 0.95];
  * the upper arm does not take up the forearm's. No open rig that does the same
  * has been found. Its shin joint holds no turn either, while a Human's turns as the
  * knee bends. That turn happens at the knee, so the thigh does not take it up.
+ *
+ * @reference [SOMA-X](https://github.com/NVlabs/SOMA-X): the twist segments and their
+ * coefficients
  */
 export const HUMAN_TWIST_SEGMENTS: readonly IHumanTwistSegment[] = (
   ["left", "right"] as const

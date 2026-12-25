@@ -18,6 +18,9 @@ export interface IHumanTwistSegment {
   /**
    * Whether the segment's bone already carries the tip's twist. SOMA-X has no
    * such segment: this is our adaptation.
+   *
+   * @reference [SOMA-X](https://github.com/NVlabs/SOMA-X): the twist segment, here
+   * adapted
    */
   readonly carriesEnd: boolean;
 

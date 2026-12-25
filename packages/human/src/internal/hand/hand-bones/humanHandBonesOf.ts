@@ -22,6 +22,9 @@ import { humanPalmLengthOf } from "../hand-proportions/humanPalmLengthOf";
  * The palm sets where the fingers begin. Its crease is no joint, so the knuckles lie
  * past the wrist as they do in the average hand, by the share that the palm has of the
  * average one for this length. The middle finger takes what the hand has left.
+ *
+ * @reference [SOMA-X](https://github.com/NVlabs/SOMA-X): the arch of the knuckles and
+ * the root of the thumb
  */
 export function humanHandBonesOf(
   wrist: AutoMovieVector3Tuple,

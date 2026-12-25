@@ -65,6 +65,10 @@ const { UP } = AutoMovieGeometryVectorsOperations;
  * the ankle, heel and ball surveys, both bands' pivots and radii, all five
  * toe roots with radii and the endpoint of the distal hallux.
  *
+ * @reference [MakeHuman](https://github.com/makehumancommunity/makehuman): the place of
+ * the forearm's greatest girth
+ * @reference [three.js](https://github.com/mrdoob/three.js): the index of a cloned
+ * skeleton and the cap of its cylinder
  * @throws Error for an unsupported selection, missing required bone or
  *   measurement, or a degenerate section frame.
  */

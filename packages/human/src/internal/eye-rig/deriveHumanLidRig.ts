@@ -36,6 +36,8 @@ import { prepareHumanGlobeRadius } from "./prepareHumanGlobeRadius";
  * margins exactly at one on every head. A person's own strength of a channel
  * scales its way.
  *
+ * @reference [three.js](https://github.com/mrdoob/three.js): the meeting of a line and
+ * a plane
  * @param input The rest skin, the carried lid shares and each eye's bone, rest,
  *   centre and globe.
  * @param notes Takes an entry for each eye whose lids close by the columns or

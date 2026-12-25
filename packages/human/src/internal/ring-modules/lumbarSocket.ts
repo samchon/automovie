@@ -11,6 +11,9 @@ import { halfFacetSupport } from "./halfFacetSupport";
  *
  * As Jolt finds the support of a convex hull, maximize the vertex projection on each edge
  * normal.
+ *
+ * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): the support of a
+ * hull
  */
 export function lumbarSocket(
   waist: ISection,

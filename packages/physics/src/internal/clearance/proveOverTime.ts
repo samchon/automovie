@@ -24,6 +24,8 @@ import { readClearanceEnd } from "./readClearanceEnd";
  * below `K`, which gives a second bound for two parts that slide past each other. A span
  * that neither of them clears is halved, the earlier half first.
  *
+ * @reference [hpp-core](https://github.com/humanoid-path-planner/hpp-core): the margin
+ * test of a continuous validation
  * @returns Whether the poses were enough. If not, every span that is still open stands
  *   among those that are not proven.
  */

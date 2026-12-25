@@ -33,6 +33,9 @@ export function humanCanonicalFeet(
   /**
    * Each toe's half depth at its distal pad, hallux first: MakeHuman's pad
    * breadth over the toe's shaft, and its depth over breadth there.
+   *
+   * @reference [MakeHuman](https://github.com/makehumancommunity/makehuman): the
+   * proportions of the toes
    */
   function toeRadii(side: "left" | "right"): number[] {
     const frame: IHumanFootFrame.IFrame = humanFootFrameOf(

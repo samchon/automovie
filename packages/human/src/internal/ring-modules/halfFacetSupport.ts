@@ -1,4 +1,8 @@
-/** Maximum projection after turning either way by at most half a facet. */
+/**
+ * Maximum projection after turning either way by at most half a facet.
+ *
+ * @reference [pbrt-v4](https://github.com/mmp/pbrt-v4): the bounds of a moving point
+ */
 export function halfFacetSupport(
   x: number,
   z: number,

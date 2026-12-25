@@ -11,6 +11,10 @@ import { halfFacetSupport } from "./halfFacetSupport";
  * Both arcs here are planar, so the maximum is the aligned radius or an endpoint. A uniform
  * reduction about the chest pivot scales every projection by the same amount, even after
  * rotation.
+ *
+ * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): the support of a
+ * hull
+ * @reference [pbrt-v4](https://github.com/mmp/pbrt-v4): the bounds of a moving point
  */
 export function fitLumbarBend(
   socket: ISection,

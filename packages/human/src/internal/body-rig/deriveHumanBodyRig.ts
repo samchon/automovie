@@ -33,6 +33,8 @@ const Q = AutoMovieGeometryQuaternion;
  * A helper turns by its share of the twist alone and never by an angle of its own, so it
  * states no range.
  *
+ * @reference [SOMA-X](https://github.com/NVlabs/SOMA-X): the twist joints aligned to
+ * their segment
  * @param restBones The rest skeleton's resolved bones.
  * @param segments The segments that share their twist, one row each.
  * @returns The helpers in the order of the rows, which is the order of the palette.

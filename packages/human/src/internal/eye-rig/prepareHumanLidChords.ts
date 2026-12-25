@@ -23,6 +23,10 @@ import type { IHumanLidSample } from "./IHumanLidSample";
  * If a coarse rest mesh already pierces the globe, it supports no positive
  * offset. Its intersecting chords cannot supply a seated contact target.
  *
+ * @reference [PositionBasedDynamics](https://github.com/InteractiveComputerGraphics/PositionBasedDynamics):
+ * the correction shared by weight
+ * @reference [three.js](https://github.com/mrdoob/three.js): the parameter held within
+ * a segment
  * @param points Material samples around the globe.
  * @param indices Lining triangles in skin vertex indices.
  * @param margin Posterior vertices subject to the blink constraint.

@@ -13,6 +13,10 @@ import { humanPolygonMesh } from "./humanPolygonMesh";
 import { materialSiteFailure } from "./materialSiteFailure";
 import type { materialSiteInput } from "./materialSiteInput";
 
+/**
+ * @reference [OpenSim](https://github.com/opensim-org/opensim-core): the station kept
+ * in its carrier
+ */
 export function materialSiteMesh(
   input: ReturnType<typeof materialSiteInput>,
 ): Result<ISeat | ISurface> {

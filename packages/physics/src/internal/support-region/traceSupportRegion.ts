@@ -20,6 +20,8 @@ import { boundRegion } from "./boundRegion";
  * the side leans in by the tolerance over one extent of the contacts, which makes
  * its search end with a proof.
  *
+ * @reference [stability-polygon](https://github.com/haudren/stability-polygon): the
+ * search along the normals of the sides
  * @param search The farthest place along a level unit direction.
  * @param extent Farthest contact from the mean of all, metres.
  * @param tolerance How far the region may pass a side, metres. Along an opening

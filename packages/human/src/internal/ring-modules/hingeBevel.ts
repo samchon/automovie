@@ -9,6 +9,8 @@ import type { ISection } from "./ISection";
  * As in the sphere of three.js, the unit latitude at y = cos(π/4) has radius sin(π/4).
  * Scale each axis by its own radius so a wide torso retains its aspect ratio through the
  * bevel.
+ *
+ * @reference [three.js](https://github.com/mrdoob/three.js): the latitude of its sphere
  */
 export function hingeBevel(
   hinge: IAutoMovieVector3,

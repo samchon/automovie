@@ -32,7 +32,12 @@ const gripRadius: number = 0.025;
  */
 const axial: number = 0.9;
 
-/** Read the outer exit, even when the ray crosses more than one convex band. */
+/**
+ * Read the outer exit, even when the ray crosses more than one convex band.
+ *
+ * @reference [trimesh](https://github.com/mikedh/trimesh): the triangle kept with a
+ * ray's hit
+ */
 export function humanMaterialSite(
   site: Site,
   surface: ReturnType<typeof materialSiteMesh>,

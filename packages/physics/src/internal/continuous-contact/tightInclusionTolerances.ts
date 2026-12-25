@@ -7,6 +7,9 @@ import type { ITightInclusionTolerances } from "./ITightInclusionTolerances";
  *
  * Adapted from Continuous-Collision-Detection/Tight-Inclusion@6f84001a79
  * `src/tight_inclusion/ccd.cpp:36-135` (MIT License).
+ *
+ * @reference [Tight-Inclusion](https://github.com/Continuous-Collision-Detection/Tight-Inclusion):
+ * the tolerances of its interval search
  */
 function linfDiff(a: Vector, b: Vector): number {
   const dx: number = Math.abs(b.x - a.x);
@@ -133,6 +136,9 @@ function computeEdgeEdgeTolerances(
 /**
  * Scale-normalized vertex-face and edge-edge tolerances for Tight-Inclusion
  * interval CCD (`Continuous-Collision-Detection/Tight-Inclusion@6f84001a79`, MIT).
+ *
+ * @reference [Tight-Inclusion](https://github.com/Continuous-Collision-Detection/Tight-Inclusion):
+ * the tolerances of its interval search
  */
 export const tightInclusionTolerances = {
   vertexFace: computeVertexFaceTolerances,

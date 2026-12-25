@@ -15,6 +15,10 @@ import type { humanSegmentGeometry } from "./humanSegmentGeometry";
 
 // Integrate each convex band once at unit density, as MuJoCo integrates a mesh, before
 // applying the measured mass of its carrier.
+/**
+ * @reference [MuJoCo](https://github.com/google-deepmind/mujoco): the integration of a
+ * mesh's mass
+ */
 export function humanSegmentProperties(
   geometry: Geometry,
 ): IAutoMovieResult<readonly ISolid[], Finding, null> {

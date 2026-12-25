@@ -8,6 +8,9 @@ import type {
  * Bind an entire patch within a supporting triangle. Transport its projected barycentrics
  * and signed normal offset as Blender's surface deform does. Do not extrapolate past the
  * supporting face or choose between tied faces.
+ *
+ * @reference [Blender](https://github.com/blender/blender): the binding of its surface
+ * deform, its principle alone
  */
 export function garmentSurfaceBinding(
   neutral: IAutoMovieModelProducts["wearer"],

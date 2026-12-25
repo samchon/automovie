@@ -207,7 +207,11 @@ function frameHead(skin: IHumanHairlineSkin): IFrame {
   };
 }
 
-/** Quantile by linear interpolation, as `numpy.percentile` takes it. */
+/**
+ * Quantile by linear interpolation, as `numpy.percentile` takes it.
+ *
+ * @reference [NumPy](https://github.com/numpy/numpy): the percentile
+ */
 function quantile(values: number[], share: number): number {
   values.sort((a: number, b: number): number => a - b);
   const at: number = share * (values.length - 1);

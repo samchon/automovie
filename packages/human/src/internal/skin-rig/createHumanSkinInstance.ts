@@ -34,6 +34,8 @@ import { prepareAdmitHumanSkinPose } from "./prepareAdmitHumanSkinPose";
  * its parts. What of a pose is drawn, `prepareAdmitHumanSkinPose` tells. The
  * snapshot keeps the pose as asked.
  *
+ * @reference [three.js](https://github.com/mrdoob/three.js): the allocation at first
+ * use
  * @param prepared The skin.
  * @param body The projection of the body. Without it the body is skinned alone.
  * @param strained The projection of each part whose strain is met, by its name.

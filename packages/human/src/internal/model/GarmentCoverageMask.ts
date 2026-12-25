@@ -7,6 +7,9 @@ import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
  *
  * The clipping follows how CGAL intersects two triangles. The positive denominator is the
  * sum of a point's three weights.
+ *
+ * @reference [CGAL](https://github.com/CGAL/cgal): the clipping of two triangles, its
+ * principle alone
  */
 export class GarmentCoverageMask {
   private polygons: Point[][] = [

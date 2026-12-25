@@ -22,6 +22,9 @@ import { refuseFluidWaves } from "./refuseFluidWaves";
  * choppiness. Authored waves are refused on the first nonpositive amplitude
  * or wavelength, zero direction, steepness sum at or above one, overflowing
  * bound or unrepresentable horizontal shift.
+ *
+ * @reference [Blender](https://github.com/blender/blender): the cut of the spectrum,
+ * its principle alone
  */
 export function prepareFluidWaves(
   sea: IAutoMovieFluidWavesGerstner | IAutoMovieFluidWavesSea,
