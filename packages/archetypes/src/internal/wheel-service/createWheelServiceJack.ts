@@ -109,51 +109,18 @@ export function createWheelServiceJack(
     ],
     constraints: [
       {
-        terms: { guideOpening: 1, rackWidth: -1 },
-        minimum: 0,
-        reason: "The rack slides in its guide.",
-      },
-      {
-        terms: { rackFoot: 1, baseThickness: -1 },
-        minimum: 0,
-        reason: "The lowered rack stands above the base.",
-      },
-      {
-        terms: { shaftHeight: 1, baseThickness: -1, shaftRadius: -1 },
-        minimum: 0,
-        reason: "The crank's shaft leaves the guide above the base.",
-      },
-      {
-        terms: {
-          baseThickness: 1,
-          guideHeight: 1,
-          shaftHeight: -1,
-          shaftRadius: -1,
-        },
-        minimum: 0,
-        reason: "The crank's shaft leaves the guide below its top.",
-      },
-      {
-        terms: { baseWidth: 1, guideOpening: -1, guideWall: -2 },
-        minimum: 0,
-        reason: "The guide stands on the base's width.",
-      },
-      {
-        terms: { baseDepth: 1, guideOpening: -1, guideWall: -2 },
-        minimum: 0,
-        reason: "The guide stands on the base's depth.",
-      },
-      {
-        terms: { saddleWidth: 1, rackWidth: -1 },
-        minimum: 0,
-        reason: "The saddle caps the rack.",
-      },
-      {
         terms: { guideHeight: 1, baseThickness: 1, rackFoot: -1, jackLift: -1 },
         minimum: 0,
         open: "minimum",
         reason: "The raised rack's foot stays in its guide.",
       },
+    ],
+    relations: [
+      { type: "on", things: guides.map(([part]) => part.id), of: "base" },
+      // The rack slides in its guide and stands over the base when it is down.
+      { type: "apart", things: ["rack"], from: ["base", ...guides.map(([part]) => part.id)] },
+      { type: "on", things: ["rack"], of: "saddle" },
+      { type: "on", things: ["pinion-shaft"], of: "guide-z-1" },
     ],
     parts: [
       {

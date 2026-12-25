@@ -208,12 +208,12 @@ describe("stage stone and projectile declarations", (): void => {
       ).success,
     );
     assert.ok(
-      !compiler.model.compile(
+      compiler.model.compile(
         AutoMovieArchetypeStageGrenadeProp.create({
           fuzeRadius: 0.04,
         }),
       ).success,
-      "fuze wider than grenade sphere",
+      "a fuze wider than its ball is drawn as measured",
     );
     const grenade = build(
       AutoMovieArchetypeStageGrenadeProp.create({

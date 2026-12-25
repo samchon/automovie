@@ -95,16 +95,6 @@ export function createChessClock(
       },
       constraints: [
         {
-          terms: { height: 1, caseCorner: -2, displayHeight: -1 },
-          minimum: 0,
-          reason: "The displays fit on the front.",
-        },
-        {
-          terms: { width: 0.5, caseCorner: -2, displayWidth: -1 },
-          minimum: 0,
-          reason: "The two displays stand apart on the front.",
-        },
-        {
           terms: {
             displayWidth: 1,
             displayHeight: -Math.max(...players.map(({ time }) => time.width)),
@@ -113,22 +103,24 @@ export function createChessClock(
           reason: "The reading fits across its display.",
         },
         {
-          terms: { width: 0.5, caseCorner: -2, buttonDiameter: -1 },
-          minimum: 0,
-          reason: "The two buttons stand apart on the top.",
-        },
-        {
-          terms: { depth: 1, buttonDiameter: -1 },
-          minimum: 0,
-          reason: "The buttons fit across the top.",
-        },
-        {
           terms: { buttonRise: 1, buttonTravel: -1 },
           minimum: 0,
           reason: "A pressed button does not sink below the case top.",
         },
       ],
     },
+    relations: [
+      { type: "on", things: ["displayLeft", "displayRight"], of: "body" },
+      { type: "apart", things: ["displayLeft"], from: ["displayRight"] },
+      {
+        type: "on",
+        things: ["buttonLeft", "buttonRight"],
+        of: "body",
+        // A pressed button sinks into the case.
+        poses: [[{ joint: "leftButton", at: [0] }, { joint: "rightButton", at: [0] }]],
+      },
+      { type: "apart", things: ["buttonLeft"], from: ["buttonRight"] },
+    ],
     parts: [
       {
         id: "body",

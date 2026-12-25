@@ -67,11 +67,6 @@ export function createWheelServiceWheel(
         open: "minimum",
         reason: "The seat lies round the bore.",
       },
-      {
-        terms: { width: 1, rimDepth: -1 },
-        minimum: 0,
-        reason: "The rim lies within the tyre's width.",
-      },
     ],
     parts: [
       {

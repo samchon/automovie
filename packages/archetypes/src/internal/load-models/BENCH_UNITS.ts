@@ -37,7 +37,4 @@ export const BENCH_UNITS: Readonly<
   drop: "m",
   backNose: "m",
   seatNose: "m",
-  behindAxle: "m",
-  fall: "m",
-  dip: "degrees",
 };

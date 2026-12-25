@@ -56,11 +56,6 @@ export function createWheelServiceWrench(
         reason: "The socket has a wall round its recess.",
       },
       {
-        terms: { socketOuterRadius: 1, extensionRadius: -1 },
-        minimum: 0,
-        reason: "The extension stands on the socket's bottom.",
-      },
-      {
         terms: { barLength: 1, gripPlace: -1, gripLength: -0.5 },
         minimum: 0,
         reason: "The hand's place ends on the bar.",

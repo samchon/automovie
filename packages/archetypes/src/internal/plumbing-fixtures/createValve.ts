@@ -131,9 +131,10 @@ export function createValve(
         },
 
         {
-          terms: { pipeLength: 1, bodyLength: -1 },
+          terms: { pipeLength: 1, gateThickness: -1 },
           minimum: 0,
-          reason: "The pipe runs out of the valve on both sides.",
+          open: "minimum",
+          reason: "The pipe stands on both sides of the gate.",
         },
         {
           terms: { bodyDiameter: 1, bore: -1, pipeWall: -2 },
@@ -158,10 +159,11 @@ export function createValve(
           reason: "The body stands on both sides of the gate.",
         },
         {
-          // Under a dished top, one wall thick over one wall of dish.
-          terms: { bonnetHeight: 1, pipeWall: -1, bore: -1 },
+          // The raised gate keeps clear of the top by the relation below.
+          terms: { bonnetHeight: 1, pipeWall: -2 },
           minimum: 0,
-          reason: "The raised gate stays under the bonnet's top.",
+          open: "minimum",
+          reason: "The bonnet is hollow under its dished top.",
         },
       ],
     },

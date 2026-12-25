@@ -229,14 +229,14 @@ const ROWS: Readonly<
       reason: "The opening lies inside the seat ring.",
     },
     {
-      terms: { openingWidth: 1, floorWidth: -1 },
+      terms: { width: 1, floorWidth: -1 },
       minimum: 0,
-      reason: "The bowl narrows downward.",
+      reason: "The bowl's hollow lies inside its wall.",
     },
     {
-      terms: { openingDepth: 1, floorDepth: -1 },
+      terms: { seatDepth: 1, floorDepth: -1 },
       minimum: 0,
-      reason: "The bowl narrows downward.",
+      reason: "The bowl's hollow lies inside its wall.",
     },
     {
       terms: { seat: 1, ring: -1, wellDepth: -1 },

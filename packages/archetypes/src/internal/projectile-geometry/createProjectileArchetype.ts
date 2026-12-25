@@ -131,11 +131,6 @@ export function createProjectileArchetype(
     seed,
     fixed,
     constraints: [
-      {
-        terms: { fuzeRadius: 2, diameter: -1 },
-        maximum: 0,
-        reason: "The fuze fits on the body.",
-      },
       ...(ball?.fuzed
         ? [{
             terms: { diameter: 1, length: -1 },

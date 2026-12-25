@@ -46,16 +46,6 @@ export function createWheelServiceFastener(
         minimum: 0,
         reason: "The clamping flange lies on the wheel's flat seat.",
       },
-      {
-        terms: { fastenerRadius: 1, stemRadius: -1 },
-        minimum: 0,
-        reason: "The hex is wider than its stem.",
-      },
-      {
-        terms: { clampRadius: 1, fastenerRadius: -1 },
-        minimum: 0,
-        reason: "The hex stands on the clamping flange.",
-      },
     ],
     parts: [
       {

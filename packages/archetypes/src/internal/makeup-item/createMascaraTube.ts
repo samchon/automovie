@@ -95,14 +95,17 @@ export function createMascaraTube(
           reason: "The neck ends inside the cap.",
         },
         {
-          terms: { tubeLength: 1, wallThickness: -3 },
+          terms: { tubeLength: 1, wallThickness: -2 },
           minimum: 0,
+          open: "minimum",
           reason: "The tube is hollow between its bottom and its shoulder.",
         },
         {
-          terms: { tubeDiameter: 1, capDiameter: -1 },
+          // The shoulder's top is half a wall narrower than the tube all round,
+          // and the neck a whole wall narrower than the cap.
+          terms: { tubeDiameter: 1, capDiameter: -1, wallThickness: 1 },
           minimum: 0,
-          reason: "The cap stands on the tube's shoulder.",
+          reason: "The neck stands on the tube's shoulder.",
         },
         {
           terms: { capDiameter: 1, wallThickness: -4 },

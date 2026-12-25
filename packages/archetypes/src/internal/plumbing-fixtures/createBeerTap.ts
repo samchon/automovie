@@ -105,11 +105,6 @@ export function createBeerTap(
         },
 
         {
-          terms: { height: 1, headDiameter: -0.5, faucetDrop: -1, plate: -1 },
-          minimum: 0,
-          reason: "The spouts hang above the tower's base.",
-        },
-        {
           terms: { faucetDrop: 1, bodyWidth: -0.5 },
           minimum: 0,
           open: "minimum",
@@ -132,6 +127,9 @@ export function createBeerTap(
       { type: "on", things: ["column"], of: "base" },
       // Room for a column between the two.
       { type: "apart", things: ["head"], from: ["base"], distance: 0.001 },
+      // A glass has room under them only over the base and the counter.
+      { type: "apart", things: ["left-spout", "right-spout"], from: ["base"] },
+      { type: "above", things: ["left-spout", "right-spout"] },
     ],
     parts: [
       {

@@ -104,36 +104,17 @@ export function createMakeupBrush(
           },
         },
       },
-      // Every row orders the widths or lengths along the one brush.
       constraints: [
-        {
-          terms: { handleDiameter: 1, buttDiameter: -1 },
-          minimum: 0,
-          reason: "The handle narrows toward its butt.",
-        },
         {
           terms: { bristleLength: 1, bristleBelly: -1 },
           minimum: 0,
           reason: "The bristles are widest before their tip.",
         },
-        {
-          terms: { bristleDiameter: 1, bristleTip: -1 },
-          minimum: 0,
-          reason: "The bristles close toward their tip.",
-        },
-        {
-          terms: { bristleDiameter: 1, handleDiameter: -1 },
-          minimum: 0,
-          reason: "The brush head is no narrower than the handle it rests with.",
-        },
-        {
-          terms: { bristleDiameter: 1, ferruleDiameter: -1 },
-          minimum: 0,
-          reason: "The bristles spread from the ferrule.",
-        },
       ],
     },
     stands: true,
+    // Butt and bristles bear on the table, and what lies between them stays over it.
+    relations: [{ type: "above", things: ["handle", "ferrule"] }],
     parts: [
       {
         id: "handle",

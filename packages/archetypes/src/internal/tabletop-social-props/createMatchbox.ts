@@ -163,13 +163,9 @@ export function createMatchbox(
           minimum: 0,
           reason: "The tray stays in the sleeve when drawn.",
         },
-        {
-          terms: { length: 1, strikeLength: -1 },
-          minimum: 0,
-          reason: "The striking strips lie on the sleeve.",
-        },
       ],
     },
+    relations: [{ type: "on", things: ["strikeStrip", "strikeStripFar"], of: "sleeve" }],
     parts: [
       {
         id: "sleeve",

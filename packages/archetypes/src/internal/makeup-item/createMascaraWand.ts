@@ -127,14 +127,11 @@ export function createMascaraWand(
           minimum: 0,
           reason: "The brush passes through the neck.",
         },
-        {
-          terms: { brushDiameter: 1, stemDiameter: -1 },
-          minimum: 0,
-          reason: "The brush is wider than its rod.",
-        },
       ],
     },
     stands: true,
+    // Cap and brush bear on the table, and the rod between them stays over it.
+    relations: [{ type: "above", things: ["stem"] }],
     parts: [
       {
         id: "capSkirt",

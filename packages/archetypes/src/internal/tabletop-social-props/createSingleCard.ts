@@ -43,14 +43,19 @@ export function createSingleCard(
       },
       constraints: [
         {
-          terms: { cardWidth: 0.5, fanInset: -1 },
+          terms: { cardWidth: 1, fanInset: -1 },
           minimum: 0,
           reason: "The fan's pivot lies on the card.",
         },
         {
-          terms: { cardLength: 1, cardWidth: -1 },
+          terms: { cardLength: 1, fanInset: -1 },
           minimum: 0,
-          reason: "A card is longer than it is wide.",
+          reason: "The fan's pivot lies on the card.",
+        },
+        {
+          terms: { cardLength: 0.5, margin: -1, corner: -1 },
+          minimum: 0,
+          reason: "The printed back lies inside the card's margin.",
         },
         {
           terms: { cardWidth: 0.5, margin: -1, corner: -1 },
