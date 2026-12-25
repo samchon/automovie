@@ -24,10 +24,12 @@ export function prepareHumanMasterSkin(
 ): IAutoMovieHumanPreparedSkin {
   const shared: IAutoMovieCompilerSharedStore | undefined =
     options?.shared ?? humanTestSharedStore.current();
+  const generator: IAutoMovieCompilerGenerator =
+    options?.generator ?? HUMAN_TEST_MASTER_GENERATOR;
   const compiler: AutoMovieCompiler = new AutoMovieCompiler({
     ...(shared && { shared }),
     ...(options?.observe && { observe: options.observe }),
-    generators: [options?.generator ?? HUMAN_TEST_MASTER_GENERATOR],
+    generators: [generator],
   });
   try {
     const result = compiler.model.product(
@@ -39,12 +41,15 @@ export function prepareHumanMasterSkin(
       { type: "skin" },
     );
     if (!result.success) assert.fail(result.errors.map(({ reason }) => reason).join("\n"));
-    const isolated = structuredClone(
-      result.value as unknown as Omit<
-        IAutoMovieHumanPreparedSkin,
-        "coordinate" | "locate" | "instantiate"
-      >,
-    );
+    const data = result.value as unknown as Omit<
+      IAutoMovieHumanPreparedSkin,
+      "coordinate" | "locate" | "instantiate"
+    >;
+    // The default master generator registers non-opaque, non-frozen compiler
+    // queries, so `compiler.model.product` already returns a fresh structuredClone.
+    // Custom injected generators may bypass query registration and still need cloning.
+    const isolated =
+      generator === HUMAN_TEST_MASTER_GENERATOR ? data : structuredClone(data);
     return restoreHumanSkin(isolated);
   } finally {
     compiler.close();

@@ -1,12 +1,17 @@
+import {
+  AutoMovieCompiler,
+  type IAutoMovieCompilerGenerator,
+} from "@automovie/compiler";
 import type { IAutoMovieHumanParameters } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import type { IRegisteredHumanConstruction } from "../../skin-rig/IRegisteredHumanConstruction";
 import { HUMAN_TEST_PEOPLE } from "../people/HUMAN_TEST_PEOPLE";
 import { bindHumanTube } from "./bindHumanTube";
 import { createHumanTestMasterGenerator } from "./createHumanTestMasterGenerator";
 import { createHumanTubeConstruction } from "./createHumanTubeConstruction";
+import { HUMAN_TEST_MASTER_GENERATOR } from "./HUMAN_TEST_MASTER_GENERATOR";
 import { humanTestSharedStore } from "./humanTestSharedStore";
 import { prepareHumanMasterPackedSurface } from "./prepareHumanMasterPackedSurface";
 import { prepareHumanMasterSkin } from "./prepareHumanMasterSkin";
@@ -180,4 +185,176 @@ describe("prepareHumanMasterSkin cross-session shared reuse", (): void => {
       humanTestSharedStore.close();
     }
   });
+
+  test("skips redundant top-level structuredClone only for the default master generator while isolating sessions, typed buffers, nested targets, and custom generators", (): void => {
+    const baseConstruction: IRegisteredHumanConstruction = createHumanTubeConstruction(1, {
+      contact: false,
+    });
+    const template = bindHumanTube(false).skin;
+    const {
+      coordinate: _coordinate,
+      locate: _locate,
+      instantiate: _instantiate,
+      stages: _stages,
+      ...baseData
+    } = template;
+    const syntheticTarget = {
+      name: "synthetic_target",
+      indices: Uint32Array.of(0, 1),
+      positions: Float32Array.of(0.001, -0.002, 0.003, -0.001, 0.002, -0.003),
+      normals: Float32Array.of(0, 0, 0, 0, 0, 0),
+    };
+    const templateWithTarget = {
+      ...baseData,
+      stages: [],
+      bodyMesh: {
+        ...baseData.bodyMesh,
+        targets: [...(baseData.bodyMesh.targets ?? []), syntheticTarget],
+      },
+    };
+    const shared = AutoMovieCompiler.createSharedStore({
+      version: "master-clone-guard-v1",
+    });
+    const fastSeeder = createHumanTestMasterGenerator({
+      buildSurface: () => ({
+        success: true,
+        value: {
+          ...baseConstruction,
+          mesh: {
+            positions: Float64Array.from(baseConstruction.mesh.positions),
+            indices: Uint32Array.from(baseConstruction.mesh.indices),
+            coordinates: Float64Array.from(baseConstruction.mesh.coordinates),
+            owners: [...baseConstruction.mesh.owners],
+          },
+        },
+      }),
+      bindSkin: () => structuredClone(templateWithTarget),
+    });
+
+    const rawBacking = structuredClone(templateWithTarget);
+    const rawCustomGenerator: IAutoMovieCompilerGenerator = {
+      products: {
+        humanTestMaster: ["skin"],
+      } as unknown as IAutoMovieCompilerGenerator["products"],
+      install: () => () => ({
+        product: (() => ({ success: true, value: rawBacking })) as never,
+      }),
+    };
+
+    try {
+      // Seed the shared store with exact `human.test.masterSurface` / `human.test.masterSkin` entries.
+      prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman, {
+        shared,
+        generator: fastSeeder,
+      });
+
+      const originalPos0: number = templateWithTarget.bodyMesh.positions[0]!;
+      const originalCoord0: number = templateWithTarget.coordinates[0]!;
+      const originalWeight0: number = templateWithTarget.bodyMesh.skin!.weights[0]!;
+      const targetIndex: number = templateWithTarget.bodyMesh.targets.length - 1;
+      const originalTargetPos0: number =
+        templateWithTarget.bodyMesh.targets[targetIndex]!.positions[0]!;
+
+      const isSkinObject = (arg: unknown): boolean =>
+        typeof arg === "object" &&
+        arg !== null &&
+        "bodyMesh" in arg &&
+        "coordinates" in arg;
+      const isSkinResultEnvelope = (arg: unknown): boolean =>
+        typeof arg === "object" &&
+        arg !== null &&
+        "success" in arg &&
+        "value" in arg &&
+        isSkinObject((arg as { readonly value?: unknown }).value);
+      let directSkinClones: number = 0;
+      let envelopeSkinClones: number = 0;
+      const cloneSpy = vi
+        .spyOn(globalThis, "structuredClone")
+        .mockImplementation(((value: unknown, options?: StructuredSerializeOptions) => {
+          if (isSkinObject(value)) ++directSkinClones;
+          if (isSkinResultEnvelope(value)) ++envelopeSkinClones;
+          return originalStructuredClone(value, options);
+        }) as typeof structuredClone);
+
+      try {
+        // Default generator (omitted and explicit): exactly 1 outbound compiler
+        // clone of the skin payload envelope and 0 redundant 2nd copies.
+        directSkinClones = 0;
+        envelopeSkinClones = 0;
+        const firstDefault = prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman, { shared });
+        assert.equal(envelopeSkinClones, 1);
+        assert.equal(directSkinClones, 0);
+
+        directSkinClones = 0;
+        envelopeSkinClones = 0;
+        const explicitDefault = prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman, {
+          shared,
+          generator: HUMAN_TEST_MASTER_GENERATOR,
+        });
+        assert.equal(envelopeSkinClones, 1);
+        assert.equal(directSkinClones, 0);
+
+        // Mutate typed buffers, typed charts, nested target deltas, and nested arrays.
+        firstDefault.bodyMesh.positions[0] = 777;
+        firstDefault.coordinates[0] = 888;
+        firstDefault.bodyMesh.skin!.weights[0] = 0.12345;
+        firstDefault.bodyMesh.targets![targetIndex]!.positions[0] = -555;
+        (firstDefault.owners as string[])[0] = "mutated.owner";
+        firstDefault.model.parts[0]!.name = "mutated.part";
+
+        // Next session reading from the same shared store after session close
+        // stays completely uncorrupted with restored closures.
+        const afterDefaultMutation = prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman, {
+          shared,
+        });
+        assert.equal(explicitDefault.bodyMesh.positions[0], originalPos0);
+        assert.equal(afterDefaultMutation.bodyMesh.positions[0], originalPos0);
+        assert.equal(afterDefaultMutation.coordinates[0], originalCoord0);
+        assert.equal(afterDefaultMutation.bodyMesh.skin!.weights[0], originalWeight0);
+        assert.equal(
+          afterDefaultMutation.bodyMesh.targets![targetIndex]!.positions[0],
+          originalTargetPos0,
+        );
+        assert.equal(afterDefaultMutation.owners[0], templateWithTarget.owners[0]);
+        assert.equal(
+          afterDefaultMutation.model.parts[0]!.name,
+          templateWithTarget.model.parts[0]!.name,
+        );
+        assert.equal(typeof afterDefaultMutation.coordinate, "function");
+        assert.equal(typeof afterDefaultMutation.locate, "function");
+        assert.equal(typeof afterDefaultMutation.instantiate, "function");
+        assert.equal(
+          afterDefaultMutation.coordinate(0).owner,
+          template.coordinate(0).owner,
+        );
+
+        // Injected custom aliasing generator (bypassing registry.register):
+        // defensive top-level structuredClone still runs so caller mutations stay isolated.
+        directSkinClones = 0;
+        const fromCustom = prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman, {
+          generator: rawCustomGenerator,
+        });
+        assert.equal(directSkinClones, 1);
+
+        // Mutating the custom-generator return value never mutates the generator's backing object.
+        fromCustom.bodyMesh.positions[0] = -999;
+        fromCustom.coordinates[0] = -888;
+        fromCustom.bodyMesh.skin!.weights[0] = 0.54321;
+        fromCustom.bodyMesh.targets![targetIndex]!.positions[0] = 444;
+        assert.equal(rawBacking.bodyMesh.positions[0], originalPos0);
+        assert.equal(rawBacking.coordinates[0], originalCoord0);
+        assert.equal(rawBacking.bodyMesh.skin!.weights[0], originalWeight0);
+        assert.equal(
+          rawBacking.bodyMesh.targets[targetIndex]!.positions[0],
+          originalTargetPos0,
+        );
+      } finally {
+        cloneSpy.mockRestore();
+      }
+    } finally {
+      shared.close();
+    }
+  });
 });
+
+const originalStructuredClone: typeof structuredClone = globalThis.structuredClone;
