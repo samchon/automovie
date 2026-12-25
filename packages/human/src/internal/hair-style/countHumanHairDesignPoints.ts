@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieHumanHairDesign,
   IAutoMovieHumanHairLock,
@@ -34,7 +35,7 @@ export function countHumanHairDesignPoints(
   );
   if (helix !== null)
     count =
-      Math.max(count, (helix.pitch > HUMAN_HAIR_WAVE ? 8 : 7) * longest / Math.hypot(helix.pitch, 2 * Math.PI * helix.radius));
+      Math.max(count, (helix.pitch > HUMAN_HAIR_WAVE ? 8 : 7) * longest / AutoMovieGeometryMath.hypot(helix.pitch, 2 * Math.PI * helix.radius));
   for (
     const { rope } of
     [...design.locks, ...design.ties] as (IAutoMovieHumanHairLock | IAutoMovieHumanHairTie)[]

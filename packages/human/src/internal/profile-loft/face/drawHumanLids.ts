@@ -1,4 +1,9 @@
-import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  type AutoMovieGeometryLoftAssembly,
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryUnitStepOperations as U,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { lapHumanSkin } from "../limb/lapHumanSkin";
@@ -103,11 +108,22 @@ function sketch(
   // smoothly feathered to zero across the orbital rim (`COVER_FEATHER_START..1`) so no
   // hard cliff or infraorbital trough forms on deep-set eyes.
   const pocketR: number = radius + HUMAN_EYE_POCKET_FILM;
+  const pocketAxial: number = axial + HUMAN_EYE_POCKET_FILM;
+  const pocketOutside: number = Math.max(pocketR, inner(1, "upper")[0]);
   const cover: number = COVER_SHARE * length;
   const softFloor: number = SOFT_FLOOR_SHARE * length;
   const coverR: number = pocketR + cover;
-  const coverAxial: number = axial + HUMAN_EYE_POCKET_FILM + cover;
-  const coverOutside: number = Math.max(pocketR, inner(1, "upper")[0]) + cover;
+  const coverAxial: number = pocketAxial + cover;
+  const coverOutside: number = pocketOutside + cover;
+  const pocketAt = (ax: number, ay: number): number => {
+    const rx: number = ax / (ax > 0 ? pocketOutside : pocketR);
+    const ry: number = ay / pocketR;
+    const rho2: number = rx * rx + ry * ry;
+    if (rho2 >= 1) return -Infinity;
+    const deep: number = pocketAxial * Math.sqrt(1 - rho2);
+    const cap: number = cornea(pocketR, ax, ay);
+    return Math.min(Math.max(deep, cap), shell(pocketR, ax, ay));
+  };
   const coverAt = (ax: number, ay: number): readonly [z: number, weight: number] => {
     const rx: number = ax / (ax > 0 ? coverOutside : coverR);
     const ry: number = ay / coverR;
@@ -115,8 +131,8 @@ function sketch(
     if (rho2 >= 1) return [0, 0];
     const deep: number = coverAxial * Math.sqrt(1 - rho2);
     const cap: number = cornea(coverR, ax, ay);
-    const t: number = Math.max(0, Math.min(1, (1 - rho2) / (1 - COVER_FEATHER_START)));
-    return [Math.min(Math.max(deep, cap), shell(coverR, ax, ay)), t * t * (3 - 2 * t)];
+    const t: number = (1 - rho2) / (1 - COVER_FEATHER_START);
+    return [Math.min(Math.max(deep, cap), shell(coverR, ax, ay)), U.smoothstepBetween(0, 1, t)];
   };
   const skin: AutoMovieVector3Tuple[] = OUTWARD.map((place) => {
     const part: number = place <= OUTWARD[0]!
@@ -136,8 +152,11 @@ function sketch(
     const drapedZ: number = floorWeight > 0
       ? rawZ + floorWeight * (0.5 * (floorZ - rawZ + AutoMovieGeometryMath.hypot(rawZ - floorZ, softFloor)))
       : rawZ;
-    return [at[0], at[1], drapedZ
-      - (part > lap ? lapHumanSkin((part - lap) / (1 - lap)) * head.steep(Math.max(0, eye[0] + at[0]), eye[1] + at[1]) : 0)];
+    const lappedZ: number = drapedZ
+      - (part > lap ? lapHumanSkin((part - lap) / (1 - lap)) * head.steep(Math.max(0, eye[0] + at[0]), eye[1] + at[1]) : 0);
+    // Enforce physical minimum eye-pocket clearance AFTER feathering and lap subtraction
+    // so deep-set orbits can never remain behind the globe pocket at partial feather weights.
+    return [at[0], at[1], Math.max(lappedZ, pocketAt(at[0], at[1]))];
   });
   const [near, far]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [skin[3]!, skin.at(-1)!];
   const body: AutoMovieVector3Tuple = [near[0], near[1], Math.min(near[2], back[2]) - BEHIND * length];

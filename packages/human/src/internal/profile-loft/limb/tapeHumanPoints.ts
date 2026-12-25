@@ -20,7 +20,7 @@ export function tapeHumanPoints(
   for (let i: number = 0; i < hull.length; ++i) {
     const current: IAutoMovieVector3 = hull[i]!;
     const next: IAutoMovieVector3 = hull[(i + 1) % hull.length]!;
-    length += Math.hypot(next.x - current.x, next.z - current.z);
+    length += AutoMovieGeometryMath.hypot(next.x - current.x, next.z - current.z);
   }
   return length;
 }
