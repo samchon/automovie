@@ -1,14 +1,16 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
+import { MOST_PIECES } from "../path-playing/MOST_PIECES";
 import { drawRig } from "../test/drawRig";
 import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
 import { layAdditions } from "../test/layAdditions";
 import { constantPieces } from "./constantPieces";
 import { spanPieces } from "./spanPieces";
 import { sumPieces } from "./sumPieces";
+import { unrollPieces } from "./unrollPieces";
 import { writeWave } from "./writeWave";
 
 describe("sumPieces with repeated curves", (): void => {
@@ -137,5 +139,78 @@ describe("sumPieces with repeated curves", (): void => {
       (answer.warnings ?? []).filter((one) => one.reason.includes("Without a ramp")).length,
       0,
     );
+  });
+
+  test("unrollPieces aligns pass boundaries to locateCurvePiece without 1-ULP shift at 0.6 vs 0.6000000000000001", (): void => {
+    const rising: IAutoMovieStagedCurve = {
+      kind: "scalar",
+      width: 1,
+      times: Float64Array.of(0, 0.1),
+      coefficients: Float64Array.of(0, 0, 0, 0),
+      repeats: { count: 8, rise: Float64Array.of(1) },
+    };
+    const varying: IAutoMovieStagedCurve = {
+      kind: "scalar",
+      width: 1,
+      times: Float64Array.of(0, 0.8),
+      coefficients: Float64Array.of(0, 1, 0, 0),
+    };
+    const unrolled: IAutoMovieStagedCurve = unrollPieces(rising);
+    const summed: IAutoMovieStagedCurve = sumPieces([rising, varying], [0, 0.8]);
+    assert.equal(summed.repeats, undefined);
+    const readSide = (curve: IAutoMovieStagedCurve, t: number, side: "left" | "right"): number => {
+      const out: Float64Array = new Float64Array(1);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, t, side, out);
+      return out[0]!;
+    };
+    for (const t of [0.6, 0.6000000000000001]) {
+      for (const side of ["left", "right"] as const) {
+        assert.equal(readSide(unrolled, t, side), readSide(rising, t, side), `unrollPieces mismatch at ${t} (${side})`);
+        assert.ok(
+          Math.abs(readSide(summed, t, side) - (readSide(rising, t, side) + t)) <= 1e-12,
+          `sumPieces mismatch at ${t} (${side})`,
+        );
+      }
+    }
+  });
+
+  test("writeWave and sumPieces stay O(1) in cycle count at 8192 and 16384 cycles and refuse above MOST_PIECES", (): void => {
+    const period: number = 1 / 16;
+    const tol: number = 1e-4;
+    const measure = (cycles: number): { readonly wave: IAutoMovieStagedCurve; readonly calls: number } => {
+      const spy = vi.spyOn(AutoMovieGeometryCubicPieceOperations, "writeCubicPiece");
+      try {
+        const result = writeWave([{ amplitude: 1, phase: 0 }], constantPieces(period, 0, cycles * period), tol);
+        assert.ok(typeof result === "object" && "times" in result);
+        if (spy.mock.calls.length > 64)
+          throw new Error(`writeWave grew with cycle count: ${spy.mock.calls.length} calls for ${cycles} cycles`);
+        return { wave: result, calls: spy.mock.calls.length };
+      } finally {
+        spy.mockRestore();
+      }
+    };
+    const a = measure(8192);
+    const b = measure(16384);
+    assert.equal(a.calls, b.calls, "writeCubicPiece call count must be O(1) across 8192 vs 16384 cycles");
+    assert.equal(a.wave.repeats?.count, 8192);
+    assert.equal(b.wave.repeats?.count, 16384);
+    assert.equal(a.wave.repeats?.rise[0], 0);
+    assert.equal(a.wave.times.length, b.wave.times.length);
+    assert.equal(a.wave.times.buffer.byteLength, a.wave.times.byteLength);
+    assert.equal(a.wave.coefficients.buffer.byteLength, a.wave.coefficients.byteLength);
+
+    const summed: IAutoMovieStagedCurve = sumPieces(
+      [constantPieces(2, 0, 16384 * period), b.wave],
+      [0, 16384 * period],
+    );
+    assert.equal(summed.repeats?.count, 16384);
+    assert.equal(summed.times.length, b.wave.times.length);
+    const farSecond: number = 16383 * period + period / 4;
+    assert.ok(Math.abs(readAt(summed, farSecond) - 3) <= 2e-4);
+
+    // Over MOST_PIECES budget refuses cleanly with a numeric count without allocating a giant curve.
+    const over = writeWave([{ amplitude: 1, phase: 0 }], constantPieces(period, 0, 100000 * period), tol);
+    assert.equal(typeof over, "number");
+    assert.ok((over as number) > MOST_PIECES);
   });
 });

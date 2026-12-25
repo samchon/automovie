@@ -134,6 +134,7 @@ export function measureClearances(
           }
           if (entries !== undefined) {
             const before: IKnown[] = [];
+            let reusable: boolean = true;
             for (let k: number = 0; k < entries.length; ++k) {
               const c = entries[k]!.clearance;
               if (
@@ -142,9 +143,13 @@ export function measureClearances(
               )
                 continue;
               const clipped = clip(c, interval);
+              if (clipped === null) {
+                reusable = false;
+                break;
+              }
               for (let m: number = 0; m < clipped.length; ++m) before.push(clipped[m]!);
             }
-            if (before.length > 0) {
+            if (reusable && before.length > 0) {
               // Units of one link with one gap were found together.
               let alreadyTaken: boolean = false;
               if (packed >= 0) {
@@ -266,11 +271,16 @@ function nameOf(
   return `${a.body} ${a.link} ${b.body} ${b.link} ${statement} ${gap}`;
 }
 
-/** The part of an earlier answer inside a time, if they share more than a border. */
+/**
+ * The part of an earlier answer inside a time, if they share more than a border.
+ *
+ * Returns `null` when a previous breach's `worst` second lies outside the clipped subinterval,
+ * so the caller re-measures instead of associating the old `least` with a clamped timestamp.
+ */
 function clip(
   one: IAutoMovieResolvedClearance,
   { start, end }: IAutoMovieMotionInterval,
-): readonly IKnown[] {
+): readonly IKnown[] | null {
   const from: number = Math.max(one.interval.start, start);
   const to: number = Math.min(one.interval.end, end);
   if (
@@ -281,13 +291,14 @@ function clip(
   )
     return [];
   const { answer, least, missing, worst } = one;
+  if (worst !== null && (worst < from || worst > to)) return null;
   return [
     {
       interval: { start: from, end: to },
       answer,
       least,
       missing,
-      worst: worst === null ? null : Math.min(Math.max(worst, from), to),
+      worst,
     },
   ];
 }

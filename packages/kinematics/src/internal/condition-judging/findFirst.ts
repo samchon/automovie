@@ -100,8 +100,11 @@ export function findFirst(
       found = start;
       return "stop";
     }
-    if (end - start > shortest || miss.first > 0.25) return "halve";
+    const middle: number = start + (end - start) / 2;
+    const canHalve: boolean = middle > start && middle < end;
+    if (end - start > shortest && canHalve) return "halve";
     if (miss.last > 0) return "go";
+    if (miss.first > 0.25 && canHalve) return "halve";
     found = start;
     return "stop";
   });

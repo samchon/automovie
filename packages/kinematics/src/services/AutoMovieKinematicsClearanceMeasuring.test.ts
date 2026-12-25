@@ -175,4 +175,21 @@ describe("AutoMovieKinematicsClearanceMeasuring", (): void => {
     const stages = reader.during({ start: 0.25, end: 1 });
     assert.deepEqual(stages.map(({ pairs, until }) => [until, pairs[0]!.pair.gap, pairs[0]!.statement]), [[0.5, 0.1, -1], [1, 0.2, numberOf("wide")]]);
   });
+
+  test("re-measures instead of clamping worst when a cached breach subinterval excludes the old minimum", (): void => {
+    // Runner passes post at t = 0.5 with gap 0.05 (< 0.1); on [0.8, 1] the two balls are well past each other (clear).
+    const first = run(0.25);
+    const full = measure(first.movement);
+    assert.equal(full[0]!.clearance.answer, "below");
+    near(full[0]!.clearance.worst, 0.5, 0.02);
+
+    const last = { pieces: first.movement.pieces, moving: RUNS, later: [], measured: full };
+    const tailWindow = { start: 0.8, end: 1 };
+    const tailMoving: readonly AutoMovieKinematicsClearanceMeasuring.ISpan[] = [{ body: 1, interval: tailWindow }];
+    const clippedCached = measure(first.movement, { moving: tailMoving, last });
+    const clippedFresh = measure(first.movement, { moving: tailMoving, last: null });
+    assert.equal(clippedCached.length, clippedFresh.length);
+    assert.equal(clippedCached[0]!.clearance.answer, "clear");
+    assert.equal(clippedFresh[0]!.clearance.answer, "clear");
+  });
 });

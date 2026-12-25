@@ -68,7 +68,9 @@ export function solveSpan(
     work.under !== null &&
     work.under.length === relevantUnder.length &&
     work.under.every((one, index) => one === relevantUnder[index]);
-  const known: readonly ISolvedKnot[] = isSame ? work.knots : [];
+  const knownBySecond: ReadonlyMap<number, ISolvedKnot> = isSame
+    ? new Map(work.knots.map((knot) => [knot.second, knot]))
+    : new Map();
   const solve = (
     seconds: readonly number[],
     movement: IMovement,
@@ -101,9 +103,7 @@ export function solveSpan(
       return rated;
     };
     for (const second of seconds) {
-      const stands: ISolvedKnot | undefined = known.find(
-        (knot) => knot.second === second,
-      );
+      const stands: ISolvedKnot | undefined = knownBySecond.get(second);
       if (stands !== undefined) {
         knots.push(stands);
         continue;

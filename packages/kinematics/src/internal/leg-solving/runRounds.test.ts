@@ -80,4 +80,22 @@ describe("The rounds of one step", (): void => {
     const { kept, told } = run((round) => (round === 0 ? { score: TIPS, open: ["momentum"] } : null));
     assert.deepEqual([kept, told], ["0", 1]);
   });
+
+  test("continues to round 2 on small lead improvements or secondary-miss improvements within the same rank", (): void => {
+    const secondary: readonly IRound[] = [
+      { score: [{ rank: 300, misses: [10, 4] }], open: ["momentum"] },
+      { score: [{ rank: 300, misses: [10, 3] }], open: ["momentum"] },
+      { score: [], open: [] },
+    ];
+    const r1 = run((round) => secondary[round]!);
+    assert.deepEqual([r1.kept, r1.from, r1.ended], ["2", [null, "0", "1"], []]);
+
+    const smallLead: readonly IRound[] = [
+      { score: [{ rank: 300, misses: [10] }], open: ["momentum"] },
+      { score: [{ rank: 300, misses: [9.99] }], open: ["momentum"] },
+      { score: [], open: [] },
+    ];
+    const r2 = run((round) => smallLead[round]!);
+    assert.deepEqual([r2.kept, r2.from, r2.ended], ["2", [null, "0", "1"], []]);
+  });
 });

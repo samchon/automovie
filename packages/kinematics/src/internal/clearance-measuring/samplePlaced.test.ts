@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMotionSampling } from "@automovie/geometry";
 import { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -340,5 +341,285 @@ describe("samplePlaced conservative advancement", (): void => {
     const [uncertified] = samplePlaced(flatTangent, [zeroSlackPair], ({ law }) => law.gap, { start: 0, end: 0.5 });
     assert.ok(uncertified !== undefined && uncertified.missing !== null);
     assert.ok(placeCalls < 200, `flat grazing tangency exploded to ${placeCalls} place() calls`);
+  });
+
+  test("samples global film frames under nonfinite speed and matches seenSeconds on drawn frames", (): void => {
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [
+        {
+          parent: -1,
+          line: null,
+          solids: [
+            {
+              kind: "sphere",
+              id: "nf0",
+              material: "rubber",
+              radius: 0.05,
+              transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            },
+          ],
+        },
+        {
+          parent: -1,
+          line: null,
+          solids: [
+            {
+              kind: "sphere",
+              id: "nf1",
+              material: "rubber",
+              radius: 0.05,
+              transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            },
+          ],
+        },
+      ],
+    });
+    assert.equal(prepared.success, true);
+
+    const frameTime: number = AutoMovieGeometryMotionSampling.FRAME_STEP;
+    const placeAt = (second: number, out: Float64Array): void => {
+      out.fill(0);
+      out[6] = 1;
+      const dist: number = 0.015 + 2 * Math.abs(second - frameTime);
+      out[8] = 0.1 + dist;
+      out[13] = 1;
+    };
+    const pair: IAskedPair = {
+      a: 0,
+      b: 1,
+      law: {
+        type: "clear",
+        isFirstInside: false,
+        gap: 0.02,
+        slack: 0.0025,
+        statement: -1,
+        away: true,
+        yields: null,
+      },
+    };
+    const infiniteSpeed: IPlacedUnits = {
+      bodies: prepared.value,
+      knots: new Float64Array(0),
+      slots: [0, 1],
+      missing: [null, null],
+      maxSpeed: (unit) => (unit === 1 ? Infinity : 0),
+      place: placeAt,
+    };
+    const noSpeed: IPlacedUnits = {
+      bodies: prepared.value,
+      knots: new Float64Array(0),
+      slots: [0, 1],
+      missing: [null, null],
+      place: placeAt,
+    };
+    const [withInf] = samplePlaced(infiniteSpeed, [pair], ({ law }) => law.gap, { start: 0.01, end: 0.09 });
+    const [withSeen] = samplePlaced(noSpeed, [pair], ({ law }) => law.gap, { start: 0.01, end: 0.09 });
+    assert.ok(withInf !== undefined && withInf.missing === null);
+    assert.ok(withSeen !== undefined && withSeen.missing === null);
+
+    // Must sample the exact film frame 1/30 and match seenSeconds on every drawn frame inside [0.01, 0.09].
+    const idxFrame: number = withInf.seconds.findIndex((t) => Math.abs(t - frameTime) <= 1e-12);
+    assert.ok(idxFrame >= 0, `expected film frame ${frameTime} to be sampled`);
+    assert.ok(withInf.distances[idxFrame]! < 0.0175);
+    const breaches = spansBelow(withInf, 0.0175);
+    assert.equal(breaches.length, 1);
+    assert.ok(breaches[0]!.interval.start <= frameTime && frameTime <= breaches[0]!.interval.end);
+    for (const drawn of [frameTime, 2 * frameTime]) {
+      const iInf: number = withInf.seconds.findIndex((t) => Math.abs(t - drawn) <= 1e-12);
+      const iSeen: number = withSeen.seconds.findIndex((t) => Math.abs(t - drawn) <= 1e-12);
+      assert.ok(iInf >= 0 && iSeen >= 0, `expected parity at drawn frame ${drawn}`);
+      assert.ok(Math.abs(withInf.distances[iInf]! - withSeen.distances[iSeen]!) <= 1e-12);
+    }
+
+    // Also hits global film frame with a knot just before 1/30, and handles point intervals.
+    const withKnot: IPlacedUnits = { ...infiniteSpeed, knots: Float64Array.of(0.033) };
+    const [knotted] = samplePlaced(withKnot, [pair], ({ law }) => law.gap, { start: 0.01, end: 0.09 });
+    assert.ok(knotted !== undefined && knotted.seconds.some((t) => Math.abs(t - frameTime) <= 1e-12));
+    const [pointed] = samplePlaced(infiniteSpeed, [pair], ({ law }) => law.gap, { start: 0.05, end: 0.05 });
+    assert.ok(pointed !== undefined && pointed.seconds.length === 1 && pointed.seconds[0] === 0.05);
+  });
+
+  test("detects two disjoint Lipschitz-valid dips without pair-wide hasBreach suppression and preserves breach after plateau", (): void => {
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [
+        {
+          parent: -1,
+          line: null,
+          solids: [
+            {
+              kind: "sphere",
+              id: "d0",
+              material: "rubber",
+              radius: 0.05,
+              transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            },
+          ],
+        },
+        {
+          parent: -1,
+          line: null,
+          solids: [
+            {
+              kind: "sphere",
+              id: "d1",
+              material: "rubber",
+              radius: 0.05,
+              transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            },
+          ],
+        },
+      ],
+    });
+    assert.equal(prepared.success, true);
+
+    const h: number = AutoMovieGeometryMotionSampling.FRAME_STEP / 4;
+    const zeroSlackPair: IAskedPair = {
+      a: 0,
+      b: 1,
+      law: {
+        type: "clear",
+        isFirstInside: false,
+        gap: 0.02,
+        slack: 0,
+        statement: -1,
+        away: true,
+        yields: null,
+      },
+    };
+    const twoDips: IPlacedUnits = {
+      bodies: prepared.value,
+      knots: new Float64Array(0),
+      slots: [0, 1],
+      missing: [null, null],
+      maxSpeed: (unit) => (unit === 1 ? 1 : 0),
+      place: (second, out) => {
+        out.fill(0);
+        out[6] = 1;
+        const dist: number = Math.min(
+          0.021,
+          0.018 + Math.abs(second - h / 2),
+          0.018 + Math.abs(second - 3.5 * h),
+        );
+        out[8] = 0.1 + dist;
+        out[13] = 1;
+      },
+    };
+    const [sampled] = samplePlaced(twoDips, [zeroSlackPair], ({ law }) => law.gap, { start: 0, end: 4 * h });
+    assert.ok(sampled !== undefined && sampled.missing === null);
+    for (let i: number = 1; i < sampled.seconds.length; ++i)
+      assert.ok(sampled.seconds[i]! > sampled.seconds[i - 1]!);
+    const brackets = spansBelow(sampled, 0.02);
+    assert.equal(brackets.length, 2, `expected 2 disjoint dip brackets, got ${brackets.length}`);
+    assert.ok(brackets[0]!.interval.start <= h / 2 && h / 2 <= brackets[0]!.interval.end);
+    assert.ok(brackets[1]!.interval.start <= 3.5 * h && 3.5 * h <= brackets[1]!.interval.end);
+    assert.ok(brackets[0]!.least < 0.02 && brackets[1]!.least < 0.02);
+
+    // Continuous piecewise-linear plateau at d = 0.02 on [0, 2h] (explicit knot 2h) then ramp down to 0.015 on [2h, 4h].
+    let firstSpanEvals: number = 0;
+    const plateauThenRamp: IPlacedUnits = {
+      bodies: prepared.value,
+      knots: Float64Array.of(2 * h),
+      slots: [0, 1],
+      missing: [null, null],
+      maxSpeed: (unit) => (unit === 1 ? 1 : 0),
+      place: (second, out) => {
+        if (second <= h) ++firstSpanEvals;
+        if (firstSpanEvals > 200) throw new Error("plateau bisection runaway");
+        out.fill(0);
+        out[6] = 1;
+        const dist: number = second <= 2 * h ? 0.02 : Math.max(0.015, 0.02 - 0.5 * (second - 2 * h));
+        out[8] = 0.1 + dist;
+        out[13] = 1;
+      },
+    };
+    const [ramped] = samplePlaced(plateauThenRamp, [zeroSlackPair], ({ law }) => law.gap, { start: 0, end: 4 * h });
+    assert.ok(firstSpanEvals >= 10, `expected first plateau span to exhaust bisection depth (10), got ${firstSpanEvals}`);
+    assert.ok(ramped !== undefined && ramped.missing === null);
+    assert.ok(spansBelow(ramped, 0.02).length > 0, "later observed breach after plateau must be preserved");
+  });
+
+  test("batches 8 clear pairs into 3 shared placements and bounds grazing breadth-budget exhaustion", (): void => {
+    const linkDefs = Array.from({ length: 16 }, (_, index) => ({
+      parent: -1,
+      line: null,
+      solids: [
+        {
+          kind: "sphere" as const,
+          id: `b${index}`,
+          material: "rubber",
+          radius: 0.05,
+          transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        },
+      ],
+    }));
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({ links: linkDefs });
+    assert.equal(prepared.success, true);
+
+    const pairs: IAskedPair[] = Array.from({ length: 8 }, (_, k) => ({
+      a: 2 * k,
+      b: 2 * k + 1,
+      law: {
+        type: "clear",
+        isFirstInside: false,
+        gap: 0.02,
+        slack: 0.0025,
+        statement: -1,
+        away: true,
+        yields: null,
+      },
+    }));
+    let batchCalls: number = 0;
+    const clearPlaced: IPlacedUnits = {
+      bodies: prepared.value,
+      knots: new Float64Array(0),
+      slots: Array.from({ length: 16 }, (_, i) => i),
+      missing: Array.from({ length: 16 }, () => null),
+      maxSpeed: () => 0.1,
+      place: (_second, out) => {
+        ++batchCalls;
+        if (batchCalls > 16) throw new Error("clear pairs failed to batch");
+        out.fill(0);
+        for (let k: number = 0; k < 8; ++k) {
+          out[7 * (2 * k) + 6] = 1;
+          out[7 * (2 * k + 1) + 1] = 0.5;
+          out[7 * (2 * k + 1) + 6] = 1;
+        }
+      },
+    };
+    const results = samplePlaced(clearPlaced, pairs, ({ law }) => law.gap, { start: 0, end: 1 });
+    assert.equal(batchCalls, 3, `expected exactly 3 shared batches (start, middle, end), got ${batchCalls}`);
+    assert.equal(results.length, 8);
+    for (const one of results) {
+      assert.equal(one.missing, null);
+      assert.deepEqual([...one.seconds], [0, 0.5, 1]);
+    }
+
+    // Breadth-budget exhaustion: d = gap + v * h / 256, slack 0, speed v = 1 on [0, 2h] requires 128 leaves (> 64 budget).
+    const h: number = AutoMovieGeometryMotionSampling.FRAME_STEP / 4;
+    const v: number = 1;
+    let breadthCalls: number = 0;
+    const breadthPlaced: IPlacedUnits = {
+      bodies: prepared.value,
+      knots: new Float64Array(0),
+      slots: [0, 1],
+      missing: [null, null],
+      maxSpeed: (unit) => (unit === 1 ? v : 0),
+      place: (_second, out) => {
+        ++breadthCalls;
+        if (breadthCalls > 128) throw new Error(`breadth-budget guard exceeded: ${breadthCalls}`);
+        out.fill(0);
+        out[6] = 1;
+        out[8] = 0.1 + 0.02 + (v * h) / 256;
+        out[13] = 1;
+      },
+    };
+    const [exhausted] = samplePlaced(
+      breadthPlaced,
+      [{ ...pairs[0]!, law: { ...pairs[0]!.law, slack: 0 } }],
+      ({ law }) => law.gap,
+      { start: 0, end: 2 * h },
+    );
+    assert.ok(exhausted !== undefined && exhausted.missing !== null, "breadth-exhausted grazing span must be undecided, never clear");
+    assert.ok(breadthCalls <= 80, `expected <= 80 bounded calls, got ${breadthCalls}`);
   });
 });

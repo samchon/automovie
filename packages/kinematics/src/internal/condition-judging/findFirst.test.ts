@@ -94,4 +94,83 @@ describe("First-true second search (findFirst)", (): void => {
       `expected second near 1.25, got ${second}`,
     );
   });
+
+  test("bounds enclosure calls under admissible loose enclosures without halving below shortest", (): void => {
+    const shortest: number = 1 / 64;
+    let calls: number = 0;
+    const leaf: IJudgedLeaf = makeLeaf(() => {
+      ++calls;
+      if (calls > 512)
+        throw new Error(`findFirst loose-enclosure runaway: ${calls} calls`);
+      return { first: 0.75, last: 0.75, least: 0, most: 0.75 };
+    });
+    const combine = (parts: readonly (ILeafPart | null)[]): IEnclosed =>
+      parts[0]!.miss;
+    const windows: readonly IJudgedWindow[] = [
+      makeWindow(0, 1, { first: 1.5, last: 1.5, least: 1.5, most: 1.5 }),
+      makeWindow(1, 2, { first: 0.75, last: 0.75, least: 0, most: 0.75 }),
+    ];
+
+    const second: number | null = findFirst(windows, [leaf], combine, shortest);
+    assert.equal(second, 1);
+    assert.ok(calls <= 512, `expected <= 512 enclose calls, got ${calls}`);
+  });
+
+  test("handles adjacent floating endpoints, interior short zero, and memo invalidation when known changes", (): void => {
+    const start: number = 1;
+    const end: number = 1 + Number.EPSILON;
+    let adjCalls: number = 0;
+    const adjLeaf: IJudgedLeaf = makeLeaf(() => {
+      ++adjCalls;
+      if (adjCalls > 32) throw new Error("adjacent float runaway");
+      return { first: 0.75, last: 0, least: 0, most: 0.75 };
+    });
+    const adjWindows: readonly IJudgedWindow[] = [
+      makeWindow(0, start, { first: 2, last: 2, least: 2, most: 2 }),
+      makeWindow(start, end, { first: 0.75, last: 0, least: 0, most: 0.75 }),
+    ];
+    assert.equal(findFirst(adjWindows, [adjLeaf], (parts) => parts[0]!.miss, 0.01), start);
+
+    // Follow-dependent leaf: recomputes when `before` changes, reuses identical (start, end, known) across passes,
+    // and reads fresh data on a second `findFirst` invocation.
+    let invocationOffset: number = 0;
+    const seen = new Map<string, number>();
+    const followLeaf: IJudgedLeaf = {
+      measure: 0,
+      unit: "m",
+      tolerance: 1,
+      cost: 1,
+      follows: true,
+      ask: () => [],
+      enclose: (a, b, before): ILeafPart => {
+        const key: string = `${a}:${b}`;
+        seen.set(key, (seen.get(key) ?? 0) + 1);
+        const prevTag: number = before?.value === null || before === null ? 0 : before.value.first;
+        const val: number = 0.5 + invocationOffset + prevTag * 0;
+        return {
+          interval: { start: a, end: b },
+          miss: { first: val, last: val, least: 0.1, most: val },
+          by: "proof",
+          missing: null,
+          value: { type: "range", by: "proof", samples: null, state: null, first: a, last: b, least: a, most: b },
+        };
+      },
+    };
+    const windows: readonly IJudgedWindow[] = [
+      makeWindow(0, 1, { first: 2, last: 2, least: 2, most: 2 }),
+      makeWindow(1, 2, { first: 0.5, last: 0.5, least: 0.1, most: 0.5 }),
+    ];
+    const firstRun = findFirst(windows, [followLeaf], (parts) => parts[0]!.miss, 0.25);
+    assert.equal(firstRun, 1);
+    const maxPerInterval = Math.max(...seen.values());
+    assert.equal(maxPerInterval, 1, "passes 2-3 must reuse pass-1 memoized enclosures for identical (start, end, known)");
+
+    // Second invocation must not share memo state with the first.
+    invocationOffset = 0.25;
+    const callsBefore: number = [...seen.values()].reduce((a, b) => a + b, 0);
+    const secondRun = findFirst(windows, [followLeaf], (parts) => parts[0]!.miss, 0.25);
+    const callsAfter: number = [...seen.values()].reduce((a, b) => a + b, 0);
+    assert.equal(secondRun, 1);
+    assert.ok(callsAfter > callsBefore, "second invocation must read fresh enclosures");
+  });
 });

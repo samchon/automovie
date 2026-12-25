@@ -72,7 +72,12 @@ export function checkCurve(
       }
       return Math.sqrt(squared);
     };
-    lengths.push([lengthAt(0), lengthAt(span / 2), lengthAt(span)]);
+    const interior: number = Math.min(
+      lengthAt(span / 4),
+      lengthAt(span / 2),
+      lengthAt((3 * span) / 4),
+    );
+    lengths.push([lengthAt(0), interior, lengthAt(span)]);
   }
   const isNear = (length: number, most: number): boolean => Math.abs(length - 1) <= most;
   const isUnit = (knot: number): boolean =>

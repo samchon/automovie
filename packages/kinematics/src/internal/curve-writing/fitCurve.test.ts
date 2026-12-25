@@ -153,4 +153,53 @@ describe("A curve of a movement that is known at every second", (): void => {
       );
     }
   });
+
+  test("fitCurve uses exactly 4L + 1 reads on a single dyadic span (5 for exact cubic) and grows past 16 pieces", (): void => {
+    let cubicReads: number = 0;
+    const exactCubic = fitCurve({
+      kind: "scalar",
+      seconds: [0, 1],
+      tolerance: 1e-6,
+      name: "Exact cubic",
+      tell: ({ reason }) => assert.fail(reason),
+      read: (t) => {
+        ++cubicReads;
+        return {
+          success: true,
+          value: {
+            values: Float64Array.of(1 + 2 * t - 3 * t * t + 4 * t * t * t),
+            rates: Float64Array.of(2 - 6 * t + 12 * t * t),
+          },
+        };
+      },
+    });
+    assert.equal(exactCubic.success, true);
+    assert.equal(exactCubic.value.times.length - 1, 1);
+    assert.equal(cubicReads, 5);
+
+    let splitReads: number = 0;
+    const highFreq = fitCurve({
+      kind: "scalar",
+      seconds: [0, 1],
+      tolerance: 1e-4,
+      name: "High frequency wave",
+      tell: ({ reason }) => assert.fail(reason),
+      read: (t) => {
+        ++splitReads;
+        const w: number = 6 * Math.PI;
+        return {
+          success: true,
+          value: {
+            values: Float64Array.of(AutoMovieGeometryMath.sin(w * t)),
+            rates: Float64Array.of(w * AutoMovieGeometryMath.cos(w * t)),
+          },
+        };
+      },
+    });
+    assert.equal(highFreq.success, true);
+    const leaves: number = highFreq.value.times.length - 1;
+    assert.ok(leaves > 16, `expected > 16 leaves to exercise buffer growth, got ${leaves}`);
+    assert.equal(splitReads, 4 * leaves + 1, `expected exact 4L+1=${4 * leaves + 1} reads, got ${splitReads}`);
+    assert.equal(highFreq.value.coefficients.length, 4 * leaves);
+  });
 });

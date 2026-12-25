@@ -72,7 +72,11 @@ function isValidAttitude(curve: IAutoMovieStagedCurve): boolean {
     const span: number = times[i + 1]! - times[i]!;
     lengths.push([
       pieceNormAt(coefficients, 16 * i, 0),
-      pieceNormAt(coefficients, 16 * i, span / 2),
+      Math.min(
+        pieceNormAt(coefficients, 16 * i, span / 4),
+        pieceNormAt(coefficients, 16 * i, span / 2),
+        pieceNormAt(coefficients, 16 * i, (3 * span) / 4),
+      ),
       pieceNormAt(coefficients, 16 * i, span),
     ]);
   }
@@ -247,7 +251,11 @@ function emitPiece(
       end.dq[c]!,
     );
   }
-  const midNorm: number = pieceNormAt(buf, 0, span / 2);
+  const midNorm: number = Math.min(
+    pieceNormAt(buf, 0, span / 4),
+    pieceNormAt(buf, 0, span / 2),
+    pieceNormAt(buf, 0, (3 * span) / 4),
+  );
   if (midNorm >= SUBDIVIDE_MID || (depth >= MAX_SPLITS && midNorm >= MIDDLE)) {
     outTimes.push(b);
     for (let k: number = 0; k < 16; ++k) outCoeffs.push(buf[k]!);

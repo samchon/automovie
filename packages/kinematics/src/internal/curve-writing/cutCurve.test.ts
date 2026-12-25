@@ -3,6 +3,7 @@ import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { cutCurve as cutStagedCurve } from "../staged-motion/cutCurve";
 import { trackCurve } from "../staged-motion/trackCurve";
 import { cutCurve } from "./cutCurve";
 import { overwriteCurve } from "./overwriteCurve";
@@ -55,5 +56,33 @@ describe("Cutting repeated and bounded curves", (): void => {
     const before: IAutoMovieStagedCurve = cutCurve(base, -2, -1);
     assert.deepEqual([...before.times], [-2, -1]);
     assert.equal(before.coefficients[0], 2);
+  });
+
+  test("cutCurve on an interior point cut [0.4, 0.4] matches staged-motion/cutCurve and handles repeated rise", (): void => {
+    const linear: IAutoMovieStagedCurve = {
+      kind: "scalar",
+      width: 1,
+      times: Float64Array.of(0, 1),
+      coefficients: Float64Array.of(2, 5, 0, 0),
+    };
+    const pointCut: IAutoMovieStagedCurve = cutCurve(linear, 0.4, 0.4);
+    const stagedPoint: IAutoMovieStagedCurve = cutStagedCurve(linear, { start: 0.4, end: 0.4 });
+    const outA: Float64Array = new Float64Array(1);
+    const outB: Float64Array = new Float64Array(1);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(pointCut, 0.4, "right", outA);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(stagedPoint, 0.4, "right", outB);
+    assert.ok(Math.abs(outA[0]! - 4) <= 1e-12, `expected 4 at 0.4, got ${outA[0]}`);
+    assert.ok(Math.abs(outA[0]! - outB[0]!) <= 1e-12);
+
+    const rising: IAutoMovieStagedCurve = {
+      kind: "scalar",
+      width: 1,
+      times: Float64Array.of(0, 0.2),
+      coefficients: Float64Array.of(1, 0, 0, 0),
+      repeats: { count: 5, rise: Float64Array.of(3) },
+    };
+    const repPoint: IAutoMovieStagedCurve = cutCurve(rising, 0.45, 0.45);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(repPoint, 0.45, "right", outA);
+    assert.ok(Math.abs(outA[0]! - 7) <= 1e-12, `expected 1 + 2*3 = 7 at 0.45, got ${outA[0]}`);
   });
 });

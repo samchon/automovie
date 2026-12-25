@@ -142,7 +142,7 @@ export function samplePlaced(
     budget: { left: number },
   ): boolean => {
     if (missing[p] !== null) return true;
-    if (hasBreach[p] === 1 || distA < breach || distB < breach) return false;
+    if (distA < breach || distB < breach) return false;
     // Exact Lipschitz lower bound on [a, b]: dist(tau) >= 0.5 * (distA + distB - speedSum * (b - a)).
     if (distA + distB - speedSum * (b - a) >= 2 * breach) return false;
     const mid: number = a + (b - a) / 2;
@@ -195,7 +195,7 @@ export function samplePlaced(
         const breach: number = lawGap - slack;
         if (hasUncertified[p] === 1 && dist !== null) {
           hasUncertified[p] = 0;
-          if (hasBreach[p] === 0 && uncertifiedGrazing[p] === 0) {
+          if (uncertifiedGrazing[p] === 0) {
             verifyInterval(
               p,
               uncertifiedStart[p]!,
@@ -215,28 +215,41 @@ export function samplePlaced(
         }
         let safeDt: number = until - t;
         let speedForCert: number = 0;
+        let exactCandidate: number | null = null;
         if (dist === null) {
           safeDt = Math.min(safeDt, AutoMovieGeometryMotionSampling.FRAME_STEP);
         } else if (dist < breach) {
-          // Already violating law.gap - slack: bracket at quarter-frame step.
-          safeDt = Math.min(safeDt, step);
+          // Already violating law.gap - slack: bracket at quarter-frame step without skipping global film frames.
+          const frameStep: number = AutoMovieGeometryMotionSampling.FRAME_STEP;
+          const nextFrame: number = (Math.floor(t / frameStep) + 1) * frameStep;
+          if (nextFrame > t && nextFrame < until && nextFrame - t <= step)
+            exactCandidate = nextFrame;
+          else safeDt = Math.min(safeDt, step);
         } else {
           const speedSum: number = maxSpeed(pairs[p]!.a, t, to) + maxSpeed(pairs[p]!.b, t, to);
           speedForCert = speedSum;
           if (speedSum <= 0) {
             // Stationary over [t, to]: certified clear all the way to `until`.
           } else if (!(speedSum < Infinity)) {
-            safeDt = Math.min(
-              safeDt,
-              dist > displayGap ? AutoMovieGeometryMotionSampling.FRAME_STEP : step,
-            );
+            // Unbounded speed: always hit global film frames (counted from t = 0) to match seenSeconds.
+            const frameStep: number = AutoMovieGeometryMotionSampling.FRAME_STEP;
+            const nextFrame: number = (Math.floor(t / frameStep) + 1) * frameStep;
+            const dtToFrame: number = nextFrame > t ? nextFrame - t : frameStep;
+            if (dist > displayGap) {
+              if (nextFrame > t && nextFrame < until) exactCandidate = nextFrame;
+              else safeDt = Math.min(safeDt, dtToFrame);
+            } else if (dtToFrame <= step && nextFrame > t && nextFrame < until) {
+              exactCandidate = nextFrame;
+            } else {
+              safeDt = Math.min(safeDt, step);
+            }
           } else if (dist > lawGap && slack > 0) {
             // Certified conservative step proving dist(tau) >= law.gap - slack on [t, t + dt].
             const certified: number = (dist - breach) / speedSum;
             if (certified < step / 4 && safeDt > certified) {
               // Avoid Zeno micro-steps near grazing: probe one quarter-frame and bisect soundly.
               safeDt = Math.min(safeDt, step);
-              if (hasBreach[p] === 0 && uncertifiedGrazing[p] === 0) {
+              if (uncertifiedGrazing[p] === 0) {
                 hasUncertified[p] = 1;
                 uncertifiedStart[p] = t;
                 uncertifiedDist[p] = dist;
@@ -250,7 +263,7 @@ export function samplePlaced(
           } else {
             // Inside the grazing band [breach, lawGap] or zero-slack: advance a bounded probe and bisect if not Lipschitz-certified clear.
             safeDt = Math.min(safeDt, step);
-            if (hasBreach[p] === 0 && uncertifiedGrazing[p] === 0) {
+            if (uncertifiedGrazing[p] === 0) {
               hasUncertified[p] = 1;
               uncertifiedStart[p] = t;
               uncertifiedDist[p] = dist;
@@ -258,15 +271,21 @@ export function samplePlaced(
             }
           }
         }
-        let candidate: number = t + safeDt;
-        if (hasUncertified[p] === 0 && safeDt >= step && candidate < until) {
+        let candidate: number = exactCandidate ?? t + safeDt;
+        if (
+          exactCandidate === null &&
+          hasUncertified[p] === 0 &&
+          speedForCert > 0 &&
+          speedForCert < Infinity &&
+          safeDt >= step &&
+          candidate < until
+        ) {
           // Snap conservatively down onto the shared quarter-frame grid so clear pairs batch on common timestamps.
           const snapped: number = from + Math.floor((candidate - from) / step) * step;
           if (snapped > t) candidate = snapped;
         }
         if (!(candidate > t)) {
           if (
-            hasBreach[p] === 0 &&
             uncertifiedGrazing[p] === 0 &&
             dist !== null &&
             dist >= breach &&
@@ -296,7 +315,6 @@ export function samplePlaced(
         if (
           missing[p] === null &&
           dist !== null &&
-          hasBreach[p] === 0 &&
           uncertifiedGrazing[p] === 0
         ) {
           const breach: number = pairs[p]!.law.gap - pairs[p]!.law.slack;

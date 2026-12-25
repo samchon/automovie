@@ -102,9 +102,12 @@ export function prepareFramePlayer(
     return { present, based, delayed, held };
   };
   const defaultTable: IPreparedAsked = buildAskedTable(frames);
+  const canonicalHeld: ReadonlySet<IAutoMovieResolvedFrameDerived> = new Set(
+    defaultTable.held,
+  );
   // Reusable 1-element scratch buffer; only used after recursive `place` calls complete.
   const shareBuf: Float64Array = new Float64Array(1);
-  // Precompute/memoize constant `held` frames so repeated reads never re-evaluate them.
+  // Memoize only canonical `held` frames from the prepared graph so ad-hoc asked arrays never grow memory.
   const heldCache: Map<
     IAutoMovieResolvedFrameDerived,
     AutoMovieKinematicsFrameReading.IKept | IMeasureOpen
@@ -160,7 +163,8 @@ export function prepareFramePlayer(
     }
     for (let i: number = 0; i < held.length; ++i) {
       const part: IAutoMovieResolvedFrameDerived = held[i]!;
-      let cached = heldCache.get(part);
+      const isCanonical: boolean = canonicalHeld.has(part);
+      let cached = isCanonical ? heldCache.get(part) : undefined;
       if (cached === undefined) {
         const then: number = context.schedule.seconds[part.moment]!;
         const { start, end } = context.motion.interval;
@@ -170,7 +174,7 @@ export function prepareFramePlayer(
           const placed = place(part.of, then, then === end ? "left" : "right");
           cached = "type" in placed ? placed : { frame: part, at: placed[0]!.at };
         }
-        heldCache.set(part, cached);
+        if (isCanonical) heldCache.set(part, cached);
       }
       if ("type" in cached) return cached;
       kept.push(cached);

@@ -376,10 +376,10 @@ export function findTouches(timed: ITimed, props: {
       if (meeting === undefined) continue;
       for (const b of meeting.others) {
         if (b.body !== bodyB) continue;
-        const gap: number = Math.abs(
-          read(a, b, second, side)?.distance ?? Infinity,
-        );
-        if (best === null || gap < bestGap) {
+        const measured = read(a, b, second, side);
+        if (measured === null) continue;
+        const gap: number = Math.abs(measured.distance);
+        if (gap < bestGap) {
           best = [a, b];
           bestGap = gap;
         }

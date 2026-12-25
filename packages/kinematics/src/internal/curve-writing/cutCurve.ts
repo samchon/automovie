@@ -27,11 +27,11 @@ export function cutCurve(
   const to: number = Math.min(end, times[last]!);
   if (from >= to) {
     const value: Float64Array = new Float64Array(width);
-    const clampEnd: boolean = start >= times[last]!;
+    const before: boolean = start < end && end <= times[0]!;
     AutoMovieGeometryCubicPieceOperations.readStagedCurve(
       curve,
-      clampEnd ? times[last]! : times[0]!,
-      clampEnd ? "left" : "right",
+      before ? end : start,
+      before ? "left" : "right",
       value,
     );
     return standCurve(curve.kind, value, {
