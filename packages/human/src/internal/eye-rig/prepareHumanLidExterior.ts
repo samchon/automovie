@@ -232,7 +232,7 @@ export function prepareHumanLidExterior(
       }
       outerPresent[s] = 1;
       hasOuter = true;
-      const [sx, sy, sz]: AutoMovieVector3Tuple = sample?.point ?? outerRest[s]!;
+      const [sx, sy, sz]: AutoMovieVector3Tuple = (sample?.point ?? outerRest[s])!;
       writeDelta(
         s,
         [sx + (shift?.[0] ?? 0), sy + (shift?.[1] ?? 0), sz + (shift?.[2] ?? 0)],
