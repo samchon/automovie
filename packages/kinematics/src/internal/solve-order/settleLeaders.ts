@@ -7,6 +7,7 @@ import type { IRelationShare } from "./IRelationShare";
 import type { IRelationShareRow } from "./IRelationShareRow";
 import { frameBodies } from "./frameBodies";
 import { holdOf } from "./holdOf";
+import { holdsRootWhole } from "./holdsRootWhole";
 import { nameLeadingLink } from "./nameLeadingLink";
 
 /**
@@ -47,22 +48,16 @@ export function settleLeaders(
       else followers.set(bodies[0]!, [lead]);
     }
   for (const [body, all] of followers) {
-    const hasWholeFrame: boolean = all.some(({ relation }) => {
-      const resolved = staging.statements[relation]!;
-      const held = holdOf(resolved, body);
-      if (held === null) return false;
-      const { links } = staging.bodies[body]!.rig;
-      for (let at: number = held.link; at > 0; at = links[at]!.parent)
-        if (links[at]!.count > 0) return false;
-      return true;
-    });
+    const hasWholeFrame: boolean = all.some(({ relation }) =>
+      holdsRootWhole(staging, staging.statements[relation]!, body),
+    );
     const active: readonly IRelationLead[] = hasWholeFrame
-      ? all.filter(({ relation }) => {
-          const { statement } = staging.statements[relation]!;
-          const isSurface: boolean =
-            statement.type === "relation" && statement.meet === "surfaces";
-          if (isSurface) shares.set(relation, null);
-          return !isSurface;
+      ? all.filter(({ relation, rule: leadRule }) => {
+          const isPartial: boolean =
+            leadRule !== 1 &&
+            holdOf(staging.statements[relation]!, body) === null;
+          if (isPartial) shares.set(relation, null);
+          return !isPartial;
         })
       : all;
     const rule: number = Math.min(...active.map((lead): number => lead.rule));

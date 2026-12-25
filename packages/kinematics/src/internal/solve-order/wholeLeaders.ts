@@ -4,6 +4,7 @@ import type { IAutoMovieResolvedStaging } from "@automovie/interface";
 import type { IRelationShareRow } from "./IRelationShareRow";
 import { frameBodies } from "./frameBodies";
 import { holdOf } from "./holdOf";
+import { holdsRootWhole } from "./holdsRootWhole";
 import { nameLeadingLink } from "./nameLeadingLink";
 
 /**
@@ -11,9 +12,10 @@ import { nameLeadingLink } from "./nameLeadingLink";
  *
  * Several relations count as one leader when their leading frames lie on one link or all
  * in the world, and the one with the smallest number speaks for them. Unlike ones leave
- * the body without a single leader. A surface contact never cancels a frames relation that
- * fixes the root link in all six directions. In each ring of bodies that lead each other the
- * one with the greatest number has none, so following the answers always ends.
+ * the body without a single leader. A partial relation (surface contact or frames relation
+ * with an open or non-whole direction) never cancels a frames relation that fixes the root
+ * link in all six directions. In each ring of bodies that lead each other the one with the
+ * greatest number has none, so following the answers always ends.
  *
  * Whether the leading frame is rigid in a link is left to the caller.
  */
@@ -35,24 +37,18 @@ export function wholeLeaders(
     const followers: readonly number[] = frameBodies(resolved.frames[share]!);
     if (followers.length !== 1) continue;
     const body: number = followers[0]!;
-    const held = holdOf(resolved, body);
-    if (held !== null && isRigidToRoot(staging, body, held.link))
-      hasWholeFrame.add(body);
+    if (holdsRootWhole(staging, resolved, body)) hasWholeFrame.add(body);
   }
   const names: Map<number, string | null> = new Map<number, string | null>();
   for (const { relation, share } of sorted) {
     if (share !== 0 && share !== 1) continue;
-    const { statement, frames } = staging.statements[relation]!;
+    const resolved = staging.statements[relation]!;
+    const { frames } = resolved;
     const followers: readonly number[] = frameBodies(frames[share]!);
     if (followers.length !== 1) continue;
     const body: number = followers[0]!;
     if (staging.bodies[body]!.fixed) continue;
-    if (
-      hasWholeFrame.has(body) &&
-      statement.type === "relation" &&
-      statement.meet === "surfaces"
-    )
-      continue;
+    if (hasWholeFrame.has(body) && holdOf(resolved, body) === null) continue;
     const name: string | null = nameLeadingLink(frames[1 - share]!);
     if (names.has(body) === false) {
       names.set(body, name);
@@ -77,15 +73,4 @@ export function wholeLeaders(
       holders[body] = [];
     }
   }
-}
-
-function isRigidToRoot(
-  staging: IAutoMovieResolvedStaging,
-  body: number,
-  link: number,
-): boolean {
-  const { links } = staging.bodies[body]!.rig;
-  for (let at: number = link; at > 0; at = links[at]!.parent)
-    if (links[at]!.count > 0) return false;
-  return true;
 }

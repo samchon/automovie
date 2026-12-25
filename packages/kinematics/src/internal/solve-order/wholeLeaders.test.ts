@@ -6,6 +6,7 @@ import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { createCartRig } from "../test/trial/createCartRig";
+import { createReachRig } from "../test/trial/createReachRig";
 import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
@@ -123,6 +124,177 @@ describe("Whole-body leaders", (): void => {
       const rows = relationShares(resolved, schedule, 0);
       const leaders = wholeLeaders(resolved, rows);
       assert.equal(leaders[2], -1);
+    });
+  });
+
+  test("a 6-DOF hand hold stays leader across an overlap with an open-yaw fixed table contact until release", (): void => {
+    const staging = {
+      ...TRIAL_SETTING,
+      id: "hand-to-open-yaw-table",
+      end: atMoment("end"),
+      bodies: [
+        placeGround(),
+        placeBody("table", LEADER_RIG, {}, true),
+        placeBody("bearer", createReachRig("bearer", ["y", "x"], 0.4, 0)),
+        placeBody("glass", LEADER_RIG),
+      ],
+      statements: [
+        momentAt("begin", 0),
+        momentAt("down", 1),
+        momentAt("end", 2),
+        {
+          type: "relation" as const,
+          id: "stands",
+          during: spanOf(atMoment("begin"), atMoment("end")),
+          meet: "frames" as const,
+          a: onBody("ground", "floor"),
+          b: onBody("bearer"),
+        },
+        {
+          type: "relation" as const,
+          id: "leftHolds",
+          during: spanOf(atMoment("begin"), atMoment("down")),
+          meet: "frames" as const,
+          a: onBody("glass"),
+          b: onBody("bearer", "tip"),
+          hold: {
+            turnX: { type: "kept" as const, at: atMoment("begin") },
+            turnY: { type: "kept" as const, at: atMoment("begin") },
+            turnZ: { type: "kept" as const, at: atMoment("begin") },
+          },
+        },
+        {
+          type: "relation" as const,
+          id: "tableB",
+          during: spanOf(atMoment("down", -0.05), atMoment("end")),
+          meet: "frames" as const,
+          a: onBody("table"),
+          b: onBody("glass"),
+          hold: { turnY: { type: "open" as const } },
+        },
+      ],
+    };
+    withTimed(staging, ({ staging: resolved, schedule }) => {
+      const leftHolds: number = resolved.statements.findIndex(
+        (one) => one.address.path[0] === "leftHolds",
+      );
+      const tableB: number = resolved.statements.findIndex(
+        (one) => one.address.path[0] === "tableB",
+      );
+      assert.equal(schedule.phases.length, 3);
+      assert.equal(wholeLeaders(resolved, relationShares(resolved, schedule, 0))[3], leftHolds);
+      assert.equal(wholeLeaders(resolved, relationShares(resolved, schedule, 1))[3], leftHolds);
+      assert.equal(wholeLeaders(resolved, relationShares(resolved, schedule, 2))[3], tableB);
+    });
+  });
+
+  test("a 6-DOF fixed table hold still takes precedence over a 6-DOF hand hold during overlap", (): void => {
+    const staging = {
+      ...TRIAL_SETTING,
+      id: "full-table-to-hand",
+      end: atMoment("end"),
+      bodies: [
+        placeGround(),
+        placeBody("table", LEADER_RIG, {}, true),
+        placeBody("bearer", createReachRig("bearer", ["y", "x"], 0.4, 0)),
+        placeBody("glass", LEADER_RIG),
+      ],
+      statements: [
+        momentAt("begin", 0),
+        momentAt("grasp", 1),
+        momentAt("end", 2),
+        {
+          type: "relation" as const,
+          id: "stands",
+          during: spanOf(atMoment("begin"), atMoment("end")),
+          meet: "frames" as const,
+          a: onBody("ground", "floor"),
+          b: onBody("bearer"),
+        },
+        {
+          type: "relation" as const,
+          id: "tableA",
+          during: spanOf(atMoment("begin"), atMoment("grasp", 0.05)),
+          meet: "frames" as const,
+          a: onBody("table"),
+          b: onBody("glass"),
+        },
+        {
+          type: "relation" as const,
+          id: "rightHolds",
+          during: spanOf(atMoment("grasp"), atMoment("end")),
+          meet: "frames" as const,
+          a: onBody("glass"),
+          b: onBody("bearer", "tip"),
+          hold: {
+            turnX: { type: "kept" as const, at: atMoment("grasp") },
+            turnY: { type: "kept" as const, at: atMoment("grasp") },
+            turnZ: { type: "kept" as const, at: atMoment("grasp") },
+          },
+        },
+      ],
+    };
+    withTimed(staging, ({ staging: resolved, schedule }) => {
+      const tableA: number = resolved.statements.findIndex(
+        (one) => one.address.path[0] === "tableA",
+      );
+      const rightHolds: number = resolved.statements.findIndex(
+        (one) => one.address.path[0] === "rightHolds",
+      );
+      assert.equal(schedule.phases.length, 3);
+      assert.equal(wholeLeaders(resolved, relationShares(resolved, schedule, 0))[3], tableA);
+      assert.equal(wholeLeaders(resolved, relationShares(resolved, schedule, 1))[3], tableA);
+      assert.equal(wholeLeaders(resolved, relationShares(resolved, schedule, 2))[3], rightHolds);
+    });
+  });
+
+  test("an explicit stated lead on a partial fixed contact is never overridden by an unstated 6-DOF hold", (): void => {
+    const staging = {
+      ...TRIAL_SETTING,
+      id: "explicit-lead-open-yaw",
+      end: atMoment("end"),
+      bodies: [
+        placeGround(),
+        placeBody("table", LEADER_RIG, {}, true),
+        placeBody("bearer", createReachRig("bearer", ["y", "x"], 0.4, 0)),
+        placeBody("glass", LEADER_RIG),
+      ],
+      statements: [
+        momentAt("begin", 0),
+        momentAt("end", 1),
+        {
+          type: "relation" as const,
+          id: "stands",
+          during: spanOf(atMoment("begin"), atMoment("end")),
+          meet: "frames" as const,
+          a: onBody("ground", "floor"),
+          b: onBody("bearer"),
+        },
+        {
+          type: "relation" as const,
+          id: "leftHolds",
+          during: spanOf(atMoment("begin"), atMoment("end")),
+          meet: "frames" as const,
+          a: onBody("glass"),
+          b: onBody("bearer", "tip"),
+        },
+        {
+          type: "relation" as const,
+          id: "tableB",
+          during: spanOf(atMoment("begin"), atMoment("end")),
+          meet: "frames" as const,
+          a: onBody("table"),
+          b: onBody("glass"),
+          hold: { turnY: { type: "open" as const } },
+          lead: 1,
+        },
+      ],
+    };
+    withTimed(staging, ({ staging: resolved, schedule }) => {
+      const tableB: number = resolved.statements.findIndex(
+        (one) => one.address.path[0] === "tableB",
+      );
+      assert.equal(wholeLeaders(resolved, relationShares(resolved, schedule, 0))[3], tableB);
     });
   });
 });

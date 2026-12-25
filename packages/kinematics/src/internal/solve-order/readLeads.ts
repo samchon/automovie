@@ -2,6 +2,8 @@ import type { IAutoMovieResolvedStaging } from "@automovie/interface";
 
 import type { IRelationLead } from "./IRelationLead";
 import { frameBodies } from "./frameBodies";
+import { holdOf } from "./holdOf";
+import { holdsRootWhole } from "./holdsRootWhole";
 
 /** What stands on nothing that bears. */
 const NOWHERE: number = Infinity;
@@ -36,6 +38,17 @@ export function readLeads(
   const hasNoWay = (side: readonly number[]): boolean => side.every(
     (body: number): boolean => ways.has(body) === false,
   );
+  const hasWholeFrame: Set<number> = new Set();
+  for (const { relation, a, b } of sides) {
+    if (a.length === 1 && b.length === 1 && a[0] === b[0]) continue;
+    const resolved = staging.statements[relation]!;
+    for (const side of [a, b]) {
+      if (side.length !== 1) continue;
+      const body: number = side[0]!;
+      if (!staging.bodies[body]!.fixed && holdsRootWhole(staging, resolved, body))
+        hasWholeFrame.add(body);
+    }
+  }
   const distances: number[] = staging.bodies.map((body): number => (body.fixed
     ? 0
     : NOWHERE));
@@ -43,17 +56,43 @@ export function readLeads(
     0,
     ...side.map((body: number): number => distances[body]!),
   );
-  // Every round settles the bodies one step farther out, so it ends with the last body.
-  for (let step: number = 0, changed: boolean = true; changed; ++step) {
-    changed = false;
-    for (const { a, b } of sides)
-      for (const [near, far] of [[a, b], [b, a]] as const)
-        if (reach(near) === step)
-          for (const body of far)
-            if (distances[body] === NOWHERE) distances[body] = step + 1;
-    changed =
-      distances.some((distance: number): boolean => distance === step + 1);
-  }
+  // Propagate shortest distances from fixed bodies. When a body has a 6-DOF whole-root hold,
+  // defer partial (surface or open-direction) edges into it so a partial contact on a fixed
+  // support never ties a 6-DOF bearer's distance and masks its lead; fall back to all edges
+  // only for bodies still unreachable via whole-frame holds.
+  const propagate = (
+    strict: boolean,
+    settled: readonly boolean[] | null,
+  ): void => {
+    for (let changed: boolean = true; changed; ) {
+      changed = false;
+      for (const { relation, a, b } of sides) {
+        const resolved = staging.statements[relation]!;
+        for (const [near, far] of [[a, b], [b, a]] as const) {
+          const next: number = reach(near) + 1;
+          if (next === NOWHERE) continue;
+          for (const body of far) {
+            if (settled !== null && settled[body]) continue;
+            if (distances[body]! <= next) continue;
+            if (
+              strict &&
+              hasWholeFrame.has(body) &&
+              holdOf(resolved, body) === null
+            )
+              continue;
+            distances[body] = next;
+            changed = true;
+          }
+        }
+      }
+    }
+  };
+  propagate(true, null);
+  if (hasWholeFrame.size > 0 && distances.includes(NOWHERE))
+    propagate(
+      false,
+      distances.map((distance: number): boolean => distance !== NOWHERE),
+    );
   return sides.map(({ relation, a, b }): IRelationLead => {
     const { statement } = staging.statements[relation]!;
     if (a.length === 1 && b.length === 1 && a[0] === b[0])
