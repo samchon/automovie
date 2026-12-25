@@ -78,16 +78,19 @@ describe("solveRecoveryFivePointEssential", (): void => {
       readonly expectC2Zero: boolean;
     }[] = [
       {
-        // Points in YZ plane (x = 0) with pure X translation force exact zero columns
-        // at indices 0, 3, 6 and E in col 5, so basis[2] = ±E (c2 ≠ 0) and basis[3] = e6 (c3 = 0).
+        // First four points lie on the plane -0.6x + 0.8z = 0 (second_z === 0) and
+        // the fifth lies on the x-axis (first_y === first_z === 0), leaving exact
+        // zero columns only at indices 7 and 8 while columns 0..6 have rank 5.
+        // decomposeSingularMatrix therefore sorts basis[2] = e7 (|E[7]| = 1/sqrt(2))
+        // and basis[3] = e8 (E[8] = 0), placing the true pose at c3 = 0, c2 != 0.
         name: "c3 = 0, c2 != 0",
-        pose: { rotation: [1, 0, 0, 0, 1, 0, 0, 0, 1], translation: [1, 0, 0] },
+        pose: { rotation: [0.8, 0, 0.6, 0, 1, 0, -0.6, 0, 0.8], translation: [1, 0, 0] },
         points: [
-          [0, -2, 4],
-          [0, -1, 5],
-          [0, 0, 6],
-          [0, 1, 4.5],
-          [0, 2, 7],
+          [4, 0, 3],
+          [4, 1, 3],
+          [8, 1, 6],
+          [4, 2, 3],
+          [2, 0, 0],
         ],
         expectC2Zero: false,
       },

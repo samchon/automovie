@@ -282,18 +282,15 @@ function polish(
  *
  * A pivot at rounding is kept so well-behaved roots in the same chart survive,
  * while `conditioned` becomes `false` whenever any pivot falls below `1e-6` of
- * its original column scale so the caller covers the remaining projective charts.
+ * the overall matrix scale so the caller covers the remaining projective charts.
  */
 function reduceRows(
   rows: number[][],
 ): { readonly rows: number[][]; readonly conditioned: boolean } | null {
-  const columnScales: number[] = new Array<number>(10).fill(0);
-  for (let k: number = 0; k < 10; k++) {
-    let scale: number = 0;
+  let maxScale: number = 0;
+  for (let k: number = 0; k < 10; k++)
     for (let i: number = 0; i < 10; i++)
-      scale = Math.max(scale, Math.abs(rows[i]![k]!));
-    columnScales[k] = scale;
-  }
+      maxScale = Math.max(maxScale, Math.abs(rows[i]![k]!));
   let conditioned: boolean = true;
   for (let k: number = 0; k < 10; k++) {
     let pivot: number = k;
@@ -302,7 +299,7 @@ function reduceRows(
     [rows[k], rows[pivot]] = [rows[pivot]!, rows[k]!];
     const lead: number = rows[k]![k]!;
     if (lead === 0) return null;
-    if (Math.abs(lead) < 1e-6 * columnScales[k]!) conditioned = false;
+    if (Math.abs(lead) < 1e-6 * maxScale) conditioned = false;
     rows[k] = rows[k]!.map((value: number): number => value / lead);
     rows.forEach((row: number[], i: number): void => {
       if (i === k) return;

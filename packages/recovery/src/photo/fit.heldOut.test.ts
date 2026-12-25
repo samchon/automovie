@@ -15,14 +15,15 @@ type Chords = readonly [cheek: number, jaw: number, mouth: number];
 function defaultTorso(): Torso {
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
-    const survey = compiler.model.product(
-      {
-        type: "human",
-        id: "baseline",
-        parameters: { sex: "male", body: { anatomy: { stature: 1750 } } },
-      },
-      { type: "anthropometry" },
-    );
+    const subject = { target: "human", id: "baseline" } as const;
+    const added = compiler.add({
+      type: "human",
+      id: subject.id,
+      parameters: { body: { anatomy: { sex: "male", stature: 1750 } } },
+      prior: { type: "mass", massKg: 78, ageYears: 30 },
+    });
+    if (!added.success) assert.fail(JSON.stringify(added.errors));
+    const survey = compiler.model.product(subject, { type: "anthropometry" });
     if (!survey.success) assert.fail(JSON.stringify(survey.errors));
     const keys = [
       "chestBreadth",

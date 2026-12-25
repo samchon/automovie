@@ -26,8 +26,6 @@ import { measureRecoveryFeatureOrientations } from "./measureRecoveryFeatureOrie
  * When there are more blobs than the budget allows, those farthest from a
  * stronger one stay, so that the features cover the picture.
  *
- * @reference [Pillow](https://github.com/python-pillow/Pillow): the weights of a grey
- * value
  * @reference [Pillow](https://github.com/python-pillow/Pillow): ITU-R BT.601 fixed-point luminance weights
  * @param budgetPath Address of the budget in the input, for its refusal.
  * @returns The features, in original integer-pixel-centre coordinates; no
