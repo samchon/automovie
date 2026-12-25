@@ -387,6 +387,23 @@ export function playSteps(
     const endOf = (): number => asked?.ends({ timed: { ...begun, tracks: timed.tracks }, movement, loose: legsOfRuns(timed, movement.runs, leg), done }) ??
       Infinity;
     let end: number = endOf();
+    let neededCacheEnd: number = NaN;
+    let neededCacheSteps: ITimed["steps"] | null = null;
+    let neededCacheSchedule: ITimed["schedule"] | null = null;
+    let neededCache: ReadonlySet<number> = new Set();
+    const readNeeded = (): ReadonlySet<number> => {
+      if (
+        neededCacheSteps !== timed.steps ||
+        neededCacheSchedule !== timed.schedule ||
+        neededCacheEnd !== end
+      ) {
+        neededCacheSteps = timed.steps;
+        neededCacheSchedule = timed.schedule;
+        neededCacheEnd = end;
+        neededCache = neededSteps(timed, end);
+      }
+      return neededCache;
+    };
     /** What pushed the bodies when each step settled them. */
     const known: (IMovement["outside"] | undefined)[] = [];
     /** Run what waits for a step. */
@@ -423,7 +440,7 @@ export function playSteps(
         }
         continue;
       }
-      if (done.has(step) || !neededSteps(timed, end).has(step)) continue;
+      if (done.has(step) || !readNeeded().has(step)) continue;
       const beforeTimed: ITimed = timed;
       const beforeBegun: ITimed = begun;
       const toldStart: number = told.length;

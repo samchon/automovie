@@ -16,23 +16,41 @@ export function rollingEnds(
   body: number,
   freedom: "root" | number,
 ): readonly number[] {
-  const own: readonly IAutoMovieMotionInterval[] = rolling.layers
-    .filter((layer) => layer.body === body)
-    .flatMap(({ leads }) => leads)
-    .filter(({ shifts, turns, coordinates }) => (freedom === "root" ? shifts || turns : coordinates.includes(freedom)))
-    .map(({ interval }) => interval);
-  const ends: number[] = own.map(({ end }) => end).filter(
-    (second) => !own.some(({ start, end }) => start <= second && second < end),
-  );
+  if (rolling.layers.length === 0) return [];
+  const own: IAutoMovieMotionInterval[] = [];
+  for (let i: number = 0; i < rolling.layers.length; ++i) {
+    const layer = rolling.layers[i]!;
+    if (layer.body !== body) continue;
+    for (let j: number = 0; j < layer.leads.length; ++j) {
+      const lead = layer.leads[j]!;
+      if (
+        freedom === "root"
+          ? lead.shifts || lead.turns
+          : lead.coordinates.includes(freedom)
+      )
+        own.push(lead.interval);
+    }
+  }
+  if (own.length === 0) return [];
+  const ends: number[] = [];
+  for (let i: number = 0; i < own.length; ++i) {
+    const second: number = own[i]!.end;
+    let covered: boolean = false;
+    for (let j: number = 0; j < own.length; ++j) {
+      const { start, end } = own[j]!;
+      if (start <= second && second < end) {
+        covered = true;
+        break;
+      }
+    }
+    if (!covered) ends.push(second);
+  }
+  if (rates.length === 0) return ends;
   const runs: ITimed["rates"] = rates
     .filter((one) => one.body === body && one.coordinate === freedom)
     .sort((a, b) => a.interval.start - b.interval.start);
   for (const { interval: { start, end } } of runs)
-    if (
-    start < end &&
-    ends.includes(start) &&
-    !ends.includes(end)
-  )
-    ends.push(end);
+    if (start < end && ends.includes(start) && !ends.includes(end))
+      ends.push(end);
   return ends;
 }

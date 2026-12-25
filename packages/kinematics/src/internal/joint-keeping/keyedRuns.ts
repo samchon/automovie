@@ -21,36 +21,49 @@ export function keyedRuns(
   taken: readonly IAutoMovieMotionInterval[],
 ): readonly IKeyedRun[] {
   const runs: IKeyedRun[] = [];
-  const rows: readonly number[] = [...staging.statements.keys()]
-    .filter((number) => staging.statements[number]!.statement.type === "keys" && staging.statements[number]!.bodies[0] === body)
-    .sort((a, b) => staging.statements[a]!.rank! - staging.statements[b]!.rank! || a - b);
-  for (const statement of rows) {
-    const seconds: readonly number[] = listKeys(staging.statements[statement]!)
-      .filter(({ use }) => use.coordinates.includes(coordinate))
-      .map(({ moment }) => schedule.seconds[moment]!)
-      .filter((second) => !Number.isNaN(second));
-    const stronger: readonly IAutoMovieMotionInterval[] = [
-      ...taken,
-      ...runs.map(({ interval }) => interval),
-    ];
+  const rows: number[] = [];
+  for (let number: number = 0; number < staging.statements.length; ++number) {
+    const st = staging.statements[number]!;
+    if (st.statement.type === "keys" && st.bodies[0] === body) rows.push(number);
+  }
+  if (rows.length === 0) return runs;
+  rows.sort((a, b) => staging.statements[a]!.rank! - staging.statements[b]!.rank! || a - b);
+  const stronger: IAutoMovieMotionInterval[] = [...taken];
+  for (let r: number = 0; r < rows.length; ++r) {
+    const statement: number = rows[r]!;
+    const keys = listKeys(staging.statements[statement]!);
+    const seconds: number[] = [];
+    for (let i: number = 0; i < keys.length; ++i) {
+      const k = keys[i]!;
+      if (!k.use.coordinates.includes(coordinate)) continue;
+      const sec: number = schedule.seconds[k.moment]!;
+      if (!Number.isNaN(sec)) seconds.push(sec);
+    }
+    const strongerEnd: number = stronger.length;
     let last: IKeyedRun | null = null;
     for (let next: number = 1; next < seconds.length; ++next) {
-      const interval: IAutoMovieMotionInterval = {
-        start: seconds[next - 1]!,
-        end: seconds[next]!,
-      };
-      if (
-        interval.end <= interval.start ||
-        stronger.some((one) => overlapInTime(one, interval))
-      )
-        continue;
-      if (last !== null && last.interval.end === interval.start) runs.pop();
-      last = {
-        statement,
-        interval: last !== null && last.interval.end === interval.start ? { start: last.interval.start, end: interval.end } : interval,
-      };
+      const start: number = seconds[next - 1]!;
+      const end: number = seconds[next]!;
+      if (end <= start) continue;
+      const interval: IAutoMovieMotionInterval = { start, end };
+      let overlaps: boolean = false;
+      for (let s: number = 0; s < strongerEnd; ++s) {
+        if (overlapInTime(stronger[s]!, interval)) {
+          overlaps = true;
+          break;
+        }
+      }
+      if (overlaps) continue;
+      if (last !== null && last.interval.end === start) {
+        runs.pop();
+        last = { statement, interval: { start: last.interval.start, end } };
+      } else {
+        last = { statement, interval };
+      }
       runs.push(last);
     }
+    for (let i: number = stronger.length - taken.length; i < runs.length; ++i)
+      stronger.push(runs[i]!.interval);
   }
   return runs;
 }

@@ -203,6 +203,28 @@ function layOnce(
     return from < resumed ? [cutPieces(one, { start: from, end: resumed })] : [];
   });
 
+  // Pre-index plan starts by `(body, freedom)` and rolling ends once per freedom to avoid O(P^2) scans.
+  const startsByFreedom: Map<string, number[]> = new Map();
+  for (let i: number = 0; i < plans.length; ++i) {
+    const plan: IApproachPlan = plans[i]!;
+    const key: string = `${plan.body}/${plan.freedom}`;
+    let list: number[] | undefined = startsByFreedom.get(key);
+    if (list === undefined) {
+      list = [];
+      startsByFreedom.set(key, list);
+    }
+    list.push(plan.start);
+  }
+  const rollingCache: Map<string, readonly number[]> = new Map();
+  const rollingOf = (body: number, freedom: "root" | number): readonly number[] => {
+    const key: string = `${body}/${freedom}`;
+    let cached: readonly number[] | undefined = rollingCache.get(key);
+    if (cached === undefined) {
+      cached = rollingEnds(timed, body, freedom);
+      rollingCache.set(key, cached);
+    }
+    return cached;
+  };
   for (const group of groupPlans(plans, passed)) {
     const first: IApproachPlan = group[0]!;
     const { body, start: begin, stands, paced, meets } = first;
@@ -359,6 +381,13 @@ function layOnce(
 
     const index: number = stated.findIndex((one) => one.body === body);
     let entry: IAutoMovieResolvedPieces = stated[index]!;
+    let ownedCoords: (IAutoMovieStagedCurve | null)[] | null = null;
+    const flushCoords = (): void => {
+      if (ownedCoords !== null) {
+        entry = { ...entry, coordinates: ownedCoords };
+        ownedCoords = null;
+      }
+    };
     for (const plan of group) {
       const time: IAutoMovieMotionInterval = {
         start: begin,
@@ -378,6 +407,7 @@ function layOnce(
         life,
       });
       if (plan.freedom === "root") {
+        flushCoords();
         const { position, rotation } = now.root;
         entry = {
           ...entry,
@@ -394,24 +424,26 @@ function layOnce(
         );
       } else {
         const { freedom } = plan;
-        const curve: IAutoMovieStagedCurve = write(
+        if (ownedCoords === null) ownedCoords = [...entry.coordinates];
+        ownedCoords[freedom] = write(
           "scalar",
-          entry.coordinates[freedom]!,
+          ownedCoords[freedom]!,
           laid?.coordinates[freedom] ?? null,
           now.values.slice(freedom, freedom + 1),
         );
-        entry =
-          { ...entry, coordinates: entry.coordinates.map((
-          one,
-          coordinate,
-        ) => (coordinate === freedom ? curve : one)) };
-        if (rollingEnds(timed, body, freedom).includes(begin))
+        if (rollingOf(body, freedom).includes(begin))
           taken.push({ body, coordinate: freedom, second: begin });
       }
       // A later list goes on from here, and only the last one meets the base.
-      const isFollowed: boolean = plans.some(
-        (one) => one.body === body && one.freedom === plan.freedom && begin < one.start && one.start <= plan.until,
-      );
+      const peerStarts: readonly number[] = startsByFreedom.get(`${body}/${plan.freedom}`) ?? [];
+      let isFollowed: boolean = false;
+      for (let i: number = 0; i < peerStarts.length; ++i) {
+        const s: number = peerStarts[i]!;
+        if (begin < s && s <= plan.until) {
+          isFollowed = true;
+          break;
+        }
+      }
       if (isFollowed) continue;
       const { freedom } = plan;
       const runs: boolean = timed.rates.some(
@@ -424,6 +456,7 @@ function layOnce(
       ).filter((number) => statementInterval(staging, schedule.seconds, number).end > plan.until);
       const hasBase: boolean = statedBy(staging, continuingBases)(body, freedom);
       if (!runs && hasBase) {
+        flushCoords();
         const over: IAutoMovieStagingResult<IAutoMovieResolvedPieces> = takeOver(
           {
             passes,
@@ -438,15 +471,19 @@ function layOnce(
         entry = over.value;
       }
       if (freedom === "root") continue;
-      const ran: IAutoMovieStagingResult<IAutoMovieResolvedPieces> = layRates(
-        timed,
-        entry,
-        freedom,
-        begin,
-      );
-      if (!ran.success) return ran;
-      entry = ran.value;
+      if (timed.rates.some((one) => one.body === body && one.coordinate === freedom)) {
+        flushCoords();
+        const ran: IAutoMovieStagingResult<IAutoMovieResolvedPieces> = layRates(
+          timed,
+          entry,
+          freedom,
+          begin,
+        );
+        if (!ran.success) return ran;
+        entry = ran.value;
+      }
     }
+    flushCoords();
     stated[index] = entry;
   }
 
@@ -540,7 +577,7 @@ function layOnce(
       "left",
     );
     for (const coordinate of values.keys()) {
-      if (!rollingEnds(timed, body, coordinate).includes(second)) continue;
+      if (!rollingOf(body, coordinate).includes(second)) continue;
       values[coordinate] =
         played.values[coordinate]! - (above?.values[coordinate] ??
         0);
@@ -580,7 +617,12 @@ function groupPlans(
   const groups: Map<string, IApproachPlan[]> = new Map();
   for (const plan of plans) {
     const key: string = `${plan.body}/${plan.start}/${plan.stands}/${plan.paced?.statement}/${plan.meets.map(meetKey).join(",")}`;
-    groups.set(key, [...(groups.get(key) ?? []), plan]);
+    let list: IApproachPlan[] | undefined = groups.get(key);
+    if (list === undefined) {
+      list = [];
+      groups.set(key, list);
+    }
+    list.push(plan);
   }
   return [...groups.values()].sort((a, b) => a[0]!.start - b[0]!.start);
 }

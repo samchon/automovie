@@ -126,13 +126,32 @@ export function narrowPose(props: IProps): INarrowed {
     ]),
   ]);
 
-  const momentIn = (moment: number): number => (moment === -1
-    ? -1
-    : moments.indexOf(moment));
+  const statementIndex: Map<number, number> = new Map();
+  for (let i: number = 0; i < statements.length; ++i)
+    statementIndex.set(statements[i]!, i);
+  const momentIndex: Map<number, number> = new Map();
+  for (let i: number = 0; i < moments.length; ++i)
+    momentIndex.set(moments[i]!, i);
+  const rankIndex: Map<number, number> = new Map();
+  for (let i: number = 0; i < ranks.length; ++i)
+    rankIndex.set(ranks[i]!, i);
+
+  const statementIn = (number: number): number =>
+    statementIndex.get(number) ?? -1;
+  const momentIn = (moment: number): number =>
+    moment === -1 ? -1 : (momentIndex.get(moment) ?? -1);
+  const rankIn = (rank: number): number => rankIndex.get(rank) ?? -1;
   const list = (
     values: Int32Array,
     find: (value: number) => number,
-  ): Int32Array => values.map(find).filter((value) => value !== -1);
+  ): Int32Array => {
+    const out: number[] = [];
+    for (let i: number = 0; i < values.length; ++i) {
+      const mapped: number = find(values[i]!);
+      if (mapped !== -1) out.push(mapped);
+    }
+    return Int32Array.from(out);
+  };
   const frameIn = (frame: IAutoMovieResolvedFrame): IAutoMovieResolvedFrame => (frame.type === "derived"
     ? derivedIn(frame)
     : frame);
@@ -170,26 +189,26 @@ export function narrowPose(props: IProps): INarrowed {
           cuts: list(one.cuts, momentIn),
           moments: one.moments.map(momentIn),
           frames: one.frames.map(frameIn),
-          statements: list(one.statements, (number) => statements.indexOf(number)),
-          rank: one.rank === null ? null : ranks.indexOf(one.rank),
+          statements: list(one.statements, statementIn),
+          rank: one.rank === null ? null : rankIn(one.rank),
         })),
         choices: [],
         cycles: [],
       },
-      part: { ...part, statements: part.statements.map((number) => statements.indexOf(number)), after: new Int32Array(0) },
+      part: { ...part, statements: part.statements.map(statementIn), after: new Int32Array(0) },
       near: poseIn(props.near),
       guess: props.guess === null ? null : poseIn(props.guess),
-      kept: props.kept.flatMap(({ moment, pose }) => (moments.includes(moment) ? [{ moment: momentIn(moment), pose: poseIn(pose) }] : [])),
-      ways: props.ways.map((way) => ({ ...way, statement: statements.indexOf(way.statement) })),
+      kept: props.kept.flatMap(({ moment, pose }) => (momentIndex.has(moment) ? [{ moment: momentIn(moment), pose: poseIn(pose) }] : [])),
+      ways: props.ways.map((way) => ({ ...way, statement: statementIn(way.statement) })),
       rolled: (props.rolled ?? []).map((one) => ({
-        ...one, statement: statements.indexOf(one.statement),
+        ...one, statement: statementIn(one.statement),
         ...(one.kept === undefined ? {} : { kept: one.kept.flatMap((
           { moment, slip },
-        ) => (moments.includes(moment) ? [{ moment: momentIn(moment), slip }] : [])) }),
+        ) => (momentIndex.has(moment) ? [{ moment: momentIn(moment), slip }] : [])) }),
       })),
-      tied: (props.tied ?? []).map((one) => ({ ...one, statement: statements.indexOf(one.statement) })),
+      tied: (props.tied ?? []).map((one) => ({ ...one, statement: statementIn(one.statement) })),
       tracks: tracks.map((one) => ({ ...one, frame: one.frame.type === "derived" ? derivedIn(one.frame) : one.frame })),
-      moved: moved.map((one) => ({ ...one, statement: statements.indexOf(one.statement) })),
+      moved: moved.map((one) => ({ ...one, statement: statementIn(one.statement) })),
       solids:
         solids === null
           ? null
@@ -197,12 +216,12 @@ export function narrowPose(props: IProps): INarrowed {
               ...solids,
               pairs: solids.pairs.map((one) => ({
                 ...one,
-                statement: one.statement === null ? null : statements.indexOf(one.statement),
-                rank: ranks.indexOf(one.rank),
+                statement: one.statement === null ? null : statementIn(one.statement),
+                rank: rankIn(one.rank),
               })),
             },
       bases: props.bases === null ? null : poseIn(props.bases),
-      masses: masses.map((mass) => ({ ...mass, rank: ranks.indexOf(mass.rank) })),
+      masses: masses.map((mass) => ({ ...mass, rank: rankIn(mass.rank) })),
     },
     widen: (solved) => ({
       ...solved,
@@ -216,7 +235,7 @@ export function narrowPose(props: IProps): INarrowed {
     return {
       ...frame,
       of: frame.of.map(frameIn),
-      statements: list(frame.statements, (number) => statements.indexOf(number)),
+      statements: list(frame.statements, statementIn),
       moment: momentIn(frame.moment),
     };
   }

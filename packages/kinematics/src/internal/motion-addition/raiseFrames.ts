@@ -45,17 +45,18 @@ export function raiseFrames(
         holders[body] = findPieces(props.pieces, body, run.start, "right")?.holder ?? -1;
       const knots: AutoMovieKinematicsPoseJoining.IKnot[] = [];
       for (const second of raisingSeconds(run, one.keys, held, one.ramp)) {
-        const near = (side: AutoMovieCompilerSide): IAutoMovieResolvedPose | null =>
+        const near = (side: AutoMovieCompilerSide): INear | null =>
           readNear(props, one, holders, second, side, told);
         const [before, after] = [
           second > run.start ? near("left") : null,
           second < run.end ? near("right") : null,
         ];
-        const passes: boolean = before !== null && after !== null && isAlike(before, after);
+        const passes: boolean = before !== null && after !== null && isAlike(before.pose, after.pose);
         const solve = (
-          pose: IAutoMovieResolvedPose | null,
+          entry: INear | null,
           side: AutoMovieCompilerSide,
-        ): IAutoMovieResolvedPose | null => pose && solveKey(props, one, { second, side, near: pose, held, passes }, missed, told);
+        ): IAutoMovieResolvedPose | null =>
+          entry && solveKey(props, one, { second, side, near: entry.pose, wanted: entry.wanted, held, passes }, missed, told);
         const right: IAutoMovieResolvedPose | null = solve(after, "right");
         const left: IAutoMovieResolvedPose | null = passes ? null : solve(before, "left");
         if (right !== null || left !== null)
@@ -110,7 +111,7 @@ function holderRuns(
   return [start, ...cuts].map((from, index) => ({ start: from, end: cuts[index] ?? end }));
 }
 
-/** Read every body that a part needs from the finished movement, or tell which one has no place. */
+/** Read every body that a part needs from the finished movement, along with its exact `moved` demands. */
 function readNear(
   { staging, pieces }: AutoMovieKinematicsMotionAddition.IRaising,
   { part, moved }: AutoMovieKinematicsMotionAddition.IRaisedPart,
@@ -118,7 +119,11 @@ function readNear(
   second: number,
   side: AutoMovieCompilerSide,
   told: StagedFinding[],
-): IAutoMovieResolvedPose | null {
+): INear | null {
+  const wanted: readonly AutoMovieKinematicsStatementMeasuring.IMoved[] = moved(
+    second,
+    side,
+  );
   const bodies: ReadonlySet<number> = new Set([
     ...part.unknowns.flatMap(({ body, root }) => {
       if (!root) return [body];
@@ -126,7 +131,7 @@ function readNear(
       const carrier: number = holder >= 0 ? (holderLink(staging, body, holder)?.body ?? -1) : -1;
       return carrier >= 0 ? [body, carrier] : [body];
     }),
-    ...[...part.statements, ...moved(second, side).map(({ statement }) => statement)].flatMap((number) => {
+    ...[...part.statements, ...wanted.map(({ statement }) => statement)].flatMap((number) => {
       const { bodies: named, frames } = staging.statements[number]!;
       return [...named, ...frames.flatMap(frameBodies)];
     }),
@@ -144,18 +149,17 @@ function readNear(
     }));
     return null;
   }
-  return { bodies: [...seen.values()] };
+  return { pose: { bodies: [...seen.values()] }, wanted };
 }
 
 /** Solve one part at one second, and note what falls short of an addition. */
 function solveKey(
   { staging, seconds }: AutoMovieKinematicsMotionAddition.IRaising,
-  { part, costs, moved }: AutoMovieKinematicsMotionAddition.IRaisedPart,
-  { second, side, near, held, passes }: IKey,
+  { part, costs }: AutoMovieKinematicsMotionAddition.IRaisedPart,
+  { second, side, near, wanted, held, passes }: IKey,
   missed: Map<number, IMissed>,
   told: StagedFinding[],
 ): IAutoMovieResolvedPose {
-  const wanted: readonly AutoMovieKinematicsStatementMeasuring.IMoved[] = moved(second, side);
   const { pose, answers } = takeStaged(
     AutoMovieKinematicsPoseSolve.solve({
       staging,
@@ -233,6 +237,12 @@ const ROUNDS: number = 20;
 /** Metres, degrees and their speeds by which both sides of a second may differ without a bend that anybody sees. */
 const ALIKE: number = 1e-6;
 
+/** Acquired pose and exact `moved` demands at one `(second, side)`. */
+interface INear {
+  readonly pose: IAutoMovieResolvedPose;
+  readonly wanted: readonly AutoMovieKinematicsStatementMeasuring.IMoved[];
+}
+
 /** One second to solve. */
 interface IKey {
   readonly second: number;
@@ -240,6 +250,9 @@ interface IKey {
 
   /** The movement there. */
   readonly near: IAutoMovieResolvedPose;
+
+  /** The exact `moved` demands already read for `(second, side)`. */
+  readonly wanted: readonly AutoMovieKinematicsStatementMeasuring.IMoved[];
 
   /** The held links of the bodies that move. */
   readonly held: AutoMovieKinematicsMotionAddition.IRaising["held"];

@@ -25,6 +25,7 @@ import { WORLD } from "../frame-moving/WORLD";
 import { frameMotion } from "../frame-moving/frameMotion";
 import { relativeTo } from "../frame-moving/relativeTo";
 import { rigidFrame } from "../frame-moving/rigidFrame";
+import { speedOfPoint } from "../frame-moving/speedOfPoint";
 import type { ITimed } from "../leg-solving/ITimed";
 import { isRunAt } from "../loose-running/isRunAt";
 import { statementInterval } from "../schedule-setting/statementInterval";
@@ -431,16 +432,13 @@ export function findTouches(timed: ITimed, props: {
     const [first, other] = links.value.map((link, index) =>
       frameOn(sides[index]!, relativeTo(link.at, at)),
     ) as [IAutoMovieResolvedFrameFixed, IAutoMovieResolvedFrameFixed];
-    const moving: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
-      timed,
-      pieces,
-      [first, other],
-      second,
-      side,
-    );
-    if (!moving.success) return [];
-    const [own, its] = moving.value.map(
-      ({ velocity }) => velocity.linear,
+    // Both contact frames are fixed offsets on `links.value` whose world point is `position`,
+    // so their linear velocities follow directly from the link velocities without a second pose read.
+    const [own, its] = links.value.map((link) =>
+      speedOfPoint(
+        link.velocity,
+        AutoMovieGeometryVector3.subtract(position, link.at.position),
+      ),
     ) as [IAutoMovieVector3, IAutoMovieVector3];
     return [
       {

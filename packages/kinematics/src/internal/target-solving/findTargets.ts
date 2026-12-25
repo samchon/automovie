@@ -70,8 +70,14 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
             (second) => !Number.isNaN(second),
           )
         : [start, end];
-    for (const second of new Set(moments))
-      asked.set(second, [...(asked.get(second) ?? []), number]);
+    for (const second of new Set(moments)) {
+      let list: number[] | undefined = asked.get(second);
+      if (list === undefined) {
+        list = [];
+        asked.set(second, list);
+      }
+      list.push(number);
+    }
   }
 
   return [...asked]
@@ -82,7 +88,13 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
       const freed: ReturnType<typeof freedBy> = freedBy(staging, bases);
       const active: readonly number[] = [...activeAt(staging, seconds, second)];
 
-      const giver = (body: number): IRootSection["by"] | null => rootGiver(timed, sections, body, second);
+      const giverCache: Map<number, IRootSection["by"] | null> = new Map();
+      const giver = (body: number): IRootSection["by"] | null => {
+        if (giverCache.has(body)) return giverCache.get(body)!;
+        const found: IRootSection["by"] | null = rootGiver(timed, sections, body, second);
+        giverCache.set(body, found);
+        return found;
+      };
       const isUnplaced = (body: number): boolean =>
         staging.bodies[body]!.start === null && second === seconds[staging.bodies[body]!.from]!;
       const isWished = (body: number): boolean =>
