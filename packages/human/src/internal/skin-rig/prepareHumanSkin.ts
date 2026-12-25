@@ -6,7 +6,6 @@ import type {
   AutoMovieHumanSkinPreparationStageName,
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
-  IAutoMovieColor,
   IAutoMovieConstructionDiagnostic,
   IAutoMovieConstructionRealization,
   IAutoMovieHumanPreparedSkin,
@@ -31,11 +30,7 @@ import { humanGazeJoints } from "../eye-rig/humanGazeJoints";
 import { prepareHumanCalfTargets } from "../muscle-bellies/prepareHumanCalfTargets";
 import type { IHumanImplicitContact } from "../self-contact/IHumanImplicitContact";
 import { prepareHumanImplicitContact } from "../self-contact/prepareHumanImplicitContact";
-import { HUMAN_MOUTH_MATERIALS } from "../skin-appearance/HUMAN_MOUTH_MATERIALS";
-import { HUMAN_USUAL_PIGMENTS } from "../skin-appearance/HUMAN_USUAL_PIGMENTS";
-import { humanSkinReflectance } from "../skin-appearance/humanSkinReflectance";
-import { paintHumanIris } from "../skin-appearance/paintHumanIris";
-import { resolveHumanEye } from "../skin-appearance/resolveHumanEye";
+import { colorHumanSkin } from "../skin-appearance/colorHumanSkin";
 import type { IHumanBone } from "./IHumanBone";
 import type { IHumanChannelMotion } from "./IHumanChannelMotion";
 import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
@@ -173,7 +168,6 @@ export function prepareHumanSkin(
         },
   );
   const vertexCount: number = mesh.positions.length / 3;
-  const ownerCount: number = mesh.owners.length;
 
   const coordinates: Float64Array = mesh.normalizedCoordinates;
   lap("coordinates");
@@ -280,7 +274,7 @@ export function prepareHumanSkin(
   // A globe is hung as every part. The lids and the model read it about the joint of its eye.
   const eyeMeshes: IAutoMovieHumanPreparedSkinEye[] = (options.eyePieces ?? []).flatMap(
     (piece): IAutoMovieHumanPreparedSkinEye[] => {
-      const { name, joint, iris } = piece;
+      const { name, joint } = piece;
       const part: IAutoMovieHumanPreparedSkinMouthPart | undefined =
         bindHumanSkinPiece({ ...piece, material: "human.eye" }, { ...hung, links: new Set(palette) });
       if (!part) return [];
@@ -293,9 +287,6 @@ export function prepareHumanSkin(
           ...part.mesh,
           positions: places,
           skin: null,
-          ...(iris && {
-            colors: Array.from(paintHumanIris(places, resolveHumanEye({ iris: "brown" }, iris.side, 0), iris.globe)),
-          }),
         },
       }];
     },
@@ -416,8 +407,6 @@ export function prepareHumanSkin(
     const part: IAutoMovieHumanPreparedSkinMouthPart | undefined = bindHumanSkinPiece(piece, { ...hung, links });
     return part ? [part] : [];
   });
-  // The lining (`HUMAN_MOUTH_LINING_OWNERS`) is mucosa: its vertices tint the
-  // skin material and every other vertex stays white.
   if (emitSubStage !== undefined) {
     let mouthVertices: number = 0;
     let bentVertices: number = 0;
@@ -440,20 +429,14 @@ export function prepareHumanSkin(
   }
   const tMouthColors: number =
     emitSubStage === undefined ? 0 : performance.now();
-  const lining: Uint8Array = new Uint8Array(ownerCount);
-  mesh.owners.forEach((name: string, oi: number): void => {
-    if (HUMAN_MOUTH_LINING_OWNERS.has(name)) lining[oi] = 1;
+  const painted: ReturnType<typeof colorHumanSkin> = colorHumanSkin(mesh, eyeMeshes.map((eye) => ({
+    positions: eye.mesh.positions,
+    iris: options.eyePieces?.find(({ name }) => name === eye.name)?.iris,
+  })));
+  eyeMeshes.forEach(({ mesh: globe }, k): void => {
+    const colors: number[] | null = painted.eyes[k]!;
+    if (colors) globe.colors = colors;
   });
-  let colors: number[] | null = null;
-  let mucosaVertices: number = 0;
-  for (let v: number = 0; v < vertexCount; ++v) {
-    if (lining[mesh.coordinates[3 * v]!] === 0) continue;
-    if (emitSubStage !== undefined) ++mucosaVertices;
-    colors ??= new Array<number>(3 * vertexCount).fill(1);
-    colors[3 * v] = MUCOSA_TINT[0];
-    colors[3 * v + 1] = MUCOSA_TINT[1];
-    colors[3 * v + 2] = MUCOSA_TINT[2];
-  }
   if (emitSubStage !== undefined) {
     emitSubStage({
       stage: "mouth",
@@ -461,7 +444,7 @@ export function prepareHumanSkin(
       milliseconds: performance.now() - tMouthColors,
       counts: {
         vertices: vertexCount,
-        liningVertices: mucosaVertices,
+        liningVertices: painted.lining,
       },
     });
   }
@@ -471,7 +454,7 @@ export function prepareHumanSkin(
     positions,
     normals,
     uvs: null,
-    ...(colors === null ? {} : { colors }),
+    ...(painted.skin && { colors: painted.skin }),
     indices,
     skin: boundMesh.skin,
     ...(targets.length === 0 ? {} : { targets }),
@@ -527,29 +510,7 @@ export function prepareHumanSkin(
     rig: skinRig,
     body: null,
     materials: [
-      {
-        id: "human.skin",
-        name: "human.skin",
-        baseColor: SKIN_BASE,
-        metallic: 0,
-        roughness: 0.75,
-        emissive: null,
-        opacity: 1,
-        baseColorTexture: null,
-        doubleSided: false,
-      },
-      {
-        id: "human.eye",
-        name: "human.eye",
-        baseColor: { r: 0.94, g: 0.94, b: 0.95, a: 1, hex: null },
-        metallic: 0,
-        roughness: 0.15,
-        emissive: null,
-        opacity: 1,
-        baseColorTexture: null,
-        doubleSided: false,
-      },
-      ...(mouthMeshes.length === 0 ? [] : HUMAN_MOUTH_MATERIALS),
+      ...painted.materials,
       ...options.materials ?? [],
     ],
   };
@@ -627,24 +588,3 @@ export function prepareHumanSkin(
   lap("model");
   return prepared;
 }
-
-/** Colour of the prepared skin before a wearer's pigment, linear RGB. */
-const SKIN_BASE: IAutoMovieColor = ((): IAutoMovieColor => {
-  const { melanin, eumelaninShare, haemoglobin }: typeof HUMAN_USUAL_PIGMENTS = HUMAN_USUAL_PIGMENTS;
-  const [r, g, b]: readonly [number, number, number] = humanSkinReflectance(melanin, eumelaninShare, haemoglobin).rgb;
-  return { r, g, b, a: 1, hex: null };
-})();
-
-/** Colour of the gums, linear RGB. */
-const GUM: IAutoMovieColor = HUMAN_MOUTH_MATERIALS.find(
-  ({ id }): boolean => id === "human.gingiva",
-)!.baseColor;
-
-/**
- * Vertex tint that turns the skin material into oral mucosa, linear RGB.
- *
- * ESTIMATE: the lining takes the measured colour of the gums, since no
- * measurement of the lining itself was found.
- */
-const MUCOSA_TINT: readonly [number, number, number] =
-  [GUM.r / SKIN_BASE.r, GUM.g / SKIN_BASE.g, GUM.b / SKIN_BASE.b];
