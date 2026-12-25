@@ -82,4 +82,50 @@ describe("boundFlags and missed-pose holdPose bypass", (): void => {
     assert.equal(metRes.success, true);
     assert.equal(metCalls, 1, "met pose must run holdPose");
   });
+
+  test("solvePose skips holdPose and avoids non-stationary KKT rate locks when a met pose is not eased", (): void => {
+    const rig = drawChain("arm", [
+      { length: 0.5, freedom: { range: { least: 0, most: 150 } } },
+      { length: 0.5, freedom: { range: { least: -150, most: 150 } } },
+    ]);
+    // At [0 deg, 60 deg], tip z = 0.5 * sin(60 deg) = sqrt(3) / 4; joint-1 sits on its lower bound 0.
+    // With near = [0 deg, 0 deg], the non-stationary objective slope pulls joint-1 into its lower bound,
+    // so calling holdPose when !eased would freeze joint-1 at rate 0 instead of letting it move inward.
+    const zTarget: number = Math.sqrt(3) / 4;
+    const stated = stateBodies({
+      bodies: [{ rig, fixed: true }],
+      statements: [wishFrame({ id: "tip-z", of: { type: "body", body: "arm", frame: "tip" }, hold: { z: zTarget } })],
+    });
+    const base = askPose(stated);
+    const near = {
+      bodies: base.near.bodies.map((one) => ({
+        ...one,
+        values: Float64Array.of(0, 0),
+        velocity: { linear: { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } },
+        rates: Float64Array.of(20, 0),
+      })),
+    };
+    const guess = {
+      bodies: base.near.bodies.map((one) => ({
+        ...one,
+        values: Float64Array.of(0, 60),
+        velocity: { linear: { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } },
+        rates: Float64Array.of(0, 0),
+      })),
+    };
+    let uneasedCalls: number = 0;
+    const res = solvePose(
+      { ...base, habits: Int32Array.of(0, 1), near, guess, rounds: 1 },
+      (problem, state) => {
+        ++uneasedCalls;
+        return holdPose(problem, state);
+      },
+    );
+    assert.equal(res.success, true);
+    assert.equal(res.value.answers.every(({ outcome }) => outcome.type === "met"), true);
+    assert.equal(res.value.eased, false);
+    assert.equal(uneasedCalls, 0, "met but uneased pose must skip holdPose load factorization");
+    const rates = res.value.pose.bodies[0]!.rates!;
+    assert.ok(rates[0]! > 0, `joint-1 must be free to move inward off its lower bound when !eased, got ${rates[0]}`);
+  });
 });

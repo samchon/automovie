@@ -27,8 +27,9 @@ export function solvePose(
   const { eased, state, rounds, settled } = searched;
 
   const meets: boolean = state.misses.every(({ most }) => most <= 1);
-  // The loads have a size only where every row is met; on a missed pose compute only the box-bound flags.
-  const hold: IPoseHold = meets
+  const rests: boolean = meets && eased;
+  // The loads have a size only where every row is met and the pose is at rest; otherwise compute only the box-bound flags.
+  const hold: IPoseHold = rests
     ? holdOf(problem, state)
     : {
         rows: [],
@@ -43,7 +44,7 @@ export function solvePose(
     ? "settled"
     : "rounds";
   const answers = answerPose(problem, state, settled);
-  const rated = rateOfPose(problem, state, hold, meets && eased);
+  const rated = rateOfPose(problem, state, hold, rests);
   return answerWith(
     {
       pose: {
