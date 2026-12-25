@@ -41,6 +41,9 @@ export function writeSkinJoint(
   )
     return false;
   rotation.setFromRotationMatrix(matrix);
+  // A plain skeleton stores no signs. Take the representative nearest the bind.
+  if (rotation.w < 0)
+    rotation.set(-rotation.x, -rotation.y, -rotation.z, -rotation.w);
   const tx: number = e[12]!;
   const ty: number = e[13]!;
   const tz: number = e[14]!;

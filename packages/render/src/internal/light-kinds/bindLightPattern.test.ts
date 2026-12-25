@@ -65,8 +65,11 @@ describe("bindLightPattern", (): void => {
     assert.equal(chunk.split("light.color *= lightPattern(").length, 3);
     for (const { uniforms } of [THREE.ShaderLib.physical, THREE.ShaderLib.lambert]) {
       const copy = THREE.UniformsUtils.clone(uniforms);
+      assert.equal(copy.automovieLightMaps.value.length, 1);
       assert.equal(copy.automovieLightMaps.value[0], LIGHT_PATTERNS.texture);
-      assert.equal(copy.automovieLightPlaces.value[0], LIGHT_PATTERNS.places[0]);
+      assert.equal(copy.automovieLightPlaces.value.length, LIGHT_PATTERNS.places.length);
+      for (const [index, place] of LIGHT_PATTERNS.places.entries())
+        assert.equal(copy.automovieLightPlaces.value[index], place);
     }
   });
 });

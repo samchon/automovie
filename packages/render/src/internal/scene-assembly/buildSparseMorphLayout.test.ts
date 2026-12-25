@@ -397,7 +397,16 @@ describe("buildSparseMorphLayout", (): void => {
       assert.equal(hasStockPositions(plain), false);
       assert.equal(drawsMorphTargets(plain), true);
       assert.equal(readDisplayedBox(geo), null);
-      assert.equal(flattenRigidParts([plain], "test").success, false);
+      const baked = flattenRigidParts([plain], "test");
+      assert.ok(baked.success);
+      try {
+        const positions = baked.value.geometry.getAttribute("position");
+        assert.deepEqual(Array.from(positions.array), [0, 0, 0.25, 1, 0, 0, 0, 1, 0]);
+        assert.equal(readSparseMorphLayout(baked.value.geometry), undefined);
+        assert.equal(geo.getAttribute("position").getZ(0), 0);
+      } finally {
+        baked.value.geometry.dispose();
+      }
 
       const readings = createVersionedGeometryReadings();
       assert.ok(readings.readRigid!(geo) !== undefined);

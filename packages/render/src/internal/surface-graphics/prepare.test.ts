@@ -57,8 +57,9 @@ function setup(
 }
 
 function keyGroups(prop: IAutoMovieRenderModelObject): THREE.Object3D[] {
-  const [root] = prop.object.children;
-  return root?.children ?? [];
+  const root = prop.object.children.find((child) => child.userData[SURFACE_GRAPHIC_KEY] === true);
+  assert.ok(root);
+  return root.children;
 }
 
 function renderer(onRender: (target: THREE.WebGLRenderTarget | null) => void): IAutoMovieRenderFilmResponseRenderer {

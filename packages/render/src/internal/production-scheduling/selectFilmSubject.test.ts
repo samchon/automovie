@@ -395,7 +395,7 @@ describe("selectFilmSubject", (): void => {
     try {
       assert.deepEqual(mounted.playedCues, [
         {
-          id: "offer", kind: "begin", bodies: [], point: { x: 1, y: 2, z: 3 }, normal: null, impulse: null, speed: null,
+          id: "offer", kind: "begin", bodies: ["ball"], point: { x: 1, y: 2, z: 3 }, normal: null, impulse: null, speed: null,
           entry: 0, shot: "handoff", shotTime: 2, globalTime: 0.5,
         },
       ]);
@@ -463,7 +463,10 @@ describe("selectFilmSubject", (): void => {
     };
     // Film second s shows shot second 0.25 + 2 s.
     const playback: IAutoMovieRenderFilmProduction["playback"] = {
-      production: createTestProduction([{ shot: "pond", start: 0.25, duration: 1.75, rate: 2 }]),
+      production: createTestProduction([
+        { shot: "pond", start: 0.25, duration: 1.75, rate: 2 },
+        { shot: "other", duration: 1 },
+      ]),
     };
     const mounted: IAutoMovieRenderDrawScene = await selectFilmSubject(
       "f",
@@ -506,7 +509,8 @@ describe("selectFilmSubject", (): void => {
       // The film second 0.125 shows the same shot second, replayed from zero.
       await mounted.seek(0.125);
       assert.deepStrictEqual(drawn(), early);
-      await mounted.seekShot!("other", 0.5, 0.125);
+      // The second shot starts after 1.75 source seconds at double rate.
+      await mounted.seekShot!("other", 0.5, 1.375);
       assert.ok(group.children.every((object: THREE.Object3D): boolean => !object.visible));
     } finally {
       mounted.dispose();
@@ -526,7 +530,10 @@ describe("selectFilmSubject", (): void => {
       shot: "shot:fixture",
       events: [
         { id: "early", seconds: 0.5 },
-        { id: "knock", seconds: 2 },
+        {
+          id: "knock", seconds: 2,
+          sound: { source: { type: "graph", seconds: 0.05, node: { type: "oscillator", hz: 1000 } } },
+        },
       ],
     } as const;
     const subject: IAutoMovieRenderDrawScene = await selectFilmSubject(

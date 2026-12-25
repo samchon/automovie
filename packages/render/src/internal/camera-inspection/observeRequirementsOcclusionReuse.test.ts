@@ -13,7 +13,7 @@ import { withCameraOcclusionScratch } from "./withCameraOcclusionScratch";
  * Software rasterizer for outline body-picture passes on box-like test meshes,
  * recording render counts and target reuse without requiring a WebGL context.
  */
-function createFakeOutlineRenderer(): {
+function createFakeOutlineRenderer(maxTextureSize: number = 4096): {
   readonly renderer: THREE.WebGLRenderer;
   readonly stats: {
     renderCalls: number;
@@ -51,7 +51,7 @@ function createFakeOutlineRenderer(): {
   };
 
   const renderer = {
-    capabilities: { maxTextureSize: 4096 },
+    capabilities: { maxTextureSize },
     shadowMap: { autoUpdate: true },
     autoClear: true,
     toneMapping: THREE.NoToneMapping,
@@ -291,30 +291,38 @@ describe("RN2 camera-inspection reuse", (): void => {
     drawnSubject.position.set(-2, 0, -5);
     scene.add(drawnSubject);
 
-    // Subject 1 has no drawable mesh under its root (only caller targetBounds),
-    // so `measureCameraOcclusionPixels` refuses it while `withBodyPictures` is active.
+    // An uncullable subject requires the full 600px raster, beyond the
+    // renderer's texture limit. Its stock mesh still supports sparse rays.
+    const target: THREE.Mesh = new THREE.Mesh(boxGeo, mat);
+    target.name = "sparse-target";
+    target.position.set(2, 0, -5.75);
+    target.scale.setScalar(0.5);
+    target.frustumCulled = false;
+    scene.add(target);
+
+    // Bounds alone can give framing but cannot supply a ray hit.
     const emptyTarget: THREE.Group = new THREE.Group();
     emptyTarget.name = "empty-target";
     scene.add(emptyTarget);
 
-    // Blocker positioned in front of emptyTarget's targetBounds; observe material
-    // and layer mask when sparse fallback inspects the scene.
+    // Observe ray admission without replacing Three's stock raycast.
     const blocker: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(3, 3, 0.2), mat);
     blocker.name = "sparse-blocker";
     blocker.position.set(2, 0, -3);
     scene.add(blocker);
 
     const observedDuringSparse: { readonly materialIsOriginal: boolean; readonly layerMask: number }[] = [];
-    const origRaycast = blocker.raycast.bind(blocker);
-    blocker.raycast = (raycaster: THREE.Raycaster, intersects: THREE.Intersection[]): void => {
-      observedDuringSparse.push({
-        materialIsOriginal: blocker.material === mat,
-        layerMask: blocker.layers.mask,
-      });
-      origRaycast(raycaster, intersects);
-    };
+    Object.defineProperty(blocker, "raycast", {
+      get(): THREE.Mesh["raycast"] {
+        observedDuringSparse.push({
+          materialIsOriginal: blocker.material === mat,
+          layerMask: blocker.layers.mask,
+        });
+        return THREE.Mesh.prototype.raycast;
+      },
+    });
 
-    const { renderer } = createFakeOutlineRenderer();
+    const { renderer, stats } = createFakeOutlineRenderer(512);
     try {
       withCameraOcclusionScratch((scratch): void => {
         const observed = observeRequirements(
@@ -330,6 +338,7 @@ describe("RN2 camera-inspection reuse", (): void => {
             },
             targets: [
               { path: "drawn-subject", target: drawnSubject, maxOcclusionRatio: 0.9 },
+              { path: "sparse-target", target, maxOcclusionRatio: 0.5 },
               {
                 path: "empty-target",
                 target: emptyTarget,
@@ -340,15 +349,24 @@ describe("RN2 camera-inspection reuse", (): void => {
           },
           { renderer, scratch },
         );
+        assert.ok(stats.isolatedDraws > 0);
+        assert.ok(observed.coverage.some(
+          (row) => row.key === "drawn-subject" && row.check === "camera-occlusion" && row.success,
+        ));
+        for (const key of ["empty-target", "sparse-target"])
+          assert.ok(observed.coverage.some(
+            (row) => row.key === key && row.check === "camera-occlusion" &&
+              !row.success && row.type === "unsupported",
+          ));
         assert.ok(observedDuringSparse.length > 0);
         for (const snap of observedDuringSparse) {
           assert.equal(snap.materialIsOriginal, true);
-          assert.notEqual(snap.layerMask, 0);
+          assert.equal(snap.layerMask, 1);
         }
-        assert.ok(
-          observed.findings.some(
-            (f) => f.key === "empty-target" && f.code === "camera-subject-occluded",
-          ),
+        assert.deepEqual(
+          observed.findings.filter((f) => f.code === "camera-subject-occluded")
+            .map((f) => [f.key, f.confidence]),
+          [["sparse-target", "candidate"]],
         );
       });
     } finally {

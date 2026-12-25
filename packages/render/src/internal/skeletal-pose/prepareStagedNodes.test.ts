@@ -47,6 +47,7 @@ describe("prepareStagedNodes", (): void => {
     spacer.quaternion.setFromEuler(new THREE.Euler(0.15, 0.25, -0.35));
     wrist.position.set(0.4, 0.1, -0.3);
     wrist.quaternion.setFromEuler(new THREE.Euler(0.5, -0.2, 0.4));
+    wrist.updateMatrix();
     wrist.matrixAutoUpdate = false;
     object.add(mount.add(arm.add(spacer.add(wrist))));
 

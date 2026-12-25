@@ -9,8 +9,7 @@ const SLOTS: number = 8;
  * The patterns of the lights that are drawn, one layer for each, and where those
  * lights stand.
  *
- * three.js copies the uniforms of its programs for each material and keeps what an
- * array holds, so one texture and the same matrices reach every material. The
+ * The shader uniforms share one texture and the same matrices across materials. The
  * matrix of a slot is the light's own `matrixWorld`, so nothing has to follow a
  * light that moves.
  */

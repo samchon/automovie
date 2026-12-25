@@ -31,8 +31,8 @@ import { ulps, vclose } from "@automovie/config";
  *    permitted.
  * 5. Placed and motion reports defer on omission and report checked when all
  *    parts fit. The motion observer spends one allowance across both endpoints.
- * 6. A joint-only skin bound takes no posed-vertex allowance. Opposing joint
- *    rotations require an exact bound, which defers when the buffer cannot fit.
+ * 6. A joint-only skin bound takes no posed-vertex allowance, even at a half
+ *    turn. An absolute morph requires an exact bound, which defers when the buffer cannot fit.
  *    That bound and its lazy surface share one allowance when admitted.
  * 7. A new placement poses a stock skin at its current joint and mesh
  *    transforms. A skin overriding vertex reads supplies its own surface.
@@ -73,6 +73,7 @@ test("collects placed collision parts and observes them in place and in motion",
   const geometry = await AutoMoviePhysicsPhysicalGeometry.prepare();
   const skinScene: THREE.Scene = new THREE.Scene();
   const skinGeometry: THREE.BoxGeometry = new THREE.BoxGeometry(1, 1, 1);
+  skinGeometry.morphAttributes.position = [skinGeometry.getAttribute("position").clone()];
   const vertices: number = skinGeometry.getAttribute("position").count;
   const indices: Uint16Array = new Uint16Array(vertices * 4);
   const weights: Float32Array = new Float32Array(vertices * 4);
@@ -121,6 +122,13 @@ test("collects placed collision parts and observes them in place and in motion",
 
   rotating.rotation.z = Math.PI;
   skinScene.updateMatrixWorld(true);
+  skin.invalidatePose();
+  const opposed = AutoMovieRenderInspectionGeometry.collectCollisionParts(skinLayer, {
+    posedVertices: 0,
+  });
+  assert.equal(opposed.parts[0]?.geometry?.kind, "envelope");
+  assert.deepEqual(opposed.surfaces.get("skin")?.read(), { success: false, type: "budget" });
+  skin.morphTargetInfluences![0] = 1;
   skin.invalidatePose();
   const skinLimits: AutoMovieRenderInspection.IPlacedSceneCollisionLimits = {
     comparisons: 100,
@@ -183,6 +191,7 @@ test("collects placed collision parts and observes them in place and in motion",
   assert.equal(skinBudget.posedVertices, 0);
 
   const initialBounds: THREE.Box3 = exactSurface.surface.bounds.clone();
+  skin.morphTargetInfluences![0] = 0;
   rotating.rotation.z = 0;
   rotating.position.x = 3;
   still.position.x = 3;

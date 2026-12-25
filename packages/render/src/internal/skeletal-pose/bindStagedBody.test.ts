@@ -315,9 +315,14 @@ describe("bindStagedBody", (): void => {
     // The handle stands at x = 2 and is turned by a quarter about z, and the rope hangs straight down from it all the same.
     binding.write({ ...sample([2, 1, 0, 0, 0, Q, Q]), loose: [Float32Array.of(2, 1, 0, 2, 0.5, 0, 2, 0, 0)], cells: [null] });
     const [rope]: THREE.Object3D[] = object.children;
+    object.updateMatrixWorld(true);
     const { min, max }: THREE.Box3 = new THREE.Box3().setFromObject(rope!, true);
     for (const [found, asked] of [[min.y, 0], [max.y, 1], [min.x, 1.99], [max.x, 2.01]] as const)
       assert.ok(Math.abs(found - asked) <= 1e-3, `${found} against ${asked}`);
-    assert.deepEqual(readDrawFaults(rope!).map(({ code }): string => code), ["loose-unpainted"]);
+    assert.ok(rope instanceof THREE.Mesh && rope.material instanceof THREE.Material);
+    assert.deepEqual(readDrawFaults(rope), []);
+    assert.deepEqual(readDrawFaults(rope.material).map(({ code, message }) => [code, message]), [
+      ["material-missing", 'The loose part "rope", which no part of the model shows, has no material, so it is drawn in the neutral default.'],
+    ]);
   });
 });

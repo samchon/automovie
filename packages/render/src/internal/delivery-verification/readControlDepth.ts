@@ -12,8 +12,9 @@ export function readControlDepth(
   depth: "relative" | IControlDepth,
   frame: number,
 ): string | null {
-  if (depth === "relative")
-    return writePassSettings(DEPTH_PASS, { range: depth });
+  // The draw session needs the film's chosen law even when an inspection
+  // address would omit it as the pass default.
+  if (depth === "relative") return depth;
   const range: IAutoMovieControlRecordDepthRange | undefined = depth.ranges
     .filter(
       (entry: IAutoMovieControlRecordDepthRange): boolean =>

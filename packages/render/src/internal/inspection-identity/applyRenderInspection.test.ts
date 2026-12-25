@@ -17,6 +17,7 @@ import {
   type IAutoMovieRenderInspectionHandle,
   type IAutoMovieRenderSectionRenderer,
 } from "../../index";
+import { listDrawFaults } from "../draw-faults/listDrawFaults";
 import { InspectionScene } from "../test/render/InspectionScene";
 import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
 import { readMarkPolyline } from "../test/render/readMarkPolyline";
@@ -734,7 +735,7 @@ describe("mark shapes", (): void => {
   /**
    * Each of the four mark shapes is built into screen-space line and point
    * objects at the given positions, in its kind's colour, at the requested width,
-   * and a malformed mark is refused.
+   * and a malformed mark is reported without drawing it.
    *
    * Scenarios:
    *
@@ -746,15 +747,15 @@ describe("mark shapes", (): void => {
    *    `resize` was given; two points give one points object at the authored
    *    places, twelve pixels across and not attenuated.
    * 2. A polyline of one place, segments of an odd count of ends, arrows with more
-   *    origins than vectors, coordinates that are not triples, a non-finite
-   *    coordinate and a points mark without a point are each refused naming the
-   *    mark's path, leaving the scene's children as they were.
+   *    origins than vectors, coordinates that are not triples and a points mark
+   *    without a point each have a fault naming the mark's path. Restoring
+   *    leaves the scene's children as they were.
    * 3. Without x-ray the line shader is patched to lead both ends toward the eye
    *    after they reach view space, and the points shader after its projection;
    *    with x-ray neither is patched.
    *
    */
-  test("builds each mark shape into screen-space lines and points and refuses a malformed mark", (): void => {
+  test("builds each mark shape into screen-space lines and points and reports a malformed mark", (): void => {
     // 1. Every shape.
     const marks: IAutoMovieMark[] = [
       InspectionScene.mark("wire/trace", "trace", 0x112233, {
@@ -855,16 +856,20 @@ describe("mark shapes", (): void => {
     ];
     for (const [title, shape] of malformed) {
       const before: number = stage.children.length;
-      try {
+      const inspection: IAutoMovieRenderInspectionHandle =
         AutoMovieRenderInspection.apply({
           scene: stage,
           request: InspectionScene.ask({ marks: ["bad"] }),
           marks: [InspectionScene.mark(`odd/${title}`, "bad", 0x123456, shape)],
         });
-        assert.ok(false);
-      } catch (error) {
-        assert.ok(error instanceof Error && error.message.includes(`odd/${title}`),
-        );
+      try {
+        const { findings } = listDrawFaults(stage);
+        assert.deepEqual(findings.map(({ code }) => code), ["mark-malformed"]);
+        assert.ok(findings[0]!.message.includes(`odd/${title}`));
+        assert.equal(InspectionScene.strokes(stage).length, 0);
+        assert.equal(InspectionScene.dots(stage).length, 0);
+      } finally {
+        inspection.restore();
       }
       assert.deepEqual(stage.children.length,
         before,
@@ -998,7 +1003,7 @@ describe("anchored marks", (): void => {
    * 3. An unanchored mark stays in world space although the inspection's group sits
    *    under a moved scene root.
    * 4. Marks handed to `update` replace the drawn ones and rewrite `selected` and
-   *    `legend` in place, and an anchor no scene object has is refused naming the
+   *    `legend` in place, and an anchor no scene object has is reported naming the
    *    mark and the anchor.
    *
    */
@@ -1114,7 +1119,7 @@ describe("anchored marks", (): void => {
       ],
     );
     replaced.restore();
-    try {
+    const unplaced: IAutoMovieRenderInspectionHandle =
       AutoMovieRenderInspection.apply({
         scene: swap,
         request: InspectionScene.ask({ marks: ["probe"] }),
@@ -1128,12 +1133,15 @@ describe("anchored marks", (): void => {
           ),
         ],
       });
-      assert.ok(false);
-    } catch (error) {
-      assert.ok(error instanceof Error &&
-          error.message.includes("ghost/probe") &&
-          error.message.includes('"ghost"'),
-      );
+    try {
+      const { findings } = listDrawFaults(swap);
+      assert.deepEqual(findings.map(({ code }) => code), ["mark-unplaced"]);
+      assert.ok(findings[0]!.message.includes("ghost/probe"));
+      assert.ok(findings[0]!.message.includes('"ghost"'));
+      assert.equal(InspectionScene.dots(swap).length, 0);
+      assert.ok(!unplaced.selected.includes("ghost/probe"));
+    } finally {
+      unplaced.restore();
     }
   });
 });
@@ -1787,7 +1795,7 @@ describe("refusals", (): void => {
         { ...InspectionScene.mark("left/lost", "probe", 0x00aa00, { type: "points", points: [0, 0, 0] }), anchor: "nobody" },
       ],
     });
-    assert.deepEqual(partly.legend.at(-1), { label: "marks not drawn", color: 0xff3b30, count: 2 });
+    assert.deepEqual(partly.legend.at(-1), { label: "marks not drawn", color: 0xff00ff, count: 2 });
     partly.restore();
     assert.ok(untouched());
 

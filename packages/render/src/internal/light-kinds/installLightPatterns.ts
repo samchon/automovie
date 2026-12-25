@@ -21,10 +21,18 @@ export function installLightPatterns(): void {
     text = text.replace(line, (): string => change);
   }
   THREE.ShaderChunk.lights_pars_begin = text;
+  // UniformsUtils.clone deep-copies arrays of textures and matrices. The
+  // WebGL array setters read indexed values and length, so give each material
+  // the same live slots through array-like records.
+  const maps: ArrayLike<THREE.DataArrayTexture> = { 0: LIGHT_PATTERNS.texture, length: 1 };
+  const places: ArrayLike<THREE.Matrix4> = {
+    ...LIGHT_PATTERNS.places,
+    length: LIGHT_PATTERNS.places.length,
+  };
   for (const { uniforms } of Object.values(THREE.ShaderLib))
     if ("pointLights" in uniforms) {
-      uniforms.automovieLightMaps = { value: [LIGHT_PATTERNS.texture] };
-      uniforms.automovieLightPlaces = { value: LIGHT_PATTERNS.places };
+      uniforms.automovieLightMaps = { value: maps };
+      uniforms.automovieLightPlaces = { value: places };
     }
 }
 

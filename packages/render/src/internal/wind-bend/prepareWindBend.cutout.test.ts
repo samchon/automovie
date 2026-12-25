@@ -84,7 +84,7 @@ test("a turned leaf card keeps its cutout in colour, shadow and guide passes", (
     assert.equal(guide.side, THREE.DoubleSide);
     assert.deepEqual(
       readMaterialShaderPatches(guide).map(({ key }) => key).sort(),
-      ["automovie-wind-bend-16", "automovie-palette-mask"],
+      ["automovie-palette-mask", "automovie-wind-bend-16"],
     );
 
     leaves.dispose();
