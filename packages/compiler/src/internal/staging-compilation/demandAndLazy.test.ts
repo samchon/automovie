@@ -3,7 +3,10 @@ import type {
   IAutoMovieRig,
   IAutoMovieStaging,
 } from "@automovie/interface";
-import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
+import {
+  AutoMovieKinematicsMotionPlaying,
+  AutoMovieKinematicsStagingOpening,
+} from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -106,6 +109,79 @@ describe("Demand-driven pruning, lazy report, lazy drawn and prepared loads", ()
       const reportRuns = takeExecuted();
       assert.ok(reportRuns.includes("stagingCompilation.report"));
       assert.ok(!reportRuns.includes("stagingCompilation.played"));
+
+      // Non-empty load-bearing staging: prepareLoads and loads() match actual forces
+      // and reuse one played motion without running reportStaging.
+      const blockRig = (id: string, size: number): IAutoMovieRig => ({
+        type: "rig",
+        id,
+        materials: [{ id: "wood", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
+        links: [{
+          id: "block",
+          mass: { mass: 2, centre: { x: 0, y: size, z: 0 }, moments: { x: 0.1, y: 0.1, z: 0.1 }, products: { x: 0, y: 0, z: 0 } },
+          solids: [{ kind: "box", id: "box", material: "wood", halfExtents: { x: size, y: size, z: size }, transform: { position: { x: 0, y: size, z: 0 }, rotation: still } }],
+        }],
+        sites: [
+          { id: "under", on: { type: "link", id: "block", frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 1, y: 0, z: 0, w: 0 } } }, surface: { type: "point" }, material: "wood" },
+          { id: "over", on: { type: "link", id: "block", frame: { position: { x: 0, y: 2 * size, z: 0 }, rotation: still } }, surface: { type: "point" }, material: "wood" },
+        ],
+      });
+      const at = (id: string): { readonly type: "instant"; readonly id: string } => ({ type: "instant", id });
+      const carries: IAutoMovieStaging = {
+        type: "staging",
+        id: "carries-loads",
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        gravity: { x: 0, y: -9.81, z: 0 },
+        clearance: null,
+        end: at("stop"),
+        bodies: [
+          { id: "below", rig: blockRig("below", 0.5), fixed: true, start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } } },
+          { id: "above", rig: blockRig("above", 0.1), start: { in: { type: "body", body: "below", frame: "over" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } } },
+        ],
+        statements: [
+          { type: "instant", id: "start", at: { type: "second", second: 0 } },
+          { type: "instant", id: "stop", at: { type: "second", second: 2 } },
+          {
+            type: "path",
+            id: "moves",
+            during: { type: "interval", from: at("start"), to: at("stop") },
+            pace: { type: "eased" },
+            course: { type: "points", frame: { type: "body", body: "below" }, in: { type: "world" }, points: [{ place: { x: 1, y: 0, z: 0 } }], attitude: { type: "free" } },
+          },
+          {
+            type: "relation",
+            id: "stands",
+            during: { type: "interval", from: at("start"), to: null },
+            meet: "frames",
+            lead: 1,
+            a: { type: "body", body: "below", frame: "over" },
+            b: { type: "body", body: "above", frame: "under" },
+            hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+          },
+        ],
+      };
+      assert.ok(compiler.replace([carries]).success);
+      takeExecuted();
+      const carriedReader = compiler.staging.prepareLoads({ staging: "carries-loads" });
+      assert.ok(carriedReader.success);
+      const carriedPrepareRuns = takeExecuted();
+      assert.ok(carriedPrepareRuns.includes("stagingCompilation.played"));
+      assert.ok(!carriedPrepareRuns.includes("stagingCompilation.report"));
+
+      const loadedAt1 = carriedReader.value.read({ second: 1, side: "right" });
+      const loadedAt5 = carriedReader.value.read({ second: 5, side: "right" });
+      assert.equal(loadedAt1.length, 1);
+      assert.ok(loadedAt1[0]?.type === "loaded");
+      assert.ok(Math.abs(loadedAt1[0].force.y - 2 * 9.81) < 0.02);
+      assert.deepEqual(loadedAt5, [null]);
+      assert.deepEqual(takeExecuted(), []);
+
+      const directLoaded = compiler.staging.loads({ staging: "carries-loads", second: 1, side: "right" });
+      assert.ok(directLoaded.success);
+      assert.deepEqual(directLoaded.value, loadedAt1);
+      const directLoadedRuns = takeExecuted();
+      assert.ok(!directLoadedRuns.includes("stagingCompilation.played"));
+      assert.ok(!directLoadedRuns.includes("stagingCompilation.report"));
     } finally {
       compiler.close();
     }
@@ -137,32 +213,130 @@ describe("Demand-driven pruning, lazy report, lazy drawn and prepared loads", ()
   });
 
   test("demand.outputs and demand.tolerance prune unread bodies and never narrow below declared tolerance", (): void => {
-    const base = falls("two-balls", 2);
-    const twoBalls: IAutoMovieStaging = {
-      ...base,
+    const at = (id: string): { readonly type: "instant"; readonly id: string } => ({
+      type: "instant",
+      id,
+    });
+    const barrierRig = createBarrierStaging().bodies[1]!.rig;
+    const twoBarriers: IAutoMovieStaging = {
+      type: "staging",
+      id: "two-barriers",
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      gravity: { x: 0, y: -9.81, z: 0 },
+      clearance: null,
+      end: at("stop"),
       bodies: [
-        ...base.bodies,
+        {
+          id: "first",
+          rig: barrierRig,
+          fixed: true,
+          start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } },
+        },
         {
           id: "second",
-          rig: { type: "reference", target: "rig", id: "ball" },
-          start: { in: { type: "world" }, place: { position: { x: 2, y: 5, z: 0 }, rotation: still } },
+          rig: barrierRig,
+          fixed: true,
+          start: { in: { type: "world" }, place: { position: { x: 4, y: 0, z: 0 }, rotation: still } },
+        },
+      ],
+      statements: [
+        { type: "instant", id: "start", at: { type: "second", second: 0 } },
+        { type: "instant", id: "mid", at: { type: "second", second: 1 } },
+        { type: "instant", id: "stop", at: { type: "second", second: 2 } },
+        {
+          type: "base",
+          id: "hold-first",
+          body: "first",
+          during: { type: "interval", from: at("start"), to: at("stop") },
+          pace: { type: "eased" },
+          keys: [
+            { at: at("start"), values: [{ of: "hinge", axis: "lift", value: 0 }] },
+            { at: at("stop"), values: [{ of: "hinge", axis: "lift", value: 0 }] },
+          ],
+        },
+        {
+          type: "base",
+          id: "hold-second",
+          body: "second",
+          during: { type: "interval", from: at("start"), to: at("stop") },
+          pace: { type: "eased" },
+          keys: [
+            { at: at("start"), values: [{ of: "hinge", axis: "lift", value: 0 }] },
+            { at: at("stop"), values: [{ of: "hinge", axis: "lift", value: 0 }] },
+          ],
+        },
+        {
+          type: "goal",
+          id: "lift-first",
+          when: { type: "moment", at: at("mid") },
+          aim: {
+            type: "measure",
+            measure: { type: "coordinate", coordinate: { body: "first", of: "hinge", axis: "lift" } },
+            within: { least: 45, most: 45 },
+          },
+        },
+        {
+          type: "goal",
+          id: "lift-second",
+          when: { type: "moment", at: at("mid") },
+          aim: {
+            type: "measure",
+            measure: { type: "coordinate", coordinate: { body: "second", of: "hinge", axis: "lift" } },
+            within: { least: 45, most: 45 },
+          },
         },
       ],
     };
     const relaxed = resolveDemand({
       tolerance: { distance: 0.01, angle: 0.01, time: 0.005 },
-    }).applyToStaging(twoBalls);
+    }).applyToStaging(twoBarriers);
     assert.deepEqual(relaxed.tolerance, { distance: 0.01, angle: 0.1, time: 0.005 });
+
+    // Verify demand tracing keeps only demanded body 0 ("first") and omits unread body 1 ("second").
+    const db = createDatabase();
+    try {
+      const register = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
+      const traced = read(db, (context) => {
+        const opened = AutoMovieKinematicsStagingOpening.read({
+          passes: register(context),
+          staging: twoBarriers,
+          rig: () => { throw new Error("inline rigs only"); },
+        });
+        assert.ok(opened.success);
+        return resolveDemand({ outputs: [{ body: "first" }] }).trace(
+          opened.value.staging,
+          opened.value.reads,
+        );
+      });
+      assert.ok(traced !== null);
+      const neededBodies = new Set(traced.unknowns.map(({ unknown }) => unknown.body));
+      assert.ok(neededBodies.has(0));
+      assert.ok(!neededBodies.has(1));
+    } finally {
+      db.close();
+    }
 
     const compiler = new AutoMovieCompiler();
     try {
-      assert.ok(compiler.replace([ball, twoBalls]).success);
+      assert.ok(compiler.replace([twoBarriers]).success);
+      const full = compiler.staging.motion({ staging: "two-barriers" });
       const narrowed = compiler.staging.motion({
-        staging: "two-balls",
-        demand: { outputs: [{ body: "ball" }], tolerance: { distance: 0.01 } },
+        staging: "two-barriers",
+        demand: { outputs: [{ body: "first" }], tolerance: { distance: 0.01 } },
       });
-      assert.ok(narrowed.success);
+      assert.ok(full.success && narrowed.success);
       assert.ok(narrowed.value.digest.length > 0);
+      const fullPlayer = AutoMovieKinematicsMotionPlaying.prepare({ motion: full.value });
+      const narrowedPlayer = AutoMovieKinematicsMotionPlaying.prepare({ motion: narrowed.value });
+      assert.ok(fullPlayer.success && narrowedPlayer.success);
+      const fullAt1 = fullPlayer.value.read({ second: 1 });
+      const narrowedAt1 = narrowedPlayer.value.read({ second: 1 });
+      assert.ok(fullAt1.bodies[0]?.type === "present" && narrowedAt1.bodies[0]?.type === "present");
+      assert.ok(fullAt1.bodies[1]?.type === "present" && narrowedAt1.bodies[1]?.type === "present");
+      // Demanded body "first" preserves its 45 deg goal; unread body "second" has its joint curve pruned to rest (0 deg).
+      assert.ok(Math.abs(narrowedAt1.bodies[0].values[0]! - 45) <= 0.2);
+      assert.ok(Math.abs(fullAt1.bodies[1].values[0]! - 45) <= 0.2);
+      assert.equal(narrowedAt1.bodies[1].values[0], 0);
     } finally {
       compiler.close();
     }
@@ -246,6 +420,16 @@ describe("Demand-driven pruning, lazy report, lazy drawn and prepared loads", ()
         slideReport.answers.length > 0 &&
           slideReport.answers.every(({ outcome }) => outcome.type === "met"),
       );
+      // Confirm "hinged" actually received a correction from its 0 deg base to 45 deg
+      // (exercising the `!isLaid && !needsLaid` path branch) and "mover" reached x = 1.
+      const player = AutoMovieKinematicsMotionPlaying.prepare({ motion: compiled.value.motion });
+      assert.ok(player.success);
+      const midSample = player.value.read({ second: 1 });
+      const endSample = player.value.read({ second: 2, side: "left" });
+      assert.ok(midSample.bodies[1]?.type === "present");
+      assert.ok(Math.abs(midSample.bodies[1].values[0]! - 45) <= 0.2);
+      assert.ok(endSample.bodies[0]?.type === "present");
+      assert.ok(Math.abs(endSample.bodies[0].frames[0]! - 1) <= 0.005);
     } finally {
       compiler.close();
     }
@@ -291,6 +475,27 @@ describe("Demand-driven pruning, lazy report, lazy drawn and prepared loads", ()
     assert.equal(stagingNeedsDrawn(base), false);
     assert.equal(
       stagingNeedsDrawn({ ...base, clearance: { margin: 0.01 } }),
+      true,
+    );
+    assert.equal(
+      stagingNeedsDrawn({
+        ...base,
+        statements: [
+          ...base.statements,
+          {
+            type: "group",
+            id: "nested",
+            statements: [{
+              type: "meeting",
+              id: "keep-apart",
+              during: { type: "interval", from: { type: "instant", id: "stop" }, to: { type: "instant", id: "stop" } },
+              a: { bodies: ["ball"] },
+              b: { bodies: ["ball"] },
+              law: { type: "clear", margin: 0.02 },
+            }],
+          },
+        ],
+      }),
       true,
     );
   });

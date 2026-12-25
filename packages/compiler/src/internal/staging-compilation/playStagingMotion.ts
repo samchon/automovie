@@ -57,11 +57,38 @@ export function playStagingMotion(
           ? asked.passes
           : {
               ...asked.passes,
-              foldMotion: (foldProps) =>
-                asked.passes.foldMotion({
+              foldMotion: (foldProps) => {
+                const folded = asked.passes.foldMotion({
                   ...foldProps,
                   demand: foldProps.demand ?? traced,
-                }),
+                });
+                if (!folded.success) return folded;
+                // `writeStagedMotion` requires non-null root curves on carried entries.
+                // When demand pruning drops an unread body's outer root fold, retain its
+                // base carried root curves while keeping all unread joint curves pruned.
+                const hasDroppedRoot: boolean = folded.value.some(
+                  (piece, index) =>
+                    (piece.place === null && foldProps.pieces[index]?.place !== null) ||
+                    (piece.attitude === null && foldProps.pieces[index]?.attitude !== null),
+                );
+                if (!hasDroppedRoot) return folded;
+                return {
+                  ...folded,
+                  value: folded.value.map((piece, index) => {
+                    const before = foldProps.pieces[index];
+                    if (
+                      before === undefined ||
+                      (piece.place !== null && piece.attitude !== null)
+                    )
+                      return piece;
+                    return {
+                      ...piece,
+                      place: piece.place ?? before.place,
+                      attitude: piece.attitude ?? before.attitude,
+                    };
+                  }),
+                };
+              },
             };
       return playLeg({ ...asked, passes: legPasses });
     },

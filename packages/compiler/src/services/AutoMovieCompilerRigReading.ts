@@ -108,9 +108,17 @@ export namespace AutoMovieCompilerRigReading {
         id,
         ...(scope === undefined ? {} : { scope }),
       };
-      const base = options?.drawn === false
+      let base = options?.drawn === false
         ? read(context, key)
         : withDrawn(context, key);
+      // A rig declaring self-clearance relations (`apart`/`inside`) reads `link.drawn`
+      // even when the staging itself has `clearance: null`.
+      if (
+        options?.drawn === false &&
+        base.value !== null &&
+        (base.value.relations?.length ?? 0) > 0
+      )
+        base = withDrawn(context, key);
       if (base.value === null)
         return { success: false, value: null, errors: errorsOf(base), warnings: base.warnings ?? [] };
       if (location === undefined) return base;
