@@ -6,7 +6,7 @@ import { turnedBy } from "../../../internal/statement/turnedBy";
 import { softMatter } from "./softMatter";
 import { WEIGHTLESS } from "./WEIGHTLESS";
 
-/** Cloth and cord that bend, for hands that move their matter. How it bends is what these cases show, so it is simulated. */
+/** Cloth and cord that bend, for hands that move their matter. What is only carried follows with a lag. */
 export namespace softThing {
   /** A cloth and its size. */
   export interface ICloth {
@@ -64,7 +64,7 @@ export namespace softThing {
     const rig: IAutoMovieRig = rigOf(body);
     const panel = woven(size, (across, along) => ({ x: from.x + along, y: from.y + across, z: from.z }));
     return {
-      ...body, simulates: [panel.id], rig: {
+      ...body, rig: {
         ...rig, materials: [...(rig.materials ?? []), surfaceOf(size)], sites: [...(rig.sites ?? []), spot("top hoist", size, corner(1, 0)), spot("top fly", size, corner(1, 1))],
         loose: [{ ...panel, fixed: [{ link: rig.links[0]!.id, points: Uint32Array.from({ length: CELLS + 1 }, (_, column) => column) }] }],
       },
@@ -138,11 +138,10 @@ export namespace softThing {
   /** A thing with a cord that is made fast to it at a share of the length. The places of the cord are those of the thing. */
   export function tied(body: IAutoMovieStagingBody, size: ICord, share: number): IAutoMovieStagingBody {
     const rig: IAutoMovieRig = rigOf(body);
-    const line = spun(size, [{ link: rig.links[0]!.id, points: Uint32Array.of(pointAt(share)) }]);
     return {
-      ...body, simulates: [line.id], rig: {
+      ...body, rig: {
         ...rig, materials: [...(rig.materials ?? []), surfaceOf(size)], sites: [...(rig.sites ?? []), ...sitesOf(size)],
-        loose: [line],
+        loose: [spun(size, [{ link: rig.links[0]!.id, points: Uint32Array.of(pointAt(share)) }])],
       },
     };
   }
@@ -211,7 +210,7 @@ function passed(places: NonNullable<softThing.ICord["begins"]>, share: number): 
 /** A body of loose matter alone. The link in whose frame it lies weighs nothing. */
 function free({ id, matter }: INamed, from: IAutoMovieFrameReference, at: IAutoMovieVector3, loose: NonNullable<IAutoMovieRig["loose"]>, sites: readonly IAutoMovieRigSite[]): IAutoMovieStagingBody {
   return {
-    id, location: STAGE_LOCATION, start: { in: from, place: { position: at, rotation: turnedBy("y", 0) } }, simulates: loose.map((one) => one.id),
+    id, location: STAGE_LOCATION, start: { in: from, place: { position: at, rotation: turnedBy("y", 0) } },
     rig: { type: "rig", id, location: STAGE_LOCATION, links: [{ id: ROOT, mass: WEIGHTLESS, solids: [] }], sites, materials: [surfaceOf({ id, matter })], loose },
   };
 }
