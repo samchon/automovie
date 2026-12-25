@@ -12,7 +12,7 @@ const WIDTH: number = 8;
 /** A ball, lofted from its lowest point to its highest. */
 function ball(name: string, [x, y, z]: AutoMovieVector3Tuple, radius: number): ILoftComposition.IPart {
   return {
-    type: "part", name, mirrored: false, root: 0,
+    type: "part", name, frame: null, root: 0,
     solid: prepareLoftSolid({
       detail: 1.5,
       rows: Array.from({ length: 11 }, (_, i) => {
@@ -67,7 +67,7 @@ test("a skin that stands clear keeps its whole share however near its buried end
   const ring = (y: number): AutoMovieVector3Tuple[] =>
     Array.from({ length: 24 }, (_, j) => [3 * Math.cos(Math.PI * j / 12), y, 3 * Math.sin(Math.PI * j / 12)]);
   const tube: ILoftComposition.IPart = {
-    type: "part", name: "tube", mirrored: false, root: 0,
+    type: "part", name: "tube", frame: null, root: 0,
     solid: prepareLoftSolid({ detail: 1.5, rows: Array.from({ length: 12 }, (_, i) => ring(8.2 + 2 * i)), start: [0, 8.2, 0], end: [0, 32, 0] }),
   };
   const joined = (radius: number): ILoftComposition => ({ type: "union", radius, children: [ball("ball", middle, wide), tube] });
@@ -85,7 +85,7 @@ test("a join is narrow in a fold and wide on the plain skin of the same part", (
     [3 * Math.cos(Math.PI * i / 12), -3 * Math.sin(Math.PI * i / 12)]);
   const outline: [number, number][] = [...round, [-6, 0], [-9, 0], [-12, 0], [-12, -6], [-12, -12], [0, -12], [12, -12], [12, -6], [12, 0], [9, 0], [6, 0]];
   const bar: ILoftComposition.IPart = {
-    type: "part", name: "bar", mirrored: false, root: 0,
+    type: "part", name: "bar", frame: null, root: 0,
     solid: prepareLoftSolid({
       detail: 1, rows: Array.from({ length: 13 }, (_, i) => outline.map(([x, z]): AutoMovieVector3Tuple => [x, 3 * i, z])),
       start: [0, 0, -7], end: [0, 36, -7],

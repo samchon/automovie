@@ -43,7 +43,7 @@ describe("closed ends of sketches with an odd number of points", () => {
     const [radius, count, step] = [10, 7, Math.PI / 24];
     const detail: number = 0.5;
     const mesh: Assembly.IMesh = Assembly.mesh({
-      type: "part", name: "ball", mirrored: false,
+      type: "part", name: "ball",
       sketch: {
         detail, start: [0, -radius, 0], end: [0, radius, 0],
         rows: Array.from({ length: 23 }, (_, i) =>

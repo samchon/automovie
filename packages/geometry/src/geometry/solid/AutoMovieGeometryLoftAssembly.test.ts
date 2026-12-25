@@ -73,8 +73,12 @@ const post = (detail: number, outline: (y: number) => AutoMovieVector3Tuple[], c
 });
 const faded = (radius: number): number => radius * FADE ** 8;
 
-const part = (name: string, sketch: Assembly.ISketch, mirrored: boolean = false): Assembly.IPart =>
-  ({ type: "part", name, sketch, mirrored });
+const part = (name: string, sketch: Assembly.ISketch, ...places: Assembly.IPlace[]): Assembly.IPart =>
+  ({ type: "part", name, sketch, places });
+
+/** The plane that parts left from right, and the place of a part beyond it. */
+const MIDDLE: Assembly.IPlane = { point: [0, 0, 0], normal: [1, 0, 0] };
+const ACROSS: Assembly.IPlace = Assembly.reflection(MIDDLE);
 
 /** Vertices less edges plus faces of a closed mesh. Every edge has to join two faces that run opposite ways along it. */
 function euler({ indices }: Assembly.IMesh): number {
@@ -219,7 +223,7 @@ describe("AutoMovieGeometryLoftAssembly", () => {
     const detail: number = detailOf(10, 0.2);
     const sketch: Assembly.ISketch = ball([6, 0, 0], 10, detail);
     const mesh: Assembly.IMesh = Assembly.mesh({
-      type: "union", radius: 0, children: [part("left", sketch), part("right", sketch, true)],
+      type: "union", radius: 0, children: [part("left", sketch), part("right", sketch, ACROSS)],
     });
     expect(euler(mesh)).toBe(2);
     const [left, right] = [toBall([6, 0, 0], 10), toBall([-6, 0, 0], 10)];
@@ -243,9 +247,9 @@ describe("AutoMovieGeometryLoftAssembly", () => {
     for (const at of [3, 5, 5.4]) {
       const limb: Assembly.ISketch = ball([at, 9, 1], 5, 0.8);
       const tree: Assembly.INode = {
-        type: "union", radius: 0.5, children: [part("trunk", trunk), part("left", limb), part("right", limb, true)],
+        type: "union", radius: 0.5, children: [part("trunk", trunk), part("left", limb), part("right", limb, ACROSS)],
       };
-      const mesh: Assembly.IMesh = Assembly.mesh(tree, true);
+      const mesh: Assembly.IMesh = Assembly.mesh(tree, MIDDLE);
       const { positions: p, normals: n, charts: c, owners, parts } = mesh;
       const half: number = p.length / 6;
       for (let v = 0; v < half; ++v) {
@@ -271,6 +275,70 @@ describe("AutoMovieGeometryLoftAssembly", () => {
         const [low, next] = reads(...of);
         return next! - low! >= 0.5 && Math.abs(of[0]) > 0.04 * 1.2;
       }).vertex).toBeLessThanOrEqual(0.8 / 100);
+    }
+  }, SLOW);
+
+  it("stands one part at five places of a star and shapes every arm alike", () => {
+    // Five balls round the axis through (3, 1, -2), whose neighbours cross like two balls beside each other.
+    const [hub, far, detail]: [AutoMovieVector3Tuple, number, number] = [[3, 1, -2], 10, detailOf(10, 0.2)];
+    const places: Assembly.IPlace[] = Assembly.turns({ point: hub, direction: [0, 4, 0] }, 5);
+    const sketch: Assembly.ISketch = ball([hub[0] + far, hub[1], hub[2]], 10, detail);
+    const mesh: Assembly.IMesh = Assembly.mesh({ type: "union", radius: 0, children: [part("arm", sketch, ...places)] });
+    expect(mesh.parts).toEqual(Array.from({ length: 5 }, () => "arm"));
+    // The five balls all hold the hub, so together they are one body without a hole.
+    expect(euler(mesh)).toBe(2);
+    const middles: AutoMovieVector3Tuple[] = Array.from({ length: 5 }, (_, k) =>
+      [hub[0] + far * Math.cos(2 * Math.PI * k / 5), hub[1], hub[2] - far * Math.sin(2 * Math.PI * k / 5)]);
+    const reads = (...at: AutoMovieVector3Tuple): number[] => middles.map((middle) => toBall(middle, 10)(...at));
+    // Two balls beside each other stand 20 sin 36 degrees apart.
+    const { ridge, clear } = crossed(2 * far * Math.sin(Math.PI / 5), detail);
+    const field = (...at: AutoMovieVector3Tuple): number => Math.min(...reads(...at));
+    const lone = (...at: AutoMovieVector3Tuple): boolean => {
+      const [low, next] = reads(...at).sort((a, b) => a - b);
+      return clear(low!, next!);
+    };
+    expect(farthest(mesh, field, lone).vertex).toBeLessThanOrEqual(missBall(10, detail));
+    expect(farthest(mesh, field, lone).face).toBeLessThanOrEqual(0.2 + ridge);
+    // Every place owns the vertices on its own ball, and its sketches count from its own side.
+    const owned: number[] = [0, 0, 0, 0, 0];
+    mesh.owners.forEach((owner, v) => {
+      const at: AutoMovieVector3Tuple = [mesh.positions[3 * v]!, mesh.positions[3 * v + 1]!, mesh.positions[3 * v + 2]!];
+      if (!lone(...at)) return;
+      expect(owner).toBe(reads(...at).indexOf(field(...at)));
+      owned[owner]!++;
+    });
+    expect(Math.min(...owned)).toBeGreaterThan(0);
+  }, SLOW);
+
+  it("reflects a part and a whole body across a plane anywhere", () => {
+    const detail: number = detailOf(10, 0.2);
+    const level: Assembly.IPlane = { point: [5, -7, 2], normal: [0, 0, 3] };
+    const sketch: Assembly.ISketch = ball([1, 3, 8], 10, detail);
+    const tree: Assembly.INode = {
+      type: "union", radius: 0, children: [part("front", sketch), part("back", sketch, Assembly.reflection(level))],
+    };
+    const [front, back] = [toBall([1, 3, 8], 10), toBall([1, 3, -4], 10)];
+    const { ridge, clear } = crossed(12, detail);
+    const field = (...at: AutoMovieVector3Tuple): number => Math.min(front(...at), back(...at));
+    const lone = (...at: AutoMovieVector3Tuple): boolean => clear(front(...at), back(...at));
+    for (const mesh of [Assembly.mesh(tree), Assembly.mesh(tree, level)]) {
+      expect(euler(mesh)).toBe(2);
+      expect(volume(mesh)).toBeGreaterThan(0);
+      expect(farthest(mesh, field, lone).vertex).toBeLessThanOrEqual(missBall(10, detail));
+      expect(farthest(mesh, field, lone).face).toBeLessThanOrEqual(0.2 + ridge);
+      mesh.owners.forEach((owner, v) => {
+        const at: AutoMovieVector3Tuple = [mesh.positions[3 * v]!, mesh.positions[3 * v + 1]!, mesh.positions[3 * v + 2]!];
+        if (lone(...at)) expect(mesh.parts[owner]).toBe(at[2] > 2 ? "front" : "back");
+      });
+    }
+    // Meshed as one half, the other half is its reflection up to the rounding of the way to the plane and back.
+    const { positions: p, normals: n } = Assembly.mesh(tree, level);
+    const half: number = p.length / 2;
+    for (let i = 0; i < half; i += 3) {
+      expect(Math.abs(p[half + i]! - p[i]!)).toBeLessThanOrEqual(1e-12);
+      expect(Math.abs(p[half + i + 1]! - p[i + 1]!)).toBeLessThanOrEqual(1e-12);
+      expect(Math.abs(p[half + i + 2]! + p[i + 2]! - 4)).toBeLessThanOrEqual(1e-12);
+      expect(Math.abs(n[half + i + 2]! + n[i + 2]!)).toBeLessThanOrEqual(1e-12);
     }
   }, SLOW);
 

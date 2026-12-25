@@ -14,7 +14,7 @@ const NEAR: number = 4 * FINE;
 /** A small tube. Only the size of its cells counts here. */
 function part(name: string, detail: number): ILoftComposition.IPart {
   const ring = (y: number): AutoMovieVector3Tuple[] => Array.from({ length: 12 }, (_, i) => [3 * Math.cos(Math.PI * i / 6), y, 3 * Math.sin(Math.PI * i / 6)]);
-  return { type: "part", name, mirrored: false, root: 0, solid: prepareLoftSolid({ detail, rows: [ring(0), ring(3), ring(6)], start: [0, -1, 0], end: [0, 7, 0] }) };
+  return { type: "part", name, frame: null, root: 0, solid: prepareLoftSolid({ detail, rows: [ring(0), ring(3), ring(6)], start: [0, -1, 0], end: [0, 7, 0] }) };
 }
 const [COARSE, SLIM] = [part("coarse", 2), part("fine", FINE)];
 

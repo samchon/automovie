@@ -1,10 +1,15 @@
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { ILoftComposition } from "./ILoftComposition";
+import type { ILoftFrame } from "./ILoftFrame";
 import type { ILoftSolid } from "./ILoftSolid";
 import type { ILoftSolidReading } from "./ILoftSolidReading";
+import { enterLoftFrame } from "./enterLoftFrame";
+import { isSameLoftFrame } from "./isSameLoftFrame";
+import { leaveLoftFrame } from "./leaveLoftFrame";
 import { measureLoftFold } from "./measureLoftFold";
 import { readLoftComposition } from "./readLoftComposition";
 import { readLoftSolid } from "./readLoftSolid";
+import { reflectLoftFrame } from "./reflectLoftFrame";
 
 /** Surfaces closer than half a cell of the finer part are one skin to the mesh that is cut from them. */
 const SAME_SKIN: number = 1 / 2;
@@ -35,11 +40,11 @@ const CROSSING = { from: 0.17, to: 0.34 } as const;
  *
  * What a difference takes away is no part of the body and keeps its share.
  *
+ * @param symmetric The composition is its own reflection across x = 0.
  * @reference [Implicit Blending Revisited](https://webhome.cs.uvic.ca/~blob/publications/ibr.pdf): the reach of a blend from the radius of the small details beside it
  */
-export function shareLoftSkin(tree: ILoftComposition): ILoftComposition {
-  // A part and its reflection stand in the same surroundings.
-  const known: Map<ILoftSolid, ISettled> = new Map();
+export function shareLoftSkin(tree: ILoftComposition, symmetric: boolean = false): ILoftComposition {
+  const known: { part: ILoftComposition.IPart; settled: ISettled }[] = [];
   const share = (
     node: ILoftComposition, radius: number, joins: ReadonlyMap<ILoftComposition.IPart, IJoin>, cutters: readonly ILoftComposition[],
   ): ILoftComposition => {
@@ -53,8 +58,12 @@ export function shareLoftSkin(tree: ILoftComposition): ILoftComposition {
         return share(child, node.radius, inner, node.type === "union" ? cutters : [...cutters, ...node.children.slice(1)]);
       }),
     };
-    const settled: ISettled = known.get(node.solid) ?? settleSkin(node, joins, radius, cutters);
-    known.set(node.solid, settled);
+    // A part and its reflection in a symmetric body stand in the same surroundings.
+    const twin: ILoftFrame | null = symmetric ? reflectLoftFrame(node.frame) : null;
+    const settled: ISettled =
+      known.find(({ part }) => twin && part.solid === node.solid && isSameLoftFrame(part.frame, twin))?.settled
+        ?? settleSkin(node, joins, radius, cutters);
+    known.push({ part: node, settled });
     return { ...node, ...settled };
   };
   return share(tree, 0, new Map(), []);
@@ -89,11 +98,11 @@ function partsOf(
 function settleSkin(
   part: ILoftComposition.IPart, joins: ReadonlyMap<ILoftComposition.IPart, IJoin>, radius: number, cutters: readonly ILoftComposition[],
 ): ISettled {
-  const { solid, mirrored } = part;
+  const { solid, frame } = part;
   const { positions, charts, period } = solid;
   const count: number = positions.length / 3;
   const others: readonly IBeside[] = Array.from({ length: count }, (_, v): IBeside => {
-    const [x, y, z] = [(mirrored ? -1 : 1) * positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!];
+    const [x, y, z] = leaveLoftFrame(frame, positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!);
     const isCut = (by: readonly ILoftComposition[]): boolean => by.some((cut) => (readLoftComposition(cut, x, y, z, 1e-6)?.distance ?? 1) < 0);
     const bare: boolean = isCut(cutters);
     let best: IBeside | null = null;
@@ -102,7 +111,9 @@ function settleSkin(
       const cell: number = Math.min(solid.detail, other.solid.detail);
       // Beyond the round of the join and one cell nothing depends on the distance.
       const limit: number = best ? best.far / best.cell * cell : Math.max(cell, width);
-      const reading: ILoftSolidReading | null = readLoftSolid({ solid: other.solid, root: 0 }, other.mirrored ? -x : x, y, z, limit);
+      const reading: ILoftSolidReading | null = readLoftSolid(
+        { solid: other.solid, root: 0 }, ...enterLoftFrame(other.frame, x, y, z), limit,
+      );
       // Two skins of which one is taken away here have no join.
       if (reading && reading.distance < limit) best = { far: reading.distance, cell, width: bare || isCut(cuts) ? 0 : width };
       else if (!best && limit > open.far) open = { far: limit, cell, width: 0 };

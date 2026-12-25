@@ -4,7 +4,7 @@ import { crossLoftSolid } from "./crossLoftSolid";
 import { sumLoftSolidAngles } from "./sumLoftSolidAngles";
 
 /**
- * Winding number of a part's own solid, before its reflection, at a point. It
+ * Winding number of a part's own solid at a point in its own coordinates. It
  * is above zero inside. A loft that folds over itself keeps one definite inside.
  */
 export function windLoftSolid(

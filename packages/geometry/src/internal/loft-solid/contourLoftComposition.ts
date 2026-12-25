@@ -4,13 +4,18 @@ import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import type { ILoftCell } from "./ILoftCell";
 import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftCrossing } from "./ILoftCrossing";
+import type { ILoftFrame } from "./ILoftFrame";
 import type { ILoftMesh } from "./ILoftMesh";
 import type { ILoftSolidReading } from "./ILoftSolidReading";
+import { enterLoftFrame } from "./enterLoftFrame";
 import { findTurnedLoftFaces } from "./findTurnedLoftFaces";
 import { groupLoftSheets } from "./groupLoftSheets";
+import { isSameLoftFrame } from "./isSameLoftFrame";
+import { leaveLoftFrame } from "./leaveLoftFrame";
 import { pruneLoftComposition } from "./pruneLoftComposition";
 import { readLoftComposition } from "./readLoftComposition";
 import { readLoftSolid } from "./readLoftSolid";
+import { reflectLoftFrame } from "./reflectLoftFrame";
 import { unfoldLoftFaces } from "./unfoldLoftFaces";
 
 /**
@@ -95,9 +100,11 @@ export function contourLoftComposition(
     placed.push(node);
     unit = Math.min(unit, node.solid.detail);
     const b: Float64Array = node.solid.bounds;
-    const [low, high] = node.mirrored ? [-b[3]!, -b[0]!] : [b[0]!, b[3]!];
-    [low, b[1]!, b[2]!].forEach((v, a) => (box[a] = Math.min(box[a]!, v)));
-    [high, b[4]!, b[5]!].forEach((v, a) => (box[a + 3] = Math.max(box[a + 3]!, v)));
+    for (let k = 0; k < 8; ++k)
+      leaveLoftFrame(node.frame, b[k & 1 ? 3 : 0]!, b[k & 2 ? 4 : 1]!, b[k & 4 ? 5 : 2]!).forEach((v, a) => {
+        box[a] = Math.min(box[a]!, v);
+        box[a + 3] = Math.max(box[a + 3]!, v);
+      });
   })(tree);
 
   // Cells are cubes at whole multiples of the finest size.
@@ -562,22 +569,26 @@ export function contourLoftComposition(
     normals,
     faces,
   });
-  for (const { part, reading } of shaped)
-    own(names.indexOf(part.name), reading);
+  // Parts of one name stand at several places, and one solid may stand under several names.
+  const placeOf = ({ name, solid, frame }: ILoftComposition.IPart): number =>
+    placed.findIndex((other) => other.name === name && other.solid === solid && other.frame === frame);
+  for (const { part, reading } of shaped) own(placeOf(part), reading);
   // A reflected vertex lies at the same place of the reflected part. A part
   // that is its own reflection has another place there.
+  const twins: number[] = symmetric
+    ? placed.map(({ solid, frame }) => {
+        const across: ILoftFrame = reflectLoftFrame(frame);
+        return placed.findIndex((other) => other.solid === solid && isSameLoftFrame(other.frame, across));
+      })
+    : [];
   for (let id = count; id < total; ++id) {
     const { part, reading } = shaped[id - count]!;
-    const twin: number = placed.findIndex(
-      ({ solid, mirrored }) => solid === part.solid && mirrored !== part.mirrored,
-    );
+    const owner: number = placeOf(part);
+    const twin: number = twins[owner]!;
     if (twin >= 0) own(twin, reading);
     else {
-      const owner: number = names.indexOf(part.name);
-      own(
-        owner,
-        readLoftSolid(placed[owner]!, positions[3 * id]!, positions[3 * id + 1]!, positions[3 * id + 2]!)!,
-      );
+      const at: [number, number, number] = [positions[3 * id]!, positions[3 * id + 1]!, positions[3 * id + 2]!];
+      own(owner, readLoftSolid(placed[owner]!, ...enterLoftFrame(part.frame, ...at))!);
     }
   }
 

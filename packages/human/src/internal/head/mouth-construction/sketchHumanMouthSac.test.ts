@@ -22,7 +22,7 @@ for (const scale of [0.8, 1, 1.15])
     }
 
     const { positions, indices } =
-      AutoMovieGeometryLoftAssembly.mesh({ type: "part", name: "sac", sketch, mirrored: false });
+      AutoMovieGeometryLoftAssembly.mesh({ type: "part", name: "sac", sketch });
     // A point lies inside when a line forward from it leaves the closed mesh once more than it enters.
     const inside = (x: number, y: number, z: number): boolean => {
       let crossings: number = 0;

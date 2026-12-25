@@ -6,6 +6,10 @@ import type { IHumanSkinSketch } from "./IHumanSkinSketch";
 import type { IHumanSurface } from "./IHumanSurface";
 import { keepOuterSkin } from "./keepOuterSkin";
 
+/** The plane between left and right, and the place of a left part on the right side. */
+const MIDDLE: AutoMovieGeometryLoftAssembly.IPlane = { point: [0, 0, 0], normal: [1, 0, 0] };
+const RIGHT: AutoMovieGeometryLoftAssembly.IPlace = AutoMovieGeometryLoftAssembly.reflection(MIDDLE);
+
 /**
  * Build the skin of one person: loft every part through its sketches, join and
  * cut the parts, and mesh the result once. The notes name each part that the
@@ -49,7 +53,7 @@ export function buildHumanSurface(
         type: "part",
         name: mirrored ? right(node) : node,
         sketch: find(own),
-        mirrored,
+        places: mirrored ? [RIGHT] : [],
       };
     }
     const radius: number = widthOf(node.radius);
@@ -65,7 +69,7 @@ export function buildHumanSurface(
   const tree: AutoMovieGeometryLoftAssembly.INode = compose(assembly, false);
   const { turned, ...mesh }: AutoMovieGeometryLoftAssembly.IMesh = AutoMovieGeometryLoftAssembly.mesh(
     tree,
-    ![...used].some((name) => name.endsWith(".right")),
+    [...used].some((name) => name.endsWith(".right")) ? undefined : MIDDLE,
   );
   const notes: IAutoMovieConstructionDiagnostic[] = Object.keys(sketches).filter((
     name,

@@ -2,6 +2,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { assert, describe, expect, it } from "vitest";
 
 import type { ILoftComposition } from "./ILoftComposition";
+import type { ILoftFrame } from "./ILoftFrame";
 import type { ILoftSolid } from "./ILoftSolid";
 import { boundLoftSolid } from "./boundLoftSolid";
 import { prepareLoftSolid } from "./prepareLoftSolid";
@@ -25,8 +26,11 @@ function ball([x, y, z]: AutoMovieVector3Tuple, radius: number, detail: number):
   });
 }
 
-const part = (name: string, solid: ILoftSolid, mirrored: boolean = false): ILoftComposition.IPart =>
-  ({ type: "part", name, solid, mirrored, root: 0 });
+/** The place of a part that is reflected across x = 0. */
+const REFLECTED: ILoftFrame = { axes: [[-1, 0, 0], [0, 1, 0], [0, 0, 1]], origin: [0, 0, 0] };
+
+const part = (name: string, solid: ILoftSolid, frame: ILoftFrame | null = null): ILoftComposition.IPart =>
+  ({ type: "part", name, solid, frame, root: 0 });
 
 /** Rounding of a distance that is read from coordinates below 32 by fewer than 64 operations. */
 const ROUNDING: number = 64 * 32 * Number.EPSILON / 2;
@@ -38,7 +42,7 @@ const figure = (): ILoftComposition => {
     type: "difference", radius: 0.4, children: [
       {
         type: "union", radius: 1.2,
-        children: [part("trunk", trunk), part("trunk.right", trunk, true), part("limb", limb), part("limb.right", limb, true)],
+        children: [part("trunk", trunk), part("trunk.right", trunk, REFLECTED), part("limb", limb), part("limb.right", limb, REFLECTED)],
       },
       part("cut", cut),
     ],

@@ -4,6 +4,7 @@ import { test } from "vitest";
 
 import { createSignedMeshQuery } from "../mesh-signed-query/createSignedMeshQuery";
 import type { ILoftComposition } from "./ILoftComposition";
+import type { ILoftFrame } from "./ILoftFrame";
 import type { ILoftMesh } from "./ILoftMesh";
 import type { ILoftSolid } from "./ILoftSolid";
 import { contourLoftComposition } from "./contourLoftComposition";
@@ -26,15 +27,18 @@ function ball(x: number, detail: number = 1.5): ILoftSolid {
   });
 }
 
-const part = (name: string, solid: ILoftSolid, mirrored: boolean = false): ILoftComposition.IPart =>
-  ({ type: "part", name, solid, mirrored, root: 0 });
+/** The place of a part that is reflected across x = 0. */
+const REFLECTED: ILoftFrame = { axes: [[-1, 0, 0], [0, 1, 0], [0, 0, 1]], origin: [0, 0, 0] };
+
+const part = (name: string, solid: ILoftSolid, frame: ILoftFrame | null = null): ILoftComposition.IPart =>
+  ({ type: "part", name, solid, frame, root: 0 });
 
 test("a symmetric composition keeps each half on its own side of the plane, however narrow its crease", () => {
   // The balls meet in a circle of the radius sqrt(100 - x * x), from 6 down to 2.
   for (const x of [8, 9, 9.5, 9.8]) {
     const solid: ILoftSolid = ball(x);
     const mesh: ILoftMesh = contourLoftComposition({
-      type: "union", radius: 0.2, children: [part("ball", solid), part("ball.right", solid, true)],
+      type: "union", radius: 0.2, children: [part("ball", solid), part("ball.right", solid, REFLECTED)],
     }, true);
     const half: number = mesh.positions.length / 2;
     for (let i = 0; i < half; i += 3) {

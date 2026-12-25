@@ -1,3 +1,4 @@
+import type { ILoftFrame } from "./ILoftFrame";
 import type { ILoftSolid } from "./ILoftSolid";
 import type { ILoftSolidReading } from "./ILoftSolidReading";
 
@@ -13,15 +14,15 @@ export namespace ILoftComposition {
     readonly folds?: Float64Array;
     readonly name: string;
     readonly solid: ILoftSolid;
-    /** Reflect the part across the plane x = 0. */
-    readonly mirrored: boolean;
+    /** Place at which the part stands. Null means as it is drawn. */
+    readonly frame: ILoftFrame | null;
     /**
      * Node of the solid's hierarchy that holds every triangle in reach. The
      * whole solid has the root, zero. Null means that the part fills the place.
      */
     readonly root: number | null;
     /**
-     * Middle of the place, before the part's reflection, and the winding number
+     * Middle of the place, in the part's own coordinates, and the winding number
      * there. A part that belongs to no place yet has none.
      */
     readonly middle?: { readonly x: number; readonly y: number; readonly z: number; readonly turns: number };

@@ -146,7 +146,7 @@ const ROOT: number = 0.9;
 function part(
   name: string, sketch: AutoMovieGeometryLoftAssembly.ISketch,
 ): AutoMovieGeometryLoftAssembly.INode {
-  return { type: "part", name, sketch, mirrored: false };
+  return { type: "part", name, sketch };
 }
 
 /** Places round a cutter: across it and up. Derived: 0.7 is the sine of 45 degrees, rounded. */

@@ -82,7 +82,6 @@ function loft(
       type: "part",
       name: carried.name,
       sketch,
-      mirrored: false,
     }),
     false,
   );

@@ -11,7 +11,7 @@ const least: Float64Array = new Float64Array(128);
 const shared: Float64Array = new Float64Array(3);
 
 /**
- * Signed distance to a part's own solid, before its reflection. The vertex
+ * Signed distance to a part's own solid, in its own coordinates. The vertex
  * normals of the closest triangle lift it to the curved loft.
  *
  * Null means that the point is outside by at least the limit. Without a limit
