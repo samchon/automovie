@@ -225,13 +225,15 @@ function layOnce(
     }
     return cached;
   };
-  const grouped: readonly (readonly IApproachPlan[])[] = groupPlans(plans, passed);
-  const coordGroups: readonly (readonly IApproachPlan[])[] = grouped.filter((group) =>
-    group.every(({ freedom }) => freedom !== "root"),
-  );
-  const rootGroups: readonly (readonly IApproachPlan[])[] = grouped.filter((group) =>
-    group.some(({ freedom }) => freedom === "root"),
-  );
+  const grouped: readonly (readonly IApproachPlan[])[] = [
+    ...groupPlans(plans, passed),
+  ].sort((a, b) => {
+    const dt: number = a[0]!.start - b[0]!.start;
+    if (dt !== 0) return dt;
+    const aHasRoot: number = a.some(({ freedom }) => freedom === "root") ? 1 : 0;
+    const bHasRoot: number = b.some(({ freedom }) => freedom === "root") ? 1 : 0;
+    return aHasRoot - bHasRoot;
+  });
   let referencePieces: readonly IAutoMovieResolvedPieces[] = start.pieces;
   const layGroup = (group: readonly IApproachPlan[]): IAutoMovieStagingResult<null> => {
     const first: IApproachPlan = group[0]!;
@@ -497,30 +499,29 @@ function layOnce(
     stated[index] = entry;
     return { success: true, value: null };
   };
-  for (const group of coordGroups) {
+  let dirtyForRoot: boolean = false;
+  for (const group of grouped) {
+    const first: IApproachPlan = group[0]!;
+    const hasRoot: boolean = group.some(({ freedom }) => freedom === "root");
+    if (
+      dirtyForRoot &&
+      hasRoot &&
+      first.start > schedule.seconds[staging.bodies[first.body]!.from]!
+    ) {
+      const mid: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
+        ...start,
+        stated,
+        led,
+        taken,
+        corrections,
+      });
+      if (!mid.success) return mid;
+      referencePieces = mid.value.pieces;
+      dirtyForRoot = false;
+    }
     const done: IAutoMovieStagingResult<null> = layGroup(group);
     if (!done.success) return done;
-  }
-  const hasLaterRoot: boolean =
-    coordGroups.length > 0 &&
-    rootGroups.some((group) => {
-      const first: IApproachPlan = group[0]!;
-      return first.start > schedule.seconds[staging.bodies[first.body]!.from]!;
-    });
-  if (hasLaterRoot) {
-    const mid: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
-      ...start,
-      stated,
-      led,
-      taken,
-      corrections,
-    });
-    if (!mid.success) return mid;
-    referencePieces = mid.value.pieces;
-  }
-  for (const group of rootGroups) {
-    const done: IAutoMovieStagingResult<null> = layGroup(group);
-    if (!done.success) return done;
+    dirtyForRoot = true;
   }
 
   const played: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
