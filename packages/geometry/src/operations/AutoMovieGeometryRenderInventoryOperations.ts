@@ -9,4 +9,3 @@ export type { MeshStreamName } from "../internal/render-inventory/MeshStreamName
 export { listRepeatedParts } from "../internal/render-inventory/listRepeatedParts";
 export { measureRenderModel } from "../internal/render-inventory/measureRenderModel";
 export { memoizeRenderModelCost } from "../internal/render-inventory/memoizeRenderModelCost";
-export { readTextureFormatBytes } from "../internal/render-inventory/readTextureFormatBytes";

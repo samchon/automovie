@@ -444,7 +444,6 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "listRepeatedParts",
     "measureRenderModel",
     "memoizeRenderModelCost",
-    "readTextureFormatBytes",
   ],
   AutoMovieGeometryRenderMaterialOperations: [
     "prepareRenderMaterialTable",
@@ -469,6 +468,7 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "placeLinks",
     "prepareJointValues",
     "prepareRigFollowing",
+    "prepareRigNumbers",
     "prepareRigPoser",
     "prepareShapeWeights",
     "prepareWholeRig",

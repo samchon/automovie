@@ -44,8 +44,6 @@ export type * from "./IAutoMovieInspectionViewFixed";
 export type * from "./IAutoMovieInspectionViewNamed";
 export type * from "./IAutoMovieLandmarkSet";
 export type * from "./IAutoMovieListInspectionKindsProps";
-export type * from "./IAutoMovieMeasureRenderTextureClosure";
-export type * from "./IAutoMovieMeasureTextureStorage";
 export type * from "./IAutoMoviePlanInspectionTrailTimesProps";
 export type * from "./IAutoMovieResolveInspectionColorsProps";
 export type * from "./IAutoMovieSectionPlane";
