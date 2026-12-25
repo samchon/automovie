@@ -91,9 +91,12 @@ export const HUMAN_JOINT_TABLE: ReadonlyMap<string, IHumanJointRecord> = ((): Re
       }
     }
   });
-  // Motion carriers and optional upper-chest joint that sit outside the anatomical branch list.
+  // Motion carriers, lid helpers and optional upper-chest joint outside the anatomical branch list.
   table.set("upperChest", recordOf("upperChest", "chest", "trunk", null));
-  for (const side of ["left", "right"] as const)
+  for (const side of ["left", "right"] as const) {
     table.set(`${side}Toes`, recordOf(`${side}Toes`, `${side}Foot`, "toe", side));
+    table.set(`${side}UpperLid`, recordOf(`${side}UpperLid`, `${side}Eye`, "cranium", side));
+    table.set(`${side}LowerLid`, recordOf(`${side}LowerLid`, `${side}Eye`, "cranium", side));
+  }
   return table;
 })();

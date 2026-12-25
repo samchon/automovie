@@ -38,5 +38,7 @@ describe("HUMAN_JOINT_TABLE", (): void => {
     assert.equal(HUMAN_JOINT_TABLE.get("rightToes")?.mirror, "leftToes");
     assert.equal(HUMAN_JOINT_TABLE.get("leftUpperArm")?.segment, "humerus");
     assert.equal(HUMAN_JOINT_TABLE.get("rightLittleDistal")?.segment, "pinky.distal");
+    assert.equal(HUMAN_JOINT_TABLE.get("leftUpperLid")?.parent, "leftEye");
+    assert.equal(HUMAN_JOINT_TABLE.get("rightLowerLid")?.mirror, "leftLowerLid");
   });
 });

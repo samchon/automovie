@@ -39,6 +39,7 @@ import { DEFAULT_HUMANOID_FOLLOWS } from "../humanoid-rom/DEFAULT_HUMANOID_FOLLO
 import { humanJointLimits } from "../humanoid-rom/humanJointLimits";
 import { settleHumanFollows } from "../humanoid-rom/settleHumanFollows";
 import { HUMAN_SKIN_ACCURACY } from "../skin-rig/HUMAN_SKIN_ACCURACY";
+import { HUMAN_FOOT_SITES } from "./HUMAN_FOOT_SITES";
 import { HUMAN_MEASURES } from "./HUMAN_MEASURES";
 import type { IHumanFaceMarks } from "./IHumanFaceMarks";
 import type { IHumanHumanoid } from "./IHumanHumanoid";
@@ -744,14 +745,9 @@ export function installHumanModel(
               const member = find(context, source);
               if (!member)
                 return unavailable("site", "a registered Human");
-              const foot = /(Foot|Toes)$/.test(bone);
-              const side = demand.site.endsWith("Left") ? "left" : "right";
-              const surface: Surface | null = foot ? null : materialSiteInput(demand.site, []);
-              const names: readonly string[] = surface?.names ??
-                [side + "Foot", side + "HalluxDistal", ...(/^(instep|footTop)/.test(demand.site)
-                  ? ["Subtalar", "Midfoot", "HalluxProximal", "Toe2Proximal", "Toe3Proximal", "Toe4Proximal", "Toe5Proximal"]
-                    .map((name) => side + name)
-                  : demand.site.startsWith("toe") ? [side + "HalluxProximal"] : [])];
+              const footSpec = HUMAN_FOOT_SITES[demand.site];
+              const surface: Surface | null = footSpec ? null : materialSiteInput(demand.site, []);
+              const names: readonly string[] = surface?.names ?? footSpec!.joints;
               const rows = member.child("observations");
               const observations: IAutoMovieHumanInput.IObservation[] = [];
               if (member.child("bones")) {

@@ -10,6 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
 import { CHEST_SHARE } from "./CHEST_SHARE";
 import { HAND_DIGIT } from "./HAND_DIGIT";
 import type { IFootAxes } from "./IFootAxes";
@@ -896,9 +897,7 @@ export function resolveRingModules(
     // not interpenetrate in upright stance or narrow-stance walking without
     // disabling genuine thigh-crossing collision checks.
     const oppositeThigh: Bone | undefined = upperLeg
-      ? named.get(
-          bone.bone.startsWith("left") ? "rightUpperLeg" : "leftUpperLeg",
-        )
+      ? named.get(HUMAN_JOINT_TABLE.get(bone.bone)?.mirror ?? "")
       : undefined;
     const halfHipSpan: number | undefined =
       oppositeThigh === undefined

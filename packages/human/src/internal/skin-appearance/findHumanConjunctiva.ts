@@ -1,5 +1,6 @@
 import type { IAutoMovieResolvedBone } from "@automovie/interface";
 
+import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
 import { HUMAN_EYE_POCKET_OWNERS } from "../skin-rig/HUMAN_EYE_POCKET_OWNERS";
 import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
 
@@ -26,7 +27,7 @@ export function findHumanConjunctiva(
 ): Uint8Array {
   const wall: Uint8Array = new Uint8Array(corners.length / 3);
   const eyes: IAutoMovieResolvedBone["worldPosition"][] = skin.restBones
-    .filter(({ bone }: IAutoMovieResolvedBone): boolean => bone === "leftEye" || bone === "rightEye")
+    .filter(({ bone }: IAutoMovieResolvedBone): boolean => HUMAN_JOINT_TABLE.get(bone)?.part === "Eye")
     .map(({ worldPosition }: IAutoMovieResolvedBone): IAutoMovieResolvedBone["worldPosition"] => worldPosition);
   const pocket: Uint8Array = Uint8Array.from(
     skin.owners, (name: string): number => Number(HUMAN_EYE_POCKET_OWNERS.has(name)),

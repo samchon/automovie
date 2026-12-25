@@ -22,6 +22,7 @@ import { readHumanJointStrength } from "../joint/read-human-joint-strength/readH
 import { readHumanLegStrength } from "../joint/read-human-joint-strength/readHumanLegStrength";
 import type { IFigureGirdle } from "./IFigureGirdle";
 import type { IHumanFigure } from "./IHumanFigure";
+import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
 import { armBall } from "./armBall";
 import { clinicalAxes } from "./clinicalAxes";
 import { clinicalDirection } from "./clinicalDirection";
@@ -58,8 +59,9 @@ export function figureJoints(
       const limits: IHumanJointLimits | undefined = ranges[bone];
       if (limits === undefined)
         throw new Error(`The table of ranges has no row for ${bone}.`);
-      if (bone === "leftUpperArm" || bone === "rightUpperArm") {
-        const side = bone === "leftUpperArm" ? "left" : "right";
+      const jointRecord = HUMAN_JOINT_TABLE.get(bone);
+      if (jointRecord?.part === "UpperArm" && jointRecord.side !== null) {
+        const side: "left" | "right" = jointRecord.side;
         const girdle: IFigureGirdle | null = girdles.find(({ carries }) => carries === bone) ?? null;
         return [
           ...(girdle ? [girdle.joint] : []),

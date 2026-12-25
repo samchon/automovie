@@ -15,6 +15,8 @@ import type {
 } from "@automovie/interface";
 
 import { resolveRingModules } from "../ring-modules/resolveRingModules";
+import { HUMAN_FOOT_SITES } from "./HUMAN_FOOT_SITES";
+import type { HumanFootSiteSpec } from "./HumanFootSiteSpec";
 import { humanFinding } from "./humanFinding";
 import { humanObservationFrame } from "./humanObservationFrame";
 import { humanPolygonMesh } from "./humanPolygonMesh";
@@ -28,7 +30,22 @@ export function humanFootSite(
   input: IFootSite,
 ): IAutoMovieResult<Frame, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
   const { site, observations } = input;
-  const side = site.endsWith("Left") ? "left" : "right";
+  const spec: HumanFootSiteSpec | undefined = HUMAN_FOOT_SITES[site];
+  if (!spec)
+    return {
+      success: false,
+      value: null,
+      errors: [
+        humanFinding(
+          "human.site",
+          "unsupported",
+          ["observations"],
+          `a measured T surface for ${site}`,
+          "Unknown plantar site.",
+        ),
+      ],
+    };
+  const { side, bone: carrierBone, kind }: HumanFootSiteSpec = spec;
   function read(joint: AutoMovieHumanJointName) {
     const rows = observations.filter(
       (row) => row.posture === "T" && row.joint === joint,
@@ -53,11 +70,11 @@ export function humanFootSite(
     if (length <= 0 || length === Infinity)
       throw new Error("The heel and hallux must define a horizontal axis.");
     const forward: Point = V.scale(axis, 1 / length);
-    const instep: boolean = /^(instep|footTop)/.test(site);
+    const instep: boolean = kind === "instep";
     const normal: Point = { x: 0, y: instep ? 1 : -1, z: 0 };
     const ankle: Point = foot.frame.point(foot.item.center);
     let point: Point;
-    const toe: boolean = site.startsWith("toe");
+    const toe: boolean = kind === "toe";
     if (instep) {
       const subtalar = read(`${side}Subtalar`);
       const midfoot = read(`${side}Midfoot`);
@@ -146,11 +163,11 @@ export function humanFootSite(
       point = V.subtract(bottom, origin);
     } else {
       let station: Point;
-      if (site.startsWith("heel")) {
+      if (kind === "heel") {
         if (!positive(survey.heelBreadth))
           throw new Error("Missing heel breadth.");
         station = foot.frame.point(survey.heelMiddle);
-      } else if (site.startsWith("ball")) {
+      } else if (kind === "ball") {
         if (!positive(survey.ballBreadth))
           throw new Error("Missing metatarsal breadth.");
         station = foot.frame.point(survey.ballMiddle);
@@ -158,11 +175,11 @@ export function humanFootSite(
         if (!(offset > 0 &&
           offset < length))
           throw new Error("Ball outside the measured sole.");
-      } else if (site.startsWith("sole")) {
+      } else {
         if (!positive(survey.heelBreadth))
           throw new Error("Missing heel breadth.");
         station = V.prepareLerp(foot.frame.point(survey.heelMiddle), tip)(0.5);
-      } else throw new Error("Unknown plantar site.");
+      }
       point = V.subtract({ ...station, y: heel.y }, ankle);
     }
     // Detects arithmetic overflow in local foot frame coordinates.
@@ -171,7 +188,7 @@ export function humanFootSite(
     return {
       success: true,
       value: {
-        bone: toe ? `${side}Toes` : `${side}Foot`,
+        bone: carrierBone,
         point,
         normal,
         forward,

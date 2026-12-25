@@ -7,6 +7,7 @@ import type {
   IAutoMovieMesh,
 } from "@automovie/interface";
 
+import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
 import type { IHumanSkinPigmentChange } from "../skin-marks/IHumanSkinPigmentChange";
 import { HUMAN_FACE_GLOSS } from "./HUMAN_FACE_GLOSS";
 import { HUMAN_MOUTH_MATERIALS } from "./HUMAN_MOUTH_MATERIALS";
@@ -173,7 +174,7 @@ export function prepareHumanSkinAppearance(
       eyes = skin.eyeMeshes.map((
         eye: IAutoMovieHumanPreparedSkinEye,
       ): IHumanIrisPaint => {
-        const side: "left" | "right" = eye.bone === "leftEye" ? "left" : "right";
+        const side: "left" | "right" = HUMAN_JOINT_TABLE.get(eye.bone)?.side ?? "right";
         return { name: eye.name, factors: paintHumanIris(eye.mesh.positions, looks[side], globe?.[side]) };
       });
       irises = drawn;

@@ -23,6 +23,7 @@ import type {
 import type { IHumanAppearanceFinding } from "../appearance-model/IHumanAppearanceFinding";
 import type { IHumanEyeGlobeSource } from "../head/eye-globe/IHumanEyeGlobeSource";
 import { resolveHumanEyeGlobe } from "../head/eye-globe/resolveHumanEyeGlobe";
+import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
 import type { IHumanSkinUnwrap } from "../skin-charts/IHumanSkinUnwrap";
 import { rasterizeHumanSkinTexels } from "../skin-charts/rasterizeHumanSkinTexels";
 import { splitHumanSkinMesh } from "../skin-charts/splitHumanSkinMesh";
@@ -277,7 +278,7 @@ export function prepareHumanTexturedSkin(
               (entry: IAutoMovieHumanPreparedSkinEye): boolean => entry.name === part.id,
             );
         if (eye === undefined) return part;
-        const left: boolean = eye.bone === "leftEye";
+        const left: boolean = HUMAN_JOINT_TABLE.get(eye.bone)?.side === "left";
         return {
           ...part,
           material: left ? irises.at(-1)!.id : irises[0]!.id,
