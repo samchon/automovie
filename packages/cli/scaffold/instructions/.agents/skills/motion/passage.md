@@ -21,7 +21,7 @@ Through a handover, something must hold the object at every moment. Two hands th
 
 ## Compose the passage
 
-<!-- @reference Production starter src/examples and its test in the CLI package. Installed staging and act declarations. AutoMovieMotionTouch, AutoMovieMotionSocial, AutoMovieMotionPassage and AutoMovieMotionPosture. -->
+<!-- @reference Production starter src/examples and its test in the CLI package. Installed staging and act declarations. AutoMovieMotionTouch, AutoMovieMotionGrappling, AutoMovieMotionPassage and AutoMovieMotionPosture. -->
 
 `src/examples/` holds complete beats, each a staging: the people and things, and the acts between them. Copy the nearest one, with the helpers it imports, into its scene under the [source layout](../development/source-layout.md#scenes-and-films). Delete the folder before delivery if nothing imports it.
 

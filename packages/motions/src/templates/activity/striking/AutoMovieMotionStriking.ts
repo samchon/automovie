@@ -56,7 +56,7 @@ export namespace AutoMovieMotionStriking {
     return act(props, (given) => delivered(props.location, given));
   }
 
-  /** A body that is ready to fight. */
+  /** A body that is on guard. */
   export interface IGuard extends IAutoMovieMotionStart {
     /**
      * How the body goes from the begin on, as for a blow: feet that are set one after the other, or
@@ -66,7 +66,9 @@ export namespace AutoMovieMotionStriking {
 
     /**
      * What is held up, such as two fists, the hilt and the point of a blade, a shield or the horns.
-     * Each is counted from the begin and follows its target until the act ends.
+     * Each is counted from the begin and follows its target until the act ends. A body that guards
+     * something has its root here, and its target is of the type `between`: the opponent and what is
+     * guarded, with weights that say how near to each.
      *
      * @minItems 1
      */
@@ -94,6 +96,11 @@ export namespace AutoMovieMotionStriking {
    * The guard of a boxer, a middle, high or hanging guard of a blade, and steps with raised
    * hands are other places and other beats. A held thing is in its grips by a statement of the
    * author.
+   *
+   * A defender on a court who stays between an attacker and the basket, a goalkeeper who shifts
+   * between the ball and the goal, and a dog that keeps a sheep from a gate are this act too, with a
+   * hand toward the ball as a further place. They follow without delay. One who reacts late has a law
+   * of the type `lag` laid over the joints with `AutoMovieMotionPosture.layOver`.
    *
    * @returns The act with the moments `begin`, `arrival` and `end`. A guard to the end of the
    *   staging has no `end`. A beat `set` of `goes` comes at `goes/set`.

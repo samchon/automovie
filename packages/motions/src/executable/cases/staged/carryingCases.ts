@@ -17,6 +17,8 @@ import { placeModel } from "../../../internal/test/staging/placeModel";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import { AutoMovieMotionCarrying } from "../../../templates/interaction/carrying/AutoMovieMotionCarrying";
+import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappling/AutoMovieMotionGrappling";
+import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
 import { AutoMovieMotionPropActs } from "../../../templates/interaction/handling/AutoMovieMotionPropActs";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
@@ -88,14 +90,19 @@ const TRAY: ILoad = {
   grip: (side) => gripOf({ side, on: onPart("load", `${side}Grip`), at: ORIGIN, out: AXES.up, fingers: AXES.left, before: { y: 0.006, z: 0.04 } }),
 };
 
-/** Both hands take the load off the table: the act `lifts`. */
-function lifts({ grip }: ILoad, { lead = "right", to = HELD, holds = null }: { readonly lead?: AutoMovieBodySide; readonly to?: IAutoMovieVector3; readonly holds?: IAutoMovieInstantReference | null } = {}): IAutoMovieStagingGroup {
+/** Both hands take the load off the table: the act `lifts` of the one that leads, and `holds too` of the other one, which goes home where they let go. */
+function lifts({ grip }: ILoad, { lead = "right", to = HELD, holds = null }: { readonly lead?: AutoMovieBodySide; readonly to?: IAutoMovieVector3; readonly holds?: IAutoMovieInstantReference | null } = {}): readonly IAutoMovieStagingGroup[] {
   const [first, other] = [lead, otherOf(lead)];
-  return AutoMovieMotionCarrying.lift({
-    id: "lifts", location: here(), from: BEGIN, support: { a: tableAt.spot(), b: facing(onPart("load")), clear: 0.05 },
-    grip: grip(first), closes: graspOf({ side: first, on: "load" }), others: [{ grip: grip(other), closes: graspOf({ side: other, on: "load" }) }],
-    arrives: 0.5, loads: 0.2, holds, carry: comesTo(onPart("load"), worldAt(to), 0.6), stays: 0, stance: UNSTATED,
-  });
+  return [
+    AutoMovieMotionHandling.pickUp({
+      id: "lifts", location: here(), from: BEGIN, support: { a: tableAt.spot(), b: facing(onPart("load")), clear: 0.05 }, grip: grip(first), closes: graspOf({ side: first, on: "load" }),
+      arrives: 0.5, loads: 0.2, holds, carry: comesTo(onPart("load"), worldAt(to), 0.6), stays: 0, stance: UNSTATED,
+    }),
+    AutoMovieMotionGrappling.hold({
+      id: "holds too", location: here(), from: BEGIN, holds: [{ grip: grip(other), closes: graspOf({ side: other, on: "load" }) }], arrives: at("lifts/contact"), loads: at("lifts/lifts"), lasts: holds, stance: UNSTATED,
+      returns: holds === null ? [] : [goesHome({ side: other, arrives: 0.6 })],
+    }),
+  ];
 }
 
 function loaded(name: string, load: ILoad, shown: Pick<companyCase.ICompany, "seconds" | "persons" | "does">): IStagedCase {
@@ -108,7 +115,7 @@ function carried(name: string, load: ILoad): IStagedCase {
   return loaded(name, load, {
     seconds: 1.7 + gaitOf.lasts(gait) + 0.4, persons: [{ id: "a", moves: true }],
     does: () => [
-      standsUntil("a", at("walks/begin")), lifts(load),
+      standsUntil("a", at("walks/begin")), ...lifts(load),
       AutoMovieMotionCarrying.carry({
         id: "walks", location: here(), from: at("lifts/end"), grips: [], steps: gaitOf(gait), arrival: null,
         keeps: comesTo(onPart("load"), shifted(onPart("a"), { y: 0.05, z: 0.42 }), 0.4),
@@ -119,7 +126,7 @@ function carried(name: string, load: ILoad): IStagedCase {
 }
 
 function raised(): IStagedCase {
-  return loaded("carry-lift-two-hand", CARTON, { seconds: 2, does: () => [lifts(CARTON, { to: { ...HELD, y: 1.2 } })] });
+  return loaded("carry-lift-two-hand", CARTON, { seconds: 2, does: () => lifts(CARTON, { to: { ...HELD, y: 1.2 } }) });
 }
 
 /** The load is lifted and put back a little to the left. The hand that leads takes hold first and leaves first. */
@@ -127,10 +134,10 @@ function lowered(lead: AutoMovieBodySide): IStagedCase {
   return loaded(`carry-set-down-two-hand${lead === "right" ? "" : "-left-lead"}`, CARTON, {
     seconds: 3.6,
     does: () => [
-      lifts(CARTON, { lead, holds: at("sets/leaves") }),
-      AutoMovieMotionCarrying.setDown({
+      ...lifts(CARTON, { lead, holds: at("sets/leaves") }),
+      AutoMovieMotionHandling.putDown({
         id: "sets", location: here(), from: at("lifts/end"), grip: null, place: { a: tableAt.spot({ x: 0.05 }), b: facing(onPart("load")), clear: 0.04 }, arrives: 0.7, releases: 0.2, opens: null,
-        returns: goesHome({ side: lead }), stays: null, others: [{ grip: null, opens: null, returns: goesHome({ side: otherOf(lead), arrives: 0.6 }) }], stance: UNSTATED,
+        returns: goesHome({ side: lead }), stays: null, stance: UNSTATED,
       }),
     ],
   });
@@ -162,7 +169,7 @@ function turned(): IStagedCase {
   return loaded("carry-turn-in-place", CARTON, {
     seconds: 4.2, persons: [{ id: "a", moves: true }],
     does: () => [
-      standsUntil("a", at("turns/begin")), lifts(CARTON, { to: { ...HELD, z: 0.4 } }),
+      standsUntil("a", at("turns/begin")), ...lifts(CARTON, { to: { ...HELD, z: 0.4 } }),
       AutoMovieMotionCarrying.turn({
         id: "turns", location: here(), from: at("lifts/end"), grips: [], arrives: 2, balanced: ["a", "load"],
         faces: { frame: onPart("a"), in: held(onPart("a"), STAGE_START), facing: 90, spread: { distance: 0.05, angle: 5 } },
@@ -187,8 +194,8 @@ function hangs(walks: boolean): IStagedCase {
     things: () => sides.map((side) => placeModel({ declaration: AutoMovieArchetypeKettlebell.create({ location: here(), id: `${side} bell`, diameter: 0.21, window: 0.12 }, 1), at: place(side), facing: 90 })),
     does: () => [
       standsUntil("a", at("hangs/begin")),
-      ...sides.map((side) => AutoMovieMotionCarrying.lift({
-        id: `takes ${side}`, location: here(), from: BEGIN, support: { a: tableAt.spot({}, 90, `${side} stand`), b: facing(onPart(`${side} bell`)), clear: 0.04 }, others: [],
+      ...sides.map((side) => AutoMovieMotionHandling.pickUp({
+        id: `takes ${side}`, location: here(), from: BEGIN, support: { a: tableAt.spot({}, 90, `${side} stand`), b: facing(onPart(`${side} bell`)), clear: 0.04 },
         grip: barGrip.join(side, { on: onPart(`${side} bell`, "grip"), radius: 0.0175, turn: side === "right" ? 180 : 0 }), closes: graspOf({ side, on: `${side} bell` }),
         arrives: 0.6, loads: 0.3, holds: null, stays: 0, stance: UNSTATED, carry: { end: onPart(`${side} bell`), target: worldAt({ ...place(side), y: 0.5 }), arrives: 0.4, stance: UNSTATED },
       })),

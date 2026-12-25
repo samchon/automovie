@@ -1,12 +1,9 @@
-import type { IAutoMovieStagingGroup } from "@automovie/interface";
+import type { IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
-import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { act } from "../../../internal/statement/act";
 import { at } from "../../../internal/statement/at";
 import { borne } from "../../../internal/statement/borne";
-import { brought } from "../../../internal/statement/brought";
 import { comes } from "../../../internal/statement/comes";
-import { comesLast } from "../../../internal/statement/comesLast";
 import { follows } from "../../../internal/statement/follows";
 import { gripped } from "../../../internal/statement/gripped";
 import { leading } from "../../../internal/statement/leading";
@@ -19,17 +16,19 @@ import type { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMov
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 
 /**
- * Bodies that take hold of each other and move each other.
+ * Ends that hold a body or a thing together.
  *
  * A hold is a pair of frames of any two bodies, so either of them may be the one that holds,
- * and what it takes may be a limb, a trunk, a garment or hair. A contact of two bodies acts on
- * both: who gives way follows from their masses, from what bears them and from `lead`.
+ * and what it takes may be a limb, a trunk, a garment, hair, a rope or a load. A contact of two
+ * bodies acts on both: who gives way follows from their masses, from what bears them and from
+ * `lead`.
  */
 export namespace AutoMovieMotionGrappling {
-  /** What every act takes that takes hold of a body. */
-  export interface ITakesHold extends IAutoMovieMotionStart {
+  /** Ends that take hold together and let go together. */
+  export interface IHold extends IAutoMovieMotionStart {
     /**
-     * The holds, such as a forearm at a neck and a palm at the back of a head.
+     * The holds of all bodies that take part, such as a forearm at a neck and a palm at the
+     * back of a head. An end that lets go at another time is an act of its own.
      *
      * @minItems 1
      */
@@ -41,131 +40,71 @@ export namespace AutoMovieMotionGrappling {
     /** When the members have closed, counted from there. Seconds hold exactly. */
     readonly loads: AutoMovieMotionWhen;
 
-    /** How the body that takes hold stands when it is there. */
+    /**
+     * How long they hold after that, or the moment at which what goes on meanwhile is over.
+     * `null`, to the end of the staging.
+     */
+    readonly lasts: AutoMovieMotionWhen | null;
+
+    /**
+     * How the bodies stand when the holds are there. An end that stays in `bearings` stays to
+     * the end of the act, so what bears a body that walks meanwhile is stated beside this act.
+     */
     readonly stance: IAutoMovieMotionStance;
 
     /** Where ends go when the holds are over. Empty, further statements or nobody say it. */
     readonly returns: readonly AutoMovieMotionReach.IThrough.IPlace[];
   }
 
-  /** A hold that lasts. */
-  export interface IClinch extends ITakesHold {
-    /** How long it lasts after the members have closed. */
-    readonly lasts: AutoMovieMotionWhen;
-  }
-
   /**
-   * Take hold of a body, keep it for a time and let go.
+   * Take hold, keep it for a time, let go and come back.
    *
-   * A grab, a clinch, a headlock, a restraint and a hand that is held or squeezed are this
-   * act with other holds.
+   * A grab, a clinch, a headlock, a restraint, a held or squeezed hand, a hug and arms round a
+   * shoulder are this act with other holds. How close two bodies are in an embrace is a hold too:
+   * the place of one chest in the axes of the other one.
    *
-   * @returns The act with the moments `begin`, `contact`, `closed`, `leaves` and `end`.
+   * What goes on meanwhile are acts beside this one that begin at `closed`. Where one of them says
+   * when the hold is over, `lasts` names its end:
+   *
+   * - A throw, a takedown, a pull at the hair, help to stand up and a haul over an edge bring frames
+   *   of either body to places with `AutoMovieMotionReach.bring`. An attempt that is denied has no
+   *   such act.
+   * - An escort, a hostage who is led, a supported walk and a walk hand in hand have
+   *   `AutoMovieMotionPassage.steps` of each body. A blade that points at the one who is led is
+   *   brought to its mark.
+   * - In a hug, ends pat with `AutoMovieMotionReach.repeat`, and both sway with
+   *   `AutoMovieMotionPosture.layOver` over a frame of each, so that neither pulls the other.
+   * - A hand that is kissed is lifted, and `AutoMovieMotionContact.rest` lays the mouth on it. An arm
+   *   or a thumb wrestle goes to and fro with `AutoMovieMotionReach.through`, and the same contact
+   *   pins the loser.
+   * - A tug of war leads the rope through places in the same way, with the steps of both sides.
+   * - To disarm somebody, two such acts hold the arm. The end of the first one is free after the
+   *   struggle and takes the thing with `AutoMovieMotionHandling.takeFromCarrier`, and the second one
+   *   lasts until then.
+   * - Who shields a partner steps between first, and this act begins with the last step.
+   * - Further holders of a load that `AutoMovieMotionHandling.pickUp` takes up arrive at its
+   *   `contact`, have closed at its `lifts` and last until `leaves` of the act that puts it down.
+   *
+   * @returns The act with the moments `begin`, `contact`, `closed`, `leaves` and `end`. A hold to
+   *   the end of the staging has neither `leaves` nor `end`.
    */
-  export function clinch(props: IClinch): IAutoMovieStagingGroup {
-    return act(props, (given) => ({
-      ...taking(props, given),
-      moments: [
-        ...closing(given),
-        comes("leaves", at("closed"), given.lasts),
-        returned(props.location, at("leaves"), given.returns).end,
-      ],
-    }));
-  }
-
-  /** The hold moves frames of the bodies. */
-  export interface IMoves {
-    /** The variant. */
-    readonly type: "moves";
-
-    /**
-     * Where frames of either body are drawn, each counted from `closed`: a trunk that turns in
-     * under the partner, hips that sink, a head that follows the hair.
-     *
-     * @minItems 1
-     */
-    readonly places: readonly [AutoMovieMotionReach.IThrough.IPlace, ...AutoMovieMotionReach.IThrough.IPlace[]];
-
-    /** How long all of them stay there, more than 0. Seconds hold exactly. */
-    readonly stays: AutoMovieMotionWhen;
-  }
-
-  /** The attempt is denied: the hold is there and nobody moves. */
-  export interface IDenied {
-    /** The variant. */
-    readonly type: "denied";
-
-    /** How long the attempt lasts. */
-    readonly lasts: AutoMovieMotionWhen;
-  }
-
-  /** An attempt to move a body by a hold. */
-  export interface IGrapple extends ITakesHold {
-    /** What comes of it. The author decides. */
-    readonly outcome: IMoves | IDenied;
-  }
-
-  /**
-   * Take hold of a body and draw it somewhere, or fail to.
-   *
-   * A throw, a pull at the hair, a takedown, help to stand up or sit up and a haul over an
-   * edge are this act with other holds and places. What bears each body keeps bearing it
-   * unless a statement of the author ends that.
-   *
-   * @returns The act with the moments `begin`, `contact`, `closed`, `leaves` and `end`, and
-   *   `moved` where the hold moves something.
-   */
-  export function grapple(props: IGrapple): IAutoMovieStagingGroup {
+  export function hold(props: IHold): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, (given) => {
-      const { outcome, returns } = given;
-      const taken = taking(props, given);
+    return act(props, ({ holds, arrives, loads, lasts, stance, returns }) => {
+      const leaves: IAutoMovieInstantReference | null = lasts === null ? null : at("leaves");
+      const back = returned(location, at("leaves"), returns);
       return {
-        ...taken,
         moments: [
-          ...closing(given),
-          ...(outcome.type === "denied" ? [comes("leaves", at("closed"), outcome.lasts)] : [
-            comesLast("moved", outcome.places.map((
-              _: AutoMovieMotionReach.IThrough.IPlace,
-              index: number,
-            ) => at(`way/moves${index}/arrival`))),
-            follows("leaves", at("moved"), outcome.stays),
-          ]),
-          returned(location, at("leaves"), returns).end,
+          comes("contact", at("begin"), arrives), follows("closed", at("contact"), loads),
+          ...(lasts === null ? [] : [comes("leaves", at("closed"), lasts), back.end]),
         ],
+        lasting: borne(stance, lasts === null ? null : at("end")),
         way: [
-          ...taken.way,
-          ...(outcome.type === "denied" ? [] : outcome.places.map((
-            place: AutoMovieMotionReach.IThrough.IPlace,
-            index: number,
-          ): StatementDraft =>
-            brought(`moves${index}`, location, at("closed"), place, at("leaves")))),
+          ...gripped(location, holds, { contact: at("contact"), closed: at("closed"), until: () => leaves }),
+          ...stood(leading("contact", arrives, leaves), at("contact"), stance),
+          ...back.way,
         ],
       };
     });
-  }
-
-  function closing(
-    { arrives, loads }: Omit<ITakesHold, "id" | "location">,
-  ): readonly StatementDraft[] {
-    return [
-      comes("contact", at("begin"), arrives),
-      follows("closed", at("contact"), loads),
-    ];
-  }
-
-  /** The holds from `contact` to `leaves`, how the body stands, and the ways back. */
-  function taking(
-    { location }: IAutoMovieMotionStart,
-    { holds, arrives, stance, returns }: Omit<ITakesHold, "id" | "location">,
-  ): { readonly lasting: readonly StatementDraft[]; readonly way: readonly StatementDraft[] } {
-    return {
-      lasting: borne(stance, at("end")),
-      way: [
-        ...gripped(location, holds, { contact: at("contact"), closed: at("closed"), until: () => at("leaves") }),
-        ...stood(leading("contact", arrives, at("leaves")), at("contact"), stance),
-        ...returned(location, at("leaves"), returns).way,
-      ],
-    };
   }
 }

@@ -108,7 +108,7 @@ function borne(name: string, { holds, at: place, hold, bends, lift = 1, walks }:
     seconds: total + 0.8, persons: [{ id: "a", moves: true }, { id: "b", person: "f-small", at: { x: 0, y: 0, z: 0.5 }, facing: 180, moves: true }],
     does: () => [
       standsUntil("b", at("holds/closed")), bears("a", STAGE_START, at("holds/closed"), ["a"], "a waits"), bears("a", at("holds/closed"), walks === undefined ? at("lands/arrival") : at("carries/arrival"), ["a", "b"], "a bears"),
-      AutoMovieMotionGrappling.clinch({ id: "holds", location: here(), from: BEGIN, holds, arrives: reach, loads: 0.2, lasts: lift + up + down, stance: UNSTATED, returns: [] }),
+      AutoMovieMotionGrappling.hold({ id: "holds", location: here(), from: BEGIN, holds, arrives: reach, loads: 0.2, lasts: lift + up + down, stance: UNSTATED, returns: [] }),
       AutoMovieMotionReach.bring({ id: "carries", location: here(), from: at("holds/closed"), end: onPart("b"), target: place, hold: hold ?? { turnX: LEVEL, turnY: LEVEL, turnZ: LEVEL }, arrives: lift, stays: up, stance: UNSTATED }),
       AutoMovieMotionPosture.show({ id: "hangs", location: here(), from: at("holds/closed"), bends, arrives: lift, lasts: up }),
       ...(walks === undefined ? [bears("a", at("lands/arrival"), null, ["a"], "a stands")] : [goesAlong({ ...walks, id: "goes", from: at("carries/arrival"), carries: ["b"] })]),
@@ -152,7 +152,7 @@ function seatedOnHands(): IStagedCase {
       AutoMovieMotionContact.bear({
         id: "bearers", location: here(), from: at("holds/closed"), lasts: null, balanced: ["a", "b", "c"], pose: UNSTATED, ends: [...footholds("a", 0), ...footholds("c", 0)],
       }),
-      AutoMovieMotionGrappling.clinch({
+      AutoMovieMotionGrappling.hold({
         id: "holds", location: here(), from: BEGIN, arrives: reach, loads: 0.2, lasts: lift + up + down, stance: UNSTATED, returns: [],
         holds: [
           under("a", "leftPalm", "leftThighOuter"), under("c", "rightPalm", "rightThighOuter"), palm("right", "leftBack", "a"), palm("left", "rightBack", "c"),
@@ -173,7 +173,7 @@ function dragged(): IStagedCase {
     seconds: 0.3 + 0.7 + 0.2 + gaitOf.lasts(gait) + 0.4, persons: [{ id: "a", moves: true }, { id: "b", person: "f-small", at: { x: 0, y: 0, z: 0.35 }, moves: true }],
     does: () => [
       ...["a", "b"].map((person) => standsUntil(person, at("holds/closed"))),
-      AutoMovieMotionGrappling.clinch({ id: "holds", location: here(), from: BEGIN, holds: [palm("left", "leftRibs"), palm("right", "rightRibs")], arrives: 0.7, loads: 0.2, lasts: at("drags/end", 0.3), stance: UNSTATED, returns: [] }),
+      AutoMovieMotionGrappling.hold({ id: "holds", location: here(), from: BEGIN, holds: [palm("left", "leftRibs"), palm("right", "rightRibs")], arrives: 0.7, loads: 0.2, lasts: at("drags/end", 0.3), stance: UNSTATED, returns: [] }),
       AutoMovieMotionPassage.steps({ ...gaitOf(gait), id: "drags", location: here(), from: at("holds/closed") }),
       // The hips hang low before the bearer, and the trunk leans on them.
       AutoMovieMotionReach.bring({ id: "leans", location: here(), from: at("holds/closed"), end: hips, target: shifted(onPart("a"), { y: -0.35, z: 0.42 }, turnedBy("x", -35)), hold: { turnX: LEVEL, turnY: LEVEL, turnZ: LEVEL }, arrives: 0.6, stays: null, stance: UNSTATED }),

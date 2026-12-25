@@ -181,7 +181,7 @@ function onStand(name: string, belted: 0 | 1): IStagedCase {
     does: () => [
       AutoMovieMotionContact.rest({ id: "the foot stays", location: here(), from: STAGE_START, arrives: 0, lasts: null, a: worldAt({ x: 0, y: 0, z: z - foot }), b: facing(shifted(top, { y: -height, z: -foot })), hold: { turnX: OPEN, turnZ: bounded(1) }, stance: UNSTATED }),
       inHand.holds("mic", { a: onPart("mic", "head"), b: shifted(top, { y: STAND.sizes.clip + MIC }) }),
-      AutoMovieMotionGrappling.clinch({ id: "holds", location: here(), from: BEGIN, holds: [holds("right", height - 0.08), holds("left", height - 0.3)], arrives: 0.8, loads: 0.1, lasts, stance: UNSTATED, returns: [] }),
+      AutoMovieMotionGrappling.hold({ id: "holds", location: here(), from: BEGIN, holds: [holds("right", height - 0.08), holds("left", height - 0.3)], arrives: 0.8, loads: 0.1, lasts, stance: UNSTATED, returns: [] }),
       ...phrases(1.2, change, belted),
       propAct.brings("the first phrase", STAGE_START, [stands(belted === 0 ? 6 : 0, 1.2)], 2.5), propAct.brings("the second phrase", at("the first phrase/end"), [stands(belted === 0 ? 0 : 6, change)], 2.5),
       propAct.keeps("stands again", at("the second phrase/end"), stands(0, 0.8)),

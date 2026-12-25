@@ -17,6 +17,8 @@ import { walkerHips } from "../../../internal/test/staging/walkerHips";
 import { walkerSteps } from "../../../internal/test/staging/walkerSteps";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
+import { AutoMovieMotionGrappling } from "../grappling/AutoMovieMotionGrappling";
+import { AutoMovieMotionHandling } from "../handling/AutoMovieMotionHandling";
 import { AutoMovieMotionCarrying } from "./AutoMovieMotionCarrying";
 
 const OPEN: IAutoMovieDirections = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } };
@@ -62,18 +64,21 @@ describe("Loads that several holders move", (): void => {
     const played = playActs({
       seconds: 4, bodies: [...arms, table, cube("load", { x: 0, y: 0.64, z: 0.65 })],
       statements: [
-        AutoMovieMotionCarrying.lift({
+        AutoMovieMotionGrappling.hold({
+          id: "joins", from: STAGE_START, holds: [{ grip: grip("other", 0.03, 0), closes: null }], arrives: instant("lifts/contact"), loads: instant("lifts/lifts"), lasts: instant("sets/leaves"), stance: UNSTATED, returns: [back("other", 0.8, 0.7)],
+        }),
+        AutoMovieMotionHandling.pickUp({
           id: "lifts", from: STAGE_START, support: { a: onPart("table", "top"), b: onPart("load", "bottom"), clear: 0.05 },
-          grip: grip("arm", -0.03, 1), others: [{ grip: grip("other", 0.03, 0), closes: null }], arrives: 1, loads: 0.1, closes: null, stance: UNSTATED, stays: 0, holds: instant("sets/leaves"),
+          grip: grip("arm", -0.03, 1), arrives: 1, loads: 0.1, closes: null, stance: UNSTATED, stays: 0, holds: instant("sets/leaves"),
           carry: { end: onPart("load", "middle"), target: worldAt(carried), hold: LEVEL, arrives: 0.7, stance: UNSTATED },
         }),
-        AutoMovieMotionCarrying.setDown({
+        AutoMovieMotionHandling.putDown({
           id: "sets", from: instant("lifts/end"), grip: null, place: { a: beside("table", "top", { x: 0.1, y: 0, z: 0 }), b: onPart("load", "bottom"), clear: 0.05 },
-          arrives: 0.8, releases: 0.1, opens: null, stays: null, stance: UNSTATED, returns: back("arm", 0.5, 0.5), others: [{ grip: null, opens: null, returns: back("other", 0.8, 0.7) }],
+          arrives: 0.8, releases: 0.1, opens: null, stays: null, stance: UNSTATED, returns: back("arm", 0.5, 0.5),
         }),
       ],
     });
-    const seconds: readonly (readonly [string, number])[] = [["lifts/contact", 1], ["lifts/lifts", 1.1], ["lifts/end", 1.8], ["sets/contact", 2.6], ["sets/leaves", 2.7], ["sets/end", 3.4]];
+    const seconds: readonly (readonly [string, number])[] = [["lifts/contact", 1], ["lifts/lifts", 1.1], ["lifts/end", 1.8], ["sets/contact", 2.6], ["sets/leaves", 2.7], ["sets/end", 3.2], ["joins/end", 3.4]];
     for (const [name, second] of seconds) assertNear(played.second(name), second, name);
     assertNear(distanceOf(played.frame("load", "middle", 1.8).position, carried), 0, "it is carried");
     assertNear(Math.abs(played.frame("load", null, 1.8).rotation.w), 1, "it is level", 1e-4);

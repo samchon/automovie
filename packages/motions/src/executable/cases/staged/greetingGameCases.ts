@@ -13,6 +13,8 @@ import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMot
 import type { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
+import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappling/AutoMovieMotionGrappling";
 import { AutoMovieMotionSocial } from "../../../templates/interaction/social/AutoMovieMotionSocial";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
@@ -150,14 +152,16 @@ function handKissed(): IStagedCase {
   return companyCase("social-act-hand-kiss", {
     seconds: 0.3 + 0.7 + 0.15 + 0.7 + 1.2 + 0.2 + 0.6 + 0.3, persons: [{ id: "a" }, { id: "b", at: { x: 0, y: 0, z: 0.7 }, facing: 180 }],
     does: () => [
-      AutoMovieMotionSocial.handKiss({
-        id: "kisses", location: here(), from: BEGIN, hold: { grip: palmsMeet(onPart("a", "rightPalm"), hand, "against", 35), closes: graspOf({ on: "b" }) },
-        offers: { end: hand, target: offered(1, 0.4), hold: tilted(20), stance: UNSTATED }, arrives: 0.7, loads: 0.15, stance: UNSTATED,
-        lifts: { end: hand, target: offered(1.2, 0.36), arrives: 0.6, hold: tilted(20), stance: UNSTATED }, touch: { a: onPart("b", "rightHandBack"), b: onPart("a", "mouth"), hold: tilted(60) }, kisses: 0.7, dwell: 1.2,
-        bows: { ...UNSTATED, named: [{ frame: chest, in: held(chest, STAGE_START), place: { y: -0.05, z: 0.18 }, spread: { distance: 0.04, angle: 15 } }] },
-        releases: 0.2, returns: homes(["right"], 0.6),
+      AutoMovieMotionGrappling.hold({
+        id: "holds", location: here(), from: BEGIN, holds: [{ grip: palmsMeet(onPart("a", "rightPalm"), hand, "against", 35), closes: graspOf({ on: "b" }) }], arrives: 0.7, loads: 0.15, lasts: at("kisses/end", 0.2), stance: UNSTATED, returns: homes(["right"], 0.6),
       }),
-      seen.moved(hand, "kisses/closed", "kisses/kissed", { least: limbs.metre(0.1) }, AXES.up),
+      AutoMovieMotionReach.bring({ id: "offers", location: here(), from: BEGIN, end: hand, target: offered(1, 0.4), hold: tilted(20), arrives: at("holds/contact"), stance: UNSTATED }),
+      AutoMovieMotionReach.bring({ id: "lifts", location: here(), from: at("holds/closed"), end: hand, target: offered(1.2, 0.36), hold: tilted(20), arrives: 0.6, stays: at("kisses/end"), stance: UNSTATED }),
+      AutoMovieMotionContact.rest({
+        id: "kisses", location: here(), from: at("holds/closed"), a: onPart("b", "rightHandBack"), b: onPart("a", "mouth"), hold: tilted(60), arrives: 0.7, lasts: 1.2,
+        stance: { ...UNSTATED, named: [{ frame: chest, in: held(chest, STAGE_START), place: { y: -0.05, z: 0.18 }, spread: { distance: 0.04, angle: 15 } }] },
+      }),
+      seen.moved(hand, "holds/closed", "kisses/contact", { least: limbs.metre(0.1) }, AXES.up),
     ],
   });
 }
@@ -169,9 +173,11 @@ function thumbs(side: AutoMovieBodySide): IStagedCase {
   return companyCase(`social-thumb-wrestle${side === "right" ? "" : "-left"}`, {
     seconds: 0.3 + 0.4 + 0.15 + beats * beat + 0.3 + 0.35 + 0.3 + 0.3, persons: [{ id: "a" }, { id: "b", at: { x: 0, y: 0, z: 0.6 }, facing: 180 }],
     does: () => [
-      AutoMovieMotionSocial.armWrestle({
-        id: "bout", location: here(), from: BEGIN, holds: [{ grip: palms(side, "against"), closes: graspOf({ side, on: "b", digits, open: "flat" }) }], arrives: 0.4, loads: 0.15, stance: UNSTATED,
-        swings: [], pin: { a: onPart("a", `${side}ThumbPad`), b: onPart("b", `${side}ThumbPad`), hold: tilted(60) }, pins: beats * beat + 0.3, stays: 0.35, returns: homes([side], 0.3),
+      AutoMovieMotionGrappling.hold({
+        id: "bout", location: here(), from: BEGIN, holds: [{ grip: palms(side, "against"), closes: graspOf({ side, on: "b", digits, open: "flat" }) }], arrives: 0.4, loads: 0.15, lasts: at("pinned/end"), stance: UNSTATED, returns: homes([side], 0.3),
+      }),
+      AutoMovieMotionContact.rest({
+        id: "pinned", location: here(), from: at("bout/closed"), a: onPart("a", `${side}ThumbPad`), b: onPart("b", `${side}ThumbPad`), hold: tilted(60), arrives: beats * beat + 0.3, lasts: 0.35, stance: UNSTATED,
       }),
       AutoMovieMotionPosture.layOver({
         id: "beats", location: here(), from: at("bout/closed"), lasts: beats * beat, ramp: 0.1, law: { type: "wave", period: beat, sines: [{ amplitude: 0.02, phase: 0 }] },

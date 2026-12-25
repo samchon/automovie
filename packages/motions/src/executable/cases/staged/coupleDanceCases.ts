@@ -155,7 +155,7 @@ interface IDance {
   readonly style: IStyle;
 
   /** The hands and faces that lie on each other, from the opening on for so many seconds or to the end of the steps. */
-  readonly holds: readonly (readonly [id: string, holds: AutoMovieMotionGrappling.IClinch["holds"], until?: number])[];
+  readonly holds: readonly (readonly [id: string, holds: AutoMovieMotionGrappling.IHold["holds"], until?: number])[];
 
   /** Where the left hand of `a` offers itself to the right one of `b`. `null`, no hands are joined. */
   readonly offers: handAt.IPlace | null;
@@ -175,7 +175,7 @@ function danced(name: string, { style, holds, offers, person, also }: IDance): I
     seconds: lasting + 0.5, persons: [{ id: "a", moves: true }, { id: "b", moves: true, at: { x: -2 * beside, y: 0, z: apart }, facing: 180, ...(person === undefined ? {} : { person }) }],
     does: () => [
       ...(["a", "b"] as const).map((who) => danceWay.steps({ person: who, id: `${who} dances`, steps: steps[who], lift: 0.027, closes })),
-      ...[...holds, ...(offers === null ? [] : [["joins", joined] as const])].map(([id, held, until = lasting]) => AutoMovieMotionGrappling.clinch({
+      ...[...holds, ...(offers === null ? [] : [["joins", joined] as const])].map(([id, held, until = lasting]) => AutoMovieMotionGrappling.hold({
         id, location: here(), from: BEGIN, holds: held, arrives: taken, loads: 0, lasts: until - 0.3 - taken, stance: UNSTATED, returns: [],
       })),
       ...(offers === null ? [] : [propAct.brings("offers", BEGIN, [propAct.comes(onPart("a", "leftPalm"), handAt("left", offers), taken, propAct.nearly(30))], (holds[0]?.[2] ?? lasting) - 0.3 - taken)]),

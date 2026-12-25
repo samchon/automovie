@@ -53,14 +53,14 @@ export function helpCases(): readonly IStagedCase[] {
   return [sitsDown(), risesFromSeat(), risesFromFloor(), offers(), burped(), rocked()];
 }
 
-type IHolds = AutoMovieMotionGrappling.IClinch["holds"];
+type IHolds = AutoMovieMotionGrappling.IHold["holds"];
 
 /** A helper who faces the person, holds them between two moments and leans back a little against the weight. */
 function helped(name: string, shown: IStagedCase, { z, holds, from, arrives, lasts }: { readonly z: number; readonly holds: IHolds; readonly from: IAutoMovieInstantReference; readonly arrives: IAutoMovieInstantReference; readonly lasts: IAutoMovieInstantReference }): IStagedCase {
   const chest = onPart("b", "chest");
   return withThings(name, shown, (person) => [placePerson({ id: "b", person, at: { x: 0, y: 0, z }, facing: 180 })], () => [
     standsStill("b", here()),
-    AutoMovieMotionGrappling.clinch({
+    AutoMovieMotionGrappling.hold({
       id: "helps", location: here(), from, holds, arrives, loads: 0.15, lasts, returns: [goesHome({ person: "b", side: "left" }), goesHome({ person: "b" })],
       stance: { ...UNSTATED, named: [{ frame: chest, in: held(chest, STAGE_START), place: { y: -0.05, z: -0.02 }, spread: { distance: 0.05, angle: 15 } }] },
     }),

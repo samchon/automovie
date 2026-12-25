@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionContact,
-  AutoMovieMotionSocial,
+  AutoMovieMotionGrappling,
   AutoMovieMotionTouch,
 } from "@automovie/motions";
 import type { AutoMovieMotionClosing } from "@automovie/motions";
@@ -88,7 +88,7 @@ export function socialDuet(): IStaged {
         arms: { swings: 0.31 },
       }),
       stands("ben", moment("joins/begin")),
-      AutoMovieMotionSocial.hug({
+      AutoMovieMotionGrappling.hold({
         id: "hugs",
         from: moment("comes/end"),
         // Of each pair of arms one lies higher and the other one lower.
@@ -111,8 +111,6 @@ export function socialDuet(): IStaged {
             },
           ],
         },
-        pats: [],
-        sways: null,
         returns: [
           goesHome("ana", "right"),
           goesHome("ana", "left"),

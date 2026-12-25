@@ -57,24 +57,6 @@ function missOf(played: IPlayedActs, id: string, target: string, second: number)
 const attends = (id: string, target: string) => ({ frame: tip(id), axis: { x: 0, y: 1, z: 0 }, toward: onPart(target, "middle"), within: 2 });
 
 describe("What bodies do with each other in company", (): void => {
-  test("an offered end is taken, lifted, touched and let go", (): void => {
-    const high: IAutoMovieVector3 = { x: 0, y: 1, z: 0.6 };
-    const played = playActs({
-      seconds: 3.2, bodies: [...pair("guest", "host"), placeReacher({ id: "mouth", length: 0.5, at: { x: 0.6, y: 0, z: 0.6 }, facing: -90 })],
-      statements: [AutoMovieMotionSocial.handKiss({
-        id: "greets", from: STAGE_START, arrives: 1, loads: 0.1, stance: UNSTATED, hold: { grip: clasp("guest", "host"), closes: null },
-        offers: { end: tip("guest"), target: worldAt(MEETS), stance: UNSTATED }, lifts: place("guest", high, 0.6),
-        touch: { a: tip("guest"), b: tip("mouth"), hold: OPEN, lead: 1 }, kisses: 0.8, dwell: 0.3, bows: UNSTATED, releases: 0.2, returns: [place("host", { x: 0, y: 0.8, z: 0.8 }, 0.5)],
-      })],
-    });
-    assertSeconds(played, "greets", { contact: 1, closed: 1.1, kissed: 1.9, parts: 2.2, leaves: 2.4, end: 2.9 });
-    assertTogether(played, "guest", "host", [1, 1.5, 1.9, 2.4]);
-    assertTogether(played, "guest", "mouth", [1.9, 2, 2.2]);
-    assertAt(played, "guest", MEETS, [1]);
-    assertAt(played, "guest", high, [1.7, 1.9, 2.2]);
-    assertAt(played, "host", { x: 0, y: 0.8, z: 0.8 }, [2.9]);
-  });
-
   test("two ends stay hooked until the stamp upon them is over", (): void => {
     const played = playActs({
       seconds: 2.6, bodies: [...pair("one", "two"), ...pair("thumb", "other", 1)],
@@ -87,21 +69,6 @@ describe("What bodies do with each other in company", (): void => {
     assertTogether(played, "one", "two", [1, 1.4, 1.8]);
     assertTogether(played, "thumb", "other", [1.5, 1.6, 1.8]);
     assertAt(played, "one", BACK, [2.3]);
-  });
-
-  test.each([[2, 2.2], [4, 2.9]])("a body is held while another end pats %d times", (count, end): void => {
-    const low: IAutoMovieVector3 = { x: 0.6, y: 0.7, z: 0.6 };
-    const at = (target: IAutoMovieVector3, share: number) => ({ end: tip("pats"), target: worldAt(target), share, sets: null });
-    const played = playActs({
-      seconds: 3.2, bodies: [...pair("one", "two"), placeReacher({ id: "pats", length: 0.5, at: { x: 0.6, y: 0, z: 0 } })],
-      statements: [AutoMovieMotionSocial.hug({
-        id: "hugs", from: STAGE_START, holds: [{ grip: clasp("one", "two"), closes: null }], arrives: 1, loads: 0.2, lasts: 1, stance: UNSTATED, returns: [], sways: null,
-        pats: [{ begins: 0.1, period: { least: 0.4, most: 0.4 }, count, touches: [], places: [at(low, 0.5), at({ ...low, y: 0.8 }, 1)] }],
-      })],
-    });
-    assertSeconds(played, "hugs", { contact: 1, closed: 1.2, leaves: 2.2, end });
-    assertTogether(played, "one", "two", [1, 1.2, 1.7, 2.2]);
-    for (let pat = 0; pat < count; pat++) assertAt(played, "pats", low, [1.5 + 0.4 * pat]);
   });
 
   test.each([2, 3])("after %d beats all signs open at one moment", (count): void => {
@@ -126,23 +93,6 @@ describe("What bodies do with each other in company", (): void => {
     }
     assertNear(played.value("member", "bend", thrown), -80, "the sign is closed at the last beat", 0.51);
     for (const later of [0.3, 0.5, 0.8]) assertNear(played.value("member", "bend", thrown + later), -30, `the sign at ${later}`, 0.51);
-  });
-
-  test.each([0, 2])("a clasp goes to and fro over %d places and is pinned", (count): void => {
-    const table = placeBox({ id: "table", half: { x: 0.15, y: 0.35, z: 0.1 }, mass: null, at: { x: 0.3, y: 0.35, z: 0.6 } });
-    const sides: readonly IAutoMovieVector3[] = [{ ...MEETS, x: 0.1 }, { ...MEETS, x: -0.15 }].slice(0, count);
-    const played = playActs({
-      seconds: 3, bodies: [...pair("one", "two"), table],
-      statements: [AutoMovieMotionSocial.armWrestle({
-        id: "fights", from: STAGE_START, holds: [{ grip: clasp("one", "two"), closes: null }], arrives: 1, loads: 0.1, stance: UNSTATED, returns: [],
-        swings: sides.map((side) => place("one", side, 0.4)), pin: { a: onPart("table", "top"), b: tip("one"), hold: OPEN }, pins: 0.5, stays: 0.3,
-      })],
-    });
-    const pinned: number = 1.6 + 0.4 * count;
-    assertSeconds(played, "fights", { contact: 1, closed: 1.1, pinned, leaves: pinned + 0.3, end: pinned + 0.3 });
-    sides.forEach((side, index): void => assertAt(played, "one", side, [1.5 + 0.4 * index]));
-    assertAt(played, "one", { x: 0.3, y: 0.7, z: 0.6 }, [pinned, pinned + 0.2]);
-    assertTogether(played, "one", "two", [1, 1.4, pinned, pinned + 0.3]);
   });
 
   test("each beat has its own ends, and the next ones wait for it", (): void => {

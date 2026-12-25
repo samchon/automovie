@@ -13,11 +13,8 @@ import { brought } from "../../../internal/statement/brought";
 import { comes } from "../../../internal/statement/comes";
 import { comesLast } from "../../../internal/statement/comesLast";
 import { follows } from "../../../internal/statement/follows";
-import { gripped } from "../../../internal/statement/gripped";
-import { leading } from "../../../internal/statement/leading";
 import { returned } from "../../../internal/statement/returned";
 import { standing } from "../../../internal/statement/standing";
-import { stood } from "../../../internal/statement/stood";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import type { IAutoMovieMotionPose } from "../../../primitives/act/IAutoMovieMotionPose";
@@ -32,12 +29,13 @@ import { AutoMovieMotionGrappling } from "../grappling/AutoMovieMotionGrappling"
 import { AutoMovieMotionExchange } from "../handling/AutoMovieMotionExchange";
 
 /**
- * What bodies do with each other in company: greet, embrace, play for a moment, make way and
- * attend to somebody.
+ * What bodies do with each other in company: greet, play for a moment, make way and attend to
+ * somebody.
  *
  * One declaration states every body that takes part, so there is one clock and one place where
  * they meet. An end is a site, so a hand, a paw and a trunk take the same act. A touch and a
- * kiss are acts of `AutoMovieMotionTouch`.
+ * kiss are acts of `AutoMovieMotionTouch`. An embrace, a kiss on a held hand and a wrestle over a
+ * clasp are `AutoMovieMotionGrappling.hold`.
  */
 export namespace AutoMovieMotionSocial {
   /** An axis that points at something, such as that of an eye, a head or a trunk. */
@@ -45,90 +43,6 @@ export namespace AutoMovieMotionSocial {
     AutoMovieMotionReach.ILook,
     "frame" | "axis" | "toward" | "within" | "approach" | "by" | "rank"
   > {}
-
-  /** A hand that is taken and kissed. */
-  export interface IHandKiss extends IAutoMovieMotionStart {
-    /** The hold on the offered end. */
-    readonly hold: AutoMovieMotionClosing.IGrip;
-
-    /** Where the end is offered. `null`, only the hold says it. */
-    readonly offers: Omit<AutoMovieMotionReach.IThrough.IPlace, "arrives"> | null;
-
-    /** When it is taken, counted from the begin. */
-    readonly arrives: AutoMovieMotionWhen;
-
-    /** When the members have closed, counted from there. Seconds hold exactly. */
-    readonly loads: AutoMovieMotionWhen;
-
-    /** How the bodies stand when it is taken. */
-    readonly stance: IAutoMovieMotionStance;
-
-    /** Where the held end is lifted, counted from `closed`. */
-    readonly lifts: AutoMovieMotionReach.IThrough.IPlace;
-
-    /** What is kissed, `a`, and what kisses, `b`. Both sites face each other. */
-    readonly touch: IAutoMovieMotionJoin;
-
-    /** When it is kissed, counted from `closed`, not before it is lifted. */
-    readonly kisses: AutoMovieMotionWhen;
-
-    /** How long the touch lasts, more than 0. */
-    readonly dwell: AutoMovieMotionWhen;
-
-    /** How the body stands at the touch, such as how far it bows. */
-    readonly bows: IAutoMovieMotionPose;
-
-    /** How long the end is still held then. Seconds hold exactly. */
-    readonly releases: AutoMovieMotionWhen;
-
-    /** Where ends go when it is let go. Empty, further statements or nobody say it. */
-    readonly returns: readonly AutoMovieMotionReach.IThrough.IPlace[];
-  }
-
-  /**
-   * Take an offered end, lift it, bow to it with a touch and let it go.
-   *
-   * @returns The act with the moments `begin`, `contact`, `closed`, `kissed`, `parts`, at which
-   *   the touch is over, `leaves`, at which the end is let go, and `end`.
-   */
-  export function handKiss(props: IHandKiss): IAutoMovieStagingGroup {
-    const { location } = props;
-    return act(
-      props,
-      (
-        { hold, offers, arrives, loads, stance, lifts, touch, kisses, dwell, bows, releases, returns },
-      ) => {
-        const back = returned(location, at("leaves"), returns);
-        return {
-          moments: [
-            comes("contact", at("begin"), arrives),
-            follows("closed", at("contact"), loads),
-            comes("kissed", at("closed"), kisses),
-            comes("parts", at("kissed"), dwell),
-            follows("leaves", at("parts"), releases),
-            back.end,
-          ],
-          lasting: borne(stance, at("end")),
-          way: [
-            ...(offers === null ? [] : [brought("offers", location, at("begin"), { ...offers, arrives: at("contact") })]),
-            ...gripped(location, [hold], { contact: at("contact"), closed: at("closed"), until: () => at("leaves") }),
-            ...stood(leading("contact", arrives, at("closed")), at("contact"), stance),
-            brought("lifts", location, at("closed"), lifts, at("parts")),
-            AutoMovieMotionContact.rest({
-              ...touch,
-              id: "touches",
-              location,
-              from: at("closed"),
-              arrives: at("kissed"),
-              lasts: at("parts"),
-              stance: standing(bows),
-            }),
-            ...back.way,
-          ],
-        };
-      },
-    );
-  }
 
   /** Members that hook into each other, and a stamp upon it. */
   export interface IPinkyPromise extends Omit<
@@ -192,57 +106,6 @@ export namespace AutoMovieMotionSocial {
     );
   }
 
-  /** An embrace. */
-  export interface IHug extends AutoMovieMotionGrappling.IClinch {
-    /** Ends that pat meanwhile. Their passes should be over when the hold is. */
-    readonly pats: readonly IHug.IPat[];
-
-    /** What both do together, such as swaying. It names a frame of each, so that neither pulls the other. `null`, they stand still. */
-    readonly sways: Pick<AutoMovieMotionPosture.ILayOver, "on" | "law" | "size" | "ramp"> | null;
-  }
-  export namespace IHug {
-    /** Places and touches of one pat, and how many there are. */
-    export interface IPat extends Omit<
-      AutoMovieMotionReach.IRepeat,
-      keyof IAutoMovieMotionStart
-    > {
-      /** When the first one begins, counted from `closed`. */
-      readonly begins: AutoMovieMotionWhen;
-    }
-  }
-
-  /**
-   * Hold a body in one's arms, pat it and sway with it, and let go.
-   *
-   * The holds say how close: a gap between two chests is the place of one site in the axes of
-   * the other. A hug from behind and one with one arm are this act with other holds.
-   *
-   * @returns The act with the moments `begin`, `contact`, `closed`, `leaves` and `end`.
-   */
-  export function hug(props: IHug): IAutoMovieStagingGroup {
-    const { location } = props;
-    return act(props, ({ pats, sways, stance, until: _, ...clinch }) => ({
-      moments: [
-        ...["contact", "closed", "leaves"].map((name: string): StatementDraft => after(name, at(`way/holds/${name}`), 0)),
-        comesLast("end", [at("way/holds/end"), ...pats.map((
-          _pat: IHug.IPat,
-          index: number,
-        ) => at(`way/pats${index}/end`))]),
-      ],
-      lasting: borne(stance, at("end")),
-      way: [
-        AutoMovieMotionGrappling.clinch({ ...clinch, stance: standing(stance), id: "holds", location, from: at("begin") }),
-        ...pats.flatMap((
-          { begins, ...pat }: IHug.IPat,
-          index: number,
-        ): readonly StatementDraft[] => [
-          comes(`patsFrom${index}`, at("closed"), begins), AutoMovieMotionReach.repeat({ ...pat, id: `pats${index}`, location, from: at(`patsFrom${index}`) }),
-        ]),
-        ...(sways === null ? [] : [AutoMovieMotionPosture.layOver({ ...sways, id: "sways", location, from: at("closed"), lasts: at("leaves") })]),
-      ],
-    }));
-  }
-
   /** Signs that are thrown together. */
   export interface IRockPaperScissors extends IAutoMovieMotionStart {
     /** The beats of all players on one clock. */
@@ -294,54 +157,6 @@ export namespace AutoMovieMotionSocial {
             index: number,
           ): StatementDraft =>
             brought(`places${index}`, location, at("thrown"), { ...place, arrives: at("shown") }, at("leaves"))),
-          ...back.way,
-        ],
-      };
-    });
-  }
-
-  /** A bout of strength over a clasp. */
-  export interface IArmWrestle extends AutoMovieMotionGrappling.ITakesHold {
-    /** Where the clasp, or the member that fights, goes to and fro, the first place counted from `closed`. The author decides who gains. */
-    readonly swings: readonly AutoMovieMotionReach.IThrough.IPlace[];
-
-    /** What is pinned, `b`, and on what, `a`: the back of a hand on a table, a thumb under a thumb. Both sites face each other. */
-    readonly pin: IAutoMovieMotionJoin;
-
-    /** When it is pinned, counted from the last place, or from `closed` where there is none. */
-    readonly pins: AutoMovieMotionWhen;
-
-    /** How long, more than 0. Seconds hold exactly. */
-    readonly stays: AutoMovieMotionWhen;
-  }
-
-  /**
-   * Clasp, push to and fro, and pin the other one.
-   *
-   * Elbows that stay planted are ends of `stance`. A thumb wrestle is this act with the thumb
-   * as the member that fights.
-   *
-   * @returns The act with the moments `begin`, `contact`, `closed`, `pinned`, `leaves` and `end`.
-   */
-  export function armWrestle(props: IArmWrestle): IAutoMovieStagingGroup {
-    const { location } = props;
-    return act(props, (
-      { holds, arrives, loads, stance, swings, pin, pins, stays, returns },
-    ) => {
-      const back = returned(location, at("leaves"), returns);
-      const [first, ...others] = swings;
-      const fought: IAutoMovieInstantReference = at(first === undefined ? "closed" : "swings/end");
-      return {
-        moments: [
-          comes("contact", at("begin"), arrives), follows("closed", at("contact"), loads),
-          after("pinned", at("way/pins/contact"), 0), follows("leaves", at("pinned"), stays), back.end,
-        ],
-        lasting: borne(stance, at("end")),
-        way: [
-          ...gripped(location, holds, { contact: at("contact"), closed: at("closed"), until: () => at("leaves") }),
-          ...stood(leading("contact", arrives, at("closed")), at("contact"), stance),
-          ...(first === undefined ? [] : [AutoMovieMotionReach.through({ id: "swings", location, from: at("closed"), targets: [first, ...others] })]),
-          AutoMovieMotionContact.rest({ ...pin, id: "pins", location, from: fought, arrives: pins, lasts: at("leaves"), stance: UNSTATED }),
           ...back.way,
         ],
       };
@@ -410,20 +225,27 @@ export namespace AutoMovieMotionSocial {
       return {
         moments: [
           ...beats.flatMap((
-            { arrives, loads, stays }: ISecretHandshake.IBeat,
+            { stays }: ISecretHandshake.IBeat,
             index: number,
           ): readonly StatementDraft[] => [
-            comes(`contact${index}`, before(index), arrives), follows(`closed${index}`, at(`contact${index}`), loads), follows(`leaves${index}`, at(`contact${index}`), stays),
+            after(`contact${index}`, at(`way/beats${index}/contact`), 0), follows(`leaves${index}`, at(`contact${index}`), stays),
           ]),
           back.end,
         ],
         lasting: borne(stance, at("end")),
         way: [
-          ...beats.map((
-            { meets, draws, pose, arrives }: ISecretHandshake.IBeat,
+          ...beats.flatMap((
+            { meets, draws, pose, arrives, loads }: ISecretHandshake.IBeat,
             index: number,
-          ): StatementDraft =>
-            beating(`beats${index}`, props, { meets, draws, pose, arrives }, { from: before(index), contact: at(`contact${index}`), closed: at(`closed${index}`), leaves: at(`leaves${index}`) })),
+          ): readonly StatementDraft[] => [
+            AutoMovieMotionGrappling.hold({
+              id: `beats${index}`, location, from: before(index), holds: meets, arrives, loads, lasts: at(`leaves${index}`), stance: standing(pose), returns: [],
+            }),
+            ...draws.map((
+              place: AutoMovieMotionReach.IThrough.IPlace,
+              part: number,
+            ): StatementDraft => brought(`draws${index}Part${part}`, location, at(`contact${index}`), place, at(`leaves${index}`))),
+          ]),
           ...back.way,
         ],
       };
@@ -735,28 +557,6 @@ export namespace AutoMovieMotionSocial {
         ],
       };
     });
-  }
-
-  /** The statements of one beat, in a group of its own. */
-  function beating(
-    id: string,
-    { location }: IAutoMovieMotionStart,
-    given: Pick<ISecretHandshake.IBeat, "meets" | "draws" | "pose" | "arrives">,
-    times: Readonly<Record<"from" | "contact" | "closed" | "leaves", IAutoMovieInstantReference>>,
-  ): StatementDraft {
-    return act({ id, location, ...given, ...times }, (
-      { meets, draws, pose, arrives, contact, closed, leaves },
-    ) => ({
-      moments: [after("contact", contact, 0), after("closed", closed, 0), after("end", leaves, 0)],
-      way: [
-        ...gripped(location, meets, { contact: at("contact"), closed: at("closed"), until: () => at("end") }),
-        ...draws.map((
-          place: AutoMovieMotionReach.IThrough.IPlace,
-          index: number,
-        ): StatementDraft => brought(`draws${index}`, location, at("contact"), place, at("end"))),
-        ...stood(leading("contact", arrives, at("end")), at("contact"), pose),
-      ],
-    }));
   }
 
   function pivoting(

@@ -15,7 +15,8 @@ import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
-import { AutoMovieMotionCarrying } from "../../../templates/interaction/carrying/AutoMovieMotionCarrying";
+import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappling/AutoMovieMotionGrappling";
+import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
@@ -125,8 +126,9 @@ function boomed(): IStagedCase {
   return companyCase("film-crew-boom-stand", {
     seconds: 7.6, tables: [tableAt(lies, { x: 0.6, z: 0.12, kind: "counter" })], things: () => [pole(lies)],
     does: () => [
-      AutoMovieMotionCarrying.lift({
-        id: "takes", location: here(), from: BEGIN, support: { a: tableAt.spot(), b: facing(boom), clear: 0.05 }, ...grip("right"), others: [grip("left")], arrives: 0.8, loads: 0.2, holds: null,
+      AutoMovieMotionGrappling.hold({ id: "holds too", location: here(), from: BEGIN, holds: [grip("left")], arrives: at("takes/contact"), loads: at("takes/lifts"), lasts: null, stance: UNSTATED, returns: [] }),
+      AutoMovieMotionHandling.pickUp({
+        id: "takes", location: here(), from: BEGIN, support: { a: tableAt.spot(), b: facing(boom), clear: 0.05 }, ...grip("right"), arrives: 0.8, loads: 0.2, holds: null,
         carry: comesTo(boom, shifted(worldAt({ x: 0.05, y: 1.35, z: 0.4 }), undefined, turnedBy("y", -45)), 0.8), stays: 0, stance: UNSTATED,
       }),
       propAct.brings("first", at("takes/end"), [comesTo(boom, aimed(middle, near), 0.9)], 1.4), propAct.brings("second", at("first/end"), [comesTo(boom, aimed(middle, far), 0.8)], 1.6),

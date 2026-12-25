@@ -10,10 +10,11 @@ import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
+import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
-import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
+import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappling/AutoMovieMotionGrappling";
-import { AutoMovieMotionSocial } from "../../../templates/interaction/social/AutoMovieMotionSocial";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
@@ -45,7 +46,6 @@ export function embraceCases(): readonly IStagedCase[] {
 }
 
 type IGrip = AutoMovieMotionClosing.IGrip;
-type IPat = AutoMovieMotionSocial.IHug.IPat;
 type IPerson = "a" | "b";
 
 const PEOPLE = ["a", "b"] as const;
@@ -60,6 +60,11 @@ function on(person: IPerson, end: string, site: string, tilt?: number): IGrip {
 /** The breast bones stay a gap apart. The gap has no part in how the chests turn. */
 function gap(metres: number): IGrip {
   return { grip: { a: onPart("a", "sternum"), b: facing(shifted(onPart("b", "sternum"), { y: metres })), hold: { x: OPEN, z: OPEN, ...tilted(30) } }, closes: null };
+}
+
+/** An end that pats, and how many seconds after the arms have closed it begins. */
+interface IPat extends Omit<AutoMovieMotionReach.IRepeat, keyof IAutoMovieMotionStart> {
+  readonly begins: number;
 }
 
 interface IHug {
@@ -86,12 +91,12 @@ function hugged(name: string, { apart = 0.42, beside = false, arrives = 0.7, las
   return companyCase(name, {
     seconds: 0.3 + arrives + lasts + 0.6 + 0.3, persons: persons ?? [{ id: "a" }, beside ? { id: "b", at: { x: -0.45, y: 0, z: 0 } } : { id: "b", at: { x: 0, y: 0, z: apart }, facing: 180 }],
     does: () => [
-      AutoMovieMotionSocial.hug({
-        id: "hugs", location: here(), from: BEGIN, holds, arrives, loads: 0, lasts, stance: UNSTATED, returns, pats,
-        sways: sways === undefined ? null : {
-          on: PEOPLE.map((person) => ({ type: "frame", frame: onPart(person, "chest"), in: { type: "world" }, move: AXES.left })), law: { type: "wave", period: sways[1], sines: [{ amplitude: sways[0], phase: 0 }] }, ramp: 0.4,
-        },
-      }),
+      AutoMovieMotionGrappling.hold({ id: "hugs", location: here(), from: BEGIN, holds, arrives, loads: 0, lasts, stance: UNSTATED, returns }),
+      ...pats.map(({ begins, ...pat }, index) => AutoMovieMotionReach.repeat({ ...pat, id: `pats${index}`, location: here(), from: at("hugs/closed", begins) })),
+      ...(sways === undefined ? [] : [AutoMovieMotionPosture.layOver({
+        id: "sways", location: here(), from: at("hugs/closed"), lasts: at("hugs/leaves"), law: { type: "wave", period: sways[1], sines: [{ amplitude: sways[0], phase: 0 }] }, ramp: 0.4,
+        on: PEOPLE.map((person) => ({ type: "frame", frame: onPart(person, "chest"), in: { type: "world" }, move: AXES.left })),
+      })]),
       ...also(),
     ],
   });
@@ -160,7 +165,7 @@ function handholds(): readonly IStagedCase[] {
     return companyCase(name, {
       seconds: 0.3 + 0.7 + 0.15 + 1.2 + 0.6 + 0.3, persons: [{ id: "a" }, { id: "b", at: { x: side === "right" ? -0.45 : 0.45, y: 0, z: 0 } }],
       does: () => [
-        AutoMovieMotionGrappling.clinch({
+        AutoMovieMotionGrappling.hold({
           id: "holds", location: here(), from: BEGIN, holds: [{ grip, closes: closes === "at once" ? grasps[0]! : null }], arrives: 0.7, loads: 0.15, lasts: 1.2, stance: UNSTATED,
           returns: [goesHome({ side, arrives: 0.6 }), goesHome({ person: "b", side: given, arrives: 0.6 })],
         }),

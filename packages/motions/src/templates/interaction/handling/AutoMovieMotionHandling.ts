@@ -99,6 +99,9 @@ export namespace AutoMovieMotionHandling {
   /**
    * Take hold of a thing, lift it off its place and bring it where it is carried.
    *
+   * Further holders of a load that one alone does not lift take hold with
+   * `AutoMovieMotionGrappling.hold`, which arrives at `contact` and has closed at `lifts`.
+   *
    * @returns The act with the moments `begin`, `contact`, `lifts` and `end`, which comes
    *   when the thing is where it is carried. The grip outlasts it as `holds` says.
    */
@@ -169,7 +172,8 @@ export namespace AutoMovieMotionHandling {
    *
    * The place may be a table, a socket or a link of a body, so it lays down, mounts and
    * dresses alike. To hang up a coat, to put on a hat or a ring, to shelve a book, to stack and
-   * to move a piece on a board are this act.
+   * to move a piece on a board are this act. Further holders of a load let go with
+   * `AutoMovieMotionGrappling.hold`, which lasts until `leaves`.
    *
    * @returns The act with the moments `begin`, `contact`, `leaves` and `end`.
    */

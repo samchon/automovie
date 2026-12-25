@@ -14,7 +14,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
-import { AutoMovieMotionCourt } from "../../../templates/activity/sport/AutoMovieMotionCourt";
+import { AutoMovieMotionStriking } from "../../../templates/activity/striking/AutoMovieMotionStriking";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
@@ -169,11 +169,13 @@ function guard(): IStagedCase {
     does: () => [
       ...["a", "b"].map((person) => standsUntil(person, at(STAGE_START.id, 0.6))), goesAlong({ person: "b", id: "drives", from: at(STAGE_START.id, 0.6), way: { x: -0.64, z: 0.77 }, step, steps: 5, seconds }),
       goesAlong({ person: "a", id: "slides", from: at(STAGE_START.id, 0.6), way: { x: 0.63, z: -0.78 }, step: 0.315, steps: 5, seconds, first: "left" }),
-      AutoMovieMotionCourt.guard({
-        // A metre of the 4.9 m to the basket.
-        id: "guards", location: here(), from: at(STAGE_START.id, 0.6), end: onPart("a"), between: [{ frame: onPart("b"), weight: 0.796 }, { frame: worldAt(v(0, 0, -3)), weight: 0.204 }], hold: ON_THE_WAY,
-        arrives: lasts, lasts: null, steps: null, looks: AutoMovieMotionAttention.parts("a", onPart("b", "sternum")), stance: UNSTATED,
-        raises: [propAct.comes(onPart("a", "leftPalm"), bodyWish.spot("b", v(-0.45, 1.25, 0.6)), 0.5)],
+      AutoMovieMotionStriking.guard({
+        id: "guards", location: here(), from: at(STAGE_START.id, 0.6), goes: null, arrives: lasts, lasts: null, sways: [], looks: AutoMovieMotionAttention.parts("a", onPart("b", "sternum")), stance: UNSTATED,
+        raises: [
+          // A metre of the 4.9 m to the basket.
+          propAct.comes(onPart("a"), { type: "between", members: [{ frame: onPart("b"), weight: 0.796 }, { frame: worldAt(v(0, 0, -3)), weight: 0.204 }] }, lasts, ON_THE_WAY),
+          propAct.comes(onPart("a", "leftPalm"), bodyWish.spot("b", v(-0.45, 1.25, 0.6)), 0.5),
+        ],
       }),
       seen.apart(onPart("a"), onPart("b"), "guards/arrival", { least: limbs.metre(0.9), most: limbs.metre(1.1) }), seen.moved(onPart("a"), STAGE_START.id, "guards/arrival", { least: limbs.leg(0.646) }, AXES.left),
     ],

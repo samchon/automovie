@@ -17,6 +17,9 @@ import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMot
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionCarrying } from "../../../templates/interaction/carrying/AutoMovieMotionCarrying";
+import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappling/AutoMovieMotionGrappling";
+import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { BEGIN } from "./BEGIN";
 import { CHEST_START } from "./CHEST_START";
@@ -113,15 +116,19 @@ function movesTable(): IStagedCase {
       person, side, on: onPart("table"), at: { x: (-0.25 * outOf(side)) * across, y: height - top, z: (across * depth) / 2 }, out: AXES.down, fingers: { x: 0, y: 0, z: -across }, before: { z: 0.06 },
     });
   };
-  const others = ([["a", "right"], ["b", "left"], ["b", "right"]] as const).map(([person, side]) => ({ grip: under(person, side), closes: null }));
+  const other = { grip: under("a", "right"), closes: null };
+  const others = SIDES.map((side) => ({ grip: under("b", side), closes: null }));
   return companyCase("care-furniture-move", {
     seconds: 0.3 + 0.8 + 0.2 + 1.2 + gaitOf.lasts(gait) + 1.2 + 0.4,
     persons: [{ id: "a", moves: true }, { id: "b", at: { x: 0, y: 0, z: 2 * rests.z }, facing: 180, moves: true }],
     things: () => [placeModel({ declaration: AutoMovieArchetypeTable.create({ location: here(), id: "table", kind: "dining", height, length: 0.8, depth, top, mass: 20 }, 1), at: rests })],
     does: () => [
       standsUntil("a", at("goes/begin")), standsUntil("b", at("goes back/begin")),
-      AutoMovieMotionCarrying.lift({
-        id: "lifts", location: here(), from: BEGIN, support: { a: worldAt(rests), b: facing(onPart("table")), clear: 0.05 }, grip: under("a", "left"), closes: null, others,
+      AutoMovieMotionGrappling.hold({
+        id: "holds too", location: here(), from: BEGIN, holds: [other, ...others], arrives: at("lifts/contact"), loads: at("lifts/lifts"), lasts: at("sets down/leaves"), stance: UNSTATED, returns: [],
+      }),
+      AutoMovieMotionHandling.pickUp({
+        id: "lifts", location: here(), from: BEGIN, support: { a: worldAt(rests), b: facing(onPart("table")), clear: 0.05 }, grip: under("a", "left"), closes: null,
         arrives: 0.8, loads: 0.2, holds: at("sets down/leaves"), carry: comesTo(onPart("table"), worldAt({ ...rests, y: 0.12 }), 1.2), stays: 0, stance: UNSTATED,
       }),
       AutoMovieMotionCarrying.carry({
@@ -129,9 +136,9 @@ function movesTable(): IStagedCase {
         keeps: comesTo(onPart("table"), shifted(onPart("a"), { y: limbs.leg(-0.88), z: rests.z }), 0.4),
       }),
       AutoMovieMotionPassage.steps({ id: "goes back", location: here(), from: at("lifts/end"), ...gaitOf({ ...gait, person: "b", way: -1 }) }),
-      AutoMovieMotionCarrying.setDown({
+      AutoMovieMotionHandling.putDown({
         id: "sets down", location: here(), from: at("goes/end"), grip: null, place: { a: worldAt({ ...rests, z: rests.z + (gait.steps - 0.5) * gait.step }), b: facing(onPart("table")), clear: 0.05 },
-        arrives: 1.2, releases: 0.2, opens: null, returns: null, stays: null, others: [], stance: UNSTATED,
+        arrives: 1.2, releases: 0.2, opens: null, returns: null, stays: null, stance: UNSTATED,
       }),
     ],
   });
