@@ -118,7 +118,7 @@ function orderLinks({ links, joints = [] }: IAutoMovieRig, { frames }: IRigNames
   while (open.length > 0) {
     const link: number = open.pop()!;
     order.push(link);
-    open.push(...(behind.get(link) ?? []).reverse());
+    for (const child of (behind.get(link) ?? []).reverse()) open.push(child);
   }
   return order;
 }
