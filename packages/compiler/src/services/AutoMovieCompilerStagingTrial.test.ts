@@ -273,8 +273,9 @@ describe("Trial of the core: the machine", (): void => {
           for (const joint of ["boom", "stick", "bucket"] as const)
             near(reader.value("machine", `${joint}.${joint}`, second), expected[joint], TURN, `${joint} at ${second}`);
         }
-        // The swing speeds up for two seconds to 59.4 degrees per second and slows down alike.
-        const least: number = 90 / 59.4 + 59.4 / 29.7;
+        // At 59.4 deg/s and 29.7 deg/s^2, reaching peak speed and stopping takes v^2/a = 118.8 deg (> 90 deg),
+        // so the rest-to-rest quarter turn is triangular with exact minimum time 2 * sqrt(90 / 29.7).
+        const least: number = 2 * Math.sqrt(90 / 29.7);
         assert.ok(over - up >= least - 0.001 && over - up <= 1.05 * least, `the swing takes ${over - up} seconds`);
         for (const second of within(up, over, 50)) for (const joint of ["boom", "stick", "bucket"])
           near(reader.value("machine", `${joint}.${joint}`, second), reader.value("machine", `${joint}.${joint}`, up), 0.5, `${joint} rests while the house turns`);

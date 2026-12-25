@@ -41,9 +41,16 @@ export function createExcavatorPipe(scale: number, variant: TrialVariant): IAuto
     const angle: number = (swing * Math.PI) / 180;
     return { x: radius * s * Math.sin(angle), y: height * s, z: radius * s * Math.cos(angle) };
   };
-  const way = (from: (typeof MOMENTS)[number], to: (typeof MOMENTS)[number], points: readonly IAutoMovieVector3[]): IAutoMovieStagingPath => ({
+  const way = (
+    from: (typeof MOMENTS)[number],
+    to: (typeof MOMENTS)[number],
+    points: readonly (IAutoMovieVector3 | { readonly place: IAutoMovieVector3; readonly velocity?: IAutoMovieVector3 })[],
+  ): IAutoMovieStagingPath => ({
     type: "path", id: `to-${to}`, during: spanOf(atMoment(from), atMoment(to)), pace: { type: "fastest" },
-    course: { type: "points", frame: hook, in: onBody("machine", "tracks"), attitude: { type: "free" }, points: points.map((point) => ({ place: point })) },
+    course: {
+      type: "points", frame: hook, in: onBody("machine", "tracks"), attitude: { type: "free" },
+      points: points.map((point) => ("place" in point ? point : { place: point })),
+    },
   });
   const tall: number = 0.45 * s;
   return {
@@ -74,7 +81,14 @@ export function createExcavatorPipe(scale: number, variant: TrialVariant): IAuto
       meetAt("onB", spanOf(atMoment("lay", -0.05)), onBody("standB", "top"), onBody("pipe", "foot")),
       way("begin", "grip", [place(1.5, 0), place(1, 0)]),
       way("grip", "up", [place(1, 0), place(2, 0)]),
-      way("up", "over", [0, 15, 30, 45, 60, 75, 90].map((swing) => place(2, swing))),
+      // Clamp the 7-point quarter-circle to its exact circular endpoint tangents (+X at 0 deg, -Z at 90 deg)
+      // at negligible start/end speed (1e-6 * s m/s) so the natural spline keeps radial error <= 0.2 mm without
+      // boundary boom/stick curvature throttling the fastest swing pace.
+      way("up", "over", [0, 15, 30, 45, 60, 75, 90].map((swing) => ({
+        place: place(2, swing),
+        ...(swing === 0 ? { velocity: { x: 1e-6 * s, y: 0, z: 0 } } : {}),
+        ...(swing === 90 ? { velocity: { x: 0, y: 0, z: -1e-6 * s } } : {}),
+      }))),
       way("over", "lay", [place(2, 90), place(1, 90)]),
       way("lay", "home", [place(1, 90), place(2, 90)]),
       goalOnLevel("plumb", spanOf(atMoment("begin")), hook),
