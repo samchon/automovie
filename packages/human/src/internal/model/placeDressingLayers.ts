@@ -22,10 +22,10 @@ import type {
 
 import { garmentLeftAxis } from "../garment-wearer/garmentLeftAxis";
 import { prepareGarmentSection } from "../garment-wearer/prepareGarmentSection";
-import { WEARER_DEVIATION } from "./WEARER_DEVIATION";
 import { bounds } from "./bounds";
 import { heldOpeningBudget } from "./heldOpeningBudget";
 import { humanFinding } from "./humanFinding";
+import { readWearerDeviation } from "./readWearerDeviation";
 import { separated } from "./separated";
 
 /**
@@ -55,7 +55,7 @@ export function placeDressingLayers(
   vertices?: readonly number[],
   solver?: IAutoMovieGarmentSolver,
   stance: IAutoMovieModelProducts.ILayer["stance"] = [],
-  deviation: number = WEARER_DEVIATION,
+  deviation?: number,
 ): IAutoMovieResult<
   IAutoMovieModelProducts["layers"],
   IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
@@ -69,13 +69,8 @@ export function placeDressingLayers(
     success: false, value: [],
     errors: [humanFinding("human.layers", "range", ["wearer", "pairs"], "a directed pair of joints", axis.errors[0]!.reason)],
   };
-  const isDistance: boolean = deviation >= 0 && deviation < Infinity;
-  const leaves: number = isDistance ? deviation : WEARER_DEVIATION;
-  if (!isDistance) warnings.push({
-    ...humanFinding("human.layers", "range", ["deviation"], "a finite distance of at least 0 m",
-      `The skin that bears cloth cannot leave the drawn one by ${deviation} m. ${leaves} m is taken.`, deviation),
-    severity: "warning",
-  });
+  const { value: leaves, warnings: unread } = readWearerDeviation("human.layers", deviation);
+  warnings.push(...unread);
   const left: IAutoMovieVector3 = axis.value;
   const body: IAutoMovieSoftBounds = bounds(wearer.positions);
   let section: ReturnType<typeof prepareGarmentSection> | undefined;

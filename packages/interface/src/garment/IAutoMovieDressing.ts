@@ -38,12 +38,12 @@ export interface IAutoMovieDressing extends IAutoMovieCompilerNode {
    */
   readonly stance?: readonly IAutoMovieRigPose.IValue[];
   /**
-   * Largest metres by which the skin that a sewn garment settles on may leave the drawn one. That
-   * skin has fewer vertices, and the garment keeps this distance besides its clearance, so a
-   * smaller value lets it lie closer and takes longer. At 0 the garment settles on the shape that
-   * is drawn. Absent: 0.0005, which is less than the thickness of most cloth. A value below 0 or
-   * without end is told and read as absent. It says nothing about cloth that follows a moving
-   * wearer.
+   * Largest metres by which the skin that bears cloth may leave the drawn one, both where a sewn
+   * garment settles and in the product `wearerSkin`, for cloth on a moving wearer. That skin has
+   * fewer vertices, and a garment settles this distance outside its clearance, so a smaller value
+   * lets it lie closer and takes longer. At 0 it keeps the shape that is drawn. Absent: 0.0005,
+   * which is less than the thickness of most cloth. A value below 0 or without end is told and
+   * read as absent.
    *
    * @minimum 0
    */

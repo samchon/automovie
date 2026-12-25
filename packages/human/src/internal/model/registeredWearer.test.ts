@@ -33,6 +33,30 @@ test("a body of a generator of the caller is dressed on the surface that this ge
   }
 });
 
+test("the skin that bears cloth on a moving person leaves the drawn one as far as the dressing states", () => {
+  const compiler = new AutoMovieCompiler({});
+  function read(deviation?: number) {
+    const product = compiler.model.product({
+      type: "dressing", id: "fit", layers: [], ...(deviation !== undefined && { deviation }),
+      wearer: { type: "human", id: "body", parameters: HUMAN_TEST_PEOPLE.averageMan.params },
+    } satisfies IAutoMovieDressing, { type: "wearerSkin" });
+    if (!product.success) assert.fail(JSON.stringify(product.errors));
+    return {
+      deviation: product.value.deviation, vertices: product.value.vertices.length,
+      told: (product.warnings ?? []).filter(({ segments }) => segments.at(-1) === "deviation").map(({ severity }) => severity),
+    };
+  }
+  try {
+    const usual = read();
+    const wide = read(0.005);
+    assert.deepEqual([usual.told, wide.told, wide.deviation], [[], [], 0.005]);
+    assert.ok(wide.vertices < usual.vertices, `${wide.vertices} is not below ${usual.vertices}`);
+    assert.deepEqual(read(-0.001), { ...usual, told: ["warning"] });
+  } finally {
+    compiler.close();
+  }
+});
+
 test("an inline Human supplies one neutral surface without rigging for measurements and empty dressing", () => {
   const executions: string[] = [];
   const evictions: string[] = [];

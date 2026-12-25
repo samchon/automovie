@@ -28,10 +28,10 @@ import { attachRegisteredSkinTopology } from "../skin-rig/attachRegisteredSkinTo
 import { bindRegisteredHumanSkin } from "../skin-rig/bindRegisteredHumanSkin";
 import { registeredBodyMesh } from "../skin-rig/registeredBodyMesh";
 import { registeredHumanSkinRig } from "../skin-rig/registeredHumanSkinRig";
-import { WEARER_DEVIATION } from "./WEARER_DEVIATION";
 import { humanFinding } from "./humanFinding";
 import { humanSkinIdentity } from "./humanSkinIdentity";
 import { prepareHumanSkinSurface } from "./prepareHumanSkinSurface";
+import { readWearerDeviation } from "./readWearerDeviation";
 
 export function installModelSkin(
   registry: IAutoMovieCompilerRegistry,
@@ -264,23 +264,26 @@ export function installModelSkin(
       }) };
     },
   });
-  const contact = registry.register<IPreparation, IWearerContact, IAutoMovieModelReader.Finding>(
+  const contact = registry.register<
+    { preparation: IPreparation; deviation: number }, IWearerContact, IAutoMovieModelReader.Finding
+  >(
     {
       name: "human.wearerContact",
-      execute: (current, { input }) => {
-        const registered = query(current, { input });
+      execute: (current, { input: { preparation, deviation } }) => {
+        const registered = query(current, { input: preparation });
         if (!registered.success) return registered;
-        const { positions, indices } = restore(registered.value.archive, input).bodyMesh;
+        const { positions, indices } = restore(registered.value.archive, preparation).bodyMesh;
         return {
           success: true,
-          value: Reduction.reduce(positions, indices!, WEARER_DEVIATION),
+          value: Reduction.reduce(positions, indices!, deviation),
         };
       },
     },
   );
-  const wearerSkin: IQueries["wearerSkin"] = (current, input) => {
+  const wearerSkin: IQueries["wearerSkin"] = (current, input, stated) => {
     const preparation = withCharts(current, input);
-    const surface = contact(current, { input: preparation });
+    const { value: deviation, warnings } = readWearerDeviation("human.wearerSkin", stated);
+    const surface = contact(current, { input: { preparation, deviation } });
     if (!surface.success) return surface;
     const neutral = wearer(current, { input: preparation });
     if (!neutral.success) return neutral;
@@ -297,8 +300,9 @@ export function installModelSkin(
         rest: restBones,
         frames: neutral.value.neutral.frames!,
         ...surface.value,
-        deviation: WEARER_DEVIATION,
+        deviation,
       },
+      ...(warnings.length && { warnings }),
     };
   };
   // The legs carry the skin of the hips. Below the crotch they part into two
@@ -382,6 +386,7 @@ interface IQueries {
   wearerSkin(
     context: IAutoMovieCompilerQueryContext,
     input: IPreparation,
+    deviation?: number,
   ): IResult<IAutoMovieModelProducts.IWearerSkin>;
   appearance(
     context: IAutoMovieCompilerQueryContext, input: IPreparation,

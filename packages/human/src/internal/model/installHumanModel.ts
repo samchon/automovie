@@ -653,7 +653,7 @@ export function installHumanModel(
             },
             wearerSkin: (): IProjection<"wearerSkin"> => {
               const prepared = prepareWearer();
-              return prepared.success ? withHumanWarnings(prepared.warnings, registered.wearerSkin(context, prepared.value)) : prepared;
+              return prepared.success ? withHumanWarnings(prepared.warnings, registered.wearerSkin(context, prepared.value, dressing()?.field("deviation")?.value)) : prepared;
             },
             garmentMeasurements: (): IProjection<"garmentMeasurements"> => {
               const neutral: IProjection<"wearer"> = results.wearer!();
