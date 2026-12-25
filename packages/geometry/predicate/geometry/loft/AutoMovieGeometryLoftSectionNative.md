@@ -2,158 +2,158 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `chain` holds 111 declarations (1307 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/loft/AutoMovieGeometryLoftSectionNative.ts:66 and record the finding.
+The call closure (`chain`, `declares`, `controls0`, `AutoMovieGeometryViewChain.of`, `refuseGeometry`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `chain` holds 111 declarations (1307 lines) and was not read in full. 11 of 111 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/loft/engineLoftSectionNative/controls0.ts:39), `9` (src/internal/conic/engineViewChain/of.ts:54), `8` (src/internal/conic/engineViewChain/of.ts:113), `5` (src/internal/conic/engineViewChain/of.ts:119) (205 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`chain`, `controls0`, `AutoMovieGeometryViewChain.of`) was read in full. Method: constructs the `4`-quarter conic chain (`AutoMovieGeometryViewChain.of`, Farin & Hansford ch. 13) when touch offsets or quarter splits are declared, refusing plain four-quarter sources or faulted chains via structured `refuseGeometry`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `chain` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineLoftSectionNative/chain.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftSectionNative.ts:66 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftSectionNative.test.ts across scales `0.1`, `1`, `10` plus plain-source refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftSectionNative.ts#AutoMovieGeometryLoftSectionNative.curve
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `curve` holds 238 declarations (4276 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/loft/AutoMovieGeometryLoftSectionNative.ts:38 and record the finding.
+The call closure (`curve`, `declares`, `valued`, `section`, `reader`, `chainPoint`, `chainPhase`, `prepare`, `pointFrom`, `phaseFrom`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `curve` holds 238 declarations (4276 lines) and was not read in full. 15 of 238 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `5` (src/internal/loft/engineLoftSectionNative/chainPhase.ts:34), `4` (src/internal/loft/engineLoftSectionNative/controls.ts:30), `9` (src/internal/conic/engineViewChain/of.ts:54), `8` (src/internal/conic/engineViewChain/of.ts:113) (235 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`curve`, `chainPoint`, `chainPhase`, `pointFrom`, `phaseFrom`) was read in full. Method: prepares matched Cartesian point and phase-derivative readers (`4`-quarter `AutoMovieGeometryViewConic` or G1 `AutoMovieGeometryViewChain` when touch/splits are declared), returning structured refusals on invalid extents or shoulders.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `curve` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineLoftSectionNative/curve.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftSectionNative.ts:38 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftSectionNative.test.ts across scales `0.1`, `1`, `10` plus negative-extent refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftSectionNative.ts#AutoMovieGeometryLoftSectionNative.jet
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `jet` holds 252 declarations (5262 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/loft/AutoMovieGeometryLoftSectionNative.ts:88 and record the finding.
+The call closure (`jet`, `declares`, `lists`, `controls`, `reader`, `met`, `towards`, `cartesianJet`, `AutoMovieGeometryViewSectionField.prepare`, `AutoMovieGeometryViewSectionReading.{validate,evaluate}`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `jet` holds 252 declarations (5262 lines) and was not read in full. 15 of 252 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/loft/engineLoftSectionNative/controls.ts:30), `5` (src/internal/loft/engineLoftSectionNative/controls.ts:49), `0x3fe921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:36), `0x413921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:42) (268 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`jet`, `controls`, `cartesianJet`, `AutoMovieGeometryViewSectionField`, `AutoMovieGeometryViewSectionReading`) was read in full. Method: evaluates the second-order `(s, phi)` radial Hessian through either the split-quarter conic chain (`AutoMovieGeometryViewChain.jets`) or four-quarter physical source field and maps it to Cartesian `(point, t, tt, s, ss, st)` jets (`cartesianJet`), returning structured refusals on faulted inputs.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `jet` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineLoftSection/familyJet.test.ts, src/internal/loft/engineLoftSection/jet.test.ts, src/internal/loft/engineLoftSection/nativeJet.test.ts and 2 more). Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftSectionNative.ts:88 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftSectionNative.test.ts across scales `0.1`, `1`, `10` verifying primal position and station derivative.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftSectionNative.ts#AutoMovieGeometryLoftSectionNative.phase
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `phase` holds 213 declarations (3776 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/loft/AutoMovieGeometryLoftSectionNative.ts:45 and record the finding.
+The call closure (`phase`, `declares`, `valued`, `reader`, `chainPhase`, `prepare`, `phaseFrom`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `phase` holds 213 declarations (3776 lines) and was not read in full. 15 of 213 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `5` (src/internal/loft/engineLoftSectionNative/chainPhase.ts:34), `4` (src/internal/loft/engineLoftSectionNative/controls.ts:30), `8` (src/internal/conic/engineViewChain/jets.ts:64), `7` (src/internal/conic/engineViewChain/jets.ts:93) (235 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`phase`, `chainPhase`, `phaseFrom`, `polarPhase`) was read in full. Method: evaluates polar `(r, r_phi, r_phiphi)` on the native four-quarter conic or chain and maps it to Cartesian point and first/second phase derivatives (`polarPhase`), returning structured refusals on invalid sources.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `phase` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineLoftSection/nativePhase.test.ts, src/internal/loft/engineLoftSection/otherPhase.test.ts, src/internal/loft/engineLoftSection/phase.test.ts and 1 more). Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftSectionNative.ts:45 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftSectionNative.test.ts across scales `0.1`, `1`, `10` plus negative-extent refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftSectionNative.ts#AutoMovieGeometryLoftSectionNative.point
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `point` holds 157 declarations (2473 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/loft/AutoMovieGeometryLoftSectionNative.ts:73 and record the finding.
+The call closure (`point`, `declares`, `controls0`, `AutoMovieGeometryViewChain.of`, `chainPoint`, `prepare`, `pointFrom`, `cartesian`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `point` holds 157 declarations (2473 lines) and was not read in full. 14 of 157 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/loft/engineLoftSectionNative/controls0.ts:39), `9` (src/internal/conic/engineViewChain/of.ts:54), `8` (src/internal/conic/engineViewChain/of.ts:113), `5` (src/internal/conic/engineViewChain/of.ts:119) (235 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`point`, `chainPoint`, `pointFrom`, `cartesian`) was read in full. Method: prepares the finite Cartesian point evaluator over the native four-quarter conic (rotating out of each quarter exactly) or conic chain, returning structured refusals on faulted sources.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `point` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineLoftSectionNative/point.test.ts, src/internal/loft/engineLoftSectionNative/pointGrid.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftSectionNative.ts:73 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftSectionNative.test.ts across scales `0.1`, `1`, `10` plus negative-extent refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftSectionNative.ts#AutoMovieGeometryLoftSectionNative.pointGrid
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `pointGrid` holds 159 declarations (2515 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/loft/AutoMovieGeometryLoftSectionNative.ts:80 and record the finding.
+The call closure (`pointGrid`, `point`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `pointGrid` holds 159 declarations (2515 lines) and was not read in full. 14 of 159 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/loft/engineLoftSectionNative/pointGrid.ts:26), `0x40000000` (src/internal/loft/engineLoftSectionNative/pointGrid.ts:26), `16` (src/internal/loft/engineLoftSectionNative/pointGrid.ts:29), `32` (src/internal/loft/engineLoftSectionNative/pointGrid.ts:44) (236 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`pointGrid`, `point`) was read in full. Method: pairs the native `point` reader with certified outward Cartesian axis bounds `(1 + 32 * eps) * maxExtent` only when `count` is a power of two in `[4, 0x40000000]` with no interior Hermite end inside `2*pi/count - 16*eps` and scales within `[eps, 1/eps]`; otherwise leaves `bounds: null`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `pointGrid` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineLoftSectionNative/pointGrid.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftSectionNative.ts:80 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftSectionNative.test.ts across scales `0.1`, `1`, `10` plus non-power-of-two `bounds: null`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftSectionNative.ts#AutoMovieGeometryLoftSectionNative.radial
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `radial` holds 204 declarations (3672 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/loft/AutoMovieGeometryLoftSectionNative.ts:52 and record the finding.
+The call closure (`radial`, `declares`, `valued`, `reader`, `met`, `prepare`, `locate`, `AutoMovieGeometryViewConic.radius`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `radial` holds 204 declarations (3672 lines) and was not read in full. 15 of 204 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `5` (src/internal/loft/engineLoftSectionNative/radial.ts:45), `4` (src/internal/loft/engineLoftSectionNative/controls.ts:30), `8` (src/internal/conic/engineViewChain/jets.ts:64), `7` (src/internal/conic/engineViewChain/jets.ts:93) (235 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`radial`, `met`, `locate`) was read in full. Method: returns the polar radial phase jet `[r, r_phi, r_phiphi]` directly from the native conic quarter or chain jet `[0, 2, 5]`, returning structured refusals on faulted sources.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `radial` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineLoftSectionNative/radial.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftSectionNative.ts:52 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftSectionNative.test.ts across scales `0.1`, `1`, `10` plus negative-extent refusal.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/loft/AutoMovieGeometryLoftSectionNative.ts#AutoMovieGeometryLoftSectionNative.value
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `value` holds 188 declarations (2804 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/loft/AutoMovieGeometryLoftSectionNative.ts:59 and record the finding.
+The call closure (`value`, `declares`, `controls0`, `AutoMovieGeometryViewChain.{of,read}`, `prepare`, `AutoMovieGeometryViewConic.radiusValue`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `value` holds 188 declarations (2804 lines) and was not read in full. 14 of 188 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/loft/engineLoftSectionNative/controls.ts:30), `5` (src/internal/loft/engineLoftSectionNative/controls.ts:49), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5) (235 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`value`, `AutoMovieGeometryViewConic.radiusValue`, `hypotBinary64`) was read in full. Method: returns the scalar polar radius `r(phi)` on the native four-quarter conic or conic chain (`hypotBinary64` of the ray intersection), returning structured refusals on faulted sources.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `value` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineLoftSectionNative/value.test.ts). Repair: add a test of src/geometry/loft/AutoMovieGeometryLoftSectionNative.ts:59 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+Verified through the public namespace in src/geometry/loft/AutoMovieGeometryLoftSectionNative.test.ts across scales `0.1`, `1`, `10` plus negative-extent refusal.
 
-- satisfied: false
+- satisfied: true

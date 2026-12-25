@@ -18,7 +18,8 @@ export function solidMeshLoopPrepare(
     loops.every((l: IAutoMovieSolidMesh.ILoop): boolean =>
       solidMeshLoopKeeps(l, u, v, jet, margin, period),
     );
-  if (period !== undefined && period <= 0) return raw;
+  if (period !== undefined && (!Number.isFinite(period) || period <= 0))
+    return raw;
   const states: ISolidMeshLoopState[] = loops.map(
     (loop: IAutoMovieSolidMesh.ILoop): ISolidMeshLoopState =>
       solidMeshLoopState(loop, period),
