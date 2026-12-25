@@ -213,3 +213,34 @@ test("edits and a replacement of everything give the same order of roots and chi
   assert.equal(after?.fields.get("bodies"), before?.fields.get("bodies"));
   assert.equal(edited.value.collections.get(collectionKey("staging", [west]))?.members.size, 1);
 });
+
+test("fast unchanged root matching distinguishes -0 from +0, detects moved locations and re-reports dirty roots", (): void => {
+  const withZero = (z: number): IAutoMovieSequence => ({
+    ...sequence,
+    rate: { numerator: z, denominator: 1 },
+  });
+  const first = stage(emptyForest(DECLARATION_KINDS, 1), [withZero(0)], 2);
+  assert.ok(first.success);
+  // Cloned identical declaration takes the fast path and returns the exact same forest.
+  const repeated = stage(first.value, [withZero(0)], 3);
+  assert.ok(repeated.success);
+  assert.equal(repeated.value, first.value);
+  // Signed zero differs structurally and must advance the forest.
+  const negZero = stage(first.value, [withZero(-0)], 4);
+  assert.ok(negZero.success);
+  assert.notEqual(negZero.value, first.value);
+  // Location-only edit must not be short-circuited by fast matching.
+  const moved = stage(first.value, [{ ...withZero(0), location: { ...location, line: 9 } }], 5);
+  assert.ok(moved.success);
+  assert.notEqual(moved.value, first.value);
+  // A root that entered with soft findings (`clean === false`) must still re-report them on repeat.
+  const dusk = (line: number): object => ({ id: "dusk", lights: [], location: { ...location, line } });
+  const dirtyYard = {
+    type: "environment", id: "yard", location, entries: [], lightSets: [dusk(2), dusk(3)],
+  } as object as IAutoMovieEnvironmentDeclaration;
+  const firstDirty = stage(emptyForest(DECLARATION_KINDS, 1), [dirtyYard], 2);
+  assert.ok(!firstDirty.success);
+  const repeatDirty = stage(firstDirty.value, [dirtyYard], 3);
+  assert.ok(!repeatDirty.success);
+  assert.equal(repeatDirty.errors[0]!.kind, "duplicate");
+});

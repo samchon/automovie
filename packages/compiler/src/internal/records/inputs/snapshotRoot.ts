@@ -21,6 +21,11 @@ import { ownerOf } from "./ownerOf";
 import { reviseFields } from "./reviseFields";
 import { rootKey } from "./rootKey";
 
+/** Precomputed digest of an empty source-positions list (`[]`). */
+const EMPTY_POSITIONS: string = AutoMovieGeometryPicture.digestAutoMovieBytes(
+  Plain.encodePlainContent([]).bytes,
+);
+
 /**
  * Copy one declaration, take its source positions apart from its content, and find
  * what is declared inside it.
@@ -40,6 +45,8 @@ export function snapshotRoot(
   errors: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[],
   told: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = errors,
 ): IRoot {
+  const beforeErrors: number = errors.length;
+  const beforeTold: number = told.length;
   const locations: WeakMap<object, IAutoMovieCompilerLocation> = new WeakMap();
   const scopes: WeakMap<object, readonly IAutoMovieCompilerOwner[]> = new WeakMap();
   const children: IMember[] = [];
@@ -72,6 +79,15 @@ export function snapshotRoot(
   }
 
   function visit(value: unknown, held?: IHeld): unknown {
+    bytes += 8;
+    if (typeof value === "string") {
+      bytes += 2 * value.length;
+      return value;
+    }
+    if (typeof value === "bigint") {
+      bytes += 2 * String(value).length;
+      return value;
+    }
     if (typeof value === "function")
       return refuse("function", null, "Declarative data", "A function cannot be stored as input.",
         "Supply a declaration or a reference.");
@@ -101,10 +117,15 @@ export function snapshotRoot(
     // from an attached empty one.
     if (ArrayBuffer.isView(value) && (!(value.buffer instanceof ArrayBuffer)
         || (value.buffer.byteLength > 0 &&
-          value.byteLength !== value.buffer.byteLength)))
-      return Plain.decodePlainContent(Plain.encodePlainContent(value).bytes);
+          value.byteLength !== value.buffer.byteLength))) {
+      const encoded = Plain.encodePlainContent(value);
+      bytes += value.byteLength;
+      return Plain.decodePlainContent(encoded.bytes);
+    }
     try {
-      return structuredClone(value);
+      const copied = structuredClone(value);
+      bytes += copied.byteLength;
+      return copied;
     } catch (error) {
       if (!(error instanceof DOMException &&
         error.name === "DataCloneError"))
@@ -318,18 +339,6 @@ export function snapshotRoot(
       return;
     }
     seen.set(address, here);
-    const digests: Map<string, string> = new Map();
-    for (const [name, value] of Object.entries(data)) {
-      const encoded: Plain.IEncoding = Plain.encodePlainContent(value);
-      digests.set(
-        name,
-        AutoMovieGeometryPicture.digestAutoMovieBytes(encoded.bytes),
-      );
-      if (path.length === 0) {
-        bytes += encoded.overhead + 9 + name.length * 2;
-        for (const size of encoded.owners.values()) bytes += size;
-      }
-    }
     const immutable: Set<object> = new Set();
     freezePlain(data, immutable);
     const member: IMember = {
@@ -340,7 +349,7 @@ export function snapshotRoot(
       sources: [...sources],
       fields: reviseFields(
         previous.get(collection)?.members.get(owner.id),
-        digests,
+        data,
       ),
       immutable,
     };
@@ -352,24 +361,35 @@ export function snapshotRoot(
     errors.push(finding("unsupported", [...segments, "type"], [], node.type,
       `One of ${[...kinds.keys()].join(", ")}`, "The session knows no such kind of declaration.", "Use a kind that is registered."));
   visit(node);
-  const metadata: Plain.IEncoding = Plain.encodePlainContent(positions);
-  const written: string = AutoMovieGeometryPicture.digestAutoMovieBytes(
-    metadata.bytes,
-  );
+  const metadata: Plain.IEncoding | null = positions.length === 0
+    ? null
+    : Plain.encodePlainContent(positions);
+  const metadataBytes: number = metadata === null ? 0 : metadata.bytes.length;
+  const written: string = metadata === null
+    ? EMPTY_POSITIONS
+    : AutoMovieGeometryPicture.digestAutoMovieBytes(metadata.bytes);
+  const clean: boolean =
+    errors.length === beforeErrors && told.length === beforeTold;
+  let content: string | undefined;
   return {
     key: rootKey(kinds, node),
     node: root!,
     children,
     locations,
     scopes,
-    bytes: bytes + metadata.bytes.length,
+    bytes: bytes + metadataBytes,
     positions: written,
-    content: Plain.digestPlainContent([
-      node.type,
-      node.id,
-      written,
-      [...root!.fields].map(([name, field]) => [name, field.digest]),
-    ]),
+    clean,
+    get content(): string {
+      if (content === undefined)
+        content = Plain.digestPlainContent([
+          node.type,
+          node.id,
+          written,
+          [...root!.fields].map(([name, field]) => [name, field.digest]),
+        ]);
+      return content;
+    },
   };
 }
 

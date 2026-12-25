@@ -1,15 +1,36 @@
+import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+
 import type { IField } from "./IField";
 import type { IMember } from "./IMember";
+import { samePlainValue } from "./samePlainValue";
 
-/** Give each field its object, the one of the version before where the content is equal. */
+/**
+ * Give each field its object, keeping the previous version's `IField` identity
+ * when structural content is equal, and deferring SHA-256 digest computation
+ * until a reader actually asks for `field.digest`.
+ */
 export function reviseFields(
   previous: IMember | undefined,
-  digests: ReadonlyMap<string, string>,
+  data: Readonly<Record<string, unknown>>,
 ): ReadonlyMap<string, IField> {
   const fields: Map<string, IField> = new Map();
-  for (const [name, digest] of digests) {
+  for (const [name, value] of Object.entries(data)) {
     const prior: IField | undefined = previous?.fields.get(name);
-    fields.set(name, prior?.digest === digest ? prior : { digest });
+    if (
+      prior !== undefined &&
+      Object.hasOwn(previous!.data, name) &&
+      samePlainValue(previous!.data[name], value)
+    ) {
+      fields.set(name, prior);
+      continue;
+    }
+    let digest: string | undefined;
+    fields.set(name, {
+      get digest(): string {
+        if (digest === undefined) digest = Plain.digestPlainContent(value);
+        return digest;
+      },
+    });
   }
   return fields;
 }
