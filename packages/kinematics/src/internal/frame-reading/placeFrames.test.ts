@@ -69,6 +69,8 @@ const UP: { axis: IAutoMovieVector3; toward: IAutoMovieVector3 } = { axis: { x: 
 const KINDS: Readonly<Record<string, IAutoMovieResolvedFrame>> = {
   world: POST, hand: HAND, shade: SHADE,
   offset: derive({ type: "offset", from: NAME, by: { position: { x: 0.4, y: 0, z: -1 }, rotation: normalize({ x: 0, y: 0, z: 0.5, w: 1 }) }, shift: { y: 0.25 } }, [HAND]),
+  carried: derive({ type: "carried", frame: NAME, from: NAME, to: NAME }, [HAND, HOOF, SHADE]),
+  aligned: derive({ type: "aligned", place: NAME, attitude: NAME }, [HAND, HOOF]),
   mass: derive({ type: "mass", bodies: ["a", "b"] }, [], [0, 1]),
   between: between([HAND, HOOF, SHADE], [1, 2, 0.5]),
   least: aim(HAND, SHADE, Z),
@@ -90,6 +92,16 @@ describe("Frames of every kind", (): void => {
       assert.ok(length(subtract(moved, now.velocity!.linear)) < 1e-6, `${name}: linear`);
       assert.ok(length(subtract(turned, now.velocity!.angular)) < 1e-4, `${name}: angular`);
     }
+  });
+
+  test("a carried frame keeps its local transform from its old carrier in the new one, and an aligned frame takes place and attitude from its two inputs", (): void => {
+    const [carried, aligned, hand, hoof, shade] = acceptStaged(place([KINDS.carried!, KINDS.aligned!, HAND, HOOF, SHADE]));
+    const localBefore = subtract(hand!.at.position, hoof!.at.position);
+    const delta = normalize(multiply(shade!.at.rotation, AutoMovieGeometryQuaternion.inverse(hoof!.at.rotation)));
+    assert.ok(length(subtract(carried!.at.position, add(shade!.at.position, rotateVector(delta, localBefore)))) < 1e-12);
+    assert.ok(1 - Math.abs(AutoMovieGeometryQuaternion.dot(carried!.at.rotation, multiply(delta, hand!.at.rotation))) < 1e-12);
+    assert.ok(length(subtract(aligned!.at.position, hand!.at.position)) < 1e-12);
+    assert.ok(1 - Math.abs(AutoMovieGeometryQuaternion.dot(aligned!.at.rotation, hoof!.at.rotation)) < 1e-12);
   });
 
   test("an aimed axis meets its target, and the upright one stays as near to its direction as it can", (): void => {

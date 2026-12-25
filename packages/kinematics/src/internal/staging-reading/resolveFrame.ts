@@ -74,6 +74,17 @@ export function resolveFrame(
           : Rigid.prepareCompose(moved)(drawScatter(scatter, names.address)),
       );
     }
+    case "carried":
+      return derive([
+        resolveFrame(names, report, [...segments, "frame"], frame.frame),
+        resolveFrame(names, report, [...segments, "from"], frame.from),
+        resolveFrame(names, report, [...segments, "to"], frame.to),
+      ]);
+    case "aligned":
+      return derive([
+        resolveFrame(names, report, [...segments, "place"], frame.place),
+        resolveFrame(names, report, [...segments, "attitude"], frame.attitude),
+      ]);
     case "mass": {
       if (frame.bodies.length === 0)
         refuse("missing", "bodies", "One body at least", "The mass of no body has no centre.", "Name the bodies whose masses count.");

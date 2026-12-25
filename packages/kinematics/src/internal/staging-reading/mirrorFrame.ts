@@ -51,6 +51,32 @@ export function mirrorFrame(
         turned: true,
       };
     }
+    case "carried": {
+      const carried: IMirroredFrame = inner("frame", frame.frame);
+      const from: IMirroredFrame = inner("from", frame.from);
+      const to: IMirroredFrame = inner("to", frame.to);
+      return {
+        turned: carried.turned && from.turned && to.turned,
+        frame: {
+          ...frame,
+          frame: carried.frame,
+          from: from.frame,
+          to: to.frame,
+        },
+      };
+    }
+    case "aligned": {
+      const place: IMirroredFrame = inner("place", frame.place);
+      const attitude: IMirroredFrame = inner("attitude", frame.attitude);
+      return {
+        turned: attitude.turned,
+        frame: {
+          ...frame,
+          place: place.frame,
+          attitude: attitude.frame,
+        },
+      };
+    }
     case "between": {
       const members: readonly IMirroredFrame[] = frame.members.map(
         (one, member: number): IMirroredFrame =>

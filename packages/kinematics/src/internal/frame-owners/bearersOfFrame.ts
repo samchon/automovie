@@ -26,7 +26,10 @@ export function bearersOfFrame(
       return [];
     case "offset":
     case "aimed":
+    case "aligned":
       return bearersOfFrame(of[0]!, groupOf);
+    case "carried":
+      return of.flatMap((one) => bearersOfFrame(one, groupOf));
     case "between":
       return rule.members.flatMap(({ weight }, index) =>
         weight === 0 ? [] : bearersOfFrame(of[index]!, groupOf),

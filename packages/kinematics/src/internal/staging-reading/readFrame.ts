@@ -24,6 +24,19 @@ export function readFrame(
             shift: readShift(reading, entry, [...segments, "shift"], shift),
           };
     }
+    case "carried":
+      return {
+        ...frame,
+        frame: inner("frame", frame.frame),
+        from: inner("from", frame.from),
+        to: inner("to", frame.to),
+      };
+    case "aligned":
+      return {
+        ...frame,
+        place: inner("place", frame.place),
+        attitude: inner("attitude", frame.attitude),
+      };
     case "between":
       return {
         ...frame,

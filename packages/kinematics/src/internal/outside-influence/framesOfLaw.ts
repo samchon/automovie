@@ -85,6 +85,8 @@ export function framesOfLaw(props: {
       staging.bodies[body]!.rig.links.some((_, link) => isLink({ body, link }));
     switch (rule.type) {
       case "base":
+      case "carried":
+      case "aligned":
         return false;
       case "mass":
         return groupOf(bodies).some(isOn);
@@ -151,6 +153,8 @@ export function framesOfLaw(props: {
       case "held":
       case "delayed":
       case "base":
+      case "carried":
+      case "aligned":
         return follow();
       case "offset":
         return write(

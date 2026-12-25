@@ -16,6 +16,9 @@ export function trailsFrame(frame: IAutoMovieResolvedFrame): boolean {
     case "held":
     case "mass":
       return false;
+    case "carried":
+    case "aligned":
+      return of.every(trailsFrame);
     case "between":
       return of.every(
         (one, index) => rule.members[index]!.weight === 0 || trailsFrame(one),

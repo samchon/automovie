@@ -49,6 +49,8 @@ export function addFrameEnds(
           addFrameEnds(staging, { loose, masses }, source, inner, true);
         break;
       case "offset":
+      case "carried":
+      case "aligned":
         of.forEach(add);
         break;
       case "between":
