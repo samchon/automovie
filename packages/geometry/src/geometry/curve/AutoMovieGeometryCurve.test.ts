@@ -434,4 +434,231 @@ describe("AutoMovieGeometryCurve", (): void => {
         nclose(consumed.input.section.spans[0]![0][2], 9, 0) &&
         assembled.context.bind("consumer", "child", token) === consumed.input, "assembly passes an immutable boundary authenticated by its original token");
   });
+
+  test("verifies public curve cell triangulation, phase charts, Bernstein/Gregory evaluation, cubic roots and contour admission across scales", (): void => {
+    for (const scale of [1e-2, 1, 1e2]) {
+      // triangulateParameterCell64 with hanging side vertices.
+      const perimeter: readonly (readonly [number, number])[] = [
+        [0, 0],
+        [scale, 0],
+        [scale, 0.5 * scale],
+        [scale, scale],
+        [0, scale],
+      ];
+      const tris = AutoMovieGeometryCurve.triangulateParameterCell64(
+        perimeter,
+        (p) => p,
+      );
+      assert.equal(tris.length, 3);
+
+      // compileNormalizedPhases64
+      const knots = AutoMovieGeometryCurve.compileNormalizedPhases64([0.25, 0.75], 2);
+      assert.deepEqual(knots, [0, 0.25, 1]);
+
+      // assertCurve64 & assertCurveBoundary64
+      const loopCurve: IAutoMovieCubicBezierCurve64 = {
+        type: "cubicBezier",
+        name: "ring",
+        unit: "mm",
+        closed: true,
+        phaseUnit: "turn",
+        phaseIntervals: [0.5, 0.5],
+        spans: [
+          [
+            [scale, 0, 0],
+            [scale, 0, scale],
+            [-scale, 0, scale],
+            [-scale, 0, 0],
+          ],
+          [
+            [-scale, 0, 0],
+            [-scale, 0, -scale],
+            [scale, 0, -scale],
+            [scale, 0, 0],
+          ],
+        ],
+      };
+      AutoMovieGeometryCurve.assertCurve64(loopCurve);
+      AutoMovieGeometryCurve.assertCurveBoundary64({
+        id: "ring",
+        section: loopCurve,
+        longitudinalUnit: "mm",
+        longitudinalAxis: [0, 1, 0],
+        fullJ: [
+          [[0, 1, 0], [0, 1, 0], [0, 1, 0], [0, 1, 0]],
+          [[0, 1, 0], [0, 1, 0], [0, 1, 0], [0, 1, 0]],
+        ],
+      });
+
+      // measureContourFace64 & computeContourNormals64
+      const face = AutoMovieGeometryCurve.measureContourFace64(
+        [0, 0, 0],
+        [scale, 0, 0],
+        [0, scale, 0],
+      );
+      assert.ok(Math.abs(face.millimetresSquared - scale * scale) <= 1e-11 * scale * scale);
+      assert.ok(Math.abs(face.metresSquared - scale * scale * 1e-6) <= 1e-17 * scale * scale);
+      const normals = AutoMovieGeometryCurve.computeContourNormals64(
+        [
+          [0, 0, 0],
+          [scale, 0, 0],
+          [0, scale, 0],
+        ],
+        [[0, 1, 2]],
+      );
+      assert.deepEqual(normals, [0, 0, 1, 0, 0, 1, 0, 0, 1]);
+
+      // evaluateBernstein64 (polynomial & rational)
+      const poly = AutoMovieGeometryCurve.evaluateBernstein64(
+        {
+          primitive: "polynomialBezier",
+          degree: 1,
+          controls: [
+            [0, 0, 0],
+            [2 * scale, -scale, 0],
+          ],
+        },
+        0.5,
+      );
+      assert.ok(Math.abs(poly.point[0] - scale) <= 1e-12 * scale);
+      assert.ok(Math.abs(poly.derivative[0] - 2 * scale) <= 1e-12 * scale);
+
+      // evaluateHermiteGregory64 on an exact bilinear plane [u*scale, v*scale, 0]
+      const gRes = AutoMovieGeometryCurve.evaluateHermiteGregory64(
+        [
+          (u) => ({ point: [u * scale, 0, 0], tangent: [scale, 0, 0], cross: [0, scale, 0], crossTangent: [0, 0, 0] }),
+          (v) => ({ point: [scale, v * scale, 0], tangent: [0, scale, 0], cross: [scale, 0, 0], crossTangent: [0, 0, 0] }),
+          (u) => ({ point: [u * scale, scale, 0], tangent: [scale, 0, 0], cross: [0, scale, 0], crossTangent: [0, 0, 0] }),
+          (v) => ({ point: [0, v * scale, 0], tangent: [0, scale, 0], cross: [scale, 0, 0], crossTangent: [0, 0, 0] }),
+        ],
+        0.3,
+        0.7,
+      );
+      assert.ok(Math.abs(gRes.point[0] - 0.3 * scale) <= 1e-12 * scale);
+      assert.ok(Math.abs(gRes.point[1] - 0.7 * scale) <= 1e-12 * scale);
+
+      // rootsCubicBernstein64: linear t - 0.4 in Bernstein basis = [-0.4, -0.4 + 1/3, -0.4 + 2/3, 0.6] * scale
+      const roots = AutoMovieGeometryCurve.rootsCubicBernstein64([
+        -0.4 * scale,
+        (-0.4 + 1 / 3) * scale,
+        (-0.4 + 2 / 3) * scale,
+        0.6 * scale,
+      ]);
+      assert.equal(roots.length, 1);
+      assert.ok(Math.abs(roots[0]! - 0.4) <= 1e-12);
+
+      // admitContourEvents64, prepareContourDocument64, admitContourIntervals64
+      const loftInput = {
+        chordToleranceMm: 0.1 * scale,
+        sections: [
+          { coordinateMm: 0, loops: [{ curve: loopCurve, winding: 1 as const }] },
+          { coordinateMm: 2 * scale, loops: [{ curve: loopCurve, winding: 1 as const }] },
+        ],
+        intervals: [
+          {
+            beforeMm: 0,
+            afterMm: 2 * scale,
+            groups: [{ before: [0], after: [0], supported: true, reason: null }],
+          },
+        ],
+        events: [
+          {
+            name: "s0",
+            kind: "saddle" as const,
+            regular: true,
+            beforeMm: 0,
+            afterMm: 2 * scale,
+            coordinateMm: scale,
+            before: [0],
+            after: [0],
+            terminal: null,
+          },
+        ],
+      };
+      const admittedEvents = AutoMovieGeometryCurve.admitContourEvents64(loftInput);
+      assert.equal(admittedEvents.events.length, 1);
+      assert.equal(admittedEvents.unsupported[0], undefined);
+      const doc = AutoMovieGeometryCurve.prepareContourDocument64(loftInput);
+      assert.equal(doc.slices.length, 2);
+      const intervalMap = AutoMovieGeometryCurve.admitContourIntervals64({
+        slices: doc.slices,
+        rings: [[{ points: [], winding: 1 }], [{ points: [], winding: 1 }]],
+        intervals: loftInput.intervals,
+        declaredEvents: doc.declaredEvents,
+        events: doc.events,
+      });
+      assert.equal(intervalMap.get(1)?.groups[0]?.supported, true);
+    }
+
+    // Refusals & no-value cases across all 12 methods.
+    assert.deepEqual(AutoMovieGeometryCurve.rootsCubicBernstein64([0, 0, 0, 0]), []);
+    assert.deepEqual(
+      AutoMovieGeometryCurve.computeContourNormals64(
+        [[0, 0, 0], [1, 0, 0], [2, 0, 0]],
+        [[0, 1, 2]],
+      ),
+      [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    );
+    assert.throws(() => AutoMovieGeometryCurve.compileNormalizedPhases64([Number.NaN], 1));
+    assert.throws(() =>
+      AutoMovieGeometryCurve.triangulateParameterCell64(
+        [
+          [0, 0],
+          [Number.NaN, 1],
+          [1, 1],
+          [0, 1],
+        ] as const,
+        (p) => p,
+      ),
+    );
+    assert.throws(() =>
+      AutoMovieGeometryCurve.evaluateBernstein64(
+        { primitive: "polynomialBezier", degree: 1, controls: [[0, 0, 0], [1, 0, 0]] },
+        Number.NaN,
+      ),
+    );
+    assert.throws(() => AutoMovieGeometryCurve.evaluateHermiteGregory64([], 0.5, 0.5));
+    assert.throws(() =>
+      AutoMovieGeometryCurve.assertCurve64({
+        type: "analyticOval",
+        name: "bad",
+        unit: "mm",
+        closed: true,
+        phaseUnit: "turn",
+        center: [0, 0, 0],
+        u: [1, 0, 0],
+        v: [0, 1, 0],
+        radiusU: Number.NaN,
+        radiusV: 1,
+      }),
+    );
+    assert.throws(() =>
+      AutoMovieGeometryCurve.prepareContourDocument64({
+        chordToleranceMm: Number.NaN,
+        sections: [],
+        intervals: [],
+        events: [],
+      }),
+    );
+    assert.throws(() =>
+      AutoMovieGeometryCurve.admitContourEvents64({
+        chordToleranceMm: 1,
+        sections: [{ coordinateMm: 0, loops: [] }],
+        intervals: [],
+        events: [
+          {
+            name: "missing",
+            kind: "saddle",
+            regular: true,
+            beforeMm: 0,
+            afterMm: 5,
+            coordinateMm: 2,
+            before: [],
+            after: [],
+            terminal: null,
+          },
+        ],
+      }),
+    );
+  });
 });

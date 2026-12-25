@@ -20,15 +20,15 @@ export function assertCurve64(curve: IAutoMovieCurvePrimitive64): void {
   if (!curve.name.trim())
     throw new Error("Explicit curve identity, topology and units required");
   if (curve.type === "analyticOval") {
-    if (curve.radiusU <= 0 || curve.radiusV <= 0)
+    if (!(curve.radiusU > 0) || !(curve.radiusV > 0))
       throw new Error("Invalid analytic oval");
     if (
-      Math.abs(AutoMovieGeometrySolidVector.dot(curve.u, curve.u) - 1) >
-        64 * Number.EPSILON ||
-      Math.abs(AutoMovieGeometrySolidVector.dot(curve.v, curve.v) - 1) >
-        64 * Number.EPSILON ||
-      Math.abs(AutoMovieGeometrySolidVector.dot(curve.u, curve.v)) >
-        64 * Number.EPSILON
+      !(Math.abs(AutoMovieGeometrySolidVector.dot(curve.u, curve.u) - 1) <=
+        64 * Number.EPSILON) ||
+      !(Math.abs(AutoMovieGeometrySolidVector.dot(curve.v, curve.v) - 1) <=
+        64 * Number.EPSILON) ||
+      !(Math.abs(AutoMovieGeometrySolidVector.dot(curve.u, curve.v)) <=
+        64 * Number.EPSILON)
     )
       throw new Error("Orthonormal oval axes required");
     return;
@@ -44,13 +44,14 @@ export function assertCurve64(curve: IAutoMovieCurvePrimitive64): void {
     const next: number = cumulative + width;
     // A width too small to advance the running sum leaves an unresolved
     // phase boundary.
-    if (width <= 0 || next <= cumulative)
+    if (!(width > 0) || !(next > cumulative))
       throw new Error("Unresolved parameter partition");
     cumulative = next;
   }
   if (curve.type === "cubicBezier") return;
   for (const piece of curve.pieces) {
-    if (piece.degree < 0) throw new Error("Invalid actual Bernstein degree");
+    if (!(piece.degree >= 0) || !Number.isInteger(piece.degree))
+      throw new Error("Invalid actual Bernstein degree");
     const coefficients: readonly Readonly<AutoMovieVector3Tuple>[] =
       piece.primitive === "polynomialBezier"
         ? piece.controls
@@ -69,7 +70,7 @@ export function assertCurve64(curve: IAutoMovieCurvePrimitive64): void {
     if (piece.primitive === "polynomialBezier") continue;
     assertCurve64Count(piece.weights, piece.degree + 1);
     for (const w of piece.weights)
-      if (w <= 0) throw new Error("Positive denominator coefficients required");
+      if (!(w > 0)) throw new Error("Positive denominator coefficients required");
     if (piece.controls !== undefined) {
       assertCurve64Count(piece.controls, coefficients.length);
       for (let i: number = 0; i < coefficients.length; i++)
@@ -84,10 +85,10 @@ export function assertCurve64(curve: IAutoMovieCurvePrimitive64): void {
             throw new Error("Unresolved rational cache quotient");
           const alias: number = piece.controls[i]![k]!;
           if (
-            Math.abs(quotient - alias) >
-            32 *
-              Number.EPSILON *
-              Math.max(Math.abs(quotient), Math.abs(alias), Number.MIN_VALUE)
+            !(Math.abs(quotient - alias) <=
+              32 *
+                Number.EPSILON *
+                Math.max(Math.abs(quotient), Math.abs(alias), Number.MIN_VALUE))
           )
             throw new Error("Contradictory derived cache");
         }

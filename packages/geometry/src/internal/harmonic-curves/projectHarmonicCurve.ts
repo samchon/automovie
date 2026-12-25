@@ -10,7 +10,7 @@ export function projectHarmonicCurve(
   order: number,
 ): number[] {
   const n: number = samples.length;
-  if (n <= 2 * order)
+  if (!(order >= 0) || !Number.isInteger(order) || n <= 2 * order)
     throw new Error("Harmonic projection needs more samples than terms");
 
   const offset: number = harmonicWidth(order);

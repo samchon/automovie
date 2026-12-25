@@ -26,7 +26,7 @@ import { admitContourEventsResult64 } from "./admitContourEventsResult64";
 export function admitContourDocument64(
   input: IAutoMovieContourLoft64,
 ): IAutoMovieResult<IAutoMoviePrepareContourDocument64Document, IAutoMovieGeometryError, IAutoMoviePrepareContourDocument64Document | null> {
-  if (input.chordToleranceMm <= 0)
+  if (!(input.chordToleranceMm > 0))
     return refuseGeometry("surface", "Positive physical curve chord tolerance required", {
       path: "$input.chordToleranceMm",
       value: input.chordToleranceMm,
@@ -35,8 +35,7 @@ export function admitContourDocument64(
   for (const [index, section] of input.sections.entries()) {
     if (
       index > 0 &&
-      section.coordinateMm <= input.sections[index -
-      1]!.coordinateMm
+      !(section.coordinateMm > input.sections[index - 1]!.coordinateMm)
     )
       return refuseGeometry("surface", "Increasing section coordinates required", {
         path: `$input.sections[${index}].coordinateMm`,

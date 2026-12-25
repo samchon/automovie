@@ -2,41 +2,41 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `evaluate` holds 40 declarations (464 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryHarmonicCurve.ts:43 and record the finding.
+The call closure (`evaluate`, `evaluateHarmonicCurve`, `harmonicWidth`, `cosBinary64`, `sinBinary64` and their `binary64Operations` helpers) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `evaluate` (src/geometry/curve/AutoMovieGeometryHarmonicCurve.ts:43) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `evaluate` holds 40 declarations (464 lines) and was not read in full. 6 of 40 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0x3fe921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:36), `0x413921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:42), `0.5` (src/internal/binary64/binary64Operations/reduceAngle.ts:43), `20` (src/internal/binary64/binary64Operations/reduceAngle.ts:48) (120 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`evaluate`, `evaluateHarmonicCurve`, `harmonicWidth`, `cosBinary64`, `sinBinary64`) was read in full. Method: direct truncated Fourier series evaluation `a0 + sum_{k=1..K} (a_k cos(k t) + b_k sin(k t))` and its termwise phase derivative `sum k (b_k cos(k t) - a_k sin(k t))` using V8/fdlibm `cosBinary64`/`sinBinary64`. Holds no constants beyond the definition and fdlibm Payne–Hanek angle-reduction constants; there is no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `evaluate` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/harmonic-curves/evaluateHarmonicCurve.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryHarmonicCurve.ts:43 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/geometry/curve/AutoMovieGeometryHarmonicCurve.test.ts, 'computes harmonic width, projects uniform samples and evaluates positions and derivatives across scales', calls `evaluate` through the public namespace across scales `1e-2`, `1`, `1e2` and verifies positions and derivatives against finite differences.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryHarmonicCurve.ts#AutoMovieGeometryHarmonicCurve.project
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `project` holds 40 declarations (466 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryHarmonicCurve.ts:63 and record the finding.
+The call closure (`project`, `projectHarmonicCurve`, `harmonicWidth`, `cosBinary64`, `sinBinary64` and their `binary64Operations` helpers) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `project` (src/geometry/curve/AutoMovieGeometryHarmonicCurve.ts:63) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `project` holds 40 declarations (466 lines) and was not read in full. 6 of 40 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `0x3fe921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:36), `0x413921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:42), `0.5` (src/internal/binary64/binary64Operations/reduceAngle.ts:43), `20` (src/internal/binary64/binary64Operations/reduceAngle.ts:48) (120 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`project`, `projectHarmonicCurve`, `harmonicWidth`, `cosBinary64`, `sinBinary64`) was read in full. Method: orthogonal discrete Fourier least-squares projection over `n` uniform phases `2pi i / n` (`1/n` DC weight, `2/n` harmonic weights; Burden & Faires *Numerical Analysis*), using V8/fdlibm `cosBinary64`/`sinBinary64`. Throws `Error` when `order` is negative, non-integer, or `NaN`, or when `n <= 2 * order`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `project` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/harmonic-curves/projectHarmonicCurve.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryHarmonicCurve.ts:63 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/geometry/curve/AutoMovieGeometryHarmonicCurve.test.ts, 'computes harmonic width, projects uniform samples and evaluates positions and derivatives across scales', calls `project` through the public namespace across scales `1e-2`, `1`, `1e2`, verifies exact round-trip recovery, and verifies thrown refusal on insufficient samples and invalid/`NaN` order.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryHarmonicCurve.ts#AutoMovieGeometryHarmonicCurve.width
 
@@ -54,6 +54,6 @@ The call closure (`width`, `harmonicWidth`) was read in full. Method: the term c
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `width` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/curve/AutoMovieGeometryHarmonicCurve.ts:31 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/geometry/curve/AutoMovieGeometryHarmonicCurve.test.ts, 'computes harmonic width, projects uniform samples and evaluates positions and derivatives across scales', calls `width` through the public namespace across orders `0`, `1`, `2`, `4`.
 
-- satisfied: false
+- satisfied: true

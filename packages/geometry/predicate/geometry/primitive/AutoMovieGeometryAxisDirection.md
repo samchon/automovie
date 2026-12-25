@@ -2,58 +2,58 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `project` holds 16 declarations (201 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/primitive/AutoMovieGeometryAxisDirection.ts:25 and record the finding.
+The call closure (`project`, `projectAxisDirection`, `AutoMovieGeometrySolidVector.{sub,scale,dot}`, `hypotBinary64`, `MINIMUM_NORMAL_BINARY64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `project` (src/geometry/primitive/AutoMovieGeometryAxisDirection.ts:25) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `project` holds 16 declarations (201 lines) and was not read in full. 1 of 16 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/axis-direction/projectAxisDirection.ts:21), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6) (8 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`project`, `projectAxisDirection`, `AutoMovieGeometrySolidVector`, `hypotBinary64`, `MINIMUM_NORMAL_BINARY64`) was read in full. Method: Gram-Schmidt orthogonal projection `up - (up · tangent) * tangent` (Golub & Van Loan *Matrix Computations*) with pre-scaling by `max(|up_i|)` whenever `max(|up_i|) > Number.MAX_VALUE / 4` (factor `4` prevents overflow in the 3-term dot product and difference) or the raw projected norm falls below `MINIMUM_NORMAL_BINARY64 = 2.2250738585072014e-308` (IEEE-754 smallest positive normal binary64), preserving direction across subnormal and extreme scales. Zero input returns `normalNorm: 0`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `project` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/binary64/binary64Operations/elementaryFunctions.test.ts, src/internal/model-runtime/formedForms.test.ts, src/internal/axis-direction/projectAxisDirection.test.ts). Repair: add a test of src/geometry/primitive/AutoMovieGeometryAxisDirection.ts:25 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/geometry/primitive/AutoMovieGeometryAxisDirection.test.ts, 'projects, normalizes and reflects directions across subnormal, ordinary and extreme scales', calls `project` through the public namespace across scales `1e-315` to `1e307`, all three coordinate axes, and zero input (`normalNorm: 0`).
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/primitive/AutoMovieGeometryAxisDirection.ts#AutoMovieGeometryAxisDirection.reflect
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `reflect` holds 17 declarations (216 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/primitive/AutoMovieGeometryAxisDirection.ts:48 and record the finding.
+The call closure (`reflect`, `reflectAxisDirection`, `unitAxisDirection`, `AutoMovieGeometrySolidVector.{sub,scale,dot}`, `hypotBinary64`, `MINIMUM_NORMAL_BINARY64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `reflect` (src/geometry/primitive/AutoMovieGeometryAxisDirection.ts:48) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `reflect` holds 17 declarations (216 lines) and was not read in full. 1 of 17 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `2.2250738585072014e-308` (src/internal/binary64/MINIMUM_NORMAL_BINARY64.ts:6), `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6) (8 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`reflect`, `reflectAxisDirection`, `unitAxisDirection`, `hypotBinary64`, `MINIMUM_NORMAL_BINARY64`) was read in full. Method: Householder reflection `v - (2 / ||d||^2) (d · v) d` (Golub & Van Loan *Matrix Computations*), falling back to reflection through the scale-safe unit normal `unitAxisDirection` whenever `squaredNorm < MINIMUM_NORMAL_BINARY64` (`2^-1022`) or `max(|d_i|) > sqrt(Number.MAX_VALUE / 3)` (prevents overflow of the 3-term squared norm). A zero direction returns `vector` unchanged.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `reflect` through the public namespace. Only the declarations it forwards to are named in tests (src/geometry/construction/AutoMovieGeometryConstruction.test.ts, src/geometry/solid/AutoMovieGeometrySolidVector.test.ts, src/internal/construction-port/constructionPortRealize.test.ts and 4 more). Repair: add a test of src/geometry/primitive/AutoMovieGeometryAxisDirection.ts:48 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/geometry/primitive/AutoMovieGeometryAxisDirection.test.ts, 'projects, normalizes and reflects directions across subnormal, ordinary and extreme scales', calls `reflect` through the public namespace across scales `1e-315` to `1e307`, all three axes, verifying involution and zero-direction passthrough.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/primitive/AutoMovieGeometryAxisDirection.ts#AutoMovieGeometryAxisDirection.unit
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `unit` holds 12 declarations (128 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/primitive/AutoMovieGeometryAxisDirection.ts:37 and record the finding.
+The call closure (`unit`, `unitAxisDirection`, `AutoMovieGeometrySolidVector.scale`, `hypotBinary64`, `MINIMUM_NORMAL_BINARY64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `unit` (src/geometry/primitive/AutoMovieGeometryAxisDirection.ts:37) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `unit` holds 12 declarations (128 lines) and was not read in full. 1 of 12 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6), `2.2250738585072014e-308` (src/internal/binary64/MINIMUM_NORMAL_BINARY64.ts:6) (8 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`unit`, `unitAxisDirection`, `hypotBinary64`, `MINIMUM_NORMAL_BINARY64`) was read in full. Method: Euclidean normalization `v / ||v||`, pre-scaling by `max(|v_i|)` whenever `norm < MINIMUM_NORMAL_BINARY64` (`2^-1022`) or `max(|v_i|) > Number.MAX_VALUE / 2` so subnormal or huge vectors never round to zero or infinity. Nonpositive norm or zero vector returns `vector` unchanged for caller admission.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `unit` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/binary64/binary64Operations/elementaryFunctions.test.ts, src/internal/model-runtime/formedForms.test.ts, src/internal/axis-direction/unitAxisDirection.test.ts). Repair: add a test of src/geometry/primitive/AutoMovieGeometryAxisDirection.ts:37 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/geometry/primitive/AutoMovieGeometryAxisDirection.test.ts, 'projects, normalizes and reflects directions across subnormal, ordinary and extreme scales', calls `unit` through the public namespace across scales `1e-315` to `1e307`, all three axes, and verifies zero-vector passthrough.
 
-- satisfied: false
+- satisfied: true

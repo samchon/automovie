@@ -2,81 +2,81 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `evaluate` holds 3 declarations (81 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometrySplineCurve.ts:46 and record the finding.
+The call closure (`evaluate`, `evaluatePeriodicBSpline`, `constructionPhase`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `evaluate` (src/geometry/curve/AutoMovieGeometrySplineCurve.ts:46) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `evaluate` holds 3 declarations (81 lines) and was not read in full. 0 of 3 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `6` (src/internal/periodic-bspline/evaluatePeriodicBSpline.ts:19), `4` (src/internal/periodic-bspline/evaluatePeriodicBSpline.ts:20). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`evaluate`, `evaluatePeriodicBSpline`, `constructionPhase`) was read in full. Method: closed uniform periodic cubic B-spline basis evaluation and first derivative (Farin *Curves and Surfaces for CAGD*) on wrapped phase `constructionPhase(t / 2pi, 1) * count`. Numerals `4` and `6` (`3!`) are exact uniform cubic B-spline polynomial coefficients. There is no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `evaluate` (src/internal/surface-frame/engineLoftJet/fill.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/curve/AutoMovieGeometrySplineCurve.ts:46 and name it here.
+src/geometry/curve/AutoMovieGeometrySplineCurve.test.ts, 'interpolates, projects and evaluates periodic cubic B-spline positions and jets across scales', calls `evaluate` through the public namespace across scales `1e-2`, `1`, `1e2`, verifies exact knot interpolation, `+/-2pi` wrapping, and derivative agreement.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometrySplineCurve.ts#AutoMovieGeometrySplineCurve.interpolate
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `interpolate` holds 41 declarations (422 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometrySplineCurve.ts:66 and record the finding.
+The call closure (`interpolate`, `interpolatePeriodicBSpline`, `positiveModulo`, `PERIODIC_BSPLINE_KNOT_FILTER`, `powBinary64` and its `binary64Operations` helpers) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `interpolate` (src/geometry/curve/AutoMovieGeometrySplineCurve.ts:66) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `interpolate` holds 41 declarations (422 lines) and was not read in full. 2 of 41 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `33` (src/internal/periodic-bspline/PERIODIC_BSPLINE_KNOT_FILTER.ts:5), `4` (src/internal/binary64/binary64Operations/powBinary64.ts:72), `0x7fffffff` (src/internal/binary64/binary64Operations/powBinary64.ts:79), `0x7ff00000` (src/internal/binary64/binary64Operations/powBinary64.ts:87) (59 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`interpolate`, `interpolatePeriodicBSpline`, `positiveModulo`, `PERIODIC_BSPLINE_KNOT_FILTER`, `powBinary64`) was read in full. Method: O(N) periodic cubic B-spline knot interpolation via the analytical Green's function `sqrt(3) (sqrt(3) - 2)^|k|` of the cyclic knot filter `(P_{i-1} + 4 P_i + P_{i+1}) / 6` (Unser, Aldroubi and Eden, *B-Spline Signal Processing*, IEEE TSP 1993), truncated at `33` taps (`k = 0..32`, where `|sqrt(3) - 2|^32 < 1e-18 < Number.EPSILON`). Empty `samples` returns `[]`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `interpolate` (src/internal/loft/engineViewLoft/create.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/curve/AutoMovieGeometrySplineCurve.ts:66 and name it here.
+src/geometry/curve/AutoMovieGeometrySplineCurve.test.ts, 'interpolates, projects and evaluates periodic cubic B-spline positions and jets across scales', calls `interpolate` through the public namespace across scales `1e-2`, `1`, `1e2` and on empty input (`[]`), verifying knot interpolation to `1e-11 * scale`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometrySplineCurve.ts#AutoMovieGeometrySplineCurve.jet
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `jet` holds 3 declarations (91 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometrySplineCurve.ts:84 and record the finding.
+The call closure (`jet`, `jetPeriodicBSpline`, `constructionPhase`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `jet` (src/geometry/curve/AutoMovieGeometrySplineCurve.ts:84) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `jet` holds 3 declarations (91 lines) and was not read in full. 0 of 3 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `6` (src/internal/periodic-bspline/jetPeriodicBSpline.ts:19), `4` (src/internal/periodic-bspline/jetPeriodicBSpline.ts:20). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`jet`, `jetPeriodicBSpline`, `constructionPhase`) was read in full. Method: closed uniform periodic cubic B-spline value, 1st, and 2nd phase derivatives (Farin *Curves and Surfaces for CAGD*), scaling by `N / (2pi)` and `(N / 2pi)^2`. Numerals `4` and `6` (`3!`) are exact cubic B-spline basis coefficients. There is no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `jet` (src/internal/surface-frame/engineLoftJet/fill.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/curve/AutoMovieGeometrySplineCurve.ts:84 and name it here.
+src/geometry/curve/AutoMovieGeometrySplineCurve.test.ts, 'interpolates, projects and evaluates periodic cubic B-spline positions and jets across scales', calls `jet` through the public namespace across scales `1e-2`, `1`, `1e2`, verifying parity with `evaluate`, `+/-2pi` periodicity, and 1st/2nd finite-difference derivatives.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometrySplineCurve.ts#AutoMovieGeometrySplineCurve.project
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `project` holds 44 declarations (606 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometrySplineCurve.ts:113 and record the finding.
+The call closure (`project`, `projectPeriodicBSpline`, `periodicBSplineWeights`, `preparePeriodicBSplineTurns`, `transformPeriodicBSplineValues`, `positiveModulo`, `cosBinary64`, `sinBinary64` and their `binary64Operations` helpers) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `project` (src/geometry/curve/AutoMovieGeometrySplineCurve.ts:113) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `project` holds 44 declarations (606 lines) and was not read in full. 6 of 44 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/periodic-bspline/projectPeriodicBSpline.ts:32), `6` (src/internal/periodic-bspline/projectPeriodicBSpline.ts:58), `0x3fe921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:36), `0x413921fb` (src/internal/binary64/binary64Operations/reduceAngle.ts:42) (121 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`project`, `projectPeriodicBSpline`, `periodicBSplineWeights`, `preparePeriodicBSplineTurns`, `transformPeriodicBSplineValues`, `cosBinary64`, `sinBinary64`) was read in full. Method: circulant normal-equations least-squares periodic cubic B-spline projection solved via discrete Fourier diagonalization, with optional Eilers–Marx 2nd-difference P-spline penalty stencil `[1, -4, 6, -4, 1]` calibrated to half-response at `cutoff` cycles per section (`projectPeriodicBSpline.ts`, Eilers & Marx 1996). Throws `Error` when `M % count !== 0` or `cutoff` is outside `(0, count / 2]` (including `NaN`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `project` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/periodic-bspline/projectPeriodicBSpline.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometrySplineCurve.ts:113 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/geometry/curve/AutoMovieGeometrySplineCurve.test.ts, 'interpolates, projects and evaluates periodic cubic B-spline positions and jets across scales', calls `project` through the public namespace across scales `1e-2`, `1`, `1e2` with and without `cutoff`, and verifies thrown refusal on non-multiple sample counts and invalid/`NaN` cutoffs.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometrySplineCurve.ts#AutoMovieGeometrySplineCurve.width
 
@@ -94,6 +94,6 @@ The call closure (`width`) was read in full. Method: one coefficient block per c
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `width` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/curve/AutoMovieGeometrySplineCurve.ts:34 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/geometry/curve/AutoMovieGeometrySplineCurve.test.ts, 'interpolates, projects and evaluates periodic cubic B-spline positions and jets across scales', calls `width` through the public namespace across control counts `8` and `12`.
 
-- satisfied: false
+- satisfied: true
