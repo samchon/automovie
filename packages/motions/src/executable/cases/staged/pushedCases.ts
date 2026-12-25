@@ -92,8 +92,8 @@ function shopped(): IStagedCase {
       standsUntil("a", at("pushes/contact")), thingStays("trolley", at("pushes/contact")), ...rollsOn("trolley", CASTORS),
       AutoMovieMotionContact.rest({ ...join, a, b, id: "keeps the bar", location: here(), from: BEGIN, arrives: 0.5, lasts: at("pushes/contact"), stance: UNSTATED }),
       propAct.takes({
-        id: "takes", from: BEGIN, thing: "bottle", grip: swapped(barGrip.join("left", { on: upright(shifted(onPart("bottle"), { y: 0.11 }), "left"), radius: BOTTLE, hold: "firm" })),
-        lies: tableAt.spot({ x: -0.1 }, 0, "shelf"), arrives: 0.9, loads: 0.2, closes: { side: "left", digits: ["Thumb", "Index", "Middle", "Ring", "Little"], open: "rounded" }, holds: at("puts/leaves"),
+        id: "takes", from: BEGIN, thing: "bottle", grip: propAct.worked(barGrip.join("left", { on: upright(shifted(onPart("bottle"), { y: 0.11 }), "left"), radius: BOTTLE, hold: "firm" })),
+        lies: tableAt.spot({ x: -0.1 }, 0, "shelf"), arrives: 0.9, loads: 0.2, closes: { side: "left", ...propAct.WHOLE_HAND, open: "rounded" }, holds: at("puts/leaves"),
       }),
       propAct.puts({ id: "puts", from: at("takes/end"), thing: "bottle", on: shifted(onPart("trolley", "load"), { x: 0.12, z: -0.2 }), arrives: 0.9, returns: null }),
       AutoMovieMotionPropActs.pushPull({
@@ -173,11 +173,6 @@ function grips(side: AutoMovieBodySide, x: number, arrives: number): IAutoMovieS
 function handle(side: AutoMovieBodySide): IAutoMovieMotionJoin {
   const { a, b, ...join } = barGrip.join(side, { on: onPart("trolley", `${side}Handle`), radius: 0.015 });
   return { ...join, a, b: facing(b) };
-}
-
-/** The same place with the hand first. */
-function swapped({ a, b, ...join }: IAutoMovieMotionJoin): IAutoMovieMotionJoin {
-  return { ...join, a: b, b: a };
 }
 
 function trolley(): IPlacedModel {

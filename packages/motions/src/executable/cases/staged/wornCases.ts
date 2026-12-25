@@ -1,7 +1,6 @@
 import { AutoMovieArchetypeFingerRing, AutoMovieArchetypeHat, AutoMovieArchetypeNecktie, AutoMovieArchetypeSpectacles, AutoMovieArchetypeWatch } from "@automovie/archetypes";
 import type { IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieModelDeclaration, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
 
-import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
 import { shifted } from "../../../internal/statement/shifted";
@@ -9,11 +8,9 @@ import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
-import { placeModel } from "../../../internal/test/staging/placeModel";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
-import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AXES } from "./AXES";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
@@ -33,6 +30,7 @@ import { skinWay } from "./skinWay";
 import { still } from "../../../internal/expression/still";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { wornOn } from "./wornOn";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 
 /**
  * Glasses, a hat, a necktie, a ring and a watch that the person wears and puts right.
@@ -71,8 +69,7 @@ function gripAt(thing: string, [site, fingers, out = AXES.up]: IGrip, side: "lef
 
 /** The same grip with the thing first, for an end that moves a joint of it. */
 function worked(thing: string, grip: IGrip, side?: "left" | "right"): IAutoMovieMotionJoin {
-  const { a, b, hold } = gripAt(thing, grip, side);
-  return { a: b, b: a, ...(hold === undefined ? {} : { hold }) };
+  return propAct.worked(gripAt(thing, grip, side));
 }
 
 function adjusted(name: string, { thing, id, from, to, grip, second, pace: [reach, move, back], more = 0, also = [] }: IAdjusted): IStagedCase {
@@ -84,8 +81,7 @@ function adjusted(name: string, { thing, id, from, to, grip, second, pace: [reac
       propAct.puts({ id: "puts", from: at("takes/end"), thing: id, on: to, base: "wear", arrives: move, clear: 0.001, returns: { arrives: back } }),
       ...(second === undefined ? [] : [
         propAct.shapes("left pinches", BEGIN, "left", FINGERS.pinched, reach, at("puts/leaves")),
-        AutoMovieMotionContact.hold({ ...gripAt(id, second, "left"), id: "left holds", location: here(), from: BEGIN, arrives: reach, lasts: at("puts/leaves"), lead: 0, stance: UNSTATED }),
-        propAct.home(at("left holds/end"), "left", back),
+        ...propAct.steadies("left holds", "left", BEGIN, worked(id, second, "left"), reach, "puts/leaves", back),
       ]),
       ...also,
     ],
@@ -93,8 +89,7 @@ function adjusted(name: string, { thing, id, from, to, grip, second, pace: [reac
 }
 
 function placed(declaration: IAutoMovieModelDeclaration, values?: readonly IAutoMovieStagingValue[]): IPlacedModel {
-  const { body, ...others } = placeModel({ declaration, at: { x: 0, y: 0, z: 0 } });
-  return { ...others, body: { ...body, ...(body.start === undefined || values === undefined ? {} : { start: { ...body.start, values } }) } };
+  return inHand.lying(declaration, { at: ORIGIN, ...(values === undefined ? {} : { values }) });
 }
 
 function glasses(): readonly IStagedCase[] {
@@ -187,10 +182,7 @@ function ties(): readonly IStagedCase[] {
         propAct.home(at("slides/end"), "right", 0.6), playRows("wears", 0.3, [[0, still(wears)], [0.6, wears], [slides + settle, wears], [0.6, still(wears)]]),
         ...(steady ? [
           propAct.shapes("left pinches", BEGIN, "left", FINGERS.pinched, 0.6, at("slides/end")),
-          AutoMovieMotionContact.hold({
-            ...gripAt("tie", ["narrowBlade", { x: 0.6, y: 0, z: 0.8 }, AXES.down], "left"), id: "steadies", location: here(), from: BEGIN, arrives: 0.6, lasts: at("slides/end"), lead: 0, stance: UNSTATED,
-          }),
-          propAct.home(at("slides/end"), "left", 0.6),
+          ...propAct.steadies("steadies", "left", BEGIN, worked("tie", ["narrowBlade", { x: 0.6, y: 0, z: 0.8 }, AXES.down], "left"), 0.6, "slides/end", 0.6),
         ] : []),
         seen.moved(onPart("tie", "knot"), "slides/contact", way === "straighten" ? "slides/value0" : "slides/end", within, AXES.up),
       ],

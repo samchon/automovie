@@ -118,7 +118,7 @@ function startled(): IStagedCase {
 function sitsOn(seat: IAutoMovieFrameReference, feet: (side: AutoMovieBodySide) => IAutoMovieMotionJoin, hand: IAutoMovieMotionJoin): readonly IAutoMovieStagingStatement[] {
   return [
     AutoMovieMotionContact.bear({ id: "a sits", location: here(), from: STAGE_START, lasts: null, balanced: [], pose: UNSTATED, ends: [{ a: seat, b: onPart("a", "seat"), hold: placeOnSeat.LEANS }] }),
-    ...SIDES.map((side) => AutoMovieMotionContact.hold({ ...facesOf(feet(side)), id: `${side} foot rests`, location: here(), from: STAGE_START, arrives: 0.3, lead: 1, lasts: null, stance: UNSTATED })),
+    ...SIDES.flatMap((side) => propAct.steadies(`${side} foot rests`, side, STAGE_START, facesOf(feet(side)), 0.3, null)),
     ...propAct.steadies("left hand holds on", "left", STAGE_START, hand, 0.3, null),
     seen.moved("leftPalm", "shows/brought", ["shows/brought", "shows/end"], { most: limbs.arm(0.017) }), seen.moved("seat", "shows/brought", ["shows/brought", "shows/end"], { most: limbs.leg(0.01) }),
   ];
@@ -144,7 +144,7 @@ function astride(name: string, from: number): IStagedCase {
       placeOnSeat({ person, seat, back: 0.18, sole: 0.445, values: legs }), vessel(),
     ],
     does: () => [
-      ...sitsOn(seat, (side) => ({ a: onPart("bike", `${side}Footrest#contact`), b: onPart("a", `${side}ToePads`), hold: propAct.nearly(35) }), swapped(barGrip.join("left", { on: onPart("bike", "leftGrip"), radius: diameter / 2 }))),
+      ...sitsOn(seat, (side) => ({ a: onPart("bike", `${side}Footrest#contact`), b: onPart("a", `${side}ToePads`), hold: propAct.nearly(35) }), barGrip.join("left", { on: onPart("bike", "leftGrip"), radius: diameter / 2 })),
       propAct.shapes("left closes", STAGE_START, "left", FINGERS.gripped, 0.3, null), ...shows("a", from, BEFORE),
     ],
   });
@@ -160,13 +160,9 @@ function inWheelchair(): IStagedCase {
       placeOnSeat({ person, seat, back: 0.2, sole: 0.4, ahead: 20 }), vessel(),
     ],
     does: () => [
-      ...sitsOn(seat, (side) => ({ a: onPart("chair", `${side}Footplate#contact`), b: onPart("a", `${side}Sole`), hold: propAct.nearly(20) }), { a: onPart("a", "leftPalm"), b: shifted(onPart("chair", "leftArm"), undefined, turnedBy("z", 180)), hold: propAct.nearly(30) }), ...shows("a", BEGIN, BEFORE),
+      ...sitsOn(seat, (side) => ({ a: onPart("chair", `${side}Footplate#contact`), b: onPart("a", `${side}Sole`), hold: propAct.nearly(20) }), { a: shifted(onPart("chair", "leftArm"), undefined, turnedBy("z", 180)), b: onPart("a", "leftPalm"), hold: propAct.nearly(30) }), ...shows("a", BEGIN, BEFORE),
     ],
   });
-}
-
-function swapped({ a, b, ...join }: IAutoMovieMotionJoin): IAutoMovieMotionJoin {
-  return { ...join, a: b, b: a };
 }
 
 /** The tip of a pole is planted ahead, and the hand at its top grip comes nearer than the pole is long. */

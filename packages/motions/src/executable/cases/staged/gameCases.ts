@@ -134,7 +134,7 @@ function riffled(): IStagedCase {
       AutoMovieMotionContact.rest({ id: "lies", location: here(), from: STAGE_START, lasts: null, a: workBench.spot(0, 0.45), b: facing(onPart("deck")), stance: UNSTATED }), jointKept("deck", "fanPivot", 0),
       jointKept("deck", "cut", 0, { until: at("cuts/contact") }), jointKept("deck", "cut", 0, { from: at("cuts/end") }),
       propAct.drives({ id: "cuts", from: BEGIN, join: propAct.worked(over("right")), joint: ["deck", "cut"], arrives: 0.8, values: [[cut, opens], [cut, riffles], [0, closes], [cut, opens], [cut, riffles], [0, closes]], lasts: 0 }),
-      ...propAct.steadies("steadies", "left", BEGIN, over("left"), 0.8, "cuts/end"), propAct.home(at("cuts/end")),
+      ...propAct.steadies("steadies", "left", BEGIN, propAct.worked(over("left")), 0.8, "cuts/end"), propAct.home(at("cuts/end")),
       ...SIDES.map((side) => propAct.leads(`${side} thumb`, at("cuts/contact"), onPart("a", `${side}ThumbPad`), [[corner(side, 0.01), opens], [corner(side, 0), riffles], [corner(side, 0.01), closes + opens], [corner(side, 0), riffles]], propAct.ANYHOW)),
       looks(onPart("deck", "leftHalf")),
       seen.moved(onPart("deck", "rightHalf"), "cuts/contact", "cuts/value2", { most: 0.001 }),
@@ -174,7 +174,7 @@ function squared(): IStagedCase {
     seconds: 5, tables: [workBench()], things: () => [deck()],
     does: () => [
       jointKept("deck", "fanPivot", 0), jointKept("deck", "cut", 0),
-      propAct.takes({ id: "takes", from: BEGIN, thing: "deck", grip: beside("right"), lies: workBench.spot(0, 0.45), arrives: 0.7, clear: 0.02, holds: at("puts/leaves") }), ...propAct.steadies("steadies", "left", BEGIN, beside("left"), 0.7, "puts/leaves"),
+      propAct.takes({ id: "takes", from: BEGIN, thing: "deck", grip: beside("right"), lies: workBench.spot(0, 0.45), arrives: 0.7, clear: 0.02, holds: at("puts/leaves") }), ...propAct.steadies("steadies", "left", BEGIN, propAct.worked(beside("left")), 0.7, "puts/leaves"),
       propAct.leads("taps", at("takes/lifts"), onPart("deck"), [[above, 0.5], [edge, 0.15], [above, 0.15], [edge, 0.15], [above, 0.2]], propAct.within(2)), propAct.puts({ id: "puts", from: at("taps/end"), thing: "deck", on: workBench.spot(0, 0.45), arrives: 0.5, clear: 0.02 }), looks(onPart("deck")),
       ...SIDES.map((side) => seen.apart(onPart("deck"), `${side}Palm`, "puts/end", { least: limbs.metre(0.1) })),
     ],

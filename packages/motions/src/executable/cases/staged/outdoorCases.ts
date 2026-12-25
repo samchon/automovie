@@ -146,7 +146,7 @@ function plants(): IStagedCase {
       propAct.puts({ id: "lays", from: at("digs/arrival3"), thing: "trowel", on: shifted(ground, beside), arrives: 0.6, returns: null }),
       // One hand lies under the roots and the other holds the stem.
       propAct.takes({ id: "lifts", from: at("lays/end"), thing: "seedling", grip: gripOf({ side: "left", on: onPart("seedling", "rootGrip"), before: { y: 0.03, z: 0.04 } }), lies: shifted(ground, pot), arrives: 0.8, clear: 0.1, closes: { side: "left", digits: ["Thumb", "Index", "Middle", "Ring"], open: "cupped" }, holds: at("sets/leaves") }),
-      ...steadies("guides", "right", at("lays/end"), gripOf({ on: onPart("seedling", "stem"), hold: nearly(50) }), 0.8, "sets/leaves").slice(0, 1), propAct.shapes("pinches", at("lays/end"), "right", FINGERS.pinched, 0.7, at("sets/leaves")),
+      ...steadies("guides", "right", at("lays/end"), propAct.worked(gripOf({ on: onPart("seedling", "stem"), hold: nearly(50) })), 0.8, "sets/leaves", null), propAct.shapes("pinches", at("lays/end"), "right", FINGERS.pinched, 0.7, at("sets/leaves")),
       propAct.leads("brings", at("lifts/end"), plug, [[worldAt({ x: 0, y: 0.14, z: bed }), 0.8]]), propAct.puts({ id: "sets", from: at("brings/arrival0"), thing: "seedling", on: worldAt({ x: 0, y: -0.06, z: bed }), arrives: 0.6, clear: 0.1, returns: null }),
       ...drawn("left"), ...drawn("right"),
       seen.moved(plug, "brings/arrival0", "sets/contact", { most: -0.18 }, AXES.up),

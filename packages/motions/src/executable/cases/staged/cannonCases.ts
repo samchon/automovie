@@ -147,7 +147,7 @@ function traversed(): IStagedCase {
     does: () => [
       ...JOINTS.map((joint) => jointKept("gun", joint, 0)),
       AutoMovieMotionContact.hold({ id: "gun turns", location: here(), from: STAGE_START, a: held(root, STAGE_START), b: root, hold: { turnY: OPEN }, lasts: null, stance: UNSTATED }),
-      follows("takes", BEGIN, barGrip.join("right", { on: handle, radius: 0.022, turn: 180 }), 1, 1.5), closes("right closes", "a", "right", "gripped", BEGIN, at("takes/end")), goesBack("a", "right", at("takes/end")),
+      ...propAct.steadies("takes", "right", BEGIN, barGrip.join("right", { on: handle, radius: 0.022, turn: 180 }), 1, 1.5, null), closes("right closes", "a", "right", "gripped", BEGIN, at("takes/end")), goesBack("a", "right", at("takes/end")),
       AutoMovieMotionReach.bring({
         id: "draws", location: here(), from: at("takes/contact"), end: handle, target: shifted(held(handle, STAGE_START), { z: 0.12 }), hold: { x: OPEN, y: OPEN }, arrives: 1.2, stays: null, stance: UNSTATED,
       }),
@@ -251,7 +251,7 @@ function strokes({ person, id, from }: IDuty, end: "sponge" | "rammer", pushes: 
       id, location: here(), from, guide: { a: MUZZLE, b: facing(tip), hold: ALONG }, arrives: end === "sponge" ? 0.9 : 1.3,
       home: propAct.comes(tip, shifted(MUZZLE, { y: -DEPTH }), 0.8), dwell: 0.3, out: propAct.comes(tip, shifted(MUZZLE, { y: 0.12 }), 0.8), pushes, stance: UNSTATED,
     }),
-    follows(`${id} left`, from, barGrip.join("left", { person, on: SHAFT, radius: STAFF, ...behind }), 0.8, at(`${id}/end`)), closes(`${id} left closes`, person, "left", "gripped", from, at(`${id}/end`)),
+    ...propAct.steadies(`${id} left`, "left", from, barGrip.join("left", { person, on: SHAFT, radius: STAFF, ...behind }), 0.8, `${id}/end`, null), closes(`${id} left closes`, person, "left", "gripped", from, at(`${id}/end`)),
   ];
 }
 
@@ -308,11 +308,6 @@ function inAndOut(id: string, tip: ReturnType<typeof onPart>, metres: number, ou
 function stands(turns: string | null = null, draws: string | null = null, fires: IAutoMovieInstantReference | null = null): IDoes {
   const works = (id: string | null): IAutoMovieInstantReference | null => (id === null ? null : at(`${id}/contact`));
   return [thingStays("gun"), ...JOINTS.map((joint) => jointKept("gun", joint, 0, { until: joint === "screw" ? works(turns) : joint === "lanyard" ? works(draws) : fires }))];
-}
-
-/** A hand comes to a thing and follows it for a time. */
-function follows(id: string, from: IAutoMovieInstantReference, join: IAutoMovieMotionJoin, arrives: number, lasts: AutoMovieMotionWhen): IAutoMovieStagingGroup {
-  return AutoMovieMotionContact.hold({ ...join, id, location: here(), from, arrives, lead: 1, lasts, stance: UNSTATED });
 }
 
 /** The digits of a hand of anybody take a shape for a time, with `null` to the end. */

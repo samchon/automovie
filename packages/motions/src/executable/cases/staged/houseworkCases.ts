@@ -5,7 +5,6 @@ import {
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
-import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
@@ -17,7 +16,6 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
-import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
@@ -202,8 +200,8 @@ function tucksCorner(): IStagedCase {
     ],
     does: () => [
       thingStays("mattress", at("lifts/begin")),
-      AutoMovieMotionContact.hold({ id: "left lifts", location: here(), from: BEGIN, a: edge, b: facing(onPart("a", "leftPalm")), hold: nearly(40), arrives: 0.8, lead: 1, lasts: at("lifts/arrival2"), stance: UNSTATED }),
-      propAct.leads("lifts", at(STAGE_START.id, 1.2), mattress, [[tilted(degrees), 0.5], [tilted(degrees), 1.8], [tilted(0), 0.4]]), propAct.home(at("lifts/arrival2"), "left", 0.4),
+      ...steadies("left lifts", "left", BEGIN, { a: edge, b: facing(onPart("a", "leftPalm")), hold: nearly(40) }, 0.8, "lifts/arrival2", 0.4),
+      propAct.leads("lifts", at(STAGE_START.id, 1.2), mattress, [[tilted(degrees), 0.5], [tilted(degrees), 1.8], [tilted(0), 0.4]]),
       // The hem hangs before the edge with its upper side to the person, so the fingers come to it from above.
       ...takesMatter({ id: "brings hem", side: "right", site: hem, from: BEGIN, reaches: 1.1, fingers: AXES.back, places: [[outAt({ x: -0.12, y: BED + 0.03, z: near - 0.04 }, AXES.up, AXES.back), 0.3], [outAt({ x: -0.12, y: BED + 0.03, z: near + 0.12 }, AXES.up, AXES.back), 0.4]], until: pushed }),
       propAct.leads("tucks", pushed, facing(palm), [[below(near - 0.02), 0.35], [below(near + 0.12), 0.35], [below(near - 0.02), 0.3]], nearly(30)), propAct.home(at("tucks/arrival2"), "right", 0.7),

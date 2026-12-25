@@ -201,7 +201,6 @@ function trotted(): IStagedCase {
 function bucked(): IStagedCase {
   // It lies along the way, so what looks up is the side that was its rear.
   const top: IAutoMovieFrameReference = shifted(onPart("barrel"), { y: DRUM.height / 2, z: -DRUM.diameter / 2 }, turnedBy("x", -90));
-  const { a, b, ...join } = gripOf({ side: "left", on: top, at: { x: 0, y: 0, z: 0.25 }, before: {} });
   const mark = (seconds: number, degrees: number, up: number): goesWay.IMark => ({ at: seconds, place: { x: 0, y: 1.2 + up, z: 0 }, turned: turnedBy("x", degrees) });
   return companyCase("riding-bucking-barrel", {
     seconds: 5, persons: [],
@@ -209,7 +208,7 @@ function bucked(): IStagedCase {
     does: () => [
       goesWay("barrel", { type: "world" }, [mark(0, 0, 0), mark(1.2, 0, 0), mark(1.7, 12, 0.08), mark(2.2, -12, 0), mark(2.7, 14, 0.1), mark(3.2, -14, 0), mark(3.7, 12, 0.08), mark(4.4, 0, 0), mark(5, 0, 0)], top),
       sits(top, null), propAct.shapes("left closes", STAGE_START, "left", FINGERS.gripped, 0.6, null),
-      AutoMovieMotionContact.hold({ ...join, a: b, b: a, id: "left hand holds on", location: here(), from: BEGIN, arrives: 0.6, lasts: null, stance: UNSTATED }),
+      AutoMovieMotionContact.hold({ ...propAct.worked(gripOf({ side: "left", on: top, at: { x: 0, y: 0, z: 0.25 }, before: {} })), id: "left hand holds on", location: here(), from: BEGIN, arrives: 0.6, lasts: null, stance: UNSTATED }),
     ],
   });
 }

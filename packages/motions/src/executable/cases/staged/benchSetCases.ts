@@ -32,6 +32,7 @@ import { setCase } from "./setCase";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { weightHeld as weight } from "./weightHeld";
 import { HANGING } from "../../../internal/whole-body/HANGING";
+import { withJoints } from "./withJoints";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 type IPosition = setCase.IPosition;
@@ -265,13 +266,12 @@ function lies(incline: number): NonNullable<setCase.ISet["also"]> {
 }
 
 function adjustable(incline: number): IPlacedModel {
-  const { body, ...placed } = placeModel({
+  return withJoints(placeModel({
     declaration: AutoMovieArchetypeBench.create({
       location: here(), id: "bench", back: 0.9, seat: 0.3, gap: 0.03, width: 0.3, height: PAD, incline: 85, decline: 0, tilt: 30, pad: 0.05, axle: 0.02, tube: 0.07, backInset: 0.08, seatInset: 0.15,
       front: 0.33, rear: 0.9, frontFoot: 0.19, rearFoot: 0.6, prop: 0.42, propFoot: 0.5, mass: 45, padMass: 9,
     }), at: { x: 0, y: 0, z: SEAT - 0.165 }, fixed: true,
-  });
-  return { ...placed, body: { ...body, start: { ...body.start!, values: [{ of: "backAngle", value: incline }] } } };
+  }), [{ of: "backAngle", value: incline }]);
 }
 
 function flat(): IPlacedModel {

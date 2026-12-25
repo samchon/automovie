@@ -139,7 +139,7 @@ function packs(): IStagedCase {
       propAct.takes({ id: "takes", from: at("right majors/end"), thing: "dispenser", grip: barGrip.join("right", { on: onPart("dispenser", "grip"), radius: 0.017, hold: "firm" }), lies: onTable(rest), arrives: 0.7, closes: propAct.WHOLE_HAND, holds: at("puts/leaves") }),
       propAct.leads("lays", at("takes/end"), roller, [first!, ...others]), AutoMovieMotionPosture.play({ id: "unrolls", location: here(), from: at("takes/end"), body: "dispenser", pace: { type: "keyed" }, keys: [turn!, ...turns] }),
       propAct.puts({ id: "puts", from: at("lays/arrival6"), thing: "dispenser", on: onTable(rest), arrives: 0.7 }),
-      ...steadies("steadies", "left", at("left majors/end"), { a: worldAt({ x: 0.06, y: LID, z: Z - 0.08 }), b: facing(onPart("a", "leftPalm")), hold: nearly(20) }, 0.6, "lays/arrival1").slice(0, 1),
+      ...steadies("steadies", "left", at("left majors/end"), { a: worldAt({ x: 0.06, y: LID, z: Z - 0.08 }), b: facing(onPart("a", "leftPalm")), hold: nearly(20) }, 0.6, "lays/arrival1", null),
       propAct.shapes("flat", at("lays/arrival6"), "left", FINGERS.flat, 0.4, at("smooths/end")),
       propAct.slides({ id: "smooths", from: at("lays/arrival6"), on: worldAt({ x: 0, y: LID, z: Z }), end: onPart("a", "leftPalm"), arrives: 0.5, tilt: 20, points: [[0.12, 0], [-0.12, 0, 0.8]] }), propAct.home(at("smooths/end"), "left", 0.5),
       seen.moved("leftPalm", "smooths/contact", "smooths/end", { most: limbs.arm(-0.38) }, AXES.left),

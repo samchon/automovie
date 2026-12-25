@@ -168,8 +168,8 @@ function onStand(name: string, belted: 0 | 1): IStagedCase {
     return propAct.comes(top, worldAt({ x: 0, y: height * Math.cos(angle) + foot * Math.sin(angle), z: z - foot + foot * Math.cos(angle) - height * Math.sin(angle) }), arrives);
   };
   const holds = (side: "left" | "right", y: number): AutoMovieMotionClosing.IGrip => {
-    const { a, b, hold } = barGrip.join(side, { on: upright(shifted(top, { y: y - height }), side), radius: STAND.sizes.upper / 2 });
-    return { grip: { a: b, b: a, hold }, closes: graspOf({ side, on: "stand" }) };
+    const grip = propAct.worked(barGrip.join(side, { on: upright(shifted(top, { y: y - height }), side), radius: STAND.sizes.upper / 2 }));
+    return { grip, closes: graspOf({ side, on: "stand" }) };
   };
   const lasts: number = 2.5 + change + 2.5;
   return companyCase(`ensemble-sing-stand-${name}`, {

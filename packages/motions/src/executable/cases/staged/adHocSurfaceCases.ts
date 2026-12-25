@@ -68,7 +68,7 @@ function squeezed(tucked: boolean): IStagedCase {
     also: () => [
       // Between the walls the right shoulder goes ahead of the left one.
       seen.past("rightUpperArm", "leftUpperArm", AXES.ahead, ["goes/land5", "goes/land9"], { least: limbs.leg(0.323) }),
-      ...(tucked ? SIDES.flatMap((side) => propAct.steadies(`${side} hand tucks`, side, at(STAGE_START.id, 0.1), chest(side), 0.6, goes.ends)) : SIDES.map((side) => seen.past(onPart("a"), `${side}Palm`, AXES.up, ["goes/land3", "goes/land9"], { least: 0 }))),
+      ...(tucked ? SIDES.flatMap((side) => propAct.steadies(`${side} hand tucks`, side, at(STAGE_START.id, 0.1), propAct.worked(chest(side)), 0.6, goes.ends)) : SIDES.map((side) => seen.past(onPart("a"), `${side}Palm`, AXES.up, ["goes/land3", "goes/land9"], { least: 0 }))),
     ],
   });
 }

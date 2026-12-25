@@ -3,7 +3,7 @@ import {
   AutoMovieArchetypeAshtray, AutoMovieArchetypeCamera, AutoMovieArchetypeCigarette, AutoMovieArchetypeHandFan, AutoMovieArchetypeLighter, AutoMovieArchetypeMakeupItem, AutoMovieArchetypePhone,
   AutoMovieArchetypeTabletopSocialProps, AutoMovieArchetypeTissue,
 } from "@automovie/archetypes";
-import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieModelDeclaration, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { ZERO } from "../../../internal/statement/ZERO";
@@ -113,11 +113,6 @@ function mimed(): readonly IStagedCase[] {
 /** The back of the wrist up before the chest. */
 const WRIST: handAt.IPlace = { out: limbs.arm(0.07), up: limbs.arm(0.02), ahead: limbs.arm(0.47), fingers: { x: -0.9, y: 0.1, z: 0.35 }, palm: { x: 0, y: -0.8, z: 0.6 } };
 
-/** A thing that a hand holds from the first second on, away from the ground. */
-function carried(declaration: IAutoMovieModelDeclaration, values?: readonly IAutoMovieStagingValue[]): IPlacedModel {
-  const { body, ...others } = placeModel({ declaration, at: { x: 0, y: 0, z: 0 } });
-  return inHand.placed({ ...others, body: { ...body, ...(body.start === undefined || values === undefined ? {} : { start: { ...body.start, values } }) } });
-}
 
 /** A brush and a tissue. */
 function helds(): readonly IStagedCase[] {
@@ -125,14 +120,14 @@ function helds(): readonly IStagedCase[] {
   const lips = (x: number, arrives: number) => propAct.comes(facing(onPart("brush", "tip")), shifted(onPart("a", "mouth"), { x }), arrives, tilted(70));
   return [
     companyCase("face-lip-brush", {
-      seconds: 2.5, things: () => [carried(create({ location: here(), id: "brush", kind: "makeupBrush", ...REFERENCE.makeupBrush }))],
+      seconds: 2.5, things: () => [inHand.loose(create({ location: here(), id: "brush", kind: "makeupBrush", ...REFERENCE.makeupBrush }))],
       does: () => [
         inHand.pinched("brush", { site: "grip", fingers: AXES.ahead }), pinches(), propAct.passes("paints", BEGIN, [lips(0, COMES), lips(-0.03, 0.225), lips(0, 0.225), lips(0, STAYS)]), propAct.home(at("paints/end"), "right", BACK),
         seen.apart(onPart("brush", "tip"), "mouth", "paints/arrival0", { most: 0.01 }), seen.moved(onPart("brush", "tip"), "paints/arrival0", "paints/arrival1", { least: 0.02 }, AXES.left),
       ],
     }),
     companyCase("face-blow-nose-tissue", {
-      seconds: 2.1, things: () => [carried(AutoMovieArchetypeTissue.create({ location: here(), id: "tissue", length: 0.2, width: 0.2, thickness: 0.0004, mass: 0.0016 }))],
+      seconds: 2.1, things: () => [inHand.loose(AutoMovieArchetypeTissue.create({ location: here(), id: "tissue", length: 0.2, width: 0.2, thickness: 0.0004, mass: 0.0016 }))],
       does: () => [
         inHand.pinched("tissue", { site: "grip", out: AXES.down, fingers: AXES.ahead, before: { z: 0.05 } }), pinches(FINGERS.cupped),
         propAct.brings("blows", BEGIN, [propAct.comes(facing(onPart("tissue", "face")), onPart("a", "nose"), COMES, tilted(60))], STAYS), propAct.home(at("blows/end"), "right", BACK),
@@ -175,7 +170,7 @@ function watches(): readonly IStagedCase[] {
 }
 
 function phone(): IPlacedModel {
-  return carried(AutoMovieArchetypePhone.create({ location: here(), id: "phone", model: "iphone16" }));
+  return inHand.loose(AutoMovieArchetypePhone.create({ location: here(), id: "phone", model: "iphone16" }));
 }
 
 /** The back of the phone lies on the fingers of the right hand. */
@@ -274,7 +269,7 @@ function films(): readonly IStagedCase[] {
 /** The camera at the eye with the left hand under it, and the index on its button. */
 function photographs(): IStagedCase {
   return companyCase("face-photograph", {
-    seconds: 3, things: () => [carried(AutoMovieArchetypeCamera.create({ location: here(), id: "camera", model: "grIII" }))],
+    seconds: 3, things: () => [inHand.loose(AutoMovieArchetypeCamera.create({ location: here(), id: "camera", model: "grIII" }))],
     does: () => [
       inHand.pinched("camera", { site: "grip", fingers: AXES.ahead, before: { y: 0.02, z: 0.03 } }), pinches({ Thumb: [15, 20, 20], Middle: [30, 60, 30], Ring: [30, 60, 30], Little: [30, 60, 30] }),
       propAct.shapes("cups", BEGIN, "left", FINGERS.cupped, 0.7, at("photographs/leaves")),
@@ -311,7 +306,7 @@ function fans(): IStagedCase {
   const before = (ahead: number, arrives: number) => propAct.comes(facing(onPart("fan", "face")), shifted(onPart("a", "nose"), { y: ahead, z: -0.04 }), arrives, tilted(15));
   const passes = Array.from({ length: 5 }).flatMap(() => [before(0.3, 0.2), before(0.2, 0.2)]);
   return companyCase("face-fan-held", {
-    seconds: 4.1, things: () => [carried(AutoMovieArchetypeHandFan.create({ location: here(), id: "fan", kind: "paddle", ...AutoMovieArchetypeHandFan.REFERENCE.paddle }))],
+    seconds: 4.1, things: () => [inHand.loose(AutoMovieArchetypeHandFan.create({ location: here(), id: "fan", kind: "paddle", ...AutoMovieArchetypeHandFan.REFERENCE.paddle }))],
     does: () => [
       inHand.round("right", "fan", "grip", 0.008), pinches(FINGERS.gripped), propAct.passes("fans", BEGIN, [before(0.2, 0.6), ...passes, before(0.2, 0.3)]), propAct.home(at("fans/end"), "right", 0.6),
       seen.apart(onPart("fan", "face"), "nose", ["fans/arrival0", "fans/end"], { least: limbs.metre(0.12), most: limbs.metre(0.36) }), seen.past(onPart("fan", "grip"), onPart("fan", "face"), AXES.up, ["fans/arrival0", "fans/end"], { most: -0.1 }),
@@ -335,7 +330,7 @@ function matches(): readonly IStagedCase[] {
   const { create, REFERENCE: { matchbox, matchStick } } = AutoMovieArchetypeTabletopSocialProps;
   const [head, strip] = [onPart("match", "head"), onPart("box", "strikeStrip")];
   return ([false, true] as const).map((windy) => companyCase(windy ? "face-strike-match-shielded" : "face-strike-match", {
-    seconds: 4.8, things: () => [carried(create({ location: here(), id: "match", kind: "matchStick", ...matchStick })), carried(create({ location: here(), id: "box", kind: "matchbox", ...matchbox }))],
+    seconds: 4.8, things: () => [inHand.loose(create({ location: here(), id: "match", kind: "matchStick", ...matchStick })), inHand.loose(create({ location: here(), id: "box", kind: "matchbox", ...matchbox }))],
     does: () => [
       // The stick goes on ahead of the fingers.
       inHand.pinched("match", { site: "grip", fingers: AXES.left }), pinches(), inHand.pinched("box", { side: "left", site: "sleeve", out: AXES.down, fingers: AXES.right }), pinches(FINGERS.cupped, "left"),
@@ -365,7 +360,7 @@ function lighters(): readonly IStagedCase[] {
   });
   const flame: IAutoMovieFrameReference = onPart("lighter", "flame");
   const burns = (name: string, burn: number, shields: boolean): IStagedCase => companyCase(name, {
-    seconds: 2.9 + burn, things: () => [carried(AutoMovieArchetypeLighter.create({ location: here(), id: "lighter", model: "J26" }), [{ of: "wheel", value: 60 }, { of: "valve", value: 0 }])],
+    seconds: 2.9 + burn, things: () => [inHand.loose(AutoMovieArchetypeLighter.create({ location: here(), id: "lighter", model: "J26" }), [{ of: "wheel", value: 60 }, { of: "valve", value: 0 }])],
     does: () => [
       inHand.pinched("lighter", { site: "grip", fingers: AXES.ahead, before: { y: 0.02, z: 0.04 } }), pinches({ Index: [55, 70, 40], Middle: [60, 80, 45], Ring: [65, 80, 45], Little: [65, 80, 45] }),
       AutoMovieMotionFace.present({
@@ -380,7 +375,7 @@ function lighters(): readonly IStagedCase[] {
 
 /** Between the pads before the lips, and between them. */
 function smokes(): readonly IStagedCase[] {
-  const cigarette = () => carried(AutoMovieArchetypeCigarette.create({ location: here(), id: "cigarette", length: 0.084, diameter: 0.0079, filter: 0.025, mass: 0.0009 }, 1));
+  const cigarette = () => inHand.loose(AutoMovieArchetypeCigarette.create({ location: here(), id: "cigarette", length: 0.084, diameter: 0.0079, filter: 0.025, mass: 0.0009 }, 1));
   const holds = () => [inHand.pinched("cigarette", { site: "grip", out: AXES.ahead, fingers: AXES.up }), propAct.shapes("pinches", STAGE_START, "right", { Thumb: FINGERS.pinched.Thumb, Middle: FINGERS.pinched.Middle, Ring: FINGERS.pinched.Ring, Little: FINGERS.pinched.Little }, 0.2, null)];
   const lips = (arrives: number) => propAct.comes(facing(onPart("cigarette", "mouth")), onPart("a", "mouth"), arrives, tilted(40));
   const draws = playRows("draws", 0.8, [[0, still(DRAWS)], [0.2, DRAWS], [1.8, DRAWS], [0.2, still(DRAWS)]]);

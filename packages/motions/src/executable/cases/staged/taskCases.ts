@@ -108,9 +108,7 @@ function hoes(): IStagedCase {
     things: () => [inHand.loose(AutoMovieArchetypeRake.create({ location: here(), id: "hoe", kind: "hoe", length, width: 0.16, bladeHeight: HOE, handleDiameter: 2 * radius, mass: 1.2 }))],
     holds: () => [
       inHand.holds("hoe", round("right", length - 0.1)),
-      AutoMovieMotionContact.hold({
-        ...round("left", length - 0.5), id: "left holds", location: here(), from: STAGE_START, arrives: 0.8, lead: 1, lasts: null, stance: UNSTATED,
-      }),
+      ...propAct.steadies("left holds", "left", STAGE_START, round("left", length - 0.5), 0.8, null),
       ...SIDES.map((side) => propAct.shapes(`${side} grips`, STAGE_START, side, FINGERS.gripped, 0.8, null)),
     ],
     end: blade, first: place(0.15, 0.1), hold: propAct.within(12), stops: [[place(0.005, 0), 0.4], [place(0.005, -0.2), 0.6], [place(0.1, -0.22), 0.4]],
@@ -124,10 +122,7 @@ function vacuums(): IStagedCase {
   const { REFERENCE } = AutoMovieArchetypeVacuumCleaner;
   return companyCase("task-vacuum-stroke", {
     seconds: 3.2,
-    things: () => {
-      const { body, ...model } = placeModel({ declaration: AutoMovieArchetypeVacuumCleaner.create({ location: here(), id: "cleaner", ...REFERENCE }, 1), at: { x: -0.2, y: 0, z: 0.75 } });
-      return [{ ...model, body: { ...body, start: { ...body.start!, values: [{ of: "neckHinge", value: 40 }] } } }];
-    },
+    things: () => [inHand.lying(AutoMovieArchetypeVacuumCleaner.create({ location: here(), id: "cleaner", ...REFERENCE }, 1), { at: { x: -0.2, y: 0, z: 0.75 }, values: [{ of: "neckHinge", value: 40 }] })],
     does: () => [
       inHand.round("right", "cleaner", "grip", REFERENCE.handleDiameter / 2), propAct.shapes("grips", STAGE_START, "right", FINGERS.gripped, 0.3, null),
       propAct.slides({ id: "goes", from: BEGIN, on: shifted(onPart("ground", "top"), { x: -0.2, z: 0.75 }), end: head, arrives: 0.4, tilt: 3, points: [[0, 0], [0, stroke, 0.9], [0, 0, 0.7]] }),

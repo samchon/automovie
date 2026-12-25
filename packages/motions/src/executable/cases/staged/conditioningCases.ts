@@ -172,7 +172,7 @@ function jumpRope(): IStagedCase {
       barGrip.touch("right", { on: onPart("rope", "rightGrip"), radius: 0.01, hold: "firm" }, { from: "takes", to: null, sets: "still" }),
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "low1" }, { bodies: ["a"], from: "stood", to: null }], fingers: FINGERS.gripped,
-    beside: () => [inHand.placed(withJoints(placeModel({ declaration: AutoMovieArchetypeJumpRope.create({ location: here(), id: "rope", mass: 0.15, gripDiameter: 0.02, cable: "10ft", handle: "SR-1", swing: { separation: 0.6, reach: 0.95 } }, 1), at: ORIGIN }), []))],
+    beside: () => [inHand.loose(AutoMovieArchetypeJumpRope.create({ location: here(), id: "rope", mass: 0.15, gripDiameter: 0.02, cable: "10ft", handle: "SR-1", swing: { separation: 0.6, reach: 0.95 } }, 1))],
     also: [
       inHand.round("left", "rope", "leftGrip", 0.01),
       // Behind the heels at first, then over the head and down before the feet.

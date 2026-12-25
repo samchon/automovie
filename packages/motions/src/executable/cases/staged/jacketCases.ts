@@ -79,7 +79,7 @@ function drapes(): IStagedCase {
     seconds: 5.8, persons: [{ id: "a" }, TURNED], things: () => [inHand.loose(stageJacket({ width: 0.42, depth: 0.32, sleeveWidth: 0.2, length: 0.55 }))],
     does: () => [
       inHand.pinched("jacket", { ...right, site: "shoulderSeamRight" }, at("puts/leaves")), propAct.shapes("right pinches", STAGE_START, "right", FINGERS.pinched, 0.2, at("puts/leaves")),
-      propAct.steadies("left joins", "left", BEGIN, propAct.worked(gripOf(seam("left"))), joins, at("puts/leaves"))[0]!, propAct.shapes("left pinches", BEGIN, "left", FINGERS.pinched, joins, at("puts/leaves")),
+      ...propAct.steadies("left joins", "left", BEGIN, propAct.worked(gripOf(seam("left"))), joins, "puts/leaves", null), propAct.shapes("left pinches", BEGIN, "left", FINGERS.pinched, joins, at("puts/leaves")),
       propAct.puts({
         id: "puts", from: at("left joins/contact"), thing: "jacket", on: collar("b"), arrives: 0.9, clear: 0.05, releases: 0.4, returns: null,
         through: [propAct.comes(onPart("jacket"), collar("b", { y: 0.12, z: -0.12 }), 0.9, propAct.within(15))],

@@ -11,6 +11,7 @@ import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
 import { movedCase } from "./movedCase";
 import { thingMoves } from "./thingMoves";
+import { withJoints } from "./withJoints";
 
 /**
  * Cars, carts and engines go stated ways by themselves.
@@ -50,8 +51,7 @@ const WOUND: number = -15 * COCKED;
 
 /** A trebuchet whose arm waits on its pin. */
 function trebuchet(): IPlacedModel {
-  const { body, ...placed } = placeModel({ declaration: AutoMovieArchetypeTrebuchet.create({ location: STAGE_LOCATION, release: 70, cocked: -COCKED, armMass: 450, frameWidth: 2, winchRadius: 0.4, winchRatio: 15, mass: 6000 }, 1), at: ORIGIN, fixed: true });
-  return { ...placed, body: { ...body, start: { ...body.start!, values: [{ of: "arm", value: COCKED }, { of: "winch", value: WOUND }] } } };
+  return withJoints(placeModel({ declaration: AutoMovieArchetypeTrebuchet.create({ location: STAGE_LOCATION, release: 70, cocked: -COCKED, armMass: 450, frameWidth: 2, winchRadius: 0.4, winchRatio: 15, mass: 6000 }, 1), at: ORIGIN, fixed: true }), [{ of: "arm", value: COCKED }, { of: "winch", value: WOUND }]);
 }
 
 function car(id: string, x: number = 0, z: number = 0): IPlacedModel {

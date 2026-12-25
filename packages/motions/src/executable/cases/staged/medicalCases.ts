@@ -250,7 +250,7 @@ function drags(): IStagedCase {
     seconds: 0.3 + 1.2 + goesAlong.lasts(gait) + 0.5, persons: [{ id: "a", moves: true }, { id: "b", at: { x: 0, y: 0, z: 0.35 }, moves: true }],
     does: () => [
       standsUntil("a", at("drags/begin")), standsUntil("b", at("leans/begin")), goesAlong({ ...gait, id: "drags", from: at("leans/contact", 0.1) }),
-      ...SIDES.map((side) => AutoMovieMotionContact.hold({ id: `${side} holds`, location: here(), from: BEGIN, a: onPart("b", `${side}Ribs`), b: facing(onPart("a", `${side}Palm`)), hold: tilted(50), arrives: 0.6, lead: 1, lasts: null, stance: UNSTATED })),
+      ...SIDES.flatMap((side) => steadies(`${side} holds`, side, BEGIN, { a: onPart("b", `${side}Ribs`), b: facing(onPart("a", `${side}Palm`)), hold: tilted(50) }, 0.6, null)),
       // The back of the one lies against the breast of the other and goes along with it.
       AutoMovieMotionContact.hold({ id: "leans", location: here(), from: at("left holds/contact"), a: onPart("b", "upperBack"), b: facing(onPart("a", "sternum")), hold: tilted(40), arrives: 0.5, lead: 0, lasts: null, stance: UNSTATED }),
       ...SIDES.map((side) => AutoMovieMotionContact.rest({ id: `${side} heel trails`, location: here(), from: at("leans/begin"), a: onPart("ground", "top"), b: facing(onPart("b", `${side}Heel`)), hold: trails, lasts: null, stance: UNSTATED })),

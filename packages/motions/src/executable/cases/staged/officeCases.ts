@@ -283,7 +283,7 @@ function reading(): readonly IStagedCase[] {
       seconds: 4.3, things: () => [loose(folder())],
       does: () => [
         inHand.pinched("folder", { side: "left", site: "tabGrip" }), propAct.shapes("holds", STAGE_START, "left", FINGERS.pinched, 0.2, null), ...raises("folder", "reads/key5"), scans(1.1, 2, 2),
-        ...steadies("supports", "right", BEGIN, gripOf({ on: onPart("folder", "spine") }), 0.8, "raises/end"), propAct.shapes("pinches", BEGIN, "right", FINGERS.pinched, 0.5, at("raises/end")),
+        ...steadies("supports", "right", BEGIN, worked(gripOf({ on: onPart("folder", "spine") })), 0.8, "raises/end"), propAct.shapes("pinches", BEGIN, "right", FINGERS.pinched, 0.5, at("raises/end")),
         propAct.home(at("raises/end"), "left"), seen.moved(onPart("folder", "tabGrip"), "raises/begin", "raises/brought", { least: limbs.metre(0.1) }, AXES.up),
       ],
     }),
@@ -355,7 +355,7 @@ function paperwork(): readonly IStagedCase[] {
         const thing = onPart("folder");
         return [
           propAct.takes({ id: "takes", from: BEGIN, thing: "folder", grip: gripOf({ side: "left", on: onPart("folder", "tabGrip") }), lies: workBench.spot(0, 0.5), arrives: 0.7, closes: { side: "left" }, holds: at("lays/leaves") }),
-          propAct.shapes("pinches", BEGIN, "right", FINGERS.pinched, 0.6, at("lays/leaves")), ...steadies("holds too", "right", BEGIN, gripOf({ on: onPart("folder", "spine") }), 0.7, "lays/leaves"),
+          propAct.shapes("pinches", BEGIN, "right", FINGERS.pinched, 0.6, at("lays/leaves")), ...steadies("holds too", "right", BEGIN, worked(gripOf({ on: onPart("folder", "spine") })), 0.7, "lays/leaves"),
           propAct.leads("taps", at("takes/end"), thing, [[stands(0.03), 0.6], [stands(0), 0.07], [stands(0.03), 0.07], [stands(0), 0.07], [stands(0.03), 0.07]]),
           propAct.puts({ id: "lays", from: at("taps/arrival4"), thing: "folder", on: workBench.spot(0, 0.5), arrives: 0.6, returns: { side: "left" } }),
         ];

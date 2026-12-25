@@ -22,6 +22,7 @@ import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
+import { withJoints } from "./withJoints";
 
 const { REFERENCE, create } = AutoMovieArchetypeAccessHardware;
 
@@ -122,13 +123,12 @@ function ring(): IStagedCase {
 
 /** A shut door whose outside and lock look at the person. */
 function door(values: NonNullable<Parameters<typeof companyCase>[1]["persons"]>[number]["values"] = []): IPlacedModel {
-  const { body, ...placed } = placeModel({
+  return withJoints(placeModel({
     declaration: AutoMovieArchetypeDoor.create({
       location: here(), kind: "hinged", hinge: "right", id: "door", hardware: "lever",
       deadbolt: { rise: 0.08, cylinderDiameter: 0.022, cylinderProjection: 0.008, thumbturnLength: 0.045, turn: 90 },
     }, 31), at: { x: -0.55, y: 0, z: 0.55 }, facing: 180, fixed: true,
-  });
-  return { ...placed, body: { ...body, ...(body.start === undefined ? {} : { start: { ...body.start, values } }) } };
+  }), values);
 }
 
 /** A reader with its keys, on the wall before the right shoulder. */

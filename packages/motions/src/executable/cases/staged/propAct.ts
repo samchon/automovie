@@ -238,12 +238,12 @@ export namespace propAct {
   }
 
   /**
-   * A hand that comes to something and follows it until a moment, and then goes home. `null`, it stays to the end.
+   * A hand, or another end of the person, that comes to something and follows it until a moment, and then goes home. `null`, it stays to the end.
    *
    * @param join The place on the thing first and the hand second, because the second one follows, as `barGrip` and `worked` give them.
    * @param returns Seconds of the way home. `null`, a further statement says where it goes.
    */
-  export function steadies(id: string, side: AutoMovieBodySide, from: IAutoMovieInstantReference, join: IAutoMovieMotionJoin, arrives: number, until: string | IAutoMovieInstantReference | null, returns: number | null = 0.5): readonly IAutoMovieStagingGroup[] {
+  export function steadies(id: string, side: AutoMovieBodySide, from: IAutoMovieInstantReference, join: IAutoMovieMotionJoin, arrives: number, until: string | AutoMovieMotionWhen | null, returns: number | null = 0.5): readonly IAutoMovieStagingGroup[] {
     return [
       AutoMovieMotionContact.hold({ ...join, id, location: here(), from, arrives, lead: 1, lasts: typeof until === "string" ? at(until) : until, stance: UNSTATED }), ...(until === null || returns === null ? [] : [home(at(`${id}/end`), side, returns)]),
     ];

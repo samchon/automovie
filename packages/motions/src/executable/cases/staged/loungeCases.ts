@@ -178,7 +178,6 @@ function curls(): IStagedCase {
   const [settles, lasts] = [0.9, 6.7];
   const onSofa = (side: AutoMovieBodySide, x: number): IContact => ({ a: shifted(onPart(SEAT, "top"), { x: x - BESIDE, z: 0.12 }), b: onPart("a", `${side}Sole`), hold: tilted(50), ...KEPT });
   const corner = (side: AutoMovieBodySide) => ({ side, on: onPart("cushion", `${side}CornerGrip`), out: AXES.ahead, fingers: AXES.down });
-  const { a, b, hold } = gripOf(corner("right"));
   const shown = sits("idle-curl-up-with-pillow", SOFA, {
     settles, leaves: 0.8, lasts, pose: { chest: limbs.legs({ z: -0.05 }), hands: { left: { fingers: FINGERS.pinched }, right: { fingers: FINGERS.pinched } } },
     beside: () => [inHand.loose(AutoMovieArchetypePillow.create({ location: here(), id: "cushion", kind: "throwCushion", ...AutoMovieArchetypePillow.REFERENCE.throwCushion }, 1))],
@@ -190,7 +189,7 @@ function curls(): IStagedCase {
     does: () => [
       inHand.pinched("cushion", { site: "leftCornerGrip", side: "left", out: AXES.ahead, fingers: AXES.down }),
       propAct.keeps("hugs", BEGIN, propAct.comes(onPart("cushion", "centerHug"), facing(onPart("a", "sternum")), settles, propAct.nearly(30))),
-      ...propAct.steadies("helps", "right", BEGIN, { a: b, b: a, ...(hold === undefined ? {} : { hold }) }, settles, null),
+      ...propAct.steadies("helps", "right", BEGIN, propAct.worked(gripOf(corner("right"))), settles, null),
     ],
   });
 }

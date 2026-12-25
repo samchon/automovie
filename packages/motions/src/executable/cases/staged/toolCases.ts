@@ -44,7 +44,7 @@ function hammers(): IStagedCase {
     tables: [workBench()], work: () => [placeModel({ declaration: AutoMovieArchetypeWoodStock.create({ location: here(), id: "plank", kind: "board", ...PLANK }), at: { x: 0, y: workBench.TOP, z: 0.5 }, fixed: true })],
     // Back over the wrist, the face looks ahead.
     places: [[0.6, facing(shifted(worldAt(spot), { y: 0.22, z: -0.08 }, turnedBy("x", -60)))], [1, facing(worldAt(spot))]],
-    also: propAct.steadies("steadies", "left", at(STAGE_START.id, 0.3), { a: onPart("a", "leftPalm"), b: facing(worldAt({ x: 0.2, y: top, z: 0.45 })), hold: tilted(20) }, 0.6, "works/done"),
+    also: propAct.steadies("steadies", "left", at(STAGE_START.id, 0.3), { a: worldAt({ x: 0.2, y: top, z: 0.45 }), b: facing(onPart("a", "leftPalm")), hold: tilted(20) }, 0.6, "works/done"),
   });
 }
 
