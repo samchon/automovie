@@ -6,6 +6,8 @@ import type {
 } from "@automovie/interface";
 import type { AutoMoviePhysicsFlight } from "@automovie/physics";
 
+import { holdsPlace } from "../contact-resting/holdsPlace";
+import { placeOfHold } from "../contact-resting/placeOfHold";
 import { standCurve } from "../curve-writing/standCurve";
 import { answerWith } from "../finding-placing/answerWith";
 import { findingsOf } from "../finding-placing/findingsOf";
@@ -52,9 +54,14 @@ export function departureOf(
   );
   if (whole === undefined) return { success: true, value: null };
   const { from } = staging.bodies[body]!;
+  const resolvedStatement = staging.statements[statement]!;
+  const flightFrom: number =
+    seconds[resolvedStatement.to] === second
+      ? resolvedStatement.to
+      : resolvedStatement.from;
   const flight: IFlightAsked = {
     ...whole,
-    from: staging.statements[statement]!.from,
+    from: flightFrom,
     interval: { start: second, end: whole.interval.end },
   };
   const findings: IPasses.IFinding[] = [];
@@ -129,23 +136,43 @@ export function departureOf(
   }
   // What takes the body over behind its flight tells a place as well.
   const next: IRootSection | undefined = rootSections(timed, true).find(
-    (one) => one.body === body && one.interval.start === flight.interval.end && one.by !== "rest",
+    (one) =>
+      one.body === body &&
+      one.interval.start === flight.interval.end &&
+      (one.by !== "rest" ||
+        (one.holder >= 0 && holdsPlace(staging, body, one.holder))),
   );
   if (next !== undefined && last < flight.interval.end) {
-    const there: IAutoMovieStagingResult<IReached | null> = reach(
-      flight.interval.end,
-      "right",
-    );
-    if (!there.success) return there;
-    if (there.value !== null) {
-      wishes.push(
-        placeWish(
-          typeof next.by === "number" ? next.by : -1,
-          flight.interval.end,
-          there.value.mass.centre,
-        ),
+    if (next.by !== "rest") {
+      const there: IAutoMovieStagingResult<IReached | null> = reach(
+        flight.interval.end,
+        "right",
       );
-      last = flight.interval.end;
+      if (!there.success) return there;
+      if (there.value !== null) {
+        wishes.push(
+          placeWish(
+            typeof next.by === "number" ? next.by : -1,
+            flight.interval.end,
+            there.value.mass.centre,
+          ),
+        );
+        last = flight.interval.end;
+      }
+    } else if (next.holder >= 0) {
+      const targetPlace: IAutoMovieStagingResult<IAutoMovieVector3 | null> = placeOfHold(
+        timed,
+        pieces,
+        body,
+        next.holder,
+        flight.interval.end,
+        second,
+      );
+      if (!targetPlace.success) return targetPlace;
+      if (targetPlace.value !== null) {
+        wishes.push(placeWish(next.holder, flight.interval.end, targetPlace.value));
+        last = flight.interval.end;
+      }
     }
   }
   if (wishes.length === 0) return answerWith(null, findings);

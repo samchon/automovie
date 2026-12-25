@@ -88,13 +88,22 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
       const freed: ReturnType<typeof freedBy> = freedBy(staging, bases);
       const active: readonly number[] = [...activeAt(staging, seconds, second)];
 
-      const giverCache: Map<number, IRootSection["by"] | null> = new Map();
-      const giver = (body: number): IRootSection["by"] | null => {
-        if (giverCache.has(body)) return giverCache.get(body)!;
-        const found: IRootSection["by"] | null = rootGiver(timed, sections, body, second);
-        giverCache.set(body, found);
+      const sectionCache: Map<number, IRootSection | null> = new Map();
+      const sectionOf = (body: number): IRootSection | null => {
+        if (sectionCache.has(body)) return sectionCache.get(body)!;
+        const begin: number = seconds[staging.bodies[body]!.from]!;
+        const found: IRootSection | null =
+          sections.find(
+            ({ body: other, interval: { start, end } }) =>
+              other === body &&
+              (start < second || (start === begin && start === second)) &&
+              second <= end,
+          ) ?? null;
+        sectionCache.set(body, found);
         return found;
       };
+      const giver = (body: number): IRootSection["by"] | null =>
+        sectionOf(body)?.by ?? rootGiver(timed, sections, body, second);
       const isUnplaced = (body: number): boolean =>
         staging.bodies[body]!.start === null && second === seconds[staging.bodies[body]!.from]!;
       const isWished = (body: number): boolean =>
@@ -141,10 +150,17 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
         return reads.statements[number]!.may.flatMap((
           { body, root, coordinates },
         ): readonly IAutoMovieResolvedPart.IUnknown[] => {
-          const holder: IRootSection["by"] | null = giver(body);
+          const section: IRootSection | null = sectionOf(body);
+          const holder: IRootSection["by"] | null = section?.by ?? giver(body);
+          const holderRelation: number =
+            typeof holder === "number"
+              ? holder
+              : section !== null && section.holder >= 0
+                ? section.holder
+                : -1;
           const carried: readonly IAutoMovieResolvedPart.IUnknown[] =
-            !isRelation && root && typeof holder === "number"
-              ? collectMovable(holder, seen)
+            !isRelation && root && holderRelation >= 0
+              ? collectMovable(holderRelation, seen)
               : [];
           if (!isNow(body, second)) return carried;
           const { rig } = staging.bodies[body]!;

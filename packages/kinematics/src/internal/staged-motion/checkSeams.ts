@@ -46,6 +46,30 @@ export function checkSeams(
       .filter(({ statement }) => statement.type === "addition" && statement.ramp === 0)
       .map(({ address }) => addressKey(address)),
   );
+  const rootHasKnot = (bodyNumber: number, second: number): boolean => {
+    const body = motion.bodies[bodyNumber];
+    if (body === undefined) return false;
+    for (const placement of body.placements) {
+      if (second < placement.interval.start || second > placement.interval.end)
+        continue;
+      if (
+        unrollCurve(motion.curves[placement.place]!).times.includes(second) ||
+        unrollCurve(motion.curves[placement.attitude]!).times.includes(second)
+      )
+        return true;
+    }
+    return false;
+  };
+  const bodyHasAnyKnot = (bodyNumber: number, second: number): boolean => {
+    if (rootHasKnot(bodyNumber, second)) return true;
+    const body = motion.bodies[bodyNumber];
+    if (body === undefined) return false;
+    for (const curve of body.coordinates) {
+      if (curve >= 0 && unrollCurve(motion.curves[curve]!).times.includes(second))
+        return true;
+    }
+    return false;
+  };
   for (
     const [number, { id, rig, exists, coordinates, placements, parted = [] }] of
     motion.bodies.entries()
@@ -81,31 +105,46 @@ export function checkSeams(
         fix: stays ? "State what stops, strikes or lets go of the body there, or join both movements smoothly." : "Begin the later movement where the earlier one ends.",
       });
     };
-    const impacts: readonly number[] = own.flatMap(
-      (event) => (event.kind === "impact" ? [event.second] : []),
+    const impactEvents: readonly IAutoMovieStagedEvent[] = own.filter(
+      (event) => event.kind === "impact",
     );
+    const bodyFixed: boolean = bodies[number]?.fixed === true;
     // In a curve that comes again each pass has knots of its own, where a player changes the piece.
     const walk = (
       written: IAutoMovieStagedCurve,
       what: string,
       span: IAutoMovieMotionInterval,
       near: number,
+      isCoordinate: boolean,
     ): void => {
       const curve: IAutoMovieStagedCurve = unrollCurve(written);
       for (const seam of listSeams(curve, what, span)) judge(seam, near);
       const { times, coefficients, width } = curve;
       if (isStill(coefficients, width)) return;
-      for (const second of impacts)
+      for (const event of impactEvents) {
+        const { second } = event;
         if (
-          second > Math.max(times[0]!, span.start) &&
-          second < Math.min(times[times.length - 1]!, span.end) &&
-          !times.includes(second)
+          second <= Math.max(times[0]!, span.start) ||
+          second >= Math.min(times[times.length - 1]!, span.end) ||
+          times.includes(second)
         )
-          report({
-            kind: "conflict", segments: ["bodies", number], value: second, expected: `A knot of ${what} of ${id} at ${second} s`,
-            reason: `An impact of ${id} at ${second} s lies inside a piece of ${what}, so it changes nothing there.`,
-            fix: "Cut the movement at the second of the impact.",
-          });
+          continue;
+        if (isPieceStill(times, coefficients, width, second)) continue;
+        // A rigid-body loose impact cuts the root curves; non-loose kinematic joints keep their smooth pieces.
+        if (isCoordinate && rootHasKnot(number, second)) continue;
+        // A kinematic obstacle (fixed body) hit by a simulated loose body does not split its prescribed joints.
+        if (
+          isCoordinate &&
+          bodyFixed &&
+          event.bodies.some((other) => other !== number && bodyHasAnyKnot(other, second))
+        )
+          continue;
+        report({
+          kind: "conflict", segments: ["bodies", number], value: second, expected: `A knot of ${what} of ${id} at ${second} s`,
+          reason: `An impact of ${id} at ${second} s lies inside a piece of ${what}, so it changes nothing there.`,
+          fix: "Cut the movement at the second of the impact.",
+        });
+      }
     };
     coordinates.forEach((curve, index) => {
       const { of, axis } = rig.coordinates[index]!;
@@ -116,14 +155,14 @@ export function checkSeams(
       );
       if (curve >= 0)
         for (const span of exists)
-        walk(motion.curves[curve]!, `the coordinate ${axis === null ? of : `${of}.${axis}`}`, span, near);
+        walk(motion.curves[curve]!, `the coordinate ${axis === null ? of : `${of}.${axis}`}`, span, near, true);
     });
     const walkFrame = (
       { interval, place, attitude }: Pick<IAutoMovieStagedParted, "interval" | "place" | "attitude">,
       of: string,
     ): void => {
-      walk(motion.curves[place]!, `the place of ${of}`, interval, tolerance.distance);
-      walk(motion.curves[attitude]!, `the attitude of ${of}`, interval, AutoMovieGeometryMath.radians(tolerance.angle));
+      walk(motion.curves[place]!, `the place of ${of}`, interval, tolerance.distance, false);
+      walk(motion.curves[attitude]!, `the attitude of ${of}`, interval, AutoMovieGeometryMath.radians(tolerance.angle), false);
     };
     const readSides = (second: number): readonly IAutoMovieStagedSampleBody[] =>
       (["left", "right"] as const).map((side) => read({ second, side, rates: true }).bodies[number]!);
@@ -268,4 +307,31 @@ function compareRates(
 
 function apartOf(one: Float64Array, other: Float64Array): number {
   return lengthOf(Array.from(one, (number, index) => other[index]! - number));
+}
+
+/** Whether the single cubic piece containing `second` is constant (zero linear, quadratic, and cubic terms). */
+function isPieceStill(
+  times: Float64Array,
+  coefficients: Float64Array,
+  width: number,
+  second: number,
+): boolean {
+  let lo: number = 0;
+  let hi: number = times.length - 2;
+  while (lo < hi) {
+    const mid: number = (lo + hi + 1) >> 1;
+    if (times[mid]! <= second) lo = mid;
+    else hi = mid - 1;
+  }
+  const base: number = 4 * width * lo;
+  for (let component: number = 0; component < width; ++component) {
+    const at: number = base + 4 * component;
+    if (
+      coefficients[at + 1] !== 0 ||
+      coefficients[at + 2] !== 0 ||
+      coefficients[at + 3] !== 0
+    )
+      return false;
+  }
+  return true;
 }

@@ -321,6 +321,36 @@ describe("The written motion", (): void => {
     assert.equal(inside?.value, second);
     assert.equal(tell(write(related, [ground!, falls([0, second, 1], 1.5)])).length, 1);
     assert.equal(tell(write(related, [ground!, falls([0, second, 1], 1.5)], [{ ...impact, kind: "change" }]))[0]?.kind, "conflict");
+
+    // An impact at a loose substep does not falsely flag a non-loose coordinate whose piece at the impact is still
+    // or a fixed kinematic obstacle's moving coordinate when the simulated body's root has a knot there.
+    const armed: relateBodies.IRelated = relateBodies({
+      end: 2,
+      bodies: [{ rig: EXCAVATOR_RIG, id: "arm", fixed: true }, { rig: TWO_LEGGED_RIG, id: "walker" }],
+      relations: [],
+    });
+    const [armPiece, walkerPiece] = standBodies(armed, [still, still]);
+    const armCount: number = armed.staging.bodies[0]!.rig.coordinates.length;
+    const walkerCount: number = armed.staging.bodies[1]!.rig.coordinates.length;
+    const movingArmCoord: IAutoMovieStagedCurve = curveOf("scalar", [0, 2], [[[0, 0, 15, -5]]]);
+    const stillAtImpactCoord: IAutoMovieStagedCurve = curveOf("scalar", [0, 1, 2], [[[0, 0, 30, -20]], [[10, 0, 0, 0]]]);
+    const hitSecond: number = 1.25;
+    const hitImpact: IAutoMovieStagedEvent = {
+      second: hitSecond, statement: { path: [], passes: [] }, kind: "impact", bodies: Int32Array.of(0, 1), relation: -1,
+      normal: { x: 0, y: 1, z: 0 }, point: { x: 0, y: 0, z: 0 }, impulse: { x: 0, y: 2, z: 0 }, speed: 1,
+    };
+    const walkerRoot: IAutoMovieStagedCurve = curveOf("place", [0, hitSecond, 2], [
+      [[0, 0, 0, 0], [0, -1, 0, 0], [0, 0, 0, 0]],
+      [[0, 0, 0, 0], [-hitSecond, 1, 0, 0], [0, 0, 0, 0]],
+    ]);
+    acceptStaged(write(
+      armed,
+      [
+        { ...armPiece!, coordinates: Array.from({ length: armCount }, (_, i) => (i === 0 ? movingArmCoord : null)) },
+        { ...walkerPiece!, place: walkerRoot, coordinates: Array.from({ length: walkerCount }, (_, i) => (i === 0 ? stillAtImpactCoord : null)) },
+      ],
+      [hitImpact],
+    ));
   });
 
   test("the shares of two holders that follow each other sum to the whole", (): void => {

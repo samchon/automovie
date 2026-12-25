@@ -280,7 +280,8 @@ export function simulateLoose(
       (key) => !run.parted.includes(key) || knows.includes(key),
     );
     const goesOn: boolean = known.length === members.length &&
-      fitsOf(same) === run.fits;
+      fitsOf(same) === run.fits &&
+      known.every((state) => begun.includes(state));
     const holds: readonly string[] = goesOn
       ? same
       : holding.filter((key) => !run.parted.includes(key));
@@ -457,8 +458,14 @@ function bordersOf(
       const keeps: boolean = isHold && Object.values(holdOf(staging, number)).some((
         direction,
       ) => direction?.type === "kept" || direction?.type === "rested");
+      const partsAtEnd: boolean =
+        isHold &&
+        statement.type === "relation" &&
+        statement.end?.speed !== undefined &&
+        statement.end.speed > 0;
       return [
         ...(keeps ? [during.start] : []),
+        ...(partsAtEnd ? [during.end] : []),
         ...ends.flatMap(massesOfFrame).flatMap((named) =>
           groupsOfMass(timed, named, during).slice(1).map((group) => group.during.start)),
       ];
