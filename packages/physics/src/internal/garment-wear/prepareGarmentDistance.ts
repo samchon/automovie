@@ -15,6 +15,10 @@ import type { GarmentPoint } from "./GarmentPoint";
 export function prepareGarmentDistance(
   { positions, indices }: { positions: ArrayLike<number>; indices: ArrayLike<number> },
   open: boolean,
+  ops: Pick<
+    typeof AutoMovieGeometryMeshInspectionOperations,
+    "createMeshWindingQuery" | "createSignedMeshQuery"
+  > = AutoMovieGeometryMeshInspectionOperations,
 ): (point: GarmentPoint) => IGarmentNearest {
   const mesh: IAutoMovieMesh = {
     positions:
@@ -33,7 +37,7 @@ export function prepareGarmentDistance(
     uvs: null,
     skin: null,
   };
-  const { createMeshWindingQuery, createSignedMeshQuery } = AutoMovieGeometryMeshInspectionOperations;
+  const { createMeshWindingQuery, createSignedMeshQuery } = ops;
   const nearest = createSignedMeshQuery(mesh, {
     boundary: open ? "open" : "closed",
   });

@@ -82,4 +82,126 @@ describe("Flat-table sparse block elimination", (): void => {
     for (let i: number = 0; i < n; ++i)
       assert.ok(Math.abs(solFast[i]! - solFallback[i]!) < 1e-13, `parity[${i}]: ${solFast[i]} vs ${solFallback[i]}`);
   });
+
+  test("rejects singular duplicate-row one-node systems on both flat and Map paths", (): void => {
+    const elim = prepareElimination([3], [false], []);
+    const singular: readonly number[] = [49, 1, 0, 49, 1, 0, 0, 0, 1];
+    assert.equal(eliminateBlocks(elim, Float64Array.from(singular), Float64Array.of(1, 2, 3)), false);
+    const mapOnly = {
+      sizes: elim.sizes,
+      starts: elim.starts,
+      unknowns: elim.unknowns,
+      order: elim.order,
+      later: elim.later,
+      offsets: elim.offsets,
+      numbers: elim.numbers,
+      work: elim.work,
+    };
+    assert.equal(eliminateBlocks(mapOnly, Float64Array.from(singular), Float64Array.of(1, 2, 3)), false);
+  });
+
+  test("regression guard E: uniform 3-wide chains pack linearly and flat solve makes zero offsets.get calls", (): void => {
+    for (const chainLength of [4, 8, 16]) {
+      const sizes: number[] = Array.from({ length: chainLength }, () => 3);
+      const conditions: boolean[] = Array.from({ length: chainLength }, () => false);
+      const joints: [number, number][] = Array.from({ length: chainLength - 1 }, (_, i) => [i, i + 1]);
+      const elim = prepareElimination(sizes, conditions, joints);
+      assert.equal(elim.numbers, (3 * chainLength - 2) * 9);
+      assert.equal(elim.laterNodes!.length, chainLength - 1);
+      assert.equal(elim.schurDest!.length, chainLength - 1);
+      assert.equal(elim.work, 108 * (chainLength - 1) + 27);
+
+      const n: number = elim.unknowns;
+      const dense: number[][] = Array.from({ length: n }, () => new Array<number>(n).fill(0));
+      for (let i: number = 0; i < chainLength; ++i) {
+        const at: number = 3 * i;
+        dense[at]![at] = 8;
+        dense[at + 1]![at + 1] = 7;
+        dense[at + 2]![at + 2] = 9;
+        dense[at]![at + 1] = 0.2;
+        dense[at + 1]![at] = -0.1;
+        if (i + 1 < chainLength) {
+          const next: number = 3 * (i + 1);
+          for (let k: number = 0; k < 3; ++k) {
+            dense[at + k]![next + k] = -1.2;
+            dense[next + k]![at + k] = -0.9;
+          }
+        }
+      }
+      const xTrue: Float64Array = Float64Array.from({ length: n }, (_, i) => (i % 5) - 2 + 0.25);
+      const rhs: Float64Array = new Float64Array(n);
+      for (let r: number = 0; r < n; ++r) {
+        let sum: number = 0;
+        for (let c: number = 0; c < n; ++c) sum += dense[r]![c]! * xTrue[c]!;
+        rhs[r] = sum;
+      }
+      const pack = (): Float64Array => {
+        const vals: Float64Array = new Float64Array(elim.numbers);
+        for (let r: number = 0; r < chainLength; ++r)
+          for (let c: number = 0; c < chainLength; ++c) {
+            const off: number | undefined = elim.offsets.get(r * chainLength + c);
+            if (off === undefined) continue;
+            for (let a: number = 0; a < 3; ++a)
+              for (let b: number = 0; b < 3; ++b)
+                vals[off + 3 * a + b] = dense[3 * r + a]![3 * c + b]!;
+          }
+        return vals;
+      };
+      const packedValues: Float64Array = pack();
+
+      let flatMapGets: number = 0;
+      const countedOffsets: ReadonlyMap<number, number> = {
+        ...elim.offsets,
+        get size() { return elim.offsets.size; },
+        get(key: number): number | undefined {
+          ++flatMapGets;
+          return elim.offsets.get(key);
+        },
+        has: (key: number) => elim.offsets.has(key),
+        entries: () => elim.offsets.entries(),
+        keys: () => elim.offsets.keys(),
+        values: () => elim.offsets.values(),
+        forEach: (cb, thisArg) => elim.offsets.forEach(cb, thisArg),
+        [Symbol.iterator]: () => elim.offsets[Symbol.iterator](),
+      };
+      const solFast: Float64Array = rhs.slice();
+      assert.equal(
+        eliminateBlocks({ ...elim, offsets: countedOffsets }, packedValues.slice(), solFast, new Float64Array(elim.maxBlock ?? 9)),
+        true,
+      );
+      assert.equal(flatMapGets, 0, "flat elimination must not call offsets.get");
+
+      let fallbackMapGets: number = 0;
+      const countedFallbackOffsets: ReadonlyMap<number, number> = {
+        ...countedOffsets,
+        get(key: number): number | undefined {
+          ++fallbackMapGets;
+          return elim.offsets.get(key);
+        },
+      };
+      const solMap: Float64Array = rhs.slice();
+      assert.equal(
+        eliminateBlocks(
+          {
+            sizes: elim.sizes,
+            starts: elim.starts,
+            unknowns: elim.unknowns,
+            order: elim.order,
+            later: elim.later,
+            offsets: countedFallbackOffsets,
+            numbers: elim.numbers,
+            work: elim.work,
+          },
+          packedValues.slice(),
+          solMap,
+        ),
+        true,
+      );
+      assert.ok(fallbackMapGets > 0, "Map fallback must query offsets.get");
+      for (let i: number = 0; i < n; ++i) {
+        assert.ok(Math.abs(solFast[i]! - xTrue[i]!) < 1e-12);
+        assert.ok(Math.abs(solFast[i]! - solMap[i]!) < 1e-12);
+      }
+    }
+  });
 });

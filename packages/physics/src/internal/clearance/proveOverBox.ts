@@ -87,6 +87,23 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     const misses: readonly number[] = closed.map(
       (loop) => Math.abs(loop.read!(pose.places)) - open,
     );
+    if (
+      closed.some(
+        (loop, index) =>
+          Number.isNaN(misses[index]!) ||
+          Number.isNaN(travelOf(loop, pose, 0)),
+      )
+    ) {
+      for (const index of box.pairs) {
+        const finding: IClearanceFinding = findings[index]!;
+        if (finding.done) continue;
+        finding.admitted = true;
+        finding.least = -Infinity;
+        finding.spans.push({ from: box.from, to: box.to, worst: null });
+        finding.done = true;
+      }
+      continue;
+    }
     if (closed.some((loop, index) => travelOf(loop, pose, 0) < misses[index]!))
       continue;
     admitted ||= pose.counts;
@@ -165,6 +182,12 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     const finding: IClearanceFinding = findings[index]!;
     if (finding.done) return true;
     const travel: number = travelOf(pairs[index]!, pose, 0);
+    if (Number.isNaN(travel)) {
+      rooms[index] = 0;
+      finding.unbound = true;
+      finding.done = true;
+      return true;
+    }
     if (travel === Infinity) {
       rooms[index] = 0;
       finding.unbound ||= fine;
@@ -178,6 +201,14 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
       slack + open,
       work,
     );
+    if (Number.isNaN(reading.near) || Number.isNaN(reading.far)) {
+      rooms[index] = 0;
+      finding.admitted = true;
+      finding.least = -Infinity;
+      finding.spans.push({ from, to, worst: null });
+      finding.done = true;
+      return true;
+    }
     let { breach } = reading;
     // At the last a place that misses the gap is moved until it is admitted.
     if (fine && breach === null && reading.far < finding.deepest - slack) {

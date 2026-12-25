@@ -499,4 +499,132 @@ describe("The distance of solids over time", (): void => {
     assert.deepEqual(answer.value.map(({ type }) => type), ["untested", "clear"]);
     assert.match(answer.value[0]?.reason ?? "", /torn/);
   });
+
+  test("NaN measured distances, travel bounds, and closed loops never report clear or contaminate neighbors", (): void => {
+    const bodies = prepare([ball(0.1), ball(0.1), ball(0.1)]);
+    const unitBall = { centre: { x: 0, y: 0, z: 0 }, radius: 0.1 };
+    // Stationary valid poses: links 0 & 1 overlap (distance = -0.1), link 2 is well clear at x = 2.
+    const stationary = (_at: Float64Array, out: Float64Array): void =>
+      out.set([
+        0, 0, 0, 0, 0, 0, 1,
+        0.1, 0, 0, 0, 0, 0, 1,
+        2, 0, 0, 0, 0, 0, 1,
+      ]);
+
+    // 1. Measured NaN pair beside a genuine overlapping pair.
+    const measuredNaN = AutoMoviePhysicsClearanceProof.prove({
+      bodies,
+      pairs: [
+        { type: "measured", a: 0, b: 2, gap: 0, ballA: unitBall, ballB: unitBall, read: () => Number.NaN },
+        { type: "apart", a: 0, b: 1, gap: 0 },
+      ],
+      domain: [{ from: 0, to: 1 }],
+      slack: 0.001,
+      resolution: Float64Array.of(0.01),
+      until: "whole",
+      most: 64,
+      place: stationary,
+      vary: (_from, _to, out) => out.fill(0),
+    });
+    assert.ok(measuredNaN.success);
+    const [badMeasured, validOverlap] = measuredNaN.value;
+    assert.ok(badMeasured && validOverlap);
+    assert.notEqual(badMeasured.type, "clear");
+    assert.equal(badMeasured.type, "undecided");
+    assert.ok(!Number.isNaN(badMeasured.least));
+    assert.ok(badMeasured.spans.every(({ worst }) => worst === null));
+    assert.equal(validOverlap.type, "below");
+    assert.ok(validOverlap.spans.some(({ worst }) => worst !== null && worst.distance < 0));
+
+    // 2. NaN travel on link 0 beside valid clear pair (1, 2).
+    const travelNaN = AutoMoviePhysicsClearanceProof.prove({
+      bodies,
+      pairs: [
+        { type: "apart", a: 0, b: 2, gap: 0 },
+        { type: "apart", a: 1, b: 2, gap: 0 },
+      ],
+      domain: [{ from: 0, to: 1 }],
+      slack: 0.001,
+      resolution: Float64Array.of(0.01),
+      until: "whole",
+      most: 64,
+      place: stationary,
+      vary: (_from, _to, out) => out.set([Number.NaN, 0, 0, 0, 0, 0, 0, 0, 0]),
+    });
+    assert.ok(travelNaN.success);
+    assert.equal(travelNaN.value[0]?.type, "untested");
+    assert.ok(!Number.isNaN(travelNaN.value[0]?.least));
+    assert.equal(travelNaN.value[1]?.type, "clear");
+
+    // 3. NaN closed-loop reading in 1D (proveOverTime) and 2D (proveOverBox) never reports clear.
+    for (const domain of [
+      [{ from: 0, to: 1 }],
+      [{ from: 0, to: 1 }, { from: 0, to: 1 }],
+    ]) {
+      const loopNaN = AutoMoviePhysicsClearanceProof.prove({
+        bodies: prepare([ball(0.1), ball(0.1)]),
+        pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }],
+        closed: [{ type: "measured", a: 0, b: 1, gap: 0, ballA: unitBall, ballB: unitBall, read: () => Number.NaN }],
+        domain,
+        slack: 0.001,
+        resolution: Float64Array.from(domain, () => 0.25),
+        until: "whole",
+        most: 16,
+        place: (_at, out) => out.set([0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 0, 0, 0, 1]),
+        vary: (_from, _to, out) => out.fill(0),
+      });
+      assert.ok(loopNaN.success);
+      const [ans] = loopNaN.value;
+      assert.ok(ans);
+      assert.notEqual(ans.type, "clear");
+      assert.ok(!Number.isNaN(ans.least));
+      assert.ok(ans.spans.every(({ worst }) => worst === null));
+    }
+  });
+
+  test("honors exact pose budgets for most = 1, 2, 3, coincident endpoints, and unresolved hidden crossings", (): void => {
+    const bodies = prepare([ball(0.1), ball(0.1)]);
+    // Hidden crossing at t = 0.5: endpoints at t = 0 and t = 1 are clear (x = ±1), midpoint overlaps (x = 0).
+    const hidden = (most: number, domain: readonly AutoMoviePhysicsClearanceProof.IRange[]) => {
+      let calls: number = 0;
+      const result = AutoMoviePhysicsClearanceProof.prove({
+        bodies,
+        pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }],
+        domain,
+        slack: 0.001,
+        resolution: Float64Array.of(0.01),
+        until: "whole",
+        most,
+        place: (at, out) => {
+          ++calls;
+          const t: number = at[0] ?? 0;
+          const x: number = Math.abs(2 * t - 1);
+          out.set([x, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1]);
+        },
+        vary: (from, to, out) => out.set([2 * ((to[0] ?? 0) - (from[0] ?? 0)), 0, 0, 0, 0, 0]),
+      });
+      assert.ok(result.success);
+      return { answer: result.value[0]!, calls };
+    };
+
+    for (const most of [1, 2, 3]) {
+      const { answer, calls } = hidden(most, [{ from: 0, to: 1 }]);
+      assert.ok(calls <= most, `most=${most} used ${calls} calls`);
+      if (most < 3) {
+        assert.equal(answer.type, "undecided");
+        assert.equal(answer.spans.length, 1);
+        assert.equal(answer.spans[0]!.from[0], 0);
+        assert.equal(answer.spans[0]!.to[0], 1);
+        assert.equal(answer.spans[0]!.worst, null);
+      } else {
+        // At most = 3 the midpoint (t = 0.5) is placed and detects the breach.
+        assert.equal(answer.type, "below");
+      }
+    }
+
+    // Coincident endpoints [0, 0] cost exactly one place call and prove clear.
+    const point = hidden(1, [{ from: 0, to: 0 }]);
+    assert.equal(point.calls, 1);
+    assert.equal(point.answer.type, "clear");
+  });
 });

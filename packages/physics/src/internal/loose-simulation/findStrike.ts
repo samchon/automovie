@@ -6,8 +6,11 @@ import type { ILooseStep } from "./ILooseStep";
 import { readMeets } from "./readMeets";
 import { stepLoose } from "./stepLoose";
 
-/** Least share of a step that goes by before an impact, so that a stretch ends after a known number of them while honoring tight distance tolerances. */
-const LEAST: number = 1 / 256;
+/** Least share of a step that goes by before an impact, guaranteeing forward clock progress while honoring tight distance tolerances. */
+const LEAST: number = 1 / 1_048_576;
+
+/** Maximum refinement attempts after the initial secant estimate if curved motion misses or overshoots distance tolerance. */
+const MAX_REFINE: number = 6;
 
 /**
  * Make the step that ends where two solids first strike each other.
@@ -56,14 +59,45 @@ export function findStrike(
       : least;
   }, 1);
   if (share >= 1) return whole;
-  const read: ILooseStep | null = stepLoose(
-    one,
-    span,
-    from,
-    second,
-    second + Math.max(LEAST, share) * (end - second),
-    true,
-    budget,
-  );
-  return read?.hits.some(({ strikes }) => strikes) ? read : whole;
+  const duration: number = end - second;
+  const maxSinks = (step: ILooseStep): number => {
+    let most: number = 0;
+    for (const { strikes, sinks } of step.hits)
+      if (strikes && sinks > most) most = sinks;
+    return most;
+  };
+  let low: number = 0;
+  let high: number = 1;
+  let best: ILooseStep = whole;
+  let trialShare: number = Math.max(LEAST, share);
+  for (let attempt: number = 0; attempt < MAX_REFINE; ++attempt) {
+    const stop: number = second + trialShare * duration;
+    if (!(stop > second && stop < end)) break;
+    const read: ILooseStep | null = stepLoose(
+      one,
+      span,
+      from,
+      second,
+      stop,
+      true,
+      budget,
+    );
+    if (budget.left < 0) return null;
+    if (read && read.hits.some(({ strikes }) => strikes)) {
+      best = read;
+      high = trialShare;
+      if (maxSinks(read) <= one.distance) return read;
+      const next: number = Math.max(LEAST, 0.5 * (low + high));
+      if (next >= high || high - low <= LEAST) break;
+      trialShare = next;
+    } else if (read === null) {
+      break;
+    } else {
+      low = trialShare;
+      const next: number = 0.5 * (low + high);
+      if (next <= low || next >= high || high - low <= LEAST) break;
+      trialShare = next;
+    }
+  }
+  return best;
 }

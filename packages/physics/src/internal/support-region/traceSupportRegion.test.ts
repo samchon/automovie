@@ -2,8 +2,11 @@ import { AutoMovieGeometryGravity as Gravity } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import type { IRegionReach } from "./IRegionReach";
 import type { ISupportContact } from "./ISupportContact";
+import { SUPPORT_RESOLUTION } from "./SUPPORT_RESOLUTION";
 import { prepareSupportRegion } from "./prepareSupportRegion";
+import { traceSupportRegion } from "./traceSupportRegion";
 
 const MASS: number = 70;
 
@@ -56,4 +59,139 @@ test("both curved rims of an opening end with a proof", () => {
   // Each edge leaves the opening, so every place along it stays on the inside at last.
   for (const { normal } of region.edges)
     for (const way of region.open) assert.ok(normal.x * way.x + normal.z * way.z < 0);
+});
+
+test("regression guard B: active-side certification bounds oracle calls and skips re-checking converged sides", (): void => {
+  const vertices: readonly (readonly [number, number])[] = [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+    [0.75, 0.75],
+  ];
+  const tolerance: number = 1e-6;
+  const extent: number = 1;
+  let searchCalls: number = 0;
+  let swOpenReads: number = 0;
+  const seenDirs: Set<string> = new Set();
+
+  const traced = traceSupportRegion(
+    (nx: number, nz: number): IRegionReach => {
+      ++searchCalls;
+      const key: string = `${nx},${nz}`;
+      assert.equal(seenDirs.has(key), false, `duplicate search for ${key}`);
+      seenDirs.add(key);
+      let bestIdx: number = 0;
+      let bestDot: number = -Infinity;
+      for (let i: number = 0; i < vertices.length; ++i) {
+        const [vx, vz] = vertices[i]!;
+        const dot: number = nx * vx + nz * vz;
+        if (dot > bestDot) {
+          bestDot = dot;
+          bestIdx = i;
+        }
+      }
+      const [bx, bz] = vertices[bestIdx]!;
+      const zeroVec = { x: 0, y: 0, z: 0 };
+      const isSwNormal: boolean = nx < -0.5 && nz < -0.5;
+      if (isSwNormal) {
+        // Fresh proof object with counting getter on `open` to verify certified.has skips re-evaluation.
+        return {
+          value: bestDot,
+          x: bx,
+          z: bz,
+          held: 1,
+          excess: 0,
+          moment: zeroVec,
+          force: zeroVec,
+          get open(): boolean {
+            ++swOpenReads;
+            return false;
+          },
+          loads: new Float64Array(0),
+        };
+      }
+      return {
+        value: bestDot,
+        x: bx,
+        z: bz,
+        open: false,
+        held: 1,
+        excess: 0,
+        moment: zeroVec,
+        force: zeroVec,
+        loads: new Float64Array(0),
+      };
+    },
+    extent,
+    tolerance,
+  );
+
+  assert.equal(traced.open.length, 0);
+  assert.equal(traced.corners.length, 5);
+  assert.equal(traced.sides.length, 5);
+  assert.ok(searchCalls <= 10, `expected <= 10 support searches, got ${searchCalls}`);
+  // Without certified.has skipping, SW side is re-checked on every refinement pass (5 reads vs <= 3 with skip).
+  assert.ok(swOpenReads > 0 && swOpenReads <= 3, `expected 1..3 open reads on stable SW side, got ${swOpenReads}`);
+
+  // Every emitted side must certify against the full vertex set and have finite proof within tolerance.
+  for (const side of traced.sides) {
+    assert.ok(Number.isFinite(side.offset) && Number.isFinite(side.proof.x) && Number.isFinite(side.proof.z));
+    assert.equal(side.proof.open, false);
+    const support: number = side.x * side.proof.x + side.z * side.proof.z;
+    assert.ok(support - side.offset <= tolerance);
+    for (const [vx, vz] of vertices)
+      assert.ok(side.x * vx + side.z * vz - side.offset <= tolerance + 1e-12);
+  }
+});
+
+test("regression guard B: captures shallow apex above tolerance but below SUPPORT_RESOLUTION * extent", (): void => {
+  // Square [-1,1]^2 plus a shallow apex at (0, 1 + 5e-9), which exceeds tolerance=1e-9 but is below SUPPORT_RESOLUTION (~1.49e-8).
+  const tolerance: number = 1e-9;
+  const apexBump: number = 5e-9;
+  assert.ok(apexBump > tolerance && apexBump < SUPPORT_RESOLUTION);
+  const vertices: readonly (readonly [number, number])[] = [
+    [1, 1],
+    [-1, 1],
+    [-1, -1],
+    [1, -1],
+    [0, 1 + apexBump],
+  ];
+  const traced = traceSupportRegion(
+    (nx: number, nz: number): IRegionReach => {
+      let best: readonly [number, number] = vertices[0]!;
+      let bestDot: number = -Infinity;
+      for (const v of vertices) {
+        const dot: number = nx * v[0] + nz * v[1];
+        if (dot > bestDot) {
+          bestDot = dot;
+          best = v;
+        }
+      }
+      const zeroVec = { x: 0, y: 0, z: 0 };
+      return {
+        value: bestDot,
+        x: best[0],
+        z: best[1],
+        open: false,
+        held: 1,
+        excess: 0,
+        moment: zeroVec,
+        force: zeroVec,
+        loads: new Float64Array(0),
+      };
+    },
+    1,
+    tolerance,
+  );
+
+  assert.equal(traced.open.length, 0);
+  assert.ok(traced.sides.length >= 5, `expected shallow apex to split top edge, got ${traced.sides.length} sides`);
+  for (const side of traced.sides) {
+    for (const [vx, vz] of vertices)
+      assert.ok(
+        side.x * vx + side.z * vz - side.offset <= tolerance + 1e-12,
+        `side (${side.x},${side.z}) offset ${side.offset} violated by (${vx},${vz})`,
+      );
+  }
 });

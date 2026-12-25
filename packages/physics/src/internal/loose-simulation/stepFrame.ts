@@ -351,6 +351,13 @@ export function stepFrame(
         fault ??= { value: stop - begin, reason: "a step had no answer, so everything stood for it", passes: false };
       else if (read.left > distance)
         fault ??= { value: read.left, reason: `the places still changed by ${read.left} metres in the last round`, passes: false };
+      else if (strikes) {
+        let strikeSinks: number = 0;
+        for (const hit of read.hits)
+          if (hit.strikes && hit.sinks > strikeSinks) strikeSinks = hit.sinks;
+        if (strikeSinks > distance)
+          fault ??= { value: strikeSinks, reason: `an impact still lay ${strikeSinks} metres deep before it was caught`, passes: false };
+      }
     }
     depth = Math.max(depth, step.depth);
     if (span.meshes) {

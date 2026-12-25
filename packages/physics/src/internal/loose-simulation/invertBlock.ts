@@ -13,7 +13,7 @@ export function invertBlock(
 ): boolean {
   if (size === 1) {
     const v: number = values[at]!;
-    if (!(Math.abs(v) > 0)) return false;
+    if (!(Math.abs(v) > 0) || !Number.isFinite(v)) return false;
     const inv: number = 1 / v;
     if (!Number.isFinite(inv)) return false;
     values[at] = inv;
@@ -99,14 +99,30 @@ export function invertBlock(
   const need: number = size * wide;
   const rows: Float64Array =
     scratch && scratch.length >= need ? scratch : new Float64Array(need);
+  // Row-equilibrate A = D * A_eq so every row starts with max-abs 1; then A^{-1} = A_eq^{-1} * D^{-1}.
+  // This preserves badly scaled nonsingular blocks (e.g. diag(1, 1, 2^-41), 2^±500 * I) while
+  // reliably rejecting numerically rank-deficient / duplicate-row blocks whose residual pivot is O(eps).
+  const invScale: Float64Array = new Float64Array(size);
   for (let row: number = 0; row < size; ++row) {
-    const dst: number = wide * row;
     const src: number = at + size * row;
+    let rowMax: number = 0;
     for (let column: number = 0; column < size; ++column) {
-      rows[dst + column] = values[src + column]!;
+      const v: number = values[src + column]!;
+      if (!Number.isFinite(v)) return false;
+      const absV: number = Math.abs(v);
+      if (absV > rowMax) rowMax = absV;
+    }
+    if (!(rowMax > 0)) return false;
+    const scale: number = 1 / rowMax;
+    if (!Number.isFinite(scale)) return false;
+    invScale[row] = scale;
+    const dst: number = wide * row;
+    for (let column: number = 0; column < size; ++column) {
+      rows[dst + column] = values[src + column]! * scale;
       rows[dst + size + column] = column === row ? 1 : 0;
     }
   }
+  const minPivot: number = size * 16 * Number.EPSILON;
   for (let pivot: number = 0; pivot < size; ++pivot) {
     let best: number = pivot;
     let bestAbs: number = Math.abs(rows[wide * pivot + pivot]!);
@@ -118,7 +134,7 @@ export function invertBlock(
       }
     }
     const head: number = rows[wide * best + pivot]!;
-    if (!(bestAbs > 0) || !Number.isFinite(bestAbs)) return false;
+    if (!(bestAbs > minPivot) || !Number.isFinite(bestAbs)) return false;
     const invHead: number = 1 / head;
     if (!Number.isFinite(invHead)) return false;
     const pivRow: number = wide * pivot;
@@ -146,7 +162,7 @@ export function invertBlock(
     const src: number = wide * row + size;
     const dst: number = at + size * row;
     for (let column: number = 0; column < size; ++column) {
-      const out: number = rows[src + column]!;
+      const out: number = rows[src + column]! * invScale[column]!;
       if (!Number.isFinite(out)) return false;
       values[dst + column] = out;
     }

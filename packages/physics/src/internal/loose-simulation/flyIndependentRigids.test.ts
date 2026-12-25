@@ -8,6 +8,7 @@ import { flyIndependentRigids } from "./flyIndependentRigids";
 import { layStart } from "./layStart";
 import { prepareLoose } from "./prepareLoose";
 import { prepareSpan } from "./prepareSpan";
+import { stepFrame } from "./stepFrame";
 
 describe("flyIndependentRigids mechanical-island gating", (): void => {
   function stillCurve(kind: IAutoMovieStagedCurve["kind"], values: readonly number[]): IAutoMovieStagedCurve {
@@ -132,5 +133,56 @@ describe("flyIndependentRigids mechanical-island gating", (): void => {
     const decoupled = makeMixedCase(false);
     const reader = flyIndependentRigids(decoupled.one, decoupled.span, decoupled.state, 0, 1 / 60);
     assert.ok(reader !== null);
+  });
+
+  test("regression guard C: decoupled rigid + triangle skips span.arrange completely and follows exact analytic flight", (): void => {
+    const { one, span, state } = makeMixedCase(false);
+    const dt: number = 1 / 60;
+    let arrangeCalls: number = 0;
+    const origArrange = span.arrange;
+    const countedSpan = {
+      ...span,
+      arrange: (couplings: Parameters<typeof span.arrange>[0]) => {
+        ++arrangeCalls;
+        return origArrange(couplings);
+      },
+    };
+    const frame = stepFrame(one, countedSpan, state, 0, dt, false, { left: 1e9 });
+    assert.ok(frame !== null && frame.fault === null);
+    assert.equal(arrangeCalls, 0, "decoupled rigid + pinned triangle must not call span.arrange");
+    const y0: number = state.rigids[1]!;
+    const yEnd: number = frame.state.rigids[1]!;
+    const vyEnd: number = frame.state.rigids[8]!;
+    assert.ok(Math.abs(yEnd - (y0 - 0.5 * 9.81 * dt * dt)) < 1e-12, `yEnd=${yEnd}`);
+    assert.ok(Math.abs(vyEnd - -9.81 * dt) < 1e-12, `vyEnd=${vyEnd}`);
+  });
+
+  test("regression guard C: gates off independent flight when an impulse law or breaking limit acts on the rigid", (): void => {
+    const { one, span, state } = makeMixedCase(false);
+    // Impulse law on the rigid gates off flyIndependentRigids.
+    const withPush = {
+      ...span,
+      pushes: [{ rigid: 0, push: { second: 0, statement: 1, read: () => {} } }],
+    } as unknown as typeof span;
+    assert.equal(flyIndependentRigids(one, withPush, state, 0, 1 / 60), null);
+
+    // Outside limit on the rigid that trips (> 0) gates off flyIndependentRigids, while an untripped limit (<= 0) allows it.
+    const untrippedLimit = {
+      ...span,
+      outside: [{ read: () => {}, jumps: [], pushes: [], even: true, release: null, limits: [{ type: "parts" as const, statement: 1, over: () => 0 }] }],
+    } as unknown as typeof span;
+    assert.ok(flyIndependentRigids(one, untrippedLimit, state, 0, 1 / 60) !== null);
+    const trippedLimit = {
+      ...span,
+      outside: [{ read: () => {}, jumps: [], pushes: [], even: true, release: null, limits: [{ type: "parts" as const, statement: 1, over: () => 1 }] }],
+    } as unknown as typeof span;
+    assert.equal(flyIndependentRigids(one, trippedLimit, state, 0, 1 / 60), null);
+
+    // Active watcher on the rigid gates off flyIndependentRigids.
+    const watchedOne = {
+      ...one,
+      rigids: one.rigids.map((r) => ({ ...r, watch: () => {} })),
+    };
+    assert.equal(flyIndependentRigids(watchedOne, span, state, 0, 1 / 60), null);
   });
 });

@@ -37,7 +37,33 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
   const scratch: Float64Array = new Float64Array(3);
   let placed: number = 0;
 
+  if (most < 1) {
+    for (const finding of findings) {
+      finding.admitted = true;
+      finding.least = -Infinity;
+      finding.spans.push({
+        from: Float64Array.of(from),
+        to: Float64Array.of(to),
+        worst: null,
+      });
+    }
+    return false;
+  }
   const start: IClearancePose = place(from);
+  if (to > from && placed >= most) {
+    for (let index: number = 0; index < pairs.length; ++index) {
+      const finding: IClearanceFinding = findings[index]!;
+      const reading: IClearanceEnd = read(index, start, 0);
+      finding.admitted = true;
+      finding.least = -Infinity;
+      finding.spans.push({
+        from: Float64Array.of(from),
+        to: Float64Array.of(to),
+        worst: reading.breach,
+      });
+    }
+    return false;
+  }
   const end: IClearancePose = to > from ? place(to) : start;
   vary(start, end);
   const stack: ISpan[] = [
@@ -62,6 +88,21 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     ];
     if (empty !== undefined && empty(span.from.at, span.to.at)) continue;
     vary(span.from, span.to);
+    if (closed.some((loop) => invalidLoop(loop, span))) {
+      for (const { index } of span.pairs) {
+        const finding: IClearanceFinding = findings[index]!;
+        if (finding.done) continue;
+        finding.admitted = true;
+        finding.least = -Infinity;
+        finding.spans.push({
+          from: span.from.at,
+          to: span.to.at,
+          worst: null,
+        });
+        finding.done = true;
+      }
+      continue;
+    }
     if (closed.some((loop) => opens(loop, span))) continue;
     const middle: number = one + (other - one) / 2;
     /** No number lies between the two ends. */
@@ -127,14 +168,37 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     const finding: IClearanceFinding = findings[index]!;
     if (finding.done) return true;
     const travel: number = travelOf(index, span.from, span.to);
+    if (Number.isNaN(travel)) {
+      finding.unbound = true;
+      finding.done = true;
+      return true;
+    }
     if (travel === Infinity) {
       finding.unbound ||= fine;
       finding.done = finding.unbound;
       return fine;
     }
+    if (
+      Number.isNaN(first.near) ||
+      Number.isNaN(second.near) ||
+      Number.isNaN(first.far) ||
+      Number.isNaN(second.far)
+    ) {
+      finding.admitted = true;
+      finding.least = -Infinity;
+      finding.spans.push({
+        from: span.from.at,
+        to: span.to.at,
+        worst: null,
+      });
+      finding.done = true;
+      return true;
+    }
     let low: number = (first.near + second.near - travel) / 2;
-    if (low < -slack)
-      low = Math.max(low, straight(index, first, second, span, bends));
+    if (low < -slack) {
+      const widened: number = straight(index, first, second, span, bends);
+      if (!Number.isNaN(widened)) low = Math.max(low, widened);
+    }
     if (low < -slack) {
       const breached: boolean = first.breach !== null || second.breach !== null;
       const below: boolean = (first.far + second.far + travel) / 2 < -slack;
@@ -231,6 +295,18 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     if (reading.breach !== null)
       finding.deepest = Math.min(finding.deepest, reading.far);
     return reading;
+  }
+  /** Whether a closed-loop reading or its travel bound produced NaN on a span. */
+  function invalidLoop(loop: IClearancePair, span: ISpan): boolean {
+    const [one, other]: readonly [Float64Array, Float64Array] = [
+      span.from.places,
+      span.to.places,
+    ];
+    return (
+      Number.isNaN(loop.read!(one)) ||
+      Number.isNaN(loop.read!(other)) ||
+      Number.isNaN(boundPairTravel(links, loop, one, other, moves, scratch))
+    );
   }
   /** Whether the two ends of a loop stay apart over a whole span. */
   function opens(loop: IClearancePair, span: ISpan): boolean {

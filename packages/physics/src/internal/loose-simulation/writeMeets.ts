@@ -249,10 +249,11 @@ export function writeMeets(
         const strikes: boolean = kept.length === 0 &&
           meets * meets > 2 * weight * RISES * distance;
         if (opens && strikes) {
+          const contactDepth: number = contact?.depth ?? 0;
           hits.push({
             meet,
-            depth: 0,
-            sinks: contact?.depth ?? 0,
+            depth: contactDepth,
+            sinks: contactDepth,
             first: 0,
             force: [0, 0, 0],
             place,

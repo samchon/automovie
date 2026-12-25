@@ -1,0 +1,252 @@
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieRigMaterial,
+  IAutoMovieRigSolid,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
+import { createFindingReport } from "../findings/createFindingReport";
+import { STATE } from "../free-flight/STATE";
+import { createState } from "./createState";
+import { findStrike } from "./findStrike";
+import { prepareLoose } from "./prepareLoose";
+import { prepareSpan } from "./prepareSpan";
+import { stepFrame } from "./stepFrame";
+
+describe("findStrike impact localization and conservation invariants", (): void => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const still = { x: 0, y: 0, z: 0, w: 1 };
+  const wood: IAutoMovieRigMaterial = { id: "wood", friction: 0.5, restitution: 0 };
+  const always = { start: -1, end: 100 };
+
+  function momentsOf(mass: number, [x, y, z]: readonly [number, number, number]): readonly [number, number, number] {
+    return [(mass * (y * y + z * z)) / 3, (mass * (x * x + z * z)) / 3, (mass * (x * x + y * y)) / 3];
+  }
+
+  function crate(body: number, mass: number, half: readonly [number, number, number]): AutoMoviePhysicsLooseSimulation.IBody {
+    const moments = momentsOf(mass, half);
+    const solid: IAutoMovieRigSolid = {
+      kind: "box",
+      id: "crate",
+      material: "wood",
+      halfExtents: { x: half[0], y: half[1], z: half[2] },
+      transform: { position: zero, rotation: still },
+    };
+    const rig: IAutoMovieResolvedRig = {
+      rig: {
+        type: "rig",
+        id: `crate${body}`,
+        links: [{ id: "root", solids: [solid], mass: { mass, centre: zero, moments: { x: moments[0], y: moments[1], z: moments[2] }, products: zero } }],
+        materials: [wood],
+      },
+      digest: `crate${body}`,
+      links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+      coordinates: [],
+      sites: [],
+      shares: [],
+      couplings: [],
+      ends: [],
+      carriers: [],
+      symmetries: [],
+      mass: null,
+    };
+    return {
+      body,
+      loose: [],
+      pieces: null,
+      shape: [{ second: 0, centre: zero, inertia: Float64Array.of(...moments, 0, 0, 0), inner: zero }],
+      rig,
+    };
+  }
+
+  function stateOf(
+    body: number,
+    place: readonly [number, number, number],
+    speeds: readonly [number, number, number, number, number, number] = [0, 0, 0, 0, 0, 0],
+  ): AutoMoviePhysicsLooseSimulation.IState {
+    return {
+      part: { body, link: null, loose: null },
+      places: Float64Array.of(...place, 0, 0, 0, 1),
+      speeds: Float64Array.from(speeds),
+      rest: null,
+      memory: new Float64Array(0),
+    };
+  }
+
+  test("localizes planar sticking impacts within 1e-6 distance tolerance for both 1.3 mm and 1 um gaps", (): void => {
+    const half: readonly [number, number, number] = [0.1, 0.1, 0.1];
+    const [m0, m1, speed, H, distance]: [number, number, number, number, number] = [1, 3, 2, 0.002, 1e-6];
+    const glue: AutoMoviePhysicsLooseSimulation.IContact = {
+      statement: 7,
+      during: always,
+      resists: null,
+      breaks: null,
+      response: "sticks",
+      a: [{ body: 0, link: null, loose: null }],
+      b: [{ body: 1, link: null, loose: null }],
+    };
+
+    for (const gap of [0.0013, 0.000001]) {
+      const props: AutoMoviePhysicsLooseSimulation.IProps = {
+        bodies: [crate(0, m0, half), crate(1, m1, half)],
+        led: [],
+        holds: [],
+        contacts: [glue],
+        changes: [],
+        laws: [],
+        gravity: zero,
+        tolerance: { distance, angle: 0.1, time: 0.001 },
+        interval: { start: 0, end: H },
+        start: [stateOf(0, [0, 0, 0], [speed, 0, 0, 0, 0, 0]), stateOf(1, [0.2 + gap, 0, 0])],
+        most: 1e9,
+      };
+      const one = prepareLoose(createFindingReport("findStrike"), props);
+      const rigids: Float64Array = new Float64Array(2 * STATE);
+      rigids.set([0, 0, 0, 0, 0, 0, 1, speed, 0, 0, 0, 0, 0], 0);
+      rigids.set([0.2 + gap, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0], STATE);
+      const initial = createState(one, { places: new Float64Array(0), speeds: new Float64Array(0), rigids, turns: new Float64Array(0) }, 0, one.rest);
+      const span = prepareSpan(one, 0, H, initial);
+      const frame = stepFrame(one, span, initial, 0, H, false, { left: 1e9 });
+      assert.ok(frame !== null && frame.fault === null, frame?.fault?.reason ?? "frame null");
+
+      const strikeSteps = frame.steps.filter((s) => s.strikes.length > 0);
+      assert.equal(strikeSteps.length, 1, `gap=${gap}: expected 1 impact step, got ${strikeSteps.length}`);
+      const impactStep = strikeSteps[0]!;
+      const tHit: number = impactStep.second;
+      assert.ok(Math.abs(speed * tHit - gap) <= distance, `gap=${gap}: |2*${tHit} - ${gap}| = ${Math.abs(speed * tHit - gap)}`);
+
+      // Positive step durations summing exactly to H.
+      let totalH: number = 0;
+      for (const step of frame.steps) {
+        assert.ok(step.length > 0);
+        totalH += step.length;
+      }
+      assert.ok(Math.abs(totalH - H) <= 1e-12);
+
+      // Left/right velocities, summed planar impulse, kinetic loss, and zero post-contact drift.
+      const vBoth: number = (m0 * speed) / (m0 + m1);
+      const impulseX: number = impactStep.strikes.reduce((sum, st) => sum + st.impulse[0], 0);
+      assert.ok(Math.abs(impulseX - m1 * vBoth) <= 1e-6, `impulse ${impulseX}`);
+      const endRigids = frame.state.rigids;
+      assert.ok(Math.abs(endRigids[7]! - vBoth) <= 1e-6);
+      assert.ok(Math.abs(endRigids[STATE + 7]! - vBoth) <= 1e-6);
+      const keBefore: number = 0.5 * m0 * speed * speed;
+      const keAfter: number = 0.5 * m0 * endRigids[7]! ** 2 + 0.5 * m1 * endRigids[STATE + 7]! ** 2;
+      assert.ok(Math.abs((keBefore - keAfter) - 1.5) <= 1e-6, `keLoss ${keBefore - keAfter}`);
+      // Separation between box centers after sticking stays 0.2 within distance tolerance.
+      const sep: number = endRigids[STATE]! - endRigids[0]!;
+      assert.ok(Math.abs(sep - 0.2) <= distance, `post-contact sep ${sep}`);
+    }
+  });
+
+  test("selects the earliest of two candidate hits in reversed body order and surfaces unresolved localization when retry fails", (): void => {
+    const half: readonly [number, number, number] = [0.1, 0.1, 0.1];
+    const H: number = 0.002;
+    const distance: number = 1e-5;
+    // Two independent pairs: pair (2,3) has the smaller gap (0.0004) but is listed AFTER pair (0,1) (gap 0.0014).
+    const stickPair = (statement: number, a: number, b: number): AutoMoviePhysicsLooseSimulation.IContact => ({
+      statement,
+      during: always,
+      resists: null,
+      breaks: null,
+      response: "sticks",
+      a: [{ body: a, link: null, loose: null }],
+      b: [{ body: b, link: null, loose: null }],
+    });
+    const props: AutoMoviePhysicsLooseSimulation.IProps = {
+      bodies: [crate(0, 1, half), crate(1, 1, half), crate(2, 1, half), crate(3, 1, half)],
+      led: [],
+      holds: [],
+      contacts: [stickPair(1, 0, 1), stickPair(2, 2, 3)],
+      changes: [],
+      laws: [],
+      gravity: zero,
+      tolerance: { distance, angle: 0.1, time: 0.001 },
+      interval: { start: 0, end: H },
+      start: [
+        stateOf(0, [0, 0, 0], [2, 0, 0, 0, 0, 0]),
+        stateOf(1, [0.2 + 0.0014, 0, 0]),
+        stateOf(2, [0, 2, 0], [2, 0, 0, 0, 0, 0]),
+        stateOf(3, [0.2 + 0.0004, 2, 0]),
+      ],
+      most: 1e9,
+    };
+    const one = prepareLoose(createFindingReport("findStrike-order"), props);
+    const rigids: Float64Array = new Float64Array(4 * STATE);
+    rigids.set([0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 0, 0, 0], 0);
+    rigids.set([0.2 + 0.0014, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0], STATE);
+    rigids.set([0, 2, 0, 0, 0, 0, 1, 2, 0, 0, 0, 0, 0], 2 * STATE);
+    rigids.set([0.2 + 0.0004, 2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0], 3 * STATE);
+    const initial = createState(one, { places: new Float64Array(0), speeds: new Float64Array(0), rigids, turns: new Float64Array(0) }, 0, one.rest);
+    const span = prepareSpan(one, 0, H, initial);
+
+    const localized = findStrike(one, span, initial, 0, H, { left: 1e9 });
+    assert.ok(localized !== null);
+    // Earliest hit is pair (2, 3) at t = 0.0004 / 2 = 0.0002 s, NOT pair (0, 1) at 0.0007 s.
+    assert.ok(Math.abs(2 * localized.second - 0.0004) <= distance, `localized at ${localized.second}`);
+
+    // Budget that completes `whole` probe but exhausts on the localization retry must return null.
+    const measureBudget = { left: 1e9 };
+    const probe = findStrike(one, span, initial, 0, H, measureBudget);
+    assert.ok(probe !== null);
+    const spent: number = 1e9 - measureBudget.left;
+    const tightBudget = { left: Math.floor(spent * 0.6) };
+    const exhausted = findStrike(one, span, initial, 0, H, tightBudget);
+    assert.equal(exhausted, null);
+    assert.ok(tightBudget.left < 0);
+  });
+
+  test("off-axis sticking collision conserves linear momentum P and angular momentum L about the origin", (): void => {
+    const half: readonly [number, number, number] = [0.1, 0.1, 0.1];
+    const [m0, m1, speed, gap, aside]: [number, number, number, number, number] = [1, 3, 2, 0.0013, 0.1];
+    const [I0, I1] = [momentsOf(m0, half)[2], momentsOf(m1, half)[2]];
+    const glue: AutoMoviePhysicsLooseSimulation.IContact = {
+      statement: 7,
+      during: always,
+      resists: null,
+      breaks: null,
+      response: "sticks",
+      a: [{ body: 0, link: null, loose: null }],
+      b: [{ body: 1, link: null, loose: null }],
+    };
+    const res = AutoMoviePhysicsLooseSimulation.simulate({
+      bodies: [crate(0, m0, half), crate(1, m1, half)],
+      led: [],
+      holds: [],
+      contacts: [glue],
+      changes: [],
+      laws: [],
+      gravity: zero,
+      tolerance: { distance: 1e-5, angle: 0.1, time: 0.001 },
+      interval: { start: 0, end: 0.05 },
+      start: [stateOf(0, [0, aside, 0], [speed, 0, 0, 0, 0, 0]), stateOf(1, [0.2 + gap, 0, 0])],
+      most: 1e9,
+    });
+    assert.ok(res.success, res.success ? "" : res.errors[0]?.reason);
+    const { end } = res.value;
+    const masses: readonly [number, number] = [m0, m1];
+    const izs: readonly [number, number] = [I0, I1];
+    const px0: number = m0 * speed;
+    const lz0: number = -aside * m0 * speed; // (r x m v)_z = x*my - y*mx = -aside * m0 * speed
+    let px1: number = 0;
+    let py1: number = 0;
+    let pz1: number = 0;
+    let lz1: number = 0;
+    for (let i: number = 0; i < 2; ++i) {
+      const p = end[i]!.places;
+      const v = end[i]!.speeds;
+      const m: number = masses[i]!;
+      const wz: number = (v[5]! * Math.PI) / 180;
+      px1 += m * v[0]!;
+      py1 += m * v[1]!;
+      pz1 += m * v[2]!;
+      lz1 += m * (p[0]! * v[1]! - p[1]! * v[0]!) + izs[i]! * wz;
+    }
+    assert.ok(Math.abs(px1 - px0) <= 1e-4, `Px ${px1} vs ${px0}`);
+    assert.ok(Math.abs(py1) <= 1e-4, `Py ${py1}`);
+    assert.ok(Math.abs(pz1) <= 1e-4, `Pz ${pz1}`);
+    assert.ok(Math.abs(lz1 - lz0) <= 1e-4, `Lz ${lz1} vs ${lz0}`);
+  });
+});
