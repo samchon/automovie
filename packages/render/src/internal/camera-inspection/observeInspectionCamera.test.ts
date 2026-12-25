@@ -25,7 +25,8 @@ import { nclose, ulps } from "@automovie/config";
  * 2. An opaque wall blocks all sampled target rays. Stacked walls select the
  *    closest blocker on the camera's layers. A coplanar wall gives no strict
  *    witness. Sliding the wall to one side gives both blocked and clear
- *    witnesses. Alpha-tested geometry and a low budget leave occlusion unmeasured.
+ *    witnesses. An alpha-tested wall leaves the rays through its box uncertain, and a
+ *    low budget leaves occlusion unmeasured.
  * 3. An exact 25/100 pixel loss passes an inclusive 25% threshold and fails a
  *    lower threshold. Zero and invalid pixel counts have distinct states.
  *
@@ -147,9 +148,13 @@ test("observes a camera's framing, clipping and pixel coverage", (): void => {
       partial.samples.blocked > 0 &&
       partial.samples.clear > 0,
   );
+  // Where the holes of a surface are is unknown, but not that a ray passes its box.
   blockerMaterial.alphaTest = 0.5;
-  assert.deepEqual(observe(24).occlusion.status,
-    "unmeasured",
+  const pierced: IAutoMovieCameraInspection.IOcclusion = observe(24).occlusion;
+  assert.ok(pierced.status === "witnesses" &&
+      pierced.samples.blocked === 0 &&
+      pierced.samples.clear === partial.samples.clear &&
+      pierced.samples.uncertain === partial.samples.blocked,
   );
 
   function exact(

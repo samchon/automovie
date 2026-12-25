@@ -18,16 +18,13 @@ import {
 } from "three";
 
 import { readRenderInspectionEntityPath } from "../inspection-identity/readRenderInspectionEntityPath";
-import { isLine } from "../three-kinds/isLine";
 import { isMaterial } from "../three-kinds/isMaterial";
-import { isMesh } from "../three-kinds/isMesh";
-import { isPoints } from "../three-kinds/isPoints";
-import { isSprite } from "../three-kinds/isSprite";
+import { DEPTH_ROUNDING } from "./DEPTH_ROUNDING";
 import type { ICameraPixelRectangle } from "./ICameraPixelRectangle";
+import type { ICameraRayScene } from "./ICameraRayScene";
 import type { ISampleCameraOcclusionProps } from "./ISampleCameraOcclusionProps";
 import { SAMPLE_OFFSETS } from "./SAMPLE_OFFSETS";
 import { projectedRectangle } from "./projectedRectangle";
-import { supportsRay } from "./supportsRay";
 
 /**
  * Finds bounded depth-order witnesses on ordinary rigid, opaque mesh surfaces.
@@ -35,8 +32,8 @@ import { supportsRay } from "./supportsRay";
 export function sampleCameraOcclusion(
   props: ISampleCameraOcclusionProps,
 ): IAutoMovieCameraInspection.IWitnesses | undefined {
-  const { scene, camera, target, bounds, projection, frustum, triangleBudget } =
-    props;
+  const { scene, camera, target, bounds, cameraScene, triangleBudget } = props;
+  const { projection, frustum }: typeof cameraScene = cameraScene;
   if (scene.overrideMaterial !== null) return undefined;
 
   const rectangle: ICameraPixelRectangle = projectedRectangle(
@@ -50,7 +47,6 @@ export function sampleCameraOcclusion(
   });
 
   if (props.worldCurrent !== true) scene.updateMatrixWorld();
-  const world: Box3 = new Box3();
   const uncertainBounds: Box3[] = [];
   let triangles: number = 0;
   let supportedTarget: boolean = true;
@@ -59,59 +55,21 @@ export function sampleCameraOcclusion(
     return region.maxX >= rectangle.minX && region.minX <= rectangle.maxX &&
       region.maxY >= rectangle.minY && region.minY <= rectangle.maxY;
   }
-  if (props.cameraScene !== undefined) {
-    for (const candidate of props.cameraScene.candidates) {
-      if (candidate.projected !== undefined && !overlaps(candidate.projected))
-        continue;
-      const onTarget: boolean = targetMeshes.has(candidate.object);
-      if (candidate.mesh === undefined) {
-        if (onTarget) supportedTarget = false;
-        else if (candidate.bounds === undefined) unsupportedBlocker = true;
-        else uncertainBounds.push(candidate.bounds);
-      } else {
-        triangles += candidate.triangles;
-        if (triangles > triangleBudget) return undefined;
-        candidates.push(candidate.mesh);
-      }
-    }
-  } else scene.traverseVisible((object: Object3D): void => {
-    if (triangles > triangleBudget || !object.layers.test(camera.layers))
-      return;
-    if (
-      !isMesh(object) &&
-      !isLine(object) &&
-      !isPoints(object) &&
-      !isSprite(object)
-    )
-      return;
-    const onTarget: boolean = targetMeshes.has(object);
-    if (!isMesh(object) || !supportsRay(object)) {
+  for (const candidate of cameraScene.candidates) {
+    if (candidate.projected !== undefined && !overlaps(candidate.projected))
+      continue;
+    const onTarget: boolean = targetMeshes.has(candidate.object);
+    if (candidate.mesh === undefined) {
       if (onTarget) supportedTarget = false;
-      else unsupportedBlocker = true;
-      return;
+      else if (candidate.bounds === undefined) unsupportedBlocker = true;
+      else uncertainBounds.push(candidate.bounds);
+    } else {
+      triangles += candidate.triangles;
+      if (triangles > triangleBudget) return undefined;
+      candidates.push(candidate.mesh);
     }
-    const entries: number =
-      object.geometry.index?.count ??
-      object.geometry.getAttribute("position").count;
-    const cost: number = Math.ceil(entries / 3);
-    if (object.geometry.boundingBox === null) {
-      if (triangles + cost > triangleBudget) {
-        triangles += cost;
-        return;
-      }
-      object.geometry.computeBoundingBox();
-    }
-    const local: Box3 | null = object.geometry.boundingBox;
-    if (local === null || local.isEmpty()) return;
-    world.copy(local).applyMatrix4(object.matrixWorld);
-    if (!frustum.intersectsBox(world)) return;
-    const region: ICameraPixelRectangle = projectedRectangle(world, projection);
-    if (!overlaps(region)) return;
-    triangles += cost;
-    candidates.push(object);
-  });
-  if (!supportedTarget || triangles > triangleBudget || candidates.length === 0)
-    return undefined;
+  }
+  if (!supportedTarget || candidates.length === 0) return undefined;
 
   const raycaster: Raycaster = new Raycaster();
   raycaster.layers.mask = camera.layers.mask;
@@ -125,8 +83,7 @@ export function sampleCameraOcclusion(
   }
   if (targetCandidates.length === 0) return undefined;
 
-  const inverse: Matrix4 = props.cameraScene?.inverse ??
-    new Matrix4().copy(projection).invert();
+  const { inverse }: typeof cameraScene = cameraScene;
   const nearDepth: number = camera.reversedDepth
     ? 1
     : camera.coordinateSystem === WebGLCoordinateSystem
@@ -209,7 +166,7 @@ export function sampleCameraOcclusion(
       if (subject === undefined) continue;
       const subjectDistance: number = subject.distance;
       const epsilon: number =
-        32 * Number.EPSILON * Math.max(1, subjectDistance);
+        DEPTH_ROUNDING * Math.max(1, subjectDistance);
       const blocker: IClosestRayHit | undefined =
         blockerCandidates.length === 0
           ? undefined
@@ -322,7 +279,7 @@ function prepareCandidate(mesh: Mesh): IRayCandidate {
 function intersectStockCandidate(
   candidate: IPreparedStockRayMesh,
   raycaster: Raycaster,
-  frustum: ISampleCameraOcclusionProps["frustum"],
+  frustum: ICameraRayScene["frustum"],
   localRay: Ray,
   hitWorld: Vector3,
   best: IClosestRayHit | undefined,

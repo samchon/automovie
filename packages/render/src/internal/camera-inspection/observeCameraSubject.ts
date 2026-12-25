@@ -1,9 +1,11 @@
 import type { IAutoMovieCameraInspection } from "@automovie/interface";
-import { Box3, Frustum, Matrix4, Mesh, Plane } from "three";
+import { Box3, Mesh, Plane } from "three";
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
+import type { ICameraRayScene } from "./ICameraRayScene";
 import type { IPreparedCameraSubject } from "./IPreparedCameraSubject";
+import { STOCK_CAMERA_THREE } from "./STOCK_CAMERA_THREE";
 import { boundCameraSubject } from "./boundCameraSubject";
 import { copyCameraSubjectBox } from "./copyCameraSubjectBox";
 import { crossesFrustumPlane } from "./crossesFrustumPlane";
@@ -12,6 +14,7 @@ import { hasStockCameraBounds } from "./hasStockCameraBounds";
 import { isDisplayed } from "./isDisplayed";
 import { listCameraSubjectMeshes } from "./listCameraSubjectMeshes";
 import { outsidePlane } from "./outsidePlane";
+import { prepareCameraRayScene } from "./prepareCameraRayScene";
 import { projectedRectangle } from "./projectedRectangle";
 import { sampleCameraOcclusion } from "./sampleCameraOcclusion";
 
@@ -44,20 +47,14 @@ export function observeCameraSubject(
         ? undefined
         : boundCameraSubject(meshes)
       : copyCameraSubjectBox(props.targetBounds);
-  const projection: Matrix4 = prepared?.cameraScene?.projection ?? new Matrix4().multiplyMatrices(
-    camera.projectionMatrix,
-    camera.matrixWorldInverse,
-  );
+  const cameraScene: ICameraRayScene = prepared?.cameraScene ??
+    prepareCameraRayScene(scene, camera, prepared?.three ?? STOCK_CAMERA_THREE);
+  const { projection, frustum }: ICameraRayScene = cameraScene;
   if (bounds === undefined) return unavailable();
   // A singular projection has a frustum plane without a normal, which bounds
   // nothing; Three would normalize that plane by its zero length.
   if (projection.determinant() === 0) return unavailable();
 
-  const frustum: Frustum = prepared?.cameraScene?.frustum ?? new Frustum().setFromProjectionMatrix(
-    projection,
-    camera.coordinateSystem,
-    camera.reversedDepth,
-  );
   const framing: IAutoMovieCameraInspection.Framing =
     // Three orders the normalized inward planes right, left, bottom, top, far, near.
     outsidePlane(bounds, frustum.planes[5])
@@ -100,11 +97,9 @@ export function observeCameraSubject(
           camera,
           target,
           bounds,
-          projection,
-          frustum,
+          cameraScene,
           triangleBudget,
           ...(prepared?.worldCurrent === true ? { worldCurrent: true as const } : {}),
-          ...(prepared?.cameraScene === undefined ? {} : { cameraScene: prepared.cameraScene }),
         })
       : undefined;
   return gradeOcclusion({
