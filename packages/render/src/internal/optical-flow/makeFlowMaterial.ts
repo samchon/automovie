@@ -94,6 +94,9 @@ export function makeFlowMaterial(single: boolean): THREE.ShaderMaterial {
         vec2 to = vFlowNext.xy / vFlowNext.w;
         vec2 across = dFdx( to );
         vec2 up = dFdy( to );
+        vec2 diff = to - from;
+        vec2 dDiffX = dFdx( diff );
+        vec2 dDiffY = dFdy( diff );
         if ( vFlowKnown < 0.999 ) discard;
         vec4 seen = texelFetch( tBodyNow, ivec2( gl_FragCoord.xy ), 0 );
         float drawn = abs( seen.x );
@@ -120,7 +123,11 @@ export function makeFlowMaterial(single: boolean): THREE.ShaderMaterial {
           shown = shown || there.y == vFlowBody.y;
         }
         if ( ! shown || farthest < - dot( uAwayNext, next ) * uRatio ) return;
-        vec2 moved = ( to - from ) * 0.5 * uRaster;
+        // Sub-pixel rasterizer vertex snapping shifts the barycentric sample
+        // slightly off gl_FragCoord.xy; re-evaluate diff at the pixel centre
+        // while keeping stationary surfaces bit-exact zero.
+        vec2 shift = clamp( gl_FragCoord.xy - ( from * 0.5 + 0.5 ) * uRaster, vec2( - 0.5 ), vec2( 0.5 ) );
+        vec2 moved = ( diff + dDiffX * shift.x + dDiffY * shift.y ) * 0.5 * uRaster;
         gl_FragColor = vec4( moved.x, - moved.y, 0.0, 1.0 );
       }`,
     side: THREE.DoubleSide,
