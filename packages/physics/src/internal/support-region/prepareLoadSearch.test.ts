@@ -49,6 +49,13 @@ describe("SupportLoadSolver4x4 and prepareLoadSearch", (): void => {
     const tmp = new Float64Array(4);
     solve4x4(lu, piv, b, xOut);
     solve4x4Transposed(lu, piv, c, tmp, yOut);
+    // In-place solving (`out === rhs`) under row swaps must match disjoint outputs identically.
+    const bInPlace = b.slice();
+    const cInPlace = c.slice();
+    solve4x4(lu, piv, bInPlace, bInPlace);
+    solve4x4Transposed(lu, piv, cInPlace, tmp, cInPlace);
+    assert.deepEqual(bInPlace, xOut);
+    assert.deepEqual(cInPlace, yOut);
     for (let i: number = 0; i < 4; ++i) {
       assert.ok(Math.abs(xOut[i]! - xTrue[i]!) < 1e-13, `x[${i}]: ${xOut[i]} vs ${xTrue[i]}`);
       assert.ok(Math.abs(yOut[i]! - yTrue[i]!) < 1e-13, `y[${i}]: ${yOut[i]} vs ${yTrue[i]}`);

@@ -195,3 +195,53 @@ test("regression guard B: captures shallow apex above tolerance but below SUPPOR
       );
   }
 });
+
+test("preserves closely clipped corners separated by 2^-27 when tolerance is 2^-32", (): void => {
+  const clip: number = 2 ** -27;
+  const tolerance: number = 2 ** -32;
+  const vertices: readonly (readonly [number, number])[] = [
+    [-1, -1],
+    [1, -1],
+    [1, 1 - clip],
+    [1 - clip, 1],
+    [-1, 1],
+  ];
+  const zeroVec = { x: 0, y: 0, z: 0 };
+  const traced = traceSupportRegion(
+    (nx: number, nz: number): IRegionReach => {
+      let best: readonly [number, number] = vertices[0]!;
+      let bestDot: number = -Infinity;
+      for (const v of vertices) {
+        const dot: number = nx * v[0] + nz * v[1];
+        if (dot > bestDot) {
+          bestDot = dot;
+          best = v;
+        }
+      }
+      return {
+        value: bestDot,
+        x: best[0],
+        z: best[1],
+        open: false,
+        held: 1,
+        excess: 0,
+        moment: zeroVec,
+        force: zeroVec,
+        loads: new Float64Array(0),
+      };
+    },
+    1,
+    tolerance,
+  );
+  assert.equal(traced.open.length, 0);
+  assert.equal(traced.sides.length, 5, `expected 5 sides, got ${traced.sides.length}`);
+  assert.equal(traced.corners.length, 5, `expected 5 corners, got ${traced.corners.length}`);
+  // Both clipped corners must appear in traced.corners.
+  assert.ok(traced.corners.some((c) => c.x === 1 && c.z === 1 - clip));
+  assert.ok(traced.corners.some((c) => c.x === 1 - clip && c.z === 1));
+  for (const side of traced.sides) {
+    assert.ok(Number.isFinite(side.offset) && !side.proof.open);
+    for (const [vx, vz] of vertices)
+      assert.ok(side.x * vx + side.z * vz - side.offset <= tolerance + 1e-15);
+  }
+});

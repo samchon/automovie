@@ -238,6 +238,13 @@ export function stepFrame(
               law.type === "impulse" &&
               Math.abs(law.during.start - begin) <= INSTANT,
           ));
+      const hasBreakableHold: boolean =
+        span.system.holds.some(
+          (node, hold) => node >= 0 && one.holds[hold]!.breaks !== null,
+        ) ||
+        (span.meshes !== null &&
+          (span.meshes.pins.some(({ hold }) => one.holds[hold]!.breaks !== null) ||
+            span.meshes.holds.some((hold) => one.holds[hold]!.breaks !== null)));
       let read: ILooseStep | null = null;
       if (
         splitInTurn === 0 &&
@@ -246,9 +253,7 @@ export function stepFrame(
         !hasImpulseAtBegin &&
         state.step === 0 &&
         one.rigids.length > 0 &&
-        !span.system.holds.some(
-          (node, hold) => node >= 0 && one.holds[hold]!.breaks !== null,
-        )
+        !hasBreakableHold
       ) {
         const mid: number = begin + 0.5 * (stop - begin);
         const half: ILooseStep | null = stepLoose(
@@ -328,7 +333,8 @@ export function stepFrame(
             if (d > maxRel) maxRel = d;
           }
           const extra: number = maxRel > 0 ? Math.min(0.125, (0.25 * crossing.near) / maxRel) : 0;
-          const hitShare: number = Math.min(1 - 1 / 16, Math.max(1 / 16, crossing.share + extra));
+          const rawShare: number = crossing.share + extra;
+          const hitShare: number = Math.min(1 - 1 / 1024, Math.max(1 / 1024, rawShare));
           const splitEnd: number = begin + hitShare * dtStep;
           if (splitEnd > begin && splitEnd < stop) {
             const splitStep: ILooseStep | null = stepLoose(

@@ -4,6 +4,7 @@ import type { ILooseLever } from "./ILooseLever";
 import type { ILooseRun } from "./ILooseRun";
 import type { ILooseSum } from "./ILooseSum";
 import { RISES } from "./RISES";
+import { countsSliding } from "./countsSliding";
 import { crossOf } from "./crossOf";
 import { gatherPush } from "./gatherPush";
 import { holdSlip } from "./holdSlip";
@@ -105,11 +106,12 @@ export function meetMeshes(
       (value, axis) => value - start[axis],
     );
     const rise: number = way[0] * up[0] + way[1] * up[1] + way[2] * up[2];
+    const slides: boolean = countsSliding(rule, null, slip, up, slow);
     const { force: drag } = holdSlip(
       sweep,
       lever,
       way.map((value, axis) => value - rise * up[axis]),
-      rule.friction * push,
+      (slides ? rule.sliding : rule.friction) * push,
     );
     // The sum is that of the second matter. Within one matter both sides count alike.
     const turned: boolean = owners[points[0]] !== first;

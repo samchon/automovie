@@ -10,7 +10,7 @@ import { stepLoose } from "./stepLoose";
 const LEAST: number = 1 / 1_048_576;
 
 /** Maximum refinement attempts after the initial secant estimate if curved motion misses or overshoots distance tolerance. */
-const MAX_REFINE: number = 6;
+const MAX_REFINE: number = 10;
 
 /**
  * Make the step that ends where two solids first strike each other.
@@ -58,18 +58,18 @@ export function findStrike(
       ? Math.min(least, (gap + one.distance / 2) / (gap + depth))
       : least;
   }, 1);
-  if (share >= 1) return whole;
-  const duration: number = end - second;
   const maxSinks = (step: ILooseStep): number => {
     let most: number = 0;
     for (const { strikes, sinks } of step.hits)
       if (strikes && sinks > most) most = sinks;
     return most;
   };
+  if (share >= 1 && maxSinks(whole) <= one.distance) return whole;
+  const duration: number = end - second;
   let low: number = 0;
   let high: number = 1;
   let best: ILooseStep = whole;
-  let trialShare: number = Math.max(LEAST, share);
+  let trialShare: number = share < 1 ? Math.max(LEAST, share) : 0.5;
   for (let attempt: number = 0; attempt < MAX_REFINE; ++attempt) {
     const stop: number = second + trialShare * duration;
     if (!(stop > second && stop < end)) break;

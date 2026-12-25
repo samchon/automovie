@@ -112,8 +112,12 @@ export function proveClearance(
       : (broken[pair.a] ?? broken[pair.b] ?? faultOf(pair));
   });
   const tested: IClearancePair[] = [];
+  const testedIndex: Int32Array = new Int32Array(pairs.length).fill(-1);
   for (const [number, pair] of pairs.entries())
-    if (faults[number] === null) tested.push(prepare(pair, number));
+    if (faults[number] === null) {
+      testedIndex[number] = tested.length;
+      tested.push(prepare(pair, number));
+    }
   const closed: readonly IClearancePair[] = props.closed === undefined
     ? []
     : props.closed.map(prepare);
@@ -146,7 +150,7 @@ export function proveClearance(
     const fault: string | null = faults[number]!;
     if (fault !== null)
       return { pair: number, type: "untested", least: -Infinity, spans: [], reason: fault };
-    return conclude(number, tested.findIndex((pair) => pair.number === number), enough);
+    return conclude(number, testedIndex[number]!, enough);
   });
   return errors.length > 0
     ? { success: false, value, errors }

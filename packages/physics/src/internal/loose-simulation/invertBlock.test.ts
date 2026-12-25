@@ -99,4 +99,56 @@ describe("invertBlock numerical and singularity hardening", (): void => {
     assert.equal(invertBlock(small, 0, 2, new Float64Array(1)), true);
     assert.ok(maxIdentityError(matMul(orig, small, 2), 2) <= 1e-14);
   });
+
+  test("rejects exact rank-deficient A = [[1,1,0],[1,1+d,1],[2,2+d,1]] and accepts column-scaled [[2^-50,1],[2^-50,-1]]", (): void => {
+    const d: number = 2 ** -40;
+    const rows: readonly (readonly [number, number, number])[] = [
+      [1, 1, 0],
+      [1, 1 + d, 1],
+      [2, 2 + d, 1],
+    ];
+    const perms: readonly (readonly [number, number, number])[] = [
+      [0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0],
+    ];
+    const dirtyBig: Float64Array = new Float64Array(200).fill(Number.NaN);
+    for (const [p0, p1, p2] of perms) {
+      const mat: Float64Array = Float64Array.of(
+        ...rows[p0]!,
+        ...rows[p1]!,
+        ...rows[p2]!,
+      );
+      assert.equal(invertBlock(mat, 0, 3, dirtyBig), false, `rank-deficient perm [${p0},${p1},${p2}] must fail`);
+    }
+    // blockdiag(A, 1) with dirty oversized scratch must also return false.
+    const block4: Float64Array = Float64Array.of(
+      1, 1, 0, 0,
+      1, 1 + d, 1, 0,
+      2, 2 + d, 1, 0,
+      0, 0, 0, 1,
+    );
+    assert.equal(invertBlock(block4, 0, 4, dirtyBig), false);
+
+    // One-node eliminateBlocks with inconsistent b = [0, 0, 1] must return false on both flat and map paths.
+    const elim = prepareElimination([3], [false], []);
+    const aFlat: Float64Array = Float64Array.of(1, 1, 0, 1, 1 + d, 1, 2, 2 + d, 1);
+    assert.equal(eliminateBlocks(elim, aFlat.slice(), Float64Array.of(0, 0, 1)), false);
+    const mapOnly = {
+      sizes: elim.sizes,
+      starts: elim.starts,
+      unknowns: elim.unknowns,
+      order: elim.order,
+      later: elim.later,
+      offsets: elim.offsets,
+      numbers: elim.numbers,
+      work: elim.work,
+    };
+    assert.equal(eliminateBlocks(mapOnly, aFlat.slice(), Float64Array.of(0, 0, 1)), false);
+
+    // Column-scaled nonsingular 2x2 [[2^-50, 1], [2^-50, -1]] has exact inverse [[2^49, 2^49], [0.5, -0.5]].
+    const colScaled: readonly number[] = [2 ** -50, 1, 2 ** -50, -1];
+    const invBuf: Float64Array = Float64Array.from(colScaled);
+    assert.equal(invertBlock(invBuf, 0, 2, dirtyBig), true);
+    assert.ok(maxIdentityError(matMul(colScaled, invBuf, 2), 2) <= 4 * Number.EPSILON);
+    assert.ok(maxIdentityError(matMul(invBuf, colScaled, 2), 2) <= 4 * Number.EPSILON);
+  });
 });

@@ -1,3 +1,5 @@
+import { AutoMovieGeometryBinary64Operations, AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+
 import type { ILooseMeshOrder } from "./ILooseMeshOrder";
 import type { ILooseMeshShape } from "./ILooseMeshShape";
 import type { ILooseMeshes } from "./ILooseMeshes";
@@ -148,11 +150,19 @@ export function missMeshes(
           ? strainFacet(before, slopes, stays, cell, points, past).values
           : now;
       const w0: number = wanted[at]!;
-      if (!Number.isNaN(w0)) misses[at] = now[0]! - (w0 + l0 * old[0]!) / (1 + l0);
+      const m0: number = !Number.isNaN(w0) ? now[0]! - (w0 + l0 * old[0]!) / (1 + l0) : 0;
+      misses[at] = m0;
       const w1: number = wanted[at + 1]!;
-      if (!Number.isNaN(w1)) misses[at + 1] = now[1]! - (w1 + l1 * old[1]!) / (1 + l1);
+      const m1: number = !Number.isNaN(w1) ? now[1]! - (w1 + l1 * old[1]!) / (1 + l1) : 0;
+      misses[at + 1] = m1;
       const w2: number = wanted[at + 2]!;
-      if (!Number.isNaN(w2)) misses[at + 2] = now[2]! - (w2 + l2 * old[2]!) / (1 + l2);
+      const m2: number = !Number.isNaN(w2) ? now[2]! - (w2 + l2 * old[2]!) / (1 + l2) : 0;
+      misses[at + 2] = m2;
+      // Local worst-direction strain residual across the cell, catching all-held cells and shear orthogonal to branches.
+      const cellStrain: number =
+        0.5 * (Math.abs(m0 + m1) + Math3.hypot(m0 - m1, m2));
+      const cellMiss: number = cellStrain * Math.sqrt(2 * area);
+      if (cellMiss > most) most = cellMiss;
     }
     const branches = orders[sheet.matter]!.branches;
     for (let i: number = 0; i < branches.length; ++i) {
@@ -193,30 +203,58 @@ export function missMeshes(
       stiffness / (2 * (1 + contraction)),
       1 - 2 * contraction,
     ];
+    const cellMisses: Float64Array = new Float64Array(sizes.length);
+    for (let cell: number = 0; cell < sizes.length; ++cell) {
+      if (!(sizes[cell]! > 0)) continue;
+      const c4: number = 4 * cell;
+      const p0: number = first + cells[c4]!;
+      const p1: number = first + cells[c4 + 1]!;
+      const p2: number = first + cells[c4 + 2]!;
+      const p3: number = first + cells[c4 + 3]!;
+      const corners: readonly number[] = [p0, p1, p2, p3];
+      const kept = keepSlopes(slopes, stays, cell);
+      const now: number = sizeOf(deformCell(places, kept, 0, corners)) - 1 - open;
+      const old: number =
+        lag > 0
+          ? sizeOf(deformCell(before, kept, 0, corners)) - 1 - open
+          : now;
+      const miss: number =
+        now -
+        ((open * solved[number]![cell]!) / (rigidity * sizes[cell]!) +
+          lag * old) /
+          (1 + lag);
+      cellMisses[cell] = miss;
+      let maxEdgeSq: number = 0;
+      for (let i: number = 0; i < 4; ++i) {
+        const a3: number = 3 * corners[i]!;
+        for (let j: number = i + 1; j < 4; ++j) {
+          const b3: number = 3 * corners[j]!;
+          const dx: number = places[a3]! - places[b3]!;
+          const dy: number = places[a3 + 1]! - places[b3 + 1]!;
+          const dz: number = places[a3 + 2]! - places[b3 + 2]!;
+          const sq: number = dx * dx + dy * dy + dz * dz;
+          if (sq > maxEdgeSq) maxEdgeSq = sq;
+        }
+      }
+      const span: number =
+        maxEdgeSq > 0
+          ? Math.sqrt(maxEdgeSq)
+          : AutoMovieGeometryBinary64Operations.powBinary64(6 * sizes[cell]!, 1 / 3);
+      const localMiss: number = Math.abs(miss / 3) * span;
+      if (localMiss > most) most = localMiss;
+    }
     const far: Float64Array = new Float64Array(count);
-    for (const { cell, point, parent } of orders[matter].branches) {
-      far[point] = far[parent];
-      if (!(sizes[cell] > 0)) continue;
-      const corners: readonly number[] = [0, 1, 2, 3].map(
-        (corner) => first + cells[4 * cell + corner],
-      );
-      const [now, old]: readonly number[] = [places, before].map(
-        (all) => sizeOf(deformCell(all, keepSlopes(slopes, stays, cell), 0, corners)) - 1 - open,
-      );
-      const miss: number = now -
-        ((open *
-        solved[number][cell]) / (rigidity *
-        sizes[cell]) +
-        lag * old) / (1 +
-        lag);
+    for (const { cell, point, parent } of orders[matter]!.branches) {
+      far[point] = far[parent]!;
+      if (!(sizes[cell]! > 0)) continue;
       const long: number = Math.sqrt(
         [0, 1, 2].reduce(
-          (sum, axis) => sum + (places[3 * (first + point) + axis] - places[3 * (first + parent) + axis]) ** 2,
+          (sum, axis) => sum + (places[3 * (first + point) + axis]! - places[3 * (first + parent) + axis]!) ** 2,
           0,
         ),
       );
-      far[point] += (miss / 3) * long;
-      most = Math.max(most, Math.abs(far[point]));
+      far[point]! += (cellMisses[cell]! / 3) * long;
+      most = Math.max(most, Math.abs(far[point]!));
     }
   }
   return most;

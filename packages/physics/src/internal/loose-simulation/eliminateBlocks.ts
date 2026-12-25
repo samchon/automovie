@@ -31,11 +31,13 @@ export function eliminateBlocks(
     schurDest,
     maxBlock,
   } = elimination;
-  const needed: number =
-    maxBlock ?? sizes.reduce((most, size) => Math.max(most, size * size), 1);
+  let maxSide: number = 1;
+  for (let i: number = 0; i < sizes.length; ++i)
+    if (sizes[i]! > maxSide) maxSide = sizes[i]!;
+  const needed: number = maxBlock ?? maxSide * maxSide;
   const share: Float64Array =
     scratch && scratch.length >= needed ? scratch : new Float64Array(needed);
-  const invScratch: Float64Array = new Float64Array(2 * needed);
+  const invScratch: Float64Array = new Float64Array(3 * needed + 2 * maxSide);
 
   if (
     diagOffsets &&
@@ -300,7 +302,7 @@ export function eliminateBlocks(
   for (const node of order) {
     const size: number = sizes[node]!;
     const own: number = offsets.get(node * nodes + node)!;
-    if (!invertBlock(values, own, size)) return false;
+    if (!invertBlock(values, own, size, invScratch)) return false;
     for (const row of later[node]!) {
       const tall: number = sizes[row]!;
       const side: number = offsets.get(row * nodes + node)!;

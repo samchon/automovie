@@ -233,4 +233,36 @@ describe("A sheet at the begin", (): void => {
     assert.ok(turned.sunk[6] > 0.3, `expected fresh part initial overlap sunk > 0.3, got ${turned.sunk[6]}`);
     assert.equal(turned.marks[6], 0);
   });
+
+  test("directional level hold constrains only its declared directions and preserves unconstrained axes", (): void => {
+    // Sheet resting around x = 0.5, y = 1.0002, z = 0.2 with a Y-only level hold whose b.at.position is (0, 1.0, 0).
+    // layStart must project ONLY along Y (to y = 1.0) and NEVER teleport X or Z toward (0, *, 0).
+    const rig: IAutoMovieResolvedRig = {
+      rig: {
+        type: "rig", id: "cuff", links: [{ id: "root", mass: null, solids: [] }], materials: [{ id: "linen" }],
+        loose: [{
+          type: "sheet", id: "patch", triangles: Uint32Array.of(0, 1, 2), thickness: 0.001, density: 0.2,
+          stretch: 5000, shear: 2000, bend: 1e-5, material: "linen", damping: 0.5,
+          rest: Float64Array.of(0.5, 1.0002, 0.2, 0.6, 1.0002, 0.2, 0.5, 0.9, 0.3), fixed: [],
+        }],
+      },
+      digest: "cuff", links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+      coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null,
+    };
+    const one: ILooseCase = prepareLoose(createFindingReport(LOOSE), {
+      bodies: [{ body: 0, loose: [0], shape: [], rig, pieces: { body: 0, interval: { start: 0, end: 10 }, holder: -1, ...move([0, 0, 0], [0, 0, 0]), coordinates: [], still: new Float64Array(0) } }],
+      led: [{ body: 5, link: 0, material: null, solid: null, move: move([0, 0, 0], [0, 0, 0]) }],
+      holds: [{
+        statement: 1, during: { start: 0, end: 10 }, turns: false, breaks: null,
+        directions: Float64Array.of(0, 1, 0),
+        a: { type: "points", body: 0, part: 0, points: Uint32Array.of(0), weights: Float64Array.of(1) },
+        b: { type: "link", body: 5, link: 0, at: { position: { x: 0, y: 1.0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+      }],
+      contacts: [], changes: [], laws: [], gravity: { x: 0, y: -9.81, z: 0 },
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, interval: { start: 0, end: 1 }, start: "settled", most: 1e9,
+    });
+    const { places } = layStart(one, 0);
+    // Point 0 keeps x = 0.5 and z = 0.2 while projecting y to 1.0; points 1 and 2 also stay at x >= 0.5.
+    near(places, [0.5, 1.0, 0.2, 0.6, 1.0002, 0.2, 0.5, 0.9, 0.3], "Y-only level hold preserves X and Z");
+  });
 });

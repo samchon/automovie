@@ -295,3 +295,80 @@ test("regression guard D: prepares crossing once, skips closed-distance on open/
   assert.equal(counts.windingEval, 0);
   assert.equal(counts.surfacePrepare, 4);
 });
+
+test("keeps disconnected far-offset shells closed, snapshots inner buffer, preserves Float64 precision, and reuses inner surface on buried/crossing reads", (): void => {
+  const b0 = box(1);
+  const shiftedPos: number[] = Array.from(b0.positions, (v, idx) => (idx % 3 === 0 ? v + 100_000 : v));
+  const vertCount: number = b0.positions.length / 3;
+  const triAt09: IAutoMovieGarmentSolver.ISurface = {
+    positions: [-0.05, -0.05, 0.9, 0.05, -0.05, 0.9, 0, 0.05, 0.9],
+    indices: [0, 1, 2],
+  };
+
+  // 1. Two outward box(1) shells at x=0 and x=100000 in either order must stay closed and report -0.1.
+  for (const [firstPos, secondPos] of [
+    [Array.from(b0.positions), shiftedPos],
+    [shiftedPos, Array.from(b0.positions)],
+  ] as const) {
+    const combined: IAutoMovieGarmentSolver.ISurface = {
+      positions: [...firstPos, ...secondPos],
+      indices: [...Array.from(b0.indices), ...Array.from(b0.indices, (i) => i + vertCount)],
+    };
+    const res = measureGarmentGap({ inner: combined, outer: triAt09, solid: true });
+    near(res.distance, -0.1);
+    near(res.at.z, 0.9);
+  }
+
+  // 2. Snapshot isolation: mutating caller inner.positions after prepareGap before first read does not affect buried query.
+  const mutableInner: IAutoMovieGarmentSolver.ISurface = {
+    positions: Float64Array.from(b0.positions),
+    indices: Uint32Array.from(b0.indices),
+  };
+  const snapMeasure = prepareGarmentGap({ inner: mutableInner, solid: true });
+  for (let i: number = 0; i < mutableInner.positions.length; i += 3)
+    (mutableInner.positions as Float64Array)[i]! += 500;
+  const snapRes = snapMeasure(triAt09);
+  near(snapRes.distance, -0.1);
+  near(snapRes.at.z, 0.9);
+
+  // 3. Float64Array vs number[] precision: box top z = 1 + 2^-25, cloth entirely underneath at z = 1 + 2^-26.
+  const topZ: number = 1 + 2 ** -25;
+  const clothZ: number = 1 + 2 ** -26;
+  const hiPositions: number[] = Array.from(b0.positions, (v, idx) => (idx % 3 === 2 && v > 0 ? topZ : v));
+  const underCloth: IAutoMovieGarmentSolver.ISurface = {
+    positions: [-0.05, -0.05, clothZ, 0.05, -0.05, clothZ, 0, 0.05, clothZ],
+    indices: [0, 1, 2],
+  };
+  const resArr = measureGarmentGap({ inner: { positions: hiPositions, indices: b0.indices }, outer: underCloth, solid: true });
+  const resF64 = measureGarmentGap({
+    inner: { positions: Float64Array.from(hiPositions), indices: Uint32Array.from(b0.indices) },
+    outer: { positions: Float64Array.from(underCloth.positions), indices: Uint32Array.from(underCloth.indices) },
+    solid: true,
+  });
+  assert.ok(Math.abs(resArr.distance - -(2 ** -26)) < 1e-12, `arr=${resArr.distance}`);
+  assert.ok(Math.abs(resF64.distance - -(2 ** -26)) < 1e-12, `f64=${resF64.distance}`);
+
+  // 4. Repeated buried and crossing reads construct inner separation surface exactly once.
+  let innerSurfaceBuilds: number = 0;
+  const innerBox = box(1);
+  const factories: IGarmentGapFactories = {
+    prepareCrossing: (mesh) => AutoMovieGeometryMeshCrossingQuery.prepare(mesh),
+    prepareSurface: (mesh, label) => {
+      if (mesh.positions.length === innerBox.positions.length && mesh.indices!.length === innerBox.indices.length)
+        ++innerSurfaceBuilds;
+      return AutoMovieGeometryMeshSeparationOperations.prepareMeshGapSurface(mesh, label);
+    },
+    createSignedMeshQuery: AutoMovieGeometryMeshInspectionOperations.createSignedMeshQuery,
+    createMeshWindingQuery: AutoMovieGeometryMeshInspectionOperations.createMeshWindingQuery,
+  };
+  const crossingTri: IAutoMovieGarmentSolver.ISurface = {
+    positions: [-0.1, 0, 1.05, 0.1, 0, 1.05, 0, 0, 0.95],
+    indices: [0, 1, 2],
+  };
+  const reused = prepareGarmentGapWith({ inner: innerBox, solid: true }, factories);
+  near(reused(triAt09).distance, -0.1);
+  near(reused(triAt09).distance, -0.1);
+  near(reused(crossingTri).distance, -0.05);
+  near(reused(crossingTri).distance, -0.05);
+  assert.equal(innerSurfaceBuilds, 1, `expected inner surface to be built once, got ${innerSurfaceBuilds}`);
+});

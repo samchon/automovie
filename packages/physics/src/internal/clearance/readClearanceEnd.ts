@@ -23,8 +23,9 @@ export function readClearanceEnd(
   if (read !== null) {
     const distance: number = read(places);
     readBallDistance("apart", balls, 0, 1, ends(), best);
-    best.near = distance;
-    best.far = distance;
+    const valid: number = Number.isFinite(distance) ? distance : NaN;
+    best.near = valid;
+    best.far = valid;
   } else {
     const between: number = type === "inside"
       ? -Infinity

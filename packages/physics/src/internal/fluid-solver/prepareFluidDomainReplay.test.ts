@@ -106,3 +106,66 @@ test("refuses an undersized history, and gives the first step for one without a 
   for (const [asked, given] of [[5, 5], [-1, 0], [1.5, 1], [NaN, 0], [Infinity, 12], [13, 12], [5, 5]])
     assert.deepStrictEqual(read(asked), fresh(given));
 });
+
+test("default bake steps maxSteps once then zero during shuffled reads, isolates buffers, and catches ledger/total-volume overflow", () => {
+  // 1. Default bake advances exactly maxSteps during prepare, then 0 during shuffled reads, with independent buffers & checkpoint parity.
+  let updates: number = 0;
+  const bakedRead = prepareFluidDomainReplay({
+    ...basin,
+    get sources(): IAutoMovieFluidDomain["sources"] {
+      ++updates;
+      return basin.sources;
+    },
+  });
+  assert.equal(updates, basin.solver.maxSteps, "default bake must advance maxSteps once during preparation");
+  for (const step of [12, 0, 7, 3, 12, 1, 9]) {
+    const got: IAutoMovieFluidState = bakedRead(step);
+    const expected: IAutoMovieFluidState = fresh(step);
+    assert.deepStrictEqual(got, expected);
+    got.depth.fill(-99);
+    got.velocityX.fill(-99);
+    got.velocityZ.fill(-99);
+    assert.deepStrictEqual(bakedRead(step), expected, "mutating returned buffers must not corrupt baked state");
+  }
+  assert.equal(updates, basin.solver.maxSteps, "shuffled playback reads must perform zero additional PDE steps");
+
+  // 2. Two wall-bound unit cells each receiving 1e308 per tick (dt = 1, 1 tick):
+  // individual depths stay finite (1e308), but sourceVolume & total volume overflow (2e308 -> Infinity)!
+  // Must stay at last finite step (0) with finite ledgers and zero NaN-to-zero masking.
+  const overflowDomain: IAutoMovieFluidDomain = {
+    version: 1,
+    id: "ledger-overflow",
+    units: "meter",
+    grid: { columns: 2, rows: 1, cellX: 1, cellZ: 1, origin: { x: 0, y: 0, z: 0 } },
+    solver: {
+      fixedStepDuration: 1,
+      gravity: 9.81,
+      drag: 0,
+      dryDepth: 0,
+      referenceDepth: 1,
+      maxSteps: 2,
+    },
+    boundaries: { xMin: "wall", xMax: "wall", zMin: "wall", zMax: "wall" },
+    bed: [0, 0],
+    depth: [0, 0],
+    solid: [false, false],
+    sources: [
+      { id: "s0", column: 0, row: 0, flowRate: 1e308, start: 0, end: null },
+      { id: "s1", column: 1, row: 0, flowRate: 1e308, start: 0, end: null },
+    ],
+    drains: [],
+    emitters: [],
+  };
+  for (const read of [
+    prepareFluidDomainReplay(overflowDomain),
+    prepareFluidDomainReplay(overflowDomain, { stride: 1 }),
+  ]) {
+    const st: IAutoMovieFluidState = read(1);
+    assert.equal(st.step, 0, "overflowing ledger/total-volume step must stand at last finite step 0");
+    assert.ok(Number.isFinite(st.volume));
+    assert.ok(Number.isFinite(st.sourceVolume));
+    assert.ok(Number.isFinite(st.drainVolume));
+    assert.ok(Number.isFinite(st.outflowVolume));
+    assert.deepEqual(st.depth, [0, 0]);
+  }
+});

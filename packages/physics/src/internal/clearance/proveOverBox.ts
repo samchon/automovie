@@ -84,13 +84,12 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     const pose: IClearancePose = placeClearancePose(walk, centre);
     measure(box, centre);
     /** What the travel of each closed distance may not reach if the box is to be dropped. */
-    const misses: readonly number[] = closed.map(
-      (loop) => Math.abs(loop.read!(pose.places)) - open,
-    );
+    const rawLoops: readonly number[] = closed.map((loop) => loop.read!(pose.places));
+    const misses: readonly number[] = rawLoops.map((v) => Math.abs(v) - open);
     if (
       closed.some(
         (loop, index) =>
-          Number.isNaN(misses[index]!) ||
+          !Number.isFinite(rawLoops[index]!) ||
           Number.isNaN(travelOf(loop, pose, 0)),
       )
     ) {
@@ -201,7 +200,7 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
       slack + open,
       work,
     );
-    if (Number.isNaN(reading.near) || Number.isNaN(reading.far)) {
+    if (!Number.isFinite(reading.near) || Number.isNaN(reading.far)) {
       rooms[index] = 0;
       finding.admitted = true;
       finding.least = -Infinity;
@@ -308,8 +307,11 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
         props.vary(centre, high, halves[1]);
       } else for (const half of halves) half.fill(0);
       for (const [at, value] of halves[0].entries()) {
-        part[at] = Math.max(value, halves[1][at]!);
-        if (at % 3 < 2) whole[at]! += part[at]!;
+        const other: number = halves[1][at]!;
+        const combined: number =
+          !(value >= 0) || !(other >= 0) ? NaN : Math.max(value, other);
+        part[at] = combined;
+        if (at % 3 < 2) whole[at]! += combined;
       }
     }
     if (count === 0) return;

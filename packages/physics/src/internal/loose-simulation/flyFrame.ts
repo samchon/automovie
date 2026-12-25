@@ -85,6 +85,32 @@ export function flyFrame(
       for (const second of cutWay(shape, way, SHARE * distance, SHARE * angle))
         if (second > start && second < end) seconds.add(second);
   }
+  const dt: number = end - start;
+  const checkSteps: number = Math.max(
+    1,
+    Math.ceil(Math.max(480, Math.min(960, 1 / one.time)) * dt - 1 / 1_024),
+  );
+  const endStop: number = Math3.adjacentFloat64(end, false);
+  const probe: Float64Array = new Float64Array(STATE);
+  for (let number: number = 0; number < rigids.length; ++number) {
+    const limits = span.outside[number]?.limits;
+    if (!limits || limits.length === 0) continue;
+    const activeLimits = limits.filter(
+      ({ type, statement }) => type === "parts" && !from.gone.includes(statement),
+    );
+    if (activeLimits.length === 0) continue;
+    const { shape } = rigids[number]!;
+    const flown = ways[number]!;
+    for (let turn: number = 1; turn <= checkSteps; ++turn) {
+      const sampleAt: number =
+        turn === checkSteps ? end : start + (dt * turn) / checkSteps;
+      const evalAt: number = turn === checkSteps ? endStop : sampleAt;
+      readWays(flown, sampleAt, probe);
+      const root = writeRoot(shape, evalAt, probe, 1);
+      for (const { over } of activeLimits)
+        if (over(evalAt, root) > 0) return null;
+    }
+  }
   const marks: readonly number[] = [...seconds].sort((a, b) => a - b);
 
   const states: ILooseState[] = [];

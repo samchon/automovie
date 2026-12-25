@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 import type { ILooseSweep } from "./ILooseSweep";
 import type { ILooseThread } from "./ILooseThread";
 import type { ILooseThreadMatter } from "./ILooseThreadMatter";
+import type { IThreadScratch } from "./IThreadScratch";
 import { pullThread } from "./pullThread";
 
 describe("pullThread XPBD compliance, accumulation, closed loops, and retardation", (): void => {
@@ -121,5 +122,73 @@ describe("pullThread XPBD compliance, accumulation, closed loops, and retardatio
       const dLag = pullThread(sDynLag, thread, 0, mLag, undefined, false);
       assert.ok(dLag[0]! > d0[0]! + 1e-3, `dynamic retardation should increase pull: lag=${dLag[0]} vs zero=${d0[0]}`);
     }
+  });
+
+  test("retains all nine scratch buffer identities below high water, matches fresh with poisoned scratch, and isolates returned pulls", (): void => {
+    const scratch: IThreadScratch = {
+      lags: new Float64Array(6).fill(777),
+      gives: new Float64Array(6).fill(777),
+      ways: new Float64Array(18).fill(777),
+      whole: new Float64Array(6).fill(777),
+      beside: new Float64Array(6).fill(777),
+      right: new Float64Array(6).fill(777),
+      rim: new Float64Array(6).fill(777),
+      pivots: new Float64Array(6).fill(777),
+      pulls: new Float64Array(6).fill(777),
+    };
+    const refs = { ...scratch };
+
+    // Sequence: long closed (4 edges) -> short open (1 edge) -> collapsed/pinned (2 edges) -> long closed (4 edges).
+    const cases: readonly { readonly places: Float64Array; readonly lightness: Float64Array; readonly thread: ILooseThread; readonly matter: ILooseThreadMatter }[] = [
+      {
+        places: Float64Array.of(0, 0, 0, 1.2, 0, 0, 1.2, 1.2, 0, 0, 1.2, 0),
+        lightness: Float64Array.of(1, 1, 1, 1),
+        thread: { points: [0, 1, 2, 3], lengths: [1, 1, 1, 1], areas: [1, 1, 1, 1], facets: [[0], [0], [0], [0]], across: false, closed: true },
+        matter: { gives: Float64Array.of(0.1, 0.1, 0.1, 0.1), retardations: Float64Array.of(0, 0, 0, 0), wear: Float64Array.of(0, 0, 0, 0) },
+      },
+      {
+        places: Float64Array.of(0, 0, 0, 1.3, 0, 0),
+        lightness: Float64Array.of(1, 1),
+        thread: { points: [0, 1], lengths: [1], areas: [1], facets: [[0]], across: false, closed: false },
+        matter: { gives: Float64Array.of(0.2), retardations: Float64Array.of(0), wear: Float64Array.of(0) },
+      },
+      {
+        places: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0),
+        lightness: Float64Array.of(0, 0, 0),
+        thread: { points: [0, 1, 2], lengths: [1, 1], areas: [1, 1], facets: [[0], [0]], across: false, closed: false },
+        matter: { gives: Float64Array.of(0.1, 0.1), retardations: Float64Array.of(0, 0), wear: Float64Array.of(0, 0) },
+      },
+    ];
+
+    const outputs: Float64Array[] = [];
+    for (const c of [...cases, cases[0]!]) {
+      const sScratch = makeSweep(c.places.slice(), c.places.slice(), c.lightness, 0.1);
+      const sFresh = makeSweep(c.places.slice(), c.places.slice(), c.lightness, 0.1);
+      const outScratch = pullThread(sScratch, c.thread, 0, c.matter, undefined, false, scratch);
+      const outFresh = pullThread(sFresh, c.thread, 0, c.matter, undefined, false);
+      assert.deepEqual(outScratch, outFresh);
+      assert.deepEqual(sScratch.places, sFresh.places);
+      assert.deepEqual(sScratch.forces, sFresh.forces);
+      assert.notEqual(outScratch, scratch.pulls, "without accum, returned pulls must be independent of scratch");
+      outputs.push(outScratch);
+    }
+    // Verify all 9 buffers retained identity below high water (6 >= 4).
+    assert.equal(scratch.lags, refs.lags);
+    assert.equal(scratch.gives, refs.gives);
+    assert.equal(scratch.ways, refs.ways);
+    assert.equal(scratch.whole, refs.whole);
+    assert.equal(scratch.beside, refs.beside);
+    assert.equal(scratch.right, refs.right);
+    assert.equal(scratch.rim, refs.rim);
+    assert.equal(scratch.pivots, refs.pivots);
+    assert.equal(scratch.pulls, refs.pulls);
+    // Earlier returned pulls remain uncorrupted by later calls.
+    assert.deepEqual(outputs[0], outputs[3]);
+
+    // With accum, returns the exact same accum object.
+    const c0 = cases[0]!;
+    const accum = new Float64Array(4);
+    const returned = pullThread(makeSweep(c0.places.slice(), c0.places.slice(), c0.lightness, 0.1), c0.thread, 0, c0.matter, accum, false, scratch);
+    assert.equal(returned, accum);
   });
 });

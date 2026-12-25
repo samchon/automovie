@@ -62,22 +62,27 @@ export const SupportLoadSolver4x4 = {
     return true;
   },
 
-  /** Solve `A * out = rhs` using factored `(lu, piv)` in place with zero allocations. */
+  /** Solve `A * out = rhs` using factored `(lu, piv)` with zero allocations (safe when `out === rhs`). */
   solve4x4(lu: Float64Array, piv: Int32Array, rhs: Float64Array, out: Float64Array): void {
-    out[0] = rhs[piv[0]!]!;
-    out[1] = rhs[piv[1]!]!;
-    out[2] = rhs[piv[2]!]!;
-    out[3] = rhs[piv[3]!]!;
-    out[1]! -= lu[4]! * out[0]!;
-    out[2]! -= lu[8]! * out[0]! + lu[9]! * out[1]!;
-    out[3]! -= lu[12]! * out[0]! + lu[13]! * out[1]! + lu[14]! * out[2]!;
-    out[3] = out[3]! / lu[15]!;
-    out[2] = (out[2]! - lu[11]! * out[3]!) / lu[10]!;
-    out[1] = (out[1]! - lu[6]! * out[2]! - lu[7]! * out[3]!) / lu[5]!;
-    out[0] = (out[0]! - lu[1]! * out[1]! - lu[2]! * out[2]! - lu[3]! * out[3]!) / lu[0]!;
+    const b0: number = rhs[piv[0]!]!;
+    const b1: number = rhs[piv[1]!]!;
+    const b2: number = rhs[piv[2]!]!;
+    const b3: number = rhs[piv[3]!]!;
+    const y0: number = b0;
+    const y1: number = b1 - lu[4]! * y0;
+    const y2: number = b2 - lu[8]! * y0 - lu[9]! * y1;
+    const y3: number = b3 - lu[12]! * y0 - lu[13]! * y1 - lu[14]! * y2;
+    const x3: number = y3 / lu[15]!;
+    const x2: number = (y2 - lu[11]! * x3) / lu[10]!;
+    const x1: number = (y1 - lu[6]! * x2 - lu[7]! * x3) / lu[5]!;
+    const x0: number = (y0 - lu[1]! * x1 - lu[2]! * x2 - lu[3]! * x3) / lu[0]!;
+    out[0] = x0;
+    out[1] = x1;
+    out[2] = x2;
+    out[3] = x3;
   },
 
-  /** Solve `A^T * out = rhs` using factored `(lu, piv)` in place with scratch `tmp` and zero allocations. */
+  /** Solve `A^T * out = rhs` using factored `(lu, piv)` with scratch `tmp` and zero allocations (safe when `out === rhs`). */
   solve4x4Transposed(
     lu: Float64Array,
     piv: Int32Array,
@@ -89,17 +94,17 @@ export const SupportLoadSolver4x4 = {
     const c1: number = (rhs[1]! - lu[1]! * c0) / lu[5]!;
     const c2: number = (rhs[2]! - lu[2]! * c0 - lu[6]! * c1) / lu[10]!;
     const c3: number = (rhs[3]! - lu[3]! * c0 - lu[7]! * c1 - lu[11]! * c2) / lu[15]!;
-    tmp[0] = c0;
-    tmp[1] = c1;
-    tmp[2] = c2;
-    tmp[3] = c3;
-    // L^T z = y
-    tmp[2]! -= lu[14]! * tmp[3]!;
-    tmp[1]! -= lu[13]! * tmp[3]! + lu[9]! * tmp[2]!;
-    tmp[0]! -= lu[12]! * tmp[3]! + lu[8]! * tmp[2]! + lu[4]! * tmp[1]!;
-    out[piv[0]!] = tmp[0]!;
-    out[piv[1]!] = tmp[1]!;
-    out[piv[2]!] = tmp[2]!;
-    out[piv[3]!] = tmp[3]!;
+    const t3: number = c3;
+    const t2: number = c2 - lu[14]! * t3;
+    const t1: number = c1 - lu[13]! * t3 - lu[9]! * t2;
+    const t0: number = c0 - lu[12]! * t3 - lu[8]! * t2 - lu[4]! * t1;
+    tmp[0] = t0;
+    tmp[1] = t1;
+    tmp[2] = t2;
+    tmp[3] = t3;
+    out[piv[0]!] = t0;
+    out[piv[1]!] = t1;
+    out[piv[2]!] = t2;
+    out[piv[3]!] = t3;
   },
 } as const;

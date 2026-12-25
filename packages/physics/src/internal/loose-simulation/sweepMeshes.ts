@@ -116,8 +116,8 @@ export function sweepMeshes(
   // What drives them, with the drag by the speeds at the end.
   const shape: ILooseMeshShape = own.shape(end);
   const { pushes, drags, hasDrags } = driveMeshes(one, shape, before, begin, end);
+  const dt2: number = length * length;
   if (!hasDrags) {
-    const dt2: number = length * length;
     for (let point: number = strung; point < masses.length; ++point) {
       const light: number = lightness[point]!;
       if (light === 0) continue;
@@ -131,16 +131,32 @@ export function sweepMeshes(
     const matrix: Float64Array = new Float64Array(9);
     const goes: Float64Array = new Float64Array(3);
     for (let point: number = strung; point < masses.length; ++point) {
-      if (lightness[point] === 0) continue;
+      const light: number = lightness[point]!;
+      if (light === 0) continue;
+      const d9: number = 9 * point;
+      let pointHasDrag: boolean = false;
+      for (let k: number = 0; k < 9; ++k) {
+        if (drags[d9 + k] !== 0) {
+          pointHasDrag = true;
+          break;
+        }
+      }
+      const p3: number = 3 * point;
+      if (!pointHasDrag) {
+        const scale: number = dt2 * light;
+        places[p3] = before.places[p3]! + length * before.speeds[p3]! + scale * pushes[p3]!;
+        places[p3 + 1] = before.places[p3 + 1]! + length * before.speeds[p3 + 1]! + scale * pushes[p3 + 1]!;
+        places[p3 + 2] = before.places[p3 + 2]! + length * before.speeds[p3 + 2]! + scale * pushes[p3 + 2]!;
+        continue;
+      }
+      const mass: number = masses[point]!;
       for (let k: number = 0; k < 9; ++k)
-        matrix[k] = length * drags[9 * point + k] + (k % 4 === 0 ? masses[point] : 0);
+        matrix[k] = length * drags[d9 + k]! + (k % 4 === 0 ? mass : 0);
       for (let axis: number = 0; axis < 3; ++axis)
-        goes[axis] = masses[point] * before.speeds[3 * point + axis] + length * pushes[3 * point + axis];
+        goes[axis] = mass * before.speeds[p3 + axis]! + length * pushes[p3 + axis]!;
       solveSmall(matrix, goes);
       for (let axis: number = 0; axis < 3; ++axis)
-        places[3 * point +
-        axis] = before.places[3 * point +
-        axis] + length * goes[axis];
+        places[p3 + axis] = before.places[p3 + axis]! + length * goes[axis]!;
     }
   }
   const predicted: Float64Array = places.slice();
@@ -297,6 +313,18 @@ export function sweepMeshes(
       missScratch,
     );
     for (let pass: number = 1; miss > distance && pass < 8 && budget.left > 0; ++pass) {
+      const savedPlaces: Float64Array = places.slice();
+      const savedForces: Float64Array = sweep.forces.slice();
+      const savedStates: Float64Array = states.slice();
+      const savedThrusts: Float64Array = sweep.thrusts.slice();
+      const savedTurned: Float64Array = turned.slice();
+      const savedHoldTotals: Float64Array | undefined = holdTotals?.slice();
+      const savedHoldLoadsLen: number = holdLoads.length;
+      const savedStrains: readonly { readonly cells: Float64Array; readonly threads: readonly Float64Array[] }[] =
+        strains.map((s) => ({
+          cells: s.cells.slice(),
+          threads: s.threads.map((t) => t.slice()),
+        }));
       for (let number: number = 0; number < meshes!.sheets.length; ++number) {
         const sheet = meshes!.sheets[number]!;
         const now = shape.sheets[number]!;
@@ -340,6 +368,21 @@ export function sweepMeshes(
         allThreadMatters,
         missScratch,
       );
+      if (next > miss) {
+        places.set(savedPlaces);
+        sweep.forces.set(savedForces);
+        states.set(savedStates);
+        sweep.thrusts.set(savedThrusts);
+        turned.set(savedTurned);
+        if (holdTotals && savedHoldTotals) holdTotals.set(savedHoldTotals);
+        holdLoads.length = savedHoldLoadsLen;
+        for (let i: number = 0; i < strains.length; ++i) {
+          strains[i]!.cells.set(savedStrains[i]!.cells);
+          for (let j: number = 0; j < strains[i]!.threads.length; ++j)
+            strains[i]!.threads[j]!.set(savedStrains[i]!.threads[j]!);
+        }
+        break;
+      }
       if (next >= miss * (1 - 1 / 128)) break;
       miss = next;
     }
@@ -586,11 +629,13 @@ export function sweepMeshes(
   /** What something that leads receives from a point that goes with it: all that the point itself does not take. */
   function borne(point: number): readonly [number, number, number] {
     const [x, y, z]: readonly number[] = [0, 1, 2].map((axis) => {
-      const drag: number = [0, 1, 2].reduce(
-        (sum, k) => sum + drags[9 * point + 3 * axis + k] * speeds[3 * point + k],
-        0,
-      );
-      return sweep.forces[3 * point + axis] + pushes[3 * point + axis] - drag - (masses[point] * (speeds[3 * point + axis] - before.speeds[3 * point + axis])) / length;
+      const drag: number = hasDrags
+        ? [0, 1, 2].reduce(
+            (sum, k) => sum + drags[9 * point + 3 * axis + k]! * speeds[3 * point + k]!,
+            0,
+          )
+        : 0;
+      return sweep.forces[3 * point + axis]! + pushes[3 * point + axis]! - drag - (masses[point]! * (speeds[3 * point + axis]! - before.speeds[3 * point + axis]!)) / length;
     });
     return [x, y, z];
   }

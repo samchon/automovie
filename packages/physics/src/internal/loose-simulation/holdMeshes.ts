@@ -20,7 +20,7 @@ import { readStrand } from "./readStrand";
 import { readTurn } from "./readTurn";
 import { yieldStrand } from "./yieldStrand";
 
-const ZERO_MOMENT: readonly [number, number, number] = [0, 0, 0];
+const ZERO_MOMENT: readonly [number, number, number] = Object.freeze([0, 0, 0]);
 
 /**
  * Keep both ends of the holds of sheets and volumes together in a small step, all directions of a hold at once.
@@ -115,12 +115,11 @@ export function holdMeshes(
         const pb: number = b.points[0]!;
         const lb: number = lightness[pb]!;
         const b3: number = 3 * pb;
-        const denom: number = square * (la + lb);
+        const denom: number = square * la + square * lb;
         if (denom > 0) {
-          const invDenom: number = 1 / denom;
-          const fx: number = (places[a3]! - opening[0] - places[b3]!) * invDenom;
-          const fy: number = (places[a3 + 1]! - opening[1] - places[b3 + 1]!) * invDenom;
-          const fz: number = (places[a3 + 2]! - opening[2] - places[b3 + 2]!) * invDenom;
+          const fx: number = (places[a3]! - opening[0] - places[b3]!) / denom;
+          const fy: number = (places[a3 + 1]! - opening[1] - places[b3 + 1]!) / denom;
+          const fz: number = (places[a3 + 2]! - opening[2] - places[b3 + 2]!) / denom;
           forces[a3]! -= fx;
           forces[a3 + 1]! -= fy;
           forces[a3 + 2]! -= fz;
@@ -209,7 +208,7 @@ export function holdMeshes(
           mover: b.mover,
           rigid: -1,
           force: [fxForce, fyForce, fzForce],
-          moment: ZERO_MOMENT,
+          moment: [0, 0, 0],
           point: [nx, ny, nz],
         });
         continue;

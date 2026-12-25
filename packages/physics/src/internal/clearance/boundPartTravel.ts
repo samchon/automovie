@@ -43,6 +43,7 @@ export function boundPartTravel(
       link]!, turn: number = moves[3 * link +
       1]!, offset: number = moves[3 * link +
       2]!;
+    if (!(slide >= 0) || !(turn >= 0) || !(offset >= 0)) return NaN;
     // Without a bound anywhere there is none of the whole way.
     if (slide === Infinity || turn === Infinity || offset === Infinity)
       return Infinity;
@@ -64,5 +65,6 @@ export function boundPartTravel(
     inner += slide + lever * turn;
   }
   // A ground has no end and never turns.
-  return turns === 0 ? inner : inner + ball[3]! * turns;
+  const total: number = turns === 0 ? inner : inner + ball[3]! * turns;
+  return total >= 0 ? total : NaN;
 }

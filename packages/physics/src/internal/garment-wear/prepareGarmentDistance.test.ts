@@ -103,18 +103,20 @@ describe("prepareGarmentDistance closed/open surface queries, touch threshold, a
     });
     assert.ok(Math.abs(opposingQuery([0, 0, -0.2]).gap - 0.2) < 1e-12, "opposing signed-nearest and winding must stay nonnegative");
 
-    // Float64Array vs number[] near a translated surface: Float64Array is narrowed to Float32, matching within Float32 precision.
-    const zShift: number = 100.123456789;
-    const translated = openPlane(zShift);
-    const qArr = prepareGarmentDistance(translated, true);
-    const qF64 = prepareGarmentDistance(
-      { positions: Float64Array.from(translated.positions), indices: Uint32Array.from(translated.indices) },
-      true,
+    // Float64Array vs number[] precision: box top z = 1 + 2^-25, query at z = 1 + 2^-26 must yield exact -2^-26 for both.
+    const boxHi = closedUnitBox();
+    const topZ: number = 1 + 2 ** -25;
+    for (let i: number = 2; i < boxHi.positions.length; i += 3)
+      if (boxHi.positions[i]! > 0) boxHi.positions[i] = topZ;
+    const qHiArr = prepareGarmentDistance(boxHi, false);
+    const qHiF64 = prepareGarmentDistance(
+      { positions: Float64Array.from(boxHi.positions), indices: Uint32Array.from(boxHi.indices) },
+      false,
     );
-    const p: readonly [number, number, number] = [0, 0, zShift + 0.05];
-    const rArr = qArr(p);
-    const rF64 = qF64(p);
-    assert.ok(Math.abs(rArr.gap - 0.05) < 1e-5);
-    assert.ok(Math.abs(rF64.gap - 0.05) < 1e-4, `Float64 narrowed gap=${rF64.gap}`);
+    const probe: readonly [number, number, number] = [0, 0, 1 + 2 ** -26];
+    const rHiArr = qHiArr(probe);
+    const rHiF64 = qHiF64(probe);
+    assert.ok(Math.abs(rHiArr.gap - -(2 ** -26)) < 1e-12, `arr gap=${rHiArr.gap}`);
+    assert.ok(Math.abs(rHiF64.gap - -(2 ** -26)) < 1e-12, `f64 gap=${rHiF64.gap}`);
   });
 });

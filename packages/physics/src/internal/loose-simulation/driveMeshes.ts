@@ -10,6 +10,8 @@ import { readLawFrame } from "./readLawFrame";
 import { readSurface } from "./readSurface";
 import { shareBelow } from "./shareBelow";
 
+const EMPTY_DRAGS: Float64Array = new Float64Array(0);
+
 /**
  * Read weight, fields, stated forces, the pressure within closed sheets, and the lift and the drag of fluids.
  *
@@ -46,9 +48,10 @@ export function driveMeshes(
       pushes[p3 + 1] = m * gy;
       pushes[p3 + 2] = m * gz;
     }
-    return { pushes, drags: new Float64Array(9 * masses.length), hasDrags: false };
+    return { pushes, drags: EMPTY_DRAGS, hasDrags: false };
   }
-  const drags: Float64Array = new Float64Array(9 * masses.length);
+  let drags: Float64Array = EMPTY_DRAGS;
+  let hasDrags: boolean = false;
   const falls: Float64Array = new Float64Array(3 * masses.length);
   for (let point: number = strung; point < masses.length; ++point) {
     const p3: number = 3 * point;
@@ -212,6 +215,11 @@ export function driveMeshes(
       );
       // Newtons for each metre per second along the normal.
       const rise: number = (fluid.density * multiple * twice * speed) / 4;
+      if (rise === 0) return;
+      if (!hasDrags) {
+        drags = new Float64Array(9 * masses.length);
+        hasDrags = true;
+      }
       const flows: number = stream[0] * normal[0] +
           stream[1] * normal[1] +
           stream[2] * normal[2];
@@ -270,7 +278,7 @@ export function driveMeshes(
         }
       }
     }
-  return { pushes, drags, hasDrags: true };
+  return { pushes, drags, hasDrags };
 }
 
 /** What drives the points of sheets and volumes from outside. */

@@ -23,40 +23,66 @@ export function limitMoves(
   /** The way of each point of a pair along its gap. */
   const ways: number[] = [];
   for (let pass: number = 0; pass <= PASSES; ++pass)
-    for (const { points, own, up, gap, still } of close) {
+    for (const { points, shares, own, up, gap, still } of close) {
       let [least, most]: [number, number] = [Infinity, -Infinity];
       for (let k: number = 0; k < points.length; ++k) {
-        const at: number = 3 * points[k];
-        ways[k] = up[0] * (places[at] - before[at]) +
-          up[1] * (places[at + 1] - before[at + 1]) +
-          up[2] * (places[at + 2] - before[at + 2]);
-        if (k < own) least = Math.min(least, ways[k]);
-        else most = Math.max(most, ways[k]);
+        const at: number = 3 * points[k]!;
+        ways[k] = up[0]! * (places[at]! - before[at]!) +
+          up[1]! * (places[at + 1]! - before[at + 1]!) +
+          up[2]! * (places[at + 2]! - before[at + 2]!);
+        if (k < own) least = Math.min(least, ways[k]!);
+        else most = Math.max(most, ways[k]!);
       }
       const closes: number = most - least;
       if (pass === PASSES) {
         worst = Math.max(worst, closes / gap);
         continue;
       }
-      if (closes <= 2 * SHARE * gap) continue;
+      const limit: number = 2 * SHARE * gap;
+      if (closes <= limit) continue;
       const firsts: boolean = still === 0 ||
         points.some((point, k) => k < own && lightness[point] === 0);
       const others: boolean = still === 1 ||
         points.some((point, k) => k >= own && lightness[point] === 0);
+      if (!firsts && !others) {
+        // Momentum- and angular-momentum-conserving, passive barycentric projection for all-free pairs.
+        let relClosing: number = 0;
+        let effLight: number = 0;
+        for (let k: number = 0; k < points.length; ++k) {
+          const sh: number = shares[k]!;
+          relClosing -= sh * ways[k]!;
+          effLight += lightness[points[k]!]! * sh * sh;
+        }
+        if (relClosing > limit && effLight > 0) {
+          const impulse: number = (relClosing - limit) / effLight;
+          for (let k: number = 0; k < points.length; ++k) {
+            const point: number = points[k]!;
+            const more: number = lightness[point]! * shares[k]! * impulse;
+            if (more === 0) continue;
+            const p3: number = 3 * point;
+            places[p3]! += more * up[0]!;
+            places[p3 + 1]! += more * up[1]!;
+            places[p3 + 2]! += more * up[2]!;
+            const absMore: number = Math.abs(more);
+            if (absMore > cut) cut = absMore;
+          }
+        }
+        continue;
+      }
       const mean: number = firsts && !others
         ? least + SHARE * gap
         : others && !firsts
           ? most - SHARE * gap
           : (least + most) / 2;
       for (let k: number = 0; k < points.length; ++k) {
-        const point: number = points[k];
+        const point: number = points[k]!;
         if (lightness[point] === 0 || still === (k < own ? 0 : 1)) continue;
         const more: number = k < own
-          ? Math.max(0, mean - SHARE * gap - ways[k])
-          : Math.min(0, mean + SHARE * gap - ways[k]);
+          ? Math.max(0, mean - SHARE * gap - ways[k]!)
+          : Math.min(0, mean + SHARE * gap - ways[k]!);
         if (more === 0) continue;
         for (let axis: number = 0; axis < 3; ++axis)
-          places[3 * point + axis] += more * up[axis];
+          places[3 * point + axis]! += more * up[axis]!;
         cut = Math.max(cut, Math.abs(more));
       }
     }

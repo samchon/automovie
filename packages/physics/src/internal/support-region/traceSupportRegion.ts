@@ -115,6 +115,7 @@ export function traceSupportRegion(
   });
 
   // Two sides meet in a corner, and a side without an end touches the region at one place.
+  const cornerNear: number = Math.min(near, tolerance / 2);
   const corners: IRegionReach[] = [];
   for (const [i, side] of sides.entries()) {
     const next: IRegionSide = sides[(i + 1) % sides.length]!;
@@ -125,7 +126,7 @@ export function traceSupportRegion(
       x * place.x + z * place.z > x * most.x + z * most.z ? place : most,
     );
     if (
-      corners.every((other) => AutoMovieGeometryMath.hypot(other.x - corner.x, other.z - corner.z) > near)
+      corners.every((other) => AutoMovieGeometryMath.hypot(other.x - corner.x, other.z - corner.z) > cornerNear)
     )
       corners.push(corner);
   }

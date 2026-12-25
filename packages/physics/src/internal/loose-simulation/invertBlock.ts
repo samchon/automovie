@@ -1,8 +1,61 @@
+const P512: number = 2 ** 512;
+const M512: number = 2 ** -512;
+const P256: number = 2 ** 256;
+const M256: number = 2 ** -256;
+const P128: number = 2 ** 128;
+const M128: number = 2 ** -128;
+const P64: number = 2 ** 64;
+const M64: number = 2 ** -64;
+const P32: number = 2 ** 32;
+const M32: number = 2 ** -32;
+const P16: number = 2 ** 16;
+const M16: number = 2 ** -16;
+const P8: number = 2 ** 8;
+const M8: number = 2 ** -8;
+const P4: number = 2 ** 4;
+const M4: number = 2 ** -4;
+const P2: number = 4;
+const M2: number = 0.25;
+
+/** Exact power-of-two multiplier `s` bringing positive finite `maxAbs` into `[1, 2)` without rounding bits. */
+function invPow2(maxAbs: number): number {
+  let s: number = 1;
+  let v: number = maxAbs;
+  if (v >= 2) {
+    if (v >= P512) { v *= M512; s *= M512; }
+    if (v >= P256) { v *= M256; s *= M256; }
+    if (v >= P128) { v *= M128; s *= M128; }
+    if (v >= P64) { v *= M64; s *= M64; }
+    if (v >= P32) { v *= M32; s *= M32; }
+    if (v >= P16) { v *= M16; s *= M16; }
+    if (v >= P8) { v *= M8; s *= M8; }
+    if (v >= P4) { v *= M4; s *= M4; }
+    if (v >= P2) { v *= M2; s *= M2; }
+    if (v >= 2) { v *= 0.5; s *= 0.5; }
+  } else if (v < 1) {
+    if (v < M512) { v *= P512; s *= P512; }
+    if (v < M256) { v *= P256; s *= P256; }
+    if (v < M128) { v *= P128; s *= P128; }
+    if (v < M64) { v *= P64; s *= P64; }
+    if (v < M32) { v *= P32; s *= P32; }
+    if (v < M16) { v *= P16; s *= P16; }
+    if (v < M8) { v *= P8; s *= P8; }
+    if (v < M4) { v *= P4; s *= P4; }
+    if (v < M2) { v *= P2; s *= P2; }
+    if (v < 1) { v *= 2; s *= 2; }
+  }
+  return s;
+}
+
 /**
  * Turn a small square block into its inverse, with the greatest pivot of each column.
  *
+ * Uses exact power-of-two row and column equilibration followed by Gauss-Jordan elimination and a
+ * normalized residual check in equilibrated coordinates so column-scaled nonsingular blocks are
+ * preserved while rank-deficient blocks are rejected reliably.
+ *
  * @param at First number of the block, which stands row by row.
- * @param scratch Optional caller-owned scratch buffer of length >= 2 * size * size.
+ * @param scratch Optional caller-owned scratch buffer (length >= 3 * size * size + 2 * size avoids all heap allocations).
  * @returns Whether it has an inverse. Else the block holds nothing of use.
  */
 export function invertBlock(
@@ -41,8 +94,8 @@ export function invertBlock(
       Math.abs(a22),
     );
     if (!(maxAbs > 0) || !Number.isFinite(maxAbs)) return false;
-    // Scale entries to O(1) before computing cofactors to avoid det underflow/overflow;
-    // fall back to partial-pivoted elimination whenever the scaled determinant is ill-conditioned.
+    // Scale entries to O(1) before computing cofactors; fall back to two-sided equilibrated
+    // elimination whenever the scaled determinant is ill-conditioned.
     const scale: number = 1 / maxAbs;
     const s00: number = a00 * scale;
     const s01: number = a01 * scale;
@@ -57,7 +110,7 @@ export function invertBlock(
     const c01: number = s12 * s20 - s10 * s22;
     const c02: number = s10 * s21 - s11 * s20;
     const sDet: number = s00 * c00 + s01 * c01 + s02 * c02;
-    if (Math.abs(sDet) > 1e-12 && Number.isFinite(sDet)) {
+    if (Math.abs(sDet) > 1e-9 && Number.isFinite(sDet)) {
       const inv: number = scale / sDet;
       if (Number.isFinite(inv)) {
         const o0: number = c00 * inv;
@@ -95,14 +148,17 @@ export function invertBlock(
       // Fall through to partial-pivoted elimination on non-finite cofactor scaling.
     }
   }
+  const sq: number = size * size;
   const wide: number = 2 * size;
-  const need: number = size * wide;
-  const rows: Float64Array =
-    scratch && scratch.length >= need ? scratch : new Float64Array(need);
-  // Row-equilibrate A = D * A_eq so every row starts with max-abs 1; then A^{-1} = A_eq^{-1} * D^{-1}.
-  // This preserves badly scaled nonsingular blocks (e.g. diag(1, 1, 2^-41), 2^±500 * I) while
-  // reliably rejecting numerically rank-deficient / duplicate-row blocks whose residual pivot is O(eps).
-  const invScale: Float64Array = new Float64Array(size);
+  const rowsLen: number = size * wide;
+  const totalNeed: number = 3 * sq + 2 * size;
+  const buf: Float64Array =
+    scratch && scratch.length >= totalNeed ? scratch : new Float64Array(totalNeed);
+  const origOff: number = rowsLen;
+  const rowScaleOff: number = rowsLen + sq;
+  const colScaleOff: number = rowScaleOff + size;
+
+  // Step 1: exact power-of-two row equilibration A_1 = D_r * A.
   for (let row: number = 0; row < size; ++row) {
     const src: number = at + size * row;
     let rowMax: number = 0;
@@ -113,27 +169,51 @@ export function invertBlock(
       if (absV > rowMax) rowMax = absV;
     }
     if (!(rowMax > 0)) return false;
-    const scale: number = 1 / rowMax;
-    if (!Number.isFinite(scale)) return false;
-    invScale[row] = scale;
+    const rScale: number = invPow2(rowMax);
+    if (!Number.isFinite(rScale)) return false;
+    buf[rowScaleOff + row] = rScale;
     const dst: number = wide * row;
+    for (let column: number = 0; column < size; ++column)
+      buf[dst + column] = values[src + column]! * rScale;
+  }
+
+  // Step 2: exact power-of-two column equilibration A_eq = D_r * A * D_c.
+  for (let column: number = 0; column < size; ++column) {
+    let colMax: number = 0;
+    for (let row: number = 0; row < size; ++row) {
+      const absV: number = Math.abs(buf[wide * row + column]!);
+      if (absV > colMax) colMax = absV;
+    }
+    if (!(colMax > 0)) return false;
+    const cScale: number = invPow2(colMax);
+    if (!Number.isFinite(cScale)) return false;
+    buf[colScaleOff + column] = cScale;
+  }
+  for (let row: number = 0; row < size; ++row) {
+    const dst: number = wide * row;
+    const oRow: number = origOff + size * row;
     for (let column: number = 0; column < size; ++column) {
-      rows[dst + column] = values[src + column]! * scale;
-      rows[dst + size + column] = column === row ? 1 : 0;
+      const scaled: number = buf[dst + column]! * buf[colScaleOff + column]!;
+      if (!Number.isFinite(scaled)) return false;
+      buf[dst + column] = scaled;
+      buf[oRow + column] = scaled;
+      buf[dst + size + column] = column === row ? 1 : 0;
     }
   }
+
+  // Step 3: Gauss-Jordan elimination with partial pivoting on A_eq.
   const minPivot: number = size * 16 * Number.EPSILON;
   for (let pivot: number = 0; pivot < size; ++pivot) {
     let best: number = pivot;
-    let bestAbs: number = Math.abs(rows[wide * pivot + pivot]!);
+    let bestAbs: number = Math.abs(buf[wide * pivot + pivot]!);
     for (let row: number = pivot + 1; row < size; ++row) {
-      const cand: number = Math.abs(rows[wide * row + pivot]!);
+      const cand: number = Math.abs(buf[wide * row + pivot]!);
       if (cand > bestAbs) {
         bestAbs = cand;
         best = row;
       }
     }
-    const head: number = rows[wide * best + pivot]!;
+    const head: number = buf[wide * best + pivot]!;
     if (!(bestAbs > minPivot) || !Number.isFinite(bestAbs)) return false;
     const invHead: number = 1 / head;
     if (!Number.isFinite(invHead)) return false;
@@ -141,28 +221,55 @@ export function invertBlock(
     const bestRow: number = wide * best;
     if (best !== pivot) {
       for (let column: number = 0; column < wide; ++column) {
-        const kept: number = rows[pivRow + column]!;
-        rows[pivRow + column] = rows[bestRow + column]! * invHead;
-        rows[bestRow + column] = kept;
+        const kept: number = buf[pivRow + column]!;
+        buf[pivRow + column] = buf[bestRow + column]! * invHead;
+        buf[bestRow + column] = kept;
       }
     } else {
       for (let column: number = 0; column < wide; ++column)
-        rows[pivRow + column]! *= invHead;
+        buf[pivRow + column]! *= invHead;
     }
     for (let row: number = 0; row < size; ++row) {
       if (row === pivot) continue;
       const curRow: number = wide * row;
-      const share: number = rows[curRow + pivot]!;
+      const share: number = buf[curRow + pivot]!;
       if (share === 0) continue;
       for (let column: number = 0; column < wide; ++column)
-        rows[curRow + column]! -= share * rows[pivRow + column]!;
+        buf[curRow + column]! -= share * buf[pivRow + column]!;
     }
   }
+
+  // Step 4: Verify both equilibrated product identities A_eq * X_eq ≈ I and X_eq * A_eq ≈ I.
+  // Because D_r and D_c are exact powers of two, exact rank loss in A remains exact in A_eq.
+  const maxResidual: number = 1e-4;
+  for (let i: number = 0; i < size; ++i) {
+    const oRow: number = origOff + size * i;
+    const xRow: number = wide * i + size;
+    for (let j: number = 0; j < size; ++j) {
+      let ax: number = 0;
+      let xa: number = 0;
+      for (let k: number = 0; k < size; ++k) {
+        ax += buf[oRow + k]! * buf[wide * k + size + j]!;
+        xa += buf[xRow + k]! * buf[origOff + size * k + j]!;
+      }
+      const target: number = i === j ? 1 : 0;
+      if (
+        !Number.isFinite(ax) ||
+        !Number.isFinite(xa) ||
+        Math.abs(ax - target) > maxResidual ||
+        Math.abs(xa - target) > maxResidual
+      )
+        return false;
+    }
+  }
+
+  // Step 5: Unscale A^{-1} = D_c * X_eq * D_r and write back to `values`.
   for (let row: number = 0; row < size; ++row) {
     const src: number = wide * row + size;
     const dst: number = at + size * row;
+    const cScale: number = buf[colScaleOff + row]!;
     for (let column: number = 0; column < size; ++column) {
-      const out: number = rows[src + column]! * invScale[column]!;
+      const out: number = buf[src + column]! * cScale * buf[rowScaleOff + column]!;
       if (!Number.isFinite(out)) return false;
       values[dst + column] = out;
     }

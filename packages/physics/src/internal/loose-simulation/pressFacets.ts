@@ -9,11 +9,13 @@ import type { IBoxTree } from "./IBoxTree";
 import type { ILooseLever } from "./ILooseLever";
 import type { ILooseRun } from "./ILooseRun";
 import type { ILooseWall } from "./ILooseWall";
+import { RISES } from "./RISES";
 import { SERVES } from "./SERVES";
 import { armOf } from "./armOf";
 import { boundLooseLinks } from "./boundLooseLinks";
 import { buildBoxTree } from "./buildBoxTree";
 import { carryPlace } from "./carryPlace";
+import { countsSliding } from "./countsSliding";
 import { findBoxes } from "./findBoxes";
 import { gatherPush } from "./gatherPush";
 import { holdSlip } from "./holdSlip";
@@ -56,9 +58,13 @@ const TRIANGLE = {
  */
 export function pressFacets(run: ILooseRun): void {
   const { one, meshes: { walls, solids: shapes, work, solidTreeCache }, sweep, from, frames, radii, room, left, glues, touches, end } = run;
-  const { solids, owners, meshes, links: declared } = one;
+  const { solids, owners, meshes, links: declared, distance: tolerance, props: { gravity } } = one;
   const { places, before, states, length, moved } = sweep;
   if (walls.size === 0 || shapes.every((shape) => shape === null)) return;
+  const weight: number = Math.sqrt(
+    gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2,
+  );
+  const slow: number = 2 * weight * RISES * tolerance;
   const { facets } = meshes!;
   const around: Float64Array =
     run.solidBoxes ??
@@ -188,13 +194,14 @@ export function pressFacets(run: ILooseRun): void {
         arm: armOf(sweep, rigid, at),
         still: rule.still,
       };
+      const light: number = weighLever(sweep, lever, up);
       const push: number = pressDepth(
         rule,
         from.give,
         area,
         depth,
         depth,
-        weighLever(sweep, lever, up),
+        light,
         length,
       );
       pushLever(
@@ -202,6 +209,7 @@ export function pressFacets(run: ILooseRun): void {
         lever,
         up.map((value) => push * value),
       );
+      const rests: number = Math.max(0, depth - push * light);
       // How far both have gone over each other in this step.
       const [first, last] = frames[solid];
       const [x, y, z]: readonly number[] = turnInto(
@@ -215,19 +223,21 @@ export function pressFacets(run: ILooseRun): void {
       const slip: readonly number[] = [0, 1, 2].map(
         (axis) => [...points].reduce((sum, point, k) => sum + weights[k] * (places[3 * point + axis] - before[3 * point + axis]), 0) - at[axis] + stood[axis] - carryPlace(sweep, rigid, at)[axis],
       );
+      const slipRate: readonly number[] = slip.map((value) => value / length);
       const rise: number = slip[0] * up[0] + slip[1] * up[1] + slip[2] * up[2];
+      const slides: boolean = countsSliding(rule, null, slipRate, up, slow);
       const { force: drag } = holdSlip(
         sweep,
         lever,
         slip.map((value, axis) => value - rise * up[axis]),
-        rule.friction * push,
+        (slides ? rule.sliding : rule.friction) * push,
       );
       gatherPush(touches, wall, {
         force: up.map((value, axis) => -push * value - drag[axis]),
         place: at,
         normal: up.map((value) => -value),
-        approach: slip.map((value) => value / length),
-        depth: 0,
+        approach: slipRate,
+        depth: rule.give === null ? rests : 0,
         strikes: false,
       });
     }

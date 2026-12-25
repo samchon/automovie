@@ -1,0 +1,296 @@
+import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import type { IAutoMovieResolvedRig, IAutoMovieStagedCurve } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
+import { createFindingReport } from "../findings/createFindingReport";
+import type { ILooseStep } from "./ILooseStep";
+import type { ILooseSweep } from "./ILooseSweep";
+import { createState } from "./createState";
+import { driveMeshes } from "./driveMeshes";
+import { holdMeshes } from "./holdMeshes";
+import { layStart } from "./layStart";
+import { moveRows } from "./moveRows";
+import { prepareLoose } from "./prepareLoose";
+import { prepareSpan } from "./prepareSpan";
+import { sweepMeshes } from "./sweepMeshes";
+
+describe("holdMeshes basis parity, moveRows fast-path parity, and driveMeshes no-drag parity", (): void => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const still = { x: 0, y: 0, z: 0, w: 1 };
+  const always = { start: -1, end: 100 };
+  function stillCurve(kind: IAutoMovieStagedCurve["kind"], values: readonly number[]): IAutoMovieStagedCurve {
+    return {
+      kind,
+      width: values.length as 3 | 4,
+      times: Float64Array.of(0, 10),
+      coefficients: Float64Array.from(values.flatMap((v) => [v, 0, 0, 0])),
+    };
+  }
+
+  function makeTwoPointSheetRig(): IAutoMovieResolvedRig {
+    return {
+      rig: {
+        type: "rig",
+        id: "cloth",
+        links: [{ id: "root", mass: null, solids: [] }],
+        materials: [{ id: "linen" }],
+        loose: [{
+          type: "sheet",
+          id: "sheet",
+          triangles: Uint32Array.of(0, 1, 2),
+          thickness: 0.001,
+          density: 0.2,
+          stretch: 1000,
+          shear: 500,
+          bend: 0,
+          material: "linen",
+          damping: 0,
+          rest: Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0),
+          fixed: [],
+        }],
+      },
+      digest: "cloth",
+      links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+      coordinates: [],
+      sites: [],
+      shares: [],
+      couplings: [],
+      ends: [],
+      carriers: [],
+      symmetries: [],
+      mass: null,
+    };
+  }
+
+  test("holdMeshes identity fast path matches cyclic XYZ basis permutation at exact threshold 3072 and adjacent floats", (): void => {
+    const H: number = 1 / 960;
+    const identity = Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1);
+    const cyclic = Float64Array.of(0, 1, 0, 0, 0, 1, 1, 0, 0);
+
+    for (const threshold of [
+      Math3.adjacentFloat64(3072, false),
+      3072,
+      Math3.adjacentFloat64(3072, true),
+      Math3.adjacentFloat64(Math3.adjacentFloat64(3072, true), true),
+    ]) {
+      const runBasis = (directions: Float64Array) => {
+        const hold: AutoMoviePhysicsLooseSimulation.IHold = {
+          statement: 7,
+          during: always,
+          a: { type: "points", body: 0, part: 0, points: Uint32Array.of(0), weights: Float64Array.of(1) },
+          b: { type: "points", body: 0, part: 0, points: Uint32Array.of(1), weights: Float64Array.of(1) },
+          directions,
+          turns: false,
+          breaks: threshold,
+        };
+        const one = prepareLoose(createFindingReport("hold-basis"), {
+          bodies: [{
+            body: 0,
+            rig: makeTwoPointSheetRig(),
+            loose: [0],
+            shape: [],
+            pieces: { body: 0, interval: always, holder: -1, place: stillCurve("place", [0, 0, 0]), attitude: stillCurve("attitude", [0, 0, 0, 1]), coordinates: [], still: new Float64Array(0) },
+          }],
+          led: [],
+          holds: [hold],
+          contacts: [],
+          changes: [],
+          laws: [],
+          gravity: zero,
+          tolerance: { distance: 1e-4, angle: 0.1, time: 1e-3 },
+          interval: { start: 0, end: 1 },
+          start: [],
+          most: 1e9,
+        });
+        const state = createState(one, layStart(one, 0), 0, one.rest);
+        const places: Float64Array = Float64Array.of(0.01, 0, 0, 0, 0, 0, 0, 1, 0);
+        const sweep: ILooseSweep = {
+          length: H,
+          places,
+          before: places.slice(),
+          lightness: Float64Array.of(1, 2, 1),
+          forces: new Float64Array(9),
+          states: new Float64Array(0),
+          inerts: new Float64Array(0),
+          thrusts: new Float64Array(0),
+          moved: new Float64Array(0),
+        };
+        const res = holdMeshes(one, sweep, [0], state, 0, H);
+        return { parted: res.parted, fx: sweep.forces[0]! };
+      };
+      const idRes = runBasis(identity);
+      const cycRes = runBasis(cyclic);
+      assert.equal(idRes.fx, cycRes.fx, `threshold=${threshold}: force mismatch ${idRes.fx} vs ${cycRes.fx}`);
+      assert.deepEqual(idRes.parted, cycRes.parted, `threshold=${threshold}: parted mismatch`);
+    }
+  });
+
+  test("holdMeshes isolates load moments and matches generic path on rotated non-axis mover", (): void => {
+    const H: number = 1 / 960;
+    const hold: AutoMoviePhysicsLooseSimulation.IHold = {
+      statement: 9,
+      during: always,
+      a: { type: "points", body: 0, part: 0, points: Uint32Array.of(0), weights: Float64Array.of(1) },
+      b: { type: "link", body: 9, link: 0, at: { position: { x: 0.1, y: 0.2, z: -0.1 }, rotation: still } },
+      directions: Float64Array.of(0.6, 0.8, 0),
+      turns: false,
+      breaks: null,
+    };
+    const one = prepareLoose(createFindingReport("hold-level-iso"), {
+      bodies: [{
+        body: 0,
+        rig: makeTwoPointSheetRig(),
+        loose: [0],
+        shape: [],
+        pieces: { body: 0, interval: always, holder: -1, place: stillCurve("place", [0, 0, 0]), attitude: stillCurve("attitude", [0, 0, 0, 1]), coordinates: [], still: new Float64Array(0) },
+      }],
+      led: [{
+        body: 9,
+        link: 0,
+        solid: null,
+        material: null,
+        move: {
+          place: stillCurve("place", [0, 0, 0]),
+          attitude: stillCurve("attitude", [0, 0, Math.sin(0.3), Math.cos(0.3)]),
+        },
+      }],
+      holds: [hold, { ...hold, statement: 10 }],
+      contacts: [],
+      changes: [],
+      laws: [],
+      gravity: zero,
+      tolerance: { distance: 1e-4, angle: 0.1, time: 1e-3 },
+      interval: { start: 0, end: 1 },
+      start: [],
+      most: 1e9,
+    });
+    const state = createState(one, layStart(one, 0), 0, one.rest);
+    const sweep: ILooseSweep = {
+      length: H,
+      places: Float64Array.of(0.5, -0.2, 0.1, 1, 0, 0, 0, 1, 0),
+      before: Float64Array.of(0.5, -0.2, 0.1, 1, 0, 0, 0, 1, 0),
+      lightness: Float64Array.of(1, 1, 1),
+      forces: new Float64Array(9),
+      states: new Float64Array(0),
+      inerts: new Float64Array(0),
+      thrusts: new Float64Array(0),
+      moved: new Float64Array(0),
+    };
+    const res = holdMeshes(one, sweep, [0, 1], state, 0, H);
+    assert.equal(res.loads.length, 2);
+    assert.notEqual(res.loads[0]!.moment, res.loads[1]!.moment, "load moments must not share mutable reference");
+    (res.loads[0]!.moment as unknown as number[])[0] = 999;
+    assert.deepEqual(res.loads[1]!.moment, [0, 0, 0]);
+  });
+
+  test("moveRows 1-row fast path matches generic carrier path on lag, mixed pinned/mobile, zero diag, and return identity", (): void => {
+    const H: number = 0.05;
+    const points = [0, 1, 2];
+    const moves = Float64Array.of(1, 2, -1, 0.5, -0.5, 1.5, -1, 0.25, 0.75);
+    const gives = Float64Array.of(0.02);
+    const lag: number = 0.3;
+
+    const run = (withZeroCarrier: boolean) => {
+      const places = Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0);
+      const sweep: ILooseSweep = {
+        length: H,
+        places,
+        before: places.slice(),
+        lightness: Float64Array.of(0, 1.5, 0.5),
+        forces: new Float64Array(9),
+        states: new Float64Array(13),
+        inerts: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+        thrusts: new Float64Array(6),
+        moved: new Float64Array(6),
+      };
+      const misses = Float64Array.of(0.12345);
+      const givesSnap = gives.slice();
+      const out = moveRows(
+        sweep,
+        points,
+        moves,
+        misses,
+        gives,
+        lag,
+        withZeroCarrier ? [{ rigid: 0, moves: new Float64Array(6) }] : [],
+      );
+      assert.equal(out, misses, "moveRows must return misses buffer identity");
+      assert.deepEqual(gives, givesSnap, "gives must remain unchanged");
+      return { pull: out[0]!, places: sweep.places, forces: sweep.forces };
+    };
+
+    const fast = run(false);
+    const generic = run(true);
+    assert.ok(Math.abs(fast.pull - generic.pull) <= 1e-13);
+    assert.deepEqual(fast.places, generic.places);
+    assert.deepEqual(fast.forces, generic.forces);
+
+    // Zero diagonal (all pinned and gives = 0) yields pull = 0 cleanly.
+    const zeroSweep: ILooseSweep = {
+      length: H,
+      places: new Float64Array(9),
+      before: new Float64Array(9),
+      lightness: new Float64Array(3),
+      forces: new Float64Array(9),
+      states: new Float64Array(0),
+      inerts: new Float64Array(0),
+      thrusts: new Float64Array(0),
+      moved: new Float64Array(0),
+    };
+    const zeroMiss = Float64Array.of(1.5);
+    assert.equal(moveRows(zeroSweep, points, moves, zeroMiss, Float64Array.of(0), 0)[0], 0);
+  });
+
+  test("driveMeshes + sweepMeshes achieve bitwise parity and zero drag storage for equivalent no-drag declarations", (): void => {
+    const H: number = 1 / 960;
+    const makeCase = (withInactiveField: boolean) => {
+      const one = prepareLoose(createFindingReport("drive-parity"), {
+        bodies: [{
+          body: 0,
+          rig: makeTwoPointSheetRig(),
+          loose: [0],
+          shape: [],
+          pieces: { body: 0, interval: always, holder: -1, place: stillCurve("place", [0, 0, 0]), attitude: stillCurve("attitude", [0, 0, 0, 1]), coordinates: [], still: new Float64Array(0) },
+        }],
+        led: [],
+        holds: [],
+        contacts: [],
+        changes: [],
+        laws: withInactiveField
+          ? [{
+              statement: 3,
+              type: "field",
+              during: { start: 10, end: 20 },
+              parts: [{ body: 0, link: null, loose: 0 }],
+              field: { kind: "constant", value: { x: 0, y: 5, z: 0 } },
+              in: { type: "moves", move: { place: stillCurve("place", [0, 0, 0]), attitude: stillCurve("attitude", [0, 0, 0, 1]) } },
+            }] as never
+          : [],
+        gravity: { x: 0, y: -9.81, z: 0 },
+        tolerance: { distance: 1e-4, angle: 0.1, time: 1e-3 },
+        interval: { start: 0, end: 1 },
+        start: [],
+        most: 1e9,
+      });
+      const state = createState(one, layStart(one, 0), 0, one.rest);
+      state.speeds[1] = 1;
+      const span = prepareSpan(one, 0, 1, state);
+      const driven = driveMeshes(one, span.meshes!.shape(H), state, 0, H);
+      assert.equal(driven.hasDrags, false);
+      assert.equal(driven.drags.length, 0, "no-drag case must allocate zero drag storage");
+      const dummy: ILooseStep = {
+        second: H, length: H, state,
+        touches: [], laps: [], unlapped: [], hits: [], strikes: [], loads: [], pushes: [],
+        left: 0, way: 0, missed: 0, depth: 0, parted: [], dropped: [], snapped: [], loosened: [], freed: [],
+      };
+      const swept = sweepMeshes(one, span, state, dummy, 0, null, { left: 1e9 }, false);
+      return swept.step.state.places;
+    };
+
+    const barePlaces = makeCase(false);
+    const fieldPlaces = makeCase(true);
+    assert.deepEqual(fieldPlaces, barePlaces, "inactive field must produce bitwise-identical places");
+  });
+});

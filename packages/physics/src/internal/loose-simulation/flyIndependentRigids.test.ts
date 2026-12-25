@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 
 import { createFindingReport } from "../findings/createFindingReport";
 import { createState } from "./createState";
+import { flyFrame } from "./flyFrame";
 import { flyIndependentRigids } from "./flyIndependentRigids";
 import { layStart } from "./layStart";
 import { prepareLoose } from "./prepareLoose";
@@ -184,5 +185,91 @@ describe("flyIndependentRigids mechanical-island gating", (): void => {
       rigids: one.rigids.map((r) => ({ ...r, watch: () => {} })),
     };
     assert.equal(flyIndependentRigids(watchedOne, span, state, 0, 1 / 60), null);
+  });
+
+  test("rejects flight on interior-peaking over(t) in both flyIndependentRigids and flyFrame and snaps at first violating nominal step", (): void => {
+    const H: number = 1 / 60;
+    const { one, span, state } = makeMixedCase(false);
+    // Parabolic over(t) = 1 - 16 * (t/H - 0.5)^2: negative at t=0 and t=H (-3), positive (+1) at t=H/2!
+    let released: boolean = false;
+    const makeOutside = (isReleased: boolean): NonNullable<(typeof span.outside)[number]> => ({
+      read: () => {},
+      jumps: [],
+      pushes: [],
+      even: true,
+      release: (stmt: number) => {
+        if (stmt === 42) {
+          released = true;
+          return makeOutside(true);
+        }
+        return makeOutside(isReleased);
+      },
+      limits: isReleased
+        ? []
+        : [{
+            type: "parts" as const,
+            statement: 42,
+            over: (t: number) => 1 - 16 * (t / H - 0.5) ** 2,
+          }],
+    });
+    const oneWithOutside = {
+      ...one,
+      rigids: one.rigids.map((r) => ({ ...r, outside: makeOutside(false) })),
+    };
+    const spanWithLimit = prepareSpan(oneWithOutside, 0, H, state);
+    assert.equal(flyIndependentRigids(oneWithOutside, spanWithLimit, state, 0, H), null);
+
+    // Stepping the frame catches the interior snap once at the first violating nominal step and releases continuation.
+    const frame = stepFrame(oneWithOutside, spanWithLimit, state, 0, H, false, { left: 1e9 });
+    assert.ok(frame !== null && frame.fault === null);
+    const snappedSteps = frame.steps.filter((s) => s.snapped.length > 0);
+    assert.equal(snappedSteps.length, 1, "expected exactly one snapped step");
+    assert.equal(snappedSteps[0]!.snapped[0]!.statement, 42);
+    assert.ok(frame.state.gone.includes(42));
+    assert.equal(released, true, "span rebuild must release the snapped statement");
+
+    // Straight uncut rigid-only trajectory in flyFrame must also reject interior-peaking over(t).
+    const rigidOnlyOne = prepareLoose(createFindingReport("flyFrame-interior-limit"), {
+      bodies: [{
+        body: 0,
+        rig: {
+          rig: {
+            type: "rig",
+            id: "box",
+            links: [{ id: "root", mass: { mass: 1, centre: { x: 0, y: 0, z: 0 }, moments: { x: 0.1, y: 0.1, z: 0.1 }, products: { x: 0, y: 0, z: 0 } }, solids: [] }],
+            materials: [],
+          },
+          digest: "box",
+          links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+          coordinates: [],
+          sites: [],
+          shares: [],
+          couplings: [],
+          ends: [],
+          carriers: [],
+          symmetries: [],
+          mass: null,
+        },
+        loose: [],
+        shape: [],
+        pieces: null,
+      }],
+      led: [],
+      holds: [],
+      contacts: [],
+      changes: [],
+      laws: [],
+      gravity: { x: 0, y: 0, z: 0 },
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      interval: { start: 0, end: H },
+      start: [],
+      most: 1e7,
+    });
+    const rState = createState(rigidOnlyOne, layStart(rigidOnlyOne, 0), 0, rigidOnlyOne.rest);
+    const rSpan = {
+      ...prepareSpan(rigidOnlyOne, 0, H, rState),
+      outside: [makeOutside(false)],
+    };
+    assert.equal(flyFrame(rigidOnlyOne, rSpan, rState, 0, H, { left: 1e7 }), null);
   });
 });

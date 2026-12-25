@@ -50,11 +50,13 @@ export function pushFluidFaces(
           speed =
             (velocity[face] - (pull * (levelAfter - levelBefore)) / width) / damping;
       }
-      if (Math.abs(speed) === Infinity) return false;
+      if (!Number.isFinite(speed)) return false;
       velocity[face] = speed;
       const from: number = speed > 0 ? before : speed < 0 ? after : -1;
       donor[face] = from;
-      flux[face] = from >= 0 ? speed * depth[from] * across : 0;
+      const fluxVal: number = from >= 0 ? speed * depth[from]! * across : 0;
+      if (!Number.isFinite(fluxVal)) return false;
+      flux[face] = fluxVal;
     }
   return true;
 }

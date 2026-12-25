@@ -354,4 +354,182 @@ describe("stepFrame TR-BDF2 startup weighting, substep gating, and failure guard
     assert.ok(afterA !== null && coldA !== null);
     assert.deepEqual(afterA.state.rigids, coldA.state.rigids);
   });
+
+  test("gates TR-BDF2 startup on active breakable mesh pins and mesh holds while preserving BDF2 after startup", (): void => {
+    const dt: number = 1 / 960;
+    function makeFreeTriangleRig(): IAutoMovieResolvedRig {
+      return {
+        rig: {
+          type: "rig",
+          id: "cloth",
+          links: [{ id: "root", mass: null, solids: [] }],
+          materials: [{ id: "linen" }],
+          loose: [
+            {
+              type: "sheet",
+              id: "sheet",
+              triangles: Uint32Array.of(0, 1, 2),
+              thickness: 0.001,
+              density: 0.2,
+              stretch: 1000,
+              shear: 500,
+              bend: 1e-5,
+              material: "linen",
+              damping: 0,
+              rest: Float64Array.of(0, 0, 0, 1, 0, 0, 0, 0, 1),
+              fixed: [],
+            },
+          ],
+        },
+        digest: "cloth-free",
+        links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+        coordinates: [],
+        sites: [],
+        shares: [],
+        couplings: [],
+        ends: [],
+        carriers: [],
+        symmetries: [],
+        mass: null,
+      };
+    }
+
+    const rigidHold: AutoMoviePhysicsLooseSimulation.IHold = {
+      statement: 10,
+      during: always,
+      a: { type: "link", body: 0, link: 0, at: { position: zero, rotation: still } },
+      b: { type: "link", body: 9, link: 0, at: { position: zero, rotation: still } },
+      directions: Float64Array.of(0, 1, 0),
+      turns: false,
+      breaks: null,
+    };
+
+    function runWithMeshHold(
+      directions: Float64Array,
+      during: { readonly start: number; readonly end: number },
+      alreadyParted: boolean,
+      breaksFactor: number | null,
+    ) {
+      // First build to read vertex 0's lumped mass m so threshold = 1.5 * m / dt.
+      const baseHold = (breaks: number | null): AutoMoviePhysicsLooseSimulation.IHold => ({
+        statement: 20,
+        during,
+        a: { type: "points", body: 1, part: 0, points: Uint32Array.of(0), weights: Float64Array.of(1) },
+        b: { type: "link", body: 9, link: 0, at: { position: { x: 0, y: 3, z: 0 }, rotation: still } },
+        directions,
+        turns: false,
+        breaks,
+      });
+      const probeOne = prepareLoose(createFindingReport("mesh-hold-probe"), {
+        bodies: [
+          { body: 0, rig: makeBoxRig("box", 2), loose: [], shape: [{ second: 0, centre: zero, inertia: Float64Array.of(0.01, 0.01, 0.01, 0, 0, 0), inner: zero }], pieces: null },
+          {
+            body: 1,
+            rig: makeFreeTriangleRig(),
+            loose: [0],
+            shape: [],
+            pieces: { body: 1, interval: { start: 0, end: 1 }, holder: -1, place: stillCurve("place", [0, 3, 0]), attitude: stillCurve("attitude", [0, 0, 0, 1]), coordinates: [], still: new Float64Array(0) },
+          },
+        ],
+        led: [{ body: 9, link: 0, solid: null, material: null, move: { place: stillCurve("place", [0, 0, 0]), attitude: stillCurve("attitude", [0, 0, 0, 1]) } }],
+        holds: [rigidHold, baseHold(null)],
+        contacts: [],
+        changes: [],
+        laws: [],
+        gravity: zero,
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        interval: { start: 0, end: 2 * dt },
+        start: [],
+        most: 1e9,
+      });
+      const m0: number = probeOne.masses[0]!;
+      const threshold: number | null = breaksFactor === null ? null : (breaksFactor * m0) / dt;
+      const one = prepareLoose(createFindingReport("mesh-hold-gate"), {
+        bodies: [
+          { body: 0, rig: makeBoxRig("box", 2), loose: [], shape: [{ second: 0, centre: zero, inertia: Float64Array.of(0.01, 0.01, 0.01, 0, 0, 0), inner: zero }], pieces: null },
+          {
+            body: 1,
+            rig: makeFreeTriangleRig(),
+            loose: [0],
+            shape: [],
+            pieces: { body: 1, interval: { start: 0, end: 1 }, holder: -1, place: stillCurve("place", [0, 3, 0]), attitude: stillCurve("attitude", [0, 0, 0, 1]), coordinates: [], still: new Float64Array(0) },
+          },
+        ],
+        led: [{ body: 9, link: 0, solid: null, material: null, move: { place: stillCurve("place", [0, 0, 0]), attitude: stillCurve("attitude", [0, 0, 0, 1]) } }],
+        holds: [rigidHold, baseHold(threshold)],
+        contacts: [],
+        changes: [],
+        laws: [],
+        gravity: zero,
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        interval: { start: 0, end: 2 * dt },
+        start: [],
+        most: 1e9,
+      });
+      const state = createState(one, layStart(one, 0), 0, one.rest);
+      // Initial pinned point speed = 1 along X; other points at rest.
+      state.speeds[0] = 1;
+      if (alreadyParted) state.parted[1] = 1;
+      const span = prepareSpan(one, 0, 2 * dt, state);
+      let arrangeCalls: number = 0;
+      const origArrange = span.arrange;
+      const countedSpan = {
+        ...span,
+        arrange: (couplings: Parameters<typeof span.arrange>[0]) => {
+          ++arrangeCalls;
+          return origArrange(couplings);
+        },
+      };
+      const frame = stepFrame(one, countedSpan, state, 0, dt, false, { left: 1e9 });
+      return { one, span, state, frame, arrangeCalls };
+    }
+
+    // 1. Stationary breakable triangle pin (9-dir identity, node = -1): skips TR-BDF2 half-step,
+    // stays intact under full-step reaction m/dt < 1.5*m/dt (whereas half-step 2*m/dt would break!).
+    const pinRun = runWithMeshHold(Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1), always, false, 1.5);
+    assert.ok(pinRun.frame !== null && pinRun.frame.fault === null);
+    assert.equal(pinRun.frame.steps.length, 1, "active breakable mesh pin must take 1 full H step");
+    assert.equal(pinRun.arrangeCalls, 1);
+    assert.equal(pinRun.frame.steps[0]!.loadLength, undefined);
+    assert.deepEqual(pinRun.frame.steps[0]!.parted, []);
+    assert.equal(pinRun.frame.state.parted[1], 0);
+
+    // 2. Ordinary breakable mesh level hold (3-dir along X, node = -1): same protection.
+    const levelRun = runWithMeshHold(Float64Array.of(1, 0, 0), always, false, 1.5);
+    assert.ok(levelRun.frame !== null && levelRun.frame.fault === null);
+    assert.equal(levelRun.frame.steps.length, 1, "active breakable mesh level hold must take 1 full H step");
+    assert.equal(levelRun.arrangeCalls, 1);
+    assert.equal(levelRun.frame.steps[0]!.loadLength, undefined);
+    assert.deepEqual(levelRun.frame.steps[0]!.parted, []);
+    assert.equal(levelRun.frame.state.parted[1], 0);
+
+    // 3. Inactive control (outside during) and already-parted control still allow TR-BDF2 startup (2 halves).
+    const inactiveRun = runWithMeshHold(Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1), { start: 10, end: 20 }, false, 1.5);
+    assert.ok(inactiveRun.frame !== null);
+    assert.equal(inactiveRun.frame.steps.length, 2, "inactive breakable mesh hold must not suppress TR-BDF2");
+    const partedRun = runWithMeshHold(Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1), always, true, 1.5);
+    assert.ok(partedRun.frame !== null);
+    assert.equal(partedRun.frame.steps.length, 2, "already parted mesh hold must not suppress TR-BDF2");
+
+    // 4. Active rigid breakable hold skips startup split on step 1, then retains BDF2 (step > 0) on step 2.
+    const rigidBreakOne = prepareLoose(createFindingReport("rigid-break-bdf2"), {
+      bodies: [{ body: 0, rig: makeBoxRig("box", 2), loose: [], shape: [{ second: 0, centre: zero, inertia: Float64Array.of(0.01, 0.01, 0.01, 0, 0, 0), inner: zero }], pieces: null }],
+      led: [{ body: 9, link: 0, solid: null, material: null, move: { place: stillCurve("place", [0, 0, 0]), attitude: stillCurve("attitude", [0, 0, 0, 1]) } }],
+      holds: [{ ...rigidHold, breaks: 1000 }],
+      contacts: [],
+      changes: [],
+      laws: [],
+      gravity: { x: 0, y: -9.81, z: 0 },
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      interval: { start: 0, end: 2 / 480 },
+      start: [],
+      most: 1e9,
+    });
+    const rbState = createState(rigidBreakOne, layStart(rigidBreakOne, 0), 0, rigidBreakOne.rest);
+    const rbSpan = prepareSpan(rigidBreakOne, 0, 2 / 480, rbState);
+    const rbFrame = stepFrame(rigidBreakOne, rbSpan, rbState, 0, 2 / 480, false, { left: 1e9 });
+    assert.ok(rbFrame !== null);
+    assert.equal(rbFrame.steps.length, 2, "2 nominal steps with no startup split");
+    assert.ok(rbFrame.steps[0]!.state.step > 0, "step 1 hands nonzero prior step to BDF2 on step 2");
+  });
 });

@@ -72,6 +72,11 @@ export function flyIndependentRigids(
   const ways: (readonly IFlightWay[])[] = [];
   const probe: Float64Array = new Float64Array(STATE);
   const stop: number = Math3.adjacentFloat64(end, false);
+  const dt: number = end - start;
+  const checkSteps: number = Math.max(
+    1,
+    Math.ceil(Math.max(480, Math.min(960, 1 / one.time)) * dt - 1 / 1_024),
+  );
   for (let number: number = 0; number < rigids.length; ++number) {
     const { mass, shape } = rigids[number]!;
     const own: Float64Array = from.rigids.slice(
@@ -84,17 +89,22 @@ export function flyIndependentRigids(
       start,
       end,
     );
-    // Reject if a breaking tie limit trips during this frame.
+    // Reject if any active breaking tie limit trips at any nominal substep across [start, end].
     const limits = span.outside[number]?.limits;
     if (limits && limits.length > 0) {
-      readWays(flown, end, probe);
-      for (const { type, statement, over } of limits) {
-        if (
-          type === "parts" &&
-          !from.gone.includes(statement) &&
-          over(stop, writeRoot(shape, stop, probe, 1)) > 0
-        )
-          return null;
+      const activeLimits = limits.filter(
+        ({ type, statement }) => type === "parts" && !from.gone.includes(statement),
+      );
+      if (activeLimits.length > 0) {
+        for (let turn: number = 1; turn <= checkSteps; ++turn) {
+          const sampleAt: number =
+            turn === checkSteps ? end : start + (dt * turn) / checkSteps;
+          const evalAt: number = turn === checkSteps ? stop : sampleAt;
+          readWays(flown, sampleAt, probe);
+          const root = writeRoot(shape, evalAt, probe, 1);
+          for (const { over } of activeLimits)
+            if (over(evalAt, root) > 0) return null;
+        }
       }
     }
     ways.push(flown);

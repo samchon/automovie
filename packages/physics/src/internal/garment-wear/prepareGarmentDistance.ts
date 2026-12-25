@@ -26,7 +26,7 @@ export function prepareGarmentDistance(
         ? positions
         : Array.isArray(positions)
           ? (positions as number[])
-          : Float32Array.from(positions),
+          : Array.from(positions),
     indices:
       indices instanceof Uint32Array || indices instanceof Uint16Array
         ? indices
