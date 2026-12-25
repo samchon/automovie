@@ -29,14 +29,14 @@ export function findRecoveryScaleExtrema(
   const reached: Set<number> = new Set<number>();
   let observed: number = 0;
 
-  // Precompute Difference-of-Gaussian planes once per octave (avoids 27x subtraction per pixel).
+  // Precompute Difference-of-Gaussian planes in float64 once per octave (avoids 27x subtraction per pixel).
   const planeCount: number = layers.length - 1;
   const pixelCount: number = width * height;
-  const dogs: Float32Array[] = new Array<Float32Array>(planeCount);
+  const dogs: Float64Array[] = new Array<Float64Array>(planeCount);
   for (let s: number = 0; s < planeCount; s++) {
     const upper: Float32Array = layers[s + 1]!;
     const lower: Float32Array = layers[s]!;
-    const dog: Float32Array = new Float32Array(pixelCount);
+    const dog: Float64Array = new Float64Array(pixelCount);
     for (let i: number = 0; i < pixelCount; i++) dog[i] = upper[i]! - lower[i]!;
     dogs[s] = dog;
   }
@@ -45,7 +45,7 @@ export function findRecoveryScaleExtrema(
   function isExtremum(layer: number, at: number, value: number): boolean {
     const sign: number = value > 0 ? 1 : -1;
     for (let ds: number = -1; ds <= 1; ds++) {
-      const plane: Float32Array = dogs[layer + ds]!;
+      const plane: Float64Array = dogs[layer + ds]!;
       const dsBase: number = 9 * ds;
       for (let dy: number = -1; dy <= 1; dy++) {
         const rowAt: number = at + dy * width;
@@ -64,9 +64,9 @@ export function findRecoveryScaleExtrema(
     let layer: number = startLayer,
       at: number = startAt;
     for (let move: number = 0; move < RECOVERY_SCALE_SPACE_RULES.moves; move++) {
-      const cur: Float32Array = dogs[layer]!;
-      const prev: Float32Array = dogs[layer - 1]!;
-      const next: Float32Array = dogs[layer + 1]!;
+      const cur: Float64Array = dogs[layer]!;
+      const prev: Float64Array = dogs[layer - 1]!;
+      const next: Float64Array = dogs[layer + 1]!;
       const value: number = cur[at]!;
       const gx: number = (cur[at + 1]! - cur[at - 1]!) / 2;
       const gy: number = (cur[at + width]! - cur[at - width]!) / 2;
@@ -152,7 +152,7 @@ export function findRecoveryScaleExtrema(
   }
   const halfContrast: number = minimumContrast / 2;
   for (let layer: number = 1; layer <= last; layer++) {
-    const plane: Float32Array = dogs[layer]!;
+    const plane: Float64Array = dogs[layer]!;
     for (let y: number = 1; y < height - 1; y++) {
       const rowOff: number = y * width;
       for (let x: number = 1; x < width - 1; x++) {

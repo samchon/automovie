@@ -329,12 +329,14 @@ export function factorRecoveryMapSparseJointStep(
     const reducedScales: Float64Array = new Float64Array(cameraWidth);
     for (let c: number = 0; c < cameraWidth; c++) {
       const diag: number = original.schur[c * cameraWidth + c]!;
-      if (!(diag > 0))
+      if (diag > 0) {
+        reducedScales[c] = Math.sqrt(diag);
+      } else {
         throw new RecoverySolverRefusal(
           "singular",
           "camera-map: unresolved local direction",
         );
-      reducedScales[c] = Math.sqrt(diag);
+      }
     }
     // Scale normal matrix to unit-norm columns and attempt fast Cholesky upper factor R.
     const scaledSchur: Float64Array = new Float64Array(
@@ -351,8 +353,11 @@ export function factorRecoveryMapSparseJointStep(
     }
     const factor: { readonly lower: Float64Array; readonly ratio: number } | null =
       choleskyLower(scaledSchur, cameraWidth);
+    let acceptedCholesky: boolean = false;
     if (factor !== null && factor.ratio >= 1e-4) {
-      // R = L^T has the exact same singular values as column-normalized reduced design up to O(eps * cond).
+      // R = L^T has the same singular values as the column-normalized reduced design
+      // up to O(eps * cond^2) from normal-equation squaring; only trust it when
+      // cond <= 1e4 (eps * cond^2 <= 2.2e-8), otherwise fall back to orthogonal QR+SVD.
       const rRows: number[][] = new Array<number[]>(cameraWidth);
       for (let i: number = 0; i < cameraWidth; i++) {
         const row: number[] = new Array<number>(cameraWidth).fill(0);
@@ -364,17 +369,22 @@ export function factorRecoveryMapSparseJointStep(
         rRows,
         budget.maxSingularSweeps,
       );
-      cameraDesignRatio =
+      const rRatio: number =
         rank.singularValues[cameraWidth - 1]! / rank.singularValues[0]!;
-      if (cameraDesignRatio < minimumRatio)
-        throw new RecoverySolverRefusal(
-          "singular",
-          "camera-map: rank-degenerate local design",
-        );
-      originalScaledLower = factor.lower;
-      originalReducedScales = reducedScales;
-    } else {
-      // Ill-conditioned camera design: fall back to exact orthogonal QR+SVD.
+      if (rRatio >= 1e-4) {
+        cameraDesignRatio = rRatio;
+        if (cameraDesignRatio < minimumRatio)
+          throw new RecoverySolverRefusal(
+            "singular",
+            "camera-map: rank-degenerate local design",
+          );
+        originalScaledLower = factor.lower;
+        originalReducedScales = reducedScales;
+        acceptedCholesky = true;
+      }
+    }
+    if (!acceptedCholesky) {
+      // Ill-conditioned or near-singular camera design: fall back to exact orthogonal QR+SVD.
       const exact: IEliminatedSparse = eliminateSparse(0, true);
       originalFallback = factorRecoveryDesignStep(
         { rows: exact.reducedRows!, right: exact.reducedRight! },
@@ -413,9 +423,47 @@ export function factorRecoveryMapSparseJointStep(
         cameras = originalFallback!.solve(0).step;
       }
     } else {
-      const chol = choleskyLower(eliminated.schur, cameraWidth);
-      if (chol !== null && chol.ratio >= 1e-6) {
-        cameras = solveCholesky(chol.lower, eliminated.schurRhs, cameraWidth);
+      // Equilibrate the damped Schur complement before Cholesky and require
+      // diagonal conditioning >= 1e-4 so normal-equation squaring stays well
+      // within binary64 accuracy; otherwise fall back to orthogonal QR+SVD.
+      const dampedScales: Float64Array = new Float64Array(cameraWidth);
+      let positiveDiag: boolean = true;
+      for (let c: number = 0; c < cameraWidth; c++) {
+        const diag: number = eliminated.schur[c * cameraWidth + c]!;
+        if (diag > 0) {
+          dampedScales[c] = Math.sqrt(diag);
+        } else {
+          positiveDiag = false;
+          break;
+        }
+      }
+      let solvedDamped: number[] | null = null;
+      if (positiveDiag) {
+        const scaledDamped: Float64Array = new Float64Array(
+          cameraWidth * cameraWidth,
+        );
+        for (let i: number = 0; i < cameraWidth; i++) {
+          const invI: number = 1 / dampedScales[i]!;
+          for (let j: number = i; j < cameraWidth; j++) {
+            const v: number =
+              (eliminated.schur[i * cameraWidth + j]! * invI) / dampedScales[j]!;
+            scaledDamped[i * cameraWidth + j] = v;
+            scaledDamped[j * cameraWidth + i] = v;
+          }
+        }
+        const chol = choleskyLower(scaledDamped, cameraWidth);
+        if (chol !== null && chol.ratio >= 1e-4) {
+          const scaledRhs: Float64Array = new Float64Array(cameraWidth);
+          for (let c: number = 0; c < cameraWidth; c++)
+            scaledRhs[c] = eliminated.schurRhs[c]! / dampedScales[c]!;
+          const sol: number[] = solveCholesky(chol.lower, scaledRhs, cameraWidth);
+          for (let c: number = 0; c < cameraWidth; c++)
+            sol[c] = sol[c]! / dampedScales[c]!;
+          solvedDamped = sol;
+        }
+      }
+      if (solvedDamped !== null) {
+        cameras = solvedDamped;
       } else {
         const exact: IEliminatedSparse = eliminateSparse(damping, true);
         cameras = factorRecoveryDesignStep(
@@ -526,11 +574,15 @@ function choleskyLower(
       let sum: number = matrix[iOff + j]!;
       for (let k: number = 0; k < j; k++) sum -= lower[iOff + k]! * lower[jOff + k]!;
       if (i === j) {
-        if (!(sum > 0) || !Number.isFinite(sum)) return null;
-        const diag: number = Math.sqrt(sum);
-        lower[iOff + i] = diag;
-        if (diag < minDiag) minDiag = diag;
-        if (diag > maxDiag) maxDiag = diag;
+        // Detect overflow of Cholesky diagonal accumulation before sqrt.
+        if (sum > 0 && sum !== Infinity) {
+          const diag: number = Math.sqrt(sum);
+          lower[iOff + i] = diag;
+          if (diag < minDiag) minDiag = diag;
+          if (diag > maxDiag) maxDiag = diag;
+        } else {
+          return null;
+        }
       } else {
         lower[iOff + j] = sum / lower[jOff + j]!;
       }

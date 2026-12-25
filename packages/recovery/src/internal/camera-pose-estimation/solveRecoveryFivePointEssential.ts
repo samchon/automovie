@@ -292,9 +292,6 @@ function polish(
   const dzVals: Float64Array = new Float64Array(20);
   let left: Float64Array = new Float64Array(10);
   let after: Float64Array = new Float64Array(10);
-  const j0: Float64Array = new Float64Array(10);
-  const j1: Float64Array = new Float64Array(10);
-  const j2: Float64Array = new Float64Array(10);
 
   function evaluateInto(x: number, y: number, z: number, out: Float64Array): number {
     const x2: number = x * x;
@@ -437,9 +434,6 @@ function polish(
         a1 += eq * dyVals[m]!;
         a2 += eq * dzVals[m]!;
       }
-      j0[row] = a0;
-      j1[row] = a1;
-      j2[row] = a2;
       n00 += a0 * a0;
       n01 += a0 * a1;
       n02 += a0 * a2;
