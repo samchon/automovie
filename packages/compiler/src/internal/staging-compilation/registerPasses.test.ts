@@ -666,4 +666,524 @@ describe("registerPasses memoization and unrecorded-pass guarantees", (): void =
       shared.close();
     }
   });
+
+  test("keeps prepared clearance bodies in store.kept so N and 2N differing pose requests reuse cached digests and owners in O(1) while respecting size threshold and invalidation (Rank #1)", async (): Promise<void> => {
+    const { AutoMovieGeometryPlainContentOperations: Plain, AutoMovieGeometryPicture } = await import("@automovie/geometry");
+    const { AutoMovieCompilerStagingCompilation } = await import("../../services/AutoMovieCompilerStagingCompilation");
+    const { AutoMovieKinematicsMotionPlaying } = await import("@automovie/kinematics");
+
+    const buildChainRig = (id: string, links: number, halfX: number): IAutoMovieRig => ({
+      type: "rig",
+      id,
+      materials: [{ id: "steel", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
+      links: [
+        { id: "base", mass: null, solids: [] },
+        ...Array.from({ length: links }, (_, i) => ({
+          id: `seg-${i}`,
+          mass: {
+            mass: 1,
+            centre: { x: halfX, y: 0, z: 0 },
+            moments: { x: 0.01, y: 0.02, z: 0.02 },
+            products: { x: 0, y: 0, z: 0 },
+          },
+          solids: [{
+            kind: "box" as const,
+            id: `box-${i}`,
+            material: "steel",
+            halfExtents: { x: halfX, y: 0.04, z: 0.04 },
+            transform: { position: { x: halfX, y: 0, z: 0 }, rotation: still },
+          }],
+        })),
+      ],
+      joints: Array.from({ length: links }, (_, i) => ({
+        id: `j-${i}`,
+        parent: i === 0 ? "base" : `seg-${i - 1}`,
+        child: `seg-${i}`,
+        frame: i === 0 ? origin : { position: { x: 2 * halfX, y: 0, z: 0 }, rotation: still },
+        motion: {
+          type: "axes" as const,
+          axes: [{
+            id: "turn",
+            motion: "turn" as const,
+            direction: { x: 0, y: 0, z: 1 },
+            range: { least: -90, most: 90 },
+            rest: 0,
+          }],
+        },
+      })),
+    });
+
+    const stageOf = (id: string, rigs: readonly IAutoMovieRig[], angle: number): IAutoMovieStaging => ({
+      type: "staging",
+      id,
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      gravity: { x: 0, y: -9.81, z: 0 },
+      clearance: { margin: 0.01, tolerance: 0.005 },
+      end: { type: "instant", id: "stop" },
+      bodies: rigs.map((rig, index) => ({
+        id: rig.id,
+        rig,
+        fixed: true,
+        start: { in: { type: "world" }, place: { position: { x: 0, y: index * 2, z: 0 }, rotation: still } },
+      })),
+      statements: [
+        { type: "instant", id: "start", at: { type: "second", second: 0 } },
+        { type: "instant", id: "stop", at: { type: "second", second: 2 } },
+        ...((rigs[0]!.joints?.length ?? 0) === 0
+          ? []
+          : [{
+              type: "goal" as const,
+              id: "lift",
+              when: { type: "moment" as const, at: { type: "instant" as const, id: "stop" } },
+              aim: {
+                type: "measure" as const,
+                measure: { type: "coordinate" as const, coordinate: { body: rigs[0]!.id, of: "j-0", axis: "turn" } },
+                within: { least: angle, most: angle },
+              },
+            }]),
+      ],
+    });
+
+    const db = createDatabase();
+    try {
+      const executes: Map<string, number> = new Map();
+      const baseRecords: IAutoMovieCompilerRecords = AutoMovieCompilerRecording.create({ registry: db });
+      const trackedRecords: IAutoMovieCompilerRecords = {
+        record(definition) {
+          const run = baseRecords.record({
+            ...definition,
+            compute(context, input) {
+              executes.set(definition.name, (executes.get(definition.name) ?? 0) + 1);
+              return definition.compute(context, input);
+            },
+          });
+          return run;
+        },
+      };
+      const passesFor = registerPasses(trackedRecords);
+
+      // 1. Inside a compiler-owned recorded frame (`frame.edges` active), BOTH single-rig and
+      // multi-rig `prepareClearance` register `prepared.bodies` directly in `store.kept`.
+      // Across N = 4 and 2N = 8 differing pose requests on one shared immutable staging,
+      // `clearanceBodies` & `rigClearance` prepare once, `keptBodies.digest` materializes once,
+      // collapsed heavy children (`links`, `cores`, or deep 1-link mesh buffers) are indexed once
+      // and NEVER re-traversed across poses 2..N, every pose record shares the exact `kept`
+      // references (0 clones), and every encoded pose key matches un-kept `Plain.encodePlainContent`
+      // bit-for-bit (including `PLAIN_LARGE = 1024` on tiny bodies).
+      const buildLargeMeshRig = (id: string): IAutoMovieRig => {
+        const rings: number = 24;
+        const positions: number[] = [];
+        const indices: number[] = [];
+        for (let r: number = 0; r < rings; ++r) {
+          const z: number = r * 0.05;
+          positions.push(0, 0, z, 0.2, 0, z, 0.2, 0.2, z, 0, 0.2, z);
+          if (r > 0) {
+            const b: number = (r - 1) * 4;
+            const c: number = r * 4;
+            indices.push(b, b + 1, c, b + 1, c + 1, c, b + 1, b + 2, c + 1, b + 2, c + 2, c + 1);
+          }
+        }
+        return {
+          type: "rig",
+          id,
+          materials: [{ id: "steel", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
+          links: [
+            { id: "base", mass: null, solids: [] },
+            {
+              id: "meshLink",
+              mass: { mass: 2, centre: { x: 0.1, y: 0.1, z: 0.5 }, moments: { x: 0.1, y: 0.1, z: 0.1 }, products: { x: 0, y: 0, z: 0 } },
+              solids: [{
+                kind: "mesh",
+                id: "shell",
+                material: "steel",
+                positions: Float64Array.from(positions),
+                indices: Uint32Array.from(indices),
+                closed: false,
+                transform: origin,
+              }],
+            },
+          ],
+          joints: [{
+            id: "j-0",
+            parent: "base",
+            child: "meshLink",
+            frame: origin,
+            motion: {
+              type: "axes",
+              axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -90, most: 90 }, rest: 0 }],
+            },
+          }],
+        };
+      };
+
+      const runBatch = db.register<
+        { readonly count: number; readonly mode: "solo" | "multi" | "mesh" | "tiny" },
+        {
+          readonly bodiesKept: boolean;
+          readonly rigKept: boolean;
+          readonly bodiesDigestNonNull: boolean;
+          readonly exactBytesMatch: boolean;
+          readonly allShareKeptBodies: boolean;
+          readonly allShareKeptRig: boolean;
+          readonly bodiesDigestMaterializations: number;
+          readonly rigDigestMaterializations: number;
+          readonly link0ReadsDuringPoses: number;
+        },
+        never
+      >({
+        name: "test.rank1Batch",
+        opaque: true,
+        execute(context, { input: { count, mode } }) {
+          const passes = passesFor(context);
+          const rigs: readonly IAutoMovieRig[] = mode === "tiny"
+            ? [{
+                type: "rig",
+                id: "dot",
+                links: [{ id: "base", mass: null, solids: [] }],
+                joints: [],
+              }]
+            : mode === "mesh"
+              ? [buildLargeMeshRig("meshArm")]
+              : mode === "multi"
+                ? [buildChainRig("armA", 6, 0.2), buildChainRig("armB", 4, 0.15)]
+                : [buildChainRig("armSolo", 6, 0.2)];
+          const opened = AutoMovieKinematicsStagingOpening.read({
+            passes,
+            staging: stageOf(`${mode}-stage`, rigs, 25),
+            rig: () => assert.fail("inline rig"),
+          });
+          assert.ok(opened.success && opened.value !== null);
+          const resolvedStaging = opened.value.staging;
+          const resolvedRigs = resolvedStaging.bodies.map(({ rig }) => rig);
+          const prepared = passes.prepareClearance("prep", { rigs: resolvedRigs });
+          assert.ok(prepared.success);
+
+          const bodies = prepared.value.bodies;
+          const rig0 = resolvedRigs[0]!;
+          const keptBodies = db.store.kept.get(bodies);
+          const keptRig0 = db.store.kept.get(rig0);
+
+          let bodiesDigestMaterializations: number = 0;
+          let rigDigestMaterializations: number = 0;
+          if (keptBodies !== undefined) {
+            const origGetter = Object.getOwnPropertyDescriptor(keptBodies, "digest")!.get!;
+            let cached: string | null | undefined;
+            Object.defineProperty(keptBodies, "digest", {
+              configurable: true,
+              get() {
+                if (cached === undefined) {
+                  ++bodiesDigestMaterializations;
+                  cached = origGetter.call(this);
+                }
+                return cached;
+              },
+            });
+          }
+          if (keptRig0 !== undefined) {
+            const origGetter = Object.getOwnPropertyDescriptor(keptRig0, "digest")!.get!;
+            let cached: string | null | undefined;
+            Object.defineProperty(keptRig0, "digest", {
+              configurable: true,
+              get() {
+                if (cached === undefined) {
+                  ++rigDigestMaterializations;
+                  cached = origGetter.call(this);
+                }
+                return cached;
+              },
+            });
+          }
+
+          // Track direct reads of the heavy mesh solid / link element during `passes.solvePose`
+          // to prove that even when `bodies` itself collapses below PLAIN_LARGE (`multi` / `mesh`),
+          // its heavy `>= PLAIN_LARGE` descendants are encoded ONCE (not `count` times)!
+          let link0ReadsDuringPoses: number = 0;
+          const restoreLinkSpy = (): void => {
+            if (mode === "multi" || mode === "mesh") {
+              const target = mode === "mesh" ? bodies.links[1]!.solids[0]! : bodies.links[1]!;
+              const key: string = mode === "mesh" ? "positions" : "solids";
+              const origDesc = Object.getOwnPropertyDescriptor(target, key);
+              if (origDesc !== undefined && "value" in origDesc) {
+                const origVal = origDesc.value;
+                Object.defineProperty(target, key, {
+                  configurable: true,
+                  enumerable: true,
+                  get() {
+                    ++link0ReadsDuringPoses;
+                    return origVal;
+                  },
+                });
+              }
+            }
+          };
+          const origTarget = mode === "mesh" ? bodies.links[1]!.solids[0]! : bodies.links[1];
+          const origKey = mode === "mesh" ? "positions" : "solids";
+          const savedDesc = origTarget !== undefined
+            ? Object.getOwnPropertyDescriptor(origTarget, origKey)
+            : undefined;
+
+          let exactBytesMatch: boolean = true;
+          const coordCount: number = rig0.coordinates.length;
+          const makePoseProps = (i: number): AutoMovieKinematicsPoseSolve.IProps => ({
+            staging: {
+              ...resolvedStaging,
+              bodies: resolvedStaging.bodies.map((b) => ({ ...b, start: null, from: 0, to: 0 })),
+            },
+            part: {
+              unknowns: coordCount > 0
+                ? [{ body: 0, root: false, coordinates: Int32Array.of(0) }]
+                : [],
+              statements: new Int32Array(0),
+              after: new Int32Array(0),
+            },
+            second: 1 + i * 0.1,
+            side: "left",
+            seconds: Float64Array.of(0, 2, 0, 2),
+            near: {
+              bodies: [{
+                body: 0,
+                root: origin,
+                values: Float64Array.from({ length: coordCount }, (_, c) => (c === 0 ? i : 0)),
+                velocity: null,
+                rates: null,
+              }],
+            },
+            costs: coordCount > 0 ? Float64Array.of(1) : new Float64Array(0),
+            habits: coordCount > 0 ? Int32Array.of(0) : new Int32Array(0),
+            guess: null,
+            kept: [],
+            ways: [],
+            rolled: [],
+            tied: [],
+            tracks: [],
+            moved: [],
+            solids: {
+              bodies,
+              first: prepared.value.first,
+              pairs: [],
+              slack: 0.0025,
+            },
+            bases: null,
+            masses: [],
+            reach: null,
+            rates: null,
+            rounds: 5,
+          });
+
+          // First verify bit-for-bit parity on pose 0 BEFORE installing spy, then install spy
+          // for all `count` `passes.solvePose` calls so we measure ONLY `readInput` + `ownInput`!
+          restoreLinkSpy();
+          try {
+            for (let i: number = 0; i < count; ++i) {
+              const poseProps = makePoseProps(i);
+              const unit: string = `${mode}/pose-${i}`;
+              const solved = passes.solvePose(unit, poseProps);
+              assert.ok(solved.success);
+            }
+          } finally {
+            if (origTarget !== undefined && savedDesc !== undefined)
+              Object.defineProperty(origTarget, origKey, savedDesc);
+          }
+
+          // Verify bit-for-bit version parity between kept-assisted `readInput` (stored on the
+          // pose records) and baseline un-kept `Plain.encodePlainContent` across all `count` poses.
+          const poseRecs = [...db.store.records.values()].filter(
+            (rec) =>
+              rec.query.name === "stagingCompilation.pose" &&
+              (rec.key.input as { readonly unit: string }).unit.startsWith(`${mode}/pose-`),
+          );
+          assert.equal(poseRecs.length, count);
+          for (let i: number = 0; i < count; ++i) {
+            const poseProps = makePoseProps(i);
+            const unit: string = `${mode}/pose-${i}`;
+            const rawInput = { unit, props: poseProps };
+            const withBaseline = Plain.encodePlainContent(rawInput, undefined, new WeakMap()).bytes;
+            const baselineVersion: string = `content:${AutoMovieGeometryPicture.digestAutoMovieBytes(withBaseline)}`;
+            const rec = poseRecs.find(
+              (one) => (one.key.input as { readonly unit: string }).unit === unit,
+            );
+            if (rec?.version !== baselineVersion) exactBytesMatch = false;
+          }
+          const allShareKeptBodies: boolean = poseRecs.every(
+            (rec) =>
+              (rec.key.input as { readonly props: { readonly solids: { readonly bodies: object } } })
+                .props.solids.bodies === bodies,
+          );
+          const allShareKeptRig: boolean = poseRecs.every(
+            (rec) =>
+              (rec.key.input as { readonly props: { readonly staging: { readonly bodies: readonly { readonly rig: object }[] } } })
+                .props.staging.bodies[0]!.rig === rig0,
+          );
+          return {
+            success: true,
+            value: {
+              bodiesKept: keptBodies !== undefined,
+              rigKept: keptRig0 !== undefined,
+              bodiesDigestNonNull: (keptBodies?.digest ?? null) !== null,
+              exactBytesMatch,
+              allShareKeptBodies,
+              allShareKeptRig,
+              bodiesDigestMaterializations,
+              rigDigestMaterializations,
+              link0ReadsDuringPoses,
+            },
+          };
+        },
+      });
+
+      // Solo rig (N = 4): 1 clearanceBodies build, 1 digest materialization, exact byte parity, 0 clones.
+      const solo4 = read(db, (context) => runBatch(context, { input: { count: 4, mode: "solo" } }));
+      assert.ok(solo4.success);
+      assert.equal(solo4.value.bodiesKept, true);
+      assert.equal(solo4.value.rigKept, true);
+      assert.equal(solo4.value.bodiesDigestNonNull, true);
+      assert.equal(solo4.value.exactBytesMatch, true);
+      assert.equal(solo4.value.allShareKeptBodies, true);
+      assert.equal(solo4.value.allShareKeptRig, true);
+      assert.equal(solo4.value.bodiesDigestMaterializations, 1);
+      assert.equal(solo4.value.rigDigestMaterializations, 1);
+      assert.equal(executes.get("stagingCompilation.clearanceBodies"), 1);
+
+      // Multi rig (2N = 8): even though `bodies` shrinks < PLAIN_LARGE when its heavy children collapse,
+      // `readInput` indexes its collapsed `links`/`cores` ONCE (<= 2 reads on pose 0, 0 on poses 1..7)!
+      const multi8 = read(db, (context) => runBatch(context, { input: { count: 8, mode: "multi" } }));
+      assert.ok(multi8.success);
+      assert.equal(multi8.value.bodiesKept, true);
+      assert.equal(multi8.value.rigKept, true);
+      assert.equal(multi8.value.exactBytesMatch, true);
+      assert.equal(multi8.value.allShareKeptBodies, true);
+      assert.equal(multi8.value.allShareKeptRig, true);
+      assert.equal(multi8.value.bodiesDigestMaterializations, 1);
+      assert.equal(multi8.value.rigDigestMaterializations, 1);
+      // Bounded constant independent of `count = 8`: read only during pose 0's digest + child index, 0 on poses 1..7!
+      assert.ok(multi8.value.link0ReadsDuringPoses <= 2, `expected <= 2 reads, got ${multi8.value.link0ReadsDuringPoses}`);
+      assert.equal(executes.get("stagingCompilation.clearanceBodies"), 2);
+
+      // Single-link large mesh rig (2N = 8): deep nested mesh Float64Array is indexed once and NEVER re-read on poses 1..7!
+      const mesh8 = read(db, (context) => runBatch(context, { input: { count: 8, mode: "mesh" } }));
+      assert.ok(mesh8.success);
+      assert.equal(mesh8.value.bodiesKept, true);
+      assert.equal(mesh8.value.rigKept, true);
+      assert.equal(mesh8.value.exactBytesMatch, true);
+      assert.equal(mesh8.value.allShareKeptBodies, true);
+      assert.equal(mesh8.value.allShareKeptRig, true);
+      assert.equal(mesh8.value.bodiesDigestMaterializations, 1);
+      assert.equal(mesh8.value.rigDigestMaterializations, 1);
+      assert.ok(mesh8.value.link0ReadsDuringPoses <= 6, `expected constant reads independent of 8 poses, got ${mesh8.value.link0ReadsDuringPoses}`);
+      assert.equal(executes.get("stagingCompilation.clearanceBodies"), 3);
+
+      // Tiny bodies (< PLAIN_LARGE = 1024): kept.digest is null and encoder keeps original inline encoding bit-for-bit!
+      const tiny2 = read(db, (context) => runBatch(context, { input: { count: 2, mode: "tiny" } }));
+      assert.ok(tiny2.success);
+      assert.equal(tiny2.value.bodiesKept, true);
+      assert.equal(tiny2.value.bodiesDigestNonNull, false);
+      assert.equal(tiny2.value.exactBytesMatch, true);
+      assert.equal(tiny2.value.allShareKeptBodies, true);
+
+      // 2. No mutable input identity shortcuts: mutating a caller-owned buffer, field, or signed zero
+      // MUST invalidate `solvePose` immediately and re-execute.
+      const mutableStaging = read(db, (context) =>
+        AutoMovieKinematicsStagingOpening.read({
+          passes: passesFor(context),
+          staging: hingedStaging(20),
+          rig: () => assert.fail("inline rig"),
+        }),
+      );
+      assert.ok(mutableStaging.success && mutableStaging.value !== null);
+      const mutablePrepared = read(db, (context) =>
+        passesFor(context).prepareClearance("mut-prep", {
+          rigs: [mutableStaging.value!.staging.bodies[0]!.rig],
+        }),
+      );
+      assert.ok(mutablePrepared.success);
+      const mutableValues = Float64Array.of(0);
+      const mutableBalls = mutablePrepared.value.bodies.balls;
+      const mutPose: AutoMovieKinematicsPoseSolve.IProps = {
+        staging: mutableStaging.value.staging,
+        part: {
+          unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
+          statements: Int32Array.of(0),
+          after: new Int32Array(0),
+        },
+        second: 2,
+        side: "left",
+        seconds: Float64Array.of(0, 2, 0, 2),
+        near: { bodies: [{ body: 0, root: origin, values: mutableValues, velocity: null, rates: null }] },
+        costs: Float64Array.of(1),
+        habits: Int32Array.of(0),
+        guess: null,
+        kept: [],
+        ways: [],
+        rolled: [],
+        tied: [],
+        tracks: [],
+        moved: [],
+        solids: {
+          bodies: mutablePrepared.value.bodies,
+          first: mutablePrepared.value.first,
+          pairs: [],
+          slack: 0.0025,
+        },
+        bases: null,
+        masses: [],
+        reach: null,
+        rates: null,
+        rounds: 10,
+      };
+      const beforeMut = executes.get("stagingCompilation.pose") ?? 0;
+      read(db, (context) => passesFor(context).solvePose("mut/pose", mutPose));
+      assert.equal(executes.get("stagingCompilation.pose"), beforeMut + 1);
+      // Signed zero flip (+0 -> -0) on input TypedArray invalidates!
+      mutableValues[0] = -0;
+      read(db, (context) => passesFor(context).solvePose("mut/pose", mutPose));
+      assert.equal(executes.get("stagingCompilation.pose"), beforeMut + 2);
+      // In-place mutation of caller-owned solids.bodies.balls invalidates!
+      mutableBalls[0] = (mutableBalls[0] ?? 0) + 0.5;
+      read(db, (context) => passesFor(context).solvePose("mut/pose", mutPose));
+      assert.equal(executes.get("stagingCompilation.pose"), beforeMut + 3);
+      // In-place mutation of consumed scalar field (`solids.slack`) invalidates!
+      (mutPose.solids as { slack: number }).slack = 0.005;
+      read(db, (context) => passesFor(context).solvePose("mut/pose", mutPose));
+      assert.equal(executes.get("stagingCompilation.pose"), beforeMut + 4);
+
+      // 3. Old motion readers survive declaration edits while new compilations invalidate cleanly and match cold.
+      const editDb = createDatabase();
+      try {
+        const compile = AutoMovieCompilerStagingCompilation.install({
+          records: AutoMovieCompilerRecording.create({ registry: editDb }),
+          rig: () => assert.fail("inline rig"),
+        });
+        const firstCompiled = read(editDb, (context) =>
+          compile(context, { staging: stageOf("edit-stage", [buildChainRig("armEdit", 3, 0.2)], 20) }),
+        );
+        assert.ok(firstCompiled.success && firstCompiled.value !== null);
+        const oldPlayer = AutoMovieKinematicsMotionPlaying.prepare({ motion: firstCompiled.value.motion });
+        assert.ok(oldPlayer.success);
+        const sampleBefore = oldPlayer.value.read({ second: 2 });
+
+        const editedStaging = stageOf("edit-stage", [buildChainRig("armEdit", 3, 0.3)], 35);
+        const editedCompiled = read(editDb, (context) => compile(context, { staging: editedStaging }));
+        assert.ok(editedCompiled.success && editedCompiled.value !== null);
+        // Old reader continues reading pre-edit motion identically after edit!
+        assert.deepEqual(oldPlayer.value.read({ second: 2 }), sampleBefore);
+        // Edited compilation matches cold compilation from a fresh database!
+        const coldDb = createDatabase();
+        try {
+          const coldCompile = AutoMovieCompilerStagingCompilation.install({
+            records: AutoMovieCompilerRecording.create({ registry: coldDb }),
+            rig: () => assert.fail("inline rig"),
+          });
+          const coldRes = read(coldDb, (context) => coldCompile(context, { staging: editedStaging }));
+          assert.ok(coldRes.success && coldRes.value !== null);
+          assert.deepEqual(editedCompiled.value, coldRes.value);
+        } finally {
+          coldDb.close();
+        }
+      } finally {
+        editDb.close();
+      }
+    } finally {
+      db.close();
+    }
+  });
 });

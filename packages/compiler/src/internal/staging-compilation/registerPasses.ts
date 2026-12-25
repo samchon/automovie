@@ -130,6 +130,23 @@ export function registerPasses(
       AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: [rig] }),
   });
 
+  // Compiler-owned clearance `bodies` snapshot registered directly in `store.kept` so
+  // repeated `solvePose` inputs reuse its cached nested digest and owners in O(1)
+  // instead of re-encoding and re-cloning every BVH tree and solid core per pose.
+  const prepareClearanceBodies = records.record<
+    readonly IAutoMovieResolvedRig[],
+    AutoMoviePhysicsClearancePreparing.IPrepared,
+    AutoMovieStagingFindingKind,
+    AutoMoviePhysicsClearancePreparing.IPrepared
+  >({
+    name: "stagingCompilation.clearanceBodies",
+    key: (rigs) => rigs.map((rig) => rig.digest || rig),
+    compute: (context, rigs) => ({
+      success: true,
+      value: assembleClearance(rigs, (rig) => prepareRigClearance(context, rig)).value.bodies,
+    }),
+  });
+
   const readStaging = keep("reading", AutoMovieKinematicsStagingReading.read);
   const findReads = keep("reads", AutoMovieKinematicsStatementReads.find);
   const layWay = keep("way", AutoMovieKinematicsPathLaying.lay);
@@ -195,8 +212,17 @@ export function registerPasses(
     fly: fly(context),
     simulateLoose: simulateLoose(context),
     followLoose: followLoose(context),
-    prepareClearance: (_unit, { rigs }) =>
-      assembleClearance(rigs, (rig) => prepareRigClearance(context, rig)),
+    prepareClearance: (_unit, { rigs }) => {
+      const assembled = assembleClearance(rigs, (rig) => prepareRigClearance(context, rig));
+      if (rigs.length === 0) return assembled;
+      return {
+        ...assembled,
+        value: {
+          ...assembled.value,
+          bodies: prepareClearanceBodies(context, rigs).value,
+        },
+      };
+    },
     // Ephemeral per-round diff helpers run unrecorded to avoid record thrashing.
     measureClearances: (_unit, props) =>
       AutoMovieKinematicsClearanceMeasuring.measure(props),
