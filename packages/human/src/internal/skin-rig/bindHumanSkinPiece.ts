@@ -49,7 +49,7 @@ export function bindHumanSkinPiece(
     contract: "a piece bends with a chain of the skin",
     detail: `The skin has no chain ${chain}, so ${name} is rigid on ${joint}.`,
   });
-  return { bone: joint, name, material, mesh: skinnedMesh(piece, slides.get(joint) ?? [], bends, links) };
+  return { bone: joint, name, material, mesh: skinnedMesh(piece, slides.get(joint) ?? [], bends) };
 }
 
 /**
@@ -63,22 +63,12 @@ function skinnedMesh(
   piece: IHumanSkinPiece,
   shifts: readonly IHumanSkinSlide[],
   chain: IHumanSkinChainRig | undefined,
-  links: ReadonlySet<string>,
 ): IAutoMovieMesh {
   const positions: number[] = Array.from(piece.positions);
   const indices: number[] = Array.from(piece.indices);
   const count: number = positions.length / 3;
   const slides: readonly IHumanSkinSlide[] = chain ? [] : shifts;
   const joints: string[] = chain ? chain.helpers.map(({ bone }) => bone) : [piece.joint];
-  if (chain?.anchors !== undefined) {
-    const seen: Set<string> = new Set(joints);
-    for (const anchor of chain.anchors) {
-      if (links.has(anchor) && !seen.has(anchor)) {
-        seen.add(anchor);
-        joints.push(anchor);
-      }
-    }
-  }
   const stride: 4 | 8 = chain ? 8 : 4;
   const boneIndices: number[] = new Array<number>(stride * count).fill(0);
   const weights: number[] = Array.from({ length: stride * count }, (_: unknown, k: number): number =>
@@ -108,6 +98,19 @@ function skinnedMesh(
   }
   const compactWeights: number[] | Float32Array =
     chain ? quantizeSkinWeightsU16(weights, stride) : weights;
+  const targets: IAutoMovieMeshMorphTarget[] = [
+    ...slides.map(
+      (slide: IHumanSkinSlide): IAutoMovieMeshMorphTarget => ({
+        name: slide.name,
+        positions: Array.from(
+          { length: 3 * count },
+          (_: unknown, k: number): number => slide.shift[k % 3]!,
+        ),
+        normals: null,
+      }),
+    ),
+    ...(chain?.targets === undefined ? [] : chain.targets(piece)),
+  ];
   return {
     positions,
     normals: smoothSkinNormals(positions, indices),
@@ -123,19 +126,6 @@ function skinnedMesh(
         strain: { maximum: 2, radii: new Array<number>(joints.length).fill(chain.thickness / (2 * Math.PI)) },
       }),
     },
-    ...(slides.length === 0
-      ? {}
-      : {
-          targets: slides.map(
-            (slide: IHumanSkinSlide): IAutoMovieMeshMorphTarget => ({
-              name: slide.name,
-              positions: Array.from(
-                { length: 3 * count },
-                (_: unknown, k: number): number => slide.shift[k % 3]!,
-              ),
-              normals: null,
-            }),
-          ),
-        }),
+    ...(targets.length === 0 ? {} : { targets }),
   };
 }

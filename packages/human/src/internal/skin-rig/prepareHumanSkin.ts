@@ -148,6 +148,8 @@ export function prepareHumanSkin(
     gains: options.gains,
     chains: options.chains,
     jaw: jawFrame,
+    jawRig: jaw,
+    accuracy,
     bones: rig.skeleton.bones,
     notes: pieceNotes,
   });
