@@ -16,24 +16,26 @@ import { modelState } from "../model-runtime/modelState";
 import { poseModel } from "../model-runtime/poseModel";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose } from "../rigid-transforms/transform/compose";
+import type { IRelationKinematics } from "./IRelationKinematics";
 import type { IRelationMiss } from "./IRelationMiss";
 import type { IRelationName } from "./IRelationName";
 import type { IRelationPlaced } from "./IRelationPlaced";
 import type { IRelationThing } from "./IRelationThing";
 import { prepareRelationApart } from "./prepareRelationApart";
+import { prepareRelationKinematics } from "./prepareRelationKinematics";
 import { relationCarrier } from "./relationCarrier";
 import { relationInside } from "./relationInside";
 import { relationMetres } from "./relationMetres";
 import { relationMotion } from "./relationMotion";
 import { relationNames } from "./relationNames";
 import { relationOn } from "./relationOn";
-import { relationStates } from "./relationStates";
+import { searchRelationWorst } from "./searchRelationWorst";
 import { relationThing } from "./relationThing";
 
 /**
  * Tell every declared relation that the built model breaks, once for each
  * pair of names, at the pose where the most is missing. It is asked at the poses
- * that it states, or else at those of {@link relationStates}.
+ * that it states, or else at those of `relationStates`.
  *
  * A relation holds when no more is missing than the coordinates of both things
  * can part by rounding.
@@ -47,6 +49,11 @@ export function checkModelRelations(
   if (!relations.length) return;
   const state: ReturnType<typeof modelState> = modelState(record);
   const pose: ReturnType<typeof poseModel> = poseModel(record);
+  const kinematics: IRelationKinematics = prepareRelationKinematics(
+    record,
+    state,
+    pose,
+  );
   const parts: Set<string> = new Set(
     record.features.map(({ source }) => source.path[0]),
   );
@@ -54,7 +61,7 @@ export function checkModelRelations(
     repeats,
     (part) => parts.has(part),
   );
-  const things: Map<string, IRelationThing> = new Map();
+  const things: Map<string, { readonly thing: IRelationThing; readonly reach: number }> = new Map();
   for (const [i, relation] of relations.entries()) {
     const index: number = indices?.[i] ?? i;
     try {
@@ -72,24 +79,70 @@ export function checkModelRelations(
     const first: readonly IRelationName[] = relation.things.flatMap(names);
     if (relation.type === "above") {
       for (const { thing } of first) {
-        const a: IRelationThing = find(thing);
-        judge(relation, index, a, null, (posed) => above(a, posed, least));
+        const a = find(thing);
+        judge(
+          relation,
+          index,
+          a.thing,
+          null,
+          a.reach,
+          () => (posed) => above(a.thing, posed, least),
+          (drivers, assigned, includeInner) => {
+            const height: number = kinematics.aboveLowerBound(
+              a.thing,
+              drivers,
+              assigned,
+              includeInner,
+            );
+            return height === -Infinity ? Infinity : least - height;
+          },
+        );
       }
       return;
     }
     if (relation.type === "apart") {
       const seen: Set<string> = new Set();
-      const second: readonly IRelationName[] = relation.from.flatMap(names);
-      for (const { thing } of first) for (const { thing: other } of second) {
-        const one: string = JSON.stringify(thing);
-        const two: string = JSON.stringify(other);
-        const pair: string = one < two ? `${one},${two}` : `${two},${one}`;
-        if (one === two || seen.has(pair)) continue;
-        seen.add(pair);
-        const a: IRelationThing = find(thing);
-        const b: IRelationThing = find(other);
-        judge(relation, index, a, b, prepareRelationApart(a, b, least));
-      }
+      const firstKeyed = first.map(({ thing }) => ({
+        thing,
+        key: JSON.stringify(thing),
+      }));
+      const secondKeyed = relation.from.flatMap(names).map(({ thing }) => ({
+        thing,
+        key: JSON.stringify(thing),
+      }));
+      const hasExplicitPoses: boolean = Boolean(relation.poses?.length);
+      for (const { thing, key: one } of firstKeyed)
+        for (const { thing: other, key: two } of secondKeyed) {
+          const pair: string = one < two ? `${one},${two}` : `${two},${one}`;
+          if (one === two || seen.has(pair)) continue;
+          seen.add(pair);
+          const a = findByKey(one, thing);
+          const b = findByKey(two, other);
+          const near: number = weldDistance(Math.max(a.reach, b.reach));
+          if (!hasExplicitPoses) {
+            kinematics.ensureRest();
+            const fastSep: number = kinematics.fullSweptApart(a.thing, b.thing);
+            if (fastSep !== -Infinity && least - fastSep <= near) continue;
+          }
+          judge(
+            relation,
+            index,
+            a.thing,
+            b.thing,
+            Math.max(a.reach, b.reach),
+            () => prepareRelationApart(a.thing, b.thing, least),
+            (drivers, assigned, includeInner) => {
+              const sep: number = kinematics.apartLowerBound(
+                a.thing,
+                b.thing,
+                drivers,
+                assigned,
+                includeInner,
+              );
+              return sep === -Infinity ? Infinity : least - sep;
+            },
+          );
+        }
       return;
     }
     const carriers: readonly IRelationName[] = names(relation.of);
@@ -101,20 +154,28 @@ export function checkModelRelations(
           );
       if (!own)
         throw new RangeError(`Name the copy of ${relation.of} that belongs to ${label(thing)}`);
-      const a: IRelationThing = find(thing);
-      const b: IRelationThing = find(own.thing);
-      const carrier: ReturnType<typeof relationCarrier> = relationCarrier(b);
-      judge(relation, index, a, b, (posed, near) => {
-        const inverse: IAutoMovieTransform = invertFrame(
-          relationMotion(carrier.body, posed),
-        );
-        const placed: readonly IRelationPlaced[] = a.bodies.map((body) =>
-          move(body, compose(inverse, relationMotion(body, posed))),
-        );
-        return relation.type === "inside"
-          ? relationInside(carrier, placed, least)
-          : relationOn(carrier, placed, least, near);
-      });
+      const a = find(thing);
+      const b = find(own.thing);
+      const carrier: ReturnType<typeof relationCarrier> = relationCarrier(b.thing);
+      judge(
+        relation,
+        index,
+        a.thing,
+        b.thing,
+        Math.max(a.reach, b.reach),
+        () => (posed, near) => {
+          const inverse: IAutoMovieTransform = invertFrame(
+            relationMotion(carrier.body, posed),
+          );
+          const placed: readonly IRelationPlaced[] = a.thing.bodies.map((body) =>
+            move(body, compose(inverse, relationMotion(body, posed))),
+          );
+          return relation.type === "inside"
+            ? relationInside(carrier, placed, least)
+            : relationOn(carrier, placed, least, near);
+        },
+        null,
+      );
     }
   }
 
@@ -131,31 +192,75 @@ export function checkModelRelations(
     return copies(thing);
   }
 
-  function find(thing: IAutoMovieModelRelation.Thing): IRelationThing {
-    const key: string = JSON.stringify(thing);
-    let found: IRelationThing | undefined = things.get(key);
-    if (!found) things.set(key, found = relationThing(record, thing));
+  function find(
+    thing: IAutoMovieModelRelation.Thing,
+  ): { readonly thing: IRelationThing; readonly reach: number } {
+    return findByKey(JSON.stringify(thing), thing);
+  }
+
+  function findByKey(
+    key: string,
+    thing: IAutoMovieModelRelation.Thing,
+  ): { readonly thing: IRelationThing; readonly reach: number } {
+    let found = things.get(key);
+    if (!found) {
+      const resolved: IRelationThing = relationThing(record, thing);
+      found = { thing: resolved, reach: reach(resolved) };
+      things.set(key, found);
+    }
     return found;
   }
 
   function judge(
-    { poses }: IAutoMovieModelRelation, index: number, a: IRelationThing, b: IRelationThing | null, measure: (
-      posed: ILinePose,
-      near: number,
-    ) => IRelationMiss,
+    { poses }: IAutoMovieModelRelation,
+    index: number,
+    a: IRelationThing,
+    b: IRelationThing | null,
+    maxReach: number,
+    prepareMeasure: () => (posed: ILinePose, near: number) => IRelationMiss,
+    bound:
+      | ((
+          drivers: readonly IRelationKinematics.IDriver[],
+          assigned: ReadonlyMap<string, readonly number[]>,
+          includeInner: boolean,
+        ) => number)
+      | null,
   ): void {
-    const near: number = weldDistance(Math.max(reach(a), b ? reach(b) : 0));
+    const near: number = weldDistance(maxReach);
     let worst: { readonly miss: IRelationMiss; readonly at: IAutoMovieModelReader.IState } | undefined;
-    const states: readonly IAutoMovieModelReader.IState[] = poses?.length
-      ? poses.map((stands) =>
-          Object.fromEntries(stands.map(({ joint, at }) => [joint, at])),
-        )
-      : relationStates(record, a, b);
-    for (const at of states) {
-      const miss: IRelationMiss = measure(pose(state(at)), near);
-      if (!worst || miss.missing > worst.miss.missing) worst = { miss, at };
+    if (poses?.length) {
+      const measure = prepareMeasure();
+      const states: readonly IAutoMovieModelReader.IState[] = poses.map((stands) =>
+        Object.fromEntries(stands.map(({ joint, at }) => [joint, at])),
+      );
+      for (const at of states) {
+        const miss: IRelationMiss = measure(pose(state(at)), near);
+        if (!worst || miss.missing > worst.miss.missing) worst = { miss, at };
+      }
+    } else {
+      kinematics.ensureRest();
+      const drivers: readonly IRelationKinematics.IDriver[] =
+        kinematics.collectDrivers(a, b);
+      const prunable: boolean = bound !== null && kinematics.canPrune(drivers);
+      const upperBound = prunable
+        ? (
+            assigned: ReadonlyMap<string, readonly number[]>,
+            includeInner: boolean,
+          ): number => bound!(drivers, assigned, includeInner)
+        : null;
+      let measure: ((posed: ILinePose, near: number) => IRelationMiss) | undefined;
+      worst = searchRelationWorst(
+        drivers,
+        near,
+        (at) => {
+          measure ??= prepareMeasure();
+          return measure(kinematics.poseOf(at), near);
+        },
+        upperBound,
+      );
     }
-    const { miss, at } = worst!;
+    if (!worst) return;
+    const { miss, at } = worst;
     if (miss.missing <= near) return;
     const turned: readonly string[] = Object.entries(at).filter(([, row]) => row.some(Boolean))
       .map(([id, row]) => `${id} at ${row.join(", ")}`);
