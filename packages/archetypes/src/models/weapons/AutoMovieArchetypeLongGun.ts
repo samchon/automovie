@@ -195,7 +195,8 @@ export namespace AutoMovieArchetypeLongGun {
 
   /**
    * The bore's diameter of each breech-loading kind where its author gives none,
-   * metres. Authored near the usual cartridge of the kind; no source was read.
+   * metres: that of 223 Remington, of 12 gauge, of 30-06 Springfield and of 30-30
+   * Winchester. A gun for another cartridge, such as the Kar 98k, states its own.
    */
   export const CALIBRES: Readonly<Record<Exclude<Kind, "musket">, number>> =
     LONG_GUN_CALIBRES;

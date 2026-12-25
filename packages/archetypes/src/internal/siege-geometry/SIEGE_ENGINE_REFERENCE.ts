@@ -32,8 +32,9 @@ const HANDLED: Reference = {
  * a beam of 16 ft at al-Tarsusi's six to one, uprights of 12 ft, stones of about
  * 2.5 kg, and a sling of 5/8 in rope, taken for the trebuchet too.
  *
- * No source gives the timbers' sections, the box, the release control, the
- * windlass's height or the pouch; those are authored for these two engines.
+ * Neither source gives the timbers' sections, which `SIEGE_ENGINE_LAWS` states, the
+ * box, the release control, the windlass's height or the pouch; those are authored for
+ * these two engines.
  */
 export const SIEGE_ENGINE_REFERENCE = {
   trebuchet: {
