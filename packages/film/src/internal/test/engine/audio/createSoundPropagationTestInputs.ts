@@ -55,6 +55,12 @@ export function createSoundPropagationTestInputs(): ISoundPropagationTestInputs 
           shot: "shot",
           event: "hit",
           kind: "contact",
+          contact: {
+            participants: [
+              { subject: "block", material: "wood", edges: [0.3, 0.1, 0.05] },
+            ],
+            impactSpeed: 1,
+          },
           frame: 2,
           timeSeconds: 0.2,
           emitter: { x: 4, y: 0, z: 0 },

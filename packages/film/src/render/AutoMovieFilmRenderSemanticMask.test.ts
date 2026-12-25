@@ -152,9 +152,9 @@ describe("AutoMovieFilmRenderSemanticMask", (): void => {
     assert.deepEqual(
       entries.map(({ id, owner, nodes, slot }) => ({ id, owner, nodes, slot })),
       [
-        { id: "population:forest", owner: null, nodes: ["population:forest"], slot: null },
         { id: "population-slot:forest#0", owner: "population:forest", nodes: [], slot: { population: "forest", index: 0 } },
         { id: "population-slot:forest#1", owner: "population:forest", nodes: [], slot: { population: "forest", index: 1 } },
+        { id: "population:forest", owner: null, nodes: ["population:forest"], slot: null },
       ],
     );
   });
