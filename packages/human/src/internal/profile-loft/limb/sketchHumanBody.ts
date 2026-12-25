@@ -190,6 +190,7 @@ export function sketchHumanBody(
         },
       },
       girdle: body.ankleCircumference / (2 * Math.PI),
+      tipGirdle: body.ankleCircumference / (2 * Math.PI),
     };
     const { sole, parts } = sketchHumanFoot(own, body, ankle, told, forms);
     notes.push(...told.map((note) => (side ? { ...note, node: `${note.node}.right` } : note)));

@@ -8,6 +8,8 @@ export interface IHumanLimbTube {
   readonly reach: IHumanLimbForm.IReach;
   /** Mean radius of the skin where the limb joins the trunk, which sizes the join. */
   readonly girdle: number;
+  /** Mean radius of the skin at the upper tip end when it differs from `girdle` (e.g. neck on trunk). */
+  readonly tipGirdle?: number;
   /** Section at a place in bones. */
   frame(place: number): IHumanRigFrame;
   /** Skin at a place, in a direction in degrees. */

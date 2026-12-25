@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanRigFrame } from "../IHumanRigFrame";
@@ -24,7 +24,7 @@ const ROUNDS: number = 40;
 const LORDOTIC_REF: number = 44;
 const KYPHOTIC_REF: number = 50.1;
 
-/** Scale sagittal midline offsets of a trunk form from the person's lumbar lordosis and thoracic kyphosis angles. */
+/** Scale sagittal midline offsets of a trunk form smoothly from the person's lumbar lordosis and thoracic kyphosis angles. */
 function poseTrunkSpine(form: IHumanLimbForm, body: IHumanGirths): IHumanLimbForm {
   if (!form.breast || (body.lordoticAngle === undefined && body.kyphoticAngle === undefined)) return form;
   const lumbar: number = body.lordoticAngle !== undefined ? Math.min(1.35, Math.max(0.55, body.lordoticAngle / LORDOTIC_REF)) : 1;
@@ -34,12 +34,16 @@ function poseTrunkSpine(form: IHumanLimbForm, body: IHumanGirths): IHumanLimbFor
     ...form,
     stations: form.stations.map((station) => {
       const { place, front } = station;
-      if (place < 0 || place > 3) return station;
-      const scale: number = place <= 1.5
-        ? lumbar
-        : place >= 2.1
-          ? thoracic
-          : lumbar + (thoracic - lumbar) * (place - 1.5) / 0.6;
+      if (place <= 0.2 || place >= 3) return station;
+      const scale: number = place < 0.77
+        ? 1 + (lumbar - 1) * U.smoothstepBetween(0, 1, (place - 0.2) / 0.57)
+        : place <= 1.5
+          ? lumbar
+          : place < 2.1
+            ? lumbar + (thoracic - lumbar) * U.smoothstepBetween(0, 1, (place - 1.5) / 0.6)
+            : place <= 2.74
+              ? thoracic
+              : thoracic + (1 - thoracic) * U.smoothstepBetween(0, 1, (place - 2.74) / 0.26);
       return { ...station, front: front * scale };
     }),
   };
@@ -67,12 +71,15 @@ export function prepareHumanLimbTube(
   const seat: number = reach.seat ?? reach.band?.to ?? reach.root;
   const nearest: number = stations.reduce((best, { place }, i) =>
     Math.abs(place - seat) < Math.abs(stations[best]!.place - seat) ? i : best, 0);
+  const tipNearest: number | null = reach.tip === undefined ? null : stations.reduce((best, { place }, i) =>
+    Math.abs(place - reach.tip!) < Math.abs(stations[best]!.place - reach.tip!) ? i : best, 0);
   const ahead = (point: AutoMovieVector3Tuple, place: number): number => {
     const { origin, along } = frame(place);
     return V.dot(along, V.sub(point, origin));
   };
   return {
     reach, frame, girdle: measures.girths[nearest]! / (2 * Math.PI),
+    ...(tipNearest !== null && { tipGirdle: measures.girths[tipNearest]! / (2 * Math.PI) }),
     at: (place, direction) => {
       const { origin, side, front: before } = frame(place);
       const [x, y] = skin.middle(place);
