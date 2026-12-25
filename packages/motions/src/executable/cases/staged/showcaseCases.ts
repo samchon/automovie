@@ -203,7 +203,7 @@ function onStick(): IStagedCase {
     seconds: 4.1,
     things: () => [inHand.loose(AutoMovieArchetypeSelfieStick.create({ location: here(), id: "stick", ...AutoMovieArchetypeSelfieStick.REFERENCE })), phone()],
     does: () => [
-      inHand.round("left", "stick", "grip", 0.014, { turn: 180 }), propAct.shapes("closes", STAGE_START, "left", FINGERS.gripped, 0.2, null), jointKept("stick", "extension", 0.5), jointKept("stick", "clampPitch", 90),
+      ...inHand.grips("left", "stick", "grip", 0.014, { turn: 180 }), jointKept("stick", "extension", 0.5), jointKept("stick", "clampPitch", 90),
       inHand.holds("phone", { a: onPart("phone"), b: shifted(onPart("stick", "phoneMount"), undefined, turnedBy("y", -90)) }),
       shown({ x: 0.2, y: 1.9, z: 0.95 }, 0.9, 15), propAct.home(at("holds up/end"), "left", 0.7), ...looks(BEGIN, screen), ...plays("right", VICTORY, "victory", { ...WINK, "head.abduction": -12 }),
       seen.apart(screen, "nose", ["holds up/brought", "holds up/end"], { least: 0.8 }), seen.past(screen, onPart("stick", "grip"), AXES.ahead, "holds up/brought", { least: 0.4 }), seen.past("rightPalm", "rightCheek", AXES.right, "shows/brought", { least: limbs.arm(0.069) }),

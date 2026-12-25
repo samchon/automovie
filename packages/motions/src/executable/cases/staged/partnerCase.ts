@@ -1,7 +1,5 @@
 import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieStagingStatement } from "@automovie/interface";
 
-import { ZERO } from "../../../internal/statement/ZERO";
-import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -20,6 +18,7 @@ import type { laidOn } from "./laidOn";
 import { playRows } from "./playRows";
 import { still } from "../../../internal/expression/still";
 import { tilted } from "../../../internal/whole-body/tilted";
+import { ON_FACE } from "./ON_FACE";
 
 /**
  * Two standing persons, `a` at the origin and `b` before them, touch each other in the acts
@@ -141,7 +140,7 @@ function endOf(
       const [first, second, ...others] = moves.way.map(([x, z]) => ({ place: { x, y: 0, z } }));
       return {
         ...beside, type: "slides",
-        slides: { a: site, b: comes, hold: { ...hold, x: OPEN, y: ZERO, z: OPEN }, way: { points: [first!, second!, ...others], attitude: { type: "free" }, pace: { type: "eased" } } },
+        slides: { a: site, b: comes, hold: { ...hold, ...ON_FACE }, way: { points: [first!, second!, ...others], attitude: { type: "free" }, pace: { type: "eased" } } },
       };
     }
     case "pats": {

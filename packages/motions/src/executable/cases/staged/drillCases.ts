@@ -176,7 +176,7 @@ function shoulderStretch(side: AutoMovieBodySide): IStagedCase {
     }],
     also: ["stroke0", "left0"].flatMap((moment) => [
       promised(`the arm is straight at ${moment}`, here(), at(`gesture/${moment}`), { type: "coordinate", coordinate: { body: "a", of: `${side}LowerArm`, axis: "flexion" } }, { most: 20 }),
-      promised(`the hand is on the other side at ${moment}`, here(), at(`gesture/${moment}`), { type: "distance", from: onPart("a", "chest"), to: onPart("a", `${side}Palm`), along: { x: -outOf(side), y: 0, z: 0 } }, { least: limbs.arm(0.173) }),
+      promised(`the hand is on the other side at ${moment}`, here(), at(`gesture/${moment}`), { type: "distance", from: onPart("a", "chest"), to: onPart("a", `${side}Palm`), along: AXES[otherOf(side)] }, { least: limbs.arm(0.173) }),
     ]),
   });
 }

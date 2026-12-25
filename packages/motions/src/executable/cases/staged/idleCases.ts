@@ -1,7 +1,5 @@
 import { AutoMovieArchetypeWall } from "@automovie/archetypes";
 
-import { OPEN } from "../../../internal/statement/OPEN";
-import { ZERO } from "../../../internal/statement/ZERO";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
@@ -26,6 +24,7 @@ import { tableAt } from "./tableAt";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { shoulders } from "../../../internal/expression/shoulders";
 import { outOf } from "../../../internal/whole-body/outOf";
+import { ON_FACE } from "./ON_FACE";
 
 const { beats, clasped, CROSSED, KEPT, lies, stir } = idleCase;
 
@@ -176,7 +175,7 @@ function leaning(): readonly IStagedCase[] {
   const span = { settles: 0.9, leaves: 0.9, lasts: 6.8 } as const;
   const upright: idleCase.IIdle["balanced"] = [{ bodies: ["a"], from: "begin", to: "still" }, { bodies: ["a"], from: "home", to: null }];
   const back = { hips: limbs.legs({ y: -0.01, z: -0.13 }), chest: limbs.legs({ z: -0.16 }), ...CROSSED } as const;
-  const leansOn = (on: string, site: string, part: string, degrees: number = 40) => ({ a: onPart(on, site), b: onPart("a", part), hold: { ...tilted(degrees), x: OPEN, y: ZERO, z: OPEN }, ...KEPT });
+  const leansOn = (on: string, site: string, part: string, degrees: number = 40) => ({ a: onPart(on, site), b: onPart("a", part), hold: { ...tilted(degrees), ...ON_FACE }, ...KEPT });
   const behind = (): readonly IPlacedModel[] => [wall({ x: 0, z: -0.25 - THICK / 2 })];
   const passes = footRaised("right", limbs.legs({ y: 0.33, z: -0.09 }));
   return [

@@ -25,6 +25,8 @@ import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import { setCase } from "./setCase";
 import { HANGING } from "../../../internal/whole-body/HANGING";
+import { ON_FACE } from "./ON_FACE";
+import { propAct } from "./propAct";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 type IPose = Omit<setCase.IPosition, "name" | "arrives">;
@@ -49,7 +51,7 @@ function forearmPlank(): IStagedCase {
     contacts: [
       ...down.contacts, ...["abdomen", "sternum"].map((part) => down.on(part, "props")), ...SIDES.map((side) => down.on(`${side}ToePads`, null)), ...SIDES.map(onElbow),
       // The whole forearm lies there.
-      ...SIDES.map((side): IContact => ({ ...floorWay.lain(`${side}Forearm`, { from: "props", to: "lies", sets: "prone" }), hold: { x: OPEN, y: ZERO, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN } })),
+      ...SIDES.map((side): IContact => ({ ...floorWay.lain(`${side}Forearm`, { from: "props", to: "lies", sets: "prone" }), hold: { ...propAct.ANYHOW, ...ON_FACE } })),
       ...SIDES.map((side) => floorWay.palm(side, limbs.legs({ x: 0.194, z: 0.914 }), { from: "props", to: "lies", sets: "prone" })), ...["abdomen", "sternum"].map((part) => floorWay.lain(part, { from: "lies", to: null, sets: "held" })),
     ],
     balanced: down.balanced,

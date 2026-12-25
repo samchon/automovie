@@ -11,6 +11,8 @@ import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMot
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { barGrip } from "./barGrip";
 import { gripOf } from "./gripOf";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { propAct } from "./propAct";
 
 /** A thing that a hand holds from the first second on. */
 export namespace inHand {
@@ -44,6 +46,11 @@ export namespace inHand {
   /** The hand is round a bar or a handle of the thing, whose radius is stated. */
   export function round(side: AutoMovieBodySide, thing: string, site: string, radius: number, more: Pick<barGrip.IPlace, "person" | "x" | "turn"> = {}, lasts?: AutoMovieMotionWhen | null): IAutoMovieStagingGroup {
     return holds(thing, barGrip.join(side, { ...more, on: onPart(thing, site), radius }), lasts);
+  }
+
+  /** The same with the fingers closed on it: the acts `<thing> held` and `<side> hand closed`. */
+  export function grips(side: AutoMovieBodySide, thing: string, site: string, radius: number, more: Pick<barGrip.IPlace, "x" | "turn"> = {}, lasts: AutoMovieMotionWhen | null = null): readonly IAutoMovieStagingGroup[] {
+    return [round(side, thing, site, radius, more, lasts), propAct.shapes(`${side} hand closed`, STAGE_START, side, FINGERS.gripped, 0.2, lasts)];
   }
 
   /** The pads of the fingers hold something thin of the thing, or the palm lies on a face of it. */

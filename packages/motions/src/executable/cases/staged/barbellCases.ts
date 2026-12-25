@@ -128,7 +128,7 @@ function sumoDeadlift(): IStagedCase {
       ...TWICE.flatMap((n) => [
         seen.leans("hips", "neck", AXES.up, `set/top${n}`, { most: 15 }), seen.moved("hips", `set/bottom${n}`, `set/top${n}`, { least: limbs.leg(0.216) }, AXES.up),
         ...SIDES.flatMap((side) => [
-          seen.past(`${side}LowerLeg`, `${side}Hand`, side === "left" ? AXES.left : { x: -1, y: 0, z: 0 }, `set/bottom${n}`, { least: limbs.arm(0.035) }), seen.bent(`${side}LowerArm`, `set/bottom${n}`, -2, 20), seen.bent(`${side}LowerLeg`, `set/top${n}`, -2, 20),
+          seen.past(`${side}LowerLeg`, `${side}Hand`, AXES[side], `set/bottom${n}`, { least: limbs.arm(0.035) }), seen.bent(`${side}LowerArm`, `set/bottom${n}`, -2, 20), seen.bent(`${side}LowerLeg`, `set/top${n}`, -2, 20),
           seen.past(gripOf(side), onPart("ground", "top"), AXES.up, `set/bottom${n}`, { least: weight.DISC - 0.02, most: weight.DISC + 0.03 }),
         ]),
       ]),

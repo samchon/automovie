@@ -25,6 +25,7 @@ import { limbs } from "./limbs";
 import { propAct } from "./propAct";
 import { runWay } from "./runWay";
 import { standsUntil } from "./standsUntil";
+import { shifted } from "../../../internal/statement/shifted";
 
 /**
  * One runner comes up behind another one, who has begun to run, and passes something into the hand
@@ -84,7 +85,7 @@ function runner(person: "a" | "b", later: number): readonly IAutoMovieStagingSta
 
 /** A place behind the left hip of the runner ahead. */
 function behind(normal: Parameters<typeof bodyWish.turnTo>[0], along: Parameters<typeof bodyWish.turnTo>[1]): IAutoMovieFrameOffset {
-  return { type: "offset", from: onPart("b"), by: { position: { x: 0.24, y: 0.05, z: -0.33 }, rotation: bodyWish.turnTo(normal, along) } };
+  return shifted(onPart("b"), { x: 0.24, y: 0.05, z: -0.33 }, bodyWish.turnTo(normal, along));
 }
 
 /** Metres of a step at full speed, and seconds on the ground and in the air. */
@@ -111,5 +112,5 @@ const BATON: number = 0.02;
 const SOME = bounded(15);
 const MUCH = bounded(30);
 const ALONG: IAutoMovieDirections = { turnX: OPEN, turnY: SOME, turnZ: SOME };
-const ABOUT: IAutoMovieDirections = { turnX: MUCH, turnY: MUCH, turnZ: MUCH };
+const ABOUT: IAutoMovieDirections = propAct.within(30);
 const TOUCHES: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: MUCH, turnY: OPEN, turnZ: MUCH };

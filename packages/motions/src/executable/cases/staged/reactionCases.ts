@@ -1,7 +1,5 @@
 import type { AutoMovieBodySide, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
-import { ZERO } from "../../../internal/statement/ZERO";
-import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
@@ -31,6 +29,8 @@ import { promised } from "./promised";
 import { signCase } from "./signCase";
 import { standsStill } from "./standsStill";
 import { tumbleWay } from "./tumbleWay";
+import { ON_FACE } from "./ON_FACE";
+import { propAct } from "./propAct";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
@@ -89,7 +89,7 @@ function turnsHead(name: string, side: AutoMovieBodySide, hurts: boolean = false
   const sign: number = outOf(side);
   return signCase(name, "struckAside", { side, ...(hurts ? { face: BREATH_FACES.pain } : {}), also: [
     seen.turned("head", { type: "world" }, "gesture/begin", { least: -3, most: 3 }), seen.turned("head", { type: "world" }, "gesture/shown", { least: 24 * sign - 5, most: 24 * sign + 5 }), seen.turned("head", { type: "world" }, "gesture/end", { least: -3, most: 3 }),
-    seen.moved("crown", "gesture/begin", "gesture/shown", { least: limbs.leg(0.011) }, side === "left" ? AXES.left : AXES.right), seen.moved("hips", "gesture/begin", "gesture/shown", { most: limbs.leg(0.021) }),
+    seen.moved("crown", "gesture/begin", "gesture/shown", { least: limbs.leg(0.011) }, AXES[side]), seen.moved("hips", "gesture/begin", "gesture/shown", { most: limbs.leg(0.021) }),
   ] });
 }
 
@@ -141,7 +141,7 @@ function thrown(): IStagedCase {
         ],
         contacts: [
           ...SIDES.flatMap((side) => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: part === "Heel" ? "still" : "loaded", sets: null }))),
-          { a: onPart("b", "lowerBack"), b: onPart("a", "abdomen"), hold: { x: OPEN, y: ZERO, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN }, from: "loaded", to: "over", sets: "still" },
+          { a: onPart("b", "lowerBack"), b: onPart("a", "abdomen"), hold: { ...propAct.ANYHOW, ...ON_FACE }, from: "loaded", to: "over", sets: "still" },
           ...["seat", "lowerBack", "upperBack"].map(lain),
         ],
         balanced: [{ bodies: ["a"], from: "begin", to: "still" }],

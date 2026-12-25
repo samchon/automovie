@@ -18,6 +18,7 @@ import { bounded } from "../../../internal/statement/bounded";
 import { fingerBends } from "./fingerBends";
 import { goesHome } from "./goesHome";
 import { graspOf } from "./graspOf";
+import { ON_FACE } from "./ON_FACE";
 
 type IPlace = AutoMovieMotionReach.IThrough.IPlace;
 
@@ -292,7 +293,7 @@ export namespace propAct {
       ...(index === 0 || index === points.length - 1 ? { velocity: { x: 0, y: 0, z: 0 } } : {}),
     }));
     return AutoMovieMotionContact.slide({
-      id, location: here(), from, a: on, b: facing(end), hold: { ...nearly(tilt), x: OPEN, y: ZERO, z: OPEN },
+      id, location: here(), from, a: on, b: facing(end), hold: { ...nearly(tilt), ...ON_FACE },
       way: { points: [first!, second!, ...others], attitude, pace: { type: "keyed" } }, lasts: total, stance: UNSTATED, ...(arrives === undefined ? {} : { arrives }),
     });
   }

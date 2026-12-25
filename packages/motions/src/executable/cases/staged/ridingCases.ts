@@ -127,7 +127,6 @@ function mounted(): IStagedCase {
 /** Into the stirrup of a horse that stands, with one hand in the mane and one on the pommel, and down again on the same side. */
 function horsed(): readonly IStagedCase[] {
   const seat: IAutoMovieFrameReference = onPart("horse", "seat");
-  const stirrup = (side: AutoMovieBodySide): IAutoMovieMotionJoin => ({ a: onPart("horse", `${side}Stirrup`), b: onPart("a", `${side}ToePads`), hold: propAct.nearly(35) });
   const astride = {
     location: here(), body: "a", on: seat, side: "left", step: stirrup("left"), rests: stirrup("right"),
     holds: ([["left", "mane"], ["right", "pommel"]] as const).map(([side, on]) => faced(barGrip.join(side, { on: onPart("horse", on), radius: 0.015 }))),
@@ -161,7 +160,6 @@ function trotted(): IStagedCase {
     id, phase, hangs: true, limb: null,
     contacts: [{ a: facing(shifted(held(onPart("horse", id), STAGE_START), { x: 0, y: 0, z: (phase + 0.75) * stride })), b: onPart("horse", id), hold: HOOF, from: 0.5, to: 1, begin: { over: 0, clear: 0.05 }, end: { over: 0, clear: 0.05 } }],
   });
-  const side = (which: AutoMovieBodySide): IAutoMovieMotionJoin => ({ a: onPart("horse", `${which}Stirrup`), b: onPart("a", `${which}ToePads`), hold: propAct.nearly(35) });
   return companyCase("riding-horse-trot", {
     seconds, persons: [],
     things: (person) => [
@@ -178,7 +176,7 @@ function trotted(): IStagedCase {
         ...closes(),
         AutoMovieMotionPassage.ride({
           id: "rides", location: here(), from: STAGE_START, arrives: 0.4, lasts: null, balanced: [], pose: UNSTATED, carrier: null,
-          seats: [side("left"), side("right"), rein("left"), rein("right")],
+          seats: [stirrup("left"), stirrup("right"), rein("left"), rein("right")],
         }),
         ...SIDES.map((hand) => propAct.keeps(`${hand} hand bears a rein`, STAGE_START, propAct.comes(
           onPart("a", `${hand}Palm`), handAt(hand, { ...limbs.reach(0.12, -0.5, 0.55), fingers: { x: -0.3, y: 0, z: 1 }, palm: { x: -1, y: -0.3, z: -0.3 } }), 0.4, propAct.within(25),
@@ -350,3 +348,8 @@ const SLACK = bounded(0.08);
 const LEVEL: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: bounded(15), turnY: bounded(20), turnZ: bounded(15) };
 /** A hoof turns over its toe as the leg goes back. */
 const HOOF: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: bounded(35), turnY: bounded(10), turnZ: bounded(10) };
+
+/** The ball of a foot in its stirrup. */
+function stirrup(side: AutoMovieBodySide): IAutoMovieMotionJoin {
+  return { a: onPart("horse", `${side}Stirrup`), b: onPart("a", `${side}ToePads`), hold: propAct.nearly(35) };
+}

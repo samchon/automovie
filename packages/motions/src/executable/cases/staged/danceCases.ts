@@ -276,8 +276,8 @@ function celebration(pivot: AutoMovieBodySide): IStagedCase {
     also: [
       ...["apex0", "top0", "apex1", "top1"].flatMap((when) => SIDES.map((side) => seen.past(`${side}ToePads`, onPart("ground", "top"), AXES.up, `dances/${when}`, { least: limbs.leg(0.022) }))),
       seen.past("leftPalm", "crown", AXES.up, "dances/apex0", { least: 0 }), seen.moved(`${pivot}ToePads`, "dances/turns0", "dances/closes0", { most: limbs.leg(0.053) }),
-      ...SIDES.flatMap((side) => ["back0", "back1"].map((when) => seen.past(`${side}UpperArm`, `${otherOf(side)}UpperArm`, side === "left" ? AXES.right : AXES.left, `dances/${when}`, { least: limbs.leg(0.162) }))),
-      seen.past("sternum", "upperBack", pivot === "left" ? AXES.left : AXES.right, "dances/beat3", { least: limbs.leg(0.108) }), seen.past("sternum", "upperBack", AXES.ahead, "dances/closes1", { least: limbs.leg(0.108) }), ...closed(),
+      ...SIDES.flatMap((side) => ["back0", "back1"].map((when) => seen.past(`${side}UpperArm`, `${otherOf(side)}UpperArm`, AXES[otherOf(side)], `dances/${when}`, { least: limbs.leg(0.162) }))),
+      seen.past("sternum", "upperBack", AXES[pivot], "dances/beat3", { least: limbs.leg(0.108) }), seen.past("sternum", "upperBack", AXES.ahead, "dances/closes1", { least: limbs.leg(0.108) }), ...closed(),
     ],
   });
 }

@@ -12,7 +12,6 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeModel } from "../../../internal/test/staging/placeModel";
-import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { SIDES } from "../../../internal/whole-body/SIDES";
@@ -235,7 +234,7 @@ function carriesPlank(): IStagedCase {
       propAct.shapes("a grips", STAGE_START, "left", FINGERS.gripped, 0.2, null),
       propAct.brings("levels", STAGE_START, [comesTo(plank, worldAt(place), 0.3)], at("a goes/begin")),
       // It rides along with the hips of the one, level.
-      propAct.keeps("rides", at("levels/end"), { ...comesTo(plank, { type: "offset", from: onPart("a"), by: { position: { x: aside, y: 0, z: place.z }, rotation: turnedBy("y", 0) } }, 0.4), hold: { ...propAct.SQUARE, y: bounded(0.05) } }),
+      propAct.keeps("rides", at("levels/end"), { ...comesTo(plank, shifted(onPart("a"), { x: aside, z: place.z }), 0.4), hold: { ...propAct.SQUARE, y: bounded(0.05) } }),
     ],
   });
 }

@@ -101,7 +101,7 @@ function cuts(): IStagedCase {
       inHand.loose(AutoMovieArchetypeFork.create({ location: here(), id: "fork", blade: 0.045, bladeWidth: 0.025, gripDiameter: 0.0095 }, 1)),
     ],
     does: () => [
-      inHand.round("right", "knife", "grip", 0.00475), inHand.round("left", "fork", "grip", 0.00475, { turn: 180 }), propAct.shapes("right grips", STAGE_START, "right", FINGERS.gripped, 0.2, null), propAct.shapes("left grips", STAGE_START, "left", FINGERS.gripped, 0.2, null),
+      ...inHand.grips("right", "knife", "grip", 0.00475), ...inHand.grips("left", "fork", "grip", 0.00475, { turn: 180 }),
       propAct.keeps("fork comes", BEGIN, propAct.comes(tines, outAt({ x: 0.02, y: workBench.TOP + 0.01, z: 0.42 }, { x: 0, y: -0.8, z: 0.6 }, { x: 0, y: 0.6, z: 0.8 }), 0.8, nearly(10))),
       propAct.leads("cuts", BEGIN, blade, [[drawn(0.02, 0), 0.8], [drawn(0.01, 0.04), 0.8]], within(20)),
       seen.moved(tines, "cuts/arrival0", "cuts/arrival1", { most: 0.005 }),
@@ -120,7 +120,7 @@ function scoops(): IStagedCase {
     seconds: 2.7, tables: [workBench()], boxes: [placeBox({ id: "crumb", half: { x: half, y: half, z: half }, mass: 0.005, at: workBench.place(crumb.x, crumb.z, half) })],
     things: () => [inHand.loose(AutoMovieArchetypeSpoon.create({ location: here(), id: "spoon", length: 0.15, bowl: 0.04, gripDiameter: 0.0095, mass: 0.04 }))],
     does: () => [
-      inHand.round("right", "spoon", "grip", 0.00475), propAct.shapes("grips", STAGE_START, "right", FINGERS.gripped, 0.2, null), thingStays("crumb", at("scoops/arrival1")),
+      ...inHand.grips("right", "spoon", "grip", 0.00475), thingStays("crumb", at("scoops/arrival1")),
       propAct.leads("scoops", BEGIN, bowl, [[place(0.012, -0.03, 12), 0.8], [place(0.008, 0, 12), 0.5], [place(0.09, 0, 0), 0.4]], within(8)),
       propAct.joins("crumb rides", at("scoops/arrival1"), { a: facing(onPart("crumb", "bottom")), b: outAt({ x: 0, y: 0.13, z: 0 }, AXES.ahead, AXES.up, onPart("spoon")) }, null),
       seen.moved(onPart("crumb"), "scoops/arrival1", "scoops/arrival2", { least: 0.07 }, AXES.up),
@@ -183,7 +183,7 @@ function turnsFastener(name: string, degrees: number, seconds: number, throws: 1
       inHand.loose(AutoMovieArchetypeWheelService.createWrench({ location: here(), id: "wrench", mass: 0.9 })),
     ],
     does: () => [
-      inHand.round("right", "wrench", "grip", REFERENCE.barRadius), propAct.shapes("grips", STAGE_START, "right", FINGERS.gripped, 0.2, null),
+      ...inHand.grips("right", "wrench", "grip", REFERENCE.barRadius),
       jointKept("nut", "turn", 0, { until: at("turns/contact") }), propAct.leads("nears", BEGIN, socket, [[over(clear, -half), 0.7]], within(5)), turns("turns", "nears/arrival0", -half, degrees), turnedTo("turns/value0", degrees),
       ...(throws === 1
         ? [propAct.leads("leaves", at("turns/end"), socket, [[over(clear, half - degrees), 0.3]], within(5)), jointKept("nut", "turn", degrees, { from: at("turns/end") })]

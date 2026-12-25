@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeHat, AutoMovieArchetypeUmbrella } from "@automovie/archetypes";
+import { AutoMovieArchetypeUmbrella } from "@automovie/archetypes";
 import type { IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
@@ -8,7 +8,6 @@ import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
-import { turnedBy } from "../../../internal/statement/turnedBy";
 import { AutoMovieMotionYield } from "../../../primitives/outside/AutoMovieMotionYield";
 import { AXES } from "./AXES";
 import { FACES } from "../../../internal/expression/FACES";
@@ -33,6 +32,7 @@ import { pulsed } from "./pulsed";
 import { setCase } from "./setCase";
 import { still } from "../../../internal/expression/still";
 import { tilted } from "../../../internal/whole-body/tilted";
+import { wornOn } from "./wornOn";
 
 /**
  * People in the rain with an umbrella, in the cold, in the heat and in the wind.
@@ -56,7 +56,7 @@ function umbrella(open: boolean): () => readonly IPlacedModel[] {
 
 /** The right hand holds the umbrella all the time. */
 function held(): readonly IAutoMovieStagingGroup[] {
-  return [inHand.round("right", "umbrella", "grip", 0.016), propAct.shapes("closed", STAGE_START, "right", FINGERS.gripped, 0.2, null)];
+  return inHand.grips("right", "umbrella", "grip", 0.016);
 }
 
 function palm(place: handAt.IPlace, arrives: number) {
@@ -251,10 +251,9 @@ function goesInWind(): IStagedCase {
   const seconds: number = goesAlong.lasts(walk) + 0.5;
   return companyCase("weather-wind-walk", {
     seconds, persons: [{ id: "a", moves: true }],
-    things: () => [inHand.loose(AutoMovieArchetypeHat.create({ location: here(), id: "hat", style: "brimHat", width: 0.32, height: 0.11, depth: 0.176, thickness: 0.003, mass: 0.14 }, 1))],
+    things: () => [inHand.placed(wornOn.brimHat())],
     does: () => [
-      // The place that rests on the head runs ahead along its own first axis.
-      inHand.holds("hat", { a: shifted(onPart("hat", "wear"), undefined, turnedBy("y", 90)), b: facing(onPart("a", "crown")) }),
+      wornOn.wears("hat", wornOn.crown()),
       goesAlong({ id: "walk", from: STAGE_START, ...walk }), gust(2.4, "abduction", 8),
       propAct.shapes("spreads", STAGE_START, "right", FINGERS.cupped, 0.6, null),
       propAct.keeps("keeps the hat", STAGE_START, propAct.comes(onPart("a", "rightPalm"), facing(onPart("hat", "crownTop")), 0.7, propAct.nearly(20))),

@@ -1,7 +1,6 @@
 import { AutoMovieArchetypePullUpBar, AutoMovieArchetypeTree, AutoMovieArchetypeWall } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieFrameReference } from "@automovie/interface";
 
-import { OPEN } from "../../../internal/statement/OPEN";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
@@ -30,6 +29,7 @@ import { setCase } from "./setCase";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { tumbleWay } from "./tumbleWay";
 import { HANGING } from "../../../internal/whole-body/HANGING";
+import { ON_FACE } from "./ON_FACE";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 type ISpan = Pick<IContact, "from" | "to" | "sets">;
@@ -222,7 +222,7 @@ function slidesOff(): IStagedCase {
       { hips: { y: -0.02, z: inset + 0.14 }, chest: { z: inset + 0.3 }, arms: HANGING, hands: FREE, name: "lands", arrives: 0.3 }, { ...upright, name: "stood", arrives: 0.7 }, { ...upright, name: "kept", arrives: 0.3 },
     ],
     contacts: [
-      { a: top, b: onPart("a", "seat"), hold: { ...tilted(50), x: OPEN, y: ZERO, z: OPEN }, from: "begin", to: "lands", sets: null }, ...SIDES.map((side) => tumbleWay.palm(side, { x: 0.27 * outOf(side), z: -0.1 }, { from: "braced", to: "lands", sets: "still" }, 0, top)),
+      { a: top, b: onPart("a", "seat"), hold: { ...tilted(50), ...ON_FACE }, from: "begin", to: "lands", sets: null }, ...SIDES.map((side) => tumbleWay.palm(side, { x: 0.27 * outOf(side), z: -0.1 }, { from: "braced", to: "lands", sets: "still" }, 0, top)),
       ...SIDES.map((side) => tumbleWay.sole(side, { x: 0.1 * outOf(side), z: feet }, 0, { from: "lands", to: null, sets: "slides" })),
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "braced" }, { bodies: ["a"], from: "stood", to: null }],

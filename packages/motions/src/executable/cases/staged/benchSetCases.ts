@@ -1,7 +1,6 @@
 import { AutoMovieArchetypeBench } from "@automovie/archetypes";
 import type { AutoMovieBodySide } from "@automovie/interface";
 
-import { OPEN } from "../../../internal/statement/OPEN";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { at } from "../../../internal/statement/at";
 import { shifted } from "../../../internal/statement/shifted";
@@ -17,7 +16,6 @@ import type { sized } from "../../../internal/whole-body/sized";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
-import { outOf } from "../../../internal/whole-body/outOf";
 import { FEET } from "../../../internal/whole-body/FEET";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
@@ -33,6 +31,7 @@ import { tilted } from "../../../internal/whole-body/tilted";
 import { weightHeld as weight } from "./weightHeld";
 import { HANGING } from "../../../internal/whole-body/HANGING";
 import { withJoints } from "./withJoints";
+import { ON_FACE } from "./ON_FACE";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 type IPosition = setCase.IPosition;
@@ -105,7 +104,7 @@ function dumbbellPress(incline: number): IStagedCase {
   const low: handAt.IPlace = { out: limbs.metre(0.44), up: limbs.metre(0.12 + 0.2 * sin), ahead: limbs.metre(0.2 * cos), fingers: upright, palm: toFeet };
   return pairSet(`bench-set-dumbbell-press-${incline}`, incline, top, low, (n) => SIDES.flatMap((side) => [
     seen.leans(`${side}UpperArm`, `${side}Hand`, AXES.up, `set/top${n}`, { most: 22 }), seen.bent(`${side}LowerArm`, `set/top${n}`, -2, 25), ...[`set/top${n}`, `set/bottom${n}`].map((when) => seen.leans(`${side}LowerArm`, `${side}Hand`, AXES.up, when, { most: 25 })),
-    seen.past(`${side}Palm`, "sternum", { x: outOf(side), y: 0, z: 0 }, `set/bottom${n}`, { least: limbs.metre(0.12) }), seen.moved(`${side}Palm`, `set/bottom${n}`, `set/top${n}`, { least: limbs.metre(0.3) }, AXES.up),
+    seen.past(`${side}Palm`, "sternum", AXES[side], `set/bottom${n}`, { least: limbs.metre(0.12) }), seen.moved(`${side}Palm`, `set/bottom${n}`, `set/top${n}`, { least: limbs.metre(0.3) }, AXES.up),
   ]));
 }
 
@@ -137,7 +136,7 @@ function supportedRow(side: AutoMovieBodySide): IStagedCase {
       floorWay.palm(other, { x: -0.02, z: 0.17 }, { from: "props", to: null, sets: "still" }, onPart("bench", "top")),
       { a: shifted(onPart("bench", "top"), { x: 0.1 * o, z: -0.38 }), b: onPart("a", `${other}Knee`), hold: { ...tilted(40), x: ZERO, y: ZERO, z: ZERO }, from: "ready", to: null, sets: null },
       // The lower leg lies along the pad behind the knee.
-      { a: onPart("bench", "top"), b: onPart("a", `${other}Shin`), hold: { ...tilted(40), x: OPEN, y: ZERO, z: OPEN }, from: "ready", to: null, sets: null },
+      { a: onPart("bench", "top"), b: onPart("a", `${other}Shin`), hold: { ...tilted(40), ...ON_FACE }, from: "ready", to: null, sets: null },
     ],
     balanced: [{ bodies: ["a", side], from: "begin", to: "props" }], fingers: FINGERS.eased,
     beside: () => [

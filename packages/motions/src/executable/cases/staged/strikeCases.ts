@@ -14,6 +14,7 @@ import { fightAct } from "./fightAct";
 import { fightWay } from "./fightWay";
 import { jumpWay } from "./jumpWay";
 import { limbs } from "./limbs";
+import { worldAt } from "../../../internal/test/staging/worldAt";
 
 /**
  * Blows with fists, elbows, the head, knees and feet at a partner who stands ahead and faces back.
@@ -181,7 +182,7 @@ function kneeInTheAir(): IStagedCase {
       const { back, along, drives, faces, push } = BLOWS.rearKnee;
       return [
         fightWay({ lead: "left", kicks: "right", drives, faces, push }), ...fightAct.guards({ arrives: at("goes/guard") }),
-        ...fightAct.blows({ from: at("goes/bears"), end: onPart("a", "rightKnee"), on: { type: "offset", from: { type: "world" }, by: { position: v(0, 1.05, 0.85), rotation: { x: 0, y: 0, z: 0, w: 1 } } }, struck: { bodies: ["ground"] }, back, along, speed: 5, preparation: at("goes/winds"), delivery: at("goes/drives") }),
+        ...fightAct.blows({ from: at("goes/bears"), end: onPart("a", "rightKnee"), on: worldAt(v(0, 1.05, 0.85)), struck: { bodies: ["ground"] }, back, along, speed: 5, preparation: at("goes/winds"), delivery: at("goes/drives") }),
         liftedAt("right", "blow/contact"), seen.past("rightKnee", "hips", AXES.up, "blow/contact", { least: 0 }),
       ];
     },

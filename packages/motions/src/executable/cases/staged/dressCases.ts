@@ -29,6 +29,7 @@ import { outAt } from "./outAt";
 import { propAct } from "./propAct";
 import { workBench } from "./workBench";
 import { wornOn } from "./wornOn";
+import { otherOf } from "../../../internal/whole-body/otherOf";
 
 /**
  * A hat, glasses, a helmet and a mask that somebody puts on, and a hat, a medal, a ring and cuffs
@@ -177,7 +178,7 @@ function medal(): IStagedCase {
   const thing = () => inHand.loose(AutoMovieArchetypeNecklace.create({ location: here(), kind: "ribbon", id: "medal", length, breadth }, 1));
   // The disc looks away from who wears it, so the left side of the loop is in the right hand.
   const pinched = (side: AutoMovieBodySide): gripOf.IHand =>
-    ({ side, on: onPart("medal"), at: { x: side === "right" ? breadth / 2 : -breadth / 2, y: 0, z: middle }, out: side === "right" ? AXES.left : AXES.right, fingers: AXES.back });
+    ({ side, on: onPart("medal"), at: { x: side === "right" ? breadth / 2 : -breadth / 2, y: 0, z: middle }, out: AXES[otherOf(side)], fingers: AXES.back });
   const { on: _, ...right } = pinched("right");
   const bows = (of: string, value: number): IAutoMovieMotionBend => ({ coordinate: { body: "b", of, axis: "flexion" }, value });
   const neck: IAutoMovieFrameOffset = shifted(onPart("b", "neck"), limbs.arms({ y: 0.03, z: -0.12 }), turnedBy("x", 60));

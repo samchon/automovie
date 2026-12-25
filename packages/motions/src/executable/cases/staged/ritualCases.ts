@@ -51,6 +51,7 @@ import { still } from "../../../internal/expression/still";
 import { tableAt } from "./tableAt";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { HANGING } from "../../../internal/whole-body/HANGING";
+import { ON_FACE } from "./ON_FACE";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 type IPose = Omit<setCase.IPosition, "name" | "arrives">;
@@ -90,7 +91,7 @@ function crossed(name: string, positions: readonly setCase.IPosition[], also: re
     contacts: [
       ...down.contacts, down.on("seat", null), ...SIDES.flatMap((side) => FOOT_PARTS.map((part) => down.on(`${side}${part}`, "seated"))).filter(({ from, to }) => from !== to),
       // The outer edge of each foot lies on the ground.
-      ...SIDES.map((side): IContact => ({ a: onPart("ground", "top"), b: onPart("a", `${side}Heel`), hold: { x: OPEN, y: ZERO, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN }, from: "crossed", to: null, sets: "seated" })), ...contacts,
+      ...SIDES.map((side): IContact => ({ a: onPart("ground", "top"), b: onPart("a", `${side}Heel`), hold: { ...propAct.ANYHOW, ...ON_FACE }, from: "crossed", to: null, sets: "seated" })), ...contacts,
     ],
     balanced: down.balanced, also,
   });
@@ -195,7 +196,7 @@ function folds(kind: "childs-pose" | "prostration-mat"): IStagedCase {
   const FLOOR: IAutoMovieFrameReference = mat ? onPart("mat", "top") : onPart("ground", "top");
   const pose = (y: number, z: number, chest: { readonly y: number; readonly z: number }) => ({ root: setCase.hipsAt(limbs.legs({ y, z })), named: [floorWay.raised("chest", limbs.legs(chest))] });
   const [propped, folded] = mat ? [pose(-0.55, -0.55, { y: 0.6, z: -0.3 }), pose(-0.66, -0.75, { y: 0.37, z: -0.42 })] : [pose(-0.55, -0.57, { y: 0.57, z: -0.3 }), pose(-0.73, -0.84, { y: 0.34, z: -0.51 })];
-  const palm = (side: AutoMovieBodySide): IContact => ({ ...floorWay.palm(side, limbs.legs({ x: 0.2, z: mat ? 0.13 : 0.2 }), { from: "palms", to: "propped", sets: "begin" }, onPart("ground", "top")), ...(mat ? { a: shifted(FLOOR, undefined), hold: { x: OPEN, y: ZERO, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN } } : {}) });
+  const palm = (side: AutoMovieBodySide): IContact => ({ ...floorWay.palm(side, limbs.legs({ x: 0.2, z: mat ? 0.13 : 0.2 }), { from: "palms", to: "propped", sets: "begin" }, onPart("ground", "top")), ...(mat ? { a: FLOOR, hold: { ...propAct.ANYHOW, ...ON_FACE } } : {}) });
   const does = (from: IAutoMovieInstantReference): readonly IAutoMovieStagingStatement[] => [
     AutoMovieMotionPassage.course({
       id: "folds", location: here(), from, balanced: [],
@@ -203,7 +204,7 @@ function folds(kind: "childs-pose" | "prostration-mat"): IStagedCase {
       contacts: [
         ...SIDES.map(palm),
         // Wherever the brow comes down. On a mat, in its place there.
-        { a: mat ? onPart("mat", "foreheadZone") : FLOOR, b: onPart("a", "forehead"), hold: mat ? { x: SOME, y: ZERO, z: SOME, turnX: OPEN, turnY: OPEN, turnZ: OPEN } : { x: OPEN, y: ZERO, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN }, from: "posed", to: "kept", sets: "palms" },
+        { a: mat ? onPart("mat", "foreheadZone") : FLOOR, b: onPart("a", "forehead"), hold: mat ? { x: SOME, y: ZERO, z: SOME, turnX: OPEN, turnY: OPEN, turnZ: OPEN } : { ...propAct.ANYHOW, ...ON_FACE }, from: "posed", to: "kept", sets: "palms" },
       ],
     }),
     ...SIDES.map((side) => propAct.shapes(`${side} spreads`, from, side, FINGERS.flat, 0.8, at("folds/propped"))),
@@ -245,16 +246,19 @@ function bows(): readonly IStagedCase[] {
     bow("respectful30", 30, 0.055, [0.7, 0.6, 0.9], {
       hands: { left: { fingers: FINGERS.eased, at: { out: 0, up: limbs.arm(-0.56), ahead: limbs.arm(0.28), fingers: { x: -0.5, y: -0.85, z: 0 }, palm: AXES.back } }, right: { fingers: FINGERS.eased } }, meets: [["rightPalm", facing(onPart("a", "leftHandBack")), tilted(30)]],
     }),
-    bow("deep45", 45, 0.093, [0.9, 1, 1.2], joinedPalms(FINGERS.flat, { out: 0, up: limbs.arm(0.14), ahead: limbs.arm(0.35), fingers: AXES.up, palm: { x: -1, y: 0, z: 0 } })),
+    bow("deep45", 45, 0.093, [0.9, 1, 1.2], joinedPalms(FINGERS.flat, BEFORE_CHEST)),
   ];
 }
+
+/** The right palm before the breast bone, where the left one joins it. */
+const BEFORE_CHEST: handAt.IPlace = { out: 0, up: limbs.arm(0.14), ahead: limbs.arm(0.35), fingers: AXES.up, palm: { x: -1, y: 0, z: 0 } };
 
 /** On both knees the palms join before the breast, or the hands clasp at the chin, and the head bows. */
 function prayer(hands: "sternum" | "claspedChin"): IStagedCase {
   const [joins, holds, parts] = [1, 2, 0.9];
   const clasps: boolean = hands === "claspedChin";
   const fingers = clasps ? FINGERS.clasped : FINGERS.flat;
-  const place: handAt.IPlace = clasps ? { from: "head", out: 0, up: limbs.arm(-0.17), ahead: limbs.arm(0.26), fingers: { x: 0, y: 0.9, z: 0.4 }, palm: { x: -1, y: 0, z: 0 } } : { out: 0, up: limbs.arm(0.14), ahead: limbs.arm(0.35), fingers: AXES.up, palm: { x: -1, y: 0, z: 0 } };
+  const place: handAt.IPlace = clasps ? { from: "head", out: 0, up: limbs.arm(-0.17), ahead: limbs.arm(0.26), fingers: { x: 0, y: 0.9, z: 0.4 }, palm: { x: -1, y: 0, z: 0 } } : BEFORE_CHEST;
   const does: goesOn.IMore["does"] = (from) => [
     propAct.brings("joins", from, [comesTo(onPart("a", "leftPalm"), handAt("left", place), joins), propAct.comes(onPart("a", "rightPalm"), facing(onPart("a", "leftPalm")), joins, tilted(15))], holds),
     ...SIDES.flatMap((side) => [

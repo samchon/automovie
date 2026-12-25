@@ -26,6 +26,7 @@ import { knucklesOf } from "./knucklesOf";
 import { promised } from "./promised";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { upright } from "./upright";
+import { propAct } from "./propAct";
 
 /**
  * Hands, fists and glasses of two, four or six persons that meet at one moment and part again.
@@ -107,7 +108,7 @@ function toast(name: string, other: AutoMovieBodySide): IStagedCase {
     does: () => [
       ...glasses.map(holds),
       AutoMovieMotionTouch.highFive({
-        id: "meets", location: here(), from: at(STAGE_START.id, 0.3), meets: [{ a: rim("a"), b: rim("b"), hold: TOUCHING }], arrives: 0.4, dwell: 0.2, stance: UNSTATED,
+        id: "meets", location: here(), from: at(STAGE_START.id, 0.3), meets: [{ a: rim("a"), b: rim("b"), hold: propAct.ANYHOW }], arrives: 0.4, dwell: 0.2, stance: UNSTATED,
         offers: glasses.map(([person]) => ({ end: onPart(`glass ${person}`), target: worldAt({ x: 0, y: 1, z: APART / 2 }), hold: UPRIGHT, stance: UNSTATED })),
         returns: glasses.map(([person, side]) => goesHome({ person, side, arrives: 0.4 })),
       }),
@@ -128,9 +129,6 @@ const APART: number = 0.6;
 
 /** Metres up a wine glass to the middle of its bowl. */
 const GRIPPED: number = 0.13;
-
-/** One place, however both are turned. */
-const TOUCHING: IAutoMovieDirections = { turnX: OPEN, turnY: OPEN, turnZ: OPEN };
 
 /** The glass stands at a height. The other glass says where. */
 const UPRIGHT: IAutoMovieDirections = { ...tilted(15), x: OPEN, z: OPEN };

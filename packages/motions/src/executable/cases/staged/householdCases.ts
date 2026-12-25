@@ -105,7 +105,7 @@ function chops(): IStagedCase {
   return companyCase("household-chop-on-board", {
     seconds: 3.2, tables: [workBench()], things: () => [loose(AutoMovieArchetypeTableKnife.create({ location: here(), id: "knife", model: "eichenlaub", gripDiameter: 0.0095 }, 1))],
     does: () => [
-      inHand.round("right", "knife", "grip", 0.00475), propAct.shapes("grips", STAGE_START, "right", FINGERS.gripped, 0.2, null),
+      ...inHand.grips("right", "knife", "grip", 0.00475),
       propAct.leads("chops", BEGIN, edge, [[place(0, height), 0.6], down(0), raised(1), down(1), raised(2), down(2), raised(2)], nearly(4)),
     ],
   });
@@ -182,7 +182,7 @@ function eats(): IStagedCase {
       loose(AutoMovieArchetypeFood.create({ location: here(), id: "drumstick", kind: "drumstick", length: 0.12, diameter: 0.045 }, 1)), lying(AutoMovieArchetypeCleaning.create({ location: here(), id: "napkin", kind: "cloth", width: 0.16, length: 0.16 }, 1), { at: workBench.place(0.24, 0.46) }),
     ],
     does: () => [
-      inHand.round("right", "drumstick", "grip", 0.008), propAct.shapes("grips", STAGE_START, "right", FINGERS.gripped, 0.2, null),
+      ...inHand.grips("right", "drumstick", "grip", 0.008),
       propAct.leads("eats", BEGIN, bite, [[before(0.05, 0.01), 0.9], [before(0.004, 0), 0.4], [before(0.004, 0), 0.5], [before(0.16, 0.24), 0.7]], nearly(20)),
       playRows("bites", 0.8, [[0, shut], [0.4, open], [0.4, open], [0.5, { ...open, jawOpen: 0.05 }], [0.4, shut]]),
       playRows("chews", 2.9, [[0, still(chewed)], ...Array.from({ length: 3 }).flatMap((): readonly playRows.IRow[] => [[0.25, { ...still(chewed), jawOpen: 0.16 }], [0.3, chewed]]), [0.3, still(chewed)]]),

@@ -69,18 +69,17 @@ interface IStroke {
 }
 
 const [FACE, GRIP] = [onPart("racket", "face"), onPart("racket", "grip")];
-const sideward = (side: AutoMovieBodySide): IAutoMovieVector3 => v(outOf(side), 0, 0);
 
 /** The racket drops behind the back, meets the ball over the head and ends low across the body. */
 const overhead: IStroke["shows"] = (side) => [
   seen.past(FACE, GRIP, AXES.up, "hit/turn", { most: -0.2 }), seen.past(GRIP, "crown", AXES.up, "hit/contact", { least: limbs.metre(0.05) }), seen.past(FACE, GRIP, AXES.up, "hit/contact", { least: 0.3 }),
-  seen.past("sternum", GRIP, sideward(side), "hit/finish", { least: limbs.metre(0.05) }), seen.past("sternum", GRIP, AXES.up, "hit/finish", { least: limbs.metre(0.05) }),
+  seen.past("sternum", GRIP, AXES[side], "hit/finish", { least: limbs.metre(0.05) }), seen.past("sternum", GRIP, AXES.up, "hit/finish", { least: limbs.metre(0.05) }),
 ];
 
 /** The ball is met beside the body and before it, and the racket comes up across the body. */
 const beside: IStroke["shows"] = (side) => [
-  seen.past(FACE, `${side}UpperLeg`, sideward(side), "hit/contact", { least: limbs.metre(0.3) }), seen.past(FACE, `${side}UpperLeg`, AXES.ahead, "hit/contact", { least: limbs.metre(0.1) }), seen.past(FACE, "sternum", AXES.up, "hit/contact", { most: 0 }),
-  seen.moved(FACE, "hit/contact", "hit/finish", { least: limbs.metre(0.3) }, AXES.up), seen.past("sternum", GRIP, sideward(side), "hit/finish", { least: limbs.metre(-0.1) }),
+  seen.past(FACE, `${side}UpperLeg`, AXES[side], "hit/contact", { least: limbs.metre(0.3) }), seen.past(FACE, `${side}UpperLeg`, AXES.ahead, "hit/contact", { least: limbs.metre(0.1) }), seen.past(FACE, "sternum", AXES.up, "hit/contact", { most: 0 }),
+  seen.moved(FACE, "hit/contact", "hit/finish", { least: limbs.metre(0.3) }, AXES.up), seen.past("sternum", GRIP, AXES[side], "hit/finish", { least: limbs.metre(-0.1) }),
 ];
 
 /** One foot stands ahead of the other one as the ball is met. */
@@ -109,7 +108,7 @@ const STROKES = {
     racket: "tennis", meets: v(0.6, 1.05, 0.62), toward: v(0, 0.12, 1), speed: 11, back: v(0.4, 1.12, -0.4), through: v(-0.7, 1.4, 0.65), backhand: true,
     faces: [v(-0.6, 0.2, -0.7), v(0, 0, -1), v(0.3, 0, -1)], heads: [v(0.3, 0.2, -0.93), v(1, -0.1, 0.2), v(-0.9, 0.35, 0.2)], chest: [70, 40, 0], step: { own: true, z: 0.35, sinks: 0.07 }, delivery: 0.26,
     shows: together((side) => [
-      seen.past("sternum", FACE, sideward(side), "hit/contact", { least: limbs.metre(0.3) }), seen.past(FACE, "sternum", AXES.ahead, "hit/contact", { least: limbs.metre(0.2) }), seen.past(FACE, "sternum", sideward(side), "hit/finish", { least: limbs.metre(0.2) }),
+      seen.past("sternum", FACE, AXES[side], "hit/contact", { least: limbs.metre(0.3) }), seen.past(FACE, "sternum", AXES.ahead, "hit/contact", { least: limbs.metre(0.2) }), seen.past(FACE, "sternum", AXES[side], "hit/finish", { least: limbs.metre(0.2) }),
       // The back of the hand leads.
       seen.past(`${side}Hand`, `${side}Palm`, AXES.ahead, "hit/contact", { least: limbs.arm(0.009) }),
     ], stepped(true, 0.2)),
@@ -154,7 +153,7 @@ const STROKES = {
 function stroke(name: string, stated: IStroke, side: AutoMovieBodySide): IStagedCase {
   const { racket, speed, step, delivery, serves = false, backhand = false, shows } = stated;
   const mirrored = ({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 => v(-x * outOf(side), y, z);
-  const degrees = (value: number): number => (-value * outOf(side));
+  const degrees = (value: number): number => -value * outOf(side);
   const other: AutoMovieBodySide = otherOf(side);
   const [meets, toward] = [mirrored(stated.meets), AutoMovieGeometryVector3.normalize(mirrored(stated.toward))];
   const [kind, size] = [RACKETS[racket].ball, RACKETS[racket].thickness];

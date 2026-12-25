@@ -94,7 +94,7 @@ function seatedRow(): IStagedCase {
       ...both((side) => [
         ...LOWS.map((when) => seen.bent(`${side}LowerArm`, when, -5, 40)),
         ...TOPS.flatMap((when) => [
-          seen.past(gripOf(side), "abdomen", AXES.ahead, when, { least: limbs.metre(-0.02), most: limbs.metre(0.15) }), seen.past(`${side}LowerArm`, `${side}UpperArm`, AXES.ahead, when, { most: limbs.metre(-0.08) }), seen.past(`${side}LowerArm`, `${side}UpperArm`, outward(side), when, { least: limbs.metre(-0.1), most: limbs.metre(0.15) }),
+          seen.past(gripOf(side), "abdomen", AXES.ahead, when, { least: limbs.metre(-0.02), most: limbs.metre(0.15) }), seen.past(`${side}LowerArm`, `${side}UpperArm`, AXES.ahead, when, { most: limbs.metre(-0.08) }), seen.past(`${side}LowerArm`, `${side}UpperArm`, AXES[side], when, { least: limbs.metre(-0.1), most: limbs.metre(0.15) }),
         ]),
       ]),
     ],
@@ -133,7 +133,7 @@ function facePull(): IStagedCase {
       ...both((side) => [
         ...LOWS.map((when) => seen.bent(`${side}LowerArm`, when, -5, 40)), ...[...LOWS, ...TOPS].map((when) => seen.bent(`${side}LowerLeg`, when, 5, 25)),
         ...TOPS.flatMap((when) => [
-          seen.past(gripOf(side), "chin", AXES.ahead, when, { least: 0, most: limbs.metre(0.15) }), seen.past(`${side}LowerArm`, `${side}UpperArm`, AXES.up, when, { least: limbs.metre(-0.1), most: limbs.metre(0.1) }), seen.past(`${side}LowerArm`, `${side}UpperArm`, outward(side), when, { least: limbs.metre(0.12) }),
+          seen.past(gripOf(side), "chin", AXES.ahead, when, { least: 0, most: limbs.metre(0.15) }), seen.past(`${side}LowerArm`, `${side}UpperArm`, AXES.up, when, { least: limbs.metre(-0.1), most: limbs.metre(0.1) }), seen.past(`${side}LowerArm`, `${side}UpperArm`, AXES[side], when, { least: limbs.metre(0.12) }),
         ]),
       ]),
     ],
@@ -338,10 +338,6 @@ function placed(declaration: IAutoMovieModelDeclaration, ahead: number, facing: 
 
 function both<T>(of: (side: AutoMovieBodySide) => readonly T[]): readonly T[] {
   return SIDES.flatMap(of);
-}
-
-function outward(side: AutoMovieBodySide) {
-  return { x: outOf(side), y: 0, z: 0 };
 }
 
 function radians(degrees: number): number {

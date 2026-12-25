@@ -16,6 +16,7 @@ import { companyCase } from "./companyCase";
 import { fightAct } from "./fightAct";
 import { limbs } from "./limbs";
 import { tilted } from "../../../internal/whole-body/tilted";
+import { shifted } from "../../../internal/statement/shifted";
 
 type ITurn = AutoMovieMotionStriking.IExchange.ITurn;
 type IAnswer = ITurn["answers"][number];
@@ -64,7 +65,7 @@ function slips(): IAnswer {
   const stood: IAutoMovieFrameReference = held(head, STAGE_START);
   return {
     reads: 0.12, goes: null, arrives: 0.2, lasts: 0.1, stance: UNSTATED,
-    answers: [{ end: head, target: { type: "offset", from: stood, by: { position: { x: 0.2, y: -0.06, z: 0.06 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } }, stance: UNSTATED }], returns: [{ end: head, target: stood, arrives: 0.3, stance: UNSTATED }],
+    answers: [{ end: head, target: shifted(stood, { x: 0.2, y: -0.06, z: 0.06 }), stance: UNSTATED }], returns: [{ end: head, target: stood, arrives: 0.3, stance: UNSTATED }],
   };
 }
 
@@ -72,7 +73,7 @@ function slips(): IAnswer {
 function parries(): IAnswer {
   return {
     reads: 0.1, goes: null, arrives: 0.2, lasts: 0.1, stance: UNSTATED, returns: [fightAct.raised("left", { person: "b" })],
-    answers: [{ end: onPart("b", "leftPalm"), hold: tilted(35), stance: UNSTATED, target: { type: "offset", from: onPart("b", "chest"), by: { position: { x: -0.02, y: 0.3, z: 0.34 }, rotation: bodyWish.turnTo({ x: -0.3, y: 0, z: 1 }, { x: 0, y: 1, z: 0 }) } } }],
+    answers: [{ end: onPart("b", "leftPalm"), hold: tilted(35), stance: UNSTATED, target: shifted(onPart("b", "chest"), { x: -0.02, y: 0.3, z: 0.34 }, bodyWish.turnTo({ x: -0.3, y: 0, z: 1 }, AXES.up)) }],
   };
 }
 

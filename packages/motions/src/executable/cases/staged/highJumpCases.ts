@@ -1,9 +1,7 @@
 import { AutoMovieArchetypeHighJump, AutoMovieArchetypeLandingMat } from "@automovie/archetypes";
 import type { IAutoMovieDirections, IAutoMovieStagingStatement } from "@automovie/interface";
 
-import { ZERO } from "../../../internal/statement/ZERO";
 import { valuesOf } from "../../../internal/expression/valuesOf";
-import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
@@ -24,6 +22,8 @@ import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { runWay } from "./runWay";
 import { tumbleWay } from "./tumbleWay";
+import { ON_FACE } from "./ON_FACE";
+import { propAct } from "./propAct";
 
 /**
  * High jumps over a bar at a stated height: a run that curves along the bar, one foot that pushes
@@ -153,4 +153,4 @@ function bent(seconds: number, trunk: playRows.IShown, legs: playRows.IShown): A
 const FOAM = { area: 0.1, readings: [{ load: 175, depth: 0.12 }, { load: 400, depth: 0.25 }], greatest: 0.5, source: "Chosen, not measured." } as const;
 
 /** What lies on the mat stays at its height and may slide and roll. */
-const LIES: IAutoMovieDirections = { x: OPEN, y: ZERO, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN };
+const LIES: IAutoMovieDirections = { ...propAct.ANYHOW, ...ON_FACE };

@@ -23,6 +23,7 @@ import { setCase } from "./setCase";
 import { stanceWay } from "./stanceWay";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { tumbleWay } from "./tumbleWay";
+import { ON_FACE } from "./ON_FACE";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
@@ -112,7 +113,7 @@ function back(): IStagedCase.IStage["statements"] {
 
 /** A region lies on the mattress. The seat slides over it, and the others stay where they came down. */
 function on(part: string, act: string, span: Pick<IContact, "from" | "to" | "sets">): IContact {
-  const place: IAutoMovieDirections = part === "seat" ? { x: OPEN, y: ZERO, z: OPEN, turnX: OPEN } : { x: { type: "kept", at: at(`${act}/${span.from}`) }, y: ZERO, z: { type: "kept", at: at(`${act}/${span.from}`) } };
+  const place: IAutoMovieDirections = part === "seat" ? { ...ON_FACE, turnX: OPEN } : { x: { type: "kept", at: at(`${act}/${span.from}`) }, y: ZERO, z: { type: "kept", at: at(`${act}/${span.from}`) } };
   return { a: BED, b: onPart("a", part), hold: { ...tilted(60), ...place }, ...span };
 }
 

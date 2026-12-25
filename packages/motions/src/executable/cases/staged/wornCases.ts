@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeFingerRing, AutoMovieArchetypeHat, AutoMovieArchetypeNecktie, AutoMovieArchetypeSpectacles, AutoMovieArchetypeWatch } from "@automovie/archetypes";
+import { AutoMovieArchetypeFingerRing, AutoMovieArchetypeNecktie, AutoMovieArchetypeSpectacles, AutoMovieArchetypeWatch } from "@automovie/archetypes";
 import type { IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieModelDeclaration, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
@@ -154,7 +154,7 @@ function glasses(): readonly IStagedCase[] {
 
 /** A brim is held from its edge with the thumb below it. */
 function hats(): readonly IStagedCase[] {
-  const thing = () => placed(AutoMovieArchetypeHat.create({ location: here(), id: "hat", style: "brimHat", width: 0.32, height: 0.11, depth: 0.176, thickness: 0.003, mass: 0.14 }, 1));
+  const thing = wornOn.brimHat;
   const front: IGrip = ["frontBrim", AXES.left, AXES.back];
   const side: IGrip = ["grip", AXES.down, AXES.back];
   const hat = (name: string, from: number, to: number, grip: IGrip, within: Parameters<typeof seen.moved>[3], second?: IGrip): IStagedCase => adjusted(`habit-${name}`, {

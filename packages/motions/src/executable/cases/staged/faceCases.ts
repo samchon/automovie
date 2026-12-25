@@ -5,7 +5,6 @@ import {
 } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement } from "@automovie/interface";
 
-import { OPEN } from "../../../internal/statement/OPEN";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -44,6 +43,7 @@ import { still } from "../../../internal/expression/still";
 import { tableAt } from "./tableAt";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { outOf } from "../../../internal/whole-body/outOf";
+import { ON_FACE } from "./ON_FACE";
 
 /**
  * Hands and things that come to the face, and things that are held before the eyes.
@@ -337,7 +337,7 @@ function matches(): readonly IStagedCase[] {
       AutoMovieMotionFace.strikeMatch({
         id: "lights", location: here(), from: BEGIN, arrives: 0.8, takes: 0.2, burns: 0.8, stance: UNSTATED, returns: [goesHome({ arrives: 0.5 })],
         strikes: {
-          a: strip, b: head, hold: { ...propAct.nearly(70), x: OPEN, y: ZERO, z: OPEN },
+          a: strip, b: head, hold: { ...propAct.nearly(70), ...ON_FACE },
           way: { points: [{ place: { x: -0.02, y: 0, z: 0 } }, { place: { x: 0.02, y: 0, z: 0 } }], attitude: { type: "free" }, pace: { type: "eased" } },
         },
         // The strip looks to the right, and the box runs ahead.

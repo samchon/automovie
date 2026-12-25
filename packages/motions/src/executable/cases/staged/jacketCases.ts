@@ -56,7 +56,7 @@ function partnerCoat(): IStagedCase {
   return companyCase("dressing-partner-coat", {
     seconds: 3.4, persons: [{ id: "a" }, TURNED], things: () => [inHand.loose(stageJacket())],
     does: () => [
-      inHand.round("right", "jacket", "backCollar", 0.018, {}, at("puts/leaves")), propAct.shapes("grips", STAGE_START, "right", FINGERS.gripped, 0.2, at("puts/leaves")),
+      ...inHand.grips("right", "jacket", "backCollar", 0.018, {}, at("puts/leaves")),
       propAct.puts({
         id: "puts", from: BEGIN, thing: "jacket", on: collar("b"), arrives: 0.6, clear: 0.05, releases: 0.6, returns: { arrives: 0.6 },
         through: [propAct.comes(onPart("jacket"), collar("b", { y: 0.06, z: -0.12 }), 0.8, propAct.within(15))],
@@ -135,7 +135,7 @@ function sleevesIn(): IStagedCase {
   return companyCase("handling-jacket-sleeves-in", {
     seconds: 6.2, things: () => [inHand.loose(stageJacket())],
     does: () => [
-      inHand.round("left", "jacket", "hold", 0.018, {}, at("puts/leaves")), propAct.shapes("grips", STAGE_START, "left", FINGERS.gripped, 0.2, at("puts/leaves")),
+      ...inHand.grips("left", "jacket", "hold", 0.018, {}, at("puts/leaves")),
       propAct.puts({
         id: "puts", from: BEGIN, thing: "jacket", on: collar("a"), arrives: 0.5, clear: 0.04, releases: 0.2, returns: { side: "left", arrives: 0.45 },
         through: [propAct.comes(onPart("jacket"), collar("a", { y: 0.12, z: -0.04 }), 0.8, propAct.within(25))],

@@ -246,7 +246,7 @@ function hipsSeen(thumbs: "back" | "ahead"): readonly IAutoMovieStagingStatement
 }
 
 function elbowOut(side: AutoMovieBodySide, when: IAutoMovieInstantReference | IAutoMovieStagingInterval, least: number = 0.05): IAutoMovieStagingStatement {
-  return promised(`the ${side} elbow stands out`, here(), when, { type: "distance", from: onPart("a", `${side}Palm`), to: onPart("a", `${side}Elbow`), along: { x: outOf(side), y: 0, z: 0 } }, { least });
+  return promised(`the ${side} elbow stands out`, here(), when, { type: "distance", from: onPart("a", `${side}Palm`), to: onPart("a", `${side}Elbow`), along: AXES[side] }, { least });
 }
 
 /** An end of a hand on a site of the own skin. */

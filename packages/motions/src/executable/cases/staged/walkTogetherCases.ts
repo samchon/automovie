@@ -19,6 +19,7 @@ import { laidOn } from "./laidOn";
 import { palmsMeet } from "./palmsMeet";
 import { promised } from "./promised";
 import { standsUntil } from "./standsUntil";
+import { outOf } from "../../../internal/whole-body/outOf";
 
 /**
  * Two or three persons who walk side by side and hold each other: hand in hand, arm in arm, one who
@@ -46,7 +47,7 @@ export function walkTogetherCases(): readonly IStagedCase[] {
       // The far hand of the helper takes the near forearm, and the near one lies on the back.
       const [near, far]: readonly [AutoMovieBodySide, AutoMovieBodySide] = side === "right" ? ["left", "right"] : ["right", "left"];
       return [
-        walked(`social-act-walk-alone${suffix}`, { others: [{ id: "b", at: { x: side === "right" ? -0.45 : 0.45, y: 0, z: 0 } }], holds: [takes("b", far, "a", `${side}Forearm`), lies(["b", `${near}Palm`], ["a", "lowerBack"], 60)] }),
+        walked(`social-act-walk-alone${suffix}`, { others: [{ id: "b", at: { x: 0.45 * outOf(side), y: 0, z: 0 } }], holds: [takes("b", far, "a", `${side}Forearm`), lies(["b", `${near}Palm`], ["a", "lowerBack"], 60)] }),
         escorted(`collaboration-escort${suffix}`, side, [takes("b", far, "a", `${side}Elbow`), lies(["b", `${near}Palm`], ["a", "upperBack"], 60)]),
       ];
     }),
@@ -97,7 +98,7 @@ function walked(name: string, { others, holds, step = 0.36, steps = 6, inStep = 
 function escorted(name: string, side: AutoMovieBodySide, holds: IHolds): IStagedCase {
   const gait = { step: 0.3, seconds: 0.5, steps: 6 } as const;
   return companyCase(name, {
-    seconds: 0.3 + 0.7 + 0.1 + gaitOf.lasts(gait) + 0.4, persons: [{ id: "a", moves: true }, { id: "b", at: { x: side === "right" ? -0.45 : 0.45, y: 0, z: 0 }, moves: true }],
+    seconds: 0.3 + 0.7 + 0.1 + gaitOf.lasts(gait) + 0.4, persons: [{ id: "a", moves: true }, { id: "b", at: { x: 0.45 * outOf(side), y: 0, z: 0 }, moves: true }],
     does: () => [
       ...["a", "b"].map((person) => standsUntil(person, at("leads/closed"))),
       AutoMovieMotionHostage.hold({

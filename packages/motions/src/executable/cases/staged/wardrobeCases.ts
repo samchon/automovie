@@ -181,7 +181,7 @@ function band(way: "on" | "off") {
   const size = { id: "belt", width: BELT.width, length: BELT.length, matter: "leather", sites: { buckle: [4, 0], tip: [4, 8] } } as const;
   if (way === "on") return softThing.cloth({ ...size, in: outAt({ x: 0, y: 0.02, z: 0 }, AXES.up, { x: 0.62, y: 0, z: -0.78 }, waist), at: { x: 0, y: 0, z: BELT.length / 2 } });
   const [a, b] = [BELT.breadth / 2, BELT.depth / 2];
-  // The second approximation of Ramanujan for the way round an oval.
+  // The first approximation of Ramanujan for the way round an oval.
   const round: number = Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));
   return softThing.cloth({
     ...size, in: waist, at: { x: 0, y: 0, z: 0 },

@@ -68,7 +68,7 @@ function dropped(): IStagedCase {
   return companyCase("weapon-drop", {
     seconds: 2, things: () => [sword()],
     does: () => [
-      inHand.round("right", "sword", "grip", GRIP, {}, opens), propAct.shapes("right holds", STAGE_START, "right", FINGERS.gripped, 0.2, opens), propAct.shapes("right opens", opens, "right", FINGERS.flat, 0.15, null),
+      ...inHand.grips("right", "sword", "grip", GRIP, {}, opens), propAct.shapes("right opens", opens, "right", FINGERS.flat, 0.15, null),
       metBy(["sword"], ["ground"], { type: "solid" }), { ...after("lies", STAGE_START, 1.8), location: here() },
       seen.past(HILT, onPart("ground", "top"), AXES.up, "lies", { least: 0, most: 0.12 }), seen.past(onPart("sword", "tip"), onPart("ground", "top"), AXES.up, "lies", { least: -0.005, most: 0.12 }),
     ],
@@ -90,7 +90,7 @@ function carried(): IStagedCase {
 
 /** The right hand has the grip, the blade beyond the thumb. */
 function inRightHand(lasts: null) {
-  return [inHand.round("right", "sword", "grip", GRIP, {}, lasts), propAct.shapes("right holds", STAGE_START, "right", FINGERS.gripped, 0.2, lasts)];
+  return inHand.grips("right", "sword", "grip", GRIP, {}, lasts);
 }
 
 function sword(): IPlacedModel {

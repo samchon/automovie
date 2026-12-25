@@ -24,6 +24,7 @@ import { promised } from "./promised";
 import { setCase } from "./setCase";
 import { stanceWay } from "./stanceWay";
 import { HANGING } from "../../../internal/whole-body/HANGING";
+import { otherOf } from "../../../internal/whole-body/otherOf";
 
 /**
  * Figures of ballet: a small and a deep bend of the turned-out knees, a rise onto the balls of the
@@ -58,7 +59,7 @@ function bent(name: string, stance: IStance, sinks: number, opens: number, also:
     also: [
       seen.moved("hips", "set/sink", "set/straighten", { least: limbs.leg(sinks - 0.053), most: limbs.leg(sinks + 0.053) }, AXES.up), seen.moved("hips", "set/sink", "set/stood", { most: limbs.leg(0.032) }),
       ...SIDES.flatMap((side) => {
-        const out = side === "left" ? AXES.left : AXES.right;
+        const out = AXES[side];
         return [
           // The knees open over the toes, which point out.
           seen.past(`${side}LowerLeg`, `${side}Heel`, out, "set/straighten", { least: opens }), seen.past(`${side}ToePads`, `${side}Heel`, out, "set/straighten", { least: limbs.leg(0.087) }), seen.moved(`${side}Sole`, "set/sink", "set/stood", { most: limbs.leg(0.021) }),
@@ -126,7 +127,7 @@ function pirouette(name: string, side: AutoMovieBodySide, turns: number): IStage
     also: [
       ...Array.from({ length: turns }, (_, index) => [
         // The body turns to the side of the working leg, and the face is on its spot at both ends.
-        seen.past("sternum", "upperBack", side === "right" ? AXES.right : AXES.left, `set/whip${index + 1}`, { least: limbs.leg(0.108) }), seen.past("sternum", "upperBack", side === "right" ? AXES.left : AXES.right, `set/home${index + 1}`, { least: limbs.leg(0.108) }),
+        seen.past("sternum", "upperBack", AXES[side], `set/whip${index + 1}`, { least: limbs.leg(0.108) }), seen.past("sternum", "upperBack", AXES[otherOf(side)], `set/home${index + 1}`, { least: limbs.leg(0.108) }),
         ...["whip", "home", "round"].map((when) => promised(`the face is on the spot at ${when}${index + 1}`, here(), at(`set/${when}${index + 1}`), { type: "angle", a: { type: "world" }, axisA: AXES.ahead, b: onPart("a", "head"), axisB: AXES.ahead }, { most: 35 })),
       ]).flat(),
       seen.past(`${side}Foot`, `${stands}Foot`, AXES.up, ["set/whip1", `set/home${turns}`], { least: limbs.leg(0.216) }), seen.moved(`${stands}ToePads`, "set/load", `set/${ends}`, { most: limbs.leg(0.043) }), seen.past("sternum", "upperBack", AXES.ahead, "set/stood", { least: limbs.leg(0.108) }),

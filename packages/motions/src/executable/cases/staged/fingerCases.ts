@@ -129,7 +129,7 @@ function regrasps(): readonly IStagedCase[] {
 function passes(): IStagedCase {
   // Each hand comes from its own side. The right one holds the lower part.
   const by = (side: AutoMovieBodySide): IAutoMovieMotionJoin =>
-    gripOf({ side, on: onPart("thing", "middle"), at: { x: 0, y: side === "right" ? -0.035 : 0.035, z: 0 }, out: side === "right" ? AXES.right : AXES.left, fingers: AXES.ahead });
+    gripOf({ side, on: onPart("thing", "middle"), at: { x: 0, y: side === "right" ? -0.035 : 0.035, z: 0 }, out: AXES[side], fingers: AXES.ahead });
   const { a, b } = by("right");
   return companyCase("finger-regrasp-pass", {
     seconds: 3, boxes: [stick.loose(stick({ id: "thing", radius: 0.008, length: 0.12, mass: 0.02 }))],

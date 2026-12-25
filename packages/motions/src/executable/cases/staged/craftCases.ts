@@ -38,6 +38,7 @@ import { standingCase } from "./standingCase";
 import { standsUntil } from "./standsUntil";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { workBench } from "./workBench";
+import { otherOf } from "../../../internal/whole-body/otherOf";
 
 /**
  * Hands and tools at a craft: a brush between palette and canvas, clay on a wheel and on a stand, a
@@ -132,7 +133,7 @@ function thrown(): IStagedCase {
     ...SIDES.map((side) => {
       const [first, second] = ([[-0.015, 0.8], [0.055, 2.4]] as const).map(([up, arrives]) => {
         const place = { x: side === "left" ? -IN : -OUT, y: TOP + up, z: AXIS };
-        return propAct.comes(onPart("a", `${side}MiddlePad`), outAt(place, side === "left" ? AXES.right : AXES.left, side === "left" ? { x: 0, y: -1, z: 0.3 } : { x: 0, y: -0.4, z: 1 }), arrives, propAct.nearly(35));
+        return propAct.comes(onPart("a", `${side}MiddlePad`), outAt(place, AXES[otherOf(side)], side === "left" ? { x: 0, y: -1, z: 0.3 } : { x: 0, y: -0.4, z: 1 }), arrives, propAct.nearly(35));
       });
       return propAct.passes(`${side} pulls`, at(STAGE_START.id, 5.3), [first!, second!]);
     }),
@@ -140,7 +141,7 @@ function thrown(): IStagedCase {
     ...SIDES.flatMap((side) => propAct.steadies(`${side} elbow rests`, side, BEGIN, laidOn(["a", `${side}Elbow`], ["a", `${side}ThighFront`], { tilt: 80 }), 1, 9.9, null)),
     ...SIDES.map((side) => propAct.home(at(STAGE_START.id, 11.2), side, 0.7)), looks("sees the clay", STAGE_START, middle, null),
     ...SIDES.flatMap((side) => {
-      const way = side === "left" ? AXES.left : AXES.right;
+      const way = AXES[side];
       return [
         ...["centres", "shapes"].map((act) => seen.past(`${side}Palm`, middle, way, `${side} ${act}/arrival0`, { least: OUT - 0.005, most: OUT + 0.008 })), seen.past(`${side}ThumbPad`, middle, way, `${side} opens/arrival0`, { least: 0.01, most: 0.02 }),
         seen.moved(`${side}MiddlePad`, `${side} pulls/arrival0`, `${side} pulls/end`, { least: limbs.arm(0.113), most: limbs.arm(0.129) }, AXES.up),

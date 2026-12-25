@@ -32,6 +32,7 @@ import { stanceWay } from "./stanceWay";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { tumbleWay } from "./tumbleWay";
 import { HANGING } from "../../../internal/whole-body/HANGING";
+import { ON_FACE } from "./ON_FACE";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
@@ -208,7 +209,7 @@ function vaults(): IStagedCase {
 
 /** A part of the skin that comes down on the ground and may slide over it. */
 function slid(part: string, from: string, sets: string): IContact {
-  return { a: onPart("ground", "top"), b: onPart("a", part), hold: { ...tilted(50), x: OPEN, y: ZERO, z: OPEN }, from, to: null, sets };
+  return { a: onPart("ground", "top"), b: onPart("a", part), hold: { ...tilted(50), ...ON_FACE }, from, to: null, sets };
 }
 
 /** The foot may stand up over its toes. */

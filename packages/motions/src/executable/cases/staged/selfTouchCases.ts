@@ -1,5 +1,5 @@
 import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
-import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameOffset } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -26,8 +26,11 @@ import { still } from "../../../internal/expression/still";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { touchCase } from "./touchCase";
 import { shoulders } from "../../../internal/expression/shoulders";
-import { bounded } from "../../../internal/statement/bounded";
 import { signCase } from "./signCase";
+import { propAct } from "./propAct";
+import { shifted } from "../../../internal/statement/shifted";
+import { turnedBy } from "../../../internal/statement/turnedBy";
+import { outOf } from "../../../internal/whole-body/outOf";
 
 /**
  * A hand on the own head, neck, trunk or wrist: quiet, a hidden face, an ache, a thought, a blessing.
@@ -164,20 +167,13 @@ function blessings(): readonly IStagedCase[] {
   });
 }
 
-/** A place beside a site of the person, in its axes. */
-function beside(site: string, position: IAutoMovieVector3, rotation: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 }): IAutoMovieFrameOffset {
-  return { type: "offset", from: onPart("a", site), by: { position, rotation } };
-}
-
 /** The skin beside the bridge of the nose, which looks to that side. The bridge looks ahead, so its +X goes to the right. */
 function flank(side: AutoMovieBodySide): IAutoMovieFrameOffset {
-  const right: number = side === "right" ? 1 : -1;
-  return beside("noseBridge", { x: right * 0.009, y: -0.004, z: 0 }, { x: 0, y: 0, z: -right * Math.SQRT1_2, w: Math.SQRT1_2 });
+  return shifted(onPart("a", "noseBridge"), { x: -0.009 * outOf(side), y: -0.004 }, turnedBy("z", 90 * outOf(side)));
 }
 
 /** A hand in the air says the same within ten degrees. */
-const TEN = bounded(10);
-const NEARLY = { turnX: TEN, turnY: TEN, turnZ: TEN };
+const NEARLY: IAutoMovieDirections = propAct.within(10);
 
 /** All tips at the tip of the thumb. */
 const GATHERED: fingerBends.IFingers = { Thumb: [20, 25, 25], Index: [40, 50, 30], Middle: [42, 50, 30], Ring: [44, 52, 30], Little: [48, 55, 30] };

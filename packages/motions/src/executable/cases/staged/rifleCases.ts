@@ -32,6 +32,7 @@ import { jointKept } from "./jointKept";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { triggerPulled } from "./triggerPulled";
+import { outOf } from "../../../internal/whole-body/outOf";
 
 /**
  * A soldier makes a percussion rifle ready, brings it to the shoulder and fires it, and two of
@@ -179,7 +180,7 @@ function hasRifle({ person, rifle: thing, side }: ISoldier): readonly IAutoMovie
     return AutoMovieMotionPosture.show({ id: `${person} ${hand} holds`, location: here(), from: STAGE_START, bends: [first!, ...others], arrives: 0.3, lasts: null });
   };
   return [
-    inHand.holds(thing, barGrip.join(side, { person, on: shifted(onPart(thing, "grip"), undefined, turnedBy("x", side === "right" ? 65 : -65)), radius: 0.018, turn: side === "right" ? 0 : 180, hold: "firm" })),
+    inHand.holds(thing, barGrip.join(side, { person, on: shifted(onPart(thing, "grip"), undefined, turnedBy("x", -65 * outOf(side))), radius: 0.018, turn: side === "right" ? 0 : 180, hold: "firm" })),
     // The index is left to the trigger, and the thumb to the cock.
     closes(side, ["Index", "Thumb"]), closes(otherOf(side), []),
   ];
@@ -203,10 +204,10 @@ function brought(soldier: ISoldier, carriage: ICarriage, id: string, from: IAuto
 function carried({ side, x }: ISoldier, { up, ahead, rise }: ICarriage): IAutoMovieFrameOffset {
   const [level, risen] = [Math.cos((rise * Math.PI) / 180), Math.sin((rise * Math.PI) / 180)];
   const position: IAutoMovieVector3 = {
-    x: x + (side === "right" ? -SHOULDER.x : SHOULDER.x), y: SHOULDER.y + up + WRIST.y * level + WRIST.z * risen, z: ahead - WRIST.y * risen + WRIST.z * level,
+    x: x + SHOULDER.x * outOf(side), y: SHOULDER.y + up + WRIST.y * level + WRIST.z * risen, z: ahead - WRIST.y * risen + WRIST.z * level,
   };
   // The site looks back along the stock, and its `+Z` to the right.
-  return { type: "offset", from: { type: "world" }, by: { position, rotation: bodyWish.turnTo({ x: 0, y: -risen, z: -level }, AXES.right) } };
+  return shifted({ type: "world" }, position, bodyWish.turnTo({ x: 0, y: -risen, z: -level }, AXES.right));
 }
 
 /** The barrel is raised by some degrees and points neither to the left nor to the right. */
@@ -218,11 +219,11 @@ function pointed({ rifle: thing }: ISoldier, when: string, rise: number): readon
 
 /** The shoulder of the hand under the fore-end is ahead. */
 function placed({ person, side, x }: ISoldier): companyCase.IPerson {
-  return { id: person, at: { x, y: 0, z: 0 }, facing: side === "right" ? -BLADE : BLADE };
+  return { id: person, at: { x, y: 0, z: 0 }, facing: BLADE * outOf(side) };
 }
 
 function markOf({ side, x }: ISoldier): IAutoMovieFrameOffset {
-  return worldAt({ x: x + (side === "right" ? -SHOULDER.x : SHOULDER.x), y: SHOULDER.y + AIM.up, z: 25 });
+  return worldAt({ x: x + SHOULDER.x * outOf(side), y: SHOULDER.y + AIM.up, z: 25 });
 }
 
 function rifle({ rifle: id }: ISoldier, cock: number): IPlacedModel {

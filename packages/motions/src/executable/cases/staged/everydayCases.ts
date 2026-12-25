@@ -2,7 +2,6 @@ import { AutoMovieMotionAttention } from "../../../templates/interaction/social/
 import { AutoMovieArchetypeBox, AutoMovieArchetypeDesktopKeyboard, AutoMovieArchetypeTablet } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
-import { OPEN } from "../../../internal/statement/OPEN";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { bounded } from "../../../internal/statement/bounded";
 import { at } from "../../../internal/statement/at";
@@ -44,6 +43,7 @@ import { shoulders } from "../../../internal/expression/shoulders";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { says } from "./says";
 import { HANGING } from "../../../internal/whole-body/HANGING";
+import { ON_FACE } from "./ON_FACE";
 
 /**
  * What a person does all day: stands, shifts the weight, tilts the head, sits down and looks about,
@@ -162,7 +162,7 @@ function leansBack(): IStagedCase {
   const face = shifted(worldAt({ x: 0, y: 1.3, z: -wall }), undefined, turnedBy("x", 90));
   return setCase("everyday-lean-back", {
     beside: () => [], positions: [{ ...leans, name: "contact", arrives: 0.8 }, { ...leans, name: "release", arrives: 1.2 }, { hips: {}, arms: HANGING, name: "stood", arrives: 0.8 }],
-    contacts: [...seatWay.feet(), { a: face, b: onPart("a", "upperBack"), hold: { ...tilted(35), x: OPEN, y: ZERO, z: OPEN }, from: "contact", to: "release", sets: "still" }],
+    contacts: [...seatWay.feet(), { a: face, b: onPart("a", "upperBack"), hold: { ...tilted(35), ...ON_FACE }, from: "contact", to: "release", sets: "still" }],
     balanced: [{ bodies: ["a"], from: "stood", to: null }],
     also: [seen.past("yoke", onPart("a"), AXES.ahead, ["set/contact", "set/release"], { most: limbs.leg(-0.033) }), seen.moved("sternum", "set/begin", "set/stood", { most: limbs.leg(0.021) })],
   });

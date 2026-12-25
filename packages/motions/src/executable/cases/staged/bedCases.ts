@@ -33,6 +33,7 @@ import type { sized } from "../../../internal/whole-body/sized";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { HANGING } from "../../../internal/whole-body/HANGING";
+import { ON_FACE } from "./ON_FACE";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
@@ -76,7 +77,7 @@ function wakes(): IStagedCase {
     contacts: [
       ...["upperBack", "headBack", "leftHeel", "rightHeel"].map((part) => lain(part, { from: "begin", to: "wakes", sets: null }, kept(STAGE_START))),
       // The seat slides over the mattress to its edge.
-      lain("seat", { from: "begin", to: "sat", sets: null }, { x: OPEN, y: ZERO, z: OPEN, turnY: OPEN }), lain("seat", { from: "sat", to: "seatOff", sets: null }, kept(at("set/sat"))),
+      lain("seat", { from: "begin", to: "sat", sets: null }, { ...ON_FACE, turnY: OPEN }), lain("seat", { from: "sat", to: "seatOff", sets: null }, kept(at("set/sat"))),
       // Faced to the right, the left foot is toward the foot end.
       ...SIDES.map((side): IContact => ({ a: shifted(onPart("ground", "top"), { x: feet, z: z + (0.09 * outOf(side)) }, turnedBy("y", -90)), b: onPart("a", `${side}Sole`), hold: tilted(20), from: "sat", to: null, sets: "turned" })),
     ],

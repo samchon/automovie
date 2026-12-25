@@ -60,7 +60,7 @@ function knife(sizes: typeof EICHENLAUB | typeof LONG_KNIFE): IPlacedModel {
 
 /** A tool in the right hand from the first second on, by a handle of the stated radius. */
 function wields(thing: string, radius: number, x: number = 0): readonly IAutoMovieStagingStatement[] {
-  return [inHand.round("right", thing, "grip", radius, { x }), propAct.shapes("grips", STAGE_START, "right", FINGERS.gripped, 0.2, null)];
+  return inHand.grips("right", thing, "grip", radius, { x });
 }
 
 /** Where cuts begin, and how many there are, each some seconds and a bit farther to the left. */
