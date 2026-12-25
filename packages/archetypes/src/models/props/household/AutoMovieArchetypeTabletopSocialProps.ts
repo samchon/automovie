@@ -1,11 +1,9 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { TABLETOP_SOCIAL_PROPS_BANDS } from "../../../internal/tabletop-social-props/TABLETOP_SOCIAL_PROPS_BANDS";
 import { TABLETOP_SOCIAL_PROPS_REFERENCE } from "../../../internal/tabletop-social-props/TABLETOP_SOCIAL_PROPS_REFERENCE";
 import { TABLETOP_SOCIAL_PROPS_UNITS } from "../../../internal/tabletop-social-props/TABLETOP_SOCIAL_PROPS_UNITS";
 import { createSingleCards } from "../../../internal/tabletop-social-props/createSingleCards";
@@ -390,11 +388,6 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     TABLETOP_SOCIAL_PROPS_UNITS;
-
-  /** No kind has a sourced range; every measurement is authored. */
-  export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
-  > = TABLETOP_SOCIAL_PROPS_BANDS;
 
   /**
    * One authored layout for each prop. No product was measured for any.

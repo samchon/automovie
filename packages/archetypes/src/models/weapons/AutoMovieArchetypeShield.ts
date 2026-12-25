@@ -3,12 +3,10 @@ import type {
   AutoMovieModelMaterial,
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
-import { SHIELD_BANDS } from "../../internal/stage-prop-geometry/SHIELD_BANDS";
 import { SHIELD_FORMS } from "../../internal/stage-prop-geometry/SHIELD_FORMS";
 import { SHIELD_MODELS } from "../../internal/stage-prop-geometry/SHIELD_MODELS";
 import { SHIELD_REFERENCE } from "../../internal/stage-prop-geometry/SHIELD_REFERENCE";
@@ -271,11 +269,6 @@ export namespace AutoMovieArchetypeShield {
     /** What differs from {@link COLORS} and from the board's in `FORMS`, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
   }
-
-  /** The band of each free dimension a model leaves, by kind. */
-  export const BANDS: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
-  > = SHIELD_BANDS;
 
   /** What has a colour of its own. */
   export type Colored = "board" | "boss" | "grip" | "binding" | "straps";
