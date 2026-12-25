@@ -6,18 +6,33 @@ import type { ISharedEntry } from "./ISharedEntry";
 import type { ISharedStore } from "./ISharedStore";
 import { SHARED_STORE } from "./SHARED_STORE";
 
-/** Default 256 MiB byte budget for a caller-owned shared invariant store. */
+/**
+ * Default 256 MiB (`2^28` bytes) budget for a caller-owned shared invariant store:
+ * one quarter of the `2^30`-byte default single-session capacity in `createStore`,
+ * leaving room for active session heaps when multiple sessions share one store.
+ */
 const DEFAULT_CAPACITY: number = AutoMovieGeometryMath.pow(2, 28);
+
+/**
+ * Minimum charge per stored entry, 8 bytes (one 64-bit reference slot), so even
+ * zero-byte scalar answers consume budget and cannot grow unboundedly under a finite
+ * capacity.
+ */
+const MIN_ENTRY_BYTES: number = 8;
 
 /**
  * Create a caller-owned bounded shared store for pure invariant compiler queries
  * (`edges.length === 0`).
  *
- * Uses single-hand SIEVE eviction to enforce `capacity`, partitions all entries by
- * `version` plus any session bundle digest, and releases every entry on `close()`.
+ * Uses single-hand SIEVE eviction to enforce `capacity` in bytes, partitions all
+ * entries by `version` plus any session bundle digest, and releases every entry on
+ * `close()`. An entry whose measured size exceeds `capacity` is not stored and leaves
+ * existing entries untouched; `capacity: 0` disables retention.
  *
+ * @reference [SIEVE (Zhang et al., NSDI 2024)](https://www.usenix.org/conference/nsdi24/presentation/zhang-yazhuo):
+ *   single-hand FIFO eviction with visited bits.
  * @reference [Salsa](https://github.com/salsa-rs/salsa): durability-gated cross-session
- *   sharing of invariant query results with SIEVE eviction.
+ *   sharing of invariant query results.
  */
 export function createSharedStore(
   props: IAutoMovieCompilerSharedStore.IProps = {},
@@ -99,7 +114,7 @@ export function createSharedStore(
     chargeBytes: number,
   ): void {
     if (closed || capacity === 0) return;
-    const size: number = Math.max(8, chargeBytes);
+    const size: number = chargeBytes > MIN_ENTRY_BYTES ? chargeBytes : MIN_ENTRY_BYTES;
     if (size > capacity) return;
     const key: string = compositeKey(name, codeVersion, inputVersion);
     const existing: ISharedEntry | undefined = entries.get(key);

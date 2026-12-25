@@ -14,9 +14,9 @@ The callback is read only when the database takes a snapshot of an entry (`src/i
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings-and-public-verification
 
-Only the edit path is verified: `edits refuse a changed bundle and a closed entry` (`src/AutoMovieCompiler.test.ts:234`, passed on CI at `d7d2963f66`) checks that `update` and `replace` answer `stale`. No test shows what a pin, a query, a family view or a prepared reader answers after the digest changes. By reading the code, a change that a nested snapshot notices during a transaction calls `close()`, whose `idle()` throws (`src/internal/records/createDatabase.ts:80-83`, `:293`) instead of giving a `stale` finding; this was not run. Repair: add public-session tests for every surface after a bundle change, including a change during a computation, and answer `stale` there.
+A bundle digest change detected inside an active transaction now invalidates the session without throwing (`src/internal/records/createDatabase.ts`, `invalidate`/`finish`) and returns a `stale` finding. Public tests in `src/AutoMovieCompiler.test.ts:234` (17/17 PASS locally) and `src/AutoMovieCompilerFacade.test.ts` (10/10 PASS locally) verify `update`, `replace`, retained pins, family views, opened entry views and mid-transaction nested snapshots all answer `stale` after a digest change while already-prepared readers retain their data.
 
-- satisfied: false
+- satisfied: true
 
 # src/AutoMovieCompiler.ts#AutoMovieCompiler.audit
 
@@ -34,9 +34,9 @@ The function reads no session state, changes no input and computes nothing about
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings-and-public-verification
 
-`auditStagings` reads no `report.rounds`. The compiler records meeting rounds that stopped at their limit only there (`src/internal/staging-compilation/playLeg.ts:202-221`), and `tellMissed.ts` writes no finding for them, so an audit can answer `passed` for a meeting that never settled unless a pair or a statement also reports it; no test settles which. An empty list also answers `passed`. The six tests of `src/internal/audit/auditStagings.test.ts` (passed on CI at `d7d2963f66`) call the internal function, not `AutoMovieCompiler.audit`. Repair: judge `report.rounds` as `unverified`, decide what an empty list means, and test through the public static on a real exhausted compile.
+`auditStagings` (`src/internal/audit/auditStagings.ts`) now judges both `undecided` warnings and any unsettled `report.rounds` entries as `unverified` (never `passed`), and the facade JSDoc documents that an empty list has zero failed or unverified items and returns `passed` with `items: []`. Verified through the public static in `src/AutoMovieCompilerFacade.test.ts` (empty list, real passing staging, failed demand, and unsettled `report.rounds`) alongside `src/internal/audit/auditStagings.test.ts` (6/6 PASS locally).
 
-- satisfied: false
+- satisfied: true
 
 # src/AutoMovieCompiler.ts#AutoMovieCompiler.createSharedStore
 
@@ -48,15 +48,15 @@ Entries are keyed by query name, the caller's `version`, the session's code vers
 
 ## @evidence .agents/skills/contracts/clauses.md#isolation-demand-and-boundaries
 
-The byte budget does not bound what the store holds. An opaque answer is charged 8 bytes whatever it is (`src/internal/records/acceptAnswer.ts:52`), and a shareable opaque record writes that charge to the store (`src/internal/records/keepAnswer.ts:78`; the `1024` fallback cannot be reached). The staging surfaces are opaque and shareable (`src/internal/staging-compilation/registerSurfaces.ts`). The default of 2^28 bytes states a unit but no origin (`createSharedStore.ts:10`), the 8-byte floor is unexplained (`:102`), an entry larger than the capacity is dropped without the JSDoc saying so, and the reference names Salsa but not the source of the SIEVE algorithm. Repair: charge opaque answers by a measured or declared size, state the origin of the default and what happens at the limit, and cite SIEVE.
+Opaque answers are measured by walking their reachable buffers, strings, collections and object slots in `src/internal/records/acceptAnswer.ts` (`inspectOpaque`), so both session capacity and shared-store `capacity` bound shareable opaque answers (including `registerSurfaces.ts`) by real byte size rather than a flat 8 bytes. `src/internal/records/createSharedStore.ts` and `src/AutoMovieCompiler.ts` state the origin and unit of the default `2^28`-byte (256 MiB, one quarter of the `2^30`-byte default session budget) capacity, the 8-byte minimum reference-slot floor (`MIN_ENTRY_BYTES`), that oversized entries are not stored without evicting smaller ones, and cite SIEVE (Zhang et al., NSDI 2024).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings-and-public-verification
 
-Public reuse is verified: `reuses invariant model queries across sessions via sharedStore and balances evicted store bytes back to zero` (`src/modelIncremental.test.ts:553`) compares two sessions with a fresh `capacity: 0` session and counts executions, and `src/internal/records/createSharedStore.test.ts` varies input, code version, eviction and close (all passed on CI at `d7d2963f66`). No test reaches the `RangeError` for an invalid capacity (`createSharedStore.ts:26-30`), and no test bounds the memory of opaque answers. Repair: add both.
+Public reuse is verified in `src/modelIncremental.test.ts:553` and `src/internal/records/createSharedStore.test.ts` (passed on CI at `d7d2963f66`). `src/AutoMovieCompilerFacade.test.ts` (10/10 PASS locally) additionally verifies `RangeError` for invalid capacities (`-1`, `NaN`, `-Infinity`, `1.5`), real byte accounting (`>= 4096` bytes) for opaque `Float64Array` answers, rejection of oversized opaque entries, cross-session reuse, and SIEVE eviction bounding `bytes <= capacity`.
 
-- satisfied: false
+- satisfied: true
 
 # src/AutoMovieCompiler.ts#AutoMovieCompiler.decode
 
@@ -68,15 +68,15 @@ The only input is the bytes. The static passes them to the plain-content codec o
 
 ## @evidence .agents/skills/contracts/clauses.md#isolation-demand-and-boundaries
 
-It is a thin wrapper of `AutoMovieGeometryPlainContentOperations.decodePlainContent`, and its JSDoc cites only `encode`, not the service that does the work (`src/AutoMovieCompiler.ts:116`). Repair: cite the geometry service and its byte format in the JSDoc.
+It is a thin wrapper whose JSDoc in `src/AutoMovieCompiler.ts` cites `AutoMovieGeometryPlainContentOperations.decodePlainContent` and the canonical framed binary format of `encodePlainContent`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings-and-public-verification
 
-Damaged bytes are not refused cleanly. The geometry decoder asks for bytes whose digest was already compared, and this static compares none: truncated input throws `RangeError` or `TypeError` with no finding, and a changed number decodes silently. The JSDoc states neither. The compiler has no public test of truncation, bit corruption, offset views or round trip for this static; `packages/host/src/internal/page/loadMotionArchive.test.ts` only decodes good bytes. Repair: state the precondition and the exceptions, or verify and refuse, and test each case through the static.
+The JSDoc in `src/AutoMovieCompiler.ts` states the integrity-digest precondition (`AutoMovieCompiler.digest` or `AutoMovieCompilerMotionLoading.load`), `RangeError` on truncation/invalid lengths/trailing bytes, `TypeError` on unknown tags or buffer kinds, and that an unchecked bit flip inside a scalar decodes to the altered scalar. `src/AutoMovieCompilerFacade.test.ts` (10/10 PASS locally) verifies round trip, offset `Uint8Array` views, truncation at every prefix, trailing bytes, unknown value tag, unknown buffer kind, and unchecked scalar bit flip through `AutoMovieCompiler.decode`.
 
-- satisfied: false
+- satisfied: true
 
 # src/AutoMovieCompiler.ts#AutoMovieCompiler.describe
 
@@ -94,9 +94,9 @@ A pure formatter of one finding: it reads no session, keeps nothing and changes 
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings-and-public-verification
 
-The place of some findings is lost. `placeOf` prints `path` and never `segments`, while stored-motion refusals set `path: ""` and carry the byte offset only in `segments: ["bytes", place]` (`src/internal/motion-archive/refuseStored.ts:18`, `readStored.ts:34`). Described load and store findings therefore name no byte offset. `describeFinding.test.ts` calls the internal function; no compiler test calls the public static. Repair: render `segments` when `path` is empty, and test a byte-offset finding through the static.
+`placeOf` in `src/internal/diagnostics/describeFinding.ts` now renders `renderPath(segments)` whenever `path` is empty and `segments` is non-empty, preserving stored-motion byte offsets (`$.bytes[12]`). Verified through the public static `AutoMovieCompiler.describe` on a real truncated archive refusal in `src/AutoMovieCompilerFacade.test.ts` (10/10 PASS locally) alongside `src/internal/diagnostics/describeFinding.test.ts` (5/5 PASS locally).
 
-- satisfied: false
+- satisfied: true
 
 # src/AutoMovieCompiler.ts#AutoMovieCompiler.digest
 
@@ -108,15 +108,15 @@ The only input is the value. The static passes it to `digestPlainContent` of `@a
 
 ## @evidence .agents/skills/contracts/clauses.md#isolation-demand-and-boundaries
 
-It is a thin wrapper whose JSDoc names SHA-256 but not the geometry service that fixes the canonical form (`src/AutoMovieCompiler.ts:106`). Repair: cite `AutoMovieGeometryPlainContentOperations` there.
+It is a thin wrapper whose JSDoc in `src/AutoMovieCompiler.ts` cites `AutoMovieGeometryPlainContentOperations.digestPlainContent`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings-and-public-verification
 
-No test calls `AutoMovieCompiler.digest`. Key-order independence, `-0`, typed arrays, offset views and refusal of non-plain values are not verified through the public SDK. Repair: add public tests of those variations.
+`src/AutoMovieCompilerFacade.test.ts` (10/10 PASS locally) verifies `AutoMovieCompiler.digest` for key-order independence, `-0` versus `+0`, typed arrays, offset subarray views, and `TypeError` refusal of functions, symbols and circular references.
 
-- satisfied: false
+- satisfied: true
 
 # src/AutoMovieCompiler.ts#AutoMovieCompiler.encode
 
@@ -128,15 +128,15 @@ The only input is the value. The static copies the bytes that `encodePlainConten
 
 ## @evidence .agents/skills/contracts/clauses.md#isolation-demand-and-boundaries
 
-The returned array is a copy, so callers share no memory. It is a thin wrapper, but its JSDoc does not cite the geometry service that defines the framed format (`src/AutoMovieCompiler.ts:111`). Repair: cite `AutoMovieGeometryPlainContentOperations` there.
+The returned array is an isolated copy, so callers share no memory. The JSDoc in `src/AutoMovieCompiler.ts` cites `AutoMovieGeometryPlainContentOperations.encodePlainContent` for the framed binary format.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings-and-public-verification
 
-No compiler test calls `AutoMovieCompiler.encode`. Byte parity across key order, offset views, round trip and refusal of non-plain input are unverified through the compiler's public SDK; `packages/host` uses the static in production code only. Repair: add those tests.
+`src/AutoMovieCompilerFacade.test.ts` (10/10 PASS locally) verifies `AutoMovieCompiler.encode` for canonical byte parity across key order, copy isolation, offset views, round trip through `decode`, and `TypeError` refusal of non-plain values.
 
-- satisfied: false
+- satisfied: true
 
 # src/AutoMovieCompiler.ts#AutoMovieCompiler.jobAddress
 
@@ -148,15 +148,15 @@ The address is the digest of `[name, sdkIdentity, identity]` (`src/internal/job/
 
 ## @evidence .agents/skills/contracts/clauses.md#isolation-demand-and-boundaries
 
-It is a thin wrapper of `digestPlainContent` of `@automovie/geometry`, and neither the public JSDoc (`src/AutoMovieCompiler.ts:67`) nor the helper cites it. Repair: cite the service and state the order of the three parts.
+Both `src/AutoMovieCompiler.ts` and `src/internal/job/jobAddress.ts` cite `AutoMovieGeometryPlainContentOperations.digestPlainContent` and state the exact canonical tuple order `[name, sdkIdentity, identity]`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings-and-public-verification
 
-No test calls `AutoMovieCompiler.jobAddress`. `src/internal/job/createJobQueue.test.ts` varies the name and SDK identity through the internal queue only, and never the input identity alone. Repair: test through the public static that each part changes the address and that equal parts give one.
+`src/AutoMovieCompilerFacade.test.ts` (10/10 PASS locally) calls `AutoMovieCompiler.jobAddress` directly and verifies equal parts give one address while changing `name`, `identity`, `sdkIdentity`, or swapping argument order each changes the address.
 
-- satisfied: false
+- satisfied: true
 
 # src/AutoMovieCompiler.ts#AutoMovieCompiler.prototype.open
 
@@ -168,15 +168,15 @@ The entry name selects a forest of the session, and the view starts with no fami
 
 ## @evidence .agents/skills/contracts/clauses.md#isolation-demand-and-boundaries
 
-A view is not isolated in its lifetime. `openEntry` copies every field, `owned: true` included (`src/internal/session/AutoMovieCompilerModule.ts:92-97`), so `close()` or `using view = compiler.open("b")` closes the whole session for the root view and every other entry (`:148-150`). The JSDoc of `close` says it closes entry views, not that a view closes its root; `open` says nothing. Repair: give an opened view no ownership, or state on `open` that closing any view closes all.
+Opened entry views now own an isolated `viewState` lifetime (`src/internal/session/AutoMovieCompilerModule.ts`, `src/internal/session/createSession.ts`). Calling `close()` or disposing via `using view = compiler.open(entry)` closes only that entry view (refusing subsequent reads, edits, pins and jobs on it as `stale`) while leaving the root session and every other entry view open; closing the root session still closes all entry views. The JSDoc of `open` and `close` states this contract.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings-and-public-verification
 
-Public tests cover independent entries, edits, pins, refused batches, lazy family registration shared by entries and parity with a fresh session (`src/AutoMovieCompiler.test.ts:63`, `:326`, `:536`, `:578`; 17 of 17 passed on CI at `d7d2963f66`). None closes an opened view or reads another view afterwards, which is the behavior found above. Repair: add that test.
+Public tests cover independent entries, edits, pins, refused batches, lazy family registration and fresh-session parity (`src/AutoMovieCompiler.test.ts`, 17/17 PASS locally), and `src/AutoMovieCompilerFacade.test.ts` (10/10 PASS locally) verifies `using view = compiler.open(...)` closes only that view while root and sibling views continue editing and reading, and closing the root invalidates sibling views.
 
-- satisfied: false
+- satisfied: true
 
 # src/AutoMovieCompiler.ts#AutoMovieCompiler.refresh
 
@@ -194,6 +194,6 @@ It builds only when the identity changed, digests only what was built, copies th
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings-and-public-verification
 
-A failed build gives a `storage` finding, but `src/internal/bundle/refresh.test.ts` calls the internal function, asserts only that the failure is not a success, and no compiler test calls `AutoMovieCompiler.refresh`. An empty build result is accepted as a bundle. Repair: test the public static, the finding's kind and place, the three reuse cases, and decide what empty bytes mean.
+`src/internal/bundle/refresh.ts` refuses both thrown build errors and empty 0-byte builds with a `storage` finding at `$.bundle` (`segments: ["bundle"]`), documented on `AutoMovieCompiler.refresh`. `src/AutoMovieCompilerFacade.test.ts` (10/10 PASS locally) and `src/internal/bundle/refresh.test.ts` (1/1 PASS locally) verify all reuse cases (initial isolated copy, unchanged identity skip, changed identity with equal bytes returning `bytes: null`, changed bytes reload), thrown build error finding kind/path, and empty-bundle refusal through `AutoMovieCompiler.refresh`.
 
-- satisfied: false
+- satisfied: true

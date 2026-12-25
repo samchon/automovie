@@ -45,12 +45,9 @@ export function acceptAnswer(
   if (!same) ++record.serial;
   record.digest = null;
   record.answer = fresh.answer;
-  charge(
-    store,
-    record,
-    "answer",
-    new Map([...fresh.owners, [fresh.answer, 8]]),
-  );
+  const charged: Map<object, number> = new Map(fresh.owners);
+  if (!charged.has(fresh.answer)) charged.set(fresh.answer, 8);
+  charge(store, record, "answer", charged);
   return fresh.answer;
 }
 
@@ -69,16 +66,36 @@ function ownOpaque(
   readonly owners: ReadonlyMap<object, number>;
   readonly valueOwners: ReadonlyMap<object, number>;
 } {
-  rejectEscapedHandles(store, answer);
-  return { answer, owners: new Map(), valueOwners: new Map() };
+  const owners: Map<object, number> = new Map();
+  const measured: number = inspectOpaque(store, answer, owners);
+  owners.set(answer, measured > 8 ? measured : 8);
+  return { answer, owners, valueOwners: new Map() };
 }
 
-/** Reject any query handle reachable transitively from an opaque value, function properties, collections, or diagnostics. */
-function rejectEscapedHandles(store: IStore, root: unknown): void {
+/**
+ * Walk an opaque answer once to reject any escaped query handle and account for
+ * its reachable byte size (buffers, strings, collections and object slots) so
+ * session and shared-store capacities bound opaque records honestly.
+ */
+function inspectOpaque(
+  store: IStore,
+  root: unknown,
+  owners: Map<object, number>,
+): number {
   const seen: Set<object> = new Set();
   const stack: unknown[] = [root];
+  let bytes: number = 0;
   while (stack.length > 0) {
     const item: unknown = stack.pop();
+    bytes += 8;
+    if (typeof item === "string") {
+      bytes += 2 * item.length;
+      continue;
+    }
+    if (typeof item === "bigint") {
+      bytes += 2 * String(item).length;
+      continue;
+    }
     if (item === null || (typeof item !== "object" && typeof item !== "function"))
       continue;
     const obj: object = item as object;
@@ -86,6 +103,15 @@ function rejectEscapedHandles(store: IStore, root: unknown): void {
       throw new Error("A query handle escaped its request");
     if (seen.has(obj)) continue;
     seen.add(obj);
+    const kept: IKept | undefined = store.kept.get(obj);
+    if (kept !== undefined) {
+      for (const [owner, size] of kept.owners) owners.set(owner, size);
+      continue;
+    }
+    if (item instanceof ArrayBuffer) {
+      owners.set(item, item.byteLength);
+      continue;
+    }
     if (item instanceof Map) {
       for (const [k, v] of item) {
         stack.push(k);
@@ -95,6 +121,7 @@ function rejectEscapedHandles(store: IStore, root: unknown): void {
       for (const v of item) stack.push(v);
     }
     if (ArrayBuffer.isView(item) && !(item instanceof DataView)) {
+      owners.set(item.buffer, item.buffer.byteLength);
       const length: number = (item as { readonly length?: number }).length ?? 0;
       for (const sym of Object.getOwnPropertySymbols(obj)) {
         const desc = Object.getOwnPropertyDescriptor(obj, sym);
@@ -109,12 +136,16 @@ function rejectEscapedHandles(store: IStore, root: unknown): void {
       }
       continue;
     }
+    if (item instanceof DataView) {
+      owners.set(item.buffer, item.buffer.byteLength);
+    }
     for (const key of Reflect.ownKeys(obj)) {
       if (Array.isArray(obj) && key === "length") continue;
       const desc = Object.getOwnPropertyDescriptor(obj, key);
       if (desc) pushDescriptor(stack, desc);
     }
   }
+  return bytes;
 }
 
 function pushDescriptor(stack: unknown[], desc: PropertyDescriptor): void {

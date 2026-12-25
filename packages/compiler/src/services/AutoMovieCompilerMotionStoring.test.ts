@@ -136,4 +136,36 @@ describe("Storing a motion", (): void => {
     assert.ok(reloaded.success);
     assert.deepEqual(write(reloaded.value), cutBytes);
   });
+
+  test("refuses non-integer, negative or NaN maximumBytes and missing report or motion without throwing", (): void => {
+    for (const badLimit of [Number.NaN, -1, 1.5, -Infinity]) {
+      const refused = AutoMovieCompilerMotionStoring.store({
+        compilation: SLIDING_COMPILATION,
+        identity: "one",
+        maximumBytes: badLimit,
+      });
+      assert.ok(!refused.success);
+      assert.equal(refused.value, null);
+      assert.equal(refused.errors[0]?.kind, "range");
+      assert.deepEqual(refused.errors[0]?.segments, ["maximumBytes"]);
+    }
+
+    const noReport = AutoMovieCompilerMotionStoring.store({
+      compilation: { motion: SLIDING_COMPILATION.motion } as unknown as IAutoMovieStagingCompilation,
+      identity: "one",
+    });
+    assert.ok(!noReport.success);
+    assert.equal(noReport.value, null);
+    assert.equal(noReport.errors[0]?.kind, "damaged");
+    assert.deepEqual(noReport.errors[0]?.segments, ["report"]);
+
+    const noMotion = AutoMovieCompilerMotionStoring.store({
+      compilation: { report: SLIDING_COMPILATION.report } as unknown as IAutoMovieStagingCompilation,
+      identity: "one",
+    });
+    assert.ok(!noMotion.success);
+    assert.equal(noMotion.value, null);
+    assert.equal(noMotion.errors[0]?.kind, "damaged");
+    assert.deepEqual(noMotion.errors[0]?.segments, ["motion"]);
+  });
 });

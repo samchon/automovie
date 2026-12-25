@@ -20,7 +20,22 @@ export function writeStored(props: {
 }): IAutoMovieStagingResult<Uint8Array> {
   const { motion, report }: IAutoMovieStagingCompilation = props.compilation;
   const begin: number = headerPlace("end");
-  const limit: number = props.maximumBytes ?? Infinity;
+  const rawLimit: number | undefined = props.maximumBytes;
+  if (
+    rawLimit !== undefined &&
+    rawLimit !== Infinity &&
+    (!Number.isSafeInteger(rawLimit) || rawLimit < 0)
+  )
+    return refuseStored({
+      producer: PRODUCER,
+      kind: "range",
+      segments: ["maximumBytes"],
+      value: rawLimit,
+      expected: "A whole number of at least 0 bytes, or Infinity",
+      reason: "The byte limit must be a non-negative whole number or Infinity.",
+      fix: "Pass a non-negative safe integer byte limit or omit maximumBytes.",
+    });
+  const limit: number = rawLimit ?? Infinity;
   const exceeds = (
     size: number,
     amount: string,

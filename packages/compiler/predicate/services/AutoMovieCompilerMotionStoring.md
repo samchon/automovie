@@ -14,6 +14,6 @@ It keeps no state and changes no input. `maximumBytes` is in bytes and an excess
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings-and-public-verification
 
-Three faults remain. `maximumBytes: NaN` passes both limit tests and silently means no limit, and fractions are accepted against the JSDoc's whole number (`src/internal/motion-archive/writeStored.ts:23`). A compilation without a `report` throws a `TypeError` instead of a finding (`checkCompilation.ts:21-31`). The round trip of a real compilation failed on CI at `d7d2963f66` (`storedMotion.test.ts`, person and glass) and the fix in `742b5daf4d` has no CI run. The 9 dedicated tests passed, with budget pre-rejection by work count, key order and offset views. Repair: refuse a budget that is not a whole number of at least zero, refuse a missing report as a finding, and confirm CI.
+`src/internal/motion-archive/writeStored.ts` now refuses non-integer, negative or `NaN` `maximumBytes` with a `range` finding at `maximumBytes`, and `src/internal/motion-archive/checkCompilation.ts` refuses missing `report` or `motion` with `damaged` findings instead of throwing `TypeError` (10/10 PASS locally in `src/services/AutoMovieCompilerMotionStoring.test.ts`). The round trip of a real compilation failed on CI at `d7d2963f66` (`storedMotion.test.ts`, person and glass) and the fix in `742b5daf4d` still awaits a CI run. Repair: confirm CI passes `storedMotion.test.ts`.
 
 - satisfied: false

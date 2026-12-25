@@ -194,7 +194,10 @@ export function installStaging(
             "staging.loads",
             false,
           );
-          const borne: IAutoMovieStagingResult<readonly (IAutoMovieStagedLoad | null)[]> = found.success
+          const borne: IAutoMovieStagingResult<
+            readonly (IAutoMovieStagedLoad | null)[],
+            readonly (IAutoMovieStagedLoad | null)[] | null
+          > = found.success
             ? loads(context, {
                 staging: found.value,
                 ...(continues && { continues }),

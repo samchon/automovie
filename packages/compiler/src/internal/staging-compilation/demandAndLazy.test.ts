@@ -26,6 +26,7 @@ import { registerPasses } from "./registerPasses";
 import { reportPlayed } from "./reportPlayed";
 import { resolveDemand } from "./resolveDemand";
 import { stagingNeedsDrawn } from "./stagingNeedsDrawn";
+import { tellMissed } from "./tellMissed";
 
 const still = { x: 0, y: 0, z: 0, w: 1 };
 
@@ -1050,5 +1051,92 @@ describe("Demand-driven pruning, lazy report, lazy drawn and prepared loads", ()
     assert.equal(untouched.extraWrites, 0);
     const corrected = runWithLaidCheck(true);
     assert.equal(corrected.extraWrites, 0);
+  });
+
+  test("loads and prepareLoads propagate motion errors beside fallback readers, tellMissed reports exhausted rounds, and opaque played answers charge real bytes", (): void => {
+    const compiler = new AutoMovieCompiler();
+    try {
+      // A missing rig reference on a second body produces a played-motion error alongside the playable barrier motion.
+      const base: IAutoMovieStaging = createBarrierStaging();
+      const failing: IAutoMovieStaging = {
+        ...base,
+        id: "failing-loads",
+        bodies: [
+          ...base.bodies,
+          {
+            id: "ghost",
+            rig: { type: "reference", target: "rig", id: "missing-rig" },
+            start: {
+              in: { type: "world" },
+              place: { position: { x: 0, y: 0, z: 0 }, rotation: still },
+            },
+          },
+        ],
+      };
+      assert.ok(compiler.replace([failing]).success);
+      const compiled = compiler.staging.compile({ staging: failing.id });
+      assert.ok(!compiled.success);
+      assert.ok(compiled.value !== null);
+
+      const prepared = compiler.staging.prepareLoads({ staging: failing.id });
+      assert.ok(!prepared.success);
+      assert.ok(prepared.value !== null);
+      assert.ok(prepared.errors.some(({ kind }) => kind === "reference"));
+
+      const loaded = compiler.staging.loads({ staging: failing.id, second: 1, side: "right" });
+      assert.ok(!loaded.success);
+      assert.ok(loaded.value !== null);
+      assert.ok(loaded.errors.some(({ kind }) => kind === "reference"));
+      assert.deepEqual(
+        loaded.value,
+        prepared.value.read({ second: 1, side: "right" }),
+      );
+
+      // tellMissed emits an honest `undecided` warning for exhausted report.rounds.
+      const fakeResolved = {
+        staging: failing,
+        bodies: failing.bodies.map((b) => ({ id: b.id })),
+        statements: [],
+      } as unknown as Parameters<typeof tellMissed>[0]["staging"];
+      const roundFindings = tellMissed({
+        staging: fakeResolved,
+        report: {
+          ...compiled.value.report,
+          statements: [],
+          limits: [],
+          pairs: [],
+          rounds: [
+            {
+              work: "meeting",
+              bodies: ["ball", "barrier"],
+              interval: { start: 0.25, end: 0.5 },
+              rounds: 4,
+              remains: { value: 0.03, unit: "m" },
+            },
+          ],
+        },
+      });
+      assert.equal(roundFindings.length, 1);
+      assert.equal(roundFindings[0]?.kind, "undecided");
+      assert.equal(roundFindings[0]?.severity, "warning");
+      assert.deepEqual(roundFindings[0]?.segments, ["bodies", 0]);
+    } finally {
+      compiler.close();
+    }
+
+    // Opaque answers retain real byte charges in session memory (well above flat 8 bytes).
+    const db = createDatabase();
+    try {
+      const opaqueQuery = db.register<null, { readonly data: Float64Array }, never>({
+        name: "test.opaqueRetained",
+        opaque: true,
+        execute: () => ({ success: true, value: { data: new Float64Array(256) } }),
+      });
+      const res = db.bind("", [])({}, (context) => opaqueQuery(context, { input: null }));
+      assert.ok(res.success);
+      assert.ok(db.memory().retained >= 2048);
+    } finally {
+      db.close();
+    }
   });
 });

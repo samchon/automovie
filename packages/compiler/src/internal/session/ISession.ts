@@ -12,7 +12,7 @@ import type { IView } from "./IView";
 
 export interface ISession {
   readonly database: IDatabase;
-  open(entry: string): IView;
+  open(entry: string, isClosed?: () => boolean): IView;
   pin(entry: string): IAutoMovieCompilerPin;
   runJob(
     entry: string,

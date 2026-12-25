@@ -14,6 +14,6 @@ Caching and demand are kept: one record per target, id and scope, the location l
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings-and-public-verification
 
-The 18 tests of `src/services/AutoMovieCompilerRigReading.test.ts` passed on CI at `d7d2963f66`; they cover findings, reuse (`:355`) and lazy drawing through the public session (`:384`). Edit-versus-fresh equivalence is shown only indirectly, for one environment over a box model (`src/AutoMovieCompiler.test.ts:578`); no test compares a model, figure, garment or dressing rig with a fresh session, and `:355` compares only with the earlier answer. A missing joint product gives an empty success without saying why (`src/internal/rig-reading/readDrawn.ts`, `joints === null`); the rig read is expected to tell it, which no test asserts for the drawn record. Repair: add fresh-session comparisons for each reader and state the reason of an empty drawing.
+`src/internal/rig-reading/readDrawn.ts` now propagates joint-product findings (or emits a `missing` warning) when `joints === null` instead of returning silent empty success. All 19 tests of `src/services/AutoMovieCompilerRigReading.test.ts` (19/19 PASS locally with `--maxWorkers=1`) cover findings, reuse, lazy drawing through the public session, direct edit-versus-fresh-session equivalence for model, figure, garment and dressing rigs, and broken-joints drawn findings.
 
-- satisfied: false
+- satisfied: true

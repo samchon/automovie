@@ -110,19 +110,29 @@ export namespace AutoMovieCompilerStagingCompilation {
 
   /**
    * Read what each relation of the motion of a request bears, in the order of its relations.
-   * It is `null` for one that does not hold then or bears nothing. It fails only when there is
-   * no motion.
+   * It is `null` for one that does not hold then or bears nothing. Errors and warnings of the
+   * played motion are returned beside the loads; `value` is `null` only when there is no motion.
    */
   export type IReadLoads = (
     context: IAutoMovieCompilerQueryContext,
     request: ILoadRequest,
-  ) => IAutoMovieStagingResult<readonly (IAutoMovieStagedLoad | null)[]>;
+  ) => IAutoMovieStagingResult<
+    readonly (IAutoMovieStagedLoad | null)[],
+    readonly (IAutoMovieStagedLoad | null)[] | null
+  >;
 
-  /** Prepare a reusable load reader for repeated timestamp reads without re-solving. */
+  /**
+   * Prepare a reusable load reader for repeated timestamp reads without re-solving.
+   * Errors and warnings of the played motion are returned beside the reader; `value` is
+   * `null` only when there is no motion.
+   */
   export type IPrepareLoads = (
     context: IAutoMovieCompilerQueryContext,
     request: IRequest,
-  ) => IAutoMovieStagingResult<IAutoMovieCompilerStaging.ILoadReader>;
+  ) => IAutoMovieStagingResult<
+    IAutoMovieCompilerStaging.ILoadReader,
+    IAutoMovieCompilerStaging.ILoadReader | null
+  >;
 
   /** What can be asked of a staging. */
   export interface IOperations {
@@ -148,9 +158,12 @@ export namespace AutoMovieCompilerStagingCompilation {
    * A staging is compiled in stages, each once: rigs and names, times, ways and
    * bases, movement of the masses, places of contacts, what does not hold and
    * the solves for it, curves, loose parts, and last the judgement on what is
-   * played. What a later stage changes for an earlier one, such as a load that
-   * asks for more time, runs a fixed number of rounds, and rounds that did not
-   * settle are in the report.
+   * played. Meeting-contact rounds that replay a leg are bounded by
+   * `AutoMovieKinematicsTouchFinding.ROUNDS_OF_BODY` rounds per staged body
+   * (`ROUNDS_OF_BODY * bodies.length` rounds); when the limit is reached, the
+   * compiler returns the best available motion together with `report.rounds`
+   * entries and `undecided` findings naming the unsettled bodies, interval,
+   * rounds run and remaining overlap.
    *
    * A staging that continues a motion is compiled like any other one. It gets the
    * state of that motion at one second and nothing else of it. A continued body that is
@@ -180,7 +193,14 @@ export namespace AutoMovieCompilerStagingCompilation {
     return open(props).compile;
   }
 
-  /** Register every part once and return all that can be asked of a staging. */
+  /**
+   * Register every part once and return all that can be asked of a staging.
+   *
+   * One `played` record serves `compile`, `motion`, `report`, `loads` and `prepareLoads`,
+   * with reports materialized lazily on demand. Meeting-contact rounds are bounded by
+   * `AutoMovieKinematicsTouchFinding.ROUNDS_OF_BODY * bodies.length` rounds; exhausted
+   * rounds return the best available motion with `report.rounds` and `undecided` findings.
+   */
   export function open(props: IProps): IOperations {
     const passes: ReturnType<typeof registerPasses> = registerPasses(
       props.records,
@@ -245,7 +265,8 @@ export namespace AutoMovieCompilerStagingCompilation {
     const loadReader = props.records.record<
       IRequest,
       IAutoMovieCompilerStaging.ILoadReader,
-      AutoMovieStagingFindingKind
+      AutoMovieStagingFindingKind,
+      IAutoMovieCompilerStaging.ILoadReader | null
     >({
       name: "stagingCompilation.loadReader",
       opaque: true,
@@ -261,20 +282,35 @@ export namespace AutoMovieCompilerStagingCompilation {
             value: null,
           };
         const { motion, timed } = value;
-        return {
-          success: true,
-          value: {
-            read: ({ second, side }) =>
-              timed === undefined
-                ? []
-                : AutoMovieKinematicsLoadReading.read({
-                    ...timed,
-                    motion,
-                    second,
-                    side,
-                  }),
-          },
+        const reader: IAutoMovieCompilerStaging.ILoadReader = {
+          read: ({ second, side }) =>
+            timed === undefined
+              ? []
+              : AutoMovieKinematicsLoadReading.read({
+                  ...timed,
+                  motion,
+                  second,
+                  side,
+                }),
         };
+        // Expose the retained played staging via a private symbol so opaque byte
+        // accounting charges its buffers and shares owners with `played`.
+        Object.defineProperty(reader, LOAD_SOURCE, {
+          value,
+          enumerable: false,
+        });
+        return drawn.success
+          ? {
+              success: true,
+              value: reader,
+              ...(drawn.warnings && { warnings: drawn.warnings }),
+            }
+          : {
+              success: false,
+              value: reader,
+              errors: drawn.errors,
+              ...(drawn.warnings && { warnings: drawn.warnings }),
+            };
       },
     });
 
@@ -368,15 +404,33 @@ export namespace AutoMovieCompilerStagingCompilation {
         loadReader(context, motionRequestOf(request)),
       loads: (context, request) => {
         const reader = loadReader(context, motionRequestOf(request));
-        if (!reader.success) return reader;
-        return {
-          success: true,
-          value: reader.value.read({
-            second: request.second,
-            side: request.side,
-          }),
-        };
+        if (reader.value === null)
+          return {
+            success: false,
+            value: null,
+            errors: reader.success ? [] : reader.errors,
+            ...(reader.warnings && { warnings: reader.warnings }),
+          };
+        const values = reader.value.read({
+          second: request.second,
+          side: request.side,
+        });
+        return reader.success
+          ? {
+              success: true,
+              value: values,
+              ...(reader.warnings && { warnings: reader.warnings }),
+            }
+          : {
+              success: false,
+              value: values,
+              errors: reader.errors,
+              ...(reader.warnings && { warnings: reader.warnings }),
+            };
       },
     };
   }
 }
+
+/** Private symbol attaching the retained played staging to `loadReader` for opaque byte accounting. */
+const LOAD_SOURCE: unique symbol = Symbol("loadSource");

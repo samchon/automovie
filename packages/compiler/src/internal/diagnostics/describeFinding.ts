@@ -4,6 +4,8 @@ import type {
   IAutoMovieErrorFeasible,
 } from "@automovie/interface";
 
+import { renderPath } from "./renderPath";
+
 /**
  * Write a finding as text: what is wrong and where, what was expected, how to correct it,
  * which values are accepted, and what caused it.
@@ -27,18 +29,27 @@ export function describeFinding(finding: IAutoMovieError): string {
   return lines.join("\n");
 }
 
-/** The place in the source, then the path in the declaration and the address in the film. */
+/** The place in the source, then the path in the declaration (or segments such as byte offsets) and the address in the film. */
 function placeOf(finding: IAutoMovieError): string {
   const { path, location } = finding;
-  const { sources = [], iterations = [] }: Partial<Pick<IAutoMovieCompilerFinding, "sources" | "iterations">> =
+  const {
+    sources = [],
+    iterations = [],
+    segments = [],
+  }: Partial<Pick<IAutoMovieCompilerFinding, "sources" | "iterations" | "segments">> =
     "sources" in finding ? finding : {};
+  const where: string = path !== ""
+    ? path
+    : segments.length > 0
+      ? renderPath(segments)
+      : "";
   return [
     sources
       .map(({ file, line, column }) => `${file}:${line}:${column}`)
       .join(" < "),
-    path,
+    where,
     iterations.length === 0 ? "" : `in pass ${iterations.join(".")}`,
-    location?.subject === undefined || location.subject === path
+    location?.subject === undefined || location.subject === where
       ? ""
       : `for ${location.subject}`,
     location?.filmTime === undefined ? "" : `at ${location.filmTime} s`,

@@ -8,13 +8,13 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#isolation-demand-and-boundaries
 
-The round limit has no stated origin, unit or result in the compiler. The JSDoc says only "a fixed number of rounds" (`:152`), while the code stops at `ROUNDS_OF_BODY` times the number of bodies (`src/internal/staging-compilation/playLeg.ts:189-191`) and returns success with the open meetings only in `report.rounds` (`:202-221`). The opaque `played` and `loadReader` answers (`:227-252`) are charged 8 bytes each (`src/internal/records/acceptAnswer.ts:52`), so the session capacity does not bound them. Stripping the report from the motion key and building the report lazily are kept. Repair: state the limit and charge the opaque answers by size.
+The meeting-contact round limit (`AutoMovieKinematicsTouchFinding.ROUNDS_OF_BODY * bodies.length` rounds per staged body) and its exhausted-round outcome (best available motion with `report.rounds` and `undecided` findings) are documented on `install` (`src/services/AutoMovieCompilerStagingCompilation.ts`). Opaque `played` and `loadReader` answers are charged their real reachable byte sizes (`src/internal/records/acceptAnswer.ts`, `inspectOpaque` plus `LOAD_SOURCE` owner sharing) so session capacity bounds them honestly. Stripping the report from the motion key and building the report lazily are kept.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings-and-public-verification
 
-Not verified. On CI at `d7d2963f66`, `AutoMovieCompilerStagingTrial.test.ts` passed 5 of 25, and `AutoMovieCompilerStagingPartners.test.ts` passed 1 of 16 before its time limit; later kinematics and physics commits have no CI run. Rounds that did not settle give no finding. Edit-versus-fresh parity and an unrelated staging are covered for still bodies only (`src/AutoMovieCompiler.test.ts:578`), not for unrelated jointed rigs. Repair: make those suites pass on CI, tell exhausted rounds as findings and add the jointed comparison.
+Exhausted rounds now emit `undecided` findings (`src/internal/staging-compilation/tellMissed.ts`, verified in `demandAndLazy.test.ts`, 9/9 PASS locally), and jointed-rig edit-versus-fresh parity is verified in `src/AutoMovieCompilerFacade.test.ts` (10/10 PASS locally). Still awaits CI confirmation: on CI at `d7d2963f66`, `AutoMovieCompilerStagingTrial.test.ts` passed 5 of 25 and `AutoMovieCompilerStagingPartners.test.ts` passed 1 of 16 before its time limit, and later kinematics/physics fixes have not yet completed a CI run. Repair: confirm those suites pass on CI.
 
 - satisfied: false
 
@@ -28,12 +28,12 @@ The records that `open` registers pass `isWornBy` to the compilation (`src/servi
 
 ## @evidence .agents/skills/contracts/clauses.md#isolation-demand-and-boundaries
 
-One `played` record serves compile, motion, report and loads, the report is built on demand and report-only edits do not solve again. The same two breaks as in `install` remain: the meeting round limit is stated nowhere with its origin and result (`src/internal/staging-compilation/playLeg.ts:189-221`), and the opaque `played` and `loadReader` answers are charged 8 bytes each (`src/internal/records/acceptAnswer.ts:52`). Repair as for `install`.
+One `played` record serves `compile`, `motion`, `report`, `loads` and `prepareLoads`, the report is built lazily on demand, and report-only edits do not solve again. The meeting-contact round limit (`AutoMovieKinematicsTouchFinding.ROUNDS_OF_BODY * bodies.length` rounds) and its exhausted-round result are stated on `open`, and opaque `played` and `loadReader` answers are charged their real reachable byte sizes (`src/internal/records/acceptAnswer.ts` + `LOAD_SOURCE`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#honest-findings-and-public-verification
 
-The same CI failures apply (`StagingTrial` 20 of 25 failed and `StagingPartners` not finished at `d7d2963f66`). `loadReader` also drops the errors and warnings of the played motion (`src/services/AutoMovieCompilerStagingCompilation.ts:253-276`), so `loads` and `prepareLoads` answer success and tell none of them. The JSDoc says only that loads fail when there is no motion (`:113-115`). This was found by reading, not run. Repair: make the suites pass, and hand the findings of the motion on beside the loads.
+`loadReader`, `prepareLoads` and `loads` (`src/services/AutoMovieCompilerStagingCompilation.ts`, `src/internal/staging/installStaging.ts`) now propagate the played motion's errors and warnings beside the fallback reader and load values (verified in `src/internal/staging-compilation/demandAndLazy.test.ts`, 9/9 PASS locally), and `tellMissed.ts` emits `undecided` findings for exhausted rounds. Still awaits CI confirmation on `AutoMovieCompilerStagingTrial.test.ts` and `AutoMovieCompilerStagingPartners.test.ts`. Repair: confirm those suites pass on CI.
 
 - satisfied: false

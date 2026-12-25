@@ -3,8 +3,12 @@ import { AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform } from "@a
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieDeclaration,
+  IAutoMovieDressing,
+  IAutoMovieGarmentDeclaration,
+  IAutoMovieGarmentFabric,
   IAutoMovieLandmarkSet,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelProducts,
   IAutoMovieRig,
   IAutoMovieRigidTransform,
   IAutoMovieStagingResult,
@@ -426,6 +430,115 @@ describe("The rig of a declaration", (): void => {
       assert.equal(executed.filter((n) => n === "rigReading.drawn").length, 0);
     } finally {
       compiler.close();
+    }
+  });
+
+  test("edited model, figure, garment and dressing rigs match fresh sessions, and broken joints report findings on drawn reads", (): void => {
+    const fabric: IAutoMovieGarmentFabric = {
+      id: "sheet", density: 0.2, thickness: 0.001, warp: 800, weft: 400, shear: 50, bending: 0.0001, damping: 0.03,
+    };
+    const tube: IAutoMovieGarmentDeclaration = {
+      type: "garment", id: "tube", name: "tube", density: fabric.density, spacing: 0.06,
+      pieces: (["front", "back"] as const).map((id) => ({
+        id,
+        grain: { x: 0, y: 3 },
+        placement: { translation: { x: 0, y: 0, z: id === "front" ? 0.2 : -0.2 }, turn: { y: id === "front" ? 0 : 180 } },
+        runs: [
+          { id: "waist", from: { x: 0.15, y: 0 }, allowance: 0, opening: "waist" },
+          { id: "left", from: { x: -0.15, y: 0 }, allowance: 0 },
+          { id: "hem", from: { x: -0.15, y: -0.2 }, allowance: 0, opening: "hem" },
+          { id: "right", from: { x: 0.15, y: -0.2 }, allowance: 0 },
+        ],
+      })),
+      seams: [["left", "right"], ["right", "left"]].map(([a, b]) => ({
+        id: a!,
+        a: [{ panel: "front", edge: a!, from: 0, to: 1 }],
+        b: [{ panel: "back", edge: b!, from: 1, to: 0 }],
+      })),
+      holds: [{ opening: "waist", level: -0.25 }],
+    };
+    const post = (): Pick<IAutoMovieModelProducts.IPolygonModule, "indices" | "positions"> => {
+      const positions: number[] = [];
+      const indices: number[] = [];
+      for (const y of [0.7, 1.2])
+        for (let side: number = 0; side < 12; ++side)
+          positions.push(0.06 * Math.cos((Math.PI * side) / 6), y, -0.06 * Math.sin((Math.PI * side) / 6));
+      positions.push(0, 0.7, 0, 0, 1.2, 0);
+      for (let side: number = 0; side < 12; ++side) {
+        const next: number = (side + 1) % 12;
+        indices.push(side, next, next + 12, side, next + 12, side + 12, 24, next, side, 25, side + 12, next + 12);
+      }
+      return { positions, indices };
+    };
+    const dressingOf = (stretch: number): IAutoMovieDressing => ({
+      type: "dressing",
+      id: "stand",
+      wearer: { type: "surface", ...post(), joints: {} },
+      layers: [{ id: "tube", garment: tube, at: { x: 0, y: 1.25, z: 0 }, fabric, clearance: 0.002, stretch }],
+    });
+
+    const cases: readonly {
+      readonly target: IAutoMovieDeclaration["type"];
+      readonly id: string;
+      readonly before: IAutoMovieDeclaration;
+      readonly after: IAutoMovieDeclaration;
+    }[] = [
+      {
+        target: "model",
+        id: "crate",
+        before: crate,
+        after: { ...crate, parts: [{ ...crate.parts[0]!, mass: 4 }] },
+      },
+      {
+        target: "human",
+        id: "adult",
+        before: createAdult("adult"),
+        after: { ...createAdult("adult"), massKg: 82 },
+      },
+      {
+        target: "garment",
+        id: "tube",
+        before: tube,
+        after: { ...tube, density: 0.35 },
+      },
+      {
+        target: "dressing",
+        id: "stand",
+        before: dressingOf(0.05),
+        after: dressingOf(0.08),
+      },
+    ];
+
+    for (const item of cases) {
+      const edited = open(item.before);
+      const fresh = open(item.after);
+      try {
+        assert.ok(edited.read(item.target, item.id).success);
+        edited.submit(item.after);
+        assert.deepEqual(
+          edited.read(item.target, item.id),
+          fresh.read(item.target, item.id),
+          item.target,
+        );
+      } finally {
+        edited.close();
+        fresh.close();
+      }
+    }
+
+    // A broken model whose joints product cannot compile reports findings on drawn reads rather than silent empty success.
+    const broken: IAutoMovieModelDeclaration = {
+      ...crate,
+      id: "broken-crate",
+      parts: [{ id: "block", mass: -1, shape: { type: "box", width: -1, height: 0.4, depth: 0.6 } }],
+    };
+    const reading = open(broken);
+    try {
+      const res = reading.read("model", "broken-crate");
+      assert.ok(!res.success);
+      assert.ok(res.errors.length > 0);
+    } finally {
+      reading.close();
     }
   });
 });

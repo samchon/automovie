@@ -88,7 +88,7 @@ export function createDatabase(
       const current: string = props.identity(entry).compilerDigest;
       bundle ??= current;
       if (current !== bundle) {
-        close();
+        invalidate();
         return undefined;
       }
     }
@@ -282,19 +282,15 @@ export function createDatabase(
   function finish(request: IRequest): void {
     request.names = undefined;
     try {
-      trim(request);
+      if (!closed) trim(request);
     } finally {
       for (const base of request.bases) dropOverlays(base, request.number);
       active = undefined;
+      if (closed) clearStore();
     }
   }
 
-  function close(): void {
-    idle();
-    closed = true;
-    lifetime.abort();
-    entries.clear();
-    pins.clear();
+  function clearStore(): void {
     store.records.clear();
     store.beside.clear();
     store.charges.clear();
@@ -305,6 +301,19 @@ export function createDatabase(
     store.queued = 0;
     store.bytes = 0;
     store.peak = 0;
+  }
+
+  function invalidate(): void {
+    closed = true;
+    lifetime.abort();
+    entries.clear();
+    pins.clear();
+    if (!active && !writing) clearStore();
+  }
+
+  function close(): void {
+    idle();
+    invalidate();
   }
 
   function install<Key, Value, Kind extends string, Fallback>(
