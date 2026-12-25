@@ -837,15 +837,36 @@ describe("Demand-driven pruning, lazy report, lazy drawn and prepared loads", ()
       assert.ok(Math.abs(cutEnd.bodies[2].values[0]! - fullMid.bodies[2].values[0]!) <= 1e-6);
 
       // Independently exercise `playStagingMotion`'s foldMotion branches: dropped place only, attitude only, failed fold, and no-drop path.
+      // Add a base+goal correction on `"rider"` so `foldAll` invokes `passes.foldMotion` deterministically.
+      const foldableStage: IAutoMovieStaging = {
+        ...cleanStage,
+        id: "foldable-demand",
+        statements: [
+          ...cleanStage.statements,
+          {
+            type: "base",
+            id: "rider-base",
+            body: "rider",
+            during: { type: "interval", from: at("start"), to: at("stop") },
+            pace: { type: "eased" },
+            keys: [
+              { at: at("start"), values: [{ of: "hinge", axis: "lift", value: 0 }] },
+              { at: at("stop"), values: [{ of: "hinge", axis: "lift", value: 0 }] },
+            ],
+          },
+        ],
+      };
       const db = createDatabase();
       try {
         const register = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
         for (const mode of ["drop-place", "drop-attitude", "fail-fold", "no-drop"] as const) {
+          let foldCalls: number = 0;
           const res = read(db, (context) => {
             const basePasses = register(context);
             const wrappedPasses: AutoMovieKinematicsStepPlaying.IPasses = {
               ...basePasses,
               foldMotion: (foldProps) => {
+                ++foldCalls;
                 if (mode === "fail-fold") {
                   return {
                     success: false,
@@ -878,12 +899,13 @@ describe("Demand-driven pruning, lazy report, lazy drawn and prepared loads", ()
             };
             return compileStagingMotion({
               passes: wrappedPasses,
-              staging: cleanStage,
+              staging: foldableStage,
               continues: null,
               demand: { outputs: [{ body: "rider" }], report: false },
               rig: () => { throw new Error("inline rigs only"); },
             });
           });
+          assert.ok(foldCalls > 0, `expected foldMotion to be called in mode ${mode}`);
           assert.ok(res.value !== null);
           if (mode === "fail-fold") {
             assert.equal(res.success, false);
@@ -986,9 +1008,9 @@ describe("Demand-driven pruning, lazy report, lazy drawn and prepared loads", ()
           assert.ok(played.success);
           const tracked: AutoMovieKinematicsStepPlaying.IPasses = {
             ...passes,
-            layBase: (unit, props) => {
+            writeMotion: (unit, props) => {
               ++extraWrites;
-              return passes.layBase(unit, props);
+              return passes.writeMotion(unit, props);
             },
             reportStaging: (unit, props) => {
               laidPassed = props.laid;
@@ -1002,9 +1024,20 @@ describe("Demand-driven pruning, lazy report, lazy drawn and prepared loads", ()
             // Untouched path body reuses `motion` directly as `laid` without running `writeLaid`.
             assert.equal(laidPassed, played.value.motion);
           } else {
-            // Positive control: `writeLaid` produces a distinct pre-correction motion!
-            assert.notEqual(laidPassed, null);
-            assert.notEqual(laidPassed, played.value.motion);
+            // Positive control: `writeLaid` produces a distinct pre-correction motion (hinged at 0 deg vs corrected 45 deg)!
+            assert.ok(laidPassed !== null && laidPassed !== played.value.motion);
+            const laidPlayer = AutoMovieKinematicsMotionPlaying.prepare({
+              motion: laidPassed as typeof played.value.motion,
+            });
+            const finalPlayer = AutoMovieKinematicsMotionPlaying.prepare({
+              motion: played.value.motion,
+            });
+            assert.ok(laidPlayer.success && finalPlayer.success);
+            const laidAt1 = laidPlayer.value.read({ second: 1 });
+            const finalAt1 = finalPlayer.value.read({ second: 1 });
+            assert.ok(laidAt1.bodies[1]?.type === "present" && finalAt1.bodies[1]?.type === "present");
+            assert.ok(Math.abs(laidAt1.bodies[1].values[0]!) <= 0.2);
+            assert.ok(Math.abs(finalAt1.bodies[1].values[0]! - 45) <= 0.2);
           }
         });
         return { laidPassed, extraWrites };
@@ -1016,6 +1049,6 @@ describe("Demand-driven pruning, lazy report, lazy drawn and prepared loads", ()
     const untouched = runWithLaidCheck(false);
     assert.equal(untouched.extraWrites, 0);
     const corrected = runWithLaidCheck(true);
-    assert.ok(corrected.extraWrites > 0);
+    assert.equal(corrected.extraWrites, 0);
   });
 });

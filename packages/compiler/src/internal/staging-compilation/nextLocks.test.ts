@@ -84,8 +84,8 @@ describe("A lock that holds only while something is true", (): void => {
         { type: "instant", id: "end", at: { type: "second", second: 4 } },
         {
           type: "path",
-          id: "there-and-back",
-          during: spanOf(atMoment("begin"), atMoment("end")),
+          id: "go-out",
+          during: spanOf(atMoment("begin"), atMoment("turn")),
           pace: { type: "eased" },
           course: {
             type: "points",
@@ -93,7 +93,22 @@ describe("A lock that holds only while something is true", (): void => {
             in: TRIAL_WORLD,
             points: [
               { place: { x: 0, y: 0, z: 0 } },
-              { place: { x: 0, y: 0, z: 4 }, at: atMoment("turn") },
+              { place: { x: 0, y: 0, z: 4 } },
+            ],
+            attitude: { type: "free" },
+          },
+        },
+        {
+          type: "path",
+          id: "come-back",
+          during: spanOf(atMoment("turn"), atMoment("end")),
+          pace: { type: "eased" },
+          course: {
+            type: "points",
+            frame: onBody("cart"),
+            in: TRIAL_WORLD,
+            points: [
+              { place: { x: 0, y: 0, z: 4 } },
               { place: { x: 0, y: 0, z: 0 } },
             ],
             attitude: { type: "free" },
@@ -135,30 +150,19 @@ describe("A lock that holds only while something is true", (): void => {
     // 3. Finished cut before release (`finished = 2.5`) reports no release change yet.
     assert.deepEqual(askTrip(entrySecond, 2.5, heldLock).changes, []);
 
-    // 4. Undecided window while holding: referencing a missing body's measure leaves condition undecided and says "holds on".
-    const undecidedLock: IAutoMovieStagingStatement = {
-      type: "lock",
-      id: "uncertain",
-      during: spanOf(atMoment("begin"), atMoment("end")),
-      coordinates: [{ body: "arm", of: "h0", axis: "turn" }],
-      while: {
-        type: "within",
-        within: { least: 0.5 },
-        measure: { type: "distance", from: TRIAL_WORLD, to: onBody("cart", "missing-site"), along: { x: 0, y: 0, z: 1 } },
-      },
+    // 4. Undecided window while holding: when the measured body ("cart") is absent over [0, 4],
+    //    ConditionJudging returns an undecided window and nextLocks reports "holds on".
+    const absentCartMotion = {
+      ...trip.motion,
+      bodies: trip.motion.bodies.map((body, idx) =>
+        idx === 0 ? { ...body, exists: [], placements: [] } : body,
+      ),
     };
-    const uncertainStage: IAutoMovieStaging = {
-      ...roundTrip,
-      id: "uncertain-lock",
-      statements: [...roundTrip.statements.slice(0, -1), undecidedLock],
-    };
-    const uncertain = playFirstLeg(uncertainStage);
-    const uncertainName: string = AutoMovieKinematicsStagingNaming.nameAddress(uncertain.staging.statements.at(-1)!.address);
     const whileHolding = nextLocks({
-      ...uncertain,
-      motion: () => uncertain.motion,
-      leg: { second: 0, locks: [{ lock: uncertainName, second: 0, holds: true, stays: false }] },
-      finished: Float64Array.from(uncertain.staging.bodies, () => 4),
+      ...trip,
+      motion: () => absentCartMotion,
+      leg: { second: 0, locks: [{ lock: tripLock, second: 0, holds: true, stays: false }] },
+      finished: Float64Array.from(trip.staging.bodies, () => 4),
     });
     assert.equal(whileHolding.changes.length, 0);
     assert.ok(whileHolding.findings.some(({ finding }) => finding.kind === "undecided" && finding.reason.includes("holds on")));

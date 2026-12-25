@@ -69,10 +69,12 @@ function paintedModel(
     ...box(width),
     id: "painted",
     name: "Painted Box",
+    physics: { material: "wood" },
     materials: [paintMaterial(color, roughness)],
     parts: [
       {
         id: "body",
+        mass: 2,
         material: "paint",
         shape: { type: "box", width, height: 2, depth: 3 },
       },

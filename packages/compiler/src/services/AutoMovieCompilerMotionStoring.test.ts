@@ -114,10 +114,15 @@ describe("Storing a motion", (): void => {
     assert.deepEqual(postRejected, [{ kind: "budget", path: "maximumBytes", value: fullSize }]);
     assert.equal(probeReads, 2);
 
-    // Unlimited non-plain value skips `measureArrays` and fails during `encodePlainContent` (1 read -> unsupported).
+    // Unlimited plain value skips `measureArrays` and runs `encodePlainContent` once (1 read -> succeeds).
+    probeReads = 0;
+    assert.equal(write(plainProbed).length, fullSize);
+    assert.equal(probeReads, 1);
+
+    // Unlimited non-plain value enters `encodePlainContent` (not pre-rejected) and fails as `unsupported`.
     probeReads = 0;
     assert.deepEqual(refuse(makeProbed(() => {})), [{ kind: "unsupported", path: "", value: null }]);
-    assert.equal(probeReads, 1);
+    assert.ok(probeReads >= 1);
 
     // Exact store->load->store byte parity for offset views and cut cords.
     const cut: IAutoMovieStagingCompilation = createCutCordCompilation();

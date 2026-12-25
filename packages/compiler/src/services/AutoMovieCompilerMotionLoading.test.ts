@@ -1,6 +1,7 @@
 import type { IAutoMovieStagingCompilation } from "@automovie/interface";
 import { AutoMovieKinematicsMotionChecking } from "@automovie/kinematics";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { describe, test } from "vitest";
 
 import { writeStored } from "../internal/motion-archive/writeStored";
@@ -186,12 +187,13 @@ describe("Loading a motion", (): void => {
     );
 
     // Nonfinite (`NaN`, `Infinity`, `-Infinity`), negative (`-1`), and fractional (`12.5`) header lengths.
+    // Reseal ONLY the header digest (bytes 112..144) so the invalid length at byte 72 reaches readStored's length check.
     const validBytes: Uint8Array = store();
     for (const badLength of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, -1, 12.5]) {
       const mutated: Uint8Array = validBytes.slice();
       new DataView(mutated.buffer, mutated.byteOffset, mutated.byteLength).setFloat64(72, badLength, true);
-      const sealed: Uint8Array = sealStored(mutated);
-      const [err] = refuse(sealed);
+      mutated.set(createHash("sha256").update(mutated.subarray(0, 112)).digest(), 112);
+      const [err] = refuse(mutated);
       assert.equal(err?.kind, "damaged");
       assert.deepEqual(err?.segments, ["bytes", 72]);
     }
