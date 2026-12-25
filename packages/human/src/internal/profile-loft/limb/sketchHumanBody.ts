@@ -19,6 +19,7 @@ import { HUMAN_TRUNK_FORM } from "./HUMAN_TRUNK_FORM";
 import type { HumanHipSizes } from "./HumanHipSizes";
 import type { HumanLimbTape } from "./HumanLimbTape";
 import type { IHumanHipFit } from "./IHumanHipFit";
+import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { fitHumanHipLayout } from "./fitHumanHipLayout";
 import { formHumanHip } from "./formHumanHip";
@@ -94,13 +95,14 @@ const AHEAD: AutoMovieVector3Tuple = [0, 0, 1];
  */
 export function sketchHumanBody(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, body: Pick<IAutoMovieHumanBodyMeasures,
-    HumanLimbTape | "highHipCircumference" | "hipBreadth" | "buttockDepth" | "acrossBackShoulderWidth" | "biacromialBreadth" | "cervicaleHeight" | "stature" | "lordoticAngle" | "kyphoticAngle">,
+    HumanLimbTape | "highHipCircumference" | "hipBreadth" | "buttockDepth" | "acrossBackShoulderWidth" | "biacromialBreadth" | "cervicaleHeight" | "stature" | "lordoticAngle" | "kyphoticAngle">
+    & Partial<Pick<IAutoMovieHumanBodyMeasures, "calfHeight" | "inseam">>,
   head: ISketch, notes: IAutoMovieConstructionDiagnostic[] = [], fingers: IAutoMovieHumanPair<IAutoMovieHumanFingerGirths> = { left: {}, right: {} },
   forms?: Omit<IHumanSkinForms, "head" | "ear">,
 ): Readonly<Record<string, IHumanSkinSketch>> {
   const trunkForm = forms?.trunk ?? HUMAN_TRUNK_FORM;
   const armForm = forms?.arm ?? HUMAN_ARM_FORM;
-  const legForm = forms?.leg ?? HUMAN_LEG_FORM;
+  const baseLegForm = forms?.leg ?? HUMAN_LEG_FORM;
   const at = (names: readonly string[], own: typeof joints = joints): AutoMovieVector3Tuple[] => names.map((name) => readHumanJoint(own, name));
   const [hips, neckRoot, atlas]: AutoMovieVector3Tuple[] = at(["hips", "neck", "atlas"]);
   const way: AutoMovieVector3Tuple[] = [...layHumanTrunkWay(hips!, neckRoot!), placeHumanNeckMiddle(neckRoot!, atlas!)];
@@ -122,8 +124,10 @@ export function sketchHumanBody(
     const hips: readonly IHip[] = sides.map(({ own }) => {
       const ownLegNotes: IAutoMovieConstructionDiagnostic[] = [];
       legNotes.push(ownLegNotes);
+      const legJoints: AutoMovieVector3Tuple[] = at(["leftUpperLeg", "leftLowerLeg", "leftFoot"], own);
+      const legForm: IHumanLimbForm = adaptLegForm(baseLegForm, legJoints, girths);
       const thigh: IHumanLimbTube = prepareHumanLimbTube(formHumanHip(legForm, fit),
-        at(["leftUpperLeg", "leftLowerLeg", "leftFoot"], own), AHEAD, girths, noteHumanGirths(ownLegNotes, "leg"), undefined, true);
+        legJoints, AHEAD, girths, noteHumanGirths(ownLegNotes, "leg"), undefined, true);
       // The trunk's sides begin to dive where the side of the leg comes up bare.
       const root: number = bare.placeOf(thigh.at(thigh.reach.root, 0)) ?? bare.reach.root;
       return [{ ...bare, reach: { ...bare.reach, root } }, thigh];
@@ -291,4 +295,56 @@ function dome(row: readonly AutoMovieVector3Tuple[], before: readonly AutoMovieV
 
 function meanOf(points: readonly AutoMovieVector3Tuple[]): AutoMovieVector3Tuple {
   return V.scale(points.reduce<AutoMovieVector3Tuple>((sum, point) => V.add(sum, point), [0, 0, 0]), 1 / points.length);
+}
+
+/**
+ * Adapt a leg form's calf belly to the person's stated `calfHeight` and keep
+ * separated thigh sections laterally clear of the sagittal midline below `inseam`
+ * so left and right thighs never fuse across the leg union below the crotch.
+ */
+function adaptLegForm(
+  form: IHumanLimbForm,
+  [upperLeg, knee, ankle]: readonly AutoMovieVector3Tuple[],
+  body: Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape> & Partial<Pick<IAutoMovieHumanBodyMeasures, "calfHeight" | "inseam">>,
+): IHumanLimbForm {
+  const shank: number = Math.max(1, knee![1] - ankle![1]);
+  const femur: number = Math.max(1, upperLeg![1] - knee![1]);
+  const calfStation: IHumanLimbForm.IStation | undefined = form.stations.find(
+    ({ girth }) => girth.calfCircumference === 1 && Object.keys(girth).length === 1,
+  );
+  const calfShift: number = body.calfHeight !== undefined && calfStation !== undefined
+    ? Math.min(1.65, Math.max(1.15, 1 + (knee![1] - body.calfHeight) / shank - 0.025)) - calfStation.place
+    : 0;
+  const crotchY: number | null = body.inseam !== undefined ? ankle![1] + body.inseam : null;
+  const minClear: number = 0.008 * body.hipCircumference;
+  const rThigh: number = body.thighCircumference / (2 * Math.PI);
+  let changed: boolean = calfShift !== 0;
+  const stations: IHumanLimbForm.IStation[] = form.stations.map((station) => {
+    let next: IHumanLimbForm.IStation = station;
+    if (calfShift !== 0 && station === calfStation)
+      next = { ...next, place: station.place + calfShift };
+    if (crotchY !== null && next.girth.thighCircumference !== undefined && next.place > 0 && next.place < 1) {
+      const yAt: number = upperLeg![1] - next.place * femur;
+      const femurX: number = Math.abs(upperLeg![0] + next.place * (knee![0] - upperLeg![0]));
+      const halfBreadth: number = rThigh / Math.sqrt(Math.max(0.5, next.ratio));
+      if (yAt <= crotchY + 0.05 * femur) {
+        const medialX: number = femurX - next.side * rThigh - halfBreadth;
+        if (medialX < minClear) {
+          const shift: number = (minClear - medialX) / Math.max(1, rThigh);
+          next = { ...next, side: next.side - shift };
+          changed = true;
+        }
+      }
+    }
+    return next;
+  });
+  if (!changed) return form;
+  if (calfShift === 0) return { ...form, stations };
+  const swellings: Record<string, IHumanLimbForm.ISwelling> = {};
+  for (const [name, swelling] of Object.entries(form.swellings)) {
+    swellings[name] = swelling.place >= 1.15 && swelling.place <= 1.55
+      ? { ...swelling, place: swelling.place + calfShift }
+      : swelling;
+  }
+  return { ...form, stations, swellings };
 }

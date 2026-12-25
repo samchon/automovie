@@ -14,7 +14,7 @@ export const HUMAN_HEAD_FORM: IHumanLimbForm = {
   stations: [
     { place: -0.1, girth: { neckCircumference: 1.08 }, ratio: 0.72, square: -0.02, side: 0, front: 0.03 },
     { place: 0.35, girth: { neckCircumference: 1 }, ratio: 0.86, square: 0, side: 0, front: 0.14 },
-    { place: 0.8, girth: { neckCircumference: 0.95 }, ratio: 0.95, square: -0.04, side: 0, front: 0.15 },
+    { place: 0.8, girth: { neckCircumference: 1 }, ratio: 0.95, square: -0.04, side: 0, front: 0.15 },
     { place: 1, girth: { neckCircumference: 0.82, headCircumference: 0.08 }, ratio: 1.04, square: -0.05, side: 0, front: 0.18 },
     { place: 1.12, girth: { neckCircumference: 0.44, headCircumference: 0.32 }, ratio: 1.26, square: -0.05, side: 0, front: 0.215 },
     { place: 1.25, girth: { headCircumference: 0.708 }, ratio: 1.56, square: -0.009, side: 0, front: 0.268 },

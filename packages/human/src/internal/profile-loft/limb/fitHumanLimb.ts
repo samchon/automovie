@@ -20,8 +20,8 @@ const ROUNDS: number = 60;
 const LEAST: number = 0.25;
 const SPANS: readonly [string, string] = ["Breadth", "Depth"];
 const CHEST: readonly [string, string] = ["chestBreadth", "chestDepth"];
-/** A section stands no farther out of its ellipse, nor in, than a trunk does. */
-const SQUARE: readonly [number, number] = [-0.12, 0.2];
+/** A section stands no farther out of its ellipse, nor in, than a convex or in-box four-fold oval does. */
+const SQUARE: readonly [number, number] = [-0.25, 0.35];
 /** Angular grid shared across tape and calliper readings of one section. */
 const READINGS: number = 360;
 
