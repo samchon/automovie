@@ -629,6 +629,25 @@ describe("a motorcycle's running gear", (): void => {
       }
     }
   });
+
+  test("builds each wheel with the stated spokes count", (): void => {
+    const spoked = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeMotorcycle.create(
+          { ...MOTORCYCLE_INPUTS.motorcycle, model: "mt07", spokes: 12 },
+          31,
+        ),
+      ),
+    ).model;
+    assert.equal(
+      spoked.parts.filter(({ id }) => id.startsWith("wheel-front-spoke-")).length,
+      12,
+    );
+    assert.equal(
+      spoked.parts.filter(({ id }) => id.startsWith("wheel-rear-spoke-")).length,
+      12,
+    );
+  });
 });
 
 describe("a double scull", (): void => {

@@ -37,6 +37,22 @@ export const markAndDoseCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("vane-0", "x", "max", dart.flightWidth / 2),
     ],
   },
+  "dart-custom-build": {
+    create: () =>
+      AutoMovieArchetypeDart.create({
+        build: { needle: 0.35, stem: 0.75 },
+      }),
+    promises: [
+      MASS_PROMISE,
+      RESTING_PROMISE,
+      {
+        name: "the stem spans its authored share of the barrel diameter",
+        read: { type: "extent", parts: ["stem"], along: "x" },
+        equals: 0.75 * dart.barrelDiameter,
+        within: 1e-6,
+      },
+    ],
+  },
   ...faultyCases(
     (changes: AutoMovieArchetypeDart.IParams) =>
       AutoMovieArchetypeDart.create(changes),
@@ -81,6 +97,14 @@ export const markAndDoseCases: Readonly<Record<string, IArchetypeCase>> = {
         read: { type: "gap", from: ["body"], to: ["ledge"] },
         most: 1e-6,
       },
+    ],
+  },
+  "target-dartboard-custom-form": {
+    create: () => target("dartboard", { form: { numbers: null } }),
+    promises: [
+      MASS_PROMISE,
+      facingPromise("face", "z", 0),
+      ...placedAt("face", { x: 0, y: TARGET_REFERENCE.dartboard.middle!, z: 0.0381 }),
     ],
   },
   ...faultyCases(archery, {

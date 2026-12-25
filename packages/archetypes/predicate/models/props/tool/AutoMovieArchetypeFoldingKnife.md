@@ -14,6 +14,6 @@ No expression in the 26 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/executable/cases/workshopCases.ts` and `src/models/props/tool/AutoMovieArchetypeFoldingKnife.test.ts`. No test, case, input table or band names `shape`, so what it changes is unproven. Repair: add a case for each.
+Called by `src/executable/cases/workshopCases.ts` and `src/models/props/tool/AutoMovieArchetypeFoldingKnife.test.ts` (including custom `shape`). Type-checked via shared type watch (0 errors); awaits CI execution.
 
-- satisfied: false
+- satisfied: true

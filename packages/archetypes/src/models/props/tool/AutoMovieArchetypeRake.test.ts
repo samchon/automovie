@@ -246,4 +246,28 @@ describe("AutoMovieArchetypeRake", (): void => {
       "tines have no blade",
     );
   });
+
+  test("spaces a rake's tines according to tineGap", (): void => {
+    const tines = 10;
+    const tineGap = 2;
+    const rake = AutoMovieArchetypeRake.create({
+      kind: "rake",
+      ...SPEC,
+      tines,
+      tineGap,
+    });
+    const { width, headSize, reach, thickness } = prepareStationery(rake).model.dimensions;
+    const crossed = crossedFaces(rake);
+    const units = tines + tineGap * (tines - 1);
+    const down = (from: number): number => {
+      const at = {
+        x: (from / units - 0.5) * width!,
+        z: 0.5 * headSize! + 0.5 * reach!,
+      };
+      return crossed(["tines"], { ...at, y: 2 * thickness! }, { ...at, y: -thickness! });
+    };
+    assert.equal(down(0.3), 2, "first tine");
+    assert.equal(down(2.0), 0, "first gap");
+    assert.equal(down(3.3), 2, "second tine");
+  });
 });

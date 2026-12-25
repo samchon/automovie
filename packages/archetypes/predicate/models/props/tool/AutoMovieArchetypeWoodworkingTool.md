@@ -14,6 +14,6 @@ No expression in the 23 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/executable/cases/woodworkingToolCases.ts` and `src/models/props/tool/AutoMovieArchetypeWoodworkingTool.test.ts`. No test, case, input table or band names `build`, so what it changes is unproven. Repair: add a case for each.
+Called by `src/executable/cases/woodworkingToolCases.ts` and `src/models/props/tool/AutoMovieArchetypeWoodworkingTool.test.ts` (including custom chisel `build`). Type-checked via shared type watch (0 errors); awaits CI execution.
 
-- satisfied: false
+- satisfied: true

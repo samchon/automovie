@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeWoodworkingTool } from "./AutoMovieArchetypeWoodworkingTool";
 
 const { sandingBlock, measuringTape, chisel } =
@@ -56,5 +57,22 @@ describe("AutoMovieArchetypeWoodworkingTool", (): void => {
 
   test("reports a blade drawn out further than its leaves reach", (): void => {
     assert.ok(!compiles(tape({ travel: measuringTape.travel * 2 })));
+  });
+
+  test("turns a chisel handle from a custom build", (): void => {
+    const stock = requireArchetypeFixture(compiler.model.compile(cutter())).model;
+    const custom = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeWoodworkingTool.create({
+          kind: "chisel",
+          ...chisel,
+          build: { butt: 0.25, waist: 0.75 },
+        }),
+      ),
+    ).model;
+    assert.notDeepEqual(
+      custom.parts.find(({ id }) => id === "handle"),
+      stock.parts.find(({ id }) => id === "handle"),
+    );
   });
 });

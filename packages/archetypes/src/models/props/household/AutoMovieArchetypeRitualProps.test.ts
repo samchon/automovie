@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeRitualProps } from "./AutoMovieArchetypeRitualProps";
 
 const { meditationCushion, prayerMat, incenseStick, incenseBurner } =
@@ -57,5 +58,45 @@ describe("AutoMovieArchetypeRitualProps", (): void => {
 
   test("reports ash above the bowl's rim", (): void => {
     assert.ok(!compiles(burner({ ashDepth: incenseBurner.height })));
+  });
+
+  test("publishes cushion squeeze yields and honors custom cushion build", (): void => {
+    const squeeze = {
+      type: "squeeze",
+      area: 0.08,
+      readings: [
+        { load: 100, depth: 0.015 },
+        { load: 300, depth: 0.03 },
+      ],
+      greatest: 0.04,
+      source: "Authored for this test.",
+    } as const;
+    const rigid = requireArchetypeFixture(compiler.model.compile(cushion()));
+    assert.deepEqual(
+      requireArchetypeFixture(compiler.model.product(rigid, { type: "yields" })),
+      {},
+    );
+    const custom = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeRitualProps.create({
+          kind: "meditationCushion",
+          ...meditationCushion,
+          squeeze,
+          build: {
+            panel: [
+              { at: 0, radius: 0.65 },
+              { at: 0.14, radius: 0.9 },
+            ],
+          },
+        }),
+      ),
+    );
+    assert.deepEqual(
+      requireArchetypeFixture(compiler.model.product(custom, { type: "yields" })),
+      { body: squeeze },
+    );
+    assert.ok(
+      Math.abs(custom.model.dimensions.faceDiameter! - 0.65 * meditationCushion.diameter) <= 1e-9,
+    );
   });
 });

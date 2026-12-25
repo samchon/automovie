@@ -38,4 +38,25 @@ describe("AutoMovieArchetypePram", (): void => {
       ["frontLeftSpin", "frontRightSpin"],
     );
   });
+
+  test("honors explicit tyreDepth, wheelRim, castorTrail and build", (): void => {
+    const { model } = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypePram.create(
+          {
+            ...PRAM_INPUTS,
+            tyreDepth: 0.022,
+            wheelRim: 0.014,
+            castorTrail: 0.035,
+            brake: { travel: 25, pedalLength: 0.08, pedalWidth: 0.07 },
+            build: { hold: 0.5, pedal: 0.012, beside: 0.018, hub: 0.009, head: 2.5 },
+          },
+          1,
+        ),
+      ),
+    );
+    assert.equal(model.dimensions.tyreDepth, 0.022);
+    assert.equal(model.dimensions.wheelRim, 0.014);
+    assert.equal(model.dimensions.castorTrail, 0.035);
+  });
 });

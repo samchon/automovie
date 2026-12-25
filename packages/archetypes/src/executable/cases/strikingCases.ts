@@ -484,6 +484,22 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "sport-cricket-wicket-dislodge": {
+    create: () => wicket({ dislodge: 2.5 }),
+    promises: [
+      RESTING_PROMISE,
+      {
+        name: "bails still rest on the stumps when a dislodge threshold is stated",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "leftBail" },
+          along: "y",
+        },
+        least: 28 * INCH,
+      },
+    ],
+  },
   ...faultyCases(wicket, {
     "sport-cricket-wicket-too-thick": [
       { diameter: 0.04 },

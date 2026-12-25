@@ -109,3 +109,16 @@ test("reports a weightless counterweight and an arm turned past its reach", (): 
   const over = reader.read({ type: "pose", state: { arm: [reach + 1] } });
   requireDrawnFaults(over);
 });
+
+test("replaces the counterweight box hinge when pull is crew", (): void => {
+  const crew = requireArchetypeFixture(
+    compiler.model.compile(
+      AutoMovieArchetypeSiegeEngine.create(
+        { ...TREBUCHET_INPUTS, pull: "crew", counterweight: 500, cocked: 30 },
+        11,
+      ),
+    ),
+  );
+  assert.ok(!crew.model.affordances.some(({ id }) => id === "counterweight"));
+  assert.ok(crew.model.affordances.some(({ id }) => id === "arm"));
+});

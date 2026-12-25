@@ -95,6 +95,28 @@ describe("what vessels hold", () => {
       dense(AutoMovieArchetypePetBowl.create({ kind: "foodBag", ...bag, foodDensity: 550 })),
       550,
     );
+    const sloped = outputs(
+      AutoMovieArchetypePetBowl.create({ kind: "foodBag", ...bag, repose: 25 }),
+    )[0];
+    assert.ok(sloped?.to.type === "fill" && sloped.to.repose === 25);
+    const squeeze = {
+      type: "squeeze",
+      area: 0.02,
+      readings: [{ load: 50, depth: 0.01 }],
+      greatest: 0.02,
+      source: "Authored for this test.",
+    } as const;
+    const yieldingBag = AutoMovieArchetypePetBowl.create({
+      kind: "foodBag",
+      ...bag,
+      squeeze,
+    });
+    assert.deepEqual(outputs(yieldingBag), []);
+    const builtBag = requireArchetypeFixture(compiler.model.compile(yieldingBag));
+    assert.deepEqual(
+      requireArchetypeFixture(compiler.model.product(builtBag, { type: "yields" })),
+      { food: squeeze },
+    );
     near(
       full(
         AutoMovieArchetypeMakeupItem.create({

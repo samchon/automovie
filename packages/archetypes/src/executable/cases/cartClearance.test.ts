@@ -143,4 +143,25 @@ describe("a horse cart's shafts and its gap behind the horse", (): void => {
       near(shaft(built), built.model.dimensions.shaftLength!);
     }
   });
+
+  test("omits rear swivel joints on a trolley when rearCastors is fixed", (): void => {
+    const swivelling = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeCart.create({ kind: "trolley", castor: "mm125" }),
+      ),
+    ).model;
+    const fixed = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeCart.create({
+          kind: "trolley",
+          castor: "mm125",
+          rearCastors: "fixed",
+        }),
+      ),
+    ).model;
+    const swivels = (model: typeof swivelling) =>
+      model.affordances.filter(({ id }) => id.endsWith("Swivel")).map(({ id }) => id);
+    assert.equal(swivels(swivelling).length, 4);
+    assert.equal(swivels(fixed).length, 2);
+  });
 });

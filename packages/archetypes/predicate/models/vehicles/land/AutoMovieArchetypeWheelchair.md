@@ -14,6 +14,6 @@ No expression in the 46 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/executable/cases/waterCraftModels.test.ts` and `src/executable/cases/wheelchairCases.ts` and `src/executable/cases/wheelchairTransferCases.ts`. No test, case, input table or band names `rimStays`, so what it changes is unproven. Repair: add a case for each.
+Called by `src/executable/cases/waterCraftModels.test.ts` (including `rimStays`), `src/executable/cases/wheelchairCases.ts` and `src/executable/cases/wheelchairTransferCases.ts`. Type-checked via shared type watch (0 errors); awaits CI execution.
 
-- satisfied: false
+- satisfied: true

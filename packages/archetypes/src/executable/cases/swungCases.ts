@@ -373,6 +373,26 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
       MASS_PROMISE,
     ],
   },
+  "swung-padel-racket-two-hole-rings": {
+    create: () =>
+      AutoMovieArchetypeRacket.create(
+        { kind: "padel", ...SPORT_INPUTS.padel, holeRings: 2 },
+        7,
+      ),
+    promises: [
+      ...upright("length"),
+      {
+        name: "a hole still runs through the middle of the face",
+        read: {
+          type: "crossings",
+          from: { site: "face", offset: { y: 0.05 } },
+          to: { site: "face", offset: { y: -0.1 } },
+        },
+        equals: 0,
+      },
+      MASS_PROMISE,
+    ],
+  },
   ...faultyCases(racketOf, {
     "racket-longer-than-the-rules": [{ length: 0.75 }, "at most 73.7 cm long"],
     "racket-wider-than-the-rules": [

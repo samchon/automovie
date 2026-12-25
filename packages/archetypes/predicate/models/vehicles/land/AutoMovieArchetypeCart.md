@@ -14,9 +14,9 @@ The shopping-trolley wire panel density formula (`createShoppingTrolleyArchetype
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/executable/cases/cartAnimal.test.ts` and `src/executable/cases/cartCases.ts` and `src/executable/cases/cartClearance.test.ts`. No test, case, input table or band names `rearCastors`, so what it changes is unproven. Repair: add a case for each.
+Called by `src/executable/cases/cartAnimal.test.ts`, `src/executable/cases/cartCases.ts` and `src/executable/cases/cartClearance.test.ts` (including `rearCastors: "fixed"` on trolley). Type-checked via shared type watch (0 errors); awaits CI execution.
 
-- satisfied: false
+- satisfied: true
 
 # src/models/vehicles/land/AutoMovieArchetypeCart.ts#AutoMovieArchetypeCart.harnessLines
 

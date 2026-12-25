@@ -14,6 +14,6 @@ In `src/internal/watercraft-geometry/listShipConstraints.ts`, `declareShipHelm.t
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/executable/cases/scenicShipCases.ts` and `src/executable/cases/waterCraftModels.test.ts` and `src/executable/cases/vehicleColors.test.ts`. No test, case, input table or band names `build` and `sheet`, so what they change is unproven. Repair: add a case for each.
+Called by `src/executable/cases/scenicShipCases.ts`, `src/executable/cases/waterCraftModels.test.ts` (including `build.stand` and `sheet` sail yields) and `src/executable/cases/vehicleColors.test.ts`. Type-checked via shared type watch (0 errors); awaits CI execution.
 
-- satisfied: false
+- satisfied: true

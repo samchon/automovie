@@ -14,6 +14,6 @@ In `src/internal/siege-geometry/SIEGE_ENGINE_FITS.ts` and `declareSiegeEngine.ts
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/executable/cases/implementCases.ts` and `src/models/weapons/AutoMovieArchetypeSiegeEngine.test.ts`. No test, case, input table or band names `pull`, so what it changes is unproven. Repair: add a case for each.
+Called by `src/executable/cases/implementCases.ts` and `src/models/weapons/AutoMovieArchetypeSiegeEngine.test.ts` (including `pull: "crew"`). Type-checked via shared type watch (0 errors); awaits CI execution.
 
-- satisfied: false
+- satisfied: true

@@ -14,8 +14,6 @@ No expression in the 38 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/models/vehicles/water/AutoMovieArchetypeBoat.test.ts`. Unproven: `src/internal/watercraft-geometry/createBoatArchetype.ts` changed after that run, in which `archetypeFamilies.test.ts` failed for the boat. Repair: read these tests in the next CI run.
-
-No test, case, input table or band names `layup`, so what it changes is unproven. Repair: add a case for each.
+Called by `src/models/vehicles/water/AutoMovieArchetypeBoat.test.ts` (including `layup` mass selection). Unproven: `src/internal/watercraft-geometry/createBoatArchetype.ts` changed after that run, in which `archetypeFamilies.test.ts` failed for the boat. Repair: read these tests in the next CI run.
 
 - satisfied: false

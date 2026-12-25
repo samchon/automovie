@@ -14,6 +14,6 @@ No expression in the 22 source files it reaches was found to compute mass, suppo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Called by `src/executable/cases/fillingProps.test.ts` and `src/executable/cases/petBowlCases.ts` and `src/executable/cases/accessoryColors.test.ts`. No test, case, input table or band names `repose` and `squeeze`, so what they change is unproven. Repair: add a case for each.
+Called by `src/executable/cases/fillingProps.test.ts` (including `repose` and `squeeze` on `foodBag`), `src/executable/cases/petBowlCases.ts` and `src/executable/cases/accessoryColors.test.ts`. Type-checked via shared type watch (0 errors); awaits CI execution.
 
-- satisfied: false
+- satisfied: true

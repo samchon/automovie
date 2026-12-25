@@ -131,6 +131,43 @@ describe("a scenic ship", (): void => {
       );
     }
   });
+
+  test("honors custom build stand area and limp sail sheet yields", (): void => {
+    const built = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeScenicShip.create(
+          {
+            ...WATERCRAFT_INPUTS.scenicShip.wheelhouse,
+            build: { stand: { width: 1.4, depth: 1.1 } },
+          },
+          1,
+        ),
+      ),
+    ).model;
+    const helm = built.affordances.find(({ id }) => id === "helm");
+    assert.ok(helm);
+    near(helm.width!, 1.4, "helm stand width");
+    near(helm.depth!, 1.1, "helm stand depth");
+
+    const limpSail = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeScenicShip.create(
+          {
+            ...WATERCRAFT_INPUTS.scenicShip.squareSail,
+            sheet: {
+              fabric: { bending: 5e-5, warp: 9000, weft: 9000 },
+              source: "Authored for this test.",
+            },
+          },
+          1,
+        ),
+      ),
+    );
+    const yields = requireArchetypeFixture(
+      compiler.model.product(limpSail, { type: "yields" }),
+    );
+    assert.ok(yields["sail-0-0"] && yields["sail-0-0"].type === "sheet");
+  });
 });
 
 describe("a wheelchair", (): void => {
@@ -162,5 +199,22 @@ describe("a wheelchair", (): void => {
       compiler.model.compile(AutoMovieArchetypeWheelchair.create({ kind: "transport" }, 1)),
     ).model;
     assert.ok(transport.affordances.every(({ id }) => !id.endsWith("RimGrip")));
+  });
+
+  test("holds each handrim on the stated number of rimStays", (): void => {
+    for (const rimStays of [4, 8]) {
+      const built = requireArchetypeFixture(
+        compiler.model.compile(
+          AutoMovieArchetypeWheelchair.create(
+            { kind: "selfPropelled", model: "ergo3-410-7", rimStays },
+            1,
+          ),
+        ),
+      ).model;
+      assert.equal(
+        built.parts.filter(({ id }) => id.startsWith("handrim-left-stay-")).length,
+        rimStays,
+      );
+    }
   });
 });
