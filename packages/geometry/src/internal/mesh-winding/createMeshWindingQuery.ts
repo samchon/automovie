@@ -4,8 +4,12 @@ import type {
 } from "@automovie/interface";
 
 import * as AutoMovieGeometryMeshTopologyOperations from "../../operations/AutoMovieGeometryMeshTopologyOperations";
+import { MINIMUM_NORMAL_BINARY64 } from "../binary64/MINIMUM_NORMAL_BINARY64";
 import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { binary64SumProductsSign } from "../binary64/binary64SumProductsSign";
+import { orient2d } from "../binary64/orient2d";
+import { orient3d } from "../binary64/orient3d";
 import { FWN_BETA2 } from "../fast-winding/FWN_BETA2";
 import { FWN_STRIDE } from "../fast-winding/FWN_STRIDE";
 import { buildFastWindingBvh } from "../fast-winding/buildFastWindingBvh";
@@ -20,9 +24,154 @@ const triangleIndicesOf = AutoMovieGeometryMeshTopologyOperations.triangleIndice
 
 const EXACT_TRIANGLE_LIMIT: number = 32;
 const INV_FOUR_PI: number = 1 / (4 * Math.PI);
-/** Exact binary64 powers of two (2^512 and 2^-512) preventing YZ product overflow/underflow. */
-const UV_UP_SCALE: number = 1.3407807929942597e154;
-const UV_DOWN_SCALE: number = 7.458340731200207e-155;
+/** Certified Stage-A filter factor (4u = 2 * Number.EPSILON) for 2D orientation. */
+const ORIENT2D_FAST_ERR: number = 2 * Number.EPSILON;
+
+function inSafeRange(value: number, lo: number, hi: number): boolean {
+  const abs: number = value < 0 ? -value : value;
+  return abs === 0 || (abs >= lo && abs <= hi);
+}
+
+/** Exact sign of `(ax - px) * (by - py) - (ay - py) * (bx - px)` across all finite binary64 inputs. */
+function exactOrient2dSign(
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  px: number,
+  py: number,
+): -1 | 0 | 1 {
+  const adx: number = ax - px;
+  const ady: number = ay - py;
+  const bdx: number = bx - px;
+  const bdy: number = by - py;
+  const left: number = adx * bdy;
+  const right: number = ady * bdx;
+  const det: number = left - right;
+  const absLeft: number = left < 0 ? -left : left;
+  const absRight: number = right < 0 ? -right : right;
+  const sum: number = absLeft + absRight;
+  if (
+    Number.isFinite(sum) &&
+    (adx === 0 || bdy === 0 || absLeft >= MINIMUM_NORMAL_BINARY64) &&
+    (ady === 0 || bdx === 0 || absRight >= MINIMUM_NORMAL_BINARY64) &&
+    (det < 0 ? -det : det) > ORIENT2D_FAST_ERR * sum
+  ) {
+    return det > 0 ? 1 : -1;
+  }
+  if (
+    inSafeRange(ax, 1e-100, 1e100) &&
+    inSafeRange(ay, 1e-100, 1e100) &&
+    inSafeRange(bx, 1e-100, 1e100) &&
+    inSafeRange(by, 1e-100, 1e100) &&
+    inSafeRange(px, 1e-100, 1e100) &&
+    inSafeRange(py, 1e-100, 1e100)
+  ) {
+    const exact: number = orient2d(ax, ay, bx, by, px, py);
+    return exact > 0 ? 1 : exact < 0 ? -1 : 0;
+  }
+  return (
+    binary64SumProductsSign([
+      [ax, by],
+      [-ax, py],
+      [-px, by],
+      [-ay, bx],
+      [ay, px],
+      [py, bx],
+    ]) ?? 0
+  );
+}
+
+/** Exact sign of `orient2d((uy, uz), (vy, vz), (py + eps, pz + eps^2))`. */
+function perturbedEdgeSign(
+  uy: number,
+  uz: number,
+  vy: number,
+  vz: number,
+  py: number,
+  pz: number,
+): -1 | 0 | 1 {
+  const detSign: -1 | 0 | 1 = exactOrient2dSign(uy, uz, vy, vz, py, pz);
+  if (detSign !== 0) return detSign;
+  if (uz !== vz) return uz > vz ? 1 : -1;
+  if (vy !== uy) return vy > uy ? 1 : -1;
+  return 0;
+}
+
+/** Exact sign of `det([a - p, b - p, c - p])` across all finite binary64 inputs. */
+function exactOrient3dSign(
+  ax: number,
+  ay: number,
+  az: number,
+  bx: number,
+  by: number,
+  bz: number,
+  cx: number,
+  cy: number,
+  cz: number,
+  px: number,
+  py: number,
+  pz: number,
+): -1 | 0 | 1 {
+  if (
+    inSafeRange(ax, 1e-60, 1e60) &&
+    inSafeRange(ay, 1e-60, 1e60) &&
+    inSafeRange(az, 1e-60, 1e60) &&
+    inSafeRange(bx, 1e-60, 1e60) &&
+    inSafeRange(by, 1e-60, 1e60) &&
+    inSafeRange(bz, 1e-60, 1e60) &&
+    inSafeRange(cx, 1e-60, 1e60) &&
+    inSafeRange(cy, 1e-60, 1e60) &&
+    inSafeRange(cz, 1e-60, 1e60) &&
+    inSafeRange(px, 1e-60, 1e60) &&
+    inSafeRange(py, 1e-60, 1e60) &&
+    inSafeRange(pz, 1e-60, 1e60)
+  ) {
+    const exact: number = orient3d(
+      ax,
+      ay,
+      az,
+      bx,
+      by,
+      bz,
+      cx,
+      cy,
+      cz,
+      px,
+      py,
+      pz,
+    );
+    return exact > 0 ? 1 : exact < 0 ? -1 : 0;
+  }
+  return (
+    binary64SumProductsSign([
+      [-bx, cy, pz],
+      [bx, cz, py],
+      [-by, cz, px],
+      [by, cx, pz],
+      [-bz, cx, py],
+      [bz, cy, px],
+      [ax, cy, pz],
+      [-ax, cz, py],
+      [ay, cz, px],
+      [-ay, cx, pz],
+      [az, cx, py],
+      [-az, cy, px],
+      [-ax, by, pz],
+      [ax, bz, py],
+      [-ay, bz, px],
+      [ay, bx, pz],
+      [-az, bx, py],
+      [az, by, px],
+      [ax, by, cz],
+      [-ax, bz, cy],
+      [ay, bz, cx],
+      [-ay, bx, cz],
+      [az, bx, cy],
+      [-az, by, cx],
+    ]) ?? 0
+  );
+}
 
 function hashEdgePair(u: number, v: number): number {
   return Math.imul(u, 0x9e3779b1) ^ Math.imul(v, 0x85ebca6b);
@@ -537,18 +686,11 @@ export function createMeshWindingQuery(
 
   /**
    * Exact integer winding number on closed meshes via BVH-pruned watertight +X
-   * ray crossing (Woop, Benthin & Wald 2013; Edelsbrunner & Mucke 1990
-   * (+eps, +eps^2) tie-breaking). Requires `isClosed && !surface`.
+   * ray crossing with certified exact 2D/3D orientation predicates and
+   * Edelsbrunner & Mucke (1990) (+eps, +eps^2) symbolic perturbation.
+   * Requires `isClosed && !surface`.
    */
   function closedWinding(px: number, py: number, pz: number): number {
-    const uvMax: number = Math.max(
-      Math.abs(boxMaxY - py),
-      Math.abs(boxMinY - py),
-      Math.abs(boxMaxZ - pz),
-      Math.abs(boxMinZ - pz),
-    );
-    const uvScale: number =
-      uvMax > 1e130 ? UV_DOWN_SCALE : uvMax > 0 && uvMax < 1e-130 ? UV_UP_SCALE : 1;
     let sum: number = 0;
     let sp: number = 0;
     stack[sp++] = 0;
@@ -569,32 +711,52 @@ export function createMeshWindingQuery(
         const s: number = bvh.start[node]!;
         for (let k: number = s; k < s + c; ++k) {
           const at: number = bvh.order[k]! * STRIDE;
-          const ad: number = triangles[at]! - px;
-          const bd: number = triangles[at + 3]! - px;
-          const cd: number = triangles[at + 6]! - px;
-          if (ad <= 0 && bd <= 0 && cd <= 0) continue;
-          const au: number = (triangles[at + 1]! - py) * uvScale;
-          const av: number = (triangles[at + 2]! - pz) * uvScale;
-          const bu: number = (triangles[at + 4]! - py) * uvScale;
-          const bv: number = (triangles[at + 5]! - pz) * uvScale;
-          const cu: number = (triangles[at + 7]! - py) * uvScale;
-          const cv: number = (triangles[at + 8]! - pz) * uvScale;
-          const ea: number = bu * cv - bv * cu;
-          const eb: number = cu * av - cv * au;
-          const ec: number = au * bv - av * bu;
-          const side: number = Math.sign(ea || bv - cv || cu - bu);
+          const ax: number = triangles[at]!;
+          const bx: number = triangles[at + 3]!;
+          const cx: number = triangles[at + 6]!;
+          if (ax <= px && bx <= px && cx <= px) continue;
+          const ay: number = triangles[at + 1]!;
+          const az: number = triangles[at + 2]!;
+          const by: number = triangles[at + 4]!;
+          const bz: number = triangles[at + 5]!;
+          const cy: number = triangles[at + 7]!;
+          const cz: number = triangles[at + 8]!;
+          const side: -1 | 0 | 1 = perturbedEdgeSign(by, bz, cy, cz, py, pz);
           if (
             side === 0 ||
-            side !== Math.sign(eb || cv - av || au - cu) ||
-            side !== Math.sign(ec || av - bv || bu - au)
+            perturbedEdgeSign(cy, cz, ay, az, py, pz) !== side ||
+            perturbedEdgeSign(ay, az, by, bz, py, pz) !== side
           ) {
             continue;
           }
-          const area: number = ea + eb + ec;
-          if (area === 0) continue;
-          const depth: number =
-            (ea / area) * ad + (eb / area) * bd + (ec / area) * cd;
-          if (depth > 0) sum += side;
+          if (ax > px && bx > px && cx > px) {
+            sum += side;
+            continue;
+          }
+          let o3: -1 | 0 | 1 = exactOrient3dSign(
+            ax,
+            ay,
+            az,
+            bx,
+            by,
+            bz,
+            cx,
+            cy,
+            cz,
+            px,
+            py,
+            pz,
+          );
+          if (o3 === 0) {
+            const ny: -1 | 0 | 1 = exactOrient2dSign(bz, bx, cz, cx, az, ax);
+            if (ny !== 0) {
+              o3 = ny > 0 ? -1 : 1;
+            } else {
+              const nz: -1 | 0 | 1 = exactOrient2dSign(bx, by, cx, cy, ax, ay);
+              o3 = nz > 0 ? -1 : nz < 0 ? 1 : 0;
+            }
+          }
+          if (side * o3 > 0) sum += side;
         }
       } else {
         ensureStack(sp + 2);

@@ -177,4 +177,41 @@ describe("createMeshWindingQuery", () => {
     assert.ok(above.winding < -0.01 && above.winding > -0.5, `${above.winding}`);
     assert.deepEqual([above.surface, above.inside], [false, false]);
   });
+
+  test("certifies 2D orientation signs on +X-parallel faces with 1-ULP YZ offset", () => {
+    // At q = (0, 0, 0), face ABC is parallel to +X at y = z + 2^-52 (strictly
+    // positive Y, Z); uncertified binary64 edge determinants round to 0, 0, -u
+    // and would falsely count a crossing. Three disjoint cubes raise triangle
+    // count to 40 (> EXACT_TRIANGLE_LIMIT) with q inside the combined AABB.
+    const u: number = Number.EPSILON;
+    const positions: number[] = [
+      1, 17 / 16 + u, 17 / 16,
+      2, 5 / 4 + u, 5 / 4,
+      1, 13 / 8 + u, 13 / 8,
+      1, -1, -2,
+    ];
+    const indices: number[] = [
+      0, 1, 2,
+      0, 3, 1,
+      1, 3, 2,
+      2, 3, 0,
+    ];
+    for (const shiftX of [-10, -8, -6]) {
+      const base: number = positions.length / 3;
+      for (let at: number = 0; at < CUBE.length; at += 3) {
+        positions.push(CUBE[at]! + shiftX, CUBE[at + 1]!, CUBE[at + 2]!);
+      }
+      for (const index of CUBE_INDICES) indices.push(base + index);
+    }
+    const query = createMeshWindingQuery(mesh(positions, indices));
+    const exterior = query([0, 0, 0]);
+    near(exterior.winding, 0);
+    assert.deepEqual([exterior.surface, exterior.inside], [false, false]);
+    const insideTet = query([1.25, 0.734375, 0.484375]);
+    near(insideTet.winding, 1);
+    assert.deepEqual([insideTet.surface, insideTet.inside], [false, true]);
+    const insideCube = query([-9.5, 0.5, 0.5]);
+    near(insideCube.winding, 1);
+    assert.deepEqual([insideCube.surface, insideCube.inside], [false, true]);
+  });
 });
