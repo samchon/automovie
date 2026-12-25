@@ -146,18 +146,32 @@ describe("compression-driven facial wrinkles (#6065)", (): void => {
     assert.equal(ignored.active, false);
     assert.equal(ignored.hasExpressions, false);
 
-    // Direct targets that only translate or stretch mark hasExpressions=true with zero strain
-    // so callers never fall back to fixed anatomical wrinkle zones.
+    // Direct targets that are neutral (all-zero), translate, or monotonically stretch mark
+    // hasExpressions=true with zero strain so callers never fall back to fixed anatomical zones.
+    const neutral: IAutoMovieMeshMorphTarget = {
+      name: "neutralDirect",
+      positions: new Float32Array(positions.length),
+      normals: null,
+    };
     const translate: IAutoMovieMeshMorphTarget = {
       name: "shiftOnly",
       positions: Float32Array.from({ length: positions.length }, (_: unknown, i: number): number => i % 3 === 0 ? 0.005 : 0),
       normals: null,
     };
-    const stretch: IAutoMovieMeshMorphTarget = makeCompressionTarget(positions, 0, -0.12);
-    const nonCompressing: IHumanFaceCompression = measureHumanFaceCompression(positions, indices, [translate, stretch]);
-    assert.equal(nonCompressing.hasExpressions, true);
-    assert.equal(nonCompressing.active, false);
-    assert.ok(nonCompressing.strain.every((s: number): boolean => s === 0));
+    const stretch: IAutoMovieMeshMorphTarget = {
+      name: "pureStretch",
+      positions: Float32Array.from(
+        { length: positions.length },
+        (_: unknown, i: number): number => i % 3 === 0 ? 0.12 * positions[i]! : 0,
+      ),
+      normals: null,
+    };
+    for (const target of [neutral, translate, stretch]) {
+      const result: IHumanFaceCompression = measureHumanFaceCompression(positions, indices, [target]);
+      assert.equal(result.hasExpressions, true, `${target.name}: hasExpressions`);
+      assert.equal(result.active, false, `${target.name}: active`);
+      assert.ok(result.strain.every((s: number): boolean => s === 0), `${target.name}: zero strain`);
+    }
   });
 
   test("is strictly sign-invariant when the principal compression axis flips sign", (): void => {

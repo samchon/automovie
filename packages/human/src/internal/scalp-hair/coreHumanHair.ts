@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieMesh } from "@automovie/interface";
 
 import { HUMAN_HAIR_BRIGHTEST } from "../hair-material/HUMAN_HAIR_BRIGHTEST";
@@ -243,7 +243,7 @@ export function coreHumanHair(
             const out: number = ox * face[0]! + oy * face[1]! + oz * face[2]!;
             const aside: number = (ox * ox + oy * oy + oz * oz - out * out) / (wide * wide);
             if (Math.abs(out) > DEEP || aside >= 1) continue;
-            const weight: number = hair * Math.exp(out / OUTER) * (1 - aside) ** 2;
+            const weight: number = hair * AutoMovieGeometryMath.exp(out / OUTER) * (1 - aside) ** 2;
             sum += weight * out;
             norm += weight;
           }

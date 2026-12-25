@@ -396,6 +396,10 @@ test("spherical lock grid matches full-scan lock placement and tie ordering on c
     [-step, Math.sqrt(1 - 2 * step * step), step],
     [step, Math.sqrt(1 - 2 * step * step), -step],
     [-step, Math.sqrt(1 - 2 * step * step), -step],
+    // Straddling opposite cell boundaries (-0.125 - eps in cell 6 vs +0.125 in cell 9):
+    // distance is ~0.25 < diag, so cell-edge padding must detect lock 10 when placing lock 11.
+    [-step - 1e-12, Math.sqrt(1 - step * step), 0],
+    [step + 1e-12, Math.sqrt(1 - step * step), 0],
     // Boundary probe at exact chord `diag` from lock 0 along x/z
     [step, Math.sqrt(1 - 2 * step * step), 0],
     // Pole follicle equidistant from all 4 cardinal locks (must pick lowest index 0 on ties)
@@ -480,21 +484,28 @@ test("spherical lock grid matches full-scan lock placement and tie ordering on c
     }
     assert.equal(strands.locks!.of[i], bestIndex, `follicle ${i} lock mismatch`);
   }
-  // Incremental `prior` continuation must be bit-identical to full growth.
-  const firstHalf: IHumanPickedHairRoots = {
-    count: count - 2,
-    positions: positions.subarray(0, 3 * (count - 2)),
-    normals: normals.subarray(0, 3 * (count - 2)),
-    edges: roots.edges.subarray(0, count - 2),
-    keys: roots.keys.subarray(0, count - 2),
-    stands: roots.stands.subarray(0, count - 2),
+  // Incremental `prior` continuation with `prior.count >= POOL` (4096) executes the prefix-reuse
+  // fast path and must match full growth bit-for-bit.
+  const fullRoots: IHumanPickedHairRoots = plant(4100);
+  const priorRoots: IHumanPickedHairRoots = {
+    count: 4096,
+    positions: fullRoots.positions.subarray(0, 3 * 4096),
+    normals: fullRoots.normals.subarray(0, 3 * 4096),
+    edges: fullRoots.edges.subarray(0, 4096),
+    keys: fullRoots.keys.subarray(0, 4096),
+    stands: fullRoots.stands.subarray(0, 4096),
   };
+  const shortLen: number = 0.015;
+  const shortPts: number = countHumanHairDesignPoints(design, shortLen, null);
+  const whole: IHumanHairStrands = growHumanHairDesign(
+    design, { centre: CENTRE, height: RADIUS }, shell, body, fullRoots, shortPts, shortLen, null,
+  );
   const partial: IHumanHairStrands = growHumanHairDesign(
-    design, { centre: CENTRE, height: RADIUS }, shell, body, firstHalf, pts, length, null,
+    design, { centre: CENTRE, height: RADIUS }, shell, body, priorRoots, shortPts, shortLen, null,
   );
   const resumed: IHumanHairStrands = growHumanHairDesign(
-    design, { centre: CENTRE, height: RADIUS }, shell, body, roots, pts, length, null, undefined, partial,
+    design, { centre: CENTRE, height: RADIUS }, shell, body, fullRoots, shortPts, shortLen, null, undefined, partial,
   );
-  assert.deepEqual(resumed.positions, strands.positions);
-  assert.deepEqual(resumed.locks!.of, strands.locks!.of);
+  assert.deepEqual(resumed.positions, whole.positions);
+  assert.deepEqual(resumed.locks!.of, whole.locks!.of);
 });

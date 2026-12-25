@@ -42,7 +42,7 @@ export function prepareHumanLashRow(
   law: IHumanLashLaw,
   seed: number,
 ): IHumanLashRow | null {
-  const { clamp, pow, sin }: typeof AutoMovieGeometryMath = AutoMovieGeometryMath;
+  const { clamp, cos, log, pow, sin }: typeof AutoMovieGeometryMath = AutoMovieGeometryMath;
   const { positions }: typeof surface = surface;
   const { ranks, perMm, active, length, diameter, angle, angleSpread, curl }: IHumanLashLaw.IRow = law[row];
   const lateral: number = side === "right" ? 1 : -1;
@@ -75,8 +75,8 @@ export function prepareHumanLashRow(
   const random: IHumanHairRandom = createHumanHairRandom(SEEDS[side][row] ^ Math.imul(seed, 0x9e3779b9));
   // Box and Muller's transform of two uniform draws.
   function normal(): number {
-    return Math.sqrt(-2 * Math.log(1 - random.next())) *
-      Math.cos(2 * Math.PI * random.next());
+    return Math.sqrt(-2 * log(1 - random.next())) *
+      cos(2 * Math.PI * random.next());
   }
   const grown: Set<number> = new Set(
     Array.from({ length: candidates }, (
@@ -98,12 +98,12 @@ export function prepareHumanLashRow(
       0.44 * random.next()) / ranks *
       0.22;
     const long: number = length * (0.5 +
-      0.55 * pow(Math.sin(Math.PI * s), 0.65)) *
+      0.55 * pow(sin(Math.PI * s), 0.65)) *
       clamp(1 + 0.135 * normal(), 0.56, 1.25);
     const fan: number = (s -
       0.43) * 1.42 +
       0.1 * normal() +
-      0.105 * Math.sin(51 * s);
+      0.105 * sin(51 * s);
     const lean: number = angle + angleSpread * normal();
     const turn: number = Math.max(0.05, curl * (0.55 + 0.45 * sin(Math.PI * s)) + 0.17 * normal());
     const thick: number = clamp(
@@ -146,10 +146,10 @@ export function prepareHumanLashRow(
       const a: number = lean + turn * u;
       const aside: number = fan * (0.4 +
         1.08 * u) +
-        0.14 * Math.sin(62 * s) * u;
+        0.14 * sin(62 * s) * u;
       const segLen: number = long / law.segments;
       const step: number = segLen / Math.hypot(1, aside);
-      const way: AutoMovieVector3Tuple = [step * Math.cos(a), step * away * Math.sin(a), step * lateral * aside];
+      const way: AutoMovieVector3Tuple = [step * cos(a), step * away * sin(a), step * lateral * aside];
       const outDot: number = V.dot(way, out);
       let [dx, dy, dz]: AutoMovieVector3Tuple = way;
       if (outDot < CLEAR * segLen) {

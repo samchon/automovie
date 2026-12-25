@@ -67,7 +67,10 @@ export function measureHumanFaceCompression(
     const tPos: ArrayLike<number> = target.positions;
     const tIdx: ArrayLike<number> | null | undefined = target.indices;
     const rows: number = tIdx ? tIdx.length : Math.min(vertexCount, tPos.length / 3);
-    if (rows === 0) continue;
+    if (rows === 0) {
+      hasExpressions = true;
+      continue;
+    }
 
     // Reject unphysical displacements (e.g. non-facial whole-body warps).
     let maxDispSq: number = 0;
@@ -78,9 +81,9 @@ export function measureHumanFaceCompression(
       const sq: number = dx * dx + dy * dy + dz * dz;
       if (sq > maxDispSq) maxDispSq = sq;
     }
-    if (maxDispSq < MIN_DISPLACEMENT * MIN_DISPLACEMENT || maxDispSq > MAX_DISPLACEMENT * MAX_DISPLACEMENT)
-      continue;
+    if (maxDispSq > MAX_DISPLACEMENT * MAX_DISPLACEMENT) continue;
     hasExpressions = true;
+    if (maxDispSq < MIN_DISPLACEMENT * MIN_DISPLACEMENT) continue;
 
     ++stamp;
     movedVerts.length = 0;

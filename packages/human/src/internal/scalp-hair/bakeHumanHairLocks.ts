@@ -142,7 +142,7 @@ export function bakeHumanHairLocks(
         const mass: number = cells[at]!;
         const over = (channel: number, empty: number): number => mass > 0 ? cells[at + channel]! / mass : empty;
         const edge: number = Math.min(1, Math.min(inner + 0.5, w - inner - 0.5) / Math.max(1.5, 0.095 * w));
-        const cover: number = Math.min(254 / 255, 1 - Math.exp(-mass * edge * (1 + 0.22 * edge * mass / (0.65 + mass))));
+        const cover: number = Math.min(254 / 255, 1 - AutoMovieGeometryMath.exp(-mass * edge * (1 + 0.22 * edge * mass / (0.65 + mass))));
         const tone: number = Math.min(1, Math.max(0, 0.5 + (over(2, 0.5) - 0.5) * Math.sqrt(1 + Math.min(2, mass))));
         const grey: number = (229 + 0.27 * (255 * over(1, 0.5) - 128) + 0.38 * (255 * tone - 128) +
           0.08 * (255 * over(5, 0.5) - 128)) / 255;
@@ -156,9 +156,9 @@ export function bakeHumanHairLocks(
         const cosine: number = over(3, 1);
         const sine: number = over(4, 0);
         // Half the doubled angle, then a quarter turn to across the hair.
-        const angle: number = Math.atan2(sine, cosine) / 2;
-        flow[to] = Math.round(127.5 + 127.5 * Math.cos(angle));
-        flow[to + 1] = Math.round(127.5 - 127.5 * Math.sin(angle));
+        const angle: number = AutoMovieGeometryMath.atan2(sine, cosine) / 2;
+        flow[to] = Math.round(127.5 + 127.5 * AutoMovieGeometryMath.cos(angle));
+        flow[to + 1] = Math.round(127.5 - 127.5 * AutoMovieGeometryMath.sin(angle));
         flow[to + 2] = Math.round(255 * Math.min(1, Math.hypot(cosine, sine)));
         flow[to + 3] = Math.round(255 * over(6, 1));
       }
@@ -243,7 +243,7 @@ function arrange(count: number): { readonly pad: number; readonly tiles: IHumanH
   for (let x: number = 1; x <= Math.min(count, Math.floor(SIZE / 6)); ++x) {
     const y: number = Math.ceil(count / x);
     if (y > Math.floor(SIZE / 6)) continue;
-    const cost: number = (x * y - count) / count + 0.25 * Math.abs(Math.log(x / (0.4 * y)));
+    const cost: number = (x * y - count) / count + 0.25 * Math.abs(AutoMovieGeometryMath.log(x / (0.4 * y)));
     if (cost < least) [least, columns, rows] = [cost, x, y];
   }
   let pad: number = 1;

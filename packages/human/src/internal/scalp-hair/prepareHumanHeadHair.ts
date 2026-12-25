@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHairDesign,
@@ -114,8 +115,8 @@ function waver(point: AutoMovieVector3Tuple, centre: AutoMovieVector3Tuple): num
   const x: number = 1000 * (point[2] - centre[2]);
   const y: number = 1000 * (point[1] - centre[1]);
   const z: number = 1000 * (point[0] - centre[0]);
-  return 0.00115 * Math.sin(0.14 * x + 0.09 * z) +
-    0.00062 * Math.sin(0.52 * y - 0.46 * z);
+  return 0.00115 * AutoMovieGeometryMath.sin(0.14 * x + 0.09 * z) +
+    0.00062 * AutoMovieGeometryMath.sin(0.52 * y - 0.46 * z);
 }
 
 /**

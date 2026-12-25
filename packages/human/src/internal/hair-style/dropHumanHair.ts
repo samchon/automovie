@@ -55,7 +55,7 @@ export function dropHumanHair(
     const below: number = (last - k + 1) * step;
     const share: number = k < stiff
       ? 0
-      : 1 - Math.exp(-step * below * below / (Math.PI * AutoMovieGeometryMath.pow(BENDING, 3)));
+      : 1 - AutoMovieGeometryMath.exp(-step * below * below / (Math.PI * AutoMovieGeometryMath.pow(BENDING, 3)));
     heading[0]! *= 1 - share;
     heading[1] = (1 - share) * heading[1]! - share;
     heading[2]! *= 1 - share;
@@ -145,8 +145,8 @@ function curlIn(
   const ax: number = z / away;
   const az: number = -x / away;
   const [hx, hy, hz]: number[] = [heading[0]!, heading[1]!, heading[2]!];
-  const c: number = Math.cos(angle);
-  const s: number = Math.sin(angle);
+  const c: number = AutoMovieGeometryMath.cos(angle);
+  const s: number = AutoMovieGeometryMath.sin(angle);
   const dot: number = (1 - c) * (ax * hx! + az * hz!);
   heading[0] = c * hx! - s * az * hy! + dot * ax;
   heading[1] = c * hy! + s * (az * hx! - ax * hz!);

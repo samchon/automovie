@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanHairAtlas } from "./IHumanHairAtlas";
@@ -39,7 +40,7 @@ export function streakHumanHair(
       const at: number = 3 * (points * hair + k);
       const [x, y, z]: number[] = [0, 1, 2].map((axis: number): number => positions[at + axis]! - centre[axis]!);
       const now: readonly [number, number] = chartHumanHairCore(x!, y!, z!);
-      if (k === 0) tone = 0.38 * Math.sin((z! + 0.31 * x!) * 760) + Math.sin(order * points * 3 * 115.31);
+      if (k === 0) tone = 0.38 * AutoMovieGeometryMath.sin((z! + 0.31 * x!) * 760) + AutoMovieGeometryMath.sin(order * points * 3 * 115.31);
       else {
         const du: number = now[0] - before[0] - Math.round(now[0] - before[0]);
         const dv: number = (now[1] - before[1]) / height;
@@ -90,9 +91,9 @@ export function streakHumanHair(
         (from[(row! + 1) * SIZE + a]! * (1 - s!) + from[(row! + 1) * SIZE + b]! * s!) * t!;
     };
     tones = from.map((value: number, i: number): number => {
-      const angle: number = Math.atan2(sines![i]!, cosines![i]!) / 2;
+      const angle: number = AutoMovieGeometryMath.atan2(sines![i]!, cosines![i]!) / 2;
       const [x, y]: number[] = [i % SIZE, Math.floor(i / SIZE)];
-      const [aside, along]: number[] = [Math.sin(angle), turn * Math.cos(angle)];
+      const [aside, along]: number[] = [AutoMovieGeometryMath.sin(angle), turn * AutoMovieGeometryMath.cos(angle)];
       const norm: number = Math.hypot(aside!, along!);
       const [u, v]: number[] = [step * aside! / norm, step * along! / norm];
       return value / 2 + (sample(x! - u!, y! - v!) + sample(x! + u!, y! + v!)) / 4;
@@ -102,7 +103,7 @@ export function streakHumanHair(
   const flow: Uint8Array = new Uint8Array(4 * cells);
   tones.forEach((value: number, i: number): void => {
     const grey: number = Math.round(Math.max(0, Math.min(255, 227 + 27 * value)));
-    const hash: number = Math.sin((i % SIZE) * 37.51 + 7.14) * 29339;
+    const hash: number = AutoMovieGeometryMath.sin((i % SIZE) * 37.51 + 7.14) * 29339;
     const solid: number = shown![i]!;
     const broken: number = Math.max(121, Math.min(255, 121 + Math.floor(123 * (hash - Math.floor(hash))) + Math.floor((grey - 200) * 0.2)));
     // Keep random strand breakup at the fading hem, and close solid core interior cleanly without barcode slits.
@@ -110,9 +111,9 @@ export function streakHumanHair(
     shade.fill(grey, 4 * i, 4 * i + 3);
     shade[4 * i + 3] = Math.round(cover * solid);
     // Half the doubled angle, then a quarter turn to across the hair.
-    const angle: number = Math.atan2(sines![i]!, cosines![i]!) / 2;
-    flow[4 * i] = Math.round(127.5 + 127.5 * Math.cos(angle));
-    flow[4 * i + 1] = Math.round(127.5 - 127.5 * Math.sin(angle));
+    const angle: number = AutoMovieGeometryMath.atan2(sines![i]!, cosines![i]!) / 2;
+    flow[4 * i] = Math.round(127.5 + 127.5 * AutoMovieGeometryMath.cos(angle));
+    flow[4 * i + 1] = Math.round(127.5 - 127.5 * AutoMovieGeometryMath.sin(angle));
     flow[4 * i + 2] = Math.round(255 * plain![i]! * Math.min(1, Math.hypot(cosines![i]!, sines![i]!)));
     flow[4 * i + 3] = Math.round(255 * Math.min(1, light![i]!));
   });

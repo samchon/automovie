@@ -88,8 +88,15 @@ export function prepareHumanHairMount(
   function undress(): void {
     const old: typeof worn = worn;
     worn = [];
-    for (const { mesh: layer } of old) layer.removeFromParent();
-    for (const { surface } of old) surface.dispose();
+    const failures: unknown[] = [];
+    for (const { mesh: layer } of old) {
+      try { layer.removeFromParent(); } catch (error) { failures.push(error); }
+    }
+    for (const { surface } of old) {
+      try { surface.dispose(); } catch (error) { failures.push(error); }
+    }
+    if (failures.length !== 0)
+      throw new AggregateError(failures, "Scalp layer disposal failed.");
   }
 
   /** Bring what draws the locks of a cut into buffers. */
@@ -230,7 +237,7 @@ export function prepareHumanHairMount(
       disposed = true;
       const failures: unknown[] = [];
       try {
-        mesh?.removeFromParent();
+        try { mesh?.removeFromParent(); } catch (error) { failures.push(error); }
         try { strands?.dispose(); } catch (error) { failures.push(error); }
         mesh = undefined;
         try { undress(); } catch (error) { failures.push(error); }

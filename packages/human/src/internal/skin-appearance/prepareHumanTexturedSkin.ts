@@ -788,12 +788,28 @@ function drawSkin(
           const cx: number = compression.axis[c3]!;
           const cy: number = compression.axis[c3 + 1]!;
           const cz: number = compression.axis[c3 + 2]!;
-          // Align B and C axis signs to A so opposite unit eigenvectors do not cancel.
-          const sb: number = ax * bx + ay * by + az * bz < 0 ? -w1 : w1;
-          const sc: number = ax * cx + ay * cy + az * cz < 0 ? -w2 : w2;
-          compAxis[0] = w0 * ax + sb * bx + sc * cx;
-          compAxis[1] = w0 * ay + sb * by + sc * cy;
-          compAxis[2] = w0 * az + sb * bz + sc * cz;
+          // Pick the first non-zero vertex axis as sign anchor so opposite eigenvectors do not
+          // cancel even when vertex A itself is uncompressed (zero axis).
+          let refX: number = ax;
+          let refY: number = ay;
+          let refZ: number = az;
+          if (refX * refX + refY * refY + refZ * refZ <= 1e-12) {
+            if (bx * bx + by * by + bz * bz > 1e-12) {
+              refX = bx;
+              refY = by;
+              refZ = bz;
+            } else {
+              refX = cx;
+              refY = cy;
+              refZ = cz;
+            }
+          }
+          const sa: number = refX * ax + refY * ay + refZ * az < 0 ? -w0 : w0;
+          const sb: number = refX * bx + refY * by + refZ * bz < 0 ? -w1 : w1;
+          const sc: number = refX * cx + refY * cy + refZ * cz < 0 ? -w2 : w2;
+          compAxis[0] = sa * ax + sb * bx + sc * cx;
+          compAxis[1] = sa * ay + sb * by + sc * cy;
+          compAxis[2] = sa * az + sb * bz + sc * cz;
           crease = faceWeight * (1 - vermilion) *
             evaluateHumanCompressionWrinkles(point, normal, strain, compAxis, finish.wrinkles, seed);
         }

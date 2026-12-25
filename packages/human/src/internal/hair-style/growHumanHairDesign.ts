@@ -124,7 +124,8 @@ export function growHumanHairDesign(
     const lead: IHumanHairLead = blendHumanHairGuides(guides, at, sides, chanceOf(i));
     if (lead.row) continue;
     const apart: number = lead.width / Math.hypot(starts[3 * i]!, starts[3 * i + 1]!, starts[3 * i + 2]!);
-    const span: number = Math.ceil(apart / LOCK_CELL);
+    // Add a 1-cell margin so follicles straddling opposite cell boundaries are never skipped.
+    const span: number = Math.ceil(apart / LOCK_CELL) + 1;
     const cx: number = cellCoord(at[0]!);
     const cy: number = cellCoord(at[1]!);
     const cz: number = cellCoord(at[2]!);
@@ -220,7 +221,7 @@ export function growHumanHairDesign(
       reach,
       // Waves that lie flat agree among neighbours, and each lock of curls turns by itself.
       phase: helix !== null && helix.pitch > STRIP
-        ? 2 * Math.atan2(Math.abs(start[2]!), start[0]!) + AGREED * random.signed()
+        ? 2 * AutoMovieGeometryMath.atan2(Math.abs(start[2]!), start[0]!) + AGREED * random.signed()
         : 2 * Math.PI * random.next(),
       swing: random.signed(),
       loft: random.signed(),
@@ -289,7 +290,7 @@ export function growHumanHairDesign(
           if (cy + r < LOCK_GRID - 1) nextBound = Math.min(nextBound, (-1 + (cy + r + 1) * LOCK_CELL) - at[1]!);
           if (cz - r > 0) nextBound = Math.min(nextBound, at[2]! - (-1 + (cz - r) * LOCK_CELL));
           if (cz + r < LOCK_GRID - 1) nextBound = Math.min(nextBound, (-1 + (cz + r + 1) * LOCK_CELL) - at[2]!);
-          if (least < nextBound) break;
+          if (least < nextBound - LOCK_EPS) break;
         }
       }
     }
@@ -311,7 +312,7 @@ export function growHumanHairDesign(
     // The place of the hair within its lock.
     const spin: number = 2 * Math.PI * own.next();
     const ring: number = Math.sqrt(own.next());
-    const [u, v]: number[] = [ring * Math.cos(spin), ring * Math.sin(spin)];
+    const [u, v]: number[] = [ring * AutoMovieGeometryMath.cos(spin), ring * AutoMovieGeometryMath.sin(spin)];
     const strand: number = own.key() >>> 3;
     const cut: number = 1 - 0.08 * own.next() * (rope === null ? 1 : 0.4) - (loose ? 0.15 * own.next() : 0);
     const free: boolean = lead.tie === -1 && rope === null;
@@ -490,7 +491,7 @@ export function growHumanHairDesign(
     const point: Float64Array = new Float64Array(3);
     for (let hair: number = 0; hair < each; ++hair) {
       const turn: number = hair === 0 ? 0 : 2 * scatter * own.signed();
-      const [c, s]: number[] = [Math.cos(turn), Math.sin(turn)];
+      const [c, s]: number[] = [AutoMovieGeometryMath.cos(turn), AutoMovieGeometryMath.sin(turn)];
       const step: number[] = [0, 1, 2].map((axis: number): number => hair === 0
         ? 0
         : others === undefined ? apart * own.signed() : others[3 * hair - 3 + axis]! - roots.positions[3 * i + axis]!);
@@ -615,7 +616,7 @@ export function growHumanHairDesign(
       const share: number = Math.max(0, on + 0.004 * t) / tail.length;
       const back: number = Math.min(0, on);
       const turn: number = spin + 2.2 * Math.PI * t;
-      const [a, b]: number[] = [around * Math.cos(turn), around * Math.sin(turn)];
+      const [a, b]: number[] = [around * AutoMovieGeometryMath.cos(turn), around * AutoMovieGeometryMath.sin(turn)];
       for (let axis: number = 0; axis < 3; ++axis) {
         const ahead: number = (read(tail.line, 3, 0.01 / tail.length, axis) - tail.line[axis]!) / 0.01;
         point[axis] = k === 0 ? starts[3 * i + axis]! : read(tail.line, 3, share, axis) + back * ahead +
@@ -705,6 +706,7 @@ const POOL: number = 4096;
 /** Cubic grid cells per axis over the unit head sphere for nearest-lock lookup. */
 const LOCK_GRID: number = 16;
 const LOCK_CELL: number = 2 / LOCK_GRID;
+const LOCK_EPS: number = 1e-9;
 
 /** Points of a lock's middle line. */
 const LINE: number = 56;
