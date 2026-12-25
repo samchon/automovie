@@ -3,6 +3,7 @@ import type { IPoseHold } from "./IPoseHold";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
+import { boundFlags } from "./boundFlags";
 
 /**
  * Find what holds a pose back that meets all of its rows.
@@ -45,13 +46,7 @@ export function holdPose(
     },
   );
   const held = [...own, ...joined];
-  const at = (room: Float64Array): Uint8Array => Uint8Array.from(
-    freedoms,
-    ({ width }, unknown: number): number => (Math.abs(room[unknown]!) <= AT_LIMIT * width
-      ? 1
-      : 0),
-  );
-  const [atLeast, atMost] = [at(box.least), at(box.most)];
+  const { atLeast, atMost } = boundFlags(freedoms, box);
 
   let sizeSq: number = 0;
   for (let u: number = 0; u < count; ++u) {

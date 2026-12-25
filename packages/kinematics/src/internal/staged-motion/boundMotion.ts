@@ -48,6 +48,7 @@ const ORIGIN: ISolidSize = {
  */
 export function boundMotion(
   { motion, interval: stated, bodies, links }: AutoMovieKinematicsMotionBounding.IProps,
+  boxesOnly: boolean = false,
 ): IAutoMovieStagingResult<readonly IAutoMovieStagedBound[], readonly IAutoMovieStagedBound[]> {
   const errors: StagedFinding[] = [];
   const report: ReportFinding = (finding) => {
@@ -97,15 +98,16 @@ export function boundMotion(
           chain, loose, sizes, { start: begin, end: cuts[index + 1]! },
           // Between two sections a knot is read from inside on both of its sides.
           [index === 0 ? span.sides[0] : "right", index === cuts.length - 2 ? span.sides[1] : "left"], boxes, free,
+          undefined, boxesOnly,
         );
-        if (!failed && last?.end === begin && interval.start < interval.end) {
+        if (!boxesOnly && !failed && last?.end === begin && interval.start < interval.end) {
           const { rates: before } = last;
           jumps.push({ second: begin, changes: rates.map(([next], link) => next.map((
             one,
             at,
           ) => one - before[link]![1][at]!)) });
         }
-        last = failed ? null : { end: cuts[index + 1]!, rates };
+        last = boxesOnly || failed ? null : { end: cuts[index + 1]!, rates };
         if (failed) {
           isBounded = false;
           report({
@@ -116,15 +118,17 @@ export function boundMotion(
       }
     }
     if (!isBounded) return [];
-    for (const [link, box] of boxes.entries()) {
-      const leap: number = jumps.reduce((sum, { changes }) => {
-        const change: Float64Array = changes[link]!;
-        const size: number = matrixSize(change);
-        return sum + Math.max(...sizes[link]!.map((solid) => longestImage(solid, change, size)));
-      }, 0);
-      box.leap = (1 + BOUND_ROUNDING) * leap;
+    if (!boxesOnly) {
+      for (const [link, box] of boxes.entries()) {
+        const leap: number = jumps.reduce((sum, { changes }) => {
+          const change: Float64Array = changes[link]!;
+          const size: number = matrixSize(change);
+          return sum + Math.max(...sizes[link]!.map((solid) => longestImage(solid, change, size)));
+        }, 0);
+        box.leap = (1 + BOUND_ROUNDING) * leap;
+      }
+      free.leap = (1 + BOUND_ROUNDING) * leapLoose(loose, jumps, interval, free.speed);
     }
-    free.leap = (1 + BOUND_ROUNDING) * leapLoose(loose, jumps, interval, free.speed);
     const whole: MotionBox = new MotionBox();
     for (const box of [...boxes, free]) whole.join(box);
     const write = (link: number, box: MotionBox): IAutoMovieStagedBound => ({

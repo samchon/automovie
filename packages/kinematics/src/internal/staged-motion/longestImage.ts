@@ -10,15 +10,28 @@ export function longestImage(
   map: Float64Array,
   size: number,
 ): number {
+  const m0: number = map[0]!;
+  const m1: number = map[1]!;
+  const m2: number = map[2]!;
+  const m3: number = map[3]!;
+  const m4: number = map[4]!;
+  const m5: number = map[5]!;
+  const m6: number = map[6]!;
+  const m7: number = map[7]!;
+  const m8: number = map[8]!;
+  const m9: number = map[9]!;
+  const m10: number = map[10]!;
+  const m11: number = map[11]!;
   let most: number = 0;
   for (let at: number = 0; at < points.length; at += 3) {
-    const [x, y, z] = [points[at]!, points[at + 1]!, points[at + 2]!];
-    const [a, b, c] = [
-      map[0]! * x + map[1]! * y + map[2]! * z + map[3]!,
-      map[4]! * x + map[5]! * y + map[6]! * z + map[7]!,
-      map[8]! * x + map[9]! * y + map[10]! * z + map[11]!,
-    ];
-    most = Math.max(most, a * a + b * b + c * c);
+    const x: number = points[at]!;
+    const y: number = points[at + 1]!;
+    const z: number = points[at + 2]!;
+    const a: number = m0 * x + m1 * y + m2 * z + m3;
+    const b: number = m4 * x + m5 * y + m6 * z + m7;
+    const c: number = m8 * x + m9 * y + m10 * z + m11;
+    const sq: number = a * a + b * b + c * c;
+    if (sq > most) most = sq;
   }
   return Math.sqrt(most) + size * (radius + (disc?.radius ?? 0));
 }

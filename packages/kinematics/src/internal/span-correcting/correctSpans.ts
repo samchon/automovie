@@ -17,6 +17,7 @@ import type { ISpanWork } from "./ISpanWork";
 import { coversSpan } from "./coversSpan";
 import { cutSpans } from "./cutSpans";
 import { planSpans } from "./planSpans";
+import { relevantCorrections } from "./relevantCorrections";
 import { sharedSolves } from "./sharedSolves";
 import { solveSpan } from "./solveSpan";
 
@@ -122,7 +123,14 @@ export function correctSpans(
       const otherCorrections: readonly IAutoMovieResolvedPieces[] = correctionsOf(
         next.filter((one) => one !== work),
       );
-      const below: IAutoMovieStagingResult<IMovement> = otherCorrections.length === 0
+      const relevantOther: readonly IAutoMovieResolvedPieces[] = relevantCorrections(
+        timed,
+        work.span,
+        work.between,
+        otherCorrections,
+        start.gaps ?? [],
+      );
+      const below: IAutoMovieStagingResult<IMovement> = relevantOther.length === 0
         ? { success: true, value: start }
         : playMovement(timed, {
             ...from,

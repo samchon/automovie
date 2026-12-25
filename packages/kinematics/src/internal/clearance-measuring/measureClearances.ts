@@ -10,14 +10,14 @@ import type { IAskedPair } from "../staging-reporting/IAskedPair";
 import type { IPairLaw } from "../staging-reporting/IPairLaw";
 import type { IPlacedUnits } from "../staging-reporting/IPlacedUnits";
 import type { ISolidUnit } from "../staging-reporting/ISolidUnit";
-import { boundLinks } from "../staging-reporting/boundLinks";
 import { placeUnits } from "../staging-reporting/placeUnits";
 import type { IPairTable } from "./IPairTable";
+import type { ISampledPair } from "./ISampledPair";
+import { boundApartLinks } from "./boundApartLinks";
 import { joinMeasured } from "./joinMeasured";
 import { movedLinks } from "./movedLinks";
 import { openContext } from "./openContext";
 import { preparePairTable } from "./preparePairTable";
-import type { ISampledPair } from "./ISampledPair";
 import { samplePlaced } from "./samplePlaced";
 import { spansBelow } from "./spansBelow";
 
@@ -29,6 +29,7 @@ import { spansBelow } from "./spansBelow";
  */
 export function measureClearances(
   { last, later, moving, pieces, prepared, schedule, staging }: AutoMovieKinematicsClearanceMeasuring.IProps,
+  bound: typeof boundApartLinks = boundApartLinks,
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[], readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[]> {
   const context: IMeasureContext = openContext({ staging, schedule, pieces });
   const { motion } = context;
@@ -97,15 +98,24 @@ export function measureClearances(
         yields: law.yields,
       });
     };
-    const unitBodies: Set<number> = new Set();
-    for (let i: number = 0; i < units.length; ++i) unitBodies.add(units[i]!.body);
-    const distance: ReturnType<typeof boundLinks> = boundLinks(
-      motion,
-      [...unitBodies],
-      interval,
-    );
     const takenNumeric: Map<number, { readonly statement: number; readonly gap: number }[]> = new Map();
     const takenFallback: Set<string> = new Set();
+    const queued: (
+      | {
+          readonly kind: "known";
+          readonly a: ISolidUnit;
+          readonly b: ISolidUnit;
+          readonly law: IPairLaw;
+          readonly found: readonly IKnown[];
+        }
+      | {
+          readonly kind: "check";
+          readonly a: ISolidUnit;
+          readonly b: ISolidUnit;
+          readonly law: IPairLaw;
+        }
+    )[] = [];
+    const apartBodies: Set<number> = new Set();
     const nUnits: number = units.length;
     for (let i: number = 0; i < nUnits; ++i) {
       const a: ISolidUnit = units[i]!;
@@ -168,24 +178,46 @@ export function measureClearances(
                 }
                 if (!alreadyTaken) {
                   list.push({ statement: law.statement, gap: law.gap });
-                  for (let m: number = 0; m < before.length; ++m) add(a, b, law, before[m]!);
+                  queued.push({ kind: "known", a, b, law, found: before });
                 }
               } else {
                 alreadyTaken = takenFallback.has(fallbackKey);
                 if (!alreadyTaken) {
                   takenFallback.add(fallbackKey);
-                  for (let m: number = 0; m < before.length; ++m) add(a, b, law, before[m]!);
+                  queued.push({ kind: "known", a, b, law, found: before });
                 }
               }
               continue;
             }
           }
         }
-        const least: number = distance(a.body, a.link, b.body, b.link);
-        if (law.type !== "inside" && least > law.gap)
-          add(a, b, law, { interval, answer: "clear", least, worst: null, missing: null });
-        else asked.push({ a, b, law });
+        queued.push({ kind: "check", a, b, law });
+        if (law.type !== "inside") {
+          apartBodies.add(a.body);
+          apartBodies.add(b.body);
+        }
       }
+    }
+    const distance: ReturnType<typeof boundApartLinks> | null =
+      apartBodies.size > 0
+        ? bound(motion, [...apartBodies], interval)
+        : null;
+    for (let q: number = 0; q < queued.length; ++q) {
+      const item = queued[q]!;
+      if (item.kind === "known") {
+        for (let m: number = 0; m < item.found.length; ++m)
+          add(item.a, item.b, item.law, item.found[m]!);
+        continue;
+      }
+      const { a, b, law } = item;
+      if (law.type !== "inside" && distance !== null) {
+        const least: number = distance(a.body, a.link, b.body, b.link);
+        if (least > law.gap) {
+          add(a, b, law, { interval, answer: "clear", least, worst: null, missing: null });
+          continue;
+        }
+      }
+      asked.push({ a, b, law });
     }
     if (asked.length === 0) continue;
     const near: readonly ISolidUnit[] = [
