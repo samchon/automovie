@@ -136,6 +136,7 @@ describe("AutoMovieArchetypeEnvironment doors", (): void => {
     const met = (blocks: IAutoMovieEnvironmentDeclaration["entries"]) => requireArchetypeFixture(
       environmentCompiler.environment.clearances(requireArchetypeFixture(compileEnvironment({
         id: "set",
+        seed: 5,
         entries: [
           { id: "house", type: "place", content: AutoMovieArchetypeEnvironment.building(undefined, {
             color: "#c1b7a5",

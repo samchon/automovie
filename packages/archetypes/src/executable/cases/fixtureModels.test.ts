@@ -210,7 +210,7 @@ describe("a wall", (): void => {
 
   const reports = (
     params: AutoMovieArchetypeWall.IParams,
-    ...axes: string[]
+    ...axes: (string | number)[]
   ): void => {
     const faulty = obstacleCompiler.model.compile(AutoMovieArchetypeWall.create(params));
     const faults = requireDrawnFaults(faulty, JSON.stringify(params));
@@ -254,7 +254,8 @@ describe("a wall", (): void => {
       // Below the first course's middle, so no block's centre lies inside.
       { ...breach, bottom: 0, height: 0.05 },
     ])
-      reports({ ...BREACHING, breach: off }, "loose");
+      // Both fragments[0] (no loose solids) and parts[0].shape.rule are reported.
+      reports({ ...BREACHING, breach: off }, 0, "rule");
     // Both upper corners of its outline.
     reports({ ...BREACHING, breach: { ...breach, height: NaN } }, "y", "y");
   });

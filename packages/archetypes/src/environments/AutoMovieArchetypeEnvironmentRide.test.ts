@@ -82,8 +82,11 @@ function carSites(): readonly IAutoMovieModelPlace[] {
 
 function threshold(): IAutoMovieVector3 {
   const site = carSites().find(({ id }) => id === "boarding");
-  assert.ok(site !== undefined, "the car has a boarding threshold");
-  return site.frame.translation;
+  assert.ok(site !== undefined && site.width !== undefined, "the car has a boarding threshold");
+  return {
+    ...site.frame.translation,
+    x: site.frame.translation.x + site.width / 2,
+  };
 }
 
 describe("a tracked ride with the coaster car", (): void => {
