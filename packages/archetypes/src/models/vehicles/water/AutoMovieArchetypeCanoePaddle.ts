@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeCanoePaddle {
    * blade has one thickness up to its edges.
    *
    * @param params Source location, optional scene ID and any size in the units of
-   *   {@link UNITS}. An omitted size is the read paddle's or authored.
+   *   {@link UNITS}. An omitted size is the read paddle's or estimated.
    * @param seed Optional seed for the factory; the published figures are single.
    * @returns The model declaration with its authored contacts.
    */

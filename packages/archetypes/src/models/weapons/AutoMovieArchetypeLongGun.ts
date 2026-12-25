@@ -201,7 +201,7 @@ export namespace AutoMovieArchetypeLongGun {
   export const CALIBRES: Readonly<Record<Exclude<Kind, "musket">, number>> =
     LONG_GUN_CALIBRES;
 
-  /** The sizes of each mechanism where the author gives none, all of them authored. */
+  /** The sizes of each mechanism where the author gives none, all of them estimates. */
   export const LOCK: Readonly<ILock> = LONG_GUN_LOCK_SIZES;
 
   /** The sizes of the long guns' mechanisms, by mechanism. */

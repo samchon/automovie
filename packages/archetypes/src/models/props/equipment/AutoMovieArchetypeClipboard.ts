@@ -53,7 +53,7 @@ export namespace AutoMovieArchetypeClipboard {
     model?: StationeryDrawModel;
     /** An author's own board, in place of `model`. */
     size?: Readonly<ISize>;
-    /** Sizes of the clip that differ from the authored one. */
+    /** Sizes of the clip that differ from the estimated one. */
     clip?: Readonly<Partial<IClip>>;
 
     /** What differs from {@link COLORS}, as `#rrggbb`. */

@@ -102,7 +102,7 @@ export namespace AutoMovieArchetypeTrafficCone {
 
   /**
    * The numeric overrides and optional scene identifier. The model fixes the
-   * height class. A cone whose `wall` is absent is an authored 4 mm thick.
+   * height class. A cone whose `wall` is absent is an estimated 4 mm thick.
    */
   export interface IParams extends Partial<Record<Fixed, number>> {
     location?: IAutoMovieCompilerLocation;

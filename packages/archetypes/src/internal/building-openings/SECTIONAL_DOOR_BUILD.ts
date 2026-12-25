@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeSectionalDoor } from "../../models/architecture/building/AutoMovieArchetypeSectionalDoor";
 
-/** What a sectional door is made to where its author states nothing: authored. */
+/** What a sectional door is made to where its author states nothing: estimates. */
 export const SECTIONAL_DOOR_BUILD: Readonly<AutoMovieArchetypeSectionalDoor.IBuild> = {
   panels: 4,
   joint: 0.004,

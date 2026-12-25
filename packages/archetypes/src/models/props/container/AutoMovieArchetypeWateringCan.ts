@@ -158,7 +158,7 @@ export namespace AutoMovieArchetypeWateringCan {
     color: string;
   }
 
-  /** The authored face and holes. */
+  /** The estimated face and holes. */
   export const BUILD: Readonly<IBuild> = WATERING_CAN_BUILD;
 
   /** The sizes of the holder's hand, which a can may go without. */

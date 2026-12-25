@@ -550,7 +550,7 @@ export namespace AutoMovieArchetypeHolster {
   /** The colors of each kind whose author states none; all of them are authored. */
   export const COLORS: Readonly<IColors> = HOLSTER_COLORS;
 
-  /** The tins of the 1841 manual in an authored sheet, and authored loops. */
+  /** The tins of the 1841 manual in an estimated sheet, and estimated loops. */
   export const BOX_BUILD: Readonly<IBoxBuild> = CARTRIDGE_BOX_BUILD;
 
   /** Published ranges by kind; the author states a dimension without one. */

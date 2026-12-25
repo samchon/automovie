@@ -101,7 +101,7 @@ export namespace AutoMovieArchetypeDeer {
   export const ANTLERS: Readonly<IAntlers> = DEER_ANTLERS;
 
   /**
-   * Authored lean of the beams' roots, tines per beam, their length/main-beam and
+   * Estimated lean of the beams' roots, tines per beam, their length/main-beam and
    * radius/main-beam ratios and their own lean.
    */
   export const CONSTRUCTION: Readonly<IConstruction> = DEER_CONSTRUCTION;
@@ -121,7 +121,7 @@ export namespace AutoMovieArchetypeDeer {
     baseShort: number;
   }
 
-  /** The antlers' authored tine layout, the shape of `CONSTRUCTION`. */
+  /** The antlers' estimated tine layout, the shape of `CONSTRUCTION`. */
   export interface IConstruction {
     /**
      * How far each beam's root lies out on the skull from straight above the poll,

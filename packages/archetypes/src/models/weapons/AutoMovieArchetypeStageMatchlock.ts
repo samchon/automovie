@@ -98,7 +98,7 @@ export namespace AutoMovieArchetypeStageMatchlock {
   /** The sizes of its lock, estimates. */
   export type ILock = IMatchlockSizes;
 
-  /** The recorded gun's sizes, its mass authored. */
+  /** The recorded gun's sizes, its mass estimated. */
   export const SIZES: Readonly<ISizes> = STAGE_MATCHLOCK_PROFILE.sizes;
 
   /** The build where the author gives none. */

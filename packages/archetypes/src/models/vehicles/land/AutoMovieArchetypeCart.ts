@@ -290,7 +290,7 @@ export namespace AutoMovieArchetypeCart {
    * seat to the footboard's front, from the same rules.
    */
   export const RICKSHAW_FOOTBOARD: number = CART_READINGS.rickshawFootboard;
-  /** Authored radius of a shaft, metres. */
+  /** Estimated radius of a shaft, metres. */
   export const SHAFT_RADIUS: number = CART_PART_REFERENCE.shafts.shaftDiameter! / 2;
   /** Estimated thickness of a wagon body's boards, metres. */
   export const BOARD: number = CART_PART_REFERENCE.bodies.bed.board!;
@@ -331,7 +331,7 @@ export namespace AutoMovieArchetypeCart {
    * where it gives them.
    */
   export const WAGON: Readonly<ICartWagon> = CART_WAGON;
-  /** Authored places of a carriage beyond its museum record. */
+  /** Estimated places of a carriage beyond its museum record. */
   export const CARRIAGE: Readonly<ICartCarriage> = CART_CARRIAGE;
 
   /**
@@ -842,7 +842,7 @@ export namespace AutoMovieArchetypeCart {
 
   /**
    * A drawn carrier of its author's own parts. The sizes that give its outline are
-   * required, and a finding names each one left out; the others have authored ones.
+   * required, and a finding names each one left out; the others have estimated ones.
    */
   export interface IOwnParams
     extends Omit<

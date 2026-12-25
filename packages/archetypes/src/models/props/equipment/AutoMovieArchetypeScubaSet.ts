@@ -89,7 +89,7 @@ export namespace AutoMovieArchetypeScubaSet {
   /** Every dimension of a set. */
   export type Dimension = CylinderDimension | ShapeDimension;
 
-  /** The authored jacket, valve, hose and stages of a set that states none. */
+  /** The estimated jacket, valve, hose and stages of a set that states none. */
   export const REFERENCE: Readonly<Record<ShapeDimension, number>> =
     SCUBA_SET_REFERENCE;
 

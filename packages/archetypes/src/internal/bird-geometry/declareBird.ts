@@ -42,7 +42,7 @@ export function declareBird(
     right: span,
   });
 
-  // A longer bird keeps the shares its bones have of the measured one: authored.
+  // A longer bird keeps the shares its bones have of the measured one: an estimate.
   const BONE: number = 1 / build.boneLength;
   const arm: Bind<number> = lengthOf((build.humerus + build.ulna) * BONE);
 

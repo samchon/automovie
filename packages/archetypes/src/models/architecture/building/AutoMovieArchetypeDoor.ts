@@ -86,7 +86,7 @@ export namespace AutoMovieArchetypeDoor {
   /** Model push plate width and height, in metres. */
   export const PLATE: Readonly<ICreateDoorMeasuresPlate> =
     CREATE_DOOR_MEASURES_PLATE;
-  /** The pull bar's length and clearance from the leaf, an authored shape, metres. */
+  /** The pull bar's length and clearance from the leaf, an estimated shape, metres. */
   export const PULL: Readonly<ICreateDoorMeasuresPull> =
     CREATE_DOOR_MEASURES_PULL;
 

@@ -88,7 +88,7 @@ export namespace AutoMovieArchetypeCraftTool {
     /** Never present: a stitch sits behind a point. */
     stitch?: never;
 
-    /** Share of a tuft's room that its hairs fill, which gives its mass; an authored 0.5 when absent. */
+    /** Share of a tuft's room that its hairs fill, which gives its mass; an estimated 0.5 when absent. */
     packing?: number;
   }
 
@@ -117,7 +117,7 @@ export namespace AutoMovieArchetypeCraftTool {
 
     /**
      * How far its two ends stand out on the way from the shaft, 0, to its full
-     * width, 1; an authored 0.5 when absent.
+     * width, 1; an estimated 0.5 when absent.
      */
     ends?: number;
   }
@@ -205,7 +205,7 @@ export namespace AutoMovieArchetypeCraftTool {
   export type IParams = INamedParams | IFormedParams;
 
   /**
-   * A tool that has a name. A size left out is the kind's authored one, and a size
+   * A tool that has a name. A size left out is the kind's estimated one, and a size
    * of a part the kind lacks is reported. A baton is a plain stick unless `knob`
    * gives it a bulb, as long as the grip where `knobLength` is absent.
    */

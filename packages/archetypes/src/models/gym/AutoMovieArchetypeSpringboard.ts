@@ -93,7 +93,7 @@ export namespace AutoMovieArchetypeSpringboard {
 
     /**
      * Where each row of springs stands, as a share of the way from the run-up edge
-     * to the crest; two authored rows when absent.
+     * to the crest; two estimated rows when absent.
      */
     rows?: readonly number[];
 

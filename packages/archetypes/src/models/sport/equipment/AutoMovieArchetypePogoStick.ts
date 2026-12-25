@@ -53,14 +53,14 @@ export namespace AutoMovieArchetypePogoStick {
    * - `stemLength`: the handle above the spring attachment.
    * - `barrelDiameter`: the barrel and the stem above it.
    * - `shaftDiameter`: the sliding shaft inside the barrel.
-   * - `boreDiameter`: the barrel's hollow the shaft slides in; an authored 1.1
+   * - `boreDiameter`: the barrel's hollow the shaft slides in; an estimated 1.1
    *   times the shaft when absent.
    * - `footHeight`: the rubber foot under the shaft.
    * - `footDiameter`: the rubber foot across.
    * - `handleWidth`: the crossbar from end to end.
    * - `handleDiameter`: the crossbar across.
    * - `gripLength`: what one hand takes of the crossbar, from its end inward; an
-   *   authored 0.275 of its width when absent.
+   *   estimated 0.275 of its width when absent.
    * - `pedalLength`: one footrest outward from the barrel.
    * - `pedalDepth`: a footrest from back to front.
    * - `pedalThickness`: a footrest from top to bottom.

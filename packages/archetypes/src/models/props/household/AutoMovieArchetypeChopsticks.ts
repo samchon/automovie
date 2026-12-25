@@ -62,7 +62,7 @@ export namespace AutoMovieArchetypeChopsticks {
     /** A pair in a hand when absent. */
     kind?: Kind;
 
-    /** Sizes in place of the authored pair's. Only a pair has a `spread`. */
+    /** Sizes in place of the estimated pair's. Only a pair has a `spread`. */
     fixed?: Readonly<Partial<ISize>>;
 
     /** What differs from {@link COLORS}, as `#rrggbb`. */

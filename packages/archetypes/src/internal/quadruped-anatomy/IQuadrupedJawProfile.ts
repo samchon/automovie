@@ -1,5 +1,5 @@
 /*
- * A coarse mandible laid inside the head capsule and hinged at an authored
+ * A coarse mandible laid inside the head capsule and hinged at an estimated
  * temporomandibular point.
  *
  * The jaw is a capsule whose axis runs parallel to the head's, offset ventrally

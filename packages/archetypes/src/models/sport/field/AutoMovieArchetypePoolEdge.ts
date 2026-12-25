@@ -40,7 +40,7 @@ export namespace AutoMovieArchetypePoolEdge {
    *   width out from the wall.
    * - `platformHeight`: the platform's top above the water, at its middle.
    * - `platformSize`: its top, square.
-   * - `slab`: its top's thickness; an authored 0.04 when absent.
+   * - `slab`: its top's thickness; an estimated 0.04 when absent.
    * - `slope`: its top's fall toward the water, degrees.
    * - `steepness`, `fall`: what the compiler measures on the top, its angle from
    *   upright in degrees and how far its front lies below its back.

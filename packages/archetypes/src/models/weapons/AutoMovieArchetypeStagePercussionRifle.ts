@@ -100,7 +100,7 @@ export namespace AutoMovieArchetypeStagePercussionRifle {
   /** The sizes of its lock and its ramrod, estimates. */
   export type ILock = IPercussionLockSizes;
 
-  /** The recorded rifle's sizes, its stock's depth and width authored. */
+  /** The recorded rifle's sizes, its stock's depth and width estimated. */
   export const SIZES: Readonly<ISizes> = STAGE_PERCUSSION_RIFLE_PROFILE.sizes;
 
   /** The build where the author gives none, its bore the recorded calibre. */

@@ -121,7 +121,7 @@ export namespace AutoMovieArchetypeBicycle {
    * - `chainLine`: the chain's middle from the frame's, on the right.
    * - `steeringLock`: how far the fork turns to either side, degrees.
    *
-   * Each holds an authored road bicycle's size until the author states another.
+   * Each holds an estimated road bicycle's size until the author states another.
    */
   export type Dimension =
     | "wheelDiameter"

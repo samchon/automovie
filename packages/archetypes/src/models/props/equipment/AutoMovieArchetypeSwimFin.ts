@@ -84,7 +84,7 @@ export namespace AutoMovieArchetypeSwimFin {
     >
   >;
 
-  /** The authored foot pocket and blade thickness of a fin that states none. */
+  /** The estimated foot pocket and blade thickness of a fin that states none. */
   export const REFERENCE: IReference = SWIM_FIN_REFERENCE;
 
   /**

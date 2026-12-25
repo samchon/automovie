@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeDeer } from "../../models/animals/wildlife/AutoMovieArchetypeDeer";
 
 /**
- * Authored lean of the beams' roots, tines per beam, their length/main-beam and
+ * Estimated lean of the beams' roots, tines per beam, their length/main-beam and
  * radius/main-beam ratios and their own lean.
  */
 export const DEER_CONSTRUCTION: Readonly<AutoMovieArchetypeDeer.IConstruction> = {

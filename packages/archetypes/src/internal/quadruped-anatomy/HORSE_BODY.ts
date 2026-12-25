@@ -6,7 +6,7 @@ import { HORSE_STANCE } from "./HORSE_STANCE";
 export const HORSE_BODY: Omit<AutoMovieArchetypeQuadrupedBody.IBody, "mass" | "colors"> = {
   lengths: HORSE_LENGTHS,
   stance: HORSE_STANCE,
-  // Authored: the back where the saddle sits.
+  // Estimated: the back where the saddle sits.
   back: 0.95,
   // The point of buttock behind the point of shoulder.
   buttock: 185 / 172,
@@ -17,14 +17,14 @@ export const HORSE_BODY: Omit<AutoMovieArchetypeQuadrupedBody.IBody, "mass" | "c
     nose: { drop: 0.31, ahead: 0.18 },
     radius: 0.06,
     mouth: 0.03,
-    // Salamanca-Carreño et al. 2020 (Animals 10:679, doi 10.3390/ani10040679, PMC7222724, Table S1): 150 adult horses (137 uncastrated males and 13 females), mean ear length 15.1813 cm (sum 2277.2 cm), mean ear width 7.8547 cm (sum 1178.2 cm), mean withers height 133.946 cm (sum 20091.9 cm; Table 3 rounds to 133.9 cm). Plate thickness (1/10 of width) and neutral splay are authored planar proxy geometry.
+    // Salamanca-Carreño et al. 2020 (Animals 10:679, doi 10.3390/ani10040679, PMC7222724, Table S1): 150 adult horses (137 uncastrated males and 13 females), mean ear length 15.1813 cm (sum 2277.2 cm), mean ear width 7.8547 cm (sum 1178.2 cm), mean withers height 133.946 cm (sum 20091.9 cm; Table 3 rounds to 133.9 cm). Plate thickness (1/10 of width) and neutral splay are estimated planar proxy geometry.
     ears: {
       length: 2277.2 / 20091.9,
       width: 1178.2 / 20091.9,
       plateThickness: 1178.2 / 20091.9 / 10,
       direction: { x: 0.3, y: 1, z: 0.1 },
     },
-    // An authored coarse jaw inside the head (half its radius, hinged 0.15 of the head's length below the poll) an authored coarse upper lip (0.4 of its radius from 0.75 of its length to the nose) and authored coarse nostrils (0.3 of its radius, set 0.4 back on the nose cap).
+    // An estimated coarse jaw inside the head (half its radius, hinged 0.15 of the head's length below the poll), an estimated coarse upper lip (0.4 of its radius from 0.75 of its length to the nose) and estimated coarse nostrils (0.3 of its radius, set 0.4 back on the nose cap).
     jaw: { radius: 0.5, hinge: 0.15 },
     lip: { radius: 0.4, root: 0.75 },
     nostrils: { radius: 0.3, back: 0.4 },

@@ -91,7 +91,7 @@ export namespace AutoMovieArchetypeVolleyballNet {
     twine: number;
   }
 
-  /** The stock net: the rules' lines, band and antennae, an authored mesh. */
+  /** The stock net: the rules' lines, band and antennae, an estimated mesh. */
   export const BUILD: Readonly<IBuild> = VOLLEYBALL_NET_BUILD;
 
   /** What the author states beside the sizes. */

@@ -104,7 +104,7 @@ export namespace AutoMovieArchetypeSuspensionTrainer {
     /** Breadth of the webbing. */
     webbing: number;
 
-    /** Thickness of the webbing; an authored 2.5 mm when absent. */
+    /** Thickness of the webbing; an estimated 2.5 mm when absent. */
     thickness?: number;
 
     /** From where a strap parts in two down to the handle's axis. */

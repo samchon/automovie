@@ -76,7 +76,7 @@ export namespace AutoMovieArchetypeDiveMask {
   /** Every dimension of a mask. */
   export type Dimension = LensDimension | ShapeDimension;
 
-  /** The authored skirt, strap and lens depth of a mask that states none. */
+  /** The estimated skirt, strap and lens depth of a mask that states none. */
   export const REFERENCE: Readonly<Record<ShapeDimension, number>> =
     DIVE_MASK_REFERENCE;
 

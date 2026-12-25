@@ -2,7 +2,7 @@ import type { QuadrupedProportion } from "./QuadrupedProportion";
 
 /**
  * Reference shape in metres. Each species' table tells which of them were
- * measured and which are authored.
+ * measured and which are estimated.
  */
 export interface IQuadrupedBodyProfileMeasures {
   /**

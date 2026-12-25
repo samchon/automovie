@@ -98,7 +98,7 @@ export namespace AutoMovieArchetypeDrawbridge {
     | "pin"
     | "raise";
 
-  /** Any size in place of the authored one, and what the author chooses besides. */
+  /** Any size in place of the estimated one, and what the author chooses besides. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;

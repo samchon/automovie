@@ -56,7 +56,7 @@ export namespace AutoMovieArchetypeSled {
    * - `base`: the base's height.
    * - `pole`, `hand`: a pole's thickness and the part of it each hand takes.
    * - `poleInset`: from the base's back edge to the poles' axes; a pole's thickness when
-   *   absent, an authored place.
+   *   absent, an estimated place.
    * - `poleMass`: one pole's, kilograms, a part of `mass`.
    * - `mass`: kilograms, unloaded.
    */

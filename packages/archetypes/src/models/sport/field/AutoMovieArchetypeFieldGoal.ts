@@ -154,7 +154,7 @@ export namespace AutoMovieArchetypeFieldGoal {
     /** The sport whose goal it is; a street or a children's goal has none. */
     kind?: Kind;
 
-    /** Sizes in place of the authored net, or `null` for no net. */
+    /** Sizes in place of the estimated net, or `null` for no net. */
     pocket?: Partial<IPocket> | null;
 
     /** What was measured of the net. Absent, it hangs still. */

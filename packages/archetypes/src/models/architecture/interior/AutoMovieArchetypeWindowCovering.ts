@@ -216,7 +216,7 @@ export namespace AutoMovieArchetypeWindowCovering {
      */
     spacings?: number;
 
-    /** The rod's rings, finials and brackets; authored ones when absent. */
+    /** The rod's rings, finials and brackets; estimated ones when absent. */
     fittings?: Partial<ICurtainFittings>;
 
     /** What differs from the rod's {@link COLORS}, as `#rrggbb`. */

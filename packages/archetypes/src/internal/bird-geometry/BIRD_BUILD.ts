@@ -16,9 +16,9 @@ export const BIRD_BUILD: AutoMovieArchetypeBird.IBuild = {
   // American Naturalist 84:275-307, table IV
   // (https://www.jstor.org/stable/2458113).
   middleToe: 0.029,
-  // Authored: the middle of the family's published length.
+  // Estimated: the middle of the family's published length.
   boneLength: 0.33,
-  // Authored.
+  // Estimated.
   tarsusSlope: 22.5,
   tibiaSlope: 30,
   // The least passive travel of three guineafowl in Kambic, Roberts and Gatesy
@@ -31,13 +31,13 @@ export const BIRD_BUILD: AutoMovieArchetypeBird.IBuild = {
   kneeTwist: 78,
   hockFlexion: 162,
   hockTwist: 36,
-  // Authored.
+  // Estimated.
   toeTurn: 90,
   // 0.647 m of span and 0.064 m^2 of area in Pennycuick (1990), Predicting
   // wingbeat frequency and wavelength of birds, J. Exp. Biol. 150:171-185 (DOI
   // 10.1242/jeb.150.1.171).
   aspectRatio: (0.647 * 0.647) / 0.064,
-  // Authored from here on.
+  // Estimated from here on.
   trunkRadius: 0.1,
   trunkReach: 0.21,
   neckRise: 0.1,

@@ -115,6 +115,6 @@ export namespace AutoMovieArchetypeMedal {
   export const BANDS: Readonly<Record<MainDimension, IAutoMovieModelBand>> =
     MEDAL_BANDS;
 
-  /** The authored ribbon, disc thickness and pinch of a medal that states none. */
+  /** The estimated ribbon, disc thickness and pinch of a medal that states none. */
   export const REFERENCE: IReference = MEDAL_REFERENCE;
 }

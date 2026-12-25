@@ -98,7 +98,7 @@ export namespace AutoMovieArchetypePalette {
     /** Its color in place of its form's, as `#rrggbb`. */
     color?: string;
 
-    /** Sizes that differ from the kind's authored ones. */
+    /** Sizes that differ from the kind's estimated ones. */
     fixed?: Readonly<Partial<ISize>>;
 
     /** What was measured of the cloth of a board without a hole; absent, it lies stiff. */

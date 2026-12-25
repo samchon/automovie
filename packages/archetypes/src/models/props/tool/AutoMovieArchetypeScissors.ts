@@ -67,7 +67,7 @@ export namespace AutoMovieArchetypeScissors {
     /** The model's id, unique in a scene; `scissors` when absent. */
     id?: string;
 
-    /** Sizes in place of those of the authored household scissors. */
+    /** Sizes in place of those of the estimated household scissors. */
     fixed?: Readonly<Partial<ISize>>;
 
     /** What differs from {@link COLORS}, as `#rrggbb`. */

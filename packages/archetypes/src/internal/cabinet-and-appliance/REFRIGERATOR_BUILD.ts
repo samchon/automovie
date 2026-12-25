@@ -2,7 +2,7 @@ import type { AutoMovieArchetypeRefrigerator } from "../../models/architecture/i
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { insulatedDensity } from "./insulatedDensity";
 
-/** The thickness of an authored wall, metres. */
+/** The estimated thickness of a wall, metres. */
 const WALL: number = 0.04;
 
 /**

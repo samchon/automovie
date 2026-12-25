@@ -198,16 +198,16 @@ export namespace AutoMovieArchetypeAccessoryWearable {
   /** The keeper of a fastened belt where the author states none. */
   export const KEEPER: Readonly<IKeeper> = BELT_KEEPER;
 
-  /** The authored keeper of an open belt. */
+  /** The estimated keeper of an open belt. */
   export const LOOP: Readonly<ILoop> = BELT_LOOP;
 
-  /** The authored tongue of an open belt. */
+  /** The estimated tongue of an open belt. */
   export const TONGUE: Readonly<ITongue> = BELT_TONGUE;
 
-  /** How far round the waist an authored belt's tongue reaches, degrees. */
+  /** How far round the waist a belt's tongue reaches, degrees; an estimate. */
   export const LAP: number = BELT_LAP;
 
-  /** The authored frame of a belt's buckle. */
+  /** The estimated frame of a belt's buckle. */
   export const BUCKLE: Readonly<IBuckle> = BELT_BUCKLE;
 
   /** Parameters of either form. */

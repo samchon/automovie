@@ -168,7 +168,7 @@ export namespace AutoMovieArchetypeHandcuffs {
     tooth: number;
   }
 
-  /** The authored lock of a pair whose author states none. */
+  /** The estimated lock of a pair whose author states none. */
   export const BUILD: Readonly<IBuild> = HANDCUFFS_BUILD;
 
   /** A Peerless pair, closed inside the perimeter the maker prints. */
@@ -201,7 +201,7 @@ export namespace AutoMovieArchetypeHandcuffs {
   export const BANDS: Readonly<Record<"perimeter", IAutoMovieModelBand>> =
     HANDCUFFS_BANDS;
 
-  /** The authored clearance and swings of a pair that states none. */
+  /** The estimated clearance and swings of a pair that states none. */
   export const REFERENCE: IReference = HANDCUFFS_REFERENCE;
 
   /** The names a caller may choose from, by the parameter that takes them. */

@@ -80,28 +80,28 @@ export namespace AutoMovieArchetypeEasel {
     /** The easel's and canvas' mass together, kilograms. */
     mass: number;
 
-    /** The canvas' own share of that mass, kilograms; an authored 0.6. */
+    /** The canvas' own share of that mass, kilograms; an estimated 0.6. */
     canvasMass?: number;
 
-    /** How far the front legs rise above the canvas, metres; an authored 0.2. */
+    /** How far the front legs rise above the canvas, metres; an estimated 0.2. */
     rise?: number;
 
     /**
      * The side of the square bars and the diameter of the third leg, metres; an
-     * authored 0.03.
+     * estimated 0.03.
      */
     bar?: number;
 
-    /** The ledge from its front edge to the legs, metres; an authored 0.06. */
+    /** The ledge from its front edge to the legs, metres; an estimated 0.06. */
     ledge?: number;
 
     /**
      * How far the third leg's foot stands behind the canvas' middle, metres; an
-     * authored 0.5.
+     * estimated 0.5.
      */
     back?: number;
 
-    /** The canvas' thickness on its stretcher, metres; an authored 0.02. */
+    /** The canvas' thickness on its stretcher, metres; an estimated 0.02. */
     depth?: number;
   }
 }

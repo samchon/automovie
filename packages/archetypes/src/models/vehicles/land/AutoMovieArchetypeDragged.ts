@@ -67,7 +67,7 @@ export namespace AutoMovieArchetypeDragged {
    * coupling or the frame, sledge `bedLength`, a plough's `handleHeight` and `handleSpread`, and
    * `mass` in kilograms.
    *
-   * What the load is built of, each of them authored until its author states it:
+   * What the load is built of, each of them estimated until its author states it:
    *
    * - Of a plough: `shareLength` and `shareDepth`, how long and thick its share
    *   is; `mouldboardLength` and `mouldboardHeight`; `beamRise`, the height at

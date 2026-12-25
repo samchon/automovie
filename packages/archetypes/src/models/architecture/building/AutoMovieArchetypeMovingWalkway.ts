@@ -99,10 +99,10 @@ export namespace AutoMovieArchetypeMovingWalkway {
   /** What stands beside the pallets: the skirts and the panels that carry the handrails. */
   export type ISides = Pick<AutoMovieArchetypeEscalator.IBuild, "skirt" | "balustrade">;
 
-  /** The authored sides of a walkway whose author states none. */
+  /** The estimated sides of a walkway whose author states none. */
   export const SIDES: Readonly<ISides> = MOVING_WALKWAY_SIDES;
 
-  /** The authored pallets of a walkway whose author states none. */
+  /** The estimated pallets of a walkway whose author states none. */
   export const PALLETS: Readonly<IPallets> = MOVING_WALKWAY_BUILD;
 
   /**

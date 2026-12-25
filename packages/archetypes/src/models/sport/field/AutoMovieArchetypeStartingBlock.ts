@@ -147,7 +147,7 @@ export namespace AutoMovieArchetypeStartingBlock {
     /** The foot that the front plate is set for; the right one when absent. */
     frontFoot?: "left" | "right";
     /**
-     * How many pins the rail stands on; 5 when absent, an authored count.
+     * How many pins the rail stands on; 5 when absent, an estimated count.
      *
      * @type uint32
      * @minimum 1

@@ -176,7 +176,7 @@ export namespace AutoMovieArchetypeFireExtinguisher {
     /** Which unit; the 5 lb one when absent. */
     kind?: Kind;
 
-    /** Sizes of any unit's head in place of the authored ones. */
+    /** Sizes of any unit's head in place of the estimated ones. */
     head?: Readonly<Partial<IHead>>;
 
     /** The model's id, unique in a scene; `extinguisher` when absent. */

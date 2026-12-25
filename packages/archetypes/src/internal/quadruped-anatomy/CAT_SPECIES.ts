@@ -26,9 +26,9 @@ const NECK: number = 0.07;
  * tape landmarks in Section 2.4 and Table 6 for a separate crossbred sample.
  * Section 2.4 defines the snout-to-S3 measure as head plus body: its 55.77 cm and
  * the tail's 27.38 cm sum to the reported 83.15 cm total. The body is what
- * the head and the authored neck leave of the first. The compiler takes the
+ * the head and the estimated neck leave of the first. The compiler takes the
  * head's radius from its tape circumference, as if it were round. Distal bars,
- * stance, ears, the other radii, the tail's carriage and the colours are authored.
+ * stance, ears, the other radii, the tail's carriage and the colours are estimates.
  *
  * @reference Poradowski et al. 2024, https://doi.org/10.3390/vetsci11110522
  * @reference Madrigal-Valverde et al. 2025, https://doi.org/10.3390/ani15152191
@@ -66,7 +66,7 @@ export const CAT_SPECIES: IQuadrupedSpecies<"adult"> = {
           tailRadius: 0.04,
           tailDock: 0.55,
           inset: 0.32,
-          // Authored whole degrees that stand the shoulder joints inside the
+          // Estimated whole degrees that stand the shoulder joints inside the
           // trunk's barrel, near its back.
           forePitch: [-31, 19, -10, 8],
           hindPitch: [38, -38, 13, 8],

@@ -93,7 +93,7 @@ export namespace AutoMovieArchetypeHoseLine {
     /** The model's id, unique in a scene; `hose` when absent. */
     id?: string;
 
-    /** Sizes in place of those of the authored attack line. */
+    /** Sizes in place of those of the estimated attack line. */
     fixed?: Readonly<Partial<ISize>>;
 
     /** What was measured of the hose's whole cross section; stiff when absent. */

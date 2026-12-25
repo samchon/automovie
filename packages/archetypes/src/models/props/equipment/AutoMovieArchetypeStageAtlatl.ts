@@ -58,7 +58,7 @@ export namespace AutoMovieArchetypeStageAtlatl {
     | "spurWidth"
     | "width";
 
-  /** The authored spur of an atlatl whose author measured none, metres. */
+  /** The estimated spur of an atlatl whose author measured none, metres. */
   export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = ATLATL_SPUR;
 
   /** The scene id, the dimensions to fix, the build and the colors. */

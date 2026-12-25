@@ -35,7 +35,7 @@ export namespace AutoMovieArchetypeBox {
   }
 
   /**
-   * An authored payload rating, kilograms, for the `rating` of a carton whose
+   * An estimated payload rating, kilograms, for the `rating` of a carton whose
    * maker gives none.
    */
   export const LOAD: number = 25;

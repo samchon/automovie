@@ -42,7 +42,7 @@ export namespace AutoMovieArchetypeUmbrella {
     return createUmbrellaArchetype(params, seed);
   }
 
-  /** Authored radius of the shaft, metres. */
+  /** Estimated radius of the shaft, metres. */
   export const SHAFT: number = UMBRELLA_BUILD.shaftRadius;
 
   /**

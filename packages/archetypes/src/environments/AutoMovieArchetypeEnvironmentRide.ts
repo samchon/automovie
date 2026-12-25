@@ -154,7 +154,7 @@ export namespace AutoMovieArchetypeEnvironmentRide {
   export const RAIL: Readonly<Required<Pick<IRail, "segments" | "finish">>> =
     RIDE_RAIL;
 
-  /** The platforms' gap and finish where the author states none, authored. */
+  /** The platforms' gap, an estimate, and finish where the author states none. */
   export const PLATFORM: Readonly<Required<Pick<IPlatform, "gap" | "finish">>> =
     RIDE_PLATFORM;
 

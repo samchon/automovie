@@ -9,7 +9,7 @@ import type { QuadrupedProportion } from "./QuadrupedProportion";
 
 /**
  * The head, fractions of the height at the withers, with its optional
- * authored parts.
+ * estimated parts.
  */
 export interface IQuadrupedProportionsHead {
   /**
@@ -31,22 +31,22 @@ export interface IQuadrupedProportionsHead {
   mouth: number;
 
   /**
-   * Optional explicit reference pinnae and authored coarse plate
+   * Optional explicit reference pinnae and estimated coarse plate
    * construction.
    */
   ears?: AutoMovieArchetypeQuadrupedEars.IProfile;
 
-  /** Optional authored coarse jaw inside the head capsule (`QuadrupedJaw`). */
+  /** Optional estimated coarse jaw inside the head capsule (`QuadrupedJaw`). */
   jaw?: IQuadrupedJawProfile;
 
   /**
-   * Optional authored coarse upper lip inside the head capsule
+   * Optional estimated coarse upper lip inside the head capsule
    * (`QuadrupedLip`).
    */
   lip?: IQuadrupedLipProfile;
 
   /**
-   * Optional authored coarse nostrils inside the head capsule
+   * Optional estimated coarse nostrils inside the head capsule
    * (`QuadrupedNostrils`).
    */
   nostrils?: IQuadrupedNostrilsProfile;

@@ -97,7 +97,7 @@ export namespace AutoMovieArchetypeCamel {
     color?: string;
   }
 
-  /** Authored humps of a camel, as shares of its height and trunk. */
+  /** Estimated humps of a camel, as shares of its height and trunk. */
   export const CONSTRUCTION: Readonly<IConstruction> = CAMEL_CONSTRUCTION;
 
   /** The hump's size and place, the shape of `CONSTRUCTION`. */

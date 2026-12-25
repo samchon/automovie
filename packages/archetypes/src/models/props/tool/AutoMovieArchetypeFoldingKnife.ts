@@ -67,7 +67,7 @@ export namespace AutoMovieArchetypeFoldingKnife {
   export const COLORS: Readonly<Record<Colored, string>> = FOLDING_KNIFE_COLORS;
 
   /**
-   * Source location, optional scene id and the author's own sizes; an authored
+   * Source location, optional scene id and the author's own sizes; an estimated
    * three-inch pocket knife's where a size is left out.
    */
   export interface IParams extends Partial<ISize>, Partial<IDetail> {
@@ -108,7 +108,7 @@ export namespace AutoMovieArchetypeFoldingKnife {
     grind: number;
   }
 
-  /** The authored outline of a blade whose author states none. */
+  /** The estimated outline of a blade whose author states none. */
   export const SHAPE: Readonly<IShape> = FOLDING_KNIFE_SHAPE;
 
   /** The knife's size, metres and kilograms. */

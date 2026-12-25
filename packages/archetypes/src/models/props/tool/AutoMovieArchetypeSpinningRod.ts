@@ -123,7 +123,7 @@ export namespace AutoMovieArchetypeSpinningRod {
   export const COLORS: Readonly<Record<Colored, string>> = SPINNING_ROD_COLORS;
 
   /**
-   * The measured dimensions, any of the build in place of the authored one, and
+   * The measured dimensions, any of the build in place of the estimated one, and
    * an optional scene id.
    */
   export interface IParams

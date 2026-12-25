@@ -161,19 +161,19 @@ export namespace AutoMovieArchetypePram {
     /** Push-bar and rod diameter, metres. */
     grip: number;
 
-    /** A wheel's thickness with its tyre, metres; an authored 0.03 when absent. */
+    /** A wheel's thickness with its tyre, metres; an estimated 0.03 when absent. */
     wheelWidth?: number;
 
-    /** The bassinet's wall, metres; an authored 0.02 when absent. */
+    /** The bassinet's wall, metres; an estimated 0.02 when absent. */
     wall?: number;
 
-    /** A tyre from its tread to its rim, metres; an authored 0.02 when absent. */
+    /** A tyre from its tread to its rim, metres; an estimated 0.02 when absent. */
     tyreDepth?: number;
 
-    /** A wheel's rim under its tyre, metres; an authored 0.012 when absent. */
+    /** A wheel's rim under its tyre, metres; an estimated 0.012 when absent. */
     wheelRim?: number;
 
-    /** A spoke's diameter, metres; an authored 0.008 when absent. */
+    /** A spoke's diameter, metres; an estimated 0.008 when absent. */
     spokeDiameter?: number;
 
     /**
@@ -187,7 +187,7 @@ export namespace AutoMovieArchetypePram {
 
     /**
      * How far a front wheel trails behind the pin it turns about, metres; an
-     * authored 0.03 when absent.
+     * estimated 0.03 when absent.
      */
     castorTrail?: number;
 

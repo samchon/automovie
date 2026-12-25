@@ -11,7 +11,7 @@ import { OX_LIMB_SEGMENTS } from "./OX_LIMB_SEGMENTS";
  * dimensions, joint directions or live mass. The limbs and the neck are those of
  * `OX_LIMB_SEGMENTS`, which an author replaces. The neck's radius, 0.65 of the
  * width of the forehead, the digit, the directions, the bars' radii and the
- * colours are authored, and none is an anatomical limit.
+ * colours are estimates, and none is an anatomical limit.
  */
 export const OX_PROFILE: IQuadrupedBodyProfileProps = {
   measures: {

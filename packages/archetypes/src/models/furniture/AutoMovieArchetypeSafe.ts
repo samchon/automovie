@@ -157,7 +157,7 @@ export namespace AutoMovieArchetypeSafe {
     release: number;
   }
 
-  /** The authored lock. */
+  /** The estimated lock. */
   export const BUILD: Readonly<IBuild> = SAFE_BUILD;
 
   /**

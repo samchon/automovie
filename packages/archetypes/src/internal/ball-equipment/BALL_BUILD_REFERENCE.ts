@@ -3,7 +3,7 @@ import type { AutoMovieArchetypeBall } from "../../models/sport/equipment/AutoMo
 
 /**
  * The figure of each size that a rule bounds on one side only, where its author
- * states none: authored at the rule's own bound.
+ * states none: estimated at the rule's own bound.
  */
 export const BALL_BUILD_REFERENCE: Readonly<
   Partial<

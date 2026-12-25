@@ -104,7 +104,7 @@ export namespace AutoMovieArchetypeDeck {
 
   /**
    * A Liberty ship's whole deck (ASME EC2-S-C1, 441 ft 6 in by 57 ft) paired
-   * with a 20 mm authored plate thickness.
+   * with an estimated plate thickness of 20 mm.
    */
   export const REFERENCE: Readonly<Pick<IParams, "length" | "beam" | "plate">> = {
     length:

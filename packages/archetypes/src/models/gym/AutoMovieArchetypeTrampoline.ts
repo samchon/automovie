@@ -76,7 +76,7 @@ export namespace AutoMovieArchetypeTrampoline {
     /** Across each end, at least two. */
     end: number;
 
-    /** Radius of a coil, metres; an authored 0.006 when absent. */
+    /** Radius of a coil, metres; an estimated 0.006 when absent. */
     radius?: number;
   }
 
@@ -101,7 +101,7 @@ export namespace AutoMovieArchetypeTrampoline {
     railRadius: number;
     bedThickness: number;
 
-    /** The springs; an authored 24 a side and 12 an end when absent. */
+    /** The springs; an estimated 24 a side and 12 an end when absent. */
     springs?: ISprings;
 
     /**

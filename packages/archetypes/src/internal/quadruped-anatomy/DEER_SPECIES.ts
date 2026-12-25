@@ -27,7 +27,7 @@ const AUTHORED = { digit: 0.11, neck: 0.34, neckRadius: 0.06, tail: 0.1 } as con
  * measured individual allometry.
  *
  * The fourth limb bars, the neck, the short tail, the skin's radii, the standing
- * directions and the colours are authored. The head's dimensions describe the
+ * directions and the colours are estimates. The head's dimensions describe the
  * cleaned skull; using them for a coarse capsule does not recover soft tissue.
  *
  * @reference Ochiai and Asada 1995, Chiba 3(2):223-232, Tables 1 and 3,

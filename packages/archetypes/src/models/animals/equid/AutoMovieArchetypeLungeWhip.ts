@@ -62,7 +62,7 @@ export namespace AutoMovieArchetypeLungeWhip {
     mass: number;
   }
 
-  /** The stock sizes: a listed shaft, lash and popper, the rest authored. */
+  /** The stock sizes: a listed shaft, lash and popper, the rest estimated. */
   export const BUILD: Readonly<IBuild> = LUNGE_WHIP_BUILD;
 
   /** The parts that have a color of their own. */

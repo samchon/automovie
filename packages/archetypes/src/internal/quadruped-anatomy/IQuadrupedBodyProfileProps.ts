@@ -23,7 +23,7 @@ export interface IQuadrupedBodyProfileProps {
   hind: readonly [number, number, number, number];
 
   /**
-   * Explicit authored directions and shape ratios.
+   * Explicit estimated directions and shape ratios.
    */
   construction: IQuadrupedBodyProfileConstruction;
 

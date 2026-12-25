@@ -125,7 +125,7 @@ export namespace AutoMovieArchetypeBellFrame {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
-    /** The bell's form; an authored one stands in for each share left out. */
+    /** The bell's form; an estimated one stands in for each share left out. */
     bell?: Partial<IBellForm>;
 
     /** Scene-unique model id, defaulting to the producer's name. */

@@ -48,7 +48,7 @@ export namespace AutoMovieArchetypeSeatbeltTongue {
 
   /**
    * What the author states, and the plate's steel round its two openings, which
-   * has authored defaults.
+   * has estimated defaults.
    */
   export type Dimension = StatedDimension | PlateDimension;
 

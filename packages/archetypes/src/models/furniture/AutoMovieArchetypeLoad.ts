@@ -111,7 +111,7 @@ export namespace AutoMovieArchetypeLoad {
     /** Only zero is admitted: the contents are already in `mass`. */
     load?: number;
 
-    /** Radius of the sack's four long edges, metres; an authored 0.04 when absent. */
+    /** Radius of the sack's four long edges, metres; an estimated 0.04 when absent. */
     edge?: number;
 
     /** Colour of the cloth, as `#rrggbb`; an authored one when absent. */

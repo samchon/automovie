@@ -105,7 +105,7 @@ export namespace AutoMovieArchetypeWeaponRack {
     slots: number;
   }
 
-  /** What `build` changes: the makers' six slots, and the rest authored. */
+  /** What `build` changes: the makers' six slots, and the rest estimated. */
   export const BUILD: Readonly<IBuild> = WEAPON_RACK_BUILD;
 
   /** The authored color of the wood. */

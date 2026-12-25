@@ -70,7 +70,7 @@ export namespace AutoMovieArchetypeFoodPortion {
     /** Which portion. */
     kind: Kind;
 
-    /** Sizes that differ from the kind's authored ones. */
+    /** Sizes that differ from the kind's estimated ones. */
     fixed?: Readonly<Partial<ISize>>;
 
     /** The food's colour, as `#rrggbb`; the kind's when absent. */

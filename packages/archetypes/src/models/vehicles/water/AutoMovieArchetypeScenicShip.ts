@@ -38,7 +38,7 @@ export namespace AutoMovieArchetypeScenicShip {
    * left out.
    *
    * @param params Source location, kind, scene id, and the hull's length, beam,
-   *   draft and freeboard; any further size in place of the kind's authored one.
+   *   draft and freeboard; any further size in place of the kind's estimated one.
    * @param seed Optional seed forwarded to the model draw.
    * @returns The scenic ship model declaration.
    */

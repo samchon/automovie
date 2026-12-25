@@ -119,6 +119,6 @@ const STEPS: number = 2;
 /**
  * The share of the hindquarters' run behind the hip joints over which the
  * torso's coat passes from them to the trunk where the body states none;
- * authored, since that run is shorter than the barrel's radius.
+ * an estimate, since that run is shorter than the barrel's radius.
  */
 const CROUP_BLEND: number = 0.4;

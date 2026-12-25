@@ -82,7 +82,7 @@ export namespace AutoMovieArchetypeScarf {
    * roll's own `gatherDiameter`, the `tailWidth` its ends are folded to and how
    * far the left end hangs below the roll, or below a `parisKnot`'s knot,
    * `leftTailLength`. `knotSize` is the edge of the knot and `knotCut` how much of
-   * its corners is cut, an authored eighth of it while not stated. Neither the
+   * its corners is cut, an estimated eighth of it while not stated. Neither the
    * roll nor the knot enters the neck.
    *
    * The compiler measures `wrapRadius`, which runs to the middle of the roll,

@@ -135,7 +135,7 @@ export namespace AutoMovieArchetypeNecklace {
     | "semiBreadth"
     | "semiDepth";
 
-  /** The authored clasp of a chain. */
+  /** The estimated clasp of a chain. */
   export const CLASP: Readonly<IClasp> = NECKLACE_CLASP;
 
   /** The estimated sizes each kind takes where its author states none. */

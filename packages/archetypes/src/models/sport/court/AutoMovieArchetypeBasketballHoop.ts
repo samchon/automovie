@@ -134,7 +134,7 @@ export namespace AutoMovieArchetypeBasketballHoop {
     /** The board's lower edge below the ring's top, metres; the rules' 0.15 when absent. */
     drop?: number;
 
-    /** Sizes in place of the authored net, or `null` for a bare ring. */
+    /** Sizes in place of the estimated net, or `null` for a bare ring. */
     basket?: Partial<IBasket> | null;
 
     /** What was measured of the net. Absent, it hangs still. */

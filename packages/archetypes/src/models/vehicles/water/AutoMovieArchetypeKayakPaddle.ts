@@ -26,7 +26,7 @@ export namespace AutoMovieArchetypeKayakPaddle {
    *
    * @param params Source location, optional scene ID and any size. An omitted
    *   length is drawn from the range the read paddle is sold in, and every other
-   *   omitted size is that paddle's or authored.
+   *   omitted size is that paddle's or estimated.
    * @param seed Required to draw an omitted length within its band.
    * @returns The model declaration with its authored contacts.
    */

@@ -76,7 +76,7 @@ export namespace AutoMovieArchetypeCar {
   export const KINDS: readonly Kind[] = CAR_RECIPE_KINDS;
 
   /**
-   * The authored cabin floor of a sedan, hatchback and pickup, metres above the
+   * The estimated cabin floor of a sedan, hatchback and pickup, metres above the
    * ground.
    *
    * It carries the heel's rest, the interior above it and the foot of the door
@@ -162,7 +162,7 @@ export namespace AutoMovieArchetypeCar {
   export const REAR_SGRP: number = CAR_READINGS.rearSeat;
 
   /**
-   * The outside door handles' authored place and length, metres.
+   * The outside door handles' estimated place and length, metres.
    *
    * Each handle's middle lies `drop` below the belt line and `aft` ahead of the
    * door's rear edge. The edge grips of the bonnet, lids and gates share the
@@ -380,7 +380,7 @@ export namespace AutoMovieArchetypeCar {
    *
    * The sizes of the body and cabin from `wheelInset` to `parkingSwing` take a
    * reference where the author states none: the measures of one sedan that
-   * `BELT`, `DOOR_SPAN` and the constants beside them name, and authored ones.
+   * `BELT`, `DOOR_SPAN` and the constants beside them name, and estimated ones.
    */
   export type Dimension = CarDimension;
 
