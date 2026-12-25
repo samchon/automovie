@@ -1,8 +1,14 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
-import { describe, test } from "vitest";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import type { IAutoMovieDeclaration, IAutoMovieStagedMotion, IAutoMovieStaging, IAutoMovieStagingBody, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
+import assert from "node:assert/strict";
+import { afterAll, beforeAll, describe, test } from "vitest";
 
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
+import type { IPlayedActs } from "../../../internal/test/staging/IPlayedActs";
+import { STAGE_GRAVITY } from "../../../internal/test/staging/STAGE_GRAVITY";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
@@ -10,21 +16,98 @@ import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { placeWalker } from "../../../internal/test/staging/placeWalker";
-import { playActs } from "../../../internal/test/staging/playActs";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { walkerSteps } from "../../../internal/test/staging/walkerSteps";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionPropActs } from "./AutoMovieMotionPropActs";
 
+let suiteCompiler: AutoMovieCompiler;
+
+function isPlain(data: unknown): boolean {
+  if (Array.isArray(data)) return data.every(isPlain);
+  if (typeof data === "number") return Number.isFinite(data);
+  if (typeof data !== "object" || data === null) return data === null || typeof data === "string" || typeof data === "boolean";
+  return Object.getPrototypeOf(data) === Object.prototype && Object.values(data).every(isPlain);
+}
+
+function playActs(props: {
+  readonly bodies: readonly IAutoMovieStagingBody[];
+  readonly declarations?: readonly IAutoMovieDeclaration[];
+  readonly statements: readonly IAutoMovieStagingStatement[];
+  readonly seconds?: number;
+  readonly gravity?: number;
+  readonly report?: NonNullable<IAutoMovieStaging["report"]>;
+}): IPlayedActs {
+  const { bodies, declarations = [], statements, seconds, gravity = STAGE_GRAVITY, report = [] } = props;
+  assert.ok(isPlain(statements), "a builder returned something that is no plain data");
+  const staging: IAutoMovieStaging = {
+    type: "staging", id: "acts", tolerance: { distance: 0.001, angle: 0.5, time: 0.001 },
+    gravity: { x: 0, y: -gravity, z: 0 }, clearance: null, ...(seconds === undefined ? {} : { end: { type: "instant", id: "close" } }), report, bodies,
+    statements: [
+      { type: "instant", id: STAGE_START.id, at: { type: "second", second: 0 } },
+      ...(seconds === undefined ? [] : [{ type: "instant" as const, id: "close", at: { type: "second" as const, second: seconds } }]),
+      ...statements,
+    ],
+  };
+  const declared = suiteCompiler.staging.replace(declarations);
+  assert.ok(declared.success, JSON.stringify(declared));
+  const compiled = suiteCompiler.staging.compile({ staging });
+  assert.ok(compiled.value !== null, JSON.stringify(compiled));
+  assert.deepEqual(compiled.success ? [] : compiled.errors, []);
+  const { motion, report: compiledReport }: { readonly motion: IAutoMovieStagedMotion; readonly report: IPlayedActs["report"] } = compiled.value;
+  const player = AutoMovieKinematicsMotionPlaying.prepare({ motion });
+  assert.ok(player.success);
+  return {
+    motion, report: compiledReport,
+    frame: (id, part, second, side = "right") => {
+      const index: number = motion.bodies.findIndex((body) => body.id === id);
+      const rig = motion.bodies[index]?.rig;
+      assert.ok(rig !== undefined, `no body ${id}`);
+      const sample = player.value.read({ second, side }).bodies[index];
+      assert.ok(sample?.type === "present", `${id} is absent at ${second}`);
+      const on = rig.rig.sites?.find((site) => site.id === part)?.on;
+      const link: number = part === null ? 0 : rig.links.findIndex((one) => one.id === (on?.id ?? part));
+      assert.ok(link >= 0 && on?.type !== "loose", `${id} has no ${part}`);
+      const [x = 0, y = 0, z = 0, qx = 0, qy = 0, qz = 0, qw = 1] = sample.frames.subarray(7 * link, 7 * link + 7);
+      const pose = { position: { x, y, z }, rotation: { x: qx, y: qy, z: qz, w: qw } };
+      return on === undefined ? pose : AutoMovieGeometryRigidTransform.prepareCompose(pose)(on.frame);
+    },
+    second: (name) => {
+      const found = motion.instants.find(({ statement }) => statement.path.join("/") === name)?.second;
+      assert.ok(typeof found === "number", `${name} has no second`);
+      return found;
+    },
+    value: (id, joint, second, axis) => {
+      const index: number = motion.bodies.findIndex((body) => body.id === id);
+      const all = motion.bodies[index]?.rig.coordinates ?? [];
+      const named = all.filter((coordinate) => coordinate.of === joint && (axis === undefined || coordinate.axis === axis));
+      assert.equal(named.length, 1, `${id} has ${named.length} coordinates ${joint} ${axis ?? ""}`);
+      const place: number = all.indexOf(named[0]!);
+      const sample = player.value.read({ second }).bodies[index];
+      assert.ok(sample?.type === "present", `${id} is absent at ${second}`);
+      return sample.values[place] ?? assert.fail(joint);
+    },
+  };
+}
+
 const STILL = turnedBy("y", 0);
 const table = placeBox({ id: "table", half: { x: 0.4, y: 0.3, z: 0.2 }, mass: null, at: { x: 0, y: 0.3, z: 0.65 } });
 
 describe("Things that are let go and loads that are worked against", (): void => {
+  beforeAll((): void => {
+    suiteCompiler = new AutoMovieCompiler();
+  });
+
+  afterAll((): void => {
+    suiteCompiler.close();
+  });
+
   test.each([0, 2])("a thing that is let go at %d m/s goes on by its weight alone", (speed): void => {
     const cube = placeBox({ id: "cube", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at: { x: 0, y: 1.04, z: 0 } });
     const shelf = placeBox({ id: "shelf", half: { x: 0.02, y: 0.02, z: 0.02 }, mass: null, at: { x: 0, y: 0.98, z: 0 } });
+    // End just past `lets/end` (0.7 s), before the 2 m/s toss falls back onto `shelf` at ~0.81 s.
     const played = playActs({
-      seconds: 1, bodies: [shelf, cube],
+      seconds: 0.75, bodies: [shelf, cube],
       statements: [AutoMovieMotionPropActs.release({
         id: "lets", from: STAGE_START, lets: 0.4, after: 0.3, opens: null, stance: UNSTATED,
         grip: {

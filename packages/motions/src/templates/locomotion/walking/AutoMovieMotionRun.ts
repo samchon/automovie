@@ -17,6 +17,8 @@ import { foothold } from "../../../internal/whole-body/foothold";
 import { limbsOf } from "../../../internal/whole-body/limbsOf";
 import type { sized } from "../../../internal/whole-body/sized";
 import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
+import type { IAutoMovieMotionBase } from "../../../primitives/act/IAutoMovieMotionBase";
+import type { IAutoMovieMotionBend } from "../../../primitives/act/IAutoMovieMotionBend";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
@@ -137,13 +139,22 @@ export namespace AutoMovieMotionRun {
     /** The chest over a foot, turned to the left. */
     const chest = (index: number, left: number, active: boolean): readonly IAutoMovieMotionPlacing[] =>
       (!active ? [] : [{ frame: onPart(person, "chest"), in: held(onPart(person, "chest"), stood), facing: placeOf(index).turn + left, spread: spreads.chest }]);
-    /** The arm of the foot that pushes swings ahead, and the other one back. */
-    const hands = (step: number): readonly IAutoMovieMotionPlacing[] => {
+    /** The arm of the foot that pushes swings ahead, and the other one back, as joint values. */
+    const armsAt = (step: number): readonly IAutoMovieMotionBend[] => {
       const arms: readonly AutoMovieBodySide[] = steps[step - 1]!.swings ?? swings;
-      return SIDES.filter((side) => arms.includes(side)).map((side) => {
-        const out: number = outOf(side);
-        return { frame: onPart(person, `${side}Palm`), in: onPart(person, "chest"), place: limbs.arms(side === footed(step - 1) ? { x: 0.24 * out, y: 0.12, z: 0.55 } : { x: 0.47 * out, y: -0.36, z: -0.34 }), spread: spreads.hand };
-      });
+      return SIDES.filter((side) => arms.includes(side)).flatMap((side) =>
+        armBends({ body: person, side }, side === footed(step - 1) ? [40, 90, 5] : [-35, 85, 5]));
+    };
+    /** Isosceles two-link warm-start for the swinging leg, starting the solver off the straight-leg singularity. */
+    const legBase = (side: AutoMovieBodySide, ramp: number): readonly IAutoMovieMotionBase[] => {
+      const half: number = Math.acos(Math.max(0, Math.min(1, 1 - lifts))) / RADIANS;
+      const knee: number = Math.max(HANGING[1], 2 * half);
+      return [{
+        body: bodyOf.id(person),
+        pace: { type: "eased" },
+        ramp,
+        keys: [{ before: 0, values: [{ of: bodyOf.part(person, `${side}UpperLeg`), axis: "flexion", value: half }, { of: bodyOf.part(person, `${side}LowerLeg`), axis: "flexion", value: knee }] }],
+      }];
     };
     const passes = (index: number): IAutoMovieMotionPlacing => {
       const sole = onPart(person, `${footed(index + 1)}Sole`);
@@ -163,9 +174,10 @@ export namespace AutoMovieMotionRun {
           const { stands, flies, trunk: own } = steps[index - 1]!;
           const { pelvis, chest: shoulders } = (own !== undefined ? own : trunk) ?? { pelvis: 0, chest: 0 };
           const sign: number = outOf(footed(index));
+          const armBendsAt = armsAt(index);
           return [
-            beat(`leaves${index}`, index === 1 ? stands : stands / 2, { root: hipsTurn(index - 1, sign * pelvis), named: [...hands(index), ...chest(index - 1, sign * shoulders, shoulders !== 0)] }), beat(`land${index}`, flies),
-            ...(index === each.length ? [] : [beat(`mid${index}`, steps[index]!.stands / 2, { root: hipsOver(index, -0.06), named: [passes(index)] })]),
+            beat(`leaves${index}`, index === 1 ? stands : stands / 2, { root: hipsTurn(index - 1, sign * pelvis), named: chest(index - 1, sign * shoulders, shoulders !== 0), ...(armBendsAt.length === 0 ? {} : { bends: armBendsAt }) }), beat(`land${index}`, flies),
+            ...(index === each.length ? [] : [beat(`mid${index}`, steps[index]!.stands / 2, { root: hipsOver(index, -0.06), named: [passes(index)], joints: legBase(footed(index + 1), steps[index]!.stands / 2) })]),
           ];
         }),
       ],
@@ -176,7 +188,7 @@ export namespace AutoMovieMotionRun {
       last: footed(steps.length), on: (to) => on(steps.length, footed(steps.length), `land${steps.length}`, to, to),
       halt: {
         beats: [
-          beat("slows", HALTS.slows, { root: hipsOver(steps.length, -0.06), named: [passes(steps.length)] }), beat("closes", HALTS.closes, { root: hipsOver(steps.length, -0.02) }),
+          beat("slows", HALTS.slows, { root: hipsOver(steps.length, -0.06), named: [passes(steps.length)], joints: legBase(footed(steps.length + 1), HALTS.slows) }), beat("closes", HALTS.closes, { root: hipsOver(steps.length, -0.02) }),
           beat("stands", HALTS.stands, { root: hipsOver(steps.length, 0), named: chest(steps.length, 0, anyChest), bends: SIDES.flatMap((side) => armBends({ body: person, side }, HANGING)) }),
         ],
         contacts: [...on(steps.length, footed(steps.length), `land${steps.length}`, null, null), ...on(steps.length, footed(steps.length + 1), "closes", null, null)],
@@ -218,3 +230,4 @@ export namespace AutoMovieMotionRun {
 }
 
 const HALTS = { slows: 0.2, closes: 0.25, stands: 0.55 } as const;
+const RADIANS: number = Math.PI / 180;

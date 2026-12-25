@@ -94,14 +94,23 @@ test("the trunk is not turned where nothing is stated, and turns when TRUNK is p
   near(facings({ trunk: AutoMovieMotionWalk.TRUNK }, "chest").land1, -AutoMovieMotionWalk.TRUNK.chest);
 });
 
-test("even steps roll within a pass, scale carrier tolerance by leg length, and end where both feet last landed", (): void => {
+test("even steps roll within a pass, emit periodic knee base warm-starts, scale carrier tolerance by leg length, and end where both feet last landed", (): void => {
   const gait = { body: "a", stood: STAGE_START, by: "scene", step: 0.5, count: 4, seconds: 0.5, shared: 0.2, lifts: 0.05 } as const;
   const { ends, count, beside, period, carrier } = AutoMovieMotionWalk.cycle(gait);
   assert.equal(count, 2);
   assert.deepEqual(period, { least: 1, most: 1 });
   assert.deepEqual(carrier?.tolerance?.distance, { type: "length", from: onPart("a"), to: onPart("a", "leftSole"), share: 0.032 });
   assert.deepEqual(ends.map(({ id, phase }) => [id, phase]), [["right", 0], ["left", 0.5]]);
-  for (const { contacts } of ends) assert.deepEqual(contacts.map(({ from, to }) => [from, to]), [[0.4, 0.9], [0.5, 1]]);
+  for (const { id, contacts, limb } of ends) {
+    assert.deepEqual(contacts.map(({ from, to }) => [from, to]), [[0.4, 0.9], [0.5, 1]]);
+    assert.notEqual(limb, null);
+    assert.equal(limb?.body, "a");
+    assert.deepEqual(limb?.keys[0]?.values, limb?.keys.at(-1)?.values);
+    assert.equal(limb?.keys[1]?.values[0]?.of, `${id}LowerLeg`);
+    assert.ok((limb?.keys[1]?.values[0]?.value as number) > (limb?.keys[0]?.values[0]?.value as number));
+  }
+  const withoutLimb = AutoMovieMotionWalk.cycle({ ...gait, limb: null });
+  for (const { limb } of withoutLimb.ends) assert.equal(limb, null);
   // At the begin and at the end each foot has its heel and its toes.
   assert.equal(beside.length, 8);
   assert.equal(beside.filter(({ to }) => to === null).length, 4);
@@ -110,6 +119,22 @@ test("even steps roll within a pass, scale carrier tolerance by leg length, and 
   assert.deepEqual(backDefault.ends[0].contacts.map(({ b }) => b), [onPart("a", "rightHeel"), onPart("a", "rightToePads")]);
   const backExplicit = AutoMovieMotionWalk.cycle({ ...gait, step: -0.5, on: AutoMovieMotionWalk.BACK });
   assert.deepEqual(backExplicit.ends[0].contacts.map(({ b }) => b), [onPart("a", "rightToePads"), onPart("a", "rightHeel")]);
+});
+
+test("walk parts declare standard arm swings as joint bends and warm-start swing knees at mid-step", (): void => {
+  const { beats } = AutoMovieMotionWalk.parts({ ...walk, body: "a", stood: STAGE_START });
+  const mid1 = beats.find(({ name }) => name === "mid1")!;
+  assert.equal(mid1.joints.length, 1);
+  assert.deepEqual(mid1.joints[0]?.keys[0]?.values.map(({ of }) => of), ["rightUpperLeg", "rightLowerLeg"]);
+  const land1 = beats.find(({ name }) => name === "land1")!;
+  assert.equal(land1.named.some(({ frame }) => frame.type === "body" && (frame.frame ?? "").endsWith("Palm")), false);
+  assert.ok((land1.bends ?? []).some(({ coordinate }) => coordinate.of === "leftUpperArm" && coordinate.axis === "x"));
+  assert.ok((land1.bends ?? []).some(({ coordinate }) => coordinate.of === "rightUpperArm" && coordinate.axis === "x"));
+  // When lateral `out` is stated, palm goals stay with a joint-space arm base warm-start.
+  const wide = AutoMovieMotionWalk.parts({ ...walk, body: "a", stood: STAGE_START, arms: { swings: 0.34, out: 0.59 } });
+  const wideLand1 = wide.beats.find(({ name }) => name === "land1")!;
+  assert.equal(wideLand1.named.filter(({ frame }) => frame.type === "body" && (frame.frame ?? "").endsWith("Palm")).length, 2);
+  assert.equal(wideLand1.joints.length, 1);
 });
 
 test("along and turns follow the stated step counts and divide large turn angles without wrapping", (): void => {

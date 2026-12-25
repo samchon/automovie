@@ -1,13 +1,21 @@
-import type { IAutoMovieFrameOffset, IAutoMovieQuaternion, IAutoMovieStagingBody, IAutoMovieStagingValue, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieArchetypeHorse } from "@automovie/archetypes";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import { AutoMovieHumanParameters } from "@automovie/human";
+import type { IAutoMovieDeclaration, IAutoMovieFrameOffset, IAutoMovieHumanInput, IAutoMovieModelDeclaration, IAutoMovieQuaternion, IAutoMovieStagedMotion, IAutoMovieStaging, IAutoMovieStagingBody, IAutoMovieStagingStatement, IAutoMovieStagingValue, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, beforeAll, describe, test } from "vitest";
 
 import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { during } from "../../internal/statement/during";
+import { HORSE_INPUTS } from "../../internal/test/staging/HORSE_INPUTS";
 import type { IPlacedModel } from "../../internal/test/staging/IPlacedModel";
 import type { IPlayedActs } from "../../internal/test/staging/IPlayedActs";
+import { STAGE_GRAVITY } from "../../internal/test/staging/STAGE_GRAVITY";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
+import { STAGED_PEOPLE } from "../../internal/test/staging/STAGED_PEOPLE";
 import { assertInRange } from "../../internal/test/staging/assertInRange";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
@@ -15,16 +23,108 @@ import { excavatorPose } from "../../internal/test/staging/excavatorPose";
 import { onPart } from "../../internal/statement/onPart";
 import { placeBox } from "../../internal/test/staging/placeBox";
 import { placeExcavator } from "../../internal/test/staging/placeExcavator";
-import { placeHorse } from "../../internal/test/staging/placeHorse";
-import { placePerson } from "../../internal/test/staging/placePerson";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
-import { playActs } from "../../internal/test/staging/playActs";
 import { reacherTip } from "../../internal/test/staging/reacherTip";
 import { turnedBy } from "../../internal/statement/turnedBy";
 import { worldAt } from "../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionBase } from "../act/IAutoMovieMotionBase";
 import type { IAutoMovieMotionStance } from "../act/IAutoMovieMotionStance";
 import { AutoMovieMotionReach } from "./AutoMovieMotionReach";
+
+let suiteCompiler: AutoMovieCompiler;
+let averagePerson: IPlacedModel;
+let averageRest: IPlayedActs;
+
+function isPlain(data: unknown): boolean {
+  if (Array.isArray(data)) return data.every(isPlain);
+  if (typeof data === "number") return Number.isFinite(data);
+  if (typeof data !== "object" || data === null) return data === null || typeof data === "string" || typeof data === "boolean";
+  return Object.getPrototypeOf(data) === Object.prototype && Object.values(data).every(isPlain);
+}
+
+function playActs(props: {
+  readonly bodies: readonly IAutoMovieStagingBody[];
+  readonly declarations?: readonly IAutoMovieDeclaration[];
+  readonly statements: readonly IAutoMovieStagingStatement[];
+  readonly seconds?: number;
+  readonly gravity?: number;
+  readonly report?: NonNullable<IAutoMovieStaging["report"]>;
+}): IPlayedActs {
+  const { bodies, declarations = [], statements, seconds, gravity = STAGE_GRAVITY, report = [] } = props;
+  assert.ok(isPlain(statements), "a builder returned something that is no plain data");
+  const staging: IAutoMovieStaging = {
+    type: "staging", id: "acts", tolerance: { distance: 0.001, angle: 0.5, time: 0.001 },
+    gravity: { x: 0, y: -gravity, z: 0 }, clearance: null, ...(seconds === undefined ? {} : { end: { type: "instant", id: "close" } }), report, bodies,
+    statements: [
+      { type: "instant", id: STAGE_START.id, at: { type: "second", second: 0 } },
+      ...(seconds === undefined ? [] : [{ type: "instant" as const, id: "close", at: { type: "second" as const, second: seconds } }]),
+      ...statements,
+    ],
+  };
+  const declared = suiteCompiler.staging.replace(declarations);
+  assert.ok(declared.success, JSON.stringify(declared));
+  const compiled = suiteCompiler.staging.compile({ staging });
+  assert.ok(compiled.value !== null, JSON.stringify(compiled));
+  assert.deepEqual(compiled.success ? [] : compiled.errors, []);
+  const { motion, report: compiledReport }: { readonly motion: IAutoMovieStagedMotion; readonly report: IPlayedActs["report"] } = compiled.value;
+  const player = AutoMovieKinematicsMotionPlaying.prepare({ motion });
+  assert.ok(player.success);
+  return {
+    motion, report: compiledReport,
+    frame: (id, part, second, side = "right") => {
+      const index: number = motion.bodies.findIndex((body) => body.id === id);
+      const rig = motion.bodies[index]?.rig;
+      assert.ok(rig !== undefined, `no body ${id}`);
+      const sample = player.value.read({ second, side }).bodies[index];
+      assert.ok(sample?.type === "present", `${id} is absent at ${second}`);
+      const on = rig.rig.sites?.find((site) => site.id === part)?.on;
+      const link: number = part === null ? 0 : rig.links.findIndex((one) => one.id === (on?.id ?? part));
+      assert.ok(link >= 0 && on?.type !== "loose", `${id} has no ${part}`);
+      const [x = 0, y = 0, z = 0, qx = 0, qy = 0, qz = 0, qw = 1] = sample.frames.subarray(7 * link, 7 * link + 7);
+      const pose = { position: { x, y, z }, rotation: { x: qx, y: qy, z: qz, w: qw } };
+      return on === undefined ? pose : AutoMovieGeometryRigidTransform.prepareCompose(pose)(on.frame);
+    },
+    second: (name) => {
+      const found = motion.instants.find(({ statement }) => statement.path.join("/") === name)?.second;
+      assert.ok(typeof found === "number", `${name} has no second`);
+      return found;
+    },
+    value: (id, joint, second, axis) => {
+      const index: number = motion.bodies.findIndex((body) => body.id === id);
+      const all = motion.bodies[index]?.rig.coordinates ?? [];
+      const named = all.filter((coordinate) => coordinate.of === joint && (axis === undefined || coordinate.axis === axis));
+      assert.equal(named.length, 1, `${id} has ${named.length} coordinates ${joint} ${axis ?? ""}`);
+      const place: number = all.indexOf(named[0]!);
+      const sample = player.value.read({ second }).bodies[index];
+      assert.ok(sample?.type === "present", `${id} is absent at ${second}`);
+      return sample.values[place] ?? assert.fail(joint);
+    },
+  };
+}
+
+function placePersonInSuite(person: keyof typeof STAGED_PEOPLE): IPlacedModel {
+  const declaration: IAutoMovieHumanInput = { type: "human", id: "person", ...AutoMovieHumanParameters.fromRecord(STAGED_PEOPLE[person]) };
+  const rig = suiteCompiler.model.product(declaration, { type: "rig" });
+  assert.ok(rig.success, JSON.stringify(rig));
+  const heel = rig.value.ends?.find((end) => end.id === "leftHeel");
+  assert.ok(heel !== undefined, `${person} has no heel`);
+  const height: number = -heel.rest.position.y;
+  return {
+    declaration, height,
+    body: { id: "person", rig: { type: "reference", target: "human", id: "person" }, start: { in: { type: "world" }, place: { position: { x: 0, y: height, z: 0 }, rotation: turnedBy("y", 0) }, values: [] } },
+  };
+}
+
+function placeHorseInSuite(horse: "horse" | "cob"): IPlacedModel {
+  const declaration: IAutoMovieModelDeclaration = AutoMovieArchetypeHorse.create({ ...HORSE_INPUTS[horse], id: "horse" }, 3);
+  const entity = suiteCompiler.model.product(declaration, { type: "entity" });
+  assert.ok(entity.success, JSON.stringify(entity));
+  const root = entity.value?.root.frame ?? { position: ORIGIN, rotation: turnedBy("y", 0) };
+  return {
+    declaration, height: root.position.y,
+    body: { id: "horse", rig: { type: "reference", target: "model", id: "horse" }, start: { in: { type: "world" }, place: root } },
+  };
+}
 
 const ground: IAutoMovieStagingBody = placeBox({ id: "ground", half: { x: 5, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } });
 
@@ -77,8 +177,18 @@ const based = (body: string, values: IAutoMovieMotionBase.IKey["values"], symmet
 const before = (height: number): IAutoMovieVector3 => ({ x: -0.2 * height, y: 1.25 * height, z: 0.5 * height });
 
 describe("One reach on bodies of every kind", (): void => {
+  beforeAll((): void => {
+    suiteCompiler = new AutoMovieCompiler();
+    averagePerson = placePersonInSuite("m-average");
+    averageRest = resting(averagePerson);
+  });
+
+  afterAll((): void => {
+    suiteCompiler.close();
+  });
+
   test.each(["f-small", "m-tall"] as const)("the palm of %s comes to a place before the shoulder", (person): void => {
-    const placed: IPlacedModel = placePerson({ id: "person", person, at: ORIGIN });
+    const placed: IPlacedModel = placePersonInSuite(person);
     const target: IAutoMovieVector3 = before(placed.height);
     const played = reaching({ placed, target });
     assertNear(distanceOf(played.frame("person", "rightPalm", 1).position, target), 0, "target", MET);
@@ -89,7 +199,7 @@ describe("One reach on bodies of every kind", (): void => {
   });
 
   test.each(["horse", "cob"] as const)("the muzzle of a %s comes to a place below it", (horse): void => {
-    const placed: IPlacedModel = placeHorse({ id: "horse", horse, at: ORIGIN });
+    const placed: IPlacedModel = placeHorseInSuite(horse);
     const rest: IAutoMovieVector3 = resting(placed).frame("horse", "muzzle", 0).position;
     // The way of a muzzle whose neck bends down by about 20 degrees.
     const target: IAutoMovieVector3 = { ...rest, y: rest.y - 0.15 * placed.height, z: rest.z - 0.04 * placed.height };
@@ -129,7 +239,7 @@ describe("One reach on bodies of every kind", (): void => {
   });
 
   test("a solved pose is kept when the target moves", (): void => {
-    const placed: IPlacedModel = placePerson({ id: "person", person: "m-average", at: ORIGIN });
+    const placed: IPlacedModel = averagePerson;
     const target: IAutoMovieVector3 = before(placed.height);
     const values = poseOf(reaching({ placed, target }), "person", 1);
     for (const centimetres of [1, 4, 10]) {
@@ -145,7 +255,7 @@ describe("One reach on bodies of every kind", (): void => {
   });
 
   test("a mirrored pose reaches on the other side alike", (): void => {
-    const placed: IPlacedModel = placePerson({ id: "person", person: "m-average", at: ORIGIN });
+    const placed: IPlacedModel = averagePerson;
     const target: IAutoMovieVector3 = before(placed.height);
     const values = poseOf(reaching({ placed, target }), "person", 1);
     const right = reaching({ placed, target, stance: based("person", values) });
@@ -158,7 +268,7 @@ describe("One reach on bodies of every kind", (): void => {
   });
 
   test("the target is met where the wish for the root cannot be", (): void => {
-    const placed: IPlacedModel = placePerson({ id: "person", person: "m-average", at: ORIGIN });
+    const placed: IPlacedModel = averagePerson;
     const target: IAutoMovieVector3 = before(placed.height);
     // No leg is as long as this from a foot that stays below the hips.
     const away: number = -1.3 * placed.height;
@@ -174,9 +284,9 @@ describe("One reach on bodies of every kind", (): void => {
   });
 
   test("footholds that are only kept are told, and move nothing else", (): void => {
-    const placed: IPlacedModel = placePerson({ id: "person", person: "m-average", at: ORIGIN });
+    const placed: IPlacedModel = averagePerson;
     const target: IAutoMovieVector3 = before(placed.height);
-    const rest: IPlayedActs = resting(placed);
+    const rest: IPlayedActs = averageRest;
     const kept = reaching({ placed, target });
     const stated = reaching({
       placed, target,

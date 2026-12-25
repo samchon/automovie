@@ -45,22 +45,30 @@ test("the trunk is not turned where nothing is stated, and turns as stated when 
   assert.equal(leaves2.named.find(({ frame }) => JSON.stringify(frame) === JSON.stringify(onPart("a", "chest"))), undefined);
 });
 
-test("swings are declared per run or step, and halting hangs both arms by joint values", (): void => {
+test("swings are declared per run or step as joint bends, mid-steps warm-start swing knees, and halting hangs both arms", (): void => {
   const [first, second, third] = run.steps;
   const { beats, halt } = AutoMovieMotionRun.parts({
     ...run,
     swings: ["left"],
     steps: [first, { ...second!, swings: [] }, { ...third!, swings: ["right"] }],
   });
-  const palmsAt = (name: string): readonly string[] => beats
-    .find((beat) => beat.name === name)!
-    .named
-    .map(({ frame }) => (frame.type === "body" ? frame.frame ?? "" : ""))
-    .filter((part) => part.endsWith("Palm"));
-  assert.deepEqual(palmsAt("leaves1"), ["leftPalm"]);
-  assert.deepEqual(palmsAt("leaves2"), []);
-  assert.deepEqual(palmsAt("leaves3"), ["rightPalm"]);
+  const armsAt = (name: string): readonly string[] => Array.from(new Set(
+    (beats.find((beat) => beat.name === name)!.bends ?? [])
+      .map(({ coordinate }) => coordinate.of)
+      .filter((of) => of.endsWith("UpperArm")),
+  ));
+  assert.deepEqual(armsAt("leaves1"), ["leftUpperArm"]);
+  assert.deepEqual(armsAt("leaves2"), []);
+  assert.deepEqual(armsAt("leaves3"), ["rightUpperArm"]);
+  // No Cartesian palm goals are emitted on leaves or halt stands.
+  for (const beat of [...beats, ...halt.beats]) {
+    assert.equal(beat.named.some(({ frame }) => frame.type === "body" && (frame.frame ?? "").endsWith("Palm")), false);
+  }
+  const mid1 = beats.find((beat) => beat.name === "mid1")!;
+  assert.equal(mid1.joints.length, 1);
+  assert.deepEqual(mid1.joints[0]?.keys[0]?.values.map(({ of }) => of), ["leftUpperLeg", "leftLowerLeg"]);
+  const slows = halt.beats.find((beat) => beat.name === "slows")!;
+  assert.equal(slows.joints.length, 1);
   const stands = halt.beats.find((beat) => beat.name === "stands")!;
-  assert.equal(stands.named.some(({ frame }) => frame.type === "body" && (frame.frame ?? "").endsWith("Palm")), false);
   assert.ok((stands.bends ?? []).length >= 8);
 });
