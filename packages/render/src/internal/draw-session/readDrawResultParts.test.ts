@@ -10,6 +10,7 @@ import type { IAutoMovieRenderInspectionHandle } from "../../scene/inspection/IA
 import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
 import type { IAutoMovieRenderPass } from "../../scene/viewer/IAutoMovieRenderPass";
 import { parseInspectionRequest } from "../inspection-identity/parseInspectionRequest";
+import { packDrawPixels } from "../raster-processing/packDrawPixels";
 import { packSrgbBytesToDeep } from "../raster-processing/packSrgbBytesToDeep";
 import type { IReadDrawResultParts } from "./IReadDrawResultParts";
 import type { IReadDrawResultProps } from "./IReadDrawResultProps";
@@ -122,7 +123,10 @@ describe("readDrawResultParts", (): void => {
       255, 255, 255, 255,
       128, 64, 32, 200,
     ]);
-    const expected: Uint8Array = packSrgbBytesToDeep(srgbBytes, "pq");
+    const expected: Uint8Array = packSrgbBytesToDeep(
+      packDrawPixels(srgbBytes, 2, 1, 1),
+      "pq",
+    );
 
     for (const halfFloatBound of [undefined, false] as const) {
       const readTypes: number[] = [];

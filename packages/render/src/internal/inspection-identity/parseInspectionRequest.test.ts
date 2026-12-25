@@ -173,10 +173,10 @@ describe("parseInspectionRequest", (): void => {
     assert.throws((): unknown => read([["xray", "maybe"]]), /xray/u);
     assert.throws((): unknown => read([["depth", "metric"]]), /Inspection depth range "metric" is not one of .*\brelative\b/u);
     // A subject may have a keypoint set of that name, so it decides.
-    assert.deepEqual(read([["pose", "openpose"]]).settings, { pose: "openpose" });
+    assert.deepEqual(read([["pose", "coco18"]]).settings, { pose: "coco18" });
     assert.equal(
-      settleRequestPass({ shade: "pose", settings: { pose: "openpose" } }).values.keypoints,
-      "openpose",
+      settleRequestPass({ shade: "pose", settings: { pose: "coco18" } }).values.keypoints,
+      "coco18",
     );
   });
 });
