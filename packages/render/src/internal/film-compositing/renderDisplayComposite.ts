@@ -90,7 +90,7 @@ export function renderDisplayComposite(
       uniforms.outgoing!.value = sources[0];
       uniforms.incoming!.value = sources[1];
       uniforms.share!.value = shares[index]!;
-      uniforms.cover!.value = window?.cover ?? shares[index]!;
+      uniforms.cover!.value = window?.cover ?? shares[index];
       uniforms.opaque!.value = !transparent;
       outline?.dispose();
       outline = window === undefined ? null : createWindowOutline(window);

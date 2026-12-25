@@ -177,7 +177,9 @@ function prepareWeights({ mesh: { targets = [] }, pieces }: IDrawnSkin): () => r
     for (let index: number = 0; index < length; ++index)
       places[sources?.[index] ?? index] ??= { mesh, index };
   }
-  return () => places.map((place) => place?.mesh.morphTargetInfluences![place.index] ?? 0);
+  return () => places.map((place) =>
+    place === undefined ? 0 : (place.mesh.morphTargetInfluences?.[place.index] ?? 0),
+  );
 }
 
 /** The mesh of a part that has a skin. */

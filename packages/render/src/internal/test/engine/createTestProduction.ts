@@ -69,7 +69,7 @@ export function createTestProduction(
         trim: { type: "seconds", start: play.start ?? 0, duration: play.duration },
         transition: play.dissolve === undefined && play.fade === undefined ? null : {
           kind: play.fade === undefined ? "crossDissolve" : "fade",
-          inOffset: 0, outOffset: play.dissolve ?? play.fade!,
+          inOffset: 0, outOffset: (play.dissolve ?? play.fade)!,
         },
       };
     }),

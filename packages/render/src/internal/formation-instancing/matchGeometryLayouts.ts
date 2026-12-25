@@ -1,3 +1,4 @@
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import * as THREE from "three";
 
 import { readAttributeFloats } from "./readAttributeFloats";
@@ -18,7 +19,9 @@ export function matchGeometryLayouts(
   const counts: Map<string, number> = new Map();
   const layouts: readonly string[] = geometries.map(
     ({ attributes }): string => {
-      const names: string[] = Object.keys(attributes).sort();
+      const names: string[] = Object.keys(attributes).sort(
+        AutoMovieGeometryText.compareCodeUnits,
+      );
       const layout: string = JSON.stringify(
         names.map((name) => [name, attributes[name]!.itemSize]),
       );
