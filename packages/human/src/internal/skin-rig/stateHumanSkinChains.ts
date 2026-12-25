@@ -27,11 +27,12 @@ import { prepareHumanMouthLiningBinding } from "./prepareHumanMouthLiningBinding
  * State every chain of links that carries a soft part: the tongue, which follows from the mouth,
  * and those that are given as data.
  *
- * The tongue's skin joints stay strictly its own helpers under `jaw` (disjoint
- * from the body's skeleton). To keep the posterior tongue root anchored to the
- * stationary pharyngeal floor as the jaw opens, driven targets on the tongue
- * mesh counter-rotate root vertices before skinning by `-(1 - s) * flexion`,
- * where `s` is the mouth-floor jaw share (`prepareHumanMouthLiningBinding`).
+ * The tongue's skin joints stay strictly its own helpers under the jaw bone
+ * (disjoint from the body's skeleton). To keep the posterior tongue root
+ * anchored to the stationary pharyngeal floor as the jaw opens, driven targets
+ * on the tongue mesh counter-rotate root vertices before skinning by
+ * `-(1 - s) * flexion`, where `s` is the mouth-floor jaw share
+ * (`prepareHumanMouthLiningBinding`).
  *
  * @param jaw The jaw bone's place and turn at rest.
  * @param jawRig The jaw's pivot, channel flexions and flexion limit.
@@ -43,7 +44,7 @@ import { prepareHumanMouthLiningBinding } from "./prepareHumanMouthLiningBinding
 export function stateHumanSkinChains({ mouth, gains, chains = [], jaw, jawRig, accuracy, bones, notes }:
   Pick<IPrepareHumanSkinOptions, "mouth" | "gains" | "chains"> & {
     readonly jaw: IHumanFaceSkinInput["jawFrame"];
-    readonly jawRig?: Pick<IHumanJawRig, "pivot" | "flexionLimit" | "channels">;
+    readonly jawRig?: Pick<IHumanJawRig, "bone" | "pivot" | "flexionLimit" | "channels">;
     readonly accuracy?: number;
     readonly bones: readonly Pick<IHumanBone, "bone" | "parent" | "rest">[];
     readonly notes: IAutoMovieConstructionDiagnostic[];
@@ -55,9 +56,19 @@ export function stateHumanSkinChains({ mouth, gains, chains = [], jaw, jawRig, a
     mouth.teeth.length > 0 && jawRig !== undefined
       ? prepareHumanMouthLiningBinding(mouth)
       : null;
-  const openFlexion: number | undefined = jawRig?.channels.find(
-    (c: IHumanJawRig.IMotion): boolean => c.channel === "jawOpen",
-  )?.flexion;
+  const openChannel: IHumanJawRig.IMotion | undefined = jawRig?.channels.reduce<
+    IHumanJawRig.IMotion | undefined
+  >(
+    (
+      best: IHumanJawRig.IMotion | undefined,
+      current: IHumanJawRig.IMotion,
+    ): IHumanJawRig.IMotion | undefined =>
+      current.flexion > 0 && (best === undefined || current.flexion > best.flexion)
+        ? current
+        : best,
+    undefined,
+  );
+  const openFlexion: number | undefined = openChannel?.flexion;
   const leastShift: number = accuracy === undefined ? 1e-5 : leastHumanShift(accuracy);
   const tongueTargets: IHumanSkinChainRig["targets"] =
     floorBinding === null || jawRig === undefined || openFlexion === undefined || openFlexion <= 0
@@ -125,7 +136,7 @@ export function stateHumanSkinChains({ mouth, gains, chains = [], jaw, jawRig, a
               normals: null,
               weight: {
                 factors: [
-                  { coordinate: { of: "jaw", axis: "flexion" }, curve: { points } },
+                  { coordinate: { of: jawRig.bone, axis: "flexion" }, curve: { points } },
                 ],
               },
             });

@@ -24,9 +24,11 @@ import type { IHumanLipSeal } from "./IHumanLipSeal";
  * A place at some distance from its lip's edge follows the mean way of the part
  * of the edge within that distance to either side, so the edge's own small waves
  * do not run down the chin. When sealing the lips whole, both rims meet on one
- * smooth 3D seam curve (degree-2 tricube local regression over `SEAM_SMOOTH` on
- * dense rims, exact on coarse fixtures) so sagittal overjet and single-vertex
- * mesh sawteeth between mismatched upper/lower stations leave no gap.
+ * smooth 3D seam curve (degree-2 tricube local regression with bandwidth
+ * proportional to the median rim edge length, capped at a small fraction of
+ * mouth width and skipped on coarse fixtures) so sagittal overjet and
+ * single-vertex mesh sawteeth between mismatched upper/lower stations leave no
+ * gap.
  *
  * @param input The skin at rest in metres, its triangles, the lips' edges
  *   (`readHumanMouthRimSides`), the lining by vertex, and the height of each lip's
@@ -202,8 +204,23 @@ export function prepareHumanLipSeal(input: {
         seamX[k] = lWeight * ux[k]! + uWeight * lx[k]!;
         seamY[k] = lWeight * uy[k]! + uWeight * ly[k]!;
       }
-      const smoothX: number[] = smoothSeam(stations, seamX, valid);
-      const smoothY: number[] = smoothSeam(stations, seamY, valid);
+      const rimEdge: number = Math.max(
+        medianRimEdgeLength(posed, upperLine),
+        medianRimEdgeLength(posed, lowerLine),
+      );
+      const mouthWidth: number = to - from;
+      const bandwidth: number = Math.min(
+        SEAM_SMOOTH_EDGES * rimEdge,
+        SEAM_SMOOTH_SPAN * mouthWidth,
+      );
+      const smoothX: number[] =
+        rimEdge > 0 && bandwidth >= SEAM_SMOOTH_MIN_EDGES * rimEdge
+          ? smoothSeam(stations, seamX, valid, bandwidth)
+          : seamX;
+      const smoothY: number[] =
+        rimEdge > 0 && bandwidth >= SEAM_SMOOTH_MIN_EDGES * rimEdge
+          ? smoothSeam(stations, seamY, valid, bandwidth)
+          : seamY;
       for (let k: number = 0; k < stationCount; ++k) {
         if (valid[k] === 0) continue;
         uWayX[k] = smoothX[k]! - ux[k]!;
@@ -343,27 +360,61 @@ export function prepareHumanLipSeal(input: {
 }
 
 /**
- * Half-width of the quadratic local-regression window on dense lip seams, metres.
- * Spans ~5 rim edges on either side of a dense face mesh (0.27 mm edge spacing)
- * to remove single-vertex sawteeth while preserving quadratic curvature, and
- * leaves coarse synthetic sheets (> 1 mm spacing) untouched.
+ * Coarser-rim edge multiple for the quadratic local-regression half-width on
+ * dense seams. Six rim edges put 2-edge rim sawteeth deep in the degree-2
+ * tricube stopband while reproducing macro lip-arch curvature exactly.
  */
-const SEAM_SMOOTH: number = 0.0015;
+const SEAM_SMOOTH_EDGES: number = 6;
+
+/** Maximum share of mouth width that the seam smoothing half-width may span. */
+const SEAM_SMOOTH_SPAN: number = 0.05;
+
+/** Minimum rim edges per half-window needed before local regression runs. */
+const SEAM_SMOOTH_MIN_EDGES: number = 2;
+
+/** Minimum valid stations inside a local-regression window to fit a quadratic. */
+const SEAM_SMOOTH_MIN_SAMPLES: number = 4;
+
+/** Median 3D segment length along a mouth rim polyline. */
+function medianRimEdgeLength(
+  posed: ArrayLike<number>,
+  line: readonly number[],
+): number {
+  const lengths: number[] = [];
+  for (let k: number = 1; k < line.length; ++k) {
+    const a: number = 3 * line[k - 1]!;
+    const b: number = 3 * line[k]!;
+    const d: number = AutoMovieGeometryMath.hypot(
+      posed[b]! - posed[a]!,
+      posed[b + 1]! - posed[a + 1]!,
+      posed[b + 2]! - posed[a + 2]!,
+    );
+    if (d > 0) lengths.push(d);
+  }
+  if (lengths.length === 0) return 0;
+  lengths.sort((a: number, b: number): number => a - b);
+  const mid: number = lengths.length >> 1;
+  return (lengths.length & 1) === 1
+    ? lengths[mid]!
+    : 0.5 * (lengths[mid - 1]! + lengths[mid]!);
+}
 
 /**
  * Smooth a 1D curve sampled on ascending `stations` by degree-2 tricube-weighted
- * local regression (Cleveland 1979 LOESS). Fitting all stations including the
- * commissure ends keeps the corner chord smooth and eliminates corner kinks
- * where the upper and lower rims end at slightly different lateral coordinates.
+ * local regression (Cleveland 1979 LOESS) with half-width `bandwidth`. Fitting
+ * all stations including the commissure ends keeps the corner chord smooth and
+ * eliminates corner kinks where the upper and lower rims end at slightly
+ * different lateral coordinates.
  */
 function smoothSeam(
   stations: readonly number[],
   values: readonly number[],
   valid: Uint8Array,
+  bandwidth: number,
 ): number[] {
   const n: number = stations.length;
   const out: number[] = values.slice();
-  if (n < 5) return out;
+  if (n < 5 || !(bandwidth > 0)) return out;
   for (let k: number = 0; k < n; ++k) {
     if (valid[k] === 0) continue;
     const z0: number = stations[k]!;
@@ -377,18 +428,18 @@ function smoothSeam(
     let b2: number = 0;
     let count: number = 0;
     let lo: number = k;
-    while (lo > 0 && z0 - stations[lo - 1]! < SEAM_SMOOTH) --lo;
+    while (lo > 0 && z0 - stations[lo - 1]! < bandwidth) --lo;
     let hi: number = k;
-    while (hi + 1 < n && stations[hi + 1]! - z0 < SEAM_SMOOTH) ++hi;
+    while (hi + 1 < n && stations[hi + 1]! - z0 < bandwidth) ++hi;
     for (let j: number = lo; j <= hi; ++j) {
       if (valid[j] === 0) continue;
       const dz: number = stations[j]! - z0;
-      const u: number = Math.abs(dz) / SEAM_SMOOTH;
+      const u: number = Math.abs(dz) / bandwidth;
       if (!(u < 1)) continue;
       const u3: number = u * u * u;
       const oneMinus: number = 1 - u3;
       const w: number = oneMinus * oneMinus * oneMinus;
-      const x: number = dz / SEAM_SMOOTH;
+      const x: number = dz / bandwidth;
       const x2: number = x * x;
       const y: number = values[j]!;
       s0 += w;
@@ -401,7 +452,7 @@ function smoothSeam(
       b2 += w * x2 * y;
       ++count;
     }
-    if (count < 4) continue;
+    if (count < SEAM_SMOOTH_MIN_SAMPLES) continue;
     // Solve symmetric 3x3 normal system for constant term a = p(0) via Cramer's rule.
     const c00: number = s2 * s4 - s3 * s3;
     const c01: number = s3 * s2 - s1 * s4;

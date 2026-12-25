@@ -112,6 +112,7 @@ export function deriveHumanJawRig(
     flexionLimit,
   };
   return {
+    bone: "jaw",
     pivot: [...joint],
     flexionLimit,
     metric,
