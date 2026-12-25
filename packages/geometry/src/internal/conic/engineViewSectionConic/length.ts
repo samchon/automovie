@@ -14,8 +14,8 @@ export function length(
 ): number | null {
   if (section.conics.failure !== null) return null;
   if (
-    axisScale.some((value: number): boolean => value === 0) ||
-    tolerance <= 0
+    axisScale.some((value: number): boolean => !Number.isFinite(value) || value === 0) ||
+    !(tolerance > 0)
   )
     return null;
   const scale: readonly [number, number] = [

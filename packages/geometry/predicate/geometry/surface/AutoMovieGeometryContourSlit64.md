@@ -2,38 +2,38 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `closest` holds 24 declarations (257 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/surface/AutoMovieGeometryContourSlit64.ts:23 and record the finding.
+The call closure (`closest`, `segmentShare`, `AutoMovieGeometrySolidVector.{dot,distance}`, `engineCurveMath64/{add,sub,scale}`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `closest` (src/geometry/surface/AutoMovieGeometryContourSlit64.ts:23) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `closest` holds 24 declarations (257 lines) and was not read in full. 2 of 24 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6), `4` (src/internal/binary64/binary64Operations/powerOfTwo.ts:9) (7 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`closest`, `segmentShare`, `AutoMovieGeometrySolidVector`, `hypotBinary64`) was read in full. Method: clamped orthogonal point-to-segment projection `t = clamp(((p - a) · ab) / (ab · ab), 0, 1)` (Ericson *Real-Time Collision Detection*) with Euclidean distance via `hypotBinary64`. A zero-length segment returns `t = 0` and endpoint `a`. There is no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `closest` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineContourSlit64/closest.test.ts). Repair: add a test of src/geometry/surface/AutoMovieGeometryContourSlit64.ts:23 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/geometry/surface/AutoMovieGeometryContourSlit64.test.ts, 'projects points onto segments and opens oriented loops along their closest slit across scales', calls `closest` through the public namespace across scales `1e-2`, `1`, `1e2`, verifying interior projection and zero-length segment endpoint retention.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryContourSlit64.ts#AutoMovieGeometryContourSlit64.join
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `join` holds 27 declarations (390 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/surface/AutoMovieGeometryContourSlit64.ts:9 and record the finding.
+The call closure (`join`, `closest`, `segmentShare`, `AutoMovieGeometrySolidVector.{dot,distance}`, `engineCurveMath64/{add,sub,scale}`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `join` (src/geometry/surface/AutoMovieGeometryContourSlit64.ts:9) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `join` holds 27 declarations (390 lines) and was not read in full. 2 of 27 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6), `4` (src/internal/binary64/binary64Operations/powerOfTwo.ts:9) (7 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`join`, `closest`, `segmentShare`, `AutoMovieGeometrySolidVector`, `hypotBinary64`) was read in full. Method: exact segment-to-segment closest pair over all edge pairs `(a_i, b_j)` testing all 4 endpoint projections plus the interior common perpendicular `(u, v)` when `det = xx * yy - xy^2 > 0` (Ericson *Real-Time Collision Detection*), opening both closed loops at the global closest pair and notifying `inserted` when a slit lands strictly inside an edge (`0 < t < 1`). There is no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `join` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/loft/engineContourSlit64/join.test.ts). Repair: add a test of src/geometry/surface/AutoMovieGeometryContourSlit64.ts:9 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/geometry/surface/AutoMovieGeometryContourSlit64.test.ts, 'projects points onto segments and opens oriented loops along their closest slit across scales', calls `join` through the public namespace across scales `1e-2`, `1`, `1e2` and verifies interior slit midpoint insertion.
 
-- satisfied: false
+- satisfied: true

@@ -145,3 +145,73 @@ test("AutoMovieGeometryMeshPath reads a loop along any number of support directi
     "no corner",
   );
 });
+
+test("AutoMovieGeometryMeshPath ascends hills and reads shoulders and sector pieces across scales", (): void => {
+  for (const scale of [1e-2, 1, 1e2]) {
+    // Octagonal loop around origin.
+    const s: number = scale;
+    const d: number = 0.75 * scale;
+    const loop: [number, number][] = [
+      [s, 0],
+      [d, d],
+      [0, s],
+      [-d, d],
+      [-s, 0],
+      [-d, -d],
+      [0, -s],
+      [d, -d],
+    ];
+    // ascend() climbs to index 0 along [1, 0].
+    assert.strictEqual(
+      AutoMovieGeometryMeshPath.ascend(loop, [1, 0], 1, 0.01 * scale),
+      0,
+    );
+
+    // pieces() over 4 cardinal directions.
+    const dirs: [number, number][] = [
+      [1, 0],
+      [0, 1],
+      [-1, 0],
+      [0, -1],
+    ];
+    const pcs = AutoMovieGeometryMeshPath.pieces(loop, dirs, [0, 2, 4, 6]);
+    assert.strictEqual(pcs.length, 4);
+    assert.notStrictEqual(pcs[0]!.split, null);
+    assert.notStrictEqual(pcs[0]!.angle, null);
+
+    // Opposite directions -> no corner -> null split/angle/shoulders.
+    const opp = AutoMovieGeometryMeshPath.pieces(loop, [[1, 0], [-1, 0]], [0, 4]);
+    assert.strictEqual(opp[0]!.split, null);
+
+    // shoulder() on a quarter arc and on degenerate < 2 points / parallel tangents.
+    const [rho, reach] = AutoMovieGeometryMeshPath.shoulder(
+      [[s, 0], [d, d], [0, s]],
+      [0, 1],
+      [-1, 0],
+    );
+    assert.notStrictEqual(rho, null);
+    assert.notStrictEqual(reach, null);
+    assert.deepStrictEqual(
+      AutoMovieGeometryMeshPath.shoulder([[0, 0]], [1, 0], [0, 1]),
+      [null, null],
+    );
+    assert.deepStrictEqual(
+      AutoMovieGeometryMeshPath.shoulder([[0, 0], [s, 0]], [1, 0], [1, 0]),
+      [null, null],
+    );
+
+    // Scale invariance of newell & centroid on rotated 3D plane (YZ plane).
+    const yzSquare: [number, number, number][] = [
+      [0, 0, 0],
+      [0, 2 * s, 0],
+      [0, 2 * s, 2 * s],
+      [0, 0, 2 * s],
+    ];
+    const nw = AutoMovieGeometryMeshPath.newell(yzSquare);
+    assert.ok(Math.abs(nw[0] - 8 * s * s) <= 1e-10 * s * s);
+    const ct = AutoMovieGeometryMeshPath.centroid(yzSquare);
+    assert.notStrictEqual(ct, null);
+    assert.ok(Math.abs(ct![1] - s) <= 1e-11 * s);
+    assert.ok(Math.abs(ct![2] - s) <= 1e-11 * s);
+  }
+});

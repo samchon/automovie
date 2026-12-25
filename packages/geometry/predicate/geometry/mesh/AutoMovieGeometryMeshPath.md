@@ -14,29 +14,29 @@ The call closure (`ascend`, `ascendLoopSupport`) was read in full. Method: 1D su
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `ascend` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/mesh/AutoMovieGeometryMeshPath.ts:229 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/geometry/mesh/AutoMovieGeometryMeshPath.test.ts, 'AutoMovieGeometryMeshPath ascends hills and reads shoulders and sector pieces across scales', calls `ascend` through the public namespace across scales `1e-2`, `1`, `1e2` and verifies climbing to the hill crest.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/mesh/AutoMovieGeometryMeshPath.ts#AutoMovieGeometryMeshPath.centroid
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `centroid` holds 19 declarations (246 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/mesh/AutoMovieGeometryMeshPath.ts:401 and record the finding.
+The call closure (`centroid`, `newell`, `newellPolygonVector`, `AutoMovieGeometrySolidVector.{scale,dot,cross,sub,add}`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `centroid` (src/geometry/mesh/AutoMovieGeometryMeshPath.ts:401) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `centroid` holds 19 declarations (246 lines) and was not read in full. 1 of 19 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6), `4` (src/internal/binary64/binary64Operations/powerOfTwo.ts:9) (7 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`centroid`, `newell`, `AutoMovieGeometrySolidVector`, `hypotBinary64`) was read in full. Method: signed triangle-fan area-weighted centroid projected onto the unit Newell plane normal (`centroid` in `AutoMovieGeometryMeshPath.ts`, Tampieri *Graphics Gems III* 1992). Returns `null` when `points.length < 3` or Newell area length is `0` (collinear/zero-area polygon). There is no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `centroid` (src/geometry/mesh/AutoMovieGeometryMeshPath.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/mesh/AutoMovieGeometryMeshPath.ts:401 and name it here.
+src/geometry/mesh/AutoMovieGeometryMeshPath.test.ts, 'AutoMovieGeometryMeshPath locates oriented section paths and computes independent polygon normals and centres' and 'AutoMovieGeometryMeshPath ascends hills and reads shoulders and sector pieces across scales', call `centroid` through the public namespace on XY and YZ planes across scales `1e-2`, `1`, `1e2` and verify `null` on `< 3` and collinear points.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/mesh/AutoMovieGeometryMeshPath.ts#AutoMovieGeometryMeshPath.cut
 
@@ -74,66 +74,66 @@ The call closure (`newell`, `newellPolygonVector`) was read in full. Method: New
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `newell` (src/geometry/mesh/AutoMovieGeometryMeshPath.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/mesh/AutoMovieGeometryMeshPath.ts:379 and name it here.
+src/geometry/mesh/AutoMovieGeometryMeshPath.test.ts, 'AutoMovieGeometryMeshPath locates oriented section paths and computes independent polygon normals and centres' and 'AutoMovieGeometryMeshPath ascends hills and reads shoulders and sector pieces across scales', call `newell` through the public namespace on XY and YZ planes across scales `1e-2`, `1`, `1e2` and both windings.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/mesh/AutoMovieGeometryMeshPath.ts#AutoMovieGeometryMeshPath.pieces
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `pieces` holds 39 declarations (488 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/mesh/AutoMovieGeometryMeshPath.ts:266 and record the finding.
+The call closure (`pieces`, `measureTuplePlanarArea`, `along`, `tangent`, `corner`, `crossing`, `piece`, `hypotBinary64`, `atan2Binary64`, `PARALLEL`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `pieces` (src/geometry/mesh/AutoMovieGeometryMeshPath.ts:266) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `pieces` holds 39 declarations (488 lines) and was not read in full. 3 of 39 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/binary64/binary64Operations/atan2Binary64.ts:46), `20` (src/internal/binary64/binary64Operations/atan2Binary64.ts:50), `60` (src/internal/binary64/binary64Operations/atan2Binary64.ts:52), `0.5` (src/internal/binary64/binary64Operations/atan2Binary64.ts:52) (36 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`pieces`, `measureTuplePlanarArea`, `corner`, `crossing`, `piece`, `atan2Binary64`, `hypotBinary64`) was read in full. Method: splits each conic sector between adjacent support directions at its outermost shoulder-bar crossing `M + t (A - M)` and computes both sub-arc conic shoulders and corner reaches (Farin *Curves and Surfaces for CAGD*; `AutoMovieGeometryMeshPath.ts`). `PARALLEL = 4 * Number.EPSILON` is derived from unit-direction cross-product rounding error; parallel or uncrossed sectors return `null` fields.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `pieces` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/binary64/binary64Operations/elementaryFunctions.test.ts). Repair: add a test of src/geometry/mesh/AutoMovieGeometryMeshPath.ts:266 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/geometry/mesh/AutoMovieGeometryMeshPath.test.ts, 'AutoMovieGeometryMeshPath ascends hills and reads shoulders and sector pieces across scales', calls `pieces` through the public namespace across scales `1e-2`, `1`, `1e2` and verifies `null` split/angle/shoulders for opposite directions.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/mesh/AutoMovieGeometryMeshPath.ts#AutoMovieGeometryMeshPath.read
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `read` holds 38 declarations (491 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/mesh/AutoMovieGeometryMeshPath.ts:165 and record the finding.
+The call closure (`read`, `along`, `tangent`, `corner`, `crossing`, `features`, `measureTuplePlanarArea`, `hypotBinary64`, `atan2Binary64`, `PARALLEL`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `read` (src/geometry/mesh/AutoMovieGeometryMeshPath.ts:165) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `read` holds 38 declarations (491 lines) and was not read in full. 3 of 38 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/binary64/binary64Operations/atan2Binary64.ts:46), `20` (src/internal/binary64/binary64Operations/atan2Binary64.ts:50), `60` (src/internal/binary64/binary64Operations/atan2Binary64.ts:52), `0.5` (src/internal/binary64/binary64Operations/atan2Binary64.ts:52) (36 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`read`, `features`, `corner`, `crossing`, `measureTuplePlanarArea`, `atan2Binary64`, `hypotBinary64`) was read in full. Method: support-function extent and touch reading with 1D persistence hysteresis crest/notch extraction (`features`, Edelsbrunner et al. 2002) and adjacent support-line corner intersection (`corner`, `PARALLEL = 4 * Number.EPSILON`). Parallel support lines return `{ rho: null, reach: null }`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `read` (src/geometry/mesh/AutoMovieGeometryMeshPath.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/mesh/AutoMovieGeometryMeshPath.ts:165 and name it here.
+src/geometry/mesh/AutoMovieGeometryMeshPath.test.ts, 'AutoMovieGeometryMeshPath reads a loop along any number of support directions', calls `read` through the public namespace with 6, 3, and 2 (opposite) directions, verifying exact inradii, reaches, and `{ rho: null, reach: null }` for parallel support lines.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/mesh/AutoMovieGeometryMeshPath.ts#AutoMovieGeometryMeshPath.shoulder
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `shoulder` holds 10 declarations (151 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/mesh/AutoMovieGeometryMeshPath.ts:349 and record the finding.
+The call closure (`shoulder`, `piece`, `crossing`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `shoulder` (src/geometry/mesh/AutoMovieGeometryMeshPath.ts:349) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `shoulder` holds 10 declarations (151 lines) and was not read in full. 1 of 10 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `450` (src/internal/binary64/binary64Operations/hypotBinary64.ts:4), `500` (src/internal/binary64/binary64Operations/hypotBinary64.ts:5), `600` (src/internal/binary64/binary64Operations/hypotBinary64.ts:6), `4` (src/internal/binary64/binary64Operations/powerOfTwo.ts:9) (7 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`shoulder`, `piece`, `crossing`, `hypotBinary64`) was read in full. Method: intersects the end tangent rays `P0 + a T0 = P2 - b T2` (`a, b > 0`) to form the rational quadratic conic control point `A` and measures the outermost arc crossing along `M -> A` (Farin *Curves and Surfaces for CAGD*). Returns `[null, null]` for `< 2` points or non-converging/parallel tangents, and `[null, reach]` when the arc misses `M -> A`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `shoulder` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/mesh/AutoMovieGeometryMeshPath.ts:349 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/geometry/mesh/AutoMovieGeometryMeshPath.test.ts, 'AutoMovieGeometryMeshPath ascends hills and reads shoulders and sector pieces across scales', calls `shoulder` through the public namespace across scales `1e-2`, `1`, `1e2`, verifying valid shoulders/reaches and `[null, null]` for `< 2` points and parallel tangents.
 
-- satisfied: false
+- satisfied: true

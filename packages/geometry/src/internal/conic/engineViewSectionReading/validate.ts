@@ -28,10 +28,9 @@ export function validate(
       !samePrimal(a.extents[0], b.extents[0]) ||
       !samePrimal(a.extents[1], b.extents[1]) ||
       !samePrimal(a.shoulder, b.shoulder) ||
-      b.extents[0] <= 0 ||
-      b.extents[1] <= 0 ||
-      b.shoulder <= 0 ||
-      b.shoulder >= 1 ||
+      !(b.extents[0] > 0) ||
+      !(b.extents[1] > 0) ||
+      !(b.shoulder > 0 && b.shoulder < 1) ||
       !samePrimal(a.guides[0], b.guides[0]) ||
       !samePrimal(a.guides[1], b.guides[1]) ||
       !samePrimal(a.curvatures[0], b.curvatures[0]) ||

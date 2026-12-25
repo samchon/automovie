@@ -42,18 +42,18 @@ Broken. No test calls `from` through the public namespace. Only the declarations
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `source` holds 5 declarations (125 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/surface/AutoMovieGeometryViewParallelAxis.ts:40 and record the finding.
+The call closure (`source`, `copy`, `AutoMovieGeometryViewOutline.scale`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `source` (src/geometry/surface/AutoMovieGeometryViewParallelAxis.ts:40) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `source` holds 5 declarations (125 lines) and was not read in full. 0 of 5 declarations carry a citation-like comment. No numeral above 3 was found. The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`source`, `copy`, `AutoMovieGeometryViewOutline.scale`) was read in full. Method: defensive deep copy of a parallel axis declaration (`source.ts`, `copy.ts`) scaling by `1`, returning `null` when `axis.parallel === undefined`. Holds no constants above 1 and no tolerance or iteration limit.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `source` through the public namespace. No test names it or the declaration it forwards to directly. Repair: add a test of src/geometry/surface/AutoMovieGeometryViewParallelAxis.ts:40 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/geometry/surface/AutoMovieGeometryViewAxisJet.test.ts, 'builds fixed frame jets, reparameterizes by coordinate and copies parallel axis declarations across scales', calls `source` through the public namespace, verifying defensive copy isolation and `null` when `parallel` is absent.
 
-- satisfied: false
+- satisfied: true

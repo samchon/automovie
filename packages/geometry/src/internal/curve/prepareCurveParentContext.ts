@@ -34,7 +34,7 @@ export function prepareCurveParentContext(
             s + x * frame.rotation[j]![k]!,
           0,
         );
-        if (Math.abs(dot - (i === j ? 1 : 0)) > 64 * Number.EPSILON)
+        if (!(Math.abs(dot - (i === j ? 1 : 0)) <= 64 * Number.EPSILON))
           throw new Error("Proper orthonormal frame required");
       }
     const r: AutoMovieMatrix3Tuple.ReadonlyRows = frame.rotation;
@@ -42,7 +42,7 @@ export function prepareCurveParentContext(
       r[0][0] * (r[1][1] * r[2][2] - r[1][2] * r[2][1]) -
       r[0][1] * (r[1][0] * r[2][2] - r[1][2] * r[2][0]) +
       r[0][2] * (r[1][0] * r[2][1] - r[1][1] * r[2][0]);
-    if (determinant <= 0)
+    if (!(determinant > 0))
       throw new Error("Reflected frames are not proper rotations");
     const parent: IAutoMovieCurveHierarchyFrame64 | undefined =
       frame.parent === null ? undefined : frames.get(frame.parent);
@@ -68,7 +68,7 @@ export function prepareCurveParentContext(
         : AutoMovieGeometryMatrix4.multiply(matrices.get(parent.bone)!, local);
     // Detects overflow of this code's own frame composition, not an invalid
     // input.
-    if (world.some((value: number): boolean => Math.abs(value) === Infinity))
+    if (world.some((value: number): boolean => !Number.isFinite(value)))
       throw new Error("Resolved curve frame must remain finite");
     function row(i: number): Readonly<AutoMovieVector3Tuple> {
       return [world[i]!, world[4 + i]!, world[8 + i]!];

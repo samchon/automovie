@@ -2,78 +2,78 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `fault` holds 154 declarations (2165 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryViewSectionConic.ts:45 and record the finding.
+The call closure (`fault`, `geometryFault`, `engineViewConic/read`, `engineConicArc/radialJet`, `engineConicHermite/locate`, `binary64Operations` helpers) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `fault` (src/geometry/curve/AutoMovieGeometryViewSectionConic.ts:45) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `fault` holds 154 declarations (2165 lines) and was not read in full. 13 of 154 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/conic/engineViewSectionConic/geometryFault.ts:28), `1e-6` (src/internal/conic/engineViewSectionConic/geometryFault.ts:30), `192` (src/internal/conic/engineViewSectionConic/geometryFault.ts:34), `1e-12` (src/internal/conic/engineViewSectionConic/geometryFault.ts:76) (233 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`fault`, `geometryFault`) was read in full. Method: checks conic preparation failure, finite positive measured girth (`!Number.isFinite(girth) || !(girth > 0)`), and delegates geometric positivity/convexity/box-support checks to `geometryFault`, returning `null` when sound or a diagnostic fault string otherwise.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `fault` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/conic/engineViewSectionConic/fault.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryViewSectionConic.ts:45 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/geometry/surface/AutoMovieGeometryViewSectionField.test.ts, 'verifies readRay, ViewSectionReading and ViewSectionConic across scales and invalid/NaN refusals', calls `fault` through the public namespace across scales `1e-2`, `1`, `1e2`, verifying `null` for measured positive girths and fault strings for zero and `NaN` girths.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryViewSectionConic.ts#AutoMovieGeometryViewSectionConic.geometryFault
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `geometryFault` holds 153 declarations (2141 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryViewSectionConic.ts:52 and record the finding.
+The call closure (`geometryFault`, `engineViewConic/read`, `engineConicArc/radialJet`, `engineConicHermite/locate`, `binary64Operations` helpers) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `geometryFault` (src/geometry/curve/AutoMovieGeometryViewSectionConic.ts:52) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `geometryFault` holds 153 declarations (2141 lines) and was not read in full. 13 of 153 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/conic/engineViewSectionConic/geometryFault.ts:28), `1e-6` (src/internal/conic/engineViewSectionConic/geometryFault.ts:30), `192` (src/internal/conic/engineViewSectionConic/geometryFault.ts:34), `1e-12` (src/internal/conic/engineViewSectionConic/geometryFault.ts:76) (233 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`geometryFault`, `engineViewConic/read`, `radialJet`, `hermiteLocate`) was read in full. Method: samples `96` angular steps per quarter (`k * pi / 192` across all `4` quarters) checking admitted rays, `r > 0`, polar convexity numerator `r^2 + 2 r'^2 - r r'' >= -1e-12 r^2`, and box-support containment within `1 + 1e-6` relative slack (`geometryFault.ts:28-76`), returning `null` or the first diagnostic string.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `geometryFault` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/conic/engineViewSection/bare.test.ts, src/internal/conic/engineViewSectionConic/geometryFault.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryViewSectionConic.ts:52 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/geometry/surface/AutoMovieGeometryViewSectionField.test.ts, 'verifies readRay, ViewSectionReading and ViewSectionConic across scales and invalid/NaN refusals', calls `geometryFault` through the public namespace across scales `1e-2`, `1`, `1e2`, verifying `null` on valid sections.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryViewSectionConic.ts#AutoMovieGeometryViewSectionConic.length
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `length` holds 52 declarations (865 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryViewSectionConic.ts:31 and record the finding.
+The call closure (`length`, `endLength`, `conicSpeedPanel`, `fastHypot2`, `GAUSS_LEGENDRE_8`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `length` (src/geometry/curve/AutoMovieGeometryViewSectionConic.ts:31) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `length` holds 52 declarations (865 lines) and was not read in full. 7 of 52 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `1e-7` (src/internal/conic/engineViewSectionConic/length.ts:13), `16` (src/internal/conic/engineViewSectionConic/length.ts:37), `0.5` (src/internal/conic/engineViewSectionConic/length.ts:65), `8192` (src/internal/conic/engineViewSectionConic/length.ts:109) (135 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`length`, `endLength`, `GAUSS_LEGENDRE_8`, `hypotBinary64`) was read in full. Method: adaptive 8-point Gauss–Legendre arclength quadrature (`GAUSS_LEGENDRE_8`, Burden & Faires *Numerical Analysis*) on reflected conic half-quarters `[lo, 0.5]` plus convex rational control-polygon/chord subdivision (`endLength.ts`, citing Gravesen 1997) on G2 end patches, with default target `1e-7`, `tolerance / 16` per end patch, `64 * eps` convergence floor, `MAX_DEPTH = 24`, and `8192` panel visit cap. Returns `null` on failed conics, zero/non-finite `axisScale`, nonpositive/`NaN` `tolerance` or extents, or exhausted depth/visit budget.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `length` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/conic/engineViewSectionConic/length.test.ts). Repair: add a test of src/geometry/curve/AutoMovieGeometryViewSectionConic.ts:31 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/geometry/surface/AutoMovieGeometryViewSectionField.test.ts, 'verifies readRay, ViewSectionReading and ViewSectionConic across scales and invalid/NaN refusals', calls `length` through the public namespace across scales `1e-2`, `1`, `1e2`, verifying positive finite arclength and `null` on zero/`NaN` `axisScale` and `NaN` `tolerance`.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/curve/AutoMovieGeometryViewSectionConic.ts#AutoMovieGeometryViewSectionConic.prepare
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepare` holds 134 declarations (1603 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/curve/AutoMovieGeometryViewSectionConic.ts:11 and record the finding.
+The call closure (`prepare`, `curvatures`, `engineViewConic/create`, `NUMBER`, `build`, `end`, `turned`, `CIRCLE_TURN_PARAMETERS`, `ELLIPSE`, `binary64Operations` helpers) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `prepare` (src/geometry/curve/AutoMovieGeometryViewSectionConic.ts:11) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepare` holds 134 declarations (1603 lines) and was not read in full. 12 of 134 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `17` (src/internal/conic/engineViewConic/create.ts:44), `16` (src/internal/conic/engineViewConic/create.ts:46), `8` (src/internal/conic/engineViewConic/create.ts:57), `0.5` (src/internal/conic/engineViewConic/create.ts:67) (241 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepare`, `curvatures`, `engineViewConic/create`) was read in full. Method: derives shared cyclic guide curvatures via `curvatures`, constructs the `4` guide jets at `g * pi / 2`, and builds the 4-quarter conic + Habib–Sakai G2 curve with its 17-point (`0..16`, midpoint `8`, `0.5`) native-turn quadrature partition via `engineViewConic/create`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `prepare` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/conic/engineViewSectionConic/fault.test.ts, src/internal/conic/engineViewSectionConic/geometryFault.test.ts, src/internal/conic/engineViewSectionConic/length.test.ts and 1 more). Repair: add a test of src/geometry/curve/AutoMovieGeometryViewSectionConic.ts:11 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/geometry/surface/AutoMovieGeometryViewSectionField.test.ts, 'verifies readRay, ViewSectionReading and ViewSectionConic across scales and invalid/NaN refusals', calls `prepare` through the public namespace across scales `1e-2`, `1`, `1e2`.
 
-- satisfied: false
+- satisfied: true

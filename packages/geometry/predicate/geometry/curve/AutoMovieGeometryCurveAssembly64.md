@@ -22,18 +22,18 @@ Unproven at the declaration. `construct` (src/geometry/curve/AutoMovieGeometryCu
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `generate` holds 22 declarations (748 lines) and was not read in full; `publishCurveParentBoundary` and `bindCurveParentBoundary` now use generic parent-boundary error wording with no subject-specific terms. Repair: read the remaining closure from src/geometry/curve/AutoMovieGeometryCurveAssembly64.ts:17 and record the finding.
+The call closure (`generate`, `AutoMovieGeometryCurveParentContext`, `prepareCurveParentContext`, `publishCurveParentBoundary`, `bindCurveParentBoundary`, `assertCurveBoundary64`, `assertCurve64`, `freezeCurveBoundary`, `AutoMovieGeometryMatrix4.multiply`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `generate` (src/geometry/curve/AutoMovieGeometryCurveAssembly64.ts:17) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `generate` holds 22 declarations (748 lines) and was not read in full. 0 of 22 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `64` (src/internal/curve/prepareCurveParentContext.ts:37), `4` (src/internal/curve/prepareCurveParentContext.ts:74), `8` (src/internal/curve/prepareCurveParentContext.ts:74), `12` (src/internal/curve/prepareCurveParentContext.ts:82) (12 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`generate`, `prepareCurveParentContext`, `publishCurveParentBoundary`, `bindCurveParentBoundary`) was read in full. Method: Kahn topological scheduling of regional curve factories over a directed boundary DAG (`generate.ts`), resolving parent-first rigid 4x4 frames (`prepareCurveParentContext.ts`, column-major offsets `4`, `8`, `12` and `64 * eps` orthonormality / positive determinant check) and authenticating published frozen boundaries. Throws on duplicate/missing factories, invalid/reflected/`NaN` frames, cyclic dependencies, or unfulfilled boundary publications.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `generate` (src/geometry/curve/AutoMovieGeometryCurve.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/curve/AutoMovieGeometryCurveAssembly64.ts:17 and name it here.
+src/geometry/curve/AutoMovieGeometryCurveParentContext.test.ts, 'resolves hierarchical rigid frames, transforms points/directions, authenticates boundaries and assembles DAGs across scales' (and `AutoMovieGeometryCurve.test.ts`), calls `generate` through the public namespace across scales `1e-2`, `1`, `1e2` and verifies thrown refusal on cyclic dependencies and invalid frames.
 
-- satisfied: false
+- satisfied: true

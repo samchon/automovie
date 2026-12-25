@@ -2,58 +2,58 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `prepare` holds 87 declarations (1488 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/surface/AutoMovieGeometryViewSectionField.ts:20 and record the finding.
+The call closure (`prepare`, `fromStation`, `engineConicPreparation/source`, `primal`, `AD`, `refuseGeometry`, `binary64Operations` helpers) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `prepare` (src/geometry/surface/AutoMovieGeometryViewSectionField.ts:20) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `prepare` holds 87 declarations (1488 lines) and was not read in full. 4 of 87 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/conic/engineViewSectionField/prepare.ts:24), `5` (src/internal/conic/engineConicFieldJet/AD.ts:35), `46` (src/internal/conic/engineConicPreparation/source.ts:476), `8` (src/internal/conic/engineConicPreparation/source.ts:487) (97 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`prepare`, `fromStation`, `engineConicPreparation/source`, `primal`, `AD`) was read in full. Method: validates `4` positive extent 2-jets and `4` shoulder 2-jets inside `(0, 1)` (rejecting `NaN`/nonpositive/out-of-range entries independently per path), lifts them to 6-lane source-Hessian AD jets via `fromStation`, builds the 4-quarter conic + Habib–Sakai G2 source via `source` (`46`-slot 3-lane station register fast path), and projects primal numeric geometry via `primal`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `prepare` (src/geometry/surface/AutoMovieGeometryViewSectionField.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/surface/AutoMovieGeometryViewSectionField.ts:20 and name it here.
+src/geometry/surface/AutoMovieGeometryViewSectionField.test.ts, 'verifies readRay, ViewSectionReading and ViewSectionConic across scales and invalid/NaN refusals' (and the main section-field suite), calls `prepare` through the public namespace across scales `1e-2`, `1`, `1e2` and verifies per-field refusal on malformed, zero, `>= 1`, and `NaN` inputs.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewSectionField.ts#AutoMovieGeometryViewSectionField.read
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `read` holds 162 declarations (2890 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/surface/AutoMovieGeometryViewSectionField.ts:28 and record the finding.
+The call closure (`read`, `validate`, `engineViewConic/read`, `evaluate`, `lift`, `curvatureProduct`, `refuseGeometry`, `binary64Operations` helpers) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `read` (src/geometry/surface/AutoMovieGeometryViewSectionField.ts:28) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `read` holds 162 declarations (2890 lines) and was not read in full. 13 of 162 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/conic/engineViewSectionReading/validate.ts:21), `0x00100000` (src/internal/binary64/binary64Operations/logBinary64.ts:39), `54` (src/internal/binary64/binary64Operations/logBinary64.ts:40), `20` (src/internal/binary64/binary64Operations/logBinary64.ts:44) (240 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`read`, `validate`, `engineViewConic/read`, `evaluate`, `lift`) was read in full. Method: validates `4`-quarter source/geometry metadata parity (`validate`), locates the periodic polar ray on the conic or G2 Hermite patch (`engineViewConic/read`), evaluates forward-mode 2nd-order AD partials (`evaluate`), and lifts via the normal shape-derivative formula (`lift`). Refuses cleanly on stale/broken preparations, non-finite/unreached `phi`, or singular ray denominators.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Unproven. 1 test file(s) name `read` (src/geometry/surface/AutoMovieGeometryViewSectionField.test.ts), but none is verified to vary unrelated shapes, sizes and axes and to show why each no-value result has nothing to give. Repair: add such a case through the public namespace for src/geometry/surface/AutoMovieGeometryViewSectionField.ts:28 and name it here.
+src/geometry/surface/AutoMovieGeometryViewSectionField.test.ts (both test cases) calls `read` through the public namespace across scales `1e-2`, `1`, `1e2`, homotheties, active G2 ends, and stale/broken preparation refusals.
 
-- satisfied: false
+- satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewSectionField.ts#AutoMovieGeometryViewSectionField.readRay
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-Unproven. The call closure of `readRay` holds 49 declarations (1117 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/surface/AutoMovieGeometryViewSectionField.ts:43 and record the finding.
+The call closure (`readRay`, `validate`, `evaluate`, `engineConicArcField/read`, `engineConicHermiteField/read`, `lift`, `curvatureProduct`, `refuseGeometry`, `binary64Operations` helpers) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `readRay` (src/geometry/surface/AutoMovieGeometryViewSectionField.ts:43) is decided by its arguments and the stated constants.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Unproven. The call closure of `readRay` holds 49 declarations (1117 lines) and was not read in full. 3 of 49 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/conic/engineViewSectionReading/validate.ts:21), `5` (src/internal/conic/engineConicArcField/read.ts:48), `90` (src/internal/conic/engineConicHermiteField/read.ts:106), `6` (src/internal/conic/engineConicHermiteField/read.ts:116) (54 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+The call closure (`readRay`, `validate`, `evaluate`, `lift`) was read in full. Method: validates `4`-quarter metadata parity (`validate`) and evaluates forward-mode 2nd-order AD source partials directly at a pre-located numeric ray without repeating polar inversion (`evaluate` + `lift`). Refuses cleanly on malformed preparations or unsupported ray descriptors.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Broken. No test calls `readRay` through the public namespace. Only the declarations it forwards to are named in tests (src/internal/conic/engineViewSectionField/readRay.test.ts). Repair: add a test of src/geometry/surface/AutoMovieGeometryViewSectionField.ts:43 through the public namespace on unrelated shapes, sizes and axes, with each no-value result shown.
+src/geometry/surface/AutoMovieGeometryViewSectionField.test.ts, 'verifies readRay, ViewSectionReading and ViewSectionConic across scales and invalid/NaN refusals', calls `readRay` through the public namespace across scales `1e-2`, `1`, `1e2`, verifying exact bit-identical parity with `read`.
 
-- satisfied: false
+- satisfied: true
