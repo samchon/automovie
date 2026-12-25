@@ -10,11 +10,6 @@ import type {
 
 import { linkFrame } from "./linkFrame";
 
-const LINK_MAPS: WeakMap<
-  readonly IAutoMovieRigLink[],
-  Map<string, IAutoMovieRigLink>
-> = new WeakMap();
-
 /**
  * Speed of a whole body, metres per second: the root of twice its kinetic energy
  * over its mass.
@@ -23,26 +18,24 @@ const LINK_MAPS: WeakMap<
  * its turning velocity (Koenig's theorem). So a light tip that trembles counts by
  * its mass, and no link counts more because it has many joints.
  *
+ * @param linksById Optional pre-indexed map of declared links by id from the
+ *   caller that owns the rig preparation.
  * @returns Null when the sample has no rates or a link does not state its mass.
  */
 export function bodySpeed(
   rig: Pick<IAutoMovieResolvedRig, "rig" | "links">,
   sample: Pick<IAutoMovieStagedSamplePresent, "frames" | "velocities">,
+  linksById?: ReadonlyMap<string, IAutoMovieRigLink>,
 ): number | null {
   const { velocities } = sample;
   if (!velocities) return null;
-  let linksById: Map<string, IAutoMovieRigLink> | undefined = LINK_MAPS.get(
-    rig.rig.links,
-  );
-  if (linksById === undefined) {
-    linksById = new Map();
-    for (const declared of rig.rig.links) linksById.set(declared.id, declared);
-    LINK_MAPS.set(rig.rig.links, linksById);
-  }
   let energy: number = 0;
   let total: number = 0;
   for (const [i, { id }] of rig.links.entries()) {
-    const link: IAutoMovieRigLink = linksById.get(id)!;
+    const link: IAutoMovieRigLink =
+      linksById !== undefined
+        ? linksById.get(id)!
+        : rig.rig.links.find((declared): boolean => declared.id === id)!;
     const mass: IAutoMovieRigMass | null = link.mass;
     if (!mass) return null;
     const { rotation }: IAutoMovieRigidTransform = linkFrame(sample, i);

@@ -9,6 +9,11 @@ export interface IEdit {
   readonly spans: readonly ISpan[];
   /** Clips of all layers from the bottom to the top, each layer in playback order. */
   readonly layers: readonly ILayerSpan[];
+  /**
+   * Contiguous non-overlapping monotone runs partitioning `layers` in original
+   * index order, computed once in `layoutEdit` for O(L log(C / L)) lookup.
+   */
+  readonly layerRuns?: readonly (readonly ILayerSpan[])[];
   readonly count: number;
   readonly boundaries: ReadonlyMap<number, IRatio>;
 }

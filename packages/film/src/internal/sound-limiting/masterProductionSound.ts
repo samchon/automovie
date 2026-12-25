@@ -116,6 +116,8 @@ export function masterProductionSound(
     let step: number = target - mixLufs;
     let largest: number = Infinity;
     let miss: number = master(Math.min(step, highest));
+    let bestGainDb: number = gainDb;
+    let bestAbsMiss: number = Math.abs(miss);
     let iterations: number = 1;
     while (
       Math.abs(miss) > loudness.intent.toleranceLu &&
@@ -126,8 +128,15 @@ export function masterProductionSound(
       const next: number = Math.min(gainDb + step, highest);
       if (Math.abs(next - gainDb) < FINEST_STEP_DB) break;
       miss = master(next);
+      const absMiss: number = Math.abs(miss);
+      if (absMiss < bestAbsMiss) {
+        bestAbsMiss = absMiss;
+        bestGainDb = gainDb;
+      }
       ++iterations;
     }
+    // If the iteration cap ended on a worse iterate, restore the best master found.
+    if (Math.abs(miss) > bestAbsMiss) master(bestGainDb);
     measured = {
       integratedLufs: finalLufs,
       truePeakDbtp: peakDecibels(

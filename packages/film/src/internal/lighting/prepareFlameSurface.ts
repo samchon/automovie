@@ -77,8 +77,8 @@ export function prepareFlameSurface(
   const rx: Float64Array = new Float64Array(RINGS);
   const ry: Float64Array = new Float64Array(RINGS);
   const rz: Float64Array = new Float64Array(RINGS);
-  const rr: Float64Array = new Float64Array(RINGS);
   if (heatRelease === undefined) {
+    const rr: Float64Array = new Float64Array(RINGS);
     const positions: number[] = new Array<number>(TONGUE_FLOATS);
     const normals: number[] = new Array<number>(TONGUE_FLOATS);
     const indices: number[] = buildFlameIndices(1);

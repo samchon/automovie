@@ -257,14 +257,46 @@ export function layoutEdit(
       else if (subtractTime(other, time).n !== 0n) fault(-1, "entries", displayed,
         "Distinct cuts identify one encoded boundary. Its frame shows the edit at the first of them.", "Use distinct boundary times.");
     }
-  const edit: IEdit = { display, spans, layers: [], count, boundaries };
+  const edit: IEdit = {
+    display,
+    spans,
+    layers: [],
+    layerRuns: [],
+    count,
+    boundaries,
+  };
   if (!sequence.layers?.length) return conclude<IEdit | null>(edit, found);
   const layers: readonly ILayerSpan[] = gather(found, layoutLayers(sequence.layers, sources, edit)) ??
     [];
+  const layerRuns: ILayerSpan[][] = [];
+  let currentRun: ILayerSpan[] | null = null;
+  let prevEnd: IRatio | null = null;
+  for (let i: number = 0; i < layers.length; ++i) {
+    const span: ILayerSpan = layers[i]!;
+    const valid: boolean =
+      span.start.n * span.end.d < span.end.n * span.start.d;
+    if (
+      valid &&
+      currentRun !== null &&
+      prevEnd !== null &&
+      prevEnd.n * span.start.d <= span.start.n * prevEnd.d
+    ) {
+      currentRun.push(span);
+      prevEnd = span.end;
+    } else if (valid) {
+      currentRun = [span];
+      layerRuns.push(currentRun);
+      prevEnd = span.end;
+    } else {
+      currentRun = null;
+      prevEnd = null;
+    }
+  }
   return conclude<IEdit | null>(
     {
       ...edit,
       layers,
+      layerRuns,
       display: {
         ...display,
         layers: sequence.layers.map(

@@ -4,6 +4,7 @@ import type {
   IAutoMovieCompilerFilm,
   IAutoMovieCompilerFinding,
   IAutoMovieMotionInterval,
+  IAutoMovieRigLink,
   IAutoMovieStagedBody,
   IAutoMovieStagedBound,
   IAutoMovieStagedCurve,
@@ -38,6 +39,7 @@ interface IAttentionSubjectTask {
   readonly subject: string;
   readonly number: number;
   readonly body: IAutoMovieStagedBody;
+  readonly linksById: ReadonlyMap<string, IAutoMovieRigLink>;
   readonly size: number;
   failed: string | null;
   readonly freeTasks: IAttentionFreeTask[];
@@ -224,7 +226,19 @@ export function measureStagedAttention(
         freeTasks.push({ free, staticStill: false, speeds });
       }
     }
-    tasks.push({ index, subject, number, body, size, failed, freeTasks });
+    const linksById: Map<string, IAutoMovieRigLink> = new Map();
+    for (const declared of body.rig.rig.links)
+      linksById.set(declared.id, declared);
+    tasks.push({
+      index,
+      subject,
+      number,
+      body,
+      linksById,
+      size,
+      failed,
+      freeTasks,
+    });
     entries.push({ kind: "task", taskIndex });
   }
 
@@ -247,7 +261,7 @@ export function measureStagedAttention(
           target.speeds[target.sampleIndex] = Infinity;
         } else {
           let speed: number =
-            bodySpeed(task.body.rig, state) ??
+            bodySpeed(task.body.rig, state, task.linksById) ??
             fastestLink(state.velocities!, task.size);
           if (state.looseSpeeds !== undefined && state.looseSpeeds !== null) {
             for (let l: number = 0; l < state.looseSpeeds.length; ++l) {

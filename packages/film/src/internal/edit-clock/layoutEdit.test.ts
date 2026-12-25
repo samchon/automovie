@@ -5,6 +5,7 @@ import { test } from "vitest";
 import { refuse } from "../diagnostics/refuse";
 import { ProductionReader } from "../reader/ProductionReader";
 import type { ISourceRange } from "./ISourceRange";
+import { activeLayers } from "./activeLayers";
 import { activeSpans } from "./activeSpans";
 import { exactSeconds } from "./exactSeconds";
 import { layerCover } from "./layerCover";
@@ -287,4 +288,62 @@ test("delivered ranges keep gaps and entries with no central encoded frame", ():
   assert.ok(result.success);
   assert.deepEqual(scheduleEdit(result.value).value?.deliveredCut.map((row) => [row.type, row.liveFrames]),
     [["play", [0, 1]], ["play", [1, 1]], ["gap", [1, 3]]]);
+});
+
+test("activeLayers with precomputed layerRuns matches linear scan across multi-layer boundaries", (): void => {
+  const basePlay: typeof play = {
+    ...play,
+    playbackRate: 1,
+    trim: { type: "seconds", start: 0, duration: 4 },
+  };
+  const clipA = {
+    id: "l1a",
+    shot: { type: "reference", target: "shot", id: "s" },
+    trim: { type: "seconds", start: 0, duration: 1 },
+    playbackRate: 1,
+    start: 0,
+  } as const;
+  const clipB = {
+    id: "l1b",
+    shot: { type: "reference", target: "shot", id: "s" },
+    trim: { type: "seconds", start: 0, duration: 1 },
+    playbackRate: 1,
+    start: 2,
+  } as const;
+  const clipC = {
+    id: "l2a",
+    shot: { type: "reference", target: "shot", id: "s" },
+    trim: { type: "seconds", start: 0, duration: 2 },
+    playbackRate: 1,
+    start: 1,
+  } as const;
+  const result = layoutEdit(
+    {
+      ...edit,
+      entries: [basePlay],
+      layers: [
+        { id: "bottom", clips: [clipA, clipB] },
+        { id: "top", clips: [clipC] },
+      ],
+    },
+    new Map([
+      ...sources,
+      ["l1a", range],
+      ["l1b", range],
+      ["l2a", range],
+    ]),
+  );
+  assert.ok(result.success);
+  assert.ok(result.value.layerRuns && result.value.layerRuns.length === 2);
+  const bare = { layers: result.value.layers };
+  for (const seconds of [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4]) {
+    const t = exactSeconds(seconds);
+    for (const left of [false, true]) {
+      assert.deepEqual(
+        activeLayers(result.value, t, left).map((s) => s.entry.entryId),
+        activeLayers(bare, t, left).map((s) => s.entry.entryId),
+        `mismatch at t=${seconds} left=${left}`,
+      );
+    }
+  }
 });
