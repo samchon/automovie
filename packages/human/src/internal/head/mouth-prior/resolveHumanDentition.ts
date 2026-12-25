@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanDentition,
   IAutoMovieHumanMouthPrior,
 } from "@automovie/interface";
@@ -18,6 +19,11 @@ import { HUMAN_MOUTH_PRIOR_PALATE_INDEX } from "./HUMAN_MOUTH_PRIOR_PALATE_INDEX
 import { HUMAN_MOUTH_PRIOR_UPPER } from "./HUMAN_MOUTH_PRIOR_UPPER";
 import type { IHumanDentition } from "./IHumanDentition";
 
+const DECIDUOUS_ABSENT: readonly (keyof IAutoMovieHumanDentition.IQuadrant)[] = [
+  "firstPremolar",
+  "secondPremolar",
+];
+
 /** Ratio of deciduous to permanent maxillary quadrant width sums, scaling the default intermolar width. */
 const DECIDUOUS_ARCH_SCALE: number =
   HUMAN_MOUTH_PRIOR_DECIDUOUS_UPPER.reduce((sum, { width }) => sum + width, 0) /
@@ -28,12 +34,39 @@ const DECIDUOUS_ARCH_SCALE: number =
  *
  * @param given Measures known of this person.
  * @param sex Masculine (-1) to feminine (1).
+ * @param notes Optional diagnostics list for premolar inputs on a deciduous set.
  */
 export function resolveHumanDentition(
   given: IAutoMovieHumanDentition | undefined,
   sex: number,
+  notes?: IAutoMovieConstructionDiagnostic[],
 ): IHumanDentition {
   const { set = "permanent", upper, lower, left, right, missing, gum, ...measures }: IAutoMovieHumanDentition = given ?? {};
+  if (set === "deciduous" && notes !== undefined) {
+    const quadrants: readonly (readonly [string, IAutoMovieHumanDentition.IQuadrant | undefined])[] = [
+      ["upper", upper],
+      ["lower", lower],
+      ["left.upper", left?.upper],
+      ["left.lower", left?.lower],
+      ["right.upper", right?.upper],
+      ["right.lower", right?.lower],
+    ];
+    for (const [quadPath, quadrant] of quadrants)
+      for (const tooth of DECIDUOUS_ABSENT)
+        if (quadrant?.[tooth] !== undefined)
+          notes.push({
+            node: `mouth.dentition.${quadPath}.${tooth}`,
+            contract: "a tooth of the deciduous dentition",
+            detail: `A deciduous dentition has no ${tooth}, so its crown override was ignored.`,
+          });
+    for (const entry of missing ?? [])
+      if (DECIDUOUS_ABSENT.some((tooth) => entry.endsWith(`.${tooth}`)))
+        notes.push({
+          node: "mouth.dentition.missing",
+          contract: "a tooth of the deciduous dentition",
+          detail: `A deciduous dentition has no ${entry}, so its missing-tooth entry was ignored.`,
+        });
+  }
   const feminine: number = (1 + Math.max(-1, Math.min(1, sex))) / 2;
   const upperPrior: readonly IAutoMovieHumanMouthPrior.ITooth[] =
     set === "deciduous" ? HUMAN_MOUTH_PRIOR_DECIDUOUS_UPPER : HUMAN_MOUTH_PRIOR_UPPER;

@@ -3,6 +3,7 @@ import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
   IAutoMovieHumanOralAnatomy,
+  IAutoMovieHumanOralCavitySection,
   IAutoMovieHumanToothPlacement,
 } from "@automovie/interface";
 
@@ -80,26 +81,32 @@ export function sketchHumanMouthSac(
     ];
   };
 
-  // Behind the premolars: the root of the tongue and the two molars.
-  const [canine, , molar, last, root] = cavity;
-  const [half, floor]: [number, number] = [root!.up, root!.y - root!.down];
+  // Behind the anterior arch: the canine, the molars and the root of the tongue.
+  // Works for both 5-section (permanent) and 4-section (deciduous) cavities.
+  const canine: IAutoMovieHumanOralCavitySection = cavity[0]!;
+  const root: IAutoMovieHumanOralCavitySection = cavity.at(-1)!;
+  const molars: readonly IAutoMovieHumanOralCavitySection[] =
+    cavity.length >= 4
+      ? [cavity.at(-2)!, cavity.at(-3)!]
+      : cavity.slice(1, -1).reverse();
+  const [half, floor]: [number, number] = [root.up, root.y - root.down];
   const rows: AutoMovieVector3Tuple[][] = [
     ring(
       drawHalf(
         [
           [0, floor + 2 * half],
-          [root!.width, floor + 2 * half],
+          [root.width, floor + 2 * half],
         ],
         [
-          [root!.width, floor],
+          [root.width, floor],
           [0, floor],
         ],
         Infinity,
       ),
-      () => root!.x,
+      () => root.x,
     ),
   ];
-  for (const { x, y, up } of [last!, molar!])
+  for (const { x, y, up } of molars)
     rows.push(ring(across(readArch(upper, x), readArch(lower, x), y + up, floor), () => x));
 
   // From the lingual side of the incisors forward the sketches follow the wall.

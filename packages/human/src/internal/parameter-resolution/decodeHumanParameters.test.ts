@@ -326,3 +326,24 @@ test("reports a named finding when a schema version 1 skin mark density saturate
     AutoMovieHumanParameters.decode(decoded.value.identity, "auto");
   assert.ok(roundTrip.success);
 });
+
+test("reports named findings when a deciduous dentition supplies premolar overrides or missing entries", (): void => {
+  const input: IAutoMovieHumanParameters = createHumanParameterExample();
+  input.head.face.mouth.dentition = {
+    set: "deciduous",
+    upper: { firstPremolar: { width: 7 } },
+    missing: ["upper.left.secondPremolar"],
+  };
+  const decoded: ReturnType<typeof AutoMovieHumanParameters.decode> =
+    AutoMovieHumanParameters.decode(JSON.stringify(input));
+  assert.equal(decoded.success, false);
+  assert.deepEqual(decoded.errors.map(({ path }) => path), [
+    "$.head.face.mouth.dentition.upper.firstPremolar",
+    "$.head.face.mouth.dentition.missing[0]",
+  ]);
+  assert.ok(decoded.value);
+  assert.equal(decoded.value.parameters.head.face.mouth.dentition?.set, "deciduous");
+  const roundTrip: ReturnType<typeof AutoMovieHumanParameters.decode> =
+    AutoMovieHumanParameters.decode(decoded.value.identity, "auto");
+  assert.ok(roundTrip.success);
+});

@@ -55,6 +55,7 @@ export function humanMouthCreate(
   const dentition: IHumanDentition = resolveHumanDentition(
     inputs.dentition,
     inputs.sex,
+    notes,
   );
   const cant: number = Math.tan((dentition.occlusalCant * Math.PI) / 180);
   const labial: number = labrale - dentition.upperLipThickness;
