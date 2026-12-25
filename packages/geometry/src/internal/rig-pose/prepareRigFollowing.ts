@@ -11,7 +11,7 @@ import { linkPlace } from "./linkPlace";
 import { linkTurn } from "./linkTurn";
 import { listRigFollowers } from "./listRigFollowers";
 import { placeLinks } from "./placeLinks";
-import { readJointValues } from "./readJointValues";
+import { prepareJointValues } from "./prepareJointValues";
 
 /**
  * Let a drawn rig follow another rig of the same body, such as the one that a staging moves.
@@ -46,6 +46,7 @@ export function prepareRigFollowing(
     )(frameOf(rest.frames, link));
     return [{ id, link, number, offset }];
   });
+  const valuesOf: ReturnType<typeof prepareJointValues> = prepareJointValues(rig);
   const own: ReadonlySet<number> = listOwnPlaced();
   const channels = lead.rig.coordinates.flatMap(({ of, motion }, number) => {
     if (motion !== "channel") return [];
@@ -73,7 +74,7 @@ export function prepareRigFollowing(
         values: [
           ...channels.map(({ number, same }) => valueOf(same, values[number]!)),
           ...shared.flatMap(({ link }) =>
-            readJointValues(rig, link, frames).map(([number, value]) => valueOf(number, value)),
+            valuesOf(link, frames).map(([number, value]) => valueOf(number, value)),
           ),
         ],
       },

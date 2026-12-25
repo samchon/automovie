@@ -62,21 +62,36 @@ export function listPureFollowers(
     const known: Set<number> = new Set(
       [...coordinates.keys()].filter((one) => !left.has(coordinates[one]!.link)),
     );
-    const laws: Map<number, number> = new Map();
-    let open: readonly (readonly [coupling: number, follower: number])[] =
-      listRigFollowers(rig, known).flatMap((follower, index) =>
-        follower >= 0 && isInside(couplings[index]!, follower) ? [[index, follower] as const] : [],
+    // Each law waits for the leaders that another law has to give first.
+    const followers: readonly number[] = listRigFollowers(rig, known);
+    const missing: Map<number, number> = new Map();
+    const readers: Map<number, number[]> = new Map();
+    const ready: number[] = [];
+    followers.forEach((follower, index): void => {
+      if (follower < 0 || !isInside(couplings[index]!, follower)) return;
+      const open: ReadonlySet<number> = new Set(
+        leadersOf(couplings[index]!, follower).filter((one) => !known.has(one)),
       );
-    for (;;) {
-      const waiting: typeof open = open.filter(([index, follower]) => {
-        if (!leadersOf(couplings[index]!, follower).every((one) => known.has(one))) return true;
-        known.add(follower);
-        laws.set(index, follower);
-        return false;
-      });
-      if (waiting.length === open.length) return laws;
-      open = waiting;
+      missing.set(index, open.size);
+      if (open.size === 0) ready.push(index);
+      for (const one of open) {
+        const own: number[] | undefined = readers.get(one);
+        if (own) own.push(index);
+        else readers.set(one, [index]);
+      }
+    });
+    const laws: Map<number, number> = new Map();
+    // The list grows while it is read.
+    for (const index of ready) {
+      const follower: number = followers[index]!;
+      laws.set(index, follower);
+      for (const reader of readers.get(follower) ?? []) {
+        const rest: number = missing.get(reader)! - 1;
+        missing.set(reader, rest);
+        if (rest === 0) ready.push(reader);
+      }
     }
+    return laws;
   }
 
   /** Whether a coupling does nothing but give the follower its value, whose range cuts it nowhere. */
@@ -89,12 +104,19 @@ export function listPureFollowers(
       (high === Infinity || bounds.most <= high + NEAR * Math.max(1, Math.abs(high)));
   }
 
-  /** The left links without which the others, or one that stays, would lack something. */
+  /**
+   * The left links without which the others, or one that stays, would lack something.
+   *
+   * What a needed link needs itself is found at once, along the chain of its leaders: with one
+   * coordinate less to give, one of the laws that gave them all is too many, and all that it reads
+   * stays.
+   */
   function listNeeded(laws: ReadonlyMap<number, number>): ReadonlySet<number> {
     const needed: Set<number> = new Set();
     const need = (link: number): void => {
       if (left.has(link)) needed.add(link);
     };
+    const lawOf: ReadonlyMap<number, number> = new Map([...laws].map(([index, follower]) => [follower, index]));
     couplings.forEach((coupling, index): void => {
       if (coupling.type === "loop") [coupling.a, coupling.b].forEach(({ link }) => need(link));
       else if (!laws.has(index)) numbersOf(coupling).forEach((one) => need(coordinates[one]!.link));
@@ -104,13 +126,27 @@ export function listPureFollowers(
       if (!led.has(coordinate)) need(link);
       if (by) need(coordinates[by.coordinate]!.link);
     });
-    const stays = (link: number): boolean => !left.has(link) || needed.has(link);
     // What carries a link that stays has to stay, and a rigid link leaves only with its carrier.
-    for (let link: number = links.length - 1; link > 0; --link)
-      if (stays(link)) need(links[link]!.parent);
+    const rigid: Map<number, number[]> = new Map();
     links.forEach(({ parent, count }, link): void => {
-      if (link > 0 && count === 0 && stays(parent)) need(link);
+      if (link === 0) return;
+      if (!left.has(link)) need(parent);
+      else if (count > 0) return;
+      else if (!left.has(parent)) need(link);
+      else if (rigid.has(parent)) rigid.get(parent)!.push(link);
+      else rigid.set(parent, [link]);
     });
+    // The set grows while it is read.
+    for (const link of needed) {
+      const { parent, first, count } = links[link]!;
+      need(parent);
+      rigid.get(link)?.forEach(need);
+      for (let one: number = first; one < first + count; ++one) {
+        const law: number | undefined = lawOf.get(one);
+        if (law !== undefined)
+          leadersOf(couplings[law]!, one).forEach((leader) => need(coordinates[leader]!.link));
+      }
+    }
     return needed;
   }
 }

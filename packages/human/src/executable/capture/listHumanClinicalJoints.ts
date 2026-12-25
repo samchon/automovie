@@ -64,11 +64,12 @@ export function listHumanClinicalJoints(
 function turnTo(
   rig: RigPose.INumberedRig, link: number, { x, y, z, w }: IAutoMovieQuaternion,
 ): readonly IAutoMovieRigPose.IValue[] {
+  const valuesOf: ReturnType<typeof RigPose.prepareJointValues> = RigPose.prepareJointValues(rig);
   let values: readonly IAutoMovieRigPose.IValue[] = [];
   for (let pass: number = 0; pass < PASSES; ++pass) {
     const frames: Float64Array = placeTo(rig, link, values);
     frames.set([x, y, z, w], 7 * link + 3);
-    const next = nameHumanRigValues(rig, RigPose.readJointValues(rig, link, frames));
+    const next = nameHumanRigValues(rig, valuesOf(link, frames));
     const settled: boolean = values.length > 0 &&
       next.every(({ value }, index) => Math.abs(value - values[index]!.value) <= SETTLED);
     values = next;

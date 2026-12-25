@@ -61,6 +61,24 @@ describe("listPureFollowers", (): void => {
     assert.deepEqual(listPureFollowers(numberRig(rig), new Set()), { links: [2, 3], couplings: [1, 0] });
   });
 
+  test("follows a long chain of leaders in whatever order it is stated", (): void => {
+    const count: number = 5000;
+    const chain = Array.from({ length: count }, (_, i) => `link-${i}`);
+    const rig = rigOf(
+      [...FRAME, ...chain.map((id) => ({ id, on: "frame" }))],
+      chain.map((id, i) => follows(id, chain[i - 1] ?? "drum", 1)).reverse(),
+    );
+    assert.equal(leaves(rig).length, count);
+    assert.deepEqual(leaves(rig, chain[count - 1]!), []);
+    assert.equal(leaves(rig, chain[1000]!).length, count - 1001);
+  });
+
+  test("reads the links of a ring of joints once", (): void => {
+    const rig = rigOf([...FRAME, { id: "a", on: "frame" }, { id: "b", on: "a" }], []);
+    const back = { ...rig.joints![2]!, id: "back", parent: "b", child: "a" };
+    assert.deepEqual(numberRig({ ...rig, joints: [...rig.joints!, back] }).links, numberRig(rig).links);
+  });
+
   test("keeps what something names, with its leaders and its carriers", (): void => {
     const rig = rigOf(
       [...FRAME, { id: "a", on: "frame" }, { id: "b", on: "a" }, { id: "c", on: "frame" }, { id: "d", on: "frame" }],

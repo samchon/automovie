@@ -48,12 +48,13 @@ export function prepareHumanCaptureTouch(
     ).read({ second: TOUCH }).bodies[0]!;
     if (sample.type !== "present") throw new Error("The person of a touch is always there.");
     const { frames } = sample;
+    const valuesOf: ReturnType<typeof RigPose.prepareJointValues> = RigPose.prepareJointValues(numbered);
     const given: ReadonlySet<string> = new Set([
       ...linksBetween(rig, touch), ...touch.from.map(({ of }) => of),
     ]);
     return numbered.links.flatMap(({ id }, link) =>
       given.has(id) && id in AutoMovieHumanoidBoneParents
-        ? nameHumanRigValues(numbered, RigPose.readJointValues(numbered, link, frames))
+        ? nameHumanRigValues(numbered, valuesOf(link, frames))
         : []);
   };
 }

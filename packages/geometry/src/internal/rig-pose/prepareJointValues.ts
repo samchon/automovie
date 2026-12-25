@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
-import { atan2Binary64 } from "../binary64/binary64Operations";
+import { vectorOfTurn } from "../rotation-vector/vectorOfTurn";
 import { inverse, multiply, prepareAxisAngle, rotateVector } from "../rotation/quaternion";
 import { prepareSplitSwingTwist } from "../rotation/prepareSplitSwingTwist";
 import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
@@ -20,22 +20,31 @@ import { nearTurn } from "./nearTurn";
 import { readAxisTurns } from "./readAxisTurns";
 
 /**
- * Read the values of the joint that leads to a link off the places of the link and its parent.
+ * Prepare the reading of the values of a joint off the places of its link and the parent of it.
  *
  * It is the way back of `placeLinks`. An axis that follows others is left out, since they tell its
  * value. Turns are read about up to three axes and slides along up to three, which need not be
  * square to each other. What the joint cannot make is left out, as the nearest place would. A
  * turn and the twist of a ball are read in their range where a round more or less brings them there.
  *
- * @param link Number of the link. The root has no joint and gives nothing.
- * @param frames What `placeLinks` wrote.
- * @returns Number and value of each coordinate that was read.
+ * @returns Reads the joint that leads to a link, by the number of the link and what `placeLinks`
+ *   wrote. It gives the number and the value of each coordinate, and nothing for the root.
  */
-export function readJointValues(
+export function prepareJointValues(
   rig: INumberedRig,
+): (link: number, frames: ArrayLike<number>) => readonly IRead[] {
+  const followers: ReadonlySet<number> = new Set(listRigFollowers(rig, new Set()));
+  return (link, frames) => readJoint(rig, followers, link, frames);
+}
+
+type IRead = readonly [coordinate: number, value: number];
+
+function readJoint(
+  rig: INumberedRig,
+  followers: ReadonlySet<number>,
   link: number,
   frames: ArrayLike<number>,
-): readonly (readonly [coordinate: number, value: number])[] {
+): readonly IRead[] {
   const { parent, joint, first } = rig.links[link]!;
   if (parent < 0 || first < 0) return [];
   const { frame, motion }: IAutoMovieRigJoint = rig.rig.joints![joint]!;
@@ -51,7 +60,6 @@ export function readJointValues(
       [first + 2, nearTurn(free, V.dot(turnVectorOf(twist), axis))],
     ];
   }
-  const followers: ReadonlySet<number> = new Set(listRigFollowers(rig, new Set()));
   const free = motion.axes.flatMap((axis, index) =>
     followers.has(first + index) ? [] : [{ axis, number: first + index }],
   );
@@ -111,10 +119,7 @@ function tupleOf({ x, y, z }: IAutoMovieVector3): AutoMovieVector3Tuple {
 
 /** A turn as its axis times its angle, degrees, by the shorter way. */
 function turnVectorOf({ x, y, z, w }: IAutoMovieQuaternion): IAutoMovieVector3 {
-  const sign: number = w < 0 ? -1 : 1;
-  const length: number = Math.hypot(x, y, z);
-  const factor: number = length === 0
-    ? 0
-    : (sign * 2 * atan2Binary64(length, sign * w) * RAD2DEG) / length;
-  return { x: factor * x, y: factor * y, z: factor * z };
+  const radians: Float64Array = new Float64Array(3);
+  vectorOfTurn(x, y, z, w, radians, 0);
+  return { x: radians[0]! * RAD2DEG, y: radians[1]! * RAD2DEG, z: radians[2]! * RAD2DEG };
 }

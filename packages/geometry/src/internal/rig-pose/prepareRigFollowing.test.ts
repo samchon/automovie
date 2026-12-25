@@ -10,9 +10,9 @@ import type {
 import { describe, test } from "vitest";
 
 import { linkPlace } from "./linkPlace";
+import { prepareJointValues } from "./prepareJointValues";
 import { prepareRigFollowing } from "./prepareRigFollowing";
 import { prepareRigPoser } from "./prepareRigPoser";
-import { readJointValues } from "./readJointValues";
 
 const X = { x: 1, y: 0, z: 0 };
 const Y = { x: 0, y: 1, z: 0 };
@@ -37,10 +37,10 @@ function skinOf(motion: IAutoMovieRigJointMotion, turned: IAutoMovieQuaternion =
 
 function read(motion: IAutoMovieRigJointMotion, values: IAutoMovieRigPose["values"]): readonly number[] {
   const { rig, pose } = prepareRigPoser(skinOf(motion));
-  return readJointValues(rig, 1, pose({ root: null, values }).frames).map(([, value]) => value);
+  return prepareJointValues(rig)(1, pose({ root: null, values }).frames).map(([, value]) => value);
 }
 
-describe("readJointValues", (): void => {
+describe("prepareJointValues", (): void => {
   test("reads turns and a slide between them that is not square to the next one", (): void => {
     const found = read(
       { type: "axes", axes: [
@@ -119,7 +119,7 @@ describe("prepareRigFollowing", (): void => {
     const posed = prepareRigFollowing(drawn, lead)(lead.pose({ root: null, values: [
       { coordinate: { of: "arm", axis: "open" }, value: 25 }, { coordinate: { of: "aside" }, value: 0.5 },
     ] }));
-    const found = readJointValues({ ...drawn.rig, couplings: [] }, 1, posed.frames);
+    const found = prepareJointValues({ ...drawn.rig, couplings: [] })(1, posed.frames);
     [25, 5].forEach((value, index) => assert.ok(nclose(found[index]![1], value, NEAR)));
   });
 });
