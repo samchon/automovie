@@ -124,9 +124,6 @@ export namespace AutoMovieArchetypeTorch {
   /**
    * Whole flashlight dimensions and masses with batteries. The models share the
    * same barrel diameter.
-   *
-   * @see https://maglite.com/pages/specifications-maglite-2-cell-d-led-flashlight
-   * @see https://maglite.com/pages/specifications-maglite-3-cell-d-led-flashlight
    */
   export const MODELS: Readonly<Record<Model, Figures>> = TORCH_MODELS;
 

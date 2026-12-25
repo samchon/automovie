@@ -274,7 +274,7 @@ export function createSpinningRodArchetype(
               about: { x: 1, y: 0, z: 0 },
               sag: bow,
               longest: scaled(1 / LINKS, difference(length, grip)),
-              halvings: Math.log2(LINKS),
+              halvings: 4,
               held: "first" as const,
               by: { coordinate: { of: "bow" }, full: bow },
               carries: reaches.flatMap((k) => [`guide-${k}`, `foot-${k}`]),

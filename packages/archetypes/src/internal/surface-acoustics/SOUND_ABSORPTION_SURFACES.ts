@@ -16,11 +16,12 @@ const absorbs = (...shares: readonly number[]): IAutoMovieSoundAbsorption => ({
  * given for the area of floor they cover.
  *
  * The rows are those of the annex of Michael Vorlaender, Auralization, Springer,
- * 2008, as pyroomacoustics publishes them. The book itself was not opened.
+ * 2008, as pyroomacoustics publishes them (MIT, Copyright (c) 2014-2017
+ * EPFL-LCAV, Copyright (c) 2018-2026 Robin Scheibler and pyroomacoustics
+ * contributors). The book itself was not opened.
  *
- * @reference [pyroomacoustics](https://github.com/LCAV/pyroomacoustics) (MIT, Copyright (c)
- *   2014-2017 EPFL-LCAV, Copyright (c) 2018-2026 Robin Scheibler and pyroomacoustics
- *   contributors): the absorption of its materials, and the source it names
+ * @reference [pyroomacoustics](https://github.com/LCAV/pyroomacoustics): the
+ *   absorption of its materials, and the source it names
  */
 export const SOUND_ABSORPTION_SURFACES = {
   /** Walls, hard surfaces average (brick walls, plaster, hard floors, etc.). */

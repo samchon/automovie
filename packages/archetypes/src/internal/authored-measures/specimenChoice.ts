@@ -30,6 +30,7 @@ export function specimenChoice<D extends string>(
   catalogue?: {
     choices: NonNullable<IAutoMovieModelOption<D>["choices"]>;
     fixes: readonly D[];
+    defaults?: Readonly<Record<string, string>>;
   },
 ): IAutoMovieModelChoice<D, "published" | "specimen"> {
   const authored: Partial<Record<D, IAutoMovieModelLimit<D>>> = {};
@@ -46,10 +47,21 @@ export function specimenChoice<D extends string>(
       axis,
       { value: name, options: { none: {} } },
     ]);
+  const publishedChoices =
+    catalogue?.choices === undefined
+      ? undefined
+      : catalogue.defaults === undefined
+        ? catalogue.choices
+        : Object.fromEntries(
+            Object.entries(catalogue.choices).map(([axis, choice]) => [
+              axis,
+              { ...choice, value: choice.value ?? catalogue.defaults?.[axis] },
+            ]),
+          );
   return {
     value: value ?? "published",
     options: {
-      published: { bands: published, choices: catalogue?.choices },
+      published: { bands: published, choices: publishedChoices },
       specimen: {
         limits: authored,
         choices: named.length > 0 ? Object.fromEntries(named) : undefined,

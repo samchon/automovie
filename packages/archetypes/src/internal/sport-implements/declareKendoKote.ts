@@ -15,6 +15,9 @@ import { SPORT_COLORS } from "./SPORT_COLORS";
  *
  * A drawn sleeve within the padding runs from the cuff to the mitten and closes the
  * gap that opens at the back of the wrist as the hand bends.
+ *
+ * @reference [FIK Regulations of Kendo Shiai and Shinpan](https://www.kendo.or.jp/wp/wp-content/uploads/2025/01/RevisionE-Regulations-of-Kendo-Shiai-and-Shinpan-20230726.pdf):
+ *   struck target regions in Article 14
  */
 export function declareKendoKote(
   params: AutoMovieArchetypeKendoKote.IParams,

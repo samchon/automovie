@@ -35,10 +35,6 @@ export namespace AutoMovieArchetypeKendoDo {
    *
    * - `wear`: the inside centre, which lies on the solar plexus.
    * - `migiDo` and `hidariDo`: the struck right and left sides, facing out and forward.
-   *
-   * @reference FIK, The Regulations of Kendo Shiai and Shinpan, 26 July 2023, Article 14,
-   *   https://www.kendo.or.jp/wp/wp-content/uploads/2025/01/RevisionE-Regulations-of-Kendo-Shiai-and-Shinpan-20230726.pdf:
-   *   the struck regions
    */
   export type Affordance =
     | "wear"

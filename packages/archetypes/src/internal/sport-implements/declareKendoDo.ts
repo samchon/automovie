@@ -17,6 +17,9 @@ import { SPORT_COLORS } from "./SPORT_COLORS";
 /**
  * The do: a rigid plate bent round the trunk's front and flanks, and the padded
  * chest that stands on it.
+ *
+ * @reference [FIK Regulations of Kendo Shiai and Shinpan](https://www.kendo.or.jp/wp/wp-content/uploads/2025/01/RevisionE-Regulations-of-Kendo-Shiai-and-Shinpan-20230726.pdf):
+ *   struck target regions in Article 14
  */
 export function declareKendoDo(
   params: AutoMovieArchetypeKendoDo.IParams,

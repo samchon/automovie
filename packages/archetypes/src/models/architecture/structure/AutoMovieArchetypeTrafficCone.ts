@@ -9,8 +9,8 @@ import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { STREET_FIXTURE_MODELS } from "../../../internal/street-fixtures/STREET_FIXTURE_MODELS";
 import { STREET_FIXTURE_UNITS } from "../../../internal/street-fixtures/STREET_FIXTURE_UNITS";
 import type { StreetFixtureDimension } from "../../../internal/street-fixtures/StreetFixtureDimension";
+import { TRAFFIC_CONE_NIGHT_COLLARS } from "../../../internal/street-fixtures/TRAFFIC_CONE_NIGHT_COLLARS";
 import { createTrafficConeArchetype } from "../../../internal/street-fixtures/createTrafficConeArchetype";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 /** Declares a hollow traffic cone on its square foot. */
 export namespace AutoMovieArchetypeTrafficCone {
@@ -69,20 +69,8 @@ export namespace AutoMovieArchetypeTrafficCone {
    * The two retroreflective bands of a cone of 28 to 36 in, from the tip down:
    * 6 in and 4 in high, 2 in apart, the upper one 3 1/2 in below the tip, the
    * middle of the 3 to 4 in that the manual allows.
-   *
-   * @reference 2009 MUTCD, figure 6F-7,
-   *   https://mutcd.fhwa.dot.gov/HTM/2009/part6/fig6f_07_longdesc.htm.
    */
-  export const NIGHT_COLLARS: readonly ICollar[] = [
-    {
-      below: 3.5 * AutoMovieArchetypeUnits.INCH,
-      height: 6 * AutoMovieArchetypeUnits.INCH,
-    },
-    {
-      below: 11.5 * AutoMovieArchetypeUnits.INCH,
-      height: 4 * AutoMovieArchetypeUnits.INCH,
-    },
-  ];
+  export const NIGHT_COLLARS: readonly ICollar[] = TRAFFIC_CONE_NIGHT_COLLARS;
 
   /**
    * The dimensions an author may state, in the same units. `height` belongs to a

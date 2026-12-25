@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { HANDKERCHIEF_COLOR } from "../../../internal/handkerchief/HANDKERCHIEF_COLOR";
+import { HANDKERCHIEF_REFERENCE } from "../../../internal/handkerchief/HANDKERCHIEF_REFERENCE";
 import { HANDKERCHIEF_UNITS } from "../../../internal/handkerchief/HANDKERCHIEF_UNITS";
 import { createHandkerchiefArchetype } from "../../../internal/handkerchief/createHandkerchiefArchetype";
 
@@ -102,18 +103,8 @@ export namespace AutoMovieArchetypeHandkerchief {
   /**
    * One cotton square for display and for callers without a measured one. Pass
    * it, or your own, to {@link create}. The thickness is an estimate.
-   *
-   * @reference Indian Standard IS 1939-1975, Specification for Handloom Cotton
-   *   Handkerchiefs, https://law.resource.org/pub/in/bis/S12/is.1939.1975.pdf:
-   *   38 x 38 cm, the smallest size of Table 2. The mass is that of variety 1 in
-   *   Table 1, 1,700 threads of 30 g per kilometre in a metre each way,
-   *   uncrimped.
    */
-  export const REFERENCE: Readonly<ICloth> = {
-    sideLength: 0.38,
-    thickness: 0.0004,
-    arealMass: 0.102,
-  };
+  export const REFERENCE: Readonly<ICloth> = HANDKERCHIEF_REFERENCE;
 
   /** Source location, optional scene ID and cloth. */
   export interface IParams extends ICloth {

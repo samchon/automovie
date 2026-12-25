@@ -10,6 +10,7 @@ import { CELLO_BOW_BUILD } from "../../internal/cello/CELLO_BOW_BUILD";
 import { CELLO_BOW_COLORS } from "../../internal/cello/CELLO_BOW_COLORS";
 import { CELLO_BUILD } from "../../internal/cello/CELLO_BUILD";
 import { CELLO_COLORS } from "../../internal/cello/CELLO_COLORS";
+import { CELLO_REFERENCE } from "../../internal/cello/CELLO_REFERENCE";
 import { CELLO_UNITS } from "../../internal/cello/CELLO_UNITS";
 import { createCelloArchetype } from "../../internal/cello/createCelloArchetype";
 
@@ -518,36 +519,8 @@ export namespace AutoMovieArchetypeCello {
   /**
    * One size of each kind, in metres and kilograms. The projection of 81 mm is
    * a luthier's figure for a full-size cello; every other value is an estimate.
-   *
-   * @reference https://cello.org/cnc/tim35.htm
    */
-  export const REFERENCE = {
-    cello: {
-      bodyLength: 0.755,
-      lowerBout: 0.44,
-      waist: 0.23,
-      upperBout: 0.34,
-      bodyDepth: 0.12,
-      bodyStop: 0.4,
-      neckLength: 0.29,
-      neckWidth: 0.045,
-      endpinLength: 0.3,
-      boardLength: 0.58,
-      projection: 0.081,
-      bridgeHeight: 0.09,
-      stringSpacing: 0.012,
-      mass: 4,
-    },
-    bow: {
-      length: 0.71,
-      stickDiameter: 0.009,
-      hairDrop: 0.02,
-      frogLength: 0.055,
-      mass: 0.08,
-    },
-  } as const satisfies Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  >;
+  export const REFERENCE = CELLO_REFERENCE;
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = {

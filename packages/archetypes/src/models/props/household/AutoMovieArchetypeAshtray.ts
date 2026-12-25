@@ -77,12 +77,7 @@ export namespace AutoMovieArchetypeAshtray {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     VESSEL_UNITS;
 
-  /**
-   * The recorded sizes and masses.
-   *
-   * @see https://www.galaxus.de/en/s14/product/nachtmann-cigar-cuba-ashtrays-10169053
-   * @see https://www.centrepointstores.com/sa/en/buy-harris-glass-ashtray/p/163634992
-   */
+  /** The recorded sizes and masses. */
   export const MODELS: Readonly<Record<Model, IVesselInputs.Figures>> =
     VESSEL_MODELS.ashtray;
 }
