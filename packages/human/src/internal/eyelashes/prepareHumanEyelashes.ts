@@ -191,6 +191,7 @@ export function prepareHumanEyelashes(
         path.length;
     }
     const raised: boolean = height(first!) > height(second!);
+    const sizing: { readonly maxLength: number; scale?: number } = { maxLength: length / 1000 };
     const upper: IHumanLashRow | null =
       prepareHumanLashRow(
         skinned,
@@ -200,6 +201,7 @@ export function prepareHumanEyelashes(
         "upper",
         own,
         seed,
+        sizing,
       );
     const lower: IHumanLashRow | null =
       prepareHumanLashRow(
@@ -210,6 +212,7 @@ export function prepareHumanEyelashes(
         "lower",
         own,
         seed,
+        sizing.scale === undefined ? undefined : { scale: sizing.scale },
       );
     if (profile) profile.rows += 2;
     if (upper === null || lower === null)
@@ -225,15 +228,6 @@ export function prepareHumanEyelashes(
             reason: "the lid margin is shorter than its lash-free ends",
           })),
       };
-    // One scale sets the longest upper lash and keeps every ratio of the law.
-    const scale: number = length / 1000 /
-      Math.max(...upper.roots.map((root: IHumanLashRoot): number => root.length));
-    for (const root of [...upper.roots, ...lower.roots]) {
-      root.length *= scale;
-      root.path.forEach((value: number, at: number): void => {
-        root.path[at] = value * scale;
-      });
-    }
     const rows: readonly [IHumanLashRow, IHumanLashRow] = [upper, lower];
     const all: readonly IHumanLashRoot[] = [...upper.roots, ...lower.roots];
     const used: Set<number> = new Set(
