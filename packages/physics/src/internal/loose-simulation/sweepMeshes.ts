@@ -1,4 +1,5 @@
 import { STATE } from "../free-flight/STATE";
+import type { IBoxTree } from "./IBoxTree";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseClose } from "./ILooseClose";
 import type { ILooseLapTouch } from "./ILooseLapTouch";
@@ -18,6 +19,8 @@ import type { ILooseWatch } from "./ILooseWatch";
 import { SERVES } from "./SERVES";
 import { bendSheet } from "./bendSheet";
 import { bounceMeshes } from "./bounceMeshes";
+import { boundLooseLinks } from "./boundLooseLinks";
+import { buildBoxTree } from "./buildBoxTree";
 import { dampPoints } from "./dampPoints";
 import { driveMeshes } from "./driveMeshes";
 import { holdMeshes } from "./holdMeshes";
@@ -29,6 +32,7 @@ import { listNearPairs } from "./listNearPairs";
 import { meetMeshes } from "./meetMeshes";
 import { missMeshes } from "./missMeshes";
 import { moveRigid } from "./moveRigid";
+import { placeLooseLinks } from "./placeLooseLinks";
 import { pressFacets } from "./pressFacets";
 import { pressSolids } from "./pressSolids";
 import { pressVolume } from "./pressVolume";
@@ -39,11 +43,15 @@ import { readMover } from "./readMover";
 import { readRigidFrame } from "./readRigidFrame";
 import { readSpeed } from "./readSpeed";
 import { readWalls } from "./readWalls";
+import { refitBoxTree } from "./refitBoxTree";
 import { resistPasses } from "./resistPasses";
 import { searchMeshes } from "./searchMeshes";
 import { solveSmall } from "./solveSmall";
 import { stickMeshes } from "./stickMeshes";
 import { yieldMeshes } from "./yieldMeshes";
+
+/** Empty Float64Array shared by sparse ILooseRoom instances. */
+const EMPTY_F64: Float64Array = new Float64Array(0);
 
 /**
  * Move all sheets and volumes through a small step, behind that of the cords and the rigid bodies.
@@ -80,28 +88,23 @@ export function sweepMeshes(
   const { second: end, length, state } = step;
   // Rounded counts of the arithmetic for one of each, as in `stepLoose`.
   budget.left -=
-    400 * meshes!.facets.length + 400 * own.pairs.length + 100 * (masses.length -
+    400 * meshes!.facets.length + 400 * own.pairCount + 100 * (masses.length -
     strung);
 
   const places: Float64Array = before.places.slice();
   places.set(state.places.subarray(0, 3 * strung));
-  const lightness: Float64Array = masses.map((mass) => (mass > 0
-    ? 1 / mass
-    : 0));
+  const lightness: Float64Array = own.lightness;
   const speeds: Float64Array = state.speeds.slice();
-  for (const { point } of ties) {
-    lightness[point] = 0;
+  for (const { point } of ties)
     places.set(state.places.subarray(3 * point, 3 * point + 3), 3 * point);
-  }
   for (const { hold, point, first } of own.pins) {
     const { frame, place } = readEnd(
       one,
-      first ? holds[hold].b : holds[hold].a,
+      first ? holds[hold]!.b : holds[hold]!.a,
       places,
       state.rigids,
       end,
     );
-    lightness[point] = 0;
     places.set(place, 3 * point);
     speeds.set(frame ? readSpeed(frame, place) : [0, 0, 0], 3 * point);
   }
@@ -152,17 +155,12 @@ export function sweepMeshes(
   }
 
   const back: boolean = Math.round(begin / length) % 2 !== 0;
-  function along(numbers: readonly number[]): readonly number[] {
-    return back ? [...numbers].reverse() : numbers;
-  }
+  const activeOrders = back ? own.reversedOrders : own.orders;
   const wear: Float64Array = before.swept!.wear;
   const strains: readonly ILooseStrain[] = meshes!.sheets.map(
     (sheet, number) => {
-      const now = shape.sheets[number];
-      const [cells, threads]: readonly (readonly number[])[] = [
-        along(own.orders[sheet.matter].cells),
-        along(own.orders[sheet.matter].threads),
-      ];
+      const now = shape.sheets[number]!;
+      const { cells, threads } = activeOrders[sheet.matter]!;
       bendSheet(sweep, sheet, now, cells);
       return pullSheet(
         sweep,
@@ -176,26 +174,31 @@ export function sweepMeshes(
   );
   const sizes: readonly Float64Array[] = meshes!.volumes.map(
     ({ matter, wear: from }, number) => {
-      const now = shape.volumes[number];
+      const now = shape.volumes[number]!;
       return pressVolume(
         sweep,
         now,
         wear.subarray(from, from + 9 * now.sizes.length),
-        along(own.orders[matter].cells),
+        activeOrders[matter]!.cells,
         (now.volume.retardation ?? 0) / length,
       );
     },
   );
   const holding = holdMeshes(one, sweep, own.holds, before, begin, end);
   settle();
-  const spacing: number = meanEdge(meshes!.edges, before.places);
+  let cachedSpacing: number = -1;
+  function spacingOf(): number {
+    if (cachedSpacing < 0) cachedSpacing = meanEdge(meshes!.edges, before.places);
+    return cachedSpacing;
+  }
   /** Shorten each way to the most that a step may go. */
   function leash(): void {
+    const stepLimit: number = LEAP * spacingOf();
     for (let point: number = strung; point < masses.length; ++point) {
-      const share: number = (LEAP * spacing) / wayOf(before.places, places, point, [0, 0, 0]);
+      const share: number = stepLimit / wayOf(before.places, places, point, [0, 0, 0]);
       if (lightness[point] === 0 || !(share < 1)) continue;
       for (let k: number = 3 * point; k < 3 * point + 3; ++k)
-        places[k] = before.places[k] + share * (places[k] - before.places[k]);
+        places[k] = before.places[k]! + share * (places[k]! - before.places[k]!);
     }
   }
   if (settles) leash();
@@ -203,27 +206,50 @@ export function sweepMeshes(
   const frames: readonly (readonly [Float64Array, Float64Array])[] = solids.map(
     ({ rigid, shift }, solid) => (rigid < 0
       ? [
-          readMover(movers[carriers[solid]], null, begin, "right"),
-          readMover(movers[carriers[solid]], null, end, "left"),
+          readMover(movers[carriers[solid]!]!, null, begin, "right"),
+          readMover(movers[carriers[solid]!]!, null, end, "left"),
         ]
       : [
           readRigidFrame(one, before.rigids, rigid, begin, shift),
           readRigidFrame(one, states, rigid, end, shift, "left"),
         ]),
   );
-  const kept: ILooseRun["kept"] = {
-    marks: state.marks.slice(),
-    anchors: state.anchors.slice(),
-    sunk: state.sunk.slice(),
-  };
+  // Reuse freshly owned step.state buffers when distinct from before, avoiding dense P*S slice churn.
+  const kept: ILooseRun["kept"] =
+    state.marks !== before.marks
+      ? { marks: state.marks, anchors: state.anchors, sunk: state.sunk }
+      : {
+          marks: state.marks.slice(),
+          anchors: state.anchors.slice(),
+          sunk: state.sunk.slice(),
+        };
   // What cords have there stays, and what sheets and volumes have is found anew.
   kept.marks.fill(0, strung * solids.length, masses.length * solids.length);
   kept.sunk.fill(0, strung * solids.length, masses.length * solids.length);
   const room: ILooseRoom = known?.room ?? {
-    gaps: new Float64Array(masses.length * solids.length).fill(-Infinity),
-    spots: new Float64Array(3 * masses.length * solids.length),
+    gaps: EMPTY_F64,
+    spots: EMPTY_F64,
+    points: new Map(),
     facets: new Map(),
   };
+  const sharedPoses: Float64Array | undefined =
+    one.links && solids.length > 0 && own.walls.size > 0
+      ? placeLooseLinks(one, places, states, end)
+      : undefined;
+  const sharedSolidBoxes: Float64Array | undefined =
+    sharedPoses !== undefined
+      ? boundLooseLinks(one, places, states, end).subarray(0, 6 * solids.length)
+      : undefined;
+  let sharedSolidTree: IBoxTree | null = null;
+  if (sharedSolidBoxes !== undefined) {
+    if (own.solidTreeCache.tree === null) {
+      sharedSolidTree = buildBoxTree(sharedSolidBoxes);
+      own.solidTreeCache.tree = sharedSolidTree;
+    } else {
+      sharedSolidTree = own.solidTreeCache.tree;
+      refitBoxTree(sharedSolidTree, sharedSolidBoxes);
+    }
+  }
   const run: ILooseRun = {
     one,
     meshes: own,
@@ -241,30 +267,38 @@ export function sweepMeshes(
     bounces: [],
     loosened: [],
     unlapped: [],
+    poses: sharedPoses,
+    solidBoxes: sharedSolidBoxes,
+    solidTree: sharedSolidTree,
   };
-  // Only how far something goes in the step is asked here. What is so near is known by the distances of before.
-  const { near: swift } = listNearPairs(
+  // Reuse stepLoose's near bound for rigids/cords and add O(S + P_mesh) bound for mesh points.
+  const meshNear: number = listNearPairs(
     one,
     { pairs: [], meets: [] },
     before,
     frames.map(([first]) => first),
     begin,
     length,
-  );
+    { pointStart: strung, pointEnd: masses.length, includeRigids: step.near === undefined },
+  ).near;
+  const swift: number = step.near !== undefined ? Math.max(step.near, meshNear) : meshNear;
   // On the way to a rest all speeds are taken again and again, so they do not tell how far a point goes. There what the
   // conditions have moved it counts too, and what one layer may push the next by.
   const near: number = settles
-    ? swift + measureMost(predicted, places, [0, 0, 0]) + 2 * one.radii.reduce((most, radius) => Math.max(most, radius), 0)
+    ? swift + measureMost(predicted, places, [0, 0, 0]) + 2 * own.maxRadius
     : swift;
   const stood: Float64Array = settles ? places.slice() : predicted;
   const { pairs, readings } = readWalls(
     one,
-    own.pairs,
+    own,
     places,
     states,
     end,
     near,
     room,
+    sharedPoses,
+    sharedSolidBoxes,
+    sharedSolidTree,
   );
   stickMeshes(run, pairs, readings);
   pressSolids(run, pairs, readings);
@@ -282,7 +316,7 @@ export function sweepMeshes(
   function measureApart(from: Float64Array, to: Float64Array): number {
     const { points } = meshes!;
     const mean: readonly number[] = [0, 1, 2].map((axis) =>
-      points.reduce((sum, point) => sum + to[3 * point + axis] - from[3 * point + axis], 0) / points.length);
+      points.reduce((sum, point) => sum + to[3 * point + axis]! - from[3 * point + axis]!, 0) / points.length);
     return measureMost(from, to, mean);
   }
   const way: number = measureApart(before.places, places);
@@ -292,7 +326,7 @@ export function sweepMeshes(
   // edge however fast a point goes.
   const watch: ILooseWatch = known && measureApart(known.places, before.places) + way <= known.slack
     ? known
-    : { ...searchMeshes(one, own, before.places, way + Math.min((SERVES - 1) * way, spacing / 2) + distance), room };
+    : { ...searchMeshes(one, own, before.places, way + Math.min((SERVES - 1) * way, spacingOf() / 2) + distance), room };
   budget.left -= 100 * (watch.corners.length + watch.edges.length);
   const close: readonly ILooseClose[] = listClose(run, watch, way);
   meetMeshes(run, close);
@@ -300,7 +334,7 @@ export function sweepMeshes(
   const { closes, cut } = limitMoves(sweep, close);
   settle();
   // A point that went beyond what is near may have gone through a solid unseen.
-  const farthest: number = near > 0 && own.pairs.length > 0
+  const farthest: number = near > 0 && own.pairCount > 0
     ? measureMost(stood, places, [0, 0, 0]) / near
     : 0;
 
@@ -328,7 +362,7 @@ export function sweepMeshes(
     k] / length;
   const bounced: boolean = bounceMeshes(run, speeds, states);
   shoved ||= bounced;
-  const led: readonly boolean[] = Array.from(lightness, (value) => value === 0);
+  const led: readonly boolean[] = own.led;
   for (const { points, damping } of meshes!.groups)
     dampPoints(damping, points, masses, led, places, speeds, length);
 

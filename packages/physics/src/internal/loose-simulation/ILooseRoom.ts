@@ -10,6 +10,9 @@ export interface ILooseRoom {
   /** Where the point was then in the axes of the solid, three numbers each. */
   readonly spots: Float64Array;
 
+  /** Sparse per-slot `[gap, spotX, spotY, spotZ]` entries replacing dense `P * S` arrays when present. */
+  readonly points?: Map<number, Float64Array>;
+
   /** Metres between a triangle without its thickness and the solid at least, then where its corners were in the axes of the solid, ten numbers. */
   readonly facets: Map<number, Float64Array>;
 }

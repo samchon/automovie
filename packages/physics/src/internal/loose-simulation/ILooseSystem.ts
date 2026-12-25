@@ -34,4 +34,7 @@ export interface ILooseSystem {
 
   /** Newtons on each point, led ones too, three numbers each. */
   readonly forces: Float64Array;
+
+  /** Caller-owned scratch buffer reused by `eliminateBlocks`. */
+  readonly scratch?: Float64Array;
 }

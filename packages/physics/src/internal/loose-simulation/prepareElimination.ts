@@ -96,5 +96,60 @@ export function prepareElimination(
       for (const third of later[node]) place(other, third);
     }
   }
-  return { sizes, starts, unknowns, order, later, offsets, numbers, work };
+  const diagOffsets: Int32Array = new Int32Array(nodes);
+  const laterStarts: Int32Array = new Int32Array(nodes + 1);
+  let totalLater: number = 0;
+  let totalSchur: number = 0;
+  let maxBlock: number = 1;
+  for (let node: number = 0; node < nodes; ++node) {
+    const size: number = sizes[node]!;
+    if (size * size > maxBlock) maxBlock = size * size;
+    diagOffsets[node] = offsets.get(node * nodes + node) ?? 0;
+    laterStarts[node] = totalLater;
+    const count: number = later[node]!.length;
+    totalLater += count;
+    totalSchur += count * count;
+  }
+  laterStarts[nodes] = totalLater;
+  const laterNodes: Int32Array = new Int32Array(totalLater);
+  const laterSide: Int32Array = new Int32Array(totalLater);
+  const laterTop: Int32Array = new Int32Array(totalLater);
+  for (let node: number = 0; node < nodes; ++node) {
+    const base: number = laterStarts[node]!;
+    const rest: readonly number[] = later[node]!;
+    for (let i: number = 0; i < rest.length; ++i) {
+      const other: number = rest[i]!;
+      laterNodes[base + i] = other;
+      laterSide[base + i] = offsets.get(other * nodes + node)!;
+      laterTop[base + i] = offsets.get(node * nodes + other)!;
+    }
+  }
+  const schurDest: Int32Array = new Int32Array(totalSchur);
+  let cursor: number = 0;
+  for (let turn: number = 0; turn < order.length; ++turn) {
+    const node: number = order[turn]!;
+    const rest: readonly number[] = later[node]!;
+    for (let r: number = 0; r < rest.length; ++r) {
+      const rowBase: number = rest[r]! * nodes;
+      for (let c: number = 0; c < rest.length; ++c)
+        schurDest[cursor++] = offsets.get(rowBase + rest[c]!)!;
+    }
+  }
+  return {
+    sizes,
+    starts,
+    unknowns,
+    order,
+    later,
+    offsets,
+    numbers,
+    work,
+    diagOffsets,
+    laterStarts,
+    laterNodes,
+    laterSide,
+    laterTop,
+    schurDest,
+    maxBlock,
+  };
 }

@@ -65,4 +65,7 @@ export interface ILooseStep {
 
   /** Pairs of solids that stuck and let go. */
   readonly freed: readonly ILooseMeet[];
+
+  /** Speed-bounded near-pair search horizon computed during `stepLoose`, metres. */
+  readonly near?: number;
 }

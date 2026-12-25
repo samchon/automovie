@@ -31,6 +31,7 @@ import { measureLaps } from "./measureLaps";
 import { measurePieces } from "./measurePieces";
 import { measureWay } from "./measureWay";
 import { moveRigid } from "./moveRigid";
+import { placeLooseLinks } from "./placeLooseLinks";
 import { pushPoints } from "./pushPoints";
 import { readClamps } from "./readClamps";
 import { readLate } from "./readLate";
@@ -151,6 +152,7 @@ export function stepLoose(
     frames.map(([begin]) => begin),
     second,
     length,
+    { pointStart: 0, pointEnd: strung, includeRigids: true },
   );
   const pairs = listed.pairs.map(({ pair }) => pair);
   const meets: readonly ILooseMeet[] = listed.meets.map(({ meet }) => meet);
@@ -297,11 +299,15 @@ export function stepLoose(
     ({ turns, grips, sides, loads: borne } = joined);
     holding = [...kept.loads, ...turned, ...shifted];
     depth = Math.max(kept.depth, joined.depth);
+    const roundPoses: Float64Array | undefined =
+      pairs.length + meets.length > 0 && one.links
+        ? placeLooseLinks(one, places, states, end)
+        : undefined;
     touches =
-      writeTouches(one, system, pairs, places, states, from, frames, readPairs(one, pairs, places, states, end), length, old, reach, held, left, stop);
+      writeTouches(one, system, pairs, places, states, from, frames, readPairs(one, pairs, places, states, end, undefined, roundPoses), length, old, reach, held, left, stop);
     lapped =
       writeLaps(one, span.weave, system, laps, places, from, length, old, reach, glued);
-    nears = readMeets(one, meets, places, states, end, from.spots);
+    nears = readMeets(one, meets, places, states, end, from.spots, undefined, roundPoses);
     ({ hits, lying, rolls } = writeMeets(one, system, nears, states, from, frames, length, stop, reach, opens, stuck));
     for (const [point, node] of points.entries())
       if (node >= 0)
@@ -309,7 +315,7 @@ export function stepLoose(
         system.right[elimination.starts[node] +
         axis] += system.forces[3 * point +
         axis];
-    if (!eliminateBlocks(elimination, system.values, system.right))
+    if (!eliminateBlocks(elimination, system.values, system.right, system.scratch))
       return null;
     if (share < 1)
       for (let k: number = 0; k < system.right.length; ++k)
@@ -573,6 +579,7 @@ export function stepLoose(
     snapped,
     loosened,
     freed,
+    near: listed.near,
     way: Math.max(
       measureWay(one, listed, from, { places, rigids: states }, frames),
       measureLaps(one, span.weave, laps, from.places, places),

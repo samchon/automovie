@@ -1,5 +1,6 @@
 import type { IClearanceSolid } from "../clearance/IClearanceSolid";
 import type { IClearanceWorkspace } from "../clearance/IClearanceWorkspace";
+import type { IBoxTree } from "./IBoxTree";
 import type { ILooseCross } from "./ILooseCross";
 import type { ILooseMeshOrder } from "./ILooseMeshOrder";
 import type { ILooseMeshShape } from "./ILooseMeshShape";
@@ -8,8 +9,23 @@ import type { ILooseWall } from "./ILooseWall";
 
 /** What holds for sheets and volumes between two known seconds. */
 export interface ILooseMeshSpan {
-  /** Every point of theirs with every solid that it may meet. */
+  /** Every point of theirs with every solid that it may meet (empty when broadphase builds active pairs on demand). */
   readonly pairs: readonly ILoosePair[];
+
+  /** Non-led mesh points that may collide with solids. */
+  readonly activePoints: Uint32Array;
+
+  /** Total potential (point, solid) pairs for operation-budget accounting. */
+  readonly pairCount: number;
+
+  /** Precomputed inverse masses with ties and pins zeroed. */
+  readonly lightness: Float64Array;
+
+  /** Precomputed led-point flags (`lightness[p] === 0`). */
+  readonly led: readonly boolean[];
+
+  /** Maximum point collision radius across all points. */
+  readonly maxRadius: number;
 
   /** Every sheet and volume with every solid that it does not pass freely, by its number times the count of all solids plus that of the solid. */
   readonly walls: ReadonlyMap<number, ILooseWall>;
@@ -35,8 +51,23 @@ export interface ILooseMeshSpan {
   /** The order in which each matter is solved. Cords have an empty one. */
   readonly orders: readonly ILooseMeshOrder[];
 
+  /** Precomputed reversed cell/thread solve orders for alternating sweeps. */
+  readonly reversedOrders: readonly ILooseMeshOrder[];
+
   /** The sheets and volumes at their rest shape of a second. */
   readonly shape: (second: number) => ILooseMeshShape;
+
+  /** Persistent refittable solid AABB tree reused across substeps. */
+  readonly solidTreeCache: { tree: IBoxTree | null };
+
+  /** Persistent refittable mesh AABB trees and box buffers reused across Verlet rebuilds. */
+  readonly searchCache: {
+    facetTree: IBoxTree | null;
+    edgeTree: IBoxTree | null;
+    facetBoxes: Float64Array;
+    edgeBoxes: Float64Array;
+    pointBoxes: Float64Array;
+  };
 }
 export namespace ILooseMeshSpan {
   /** A point that goes with something that leads. */

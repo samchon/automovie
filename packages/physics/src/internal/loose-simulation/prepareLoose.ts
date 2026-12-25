@@ -2,6 +2,7 @@ import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
+import { prepareClearanceReader } from "../clearance/prepareClearanceReader";
 import type { IFindingReport } from "../findings/IFindingReport";
 import { prepareStream } from "../influence/prepareStream";
 import { prepareWaveFrame } from "../influence/prepareWaveFrame";
@@ -254,6 +255,7 @@ export function prepareLoose(
     rest,
     lengths,
     ...measured,
+    clearance: measured.links ? prepareClearanceReader(measured.links) : null,
     ...preparePoses(report, props, { rigids: loosened, joints }),
     bounds: true,
     bends,

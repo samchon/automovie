@@ -19,7 +19,7 @@ import { readLinkDistance } from "./readLinkDistance";
  * passing `gap + near` as the pruning bound whenever `near` is given.
  */
 export function prepareClearanceReader(
-  bodies: AutoMoviePhysicsClearancePreparing.IBodies,
+  bodies: AutoMoviePhysicsClearancePreparing.IPrepared,
 ): IClearanceReader {
   const linkCount: number = bodies.links.length;
   const solidsByLink: (readonly IClearanceSolid[] | null)[] = new Array(

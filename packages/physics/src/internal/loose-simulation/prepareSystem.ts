@@ -156,5 +156,6 @@ export function prepareSystem(
     values: new Float64Array(elimination.numbers),
     right: new Float64Array(elimination.unknowns),
     forces: new Float64Array(3 * masses.length),
+    scratch: new Float64Array(elimination.maxBlock ?? 36),
   };
 }

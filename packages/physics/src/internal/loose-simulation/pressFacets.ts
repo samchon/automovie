@@ -22,6 +22,7 @@ import { pressDepth } from "./pressDepth";
 import { pushLever } from "./pushLever";
 import { readFacetRoom } from "./readFacetRoom";
 import { readRoom } from "./readRoom";
+import { refitBoxTree } from "./refitBoxTree";
 import { wallOf } from "./wallOf";
 import { weighLever } from "./weighLever";
 
@@ -54,21 +55,29 @@ const TRIANGLE = {
  * @reference Jung, Ueber die kleinste Kugel, die eine räumliche Figur einschliesst, J. reine angew. Math. 123, 1901
  */
 export function pressFacets(run: ILooseRun): void {
-  const { one, meshes: { walls, solids: shapes, work }, sweep, from, frames, radii, room, left, glues, touches, end } = run;
+  const { one, meshes: { walls, solids: shapes, work, solidTreeCache }, sweep, from, frames, radii, room, left, glues, touches, end } = run;
   const { solids, owners, meshes, links: declared } = one;
   const { places, before, states, length, moved } = sweep;
   if (walls.size === 0 || shapes.every((shape) => shape === null)) return;
   const { facets } = meshes!;
-  const around: Float64Array = boundLooseLinks(one, places, states, end).subarray(
-    0,
-    6 * solids.length,
-  );
-  const tree: IBoxTree = buildBoxTree(around);
-  const links: Float64Array = placeLooseLinks(one, places, states, end).subarray(
-    0,
-    7 * solids.length,
-  );
-  const poses: Float64Array = Float64Array.of(...links, 0, 0, 0, 0, 0, 0, 1);
+  const around: Float64Array =
+    run.solidBoxes ??
+    boundLooseLinks(one, places, states, end).subarray(0, 6 * solids.length);
+  let tree: IBoxTree | null = run.solidTree ?? solidTreeCache.tree;
+  if (tree === null) {
+    tree = buildBoxTree(around);
+    solidTreeCache.tree = tree;
+  } else if (run.solidTree === undefined) {
+    refitBoxTree(tree, around);
+  }
+  const links: Float64Array =
+    (run.poses ?? placeLooseLinks(one, places, states, end)).subarray(
+      0,
+      7 * solids.length,
+    );
+  const poses: Float64Array = new Float64Array(7 * solids.length + 7);
+  poses.set(links, 0);
+  poses[7 * solids.length + 6] = 1;
   const stuck: ReadonlySet<number> = new Set(
     glues.flatMap(({ point, solid }) => (solid < 0
       ? []

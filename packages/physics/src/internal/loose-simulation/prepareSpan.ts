@@ -116,11 +116,10 @@ export function prepareSpan(
     })),
   };
   const system: ILooseSystem = prepareSystem(joined, strung, []);
-  let last: { readonly key: string; readonly system: ILooseSystem } = {
-    key: "",
-    system,
-  };
+  const MAX_SYSTEM_CACHE: number = 16;
+  const cached: Map<string, ILooseSystem> = new Map();
   function arrange(couplings: readonly ILooseCoupling[]): ILooseSystem {
+    if (couplings.length === 0) return system;
     const keys: readonly string[] = couplings.map(
       ({ points, rigids }) => `${points.join(",")}/${rigids.join(",")}`,
     );
@@ -128,9 +127,19 @@ export function prepareSpan(
       ";",
     );
     if (key === "") return system;
-    if (key !== last.key)
-      last = { key, system: prepareSystem(joined, strung, couplings) };
-    return last.system;
+    const hit: ILooseSystem | undefined = cached.get(key);
+    if (hit !== undefined) {
+      cached.delete(key);
+      cached.set(key, hit);
+      return hit;
+    }
+    const built: ILooseSystem = prepareSystem(joined, strung, couplings);
+    if (cached.size >= MAX_SYSTEM_CACHE) {
+      const oldest: string | undefined = cached.keys().next().value;
+      if (oldest !== undefined) cached.delete(oldest);
+    }
+    cached.set(key, built);
+    return built;
   }
   const outside = rigids.map((rigid) =>
     gone.reduce(
@@ -169,5 +178,6 @@ export function prepareSpan(
     shape: shaped ? shape : null,
     system,
     arrange,
+    solidTreeCache: { tree: null },
   };
 }
