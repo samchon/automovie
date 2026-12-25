@@ -6,6 +6,7 @@ import { FOOT_PARTS } from "../whole-body/FOOT_PARTS";
 import { HANGING } from "../whole-body/HANGING";
 import { HEADINGS } from "../whole-body/HEADINGS";
 import { SIDES } from "../whole-body/SIDES";
+import { limbsBent } from "../whole-body/limbsBent";
 import { otherOf } from "../whole-body/otherOf";
 import { outOf } from "../whole-body/outOf";
 import type { sized } from "../whole-body/sized";
@@ -29,8 +30,8 @@ export const LEG_EXERCISES = {
   lunge: (p) => lunge(p, false),
   twistedLunge: (p) => lunge(p, true),
   splitSquat,
-  highKnees: (p) => marching(p, { y: 0.538, z: 0.387 }),
-  buttKicks: (p) => marching(p, { y: 0.667, z: -0.355 }),
+  highKnees: (p) => marching(p, { hip: 90, knee: 85 }),
+  buttKicks: (p) => marching(p, { hip: 0, knee: 120 }),
   skip,
   jumpingJack,
   mountainPose: (p) => tall(p, 1.5, { ...STANDS, hands: p.both({ ...p.reach(0.414, -0.638, 0.034), fingers: HEADINGS.down, palm: HEADINGS.ahead }, FINGERS.flat) }),
@@ -57,12 +58,12 @@ function lunge(p: IBody, twists: boolean): IExerciseCourse {
     positions: [
       ...sides.flatMap((side, index): readonly IExerciseCourse.IPosition[] => {
         const [n, o] = [index + 1, outOf(side)];
-        const over = p.legs({ x: -0.075 * o, y: -0.011 });
-        const swing: IPose = { hips: p.legs({ x: -0.075 * o, y: -0.032, z: 0.054 }), arms: HANGING, feet: [p.footRaised(side, p.legs({ y: 0.065, z: STRIDE / 2 }))] };
+        const over: IPose = { hips: null, bears: { [`${otherOf(side)}Sole`]: 1 }, arms: HANGING };
+        const swing: IPose = { hips: null, bears: { [`${otherOf(side)}ToePads`]: 1 }, arms: HANGING, feet: [p.footRaised(side, p.legs({ y: 0.065, z: STRIDE / 2 }))] };
         const low: IPose = { ...deep(p), ...(twists ? { arms: [70, 10] as const, feet: [p.twisted(40 * o, 8)] } : {}) };
         return [
-          { hips: over, arms: HANGING, name: `load${n}`, arrives: n === 1 ? 0.35 : 0.3 }, { ...swing, name: `out${n}`, arrives: 0.3 }, { hips: p.legs({ y: -0.14, z: 0.344 }), arms: HANGING, name: `down${n}`, arrives: 0.3 },
-          { ...low, name: `bottom${n}`, arrives: 0.9 }, { ...low, name: `held${n}`, arrives: 0.2 }, { hips: p.legs({ y: -0.14, z: 0.323 }), arms: HANGING, name: `pushed${n}`, arrives: 0.6 }, { ...swing, name: `in${n}`, arrives: 0.3 }, { hips: over, arms: HANGING, name: `top${n}`, arrives: 0.3 },
+          { ...over, name: `load${n}`, arrives: n === 1 ? 0.35 : 0.3 }, { ...swing, name: `out${n}`, arrives: 0.3 }, { hips: p.legs({ y: -0.14, z: 0.344 }), arms: HANGING, name: `down${n}`, arrives: 0.3 },
+          { ...low, name: `bottom${n}`, arrives: 0.9 }, { ...low, name: `held${n}`, arrives: 0.2 }, { hips: p.legs({ y: -0.14, z: 0.323 }), arms: HANGING, name: `pushed${n}`, arrives: 0.6 }, { ...swing, name: `in${n}`, arrives: 0.3 }, { ...over, name: `top${n}`, arrives: 0.3 },
         ];
       }),
       { ...STANDS, name: "stood", arrives: 0.4 },
@@ -90,16 +91,16 @@ function lunge(p: IBody, twists: boolean): IExerciseCourse {
 
 /** One step ahead, and then the hips go down and up between feet that stay. */
 function splitSquat(p: IBody): IExerciseCourse {
-  const over = p.legs({ x: -0.075 * p.out, y: -0.011 });
+  const over: IPose = { hips: null, bears: { [`${p.other}Sole`]: 1 }, arms: HANGING };
   const high: IPose = { hips: p.legs({ y: -0.14, z: 0.366 }), arms: HANGING };
-  const swing: IPose = { hips: p.legs({ x: -0.075 * p.out, y: -0.011, z: 0.054 }), arms: HANGING, feet: [p.footRaised(p.side, p.legs({ y: 0.065, z: STRIDE / 2 }))] };
+  const swing: IPose = { hips: null, bears: { [`${p.other}ToePads`]: 1 }, arms: HANGING, feet: [p.footRaised(p.side, p.legs({ y: 0.065, z: STRIDE / 2 }))] };
   const times: readonly number[] = p.times(3);
   const ends: string = `rest${times.length}`;
   return {
     positions: [
-      { hips: over, arms: HANGING, name: "load", arrives: 0.35 }, { ...swing, name: "out", arrives: 0.3 }, { ...high, name: "apart", arrives: 0.3 },
+      { ...over, name: "load", arrives: 0.35 }, { ...swing, name: "out", arrives: 0.3 }, { ...high, name: "apart", arrives: 0.3 },
       ...times.flatMap((n) => [{ ...deep(p), name: `bottom${n}`, arrives: 1.5 }, { ...deep(p), name: `held${n}`, arrives: 0.2 }, { ...high, name: `top${n}`, arrives: 1.2 }, { ...high, name: `rest${n}`, arrives: 0.3 }]),
-      { ...swing, name: "in", arrives: 0.3 }, { hips: over, arms: HANGING, name: "home", arrives: 0.3 }, { ...STANDS, name: "stood", arrives: 0.4 },
+      { ...swing, name: "in", arrives: 0.3 }, { ...over, name: "home", arrives: 0.3 }, { ...STANDS, name: "stood", arrives: 0.4 },
     ],
     contacts: [
       ...p.stands(p.side, "begin", "load"), ...p.stands(p.side, "apart", ends, p.legs({ z: STRIDE })), ...p.stands(p.side, "home", null),
@@ -110,19 +111,19 @@ function splitSquat(p: IBody): IExerciseCourse {
 }
 
 /** The legs come up in turn, and the arm of the other side goes ahead with each: `top<n>` and `bottom<n>`. */
-function marching(p: IBody, foot: sized.IPlace): IExerciseCourse {
+function marching(p: IBody, bent: limbsBent.IDegrees): IExerciseCourse {
   const times: readonly number[] = p.times(3);
   const last: number = times.length;
   const raised = (n: number): AutoMovieBodySide => (n % 2 === 1 ? p.side : p.other);
-  const over = (n: number): sized.IShift => p.legs({ x: -0.065 * outOf(raised(n)), y: -0.011 });
+  const over = (n: number): Pick<IPose, "hips" | "bears"> => ({ hips: null, bears: { [`${otherOf(raised(n))}Sole`]: 1 } });
   return {
     positions: [
-      { hips: over(1), arms: HANGING, name: "load", arrives: 0.4 },
+      { ...over(1), arms: HANGING, name: "load", arrives: 0.4 },
       ...times.flatMap((n): readonly IExerciseCourse.IPosition[] => {
         const leg: AutoMovieBodySide = raised(n);
         return [
-          { hips: over(n), arms: HANGING, feet: [p.floor.raised(`${leg}Foot`, p.legs(foot))], hands: { [otherOf(leg)]: { at: p.armAt(35, 85) }, [leg]: { at: p.armAt(-25, 75) } }, name: `top${n}`, arrives: 0.35 },
-          { hips: n === last ? {} : p.legs({ y: -0.011 }), arms: [0, 60], name: `bottom${n}`, arrives: 0.35 }, ...(n === last ? [] : [{ hips: over(n + 1), arms: [0, 60] as const, name: `rest${n}`, arrives: 0.1 }]),
+          { ...over(n), arms: HANGING, bends: limbsBent(bent, [leg]), hands: { [otherOf(leg)]: { arm: [35, 85] }, [leg]: { arm: [-25, 75] } }, name: `top${n}`, arrives: 0.35 },
+          { hips: {}, arms: [0, 60], name: `bottom${n}`, arrives: 0.35 }, ...(n === last ? [] : [{ ...over(n + 1), arms: [0, 60] as const, name: `rest${n}`, arrives: 0.1 }]),
         ];
       }),
       { ...STANDS, name: "stood", arrives: 0.5 },
@@ -147,13 +148,16 @@ function skip(p: IBody): IExerciseCourse {
   return {
     positions: times.flatMap((n): readonly IExerciseCourse.IPosition[] => {
       const side: AutoMovieBodySide = raised(n);
-      const x: number = -0.075 * outOf(side);
-      const knee = (rise: number): IPose["feet"] => [p.floor.raised(`${side}LowerLeg`, p.legs({ y: 0.925 + rise, z: 0.449 })), p.floor.raised(`${side}Foot`, p.legs({ y: 0.47 + rise, z: 0.374 }))];
-      const arms: Pick<IPose, "arms" | "hands"> = { arms: HANGING, hands: { [side]: { fingers: FINGERS.eased, at: p.armAt(-20, 90) }, [otherOf(side)]: { fingers: FINGERS.eased, at: p.armAt(45, 90) } } };
+      // The raised leg keeps its bend against the hips, and so flies with them.
+      const hop: Pick<IPose, "arms" | "hands" | "bends"> = {
+        arms: HANGING, hands: { [side]: { fingers: FINGERS.eased, arm: [-20, 90] }, [otherOf(side)]: { fingers: FINGERS.eased, arm: [45, 90] } }, bends: limbsBent({ hip: 90, knee: 90 }, [side]),
+      };
+      /** So many legs higher, over the toes that bear. */
+      const over = (rises: number): Pick<IPose, "hips" | "bears"> => ({ hips: p.sunk(-rises), bears: { [`${otherOf(side)}ToePads`]: 1 } });
       return [
-        { hips: p.legs({ x, y: -0.064 }), ...arms, feet: knee(-0.064), name: `loaded${n}`, arrives: 0.25 }, { hips: p.legs({ x, y: 0.043 }), ...arms, feet: knee(0.043), name: `takeoff${n}`, arrives: 0.13 },
-        { hips: null, ...arms, feet: knee(0.043 + APEX), name: `apex${n}`, arrives: 0.095 }, { hips: null, ...arms, feet: knee(0.043), name: `landed${n}`, arrives: 0.095 },
-        { hips: p.legs({ x, y: -0.053 }), ...arms, feet: knee(-0.053), sets: `landed${n}`, name: `absorbed${n}`, arrives: 0.13 }, { ...STANDS, hands: p.both(p.armAt(10, 60)), name: `down${n}`, arrives: 0.2 },
+        { ...over(-0.064), ...hop, name: `loaded${n}`, arrives: 0.25 }, { ...over(0.043), ...hop, name: `takeoff${n}`, arrives: 0.13 },
+        { hips: null, ...hop, name: `apex${n}`, arrives: 0.095 }, { hips: null, ...hop, name: `landed${n}`, arrives: 0.095 },
+        { ...over(-0.053), ...hop, sets: `landed${n}`, name: `absorbed${n}`, arrives: 0.13 }, { ...STANDS, hands: p.armed([10, 60]), name: `down${n}`, arrives: 0.2 },
       ];
     }),
     contacts: SIDES.flatMap((foot): readonly IContact[] => {
@@ -207,6 +211,3 @@ function deep(p: IBody): IPose {
 
 /** Legs of the step into a lunge. */
 const STRIDE: number = 0.86;
-
-/** Legs by which the weight lets the body rise in a skip of 0.19 s. */
-const APEX: number = 0.047;

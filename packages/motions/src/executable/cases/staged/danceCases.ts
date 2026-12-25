@@ -20,7 +20,6 @@ import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
-import { armAt } from "./armAt";
 import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
 import { danceWay } from "./danceWay";
@@ -166,9 +165,10 @@ function hipHop(): readonly IStagedCase[] {
   /** The arm goes up from the shoulder on, and the hand comes last and hangs down before it falls. */
   const wave: readonly (readonly [n: number, place: handAt.IPlace])[] = [
     [3, { ...limbs.reach(0.621, -0.345, 0.138), fingers: { x: 0.3, y: -1, z: 0.2 }, palm: AXES.down }], [3.25, { ...limbs.reach(0.897, 0.034, 0.172), fingers: { x: 0.7, y: -0.7, z: 0.1 }, palm: { x: -0.7, y: -0.7, z: 0 } }],
-    [3.5, { ...limbs.reach(1.069, 0.379, 0.172), fingers: { x: 1, y: 0, z: 0.1 }, palm: AXES.down }], [3.75, { ...limbs.reach(1.034, 0.379, 0.172), fingers: { x: 0.7, y: -0.7, z: 0.1 }, palm: { x: -0.7, y: -0.7, z: 0 } }], [4.5, armAt(5, 25, 0.414)],
+    [3.5, { ...limbs.reach(1.069, 0.379, 0.172), fingers: { x: 1, y: 0, z: 0.1 }, palm: AXES.down }], [3.75, { ...limbs.reach(1.034, 0.379, 0.172), fingers: { x: 0.7, y: -0.7, z: 0.1 }, palm: { x: -0.7, y: -0.7, z: 0 } }],
   ];
-  const swept = [0, 4].flatMap((bar) => wave.map(([n, place]) => [beatAt(seconds, n + bar), 0, { hands: { right: { at: place, fingers: FINGERS.eased }, left: { at: armAt(10, 60) } } }] as const));
+  const waved: readonly (readonly [n: number, hand: handCase.IHand])[] = [...wave.map(([n, at]) => [n, { at }] as const), [4.5, { arm: [5, 25, 4] }]];
+  const swept = [0, 4].flatMap((bar) => waved.map(([n, hand]) => [beatAt(seconds, n + bar), 0, { hands: { right: { ...hand, fingers: FINGERS.eased }, left: { arm: [10, 60] } } }] as const));
   return [
     handCase("dance-hip-hop-crossWave", {
       strokes: strokesAt(swept), stands: () => [danceWay.steps({ steps })],
@@ -194,7 +194,7 @@ const POP: number = 60 / 112;
 
 /** One arm after the other snaps up like a hinge, and the head turns from stop to stop. */
 function robot(): IStagedCase {
-  const [snap, up, down] = [0.09, { at: armAt(60, 90), fingers: FINGERS.flat }, { at: armAt(0, 10), fingers: FINGERS.flat }] as const;
+  const [snap, up, down] = [0.09, { arm: [60, 90], fingers: FINGERS.flat }, { arm: [0, 10], fingers: FINGERS.flat }] as const;
   const turned = (sign: number): playRows.IShown => ({ "chest.twist": 18 * sign, "head.twist": 20 * sign });
   return popped("robot", {}, strokesAt([1, 2, 3, 4, 5, 6, 7, 8].flatMap((n) => {
     const hands: IStroke = n % 2 === 1 ? { hands: { left: up, right: down } } : { hands: { left: down, right: up } };
@@ -291,8 +291,8 @@ function charleston(): IStagedCase {
   const swivels = (side: AutoMovieBodySide, degrees: number): IAutoMovieMotionPlacing =>
     ({ frame: onPart("a", `${side}Foot`), in: held(onPart("a", `${side}Foot`), STAGE_START), facing: degrees * outOf(side), spread: { distance: 0.05, angle: 5 } });
   const both = SIDES.map((side) => swivels(side, -14));
-  const homes: IStroke = { hands: onSides({ at: armAt(5, 85, 0.448), fingers: FINGERS.flat }) };
-  const swung = (ahead: AutoMovieBodySide): IStroke => ({ hands: { [ahead]: { at: armAt(60, 85, 0.379), fingers: FINGERS.flat }, [otherOf(ahead)]: { at: armAt(-35, 85, 0.379), fingers: FINGERS.flat } } });
+  const homes: IStroke = { hands: onSides({ arm: [5, 85, 13], fingers: FINGERS.flat }) };
+  const swung = (ahead: AutoMovieBodySide): IStroke => ({ hands: { [ahead]: { arm: [60, 85, 4], fingers: FINGERS.flat }, [otherOf(ahead)]: { arm: [-35, 85, 4], fingers: FINGERS.flat } } });
   const kicked = (n: number): readonly IAutoMovieMotionPlacing[] => n % 4 === 1
     ? [footRaised("right", limbs.legs({ y: 0.323, z: 0.591 })), swivels("left", 14)] : n % 4 === 3 ? [footRaised("left", limbs.legs({ y: 0.269, z: -0.538 })), swivels("right", 14)] : both;
   const beats: readonly number[] = Array.from({ length: count }, (_, index) => index + 1);

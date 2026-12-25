@@ -18,6 +18,8 @@ import { propAct } from "./propAct";
 import { standingCase } from "./standingCase";
 import { still } from "../../../internal/expression/still";
 import { bounded } from "../../../internal/statement/bounded";
+import type { IArm } from "../../../internal/whole-body/IArm";
+import { armBends } from "../../../internal/whole-body/armBends";
 
 /**
  * The person `a` stands, shows strokes of the hands one after another in the act `gesture`, and
@@ -43,7 +45,10 @@ export function handCase(name: string, { strokes, wears, aims = [], back = 0.5, 
       }),
       ...meets.map(([end, target, hold]) => ({ end: onPart("a", end), target, ...(hold === undefined ? {} : { hold }), stance: UNSTATED })),
     ],
-    shape: used.flatMap((side) => fingerBends(side, fingers(side, index))),
+    shape: used.flatMap((side) => {
+      const { at: place, arm }: handCase.IHand = hands[side] ?? {};
+      return [...(place !== undefined || arm === undefined ? [] : armBends({ body: "a", side }, arm)), ...fingerBends(side, fingers(side, index))];
+    }),
   }));
   return standingCase(name, BEGIN + shown + (back ?? 0) + 0.3, () => [
     AutoMovieMotionGesture.gesture({
@@ -102,8 +107,11 @@ export namespace handCase {
 
   /** One hand. */
   export interface IHand {
-    /** Absent, joints or a further end decide it. */
+    /** Where it is. Absent, `arm` or a further end decides it. */
     readonly at?: handAt.IPlace;
+
+    /** The joints of its arm, which the place leaves unread. */
+    readonly arm?: IArm;
 
     readonly fingers?: fingerBends.IFingers;
   }

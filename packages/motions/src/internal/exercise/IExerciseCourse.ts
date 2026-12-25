@@ -2,6 +2,7 @@ import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference 
 
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
 import type { AutoMovieMotionGrip } from "../../templates/interaction/handling/AutoMovieMotionGrip";
+import type { IArm } from "../whole-body/IArm";
 import type { IFingers } from "../whole-body/IFingers";
 import type { floorWays } from "../whole-body/floorWays";
 
@@ -35,8 +36,11 @@ export namespace IExerciseCourse {
 
   /** One hand. */
   export interface IHand {
-    /** Where it is. Absent, what it touches or a further end decides it. */
+    /** Where it is. Absent, `arm`, what it touches or a further end decides it. */
     readonly at?: Omit<AutoMovieMotionGrip.IPlace, "body" | "side">;
+
+    /** The joints of its arm, which the place leaves unread. */
+    readonly arm?: IArm;
 
     /** Its fingers, which stay so until another position changes them. */
     readonly fingers?: IFingers;

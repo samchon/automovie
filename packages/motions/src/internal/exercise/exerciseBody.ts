@@ -6,14 +6,14 @@ import { held } from "../statement/held";
 import { onPart } from "../statement/onPart";
 import { FINGERS } from "../whole-body/FINGERS";
 import { FOOT_PARTS } from "../whole-body/FOOT_PARTS";
-import { HEADINGS } from "../whole-body/HEADINGS";
+import type { IArm } from "../whole-body/IArm";
 import { SIDES } from "../whole-body/SIDES";
-import { armAt } from "../whole-body/armAt";
+import { SPREADS } from "../whole-body/SPREADS";
 import { floorWays } from "../whole-body/floorWays";
 import { limbsOf } from "../whole-body/limbsOf";
 import { otherOf } from "../whole-body/otherOf";
 import { outOf } from "../whole-body/outOf";
-import type { sized } from "../whole-body/sized";
+import { sized } from "../whole-body/sized";
 import { stanceWays } from "../whole-body/stanceWays";
 import { standsOn } from "../whole-body/standsOn";
 import type { IExerciseCourse } from "./IExerciseCourse";
@@ -35,10 +35,13 @@ export function exerciseBody({ side, count, alternates, on, ...who }: exerciseBo
   /** Both hands alike. */
   const both = (at: NonNullable<IExerciseCourse.IHand["at"]>, fingers: IExerciseCourse.IHand["fingers"] = FINGERS.eased): NonNullable<IExerciseCourse.IPosition["hands"]> => ({ left: { at, fingers }, right: { at, fingers } });
 
+  /** Both arms alike by their joints. */
+  const armed = (own: IArm, fingers: IExerciseCourse.IHand["fingers"] = FINGERS.eased): NonNullable<IExerciseCourse.IPosition["hands"]> => ({ left: { arm: own, fingers }, right: { arm: own, fingers } });
+
   return {
     /** The side that works or begins, the other one, and the sign of the first one along `+X`. */
     side, other, out: outOf(side), on, ground,
-    leg, legs, reach, both, part, times, footing, footRaised,
+    leg, arm, legs, reach, both, armed, part, times, footing, footRaised,
 
     /** The side that works in each repetition. */
     turns: (usual: number): readonly AutoMovieBodySide[] => times(usual).map((n) => (alternates && n % 2 === 0 ? other : side)),
@@ -46,10 +49,15 @@ export function exerciseBody({ side, count, alternates, on, ...who }: exerciseBo
     /** Ways down to the ground, whose first foot is that of the side that works. */
     floor: floorWays({ ...who, first: side }),
     into: stanceWays(who).into,
-    armAt: (swing: number, elbow: number, out?: number): armAt.IPlace => armAt(body, swing, elbow, out),
 
-    /** An arm long beside the head. */
-    overhead: { ...reach(0.259, 1.31, 0.086), fingers: HEADINGS.up, palm: HEADINGS.inward },
+    /** From one shoulder to the other. */
+    shoulders: sized.of({ body, from: "leftUpperArm", to: "rightUpperArm" }, 1),
+
+    /** Hips that have sunk by so many legs, wherever the feet let them be. */
+    sunk: (legs: number): sized.IOpenShift => ({ x: null, y: leg(-legs), z: null }),
+
+    /** A part so far from where it was as the body stood. An axis that is not stated is open. */
+    gone: (name: string, place: sized.IShift): IAutoMovieMotionPlacing => ({ frame: part(name), in: held(part(name), stood), place, spread: SPREADS.chest }),
 
     /** Both ends of a foot at a place, where it stood when none is stated. */
     stands: (foot: AutoMovieBodySide, from: string, to: string | null, place: sized.IShift = {}): readonly IContact[] => FOOT_PARTS.map((end) => footing(`${foot}${end}`, place, { from, to, sets: null })),

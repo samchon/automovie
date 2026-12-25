@@ -18,7 +18,13 @@ export interface IAutoMovieMotionPlacing {
   /** Its turn about `+Y` of `in`, degrees. Absent, open. */
   readonly facing?: IAutoMovieStagingNumber;
 
-  /** How far it may lie from both. */
+  /** Its turn about `+X` of `in`, degrees: how far an upright frame leans to `+Z`. Absent, open. */
+  readonly leans?: IAutoMovieStagingNumber;
+
+  /** Its turn about `+Z` of `in`, degrees: how far an upright frame tips to `-X`. Absent, open. */
+  readonly tips?: IAutoMovieStagingNumber;
+
+  /** How far it may lie from all of them. */
   readonly spread: IAutoMovieMotionPlacing.ISpread;
 }
 export namespace IAutoMovieMotionPlacing {

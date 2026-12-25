@@ -15,7 +15,7 @@ import { AXES } from "./AXES";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { airWay } from "./airWay";
-import { armAt } from "./armAt";
+import { armWaves } from "./armWaves";
 import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
@@ -91,7 +91,7 @@ function dive(): IStagedCase {
   const [water, platform] = [5, 10] as const;
   const surface = worldAt({ x: 0, y: water, z: 0 });
   const [still, sinks, pushes, turns, stops] = [0.3, 0.5, 0.32, 1.5, 1.7] as const;
-  const [low, over] = [armAt(-30, 10), { ...limbs.reach(0.12, 1.31, 0.09), fingers: AXES.up, palm: { x: -0.4, y: 0, z: 1 } }] as const;
+  const over: handAt.IPlace = { ...limbs.reach(0.12, 1.31, 0.09), fingers: AXES.up, palm: { x: -0.4, y: 0, z: 1 } };
   /** The first moment at which a hand meets the water. */
   const enters: IAutoMovieStagingInstant = {
     type: "instant", id: "enters", location: here(), at: { type: "event", that: { type: "within", measure: { type: "distance", from: surface, to: onPart("a", "leftPalm"), along: AXES.up }, within: { most: 0 } } },
@@ -116,7 +116,7 @@ function dive(): IStagedCase {
         ],
         contacts: SIDES.flatMap((side) => [footing(`${side}Heel`, {}, { from: "begin", to: "low", sets: null }), footing(`${side}ToePads`, {}, { from: "begin", to: "takeoff", sets: null })]),
       }),
-      ...SIDES.map((side) => propAct.brings(`${side} arm goes up`, at(STAGE_START.id, still), [propAct.comes(onPart("a", `${side}Palm`), handAt(side, low), sinks, propAct.nearly(35))], 0)),
+      armWaves("arms go back", at(STAGE_START.id, still), [[[-30, 10], sinks]]),
       ...SIDES.map((side) => propAct.keeps(`${side} arm stays up`, at("dives/low"), propAct.comes(onPart("a", `${side}Palm`), handAt(side, over), pushes + 0.3, propAct.nearly(35)))),
       seen.moved("hips", "dives/takeoff", "enters", { least: limbs.leg(8.603) }, AXES.down), seen.past("hips", "crown", AXES.up, "enters", { least: limbs.leg(0.43) }), seen.past("leftFoot", "hips", AXES.up, "enters", { least: limbs.leg(0.54) }), seen.past("crown", "leftPalm", AXES.up, "enters", { least: limbs.arm(0.17) }),
       seen.past(onPart("a"), surface, AXES.up, at(STAGE_START.id, still + sinks + pushes + turns + stops), { least: -water, most: 0 }),

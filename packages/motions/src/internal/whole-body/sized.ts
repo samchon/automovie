@@ -38,6 +38,9 @@ export namespace sized {
     readonly z?: ILength;
   }
 
+  /** Lengths by axis, of which one that is `null` is open. */
+  export type IOpenShift = { readonly [Axis in keyof IShift]: IShift[Axis] | null };
+
   /** So many times the span. */
   export function of({ body, from, to }: ISpan, share: number): IAutoMovieNumberLength {
     return { type: "length", from: onPart(body, from), to: onPart(body, to), share };

@@ -10,14 +10,14 @@ import type { IAutoMovieMotionBend } from "../../../primitives/act/IAutoMovieMot
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
+import type { IArm } from "../../../internal/whole-body/IArm";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
-import { armAt } from "./armAt";
+import { armWaves } from "./armWaves";
 import { beat } from "../../../internal/whole-body/beat";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import { GROUND_TOP } from "./GROUND_TOP";
-import { handAt } from "./handAt";
 import { limbs } from "./limbs";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
@@ -51,7 +51,7 @@ export namespace airWay {
     /** The feet that land. Both when absent. */
     readonly feet?: readonly [AutoMovieBodySide, ...AutoMovieBodySide[]];
 
-    /** Degrees at the shoulder and at the elbow as `armAt` counts them, in the dip, as the feet leave, in the air and as they land. `null`, the arms hang. */
+    /** Both arms in the dip, as the feet leave, in the air and as they land. `null`, the arms hang. */
     readonly arms?: readonly [IArm, IArm, IArm, IArm] | null;
 
     /** The turn in the air. */
@@ -61,7 +61,6 @@ export namespace airWay {
     readonly gives?: number;
     readonly settles?: number;
   }
-  export type IArm = readonly [swing: number, elbow: number];
 
   /** Whole turns between leaving and landing. */
   export interface ITurned {
@@ -118,11 +117,7 @@ export namespace airWay {
         ],
       }),
       ...(turns === undefined ? [] : [shown("closes", "takeoff", turns.shape, closes, at("goes/kept")), shown("opens", "kept", Object.fromEntries(Object.keys(turns.shape).map((key) => [key, 4])), opens - keeps, 0)]),
-      ...(arms === null ? [] : SIDES.map((side) => {
-        const waves: readonly (readonly [IArm, number])[] = [[arms[0], sinks], [arms[1], PUSHES], [arms[2], closes], [arms[3], total - closes], [[20, 10], settles / 2], [[0, 5], settles / 2]];
-        const [first, ...others] = waves.map(([[swing, elbow], seconds]) => propAct.comes(onPart("a", `${side}Palm`), handAt(side, armAt(swing, elbow)), seconds, propAct.nearly(35)));
-        return propAct.passes(`${side} arm swings`, at(STAGE_START.id, STILL), [first!, ...others]);
-      })),
+      ...(arms === null ? [] : [armWaves("arms swing", at(STAGE_START.id, STILL), [[arms[0], sinks], [arms[1], PUSHES], [arms[2], closes], [arms[3], total - closes], [[20, 10], settles / 2], [[0, 5], settles / 2]])]),
       sees("the body rises to its height", rises / total, { type: "distance", from: held(MASS, at("goes/takeoff")), to: MASS, along: AXES.up }, { least: apex - 0.05, most: apex + 0.05 }),
       ...(turns === undefined ? SIDES.map((side) => sees(`the ${side} foot is in the air`, rises / total, { type: "distance", from: GROUND_TOP, to: onPart("a", `${side}ToePads`), along: AXES.up }, { least: 0.05 })) : []),
     ];

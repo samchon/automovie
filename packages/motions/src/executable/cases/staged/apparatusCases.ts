@@ -19,19 +19,19 @@ import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovie
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionGrip } from "../../../templates/interaction/handling/AutoMovieMotionGrip";
+import type { IArm } from "../../../internal/whole-body/IArm";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { outOf } from "../../../internal/whole-body/outOf";
 import { GROUND_TOP } from "./GROUND_TOP";
 import { withJoints } from "./withJoints";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
-import { armAt } from "./armAt";
+import { armWaves } from "./armWaves";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
-import { handAt } from "./handAt";
 import { jointKept } from "./jointKept";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
@@ -80,7 +80,7 @@ function trampoline(): IStagedCase {
   ];
   const rises = (jump: 1 | 2, apex: number) => seen.moved(MASS, `jumps/leaves${jump}`, middle(`jumps/leaves${jump}`, `jumps/lands${jump}`), { least: apex - 0.05, most: apex + 0.05 }, AXES.up);
   // Behind in a dip, and up with each push.
-  const [back, up, down] = [armAt(-35, 10), armAt(150, 10), armAt(40, 15)];
+  const [back, up, down]: readonly [IArm, IArm, IArm] = [[-35, 10], [150, 10], [40, 15]];
   return companyCase("trampoline-two-jumps", {
     seconds: 4, persons: [{ id: "a", at: { x: 0, y: height, z: 0 }, moves: true }],
     boxes: [
@@ -97,12 +97,7 @@ function trampoline(): IStagedCase {
         keys: [{ when: 0, values: [{ of: "sunk", value: 0 }] }, ...bed.map(([moment, value]): AutoMovieMotionPosture.IPlay.IKey => ({ when: at(`jumps/${moment}`), values: [{ of: "sunk", value }] }))],
       }),
       jointKept("bed", "sunk", 0, { from: at("bed gives/end") }),
-      ...SIDES.map((side) => {
-        const swings = (place: handAt.IPlace, arrives: number) => propAct.comes(onPart("a", `${side}Palm`), handAt(side, place), arrives, propAct.nearly(35));
-        return propAct.passes(`${side} arm swings`, at("jumps/still"), [
-          swings(back, 0.5), swings(up, 0.25), swings(down, flies(low)), swings(back, 0.22), swings(up, 0.22), swings(down, flies(high)), swings(back, 0.22), swings(armAt(0, 5), 0.6),
-        ]);
-      }),
+      armWaves("arms swing", at("jumps/still"), [[back, 0.5], [up, 0.25], [down, flies(low)], [back, 0.22], [up, 0.22], [down, flies(high)], [back, 0.22], [[0, 5], 0.6]]),
       rises(1, low), rises(2, high),
       ...([1, 2, 3] as const).flatMap((n) => SIDES.map((side) => seen.past(onPart("bed", `${side}Foot`), GROUND_TOP, AXES.up, `jumps/sunk${n}`, { least: 0.1, most: height - 0.05 }))),
       seen.moved("hips", "jumps/still", "jumps/stood", { most: limbs.leg(0.053) }), seen.leans("hips", "neck", AXES.up, "jumps/stood", { most: 15 }),

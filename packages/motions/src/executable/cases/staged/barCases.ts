@@ -128,7 +128,7 @@ function invertedRow(): IStagedCase {
     positions: [
       ...down.positions, { ...leans, name: "leans", arrives: 0.8, hands: onSides.EASED }, { ...leans, name: "steps", arrives: 0.4, feet: SIDES.map((side) => footRaised(side, limbs.metres({ y: 0.06, z: 0.18 }))) }, { ...leans, name: "planted", arrives: 0.4 },
       { ...bottom, name: "long", arrives: 0.8 }, ...setCase.TWICE.flatMap((n) => [{ ...top, name: `top${n}`, arrives: 1.2 }, { ...top, name: `held${n}`, arrives: 0.4 }, { ...bottom, name: `bottom${n}`, arrives: 1.6 }]),
-      { ...bottom, name: "sits", arrives: 0.6, hips: limbs.metres({ y: -0.82, z: -0.52 }) }, { ...floorWay.lying(), name: "lies", arrives: 0.8, hips: limbs.metres({ y: -0.83, z: -0.52 }), chest: limbs.metres({ z: -0.82 }) },
+      { ...bottom, name: "sits", arrives: 0.6, hips: limbs.metres({ y: -0.82, z: -0.52 }) }, { ...floorWay.lying(), name: "lies", arrives: 0.8 },
     ],
     contacts: [
       ...down.contacts, down.on("seat", "planted"), ...SIDES.flatMap((side) => [down.on(`${side}Heel`, "leans"), down.on(`${side}ToePads`, "leans"), footing(`${side}Heel`, limbs.metres({ z: 0.36 }), { from: "planted", to: null, sets: null })]),

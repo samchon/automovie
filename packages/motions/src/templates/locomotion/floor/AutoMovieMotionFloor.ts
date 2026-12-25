@@ -4,6 +4,7 @@ import { FEET } from "../../../internal/whole-body/FEET";
 import { beat } from "../../../internal/whole-body/beat";
 import { beatsOf } from "../../../internal/whole-body/beatsOf";
 import { floorWays } from "../../../internal/whole-body/floorWays";
+import { timed } from "../../../internal/whole-body/timed";
 import { underFeet } from "../../../internal/whole-body/underFeet";
 import type { IAutoMovieMotionBody } from "../../../primitives/act/IAutoMovieMotionBody";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
@@ -35,23 +36,26 @@ export namespace AutoMovieMotionFloor {
 
     /** The foot that steps back first, onto the front, the hands or all fours. The right one when absent. */
     readonly side?: AutoMovieBodySide;
+
+    /** Seconds from the moment before to single ones, by their names, such as `folds`, `steps` and `plank`, or `crouches`, `props` and `seated`. Those of the usual way when absent. */
+    readonly seconds?: timed.ISeconds;
   }
 
   /**
    * Go down and stay there. The last moment before `end` is `seated`, `supine`, `prone`, `plank` or
    * `fours`.
    */
-  export function down({ body, onto, ground, side: first, ...start }: IDown): IAutoMovieStagingGroup {
+  export function down({ body, onto, ground, side: first, seconds, ...start }: IDown): IAutoMovieStagingGroup {
     const { id, from: stood } = start;
     const way: floorWays.IWay = floorWays({ body, stood, act: id, ground: ground ?? underFeet(body, stood), first })[WAYS[onto]]();
     return AutoMovieMotionPassage.course({
       ...start, balanced: way.balanced, contacts: [...way.contacts, ...ENDS[onto].map((part) => way.on(part, null))],
-      beats: [beat("still", 0.3), ...beatsOf({ body, stood }, way.positions)],
+      beats: [beat("still", 0.3), ...beatsOf({ body, stood }, timed(way.positions, seconds))],
     });
   }
 
   /** The way up. */
-  export interface IUp extends IAutoMovieMotionStart, Pick<IDown, "body" | "ground" | "side"> {
+  export interface IUp extends IAutoMovieMotionStart, Pick<IDown, "body" | "ground" | "side" | "seconds"> {
     /** What the body lies, sits or is propped on at the begin. */
     readonly off: Onto;
 
@@ -65,7 +69,7 @@ export namespace AutoMovieMotionFloor {
    *
    * @returns The act with the moments `begin`, the names of the way down in reverse, `stands` and `end`.
    */
-  export function up({ body, off, ground, stood, side: first, ...start }: IUp): IAutoMovieStagingGroup {
+  export function up({ body, off, ground, stood, side: first, seconds, ...start }: IUp): IAutoMovieStagingGroup {
     const way: floorWays.IWay = floorWays({ body, stood, act: start.id, ground: ground ?? underFeet(body, stood), lay: start.from, first })[WAYS[off]]();
     const { positions } = way;
     const lies: string = positions.at(-1)!.name;
@@ -75,7 +79,7 @@ export namespace AutoMovieMotionFloor {
     const order: readonly string[] = [lies, ...poses.map(({ name }) => name).reverse()];
     return AutoMovieMotionPassage.course({
       ...start,
-      beats: [beat(lies, 0.3), ...beatsOf({ body, stood }, poses.map((pose, index) => ({ ...pose, arrives: positions[index]!.arrives })).reverse(), lies)],
+      beats: [beat(lies, 0.3), ...beatsOf({ body, stood }, timed(poses.map((pose, index) => ({ ...pose, arrives: positions[index]!.arrives })).reverse(), seconds), lies)],
       contacts: [...way.contacts, ...ENDS[off].map((part) => way.on(part, null))].map(({ from, to, sets: _, ...touch }) => {
         const lands: string = to === null ? "begin" : named(to);
         const leaves: string | null = from === "begin" ? null : named(from);

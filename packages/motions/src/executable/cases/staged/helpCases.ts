@@ -102,7 +102,7 @@ function risesFromFloor(): IStagedCase {
   const pulled = { arms: HANGING, hands: onSides.FREE } as const;
   const rose = setCase("rises", {
     positions: [
-      ...down.positions, { ...floorWay.sitting(), hips: limbs.legs({ y: -0.882, z: -0.409 }), chest: limbs.legs({ z: -0.301 }), name: "clasped", arrives: 0.8 }, { ...pulled, name: "gathered", arrives: 0.5, hips: limbs.legs({ y: -0.753, z: -0.323 }), chest: limbs.legs({ z: 0.022 }) },
+      ...down.positions, { ...floorWay.sitting(), hips: { ...limbs.legs({ z: -0.409 }), y: null }, leans: 20, name: "clasped", arrives: 0.8 }, { ...pulled, name: "gathered", arrives: 0.5, hips: limbs.legs({ y: -0.753, z: -0.323 }), chest: limbs.legs({ z: 0.022 }) },
       { ...pulled, name: "halfway", arrives: 0.6, hips: limbs.legs({ y: -0.376, z: -0.194 }), chest: limbs.legs({ z: 0.108 }) }, { ...pulled, name: "standing", arrives: 0.6, hips: {} }, { name: "stands", arrives: 0.7, ...setCase.STANDS },
     ],
     contacts: [

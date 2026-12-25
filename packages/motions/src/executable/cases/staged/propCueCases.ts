@@ -26,6 +26,7 @@ import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { beat } from "../../../internal/whole-body/beat";
+import { beatsOf } from "../../../internal/whole-body/beatsOf";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { floorWay } from "./floorWay";
@@ -34,7 +35,6 @@ import { limbs } from "./limbs";
 import { placeOnSeat } from "./placeOnSeat";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
-import { setCase } from "./setCase";
 import { standsStill } from "./standsStill";
 import { standsUntil } from "./standsUntil";
 import { stepsTo } from "./stepsTo";
@@ -85,9 +85,7 @@ function fell(): IStagedCase {
       beats: [
         // The feet stand until the cup is up.
         beat("still", SHOWN),
-        ...positions.map(({ name, arrives, hips, chest = hips, feet = [], sets = null }, index) => beat(name, arrives, {
-          root: hips === null ? null : setCase.hipsAt(hips), named: [...(chest === null ? [] : [setCase.chestAt(chest)]), ...feet], sets: index === 0 ? "still" : sets,
-        })),
+        ...beatsOf({ body: "a", stood: STAGE_START }, positions),
       ],
       contacts: [...contacts, ...["seat", "lowerBack", "upperBack", "headBack", "leftHeel", "leftToePads", "rightHeel", "rightToePads"].map((part) => on(part, null))],
     }),

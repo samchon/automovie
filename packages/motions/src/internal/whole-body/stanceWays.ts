@@ -10,14 +10,13 @@ import { standsOn } from "./standsOn";
 import { SIDES } from "./SIDES";
 import { FOOT_PARTS } from "./FOOT_PARTS";
 import { otherOf } from "./otherOf";
-import { outOf } from "./outOf";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 type ISpan = Pick<IContact, "from" | "to" | "sets">;
 
 /** The way of a body from standing into another stance, one foot after the other, with places counted from where each part stood. */
 export function stanceWays({ body, stood }: standsOn.IStanding) {
-  const { leg, legs } = limbsOf(body);
+  const { leg } = limbsOf(body);
   const { footing, footRaised } = standsOn({ body, stood });
 
   /** The whole sole at a place, turned about its middle. */
@@ -28,21 +27,18 @@ export function stanceWays({ body, stood }: standsOn.IStanding) {
     const { first = "right", pose } = stance;
     const kept: Pick<stanceWays.IPose, "arms" | "hands"> = { arms: pose.arms, ...(pose.hands === undefined ? {} : { hands: pose.hands }) };
     const moving: readonly AutoMovieBodySide[] = [first, otherOf(first)].filter((side) => stance[side] !== undefined);
-    /** The hips over a foot, which stands where it did or where it went. */
-    const over = (side: AutoMovieBodySide, went: boolean) => {
-      const { x = 0, z = 0 }: foothold.IGoes = went ? stance[side] ?? {} : {};
-      return { over: { x, z }, hips: legs({ x: 0.075 * outOf(side), y: -0.022 }) };
-    };
+    /** The hips over a foot, wherever it stands. */
+    const over = (side: AutoMovieBodySide) => ({ bears: { [`${side}Sole`]: 1 }, hips: null });
     const arrival = (index: number): string => (index === moving.length - 1 ? "stance" : `set${index}`);
     const leaving = (index: number): string => (index === 0 ? "loads" : arrival(index - 1));
     return {
       positions: moving.length === 0 ? [{ ...pose, name: "stance", arrives: 0.8 }] : [
-        { name: "loads", arrives: 0.35, ...over(otherOf(moving[0]!), false), ...kept },
+        { name: "loads", arrives: 0.35, ...over(otherOf(moving[0]!)), ...kept },
         ...moving.flatMap((side, index) => {
           const { x = 0, z = 0 } = stance[side]!;
           return [
-            { name: `lift${index}`, arrives: 0.3, ...over(otherOf(side), index > 0), ...kept, feet: [footRaised(side, { x: sized.times(x, 0.5), y: leg(0.054), z: sized.times(z, 0.5) })] },
-            index === moving.length - 1 ? { ...pose, name: "stance", arrives: 0.3 } : { name: arrival(index), arrives: 0.3, ...over(side, true), ...kept },
+            { name: `lift${index}`, arrives: 0.3, ...over(otherOf(side)), ...kept, feet: [footRaised(side, { x: sized.times(x, 0.5), y: leg(0.054), z: sized.times(z, 0.5) })] },
+            index === moving.length - 1 ? { ...pose, name: "stance", arrives: 0.3 } : { name: arrival(index), arrives: 0.3, ...over(side), ...kept },
           ];
         }),
       ],
@@ -61,12 +57,13 @@ export function stanceWays({ body, stood }: standsOn.IStanding) {
   const step = ({ side, to, still = 0.3, loads = 0.4, swings = 0.4, bears = 0.35, sinks = leg(0.065), share = 0.7 }: stanceWays.IStep): Pick<floorWays.IWay, "contacts" | "balanced"> & { readonly still: number; readonly positions: readonly Omit<floorWays.IPosition, "arms">[] } => {
     const other: AutoMovieBodySide = otherOf(side);
     const { x = 0, z = 0 } = to;
-    /** The hips on their way from the foot that stays to the middle and on, after a share of the step. */
-    const hips = (part: number, y: sized.ILength) => ({ over: { x: sized.times(x, part), z: sized.times(z, part) }, hips: { x: leg(0.065 * outOf(other) * (1 - 2 * part)), y }, chest: null });
+    /** The hips so far down, and between the foot that stays and the one that has stepped after a share of the step. The trunk is left to the throw or the blow. */
+    const between = (part: number) => ({ bears: { [`${other}ToePads`]: 1 - part, [`${side}Sole`]: part }, hips: { x: null, y: sized.times(sinks, -1), z: null }, chest: null, leans: null });
+    const stays = { bears: { [`${other}Sole`]: 1 }, hips: null, leans: null } as const;
     return {
       still, positions: [
-        { name: "loads", arrives: loads, ...hips(0, leg(-0.022)) }, { name: "passes", arrives: swings / 2, ...hips(0.2, leg(-0.032)), feet: [footRaised(side, { x: sized.times(x, 0.5), y: leg(0.086), z: sized.times(z, 0.5) })], sets: "loads" },
-        { name: "plants", arrives: swings / 2, ...hips(0.45, sized.times(sinks, -1)) }, { name: "over", arrives: bears, ...hips(share, sized.times(sinks, -1)) },
+        { name: "loads", arrives: loads, ...stays }, { name: "passes", arrives: swings / 2, ...stays, feet: [footRaised(side, { x: sized.times(x, 0.5), y: leg(0.086), z: sized.times(z, 0.5) })], sets: "loads" },
+        { name: "plants", arrives: swings / 2, ...between(0.45) }, { name: "over", arrives: bears, ...between(share) },
       ],
       contacts: [
         ...FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: "loads", sets: null })), placed(side, to, { from: "plants", to: null, sets: null }),

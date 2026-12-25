@@ -9,7 +9,6 @@ import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import { bodySeen as seen } from "./bodySeen";
 import type { IStagedCase } from "./IStagedCase";
-import { armAt } from "./armAt";
 import { handCase } from "./handCase";
 import { playRows } from "./playRows";
 
@@ -44,7 +43,7 @@ export function walkCase(name: string, style: walkCase.IStyle): IStagedCase {
       ...walk, id: "walk", location: here(), from: STAGE_START, body: "a", by: "scene", steps: footfalls, shared, still: walkCase.BEGIN, loads: LOAD + shared * seconds, settles: SETTLE, arms: null, trunk,
       ...(balls ? { on: BALLS } : {}),
     })],
-    strokes: [strokes[0]!, ...strokes.slice(1), { arrives: SETTLE, hands: Object.fromEntries(SIDES.map((side) => [side, { at: armAt(0, 12) }])) }],
+    strokes: [strokes[0]!, ...strokes.slice(1), { arrives: SETTLE, hands: Object.fromEntries(SIDES.map((side) => [side, { arm: [0, 12] }])) }],
     also: [
       ...(Object.keys(wears).length === 0 ? [] : [playRows.once("carries", walkCase.BEGIN, wears, [CARRIED, last - walkCase.BEGIN - 2 * CARRIED, CARRIED])]),
       seen.moved(onPart("a"), "walk/land1", "walk/land3", { least: 0.7 * step }, along),

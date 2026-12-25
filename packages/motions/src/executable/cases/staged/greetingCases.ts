@@ -22,7 +22,6 @@ import { swung } from "./swung";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { touchCase } from "./touchCase";
 import { walkWay } from "./walkWay";
-import { armAt } from "./armAt";
 
 /**
  * Waves, raised hands, a palm that stops somebody, calls with the fingers or the head, curtsies,
@@ -109,13 +108,13 @@ function wavesOnTheWay(): IStagedCase {
   const count: number = Math.floor((walkWay.lasts(walk) - arrives - lowers) / cycle);
   const waving = (out: number) => ({
     hands: {
-      left: { at: armAt(0, 12) },
+      left: { arm: [0, 12] },
       right: { fingers: FINGERS.eased, at: { ...limbs.reach(out, 0.259, 0.207), from: "head", fingers: AXES.up, palm: AXES.ahead } },
     },
   } as const);
   const [first, ...others] = swung(waving(0.431), waving(0.586), { arrives, count, cycle });
   return handCase("gesture-wave-on-the-way", {
-    back: null, stands: () => [walkWay.walks(walk)], strokes: [first, ...others, { arrives: lowers, hands: onSides({ fingers: FINGERS.eased, at: armAt(0, 12) }) }],
+    back: null, stands: () => [walkWay.walks(walk)], strokes: [first, ...others, { arrives: lowers, hands: onSides({ fingers: FINGERS.eased, arm: [0, 12] }) }],
     also: [seen.past("rightPalm", "head", AXES.up, "gesture/stroke1", { least: limbs.arm(0.1) })],
   });
 }

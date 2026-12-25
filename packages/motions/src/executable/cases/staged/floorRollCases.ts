@@ -13,16 +13,15 @@ import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
-import { armAt } from "./armAt";
+import { armWaves } from "./armWaves";
 import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
-import { handAt } from "./handAt";
 import { liesOnBack } from "./liesOnBack";
 import { limbs } from "./limbs";
 import { playRows } from "./playRows";
-import { propAct } from "./propAct";
 import { rollWay } from "./rollWay";
+import type { IArm } from "../../../internal/whole-body/IArm";
 import { bounded } from "../../../internal/statement/bounded";
 import { secondsOf } from "./secondsOf";
 import { tumbleWay } from "./tumbleWay";
@@ -45,7 +44,7 @@ export function floorRollCases(): readonly IStagedCase[] {
   ];
 }
 
-type IArms = Partial<Record<AutoMovieBodySide, handAt.IPlace>>;
+type IArms = Partial<Record<AutoMovieBodySide, IArm>>;
 
 /** From the back, with the arms somewhere, and a rest at the end. */
 function lying(name: string, { arms, ...roll }: Pick<rollWay.IRoll, "turns" | "x" | "seconds"> & { readonly arms: IArms }, also: readonly IAutoMovieStagingStatement[]): IStagedCase {
@@ -54,8 +53,9 @@ function lying(name: string, { arms, ...roll }: Pick<rollWay.IRoll, "turns" | "x
     does: () => [
       rollWay.over({ ...roll, id: "rolls", from: STAGE_START, z: 0, rests: RESTS, stays: true }), rollWay.level(["rolls/begin", "rolls/rested"], 25), ...also,
       ...SIDES.flatMap((side) => {
-        const place: handAt.IPlace | undefined = arms[side];
-        return place === undefined ? [] : [propAct.keeps(`${side} arm goes away`, STAGE_START, propAct.comes(onPart("a", `${side}Palm`), handAt(side, place), roll.seconds / 4, propAct.nearly(35)))];
+        const arm: IArm | undefined = arms[side];
+        // It stays there until the body rests.
+        return arm === undefined ? [] : [armWaves(`${side} arm goes away`, STAGE_START, [[arm, roll.seconds / 4], [arm, (3 * roll.seconds) / 4 + RESTS]], [side])];
       }),
     ],
   });
@@ -65,7 +65,7 @@ function lying(name: string, { arms, ...roll }: Pick<rollWay.IRoll, "turns" | "x
 function turnsOver(name: string, via: AutoMovieBodySide, degrees: 90 | 180): IStagedCase {
   const [sign, other] = via === "left" ? [1, "right"] as const : [-1, "left"] as const;
   const rested = "rolls/rested";
-  return lying(`floor-turn-over-${name}`, { turns: [0, sign * degrees], x: [0, sign * (degrees === 90 ? 0.2 : 0.42)], seconds: degrees === 90 ? 1.2 : 2, arms: { [via]: OVER, ...(degrees === 90 ? { [other]: armAt(70, 40) } : {}) } }, [
+  return lying(`floor-turn-over-${name}`, { turns: [0, sign * degrees], x: [0, sign * (degrees === 90 ? 0.2 : 0.42)], seconds: degrees === 90 ? 1.2 : 2, arms: { [via]: OVER, ...(degrees === 90 ? { [other]: [70, 40] } : {}) } }, [
     rollWay.onSide(via, `rolls/on${sign * 90}`), degrees === 90 ? rollWay.onSide(via, rested) : rollWay.faces("down", rested),
   ]);
 }
@@ -129,7 +129,7 @@ const RESTS: number = 0.5;
 const READY: number = 0.3;
 
 /** An arm along the head. */
-const OVER: handAt.IPlace = { ...limbs.reach(0.276, 1.276, 0.069), fingers: AXES.up, palm: handAt.INWARD };
+const OVER: IArm = [172, 3];
 
 /** The back rolls about the level across it. */
 const ROUND: IAutoMovieDirections = { x: OPEN, y: ZERO, turnX: OPEN, turnY: OPEN, turnZ: bounded(25) };

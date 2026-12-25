@@ -18,13 +18,25 @@ import type { sized } from "./sized";
 export function standsOn({ body, stood }: standsOn.IStanding) {
   /** Where a frame was, or so far from there. */
   const from = (part: string | undefined, over: sized.IShift | undefined) => (over === undefined ? held(onPart(body, part), stood) : shifted(held(onPart(body, part), stood), over));
+  /** One axis of a place, or nothing where it is open. */
+  const along = (axis: "x" | "y" | "z", length: sized.ILength | null): sized.IShift => (length === null ? {} : { [axis]: length });
   return {
-    /** The hips at a place, facing ahead. A second shift is added to it, such as the way of a foot that they are over. */
-    hipsAt: ({ x = 0, y = 0, z = 0 }: sized.IShift, over?: sized.IShift): IAutoMovieMotionPlacing => ({ frame: onPart(body), in: from(undefined, over), place: { x, y, z }, facing: 0, spread: SPREADS.hips }),
+    /** The hips at a place, facing ahead. An axis that is `null` is open. A second shift is added to it, such as the way of a foot that they are over. */
+    hipsAt: ({ x = 0, y = 0, z = 0 }: sized.IOpenShift, over?: sized.IShift): IAutoMovieMotionPlacing =>
+      ({ frame: onPart(body), in: from(undefined, over), place: { ...along("x", x), ...along("y", y), ...along("z", z) }, facing: 0, spread: SPREADS.hips }),
+
+    /** The hips over what bears the body, such as one sole, or both by their shares. Their height is open. */
+    hipsOver: (parts: standsOn.IBears): IAutoMovieMotionPlacing => {
+      const members = Object.entries(parts).map(([part, weight]) => ({ frame: facing(onPart(body, part)), weight }));
+      return { frame: onPart(body), in: members.length === 1 ? members[0]!.frame : { type: "between", members }, place: { x: 0, z: 0 }, spread: SPREADS.hips };
+    },
 
     /** The chest over a place. Its height follows. */
-    chestAt: ({ x = 0, z = 0 }: Omit<sized.IShift, "y">, over?: sized.IShift): IAutoMovieMotionPlacing =>
-      ({ frame: onPart(body, "chest"), in: from("chest", over), place: { x, z }, spread: SPREADS.chest }),
+    chestAt: ({ x = 0, z = 0 }: Omit<sized.IOpenShift, "y">, over?: sized.IShift): IAutoMovieMotionPlacing =>
+      ({ frame: onPart(body, "chest"), in: from("chest", over), place: { ...along("x", x), ...along("z", z) }, spread: SPREADS.chest }),
+
+    /** The trunk leaning ahead and tipping to the right by degrees, wherever it is. */
+    trunkAt: (leans: number, tips: number = 0): IAutoMovieMotionPlacing => ({ frame: onPart(body, "chest"), in: from("chest", undefined), leans, tips, spread: SPREADS.chest }),
 
     /** The sole of a foot in the air. An axis that is not stated is open. A second shift is added to it, such as the way to a rim that the body hangs under. */
     footRaised: (side: AutoMovieBodySide, place: sized.IShift, over?: sized.IShift): IAutoMovieMotionPlacing => {
@@ -43,6 +55,9 @@ export function standsOn({ body, stood }: standsOn.IStanding) {
   };
 }
 export namespace standsOn {
+  /** Parts that bear a body, such as `leftSole`, with their shares, whose sum is 1. */
+  export type IBears = Readonly<Record<string, number>>;
+
   /** Who stands, and when. */
   export interface IStanding {
     readonly body: IAutoMovieMotionBody;

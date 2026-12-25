@@ -6,8 +6,9 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import type { IStagedCase } from "./IStagedCase";
-import { armAt } from "./armAt";
 import { beat } from "../../../internal/whole-body/beat";
+import { beatsOf } from "../../../internal/whole-body/beatsOf";
+import type { floorWays } from "../../../internal/whole-body/floorWays";
 import type { fingerBends } from "./fingerBends";
 import { handCase } from "./handCase";
 import { limbs } from "./limbs";
@@ -24,18 +25,13 @@ import { HANGING } from "../../../internal/whole-body/HANGING";
  * lengths of the body.
  */
 export function setCase(name: string, { positions, contacts, balanced, fingers = {}, beside, also }: setCase.ISet): IStagedCase {
-  const [first, ...others] = positions.map(({ arrives, arms: [swing, elbow], hands, meets }): handCase.IStroke =>
-    ({ arrives, hands: { ...onSides({ fingers, at: armAt(swing, elbow) }), ...hands }, meets }));
+  const [first, ...others] = positions.map(({ arrives, arms, hands, meets }): handCase.IStroke =>
+    ({ arrives, hands: { ...onSides({ fingers, arm: arms }), ...hands }, meets }));
   return handCase(name, {
     back: null, strokes: [first!, ...others], also, beside,
     stands: () => [AutoMovieMotionPassage.course({
       id: "set", location: here(), from: STAGE_START, contacts, balanced,
-      beats: [
-        beat("still", setCase.BEGIN),
-        ...positions.map(({ name: id, arrives, over, hips, chest = hips, feet = [], sets = null }, index) => beat(id, arrives, {
-          root: hips === null ? null : setCase.hipsAt(hips, over), named: [...(chest === null ? [] : [setCase.chestAt(chest, over)]), ...feet], sets: index === 0 ? "still" : sets,
-        })),
-      ],
+      beats: [beat("still", setCase.BEGIN), ...beatsOf({ body: "a", stood: STAGE_START }, positions)],
     })],
   });
 }
@@ -66,31 +62,7 @@ export namespace setCase {
   }
 
   /** How the body is at a moment. */
-  export interface IPosition {
-    /** Its name, which no other position has. */
-    readonly name: string;
-
-    /** Seconds since the position before. */
-    readonly arrives: number;
-
-    /** What is added to the places of the hips and the chest. Nothing when absent. */
-    readonly over?: sized.IShift;
-
-    /** Where the hips are. `null`, the weight and the feet say it, as in a flight. */
-    readonly hips: sized.IShift | null;
-
-    /** How far the chest is to the left and ahead, which says how the trunk leans. Upright over the hips when absent. `null`, joints say it. */
-    readonly chest?: Omit<sized.IShift, "y"> | null;
-
-    /** Position at which hips, chest and feet set out, such as the landing before. They pass on from where they were led last when absent. */
-    readonly sets?: string;
-
-    /** Feet that are led through the air. */
-    readonly feet?: readonly IAutoMovieMotionPlacing[];
-
-    /** Degrees at the shoulder and at the elbow, as `armAt` counts them. */
-    readonly arms: readonly [swing: number, elbow: number];
-
+  export interface IPosition extends Omit<floorWays.IPosition, "hands"> {
     /** Hands that go elsewhere than `arms` says. */
     readonly hands?: handCase.IStroke["hands"];
 

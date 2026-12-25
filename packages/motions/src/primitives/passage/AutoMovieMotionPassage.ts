@@ -461,6 +461,9 @@ export namespace AutoMovieMotionPassage {
        */
       readonly sets: string | null;
 
+      /** Joints whose values are meant at it, such as a knee that is straight or an elbow that is square. Each gives way to those before it, to the root and to the further frames. */
+      readonly bends?: readonly IAutoMovieMotionBend[];
+
       /** Whole turns that are done at it. `null`, the body takes the shortest turn. */
       readonly turns: ICourse.ITurns | null;
     }
@@ -529,12 +532,16 @@ export namespace AutoMovieMotionPassage {
             index: number,
           ): StatementDraft => measured(`balance${index}`, spanned(span), { type: "support", bodies }, { least: 0 })),
           ...beats.flatMap((
-            { name, sets, turns, joints, root, named, free }: ICourse.IBeat,
+            { name, sets, turns, joints, root, named, free, bends = [] }: ICourse.IBeat,
             index: number,
           ): readonly StatementDraft[] => [
             ...(turns === null ? [] : [turned(`turns${index}`, at(turns.from), at(name), turns)]),
             ...based(during(before(index), at(name)), at(name), joints, `At${index}`),
             ...posed(at(name), { root, named, free }, `At${index}`, sets === null ? undefined : at(sets)),
+            ...bends.map((
+              bend: IAutoMovieMotionBend,
+              order: number,
+            ): StatementDraft => ({ ...valued(`bend${order}At${index}`, at(name), bend), ...(sets === null ? {} : { approach: { from: at(sets) } }) })),
           ]),
         ],
       };

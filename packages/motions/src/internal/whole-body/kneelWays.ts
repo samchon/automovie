@@ -5,43 +5,44 @@ import { bodyOf } from "../statement/bodyOf";
 import { bounded } from "../statement/bounded";
 import { facing } from "../statement/facing";
 import { onPart } from "../statement/onPart";
-import { shifted } from "../statement/shifted";
-import { FINGERS } from "./FINGERS";
-import type { IFingers } from "./IFingers";
+import { at } from "../statement/at";
+import { ZERO } from "../statement/ZERO";
+import { SPREADS } from "./SPREADS";
 import type { floorWays } from "./floorWays";
 import { foothold } from "./foothold";
+import { limbsBent } from "./limbsBent";
 import { limbsOf } from "./limbsOf";
 import { standsOn } from "./standsOn";
 import { tilted } from "./tilted";
 import { SIDES } from "./SIDES";
 import { otherOf } from "./otherOf";
-import { outOf } from "./outOf";
 import { HANGING } from "./HANGING";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
-type IPose = Omit<kneelWays.IPosition, "name" | "arrives">;
+type IPose = floorWays.IPose;
 
 /**
  * Ways of a body from standing into a crouch and onto one knee or both, and up again.
  *
- * Places are shares of a leg, all of them chosen. A knee bends by about 140 degrees and an ankle up
- * by little more than ten, so who crouches low stands on the balls of the feet.
+ * How far a foot steps back is a share of a leg, and how low the body comes is said by its knees,
+ * all of them chosen. A knee bends by about 140 degrees and an ankle up by little more than ten, so
+ * who crouches low stands on the balls of the feet.
  */
-export function kneelWays({ body, stood, ground }: kneelWays.IWho) {
-  const { leg, legs } = limbsOf(body);
+export function kneelWays({ body, stood, ground, act }: kneelWays.IWho) {
+  const { legs } = limbsOf(body);
   const { footing, footRaised } = standsOn({ body, stood });
 
-  /** Palms on the front of their thighs, so much nearer to the hip than the middle. */
-  const laid = (sides: readonly AutoMovieBodySide[], higher: number): Pick<kneelWays.IPosition, "hands" | "meets"> => ({
-    hands: Object.fromEntries(sides.map((side) => [side, { fingers: FINGERS.eased }])),
-    meets: sides.map((side) => [`${side}Palm`, facing(shifted(onPart(body, `${side}ThighFront`), { z: leg(higher) })), tilted(45)] as const),
+  /** Palms on the front of their thighs, as far along them as the arms reach. */
+  const laid = (sides: readonly AutoMovieBodySide[]): Pick<IPose, "feet"> => ({
+    feet: sides.map((side) => ({ frame: onPart(body, `${side}Palm`), in: facing(onPart(body, `${side}ThighFront`)), place: { x: 0, y: 0 }, spread: SPREADS.laid })),
   });
+  const kept = (from: string) => ({ type: "kept", at: at(`${act}/${from}`) }) as const;
   const foot = (side: AutoMovieBodySide, span: Pick<IContact, "from" | "to" | "sets">): readonly IContact[] => [footing(`${side}Heel`, {}, span), footing(`${side}ToePads`, {}, span)];
 
   /** The hips sink between bent knees, stay and come up again: `lowest`, `kept` and `stood`. */
   const crouch = ({ low, braced = true, seconds: { lowers, holds, rises } }: kneelWays.ICrouch): kneelWays.IWay => {
-    const { flat, ...pose } = LOWS[low];
-    const down: IPose = { hips: legs(pose.hips), chest: legs(pose.chest), arms: braced ? HANGING : [35, 5], ...(braced ? laid(SIDES, 0) : {}) };
+    const { flat, knee, leans } = LOWS[low];
+    const down: IPose = { hips: null, leans, bends: limbsBent({ knee }), arms: braced ? HANGING : [35, 5], ...(braced ? laid(SIDES) : {}) };
     return {
       positions: [{ ...down, name: "lowest", arrives: lowers }, ...(holds === 0 ? [] : [{ ...down, name: "kept", arrives: holds }]), ...(rises === null ? [] : [{ name: "stood", arrives: rises, hips: {}, arms: HANGING }])],
       contacts: SIDES.flatMap((side): readonly IContact[] => [
@@ -61,32 +62,32 @@ export function kneelWays({ body, stood, ground }: kneelWays.IWho) {
    */
   const kneel = ({ side, on, leans = 0, braced = true, seconds, rises = false }: kneelWays.IKneel): kneelWays.IWay => {
     const other: AutoMovieBodySide = otherOf(side);
-    const out: number = outOf(side);
     const arms = [leans, 5] as const;
-    const above: IPose = { hips: legs({ x: -0.075 * out }), arms: HANGING };
-    const apart: IPose = { hips: legs({ y: -0.13, z: -0.39 }), arms: HANGING };
-    const swing: IPose = { hips: legs({ x: -0.075 * out, y: -0.032, z: -0.054 }), arms: HANGING, feet: [footRaised(side, legs({ y: 0.065, z: -BACK / 2 }))] };
-    const down: IPose = { hips: legs({ y: -0.475, z: KNEE }), arms: HANGING };
-    const leaning = (y: number, z: number): IPose => ({ hips: legs({ y, z }), chest: legs({ z: z + 0.3 * Math.sin((leans * Math.PI) / 180) }), arms });
+    const above: IPose = { bears: { [`${other}Sole`]: 1 }, hips: null, arms: HANGING };
+    const apart: IPose = { bears: { [`${other}Sole`]: 0.6, [`${side}ToePads`]: 0.4 }, hips: null, arms: HANGING };
+    const swing: IPose = { ...above, feet: [footRaised(side, legs({ y: 0.065, z: -BACK / 2 }))] };
+    /** Upright thighs under a trunk that leans, so the hips are bent by as much. */
+    const upright = (knees: readonly AutoMovieBodySide[], lean: number): IPose => ({ hips: null, leans: lean, bends: limbsBent({ hip: lean }, knees), arms: [lean, 5] });
+    const down: IPose = upright([side], 0);
     const last: IPose = {
-      ...(on === "one" ? down : on === "both" ? leaning(-0.485, -0.505) : leaning(-0.58, -0.7)),
-      // The arm of the knee that is down is too short for its upright thigh, unless the trunk leans.
-      ...(!braced ? {} : on === "one" ? laid([other], 0) : laid(SIDES, 0.11)),
+      ...(on === "one" ? down : on === "both" ? upright(SIDES, leans) : { hips: null, leans, bends: limbsBent({ knee: FOLDED }), arms }),
+      ...(!braced ? {} : laid(on === "one" ? [other] : SIDES)),
     };
     // The weight goes over the first knee while the other foot leaves the ground.
-    const shifting: IPose = { hips: legs({ x: 0.075 * out, y: -0.485, z: -0.505 }), arms };
+    const shifting: IPose = { ...upright([side], leans), bears: { [`${side}Knee`]: 1 } };
     const { step, lower, settle, hold } = seconds;
     const ends: string = hold === 0 ? "settled" : "kept";
     const knelt = (one: AutoMovieBodySide, from: string, sets: string, toes: string): readonly IContact[] => [
       { ...footing(`${one}ToePads`, legs({ z: -BACK }), { from: toes, to: rises ? "up" : null, sets: null }), hold: KNELT },
-      { a: shifted(ground, legs({ x: 0.1 * outOf(one), z: KNEE })), b: onPart(body, `${one}Knee`), hold: tilted(35), from, to: rises ? ends : null, sets },
+      // It comes down where the shank over its toes lets it.
+      { a: ground, b: onPart(body, `${one}Knee`), hold: { ...tilted(35), x: kept(from), y: ZERO, z: kept(from) }, from, to: rises ? ends : null, sets },
     ];
     return {
       positions: [
         { ...above, name: "load", arrives: LOAD }, { ...swing, name: "out", arrives: step / 2 }, { ...apart, name: "back", arrives: step / 2 }, { ...down, name: "down", arrives: lower },
         ...(on === "one" ? [] : [
           { ...shifting, name: "shifts", arrives: FOLLOWS }, { ...shifting, name: "passes", arrives: FOLLOWS, feet: [footRaised(other, legs({ y: 0.16, z: -BACK / 2 }))] },
-          { ...leaning(-0.485, -0.505), name: "second", arrives: FOLLOWS },
+          { ...upright(SIDES, leans), name: "second", arrives: FOLLOWS },
         ]),
         { ...last, name: "settled", arrives: settle }, ...(hold === 0 ? [] : [{ ...last, name: "kept", arrives: hold }]),
         ...(!rises ? [] : [
@@ -112,21 +113,13 @@ export namespace kneelWays {
   export interface IWho extends standsOn.IStanding {
     /** The level ground under the body as it stands, with `+Y` up and `+Z` ahead of it. */
     readonly ground: IAutoMovieFrameReference;
-  }
 
-  /** How the body is at a moment. */
-  export interface IPosition extends Omit<floorWays.IPosition, "hands"> {
-    /** Shapes of the hands that lie somewhere. */
-    readonly hands?: Readonly<Partial<Record<AutoMovieBodySide, { readonly fingers: IFingers }>>>;
-
-    /** Sites of the body that come to a frame, such as a palm to a thigh. */
-    readonly meets?: readonly (readonly [end: string, target: IAutoMovieFrameReference, hold?: IAutoMovieDirections])[];
+    /** Id of the act, whose moments have the names of the positions. */
+    readonly act: string;
   }
 
   /** A way down, and up again where it is asked for. */
-  export interface IWay extends Pick<floorWays.IWay, "contacts" | "balanced"> {
-    readonly positions: readonly IPosition[];
-  }
+  export type IWay = Pick<floorWays.IWay, "positions" | "contacts" | "balanced">;
 
   /** A crouch. */
   export interface ICrouch {
@@ -167,21 +160,20 @@ export namespace kneelWays {
   }
 }
 
-/** Legs to the hips and ahead to the chest, and whether the heels stay down. */
-const LOWS = {
-  half: { hips: { y: -0.26, z: -0.3 }, chest: { z: -0.065 }, flat: true },
-  seat: { hips: { y: -0.4, z: -0.1 }, chest: { z: 0.075 }, flat: false },
-  deep: { hips: { y: -0.525, z: 0 }, chest: { z: 0.11 }, flat: false },
-} as const;
+/** Degrees of a knee that is folded as far as it goes. */
+const FOLDED: number = 140;
 
+/** Degrees of the knees and of the trunk, and whether the heels stay down. */
+const LOWS = {
+  half: { knee: 75, leans: 45, flat: true }, seat: { knee: 120, leans: 30, flat: false }, deep: { knee: FOLDED, leans: 20, flat: false },
+} as const;
 
 /** Seconds of the first shift of the weight, and of each of the three beats in which the second knee follows. */
 const LOAD: number = 0.3;
 const FOLLOWS: number = 0.2;
 
-/** Legs by which a foot steps back, and where the knees come to the ground. */
+/** Legs by which a foot steps back. */
 const BACK: number = 0.95;
-const KNEE: number = -0.4;
 
 /** What the toe pads of somebody who kneels hold. They roll less than those of a support or a curtsy, `foothold.TUCKED`. */
 const KNELT: IAutoMovieDirections = { ...foothold.TUCKED, turnZ: bounded(10) };

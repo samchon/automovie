@@ -13,7 +13,6 @@ import { ALWAYS } from "./ALWAYS";
 import { AXES } from "./AXES";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
-import { armAt } from "./armAt";
 import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
 import { footRaised } from "./footRaised";
@@ -62,7 +61,7 @@ function stepped(name: string, steps: readonly IStep[]): IStagedCase {
       ...steps.flatMap(([side, x, z], index): readonly setCase.IPosition[] => {
         const [n, from] = [index + 1, placed(side, index)];
         const next: AutoMovieBodySide = steps[index + 1]?.[0] ?? side;
-        const swings = { [side]: { at: armAt(-12, 45) }, [otherOf(side)]: { at: armAt(22, 55) } };
+        const swings: setCase.IPosition["hands"] = { [side]: { arm: [-12, 45] }, [otherOf(side)]: { arm: [22, 55] } };
         return [
           { name: `passes${n}`, arrives: BEAT * 0.55, hips: over(otherOf(side), index), arms: SOFT, feet: [footRaised(side, limbs.legs({ x: ((from.x ?? 0) + x) / 2, y: 0.054, z: ((from.z ?? 0) + z) / 2 }))] },
           // The weight then goes over the foot that stays for the next step.
@@ -124,10 +123,10 @@ function spin(name: string, arched: boolean): IStagedCase {
   });
   const up = { at: { ...limbs.reach(0.207, 1.172, 0.207), fingers: { x: -0.3, y: 1, z: 0 }, palm: AXES.ahead } } as const;
   const round = onSides({ at: { ...limbs.reach(0.207, 0.086, 0.552), fingers: { x: -0.9, y: 0, z: 0.4 }, palm: { x: -0.3, y: 0, z: -0.9 } } });
-  const turning: handCase.IStroke["hands"] = arched ? { right: up, left: { at: armAt(15, 60) } } : round;
+  const turning: handCase.IStroke["hands"] = arched ? { right: up, left: { arm: [15, 60] } } : round;
   return handCase(`exercise-dance-${name}`, {
     back: 0.5,
-    strokes: [{ arrives: 0.3 + BEAT, hands: arched ? turning : onSides({ at: { ...limbs.reach(0.948, 0.207, 0.431), fingers: { x: 0.9, y: 0, z: 0.4 }, palm: AXES.ahead } }) }, { arrives: BEAT / 2, lasts: BEAT * 1.5, hands: turning }, { arrives: BEAT, hands: onSides({ at: armAt(10, 40, 0.517) }) }],
+    strokes: [{ arrives: 0.3 + BEAT, hands: arched ? turning : onSides({ at: { ...limbs.reach(0.948, 0.207, 0.431), fingers: { x: 0.9, y: 0, z: 0.4 }, palm: AXES.ahead } }) }, { arrives: BEAT / 2, lasts: BEAT * 1.5, hands: turning }, { arrives: BEAT, hands: onSides({ arm: [10, 40, 11] }) }],
     stands: () => [AutoMovieMotionPassage.course({
       id: "set", location: here(), from: STAGE_START, balanced: [{ bodies: ["a"], from: "begin", to: "loads" }, { bodies: ["a"], from: "beat4", to: null }],
       beats: [

@@ -1,8 +1,5 @@
 import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
-import { onPart } from "../../../internal/statement/onPart";
-import { ORIGIN } from "../../../internal/statement/ORIGIN";
-import { SPREADS } from "../../../internal/whole-body/SPREADS";
 import { beat } from "../../../internal/whole-body/beat";
 import { beatsOf } from "../../../internal/whole-body/beatsOf";
 import { kneelWays } from "../../../internal/whole-body/kneelWays";
@@ -57,12 +54,10 @@ export namespace AutoMovieMotionKneel {
 
   function goes({ body, ground, ...start }: IWho, write: (ways: ReturnType<typeof kneelWays>) => kneelWays.IWay): IAutoMovieStagingGroup {
     const stood: IAutoMovieInstantReference = start.from;
-    const { positions, contacts, balanced } = write(kneelWays({ body, stood, ground: ground ?? underFeet(body, stood) }));
+    const { positions, contacts, balanced } = write(kneelWays({ body, stood, ground: ground ?? underFeet(body, stood), act: start.id }));
     return AutoMovieMotionPassage.course({
       ...start, contacts, balanced,
-      beats: [beat("still", 0.3), ...beatsOf({ body, stood }, positions.map(({ meets = [], feet = [], ...position }) => ({
-        ...position, feet: [...feet, ...meets.map(([end, target]) => ({ frame: onPart(body, end), in: target, place: ORIGIN, spread: SPREADS.laid }))],
-      })))],
+      beats: [beat("still", 0.3), ...beatsOf({ body, stood }, positions)],
     });
   }
 }

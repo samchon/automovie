@@ -19,7 +19,6 @@ import { AXES } from "./AXES";
 import { bodySeen as seen } from "./bodySeen";
 import { handAt } from "./handAt";
 import type { IStagedCase } from "./IStagedCase";
-import { armAt } from "./armAt";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import { handCase } from "./handCase";
@@ -50,7 +49,7 @@ function squat(): IStagedCase {
   const hips = (y: number, z: number) => ({ root: setCase.hipsAt(limbs.metres({ y, z })), bends: [] });
   const passes: readonly number[] = [0, 1];
   const [first, ...others] = passes.flatMap((): readonly handCase.IStroke[] => [
-    { arrives: reach, lasts: hold, hands: onSides({ fingers: FINGERS.flat, at: armAt(90 + lean, 0) }) }, { arrives: back, hands: onSides({ at: armAt(0, 5) }) },
+    { arrives: reach, lasts: hold, hands: onSides({ fingers: FINGERS.flat, arm: [90 + lean, 0] }) }, { arrives: back, hands: onSides({ arm: [0, 5] }) },
   ]);
   return handCase("drill-squat", {
     back: null, strokes: [first!, ...others],

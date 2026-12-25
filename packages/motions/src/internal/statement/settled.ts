@@ -7,12 +7,11 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieMotionPlacing } from "../../primitives/act/IAutoMovieMotionPlacing";
-import { OPEN_TURNS } from "./OPEN_TURNS";
 import { stated } from "./stated";
 import { windowOf } from "./windowOf";
 
 /**
- * The wish for the place and the facing of a frame at a moment or over a time, open where none
+ * The wish for the place and the attitude of a frame at a moment or over a time, open where none
  * is stated.
  *
  * @param from When the frame sets out for it. Absent, another wish for the same joints or the
@@ -21,7 +20,7 @@ import { windowOf } from "./windowOf";
 export function settled(
   id: string,
   when: IAutoMovieInstantReference | IAutoMovieStagingInterval,
-  { frame, in: carrier, place, facing, spread }: IAutoMovieMotionPlacing,
+  { frame, in: carrier, place, facing, leans, tips, spread }: IAutoMovieMotionPlacing,
   from?: IAutoMovieInstantReference,
 ): Omit<IAutoMovieStagingGoal, "location"> {
   const wanted = (
@@ -43,8 +42,9 @@ export function settled(
         x: wanted(place?.x),
         y: wanted(place?.y),
         z: wanted(place?.z),
-        ...OPEN_TURNS,
+        turnX: wanted(leans),
         turnY: wanted(facing),
+        turnZ: wanted(tips),
       },
     },
   });

@@ -17,7 +17,6 @@ import { BEGIN } from "./BEGIN";
 import { bodySeen as seen } from "./bodySeen";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
-import { armAt } from "./armAt";
 import type { fingerBends } from "./fingerBends";
 import type { handAt } from "./handAt";
 import { limbs } from "./limbs";
@@ -64,7 +63,7 @@ function quiet(): readonly IStagedCase[] {
   const low: handAt.IPlace = { ...limbs.reach(0.397, -0.328, 0.362), fingers: { x: 0.2, y: 0.1, z: 1 }, palm: AXES.down };
   return [
     walkCase("tiptoe", {
-      step: 0.46, seconds: 0.57, balls: true, lowers: 0.002, ...swings([5, 12, 3], { out: 0.414 }), wears: { ...FACES.alert, "neck.flexion": 4 }, also: heelsUp(),
+      step: 0.46, seconds: 0.57, balls: true, lowers: 0.002, ...swings([5, 12, 3], { aside: 4 }), wears: { ...FACES.alert, "neck.flexion": 4 }, also: heelsUp(),
     }),
     walkCase("stroll", {
       ...stroll, ...swings([12, 15, 5]), wears: { ...FACES.content, "chest.flexion": -2 },
@@ -108,7 +107,7 @@ function brisk(): readonly IStagedCase[] {
     walkCase("hurry", { step: 0.8, seconds: 0.47, ...swings([18, 55, 10]), wears: { ...FACES.strained, "spine.flexion": 5, "neck.flexion": 4 } }),
     walkCase("power-walk", { step: 0.83, seconds: 0.48, ...swings([25, 85, 10]), wears: { ...FACES.determined, "spine.flexion": 7 } }),
     // The chest out and the arms clear of the ribs.
-    walkCase("swagger", { step: 0.81, seconds: 0.54, wide: 0.02, ...swings([20, 10, 5], { out: 0.466 }), wears: { ...FACES.smirk, "chest.flexion": -6, "head.flexion": -5 } }),
+    walkCase("swagger", { step: 0.81, seconds: 0.54, wide: 0.02, ...swings([20, 10, 5], { aside: 7 }), wears: { ...FACES.smirk, "chest.flexion": -6, "head.flexion": -5 } }),
     walkCase("angry-march", { step: 0.78, seconds: 0.45, ...swings([20, 40, 12], { fingers: FINGERS.fist }), wears: { ...FACES.scowling, "spine.flexion": 8, "neck.flexion": 6 } }),
     // Erect, with straight arms and a still trunk.
     walkCase("parade-march", { step: 0.75, seconds: 0.5, ...swings([38, 4, 0], { fingers: FINGERS.flat }), trunk: null, wears: { ...FACES.stern, "chest.flexion": -3, "neck.flexion": -2 } }),
@@ -162,7 +161,7 @@ function unsteady(): readonly IStagedCase[] {
   return [
     // The arms are out for balance, and the trunk sways.
     walkCase("intoxicated", {
-      ...drunk, wide: 0.05, strays: [[0.08, 0.04], [0.14, -0.06], [0.05, 0.05], [-0.08, -0.04], [-0.13, 0.05], [-0.04, -0.03]], ...swings([9, 22, 4], { out: 0.569 }),
+      ...drunk, wide: 0.05, strays: [[0.08, 0.04], [0.14, -0.06], [0.05, 0.05], [-0.08, -0.04], [-0.13, 0.05], [-0.04, -0.03]], ...swings([9, 22, 4], { aside: 13 }),
       wears: { ...FACES.bleary, "neck.flexion": 6, "head.flexion": 4 },
       also: [playRows("sways", begins, [
         [0, { "spine.abduction": 0, "head.abduction": 0 }],
@@ -176,9 +175,9 @@ function unsteady(): readonly IStagedCase[] {
   ];
 }
 
-/** Arms that swing from a shoulder by so many degrees each way, about an elbow that is bent more ahead and less behind, and the trunk that turns with them. */
-function swings([shoulder, elbow, more]: readonly [shoulder: number, elbow: number, more: number], { fingers = FINGERS.eased, out }: { readonly fingers?: fingerBends.IFingers; readonly out?: number } = {}): Required<Pick<walkCase.IStyle, "hands" | "trunk">> {
-  return { hands: (ahead) => ({ fingers, at: armAt(ahead ? shoulder : -shoulder, ahead ? elbow + more : elbow - more, out) }), trunk: AutoMovieMotionWalk.TRUNK };
+/** Arms that swing from a shoulder by so many degrees each way, and hang some degrees out to their own sides where that is stated, about an elbow that is bent more ahead and less behind, and the trunk that turns with them. */
+function swings([shoulder, elbow, more]: readonly [shoulder: number, elbow: number, more: number], { fingers = FINGERS.eased, aside }: { readonly fingers?: fingerBends.IFingers; readonly aside?: number } = {}): Required<Pick<walkCase.IStyle, "hands" | "trunk">> {
+  return { hands: (ahead) => ({ fingers, arm: [ahead ? shoulder : -shoulder, ahead ? elbow + more : elbow - more, aside] }), trunk: AutoMovieMotionWalk.TRUNK };
 }
 
 /** The head turns to the left and to the right, a half of it in the neck, and looks ahead again. */

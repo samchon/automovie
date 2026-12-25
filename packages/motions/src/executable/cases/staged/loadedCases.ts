@@ -115,7 +115,7 @@ function turkishGetUp(side: AutoMovieBodySide): IStagedCase {
   });
   const beside: handAt.IPlace = { ...limbs.reach(0.776, -0.517, 0), fingers: { x: 0.6, y: -0.8, z: 0 }, palm: AXES.ahead };
   const hangs: handAt.IPlace = { ...limbs.reach(0.448, -0.621, 0.034), fingers: { x: 0.1, y: -1, z: 0 }, palm: handAt.INWARD };
-  const lies: setCase.IPose = { hips: floorWay.lying().hips, chest: floorWay.lying().chest, ...under(0.2, 0.14, -1.01, beside), feet: [floorWay.chestUp(limbs.leg(0.129))] };
+  const lies: setCase.IPose = { ...floorWay.lying(), ...under(0.2, 0.14, -1.01, beside) };
   const propped: setCase.IPose = { hips: limbs.legs({ y: -0.86, z: -0.538 }), chest: limbs.legs({ x: -0.075 * o, z: -0.753 }), ...under(0.1, 0.55, -0.78), feet: [floorWay.chestUp(limbs.leg(0.43))] };
   const bridged: setCase.IPose = { hips: limbs.legs({ x: -0.054 * o, y: -0.516, z: -0.452 }), chest: limbs.legs({ x: -0.172 * o, z: -0.667 }), ...under(-0.02, 0.86, -0.7), feet: [floorWay.chestUp(limbs.leg(0.71))] };
   const knelt: setCase.IPose = { hips: limbs.legs({ x: -0.086 * o, y: -0.495, z: -0.452 }), chest: limbs.legs({ x: -0.237 * o, z: -0.591 }), ...under(-0.06, 0.92, -0.6), feet: [floorWay.chestUp(limbs.leg(0.774))] };
