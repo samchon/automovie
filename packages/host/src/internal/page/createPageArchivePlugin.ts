@@ -82,6 +82,10 @@ export function createPageArchivePlugin(
   const bundleCache: Map<string, string> | undefined =
     options?.bundleCache ??
     (options?.reuseBundles === true ? new Map<string, string>() : undefined);
+  const resolvedBundleCache: Map<string, string> = new Map();
+  let resolvedBundleSdk: string | undefined;
+  const stagesDirectory: string =
+    readProductionLayout(resolvedRoot).cache("archive-stages");
   const shutdown: AbortController = new AbortController();
   const signal: AbortSignal = shutdown.signal;
   const stderr: ((chunk: string) => void) | undefined = options?.stderr;
@@ -98,7 +102,7 @@ export function createPageArchivePlugin(
         entry: request.entry,
         spec: request.spec,
         output: request.output,
-        stages: readProductionLayout(resolvedRoot).cache("archive-stages"),
+        stages: stagesDirectory,
         esbuild: resolved.esbuild,
         timeoutMs,
         signal,
@@ -191,6 +195,7 @@ export function createPageArchivePlugin(
     await trimming;
     await holds.release();
     if (options?.bundleCache === undefined) bundleCache?.clear();
+    resolvedBundleCache.clear();
   }
 
   async function serve(
@@ -355,11 +360,16 @@ export function createPageArchivePlugin(
       )
         return refuse(res, 400, "Expected a resolved preparation with its identity.");
       const session: AutoMovieCompiler = compiler ??= new AutoMovieCompiler();
+      const currentSdk: string = await sdkIdentity();
+      if (resolvedBundleSdk !== currentSdk) {
+        resolvedBundleCache.clear();
+        resolvedBundleSdk = currentSdk;
+      }
       const result: Awaited<ReturnType<AutoMovieCompiler["runJob"]>> =
         await session.runJob({
           name: producer,
           identity: input,
-          sdkIdentity: await sdkIdentity(),
+          sdkIdentity: currentSdk,
           maximumBytes: PAGE_ARCHIVE_BYTES,
           replace: record.replace === true,
           storage,
@@ -373,6 +383,10 @@ export function createPageArchivePlugin(
               cancellation,
               timeoutMs,
               stderr,
+              {
+                stages: stagesDirectory,
+                bundleCache: bundleCache ?? resolvedBundleCache,
+              },
             ),
         });
       signal.throwIfAborted();
