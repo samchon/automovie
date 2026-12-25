@@ -1,10 +1,11 @@
 import type { IAutoMovieLightBase } from "./IAutoMovieLightBase";
+import type { IAutoMovieLightPattern } from "./IAutoMovieLightPattern";
 
 /**
  * Aimed punctual source with finite-position falloff and a declared emission
  * cone.
  */
-export interface IAutoMovieSpotLight extends IAutoMovieLightBase {
+export interface IAutoMovieSpotLight extends IAutoMovieLightBase, IAutoMovieLightPattern {
   /** Discriminator. */
   type: "spot";
 

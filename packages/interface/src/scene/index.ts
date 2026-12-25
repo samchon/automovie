@@ -1,12 +1,16 @@
 export type * from "./IAutoMovieAreaLight";
 export type * from "./IAutoMovieCamera";
 export type * from "./IAutoMovieCameraDepthPrecisionConstraint";
+export type * from "./IAutoMovieCameraProjection";
 export type * from "./IAutoMovieDirectionalLight";
 export type * from "./IAutoMovieFog";
 export type * from "./IAutoMovieLight";
 export type * from "./IAutoMovieLightBase";
 export type * from "./IAutoMovieLightChannelBounds";
+export type * from "./IAutoMovieLightDistribution";
 export type * from "./IAutoMovieLightOverride";
+export type * from "./IAutoMovieLightPattern";
+export type * from "./IAutoMovieLightPicture";
 export type * from "./IAutoMovieLightShadow";
 export type * from "./IAutoMovieMedium";
 export type * from "./IAutoMoviePointLight";

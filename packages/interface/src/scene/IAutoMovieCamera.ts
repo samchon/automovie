@@ -1,8 +1,10 @@
 import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
+import type { IAutoMovieCameraProjection } from "./IAutoMovieCameraProjection";
 import type { IAutoMovieCameraDepthPrecisionConstraint } from "./IAutoMovieCameraDepthPrecisionConstraint";
 
 /**
- * A perspective camera: the viewpoint a frame is rendered from.
+ * The viewpoint a frame is rendered from, a perspective one unless
+ * `projection` states another.
  *
  * The camera is what turns a posed scene into the image/video output that
  * motivates automovie as a diffusion alternative: place the rig, place the
@@ -37,6 +39,12 @@ export interface IAutoMovieCamera {
    * @exclusiveMaximum 180
    */
   fovY: number;
+
+  /**
+   * The projection. Absent, it is a perspective by `fovY` without a shift.
+   * It holds for the whole shot.
+   */
+  projection?: IAutoMovieCameraProjection;
 
   /** Near clip plane distance, meters. */
   near: number;
