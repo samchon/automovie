@@ -466,4 +466,99 @@ describe("V8 profile Ranks #1, #2, #3 bounded-support optimization guards", (): 
       spy.mockRestore();
     }
   });
+
+  test("Soundness: +2001 N at x=+1 and -2000 N at x=-1 (feasible at x=4001 outside +-OPEN box) never falsely reports empty/-Infinity, while genuinely infeasible systems certify empty", (): void => {
+    const gravity = { x: 0, y: -9.81, z: 0 };
+    const pushContact: AutoMovieKinematicsMassSupport.IContact = {
+      relation: 0,
+      corners: [{ x: 1, y: 0, z: 0 }],
+      habit: null,
+      normal: { x: 0, y: 1, z: 0 },
+      friction: 0,
+      most: null,
+      pull: 0,
+      share: null,
+      force: 2001,
+    };
+    const pullContact: AutoMovieKinematicsMassSupport.IContact = {
+      relation: 1,
+      corners: [{ x: -1, y: 0, z: 0 }],
+      habit: null,
+      normal: { x: 0, y: 1, z: 0 },
+      friction: 0,
+      most: null,
+      pull: 2500,
+      share: null,
+      force: -2000,
+    };
+    const question: IBearingQuestion = {
+      contacts: [pushContact, pullContact],
+      force: { x: 0, y: 1, z: 0 },
+      twist: 0,
+      height: 0,
+      near: 1e-6,
+    };
+    const load = {
+      force: { x: 0, y: 1, z: 0 },
+      moment: { x: 0, y: 0, z: 0 },
+    };
+
+    const solver = prepareBoundedSupportSolver();
+
+    // 1. Unboxed projection certifies reserve = 0 at the exact feasible point (4001, 0) outside +-1000.
+    const atFeasible = solver.project(question, { x: 4001, z: 0 });
+    assert.equal(atFeasible.type, "certified");
+    assert.equal(atFeasible.reserve, 0);
+
+    // 2. Unboxed projection certifies exact finite distance -4001 from origin (never -Infinity).
+    const atOrigin = solver.project(question, { x: 0, z: 0 });
+    assert.equal(atOrigin.type, "certified");
+    assert.ok(
+      Math.abs(atOrigin.reserve + 4001) <= 1e-4,
+      `expected reserve -4001, got ${atOrigin.reserve}`,
+    );
+
+    // 3. prepareBearingReader with exact=false returns 0 at (4001, 0) and -4001 at origin.
+    const reader = prepareBearingReader([pushContact, pullContact], gravity, 1e-3, solver);
+    const readFeasible = reader.read(load, { x: 4001, y: 1, z: 0 }, false);
+    assert.equal(readFeasible.success, true);
+    assert.equal(readFeasible.value, 0);
+    const readOrigin = reader.read(load, { x: 0, y: 1, z: 0 }, false);
+    assert.equal(readOrigin.success, true);
+    assert.ok(
+      Math.abs(readOrigin.value + 4001) <= 1e-4,
+      `expected reader reserve -4001, got ${readOrigin.value}`,
+    );
+
+    // 4. measureBoundedSupport recenters outside +-OPEN box and finds bears: true at (4001, 0).
+    const region = measureBoundedSupport(question, 1e-3, true);
+    assert.ok(region !== undefined && region.bears === true);
+    assert.ok(region.corners.length >= 1);
+    assert.ok(
+      Math.abs(region.corners[0]!.x - 4001) <= 1e-3 &&
+        Math.abs(region.corners[0]!.z) <= 1e-3,
+      `expected corner near (4001, 0), got (${region.corners[0]!.x}, ${region.corners[0]!.z})`,
+    );
+
+    // 5. Genuinely infeasible contacts (sum 2001 - 1999 = 2 N !== 1 N) still certify empty / -Infinity.
+    const infeasiblePull: AutoMovieKinematicsMassSupport.IContact = {
+      ...pullContact,
+      force: -1999,
+    };
+    const infeasibleQuestion: IBearingQuestion = {
+      ...question,
+      contacts: [pushContact, infeasiblePull],
+    };
+    const projEmpty = solver.project(infeasibleQuestion, { x: 0, z: 0 });
+    assert.equal(projEmpty.type, "empty");
+    const readerEmpty = prepareBearingReader([pushContact, infeasiblePull], gravity, 1e-3, solver).read(
+      load,
+      { x: 0, y: 1, z: 0 },
+      false,
+    );
+    assert.equal(readerEmpty.success, true);
+    assert.equal(readerEmpty.value, -Infinity);
+    const outlineEmpty = measureBoundedSupport(infeasibleQuestion, 1e-3, false);
+    assert.ok(outlineEmpty !== undefined && outlineEmpty.bears === false);
+  });
 });

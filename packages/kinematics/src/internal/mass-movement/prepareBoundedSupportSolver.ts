@@ -77,16 +77,18 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
     const targetX: number = (line.x - about.x) / length;
     const targetZ: number = (line.z - about.z) / length;
     if (
-      !(Math.abs(targetX) < 0.5 * OPEN) ||
-      !(Math.abs(targetZ) < 0.5 * OPEN)
+      !(Math.abs(targetX) < MAX_TARGET) ||
+      !(Math.abs(targetZ) < MAX_TARGET)
     )
       return { type: "fallback" };
-    const farthest: number = OPEN * length;
+    // Solve unboxed (farthest = Infinity): the squared-distance objective is strictly convex
+    // and coercive in `(x, z)`, so infeasibility certifies global emptiness over all of R^2
+    // without artificial box cutoffs.
     const system: IBoundedSystem | null = buildBoundedSystem(
       question,
       about,
       length,
-      farthest,
+      Infinity,
     );
     if (system === null) return { type: "fallback" };
     const ready: IReadyMassSlot = syncSlot(projectionSlot, system, 1);
@@ -109,10 +111,7 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
     const raw: readonly number[] = result.value.x;
     const px: number = raw[0]! * length;
     const pz: number = raw[1]! * length;
-    if (
-      !(Math.abs(px) < (1 - BOX_MARGIN) * farthest) ||
-      !(Math.abs(pz) < (1 - BOX_MARGIN) * farthest)
-    )
+    if (!(Math.abs(px) < Infinity) || !(Math.abs(pz) < Infinity))
       return { type: "fallback" };
     if (!verifyPrimalFeasible(ready.csc.matrix, raw, system.lower, system.upper))
       return { type: "fallback" };
@@ -120,9 +119,13 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
     const dz: number = pz - (line.z - about.z);
     const dist: number = AutoMovieGeometryMath.hypot(dx, dz);
     if (!(dist < Infinity)) return { type: "fallback" };
-    const zeroBound: number = Math.max(near, 1e-8 * length);
+    const scale: number = Math.max(
+      length,
+      AutoMovieGeometryMath.hypot(line.x - about.x, line.z - about.z),
+    );
+    const zeroBound: number = Math.max(near, 1e-8 * scale);
     if (dist <= zeroBound) return { type: "certified", reserve: 0 };
-    const clearOutside: number = Math.max(near, 1e-5 * length);
+    const clearOutside: number = Math.max(near, 1e-5 * scale);
     if (dist > clearOutside) return { type: "certified", reserve: -dist };
     return { type: "fallback" };
   }
@@ -200,11 +203,8 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
   return Object.assign(testFeasible, { project, search });
 }
 
-/** Distance beyond which the region counts as open, matching `measureBoundedSupport`. */
-const OPEN: number = 1e3;
-
-/** Margin inside the artificial `OPEN` box above which projection falls back to exact outlining. */
-const BOX_MARGIN: number = 1e-5;
+/** Extreme target-coordinate ratio above which projection falls back to exact outlining. */
+const MAX_TARGET: number = 1e8;
 
 /** Share of the whole force below which a contact counts as unloaded, as the program rounds. */
 const LOADED: number = 1e-6;

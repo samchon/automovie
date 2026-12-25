@@ -9,6 +9,7 @@ import type { IBoundedSupportSolver } from "./IBoundedSupportSolver";
 import type { ILoadPlace } from "./ILoadPlace";
 import type { ILoadRegion } from "./ILoadRegion";
 import { boundLoadPlaces } from "./boundLoadPlaces";
+import { findBoundedFeasiblePlace } from "./findBoundedFeasiblePlace";
 import { searchBoundedLoad } from "./searchBoundedLoad";
 
 /**
@@ -31,75 +32,110 @@ export function measureBoundedSupport(
   const corners: readonly Vector[] = contacts.flatMap(
     (contact) => contact.corners,
   );
-  const about: Vector = { ...V.mean(corners), y: height };
-  const length: number = Math.max(...corners.map((corner) => V.distance(corner, about))) ||
-    1;
-  const search = prepareSearch(
-    question,
-    about,
-    length,
-    OPEN * length,
-    witnesses,
-  );
-  // Exact-direction lookup preserving `Object.is` semantics including signed zero (-0 vs +0).
-  const searched: Map<string, ReturnType<typeof search>> = new Map();
-  const reach = (x: number, z: number): ReturnType<typeof search> => {
-    const key: string = `${Object.is(x, -0) ? "-0" : String(x)},${Object.is(z, -0) ? "-0" : String(z)}`;
-    const prior: ReturnType<typeof search> | undefined = searched.get(key);
-    if (prior !== undefined) return prior;
-    const found = search(x, z);
-    searched.set(key, found);
-    return found;
-  };
+  const initialAbout: Vector = { ...V.mean(corners), y: height };
+  const initialLength: number =
+    Math.max(...corners.map((corner) => V.distance(corner, initialAbout))) || 1;
 
-  const places: ILoadPlace[] = [];
-  let ways: readonly (readonly [x: number, z: number, most: number])[] = [
-    [1, 0, -Infinity],
-    [0, 1, -Infinity],
-    [-1, 0, -Infinity],
-    [0, -1, -Infinity],
-  ];
-  let region: ILoadRegion = { bears: false, sides: [], corners: [] };
-  for (let round: number = 0; round < MAX_ROUNDS; ++round) {
-    const known: number = places.length;
-    for (const [x, z, most] of ways) {
-      const { type, place } = reach(x, z);
-      if (type === "none") return { bears: false, sides: [], corners: [] };
-      if (type === "stalled") return undefined;
-      if (
-        most === -Infinity ||
-        x * place.x + z * place.z - most > Math.max(tolerance, near, ROUNDING * Math.abs(most))
-      ) {
-        let duplicate: boolean = false;
-        for (let i: number = 0; i < places.length; ++i) {
-          const other: ILoadPlace = places[i]!;
-          if (AutoMovieGeometryMath.hypot(other.x - place.x, other.z - place.z) <= near) {
-            duplicate = true;
-            break;
-          }
-        }
-        if (!duplicate || places.length === 0) places.push(place);
-      }
-    }
-    region = boundLoadPlaces(places, near);
-    if (places.length > known) {
-      ways = region.sides.map(({ x, z, most }) => [x, z, most]);
-      continue;
-    }
-    const shift = <Place extends { readonly x: number; readonly z: number }>(
-      place: Place,
-    ): Place => ({
-      ...place,
-      x: place.x + about.x,
-      z: place.z + about.z,
-    });
-    return {
-      bears: true, corners: region.corners.map(shift),
-      sides: region.sides.filter(({ most }) => most < (1 - ROUNDING) * OPEN * length)
-        .map(({ x, z, most }) => ({ x, z, most: most + x * about.x + z * about.z })),
+  const outlineFrom = (
+    about: Vector,
+    length: number,
+    allowRecenter: boolean,
+  ): ILoadRegion | undefined => {
+    const search = prepareSearch(
+      question,
+      about,
+      length,
+      OPEN * length,
+      witnesses,
+    );
+    // Exact-direction lookup preserving `Object.is` semantics including signed zero (-0 vs +0).
+    const searched: Map<string, ReturnType<typeof search>> = new Map();
+    const reach = (x: number, z: number): ReturnType<typeof search> => {
+      const key: string = `${Object.is(x, -0) ? "-0" : String(x)},${Object.is(z, -0) ? "-0" : String(z)}`;
+      const prior: ReturnType<typeof search> | undefined = searched.get(key);
+      if (prior !== undefined) return prior;
+      const found = search(x, z);
+      searched.set(key, found);
+      return found;
     };
-  }
-  return undefined;
+
+    const places: ILoadPlace[] = [];
+    let ways: readonly (readonly [x: number, z: number, most: number])[] = [
+      [1, 0, -Infinity],
+      [0, 1, -Infinity],
+      [-1, 0, -Infinity],
+      [0, -1, -Infinity],
+    ];
+    let region: ILoadRegion = { bears: false, sides: [], corners: [] };
+    for (let round: number = 0; round < MAX_ROUNDS; ++round) {
+      const known: number = places.length;
+      for (const [x, z, most] of ways) {
+        const { type, place } = reach(x, z);
+        if (type === "none") {
+          if (!allowRecenter) return undefined;
+          // Verify global emptiness without artificial `±OPEN` bounds before reporting `bears: false`.
+          const unboxed = findBoundedFeasiblePlace(question, about, length);
+          if (unboxed.type === "empty")
+            return { bears: false, sides: [], corners: [] };
+          if (unboxed.type === "stalled") return undefined;
+          const recentered: Vector = {
+            x: about.x + unboxed.x,
+            y: height,
+            z: about.z + unboxed.z,
+          };
+          const recenteredLength: number =
+            Math.max(
+              ...corners.map((corner) => V.distance(corner, recentered)),
+            ) || 1;
+          return outlineFrom(recentered, recenteredLength, false);
+        }
+        if (type === "stalled") return undefined;
+        if (
+          most === -Infinity ||
+          x * place.x + z * place.z - most >
+            Math.max(tolerance, near, ROUNDING * Math.abs(most))
+        ) {
+          let duplicate: boolean = false;
+          for (let i: number = 0; i < places.length; ++i) {
+            const other: ILoadPlace = places[i]!;
+            if (
+              AutoMovieGeometryMath.hypot(other.x - place.x, other.z - place.z) <=
+              near
+            ) {
+              duplicate = true;
+              break;
+            }
+          }
+          if (!duplicate || places.length === 0) places.push(place);
+        }
+      }
+      region = boundLoadPlaces(places, near);
+      if (places.length > known) {
+        ways = region.sides.map(({ x, z, most }) => [x, z, most]);
+        continue;
+      }
+      const shift = <Place extends { readonly x: number; readonly z: number }>(
+        place: Place,
+      ): Place => ({
+        ...place,
+        x: place.x + about.x,
+        z: place.z + about.z,
+      });
+      return {
+        bears: true,
+        corners: region.corners.map(shift),
+        sides: region.sides
+          .filter(({ most }) => most < (1 - ROUNDING) * OPEN * length)
+          .map(({ x, z, most }) => ({
+            x,
+            z,
+            most: most + x * about.x + z * about.z,
+          })),
+      };
+    }
+    return undefined;
+  };
+  return outlineFrom(initialAbout, initialLength, true);
 }
 
 /**

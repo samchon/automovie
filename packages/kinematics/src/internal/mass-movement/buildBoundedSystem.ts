@@ -8,8 +8,9 @@ import { isScalarNormalContact } from "./isScalarNormalContact";
 import { stateContactRows } from "./stateContactRows";
 
 /**
- * Assemble the scaled bounded-contact linear system for feasibility (`farthest === null`)
- * or free-place projection / directional search (`farthest !== null`).
+ * Assemble the scaled bounded-contact linear system for feasibility (`farthest === null`),
+ * unboxed free-place projection (`farthest === Infinity`), or boxed directional search
+ * (`farthest` finite).
  *
  * Contacts that satisfy `isScalarNormalContact` allocate one signed normal magnitude unknown
  * per corner (`f = fn * normal`) instead of three Cartesian force unknowns and two tangent
@@ -28,7 +29,7 @@ export function buildBoundedSystem(
   const withPlace: boolean = farthest !== null;
   const units: number[] = withPlace ? [length, length] : [];
   const rows: IMassRow[] =
-    farthest !== null
+    farthest !== null && farthest < Infinity
       ? [
           { on: [[0, 1]], lower: -farthest, upper: farthest, unit: length },
           { on: [[1, 1]], lower: -farthest, upper: farthest, unit: length },
