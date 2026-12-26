@@ -87,6 +87,8 @@ export function bindModel(
   type Indices = NonNullable<IModelInput["indices"]>;
   let unresolved: boolean = false;
   let unweighed: boolean = false;
+  /** The value of each record in this declaration, by the table that read it. */
+  const evaluated: Map<object, Map<IModelField, unknown>> = new Map();
   const partIndices: number[] = [];
   const indices: { -readonly [Key in keyof Indices]: Indices[Key] } = {};
   const origin = member.field("origin")?.value;
@@ -306,6 +308,26 @@ export function bindModel(
     }
   }
 
+  /**
+   * What a field of a record holds. A value that stands at several places is evaluated once
+   * for each table that reads it, unless it tells a finding, which belongs to every place.
+   * An element of a list is always its own, since later findings are placed by the element.
+   */
+  function held(node: unknown, reference: IModelField.Reference, path: Path): unknown {
+    if (node === null || typeof node !== "object") return visit(node, reference, path);
+    const field: IModelField = readModelField(reference);
+    const known: unknown = evaluated.get(node)?.get(field);
+    if (known !== undefined) return known;
+    const errors: number = issues.errors.length;
+    const warnings: number = issues.warnings.length;
+    const value: unknown = visit(node, field, path);
+    if (issues.errors.length === errors && issues.warnings.length === warnings) {
+      const tables: Map<IModelField, unknown> = evaluated.get(node) ?? new Map();
+      evaluated.set(node, tables.set(field, value));
+    }
+    return value;
+  }
+
   function evaluate(node: unknown, field: IModelField, path: Path): unknown {
     if (typeof node === "number" && !Number.isFinite(node))
       issues.fail("model.bind", "range", path, "Expected a finite scalar.");
@@ -348,7 +370,7 @@ export function bindModel(
       return Object.fromEntries(
         Object.entries(node).map(([name, value]) => [
           name,
-          visit(value, each, [...path, name]),
+          held(value, each, [...path, name]),
         ]),
       );
     }
@@ -358,7 +380,7 @@ export function bindModel(
     return Object.fromEntries(Object.entries(node).flatMap(([name, value]) => {
       const at: Path = [...path, name];
       if (Object.hasOwn(fields, name))
-        return [[name, visit(value, fields[name]!, at)] as const];
+        return [[name, held(value, fields[name]!, at)] as const];
       if (value === undefined) return [[name, value] as const];
       issues.tell("model.bind", "unsupported", at, `The declaration has no field ${name}.`, name);
       return [];
