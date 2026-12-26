@@ -1,5 +1,5 @@
 import { AutoMovieArchetypePaper, AutoMovieArchetypePen } from "@automovie/archetypes";
-import { AutoMovieMotionAttention, AutoMovieMotionHandling, AutoMovieMotionHeldTool } from "@automovie/motions";
+import { AutoMovieMotionAttention, AutoMovieMotionHandling, AutoMovieMotionHeldTool, AutoMovieMotionReach } from "@automovie/motions";
 import { grasp } from "../../catalog/grasp";
 import { FREE, type ISceneRecipe, frame, mark, place } from "../../catalog/stage";
 import { chair, desk, sit } from "./furniture";
@@ -9,9 +9,12 @@ import { actor, body, offset, open } from "./performer";
 export function recipe(seed: number): ISceneRecipe {
   const paper = frame("note", "face");
   const nib = frame("pen", "face");
+  const tip = against(nib);
+  const first = { x: 0.061, z: 0.022, when: 0.72 };
   const station = offset(frame("desk", "stack"), 0.24, 0, -0.02);
   const radius = AutoMovieArchetypePen.REFERENCE.thickness / 2;
   const tilt = { type: "bounded", least: -40, most: 40 } as const;
+  const hold = { turnX: tilt, turnY: open, turnZ: tilt };
   return {
     actors: [actor],
     props: [
@@ -40,10 +43,12 @@ export function recipe(seed: number): ISceneRecipe {
         support: null, closes: grasp(body, "pen"), arrives: 0.87, loads: 0.26, holds: null,
         carry: null, stays: 0, stance: FREE,
       }),
+      AutoMovieMotionReach.bring({
+        id: "position", from: mark("take/lifts"), end: tip, stance: FREE,
+        target: offset(paper, first.x, 0, first.z), hold, arrives: mark("write/vertex0"),
+      }),
       AutoMovieMotionHeldTool.write({
-        id: "write", from: mark("take/lifts"), stance: FREE, tip: against(nib), surface: paper,
-        hold: { turnX: tilt, turnY: open, turnZ: tilt },
-        first: { x: 0.061, z: 0.022, when: 0.72 },
+        id: "write", from: mark("take/lifts"), stance: FREE, tip, surface: paper, hold, first,
         further: [
           { x: 0.046, z: 0.002, when: 0.2, corner: true },
           { x: 0.028, z: 0.036, when: 0.23 },
