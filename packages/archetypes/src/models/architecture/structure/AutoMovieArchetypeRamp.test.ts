@@ -66,8 +66,8 @@ test("lays the slope contact mid-incline, its normal square to the rise over the
   const slope = site(ramp, "slope");
   near(slope.frame.translation, { x: 0, y: 0.3, z: RUN / 2 });
   const length: number = Math.hypot(RUN, 0.6);
-  assert.ok(Math.abs((ramp.dimensions.run ?? NaN) - RUN) <= 1e-12);
-  assert.ok(Math.abs((ramp.dimensions.length ?? NaN) - length) <= 1e-12);
+  assert.ok(Math.abs(ramp.dimensions.run! - RUN) <= 1e-12);
+  assert.ok(Math.abs(ramp.dimensions.length! - length) <= 1e-12);
   near(AutoMovieGeometryQuaternion.rotateVector(slope.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: RUN / length, z: -0.6 / length });
   near(site(ramp, "top").frame.translation, { x: 0, y: 0.6, z: RUN });
 });

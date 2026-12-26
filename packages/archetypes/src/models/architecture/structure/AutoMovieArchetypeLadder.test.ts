@@ -60,7 +60,7 @@ test("sets each rail outside the rung's clear width on its own side and keeps a 
   ] as const) {
     const rail = site(ladder, side);
     assert.ok(Math.abs(rail.frame.translation.x - sign * (0.35 / 2 + 0.015)) <= 1e-12, side);
-    assert.ok(Math.abs((rail.length ?? NaN) - 9 * 0.3) <= 1e-12, `${side} length`);
+    assert.ok(Math.abs(rail.length! - 9 * 0.3) <= 1e-12, `${side} length`);
   }
   const fixed = build({ ...LEANING, kind: "fixed", width: 0.45, rungs: 4 });
   assert.ok(Math.abs(site(fixed, "rung4").frame.translation.y - 1.2) <= 1e-12);
@@ -84,7 +84,7 @@ test("builds a stated width and spacing outside OSHA 1910.23(b)'s and reports a 
   for (const kind of ["leaning", "fixed"] as const) {
     const ladder = build({ ...LEANING, kind, width: 0.2, spacing: 0.4 });
     assert.ok(Math.abs(site(ladder, "leftRail").frame.translation.x - (0.2 / 2 + 0.015)) <= 1e-12, kind);
-    assert.ok(Math.abs((site(ladder, "leftRail").length ?? NaN) - 9 * 0.4) <= 1e-12, kind);
+    assert.ok(Math.abs(site(ladder, "leftRail").length! - 9 * 0.4) <= 1e-12, kind);
     const faults = requireDrawnFaults(
       compiler.model.compile(AutoMovieArchetypeLadder.create({ ...LEANING, kind, width: 0 })),
       kind,

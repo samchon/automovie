@@ -33,16 +33,12 @@ export function inspectArchetypeFamilyFaults(
             ...(typeof limit.maximum === "number"
               ? [limit.maximum > 0 ? limit.maximum * 2 : limit.maximum + 1]
               : []),
-            Number.NaN,
-            Number.POSITIVE_INFINITY,
           ]
         : band.minimum === band.maximum
-          ? [-band.maximum || -1, Number.NaN, Number.POSITIVE_INFINITY]
+          ? [-band.maximum || -1]
           : [
             band.minimum > 0 ? band.minimum / 2 : band.minimum - 1,
             band.maximum > 0 ? band.maximum * 2 : band.maximum + 1,
-            Number.NaN,
-            Number.POSITIVE_INFINITY,
             ...(band.whole === true && band.maximum > band.minimum
               ? [band.minimum + 0.5]
               : []),

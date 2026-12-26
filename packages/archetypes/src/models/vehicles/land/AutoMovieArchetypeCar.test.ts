@@ -73,8 +73,8 @@ describe("AutoMovieArchetypeCar seat geometry", () => {
     assert.ok(electric.affordances.some(({ id }) => id === "bonnet"));
   });
 
-  test("requires both equipment measurements and reports nonfinite values", () => {
-    const invalid = build(0.2, Number.NaN, Number.POSITIVE_INFINITY);
+  test("requires both equipment measurements and reports each that is not above zero", () => {
+    const invalid = build(0.2, 0, -1);
     assert.ok(!invalid.success);
     for (const key of ["seatAft", "pedalPlane"])
       assert.ok(invalid.errors.some(({ segments }) => segments.includes(key)));

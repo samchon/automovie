@@ -37,13 +37,13 @@ export function inspectArchetypeKindFaults<K extends string>(
         const band = archetypeRange(stated);
         const probe = create(kind, { [dimension]: band.minimum });
         const limit = declaredModelLimit(probe.draw, dimension);
+        // Without a fixed bound of its own, no single value is outside.
+        if (limit?.maximum === null && typeof limit.minimum !== "number") return [];
         const value: number =
-          limit !== undefined && limit.maximum === null
-            ? typeof limit.minimum === "number"
-              ? limit.open === "minimum" || limit.open === "both"
-                ? limit.minimum
-                : limit.minimum - 1
-              : Number.NaN
+          limit?.maximum === null && typeof limit.minimum === "number"
+            ? limit.open === "minimum" || limit.open === "both"
+              ? limit.minimum
+              : limit.minimum - 1
             : band.minimum === band.maximum
               ? -band.maximum || -1
             : band.maximum > 0
