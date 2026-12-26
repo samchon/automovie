@@ -21,7 +21,10 @@ export function usePoseCounts() {
     },
   });
   beforeEach(() => {
-    executed = reused = verified = depth = 0;
+    executed = 0;
+    reused = 0;
+    verified = 0;
+    depth = 0;
   });
   return () => ({ executed, reused, verified, depth, active });
 }
