@@ -14,9 +14,35 @@ import { readMp4Movie } from "./mp4/readMp4Movie";
 import { toSafeMp4Number } from "./mp4/toSafeMp4Number";
 
 /**
- * Reads how much sound of an audio track an MP4 file presents, from the
- * container's own sample table and edit list, and the track's name and
- * language.
+ * Read one movie header for all the listed audio streams.
+ *
+ * The returned reader takes FFmpeg's input stream index, counting all tracks
+ * in file order. It reports a header failure on each requested stream.
+ */
+export async function prepareDeliveryAudioTracks(
+  path: string,
+): Promise<(streamIndex: number) => ITrackResult> {
+  try {
+    const file: IMp4File = await readMp4File(path);
+    if (file.movie === undefined)
+      return (streamIndex: number): ITrackResult =>
+        unreadable(streamIndex, "The delivery has no MP4 movie box");
+    const movie: IMp4Movie = readMp4Movie(file);
+    return (streamIndex: number): ITrackResult => readTrack(movie, streamIndex);
+  } catch (error) {
+    const reason: string = timingFailure(error);
+    return (streamIndex: number): ITrackResult => unreadable(streamIndex, reason);
+  }
+}
+
+type ITrackResult = IAutoMovieResult<
+  IDeliveryAudioTrack,
+  IAutoMovieDeliveryDecodeError,
+  null
+>;
+
+/**
+ * Read the track's name, language and presented duration on its media clock.
  *
  * An AAC decoder returns whole 1024-sample frames, so the final decoded frame
  * can run past the soundtrack. The container records where presentation ends:
@@ -24,22 +50,9 @@ import { toSafeMp4Number } from "./mp4/toSafeMp4Number";
  * the edit list gives the encoder priming skipped at the start and any part cut
  * or paused. The result counts the sound alone, as the decoder returns it; a
  * pause has no samples.
- *
- * @param path The delivery file whose bytes are audited.
- * @param streamIndex FFmpeg's input stream index, which counts the file's
- *   tracks in order.
- * @returns The presented sound in the track's media clock, or why it is
- *   unknown.
  */
-export async function readDeliveryAudioTrack(
-  path: string,
-  streamIndex: number,
-): Promise<IAutoMovieResult<IDeliveryAudioTrack, IAutoMovieDeliveryDecodeError, null>> {
+function readTrack(movie: IMp4Movie, streamIndex: number): ITrackResult {
   try {
-    const file: IMp4File = await readMp4File(path);
-    if (file.movie === undefined)
-      return unreadable(streamIndex, "The delivery has no MP4 movie box");
-    const movie: IMp4Movie = readMp4Movie(file);
     const track: IMp4Track | undefined = movie.tracks[streamIndex];
     if (track === undefined)
       return unreadable(streamIndex, "The audio track is not listed");
@@ -75,19 +88,17 @@ export async function readDeliveryAudioTrack(
       },
     };
   } catch (error) {
-    return unreadable(
-      streamIndex,
-      "The delivery's MP4 audio timing could not be read: " +
-        (error instanceof Error ? error.message : String(error)),
-    );
+    return unreadable(streamIndex, timingFailure(error));
   }
 }
 
+function timingFailure(error: unknown): string {
+  return "The delivery's MP4 audio timing could not be read: " +
+    (error instanceof Error ? error.message : String(error));
+}
+
 /** Report container timing that cannot be attributed to the selected track. */
-function unreadable(
-  streamIndex: number,
-  reason: string,
-): IAutoMovieResult<IDeliveryAudioTrack, IAutoMovieDeliveryDecodeError, null> {
+function unreadable(streamIndex: number, reason: string): ITrackResult {
   return {
     success: false,
     value: null,

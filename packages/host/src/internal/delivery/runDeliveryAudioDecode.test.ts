@@ -7,6 +7,7 @@ import { describe, test } from "vitest";
 
 import { writeDeliveryMp4Header } from "../test/cli/writeDeliveryMp4Header";
 import type { runFfmpeg } from "../ffmpeg/runFfmpeg";
+import { prepareDeliveryAudioTracks } from "./prepareDeliveryAudioTracks";
 import { runDeliveryAudioDecode } from "./runDeliveryAudioDecode";
 
 const SILENCE: IAutoMovieDeliveryContentAudit.IThresholds["silence"] = {
@@ -35,7 +36,8 @@ describe("runDeliveryAudioDecode", () => {
           output?.stdout?.(Buffer.alloc(8 * 8, 0x3f));
           return "";
         };
-        const stream = await runDeliveryAudioDecode("ffmpeg", file, { streamIndex: 1, order: 0 }, SILENCE, run);
+        const readTrack = await prepareDeliveryAudioTracks(file);
+        const stream = await runDeliveryAudioDecode("ffmpeg", file, { streamIndex: 1, order: 0, track: readTrack(1) }, SILENCE, run);
         assert.ok(stream.success);
         assert.equal(stream.index, 1);
         assert.deepEqual(stream.end, { ticks: 5, timeBase: [1, 8] });
@@ -53,7 +55,8 @@ describe("runDeliveryAudioDecode", () => {
           runs += 1;
           return "";
         };
-        assert.deepEqual(await runDeliveryAudioDecode("ffmpeg", file, { streamIndex: 0, order: 0 }, SILENCE, run), {
+        const readTrack = await prepareDeliveryAudioTracks(file);
+        assert.deepEqual(await runDeliveryAudioDecode("ffmpeg", file, { streamIndex: 0, order: 0, track: readTrack(0) }, SILENCE, run), {
           success: false,
           type: "uncovered",
           reason: "The selected track is not audio",

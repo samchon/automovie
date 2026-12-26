@@ -10,12 +10,12 @@ import { writeMp4Box } from "../test/mp4/writeMp4Box";
 import { writeMp4Movie } from "../test/mp4/writeMp4Movie";
 import { writeMp4Track } from "../test/mp4/writeMp4Track";
 import type { IDeliveryAudioTiming } from "./IDeliveryAudioTiming";
-import { readDeliveryAudioTrack } from "./readDeliveryAudioTrack";
+import { prepareDeliveryAudioTracks } from "./prepareDeliveryAudioTracks";
 
 /** 472 AAC frames of 1024 samples on a 48 kHz media clock: 483,328 samples. */
 const SAMPLES: readonly (readonly [number, number])[] = [[472, 1024]];
 
-describe("readDeliveryAudioTrack", () => {
+describe("prepareDeliveryAudioTracks", () => {
   test("presents the whole sample table when the track has no edit", async () => {
     assert.deepEqual(await read({}), { success: true, value: { timescale: 48_000, duration: 483_328 } });
   });
@@ -57,7 +57,7 @@ describe("readDeliveryAudioTrack", () => {
     await withMovie(
       writeMp4Track({ ...track, edits: [[12, -1], [24, 1024], [6, 96_000]] }),
       async (file: string): Promise<void> => {
-        assert.deepEqual(await readDeliveryAudioTrack(file, 0), {
+        assert.deepEqual((await prepareDeliveryAudioTracks(file))(0), {
           success: true,
           value: { timescale: 48_000, duration: 60_000 },
         });
@@ -67,7 +67,7 @@ describe("readDeliveryAudioTrack", () => {
       writeMp4Track({ ...track, edits: [[24, 0], [24, 0, 32_768]] }),
       async (file: string): Promise<void> => {
         assert.deepEqual(
-          await readDeliveryAudioTrack(file, 0),
+          (await prepareDeliveryAudioTracks(file))(0),
           unavailable(0, "An audio edit plays at the rate 0.5, not at 1"),
         );
       },
@@ -94,10 +94,12 @@ describe("readDeliveryAudioTrack", () => {
 
   test("explains a file without a movie box and an unreadable file", async () => {
     await withFile(Buffer.alloc(0), async (file: string): Promise<void> => {
-      assert.deepEqual(await readDeliveryAudioTrack(file, 1), unavailable(1, "The delivery has no MP4 movie box"));
+      const readTrack = await prepareDeliveryAudioTracks(file);
+      for (const index of [1, 3])
+        assert.deepEqual(readTrack(index), unavailable(index, "The delivery has no MP4 movie box"));
     });
     await withFile(Buffer.from("not an mp4 file"), async (file: string): Promise<void> => {
-      const result: IAutoMovieResult<IDeliveryAudioTiming, IAutoMovieDeliveryDecodeError, null> = await readDeliveryAudioTrack(file, 1);
+      const result: IAutoMovieResult<IDeliveryAudioTiming, IAutoMovieDeliveryDecodeError, null> = (await prepareDeliveryAudioTracks(file))(1);
       assert.ok(!result.success);
       assert.equal(result.value, null);
       assert.match(
@@ -136,7 +138,7 @@ async function read(props: {
   });
   let result: IAutoMovieResult<IDeliveryAudioTiming, IAutoMovieDeliveryDecodeError, null> | undefined;
   await withFile(bytes, async (file: string): Promise<void> => {
-    result = await readDeliveryAudioTrack(file, props.streamIndex ?? 1);
+    result = (await prepareDeliveryAudioTracks(file))(props.streamIndex ?? 1);
   });
   return result!;
 }
