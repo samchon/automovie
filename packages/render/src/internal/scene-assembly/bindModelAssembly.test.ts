@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import * as THREE from "three";
 
+import { readCollisionAssemblyContacts } from "../collision-inspection/readCollisionAssemblyContacts";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
+import type { IModelAssembly } from "./IModelAssembly";
 import { bindModelAssembly } from "./bindModelAssembly";
 
 /**
@@ -62,6 +64,34 @@ test("a fit admits the depth it states between the parts it names", (): void => 
   assert.equal(told(row, 1, [{ parts: ["cube-0", "cube-2"], depth: 0.06 }]).length, 1);
   // The deepest of several statements holds.
   assert.deepEqual(told(row, 1, [{ parts, depth: 0.06 }, { parts, depth: 0.01 }]), []);
+});
+
+test("another copy takes the contacts and the overlaps of the first without comparing its parts", (): void => {
+  const model = { id: "pair", parts: [], materials: [], outputs: [] };
+  const copy = (apart: number): { group: THREE.Group; parts: Map<string, THREE.Object3D> } => {
+    const group: THREE.Group = new THREE.Group();
+    const parts: Map<string, THREE.Object3D> = new Map(
+      ["left", "right"].map((id, at) => {
+        const part: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry());
+        part.position.x = at * apart;
+        group.add(part);
+        return [id, part];
+      }),
+    );
+    return { group, parts };
+  };
+  const first = copy(0.95);
+  const assembly: IModelAssembly = bindModelAssembly(model, first.group, first.parts);
+  assert.deepEqual([...assembly.contacts[0]!].sort(), ["left", "right"]);
+  assert.equal(assembly.overlaps.length, 1);
+  // Parts that stand apart would show a comparison by an empty set.
+  const second = copy(5);
+  assert.equal(bindModelAssembly(model, second.group, second.parts, assembly), assembly);
+  assert.deepEqual(
+    [...readCollisionAssemblyContacts(second.group)!],
+    [[...second.parts.values()].map(({ uuid }) => uuid).sort().join("|")],
+  );
+  assert.deepEqual(readDrawFaults(second.group).map(({ code }) => code), ["parts-overlap"]);
 });
 
 test("a part that nobody sees overlaps nothing", (): void => {

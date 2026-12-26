@@ -21,6 +21,8 @@ import { readAssemblyContacts } from "./readAssemblyContacts";
  * @param fit The gap at which two parts still count as joined, metres.
  * @param stated The metres that two parts, by uuid, may lie in each other as built.
  *   Without it no overlap is looked for.
+ * @param contacts The pairs that touch as built, `uuid|uuid` with the smaller first,
+ *   where they are known. The parts are then not compared.
  * @returns The pairs that lie deeper in each other than `stated` says.
  */
 export function bindCollisionAssembly(
@@ -28,6 +30,7 @@ export function bindCollisionAssembly(
   parts: Iterable<THREE.Object3D>,
   fit: number = 0,
   stated?: (first: string, second: string) => number,
+  contacts?: ReadonlySet<string>,
 ): readonly IAssemblyOverlap[] {
   if (fit < 0) throw new RangeError("An assembly's fit must not be negative");
   updateWorldPlacement(root, true);
@@ -49,9 +52,11 @@ export function bindCollisionAssembly(
   }
   const overlaps: IAssemblyOverlap[] = [];
   Object.defineProperty(record, ASSEMBLY_CONTACTS, {
-    value: built.length > 1
-      ? readAssemblyContacts({ record, parts: built, fit }, stated, overlaps)
-      : new Set<string>(),
+    value:
+      contacts ??
+      (built.length > 1
+        ? readAssemblyContacts({ record, parts: built, fit }, stated, overlaps)
+        : new Set<string>()),
   });
   root.userData[ASSEMBLY] = record;
   if (fit === 0) delete root.userData[ASSEMBLY_FIT];
