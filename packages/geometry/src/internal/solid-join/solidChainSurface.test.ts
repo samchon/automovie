@@ -14,6 +14,8 @@ import type { IAutoMovieLoftRelief } from "../../geometry/loft/IAutoMovieLoftRel
 import type { IAutoMovieViewAxis } from "../../geometry/loft/IAutoMovieViewAxis";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 import type { IAutoMovieLoftSurfaceJet } from "../../geometry/loft/IAutoMovieLoftSurfaceJet";
+import type { IAutoMovieLoftSectionFrame } from "../../geometry/loft/IAutoMovieLoftSectionFrame";
+import { AutoMovieGeometryViewAxisJet } from "../../geometry/surface/AutoMovieGeometryViewAxisJet";
 
 const retain = AutoMovieGeometrySurfaceFrameOperations.retain;
 
@@ -227,6 +229,54 @@ describe("solidChainSurface", () => {
       expected.push([1, 1, 1]);
     }
     assert.deepEqual(actual, expected);
+  });
+
+  test("requires a usable middle normal before accepting declared or inferred orientation", (): void => {
+    // At phase zero the 16-control spline has a tangential speed of
+    // 16 sin(pi/8) / (2 pi) times the radius, between 0.97 and 0.98.
+    function swept(speed: number, radius: number, rotated: boolean): IAutoMovieLoftChain {
+      const a: number = rotated ? Math.SQRT1_2 : 1;
+      const b: number = rotated ? Math.SQRT1_2 : 0;
+      function at(s: number): IAutoMovieLoftSectionFrame {
+        return {
+          origin: [-b * speed * s, a * speed * s, 0],
+          u: [a, b, 0],
+          v: [0, 0, 1],
+        };
+      }
+      const raw: IAutoMovieLoftChain = tube(-1, 1);
+      for (const layer of raw.layers)
+        layer.coefficients = layer.coefficients.map((x: number): number => x * radius);
+      return retain(raw, {
+        at,
+        jet: (s: number) => AutoMovieGeometryViewAxisJet.fixed(
+          at(s), [-b * speed, a * speed, 0], [0, 0, 0],
+        ),
+      });
+    }
+    for (const magnitude of [Number.MIN_VALUE, 1, Number.MAX_VALUE])
+      for (const sign of [-1, 1] as const) {
+        const chain: IAutoMovieLoftChain = swept(sign * magnitude, 1, false);
+        const declared: IAutoMovieSolidSurface = requireGeometryValue(solidChainSurface(chain));
+        assert.equal(declared.orientation, 1);
+        const inferred: IAutoMovieSolidSurface = requireGeometryValue(
+          solidChainSurface({ ...chain, orientation: undefined }),
+        );
+        assert.equal(inferred.orientation, sign);
+        assert.deepEqual(inferred.jet1!(0, 0), declared.jet1!(0, 0));
+      }
+    // A stationary centre collapses the plane. The next sweep overflows a
+    // cross product component. The rotated sweep overflows only its norm.
+    for (const chain of [
+      swept(0, 1, false),
+      swept(Number.MAX_VALUE, 2, false),
+      swept(Number.MAX_VALUE, 1.25, true),
+    ])
+      for (const orientation of [undefined, 1, -1] as const)
+        assert.equal(
+          readMissingGeometryRefusal(solidChainSurface({ ...chain, orientation })),
+          "The chain has no regular tangent plane at its middle station.",
+        );
   });
 
   test("probes orientation once via axis.jet with zero axis.at calls and warms the middle D1 cache", (): void => {

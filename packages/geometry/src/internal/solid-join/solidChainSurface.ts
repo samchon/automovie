@@ -59,12 +59,21 @@ export function solidChainSurface(
     middlePrepared.value.read(0);
   if (!middleJet.success) return middleJet;
   const j: ISurfaceJet1 = middleJet.value;
-  const normal: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(
+  const area: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(
     j.s,
     j.t,
   );
-  const size: number = hypotBinary64(normal[0], normal[1], normal[2]);
-  if (size <= 0 || !Number.isFinite(size))
+  // A usable unit normal projects onto at least one coordinate axis.
+  // Test its largest projection directly, even for a subnormal area.
+  // Keep the original area vector for the signed radial product below.
+  const projected: number = Math.max(
+    Math.abs(area[0]),
+    Math.abs(area[1]),
+    Math.abs(area[2]),
+  );
+  const size: number = hypotBinary64(area[0], area[1], area[2]);
+  const normal: AutoMovieVector3Tuple | null = projected / size > 0 ? area : null;
+  if (normal === null)
     return refuseGeometry("surface", "The chain has no regular tangent plane at its middle station.");
   let sign: 1 | -1;
   if (chain.orientation !== undefined) {
