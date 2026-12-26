@@ -7,6 +7,7 @@ import { describe, test } from "vitest";
 import { checkGltfFiles } from "../../../internal/test/export/checkGltfFiles";
 import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfBuffer } from "./IGltfBuffer";
+import type { IGltfLayout } from "./IGltfLayout";
 import type { IDeliveryDocument } from "./IDeliveryDocument";
 import { deliveryContent } from "./deliveryContent";
 import { staticResources } from "./staticResources";
@@ -126,6 +127,55 @@ describe("portable glTF packing", (): void => {
       assert.equal(json.accessors![0]!.max![0], 13421773 / 134217728);
     }
     assert.equal(padding.size, 4);
+  });
+
+  test("writes a hand-made layout byte for byte", (): void => {
+    // The scalar 1 at byte 0 and two indices at byte 4, which leave a stream that ends unaligned.
+    const layout: IGltfLayout = {
+      format: "glb", json: new TextEncoder().encode("{\"a\":1}"), total: 44, binary: 6,
+      streams: [
+        { offset: 0, component: 5126, values: Float32Array.of(1) },
+        { offset: 4, component: 5121, values: Uint8Array.of(7, 9) },
+      ],
+      images: [{ mimeType: "image/jpeg", bytes: Uint8Array.of(1, 2) }, { mimeType: "image/png", bytes: Uint8Array.of(3) }],
+    };
+    const glb: ReturnType<typeof writeGltf> = writeGltf(layout);
+    assert.ok(Array.isArray(glb));
+    assert.deepEqual(glb.map(({ name, mimeType }) => [name, mimeType]), [["scene.glb", "model/gltf-binary"]]);
+    assert.deepEqual([...glb[0]!.bytes], [
+      0x67, 0x6c, 0x54, 0x46, 2, 0, 0, 0, 44, 0, 0, 0, // "glTF", version 2, the whole length
+      8, 0, 0, 0, 0x4a, 0x53, 0x4f, 0x4e, // eight bytes of "JSON"
+      0x7b, 0x22, 0x61, 0x22, 0x3a, 0x31, 0x7d, 0x20,
+      8, 0, 0, 0, 0x42, 0x49, 0x4e, 0, // eight bytes of "BIN\0"
+      0, 0, 128, 63, 7, 9, 0, 0,
+    ]);
+    const parts: ReturnType<typeof writeGltf> = writeGltf({ ...layout, format: "gltf" });
+    assert.ok(Array.isArray(parts));
+    assert.deepEqual(parts.map(({ name, mimeType, bytes }) => [name, mimeType, [...bytes]]), [
+      ["scene.gltf", "model/gltf+json", [...layout.json]],
+      ["scene.bin", "application/octet-stream", [0, 0, 128, 63, 7, 9]],
+      ["image-0.jpg", "image/jpeg", [1, 2]],
+      ["image-1.png", "image/png", [3]],
+    ]);
+  });
+
+  test("tells a size that the host cannot allocate and hides no other failure", (): void => {
+    let reads: number = 0;
+    const values: ArrayLike<number> = { length: 1, get 0(): number { ++reads; throw new TypeError("a broken source"); } };
+    for (const format of ["glb", "gltf"] as const) {
+      const layout: IGltfLayout = {
+        format, json: new Uint8Array(4), total: 2 ** 53, binary: 2 ** 53 - 32,
+        streams: [{ offset: 0, component: 5121, values }], images: [],
+      };
+      const refused: ReturnType<typeof writeGltf> = writeGltf(layout);
+      assert.ok("kind" in refused);
+      assert.deepEqual([refused.domain, refused.kind, refused.path, refused.value], ["export", "capacity", "output", 2 ** 53]);
+      assert.equal(reads, 0);
+    }
+    assert.throws((): unknown => writeGltf({
+      format: "glb", json: new Uint8Array(4), total: 36, binary: 4,
+      streams: [{ offset: 0, component: 5121, values }], images: [],
+    }), /a broken source/u);
   });
 
   test("promotes the restart code at every width and aligns subsequent streams", (): void => {
