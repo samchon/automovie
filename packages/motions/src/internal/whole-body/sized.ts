@@ -57,6 +57,8 @@ export namespace sized {
   }
 
   /** Declare how the length scales, in order, without reading any of its quantities. */
+  export function times(share: IShare, factor: IShare): IAutoMovieNumberSum;
+  export function times(length: ILength, factor: IShare): ILength;
   export function times(length: ILength, factor: IShare): ILength {
     const measure = typeof length === "object" && length.type === "length" ? length : null;
     const value: IShare = typeof length === "object" && length.type === "length" ? length.share : length;

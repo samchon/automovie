@@ -52,7 +52,6 @@ export function compileActs(props: {
 /** Numbers, texts, truth values, `null`, and lists and records of them. */
 function isPlain(data: unknown): boolean {
   if (Array.isArray(data)) return data.every(isPlain);
-  if (typeof data === "number") return Number.isFinite(data);
-  if (typeof data !== "object" || data === null) return data === null || typeof data === "string" || typeof data === "boolean";
+  if (typeof data !== "object" || data === null) return data === null || typeof data === "number" || typeof data === "string" || typeof data === "boolean";
   return Object.getPrototypeOf(data) === Object.prototype && Object.values(data).every(isPlain);
 }

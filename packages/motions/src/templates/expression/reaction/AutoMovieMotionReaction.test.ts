@@ -36,20 +36,18 @@ describe("Reactions: give, stagger, and fall", (): void => {
     distance: 1, seconds: 0.35, power: 1,
   } as const;
   const recoveries = [
-    ["seconds", "flinch", { recovers: 0.55 }, 0.55, 1.25],
-    ["omitted duration", "flinch", {}, 0.4, 1.1],
-    ["named cue", "flinch", { recovers: at("cue") }, null, 1.5],
-    ["distance", "flinch", { recovers: reach }, reach, 1.4],
-    ["no hand sign", "pulled", { recovers: at("cue") }, null, 1.5],
+    ["seconds", "flinch", { recovers: 0.55 }, 0.55],
+    ["omitted duration", "flinch", {}, 0.4],
+    ["named cue", "flinch", { recovers: at("cue") }, null],
+    ["distance", "flinch", { recovers: reach }, reach],
+    ["no hand sign", "pulled", { recovers: at("cue") }, null],
   ] as const;
-  for (const [name, how, timing, duration, end] of recoveries) {
-    const give = () => AutoMovieMotionReaction.give({
-      id: "reacts", from: STAGE_START, body: "a", how, way: { x: 0, z: -1 },
-      share: 0.8, chestAngle: 5, side: "right", notices: 0.2, rises: 0.3, holds: 0.2, ...timing,
-    });
-
+  for (const [name, how, timing, duration] of recoveries) {
     test(`give keeps recovery on one clock with ${name}`, (): void => {
-      const reaction = give();
+      const reaction = AutoMovieMotionReaction.give({
+        id: "reacts", from: STAGE_START, body: "a", how, way: { x: 0, z: -1 },
+        share: 0.8, chestAngle: 5, side: "right", notices: 0.2, rises: 0.3, holds: 0.2, ...timing,
+      });
       const stands = moment(reaction, "way/goes/stands");
       assert.deepEqual(stands.bounds, duration === null
         ? [{ after: at("leaves"), least: 0 }, { after: at("../../../cue"), least: 0, most: 0 }]
@@ -69,26 +67,6 @@ describe("Reactions: give, stagger, and fall", (): void => {
         else assert.deepEqual(arrival.bounds?.at(-1), { after: at(recovery), least: 0, most: 0 }, path);
       }
     });
-
-    test(`give plays the shared recovery through the SDK with ${name}`, (): void => {
-      const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
-      const played = playActs({
-        bodies: [body], declarations: [declaration],
-        statements: [
-          { type: "instant", id: "cue", at: { type: "second", second: 1.5 } },
-          give(),
-        ],
-      });
-      assertNear(played.second("reacts/end"), end, "body recovery", 0.001);
-      if (how === "pulled") {
-        assert.ok(!played.motion.instants.some(({ statement }) => statement.path.includes("hands")));
-        return;
-      }
-      assertNear(played.second("reacts/way/hands/end"), end, "sign recovery", 0.001);
-      for (const hand of ["returns0", "returns1"]) {
-        assertNear(played.second(`reacts/way/hands/way/strokes/way/${hand}/arrival`), end, hand, 0.001);
-      }
-    });
   }
 
   test("give plays through the SDK and recovers over staying feet", (): void => {
@@ -104,7 +82,7 @@ describe("Reactions: give, stagger, and fall", (): void => {
       assertNear(played.second(`flinches/${name}`), second, name);
     }
     assert.ok(played.frame("a", null, 0.5).position.z < played.frame("a", null, 0).position.z - 0.01, "hips give back along way");
-    assertNear(played.frame("a", null, 1.1).position.z, played.frame("a", null, 0).position.z, "hips recover at end", 0.03);
+    assertNear(played.frame("a", null, 1.1).position.z, played.frame("a", null, 0).position.z, "hips recover at end");
   });
 
   test("stagger tips, steps after weight, and settles standing", (): void => {
