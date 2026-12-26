@@ -100,7 +100,8 @@ export function settleLoose(
     // Within a stated time it moves, and nobody asks for its rest.
     if (finalOnly && layer === span && props.settling === undefined) {
       const places: Float64Array | null = solveSheetRest(
-        { ...moving, report: silent.report }, layer, state, bound, budget,
+        // Where it finds none, the steps of time still have all of their operations.
+        { ...moving, report: silent.report }, layer, state, bound, { left: budget.left },
       );
       if (places) {
         state = { ...state, places };
