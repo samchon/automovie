@@ -41,13 +41,15 @@ export function prepareLack(
   const solids: AutoMovieKinematicsStatementMeasuring.ISolids | null = resolved.frames.length > 1 || sets.length < 2
     ? null
     : pairSets();
+  const moments: ReadonlySet<number> = new Set(
+    reads.statements[statement]!.values.map((one) => one.moment),
+  );
+  /** The movement at the moments from which the statement keeps something, by their seconds. */
+  const before: Map<number, IAutoMovieStagingResult<IAutoMovieResolvedPose>> = new Map();
 
   return (pose, second, side) => {
     const seconds: Float64Array = schedule.seconds.slice();
     seconds[from] = second;
-    const moments: ReadonlySet<number> = new Set(
-      reads.statements[statement]!.values.map((one) => one.moment),
-    );
     const followed: ITimed = followDelays(
       timed,
       pieces,
@@ -68,15 +70,18 @@ export function prepareLack(
     if (opened.active.length === 0) return { success: true, value: { m: null, deg: null } };
     const kept: AutoMovieKinematicsPoseSolve.IKept[] = [];
     for (const moment of moments) {
-      if (seconds[moment] === second) continue;
-      const then: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
-        passes,
-        staging,
-        pieces,
-        bodies: staging.bodies.keys(),
-        second: seconds[moment]!,
-        side: "left",
-      });
+      const at: number = seconds[moment]!;
+      if (at === second) continue;
+      let then: IAutoMovieStagingResult<IAutoMovieResolvedPose> | undefined = before.get(at);
+      if (then === undefined)
+        before.set(at, (then = readPose({
+          passes,
+          staging,
+          pieces,
+          bodies: staging.bodies.keys(),
+          second: at,
+          side: "left",
+        })));
       if (!then.success) return then;
       kept.push({ moment, pose: then.value });
     }

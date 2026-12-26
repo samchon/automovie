@@ -27,7 +27,10 @@ export function prepareGapReader(
 ): Read {
   const { passes, staging } = timed;
   let prepared: AutoMovieKinematicsClearanceMeasuring.IPrepared | undefined;
-  const readers: Map<string, AutoMoviePhysicsClearance.Reader> = new Map<string, AutoMoviePhysicsClearance.Reader>();
+  /** Links of all bodies, and those before each one, so that one number names a pair under a statement. */
+  let count: number = 0;
+  const begins: readonly number[] = staging.bodies.map(({ rig }): number => (count += rig.links.length) - rig.links.length);
+  const readers: Map<number, AutoMoviePhysicsClearance.Reader> = new Map<number, AutoMoviePhysicsClearance.Reader>();
   const places: Float64Array = new Float64Array(14);
   return (a: IPart, b: IPart, second: number, side: AutoMovieCompilerSide, statement?: number): AutoMoviePhysicsClearanceReading.IReading | null => {
     const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
@@ -55,7 +58,7 @@ export function prepareGapReader(
       if (one.body === a.body) places.set(frames.subarray(7 * a.link, 7 * a.link + 7), 0);
       if (one.body === b.body) places.set(frames.subarray(7 * b.link, 7 * b.link + 7), 7);
     }
-    const key: string = `${statement ?? -1}/${a.body}/${a.link}/${b.body}/${b.link}`;
+    const key: number = (((statement ?? -1) + 1) * count + begins[a.body]! + a.link) * count + begins[b.body]! + b.link;
     let read: AutoMoviePhysicsClearance.Reader | undefined = readers.get(key);
     if (read === undefined) {
       prepared ??= prepareSolids(timed).prepared;
