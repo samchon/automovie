@@ -130,7 +130,7 @@ function mounted(): IStagedCase {
       AutoMovieMotionMount.mount({
         id: "mounts", location: here(), from: STAGE_START, body: "a", on: shifted(seat, { z: -0.18 }), side: "left", holds: [handle("left", MACHINE_GRIP), handle("right", MACHINE_GRIP)], step: null,
         rests: { a: { type: "projected", from: shifted(seat, { x: -0.3, z: -0.12 }), onto: ["ground"] }, b: onPart("a", "rightSole"), hold: LEVEL },
-        clears: 0.1, mount: "machine", seatHold: SEAT_HOLD,
+        passes: { behind: { out: 0.35, up: 0.2, ahead: -0.6 }, over: { out: -0.3, up: 0.2, ahead: -0.5 } }, clears: 0.1, mount: "machine", seatHold: SEAT_HOLD,
         times: { holds: 0.39 * 2.8, behind: 0.26 * 0.61 * 2.8, over: 0.2 * 0.61 * 2.8, planted: 0.26 * 0.61 * 2.8, seated: 0.28 * 0.61 * 2.8 },
       }),
       seen.moved("rightSole", "mounts/holds", "mounts/planted", { most: limbs.leg(-0.431) }, AXES.left),
@@ -144,7 +144,8 @@ function horsed(): readonly IStagedCase[] {
   const astride = {
     location: here(), body: "a", on: seat, side: "left", step: stirrup("left"), rests: stirrup("right"),
     holds: ([["left", "mane"], ["right", "pommel"]] as const).map(([side, on]) => faced(barGrip.join(side, { on: onPart("horse", on), radius: 0.015 }))),
-    clears: 0.1, mount: "horse", seatHold: SEAT_HOLD,
+    // The croup is about as high as the seat.
+    passes: { behind: { out: 0.35, up: 0.3, ahead: -0.75 }, over: { out: -0.3, up: 0.3, ahead: -0.55 } }, clears: 0.1, mount: "horse", seatHold: SEAT_HOLD,
   } as const;
   const mountTimes: AutoMovieMotionMount.IMountTimes = { holds: 0.8, steps: 0.8, rises: 0.8, behind: 0.26 * 1.6, over: 0.2 * 1.6, planted: 0.26 * 1.6, seated: 0.28 * 1.6 };
   const dismountTimes: AutoMovieMotionMount.IDismountTimes = { rises: 1, over: 0.6, behind: 0.48, down: 0.72, lands: 0.6, stands: 0.6 };

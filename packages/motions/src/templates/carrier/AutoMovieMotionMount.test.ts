@@ -37,14 +37,15 @@ const STEP_MOUNT_TIMES: AutoMovieMotionMount.IMountTimes = { holds: 0.8, steps: 
 const PLAIN_MOUNT_TIMES: AutoMovieMotionMount.IMountTimes = { holds: 1.092, behind: 0.44408, over: 0.3416, planted: 0.44408, seated: 0.47824 };
 const DISMOUNT_TIMES: AutoMovieMotionMount.IDismountTimes = { rises: 1, over: 0.6, behind: 0.48, down: 0.72, lands: 0.6, stands: 0.6 };
 const LANDING: AutoMovieMotionMount.ILanding = { out: 0.42, otherAhead: -0.12, sideAhead: 0.12, hipsAhead: 0 };
+const PASSES: AutoMovieMotionMount.IAstride["passes"] = { behind: { out: 0.35, up: 0.3, ahead: -0.75 }, over: { out: -0.3, up: 0.3, ahead: -0.55 } };
 
 const MOUNTED = AutoMovieMotionMount.mount({
   id: "mounts", from: STAGE_START, body: "a", on: SEAT, side: "left", holds: HOLDS, step: STEP, rests: RESTS,
-  clears: 0.1, mount: "horse", seatHold: seatHoldOf("a"), times: STEP_MOUNT_TIMES,
+  passes: PASSES, clears: 0.1, mount: "horse", seatHold: seatHoldOf("a"), times: STEP_MOUNT_TIMES,
 });
 const DISMOUNTED = AutoMovieMotionMount.dismount({
   id: "dismounts", from: STAGE_START, body: "a", on: SEAT, side: "left", holds: HOLDS, step: STEP, rests: RESTS,
-  clears: 0.1, mount: "horse", seatHold: seatHoldOf("a"), footHold: footHoldOf("a"), onto: ["ground"], times: DISMOUNT_TIMES, landing: LANDING,
+  passes: PASSES, clears: 0.1, mount: "horse", seatHold: seatHoldOf("a"), footHold: footHoldOf("a"), onto: ["ground"], times: DISMOUNT_TIMES, landing: LANDING,
 });
 
 test("seating and landing approach their contact patches from outside the outline", (): void => {
@@ -55,7 +56,7 @@ test("seating and landing approach their contact patches from outside the outlin
   const check = (landing: boolean, scale: number, beside: boolean, limited: boolean) => {
     const base = {
       id: "traverse", body, from: STAGE_START, side: "left" as const, holds: [...HOLDS, ...HOLDS],
-      step: STEP, rests: RESTS, clears: 0.1, mount: "mount", seatHold: seatHoldOf(body), on: onPart("mount", "top"),
+      step: STEP, rests: RESTS, passes: PASSES, clears: 0.1, mount: "mount", seatHold: seatHoldOf(body), on: onPart("mount", "top"),
     };
     const contact = landing
       ? findStatement(AutoMovieMotionMount.dismount({
@@ -116,6 +117,29 @@ describe("Mounting and dismounting astride", (): void => {
     }
   });
 
+  test.each([["left", "right", 1], ["right", "left", -1]] as const)("from the %s side the %s sole has its places behind and over the seat, in the frame of the mount", (side, other, out): void => {
+    const astride = {
+      from: STAGE_START, body: "a", on: SEAT, side, holds: HOLDS, step: STEP, rests: RESTS, passes: PASSES, clears: 0.1, mount: "horse", seatHold: seatHoldOf("a"),
+    } as const;
+    const up = AutoMovieMotionMount.mount({ ...astride, id: "up", times: STEP_MOUNT_TIMES });
+    const down = AutoMovieMotionMount.dismount({ ...astride, id: "down", footHold: footHoldOf("a"), onto: ["ground"], times: DISMOUNT_TIMES, landing: LANDING });
+    // The third beat of getting off and the fourth of getting on are behind the seat, with `over` beside each.
+    for (const [group, name, beat] of [[up, "behind", 3], [up, "over", 4], [down, "over", 1], [down, "behind", 2]] as const) {
+      const { aim, when } = findStatement(group, `way/goes/way/named0At${beat}`, "goal");
+      assert.deepEqual(when, { type: "moment", at: { type: "instant", id: `../${name}` } });
+      assert.ok(aim.type === "frame");
+      assert.deepEqual([aim.frame, aim.in], [onPart("a", `${other}Sole`), SEAT]);
+      const legs = [aim.hold?.x, aim.hold?.y, aim.hold?.z].map((axis) => {
+        assert.ok(axis?.type === "held" && typeof axis.value === "object" && "type" in axis.value && axis.value.type === "length");
+        const { share } = axis.value;
+        return typeof share === "number" ? share : share.terms.reduce((all, { value, factor = 1 }) => all + Number(value) * Number(factor), 0);
+      });
+      // The left is +X, so a place out on the right side has the other sign.
+      const place = PASSES[name];
+      assert.deepEqual(legs, [out * place.out, place.up, place.ahead]);
+    }
+  });
+
   test("scales seated and landing foot bounds by leg length", (): void => {
     const legBound = {
       type: "bounded",
@@ -140,7 +164,7 @@ describe("Mounting and dismounting astride", (): void => {
       id: "mounts", from: STAGE_START, body, on: SEAT, side: "left",
       holds: [{ a: onPart("horse", "mane"), b: onPart(body, "leftPalm") }], step: null,
       rests: { a: onPart("horse", "rightStirrup"), b: onPart(body, "rightToePads") },
-      clears: 0.14, mount: "horse", seatHold: seatHoldOf(body), times: PLAIN_MOUNT_TIMES,
+      passes: PASSES, clears: 0.14, mount: "horse", seatHold: seatHoldOf(body), times: PLAIN_MOUNT_TIMES,
     });
     const clear = findStatement(mounted, "way/clears/way/clear", "meeting");
     assert.deepEqual(clear.law, { type: "clear", margin: 0.14, yields: "a" });

@@ -8,15 +8,15 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`clears`, `mount`, `seatHold`, and explicit beat `times` are required authored inputs of `IMount` (`AutoMovieMotionMount.ts:55-120`); no default clearance, duration, beat shares, seat tolerances, or frame-body guessing remain.
+`passes`, `clears`, `mount`, `seatHold`, and explicit beat `times` are required authored inputs of `IMount`. The places of the foot that goes over are stated in legs beside the seat, and no default clearance, duration, beat shares, seat tolerances, or frame-body guessing remain.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionMount.test.ts` checks structural declarations and plays `mount` through the SDK with a person mounting a horse, asserting beat order, clearance, and seated end. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionMount.test.ts` reads the declaration for the order of the beats, the hips over the step, the places of the foot that goes over from either side and the clearance of its leg. It plays the seat contact alone, which is approached late today, and it plays no whole mount.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/carrier/AutoMovieMotionMount.ts#AutoMovieMotionMount.dismount
 
@@ -28,12 +28,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`clears`, `mount`, `seatHold`, `footHold`, explicit beat `times`, and explicit `landing` offsets are required authored inputs of `IDismount` (`AutoMovieMotionMount.ts:125-199`); no default durations, beat shares, landing places, or foot tolerances remain.
+`passes`, `clears`, `mount`, `seatHold`, `footHold`, explicit beat `times`, and explicit `landing` offsets are required authored inputs of `IDismount`; no default durations, beat shares, landing places, or foot tolerances remain.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionMount.test.ts` checks structural declarations and plays `dismount` through the SDK from seated start to standing on the ground, asserting beat order and grounded landing feet. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionMount.test.ts` reads the declaration for the order of the beats, the hips over the step, the places of the foot that goes over and the bounds of the landing foot. It plays the landing contact alone, which does not arrive today, and it plays no whole dismount.
 
-- satisfied: true
+- satisfied: false
