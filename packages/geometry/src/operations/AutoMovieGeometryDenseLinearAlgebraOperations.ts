@@ -3,7 +3,6 @@
  *
  * @module
  */
-export type { IIncrementalLdlAddResult } from "../internal/dense-linear-algebra/IIncrementalLdlAddResult";
 export type { IIncrementalLdlFactor } from "../internal/dense-linear-algebra/IIncrementalLdlFactor";
 export type { IIncrementalLdlOptions } from "../internal/dense-linear-algebra/IIncrementalLdlOptions";
 export { prepareBasisGramFactor } from "../internal/dense-linear-algebra/prepareBasisGramFactor";

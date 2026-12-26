@@ -79,8 +79,7 @@ describe("prepareIncrementalLdl", (): void => {
     };
 
     for (const row of allRows) {
-      const res = factor.addRow(row);
-      assert.equal(res.singular, false);
+      factor.addRow(row);
       active.push(row);
       rhos.push(0);
       verify();
@@ -143,10 +142,11 @@ describe("prepareIncrementalLdl", (): void => {
     const rDep: readonly number[] = r0.map((v, i) => 2 * v - 3 * r1[i]!);
 
     const factor = prepareIncrementalLdl({ maxDimension: 4, maxActive: 5 });
-    assert.equal(factor.addRow(r0).singular, false);
-    assert.equal(factor.addRow(r1).singular, false);
-    const dep = factor.addRow(rDep);
-    assert.equal(dep.singular, true);
+    for (const row of [r0, r1]) {
+      factor.addRow(row);
+      assert.equal(factor.singularIndex, -1);
+    }
+    factor.addRow(rDep);
     assert.equal(factor.singularIndex, 2);
     assert.equal(factor.solve([1, 1, 1]), null);
 
@@ -175,8 +175,8 @@ describe("prepareIncrementalLdl", (): void => {
     ];
     const rhos: readonly number[] = [0.1, 0.2, 0.5];
     for (let i: number = 0; i < rows.length; ++i) {
-      const res = factor.addRow(rows[i]!, rhos[i]!);
-      assert.equal(res.singular, false);
+      factor.addRow(rows[i]!, rhos[i]!);
+      assert.equal(factor.singularIndex, -1);
     }
     const expected = gramMatrix(rows, rhos);
     const out: Float64Array = new Float64Array(3);
@@ -191,7 +191,55 @@ describe("prepareIncrementalLdl", (): void => {
     factor.reset();
     assert.equal(factor.activeCount, 0);
     assert.equal(factor.singularIndex, -1);
-    assert.equal(factor.addRow([2, 0]).pivot, 4);
+    factor.addRow([2, 0]);
+    assert.equal(factor.D[0], 4);
+  });
+
+  test("rows that state their columns give the bits of whole rows, and no other column is read", (): void => {
+    const size: number = 11;
+    const spans = [[0, 0], [9, 10], [3, 6], [1, 9], [4, 4], [10, 10], [5, 8], [2, 3]] as const;
+    let read: number = 0;
+    const rowOf = (from: number, to: number, seed: number): number[] => new Proxy(
+      Array.from({ length: size }, (_, j) => (j < from || j > to ? 0 : 1 / (1 + (3 * j + 5 * seed) % 7) - 0.3)),
+      { get: (target, key) => {
+        if (typeof key === "string" && /^\d+$/.test(key)) ++read;
+        return Reflect.get(target, key) as unknown;
+      } });
+    const [whole, stated] = [prepareIncrementalLdl({ maxDimension: size }), prepareIncrementalLdl({ maxDimension: size })];
+    const same = (): void => {
+      const count: number = whole.activeCount;
+      assert.deepEqual(stated.L.subarray(0, count * (count + 1) / 2), whole.L.subarray(0, count * (count + 1) / 2));
+      assert.deepEqual(stated.D.subarray(0, count), whole.D.subarray(0, count));
+      const wanted: readonly number[] = Array.from({ length: count }, (_, i) => i - 1.5);
+      assert.deepEqual(stated.solve(wanted), whole.solve(wanted));
+    };
+    const add = ([from, to]: readonly [number, number], seed: number): void => {
+      whole.addRow(rowOf(from, to, seed));
+      read = 0;
+      stated.addRow(rowOf(from, to, seed), 0, from, to);
+      // The columns are taken in groups of four.
+      assert.ok(read <= to - from + 7, `${read} of ${from} to ${to}`);
+      same();
+    };
+    spans.forEach(add);
+    for (const place of [2, 0, 5]) {
+      for (const factor of [whole, stated]) factor.removeRow(place);
+      same();
+    }
+    spans.slice(0, 3).forEach((span, i) => add(span, i + 3));
+  });
+
+  test("a factor that starts again with shorter rows gives the bits of a new one", (): void => {
+    const [used, fresh] = [prepareIncrementalLdl({ maxDimension: 6 }), prepareIncrementalLdl({ maxDimension: 3 })];
+    for (const row of [[1, 2, 3, 4, 5, 6], [0, 1, 0, 2, 0, 3], [2, 0, 1, 0, 1, 1]]) used.addRow(row);
+    used.removeRow(0);
+    used.reset(3);
+    for (const factor of [used, fresh]) for (const row of [[1, 2, 0], [0, 3, 1], [2, 0, 1]]) factor.addRow(row);
+    assert.deepEqual(used.solve([1, 2, 3]), fresh.solve([1, 2, 3]));
+    // A fourth row of three columns depends on the others.
+    used.addRow([1, 1, 1]);
+    assert.equal(used.singularIndex, 3);
+    assert.throws((): void => used.reset(7), RangeError);
   });
 
   test("partitions one contiguous backing buffer across factor views without overlap and guards size overflow", (): void => {
