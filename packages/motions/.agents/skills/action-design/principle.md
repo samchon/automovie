@@ -1,6 +1,6 @@
-# The compiler computes all motion
+# Motion declarations
 
-A primitive declares goals, contacts, constraints, freedoms and instants. A template combines primitives, roles and cues. The compiler does everything else.
+A primitive declares goals, contacts, paths, cycles, constraints, freedoms and timing dependencies. A template composes declarations on a shared clock. The compiler combines them and tracks dependencies so it can reuse results. The engine solves only what the declared motion leaves open.
 
 - Words whose statements differ only by values are one function. The other words stay in its documentation as search terms.
 - Expose a missing design choice as an authored parameter. A value that a study found for some bodies is an input with its source, never a default. Never substitute a provisional value for a missing law or coefficient.
@@ -14,7 +14,9 @@ A primitive declares goals, contacts, constraints, freedoms and instants. A temp
 
 ## Recognize a hidden calculation
 
-Judge an expression by what it decides. Arithmetic that assembles the author's choices is allowed, such as twice an authored count for two equal groups. A scaled physical duration, impact speed or clearance belongs to the compiler even if one multiplication suffices.
+Trace every call from the primitive or template, including helpers and nested templates. Pass authored values and references through unchanged. Never perform arithmetic or run an algorithm anywhere in that call path, even on authored inputs.
+
+For example, start a reaction at the landing moment of another action. Computing that second from a step count and duration would lose the dependency when the action is retimed.
 
 When changing the body, support, target or neighboring action can change the result, declare the relationship instead. Delete a hidden calculation whole, and never move one action's formula or data into the compiler.
 

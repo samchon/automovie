@@ -53,7 +53,9 @@ Combine the items worn together on one wearer with `AutoMovieArchetypeDressing.d
 
 ## Check the fit
 
-Judge fit through the SDK after the cloth settles, on the delivered pose and against the whole skin, including parts the starting supports omit, such as the arms.
+Distinguish the flat cut from the starting shape on the wearer. Check seam alignment and initial placement before judging drape. For a close fit, check how the finished mesh follows the rig. Limit simulation to regions whose contact or drape the motion leaves unresolved.
+
+Judge the delivered pose against the whole skin, including parts the starting supports omit, such as the arms. Where cloth settles, check the settled result as well.
 
 - Check combined coverage by the named layers in each required closure state. Report uncovered and undecided areas separately, including behind folds and at narrow openings.
 - Check clearance against the body and between every pair of layers separately. Check self-contact where the cut requires it. An undecided pair leaves clearance unverified.

@@ -2,7 +2,7 @@
 
 ## Motion compiler boundary
 
-The primitive states one reusable outcome under [Write a primitive](../action-design/primitives.md) and leaves all [computation](../action-design/principle.md) to the compiler.
+The primitive states one reusable outcome under [Write a primitive](../action-design/primitives.md). It declares the inputs and dependencies the [compiler and engine](../action-design/principle.md) need.
 
 ## No hidden calculation
 
