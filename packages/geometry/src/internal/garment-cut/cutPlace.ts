@@ -9,6 +9,7 @@ import { planarCentroid } from "../planar-area/planarCentroid";
 import { planarCross } from "../planar-intersection/planarCross";
 import { placeInRing } from "../planar-outline/placeInRing";
 import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
+import { cutBeside } from "./cutBeside";
 import { cutChain } from "./cutChain";
 import { cutGaps } from "./cutGaps";
 import { cutHoles } from "./cutHoles";
@@ -34,8 +35,10 @@ export function cutPlace(
   near: number,
   onStop?: (stop: IAutoMovieGarmentCut.ISiteStop, error: RangeError) => void,
 ): IAutoMovieGarmentTopology.ISite {
-  if (place.type === "opening")
-    return { type: "mouth", id, particles: cutChain(id, place.opening, topology.rims) };
+  if (place.type === "opening") {
+    const particles: readonly number[] = cutChain(id, place.opening, topology.rims);
+    return { type: "mouth", id, particles, beside: cutBeside(particles, topology) };
+  }
   const surface: boolean = type === "surface";
   const base: IAutoMovieGarmentTopology.IFacePlace = placeLine(
     id, surface, place, topology, pieces, near,

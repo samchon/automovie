@@ -41,13 +41,16 @@ export function refineGarmentSites(
         }),
       };
     const particles: number[] = [];
+    // A corner across a piece also stands across both halves of it.
+    const beside: (number | null)[] = [];
     for (const [i, point] of site.particles.entries()) {
-      particles.push(point);
       const next: number = site.particles[(i + 1) % site.particles.length]!;
       const edge: string = garmentLineKey(point, next);
       // A partial opening closes by a chord, which has no rim to subdivide.
-      if (across.get(edge)?.length === 1) particles.push(middles.get(edge)!);
+      const own: readonly number[] = across.get(edge)?.length === 1 ? [point, middles.get(edge)!] : [point];
+      particles.push(...own);
+      if (site.beside) beside.push(...own.map(() => site.beside![i]!));
     }
-    return { ...site, particles };
+    return { ...site, particles, ...(site.beside && { beside }) };
   });
 }
