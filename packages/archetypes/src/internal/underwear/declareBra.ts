@@ -121,6 +121,12 @@ export function declareBra(
         maximum: 1,
         reason: "the strap ends on the shoulder",
       },
+      {
+        path: "cut.bra.underarm",
+        value: cut.underarm,
+        maximum: 1,
+        reason: "the cloth between front and back ends below the armpit",
+      },
       ...(cut.taper === "block" ? [] : [{
         path: "cut.bra.taper",
         value: cut.taper,
@@ -416,10 +422,7 @@ function pieces(
       translation: {
         x: (side === "left" ? 1 : -1) * GARMENT_STAND.middle,
         y: of({ waistBack: 1 }, -drop),
-        // An armhole cut above the armpit starts both oblique quarters at the larger of
-        // the two bodice clearances.
-        z: around === undefined && cut.underarm > 1 && face === "back"
-          ? -GARMENT_STAND.bodice.front : GARMENT_STAND.bodice[face],
+        z: GARMENT_STAND.bodice[face],
       },
       // A ring reads the cloth from the centre line. On a flat stand, drawing
       // its lateral seam straight in from a frontal plane can trap an arm

@@ -111,7 +111,7 @@ export namespace AutoMovieArchetypeUnderwear {
     /** Width across the shoulders, of `shoulderToShoulder`. */
     readonly shoulder: number;
 
-    /** Height of the armhole's lowest point above the waist, of `waistToArmpit`. */
+    /** Height of the armhole's lowest point above the waist, of `waistToArmpit`. At most 1, where it meets the armpit. */
     readonly underarm: number;
 
     /**

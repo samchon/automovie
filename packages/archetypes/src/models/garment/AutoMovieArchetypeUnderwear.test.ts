@@ -871,6 +871,8 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
         assert.equal(upper.value.solution.band, (0.42 + PARAMS.measures.waistToHips) * cuts.bra.bandHeight);
         // The block shortens the way to the armpit by 2 % for its depth and half of 5 % for the biceps.
         assert.equal(upper.value.solution.underarm, 0.42 - 0.2 * cuts.bra.underarm);
+        // Cloth that reached above the armpit would be caught between the arm and the trunk.
+        assert.ok(upper.value.solution.underarm! >= 0.42 - 0.2);
         if (fitted) {
           const underbust = 0.42 - 0.42 / 6;
           assert.equal(upper.value.solution.bustDrop, (underbust - 0.28) * 0.5);
@@ -903,12 +905,14 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
       assert.ok(Math.abs(boxer.value.holds[0]!.level! - (0.02 - 0.2)) < 1e-12);
       assert.equal(bra.value.solution.chestWidth, 0.9 / 4);
       assert.equal(bra.value.solution.band, (0.42 + PARAMS.measures.waistToHips) * 0.05);
-      const wide = compiler.model.product(
-        AutoMovieArchetypeUnderwear.draft(undefined, { ...PARAMS, cut: { bra: { strapWidth: 0.95 } } }, BOTH).layers[1]!.garment,
-        { type: "cut" },
-      );
-      assert.ok(!wide.success);
-      assert.ok(wide.errors.some(({ path }) => path.includes("strapWidth")), JSON.stringify(wide.errors));
+      for (const [name, share] of [["strapWidth", 0.95], ["underarm", 1.05]] as const) {
+        const wrong = compiler.model.product(
+          AutoMovieArchetypeUnderwear.draft(undefined, { ...PARAMS, cut: { bra: { [name]: share } } }, BOTH).layers[1]!.garment,
+          { type: "cut" },
+        );
+        assert.ok(!wrong.success);
+        assert.ok(wrong.errors.some(({ path }) => path.includes(name)), JSON.stringify(wrong.errors));
+      }
     } finally {
       compiler.close();
     }
