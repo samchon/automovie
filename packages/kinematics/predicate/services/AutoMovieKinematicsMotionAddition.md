@@ -64,23 +64,27 @@ The result is decided by the laws, their targets and seeds (declaration), the ri
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Solves raised-part key poses through `AutoMovieKinematicsPoseSolve.solve` on declared raising keys. Every internal solver tolerance and limit in the call path states its origin, unit, and scale (`pose-solve/{warmPose,followBase,stepRanks,softminReach,compareMisses}.ts` and `ranked-program/{loadStructuredRanks,solveStructuredRanks}.ts` in `904118e9b1` and Wave 5, plus `packages/geometry/src/internal/dense-linear-algebra/prepareIncrementalLdl.ts` in `a89d772a9c`).
+At each boundary `motion-addition/raiseFrames.ts` uses `least-work/comparedFrames.ts` to count the frame targets before the original index in `on`. Each occupies two entries, the target followed by its axes. The demand is already in world coordinates. Its target determines both the mass dependency and the pose and rates compared at rest. `AutoMovieKinematicsPoseSolve.solve` supplies poses at the surviving keys. `pose-joining/joinPoses.ts` joins the differences with cubic Hermite interpolation and cites [Lee and Shin](https://doi.org/10.1145/311535.311539) for the displacement curves.
 
-- satisfied: true
+The method still lacks a derivation for the 20-round cap and the fixed `ALIKE` comparisons across distances, angular quantities and rates. `raisingSeconds.ts` also merges keys within a microsecond and excludes keys within an additional quarter of a fade width. The comments explain the purpose of these limits but do not establish the scales they cover. Track those bounds under #7570.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-Code inspection (`packages/kinematics/src/internal/motion-addition/raiseFrames.ts:36-135`): solves only raised parts' keys (`raisingSeconds`, no output-frame-rate sampling), skips boundary solves only when `isRested` verifies zero shift/turn/rate delta, reports missing body poses (`tellRaised` with `missing`) and partial shortfalls (`conflict` warning with metres/degrees) per statement via `answerWith`, and isolates all remaining parts. Covered by `packages/kinematics/src/services/AutoMovieKinematicsMotionAddition.raise.test.ts` (5 cases).
+`motion-addition/raiseFrames.ts` skips parts without unknowns and solves at the keys of `raisingSeconds`, sharing the endpoint read with the solve when it cannot fade. `isRested` checks the requested components and rates on the resolved target. A mass-dependent target keeps the solve. `readNear` reports missing body poses, and `solveKey` accumulates the largest residual and its time span for each missed statement. In the held cases of “mixed additions keep their original targets” the ordered findings contain exactly one conflict on the source statement for the full second, including the 0.1 m maximum at the last boundary. The free cases produce no findings.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsMotionAddition.raise.test.ts` (5 cases). Since CI commit d7d2963f66, 9 files of the call path, such as `packages/kinematics/src/internal/motion-addition/raiseFrames.ts` changed (compared to 89e1166bbc), and no finished CI run has reported on this source, so the promise is unverified. Repair: run unit (engine) on the head and judge again.
+`src/services/AutoMovieKinematicsMotionAddition.raise.test.ts` calls `add` and `raise` on a fixed row of two hinges and a free 1 kg block with a separate moving guide. “Mixed additions keep their original targets” varies coordinate and frame order, missing earlier demands, mass frames, holds and ramps. The endpoints and midpoint check displacement, quaternion differences and both rates. The previous four-link chain cases include a part without unknowns, where no correction can be written.
 
-- satisfied: false
+`packages/compiler/src/internal/staging-compilation/raiseFrames.test.ts` compiles a bent arm of three half-metre links and a separate row of hinges. “Mixed targets follow the named axes” checks the tip in axes rotated by coordinate additions, the shared turn of the row, both joint rates and findings under permutations and cancellation. Cancellation at the beginning leaves the bodies at rest. Cancellation halfway through preserves the earlier movement.
+
+- satisfied: true
 
 # src/services/AutoMovieKinematicsMotionAddition.ts#AutoMovieKinematicsMotionAddition.IRaisedPart.moved
 

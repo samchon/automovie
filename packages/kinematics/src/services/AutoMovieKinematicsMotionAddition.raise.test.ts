@@ -3,17 +3,25 @@ import type {
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
   IAutoMovieStagingAddition,
+  IAutoMovieStagingAdditionTarget,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { lineCurve } from "../internal/curve-writing/lineCurve";
 import { standCurve } from "../internal/curve-writing/standCurve";
 import { drawChain } from "../internal/test/drawChain";
 import { evaluateStagedCurve } from "../internal/test/evaluateStagedCurve";
 import { placePart } from "../internal/test/placePart";
 import { stateBodies } from "../internal/test/stateBodies";
+import { createBlockRig } from "../internal/test/trial/createBlockRig";
+import { createRowRig } from "../internal/test/trial/createRowRig";
+import { near } from "../internal/test/trial/near";
+import { nearAll } from "../internal/test/trial/nearAll";
+import { onBody } from "../internal/test/trial/onBody";
+import { turnBy } from "../internal/test/trial/turnBy";
 import { AutoMovieKinematicsMotionAddition } from "./AutoMovieKinematicsMotionAddition";
 
 describe("Additions on frames over a finished movement", (): void => {
@@ -122,6 +130,98 @@ describe("Additions on frames over a finished movement", (): void => {
     const stated = build(true);
     const raised = raise(stated, [{ body: 0, link: LINKS, interval: { start: 0, end: 2 } }, { body: 0, link: LINKS, interval: { start: 2, end: END } }]);
     for (const second of [0, 1.95, 2, 2.05, END]) isNear(shiftOf(stated, raised, second, "tip"), 0, 1e-3);
+  });
+
+  test("mixed additions keep their original targets when axes move or an earlier demand drops out", (): void => {
+    const interval: IAutoMovieMotionInterval = { start: 0, end: 1 };
+    const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    const [a, b] = ["a", "b"].map((of): IAutoMovieStagingAdditionTarget => ({
+      type: "coordinate", coordinate: { body: "row", of, axis: "turn" }, factor: 1,
+    }));
+    const first: IAutoMovieStagingAdditionTarget = {
+      type: "frame", frame: onBody("row", "aLink"), in: onBody("guide"), move: { ...zero, y: 0.03 },
+    };
+    const last: IAutoMovieStagingAdditionTarget = {
+      type: "frame", frame: onBody("block"), in: onBody("row", "bLink"), move: { ...zero, x: 0.05 }, turn: { ...zero, z: 10 },
+    };
+    const mass: IAutoMovieStagingAdditionTarget = {
+      type: "frame", frame: { type: "mass", bodies: ["block"] }, in: last.in, move: { ...zero, x: 0.05 },
+    };
+    const attitude = (degrees: number) => {
+      const { x, y, z, w } = turnBy("z", degrees);
+      return standCurve("attitude", [x, y, z, w], interval);
+    };
+    const block = (id: string) => createBlockRig({ id, mass: 1, half: { x: 0.1, y: 0.2, z: 0.3 }, sites: [] });
+    const orders: readonly IAutoMovieStagingAddition["on"][] = [
+      [last], [a!, b!, last], [last, a!, b!], [first, last], [last, first], [first, mass], [a!, b!, mass], [first, a!, last],
+    ];
+    for (const on of orders) for (const ramp of [0, RAMP]) {
+      const start = { type: "instant", id: "start" } as const;
+      const { staging, seconds, unknowns, numbers, pose } = stateBodies({
+        bodies: [{ rig: createRowRig("row", ["a", "b"]), fixed: true }, { rig: block("block") }, { rig: block("guide") }],
+        statements: [{
+          type: "addition", id: "mix", on, ramp, during: { type: "interval", from: start, to: null },
+          law: { type: "keys", curve: { keys: [{ at: start, value: 1 }] } },
+        }],
+      });
+      // The guide has the exact motion requested for the block. Confusing the first
+      // target's axes with the block would make its endpoints seem to need no correction.
+      const pieces: readonly IAutoMovieResolvedPieces[] = pose.bodies.map(({ body, values }) => ({
+        body, interval, holder: -1, still: values,
+        place: body === 0 ? null : body === 1
+          ? lineCurve("place", 0, 1, [0, 0, 0], [0, 0, 0.1])
+          : lineCurve("place", 0, 1, [0.05, 0, 0], [0.05, 0, 0.2]),
+        attitude: body === 0 ? null : attitude(body === 2 ? 10 : 0),
+        coordinates: body === 0 ? [lineCurve("scalar", 0, 1, [0], [20]), null] : [],
+      }));
+      const statement: number = numbers.get("mix")!;
+      const added = AutoMovieKinematicsMotionAddition.add({
+        staging, schedule: { seconds, phases: [], missed: [] }, pieces, additions: Int32Array.of(statement),
+        follows: [], tolerance: staging.staging.tolerance,
+      });
+      assert.ok(added.success);
+      assert.deepEqual(added.warnings ?? [], []);
+      assert.deepEqual(added.value.frames.map(({ target }) => target), on.flatMap(({ type }, i) => type === "frame" ? [i] : []));
+      for (const omit of on[0] === first ? [false, true] : [false]) for (const held of [false, true]) {
+        const raised = AutoMovieKinematicsMotionAddition.raise({
+          staging, seconds, pieces, held: held ? [{ body: 1, link: 0, interval }] : [],
+          parts: [{
+            interval, keys: [0.5], ramp, costs: new Float64Array(8).fill(1),
+            part: { statements: new Int32Array(), unknowns: unknowns.slice(0, 2), after: new Int32Array() },
+            moved: (second) => added.value.frames.flatMap(({ target }) => {
+              const one = on[target]!;
+              if (omit && one === first) return [];
+              return [{
+                statement, target, shift: true, turn: one === last,
+                at: one === first
+                  ? { position: zero, rotation: turnBy("x", 20 * second) }
+                  : { position: { x: 0.05, y: 0, z: 0.2 * second }, rotation: turnBy("z", 10) },
+                velocity: one === first
+                  ? { linear: zero, angular: { ...zero, x: 20 } }
+                  : { linear: { ...zero, z: 0.2 }, angular: zero },
+              }];
+            }),
+          }],
+        });
+        assert.ok(raised.success);
+        assert.deepEqual((raised.warnings ?? []).map(({ segments, kind }) => [segments, kind]), held ? [[["statements", statement], "conflict"]] : []);
+        if (held) {
+          const [miss] = raised.warnings!;
+          assert.match(miss!.reason, /From 0 s to 1 s/);
+          near(miss!.value as number, 0.1, staging.staging.tolerance.distance, "largest missed shift");
+          assert.equal(miss!.reason.includes("10 degrees"), on.includes(last));
+        }
+        assert.deepEqual(raised.value.map(({ body }) => body), [0, 1]);
+        const [, change] = raised.value;
+        const turn = turnBy("z", !held && on.includes(last) ? 10 : 0);
+        for (const second of [0, 0.5, 1]) {
+          nearAll(evaluateStagedCurve(change!.place, second), held ? [0, 0, 0] : [0.05, 0, 0.1 * second], 1e-6, "shift");
+          nearAll(evaluateStagedCurve(change!.place, second, 1), [0, 0, held ? 0 : 0.1], 1e-6, "rate");
+          nearAll(evaluateStagedCurve(change!.attitude, second), [0, 0, turn.z, turn.w - 1], 1e-6, "turn");
+          nearAll(evaluateStagedCurve(change!.attitude, second, 1), [0, 0, 0, 0], 1e-6, "turn rate");
+        }
+      }
+    }
   });
 
   test("a body that nothing can move for the addition gets no curves", (): void => {
