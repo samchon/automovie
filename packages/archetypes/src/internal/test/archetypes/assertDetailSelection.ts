@@ -26,9 +26,12 @@ export function assertDetailSelection<Id extends string, D extends string>(
   const { base, detailed } = pair;
   assert.ok(detailed.some(({ name }) => name === target), target);
   const names = new Set(drawings.map(({ part }) => part));
+  // A surface over several cells has no single cell to match end for end.
+  const whole = new Set(detailed.filter((part, i) => part.material !== base[i]!.material).map(({ name }) => name));
   for (const [i, part] of detailed.entries()) {
     const source = base[i]!;
     assert.equal(source.id, part.id);
+    if (whole.has(part.name)) continue;
     if (part.name !== target && (part.name === null || !names.has(part.name))) continue;
     assert.ok(part.geometry.type === "mesh", part.id);
     assert.notDeepEqual(part.geometry, source.geometry, part.id);
