@@ -7,6 +7,7 @@ import type {
 import type { AutoMovieKinematicsStretchOrder } from "../../services/AutoMovieKinematicsStretchOrder";
 import type { ITouch } from "../contact-resting/ITouch";
 import { fadeCurve } from "../curve-writing/fadeCurve";
+import { fadeSecond } from "../curve-writing/fadeSecond";
 import { lineCurve } from "../curve-writing/lineCurve";
 import { readJointValues } from "../frame-moving/readJointValues";
 import type { IStated } from "../joint-keeping/IStated";
@@ -20,7 +21,6 @@ import { basesAt } from "../root-carrying/basesAt";
 import { countsOnSide } from "../schedule-setting/countsOnSide";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
-import { fadeSecond } from "./fadeSecond";
 
 /**
  * Give responding joints the outgoing speed at the impact, without moving the point of contact.
@@ -70,7 +70,7 @@ export function applyJointImpacts(
       const { id, rig } = staging.bodies[body]!;
       const limit: number | undefined = coordinateLimits(id, rig, coordinate).acceleration?.limit.value;
       let end: number = isLed ? Math.min(until, keptUntil(body) ?? nextCut(curve)) : until;
-      if (isLed && limit !== undefined) end = fadeSecond(curve, second, delta, limit, end, until);
+      if (isLed && limit !== undefined) end = fadeSecond(curve, second, { value: 0, rate: delta }, limit, end, until);
       let joins: boolean = isLed || until < life;
       for (const target of targets)
         if (second < target.second && target.second <= end &&

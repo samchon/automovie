@@ -1,0 +1,102 @@
+import { AutoMovieGeometryMath, AutoMovieGeometryPolynomialRootsOperations } from "@automovie/geometry";
+import type { AutoMovieCompilerSide, IAutoMovieStagedCurve } from "@automovie/interface";
+
+import { curveKnots } from "../least-work/curveKnots";
+import { curveState } from "../motion-measuring/curveState";
+
+/**
+ * Find the first second at which a coordinate can have come back to a course within its limit of acceleration.
+ *
+ * What it is away in value `x` and in rate `r` runs out as one cubic, as `fadeCurve` writes it. Over `T` seconds
+ * that takes `x (12 d / T - 6) / T^2 + r (6 d / T - 4) / T` at `d` seconds behind its begin. The course below adds its
+ * own acceleration, which like this one is straight between two knots. So the limit holds everywhere when it holds at
+ * the begin, at each knot and at the end, and each of these is a cubic equation for `T`. The least `T` that keeps
+ * the limit is either the first one that is allowed, the place of a knot or a root of such an equation. Where the
+ * course alone passes the limit, its own acceleration there takes the place of it.
+ *
+ * @param curve The course, or `null` where it stands.
+ * @param away What the coordinate has more than the course at `second`, in units and in units per second.
+ * @param limit Greatest acceleration, units per square second.
+ * @param least The first second at which it may end.
+ * @param most The last second at which it may end, and the answer where the limit asks for more.
+ */
+export function fadeSecond(
+  curve: IAutoMovieStagedCurve | null,
+  second: number,
+  away: { readonly value: number; readonly rate: number },
+  limit: number,
+  least: number,
+  most: number,
+): number {
+  const { value, rate } = away;
+  const longest: number = most - second;
+  const below = (at: number, side: AutoMovieCompilerSide): number =>
+    curve === null ? 0 : curveState(curve, at, side)[2][0]!;
+  const allowed = (base: number): number => Math.max(limit, Math.abs(base));
+  const knots: readonly number[] = curve === null ? [] : curveKnots(curve).filter((knot: number): boolean => second < knot && knot < most);
+  const lines: readonly ILine[] = [second, ...knots].map((start: number, index: number): ILine => {
+    const end: number = knots[index] ?? most;
+    return { start: start - second, end: end - second, from: below(start, "right"), to: below(end, "left") };
+  });
+
+  const spans: number[] = [least - second, longest];
+  for (const { start, end, from, to } of lines) {
+    // It ends within this line, whose acceleration at `T` is `origin + slope T`.
+    const slope: number = (to - from) / (end - start);
+    const origin: number = from - slope * start;
+    spans.push(
+      start,
+      ...spansOf(6 * value, 2 * rate, origin - limit, slope),
+      ...spansOf(6 * value, 2 * rate, origin + limit, slope),
+      ...spansOf(6 * value, 2 * rate, 2 * origin, 2 * slope),
+      ...spansOf(6 * value, 2 * rate, 0, 0),
+    );
+    for (const [at, base] of [[start, from], [end, to]] as const)
+      for (const bound of [allowed(base), -allowed(base)])
+        spans.push(...spansOf(12 * value * at, 6 * (rate * at - value), -4 * rate, base - bound));
+  }
+  const span: number | undefined = spans
+    .filter((one: number): boolean => least - second <= one && one <= longest)
+    .sort((one: number, other: number): number => one - other)
+    .find(holds);
+  return span === undefined ? most : second + span;
+
+  /** Spans up to the longest one at which a cubic with these coefficients, from the constant on, is 0. */
+  function spansOf(a: number, b: number, c: number, d: number): readonly number[] {
+    return a === 0
+      ? AutoMovieGeometryPolynomialRootsOperations.quadraticRoots(d, c, b)
+      : AutoMovieGeometryMath.polynomialUnitRoots([a, b * longest, c * longest * longest, d * longest * longest * longest])
+        .map((share: number): number => share * longest);
+  }
+
+  function holds(span: number): boolean {
+    return lines.every(({ start, end, from, to }: ILine): boolean => {
+      if (start >= span) return true;
+      const last: number = Math.min(end, span);
+      const until: number = from + ((to - from) * (last - start)) / (end - start);
+      return fits(from, start / span) && fits(until, last / span);
+    });
+
+    function fits(base: number, share: number): boolean {
+      const [ofValue, ofRate]: readonly [number, number] = [
+        (value * (12 * share - 6)) / (span * span),
+        (rate * (6 * share - 4)) / span,
+      ];
+      return Math.abs(base + ofValue + ofRate) <= allowed(base) + ROUNDING * (Math.abs(base) + Math.abs(ofValue) + Math.abs(ofRate));
+    }
+  }
+}
+
+/** The course between two of its knots. */
+interface ILine {
+  /** Seconds behind the begin of the way back. */
+  readonly start: number;
+  readonly end: number;
+
+  /** Its acceleration at both ends, from within, units per square second. */
+  readonly from: number;
+  readonly to: number;
+}
+
+/** A root fulfils its equation within the rounding of the few operations behind it. */
+const ROUNDING: number = 64 * Number.EPSILON;

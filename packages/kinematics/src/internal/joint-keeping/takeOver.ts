@@ -10,16 +10,19 @@ import type {
 import { AutoMovieKinematicsCoordinateTolerance } from "../../services/AutoMovieKinematicsCoordinateTolerance";
 import { awayAt } from "../curve-writing/awayAt";
 import { fadeCurve } from "../curve-writing/fadeCurve";
+import { fadeSecond } from "../curve-writing/fadeSecond";
 import { standCurve } from "../curve-writing/standCurve";
 import { stagingFinding } from "../finding-placing/stagingFinding";
 import type { ITimed } from "../leg-solving/ITimed";
+import { coordinateLimits } from "./coordinateLimits";
 
 /**
  * Let a base go on from where the way between two targets has led a freedom.
  *
  * What is left between both runs out over the ramp of the base, in value and in rate.
  * Without a ramp it runs out until the next bend of the base, because a played motion has no
- * jump. A difference above the tolerance is told only when a new base begins.
+ * jump. A joint with a limit of acceleration takes the time behind that bend which its limit asks
+ * for. A difference above the tolerance is told only when a new base begins.
  *
  * @param pieces The curves of the body, with a break of the freedom at `second`.
  * @param ramp Seconds stated for a new base, or null when returning to the same base.
@@ -47,13 +50,7 @@ export function takeOver(props: {
 
   const faded: IAutoMovieStagedCurve[] = [];
   let isTold: boolean = ramp !== 0;
-  const until: number =
-    ramp !== null && ramp > 0
-      ? Math.min(end, second + ramp)
-      : Math.min(
-          end,
-          ...curves.flatMap(([{ times }]) => times.find((one) => one > second) ?? []),
-        );
+  const until: number = ramp !== null && ramp > 0 ? Math.min(end, second + ramp) : untilOfReturn();
   for (const [curve, most] of curves) {
     const away: ReturnType<typeof awayAt> = awayAt(curve, curve, second);
     const apart: number = Math.max(...away.values.map(Math.abs));
@@ -111,6 +108,16 @@ export function takeOver(props: {
       ? { ...pieces, place, attitude }
       : { ...pieces, still, coordinates: pieces.coordinates.map((curve, index) => (index === freedom ? coordinates[index]! : curve)) },
   };
+
+  /** The second at which a way back without a stated ramp ends. */
+  function untilOfReturn(): number {
+    const bend: number = Math.min(end, ...curves.flatMap(([{ times }]) => times.find((one) => one > second) ?? []));
+    const limit: number | undefined = freedom === "root" ? undefined : coordinateLimits(id, rig, freedom).acceleration?.limit.value;
+    if (limit === undefined || curves.length === 0) return bend;
+    const [curve]: readonly [IAutoMovieStagedCurve, number] = curves[0]!;
+    const { values, rates } = awayAt(curve, curve, second);
+    return fadeSecond(curve, second, { value: values[0]!, rate: rates[0]! }, limit, bend, end);
+  }
 }
 
 function nameOf(
