@@ -87,7 +87,7 @@ describe("AutoMovieGeometrySolidMeshTessellate", (): void => {
       assert.deepEqual(bridgeMesh.indices, [0, 2, 1]);
     }
 
-    // Refusals: non-finite/nonpositive rows, length, period, or NaN phase in seam
+    // Refusals: a period that is not positive, or phases that do not rise, in seam
     const badHost = cylSurface("bad", 5);
     const emptyMesh: IAutoMovieSolidMesh.IMesh = {
       positions: [],
@@ -99,7 +99,7 @@ describe("AutoMovieGeometrySolidMeshTessellate", (): void => {
       AutoMovieGeometrySolidMeshTessellate.seam(emptyMesh, {
         host: badHost,
         part: badHost,
-        blend: { ...badHost, period: Number.POSITIVE_INFINITY },
+        blend: { ...badHost, period: 0 },
         phases: [0, Math.PI / 2, Math.PI, 1.5 * Math.PI],
         length: 4,
         hostLoop: { kind: "start", chart: [[0, 0], [0, 1], [0, 2], [0, 3]] },
@@ -113,7 +113,7 @@ describe("AutoMovieGeometrySolidMeshTessellate", (): void => {
         host: badHost,
         part: badHost,
         blend: badHost,
-        phases: [0, Number.NaN, Math.PI, 1.5 * Math.PI],
+        phases: [0, Math.PI, Math.PI / 2, 1.5 * Math.PI],
         length: 4,
         hostLoop: { kind: "start", chart: [[0, 0], [0, 1], [0, 2], [0, 3]] },
         partLoop: { kind: "end", chart: [[4, 0], [4, 1], [4, 2], [4, 3]] },

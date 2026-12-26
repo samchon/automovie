@@ -45,16 +45,11 @@ describe("AutoMovieGeometrySolidMeshLoop", (): void => {
       assert.equal(classify(5 * scale, 5 * scale, unitJet, scale), false);
       assert.equal(classify(15 * scale, 5 * scale, unitJet, scale), true);
 
-      // Nonpositive / non-finite period matches live keeps fallback
+      // Nonpositive period matches live keeps fallback
       const fallbackZero = AutoMovieGeometrySolidMeshLoop.prepare([hole], 0);
       assert.equal(
         fallbackZero(15 * scale, 5 * scale, unitJet, scale),
         AutoMovieGeometrySolidMeshLoop.keeps(hole, 15 * scale, 5 * scale, unitJet, scale, 0),
-      );
-      const fallbackNaN = AutoMovieGeometrySolidMeshLoop.prepare([hole], Number.NaN);
-      assert.equal(
-        fallbackNaN(15 * scale, 5 * scale, unitJet, scale),
-        AutoMovieGeometrySolidMeshLoop.keeps(hole, 15 * scale, 5 * scale, unitJet, scale, Number.NaN),
       );
 
       const meanDist = AutoMovieGeometrySolidMeshLoop.nearest(

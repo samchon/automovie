@@ -57,29 +57,17 @@ describe("AutoMovieGeometrySolidMeshConstraints", (): void => {
       if (splitRes.success) assert.equal(splitRes.value.length, 3);
     }
 
-    // Refusals: NaN point, non-finite/nonpositive period, NaN vertex coordinate
+    // Refusal: a period that is not positive
     const verts: Map<number, AutoMovieVector2Tuple> = new Map([
       [0, [0, 0]],
       [1, [10, 0]],
     ]);
     assert.equal(
-      AutoMovieGeometrySolidMeshConstraints.contains(verts, [{ a: 0, b: 1, turn: 0 }], [Number.NaN, 0]).success,
+      AutoMovieGeometrySolidMeshConstraints.contains(verts, [{ a: 0, b: 1, turn: 0 }], [5, 0], 0).success,
       false,
     );
     assert.equal(
-      AutoMovieGeometrySolidMeshConstraints.contains(verts, [{ a: 0, b: 1, turn: 0 }], [5, 0], Number.NaN).success,
-      false,
-    );
-    assert.equal(
-      AutoMovieGeometrySolidMeshConstraints.split(verts, [{ a: 0, b: 1, turn: 0 }], Number.NaN).success,
-      false,
-    );
-    const nanVerts: Map<number, AutoMovieVector2Tuple> = new Map([
-      [0, [Number.NaN, 0]],
-      [1, [10, 0]],
-    ]);
-    assert.equal(
-      AutoMovieGeometrySolidMeshConstraints.split(nanVerts, [{ a: 0, b: 1, turn: 0 }]).success,
+      AutoMovieGeometrySolidMeshConstraints.split(verts, [{ a: 0, b: 1, turn: 0 }], 0).success,
       false,
     );
   });

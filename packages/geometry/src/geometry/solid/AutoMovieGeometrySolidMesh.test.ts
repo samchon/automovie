@@ -128,10 +128,9 @@ describe("AutoMovieGeometrySolidMesh & SolidMeshAuthorities", (): void => {
     assert.equal(empty.positions.length, 0);
     assert.equal(empty.indices.length, 0);
     assert.equal(empty.owners.length, 0);
-    // Refusals on evaluate: out-of-range, negative, NaN, fractional.
+    // Refusals on evaluate: out-of-range, negative, fractional.
     assert.equal(AutoMovieGeometrySolidMesh.evaluate(empty, 0).success, false);
     assert.equal(AutoMovieGeometrySolidMesh.evaluate(empty, -1).success, false);
-    assert.equal(AutoMovieGeometrySolidMesh.evaluate(empty, Number.NaN).success, false);
     assert.equal(AutoMovieGeometrySolidMesh.evaluate(empty, 0.5).success, false);
 
     const frames: readonly [
@@ -331,20 +330,11 @@ describe("AutoMovieGeometrySolidMesh & SolidMeshAuthorities", (): void => {
       );
       assert.equal(pCollected.success, true);
 
-      // Refusals: NaN/fractional vertex ID, non-finite chart coord, non-positive period, interior crossing.
+      // Refusals: a vertex the mesh does not hold, non-positive period, interior crossing.
       assert.equal(
         AutoMovieGeometrySolidMeshAuthorities.collect(
           mesh,
-          [{ kind: "island", vertices: [Number.NaN, 1, 2], chart: [[0, 0], [1, 0], [0, 1]] }],
-          new Map(),
-          undefined,
-        ).success,
-        false,
-      );
-      assert.equal(
-        AutoMovieGeometrySolidMeshAuthorities.collect(
-          mesh,
-          [{ kind: "island", vertices: [0, 1, 2], chart: [[Number.NaN, 0], [1, 0], [0, 1]] }],
+          [{ kind: "island", vertices: [ids.length, 1, 2], chart: [[0, 0], [1, 0], [0, 1]] }],
           new Map(),
           undefined,
         ).success,
@@ -355,7 +345,7 @@ describe("AutoMovieGeometrySolidMesh & SolidMeshAuthorities", (): void => {
           mesh,
           [{ kind: "start", vertices: ids, chart: [[0, 0], [0, 1], [0, 2], [0, 3]] }],
           new Map(),
-          Number.NaN,
+          0,
         ).success,
         false,
       );

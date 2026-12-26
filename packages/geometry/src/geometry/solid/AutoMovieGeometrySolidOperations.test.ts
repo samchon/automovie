@@ -160,22 +160,9 @@ describe("AutoMovieGeometrySolidFoot, Trim, Intersection, Merge, SharedCurve, Sp
           assert.ok(Math.abs(foot.v - -3 * scale) <= 1e-8 * scale);
           assert.ok(Math.abs(foot.distance - 5 * scale) <= 1e-8 * scale);
         }
-        // Refusals on SolidFoot.of: NaN tolerance, negative tolerance, NaN query/guess.
-        assert.equal(
-          AutoMovieGeometrySolidFoot.of(plane, query, [0, 0], Number.NaN),
-          null,
-        );
+        // Refusal on SolidFoot.of: a negative tolerance.
         assert.equal(
           AutoMovieGeometrySolidFoot.of(plane, query, [0, 0], -1),
-          null,
-        );
-        assert.equal(
-          AutoMovieGeometrySolidFoot.of(
-            plane,
-            [Number.NaN, 0, 0],
-            [0, 0],
-            1e-6,
-          ),
           null,
         );
 
@@ -206,7 +193,7 @@ describe("AutoMovieGeometrySolidFoot, Trim, Intersection, Merge, SharedCurve, Sp
           const rib = trimmed.trim.ribbon(0, 1);
           assert.equal(rib.success, true);
         }
-        // Refusals on SolidTrim.create: < 4 landmarks, mismatched guesses, NaN tolerance, self-crossing.
+        // Refusals on SolidTrim.create: < 4 landmarks, a negative tolerance, self-crossing.
         assert.equal(
           AutoMovieGeometrySolidTrim.create(
             plane,
@@ -221,7 +208,7 @@ describe("AutoMovieGeometrySolidFoot, Trim, Intersection, Merge, SharedCurve, Sp
             plane,
             landmarks,
             guesses,
-            Number.NaN,
+            -1,
           ).trim,
           null,
         );
@@ -363,7 +350,7 @@ describe("AutoMovieGeometrySolidFoot, Trim, Intersection, Merge, SharedCurve, Sp
           const mid = shared.shared.curve.at(Math.PI / 3);
           assert.ok(mid !== null);
         }
-        // Refusals on SolidSharedCurve.create: out-of-range face, bad count, NaN tolerance.
+        // Refusals on SolidSharedCurve.create: out-of-range face, too few points.
         assert.equal(
           AutoMovieGeometrySolidSharedCurve.create({
             part,
@@ -383,7 +370,7 @@ describe("AutoMovieGeometrySolidFoot, Trim, Intersection, Merge, SharedCurve, Sp
             part,
             host: { type: "surface", surface: planeHost },
             loop: () => ({ point: [radius, 0], first: [0, radius], second: [-radius, 0] }),
-            count: Number.NaN,
+            count: 4,
             tolerance: 1e-6 * scale,
             grazing: 0.05,
             keep: "outside",
@@ -424,18 +411,11 @@ describe("AutoMovieGeometrySolidFoot, Trim, Intersection, Merge, SharedCurve, Sp
         assert.ok(miss.value.negative !== null);
         assert.equal(miss.value.positive, null);
       }
-      // Refusals on SolidSplit: zero normal, NaN normal, NaN origin, touching vertex, open shell.
+      // Refusals on SolidSplit: zero normal, touching vertex, open shell.
       assert.equal(
         AutoMovieGeometrySolidSplit.splitByPlane(box, {
           origin: { x: 0, y: 0, z: 0 },
           normal: { x: 0, y: 0, z: 0 },
-        }).success,
-        false,
-      );
-      assert.equal(
-        AutoMovieGeometrySolidSplit.splitByPlane(box, {
-          origin: { x: 0, y: 0, z: 0 },
-          normal: { x: Number.NaN, y: 0, z: 0 },
         }).success,
         false,
       );

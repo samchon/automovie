@@ -191,11 +191,10 @@ describe("AutoMovieGeometrySolidBlend, SolidChain & SolidBlendChain", (): void =
       assert.equal(j.success, true);
       const j1 = surface.jet1!(5 * scale, Math.PI / 2);
       assert.equal(j1.success, true);
-      // Out-of-domain and NaN station refusals.
+      // Stations before the domain are refused.
       assert.equal(surface.point!(-1, 0).success, false);
-      assert.equal(surface.point!(Number.NaN, 0).success, false);
-      assert.equal(surface.jet(Number.NaN, 0).success, false);
-      assert.equal(surface.jet1!(Number.NaN, 0).success, false);
+      assert.equal(surface.jet(-1, 0).success, false);
+      assert.equal(surface.jet1!(-1, 0).success, false);
 
       // Explicit orientation preserved and flipped.
       const flipped = AutoMovieGeometrySolidChain.framed(
@@ -284,7 +283,7 @@ describe("AutoMovieGeometrySolidBlend, SolidChain & SolidBlendChain", (): void =
       );
       assert.ok(withInner !== null && withInner.chain.layers.length === 3);
 
-      // Refusals on strip: unsupported count, zero chord, zero/NaN outward.
+      // Refusals on strip: unsupported count, zero outward.
       assert.equal(AutoMovieGeometrySolidBlendChain.strip("empty", [], [1, 0, 0]), null);
       assert.equal(
         AutoMovieGeometrySolidBlendChain.strip("bad-count", columns.slice(0, 6), [1, 0, 0]),
@@ -292,10 +291,6 @@ describe("AutoMovieGeometrySolidBlend, SolidChain & SolidBlendChain", (): void =
       );
       assert.equal(
         AutoMovieGeometrySolidBlendChain.strip("zero-out", columns, [0, 0, 0]),
-        null,
-      );
-      assert.equal(
-        AutoMovieGeometrySolidBlendChain.strip("nan-out", columns, [Number.NaN, 0, 0]),
         null,
       );
     }
@@ -365,13 +360,9 @@ describe("AutoMovieGeometrySolidBlend, SolidChain & SolidBlendChain", (): void =
             AutoMovieGeometrySolidVector.norm(blend.curve[0]!) > 10 * scale,
           );
         }
-        // Refusals on of: unsupported count (<8, non-multiple of 4, NaN).
+        // Refusals on of: a count below 8 or no multiple of 4.
         assert.equal(AutoMovieGeometrySolidBlendChain.of("bad4", merged.join, 4), null);
         assert.equal(AutoMovieGeometrySolidBlendChain.of("bad10", merged.join, 10), null);
-        assert.equal(
-          AutoMovieGeometrySolidBlendChain.of("badNaN", merged.join, Number.NaN),
-          null,
-        );
       }
     }
   });

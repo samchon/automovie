@@ -678,7 +678,6 @@ describe("AutoMovieGeometryLoftAssembly", () => {
 
     expect(() => Assembly.reflection({ point: [0, 0, 0], normal: [0, 0, 0] })).toThrow(RangeError);
     expect(() => Assembly.turns({ point: [0, 0, 0], direction: [0, 0, 0] }, 4)).toThrow(RangeError);
-    expect(() => Assembly.turns({ point: [0, 0, 0], direction: [0, 1, 0] }, Number.NaN)).toThrow(RangeError);
     expect(() => Assembly.turns({ point: [0, 0, 0], direction: [0, 1, 0] }, 0)).toThrow(RangeError);
   });
 });

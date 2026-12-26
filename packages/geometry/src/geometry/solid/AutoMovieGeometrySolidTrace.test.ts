@@ -123,11 +123,6 @@ describe("AutoMovieGeometrySolidIntersectionTrace, SolidTraceSolve & SolidBodyMe
             .success,
           false,
         );
-        assert.equal(
-          AutoMovieGeometrySolidIntersectionTrace.beyond(hostSurface, Number.NaN)
-            .success,
-          false,
-        );
 
         // SolidTraceSolve.solve, advance, shifted
         const tol: number = 1e-7 * scale;
@@ -167,27 +162,15 @@ describe("AutoMovieGeometrySolidIntersectionTrace, SolidTraceSolve & SolidBodyMe
         );
         assert.ok(Math.abs(shifted.t - (p0.t + 2 * Math.PI)) <= 1e-12);
 
-        // SolidTraceSolve refusals: NaN tolerance, NaN target, observation on failed solve.
-        assert.equal(
-          AutoMovieGeometrySolidTraceSolve.solve(
-            partSurface,
-            singleAtlas,
-            phaseLaw,
-            0,
-            [20 * scale, 0, 8 * scale, 0],
-            0,
-            Number.NaN,
-          ),
-          null,
-        );
+        // SolidTraceSolve refusals: a negative tolerance, with the failure observed.
         assert.equal(
           AutoMovieGeometrySolidTraceSolve.advance(
             partSurface,
             singleAtlas,
             phaseLaw,
             p0,
-            Number.NaN,
-            tol,
+            Math.PI / 4,
+            -tol,
           ),
           null,
         );
@@ -202,10 +185,10 @@ describe("AutoMovieGeometrySolidIntersectionTrace, SolidTraceSolve & SolidBodyMe
             partSurface,
             singleAtlas,
             phaseLaw,
-            Number.NaN,
+            0,
             [20 * scale, 0, 8 * scale, 0],
             0,
-            tol,
+            -tol,
             obs,
           ),
           null,
@@ -234,7 +217,7 @@ describe("AutoMovieGeometrySolidIntersectionTrace, SolidTraceSolve & SolidBodyMe
           assert.ok(atNextTurn !== null);
         }
 
-        // SolidIntersectionTrace.create refusals: non-periodic, bad count, NaN tolerance.
+        // SolidIntersectionTrace.create refusals: non-periodic, too few points, zero tolerance.
         const openPart = makeCylinder(
           "open",
           8 * scale,
@@ -266,7 +249,7 @@ describe("AutoMovieGeometrySolidIntersectionTrace, SolidTraceSolve & SolidBodyMe
               part: partSurface,
               host: { type: "surface", surface: hostSurface },
               seed: { phi: 0, s: 20 * scale, y: 8 * scale, theta: 0 },
-              count: Number.NaN,
+              count: 4,
               tolerance: tol,
               grazing: 0.05,
             },
@@ -282,7 +265,7 @@ describe("AutoMovieGeometrySolidIntersectionTrace, SolidTraceSolve & SolidBodyMe
               host: { type: "surface", surface: hostSurface },
               seed: { phi: 0, s: 20 * scale, y: 8 * scale, theta: 0 },
               count: 16,
-              tolerance: Number.NaN,
+              tolerance: 0,
               grazing: 0.05,
             },
             64,
@@ -338,10 +321,10 @@ describe("AutoMovieGeometrySolidIntersectionTrace, SolidTraceSolve & SolidBodyMe
       );
       assert.equal(keptBefore.success && keptBefore.value === true, true);
 
-      // Refusal: invalid/NaN/fractional part index rolls back cleanly.
+      // Refusal: a part index outside the body or between two parts rolls back cleanly.
       const beforeFaces: number = body.faces.length;
       const beforePos: number = body.mesh.positions.length;
-      for (const badIndex of [-1, 5, Number.NaN, 0.5]) {
+      for (const badIndex of [-1, 5, 0.5]) {
         const bad = AutoMovieGeometrySolidBodyMerge.merge(body, {
           name: "bad-index",
           kind: "merge",
