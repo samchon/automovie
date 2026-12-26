@@ -18,6 +18,7 @@ import { playMovement } from "../leg-solving/playMovement";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ISwing } from "./ISwing";
 import { findSwings } from "./findSwings";
+import { keepFreeKeys } from "./keepFreeKeys";
 
 /**
  * Join the solved seconds of a span to the difference from the movement below it.
@@ -90,9 +91,12 @@ export function joinSpan(
       ends,
     });
     findings.push(...findingsOf(one));
-    out.push(...one.value);
+    const parts: readonly IAutoMovieResolvedPieces[] = unknown.root
+      ? one.value
+      : one.value.map((part) => keepFreeKeys(timed, part));
+    out.push(...parts);
     swings.push(
-      ...one.value.flatMap((pieces) => findSwings(pieces, ends[0].type === "nothing", ends[1].type === "nothing")),
+      ...parts.flatMap((pieces) => findSwings(pieces, ends[0].type === "nothing", ends[1].type === "nothing")),
     );
   };
 
