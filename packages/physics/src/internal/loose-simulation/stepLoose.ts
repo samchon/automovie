@@ -62,7 +62,7 @@ import { writeWeights } from "./writeWeights";
  * Make one step of all cords and rigid bodies: places, attitudes, pulls and touches at its end
  * in one system. Sheets and volumes only go on with their speeds here, and {@link sweepMeshes} moves them behind it.
  *
- * Everything that leads is read at the end of the step, so nothing is predicted. The step
+ * Everything that leads is read at the end of the step, so nothing of it is predicted. The step
  * looks back over two places and two speeds. After a jump it looks back over one.
  *
  * Where a cord meets something firm its speed jumps within the step. A look back over two places
@@ -192,15 +192,20 @@ export function stepLoose(
   const wetted = readWetting(one, from.places, from.rigids, second);
 
   const places: Float64Array = new Float64Array(from.places.length);
+  // The rounds begin where the acceleration of the step before leads, so a smooth movement needs one of them.
+  const bow: number = ratio > 0 ? (length * length) / (2 * from.step) : 0;
   for (let k: number = 0; k < places.length; ++k)
-    places[k] = from.places[k]! + length * from.speeds[k]!;
+    places[k] = from.places[k]! + length * from.speeds[k]! + bow * (from.speeds[k]! - from.past[k]!);
   const speeds: Float64Array = new Float64Array(places.length);
   readTies(one, end, "left", places, speeds);
   const states: Float64Array = from.rigids.slice();
   const moveScratch: Float64Array = new Float64Array(6);
   for (let number: number = 0; number < rigids.length; ++number) {
     const baseAt: number = STATE * number + 7;
-    for (let k: number = 0; k < 6; ++k) moveScratch[k] = length * states[baseAt + k]!;
+    for (let k: number = 0; k < 6; ++k) {
+      const speed: number = states[baseAt + k]!;
+      moveScratch[k] = length * speed + bow * (speed - from.rigidsBefore[baseAt + k]!);
+    }
     moveRigid(states, number, moveScratch);
   }
   const pulls: Float64Array = from.pulls.slice();
@@ -270,7 +275,16 @@ export function stepLoose(
     2000 * one.relations.length;
   const changeLimit: number = SETTLED_FORCE * distance;
   const turnScale: number = distance / angle;
-  while (change > changeLimit && round < rounds) {
+  /** The greatest pull behind a round, and the greatest change that the round gave one. */
+  let [strongest, drawn]: [number, number] = [0, 0];
+  function pull(slot: number, more: number): void {
+    pulls[slot]! += more;
+    strongest = Math.max(strongest, Math.abs(pulls[slot]!));
+    drawn = Math.max(drawn, Math.abs(more));
+  }
+  // The loads are read from the pulls before a round, so the first one ends the step only where it leaves them too.
+  while ((change > changeLimit || (round === 1 && drawn > SETTLED_FORCE * strongest)) && round < rounds) {
+    [strongest, drawn] = [0, 0];
     cost += each;
     if (cost > budget.left) {
       if (budget.left >= 0) budget.left -= cost;
@@ -398,7 +412,7 @@ export function stepLoose(
       if (node < 0) continue;
       const more: number = system.right[starts[node]!]!;
       if (!Number.isFinite(more)) return null;
-      pulls[piece]! += more;
+      pull(piece, more);
     }
     const holdCount: number = system.holds.length;
     for (let hold: number = 0; hold < holdCount; ++hold) {
@@ -410,7 +424,7 @@ export function stepLoose(
       for (let row: number = 0; row < sz; ++row) {
         const more: number = system.right[src + row]!;
         if (!Number.isFinite(more)) return null;
-        pulls[dst + row]! += more;
+        pull(dst + row, more);
       }
     }
     for (let joint: number = 0; joint < system.joints.length; ++joint) {
@@ -422,14 +436,14 @@ export function stepLoose(
       for (let row: number = 0; row < sz; ++row) {
         const more: number = system.right[src + row]!;
         if (!Number.isFinite(more)) return null;
-        pulls[dst + row]! += more;
+        pull(dst + row, more);
       }
     }
     const relBase: number = gives.length + HELD * (holds.length + one.joints.length);
     for (let relation: number = 0; relation < system.relations.length; ++relation) {
       const more: number = system.right[starts[system.relations[relation]!]!]!;
       if (!Number.isFinite(more)) return null;
-      pulls[relBase + relation]! += more;
+      pull(relBase + relation, more);
     }
     // A number that is none is no smaller than anything and ends the rounds here.
     if (!Number.isFinite(next)) return null;
