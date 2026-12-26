@@ -1,12 +1,15 @@
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
-import type { IAutoMovieGarmentWearer, IAutoMovieHumanPreparedSkin, IAutoMovieHumanSkinInstance } from "@automovie/interface";
+import type { IAutoMovieGarmentWearer, IAutoMovieHumanBodyMeasures, IAutoMovieHumanPreparedSkin, IAutoMovieHumanSkinInstance } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { beforeAll, it, onTestFinished } from "vitest";
 
 import { AutoMovieHumanGarmentWearer as Wearer } from "../../generation/body/measurement/AutoMovieHumanGarmentWearer";
+import { humanBodyAnatomyResolve } from "../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { humanCanonicalJointsOf } from "../canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { prepareHumanMasterSkin } from "../test/skin-rig/prepareHumanMasterSkin";
+import { readHumanSkinMeasures } from "../test/skin-rig/readHumanSkinMeasures";
 import { useHumanTestSharedStore } from "../test/skin-rig/useHumanTestSharedStore";
 import { bindHumanTube } from "../test/skin-rig/bindHumanTube";
 import { poseGarmentWearer } from "./poseGarmentWearer";
@@ -58,6 +61,31 @@ it("opens the fitting stance with one released skin instance and preserves the r
   assert.ok(past.value.joints.leftLowerLeg!.z < posed.value.joints.leftLowerLeg!.z);
   assert.equal(instances.length, 2);
   assert.ok(instances[1]!.disposed);
+});
+
+it.each([
+  ["at rest", []],
+  // Bent elbows turn no skin of the trunk.
+  ["with bent elbows", ["leftLowerArm", "rightLowerArm"].map((of) => ({ coordinate: { of, axis: "flexion" as const }, value: 60 }))],
+] as const)("the finished skin has the chest, the waist and the hip of its survey %s", (_, values) => {
+  const { params } = HUMAN_TEST_PEOPLE.averageWoman;
+  const stated: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(params);
+  const instance: IAutoMovieHumanSkinInstance = skin.instantiate();
+  onTestFinished((): void => instance.dispose());
+  const update = instance.applyPose({ root: null, values });
+  assert.ok(update.success && !update.warnings?.length, JSON.stringify(update));
+  const read = readHumanSkinMeasures({
+    positions: instance.positions(), indices: skin.bodyMesh.indices!, stated,
+    joints: humanCanonicalJointsOf(params), surface: skin,
+  });
+  const wrong: string[] = ([
+    "chestCircumference", "chestBreadth", "chestDepth", "waistCircumference", "waistBreadth", "waistDepth",
+    "hipCircumference", "hipBreadth", "buttockDepth",
+  ] as const).flatMap((key) => {
+    const [value, asked] = [Number(read[key]), stated[key]];
+    return Math.abs(value - asked) <= Math.max(2, 0.005 * asked) ? [] : [`${key}: ${asked.toFixed(1)} asked, ${value.toFixed(1)} read`];
+  });
+  assert.deepEqual(wrong, []);
 });
 
 it("measures the trunk and the legs, and no arm or foot", () => {
