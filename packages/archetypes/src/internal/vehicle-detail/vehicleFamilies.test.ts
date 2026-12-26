@@ -46,7 +46,12 @@ interface IFamily {
 const names = (rows: readonly (readonly [RegExp, unknown])[]): RegExp[] => rows.map(([name]) => name);
 
 const FAMILIES: Readonly<Record<string, IFamily>> = {
-  bus: { create: (options) => TransitBus.create({ aisleWidth: 0.59, ...options }), shows: names(TRANSIT_BUS_DRESS) },
+  bus: {
+    create: (options) => TransitBus.create({
+      aisleWidth: 0.59, standingFittings: { straps: 2 }, fareReader: true, ...options,
+    }),
+    shows: names(TRANSIT_BUS_DRESS),
+  },
   "rail carriage": {
     create: (options) => RailCarriage.create({ seatHeight: 0.44, ...options }, 31),
     shows: names(RAIL_CARRIAGE_DRESS),

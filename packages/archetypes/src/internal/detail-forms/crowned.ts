@@ -18,7 +18,7 @@ const QUARTER = [
 export function crowned(axis: "x" | "z", ribs: readonly number[] = []): IDetailForm.Dress {
   const gutters = [[-0.5, [-0.5, 0.4]], [[0.5, -0.4], 0.5]] as const;
   return bodies(
-    cutOut(axis, [-0.5, 0.5], arch(0.2, -0.5, 0.46)),
+    cutOut(axis, [-0.5, 0.5], arch(0.2, -0.5, 0.47)),
     ...ribs.map((at): ICellDress.IBody => cutOut(axis, [[at, -0.15], [at, 0.15]], arch(0.3, -0.4, 0.5))),
     ...gutters.map((edge) => axis === "z"
       ? block([edge, [-0.35, 0], [-0.49, 0.49]], "z")

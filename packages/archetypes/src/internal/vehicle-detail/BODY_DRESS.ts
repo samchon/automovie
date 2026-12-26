@@ -43,7 +43,7 @@ export const BODY_DRESS = {
 
   /** A machine housing whose sides lean in, with two fans under round grilles. */
   cooler: bodies(
-    slab("y", [[-0.5, 0, 0.1], [0.05, 0.12, 0.2], [0.4, 0.3, 0.2]]),
+    slab("y", [[-0.5, 0, 0.1], [0.05, 0.12, 0.2], [0.4, 0.27, 0.2]]),
     ...[-0.24, 0.24].flatMap((z): ICellDress.IBody[] => [
       { stud: [[0.62, 0], [0.62, 0.45], [0.58, 0.5], [0.5, 0.5], [0.5, 0.3]], toward: "y", at: [0, [0.5, -0.5], z] },
       { stud: [[0.12, 0], [0.12, 0.17], [0.08, 0.2]], toward: "y", at: [0, [0.5, -0.2], z] },
