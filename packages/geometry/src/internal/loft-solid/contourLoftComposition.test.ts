@@ -104,9 +104,15 @@ test("contours straight and tapered rings with one projection per face in each s
 });
 
 test("a symmetric composition keeps each half on its own side of the plane, however narrow its crease", () => {
+  let readings: number = 0;
+  let needed: number = 0;
   // The balls meet in a circle of the radius sqrt(100 - x * x), from 6 down to 2.
   for (const x of [8, 9, 9.5, 9.8]) {
-    const solid: ILoftSolid = ball(x);
+    const source: ILoftSolid = ball(x);
+    const solid: ILoftSolid = {
+      ...source,
+      get charts(): Float64Array { ++readings; return source.charts; },
+    };
     const mesh: ILoftMesh = contourLoftComposition({
       type: "union", radius: 0.2, children: [part("ball", solid), part("ball.right", solid, REFLECTED)],
     }, true);
@@ -194,7 +200,30 @@ test("a symmetric composition keeps each half on its own side of the plane, howe
       const twinName: string = mesh.parts[mesh.owners[halfVerts + v]!]!;
       assert.equal(twinName, ownName === "ball" ? "ball.right" : "ball");
     }
+    assert.deepEqual(mesh.charts.subarray(vertCount), mesh.charts.subarray(0, vertCount));
+    needed += halfVerts;
   }
+  assert.ok(readings <= needed, JSON.stringify({ readings, needed }));
+});
+
+test("a symmetric composition on one part finds the opposite chart without reading normals again", (): void => {
+  const solid: ILoftSolid = ball(0);
+  let writingCharts: boolean = false;
+  let extra: number = 0;
+  const measured: ILoftSolid = {
+    ...solid,
+    get charts(): Float64Array { writingCharts = true; return solid.charts; },
+    get normals(): Float64Array {
+      if (writingCharts) ++extra;
+      return solid.normals;
+    },
+  };
+  const mesh: ILoftMesh = contourLoftComposition(part("shell", measured), true);
+  const half: number = mesh.owners.length / 2;
+  assert.ok(half > 0);
+  assert.deepEqual(mesh.owners.subarray(half), mesh.owners.subarray(0, half));
+  assert.notDeepEqual(mesh.charts.subarray(2 * half), mesh.charts.subarray(0, 2 * half));
+  assert.equal(extra, 0);
 });
 
 test("no face lies turned over where cells of very different sizes meet, and the crease stays", () => {

@@ -5,6 +5,7 @@ import type {
   IAutoMovieFrameOffset,
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
+  IAutoMovieStagingRotation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -17,9 +18,9 @@ import { bodyOf } from "../statement/bodyOf";
 import { bounded } from "../statement/bounded";
 import { facing } from "../statement/facing";
 import { held } from "../statement/held";
+import { leaning } from "../statement/leaning";
 import { onPart } from "../statement/onPart";
 import { shifted } from "../statement/shifted";
-import { turnedBy } from "../statement/turnedBy";
 import { FINGERS } from "../whole-body/FINGERS";
 import type { IFingers as Fingers } from "../whole-body/IFingers";
 import { limbsOf } from "../whole-body/limbsOf";
@@ -78,7 +79,7 @@ export namespace grip {
   export function thin({ body, side, on, out = UP, fingers = AHEAD, at = ORIGIN, before = pads({ body, side }), hold = {} }: IThin): IAutoMovieMotionJoin {
     return {
       a: shifted(onPart(body, `${side}Palm`), before), hold,
-      b: { type: "offset", from: on, by: { position: at, rotation: squareTo(fingers, { x: -out.x, y: -out.y, z: -out.z }) } },
+      b: { type: "offset", from: on, by: { position: at, rotation: { ...squareTo(fingers, out), z: 1, w: 0 } } },
     };
   }
 
@@ -164,13 +165,10 @@ export namespace grip {
 
   /** A target for a surface of a hand. It is stated for the hand that acts and mirrored for the other one. */
   export function placeFor({ body, side, from = "chest", surface = "Palm", out, up, ahead, fingers, palm }: IPlace): IAutoMovieFrameOffset {
-    const sign: number = outOf(side);
-    const sided = ({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 => ({ x: sign * x, y, z });
-    const flat = squareTo(sided(fingers), sided(palm));
-    const { x, y, z, w } = flat, half: number = Math.SQRT1_2;
+    const flat: IAutoMovieStagingRotation = squareTo(fingers, palm, side === "right" ? "x" : undefined);
     return shifted(
-      typeof from === "string" ? onPart(body, from) : from, { x: sized.times(out, sign), y: up, z: ahead },
-      surface === "Palm" ? flat : { x: half * (x + w), y: half * (y + z), z: half * (z - y), w: half * (w - x) },
+      typeof from === "string" ? onPart(body, from) : from, { x: sized.times(out, outOf(side)), y: up, z: ahead },
+      surface === "Palm" ? flat : { ...flat, x: Math.SQRT1_2, w: Math.SQRT1_2 },
     );
   }
 
@@ -193,7 +191,7 @@ export namespace grip {
 }
 
 function placeOf({ on, x = 0, turn = 0 }: grip.IBar): IAutoMovieFrameReference {
-  return shifted(on, { x }, turnedBy("y", turn));
+  return shifted(on, { x }, leaning({ yaw: turn }));
 }
 
 function closedOn({ body, side, radius }: grip.IBar): IAutoMovieFrameReference {

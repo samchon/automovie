@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 import { SNAKE_BANDS } from "../../../internal/snake-geometry/SNAKE_BANDS";
 import { SNAKE_BUILD } from "../../../internal/snake-geometry/SNAKE_BUILD";
@@ -56,7 +57,7 @@ export namespace AutoMovieArchetypeSnake {
   export type Dimension = DrawnDimension | "mass";
 
   /** The model id and any fixed length. */
-  export interface IParams extends Partial<Record<DrawnDimension, number>> {
+  export interface IParams extends Partial<Record<DrawnDimension, number>>, AutoMovieArchetypeDetail.IOptions {
     /** The source location and scene model id, which defaults to snake. */
     location?: IAutoMovieCompilerLocation;
     id?: string;

@@ -1,4 +1,5 @@
 import type { IAutoMovieDeclaration, IAutoMovieDirections, IAutoMovieFrameBody, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { ORIGIN } from "../../internal/statement/ORIGIN";
@@ -8,6 +9,7 @@ import type { IPlayedActs } from "../../internal/test/staging/IPlayedActs";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
+import { drawActs } from "../../internal/test/staging/drawActs";
 import { onPart } from "../../internal/statement/onPart";
 import { placeBox } from "../../internal/test/staging/placeBox";
 import { placeExcavator } from "../../internal/test/staging/placeExcavator";
@@ -104,7 +106,60 @@ describe("One contact on bodies of every kind", (): void => {
     }
   });
 
+  test.each([
+    ["fixed", "kept", 1], ["fixed", "kept", 5], ["preferred", "kept", 5],
+    ["fixed", "locked", 5], ["preferred", "locked", 5],
+  ] as const)("a %s handoff with %s turns preserves its contact with %s seconds remaining", (clock, turns, after): void => {
+    const { bodies, giver, receiver, half, place, arrives } = PASSINGS["from hook to hook"]!();
+    const thing = {
+      ...placeBox({ id: "load", half: { x: half, y: half, z: half }, mass: 0.3, at: ORIGIN }),
+      start: { in: giver, place: { position: { x: 0, y: half, z: 0 }, rotation: { x: 0, y: 0, z: 1, w: 0 } } },
+    };
+    const kept = { type: "kept" as const, at: { type: "instant" as const, id: "pass/contact" } };
+    const { played, errors } = drawActs({
+      seconds: arrives + after, bodies: [...bodies, thing],
+      statements: [AutoMovieMotionContact.handOver({
+        id: "pass", from: STAGE_START, arrives: clock === "fixed" ? { ...STAGE_START, offset: arrives } : arrives,
+        overlap: 0.2, lasts: null, stance: UNSTATED,
+        giver: { a: giver, b: { type: "offset", from: onPart("load", "top"), by: { position: ORIGIN, rotation: { x: 0, y: 0, z: 1, w: 0 } } } },
+        receiver: { a: receiver, b: onPart("load", "bottom"), ...(turns === "kept" ? { hold: { turnX: kept, turnY: kept, turnZ: kept } } : {}) },
+        place: { frame: onPart("load", "middle"), target: worldAt(place) },
+      })],
+    });
+    const contact = played.second("pass/contact");
+    const parts = played.second("pass/parts");
+    const readings = [contact, parts].flatMap((second) => (["left", "right"] as const).map((side) => {
+      const gap = (who: IAutoMovieFrameBody, face: string) => distanceOf(
+        played.frame(who.body, who.frame!, second, side).position, played.frame("load", face, second, side).position,
+      );
+      return {
+        second, side, top: gap(giver, "top"), bottom: gap(receiver, "bottom"),
+        position: played.frame("load", null, second, side).position,
+      };
+    }));
+    const evidence: string = JSON.stringify({
+      clock, turns, after, contact, parts, readings, errors: errors.map(({ reason }) => reason),
+      durations: played.report.rounds.filter(({ work }) => work === "duration"), limits: played.report.limits,
+    });
+    assert.deepEqual(errors, [], evidence);
+    assertNear(contact, arrives, evidence);
+    assertNear(parts, arrives + 0.2, evidence);
+    assertNear(distanceOf(played.frame("load", "middle", contact).position, place), 0, evidence, MET);
+    for (const { top, bottom } of readings) {
+      assertNear(top, 0, evidence, MET);
+      assertNear(bottom, 0, evidence, MET);
+    }
+  });
+
   test.each(["f-small", "m-tall"] as const)("bent elbows alone bring %s nearer to a wall", (person): void => {
+    lean(person, false);
+  });
+
+  test.each(["f-small", "m-tall"] as const)("a vertical wall offers %s the same palm targets with a horizontal normal", (person): void => {
+    lean(person, true);
+  });
+
+  function lean(person: "f-small" | "m-tall", vertical: boolean): void {
     const placed: IPlacedModel = placePerson({ id: "person", person, at: ORIGIN });
     const rest: IPlayedActs = playActs({ seconds: 0.1, gravity: 0, bodies: [placed.body], declarations: [placed.declaration], statements: [] });
     const at = (part: string): IAutoMovieVector3 => rest.frame("person", part, 0).position;
@@ -114,10 +169,13 @@ describe("One contact on bodies of every kind", (): void => {
     const deep = { type: "instant" as const, id: "leans/contact", offset: 1 };
     const [first, ...others] = sides.map((side) => {
       const shoulder: IAutoMovieVector3 = at(`${side}UpperArm`);
-      return { a: worldAt({ ...shoulder, y: shoulder.y - 0.05, z: shoulder.z + 0.95 * (upper + lower) }), b: onPart("person", `${side}Palm`), hold: OPEN };
+      const fixed = worldAt({ ...shoulder, y: shoulder.y - 0.05, z: shoulder.z + 0.95 * (upper + lower) });
+      // The person faces +Z. A wall in front presents its outward normal along -Z.
+      const a = vertical ? { ...fixed, by: { ...fixed.by, rotation: { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 } } } : fixed;
+      return { a, b: onPart("person", `${side}Palm`), hold: OPEN };
     });
     if (first === undefined) throw new Error("A person has two palms.");
-    const played = playActs({
+    const { played, errors } = drawActs({
       seconds: 2.2, bodies: [placed.body], declarations: [placed.declaration],
       statements: [
         AutoMovieMotionContact.bear({
@@ -136,14 +194,26 @@ describe("One contact on bodies of every kind", (): void => {
         }),
       ],
     });
+    const readings = sides.map((side) => ({
+      side,
+      contact: played.second("leans/contact"),
+      elbow: played.value("person", `${side}LowerArm`, 2, "flexion"),
+      shoulder: played.frame("person", `${side}UpperArm`, 2).position,
+      palm: played.frame("person", `${side}Palm`, 2).position,
+      drift: distanceOf(played.frame("person", `${side}Palm`, 1).position, played.frame("person", `${side}Palm`, 2).position),
+      hip: played.value("person", `${side}UpperLeg`, 2, "flexion"),
+      knee: played.value("person", `${side}LowerLeg`, 2, "flexion"),
+    }));
+    const evidence: string = JSON.stringify({ person, vertical, readings });
+    assert.deepEqual(errors, [], evidence);
     for (const side of sides) {
       const reach: number = distanceOf(played.frame("person", `${side}UpperArm`, 2).position, played.frame("person", `${side}Hand`, 2).position);
       // The law of cosines for a right angle between the two bones.
-      assertNear(reach, Math.hypot(upper, lower), `${side} arm`, MET);
+      assertNear(reach, Math.hypot(upper, lower), `${side} arm ${evidence}`, MET);
       const palm = played.frame("person", `${side}Palm`, 1).position;
       assertNear(distanceOf(played.frame("person", `${side}Palm`, 2).position, palm), 0, `${side} palm stays`, MET);
       // No contact asks them to bend.
       for (const joint of ["UpperLeg", "LowerLeg"]) assertNear(played.value("person", `${side}${joint}`, 2, "flexion"), 0, `${side} ${joint}`, 1);
     }
-  });
+  }
 });

@@ -1,13 +1,85 @@
+import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { CHAIN_INPUTS } from "../../executable/cases/internal/CHAIN_INPUTS";
 import { AutoMovieArchetypeFish as Fish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
 import { assertArchetypeDetail } from "../test/archetypes/assertArchetypeDetail";
+import { assertJointContact } from "../test/archetypes/assertJointContact";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { measureArchetypeJoin } from "../test/archetypes/measureArchetypeJoin";
 import { prepareArchetype } from "../test/archetypes/prepareArchetype";
 import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";
+
+for (const detail of ["low", "high"] as const)
+  test(`the ${detail} flank stays within the straight body's surface at rest`, () => {
+    const { reader, model } = prepareArchetype(Fish.create({
+      ...CHAIN_INPUTS.fish, detail,
+    }, 13), { tables: ["mesh"] });
+    const read = (part: string) => {
+      const result = reader.read({ type: "mesh", part, state: {} });
+      assert.deepEqual(result.warnings ?? [], []);
+      return requireArchetypeFixture(result).mesh;
+    };
+    const links = model.parts.filter(({ id }) => id.startsWith("segment-"))
+      .map(({ id }) => AutoMovieGeometryMeshInspectionOperations.createMeshWindingQuery(read(id)));
+    const skin = model.parts.filter(({ id }) => !id.startsWith("segment-") && !id.endsWith("-fin"));
+    assert.ok(skin.length);
+    for (const { id } of skin) {
+      const { positions } = read(id);
+      for (let i = 0; i < positions.length; i += 3) {
+        const point = [positions[i]!, positions[i + 1]!, positions[i + 2]!];
+        assert.ok(links.some((contains) => {
+          const { surface, inside } = contains(point);
+          return surface || inside;
+        }), `${id} projects through the straight flank at ${point.join(", ")}`);
+      }
+    }
+  });
+
+for (const detail of ["low", "high"] as const)
+  test(`the ${detail} flank closes the outside of a bend independently of the fins`, () => {
+    const { reader, model, site } = prepareArchetype(Fish.create({
+      ...CHAIN_INPUTS.fish, detail,
+    }, 13), { tables: ["pose", "mesh"] });
+    const body = model.parts.filter(({ id }) => !id.endsWith("-fin"));
+    // A 45 degree bend opens a sector between the two end planes. A point
+    // halfway across the radius and a quarter radius aft lies inside it.
+    for (const [i, sign] of [[1, 1], [3, -1]] as const) {
+      const hinge = `segment${i}` as const;
+      const { x, y, z } = site(hinge);
+      const radius = CHAIN_INPUTS.fish.sections[i].width / 2;
+      const point = [x + sign * radius / 2, y, z - radius / 4];
+      const state = { [hinge]: [sign * 45] };
+      const covered = body.some(({ id }) => {
+        const result = reader.read({ type: "mesh", state, part: id });
+        assert.deepEqual(result.warnings ?? [], []);
+        const { mesh } = requireArchetypeFixture(result);
+        return AutoMovieGeometryMeshInspectionOperations.createMeshWindingQuery(mesh)(point).inside;
+      });
+      assert.ok(covered, `${hinge} exposes the flank at ${point.join(", ")}`);
+    }
+  });
+
+for (const detail of ["low", "high"] as const)
+  test(`moving joins share a fixed point at every ${detail} fish body hinge`, () => {
+    for (const width of [0.8, 1.2]) {
+      const sections = CHAIN_INPUTS.fish.sections.map((section) => ({
+        ...section, width: section.width * width,
+      }));
+      const { reader, site } = prepareArchetype(Fish.create({
+        ...CHAIN_INPUTS.fish, sections, detail,
+      }, 23), { tables: ["pose", "mesh"] });
+      for (let i = 1; i < sections.length - 1; i++) {
+        const hinge = `segment${i}` as const;
+        assertJointContact(reader, hinge, site(hinge), `segment-${i - 1}`, `segment-${i}`);
+      }
+      for (const side of ["left", "right"] as const) {
+        const hinge = `${side}Pectoral` as const;
+        assertJointContact(reader, hinge, site(hinge), "segment-0", `${side}-pectoral-fin`);
+      }
+    }
+  });
 
 for (const detail of ["low", "high"] as const)
   test(`the ${detail} fins stay attached when the gills turn away`, () => {

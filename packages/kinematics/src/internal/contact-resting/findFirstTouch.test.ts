@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -7,9 +8,58 @@ import { findFirstTouch } from "./findFirstTouch";
 const tolerance = { time: 0.001, distance: 0.005 };
 
 describe("The first touch before an overlap", (): void => {
+  test("a positive gap inside the distance tolerance still precedes contact", (): void => {
+    const first: ReturnType<typeof findFirstTouch> = findFirstTouch({ gapAt: (second: number): number => 0.004 - 0.01 * second, from: 1, low: 0, tolerance });
+    assert.ok(first && !first.isOpen);
+    near(first.second, 0.4, tolerance.time, "the first zero");
+  });
+
+  test("an unrepresentable backward step still visits an interior separation", (): void => {
+    const cut: number = 1 + 2 * Number.EPSILON;
+    const seen: number[] = [];
+    const first: ReturnType<typeof findFirstTouch> = findFirstTouch({
+      gapAt: (second: number): number => {
+        seen.push(second);
+        return second === cut ? 1 : -1;
+      },
+      low: 1, from: 1 + 4 * Number.EPSILON, cuts: [cut],
+      tolerance: { ...tolerance, time: Number.EPSILON / 4 },
+    });
+    assert.equal(first, null, "a jump over zero is not a touch");
+    assert.equal(seen[0], cut);
+    assert.ok(seen.length <= 2);
+  });
+
+  test("a known separation between two backward steps starts a new contact", (): void => {
+    interface ITrial {
+      readonly low: number;
+      readonly first: ReturnType<typeof findFirstTouch>;
+      readonly trace: readonly number[];
+    }
+    function run(low: number): ITrial {
+      const trace: number[] = [];
+      const first: ReturnType<typeof findFirstTouch> = findFirstTouch({
+        from: 1, low, tolerance,
+        gapAt: (second: number): number => {
+          trace.push(second);
+          // A continuous excursion from -0.01 m to +0.01 m and back.
+          return Math.max(-0.01, 0.01 - Math.abs(second - 0.9));
+        },
+      });
+      return { low, first, trace };
+    }
+    const fromClear: ITrial = run(0.9);
+    const fromBegin: ITrial = run(0);
+    const report: string = JSON.stringify({ fromClear, fromBegin });
+    for (const { first } of [fromClear, fromBegin]) {
+      assert.ok(first && !first.isOpen, report);
+      near(first.second, 0.91, tolerance.time, report);
+    }
+  });
+
   test("two that come together are found where nothing lies between them any more", (): void => {
     for (const speed of [0.5, 40]) {
-      const first = findFirstTouch({ gapAt: (second) => speed * (2 - second), from: 3, low: 0, tolerance });
+      const first: ReturnType<typeof findFirstTouch> = findFirstTouch({ gapAt: (second: number): number => speed * (2 - second), from: 3, low: 0, tolerance });
       assert.equal(first?.isOpen, false);
       assert.ok(first.second <= 2);
       near(speed * (2 - first.second), 0, tolerance.distance, "the gap that is left");
@@ -18,7 +68,7 @@ describe("The first touch before an overlap", (): void => {
   });
 
   test("of two touches the later one belongs to the overlap", (): void => {
-    const first = findFirstTouch({ gapAt: (second) => Math.cos(Math.PI * second), from: 2.8, low: 0, tolerance });
+    const first: ReturnType<typeof findFirstTouch> = findFirstTouch({ gapAt: (second: number): number => AutoMovieGeometryMath.cos(Math.PI * second), from: 2.8, low: 0, tolerance });
     near(first!.second, 2.5, tolerance.time, "the second");
   });
 
@@ -30,7 +80,7 @@ describe("The first touch before an overlap", (): void => {
     let jumpCalls: number = 0;
     assert.equal(
       findFirstTouch({
-        gapAt: (second) => {
+        gapAt: (second: number): number => {
           ++jumpCalls;
           return second < 2 ? 1 : -1;
         },

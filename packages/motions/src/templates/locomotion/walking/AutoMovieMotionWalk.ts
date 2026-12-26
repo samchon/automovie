@@ -3,6 +3,7 @@ import type {
   IAutoMovieDirections,
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
+  IAutoMovieNumberSum,
   IAutoMovieStagingGroup,
 } from "@automovie/interface";
 
@@ -12,6 +13,7 @@ import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
 import { keptFrom } from "../../../internal/statement/keptFrom";
 import { onPart } from "../../../internal/statement/onPart";
+import { sum } from "../../../internal/statement/sum";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { WALK_TRUNK } from "../../../internal/whole-body/WALK_TRUNK";
 import { beat } from "../../../internal/whole-body/beat";
@@ -264,15 +266,22 @@ export namespace AutoMovieMotionWalk {
       const later: number = marks.findIndex((step, at) => at >= index && step.side === side);
       return later < 0 ? null : `off${later + 1}`;
     };
-    const mixed = (a: IAutoMovieFrameReference, b: IAutoMovieFrameReference, share: number = 0.5): IAutoMovieFrameReference => ({ type: "between", members: [{ frame: a, weight: 1 - share }, { frame: b, weight: share }] });
-    const swing: number = ((1 - shared) * seconds) / 2;
+    const mixed = (a: IAutoMovieFrameReference, b: IAutoMovieFrameReference, share: number = 0.5): IAutoMovieFrameReference => ({
+      type: "between",
+      members: [
+        { frame: a, weight: share === 0.5 ? 0.5 : sum(1, { value: share, factor: -1 }) },
+        { frame: b, weight: share },
+      ],
+    });
+    const swing: IAutoMovieNumberSum = { ...sum(1, { value: shared, factor: -1 }), factor: [seconds, 0.5] };
+    const overlap: IAutoMovieNumberSum = sum({ value: seconds, factor: shared });
     return AutoMovieMotionPassage.course({
       id, location, from, ...(until === undefined ? {} : { until }),
       balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: "off1" }, { bodies: [bodyOf.id(body)], from: `land${marks.length}`, to: null }],
       beats: [
         beat("off1", marks[0].waits ?? loads),
-        ...marks.flatMap(({ side, to, waits = shared * seconds, lift, leans }, index) => [
-          ...(index === 0 ? [] : [beat(`off${index + 1}`, waits)]),
+        ...marks.flatMap(({ side, to, waits, lift, leans }, index) => [
+          ...(index === 0 ? [] : [beat(`off${index + 1}`, waits ?? overlap)]),
           beat(`mid${index + 1}`, swing, { sets: `off${index + 1}`, named: [{ frame: soleOf(side), in: mixed(before(side, index), to), place: { x: 0, y: lift, z: 0 }, spread: spreads.sole }] }),
           beat(`land${index + 1}`, swing, { root: { frame: onPart(body), in: mixed(before(otherOf(side), index), to, leans), place: { x: 0, z: 0 }, facing: 0, spread: spreads.over } }),
         ]),
@@ -280,7 +289,8 @@ export namespace AutoMovieMotionWalk {
       contacts: [
         ...SIDES.map((side): IContact => {
           const span = { from: "begin", to: next(side, 0), sets: null };
-          return ground === undefined ? treads({ body, stood, part: `${side}Sole`, span }) : { a: ground, b: soleOf(side), hold: keptFrom(stood), ...span };
+          const support = ground ?? rests?.[side];
+          return support === undefined ? treads({ body, stood, part: `${side}Sole`, span }) : { a: support, b: soleOf(side), hold: keptFrom(stood), ...span };
         }),
         ...marks.map(({ side, to }, index): IContact => ({ a: to, b: soleOf(side), hold: treads.WALKED, from: `land${index + 1}`, to: next(side, index + 1), sets: null })),
       ],

@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometryResultOperations,
+  AutoMovieGeometrySolidVector as V,
 } from "@automovie/geometry";
 import type {
   IAutoMovieGarmentSolver,
@@ -49,6 +50,8 @@ const { refuseGeometry } = AutoMovieGeometryResultOperations;
  */
 export function prepareGarmentFollow(
   skin: IAutoMovieGarmentSolver.ISurface,
+  sheet: IGarmentSheet = prepareGarmentSheet(skin.indices, skin.positions.length / 3),
+  root: IAutoMovieMeshQueryHierarchy<boxGarmentSheet.IEntry> = boxGarmentSheet(sheet, skin.positions),
 ): IAutoMovieResult<
   (
     points: ArrayLike<number>,
@@ -56,39 +59,12 @@ export function prepareGarmentFollow(
   IAutoMovieGeometryError,
   null
 > {
-  const { positions, indices } = skin;
-  const count: number = positions.length / 3;
-  const sides: Map<number, number> = new Map();
-  const kept: number[] = [];
-  for (let i: number = 0; i < indices.length; i += 3) {
-    const [a, b, c] = [
-      indices[i]!,
-      indices[i + 1]!,
-      indices[i + 2]!,
-    ];
-    if (a === b || b === c || c === a) continue;
-    for (const rows of [
-      [a, b],
-      [b, c],
-      [c, a],
-    ] as const) {
-      const side: number = Math.min(rows[0], rows[1]) * count +
-        Math.max(rows[0], rows[1]);
-      const faces: number = (sides.get(side) ?? 0) + 1;
-      if (faces > 2)
-        return refuseGeometry("mesh", "More than two faces of the skin share an edge.",
-          { path: "skin.indices", value: i / 3 });
-      sides.set(side, faces);
-    }
-    kept.push(a, b, c);
-  }
-  if (!kept.length)
+  const { positions } = skin;
+  if (sheet.nonmanifold !== undefined)
+    return refuseGeometry("mesh", "More than two faces of the skin share an edge.",
+      { path: "skin.indices", value: sheet.nonmanifold });
+  if (!sheet.indices.length)
     return refuseGeometry("mesh", "The skin has no face that may carry cloth.", { path: "skin.indices" });
-  const sheet: IGarmentSheet = prepareGarmentSheet(kept, count);
-  const root: IAutoMovieMeshQueryHierarchy<boxGarmentSheet.IEntry> = boxGarmentSheet(
-    sheet,
-    positions,
-  );
   const nearest = (point: Vector): IGarmentPlace => findGarmentPlace(
     root,
     sheet.indices,
@@ -156,7 +132,8 @@ export function prepareGarmentFollow(
     }
     return {
       success: true,
-      value: (skin, out) => followGarment(corners, places, weights, skin, out),
+      value: (skin, out, report) =>
+        followGarment(corners, places, weights, skin, out, sheet, positions, report),
     };
   }
 
@@ -239,19 +216,25 @@ function followGarment(
   weights: Float64Array,
   skin: ArrayLike<number>,
   out: Float32Array | Float64Array,
+  sheet: IGarmentSheet,
+  rest: ArrayLike<number>,
+  report?: (face: number) => void,
 ): void {
   const posed: Float64Array = new Float64Array(3 * corners.length);
-  for (const [i, { rows, shares, offset }] of corners.entries()) {
-    const axes: readonly [Vector, Vector, Vector] | null = frameGarmentFace(
-      skin,
-      rows,
-    );
+  let missing: Set<number> | undefined;
+  for (let i: number = 0; i < corners.length; ++i) {
+    const { rows, shares, offset }: IGarmentBind = corners[i]!;
+    const axes: Frame = frameGarmentFace(skin, rows) ?? carryFrame(rows, sheet, rest, skin, (face: number): void => {
+      if (report && !missing?.has(face)) {
+        missing ??= new Set();
+        missing.add(face);
+        report(face);
+      }
+    });
     for (let axis: number = 0; axis < 3; ++axis) {
       let place: number = 0;
       for (let k: number = 0; k < 3; ++k)
-        place +=
-          shares[k]! * skin[3 * rows[k]! +
-          axis]! + (axes ? offset[k]! * axes[k]![axis]! : 0);
+        place += shares[k]! * skin[3 * rows[k]! + axis]! + offset[k]! * axes[k]![axis]!;
       posed[3 * i + axis] = place;
     }
   }
@@ -264,4 +247,45 @@ function followGarment(
         axis]!;
       out[3 * i + axis] = place;
     }
+}
+
+type Frame = readonly [Vector, Vector, Vector];
+
+/** A collapsed face keeps its barycentric anchors. Transport its offset
+ * by the change of frame across a surviving shared edge.
+ * @reference R. Sumner and J. Popović, Deformation Transfer for Triangle Meshes, 2004.
+ */
+function carryFrame(
+  rows: Vector, sheet: IGarmentSheet, rest: ArrayLike<number>,
+  skin: ArrayLike<number>, report: (face: number) => void,
+): Frame {
+  const own: Frame = frameGarmentFace(rest, rows)!;
+  let source: number | undefined;
+  for (let edge: number = 0; edge < 3; ++edge) {
+    const a: number = rows[edge]!;
+    const b: number = rows[(edge + 1) % 3]!;
+    for (let i: number = sheet.starts[a]!; i < sheet.starts[a + 1]!; ++i) {
+      const other: number = sheet.faces[i]!;
+      const k: number = 3 * other;
+      const adjacent: Vector = [sheet.indices[k]!, sheet.indices[k + 1]!, sheet.indices[k + 2]!];
+      if (adjacent[0] === rows[0] && adjacent[1] === rows[1] && adjacent[2] === rows[2]) {
+        source = sheet.ordinals[other]!;
+        continue;
+      }
+      if (!adjacent.includes(b)) continue;
+      const before: Frame | null = frameGarmentFace(rest, adjacent);
+      const after: Frame | null = frameGarmentFace(skin, adjacent);
+      if (!before || !after) continue;
+      const turn = (axis: Vector): Vector => {
+        const x: number = V.dot(axis, before[0]);
+        const y: number = V.dot(axis, before[1]);
+        const z: number = V.dot(axis, before[2]);
+        const at = (i: number): number => x * after[0][i]! + y * after[1][i]! + z * after[2][i]!;
+        return [at(0), at(1), at(2)];
+      };
+      return [turn(own[0]), turn(own[1]), turn(own[2])];
+    }
+  }
+  report(source!);
+  return own;
 }

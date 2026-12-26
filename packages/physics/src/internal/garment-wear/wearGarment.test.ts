@@ -55,6 +55,31 @@ function told(cut: IAutoMovieGarmentCut, given: Partial<IAutoMovieGarmentSupport
   return result.success ? [] : [...new Set(result.errors.map(({ axis }) => axis))];
 }
 
+test("keeps a touching support when the two fans have distinct physical sources", () => {
+  // A second patch meets the square at its far corner. Only the square
+  // supports the cloth, and a shared physical corner would split its fan.
+  const positions = [-0.2, 0, -0.2, -0.2, 0, 0.2, 0.2, 0, 0.2, 0.2, 0, -0.2,
+    0.2, 0, 0.2, 0.2, 0, 0.4, 0.4, 0, 0.2];
+  const read = (shared: boolean) => AutoMoviePhysicsGarment.wear(patch, {
+    ...support,
+    wearer: {
+      positions, indices: [0, 1, 2, 0, 2, 3, 4, 5, 6], joints: {},
+      physicalVertices: {
+        sources: [{ domain: "a", id: 0 }, { domain: shared ? "a" : "b", id: 0 }],
+        vertices: [null, null, 0, null, 1, null, null],
+      },
+    },
+  }, left, []);
+  const rejected = read(true);
+  assert.ok(!rejected.success && rejected.errors.some(({ axis }) => axis === "wearer.indices"));
+  const worn = read(false);
+  assert.ok(worn.success, JSON.stringify(worn));
+  for (let i = 1; i < worn.value.positions.length; i += 3) {
+    const y = worn.value.positions[i]!;
+    assert.ok(y >= support.clearance && y <= support.clearance + fabric.thickness, String(y));
+  }
+});
+
 test("accepts a support with a free rim and reports a doubled face without losing the sewn cloth", (): void => {
   const open = { positions: [-0.2, 0, -0.2, -0.2, 0, 0.2, 0.2, 0, 0.2, 0.2, 0, -0.2],
     indices: [0, 1, 2, 0, 2, 3], joints: {} };

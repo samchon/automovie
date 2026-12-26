@@ -1,0 +1,284 @@
+import assert from "node:assert/strict";
+
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { nclose } from "@automovie/config";
+import type {
+  IAutoMovieConstructionDiagnostic,
+  IAutoMovieGeneratorInputs,
+  IAutoMovieHumanParameters,
+  IAutoMovieHumanParts,
+  IAutoMovieLandmarkSet,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import { test } from "vitest";
+
+import { AutoMovieHumanModel, AutoMovieHumanParameters, type IAutoMovieHumanPartFactories as Factories } from "../../../index";
+import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
+import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
+import { humanHeadJointsOf } from "../../head/head-joints/humanHeadJointsOf";
+import { resolveHumanDesign } from "../../parameter-resolution/resolveHumanDesign";
+import { registerHumanSkinFace } from "../../skin-rig/registerHumanSkinFace";
+import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
+import { drawHumanFace } from "./drawHumanFace";
+import { prepareHumanFeatures } from "./prepareHumanFeatures";
+import { prepareHumanHeadForm } from "./prepareHumanHeadForm";
+import { sketchHumanOralLining } from "./sketchHumanOralLining";
+
+type Feature = IAutoMovieHumanParts.Feature;
+type IRigResult = ReturnType<typeof AutoMovieCompiler.prototype.model.product<[IAutoMovieGeneratorInputs["human"], { type: "rig" }]>>;
+function choose(region: Feature, side?: "left" | "right"): IAutoMovieHumanParts.IFeature {
+  return { region, factory: region, revision: "one", ...(side && { side }) };
+}
+
+test("facial builders carry a rejected brow profile into the rig findings", (): void => {
+  const { params, mass } = HUMAN_TEST_PEOPLE.smallWoman;
+  const input: IAutoMovieGeneratorInputs["human"] = { type: "human", id: "actor", parameters: params, massKg: mass } as const;
+  const factories: Factories = { features: {
+    brow: { region: "brow", revision: "one", prepare: (): Factories.IFeatureParts["brow"] => ({}) },
+  } };
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler({ modelFactories: { human: factories } });
+  try {
+    const neutral: IRigResult = compiler.model.product(input, { type: "rig" });
+    const parameters: IAutoMovieHumanParameters = { ...params, design: { parts: { features: [choose("brow")] } } };
+    const read: IRigResult = compiler.model.product({ ...input, parameters }, { type: "rig" });
+    assert.ok(neutral.success && read.success);
+    assert.deepEqual(read.value, neutral.value);
+    assert.deepEqual(read.warnings?.filter(({ expected }: NonNullable<typeof read.warnings>[number]): boolean => expected === "compatible facial joins")
+      .map(({ segments }: NonNullable<typeof read.warnings>[number]): (string | number)[] => segments.slice(-4)), [["design", "parts", "features", 0]]);
+  } finally {
+    compiler.close();
+  }
+});
+
+test.each(["smallWoman", "largeMan"] as const)("facial profiles keep the nose and ears fixed when one eye moves on %s", (name: "smallWoman" | "largeMan"): void => {
+  const { params, mass } = HUMAN_TEST_PEOPLE[name];
+  const { interpupillaryDistance: _distance, ...head } = params.head;
+  const { face } = head;
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    function marks(diameter: number, length: number): IAutoMovieVector3[] {
+      const parameters: IAutoMovieHumanParameters = { ...params, head: { ...head, face: {
+        ...face,
+        eyeGlobe: { left: { diameter: 24 }, right: { diameter } },
+        eyePair: { ...face.eyePair, right: { ...face.eyePair.right, palpebralFissureLength: length } },
+      } } };
+      const rig: IRigResult = compiler.model.product({ type: "human", id: "actor", parameters, massKg: mass }, { type: "rig" });
+      assert.ok(rig.success);
+      return [0, 16, 17, 14].map((number: number): IAutoMovieVector3 => {
+        const place: IAutoMovieLandmarkSet.ISource = rig.value.landmarks![0]!.points.find(
+          ({ id }: IAutoMovieLandmarkSet.IPoint): boolean => id === "body." + number,
+        )!.source[0]!;
+        assert.ok(place.type === "joint" && place.joint === "head");
+        return place.offset!;
+      });
+    }
+    const length: number = face.eyePair.left.palpebralFissureLength;
+    const baseline: IAutoMovieVector3[] = marks(24, length);
+    const changes: string[] = [];
+    for (const moved of [marks(26, length), marks(24, length + 2)]) {
+      assert.notDeepEqual(moved[3], baseline[3]);
+      for (const [i, part] of ["nose", "right ear", "left ear"].entries())
+        for (const axis of ["x", "y", "z"] as const) {
+          // Independent subtraction of metre-scale stations in the local head frame.
+          const gap: number = moved[i]![axis] - baseline[i]![axis];
+          if (!nclose(gap, 0, 1e-9)) changes.push(part + "." + axis + ": " + gap * 1000 + " mm");
+        }
+    }
+    assert.deepEqual(changes, []);
+  } finally {
+    compiler.close();
+  }
+});
+
+test.each(["smallWoman", "largeMan"] as const)("facial builders compose on the measured head of %s", (name: "smallWoman" | "largeMan"): void => {
+  const { params } = HUMAN_TEST_PEOPLE[name];
+  const measures: ReturnType<typeof humanBodyAnatomyResolve> = humanBodyAnatomyResolve(params);
+  const joints: ReturnType<typeof humanCanonicalJointsOf> = humanCanonicalJointsOf(params);
+  const head: ReturnType<typeof humanHeadAnatomyResolve> = humanHeadAnatomyResolve(params, measures);
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  const calls: string[] = [];
+  function relief<K extends "skull" | "face" | "brow" | "nose">(region: K, key: string): Factories.IFeatureBuilder<K> {
+    return {
+      region, revision: "one",
+      prepare({ anatomical, frame, measurements }: Factories.IFeatureInput<K>): Factories.IFeatureParts[K] {
+        assert.equal(frame.accuracyMm, 0.25);
+        assert.equal(frame.joints, joints);
+        assert.equal(measurements, measures);
+        calls.push(region);
+        const original: ReturnType<typeof anatomical> = anatomical();
+        return { ...original, [key]: { ...original[key]!, height: original[key]!.height * 1.1 } };
+      },
+    };
+  }
+  const factories: Factories = { features: {
+    skull: relief("skull", "occiput"),
+    face: relief("face", "cheekbone"),
+    brow: relief("brow", "browRidge"),
+    nose: relief("nose", "noseSide"),
+    lids: {
+      region: "lids", revision: "one", prepare({ anatomical, side }: Factories.IFeatureInput<"lids">): Factories.IFeatureParts["lids"] {
+        calls.push("lids." + side);
+        const own: ReturnType<typeof anatomical> = anatomical();
+        return { ...own, crease: { ...own.crease, depth: 0 } };
+      },
+    },
+    socket: {
+      region: "socket", revision: "one", prepare({ anatomical, side }: Factories.IFeatureInput<"socket">): Factories.IFeatureParts["socket"] {
+        calls.push("socket." + side);
+        const cut: ReturnType<typeof anatomical> = anatomical();
+        const [x, y, z] = cut.start!;
+        return { ...cut, start: [x, y, z - 0.25] };
+      },
+    },
+    nostril: {
+      region: "nostril", revision: "one", prepare({ anatomical, side }: Factories.IFeatureInput<"nostril">): Factories.IFeatureParts["nostril"] {
+        calls.push("nostril." + side);
+        const cut: ReturnType<typeof anatomical> = anatomical();
+        const [x, y, z] = cut.end!;
+        return { ...cut, end: [x, y + 0.25, z] };
+      },
+    },
+    lips: {
+      region: "lips", revision: "one", prepare({ anatomical }: Factories.IFeatureInput<"lips">): Factories.IFeatureParts["lips"] {
+        calls.push("lips");
+        const profile: ReturnType<typeof anatomical> = anatomical();
+        return { ...profile, slit: { ...profile.slit, cut: profile.slit.cut * 1.1 } };
+      },
+    },
+    tongue: {
+      region: "tongue", revision: "one", prepare({ anatomical }: Factories.IFeatureInput<"tongue">): Factories.IFeatureParts["tongue"] {
+        calls.push("tongue");
+        const tongue: ReturnType<typeof anatomical> = anatomical();
+        return { ...tongue, dorsum: tongue.dorsum + 0.25 };
+      },
+    },
+    mouth: {
+      region: "mouth", revision: "one", prepare({ anatomical, sites }: Factories.IFeatureInput<"mouth">): Factories.IFeatureParts["mouth"] {
+        calls.push("mouth");
+        const lining: ReturnType<typeof anatomical> = anatomical();
+        assert.equal(lining.cavity.at(-1)!.x, sites.tongue.back);
+        return { ...lining, cavity: lining.cavity.map((row: typeof lining.cavity[number]): typeof lining.cavity[number] => ({ ...row, up: row.up + 0.25 })) };
+      },
+    },
+  } };
+  const prepare = (rows: IAutoMovieHumanParts.IFeature[]): ReturnType<typeof prepareHumanFeatures> =>
+    prepareHumanFeatures(rows, factories, joints, measures, head, 0.25, notes);
+  const reliefs: IAutoMovieHumanParts.IFeature[] = (["skull", "face", "brow", "nose"] as const).map((region: Feature): IAutoMovieHumanParts.IFeature => choose(region));
+  const original: ReturnType<typeof prepareHumanHeadForm> = prepareHumanHeadForm(undefined);
+  const combined: ReturnType<typeof prepareHumanHeadForm> = prepareHumanHeadForm(prepare(reliefs));
+  for (const [i, key] of ["occiput", "cheekbone", "browRidge", "noseSide"].entries()) {
+    const one: ReturnType<typeof prepareHumanHeadForm> = prepareHumanHeadForm(prepare([reliefs[i]!]));
+    assert.deepEqual(one.swellings[key], combined.swellings[key]);
+    assert.deepEqual(Object.keys(one.swellings).filter((id: string): boolean =>
+      one.swellings[id]!.height !== original.swellings[id]!.height), [key]);
+  }
+  calls.length = 0;
+  const baseline: ReturnType<typeof drawHumanFace> = drawHumanFace(joints, measures, head, []);
+  const features: ReturnType<typeof prepare> = prepare([choose("lids", "right"), choose("socket", "right"), choose("nostril", "right"),
+    choose("lips"), choose("mouth"), choose("tongue")]);
+  const edited: ReturnType<typeof drawHumanFace> = drawHumanFace(joints, measures, head, notes, undefined, undefined, factories, 0.00025, features);
+  for (const id of ["lids", "globe", "nostril"]) {
+    assert.deepEqual(edited.sketches[id], baseline.sketches[id]);
+    assert.notDeepEqual(edited.sketches[id + ".right"], baseline.sketches[id + ".right"] ?? baseline.sketches[id]);
+  }
+  assert.deepEqual(edited.sketches.ear, baseline.sketches.ear);
+  assert.notDeepEqual(edited.sketches.lipSlit, baseline.sketches.lipSlit);
+  const before: ReturnType<typeof registerHumanSkinFace>["mouth"] = registerHumanSkinFace(baseline, joints, measures.sex, 0.00025).mouth;
+  const after: typeof before = registerHumanSkinFace(edited, joints, measures.sex, 0.00025, undefined, notes, features).mouth;
+  assert.deepEqual(after.teeth, before.teeth);
+  assert.ok(after.tongue.dorsum > before.tongue.dorsum);
+  assert.notDeepEqual(sketchHumanOralLining(after, 0.00025).rows, sketchHumanOralLining(before, 0.00025).rows);
+  assert.deepEqual(calls, ["lids.right", "lips", "socket.right", "nostril.right", "tongue", "mouth"]);
+  assert.deepEqual(notes.filter(({ contract }: IAutoMovieConstructionDiagnostic): boolean => contract === "compatible facial joins"), []);
+});
+
+test.each(["smallWoman", "largeMan"] as const)("facial builders place the jaw, crowns and each globe before binding %s", (name: "smallWoman" | "largeMan"): void => {
+  const { params } = HUMAN_TEST_PEOPLE[name];
+  const prior: Parameters<typeof AutoMovieHumanParameters.resolve>[1] = { type: "mass", ageYears: 34, massKg: HUMAN_TEST_PEOPLE[name].mass } as const;
+  const features: IAutoMovieHumanParts.IFeature[] = [choose("globe", "right"), choose("teeth"), choose("jaw")];
+  const parameters: IAutoMovieHumanParameters = { ...params, design: { parts: { features } } };
+  const factories: Factories = { features: {
+    globe: { region: "globe", revision: "one", prepare: (): Factories.IFeatureParts["globe"] => ({ diameter: 26 }) },
+    jaw: { region: "jaw", revision: "one", prepare: ({ anatomical }: Factories.IFeatureInput<"jaw">): Factories.IFeatureParts["jaw"] => ({
+      ...anatomical(), jawAheadOfTragion: 15, jawBelowTragion: 27, intermolarWidth: 50,
+    }) },
+    teeth: { region: "teeth", revision: "one", prepare: ({ anatomical }: Factories.IFeatureInput<"teeth">): Factories.IFeatureParts["teeth"] => ({
+      ...anatomical(), missing: ["lower.right.canine"],
+    }) },
+  } };
+  const read: ReturnType<typeof AutoMovieHumanParameters.resolve> = AutoMovieHumanParameters.resolve(parameters, prior, factories);
+  assert.ok(read.success);
+  const { author, estimate, parameters: resolved, measures } = read.value;
+  const replay: ReturnType<typeof AutoMovieHumanParameters.replay> = AutoMovieHumanParameters.replay(author.identity, estimate.identity, factories);
+  assert.deepEqual(replay.value, read.value);
+  const head: ReturnType<typeof humanHeadAnatomyResolve> = humanHeadAnatomyResolve(resolved, measures);
+  const { jaw, tragion } = humanHeadJointsOf(measures, head);
+  assert.ok(Math.abs(jaw[0] - tragion[0] - 15) < 1e-9 && Math.abs(jaw[1] - tragion[1] + 27) < 1e-9);
+  assert.equal(head.face.eyeGlobe!.right.diameter, 26);
+  assert.deepEqual(head.face.eyeGlobe!.left, params.head.face.eyeGlobe?.left ?? {});
+  assert.equal(head.face.mouth.dentition!.intermolarWidth, 50);
+  const bind: ReturnType<typeof humanCanonicalJointsOf> = humanCanonicalJointsOf(resolved);
+  const drawn: ReturnType<typeof drawHumanFace> = drawHumanFace(bind, measures, head, []);
+  const { mouth } = registerHumanSkinFace(drawn, bind, measures.sex, 0.00025, head.face.mouth.dentition);
+  assert.deepEqual(mouth.jaw, [bind.jaw![2], bind.jaw![1]]);
+  assert.deepEqual(mouth.teeth.filter(({ crown }: typeof mouth.teeth[number]): boolean | undefined => crown.missing).map(({ name }: typeof mouth.teeth[number]): string => name), ["lower.right.canine"]);
+  const errors: Parameters<typeof resolveHumanDesign>[1] = [];
+  const fixed: ReturnType<typeof resolveHumanDesign> = resolveHumanDesign(parameters, errors, true, factories);
+  assert.deepEqual(fixed.parameters.head.face.eyeGlobe, params.head.face.eyeGlobe);
+  assert.equal(fixed.parameters.head.jawAheadOfTragion, params.head.jawAheadOfTragion);
+  assert.deepEqual(errors.map(({ path }: typeof errors[number]): string => path), ["$.design.parts.features.2", "$.design.parts.features.0"]);
+});
+
+test("facial builders reject a displaced join and a stale detached selection before drawing", (): void => {
+  const { params } = HUMAN_TEST_PEOPLE.smallWoman;
+  const features: IAutoMovieHumanParts.IFeature[] = [choose("lids", "right")];
+  const parameters: IAutoMovieHumanParameters = { ...params, design: { parts: { features } } };
+  const lids: Factories.IFeatureBuilder<"lids"> = {
+    revision: "one", region: "lids",
+    prepare: ({ anatomical }: Factories.IFeatureInput<"lids">): Factories.IFeatureParts["lids"] => ({ ...anatomical(), eye: [0, 0, 0] }),
+  };
+  const factories: Factories = { features: { lids } };
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  const measures: ReturnType<typeof humanBodyAnatomyResolve> = humanBodyAnatomyResolve(params);
+  const joints: ReturnType<typeof humanCanonicalJointsOf> = humanCanonicalJointsOf(params);
+  const head: ReturnType<typeof humanHeadAnatomyResolve> = humanHeadAnatomyResolve(params, measures);
+  const selected: ReturnType<typeof prepareHumanFeatures> = prepareHumanFeatures(features, factories, joints, measures, head, 0.25, notes);
+  const result: ReturnType<typeof drawHumanFace> = drawHumanFace(joints, measures, head, notes, undefined, undefined, factories, 0.00025, selected);
+  assert.deepEqual(result.sketches["lids.right"], result.sketches.lids);
+  assert.deepEqual(notes.filter(({ contract }: IAutoMovieConstructionDiagnostic): boolean => contract === "compatible facial joins")
+    .map(({ node }: IAutoMovieConstructionDiagnostic): string => node), ["lids.right"]);
+  const input: IAutoMovieGeneratorInputs["skin"] = {
+    type: "skin", id: "body", detail: "draw", human: { type: "human", id: "actor", parameters },
+  } as const;
+  const shared: ReturnType<typeof AutoMovieCompiler.createSharedStore> = AutoMovieCompiler.createSharedStore({ version: "features" });
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler({ shared, modelFactories: { human: factories } });
+  try {
+    const saved: ReturnType<typeof compiler.model.product<[typeof input, { type: "skinPreparation" }]>> = compiler.model.product(input, { type: "skinPreparation" });
+    assert.ok(saved.success);
+    assert.deepEqual(saved.value.parameters.design?.parts?.features, features);
+    assert.ok(AutoMovieHumanModel.verifyPreparation(saved.value, AutoMovieCompiler.digest, factories));
+    for (const revision of ["two", undefined]) {
+      const other: Factories | undefined = revision ? { features: { lids: { ...lids, revision } } } : undefined;
+      const next: AutoMovieCompiler = new AutoMovieCompiler({ shared, modelFactories: { human: other } });
+      try {
+        const read: ReturnType<typeof next.model.product<[typeof input, { type: "skinPreparation" }]>> =
+          next.model.product(input, { type: "skinPreparation" });
+        assert.ok(read.success);
+        assert.equal(read.value.parameters.design?.parts, undefined);
+        assert.notEqual(read.value.identity, saved.value.identity);
+        assert.deepEqual(read.value.bind, saved.value.bind);
+        assert.ok(!AutoMovieHumanModel.verifyPreparation(saved.value, AutoMovieCompiler.digest, other));
+        const archive: ReturnType<typeof next.model.archive<"skin">> = next.model.archive("skin", saved.value);
+        assert.ok(!archive.success);
+        assert.deepEqual(archive.errors.map(({ segments }: typeof archive.errors[number]): (string | number)[] => segments.slice(-3)),
+          [["features", 0, revision ? "revision" : "factory"]]);
+      } finally {
+        next.close();
+      }
+    }
+  } finally {
+    compiler.close();
+    shared.close();
+  }
+});

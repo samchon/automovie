@@ -62,7 +62,7 @@ export function loadEnd(
       force: [0, 0, 0],
       moment: turnSwing(
         {
-          turn: turnEndSite(one, site, places, states, second).root,
+          turn: turnEndSite(one, site, places, states, second, "root").root,
           arm: [x, y, z],
         },
         [...force, ...moment],

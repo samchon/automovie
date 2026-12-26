@@ -16,6 +16,7 @@ import { keeping } from "../../internal/statement/keeping";
 import { lasts } from "../../internal/statement/lasts";
 import { measured } from "../../internal/statement/measured";
 import { meets } from "../../internal/statement/meets";
+import { sum } from "../../internal/statement/sum";
 import { valued } from "../../internal/statement/valued";
 import { windowOf } from "../../internal/statement/windowOf";
 import type { AutoMovieMotionWhen } from "../act/AutoMovieMotionWhen";
@@ -136,7 +137,7 @@ export namespace AutoMovieMotionClosing {
     ) => {
       const { moments, end } = lasts("closed", stays);
       const parts: IClose.IParting | null = end === null ? null : parting;
-      const opening = parts === null ? null : at("end", -parts.begins);
+      const opening: ReturnType<typeof at> | null = parts === null ? null : at("end", sum({ value: parts.begins, factor: -1 }));
       const solids: IAutoMovieBodySet = {
         bodies: Array.from(new Set(members.map((
           { solid }: IClose.IMember,
@@ -152,7 +153,7 @@ export namespace AutoMovieMotionClosing {
           // The meeting applies before the opening pose. Give each member its own
           // freedoms at entry so an overlapping rest pose can clear the object.
           ...members.map(({ solid, by }: IClose.IMember, index: number): StatementDraft => ({
-            ...measured(`enters${index}`, at("begin"), { type: "clearance", a: { bodies: [solid.body], only: [solid] }, b: on }, { least: -depth }),
+            ...measured(`enters${index}`, at("begin"), { type: "clearance", a: { bodies: [solid.body], only: [solid] }, b: on }, { least: sum({ value: depth, factor: -1 }) }),
             by,
           })),
           ...opens.map((

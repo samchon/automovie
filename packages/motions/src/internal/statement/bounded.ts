@@ -1,10 +1,12 @@
-import type { IAutoMovieDirectionBounded, IAutoMovieNumberLength } from "@automovie/interface";
+import type { IAutoMovieDirectionBounded } from "@automovie/interface";
+
+import { sized } from "../whole-body/sized";
 
 /** So much to each side of nothing, in degrees for a turn and in metres or body lengths for a way. */
-export function bounded(most: number | IAutoMovieNumberLength): IAutoMovieDirectionBounded {
+export function bounded(most: sized.ILength): IAutoMovieDirectionBounded {
   return {
     type: "bounded",
-    least: typeof most === "number" ? -most + 0 : { ...most, share: -most.share + 0 },
+    least: sized.times(most, -1),
     most,
   };
 }

@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
 } from "@automovie/interface";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { FIRE_RING_BANDS } from "../../internal/outdoor-structures/FIRE_RING_BANDS";
@@ -72,7 +73,7 @@ export namespace AutoMovieArchetypeFireRing {
    * Source location, kind, source and any free dimension, inside its band where
    * the source is published.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;
 

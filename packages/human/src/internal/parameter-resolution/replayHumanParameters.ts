@@ -39,7 +39,7 @@ export function replayHumanParameters(
       )],
     };
   const findings: IAutoMovieHumanError[] = [];
-  const value = applyHumanEstimate(author.value, estimate.value, findings);
+  const value: ReturnType<typeof applyHumanEstimate> = applyHumanEstimate(author.value, estimate.value, findings, factories);
   return {
     success: true,
     value,

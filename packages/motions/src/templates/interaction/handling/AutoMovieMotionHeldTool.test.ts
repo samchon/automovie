@@ -1,11 +1,14 @@
 import type { IAutoMovieRig, IAutoMovieStagingBody } from "@automovie/interface";
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
+import { at } from "../../../internal/statement/at";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
+import { drawActs } from "../../../internal/test/staging/drawActs";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
@@ -61,6 +64,56 @@ describe("Work with a tool that is held", (): void => {
     for (const second of [0.9, 1.1, 1.3, 1.6, 1.75]) assertNear(played.frame("arm", "tip", second).position.y, 0.6, `it touches at ${second}`);
     assertNear(played.second("writes/end"), 2.3, "end");
     assertNear(distanceOf(played.frame("arm", "tip", 2.3).position, lifted), 0, "it is lifted");
+  });
+
+  test("the mark follows the same feasible clock with elapsed times and named beats, with or without a lift", (): void => {
+    const points = [
+      { name: "vertex0", second: 0.8, x: -0.1, z: 0.65 },
+      { name: "vertex1", second: 1.4, x: 0.1, z: 0.65 },
+      { name: "vertex2", second: 1.8, x: 0.1, z: 0.55 },
+    ];
+    const lifted = { x: 0.1, y: 0.8, z: 0.5 };
+    const observations = [true, false].flatMap((lift) => [false, true].map((beats) => {
+      const when = (elapsed: number, second: number) => beats ? at("start", second) : elapsed;
+      const { played, errors } = drawActs({
+        seconds: 3, bodies: [arm, table],
+        statements: [AutoMovieMotionHeldTool.write({
+          id: "mark", from: STAGE_START, tip, surface: onPart("table", "top"), hold: OPEN, stance: UNSTATED,
+          first: { x: -0.1, z: 0, when: when(0.8, 0.8) },
+          further: [{ x: 0.1, z: 0, when: when(0.6, 1.4), corner: true }, { x: 0.1, z: -0.1, when: when(0.4, 1.8) }],
+          lifts: lift ? { end: tip, target: worldAt(lifted), arrives: when(0.5, 2.3), stance: UNSTATED } : null,
+        })],
+      });
+      const vertices = points.map(({ name, second, x, z }) => {
+        const actual = played.second(`mark/${name}`);
+        const target = { x, y: 0.6, z };
+        const before = played.frame("arm", "tip", actual, "left").position;
+        const after = played.frame("arm", "tip", actual, "right").position;
+        return {
+          name, second, actual, before: distanceOf(before, target), after: distanceOf(after, target),
+          jump: distanceOf(before, after), requested: distanceOf(played.frame("arm", "tip", second, "left").position, target),
+        };
+      });
+      const heights = [0.9, 1.1, 1.3, 1.6, 1.75].map((second) => played.frame("arm", "tip", second).position.y);
+      const end = played.second("mark/end");
+      const raised = lift ? distanceOf(played.frame("arm", "tip", 2.3).position, lifted) : null;
+      const { limits, rounds, statements } = played.report;
+      const misses = statements.flatMap(({ statement, answers }) => answers.filter(({ outcome }) => outcome.type !== "met")
+        .map(({ part, worst, outcome }) => [statement.path.join("/"), part, worst, outcome.type, "remains" in outcome ? outcome.remains : null]));
+      return { beats, lift, errors, vertices, heights, end, raised, limits, rounds, misses };
+    }));
+    const detail = JSON.stringify(observations);
+    for (const { errors, vertices, heights, end, raised, lift, limits } of observations) {
+      assert.deepEqual(errors, [], detail);
+      for (const { second, actual, before, after, requested, jump } of vertices) {
+        assertNear(actual, second, detail, 0.001);
+        for (const gap of [before, after, requested, jump]) assertNear(gap, 0, detail, 0.001);
+      }
+      for (const y of heights) assertNear(y, 0.6, detail, 0.001);
+      assertNear(end, lift ? 2.3 : 1.8, detail, 0.001);
+      if (raised !== null) assertNear(raised, 0, detail, 0.001);
+      assert.deepEqual(limits, [], detail);
+    }
   });
 
   test("a tool is brought to its place, worked, held so and let go", (): void => {

@@ -5,6 +5,11 @@ import type {
 
 import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 
+interface ICordTurn {
+  turn(): IAutoMovieQuaternion;
+  spin(rate: IAutoMovieVector3, body: IAutoMovieVector3): IAutoMovieVector3;
+}
+
 /**
  * The least turn from where a body would carry the direction of a cord to where the cord
  * points, and the turning speed of what is turned by it.
@@ -15,17 +20,13 @@ import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVe
  *
  * @param carried The direction at rest in the world, turned with the body.
  * @param along Now, of any length.
- * @param rate Its change in a second.
- * @param body Turning speed of the body, radians per second.
  * @returns `null` for a cord without a direction or one that points straight back.
  */
 export function turnLooseCord(
   carried: IAutoMovieVector3,
   along: IAutoMovieVector3,
-  rate: IAutoMovieVector3,
-  body: IAutoMovieVector3,
-): { readonly turn: IAutoMovieQuaternion; readonly spin: IAutoMovieVector3 } | null {
-  const { add, addScaled, cross, dot, scale } = AutoMovieGeometryVector3;
+): ICordTurn | null {
+  const { add, addScaled, cross, dot, scale }: typeof AutoMovieGeometryVector3 = AutoMovieGeometryVector3;
   const [rest, length]: readonly [number, number] = [
     Math.sqrt(dot(carried, carried)),
     Math.sqrt(dot(along, along)),
@@ -36,23 +37,22 @@ export function turnLooseCord(
   const middle: IAutoMovieVector3 = add(from, goal);
   const size: number = Math.sqrt(dot(middle, middle));
   if (size < UNSETTLED) return null;
-  // The half turn between two directions: its axis times its sine, and its cosine.
-  const axis: IAutoMovieVector3 = cross(from, scale(middle, 1 / size));
-  const turn: IAutoMovieQuaternion = {
-    x: axis.x,
-    y: axis.y,
-    z: axis.z,
-    w: size / 2,
+  const axis: IAutoMovieVector3 = cross(from, goal);
+  const divisor: number = 1 + dot(from, goal);
+  return {
+    turn(): IAutoMovieQuaternion {
+      const half: IAutoMovieVector3 = cross(from, scale(middle, 1 / size));
+      return { x: half.x, y: half.y, z: half.z, w: size / 2 };
+    },
+    spin(rate: IAutoMovieVector3, body: IAutoMovieVector3): IAutoMovieVector3 {
+      const change: IAutoMovieVector3 = scale(
+        addScaled(rate, goal, -dot(goal, rate)),
+        1 / length,
+      );
+      const about: number = (dot(middle, body) - dot(axis, change)) / divisor;
+      return addScaled(cross(goal, change), goal, about);
+    },
   };
-  const change: IAutoMovieVector3 = scale(
-    addScaled(rate, goal, -dot(goal, rate)),
-    1 / length,
-  );
-  const about: number = (dot(middle, body) -
-    dot(cross(from, goal), change)) /
-    (1 +
-    dot(from, goal));
-  return { turn, spin: addScaled(cross(goal, change), goal, about) };
 }
 
 /** Sine below which the least turn has no axis that rounding does not choose. It would turn a million times as fast as the cord. */

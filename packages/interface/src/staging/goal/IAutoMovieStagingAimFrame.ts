@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieStagingVelocity } from "../IAutoMovieStagingVelocity";
+import type { IAutoMovieNumberSum } from "../number/IAutoMovieNumberSum";
 import type { IAutoMovieDirections } from "../term/IAutoMovieDirections";
 import type { IAutoMovieFrameReference } from "../term/IAutoMovieFrameReference";
 import type { IAutoMovieStagingTolerance } from "../term/IAutoMovieStagingTolerance";
@@ -34,7 +35,7 @@ export interface IAutoMovieStagingAimFrame {
    * How often it turns on its way there. Two attitudes do not tell it. Absent, it
    * takes the shortest turn.
    */
-  readonly turns?: IAutoMovieStagingAimFrame.ITurns;
+  readonly turns?: IAutoMovieStagingAimFrame.IDeclaredTurns;
 
   /** Its own tolerance. An absent member is the staging's. */
   readonly tolerance?: IAutoMovieStagingTolerance;
@@ -56,6 +57,27 @@ export interface IAutoMovieStagingAimFrame {
   readonly turnTolerance?: number;
 }
 export namespace IAutoMovieStagingAimFrame {
+  /** A stated count or a supplemental goal for the complete turns between two headings. */
+  export interface IDeclaredTurns {
+    /** Unit axis of the turns, in the axes of `in`. */
+    readonly axis: IAutoMovieVector3;
+
+    /** Whole turns, or the two unwrapped headings that determine them. */
+    readonly count: number | IWinding;
+  }
+
+  /** A supplemental goal, omitted when the short arc alone reaches the heading. */
+  export interface IWinding {
+    /** The variant. */
+    readonly type: "winding";
+
+    /** Unwrapped starting angle in degrees. */
+    readonly from: number | IAutoMovieNumberSum;
+
+    /** Unwrapped final angle. Half turns stay in the short arc. */
+    readonly to: number | IAutoMovieNumberSum;
+  }
+
   /** Turns that are made before the wanted attitude. */
   export interface ITurns {
     /** Unit axis in the axes of `in` about which it turns. */

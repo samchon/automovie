@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMeshCrossingQuery } from "@automovie/geometry";
 import type { IAutoMovieVector2 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
@@ -138,6 +139,60 @@ describe("garment face limit", () => {
 });
 
 describe("garment settle", () => {
+  it("a posed pair of disjoint panels keeps its sides when a rigid turn takes one through the other", () => {
+    const d = 1 / 32;
+    const z = 2 * d;
+    const chart = Float64Array.of(-d, -d, z, d, -d, z, 0, d, z, 2 * d, -d, z, 4 * d, -d, z, 3 * d, d, z);
+    const indices = [0, 1, 2, 3, 4, 5];
+    const test = AutoMovieGeometryMeshCrossingQuery.prepareSelf({
+      positions: Array.from(chart), indices, normals: null, uvs: null, skin: null,
+    });
+    const settle = prepareGarmentSettle({
+      chart, indices, flat: patternOf({ positions: chart, indices }), stretch: 0.5,
+      held: [], ties: [], thickness: { base: d / 32 },
+      under: [{ touch: touchOf(skin), gap: d / 32, solid: true }],
+    });
+    const pose = chart.slice();
+    pose.set([0, -d / 2, z - d, 0, -d / 2, z + d, 0, 3 * d / 2, z], 9);
+    assert.equal(test(chart).crossings.length, 0);
+    assert.equal(test(pose).crossings.length, 1);
+    settle(pose);
+    assert.equal(test(pose).crossings.length, 0);
+    assert.ok(longest(chart, pose, indices) <= 1.5);
+    const rest = chart.slice();
+    settle(rest);
+    assert.deepEqual(rest, chart);
+  });
+
+  it("a bump between the samples of a posed face stays below the sheet", () => {
+    const step = 1 / 256;
+    const base = grid(40, step, () => 0);
+    const support = touchOf(base);
+    const posed = grid(40, step, (x, y) => x === -step * 8 && y === -step * 8 ? 2 * step : 0);
+    const p = 16 * step;
+    const chart = Float64Array.of(-p, -p, step, p, -p, step, -p, p, step);
+    const indices = [0, 1, 2];
+    const settle = prepareGarmentSettle({
+      chart, indices, flat: patternOf({ positions: chart, indices }), stretch: 0.5,
+      held: [], ties: [], thickness: { base: step / 4 },
+      under: [{ touch: support, gap: step / 4, solid: true }],
+    });
+    const mesh = ({ positions, indices }: ReturnType<typeof grid>) => ({
+      positions: Array.from(positions), indices, normals: null, uvs: null, skin: null,
+    });
+    const read = AutoMovieGeometryMeshCrossingQuery.prepare(mesh(posed));
+    const cloth = chart.slice();
+    assert.ok(read.measure(mesh({ positions: cloth, indices }), { allPairs: true }).length > 0);
+    support.pose(posed.positions);
+    settle(cloth);
+    assert.equal(read.measure(mesh({ positions: cloth, indices }), { allPairs: true }).length, 0);
+    assert.ok(longest(chart, cloth, indices) <= 1.5);
+    support.pose(base.positions);
+    const rest = chart.slice();
+    settle(rest);
+    assert.deepEqual(rest, chart);
+  });
+
   const settle = prepareGarmentSettle({
     chart: cloth.positions, indices: cloth.indices, flat: patternOf(cloth), stretch: 0.5, held: [], ties: [],
     under: [{ touch: touchOf(skin), gap: 0.001, solid: true }],

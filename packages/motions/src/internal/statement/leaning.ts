@@ -1,19 +1,25 @@
-import type { IAutoMovieQuaternion } from "@automovie/interface";
+import type { IAutoMovieNumberSum, IAutoMovieStagingRotation } from "@automovie/interface";
 
-/** The attitude of a trunk or a hull by its degrees: first over to the side, then nose up, then round to the left. */
-export function leaning({ pitch = 0, yaw = 0, roll = 0 }: leaning.IAngles): IAutoMovieQuaternion {
-  const [round, up, over] = [yaw, -pitch, roll].map((degrees: number): readonly [number, number] => {
-    const half: number = (degrees * Math.PI) / 360;
-    return [Math.cos(half), Math.sin(half)];
-  }) as [readonly [number, number], readonly [number, number], readonly [number, number]];
-  const [w, x, y, z] = [round[0] * up[0], round[0] * up[1], round[1] * up[0], -round[1] * up[1]] as const;
-  return { x: x * over[0] + y * over[1], y: y * over[0] - x * over[1], z: z * over[0] + w * over[1], w: w * over[0] - z * over[1] };
+import { LEVEL } from "./LEVEL";
+import { sum } from "./sum";
+
+/** A trunk or hull turns about local Y, then tips its nose up, then rolls. */
+export function leaning({
+  pitch = 0,
+  yaw = 0,
+  roll = 0,
+}: leaning.IAngles<number | IAutoMovieNumberSum>): IAutoMovieStagingRotation {
+  const turns: IAutoMovieStagingRotation.ITurn[] = [];
+  if (yaw !== 0) turns.push({ axis: "y", degrees: yaw });
+  if (pitch !== 0) turns.push({ axis: "x", degrees: sum({ value: pitch, factor: -1 }) });
+  if (roll !== 0) turns.push({ axis: "z", degrees: roll });
+  return turns.length ? { ...LEVEL, turns } : LEVEL;
 }
 export namespace leaning {
   /** Degrees: nose up, to the left, and over to the right side. */
-  export interface IAngles {
+  export interface IAngles<Angle extends number | IAutoMovieNumberSum = number> {
     readonly pitch?: number;
-    readonly yaw?: number;
-    readonly roll?: number;
+    readonly yaw?: Angle;
+    readonly roll?: Angle;
   }
 }

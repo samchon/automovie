@@ -3,6 +3,7 @@ import { AutoMovieRenderSceneShadow } from "@automovie/render";
 import * as THREE from "three";
 
 import type { IHumanMatrixStage } from "./IHumanMatrixStage";
+import type { IHumanCaptureStudio } from "./capture/portrait/IHumanCaptureStudio";
 
 /**
  * Light one figure for every posed inspection and explicit comparison model.
@@ -27,10 +28,12 @@ import type { IHumanMatrixStage } from "./IHumanMatrixStage";
  *   Neutral tone mapper
  * @param name Name of the figure's root.
  * @param object The figure in its own frame.
+ * @param studio Shared light bounds and clip range for comparing different figures.
  */
 export function createHumanMatrixStage(
   name: string,
   object: THREE.Object3D,
+  studio?: IHumanCaptureStudio,
 ): IHumanMatrixStage {
   const root: THREE.Group = new THREE.Group();
   root.name = name;
@@ -43,9 +46,16 @@ export function createHumanMatrixStage(
   AutoMovieRenderSceneShadow.applyParticipation(root);
 
   root.updateMatrixWorld(true);
-  const box: THREE.Box3 = new THREE.Box3().setFromObject(root);
-  const centre: THREE.Vector3 = box.getCenter(new THREE.Vector3());
-  const size: number = box.getSize(new THREE.Vector3()).length();
+  let centre: THREE.Vector3;
+  let size: number;
+  if (studio) {
+    centre = studio.centre;
+    size = 2 * studio.radius;
+  } else {
+    const box: THREE.Box3 = new THREE.Box3().setFromObject(root);
+    centre = box.getCenter(new THREE.Vector3());
+    size = box.getSize(new THREE.Vector3()).length();
+  }
   const lamps: readonly THREE.DirectionalLight[] = LAMPS.map(([color, intensity, x, y, z]: (typeof LAMPS)[number]): THREE.DirectionalLight => {
     const lamp: THREE.DirectionalLight = new THREE.DirectionalLight(color, intensity);
     lamp.target.position.copy(centre);

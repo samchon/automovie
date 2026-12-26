@@ -4,6 +4,7 @@ import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { bodyOf } from "../../../internal/statement/bodyOf";
 import { held } from "../../../internal/statement/held";
 import { onPart } from "../../../internal/statement/onPart";
+import { sum } from "../../../internal/statement/sum";
 import { FEET } from "../../../internal/whole-body/FEET";
 import { beat } from "../../../internal/whole-body/beat";
 import { beatsOf } from "../../../internal/whole-body/beatsOf";
@@ -134,6 +135,7 @@ export namespace AutoMovieMotionStance {
     const toes: boolean = by === "toes";
     const other: AutoMovieBodySide = otherOf(side);
     const over = { root: hipsAt({ x: null, y: null, z: null }), named: [massOver(toes ? { [`${other}Sole`]: 0.75, [`${side}Heel`]: 0.25 } : { [`${other}Sole`]: 1 })] };
+    const half = sum({ value: cycle, factor: 0.5 });
     const each: readonly number[] = Array.from({ length: count }, (_, index) => index);
     const last: string = `${toes ? "tap" : "rested"}${count - 1}`;
     // The joint between foot and toes rises with the whole foot. The toes alone cannot lift it.
@@ -145,8 +147,8 @@ export namespace AutoMovieMotionStance {
         beat("still", waits), beat("over", loads, { ...over, sets: "still" }),
         ...each.flatMap((index) => {
           const sets: string = index === 0 ? "over" : `${toes ? "tap" : "rested"}${index - 1}`;
-          return toes ? [beat(`up${index}`, cycle / 2, { named: [raised(lifts ?? 0.038)], sets }), beat(`tap${index}`, cycle / 2, { named: [raised(0)] })]
-            : [beat(`up${index}`, cycle / 2, { named: [footRaised(side, legs({ x: 0, y: lifts ?? 0.19, z: 0 }))], sets }), beat(`tap${index}`, cycle / 2), beat(`rested${index}`, rests, over)];
+          return toes ? [beat(`up${index}`, half, { named: [raised(lifts ?? 0.038)], sets }), beat(`tap${index}`, half, { named: [raised(0)] })]
+            : [beat(`up${index}`, half, { named: [footRaised(side, legs({ x: 0, y: lifts ?? 0.19, z: 0 }))], sets }), beat(`tap${index}`, half), beat(`rested${index}`, rests, over)];
         }),
         beat("home", settles, { root: hipsAt({}), sets: last }),
       ],

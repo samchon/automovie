@@ -14,11 +14,32 @@ export interface IAutoMovieHumanParts {
   readonly ears?: Readonly<Partial<IAutoMovieHumanPair<IAutoMovieHumanParts.IEar>>>;
   /** Independent regions. Omit a paired side to select both. */
   readonly sections?: readonly IAutoMovieHumanParts.ISection[];
+  /** Head profiles, openings and oral anatomy. Omit a paired side to select both. */
+  readonly features?: readonly IAutoMovieHumanParts.IFeature[];
   /** Independent tooth extensions. The first valid selection owns its root. */
   readonly tusks?: readonly IAutoMovieHumanTusk[];
 }
 
 export namespace IAutoMovieHumanParts {
+  export type Feature =
+    | "skull" | "face" | "brow" | "nose" | "nostril"
+    | "globe" | "socket" | "lids" | "jaw" | "teeth" | "tongue" | "mouth" | "lips";
+
+  /**
+   * The first valid choice owns the region and side. Both processes must
+   * supply the same implementation. "anatomical" revision "1" uses the
+   * measured profile without additional controls.
+   */
+  export interface IFeature {
+    readonly region: Feature;
+    /** Only globes, sockets, lids and nostrils have separate left and right cuts. */
+    readonly side?: AutoMovieBodySide;
+    readonly factory: string;
+    readonly revision: string;
+    /** Ordered dimensionless curve controls for the selected implementation. */
+    readonly profile?: readonly number[];
+  }
+
   /** A region of one continuous section drawing. */
   export type Region =
     | "neck" | "chest" | "trunk" | "pelvis"

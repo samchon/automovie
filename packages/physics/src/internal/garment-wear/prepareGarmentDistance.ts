@@ -3,6 +3,7 @@ import type { IAutoMovieMesh } from "@automovie/interface";
 
 import type { GarmentPoint } from "./GarmentPoint";
 import type { IGarmentDistance } from "./IGarmentDistance";
+import type { IGarmentObstacle } from "./IGarmentObstacle";
 import { garmentProbe } from "./garmentProbe";
 
 /**
@@ -15,7 +16,7 @@ import { garmentProbe } from "./garmentProbe";
  * @param open Whether the surface has edges, as a cloth does and the body does not.
  */
 export function prepareGarmentDistance(
-  { positions, indices }: { positions: ArrayLike<number>; indices: ArrayLike<number> },
+  { positions, indices, incidence }: Pick<IGarmentObstacle, "positions" | "indices" | "incidence">,
   open: boolean,
   ops: Pick<
     typeof AutoMovieGeometryMeshInspectionOperations,
@@ -42,6 +43,7 @@ export function prepareGarmentDistance(
   const { createMeshWindingQuery, createSignedMeshQuery } = ops;
   const nearest = createSignedMeshQuery(mesh, {
     boundary: open ? "open" : "closed",
+    ...(incidence && { incidence }),
   });
   const winding = createMeshWindingQuery(mesh);
   const read = ((point: GarmentPoint): IGarmentDistance.INearest => {

@@ -11,15 +11,15 @@ export function limbsOf(body: IAutoMovieMotionBody) {
   const armSpan: sized.ISpan = { body, from: "leftUpperArm", to: "leftPalm" };
   return {
     legSpan, armSpan,
-    leg: (share: number): IAutoMovieNumberLength => sized.of(legSpan, share),
-    arm: (share: number): IAutoMovieNumberLength => sized.of(armSpan, share),
+    leg: (share: sized.IShare): IAutoMovieNumberLength => sized.of(legSpan, share),
+    arm: (share: sized.IShare): IAutoMovieNumberLength => sized.of(armSpan, share),
     /** From one sole to the other one, as the body stands. */
-    stance: (share: number): IAutoMovieNumberLength => sized.of({ body, from: "leftSole", to: "rightSole" }, share),
+    stance: (share: sized.IShare): IAutoMovieNumberLength => sized.of({ body, from: "leftSole", to: "rightSole" }, share),
     /** So many legs to the left, up and ahead. An axis that is not stated stays so. */
-    legs: (place: sized.IPlace): sized.IShift => sized.place(legSpan, place),
+    legs: (place: sized.IPlace<sized.IShare>): sized.IShift => sized.place(legSpan, place),
     /** A place of the scene, or so many legs, as an author counts footfalls. */
-    ways: (by: "leg" | "scene", place: sized.IPlace): sized.IShift => sized.place(by === "leg" ? legSpan : null, place),
+    ways: (by: "leg" | "scene", place: sized.IPlace<sized.IShare>): sized.IShift => sized.place(by === "leg" ? legSpan : null, place),
     /** So many arms to the left, up and ahead. An axis that is not stated stays so. */
-    arms: (place: sized.IPlace): sized.IShift => sized.place(armSpan, place),
+    arms: (place: sized.IPlace<sized.IShare>): sized.IShift => sized.place(armSpan, place),
   };
 }

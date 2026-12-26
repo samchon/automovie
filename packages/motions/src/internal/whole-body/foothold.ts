@@ -7,9 +7,9 @@ import type { IAutoMovieMotionBody } from "../../templates/IAutoMovieMotionBody"
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
 import { facing } from "../statement/facing";
 import { held } from "../statement/held";
+import { leaning } from "../statement/leaning";
 import { onPart } from "../statement/onPart";
 import { shifted } from "../statement/shifted";
-import { turnedBy } from "../statement/turnedBy";
 import { sideOfPart } from "./sideOfPart";
 import type { sized } from "./sized";
 
@@ -92,14 +92,14 @@ function carried(
         place: { type: "between", members: [{ frame: held(onPart(body, "leftSole"), stood), weight: 1 }, { frame: held(onPart(body, "rightSole"), stood), weight: 1 }] },
         attitude: bodyUp,
       };
-  const movedPivot: IAutoMovieFrameReference = shifted(pivot, { x, y, z }, turn === 0 ? undefined : turnedBy("y", turn));
+  const movedPivot: IAutoMovieFrameReference = shifted(pivot, { x, y, z }, turn === 0 ? undefined : leaning({ yaw: turn }));
   const carriedSite: IAutoMovieFrameReference = { type: "carried", frame: siteUp, from: pivot, to: movedPivot };
   if (toes === 0 && slope === 0) return carriedSite;
   const carriedSole: IAutoMovieFrameReference = about === "foot"
     ? movedPivot
     : { type: "carried", frame: soleUp, from: pivot, to: movedPivot };
-  const turnedSole: IAutoMovieFrameReference = toes === 0 ? carriedSole : shifted(carriedSole, undefined, turnedBy("y", toes));
-  const slopedSole: IAutoMovieFrameReference = slope === 0 ? turnedSole : shifted(turnedSole, undefined, turnedBy("x", -slope));
+  const turnedSole: IAutoMovieFrameReference = toes === 0 ? carriedSole : shifted(carriedSole, undefined, leaning({ yaw: toes }));
+  const slopedSole: IAutoMovieFrameReference = slope === 0 ? turnedSole : shifted(turnedSole, undefined, leaning({ pitch: slope }));
   return { type: "carried", frame: carriedSite, from: carriedSole, to: slopedSole };
 }
 

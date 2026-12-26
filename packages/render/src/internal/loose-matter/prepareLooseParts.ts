@@ -163,7 +163,8 @@ function prepareMatter(
   const shown: readonly THREE.Mesh[] = named.flatMap(
     (part: THREE.Object3D | undefined): readonly THREE.Mesh[] => meshesOf(part, every),
   );
-  const carried: ICarriedParts = followCarriedParts(loose, { object, parts }, root, own);
+  const rest: Float32Array = moved(loose.rest, root);
+  const carried: ICarriedParts = followCarriedParts(loose, { object, parts }, root, own, rest, every);
   const visible: ReadonlyMap<THREE.Mesh, boolean> = new Map(shown.map((
     mesh: THREE.Mesh,
   ): readonly [THREE.Mesh, boolean] => {
@@ -174,7 +175,6 @@ function prepareMatter(
     return [mesh, before];
   }));
   const [model]: readonly THREE.Mesh[] = shown;
-  const rest: Float32Array = moved(loose.rest, root);
   const restCount: number = rest.length / 3;
   const restOrigins: Uint32Array = Uint32Array.from(
     { length: restCount },
@@ -322,8 +322,10 @@ function prepareMatter(
       let lastOrigins: Uint32Array = restOrigins;
       let lastPattern: ISheetPattern | undefined = pattern;
       const { ordered, read }: ReturnType<typeof prepareLooseBlocks> = prepareLooseBlocks(loose, blocks);
+      const changes: IAutoMovieStagedLoose[] = [];
       for (const block of ordered) {
         if (!block.from && (block.cells === undefined || block.cells === cells)) continue;
+        changes.push(block);
         cells = block.cells ?? cells;
         if (lastPattern)
           lastPattern = cutSheetPattern(lastPattern, cells ?? lastPattern.cells, block);
@@ -344,7 +346,7 @@ function prepareMatter(
           lostPattern: pattern !== undefined && lastPattern === undefined,
         });
       }
-      return { read, known, carry: carried.learn(ordered) };
+      return { read, known, carry: carried.learn(changes) };
     },
     write: (
       points: Float32Array | undefined,

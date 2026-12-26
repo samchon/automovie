@@ -15,6 +15,7 @@ export function prepareGarmentTouch(
   sheet: IGarmentSheet,
   neutral: ArrayLike<number>,
   thickness?: IAutoMovieGarmentSolver.IThickness,
+  root: IAutoMovieMeshQueryHierarchy<boxGarmentSheet.IEntry> = boxGarmentSheet(sheet, neutral),
 ): IGarmentTouch {
   const { indices, starts, faces, rim, free, ordinals } = sheet;
   const offsets: Float64Array | undefined = thickness?.faces
@@ -22,10 +23,6 @@ export function prepareGarmentTouch(
     : undefined;
   let extra: number = 0;
   if (offsets) for (const offset of offsets) extra = Math.max(extra, offset);
-  const root: IAutoMovieMeshQueryHierarchy<boxGarmentSheet.IEntry> = boxGarmentSheet(
-    sheet,
-    neutral,
-  );
   let boxes: IAutoMovieMeshQueryHierarchy<boxGarmentSheet.IEntry> | undefined;
   let positions: ArrayLike<number> = neutral;
   const normals: Float64Array = new Float64Array(neutral.length);
@@ -33,7 +30,17 @@ export function prepareGarmentTouch(
   const marks: Uint32Array = new Uint32Array(indices.length / 3);
   let stamp: number = 0;
   pose(neutral);
-  return { pose, own, near, any, extra };
+  return { pose, own, near, any, extra, surface };
+
+  function surface(): ReturnType<IGarmentTouch["surface"]> {
+    return { positions, indices, offsets, boxes: hierarchy() };
+  }
+
+  function hierarchy(): IAutoMovieMeshQueryHierarchy<boxGarmentSheet.IEntry> {
+    boxes ??= refitMeshQueryHierarchy(root, ({ face }: boxGarmentSheet.IEntry): boxGarmentSheet.IEntry =>
+      boxGarmentSheet.face(indices, positions, face));
+    return boxes;
+  }
 
   function pose(next: ArrayLike<number>): void {
     [positions, boxes] = [next, undefined];
@@ -121,10 +128,8 @@ export function prepareGarmentTouch(
     reach: number,
     place: Float64Array,
   ): number {
-    boxes ??=
-      refitMeshQueryHierarchy(root, ({ face }) => boxGarmentSheet.face(indices, positions, face));
     const found: IGarmentPlace | null = findGarmentPlace(
-      boxes,
+      hierarchy(),
       indices,
       positions,
       [x, y, z],

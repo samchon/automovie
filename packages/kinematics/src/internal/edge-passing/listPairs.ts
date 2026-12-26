@@ -5,7 +5,6 @@ import type {
 
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { ITimed } from "../leg-solving/ITimed";
-import { stretchesOf } from "../leg-solving/stretchesOf";
 import { decidingSeconds } from "../schedule-setting/decidingSeconds";
 import { overlapInTime } from "../schedule-setting/overlapInTime";
 import type { IKeptGap } from "./IKeptGap";
@@ -28,18 +27,13 @@ import type { IKeptGap } from "./IKeptGap";
  */
 export function listPairs(
   timed: ITimed,
-  step: number,
   known: readonly IKeptGap[],
-  measured: readonly IMeasured[],
+  { moving, measured }: AutoMovieKinematicsClearanceMeasuring.ILast,
   isLed: boolean,
 ): IListed {
   const { staging } = timed;
   const { clearance, tolerance } = staging.staging;
   const slack: number = (clearance?.tolerance ?? tolerance.distance) / 2;
-  const own: readonly AutoMovieKinematicsClearanceMeasuring.ISpan[] = stretchesOf(
-    timed,
-    step,
-  );
   const gaps: IKeptGap[] = [...known];
   let grown: boolean = false;
   for (const { away, yields: side, clearance: found } of measured) {
@@ -54,7 +48,7 @@ export function listPairs(
     const stretchOf = (body: number): IAutoMovieMotionInterval | null => {
       const { fixed, rig } = staging.bodies[body]!;
       if (fixed && rig.coordinates.length === 0) return null;
-      return own.find((one) => one.body === body && one.interval.start <= worst && worst <= one.interval.end)?.interval ??
+      return moving.find((one: AutoMovieKinematicsClearanceMeasuring.ISpan): boolean => one.body === body && one.interval.start <= worst && worst <= one.interval.end)?.interval ??
         null;
     };
     const movers: readonly number[] = [...new Set([a.body, b.body])].filter(
@@ -125,8 +119,6 @@ export function listPairs(
     return { body, root: coordinates.length === 0, coordinates };
   }
 }
-
-type IMeasured = AutoMovieKinematicsClearanceMeasuring.IMeasured;
 
 /**
  * How often one pair may be asked for in one time, the first time included. ASSUMED: each time adds what was

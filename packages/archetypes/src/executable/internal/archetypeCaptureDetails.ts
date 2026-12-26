@@ -1,10 +1,17 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { AutoMovieArchetypeCrab } from "../../models/animals/aquatic/AutoMovieArchetypeCrab";
 import { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
+import { AutoMovieArchetypeJellyfish } from "../../models/animals/aquatic/AutoMovieArchetypeJellyfish";
+import { AutoMovieArchetypeSquid } from "../../models/animals/aquatic/AutoMovieArchetypeSquid";
 import { AutoMovieArchetypeQuadruped } from "../../models/animals/domestic/AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
 import { AutoMovieArchetypeFoal } from "../../models/animals/equid/AutoMovieArchetypeFoal";
 import { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
+import { AutoMovieArchetypeFrog } from "../../models/animals/wildlife/AutoMovieArchetypeFrog";
+import { AutoMovieArchetypeMyriapod } from "../../models/animals/wildlife/AutoMovieArchetypeMyriapod";
+import { AutoMovieArchetypeNematode } from "../../models/animals/wildlife/AutoMovieArchetypeNematode";
+import { AutoMovieArchetypeSpider } from "../../models/animals/wildlife/AutoMovieArchetypeSpider";
 import { AutoMovieArchetypeWall } from "../../models/architecture/building/AutoMovieArchetypeWall";
 import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
 import { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
@@ -37,9 +44,11 @@ interface ISpecimen {
 const PROFILED: ReadonlySet<string> = new Set([
   "AutoMovieArchetypeAircraft", "AutoMovieArchetypeBird", "AutoMovieArchetypeBoat",
   "AutoMovieArchetypeBow", "AutoMovieArchetypeCar", "AutoMovieArchetypeCello",
-  "AutoMovieArchetypeDoor", "AutoMovieArchetypeFish", "AutoMovieArchetypeGuitar",
-  "AutoMovieArchetypeShrub", "AutoMovieArchetypeSword", "AutoMovieArchetypeTree",
-  "AutoMovieArchetypeViolin",
+  "AutoMovieArchetypeDoor", "AutoMovieArchetypeFireRing", "AutoMovieArchetypeFish",
+  "AutoMovieArchetypeFlower", "AutoMovieArchetypeGrass", "AutoMovieArchetypeGuitar",
+  "AutoMovieArchetypeInsect", "AutoMovieArchetypeRock", "AutoMovieArchetypeShrub",
+  "AutoMovieArchetypeSnake", "AutoMovieArchetypeSword", "AutoMovieArchetypeTent",
+  "AutoMovieArchetypeTree", "AutoMovieArchetypeViolin",
 ]);
 
 /**
@@ -52,6 +61,41 @@ export function archetypeCaptureDetails(
 ): Readonly<Record<string, ISpecimen>> {
   const paired: Record<string, ISpecimen> = {
     ...landCaptureDetails(families),
+    AutoMovieArchetypeCrab: {
+      create: (options) => AutoMovieArchetypeCrab.create({
+        ...AutoMovieArchetypeCrab.REFERENCE, ...options,
+      }, 1),
+    },
+    AutoMovieArchetypeJellyfish: {
+      create: (options) => AutoMovieArchetypeJellyfish.create({
+        ...AutoMovieArchetypeJellyfish.REFERENCE, ...options,
+      }, 1),
+    },
+    AutoMovieArchetypeSquid: {
+      create: (options) => AutoMovieArchetypeSquid.create({
+        ...AutoMovieArchetypeSquid.REFERENCE, ...options,
+      }, 1),
+    },
+    AutoMovieArchetypeFrog: {
+      create: (options) => AutoMovieArchetypeFrog.create({
+        ...AutoMovieArchetypeFrog.REFERENCE, ...options,
+      }, 1),
+    },
+    AutoMovieArchetypeMyriapod: {
+      create: (options) => AutoMovieArchetypeMyriapod.create({
+        ...AutoMovieArchetypeMyriapod.REFERENCE, ...options,
+      }, 1),
+    },
+    AutoMovieArchetypeNematode: {
+      create: (options) => AutoMovieArchetypeNematode.create({
+        ...AutoMovieArchetypeNematode.REFERENCE, ...options,
+      }, 1),
+    },
+    AutoMovieArchetypeSpider: {
+      create: (options) => AutoMovieArchetypeSpider.create({
+        ...AutoMovieArchetypeSpider.REFERENCE, ...options,
+      }, 1),
+    },
     AutoMovieArchetypeEquid: {
       create: (options) => AutoMovieArchetypeEquid.equid("equid", {
         ...EQUID_INPUTS.horse, tack: EQUID_INPUTS.equipment.saddle, ...options,
@@ -112,6 +156,17 @@ export function archetypeCaptureDetails(
       create: paired.AutoMovieArchetypeEquid!.create,
       state: { head: [tilt, 0, 0] },
     };
+  for (const size of ["horse", "pony"] as const)
+    for (const [pose, flexion] of [["extended", -20], ["flexed", 20]] as const)
+      paired[`AutoMovieArchetypeEquid-${size}-${pose}`] = {
+        create: (options) => AutoMovieArchetypeEquid.equid("equid", {
+          ...EQUID_INPUTS[size], tack: EQUID_INPUTS.equipment.saddle, ...options,
+        }, 17),
+        state: {
+          leftForePastern: [flexion, 0, 0], rightForePastern: [flexion, 0, 0],
+          leftHindPastern: [flexion, 0, 0], rightHindPastern: [flexion, 0, 0],
+        },
+      };
   for (const [seed, params] of Object.values(QUADRUPED_INPUTS).entries())
     paired[`AutoMovieArchetypeQuadruped-${params.kind}`] = {
       create: (options) => AutoMovieArchetypeQuadruped.create({ ...params, ...options }, seed),

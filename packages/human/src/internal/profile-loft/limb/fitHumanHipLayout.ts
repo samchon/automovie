@@ -82,7 +82,7 @@ function fitAll<T>(
   for (let round: number = 0; round < ROUNDS; ++round) {
     if (converged(current.off)) return current;
     const step: readonly number[] | null = solve(slopes, current.off);
-    if (!step) return null;
+    if (!step) break;
     let scale: number = 1;
     let next: ICandidate<T> | null = null;
     let nextScore: number = Infinity;
@@ -108,14 +108,14 @@ function fitAll<T>(
       scale /= 2;
     }
     if (!next) {
-      if (!fallback) return null;
+      if (!fallback) break;
       next = fallback;
       scale = fallbackScale;
       nextScore = fallbackScore;
     }
     const delta: readonly number[] = step.map((value) => scale * value);
     const size: number = delta.reduce((sum, value) => sum + value * value, 0);
-    if (size === 0) return null;
+    if (size === 0) break;
     // Along the step the slopes take what was read, and across it they stay.
     slopes.forEach((column, k) => column.forEach((_, i) => {
       column[i]! -= (next.off[i]! - (1 - scale) * current.off[i]!) * delta[k]! / size;
@@ -130,9 +130,7 @@ function fitAll<T>(
     } else {
       ++stagnant;
     }
-    if (stagnant >= 6) {
-      return isAdmissible(bestCandidate, bestScore, initialScore) ? bestCandidate : null;
-    }
+    if (stagnant >= 6) break;
   }
   return converged(current.off)
     ? current
@@ -173,6 +171,7 @@ function fitTape<T>(
   let least: number = error;
   for (let round: number = 0; round < ROUNDS; ++round) {
     if (Math.abs(error) <= TAPE) return last;
+    if (girth === last.at[0]) break;
     const next: ICandidate<T> = read([girth, FORM.ratio, FORM.square]);
     const now: number = next.off[0];
     const slope: number = (now - error) / (girth - last.at[0]);
@@ -182,8 +181,7 @@ function fitTape<T>(
       best = last;
       least = error;
     }
-    // Two rounds at one girth leave no slope.
-    if (slope <= 0 || Number.isNaN(slope)) break;
+    if (slope <= 0) break;
     girth -= now / slope;
   }
   if (Math.abs(least) > TAPE) miss?.(hip + least);

@@ -1,11 +1,14 @@
 import type { IAutoMovieTolerance } from "@automovie/interface";
 
+import type { IFirstTouch } from "./IFirstTouch";
+
 /**
  * Go back from a second at which two things overlap to the one at which they came together.
  *
- * The steps back grow from the tolerance of time to a sixteenth of the whole time. Two things that part
- * and meet again within one step count as together all the while. The second is halved out until the
- * surfaces touch within the tolerance of distance, on the side on which they do not overlap yet.
+ * Search backwards over the movement's cuts, keeping exact zeroes and the first open side of
+ * the bracket. The distance tolerance limits the error of a touch, not what counts as a gap.
+ * Start at the time resolution. On reaching the coarse grid, read each remaining cell at its centre.
+ * Without a bound on the motion, samples alone cannot rule out an unobserved separation.
  *
  * @param props.gapAt Metres between both, negative for an overlap, or `null` where nobody can tell.
  * @param props.from A second at which they overlap.
@@ -16,21 +19,47 @@ export function findFirstTouch(props: {
   readonly gapAt: (second: number) => number | null;
   readonly from: number;
   readonly low: number;
+  /** Interior curve boundaries in rising order. */
+  readonly cuts?: readonly number[];
+  /** The measured distance at the overlapping end. */
+  readonly gap?: number;
   readonly tolerance: Pick<IAutoMovieTolerance, "time" | "distance">;
-}): IFirst | null {
+}): IFirstTouch | null {
   const { gapAt, from, low, tolerance: { time, distance } } = props;
   const most: number = Math.max(time, (from - low) / PARTS);
   let at: number = from;
   let overlaps: number = from;
-  let overlapsGap: number | null = null;
-  for (let step: number = time;; step = Math.min(2 * step, most)) {
-    const next: number = Math.max(low, at - step);
-    at = next < at ? next : low;
+  let overlapsGap: number | null = props.gap ?? null;
+  let zero: number | undefined;
+  let index: number = (props.cuts?.length ?? 0) - 1;
+  let step: number = time;
+  let cell: number = 0;
+  for (;;) {
+    let next: number;
+    // Probe one time tolerance first, even on spans shorter than the grid.
+    // A rounded-away step must reach the preceding explicit cut.
+    if (at === from || step < most) {
+      next = Math.max(low, at - step);
+      step = Math.min(most, step * 2);
+    } else {
+      // Index the remaining probes from one origin to avoid accumulating drift.
+      while (cell < PARTS && from - (cell + 0.5) * most >= at) ++cell;
+      next = Math.max(low, from - (cell + 0.5) * most);
+    }
+    if (next >= at) next = low;
+    if (props.cuts) {
+      while (index >= 0 && props.cuts[index]! >= at) --index;
+      if (index >= 0) next = Math.max(next, props.cuts[index]!);
+    }
+    at = next;
     const gap: number | null = gapAt(at);
     if (gap === null) return null;
-    if (gap > distance) return halve(at, overlaps, gap, overlapsGap);
+    if (gap > 0)
+      return zero === undefined ? halve(at, overlaps, gap, overlapsGap) : { second: zero, isOpen: false };
     if (at === low) return { second: low, isOpen: true };
-    if (gap < 0) {
+    if (gap === 0) zero = at;
+    else {
+      zero = undefined;
       overlaps = at;
       overlapsGap = gap;
     }
@@ -41,9 +70,12 @@ export function findFirstTouch(props: {
     together: number,
     gap: number,
     togetherGap: number | null,
-  ): IFirst | null {
+  ): IFirstTouch | null {
     let [left, right, open]: [number, number, number] = [apart, together, gap];
     let closed: number | null = togetherGap;
+    // A positive gap at a turn belongs to the preceding velocity on the left.
+    // Use the closing piece itself for the incoming velocity of this impact.
+    const atCut: boolean = props.cuts?.[index] === apart;
     const span: number = Math.max(time, together - apart);
     const ratio: number = span / time;
     let needed: number = 1;
@@ -53,7 +85,7 @@ export function findFirstTouch(props: {
     let stalled: number = 0;
     for (
       let count: number = 0;
-      count < maxHalvings && (right - left > time || open > distance);
+      count < maxHalvings && (right - left > time || open > distance || (atCut && left === apart));
       ++count
     ) {
       // Once bracket width is within time tolerance, use a safeguarded secant step when
@@ -63,10 +95,11 @@ export function findFirstTouch(props: {
         ? Math.min(0.95, Math.max(0.05, open / (open - closed)))
         : 0.5;
       const middle: number = left + (right - left) * share;
-      if (!(middle > left && middle < right)) break;
+      if (middle <= left || middle >= right) break;
       const between: number | null = gapAt(middle);
       if (between === null) return null;
-      if (between >= 0) [left, open] = [middle, between];
+      if (between === 0) return { second: middle, isOpen: false };
+      if (between > 0) [left, open] = [middle, between];
       else [right, closed] = [middle, between];
       if (narrow && open > distance && closed !== null) {
         const spread: number = open - closed;
@@ -76,7 +109,7 @@ export function findFirstTouch(props: {
         prevSpread = spread;
       }
     }
-    return open > distance ? null : { second: left, isOpen: false };
+    return right - left > time || open > distance || (atCut && left === apart) ? null : { second: left, isOpen: false, through: right };
   }
 }
 
@@ -85,11 +118,3 @@ const PARTS: number = 16;
 
 /** Hard cap on bisection iterations so steep crossings converge without chasing float ulps. */
 const HALVINGS: number = 24;
-
-/** The second at which two things began to touch. */
-interface IFirst {
-  readonly second: number;
-
-  /** Whether they touched from the least second on, so that nothing is known of their coming together. */
-  readonly isOpen: boolean;
-}

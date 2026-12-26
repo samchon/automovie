@@ -37,7 +37,7 @@ export function prepareGarmentGapWith(
   { inner, solid }: Parameters<IAutoMovieGarmentSolver["prepareGap"]>[0],
   factories: IGarmentGapFactories = DEFAULT_FACTORIES,
 ): ReturnType<IAutoMovieGarmentSolver["prepareGap"]> {
-  const beneath: IAutoMovieMesh = meshOf(inner);
+  const beneath = meshOf(inner);
   const below = radii({ ...beneath, indices: beneath.indices!, thickness: inner.thickness });
   const query: AutoMovieGeometryMeshCrossingQuery = factories.prepareCrossing(
     beneath,
@@ -67,7 +67,7 @@ export function prepareGarmentGapWith(
   ): number[] {
     if (!solid || components.length === 0 || !readTopology().closed) return [];
     nearest ??= prepareGarmentDistance(
-      { positions: beneath.positions, indices: beneath.indices! },
+      { positions: beneath.positions, indices: beneath.indices!, incidence: beneath.incidence },
       false,
       factories,
     );
@@ -84,7 +84,7 @@ export function prepareGarmentGapWith(
     return buried;
   }
   return (outer) => {
-    const cloth: IAutoMovieMesh = meshOf(outer);
+    const cloth = meshOf(outer);
     const above = radii(outer);
     let contact: number = 0;
     let touched: readonly number[] = [];
@@ -231,10 +231,13 @@ function radii({ thickness, positions, indices }: IAutoMovieGarmentSolver.ISurfa
   };
 }
 
+type SurfaceMesh = IAutoMovieMesh & Pick<IAutoMovieGarmentSolver.ISurface, "incidence">;
+
 function meshOf(
-  { positions, indices }: IAutoMovieGarmentSolver.ISurface,
-): IAutoMovieMesh {
+  { positions, indices, incidence }: IAutoMovieGarmentSolver.ISurface,
+): SurfaceMesh {
   return {
+    incidence,
     positions: Array.from(positions),
     indices: Array.from(indices),
     normals: null,
@@ -295,7 +298,7 @@ function pierce(
 function reach(
   { positions, indices }: IAutoMovieMesh,
   { ends, edges }: IPiercing,
-  other: IAutoMovieMesh,
+  other: SurfaceMesh,
   visit: (
     distance: number,
     point: readonly number[],
@@ -353,18 +356,18 @@ interface ITopology {
 }
 
 /**
- * Inspect exact-coordinate-welded edge incidence, orientation balance, normal
+ * Inspect physical edge incidence, orientation balance, normal
  * non-cancellation and signed enclosed volume to identify boundary rims and
  * verify whether a surface genuinely encloses a solid 3D volume.
  */
-function inspectTopology(mesh: IAutoMovieMesh): ITopology {
+function inspectTopology(mesh: SurfaceMesh): ITopology {
   const { positions } = mesh;
   const indices = mesh.indices!;
   const vertCount: number = Math.floor(positions.length / 3);
-  const weld: Int32Array = new Int32Array(vertCount);
+  const weld = mesh.incidence === "indices" ? undefined : new Int32Array(vertCount);
   const byCoord: Map<string, number> = new Map();
-  let unique: number = 0;
-  for (let v: number = 0; v < vertCount; ++v) {
+  let unique: number = weld ? 0 : vertCount;
+  if (weld) for (let v: number = 0; v < vertCount; ++v) {
     const at: number = 3 * v;
     const x: number = positions[at]!;
     const y: number = positions[at + 1]!;
@@ -417,9 +420,9 @@ function inspectTopology(mesh: IAutoMovieMesh): ITopology {
     const r0: number = indices[t]!;
     const r1: number = indices[t + 1]!;
     const r2: number = indices[t + 2]!;
-    const a: number = weld[r0]!;
-    const b: number = weld[r1]!;
-    const c: number = weld[r2]!;
+    const a: number = weld ? weld[r0]! : r0;
+    const b: number = weld ? weld[r1]! : r1;
+    const c: number = weld ? weld[r2]! : r2;
     if (a === b || b === c || c === a) continue;
     validTris.push(t);
     uniteComp(a, b);
@@ -502,7 +505,7 @@ function inspectTopology(mesh: IAutoMovieMesh): ITopology {
       const r0: number = indices[t]!;
       const r1: number = indices[t + 1]!;
       const r2: number = indices[t + 2]!;
-      const root: number = findComp(weld[r0]!);
+      const root: number = findComp(weld ? weld[r0]! : r0);
       const ax: number = positions[3 * r0]!;
       const ay: number = positions[3 * r0 + 1]!;
       const az: number = positions[3 * r0 + 2]!;

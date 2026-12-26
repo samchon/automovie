@@ -17,6 +17,7 @@ import { findEntry } from "./findEntry";
 import { isLateChoice } from "./isLateChoice";
 import { momentFields } from "./momentFields";
 import { ownMomentKey } from "./ownMomentKey";
+import { readMoment } from "./readMoment";
 
 /**
  * Find the number of the moment that a reference means. An offset, or a share of a time,
@@ -31,11 +32,39 @@ import { ownMomentKey } from "./ownMomentKey";
 export function findMoment(
   reading: IReading,
   reader: IMomentReader,
-  reference: IAutoMovieInstantReference,
+  stated: IAutoMovieInstantReference,
   segments: Reading.ReadingPath,
 ): number {
   const { report } = reading;
+  const reference = readMoment(stated);
   if (reference.type === "between") {
+    if (reference.passed === "cycle") {
+      const { from, to, share } = reference;
+      if (
+        from.type === "edge" && to.type === "edge" && from.statement === to.statement &&
+        from.side === "begin" && to.side === "end" &&
+        from.pass === undefined && to.pass === undefined && from.later === undefined && to.later === undefined &&
+        (from.offset ?? 0) === 0 && (to.offset ?? 0) === 0
+      ) {
+        const owner = findEntry(reading, [...segments, "to", "statement"], reader.scope, to.statement);
+        if (owner === null) return -1;
+        const { cycle } = owner.entry;
+        const here: IReadingScope | null = cycle && passAround(cycle);
+        if (cycle && here) {
+          const whole: number = Math.floor(share);
+          const index: number = here.pass + whole;
+          const boundary = (pass: number): number => pass > cycle.passes.length
+            ? cycleEdge(cycle, "end")
+            : passMoment(cycle, pass, reader.phase);
+          const start: number = boundary(index);
+          if (start < 0 || share === whole || index > cycle.passes.length) return start;
+          const end: number = boundary(index + 1);
+          return end < 0 ? -1 : shareMoment(start, end, share - whole, reader.address, segments);
+        }
+      }
+      refuse("passed", "cycle", "The edges of an enclosing cycle", "These moments do not bound one pass.", "Name the begin and end of the same enclosing cycle.");
+      return -1;
+    }
     const from: number = findMoment(reading, reader, reference.from, [
       ...segments,
       "from",
@@ -44,6 +73,8 @@ export function findMoment(
       ...segments,
       "to",
     ]);
+    if (reference.of !== undefined && !Reading.checkNumber(report, [...segments, "of"], reference.of, { above: 0 }))
+      return -1;
     const sound: boolean = Reading.checkNumber(
       report,
       [...segments, "share"],

@@ -369,7 +369,7 @@ export const STATEMENT_FIELDS: Readonly<Record<string, StatementFields>> = {
       }),
     ),
     law: union({
-      wave: { period: scalar(above0), sines: value },
+      wave: { period: scalar(above0), phase: number(), sines: value },
       noise: {
         seed: value,
         frequency: number(above0),

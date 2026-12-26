@@ -83,6 +83,7 @@ export namespace AutoMovieMotionAnimal {
     return act(props, ({ trunk: rides, ground, feet, what, mirrored = false }) => {
       const { over, beats, stands, rests = [] } = mirrored ? mirrorAct(rowOf(what)) : rowOf(what);
       const base: IAutoMovieFrameReference = held(rides, at("begin"));
+      const groundAtBegin = held(ground, at("begin"));
       /** The pivot frame between the named sites at the begin, aligned with the trunk. */
       const pivotAtBegin: IAutoMovieFrameReference = over === undefined
         ? base
@@ -105,7 +106,7 @@ export namespace AutoMovieMotionAnimal {
       const carriedFoot = (foot: string): IAutoMovieFrameReference => ({
         type: "carried", frame: facing(held(onPart(body, foot), at("begin"))), from: base, to: rides,
       });
-      const [first, ...others] = beats.map(({ name, arrives, raised = {}, tucked = {}, sets = null }) => beat(name, arrives, {
+      const [first, ...others] = beats.map(({ name, raised = {}, tucked = {}, sets = null }) => beat(name, at(name), {
         sets,
         named: [
           ...Object.entries(raised).map(([foot, place]) => ({ frame: onPart(body, foot), in: foothold(foot), place: scaled(place, size), spread: { distance: 0.03 * size, angle: 40 } })),
@@ -153,7 +154,8 @@ export namespace AutoMovieMotionAnimal {
             id: "feet", location, from: at("begin"), beats: [first!, ...others], balanced: [],
             contacts: [
               ...feet.flatMap((foot) => (stands?.[foot] ?? [{}]).map(({ from = "begin", to = null, at: place = {}, turn = 0, sets = null, slides = false }) => ({
-                a: foothold(foot, place, turn), b: onPart(body, foot), hold: slides ? SLIDING : AutoMovieMotionLegs.STANDS, from, to, sets,
+                a: { type: "carried" as const, frame: foothold(foot, place, turn), from: groundAtBegin, to: ground },
+                b: onPart(body, foot), hold: slides ? SLIDING : AutoMovieMotionLegs.STANDS, from, to, sets,
               }))),
               ...rests.map(({ site, on = ground, from, to = null, sets = null }) => ({ a: on, b: onPart(body, site), hold: LYING, from, to, sets })),
             ],

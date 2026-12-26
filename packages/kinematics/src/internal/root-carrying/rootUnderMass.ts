@@ -10,16 +10,20 @@ import type {
   IAutoMovieResolvedMass,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
+  IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IRootCurves } from "../curve-writing/IRootCurves";
+import { chainCurves } from "../curve-writing/chainCurves";
+import { cutCurve } from "../curve-writing/cutCurve";
 import { fitMotion } from "../curve-writing/fitMotion";
 import { WORLD } from "../frame-moving/WORLD";
 import { readPose } from "../frame-moving/readPose";
 import { relativeMotion } from "../frame-moving/relativeMotion";
 import { bendsOf } from "../frame-owners/bendsOf";
+import { addCurves } from "../least-work/addCurves";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IMassGroup } from "../mass-leading/IMassGroup";
 import type { IMassState } from "../mass-leading/IMassState";
@@ -63,6 +67,7 @@ export function rootUnderMass(
     isHeld,
   );
   if (!turned.success) return turned;
+  const recordAt: ReturnType<typeof massDuring> = massDuring(masses, body);
 
   const rawAt = (
     second: number,
@@ -73,12 +78,7 @@ export function rootUnderMass(
     readonly linear: IAutoMovieVector3;
     readonly angular: IAutoMovieVector3;
   }> => {
-    const record: IAutoMovieResolvedMass = massDuring(
-      masses,
-      body,
-      second,
-      side,
-    )!;
+    const record: IAutoMovieResolvedMass = recordAt(second, side)!;
     const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
       passes,
       staging,
@@ -95,11 +95,6 @@ export function rootUnderMass(
       record.bodies,
     );
     if (!mass.success) return mass;
-    const turn: ReturnType<typeof turned.value.read> = turned.value.read(
-      second,
-      side,
-    );
-    if (!turn.success) return turn;
     const { root, velocity } = pose.value.bodies.find(
       (one) => one.body === body,
     )!;
@@ -113,7 +108,10 @@ export function rootUnderMass(
         velocity: { linear: mass.value.velocity, angular: NONE },
       },
     );
-    const { rotation, angular } = turn.value;
+    const { rotation, angular } = turned.value.read(second, side, {
+      rotation: root.rotation,
+      angular: velocity!.angular,
+    });
     const outward = ([x, y, z]: Float64Array): IAutoMovieVector3 =>
       AutoMovieGeometryQuaternion.rotateVector(rotation, {
         x: x!,
@@ -125,14 +123,15 @@ export function rootUnderMass(
       AutoMovieGeometryVector3.cross(angular, arm),
       AutoMovieGeometryMath.radians(1),
     );
-    const { value: centre, rate } = readMass(record, second, side);
+    // Fit only the root relative to the centre. Its known cubics are added
+    // below, retaining their acceleration without sampling the pose at each knot.
     return {
       success: true,
       value: {
-        position: AutoMovieGeometryVector3.subtract(centre, arm),
+        position: AutoMovieGeometryVector3.scale(arm, -1),
         rotation,
         linear: AutoMovieGeometryVector3.subtract(
-          AutoMovieGeometryVector3.subtract(rate, swing),
+          AutoMovieGeometryVector3.scale(swing, -1),
           outward(seen.rates),
         ),
         angular,
@@ -159,8 +158,8 @@ export function rootUnderMass(
     const rightRaw = rawAt(at, "right");
     if (!rightRaw.success) return rightRaw;
     const jump: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
-      leftRaw.value.position,
-      rightRaw.value.position,
+      AutoMovieGeometryVector3.add(readMass(prev, at, "left").value, leftRaw.value.position),
+      AutoMovieGeometryVector3.add(readMass(next, at, "right").value, rightRaw.value.position),
     );
     // Skip machine-zero continuity seams (<= 1e-12 m numerical noise) where no visible discontinuity exists.
     if (AutoMovieGeometryVector3.length(jump) <= 1e-12) continue;
@@ -222,7 +221,7 @@ export function rootUnderMass(
     }
     return { success: true, value };
   };
-  return fitMotion({
+  const fitted: IAutoMovieStagingResult<IRootCurves> = fitMotion({
     interval,
     bends: [
       ...bendsOf(staging, pieces, phases.flatMap(({ bodies }) => bodies)),
@@ -235,4 +234,12 @@ export function rootUnderMass(
     name: `The root of ${staging.bodies[body]!.id}`,
     tell: passes.tell,
   });
+  if (!fitted.success) return fitted;
+  const centre: IAutoMovieStagedCurve = chainCurves(masses.map((record) =>
+    cutCurve(record.centre, record.interval.start, record.interval.end),
+  ));
+  return {
+    success: true,
+    value: { ...fitted.value, place: addCurves(centre, fitted.value.place) },
+  };
 }

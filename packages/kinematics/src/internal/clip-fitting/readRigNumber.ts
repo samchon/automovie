@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { vectorAt } from "../frame-reading/vectorAt";
+import { readSum } from "../staging-reading/readSum";
 import { findRigCoordinates } from "./findRigCoordinates";
 import { placeRigSite } from "./placeRigSite";
 import { sweepClipPose } from "./sweepClipPose";
@@ -25,6 +26,8 @@ export function readRigNumber(
 ): number | null {
   if (typeof value === "number") return value;
   switch (value.type) {
+    case "sum":
+      return readSum(value);
     case "range": {
       const found: ReturnType<typeof findRigCoordinates> = value.coordinate.body === body
         ? findRigCoordinates(rig, value.coordinate)
@@ -50,7 +53,7 @@ export function readRigNumber(
       const [from, to] = [value.from, value.to].map(
         (frame) => (frame.body === body ? placeAtRest(rig, frames, frame) : null),
       );
-      return from && to ? value.share * V.distance(from, to) : null;
+      return from && to ? readSum(value.share) * V.distance(from, to) : null;
     }
     case "drawn":
       return value.seed === undefined ? value.mean : null;

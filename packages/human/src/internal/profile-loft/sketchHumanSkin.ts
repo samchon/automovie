@@ -14,6 +14,7 @@ import type { IHumanSkinForms } from "./IHumanSkinForms";
 import type { IHumanSkinSketch } from "./IHumanSkinSketch";
 import type { IHumanFace } from "./face/IHumanFace";
 import { drawHumanFace } from "./face/drawHumanFace";
+import { prepareHumanFeatures } from "./face/prepareHumanFeatures";
 import { prepareHumanSections } from "./limb/prepareHumanSections";
 import { sketchHumanBody } from "./limb/sketchHumanBody";
 
@@ -32,13 +33,21 @@ export function sketchHumanSkin(
   parts?: IAutoMovieHumanParts,
   factories?: IAutoMovieHumanPartFactories,
   accuracy?: number,
-): { readonly sketches: Readonly<Record<string, IHumanSkinSketch>>; readonly face: IHumanFace; readonly notes: readonly IAutoMovieConstructionDiagnostic[] } {
+): {
+  readonly sketches: Readonly<Record<string, IHumanSkinSketch>>;
+  readonly face: IHumanFace;
+  readonly notes: readonly IAutoMovieConstructionDiagnostic[];
+  readonly features?: ReturnType<typeof prepareHumanFeatures>;
+} {
   const notes: IAutoMovieConstructionDiagnostic[] = [];
-  const face: IHumanFace = drawHumanFace(joints, measures, head, notes, forms, parts?.ears, factories, accuracy);
+  const accuracyMm: number = 1000 * (accuracy ?? HUMAN_SKIN_ACCURACY);
+  const features: ReturnType<typeof prepareHumanFeatures> = prepareHumanFeatures(parts?.features, factories, joints, measures, head, accuracyMm, notes);
+  const face: IHumanFace = drawHumanFace(joints, measures, head, notes, forms, parts?.ears, factories, accuracy, features);
   const body = parts?.sections?.length
-    ? prepareHumanSections(joints, measures, forms, parts.sections, factories, 1000 * (accuracy ?? HUMAN_SKIN_ACCURACY), notes)
+    ? prepareHumanSections(joints, measures, forms, parts.sections, factories, accuracyMm, notes)
     : undefined;
   return {
+    ...(features && { features }),
     face,
     notes,
     sketches: {

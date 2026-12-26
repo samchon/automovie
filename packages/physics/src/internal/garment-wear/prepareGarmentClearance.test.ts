@@ -1,7 +1,8 @@
-import type { IAutoMovieGarmentSolver } from "@automovie/interface";
+import type { IAutoMovieGarmentSolver, IAutoMovieMeshPhysicalVertices } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMoviePhysicsGarment } from "../../garment/AutoMoviePhysicsGarment";
 import { findOverlaps } from "../loose-simulation/findOverlaps";
 import { prepareGarmentClearance } from "./prepareGarmentClearance";
 import { raiseObstacles } from "./raiseObstacles";
@@ -19,6 +20,42 @@ function square(half: number, y: number): { readonly positions: Float64Array; re
 }
 const floor = square(1, 0);
 
+test("keeps both clearance bands when independent wearer faces touch and separate", () => {
+  const failures: number[][] = [];
+  const sources = ["front", "back"].flatMap((domain) => [0, 1, 2].map((id) => ({ domain, id })));
+  const cases: (IAutoMovieMeshPhysicalVertices | undefined)[] = [
+    undefined,
+    { sources: [], vertices: Array(6).fill(null) },
+    { sources, vertices: [0, 1, 2, 3, 4, 5] },
+    { sources, vertices: [0, 1, 2, null, null, null] },
+  ];
+  for (const scale of [1, 8]) {
+    const step = scale / 1024;
+    const positions = [0, 0, 0, scale, 0, 0, 0, scale, 0];
+    for (const [i, physicalVertices] of cases.entries()) {
+      for (const separation of [0, 32 * step, 0]) {
+        const wearer = {
+          positions: [...positions, ...positions.map((v, k) => k % 3 === 2 ? v - separation : v)],
+          indices: [0, 1, 2, 3, 5, 4], joints: {},
+          ...(physicalVertices && { physicalVertices }),
+        };
+        const prepared = AutoMoviePhysicsGarment.prepareClearance({
+          support: { wearer, fabric: { ...fabric, thickness: step }, clearance: 8 * step },
+          under: [], indices: [0, 1, 2], count: 3,
+        });
+        assert.ok(prepared.success);
+        for (const side of [1, -1]) for (const height of [4, 12, 4]) {
+          const z = side * height * step - (side < 0 ? separation : 0);
+          const pose = Float64Array.of(scale / 8, scale / 8, z, scale / 4, scale / 8, z, scale / 8, scale / 4, z);
+          if ((prepared.value(pose) === null) !== (height > 8))
+            failures.push([scale, i, separation, side, height]);
+        }
+      }
+    }
+  }
+  assert.deepEqual(failures, []);
+});
+
 /** Whether a cloth of one square clears the floor and what lies on it. */
 function clears(
   { positions, indices }: { readonly positions: Float64Array; readonly indices: readonly number[] },
@@ -33,6 +70,28 @@ function clears(
   assert.ok(prepared.success);
   return prepared.value(positions) === null;
 }
+
+test("only a declared wearer seam carries the clearance band around a folded edge", () => {
+  // Two faces meet along Y and point along +Z and +X. Only the joined
+  // corner extends the offset into the quadrant with positive X and Z.
+  const positions = [0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, -1];
+  const step = 1 / 1024;
+  const pose = Float64Array.of(4 * step, 0.125, 4 * step, 5 * step, 0.125, 4 * step, 4 * step, 0.25, 4 * step);
+  const clear = (joined: boolean): boolean => {
+    const sources = [0, 1, 1, 0].map((id, index) => ({ domain: joined || index < 2 ? "a" : "b", id }));
+    const wearer = {
+      positions, indices: [0, 1, 2, 4, 3, 5], joints: {},
+      physicalVertices: { sources, vertices: [0, 1, null, 3, 2, null] },
+    };
+    const prepared = AutoMoviePhysicsGarment.prepareClearance({
+      support: { wearer, fabric: { ...fabric, thickness: step }, clearance: 8 * step },
+      under: [], indices: [0, 1, 2], count: 3,
+    });
+    assert.ok(prepared.success);
+    return prepared.value(pose) === null;
+  };
+  assert.deepEqual([false, true, false].map(clear), [true, false, true]);
+});
 
 test("the skin clearance is a minimum for the middle surface of every fabric", (): void => {
   const step: number = 1 / 1024;

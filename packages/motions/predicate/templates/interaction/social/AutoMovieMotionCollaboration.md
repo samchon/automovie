@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-`bucketBrigadePass` returns one act in which each thing is picked up, handed along and put down, with each step waiting for the slower of the previous step and the holder's release of the thing before.
+`bucketBrigadePass` combines `rest`, `pickUp`, `handOver` and `putDown` in one act. A supplied support bears each item from the beginning of the line until its lift. Each transfer waits for the holder to finish the preceding step and the next holder to return.
 
 - satisfied: true
 
@@ -14,6 +14,6 @@ The function orders the steps from the authored line and takes every place, time
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionCollaboration.test.ts` plays `bucketBrigadePass` for one-change and two-change lines, covering bearings stance, `carry`, `returns`, and closing members through the SDK. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionCollaboration.test.ts` checks that a waiting item remains at its source with either body order. The complete transfers still fail. The first holder misses the first item during a handoff and the two-change relay reports a conflict between a join and a touch. Verify grip continuity and placement through release in both cases.
 
-- satisfied: true
+- satisfied: false

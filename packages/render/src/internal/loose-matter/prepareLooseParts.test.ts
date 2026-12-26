@@ -37,6 +37,50 @@ function row(mesh: THREE.Mesh, name: string, vertex: number): readonly number[] 
 }
 
 describe("prepareLooseParts", (): void => {
+  test("prepares a rigid attachment only when the loose topology changes", (): void => {
+    assert.ok(FLAG.type === "sheet");
+    const { object, flag }: ReturnType<typeof drawnFlag> = drawnFlag();
+    const badge: THREE.Group = new THREE.Group();
+    badge.position.set(1, 0, 0.25);
+    object.add(badge);
+    let restReads: number = 0;
+    const parts: ILooseParts = prepareLooseParts(
+      { object, parts: new Map<string, THREE.Object3D>([["flag", flag], ["badge", badge]]) },
+      rigOf({
+        ...FLAG,
+        carries: [{ part: "badge", points: [{
+          get index(): number { ++restReads; return 1; },
+          weight: 1,
+        }] }],
+      }),
+      new THREE.Matrix4(),
+    );
+    const rest: Float32Array = Float32Array.from(FLAG.rest);
+    const moved: Float32Array = Float32Array.of(0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1);
+    const base: IAutoMovieStagedLoose = {
+      part: 0, interval: { start: 0, end: 1 }, points: 4, step: 1, link: -1,
+      places: rest, speeds: new Float32Array(12), error: 0, depth: null,
+    };
+    const unchanged: ILooseParts["write"] = parts.learn([base]);
+    const initial: number = restReads;
+    const cells: Uint32Array = FLAG.triangles.slice();
+    let changes: number = 0;
+    const explicit: ILooseParts["write"] = parts.learn([0, 1, 2].map((start: number): IAutoMovieStagedLoose => ({
+      ...base, cells, interval: { start, end: start + 1 },
+      get points(): number { ++changes; return 4; },
+    })));
+    // A later writer must not replace the first attachment or freeze its current pose.
+    for (const at of [2, 0, 1]) {
+      explicit({ loose: [moved], cells: [cells] }, at);
+      assert.ok(Math.abs(badge.position.y + 0.25) <= 1e-6);
+      assert.ok(Math.abs(badge.quaternion.x - Math.SQRT1_2) <= 1e-6);
+      unchanged({ loose: [rest], cells: [null] }, 0);
+      assert.ok(Math.abs(badge.position.z - 0.25) <= 1e-6);
+      assert.ok(Math.abs(badge.quaternion.x) <= 1e-6);
+    }
+    assert.deepEqual([initial, restReads, changes], [1, 2, 1]);
+  });
+
   test("keeps all four contributions to the paint and carried shape of a cut volume", (): void => {
     const object: THREE.Group = new THREE.Group();
     const rest: Float64Array = Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1);

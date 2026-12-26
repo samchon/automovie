@@ -1,0 +1,151 @@
+import { AutoMovieGeometryMath, AutoMovieGeometryVector3 as Vector } from "@automovie/geometry";
+import type { AutoMovieCompilerSide, IAutoMovieStagedRelation, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import type { ITrialReader } from "../internal/test/trial/ITrialReader";
+import { createTrialReader } from "../internal/test/trial/createTrialReader";
+import { stageLimbWalk } from "../internal/test/trial/stageLimbWalk";
+
+/** The heel wins a tie within one micrometre, then the ball, then the toe. */
+function lowest(points: readonly IAutoMovieVector3[]): number {
+  return points.reduce((best, point, index) => point.y < points[best]!.y - 1e-6 ? index : best, 0);
+}
+
+/** The capture contract of plantPeaks at 0f50041a8a, with a new anchor for each plant and material point. */
+function peaks(reader: ITrialReader, relations: readonly IAutoMovieStagedRelation[]) {
+  let slip: number | null = null;
+  let grounded: number | null = null;
+  const counts: number[] = [];
+  for (const { statement, interval: { start, end } } of relations) {
+    const side = statement.path.at(-1)!.startsWith("left") ? "left" : "right";
+    const anchors = new Map<number, IAutoMovieVector3>();
+    let n = 0;
+    for (; start + n / 24 <= end; ++n) {
+      const second = start + n / 24;
+      const points = ["Heel", "Ball", "Toe"].map((part) => reader.frame("a", side + part, second).position);
+      const index = lowest(points);
+      const point = points[index]!;
+      const origin = anchors.get(index) ?? point;
+      anchors.set(index, origin);
+      const dx = point.x - origin.x;
+      const dz = point.z - origin.z;
+      slip = Math.max(slip ?? 0, Math.sqrt(dx * dx + dz * dz));
+      grounded = Math.max(grounded ?? 0, Math.abs(point.y));
+    }
+    counts.push(n);
+  }
+  return { slip, grounded, counts };
+}
+
+const plants = (reader: ITrialReader) => reader.compiled.motion.relations.map(({ statement, interval }) =>
+  [statement.path.at(-1), interval.start, interval.end]);
+
+const expected = [
+  ["leftIn", 0.4, 0.5], ["rightIn", 0.4, 1], ["leftStep", 0.9, 1.5], ["rightStep", 1.4, 1.9],
+] as const;
+
+const lands = (reader: ITrialReader) => reader.compiled.motion.instants.flatMap(({ statement, second }) =>
+  statement.path.at(-1)?.startsWith("land") && second !== null ? [second] : []);
+
+describe("The three-step limb walk", (): void => {
+  test("the sole sampler retains each distinct contact and resolves ties in anatomical order", (): void => {
+    const choose = (...heights: number[]) => lowest(heights.map((y) => ({ x: 0, y, z: 0 })));
+    assert.equal(choose(0, -1e-6, 0), 0);
+    assert.equal(choose(0, -2e-6, -2e-6), 1);
+    assert.equal(choose(0, 0, -2e-6), 2);
+  });
+
+  for (const layout of ["flat", "marked"] as const) {
+    test(`the ${layout} feet resume from every side of a change of support`, (): void => {
+      const reader = createTrialReader(stageLimbWalk(layout, "walk"));
+      const { motion } = reader.compiled;
+      const opened = AutoMovieKinematicsMotionPlaying.prepare({ motion });
+      assert.ok(opened.success);
+      const player = opened.value;
+      const before = player.read({ second: 1.9, side: "left" });
+      const after = player.read({ second: 1.9, side: "right" });
+      const index = motion.bodies.findIndex(({ id }) => id === "a");
+      const first = before.bodies[index];
+      const last = after.bodies[index];
+      assert.ok(first?.type === "present" && last?.type === "present");
+      const jumps = Array.from(first.values, (v, i) => Math.abs(v - last.values[i]!));
+      const sites = [1.9, 0.5, 1.4, 1, 0.9, 1.5, 1.9].map((second) => {
+        const left = reader.frame("a", "leftFoot", second).position;
+        const right = reader.frame("a", "rightFoot", second).position;
+        return [
+          Vector.distance(left, { x: 2.1, y: 0.1, z: second < 0.9 ? 0 : second < 1.9 ? 0.3 : 0.6 }),
+          Vector.distance(right, { x: 1.9, y: 0.1, z: second < 1.4 ? 0 : 0.6 }),
+        ];
+      });
+      const errors = peaks(reader, motion.relations);
+      const z = reader.frame("a", null, 1.9).position.z;
+      const data = JSON.stringify({ sites, jumps, z, errors, findings: reader.findings });
+      assert.deepEqual(lands(reader), [0.9, 1.4, 1.9], data);
+      assert.deepEqual(plants(reader), expected, data);
+      assert.equal(before.relations.length, 1);
+      assert.equal(after.relations.length, 0);
+      assert.deepEqual(player.read({ second: 1.9, side: "right" }), after);
+      assert.deepEqual(peaks(reader, []), { slip: null, grounded: null, counts: [] });
+      assert.deepEqual(errors.counts, [3, 15, 15, 13]);
+      assert.ok(
+        reader.findings.length === 0 && z === 0.6 && jumps.length > 0 && jumps.every((jump) => jump <= 1e-9) &&
+        sites.every((pair) => pair.length === 2 && pair.every((v) => v <= reader.staging.tolerance.distance)) &&
+        errors.slip !== null && errors.slip <= reader.staging.tolerance.distance &&
+        errors.grounded !== null && errors.grounded <= reader.staging.tolerance.distance,
+        data,
+      );
+    });
+
+    test(`the ${layout} feet stay on the ground after the closing step`, (): void => {
+      const hold = createTrialReader(stageLimbWalk(layout, "hold"));
+      assert.deepEqual(plants(hold), [...expected, ["rightHold", 1.9, 2.9], ["leftHold", 1.9, 2.9]]);
+      assert.deepEqual(hold.findings, []);
+    });
+
+    test(`calling off the ${layout} walk in flight removes later steps and keeps the last root`, (): void => {
+      const cut = createTrialReader(stageLimbWalk(layout, "cut"));
+      const before = cut.frame("a", null, 1.2, "left");
+      const after = cut.frame("a", null, 1.3);
+      const data = JSON.stringify({ planted: plants(cut), landed: lands(cut), before, after, findings: cut.findings });
+      assert.deepEqual(lands(cut), [0.9], data);
+      assert.deepEqual(plants(cut), [expected[0], expected[1], ["leftStep", 0.9, 1.2]], data);
+      assert.deepEqual(after, before, data);
+      assert.deepEqual(cut.findings, []);
+    });
+
+    test(`the ${layout} leg takes a new target after the last step`, (): void => {
+      const kick = createTrialReader(stageLimbWalk(layout, "kick"));
+      const ankle = kick.frame("a", "leftFoot", 1.8).position;
+      const gap = Vector.distance(ankle, { x: 2.1, y: 0.2, z: 0.7 });
+      assert.deepEqual(kick.relations(1.8), []);
+      assert.ok(kick.findings.length === 0 && gap <= kick.staging.tolerance.distance, JSON.stringify({ gap, ankle, findings: kick.findings }));
+    });
+  }
+
+  for (const action of ["crouch", "turn"] as const)
+    for (const order of ["overlay", "after", "before"] as const)
+      test(`a ${action} keeps both ankles on the marked walk in the ${order} order`, (): void => {
+        const plain = createTrialReader(stageLimbWalk("marked", "plain"));
+        const both = createTrialReader(stageLimbWalk("marked", action, order));
+        const reads: readonly (readonly [number, AutoMovieCompilerSide])[] =
+          [[2, "right"], [0.6, "right"], [1.5, "left"], [1.5, "right"], [1, "right"], [0.3, "right"]];
+        const samples = reads.map(([second, side]) => {
+          const { position, rotation } = both.frame("a", null, second, side);
+          const under = plain.frame("a", null, second, side).position;
+          const drop = action === "crouch" ? 0.05 : 0;
+          const root = Vector.distance(position, { ...under, y: under.y - drop });
+          const yaw = 2 * AutoMovieGeometryMath.atan2(rotation.y, rotation.w) * 180 / Math.PI;
+          const ankles = ["leftFoot", "rightFoot"].map((foot) =>
+            Vector.distance(plain.frame("a", foot, second, side).position, both.frame("a", foot, second, side).position));
+          return { second, side, root, yaw, ankles };
+        });
+        assert.ok(
+          plain.findings.length === 0 && both.findings.length === 0 &&
+          samples.every(({ root, yaw, ankles }) => root < 1e-9 && Math.abs(yaw - (action === "turn" ? 20 : 0)) <= 1e-6 &&
+            ankles.every((distance) => distance < 1e-6)),
+          JSON.stringify({ plain: plain.findings, layered: both.findings, samples }),
+        );
+      });
+});

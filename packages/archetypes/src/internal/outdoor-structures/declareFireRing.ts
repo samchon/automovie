@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeFireRing } from "../../models/nature/AutoMovieArchetypeFireRing";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -20,6 +21,7 @@ export function declareFireRing(
   id: string | undefined,
   plates: number | undefined,
   colors: Readonly<Record<AutoMovieArchetypeFireRing.Colored, string>>,
+  detail?: AutoMovieArchetypeDetail.TMode,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeFireRing.Affordance,
   Dimension
@@ -27,7 +29,7 @@ export function declareFireRing(
   const wall = quantity<Dimension>("wall");
   const outer = scaled<Dimension>(0.5, quantity<Dimension>("diameter"));
   const inner = difference<Dimension>(outer, wall);
-  return {
+  const model: IAutoMovieModelDeclaration<AutoMovieArchetypeFireRing.Affordance, Dimension> = {
     type: "model",
     location,
     id: id ?? "fireRing",
@@ -36,6 +38,7 @@ export function declareFireRing(
     parts: [
       {
         id: "plate",
+        roughness: 0.8,
         color: colors.wall,
         surface: "steel",
         shape: {
@@ -65,6 +68,11 @@ export function declareFireRing(
     ]),
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
+  if (detail !== "high") return model;
+  return AutoMovieArchetypeDetail.apply(model, {
+    detail,
+    drawings: [{ part: "plate", form: { type: "truncate", share: 1 / 8 } }],
+  });
 }
 
 type Dimension = AutoMovieArchetypeFireRing.Dimension;

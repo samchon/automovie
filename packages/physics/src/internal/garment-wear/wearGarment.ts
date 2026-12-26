@@ -25,6 +25,7 @@ import { openGarmentSeams } from "./openGarmentSeams";
 import { placeGarment } from "./placeGarment";
 import { prepareGarmentDistance } from "./prepareGarmentDistance";
 import { prepareGarmentRing } from "./prepareGarmentRing";
+import { prepareWearerObstacle } from "./prepareWearerObstacle";
 import { raiseObstacles } from "./raiseObstacles";
 import { readGarmentGap } from "./readGarmentGap";
 import { readGarmentNear } from "./readGarmentNear";
@@ -110,7 +111,7 @@ export function wearGarment(
       `overlay ${id} lies on the ${side} face of ${topology.panels[below[0]!]!}, and the piece does not start on that side`);
 
   const obstacles: IGarmentObstacle[] = [
-    { positions: wearer.positions, indices: wearer.indices, clearance }, ...under,
+    prepareWearerObstacle(wearer, clearance), ...under,
   ];
   const surfaces: ReturnType<typeof prepareGarmentDistance>[] = [];
   let skin: ReturnType<typeof prepareGarmentDistance> | undefined;

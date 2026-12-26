@@ -1,0 +1,141 @@
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieFrameReference,
+  IAutoMovieStagedMotion,
+  IAutoMovieStagingBody,
+  IAutoMovieStagingBodyStart,
+  IAutoMovieStagingReport,
+  IAutoMovieStagingStatement,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+
+import { AutoMovieKinematicsFramePlaying as Frames } from "../../../services/AutoMovieKinematicsFramePlaying";
+import { AutoMovieKinematicsMovementWriting as Writing } from "../../../services/AutoMovieKinematicsMovementWriting";
+import { AutoMovieKinematicsStagingReporting as Reporting } from "../../../services/AutoMovieKinematicsStagingReporting";
+import type { IPasses } from "../../leg-solving/IPasses";
+import type { IPlayed } from "../../leg-solving/IPlayed";
+import { playSteps } from "../../leg-solving/playSteps";
+import { acceptStaged } from "../acceptStaged";
+import { atMoment } from "../trial/atMoment";
+import { momentAt } from "../trial/momentAt";
+import { offsetFrom } from "../trial/offsetFrom";
+import { onBody } from "../trial/onBody";
+import { placeBody } from "../trial/placeBody";
+import { spanOf } from "../trial/spanOf";
+import { timeStaging } from "../trial/timeStaging";
+import { TRIAL_ORIGIN } from "../trial/TRIAL_ORIGIN";
+import { TRIAL_SETTING } from "../trial/TRIAL_SETTING";
+import { supportRig } from "./supportRig";
+
+/** Play the fixed seconds, keeping the movement to write shorter horizons without cancelling any statement. */
+export function playSupport(props: playSupport.IProps): playSupport.IResult {
+  const { start = 2, end = 6, rig = {}, extra = [], statements, entry } = props;
+  const times = new Set([start, end, ...props.times]);
+  const body = placeBody("pair", supportRig(rig), {
+    place: { ...TRIAL_ORIGIN, position: { x: 0, y: 1, z: 0 } },
+    ...entry,
+  });
+  const tolerance = { ...TRIAL_SETTING.tolerance, distance: 0.001 };
+  const timed = timeStaging({
+    ...TRIAL_SETTING, id: "bear", tolerance, end: atMoment("end"),
+    bodies: [{ ...body, exists: spanOf(atMoment("start")) }, ...extra],
+    statements: [
+      momentAt("start", start), momentAt("end", end),
+      ...Array.from(times, (time) => momentAt(stamp(time), time)),
+      ...statements,
+    ],
+  });
+  const findings: IPasses.IFinding[] = [];
+  let work: number = 0;
+  const passes: IPasses = {
+    ...timed.passes,
+    tell: (finding) => { findings.push(finding); },
+    solvePose: (...args) => { ++work; return timed.passes.solvePose(...args); },
+    moveMass: (...args) => { ++work; return timed.passes.moveMass(...args); },
+    layBase: (...args) => { ++work; return timed.passes.layBase(...args); },
+  };
+  const played = playSteps({ ...timed, passes }, {
+    durations: [], limits: new Map(), wanted: [], counts: new Map(),
+  }, null);
+  assert.equal(played.type, "played");
+  const read = (horizon: number): playSupport.IRead => {
+    const written = Writing.write(played.timed, played.movement, { name: "bear", loose: [], end: horizon });
+    if (!written.success) findings.push(...written.errors);
+    const motion = written.value;
+    assert.ok(motion, JSON.stringify(findings));
+    const links = ["pelvis", "spine", "seat", "back",
+      ...["left", "right"].flatMap((side) => ["Thigh", "Shank", "Foot", "Sole", "Heel", "Toe", "Ball"].map((name) => side + name)),
+    ];
+    const frames: IAutoMovieFrameReference[] = links.map((frame) => onBody("pair", frame));
+    const extraFrames = [
+      ["hipMass", "pelvis", 0, rig.hipAhead ?? rig.ahead ?? 0],
+      ["topMass", "spine", 0.25, rig.ahead ?? 0],
+    ] as const;
+    for (const [name, frame, y, z] of extraFrames) {
+      links.push(name);
+      frames.push(offsetFrom(onBody("pair", frame), { x: 0, y, z }));
+    }
+    const reader = acceptStaged(Frames.prepare({ motion, frames, tolerance: tolerance.distance }));
+    return {
+      motion,
+      at: (second, side = "right") => {
+        const values = reader.read({ second, side });
+        return (name) => {
+          const frame = values[links.indexOf(name)];
+          assert.ok(frame, `Missing ${name} at ${second} on the ${side}.`);
+          return frame;
+        };
+      },
+    };
+  };
+  const full = read(end);
+  return {
+    ...full, read, work: () => work, findings,
+    checked: played.checked, held: played.held,
+    report: () => acceptStaged(Reporting.report({
+      staging: played.timed.staging, schedule: played.timed.schedule, motion: full.motion,
+      tracks: played.tracks, masses: played.movement.masses, laid: null,
+      held: played.held, rounds: played.rounds, untested: played.checked.untested,
+      violations: played.checked.violations, assumed: played.assumed, reads: played.timed.reads,
+    })),
+  };
+}
+
+/** A valid name shared by each occurrence of a time in a declaration. */
+function stamp(time: number): string {
+  return "at" + String(time).replace(".", "_");
+}
+
+export namespace playSupport {
+  /** A body, its statements and their clock. */
+  export interface IProps {
+    readonly times: readonly number[];
+    readonly statements: readonly IAutoMovieStagingStatement[];
+    readonly start?: number;
+    readonly end?: number;
+    readonly rig?: supportRig.IProps;
+    readonly entry?: Partial<IAutoMovieStagingBodyStart>;
+    readonly extra?: readonly IAutoMovieStagingBody[];
+  }
+
+  /** Named frames of one sample. */
+  export type ISample = (name: string) => Frames.IFrame;
+
+  /** A written motion and its prepared reader. */
+  export interface IRead {
+    readonly motion: IAutoMovieStagedMotion;
+    readonly at: (second: number, side?: AutoMovieCompilerSide) => ISample;
+  }
+
+  /** The full movement and the same movement written to an earlier end. */
+  export interface IResult extends IRead, Pick<IPlayed, "checked" | "held"> {
+    readonly read: (horizon: number) => IRead;
+    readonly work: () => number;
+    readonly findings: readonly IPasses.IFinding[];
+    /** The statement answers measured on the final motion. */
+    readonly report: () => IAutoMovieStagingReport;
+  }
+
+  /** Name a moment on the clock. */
+  export const when = (time: number) => atMoment(stamp(time));
+}

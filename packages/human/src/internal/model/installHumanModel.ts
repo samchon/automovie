@@ -279,7 +279,7 @@ export function installHumanModel(
     Parameters<typeof humanJawJoint>[0], IHumanJawJoint, IAutoMovieModelReader.Finding
   >({
     name: "human.jaw",
-    execute: (_context, key) => humanJawJoint(key.input, "human.rig"),
+    execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<Parameters<typeof humanJawJoint>[0]>): ReturnType<typeof humanJawJoint> => humanJawJoint(key.input, "human.rig", factories),
   });
   const figure: IQuery<IFigure, "rig"> = registry.register<
     IFigure, IAutoMovieModelProducts["rig"], IAutoMovieModelReader.Finding

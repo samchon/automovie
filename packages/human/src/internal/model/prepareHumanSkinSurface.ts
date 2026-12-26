@@ -1,4 +1,3 @@
-import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
@@ -16,12 +15,11 @@ import { readHumanFingerGirths } from "../digit/readHumanFingerGirths";
 import { resolveHumanEyeGlobe } from "../head/eye-globe/resolveHumanEyeGlobe";
 import { humanHeadAnatomyResolve } from "../head/head-anatomy/humanHeadAnatomyResolve";
 import { buildHumanMouthPieces } from "../head/mouth-construction/buildHumanMouthPieces";
-import { sketchHumanMouthSac } from "../head/mouth-construction/sketchHumanMouthSac";
-import { humanMouthAccuracy } from "../head/mouth/humanMouthAccuracy";
 import { HUMAN_SKIN_ASSEMBLY } from "../profile-loft/HUMAN_SKIN_ASSEMBLY";
 import type { IHumanSurface } from "../profile-loft/IHumanSurface";
 import { buildHumanSurface } from "../profile-loft/buildHumanSurface";
 import { sealHumanLips } from "../profile-loft/face/sealHumanLips";
+import { sketchHumanOralLining } from "../profile-loft/face/sketchHumanOralLining";
 import { sketchHumanSkin } from "../profile-loft/sketchHumanSkin";
 import type { IRegisteredHumanConstruction } from "../skin-rig/IRegisteredHumanConstruction";
 import { registerHumanSkinFace } from "../skin-rig/registerHumanSkinFace";
@@ -67,7 +65,7 @@ export function prepareHumanSkinSurface(
       input.parameters,
       measures,
     );
-    const { sketches, face: drawn, notes } = sketchHumanSkin(
+    const { sketches, face: drawn, notes, features } = sketchHumanSkin(
       joints,
       measures,
       head,
@@ -86,10 +84,11 @@ export function prepareHumanSkinSurface(
       construction.accuracy,
       head.face.mouth.dentition,
       mouth,
+      features,
     );
     const surface: IHumanSurface = buildHumanSurface(HUMAN_SKIN_ASSEMBLY, {
       ...sketches,
-      "mouth.sac": turn(sketchHumanMouthSac(face.mouth, humanMouthAccuracy(construction.accuracy))),
+      "mouth.sac": sketchHumanOralLining(face.mouth, construction.accuracy),
     });
     sealHumanLips(drawn.mouth, surface.positions);
     const tusks = input.parameters.design?.parts?.tusks;
@@ -152,21 +151,4 @@ export function prepareHumanSkinSurface(
       ],
     };
   }
-}
-
-/** Forward, up and right become left, up and forward. */
-function turn(
-  { rows, start, end, ...rest }: AutoMovieGeometryLoftAssembly.ISketch,
-): AutoMovieGeometryLoftAssembly.ISketch {
-  const move = ([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [
-    -z,
-    y,
-    x,
-  ];
-  return {
-    ...rest,
-    rows: rows.map((row) => row.map(move)),
-    ...(start && { start: move(start) }),
-    ...(end && { end: move(end) }),
-  };
 }

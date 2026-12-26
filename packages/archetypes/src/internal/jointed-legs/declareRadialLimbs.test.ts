@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { prepareArchetype } from "../test/archetypes/prepareArchetype";
 import { declareRadialLimbs } from "./declareRadialLimbs";
 
 const declare = (count: number, links: number) =>
@@ -15,6 +16,21 @@ const declare = (count: number, links: number) =>
     limits: { flexion: { least: -10, most: 30 } },
     color: "#000000",
   });
+
+test("radial flexion follows one declared direction per limb across all of its links", () => {
+  const { joints } = declare(4, 3);
+  const axes = joints.map((joint) => {
+    assert.ok(joint.kind === "ball");
+    assert.equal(joint.lateral.z, 0);
+    assert.ok(typeof joint.lateral.x === "object" && typeof joint.lateral.y === "object");
+    return joint.lateral;
+  });
+  for (let i = 0; i < axes.length; i += 3) {
+    assert.deepEqual(axes[i + 1], axes[i]);
+    assert.deepEqual(axes[i + 2], axes[i]);
+    assert.notDeepEqual(axes[i], axes[(i + 3) % axes.length]);
+  }
+});
 
 test("chains each limb's links from its root to its tip", (): void => {
   for (const [count, links] of [
@@ -58,14 +74,47 @@ test("hangs each limb on the joint that is stated for its root", (): void => {
 });
 
 test("flexes each limb about the level square to its own direction", (): void => {
-  const { joints } = declare(4, 1);
+  const limbs = declare(4, 1);
+  const { joints } = limbs;
+  // Read the declared vector before the joint normalizes it. Project it
+  // onto a metre so the offset has length and the direction remains a ratio.
+  const metre = { dimension: "metre" } as const;
+  const { site } = prepareArchetype<string, "length" | "metre">({
+    type: "model",
+    id: "radial",
+    name: "radial limbs",
+    draw: {
+      family: "radial",
+      seed: 1,
+      units: { length: "m", metre: "m" },
+      fixed: { length: -1, metre: 1 },
+    },
+    ...limbs,
+    sites: joints.map((joint, index) => {
+      assert.ok(joint.kind === "ball");
+      const { x, y, z } = joint.lateral;
+      return {
+        id: `axis${index}`,
+        at: {
+          part: null,
+          offset: {
+            x: { operator: "*", left: x, right: metre },
+            y: { operator: "*", left: y, right: metre },
+            z: { operator: "*", left: z, right: metre },
+          },
+        },
+      };
+    }),
+    physics: { mass: 1, material: "skin" },
+  });
+  const outward = [[1, 0], [0, 1], [-1, 0], [0, -1]] as const;
   joints.forEach((joint, index) => {
     assert.ok(joint.kind === "ball");
-    const { x, y, z } = joint.lateral as { x: number; y: number; z: number };
-    const angle = (index * Math.PI) / 2;
+    const { x, y, z } = site(`axis${index}`);
+    const [cosine, sine] = outward[index]!;
     // A turn about this axis takes the way back, -Z, to the limb's outside.
-    assert.ok(Math.abs(-y - Math.cos(angle)) <= 1e-12);
-    assert.ok(Math.abs(x - Math.sin(angle)) <= 1e-12);
+    assert.ok(Math.abs(-y - cosine) <= 1e-12);
+    assert.ok(Math.abs(x - sine) <= 1e-12);
     assert.equal(z, 0);
     assert.deepEqual(joint.flexion, { least: -10, most: 30 });
   });

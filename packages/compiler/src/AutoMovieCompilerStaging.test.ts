@@ -1,14 +1,21 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieModelDeclaration,
+  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedPose,
   IAutoMovieRig,
+  IAutoMovieStagedLoad,
   IAutoMovieStaging,
   IAutoMovieSuppliedModel,
 } from "@automovie/interface";
+import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "./AutoMovieCompiler";
 import { AutoMovieCompilerStaging } from "./AutoMovieCompilerStaging";
+import { compileStagingMotion } from "./internal/staging-compilation/compileStagingMotion";
+import { registerPasses } from "./internal/staging-compilation/registerPasses";
 import { createStorage } from "./internal/test/createStorage";
 import { AutoMovieCompilerRecording } from "./services/AutoMovieCompilerRecording";
 import { AutoMovieCompilerStagingCompilation } from "./services/AutoMovieCompilerStagingCompilation";
@@ -262,6 +269,586 @@ describe("Stagings of a session", (): void => {
       } finally {
         c7.close();
       }
+    } finally {
+      compiler.close();
+    }
+  });
+
+  const released = (rig: IAutoMovieRig, axes: "open" | "aligned" | "opposed"): IAutoMovieStaging => {
+    const base = carryStaging("transit", rig.id);
+    return {
+      ...base,
+      statements: base.statements.map((one) => one.type === "relation" ? {
+        ...one,
+        during: { type: "interval", from: { type: "instant", id: "start" }, to: { type: "instant", id: "mid" } },
+        hold: axes === "open" ? one.hold : {},
+        b: axes === "aligned"
+          ? { type: "offset", from: one.b, by: { position: origin.position, rotation: { x: 1, y: 0, z: 0, w: 0 } } }
+          : one.b,
+      } : one),
+    };
+  };
+
+  test("opposing site normals need a half turn when all axes are held", (): void => {
+    for (const axes of ["open", "aligned", "opposed"] as const) {
+      const size = 0.1;
+      const rig = blockRig("cargo", size, 2);
+      const stage = released(rig, axes);
+      const compiler = new AutoMovieCompiler();
+      try {
+        assert.ok(compiler.replace([rig, stage]).success);
+        const motion = compiler.staging.motion({ staging: stage.id });
+        const loads = compiler.staging.prepareLoads({ staging: stage.id });
+        assert.ok(motion.value && loads.value);
+        if (axes === "opposed") {
+          assert.ok(!motion.success && !loads.success);
+          assert.deepEqual(motion.errors, loads.errors);
+          assert.equal(motion.errors.length, 1);
+          const [error] = motion.errors;
+          assert.equal(error!.kind, "conflict");
+          assert.deepEqual(error!.segments, ["bodies", 1]);
+          const overlap = error!.value;
+          assert.ok(Array.isArray(overlap) && overlap[0] === 1);
+          assert.ok(Math.abs(overlap[1] - 2 * size) < stage.tolerance.distance);
+        } else assert.ok(motion.success && loads.success);
+
+        const player = AutoMovieKinematicsMotionPlaying.prepare({ motion: motion.value });
+        assert.ok(player.success);
+        const sample = player.value.read({ second: 1, side: "left" });
+        const body = sample.bodies[1]!;
+        assert.ok(body.type === "present");
+        // The box extends along its local +Y from the site at its lower face.
+        const up = 1 - 2 * (body.frames[3]! * body.frames[3]! + body.frames[5]! * body.frames[5]!);
+        assert.equal(up, axes === "opposed" ? -1 : 1);
+        assert.deepEqual(loads.value.read({ second: 1, side: "right" }), [null]);
+      } finally {
+        compiler.close();
+      }
+    }
+  });
+
+  test("zero angular rate at release is local to the boundary of the free motion", (): void => {
+    const rig = blockRig("cargo", 0.1, 2);
+    const stage = released(rig, "open");
+    const compiler = new AutoMovieCompiler();
+    try {
+      assert.ok(compiler.replace([rig, stage]).success);
+      const motion = compiler.staging.motion({ staging: stage.id });
+      assert.ok(motion.success);
+      const player = AutoMovieKinematicsMotionPlaying.prepare({ motion: motion.value });
+      assert.ok(player.success);
+      const free = motion.value.bodies[1]!.placements.find((one) => one.interval.start === 1);
+      assert.ok(free?.type === "free");
+      const attitude = motion.value.curves[free.attitude]!;
+      const at = (second: number, side: "left" | "right") => {
+        const body = player.value.read({ second, side, rates: true }).bodies[1]!;
+        assert.ok(body.type === "present" && body.velocities);
+        return { frame: body.frames, turn: body.velocities.subarray(3) };
+      };
+      const before = at(1, "left");
+      const after = at(1, "right");
+      assert.deepEqual(before.frame, after.frame);
+      assert.ok(before.turn.every((value) => value === 0) && after.turn.every((value) => value === 0));
+      const rate = new Float64Array(4);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(attitude, 1, "right", new Float64Array(4), rate);
+      assert.ok(rate.every((value) => value === 0));
+      // A subsequent impact may turn the load. Seeking past it cannot change the release.
+      const later = at(1.5, "right");
+      assert.ok(later.frame[0]! > after.frame[0]!);
+      assert.deepEqual(at(1, "right"), after);
+      assert.deepEqual(at(1, "left"), before);
+    } finally {
+      compiler.close();
+    }
+  });
+
+  test("a point load distinguishes an offset centre from a centred one during acceleration", (): void => {
+    const original = blockRig("cargo", 0.1, 2);
+    const link = original.links[0]!;
+    assert.ok(link.mass);
+    const centred = { ...original, links: [{ ...link, mass: { ...link.mass, centre: origin.position } }] };
+    const stage = released(original, "open");
+    const compiler = new AutoMovieCompiler();
+    try {
+      assert.ok(compiler.replace([stage, original]).success);
+      const request = { staging: stage.id };
+      const offset = compiler.staging.prepareLoads(request);
+      assert.ok(offset.success);
+      assert.ok(compiler.update(centred).success);
+      const point = compiler.staging.prepareLoads(request);
+      assert.ok(point.success);
+      for (const [second, side] of [[59 / 60, "left"], [0.5, "right"], [23 / 24, "right"]] as const) {
+        const time = { second, side };
+        const [load] = point.value.read(time);
+        assert.ok(load?.type === "loaded");
+        assert.ok(Math.abs(load.force.y - link.mass.mass * 9.81) < 0.02);
+        assert.ok(load.force.x > 0);
+        // Moving the line of this horizontal force off the centre would require a couple.
+        assert.ok(link.mass.centre.y * load.force.x > 0);
+        assert.deepEqual(offset.value.read(time), [
+          { type: "unknown", missing: "contacts that can bear what relation stands holds" },
+        ]);
+      }
+      for (const reader of [point.value, offset.value]) {
+        assert.equal(reader.read({ second: 1, side: "left" })[0]?.type, "loaded");
+        assert.deepEqual(reader.read({ second: 1, side: "right" }), [null]);
+      }
+    } finally {
+      compiler.close();
+    }
+  });
+
+  test("a free root leaves one carrier with exactly the rate of the contact", (): void => {
+    const trials: { height: number; direction: number; locked: boolean; calls: unknown[]; errors: string[] }[] = [];
+    const speed = (pose: IAutoMovieResolvedPose | null) =>
+      pose?.bodies.map(({ body, root, velocity }) => [body, root.position.x, velocity?.linear.x]);
+    const snapshot = (pieces: readonly IAutoMovieResolvedPieces[]) =>
+      pieces.flatMap(({ body, holder, interval, place }) => {
+        if (interval.start > 1 || interval.end < 1 || !place) return [];
+        const side = interval.start === 1 ? "right" : "left";
+        const position = new Float64Array(3);
+        const rate = new Float64Array(3);
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(place, 1, side, position, rate);
+        return [[body, holder, interval.start, interval.end, position[0], rate[0]]];
+      });
+    for (const direction of [1, -1]) for (const locked of [false, true]) for (const height of [0.1, 0.2]) {
+      const cube = blockRig("cargo", 0.2, 2);
+      const link = cube.links[0]!;
+      assert.ok(link.mass);
+      const rig = { ...cube, links: [{ ...link, mass: { ...link.mass, centre: { x: 0, y: height, z: 0 } } }] };
+      const base = carryStaging("transit", rig.id);
+      const staging: IAutoMovieStaging = {
+        ...base,
+        statements: base.statements.map((one) => one.type === "relation" ? {
+          ...one,
+          during: { type: "interval", from: { type: "instant", id: "start" }, to: { type: "instant", id: "mid" } },
+          ...(locked ? {
+            hold: {},
+            b: { type: "offset" as const, from: one.b, by: { position: origin.position, rotation: { x: 1, y: 0, z: 0, w: 0 } } },
+          } : {}),
+        } : one.type === "path" && one.course.type === "points"
+          ? { ...one, course: { ...one.course, points: [{ place: { x: direction, y: 0, z: 0 } }] } }
+          : one),
+      };
+      const calls: unknown[] = [];
+      const errors: string[] = [];
+      trials.push({ height, direction, locked, calls, errors });
+      const db = createDatabase();
+      const compiler = new AutoMovieCompiler();
+      try {
+        const register = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
+        const result = read(db, (context) => {
+          const run = register(context);
+          return compileStagingMotion({
+            staging, continues: null, rig: () => ({ success: true, value: rig }),
+            passes: {
+              ...run,
+              solvePose(unit, props) {
+                const answer = run.solvePose(unit, props);
+                calls.push(["pose", unit, props.second, props.side, speed(props.near), speed(answer.value.pose)]);
+                return answer;
+              },
+              checkBase(unit, props) {
+                const answer = run.checkBase(unit, props);
+                calls.push(["check", unit, snapshot(props.pieces), answer.value?.violations.map(
+                  ({ statement, worst, remains, of }) => [statement, of, worst, remains],
+                )]);
+                return answer;
+              },
+              joinPoses(props) {
+                const answer = run.joinPoses(props);
+                calls.push(["join", props.knots.map(({ second, before, after }) => [
+                  second, speed(before), speed(after),
+                ]), snapshot(props.base ?? []), snapshot(answer.value)]);
+                return answer;
+              },
+              layApproach(unit, props) {
+                const answer = run.layApproach(unit, props);
+                calls.push(["approach", unit, props.targets.map(({ second, pose }) => [second, speed(pose)]),
+                  snapshot(answer.value.pieces)]);
+                return answer;
+              },
+              simulateLoose(unit, props) {
+                const answer = run.simulateLoose(unit, props);
+                calls.push(["loose", unit, props.start === "settled" ? null :
+                  props.start.map(({ part, speeds }) => [part.body, speeds[0], speeds[1]]),
+                  snapshot(answer.value.pieces), answer.value.events.map(({ kind, second }) => [kind, second])]);
+                return answer;
+              },
+            },
+          });
+        });
+        if (!result.success) errors.push(...result.errors.map((one) => one.reason));
+        const added = compiler.replace([staging, rig]);
+        if (!added.success) errors.push(...added.errors.map((one) => one.reason));
+        const direct = compiler.staging.motion({ staging: staging.id });
+        if (!direct.success) errors.push(...direct.errors.map((one) => one.reason));
+        if (!direct.value || !result.value) {
+          errors.push("Missing motion.");
+          continue;
+        }
+        const motion = result.value.motion;
+        if (direct.value.digest !== motion.digest) errors.push("Different public motion.");
+        const play = AutoMovieKinematicsMotionPlaying.prepare({ motion });
+        if (!play.success) errors.push(...play.errors.map((one) => one.reason));
+        const before = motion.bodies[1]!.placements.find(({ interval }) => interval.end === 1);
+        const after = motion.bodies[1]!.placements.find(({ interval }) => interval.start === 1);
+        if (before?.type !== "held" || before.body !== 0 || after?.type !== "free")
+          errors.push("Missing change of holder.");
+        for (const [second, side] of [[1, "left"], [1, "right"], [1 + 1 / 960, "right"], [1.5, "right"], [2, "left"]] as const) {
+          const sample = play.value.read({ second, side, rates: true });
+          const [carrier, cargo] = sample.bodies;
+          if (carrier?.type !== "present" || cargo?.type !== "present" || !carrier.velocities || !cargo.velocities) {
+            errors.push(`Missing pose at ${second} ${side}.`);
+            continue;
+          }
+          calls.push(["sample", second, side, sample.relations.length, carrier.velocities[0],
+            ...cargo.frames, ...cargo.velocities]);
+          if (second !== 1) continue;
+          if (sample.relations.length !== (side === "left" ? 1 : 0)) errors.push("Wrong contact side.");
+          if (Math.abs(cargo.frames[1]! - 1) > staging.tolerance.distance) errors.push("The contact penetrates or lifts.");
+          if (Math.abs(cargo.frames[0]! - carrier.frames[0]!) > staging.tolerance.distance) errors.push("The cargo slips.");
+          if (cargo.velocities.subarray(3).some((value) => value !== 0)) errors.push("The contact rotates.");
+          if (link.mass.mass * Math.abs(carrier.velocities[0]! - cargo.velocities[0]!) > 0.02 * staging.tolerance.time)
+            errors.push(`Unstated horizontal impulse on the ${side}.`);
+        }
+      } catch (error) {
+        errors.push(String(error));
+      } finally {
+        db.close();
+        compiler.close();
+      }
+    }
+    assert.equal(trials.length, 8);
+    assert.ok(trials.every((trial) => trial.errors.length === 0), JSON.stringify(trials));
+  });
+
+  test("a release preserves the carried velocity at the peak of an eased translation", (): void => {
+    const { cubicValue, cubicRate, cubicAcceleration, locateCurvePiece } = AutoMovieGeometryCubicPieceOperations;
+    const trials: {
+      input: number[];
+      release: boolean;
+      lock: string;
+      left?: number[];
+      right?: number[];
+      sound: boolean;
+      findings: string[];
+    }[] = [];
+    for (const [mass, size, height, friction] of [
+      [2, 0.1, 0.1, 0.5], [7, 0.1, 0.1, 0.5],
+      [2, 0.2, 0.2, 0.5], [7, 0.2, 0.2, 0.5],
+      [2, 0.2, 0.1, 0.5], [2, 0.2, 0, 0.5], [2, 0.2, 0.2, 0.1],
+    ] as const) for (const direction of [1, -1]) for (const release of [true, false]) for (const lock of ["free", "opposed", "aligned"]) {
+      const cube = blockRig("cargo", size, mass);
+      const material = cube.materials!.map((entry) => ({ ...entry, friction }));
+      const link = cube.links[0]!;
+      assert.ok(link.mass);
+      const rig = { ...cube, materials: material, links: [{ ...link, mass: { ...link.mass, centre: { x: 0, y: height, z: 0 } } }] };
+      const base = carryStaging("transit", rig.id);
+      const stage: IAutoMovieStaging = {
+        ...base,
+        bodies: base.bodies.map((body) => body.rig.type === "rig"
+          ? { ...body, rig: { ...body.rig, materials: material } } : body),
+        statements: base.statements.map((one) => one.type === "relation"
+          ? {
+              ...one, ...(lock === "free" ? {} : { hold: {} }),
+              // The two site normals face each other. Coincident axes require an
+              // extra half turn when the relation also fixes the orientation.
+              b: lock === "aligned"
+                ? { type: "offset", from: one.b, by: { position: origin.position, rotation: { x: 1, y: 0, z: 0, w: 0 } } }
+                : one.b,
+              during: release
+                ? { type: "interval", from: { type: "instant", id: "start" }, to: { type: "instant", id: "mid" } }
+                : one.during,
+            }
+          : one.type === "path" && one.course.type === "points"
+            ? { ...one, course: { ...one.course, points: [{ place: { x: direction, y: 0, z: 0 } }] } }
+            : one),
+      };
+      const compiler = new AutoMovieCompiler();
+      try {
+        const findings: string[] = [];
+        const trial: (typeof trials)[number] = {
+          input: [mass, size, height, friction, direction], release, lock, findings, sound: false,
+        };
+        trials.push(trial);
+        const report = (source: string, errors: readonly {
+          readonly kind: string;
+          readonly producer: string;
+          readonly segments: readonly (string | number)[];
+          readonly reason: string;
+        }[]) => {
+          for (const { kind, producer, segments, reason } of errors)
+            findings.push(`${source} ${producer} ${kind} ${segments.join("/")} ${reason}`);
+        };
+        const replaced = compiler.replace([stage, rig]);
+        if (!replaced.success) report("replace", replaced.errors);
+        const request = { staging: stage.id };
+        const motion = compiler.staging.motion(request);
+        const reader = compiler.staging.prepareLoads(request);
+        if (!motion.success) report("motion", motion.errors);
+        if (!reader.success) report("reader", reader.errors);
+        if (motion.warnings) report("motion warning", motion.warnings);
+        if (reader.warnings) report("reader warning", reader.warnings);
+        const drawn = motion.value;
+        const loads = reader.value;
+        if (drawn === null) {
+          findings.push("No motion.");
+          continue;
+        }
+        if (loads === null) findings.push("No reader.");
+        const play = AutoMovieKinematicsMotionPlaying.prepare({ motion: drawn });
+        if (!play.success) report("play", play.errors);
+        const observe = (side: "left" | "right") => {
+          const time = { second: 1, side };
+          const sample = play.value.read({ ...time, rates: true });
+          const local = drawn.bodies.map((body) => {
+            const placement = body.placements.find(({ interval }) => side === "left"
+              ? interval.start < 1 && 1 <= interval.end : interval.start <= 1 && 1 < interval.end);
+            assert.ok(placement);
+            const curve = drawn.curves[placement.place]!;
+            const attitude = drawn.curves[placement.attitude]!;
+            const spin = attitude.coefficients.reduce((peak, value, i) =>
+              i % 4 === 0 ? peak : Math.max(peak, Math.abs(value)), 0);
+            const at = locateCurvePiece(curve.times, 1, side, curve.repeats?.count ?? 1);
+            const offset = 4 * curve.width * at.piece;
+            const value = (axis: number) => cubicValue(curve.coefficients, offset + 4 * axis, at.seconds);
+            const rate = (axis: number) => at.outside ? 0 : cubicRate(curve.coefficients, offset + 4 * axis, at.seconds);
+            const bend = (axis: number) => at.outside ? 0 : cubicAcceleration(curve.coefficients, offset + 4 * axis, at.seconds);
+            return {
+              spin, owner: placement.type === "held" ? placement.body : -1,
+              span: [curve.times[at.piece]!, curve.times[at.piece + 1]!],
+              x: value(0), vx: rate(0), ax: bend(0), ay: bend(1),
+            };
+          });
+          const parent = local[0]!;
+          const own = local[1]!;
+          const carrier = own.owner === 0 ? parent : undefined;
+          const ax = own.ax + (carrier?.ax ?? 0);
+          const ay = own.ay + (carrier?.ay ?? 0);
+          const cargo = sample.bodies[1]!;
+          assert.ok(cargo.type === "present" && cargo.velocities !== null);
+          // The carrier never turns. Only a placement in its frame adds the carrier velocity.
+          const placed = Math.abs(cargo.frames[0]! - (own.x + (carrier?.x ?? 0))) <= Number.EPSILON &&
+            Math.abs(cargo.velocities[0]! - (own.vx + (carrier?.vx ?? 0))) <= Number.EPSILON;
+          const turning = cargo.velocities.subarray(3).reduce((largest, rate) =>
+            Math.max(largest, Math.abs(rate)), 0);
+          const load = loads?.read(time)[0];
+          if (load?.type === "unknown") findings.push(`${side} ${load.missing}`);
+          const rightOfRelease = release && side === "right";
+          const sound = rightOfRelease ? load === null : load?.type === "loaded" &&
+            Math.abs(load.force.y - mass * 9.81) < 0.02 &&
+            Math.abs(load.point.y - 1) < 0.001 && Math.abs(mass * ax) < 0.02;
+          return {
+            sound: sound && placed && parent.spin === 0 && own.spin === 0 && turning === 0,
+            vx: cargo.velocities[0]!,
+            values: [own.owner, ...parent.span, parent.x, parent.vx, parent.ax,
+              ...own.span, own.x, own.vx, own.ax, ax, ay, friction * (9.81 + ay), height * mass * ax,
+              parent.spin, own.spin, turning, cargo.frames[0]!, cargo.velocities[0]!, sample.relations.length,
+              ...(load?.type === "loaded" ? [load.force.x, load.force.y, load.point.y] : [load === null ? 0 : -1])],
+          };
+        };
+        const record = (side: "left" | "right") => {
+          try {
+            const one = observe(side);
+            trial[side] = one.values;
+            return one;
+          } catch (error) {
+            findings.push(`${side} ${String(error)}`);
+            return undefined;
+          }
+        };
+        const left = record("left");
+        const right = record("right");
+        // Across the clock tolerance, a 0.02 N force residual contributes at most this impulse.
+        trial.sound = replaced.success && motion.success && reader.success && play.success &&
+          left?.sound === true && right?.sound === true &&
+          mass * Math.abs(left.vx - right.vx) <= 0.02 * stage.tolerance.time;
+      } catch (error) {
+        trials.at(-1)!.findings.push(String(error));
+      } finally {
+        compiler.close();
+      }
+    }
+    assert.equal(trials.length, 84);
+    assert.ok(trials.every(({ sound }) => sound), JSON.stringify(trials));
+  });
+
+  test("a point carries a translating mass only when the force line passes through it", (): void => {
+    const faults: string[] = [];
+    const { locateCurvePiece, cubicAcceleration } = AutoMovieGeometryCubicPieceOperations;
+    const samples = [
+      [0, "right"], [0.5, "right"], [23 / 24, "right"], [59 / 60, "left"], [1, "left"],
+    ] as const;
+    for (const mass of [2, 7]) for (const size of [0.1, 0.2]) {
+      const original = blockRig("cargo", size, mass);
+      const block = original.links[0]!;
+      assert.ok(block.mass);
+      const centred = { ...original, links: [{ ...block, mass: { ...block.mass, centre: origin.position } }] };
+      for (const [distance, rig] of [[0, original], [1, original], [-1, original], [1, centred]] as const) {
+        const base = carryStaging("transit", rig.id);
+        const stage: IAutoMovieStaging = {
+          ...base,
+          statements: base.statements.filter((one) => distance !== 0 || one.type !== "path")
+            .map((one) => one.type === "relation"
+              ? { ...one, during: { type: "interval", from: { type: "instant", id: "start" }, to: { type: "instant", id: "mid" } } }
+              : one.type === "path" && one.course.type === "points"
+                ? { ...one, course: { ...one.course, points: [{ place: { x: distance, y: 0, z: 0 } }] } }
+                : one),
+        };
+        const compiler = new AutoMovieCompiler();
+        try {
+          assert.ok(compiler.replace([stage, rig]).success);
+          const request = { staging: stage.id };
+          const motion = compiler.staging.motion(request);
+          const reader = compiler.staging.prepareLoads(request);
+          assert.ok(motion.success && reader.success);
+          const player = AutoMovieKinematicsMotionPlaying.prepare({ motion: motion.value });
+          assert.ok(player.success);
+          const height = rig.links[0]!.mass!.centre.y;
+          for (const [second, side] of samples) {
+            const sample = player.value.read({ second, side, rates: true });
+            const cargo = sample.bodies[1]!;
+            assert.ok(cargo.type === "present" && cargo.velocities !== null);
+            // No angular velocity or angular acceleration can absorb a moment.
+            assert.ok(cargo.velocities.subarray(3).every((speed) => speed === 0));
+            let ax: number = 0;
+            for (const body of motion.value.bodies) {
+              const placement = body.placements.find(({ interval }) =>
+                side === "left" ? interval.start < second && second <= interval.end
+                  : interval.start <= second && second < interval.end);
+              assert.ok(placement);
+              const attitude = motion.value.curves[placement.attitude]!;
+              assert.ok(attitude.coefficients.every((coefficient, index) => index % 4 === 0 || coefficient === 0));
+              const curve = motion.value.curves[placement.place]!;
+              const at = locateCurvePiece(curve.times, second, side, curve.repeats?.count ?? 1);
+              if (!at.outside) ax += cubicAcceleration(curve.coefficients, 4 * curve.width * at.piece, at.seconds);
+            }
+            const loads: readonly (IAutoMovieStagedLoad | null)[] = reader.value.read({ second, side });
+            const direct = compiler.staging.loads({ ...request, second, side });
+            assert.ok(direct.success);
+            assert.deepEqual(direct.value, loads);
+            // At peak speed the eased path has zero acceleration. While it speeds up,
+            // the unbalanced moment is h m a. Moving the mass to the point removes it.
+            const accelerating = distance !== 0 && second > 0 && second < 1;
+            if (accelerating) assert.ok(distance * ax > 0);
+            const load = loads[0];
+            const expected = accelerating && height > 0 ? "unknown" : "loaded";
+            if (load?.type !== expected || loads.length !== 1)
+              faults.push(JSON.stringify({ mass, height, distance, second, side, ax, moment: height * mass * ax, expected, loads }));
+            else if (load.type === "loaded") {
+              assert.ok(Math.abs(load.force.y - mass * 9.81) < 0.02);
+              assert.ok(Math.abs(load.force.x - mass * ax) < 0.02);
+              assert.ok(Math.abs(load.point.y - 1) < 0.001);
+            } else assert.equal(load.missing, "contacts that can bear what relation stands holds");
+          }
+          assert.deepEqual(reader.value.read({ second: 1, side: "right" }), [null]);
+        } finally {
+          compiler.close();
+        }
+      }
+    }
+    assert.deepEqual(faults, []);
+  });
+
+  test("the load plan follows its rig across a release, independent of read order and report edits", (): void => {
+    const initial = blockRig("cargo", 0.1, 2);
+    const base = carryStaging("transit", initial.id);
+    const stage: IAutoMovieStaging = {
+      ...base,
+      statements: base.statements.map((statement) => statement.type === "relation"
+        ? { ...statement, during: { type: "interval", from: { type: "instant", id: "start" }, to: { type: "instant", id: "mid" } } }
+        : statement),
+    };
+    const request = { staging: stage.id };
+    const events: string[] = [];
+    const compiler = new AutoMovieCompiler({
+      observe({ type, name }) {
+        events.push(`${type} ${name}`);
+      },
+    });
+    const work = (name: string, type = "execute"): number =>
+      events.filter((event) => event === `${type} stagingCompilation.${name}`).length;
+    const preparations = (): number[] => [work("played"), work("loadReader"), work("report")];
+    const times = [
+      [2, "left"], [1 + 1 / 60, "left"], [1, "right"], [1, "left"],
+      [23 / 24, "right"], [0, "right"], [1, "left"], [1 + 1 / 24, "right"],
+      [59 / 60, "left"], [1, "right"], [0.5, "right"], [0, "left"],
+      [2, "right"], [-1, "right"], [3, "left"],
+    ] as const;
+    // Each direct answer is independent of the previous time and the live session.
+    const reference = (rig: IAutoMovieRig) => {
+      const fresh = new AutoMovieCompiler({ capacity: 0 });
+      try {
+        assert.ok(fresh.replace(structuredClone([stage, rig])).success);
+        return times.map(([second, side]) => {
+          const result = fresh.staging.loads({ ...request, second, side });
+          assert.ok(result.success);
+          return result;
+        });
+      } finally {
+        fresh.close();
+      }
+    };
+    try {
+      assert.ok(compiler.replace([initial, stage]).success);
+      assert.deepEqual(preparations(), [0, 0, 0]);
+      const first = compiler.staging.prepareLoads(request);
+      assert.ok(first.success);
+      assert.deepEqual(preparations(), [1, 1, 0]);
+      const before = reference(initial);
+      assert.deepEqual(first.warnings, before[0]!.warnings);
+      assert.ok(compiler.replace([structuredClone(stage), structuredClone(initial), ball]).success);
+      const clone = compiler.staging.prepareLoads(structuredClone(request));
+      assert.ok(clone.success);
+      assert.ok(compiler.update({ ...stage, report: ["corrections"] }).success);
+      const reviewed = compiler.staging.prepareLoads({ ...request, demand: { report: true } });
+      assert.ok(reviewed.success);
+      assert.deepEqual(preparations(), [1, 1, 0]);
+      assert.equal(work("loadReader", "reuse"), 2);
+
+      const edited = blockRig(initial.id, 0.2, 7);
+      assert.ok(compiler.update(edited).success);
+      assert.deepEqual(preparations(), [1, 1, 0]);
+      const next = compiler.staging.prepareLoads(request);
+      assert.ok(next.success);
+      assert.deepEqual(preparations(), [2, 2, 0]);
+      const after = reference(edited);
+      assert.deepEqual(next.warnings, after[0]!.warnings);
+      const sample = (): void => {
+        const start = events.length;
+        for (const [i, [second, side]] of times.entries()) {
+          const time = { second, side };
+          assert.deepEqual(first.value.read(time), before[i]!.value);
+          assert.deepEqual(next.value.read(time), after[i]!.value);
+          assert.deepEqual(clone.value.read(time), before[i]!.value);
+          assert.deepEqual(reviewed.value.read(time), before[i]!.value);
+        }
+        assert.equal(events.length, start);
+      };
+      sample();
+      const misses: string[] = [];
+      for (const [i, [second, side]] of times.entries()) {
+        const direct = compiler.staging.loads({ ...request, second, side });
+        assert.deepEqual(direct, after[i]);
+        for (const [result, mass] of [[before[i]!, 2], [after[i]!, 7]] as const) {
+          if ((second > 0 && second < 1) || (second === 0 && side === "right") || (second === 1 && side === "left")) {
+            const [load] = result.value;
+            if (load?.type === "loaded" && Math.abs(load.force.y - mass * 9.81) < 0.02 && Math.abs(load.point.y - 1) < 0.001)
+              continue;
+          } else if (result.value.length === 1 && result.value[0] === null) continue;
+          misses.push(JSON.stringify({ second, side, mass, loads: result.value }));
+        }
+      }
+      assert.equal(work("loadReader", "reuse"), 2 + times.length);
+      assert.deepEqual(preparations(), [2, 2, 0]);
+      assert.ok(compiler.update(structuredClone(initial)).success);
+      for (const [i, [second, side]] of times.entries())
+        assert.deepEqual(compiler.staging.loads({ ...request, second, side }), before[i]);
+      assert.deepEqual(preparations(), [3, 3, 0]);
+      compiler.close();
+      sample();
+      assert.deepEqual(misses, []);
     } finally {
       compiler.close();
     }

@@ -46,6 +46,16 @@ export function layGarmentRing(props: {
 }): Map<number, IAutoMovieVector3> {
   const { ring, strips, sections, low, step, seams, laps, gap, apart } = props;
   const last: number = sections.length - 1;
+  const spans = strips.map(({ levels }) => {
+    let start: number = last;
+    let end: number = 0;
+    for (const level of levels.values()) {
+      const row: number = rowOf(level);
+      start = Math.min(start, row);
+      end = Math.max(end, row);
+    }
+    return { start, end };
+  });
   const layers: readonly number[] = [...new Set(strips.map(({ layer }) => layer))].sort((a, b) => a - b);
   /** For each layer the outline of each section, as long as its cloth. */
   const outlines: Map<number, IGarmentOutline[]> = new Map();
@@ -55,10 +65,18 @@ export function layGarmentRing(props: {
     // Layers of other parts, which nobody states here, still take their room.
     const least: Float64Array = below.map((offset) => offset + (layer - covered) * apart);
     const offsets: Float64Array = least.map((offset, row) => {
-      const width: number = strips.reduce(
-        (sum, strip) => sum + (strip.layer === layer ? Math.max(0, strip.most[row]! - strip.least[row]!) : 0),
-        0,
-      ) - (laps.get(layer) ?? 0);
+      // A horizontal seam ends one strip where another begins. Take the
+      // larger of the two one-sided limits, counting through strips in both.
+      let before: number = 0;
+      let after: number = 0;
+      for (const [i, strip] of strips.entries()) {
+        if (strip.layer !== layer) continue;
+        const width: number = Math.max(0, strip.most[row]! - strip.least[row]!);
+        const { start, end } = spans[i]!;
+        if (start < row || start === end) before += width;
+        if (end > row || start === end) after += width;
+      }
+      const width: number = Math.max(before, after) - (laps.get(layer) ?? 0);
       return fitGarmentOutline(sections[row]!, offset, width);
     });
     outlines.set(layer, sections.map((section, row) => outlineGarmentSection(section, offsets[row]!)));
@@ -117,6 +135,7 @@ export function layGarmentRing(props: {
     for (let k: number = i + 1; k < strips.length; ++k) {
       const other: IGarmentStrip = strips[k]!;
       if (other.layer !== layer || other.most[row]! <= other.least[row]!) continue;
+      if (spans[k]!.start >= spans[i]!.end || spans[k]!.end <= spans[i]!.start) continue;
       const past: number = target - (anchors[k]![row]! + other.least[row]! + moves[k]!);
       const into: number = past - length * Math.floor(past / length);
       const span: number = other.most[row]! - other.least[row]!;

@@ -89,14 +89,17 @@ export function declareJointedBuild<D extends string, Id extends string>(
       const side: 1 | -1 | 0 = body.paired ? (sign > 0 ? 1 : -1) : 0;
       if (shape.type === "rod") {
         parts.push(
-          rodPart<D>(
-            id,
-            share(shape.radius),
-            offset(shape.from, sign),
-            offset(shape.to, sign),
-            colorOf(body),
-            true,
-          ),
+          {
+            ...rodPart<D>(
+              id,
+              share(shape.radius),
+              offset(shape.from, sign),
+              offset(shape.to, sign),
+              colorOf(body),
+              true,
+            ),
+            roughness: 0.8,
+          },
         );
         members.push({
           id,
@@ -109,6 +112,7 @@ export function declareJointedBuild<D extends string, Id extends string>(
       } else if (shape.type === "turned") {
         parts.push({
           id,
+          roughness: 0.8,
           color: colorOf(body),
           shape: {
             type: "ring",
@@ -136,6 +140,7 @@ export function declareJointedBuild<D extends string, Id extends string>(
         const [x, y, z] = shape.radii;
         parts.push({
           id,
+          roughness: 0.8,
           color: colorOf(body),
           shape: {
             type: "ellipsoid",
@@ -217,6 +222,7 @@ export function declareJointedBuild<D extends string, Id extends string>(
           index > 0 ? bones[index - 1]!.joint : carrier(limb, prefix) ?? null;
         parts.push({
           id: part,
+          roughness: 0.8,
           color: colorOf(limb),
           shape: {
             type: "strut",

@@ -53,6 +53,7 @@ export function readerCuts(
           const second: number = from + offset;
           if (start < second && second < end) cuts.add(second);
         }
+        if (pass + 1 === pass) break;
       }
     }
     const until: number = AutoMovieGeometryCubicPieceOperations.curveKnotSecond(times, times.length - 1, passes - 1);

@@ -1,6 +1,7 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
+import { atJoinedKnot } from "./atJoinedKnot";
 import { constantPieces } from "./constantPieces";
 import { joinKnots } from "./joinKnots";
 import { scalarPieces } from "./scalarPieces";
@@ -182,11 +183,10 @@ function sumPlain(
     let active: number = 0;
     for (let index: number = 0; index < nCurves; ++index) {
       const { times: own, coefficients } = curves[index]!;
-      // Compare exact interval endpoints so 1-ULP wide pieces where `(start + end) / 2` rounds
-      // to `end` still pick the piece covering `[start, end)`.
-      if (own[own.length - 1]! <= start || own[0]! >= end) continue;
+      if (atJoinedKnot(own[own.length - 1]!, start, end) ||
+        !atJoinedKnot(own[0]!, start, end)) continue;
       let cursor: number = at[index]!;
-      while (cursor < own.length - 2 && own[cursor + 1]! <= start) ++cursor;
+      while (cursor < own.length - 2 && atJoinedKnot(own[cursor + 1]!, start, end)) ++cursor;
       at[index] = cursor;
       AutoMovieGeometryCubicPieceOperations.restartCubicPiece(
         cubic,

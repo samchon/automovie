@@ -1,4 +1,5 @@
 import type { IAutoMovieDirections, IAutoMovieInstantNamed, IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -8,10 +9,12 @@ import { turnedBy } from "../../../internal/statement/turnedBy";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
+import { drawActs } from "../../../internal/test/staging/drawActs";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { placeWalker } from "../../../internal/test/staging/placeWalker";
 import { playActs } from "../../../internal/test/staging/playActs";
+import { readClosingGap } from "../../../internal/test/staging/readClosingGap";
 import { reacherTip } from "../../../internal/test/staging/reacherTip";
 import { walkerSteps } from "../../../internal/test/staging/walkerSteps";
 import { worldAt } from "../../../internal/test/staging/worldAt";
@@ -102,6 +105,54 @@ describe("Ends that hold each other or a thing", (): void => {
     }
   });
 
+  test.each(["unheld", "first", "both", "locked"] as const)("a pull without release reaches its two targets with %s ends", (kind): void => {
+    const middle = { x: 0, y: 0.95, z: 0.6 };
+    const heave = (z: number) => ({ end: onPart("bar", "middle"), target: worldAt({ ...middle, z }), arrives: 0.5, stance: UNSTATED });
+    const ends = ["front", "back"];
+    const grasp = (id: string, z: number) => ({
+      grip: {
+        a: tip(id),
+        b: { type: "offset" as const, from: onPart("bar", "middle"), by: { position: { x: 0, y: 0, z }, rotation: turnedBy("x", z < 0 ? -90 : 90) } },
+        ...(kind === "locked" ? {} : { hold: OPEN }), lead: 0,
+      },
+      closes: null,
+    });
+    const { played, errors } = drawActs({
+      seconds: 2.5, gravity: 0,
+      bodies: [
+        placeReacher({ id: "front", length: 0.5, at: { x: 0, y: 0, z: 0 } }),
+        placeReacher({ id: "back", length: 0.5, at: { x: 0, y: 0, z: 1.2 }, facing: 180 }),
+        placeBox({ id: "bar", half: { x: 0.1, y: 0.02, z: 0.02 }, mass: 0.5, at: middle }),
+      ],
+      statements: [
+        ...(kind === "unheld" ? [] : [AutoMovieMotionGrappling.hold({
+          id: "grasps", from: STAGE_START, arrives: 1, loads: 0.1, lasts: null, stance: UNSTATED, returns: [],
+          holds: kind === "first" ? [grasp("front", -0.02)] : [grasp("front", -0.02), grasp("back", 0.02)],
+        })]),
+        AutoMovieMotionReach.through({
+          id: "moves", from: kind === "unheld" ? { ...STAGE_START, offset: 1.1 } : at("grasps/closed"),
+          targets: [heave(0.5), heave(0.7)],
+        }),
+      ],
+    });
+    const first = played.second("moves/arrival0");
+    const last = played.second("moves/arrival1");
+    const held = kind === "unheld" ? [] : kind === "first" ? ends.slice(0, 1) : ends;
+    const readings = [0, 1, 1.1, first, last].map((t) => {
+      const bar = played.frame("bar", "middle", t).position;
+      return { t, bar, tips: held.map((id) => distanceOf(played.frame(id, "tip", t).position, bar)) };
+    });
+    const clearances = held.map((id) => readClosingGap(played, id, ["far"], "bar")(first, last, 30));
+    const evidence = JSON.stringify({ kind, readings, clearances, errors: errors.map(({ reason }) => reason) });
+    assert.deepEqual(errors, [], evidence);
+    for (const [i, z] of [0.5, 0.7].entries()) {
+      const { bar, tips } = readings[i + 3]!;
+      assertNear(distanceOf(bar, { ...middle, z }), 0, evidence);
+      for (const gap of tips) assertNear(gap, 0.02, evidence);
+    }
+    for (const gap of clearances) assert.ok(gap.shown.shown.least >= 0, evidence);
+  });
+
   test("a thing that two hold goes to and fro and ends where the author says", (): void => {
     const middle: IAutoMovieVector3 = { x: 0, y: 0.95, z: 0.6 };
     const places: readonly [IAutoMovieVector3, IAutoMovieVector3] = [{ ...middle, z: 0.5 }, { ...middle, z: 0.7 }];
@@ -110,7 +161,7 @@ describe("Ends that hold each other or a thing", (): void => {
     const holds = (id: string, z: number) => ({
       grip: { a: tip(id), b: { type: "offset" as const, from: onPart("rope", "middle"), by: { position: { x: 0, y: 0, z }, rotation: turnedBy("x", z < 0 ? -90 : 90) } }, hold: OPEN, lead: 0 }, closes: null,
     });
-    const played = playActs({
+    const { played, errors } = drawActs({
       seconds: 2.5, gravity: 0,
       bodies: [
         placeReacher({ id: "one", length: 0.5, at: { x: 0, y: 0, z: 0 } }), placeReacher({ id: "two", length: 0.5, at: { x: 0, y: 0, z: 1.2 }, facing: 180 }),
@@ -121,7 +172,15 @@ describe("Ends that hold each other or a thing", (): void => {
         AutoMovieMotionReach.through({ id: "heaves", from: at("pulls/closed"), targets: [heave(places[0]), heave(places[1])] }),
       ],
     });
+    const atRelease = (["left", "right"] as const).map((side) => {
+      const middle = played.frame("rope", "middle", 2.1, side);
+      const tips = ["one", "two"].map((id) => played.frame(id, "tip", 2.1, side).position);
+      return { side, middle, tips, distances: tips.map((tip) => distanceOf(tip, middle.position)) };
+    });
+    assert.deepEqual(errors, [], JSON.stringify({ errors, atRelease }));
     assertSeconds(played, { "pulls/contact": 1, "pulls/closed": 1.1, "pulls/leaves": 2.1, "pulls/end": 2.1 });
+    for (const { side, distances } of atRelease)
+      for (const gap of distances) assertNear(gap, 0.02, `the grip on the ${side} side of release`);
     places.forEach((place, index): void => assertNear(distanceOf(played.frame("rope", "middle", 1.6 + 0.5 * index, "left").position, place), 0, `heave ${index}`));
     for (const id of ["one", "two"]) for (const second of [1, 1.4, 1.6, 2.1]) assertNear(distanceOf(played.frame(id, "tip", second, "left").position, played.frame("rope", "middle", second, "left").position), 0.02, `${id} at ${second}`);
   });

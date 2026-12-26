@@ -1,5 +1,6 @@
 import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
+  IAutoMovieInstantNamed,
   IAutoMovieStaging,
   IAutoMovieStagingCurve,
   IAutoMovieStagingGroup,
@@ -57,7 +58,7 @@ test("table crossings follow reversals, exact rows and holds without repeated ke
   assert.equal(end.bounds?.[0]?.most, 11);
   assert.ok(track?.type === "keys" && track.id === "axis0");
   assert.equal(track.rank, 120);
-  assert.deepEqual(track.keys.map(({ at, values }: IAutoMovieStagingKeys.IKey): [number | false | undefined, IAutoMovieStagingNumber] => [at.type === "instant" && at.offset, values[0]!.value]), [
+  assert.deepEqual(track.keys.map(({ at, values }: IAutoMovieStagingKeys.IKey): [IAutoMovieInstantNamed["offset"] | false, IAutoMovieStagingNumber] => [at.type === "instant" && at.offset, values[0]!.value]), [
     [0, 5], [1, 5], [2, 15], [3, 12], [4, 12],
     [5, 12], [6, 15], [7, 15], [8, 10], [9, 15], [11, 12],
   ]);
@@ -73,7 +74,7 @@ test("intervals share their marks across owned and additive coordinates", (): vo
   assert.ok(owned?.type === "keys" && added?.type === "addition" && added.law.type === "keys");
   assert.equal(added.id, "axis1");
   assert.equal(added.ramp, 0.2);
-  assert.deepEqual(owned.keys.map(({ at, values }: IAutoMovieStagingKeys.IKey): [number | false | undefined, IAutoMovieStagingNumber] => [at.type === "instant" && at.offset, values[0]!.value]), [
+  assert.deepEqual(owned.keys.map(({ at, values }: IAutoMovieStagingKeys.IKey): [IAutoMovieInstantNamed["offset"] | false, IAutoMovieStagingNumber] => [at.type === "instant" && at.offset, values[0]!.value]), [
     [0, -20], [0.25, -20], [0.625, -5], [1, -20], [1.75, -20], [2.25, 10], [2.75, 10], [3.25, -20],
   ]);
   assert.deepEqual(added.law.curve.keys.map(({ value }: IAutoMovieStagingCurve.IKey): IAutoMovieStagingNumber => value), [0, 0, 4, 0, 0, 8, 8, 0]);

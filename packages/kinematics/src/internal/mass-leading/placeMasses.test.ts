@@ -69,7 +69,7 @@ describe("What a solve hears of a common mass", (): void => {
       assert.ok(plans > empty + inactive + open);
       assert.deepEqual(preview.map(({ edges }) => edges.length), [4, 0, 4]);
       assert.deepEqual(preview.filter(({ edges }) => edges.length > 0), settled);
-      const next = massDuring(movement.masses, POST, 0.5, "right")!;
+      const next = massDuring(movement.masses, POST)(0.5, "right")!;
       const { value, rate } = readMass(next, 0.5, "right");
       assert.deepEqual(preview[1]!.centre, [value.x, value.y, value.z]);
       assert.deepEqual(preview[1]!.velocity, rate);
@@ -178,7 +178,7 @@ describe("A mass of which a step finishes only a part", (): void => {
           for (const second of [0, until]) {
             const [one, other] = [whole, part].map((masses) => {
               const side = second === 0 ? "right" : "left";
-              return readMass(massDuring(masses, POST, second, side)!, second, side).value;
+              return readMass(massDuring(masses, POST)(second, side)!, second, side).value;
             });
             for (const axis of ["x", "y", "z"] as const)
               near(other![axis], one![axis], 2 * TRIAL_SETTING.tolerance.distance, `${axis} at ${second} s`);

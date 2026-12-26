@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { ROCK_BANDS } from "../../internal/rock-geometry/ROCK_BANDS";
@@ -57,7 +58,7 @@ export namespace AutoMovieArchetypeRock {
    * where the source is published. An irregular stone has an independent
    * sixteen-digit hexadecimal outline seed.
    */
-  export type IParams = Partial<Record<Dimension, number>> & {
+  export type IParams = AutoMovieArchetypeDetail.IOptions & Partial<Record<Dimension, number>> & {
     location?: IAutoMovieCompilerLocation;
     kind: Kind;
     id?: string;

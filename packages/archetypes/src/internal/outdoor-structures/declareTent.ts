@@ -6,12 +6,15 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { roundSection } from "../container-geometry/roundSection";
 import { boxPart } from "../device-parts/boxPart";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
@@ -43,6 +46,7 @@ export function declareTent(
   cloth: AutoMovieArchetypeTent.IParams["cloth"],
   build: Readonly<AutoMovieArchetypeTent.IBuild>,
   colors: Readonly<Record<AutoMovieArchetypeTent.Colored, string>>,
+  detail?: AutoMovieArchetypeDetail.TMode,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeTent.Affordance, Dimension> {
   const { outer, inner } = colors;
   const doors = declareTentDoors(cloth, outer);
@@ -200,7 +204,7 @@ export function declareTent(
   );
   connections.push(placeAt("groundsheet", {}, { y: "min" }));
 
-  return {
+  const model: IAutoMovieModelDeclaration<AutoMovieArchetypeTent.Affordance, Dimension> = {
     type: "model",
     location,
     id: id ?? "tent",
@@ -226,7 +230,7 @@ export function declareTent(
         ],
       },
     ],
-    parts,
+    parts: parts.map((part) => ({ roughness: 0.8, ...part })),
     connections,
     // Each guy line meets its peg's top and the outer eaves corner.
     fits: SIDES.flatMap((side) =>
@@ -263,6 +267,22 @@ export function declareTent(
       acoustic: "soft",
     },
   };
+  if (detail !== "high") return model;
+  // The peg has a narrow shank and a head the full size of the line attachment.
+  const { radius, stands } = build.peg;
+  const pegHalf: number = stands / 2;
+  const neck: number = radius * Math.SQRT1_2;
+  const form = Sketch.loft<Dimension>([
+    roundSection<Dimension>(-pegHalf, radius / 2),
+    roundSection<Dimension>(0, neck),
+    roundSection<Dimension>(pegHalf, radius),
+  ]);
+  return AutoMovieArchetypeDetail.apply(model, {
+    detail,
+    drawings: SIDES.flatMap((side) =>
+      ["Front", "Middle", "Back"].map((row) => ({ part: `peg${row}${side}`, form })),
+    ),
+  });
 }
 type Dimension = AutoMovieArchetypeTent.Dimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;

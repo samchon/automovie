@@ -485,7 +485,7 @@ describe("A recorded chain on a chain", (): void => {
     assert.ok(Math.abs(omitted[0]!.most - 2) < 1e-9);
     for (const { at, values } of baseOf(fit).keys) {
       const glow = values.find(({ of }) => of === "glow");
-      assert.ok(at.type === "instant" && glow);
+      assert.ok(at.type === "instant" && glow && typeof at.offset !== "object");
       assert.ok(Math.abs(Number(glow.value) - (2 + 2.5 * (at.offset ?? 0))) < 0.01 && Math.abs(Number(glow.rate) - 2.5) < 1e-6);
     }
   });
@@ -508,7 +508,7 @@ describe("A recorded chain on a chain", (): void => {
       Q.rotateVector(attitude(turn, 0, second), V.create(0, -0.3, 0)), Q.rotateVector(attitude(turn, 1, second), V.create(0, -0.5, 0)),
     ), 1.5);
     for (const { at, place } of points) {
-      assert.ok(at?.type === "instant");
+      assert.ok(at?.type === "instant" && typeof at.offset !== "object");
       assert.ok(V.distance(place, tip(at.offset ?? 0)) < TOLERANCE.distance);
     }
     // The angles are left to the compilation, so no base states them and nothing of the recording is lost.

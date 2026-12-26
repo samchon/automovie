@@ -1,5 +1,6 @@
 import type { IAutoMovieDirections, IAutoMovieRig, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
+import { readHeldKnots } from "../../../internal/test/staging/readHeldKnots";
 
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -94,6 +95,8 @@ describe("Fine work on small places and light things", (): void => {
     const counted = playActs({
       seconds: 3, bodies, statements: [waits, AutoMovieMotionFingerActs.countMoney({ id: "counts", from: STAGE_START, pieces: [deals("arm", "one", 0.1), { ...deals("other", "two", -0.1), grip: null }] })],
     });
+    readHeldKnots(counted, "arm", "tip", ["counts/counted0", "counts/way/piece0/end", "close"]);
+    readHeldKnots(counted, "one", null, ["counts/counted0", "counts/way/piece0/end", "close"]);
     for (const [name, second] of [["counted0", 0.8], ["counted1", 2], ["end", 2.4]] as const) assertNear(counted.second(`counts/${name}`), second, name);
     const dealt = playActs({
       seconds: 2, bodies: [arm, table, piece("one", HELD.z)], statements: [AutoMovieMotionHandling.putDown({ ...deals("arm", "one", 0.1), id: "deals", from: STAGE_START })],

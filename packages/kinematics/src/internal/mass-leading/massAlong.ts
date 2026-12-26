@@ -20,10 +20,12 @@ const AXES: readonly IAutoMovieVector3[] = [
  *
  * @param within Attitude in the world of the frame that the wish is stated in, and which of its
  *   own axes are free. Absent, the whole place is wanted.
+ * @param velocity Terminal velocity in world axes, where one is wanted.
  */
 export function massAlong(
   centre: IAutoMovieVector3,
   within?: { readonly rotation: IAutoMovieQuaternion; readonly isOpen: readonly boolean[] },
+  velocity?: IAutoMovieVector3,
 ): readonly AutoMovieKinematicsMassMovement.IAlong[] {
   const directions: readonly IAutoMovieVector3[] = within?.isOpen.includes(true)
     ? AXES.filter((_, axis) => !within.isOpen[axis]).map((axis) =>
@@ -33,5 +35,6 @@ export function massAlong(
   return directions.map((direction) => ({
     direction,
     place: AutoMovieGeometryVector3.dot(direction, centre),
+    ...(velocity ? { rate: AutoMovieGeometryVector3.dot(direction, velocity) } : {}),
   }));
 }

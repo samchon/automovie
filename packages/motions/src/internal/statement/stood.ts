@@ -1,4 +1,5 @@
 import type {
+  AutoMovieResolvedNumbers,
   IAutoMovieInstantNamed,
   IAutoMovieStagingInterval,
 } from "@automovie/interface";
@@ -17,7 +18,7 @@ import { posed } from "./posed";
  */
 export function stood(
   interval: IAutoMovieStagingInterval,
-  moment: IAutoMovieInstantNamed,
+  moment: AutoMovieResolvedNumbers<IAutoMovieInstantNamed>,
   pose: IAutoMovieMotionPose,
   tag: string = "",
 ): readonly StatementDraft[] {

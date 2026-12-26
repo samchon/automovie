@@ -1,13 +1,91 @@
 import assert from "node:assert/strict";
 
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
-import type { IAutoMovieHumanDesign } from "@automovie/interface";
+import type { IAutoMovieGeneratorInputs, IAutoMovieHumanDesign, IAutoMovieHumanParameters, IAutoMovieHumanParts } from "@automovie/interface";
 import { test } from "vitest";
 
-import { AutoMovieHumanParameters as Human } from "../../index";
+import { AutoMovieHumanParameters as Human, type IAutoMovieHumanPartFactories as Factories } from "../../index";
 import { humanBodyLawPrepareSources } from "../body-anatomy/body-law/humanBodyLawPrepareSources";
 
 const prior = { type: "mass", ageYears: 34, massKg: 68 } as const;
+
+const jaw: IAutoMovieHumanParts.IFeature = { region: "jaw", factory: "wide", revision: "1" } as const;
+const parts: IAutoMovieHumanParts = { features: [jaw] };
+
+test.each(["base", "targets"] as const)("Human design keeps the achieved jaw width from %s", (group: "base" | "targets"): void => {
+  const { parameters } = Human.fromRecord({ sex: "female" });
+  const width: number = parameters.head.mandibularWidth + 2;
+  const factories: Factories = { features: { wide: {
+    region: "jaw", revision: "1", prepare: ({ anatomical }: Factories.IFeatureInput<"jaw">): Factories.IFeatureParts["jaw"] => ({ ...anatomical(), mandibularWidth: width + 3 }),
+  } } };
+  const design: IAutoMovieHumanDesign = { parts, [group]: [{ name: "jawWidth", mm: width }] };
+  const resolved: ReturnType<typeof Human.resolve> = Human.resolve({ ...parameters, design }, prior, factories);
+  assert.ok(resolved.success);
+  assert.equal(resolved.value.proportions![0]!.achievedMm, width);
+  assert.equal(resolved.value.parameters.head.mandibularWidth, width);
+  assert.deepEqual(resolved.warnings?.filter(({ path }: NonNullable<typeof resolved.warnings>[number]): boolean => path.startsWith("$.design")).map(({ path }: NonNullable<typeof resolved.warnings>[number]): string => path),
+    ["$.design.parts.features.0"]);
+});
+
+test("Human design keeps only active ratio references to the jaw", (): void => {
+  const { parameters } = Human.fromRecord({ sex: "female" });
+  const width: number = parameters.head.mandibularWidth;
+  const factories: Factories = { features: { wide: {
+    region: "jaw", revision: "1", prepare: ({ anatomical }: Factories.IFeatureInput<"jaw">): Factories.IFeatureParts["jaw"] => ({ ...anatomical(), mandibularWidth: width + 3 }),
+  } } };
+  const base: IAutoMovieHumanDesign.ITarget[] = [{ name: "noseProjection", reference: "jawWidth", ratio: 0.18 }] as const;
+  const explicit: IAutoMovieHumanDesign.ITarget[] = [{ name: "noseProjection", mm: 17 }] as const;
+  for (const targets of [explicit, undefined]) {
+    const resolved: ReturnType<typeof Human.resolve> = Human.resolve({ ...parameters, design: { parts, base, targets } }, prior, factories);
+    assert.ok(resolved.success);
+    const { head } = resolved.value.parameters;
+    assert.equal(head.mandibularWidth, targets ? width + 3 : width);
+    assert.equal(head.face.nose.protrusion, targets ? 17 : head.mandibularWidth * 0.18);
+  }
+});
+
+test("Human design registers a resolved jaw, dental arch and globes without applying their profiles twice", (): void => {
+  const { parameters } = Human.fromRecord({ sex: "male" });
+  const features: readonly IAutoMovieHumanParts.IFeature[] = [jaw, { ...jaw, region: "teeth", factory: "arch" }, { ...jaw, region: "globe", factory: "large" }] as const;
+  const authored: IAutoMovieHumanParameters = { ...parameters, design: { parts: { features } } };
+  const calls: string[] = [];
+  const factories: Factories = { features: {
+    wide: { region: "jaw", revision: "1", prepare({ anatomical }: Factories.IFeatureInput<"jaw">): Factories.IFeatureParts["jaw"] {
+      calls.push("jaw");
+      const shape: ReturnType<typeof anatomical> = anatomical();
+      return { ...shape, mandibularWidth: shape.mandibularWidth + 3 };
+    } },
+    arch: { region: "teeth", revision: "1", prepare({ anatomical }: Factories.IFeatureInput<"teeth">): Factories.IFeatureParts["teeth"] {
+      calls.push("teeth");
+      const shape: ReturnType<typeof anatomical> = anatomical();
+      return { ...shape, intermolarWidth: (shape.intermolarWidth ?? 48) + 1 };
+    } },
+    large: { region: "globe", revision: "1", prepare({ anatomical, side }: Factories.IFeatureInput<"globe">): Factories.IFeatureParts["globe"] {
+      calls.push("globe." + side);
+      const shape: ReturnType<typeof anatomical> = anatomical();
+      return { ...shape, diameter: (shape.diameter ?? 24) + 1 };
+    } },
+  } };
+  const result: ReturnType<typeof Human.resolve> = Human.resolve(authored, prior, factories);
+  assert.ok(result.success);
+  assert.deepEqual(calls, ["jaw", "teeth", "globe.left", "globe.right"]);
+  const { author, estimate, parameters: projected } = result.value;
+  assert.deepEqual(author.parameters.design, authored.design);
+  assert.deepEqual(Human.replay(author.identity, estimate.identity, factories).value, result.value);
+  calls.length = 0;
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler({ modelFactories: { human: factories } });
+  try {
+    const skin: IAutoMovieGeneratorInputs["skin"] = { type: "skin", id: "skin", detail: "draw",
+      human: { type: "human", id: "actor", parameters: structuredClone(projected) } } as const;
+    const registered: ReturnType<typeof compiler.model.product<[typeof skin, { type: "skinPreparation" }]>> = compiler.model.product(skin, { type: "skinPreparation" });
+    assert.ok(registered.success);
+    assert.deepEqual(calls, []);
+    assert.deepEqual(registered.value.parameters.head, projected.head);
+  } finally {
+    compiler.close();
+  }
+});
 
 // Editable drawing instructions. The generator sees only dimensions and relationships.
 const sketches = {

@@ -56,6 +56,7 @@ export function resolveHumanParameters(
     describeHumanAuthor(neutral),
     inferHumanBody(neutral.body.anatomy, covariates, "$.body.anatomy", undefined, inferenceWarnings),
     findings,
+    factories,
   );
   if (errors.length !== 0) return { success: false, value, errors: [...errors, ...findings] };
   const warnings: IAutoMovieHumanError[] = [

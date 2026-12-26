@@ -95,6 +95,20 @@ describe("garment follow", () => {
     assert.ok(height(0.6) > 0);
   });
 
+  it("a collapsed support face preserves the offset on its surviving shared edge", () => {
+    const rest = [0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0];
+    const run = follow({ positions: rest, indices: [0, 1, 2, 2, 1, 3] },
+      [0.11, 0.11, 0.022, 0.11, 0.11, 0.044]);
+    const flat = [0.5, 0.5, 0, ...rest.slice(3)];
+    const turn = (skin: number[]): number[] => skin.map((_, i) => skin[i - i % 3 + (i + 2) % 3]!);
+    for (const skin of [rest, flat, turn(flat), turn(rest), turn(flat), flat, rest]) {
+      const out = move(skin, run, 2);
+      const axis = skin === flat || skin === rest ? 2 : 0;
+      assert.ok(nclose(out[axis]!, 0.022, 1e-12));
+      assert.ok(nclose(out[axis + 3]!, 0.044, 1e-12));
+    }
+  });
+
   it("refuses a folded-in third face and a face without area", () => {
     const third = prepareGarmentFollow({
       positions: [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 1],

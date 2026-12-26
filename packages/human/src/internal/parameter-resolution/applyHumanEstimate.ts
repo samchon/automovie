@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
+import type { IAutoMovieHumanPartFactories } from "../../model";
 import { humanBodyAnatomyResolve } from "../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { completeHumanMeasures } from "../model/completeHumanMeasures";
 import { admitHumanParameters } from "./admitHumanParameters";
@@ -16,6 +17,7 @@ export function applyHumanEstimate(
   author: AutoMovieHumanParameters.IAdmission,
   estimate: AutoMovieHumanParameters.IBodyEstimate,
   findings: IAutoMovieHumanError[],
+  factories?: IAutoMovieHumanPartFactories,
 ): AutoMovieHumanParameters.IResolution {
   const anatomy: IAutoMovieHumanBodyAnatomy = { ...estimate.observed };
   for (const item of estimate.inferred) anatomy[item.key] = item.value;
@@ -28,9 +30,12 @@ export function applyHumanEstimate(
     // The survey already admitted the appearance with the selected factories.
     // Only dimensions go through completion and projection a second time.
     const { appearance, ...shape } = parameters;
-    result = resolveHumanDesign(complete(shape, estimate.observed), findings);
-    if (appearance)
-      result = { ...result, parameters: Object.freeze({ ...result.parameters, appearance }) };
+    result = resolveHumanDesign(complete(shape, estimate.observed), findings, false, factories);
+    const effective: IAutoMovieHumanParameters = drawingParameters(result.parameters);
+    result = {
+      ...result,
+      parameters: appearance ? Object.freeze({ ...effective, appearance }) : effective,
+    };
   }
   return Object.freeze({
     author,
@@ -38,6 +43,22 @@ export function applyHumanEstimate(
     estimate,
     measures: Object.freeze(humanBodyAnatomyResolve(result.parameters)),
   });
+}
+
+/**
+ * A public projection can be submitted as fresh input. Only profiles still to
+ * draw belong there. The author record and a preparation made from that record
+ * retain the complete selection, including the revisions of measured profiles.
+ */
+function drawingParameters(source: IAutoMovieHumanParameters): IAutoMovieHumanParameters {
+  const { design, ...measurements } = source;
+  if (!design?.parts?.features) return source;
+  const { features, ...other } = design.parts;
+  const drawing: typeof features = features.filter(({ region }: typeof features[number]): boolean => region !== "jaw" && region !== "teeth" && region !== "globe");
+  if (drawing.length === features.length) return source;
+  if (!drawing.length && !Object.keys(other).length) return Object.freeze(measurements);
+  const parts: typeof design.parts = Object.freeze(drawing.length ? { ...other, features: Object.freeze(drawing) } : other);
+  return Object.freeze({ ...measurements, design: Object.freeze({ parts }) });
 }
 
 /** Use the same neutral limb and landmark completion as registered construction. */

@@ -10,9 +10,9 @@ import { at } from "../statement/at";
 import { bodyOf } from "../statement/bodyOf";
 import { facing } from "../statement/facing";
 import { held } from "../statement/held";
+import { leaning } from "../statement/leaning";
 import { onPart } from "../statement/onPart";
 import { shifted } from "../statement/shifted";
-import { turnedBy } from "../statement/turnedBy";
 import { HANGING } from "../whole-body/HANGING";
 import { SIDES } from "../whole-body/SIDES";
 import { armBends } from "../whole-body/armBends";
@@ -224,7 +224,7 @@ export namespace walkHelpers {
       const targetPivot: IAutoMovieFrameReference = shifted(
         wayFrom(stancePivot, { ...half, y: Math.max(leaves.y, to.y) }),
         undefined,
-        half.turn === 0 ? undefined : turnedBy("y", half.turn),
+        half.turn === 0 ? undefined : leaning({ yaw: half.turn }),
       );
       const carried: IAutoMovieFrameReference = {
         type: "carried", frame: facing(held(sole, stoodAt)), from: stancePivot, to: targetPivot,

@@ -36,7 +36,7 @@ export function humanDesignTargets(
   stature: number,
   fixed: boolean,
   findings: IAutoMovieHumanError[],
-): { lengths: IDimensions; proportions: AutoMovieHumanParameters.IProportion[] } {
+): { lengths: IDimensions; proportions: AutoMovieHumanParameters.IProportion[]; usesJawWidth: boolean } {
   const lengths = { left: { ...neutral.left }, right: { ...neutral.right } };
   const sites = new Map<string, INode>();
   function site(name: Name, side?: AutoMovieBodySide): INode {
@@ -138,10 +138,14 @@ export function humanDesignTargets(
       }
     }
   const proportions: AutoMovieHumanParameters.IProportion[] = [];
+  let usesJawWidth: boolean = false;
   for (const node of [...sites.values()].filter((item) => item.rule)
     .sort((a, b) => a.rule!.order - b.rule!.order)) {
     const { name, side, rule, neutral: neutralMm, requested: requestedMm, achieved: achievedMm } = node;
     const path = rule!.path;
+    // Only the winning rows constrain subsequent profile construction.
+    const target: ITarget = rule!.target;
+    if (name === "jawWidth" || ("reference" in target && target.reference === "jawWidth")) usesJawWidth = true;
     if (node.conflict)
       findings.push(humanParameterError("constraint", path,
         "a compatible " + (side ? side + " " : "") + name,
@@ -149,7 +153,7 @@ export function humanDesignTargets(
     proportions.push({ name, ...(side && { side }), path, neutralMm,
       ...(requestedMm !== undefined && { requestedMm }), achievedMm: achievedMm! });
   }
-  return { lengths, proportions };
+  return { lengths, proportions, usesJawWidth };
 }
 
 /** A reference to one of these lengths follows the same dependency as the drawing. */

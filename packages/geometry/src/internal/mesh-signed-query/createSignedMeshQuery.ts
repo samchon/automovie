@@ -38,55 +38,59 @@ export function createSignedMeshQuery(
   if (indices.length === 0)
     throw new Error("Signed mesh queries need a nonempty surface.");
   // Read each input coordinate once, whatever is measured from it below.
-  const positions: ArrayLike<number> = mesh.positions.slice();
-  const vertCount: number = positions.length / 3;
-  const near: number = meshWeldDistance(positions);
-  const vertices: Int32Array = new Int32Array(vertCount);
-  const corners: Float64Array = new Float64Array(positions.length);
-  const vertTableSize: number = nextPow2(Math.max(8, vertCount * 2));
-  const vertTableMask: number = vertTableSize - 1;
-  const vertTable: Int32Array = new Int32Array(vertTableSize).fill(-1);
-  const hashF64: Float64Array = new Float64Array(3);
-  const hashU32: Uint32Array = new Uint32Array(hashF64.buffer);
-  let uniqueVerts: number = 0;
+  const corners: Float64Array = Float64Array.from(mesh.positions);
+  const vertCount: number = corners.length / 3;
+  const near: number = meshWeldDistance(corners);
+  let uniqueVerts: number = vertCount;
+  let vertices: Int32Array | undefined;
+  if (options?.incidence !== "indices") {
+    vertices = new Int32Array(vertCount);
+    uniqueVerts = 0;
+    const vertTableSize: number = nextPow2(Math.max(8, vertCount * 2));
+    const vertTableMask: number = vertTableSize - 1;
+    const vertTable: Int32Array = new Int32Array(vertTableSize).fill(-1);
+    const hashF64: Float64Array = new Float64Array(3);
+    const hashU32: Uint32Array = new Uint32Array(hashF64.buffer);
 
-  // Weld exact binary64 triples (-0 === +0).
-  for (let v: number = 0; v < vertCount; ++v) {
-    const at: number = 3 * v;
-    const x: number = positions[at]!;
-    const y: number = positions[at + 1]!;
-    const z: number = positions[at + 2]!;
-    hashF64[0] = x === 0 ? 0 : x;
-    hashF64[1] = y === 0 ? 0 : y;
-    hashF64[2] = z === 0 ? 0 : z;
-    let h: number = Math.imul(hashU32[0]! ^ hashU32[1]!, 0x9e3779b1);
-    h = Math.imul(h ^ hashU32[2]! ^ hashU32[3]!, 0x85ebca6b);
-    h = Math.imul(h ^ hashU32[4]! ^ hashU32[5]!, 0xc2b2ae35);
-    let slot: number = ((h ^ (h >>> 16)) >>> 0) & vertTableMask;
-    let identity: number = -1;
-    for (;;) {
-      const existing: number = vertTable[slot]!;
-      if (existing === -1) {
-        identity = uniqueVerts++;
-        const dst: number = 3 * identity;
-        corners[dst] = x;
-        corners[dst + 1] = y;
-        corners[dst + 2] = z;
-        vertTable[slot] = identity;
-        break;
+    // Compact exact binary64 triples in place. The next unique corner
+    // never follows the input row being read, so unread rows stay intact.
+    for (let v: number = 0; v < vertCount; ++v) {
+      const at: number = 3 * v;
+      const x: number = corners[at]!;
+      const y: number = corners[at + 1]!;
+      const z: number = corners[at + 2]!;
+      hashF64[0] = x === 0 ? 0 : x;
+      hashF64[1] = y === 0 ? 0 : y;
+      hashF64[2] = z === 0 ? 0 : z;
+      let h: number = Math.imul(hashU32[0]! ^ hashU32[1]!, 0x9e3779b1);
+      h = Math.imul(h ^ hashU32[2]! ^ hashU32[3]!, 0x85ebca6b);
+      h = Math.imul(h ^ hashU32[4]! ^ hashU32[5]!, 0xc2b2ae35);
+      let slot: number = ((h ^ (h >>> 16)) >>> 0) & vertTableMask;
+      let identity: number = -1;
+      for (;;) {
+        const existing: number = vertTable[slot]!;
+        if (existing === -1) {
+          identity = uniqueVerts++;
+          const dst: number = 3 * identity;
+          corners[dst] = x;
+          corners[dst + 1] = y;
+          corners[dst + 2] = z;
+          vertTable[slot] = identity;
+          break;
+        }
+        const src: number = 3 * existing;
+        if (
+          corners[src] === x &&
+          corners[src + 1] === y &&
+          corners[src + 2] === z
+        ) {
+          identity = existing;
+          break;
+        }
+        slot = (slot + 1) & vertTableMask;
       }
-      const src: number = 3 * existing;
-      if (
-        corners[src] === x &&
-        corners[src + 1] === y &&
-        corners[src + 2] === z
-      ) {
-        identity = existing;
-        break;
-      }
-      slot = (slot + 1) & vertTableMask;
+      vertices[v] = identity;
     }
-    vertices[v] = identity;
   }
 
   const triCount: number = indices.length / 3;
@@ -189,9 +193,9 @@ export function createSignedMeshQuery(
 
   for (let t: number = 0; t < triCount; ++t) {
     const at: number = 3 * t;
-    const i0: number = vertices[indices[at]!]!;
-    const i1: number = vertices[indices[at + 1]!]!;
-    const i2: number = vertices[indices[at + 2]!]!;
+    const i0: number = vertices ? vertices[indices[at]!]! : indices[at]!;
+    const i1: number = vertices ? vertices[indices[at + 1]!]! : indices[at + 1]!;
+    const i2: number = vertices ? vertices[indices[at + 2]!]! : indices[at + 2]!;
     triV[at] = i0;
     triV[at + 1] = i1;
     triV[at + 2] = i2;

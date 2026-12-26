@@ -8,8 +8,10 @@ import { FRAME } from "../influence/FRAME";
 import { writeStillFrame } from "../influence/writeStillFrame";
 import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseEndSite } from "./ILooseEndSite";
+import type { ILooseLoad } from "./ILooseLoad";
 import { createStillMove } from "./createStillMove";
 import { gripEnd } from "./gripEnd";
+import { loadEnd } from "./loadEnd";
 import { readGrips } from "./readGrips";
 import { turnEndSite } from "./turnEndSite";
 import { turnSwing } from "./turnSwing";
@@ -76,5 +78,60 @@ describe("The grips of a place that goes with points", (): void => {
           const wanted: number = sign * (dot(way.slice(0, 3), goes(speed, spin, place)) + dot(way.slice(3), list(spin)));
           assert.ok(Math.abs(whole - wanted) < 1e-6, `${kind} ${number}: ${whole} instead of ${wanted}`);
         }
+  });
+
+  test("each set of point derivatives shares one fit and gives no turn after collapse", (): void => {
+    const { one, own }: ReturnType<typeof draft> = draft("sheet");
+    const flat: number[] = [0, 0, 0, 0.02, 0, 0, 0, 0.02, 0];
+    const empty: Float64Array = new Float64Array(0);
+    for (const rest of [Float64Array.from(flat), Float64Array.from([...flat, 0, 0, 0.02])]) {
+      let reads: number = 0;
+      const count: number = rest.length / 3;
+      const points: Int32Array = Int32Array.from({ length: count }, (_: unknown, i: number): number => i);
+      const site: AutoMovieGeometryLooseSiteOperations.ILooseSite = {
+        points, rotation: Q.identity(), tangent: null, weights: new Float64Array(count).fill(1 / count),
+        get rest(): Float64Array { ++reads; return rest; },
+      };
+      const end: ILooseEndSite = { ...own, points: [...points], site };
+      const fit: ReturnType<typeof turnEndSite> = turnEndSite(one, end, rest, empty, 0);
+      const spin: IAutoMovieVector3 = { x: 2, y: -1, z: 3 };
+      const speed: IAutoMovieVector3 = { x: 0.1, y: 0.2, z: -0.1 };
+      for (const [row, wanted] of list(spin).entries()) {
+        const value: number = fit.points.reduce(
+          (sum: number, turn: readonly number[], i: number): number =>
+            sum + dot(turn.slice(3 * row, 3 * row + 3), goes(speed, spin, rest.subarray(3 * i))),
+          0,
+        );
+        assert.ok(Math.abs(value - wanted) < 1e-6);
+      }
+      const collapsed: ReturnType<typeof turnEndSite> = turnEndSite(one, end, new Float64Array(rest.length), empty, 0);
+      assert.ok(collapsed.points.every((turn: readonly number[]): boolean =>
+        turn.every((value: number): boolean => value === 0)));
+      assert.equal(reads, 2);
+    }
+  });
+
+  test("only the root carries twist on a straight cord without reading point velocities", (): void => {
+    const { one, own, end }: ReturnType<typeof draft> = draft("cord");
+    const rest: Float64Array = Float64Array.of(-0.02, 0, 0, 0, 0, 0, 0.02, 0, 0);
+    const frame: Float64Array = new Float64Array(FRAME);
+    writeStillFrame({ position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() }, frame, 0);
+    let reads: number = 0;
+    let weights: number = 0;
+    const site: AutoMovieGeometryLooseSiteOperations.ILooseSite = {
+      points: Int32Array.of(0, 1, 2), tangent: Float64Array.of(-1, 0, 1), rotation: Q.identity(),
+      get rest(): Float64Array { ++reads; return rest; },
+      get weights(): Float64Array { ++weights; return Float64Array.of(0, 1, 0); },
+    };
+    const loads: readonly ILooseLoad[] = loadEnd(
+      { ...one, movers: [{ body: 0, link: 0, move: createStillMove(frame, 0) }] },
+      { ...end, points: [1], weights: [1], site: { ...own, points: [0, 1, 2], site } },
+      { statement: 1, point: [0, 0.1, 0], force: [0, 0, 2], moment: [0.4, 1, -1] },
+      rest, new Float64Array(0), 0,
+    );
+    assert.equal(loads.length, 1);
+    const [x, y, z]: readonly [number, number, number] = loads[0]!.moment!;
+    assert.ok(Math.abs(x - 0.6) < 1e-6 && Math.abs(y) < 1e-6 && Math.abs(z) < 1e-6);
+    assert.deepEqual([reads, weights], [1, 0]);
   });
 });

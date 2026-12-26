@@ -14,7 +14,7 @@ export function createTentArchetype(
   params: AutoMovieArchetypeTent.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeTent.Affordance, Dimension> {
-  const { kind, id, location, source, cloth, build, colors, ...fixed } = params;
+  const { kind, id, location, source, cloth, build, colors, detail, ...fixed } = params;
   return declareTent(
     {
       family: "tent",
@@ -85,6 +85,7 @@ export function createTentArchetype(
     cloth,
     { ...TENT_BUILD, ...build },
     { ...TENT_COLORS, ...colors },
+    detail,
   );
 }
 

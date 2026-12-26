@@ -20,6 +20,7 @@ import { humanParameterPair } from "./humanParameterPair";
 import { readHumanAttachmentSelection } from "./readHumanAttachmentSelection";
 import { readHumanDesignTargets } from "./readHumanDesignTargets";
 import { readHumanEarSelection } from "./readHumanEarSelection";
+import { readHumanFeatureSelection } from "./readHumanFeatureSelection";
 import { readHumanJointRanges } from "./readHumanJointRanges";
 import { readHumanSectionSelection } from "./readHumanSectionSelection";
 import { readHumanTusks } from "./readHumanTusks";
@@ -125,6 +126,8 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
       faceHeight: { type: "measure", sign: "positive" },
       faceWidth: { type: "measure", sign: "positive" },
       mandibularWidth: { type: "measure", sign: "positive" },
+      jawAheadOfTragion: { type: "measure", sign: "signed", optional: true },
+      jawBelowTragion: { type: "measure", sign: "signed", optional: true },
       minimumFrontalWidth: { type: "measure", sign: "positive" },
       mouthOpening: { type: "measure", sign: "positive" },
       mandibularLaterotrusion: { type: "measure", sign: "unsigned" },
@@ -375,8 +378,9 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
       pins: { type: "record", optional: true, independent: true, read: readHumanDesignTargets },
       parts: {
         type: "group", optional: true, omitEmpty: true, fields: {
-            sections: { type: "record", optional: true, independent: true, read: readHumanSectionSelection },
-            tusks: { type: "record", optional: true, independent: true, read: readHumanTusks },
+          sections: { type: "record", optional: true, independent: true, read: readHumanSectionSelection },
+          features: { type: "record", optional: true, independent: true, read: readHumanFeatureSelection },
+          tusks: { type: "record", optional: true, independent: true, read: readHumanTusks },
           ears: {
             type: "group", optional: true, omitEmpty: true, fields: {
               left: { type: "record", optional: true, read: readHumanEarSelection },

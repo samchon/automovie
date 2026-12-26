@@ -1,0 +1,156 @@
+import type {
+  IAutoMovieInstantReference,
+  IAutoMovieNumberSum,
+  IAutoMovieStagingGoal,
+  IAutoMovieStagingStatement,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { acceptStaged } from "../test/acceptStaged";
+import { readStaged } from "../test/readStaged";
+import { refuseStaged } from "../test/refuseStaged";
+import { stageSixLegged } from "../test/stageSixLegged";
+import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
+import { atMoment } from "../test/trial/atMoment";
+import { createDrive } from "../test/trial/createDrive";
+import { momentAt } from "../test/trial/momentAt";
+import { near } from "../test/trial/near";
+import { onBody } from "../test/trial/onBody";
+import { withTimed } from "../test/trial/withTimed";
+
+const open = { type: "open" } as const;
+
+test("authored weights keep a preferred duration soft and an offset exact", (): void => {
+  const half: IAutoMovieNumberSum = { type: "sum", terms: [{ value: 0.8, factor: 0.5 }] };
+  const elapsed: IAutoMovieInstantReference = {
+    type: "between", from: atMoment("begin"), to: atMoment("half"),
+    share: { type: "sum", terms: [{
+      value: { type: "least", terms: [{ value: 0.75 }, { value: 1, factor: 0.5 }] },
+    }] },
+    of: { type: "sum", terms: [{ value: 1 }, { value: {
+      type: "greatest", terms: [{ value: 0 }, { value: 1 }],
+    } }] },
+  };
+  const at = (id: string, after: IAutoMovieInstantReference): IAutoMovieStagingStatement => ({
+    type: "instant", id, bounds: [{ after, least: 0, most: 0 }],
+  });
+  withTimed(createDrive([
+    { type: "instant", id: "wish", bounds: [{ after: atMoment("begin"), least: 0.6, prefers: half }] },
+    at("part", elapsed),
+    at("fixed", { type: "instant", id: "begin", offset: half }),
+  ]), ({ staging, schedule }) => {
+    const time = (id: string): number => schedule.seconds[staging.statements.find(({ statement }) => statement.id === id)!.from]!;
+    near(time("wish"), 0.6, 1e-12, "a limit lengthens the wish");
+    near(time("part"), 0.5, 1e-12, "a quarter of two seconds");
+    near(time("fixed"), 0.4, 1e-12, "a fixed delay");
+  });
+});
+
+test("an elapsed share reports a zero total at its own field", (): void => {
+  const after: IAutoMovieInstantReference = {
+    type: "between", from: atMoment("begin"), to: atMoment("half"), share: 0.25,
+    of: { type: "sum", terms: [{ value: 1 }, { value: 1, factor: -1 }] },
+  };
+  const errors = refuseStaged(readStaged(createDrive([{
+    type: "instant", id: "part", bounds: [{ after, least: 0, most: 0 }],
+  }])));
+  assert.deepEqual(errors.map(({ kind, segments, value }) => [kind, segments, value]), [
+    ["range", ["statements", 4, "bounds", 0, "after", "of"], 0],
+  ]);
+});
+
+test("unwrapped angles keep whole turns and leave a short arc free", (): void => {
+  const turn = (id: string, axis: IAutoMovieVector3, to: number | null): IAutoMovieStagingGoal => ({
+    type: "goal", id, when: { type: "moment", at: atMoment("end") },
+    aim: {
+      type: "frame", in: TRIAL_WORLD, frame: onBody("walker", "tip-0"),
+      turns: { axis, count: to === null ? 0 : { type: "winding", from: 0, to } },
+    },
+  });
+  const x: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
+  const z: IAutoMovieVector3 = { x: 0, y: 0, z: -1 };
+  const { statements } = acceptStaged(readStaged(stageSixLegged([
+    momentAt("end", 2),
+    turn("positive", x, 180), turn("negative", x, -180), turn("explicit", z, null),
+    turn("back", x, -240), turn("tie", z, 540), turn("past", z, 541), turn("reverse", x, -540),
+  ])));
+  assert.deepEqual(statements.flatMap(({ statement }) =>
+    statement.type === "goal" && statement.aim.type === "frame"
+      ? [[statement.id, statement.aim.turns?.count]] : []), [
+    ["explicit", 0], ["back", -1], ["tie", 1], ["past", 2], ["reverse", -1],
+  ]);
+});
+
+test("a weighted angle wraps onto the positive half turn after scaling", (): void => {
+  const facing: IAutoMovieNumberSum = {
+    type: "sum", terms: [{ value: 30, factor: [-1, 2] }, { value: -30 }], factor: 2, wrap: "degrees",
+  };
+  const placed = acceptStaged(readStaged(createDrive([{
+    type: "goal", id: "heading", when: { type: "moment", at: atMoment("half") },
+    aim: { type: "frame", frame: onBody("crate"), in: TRIAL_WORLD,
+      hold: { x: open, y: open, z: open, turnX: open, turnY: { type: "held", value: facing }, turnZ: open } },
+  }]))).statements.at(-1)!.statement;
+  assert.ok(placed.type === "goal" && placed.aim.type === "frame");
+  const held = placed.aim.hold?.turnY;
+  assert.ok(held?.type === "held" && typeof held.value === "number");
+  near(held.value, 180, 1e-12, "the positive tie");
+});
+
+test("a share beyond one pass ends at the correct boundary or the end of the cycle", (): void => {
+  const edge = (side: "begin" | "end"): IAutoMovieInstantReference => ({ type: "edge", statement: "drive", side });
+  const mark = (id: string, after: IAutoMovieInstantReference): IAutoMovieStagingStatement => ({
+    type: "instant", id, bounds: [{ after, least: 0, most: 0 }],
+  });
+  const later = (share: number): IAutoMovieInstantReference => ({
+    type: "between", from: edge("begin"), to: edge("end"), share, passed: atMoment("passed"),
+  });
+  withTimed(stageSixLegged([
+    momentAt("start", 0),
+    {
+      type: "cycle", id: "drive", from: atMoment("start"), until: { type: "passes", count: 3 },
+      period: { least: 1, most: 1 },
+      members: [{ phase: 0, statements: [
+        mark("passed", edge("end")), mark("next", later(1.25)), mark("later", later(2)),
+      ] }],
+    },
+  ]), ({ staging, schedule }) => {
+    const clock = (id: string): number[] => staging.statements
+      .filter(({ statement }) => statement.id === id)
+      .map(({ from }) => schedule.seconds[from]!);
+    for (const [name, expected] of [["next", [1.25, 2.25, 3]], ["later", [2, 3, 3]]] as const) {
+      const seconds: number[] = clock(name);
+      assert.equal(seconds.length, expected.length);
+      expected.forEach((second, pass) => near(seconds[pass]!, second, 1e-12, name));
+    }
+  });
+});
+
+test("a weighted pass share keeps the phase and clamps at the last pass", (): void => {
+  const edge = (side: "begin" | "end"): IAutoMovieInstantReference => ({ type: "edge", statement: "drive", side });
+  const mark = (id: string, extra: number): IAutoMovieStagingStatement => ({
+    type: "instant", id, bounds: [{
+      after: {
+        type: "between", from: edge("begin"), to: edge("end"), passed: "cycle",
+        share: { type: "sum", terms: [{ value: 1 }, { value: extra }] },
+      },
+      least: 0, most: 0,
+    }],
+  });
+  withTimed(stageSixLegged([
+    momentAt("start", 0),
+    {
+      type: "cycle", id: "drive", from: atMoment("start"), until: { type: "passes", count: 3 },
+      period: { least: 1, most: 1 },
+      members: [{ phase: 0.25, statements: [mark("next", 0.25), mark("later", 1)] }],
+    },
+  ]), ({ staging, schedule }) => {
+    for (const [id, expected] of [["next", [1.5, 2.5, 3.25]], ["later", [2.25, 3.25, 3.25]]] as const) {
+      const times = staging.statements.filter(({ statement }) => statement.id === id)
+        .map(({ from }) => schedule.seconds[from]!);
+      assert.equal(times.length, expected.length);
+      expected.forEach((second, pass) => near(times[pass]!, second, 1e-12, id));
+    }
+  });
+});

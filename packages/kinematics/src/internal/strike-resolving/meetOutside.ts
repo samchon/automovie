@@ -16,24 +16,29 @@ import { strikesAt } from "./strikesAt";
  *
  * @param pieces The movement with the speeds of now.
  * @param step The step that works. What an impact misses is told by the step that finishes its last side.
+ * @param onRates Lay the outgoing rates before reading any later impact on these curves.
  */
 export function meetOutside(
   timed: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
   outside: IOutside,
   step: number,
+  onRates?: (second: number, changed: ReadonlyMap<number, ReadonlyMap<number, number>>) => readonly IAutoMovieResolvedPieces[],
 ): IOutside {
   const pushes: IOutside.IPush[] = [];
+  let current: readonly IAutoMovieResolvedPieces[] = pieces;
   for (const [second, strikes] of strikesAt(timed)) {
     const found: ReturnType<typeof impactsAt> = impactsAt(
       timed,
-      pieces,
+      current,
       strikes,
     );
     if (lastStep(strikes, second) === step)
       findingsOf(found).forEach((
       finding,
     ) => timed.passes.tell(finding, second));
+    if (onRates !== undefined && found.value.changed.size > 0)
+      current = onRates(second, found.value.changed);
     for (const gain of found.value.gains)
       pushes.push(...pushesOfStop(gain).map((
       push,

@@ -13,10 +13,46 @@ import { cutStaged } from "../internal/test/cutStaged";
 import { missStaged } from "../internal/test/missStaged";
 import { readStaged } from "../internal/test/readStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
+import { stageSixLegged } from "../internal/test/stageSixLegged";
+import { atMoment } from "../internal/test/trial/atMoment";
+import { facingInto } from "../internal/test/trial/facingInto";
+import { meetAt } from "../internal/test/trial/meetAt";
+import { momentAt } from "../internal/test/trial/momentAt";
+import { offsetFrom } from "../internal/test/trial/offsetFrom";
+import { onBody } from "../internal/test/trial/onBody";
+import { spanOf } from "../internal/test/trial/spanOf";
+import { withTimed } from "../internal/test/trial/withTimed";
 import { AutoMovieKinematicsStatementReads } from "./AutoMovieKinematicsStatementReads";
 import { AutoMovieKinematicsValueOrder } from "./AutoMovieKinematicsValueOrder";
 
 describe("Order of kept values", (): void => {
+  const touching = (sites: readonly number[], shift: number): ReturnType<typeof AutoMovieKinematicsValueOrder.order> => {
+    const begin = atMoment("begin");
+    return withTimed(stageSixLegged([
+      momentAt("begin", 0), momentAt("end", 1),
+      ...sites.map((site, index) => meetAt(
+        `touch${index}`, spanOf(begin, atMoment("end")),
+        offsetFrom(facingInto({ type: "held", frame: onBody("walker", `tip-${site}`), at: begin }),
+          { x: shift, y: 0, z: 0 }),
+        onBody("walker", `tip-${index}`),
+      )),
+    ]), ({ staging, schedule, reads }) => AutoMovieKinematicsValueOrder.order({ staging, schedule, reads }));
+  };
+
+  test("three contacts that start at their own sites keep one pose together", (): void => {
+    const [step, ...others] = acceptStaged(touching([0, 1, 2], 0));
+    assert.equal(others.length, 0);
+    assert.deepEqual(step?.for.map(({ statement }) => statement), [2, 3, 4]);
+    assert.deepEqual(Array.from(step!.statements), []);
+  });
+
+  test("exchanged or displaced sites keep their dependency conflict", (): void => {
+    for (const answer of [touching([1, 0], 0), touching([0, 1], 0.02)]) {
+      assert.deepEqual(refuseStaged(answer).map(({ kind }) => kind), ["conflict"]);
+      assert.equal(answer.value.flatMap((one) => one.for).length, 2);
+    }
+  });
+
   const order = (declared: IAutoMovieStaging): ReturnType<typeof AutoMovieKinematicsValueOrder.order> => {
     const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged(declared));
     return AutoMovieKinematicsValueOrder.order({

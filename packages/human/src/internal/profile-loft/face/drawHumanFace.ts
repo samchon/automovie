@@ -26,6 +26,7 @@ import { drawHumanLips } from "./drawHumanLips";
 import { drawHumanNostril } from "./drawHumanNostril";
 import { humanEarFactory } from "./humanEarFactory";
 import { layHumanFace } from "./layHumanFace";
+import type { prepareHumanFeatures } from "./prepareHumanFeatures";
 import { shapeHumanEar } from "./shapeHumanEar";
 
 /**
@@ -42,8 +43,10 @@ export function drawHumanFace(
   ears?: IAutoMovieHumanParts["ears"],
   factories?: IAutoMovieHumanPartFactories,
   accuracy: number = HUMAN_SKIN_ACCURACY,
+  features?: ReturnType<typeof prepareHumanFeatures>,
 ): IHumanFace {
-  const { head, lids, ...face }: ReturnType<typeof layHumanFace> = layHumanFace(joints, measures, identity, notes, forms?.head);
+  const { head, lids, ...face }: ReturnType<typeof layHumanFace> =
+    layHumanFace(joints, measures, identity, notes, forms?.head, features);
   const { earPair } = identity;
   const drawEar = (side: "left" | "right"): Readonly<Record<"ear" | "earHollow", IHumanSkinSketch>> => {
     const selection = ears?.[side] ?? { factory: "anatomical", revision: HUMAN_EAR_FACTORIES.anatomical!.revision };
@@ -62,8 +65,16 @@ export function drawHumanFace(
     const { ear, earHollow } = drawHumanEar(plate, selection.reach?.length, report);
     return { ear: { ...ear, half: measurements.breadth / 2 }, earHollow };
   };
-  const drawEye = (own: IHumanLidOpening): Readonly<Record<"lids" | "globe", IHumanSkinSketch>> =>
-    ({ lids: { ...drawHumanLids(head, own), half: own.half[0] }, globe: drawHumanEyePocket(own) });
+  const closed = (cut: IHumanSkinSketch): boolean =>
+    cut.detail > 0 && cut.rows.length >= 2 && cut.rows[0]!.length >= 3 &&
+    cut.rows.every((row: IHumanSkinSketch["rows"][number]): boolean => row.length === cut.rows[0]!.length) && !!cut.start && !!cut.end;
+  const pocket = (own: IHumanLidOpening, side: "left" | "right"): IHumanSkinSketch =>
+    features?.draw("socket", side, own, (): IHumanSkinSketch => drawHumanEyePocket(own), closed) ?? drawHumanEyePocket(own);
+  const nostril = (side: "left" | "right"): IHumanSkinSketch => {
+    const anatomical = (): IHumanSkinSketch => drawHumanNostril(head, identity.face.nose);
+    const cut: IHumanSkinSketch = features?.draw("nostril", side, head, anatomical, closed) ?? anatomical();
+    return { ...cut, half: identity.face.nose.width / 2 };
+  };
   const [left, right] = lids;
   return {
     ...face,
@@ -72,8 +83,12 @@ export function drawHumanFace(
       ...drawEar("left"),
       ...(sameContour(ears?.left, ears?.right) && matchHumanSides(earPair.left, earPair.right)
         ? {} : nameHumanRightParts(drawEar("right"))),
-      ...drawEye(left), ...(right && nameHumanRightParts(drawEye(right))),
-      nostril: { ...drawHumanNostril(head, identity.face.nose), half: identity.face.nose.width / 2 },
+      lids: { ...drawHumanLids(head, left), half: left.half[0] },
+      globe: pocket(left, "left"),
+      ...(right && { "lids.right": { ...drawHumanLids(head, right), half: right.half[0] } }),
+      ...((right || features?.has("socket")) && { "globe.right": pocket(right ?? left, "right") }),
+      nostril: nostril("left"),
+      ...(features?.has("nostril") && { "nostril.right": nostril("right") }),
       lips: drawHumanLips(head, face.mouth), lipSlit: drawHumanLipSlit(face.mouth),
     },
   };

@@ -3,7 +3,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import { AutoMovieHumanParameters } from "@automovie/human";
 import type { IAutoMovieDeclaration, IAutoMovieFrameOffset, IAutoMovieHumanInput, IAutoMovieModelDeclaration, IAutoMovieQuaternion, IAutoMovieStagedMotion, IAutoMovieStaging, IAutoMovieStagingBody, IAutoMovieStagingStatement, IAutoMovieStagingValue, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
+import { AutoMovieKinematicsEasedStep, AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { afterAll, beforeAll, describe, test } from "vitest";
 
@@ -217,6 +217,88 @@ describe("One reach on bodies of every kind", (): void => {
     assertInRange(played, "horse", 0, 1.5);
   });
 
+  test("the requested clock leaves room for the declared four hinge limits", (): void => {
+    const start = { swing: 0, ...excavatorPose(6, 2, -40) };
+    const end = { swing: 25, ...excavatorPose(7, 1, -60) };
+    const { rig } = placeExcavator({ id: "arm", at: ORIGIN, start: [6, 2, -40] });
+    assert.ok(rig.type === "rig");
+    const step = AutoMovieKinematicsEasedStep.shape({ peak: 0.5, meets: { type: "product", product: 0 } });
+    assert.ok(step.success);
+    const { bends, thirds, greatest, done, share } = step.value;
+    assert.equal(share, 1);
+    assertNear(done, 1, "arrival at rest", 1e-12);
+    const rising = thirds[0] * bends[0];
+    const falling = rising + thirds[1] * (bends[1] - bends[0]);
+    const steepest = Math.max(Math.abs(rising), Math.abs(falling));
+    const limits = (["swing", "boom", "stick", "bucket"] as const).map((of) => {
+      const joint = rig.joints?.find((one) => one.id === of);
+      assert.ok(joint?.motion.type === "axes");
+      const { speed, acceleration } = joint.motion.axes[0]!;
+      assert.ok(speed !== undefined && acceleration !== undefined);
+      const distance = Math.abs(end[of] - start[of]);
+      const bySpeed = greatest * distance / speed;
+      const byAcceleration = Math.sqrt(steepest * distance / acceleration);
+      const shortest = distance <= speed * speed / acceleration
+        ? 2 * Math.sqrt(distance / acceleration)
+        : distance / speed + speed / acceleration;
+      return { of, speed, acceleration, distance, bySpeed, byAcceleration, shortest };
+    });
+    const longest = Math.max(...limits.flatMap(({ bySpeed, byAcceleration }) => [bySpeed, byAcceleration]));
+    assert.ok(longest <= 4, JSON.stringify({ greatest, steepest, limits, longest }));
+  });
+
+  test("a reachable four-hinge frame stays reachable across approach clocks and joint bases", (): void => {
+    const lock = { type: "held", value: 0 } as const;
+    const results = [];
+    for (const swing of [25, -25]) {
+      const name = swing > 0 ? "machine" : "arm";
+      const target: IAutoMovieFrameOffset = {
+        type: "offset", from: { type: "world" },
+        by: AutoMovieGeometryRigidTransform.prepareCompose({ position: ORIGIN, rotation: turnedBy("y", swing) })({
+          position: { x: 0, y: 1, z: 7 }, rotation: turnedBy("x", 60),
+        }),
+      };
+      const expected = excavatorPose(7, 1, -60);
+      const joints = [
+        { of: "swing", value: swing },
+        { of: "boom", value: expected.boom },
+        { of: "stick", value: expected.stick },
+        { of: "bucket", value: expected.bucket },
+      ] as const;
+      const body = placeExcavator({ id: name, at: ORIGIN, start: [6, 2, -40] });
+      for (const arrives of [4, 8]) for (const control of ["pitch", "orientation", "base", "unpaced"] as const) {
+        const group = AutoMovieMotionReach.bring({
+          id: "goes", from: STAGE_START, end: onPart(name, "teeth"), target, arrives,
+          hold: { turnX: lock, ...(control === "orientation" ? { turnY: lock, turnZ: lock } : {}) },
+          stance: control === "base" ? { ...UNSTATED, ...based(name, joints) } : UNSTATED,
+        });
+        const omit = (one: IAutoMovieStagingStatement): IAutoMovieStagingStatement => {
+          if (one.type === "group") return { ...one, statements: one.statements.map(omit) };
+          if (one.type !== "goal" || one.aim.type !== "frame") return one;
+          const { approach: _approach, ...rest } = one;
+          return rest;
+        };
+        const played = playActs({
+          seconds: arrives + 1, bodies: [body], statements: [control === "unpaced" ? omit(group) : group],
+        });
+        const at = played.second("goes/arrival");
+        const gap = (second: number) => distanceOf(played.frame(name, "teeth", second).position, target.by.position);
+        const missed = played.report.statements.flatMap(({ statement, answers }) =>
+          answers.flatMap(({ part, outcome }) => outcome.type === "met" ? [] : [[
+            statement.path.at(-1), part, outcome.type, "remains" in outcome ? outcome.remains.value : null,
+          ]]));
+        results.push({
+          swing, arrives, control, at, miss: gap(arrives), atClock: gap(at), end: gap(arrives + 1),
+          angles: joints.map(({ of, value }) => [of, played.value(name, of, arrives) - value] as const),
+          missed, rounds: played.report.rounds.map(({ work, rounds }) => [work, rounds]),
+        });
+      }
+    }
+    assert.ok(results.every(({ arrives, at, miss, atClock, angles }) =>
+      Math.abs(arrives - at) <= 0.001 && miss <= MET && atClock <= MET &&
+      angles.every(([, error]) => Math.abs(error) <= 0.6)), JSON.stringify(results));
+  });
+
   test("the teeth of an excavator come to a place with a pitch", (): void => {
     const [radius, height, pitch, swing] = [7, 1, -60, 25];
     const aside: number = (swing * Math.PI) / 180;
@@ -236,6 +318,84 @@ describe("One reach on bodies of every kind", (): void => {
     assertNear(distanceOf(played.frame("machine", "teeth", 4).position, place), 0, "target", MET);
     // Four hinges and four conditions leave one pose, so the closed form gives every value.
     for (const [joint, value] of Object.entries({ swing, ...excavatorPose(radius, height, pitch) })) assertNear(played.value("machine", joint, 4), value, joint, 0.6);
+  });
+
+  test("a nearby target preserves a replayed posture with and without a separate approach", (): void => {
+    const placed = averagePerson;
+    const target = before(placed.height);
+    const original = reaching({ placed, target });
+    const values = poseOf(original, "person", 1);
+    const initial = original.frame("person", null, 1);
+    const readings = (["same", "beside", "unpaced"] as const).map((mode) => {
+      const beside = { ...target, x: target.x - (mode === "same" ? 0 : 0.01) };
+      const motion = AutoMovieMotionReach.bring({
+        id: "goes", from: STAGE_START, end: onPart("person", "rightPalm"), target: worldAt(beside), arrives: 1,
+        stance: { ...UNSTATED, ...stays("person", SOLES), ...based("person", values) },
+      });
+      const without = (one: IAutoMovieStagingStatement): IAutoMovieStagingStatement => {
+        if (one.type === "group") return { ...one, statements: one.statements.map(without) };
+        if (one.type !== "goal" || one.aim.type !== "frame") return one;
+        const { approach: _approach, ...rest } = one;
+        return rest;
+      };
+      const run = playActs({
+        seconds: 1.2, bodies: [ground, placed.body], declarations: [placed.declaration],
+        statements: [mode === "unpaced" ? without(motion) : motion], report: ["corrections"],
+      });
+      const changes = values.map(({ of, axis, value }) => {
+        assert.ok(typeof value === "number");
+        return { of, axis, change: Math.abs(run.value("person", of, 1, axis ?? null) - value) };
+      }).sort((a, b) => b.change - a.change);
+      const turns = run.report.corrections?.filter(({ coordinate }) =>
+        coordinate?.of === changes[0]!.of && coordinate?.axis === changes[0]!.axis);
+      return {
+        mode, arrival: run.second("goes/arrival"), largest: changes.slice(0, 3),
+        root: distanceOf(initial.position, run.frame("person", null, 1).position),
+        palm: distanceOf(beside, run.frame("person", "rightPalm", 1).position),
+        turns: turns?.map((one) => [one.interval, one.most.value, one.worst,
+          one.for.map((reason) => reason.type === "statement" ? reason.statement.path.join("/") : reason.field)]),
+        rounds: run.report.rounds.map(({ work, rounds }) => [work, rounds]),
+      };
+    });
+    assert.ok(readings.every(({ palm, largest }) =>
+      palm <= MET && largest[0]!.change <= 5), JSON.stringify(readings));
+  });
+
+  test("the original body frame and joints admit the same nearby reach", (): void => {
+    const placed: IPlacedModel = averagePerson;
+    const target: IAutoMovieVector3 = before(placed.height);
+    const source: IPlayedActs = reaching({ placed, target });
+    const joints = based("person", poseOf(source, "person", 1));
+    const root: IAutoMovieFrameOffset = { type: "offset", from: { type: "world" }, by: source.frame("person", null, 1) };
+    const results = (["position", "pose", "nearby"] as const).map((setting) => {
+      const aim: IAutoMovieVector3 = { ...target, x: target.x - (setting === "nearby" ? 0.01 : 0) };
+      const run: IPlayedActs = reaching({
+        placed, target: aim,
+        stance: {
+          ...joints,
+          root: {
+            frame: onPart("person"), in: root, place: ORIGIN, spread: { distance: 0.001, angle: 0.5 },
+            ...(setting === "position" ? {} : { leans: 0, facing: 0, tips: 0 }),
+          },
+        },
+      });
+      const changes = poseOf(source, "person", 1).map(({ of, axis, value }) => {
+        assert.ok(typeof value === "number");
+        return { of, axis, change: Math.abs(run.value("person", of, 1, axis ?? null) - value) };
+      }).sort((a, b) => b.change - a.change);
+      const slips = SOLES.map((part) => distanceOf(run.frame("person", part, 1).position, run.frame("person", part, 0).position));
+      const missed = run.report.statements.flatMap(({ statement, answers }) => answers.flatMap(({ part, outcome }) =>
+        outcome.type === "met" ? [] : [[statement.path.at(-1), part, outcome.type, "remains" in outcome ? outcome.remains.value : null]]));
+      return {
+        setting, slips, largest: changes.slice(0, 3),
+        gap: distanceOf(run.frame("person", null, 1).position, root.by.position),
+        palm: distanceOf(run.frame("person", "rightPalm", 1).position, aim),
+        missed: missed.slice(0, 8), rounds: run.report.rounds.map(({ work, rounds }) => [work, rounds]),
+      };
+    });
+    assert.ok(results.every(({ palm, gap, slips, largest }) =>
+      palm <= MET && gap <= MET && slips.every((slip) => slip <= MET) && largest[0]!.change <= 5),
+    JSON.stringify(results));
   });
 
   test("a solved pose is kept when the target moves", (): void => {
@@ -281,6 +441,46 @@ describe("One reach on bodies of every kind", (): void => {
     const missed = answers.find(({ outcome }) => outcome.type === "nearest" || outcome.type === "impossible")?.outcome;
     assert.ok(missed?.type === "nearest" || missed?.type === "impossible", JSON.stringify(answers));
     assertNear(Math.abs(missed.remains.value), played.frame("person", null, 1).position.z - away, "metres that are told", 0.02);
+  });
+
+  test("equivalent foothold frames keep the same reach through the arrival", (): void => {
+    const placed = averagePerson;
+    const target = before(placed.height);
+    const supports = SOLES.map((end) => {
+      const rest = averageRest.frame("person", end, 0);
+      const faced = AutoMovieGeometryRigidTransform.prepareCompose(rest)({
+        position: ORIGIN, rotation: { x: 0, y: 0, z: 1, w: 0 },
+      });
+      const exact: IAutoMovieFrameOffset = { type: "offset", from: { type: "world" }, by: faced };
+      return { end, exact, level: worldAt({ ...rest.position, y: 0 }) };
+    });
+    const kept = reaching({ placed, target });
+    const results = (["exact", "level", "longer"] as const).map((mode) => {
+      const stated = reaching({
+        placed, target,
+        stance: {
+          bearings: supports.map(({ end, exact, level }) => ({
+            type: "on", end: onPart("person", end), on: mode === "exact" ? exact : level,
+            since: STAGE_START, until: mode === "longer" ? null : { type: "instant", id: "goes/end" },
+          })),
+        },
+      });
+      const samples = [0, 0.25, 0.5, 0.75, 1].map((second) => {
+        const gap = (name: string | null) => distanceOf(
+          kept.frame("person", name, second).position, stated.frame("person", name, second).position,
+        );
+        return { second, root: gap(null), palm: gap("rightPalm"), head: gap("head"), feet: SOLES.map(gap) };
+      });
+      const told = stated.report.statements.flatMap(({ assumed }) =>
+        assumed.flatMap((one) => one.type === "bearing" ? one.ends : []));
+      return { mode, samples, arrival: stated.second("goes/arrival"), told };
+    });
+    assert.ok(results.every(({ samples, told }) =>
+      told.length === 0 && samples.every(({ root, palm, head, feet }) =>
+        Math.max(root, palm, head, ...feet) <= MET)), JSON.stringify({
+      start: supports.map(({ end, exact }) => [end, exact.by]),
+      arrival: kept.second("goes/arrival"), results,
+    }));
   });
 
   test("footholds that are only kept are told, and move nothing else", (): void => {

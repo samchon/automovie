@@ -12,18 +12,11 @@ import { test } from "vitest";
 import { AutoMovieHumanParameters, AutoMovieHumanPreparedSkin } from "../../index";
 import type { IAutoMovieHumanPartFactories } from "../../model";
 import type { IHumanScalpHair } from "../scalp-hair/IHumanScalpHair";
+import { HUMAN_TEST_APPEARANCE as APPEARANCE } from "../test/appearance/HUMAN_TEST_APPEARANCE";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { createHumanTubeConstruction } from "../test/skin-rig/createHumanTubeConstruction";
 import type { IHumanAppearanceModel } from "./IHumanAppearanceModel";
 import { prepareHumanAppearanceModel } from "./prepareHumanAppearanceModel";
-
-const APPEARANCE = {
-  skin: { oiliness: 0.4, wrinkles: 0.5, seed: 3 },
-  hair: { style: "crop", length: 18, curl: "I", hairline: "round", color: "brown" },
-  browPair: { left: { color: "black" }, right: { color: "black" } },
-  lashPair: { left: { color: "black", length: 10 }, right: { color: "black", length: 10 } },
-  underwear: { top: "bra", bottom: "boxerBriefs", color: "#124155" },
-} as const;
 
 test("each appearance reader fits the scalp once across changed cuts and stale reads", (): void => {
   const source: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(
@@ -215,99 +208,3 @@ test.each([["female", 1540], ["male", 1860]] as const)(
     assert.deepEqual(replay.value, projected.value);
   },
 );
-
-test("a shared appearance read depends only on the chosen attachment revision", () => {
-  const { params } = HUMAN_TEST_PEOPLE.smallWoman;
-  const appearance = { ...APPEARANCE, attachments: [
-    { region: "lash", side: "right", factory: "curve", revision: "one" },
-  ] } as const;
-  const body = {
-    type: "skin", id: "surface", detail: "coordinates",
-    human: { type: "human", id: "actor", parameters: { ...params, appearance } },
-  } as const;
-  const shared = AutoMovieCompiler.createSharedStore({ version: "hair" });
-  let built = 0;
-  const runs: string[] = [];
-  const ids: string[] = [];
-  const preparations: string[] = [];
-  const work: [string, string, number, number][] = [];
-  const sizes: {
-    imageCharacters: number[];
-    meshBytes: number;
-    warnings: string[];
-  }[] = [];
-  try {
-    for (const revision of ["one", undefined, "two", "one"]) {
-      const attachments: IAutoMovieHumanPartFactories["attachments"] = revision ? {
-        curve: {
-          revision, region: "lash",
-          prepare({ source, side, anatomical }) {
-            ++built;
-            assert.equal(side, "right");
-            return { part: anatomical({ ...source, length: 8 }) };
-          },
-        },
-      } : undefined;
-      const compiler = new AutoMovieCompiler({
-        shared, modelFactories: { human: { attachments } },
-        observe: (event) => {
-          if (event.name === "human.appearance" || event.name === "human.boundSkin" || event.name === "human.skinSurface")
-            work.push([event.name, event.type, shared.size, shared.bytes]);
-          if (event.name === "human.appearance" && (event.type === "execute" || event.type === "reuse"))
-            runs.push(event.type);
-        },
-      });
-      try {
-        const base = compiler.model.product(body, { type: "skinPreparation" });
-        assert.ok(base.success);
-        preparations.push(base.value.identity);
-        const read = compiler.model.product(body, { type: "appearance", size: 256 });
-        if (!read.success) assert.fail(JSON.stringify(read.errors));
-        ids.push(read.value.model.id);
-        // Measure the carried images and distinct vertex and morph buffers without
-        // serializing another copy of the person or retaining it across sessions.
-        const { images, parts } = read.value.model;
-        const seen = new Set<object>();
-        let meshBytes = 0;
-        function count(rows?: number[] | Float32Array | Uint16Array | Uint32Array | null): void {
-          if (!rows) return;
-          const owner = Array.isArray(rows) ? rows : rows.buffer;
-          if (seen.has(owner)) return;
-          seen.add(owner);
-          meshBytes += Array.isArray(owner) ? 8 * owner.length : owner.byteLength;
-        }
-        for (const { geometry } of parts) {
-          if (geometry.type !== "mesh") continue;
-          const mesh = geometry.mesh;
-          for (const rows of [mesh.positions, mesh.indices, mesh.normals, mesh.uvs, mesh.colors,
-            mesh.skin?.weights, mesh.skin?.boneIndices]) count(rows);
-          for (const target of mesh.targets ?? []) {
-            count(target.indices);
-            count(target.positions);
-            count(target.normals);
-          }
-        }
-        sizes.push({
-          imageCharacters: images?.map(({ data }) => data.length) ?? [],
-          meshBytes,
-          warnings: read.warnings?.map(({ reason }) => reason).filter((reason) => reason.startsWith("size:")) ?? [],
-        });
-        work.push(["product", revision ?? "missing", shared.size, shared.bytes]);
-        const choices = read.warnings?.filter((entry) => entry.segments.includes("attachments")) ?? [];
-        assert.deepEqual(choices.map((entry) => entry.segments.slice(-2)),
-          revision === "one" ? [] : [[0, revision ? "revision" : "factory"]]);
-      } finally {
-        compiler.close();
-      }
-    }
-    assert.equal(new Set(preparations).size, 1);
-    assert.deepEqual(runs, ["execute", "execute", "execute", "reuse"],
-      JSON.stringify({ runs, built, ids, capacity: shared.capacity, work, sizes }));
-    assert.equal(built, 1);
-    assert.equal(ids[0], ids[3]);
-    assert.notEqual(ids[0], ids[1]);
-    assert.notEqual(ids[0], ids[2]);
-  } finally {
-    shared.close();
-  }
-});

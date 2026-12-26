@@ -137,6 +137,51 @@ const LEANING: readonly Contact[] = [
 ];
 
 describe("prepareSupportRegion", () => {
+
+  test("support outlines match full edges and corners without revisiting each contact per edge", (): void => {
+    const line: Contact[] = [-1, 1].map((x) => bare(V.create(x, 0, 0), UP, 0.5, Infinity));
+    const half: Contact[] = [
+      ...patch([-0.1, 0.2], 0, [-0.1, 0.1], 0),
+      bare(V.create(-1, 2, 0), V.create(1, 0, 0), 0),
+      bare(V.create(1, 1, 0), V.create(-1, 0, 0), 0),
+    ];
+    const open: Contact[] = [-1, 1].flatMap((sign) =>
+      [0.9, 1.1].flatMap((y) => [-0.1, 0.1].map((z) =>
+        bare(V.create(-sign * 0.5, y, z), V.create(sign, 0, 0), 0.8))));
+    const pair: Contact[] = [bare(REST, UP, 0.5), bare(V.create(0.3, 0, 0), UP, 0.5, WEIGHT / 4)];
+    const shapes: readonly (readonly Contact[])[] = [[], pair.slice(0, 1), pair, line, half, open, FEET, LEANING];
+    for (const [length, mass, time] of [[1, 1, 1], [8, 4, 2], [0.25, 2, 4]] as const) {
+      const scale: number = mass * length / (time * time);
+      const turn = ({ x, y, z }: Vector): Vector => length === 1 ? { x, y, z } : { x: z, y, z: -x };
+      for (const shape of shapes) {
+        let reads: number = 0;
+        const contacts: Contact[] = shape.map(({ point, normal, friction, pull }) => {
+          const axis: Vector = turn(normal);
+          return bare(V.scale(turn(point), length), { ...axis, get x() { ++reads; return axis.x; } },
+            friction, pull * scale);
+        });
+        const props: Balance.ISupportRegionProps = { contacts, tolerance: TOLERANCE * length };
+        const region = Balance.prepareSupportRegion(props);
+        const outline = Balance.prepareSupportOutline(props);
+        for (const [x, torque] of [[0, 0], [1, 1], [100, 0], [0, 0]] as const) {
+          const force: Vector = V.scale(turn(demanded(V.create(x, 0, 0))), scale);
+          const twist: number = torque * scale * length;
+          reads = 0;
+          const full = region(force, twist);
+          const visits: number = reads;
+          reads = 0;
+          const partial = outline(force, twist);
+          assert.equal(visits - reads, full.success ? full.edges.length * contacts.length : 0);
+          assert.deepEqual(partial, full.success ? {
+            success: true,
+            edges: full.edges.map(({ normal, offset }) => ({ normal, offset })),
+            corners: full.corners.map(({ point }) => ({ point })),
+          } : full);
+        }
+      }
+    }
+  });
+
   test("feet on a floor give the hull of their points", () => {
     const points: Vector[] = FEET.map(({ point }) => point);
     const hull: readonly Vector[] = Math3.prepareConvexHull2D()(points);

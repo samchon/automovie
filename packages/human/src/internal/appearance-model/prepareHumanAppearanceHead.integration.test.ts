@@ -81,7 +81,7 @@ const DRESS_TEST_IMAGE_EDGE: number = 256;
 
 useHumanTestSharedStore();
 
-/** The delivered master of one generated person, before and after its archive. */
+/** The delivered master, its archive and its live attachments through public dressing. */
 describe.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman], ["averageMan", HUMAN_TEST_PEOPLE.averageMan]] as const)("%s", (name, person) => {
   let skin: IAutoMovieHumanPreparedSkin;
   let decoded: IAutoMovieHumanPreparedSkin;

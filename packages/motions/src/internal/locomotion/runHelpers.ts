@@ -11,6 +11,7 @@ import { facing } from "../statement/facing";
 import { held } from "../statement/held";
 import { onPart } from "../statement/onPart";
 import { shifted } from "../statement/shifted";
+import { sum } from "../statement/sum";
 import { FOOT_PARTS } from "../whole-body/FOOT_PARTS";
 import { HANGING } from "../whole-body/HANGING";
 import { SIDES } from "../whole-body/SIDES";
@@ -62,8 +63,8 @@ export namespace runHelpers {
       return { frame: onPart(person), in: wayFrom(held(onPart(person), stood), { x, z }), place: { x: 0, y: limbs.leg(y), z: 0 }, facing: turn, spread: spreads.going };
     };
     /** Keep the starting upright through a flight while the hips turn and travel freely. */
-    const hipsTurn = (index: number, left: number): IAutoMovieMotionPlacing => ({
-      frame: onPart(person), in: held(onPart(person), stood), facing: placeOf(index).turn + left, leans: 0, tips: 0, spread: spreads.going,
+    const hipsTurn = (index: number, sign: number, pelvis: number): IAutoMovieMotionPlacing => ({
+      frame: onPart(person), in: held(onPart(person), stood), facing: sum(placeOf(index).turn, { value: sign, factor: pelvis }), leans: 0, tips: 0, spread: spreads.going,
     });
     const startRoot: IAutoMovieFrameReference = held(onPart(person), stood);
     const firstStep = placeOf(1);
@@ -86,8 +87,8 @@ export namespace runHelpers {
       facing: 0, spread: spreads.going,
     };
     /** The chest over a foot, turned to the left. */
-    const chest = (index: number, left: number, active: boolean): readonly IAutoMovieMotionPlacing[] =>
-      (!active ? [] : [{ frame: onPart(person, "chest"), in: held(onPart(person, "chest"), stood), facing: placeOf(index).turn + left, spread: spreads.chest }]);
+    const chest = (index: number, sign: number, left: number, active: boolean): readonly IAutoMovieMotionPlacing[] =>
+      (!active ? [] : [{ frame: onPart(person, "chest"), in: held(onPart(person, "chest"), stood), facing: sum(placeOf(index).turn, { value: sign, factor: left }), spread: spreads.chest }]);
     /** The arm of the foot that pushes swings ahead, and the other one back, as joint values. */
     const armsAt = (step: number): readonly IAutoMovieMotionBend[] => {
       const arms: readonly AutoMovieBodySide[] = steps[step - 1]!.swings ?? swings;
@@ -105,13 +106,13 @@ export namespace runHelpers {
       return { frame: facing(sole), in: facing(held(sole, stood)), place: { y: limbs.leg(lifts) }, leans: 0, spread: spreads.swinging };
     };
     /** Height alone leaves the foot free to travel and turn over the pads. */
-    const raised = (part: string, height: number): IAutoMovieMotionPlacing => {
+    const raised = (part: string, height: sized.IShare): IAutoMovieMotionPlacing => {
       const frame = onPart(person, part);
       return { frame, in: facing(held(frame, stood)), place: { y: limbs.leg(height) }, spread: spreads.sole };
     };
     /** On the forefoot the heel stays halfway up while the pads bear. */
     const bearing = (index: number): readonly IAutoMovieMotionPlacing[] =>
-      heels ? [] : [raised(`${footed(index)}Heel`, lifts / 2)];
+      heels ? [] : [raised(`${footed(index)}Heel`, sum({ value: lifts, factor: 0.5 }))];
     /** On landing, the trailing foot is still aloft between the two footfalls. */
     const trails = (index: number): IAutoMovieMotionPlacing => {
       const sole = onPart(person, `${footed(index - 1)}Sole`);
@@ -145,18 +146,18 @@ export namespace runHelpers {
           const armBendsAt = armsAt(index);
           // In a sprint each foot pivots about the pads. Lead both pads clear
           // between the two pivots without fixing the pitch of either foot.
-          const air: number = !heels && flies > 0 ? flies / 2 : 0;
+          const air = !heels && flies > 0 ? sum({ value: flies, factor: 0.5 }) : null;
           return [
-            beat(`leaves${index}`, index === 1 ? stands : stands / 2, {
-              root: hipsTurn(index - 1, sign * pelvis),
-              named: [...chest(index - 1, sign * shoulders, shoulders !== 0), lifted(index)],
+            beat(`leaves${index}`, index === 1 ? stands : sum({ value: stands, factor: 0.5 }), {
+              root: hipsTurn(index - 1, sign, pelvis),
+              named: [...chest(index - 1, sign, shoulders, shoulders !== 0), lifted(index)],
               ...(armBendsAt.length === 0 ? {} : { bends: armBendsAt }),
             }),
-            ...(air > 0 ? [beat(`air${index}`, air, {
+            ...(air !== null ? [beat(`air${index}`, air, {
               named: [index, index - 1].map((step) => raised(`${footed(step)}ToePads`, lifts)),
             })] : []),
-            beat(`land${index}`, flies - air, { root: hipsTurn(index, sign * pelvis), named: [trails(index), ...bearing(index)] }),
-            ...(index === each.length ? [] : [beat(`mid${index}`, steps[index]!.stands / 2, { root: hipsOver(index, -0.06), named: [passes(index), ...bearing(index)] })]),
+            beat(`land${index}`, air ?? flies, { root: hipsTurn(index, sign, pelvis), named: [trails(index), ...bearing(index)] }),
+            ...(index === each.length ? [] : [beat(`mid${index}`, sum({ value: steps[index]!.stands, factor: 0.5 }), { root: hipsOver(index, -0.06), named: [passes(index), ...bearing(index)] })]),
           ];
         }),
       ],
@@ -168,7 +169,7 @@ export namespace runHelpers {
       halt: {
         beats: [
           beat("slows", HALTS.slows, { root: hipsOver(steps.length, -0.06), named: [passes(steps.length)] }), beat("closes", HALTS.closes, { root: hipsOver(steps.length, -0.02) }),
-          beat("stands", HALTS.stands, { root: hipsOver(steps.length, 0), named: chest(steps.length, 0, anyChest), bends: SIDES.flatMap((side) => armBends({ body: person, side }, HANGING)) }),
+          beat("stands", HALTS.stands, { root: hipsOver(steps.length, 0), named: chest(steps.length, 1, 0, anyChest), bends: SIDES.flatMap((side) => armBends({ body: person, side }, HANGING)) }),
         ],
         contacts: [...on(steps.length, footed(steps.length), `land${steps.length}`, null, null), ...on(steps.length, footed(steps.length + 1), "closes", null, null)],
         balanced: [{ bodies: [bodyOf.id(person)], from: "stands", to: null }],

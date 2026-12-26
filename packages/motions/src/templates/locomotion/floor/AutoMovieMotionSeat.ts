@@ -5,6 +5,7 @@ import { bodyOf } from "../../../internal/statement/bodyOf";
 import { bounded } from "../../../internal/statement/bounded";
 import { held } from "../../../internal/statement/held";
 import { onPart } from "../../../internal/statement/onPart";
+import { sum } from "../../../internal/statement/sum";
 import { FEET } from "../../../internal/whole-body/FEET";
 import { spreadsOf } from "../../../internal/whole-body/spreadsOf";
 import { beat } from "../../../internal/whole-body/beat";
@@ -53,8 +54,8 @@ export namespace AutoMovieMotionSeat {
     return AutoMovieMotionPassage.course({
       ...start, balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: "lowers" }],
       beats: [
-        beat("lowers", 0.55 * seconds, { root: { frame: onPart(body), in: on, facing: 0, spread: spreads.hips }, named: [halfWay(body, on, start.from), chestAt(legs({ z: 0.13 }))], sets: "begin" }),
-        beat("sits", 0.45 * seconds, { root: over(body, on), named: [{ frame: onPart(body, "chest"), in: on, place: { x: 0, z: leg(leans) }, spread: spreads.chest }] }),
+        beat("lowers", sum({ value: seconds, factor: 0.55 }), { root: { frame: onPart(body), in: on, facing: 0, spread: spreads.hips }, named: [halfWay(body, on, start.from), chestAt(legs({ z: 0.13 }))], sets: "begin" }),
+        beat("sits", sum({ value: seconds, factor: 0.45 }), { root: over(body, on), named: [{ frame: onPart(body, "chest"), in: on, place: { x: 0, z: leg(leans) }, spread: spreads.chest }] }),
       ],
       contacts: [{ a: on, b: onPart(body, "seat"), hold: SEATED, from: "sits", to: null, sets: "lowers" }, ...feet(body, start.from)],
     });
@@ -74,9 +75,9 @@ export namespace AutoMovieMotionSeat {
     return AutoMovieMotionPassage.course({
       ...start, balanced: [{ bodies: [bodyOf.id(body)], from: "gathers", to: null }],
       beats: [
-        beat("gathers", 0.35 * seconds, { named: [{ frame: onPart(body, "chest"), in: on, place: { x: 0, z: leg(leans + 0.35) }, spread: spreads.chest }], sets: "begin" }),
-        beat("rises", 0.3 * seconds, { named: [trunk(0.1)] }),
-        beat("stands", 0.35 * seconds, { root: { frame: onPart(body), in: feetUnder, place: { x: 0, z: 0 }, facing: 0, spread: spreads.hips }, named: [trunk(0)], bends: bendsOf(body, limbsBent({ knee: 0 })) }),
+        beat("gathers", sum({ value: seconds, factor: 0.35 }), { named: [{ frame: onPart(body, "chest"), in: on, place: { x: 0, z: leg(sum(leans, 0.35)) }, spread: spreads.chest }], sets: "begin" }),
+        beat("rises", sum({ value: seconds, factor: 0.3 }), { named: [trunk(0.1)] }),
+        beat("stands", sum({ value: seconds, factor: 0.35 }), { root: { frame: onPart(body), in: feetUnder, place: { x: 0, z: 0 }, facing: 0, spread: spreads.hips }, named: [trunk(0)], bends: bendsOf(body, limbsBent({ knee: 0 })) }),
       ],
       contacts: [{ a: on, b: onPart(body, "seat"), hold: SEATED, from: "begin", to: "gathers", sets: null }, ...feet(body, from)],
     });

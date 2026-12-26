@@ -70,6 +70,26 @@ export function declareFish(
     }
     const ahead = { part: `segment-${i - 1}`, align: { y: "max" } } as const;
     connections.push({ parent: ahead, child: { part: `segment-${i}` } });
+    // The flat end faces separate on the outside of a turn. Draw the skin
+    // around the pivot, leaving mass and contact on the two original links.
+    // Limit the round section along local +Y to one link so that short
+    // links never push the skin past the snout or peduncle at rest.
+    const width = widths[i]!;
+    const skin = `flank-${i}`;
+    parts.push({
+      id: skin,
+      drawn: true,
+      color: colors.flanks,
+      shape: {
+        type: "ellipsoid",
+        radii: {
+          x: width,
+          y: { operator: "min", left: width, right: step },
+          z: depths[i]!,
+        },
+      },
+    });
+    connections.push({ parent: ahead, child: { part: skin } });
     joints.push({
       id: `segment${i}`,
       kind: "hinge",
@@ -82,6 +102,7 @@ export function declareFish(
       reverse: build.bend,
       carries: [
         `segment-${i}`,
+        ...(i + 1 < links ? [`flank-${i + 1}`] : []),
         ...(i === dorsal ? ["dorsal-fin"] : []),
         ...(i === links - 1 ? ["caudal-fin"] : []),
       ],

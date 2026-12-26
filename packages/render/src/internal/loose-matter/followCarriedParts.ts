@@ -19,19 +19,18 @@ import { moveCarriedPart } from "./moveCarriedPart";
  *
  * @param root Where the root link stands in the object of the model at rest.
  * @param own Takes what is made here and has to be released with the model.
+ * @param rest The same rest points in object coordinates that the loose surface uses.
+ * @param every Parts of this model, including the children that are separate parts.
  */
 export function followCarriedParts(
   loose: Exclude<IAutoMovieRigLoose, { readonly type: "joints" }>,
   { object, parts }: Pick<IAutoMovieRenderModelObject, "object" | "parts">,
   root: THREE.Matrix4,
   own: (resource: IOwnedResource) => void,
+  rest: Float32Array,
+  every: ReadonlySet<THREE.Object3D>,
 ): ICarriedParts {
   const turn: THREE.Quaternion = new THREE.Quaternion().setFromRotationMatrix(root);
-  const rest: Float32Array = new Float32Array(loose.rest.length);
-  const point: THREE.Vector3 = new THREE.Vector3();
-  for (let first: number = 0; first < rest.length; first += 3)
-    point.fromArray(loose.rest, first).applyMatrix4(root).toArray(rest, first);
-  const every: ReadonlySet<THREE.Object3D> = new Set(parts.values());
   const riders: readonly IRider[] = (loose.carries ?? []).flatMap(
     ({ part, points, bends }: IAutoMovieRigLooseMatter.ICarried): readonly IRider[] => {
       const node: THREE.Object3D | undefined = parts.get(part);

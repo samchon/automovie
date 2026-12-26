@@ -337,7 +337,18 @@ describe("Frames that meet and stay together", (): void => {
         }),
       ],
     });
-    assertNear(quad.frame("walker", null, 0.8).position.y, 0.44, "quadruped root pose", 0.015);
+    const arrival: number = quad.second("crouches/contact");
+    const heights = [0, 0.5, 0.6, 0.8, arrival, 1.5].map((second) => ({
+      second,
+      boom: quad.value("machine", "boom", second),
+      y: quad.frame("walker", null, second).position.y,
+      feet: hips.map((hip, i) => distanceOf(quad.frame("walker", `foot${i}`, second).position, { ...hip, y: 0 })),
+    }));
+    assertNear(quad.frame("walker", null, 0.8).position.y, 0.44, `quadruped root pose ${JSON.stringify({ arrival, heights })}`, 0.015);
+    assertNear(quad.frame("walker", null, arrival).position.y, 0.44, "root on arrival", 0.01);
+    assertNear(quad.frame("walker", null, 0.5).position.y, 0.44, "root at the preferred second", 0.01);
+    for (const { second, feet } of heights)
+      for (const gap of feet) assertNear(gap, 0, `bearing foot at ${second}`);
     assertNear(quad.value("machine", "boom", 0.6), 30, "machine joints pose", 1);
 
     // Unbalanced quadruped leaning far past its base reports a support finding when balanced is required.
@@ -350,6 +361,77 @@ describe("Frames that meet and stay together", (): void => {
       })],
     });
     assert.ok(unbalanced.errors.length > 0 || unbalanced.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "lost balance or unreachable bear must report a finding");
+  });
+
+  test.each(["root", "named", "both"])("an independent four-foot support reaches its %s target without a driven hinge", (kind): void => {
+    const ground = placeBox({ id: "base", half: { x: 4, y: 0.5, z: 4 }, mass: null, at: { x: 0, y: -0.5, z: 0 } });
+    const feet = walkerHips(4);
+    const [first, ...rest] = feet.map((hip, leg) => ({
+      a: { type: "offset" as const, from: onPart("base", "top"), by: { position: { x: hip.x, y: 0, z: hip.z }, rotation: STILL } },
+      b: onPart("carrier", `foot${leg}`),
+    }));
+    assert.ok(first);
+    const target = {
+      frame: onPart("carrier"), in: { type: "world" as const }, place: { x: 0, y: 0.44, z: 0 }, spread: { distance: 0.01, angle: 1 },
+    };
+    const played = playActs({
+      seconds: 1.5, bodies: [placeWalker({ id: "carrier", legs: 4, height: 0.52, speed: 0 }), ground],
+      statements: [
+        AutoMovieMotionContact.bear({
+          id: "rests", from: STAGE_START, lasts: { type: "instant", id: "lowers/contact" }, balanced: [],
+          ends: [first, ...rest], pose: UNSTATED,
+        }),
+        AutoMovieMotionContact.bear({
+          id: "lowers", from: STAGE_START, arrives: 0.5, lasts: null, balanced: [],
+          ends: [first, ...rest],
+          pose: { ...UNSTATED, root: kind === "named" ? null : { ...target, facing: 0 }, named: kind === "root" ? [] : [target] },
+        }),
+      ],
+    });
+    const arrival: number = played.second("lowers/contact");
+    const heights = [0, 0.5, arrival, 0.8, 1.5].map((second) => ({
+      second,
+      y: played.frame("carrier", null, second).position.y,
+      feet: feet.map((hip, i) => distanceOf(played.frame("carrier", `foot${i}`, second).position, { ...hip, y: 0 })),
+    }));
+    assertNear(played.frame("carrier", null, arrival).position.y, 0.44, JSON.stringify({ kind, arrival, heights }), 0.01);
+    assertNear(played.frame("carrier", null, 0.8).position.y, 0.44, JSON.stringify({ kind, arrival, heights }), 0.015);
+    for (const { second, feet: errors } of heights)
+      for (const error of errors) assertNear(error, 0, `bearing foot at ${second}`);
+  });
+
+  test.each([0, 0.1, 21])("a fixed ramp of a %s degree hinge change does not take extra time from a contact", (change): void => {
+    const machine = placeExcavator({ id: "crane", at: ORIGIN, start: [6, 2.5, -40] });
+    const before = machine.start?.values?.find(({ of }) => of === "boom")?.value;
+    assert.ok(typeof before === "number");
+    const { played, errors } = drawActs({
+      seconds: 1.5, bodies: [machine],
+      statements: [
+        AutoMovieMotionContact.bear({
+          id: "rests", from: STAGE_START, lasts: { type: "instant", id: "holds/contact" },
+          ends: [{ a: worldAt(ORIGIN), b: onPart("crane") }], balanced: [], pose: UNSTATED,
+        }),
+        AutoMovieMotionContact.bear({
+          id: "holds", from: STAGE_START, arrives: 0.5, lasts: null,
+          ends: [{ a: worldAt(ORIGIN), b: onPart("crane") }], balanced: [],
+          pose: {
+            ...UNSTATED,
+            joints: [{ body: "crane", ramp: 0.4, pace: { type: "keyed" }, keys: [{ before: 0, values: [{ of: "boom", value: before - change }] }] }],
+          },
+        }),
+      ],
+    });
+    const arrival: number = played.second("holds/contact");
+    const boom = [0, 0.2, 0.4, 0.5, arrival].map((second) => played.value("crane", "boom", second));
+    const limits = played.report.limits.filter(({ limit }) => limit.body === "crane" && limit.part.includes("boom"));
+    const evidence: string = JSON.stringify({ change, arrival, boom, limits, rounds: played.report.rounds });
+    assert.deepEqual(errors, [], evidence);
+    assertNear(boom[0]!, before, evidence, 0.5);
+    assertNear(boom[2]!, before - change, evidence, 0.5);
+    assertNear(boom[4]!, before - change, evidence, 0.5);
+    // Even at its greatest speed the hinge cannot cover more than 6.4 degrees in the fixed 0.4 s.
+    if (change > 16 * 0.4) assert.ok(limits.some(({ answer }) => answer.outcome.type !== "met"), evidence);
+    assertNear(arrival, 0.5, evidence);
   });
 
   test("handOver covers giver null, place null, finite lasts, zero overlap, until, and unreachable receiver finding", (): void => {

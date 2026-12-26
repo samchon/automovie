@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSquid } from "../../models/animals/aquatic/AutoMovieArchetypeSquid";
+import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
@@ -8,6 +9,7 @@ import { sum } from "../authored-measures/sum";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { declareRadialLimbs } from "../jointed-legs/declareRadialLimbs";
+import { ovalBody } from "../profile-loft/ovalBody";
 import { SQUID_BUILD } from "./SQUID_BUILD";
 import { SQUID_COLORS } from "./SQUID_COLORS";
 import { SQUID_UNITS } from "./SQUID_UNITS";
@@ -34,7 +36,7 @@ export function createSquidArchetype(
   params: AutoMovieArchetypeSquid.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { location, id, build, colors: own, ...fixed } = params;
+  const { location, id, build, colors: own, detail, ...fixed } = params;
   const made = { ...SQUID_BUILD, ...build };
   const colors = { ...SQUID_COLORS, ...own };
   const mantleLength = { dimension: "mantleLength" } as const;
@@ -79,7 +81,7 @@ export function createSquidArchetype(
     limits: {},
     color: colors.limbs,
   });
-  return {
+  const model: IAutoMovieModelDeclaration<Affordance, Dimension> = {
     type: "model",
     location,
     id: id ?? "squid",
@@ -101,11 +103,13 @@ export function createSquidArchetype(
     parts: [
       {
         id: "mantle",
+        roughness: 0.8,
         color: colors.body,
         shape: mantle(1),
       },
       ...SIDES.map(([side, x]) => ({
         id: `${side}Fin`,
+        roughness: 0.8,
         color: colors.body,
         shape: {
           type: "loft" as const,
@@ -133,22 +137,27 @@ export function createSquidArchetype(
       })),
       {
         id: "head",
+        roughness: 0.8,
         color: colors.body,
         shape: { type: "sphere", radius: share(made.headRadius) },
       },
       ...SIDES.map(([side]) => ({
         id: `${side}Eye`,
+        roughness: 0.8,
         color: colors.eyes,
         shape: { type: "sphere" as const, radius: share(made.eyeRadius) },
       })),
-      rodPart<Dimension>(
-        "funnel",
-        share(made.funnelRadius),
-        { y: share(made.funnelRoot[0]), z: share(made.funnelRoot[1]) },
-        { y: share(made.funnelMouth[0]), z: share(made.funnelMouth[1]) },
-        colors.body,
-        false,
-      ),
+      {
+        ...rodPart<Dimension>(
+          "funnel",
+          share(made.funnelRadius),
+          { y: share(made.funnelRoot[0]), z: share(made.funnelRoot[1]) },
+          { y: share(made.funnelMouth[0]), z: share(made.funnelMouth[1]) },
+          colors.body,
+          false,
+        ),
+        roughness: 0.8,
+      },
       ...arms.parts,
       ...tentacles.parts,
     ],
@@ -256,4 +265,10 @@ export function createSquidArchetype(
       acoustic: "soft",
     },
   };
+  if (detail !== "high") return model;
+  const radius = share(made.headRadius);
+  return AutoMovieArchetypeDetail.apply(model, {
+    detail,
+    drawings: [{ part: "head", form: ovalBody(radius, radius, radius) }],
+  });
 }

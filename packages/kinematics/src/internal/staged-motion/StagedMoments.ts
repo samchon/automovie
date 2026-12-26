@@ -1,11 +1,13 @@
 import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
+  AutoMovieResolvedNumbers,
   IAutoMovieInstantReference,
   IAutoMovieStagedMotion,
   IAutoMovieStagingAddress,
 } from "@automovie/interface";
 
 import { addressKey } from "../staging-reading/addressKey";
+import { readMoment } from "../staging-reading/readMoment";
 
 /** A moment that the motion states. */
 interface IStated {
@@ -67,7 +69,7 @@ export class StagedMoments {
     reference: IAutoMovieInstantReference,
     segments: Reading.ReadingPath,
   ): number {
-    const second: number | null = this.find(reference, segments);
+    const second: number | null = this.find(readMoment(reference), segments);
     if (second === null) return -1;
     const { start, end } = this.motion.interval;
     const near: number = Math.min(Math.max(second, start), end);
@@ -80,7 +82,7 @@ export class StagedMoments {
   }
 
   private find(
-    reference: IAutoMovieInstantReference,
+    reference: AutoMovieResolvedNumbers<IAutoMovieInstantReference>,
     segments: Reading.ReadingPath,
   ): number | null {
     if (reference.type === "between") {
@@ -89,6 +91,8 @@ export class StagedMoments {
         "from",
       ]);
       const to: number | null = this.find(reference.to, [...segments, "to"]);
+      if (reference.of !== undefined && !Reading.checkNumber(this.report, [...segments, "of"], reference.of, { above: 0 }))
+        return null;
       Reading.checkNumber(this.report, [...segments, "share"], reference.share, {
         least: 0,
         most: 1,

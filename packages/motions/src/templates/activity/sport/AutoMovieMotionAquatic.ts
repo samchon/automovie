@@ -12,6 +12,7 @@ import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { settled } from "../../../internal/statement/settled";
+import { sum } from "../../../internal/statement/sum";
 import type { IAutoMovieMotionCarrier } from "../../../primitives/act/IAutoMovieMotionCarrier";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
@@ -115,28 +116,38 @@ export namespace AutoMovieMotionAquatic {
   export function treadWater(props: ITreadWater): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, (
-      { body, period, limbs: [limb, ...others], cycles, ramp, stays },
+      { body, period, limbs, cycles, ramp, stays },
     ) => {
       const from = at("begin");
-      const limbs: readonly ITreadWater.ILimb[] = [limb, ...others];
+      const to = at("holds/end");
+      const means: readonly IAutoMovieStagingValue[] = limbs.flatMap(
+        ({ joints }: ITreadWater.ILimb) => joints.map(
+          ({ sign, curve, ...of }: ITreadWater.IJoint): IAutoMovieStagingValue =>
+            ({ ...of, value: sign === 1 ? curve.mean : sum({ value: curve.mean, factor: sign }) }),
+        ),
+      );
       return {
         moments: [after("end", at("way/holds/end"), 0)],
         way: [
-          AutoMovieMotionPosture.groove({ id: "holds", location, from, voices: [held(body, ramp, limb), ...others.map((
-            other: ITreadWater.ILimb,
-          ) => held(body, ramp, other))], period: { least: period, most: period }, count: cycles }),
+          // The passes set the clock. A single ramp can cross several of them.
+          AutoMovieMotionPassage.repeat({
+            id: "holds", location, from, period: { least: period, most: period }, count: cycles,
+            parts: [{ id: "beat", phase: 0, positions: [], contacts: [], joints: [] }],
+          }),
+          {
+            type: "base", id: "means", body, ramp, pace: { type: "keyed" },
+            during: during(from, to),
+            keys: [{ at: from, values: means }, { at: to, values: means }],
+          },
           ...limbs.flatMap(({ id, phase, joints }: ITreadWater.ILimb) => joints.flatMap((
             { sign, curve: { sines }, ...of }: ITreadWater.IJoint,
             joint: number,
           ): readonly StatementDraft[] =>
             sines.length === 0 ? [] : [AutoMovieMotionPosture.layOver({
-              id: `${id}-${joint}`, location, from, lasts: at("holds/end"), ramp, on: [{ type: "coordinate", coordinate: { ...of, body }, factor: sign }],
-              law: { type: "wave", period, sines: sines.map((
-                sine: IAutoMovieStagingAdditionWave.ISine,
-                index: number,
-              ) => ({ ...sine, phase: sine.phase + (index + 1) * phase })) },
+              id: `${id}-${joint}`, location, from, lasts: to, ramp, on: [{ type: "coordinate", coordinate: { ...of, body }, factor: sign }],
+              law: { type: "wave", period, sines, phase },
             })])),
-          settled("stays", during(from, at("holds/end")), stays),
+          settled("stays", during(from, to), stays),
         ],
       };
     });
@@ -219,31 +230,6 @@ export namespace AutoMovieMotionAquatic {
 
     /** Sole outward. */
     readonly ankleAbduction: ICurve;
-  }
-
-  /** The means of the joints of one limb, which its sines go about. */
-  function held(
-    body: string,
-    ramp: number,
-    { joints: [joint, ...others] }: ITreadWater.ILimb,
-  ): AutoMovieMotionPosture.IGroove.IVoice {
-    const mean = (
-      { sign, curve, ...of }: ITreadWater.IJoint,
-    ): IAutoMovieStagingValue => ({
-      ...of,
-      value: sign * curve.mean,
-    });
-    const values = [mean(joint), ...others.map(mean)] as const;
-    return {
-      phase: 0,
-      body,
-      ramp,
-      pace: { type: "keyed" },
-      keys: [
-        { share: 0, values },
-        { share: 1, values },
-      ],
-    };
   }
 
   /**

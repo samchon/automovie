@@ -1,6 +1,7 @@
 import type { IAutoMovieGarmentSolver } from "@automovie/interface";
 
 import type { IGarmentTouch } from "./IGarmentTouch";
+import { boxGarmentSheet } from "./boxGarmentSheet";
 import { prepareGarmentFollow } from "./prepareGarmentFollow";
 import { prepareGarmentSettle } from "./prepareGarmentSettle";
 import { prepareGarmentSheet } from "./prepareGarmentSheet";
@@ -12,10 +13,12 @@ import { prepareGarmentTouch } from "./prepareGarmentTouch";
  * it lies clear of the skin and of the cloths beneath it.
  */
 export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] = (skin) => {
-  const followed: ReturnType<typeof prepareGarmentFollow> = prepareGarmentFollow(skin);
+  const sheet = prepareGarmentSheet(skin.indices, skin.positions.length / 3);
+  const root = boxGarmentSheet(sheet, skin.positions);
+  const followed: ReturnType<typeof prepareGarmentFollow> = prepareGarmentFollow(skin, sheet, root);
   if (!followed.success) return followed;
   const follow = followed.value;
-  const bearer: IGarmentTouch = touchOf(skin);
+  const bearer: IGarmentTouch = prepareGarmentTouch(sheet, skin.positions, skin.thickness, root);
   let posed: ArrayLike<number> = skin.positions;
   return { success: true, value: { pose, bind } };
 
@@ -47,10 +50,10 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
     });
     return {
       success: true,
-      value: (under) => {
+      value: (under, unturned) => {
         for (const [i, touch] of beneath.entries()) touch.pose(under[i]!);
         const places: Float64Array = new Float64Array(chart.length);
-        carry(posed, places);
+        carry(posed, places, unturned);
         settle(places);
         return places;
       },

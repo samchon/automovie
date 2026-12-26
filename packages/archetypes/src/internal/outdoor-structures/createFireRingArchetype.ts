@@ -18,7 +18,7 @@ export function createFireRingArchetype(
   AutoMovieArchetypeFireRing.Affordance,
   Dimension
 > {
-  const { kind, id, location, source, plates, colors, ...fixed } = params;
+  const { kind, id, location, source, plates, colors, detail, ...fixed } = params;
   const draw: IAutoMovieModelDraw<Dimension> = {
     family: "fireRing",
     units: FIRE_RING_UNITS,
@@ -51,7 +51,7 @@ export function createFireRingArchetype(
   return declareFireRing(draw, location, id, plates, {
     ...FIRE_RING_COLORS,
     ...colors,
-  });
+  }, detail);
 }
 
 type Dimension = AutoMovieArchetypeFireRing.Dimension;

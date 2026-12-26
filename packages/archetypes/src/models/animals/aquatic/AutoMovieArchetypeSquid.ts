@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 import { SQUID_BUILD } from "../../../internal/squid-geometry/SQUID_BUILD";
 import { SQUID_COLORS } from "../../../internal/squid-geometry/SQUID_COLORS";
@@ -75,7 +76,7 @@ export namespace AutoMovieArchetypeSquid {
     | "mass";
 
   /** Source location, optional scene ID and the measurements. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

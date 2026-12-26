@@ -13,9 +13,11 @@ import type { IHumanFace } from "./IHumanFace";
 import type { IHumanHead } from "./IHumanHead";
 import type { IHumanLidOpening } from "./IHumanLidOpening";
 import type { IHumanMouth } from "./IHumanMouth";
-import { closeHumanLips } from "./closeHumanLips";
 import { layHumanHead } from "./layHumanHead";
 import { openHumanLids } from "./openHumanLids";
+import type { prepareHumanFeatures } from "./prepareHumanFeatures";
+import { prepareHumanHeadForm } from "./prepareHumanHeadForm";
+import { prepareHumanLipProfile } from "./prepareHumanLipProfile";
 
 /**
  * Lay the head of one person with the openings of its eyes and its mouth, and
@@ -28,15 +30,23 @@ import { openHumanLids } from "./openHumanLids";
 export function layHumanFace(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, measures: IAutoMovieHumanBodyMeasures, identity: IAutoMovieHumanHeadIdentity,
   notes: IAutoMovieConstructionDiagnostic[], headForm?: IHumanLimbForm,
+  features?: ReturnType<typeof prepareHumanFeatures>,
 ): Omit<IHumanFace, "sketches"> & { readonly head: IHumanHead; readonly lids: readonly [left: IHumanLidOpening, right?: IHumanLidOpening] } {
-  const head: IHumanHead = layHumanHead(joints, measures, identity, notes, headForm);
-  const left: IHumanLidOpening = openHumanLids(joints.leftEye!, identity);
-  const { eyePair } = identity.face;
+  const head: IHumanHead = layHumanHead(joints, measures, identity, notes, prepareHumanHeadForm(features, headForm));
+  const opening = (eye: AutoMovieVector3Tuple, side: "left" | "right"): IHumanLidOpening => {
+    const anatomical = (): IHumanLidOpening => openHumanLids(eye, identity, side);
+    return features?.draw("lids", side, eye, anatomical, (part: IHumanLidOpening): boolean =>
+      part.eye.every((value: number, i: number): boolean => value === eye[i]) && part.radius > 0 && part.axial > 0 &&
+      part.half[0] > 0 && part.half[1] > 0 && part.lap > 0 && part.lap < 1) ?? anatomical();
+  };
+  const left: IHumanLidOpening = opening(joints.leftEye!, "left");
+  const { eyePair, eyeGlobe } = identity.face;
   const other: AutoMovieVector3Tuple = reflectHumanPoint(joints.rightEye!);
-  const right: IHumanLidOpening | null = matchHumanSides([joints.leftEye!, eyePair.left], [other, eyePair.right])
-    ? null : openHumanLids(other, identity, "right");
+  const right: IHumanLidOpening | null = !features?.has("lids") &&
+    matchHumanSides([joints.leftEye!, eyePair.left, eyeGlobe?.left], [other, eyePair.right, eyeGlobe?.right])
+    ? null : opening(other, "right");
   const corner = ({ eye, margin }: IHumanLidOpening, share: 0 | 1): AutoMovieVector3Tuple => V.add(eye, margin(share, "upper"));
-  const mouth: IHumanMouth = closeHumanLips(head, identity);
+  const mouth: IHumanMouth = prepareHumanLipProfile(head, identity, features);
   const contact = (side: number): AutoMovieVector3Tuple => [
     side * mouth.half,
     ...mouth.contact(side),

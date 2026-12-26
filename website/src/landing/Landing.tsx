@@ -1,4 +1,7 @@
+import type { IAutoMovieHumanParameters } from "@automovie/interface";
 import Link from "next/link";
+import { execFileSync } from "node:child_process";
+import path from "node:path";
 import { Fragment, type ReactElement } from "react";
 
 import { CopyCommand } from "../components/landing/CopyCommand";
@@ -8,6 +11,11 @@ import { ScriptPage } from "../components/landing/ScriptPage";
 import type { ILandingFilm } from "./ILandingFilm";
 import { LANDING_FILM } from "./LANDING_FILM";
 
+interface IPerformer {
+  name: string;
+  parameters: IAutoMovieHumanParameters;
+}
+
 /**
  * The landing page. It follows one scene from the decisions it rests on to the
  * hint it delivers: the screenplay, the chain of documents and code, the scene
@@ -16,6 +24,23 @@ import { LANDING_FILM } from "./LANDING_FILM";
  * @returns The page.
  */
 export function Landing(): ReactElement {
+  // Read the two examples at export time. Only their names and heights reach the page.
+  const [ren, tomas]: [IPerformer, IPerformer] = JSON.parse(
+    execFileSync(
+      process.execPath,
+      [
+        "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON",
+        "scripts/cast.ts",
+        "ren",
+        "tomas",
+      ],
+      { cwd: path.resolve(process.cwd(), "../packages/human"), encoding: "utf8" },
+    ),
+  );
+  const renHeight: number | undefined = ren.parameters.body.anatomy.stature;
+  const tomasHeight: number | undefined = tomas.parameters.body.anatomy.stature;
+  if (renHeight === undefined || tomasHeight === undefined)
+    throw new Error("Both performers in the reach example need a stated height.");
   return (
     <div className="am-landing">
       {/* Hero */}
@@ -248,9 +273,11 @@ export function Landing(): ReactElement {
         </h2>
         <div className="am-motion-copy">
           <p>
-            A taller opponent changes the distance to the target. Keep the
-            beat, change the body measurements and compile the scene again.
-            Inspect the reported contact errors alongside the picture.
+            In the example cast, {ren.name} stands {renHeight}&nbsp;mm tall
+            and {tomas.name} stands {tomasHeight}&nbsp;mm tall. Give{" "}
+            {tomas.name} the same jab on the same beat and compile the
+            exchange again. Does the glove still reach the guard? Compare
+            the picture with the reported contact errors.
           </p>
           <p>
             Use polygon figures to judge timing and silhouettes. For a

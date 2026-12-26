@@ -14,6 +14,7 @@ import { shifted } from "../../internal/statement/shifted";
 import { HORSE_INPUTS } from "../../internal/test/staging/HORSE_INPUTS";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
+import { drawActs } from "../../internal/test/staging/drawActs";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
 import { placeBox } from "../../internal/test/staging/placeBox";
 import { placeModel } from "../../internal/test/staging/placeModel";
@@ -59,6 +60,59 @@ function findStatement(group: IAutoMovieStagingGroup, ...path: readonly string[]
   }
   return current;
 }
+
+test("seating and landing approach their contact patches from outside the outline", (): void => {
+  // Keep the two contacts emitted by the template. A single free pad can approach
+  // either destination without any constraint from a second hand, foot or joint.
+  const body = { id: "pad", names: { seat: "bottom", leftSole: "bottom", rightSole: "bottom" } } as const;
+  const check = (landing: boolean, scale: number, beside: boolean, limited: boolean) => {
+    const base = {
+      id: "traverse", body, from: STAGE_START, side: "left" as const, holds: [...HOLDS, ...HOLDS],
+      step: STEP, rests: RESTS, clears: 0.1, mount: "support", seatHold: seatHoldOf(body),
+    };
+    const seated = AutoMovieMotionMount.mount({
+      ...base, on: onPart("support", "top"), times: STEP_MOUNT_TIMES,
+    });
+    const left = AutoMovieMotionMount.dismount({
+      ...base, on: shifted(onPart("support", "top"), { y: scale }),
+      times: DISMOUNT_TIMES, footHold: footHoldOf(body), onto: ["support"],
+      landing: { ...LANDING, out: 0, otherAhead: 0 },
+    });
+    const contact = findStatement(landing ? left : seated, "way", "goes", "way", landing ? "touch4" : "touch8");
+    assert.equal(contact.type, "relation");
+    const from = { ...STAGE_START, offset: 1 };
+    const pad = placeBox({
+      id: "pad", half: { x: 0.06 * scale, y: 0.5 * scale, z: 0.1 * scale }, mass: 1,
+      at: { x: beside ? 0.4 * scale : 0, y: scale, z: 0 },
+    });
+    const size = (landing ? 1 : 0.12) * scale;
+    const support = placeBox({
+      id: "support", half: { x: size, y: scale, z: size }, mass: null, at: { x: 0, y: -scale, z: 0 },
+    });
+    const { played, errors } = drawActs({
+      seconds: 1.5, gravity: 0, bodies: scale === 1 ? [pad, support] : [support, pad],
+      statements: [{
+        ...contact,
+        during: { type: "interval", from, to: null },
+        ...(landing ? {} : { begin: { over: 0, approach: { from: STAGE_START } } }),
+        ...(limited ? {} : { hold: { ...contact.hold, x: ZERO, z: ZERO } }),
+      }],
+    });
+    const positions = [1, 1.25, 1.5].map((t) => played.frame("pad", "bottom", t, "left").position);
+    return { landing, scale, beside, limited, positions, errors: errors.map(({ reason }) => reason) };
+  };
+  const rows = [true, false].flatMap((landing) => [1, 2].flatMap((scale) => [true, false].flatMap((beside) =>
+    [true, false].map((limited) => check(landing, scale, beside, limited)))));
+  const detail: string = JSON.stringify(rows);
+  for (const { scale, limited, positions, errors } of rows) {
+    assert.deepEqual(errors, [], detail);
+    for (const { x, y, z } of positions) {
+      const width = limited ? 0.027 * scale : 0;
+      assert.ok(Math.abs(x) <= width + 0.001 && Math.abs(z) <= width + 0.001, detail);
+      assertNear(y, 0, detail);
+    }
+  }
+});
 
 describe("Mounting and dismounting astride", (): void => {
   test("rises over a step with open height and a straight standing knee", (): void => {

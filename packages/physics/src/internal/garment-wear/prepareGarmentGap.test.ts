@@ -45,6 +45,23 @@ function box(half: number): IAutoMovieGarmentSolver.ISurface {
 const near = (a: number, b: number): void => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
 const dip = (depth: number) => (x: number, y: number): number => AutoMovieGeometryMath.hypot(x, y) < 0.05 ? 0.02 - depth : 0.02;
 
+test("indexed shells touching at an edge or a corner keep the burial sign of each volume", (): void => {
+  const cube = box(1);
+  for (const dz of [2, 0]) {
+    const shift = (v: number, i: number): number => v + (i % 3 === 2 ? dz : 2);
+    const inner: IAutoMovieGarmentSolver.ISurface = {
+      positions: [...Array.from(cube.positions), ...Array.from(cube.positions, shift)],
+      indices: [...Array.from(cube.indices), ...Array.from(cube.indices, (i) => i + 8)],
+      incidence: "indices",
+    };
+    const measure = prepareGarmentGap({ inner, solid: true });
+    const patch = sheet(0.2, () => 0);
+    const moved = { ...patch, positions: Array.from(patch.positions, shift) };
+    for (const cloth of [patch, moved, patch]) near(measure(cloth).distance, -1);
+    assert.ok(measure({ ...patch, positions: moved.positions.map(shift) }).distance > 0);
+  }
+});
+
 test("the least surface gap follows both face thicknesses and their original ordinals", (): void => {
   const failures: number[][] = [];
   for (const step of [1 / 1024, 1 / 32])

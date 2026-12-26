@@ -78,6 +78,7 @@ const numbers = ({ x, y, z }: { readonly x: number; readonly y: number; readonly
 /** Seconds behind the instant that all statements of a fit name. */
 function offset(at: IAutoMovieInstantReference): number {
   if (at.type !== "instant") throw new Error("A fit names one instant alone.");
+  if (typeof at.offset === "object") throw new Error("A fit gives the seconds of each key.");
   return at.offset ?? 0;
 }
 

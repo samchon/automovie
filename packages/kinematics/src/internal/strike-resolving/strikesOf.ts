@@ -11,6 +11,8 @@ import type {
 import { AutoMoviePhysicsImpact } from "@automovie/physics";
 
 import { holdOf } from "../contact-resting/holdOf";
+import type { ITouch } from "../contact-resting/ITouch";
+import { isTouchPair } from "../contact-resting/isTouchPair";
 import { meetingsOf } from "../contact-resting/meetingsOf";
 import { findingsOf } from "../finding-placing/findingsOf";
 import { rigidFrame } from "../frame-moving/rigidFrame";
@@ -100,9 +102,17 @@ export function strikesOf(
     if (met === undefined) return [];
     const { law, isSecond } = met;
     if (law.type === "pass" || law.type === "clear") return [];
+    // A goal can still guide two joined links. Only making contact can strike them.
+    // At the first instant the touch and goal compete by rank. The release is free.
+    if (timed.touches?.some((touch: ITouch): boolean => {
+      if (touch.relation === -1 || !isTouchPair(touch, a, b)) return false;
+      const held: IAutoMovieMotionInterval = statementInterval(staging, seconds, touch.relation);
+      return held.start < second && second < held.end;
+    })) return [];
     return [
       {
         statement,
+        meeting: met.statement,
         second,
         kind: "goal",
         a,
@@ -182,11 +192,11 @@ export function strikesOf(
       return name !== "y" && (direction === undefined || direction.type === "held" || direction.type === "kept");
     });
     return [
-      ...(begin?.speed === undefined || !(begin.speed > 0) ? [] : [{
+      ...(begin?.speed === undefined || begin.speed <= 0 ? [] : [{
         ...base, ...answerOf(a, b, friction, 0), second: start, kind: "begin" as const, holds, parts: 0,
         stiff: coordinates.slice(own - (begin.stiff?.length ?? 0), own),
       }]),
-      ...(last?.speed === undefined || !(last.speed > 0) ? [] : [{
+      ...(last?.speed === undefined || last.speed <= 0 ? [] : [{
         ...base, ...answerOf(a, b, friction, 0), second: end, kind: "end" as const, holds: [], parts: last.speed,
         stiff: coordinates.slice(before, behind),
       }]),

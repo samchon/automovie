@@ -1,4 +1,5 @@
 import type {
+  AutoMovieResolvedNumbers,
   IAutoMovieInstantNamed,
   IAutoMovieStagingInterval,
 } from "@automovie/interface";
@@ -7,11 +8,12 @@ import type { IAutoMovieMotionBase } from "../../primitives/act/IAutoMovieMotion
 import type { StatementDraft } from "./StatementDraft";
 import { at } from "./at";
 import { stated } from "./stated";
+import { sum } from "./sum";
 
 /** The poses that are meant on the way to a meeting and at it. */
 export function based(
   interval: IAutoMovieStagingInterval,
-  { id, offset = 0 }: IAutoMovieInstantNamed,
+  { id, offset = 0 }: AutoMovieResolvedNumbers<IAutoMovieInstantNamed>,
   joints: readonly IAutoMovieMotionBase[],
   tag: string,
 ): readonly StatementDraft[] {
@@ -23,7 +25,7 @@ export function based(
         id: `joint${index}${tag}`,
         during: interval,
         keys: keys.map(({ before, values }: IAutoMovieMotionBase.IKey) => ({
-          at: before === offset ? at(id) : at(id, offset - before),
+          at: before === offset ? at(id) : at(id, sum(offset, { value: before, factor: -1 })),
           values,
         })),
       }),

@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMotionSampling } from "@automovie/geometry";
-import { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
+import { AutoMoviePhysicsClearance, AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -9,6 +9,54 @@ import { samplePlaced } from "./samplePlaced";
 import { spansBelow } from "./spansBelow";
 
 describe("samplePlaced conservative advancement", (): void => {
+  test("a closing interval needs no subdivision when the two parallel faces certify its ends", (): void => {
+    const observe = (shape: "sphere" | "box", size: number, axis: number) => {
+      const { value: bodies } = AutoMoviePhysicsClearancePreparing.prepare({
+        links: ["one", "other"].map((id) => ({
+          parent: -1, line: null,
+          solids: [{
+            id, material: "stone",
+            ...(shape === "sphere" ? { kind: "sphere" as const, radius: size }
+              : { kind: "box" as const, halfExtents: { x: size, y: size, z: size } }),
+            transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          }],
+        })),
+      });
+      const speed = 10 * size;
+      const slack = size / 200;
+      const pair: IAskedPair = {
+        a: 0, b: 1,
+        law: { type: "solid", gap: -slack, slack, isFirstInside: false, away: false, statement: 0, yields: null },
+      };
+      const write = (second: number, out: Float64Array): void => {
+        out.fill(0);
+        out[6] = out[13] = 1;
+        out[axis] = -12 * size + second * speed;
+      };
+      const exact = AutoMoviePhysicsClearance.prepare({ bodies, pairs: [{ type: "apart", a: 0, b: 1, gap: -slack }] });
+      const places = new Float64Array(14);
+      const times: number[] = [];
+      const [result] = samplePlaced({
+        bodies, slots: [0, 1], missing: [null, null], knots: Float64Array.of(0, 1),
+        place: (second, out) => { times.push(second); write(second, out); },
+        maxSpeed: (unit) => unit === 0 ? speed : 0,
+      }, [pair], ({ law }) => law.gap, { start: 0, end: 1 }, 0.001);
+      const loose = result!.seconds.filter((second, i) => {
+        write(second, places);
+        const gap = exact(places).value[0]!.distance;
+        assert.ok(Math.abs(gap - speed * (1 - second)) <= slack);
+        return result!.distances[i]! + slack < gap;
+      });
+      assert.equal(result!.missing, null);
+      assert.deepEqual(spansBelow(result!, -2 * slack), []);
+      assert.equal(new Set(times).size, times.length);
+      return { shape, size, axis, reads: times.length, loose: loose.length, start: loose[0], end: loose.at(-1) };
+    };
+    const observations = [0.1, 1].flatMap((size, axis) => [observe("sphere", size, axis), observe("box", size, axis)]);
+    // At 0 and 0.5 each face is exactly the remaining travel from contact, with positive slack.
+    assert.ok(observations.every(({ reads }) => reads === 3), JSON.stringify(observations));
+  });
+
   test("retains required pictures after a flat contact exhausts the midpoint budget", (): void => {
     const frame: number = AutoMovieGeometryMotionSampling.FRAME_STEP;
     const { value: bodies } = AutoMoviePhysicsClearancePreparing.prepare({

@@ -11,6 +11,9 @@ export interface IFoundTouch extends Pick<ITouch, "second" | "a" | "b"> {
    */
   readonly moment: string | null;
 
+  /** End of the observed bracket for a touch accepted before the zero. A response can shift that zero. */
+  readonly through?: number;
+
   /** The second at which the pull between two that stuck together parts them, or `null` when none does. */
   readonly until: number | null;
 }

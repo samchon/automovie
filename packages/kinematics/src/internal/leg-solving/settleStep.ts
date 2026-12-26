@@ -183,9 +183,8 @@ export function settleStep(
     );
     const pairs: ReturnType<typeof listPairs> = listPairs(
       timed,
-      step,
       around.gaps ?? lists.gaps,
-      distances.measured,
+      distances,
       true,
     );
     return {

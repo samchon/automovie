@@ -23,6 +23,7 @@ import type {
 } from "@automovie/interface";
 
 import { garmentLeftAxis } from "../garment-wearer/garmentLeftAxis";
+import { garmentWearerRows } from "../garment-wearer/garmentWearerRows";
 import { prepareGarmentSection } from "../garment-wearer/prepareGarmentSection";
 import { bounds } from "./bounds";
 import { branchClearance } from "./branchClearance";
@@ -70,6 +71,27 @@ export function placeDressingLayers(
   const warnings: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
   const placed: IAutoMovieModelProducts.ILayer[] = [];
   const thicknesses: ReturnType<typeof AutoMovieGeometryGarment.measureThickness>[] = [];
+  const surfaces: IAutoMovieGarmentSolver.ISurface[] = [];
+  /** A drawing has copies along its seams. An obstacle has one row per
+   * sewn particle, in the same triangle order as the local thicknesses. */
+  function obstacle(i: number, outer: number): IAutoMovieGarmentSolver.IObstacle {
+    const thickness: ReturnType<typeof AutoMovieGeometryGarment.measureThickness> = thicknesses[i]!;
+    let surface: IAutoMovieGarmentSolver.ISurface | undefined = surfaces[i];
+    if (!surface) {
+      const lower: IAutoMovieModelProducts.ILayer = placed[i]!;
+      const { masses, particles, indices }: IAutoMovieGarmentTopology = lower.cut.topology!;
+      const drawn: ArrayLike<number> = lower.surface.mesh.positions;
+      const positions: Float64Array = new Float64Array(3 * masses.length);
+      for (const [row, particle] of particles.entries())
+        for (let axis = 0; axis < 3; ++axis)
+          positions[3 * particle + axis] = drawn[3 * row + axis]!;
+      surface = {
+        positions, indices: indices.map((row) => particles[row]!), thickness, incidence: "indices",
+      };
+      surfaces[i] = surface;
+    }
+    return { ...surface, clearance: AutoMovieGeometryMath.midpoint(thickness.base, outer) };
+  }
   const axis = garmentLeftAxis(wearer);
   if (!axis.success) return {
     success: false, value: [],
@@ -210,12 +232,7 @@ export function placeDressingLayers(
           ...(leaves > 0 && { deviation: leaves }),
         },
         left,
-        placed.map((other, i) => ({
-          positions: other.surface.mesh.positions,
-          indices: other.surface.mesh.indices!,
-          thickness: thicknesses[i]!,
-          clearance: AutoMovieGeometryMath.midpoint(thicknesses[i]!.base, thickness.base),
-        })),
+        placed.map((_, i) => obstacle(i, thickness.base)),
       );
       if (!solved.success)
         for (const { axis, reason } of solved.errors)
@@ -301,10 +318,7 @@ export function placeDressingLayers(
         const lower = thicknesses[i]!;
         if (separated(box, other.surface.bounds!, AutoMovieGeometryMath.midpoint(lower.maximum, thickness.maximum)))
           continue;
-        under.push({
-          positions: other.surface.mesh.positions, indices: other.surface.mesh.indices!,
-          thickness: lower, clearance: AutoMovieGeometryMath.midpoint(lower.base, thickness.base),
-        });
+        under.push(obstacle(i, thickness.base));
       }
       if (under.length || !separated(box, body, Math.max(layer.clearance, thickness.maximum / 2))) {
         if (!solver) {
@@ -361,12 +375,15 @@ export function placeDressingLayers(
 
 /** The part of the skin that bears cloth: the fewest of its vertices that keep its shape within the deviation. */
 function bear(
-  { positions, indices, joints, rings }: IAutoMovieModelProducts["wearer"],
+  wearer: IAutoMovieModelProducts["wearer"],
   deviation: number,
 ): Pick<IAutoMovieModelProducts["wearer"], "positions" | "indices" | "joints" | "rings"> {
+  const { positions, indices, joints, rings } = wearer;
+  // Resolve seams before reduction so the edge fans survive compaction.
+  const shared: Uint32Array | undefined = garmentWearerRows(wearer);
   const { vertices, indices: faces } = AutoMovieGeometryMeshReduction.reduce(
     positions,
-    indices,
+    shared ? Uint32Array.from(indices, (row) => shared[row]!) : indices,
     deviation,
   );
   return {

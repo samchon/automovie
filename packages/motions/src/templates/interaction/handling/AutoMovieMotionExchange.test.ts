@@ -9,6 +9,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { playActs } from "../../../internal/test/staging/playActs";
+import { readClosingGap } from "../../../internal/test/staging/readClosingGap";
 import { reacherTip } from "../../../internal/test/staging/reacherTip";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
@@ -175,6 +176,33 @@ describe("What passes between partners", (): void => {
     for (const [name, second] of [["clasps/contact", 0.8], ["clasps/closed", 0.95], ["clasps/shaken", 0.95], ["clasps/leaves", 1.25], ["clasps/end", 1.25]] as const) {
       assertNear(played.second(name), second, name);
     }
-    assertNear(distanceOf(played.frame("giver", "tip", 1.1, "left").position, played.frame("taker", "tip", 1.1, "left").position), 0, "clasped without shake or offers");
+    const gap = readClosingGap(played, "giver", ["far"], "taker");
+    const closed = gap(0.95, 1.25, 18);
+    const distances = [0.8, 0.95, 1.1, 1.25].flatMap((second) =>
+      (["left", "right"] as const).map((side) => ({
+        second, side, apart: distanceOf(played.frame("giver", "tip", second, side).position, played.frame("taker", "tip", second, side).position),
+      })),
+    );
+    assertNear(distanceOf(played.frame("giver", "tip", 1.1, "left").position, played.frame("taker", "tip", 1.1, "left").position), 0, `clasped without shake or offers ${JSON.stringify({ distances, closed })}`);
+    for (const { apart } of distances)
+      assertNear(apart, 0, JSON.stringify({ distances, closed }));
+  });
+
+  test("the same tips stay together through the dwell without closing members", (): void => {
+    const played = playActs({
+      seconds: 2.5, bodies: both,
+      statements: [AutoMovieMotionExchange.handshake({
+        id: "clasps", from: STAGE_START, arrives: 0.8, receives: UNSTATED, bearings: [], balanced: [], returns: [],
+        offers: null,
+        answer: {
+          type: "shakes", clasp: { a: giverTip, b: takerTip, hold: OPEN },
+          closes: [], loads: 0.15, shake: null, dwell: 0.3,
+        },
+      })],
+    });
+    for (const second of [0.8, 0.95, 1.1, 1.25])
+      for (const side of ["left", "right"] as const)
+        assertNear(distanceOf(played.frame("giver", "tip", second, side).position, played.frame("taker", "tip", second, side).position),
+          0, `without a closing member at ${second} ${side}`);
   });
 });

@@ -91,10 +91,8 @@ export function turnsOfFlight(
     "left",
   );
   if (!there.success) return there;
-  const lands: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
-    end,
-    "left",
-  );
+  const lands: IAutoMovieStagingResult<IAutoMovieResolvedPose> =
+    last.second === end ? there : read(end, "left");
   if (!lands.success) return lands;
   const missing: IAutoMovieStagingResult<IMissingTurns> = missingTurns(
     timed,
@@ -107,6 +105,9 @@ export function turnsOfFlight(
   );
   if (!missing.success) return missing;
   const { axis, count: own } = missing.value;
+  // At landing the shortest way to the goal is already the whole shortest way.
+  if (last.second === end)
+    return { success: true, value: own === 0 ? null : { axis, count: own } };
   const [first, middle, landed] = [from.value, there.value, lands.value].map(
     ({ bodies }): IAutoMovieQuaternion => bodies.find((one) => one.body === body)!.root.rotation,
   ) as [IAutoMovieQuaternion, IAutoMovieQuaternion, IAutoMovieQuaternion];

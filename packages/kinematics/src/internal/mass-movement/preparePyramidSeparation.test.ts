@@ -164,6 +164,57 @@ test("fixed contacts change frame independently of round load and witness search
   }
 });
 
+test.each([4, 8])("round support projects the same force at %i heights without a new search", (count): void => {
+  const gravity = { x: 0, y: -9.81, z: 0 };
+  const tolerance: number = 1e-3;
+  const force = { x: 0, y: 100, z: 0 };
+  const tilted = { ...force, x: 9 };
+  const cases = [
+    { force, twist: 0 },
+    { force: { ...force, x: -0 }, twist: 0 },
+    { force: tilted, twist: 0 },
+    { force: { ...tilted, y: 80 }, twist: 0 },
+    { force: { ...tilted, y: 80, z: 6 }, twist: 0 },
+    { force: { ...tilted, y: 80, z: 6 }, twist: 1 },
+    { force: { ...force, x: 90 }, twist: 0 },
+    { force, twist: 0 },
+  ];
+  const heights: readonly number[] = [1, 0.5, -0.2, 1, 0, -0.2, 0.5, 1];
+  const evidence: number[][] = [];
+  for (const incline of [0, 0.1]) {
+    let reads: number = 0;
+    const normal: Vector = V.normalize({ x: 0, y: 1, z: -incline });
+    const plate: Contact = {
+      ...square, normal,
+      corners: square.corners.map((point) => ({ ...point, y: incline * point.z })),
+    };
+    const counted: Vector = { ...normal, get x() { ++reads; return normal.x; } };
+    const project = prepareRoundSupport([{ ...plate, normal: counted }], tolerance, false);
+    const reader = prepareBearingReader([plate], gravity, tolerance);
+    for (const [index, load] of cases.entries()) {
+      const row: number[] = [];
+      const moment = V.scale(V.normalize(load.force), load.twist);
+      for (const height of heights.slice(0, count)) {
+        const before: number = reads;
+        const actual = project({ force: { ...load.force }, twist: load.twist, height });
+        row.push(reads - before);
+        const expected = measureSupportRegion({ ...load, height, contacts: [plate], near: 0 }, tolerance, false);
+        assert.deepEqual(actual, expected);
+        assert.equal(actual.bears, index !== cases.length - 2);
+        const about = { x: 2, y: height, z: -0.5 };
+        const props = { force: load.force, moment };
+        assert.deepEqual(
+          reader.read(props, about),
+          prepareBearingReader([plate], gravity, tolerance).read(props, about),
+        );
+      }
+      evidence.push(row);
+    }
+  }
+  assert.ok(evidence.every(([first, ...rest]) => first! > 0 && rest.every((one) => one === 0)),
+    JSON.stringify(evidence));
+});
+
 test("pyramid separation still measures the round cone and preserves the worst miss after warm loads", (): void => {
   const gravity: Vector = { x: 0, y: -9.81, z: 0 };
   const contacts: readonly Contact[] = [

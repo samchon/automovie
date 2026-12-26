@@ -4,8 +4,11 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeFlower } from "../../models/nature/AutoMovieArchetypeFlower";
 import { scaled } from "../authored-measures/scaled";
+import { roundSection } from "../container-geometry/roundSection";
 
 /**
  * An upright stem to a bloom of rays under a disc, tilted toward `+Z` with the
@@ -18,6 +21,7 @@ export function declareFlower(
   id: string | undefined,
   form: Readonly<AutoMovieArchetypeFlower.IForm>,
   colors: Readonly<Record<AutoMovieArchetypeFlower.Colored, string>>,
+  detail?: AutoMovieArchetypeDetail.TMode,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeFlower.Affordance, Dimension> {
   const {
     leaves,
@@ -43,7 +47,7 @@ export function declareFlower(
     left: height,
     right: { dimension: "rise" },
   };
-  return {
+  const model: IAutoMovieModelDeclaration<AutoMovieArchetypeFlower.Affordance, Dimension> = {
     type: "model",
     location,
     id: id ?? "flower",
@@ -53,6 +57,7 @@ export function declareFlower(
     parts: [
       {
         id: "stem",
+        roughness: 0.8,
         color: colors.stem,
         shape: {
           type: "cylinder",
@@ -62,11 +67,13 @@ export function declareFlower(
       },
       {
         id: "rays",
+        roughness: 0.8,
         color: colors.rays,
         shape: { type: "cylinder", radius, height: rayThickness },
       },
       {
         id: "disc",
+        roughness: 0.8,
         color: colors.disc,
         shape: {
           type: "cylinder",
@@ -76,6 +83,7 @@ export function declareFlower(
       },
       {
         id: "leaf",
+        roughness: 0.8,
         color: colors.leaf,
         shape: {
           type: "extrusion",
@@ -143,6 +151,20 @@ export function declareFlower(
       acoustic: "soft",
     },
   };
+  if (detail !== "high") return model;
+  // The flower disc rests flat on the rays and arches up to its centre.
+  const rise = discThickness / 2;
+  return AutoMovieArchetypeDetail.apply(model, {
+    detail,
+    drawings: [{
+      part: "disc",
+      form: Sketch.loft([
+        roundSection(-rise, centre),
+        roundSection(0, scaled(Math.SQRT1_2, centre)),
+        Sketch.section<Dimension>(rise, [{ point: [0, 0] }]),
+      ]),
+    }],
+  });
 }
 
 /** Total angle the stem bows along its height in either direction, degrees (estimated). */

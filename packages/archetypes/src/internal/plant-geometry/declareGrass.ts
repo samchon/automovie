@@ -5,6 +5,8 @@ import type {
   IAutoMovieModelJoint,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeGrass } from "../../models/nature/AutoMovieArchetypeGrass";
 import { scaled } from "../authored-measures/scaled";
 
@@ -19,6 +21,7 @@ export function declareGrass(
   id: string | undefined,
   form: Readonly<AutoMovieArchetypeGrass.IForm>,
   colors: Readonly<Record<AutoMovieArchetypeGrass.Colored, string>>,
+  detail?: AutoMovieArchetypeDetail.TMode,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeGrass.Affordance, Dimension> {
   const height: Expr = { dimension: "height" };
   const width: Expr = { dimension: "width" };
@@ -27,7 +30,7 @@ export function declareGrass(
   const crown: Expr = scaled(0.5 * form.crown, width);
   const half: Expr = scaled(0.5, bladeWidth);
   const mirrored: Expr = scaled(-0.5, bladeWidth);
-  return {
+  const model: IAutoMovieModelDeclaration<AutoMovieArchetypeGrass.Affordance, Dimension> = {
     type: "model",
     location,
     id: id ?? "grass",
@@ -36,6 +39,7 @@ export function declareGrass(
     parts: [
       {
         id: "blade",
+        roughness: 0.8,
         color: colors.blade,
         shape: {
           type: "extrusion",
@@ -50,6 +54,7 @@ export function declareGrass(
       {
         // A culm stands halfway out in the crown.
         id: "culm",
+        roughness: 0.8,
         color: colors.culm,
         shape: {
           type: "strut",
@@ -60,6 +65,7 @@ export function declareGrass(
       },
       {
         id: "raceme",
+        roughness: 0.8,
         color: colors.raceme,
         shape: {
           type: "strut",
@@ -99,6 +105,29 @@ export function declareGrass(
       acoustic: "soft",
     },
   };
+  if (detail !== "high") return model;
+  // Fold both halves of a blade into a shallow V and taper the fold to the tip.
+  const depth: number = form.bladeThickness / 2;
+  const section = (at: number, share: number): Sketch.ISection<Dimension> => {
+    const edge = scaled(share, half);
+    const other = scaled(share, mirrored);
+    const crease = share * depth;
+    return Sketch.section(scaled(at, blade), [
+      { point: [edge, 0], corner: true },
+      { point: [edge, crease], corner: true },
+      { point: [0, 0], corner: true },
+      { point: [other, crease], corner: true },
+      { point: [other, 0], corner: true },
+      { point: [0, -crease], corner: true },
+    ]);
+  };
+  return AutoMovieArchetypeDetail.apply(model, {
+    detail,
+    drawings: [{
+      part: "blade",
+      form: Sketch.loft([section(0, 1), section(0.5, 0.5), Sketch.section(blade, [{ point: [0, 0] }])]),
+    }],
+  });
 }
 
 /** The hinge at the foot of a blade or a culm, by which the wind leans it. */

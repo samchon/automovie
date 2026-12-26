@@ -12,11 +12,13 @@ import { overwriteCurve } from "../curve-writing/overwriteCurve";
 import { findingsOf } from "../finding-placing/findingsOf";
 import { tellAt } from "../finding-placing/tellAt";
 import type { IMovement } from "../leg-solving/IMovement";
+import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { playMovement } from "../leg-solving/playMovement";
 import type { IOutside } from "../outside-influence/IOutside";
 import { rootUnderMass } from "../root-carrying/rootUnderMass";
 import { overlapInTime } from "../schedule-setting/overlapInTime";
+import { applyJointImpacts } from "../strike-resolving/applyJointImpacts";
 import { meetOutside } from "../strike-resolving/meetOutside";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
 import type { IMassAsked } from "./IMassAsked";
@@ -67,7 +69,18 @@ export function moveMasses(
   ];
   // What the declared impacts give follows from the speeds of now, so each call finds it anew. What is
   // wrong with one is told also where no mass moves.
-  const outside: IOutside = meetOutside(timed, pieces, movement.outside, step);
+  const outside: IOutside = meetOutside(timed, pieces, movement.outside, step, (
+    second: number,
+    changed: ReadonlyMap<number, ReadonlyMap<number, number>>,
+  ): readonly IAutoMovieResolvedPieces[] => {
+    const applied: IAutoMovieStagingResult<IMovement> = applyJointImpacts(timed, movement, targets, step, second, changed);
+    if (!applied.success) applied.errors.forEach((finding: IPasses.IFinding): void => passes.tell(finding, second));
+    else if (applied.value !== movement) {
+      movement = applied.value;
+      pieces = movement.pieces;
+    }
+    return pieces;
+  });
   if (asked.length === 0)
     return { success: true, value: { movement, held: [] } };
   const found: ReturnType<typeof findMassGroups> = findMassGroups(

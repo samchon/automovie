@@ -1,8 +1,10 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFrog } from "../../models/animals/wildlife/AutoMovieArchetypeFrog";
+import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { declareJointedBuild } from "../jointed-legs/declareJointedBuild";
+import { drawJointedBodies } from "../jointed-legs/drawJointedBodies";
 import { strayRides } from "../jointed-legs/strayRides";
 import { FROG_BUILD } from "./FROG_BUILD";
 import { FROG_COLORS } from "./FROG_COLORS";
@@ -16,9 +18,9 @@ export function createFrogArchetype(
   AutoMovieArchetypeFrog.Affordance,
   AutoMovieArchetypeFrog.Dimension
 > {
-  const { location, id, build, colors, ...fixed } = params;
+  const { location, id, build, colors, detail, ...fixed } = params;
   const made = { ...FROG_BUILD, ...build };
-  return {
+  const model: IAutoMovieModelDeclaration<AutoMovieArchetypeFrog.Affordance, AutoMovieArchetypeFrog.Dimension> = {
     type: "model",
     location,
     id: id ?? "frog",
@@ -44,4 +46,9 @@ export function createFrogArchetype(
       acoustic: "soft",
     },
   };
+  if (detail !== "high") return model;
+  return AutoMovieArchetypeDetail.apply(model, {
+    detail,
+    drawings: drawJointedBodies<AutoMovieArchetypeFrog.Dimension>(made, { dimension: "length" }),
+  });
 }

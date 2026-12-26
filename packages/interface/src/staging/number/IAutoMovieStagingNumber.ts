@@ -2,6 +2,7 @@ import type { IAutoMovieNumberDrawn } from "./IAutoMovieNumberDrawn";
 import type { IAutoMovieNumberLength } from "./IAutoMovieNumberLength";
 import type { IAutoMovieNumberPendulum } from "./IAutoMovieNumberPendulum";
 import type { IAutoMovieNumberRange } from "./IAutoMovieNumberRange";
+import type { IAutoMovieNumberSum } from "./IAutoMovieNumberSum";
 import type { IAutoMovieNumberTable } from "./IAutoMovieNumberTable";
 
 /**
@@ -14,6 +15,7 @@ import type { IAutoMovieNumberTable } from "./IAutoMovieNumberTable";
  */
 export type IAutoMovieStagingNumber =
   | number
+  | IAutoMovieNumberSum
   | IAutoMovieNumberRange
   | IAutoMovieNumberLength
   | IAutoMovieNumberPendulum

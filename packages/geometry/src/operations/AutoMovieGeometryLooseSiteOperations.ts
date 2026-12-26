@@ -10,5 +10,7 @@ export type { ILooseBlock } from "../internal/loose-site/ILooseBlock";
 export type { ILooseMatter } from "../internal/loose-site/ILooseMatter";
 export type { ILooseSite } from "../internal/loose-site/ILooseSite";
 export type { ILooseSitePlace } from "../internal/loose-site/ILooseSitePlace";
+export type { ILooseSiteTurns } from "../internal/loose-site/ILooseSiteTurns";
 export { followLooseSite } from "../internal/loose-site/followLooseSite";
 export { placeLooseSite } from "../internal/loose-site/placeLooseSite";
+export { turnLooseSite } from "../internal/loose-site/turnLooseSite";

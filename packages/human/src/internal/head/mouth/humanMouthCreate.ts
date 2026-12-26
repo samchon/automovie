@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanMouthConstruction } from "../IHumanMouthConstruction";
+import type { prepareHumanFeatures } from "../../profile-loft/face/prepareHumanFeatures";
 import type { IHumanTongueSupportQuery } from "../mouth-construction/IHumanTongueSupportQuery";
 import { findHumanArchTurns } from "../mouth-construction/findHumanArchTurns";
 import { foldHumanArch } from "../mouth-construction/foldHumanArch";
@@ -35,6 +36,7 @@ const SHOWN: number = 0.005;
 export function humanMouthCreate(
   inputs: IHumanMouthConstruction.IInputs,
   notes: IAutoMovieConstructionDiagnostic[] = [],
+  features?: ReturnType<typeof prepareHumanFeatures>,
 ): IHumanMouthConstruction.IOutput {
   const accuracy: number = humanMouthAccuracy(inputs.accuracy);
   const contact: number[] = sampleHumanMouthContact(inputs.contact, accuracy);
@@ -196,7 +198,7 @@ export function humanMouthCreate(
         margin[margin.length - 1]![1] = Math.min(margin.at(-1)![1], bound);
     }
   }
-  const tongue: IAutoMovieHumanTongueRest = {
+  const measured: IAutoMovieHumanTongueRest = {
     tip: tongueTip,
     back: tongueBack,
     tipTop: tongueTipTop,
@@ -205,6 +207,18 @@ export function humanMouthCreate(
     margin: margin.length >= 2 ? margin : lingualCurve,
     molars: tongueMolars,
   };
+  const tongue: typeof measured = features?.draw("tongue", undefined, { teeth }, (): typeof measured => measured, (part: typeof measured): boolean =>
+    part.tip === measured.tip && part.back === measured.back && part.molars === measured.molars &&
+    part.dorsum > part.floor && part.tipTop > part.floor && part.margin.length === measured.margin.length &&
+    part.margin.every(([x, half]: typeof measured.margin[number], i: number): boolean => x === measured.margin[i]![0] && half > 0 && half <= measured.margin[i]![1]),
+  ) ?? measured;
+  const lining: () => ReturnType<typeof humanOralCavity> = (): ReturnType<typeof humanOralCavity> =>
+    humanOralCavity(upperRow, tongue, dentition.palatalIndex);
+  const cavity: ReturnType<typeof humanOralCavity> = features?.draw("mouth", undefined, { teeth, tongue }, lining, (part: ReturnType<typeof humanOralCavity>): boolean =>
+    part.cavity.length >= 2 && part.cavity.at(-1)!.x === tongue.back && part.pharynx[0] < tongue.back &&
+    part.cavity.every((section: typeof part.cavity[number], i: number): boolean => section.width > 0 && section.up > 0 && section.down > 0 &&
+      (i === 0 || section.x <= part.cavity[i - 1]!.x)),
+  ) ?? lining();
   const mouth: IAutoMovieHumanOralAnatomy = {
     stomion: inputs.stomion,
     width: inputs.width,
@@ -221,7 +235,7 @@ export function humanMouthCreate(
     cant,
     jaw: [inputs.jaw[0], inputs.jaw[1]],
     vestibule,
-    ...humanOralCavity(upperRow, tongue, dentition.palatalIndex),
+    ...cavity,
     ridge: [
       upperIncisor.neck[0] - upperIncisor.crown.depth,
       upperIncisor.neck[1] - HUMAN_MOUTH_PRIOR_MUCOSA,

@@ -1,11 +1,15 @@
 import type {
   AutoMovieCompilerSide,
+  IAutoMovieResolvedBody,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
+  IAutoMovieResolvedSet,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import { AutoMoviePhysicsClearanceReading } from "@automovie/physics";
+import { AutoMoviePhysicsClearance, type AutoMoviePhysicsClearancePreparing, type AutoMoviePhysicsClearanceReading } from "@automovie/physics";
 
+import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
+import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { prepareSolids } from "../edge-passing/prepareSolids";
 import { readPose } from "../frame-moving/readPose";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -22,11 +26,10 @@ export function prepareGapReader(
   pieces: readonly IAutoMovieResolvedPieces[],
 ): Read {
   const { passes, staging } = timed;
-  const { bodies, first } = prepareSolids(timed).prepared;
-  const places: Float64Array = new Float64Array(
-    7 * staging.bodies.reduce((sum, { rig }) => sum + rig.links.length, 0),
-  );
-  return (a, b, second, side) => {
+  let prepared: AutoMovieKinematicsClearanceMeasuring.IPrepared | undefined;
+  const readers: Map<string, AutoMoviePhysicsClearance.Reader> = new Map<string, AutoMoviePhysicsClearance.Reader>();
+  const places: Float64Array = new Float64Array(14);
+  return (a: IPart, b: IPart, second: number, side: AutoMovieCompilerSide, statement?: number): AutoMoviePhysicsClearanceReading.IReading | null => {
     const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
       passes,
       staging,
@@ -48,11 +51,55 @@ export function prepareGapReader(
         want: { links },
       });
       if (!swept.success) return null;
-      places.set(swept.value.frames, 7 * first[one.body]!);
+      const { frames }: AutoMovieKinematicsTreeSweep.ISweep = swept.value;
+      if (one.body === a.body) places.set(frames.subarray(7 * a.link, 7 * a.link + 7), 0);
+      if (one.body === b.body) places.set(frames.subarray(7 * b.link, 7 * b.link + 7), 7);
     }
-    return AutoMoviePhysicsClearanceReading.read({
-      bodies, pairs: [{ type: "apart", a: first[a.body]! + a.link, b: first[b.body]! + b.link, gap: 0 }], places,
-    }).value[0] ?? null;
+    const key: string = `${statement ?? -1}/${a.body}/${a.link}/${b.body}/${b.link}`;
+    let read: AutoMoviePhysicsClearance.Reader | undefined = readers.get(key);
+    if (read === undefined) {
+      prepared ??= prepareSolids(timed).prepared;
+      const { bodies, first }: AutoMovieKinematicsClearanceMeasuring.IPrepared = prepared;
+      const sets: readonly IAutoMovieResolvedSet[] | undefined = statement === undefined ? undefined : staging.statements[statement]?.sets;
+      const sides: readonly IPart[] = [a, b];
+      const slots: number[] = sides.map(({ body, link }: IPart): number => first[body]! + link);
+      // Carried bodies join a set as a whole. A named solid uses its rig-wide
+      // number, whereas the prepared cores and trees are local to each link.
+      function selected(set: IAutoMovieResolvedSet | undefined, { body, link }: IPart): readonly number[] | null {
+        const part: IAutoMovieResolvedSet.IPart | undefined = set?.parts.find((one: IAutoMovieResolvedSet.IPart): boolean => one.body === body);
+        if (!part || part.links.includes(link)) return null;
+        const { rig }: IAutoMovieResolvedBody = staging.bodies[body]!;
+        let offset: number = 0;
+        for (const one of rig.rig.links) {
+          if (one.id === rig.links[link]!.id) {
+            const end: number = offset + one.solids.length;
+            return Array.from(part.solids).filter((n: number): boolean => offset <= n && n < end).map((n: number): number => n - offset);
+          }
+          offset += one.solids.length;
+        }
+        return [];
+      }
+      const reversed: boolean | undefined = sets?.[1]?.parts.some((one: IAutoMovieResolvedSet.IPart): boolean => one.body === a.body) ||
+        sets?.[0]?.parts.some((one: IAutoMovieResolvedSet.IPart): boolean => one.body === b.body);
+      const only: (readonly number[] | null)[] = sides.map((part: IPart, index: number): readonly number[] | null => selected(sets?.[reversed ? 1 - index : index], part));
+      function row<T>(items: readonly T[], index: number): readonly T[] {
+        return only[index]?.map((number: number): T => items[number]!) ?? items;
+      }
+      const balls: Float64Array = new Float64Array(8);
+      for (const [index, slot] of slots.entries()) balls.set(bodies.balls.subarray(4 * slot, 4 * slot + 4), 4 * index);
+      read = AutoMoviePhysicsClearance.prepare({
+        bodies: {
+          links: slots.map((slot: number, index: number): AutoMoviePhysicsClearancePreparing.ILink => ({ parent: -1, line: null, solids: row(bodies.links[slot]!.solids, index) })),
+          cores: slots.map((slot: number, index: number): AutoMoviePhysicsClearancePreparing.IPrepared["cores"][number] => row(bodies.cores[slot]!, index)),
+          trees: slots.map((slot: number, index: number): AutoMoviePhysicsClearancePreparing.IPrepared["trees"][number] => row(bodies.trees[slot]!, index)),
+          faults: slots.map((slot: number): string | null => bodies.faults[slot]!),
+          balls,
+        },
+        pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }],
+      });
+      readers.set(key, read);
+    }
+    return read(places).value[0] ?? null;
   };
 }
 
@@ -65,4 +112,5 @@ type Read = (
   b: IPart,
   second: number,
   side: AutoMovieCompilerSide,
+  statement?: number,
 ) => AutoMoviePhysicsClearanceReading.IReading | null;

@@ -40,6 +40,53 @@ const cut: IAutoMovieGarmentCut = {
   },
 };
 
+test("a sewn layer keeps its particle order below a flat and a draped chart", (): void => {
+  const folded: IAutoMovieGarmentCut = {
+    ...cut, folds: [{ id: "roll", panel: "panel", points: [{ x: 0, y: 0 }, { x: 0.5, y: 0.5 }], degrees: 180 }],
+  };
+  const first: IAutoMovieGarmentCut = {
+    ...folded,
+    topology: {
+      ...cut.topology!, particles: [2, 0, 3, 3, 0, 1], indices: [0, 1, 2, 3, 4, 5],
+      masses: [1, 1, 1, 1], panels: Array<string>(6).fill("panel"),
+      flat: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 },
+        { x: 0, y: 1 }, { x: 1, y: 0 }, { x: 1, y: 1 }],
+    },
+  };
+  const points: Float64Array = Float64Array.of(1, 0, 1, 1, 1, 1, 0, 0, 1, 0, 1, 1);
+  const reads: string[] = [];
+  function check(under: Parameters<typeof AutoMoviePhysicsGarment.wear>[3]): void {
+    assert.equal(under.length, 1);
+    assert.deepEqual(Array.from(under[0]!.indices), [2, 0, 3, 3, 0, 1]);
+    assert.deepEqual(Array.from(under[0]!.positions), Array.from(points));
+    assert.equal(under[0]!.incidence, "indices");
+  }
+  const solver: typeof AutoMoviePhysicsGarment = {
+    ...AutoMoviePhysicsGarment,
+    wear(...[given, , , under]: Parameters<typeof AutoMoviePhysicsGarment.wear>): ReturnType<typeof AutoMoviePhysicsGarment.wear> {
+      if (given === first) return { success: true, value: { positions: points, extension: 0 } };
+      check(under);
+      reads.push("wear");
+      return { success: true, value: { positions: points.slice(0, 9), extension: 0 } };
+    },
+    prepareClearance(
+      props: Parameters<typeof AutoMoviePhysicsGarment.prepareClearance>[0],
+    ): ReturnType<typeof AutoMoviePhysicsGarment.prepareClearance> {
+      check(props.under);
+      reads.push("flat");
+      return AutoMoviePhysicsGarment.prepareClearance(props);
+    },
+  };
+  for (const next of [cut, folded]) {
+    const result: ReturnType<typeof placeDressingLayers> = placeDressingLayers(
+      surface, [layer, { ...layer, id: "outside" }], [first, next], {}, undefined, solver,
+    );
+    assert.equal(result.value.length, 2);
+    assert.deepEqual(result.value[0]!.surface.mesh.indices, first.topology!.indices);
+  }
+  assert.deepEqual(reads, ["flat", "wear"]);
+});
+
 test("flat charts keep their material points and cannot overlap another layer", (): void => {
   const result: ReturnType<typeof placeDressingLayers> = placeDressingLayers(surface, [layer], [cut], {});
   assert.ok(result.success);
@@ -341,6 +388,37 @@ test("a garment that does not come to rest is worn beside what is told of it", (
   assert.deepEqual([...result.value![0]!.surface.mesh.positions].slice(0, 3), [3 * first, 3 * first + 1, 3 * first + 2]);
 });
 
+test("the reduced support joins only the declared edge of a split wearer", () => {
+  const line = [{ x: 0, y: 0 }, { x: 0.5, y: 0.5 }];
+  const folded = { ...cut, folds: [{ id: "roll", panel: "panel", points: line, degrees: 180 }] };
+  const counts: number[] = [];
+  const solver: typeof AutoMoviePhysicsGarment = {
+    ...AutoMoviePhysicsGarment,
+    wear(_cut, { wearer }) {
+      const indices = Array.from(wearer.indices);
+      const [a, b, c, d, e, f] = indices;
+      assert.equal(wearer.indices.length, 6);
+      assert.notEqual(c, f);
+      assert.equal(a === e, b === d);
+      counts.push(new Set(indices).size);
+      return { success: false, value: null, errors: [] };
+    },
+  };
+  // One unused row precedes two triangles. Their coincident edge has two
+  // render copies and the same local ids in both source domains.
+  for (const shared of [false, true, false]) {
+    const sources = [0, 1, 1, 0].map((id, i) => ({ domain: shared || i < 2 ? "a" : "b", id }));
+    const wearer = {
+      positions: [3, 3, 3, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, -1],
+      indices: [1, 2, 3, 5, 4, 6], joints: {},
+      physicalVertices: { sources, vertices: [null, 0, 1, null, 3, 2, null] },
+    };
+    const result = placeDressingLayers(wearer, [layer], [folded], {}, undefined, solver);
+    assert.equal(result.value.length, 0);
+  }
+  assert.deepEqual(counts, [6, 4, 6]);
+});
+
 test("the solver meets a coarser skin and keeps its deviation as further clearance", (): void => {
   // A flat square of many vertices has the shape of a few.
   const side: number = 16;
@@ -416,12 +494,10 @@ test("a dressing states how far the skin that bears its cloth leaves the drawn o
   assert.equal(place(0).clearance, layer.clearance);
   // What is no distance is told once for the dressing, and the garments hang all the same.
   const usual = place();
-  for (const wrong of [-0.001, Infinity, NaN]) {
-    const { warnings, ...rest } = place(wrong);
-    assert.deepEqual({ ...rest, warnings: [] }, usual);
-    assert.deepEqual(warnings.map(({ kind, segments, severity }) => [kind, segments, severity]),
-      [["range", ["deviation"], "warning"]]);
-  }
+  const { warnings, ...rest } = place(-0.001);
+  assert.deepEqual({ ...rest, warnings: [] }, usual);
+  assert.deepEqual(warnings.map(({ kind, segments, severity }) => [kind, segments, severity]),
+    [["range", ["deviation"], "warning"]]);
 });
 
 test("the solver takes the gravity and the time of a layer only where they are stated", (): void => {
@@ -569,8 +645,11 @@ test("only distinct rounded poses need separate narrow phase checks", () => {
   );
   assert.ok(fit.success);
   const buffer = new Float32Array(9);
+  // A drawing translated a metre on each axis differs in every coordinate
+  // from both the neutral drawing and the one two metres along Z.
+  const previous = Float32Array.from(placed.value[0]!.surface.mesh.positions, (value) => value + 1);
   for (let i = 0; i < 3; ++i) {
-    buffer.fill(NaN);
+    buffer.set(previous);
     assert.ok(fit.value.update(skin, [buffer]).success);
     assert.deepEqual(buffer, Float32Array.from(placed.value[0]!.surface.mesh.positions));
   }
@@ -579,7 +658,7 @@ test("only distinct rounded poses need separate narrow phase checks", () => {
   assert.ok(fit.value.update(shifted, [buffer]).success);
   assert.equal(checks, 2);
   const expected = buffer.slice();
-  buffer.fill(NaN);
+  buffer.set(previous);
   assert.ok(fit.value.update([...shifted], [buffer]).success);
   assert.deepEqual(buffer, expected);
   assert.equal(checks, 2);

@@ -1,7 +1,9 @@
 import type {
+  IAutoMovieDirection,
   IAutoMovieRig,
   IAutoMovieStaging,
   IAutoMovieStagingResult,
+  IAutoMovieStagingStatement,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -86,7 +88,10 @@ const valueOf = <Value>(result: IAutoMovieStagingResult<Value, unknown>): Value 
 };
 
 /** The heights that the mast allows its mass in its first phase. */
-const heightsOf = (staging: IAutoMovieStaging): readonly [number, number] | null => {
+const heightsOf = (
+  staging: IAutoMovieStaging,
+  observe?: (props: Parameters<IPasses["sweepTree"]>[0]) => void,
+): readonly [number, number] | null => {
   const passes: IPasses = bindPasses();
   const declared = valueOf(readDeclaration({ passes, staging, rig: () => { throw new Error("Every body states its rig in place."); } }));
   const ways = valueOf(layWays({ passes, ...declared }));
@@ -96,7 +101,17 @@ const heightsOf = (staging: IAutoMovieStaging): readonly [number, number] | null
   const { groups } = valueOf(
     findMassGroups(timed, pieces, step, ledInStep(timed, step).map(({ body, interval }) => ({ body, interval, isLed: true }))),
   );
-  return valueOf(reachHeights(timed, pieces, groups[0]!, groups[0]!.phases[0]!, { x: 0, y: 1, z: 0 }));
+  const reading: ITimed = observe ? {
+    ...timed,
+    passes: {
+      ...passes,
+      sweepTree: (props: Parameters<IPasses["sweepTree"]>[0]): ReturnType<IPasses["sweepTree"]> => {
+        observe(props);
+        return passes.sweepTree(props);
+      },
+    },
+  } : timed;
+  return valueOf(reachHeights(reading, pieces, groups[0]!, groups[0]!.phases[0]!, { x: 0, y: 1, z: 0 }));
 };
 
 /** The root of a post is stationary. Its two hinges can follow a moving load. */
@@ -171,6 +186,64 @@ describe("Height bounds when the support has yet to follow the load", () => {
 });
 
 describe("The heights that the joints to the contacts allow a mass", (): void => {
+  test("a footprint kept at the start holds a stated height but leaves an open one free", (): void => {
+    const base: IAutoMovieStaging = lift(0.25);
+    const kept = (y: IAutoMovieDirection): readonly [number, number] | null => heightsOf({
+      ...base,
+      statements: base.statements.map((one: IAutoMovieStagingStatement): IAutoMovieStagingStatement =>
+        one.type === "relation" ? {
+          ...one,
+          a: { type: "held", frame: one.b, at: atMoment("begin") },
+          hold: { y },
+        } : one,
+      ),
+    });
+    const raised: readonly [number, number] | null = kept({ type: "held", value: 0.08 });
+    const freeFrame: readonly [number, number] | null = kept({ type: "open" });
+
+    // The sole starts 8 cm above this parallel plane. Keeping that separation
+    // at the start must reproduce the same height range as stating it.
+    const overPlane = (y: IAutoMovieDirection): readonly [number, number] | null => heightsOf({
+      ...base,
+      statements: base.statements.map((one: IAutoMovieStagingStatement): IAutoMovieStagingStatement =>
+        one.type === "relation" ? {
+          ...one,
+          a: offsetFrom(one.a, { x: 0, y: -0.08, z: 0 }),
+          hold: { y },
+        } : one,
+      ),
+    });
+    const fixed: readonly [number, number] | null = overPlane({ type: "held", value: 0.08 });
+    const entered: readonly [number, number] | null = overPlane({ type: "kept", at: atMoment("begin") });
+    const free: readonly [number, number] | null = overPlane({ type: "open" });
+    const report: string = JSON.stringify({ raised, freeFrame, fixed, entered, free });
+    assert.ok(raised, report);
+    near(raised[0], 0.085 + 0.08, 1e-3, report);
+    near(raised[1], 0.485 + 0.08, 1e-3, report);
+    assert.equal(freeFrame, null, report);
+    assert.equal(free, null, report);
+    assert.ok(fixed && entered, report);
+    near(fixed[0], 0.085, 1e-3, report);
+    near(fixed[1], 0.485, 1e-3, report);
+    near(entered[0], fixed[0], 1e-12, report);
+    near(entered[1], fixed[1], 1e-12, report);
+  });
+
+  test("a ground-relative footprint needs no second traversal of the rising mast", (): void => {
+    let mass: number = 0;
+    let sites: number = 0;
+    const bounds: readonly [number, number] | null = heightsOf(lift(0.25), ({ rig, want }: Parameters<IPasses["sweepTree"]>[0]): void => {
+      if (rig.rig.id !== "mast") return;
+      if (want.mass) ++mass;
+      else ++sites;
+    });
+    assert.ok(bounds);
+    near(bounds[0], 0.085, 1e-3, "minimum at the low stop");
+    near(bounds[1], 0.485, 1e-3, "maximum at the high stop");
+    assert.ok(mass > 0);
+    assert.equal(sites, 0, JSON.stringify({ mass, sites }));
+  });
+
   test("they hold at every second of the phase and not only at its first one", (): void => {
     // The foot is 0.1 m long. The mass lies 0.185 m above the root, and 0.8 m higher for each metre of the weight.
     for (const rise of [0, 0.4]) {

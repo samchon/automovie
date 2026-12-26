@@ -13,6 +13,7 @@ import { findTurnedLoftFaces } from "./findTurnedLoftFaces";
 import { groupLoftSheets } from "./groupLoftSheets";
 import { isSameLoftFrame } from "./isSameLoftFrame";
 import { leaveLoftFrame } from "./leaveLoftFrame";
+import { nearestLoftTriangle } from "./nearestLoftTriangle";
 import { pruneLoftComposition } from "./pruneLoftComposition";
 import { readLoftComposition } from "./readLoftComposition";
 import { readLoftSolid } from "./readLoftSolid";
@@ -759,7 +760,9 @@ export function contourLoftComposition(
       }
     }
     for (let i = 0; i < moves.length; ++i) positions[i]! += moves[i]!;
-    landed = reaches.map((_, id) => land(id));
+    // Only the final round supplies the parts and shares for the charts.
+    if (round + 1 === ROUNDS) landed = reaches.map((_, id) => land(id));
+    else for (let id: number = 0; id < count; ++id) land(id);
     reflect();
     // One reading knows one side of a crease only. The tangent planes around a
     // vertex on it meet where both sides do.
@@ -819,7 +822,7 @@ export function contourLoftComposition(
   /** Write down the part that shapes a vertex and the place on it. */
   const own = (
     owner: number,
-    { vertices, shares }: ILoftSolidReading,
+    { vertices, shares }: Pick<ILoftSolidReading, "vertices" | "shares">,
   ): void => {
     const chart: number[] = [0, 0];
     const { charts: places, period } = placed[owner]!.solid;
@@ -881,15 +884,32 @@ export function contourLoftComposition(
         return placed.findIndex((other) => other.solid === solid && isSameLoftFrame(other.frame, across));
       })
     : [];
+  let hit: Float64Array | undefined;
   for (let id = count; id < total; ++id) {
-    const { part, reading } = shaped[id - count]!;
-    const owner: number = placeOf(part);
+    const source: number = id - count;
+    const owner: number = owners[source]!;
     const twin: number = twins[owner]!;
-    if (twin >= 0) own(twin, reading);
-    else {
-      const at: [number, number, number] = [positions[3 * id]!, positions[3 * id + 1]!, positions[3 * id + 2]!];
-      own(owner, readLoftSolid(placed[owner]!, ...enterLoftFrame(part.frame, ...at))!);
+    if (twin >= 0) {
+      owners.push(twin);
+      charts.push(charts[2 * source]!, charts[2 * source + 1]!);
+      continue;
     }
+    // The nearest triangle gives the chart without winding, curvature or a new normal.
+    const part: ILoftComposition.IPart = placed[owner]!;
+    const [x, y, z] = enterLoftFrame(part.frame, positions[3 * id]!, positions[3 * id + 1]!, positions[3 * id + 2]!);
+    hit ??= new Float64Array(3);
+    const nearest: number = nearestLoftTriangle(part, x, y, z, Infinity, hit);
+    if (nearest < 0) {
+      own(owner, readLoftSolid(part, x, y, z)!);
+      continue;
+    }
+    const { triangles } = part.solid;
+    const s1: number = hit[1]!;
+    const s2: number = hit[2]!;
+    own(owner, {
+      vertices: [triangles[3 * nearest]!, triangles[3 * nearest + 1]!, triangles[3 * nearest + 2]!],
+      shares: [1 - s1 - s2, s1, s2],
+    });
   }
 
   // On a crease the surface has two normals. Its vertices take the mean of the

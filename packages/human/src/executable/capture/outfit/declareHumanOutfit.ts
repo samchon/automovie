@@ -3,10 +3,13 @@ import {
   AutoMovieArchetypeHoodie,
   AutoMovieArchetypeShirt,
   AutoMovieArchetypeTrousers,
+  AutoMovieArchetypeUnderwear,
 } from "@automovie/archetypes";
+import { AutoMovieGeometryMath as M, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieDressing,
   IAutoMovieDressingSurface,
+  IAutoMovieGarmentCoverage,
   IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentFabric,
   IAutoMovieHumanBodyAnatomy,
@@ -27,50 +30,62 @@ export type HumanOutfit = "shirt" | "coat" | "hoodie";
  * @param wearer The neutral skin, looking along `+X`.
  * @param measurement What `AutoMovieHumanGarmentWearer` measured on it.
  * @param anatomy Girths of the arm and the knee, which that measurement leaves out.
+ * @param outfit The layers to wear.
+ * @param headCircumference The person's head circumference in millimetres.
  */
 export function declareHumanOutfit(
   wearer: IAutoMovieDressingSurface,
   { waist, measures: m }: AutoMovieHumanGarmentWearer.IMeasurement,
   { upperArmCircumference, handCircumference, kneeCircumference }: IAutoMovieHumanBodyAnatomy,
   outfit: HumanOutfit,
+  headCircumference: number,
 ): IAutoMovieDressing {
-  const joint = (name: keyof typeof wearer.joints): IAutoMovieVector3 => {
+  function joint(name: keyof typeof wearer.joints): IAutoMovieVector3 {
     const found: IAutoMovieVector3 | undefined = wearer.joints[name];
     if (!found) throw new Error(`An outfit needs the joint ${name}.`);
     return found;
-  };
+  }
   if (upperArmCircumference === undefined || handCircumference === undefined || kneeCircumference === undefined)
     throw new Error("An outfit needs the girths of the arm, the hand and the knee.");
-  const [arm, elbow, hand, neck] = [joint("leftUpperArm"), joint("leftLowerArm"), joint("leftHand"), joint("neck")];
+  const arm: IAutoMovieVector3 = joint("leftUpperArm");
+  const elbow: IAutoMovieVector3 = joint("leftLowerArm");
+  const hand: IAutoMovieVector3 = joint("leftHand");
+  const neck: IAutoMovieVector3 = joint("neck");
+  const slope: number = M.tan(M.radians(m.shoulderSlope));
   const shoulder: number = m.shoulderToShoulder / 2;
   // The tips lie below the side neck points by the measured slope.
-  const tip: number = waist.y + m.hpsToWaistBack -
-    Math.tan(m.shoulderSlope * Math.PI / 180) * (shoulder - HALF_NECK);
+  const tip: number = waist.y + m.hpsToWaistBack - slope * (shoulder - HALF_NECK);
   const armpit: number = tip - waist.y - m.waistToArmpit;
   const fork: number = m.waistToUpperLeg * 1.02;
 
+  // A sleeve points between the bent elbow and wrist. Every top follows the same arm.
+  const aim: IAutoMovieVector3 = V.scale(V.add(elbow, hand), 0.5);
+  const armGirth: number = upperArmCircumference / 1000;
+  const passage: number = handCircumference / 1000;
+  const lengthToWrist: number = V.distance(arm, elbow) + V.distance(elbow, hand) + 0.02;
+  const lowered: number = M.degrees(M.atan2(arm.y - aim.y, arm.z - aim.z));
+  const forward: number = M.degrees(M.asin((aim.x - arm.x) / V.distance(arm, aim)));
+  const reach: number = V.distance(arm, hand) - 0.05;
+  type Top = Omit<AutoMovieArchetypeShirt.IParams, "stations" | "frontDrop">;
+
   /** What a shirt, a coat and a hoodie share, each wider and longer than the one below. */
-  const top = (ease: number, length: number, fabric: IAutoMovieGarmentFabric = TWILL, collar: number = 0.05): Omit<AutoMovieArchetypeShirt.IParams, "stations" | "frontDrop"> => {
+  function top(
+    ease: number,
+    length: number,
+    fabric: IAutoMovieGarmentFabric = TWILL,
+    collar: number = 0.05,
+  ): Top {
     // As in FreeSewing's body block: the width of a neckline and its depth behind from the
     // girth of the neck, by default with 5% of ease.
     const halfNeck: number = m.neck * (1 + collar) / 4.8;
     // A slim armpit alone gives an armhole shorter than its sleeve is wide, whose cap
     // would have no height. An estimated share of the arm's girth keeps it deep enough.
-    const depth: number = Math.max(armpit, 0.6 * upperArmCircumference / 1000) + ease / 2;
+    const depth: number = Math.max(armpit, 0.6 * armGirth) + ease / 2;
     const torso: number = tip - waist.y + m.waistToSeat + length;
-    // The skin rests with its elbows bent. A straight sleeve toward the middle of the
-    // forearm has the elbow as far behind it as the wrist before it. It runs beside the
-    // line from the arm's own joint, so its outer seam stays on top of the arm.
-    const aim: IAutoMovieVector3 = { x: (elbow.x + hand.x) / 2, y: (elbow.y + hand.y) / 2, z: (elbow.z + hand.z) / 2 };
     return {
       left: {
-        shoulder: shoulder + ease / 4, arm: upperArmCircumference / 1000, ease: 0.04 + ease,
-        length: distance(arm, elbow) + distance(elbow, hand) + 0.02, cuff: handCircumference / 1000 + 0.03 + ease / 2,
-        passage: handCircumference / 1000,
-        lowered: Math.atan2(arm.y - aim.y, arm.z - aim.z) * 180 / Math.PI,
-        forward: Math.asin((aim.x - arm.x) / distance(arm, aim)) * 180 / Math.PI,
-        // The cuff starts apart from its sleeve, and clear of the thumb and the fingers.
-        reach: distance(arm, hand) - 0.05,
+        shoulder: shoulder + ease / 4, arm: armGirth, ease: 0.04 + ease,
+        length: lengthToWrist, cuff: passage + 0.03 + ease / 2, passage, lowered, forward, reach,
       },
       chest: halves(m.chest), chestEase: halves(4 * ease),
       hip: halves(m.seat), hipEase: halves(4 * ease),
@@ -82,35 +97,41 @@ export function declareHumanOutfit(
       halfNeck: halfNeck + ease / 4, backDrop: 0.05 * m.neck,
       placket: 0.015, band: 0.05, segments: 8, spacing: SPACING,
     };
-  };
+  }
   /** How far the sides of a garment's neck lie above the tips of its shoulders. */
-  const rise = (cut: Pick<AutoMovieArchetypeShirt.IParams, "left" | "halfNeck">): number =>
-    Math.tan(m.shoulderSlope * Math.PI / 180) * (cut.left.shoulder - cut.halfNeck);
+  function rise(cut: Pick<Top, "left" | "halfNeck">): number {
+    return slope * (cut.left.shoulder - cut.halfNeck);
+  }
   /**
    * Buttons from above the hem to below the neck. One stands level with the bust, where the
    * front pulls the most, and the others at equal steps below and above it.
    */
-  const buttons = (cut: Pick<AutoMovieArchetypeShirt.IParams, "left" | "halfNeck" | "torso"> & { frontDrop: number }, count: number): number[] => {
+  function buttons(cut: Pick<Top, "left" | "halfNeck" | "torso"> & { frontDrop: number }, count: number): number[] {
     const neck: number = cut.torso + rise(cut);
     const [low, high, bust]: [number, number, number] = [0.1, neck - cut.frontDrop - 0.015, neck - m.hpsToBust];
     // A front that ends below the bust has nothing to hold there.
-    if (bust <= low || bust >= high) return Array.from({ length: count }, (_, i) => low + (high - low) * i / (count - 1));
+    if (bust <= low || bust >= high)
+      return Array.from({ length: count }, (_: unknown, i: number): number => low + (high - low) * i / (count - 1));
     const below: number = Math.max(1, Math.min(count - 2, Math.round((count - 1) * (bust - low) / (high - low))));
-    return Array.from({ length: count }, (_, i) => i <= below
+    return Array.from({ length: count }, (_: unknown, i: number): number => i <= below
       ? low + (bust - low) * i / below : bust + (high - bust) * (i - below) / (count - 1 - below));
-  };
+  }
 
-  const layer = (
+  function layer(
     id: string,
     garment: IAutoMovieGarmentDeclaration,
     at: IAutoMovieVector3,
     color: IAutoMovieDressing.ILayer["color"],
     stretch: number,
     fabric: IAutoMovieGarmentFabric = TWILL,
-  ): IAutoMovieDressing.ILayer => ({
-    id, fabric, clearance: 0.001, stretch, at, color, garment,
-    ...(garment.closures?.length ? { fastened: garment.closures.map((closure) => closure.id) } : {}),
-  });
+  ): IAutoMovieDressing.ILayer {
+    return {
+      id, fabric, clearance: 0.001, stretch, at, color, garment,
+      ...(garment.closures?.length
+        ? { fastened: garment.closures.map((closure: IAutoMovieGarmentDeclaration.IClosure): string => closure.id) }
+        : {}),
+    };
+  }
   const leg: AutoMovieArchetypeTrousers.ILeg = {
     thigh: m.upperLeg, ease: 0.08, knee: waist.y - fork - joint("leftLowerLeg").y,
     // Straight legs. With a knee as close as the thigh the pieces flare from there to the seat
@@ -118,35 +139,49 @@ export function declareHumanOutfit(
     kneeGirth: kneeCircumference / 1000 + 0.08, hem: 0.4, passage: 0.34,
     inseam: waist.y - fork - joint("leftFoot").y,
   };
-  // As in FreeSewing's skirt: the size of the darts from the eased seat and waist, where
-  // they stand and how deep they go. The back's centre seam takes up its own share first.
-  const [eased, over]: [number, number] = [1.01 * m.waist, 1.01 * (m.seat - m.waist)];
-  const intake = {
-    front: 0.006888 * eased + Math.max(0, Math.min(over, 0.344 * eased) - 0.2 * eased) / 4,
-    back: 0.006888 * eased + (over - 0.114 * eased) * (4 / 5) / 4 - CENTRE_BACK,
-  };
-  const darts: AutoMovieArchetypeTrousers.IDart[] = (["Left", "Right"] as const).flatMap((side) => [
-    { quarter: `front${side}` as const, centre: 1.01 * m.seat / 4 / 2.4, intake: intake.front, depth: 0.45 * m.waistToSeat },
-    { quarter: `back${side}` as const, centre: 1.01 * m.seat / 4 / 2.4, intake: intake.back, depth: 0.5 * m.waistToSeat },
-  ]);
+  const waistArcs: AutoMovieArchetypeTrousers.IQuarters = halves(m.waist, m.waistBack);
+  const seat: AutoMovieArchetypeTrousers.IQuarters = halves(m.seat, m.seatBack);
+  const waistEase: AutoMovieArchetypeTrousers.IQuarters = halves(WAIST_EASE * m.waist);
+  const seatEase: AutoMovieArchetypeTrousers.IQuarters = halves(SEAT_EASE * m.seat);
+  const centre: AutoMovieArchetypeTrousers.IFaces = { front: 0.01, back: CENTRE_BACK };
+
+  // Reserve the side seam's reach before assigning a dart, as in GarmentCode's trousers.
+  // The straight chord of the measured side gives an upper bound on its horizontal run.
+  const side: number = m.waistToSeatSide > m.waistToSeat
+    ? Math.sqrt((m.waistToSeatSide - m.waistToSeat) * (m.waistToSeatSide + m.waistToSeat))
+    : 0;
+  const darts: AutoMovieArchetypeTrousers.IDart[] = [];
+  for (const face of ["front", "back"] as const) {
+    const quarter: keyof AutoMovieArchetypeTrousers.IQuarters = `${face}Left`;
+    const finished: number = waistArcs[quarter] + waistEase[quarter];
+    const intake: number = seat[quarter] + seatEase[quarter] - finished - centre[face] - side;
+    if (intake <= 0) continue;
+    // Both sides share these tapes. Centre the dart on the open waist, between the seams.
+    const middle: number = (finished + intake) / 2;
+    const depth: number = (face === "front" ? 0.45 : 0.5) * m.waistToSeat;
+    darts.push({ quarter, centre: middle, intake, depth }, { quarter: `${face}Right`, centre: middle, intake, depth });
+  }
   const trousers: IAutoMovieDressing.ILayer = layer("trousers", AutoMovieArchetypeTrousers.draft(undefined, {
-    density: TWILL.density, waist: halves(m.waist, m.waistBack), waistEase: halves(WAIST_EASE * m.waist),
-    seat: halves(m.seat, m.seatBack), seatEase: halves(SEAT_EASE * m.seat),
+    density: TWILL.density, waist: waistArcs, waistEase, seat, seatEase,
     crotch: { front: m.crossSeamFront, back: m.crossSeam - m.crossSeamFront },
-    crotchEase: { front: 0.01, back: 0.02 }, centre: { front: 0.01, back: CENTRE_BACK },
+    crotchEase: { front: 0.01, back: 0.02 }, centre,
     rise: fork, depth: m.waistToSeat, side: m.waistToSeatSide, band: 0.035, left: leg, right: leg, levels: [], darts,
     pockets: { front: true, back: true },
     allowance: { seam: 0.01, waist: 0.035, hem: 0.03 }, segments: 8, spacing: SPACING,
   }), waist, "#3f4f76", 0.126);
   /** A support places a shirt's cut by the point midway between its shoulder tips. */
-  const shoulders = (above: number): IAutoMovieVector3 => ({ x: neck.x, y: tip + above, z: waist.z });
+  function shoulders(above: number): IAutoMovieVector3 {
+    return { x: neck.x, y: tip + above, z: waist.z };
+  }
 
-  const layers = (): IAutoMovieDressing.ILayer[] => {
+  function layers(): IAutoMovieDressing.ILayer[] {
     if (outfit === "hoodie") {
-      const cut = top(0.04, 0.06);
+      const cut: Top = top(0.04, 0.06);
       return [layer("hoodie", AutoMovieArchetypeHoodie.draft(undefined, {
-        ...cut, kind: "pullover", head: m.neck + 0.24, halfNeck: 0.1, frontDrop: 0.145 + rise({ ...cut, halfNeck: 0.1 }),
-        pocket: { level: 0.05, height: 0.18, width: 0.28, top: 0.18 }, strings: { length: 0.2, width: 0.01 }, hoodUp: false,
+        ...cut, kind: "pullover", head: headCircumference / 1000,
+        halfNeck: 0.1, frontDrop: 0.145 + rise({ ...cut, halfNeck: 0.1 }),
+        pocket: { level: 0.05, height: 0.18, width: 0.28, top: 0.18 },
+        strings: { length: 0.2, width: 0.01 }, hoodUp: false,
       }), shoulders(0.01), "#adb5bc", 0.126)];
     }
     // The chest and the shoulders take up some of a length that is measured upright, so
@@ -155,20 +190,26 @@ export function declareHumanOutfit(
     // eased waist, 15% each. The rest goes there into darts and stays here as ease. It also
     // gives 2% of ease in the collar and 15% over the hips, here at least as much as the
     // trousers below have over the seat.
-    const wide = top(0.15 * m.chest / 4, 0.08, SHIRTING, 0.02);
+    const wide: Top = top(0.15 * m.chest / 4, 0.08, SHIRTING, 0.02);
     // Its neckline is as long as the neck with the collar's ease, and as deep as that takes, less
     // than half its width.
-    const shirt = { ...wide, halfNeck: 1.02 * m.neck / 4.8, frontDrop: { neckline: 1.02 * m.neck }, hipEase: halves(Math.max(1.15 * m.hips, (1 + SEAT_EASE) * m.seat) - m.seat), levels: [{
-      drop: tip - wide.depth - waist.y, arcs: halves(m.waist),
-      ease: halves(1.15 * m.chest - 0.75 * 1.15 * (m.chest - m.waist) - m.waist),
-    }] };
+    const shirt: Top & { frontDrop: { neckline: number } } = {
+      ...wide,
+      halfNeck: 1.02 * m.neck / 4.8,
+      frontDrop: { neckline: 1.02 * m.neck },
+      hipEase: halves(Math.max(1.15 * m.hips, (1 + SEAT_EASE) * m.seat) - m.seat),
+      levels: [{
+        drop: tip - wide.depth - waist.y, arcs: halves(m.waist),
+        ease: halves(1.15 * m.chest - 0.75 * 1.15 * (m.chest - m.waist) - m.waist),
+      }],
+    };
     const worn: IAutoMovieDressing.ILayer = layer("shirt", AutoMovieArchetypeShirt.draft(undefined, {
       ...shirt, left: { ...shirt.left, rolled: 0.1 }, stations: buttons({ ...shirt, frontDrop: shirt.halfNeck }, 6),
       // Four rows of cloth across the band let it bend round the neck and its leaf over it.
       collar: { standHeight: 0.03, leafWidth: 0.045, spacing: 0.0075 }, breastPocket: true,
     }), shoulders(0.005), "#e9eef5", 0.126, SHIRTING);
     if (outfit === "shirt") return [worn];
-    const coat = top(0.055, 0.25);
+    const coat: Top = top(0.055, 0.25);
     // The lapels open the front almost down to the armhole.
     const frontDrop: number = coat.depth - 0.03 + rise(coat);
     return [
@@ -181,8 +222,20 @@ export function declareHumanOutfit(
         belt: { level: coat.torso - (tip - waist.y) - 0.02, width: 0.04, girth: m.waist + 0.3 },
       }), shoulders(0.012), "#cbb899", 0.126),
     ];
+  }
+  return {
+    type: "dressing", id: outfit, wearer, layers: [trousers, ...layers()],
+    coverage: {
+      regions: AutoMovieArchetypeUnderwear.COVERAGE.regions.map(
+        (region: IAutoMovieGarmentCoverage.IRegion): IAutoMovieGarmentCoverage.IRegion => ({
+          ...region,
+          by: region.name === "pelvis" ? ["trousers"] : [outfit === "hoodie" ? "hoodie" : "shirt"],
+        }),
+      ),
+      // Retain the separation needed at picture depth and allow a woven shirt to hang loose.
+      standoff: { minimum: AutoMovieArchetypeUnderwear.COVERAGE.standoff.minimum, maximum: 0.04 },
+    },
   };
-  return { type: "dressing", id: outfit, wearer, layers: [trousers, ...layers()] };
 }
 
 /**
@@ -192,10 +245,6 @@ export function declareHumanOutfit(
 function halves(girth: number, back: number = girth / 2): AutoMovieArchetypeTrousers.IQuarters {
   const front: number = (girth - back) / 2;
   return { frontLeft: front, frontRight: front, backLeft: back / 2, backRight: back / 2 };
-}
-
-function distance(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
-  return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 }
 
 /** Half the width of a neckline that lies on the neck's sides, metres. */
