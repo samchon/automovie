@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
+  IAutoMovieResolvedStatement,
   IAutoMovieRigidTransform,
   IAutoMovieStagingPace,
 } from "@automovie/interface";
@@ -39,6 +40,7 @@ const UNMOVED: IAutoMovieRigidTransform = {
  * over. A key whose moment never comes is no key. A value of a share goes to its parts, and so do the limits of its pace.
  * What cannot be read as it is stated is told, and all else counts.
  *
+ * @param stated Numbers of the statements that give the body a base, rising.
  * @param axes Those in which the root of the body is laid.
  * @param findings What is told is added here.
  */
@@ -46,6 +48,7 @@ export function readBases(
   staging: IAutoMovieResolvedStaging,
   schedule: IAutoMovieResolvedSchedule,
   body: number,
+  stated: readonly number[],
   axes: IRootAxes,
   findings: StagedFinding[],
 ): IBodyBases {
@@ -58,9 +61,10 @@ export function readBases(
   const coordinates: IBaseUse[][] = rig.coordinates.map((): IBaseUse[] => []);
   const place: IBaseUse[] = [];
   const attitude: IBaseUse[] = [];
-  for (const [order, one] of staging.statements.entries()) {
+  for (const order of stated) {
+    const one: IAutoMovieResolvedStatement = staging.statements[order]!;
     const { statement } = one;
-    if (statement.type !== "base" || one.bodies[0] !== body) continue;
+    if (statement.type !== "base") continue;
     const interval: IAutoMovieMotionInterval | null = statementInterval(
       one,
       schedule,

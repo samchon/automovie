@@ -2,6 +2,7 @@ import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameDerived,
+  IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
   IAutoMovieResolvedSchedule,
@@ -51,17 +52,18 @@ export function movingFrame(
   const late: readonly IDelayedPlace[] = innerFrames(frame, "delayed").map(
     (one) => ({ frame: one, way: movingFrame(ground, one.of[0]!) }),
   );
+  const mass: boolean = readsMass(frame);
+  // Only a mass asks who holds whom, so any other frame rests on the same links at every second.
+  const leaves: readonly IAutoMovieResolvedFrameFixed[] = frameLeaves(staging, mass ? joinedRelations(staging) : null, frame);
   const bodies: ReadonlySet<number> = new Set(
-    frameLeaves(staging, joinedRelations(staging), frame).map(
-      ({ body }): number => body,
-    ),
+    leaves.map(({ body }): number => body),
   );
   // Only what lies between a root and the link of the frame moves it. A mass counts every joint of its bodies.
   const asked: ReadonlyMap<number, ReadonlySet<number>> = coordinatesOnWay(
     staging,
     pieces,
     frameUnknowns(staging, frame).filter(({ body }) => bodies.has(body)),
-    readsMass(frame) ? bodies : undefined,
+    mass ? bodies : undefined,
   );
   return {
     knots: [
@@ -94,11 +96,10 @@ export function movingFrame(
         if (typeof there === "string") return there;
         before.push({ frame: one, at: there.at, ...(then.stands ? {} : { velocity: there.velocity }) });
       }
-      const mass: boolean = readsMass(frame);
       const relations = mass ? holdingRelations(staging, schedule.seconds, second, side) : [];
       const links: (AutoMovieKinematicsTreeSweep.ISweep | null)[] = staging.bodies.map((): null => null);
       const seen: Map<number, IAutoMovieResolvedPose.IBody> = new Map();
-      for (const { body } of frameLeaves(staging, relations, frame)) {
+      for (const { body } of mass ? frameLeaves(staging, relations, frame) : leaves) {
         if (body < 0 || links[body] !== null) continue;
         const pose: IAutoMovieResolvedPose.IBody | string = poseBody(staging, pieces, body, second, side, seen, asked);
         if (typeof pose === "string") return pose;

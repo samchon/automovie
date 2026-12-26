@@ -27,6 +27,7 @@ import { statedStart } from "./statedStart";
  *
  * @param ground What was laid before, with every body that its root follows, and the frames of
  *   the movements without some statements.
+ * @param stated Numbers of the statements that give the body a base, rising.
  * @param way What a path or its mass gives its root, or `null`.
  * @param findings What is told is added here.
  */
@@ -38,6 +39,7 @@ export function layBody(
     readonly tracks: readonly AutoMovieKinematicsFrameReading.ITrack[];
   },
   body: number,
+  stated: readonly number[],
   way: IAutoMovieResolvedPieces | null,
   findings: StagedFinding[],
 ): IAutoMovieResolvedPieces {
@@ -51,7 +53,7 @@ export function layBody(
     end: second(to),
   };
   const axes: IRootAxes = rootAxes(ground, body, way, life.start);
-  const bases: IBodyBases = readBases(staging, schedule, body, axes, findings);
+  const bases: IBodyBases = readBases(staging, schedule, body, stated, axes, findings);
 
   const still: Float64Array = Float64Array.from(
     rig.coordinates,
@@ -59,16 +61,16 @@ export function layBody(
   );
   const coordinates: (IAutoMovieStagedCurve | null)[] = rig.coordinates.map(
     (one, index: number): IAutoMovieStagedCurve | null => {
-      const stated = statedStart(staging, body, index);
+      const begins = statedStart(staging, body, index);
       const freedom: IAutoMovieRigFreedom | null = coordinateFreedom(rig, index);
       const laid = layTrack(
         {
           name: `${id} ${one.of}${one.axis === null ? "" : ` ${one.axis}`}`,
           kind: "scalar",
           life,
-          value: stated.value ? [start!.values[index]!] : null,
-          rate: stated.rate ? [start!.rates[index]!] : null,
-          open: !stated.rate,
+          value: begins.value ? [start!.values[index]!] : null,
+          rate: begins.rate ? [start!.rates[index]!] : null,
+          open: !begins.rate,
           limits: {
             speed: freedom?.speed ?? null,
             acceleration: freedom?.acceleration ?? null,
