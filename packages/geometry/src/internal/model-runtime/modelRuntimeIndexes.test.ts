@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
+  IAutoMovieModelDrawing,
   IAutoMovieModelShape,
   IAutoMoviePhysicalHullFaces,
   IAutoMovieVector3,
@@ -298,6 +299,23 @@ describe("model-runtime ordered indexes and canonical assembly keys", (): void =
     assert.equal(morphedA.issues.errors.length, 0);
     assert.equal(morphedB.issues.errors.length, 0);
     assert.notEqual(morphedA.record.key, morphedB.record.key);
+  });
+
+  test("a drawing that several parts show is digested once, under the key of parts that each draw their own", (): void => {
+    const drawn = (count: number, shared: boolean): ReturnType<typeof runAssembly> => {
+      const form: IAutoMovieModelDrawing.IBevel = { type: "bevel", width: 1, height: 1, depth: 0.1, inset: 0.02 };
+      const ids: readonly string[] = Array.from({ length: count }, (_, i) => `panel${i}`);
+      const result = runAssembly({
+        ...BASE,
+        parts: ids.map((id) => ({ id, shape: { type: "box", width: 1, height: 1, depth: 0.1 } })),
+        drawings: ids.map((part) => ({ part, form: shared ? form : { ...form } })),
+      }, { withDigests: true });
+      assert.deepEqual(result.issues.errors, []);
+      return result;
+    };
+    const many = drawn(8, true);
+    assert.equal(many.digestCalls, drawn(2, true).digestCalls);
+    assert.equal(many.record.key, drawn(8, false).record.key);
   });
 
   test("formDigests hashes actual cell.geometry, avoids double-hashing hull.faces, never reads derived flat/edges, and ignores point aliasing", (): void => {

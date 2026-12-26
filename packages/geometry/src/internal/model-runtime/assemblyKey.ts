@@ -57,6 +57,17 @@ export function assemblyKey(
   const pieceById: Map<string, IModelPiece> = new Map();
   for (const piece of pieces) pieceById.set(piece.part.id, piece);
 
+  // Parts that show one drawing hold one mesh, each in a geometry of its own.
+  const drawn: Map<object, string> = new Map();
+  const digestGeometry = (geometry: IAutoMovieModelPart["geometry"]): string => {
+    const shown: object = geometry.type === "mesh" ? geometry.mesh : geometry;
+    const known: string | undefined = drawn.get(shown);
+    if (known !== undefined) return known;
+    const key: string = digest(geometry);
+    drawn.set(shown, key);
+    return key;
+  };
+
   const partKeys = model.parts.map((part: IAutoMovieModelPart) => {
     const piece: IModelPiece | undefined = pieceById.get(part.id);
     const geometry: string =
@@ -64,7 +75,7 @@ export function assemblyKey(
       part.geometry === piece.form.geometry &&
       piece.form.digests !== undefined
         ? piece.form.digests.geometry
-        : digest(part.geometry);
+        : digestGeometry(part.geometry);
     const { geometry: _geometry, ...rest } = part;
     return { ...rest, geometry };
   });
@@ -85,7 +96,7 @@ export function assemblyKey(
       cell.geometry === piece.form.geometry &&
       piece.form.digests !== undefined
         ? piece.form.digests.geometry
-        : digest(cell.geometry);
+        : digestGeometry(cell.geometry);
     const hull: string =
       piece !== undefined &&
       cell.hull === piece.form.cell?.hull &&
