@@ -173,6 +173,48 @@ test("a required outfit retains the scene check, its exception and recovery at o
   assert.equal(scene.onBeforeRender, prior);
 });
 
+test("a replaced inspection callback cannot reveal a required outfit at a reused placement", async () => {
+  const f = fixture();
+  const { scene } = f.figure;
+  const before = scene.onBeforeRender;
+  const matrix = f.build();
+  const guard = scene.onBeforeRender;
+  try {
+    await matrix.seek(0);
+    f.inspect({});
+    scene.onBeforeRender = before;
+    await assert.rejects(matrix.seek(0), /neutral.*inspection/iu);
+    assert.equal(f.root.visible, false);
+    scene.onBeforeRender = guard;
+    await matrix.seek(0);
+    f.inspect({});
+    assert.equal(f.root.visible, true);
+    assert.equal(f.state.count, 1);
+  } finally {
+    scene.onBeforeRender = guard;
+    f.dispose(matrix);
+  }
+});
+
+test("a replaced inspection callback remains under the next scene owner's control after disposal", async () => {
+  const f = fixture();
+  const matrix = f.build();
+  const { scene } = f.figure;
+  let calls = 0;
+  const replacement = (): void => { ++calls; };
+  try {
+    await matrix.seek(0);
+    scene.onBeforeRender = replacement;
+    matrix.dispose();
+    assert.equal(f.root.visible, false);
+    assert.equal(scene.onBeforeRender, replacement);
+    f.inspect({});
+    assert.equal(calls, 1);
+  } finally {
+    f.dispose(matrix);
+  }
+});
+
 test("a required outfit checks the final surface after the scene selects what to draw", async (): Promise<void> => {
   class SelectedScene extends THREE.Scene {
     public hide?: THREE.Mesh;

@@ -42,6 +42,7 @@ export function prepareHumanOutfitInspection(
   const bounds: THREE.Sphere = new THREE.Sphere();
   let shown: string | undefined;
   function verify(view: THREE.Camera): void {
+    if (scene.onBeforeRender !== inspect) throw new Error("Changed outfit inspection callback.");
     checkWearer();
     if (shown === undefined || model.parent !== root || root.parent !== scene || !model.visible)
       throw new Error("The wearer no longer matches the fitted pose.");
@@ -84,7 +85,7 @@ export function prepareHumanOutfitInspection(
     }
   }
   const before: THREE.Scene["onBeforeRender"] = scene.onBeforeRender;
-  scene.onBeforeRender = (...draw): void => {
+  const inspect: THREE.Scene["onBeforeRender"] = (...draw): void => {
     try {
       // Check what the scene has finally selected for this camera.
       before.apply(scene, draw);
@@ -97,6 +98,7 @@ export function prepareHumanOutfitInspection(
       throw new Error(`Cannot draw ${shown ?? "an unplaced outfit"}: ${String(error)}`, { cause: error });
     }
   };
+  scene.onBeforeRender = inspect;
   return {
     cover(report: IAutoMovieGarmentStretchFit.IReport | void, pose: string): void {
       shown = undefined;
@@ -119,7 +121,7 @@ export function prepareHumanOutfitInspection(
     },
     dispose(): void {
       shown = undefined;
-      scene.onBeforeRender = before;
+      if (scene.onBeforeRender === inspect) scene.onBeforeRender = before;
     },
   };
 }
