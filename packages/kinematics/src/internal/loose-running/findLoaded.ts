@@ -63,16 +63,21 @@ export function findLoaded(
       ) => [...force.times])])]
         .filter((second) => time.start <= second && second <= time.end)
         .sort((a, b) => a - b);
+      // What acts alike in both changes nothing between them.
+      const [parted, joined]: readonly [IActing, IActing] = [
+        followForces(before.filter((one) => !after.includes(one))),
+        followForces(after.filter((one) => !before.includes(one))),
+      ];
+      const middle: IAutoMovieStagedCurve | undefined = [...after, ...before].find(({ at }) => at !== undefined)?.at;
       for (const [index, end] of borders.slice(1).entries()) {
         const start: number = borders[index]!;
         const second: number = (start + end) / 2;
-        const about: IAutoMovieVector3 = placeOf(
-          [...after, ...before].find(({ at }) => at !== undefined)?.at,
-          second,
-        );
+        const [gone, come]: readonly (readonly IForce[])[] = [parted(second), joined(second)];
+        if (gone!.length === 0 && come!.length === 0) continue;
+        const about: IAutoMovieVector3 = placeOf(middle, second);
         const [old, next] = [
-          sumOf(before, second, about),
-          sumOf(after, second, about),
+          sumOf(gone!, second, about),
+          sumOf(come!, second, about),
         ];
         const force: number = AutoMovieGeometryVector3.distance(old.force, next.force) *
           (reach < Infinity ? reach : SIZE_WITHOUT_REACH);
@@ -97,6 +102,9 @@ export function findLoaded(
 
 type IForce = IOutside.IForce;
 
+/** The forces that act at a second. The seconds of its calls never go back. */
+type IActing = (second: number) => readonly IForce[];
+
 /** Bodies that were settled with other loads than those that they get. */
 interface ILoaded {
   /** Numbers of the bodies. */
@@ -113,7 +121,19 @@ function spanOf({ times }: IAutoMovieStagedCurve): IAutoMovieMotionInterval {
   return { start: times[0]!, end: times.at(-1)! };
 }
 
-/** The common force of some forces at a second, and their common moment about a place. */
+/** Go along some forces in order of time, so that each of them comes and goes once. */
+function followForces(forces: readonly IForce[]): IActing {
+  const waiting: readonly IForce[] = [...forces].sort((a, b) => a.force.times[0]! - b.force.times[0]!);
+  let [next, acting]: [number, readonly IForce[]] = [0, []];
+  return (second) => {
+    const first: number = next;
+    while (next < waiting.length && waiting[next]!.force.times[0]! <= second) ++next;
+    acting = [...acting, ...waiting.slice(first, next)].filter(({ force }) => second <= force.times.at(-1)!);
+    return acting;
+  };
+}
+
+/** The common force of the forces that act at a second, and their common moment about a place. */
 function sumOf(
   forces: readonly IForce[],
   second: number,
@@ -122,8 +142,6 @@ function sumOf(
   const { add, cross, subtract } = AutoMovieGeometryVector3;
   let sum = { force: { x: 0, y: 0, z: 0 }, moment: { x: 0, y: 0, z: 0 } };
   for (const { force, moment, at } of forces) {
-    const { start, end } = spanOf(force);
-    if (second < start || end < second) continue;
     const own: IAutoMovieVector3 = placeOf(force, second);
     const arm: IAutoMovieVector3 = at === undefined
       ? { x: 0, y: 0, z: 0 }
