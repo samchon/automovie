@@ -14,7 +14,7 @@ The builder maps `stays: undefined` to 0 as the documented meaning "only comes t
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionReach.test.ts` and `AutoMovieMotionReach.bodies.test.ts` play `bring` through the public SDK covering arrival, stay, following, cancellation, several bodies, a missed root wish, `by`, `rank` precedence, and `approach`. Local Vitest not yet run (pending CI / Draft PR verification).
+`AutoMovieMotionReach.test.ts` and `AutoMovieMotionReach.bodies.test.ts` play `bring` through the public SDK covering arrival, stay, following, cancellation, several bodies, a missed root wish, `by`, `rank` precedence, and `approach`.
 
 - satisfied: true
 
@@ -34,7 +34,7 @@ The builder only chooses which statement carries the stated begin, from whether 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionReach.test.ts` plays `through` through the public SDK covering multi-target pass-through, `approach`, `hold`, `by`, `rank`, per-place stance pose, and an unreachable target reporting a finding. Local Vitest not yet run (pending CI / Draft PR verification).
+`AutoMovieMotionReach.test.ts` plays `through` through the public SDK covering multi-target pass-through, `approach`, `hold`, `by`, `rank`, per-place stance pose, and an unreachable target reporting a finding.
 
 - satisfied: true
 
@@ -54,7 +54,7 @@ Shares become cycle instants and `later: -1` names the start of the act in the f
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionReach.test.ts` plays `repeat` through the public SDK covering cyclic places and touches across passes, `approach`, `hold`, `by`, `rank`, and an unreachable place reporting a finding. Local Vitest not yet run (pending CI / Draft PR verification).
+`AutoMovieMotionReach.test.ts` plays `repeat` through the public SDK covering cyclic places and touches across passes, `approach`, `hold`, `by`, `rank`, and an unreachable place reporting a finding.
 
 - satisfied: true
 
@@ -74,7 +74,7 @@ The angle limit is the declared `within` on a measure goal (`AutoMovieMotionReac
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionReach.test.ts` plays `look` through the public SDK covering moving target tracking, `within`, `lasts`, `rank` precedence, `approach`, and `by` joint restriction. Local Vitest not yet run (pending CI / Draft PR verification).
+`AutoMovieMotionReach.test.ts` plays `look` through the public SDK covering moving target tracking, `within`, `lasts`, `rank` precedence, `approach`, and `by` joint restriction.
 
 - satisfied: true
 
@@ -94,6 +94,6 @@ One `meeting` of law `clear` with the authored values; no distance is computed.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionReach.test.ts` plays `apart` through the public SDK covering yielding on both `yields: "a"` and `yields: "b"`, finite and open durations, and an unkeepable margin between fixed bodies reporting a finding. Local Vitest not yet run (pending CI / Draft PR verification).
+`AutoMovieMotionReach.test.ts` plays `apart` through the public SDK covering yielding on both `yields: "a"` and `yields: "b"`, finite and open durations, and an unkeepable margin between fixed bodies reporting a finding.
 
 - satisfied: true

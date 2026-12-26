@@ -14,7 +14,7 @@ The turning place is declared as a shift of the target held at the contact momen
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionStrike.test.ts` and `AutoMovieMotionStrike.bodies.test.ts` cover both windups, the speed and its finding, the law, cancellation, `hold`, `approach`, and several bodies. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionStrike.test.ts` and `AutoMovieMotionStrike.bodies.test.ts` cover both windups, the speed and its finding, the law, cancellation, `hold`, `approach`, and several bodies.
 
 - satisfied: true
 
@@ -34,7 +34,7 @@ Each grip becomes one declared join during the authored window (`AutoMovieMotion
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionStrike.test.ts` observes `holds: null` and finite `holds`, `hold`, `approach`, `speed: null` and a stated `speed`, a second body/thing (excavator swinging a held mass), and the finding for a grip that cannot be kept. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionStrike.test.ts` observes `holds: null` and finite `holds`, `hold`, `approach`, `speed: null` and a stated `speed`, a second body/thing (excavator swinging a held mass), and the finding for a grip that cannot be kept.
 
 - satisfied: true
 
@@ -54,7 +54,7 @@ A speed leaving is a goal on the velocity and a place leaving a goal at the arri
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionStrike.test.ts` observes throwing to a place with `hold`, `leaves` with a speed and its tolerances, a `windup` of place, `release`, empty `grips`, and the finding for a throw that cannot be made. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionStrike.test.ts` observes throwing to a place with `hold`, `leaves` with a speed and its tolerances, a `windup` of place, `release`, empty `grips`, and the finding for a throw that cannot be made.
 
 - satisfied: true
 
@@ -74,7 +74,7 @@ One goal on the velocity or on the place; nothing is computed.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionStrike.test.ts` and `cases/staged/gameCases.ts:151` observe `leaves` of speed (including `turnTolerance`), `leaves` of place with `hold` and `arrives`, and the finding for a speed that cannot be given. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionStrike.test.ts` observes `leaves` of speed (including `turnTolerance`), `leaves` of place with `hold` and `arrives`, and the finding for a speed that cannot be given.
 
 - satisfied: true
 
