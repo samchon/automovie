@@ -23,9 +23,15 @@ export function applyHumanEstimate(
     ...author.parameters,
     body: Object.freeze({ ...author.parameters.body, anatomy: Object.freeze(anatomy) }),
   });
-  const result = parameters.design
-    ? resolveHumanDesign(complete(parameters, estimate.observed), findings)
-    : { parameters };
+  let result: ReturnType<typeof resolveHumanDesign> = { parameters };
+  if (parameters.design) {
+    // The survey already admitted the appearance with the selected factories.
+    // Only dimensions go through completion and projection a second time.
+    const { appearance, ...shape } = parameters;
+    result = resolveHumanDesign(complete(shape, estimate.observed), findings);
+    if (appearance)
+      result = { ...result, parameters: Object.freeze({ ...result.parameters, appearance }) };
+  }
   return Object.freeze({
     author,
     ...result,

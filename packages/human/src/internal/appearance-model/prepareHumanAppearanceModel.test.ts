@@ -182,6 +182,40 @@ test.each(["smallWoman", "largeMan"] as const)("hair attachment selections survi
   }
 });
 
+test.each([["female", 1540], ["male", 1860]] as const)(
+  "a selected lash stays on the projected %s eye through survey replay", (sex, stature) => {
+    const { parameters } = AutoMovieHumanParameters.fromRecord({ sex, measures: { stature } });
+    const prior = { type: "mass", ageYears: 34, massKg: 68 } as const;
+    const appearance = { ...APPEARANCE, attachments: [
+      { region: "lash", side: "left", factory: "curve", revision: "one" },
+    ] } as const;
+    const factories = { attachments: { curve: {
+      region: "lash", revision: "one",
+      prepare: (): never => assert.fail("A measurement cannot build the lashes."),
+    } } } as const;
+    const design = { targets: [{ name: "eyeOpening", side: "left", mm: 12 }] } as const;
+    const author = { ...parameters, appearance, design };
+    const plain = AutoMovieHumanParameters.resolve({ ...parameters, appearance }, prior, factories);
+    const projected = AutoMovieHumanParameters.resolve(author, prior, factories);
+    if (!plain.success) assert.fail(JSON.stringify(plain.errors));
+    if (!projected.success) assert.fail(JSON.stringify(projected.errors));
+    assert.deepEqual(plain.value.parameters.appearance, appearance);
+    assert.deepEqual(projected.value.estimate, plain.value.estimate);
+    const { author: saved, estimate } = projected.value;
+    assert.deepEqual(saved.parameters.appearance, appearance);
+    const missing = AutoMovieHumanParameters.replay(saved.identity, estimate.identity);
+    assert.ok(!missing.success);
+    assert.deepEqual(missing.errors.map(({ path }) => path), ["$.parameters.appearance.attachments.0.factory"]);
+    const replay = AutoMovieHumanParameters.replay(saved.identity, estimate.identity, factories);
+    if (!replay.success) assert.fail(JSON.stringify(replay.errors));
+    for (const value of [projected.value, replay.value]) {
+      assert.equal(value.parameters.head.face.eyePair.left.palpebralFissureHeight, 12);
+      assert.deepEqual(value.parameters.appearance, appearance);
+    }
+    assert.deepEqual(replay.value, projected.value);
+  },
+);
+
 test("a shared appearance read depends only on the chosen attachment revision", () => {
   const { params } = HUMAN_TEST_PEOPLE.smallWoman;
   const appearance = { ...APPEARANCE, attachments: [
@@ -197,6 +231,11 @@ test("a shared appearance read depends only on the chosen attachment revision", 
   const ids: string[] = [];
   const preparations: string[] = [];
   const work: [string, string, number, number][] = [];
+  const sizes: {
+    imageCharacters: number[];
+    meshBytes: number;
+    warnings: string[];
+  }[] = [];
   try {
     for (const revision of ["one", undefined, "two", "one"]) {
       const attachments: IAutoMovieHumanPartFactories["attachments"] = revision ? {
@@ -225,6 +264,34 @@ test("a shared appearance read depends only on the chosen attachment revision", 
         const read = compiler.model.product(body, { type: "appearance", size: 256 });
         if (!read.success) assert.fail(JSON.stringify(read.errors));
         ids.push(read.value.model.id);
+        // Measure the carried images and distinct vertex and morph buffers without
+        // serializing another copy of the person or retaining it across sessions.
+        const { images, parts } = read.value.model;
+        const seen = new Set<object>();
+        let meshBytes = 0;
+        function count(rows?: number[] | Float32Array | Uint16Array | Uint32Array | null): void {
+          if (!rows) return;
+          const owner = Array.isArray(rows) ? rows : rows.buffer;
+          if (seen.has(owner)) return;
+          seen.add(owner);
+          meshBytes += Array.isArray(owner) ? 8 * owner.length : owner.byteLength;
+        }
+        for (const { geometry } of parts) {
+          if (geometry.type !== "mesh") continue;
+          const mesh = geometry.mesh;
+          for (const rows of [mesh.positions, mesh.indices, mesh.normals, mesh.uvs, mesh.colors,
+            mesh.skin?.weights, mesh.skin?.boneIndices]) count(rows);
+          for (const target of mesh.targets ?? []) {
+            count(target.indices);
+            count(target.positions);
+            count(target.normals);
+          }
+        }
+        sizes.push({
+          imageCharacters: images?.map(({ data }) => data.length) ?? [],
+          meshBytes,
+          warnings: read.warnings?.map(({ reason }) => reason).filter((reason) => reason.startsWith("size:")) ?? [],
+        });
         work.push(["product", revision ?? "missing", shared.size, shared.bytes]);
         const choices = read.warnings?.filter((entry) => entry.segments.includes("attachments")) ?? [];
         assert.deepEqual(choices.map((entry) => entry.segments.slice(-2)),
@@ -235,7 +302,7 @@ test("a shared appearance read depends only on the chosen attachment revision", 
     }
     assert.equal(new Set(preparations).size, 1);
     assert.deepEqual(runs, ["execute", "execute", "execute", "reuse"],
-      JSON.stringify({ runs, built, ids, capacity: shared.capacity, work }));
+      JSON.stringify({ runs, built, ids, capacity: shared.capacity, work, sizes }));
     assert.equal(built, 1);
     assert.equal(ids[0], ids[3]);
     assert.notEqual(ids[0], ids[1]);
