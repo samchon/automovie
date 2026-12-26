@@ -22,21 +22,21 @@ Tested through the public namespace in `src/geometry/loft/AutoMovieGeometryLoftC
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The call closure (`ring`, `ring`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `ring` (src/geometry/loft/AutoMovieGeometryLoftContract.ts:74) is decided by its arguments, the record it is called on and the stated constants.
+The producer supplies the ordered points in millimetres. Their count, component values and projected area determine admission. The producer name and layer number identify failures.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call closure (`ring`, `ring`) was read in full. Method: the shoelace sum in x and z; only an exactly zero area is refused, as stated. It holds no constant beyond 0 to 3 of that definition, and no tolerance or iteration limit.
+The [ring contract](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/geometry/loft/AutoMovieGeometryLoftContract.ts#L17-L25) requires finite x, y and z coordinates. A polygon needs at least three points. The shoelace sum of successive XZ pairs gives twice the signed area in square millimetres. Either sign passes. The sign check falls back to exact dyadic products when rounding cannot decide it. A nonfinite coordinate, short list or zero sum throws with the producer and layer. A passing check returns the borrowed points.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tested through the public namespace in `src/geometry/loft/AutoMovieGeometryLoftContract.test.ts` across scales (`0.01`, `1`, `500`), admitting positive-area rings and refusing collinear or fewer-than-3-point rings.
+The [public ring case](https://github.com/samchon/automovie/blob/17f190b845e61e249ac2259ad3527a9a24c0ad7d/packages/geometry/src/geometry/loft/AutoMovieGeometryLoftContract.test.ts#L36-L58) varies the horizontal radius of one square over 0.01, 1 and 500 mm. It checks collinear points, a pair of points and a triangle with nonzero projected area but a NaN y coordinate. Exercise an unrelated polygon in reverse order and after a translation large enough to obscure its area in rounded products.
 
-- satisfied: true
+- satisfied: false
 
 # src/geometry/loft/AutoMovieGeometryLoftContract.ts#AutoMovieGeometryLoftContract.splineGap
 
