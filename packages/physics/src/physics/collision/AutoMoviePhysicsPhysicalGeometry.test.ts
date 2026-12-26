@@ -41,7 +41,7 @@ describe("AutoMoviePhysicsPhysicalGeometry.prepare", (): void => {
     ): IAutoMoviePreparePhysicalGeometry.ICollider {
       return {
         body,
-        bone: "root",
+        link: "root",
         shape: sphere,
         pose: {
           position: { x, y: 1, z: 0 },
@@ -57,7 +57,7 @@ describe("AutoMoviePhysicsPhysicalGeometry.prepare", (): void => {
         geometry.contact(collider("a", 0), collider("b", 0.25), 1) === null, "geometry contacts surfaces without inventing impulse");
     const box: IAutoMoviePreparePhysicalGeometry.ICollider = {
       body: "box",
-      bone: "root",
+      link: "root",
       shape: {
         id: "box",
         kind: "box",
@@ -72,7 +72,7 @@ describe("AutoMoviePhysicsPhysicalGeometry.prepare", (): void => {
     };
     const floor: IAutoMoviePreparePhysicalGeometry.ICollider = {
       body: "floor",
-      bone: "root",
+      link: "root",
       shape: {
         id: "floor",
         kind: "box",
@@ -102,7 +102,7 @@ describe("AutoMoviePhysicsPhysicalGeometry.prepare", (): void => {
     const still = { x: 0, y: 0, z: 0, w: 1 };
     const capsule = (sL: number): IAutoMoviePreparePhysicalGeometry.ICollider => ({
       body: "cap",
-      bone: "root",
+      link: "root",
       shape: {
         kind: "capsule",
         id: "cap",
@@ -118,7 +118,7 @@ describe("AutoMoviePhysicsPhysicalGeometry.prepare", (): void => {
     });
     const wall = (sL: number): IAutoMoviePreparePhysicalGeometry.ICollider => ({
       body: "wall",
-      bone: "root",
+      link: "root",
       shape: {
         kind: "box",
         id: "wall",

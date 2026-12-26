@@ -6,7 +6,7 @@ import { projectNativePhysicalGeometry } from "./projectNativePhysicalGeometry";
 
 const BALL: IAutoMoviePreparePhysicalGeometry.ICollider = {
   body: "ball",
-  bone: "root",
+  link: "root",
   shape: {
     kind: "sphere",
     id: "surface",

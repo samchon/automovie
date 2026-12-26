@@ -25,7 +25,7 @@ function collider(
 ): IAutoMoviePreparePhysicalGeometry.ICollider {
   return {
     body,
-    bone: "root",
+    link: "root",
     shape: SPHERE,
     pose: {
       position: { x, y: 0, z: 0 },
