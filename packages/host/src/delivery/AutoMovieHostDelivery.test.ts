@@ -1,7 +1,9 @@
 import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
 import { setImmediate } from "node:timers/promises";
-import { beforeEach, test, vi } from "vitest";
+import { afterEach, beforeEach, test, vi } from "vitest";
 
 import type { AutoMovieHostFfmpeg } from "../ffmpeg/AutoMovieHostFfmpeg";
 import { writeMp4Box } from "../internal/test/mp4/writeMp4Box";
@@ -32,26 +34,32 @@ function movie(duration: number): Buffer {
   ));
 }
 
+/** Open the movie in memory. */
+async function open(path: string, flags: string) {
+  assert.equal(path, file);
+  assert.equal(flags, "r");
+  // A second concurrent read would overtake the first one.
+  if (++opened === 1) await setImmediate();
+  return {
+    stat: async () => ({ size: data.length }),
+    read: async (buffer: Buffer, offset: number, size: number, position: number) => ({
+      bytesRead: data.copy(buffer, offset, position, position + size),
+    }),
+    close: async () => { ++closed; },
+  };
+}
+
 beforeEach(() => {
   opened = closed = starts.length = ends.length = 0;
   data = movie(6);
+  vi.spyOn(fs, "open").mockImplementation(open as never);
+  syncBuiltinESMExports();
 });
 
-vi.mock("node:fs/promises", () => ({
-  open: async (path: string, flags: string) => {
-    assert.equal(path, file);
-    assert.equal(flags, "r");
-    // A second concurrent read would overtake the first one.
-    if (++opened === 1) await setImmediate();
-    return {
-      stat: async () => ({ size: data.length }),
-      read: async (buffer: Buffer, offset: number, size: number, position: number) => ({
-        bytesRead: data.copy(buffer, offset, position, position + size),
-      }),
-      close: async () => { ++closed; },
-    };
-  },
-}));
+afterEach(() => {
+  vi.restoreAllMocks();
+  syncBuiltinESMExports();
+});
 
 function runner(mode: "both" | "video" | "partial" | "refused"): AutoMovieHostFfmpeg.IRun {
   return async (_binary, args, _accept, output) => {
