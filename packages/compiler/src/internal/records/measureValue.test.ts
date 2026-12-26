@@ -3,6 +3,7 @@ import { test } from "vitest";
 
 import { createDatabase } from "./createDatabase";
 import { measureValue } from "./measureValue";
+import { ownInput } from "./ownInput";
 
 interface INested {
   next?: INested;
@@ -38,6 +39,22 @@ test("a mesh that three parts name is walked and charged once, and stays one mes
       assert.equal(kept.scene === mesh, !detach);
       // Its name, its list and a reference and three numbers for each point, below seven references to records and lists.
       assert.equal(bytes, 8 * (2 + 4 * count) + 8 * 7);
+    }
+  } finally {
+    db.close();
+  }
+});
+
+test("a corner that two faces hold stays one corner in the copy of an answer and of an input", (): void => {
+  const db = createDatabase();
+  try {
+    const corner = { x: 1, y: 2, z: 3 };
+    const hull = { vertices: [corner], faces: [[corner], [corner]] };
+    for (const copy of [measureValue(db.store, hull, { detach: true }).value, ownInput(db.store, hull).key.input]) {
+      const { vertices: [one], faces } = copy as typeof hull;
+      assert.deepEqual(one, corner);
+      assert.notEqual(one, corner);
+      assert.ok(faces.every(([other]) => other === one));
     }
   } finally {
     db.close();

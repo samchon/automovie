@@ -63,7 +63,7 @@ export function ownInput(store: IStore, value: unknown): IOwnedInput {
     if (ArrayBuffer.isView(item) || item instanceof ArrayBuffer) {
       ++elsewhere;
       walked.set(item, copy);
-    } else if (bytes - before > SMALL_PART) walked.set(item, copy);
+    } else if (bytes - before > SMALL_PART || copy !== item) walked.set(item, copy);
     if (bytes - before > LONG_LIST && Array.isArray(copy) && elsewhere === outside) {
       ++elsewhere;
       owners.set(copy, bytes - before);

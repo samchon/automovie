@@ -93,7 +93,8 @@ export function measureValue(
     if (deep) active.delete(item);
     --depth;
     const size: number = bytes - before;
-    if (size > SMALL_PART) walked.set(item, own);
+    // A corner that two faces hold stays one in a copy, however small it is.
+    if (size > SMALL_PART || own !== item) walked.set(item, own);
     if (size > LONG_LIST && Array.isArray(own) && elsewhere === outside) {
       ++elsewhere;
       owners.set(own, size);
