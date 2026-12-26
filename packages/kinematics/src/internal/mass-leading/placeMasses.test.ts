@@ -80,6 +80,22 @@ describe("What a solve hears of a common mass", (): void => {
       assert.ok(places.some(({ edges }) => edges.length > 0));
     }
   });
+
+  test("where the contacts change, weighTargets reports the mass-moved preview pieces for changed bodies", (): void => {
+    onFirstWay(standing(1.2, 60, false, true), (timed, first, step) => {
+      let seenChanged: ReadonlyMap<number, readonly number[]> | null = null;
+      let seenPiecesLength: number = 0;
+      valueOf(
+        weighTargets(timed, first, step, [0.5], (changed, pieces) => {
+          seenChanged = changed;
+          seenPiecesLength = pieces.length;
+        }),
+      );
+      assert.ok(seenChanged !== null);
+      assert.deepEqual((seenChanged as ReadonlyMap<number, readonly number[]>).get(0.5), [POST]);
+      assert.ok(seenPiecesLength > 0);
+    });
+  });
 });
 
 describe("A mass of which a step finishes only a part", (): void => {

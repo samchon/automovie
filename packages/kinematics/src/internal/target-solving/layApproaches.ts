@@ -80,6 +80,10 @@ export function layApproaches(
   plans: readonly IApproachPlan[],
   passed: readonly IPassedPose[] = [],
   play: typeof playMovement = playMovement,
+  preview?: {
+    readonly changed: ReadonlyMap<number, readonly number[]>;
+    readonly pieces: readonly IAutoMovieResolvedPieces[];
+  },
 ): IAutoMovieStagingResult<ILaid> {
   const most: number = start.added.statements.filter(readsBelow).length;
   let { added } = start;
@@ -96,6 +100,7 @@ export function layApproaches(
       drawn,
       laying === 0 ? "" : `/${laying}`,
       play,
+      preview,
     );
     if (!laid.success) return laid;
     ({ added } = laid.value.movement);
@@ -181,6 +186,10 @@ function layOnce(
   passed: readonly IPassedPose[],
   part: string,
   play: typeof playMovement,
+  preview?: {
+    readonly changed: ReadonlyMap<number, readonly number[]>;
+    readonly pieces: readonly IAutoMovieResolvedPieces[];
+  },
 ): IAutoMovieStagingResult<ILaid> {
   const { passes, staging, schedule } = timed;
   const { tolerance } = staging.staging;
@@ -633,6 +642,15 @@ function layOnce(
     const entry: IAutoMovieResolvedPieces = stated.find(
       (one) => one.body === body,
     )!;
+    const initialEntry: IAutoMovieResolvedPieces | undefined = start.stated.find(
+      (one) => one.body === body,
+    );
+    const isPreviewed: boolean =
+      preview !== undefined &&
+      (preview.changed.get(second)?.includes(body) ?? false) &&
+      initialEntry !== undefined &&
+      entry.place === initialEntry.place &&
+      entry.attitude === initialEntry.attitude;
     // The root has curves of its own here only behind a target that has placed it.
     const isPlaced: boolean = second !== resumed &&
       entry.place !== null &&
@@ -655,14 +673,33 @@ function layOnce(
         rollingCoords.push(coordinate);
     }
     let beforeBody: IAutoMovieResolvedPose.IBody | null = null;
-    if (!isPlaced || rollingCoords.length > 0) {
+    if ((!isPlaced && !isPreviewed) || rollingCoords.length > 0) {
       const before: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
         referencePieces,
       );
       if (!before.success) return before;
       beforeBody = before.value.bodies[0]!;
     }
-    const rooted: IAutoMovieResolvedPose.IBody = isPlaced ? own : beforeBody!;
+    let previewBody: IAutoMovieResolvedPose.IBody | null = null;
+    if (isPreviewed) {
+      const previewed: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
+        preview!.pieces,
+      );
+      if (!previewed.success) return previewed;
+      previewBody = previewed.value.bodies[0]!;
+    }
+    const rooted: IAutoMovieResolvedPose.IBody =
+      previewBody !== null ? previewBody : isPlaced ? own : beforeBody!;
+    const isCaught: boolean =
+      isPreviewed &&
+      sections.some(
+        (one) =>
+          one.body === body && one.interval.end === second && one.holder === -1,
+      ) &&
+      sections.some(
+        (one) =>
+          one.body === body && one.interval.start === second && one.holder >= 0,
+      );
     const values: Float64Array = own.values.slice();
     // Before its first target a body has no way that could have led it to this pose.
     if (posed !== undefined && second === life.start)
@@ -712,9 +749,10 @@ function layOnce(
         body,
         root: isRootPosed ? posed!.root : rooted.root,
         values,
-        velocity: stands
-          ? { linear: ZERO, angular: ZERO }
-          : (begun ?? rooted).velocity,
+        velocity:
+          stands || isCaught
+            ? { linear: ZERO, angular: ZERO }
+            : (begun ?? rooted).velocity,
         rates,
       },
     };

@@ -1,4 +1,7 @@
-import type { IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
 import { placeFinding } from "../finding-placing/placeFinding";
@@ -77,15 +80,72 @@ export function leadTargets(
     declared,
   );
   const ranks: readonly number[] = rankTargets(timed.reads, found, timed.staging);
+  let movedChanged: ReadonlyMap<number, readonly number[]> = new Map();
+  let movedPieces: readonly IAutoMovieResolvedPieces[] | null = null;
   const weighed = madeOr(
     weighTargets(
       timed,
       start,
       step,
       found.map(({ second }) => second),
+      (changed, pieces) => {
+        movedChanged = changed;
+        movedPieces = pieces;
+      },
     ),
     new Map(),
   );
+  /**
+   * Overlay mass-moved roots from `weighTargets`'s preview mass pass for any body whose
+   * contacts change at `second` and whose root has not yet been laid by `layApproaches`
+   * (such as a flying body met at a catch before its root is opened).
+   */
+  const piecesForTarget = (
+    current: IMovement,
+    second: number,
+  ): readonly IAutoMovieResolvedPieces[] => {
+    const changed: readonly number[] | undefined = movedChanged.get(second);
+    if (changed === undefined || changed.length === 0 || movedPieces === null)
+      return current.pieces;
+    const unlaid: Set<number> = new Set();
+    for (const body of changed) {
+      const before: readonly IAutoMovieResolvedPieces[] = start.pieces.filter(
+        (piece) => piece.body === body,
+      );
+      const now: readonly IAutoMovieResolvedPieces[] = current.pieces.filter(
+        (piece) => piece.body === body,
+      );
+      if (
+        before.length === now.length &&
+        before.every(
+          (piece, i) =>
+            piece.place === now[i]!.place && piece.attitude === now[i]!.attitude,
+        )
+      )
+        unlaid.add(body);
+    }
+    if (unlaid.size === 0) return current.pieces;
+    const out: IAutoMovieResolvedPieces[] = current.pieces.filter(
+      (piece) => !unlaid.has(piece.body),
+    );
+    for (const body of unlaid) {
+      const currentCoords = current.pieces.find(
+        (piece) =>
+          piece.body === body &&
+          piece.interval.start <= second &&
+          second <= piece.interval.end,
+      )?.coordinates;
+      for (const piece of movedPieces) {
+        if (piece.body !== body) continue;
+        out.push(
+          currentCoords === undefined
+            ? piece
+            : { ...piece, coordinates: currentCoords },
+        );
+      }
+    }
+    return out;
+  };
   let movement: IMovement = start;
   let targets: readonly IPosedTarget[] = [];
   let plans: readonly IApproachPlan[] = [];
@@ -102,6 +162,10 @@ export function leadTargets(
       targets,
       plans,
       passed,
+      undefined,
+      movedPieces === null
+        ? undefined
+        : { changed: movedChanged, pieces: movedPieces },
     );
     if (!laid.success) return laid;
     ({ movement, beyond } = laid.value);
@@ -122,7 +186,7 @@ export function leadTargets(
         () =>
           poseTarget(
             timed,
-            movement,
+            { ...movement, pieces: piecesForTarget(movement, target.second) },
             target,
             targets,
             solved,
