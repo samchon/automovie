@@ -6,6 +6,7 @@ import type {
   IAutoMovieGarmentSupport,
   IAutoMovieGarmentTopology,
   IAutoMovieResult,
+  IAutoMovieRigSolidMesh,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -26,6 +27,7 @@ import { openGarmentSeams } from "./openGarmentSeams";
 import { placeGarment } from "./placeGarment";
 import { prepareGarmentDistance } from "./prepareGarmentDistance";
 import { prepareGarmentRing } from "./prepareGarmentRing";
+import { raiseObstacles } from "./raiseObstacles";
 import { readGarmentGap } from "./readGarmentGap";
 import { readGarmentNear } from "./readGarmentNear";
 import { settleGarment } from "./settleGarment";
@@ -142,6 +144,8 @@ export function wearGarment(
       if (skin([placed[first]!, placed[first + 1]!, placed[first + 2]!]).gap >= 0)
         buried.delete(id);
     }
+  // The wearer and all finished layers stand still through sewing and settling.
+  const solids: readonly IAutoMovieRigSolidMesh[] = raiseObstacles(obstacles, fabric.thickness);
   const open: IOpenGarment = openGarmentSeams(topology, cut.density ?? fabric.density, pattern);
   const start: Float64Array = closeGarmentSeams(topology, draw(topology), open.weights);
   if (freeGarmentStart(topology, start, surfaces, fabric.thickness, gap))
@@ -151,7 +155,7 @@ export function wearGarment(
     topology,
     fabric,
     start,
-    obstacles,
+    solids,
     levels,
     listGarmentTies(topology, fastened),
     gravity ?? Gravity.down(),
@@ -209,7 +213,7 @@ export function wearGarment(
       open.topology,
       fabric,
       placed,
-      obstacles,
+      solids,
       levels.length
         ? levels.flatMap(({ particle, height }) =>
             open.copies[particle]!.map((copy): IGarmentLevel => ({ particle: copy, height })))

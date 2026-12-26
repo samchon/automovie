@@ -72,8 +72,19 @@ test("two separated panels close before the joined sheet settles under gravity",
       masses: [1, 2, 2, 1, 2, 1, 1, 2].map((share) => (share * 2 * 0.01) / 6),
     },
   };
+  // An array-like source is copied once to prepare the nearest-point query
+  // and read once more to raise the stationary obstacle for both phases.
+  let reads: number = 0;
+  const indices: ArrayLike<number> = {
+    ...block.indices,
+    length: block.indices.length,
+    get 0() { ++reads; return block.indices[0]!; },
+  };
+  const given = { ...support, wearer: { ...block, indices } };
   const result = wearGarment(cut, support, left);
   assert.ok(result.success, JSON.stringify(result));
+  assert.deepEqual(wearGarment(cut, given, left), result);
+  assert.equal(reads, 2);
   for (let i: number = 1; i < result.value.positions.length; i += 3)
     assert.ok(Math.abs(result.value.positions[i]! - support.clearance) <= fabric.thickness);
 
@@ -81,6 +92,8 @@ test("two separated panels close before the joined sheet settles under gravity",
   // still finishes, so only the open panels can account for these findings.
   const brief = wearGarment(cut, { ...support, moves: { stitches: 1 / 60 } }, left);
   assert.ok(brief.success, JSON.stringify(brief));
+  assert.deepEqual(wearGarment(cut, { ...given, moves: { stitches: 1 / 60 } }, left), brief);
+  assert.equal(reads, 4);
   assert.deepEqual(brief.warnings?.map(({ severity, axis }) => [severity, axis]), [
     ["warning", "at"], ["warning", "at"],
   ]);

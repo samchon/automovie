@@ -3,14 +3,13 @@ import type {
   IAutoMovieGarmentFabric,
   IAutoMovieGarmentTopology,
   IAutoMovieRigLooseSheet,
+  IAutoMovieRigSolidMesh,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { settleLooseRest } from "../loose-simulation/settleLooseRest";
 import type { IGarmentLevel } from "./IGarmentLevel";
-import type { IGarmentObstacle } from "./IGarmentObstacle";
-import { raiseObstacles } from "./raiseObstacles";
 import { requestGarment } from "./requestGarment";
 import { writeGarmentSheet } from "./writeGarmentSheet";
 
@@ -22,7 +21,7 @@ import { writeGarmentSheet } from "./writeGarmentSheet";
  *
  * @param topology The cloth. Its particles are the points of the sheet.
  * @param start World `XYZ` triples per particle.
- * @param obstacles What the cloth lies on, each with the least distance that its middle keeps.
+ * @param solids Stationary obstacles raised for the clearance of this cloth.
  * @param stitches Pairs of particles that are drawn together.
  * @param seconds How long it moves at most.
  * @returns The places per particle, with everything that was found on the way.
@@ -32,7 +31,7 @@ export function settleGarment(
   topology: IAutoMovieGarmentTopology,
   fabric: IAutoMovieGarmentFabric,
   start: Float64Array,
-  obstacles: readonly IGarmentObstacle[],
+  solids: readonly IAutoMovieRigSolidMesh[],
   levels: readonly IGarmentLevel[],
   stitches: readonly (readonly [number, number])[],
   gravity: IAutoMovieVector3,
@@ -51,7 +50,7 @@ export function settleGarment(
     requestGarment(
       sheet,
       fabric.thickness,
-      raiseObstacles(obstacles, fabric.thickness),
+      solids,
       levels,
       stitches,
       gravity,
