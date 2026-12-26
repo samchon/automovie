@@ -4,7 +4,7 @@ import type { IPngHighRange } from "./IPngHighRange";
 import type { IPngTexels } from "./IPngTexels";
 import { PQ } from "./PQ";
 import { SCREEN_VIEW } from "./SCREEN_VIEW";
-import { encodeSrgb } from "./encodeSrgb";
+import { prepareSrgbByte } from "./prepareSrgbByte";
 
 /** Linear light to BT.709 primaries, by rows (Rec. ITU-R BT.2087; P3 likewise). */
 const TO_BT709: Readonly<
@@ -63,6 +63,23 @@ export function drawScreenView(
   const scale: number = PQ.encode(SCREEN_VIEW.peak);
   const target: number = PQ.encode(SCREEN_VIEW.white) / scale;
   const knee: number = 1.5 * target - 0.5;
+  /** What a pixel keeps of its light, by its brightest channel, in cd/m². */
+  function shareOf(most: number): number {
+    if (most <= 0) return 0;
+    const value: number = Math.min(1, PQ.encode(most) / scale);
+    let rolled: number = value;
+    if (value > knee) {
+      const t: number = (value - knee) / (1 - knee);
+      rolled =
+        (2 * t ** 3 - 3 * t ** 2 + 1) * knee +
+        (t ** 3 - 2 * t ** 2 + t) * (1 - knee) +
+        (3 * t ** 2 - 2 * t ** 3) * target;
+    }
+    return PQ.decode(rolled * scale) / (most * SCREEN_VIEW.white);
+  }
+  // The brightest code of a PQ pixel decides its share, so each code is rolled off once.
+  const shares: Float64Array = new Float64Array(transfer === "pq" ? top + 1 : 0).fill(-1);
+  const encode: ReturnType<typeof prepareSrgbByte> = prepareSrgbByte();
   const pixels: Uint8ClampedArray<ArrayBuffer> = new Uint8ClampedArray(
     width * height * 4,
   );
@@ -77,38 +94,28 @@ export function drawScreenView(
       g *= gain;
       b *= gain;
     }
-    const most: number = Math.max(r, g, b);
-    if (most > 0) {
-      const value: number = Math.min(1, PQ.encode(most) / scale);
-      let rolled: number = value;
-      if (value > knee) {
-        const t: number = (value - knee) / (1 - knee);
-        rolled =
-          (2 * t ** 3 - 3 * t ** 2 + 1) * knee +
-          (t ** 3 - 2 * t ** 2 + t) * (1 - knee) +
-          (3 * t ** 2 - 2 * t ** 3) * target;
-      }
-      const share: number = PQ.decode(rolled * scale) /
-        (most *
-        SCREEN_VIEW.white);
-      r *= share;
-      g *= share;
-      b *= share;
+    let share: number;
+    if (transfer === "hlg") share = shareOf(Math.max(r, g, b));
+    else {
+      const most: number = Math.max(data[at]!, data[at + 1]!, data[at + 2]!);
+      if (shares[most]! < 0) shares[most] = shareOf(light[most]!);
+      share = shares[most]!;
     }
+    r *= share;
+    g *= share;
+    b *= share;
     for (let channel: number = 0; channel < 3; ++channel)
-      pixels[at + channel] =
-        255 *
-        encodeSrgb(
-          Math.min(
-            1,
-            Math.max(
-              0,
-              matrix[channel * 3]! * r +
-                matrix[channel * 3 + 1]! * g +
-                matrix[channel * 3 + 2]! * b,
-            ),
+      pixels[at + channel] = encode(
+        Math.min(
+          1,
+          Math.max(
+            0,
+            matrix[channel * 3]! * r +
+              matrix[channel * 3 + 1]! * g +
+              matrix[channel * 3 + 2]! * b,
           ),
-        );
+        ),
+      );
     pixels[at + 3] = deep ? data[at + 3]! >> 8 : data[at + 3]!;
   }
   return { width, height, pixels };

@@ -1,5 +1,5 @@
 import { decodeSrgb } from "./decodeSrgb";
-import { encodeSrgb } from "./encodeSrgb";
+import { prepareSrgbByte } from "./prepareSrgbByte";
 
 /**
  * Flip WebGL bottom-up RGBA bytes to top-down output rows and average each
@@ -61,6 +61,7 @@ export function packDrawPixels(
     { length: 256 },
     (_: unknown, byte: number): number => decodeSrgb(byte / 255),
   );
+  const encode: ReturnType<typeof prepareSrgbByte> = prepareSrgbByte();
   const sum: [number, number, number] = [0, 0, 0];
   for (let row: number = 0; row < outHeight; row++)
     for (let column: number = 0; column < outWidth; column++) {
@@ -87,7 +88,7 @@ export function packDrawPixels(
       const at: number = (row * outWidth + column) * 4;
       for (let channel: number = 0; channel < 3; ++channel)
         out[at + channel] =
-          alpha === 0 ? 0 : Math.round(255 * encodeSrgb(sum[channel]! / alpha));
+          alpha === 0 ? 0 : encode(sum[channel]! / alpha);
       out[at + 3] = Math.round(alpha / area);
     }
   return out;
