@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieGarmentSolver } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
@@ -26,6 +27,44 @@ function wear(
     ...cloth, under, clearance: 0.001, stretch: 0.5, held: [], ties: [],
     flat: cloth.indices.map((row) => ({ x: cloth.positions[3 * row]!, y: cloth.positions[3 * row + 1]! })),
   };
+}
+
+/** Sides of a tube. */
+const SIDES: number = 12;
+
+/**
+ * A tube along `+X` with rings 2.5 mm apart, which may bend by 85 and 45 degrees about `Z`.
+ *
+ * Each bend is an arc round a middle 25 and 50 mm along the tube, wide enough that its inner side does not fold.
+ */
+function tube(radius: number, first: number, last: number, bent: boolean): ReturnType<typeof grid> & { flat: { x: number; y: number }[] } {
+  const step: number = 0.0025;
+  const turnAt = (along: number): number => bent
+    ? ([[0.025, 85, 0.016], [0.05, 45, 0.01]] as const).reduce((sum, [middle, degrees, wide]) =>
+      sum + degrees * Math.PI / 180 * Math.min(1, Math.max(0, (along - middle) / wide + 1 / 2)), 0)
+    : 0;
+  const [positions, indices, flat]: [number[], number[], { x: number; y: number }[]] = [[], [], []];
+  let [x, y]: [number, number] = [0, 0];
+  for (let ring: number = 0; ring <= last; ++ring) {
+    const turn: number = turnAt(ring * step);
+    if (ring >= first)
+      for (let side: number = 0; side < SIDES; ++side) {
+        const angle: number = 2 * Math.PI * side / SIDES;
+        const out: number = radius * AutoMovieGeometryMath.cos(angle);
+        positions.push(x - out * AutoMovieGeometryMath.sin(turn), y + out * AutoMovieGeometryMath.cos(turn),
+          radius * AutoMovieGeometryMath.sin(angle));
+        if (ring === last) continue;
+        const row = (along: number, round: number): number => (ring - first + along) * SIDES + (side + round) % SIDES;
+        for (const [along, round] of [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]] as const) {
+          indices.push(row(along, round));
+          flat.push({ x: (ring + along) * step, y: (side + round) * 2 * radius * AutoMovieGeometryMath.sin(Math.PI / SIDES) });
+        }
+      }
+    const next: number = turnAt((ring + 0.5) * step);
+    x += step * AutoMovieGeometryMath.cos(next);
+    y += step * AutoMovieGeometryMath.sin(next);
+  }
+  return { positions: Float64Array.from(positions), indices, flat };
 }
 
 const skin = grid(20, 0.02, 0);
@@ -191,6 +230,45 @@ describe("garment carrying", () => {
       assert.ok(Math.abs(original[i]! - 0.006) < 1e-6);
       assert.ok(moved[i]! - raised[2]! >= 0.001 - 1e-6, String([i, moved[i], raised[2]]));
     }
+  });
+
+  it("carries a narrow sleeve round two sharp bends and past a tube beside it", (): void => {
+    const sleeve = tube(0.01, 2, 28, false);
+    const worn = [false, true].map((beside): Float64Array => {
+      const at = (bent: boolean): Float64Array => {
+        const own: Float64Array = tube(0.0085, 0, 30, bent).positions;
+        const other: Float64Array = tube(0.0085, 0, 30, false).positions.map((v, i) => i % 3 === 2 ? v + 0.021 : v);
+        return beside ? Float64Array.of(...own, ...other) : own;
+      };
+      const { indices, positions } = tube(0.0085, 0, 30, false);
+      const carrier = prepareGarmentCarrying({
+        positions: at(false),
+        indices: beside ? [...indices, ...indices.map((row) => row + positions.length / 3)] : indices,
+      });
+      assert.ok(carrier.success);
+      const bound = carrier.value.bind({ ...wear(sleeve), flat: sleeve.flat });
+      assert.ok(bound.success);
+      carrier.value.pose(at(true));
+      return bound.value([]);
+    });
+    const [alone, near]: Float64Array[] = worn;
+    // The other tube only changes when the rounds end, so both agree far within the clearance. A place that followed it
+    // would be off by centimetres.
+    for (const [i, value] of near!.entries()) assert.ok(Math.abs(value - alone![i]!) < 1e-4, `${i}: ${value - alone![i]!}`);
+
+    const bent = tube(0.0085, 0, 30, true);
+    const touch = prepareGarmentTouch(prepareGarmentSheet(bent.indices, bent.positions.length / 3), bent.positions);
+    const place: Float64Array = new Float64Array(8);
+    const gaps: number[] = [];
+    for (let i: number = 0; i < alone!.length; i += 3) gaps.push(touch.any(alone![i]!, alone![i + 1]!, alone![i + 2]!, 0.01, place));
+    assert.ok(Math.min(...gaps) >= 0.001 - 1e-6 && Math.max(...gaps) <= 0.003, `${Math.min(...gaps)} to ${Math.max(...gaps)}`);
+    // The last segment has turned by both bends.
+    const middle = (ring: number, axis: number): number =>
+      Array.from({ length: SIDES }, (_, side) => alone![3 * (ring * SIDES + side) + axis]! / SIDES).reduce((a, b) => a + b);
+    const [x, y]: [number, number] = [middle(26, 0) - middle(23, 0), middle(26, 1) - middle(23, 1)];
+    const turn: number = 130 * Math.PI / 180;
+    const along: number = (x * AutoMovieGeometryMath.cos(turn) + y * AutoMovieGeometryMath.sin(turn)) / AutoMovieGeometryMath.hypot(x, y);
+    assert.ok(along > AutoMovieGeometryMath.cos(5 * Math.PI / 180), `${along}`);
   });
 
   it("tells a skin without a face", () => {
