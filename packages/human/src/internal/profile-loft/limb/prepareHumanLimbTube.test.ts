@@ -210,6 +210,14 @@ describe.each(Object.entries(LIMBS))("the %s", (_, [form, joints]): void => {
   });
 });
 
+test("a leg whose bones lean has level sections, as the tapes round it are", (): void => {
+  const tube: IHumanLimbTube = prepareHumanLimbTube(
+    HUMAN_LEG_FORM, [[85, 880, -20], [115, 480, -10], [145, 80, 0]], [0, 0, 1], PEOPLE["average man"]!, undefined, undefined, true);
+  for (const { place } of HUMAN_LEG_FORM.stations)
+    for (let direction: number = 0; direction < 360; direction += 45)
+      near(tube.at(place, direction)[1], tube.frame(place).origin[1], 1e-9, `${place} at ${direction}`);
+});
+
 test("changing the heel path keeps one fit and reads the new section planes", (): void => {
   let reads: number = 0;
   const body: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(F_AVERAGE_PARAMETERS);

@@ -15,6 +15,13 @@ import { readHumanSketchHip } from "./readHumanSketchHip";
 
 type Reading = ReturnType<typeof readHumanSketchHip>;
 
+/**
+ * Greatest breadth over both thighs against the hip breadth, which is taken at the seat. DERIVED: 336.4 against 327.5 in
+ * 48 women who were measured at both levels (AIST/HQL 2003), and up to 360 against 342.7 by the hip breadth over the girth
+ * of the seat of 46 women (Young et al. 1983, FAA-AM-83-16) and the hip breadth at the seat of Gordon et al. 1989.
+ */
+const WIDEST: number = 1.05;
+
 function survey(person: "child" | "averageWoman" | "largeMan") {
   const { params } = HUMAN_TEST_PEOPLE[person];
   const stated = perturbHumanSurvey(params);
@@ -67,7 +74,7 @@ test.each(["child", "averageWoman", "largeMan"] as const)(
       // At the seat both thighs lie on the halves of the trunk, so either may be missing there. At the fold neither may.
       assert.ok(both.girth >= withoutLeft && both.girth >= withoutRight, JSON.stringify({ both, withoutLeft, withoutRight }));
       assert.ok(fold.both > fold.withoutLeft && fold.both > fold.withoutRight, JSON.stringify(fold));
-      if (widest.breadth > breadth && !within(widest.breadth, breadth)) failures.push(`widest ${widest.breadth - breadth} at ${widest.y}`);
+      if (widest.breadth > WIDEST * breadth) failures.push(`widest ${widest.breadth - breadth} at ${widest.y}`);
       if (Math.abs(station.girth - girth) >= 0.5) failures.push(`station ${station.girth - girth}`);
       if (!within(both.girth, girth)) failures.push(`girth ${both.girth - girth}`);
       if (!within(both.breadth, breadth)) failures.push(`breadth ${both.breadth - breadth}`);
