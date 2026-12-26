@@ -87,6 +87,9 @@ export function planApproaches(
     const stated: readonly IAutoMovieMotionInterval[] = [
       ...bases.flatMap((base) => (base.stated(body, freedom) ? [base.interval] : [])),
       ...timed.rates.flatMap((run) => (run.body === body && run.coordinate === freedom ? [run.interval] : [])),
+      // The joints that set the pace of a path have their curves over all of it.
+      ...timed.ways.flatMap(({ interval, joints }) =>
+        (joints?.some((one) => one.body === body && one.coordinate === freedom) ? [interval] : [])),
     ];
     const runs: readonly IKeyedRun[] = freedom === "root"
       ? []

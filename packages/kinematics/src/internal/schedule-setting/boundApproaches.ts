@@ -73,9 +73,9 @@ export function boundApproaches(
       if (meet.beside.length > 0) continue;
       const rawRate: number = rateAlong(led, one);
       const rate: number = Math.abs(rawRate) <= 1e-9 ? 0 : rawRate;
-      const statement = staging.statements[meet.statement]!.statement;
-      const fastest: boolean =
-        statement.type === "path" && statement.pace.type === "fastest";
+      // A way whose limits give no fastest course is played as one eased step.
+      const fastest: boolean = timed.ways.some(({ way: { statement, path, shortest } }) =>
+        statement === meet.statement && path.pace.type === "fastest" && shortest !== null);
       const need: IAutoMovieStagingResult<INeed | null> = needOf(
         one,
         way,
