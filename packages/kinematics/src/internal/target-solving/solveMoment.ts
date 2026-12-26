@@ -34,18 +34,35 @@ export function solveMoment(
   const { passes, staging, reads, order, kept } = props;
   const carry = (
     pose: IAutoMovieResolvedPose,
-  ): IAutoMovieStagingResult<IAutoMovieResolvedPose> =>
-    placeCarried({
+    changed?: IAutoMovieResolvedPose,
+  ): IAutoMovieStagingResult<IAutoMovieResolvedPose> => {
+    if (order.carried.length === 0) return { success: true, value: pose };
+    let carried: IAutoMovieResolvedOrder["carried"] = order.carried;
+    if (changed !== undefined) {
+      // Holders come first. Moving one also moves every load in the chain
+      // below it, while a separate solve cannot change either rigid frame.
+      const moved: Set<number> = new Set(changed.bodies.map(({ body }) => body));
+      carried = carried.filter(({ body, statement }) => {
+        const [a, b] = staging.statements[statement]!.frames;
+        if (a!.type === "fixed" && b!.type === "fixed" && !moved.has(a!.body) && !moved.has(b!.body))
+          return false;
+        moved.add(body);
+        return true;
+      });
+      if (carried.length === 0) return { success: true, value: pose };
+    }
+    return placeCarried({
       passes,
       staging,
       reads,
       seconds: props.seconds,
       second: props.second,
       side: props.side,
-      carried: order.carried,
+      carried,
       kept,
       pose,
     });
+  };
 
   const first: IAutoMovieStagingResult<IAutoMovieResolvedPose> = carry(
     props.near,
@@ -119,7 +136,7 @@ export function solveMoment(
       bodies: pose.bodies.map(
         (one) => answer.bodies.find((other) => other.body === one.body) ?? one,
       ),
-    });
+    }, answer);
     if (!next.success) return next;
     pose = next.value;
   }

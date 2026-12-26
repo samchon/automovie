@@ -19,6 +19,9 @@ export interface ISolvedKnot {
   /** Earlier poses read by a target, restricted to the bodies its answers depend on. */
   readonly kept?: readonly AutoMovieKinematicsPoseSolve.IKept[];
 
+  /** Clearance restarts that require a solved source, never a sample of the movement. */
+  readonly openings?: readonly { readonly moment: number; readonly solved: boolean }[];
+
   /** What was solved together, in the order of `parts`. */
   readonly asked: readonly IAutoMovieResolvedPart[];
 

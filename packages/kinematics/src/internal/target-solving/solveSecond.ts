@@ -28,16 +28,11 @@ import { basesAt } from "../root-carrying/basesAt";
 import type { IRateBound } from "../schedule-setting/IRateBound";
 import { countsOnSide } from "../schedule-setting/countsOnSide";
 import { orderSeconds } from "../schedule-setting/orderSeconds";
-import type { ILeadPart } from "../solve-order/ILeadPart";
-import type { IRelationLead } from "../solve-order/IRelationLead";
-import type { IRelationShareRow } from "../solve-order/IRelationShareRow";
-import { findRootWays } from "../solve-order/findRootWays";
 import { heldFrames } from "../solve-order/heldFrames";
 import { holdOf } from "../solve-order/holdOf";
-import { readLeads } from "../solve-order/readLeads";
+import { prepareLeaders } from "../solve-order/prepareLeaders";
+import type { prepareSolvePlan } from "../solve-order/prepareSolvePlan";
 import { rigTies } from "../solve-order/rigTies";
-import { settleLeaders } from "../solve-order/settleLeaders";
-import { wholeLeaders } from "../solve-order/wholeLeaders";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import type { IBodyHolder } from "../staging-reading/IBodyHolder";
 import { numberUnknowns } from "../staging-reading/numberUnknowns";
@@ -69,6 +64,8 @@ export function solveSecond(
   timed: ITimed,
   props: {
     readonly unit: string;
+    /** The current span's declaration and dependency order, if it is solving several knots. */
+    readonly plan?: ReturnType<typeof prepareSolvePlan>;
     readonly second: number;
     readonly pieces: readonly IAutoMovieResolvedPieces[];
     /** What may move. */
@@ -186,7 +183,9 @@ export function solveSecond(
   }
   // A clearance restart must approach from the posture the motion actually
   // shows. Keep a solved opening when available, without solving it again.
-  if (props.solved.length > 0)
+  const held: number = kept.length;
+  let openings: Map<number, number> | undefined;
+  if (props.solved.length > 0 || props.needed !== undefined)
     for (const number of active) {
       const resolved = staging.statements[number]!;
       const { statement } = resolved;
@@ -196,9 +195,12 @@ export function solveSecond(
         statement.aim.measure.type !== "clearance" ||
         statement.approach?.from === undefined
       ) continue;
-      const moment = approachOf(resolved)?.from;
-      if (moment === null || moment === undefined || seconds[moment]! >= second || kept.some((one) => one.moment === moment))
-        continue;
+      const approach = approachOf(resolved);
+      const moment = approach?.from;
+      if (moment === null || moment === undefined || seconds[moment]! >= second) continue;
+      if (props.needed !== undefined && approach?.own.length === 0 && statement.aim.within.most !== undefined)
+        (openings ??= new Map()).set(number, moment);
+      if (kept.some((one) => one.moment === moment)) continue;
       const opening = props.solved.find((one) => one.second === seconds[moment]);
       if (opening !== undefined) kept.push({ moment, pose: opening.pose });
     }
@@ -235,6 +237,7 @@ export function solveSecond(
     active,
     open,
     presentBodies,
+    props.plan?.leaders ?? prepareLeaders,
   );
   const guessPose: IAutoMovieResolvedPose | null =
     props.guess === undefined ? null : standLocked(props.guess, locked);
@@ -254,7 +257,7 @@ export function solveSecond(
   const coupledCarried: ReadonlySet<number> = new Set(
     [...carriedHolders].filter(([, { relation }]) => rows.includes(relation)).map(([body]) => body),
   );
-  const order: IAutoMovieStagingResult<IAutoMovieResolvedOrder> = passes.orderSolve(
+  const order: IAutoMovieStagingResult<IAutoMovieResolvedOrder> = (props.plan?.order ?? passes.orderSolve)(
     {
       staging,
       reads,
@@ -310,17 +313,10 @@ export function solveSecond(
     },
   );
   if (!answer.success) return answer;
-  if (props.needed === undefined || kept.length === 0)
+  if (props.needed === undefined || (kept.length === 0 && openings === undefined))
     return { success: true, value: { second, ...answer.value } };
-  const sources: readonly AutoMovieKinematicsPoseSolve.IKept[] = targetSources(
-    timed,
-    answer.value.asked,
-    kept,
-  );
-  return {
-    success: true,
-    value: { second, ...answer.value, ...(sources.length === 0 ? {} : { kept: sources }) },
-  };
+  const sources = targetSources(timed, answer.value.asked, kept, held, openings);
+  return { success: true, value: { second, ...answer.value, ...sources } };
 }
 
 /** Keep only poses read by the answered parts, without changing the question sent to the solver. */
@@ -328,16 +324,32 @@ function targetSources(
   { staging, reads }: ITimed,
   asked: readonly IAutoMovieResolvedPart[],
   kept: readonly AutoMovieKinematicsPoseSolve.IKept[],
-): readonly AutoMovieKinematicsPoseSolve.IKept[] {
+  held: number,
+  openings: ReadonlyMap<number, number> | undefined,
+): Pick<ISolvedKnot, "kept" | "openings"> {
+  const optional: Set<number> = new Set();
   const sources: Map<number, Set<number>> = new Map();
   const include = (moment: number, bodies: readonly number[]): void => {
     let used: Set<number> | undefined = sources.get(moment);
     if (used === undefined) sources.set(moment, (used = new Set()));
     for (const body of bodies) used.add(body);
   };
-  for (const part of asked)
+  for (const part of asked) {
+    // A joint restart sweeps the moving bodies from the common opening of
+    // coupled clearance goals. A single cap never asks for that sweep.
+    let caps: Map<number, number> | undefined;
     for (const index of part.statements) {
       const { statement, frames, from } = staging.statements[index]!;
+      const opening = openings?.get(index);
+      if (opening !== undefined) {
+        caps ??= new Map();
+        const count = (caps.get(opening) ?? 0) + 1;
+        caps.set(opening, count);
+        if (count === 2) {
+          if (!kept.some(({ moment }, i) => i < held && moment === opening)) optional.add(opening);
+          include(opening, part.unknowns.map(({ body }) => body));
+        }
+      }
       const pair = (): readonly number[] => frames.slice(0, 2).flatMap(bodiesOfFrame);
       if (statement.type === "relation" && statement.meet === "surfaces") include(from, pair());
       for (const { moment, of } of reads.statements[index]!.values)
@@ -345,14 +357,25 @@ function targetSources(
           ? heldFrames(frames[of.frame]!, moment).flatMap(bodiesOfFrame)
           : pair());
     }
-  return kept.flatMap(({ moment, pose }) => {
+  }
+  const usedPoses = kept.flatMap(({ moment, pose }) => {
     const used: ReadonlySet<number> | undefined = sources.get(moment);
     if (used === undefined || used.size === 0) return [];
     return [{ moment, pose: { bodies: pose.bodies.filter(({ body }) => used.has(body)) } }];
   });
+  return {
+    ...(usedPoses.length > 0 ? { kept: usedPoses } : {}),
+    ...(optional.size === 0 ? {} : {
+      // Record availability at the time of the solve. A different name for
+      // the same instant in the retained poses says nothing about it.
+      openings: Array.from(optional, (moment) => ({
+        moment, solved: kept.some((one) => one.moment === moment),
+      })),
+    }),
+  };
 }
 
-/** Whether every measurement of this part is independent of the clock. */
+/** Only a hold can repeat its pose at both ends. Individual goals keep their own records. */
 function isConstantPose(asked: AutoMovieKinematicsPoseSolve.IProps): boolean {
   return asked.rates === null &&
     asked.reach === null &&
@@ -361,7 +384,7 @@ function isConstantPose(asked: AutoMovieKinematicsPoseSolve.IProps): boolean {
     asked.near.bodies.every(({ velocity, rates }) => velocity === null && rates === null) &&
     asked.staging.statements.every(({ statement, frames }) => {
       if (statement.type === "meeting") return true;
-      if (statement.type !== "goal" || statement.aim.type !== "measure")
+      if (statement.type !== "goal" || statement.when.type !== "interval" || statement.aim.type !== "measure")
         return false;
       const { least, most } = statement.aim.within;
       return (least === undefined || typeof least === "number") &&
@@ -418,25 +441,14 @@ function expandCarriedOpen(
   active: Int32Array,
   open: readonly IAutoMovieResolvedPart.IUnknown[],
   presentBodies: ReadonlySet<number>,
+  prepare: typeof prepareLeaders,
 ): {
   readonly open: readonly IAutoMovieResolvedPart.IUnknown[];
   readonly carried: ReadonlyMap<number, { readonly relation: number; readonly holder: IBodyHolder }>;
 } {
-  const statements: readonly number[] = Array.from(new Set(active)).sort((a, b) => a - b);
-  const relations: readonly number[] = statements.filter(
-    (one) => staging.statements[one]!.statement.type === "relation",
-  );
-  if (relations.length === 0) return { open, carried: new Map() };
-  const ways: ReadonlySet<number> = findRootWays(staging, statements);
-  const leads: readonly IRelationLead[] = readLeads(staging, relations, ways);
-  const shares: readonly IRelationShareRow[] = settleLeaders(staging, leads, (groups) =>
-    groups.map((): ILeadPart => ({ part: 1 / groups.length, gains: null, yields: null })),
-  );
-  const leaders: Int32Array = wholeLeaders(staging, shares);
-  const based: ReadonlySet<number> = findRootWays(
-    staging,
-    statements.filter((one) => staging.statements[one]!.statement.type === "base"),
-  );
+  if (!active.some((one) => staging.statements[one]!.statement.type === "relation"))
+    return { open, carried: new Map() };
+  const { leaders, based } = prepare(staging, active);
   const openByBody: Map<number, IAutoMovieResolvedPart.IUnknown> = new Map(
     open.map((one) => [one.body, one]),
   );

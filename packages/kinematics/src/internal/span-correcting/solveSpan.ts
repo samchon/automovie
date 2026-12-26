@@ -17,6 +17,7 @@ import { placeMasses } from "../mass-leading/placeMasses";
 import { isSamePose } from "../piece-joining/isSamePose";
 import { fitsMasses } from "../schedule-setting/fitsMasses";
 import { statementInterval } from "../schedule-setting/statementInterval";
+import { prepareSolvePlan } from "../solve-order/prepareSolvePlan";
 import { nameSecond } from "../staging-opening/nameSecond";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
 import { rateSides } from "../target-solving/rateSides";
@@ -62,6 +63,7 @@ export function solveSpan(
 ): IAutoMovieStagingResult<ISpanWork> {
   const { passes, staging, schedule } = timed;
   const { span } = work;
+  const plan = prepareSolvePlan((asked) => passes.orderSolve(asked));
   const relevantUnder: readonly IAutoMovieResolvedPieces[] = relevantCorrections(
     timed,
     span,
@@ -125,6 +127,7 @@ export function solveSpan(
         (one) => one.second === second,
       );
       let near: IAutoMovieResolvedPose | null = null;
+      let guess: IAutoMovieResolvedPose | undefined;
       if (target !== undefined) {
         const side: AutoMovieCompilerSide = second === schedule.seconds[1]
           ? "left"
@@ -156,10 +159,12 @@ export function solveSpan(
                 ),
               )),
         );
+        // A different opening invalidates the old solution as a starting
+        // guess too. It could meet the endpoint without clearing the new path.
+        if (sameSources(target.knot)) guess = target.knot.pose;
         const replay: IAutoMovieResolvedPose | null =
           isHeard && isAnswered &&
-          isSamePose(staging, target.knot.pose, there.value) &&
-          sameSources(target.knot)
+          guess !== undefined && isSamePose(staging, guess, there.value)
             ? takeJoints(target.knot, there.value, span, movementLocks)
             : null;
         const fits: IAutoMovieStagingResult<boolean> = isHeard
@@ -210,14 +215,15 @@ export function solveSpan(
         unit,
         second,
         pieces,
+        plan,
         open: openNow,
         stated: (body, freedom) => target === undefined || !isLaid(target, body, freedom) || target.stated(body, freedom),
         solved: firsts ?? [...before, ...knots],
         masses: masses.value,
         solids,
         locks: movementLocks,
-        ...(target !== undefined && near !== null
-          ? { guess: target.knot.pose, near }
+        ...(near !== null
+          ? { ...(guess === undefined ? {} : { guess }), near }
           : interiorNear !== null
             ? { near: interiorNear }
             : {}),
@@ -230,15 +236,23 @@ export function solveSpan(
 
     /** Use the same opening as solveSecond, preferring an already solved knot. */
     function sameSources(target: ISolvedKnot): boolean {
-      if (target.kept === undefined) return true;
-      for (const { moment, pose } of target.kept) {
+      if (target.kept === undefined && target.openings === undefined) return true;
+      const earlier = (moment: number): ISolvedKnot | undefined => {
         const at: number = schedule.seconds[moment]!;
         const atMoment = (one: ISolvedKnot): boolean => one.second === at;
-        const known: ISolvedKnot | undefined = firsts === null
+        return firsts === null
           ? before.find(atMoment) ?? knots.find(atMoment)
           : firsts.find(atMoment);
+      };
+      // A clearance restart only reads a solved opening. Having a sample
+      // at the same posture does not make the same restart available.
+      for (const { moment, solved } of target.openings ?? [])
+        if ((earlier(moment) !== undefined) !== solved) return false;
+      for (const { moment, pose } of target.kept ?? []) {
+        const at: number = schedule.seconds[moment]!;
+        const known: ISolvedKnot | undefined = earlier(moment);
         if (known !== undefined) {
-          if (!isSamePose(staging, pose, known.pose)) return false;
+          if (!samePlaces(pose, known.pose)) return false;
           continue;
         }
         const placed: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
@@ -249,7 +263,7 @@ export function solveSpan(
           second: at,
           side: "left",
         });
-        if (!placed.success || !isSamePose(staging, pose, placed.value)) return false;
+        if (!placed.success || !samePlaces(pose, placed.value)) return false;
       }
       return true;
     }
@@ -355,6 +369,23 @@ export function solveSpan(
     );
     return start <= second && second <= end;
   }
+}
+
+/**
+ * A small change at the start of a sweep may move a distant link across an
+ * obstacle. Match the exact places of the bodies read, ignoring unrelated
+ * bodies and rates that never enter the opening geometry.
+ */
+function samePlaces(source: IAutoMovieResolvedPose, current: IAutoMovieResolvedPose): boolean {
+  return source.bodies.every(({ body, root, values, parted }) => {
+    const found = current.bodies.find((other) => other.body === body);
+    if (found === undefined || found.parted !== parted) return false;
+    const { position, rotation } = found.root;
+    return root.position.x === position.x && root.position.y === position.y && root.position.z === position.z &&
+      root.rotation.x === rotation.x && root.rotation.y === rotation.y &&
+      root.rotation.z === rotation.z && root.rotation.w === rotation.w &&
+      values.length === found.values.length && values.every((value, i) => value === found.values[i]);
+  });
 }
 
 /**

@@ -97,8 +97,8 @@ export function readLeads(
     const { statement } = staging.statements[relation]!;
     if (a.length === 1 && b.length === 1 && a[0] === b[0])
       return { relation, rule: 5, share: null };
-    if (statement.type === "relation" && statement.lead !== undefined)
-      return { relation, rule: 1, share: statement.lead };
+    const lead = statement.type === "relation" ? statement.lead : undefined;
+    if (lead !== undefined) return { relation, rule: 1, share: lead };
     if (isFixed(a) !== isFixed(b))
       return { relation, rule: 2, share: isFixed(a) ? 1 : 0 };
     if (isFixed(a)) return { relation, rule: 5, share: null };
