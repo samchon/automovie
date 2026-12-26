@@ -7,6 +7,45 @@ import { AutoMovieKinematicsMassMovement as Movement } from "../../services/Auto
 import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
 import { refuseStaged } from "../test/refuseStaged";
 
+test.each([[0.3, 0.3], [1, 0.3], [1, -0.05]])("a mass wanted at %s s %s m ahead presses inside its soles, and goes on where they bring it too late", (second, ahead): void => {
+  const [height, tolerance]: readonly [number, number] = [0.9, 1e-3];
+  const sole = (relation: number, middle: number): Movement.IContact => ({
+    moves: null,
+    at: {
+      relation, normal: { x: 0, y: 1, z: 0 }, friction: 1, most: null, share: null, force: null, habit: null, pull: null,
+      corners: [-0.1, 0.1].flatMap((z) => [-0.05, 0.05].map((x) => ({ x, y: 0, z: middle + z }))),
+    },
+  });
+  const cuts: readonly number[] = [0, second + 0.1, 2];
+  const { value } = Movement.move({
+    gravity: { x: 0, y: -9.81, z: 0 }, tolerance, holds: [],
+    groups: [{
+      bodies: Int32Array.of(0), end: null, start: { centre: { x: 0, y: height, z: 0 }, velocity: { x: 0, y: 0, z: 0 } },
+      phases: cuts.slice(1).map((end, phase) => ({
+        phase, interval: { start: cuts[phase]!, end }, mass: 60, applied: [], inner: null, contacts: [sole(0, 0), sole(1, 0.5)],
+      })),
+      wishes: [{ second, statement: 0, rank: 1000, weight: 1, along: [{ direction: { x: 0, y: 0, z: 1 }, place: ahead }] }],
+    }],
+  });
+  const { masses } = value.groups[0]!;
+  const at = (time: number): number => evaluateStagedCurve(masses.find(({ interval }) => time <= interval.end)!.centre, time)[2]!;
+  const seconds: readonly number[] = Array.from({ length: 161 }, (_, index) => index / 80);
+  for (const time of seconds) {
+    const { load, centre } = masses.find(({ interval }) => time <= interval.end)!;
+    const [place, force]: readonly (readonly number[])[] = [centre, load!.force].map((curve) => evaluateStagedCurve(curve, time));
+    const press: number = place![2]! - (place![1]! * force![2]!) / force![1]!;
+    assert.ok(press > -0.1 - 2 * tolerance && press < 0.6 + 2 * tolerance, `the load at ${time} s: ${press}`);
+  }
+  const [there, way]: readonly [number, number] = [at(second), Math.sign(ahead)];
+  // From rest the load can stand at most at the far edge behind the mass, which tips it by its pendulum.
+  const lead: number = (ahead > 0 ? 0.1 : 0.6) * (Math.cosh(second * Math.sqrt(9.81 / height)) - 1);
+  assert.ok(way * there <= lead + tolerance, `${there} m for ${lead}`);
+  if (lead > Math.abs(ahead)) assert.ok(Math.abs(there - ahead) <= tolerance, `${there} m`);
+  else
+    for (const time of seconds)
+    assert.ok(time < second || way * at(time) >= way * there - tolerance, `${at(time)} m at ${time} s after ${there}`);
+});
+
 test("an untargeted release integrates only the departing trajectory", (): void => {
   const zero = { x: 0, y: 0, z: 0 };
   const up = { x: 0, y: 1, z: 0 };

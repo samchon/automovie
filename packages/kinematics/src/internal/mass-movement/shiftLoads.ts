@@ -53,26 +53,55 @@ export function shiftLoads(
     return isShut || (way >= least - close && way <= most + close);
   }))) return moved;
 
-  const nearest: readonly number[] | null = solve(asks.map(({ miss }) => [miss, miss]), true);
+  const nearest: readonly number[] | null = comeNearest();
   if (!nearest) return null;
   // The last hair of a place at a border would hold the load there for as long as anything still gets nearer.
-  const spared: readonly number[] | null = solve(asks.map(({ x, z, gains, spare }) => {
-    const got: number = gains.reduce((sum, gain, node) => sum + gain * (x * nearest[2 * node]! + z * nearest[2 * node + 1]!), 0);
-    return [got - spare, got + spare];
-  }), false);
-  const ways: readonly number[] = spared ?? nearest;
+  const ways: readonly number[] = solve(asks.map((ask) => around(ask, amountOf(ask, nearest))), () => false) ?? nearest;
   return nodes.map((_, node) => ({ x: ways[2 * node]!, z: ways[2 * node + 1]! }));
+
+  /**
+   * Bring the mass as near as the supports bear to what is asked first, and then to the rest.
+   *
+   * Priced against each other, a place that the supports cannot give would bend the first speed, and what
+   * leads the mass back from there would press beside them.
+   */
+  function comeNearest(): readonly number[] | null {
+    const rest = ({ isFirst }: ILoadAsk): boolean => !isFirst;
+    const hasRest: boolean = asks.some(rest);
+    const both: readonly number[] | null = hasRest
+      ? solve(asks.map((ask) => ask.isFirst ? around(ask, ask.miss) : [ask.miss, ask.miss]), rest)
+      : null;
+    if (both) return both;
+    const first: readonly number[] | null = solve(asks.map(({ isFirst, miss }) => isFirst ? [miss, miss] : null), ({ isFirst }) => isFirst);
+    return first && hasRest
+      ? solve(asks.map((ask) => ask.isFirst ? around(ask, amountOf(ask, first)) : [ask.miss, ask.miss]), rest) ?? first
+      : first;
+  }
+
+  /** What some ways of the nodes give of an ask. */
+  function amountOf({ x, z, gains }: ILoadAsk, ways: readonly number[]): number {
+    return gains.reduce((sum, gain, node) => sum + gain * (x * ways[2 * node]! + z * ways[2 * node + 1]!), 0);
+  }
+
+  /** An amount with what its ask can spare. */
+  function around({ spare }: ILoadAsk, amount: number): readonly [number, number] {
+    return [amount - spare, amount + spare];
+  }
 
   /**
    * Find the least ways of all nodes along x and z that give each ask an amount between two.
    *
+   * @param amounts The bounds of each ask, `null` for one that is left out.
    * @param misses Whether an ask may be missed, for its weight.
    */
-  function solve(amounts: readonly (readonly [least: number, most: number])[], misses: boolean): readonly number[] | null {
+  function solve(
+    amounts: readonly (readonly [least: number, most: number] | null)[],
+    misses: (ask: ILoadAsk) => boolean,
+  ): readonly number[] | null {
     const width: number = 2 * nodes.length;
     const costs: readonly number[] = [
       ...nodes.flatMap(({ share }) => [share, share]),
-      ...(misses ? asks.map(({ weight }) => weight) : []),
+      ...asks.map(({ weight }) => weight),
     ];
     const columns: number = costs.length;
     const [rows, places, values]: readonly [number[], number[], number[]] = [[], [], []];
@@ -90,14 +119,17 @@ export function shiftLoads(
         lower.push(isShut ? 0 : least);
         upper.push(isShut ? 0 : most);
       }
-    for (const [row, { gains, x, z }] of asks.entries()) {
+    for (const [row, ask] of asks.entries()) {
+      const amount: readonly [number, number] | null = amounts[row]!;
+      if (!amount) continue;
+      const { gains, x, z }: ILoadAsk = ask;
       for (const [node, gain] of gains.entries()) {
         put(2 * node, gain * x);
         put(2 * node + 1, gain * z);
       }
-      if (misses) put(width + row, 1);
-      lower.push(amounts[row]![0]);
-      upper.push(amounts[row]![1]);
+      if (misses(ask)) put(width + row, 1);
+      lower.push(amount[0]);
+      upper.push(amount[1]);
     }
     const { matrix }: IMassCscPlan = prepareMassCsc(
       lower.length, columns, Int32Array.from(rows), Int32Array.from(places), Float64Array.from(values), rows.length,

@@ -15,4 +15,7 @@ export interface ILoadAsk {
 
   /** What the square of a miss costs beside that of a way of all nodes. */
   readonly weight: number;
+
+  /** Whether it is met as far as the supports allow before anything else is asked. */
+  readonly isFirst: boolean;
 }

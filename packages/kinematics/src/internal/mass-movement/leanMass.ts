@@ -427,8 +427,8 @@ export function leanMass(
       // Half of the tolerance is left to the cubics between the knots, and no first speed is seen below a hundredth of it.
       wished.map(({ x, z, miss, second }, row) => ({
         x, z, miss, gains: gains[row]!, ...(second === null
-          ? { spare: world.tolerance / 100, weight: BEGUN }
-          : { spare: world.tolerance / 2, weight: MET }),
+          ? { spare: world.tolerance / 100, weight: BEGUN, isFirst: true }
+          : { spare: world.tolerance / 2, weight: MET, isFirst: false }),
       })),
       close,
     );

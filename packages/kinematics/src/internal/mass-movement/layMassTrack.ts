@@ -148,8 +148,6 @@ export function layMassTrack(
   const drives: IDrive[] = [];
   /** Whether the reach of the chains leaves the height at a key as it comes. */
   const unbound: boolean[] = [];
-  /** Where the mass gets at each anchor to which the keys before it lead aside. */
-  const aims: Vector[] = [];
   let end: IMassPoint | null = course.end;
   if (repeats) {
     comes[0] = beginPass(repeats);
@@ -296,12 +294,17 @@ export function layMassTrack(
     return only(pullMassPlace(complete(key, before), own));
   }
 
-  /** Bring the place before a key to what is wanted there, and then to where it is borne. */
+  /**
+   * Bring the place before a key to what is wanted there, and then to where it is borne. A mass that
+   * comes on the way on which it balances is as near to it already as its supports bear.
+   */
   function settle(key: number, place: Vector): Vector {
     const wished: boolean = wanted[key]!.length > 0;
     const pulled: Vector = pull(key, place);
     const way: Vector | null = leadAt(key);
     if (!way) return bound(key, pulled, wished || base !== null);
+    // Only the way beside a base and that of a repeated pass are laid without what is wanted.
+    if (!base && !repeats && !isDriven(key - 1)) return place;
     if (!wished) return pulled;
     // On its way the mass may be beside its supports, so it is never held farther off than there.
     const borne: Vector = bound(key, pulled, true);
@@ -382,26 +385,37 @@ export function layMassTrack(
       : after && after.read(seconds[key]!, "right").place;
   }
 
-  /** Where the mass is at a key on the way on which it balances, led aside to what is wanted next. */
+  /**
+   * Where the mass is at a key on the way on which it balances.
+   *
+   * That way comes as near to what is wanted as the supports bear, so no wish leads the mass beside it.
+   * Where a landing or a contact at the root has left it there, a load that goes as far aside bears it on,
+   * and only the borders of the supports bring it back. A stated end takes it to its place, evenly in time, and so does a contact
+   * without a joint to the root that sets in.
+   */
   function aimLeant(way: Vector, last: number, key: number): Vector {
-    const { run }: IMassLean = (leanOf(key - 1) ?? leanOf(key))!;
-    let anchor: number = key;
-    while (anchor <= count && !isAnchor(anchor)) ++anchor;
-    if (anchor > count || anchor === key || leanOf(anchor - 1)?.run !== run) return way;
-    const before: number = leanOf(origin)?.run === run ? origin : last;
-    const begun: IMassLean | null = leanOf(before);
-    // Where the run begins at this key, the mass is only from here on led aside to what is wanted.
-    if (begun?.run !== run) return way;
-    const until: Vector = leadAt(anchor)!;
-    // Only as far as the mass gets there, so a wish that nothing bears leads no key before it aside.
-    aims[anchor] ??= anchor === count && end ? only(end.place) : settle(anchor, until);
-    const wantedThere: Vector = aims[anchor]!;
-    const aside: Vector = V.subtract(goes[before]!, begun.read(seconds[before]!, "right").place);
-    const share: number = (seconds[key]! - seconds[before]!) / (seconds[anchor]! - seconds[before]!);
-    return V.add(way, V.addScaled(V.scale(aside, 1 - share), V.subtract(wantedThere, until), share));
+    const before: IMassLean | null = leanOf(last);
+    if (before?.run !== (leanOf(key - 1) ?? leanOf(key))!.run) return way;
+    const aside: Vector = V.subtract(goes[last]!, before.read(seconds[last]!, "right").place);
+    let stop: number = key;
+    while (stop < count && (inside[stop] === inside[stop - 1] || leads[inside[stop]!]!.length === 0)) ++stop;
+    const there: Vector | undefined = stop < count ? leanOf(stop)?.read(seconds[stop]!, "right").place : end ? only(end.place) : undefined;
+    if (there && leanOf(stop - 1)?.run === before.run) {
+      const share: number = (seconds[key]! - seconds[last]!) / (seconds[stop]! - seconds[last]!);
+      return V.add(way, V.addScaled(V.scale(aside, 1 - share), V.subtract(there, leadAt(stop)!), share));
+    }
+    if (V.length(aside) <= close) return way;
+    const led: Vector = V.add(way, aside);
+    const borne: Vector = bound(key, led, true, false);
+    return V.distance(way, led) < V.distance(borne, led) ? way : borne;
   }
 
-  function bound(key: number, place: Vector, wished: boolean): Vector {
+  /**
+   * Bring a place at a key to where the contacts bear it.
+   *
+   * @param isEither Whether those on one side of the key may do so alone.
+   */
+  function bound(key: number, place: Vector, wished: boolean, isEither: boolean = wished && !base): Vector {
     const joined: IMassStretch | null = key > 0 && entered[key]?.joins.length ? entered[key]! : null;
     const [shift, unit]: readonly Vector[] = joined
       ? [NONE, { x: 1, y: 1, z: 1 }].map((one) => joinMass(joined, { place: one, rate: NONE }, frame).place)
@@ -447,7 +461,7 @@ export function layMassTrack(
       return { x, y: 0, z };
     };
     // A place that is wanted where contacts come or go has to be borne by those on one side only.
-    return wished && !base && regions.length > 1 ? nearestOf(place, regions.map((one) => clamp([one]))) : clamp(regions);
+    return isEither && regions.length > 1 ? nearestOf(place, regions.map((one) => clamp([one]))) : clamp(regions);
   }
 
   /** The heights that the chains of a stretch allow over a level place, or `null` for all. */
