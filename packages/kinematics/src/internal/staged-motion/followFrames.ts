@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
+import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import { delayedSecond } from "../frame-reading/delayedSecond";
 import { firstExistence } from "../frame-reading/firstExistence";
 import { holdLines } from "../frame-reading/holdLines";
@@ -16,6 +17,7 @@ import type { ILooseTrack } from "./ILooseTrack";
 import type { IPlayback } from "./IPlayback";
 import { liveParts } from "./liveParts";
 import { markChains } from "./markChains";
+import { motionFromStart } from "./motionFromStart";
 import { placeTracks } from "./placeTracks";
 import { playMoment } from "./playMoment";
 import { prepareStagedMotion } from "./prepareStagedMotion";
@@ -26,7 +28,7 @@ import { trackLoose } from "./trackLoose";
  * Prepare the placing of some frames in a sound motion.
  *
  * Only the links below them are computed. A frame that stays from another moment is placed
- * there once and is a constant from then on. One with a delay is followed by itself and read that
+ * there once, as the bodies come to that moment, and is a constant from then on. One with a delay is followed by itself and read that
  * long before. One that cannot be placed is told once and has
  * no place at any second, and all others are followed.
  *
@@ -64,8 +66,10 @@ export function followFrames(
   const placeOf = (
     { of }: IAutoMovieResolvedFrameDerived,
     index: number,
+    from: IAutoMovieStagedMotion = motion,
   ): FramePlacer =>
-    followFrames(producer, motion, of, seconds, [paths[index]!], tolerance, told);
+    followFrames(producer, from, of, seconds, [paths[index]!], tolerance, told);
+  const firstOf = firstExistence(motion);
   const parts: readonly (readonly IAutoMovieResolvedFrame[])[] = frames.map(
     (frame) => (frame ? liveParts(frame) : []),
   );
@@ -88,7 +92,10 @@ export function followFrames(
       const second: number | null = stated === Infinity ? null : stated;
       const placed = second === null
         ? null
-        : placeOf(frame, index)(second, "right")[0]!;
+        : placeOf(frame, index, motionFromStart(motion, second))(
+            second,
+            bodiesOfFrame(frame.of[0]!).some((body) => firstOf(body) >= second) ? "right" : "left",
+          )[0]!;
       if (placed) {
         kept.set(frame, { frame, at: placed.at });
         continue;
@@ -124,7 +131,6 @@ export function followFrames(
     (one) => one.type === "derived" && one.rule.type === "mass",
   );
   const bodies: readonly AutoMovieKinematicsFrameReading.IBody[] = holdLines(motion.bodies, every);
-  const firstOf = firstExistence(motion);
   const open = (second: number, side: AutoMovieCompilerSide) => {
     const played = playMoment(playback, second, side, true);
     const before = [...late].flatMap(

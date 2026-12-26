@@ -22,6 +22,7 @@ import type { IPlayedMoment } from "../staged-motion/IPlayedMoment";
 import { holdsAt } from "../staged-motion/holdsAt";
 import { liveParts } from "../staged-motion/liveParts";
 import { massBodies } from "../staged-motion/massBodies";
+import { motionFromStart } from "../staged-motion/motionFromStart";
 import { playMoment } from "../staged-motion/playMoment";
 import { prepareStagedMotion } from "../staged-motion/prepareStagedMotion";
 import type { IFramePlayer } from "./IFramePlayer";
@@ -123,7 +124,7 @@ export function prepareFramePlayer(
   // Active recursion guards so malformed cyclic in-memory held/delayed graphs fail cleanly instead of overflowing.
   const activeHeld: Set<IAutoMovieResolvedFrameDerived> = new Set();
   const activeDelayed: Set<IAutoMovieResolvedFrameDerived> = new Set();
-  const place: IFramePlayer["place"] = (asked, second, side) => {
+  const placeIn = (reader: Reader, ...[asked, second, side]: Parameters<IFramePlayer["place"]>): ReturnType<IFramePlayer["place"]> => {
     const { present, based, delayed, held } =
       asked === frames ? defaultTable : buildAskedTable(asked);
     for (let i: number = 0; i < present.length; ++i) {
@@ -166,7 +167,7 @@ export function prepareFramePlayer(
         firstOf,
       );
       activeDelayed.add(part);
-      const placed = place(part.of, then.second, then.side);
+      const placed = placeIn(played, part.of, then.second, then.side);
       activeDelayed.delete(part);
       if ("type" in placed) return placed;
       const { at, velocity } = placed[0]!;
@@ -189,7 +190,11 @@ export function prepareFramePlayer(
           cached = { type: "open", missing: `the second of moment ${part.moment}`, halve: false };
         } else {
           activeHeld.add(part);
-          const placed = place(part.of, then, then === end ? "left" : "right");
+          const from: IAutoMovieStagedMotion = motionFromStart(context.motion, then);
+          const begins: boolean = part.of.flatMap(frameParts)
+            .flatMap((one) => (one.type === "derived" ? [...one.bodies] : [one.body]))
+            .some((body) => body >= 0 && firstOf(body) >= then);
+          const placed = placeIn(from === context.motion ? played : prepare(from), part.of, then, begins ? "right" : "left");
           activeHeld.delete(part);
           cached = "type" in placed ? placed : { frame: part, at: placed[0]!.at };
         }
@@ -198,7 +203,7 @@ export function prepareFramePlayer(
       if ("type" in cached) return cached;
       kept.push(cached);
     }
-    const sweptLinks: IReading = played(second, side);
+    const sweptLinks: IReading = reader(second, side);
     const sweptBases: IReading | undefined = laid?.(second, side);
     // Reuse section-precomputed active relation indices and evaluate each lead share curve.
     const activeRelations: AutoMovieKinematicsFrameReading.IRelation[] = [];
@@ -231,7 +236,7 @@ export function prepareFramePlayer(
     });
     return answer.success ? answer.value : openMeasure(answer);
   };
-  return { place };
+  return { place: (asked, second, side) => placeIn(played, asked, second, side) };
 }
 interface IPreparedAsked {
   readonly present: readonly number[];

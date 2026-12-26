@@ -7,10 +7,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
+import { bodiesRead } from "../frame-owners/bodiesRead";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { ILooseFollowed } from "../loose-running/ILooseFollowed";
 import { placeFramesIn } from "./placeFramesIn";
 import { relationsRead } from "./relationsRead";
+import { startsAt } from "./startsAt";
 import { tracksAt } from "./tracksAt";
 
 /**
@@ -19,7 +21,8 @@ import { tracksAt } from "./tracksAt";
  *
  * What such a frame names is placed at its own second first, however many of them stand inside of each
  * other. One with a delay goes on, so it has the velocity of that second. It stands until its delay has
- * passed.
+ * passed. One that stays from the first second of its bodies is where they are stated to start, whatever
+ * the movement makes of them at that second.
  *
  * @param second The second at which the frames are read.
  * @param poseAt Reads the bodies of the frames at another second.
@@ -73,10 +76,15 @@ export function keptFrames(
       return { success: true, value: null };
     }
     const inner: IAutoMovieResolvedFrame = frame.of[0]!;
-    const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = poseAt(
-      then.second,
-      then.side,
-    );
+    const starts: ReturnType<typeof startsAt> = frame.rule.type === "held"
+      ? startsAt(timed, seconds, then.second)
+      : { success: true, value: [] };
+    if (!starts.success) return starts;
+    const stands: ReadonlySet<number> = new Set(starts.value.map(({ body }) => body));
+    const read: readonly number[] = bodiesRead(staging, inner);
+    const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read.length > 0 && read.every((body) => stands.has(body))
+      ? { success: true, value: { bodies: starts.value } }
+      : poseAt(then.second, then.side);
     if (!pose.success) return pose;
     const within: ReturnType<typeof keptFrames> = keptFrames(
       timed,
@@ -90,7 +98,7 @@ export function keptFrames(
     const placed: ReturnType<typeof placeFramesIn> = placeFramesIn({
       passes,
       staging,
-      pose: pose.value,
+      pose: { bodies: [...starts.value, ...pose.value.bodies.filter(({ body }) => !stands.has(body))] },
       frames: [inner],
       relations: relationsRead(staging, seconds, [inner], then.second),
       kept: within.value,

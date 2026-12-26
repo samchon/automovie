@@ -10,6 +10,7 @@ import type {
 
 import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import { piecesFromStart } from "../frame-moving/piecesFromStart";
 import { delayedSecond } from "../frame-reading/delayedSecond";
 import { readTracks } from "../frame-reading/readTracks";
 import { trackKnots } from "../frame-reading/trackKnots";
@@ -138,7 +139,9 @@ function keepFrames(
     const second: number | undefined = ground.schedule.seconds[one.moment];
     if (second === undefined || second === Infinity)
       return "The frame stays where it was at a moment that never comes.";
-    const before: IPlaceState | string = movingFrame(ground, one.of[0]!).read(
+    const from = piecesFromStart(ground.staging, ground.schedule.seconds, ground.pieces, second);
+    if (!from.success) return from.errors[0]!.reason;
+    const before: IPlaceState | string = movingFrame({ ...ground, pieces: from.value }, one.of[0]!).read(
       second,
       "right",
     );

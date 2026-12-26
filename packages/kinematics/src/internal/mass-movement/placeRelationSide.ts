@@ -13,6 +13,7 @@ import type {
 import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import { piecesFromStart } from "../frame-moving/piecesFromStart";
 import { delayedSecond } from "../frame-reading/delayedSecond";
 import { firstLaid } from "../least-work/firstLaid";
 import { weighFilled } from "../tree-sweep/weighFilled";
@@ -77,11 +78,15 @@ export function placeRelationSide(
     );
     if (held && phase < 0)
       return refuseMass(producer, "missing", part.moment, "The second of a moment", `A frame stays where it was at moment ${part.moment}, and that moment lies in no phase.`, "Name a moment that comes within the staging.");
+    const from = held
+      ? piecesFromStart(staging, schedule.seconds, pieces, then.second)
+      : { success: true as const, value: pieces };
+    if (!from.success) return from;
     const before: IAutoMovieStagingResult<AutoMovieKinematicsFrameReading.IPlaced> = placeRelationSide(
       producer,
-      { ...source, phase: Math.max(0, phase) },
+      { ...source, pieces: from.value, phase: Math.max(0, phase) },
       part.of[0]!,
-      prepareBodyPlacing(producer, staging, pieces, { start: then.second, end: then.second }, then.second, !then.stands).now,
+      prepareBodyPlacing(producer, staging, from.value, { start: then.second, end: then.second }, then.second, !then.stands).now,
       then.second,
     );
     if (!before.success) return before;
