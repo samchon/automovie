@@ -55,7 +55,7 @@ test.each(["averageWoman", "averageMan", "heavyMan"] as const)("the skin under t
   const face: Laid = lay(HUMAN_TEST_PEOPLE[name].params);
   const { menton, cervical } = HUMAN_HEAD_SITES.landmarks;
   const ahead: number[] = Array.from({ length: 21 }, (_, i): number =>
-    face.head.carry(face.head.tube.at(menton.place + (cervical.place - menton.place) * i / 20, menton.direction))[2]);
+    face.head.at(menton.place + (cervical.place - menton.place) * i / 20, menton.direction)[2]);
   assert.ok(ahead.every((z: number, i: number): boolean => i === 0 || z < ahead[i - 1]!), throat(face));
 });
 
@@ -308,10 +308,10 @@ test.each([["averageWoman", 331, 144.4, 123.5], ["averageMan", 350, 151.7, 131]]
 });
 
 /** The skin at one height from one direction to another: across and ahead. */
-function level({ tube, carry }: Laid["head"], height: number, from: number, to: number): Flat[] {
+function level({ at }: Laid["head"], height: number, from: number, to: number): Flat[] {
   return Array.from({ length: 31 }, (_, i): Flat => {
     const turn: number = from + (to - from) * i / 30;
-    const [x, , z]: AutoMovieVector3Tuple = carry(tube.at(AutoMovieGeometryMath.bracketedRoot((place: number): number => carry(tube.at(place, turn))[1] - height, 0.7, 2.7, 1e-4), turn));
+    const [x, , z]: AutoMovieVector3Tuple = at(AutoMovieGeometryMath.bracketedRoot((place: number): number => at(place, turn)[1] - height, 0.7, 2.7, 1e-4), turn);
     return [x, z];
   });
 }
@@ -514,10 +514,10 @@ function ways({ head }: Laid): ITapes<readonly AutoMovieVector3Tuple[]> {
   const [down, before]: Flat = [tragion[1] - menton[1], menton[2] - tragion[2]];
   const round: AutoMovieVector3Tuple[] = Array.from({ length: 28 }, (_, i): AutoMovieVector3Tuple => {
     const turn: number = 87 - 3 * i;
-    return carry(tube.at(AutoMovieGeometryMath.bracketedRoot((place: number): number => {
-      const [, y, z]: AutoMovieVector3Tuple = carry(tube.at(place, turn));
+    return head.at(AutoMovieGeometryMath.bracketedRoot((place: number): number => {
+      const [, y, z]: AutoMovieVector3Tuple = head.at(place, turn);
       return (y - menton[1]) * before + (z - menton[2]) * down;
-    }, 1.15, 2.05, 1e-4), turn));
+    }, 1.15, 2.05, 1e-4), turn);
   }).filter(([, y]) => y < tragion[1] - 3);
   /** A tape is stretched over a hollow. Seen in its plane it only ever turns back to the ear. */
   const taut = (points: readonly AutoMovieVector3Tuple[]): AutoMovieVector3Tuple[] => {
@@ -556,7 +556,7 @@ test.each(["averageWoman", "averageMan"] as const)("a tape from ear to ear over 
 
 test("the nape is deepest where it was measured to be", (): void => {
   const params: IAutoMovieHumanParameters = person("averageMan");
-  const deepest = ({ head: { tube, carry, tragion } }: Laid): Flat => Array.from({ length: 120 }, (_, i) => carry(tube.at(0.6 + i / 120, -90)))
+  const deepest = ({ head: { at, tragion } }: Laid): Flat => Array.from({ length: 120 }, (_, i) => at(0.6 + i / 120, -90))
     .reduce<Flat>((best, [, y, z]) => z - tragion[2] > best[1] ? [tragion[1] - y, z - tragion[2]] : best, [0, -Infinity]);
   const [below, ahead]: Flat = deepest(lay(params));
   const stated = { cervicalArrowApexBelowTragion: below + 20, cervicalArrowApexBehindTragion: 5 - ahead };
@@ -665,7 +665,7 @@ function regions({ head }: Laid): Record<string, AutoMovieVector3Tuple[]> {
   const found: Record<string, AutoMovieVector3Tuple[]> = {};
   for (let i: number = 0; i <= 19; ++i) for (let turn: number = -90; turn <= 90; turn += 15) {
     const place: number = 1 + i / 10;
-    (found[`${place.toFixed(1)}/${turn}`] ??= []).push(head.carry(head.tube.at(place, turn)));
+    (found[`${place.toFixed(1)}/${turn}`] ??= []).push(head.at(place, turn));
   }
   return found;
 }
@@ -693,13 +693,10 @@ function rise(from: number, to: number): number[] {
 }
 
 /** The line of the skin over the pole of the form from one place and direction to another, seen along an axis of the body. */
-function over({ head: { tube, carry } }: Laid, from: number, there: number, to: number, back: number, across: 0 | 2): Flat[] {
+function over({ head: { tube, at } }: Laid, from: number, there: number, to: number, back: number, across: 0 | 2): Flat[] {
   return resample([
-    ...rise(from, tube.reach.to).map((place) => tube.at(place, there)), ...rise(to, tube.reach.to).reverse().map((place) => tube.at(place, back)),
-  ].map((point): Flat => {
-    const at: AutoMovieVector3Tuple = carry(point);
-    return [at[across], at[1]];
-  }));
+    ...rise(from, tube.reach.to).map((place) => at(place, there)), ...rise(to, tube.reach.to).reverse().map((place) => at(place, back)),
+  ].map((point): Flat => [point[across], point[1]]));
 }
 
 /** How far each point stands outside the half ellipse on the base from one point to another that passes through a third one. */
@@ -761,7 +758,7 @@ function under({ head }: Laid): { readonly back: number; readonly down: number }
   const { menton, cervical }: typeof HUMAN_HEAD_SITES.landmarks = HUMAN_HEAD_SITES.landmarks;
   const [, height, ahead] = head.landmarks.menton;
   return Array.from({ length: 40 }, (_, i) => {
-    const [, y, z] = head.carry(head.tube.at(menton.place + (cervical.place - menton.place) * (i + 1) / 40, menton.direction));
+    const [, y, z] = head.at(menton.place + (cervical.place - menton.place) * (i + 1) / 40, menton.direction);
     return { back: ahead - z, down: height - y };
   });
 }

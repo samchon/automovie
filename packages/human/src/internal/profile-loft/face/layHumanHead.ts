@@ -134,7 +134,8 @@ export function layHumanHead(
   const { goals, stomion, pronasale, tragion } = measureHumanHead(
     sitesOn(skin), eye, skeleton, points, neck, measures, head, notes,
   );
-  const tube: IHumanLimbTube = { ...sections, at: closeHumanHead(skin, back, { tragion, gonion: goals.gonion!, cervical: goals.cervical! }) };
+  const closed: ReturnType<typeof closeHumanHead> = closeHumanHead(skin, back, { tragion, gonion: goals.gonion!, cervical: goals.cervical! });
+  const tube: IHumanLimbTube = { ...sections, at: closed((point) => point) };
   const own: ISites = sitesOn(tube.at);
   const along = (place: number, turn: number): number | undefined =>
     turn === 90 ? place : turn === -90 || turn === 270 ? 2 * tube.reach.to - place : undefined;
@@ -163,16 +164,17 @@ export function layHumanHead(
     pairs.push([floor[i]!, V.combine([[1 - share, goals.menton!], [share, goals.cervical!]]), along(under[i]!, menton.direction)]);
   }
   const carry: IHumanHead["carry"] = prepareCarry(pairs, REACH * widestGap(pairs), notes);
+  const at: IHumanHead["at"] = closed(carry);
   const span: number = Math.max(SPAN_BOUNDS[0], Math.min(SPAN_BOUNDS[1], SPAN_SHARE * head.height));
-  const front: IHumanHead["front"] = prepareLook(tube, carry, NET, [0, 1, 2]);
+  const front: IHumanHead["front"] = prepareLook(at, NET, [0, 1, 2]);
   const landmarks: ISites = Object.fromEntries(Object.entries(own).map(([name, place]) => [name, carry(place)])) as ISites;
   const nose: IHumanNose = layHumanNose({ ...landmarks, pronasale }, measures.sex, head.face.nose, front);
   return {
-    tube, carry, stomion, tragion, front, nose, landmarks: { ...landmarks, pronasale, alare: nose.alare },
+    tube, carry, at, stomion, tragion, front, nose, landmarks: { ...landmarks, pronasale, alare: nose.alare },
     steep: (left, height) => Math.min(STEEPEST, AutoMovieGeometryMath.hypot(1,
       (front(left + span, height) - front(Math.max(0, left - span), height)) / (2 * span),
       (front(left, height + span) - front(left, height - span)) / (2 * span))),
-    side: prepareLook(tube, carry, BESIDE, [1, 2, 0]),
+    side: prepareLook(at, BESIDE, [1, 2, 0]),
   };
 }
 
@@ -210,7 +212,7 @@ function prepareCarry(pairs: readonly IPair[], reach: number, notes: IAutoMovieC
  * method on the place and the direction, from the nearest point of a net.
  */
 function prepareLook(
-  tube: IHumanLimbTube, carry: IHumanHead["carry"], net: INet, [a, b, along]: readonly [0 | 1 | 2, 0 | 1 | 2, 0 | 1 | 2],
+  skin: IHumanHead["at"], net: INet, [a, b, along]: readonly [0 | 1 | 2, 0 | 1 | 2, 0 | 1 | 2],
 ): (first: number, second: number) => number {
   // Reading landmarks alone needs neither search net. Each direction
   // samples its own section grid once when a surface point is requested.
@@ -219,7 +221,7 @@ function prepareLook(
     const grid: INode[] = [];
     for (let place: number = net.from; place < net.to; place += net.step)
       for (let turn: number = net.turns[0]; turn <= net.turns[1]; turn += net.turn)
-        grid.push({ place, turn, at: carry(tube.at(place, turn)) });
+        grid.push({ place, turn, at: skin(place, turn) });
     return grid;
   }
   let grid: INode[] | undefined;
@@ -242,14 +244,14 @@ function prepareLook(
     let last: number = Infinity;
     // Beyond the outline of the face no round comes nearer any more, and the nearest place stands.
     for (let round: number = 0; round < ROUNDS && bestAway > CLOSE && last > CLOSE; ++round) {
-      const byPlace: AutoMovieVector3Tuple = V.scale(V.sub(carry(tube.at(place + 1e-4, turn)), at), 1e4);
-      const byTurn: AutoMovieVector3Tuple = V.scale(V.sub(carry(tube.at(place, turn + 1e-2)), at), 1e2);
+      const byPlace: AutoMovieVector3Tuple = V.scale(V.sub(skin(place + 1e-4, turn), at), 1e4);
+      const byTurn: AutoMovieVector3Tuple = V.scale(V.sub(skin(place, turn + 1e-2), at), 1e2);
       const [x, y]: [number, number] = [first - at[a], second - at[b]];
       const area: number = byPlace[a] * byTurn[b] - byPlace[b] * byTurn[a];
       if (Math.abs(area) < 1e-9) break;
       place += Math.max(-net.step, Math.min(net.step, (x * byTurn[b] - y * byTurn[a]) / area));
       turn += Math.max(-net.turn, Math.min(net.turn, (byPlace[a] * y - byPlace[b] * x) / area));
-      const next: AutoMovieVector3Tuple = carry(tube.at(place, turn));
+      const next: AutoMovieVector3Tuple = skin(place, turn);
       last = V.norm(V.sub(next, at));
       at = next;
       const now: number = away(at);

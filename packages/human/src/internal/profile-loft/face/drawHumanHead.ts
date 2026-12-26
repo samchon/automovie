@@ -36,7 +36,7 @@ const BEHIND_SHARE: number = 2 / 25;
  * @param lids Openings of the left eye, and in the mirror of the right one where it differs.
  */
 export function drawHumanHead(
-  { tube, carry, steep, landmarks }: IHumanHead, lids: readonly [left: IHumanLidOpening, right?: IHumanLidOpening], mouth: IHumanMouth,
+  { tube, at, steep, landmarks }: IHumanHead, lids: readonly [left: IHumanLidOpening, right?: IHumanLidOpening], mouth: IHumanMouth,
 ): AutoMovieGeometryLoftAssembly.ISketch {
   const height: number = Math.max(100, landmarks.vertex[1] - landmarks.menton[1]);
   const scale: number = height / REF_HEIGHT;
@@ -50,7 +50,7 @@ export function drawHumanHead(
   ];
   const rows: AutoMovieVector3Tuple[][] = places.map((place) => {
     const bare: AutoMovieVector3Tuple[] = TURNS.map((turn, i) => {
-      const [x, y, z] = carry(tube.at(place, turn));
+      const [x, y, z] = at(place, turn);
       return i === 0 || i === TURNS.length - 1 ? [0, y, z] : [x, y, z];
     });
     const sink = (own: IHumanLidOpening): AutoMovieVector3Tuple[] => bare.map((point, i) =>
@@ -61,7 +61,7 @@ export function drawHumanHead(
   });
   const middle = (row: readonly AutoMovieVector3Tuple[]): AutoMovieVector3Tuple =>
     [0, row.reduce((sum, [, y]) => sum + y, 0) / row.length, row.reduce((sum, [, , z]) => sum + z, 0) / row.length];
-  return { detail, rows, places, start: middle(rows[0]!), end: carry(tube.at(to, 0)) };
+  return { detail, rows, places, start: middle(rows[0]!), end: at(to, 0) };
 }
 
 function sinkUnderLids(

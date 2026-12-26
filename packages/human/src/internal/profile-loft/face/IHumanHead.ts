@@ -9,6 +9,8 @@ export interface IHumanHead {
   /** Skin by the form alone. `carry` takes its points to the person's own measures. */
   readonly tube: IHumanLimbTube;
   carry(point: AutoMovieVector3Tuple): AutoMovieVector3Tuple;
+  /** Skin of the person at a place and a direction of the form. Under the jaw it is that of the neck, which `carry` alone would move. */
+  at(place: number, direction: number): AutoMovieVector3Tuple;
   /** Landmarks on the person's skin, with the tip and the wing of the nose. */
   readonly landmarks: Readonly<Record<keyof typeof HUMAN_HEAD_SITES.landmarks | "pronasale" | "alare", AutoMovieVector3Tuple>>;
   /** Frame of the nose, which is a part of its own. */

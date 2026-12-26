@@ -6,6 +6,7 @@ import { reflectHumanPoint } from "../reflectHumanPoint";
 import type { IHumanHeadBack } from "./IHumanHeadBack";
 
 type ISkin = (place: number, direction: number) => AutoMovieVector3Tuple;
+type ICarry = (point: AutoMovieVector3Tuple) => AutoMovieVector3Tuple;
 
 /** Measured places of the left side: the notch over the tragus, the angle of the jaw and the point at which the throat begins. */
 interface IEnds {
@@ -35,9 +36,10 @@ const STEP: number = 15;
  * sections on the line of the back and between both sides, which take the shape of the neck down to the hollow of the nape.
  *
  * @param skin Skin of the form.
- * @returns The skin at the same places and directions.
+ * @returns The skin at the same places and directions under a map that takes the face to the person's measures. The neck is the person's
+ *   own already, and the skin under the jaw lies on it after the map. A map that moved it would let it run in and out of the trunk's neck.
  */
-export function closeHumanHead(skin: ISkin, back: IHumanHeadBack, ends: IEnds): ISkin {
+export function closeHumanHead(skin: ISkin, back: IHumanHeadBack, ends: IEnds): (carry: ICarry) => ISkin {
   const { up, half, middle, square, hollow, line, nape, close }: IHumanHeadBack = back;
   const { tragion, gonion, cervical }: IEnds = ends;
   const { gonion: jaw, cervical: throat }: typeof HUMAN_HEAD_SITES.landmarks = HUMAN_HEAD_SITES.landmarks;
@@ -62,7 +64,14 @@ export function closeHumanHead(skin: ISkin, back: IHumanHeadBack, ends: IEnds): 
   const drop: number = up - tragion[1];
   /** Height of the angle of the jaw on the form. The map takes it to the person's own height, so the side has the breadth of the jaw there already. */
   const angle: number = skin(jaw.place, jaw.direction)[1];
-  const [wide]: AutoMovieVector3Tuple = gonion;
+  const placeAt = (height: number, { foot, high }: IHeights): number => hollow.place * (height - foot) / (high - foot);
+  const neckAt = (height: number, direction: number, own: IHeights): AutoMovieVector3Tuple => nape(placeAt(height, own), direction);
+  const beneath: IHeights = heightsAt(0);
+  /** Heights between which the side passes from the neck to the breadth of the jaw. */
+  const leave: number = skin(LEAVE * jaw.place, 0)[1];
+  const reached: number = beneath.end;
+  // The skin of a neck that is broader than the jaw passes over its angle.
+  const wide: number = Math.max(gonion[0], neckAt(reached, 0, beneath)[0]);
   const breadth = (height: number): number => {
     if (height >= tragion[1]) {
       const down: number = Math.max(0, up - height) / drop;
@@ -74,23 +83,18 @@ export function closeHumanHead(skin: ISkin, back: IHumanHeadBack, ends: IEnds): 
     const lean: number = wide > beside ? beside - wide : Math.min(half * (1 - narrow * narrow) / (narrow * drop) * deep, 2 * (beside - wide));
     return beside - lean * way + (lean + wide - beside) * way * way;
   };
-  const placeAt = (height: number, { foot, high }: IHeights): number => hollow.place * (height - foot) / (high - foot);
-  const neckAt = (height: number, direction: number, own: IHeights): AutoMovieVector3Tuple => nape(placeAt(height, own), direction);
-  const beneath: IHeights = heightsAt(0);
-  /** Heights between which the side passes from the neck to the breadth of the jaw. */
-  const leave: number = skin(LEAVE * jaw.place, 0)[1];
-  const reached: number = beneath.end;
-  /** Half the breadth of the side at a height, which the skin before it and behind it share. */
+  /** Half the breadth of the side at a height, which the skin before it and behind it share. It never lies in the neck. */
   const sideAt = (height: number): number => {
     const share: number = U.smoothstepBetween(leave, reached, height);
-    const own: number = share > 0 ? breadth(height) : 0;
-    return share < 1 ? (1 - share) * neckAt(height, 0, beneath)[0] + share * own : own;
+    if (share >= 1) return breadth(height);
+    const [neck]: AutoMovieVector3Tuple = neckAt(height, 0, beneath);
+    return share > 0 ? neck + share * Math.max(0, breadth(height) - neck) : neck;
   };
   const sideNeck: AutoMovieVector3Tuple = neckAt(hollow.up, 0, beneath);
   const deepNeck: number = sideNeck[2] - neckAt(hollow.up, -90, heightsAt(-90))[2];
 
   /** Skin before and beside the ears. */
-  const before = (point: AutoMovieVector3Tuple, place: number, direction: number, own: IHeights): AutoMovieVector3Tuple => {
+  const before = (point: AutoMovieVector3Tuple, place: number, direction: number, own: IHeights, carry: ICarry): AutoMovieVector3Tuple => {
     const share: number = place / endOf(direction);
     const [x, y, z]: AutoMovieVector3Tuple = point;
     const scaled: AutoMovieVector3Tuple = direction < BEFORE && share > LEAVE ? [x * widen(place, direction), y, z] : point;
@@ -98,13 +102,16 @@ export function closeHumanHead(skin: ISkin, back: IHumanHeadBack, ends: IEnds): 
     const throat: number = throatward(direction);
     if (share >= 1) {
       const kept: number = throat * U.smoothstepBetween(CHIN, 1, share);
-      return kept > 0 ? V.add(scaled, V.scale(V.sub(nape(own.top, direction), skin(endOf(direction), direction)), kept)) : scaled;
+      return carry(kept > 0 ? V.add(scaled, V.scale(V.sub(nape(own.top, direction), skin(endOf(direction), direction)), kept)) : scaled);
     }
     // Beside the throat a point lies on the neck at its own height, as it does behind the side. A mean of two places of the neck would stand out of its hollow.
-    const level: number = placeAt(y, own);
-    const neck: AutoMovieVector3Tuple = nape(level + throat * (own.top * (y - own.low) / (own.end - own.low) - level), direction);
-    const off: number = (1 - throat) * U.smoothstepBetween(LEAVE, 1, share);
-    return V.combine([[1 - off, neck], [off, scaled]]);
+    const under = (height: number): AutoMovieVector3Tuple => {
+      const level: number = placeAt(height, own);
+      return nape(level + throat * (own.top * (y - own.low) / (own.end - own.low) - level), direction);
+    };
+    const lying: AutoMovieVector3Tuple = under(y);
+    const off: number = U.smoothstepBetween(LEAVE, 1, share);
+    return V.combine([[1 - off, under(y + carry(lying)[1] - lying[1])], [off, carry(V.combine([[throat, lying], [1 - throat, scaled]]))]]);
   };
   /** How much farther aside the skin lies than the form so that the side has its breadth. */
   const widen = (place: number, direction: number): number => {
@@ -136,17 +143,17 @@ export function closeHumanHead(skin: ISkin, back: IHumanHeadBack, ends: IEnds): 
     const share: number = U.smoothstepBetween(hollow.up, tragion[1], y);
     return V.combine([[1 - share, shaped], [share, skull]]);
   };
-  const left: ISkin = (place, direction) => {
+  const left = (place: number, direction: number, carry: ICarry): AutoMovieVector3Tuple => {
     const point: AutoMovieVector3Tuple = skin(place, direction);
     const own: IHeights = heightsAt(direction);
     const passed: number = U.smoothstepBetween(0, BEHIND, -direction);
-    if (passed >= 1) return behind(point, direction, own);
-    const ahead: AutoMovieVector3Tuple = before(point, place, direction, own);
-    return passed <= 0 ? ahead : V.combine([[1 - passed, ahead], [passed, behind(point, direction, own)]]);
+    if (passed >= 1) return carry(behind(point, direction, own));
+    const ahead: AutoMovieVector3Tuple = before(point, place, direction, own, carry);
+    return passed <= 0 ? ahead : V.combine([[1 - passed, ahead], [passed, carry(behind(point, direction, own))]]);
   };
-  return (place, direction) => {
+  return (carry) => (place, direction) => {
     const turn: number = direction + 90 - 360 * Math.floor((direction + 90) / 360) - 90;
-    return turn > 90 ? reflectHumanPoint(left(place, 180 - turn)) : left(place, turn);
+    return turn > 90 ? reflectHumanPoint(left(place, 180 - turn, carry)) : left(place, turn, carry);
   };
 }
 

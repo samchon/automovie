@@ -12,8 +12,10 @@ const RADIUS: number = 80;
 const AXIS: number = 60;
 
 /** An upright round post from 1380 to 1680 mm, whose foremost line lies ahead. */
-const HEAD: Pick<IHumanHead, "tube" | "carry" | "steep" | "landmarks"> = {
-  carry: (point) => point,
+const post: IHumanHead["at"] = (place, turn) => [RADIUS * M.cos(turn * Math.PI / 180), 1380 + 100 * place, AXIS + RADIUS * M.sin(turn * Math.PI / 180)];
+
+const HEAD: Pick<IHumanHead, "tube" | "at" | "steep" | "landmarks"> = {
+  at: post,
   steep: () => 1,
   landmarks: { vertex: [0, 1690, 60], menton: [0, 1470, 115] } as unknown as IHumanHead["landmarks"],
   tube: {
@@ -23,7 +25,7 @@ const HEAD: Pick<IHumanHead, "tube" | "carry" | "steep" | "landmarks"> = {
     placeOf: () => 1.5,
     bearing: () => ({ direction: 90, out: [0, 0, 1] }),
     over: () => 0,
-    at: (place, turn) => [RADIUS * M.cos(turn * Math.PI / 180), 1380 + 100 * place, AXIS + RADIUS * M.sin(turn * Math.PI / 180)],
+    at: post,
   },
 };
 
