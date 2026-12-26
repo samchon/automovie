@@ -9,6 +9,7 @@ import type {
 
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import type { IContactWrench } from "./IContactWrench";
+import { leastUnderRows } from "./leastUnderRows";
 import { prepareLevelFrame } from "./prepareLevelFrame";
 import { prepareRing } from "./prepareRing";
 
@@ -17,10 +18,12 @@ import { prepareRing } from "./prepareRing";
  * contacts push against each other.
  *
  * The goal is the sum over the contacts of `n sum(|f|^2)`, `n` the number of corners.
- * Each round friction cone begins with planes that touch it. Where an answer lies
- * outside a cone, the plane that touches it there joins the program. So does one for the
- * corners that together pull more than their contact can. A contact that slides has no cone but
- * the one direction of its friction in motion.
+ * Where an answer lies outside a round friction cone, the plane that touches the cone there joins
+ * the rows. So does one for the corners that together pull more than their contact can. A
+ * contact that slides has no cone but the one direction of its friction in motion.
+ *
+ * Few rows hold an answer, so small linear systems find it. Where they do not settle, planes
+ * all around each cone join too and the whole program decides, also whether any forces do.
  *
  * @param centre The point that the moment is about.
  * @param scale A length that measures the contacts, metres.
@@ -139,23 +142,17 @@ export function braceMassLoad(
       if (pull) bind([[corner, slides.against]], 0, null);
       continue;
     }
-    if (friction === Infinity) continue;
+    if (friction) continue;
     const { leave } = prepareLevelFrame(normal);
-    if (!friction) {
-      bind([[corner, leave({ x: 1, y: 0, z: 0 })]], 0, 0);
-      bind([[corner, leave({ x: 0, y: 0, z: 1 })]], 0, 0);
-    } else
-      for (const { cos, sin } of PLANES)
-        bind([[corner, leave({ x: cos, y: -friction, z: sin })]], null, friction * (pull ?? 0) / size);
+    bind([[corner, leave({ x: 1, y: 0, z: 0 })]], 0, 0);
+    bind([[corner, leave({ x: 0, y: 0, z: 1 })]], 0, 0);
   }
 
+  let isPlaned: boolean = false;
   for (let round: number = 0; round < ROUNDS; ++round) {
-    const { status, primal } = Math3.solveQuadraticProgram({
-      diagonal,
-      linear: diagonal.map(() => 0),
-      rows,
-    });
-    if (status !== 1) return status === 2 ? undefined : "undecided";
+    const primal: readonly number[] | "undecided" | undefined =
+      (isPlaned || round >= FEW ? undefined : leastUnderRows(diagonal, rows)) ?? solveWhole();
+    if (primal === undefined || primal === "undecided") return primal;
     const forces: readonly Vector[] = corners.map((_, corner) => ({
       x: primal[3 * corner]!,
       y: primal[3 * corner + 1]!,
@@ -212,9 +209,33 @@ export function braceMassLoad(
       return contacts.map((_, index) => forces.flatMap((one, corner) => (corners[corner]!.index === index ? [V.scale(one, size)] : [])));
   }
   return "undecided";
+
+  /** Solve the whole program, with planes all around each friction cone. */
+  function solveWhole(): readonly number[] | "undecided" | undefined {
+    if (!isPlaned)
+      for (
+        const [corner, { contact: { normal, friction, pull, slides } }] of
+        corners.entries()
+      ) {
+        if (!normal || slides || pull === Infinity || !friction || friction === Infinity) continue;
+        const { leave } = prepareLevelFrame(normal);
+        for (const { cos, sin } of PLANES)
+          bind([[corner, leave({ x: cos, y: -friction, z: sin })]], null, friction * (pull ?? 0) / size);
+      }
+    isPlaned = true;
+    const { status, primal } = Math3.solveQuadraticProgram({
+      diagonal,
+      linear: diagonal.map(() => 0),
+      rows,
+    });
+    return status === 1 ? primal : status === 2 ? undefined : "undecided";
+  }
 }
 
-/** Planes around each friction cone at the begin. More are laid where they are passed. */
+/** Rounds by small systems, after which the whole program takes over. */
+const FEW: number = 8;
+
+/** Planes around each friction cone when the whole program begins. More are laid where they are passed. */
 const PLANES: ReturnType<typeof prepareRing> = prepareRing(32);
 
 /**
