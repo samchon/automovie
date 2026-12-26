@@ -35,7 +35,8 @@ import { visitRows } from "./visitRows";
  *
  * A direction in which a range ends is none, and the unknown that ends there is held then. Where only the
  * length of one step keeps the wish, a slope is left. A pose a hair beside a saddle has one too, but it
- * gives next to nothing there. So such a pose is left only along a way whose curve gives more than its slope.
+ * gives next to nothing there. So such a pose is left only for one that misses less than the next step
+ * along the slope promises.
  *
  * @param limit Greatest number of steps back to the rows that hold.
  * @reference [SciPy](https://github.com/scipy/scipy/blob/main/scipy/optimize/_trustregion_exact.py): where the slope vanishes, a step along the direction of least curvature.
@@ -158,10 +159,7 @@ export function leaveSaddle(
       });
     }
     if (more) ways.push(all);
-    if (ways.length > 0) {
-      const curved: readonly Float64Array[] = leads ? ways.filter(curves) : ways;
-      return curved.length > 0 ? goAlong(curved) : stays;
-    }
+    if (ways.length > 0) return goAlong(ways);
     const before: number = fixed.size;
     for (const unknown of ends) if (unknown >= 0) fixed.add(unknown);
     if (fixed.size === before) return stays;
@@ -172,21 +170,20 @@ export function leaveSaddle(
     return Math.min(roomOf(way).far, Math.sqrt((2 * lacks) / fallOf(way)));
   }
 
-  /** Whether a way gets more from its curve than from the slope that is left, which the steps have followed already. */
-  function curves(way: Float64Array): boolean {
-    const along: number = way.reduce((sum: number, share: number, unknown: number): number => sum + share * slope[unknown]!, 0);
-    return fallOf(way) * farOf(way) > 2 * Math.abs(along);
-  }
-
-  /** Go as far as the curve needs to end the miss, or a half of it while no way gives a better pose. */
+  /** Go as far as the curve needs to end the miss, or a half of it while no way gives a better pose than the slope. */
   function goAlong(ways: readonly Float64Array[]): ILeftSaddle {
+    // What the next step still gets where a slope leads on.
+    const sloped: number = leads
+      ? wish.reduce((sum: number, { weight }, index: number): number =>
+          sum - weight * program.missed.at(-1)![index]! * program.missed.at(-1)![index]!, lacks)
+      : 0;
     let rounds: number = 0;
     for (let part: number = 1; ; part /= 2) {
       let promises: boolean = false;
       for (const way of ways) {
         const fall: number = fallOf(way);
         const far: number = part * farOf(way);
-        if (!counts(fall * far * far)) continue;
+        if (fall * far * far <= sloped || !counts(fall * far * far)) continue;
         promises = true;
         const moved: IPoseState = readState(
           problem, movePose(problem, state.pose, way.map((share, unknown) => far * share * steps[unknown]!)), undefined, true,
@@ -194,10 +191,11 @@ export function leaveSaddle(
         // The rows that hold follow a curve of their own, so the straight way has left them.
         const back = closeIn(problem, moved, (key) => !holds.has(key), 1, limit - rounds);
         rounds += back.rounds;
-        if (comparePoses(back.state, state, 0)) return { state: back.state, rounds, promised: true };
+        if (comparePoses(back.state, state, 0) && back.state.misses[rank]!.sum < misses[rank]!.sum - sloped)
+          return { state: back.state, rounds, promised: true };
         if (rounds >= limit) return { state: null, rounds, promised: true };
       }
-      if (!promises) return { state: null, rounds, promised: true };
+      if (!promises) return part === 1 ? stays : { state: null, rounds, promised: true };
     }
   }
 }

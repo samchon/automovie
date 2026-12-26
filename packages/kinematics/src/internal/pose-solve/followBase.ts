@@ -2,6 +2,7 @@ import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
 import type { ISolvedSteps } from "./ISolvedSteps";
+import { keepPosture } from "./keepPosture";
 import { leaveSaddle } from "./leaveSaddle";
 import { readState } from "./readState";
 import { rowError } from "./rowError";
@@ -76,6 +77,8 @@ export function followBase(
   let state: IPoseState = start;
   let rounds: number = 0;
   let followed: boolean = false;
+  /** What is asked, with the joints counted whole once a part has shown that wishes for them contradict stronger ones. */
+  let asked: IPoseProblem = problem;
   if (parts > 1) {
     // Adaptive homotopy continuation: double step size on easy direct steps, halve back to 1/parts on bends.
     const minStep: number = 1 / parts;
@@ -94,13 +97,14 @@ export function followBase(
           ([number, own]) => [number, own.map((lack: number): number => remain * lack)] as const,
         ),
       );
-      const here: IPoseState = readState(problem, state.pose, spared, true);
-      const tried = tryDirect(problem, here, half - rounds, spared);
+      const here: IPoseState = readState(asked, state.pose, spared, true);
+      const tried = tryDirect(asked, here, half - rounds, spared);
       rounds += tried.rounds;
       followed = tried.state !== null;
       const reached: IPoseState | null = tried.state ?? tried.nearest ?? null;
       if (reached !== null) {
         state = reached;
+        if (tried.state === null && asked === problem) asked = keepPosture(problem, reached);
         progress = nextProgress;
         if (tried.rounds <= 4)
           stepSize = Math.min(1 - progress, ceiling * 0.99, stepSize * 2);
@@ -122,24 +126,27 @@ export function followBase(
       }
       const left: number = half - rounds;
       if (left <= 0) break;
-      const stepped: ISolvedSteps = solveSteps(problem, here, left, spared);
+      const stepped: ISolvedSteps = solveSteps(asked, here, left, spared, asked !== problem);
       ({ state } = stepped);
       rounds += stepped.rounds;
       progress = nextProgress;
     }
   }
 
-  const last: IPoseState = readState(problem, state.pose, undefined, true);
+  /** Read a pose as the caller asks for it. */
+  const plain = (found: IPoseState): IPoseState =>
+    asked === problem ? found : readState(problem, found.pose, undefined, true);
+  const last: IPoseState = readState(asked, state.pose, undefined, true);
   // Retry the direct solve only after a direct step succeeded. Otherwise
   // the same conflicting wishes can consume every round before ranks count.
   if (followed) {
-    const { state: met, nearest, rounds: more } = tryDirect(problem, last, limit - rounds);
+    const { state: met, nearest, rounds: more } = tryDirect(asked, last, limit - rounds);
     rounds += more;
     if (met !== null)
-      return { state: met, rounds, stopped: "settled", eased: true };
+      return { state: plain(met), rounds, stopped: "settled", eased: true };
     if (nearest !== undefined)
-      return { state: nearest, rounds, stopped: "rounds", eased: false, contradicts: true };
+      return { state: plain(nearest), rounds, stopped: "rounds", eased: false, contradicts: true };
   }
-  const stepped: ISolvedSteps = solveSteps(problem, last, limit - rounds);
-  return { ...stepped, rounds: rounds + stepped.rounds };
+  const stepped: ISolvedSteps = solveSteps(asked, last, limit - rounds, undefined, asked !== problem);
+  return { ...stepped, state: plain(stepped.state), rounds: rounds + stepped.rounds };
 }

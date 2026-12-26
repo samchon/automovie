@@ -7,6 +7,7 @@ import { AutoMovieKinematicsReach } from "../../services/AutoMovieKinematicsReac
 import { askPose } from "../test/askPose";
 import { drawChain } from "../test/drawChain";
 import { stateBodies } from "../test/stateBodies";
+import { onBody } from "../test/trial/onBody";
 import { wishFrame } from "../test/wishFrame";
 import type { ISolvedSteps } from "./ISolvedSteps";
 import { answerPose } from "./answerPose";
@@ -58,6 +59,29 @@ describe("Two links of one body that begin inside the gap between them", (): voi
         // The least change that gives room is the one to take.
         assert.ok(left <= 0.005, `${name} goes ${left} m beyond the gap, to ${turn} degrees`);
       });
+});
+
+test("a resting arm finds the same posture whether the carriage under it is stated or rests too", (): void => {
+  const lengths: readonly number[] = [0.28, 0.26, 0.07, 0.03, 0.02, 0.02];
+  const arm: IAutoMovieRig = drawChain("arm", [
+    { length: 0, motion: { type: "axes", axes: [{ id: "across", motion: "slide", direction: { x: 0, y: 0, z: 1 }, range: null, rest: 0 }] } },
+    ...lengths.map((length) => ({ length })),
+  ]);
+  const stated: stateBodies.IStated = stateBodies({
+    bodies: [{ rig: arm, fixed: true }],
+    statements: [
+      wishFrame({ id: "carriage", rank: 1, of: onBody("arm", "link-1"), hold: { z: 0 } }),
+      wishFrame({ id: "tip", rank: 2, of: onBody("arm", "tip"), hold: { y: 0.3, z: 0.4 } }),
+      wishFrame({ id: "hand", rank: 3, of: onBody("arm", "link-4"), hold: { y: 0.3, z: 0.26 } }),
+    ],
+  });
+  const all: Int32Array = Int32Array.of(0, 1, 2, 3, 4, 5, 6);
+  const [rests, runs] = [all, all.subarray(1)].map((habits) =>
+    searchPose(stateProblem(askPose(stated, { habits, guess: stated.pose, rounds: 20 }))));
+  const told: string = [rests!, runs!].map(({ rounds, state }) => `${rounds} rounds, ${Array.from(state.pose.bodies[0]!.values).join(" ")}, ${state.misses.map(({ most }) => most).join(" ")}`).join("; ");
+  assert.ok(runs!.state.misses.every(({ most }) => most <= 1), told);
+  runs!.state.pose.bodies[0]!.values.forEach((value, joint) =>
+    assert.ok(Math.abs(value - rests!.state.pose.bodies[0]!.values[joint]!) <= 1, told));
 });
 
 describe("searchPose at a stationary miss", (): void => {

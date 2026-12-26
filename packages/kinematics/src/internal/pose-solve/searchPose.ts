@@ -85,7 +85,7 @@ export function searchPose(problem: IPoseProblem): ISolvedSteps {
   if (state !== null)
     return { state, rounds: spent, stopped: "settled", eased: true };
 
-  const stated: boolean = freedoms.some(({ habit }) => !habit);
+  const stated: boolean = isPosed(problem);
   const solved: ISolvedSteps = nearest !== undefined
     ? { state: nearest, rounds: 0, stopped: "rounds", eased: false, contradicts: true }
     : stated
@@ -108,9 +108,18 @@ function findBeyond(problem: IPoseProblem, state: IPoseState): NonNullable<IPose
 
 /** Search the nearest pose to places that no pose can meet. The ranks count from the first step. */
 function searchBeyond(problem: IPoseProblem, begun: IPoseState, spent: number): ISolvedSteps {
-  const { freedoms, props } = problem;
-  const solved: ISolvedSteps = solveSteps(problem, begun, props.rounds - spent, undefined, true);
-  return shareOut(problem, begun, { ...solved, rounds: spent + solved.rounds }, freedoms.some(({ habit }) => !habit));
+  const solved: ISolvedSteps = solveSteps(problem, begun, problem.props.rounds - spent, undefined, true);
+  return shareOut(problem, begun, { ...solved, rounds: spent + solved.rounds }, isPosed(problem));
+}
+
+/**
+ * Whether the search begins at a posture that somebody stated, so that it may not end in another one.
+ *
+ * Only turns have separate postures for one place. A shift or a slide goes straight, so one that is
+ * stated says nothing of a chain that hangs on it and only rests.
+ */
+function isPosed({ freedoms }: IPoseProblem): boolean {
+  return freedoms.some(({ habit, kind }) => !habit && (kind === "turn" || kind === "spin"));
 }
 
 /**

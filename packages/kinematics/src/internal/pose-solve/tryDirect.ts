@@ -201,7 +201,10 @@ export function tryDirect(
         joined.delete(key);
         wrong = true;
       });
-      if (!wrong) return holds(next) ? { state: next, rounds: round } : handOver(next, round);
+      if (!wrong) {
+        if (holds(next)) return { state: next, rounds: round };
+        return unmetOf(next) > unmetOf(start) ? { state: null, nearest: next, rounds: round } : { state: null, rounds: round };
+      }
       series(null);
     }
     const gains: boolean = compareMisses(next.misses, best.misses, 0) > 0;
@@ -212,20 +215,18 @@ export function tryDirect(
     } else {
       ++noProgress;
       if (!anew) ++stalled;
-      if (stalled >= STALL_ROUNDS || noProgress >= CYCLE_ROUNDS) return handOver(best, round);
+      if (stalled >= STALL_ROUNDS || noProgress >= CYCLE_ROUNDS)
+        return { state: null, rounds: round };
     }
     now = next;
   }
-  return handOver(best, Math.max(last, 0));
+  return { state: null, rounds: Math.max(last, 0) };
+}
 
-  /** End without an answer, and keep a pose that meets the strongest wish of those that the start misses. */
-  function handOver(state: IPoseState, rounds: number): IDirectTry {
-    const unmet = ({ misses }: IPoseState): number => {
-      const rank: number = misses.findIndex(({ most }) => most > MET);
-      return rank < 0 ? misses.length : rank;
-    };
-    return unmet(state) > unmet(start) ? { state: null, nearest: state, rounds } : { state: null, rounds };
-  }
+/** The first rank that a pose misses. */
+function unmetOf({ misses }: IPoseState): number {
+  const rank: number = misses.findIndex(({ most }) => most > MET);
+  return rank < 0 ? misses.length : rank;
 }
 
 /**
@@ -289,9 +290,9 @@ interface IDirectTry {
   readonly state: IPoseState | null;
 
   /**
-   * Without an answer, the best pose by the order of the ranks when it meets the strongest wish that the
+   * Without an answer, the pose on which the steps have settled, when it meets the strongest wish that the
    * start misses. A row that contradicts stronger ones is left out, so what such a pose still misses is
-   * for the ranks to share out.
+   * for the ranks to share out. A pose on the way there is none, as it only shows how far the steps came.
    */
   readonly nearest?: IPoseState;
 

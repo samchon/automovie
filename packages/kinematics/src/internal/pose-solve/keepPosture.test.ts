@@ -67,4 +67,13 @@ describe("Wishes for joints that contradict a contact", (): void => {
       // Two millimetres more take 0.7 degrees from the knee, and no joint goes another way there.
       bend(0.074, 0, 0, 8, -8, missed).forEach((value, joint) => assert.ok(Math.abs(value - low[joint]!) <= 3, `${told}, joint ${joint}: ${value}`));
     });
+
+  test("a leg folded by its keys stretches for a foot far below and does not turn about its own length", (): void => {
+    // The hip stands both bars above the ankle, where the keys fold the knee by a right angle.
+    const low: Float64Array = bend(0, 0, 0, 90, -90);
+    const told: string = low.join(" ");
+    assert.ok(Math.abs(low[2]!) <= 1 && Math.abs(low[6]!) <= 1, told);
+    // Bars that are a millimetre short of their full length bend by 5.5 degrees.
+    assert.ok(low[3]! >= -1 && low[3]! <= 6, told);
+  });
 });
