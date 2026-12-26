@@ -6,6 +6,7 @@ import type {
 import { holderLink } from "../frame-owners/holderLink";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
+import type { IRootSection } from "../root-carrying/IRootSection";
 import { rootSections } from "../root-carrying/rootSections";
 import { holdsRootWhole } from "../solve-order/holdsRootWhole";
 import { isWeighed } from "./isWeighed";
@@ -22,11 +23,16 @@ import { isWeighed } from "./isWeighed";
  *
  * What bears the body may change within such a time. The mass is found over all of it at
  * once, because what comes later decides how it sets off.
+ *
+ * @param sections Root sections of this plan with the declared bases applied.
  */
-export function findLed(timed: ITimed): readonly IMovement.ILed[] {
+export function findLed(
+  timed: ITimed,
+  sections: readonly IRootSection[] = rootSections(timed, true),
+): readonly IMovement.ILed[] {
   const { staging, schedule, rolling, requests } = timed;
   const found: IMovement.ILed[] = [];
-  for (const { body, interval, by } of rootSections(timed, true)) {
+  for (const { body, interval, by } of sections) {
     const { fixed, rig } = staging.bodies[body]!;
     if (by !== "rest" || fixed || !isWeighed(rig)) continue;
     const isJointed: boolean = rig.links.some(({ count }) => count > 0);

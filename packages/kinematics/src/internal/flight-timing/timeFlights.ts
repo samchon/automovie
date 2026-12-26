@@ -64,18 +64,19 @@ export function timeFlights(
   step: number | null = null,
 ): IAutoMovieStagingResult<readonly IAskedDuration[], readonly IAskedDuration[]> {
   const { passes, staging, reads, steps, schedule: { seconds } } = timed;
+  const free: ReadonlySet<number> = listFree(staging);
+  if (free.size === 0) return { success: true, value: [] };
   const { gravity, tolerance } = staging.staging;
   const findings: IPasses.IFinding[] = [];
   const collect = (finding: IPasses.IFinding): void => {
     findings.push(finding);
   };
-  const free: ReadonlySet<number> = listFree(staging);
   const sections: readonly IRootSection[] = rootSections(timed, true);
   const weight: number = AutoMovieGeometryVector3.length(gravity);
   const heightOf = (one: IAutoMovieVector3): number => (weight === 0
     ? 0
     : -AutoMovieGeometryVector3.dot(one, gravity) / weight);
-  const answer: IAskedDuration[] = flightsOf(timed).filter(isAsked).flatMap(
+  const answer: IAskedDuration[] = flightsOf(timed, sections).filter(isAsked).flatMap(
     timeFlight,
   );
   return answerWith(answer, findings);

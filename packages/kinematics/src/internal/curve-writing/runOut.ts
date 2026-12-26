@@ -43,8 +43,8 @@ export function runOut(
   parts: IMovement["added"]["parts"],
 ): readonly IAutoMovieResolvedPieces[] {
   const { staging, reads, schedule } = timed;
-  const sections: readonly IRootSection[] = rootSections(timed, true);
-  const led: readonly IMovement.ILed[] = findLed(timed);
+  let sections: readonly IRootSection[] | undefined;
+  let led: readonly IMovement.ILed[] | undefined;
   const added: IAutoMovieResolvedPieces[] = [];
   // A shortened addition now fades to its new end. Its original value and rate
   // are in the played prefix, even if that joint never needed a correction.
@@ -100,18 +100,15 @@ export function runOut(
         coordinates: joints, still: new Float64Array(rig.coordinates.length),
       });
 
+    if (last.place === null || last.attitude === null) continue;
+    sections ??= rootSections(timed, true);
     const section: IRootSection | undefined = sections.find(
       ({ body: own, interval }) => own === body && interval.start <= second && second < interval.end,
     );
-    if (
-      section === undefined ||
-      section.holder !== last.holder ||
-      last.place === null ||
-      last.attitude === null
-    )
-      continue;
+    if (section === undefined || section.holder !== last.holder) continue;
     const { end: over } = section.interval;
     if (section.by === "rest") {
+      led ??= findLed(timed, sections);
       if (isIn(led, body)) continue;
       const [place, attitude] = (["place", "attitude"] as const).map(
         (kind): IAutoMovieStagedCurve => {

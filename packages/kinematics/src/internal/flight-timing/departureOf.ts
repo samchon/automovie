@@ -49,7 +49,8 @@ export function departureOf(
 ): IAutoMovieStagingResult<IDeparture | null, IDeparture | null> {
   const { passes, staging, reads, schedule: { seconds } } = timed;
   const { gravity, tolerance } = staging.staging;
-  const whole: IFlightAsked | undefined = flightsOf(timed).find(
+  const sections: readonly IRootSection[] = rootSections(timed, true);
+  const whole: IFlightAsked | undefined = flightsOf(timed, sections).find(
     (one) => one.body === body && one.interval.start <= second && second < one.interval.end,
   );
   if (whole === undefined) return { success: true, value: null };
@@ -135,7 +136,7 @@ export function departureOf(
     isTurned = true;
   }
   // What takes the body over behind its flight tells a place as well.
-  const next: IRootSection | undefined = rootSections(timed, true).find(
+  const next: IRootSection | undefined = sections.find(
     (one) =>
       one.body === body &&
       one.interval.start === flight.interval.end &&
