@@ -17,6 +17,7 @@ import { standBodies } from "../internal/test/standBodies";
 import { AutoMovieKinematicsConditionJudging } from "./AutoMovieKinematicsConditionJudging";
 import { AutoMovieKinematicsLoadReading } from "./AutoMovieKinematicsLoadReading";
 import { AutoMovieKinematicsMotionMeasuring } from "./AutoMovieKinematicsMotionMeasuring";
+import { AutoMovieKinematicsMotionPlaying } from "./AutoMovieKinematicsMotionPlaying";
 import { AutoMovieKinematicsMotionWriting } from "./AutoMovieKinematicsMotionWriting";
 
 // The torso and both pairs of legs put the line of weight here along Z.
@@ -151,6 +152,60 @@ describe("Load of the relations of a motion at one second", (): void => {
     assert.ok(AutoMovieGeometryMath.hypot(x, z) < 1e-6 * weight);
     assert.ok(Math.abs(y - weight) < 0.01 * weight);
     assert.deepEqual(AutoMovieKinematicsLoadReading.read({ ...given, second: 1.5, side: "right" }), [null]);
+  });
+
+  test("a dynamic load follows the played side through events, frame reads and seeks", (): void => {
+    const given = stand(FOUR_LEGGED_RIG);
+    const place = given.motion.bodies[1]!.placements[0]!.place;
+    // A vertical excursion from rest with a positive, negative and positive
+    // acceleration. The body comes back to its starting height at release.
+    const curves = given.motion.curves.map((curve, i) => {
+      if (i !== place) return curve;
+      const coefficients = new Float64Array(48);
+      for (let n = 0; n < 4; ++n) coefficients.set(curve.coefficients, 12 * n);
+      coefficients.set([0, 0, 0.5, 0], 16);
+      coefficients.set([1 / 32, 0.25, -1, 0], 28);
+      coefficients.set([1 / 32, -0.25, 0.5, 0], 40);
+      return { ...curve, times: Float64Array.of(0, 0.25, 0.5, 0.75, 1), coefficients };
+    });
+    const motion = { ...given.motion, curves };
+    const props = { ...given, motion };
+    const play = acceptStaged(AutoMovieKinematicsMotionPlaying.prepare({ motion }));
+    const loads = AutoMovieKinematicsLoadReading.prepare(props);
+    const seconds = [...new Set([
+      ...Array.from({ length: 60 }, (_, i) => i / 30),
+      ...motion.events.map((event) => event.second), 0.25, 0.5, 0.75, 1, 2,
+    ])].sort((a, b) => a - b);
+    const requests = seconds.flatMap((second) =>
+      (second === 0 ? ["right" as const] : second === 2 ? ["left" as const] : ["left", "right"] as const)
+        .map((side) => ({ second, side, rates: true })),
+    );
+    const forward = play.batch(requests);
+    for (const i of [...requests.keys(), ...Array.from(requests.keys()).reverse()]) {
+      const request = requests[i]!;
+      const { second, side } = request;
+      const pose = play.read(request);
+      assert.deepEqual(pose, forward[i]);
+      const after = (cut: number) => second > cut || (second === cut && side === "right");
+      const held = !after(1);
+      assert.deepEqual([...pose.relations], held ? [0] : []);
+      const result = loads.read(second, side);
+      assert.deepEqual(result, AutoMovieKinematicsLoadReading.read({ ...props, second, side }));
+      const [load] = result;
+      if (!held) {
+        assert.equal(load, null);
+        continue;
+      }
+      const acceleration = !after(0.25) ? 0 : after(0.5) && !after(0.75) ? -2 : 1;
+      assert.ok(load?.type === "loaded");
+      assert.ok(Math.abs(load.force.y - 480 * (9.81 + acceleration)) < 1e-6);
+      if (second === 0.5) {
+        const body = pose.bodies[1]!;
+        assert.ok(body.type === "present");
+        assert.equal(body.frames[1], 1 / 32);
+        assert.equal(body.velocities![1], 0.25);
+      }
+    }
   });
 
   test("a force that is over its bound from the begin is found there, and one below it nowhere", (): void => {

@@ -167,6 +167,42 @@ describe("A coupling that a staging states", (): void => {
     assert.ok(!missing.success && missing.value === null && missing.errors[0]!.kind === "missing");
   });
 
+  test("a prepared tie and a fresh query remember the same side across frame seeks", (): void => {
+    const { movement, number } = play({
+      bodies: [
+        { id: "drive", rig: wheel, fixed: true },
+        { id: "driven", rig: drawChain("lever", [{ length: 3, direction: { x: 0, y: 0, z: 1 } }]),
+          fixed: true, values: { "joint-1": [0, 1] } },
+      ],
+      statements: [couple({
+        ...difference(2), at: "engaged",
+        while: [{ coordinate: turnOf("drive"), range: { least: 10, most: 20 } }],
+      })],
+    }, 1);
+    const jump: IAutoMovieStagedCurve = {
+      kind: "scalar", width: 1, times: Float64Array.of(0, 0.4, 0.8, 1),
+      coefficients: Float64Array.of(0, 0, 0, 0, 15, 0, 0, 0, 0, 0, 0, 0),
+    };
+    const props = {
+      ...movement,
+      pieces: movement.pieces.map((one) => one.body === 0 ? { ...one, coordinates: [jump] } : one),
+    };
+    const read = followTie(props, number)!;
+    const frames = Array.from({ length: 31 }, (_, i) => i / 30);
+    for (const second of [...frames, ...frames.reverse(), 0.8, 0.4, 0.5])
+      for (const side of ["left", "right"] as const) {
+        const expected = acceptStaged(AutoMovieKinematicsStatementMeasuring.follow({
+          ...props, statement: number, second, side,
+        }))!;
+        assert.deepEqual(read(second, side), expected);
+        // A tie remembers the pose strictly before a query. It starts binding
+        // just after the jump, through the incoming side of the release.
+        const holds = second > 0.4 && (second < 0.8 || (second === 0.8 && side === "left"));
+        assert.equal(expected.state.engaged, holds);
+        if (holds) assert.ok(Math.abs(expected.state.at - 14.2) < 1e-12);
+      }
+  });
+
   test("a turn between two frames counts on beyond half a turn", (): void => {
     const times: Float64Array = Float64Array.from({ length: 9 }, (_, index) => index / 2);
     const coefficients: Float64Array = new Float64Array(4 * 4 * 8);
