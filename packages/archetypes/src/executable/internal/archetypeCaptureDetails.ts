@@ -43,21 +43,18 @@ interface ISpecimen {
 
 /** Families, or kinds of them, whose high detail draws nothing that the plain form does not show. */
 const PLAIN: ReadonlySet<string> = new Set([
-  "Armour/mail", "Bag", "Ball/bowling", "Ball/fieldHockey", "Ball/golf", "Ball/lacrosse", "Ball/pool",
-  "Ball/squash", "Ball/tableTennis", "BeverageSingleUse", "Blanket",
-  "ClayWorkpiece", "Cleaning", "ClinicalMedical/bandageRoll", "Cloth", "CompactMirror", "ComputerMouse",
-  "Cord", "DeskMonitor", "DesktopKeyboard", "DressGlove", "Earbuds", "FaceMask",
-  "FingerRing", "FloorCushion", "FloorHazardPatch", "Food", "FootballFlag", "Gamepad", "GarmentStorage/clothesHanger",
-  "HairClip/bobbyPin", "HairClip/headband", "HairTie", "Handcuffs",
-  "Handkerchief", "Hat", "Headphones", "JewelrySmall/bracelet",
-  "Laptop", "LiddedCase", "Light/candle", "Light/fireTorch", "Light/lantern", "Light/pendant", "Load/sack",
-  "Medal", "MoldedCrate", "Necktie", "Paper",
-  "PaymentHardware", "PetBowl/foodBag", "Pillow", "PresentationTools", "ProductionGear",
-  "ResistanceBand/loop", "ResistanceBand/mini", "RhythmicBall", "RitualProps",
-  "Sandbag", "Scarf", "Spectacles", "StageAtlatl", "StagePrimingWire", "StageSling",
-  "StageSpongeRammer", "StageTrailHandspike", "StageWorm", "Stylus", "ThrowingCircle/javelin",
-  "TissueBox", "VacuumCleaner", "VaultingPole", "Wallet",
-  "Watch", "WateringCan", "WindowCovering/curtainPanel",
+  "Armour/mail", "Bag/backpack", "Bag/briefcase", "Bag/duffel", "Bag/handbag", "Bag/toolbox", "Bag/tote",
+  "Ball/bowling", "Ball/fieldHockey", "Ball/golf", "Ball/lacrosse", "Ball/pool",
+  "Ball/squash", "Ball/tableTennis", "Blanket",
+  "ClayWorkpiece", "Cleaning", "ClinicalMedical/bandageRoll", "Cloth", "ComputerMouse/mousepad",
+  "Cord", "DressGlove", "FaceMask",
+  "FingerRing", "FloorCushion", "FloorHazardPatch", "Food/bread", "FootballFlag", "GarmentStorage/clothesHanger",
+  "HairClip/bobbyPin", "HairClip/headband", "HairTie", "Handkerchief", "Hat", "JewelrySmall/bracelet",
+  "Load/sack", "Necktie", "Paper", "PetBowl/foodBag", "Pillow",
+  "ResistanceBand/loop", "ResistanceBand/mini", "RhythmicBall",
+  "RitualProps/incenseStick", "RitualProps/meditationCushion", "RitualProps/prayerMat",
+  "Sandbag", "Scarf", "StagePrimingWire", "StageSling", "ThrowingCircle/javelin",
+  "TissueBox", "VaultingPole", "Wallet", "WindowCovering/curtainPanel",
 ].map((name) => `AutoMovieArchetype${name}`));
 
 /**

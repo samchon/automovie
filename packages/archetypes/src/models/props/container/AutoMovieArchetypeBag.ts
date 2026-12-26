@@ -18,7 +18,10 @@ import { BAG_MODELS } from "../../../internal/container-geometry/BAG_MODELS";
 import { BAG_PULLS } from "../../../internal/container-geometry/BAG_PULLS";
 import { BAG_UNITS } from "../../../internal/container-geometry/BAG_UNITS";
 import { createBagArchetype } from "../../../internal/container-geometry/createBagArchetype";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { BAG_BANDS } from "../../../internal/handheld-accessories/BAG_BANDS";
+import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A bag, case or toolbox carried by hand, on a shoulder or on the back. */
 export namespace AutoMovieArchetypeBag {
@@ -63,7 +66,8 @@ export namespace AutoMovieArchetypeBag {
     AutoMovieArchetypeBag.Affordance,
     AutoMovieArchetypeBag.Dimension
   > {
-    return createBagArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createBagArchetype(own, seed), detail, PROP_DETAILS.suitcase);
   }
 
   /** Estimated thickness of an open tote's wall and bottom, metres. */
@@ -665,7 +669,7 @@ export namespace AutoMovieArchetypeBag {
    * the chosen model or is drawn from the seed.
    */
   interface ISharedParams
-    extends Partial<
+    extends AutoMovieArchetypeDetail.IOptions, Partial<
       Record<
         Exclude<
           Dimension,

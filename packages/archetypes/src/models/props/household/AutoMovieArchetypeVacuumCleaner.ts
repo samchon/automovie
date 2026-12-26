@@ -9,6 +9,9 @@ import { VACUUM_CLEANER_BUILD } from "../../../internal/vacuum-cleaner/VACUUM_CL
 import { VACUUM_CLEANER_COLORS } from "../../../internal/vacuum-cleaner/VACUUM_CLEANER_COLORS";
 import { VACUUM_CLEANER_UNITS } from "../../../internal/vacuum-cleaner/VACUUM_CLEANER_UNITS";
 import { createVacuumCleanerArchetype } from "../../../internal/vacuum-cleaner/createVacuumCleanerArchetype";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares an upright vacuum cleaner. */
 export namespace AutoMovieArchetypeVacuumCleaner {
@@ -28,7 +31,8 @@ export namespace AutoMovieArchetypeVacuumCleaner {
     AutoMovieArchetypeVacuumCleaner.Affordance,
     AutoMovieArchetypeVacuumCleaner.Dimension
   > {
-    return createVacuumCleanerArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createVacuumCleanerArchetype(own, seed), detail, PROP_DETAILS.vacuumCleaner);
   }
 
   /**
@@ -109,7 +113,7 @@ export namespace AutoMovieArchetypeVacuumCleaner {
   };
 
   /** Source position, optional scene ID and every measurement. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Record<Dimension, number> {
     /** How it is made, over {@link BUILD}. */
     build?: Partial<IBuild>;
 

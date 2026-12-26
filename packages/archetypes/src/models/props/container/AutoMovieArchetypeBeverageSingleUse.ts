@@ -14,6 +14,9 @@ import { TAKEAWAY_CUP_COLORS } from "../../../internal/beverage-single-use/TAKEA
 import { createBeverageCan } from "../../../internal/beverage-single-use/createBeverageCan";
 import { createTakeawayCup } from "../../../internal/beverage-single-use/createTakeawayCup";
 import { createTakeawayLid } from "../../../internal/beverage-single-use/createTakeawayLid";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypePourVessel } from "./AutoMovieArchetypePourVessel";
 
 /** Declares a takeaway cup, its lid and a drink can with a pull tab. */
@@ -41,14 +44,16 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
     AutoMovieArchetypeBeverageSingleUse.Affordance,
     AutoMovieArchetypeBeverageSingleUse.Dimension
   > {
-    switch (params.kind) {
-      case "takeawayCup":
-        return createTakeawayCup(params, seed);
-      case "takeawayLid":
-        return createTakeawayLid(params, seed);
-      case "beverageCan":
-        return createBeverageCan(params, seed);
-    }
+    const { detail, ...own } = params;
+    return dressModel<Affordance, Dimension>(
+      own.kind === "takeawayCup"
+        ? createTakeawayCup(own, seed)
+        : own.kind === "takeawayLid"
+          ? createTakeawayLid(own, seed)
+          : createBeverageCan(own, seed),
+      detail,
+      PROP_DETAILS.beverage,
+    );
   }
 
   /**
@@ -285,7 +290,8 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
   }
 
   /** The cup's, its lid's or the can's parameters. */
-  export type IParams = ICupParams | IOpenCupParams | ILidParams | ICanParams;
+  export type IParams = (ICupParams | IOpenCupParams | ILidParams | ICanParams) &
+    AutoMovieArchetypeDetail.IOptions;
 
   /** What of a cup has a colour of its own. */
   export type Colored = keyof typeof TAKEAWAY_CUP_COLORS;
