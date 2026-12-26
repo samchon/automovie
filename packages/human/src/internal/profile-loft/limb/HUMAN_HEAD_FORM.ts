@@ -5,31 +5,41 @@ import type { IHumanLimbForm } from "./IHumanLimbForm";
  *
  * ESTIMATE: the places are those of the named muscles and bones. The shares
  * were fitted to the skin of one woman and stand for every adult until more
- * bodies are fitted. Beside the base of the skull the stations lie close together
- * behind, where the sections meet, so what shapes the face there would fold the
- * back of the head. Their depth behind the bones is the one with which the nape
- * bends least on its way into the occiput.
+ * bodies are fitted. The stations end below the vault. `layHumanSkull` lays it on a
+ * person, and with it the skin behind from the nape point up, where the sections lie so
+ * close together that what shapes the face there would fold the back of the head.
+ *
+ * The vault is one ellipsoid: from its widest place on it closes as an ellipse over the
+ * vertex. Seen from the side its half ellipse stands on the line from the glabella to the
+ * opisthocranion, which is level here. Seen from the front it stands on the breadth of the
+ * head. Below the opisthocranion the skin goes on as a quarter ellipse towards the nape
+ * point, 0.82 of the length behind the glabella and 0.41 of it below the line.
+ *
+ * @reference Robbins (1983), "Anthropometry of Motor Vehicle Occupants", UMTRI-83-53-2 tables 4 and 9 and
+ *   UMTRI-83-53-3 tables 1, 2, 11 and 12: surfaces fitted to the measures of a small woman, a middle
+ *   man and a large man. The woman's follows both ellipses, to 4 mm from the side and to 2 mm from the
+ *   front. The opisthocranion lies 27, 2 and 10 mm above the glabella on them. Three bodies tell no
+ *   difference between the sexes.
  */
 export const HUMAN_HEAD_FORM: IHumanLimbForm = {
   stations: [
     { place: -0.1, girth: { neckCircumference: 1.08 }, ratio: 0.72, square: -0.02, side: 0, front: 0.03 },
     { place: 0.35, girth: { neckCircumference: 1 }, ratio: 0.86, square: 0, side: 0, front: 0.14 },
     { place: 0.8, girth: { neckCircumference: 1 }, ratio: 0.95, square: -0.04, side: 0, front: 0.15 },
-    { place: 1, girth: { neckCircumference: 1 }, ratio: 1.04, square: -0.05, side: 0, front: 0.18 },
-    { place: 1.12, girth: { neckCircumference: 0.65, headCircumference: 0.30 }, ratio: 1.26, square: -0.05, side: 0, front: 0.215 },
-    { place: 1.25, girth: { headCircumference: 0.708 }, ratio: 1.56, square: -0.009, side: 0, front: 0.268 },
-    { place: 1.38, girth: { headCircumference: 0.774 }, ratio: 1.367, square: -0.137, side: 0, front: 0.202, behind: 1.015 },
-    { place: 1.52, girth: { headCircumference: 0.83 }, ratio: 1.33, square: -0.107, side: 0, front: 0.148, behind: 1.069 },
-    { place: 1.68, girth: { headCircumference: 0.928 }, ratio: 1.484, square: 0.023, side: 0, front: 0.118, behind: 1.119 },
-    { place: 1.85, girth: { headCircumference: 0.981 }, ratio: 1.547, square: 0.17, side: 0, front: 0.079, behind: 1.185 },
-    { place: 2, girth: { headCircumference: 0.966 }, ratio: 1.35, square: 0.129, side: 0, front: 0.083, behind: 1.097 },
-    { place: 2.15, girth: { headCircumference: 0.99 }, ratio: 1.193, square: 0.072, side: 0, front: 0.083, behind: 1.004 },
-    { place: 2.35, girth: { headCircumference: 1.02 }, ratio: 1.14, square: 0.07, side: 0, front: 0.11, behind: 1.04 },
-    { place: 2.6, girth: { headCircumference: 1.02 }, ratio: 1.15, square: 0.085, side: 0, front: 0.145, behind: 1.04 },
-    { place: 2.82, girth: { headCircumference: 0.96 }, ratio: 1.1, square: 0.06, side: 0, front: 0.075, behind: 1.04 },
+    { place: 1, girth: { neckCircumference: 0.95 }, ratio: 1.04, square: -0.05, side: 0, front: 0.18, behind: 0.59 },
+    // The jaw stands before the bones, the more so the nearer to the chin.
+    { place: 1.12, girth: { neckCircumference: 0.65, headCircumference: 0.26 }, ratio: 1.26, square: -0.05, side: 0, front: 0.315, behind: 0.574 },
+    { place: 1.25, girth: { headCircumference: 0.7 }, ratio: 1.56, square: -0.009, side: 0, front: 0.526, behind: 0.59 },
+    { place: 1.38, girth: { headCircumference: 0.753 }, ratio: 1.367, square: -0.137, side: 0, front: 0.436, behind: 0.657 },
+    { place: 1.52, girth: { headCircumference: 0.813 }, ratio: 1.33, square: -0.107, side: 0, front: 0.331 },
+    { place: 1.68, girth: { headCircumference: 0.924 }, ratio: 1.484, square: 0.023, side: 0, front: 0.241 },
+    { place: 1.85, girth: { headCircumference: 0.965 }, ratio: 1.547, square: 0.17, side: 0, front: 0.122 },
+    { place: 2, girth: { headCircumference: 0.945 }, ratio: 1.35, square: 0.129, side: 0, front: 0.083 },
+    { place: 2.15, girth: { headCircumference: 0.973 }, ratio: 1.223, square: 0.072, side: 0, front: 0.1025 },
   ],
   swellings: {
-    nasion: { place: 2.073, direction: 90, height: -0.1, above: 0.05, below: 0.07, width: 7.6 },
+    // The root of the nose lies 2.0 mm behind the glabella in women and 2.7 in men (Gordon et al. 1989), hardly a hollow.
+    nasion: { place: 2.073, direction: 90, height: 0.02, above: 0.05, below: 0.07, width: 7.6 },
     browRidge: { place: 2.192, direction: 73.3, height: 0.065, above: 0.066, below: 0.085, width: 14.5, paired: true },
     browTail: { place: 2.119, direction: 55.5, height: 0.077, above: 0.063, below: 0.061, width: 11.5, paired: true },
     eyeSocket: { place: 2.058, direction: 62.2, height: -0.13, above: 0.066, below: 0.119, width: 20.9, paired: true },
@@ -52,27 +62,22 @@ export const HUMAN_HEAD_FORM: IHumanLimbForm = {
     chin: { place: 1.431, direction: 90, height: 0.062, above: 0.104, below: 0.11, width: 8.5 },
     chinSide: { place: 1.329, direction: 79.3, height: 0.005, above: 0.127, below: 0.11, width: 11.0, paired: true },
     jawline: { place: 1.413, direction: 42.4, height: 0.075, above: 0.147, below: 0.2, width: 26.1, paired: true },
-    gonialAngle: { place: 1.218, direction: 350.3, height: 0.13, above: 0.21, below: 0.17, width: 34.0, paired: true },
+    gonialAngle: { place: 1.316, direction: 350.3, height: 0.13, above: 0.21, below: 0.17, width: 34.0, paired: true },
     cheekbone: { place: 1.86, direction: 50, height: 0.105, above: 0.226, below: 0.22, width: 30.0, paired: true },
     zygomaticArch: { place: 1.885, direction: 3.7, height: 0.173, above: 0.214, below: 0.177, width: 27.2, paired: true },
     buccalHollow: { place: 1.618, direction: 52, height: -0.018, above: 0.191, below: 0.152, width: 28.0, paired: true },
     tearTrough: { place: 1.978, direction: 68.2, height: -0.032, above: 0.084, below: 0.078, width: 12.3, paired: true },
     temple: { place: 2.191, direction: 24.6, height: -0.022, above: 0.126, below: 0.084, width: 26.8, paired: true },
-    frontalEminence: { place: 2.413, direction: 75.8, height: 0.165, above: 0.24, below: 0.331, width: 24.0, paired: true },
-    parietalEminence: { place: 2.591, direction: 356.7, height: 0.172, above: 0.247, below: 0.412, width: 34.3, paired: true },
-    occiput: { place: 2.313, direction: 270, height: 0.109, above: 0.427, below: 0.197, width: 27.8 },
     nuchalHollow: { place: 1.412, direction: 267.3, height: -0.06, above: 0.242, below: 0.218, width: 24.1 },
     trapezius: { place: 1.012, direction: 304.7, height: 0.05, above: 0.224, below: 0.357, width: 29.8, paired: true },
     mastoid: { place: 1.649, direction: 332.5, height: 0.149, above: 0.145, below: 0.341, width: 13.6, paired: true },
     retromandibularHollow: { place: 1.612, direction: 340.1, height: -0.06, above: 0.24, below: 0.24, width: 28.0, paired: true },
     submentalHollow: { place: 1.158, direction: 90, height: -0.15, above: 0.18, below: 0.15, width: 34.0 },
     sternomastoid: { place: 0.815, direction: 22.4, height: 0.02, above: 0.294, below: 0.45, width: 20.9, paired: true },
-    sagittal: { place: 2.886, direction: 270, height: 0.151, above: 0.331, below: 0.053, width: 101.8 },
-    frontalSlope: { place: 2.68, direction: 90, height: 0.195, above: 0.22, below: 0.26, width: 42.0 },
     scm: { place: 0.233, direction: 335.8, height: 0.04, above: 0.261, below: 0.309, width: 21.8, paired: true },
-    mandibularNotch: { place: 1.39, direction: 359.1, height: -0.025, above: 0.16, below: 0.14, width: 22.0, paired: true },
+    mandibularNotch: { place: 1.488, direction: 359.1, height: -0.025, above: 0.16, below: 0.14, width: 22.0, paired: true },
     supraalarCrease: { place: 1.89, direction: 80.8, height: -0.024, above: 0.026, below: 0.057, width: 2.6, paired: true },
     tipDome: { place: 1.868, direction: 86.3, height: 0.058, above: 0.031, below: 0.046, width: 3.4, paired: true },
   },
-  reach: { from: -0.12, root: -0.12, to: 3, depth: 0, round: [{ from: 2.52, to: 3, power: 2 }] },
+  reach: { from: -0.12, root: -0.12, to: 3, depth: 0, round: [{ from: 2.306, to: 3, power: 2 }] },
 };

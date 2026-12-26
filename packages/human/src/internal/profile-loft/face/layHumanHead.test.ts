@@ -9,6 +9,7 @@ import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatom
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { HUMAN_HEAD_FORM } from "../limb/HUMAN_HEAD_FORM";
 import type { IHumanLimbForm } from "../limb/IHumanLimbForm";
+import { layHumanTrunk } from "../limb/layHumanTrunk";
 import type { IHumanHead } from "./IHumanHead";
 import { layHumanHead } from "./layHumanHead";
 
@@ -31,8 +32,9 @@ test.each(["smallWoman", "largeMan"] as const)(
         } },
       },
     };
-    const head: IHumanHead = layHumanHead(joints, measures, identity, [], form);
-    const control: IHumanHead = layHumanHead(joints, measures, identity, []);
+    const { neck } = layHumanTrunk(joints, measures);
+    const head: IHumanHead = layHumanHead(joints, measures, identity, neck, [], form);
+    const control: IHumanHead = layHumanHead(joints, measures, identity, neck, []);
     assert.deepEqual(head.landmarks, control.landmarks);
     const [left, height] = control.landmarks.labraleSuperius;
     const [, up, ahead] = control.tragion;

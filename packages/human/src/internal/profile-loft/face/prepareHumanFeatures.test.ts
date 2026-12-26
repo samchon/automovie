@@ -20,6 +20,7 @@ import { humanHeadJointsOf } from "../../head/head-joints/humanHeadJointsOf";
 import { resolveHumanDesign } from "../../parameter-resolution/resolveHumanDesign";
 import { registerHumanSkinFace } from "../../skin-rig/registerHumanSkinFace";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
+import { layHumanTrunk } from "../limb/layHumanTrunk";
 import { drawHumanFace } from "./drawHumanFace";
 import { prepareHumanFeatures } from "./prepareHumanFeatures";
 import { prepareHumanHeadForm } from "./prepareHumanHeadForm";
@@ -112,7 +113,7 @@ test.each(["smallWoman", "largeMan"] as const)("facial builders compose on the m
     };
   }
   const factories: Factories = { features: {
-    skull: relief("skull", "occiput"),
+    skull: relief("skull", "mastoid"),
     face: relief("face", "cheekbone"),
     brow: relief("brow", "browRidge"),
     nose: relief("nose", "noseSide"),
@@ -167,17 +168,18 @@ test.each(["smallWoman", "largeMan"] as const)("facial builders compose on the m
   const reliefs: IAutoMovieHumanParts.IFeature[] = (["skull", "face", "brow", "nose"] as const).map((region: Feature): IAutoMovieHumanParts.IFeature => choose(region));
   const original: ReturnType<typeof prepareHumanHeadForm> = prepareHumanHeadForm(undefined);
   const combined: ReturnType<typeof prepareHumanHeadForm> = prepareHumanHeadForm(prepare(reliefs));
-  for (const [i, key] of ["occiput", "cheekbone", "browRidge", "noseSide"].entries()) {
+  for (const [i, key] of ["mastoid", "cheekbone", "browRidge", "noseSide"].entries()) {
     const one: ReturnType<typeof prepareHumanHeadForm> = prepareHumanHeadForm(prepare([reliefs[i]!]));
     assert.deepEqual(one.swellings[key], combined.swellings[key]);
     assert.deepEqual(Object.keys(one.swellings).filter((id: string): boolean =>
       one.swellings[id]!.height !== original.swellings[id]!.height), [key]);
   }
   calls.length = 0;
-  const baseline: ReturnType<typeof drawHumanFace> = drawHumanFace(joints, measures, head, []);
+  const { neck } = layHumanTrunk(joints, measures);
+  const baseline: ReturnType<typeof drawHumanFace> = drawHumanFace(joints, measures, head, neck, []);
   const features: ReturnType<typeof prepare> = prepare([choose("lids", "right"), choose("socket", "right"), choose("nostril", "right"),
     choose("lips"), choose("mouth"), choose("tongue")]);
-  const edited: ReturnType<typeof drawHumanFace> = drawHumanFace(joints, measures, head, notes, undefined, undefined, factories, 0.00025, features);
+  const edited: ReturnType<typeof drawHumanFace> = drawHumanFace(joints, measures, head, neck, notes, undefined, undefined, factories, 0.00025, features);
   for (const id of ["lids", "globe", "nostril"]) {
     assert.deepEqual(edited.sketches[id], baseline.sketches[id]);
     assert.notDeepEqual(edited.sketches[id + ".right"], baseline.sketches[id + ".right"] ?? baseline.sketches[id]);
@@ -219,7 +221,7 @@ test.each(["smallWoman", "largeMan"] as const)("facial builders place the jaw, c
   assert.deepEqual(head.face.eyeGlobe!.left, params.head.face.eyeGlobe?.left ?? {});
   assert.equal(head.face.mouth.dentition!.intermolarWidth, 50);
   const bind: ReturnType<typeof humanCanonicalJointsOf> = humanCanonicalJointsOf(resolved);
-  const drawn: ReturnType<typeof drawHumanFace> = drawHumanFace(bind, measures, head, []);
+  const drawn: ReturnType<typeof drawHumanFace> = drawHumanFace(bind, measures, head, layHumanTrunk(bind, measures).neck, []);
   const { mouth } = registerHumanSkinFace(drawn, bind, measures.sex, 0.00025, head.face.mouth.dentition);
   assert.deepEqual(mouth.jaw, [bind.jaw![2], bind.jaw![1]]);
   assert.deepEqual(mouth.teeth.filter(({ crown }: typeof mouth.teeth[number]): boolean | undefined => crown.missing).map(({ name }: typeof mouth.teeth[number]): string => name), ["lower.right.canine"]);
@@ -244,7 +246,8 @@ test("facial builders reject a displaced join and a stale detached selection bef
   const joints: ReturnType<typeof humanCanonicalJointsOf> = humanCanonicalJointsOf(params);
   const head: ReturnType<typeof humanHeadAnatomyResolve> = humanHeadAnatomyResolve(params, measures);
   const selected: ReturnType<typeof prepareHumanFeatures> = prepareHumanFeatures(features, factories, joints, measures, head, 0.25, notes);
-  const result: ReturnType<typeof drawHumanFace> = drawHumanFace(joints, measures, head, notes, undefined, undefined, factories, 0.00025, selected);
+  const result: ReturnType<typeof drawHumanFace> = drawHumanFace(joints, measures, head, layHumanTrunk(joints, measures).neck, notes, undefined, undefined, factories, 0.00025,
+    selected);
   assert.deepEqual(result.sketches["lids.right"], result.sketches.lids);
   assert.deepEqual(notes.filter(({ contract }: IAutoMovieConstructionDiagnostic): boolean => contract === "compatible facial joins")
     .map(({ node }: IAutoMovieConstructionDiagnostic): string => node), ["lids.right"]);

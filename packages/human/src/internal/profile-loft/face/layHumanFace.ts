@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanLimbForm } from "../limb/IHumanLimbForm";
+import type { IHumanNeck } from "../limb/IHumanNeck";
 import { matchHumanSides } from "../matchHumanSides";
 import { reflectHumanPoint } from "../reflectHumanPoint";
 import type { IHumanFace } from "./IHumanFace";
@@ -24,15 +25,16 @@ import { prepareHumanLipProfile } from "./prepareHumanLipProfile";
  * read its landmarks. Nothing is drawn yet.
  *
  * @param joints Joints of the person, in millimetres: left, up and forward.
+ * @param neck The person's neck, on which the head stands.
  * @param notes Takes what the head does not reach.
  * @returns `lids` holds the opening of the left eye, and in the mirror that of the right one where it differs.
  */
 export function layHumanFace(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, measures: IAutoMovieHumanBodyMeasures, identity: IAutoMovieHumanHeadIdentity,
-  notes: IAutoMovieConstructionDiagnostic[], headForm?: IHumanLimbForm,
+  neck: IHumanNeck, notes: IAutoMovieConstructionDiagnostic[], headForm?: IHumanLimbForm,
   features?: ReturnType<typeof prepareHumanFeatures>,
 ): Omit<IHumanFace, "sketches"> & { readonly head: IHumanHead; readonly lids: readonly [left: IHumanLidOpening, right?: IHumanLidOpening] } {
-  const head: IHumanHead = layHumanHead(joints, measures, identity, notes, prepareHumanHeadForm(features, headForm));
+  const head: IHumanHead = layHumanHead(joints, measures, identity, neck, notes, prepareHumanHeadForm(features, headForm));
   const opening = (eye: AutoMovieVector3Tuple, side: "left" | "right"): IHumanLidOpening => {
     const anatomical = (): IHumanLidOpening => openHumanLids(eye, identity, side);
     return features?.draw("lids", side, eye, anatomical, (part: IHumanLidOpening): boolean =>

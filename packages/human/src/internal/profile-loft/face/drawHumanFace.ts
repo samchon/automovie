@@ -10,6 +10,7 @@ import type { IAutoMovieHumanPartFactories } from "../../../model";
 import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
 import type { IHumanSkinForms } from "../IHumanSkinForms";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
+import type { IHumanNeck } from "../limb/IHumanNeck";
 import { matchHumanSides } from "../matchHumanSides";
 import { nameHumanRightParts } from "../nameHumanRightParts";
 import { HUMAN_EAR_FACTORIES } from "./HUMAN_EAR_FACTORIES";
@@ -35,18 +36,19 @@ import { shapeHumanEar } from "./shapeHumanEar";
  * where it differs from the left one.
  *
  * @param joints Joints of the person, in millimetres: left, up and forward.
+ * @param neck The person's neck, on which the head stands.
  * @param notes Takes what the head does not reach.
  */
 export function drawHumanFace(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, measures: IAutoMovieHumanBodyMeasures, identity: IAutoMovieHumanHeadIdentity,
-  notes: IAutoMovieConstructionDiagnostic[], forms?: Pick<IHumanSkinForms, "head" | "ear">,
+  neck: IHumanNeck, notes: IAutoMovieConstructionDiagnostic[], forms?: Pick<IHumanSkinForms, "head" | "ear">,
   ears?: IAutoMovieHumanParts["ears"],
   factories?: IAutoMovieHumanPartFactories,
   accuracy: number = HUMAN_SKIN_ACCURACY,
   features?: ReturnType<typeof prepareHumanFeatures>,
 ): IHumanFace {
   const { head, lids, ...face }: ReturnType<typeof layHumanFace> =
-    layHumanFace(joints, measures, identity, notes, forms?.head, features);
+    layHumanFace(joints, measures, identity, neck, notes, forms?.head, features);
   const { earPair } = identity;
   const drawEar = (side: "left" | "right"): Readonly<Record<"ear" | "earHollow", IHumanSkinSketch>> => {
     const selection = ears?.[side] ?? { factory: "anatomical", revision: HUMAN_EAR_FACTORIES.anatomical!.revision };

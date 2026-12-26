@@ -16,6 +16,7 @@ import { humanBodyAnatomyResolve } from "../body-anatomy/body-anatomy/humanBodyA
 import { humanBodyAnatomySexOf } from "../body-anatomy/body-anatomy/humanBodyAnatomySexOf";
 import { humanHeadAnatomyResolve } from "../head/head-anatomy/humanHeadAnatomyResolve";
 import { layHumanFace } from "../profile-loft/face/layHumanFace";
+import { layHumanTrunk } from "../profile-loft/limb/layHumanTrunk";
 import type { IHumanJawRig } from "../skin-rig/IHumanJawRig";
 import { deriveHumanJawRig } from "../skin-rig/deriveHumanJawRig";
 import { humanJawConstraint } from "../skin-rig/humanJawConstraint";
@@ -93,7 +94,7 @@ test.each(["smallWoman", "largeMan", "heavyMan", "unequalWoman"] as const)(
       assert.ok(read.success);
       const measures: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(survey.parameters);
       const head: IAutoMovieHumanHeadIdentity = humanHeadAnatomyResolve(survey.parameters, measures);
-      const face: ReturnType<typeof layHumanFace> = layHumanFace(read.value, measures, head, []);
+      const face: ReturnType<typeof layHumanFace> = layHumanFace(read.value, measures, head, layHumanTrunk(read.value, measures).neck, []);
       const { mouth } = registerHumanSkinFace(
         face, read.value, humanBodyAnatomySexOf(survey.parameters), survey.construction.accuracy,
         head.face.mouth.dentition,
@@ -124,7 +125,7 @@ test.each(["child", "averageWoman", "largeMan"] as const)(
     const head: IAutoMovieHumanHeadIdentity = humanHeadAnatomyResolve(input.parameters, measures);
     const native: ReturnType<typeof readHumanSkinJoints> = readHumanSkinJoints(input.bind!, "human.rig");
     assert.ok(native.success);
-    const original: ReturnType<typeof layHumanFace> = layHumanFace(native.value, measures, head, []);
+    const original: ReturnType<typeof layHumanFace> = layHumanFace(native.value, measures, head, layHumanTrunk(native.value, measures).neck, []);
     const chin: number = original.landmarks.menton[1];
     const changes: unknown[] = [];
     // All teeth are present. Only the height of the cervical station changes.
@@ -137,7 +138,7 @@ test.each(["child", "averageWoman", "largeMan"] as const)(
       }));
       const read: ReturnType<typeof readHumanSkinJoints> = readHumanSkinJoints(bind, "human.rig");
       assert.ok(read.success);
-      const face: ReturnType<typeof layHumanFace> = layHumanFace(read.value, measures, head, []);
+      const face: ReturnType<typeof layHumanFace> = layHumanFace(read.value, measures, head, layHumanTrunk(read.value, measures).neck, []);
       const { mouth } = registerHumanSkinFace(
         face, read.value, humanBodyAnatomySexOf(input.parameters), input.construction.accuracy,
         head.face.mouth.dentition,
@@ -195,7 +196,8 @@ test("measured cant and loss of the upper or lower edges survive a failed jaw re
     const measures: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(params);
     const head: IAutoMovieHumanHeadIdentity = humanHeadAnatomyResolve(params, measures);
     assert.deepEqual(head.face.mouth.dentition, dentition);
-    const laid: ReturnType<typeof layHumanFace> = layHumanFace(jointsRead.value, measures, head, []);
+    const laid: ReturnType<typeof layHumanFace> = layHumanFace(
+      jointsRead.value, measures, head, layHumanTrunk(jointsRead.value, measures).neck, []);
     const face: ReturnType<typeof registerHumanSkinFace> = registerHumanSkinFace(
       laid,
       jointsRead.value,

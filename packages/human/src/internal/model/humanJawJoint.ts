@@ -3,6 +3,7 @@ import type {
   IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanHeadIdentity,
+  IAutoMovieHumanParts,
   IAutoMovieHumanSharedSkeleton,
   IAutoMovieModelProducts,
   IAutoMovieResult,
@@ -20,6 +21,9 @@ import { layHumanHead } from "../profile-loft/face/layHumanHead";
 import { prepareHumanFeatures } from "../profile-loft/face/prepareHumanFeatures";
 import { prepareHumanHeadForm } from "../profile-loft/face/prepareHumanHeadForm";
 import { prepareHumanLipProfile } from "../profile-loft/face/prepareHumanLipProfile";
+import type { IHumanLimbForm } from "../profile-loft/limb/IHumanLimbForm";
+import { layHumanTrunk } from "../profile-loft/limb/layHumanTrunk";
+import { prepareHumanSections } from "../profile-loft/limb/prepareHumanSections";
 import type { IHumanJawRig } from "../skin-rig/IHumanJawRig";
 import { humanJawConstraint } from "../skin-rig/humanJawConstraint";
 import { HUMAN_SKIN_FACE_AXES } from "../skin-rig/HUMAN_SKIN_FACE_AXES";
@@ -63,13 +67,17 @@ export function humanJawJoint(
       parameters,
       measures,
     );
-    // Use the skin's own cervical anchors, without drawing the eyes or mouth.
+    // The head stands on the skin's own neck, without drawing the eyes or mouth.
     const notes: IAutoMovieConstructionDiagnostic[] = [];
     const profiles: IAutoMovieConstructionDiagnostic[] = [];
     const selections: NonNullable<Parameters<typeof prepareHumanFeatures>[0]> = parameters.design?.parts?.features ?? [];
     const features: ReturnType<typeof prepareHumanFeatures> = prepareHumanFeatures(selections, factories, joints,
       measures, head, 1000 * construction.accuracy, profiles);
-    const laid: IHumanHead = layHumanHead(joints, measures, head, notes, prepareHumanHeadForm(features));
+    const sections: readonly IAutoMovieHumanParts.ISection[] = parameters.design?.parts?.sections ?? [];
+    const trunk: IHumanLimbForm | undefined = sections.length
+      ? prepareHumanSections(joints, measures, undefined, sections, factories, 1000 * construction.accuracy, []).left.trunk
+      : undefined;
+    const laid: IHumanHead = layHumanHead(joints, measures, head, layHumanTrunk(joints, measures, [], trunk).neck, notes, prepareHumanHeadForm(features));
     const { stomion, landmarks: { labraleSuperius } } = laid;
     const accuracy: number = humanMouthAccuracy(construction.accuracy);
     const sex: number = humanBodyAnatomySexOf(parameters) === "female" ? 1 : -1;

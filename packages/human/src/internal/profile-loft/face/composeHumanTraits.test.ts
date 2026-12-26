@@ -17,6 +17,7 @@ import { prepareHumanTusk } from "../../head/mouth-construction/prepareHumanTusk
 import { humanMouthAccuracy } from "../../head/mouth/humanMouthAccuracy";
 import { registerHumanSkinFace } from "../../skin-rig/registerHumanSkinFace";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
+import { layHumanTrunk } from "../limb/layHumanTrunk";
 import { applyHumanEarPlate } from "./applyHumanEarPlate";
 import { layHumanFace } from "./layHumanFace";
 import { prepareHumanFeatures } from "./prepareHumanFeatures";
@@ -119,7 +120,7 @@ test.each(["smallWoman", "largeMan"] as const)("trait combinations retain their 
       const accuracy: number = preparation.construction.accuracy;
       const parts: IAutoMovieHumanParts | undefined = effective.design?.parts;
       const features: ReturnType<typeof prepareHumanFeatures> = prepareHumanFeatures(parts?.features, factories, joints, measures, identity, accuracy * 1000, []);
-      const laid: ReturnType<typeof layHumanFace> = layHumanFace(joints, measures, identity, [], undefined, features);
+      const laid: ReturnType<typeof layHumanFace> = layHumanFace(joints, measures, identity, layHumanTrunk(joints, measures).neck, [], undefined, features);
       for (const side of ["left", "right"] as const) {
         const plate: IAutoMovieHumanParts.IEar["plate"] = design.parts?.ears?.[side]?.plate;
         if (!plate) continue;

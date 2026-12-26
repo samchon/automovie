@@ -1,20 +1,24 @@
 /**
- * Bones inside the head as shares of the head's height above and of its length
- * ahead of the eyes, the eye as a share of that length left of the midline, and the landmarks of its skin as places and directions of
- * `HUMAN_HEAD_FORM`. Paired landmarks are the left ones.
+ * Bones inside the head and the middle of the left eye. Heights count from the eyes: above
+ * them as shares of the way to the vertex, below them of that to the menton. Ways ahead count
+ * from the glabella as shares of the length of the head, which is measured from there. How deep
+ * the eye lies is a measure of its own and does not move the skull. The eye is a share of the
+ * length left of the midline. The landmarks of the skin are places and directions of
+ * `HUMAN_HEAD_FORM`, those of the pairs on the left.
  *
  * ESTIMATE: read on one woman.
  */
 export const HUMAN_HEAD_SITES = {
-  neck: { up: -0.7396, ahead: -0.5808 },
-  neckMiddle: { up: -0.5284, ahead: -0.5172 },
-  sella: { up: -0.0727, ahead: -0.3372 },
-  crown: { up: 0.4736, ahead: -0.5329 },
-  eye: 0.1642,
+  neck: { up: -1.378, ahead: -0.725 },
+  neckMiddle: { up: -0.9845, ahead: -0.6614 },
+  sella: { up: -0.1355, ahead: -0.4814 },
+  crown: { up: 0.945, ahead: -0.6892 },
+  eye: { left: 0.1642, up: 0, ahead: -0.1872 },
   landmarks: {
-    vertex: { place: 2.9411, direction: 90 },
-    opisthocranion: { place: 2.361, direction: 270 },
-    eurion: { place: 2.3853, direction: 357.14 },
+    // The highest, the hindmost and the widest point of the vault's ellipsoid.
+    vertex: { place: 2.945, direction: 90 },
+    opisthocranion: { place: 2.58, direction: 270 },
+    eurion: { place: 2.306, direction: 0 },
     glabella: { place: 2.1808, direction: 90 },
     frontotemporale: { place: 2.2225, direction: 51.16 },
     zygion: { place: 1.8643, direction: 20.34 },
@@ -29,7 +33,8 @@ export const HUMAN_HEAD_SITES = {
     pogonion: { place: 1.4537, direction: 90 },
     menton: { place: 1.2227, direction: 90 },
     cervical: { place: 1.0589, direction: 90 },
-    gonion: { place: 1.2622, direction: 347.98 },
+    gonion: { place: 1.36, direction: 347.98 },
     mastoid: { place: 1.8018, direction: 337.04 },
+    nape: { place: 1.52, direction: 270 },
   },
 } as const;
