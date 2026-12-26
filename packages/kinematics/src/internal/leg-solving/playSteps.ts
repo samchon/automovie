@@ -1,6 +1,4 @@
 import type {
-  IAutoMovieResolvedSet,
-  IAutoMovieResolvedStatement,
   IAutoMovieStagingHeld,
   IAutoMovieStagingReportRound,
   IAutoMovieStagingResult,
@@ -24,7 +22,6 @@ import { findingsOf } from "../finding-placing/findingsOf";
 import { tellAt } from "../finding-placing/tellAt";
 import { timeFlights } from "../flight-timing/timeFlights";
 import { groundTracks } from "../frame-moving/groundTracks";
-import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import type { ILooseLeg } from "../loose-running/ILooseLeg";
 import { bodiesOfRequest } from "../loose-running/bodiesOfRequest";
 import { findLoaded } from "../loose-running/findLoaded";
@@ -45,6 +42,7 @@ import { leadTargets } from "../target-solving/leadTargets";
 import type { ICorrected } from "./ICorrected";
 import type { ILegAsked } from "./ILegAsked";
 import type { ILook } from "./ILook";
+import type { ILooked } from "./ILooked";
 import type { IMovement } from "./IMovement";
 import type { IOpenedLeg } from "./IOpenedLeg";
 import type { IPassState } from "./IPassState";
@@ -107,12 +105,14 @@ import { valueOrBefore } from "./valueOrBefore";
  * @param solve Sets the times for a state, or `null` when the seconds stay as they are, whatever a
  *   movement asks for.
  * @param asked Where a leg goes on and how far it is needed, or `null` for a whole staging.
+ * @param before What the play before has seen, at other seconds or with other touches, or `null`.
  */
 export function playSteps(
   declared: ITimed,
   state: IPassState,
   solve: ((state: IPassState) => IAutoMovieStagingResult<ITimed>) | null,
   asked: Pick<ILegAsked, "open" | "ends"> | null = null,
+  before: ILooked | null = null,
 ): IPlayedSteps | IRetimed {
   // All steps speak of one staging at one set of seconds, so what hangs on these alone is prepared once.
   let timed: ITimed = {
@@ -185,202 +185,40 @@ export function playSteps(
       outside: measureOutside(holdFindings(timed).timed, movement, [...timed.staging.bodies.keys()], { ...movement.outside, loads: loadRuns(timed, movement, movement.runs).loads }),
     },
   };
-  // Only a whole staging can reuse independent steps if loose things change the loads.
-  const record: boolean = asked === null &&
-    timed.steps.length > 1 &&
-    timed.requests.length > 0 &&
-    timed.staging.staging.clearance === null &&
-    begin.movement.runs.length === 0;
-  const first: IPassed | IRetimed = playAll(begin, record);
+  const first: IPassed | IRetimed = playAll(begin, before);
   if (first.type === "again") return first;
   if (first.loaded === null) return first.close();
   const { loads } = first.played.movement.outside;
-  const fallbackMovement: IMovement = {
-    ...begin.movement,
-    outside: { ...begin.movement.outside, loads },
-  };
-  const mayReuseUncoupled: boolean = record &&
-    (first.played.movement.gaps?.length ?? 0) === 0 &&
-    !timed.staging.statements.some(({ statement, sets }: IAutoMovieResolvedStatement): boolean =>
-      statement.type === "influence" ||
-      (statement.type === "addition" && statement.follows !== undefined) ||
-      sets.some((one: IAutoMovieResolvedSet): boolean => one.carried === true),
-    );
-  let coupledBodies: Set<number> | null = null;
-  let coupledSteps: Set<number> | null = null;
-  let statementGroups: readonly (readonly number[])[] | null = null;
-  if (mayReuseUncoupled) {
-    // Build full transitive body-coupling closure across steps, loose requests, and all statements
-    // (bodies, sets, frames/holders/targets) so uncoupled steps are strictly independent.
-    coupledBodies = new Set(first.loaded.bodies);
-    for (const load of loads)
-      for (const force of load.forces) coupledBodies.add(force.body);
-    const stepBodies = (step: number): readonly number[] => [
-      ...timed.steps[step]!.stretches.map(({ body }) => body),
-      ...timed.steps[step]!.runs.flatMap(({ request }) =>
-        Array.from(bodiesOfRequest(timed.requests[request]!)),
-      ),
-    ];
-    const statementSets: Set<number>[] = timed.staging.statements.map((one) => {
-      const set: Set<number> = new Set(one.bodies);
-      for (const s of one.sets)
-        for (const part of s.parts) set.add(part.body);
-      for (const frame of one.frames)
-        for (const b of bodiesOfFrame(frame)) set.add(b);
-      for (const coord of one.coordinates) set.add(coord.body);
-      return set;
-    });
-    let stGrew: boolean = true;
-    while (stGrew) {
-      stGrew = false;
-      for (let i: number = 0; i < timed.staging.statements.length; ++i) {
-        const target: Set<number> = statementSets[i]!;
-        for (const ref of timed.staging.statements[i]!.statements) {
-          const refSet: Set<number> | undefined = statementSets[ref];
-          if (refSet === undefined) continue;
-          for (const body of refSet) {
-            if (!target.has(body)) {
-              target.add(body);
-              stGrew = true;
-            }
-          }
-        }
-      }
-    }
-    statementGroups = statementSets.map((set) => [...set]);
-    const startGroups: readonly (readonly number[])[] = timed.staging.bodies.flatMap(
-      (one, body) => (one.start === null ? [] : [[body, ...bodiesOfFrame(one.start.in)]]),
-    );
-    const couplingGroups: readonly (readonly number[])[] = [
-      ...statementGroups,
-      ...startGroups,
-    ];
-    coupledSteps = new Set();
-    let grew: boolean = true;
-    while (grew) {
-      grew = false;
-      for (const group of couplingGroups) {
-        if (group.length > 1 && group.some((b) => coupledBodies!.has(b))) {
-          for (const b of group) {
-            if (!coupledBodies!.has(b)) {
-              coupledBodies!.add(b);
-              grew = true;
-            }
-          }
-        }
-      }
-      for (let step: number = 0; step < timed.steps.length; ++step) {
-        if (coupledSteps.has(step)) continue;
-        const own: readonly number[] = stepBodies(step);
-        if (own.some((body) => coupledBodies!.has(body))) {
-          coupledSteps.add(step);
-          for (const body of own) {
-            if (!coupledBodies!.has(body)) {
-              coupledBodies!.add(body);
-              grew = true;
-            }
-          }
-        }
-      }
-    }
-  }
-  const canReuseUncoupled: boolean =
-    coupledBodies !== null &&
-    coupledSteps !== null &&
-    statementGroups !== null &&
-    coupledSteps.size < timed.steps.length &&
-    first.steps.every(
-      (rec, step) => coupledSteps!.has(step) || !rec.mutatedTimed,
-    );
-  const secondSeedTold: Parameters<IPasses["tell"]>[] = [];
-  const secondTimed: ITimed = {
-    ...timed,
-    passes: { ...timed.passes, tell: (...one) => secondSeedTold.push(one) },
-  };
-  const seed = canReuseUncoupled
-    ? playMovement(secondTimed, {
-        ...begin.movement,
-        stated: [
-          ...begin.movement.stated.filter((piece) => coupledBodies!.has(piece.body)),
-          ...first.played.movement.stated.filter((piece) => !coupledBodies!.has(piece.body)),
-        ],
-        led: [
-          ...begin.movement.led.filter(({ body }) => coupledBodies!.has(body)),
-          ...first.played.movement.led.filter(({ body }) => !coupledBodies!.has(body)),
-        ],
-        taken: [
-          ...begin.movement.taken.filter(({ body }) => coupledBodies!.has(body)),
-          ...first.played.movement.taken.filter(({ body }) => !coupledBodies!.has(body)),
-        ],
-        corrections: [
-          ...begin.movement.corrections.filter(({ body }) => coupledBodies!.has(body)),
-          ...first.played.movement.corrections.filter(({ body }) => !coupledBodies!.has(body)),
-        ],
-        raised: [
-          ...begin.movement.raised.filter(({ body }) => coupledBodies!.has(body)),
-          ...first.played.movement.raised.filter(({ body }) => !coupledBodies!.has(body)),
-        ],
-        moved: first.played.movement.moved.filter((one) =>
-          one.targets.every(({ statement }) =>
-            statementGroups![statement]!.every((body) => !coupledBodies!.has(body)),
-          ),
-        ),
-        masses: first.played.movement.masses.filter(({ bodies }) =>
-          bodies.every((body) => !coupledBodies!.has(body)),
-        ),
-        runs: first.played.movement.runs.filter(({ run }) =>
-          run.pieces.every(({ body }) => !coupledBodies!.has(body)) &&
-          run.loose.every(({ body }) => !coupledBodies!.has(body)) &&
-          run.end.every(({ part }) => !coupledBodies!.has(part.body)),
-        ),
-        outside: { ...begin.movement.outside, loads },
-      })
-    : null;
-  const second: IPassed | IRetimed = seed !== null && seed.success
-    ? playAll(
-        { ...begin, movement: seed.value },
-        false,
-        coupledSteps!,
-        first.steps,
-        secondSeedTold,
-      )
-    : playAll({ ...begin, movement: fallbackMovement }, false);
+  const second: IPassed | IRetimed = playAll({
+    ...begin,
+    movement: { ...begin.movement, outside: { ...begin.movement.outside, loads } },
+  }, first.played.looked);
   if (second.type === "again") return second;
   const [one, other] = [first, second].map(({ played }) =>
     scoreMovement(timed.staging, played.checked),
   );
   return (compareScores(one!, other!) < 0 ? first : second).close();
 
-  /** Play all steps from their begin, optionally skipping steps outside `onlySteps` while carrying their state. */
-  function playAll(
-    from: IBegin,
-    save: boolean,
-    onlySteps: ReadonlySet<number> | null = null,
-    carried: readonly IStepRecord[] | null = null,
-    initialTold: readonly Parameters<IPasses["tell"]>[] = [],
-  ): IPassed | IRetimed {
+  /** Play all steps from their begin. What an earlier play has seen helps the first of them. */
+  function playAll(from: IBegin, seen: ILooked | null): IPassed | IRetimed {
     let { timed, begun, movement } = from;
     let look: ILook | null = null;
+    let looked: ILooked | null = seen;
+    /** Give a play up for other times, with what it has seen. */
+    const again = ({ look: last, ...next }: IRetimed): IRetimed => {
+      const seenLast: ILooked | null = last === undefined ? looked : { timed, look: last };
+      return seenLast === null ? next : { ...next, looked: seenLast };
+    };
     // What was found is told only of the movement that stays.
-    const told: Parameters<IPasses["tell"]>[] = [...initialTold];
+    const told: Parameters<IPasses["tell"]>[] = [];
     timed =
       { ...timed, passes: { ...timed.passes, tell: (...one) => told.push(one) } };
     const knots: ISolvedKnot[] = [];
     const held: IAutoMovieStagingHeld[] = [];
     const rounds: IAutoMovieStagingReportRound[] = [];
     const assumed: AutoMovieKinematicsStagingReporting.IAssumed[] = [];
-    const stepRecords: IStepRecord[] = save ? timed.steps.map((): IStepRecord => ({
-      mutatedTimed: false,
-      told: [],
-      knots: [],
-      held: [],
-      rounds: [],
-      assumed: [],
-      known: undefined,
-    })) : [];
     const done: Set<number> = new Set(
       timed.steps.flatMap(({ stretches, runs }, step) =>
-        (onlySteps !== null && !onlySteps.has(step)) ||
         (leg !== null && ![...stretches.map(({ body }) => body), ...runs.flatMap((
           { request },
         ) => Array.from(bodiesOfRequest(timed.requests[request]!)))].some((
@@ -439,37 +277,9 @@ export function playSteps(
         before,
       );
     for (let step: number = 0; step < timed.steps.length; ++step) {
-      if (onlySteps !== null && !onlySteps.has(step)) {
-        if (carried !== null) {
-          const rec: IStepRecord = carried[step]!;
-          told.push(...rec.told);
-          knots.push(...rec.knots);
-          held.push(...rec.held);
-          rounds.push(...rec.rounds);
-          assumed.push(...rec.assumed);
-          known[step] = rec.known;
-        }
-        continue;
-      }
       if (done.has(step) || !readNeeded().has(step)) continue;
-      const beforeTimed: ITimed = timed;
-      const beforeBegun: ITimed = begun;
-      const toldStart: number = told.length;
-      const knotsStart: number = knots.length;
-      const heldStart: number = held.length;
-      const roundsStart: number = rounds.length;
-      const assumedStart: number = assumed.length;
       if (timed.steps[step]!.stretches.length === 0) {
         finish(step);
-        if (save) stepRecords[step] = {
-          mutatedTimed: false,
-          told: told.slice(toldStart),
-          knots: knots.slice(knotsStart),
-          held: held.slice(heldStart),
-          rounds: rounds.slice(roundsStart),
-          assumed: assumed.slice(assumedStart),
-          known: known[step],
-        };
         continue;
       }
       const changed = madeOr(step, beginChanged(timed, movement, step, leg), {
@@ -487,7 +297,7 @@ export function playSteps(
           movement,
           solve,
         );
-        if (meeting.next !== null) return meeting.next;
+        if (meeting.next !== null) return again(meeting.next);
         rounds.push(...meeting.rounds);
       }
       movement = madeOr(step, firstWay(timed, movement, step), movement);
@@ -527,7 +337,7 @@ export function playSteps(
         ),
         { next: null, rounds: [] },
       );
-      if (settled.next !== null) return settled.next;
+      if (settled.next !== null) return again(settled.next);
       const lifts: ReturnType<typeof liftOverEdges> = liftOverEdges(
         timed,
         led.movement,
@@ -547,7 +357,7 @@ export function playSteps(
             );
       const { movement: around, distances: near }: ILedAround = madeOr<ILedAround>(
         step,
-        leadAround(timed, lifted, step, [], null),
+        leadAround(timed, lifted, step, [], looked?.look.staging === timed.staging ? looked.look.distances : null),
         { movement: lifted, distances: null },
       );
       // Without its corrections a step plays the ways through its targets.
@@ -559,8 +369,8 @@ export function playSteps(
           around,
           step,
           targets,
-          (violations) => stretchTimes(timed, state, step, violations, solve),
-          look === null ? null : { timed: beforeTimed, look },
+          (violations, when) => stretchTimes(timed, state, step, violations, solve, when),
+          looked,
           near,
         ),
         {
@@ -572,8 +382,9 @@ export function playSteps(
           rounds: [],
         },
       );
-      if (corrected.type === "again") return corrected;
+      if (corrected.type === "again") return again(corrected);
       ({ movement, look } = corrected);
+      if (look !== null) looked = { timed, look };
       const solved: readonly ISolvedKnot[] = corrected.works.flatMap(
         (work) => work.knots,
       );
@@ -590,15 +401,6 @@ export function playSteps(
         ...nameSwings(timed, corrected.works),
       );
       finish(step);
-      if (save) stepRecords[step] = {
-        mutatedTimed: timed !== beforeTimed || begun !== beforeBegun,
-        told: told.slice(toldStart),
-        knots: knots.slice(knotsStart),
-        held: held.slice(heldStart),
-        rounds: rounds.slice(roundsStart),
-        assumed: assumed.slice(assumedStart),
-        known: known[step],
-      };
     }
     // Each step looks only at its own pairs and at the frames that its own additions move.
     const isWhole = ({ pieces, wanted: known }: ILook): boolean =>
@@ -650,12 +452,12 @@ export function playSteps(
       done,
       loose: legsOfRuns(timed, movement.runs, leg),
       distances,
+      looked,
     };
     return {
       type: "passed",
       played,
       loaded,
-      steps: stepRecords,
       close: () => {
         told.forEach((one) => declared.passes.tell(...one));
         return loaded === null
@@ -694,22 +496,8 @@ interface IPassed {
   /** Bodies that loose things push otherwise than their steps have counted. */
   readonly loaded: ReturnType<typeof findLoaded>;
 
-  /** Per-step records for safe reuse of uncoupled steps during a load replay. */
-  readonly steps: readonly IStepRecord[];
-
   /** Take this movement: tell what was found on the way to it, and what its bodies did not count. */
   readonly close: () => IPlayedSteps;
-}
-
-/** Artifacts emitted while playing one step. */
-interface IStepRecord {
-  readonly mutatedTimed: boolean;
-  readonly told: readonly Parameters<IPasses["tell"]>[];
-  readonly knots: readonly ISolvedKnot[];
-  readonly held: readonly IAutoMovieStagingHeld[];
-  readonly rounds: readonly IAutoMovieStagingReportRound[];
-  readonly assumed: readonly AutoMovieKinematicsStagingReporting.IAssumed[];
-  readonly known: IMovement["outside"] | undefined;
 }
 
 /** The end of a step, also of one whose corrections found nothing. */
@@ -742,4 +530,7 @@ interface IPlayedSteps extends IPlayed {
 
   /** The distances that the last look has heard. */
   readonly distances: ILook["distances"];
+
+  /** The last look of a step, or that of the play before when no step has looked. `null` when there is none. */
+  readonly looked: ILooked | null;
 }

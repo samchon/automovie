@@ -12,6 +12,7 @@ import type { ILeg as Leg } from "../internal/leg-solving/ILeg";
 import type { ILegAsked as LegAsked } from "../internal/leg-solving/ILegAsked";
 import type { ILegRead as LegRead } from "../internal/leg-solving/ILegRead";
 import type { ILegTies as LegTies } from "../internal/leg-solving/ILegTies";
+import type { ILooked as Looked } from "../internal/leg-solving/ILooked";
 import type { IMovement as Movement } from "../internal/leg-solving/IMovement";
 import type { IOpenedLeg as OpenedLeg } from "../internal/leg-solving/IOpenedLeg";
 import type { IPassState as PassState } from "../internal/leg-solving/IPassState";
@@ -64,6 +65,9 @@ export namespace AutoMovieKinematicsStepPlaying {
 
   /** A staging at new seconds, from which its movement is worked out again. */
   export type IRetimed = Retimed;
+
+  /** A look at a movement with the times at which it was made, from which the next play begins. */
+  export type ILooked = Looked;
 
   /** A finished motion with everything in it that is not as declared. */
   export type IDrawn = Drawn;
@@ -139,14 +143,17 @@ export namespace AutoMovieKinematicsStepPlaying {
    * @param solve Sets the times for a state, or `null` when the seconds stay as they are, whatever a
    *   movement asks for.
    * @param asked Where a leg goes on and how far it is needed, or `null` for a whole staging.
+   * @param before What the play before has seen, at other seconds or with other touches, or `null`. The
+   *   answer is the same with it.
    */
   export function play(
     declared: ITimed,
     state: IPassState,
     solve: ((state: IPassState) => IAutoMovieStagingResult<ITimed>) | null,
     asked: Pick<ILegAsked, "open" | "ends"> | null = null,
+    before: ILooked | null = null,
   ): ReturnType<typeof playSteps> {
-    return playSteps(declared, state, solve, asked);
+    return playSteps(declared, state, solve, asked, before);
   }
 
   /**

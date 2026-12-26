@@ -142,6 +142,8 @@ export function playLeg(asked: AutoMovieKinematicsStepPlaying.ILegAsked): IAutoM
   const first: IAutoMovieStagingResult<AutoMovieKinematicsStepPlaying.ITimed> = solve(state);
   if (!first.success) return first;
   let timed: AutoMovieKinematicsStepPlaying.ITimed = first.value;
+  // What a play has seen before it was given up. The next one tests again only what is otherwise there.
+  let looked: AutoMovieKinematicsStepPlaying.ILooked | null = null;
   for (;;) {
     told = [];
     const one: ReturnType<typeof AutoMovieKinematicsStepPlaying.play> = AutoMovieKinematicsStepPlaying.play(
@@ -149,9 +151,11 @@ export function playLeg(asked: AutoMovieKinematicsStepPlaying.ILegAsked): IAutoM
       state,
       solve,
       asked,
+      looked,
     );
     if (one.type !== "played") {
       const next: AutoMovieKinematicsStepPlaying.IPassState = one.state;
+      looked = one.looked ?? null;
       if ((next.touches ?? []).length === 0) ({ timed, state } = one);
       else {
         // Other seconds are another movement, whose touches count anew. Such rounds are counted themselves.
@@ -169,7 +173,8 @@ export function playLeg(asked: AutoMovieKinematicsStepPlaying.ILegAsked): IAutoM
       }
       continue;
     }
-    const { distances, ...played } = one;
+    const { distances, looked: last, ...played } = one;
+    looked = last;
     const runs: readonly AutoMovieKinematicsLooseStopping.ILooseRun[] = played.loose.flatMap(
       (course) => course.runs,
     );
