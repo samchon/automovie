@@ -283,7 +283,8 @@ describe("selectFilmSubject", (): void => {
     };
     const { film: source, record } = film({ playback });
     const mounted: IAutoMovieRenderDrawScene = await selectFilmSubject(
-      "f", source, (compiler) => compiler.events("missing"),
+      // A copy of a production has no retained events, so the film refuses it.
+      "f", source, (compiler, reader) => compiler.events({ ...reader }),
     ).create();
     assert.equal(record.disposed, 0);
     assert.equal(mounted.playedCues, undefined);

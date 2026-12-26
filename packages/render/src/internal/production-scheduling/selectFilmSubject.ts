@@ -1,4 +1,3 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieCompilerFilm,
   IAutoMovieFilmOptics,
@@ -16,6 +15,8 @@ import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawS
 import type { IAutoMovieRenderDrawSubject } from "../../draw/IAutoMovieRenderDrawSubject";
 import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
+import type { IStatelessCompilerFilm } from "../compiler-services/IStatelessCompilerFilm";
+import { statelessFilm } from "../compiler-services/statelessFilm";
 import { setDrawFault } from "../draw-faults/setDrawFault";
 import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
 import { bindDrawnSources } from "../drawn-sources/bindDrawnSources";
@@ -50,7 +51,7 @@ import { refuseFilmMount } from "./refuseFilmMount";
 export function selectFilmSubject(
   name: string,
   film: IAutoMovieRenderFilm,
-  readEvents: (film: IAutoMovieCompilerFilm, reader: IAutoMovieProductionReader) =>
+  readEvents: (film: IStatelessCompilerFilm, reader: IAutoMovieProductionReader) =>
     ReturnType<IAutoMovieCompilerFilm["events"]> = (film, reader) => film.events(
       reader,
     ),
@@ -84,11 +85,10 @@ export function selectFilmSubject(
       let timeline: ReturnType<typeof productionTimeline> | undefined;
       let bodies: IFilmBodies | undefined;
       if (reader !== undefined) {
-        const compiler: AutoMovieCompiler = new AutoMovieCompiler();
         try {
           timeline = productionTimeline(reader.layout);
           bodies = prepareFilmBodies(reader, playback?.bodies);
-          const cues: ReturnType<typeof compiler.film.events> = readEvents(compiler.film, reader);
+          const cues: ReturnType<IAutoMovieCompilerFilm["events"]> = readEvents(statelessFilm(), reader);
           if (cues.value) {
             events = [...(events ?? []), ...cues.value.map(describeFilmEvent)];
             playedCues = [];
@@ -104,8 +104,6 @@ export function selectFilmSubject(
             error,
             "Played cue projection and film disposal both failed",
           );
-        } finally {
-          compiler.close();
         }
       }
 

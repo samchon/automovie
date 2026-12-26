@@ -1,10 +1,10 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieControlRecordCamera,
   IAutoMovieDrawnPass,
   IAutoMovieDrawnSurfacePoint,
   IAutoMovieDrawnVideoResult,
+  IAutoMovieFilmFrameClock,
   IAutoMovieFilmSound,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionPass,
@@ -21,6 +21,7 @@ import type { IAutoMovieRenderFrameSequence } from "../../capture/IAutoMovieRend
 import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRenderDrawnVideoProps";
 import { describeFrames } from "../capture-guides/describeFrames";
 import { framePath } from "../capture-guides/framePath";
+import { statelessFilm } from "../compiler-services/statelessFilm";
 import type { IControlChannelWriter } from "../delivery-verification/IControlChannelWriter";
 import type { IControlDepth } from "../delivery-verification/IControlDepth";
 import type { IFlowChannelWriter } from "../delivery-verification/IFlowChannelWriter";
@@ -140,21 +141,16 @@ export async function renderDrawnVideo(
     );
   let durationSeconds: number = subject.durationSeconds;
   if (schedule !== undefined) {
-    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-    try {
-      const end: ReturnType<typeof compiler.film.clock.seconds> =
-        compiler.film.clock.seconds(schedule.frames.length, schedule.rate);
-      if (!end.success)
-        return refuseVideoEncoding(
-          "clock", "$input.subject.schedule", schedule.rate,
-          "An addressable encoded frame boundary.",
-          end.errors.map((error) => error.reason).join(" "),
-          "Supply a production with a supported frame rate and duration.",
-        );
-      durationSeconds = end.value;
-    } finally {
-      compiler.close();
-    }
+    const end: ReturnType<IAutoMovieFilmFrameClock["seconds"]> =
+      statelessFilm().clock.seconds(schedule.frames.length, schedule.rate);
+    if (!end.success)
+      return refuseVideoEncoding(
+        "clock", "$input.subject.schedule", schedule.rate,
+        "An addressable encoded frame boundary.",
+        end.errors.map((error) => error.reason).join(" "),
+        "Supply a production with a supported frame rate and duration.",
+      );
+    durationSeconds = end.value;
   }
   const streaming: boolean = props.streamEncode !== undefined;
   const planned: ReturnType<typeof planVideoEncoding> = streaming
@@ -483,7 +479,6 @@ export async function renderDrawnVideo(
   fill();
   let filmTime: number | undefined;
   let path: string = "$input.session.frame";
-  let projection: AutoMovieCompiler | undefined;
   try {
     for (const [index, seconds] of times.entries()) {
       filmTime = seconds;
@@ -500,12 +495,7 @@ export async function renderDrawnVideo(
       voices.push(pictures[0]!.voices);
       if (channels !== undefined)
         cameras.push(
-          recordControlCamera(
-            (projection ??= new AutoMovieCompiler()).film,
-            index,
-            seconds,
-            pictures[0]!.filmCameras,
-          ),
+          recordControlCamera(index, seconds, pictures[0]!.filmCameras),
         );
       if (surfaces.length !== 0) {
         const { tracked }: IAutoMovieDrawnPass = pictures[0]!;
@@ -643,8 +633,6 @@ export async function renderDrawnVideo(
           },
       errors,
     };
-  } finally {
-    projection?.close();
   }
 
   const diagnostics: IAutoMovieInspectionDiagnostics.IAudit | undefined =

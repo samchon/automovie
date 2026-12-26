@@ -1,4 +1,3 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieCompilerFilm,
   IAutoMovieCompilerFinding,
@@ -7,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
+import { statelessFilm } from "../compiler-services/statelessFilm";
 import type { IReadDiagnostics } from "./IReadDiagnostics";
 import { projectAttentionSpans } from "./projectAttentionSpans";
 import { projectInspectionRefusal } from "./projectInspectionRefusal";
@@ -33,13 +33,8 @@ export function prepareAttentionInspection(
     const refused: Told = projectInspectionResult(CHECK, staged);
     return () => refused;
   }
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-  let observed: ReturnType<IAutoMovieCompilerFilm["attention"]>;
-  try {
-    observed = compiler.film.attention({ ...asked, motion: staged.value.motion });
-  } finally {
-    compiler.close();
-  }
+  const observed: ReturnType<IAutoMovieCompilerFilm["attention"]> =
+    statelessFilm().attention({ ...asked, motion: staged.value.motion });
   const spans: (IAutoMovieCompilerFilm.IAttentionSpan & { clipped: boolean })[] = [];
   const errors: IAutoMovieCompilerFinding[] = [];
   for (const span of observed.value ?? []) {

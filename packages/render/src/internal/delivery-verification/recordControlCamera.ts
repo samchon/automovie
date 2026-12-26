@@ -1,8 +1,10 @@
-import type { IAutoMovieCompilerFilm } from "@automovie/compiler";
 import type {
+  IAutoMovieCompilerFilm,
   IAutoMovieControlRecordCamera,
   IAutoMovieDrawnFilmCameras,
 } from "@automovie/interface";
+
+import { statelessFilm } from "../compiler-services/statelessFilm";
 
 /**
  * State one output frame's cameras for the control record.
@@ -11,7 +13,6 @@ import type {
  * is no pinhole camera, because the record would place its channels nowhere.
  */
 export function recordControlCamera(
-  film: IAutoMovieCompilerFilm,
   index: number,
   seconds: number,
   cameras: IAutoMovieDrawnFilmCameras | undefined,
@@ -36,7 +37,7 @@ export function recordControlCamera(
     drawn: IAutoMovieDrawnFilmCameras.ISource,
   ): IAutoMovieControlRecordCamera.ISource {
     const result: ReturnType<IAutoMovieCompilerFilm["pinhole"]> =
-      film.pinhole(drawn.projection);
+      statelessFilm().pinhole(drawn.projection);
     if (!result.success)
       throw new Error(result.errors.map((finding) => finding.reason).join(" "), {
         cause: result.errors,
