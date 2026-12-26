@@ -1,11 +1,7 @@
-import type { IAutoMovieMotionInterval } from "@automovie/interface";
-
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
-import { AutoMovieKinematicsLinkTravel } from "../../services/AutoMovieKinematicsLinkTravel";
 import { AutoMovieKinematicsStagingReading } from "../../services/AutoMovieKinematicsStagingReading";
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
-import type { IPairTable } from "./IPairTable";
-import { pairLinks } from "./pairLinks";
+import type { ITravelSlice } from "./ITravelSlice";
 
 /**
  * Take the pairs that count at a second: the named ones, and all whose links are near.
@@ -14,50 +10,17 @@ import { pairLinks } from "./pairLinks";
  * no ball that ends, so it is near everything.
  */
 export function pairsNear(
-  { pieces, prepared, staging }: AutoMovieKinematicsClearanceMeasuring.IMovement,
-  { during, moves, times }: IPairTable,
-  { named, second, side }: AutoMovieKinematicsClearanceMeasuring.IAt,
-  preparedSlice?: {
-    readonly time: IAutoMovieMotionInterval;
-    readonly travel: AutoMovieKinematicsLinkTravel.ITravel;
-  },
-): AutoMovieKinematicsStatementMeasuring.ISolids {
+  { prepared, staging }: AutoMovieKinematicsClearanceMeasuring.IMovement,
+  { named, second }: AutoMovieKinematicsClearanceMeasuring.IAt,
+  slice: ITravelSlice | undefined,
+): AutoMovieKinematicsClearanceMeasuring.IReading {
   const { bodies, first } = prepared;
   const { clearance, tolerance } = staging.staging;
   const slack: number = (clearance?.tolerance ?? tolerance.distance) / 2;
-  let time: IAutoMovieMotionInterval | undefined = preparedSlice?.time;
-  if (time === undefined) {
-    const around: readonly IAutoMovieMotionInterval[] = times.filter(
-      ({ start, end }) => start <= second && second <= end,
-    );
-    time =
-      around.find(({ start, end }) =>
-        side === "left" ? start < second : second < end,
-      ) ?? around[0];
-  }
-  if (time === undefined)
-    return { bodies, first: first.map(() => -1), pairs: [], slack };
+  if (slice === undefined)
+    return { bodies, first: first.map(() => -1), pairs: [], slack, findings: [] };
 
-  const table: IPairTable.IDuring = during(time);
-  const travel: AutoMovieKinematicsLinkTravel.ITravel =
-    preparedSlice?.travel ??
-    AutoMovieKinematicsLinkTravel.prepare({
-      movement: {
-        type: "pieces",
-        staging,
-        pieces: pieces.filter(
-          ({ interval: { start, end } }) =>
-            start <= second &&
-            second <= end &&
-            (start === end ||
-              (side === "left"
-                ? start < second || second === time!.start
-                : second < end || second === time!.end)),
-        ),
-      },
-      bodies: Int32Array.from(new Set(table.units.map(({ body }) => body))),
-      interval: { start: second, end: second },
-    }).value;
+  const { travel, findings } = slice;
   const places: Float64Array = new Float64Array(7 * travel.links.length);
   travel.place(Float64Array.of(second), places);
   /** Centre and radius of the ball of each link in the world, or `null` where its body has no place. */
@@ -78,11 +41,7 @@ export function pairsNear(
     if (prev === undefined || gap > prev) namedMap.set(key, gap);
   }
 
-  const mayMove: readonly boolean[] = staging.bodies.map(
-    ({ fixed, rig }, body) =>
-      moves[body]! || !fixed || rig.coordinates.length > 0,
-  );
-  const pairs = pairLinks(table, mayMove, first).flatMap(
+  const pairs = slice.pairs.flatMap(
     (
       { pair, statement },
     ): readonly AutoMovieKinematicsStatementMeasuring.ISolidPair[] => {
@@ -90,9 +49,10 @@ export function pairsNear(
       if (one === null || other === null) return [];
       const key: string = pair.a <= pair.b ? `${pair.a}:${pair.b}` : `${pair.b}:${pair.a}`;
       const ownGap: number | undefined = namedMap.get(key);
-      const apart: number = Math.sqrt(
-        (one[0] - other[0]) ** 2 + (one[1] - other[1]) ** 2 + (one[2] - other[2]) ** 2,
-      );
+      const dx: number = one[0] - other[0];
+      const dy: number = one[1] - other[1];
+      const dz: number = one[2] - other[2];
+      const apart: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
       if (ownGap === undefined && apart - pair.gap > 2 * (one[3] + other[3]))
         return [];
       return [
@@ -111,6 +71,7 @@ export function pairsNear(
   return {
     bodies,
     pairs,
+    findings,
     slack,
     first: first.map(
       (begin, body) => (staging.bodies[body]!.rig.links.some((_, link) =>

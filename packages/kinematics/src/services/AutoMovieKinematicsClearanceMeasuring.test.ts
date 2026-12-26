@@ -56,6 +56,45 @@ const near = (actual: number | null, expected: number, error: number): void =>
   assert.ok(actual !== null && Math.abs(actual - expected) <= error, `${actual} is not ${expected}`);
 
 describe("AutoMovieKinematicsClearanceMeasuring", (): void => {
+  test("reports missing travel with the surviving pairs on slices and at an isolated instant", (): void => {
+    const { movement } = run(0, {
+      bodies: [
+        { id: "post", rig: BALL, fixed: true },
+        { id: "runner", rig: BALL, place: [[-1, 2], 0, 0.25] },
+        { id: "other", rig: BALL },
+      ],
+    });
+    const pieces = movement.pieces.filter(({ body }) => body !== 2);
+    const instant = { ...pieces[0]!, interval: { start: 0.5, end: 0.5 } };
+    for (const input of [pieces, [...pieces, instant]]) {
+      const reader = AutoMovieKinematicsClearanceMeasuring.read({ ...movement, pieces: input });
+      for (const second of [0.5, 0.45, 0.5]) {
+        const result = reader.at({ second, side: "right", named: [] });
+        assert.deepEqual(result.pairs.map(({ pair }) => [pair.a, pair.b]), [[0, 1]]);
+        assert.deepEqual(result.findings.map(({ producer, kind, segments }) => [producer, kind, segments]), [
+          ["AutoMovieKinematicsLinkTravel.prepare", "missing", ["movement", "pieces"]],
+        ]);
+        assert.match(result.findings[0]!.reason, /other/);
+      }
+    }
+  });
+
+  test("samples a reversal and both sides of a law change between drawn frames", (): void => {
+    const { movement } = run(0, {
+      bodies: [
+        { id: "post", rig: BALL, fixed: true },
+        { id: "runner", rig: BALL, place: [[0.4, -1, 100], 0, 0] },
+      ],
+      instants: { switch: 0.013 },
+      statements: [meets({ type: "clear", margin: 0.2 }, "wide", { type: "interval", from: { type: "instant", id: "switch" }, to: null })],
+    });
+    const reader = AutoMovieKinematicsClearanceMeasuring.read(movement);
+    const seconds = reader.seconds({ start: 0, end: 0.02 });
+    assert.ok(seconds.some((time) => Math.abs(time - 0.005) < 1e-12));
+    assert.ok(seconds.includes(0.013));
+    assert.ok(seconds.every((time, i) => i === 0 || time > seconds[i - 1]!));
+  });
+
   test("two balls that pass too near are found with the second and the distance of the nearest point", (): void => {
     const [found, ...others] = measure(run(0.25).movement);
     assert.equal(others.length, 0);

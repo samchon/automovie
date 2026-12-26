@@ -112,9 +112,9 @@ The nearness rule is stated (two links are near while the room between their bal
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-The findings of `LinkTravel.prepare` are dropped: `prepareReader.ts:81` and `pairsNear.ts` take `.value` alone, so a body without one known way is left out of the pairs and nothing says so. Repair: hand these findings on.
+In `internal/clearance-measuring/prepareReader.ts`, each span and isolated cut retains the errors and warnings of `LinkTravel.prepare` together with the travel. `pairsNear.ts` evaluates the selected side and returns the findings beside the available pairs. `internal/target-solving/solidsAt.ts` passes them to the solve at that second. The missing-travel regression in `AutoMovieKinematicsClearanceMeasuring.test.ts` reads the instant, a different second and the instant again. It checks the remaining pair and the producer, kind, path and affected body of the finding each time. Both this test and the named-gap control passed in the focused local run.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
@@ -152,13 +152,13 @@ It is read through `ClearanceMeasuring.read` in `packages/kinematics/src/service
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The result is decided by the interval alone. A scan of the identifiers in the call path for action, body-part and object words found none beyond mechanism and geometry terms.
+The inputs are the interval, active laws and cubic components of the movement, including detached links. The same test for stationary points applies to every component in every pass.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-It lists the ends of the interval and the frames between, spaced by `FRAME_STEP` (1/30 s, packages/geometry/src/motion/interpolation/AutoMovieGeometryMotionSampling.ts:19) in `motion-measuring/seenSeconds.ts`, an output frame rate and not a spacing derived from the motion and its tolerance. Repair: derive the seconds from the curves and the tolerance.
+`internal/clearance-measuring/readerCuts.ts` uses the derivative roots from `cubicTurns` and the boundaries of every active cubic and pair law. `seenSeconds` includes the midpoint between consecutive cuts and the required picture times. The focused regression found the 5 ms reversal and 13 ms change within 20 ms. This alone does not demonstrate a tolerance bound on motion between observations.
 
 - satisfied: false
 
@@ -166,7 +166,7 @@ It lists the ends of the interval and the frames between, spaced by `FRAME_STEP`
 
 No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
 
-Work is derived from an output frame rate through `seenSeconds`. Repair: derive the spacing from the motion and its tolerance.
+The reader collects cuts only for a requested observation schedule and retains them for that movement. The required picture times remain observations. Whether all additional midpoints are necessary at the requested tolerance is still unverified.
 
 - satisfied: false
 

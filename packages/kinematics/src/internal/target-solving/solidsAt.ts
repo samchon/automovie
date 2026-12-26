@@ -113,7 +113,8 @@ export function solidsAt(
     const named: AutoMovieKinematicsClearanceMeasuring.INamed[] = gaps.filter(isNow);
     for (const { pair } of extra)
       named.push({ a: linkOf(pair.a), b: linkOf(pair.b), gap: -Infinity });
-    const base: AutoMovieKinematicsStatementMeasuring.ISolids = reader.at({ second, side, named });
+    const { findings, ...base } = reader.at({ second, side, named });
+    for (const finding of findings) passes.tell(finding, second);
     const merged: AutoMovieKinematicsStatementMeasuring.ISolids =
       extra.length === 0 ? base : { ...base, pairs: [...base.pairs, ...extra] };
     const solids = solidsOf(merged, first, moves, later, required);
