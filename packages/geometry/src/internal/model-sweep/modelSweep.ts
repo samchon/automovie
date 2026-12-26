@@ -15,7 +15,7 @@ import { admitModelSolid } from "../model-runtime/admitModelSolid";
 import { modelSolidCore } from "../model-runtime/modelSolidCore";
 import type { modelState } from "../model-runtime/modelState";
 import type { poseModel } from "../model-runtime/poseModel";
-import { posedSolids } from "../model-runtime/posedSolids";
+import { posedPartSolids } from "../model-runtime/posedPartSolids";
 import { compose } from "../rigid-transforms/transform/compose";
 import type { ISweepPair } from "./ISweepPair";
 import type { ISweepRoot } from "./ISweepRoot";
@@ -139,11 +139,8 @@ export function modelSweep(
       record.links[part.id]!,
     );
     if (carrier === undefined) continue;
-    const shapes: readonly IAutoMoviePhysicalShape[] = base.parts[index] === part
-      ? Object.hasOwn(record.solids, part.id)
-        ? record.solids[part.id]!
-        : []
-      : posedSolids(record, base.parts, [part.id]);
+    const shapes: readonly IAutoMoviePhysicalShape[] =
+      posedPartSolids(record, index, base.part ? base.part(index) : base.parts[index]!);
     if (!shapes.length) {
       issues.tell(
         producer,

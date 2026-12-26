@@ -8,7 +8,7 @@ import type { AutoMovieGeometryPhysicsGjkTypes } from "../../physics/collision/A
 import type { IModelRecord } from "../model-runtime/IModelRecord";
 import { modelSolidCore } from "../model-runtime/modelSolidCore";
 import type { poseModel } from "../model-runtime/poseModel";
-import { posedSolids } from "../model-runtime/posedSolids";
+import { posedPartSolids } from "../model-runtime/posedPartSolids";
 import { preparePhysicalShapeGjkAdmitted } from "../physical-shape/gjk/preparePhysicalShapeGjkAdmitted";
 import { rotateVector } from "../rotation/quaternion";
 import {
@@ -47,6 +47,7 @@ export function advanceSweep(
   const fixed = obstacles.map((solid) => gjk.admit(solid));
   /** The moving joints above each joint, from the base outwards, itself included. */
   const chains: Map<string, readonly Joint[]> = new Map();
+  const moving: Set<string> = new Set();
   for (const joint of record.joints) {
     const above: readonly Joint[] = (joint.parent !== null &&
       chains.get(joint.parent)) ||
@@ -56,7 +57,9 @@ export function advanceSweep(
       state[joint.id]!.some((value, i) => value !== rest[i]),
     );
     chains.set(joint.id, moves ? [...above, joint] : above);
+    if (moves) moving.add(joint.id);
   }
+  const sites: Map<string, number> = new Map(record.model.affordances.map(({ id }, i) => [id, i]));
   const waiting = pairs.map((pair) => ({ pair, phase: 0, over: false }));
   let last: IScene | null = null;
   let best = null as ISweepMeeting | null;
@@ -102,7 +105,7 @@ export function advanceSweep(
     const share: number = (phase - a.phase) / (b.phase - a.phase);
     const state: IAutoMovieModelReader.IState = share === 0 ? a.state : share === 1 ? b.state
       : Object.fromEntries(Object.entries(a.state).map(([id, row]) =>
-        [id, row.map((value, i) => value * (1 - share) + b.state[id]![i]! * share)]));
+        [id, moving.has(id) ? row.map((value, i) => value * (1 - share) + b.state[id]![i]! * share) : row]));
     last = { phase, posed: pose(state), solids: new Map() };
     return last;
   }
@@ -121,9 +124,8 @@ export function advanceSweep(
     const { posed, solids } = scene(phase);
     let cores = solids.get(pair.part);
     if (!cores) {
-      const id: string = record.model.parts[pair.part]!.id;
-      cores =
-        posedSolids(record, posed.parts, [id]).map((shape) => gjk.admit(modelSolidCore(shape)));
+      cores = posedPartSolids(record, pair.part, posed.part ? posed.part(pair.part) : posed.parts[pair.part]!)
+        .map((shape) => gjk.admit(modelSolidCore(shape)));
       solids.set(pair.part, cores);
     }
     const core = cores[pair.shape];
@@ -166,8 +168,9 @@ export function advanceSweep(
     let drift: number = 0;
     for (let j: number = chain.length - 1; j >= 0; --j) {
       const { id, axes } = chain[j]!;
-      const frame = posed.affordances.find((site) => site.id === id)?.frame;
-      if (!frame) throw new RangeError(`Missing posed joint frame of ${id}`);
+      const at: number | undefined = sites.get(id);
+      if (at === undefined) throw new RangeError(`Missing posed joint frame of ${id}`);
+      const { frame } = posed.site ? posed.site(at) : posed.affordances[at]!;
       let slide: number = 0;
       let turn: number = 0;
       let way: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
