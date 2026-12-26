@@ -25,15 +25,16 @@ export function movedTracks(
   second: number,
 ): readonly number[] {
   if (after.tracks.length === 0) return [];
-  const old: ReadonlyMap<string, IAutoMovieResolvedStatement> = new Map(
-    before.staging.statements.map((one) => [AutoMovieKinematicsStagingNaming.nameAddress(one.address), one]),
-  );
+  // Only a statement that reads such a frame is looked up, so the names are written for the first one.
+  let old: ReadonlyMap<string, IAutoMovieResolvedStatement> | undefined;
   return after.staging.statements.flatMap(({ address, frames }, number) => {
-    const earlier: readonly (Track | null)[] = (old.get(AutoMovieKinematicsStagingNaming.nameAddress(address))?.frames ?? []).flatMap(
-      (frame) => tracksOf(before.tracks, frame),
-    );
     const later: readonly (Track | null)[] = frames.flatMap((frame) =>
       tracksOf(after.tracks, frame),
+    );
+    if (later.every((track) => track === null || track.interval.end <= second)) return [];
+    old ??= new Map(before.staging.statements.map((one) => [AutoMovieKinematicsStagingNaming.nameAddress(one.address), one]));
+    const earlier: readonly (Track | null)[] = (old.get(AutoMovieKinematicsStagingNaming.nameAddress(address))?.frames ?? []).flatMap(
+      (frame) => tracksOf(before.tracks, frame),
     );
     const isMoved: boolean = later.some(
       (track, index) => track !== null && track.interval.end > second && !isSameBehind(earlier[index] ?? null, track, second),
@@ -61,6 +62,7 @@ function isSameBehind(
   after: Track,
   second: number,
 ): boolean {
+  if (before === after) return true;
   if (before === null || before.interval.end !== after.interval.end)
     return false;
   const start: number = Math.max(second, after.interval.start);
@@ -69,6 +71,9 @@ function isSameBehind(
     a: IAutoMovieStagedCurve,
     b: IAutoMovieStagedCurve,
   ): boolean => {
+    // The same numbers in two objects need no cut.
+    if (a === b || (a.repeats === undefined && b.repeats === undefined && isEqual(a.times, b.times) && isEqual(a.coefficients, b.coefficients)))
+      return true;
     const [one, other] = [
       AutoMovieKinematicsMovementJoining.cutCurve(a, start, after.interval.end),
       AutoMovieKinematicsMovementJoining.cutCurve(b, start, after.interval.end),

@@ -26,17 +26,19 @@ export function renumberFinished(
 ): IFinished {
   const { movement } = finished;
   const isSame: boolean = bodies.every((number, body) => number === body);
+  // Where every number stays, what is finished stays the same object.
+  const isKept: boolean = isSame && statements.every((number, statement) => number === statement);
   const move = <Entry extends { readonly body: number }>(
     entries: readonly Entry[],
   ): readonly Entry[] =>
-    entries.flatMap((one) => {
+    isSame ? entries : entries.flatMap((one) => {
       const body: number = bodies[one.body]!;
       return body === -1 ? [] : [body === one.body ? one : { ...one, body }];
     });
   const movePieces = (
     entries: readonly IAutoMovieResolvedPieces[],
   ): readonly IAutoMovieResolvedPieces[] =>
-    move(entries).flatMap((one) => {
+    isKept ? entries : move(entries).flatMap((one) => {
       const holder: number = one.holder === -1 ? -1 : statements[one.holder]!;
       if (one.holder !== -1 && holder === -1) return [];
       return [holder === one.holder ? one : { ...one, holder }];
@@ -48,7 +50,7 @@ export function renumberFinished(
     ...part,
     body: bodies[part.body] ?? -1,
   });
-  const moveRun = (run: AutoMovieKinematicsLooseStopping.ILooseRun): AutoMovieKinematicsLooseStopping.ILooseRun => ({
+  const moveRun = (run: AutoMovieKinematicsLooseStopping.ILooseRun): AutoMovieKinematicsLooseStopping.ILooseRun => (isKept ? run : {
     ...run,
     pieces: movePieces(run.pieces),
     loose: move(run.loose),
@@ -74,7 +76,7 @@ export function renumberFinished(
       added: AutoMovieKinematicsMovementJoining.EMPTY_LAYER,
       corrections: movePieces(movement.corrections),
       raised: movePieces(movement.raised),
-      moved: movement.moved.flatMap((one) => {
+      moved: isKept ? movement.moved : movement.moved.flatMap((one) => {
         const known = <Entry extends { readonly statement: number }>(
           entries: readonly Entry[],
         ): readonly Entry[] =>
@@ -82,12 +84,13 @@ export function renumberFinished(
         const targets: AutoMovieKinematicsMovementJoining.IMovedFrame["targets"] = known(one.targets);
         return targets.length === 0 ? [] : [{ ...one, targets, wanted: known(one.wanted) }];
       }),
-      masses: movement.masses.map((mass) => ({
-        ...mass,
-        bodies: mass.bodies.map((body) => bodies[body]!).filter((body) => body !== -1),
+      masses: movement.masses.map((mass) => {
         // The last one that has begun by then. The first phase begins with the staging.
-        phase: phases.reduce((last, { interval }, phase) => (interval.start <= mass.interval.start ? phase : last), 0),
-      })),
+        const own: number = phases.reduce((last, { interval }, phase) => (interval.start <= mass.interval.start ? phase : last), 0);
+        return isSame && own === mass.phase
+          ? mass
+          : { ...mass, bodies: mass.bodies.map((body) => bodies[body]!).filter((body) => body !== -1), phase: own };
+      }),
       // The next leg lays the runs that go on, and measures anew what pushes from outside.
       runs: [],
       outside: AutoMovieKinematicsMovementJoining.EMPTY_OUTSIDE,
@@ -103,17 +106,17 @@ export function renumberFinished(
       runs: course.runs.map(moveRun),
       stopped: course.stopped.map(moveRun),
     })),
-    held: finished.held.flatMap((one) => {
+    held: isKept ? finished.held : finished.held.flatMap((one) => {
       const statement: number = statements[one.statement]!;
       return statement === -1 ? [] : [{ ...one, statement }];
     }),
     rounds: finished.rounds,
-    assumed: finished.assumed.flatMap((one) => {
+    assumed: isKept ? finished.assumed : finished.assumed.flatMap((one) => {
       const statement: number = statements[one.statement]!;
       return statement === -1 ? [] : [{ ...one, statement }];
     }),
     untested: finished.untested,
-    violations: finished.violations.flatMap((one) => {
+    violations: isKept ? finished.violations.filter((one) => one.bodies.length > 0) : finished.violations.flatMap((one) => {
       const statement: number = numberOf(one.statement);
       const concerned: Int32Array = one.bodies.map((body) => bodies[body]!).filter(
         (body) => body !== -1,

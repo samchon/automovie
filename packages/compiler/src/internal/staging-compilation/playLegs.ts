@@ -36,6 +36,7 @@ import { openedOf } from "./openedOf";
 import { passMoments } from "./passMoments";
 import { passTies } from "./passTies";
 import { placeTold } from "./placeTold";
+import { preparePlaces } from "./preparePlaces";
 import { preparePlannedHorizon } from "./preparePlannedHorizon";
 import { readBegunTies } from "./readBegunTies";
 
@@ -50,10 +51,11 @@ import { readBegunTies } from "./readBegunTies";
  *
  * A tie of a rig that engages, lets go or turns back ends a leg too. So in each leg every rig has plain
  * couplings alone, and only what is kept beyond the leg names the declared ones. A closed loop of joints that
- * a load has opened binds the poses to the end of that leg, and none behind it.
+ * a load has opened binds the poses to the end of that leg, and none behind it. So do two bodies that
+ * meet on the way, and only those that the touch concerns begin anew there.
  *
  * Each leg uses up an event, a choice, a call-off or a cycle, and a lock or a tie with a condition stops
- * changing when it follows itself. So the legs end.
+ * changing when it follows itself. The rounds of touches are counted. So the legs end.
  *
  * @param props.read Reads the staging with what is decided, without what is not calculated.
  * @param props.play Plays one leg.
@@ -140,6 +142,7 @@ export function playLegs(props: {
               from: last.staging, to: staging, state: AutoMovieKinematicsTouchFinding.drop(last.state, last.staging), passed: leg.passed, begin: keys.indexOf(leg.by!),
             }),
             touches: carryTouches({ touches: last.state.touches ?? [], from: last.staging, to: staging, second: leg.second }),
+            ...(last.isMet ? { counts: last.state.counts } : {}),
           };
 
     // The leg is opened anew each time that its seconds were set, and the last one counts.
@@ -185,6 +188,8 @@ export function playLegs(props: {
     let lastAt: AutoMovieKinematicsStepPlaying.ITimed | undefined;
     let lastDeclared: AutoMovieKinematicsStepPlaying.ITimed | undefined;
     let lastPlanned: { readonly second: number; readonly hasDynamic: boolean } | undefined;
+    // What the last step has ended with. When nothing was played behind it, that is the answer of the leg.
+    let lastFound = null as IFoundAtEnd | null;
     const answer: IAutoMovieStagingResult<ILegPlayed> = props.play({
       staging: engaged,
       ...(engaged === staging ? {} : { rigs: staging.bodies.map(({ rig }) => rig) }),
@@ -209,30 +214,33 @@ export function playLegs(props: {
           (one) => one.runs,
         );
         const draftEnd: number | undefined = endOfDraft(timed, planned.second);
-        const foundSecond: number = decide(
+        const answer: ReturnType<typeof nextDecision> = decide(
           timed,
           loose,
           done,
           () => draft(timed, movement, runs, draftEnd).value,
           planned.second,
-        ).value?.second ?? Infinity;
-        return Math.min(planned.second, foundSecond);
+        );
+        lastFound = { answer, pieces: movement.pieces, runs: loose.flatMap((one) => one.runs), done: done.size };
+        return Math.min(planned.second, answer.value?.second ?? Infinity);
       },
     });
     if (!answer.success) return { ...answer, value: reading };
-    const { played, loose, done, told } = answer.value;
+    const { played, loose, done, told, met } = answer.value;
     const timed: AutoMovieKinematicsStepPlaying.ITimed = {
       ...declare(answer.value.timed),
       tracks: played.tracks,
     };
     // A later reading can renumber the bodies. Locate new findings now, but
     // let cutFinished select the run before reporting anything about it.
+    const placesOf: ReturnType<typeof preparePlaces> = preparePlaces(staging);
+    const place = (remarks: readonly ILegPlayed.IRemark[]): ReturnType<typeof placeTold> => placeTold(staging, timed, remarks, placesOf);
     const placeRun = (
       run: AutoMovieKinematicsLooseStopping.ILooseRun,
     ): AutoMovieKinematicsLooseStopping.ILooseRun => {
       if (run.findings === undefined) return run;
       const remarks = run.findings.map((finding) => ({ finding, second: run.interval.start }));
-      return { ...run, findings: placeTold(staging, timed, remarks).map(({ finding }) => finding) };
+      return { ...run, findings: place(remarks).map(({ finding }) => finding) };
     };
     const whole: IFinished = joinBehind(
       opened,
@@ -248,7 +256,7 @@ export function playLegs(props: {
         assumed: played.assumed,
         untested: played.checked.untested,
         violations: played.checked.violations,
-        told: placeTold(staging, timed, told),
+        told: place(told),
       },
     );
 
@@ -258,12 +266,20 @@ export function playLegs(props: {
     const planned: number = horizonPlan.read({ timed, cut: timed.cut }).second;
     const motion = (): IAutoMovieStagedMotion | null =>
       draft(timed, whole.movement, runs, endOfDraft(timed, planned)).value;
-    const found: ReturnType<typeof nextDecision> = decide(
-      timed,
-      loose,
-      done,
-      motion,
-    );
+    const planning: ReturnType<typeof nextDecision> = isOfEnd(lastFound, played.movement.pieces, loose, done)
+      ? lastFound.answer
+      : decide(
+          timed,
+          loose,
+          done,
+          motion,
+          Math.min(horizon, met ?? Infinity),
+        );
+    // Where bodies meet before anything is decided, the movement behind that second is not the one that is played.
+    const isMet: boolean = met !== null && met < horizon && met < (planning.value?.second ?? Infinity);
+    const found: ReturnType<typeof nextDecision> = isMet
+      ? { success: true, value: { second: met!, moments: [], locks: [] } }
+      : planning;
     const other: AutoMovieKinematicsStepPlaying.ILegTies | null = ties === null
       ? null
       : readBegunTies({
@@ -276,7 +292,7 @@ export function playLegs(props: {
         });
     if (other !== null) return { leg: { ...begun, ties: other }, before: last };
     settled.push(
-      ...placeTold(staging, timed, AutoMovieKinematicsFindingPlacing.read(found).map((finding) => ({ finding, second: null }))).map((
+      ...place(AutoMovieKinematicsFindingPlacing.read(found).map((finding) => ({ finding, second: null }))).map((
         { finding },
       ) => finding),
     );
@@ -289,7 +305,7 @@ export function playLegs(props: {
       const written: Written = write(timed, whole.movement, runs, writeEnd);
       if (written.value === null)
         return { success: false, value: reading, errors: [...AutoMovieKinematicsFindingPlacing.read(written)] };
-      const faults: readonly AutoMovieKinematicsStepPlaying.IFinding[] = placeTold(staging, timed, AutoMovieKinematicsFindingPlacing.read(written).map((
+      const faults: readonly AutoMovieKinematicsStepPlaying.IFinding[] = place(AutoMovieKinematicsFindingPlacing.read(written).map((
         finding,
       ) => ({ finding, second: null }))).map(
         ({ finding }) => finding,
@@ -384,7 +400,7 @@ export function playLegs(props: {
       decision,
     });
     settled.push(
-      ...placeTold(staging, timed, AutoMovieKinematicsFindingPlacing.read(decided).map((finding) => ({ finding, second }))).map((
+      ...place(AutoMovieKinematicsFindingPlacing.read(decided).map((finding) => ({ finding, second }))).map((
         { finding },
       ) => finding),
     );
@@ -413,6 +429,7 @@ export function playLegs(props: {
       before: {
         staging,
         state: answer.value.state,
+        isMet,
         declared: {
           timed,
           finished,
@@ -439,8 +456,33 @@ interface IBefore {
   /** What its rounds have found. */
   readonly state: AutoMovieKinematicsStepPlaying.IPassState;
 
+  /** Whether bodies that met on the way ended it. The rounds of such touches go on being counted. */
+  readonly isMet: boolean;
+
   /** The movement at its end. */
   readonly declared: IEndedLeg;
+}
+
+/** A decision with the movement of the leg in which it was found. */
+interface IFoundAtEnd {
+  readonly answer: ReturnType<typeof nextDecision>;
+  readonly pieces: AutoMovieKinematicsStepPlaying.IMovement["pieces"];
+  readonly runs: readonly AutoMovieKinematicsLooseStopping.ILooseRun[];
+
+  /** How many steps were done. They only grow in one play. */
+  readonly done: number;
+}
+
+/** Whether a decision was found in a movement as it is now. Each play writes other pieces. */
+function isOfEnd(
+  found: IFoundAtEnd | null,
+  pieces: IFoundAtEnd["pieces"],
+  loose: readonly AutoMovieKinematicsLooseStopping.ILooseLeg[],
+  done: ReadonlySet<number>,
+): found is IFoundAtEnd {
+  if (found === null || found.pieces !== pieces || found.done !== done.size) return false;
+  const runs: readonly AutoMovieKinematicsLooseStopping.ILooseRun[] = loose.flatMap((one) => one.runs);
+  return runs.length === found.runs.length && runs.every((run, index) => run === found.runs[index]);
 }
 
 type Written = IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion | null>;

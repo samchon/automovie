@@ -13,6 +13,12 @@ export interface ILegPlayed {
   readonly state: AutoMovieKinematicsStepPlaying.IPassState;
 
   /**
+   * The second at which bodies met on the way, or `null`. The movement knows nothing of that touch, so
+   * it holds up to there only. The next leg goes on from there with the touches of `state`.
+   */
+  readonly met: number | null;
+
+  /**
    * The declared movement. What it holds of a body that does not begin in the leg is not taken, and
    * neither is a curve before the second of the leg. A mass of a body that begins there begins at
    * that second or later. The runs of loose things are laid in its `pieces`, by `layRuns`.

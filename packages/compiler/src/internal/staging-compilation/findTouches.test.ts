@@ -1,10 +1,10 @@
-import type { IAutoMovieRig, IAutoMovieStagedMotion, IAutoMovieStagingMeetingLaw } from "@automovie/interface";
+import type { IAutoMovieRig, IAutoMovieStagingMeetingLaw } from "@automovie/interface";
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { playFirstLeg } from "../test/playFirstLeg";
+import { playInLegs } from "../test/playInLegs";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
@@ -23,9 +23,9 @@ const HIT: number = (1 - 2 * HALF) / SPEED;
  * Play a hand of 2 kg that comes along X at 2 m/s and a block of 2 kg that stands in its way, both
  * without weight. No statement says that or when they meet.
  */
-function blow(law: IAutoMovieStagingMeetingLaw): { readonly motion: IAutoMovieStagedMotion; readonly at: (second: number) => readonly [hand: number, block: number] } {
+function blow(law: IAutoMovieStagingMeetingLaw): Pick<ReturnType<typeof playInLegs>, "motion" | "legs"> & { readonly at: (second: number) => readonly [hand: number, block: number] } {
   const rigOf = (id: string) => createBlockRig({ id, half: { x: HALF, y: HALF, z: HALF }, mass: 2, sites: [] });
-  const { motion } = playFirstLeg({
+  const { motion, legs } = playInLegs({
     ...TRIAL_SETTING, id: "crossing", gravity: { x: 0, y: 0, z: 0 }, end: { ...atMoment("begin"), offset: 1 },
     bodies: [
       placeBody("hand", rigOf("hand"), { place: { ...TRIAL_ORIGIN, position: { x: -1, y: 0, z: 0 } }, velocity: { linear: { x: SPEED, y: 0, z: 0 } } }),
@@ -40,6 +40,7 @@ function blow(law: IAutoMovieStagingMeetingLaw): { readonly motion: IAutoMovieSt
   assert.ok(reader.success);
   return {
     motion,
+    legs,
     at: (second) => reader.value.read({ second }).bodies.map((body) => {
       assert.ok(body.type === "present", `A body is absent at ${second} s.`);
       return body.frames[0]!;
@@ -73,6 +74,19 @@ describe("Bodies that meet without a statement of when", (): void => {
     near(block, SPEED * (1 - HIT), 2 * TRIAL_SETTING.tolerance.distance, "the block goes on");
   });
 
+  test("a touch on the way ends the leg, and its two bodies begin anew there", (): void => {
+    const { legs, motion } = blow({ type: "stick" });
+    assert.deepEqual(legs, [
+      { second: -Infinity, bodies: ["hand", "block"] },
+      { second: motion.relations[0]!.interval.start, bodies: ["hand", "block"] },
+    ]);
+  });
+
+  test("two that pass each other end no leg, and neither do two solid ones that are run together", (): void => {
+    for (const law of [{ type: "pass" }, { type: "solid", rebound: 1, friction: 0 }] as const)
+      assert.equal(blow(law).legs.length, 1, law.type);
+  });
+
   test("two that may pass each other do not touch", (): void => {
     const { motion, at } = blow({ type: "pass" });
     assert.equal(motion.events.filter(({ kind }) => kind === "impact").length, 0);
@@ -93,7 +107,7 @@ describe("Bodies that meet without a statement of when", (): void => {
       }],
     };
     const panel: IAutoMovieRig = createBlockRig({ id: "panel", half: { x: 5 * HALF, y: HALF, z: 5 * HALF }, mass: null, sites: [] });
-    const { motion } = playFirstLeg({
+    const { motion, legs } = playInLegs({
       ...TRIAL_SETTING, id: "stopped", gravity: { x: 0, y: 0, z: 0 }, end: { ...atMoment("begin"), offset: 3 },
       bodies: [
         placeBody("ram", slider, { place: { ...TRIAL_ORIGIN, position: { x: 0, y: -2 - 2 * HALF, z: 0 } } }, true),
@@ -113,6 +127,9 @@ describe("Bodies that meet without a statement of when", (): void => {
         },
       ],
     });
+    // It goes on from the touch, and the panel takes nothing up.
+    assert.deepEqual(legs.map(({ bodies }) => bodies), [["ram", "panel"], ["ram"]]);
+    near(legs[1]!.second, 1, 2 * TRIAL_SETTING.tolerance.time, "the begin of the second leg");
     const reader = AutoMovieKinematicsMotionPlaying.prepare({ motion });
     assert.ok(reader.success);
     const course = Array.from({ length: 25 }, (_, step) => step / 8).map((second) => {

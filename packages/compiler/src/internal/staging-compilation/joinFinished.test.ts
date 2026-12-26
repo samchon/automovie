@@ -19,6 +19,7 @@ import { finishedSeconds } from "./finishedSeconds";
 import { joinFinished } from "./joinFinished";
 import { numbersBetween } from "./numbersBetween";
 import { placeTold } from "./placeTold";
+import { preparePlaces } from "./preparePlaces";
 import { renumberFinished } from "./renumberFinished";
 
 /** The box goes to places at half of the time. */
@@ -65,6 +66,16 @@ describe("Finished movement in front of a new leg", (): void => {
 
   test("a body that nothing concerns keeps what was finished", (): void => {
     assert.equal(joined[0], whole.movement.pieces[0]);
+  });
+
+  test("one entry behind many leaves all others as they are, in the order of the bodies and of time", (): void => {
+    const many: readonly IAutoMovieResolvedPieces[] = [0, 1, 2, 3].flatMap((second) => [pieces(0, second, second + 1, 0, 1), pieces(1, second, second + 1, 0, 1)]);
+    const next: IAutoMovieResolvedPieces = pieces(0, 5, 6, 7, 1);
+    const { movement } = joinFinished({ front: finishedOf(many), behind: finishedOf([next]), timed: plan, bodies: new Set([0]), second: 5 });
+    const ofBody = (body: number) => many.filter((one) => one.body === body);
+    const wanted: readonly IAutoMovieResolvedPieces[] = [...ofBody(0), next, ...ofBody(1)];
+    assert.equal(movement.pieces.length, wanted.length);
+    movement.pieces.forEach((one, index) => assert.equal(one, wanted[index]));
   });
 
   test("something that stands before or behind keeps its number", (): void => {
@@ -139,6 +150,15 @@ describe("Finished movement in the numbers of another reading", (): void => {
     assert.deepEqual(moved.movement.pieces, [pieces(BOX, 0, 4, 5, 1)]);
   });
 
+  test("where every number stays, the finished parts are the same objects", (): void => {
+    const run = runOf(0, 0, 4);
+    const course = { bodies: Int32Array.of(0), members: "", before: null, runs: [run], stopped: [] };
+    const finished: IFinished = finishedOf([pieces(BOX, 0, 4, 5, 1)], { loose: [course] });
+    const moved = renumberFinished(finished, numbersBetween(before.staging, before.staging), before.schedule.phases);
+    assert.equal(moved.movement.pieces, finished.movement.pieces);
+    assert.equal(moved.loose[0]!.runs[0], run);
+  });
+
   test("an impact follows the numbers of its bodies, and goes with one that is gone", (): void => {
     const part = (body: number) => ({ body, link: null, loose: null });
     const event = { second: 1, statement: -1, kind: "impact" as const, a: part(0), b: part(1), point: ORIGIN, impulse: ORIGIN, normal: ORIGIN, speed: 1 };
@@ -154,6 +174,18 @@ describe("Finished movement in the numbers of another reading", (): void => {
     const [placed, named] = placeTold(before.staging, before, [{ finding, second: null }, { finding, second: 1.5 }]);
     assert.deepEqual([placed!.second, placed!.bodies, named!.second], [2, ["box"], 1.5]);
     assert.deepEqual(placeTold(before.staging, before, [{ finding: told("times"), second: null }]).map(({ second, bodies }) => [second, bodies]), [[null, []]]);
+  });
+
+  test("the statements are located once, by the first finding that asks", (): void => {
+    let located: number = 0;
+    const { staging } = before;
+    const placesOf = preparePlaces({ staging: staging.staging, get statements() { ++located; return staging.statements; } });
+    assert.deepEqual(placeTold(staging, before, [], placesOf), []);
+    assert.equal(located, 0);
+    const finding = { ...told("missed"), segments: ["statements", numberOf(before, "stays")] };
+    for (let time: number = 0; time < 2; ++time)
+      assert.deepEqual(placeTold(staging, before, [{ finding, second: null }], placesOf)[0]!.bodies, ["box"]);
+    assert.equal(located, 1);
   });
 });
 

@@ -68,6 +68,10 @@ export function openLeg(props: {
       ...(leg.ties?.changes ?? []).flatMap((one) => (one.second === second
         ? [one.body]
         : [])),
+      // An impact that no relation follows on changes both sides, whatever is stated of them.
+      ...(timed.touches ?? []).flatMap(({ second: at, relation, a, b }) => (at === second && relation === -1
+        ? [a, b].map(({ body }) => staging.bodies[body]!).filter(({ fixed, rig }) => !fixed || rig.coordinates.length > 0).map(({ id }) => id)
+        : [])),
       ...staging.statements.flatMap(({ address }, number) => (locks.has(AutoMovieKinematicsStagingNaming.nameAddress(address)) ? idsOf(reads.statements[number]!.changes) : [])),
     ],
     together: [

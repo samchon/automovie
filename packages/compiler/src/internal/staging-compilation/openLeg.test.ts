@@ -1,4 +1,4 @@
-import type { IAutoMovieStagedState } from "@automovie/interface";
+import type { IAutoMovieResolvedFrameFixed, IAutoMovieStagedState } from "@automovie/interface";
 import {
   type AutoMovieKinematicsLooseStopping,
   AutoMovieKinematicsMovementJoining,
@@ -8,6 +8,7 @@ import {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { createDrive } from "../test/trial/createDrive";
 import { timeStaging } from "../test/trial/timeStaging";
 import type { IBegunLeg } from "./IBegunLeg";
@@ -92,5 +93,18 @@ describe("Who begins anew when a leg begins", (): void => {
       return [...openLeg({ before: endedOf([]), timed: TIMED, requests: [], leg }).opened.bodies];
     };
     assert.deepEqual([at(2), at(1)], [[CART], []]);
+  });
+
+  test("two that strike each other at the second do", (): void => {
+    const on = (body: number): IAutoMovieResolvedFrameFixed => ({ type: "fixed", body, link: 0, site: -1, transform: TRIAL_ORIGIN });
+    const at = (second: number, relation: number, fixed: boolean): readonly number[] => {
+      const timed: AutoMovieKinematicsStepPlaying.ITimed = {
+        ...TIMED, staging: { ...TIMED.staging, bodies: TIMED.staging.bodies.map((one) => ({ ...one, fixed })) },
+        touches: [{ meeting: DRIVES, relation, second, a: on(CRATE), b: on(BOX) }],
+      };
+      return [...openLeg({ before: endedOf([]), timed, requests: [], leg: LEG }).opened.bodies];
+    };
+    // What a relation holds together from then on begins anew by its statement, and a fixed thing without a joint takes nothing up.
+    assert.deepEqual([at(2, -1, false), at(1, -1, false), at(2, DRIVES, false), at(2, -1, true)], [[CRATE, BOX], [], [], []]);
   });
 });

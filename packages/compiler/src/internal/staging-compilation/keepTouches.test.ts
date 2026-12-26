@@ -37,6 +37,11 @@ describe("Touches from one plan to the next", (): void => {
       touches: [touch(1, { until: 1.5 }), touch(2, { until: 5 }), touch(3)], from: bodies("hand", "block"), to: bodies("rope", "hand", "block"), second: 2,
     });
     assert.deepEqual(carried.map(({ second, until, a, b }) => [second, until, a.body, b.body]), [[1, 1.5, 1, 2], [2, null, 1, 2]]);
+    // Two solid bodies that touch at its begin are kept apart until their way without the touch is back.
+    const [apart] = carryTouches({
+      touches: [touch(2, { until: 5, outside: "a" })], from: bodies("hand", "block"), to: bodies("hand", "block"), second: 2,
+    });
+    assert.equal(apart!.until, 5);
     assert.deepEqual(carryTouches({ touches: [touch(1)], from: bodies("hand", "block"), to: bodies("hand"), second: 2 }), []);
   });
 });

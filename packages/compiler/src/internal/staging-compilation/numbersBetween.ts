@@ -6,6 +6,8 @@ import {
 
 /** Find the bodies of one reading in another one by their ids, and its statements by their addresses. */
 export function numbersBetween(from: Reading, to: Reading): AutoMovieKinematicsStepPlaying.IReadingNumbers {
+  if (from.bodies === to.bodies && from.statements === to.statements)
+    return { bodies: Int32Array.from(from.bodies.keys()), statements: Int32Array.from(from.statements.keys()) };
   const bodies: ReadonlyMap<string, number> = new Map(
     to.bodies.map(({ id }, body) => [id, body]),
   );

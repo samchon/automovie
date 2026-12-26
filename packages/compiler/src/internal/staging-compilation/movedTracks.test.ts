@@ -60,6 +60,11 @@ describe("Statements that read a frame of another movement", (): void => {
     assert.deepEqual(movedTracks(planOf([trackOf(1, 2)]), planOf([trackOf(1, 2)]), 1), []);
   });
 
+  test("the same track changes nothing, and its curves are not read", (): void => {
+    const track: Track = { ...trackOf(1, 2), get place(): never { throw new Error("The curve is read."); } };
+    assert.deepEqual(movedTracks(planOf([track]), planOf([track]), 1), []);
+  });
+
   test("what differs only before the second counts for nothing", (): void => {
     const other: Track = trackOf(1, 2);
     const place: IAutoMovieStagedCurve = goes([0, -5], [2, 1], [4, 2]);

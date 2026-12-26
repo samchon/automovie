@@ -1,11 +1,11 @@
 import type { IAutoMovieResolvedStaging } from "@automovie/interface";
 import {
-  AutoMovieKinematicsFindingPlacing,
   AutoMovieKinematicsStagingReading,
   type AutoMovieKinematicsStepPlaying,
 } from "@automovie/kinematics";
 
 import type { ILegPlayed } from "./ILegPlayed";
+import { preparePlaces } from "./preparePlaces";
 
 /**
  * Tell of which second and of which bodies the findings of a leg speak, and lead each to its place in
@@ -16,15 +16,14 @@ import type { ILegPlayed } from "./ILegPlayed";
  * passes of one statement the first one counts, because the place does not tell which is meant.
  *
  * @param staging The staging as it was read.
+ * @param placesOf Its places, for a caller that tells more than once.
  */
 export function placeTold(
   staging: IAutoMovieResolvedStaging,
   { reads, schedule: { seconds }, staging: played }: Pick<AutoMovieKinematicsStepPlaying.ITimed, "reads" | "schedule" | "staging">,
   told: readonly ILegPlayed.IRemark[],
+  placesOf: ReturnType<typeof preparePlaces> = preparePlaces(staging),
 ): readonly AutoMovieKinematicsStepPlaying.ITold[] {
-  const places: readonly (readonly (string | number)[])[] = staging.statements.map(
-    ({ address }) => AutoMovieKinematicsFindingPlacing.locateStatement(staging.staging.statements, address),
-  );
   return told.map(({ finding, second }) => {
     const { segments } = finding;
     const placed: AutoMovieKinematicsStepPlaying.IFinding = {
@@ -41,11 +40,7 @@ export function placeTold(
         bodies: body === undefined ? [] : [body],
       };
     }
-    const spoken: readonly number[] = places.flatMap((place, number) =>
-      place.length > 0 && place.every((step, index) => segments[index] === step)
-        ? [number]
-        : [],
-    );
+    const spoken: readonly number[] = placesOf(segments);
     if (spoken.length === 0) return { finding: placed, second, bodies: [] };
     const begins: readonly number[] = spoken.map((number) => {
       const { from } = played.statements[number]!;
