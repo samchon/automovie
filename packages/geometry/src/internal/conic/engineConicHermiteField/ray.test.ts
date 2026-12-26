@@ -18,7 +18,8 @@ function patchOf(): IAutoMovieConicHermite.IPatch {
 test("reads the first end with the shared curvature and its polar jet", (): void => {
   const patch = patchOf();
   const first = ray(patch, { point: [2, 0], logs: [] }, null, "first")!;
-  assert.ok(Math.abs(first.logCurvature - Math.log(0.05)) < 1e-15);
+  // The natural logarithm of 1/20 is -2.99573227355399099...
+  assert.equal(first.logCurvature, -2.995732273553991);
   assert.deepEqual(first.radial, [2, 0, 2 - 0.05 * 2 * 2]);
   assert.deepEqual(first.tangent, [0, 1]);
 });

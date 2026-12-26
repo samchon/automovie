@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
 import { ConstructionConicFieldOracle } from "../../test/engine/construction/ConstructionConicFieldOracle";
 import { bare } from "./bare";
 import { radius } from "./radius";
@@ -19,15 +20,15 @@ test("reads the ellipse polar jet", (): void => {
   }
 });
 
-test("reads round, tall and long flat ellipses in closed form without turning inward", (): void => {
-  for (const [a, b] of [[1, 1], [1, 8], [64, 1]] as const) {
+test("reads a round, a small tall and a large flat ellipse in closed form without turning inward", (): void => {
+  for (const [a, b] of [[1, 1], [0.001, 0.008], [64000, 1000]] as const) {
     const section = bare({ extents: [a, b, a, b] }, shoulders);
     // The last digit of a phase moves the radius by up to half the aspect as many digits.
     const share: number = 64 * Number.EPSILON * Math.max(a / b, b / a);
     for (let i: number = 0; i < 16; i++) {
       const phi: number = (2 * Math.PI * (i + 0.37)) / 16;
       const [r, first, second] = radius(section, phi);
-      const expected: number = 1 / Math.hypot(Math.cos(phi) / a, Math.sin(phi) / b);
+      const expected: number = 1 / AutoMovieGeometryMath.hypot(AutoMovieGeometryMath.cos(phi) / a, AutoMovieGeometryMath.sin(phi) / b);
       assert.ok(Math.abs(r / expected - 1) <= share, `${a} by ${b} at ${phi}: ${r} vs ${expected}`);
       // r^2 + 2 r'^2 - r r'' is the polar curvature's numerator; it stays positive on a convex curve.
       const turn: number = r * r + 2 * first * first - r * second;

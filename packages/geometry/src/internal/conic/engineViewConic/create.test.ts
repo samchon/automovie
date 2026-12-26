@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
 import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import { curvatures } from "../engineConicPreparation/curvatures";
 import { create } from "./create";
@@ -28,7 +29,7 @@ function nativeTurn(a: number, b: number, r: number, t: number): number {
   // The quotient rule leaves these over the square of the denominator.
   const dx: number = -2 * a * (w * t * t + s * t);
   const dy: number = 2 * b * (w * s * s + s * t);
-  return Math.atan2(y, x) + Math.atan2(-dx, dy);
+  return AutoMovieGeometryMath.atan2(y, x) + AutoMovieGeometryMath.atan2(-dx, dy);
 }
 
 test("prepares 17 increasing native-turn parameters per quarter", (): void => {

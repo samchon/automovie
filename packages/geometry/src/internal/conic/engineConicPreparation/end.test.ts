@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
+
+import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
 import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import { jet } from "../engineConicHermite/jet";
 import { end } from "./end";
@@ -34,7 +36,7 @@ test("starts at the extent with the shared curvature and meets the ellipse G2", 
   const x: number = a - patch.deficit;
   const y: number = patch.height;
   assert.ok(Math.abs((x * x) / (a * a) + (y * y) / (b * b) - 1) < 1e-14);
-  assert.ok(Math.abs(patch.angle / Math.atan2(y, x) - 1) < 1e-15);
+  assert.equal(patch.angle, AutoMovieGeometryMath.atan2(y, x));
   const curvature = (t: number): number => {
     const [, , dx, dy, ddx, ddy] = jet(patch, t);
     return Math.abs(dx * ddy - dy * ddx) / Math.hypot(dx, dy) ** 3;
