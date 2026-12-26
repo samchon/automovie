@@ -78,11 +78,11 @@ ${writeLightPattern("automovieLightMaps[ 0 ]", "automovieLightPlaces")}
 
 ${FALLOFF}`,
   ],
-  [POINT, read(POINT, "pointLight.decay", "PI")],
-  [SPOT, read(SPOT, "spotLight.decay", "acos( spotLight.coneCos )")],
+  [POINT, read(POINT, "pointLight.decay", "- 1.0")],
+  [SPOT, read(SPOT, "spotLight.decay", "spotLight.coneCos")],
 ];
 
-function read(line: string, decay: string, reach: string): string {
+function read(line: string, decay: string, cone: string): string {
   return `${line.replace(decay, `mod( ${decay}, 4.0 )`)}
-		light.color *= lightPattern( ${decay}, ${reach}, inverseTransformDirection( - light.direction, viewMatrix ) );`;
+		light.color *= lightPattern( ${decay}, ${cone}, inverseTransformDirection( - light.direction, viewMatrix ) );`;
 }

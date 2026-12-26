@@ -50,7 +50,7 @@ export const POINT_LIGHT: ILightKind<IAutoMoviePointLight, THREE.PointLight> = {
     source: { centre: "uPosition#", spread: "0.1" },
     statements:
       "vec3 offset = uPosition# - x; float d2 = dot(offset, offset); vec3 toward = offset * inversesqrt(max(d2, 1e-12));" +
-      " vec3 e = uColor# * window(sqrt(d2), uRange#) / max(d2, 0.01) * lightPattern(uDecay#, PI, -toward);",
+      " vec3 e = uColor# * window(sqrt(d2), uRange#) / max(d2, 0.01) * lightPattern(uDecay#, -1.0, -toward);",
     values: (light: THREE.PointLight): Record<string, IMediumShading.Value> => ({
       uPosition: new THREE.Vector3().setFromMatrixPosition(light.matrixWorld),
       uRange: light.distance,

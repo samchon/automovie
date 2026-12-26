@@ -73,7 +73,7 @@ export const SPOT_LIGHT: ILightKind<IAutoMovieSpotLight, THREE.SpotLight> = {
       " float axial = dot(-toward, uDirection#);" +
       " vec3 e = uColor# * window(sqrt(d2), uRange#) / max(d2, 0.01)" +
       " * (uInnerCone# > uCone# ? smoothstep(uCone#, uInnerCone#, axial) : step(uCone#, axial))" +
-      " * lightPattern(uDecay#, acos(uCone#), -toward);",
+      " * lightPattern(uDecay#, uCone#, -toward);",
     values: (light: THREE.SpotLight): Record<string, IMediumShading.Value> => {
       const { position, direction } = readLightRay(light);
       return {
