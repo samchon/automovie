@@ -15,12 +15,12 @@ import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/huma
 import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { perturbHumanSurvey } from "../../test/people/perturbHumanSurvey";
+import { readHumanHip } from "../../test/skin-rig/readHumanHip";
 import { readHumanSketchLandmarks } from "../../test/skin-rig/readHumanSketchLandmarks";
 import { readHumanSkinMeasures } from "../../test/skin-rig/readHumanSkinMeasures";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { sketchHumanSkin } from "../sketchHumanSkin";
 import { layHumanTrunk } from "./layHumanTrunk";
-import { readHumanHip } from "./readHumanHip";
 import { sketchHumanBody } from "./sketchHumanBody";
 import { sketchHumanFoot } from "./sketchHumanFoot";
 import { sketchHumanHand } from "./sketchHumanHand";
@@ -183,8 +183,8 @@ test.each(CASES)(
     assert.ok(arm && trunk);
     const { hips, seat, waist, highHip } = readHumanSketchLandmarks(sketches, joints, stated);
     const delta = V.sub(joints.leftLowerArm!, joints.leftUpperArm!);
-    const top = V.add(joints.leftUpperArm!, V.scale(delta,
-      (stated.axillaHeight - joints.leftUpperArm![1]) / delta[1]));
+    // The armpit's height is taken with a hanging arm, so it lies that far down the bone of a raised one.
+    const top = V.add(joints.leftUpperArm!, V.scale(V.unit(delta)!, joints.leftUpperArm![1] - stated.axillaHeight));
     // Integrate the back of the trunk only where it crosses this interval.
     let back = 0;
     for (let i = 1; i < trunk.rows.length; ++i) {
