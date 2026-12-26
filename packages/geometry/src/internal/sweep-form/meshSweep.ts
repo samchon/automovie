@@ -13,6 +13,7 @@ import { canonicalRegion } from "../planar-region/canonicalRegion";
 import { trianglesOf } from "../planar-region/trianglesOf";
 import type { ISweepMeshCap } from "./ISweepMeshCap";
 import type { ISweepMeshRing } from "./ISweepMeshRing";
+import { closesSweep } from "./closesSweep";
 import { divideSweepRows } from "./divideSweepRows";
 import { emitSweepMesh } from "./emitSweepMesh";
 import { findSweepFold } from "./findSweepFold";
@@ -48,11 +49,13 @@ export function meshSweep(
       return refuseGeometry("mesh", `sweep mesh ring ${r} loop ${turned} winds the other way from ring 0`, { path, value: at });
     rings.push({ frame, along: at * sweep.length, winding, plan: region.value, points: region.value.points.map(lift) });
   }
-  const ends: ISweepMeshCap[] = (props.caps ?? true)
+  const closed: boolean = closesSweep(rings);
+  if (closed) rings.at(-1)!.points = rings[0]!.points;
+  const ends: ISweepMeshCap[] = (props.caps ?? true) && !closed
     ? ([[-1, rings[0]!], [1, rings.at(-1)!]] as const).map(([outward, ring]) =>
         ({ outward, ring, triangles: trianglesOf(ring.plan.points, ring.plan.rings) }))
     : [];
-  const mesh: IAutoMovieMesh = emitSweepMesh(rings, props.shading ?? "flat", ends);
+  const mesh: IAutoMovieMesh = emitSweepMesh(rings, props.shading ?? "flat", ends, closed);
   if (props.joints) {
     // The walls hold the way along the spine in their texture, and each end is one ring.
     const wall: number = mesh.positions.length / 3 - ends.reduce((sum, { ring }) => sum + ring.points.length, 0);

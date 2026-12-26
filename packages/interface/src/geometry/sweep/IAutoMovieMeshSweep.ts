@@ -38,7 +38,10 @@ export namespace IAutoMovieMeshSweep {
      */
     columns?: number;
 
-    /** Whether flat ends close the form round its holes. Omission closes them. */
+    /**
+     * Whether flat ends close the form round its holes. Omission closes them. A form whose
+     * last ring is its first one again has no ends.
+     */
     caps?: boolean;
 
     /**

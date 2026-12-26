@@ -256,6 +256,23 @@ test("a band follows its arc with its breadth along the axis and ends square to 
   near(volume / (0.04 * 0.004 * Math.PI * 0.098), 1, 0.02);
 });
 
+test("a whole turn closes into a ring without ends", (): void => {
+  for (const [from, section, area] of [
+    [0, { type: "ellipse", half: [0.2, 0.1] }, Math.PI * 0.02],
+    [30, { type: "rectangle", half: [0.2, 0.1] }, 0.08],
+  ] as const) {
+    const mesh = finishMesh(one({ type: "swept", spine: { type: "arc", axis: "z", from, to: from + 360 },
+      stations: [{ at: 0, section }] }), cell(1, 1, 1));
+    // By Pappus the volume is the section times the way of its middle.
+    near(read(mesh).volume / (area * 2 * Math.PI), 1, 0.01);
+    // Edges of a closed triangle mesh are half as many again as its triangles, so a ring has half as many points as triangles.
+    const places: Set<string> = new Set();
+    for (let i: number = 0; i < mesh.positions.length; i += 3)
+      places.add([0, 1, 2].map((k) => Math.round(mesh.positions[i + k]! * 1e9)).join());
+    assert.equal(places.size, mesh.indices!.length / 6);
+  }
+});
+
 test("a smooth line passes its points in the stated directions and its sections keep their places along it", (): void => {
   const mesh = finishMesh(one({ type: "swept", unit: "y",
     spine: { type: "line", first: "y", points: [[-1, 0, 0], [0, 0, 1], [1, 0, 0]],

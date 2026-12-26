@@ -14,10 +14,11 @@ export function emitSweepMesh(
   rings: ISweepMeshRing[],
   shading: "flat" | "smooth",
   caps: readonly ISweepMeshCap[],
+  closed: boolean = false,
 ): IAutoMovieMesh {
   const target: IAutoMovieMesh & IAutoMovieMeshTarget = shading === "flat"
     ? flatWalls(rings)
-    : smoothWalls(rings);
+    : smoothWalls(rings, closed);
   for (const { outward, ring, triangles } of caps) {
     const base: number = target.positions.length / 3;
     ring.points.forEach((p: IAutoMovieVector3, k: number): void => {

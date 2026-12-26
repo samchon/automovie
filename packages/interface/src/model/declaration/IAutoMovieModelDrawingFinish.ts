@@ -221,7 +221,7 @@ export namespace IAutoMovieModelDrawingFinish {
     /** Degrees from the next axis in the order X, Y, Z, X toward the one after it. */
     readonly from: number;
 
-    /** Greater than `from`, by at most a whole turn. */
+    /** Greater than `from`, by at most a whole turn, which closes into a ring without ends. */
     readonly to: number;
 
     /** Half axes of the ellipse, along those two axes. As wide as the cell when absent. */
