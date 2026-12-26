@@ -1,13 +1,14 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import type { AutoMovieBodySide, IAutoMovieQuaternion, IAutoMovieStagingGroup, IAutoMovieStagingPath, IAutoMovieStagingValue } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingGroup, IAutoMovieStagingPath, IAutoMovieStagingRotation, IAutoMovieStagingValue } from "@automovie/interface";
 
+import { LEVEL } from "../../../internal/statement/LEVEL";
 import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { placePerson } from "../../../internal/test/staging/placePerson";
-import { turnedBy } from "../../../internal/statement/turnedBy";
+import { rotatedBy } from "../../../internal/test/staging/rotatedBy";
+import { sum } from "../../../internal/statement/sum";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
@@ -32,16 +33,18 @@ export namespace swimWay {
   /** The way the body lies: on the front with the head ahead, on the back with the feet ahead, or upright. */
   export type ILying = "prone" | "supine" | "upright";
 
+  /** Degrees by which a body that lies so has gone over from standing. */
+  const OVER: Readonly<Record<ILying, number>> = { prone: 90, supine: -90, upright: 0 };
+
   /** The attitude of the hips. Positive degrees lift the left side of a body that lies on its front, and `pitch` lifts its head. */
-  export function turned(lying: ILying, roll: number = 0, pitch: number = 0): IAutoMovieQuaternion {
-    const { multiply } = AutoMovieGeometryQuaternion;
-    return multiply(turnedBy("z", roll), turnedBy("x", (lying === "prone" ? 90 : lying === "supine" ? -90 : 0) - pitch));
+  export function turned(lying: ILying, roll: number = 0, pitch: number = 0): IAutoMovieStagingRotation {
+    return { ...LEVEL, turns: [{ axis: "z", degrees: roll }, { axis: "x", degrees: sum(OVER[lying], -pitch) }] };
   }
 
   /** The person with the hips so many metres below the surface. */
   export function placed(person: Parameters<typeof placePerson>[0]["person"], lying: ILying, deep: number, values: readonly IAutoMovieStagingValue[] = []): IPlacedModel {
     const { body, ...model } = placePerson({ id: "a", person, at: ORIGIN, values });
-    return { ...model, body: { ...body, start: { in: { type: "world" }, place: { position: { x: 0, y: WATER - deep, z: 0 }, rotation: turned(lying) }, values } } };
+    return { ...model, body: { ...body, start: { in: { type: "world" }, place: { position: { x: 0, y: WATER - deep, z: 0 }, rotation: rotatedBy("x", OVER[lying]) }, values } } };
   }
 
   /** Where the hips are at a second: metres ahead and below the surface, and how the body then lies. */

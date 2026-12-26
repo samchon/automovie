@@ -1,4 +1,4 @@
-import type { AutoMovieResolvedNumbers, IAutoMovieFrameReference, IAutoMovieInstantNamed, IAutoMovieInstantReference, IAutoMovieQuaternion, IAutoMovieStagingPath } from "@automovie/interface";
+import type { AutoMovieResolvedNumbers, IAutoMovieFrameReference, IAutoMovieInstantNamed, IAutoMovieInstantReference, IAutoMovieStagingPath, IAutoMovieStagingRotation } from "@automovie/interface";
 
 import { during } from "../../../internal/statement/during";
 import { sum } from "../../../internal/statement/sum";
@@ -30,7 +30,7 @@ export namespace flies {
     readonly places: readonly [IPlace, ...IPlace[]];
 
     /** Its attitude at the last place. Free when absent. */
-    readonly turned?: IAutoMovieQuaternion;
+    readonly turned?: IAutoMovieStagingRotation;
   }
   export type IPlace = readonly [x: number, y: number, z: number, seconds: number];
 }

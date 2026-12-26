@@ -1,6 +1,7 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
 
+import { LEVEL } from "../../../internal/statement/LEVEL";
 import { OPEN } from "../../../internal/statement/OPEN";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { bounded } from "../../../internal/statement/bounded";
@@ -8,6 +9,7 @@ import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { rotatedBy } from "../../../internal/test/staging/rotatedBy";
 import { onPart } from "../../../internal/statement/onPart";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
@@ -183,12 +185,11 @@ export namespace tumbleWay {
    * @param twist By how much it has turned to its left about its own length.
    */
   export function tips(from: string, axis: "x" | "z", degrees: number, twist: number = 0): NonNullable<IBeat["turns"]> {
-    const { multiply, rotateVector } = AutoMovieGeometryQuaternion;
     const world: IAutoMovieVector3 = { x: axis === "x" ? Math.sign(degrees) : 0, y: 0, z: axis === "z" ? Math.sign(degrees) : 0 };
     return {
-      from, frame: onPart("a"), in: shifted({ type: "world" }, undefined, multiply(turnedBy(axis, degrees), turnedBy("y", twist))),
+      from, frame: onPart("a"), in: shifted({ type: "world" }, undefined, { ...LEVEL, turns: [{ axis, degrees }, { axis: "y", degrees: twist }] }),
       // The axis is stated in the turned frame, and going over leaves it where it is.
-      axis: rotateVector(turnedBy("y", -twist), world), count: 0, hold: { turnX: bounded(15), turnY: bounded(25), turnZ: bounded(15) },
+      axis: AutoMovieGeometryQuaternion.rotateVector(rotatedBy("y", -twist), world), count: 0, hold: { turnX: bounded(15), turnY: bounded(25), turnZ: bounded(15) },
     };
   }
 

@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeBicycle } from "@automovie/archetypes";
-import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieQuaternion, IAutoMovieRigidTransform } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieRigidTransform, IAutoMovieStagingRotation } from "@automovie/interface";
 
+import { LEVEL } from "../../../internal/statement/LEVEL";
 import { OPEN } from "../../../internal/statement/OPEN";
 import { ZERO } from "../../../internal/statement/ZERO";
 import { bounded } from "../../../internal/statement/bounded";
@@ -121,7 +122,7 @@ function struck(): IStagedCase {
   const stops: number = speed / 6.9;
   const reached: number = begins + speed * touch;
   /** Hips over a place of the ground so many metres along the way of the car. */
-  const hips = (y: number, z: number, turned: IAutoMovieQuaternion) => ({ frame: onPart("a"), in: shifted(GROUND_TOP, { x: 0.2, y, z }, turned), place: ORIGIN, spread: { distance: 0.12, angle: 40 } });
+  const hips = (y: number, z: number, turned: IAutoMovieStagingRotation) => ({ frame: onPart("a"), in: shifted(GROUND_TOP, { x: 0.2, y, z }, turned), place: ORIGIN, spread: { distance: 0.12, angle: 40 } });
   const back = (part: string): IContact => ({ a: shifted(GROUND_TOP, undefined, turnedBy("y", 180)), b: onPart("a", part), hold: { ...LYING, x: OPEN, z: OPEN }, from: "down", to: null, sets: null });
   return companyCase("beside-car-strikes", {
     seconds: 4, persons: [{ id: "a", at: { x: 0.2, y: 0, z: 0 }, facing: 90, moves: true }], things: () => [inCar.sedan("key", [])],
@@ -184,7 +185,7 @@ interface IDriven {
 }
 
 /** On the back, with the head along `+Z`. */
-const SUPINE: IAutoMovieQuaternion = { x: 0, y: Math.SQRT1_2, z: Math.SQRT1_2, w: 0 };
+const SUPINE: IAutoMovieStagingRotation = { ...LEVEL, turns: [{ axis: "y", degrees: 180 }, { axis: "x", degrees: -90 }] };
 const START: number = 0.3;
 /** Seconds in which the hand comes to the grip. */
 const CLOSES: number = 0.8;
