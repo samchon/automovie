@@ -79,6 +79,28 @@ function identify(input: Omit<IPreparation, "identity">): IPreparation {
   return { ...input, identity: humanSkinIdentity(context, input) };
 }
 
+test("paint revisions request one coordinate binding and separate appearance keys", (): void => {
+  const queries: IFixture = fixture();
+  const input: IPreparation = identify({
+    construction: { accuracy: 0.0001, detail: "draw" },
+    skeleton: { bones: [], centerlines: [], helpers: [] },
+    parameters: createHumanParameterExample(),
+  });
+  const charted: IPreparation = identify({ ...input, construction: { ...input.construction, detail: "coordinates" } });
+  // Empty bones stop at the native bind check. Observe the actual keys up
+  // to this boundary without building another full body just to count them.
+  for (const b of [0, 1, 0]) {
+    const result = queries.appearance(context, input, {
+      appearance: { skin: { oiliness: 0, wrinkles: 0, paint: { base: { r: 0, g: 1, b, a: 1, hex: null } } } },
+    });
+    assert.ok(!result.success && result.errors.some((error) => error.reason.includes("native bind")));
+  }
+  assert.ok(!queries.skin(context, charted).success);
+  assert.equal(queries.executions("human.appearance"), 2);
+  assert.equal(queries.executions("human.boundSkin"), 1);
+  assert.equal(queries.executions("human.skinSurface"), 1);
+});
+
 test("detached edits refuse before construction, while missing registration reports the actual evidence", (): void => {
   const queries: IFixture = fixture();
   const input: IPreparation = identify({

@@ -1,4 +1,5 @@
 import type { IAutoMovieHumanSkinMarks } from "./IAutoMovieHumanSkinMarks";
+import type { IAutoMovieHumanSkinPaint } from "./IAutoMovieHumanSkinPaint";
 
 /** Skin surface finish on top of the identity's pigmentation. */
 export interface IAutoMovieHumanSkinAppearance {
@@ -32,6 +33,9 @@ export interface IAutoMovieHumanSkinAppearance {
 
   /** Freckles, moles, scars and every other mark by kind, all in one form. */
   marks?: IAutoMovieHumanSkinMarks;
+
+  /** Optional skin colours, tattoos and scale relief in the neutral pose. */
+  paint?: IAutoMovieHumanSkinPaint;
 
   /**
    * Redness of the cheeks, the nose and the ears, from none (0) through the usual

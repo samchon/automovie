@@ -6,6 +6,7 @@ import { HUMAN_LIP_EXTINCTION } from "./HUMAN_LIP_EXTINCTION";
 import { HUMAN_SKIN_HOLLOW_EXTINCTION } from "./HUMAN_SKIN_HOLLOW_EXTINCTION";
 import type { IHumanLipTexels } from "./IHumanLipTexels";
 import type { IHumanNailTexels } from "./IHumanNailTexels";
+import type { IHumanPaintLayers } from "./IHumanPaintLayers";
 import type { IHumanPoreTexels } from "./IHumanPoreTexels";
 import type { IHumanSkinHeadroom } from "./IHumanSkinHeadroom";
 import type { IHumanSkinMarkTint } from "./IHumanSkinMarkTint";
@@ -34,6 +35,7 @@ import { encodeHumanSrgb } from "./encodeHumanSrgb";
  * @param row Optional bounded per-row scratch shared with sibling row-ordered passes.
  * @param drive Optional row-driver callback that invokes each row `0 .. size - 1`
  *   in lockstep with sibling passes.
+ * @param ink Optional absolute albedo over white for painted skin.
  * @returns RGB bytes in row order.
  */
 export function bakeHumanSkinMarks(
@@ -47,6 +49,7 @@ export function bakeHumanSkinMarks(
   nails: IHumanNailTexels | null = null,
   row?: IHumanSkinTexelRow,
   drive?: (bakeRow: (y: number) => void) => void,
+  ink?: IHumanPaintLayers["ink"],
 ): Uint8Array {
   const { size, indices, uvs }: IHumanSkinUnwrap = unwrap;
   const pixels: Uint8Array = new Uint8Array(3 * owners.length).fill(255);
@@ -113,7 +116,8 @@ export function bakeHumanSkinMarks(
         !lastLipped &&
         !lastPored &&
         !lastNailed &&
-        headroom === null
+        headroom === null &&
+        ink === undefined
       )
         continue;
       let w0: number;
@@ -153,7 +157,7 @@ export function bakeHumanSkinMarks(
       let red0: number = 1;
       let green0: number = 1;
       let blue0: number = 1;
-      let touched: boolean = headroom !== null;
+      let touched: boolean = headroom !== null || ink !== undefined;
       weights[0] = w0;
       weights[1] = w1;
       weights[2] = w2;
@@ -203,6 +207,15 @@ export function bakeHumanSkinMarks(
         blue0 *= AutoMovieGeometryMath.exp(-deep * hollow2);
       }
       if (headroom !== null) headroom.read(t, weights, rise);
+      if (ink) {
+        local[0] = red0;
+        local[1] = green0;
+        local[2] = blue0;
+        ink.apply(t, weights, local);
+        red0 = local[0];
+        green0 = local[1];
+        blue0 = local[2];
+      }
       const base: number = 3 * i;
       pixels[base] = encodeHumanSrgb(red0 / rise[0]);
       pixels[base + 1] = encodeHumanSrgb(green0 / rise[1]);

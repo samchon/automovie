@@ -7,6 +7,7 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanParameters,
   IAutoMovieHumanPreparedSkin,
+  IAutoMovieHumanSkinPaint,
   IAutoMovieImage,
   IAutoMovieMaterial,
   IAutoMovieMesh,
@@ -229,6 +230,63 @@ function finish(
 ): IAuthor {
   return { pigmentation: PIGMENT, appearance: { skin: { oiliness: 0.4, wrinkles: 0.5, ...edit } } as IAuthor["appearance"] };
 }
+
+test("skin paint changes only the requested maps on the same weighted surface", (): void => {
+  const skin = fixture(true);
+  const coordinates = Float64Array.from(skin.coordinates);
+  for (let i = 1; i < coordinates.length; i += 3)
+    coordinates[i] = coordinates[i - 1] === 0
+      ? 0.5 + (coordinates[i]! - 1.62) / 0.26
+      : 0.5 + (coordinates[i]! - 1.2) / 0.5;
+  const draw = (paint?: IAutoMovieHumanSkinPaint): IHumanTexturedSkin =>
+    prepareHumanTexturedSkin({ ...skin, coordinates }, {
+      appearance: { skin: { oiliness: 0.4, wrinkles: 0, pores: 0, paint } },
+    }, SIZE);
+  const base = { r: 0, g: 1, b: 0, a: 1, hex: null };
+  const pattern: IAutoMovieHumanSkinPaint.IPattern = {
+    at: { owner: "head", station: 0.5, phase: 0 }, widthMm: 32, heightMm: 18,
+    color: { r: 1, g: 0, b: 0, a: 0.5, hex: null },
+  };
+  const plain = draw();
+  const green = draw({ base });
+  const raised = draw({ base, patterns: [{ ...pattern, reliefMm: 1 }] });
+  const flat = draw({ base, patterns: [pattern] });
+  assert.deepEqual(raised.findings, []);
+  assert.deepEqual(material(flat).baseColorTexture, material(raised).baseColorTexture);
+  assert.notDeepEqual(material(flat).normalTexture, material(raised).normalTexture);
+  assert.deepEqual(material(flat).normalTexture, material(plain).normalTexture);
+  const image = (drawn: IHumanTexturedSkin): Uint8Array => read(drawn, material(drawn).baseColorTexture);
+  const pixels = image(flat);
+  const before = image(green);
+  const { indices, uvs } = mesh(flat);
+  const owners = rasterizeHumanSkinTexels({ size: SIZE, indices: Uint32Array.from(indices!), uvs: Float32Array.from(uvs!) });
+  let centre = 0;
+  let other = 0;
+  for (let i = 0; i < owners.length; ++i) {
+    const t = owners[i]!;
+    if (t < 0) continue;
+    const offset = 3 * i;
+    assert.ok(before[offset] === 0 && before[offset + 1] === 255 && before[offset + 2] === 0);
+    const from = skin.bodyMesh.indices![3 * t]!;
+    if (coordinates[3 * from] === 1) {
+      ++other;
+      assert.ok(pixels[offset] === 0 && pixels[offset + 1] === 255 && pixels[offset + 2] === 0);
+    }
+    // IEC 61966-2-1 encodes the half-red, half-green centre as 188 in both channels.
+    if (pixels[offset] === 188 && pixels[offset + 1] === 188 && pixels[offset + 2] === 0) ++centre;
+  }
+  assert.ok(centre > 0 && other > 0);
+  assert.deepEqual(image(raised), pixels);
+  for (const drawn of [green, flat, raised]) {
+    assert.deepEqual(drawn.sources, plain.sources);
+    const { colors: painted, ...after } = mesh(drawn);
+    const { colors: original, ...before } = mesh(plain);
+    assert.ok(painted && original);
+    assert.deepEqual(after, before);
+    assert.deepEqual(mesh(drawn, "eye.globe"), mesh(plain, "eye.globe"));
+    assert.deepEqual(mesh(drawn, "eye.globe.mirror"), mesh(plain, "eye.globe.mirror"));
+  }
+});
 
 test("pigment alone recolours skin and irises without splitting the body", (): void => {
   for (const typed of [false, true]) {

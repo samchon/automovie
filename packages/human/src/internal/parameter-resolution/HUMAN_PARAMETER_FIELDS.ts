@@ -272,6 +272,25 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
           oiliness: { type: "range", min: 0, max: 1 },
           wrinkles: { type: "range", min: 0, max: 1 },
           seed: { type: "range", min: 0, max: 0xffffffff, integer: true, optional: true },
+          paint: {
+            type: "group", optional: true, fields: {
+              base: {
+                type: "record", optional: true,
+                read: (input: unknown, path: string, errors: IAutoMovieHumanError[]): unknown =>
+                  copyHumanParameterForm(input, HUMAN_SKIN_MARK_FORMS.color, path, errors),
+              },
+              undertone: {
+                type: "record", optional: true,
+                read: (input: unknown, path: string, errors: IAutoMovieHumanError[]): unknown =>
+                  copyHumanParameterForm(input, HUMAN_SKIN_MARK_FORMS.color, path, errors),
+              },
+              patterns: {
+                type: "record", optional: true,
+                read: (input: unknown, path: string, errors: IAutoMovieHumanError[]): unknown =>
+                  copyHumanParameterForm(input, HUMAN_SKIN_MARK_FORMS.patterns, path, errors),
+              },
+            },
+          },
           marks: {
             type: "group", optional: true, fields: {
               freckle: HUMAN_PARAMETER_SKIN_MARK, lentigo: HUMAN_PARAMETER_SKIN_MARK, mole: HUMAN_PARAMETER_SKIN_MARK,

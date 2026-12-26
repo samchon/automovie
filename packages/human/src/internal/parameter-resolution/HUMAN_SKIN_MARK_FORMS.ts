@@ -2,6 +2,14 @@ import type { HumanParameterForm } from "./HumanParameterForm";
 
 const NUMBER: HumanParameterForm = { optional: "number" };
 
+const COLOR: HumanParameterForm = {
+  optional: {
+    fields: {
+      r: "number", g: "number", b: "number", a: { nullable: "number" }, hex: { nullable: "string" },
+    },
+  },
+};
+
 const PLACE: HumanParameterForm = {
   fields: {
     joint: "string",
@@ -17,9 +25,22 @@ const PLACED: HumanParameterForm = {
 
 /** Forms of the marks that stand at a place and of the kinds that no word names. */
 export const HUMAN_SKIN_MARK_FORMS: {
+  readonly color: HumanParameterForm;
+  readonly patterns: HumanParameterForm;
   readonly placed: HumanParameterForm;
   readonly own: HumanParameterForm;
 } = {
+  color: COLOR,
+  patterns: {
+    list: {
+      fields: {
+        at: { fields: { owner: "string", station: "number", phase: "number" } },
+        across: { optional: { list: "string" } },
+        widthMm: "number", heightMm: "number", angle: NUMBER, color: COLOR, reliefMm: NUMBER,
+        repeat: { optional: { fields: { seed: "number", density: "number" } } },
+      },
+    },
+  },
   placed: PLACED,
   own: {
     list: {

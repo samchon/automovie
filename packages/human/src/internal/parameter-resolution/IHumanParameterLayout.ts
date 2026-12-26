@@ -1,3 +1,5 @@
+import type { IAutoMovieColor } from "@automovie/interface";
+
 import type { IHumanParameterChoice } from "./IHumanParameterChoice";
 import type { IHumanParameterColor } from "./IHumanParameterColor";
 import type { IHumanParameterGroup } from "./IHumanParameterGroup";
@@ -10,6 +12,7 @@ import type { IHumanParameterVariant } from "./IHumanParameterVariant";
  * Require every author field, optional flag and category in the grammar.
  *
  * Each factory selection has its own protocol for the revision and arguments.
+ * Linear colours read their nullable alpha and hex label as a single record.
  * Other unconstrained strings in the grammar are garment colours.
  */
 export type IHumanParameterLayout<T> = {
@@ -22,7 +25,7 @@ export type IHumanParameterLayout<T> = {
         ? IHumanParameterColor
         : NonNullable<T[K]> extends string
           ? IHumanParameterChoice<NonNullable<T[K]>>
-          : NonNullable<T[K]> extends readonly unknown[] | { readonly factory: string; readonly revision: string }
+          : NonNullable<T[K]> extends IAutoMovieColor | readonly unknown[] | { readonly factory: string; readonly revision: string }
             ? IHumanParameterRecord
             : string extends keyof NonNullable<T[K]>
             ? IHumanParameterRecord

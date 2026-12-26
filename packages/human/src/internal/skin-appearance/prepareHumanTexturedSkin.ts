@@ -62,6 +62,7 @@ import type { IHumanFaceGloss } from "./IHumanFaceGloss";
 import type { IHumanHandCreases } from "./IHumanHandCreases";
 import type { IHumanLipTexels } from "./IHumanLipTexels";
 import type { IHumanNailTexels } from "./IHumanNailTexels";
+import type { IHumanPaintLayers } from "./IHumanPaintLayers";
 import type { IHumanPoreTexels } from "./IHumanPoreTexels";
 import type { IHumanSkinMarkTint } from "./IHumanSkinMarkTint";
 import type { IHumanSkinPaint } from "./IHumanSkinPaint";
@@ -86,6 +87,7 @@ import { prepareHumanLipTexels } from "./prepareHumanLipTexels";
 import { prepareHumanNailTexels } from "./prepareHumanNailTexels";
 import { prepareHumanSkinAppearance } from "./prepareHumanSkinAppearance";
 import { prepareHumanSkinMarkTints } from "./prepareHumanSkinMarkTints";
+import { prepareHumanSkinPaint } from "./prepareHumanSkinPaint";
 import { prepareHumanSkinRegions } from "./prepareHumanSkinRegions";
 import { prepareHumanSkinTexelRow } from "./prepareHumanSkinTexelRow";
 import { prepareHumanSkinTone } from "./prepareHumanSkinTone";
@@ -771,6 +773,16 @@ function drawSkin(
       ),
     closed,
   );
+  // A disc of one texel's area on the chart each triangle lies in.
+  const filterRadiusMm: Float64Array = Float64Array.from(unwrap.charts.chart, (chart: number): number =>
+    1000 / (unwrap.density[chart]! * Math.sqrt(Math.PI)));
+  const { ink, relief }: IHumanPaintLayers = finish.paint === undefined ? {} : prepareHumanSkinPaint(
+    finish.paint,
+    { positions, normals, indices: corners, coordinates: prepared.coordinates, owners: prepared.owners, closed, filterRadiusMm },
+    tone,
+    conjunctiva === null ? null : wall,
+    findings,
+  );
   const marks: IHumanSkinMarks = prepareHumanSkinMarks({
     positions,
     indices: corners,
@@ -778,12 +790,7 @@ function drawSkin(
     coordinates: prepared.coordinates,
     owners: prepared.owners,
     fields: layers,
-    // A disc of one texel's area on the chart each triangle lies in.
-    filterRadiusMm: Float64Array.from(unwrap.charts.chart, (
-      chart: number,
-    ): number =>
-      1000 / (unwrap.density[chart]! * Math.sqrt(Math.PI)),
-    ),
+    filterRadiusMm,
   });
 
   // Mucosa has neither pores nor lines.
@@ -946,12 +953,13 @@ function drawSkin(
     };
   }
   const { raised }: IHumanSkinMarks = marks;
-  if (face !== null || raised !== null) {
+  if (face !== null || raised !== null || relief) {
     const lines: typeof facial = facial;
     const cover: Float64Array = new Float64Array(layers.length);
     skin.normalTexture = carry("relief", bakeHumanSkinRelief(
       unwrap, owners, positions, normals,
-      raised === null ? shaped : shaped.map((fine: number, t: number): number => fine | raised[t]!),
+      raised === null && !relief ? shaped : shaped.map((fine: number, t: number): number =>
+        fine | (raised?.[t] ?? 0) | (relief?.triangles[t] ?? 0)),
       (point, normal, triangle, weights): number => {
         let height: number = lines !== null && shaped[triangle] === 1
           ? lines(point, normal, triangle, weights)
@@ -961,6 +969,7 @@ function drawSkin(
           for (let f: number = 0; f < layers.length; ++f)
             height += cover[f]! * layers[f]!.relief;
         }
+        if (relief?.triangles[triangle]) height += relief.height(triangle, weights);
         return height;
       },
     ), unwrap.size, "linear", [
@@ -968,6 +977,7 @@ function drawSkin(
       ...(compression.active ? ["compressed"] : []),
       ...(grown === 1 ? [] : [`p:${grown}`]),
       ...(raised === null ? [] : [JSON.stringify(finish.marks)]),
+      ...(relief ? [relief.token] : []),
     ]);
   }
 
@@ -1000,7 +1010,7 @@ function drawSkin(
       for (let c: number = 0; c < 3; ++c)
         lift[c] = lift[c]! * Math.max(1, ratio[c]!);
   });
-  const lifted: ReturnType<typeof liftHumanSkinTone> | null = Math.max(...lift) === 1
+  const lifted: ReturnType<typeof liftHumanSkinTone> | null = ink || Math.max(...lift) === 1
     ? null
     : liftHumanSkinTone(
         tone.base,
@@ -1010,6 +1020,7 @@ function drawSkin(
         conjunctiva === null ? null : { color: conjunctiva, triangles: wall },
       );
   const needMarks: boolean =
+    ink !== undefined ||
     marks.tables.some((table: IHumanSkinMarkTable): boolean => table.count > 0) ||
     red !== null ||
     nails !== null ||
@@ -1067,6 +1078,7 @@ function drawSkin(
       marksPixels = bakeHumanSkinMarks(
         unwrap, owners, marks, tints, red, pores, lifted?.headroom ?? null, nails,
         row, (fn: (y: number) => void): void => { marksRow = fn; },
+        ink,
       );
       for (let y: number = 0; y < unwrap.size; ++y) {
         row.reset();
@@ -1104,7 +1116,9 @@ function drawSkin(
   if (needMarks)
     skin.baseColorTexture = carry(
       "marks",
-      marksPixels ?? bakeHumanSkinMarks(unwrap, owners, marks, tints, red, pores, lifted?.headroom ?? null, nails),
+      marksPixels ?? bakeHumanSkinMarks(
+        unwrap, owners, marks, tints, red, pores, lifted?.headroom ?? null, nails, undefined, undefined, ink,
+      ),
       unwrap.size,
       "srgb",
       [
@@ -1114,8 +1128,9 @@ function drawSkin(
         ...(nails === null ? [] : ["nails"]),
         ...(grown === 1 ? [] : [`p:${grown}`]),
         ...(finish.marks === undefined ? [] : [JSON.stringify(finish.marks)]),
+        ...(ink ? [ink.token] : []),
         // The lips, the nails, the marks and the room for lighter ones follow every colour of the skin.
-        ...(nails === null && red === null && lifted === null && tints.every((
+        ...(!ink && nails === null && red === null && lifted === null && tints.every((
           tint: IHumanSkinMarkTint,
         ): boolean => tint.local === null)
           ? []
@@ -1125,13 +1140,13 @@ function drawSkin(
   const split: IAutoMovieMesh = splitHumanSkinMesh(
     mesh,
     unwrap,
-    lifted?.factors ?? tone.factors,
+    ink ? new Float32Array(tone.factors.length).fill(1) : lifted?.factors ?? tone.factors,
   );
   const colors: number[] | Float32Array = split.colors!;
   unwrap.sources.forEach((v: number, i: number): void => {
     for (let c: number = 0; c < 3; ++c) colors[3 * i + c] = colors[3 * i + c]! * canal.colors[3 * v + c]!;
   });
-  const base: readonly [number, number, number] = lifted?.base ?? tone.base;
+  const base: readonly [number, number, number] = ink ? [1, 1, 1] : lifted?.base ?? tone.base;
   const white: readonly number[] | null = lifted?.wall ?? conjunctiva;
   // No chart spans the edge of the wall, so its vertices belong to it alone.
   if (white !== null) {
