@@ -75,6 +75,7 @@ export function declareReins(
                   axis: { x: 0, y: 1, z: 0 },
                   side: { x: sign, y: 0, z: 0 },
                   radius: sum(measureQuadruped(d.body.neck.radius, d.withersHeight), diameter / 2),
+                  clearance: 0,
                 },
               }],
               // The held run stays taut. The run down to the bit can sag.
