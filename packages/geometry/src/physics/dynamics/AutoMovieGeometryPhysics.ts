@@ -8,7 +8,6 @@ import { hullFacesMass as mass } from "../../internal/physical-mass-properties/h
 import { prepareShapePairContact as pairContact } from "../../internal/physical-pair-contact/prepareShapePairContact";
 import { preparePhysicalShapeNearest as nearest } from "../../internal/physical-shape-reads/preparePhysicalShapeNearest";
 import { preparePhysicalShapeSpan as span } from "../../internal/physical-shape-reads/preparePhysicalShapeSpan";
-import { preparePhysicalShapeGjk as gjk } from "../../internal/physical-shape/gjk/preparePhysicalShapeGjk";
 import { preparePhysicalShapeDistanceRead } from "../../internal/physical-shape/query/preparePhysicalShapeDistanceRead";
 
 /** Mass properties and geometric queries on supplied solids. */
@@ -28,9 +27,6 @@ export namespace AutoMovieGeometryPhysics {
 
   /** Bind the least world Y of the placed shape. */
   export const preparePhysicalShapeBoundsLowest = lowest;
-
-  /** Bind convex distance bounds at a clearance floor. */
-  export const preparePhysicalShapeGjk = gjk;
 
   /** Combine masses, centres and principal tensors in one frame. */
   export const combineMassProperties = combine;

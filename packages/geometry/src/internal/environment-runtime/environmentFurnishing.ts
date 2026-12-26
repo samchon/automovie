@@ -13,7 +13,6 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { placedExtent } from "../family/placedExtent";
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { partSolids } from "../model-relation/partSolids";
-import { solidCore } from "../model-relation/solidCore";
 import { restExtent } from "../model-runtime/restExtent";
 import { prepareClipConvexPlan } from "../primitive-meshing/prepareClipConvexPlan";
 import {
@@ -23,6 +22,7 @@ import {
 import { of } from "../rigid-transforms/transform/of";
 import { rotateVector } from "../rotation/quaternion";
 import type { ISeparationCore } from "../shape-separation/ISeparationCore";
+import { prepareSeparationCore } from "../shape-separation/prepareSeparationCore";
 import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurfaceContainsPoint";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
@@ -259,7 +259,7 @@ export function environmentFurnishing(
     if (known) return known;
     const { scene: { parts }, solids } = model;
     const built = parts.filter(({ id }) => Object.hasOwn(solids, id) && solids[id]!.length);
-    known = (built.length ? built : parts).flatMap((part) => partSolids(part, solids).map(solidCore));
+    known = (built.length ? built : parts).flatMap((part) => partSolids(part, solids).map(prepareSeparationCore));
     cores.set(model, known);
     return known;
   }
