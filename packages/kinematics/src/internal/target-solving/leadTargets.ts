@@ -18,6 +18,7 @@ import type { IPassedPose } from "./IPassedPose";
 import type { IPosedTarget } from "./IPosedTarget";
 import type { ITarget } from "./ITarget";
 import { assumeApproaches } from "./assumeApproaches";
+import { carryPlaced } from "./carryPlaced";
 import { findTargets } from "./findTargets";
 import { fitRates } from "./fitRates";
 import { layApproaches } from "./layApproaches";
@@ -176,7 +177,8 @@ export function leadTargets(
     for (const [index, original] of found.entries()) {
       if (ranks[index] !== pass) continue;
       const target: ITarget = atCatch(original, arrivals.get(original.second));
-      const pieces: readonly IAutoMovieResolvedPieces[] = piecesForTarget(movement, target);
+      const read: readonly IAutoMovieResolvedPieces[] = piecesForTarget(movement, target);
+      const pieces: readonly IAutoMovieResolvedPieces[] = madeOr(carryPlaced(timed, read, target, posed, movedChanged), read);
       const one: ReturnType<typeof poseTarget> = tellWork(
         staging.staging.id,
         "pose",
@@ -192,7 +194,7 @@ export function leadTargets(
             solved,
             weighed.get(target.second) ?? [],
             posed,
-            // A target whose body stands under the preview of its mass has pieces of its own.
+            // A target has pieces of its own where the mass or an earlier target has moved a root.
             pieces === movement.pieces ? (shared ??= prepareMovement(timed, movement, until)) : undefined,
           ),
       );
