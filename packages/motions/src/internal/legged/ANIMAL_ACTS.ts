@@ -127,28 +127,9 @@ function shows(bends: Readonly<Record<string, number>>, goes: number, stays: num
   return shifts(STAND, { goes, stays, back: goes }, bends);
 }
 
-/** The stated turns of each joint at the two ends of a swing. */
-function swings(
-  joints: Readonly<Record<string, readonly [there: number, back: number]>>,
-  times: number,
-  half: number,
-): IAnimalAct {
-  const there: Record<string, number> = {};
-  const back: Record<string, number> = {};
-  const rest: Record<string, number> = {};
-  for (const [joint, ends] of Object.entries(joints)) {
-    [there[joint], back[joint]] = ends;
-    rest[joint] = 0;
-  }
-  return {
-    beats: [
-      ...Array.from({ length: times }, (_: unknown, index: number): IAnimalAct.IBeat[] => [
-        { name: `there${index}`, arrives: half, bends: there },
-        { name: `back${index}`, arrives: half, bends: back },
-      ]).flat(),
-      { name: "rests", arrives: half, trunk: STAND, bends: rest },
-    ],
-  };
+/** Joints swing to both sides for some seconds, while the animal stands. */
+function swings(joints: Readonly<Record<string, number>>, seconds: number, period: number, ramp: number): IAnimalAct {
+  return { swings: { joints, period, ramp }, beats: [{ name: "rests", arrives: seconds, trunk: STAND }] };
 }
 
 /** It goes down on its chest and its haunches and gets up again. */
@@ -282,8 +263,8 @@ export const ANIMAL_ACTS = {
   yawn: shows({ "neck.x": -15, "jaw.x": 20 }, 0.8, 0.8),
   "tail-up": shows({ "tail.x": 60, "tailMiddle.x": 20 }, 0.4, 1),
   threaten: shows({ "neck.x": 30, "leftEar.x": -70, "rightEar.x": -70, "jaw.x": 10 }, 0.35, 0.8),
-  chew: swings({ "jaw.x": [8, -8] }, 5, 0.3),
-  shake: swings({ "neck.twist": [25, -25], "tail.y": [-20, 20] }, 6, 0.08),
-  swish: swings({ "tail.y": [35, -35], "tailMiddle.y": [20, -20] }, 3, 0.35),
-  wag: swings({ "tail.y": [40, -40], "tailMiddle.y": [25, -25] }, 6, 0.12),
+  chew: swings({ "jaw.x": 8 }, 3.3, 0.6, 0.3),
+  shake: swings({ "neck.twist": 25, "tail.y": -20 }, 1.04, 0.16, 0.08),
+  swish: swings({ "tail.y": 35, "tailMiddle.y": 20 }, 2.45, 0.7, 0.35),
+  wag: swings({ "tail.y": 40, "tailMiddle.y": 25 }, 1.56, 0.24, 0.12),
 } as const satisfies Readonly<Record<string, IAnimalAct>>;

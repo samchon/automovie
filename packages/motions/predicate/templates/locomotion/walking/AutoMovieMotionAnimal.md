@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-One group declares the beats of the act with the way of the trunk, the feet that stand, slide or are raised, the resting sites and the joint bends (`AutoMovieMotionAnimal.ts:97-204`).
+One group declares the beats of the act with the way of the trunk, the feet that stand, slide or are raised, the resting sites, the joint bends and the joints that swing as one wave over the act.
 
 - satisfied: true
 
@@ -14,7 +14,7 @@ One group declares the beats of the act with the way of the trunk, the feet that
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionAnimal.test.ts` reads the declarations of `lie`, `sit`, `leap`, `rear` and `spin`, the spin also mirrored and with a small first and last turn. It plays an act of two feet that are planted on a moving platform until it is called off, and one whose support is absent.
+`AutoMovieMotionAnimal.test.ts` reads the declarations of `lie`, `sit`, `leap`, `rear` and `spin`, the spin also mirrored and with a small first and last turn, and that of joints that swing. It plays an act of two feet that are planted on a moving platform until it is called off, and one whose support is absent.
 
 - satisfied: true
 

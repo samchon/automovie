@@ -8,9 +8,11 @@ import type { IAnimalAct } from "./IAnimalAct";
  * the level one across the body, `x`, in which both sides are alike. A joint of a side has its
  * axes mirrored already.
  */
-export function mirrorAct({ over, beats, stands, rests, ...act }: IAnimalAct): IAnimalAct {
+export function mirrorAct({ over, beats, stands, rests, swings, ...act }: IAnimalAct): IAnimalAct {
   const mirrorPlaces = (places: Readonly<Record<string, IAnimalAct.IPlace>>) =>
     renamed(places, (place) => ({ ...place, ...negated(place, "x") }));
+  const mirrorJoints = (joints: Readonly<Record<string, number>>) =>
+    renamed(joints, (degrees, joint) => (SIDE.test(joint) || joint.endsWith(".x") ? degrees : -degrees));
   return {
     ...act,
     ...(over === undefined ? {} : { over: over.map(otherSide) as [string, ...string[]] }),
@@ -19,7 +21,7 @@ export function mirrorAct({ over, beats, stands, rests, ...act }: IAnimalAct): I
       ...(trunk === undefined ? {} : { trunk: { ...trunk, ...negated(trunk, "x"), ...negated(trunk, "yaw"), ...negated(trunk, "roll") } }),
       ...(raised === undefined ? {} : { raised: mirrorPlaces(raised) }),
       ...(tucked === undefined ? {} : { tucked: mirrorPlaces(tucked) }),
-      ...(bends === undefined ? {} : { bends: renamed(bends, (degrees, joint) => (SIDE.test(joint) || joint.endsWith(".x") ? degrees : -degrees)) }),
+      ...(bends === undefined ? {} : { bends: mirrorJoints(bends) }),
     })),
     ...(stands === undefined ? {} : {
       stands: renamed(stands, (list) => list.map((stand) => ({
@@ -29,6 +31,7 @@ export function mirrorAct({ over, beats, stands, rests, ...act }: IAnimalAct): I
       }))),
     }),
     ...(rests === undefined ? {} : { rests: rests.map((rest) => ({ ...rest, site: otherSide(rest.site) })) }),
+    ...(swings === undefined ? {} : { swings: { ...swings, joints: mirrorJoints(swings.joints) } }),
   };
 }
 

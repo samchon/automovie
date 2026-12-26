@@ -81,7 +81,7 @@ export namespace AutoMovieMotionAnimal {
   export function does(props: IAct): IAutoMovieStagingGroup {
     const { location, body, size } = props;
     return act(props, ({ trunk: rides, ground, feet, what, mirrored = false }) => {
-      const { over, beats, stands, rests = [] } = mirrored ? mirrorAct(rowOf(what)) : rowOf(what);
+      const { over, beats, stands, rests = [], swings } = mirrored ? mirrorAct(rowOf(what)) : rowOf(what);
       const base: IAutoMovieFrameReference = held(rides, at("begin"));
       const groundAtBegin = held(ground, at("begin"));
       /** The pivot frame between the named sites at the begin, aligned with the trunk. */
@@ -163,6 +163,11 @@ export namespace AutoMovieMotionAnimal {
             ],
           }),
           ...(bent.length === 0 ? [] : [AutoMovieMotionPosture.play({ id: "joints", location, from: at("begin"), body, pace: { type: "eased" }, keys: [bent[0]!, ...bent.slice(1)] })]),
+          ...(swings === undefined ? [] : [AutoMovieMotionPosture.layOver({
+            id: "swings", location, from: at("begin"), lasts: at("end"), ramp: swings.ramp,
+            on: Object.entries(swings.joints).map(([joint, factor]) => ({ type: "coordinate" as const, coordinate: { body, ...namedJoint(joint) }, factor })),
+            law: { type: "wave", period: swings.period, sines: [{ amplitude: 1, phase: 0 }] },
+          })]),
         ],
       };
     });
@@ -189,11 +194,14 @@ function scaled({ x, y, z }: { readonly [Axis in "x" | "y" | "z"]?: number | nul
 }
 
 function valuesOf(bends: Readonly<Record<string, number>>): [IAutoMovieStagingValue, ...IAutoMovieStagingValue[]] {
-  const [first, ...others] = Object.entries(bends).map(([key, value]): IAutoMovieStagingValue => {
-    const [of, axis] = key.split(".") as [string, string?];
-    return { of, value, ...(axis === undefined ? {} : { axis }) };
-  });
+  const [first, ...others] = Object.entries(bends).map(([key, value]): IAutoMovieStagingValue => ({ ...namedJoint(key), value }));
   return [first!, ...others];
+}
+
+/** The joint of a name such as `neck` or `neck.x`. */
+function namedJoint(name: string): Pick<IAutoMovieStagingValue, "of" | "axis"> {
+  const [of, axis] = name.split(".") as [string, string?];
+  return { of, ...(axis === undefined ? {} : { axis }) };
 }
 
 /** On what bears it, wherever it comes to lie. */
