@@ -1,6 +1,7 @@
 import { HUMAN_EAR_OWNERS } from "../hair-surface/HUMAN_EAR_OWNERS";
 import type { IHumanSkinSurface } from "./IHumanSkinSurface";
 import { blanchHumanKnuckles } from "./blanchHumanKnuckles";
+import { locateHumanFingerJoints } from "./locateHumanFingerJoints";
 import { mottleHumanSkin } from "./mottleHumanSkin";
 import { weighHumanEars } from "./weighHumanEars";
 import { weighHumanFaceTone } from "./weighHumanFaceTone";
@@ -34,7 +35,7 @@ export function weighHumanSkinFlush(
   );
   const lids: Float32Array = weighHumanLidMargins(skin);
   const joints: Float32Array = weighHumanSkinNear(surface, FINGERS, KNUCKLE);
-  const pale: Float32Array = blanchHumanKnuckles(skin.restBones, positions, normals);
+  const pale: Float32Array = blanchHumanKnuckles(locateHumanFingerJoints(skin.restBones), positions, normals);
   const plates: readonly number[] = Array.from(
     parts.nail.vertices,
     (v: number): number => 3 * v,

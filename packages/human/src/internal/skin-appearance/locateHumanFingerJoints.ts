@@ -33,7 +33,7 @@ export function locateHumanFingerJoints(bones: readonly IAutoMovieResolvedBone[]
       const lay = (place: IHumanFingerJoint["place"], at: IAutoMovieVector3, way: IAutoMovieVector3): void => {
         const along: IAutoMovieVector3 = V.normalize(way);
         const back: IAutoMovieVector3 = V.normalize(V.subtract(V.scale(along, V.dot(pad, along)), pad));
-        out.push({ place, finger, at, along, back, across: V.cross(along, back) });
+        out.push({ side, place, finger, at, along, back, across: V.cross(along, back) });
       };
       if (finger > 0) {
         lay("knuckle", first, near);

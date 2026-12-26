@@ -1,10 +1,11 @@
-import { AutoMovieGeometryUnitStepOperations as U, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
 
+import type { IHumanFingerBox } from "./IHumanFingerBox";
 import type { IHumanFingerJoint } from "./IHumanFingerJoint";
 import type { IHumanHandCreases } from "./IHumanHandCreases";
 import { aimHumanPalm } from "./aimHumanPalm";
-import { locateHumanFingerJoints } from "./locateHumanFingerJoints";
+import { boxHumanFingers } from "./boxHumanFingers";
 
 /**
  * Lay the creases of the hands over their rest surface: a pair of folds over every joint of a
@@ -17,10 +18,12 @@ import { locateHumanFingerJoints } from "./locateHumanFingerJoints";
  * @reference [Humanoit](https://github.com/azakhary/humanoit): the two folds over a joint, their bow, breadth, distance and depth on the back
  *
  * @param bones Joints of the figure at rest.
+ * @param joints Those of its fingers (`locateHumanFingerJoints`).
  */
-export function creaseHumanHands(bones: readonly IAutoMovieResolvedBone[]): IHumanHandCreases {
-  const joints: readonly IHumanFingerJoint[] = locateHumanFingerJoints(bones)
-    .filter(({ place }: IHumanFingerJoint): boolean => place !== "knuckle");
+export function creaseHumanHands(bones: readonly IAutoMovieResolvedBone[], joints: readonly IHumanFingerJoint[]): IHumanHandCreases {
+  const hands: readonly IHumanFingerBox[] = boxHumanFingers(
+    joints.filter(({ place }: IHumanFingerJoint): boolean => place !== "knuckle"), REACH,
+  );
   const palms: readonly IPalm[] = (["left", "right"] as const).flatMap((side: "left" | "right"): IPalm[] => {
     const out: IAutoMovieVector3 | null = aimHumanPalm(bones, side);
     if (out === null) return [];
@@ -40,54 +43,52 @@ export function creaseHumanHands(bones: readonly IAutoMovieResolvedBone[]): IHum
     }];
   });
 
-  /** The nearest joint of a finger with the ways along and across it, millimetres, or null. */
-  function meet(point: IAutoMovieVector3): { joint: IHumanFingerJoint; line: number } | null {
+  /** The nearest joint of a finger within its reach. */
+  function meet(point: IAutoMovieVector3): IHumanFingerJoint | null {
     let found: IHumanFingerJoint | null = null;
     let least: number = REACH * REACH;
-    for (const joint of joints) {
-      const away: number = 1e6 * square(point, joint.at);
-      if (away < least) [found, least] = [joint, away];
+    for (const hand of hands) {
+      if (!hand.holds(point.x, point.y, point.z)) continue;
+      for (const joint of hand.joints) {
+        const away: number = 1e6 * square(point, joint.at);
+        if (away < least) [found, least] = [joint, away];
+      }
     }
-    if (found === null) return null;
-    const way: IAutoMovieVector3 = V.subtract(point, found.at);
-    const u: number = 1000 * V.dot(way, found.across);
-    // The second fold lies on the side of the middle phalanx.
-    const d: number = 1000 * V.dot(way, found.along) * (found.place === "end" ? -1 : 1);
-    return { joint: found, line: d + 0.01 * u * u - 0.035 * u };
+    return found;
   }
 
-  /** Least distance to the lines of a palm, millimetres, and the share of the way along that line. */
-  function cross(point: IAutoMovieVector3, normal: IAutoMovieVector3): { distance: number; along: number } | null {
-    let found: { distance: number; along: number } | null = null;
+  /** The nearest line of a palm: the square of its distance, millimetres, and the share of the way along it. */
+  const nearest: { square: number; along: number } = { square: 0, along: 0 };
+  function cross(point: IAutoMovieVector3, normal: IAutoMovieVector3): number {
+    nearest.square = Infinity;
     for (const { hand, out, along, across, lines } of palms) {
-      if (V.dot(normal, out) < PALMAR || square(point, hand) > SPAN * SPAN) continue;
-      const way: IAutoMovieVector3 = V.subtract(point, hand);
-      const [x, y]: readonly [number, number] = [1000 * V.dot(way, across), 1000 * V.dot(way, along)];
+      if (square(point, hand) > SPAN * SPAN || V.dot(normal, out) < PALMAR) continue;
+      const [x, y]: readonly [number, number] = [wayTo(hand, point, across), wayTo(hand, point, along)];
       for (const line of lines)
         for (let i: number = 1; i < line.length; ++i) {
           const [ax, ay]: readonly [number, number] = line[i - 1]!;
           const [bx, by]: readonly [number, number] = [line[i]![0] - ax, line[i]![1] - ay];
           const t: number = Math.max(0, Math.min(1, ((x - ax) * bx + (y - ay) * by) / (bx * bx + by * by)));
-          const distance: number = Math.hypot(x - ax - t * bx, y - ay - t * by);
-          if (found === null || distance < found.distance)
-            found = { distance, along: (i - 1 + t) / (line.length - 1) };
+          const [dx, dy]: readonly [number, number] = [x - ax - t * bx, y - ay - t * by];
+          const away: number = dx * dx + dy * dy;
+          if (away >= nearest.square) continue;
+          nearest.square = away;
+          nearest.along = (i - 1 + t) / (line.length - 1);
         }
     }
-    return found;
+    return nearest.square;
   }
 
   return {
     near(point: IAutoMovieVector3, normal: IAutoMovieVector3): boolean {
-      const met: ReturnType<typeof meet> = meet(point);
-      if (met !== null && Math.abs(met.line) < NEAR) return true;
-      const line: ReturnType<typeof cross> = cross(point, normal);
-      return line !== null && line.distance < NEAR;
+      const joint: IHumanFingerJoint | null = meet(point);
+      return joint !== null && Math.abs(lineOf(joint, point)) < NEAR || cross(point, normal) < NEAR * NEAR;
     },
     depth(point: IAutoMovieVector3, normal: IAutoMovieVector3): number {
-      const met: ReturnType<typeof meet> = meet(point);
+      const joint: IHumanFingerJoint | null = meet(point);
       let finger: number = 0;
-      if (met !== null) {
-        const { joint, line }: typeof met = met;
+      if (joint !== null) {
+        const line: number = lineOf(joint, point);
         const facing: number = V.dot(normal, joint.back);
         const strength: number = Math.max(
           joint.place === "root" ? 0 : BACK * U.smoothstepBetween(-0.24, 0.54, facing),
@@ -96,12 +97,24 @@ export function creaseHumanHands(bones: readonly IAutoMovieResolvedBone[]): IHum
         const second: number = joint.place === "root" ? 0 : 0.43 * bell((line + 2.65) / 0.46);
         finger = strength * bell(line / 5.2) * (bell(line / 0.59) + second);
       }
-      const palm: ReturnType<typeof cross> = cross(point, normal);
-      if (palm === null) return finger;
-      const end: number = U.smoothstepBetween(0, 0.12, palm.along) * (1 - U.smoothstepBetween(0.8, 1, palm.along));
-      return Math.max(finger, FRONT * end * bell(palm.distance / 0.59));
+      const away: number = cross(point, normal);
+      if (away === Infinity) return finger;
+      const end: number = U.smoothstepBetween(0, 0.12, nearest.along) * (1 - U.smoothstepBetween(0.8, 1, nearest.along));
+      return Math.max(finger, FRONT * end * AutoMovieGeometryMath.exp(-away / (0.59 * 0.59)));
     },
   };
+}
+
+/** Way of a place along the finger from the bowed fold over its joint, millimetres. */
+function lineOf({ place, at, along, across }: IHumanFingerJoint, point: IAutoMovieVector3): number {
+  const u: number = wayTo(at, point, across);
+  // The second fold lies on the side of the middle phalanx.
+  return wayTo(at, point, along) * (place === "end" ? -1 : 1) + 0.01 * u * u - 0.035 * u;
+}
+
+/** How far one place lies from another along a direction, millimetres. */
+function wayTo(from: IAutoMovieVector3, to: IAutoMovieVector3, { x, y, z }: IAutoMovieVector3): number {
+  return 1000 * ((to.x - from.x) * x + (to.y - from.y) * y + (to.z - from.z) * z);
 }
 
 /** One palm with the corners of its lines, millimetres across it from its middle and along it from the wrist. */
@@ -114,11 +127,12 @@ interface IPalm {
 }
 
 function square(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
-  return (a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2;
+  const [x, y, z]: readonly [number, number, number] = [a.x - b.x, a.y - b.y, a.z - b.z];
+  return x * x + y * y + z * z;
 }
 
 function bell(x: number): number {
-  return Math.exp(-x * x);
+  return AutoMovieGeometryMath.exp(-x * x);
 }
 
 /** Derived: strength of a fold on the back of a finger, the source's own setting. */

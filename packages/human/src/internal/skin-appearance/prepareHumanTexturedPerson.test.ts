@@ -20,6 +20,7 @@ import type { IHumanSkinSites } from "./IHumanSkinSites";
 import type { IHumanTexturedSkin } from "./IHumanTexturedSkin";
 import { creaseHumanHands } from "./creaseHumanHands";
 import { findHumanConjunctiva } from "./findHumanConjunctiva";
+import { locateHumanFingerJoints } from "./locateHumanFingerJoints";
 import { paintHumanIris } from "./paintHumanIris";
 import { prepareHumanLipTexels } from "./prepareHumanLipTexels";
 import { prepareHumanSkinRegions } from "./prepareHumanSkinRegions";
@@ -130,7 +131,7 @@ describe.each([
       vermilion!, positions, corners, skin.coordinates,
     ).triangles;
     // The hands carry finger-joint and palm creases baked alongside facial relief.
-    const creases: ReturnType<typeof creaseHumanHands> = creaseHumanHands(skin.restBones);
+    const creases: ReturnType<typeof creaseHumanHands> = creaseHumanHands(skin.restBones, locateHumanFingerJoints(skin.restBones));
     const folding: Uint8Array = new Uint8Array(positions.length / 3);
     for (let v: number = 0; v < folding.length; ++v) {
       const o: number = 3 * v;

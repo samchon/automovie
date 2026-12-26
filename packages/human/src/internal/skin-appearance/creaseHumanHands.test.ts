@@ -1,9 +1,11 @@
-import type { IAutoMovieResolvedBone } from "@automovie/interface";
+import type { IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
 import { assert, describe, test } from "vitest";
 
+import type { IHumanFingerJoint } from "./IHumanFingerJoint";
 import type { IHumanHandCreases } from "./IHumanHandCreases";
 import { blanchHumanKnuckles } from "./blanchHumanKnuckles";
 import { creaseHumanHands } from "./creaseHumanHands";
+import { locateHumanFingerJoints } from "./locateHumanFingerJoints";
 
 describe("creaseHumanHands", (): void => {
   /** A flat right hand with its fingers along +Z, the index finger toward -X, millimetres. */
@@ -12,7 +14,8 @@ describe("creaseHumanHands", (): void => {
     rightLittleProximal: [30, 80], rightLittleIntermediate: [30, 110], rightLittleDistal: [30, 130],
   }).map(([bone, [x, z]]: [string, number[]]): IAutoMovieResolvedBone =>
     ({ bone, worldPosition: { x: x! / 1000, y: 0, z: z! / 1000 } }) as IAutoMovieResolvedBone);
-  const creases: IHumanHandCreases = creaseHumanHands(bones);
+  const joints: readonly IHumanFingerJoint[] = locateHumanFingerJoints(bones);
+  const creases: IHumanHandCreases = creaseHumanHands(bones, joints);
   // (index - hand) x (little - index) of this hand points up, so the palm does.
   const read = (x: number, z: number, up: number): number =>
     creases.depth({ x: x / 1000, y: 0.008 * up, z: z / 1000 }, { x: 0, y: up, z: 0 });
@@ -33,14 +36,35 @@ describe("creaseHumanHands", (): void => {
 
   test("pales the crest of the index knuckle more than that of the little one", (): void => {
     const pale: Float32Array = blanchHumanKnuckles(
-      bones, [-0.03, -0.01, 0.081, 0.03, -0.01, 0.081, 0, -0.01, 0.081], [0, -1, 0, 0, -1, 0, 0, -1, 0],
+      joints, [-0.03, -0.01, 0.081, 0.03, -0.01, 0.081, 0, -0.01, 0.081], [0, -1, 0, 0, -1, 0, 0, -1, 0],
     );
     assert.closeTo(pale[0]!, 0.28 / 0.42, 1e-6);
     assert.closeTo(pale[1]!, 0.23 * 0.28 / 0.42, 1e-6);
     assert.isBelow(pale[2]!, 1e-6);
   });
 
+  test("asks the joints of the fingers for the skin of the hand alone", (): void => {
+    let asked: number = 0;
+    const counted: readonly IHumanFingerJoint[] = joints.map((joint) => ({ ...joint, get at() { return ++asked, joint.at; } }));
+    const own: IHumanHandCreases = creaseHumanHands(bones, counted);
+    const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+    asked = 0;
+    // A knee lies beside the hand, half a metre away.
+    assert.isFalse(own.near({ x: 0.5, y: 0, z: 0.12 }, up));
+    assert.equal(own.depth({ x: 0.5, y: 0, z: 0.12 }, up), 0);
+    assert.equal(asked, 0);
+    assert.isTrue(own.near({ x: -0.03, y: 0.008, z: 0.12 }, up));
+    assert.isAbove(asked, 0);
+
+    // The knuckles and their skin are asked the same way: one over a knuckle, one on the palm, one on the knee.
+    const pale: Float32Array = blanchHumanKnuckles(
+      counted, [-0.03, -0.01, 0.081, -0.02, 0.01, 0.07, 0.5, 0, 0.12], [0, -1, 0, 0, 1, 0, 0, 1, 0],
+    );
+    assert.closeTo(pale[0]!, 0.28 / 0.42, 1e-6);
+    assert.deepEqual([...pale.slice(1)], [0, 0]);
+  });
+
   test("leaves a figure without hands bare", (): void => {
-    assert.equal(creaseHumanHands([]).depth({ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }), 0);
+    assert.equal(creaseHumanHands([], []).depth({ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }), 0);
   });
 });

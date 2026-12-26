@@ -82,6 +82,7 @@ import { fadeHumanSclera } from "./fadeHumanSclera";
 import { findHumanConjunctiva } from "./findHumanConjunctiva";
 import { furrowHumanLips } from "./furrowHumanLips";
 import { liftHumanSkinTone } from "./liftHumanSkinTone";
+import { locateHumanFingerJoints } from "./locateHumanFingerJoints";
 import { measureHumanConjunctiva } from "./measureHumanConjunctiva";
 import { prepareHumanLipTexels } from "./prepareHumanLipTexels";
 import { prepareHumanNailTexels } from "./prepareHumanNailTexels";
@@ -693,7 +694,7 @@ function drawSkin(
       active[(i /
       3) |
       0] = 1;
-  const creases: IHumanHandCreases = creaseHumanHands(prepared.restBones);
+  const creases: IHumanHandCreases = creaseHumanHands(prepared.restBones, locateHumanFingerJoints(prepared.restBones));
   const vertexCount: number = positions.length / 3;
   const folding: Uint8Array = new Uint8Array(vertexCount);
   const creasePoint: { x: number; y: number; z: number } = { x: 0, y: 0, z: 0 };
