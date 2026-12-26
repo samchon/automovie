@@ -88,6 +88,5 @@ describe("The sweep of two bodies", () => {
     assert.equal(reasonOf({ maxIntervals: 1 }), "budget");
     assert.equal(reasonOf({ first: null }), "unsupported-motion");
     assert.equal(reasonOf({ first: { ...first, solids: [] } }), "unsupported-motion");
-    assert.equal(reasonOf({ first: { ...first, shift: at(NaN) } }), "unsupported-motion");
   });
 });

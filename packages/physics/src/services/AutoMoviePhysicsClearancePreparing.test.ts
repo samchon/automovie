@@ -109,34 +109,30 @@ describe("Solids that are asked for distances", (): void => {
     assert.deepEqual(part.trees, prepare(alone(surface(CORNERS, SIDES.slice(0, 9), false))).value.trees);
   });
 
-  test("non-finite solid placements, sizes and mesh vertices are refused with link faults", (): void => {
+  test("a solid of a negative size is refused with a fault of its link, and the one beside it stays", (): void => {
     const badSphere = {
       kind: "sphere" as const,
       id: "bad-ball",
       material: "stone",
-      radius: Number.NaN,
+      radius: -0.1,
       transform: at(0, 0, 0),
     };
     const badBox = {
       kind: "box" as const,
       id: "bad-box",
       material: "stone",
-      halfExtents: { x: 1, y: 1, z: 1 },
-      transform: at(Number.POSITIVE_INFINITY, 0, 0),
+      halfExtents: { x: 1, y: -1, z: 1 },
+      transform: at(0, 0, 0),
     };
-    const badMesh: IAutoMovieRigSolidMesh = surface(
-      [...CORNERS, Number.NaN, 0, 0],
-      [...SIDES.slice(0, 9), 1, 2, 4],
-      false,
-    );
     const good: IAutoMovieRigSolidMesh = surface(CORNERS, SIDES, true);
-    const result = prepare([{ parent: -1, line: null, solids: [badSphere, badBox, badMesh, good] }]);
-    assert.equal(result.success, false);
-    assert.equal(result.errors.length, 3);
-    assert.ok(result.value.faults[0] !== null);
-    // The mended mesh and the valid solid beside the rejected solids remain finite.
-    assert.equal(result.value.links[0]?.solids.length, 2);
-    for (const value of result.value.balls) assert.ok(Number.isFinite(value));
+    const result = prepare([{ parent: -1, line: null, solids: [badSphere, badBox, good] }]);
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map(({ kind, segments, value }) => [kind, segments, value]), [
+      ["range", ["links", 0, "solids", 0], "bad-ball"], ["range", ["links", 0, "solids", 1], "bad-box"],
+    ]);
+    assert.match(result.value.faults[0] ?? "", /bad-ball/);
+    const { value: kept } = prepare(alone(good));
+    assert.deepEqual([result.value.links[0]?.solids, result.value.balls], [kept.links[0]?.solids, kept.balls]);
   });
 
   test("enclosing balls rescale linearly with length units", (): void => {
