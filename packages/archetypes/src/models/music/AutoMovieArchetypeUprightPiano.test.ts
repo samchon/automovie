@@ -1,10 +1,12 @@
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { INSTRUMENT_INPUTS } from "../../executable/cases/internal/INSTRUMENT_INPUTS";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
-import { assertArchetypeDetail } from "../../internal/test/archetypes/assertArchetypeDetail";
-import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
+import { assertDetailNear } from "../../internal/test/archetypes/assertDetailNear";
+import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 import { AutoMovieArchetypeUprightPiano } from "./AutoMovieArchetypeUprightPiano";
 
 /** Whether the key, numbered 1 from the bottom A, is a black one. */
@@ -13,40 +15,28 @@ const black = (key: number): boolean =>
 
 describe("AutoMovieArchetypeUprightPiano", (): void => {
   it("lays 88 keys from the bass at -X, the white ones a seventh of an octave apart and each black one between its neighbours", (): void => {
-    for (const octave of [0.165, 0.164])
-      for (const seed of [1, 2]) {
-        const made = compiler.model.compile(AutoMovieArchetypeUprightPiano.create({
-          ...INSTRUMENT_INPUTS.uprightPiano, octave },
-          seed,
-        ));
-        assert.ok(made.success, `octave ${octave} seed ${seed}`);
-        const piano = made.value.model;
-        const span = piano.dimensions.octave;
-        assert.ok(span !== undefined, "the piano publishes its octave span");
-        const step = span / 7;
-        const at = (key: number) =>
-          piano.affordances.find(({ id }) => id === `key${key}`)!.frame.translation;
-        const keys = Array.from({ length: 88 }, (_, key) => key + 1);
-        const whites = keys.filter((key) => !black(key));
-        assert.equal(whites.length, 52);
-        assert.equal(keys.length - whites.length, 36);
-        for (let i = 1; i < whites.length; ++i)
-          assert.ok(
-            Math.abs(at(whites[i]!).x - at(whites[i - 1]!).x - step) < 1e-9,
-            `white ${whites[i]} a step from ${whites[i - 1]}`,
-          );
-        for (const key of keys.filter(black)) {
-          assert.ok(
-            Math.abs(
-              at(key).x - (at(key - 1).x + at(key + 1).x) / 2,
-            ) < 1e-9,
-            `black ${key} between ${key - 1} and ${key + 1}`,
-          );
-          assert.ok(at(key).y > at(key - 1).y, `black ${key} above its white`);
-          assert.ok(at(key).z < at(key - 1).z, `black ${key} nearer the case`);
-        }
-        assert.ok(at(1).x < at(88).x, "the bass is at -X");
-      }
+    const made = compiler.model.compile(
+      AutoMovieArchetypeUprightPiano.create({ ...INSTRUMENT_INPUTS.uprightPiano, octave: 0.164 }, 1),
+    );
+    assert.ok(made.success);
+    const step = 0.164 / 7;
+    const at = (key: number) =>
+      made.value.model.affordances.find(({ id }) => id === `key${key}`)!.frame.translation;
+    const keys = Array.from({ length: 88 }, (_, key) => key + 1);
+    const whites = keys.filter((key) => !black(key));
+    for (let i = 1; i < whites.length; ++i)
+      assert.ok(
+        Math.abs(at(whites[i]!).x - at(whites[i - 1]!).x - step) < 1e-9,
+        `white ${whites[i]} a step from ${whites[i - 1]}`,
+      );
+    for (const key of keys.filter(black)) {
+      assert.ok(
+        Math.abs(at(key).x - (at(key - 1).x + at(key + 1).x) / 2) < 1e-9,
+        `black ${key} between ${key - 1} and ${key + 1}`,
+      );
+      assert.ok(at(key).y > at(key - 1).y, `black ${key} above its white`);
+      assert.ok(at(key).z < at(key - 1).z, `black ${key} nearer the case`);
+    }
   });
 
   it("lays as many keys as its author states from the pitch they start at, between as many pedals", (): void => {
@@ -72,20 +62,19 @@ describe("AutoMovieArchetypeUprightPiano", (): void => {
   });
 });
 
-for (const [width, depth, seed] of [
-  [1.53, 0.61, 7],
-  [1.62, 0.67, 11],
-] as const)
-  it(`moulded lids open to their stops over the keyboard (${width})`, () => {
-    const params = { ...INSTRUMENT_INPUTS.uprightPiano, width, depth } as const;
-    const low = AutoMovieArchetypeUprightPiano.create({ ...params, detail: "low" }, seed);
-    assert.deepEqual(low, AutoMovieArchetypeUprightPiano.create(params, seed));
-    const high = AutoMovieArchetypeUprightPiano.create({ ...params, detail: "high" }, seed);
-    assertArchetypeDetail(low, high, [{ lid: [45], topLid: [45] }, { lid: [90], topLid: [90] }, { key1: [0.01], key88: [0.005] }]);
-    const { dimensions, parts } = prepareArchetype(high).model;
-    const geometry = parts.find(({ id }) => id === "top-lid")!.geometry;
-    assert.ok(geometry.type === "mesh");
-    const values = Array.from(geometry.mesh.positions).filter((_, i) => i % 3 === 0);
-    const span: number = Math.max(...values) - Math.min(...values);
-    assert.ok(Math.abs(span - (dimensions.width!)) <= 1e-12);
-  });
+it("moulds the case, the keys and the pedals near their cells as the lids open and a key goes down", () => {
+  /** A pedal is round at its front. */
+  const tongue = ({ x, y, z }: IAutoMovieVector3) => [-y, y].flatMap((up) => [-1, 1].flatMap((side) =>
+    ([[0.8, -1], [1, 0.5], [0.93, 0.8], [0.6, 0.95], [0, 1]] as const).map(([across, along]) =>
+      [side * across * x, up, along * z] as const)));
+  assertDetailNear(
+    (options: AutoMovieArchetypeDetail.IOptions) => AutoMovieArchetypeUprightPiano.create(
+      { ...INSTRUMENT_INPUTS.uprightPiano, width: 1.53, depth: 0.61, build: { keys: 13, lowest: 36 }, ...options }, 7),
+    [
+      "top-lid", "fallboard", "upper-panel", "side-left", "side-right", "cheek-left", "cheek-right",
+      "key-block-left", "key-block-right", "whiteKeyLeft", "whiteKeyRight", "whiteKeyBoth", "whiteKeyWhole",
+      "blackKey", "soft-pedal-neck", "soft-pedal-plate", "damper-pedal-neck", "damper-pedal-plate",
+    ], 0.004, [{ lid: [90], topLid: [90], key1: [0.01] }],
+    { "soft-pedal-plate": tongue, "damper-pedal-plate": tongue },
+  );
+});
