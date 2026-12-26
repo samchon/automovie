@@ -91,14 +91,65 @@ export function chooseSpans(
     const targets: number[] = Array.from(statements)
       .flatMap((number: number): readonly number[] => targetSeconds(props, staging.statements[number]!, number))
       .filter((second: number): boolean => second >= violated.start && second <= violated.end);
-    // Include target moments of goals, keys, and point paths acting on bodies in this span
-    // (or read by its open statements) whose roots/coordinates are decided outside `open.unknowns`,
-    // so span refinement aligns with turnaround knots instead of oscillating across HALVINGS.
+    // Include target moments of goals, keys, and point paths acting on coordinates or attachment
+    // chains read by this span (including transitive holders, rig couplings, and mass/carried
+    // dependencies of its open statements), without admitting unrelated limbs of the same body.
     if (statements.length > 0) {
-      const relatedBodies: Set<number> = new Set(unknowns.map(({ body }) => body));
-      for (const number of statements)
-        for (const { body } of props.reads.statements[number]!.unknowns)
-          relatedBodies.add(body);
+      const affectedUnknowns: Set<number> = new Set(open.unknowns);
+      const affectedQueue: number[] = [...affectedUnknowns];
+      const visitedTies: Set<number> = new Set();
+      const visitedHeld: Set<number> = new Set();
+      const addUnknown = (u: number): void => {
+        if (affectedUnknowns.has(u)) return;
+        affectedUnknowns.add(u);
+        affectedQueue.push(u);
+      };
+      const addBodyAll = (body: number): void => {
+        const from: number = roots[body]!;
+        const to: number = roots[body + 1]!;
+        for (let u: number = from; u < to; ++u) addUnknown(u);
+      };
+      for (const finding of wrong)
+        if (finding.statement < 0)
+          for (const one of finding.reads)
+            for (const u of unknownNumbers(roots, one)) addUnknown(u);
+      for (const number of statements) {
+        const read = props.reads.statements[number]!;
+        for (const one of read.unknowns)
+          for (const u of unknownNumbers(roots, one)) addUnknown(u);
+        for (const body of read.masses) addBodyAll(body);
+        for (const body of read.carried) addUnknown(roots[body]!);
+      }
+      for (let cursor: number = 0; cursor < affectedQueue.length; ++cursor) {
+        const u: number = affectedQueue[cursor]!;
+        const tieIds: readonly number[] | undefined = graph.tiesByUnknown.get(u);
+        if (tieIds !== undefined) {
+          for (let i: number = 0; i < tieIds.length; ++i) {
+            const tieId: number = tieIds[i]!;
+            if (visitedTies.has(tieId)) continue;
+            visitedTies.add(tieId);
+            for (const member of graph.ties[tieId]!) addUnknown(member);
+          }
+        }
+        if (!visitedHeld.has(u)) {
+          visitedHeld.add(u);
+          const holders = heldByAll.get(u);
+          if (holders !== undefined) {
+            for (let i: number = 0; i < holders.length; ++i) {
+              const { relation, interval: holdSpan } = holders[i]!;
+              if (!meetsTime(holdSpan, violated)) continue;
+              for (const one of props.reads.statements[relation]!.unknowns)
+                for (const member of unknownNumbers(roots, one))
+                  addUnknown(member);
+            }
+          }
+        }
+      }
+      const placedDuringViolated: ReadonlySet<number> = new Set(
+        placed
+          .filter((one: IPlacedUnknown): boolean => meetsTime(one.interval, violated))
+          .map((one: IPlacedUnknown): number => one.unknown),
+      );
       for (let number: number = 0; number < staging.statements.length; ++number) {
         if (open.statements.has(number)) continue;
         const one = staging.statements[number]!;
@@ -109,12 +160,26 @@ export function chooseSpans(
           !(statement.type === "path" && statement.course.type === "points")
         )
           continue;
-        if (
-          !props.reads.statements[number]!.may.some(({ body }) =>
-            relatedBodies.has(body),
-          )
-        )
-          continue;
+        const explicitRoots: boolean =
+          statement.type === "goal" && statement.roots !== undefined;
+        const affects: boolean = props.reads.statements[number]!.may.some(
+          ({ body, root, coordinates }): boolean => {
+            const rootId: number = roots[body]!;
+            for (let i: number = 0; i < coordinates.length; ++i)
+              if (affectedUnknowns.has(rootId + 1 + coordinates[i]!))
+                return true;
+            if (!root || !affectedUnknowns.has(rootId)) return false;
+            // A non-root frame statement on a body whose root is decided elsewhere moves its
+            // listed joint chain rather than the root; a root-only statement (coordinates empty),
+            // explicit root goal, or undecided root genuinely drives the root itself.
+            return (
+              coordinates.length === 0 ||
+              explicitRoots ||
+              !placedDuringViolated.has(rootId)
+            );
+          },
+        );
+        if (!affects) continue;
         for (const second of targetSeconds(props, one, number))
           if (second >= violated.start && second <= violated.end)
             targets.push(second);
