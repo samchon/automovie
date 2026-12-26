@@ -92,4 +92,26 @@ describe("Rolling that is laid over a movement", (): void => {
     assert.deepEqual([rest.length, place.statement, place.slip], [0, 4, [0, 0]]);
     for (const second of [0, 3]) assert.deepEqual(rolledAt(timed, laid.value.pieces, second, "left"), []);
   });
+
+  test("surfaces are asked for only while something rolls on them", (): void => {
+    const timed: ITimed = time(true);
+    let asked: number = 0;
+    const passes: ITimed["passes"] = { ...timed.passes, prepareSurfaces: (stage) => { ++asked; return timed.passes.prepareSurfaces(stage); } };
+    for (const second of [0, 3]) rolledAt({ ...timed, passes }, PIECES, second, "left");
+    assert.equal(asked, 0);
+    assert.equal(rolledAt({ ...timed, passes }, PIECES, 1, "left").length, 1);
+    assert.equal(asked, 1);
+  });
+
+  test("a round side slides over a plane that is open both ways", (): void => {
+    const timed: ITimed = time(true);
+    const staging: ITimed["staging"] = {
+      ...timed.staging,
+      statements: timed.staging.statements.map((one) => {
+        const { statement } = one;
+        return statement.type === "relation" ? { ...one, statement: { ...statement, hold: { ...statement.hold, x: OPEN, z: OPEN } } } : one;
+      }),
+    };
+    assert.deepEqual(rolledAt({ ...timed, staging }, PIECES, 1, "left"), []);
+  });
 });

@@ -18,38 +18,36 @@ import { statementInterval } from "../schedule-setting/statementInterval";
  * moment is kept from here on too. Whoever judges the movement reads the whole slip from the
  * movement itself.
  *
+ * Only what the declaration lets roll at that second is read from the movement.
+ *
  * @param pieces The movement since the touches began, with its rolling.
  */
 export function rolledAt(
-  { passes, staging: resolved, schedule: { seconds } }: Pick<ITimed, "passes" | "staging" | "schedule">,
+  { passes, staging, schedule: { seconds } }: Pick<ITimed, "passes" | "staging" | "schedule">,
   pieces: readonly IAutoMovieResolvedPieces[],
   second: number,
   side: AutoMovieCompilerSide,
 ): readonly AutoMovieKinematicsStatementMeasuring.IRolled[] {
-  const staging: ITimed["staging"] = passes.prepareSurfaces(resolved);
   return staging.statements.flatMap(
     (
       { statement, moments },
       number,
     ): readonly AutoMovieKinematicsStatementMeasuring.IRolled[] => {
+      // Over a plane that is open both ways a round side slides as it likes.
+      if (
+        statement.type !== "relation" || statement.meet !== "surfaces" ||
+        (statement.hold?.x?.type === "open" && statement.hold.z?.type === "open")
+      )
+        return [];
       const { start, end }: IAutoMovieMotionInterval = statementInterval(
         staging,
         seconds,
         number,
       );
-      if (
-        statement.type !== "relation" || statement.meet !== "surfaces" || !(start < second && second <= end)
-      )
-        return [];
-      const { value: rolling } = AutoMovieKinematicsSurfaceRolling.read({
-        staging,
-        statement: number,
-        stated: [],
-      });
-      if (rolling === null) return [];
+      if (!(start < second && second <= end)) return [];
       const there: IAutoMovieRigidTransform | null =
         AutoMovieKinematicsSurfaceRolling.place({
-          staging,
+          staging: passes.prepareSurfaces(staging),
           pieces,
           statement: number,
           second,
