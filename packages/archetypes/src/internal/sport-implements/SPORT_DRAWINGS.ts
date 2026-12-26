@@ -179,7 +179,15 @@ const SKATEBOARD = [
 ] satisfies Drawings<AutoMovieArchetypeSkateboard.Dimension>;
 
 /** Forms of the parts that are more than one straight cell, stated by the measures of their families. */
-export const SPORT_DRAWINGS = {
+export const SPORT_DRAWINGS: Readonly<{
+  baseballBat: Drawings<ClubDimension>;
+  discus: Drawings<AutoMovieArchetypeDiscus.Dimension>;
+  golfTee: Drawings<AutoMovieArchetypeGolfTee.Dimension>;
+  kendoDo: Drawings<AutoMovieArchetypeKendoDo.Dimension>;
+  poloMallet: Drawings<AutoMovieArchetypePoloMallet.Dimension>;
+  skateboard: Drawings<AutoMovieArchetypeSkateboard.Dimension>;
+  vaultingTable: Drawings<AutoMovieArchetypeVaultingTable.Dimension>;
+}> = {
   baseballBat: BASEBALL_BAT,
   discus: DISCUS,
   golfTee: GOLF_TEE,
@@ -187,4 +195,4 @@ export const SPORT_DRAWINGS = {
   poloMallet: POLO_MALLET,
   skateboard: SKATEBOARD,
   vaultingTable: VAULTING_TABLE,
-} as const;
+};
