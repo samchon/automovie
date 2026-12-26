@@ -74,8 +74,8 @@ export function closeHumanHead(skin: ISkin, back: IHumanHeadBack, ends: IEnds): 
     const lean: number = wide > beside ? beside - wide : Math.min(half * (1 - narrow * narrow) / (narrow * drop) * deep, 2 * (beside - wide));
     return beside - lean * way + (lean + wide - beside) * way * way;
   };
-  const neckAt = (height: number, direction: number, { foot, high }: IHeights): AutoMovieVector3Tuple =>
-    nape(hollow.place * (height - foot) / (high - foot), direction);
+  const placeAt = (height: number, { foot, high }: IHeights): number => hollow.place * (height - foot) / (high - foot);
+  const neckAt = (height: number, direction: number, own: IHeights): AutoMovieVector3Tuple => nape(placeAt(height, own), direction);
   const beneath: IHeights = heightsAt(0);
   /** Heights between which the side passes from the neck to the breadth of the jaw. */
   const leave: number = skin(LEAVE * jaw.place, 0)[1];
@@ -100,7 +100,9 @@ export function closeHumanHead(skin: ISkin, back: IHumanHeadBack, ends: IEnds): 
       const kept: number = throat * U.smoothstepBetween(CHIN, 1, share);
       return kept > 0 ? V.add(scaled, V.scale(V.sub(nape(own.top, direction), skin(endOf(direction), direction)), kept)) : scaled;
     }
-    const neck: AutoMovieVector3Tuple = nape(own.top * (y - own.low) / (own.end - own.low), direction);
+    // Beside the throat a point lies on the neck at its own height, as it does behind the side. A mean of two places of the neck would stand out of its hollow.
+    const level: number = placeAt(y, own);
+    const neck: AutoMovieVector3Tuple = nape(level + throat * (own.top * (y - own.low) / (own.end - own.low) - level), direction);
     const off: number = (1 - throat) * U.smoothstepBetween(LEAVE, 1, share);
     return V.combine([[1 - off, neck], [off, scaled]]);
   };
