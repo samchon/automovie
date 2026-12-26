@@ -17,6 +17,8 @@ import { shiftHumanMeasure } from "./shiftHumanMeasure";
  * averages. A measure far from its mean is taken as it is, and the flesh that depends on it
  * is carried along the same straight lines. The bones learn of flesh only as far as the
  * survey reaches, and below its smallest people the mean of the face follows a survey of growth.
+ * The tape over the kneecap lies 22 mm from that of the knee, and beyond the survey it gains as
+ * much as the knee. On its own line it gained a quarter more and stood over a heavy knee as a step.
  *
  * The traits are one symmetric system of twelve equations, about 20,000 products in all
  * for one person. A person whose flesh lies beyond the survey has it solved for two right sides.
@@ -57,14 +59,18 @@ export function estimateHumanMeasures(
   const flesh: readonly number[] = solve(right);
   // Within the survey nothing is held, and one solution serves both.
   const bones: readonly number[] = held.every((value, i) => value === right[i]) ? flesh : solve(held);
+  const { spread: run, loadings: links }: IMeasure = measures.find(([name]) => name === "kneeCircumference")![1];
+  const kneeBeyond: number = run * (dot(links, flesh) - dot(links, bones));
   return Object.fromEntries(
     measures.map(([name, { mean, spread, loadings, own }]): [HumanMeasureName, IHumanMeasureEstimate] => {
       const value: number | undefined = given[name];
+      const overKnee: boolean = name === "lowerThighCircumference";
       return [
         name,
         value === undefined
           ? {
-              value: mean + shiftHumanMeasure(name, sex, given.stature) + spread * dot(loadings, HUMAN_BONE_MEASURES.has(name) ? bones : flesh),
+              value: mean + shiftHumanMeasure(name, sex, given.stature) + spread * dot(loadings, overKnee || HUMAN_BONE_MEASURES.has(name) ? bones : flesh)
+                + (overKnee ? kneeBeyond : 0),
               // Few readers ask how far a person may lie from it, and each answer is a solution of its own.
               get deviation(): number {
                 return spread * Math.sqrt(own + dot(loadings, solve(loadings)));

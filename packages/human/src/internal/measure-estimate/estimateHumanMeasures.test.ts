@@ -58,6 +58,16 @@ for (const sex of ["female", "male"] as const) {
     }
   });
 
+  test(`the tape over the kneecap of a ${sex} person grows beyond the survey as measured on the obese`, (): void => {
+    const { stature: [stature], mass: [mass, spread] } = HUMAN_MEASURE_TABLE[sex];
+    const [edge, beyond] = [3.5, 8].map((spreads) => estimateHumanMeasures({ stature: stature!, mass: mass! + spreads * spread! }, sex));
+    const gain = (name: HumanMeasureName): number => beyond![name].value - edge![name].value;
+    // Source: from no obesity to its third class legs gain 150 mm of girth 40 mm over the kneecap and 90 mm as far under it (PMC6254871).
+    // Between the two that is 1.09 at its upper border for each mm at its middle.
+    const slope: number = gain("lowerThighCircumference") / gain("kneeCircumference");
+    assert.ok(Math.abs(slope - 1.09) < 0.1, slope.toFixed(3));
+  });
+
   test(`the neck base of a ${sex} person leans within the survey under any flesh`, (): void => {
     const table: typeof HUMAN_MEASURE_TABLE[typeof sex] = HUMAN_MEASURE_TABLE[sex];
     // The ring falls from cervicale to the side neck points. How far it falls varies as the difference of two normal heights.
