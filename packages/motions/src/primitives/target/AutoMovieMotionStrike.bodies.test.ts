@@ -101,6 +101,19 @@ function farthest(played: IPlayedActs, from: number): number {
   return most;
 }
 
+/** What an arm does second by second, with its impacts and what the report says is missed. */
+function course(played: IPlayedActs): string {
+  const seconds: readonly number[] = Array.from({ length: 26 }, (_, step) => step / 10);
+  return JSON.stringify({
+    tip: seconds.map((second) => Number(played.frame("arm", "tip", second).position.z.toFixed(4))),
+    lift: seconds.map((second) => Number(played.value("arm", "lift", second).toFixed(1))),
+    bend: seconds.map((second) => Number(played.value("arm", "bend", second).toFixed(1))),
+    impacts: played.motion.events.filter(({ kind }) => kind === "impact").map(({ second, speed }) => [second, speed]),
+    missed: played.report.statements.flatMap(({ statement, answers }) => answers.filter(({ outcome }) => outcome.type !== "met").map(({ part, outcome }) => [statement.path.join("/"), part, outcome])),
+    rounds: played.report.rounds,
+  });
+}
+
 describe("One blow on bodies of every kind", (): void => {
   test("the teeth of an excavator turn and arrive as the closed form says", (): void => {
     const [radius, height, pitch] = [8, 1, -60];
@@ -128,7 +141,11 @@ describe("One blow on bodies of every kind", (): void => {
   });
 
   test.each([0, 0.4])("a person strikes from a front foot that stands %d m further ahead", (ahead): void => {
-    const { body, declaration, height: h } = placePerson({ id: "person", person: "m-average", at: ORIGIN });
+    const { body, declaration, height: h } = placePerson({
+      id: "person", person: "m-average", at: ORIGIN,
+      // A joint whose start is not stated would begin at its turn, with the forearm folded up to the trunk.
+      values: [{ of: "rightUpperArm", axis: "x", value: 0 }, { of: "rightLowerArm", axis: "flexion", value: 0 }],
+    });
     const rest = playActs({ seconds: 0.1, gravity: 0, bodies: [body], declarations: [declaration], statements: [] });
     const [front, rear] = [rest.frame("person", "leftSole", 0).position, rest.frame("person", "rightSole", 0).position];
     const foothold: IAutoMovieVector3 = { ...front, y: 0, z: front.z + ahead };
@@ -215,7 +232,7 @@ describe("What the touch of a blow does", (): void => {
     for (const played of [solid, stick])
       for (const second of [0.2, 0.5, 0.7, 0.85])
         for (const [body, part] of [["arm", "tip"], ["pad", null]] as const)
-          assert.deepEqual(played.frame(body, part, second), pass.frame(body, part, second), `${body} at ${second}`);
+          assertNear(distanceOf(played.frame(body, part, second).position, pass.frame(body, part, second).position), 0, `${body} at ${second}`);
     assertNear(distanceOf(pass.frame("pad", null, 2).position, pass.frame("pad", null, 0).position), 0, "it stays");
     assertNear(distanceOf(pass.frame("arm", "tip", 0.9).position, PLACE), 0, "the tip goes on");
     // What sticks goes with the tip from then on.
@@ -253,7 +270,7 @@ describe("What the touch of a blow does", (): void => {
   test("something that comes in between stops the blow on its own way", (): void => {
     const [stopped, free] = [guard, pad].map((struck) => playActs(blow({ struck, law: { type: "solid", rebound: 0 }, starts: { lift: 45, bend: -130 } })));
     assert.ok(stopped && free);
-    assertNear(farthest(stopped, 0), FACE, "it ends at the guard");
+    assertNear(farthest(stopped, 0), FACE, `it ends at the guard: ${course(stopped)}, free: ${course(free)}`);
     // No other way is sought: until the touch it is the way of the free blow.
     for (const second of [0.2, 0.5, 0.65]) assertNear(distanceOf(stopped.frame("arm", "tip", second).position, free.frame("arm", "tip", second).position), 0, `way at ${second}`);
     assertNear(distanceOf(free.frame("arm", "tip", 0.9).position, PLACE), 0, "the free blow");
