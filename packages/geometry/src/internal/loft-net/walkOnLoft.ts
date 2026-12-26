@@ -45,7 +45,10 @@ export function walkOnLoft(chart: ILoftChart, start: number, x: number, y: numbe
     const column: number = from - row * across;
     for (let r: number = row - 1; r <= row + 1; ++r) {
       if (!solid.period && (r < 0 || r >= rows)) continue;
-      for (let c: number = column - 1; c <= column + 1; ++c) {
+      // All cells round a tip lie beside each other, so the way over it is open.
+      const isRound: boolean = !solid.period && r === row && (r === 0 || r === rows - 1);
+      const [first, last]: [number, number] = isRound ? [0, across - 1] : [column - 1, column + 1];
+      for (let c: number = first; c <= last; ++c) {
         const at: number = ((r + rows) % rows) * across + (c + across) % across;
         if (at !== from && look(at)) cell = at;
       }

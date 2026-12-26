@@ -1,0 +1,62 @@
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import type { ILoftPlace } from "./ILoftPlace";
+import type { ILoftStand } from "./ILoftStand";
+import { walkOnStand } from "./walkOnStand";
+
+type Vector = readonly [number, number, number];
+
+/** Share of the finest cell to which the skins meet. ESTIMATE: a hundredth is the least that a landed vertex shows. */
+const MET: number = 0.01;
+
+/** Most steps. From within a cell or two each squares what is left, and a bent skin takes a few more. */
+const STEPS: number = 16;
+
+/** Least volume that three normals span. ESTIMATE: under a degree and a half two skins run along each other and meet in no line. */
+const SPANNED: number = 0.025;
+
+/**
+ * Find the place at which the skins of two or three parts meet, from one near it.
+ *
+ * Each step goes to where the tangent planes of the skins meet. Two skins meet along a
+ * line, and the step then has no share along it. The closest place on every part is
+ * walked to from the last one.
+ *
+ * @param cells A cell of every part near the place.
+ * @returns The place with the closest place of every part, or null where the skins run along
+ *   each other or do not meet nearby.
+ */
+export function meetLoftStands({ stands, cells, from }: {
+  /** Two or three parts. */
+  readonly stands: readonly ILoftStand[];
+  readonly cells: readonly number[];
+  readonly from: Vector;
+}): { readonly at: Vector; readonly places: readonly ILoftPlace[] } | null {
+  const near: number = MET * Math.min(...stands.map(({ part }) => part.solid.detail));
+  let at: Vector = from;
+  let last: readonly number[] = cells;
+  for (let step: number = 0; step < STEPS; ++step) {
+    const places: ILoftPlace[] = stands.map((stand, i) => walkOnStand(stand, last[i]!, at[0], at[1], at[2]));
+    last = places.map(({ cell }) => cell);
+    const [one, two, three] = places as [ILoftPlace, ILoftPlace, ILoftPlace | undefined];
+    if (places.every(({ distance }) => Math.abs(distance) <= near)) return { at, places };
+    const along: Vector = cross(one.normal, two.normal);
+    const across: Vector = three?.normal ?? unit(along);
+    const off: number = three?.distance ?? 0;
+    const volume: number = inner(along, across);
+    if (Math.abs(volume) < SPANNED) return null;
+    const [p, q]: [Vector, Vector] = [cross(two.normal, across), cross(across, one.normal)];
+    const move = (a: 0 | 1 | 2): number =>
+      at[a] - (one.distance * p[a] + two.distance * q[a] + off * along[a]) / volume;
+    at = [move(0), move(1), move(2)];
+  }
+  return null;
+}
+
+const cross = ([a, b, c]: Vector, [x, y, z]: Vector): Vector => [b * z - c * y, c * x - a * z, a * y - b * x];
+
+const inner = ([a, b, c]: Vector, [x, y, z]: Vector): number => a * x + b * y + c * z;
+
+function unit(vector: Vector): Vector {
+  const size: number = hypotBinary64(...vector) || 1;
+  return [vector[0] / size, vector[1] / size, vector[2] / size];
+}

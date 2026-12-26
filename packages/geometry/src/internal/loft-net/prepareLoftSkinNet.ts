@@ -1,0 +1,91 @@
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import type { ILoftComposition } from "../loft-solid/ILoftComposition";
+import type { ILoftMesh } from "../loft-solid/ILoftMesh";
+import type { ILoftPlace } from "./ILoftPlace";
+import type { ILoftSkinNet } from "./ILoftSkinNet";
+import type { ILoftStand } from "./ILoftStand";
+import { listLoftStands } from "./listLoftStands";
+import { measureLoftJoins } from "./measureLoftJoins";
+import { meetLoftStands } from "./meetLoftStands";
+import { placeOnStand } from "./placeOnStand";
+import { prepareStandSearch } from "./prepareStandSearch";
+import { rescaleLoftStation } from "./rescaleLoftStation";
+import { walkOnStand } from "./walkOnStand";
+
+/** Widths of a join, and cells beside it, within which a vertex knows the other part. ESTIMATE: a carried crossing presses distances to half at most, and this leaves the half as wide as the join. */
+const REACH = { widths: 3, cells: 4 } as const;
+
+/**
+ * Write a contoured mesh as places on the parts of its composition.
+ *
+ * Between vertices of different owners lies a crossing, whichever parts they are.
+ * No part is named or treated apart.
+ *
+ * @param symmetric The mesh is one half and its reflection across x = 0, and only the half gets places.
+ */
+export function prepareLoftSkinNet(mesh: ILoftMesh, tree: ILoftComposition, symmetric: boolean = false): ILoftSkinNet {
+  const { positions, indices, owners, charts, parts } = mesh;
+  const count: number = owners.length / (symmetric ? 2 : 1);
+  const stands: readonly ILoftStand[] = listLoftStands(tree);
+  const widths: readonly (readonly number[])[] = measureLoftJoins(tree);
+  /** A station on the scale that the part has at all of its sizes. */
+  const along = (part: number, station: number): number => rescaleLoftStation(stands[part]!.part.solid, station, false);
+  const searches = stands.map(prepareStandSearch);
+  const sizes: readonly number[] = stands.map(({ part: { solid: { bounds } } }) =>
+    hypotBinary64(bounds[3]! - bounds[0]!, bounds[4]! - bounds[1]!, bounds[5]! - bounds[2]!));
+  const reachOf = (one: number, other: number): number => REACH.widths * widths[one]![other]! +
+    REACH.cells * Math.max(stands[one]!.part.solid.detail, stands[other]!.part.solid.detail);
+
+  const heights: Float64Array = new Float64Array(count);
+  const starts: Uint32Array = new Uint32Array(count + 1);
+  const near: number[] = [];
+  const places: number[] = [];
+  const add = (part: number, { station, turn, vertices, shares }: ILoftPlace): void => {
+    const { holds, folds } = stands[part]!.part;
+    const read = (values: Float64Array): number => shares.reduce((sum, share, i) => sum + share * values[vertices[i]!]!, 0);
+    near.push(part);
+    places.push(along(part, station), turn, holds ? read(holds) : 1, folds ? read(folds) : 0);
+  };
+  for (let id: number = 0; id < count; ++id) {
+    const [x, y, z] = [positions[3 * id]!, positions[3 * id + 1]!, positions[3 * id + 2]!];
+    const owner: number = owners[id]!;
+    const start: number = placeOnStand(stands[owner]!, along(owner, charts[2 * id]!), charts[2 * id + 1]!).cell;
+    const own: ILoftPlace = walkOnStand(stands[owner]!, start, x, y, z);
+    heights[id] = own.distance;
+    add(owner, own);
+    searches.forEach((search, other) => {
+      const beside: ILoftPlace | null = other === owner ? null : search(x, y, z, reachOf(owner, other));
+      if (beside) add(other, beside);
+    });
+    starts[id + 1] = near.length;
+  }
+
+  const crossings: ILoftSkinNet.ICrossing[] = [];
+  const cross = (vertices: readonly number[]): void => {
+    const from = [0, 1, 2].map((a) =>
+      vertices.reduce((sum, id) => sum + positions[3 * id + a]! / vertices.length, 0)) as [number, number, number];
+    const on: number[] = vertices.map((id) => owners[id]!).sort((a, b) => sizes[a]! - sizes[b]! || a - b);
+    const closest: ILoftPlace[] = on.map((part) => searches[part]!(...from)!);
+    const met = meetLoftStands({ stands: on.map((part) => stands[part]!), cells: closest.map(({ cell }) => cell), from });
+    const within: number = Math.max(...on.slice(1).map((other) => reachOf(on[0]!, other)));
+    const meets: boolean = met !== null &&
+      hypotBinary64(met.at[0] - from[0], met.at[1] - from[1], met.at[2] - from[2]) <= within;
+    const found: readonly ILoftPlace[] = meets ? met!.places
+      : closest.map((place, i) => (i === 0 ? place : walkOnStand(stands[on[i]!]!, place.cell, ...closest[0]!.at)));
+    crossings.push({ vertices, meets, on: found.map(({ station, turn }, i) => ({ part: on[i]!, station: along(on[i]!, station), turn })) });
+  };
+  for (let f: number = 0; f < indices.length; f += 3) {
+    const face: number[] = [indices[f]!, indices[f + 1]!, indices[f + 2]!];
+    if (Math.min(...face) >= count) continue;
+    if (new Set(face.map((id) => owners[id])).size === 3) cross(face);
+    // A closed mesh passes every edge once in each direction.
+    face.forEach((one, i) => {
+      const other: number = face[(i + 1) % 3]!;
+      if (one < other && one < count && owners[one] !== owners[other]) cross([one, other]);
+    });
+  }
+  return {
+    indices, parts, count, owners, heights, starts, crossings,
+    near: Int32Array.from(near), places: Float64Array.from(places),
+  };
+}

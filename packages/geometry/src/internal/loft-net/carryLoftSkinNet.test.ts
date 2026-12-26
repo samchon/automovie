@@ -1,0 +1,141 @@
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import type { ILoftComposition } from "../loft-solid/ILoftComposition";
+import type { ILoftMesh } from "../loft-solid/ILoftMesh";
+import type { ILoftSolid } from "../loft-solid/ILoftSolid";
+import { contourLoftComposition } from "../loft-solid/contourLoftComposition";
+import { prepareLoftSolid } from "../loft-solid/prepareLoftSolid";
+import { readLoftComposition } from "../loft-solid/readLoftComposition";
+import { reflectLoftFrame } from "../loft-solid/reflectLoftFrame";
+import type { ILoftSkinNet } from "./ILoftSkinNet";
+import { carryLoftSkinNet } from "./carryLoftSkinNet";
+import { prepareLoftSkinNet } from "./prepareLoftSkinNet";
+
+/** The composition with parts that have no hierarchy, so that nothing can be searched in them from the root. */
+const bare = (node: ILoftComposition): ILoftComposition => (node.type === "part"
+  ? { ...node, solid: { ...node.solid, nodes: new Int32Array(), bounds: new Float64Array() } }
+  : { ...node, children: node.children.map(bare) });
+
+const { acos, cos, sin } = AutoMovieGeometryMath;
+const DETAIL: number = 1;
+
+/** A ball round a middle. */
+const ball = (radius: number, [x, y, z]: AutoMovieVector3Tuple): ILoftSolid => prepareLoftSolid({
+  detail: DETAIL, start: [x, y - radius, z], end: [x, y + radius, z],
+  rows: [1, 2, 3, 4, 5].map((i) => Array.from({ length: 12 }, (_, j): AutoMovieVector3Tuple => {
+    const wide: number = radius * sin(Math.PI * i / 6);
+    return [x + wide * cos(Math.PI * j / 6), y - radius * cos(Math.PI * i / 6), z + wide * sin(Math.PI * j / 6)];
+  })),
+});
+
+const part = (name: string, solid: ILoftSolid, frame: ILoftComposition.IPart["frame"] = null): ILoftComposition.IPart =>
+  ({ type: "part", name, solid, frame, root: 0 });
+
+/** Smallest angle of a triangle in degrees, and faces that lie against their normals. */
+function judge({ positions, normals }: Pick<ILoftMesh, "positions" | "normals">, indices: Uint32Array): { sharpest: number; turned: number } {
+  let [greatest, turned]: [number, number] = [-1, 0];
+  const minus = (p: number[], q: number[]): number[] => p.map((v, i) => v - q[i]!);
+  const inner = (p: number[], q: number[]): number => p[0]! * q[0]! + p[1]! * q[1]! + p[2]! * q[2]!;
+  for (let f: number = 0; f < indices.length; f += 3) {
+    const at = (from: Float64Array, i: number): number[] => [0, 1, 2].map((axis) => from[3 * indices[f + i]! + axis]!);
+    const [a, b, c] = [0, 1, 2].map((i) => at(positions, i)) as [number[], number[], number[]];
+    for (const [p, q, r] of [[a, b, c], [b, c, a], [c, a, b]] as const) {
+      const [u, v] = [minus(q, p), minus(r, p)];
+      greatest = Math.max(greatest, inner(u, v) / Math.sqrt(inner(u, u) * inner(v, v)));
+    }
+    const [u, v] = [minus(b, a), minus(c, a)] as [number[], number[]];
+    const face: number[] = [u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!];
+    if (inner(face, [0, 1, 2].map((axis) => [0, 1, 2].reduce((sum, i) => sum + at(normals, i)[axis]!, 0))) <= 0) ++turned;
+  }
+  return { sharpest: acos(greatest) * 180 / Math.PI, turned };
+}
+
+/** Farthest that a vertex lies from the joined skin. */
+const miss = (tree: ILoftComposition, { positions }: Pick<ILoftMesh, "positions">): number => {
+  let most: number = 0;
+  for (let i: number = 0; i < positions.length; i += 3)
+    most = Math.max(most, Math.abs(readLoftComposition(tree, positions[i]!, positions[i + 1]!, positions[i + 2]!)!.distance));
+  return most;
+};
+
+/** Carry the net of one composition to another, and judge it against the net it came from and the mesh of the other. */
+function carry(from: ILoftComposition, to: ILoftComposition, symmetric: boolean = false) {
+  const mesh: ILoftMesh = contourLoftComposition(from, symmetric);
+  const net: ILoftSkinNet = prepareLoftSkinNet(mesh, from, symmetric);
+  const carried = carryLoftSkinNet(net, bare(to));
+  const reference = judge(mesh, mesh.indices);
+  const now = judge(carried, net.indices);
+  const left: number = miss(to, carried);
+  const allowed: number = miss(to, contourLoftComposition(to, symmetric));
+  assert.deepEqual(carried.lost, []);
+  assert.equal(now.turned, 0);
+  assert.ok(now.sharpest >= reference.sharpest / 2, `${now.sharpest} instead of ${reference.sharpest} degrees`);
+  assert.ok(left <= Math.max(allowed, 0.02 * DETAIL), `${left} instead of ${allowed}`);
+  return { mesh, net, carried };
+}
+
+const union = (radius: number, ...children: ILoftComposition[]): ILoftComposition => ({ type: "union", radius, children });
+
+test("a net carried to its own composition gives its own vertices", () => {
+  const tree: ILoftComposition = union(1, part("large", ball(8, [0, 0, 0])), part("small", ball(5, [8, 0, 0])));
+  const { mesh, carried } = carry(tree, tree);
+  const farthest: number = mesh.positions.reduce((most, v, i) => Math.max(most, Math.abs(v - carried.positions[i]!)), 0);
+  assert.ok(farthest < 0.1 * DETAIL, `${farthest}`);
+});
+
+/** A ball, and a round tube that runs along the x axis from within it, beside the axis by a height. */
+const speared = (radius: number, height: number): ILoftComposition => union(1, part("ball", ball(10, [0, 0, 0])), part("tube", prepareLoftSolid({
+  detail: DETAIL, start: [4 - radius, height, 0], end: [24, height, 0],
+  rows: Array.from({ length: 11 }, (_, i) => Array.from({ length: 12 }, (__, j): AutoMovieVector3Tuple =>
+    [4 + 1.6 * i, height + radius * cos(Math.PI * j / 6), radius * sin(Math.PI * j / 6)])),
+})));
+
+test("a crossing moves by half a radius on a thicker tube", () => {
+  carry(speared(3, 0), speared(4.2, 1.5));
+});
+
+test("crossings are told as lost where a tube no longer enters its ball", () => {
+  const before: ILoftComposition = speared(3, 0);
+  const net: ILoftSkinNet = prepareLoftSkinNet(contourLoftComposition(before), before);
+  const { lost } = carryLoftSkinNet(net, speared(3, 14));
+  assert.ok(lost.length > 0);
+  for (const { on } of lost) assert.deepEqual(on.map(({ part }) => net.parts[part]).sort(), ["ball", "tube"]);
+});
+
+test("three balls that meet in points keep their triangles at other sizes and places", () => {
+  const tree = (radius: number, high: number, third: number): ILoftComposition => union(1,
+    part("one", ball(8, [-4, 0, 0])), part("two", ball(radius, [5, 0, 0])), part("three", ball(third, [0, high, 0])));
+  carry(tree(7, 7, 6), tree(8, 8.5, 7));
+});
+
+test("a hollow follows the body from which it is taken", () => {
+  const tree = (radius: number, y: number): ILoftComposition => ({
+    type: "difference", radius: 0.5, children: [part("body", ball(8, [0, 0, 0])), part("hollow", ball(radius, [7, y, 0]))],
+  });
+  carry(tree(4, 0), tree(5, 1.5));
+});
+
+test("half of a body is carried, and its reflection stays exact", () => {
+  const tree = (radius: number, x: number): ILoftComposition => {
+    const side: ILoftSolid = ball(radius, [x, 3, 0]);
+    return union(1, part("body", ball(8, [0, 0, 0])), part("left", side), part("right", side, reflectLoftFrame(null)));
+  };
+  const { net, carried: { positions } } = carry(tree(4, 7), tree(5, 8), true);
+  for (let i: number = 0; i < 3 * net.count; ++i)
+    assert.equal(positions[3 * net.count + i], i % 3 === 0 ? -positions[i]! : positions[i]);
+});
+
+test("a vertex keeps its bits while only a part far from it changes", () => {
+  const tree = (radius: number): ILoftComposition => union(1,
+    part("body", ball(8, [0, 0, 0])), part("top", ball(3, [0, 9, 0])), part("low", ball(radius, [0, -9, 0])));
+  const before: ILoftComposition = tree(3);
+  const net: ILoftSkinNet = prepareLoftSkinNet(contourLoftComposition(before), before);
+  const [one, other] = [carryLoftSkinNet(net, before), carryLoftSkinNet(net, tree(3.2))];
+  const top: number[] = Array.from(net.owners.keys()).filter((id) => one.positions[3 * id + 1]! > 6);
+  assert.ok(top.length > 50);
+  for (const id of top) for (let a: number = 0; a < 3; ++a) assert.equal(other.positions[3 * id + a], one.positions[3 * id + a]);
+  assert.ok(net.owners.some((owner, id) => owner === 2 && one.positions[3 * id + 1] !== other.positions[3 * id + 1]));
+});
