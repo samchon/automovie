@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import type { IAutoMovieQuaternion, IAutoMovieRig, IAutoMovieStagingGoal } from "@automovie/interface";
+import type { IAutoMovieQuaternion, IAutoMovieStagingGoal } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -10,14 +10,12 @@ import { firstWay } from "../leg-solving/firstWay";
 import { settleStep } from "../leg-solving/settleStep";
 import { layBase } from "../root-carrying/layBase";
 import { rootSections } from "../root-carrying/rootSections";
-import { FOUR_LEGGED_RIG } from "../test/FOUR_LEGGED_RIG";
 import { acceptStaged } from "../test/acceptStaged";
-import { supportRig } from "../test/support/supportRig";
+import { JUMPING_BODIES } from "../test/support/JUMPING_BODIES";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
-import { createBlockRig } from "../test/trial/createBlockRig";
 import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { meetAt } from "../test/trial/meetAt";
 import { momentAt } from "../test/trial/momentAt";
@@ -31,16 +29,6 @@ import { turnBy } from "../test/trial/turnBy";
 import { withTimed } from "../test/trial/withTimed";
 import { leadTargets } from "./leadTargets";
 
-/** Bodies that jump from unlike supports. */
-const JUMPING: readonly IJumping[] = [
-  { name: "two feet", rig: supportRig(), height: 1, soles: [["leftSole", 0.125, 0], ["rightSole", -0.125, 0]], yaw: 0 },
-  {
-    name: "four legs", rig: FOUR_LEGGED_RIG, height: 1.6, yaw: 180,
-    soles: [["fore-left-hoof", 0.2, 1.3], ["fore-right-hoof", -0.2, 1.3], ["hind-left-hoof", 0.2, -0.3], ["hind-right-hoof", -0.2, -0.3]],
-  },
-  { name: "a load on a drive", rig: createDriveRig(), height: 0.5, soles: [["pad", 0, 0]], yaw: 0 },
-];
-
 /** Seconds of the moments of a jump. */
 const LOW = 0.4;
 const LEAVES = 0.65;
@@ -51,7 +39,7 @@ const ENDS = 1.4;
 const LEANS = 4;
 
 describe("The attitude that a body states where its support ends", (): void => {
-  for (const jumping of JUMPING)
+  for (const jumping of JUMPING_BODIES)
     test(`${jumping.name} leaves the ground at it`, (): void => {
       const pitches: IPitches = jump(jumping);
       const facts: string = JSON.stringify(pitches);
@@ -65,7 +53,7 @@ describe("The attitude that a body states where its support ends", (): void => {
       assert.deepEqual(pitches.conflicts, [], facts);
     });
 
-  for (const jumping of JUMPING)
+  for (const jumping of JUMPING_BODIES)
     test(`${jumping.name} is told when its way begins no earlier than the takeoff`, (): void => {
       const pitches: IPitches = jump(jumping, "leave");
       // The ways of the root and of the joints are laid by themselves, and each tells of the one wish.
@@ -78,7 +66,7 @@ describe("The attitude that a body states where its support ends", (): void => {
  *
  * @param from The moment at which the way to the attitude of the takeoff is stated to begin. Absent, none is stated.
  */
-function jump({ rig, height, soles, yaw }: IJumping, from?: string): IPitches {
+function jump({ rig, height, soles, yaw }: (typeof JUMPING_BODIES)[number], from?: string): IPitches {
   const { id } = rig;
   const contacts = (name: string, during: ReturnType<typeof spanOf>) => soles.map(([site, x, z]) =>
     meetAt(`${name}-${site}`, during, offsetFrom(onBody("ground", "floor"), { x, y: 0, z }, turnBy("y", yaw)), onBody(id, site), {
@@ -145,28 +133,6 @@ function pitchOf(rotation: IAutoMovieQuaternion): number {
   return AutoMovieGeometryMath.degrees(AutoMovieGeometryMath.atan2(-y, z));
 }
 
-/** A machine: a load of 5 kg that tilts about its centre on a mast, and a slider that lifts the mast from its pad. */
-function createDriveRig(): IAutoMovieRig {
-  const block: IAutoMovieRig = createBlockRig({ id: "load", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 5, sites: [] });
-  return {
-    ...block,
-    links: [...block.links, { id: "mast", mass: null, solids: [] }, { id: "runner", mass: null, solids: [] }],
-    joints: [{
-      id: "hinge", parent: "loadBody", child: "mast", frame: TRIAL_ORIGIN,
-      motion: { type: "axes", axes: [{ id: "tilt", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: -30, most: 30 }, rest: 0 }] },
-    }, {
-      id: "slider", parent: "mast", child: "runner", frame: TRIAL_ORIGIN,
-      motion: { type: "axes", axes: [{
-        id: "reach", motion: "slide", direction: { x: 0, y: -1, z: 0 }, range: { least: 0.1, most: 1 }, rest: 0.5,
-      }] },
-    }],
-    sites: [{
-      id: "pad", material: "surface", surface: { type: "point" },
-      on: { type: "link", id: "runner", frame: { ...TRIAL_ORIGIN, rotation: turnBy("z", 180) } },
-    }],
-  };
-}
-
 /** The pitch of the root at the takeoff after each stage, degrees, with what explains a miss. */
 interface IPitches {
   readonly posed: number;
@@ -186,18 +152,4 @@ interface IPitches {
   readonly ways: readonly { readonly start: number; readonly until: number; readonly meets: readonly number[] }[];
 
   readonly sections: readonly { readonly by: string | number; readonly holder: number; readonly start: number; readonly end: number }[];
-}
-
-interface IJumping {
-  readonly name: string;
-  readonly rig: IAutoMovieRig;
-
-  /** Height at which the root stands, metres. */
-  readonly height: number;
-
-  /** Each site that bears, with the place of the ground under it. */
-  readonly soles: readonly (readonly [site: string, x: number, z: number])[];
-
-  /** Degrees by which the sites face the other way than the ground. */
-  readonly yaw: number;
 }
