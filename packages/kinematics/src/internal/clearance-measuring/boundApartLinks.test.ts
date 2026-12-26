@@ -239,7 +239,7 @@ describe("boundApartLinks and measureClearances pre-bounding filter", (): void =
         prepared: prepClear,
         moving,
         later: [],
-        last: { pieces: clearPieces, moving, later: [], measured: first.value },
+        last: { schedule: timedClear.schedule, pieces: clearPieces, moving, later: [], measured: first.value },
       },
       (motion, bodies, interval) => {
         ++repeatBounds;

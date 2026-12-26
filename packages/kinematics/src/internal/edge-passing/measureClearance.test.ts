@@ -30,6 +30,7 @@ test("a step with no distances leaves the other steps alone and the final look n
     const all: ReturnType<typeof measureClearance> = measureClearance(timed, base.value, null, first.value);
     assert.ok(all.success);
     assert.deepEqual(all.value, {
+      schedule: timed.schedule,
       pieces: base.value.pieces,
       moving: [
         { body: 0, interval: { start: 0, end: 4 } },

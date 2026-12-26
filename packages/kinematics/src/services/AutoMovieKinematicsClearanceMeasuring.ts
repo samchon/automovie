@@ -101,8 +101,9 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
     readonly later: readonly ISpan[];
 
     /**
-     * An earlier look at the same staging and seconds, or `null`. A pair that was looked at there
-     * and whose links have not moved to each other since then keeps its answer.
+     * An earlier look at the same staging, or `null`. A pair that was looked at there and whose links
+     * have not moved to each other since then keeps its answer. One that was clear is proven again
+     * only over the time in which they have, also where the seconds behind it are other ones.
      */
     readonly last: ILast | null;
   }
@@ -117,7 +118,7 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
   }
 
   /** An earlier look. */
-  export interface ILast extends Pick<IProps, "pieces" | "moving" | "later"> {
+  export interface ILast extends Pick<IProps, "schedule" | "pieces" | "moving" | "later"> {
     /** What was found. */
     readonly measured: readonly IMeasured[];
   }

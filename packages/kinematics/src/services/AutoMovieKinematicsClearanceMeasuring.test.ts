@@ -66,6 +66,7 @@ describe("AutoMovieKinematicsClearanceMeasuring", (): void => {
   test("a stage schedule needs no link travel and unchanged pieces share one placement", (): void => {
     const { movement } = run(0.25);
     const reference = AutoMovieKinematicsClearanceMeasuring.read(movement);
+    reference.at({ second: 0.5, side: "right", named: [] });
     const pieces = Array.from({ length: 32 }, (_, i) => movement.pieces.map((one) => ({
       ...one, interval: { start: i / 32, end: (i + 1) / 32 },
     }))).flat();
@@ -77,8 +78,11 @@ describe("AutoMovieKinematicsClearanceMeasuring", (): void => {
       assert.deepEqual(stages.during(whole), reference.during(whole));
       assert.equal(spy.mock.calls.length, 0);
       const reader = AutoMovieKinematicsClearanceMeasuring.read({ ...movement, pieces });
-      assert.equal(spy.mock.calls.length, 1);
       assert.deepEqual(reader.seconds(whole), schedule);
+      // The first pose that is asked places the links, and all later ones share that.
+      assert.equal(spy.mock.calls.length, 0);
+      reader.at({ second: 0.5, side: "left", named: [] });
+      assert.equal(spy.mock.calls.length, 1);
       for (const second of [0.5, ...schedule, 0.5])
         for (const side of ["left", "right"] as const) {
           const at = { second, side, named: [] };
@@ -306,7 +310,7 @@ describe("AutoMovieKinematicsClearanceMeasuring", (): void => {
     const before = measure(first.movement);
     // An answer that no measuring gives shows where it was taken from.
     const marked = before.map((one) => ({ ...one, clearance: { ...one.clearance, least: 0.0123 } }));
-    const last = { pieces: first.movement.pieces, moving: RUNS, later: [], measured: marked };
+    const last = { schedule: first.movement.schedule, pieces: first.movement.pieces, moving: RUNS, later: [], measured: marked };
     // The same numbers in other arrays are the same movement.
     assert.equal(measure(run(0.25).movement, { last })[0]!.clearance.least, 0.0123);
     near(measure({ ...first.movement, pieces: run(0.26).movement.pieces }, { last })[0]!.clearance.least, 0.06, 0.001);
@@ -350,7 +354,7 @@ describe("AutoMovieKinematicsClearanceMeasuring", (): void => {
     assert.equal(full[0]!.clearance.answer, "below");
     near(full[0]!.clearance.worst, 0.5, 0.02);
 
-    const last = { pieces: first.movement.pieces, moving: RUNS, later: [], measured: full };
+    const last = { schedule: first.movement.schedule, pieces: first.movement.pieces, moving: RUNS, later: [], measured: full };
     const tailWindow = { start: 0.8, end: 1 };
     const tailMoving: readonly AutoMovieKinematicsClearanceMeasuring.ISpan[] = [{ body: 1, interval: tailWindow }];
     const clippedCached = measure(first.movement, { moving: tailMoving, last });

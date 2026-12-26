@@ -192,9 +192,10 @@ test("overlapping stage requests share each law decision and keep their own pair
       { until: 0.5, pairs: [row(0), row(1)] }, { until: 1, pairs: [row(1)] },
     ]);
     assert.deepEqual(reader.during(late), [{ until: 0.8, pairs: [row(1)] }]);
-    return onlyStages ? [reads - afterBoth] : [afterBoth - preparedReads, reads - afterBoth];
+    return [afterBoth - preparedReads, reads - afterBoth];
   });
-  assert.deepEqual(counts, [[0, 0], [0]]);
+  // Two pairs are decided in each of the two times at the first question, and none at a later one.
+  assert.deepEqual(counts, [[4, 0], [4, 0]]);
 });
 
 test("a passage leaves the shared gap in force on both sides of its declared time", (): void => {

@@ -20,7 +20,7 @@ import { measureClearance } from "./measureClearance";
  *
  * @param start The movement without any way around.
  * @param known Pairs that were too near before, and that keep what they were asked for.
- * @param last The last distances at the same staging and seconds, or `null`.
+ * @param last The last distances at the same staging, or `null`.
  */
 export function leadAround(
   timed: ITimed,

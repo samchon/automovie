@@ -17,8 +17,8 @@ import { prepareSolids } from "./prepareSolids";
  * found yet waits for the step that finds it, so each pair is looked at when both ways are known.
  *
  * @param step Number of the step, or `null` for all bodies over their whole time.
- * @param last An earlier look at the same staging and seconds, or `null`. One at this very movement and
- *   these bodies is the answer.
+ * @param last An earlier look at the same staging, or `null`. One at this very movement and these bodies
+ *   is the answer.
  */
 export function measureClearance(
   timed: ITimed,
@@ -31,7 +31,7 @@ export function measureClearance(
   // With several steps only the final look can publish the moving spans.
   // No pair reads a step's spans when the staging asks for no distances.
   if (!measure && step !== null && timed.steps.length > 1)
-    return { success: true, value: { pieces, moving: [], later: [], measured: [] } };
+    return { success: true, value: { schedule, pieces, moving: [], later: [], measured: [] } };
   const moving: readonly AutoMovieKinematicsClearanceMeasuring.ISpan[] =
     step === null
       ? staging.bodies.map(({ from, to }, body) => ({
@@ -42,11 +42,11 @@ export function measureClearance(
           },
         }))
       : stretchesOf(timed, step);
-  if (!measure) return { success: true, value: { pieces, moving, later: [], measured: [] } };
+  if (!measure) return { success: true, value: { schedule, pieces, moving, later: [], measured: [] } };
   const later: readonly AutoMovieKinematicsClearanceMeasuring.ISpan[] = step === null
     ? []
     : laterStretches(timed, step);
-  if (last !== null && last.pieces === pieces && isSame(last.moving, moving) && isSame(last.later, later))
+  if (last !== null && last.schedule === schedule && last.pieces === pieces && isSame(last.moving, moving) && isSame(last.later, later))
     return { success: true, value: last };
   const measured = passes.measureClearances(staging.staging.id, {
     staging,
@@ -58,7 +58,7 @@ export function measureClearance(
     last,
   });
   return answerWith(
-    { pieces, moving, later, measured: measured.value ?? [] },
+    { schedule, pieces, moving, later, measured: measured.value ?? [] },
     findingsOf(measured),
   );
 }
