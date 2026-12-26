@@ -16,12 +16,12 @@ import { carryHumanSkinCorrectives } from "./carryHumanSkinCorrectives";
  *
  * @param mesh The prepared skin.
  * @param unwrap Its layout, whose first vertices are the prepared ones.
- * @param colors Linear RGB factors per prepared vertex, replacing the mesh's own.
+ * @param colors Linear RGB factors per vertex of the layout, replacing the mesh's own.
  */
 export function splitHumanSkinMesh(
   mesh: IAutoMovieMesh,
   unwrap: Pick<IHumanSkinUnwrap, "sources" | "indices" | "uvs">,
-  colors: Float32Array,
+  colors: IAutoMovieMesh["colors"],
 ): IAutoMovieMesh {
   const { sources }: typeof unwrap = unwrap;
   const positions: number[] | Float32Array = mesh.positions;
@@ -131,7 +131,8 @@ export function splitHumanSkinMesh(
     positions: gather(positions, 3),
     normals: normals === null ? null : gather(normals, 3),
     uvs: unwrap.uvs,
-    colors: gather(colors, 3),
+    ...(mesh.moreUvs === undefined ? {} : { moreUvs: mesh.moreUvs.map((set) => gather(set, 2)) }),
+    colors,
     indices: unwrap.indices,
     ...(relief === undefined ? {} : { reliefWeights: gather(relief, 1) }),
     ...(mesh.physicalVertices === undefined ? {} : {

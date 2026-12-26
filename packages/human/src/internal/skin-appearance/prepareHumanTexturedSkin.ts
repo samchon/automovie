@@ -1137,15 +1137,12 @@ function drawSkin(
           : [JSON.stringify([pigmentation, finish.flush, finish.eyeShade])]),
       ],
     );
-  const split: IAutoMovieMesh = splitHumanSkinMesh(
-    mesh,
-    unwrap,
-    ink ? new Float32Array(tone.factors.length).fill(1) : lifted?.factors ?? tone.factors,
-  );
-  const colors: number[] | Float32Array = split.colors!;
+  const factors: Float32Array | null = ink ? null : lifted?.factors ?? tone.factors;
+  const colors: Float32Array = new Float32Array(3 * unwrap.sources.length);
   unwrap.sources.forEach((v: number, i: number): void => {
-    for (let c: number = 0; c < 3; ++c) colors[3 * i + c] = colors[3 * i + c]! * canal.colors[3 * v + c]!;
+    for (let c: number = 0; c < 3; ++c) colors[3 * i + c] = (factors?.[3 * v + c] ?? 1) * canal.colors[3 * v + c]!;
   });
+  const split: IAutoMovieMesh = splitHumanSkinMesh(mesh, unwrap, colors);
   const base: readonly [number, number, number] = ink ? [1, 1, 1] : lifted?.base ?? tone.base;
   const white: readonly number[] | null = lifted?.wall ?? conjunctiva;
   // No chart spans the edge of the wall, so its vertices belong to it alone.
