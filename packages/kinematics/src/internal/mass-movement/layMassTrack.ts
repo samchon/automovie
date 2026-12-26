@@ -21,6 +21,7 @@ import { clampMassPlace } from "./clampMassPlace";
 import { easeMassKeys } from "./easeMassKeys";
 import { joinMass } from "./joinMass";
 import { listCurveKnots } from "./listCurveKnots";
+import { nearestOf } from "./nearestOf";
 import { outlineMassRegion } from "./outlineMassRegion";
 import { pullMassPlace } from "./pullMassPlace";
 import { raiseMassPlace } from "./raiseMassPlace";
@@ -142,6 +143,8 @@ export function layMassTrack(
   const arrives: (Vector | null)[] = [repeats ? null : only(start.rate)];
   const leaves: (Vector | null)[] = [];
   const drives: IDrive[] = [];
+  /** Whether the reach of the chains leaves the height at a key as it comes. */
+  const unbound: boolean[] = [];
   /** Where the mass gets at each anchor to which the keys before it lead aside. */
   const aims: Vector[] = [];
   let end: IMassPoint | null = course.end;
@@ -157,9 +160,10 @@ export function layMassTrack(
   for (let key: number = 0; key < count;) {
     if (!isDriven(key)) {
       const next: number = key + 1;
-      comes[next] = next === count && end
-        ? only(end.place)
-        : settle(next, lower(key, next, aim(key, next)));
+      const aimed: Vector = aim(key, next);
+      const low: Vector = lower(key, next, aimed);
+      comes[next] = next === count && end ? only(end.place) : settle(next, low);
+      unbound[next] = level !== null && !base && aimed.y <= caps[next]! && V.distance(comes[next]!, low) <= close;
       arrives[next] = next === count && end && !repeats ? only(end.rate) : null;
       enter(next);
       if (isAnchor(next) || entered[next]?.joins.length) origin = next;
@@ -277,11 +281,15 @@ export function layMassTrack(
     if (!own.length) return place;
     if (level) return only(raiseMassPlace(complete(key, place), own));
     // A lean already follows the level part of a slanted wish. Project from the
-    // preceding anchor so the height still to be raised does not move it twice.
-    const slanted: boolean = own.some(({ along }) =>
-      along.some(({ direction: { y } }) => Math.abs(y) > ASIDE),
-    );
-    const before: Vector = slanted && leadAt(key) ? goes[origin] ?? place : place;
+    // preceding anchor along that part, so the height still to be raised does not move it twice.
+    const first: Vector | undefined = leadAt(key) ? goes[origin] : undefined;
+    const before: Vector = own.flatMap(({ along }) => along).reduce((from: Vector, { direction }) => {
+      const part: Vector = only(direction);
+      const square: number = V.dot(part, part);
+      return first && Math.abs(direction.y) > ASIDE && square > ASIDE * ASIDE
+        ? V.addScaled(from, part, V.dot(V.subtract(first, from), part) / square)
+        : from;
+    }, place);
     return only(pullMassPlace(complete(key, before), own));
   }
 
@@ -419,8 +427,12 @@ export function layMassTrack(
       });
       return [{ whole: turn(found.whole), habit: found.habit && turn(found.habit) }];
     });
-    const { x, z } = clampMassPlace(place, regions, wished ? "wished" : "kept", close);
-    return { x, y: 0, z };
+    const clamp = (own: typeof regions): Vector => {
+      const { x, z } = clampMassPlace(place, own, wished ? "wished" : "kept", close);
+      return { x, y: 0, z };
+    };
+    // A place that is wanted where contacts come or go has to be borne by those on one side only.
+    return wished && !base && regions.length > 1 ? nearestOf(place, regions.map((one) => clamp([one]))) : clamp(regions);
   }
 
   /** The heights that the chains of a stretch allow over a level place, or `null` for all. */
@@ -758,8 +770,8 @@ export function layMassTrack(
       lifts.push(V.subtract(V.subtract(goes[key]!, begun), place));
       own.push({
         second: seconds[key + 1]!,
-        // The mass balances on both sides of such a key, and nothing leads it aside there.
-        passes: !level && Boolean(leanOf(key) && leanOf(key + 1)) && !isAnchor(key + 1) && !entered[key + 1]?.joins.length,
+        // The mass balances on both sides of such a key, or nothing bounds its height there, and nothing leads it aside.
+        passes: (level ? unbound[key + 1] : Boolean(leanOf(key) && leanOf(key + 1))) && !isAnchor(key + 1) && !entered[key + 1]?.joins.length,
         place: V.add(
           place,
           V.subtract(
@@ -794,6 +806,21 @@ export function layMassTrack(
         const found = regionsAt(key, second, "right", { ...place, y: guessHeight(second) }, true);
         const { x, z } = clampMassPlace(place, found ? [found] : [], "wished", close);
         return V.subtract({ x, y: 0, z }, lift);
+      },
+      // A mass that comes down and leaves again sinks once, as far as its chains allow, and never faster than it may fall.
+      (from, to) => {
+        const [comes, goes]: readonly [number, number] = [from.rate.y, to.rate.y];
+        if (!level || comes >= 0 || goes <= 0) return false;
+        const [length, numbers]: readonly [number, Float64Array] = [to.second - from.second, new Float64Array(4)];
+        Cubic.writeCubicPiece(numbers, 0, length, from.place.y, comes, to.place.y, goes);
+        const [begun, ended]: readonly number[] = [0, length].map((u) => Cubic.cubicAcceleration(numbers, 0, u));
+        if (Math.min(begun!, ended!) < -fall * (1 - BORNE)) return false;
+        const lowest: number = -comes / (numbers[2]! + Math.sqrt(numbers[2]! * numbers[2]! - 3 * numbers[3]! * comes));
+        const second: number = from.second + lowest;
+        const key: number = keyAt(second);
+        const heights = heightsAt(inside[key]!, second, "right", level.read(second, "right").place);
+        const y: number = Cubic.cubicValue(numbers, 0, lowest) + lifts[key - first]!.y + carriedAt(key, second, "right").place.y;
+        return !heights || y >= heights[0];
       },
     );
     return keys.slice(1).map((key, index): IPiece => {

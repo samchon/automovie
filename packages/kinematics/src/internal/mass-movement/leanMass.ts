@@ -14,12 +14,14 @@ import type { IMassCourse } from "./IMassCourse";
 import type { IMassLean } from "./IMassLean";
 import type { IMassPoint } from "./IMassPoint";
 import type { IMassStretch } from "./IMassStretch";
+import type { IMassTrack } from "./IMassTrack";
 import type { IMassWant } from "./IMassWant";
 import type { IMassWorld } from "./IMassWorld";
 import { clampMassPlace } from "./clampMassPlace";
 import { joinMass } from "./joinMass";
 import { listCurveKnots } from "./listCurveKnots";
 import { measureRegionReserve } from "./measureRegionReserve";
+import { nearestOf } from "./nearestOf";
 import { outlineMassRegion } from "./outlineMassRegion";
 import { pullMassPlace } from "./pullMassPlace";
 import { shiftLoads } from "./shiftLoads";
@@ -49,6 +51,9 @@ const STEP: number = 0.5;
 /** What a miss of the first speed and of a wished place cost, beside a load that moves as far. Both are met wherever the supports allow it, the first one before the other. */
 const [BEGUN, MET]: readonly [number, number] = [1e8, 1e6];
 
+/** Least part of the weight with which a mass that is let down presses on its supports. */
+const BORNE: number = 1 / 3;
+
 /** Part of a direction by which two still count as one. */
 const SAME: number = 1e-6;
 
@@ -75,13 +80,18 @@ const AXES: readonly Vector[] = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x
  * of itself. This is always less than the whole lean, which a way without one would miss.
  * A flight between two such stretches belongs to them. Anything else is led by keys.
  *
+ * What lifts the mass or lets it down presses more or less on its supports, and so moves it more or less
+ * aside over the same load.
+ *
  * @param burdens What other groups lay on this one, for a place of its centre.
+ * @param rising Its height, or `null` where that changes evenly.
  * @returns For each stretch its way, or `null` where keys lead.
  */
 export function leanMass(
   { stretches, start, end, wants, repeats }: IMassCourse,
   world: IMassWorld,
   burdens: (second: number, side: AutoMovieCompilerSide, centre: Vector) => readonly IMassBurden[],
+  rising: IMassTrack | null = null,
 ): readonly (IMassLean | null)[] {
   const { frame, fall, close, near } = world;
   const from: number = stretches[0]!.begin;
@@ -192,15 +202,15 @@ export function leanMass(
       const kept: number = joins
         ? 1 - stretch.joins.reduce((sum, { mass }) => sum + mass, 0) / stretch.source.mass
         : 1;
-      const speed: number = speedOf(index);
       const { inner, mass } = stretch.source;
       const cuts: readonly number[] = heights[index]
-        ? listCuts(stretch, nodes.get(index)!.map(([second]) => second))
+        ? listCuts(stretch, [...nodes.get(index)!.map(([second]) => second), ...listLifts(stretch, speedOf(index))])
         : [stretch.begin, stretch.end];
       for (const [part, begin] of cuts.slice(0, -1).entries()) {
         const seconds: number = cuts[part + 1]! - begin;
         owners.push({ stretch: index, begin });
-        const press: number = mass * speed * speed * heights[index]!;
+        const speed: number = speedOver(index, begin, cuts[part + 1]!);
+        const press: number = mass * speed * speed * tallOver(index, begin, cuts[part + 1]!);
         /** Exact parabola `[place, rate, bend]` of the load over `[begin, begin + seconds]`. */
         const read = (): readonly [Vector, Vector, Vector] => {
           const mid: number = begin + seconds / 2;
@@ -254,7 +264,7 @@ export function leanMass(
       }
     }
     const tail: IMassStretch = stretches[after - 1]!;
-    const speed: number = speedOf(after - 1);
+    const { speed } = pieces[pieces.length - 1]!;
     const stop: Vector = terminal();
     const written = solveMassLean(
       pieces,
@@ -333,9 +343,11 @@ export function leanMass(
       const pulled: Vector = along.reduce((sum, one) => V.addScaled(sum, one, V.dot(missing, one)), there);
       const next: number = index + 1;
       const changes: boolean = next <= final && heights[next]! > 0 && !stretches[next]!.joins.length && Math.abs(stretches[index]!.end - second) <= near;
-      const regions: readonly (Region | null)[] = [regionOf(index, second, "left"), changes ? regionOf(next, second, "right") : null];
+      // Where contacts come or go it is enough that those on one side bear it. Its speed takes it over the others.
+      const regions: readonly (Region | null)[] = [regionOf(index, second, "left"), ...(changes ? [regionOf(next, second, "right")] : [])];
       // Along one direction alone the supports may bear it anywhere aside of its way.
-      const borne: Vector = along.length > 1 ? clampBy(pulled, regions, "wished") : clampAlong(pulled, along[0]!, regions);
+      const borne: Vector = nearestOf(pulled, regions.map((region) =>
+        along.length > 1 ? clampBy(pulled, [region], "wished") : clampAlong(pulled, along[0]!, region)));
       // A wish that nothing bears asks for no more than its supports give.
       if (V.distance(there, pulled) > V.distance(borne, pulled))
         ask(V.subtract(borne, there), second, along);
@@ -392,7 +404,7 @@ export function leanMass(
         const joined: number = begin === begun ? joins.reduce((sum, { mass }) => sum + mass, 0) : 0;
         return {
           seconds,
-          speed: speedOf(stretch),
+          speed: speedOver(stretch, begin, begin + seconds),
           load: heights[stretch] ? [unit(one), V.scale(V.subtract(unit(other), unit(one)), 1 / seconds), NONE] : null,
           kept: 1 - joined / mass,
           shift: NONE,
@@ -631,20 +643,45 @@ export function leanMass(
     };
   }
 
-  /** How fast a mass over a stretch runs away from its load, with the force that flights beside it ask for. */
+  /** How fast a mass over a stretch runs away from its load. */
   function speedOf(index: number): number {
     const { begin, end: until } = stretches[index]!;
-    const height: number = heights[index]!;
+    return speedOver(index, begin, until);
+  }
+
+  /** The same between two seconds of the stretch, with the force that lifts the mass there or lets it down. */
+  function speedOver(index: number, begin: number, until: number): number {
     // A flight needs none. That of a second at one metre keeps the numbers in size.
-    if (!height) return 1;
-    const upward = (flight: number, side: 1 | -1): number => {
-      const one: IMassStretch | undefined = stretches[flight];
-      if (one?.law !== "free") return 0;
-      const seconds: number = one.end - one.begin;
-      return (heightAt(one.end) - heightAt(one.begin)) / seconds + (side * fall * seconds) / 2;
-    };
-    const gained: number = upward(index + 1, 1) - upward(index - 1, -1);
-    return Math.sqrt(Math.max(fall, fall + gained / (until - begin)) / height);
+    if (!heights[index]) return 1;
+    const lifted: number = rising
+      ? (rising.read(until, "left").rate.y - rising.read(begin, "right").rate.y) / (until - begin)
+      : 0;
+    return Math.sqrt(Math.max(fall * BORNE, fall + lifted) / tallOver(index, begin, until));
+  }
+
+  /** How high the mass is over the ground of a stretch in the middle between two seconds. */
+  function tallOver(index: number, begin: number, until: number): number {
+    const mean: number = heights[index]!;
+    if (!rising) return mean;
+    const { begin: from, end: to } = stretches[index]!;
+    const tall: number = mean + rising.read((begin + until) / 2, "left").place.y - heightAt((from + to) / 2);
+    return tall > 0 ? tall : mean;
+  }
+
+  /** The seconds in a stretch between which the force that lifts the mass counts as even. */
+  function listLifts({ begin, end: until }: IMassStretch, speed: number): readonly number[] {
+    if (!rising) return [];
+    const knots: readonly number[] = sortSeconds([begin, ...rising.seconds.filter((one) => one > begin && one < until), until], near);
+    return knots.flatMap((since, index) => {
+      const next: number | undefined = knots[index + 1];
+      if (next === undefined) return [];
+      const [one, other]: readonly [IMassPoint, IMassPoint] = [rising.read(since, "right"), rising.read(next, "left")];
+      const slope: number = (other.place.y - one.place.y) / (next - since);
+      // An even way up or down asks for no force.
+      const turns: boolean = (Math.abs(one.rate.y - slope) + Math.abs(other.rate.y - slope)) * (next - since) > world.tolerance / 2;
+      const count: number = turns ? Math.ceil((next - since) * speed / FINE) : 1;
+      return Array.from({ length: count }, (_, part) => since + ((next - since) * part) / count);
+    });
   }
 }
 
@@ -712,16 +749,12 @@ function partLoads(
   });
 }
 
-/** Bring a place along a direction to where regions reach in it, or, where they share nothing, to the middle between them. */
-function clampAlong(place: Vector, along: Vector, regions: readonly (Region | null)[]): Vector {
-  const reaches: readonly (readonly number[])[] = regions
-    .map((region) => (region?.whole.corners ?? []).map(({ x, z }) => x * along.x + z * along.z))
-    .filter((own) => own.length > 0);
-  const least: number = Math.max(...reaches.map((own) => Math.min(...own)));
-  const most: number = Math.min(...reaches.map((own) => Math.max(...own)));
+/** Bring a place along a direction to where a region reaches in it. */
+function clampAlong(place: Vector, along: Vector, region: Region | null): Vector {
+  const reaches: readonly number[] = (region?.whole.corners ?? []).map(({ x, z }) => x * along.x + z * along.z);
+  if (reaches.length === 0) return place;
   const at: number = V.dot(place, along);
-  const to: number = least > most ? (least + most) / 2 : Math.min(Math.max(at, least), most);
-  return V.addScaled(place, along, to - at);
+  return V.addScaled(place, along, Math.min(Math.max(at, Math.min(...reaches)), Math.max(...reaches)) - at);
 }
 
 /** Where a load that goes straight between its nodes is at a second. */

@@ -26,8 +26,12 @@ const foot = (relation: number, x: number, z: number, ahead: readonly number[]):
   moves: null,
 });
 
-/** Move a mass of 10 kg that rests over the origin to a place ahead of it. */
-const lead = (phases: readonly (readonly [end: number, ...contacts: IContact[]])[], second: number, ahead: number) => {
+/** Move a mass of 10 kg that rests over the origin to a place ahead of it, and lower by some metres if they are given. */
+const lead = (phases: readonly (readonly [end: number, ...contacts: IContact[]])[], second: number, ahead: number, lower: number | null = null) => {
+  const along = [
+    { direction: { x: 0, y: 0, z: 1 }, place: ahead },
+    ...(lower === null ? [] : [{ direction: { x: 0, y: 1, z: 0 }, place: HEIGHT - lower }]),
+  ];
   const answer = acceptStaged(AutoMovieKinematicsMassMovement.move({
     gravity: { x: 0, y: -FALL, z: 0 }, holds: [], tolerance: 1e-3,
     groups: [{
@@ -35,7 +39,7 @@ const lead = (phases: readonly (readonly [end: number, ...contacts: IContact[]])
       phases: phases.map(([end, ...contacts], phase): IPhase => ({
         phase, interval: { start: phases[phase - 1]?.[0] ?? 0, end }, mass: 10, contacts, applied: [], inner: null,
       })),
-      wishes: [{ second, along: [{ direction: { x: 0, y: 0, z: 1 }, place: ahead }], statement: 7, rank: 1000, weight: 1 }],
+      wishes: [{ second, along, statement: 7, rank: 1000, weight: 1 }],
     }],
   })).groups[0]!;
   return {
@@ -58,9 +62,9 @@ const lead = (phases: readonly (readonly [end: number, ...contacts: IContact[]])
 };
 
 /** Both feet stand at the begin, one of them is lifted and comes down a step ahead. */
-const step = (ahead: readonly number[]) => {
+const step = (ahead: readonly number[], lower: number | null = null) => {
   const [left, right, landed] = [foot(0, 0.1, 0, ahead), foot(1, -0.1, 0, ahead), foot(2, -0.1, 0.16, ahead)];
-  return lead([[0.35, left, right], [0.74, left], [1.045, left, landed], [1.5, landed]], 1.045, 0.16);
+  return lead([[0.35, left, right], [0.74, left], [1.045, left, landed], [1.5, landed]], 1.045, 0.16, lower);
 };
 
 test("a mass gets over its first step on feet with a heel, and tells its miss over points", (): void => {
@@ -72,10 +76,23 @@ test("a mass gets over its first step on feet with a heel, and tells its miss ov
   assert.ok(step([0]).missed > 0.001, "a mass sets off from points under it");
 });
 
-test("a mass that sets off for its first step presses inside its feet from the begin on", (): void => {
-  const { reserve } = step([-0.05, 0.15]);
+test.each([null, 0.02, 0.04])("a mass that sets off for its first step presses inside its feet from the begin on, also where it gets %s m lower", (lower): void => {
+  const { reserve } = step([-0.05, 0.15], lower);
   const told: readonly (readonly [number, number])[] = Array.from({ length: 148 }, (_, index) => [(index + 1) / 100, reserve((index + 1) / 100)]);
   assert.ok(told.every(([, one]) => one >= -0.001), JSON.stringify(told.map(([, one]) => Math.round(10000 * one))));
+});
+
+test("a mass is on its seat where the seat begins or ends to bear, although the soles alone would not bear it there", (): void => {
+  const seat = (z: number): IContact => foot(1, 0, z, [-0.05, 0.05]);
+  // The sole begins 0.15 m ahead of the middle of the seat, and in the other case 0.2 m ahead of it.
+  const [rises, sits] = [
+    lead([[1, foot(0, 0, 0.2, [-0.05, 0.05]), seat(0)], [2, foot(0, 0, 0.2, [-0.05, 0.05])]], 1, 0),
+    lead([[1, foot(0, 0, 0, [-0.05, 0.05])], [2, foot(0, 0, 0, [-0.05, 0.05]), seat(-0.25)]], 1, -0.25),
+  ];
+  for (const [{ missed, read }, place] of [[rises, 0], [sits, -0.25]] as const) {
+    near(read(1), place, 0.001, "place on the seat");
+    assert.ok(missed <= 0.001, `it misses the seat by ${missed} m`);
+  }
 });
 
 test("a time that is cut while the same contact bears moves the mass as the whole one", (): void => {

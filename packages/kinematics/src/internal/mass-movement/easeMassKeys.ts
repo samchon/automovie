@@ -23,6 +23,8 @@ const MONOTONE: number = 3;
  * @param arrives The rate at the last one, or `null` where the run ends at rest.
  * @param timeOf Seconds in which a rate at one end is taken up.
  * @param placeAt The place at a second between two keys, for a rate at the end with that sign.
+ * @param swings Whether one cubic may take up the rates of both ends of a run together. It is asked where the
+ *   time is too short to take up one after the other.
  */
 export function easeMassKeys(
   given: readonly INode[],
@@ -30,9 +32,10 @@ export function easeMassKeys(
   arrives: Vector | null,
   timeOf: (rate: Vector, node: INode, sign: 1 | -1) => number,
   placeAt: (second: number, node: INode, rate: Vector, sign: 1 | -1, chord: Vector) => Vector,
+  swings: (from: IRatedNode, to: IRatedNode) => boolean = () => false,
 ): readonly IRatedNode[] {
   const nodes: readonly INode[] = leavePassed(given, leaves, arrives, timeOf);
-  const eased: readonly IRatedNode[] = easeNodes(nodes, leaves, arrives, timeOf, placeAt);
+  const eased: readonly IRatedNode[] = easeNodes(nodes, leaves, arrives, timeOf, placeAt, swings);
   if (nodes.length === given.length) return eased;
   const passed: readonly IRatedNode[] = given.filter((node) => !nodes.includes(node)).flatMap((node) => {
     const next: number = eased.findIndex(({ second }) => second >= node.second);
@@ -82,6 +85,7 @@ function easeNodes(
   arrives: Vector | null,
   timeOf: (rate: Vector, node: INode, sign: 1 | -1) => number,
   placeAt: (second: number, node: INode, rate: Vector, sign: 1 | -1, chord: Vector) => Vector,
+  swings: (from: IRatedNode, to: IRatedNode) => boolean,
 ): readonly IRatedNode[] {
   const keys: INode[] = [...nodes];
   const count: number = nodes.length;
@@ -95,6 +99,10 @@ function easeNodes(
     : 0;
   const opens: number = next!.second - first!.second;
   const isOne: boolean = count === 2 && begun > 0 && ended > 0 && begun + ended >= opens;
+  if (isOne) {
+    const both: readonly IRatedNode[] = [{ ...first!, rate: leaves! }, { ...last!, rate: arrives! }];
+    if (swings(both[0]!, both[1]!)) return both;
+  }
   if (isOne)
     [begun, ended] = [(opens * begun) / (begun + ended), (opens * ended) / (begun + ended)];
   const added: INode[] = [

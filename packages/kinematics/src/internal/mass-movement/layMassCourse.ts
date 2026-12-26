@@ -32,8 +32,8 @@ export function layMassCourse(
   const { stretches, base } = course;
   const leans: readonly (IMassLean | null)[] = base
     ? leanBase(course, base, world, burdens)
-    : leanMass(course, world, burdens);
-  const [level, height]: readonly [IMassTrack, IMassTrack] = layBoth();
+    : leanMass(course, world, burdens, rises() ? layBoth(stretches.map(() => null))[1] : null);
+  const [level, height]: readonly [IMassTrack, IMassTrack] = layBoth(leans);
   const from: number = stretches[0]!.begin;
   const to: number = stretches[stretches.length - 1]!.end;
   const seconds: readonly number[] = [
@@ -62,7 +62,21 @@ export function layMassCourse(
     },
   };
 
-  function layBoth(): readonly [IMassTrack, IMassTrack] {
+  /**
+   * Whether the height may change otherwise than evenly over a contact on which the mass leans. Then it is laid
+   * over a level way without a lean first, because that way counts for it only by the reach of the chains.
+   */
+  function rises(): boolean {
+    const { start, end, repeats, wants } = course;
+    return stretches.some(({ law, source: { contacts } }) => law === "borne" && contacts.length > 0) && (
+      start.rate.y !== 0 || (end?.place ?? start.place).y !== start.place.y || Boolean(repeats?.shift.y) ||
+      wants.some(({ along }) => along.some(({ direction }) => direction.y !== 0)) ||
+      stretches.some(({ law, joins, pushes, source: { reaches, rise } }) =>
+        law === "free" || joins.length > 0 || pushes.length > 0 || Boolean(reaches?.length) || Boolean(rise))
+    );
+  }
+
+  function layBoth(leans: readonly (IMassLean | null)[]): readonly [IMassTrack, IMassTrack] {
     const first: IMassTrack = layMassTrack(
       course,
       world,
