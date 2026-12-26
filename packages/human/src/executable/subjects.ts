@@ -18,7 +18,8 @@ import { createHumanCommissionedSubject } from "./createHumanCommissionedSubject
  * `f1` is the woman whose measures the forms were fitted on, and `f1-finished`
  * is the same woman finished. `f-average` and `m-average` are the averages of a
  * survey. `human` in
- * the props draws an explicit person under its own namespace instead. Each is
+ * the props draws an explicit person under its own namespace instead, who must state
+ * an age of at least `HUMAN_CAPTURE_ADULT_AGE`. Each is
  * named `<person>@<pose>`, and each posed subject binds its skin once.
  *
  * The person switches skin, hair, brows and lashes. Judge the shape on

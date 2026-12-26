@@ -1,3 +1,4 @@
+import { HUMAN_CAPTURE_ADULT_AGE } from "../src/executable/capture/HUMAN_CAPTURE_ADULT_AGE.ts";
 import { HUMAN_CAST } from "../src/executable/capture/people/HUMAN_CAST.ts";
 
 type Person = (typeof HUMAN_CAST)[string];
@@ -12,7 +13,7 @@ interface IPageMember {
 function main(args: readonly string[]): void {
   const adults: Map<string, Person> = new Map(
     Object.entries(HUMAN_CAST).filter(([, person]: [string, Person]): boolean =>
-      (person.parameters.body.ageYears ?? 0) >= 18,
+      (person.parameters.body.ageYears ?? 0) >= HUMAN_CAPTURE_ADULT_AGE,
     ),
   );
   const list: boolean = args.length === 1 && args[0] === "--list";

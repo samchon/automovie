@@ -10,4 +10,10 @@ export interface IHumanCapturePerson {
   readonly shape: string;
 
   readonly parameters: Readonly<IAutoMovieHumanParameters>;
+
+  /**
+   * Whether the measures are known to be an adult's, for a person whose parameters state no age.
+   * A stated age always decides alone. Measures that a request brings never carry this.
+   */
+  readonly adult?: boolean;
 }
