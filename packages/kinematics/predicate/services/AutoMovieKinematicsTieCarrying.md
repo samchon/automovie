@@ -2,51 +2,51 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The result is decided by the ties of a rig, the values of its coordinates and the tolerance. The call path has 124 declarations in 49 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
+The rig declares the coupling order, activation conditions, direction and pitch. The caller supplies the previous states, current coordinate values and staging tolerance. The same state transition applies to every coupling with those fields.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Carries tooth-and-slack tie state across coordinate changes via `carryBodyTies` (`frame-reading/carryBodyTies.ts`, `@reference` added in `2c5dbc15ba`) and `carryTies` (`packages/geometry/src/internal/tie-carry/carryTies.ts`, `@reference` added in `a89d772a9c`).
+`src/internal/joint-keeping/carryBodyTies.ts` cites the discrete play operator of Brokate and Sprekels, Hysteresis and Phase Transitions (1996), chapter 2.2. It passes the coordinate allowances to `AutoMovieGeometryRigRoomOperations.carryTies`. In `packages/geometry/src/internal/rig-room/carryTies.ts` those allowances enlarge the activation intervals before the one-way latch advances. For angular joints `missesOf` supplies a fixed 0.001 rad converted to degrees. Derive the angular allowance from the declared tolerance and check engagement on either side of the boundary.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path. The function is stateless wiring or a direct rule over its inputs: it keeps nothing between calls, and it drops or clamps no declared part without saying so.
+The caller owns the memory between readings. Geometry visits couplings in rig order, stops testing conditions at the first mismatch and emits one state per coupling. A null prior state initializes engagement from the current values. A disabled coupling has a disengaged state in its original slot.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsTieCarrying.test.ts` (1 case). Verifies `carry` and `missesOf` on a geared hinge + slide rig with one-way ratchet pitch across scales (`0.05`, `10`); verified passing via `--maxWorkers=1` Vitest.
+The [three calls to carry](https://github.com/samchon/automovie/blob/593d341eae51ad94df2567cb7e41975f99035c57/packages/kinematics/src/services/AutoMovieKinematicsTieCarrying.test.ts#L14-L82) use one hinge and slide arrangement at scales 0.05 and 10. The one-way table has no activation condition. The assertions check only that each array has length one. Check `engaged`, `at` and `caught` through forward motion, reversal and release with a different coupling and hierarchy.
 
-- satisfied: true
+- satisfied: false
 
 # src/services/AutoMovieKinematicsTieCarrying.ts#AutoMovieKinematicsTieCarrying.valuesAt
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The result is decided by the ties of a rig, the values of its coordinates and the tolerance. The call path has 8 declarations in 8 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
+`joint-keeping/coordinatesAt.ts` reads the selected body's curve indices and still values, the motion's curves and the requested second and side. It needs no coupling or joint classification.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The method and rule: evaluates the cubic of each coordinate at the second from the asked side, or takes its still value. The call path was scanned for literal tolerances and limits; none with a meter margin or without a stated origin decides the result.
+A negative curve index selects the stored value. Otherwise `AutoMovieGeometryCubicPieceOperations.readStagedCurve` reads the coordinate's scalar cubic from the requested side of the second. The output follows the body's coordinate order.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path. The function is stateless wiring or a direct rule over its inputs: it keeps nothing between calls, and it drops or clamps no declared part without saying so.
+A single local scalar buffer serves all moving coordinates. The map over the still values creates the output and skips curve reads for stationary coordinates. It neither updates the motion nor carries a coupling state.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsTieCarrying.test.ts` (1 case). Verifies `valuesAt` reads coordinate curves and still fallbacks across scales (`0.05`, `10`); verified passing via `--maxWorkers=1` Vitest.
+The [service test](https://github.com/samchon/automovie/blob/593d341eae51ad94df2567cb7e41975f99035c57/packages/kinematics/src/services/AutoMovieKinematicsTieCarrying.test.ts#L84-L106) reads from the right at one second and checks a moving turn, a still turn and a still slide at twice the scale, for scales 0.05 and 10. The compiler's [engagement test](https://github.com/samchon/automovie/blob/593d341eae51ad94df2567cb7e41975f99035c57/packages/compiler/src/internal/staging-compilation/nextTies.test.ts#L84-L90) reads a two-hinge chain from the right at engagement. Its [two-leg test](https://github.com/samchon/automovie/blob/593d341eae51ad94df2567cb7e41975f99035c57/packages/compiler/src/internal/staging-compilation/nextTies.test.ts#L138-L146) checks the follower from the left at the leg boundary and its offset from the leader at four seconds.
 
 - satisfied: true
 
@@ -54,24 +54,24 @@ Tests: `packages/kinematics/src/services/AutoMovieKinematicsTieCarrying.test.ts`
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The result is decided by the ties of a rig, the values of its coordinates and the tolerance. The call path has 11 declarations in 8 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
+The resolved rig gives each coordinate's unit, owning link and range. A channel can state its own tolerance. The staging supplies the distance, angle and time tolerances.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-Angles take the fixed 0.001 rad allowance of coordinateAllowance.ts:10 instead of the declared angle tolerance. Repair: derive it from the declared tolerance.
+`finding-placing/missesOf.ts` calls `CoordinateTolerance.allowance` per coordinate. In `least-work/coordinateAllowance.ts` a degree coordinate on a joint takes 0.001 rad converted to degrees regardless of the declared angle. Other coordinates use `coordinateTolerance`, including an explicit channel tolerance when present. Derive joint allowances from the requested angular tolerance.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path. The function is stateless wiring or a direct rule over its inputs: it keeps nothing between calls, and it drops or clamps no declared part without saying so.
+The function fills a new typed array in rig order. It calculates the permissible miss without changing the coordinate values, modifying bounds or storing any result across calls.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsTieCarrying.test.ts` (1 case). Verifies `carry` and `missesOf` on a geared hinge + slide rig with one-way ratchet pitch across scales (`0.05`, `10`); verified passing via `--maxWorkers=1` Vitest.
+The [allowance checks](https://github.com/samchon/automovie/blob/593d341eae51ad94df2567cb7e41975f99035c57/packages/kinematics/src/services/AutoMovieKinematicsTieCarrying.test.ts#L67-L74) compare the slide with the scaled distance tolerance. Both hinge allowances need only be positive and the input angle stays at 0.2 degrees. Vary angle and distance independently on unrelated rigs and compare the exact expected allowances in each unit.
 
-- satisfied: true
+- satisfied: false
