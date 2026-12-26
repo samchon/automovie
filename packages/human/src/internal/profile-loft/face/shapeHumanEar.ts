@@ -31,6 +31,8 @@ interface ILines {
 
 /** Turns at which a line's ends are looked for. */
 const PLACES: number = 120;
+/** Share of a turn to which the end of the attachment is found, far below a thousandth of a millimetre of the edge. */
+const EXACT: number = 1e-6;
 /** Rounds in which the skin of the head is found along the way out of the plate. */
 const ROUNDS: number = 10;
 /** Way from the edge to the furrow in breadths of the helix, at least. */
@@ -193,8 +195,13 @@ export function shapeHumanEar(
     return deep * form.crus.height * wide * (1 - U.smoothstepBetween(0, 1, share)) * Math.exp(-(off * off));
   };
   /** The front edge comes free where the measured attachment ends. */
-  const free: number = attachmentDrop === undefined ? form.root.helix
-    : Array.from({ length: PLACES }, (_, i) => 0.5 + i / PLACES / 2).find((turn) => outer(turn)[1] < (form.from + 1) * length - attachmentDrop) ?? form.root.helix;
+  const freeAt = (drop: number): number => {
+    const above = (turn: number): number => outer(turn)[1] - (form.from + 1) * length + drop;
+    const turns: number[] = Array.from({ length: PLACES }, (_, i) => 0.5 + i / PLACES / 2);
+    const under: number = turns.findIndex((turn) => above(turn) < 0);
+    return under < 0 ? form.root.helix : under === 0 ? turns[0]! : AutoMovieGeometryMath.bracketedRoot(above, turns[under - 1]!, turns[under]!, EXACT);
+  };
+  const free: number = attachmentDrop === undefined ? form.root.helix : freeAt(attachmentDrop);
   return {
     crus,
     middle: [...middle, sunk(0, form.floor)],
