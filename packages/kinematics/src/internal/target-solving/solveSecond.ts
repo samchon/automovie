@@ -41,7 +41,9 @@ import { waysAt } from "../way-playing/waysAt";
 import type { IPoseSolids } from "./IPoseSolids";
 import { approachOf } from "./approachOf";
 import { clearEntry } from "./clearEntry";
+import { followBearers } from "./followBearers";
 import { openOwnMoment } from "./openOwnMoment";
+import { partLeaders } from "./partLeaders";
 import { prepareCarriedMoves } from "./prepareCarriedMoves";
 import { solidsAt } from "./solidsAt";
 import type { RepeatsAnswer } from "./RepeatsAnswer";
@@ -298,6 +300,10 @@ export function solveSecond(
             openForOrder,
           ),
         };
+  // The curves between the targets are laid already, so only a target can have led a bearer away from its load.
+  const begun: IAutoMovieResolvedPose = props.needed === undefined
+    ? near
+    : followBearers(timed, { passes, staging, reads, seconds, second, side, kept, pose: near, parts: resolvedOrder.parts });
   const answer: IAutoMovieStagingResult<Omit<ISolvedKnot, "second">> = solveMoment(
     {
       passes,
@@ -311,9 +317,9 @@ export function solveSecond(
         ? resolvedOrder
         : {
             ...resolvedOrder,
-            parts: neededParts(resolvedOrder.parts, props.needed),
+            parts: neededParts(staging, resolvedOrder, props.needed),
           },
-      near,
+      near: begun,
       guess: guessPose,
       kept,
       ways: waysAt(timed.ways, second, side),
@@ -458,24 +464,20 @@ function keptMoments(
   );
 }
 
-/** The parts that answer some statements, with those whose results they take. */
+/** The parts that some statements move, with those whose results they take. */
 function neededParts(
-  parts: readonly IAutoMovieResolvedPart[],
+  staging: ITimed["staging"],
+  { parts, carried }: Pick<IAutoMovieResolvedOrder, "parts" | "carried">,
   statements: readonly number[],
 ): readonly IAutoMovieResolvedPart[] {
+  const leaders: ReturnType<typeof partLeaders> = partLeaders(staging, parts, carried, statements);
   const needed: Set<number> = new Set();
   const add = (number: number): void => {
     if (needed.has(number)) return;
     needed.add(number);
     parts[number]!.after.forEach(add);
   };
-  for (const [number, part] of parts.entries())
-    if (
-    part.statements.some((
-    one,
-  ) => statements.includes(one))
-  )
-    add(number);
+  for (const [number, own] of leaders.entries()) if (own.length > 0) add(number);
   const kept: readonly number[] = [...parts.keys()].filter((number) =>
     needed.has(number),
   );
