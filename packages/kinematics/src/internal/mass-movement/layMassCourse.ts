@@ -39,9 +39,10 @@ export function layMassCourse(
     ...level.seconds,
     ...height.seconds,
     ...(base ? listCurveKnots(base) : []),
-    ...stretches.flatMap(({ begin, end, holders, source: { contacts, applied, inner } }) =>
+    ...stretches.flatMap(({ begin, end, holders, source: { contacts, applied, inner, rise } }) =>
       [
         inner,
+        rise,
         ...contacts.flatMap(({ moves }) => [moves?.place, moves?.attitude]),
         ...applied.map(({ force }) => force),
       ]

@@ -26,6 +26,7 @@ import { joinsBetween } from "./joinsBetween";
 import { massOver } from "./massOver";
 import { prepareMassReaders } from "./prepareMassReaders";
 import { reachMass } from "./reachMass";
+import { riseMass } from "./riseMass";
 
 /**
  * Write everything that acts on the common mass of a group in one of its phases.
@@ -110,6 +111,8 @@ export function weighPhase(
   applied.push(...forcesDuring(outside, all, interval));
   const reaches: ReturnType<typeof reachMass> = reachMass(timed, pieces, group, own, up, massOf);
   if (!reaches.success) return reaches;
+  const rise: ReturnType<typeof riseMass> | null = group.isLed ? riseMass(timed, pieces, group, own, massOf) : null;
+  if (rise && !rise.success) return rise;
   const joins: ReturnType<typeof joinsBetween> =
     index === 0
       ? { success: true, value: [] }
@@ -142,6 +145,7 @@ export function weighPhase(
       contacts,
       applied,
       inner: inner.value,
+      ...(rise ? { rise: rise.value } : {}),
       ...(reaches.value.length === 0 ? {} : { reaches: reaches.value }),
       ...(joins.value.length === 0 ? {} : { joins: joins.value }),
       ...(pushes.length === 0 ? {} : { pushes }),

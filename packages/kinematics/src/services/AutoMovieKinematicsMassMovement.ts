@@ -116,6 +116,13 @@ export namespace AutoMovieKinematicsMassMovement {
      */
     readonly inner: IAutoMovieStagedCurve | null;
 
+    /**
+     * From the root of the body to the centre of mass, metres in the world. Where nothing wants a
+     * height of a mass that is borne, the root keeps its own and the centre goes with this one.
+     * Absent, the centre itself keeps its height.
+     */
+    readonly rise?: IAutoMovieStagedCurve;
+
     /** How far the chains to the contacts let the centre of mass go. Absent, nothing bounds it. */
     readonly reaches?: readonly IReach[];
 

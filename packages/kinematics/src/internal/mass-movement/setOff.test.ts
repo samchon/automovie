@@ -50,6 +50,29 @@ test.each(BODIES)("$name stands as high as it began while its legs reach that fa
   }
 });
 
+test.each(BODIES)("$name keeps its root at its height while a limb that is raised brings the mass up, and a stated height counts", ({ mass, height, half }): void => {
+  const most = height / 20;
+  // Up over the root within the first second, from rest to rest.
+  const rises = [[height / 3, 0, 3 * most, -2 * most], [height / 3 + most, 0, 0, 0]] as const;
+  for (const stated of [null, height]) {
+    const masses = acceptStaged(AutoMovieKinematicsMassMovement.move({
+      gravity: { x: 0, y: -FALL, z: 0 }, holds: [], tolerance: 1e-3,
+      groups: [{
+        bodies: Int32Array.of(0), end: null, start: { centre: { x: 0, y: height, z: 0 }, velocity: { x: 0, y: 0, z: 0 } },
+        wishes: stated === null ? [] : [{ statement: 0, second: 2, rank: 100, weight: 1, along: [{ direction: { x: 0, y: 1, z: 0 }, place: stated }] }],
+        phases: rises.map((rise, phase) => ({
+          mass, applied: [], inner: null, phase, contacts: stands(half), interval: { start: phase, end: phase + 1 },
+          rise: { kind: "place", width: 3, times: Float64Array.of(phase, phase + 1), coefficients: Float64Array.of(0, 0, 0, 0, ...rise, 0, 0, 0, 0) },
+        })),
+      }],
+    })).groups[0]!.masses;
+    const heightAt = (second: number): number => evaluateStagedCurve(masses.find(({ interval }) => second <= interval.end)!.centre, second)[1]!;
+    if (stated !== null) near(heightAt(2), stated, 1e-9, "a stated height");
+    else for (const [second, part] of [[0, 0], [0.5, 0.5], [1, 1], [2, 1]] as const)
+      near(heightAt(second), height + part * most, 1e-3, `at ${second} s`);
+  }
+});
+
 /** Both feet of a body, to each side of its middle. */
 function stands(half: number): readonly AutoMovieKinematicsMassMovement.IContact[] {
   return [-half, half].map((x, relation) => bearing(relation, x, 0, half));

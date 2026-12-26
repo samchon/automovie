@@ -4,6 +4,7 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
+  IAutoMovieStagedCurve,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
@@ -31,8 +32,8 @@ const SWUNG: number = 0.1;
  *
  * With a base that is the base, and over even ground the way on which it balances there. Else a
  * mass goes with its contacts, or with the groups that hold it. Once its level way is known, its
- * height goes along the plane on which it slides or rolls, and along the arc of a swing. In the
- * air nothing carries it.
+ * height goes along the plane on which it slides or rolls, and along the arc of a swing. One that is
+ * borne goes up and down with what the joints do over its root. In the air nothing carries it.
  *
  * @param level The level way, or `null` while that is still asked for.
  * @param leans The ways on which it balances, by stretch.
@@ -56,7 +57,15 @@ export function prepareMassCarry(
 
   const own = stretches.map((stretch, index) => {
     const lean: IMassLean | null = level ? null : leans[index]!;
-    return lean ? carryLeant(lean, stretch) : carryAlone(stretch);
+    if (lean) return carryLeant(lean, stretch);
+    const alone = carryAlone(stretch);
+    const { law, begin, source: { rise } } = stretch;
+    if (!level || law !== "borne" || !rise) return alone;
+    const from: Vector = readRise(rise, begin, "right").place;
+    return (second: number, side: AutoMovieCompilerSide): IMassPoint => {
+      const [{ place, rate }, risen]: readonly IMassPoint[] = [alone(second, side), readRise(rise, second, side)];
+      return { place: V.add(place!, V.subtract(risen!.place, from)), rate: V.add(rate!, risen!.rate) };
+    };
   });
   const before: Vector[] = [];
   let sum: Vector = NONE;
@@ -68,6 +77,16 @@ export function prepareMassCarry(
     const { place, rate }: IMassPoint = own[index]!(second, side);
     return { place: V.add(before[index]!, place), rate };
   };
+
+  /** How the joints place the mass over its root. */
+  function readRise(rise: IAutoMovieStagedCurve, second: number, side: AutoMovieCompilerSide): IMassPoint {
+    const [place, rate]: readonly [Float64Array, Float64Array] = [new Float64Array(3), new Float64Array(3)];
+    Cubic.readStagedCurve(rise, second, side, place, rate);
+    return {
+      place: frame.enter({ x: place[0]!, y: place[1]!, z: place[2]! }),
+      rate: frame.enter({ x: rate[0]!, y: rate[1]!, z: rate[2]! }),
+    };
+  }
 
   function carryLeant(
     { read }: IMassLean,
