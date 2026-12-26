@@ -47,6 +47,27 @@ test("a wider gap stays open beyond the round at its end", (): void => {
     assert.ok(join(1.01 * WIDE, x, 0, order).distance > 0, `${order} ${x}`);
 });
 
+test("a join that weighs one skin above one and the other below zero faces a third as a skin of its direction does", (): void => {
+  // A passage of two skins 60 degrees apart, a third of its room away from its end: the slope is 1.09 long.
+  const slope: AutoMovieVector3Tuple = [7 / 6 - 1 / 12, -Math.sqrt(3) / 12, 0];
+  const length: number = Math.sqrt(slope[0] * slope[0] + slope[1] * slope[1]);
+  assert.ok(length > 1.09);
+  const way: AutoMovieVector3Tuple = [slope[0] / length, slope[1] / length, 0];
+  let filled: number = 0;
+  for (let near: number = -2; near < 2; near += 0.17) for (let far: number = -2; far < 4; far += 0.13) {
+    const [first, second] = [ROOT(near, [1, 0, 0]), UPPER(near, [0.5, Math.sqrt(3) / 2, 0])];
+    const joined: ILoftComposition.IReading = {
+      ...first, parts: [{ ...first.parts[0]!, weight: 7 / 6 }, { ...second.parts[0]!, weight: -1 / 6 }],
+    };
+    const third: ILoftComposition.IReading = LOWER(far, [-way[0], -way[1], 0]);
+    const [actual, expected] = [measureLoftGap([joined], third), measureLoftGap([ROOT(near, way)], third)];
+    assert.ok(Math.abs(actual.filled - expected.filled) < 1e-9, `${near} ${far} ${actual.filled} ${expected.filled}`);
+    assert.ok(Math.abs(actual.behind - expected.behind) < 1e-9, `${near} ${far} ${actual.behind} ${expected.behind}`);
+    if (actual.filled > 0) ++filled;
+  }
+  assert.ok(filled > 0);
+});
+
 test("the distance has no step on the way out of the end of a gap or across it", (): void => {
   const small: number = 1e-5;
   for (const order of ORDERS) for (const gap of [1.2, 1.6, 2]) {

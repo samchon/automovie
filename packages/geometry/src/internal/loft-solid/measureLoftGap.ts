@@ -28,7 +28,7 @@ export function measureLoftGap(
     if (one.distance + next.distance >= 2 * LOFT_ROOM * cell) continue;
     const [ax, ay, az]: [number, number, number] = slopeLoftReading(one);
     const [bx, by, bz]: [number, number, number] = slopeLoftReading(next);
-    const cosine: number = ax * bx + ay * by + az * bz;
+    const cosine: number = Math.max(-1, ax * bx + ay * by + az * bz);
     if (cosine >= 0) continue;
     // A ball that touches both skins has its middle at the radius from either. Behind it the gap is filled up to the ball.
     // It shrinks to nothing where the skins stand at a right angle, so a wide edge stays sharp.
@@ -37,7 +37,9 @@ export function measureLoftGap(
     const [f, g]: [number, number] = [low - ball, Math.max(one.distance, next.distance) - ball];
     if (f >= cosine * g || g >= cosine * f) continue;
     const both: number = passing ? one.hold * next.hold : 1;
-    const depth: number = both * Math.min(ball, f + Math.sqrt((f * f + g * g - 2 * cosine * f * g) / Math.max(0, 1 - cosine * cosine)));
+    // The law of cosines, with the sum squared so that no rounding takes it below zero.
+    const across: number = (f + g) * (f + g) - 2 * (1 + cosine) * f * g;
+    const depth: number = both * Math.min(ball, f + Math.sqrt(across / (1 - cosine * cosine)));
     // A third skin that stands nearer has filled a part of it already.
     const own: number = depth - (low - nearest);
     if (own <= filled) continue;
