@@ -51,6 +51,21 @@ describe("createConstructionSkinCut", (): void => {
     }
   });
 
+  test("finds each root of a smooth skin in a few readings", (): void => {
+    let reads: number = 0;
+    const surface: IAutoMovieSolidSurface = { ...CYLINDER, jet: (u, psi) => { ++reads; return CYLINDER.jet(u, psi); } };
+    for (const into of [1, -1] as const) {
+      reads = 0;
+      const result = createConstructionSkinCut({
+        surface, stations: [0, 10], into, samples: 16,
+        planes: [{ point: [0, 5, 0], normal: [0.5, into, 0] }],
+      });
+      assert.ok(result.success);
+      // Bisection alone narrows ten millimetres to the last bit in 53 readings a root.
+      assert.ok(reads <= 16 * 16, `${reads} readings for 16 roots`);
+    }
+  });
+
   test("refuses empty planes, sample counts below 8, and planes missed across the station domain", (): void => {
     assert.equal(
       createConstructionSkinCut({

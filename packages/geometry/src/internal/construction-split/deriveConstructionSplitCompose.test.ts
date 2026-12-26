@@ -111,6 +111,18 @@ describe("deriveConstructionSplitCompose", (): void => {
     assert.ok(derived.host.mean <= derived.host.max && derived.host.max <= RAIL, `host ${JSON.stringify(derived.host)}`);
   });
 
+  test("finds each fork on the host's ring in a few readings", (): void => {
+    const ring = host(17, FORK_Y);
+    let reads: number = 0;
+    requireGeometryValue(derive({
+      ...ring,
+      surface: { ...ring.surface, jet: (u: number, v: number) => { ++reads; return ring.surface.jet(u, v); } },
+    }));
+    // 64 places on the ring, the two forks again for the valley, and the two searches between neighbouring places. Bisection
+    // alone takes 50 readings for each search.
+    assert.ok(reads <= 64 + 2 + 2 * 16, `${reads} readings`);
+  });
+
   test("cuts each child's rail by the end and seam planes moved the rail distance along its axis", (): void => {
     const derived: IAutoMovieConstructionSplitCompose.IDerived = requireGeometryValue(derive(host(17, FORK_Y)));
     const child: IAutoMovieConstructionSplitCompose.IChild = finger("f.0", 7.5, B);

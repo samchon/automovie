@@ -104,17 +104,17 @@ export function deriveConstructionSplitCompose(
     for (let k: number = 0; k < m; ++k) {
       const [here, next]: [number, number] = [values[k]!, values[(k + 1) % m]!];
       if (here > 0 === next > 0) continue;
+      // The side rises over the crossing where it is turned round for a falling one.
+      const sense: 1 | -1 = here > 0 ? -1 : 1;
       const crossing = searchBracketedCrossing<IAutoMovieGeometryError>({
         f: (phi: number) => {
           const point = ring(phi);
-          return point.success
-            ? { ...point, value: side(point.value) > 0 === here > 0 ? 0 : 1 }
-            : point;
+          return point.success ? { ...point, value: sense * side(point.value) } : point;
         },
-        past: (value: number): boolean => value > 0,
+        past: (value: number): boolean => (sense > 0 ? value > 0 : value >= 0),
         low: (turn * k) / m,
         high: (turn * (k + 1)) / m,
-        known: { low: 0, high: 1 },
+        known: { low: sense * here, high: sense * next },
         tolerance: (turn / m) * powBinary64(2, -200),
       });
       if (!crossing.success) return crossing;
@@ -285,8 +285,9 @@ export function deriveConstructionSplitCompose(
       const end = at(to);
       if (!end.success) return end;
       const forward = ends[0] < ends[1];
+      const [from, until]: [ReturnType<typeof place>, ReturnType<typeof place>] = [start.value, end.value];
       if (
-        Math.sign(end.value[0] - start.value[0]) !==
+        Math.sign(until[0] - from[0]) !==
         Math.sign(ends[1] - ends[0])
       )
         return refuseGeometry("construction", `the child face ${child.name}'s cut by seam ${j}'s plane does not run from fork to fork`);
@@ -295,20 +296,18 @@ export function deriveConstructionSplitCompose(
       ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
         // Phase increases or decreases along the arc from `pa` to `to`.
         const rising: boolean = pa < to;
+        // The way along the chord grows with the phase, or shrinks and is turned round.
+        const sense: 1 | -1 = forward === rising ? 1 : -1;
+        const beyond = (reached: readonly [number, number]): number => sense * (reached[0] - along);
         const crossing = searchBracketedCrossing<IAutoMovieGeometryError>({
           f: (psi: number) => {
             const point = at(psi);
-            return point.success
-              ? {
-                  ...point,
-                  value: point.value[0] < along === (forward === rising) ? 0 : 1,
-                }
-              : point;
+            return point.success ? { ...point, value: beyond(point.value) } : point;
           },
-          past: (value: number): boolean => value > 0,
+          past: (value: number): boolean => (sense > 0 ? value >= 0 : value > 0),
           low: Math.min(pa, to),
           high: Math.max(pa, to),
-          known: { low: 0, high: 1 },
+          known: rising ? { low: beyond(from), high: beyond(until) } : { low: beyond(until), high: beyond(from) },
           tolerance: Math.abs(to - pa) * powBinary64(2, -200),
         });
         if (!crossing.success) return crossing;

@@ -281,17 +281,16 @@ export function prepareConstructionSkinCut(
       const endValue: number = end.value;
       if (endValue > 0) {
         const rising: boolean = before < here;
+        // Over falling stations the kept side lies below the root, and the turned residual still rises.
         const crossing = searchBracketedCrossing<IAutoMovieGeometryError>({
           f: (u: number) => {
             const read = residual(u, psi);
-            return read.success
-              ? { ...read, value: read.value > 0 === rising ? 1 : 0 }
-              : read;
+            return read.success && !rising ? { ...read, value: -read.value } : read;
           },
-          past: (value: number): boolean => value > 0,
+          past: (value: number): boolean => (rising ? value > 0 : value >= 0),
           low: Math.min(before, here),
           high: Math.max(before, here),
-          known: { low: 0, high: 1 },
+          known: rising ? { low: beforeValue, high: endValue } : { low: -endValue, high: -beforeValue },
           tolerance: Math.abs(here - before) * powBinary64(2, -200),
         });
         return crossing.success
