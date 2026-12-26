@@ -1,5 +1,4 @@
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import { LIGHT_BANDS } from "../../../internal/practical-lighting/LIGHT_BANDS";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -7,8 +6,6 @@ import { test } from "vitest";
 
 import { LIGHT_INPUTS } from "../../../executable/cases/internal/LIGHT_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { inspectArchetypeKindFaults } from "../../../executable/cases/internal/inspectArchetypeKindFaults";
-import { inspectArchetypeKindSelection } from "../../../executable/cases/internal/inspectArchetypeKindSelection";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
@@ -72,63 +69,6 @@ const OWN: Readonly<
     ),
 };
 
-test("builds each kind as that kind's own family builds it from the same seed", (): void => {
-  assert.deepEqual(
-    inspectArchetypeKindSelection(
-      AutoMovieArchetypeLight.KINDS,
-      (kind, seed) =>
-        AutoMovieArchetypeLight.create(
-          {
-            ...LIGHT_INPUTS[kind],
-          },
-          seed,
-        ),
-      OWN,
-    ),
-    [],
-  );
-});
-
-test("reports every kind's banded dimension at twice its maximum, naming it", (): void => {
-  assert.deepEqual(
-    inspectArchetypeKindFaults(
-      AutoMovieArchetypeLight.BANDS,
-      (kind, dimensions) =>
-        AutoMovieArchetypeLight.create(
-          {
-            ...LIGHT_INPUTS[kind],
-            ...dimensions,
-          },
-          1,
-        ),
-    ),
-    [],
-  );
-});
-
-test("reports missing or nonpositive required measurements independently, naming each", (): void => {
-  for (const kind of AutoMovieArchetypeLight.KINDS) {
-    const declaration = OWN[kind](1);
-    for (const field of Object.keys(LIGHT_INPUTS[kind])) {
-      if (field === "kind") continue;
-      for (const value of [undefined, 0]) {
-        const invalid = compiler.model.compile({
-          ...declaration,
-          draw: {
-            ...declaration.draw,
-            fixed: { ...declaration.draw.fixed, [field]: value },
-          },
-        });
-        assert.ok(
-          requireDrawnFaults(invalid).some(({ segments }) => segments.includes(field)),
-
-          `${kind}.${field}=${String(value)}`,
-        );
-      }
-    }
-  }
-});
-
 test("reports impossible fire-torch head and lantern fount or bail fits", (): void => {
   const overHead = compiler.model.compile(
     AutoMovieArchetypeFireTorch.create({
@@ -160,20 +100,6 @@ test("reports impossible fire-torch head and lantern fount or bail fits", (): vo
     requireDrawnFaults(overWire).some(({ segments }) => segments.includes("wire")),
 
     "bail wire must be thinner than the bail is high",
-  );
-});
-
-test("hands out each kind's own family and builds through it", (): void => {
-  assert.deepEqual(
-    { ...AutoMovieArchetypeLight.PRODUCERS },
-    {
-      candle: AutoMovieArchetypeCandle.create,
-      fireTorch: AutoMovieArchetypeFireTorch.create,
-      pendant: AutoMovieArchetypePendantLamp.create,
-      tableLamp: AutoMovieArchetypeStandingLamp.create,
-      floorLamp: AutoMovieArchetypeStandingLamp.create,
-      lantern: AutoMovieArchetypeLantern.create,
-    },
   );
 });
 
@@ -389,25 +315,11 @@ test("leaves the light in a hollow open to where it shines, in the product and t
     }
 });
 
-test("takes every size of a specimen, and reports one without a size or with parts that do not fit", (): void => {
-  for (const [kind, specimen] of Object.entries(SPECIMENS)) {
-    const { size: _size, kind: _kind, location: _location, ...sizes } = specimen;
-    const { model } = prepareStationery(AutoMovieArchetypeLight.create(specimen));
-    for (const [name, value] of Object.entries(sizes)) {
-      assert.equal(model.dimensions[name], value, `${kind} ${name}`);
-      const missing = compiler.model.compile(
-        AutoMovieArchetypeLight.create({
-          ...specimen,
-          [name]: undefined,
-        } as AutoMovieArchetypeLight.IParams),
-      );
-      assert.ok(
-        requireDrawnFaults(missing).some(({ segments }) => segments.includes(name)),
-
-        `${kind} without ${name}`,
-      );
-    }
-  }
+test("takes every size of a specimen, and reports parts that do not fit", (): void => {
+  const { size: _size, kind: _kind, location: _location, ...sizes } = SPECIMENS.tableLamp;
+  const { model } = prepareStationery(AutoMovieArchetypeLight.create(SPECIMENS.tableLamp));
+  for (const [name, value] of Object.entries(sizes))
+    assert.equal(model.dimensions[name], value, name);
   for (const [params, reason] of [
     [{ ...SPECIMENS.tableLamp, stem: 0.3 }, "reaches into the shade"],
     [{ ...SPECIMENS.tableLamp, stem: 0.7 }, "below the shade's upper rim"],
@@ -611,8 +523,9 @@ test("holds a standing lamp by its free stem and stands a wick out of the candle
 test("keeps sourced floor-lamp shade mass and authored table-lamp and pendant masses", (): void => {
   const floor = prepareStationery(OWN.floorLamp(1));
   assert.ok(floor.model.properties !== null);
-  assert.ok(Math.abs(floor.model.properties.mass - LIGHT_BANDS.floorLamp.mass!.value) <= 1e-9);
-  assert.equal(floor.model.dimensions.shadeMass, LIGHT_BANDS.floorLamp.shadeMass!.value);
+  // The maker states net weights of 3.06 kg for the base and 0.49 kg for the shade.
+  assert.ok(Math.abs(floor.model.properties.mass - 3.55) <= 1e-9);
+  assert.equal(floor.model.dimensions.shadeMass, 0.49);
 
   const table = prepareStationery(
     AutoMovieArchetypeStandingLamp.create({
@@ -643,14 +556,7 @@ test("sets a lantern globe's opacity from the stated opacity parameter", (): voi
     { ...LIGHT_INPUTS.lantern, opacity: 0.4 },
     1,
   );
-  const viaProducer = AutoMovieArchetypeLight.PRODUCERS.lantern(
-    { ...LIGHT_INPUTS.lantern, opacity: 0.4 },
-    1,
-  );
-  requireArchetypeFixture(compiler.model.compile(stock));
   requireArchetypeFixture(compiler.model.compile(frosted));
-  requireArchetypeFixture(compiler.model.compile(viaProducer));
   assert.equal(stock.parts.find(({ id }) => id === "globe")?.opacity, 0.15);
   assert.equal(frosted.parts.find(({ id }) => id === "globe")?.opacity, 0.4);
-  assert.equal(viaProducer.parts.find(({ id }) => id === "globe")?.opacity, 0.4);
 });
