@@ -54,6 +54,10 @@ export namespace IHumanLimbForm {
      * person has it.
      */
     readonly outside?: number;
+    /** Skin at the end of the side axis from the bone, in millimetres, where the person's own points set the half breadth. Only a form that is laid on a person has it. */
+    readonly beside?: number;
+    /** The station gives this side of the skin and nothing else. The lines of the others run on past it. */
+    readonly alone?: "front" | "side";
     /**
      * The person's own breadth and depth, where they are stated, set the section
      * here. `ratio` and `square` then only start the search. Those of the chest are
@@ -61,7 +65,7 @@ export namespace IHumanLimbForm {
      */
     readonly section?: "waist" | "chest" | "forearm" | "hip";
     /** Independent calipers in local side, front order. The palm turns the wrist axes. */
-    readonly calipers?: readonly ["thumbBreadth" | "heelBreadth" | "ballBreadth" | "bimalleolarBreadth"] |
+    readonly calipers?: readonly ["thumbBreadth" | "heelBreadth" | "ballBreadth" | "bimalleolarBreadth" | "elbowSkinBreadth"] |
       readonly ["hipBreadth", "buttockDepth"] | readonly ["wristSkinBreadth", "wristDepth"] | readonly ["wristDepth", "wristSkinBreadth"];
     /**
      * From the bone back to the skin without its swellings. The sections of a sharp
@@ -83,10 +87,10 @@ export namespace IHumanLimbForm {
      * the skin of the back runs on between the neighbours. With both given, `null`
      * among them, the station has no tape and gives its breadth. Without `behind` the
      * whole section moves with its front. Without `front` the front goes by its share,
-     * and the tape still sizes the section. A station with `alone` gives the front and
-     * nothing else of the skin.
+     * and the tape still sizes the section. `middle` is where the section is broadest, and its
+     * front and its back part there. Without it the depth of the form lies behind the front.
      */
-    readonly median?: { readonly front?: number; readonly behind?: number | null; readonly alone?: true };
+    readonly median?: { readonly front?: number; readonly behind?: number | null; readonly middle?: number };
   }
 
   /** Share of the section's area that is fat, for each hundredth of the body that is. */

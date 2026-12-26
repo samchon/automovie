@@ -48,12 +48,12 @@ export const HUMAN_TRUNK_FORM: IHumanLimbForm = {
     navel: { place: 1.057, direction: 90, tissue: "fold", height: 0.724, above: 0.089, below: 0.1, width: 8.6 },
     rectus: { place: 1.42, direction: 68.4, tissue: "muscle", height: 0.096, above: 0.251, below: 0.999, width: 17, paired: true },
     costalArch: { place: 1.56, direction: 41.5, tissue: "bone", bone: "biacromialBreadth", height: 0.067, above: 0.495, below: 0.213, width: 48, paired: true },
-    spinalFurrow: { place: 1.607, direction: 270, tissue: "fold", height: 0.999, above: 1.107, below: 1.999, width: 18.7 },
+    // The furrow ends below the seventh cervical vertebra, whose spine stands out under the skin.
+    spinalFurrow: { place: 1.607, direction: 270, tissue: "fold", height: 0.999, above: 1.107, below: 1, width: 18.7 },
     latissimus: { place: 1.98, direction: 343, tissue: "muscle", height: 0.16, above: 0.374, below: 0.362, width: 18.5, paired: true },
     scapula: { place: 2.286, direction: 320.1, tissue: "bone", bone: "biacromialBreadth", height: 0.037, above: 0.6, below: 0.309, width: 17.7, paired: true },
     trapezius: { place: 2.853, direction: 313.7, tissue: "muscle", height: 0.152, above: 0.304, below: 0.196, width: 19, paired: true },
-    trapeziusLateral: { place: 2.92, direction: 348, tissue: "muscle", height: 0.10, above: 0.26, below: 0.30, width: 26, paired: true },
-    acromion: { place: 2.746, direction: 346.8, tissue: "bone", bone: "biacromialBreadth", height: 0.132, above: 0.299, below: 0.4, width: 23.9, paired: true },
+    // `layHumanNeckBase` lays the sides over the acromion and the edge of the trapezius from the person's own points.
     pectoral: { place: 2.425, direction: 20, tissue: "muscle", height: 0.105, above: 0.24, below: 0.36, width: 41.6, paired: true },
     // The muscle is 11.9 mm thick in untrained young men (https://intjexersci.com/files/ijes/vol13/iss6/12.pdf), and it lifts the skin by no more.
     pectoralMajor: { place: 2.02, direction: 58, tissue: "muscle", height: 0.09, above: 0.28, below: 0.18, width: 32, paired: true, sex: { female: 0.05, male: 1 } },

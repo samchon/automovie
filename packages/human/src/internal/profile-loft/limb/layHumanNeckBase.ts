@@ -1,6 +1,7 @@
 import { AutoMovieGeometryIllinois, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 
+import { HUMAN_SHOULDER_DATUM_FORWARD } from "../../arm/shoulder-datum/HUMAN_SHOULDER_DATUM_FORWARD";
 import { humanSuprasternaleForward } from "../../head/head-joints/humanSuprasternaleForward";
 import { HUMAN_HEAD_REACH } from "./HUMAN_HEAD_REACH";
 import type { HumanGirthMiss } from "./HumanGirthMiss";
@@ -15,7 +16,7 @@ import { placeHumanHeight } from "./placeHumanHeight";
 import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
 import { tapeHumanNeckBase } from "./tapeHumanNeckBase";
 
-/** Stations that carry the narrowing sides from the side neck points up into the neck. */
+/** Stations that carry the narrowing sides and the straight nape from the lower of their points up into the neck. */
 const BETWEEN: readonly number[] = [0.25, 0.5, 0.75];
 
 /**
@@ -36,9 +37,9 @@ const SEARCHES: number = 60;
 /** The trunk's front axis starts straight ahead. */
 const AHEAD: AutoMovieVector3Tuple = [0, 0, 1];
 
-/** Sex of the person, heights of the neck base and the place of its back point ahead of the ankles, in millimetres. */
+/** Sex, stature and shoulder points of the person, heights of the neck base and the place of its back point ahead of the ankles, in millimetres. */
 type IPoints = Pick<IAutoMovieHumanBodyMeasures,
-  "sex" | "biacromialBreadth" | "cervicaleHeight" | "cervicaleForward" | "sideNeckPointHeight" | "suprasternaleHeight">
+  "sex" | "stature" | "acromialHeight" | "biacromialBreadth" | "cervicaleHeight" | "cervicaleForward" | "sideNeckPointHeight" | "suprasternaleHeight">
   & Partial<Pick<IAutoMovieHumanBodyMeasures, "backNeckToWaist" | "waistHeight">>;
 
 /**
@@ -48,10 +49,10 @@ type IPoints = Pick<IAutoMovieHumanBodyMeasures,
  *
  * The nape runs from cervicale to its hollow behind the atlas and on in that line. There
  * the neck's own section has its back, with the person's neck girth in the proportion of
- * the form, and so its front. The throat runs straight up to it from suprasternale. From
- * the shoulders the sides narrow to that section and pass into it without a bend. Their
- * breadth at the side neck points is the one with which the tape round the base has the
- * person's length. Down to the waist the back runs on as `layHumanBack` lays it.
+ * the form, and so its front. The throat runs straight up to it from suprasternale. The
+ * sides rise in a straight line from the shoulder points towards the side of the neck. Then
+ * they narrow to that section and pass into it without a bend. Their breadth at the side neck
+ * points is the one with which the tape round the base has the person's length. Down to the waist the back runs on as `layHumanBack` lays it.
  *
  * @param form Trunk whose stations name their levels. Without them it stays as it is.
  * @param way Points between which the places of the trunk are counted.
@@ -129,19 +130,48 @@ export function layHumanNeckBase(
   /** The straight way of the throat in the section of a place. */
   const ahead = (place: number): number => cross(notch, throat, place);
 
+  /** Share of the way from the neck's own section down to the shoulders. */
+  const down = (place: number): number => (first.place - place) / (first.place - beside);
+  /**
+   * Where a section is broadest. At the shoulders that is between the person's shoulder points, and at the neck half way
+   * between the throat and the nape. A depth of the form behind the notch would take the shoulders back with it.
+   */
+  const middleOf = (place: number): number => {
+    const share: number = Math.min(1, Math.max(0, down(place)));
+    return share * cross([0, body.suprasternaleHeight, HUMAN_SHOULDER_DATUM_FORWARD * body.stature], [0, 1, 0], place)
+      + (1 - share) * (ahead(place) + behind(place)) / 2;
+  };
+
   // The breastbone and the throat meet in a bend. Halfway to the next station the throat is straight again.
   const over: number = (suprasternale + rise(form.stations[low + 1]!.place)) / 2;
-  const bend: IHumanLimbForm.IStation = { ...form.stations[low + 1]!, place: over, median: { front: ahead(over), behind: null, alone: true } };
+  const bend: IHumanLimbForm.IStation = { ...form.stations[low + 1]!, place: over, alone: "front", median: { front: ahead(over), behind: null, middle: middleOf(over) } };
   const { girths }: IHumanLimbMeasures = measureHumanLimb(form, body);
-  const shoulder: number = girths[side - 1]! / Math.PI / (1 + last.ratio);
+  /** Height of the side of a section. */
+  const heightOf = (place: number): number => {
+    const { origin, front } = frame(place);
+    return origin[1] + front[1] * middleOf(place);
+  };
+  /**
+   * Half breadth of the shoulders at a place. Their upper line falls straight from the side of the neck to the skin over the
+   * acromion, as `layHumanShoulder` has it for the arm, and below the acromion the arm carries the skin on.
+   */
+  const breadthOf = (place: number): number => {
+    const share: number = Math.max(0, heightOf(place) - body.acromialHeight) / (body.sideNeckPointHeight - body.acromialHeight);
+    return body.biacromialBreadth / 2 + share * (neck - body.biacromialBreadth / 2);
+  };
+  const sideOf = (place: number, girth: number): Pick<IHumanLimbForm.IStation, "ratio" | "beside"> =>
+    ({ ratio: girth / Math.PI / breadthOf(place) - 1, beside: breadthOf(place) });
+  const shoulder: number = breadthOf(beside);
+  // The shoulder points need not lie at the height of the notch.
+  const acromion: number | null = find((place) => heightOf(place) - body.acromialHeight);
+  const edge: readonly IHumanLimbForm.IStation[] = acromion === null || acromion <= chest || acromion >= beside ? []
+    : [{ ...form.stations[low]!, level: undefined, place: acromion, alone: "side", ...sideOf(acromion, girths[low]!) }];
   /**
    * How far the skin before the ridge of the shoulder stays inside an ellipse. Halfway from the side to the front it is
    * that of the neck alone, which runs down to the collar bones there, while the shoulder widens beside and behind it.
    */
   const hollowOut = (breadth: number, depth: number): number =>
     Math.min(0, Math.sqrt((1 / (breadth * breadth) + 1 / (depth * depth)) / (1 / (neck * neck) + 1 / (depth * depth))) - 1);
-  /** Share of the way from the neck's own section down to the shoulders. */
-  const down = (place: number): number => (first.place - place) / (first.place - beside);
   /**
    * What is left of the breadth of the shoulders over the neck, all of it at the shoulders and nothing at the neck. It ends there without a
    * slope and without a bend, whatever is left at the side neck points. With either the sides would run narrower than the straight neck above.
@@ -156,12 +186,15 @@ export function layHumanNeckBase(
     const narrow = (station: Omit<IHumanLimbForm.IStation, "girth" | "ratio" | "side">): IHumanLimbForm.IStation => {
       const { place } = station;
       const breadth: number = neck + (place < first.place ? (shoulder - neck) * leftOf(share, place) : 0);
+      const [front, middle]: [number, number] = [ahead(place), middleOf(place)];
       return {
-        ...station, girth: { neckCircumference: 1 }, ratio: 2 * radius / breadth - 1,
-        squareAhead: station.square + hollowOut(breadth, 2 * radius - breadth), side: 0, median: { front: ahead(place), behind: place < cervicale ? spine(place) ?? null : behind(place) },
+        ...station, girth: { neckCircumference: 1 }, ratio: 2 * radius / breadth - 1, squareAhead: station.square + hollowOut(breadth, front - middle),
+        side: 0, median: { front, middle, behind: place < cervicale ? spine(place) ?? null : behind(place) },
       };
     };
     const { square, front: start } = form.stations[side]!;
+    // The nape is straight from cervicale on, which lies below the side neck points on some people.
+    const bottom: number = Math.min(sideNeck, cervicale);
     return {
       ...form,
       swellings, reach,
@@ -170,15 +203,16 @@ export function layHumanNeckBase(
           const back: number | undefined = station.section === "waist" ? undefined : spine(station.place);
           return back === undefined ? station : { ...station, median: { behind: back } };
         }),
-        { ...form.stations[low]!, place: suprasternale, corner: "front" as const, median: { front: before(notch, suprasternale), behind: spine(suprasternale) } },
+        ...edge,
+        { ...form.stations[low]!, place: suprasternale, ...sideOf(suprasternale, girths[low]!), corner: "front" as const, median: { front: before(notch, suprasternale), middle: middleOf(suprasternale), behind: spine(suprasternale) } },
         bend,
         ...form.stations.slice(low + 1, side).map((station, i) => {
           const place: number = rise(station.place);
-          const breadth: number = girths[low + 1 + i]! / Math.PI / (1 + station.ratio);
-          return { ...station, place, squareAhead: hollowOut(breadth, breadth * station.ratio), median: { front: ahead(place), behind: spine(place) ?? null } };
+          const [front, middle]: [number, number] = [ahead(place), middleOf(place)];
+          return { ...station, place, ...sideOf(place, girths[low + 1 + i]!), squareAhead: hollowOut(breadthOf(place), front - middle), median: { front, middle, behind: spine(place) ?? null } };
         }),
         narrow({ ...form.stations[side]!, place: sideNeck }),
-        ...BETWEEN.map((part) => narrow({ place: sideNeck + part * (first.place - sideNeck), square, front: start })),
+        ...BETWEEN.map((part) => narrow({ place: bottom + part * (first.place - bottom), square, front: start })),
         narrow({ ...form.stations[back]!, place: cervicale, corner: "behind" }),
         section, ...rest.map(narrow),
       ].sort((a, b) => a.place - b.place),

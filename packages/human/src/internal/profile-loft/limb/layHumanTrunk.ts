@@ -19,7 +19,7 @@ import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
 const AHEAD: AutoMovieVector3Tuple = [0, 0, 1];
 
 type IMeasures = IHumanGirths
-  & Pick<IAutoMovieHumanBodyMeasures, "sex" | "biacromialBreadth" | "cervicaleHeight" | "cervicaleForward" | "sideNeckPointHeight" | "suprasternaleHeight">
+  & Pick<IAutoMovieHumanBodyMeasures, "sex" | "stature" | "acromialHeight" | "biacromialBreadth" | "cervicaleHeight" | "cervicaleForward" | "sideNeckPointHeight" | "suprasternaleHeight">
   & Partial<Pick<IAutoMovieHumanBodyMeasures, "inseam" | "buttockHeight" | "waistHeight" | "backNeckToWaist">>;
 
 /**

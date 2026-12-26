@@ -63,10 +63,10 @@ describe("the skin of a trunk", (): void => {
     near(tapeHumanSkin(at(round!, 1.5)), 700, 0.01);
   });
 
-  test("has corners over the chest that wane up to the side neck points, whatever the form has there", (): void => {
+  test("has corners over the chest that wane up to the notch, whatever the form has there", (): void => {
     const over = (square: number): IHumanLimbSkin => fit({
       girths: [900, 672, 907, 800, 700], swellings: { muscle: 0 }, sections: { 2: [280, 239] }, breast: undefined,
-    }, { ...FORM, stations: [...FORM.stations, station(2.5, { square }), station(3, { level: "sideNeck" })] }).skin;
+    }, { ...FORM, stations: [...FORM.stations, station(2.5, { square }), station(3, { level: "suprasternale" })] }).skin;
     const [round, box]: IHumanLimbSkin[] = [-0.1, 0.2].map(over);
     for (let direction: number = 0; direction < 360; direction += 15) near(round!.radius(2.5, direction), box!.radius(2.5, direction), 0.1);
     // How far the corner stands out of the ellipse with the same breadth and depth.
@@ -137,8 +137,9 @@ describe("the skin of a trunk", (): void => {
     }
   });
 
+  // The arc of the back lies 143 mm behind the middle of the average man's chest and 96 behind that of the average woman's.
   test.each([
-    ["a man", undefined, 16], ["a man", -143, 16], ["a woman", undefined, 0], ["a woman", -143, 0],
+    ["a man", undefined, 16], ["a man", -143, 16], ["a woman", undefined, 0], ["a woman", -96, 0],
   ] as const)("has the breadth, the depth and the tape of the chest of %s at once, with its back at %s", (who, behind, pectoral): void => {
     const [breadth, depth, tape] = [280, 239, 907];
     const { skin, told } = fit({

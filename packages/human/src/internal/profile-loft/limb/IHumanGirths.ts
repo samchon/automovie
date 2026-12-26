@@ -8,6 +8,8 @@ export interface IHumanGirths extends Readonly<Pick<IAutoMovieHumanBodyMeasures,
   HumanBoneBreadth | "highHipCircumference" | "sex" | "bodyFatPercentage" | "bustPointWidth" | "waistBreadth" | "waistDepth" | "forearmBreadth" | "forearmDepth" | "chestBreadth" | "chestDepth" | "lordoticAngle" | "kyphoticAngle"
   | "hipBreadth" | "buttockDepth" | "wristSkinBreadth" | "wristDepth" | "thumbBreadth" | "heelBreadth">>> {
   readonly headCircumference?: number;
+  /** Breadth of the elbow over the skin, as `broadenHumanElbow` gives it. */
+  readonly elbowSkinBreadth?: number;
   /** Breadth of the foot along the line of the metatarsal heads, whose bones the stated breadth has placed. */
   readonly ballBreadth?: number;
 }

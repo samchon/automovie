@@ -47,8 +47,8 @@ function projectBust(ribs: Float64Array, mound: IHumanMound | undefined): Float6
  * form would put its girth into the breadth where its neighbours have it in the corners, and
  * the side would swell and fall between them.
  *
- * Over the chest nothing measures the squareness before the side neck points, so it runs on up to theirs. A chest whose
- * corners ended at the next station would stand out of the back as a shelf.
+ * Over the chest nothing measures the squareness, so it runs on up to that at the notch, where the shoulder points and the
+ * median lay the section. A chest whose corners ended at the next station would stand out of the back as a shelf.
  */
 function interpolateIntermediateSections(stations: IHumanLimbForm.IStation[]): void {
   const anchors: number[] = [];
@@ -68,10 +68,10 @@ function interpolateIntermediateSections(stations: IHumanLimbForm.IStation[]): v
       stations[j] = { ...station, ratio: (1 - t) * from.ratio + t * to.ratio, square: (1 - t) * from.square + t * to.square };
     }
   }
-  const [chest, neck]: number[] = [stations.findIndex(({ section }) => section === "chest"), stations.findIndex(({ level }) => level === "sideNeck")];
+  const [chest, notch]: number[] = [stations.findIndex(({ section }) => section === "chest"), stations.findIndex(({ level }) => level === "suprasternale")];
   if (chest! < 0) return;
-  const [low, high]: (IHumanLimbForm.IStation | undefined)[] = [stations[chest!], stations[neck!]];
-  for (let j: number = chest! + 1; j < neck!; ++j) {
+  const [low, high]: (IHumanLimbForm.IStation | undefined)[] = [stations[chest!], stations[notch!]];
+  for (let j: number = chest! + 1; j < notch!; ++j) {
     const t: number = (stations[j]!.place - low!.place) / (high!.place - low!.place);
     stations[j] = { ...stations[j]!, square: (1 - t) * low!.square + t * high!.square };
   }
@@ -132,7 +132,16 @@ export function fitHumanLimb(
       next.stations[i] = { ...next.stations[i]!, ratio: nearer.ratio, square: nearer.square };
       [next.radii[i], next.held[i]] = [nearer.radius, nearer.held];
     };
-    form.stations.forEach(({ place, girth, section, calipers, level, median, outside }, i) => {
+    form.stations.forEach(({ place, girth, section, calipers, level, median, outside, beside, alone }, i) => {
+      let wider: number = 0;
+      if (beside !== undefined) {
+        const drawn: number = bare.middle(place)[0] + bare.radius(place, 0);
+        misses.push(weigh("the half breadth", place, beside, drawn, CALLIPER));
+        wider = beside - drawn;
+        const full: number = 2 * radii[i]!;
+        next.stations[i] = { ...next.stations[i]!, ratio: full / (full / (1 + stations[i]!.ratio) + wider) - 1 };
+        if (alone === "side") return;
+      }
       if (outside !== undefined) {
         const drawn: number = bare.radius(place, 180) - bare.middle(place)[0];
         misses.push(weigh("the outer side", place, outside, drawn, CALLIPER));
@@ -146,8 +155,9 @@ export function fitHumanLimb(
           misses.push(weigh(level ?? measure, place, asked, drawn, CALLIPER));
           return asked - drawn;
         };
+        // The front counts from the depth of the ratio, which goes back by as much as the breadth grows.
         if (median.front !== undefined)
-          sides[i]!.front = own.front * radii[i]! + off("the median in front", median.front, middle + bare.radius(place, 90));
+          sides[i]!.front = own.front * radii[i]! + wider + off("the median in front", median.front, middle + bare.radius(place, 90));
         if (typeof median.behind === "number") {
           const more: number = -off("the median behind", median.behind, middle - bare.radius(place, 270));
           sides[i] = { ...sides[i]!, behind: (own.behind ?? 2 * own.ratio / (1 + own.ratio) - own.front) * radii[i]! + more, more };

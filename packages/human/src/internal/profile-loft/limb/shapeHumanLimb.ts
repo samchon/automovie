@@ -49,16 +49,23 @@ export function shapeHumanLimb(
       [...rest.map((place) => 2 * first! - place).reverse(), ...places], [...values.slice(1).reverse(), ...values],
       corner === undefined ? undefined : corner + rest.length);
   };
-  const breadth: (place: number) => number = line(({ ratio, median }, radius) => (median?.alone ? null : 2 * radius / (1 + ratio)));
-  const depth: (place: number) => number = line(({ ratio, median }, radius) => (median?.alone ? null : 2 * radius * ratio / (1 + ratio)));
-  const square: (place: number) => number = line((station) => (station.median?.alone ? null : station.square));
+  const breadth: (place: number) => number = line(({ ratio, alone }, radius) => (alone === "front" ? null : 2 * radius / (1 + ratio)));
+  const before = ({ front, ratio, alone }: IHumanLimbForm.IStation, radius: number): number | null =>
+    (alone === "side" ? null : (front + 2 * ratio / (1 + ratio)) * radius);
+  // The front half bends where the front does, so the middle runs on through the bend.
+  const depth: (place: number) => number = line((station, radius) => {
+    const skin: number | null = before(station, radius);
+    if (station.median?.middle !== undefined && skin !== null) return skin - station.median.middle;
+    return station.alone ? null : 2 * radius * station.ratio / (1 + station.ratio);
+  }, "front");
+  const square: (place: number) => number = line((station) => (station.alone ? null : station.square));
   // The quarters meet on the axes, where neither of the two shows.
-  const squareAhead: (place: number) => number = line((station) => (station.median?.alone ? null : station.squareAhead ?? station.square));
-  const side: (place: number) => number = line((station, radius) => (station.median?.alone ? null : station.side * radius));
+  const squareAhead: (place: number) => number = line((station) => (station.alone ? null : station.squareAhead ?? station.square));
+  const side: (place: number) => number = line((station, radius) => (station.alone ? null : station.side * radius));
   // The front and the back run as lines of their own from the bone, so neither follows the other nor the middle between them.
-  const ahead: (place: number) => number = line(({ front, ratio }, radius) => (front + 2 * ratio / (1 + ratio)) * radius, "front");
+  const ahead: (place: number) => number = line(before, "front");
   const behind: (place: number) => number = line((station, radius) =>
-    (station.median?.behind === null ? null : (station.behind ?? 2 * station.ratio / (1 + station.ratio) - station.front) * radius), "behind");
+    (station.alone === "side" || station.median?.behind === null ? null : (station.behind ?? 2 * station.ratio / (1 + station.ratio) - station.front) * radius), "behind");
   const front = (place: number): number => ahead(place) - depth(place);
   const lifts: [Pick<IHumanLimbForm.ISwelling, "place" | "direction" | "above" | "below" | "width">, number][] = [];
   for (const [name, swelling] of Object.entries(swellings)) {

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryIllinois } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures, IAutoMovieHumanParameters } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -41,6 +42,20 @@ function apart(a: IHumanLimbTube["at"], b: IHumanLimbTube["at"], from: number, t
   return { off, place: worst };
 }
 
+/** Points at which the sides of a face, or one line, pass a level of an axis. */
+const cut = (corners: readonly AutoMovieVector3Tuple[], axis: 0 | 1, level: number): AutoMovieVector3Tuple[] =>
+  corners.slice(corners.length > 2 ? 0 : 1).flatMap((b, i) => {
+    const a: AutoMovieVector3Tuple = corners[corners.length > 2 ? (i + corners.length - 1) % corners.length : i]!;
+    if ((a[axis] < level) === (b[axis] < level)) return [];
+    const share: number = (level - a[axis]) / (b[axis] - a[axis]);
+    return [[a[0] + share * (b[0] - a[0]), a[1] + share * (b[1] - a[1]), a[2] + share * (b[2] - a[2])]];
+  });
+
+/** Closed rows of a skin, from place to place and every fifth degree. */
+function rowsOf({ at }: IHumanLimbTube, from: number, to: number): AutoMovieVector3Tuple[][] {
+  return Array.from({ length: 41 }, (_, i) => from + (to - from) * i / 40).map((place) => Array.from({ length: 73 }, (_, k) => at(place, 5 * k)));
+}
+
 /** Places at which a course over the trunk turns by more than the final skin's budget for a length. */
 function turnsOf(from: number, to: number, read: (place: number) => number): number[] {
   const turns: number[] = [];
@@ -71,6 +86,11 @@ describe.each(PEOPLE)("layHumanTrunk of %s", (_, params): void => {
     return laid;
   };
 
+  const layArm = (): { readonly way: readonly AutoMovieVector3Tuple[]; readonly tube: IHumanLimbTube } => {
+    const way: AutoMovieVector3Tuple[] = ["leftShoulder", "leftUpperArm", "leftLowerArm", "leftHand"].map((name) => joints[name]!);
+    return { way, tube: prepareHumanLimbTube(layHumanShoulder(HUMAN_ARM_FORM, way, body), way, [0, 0, 1], body, undefined, undefined, true) };
+  };
+
   test("gives the head the same neck as the trunk", (): void => {
     const { trunk: { neck, way }, whole } = lay();
     const joint: number = way.length - 2;
@@ -91,6 +111,40 @@ describe.each(PEOPLE)("layHumanTrunk of %s", (_, params): void => {
       return turns.length <= 1 ? [] : [`${name} turns at ${turns.map((place) => `${place.toFixed(2)}: ${read(place).toFixed(1)}`).join(", ")}`];
     });
     assert.deepEqual(found, []);
+  });
+
+  test("has no shelf on its back behind the hanging shoulder", (): void => {
+    const { trunk: { form }, whole } = lay();
+    const { tube: arm } = layArm();
+    const waist: number = form.stations.find(({ section }) => section === "waist")!.place;
+    const beside: number = 0.8 * body.biacromialBreadth / 2;
+    // Lowering the arm turns it about an axis from the back to the front, so its skin keeps its distance behind the shoulder.
+    const skins: readonly AutoMovieVector3Tuple[][][] = [rowsOf(whole, waist, whole.reach.tip!), rowsOf(arm, arm.reach.root, 2)];
+    /** The hindmost skin of the trunk and the arm at a height, that far beside the median. */
+    const back = (height: number): number => Math.min(...skins.flatMap((rows) => rows.slice(1).flatMap((row, i) => row.slice(1).flatMap((far, k) => {
+      const [low, next, near]: AutoMovieVector3Tuple[] = [rows[i]![k]!, rows[i]![k + 1]!, row[k]!];
+      return [[low!, next!, far], [low!, far, near!]].flatMap((face) => {
+        const [one, other]: AutoMovieVector3Tuple[] = cut(face, 1, height);
+        return one && other ? cut([one, other], 0, beside).map(([, , z]) => z) : [];
+      });
+    }))));
+    // The back runs down from the shoulder over the shoulder blade, so the skin at the notch does not stand out behind that lower down. The level
+    // lies 60 mm lower on the average woman and at the same share of the stature on everybody.
+    const [upper, lower]: number[] = [0, 60 / 1629].map((down) => back(body.suprasternaleHeight - down * body.stature));
+    assert.ok(upper! >= lower! - 10, `${upper!.toFixed(1)} over ${lower!.toFixed(1)} at ${beside.toFixed(1)} from the median`);
+  });
+
+  test("has its shoulder on the stated acromion, where the arm goes on", (): void => {
+    const { whole } = lay();
+    const { biacromialBreadth, acromialHeight, sideNeckPointHeight } = body;
+    // The skin lies over the bone at the stated breadth. Above it the shoulder has fallen from the neck in one line.
+    const side = (height: number): number => {
+      const place: number = AutoMovieGeometryIllinois.root((at) => whole.at(at, 0)[1] - height, 2, whole.reach.tip!, 1e-6, 60)!;
+      return Math.max(...Array.from({ length: 19 }, (__, i) => whole.at(place, 45 - 5 * i)[0]));
+    };
+    const [edge, middle, neck]: number[] = [0, 0.5, 1].map((share) => side(acromialHeight + share * (sideNeckPointHeight - acromialHeight)));
+    assert.ok(Math.abs(edge! - biacromialBreadth / 2) <= BUDGET, `${edge} for ${biacromialBreadth / 2}`);
+    assert.ok(edge! > middle! && middle! > neck!, `${edge}, ${middle}, ${neck}`);
   });
 
   test("bends at cervicale once, from the back into the nape", (): void => {
@@ -114,8 +168,7 @@ describe.each(PEOPLE)("layHumanTrunk of %s", (_, params): void => {
   });
 
   test("carries the outer side of the arm in one arc from the acromion to the middle of the humerus", (): void => {
-    const way: AutoMovieVector3Tuple[] = ["leftShoulder", "leftUpperArm", "leftLowerArm", "leftHand"].map((name) => joints[name]!);
-    const { at }: IHumanLimbTube = prepareHumanLimbTube(layHumanShoulder(HUMAN_ARM_FORM, way, body), way, [0, 0, 1], body, undefined, undefined, true);
+    const { way, tube: { at } } = layArm();
     const [x, y]: [number, number] = [way[2]![0] - way[1]![0], way[2]![1] - way[1]![1]];
     // Square to the humerus, away from the body.
     const out = (place: number): number => Math.max(...Array.from({ length: 36 }, (__, i) => at(place, 10 * i))

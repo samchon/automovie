@@ -105,8 +105,9 @@ describe("layHumanNeckBase", (): void => {
   });
 
   test("narrows the sides from the shoulders into the neck without widening again", (): void => {
-    const { form, tube } = lay();
-    const sides: number[] = between(placeOf(form, "suprasternale"), form.stations.at(-1)!.place).map((place) =>
+    const { body, form, tube } = lay();
+    // The shoulders begin at the shoulder points. Below them the arm carries the skin on.
+    const sides: number[] = between(tube.placeOf([0, body.acromialHeight, 0])!, form.stations.at(-1)!.place).map((place) =>
       Math.max(...Array.from({ length: 31 }, (_, i) => tube.at(place, 6 * i - 90)[0])));
     let [least, wider]: [number, number] = [Infinity, 0];
     for (const side of sides) [least, wider] = [Math.min(least, side), Math.max(wider, side - least)];
