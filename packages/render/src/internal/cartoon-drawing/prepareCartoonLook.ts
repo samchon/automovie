@@ -92,7 +92,6 @@ export function prepareCartoonLook(
   }
   if (look === undefined) {
     look = createLook(looks, key, source, patches, count, specular, rim);
-    if (form === "mass") measureMass(mesh.geometry, look.cells);
     const screen: THREE.Vector4 | undefined =
       illustration?.uniforms.automovieDotAxis === undefined
         ? undefined : new THREE.Vector4();
@@ -111,6 +110,7 @@ export function prepareCartoonLook(
     );
   }
   const { cells }: ICartoonLook = look;
+  if (form === "mass") measureMass(mesh.geometry, cells);
   const shadow: IAutoMovieColor = bands?.shadow ?? style.shadow;
   cells.automovieCartoonShadow.value.setRGB(shadow.r, shadow.g, shadow.b);
   if (cells.automovieCartoonStops !== undefined)

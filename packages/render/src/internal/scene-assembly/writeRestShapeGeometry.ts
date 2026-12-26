@@ -1,6 +1,7 @@
 import { AutoMovieGeometryPrimitiveMeshingOperations } from "@automovie/geometry";
 import * as THREE from "three";
 
+import { CARTOON_NORMAL } from "../cartoon-drawing/CARTOON_NORMAL";
 import { isBufferAttribute } from "../three-kinds/isBufferAttribute";
 import type { IPreparedShapePart } from "./IPreparedShapePart";
 import type { IPreparedShapePiece } from "./IPreparedShapePiece";
@@ -102,6 +103,10 @@ export function writeRestShapeGeometry(
       anyPieceChanged = true;
       geometry.boundingBox = null;
       geometry.boundingSphere = null;
+      // What was derived from the rest shape, such as the normals that a cartoon
+      // averages, is derived again when this count has moved.
+      geometry.userData.automovieRestRevision =
+        (geometry.userData.automovieRestRevision ?? 0) + 1;
       if (stats !== undefined) {
         stats.restPiecesWritten += 1;
         stats.restVerticesScattered += position.count;
@@ -288,6 +293,13 @@ function ownRestAttributes(
     )
       geometry.setAttribute(name, shared.clone());
   }
+  // The averages of the template's shape are not those of the edited one.
+  const averaged:
+    | THREE.BufferAttribute
+    | THREE.InterleavedBufferAttribute
+    | undefined = template.getAttribute(CARTOON_NORMAL);
+  if (averaged !== undefined && geometry.getAttribute(CARTOON_NORMAL) === averaged)
+    geometry.deleteAttribute(CARTOON_NORMAL);
   return geometry;
 }
 

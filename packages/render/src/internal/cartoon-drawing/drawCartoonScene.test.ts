@@ -288,6 +288,29 @@ describe("drawCartoonScene", (): void => {
     }
   });
 
+  test("shades a mass by the bounds of the shape it has at each draw", (): void => {
+    const set: ReturnType<typeof harness> = harness();
+    AutoMovieRenderStyle.bind(set.scene, { ...STYLE, line: null });
+    /** Bounds that the shader reads: centre, then half extents, metres. */
+    function bounds(): number[] {
+      drawBeautyScene(set.gl, set.scene, set.camera);
+      const { uniforms } = compileMaterialShaderSource(set.draws.at(-1)!.worn.get(set.crown)!);
+      return [uniforms.automovieCartoonCentre!, uniforms.automovieCartoonHalf!]
+        .flatMap(({ value }) => (value as THREE.Vector3).toArray());
+    }
+    function near(actual: number[], expected: number[]): void {
+      assert.equal(actual.length, expected.length);
+      // The sphere's corners are binary32.
+      actual.forEach((value, i): void => assert.ok(Math.abs(value - expected[i]!) < 1e-6, String(actual)));
+    }
+    near(bounds(), [0, 0, 0, 1, 1, 1]);
+    set.crown.geometry.scale(2, 1, 1);
+    near(bounds(), [0, 0, 0, 2, 1, 1]);
+    set.crown.geometry.translate(0, 3, 0);
+    near(bounds(), [0, 3, 0, 2, 1, 1]);
+    set.untouched();
+  });
+
   test("draws no bodies for a style without lines", (): void => {
     const set = harness();
     AutoMovieRenderStyle.bind(set.scene, { ...STYLE, line: null });
