@@ -61,14 +61,16 @@ function taped(girth: number, share: number, y: number, more?: Parameters<typeof
   return oval(width, share * width, y, more);
 }
 
-/** A closed loft that runs straight from each section to the next. */
-function limb(name: string, sections: readonly AutoMovieVector3Tuple[][], start: AutoMovieVector3Tuple, end: AutoMovieVector3Tuple): Loft.IPart {
+/** A closed loft that runs straight from each section to the next, with `detail` as the metres of its cells. */
+function limb(
+  name: string, sections: readonly AutoMovieVector3Tuple[][], start: AutoMovieVector3Tuple, end: AutoMovieVector3Tuple, detail = 0.02,
+): Loft.IPart {
   const rows = sections.flatMap((to, i) => Array.from({ length: i && 6 }, (_, k) => to.map((point, j): AutoMovieVector3Tuple => {
     const from = sections[i - 1]![j]!;
     const at = (axis: 0 | 1 | 2): number => from[axis] + (k + 1) / 6 * (point[axis] - from[axis]);
     return [at(0), at(1), at(2)];
   })));
-  return { type: "part", name, sketch: { rows: [sections[0]!, ...rows], start, end, detail: 0.02 } };
+  return { type: "part", name, sketch: { rows: [sections[0]!, ...rows], start, end, detail } };
 }
 
 /**
@@ -113,7 +115,8 @@ function measured(share: number, arms = false): IAutoMovieDressingSurface {
       // The seat keeps its girth over the breadth of a tape. From there each leg narrows into the trunk.
       ...[low! - 0.01, low! + 0.01].map((y) => taped(around, 1.18, y, { x })),
       oval(hip[0]![0] - Math.abs(x) - 0.015, 0.075, level, { x }),
-    ], [x, 0.4, 0], [x, level + 0.02, 0])),
+      // The 2 cm between the legs stay open where half the diagonal of a cell is shorter than half of them.
+    ], [x, 0.4, 0], [x, level + 0.02, 0], 0.011)),
     ...(arms ? [1, -1].map((to) => limb("arm", [0.95, LEVELS.high - side - 0.01].map((y) =>
       oval(0.061, 0.05, y, { x: to * (tip - 0.045 + 0.9 * (LEVELS.high - side - y)) })),
     [to * (tip - 0.045 + 0.9 * (LEVELS.high - side - 0.93)), 0.93, 0], [to * (tip - 0.045), LEVELS.high - side, 0])) : []),
