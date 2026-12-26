@@ -11,14 +11,16 @@ import { bodyOf } from "../statement/bodyOf";
 import { facing } from "../statement/facing";
 import { held } from "../statement/held";
 import { keptFrom } from "../statement/keptFrom";
+import { leaning } from "../statement/leaning";
 import { onPart } from "../statement/onPart";
 import { shifted } from "../statement/shifted";
-import { turnedBy } from "../statement/turnedBy";
+import { sum } from "../statement/sum";
 import { FOOT_PARTS } from "../whole-body/FOOT_PARTS";
 import { spreadsOf } from "../whole-body/spreadsOf";
 import { beat } from "../whole-body/beat";
 import { limbsOf } from "../whole-body/limbsOf";
 import { otherOf } from "../whole-body/otherOf";
+import { sized } from "../whole-body/sized";
 import { stanceWays } from "../whole-body/stanceWays";
 import { standsOn } from "../whole-body/standsOn";
 import type { IBlow } from "./IBlow";
@@ -39,39 +41,37 @@ export function fightCourse({ body, stood, ground, lead, stance, blow = null }: 
   const spreads = spreadsOf(body);
   const rear: AutoMovieBodySide = otherOf(lead);
   const base: IAutoMovieFrameReference = held(onPart(body), stood);
-  const stanceLength: number = stance?.length ?? STANCE;
-  const middle: number = stanceLength / 2;
-  const hipsDrop: number = stance?.hipsDrop ?? 0.064;
-  const passLift: number = stance?.passLift ?? 0.053;
-  /** The hips at a place or with open horizontal coordinates, facing stated degrees to the left without wrapping. */
-  const facingAt = (place: { readonly x?: number; readonly y?: number | null; readonly z?: number }, degrees: number): IAutoMovieMotionPlacing => ({
+  const middle: sized.IShare = sized.times(stance.length, 0.5);
+  /** The hips over a place, or where the feet have them when none is stated, facing degrees to the left without wrapping. */
+  const facingAt = (ahead: sized.IShare | null, y: sized.IShare | null, degrees: sized.IShare): IAutoMovieMotionPlacing => ({
     frame: onPart(body),
-    in: shifted(base, place.x === undefined && place.z === undefined ? undefined : legs({ ...(place.x === undefined ? {} : { x: place.x }), ...(place.z === undefined ? {} : { z: place.z }) }), turnedBy("y", degrees)),
-    place: { ...(place.x === undefined ? {} : { x: 0 }), ...(place.y === undefined || place.y === null ? {} : { y: leg(place.y) }), ...(place.z === undefined ? {} : { z: 0 }) },
+    in: shifted(base, ahead === null ? undefined : legs({ x: 0, z: ahead }), leaning({ yaw: degrees })),
+    place: { ...(y === null ? {} : { y: leg(y) }), ...(ahead === null ? {} : { x: 0, z: 0 }) },
     facing: 0, spread: spreads.hips,
   });
-  /** Whole turns that keep the stated sense when a beat turns by more than half a circle from the one before. */
-  const turns = (from: string, before: number, degrees: number): Pick<AutoMovieMotionPassage.ICourse.IBeat, "turns"> => {
-    const delta: number = degrees - before;
-    const count: number = Math.abs(delta) <= 180 ? 0 : Math.sign(delta) * Math.ceil((Math.abs(delta) - 180) / 360);
-    return count === 0 ? { turns: null } : {
-      turns: { from, frame: onPart(body), in: shifted(base, undefined, turnedBy("y", degrees)), axis: UP, count, hold: { turnY: ZERO } },
-    };
-  };
+  /** A beat turns from the heading of the one before to its own without wrapping, so more than half a circle keeps its sense. */
+  const turns = (from: string, before: sized.IShare, degrees: sized.IShare): Pick<AutoMovieMotionPassage.ICourse.IBeat, "turns"> => ({
+    turns: {
+      from, frame: onPart(body), in: shifted(base, undefined, leaning({ yaw: degrees })), axis: UP,
+      count: { type: "winding", from: before, to: degrees }, hold: { turnY: ZERO },
+    },
+  });
   const pivots = (side: AutoMovieBodySide, from: string, to: string | null): AutoMovieMotionPassage.ICourse.IContact => ({
     a: ground, b: onPart(body, `${side}ToePads`), hold: { ...keptFrom(from === "begin" ? stood : at(`goes/${from}`)), turnX: OPEN, turnY: OPEN }, from, to, sets: null,
   });
   const taken: AutoMovieMotionPassage.ICourse["beats"] = [
-    beat("still", stance?.still ?? 0.3), beat("loads", stance?.loads ?? 0.3, { root: facingAt({}, 0), named: [massOver({ [`${rear}Sole`]: 1 })], sets: "still" }),
-    beat("passes", stance?.passes ?? 0.12, { named: [footRaised(lead, legs({ y: passLift, z: middle }))] }), beat("guard", stance?.guard ?? 0.18, { root: facingAt({ x: 0, y: -hipsDrop, z: middle }, 0) }),
+    beat("still", stance.still), beat("loads", stance.loads, { root: facingAt(null, null, 0), named: [massOver({ [`${rear}Sole`]: 1 })], sets: "still" }),
+    beat("passes", stance.passes, { named: [footRaised(lead, legs({ y: stance.passLift, z: middle }))] }), beat("guard", stance.guard, { root: facingAt(middle, sized.times(stance.hipsDrop, -1), 0) }),
   ];
   const steps = FOOT_PARTS.map((part) => footing(`${lead}${part}`, {}, { from: "begin", to: "loads", sets: null }));
   const heel = footing(`${rear}Heel`, {}, { from: "begin", to: "guard", sets: null });
   if (blow === null) return {
     beats: taken, balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: "loads" }, { bodies: [bodyOf.id(body)], from: "guard", to: null }],
-    contacts: [...steps, heel, placed(lead, legs({ z: stanceLength }), { from: "guard", to: null, sets: null }), pivots(rear, "begin", null)],
+    contacts: [...steps, heel, placed(lead, legs({ z: stance.length }), { from: "guard", to: null, sets: null }), pivots(rear, "begin", null)],
   };
-  const { kicks = null, switches = false, winds = 0.35, drives, faces, draws, push = 0.107, sinks = 0.075, settles = 0.5, hopTimes, kickTimes } = blow;
+  const { kicks = null, switches = false, winds, drives, faces, draws, push, sinks, lowers, settles, hopTimes, kickTimes } = blow;
+  const [guarded, sunk, low]: readonly [sized.IShare, sized.IShare, sized.IShare] = [sized.times(stance.hipsDrop, -1), sized.times(sinks, -1), sized.times(lowers, -1)];
+  const halfway: sized.IShare = sized.times(faces[0], 0.5);
   const [front, behind]: readonly [AutoMovieBodySide, AutoMovieBodySide] = switches ? [rear, lead] : [lead, rear];
   const support: AutoMovieBodySide | null = kicks === null ? null : kicks === front ? behind : front;
   const over: IAutoMovieMotionPlacing | null = support === null ? null : massOver({ [`${support}ToePads`]: 1 });
@@ -80,26 +80,26 @@ export function fightCourse({ body, stood, ground, lead, stance, blow = null }: 
   };
   const leaves: string = switches ? "hops" : support === null ? "" : "bears";
   /** Where a foot stands from the guard on. */
-  const stands = (side: AutoMovieBodySide) => legs({ z: side === front ? stanceLength : 0 });
+  const stands = (side: AutoMovieBodySide) => legs({ z: side === front ? stance.length : 0 });
   return {
     balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: "loads" }],
     beats: [
       ...taken,
-      ...(switches ? [beat("hops", hopTimes?.hops ?? 0.12, { root: facingAt({ x: 0, y: -0.075, z: middle }, 0) }), beat("swapped", hopTimes?.swapped ?? 0.14, { root: facingAt({ x: 0, y: -0.086, z: middle }, 0) })] : []),
+      ...(switches ? [beat("hops", hopTimes.hops, { root: facingAt(middle, low, 0) }), beat("swapped", hopTimes.swapped, { root: facingAt(middle, low, 0) })] : []),
       ...(kicks === null ? [
-        beat("winds", winds, { root: facingAt({ x: 0, y: -sinks, z: middle - 0.032 }, faces[0]), ...turns(switches ? "swapped" : "guard", 0, faces[0]) }),
-        beat("drives", drives, { root: facingAt({ x: 0, y: -0.075, z: middle + push }, faces[1]), ...turns("winds", faces[0], faces[1]) }),
-        beat("settles", settles, { root: facingAt({ x: 0, y: -hipsDrop, z: middle }, 0), ...turns("drives", faces[1], 0) }),
+        beat("winds", winds, { root: facingAt(middle, sunk, faces[0]), ...turns(switches ? "swapped" : "guard", 0, faces[0]) }),
+        beat("drives", drives, { root: facingAt(sum({ value: stance.length, factor: 0.5 }, push), low, faces[1]), ...turns("winds", faces[0], faces[1]) }),
+        beat("settles", settles, { root: facingAt(middle, guarded, 0), ...turns("drives", faces[1], 0) }),
       ] : [
-        beat("bears", kickTimes?.bears ?? 0.3, { root: facingAt({ y: -sinks }, faces[0] / 2), named: [over!], ...turns(switches ? "swapped" : "guard", 0, faces[0] / 2) }),
-        beat("winds", winds, { root: facingAt({ y: -sinks }, faces[0]), named: [over!], ...turns("bears", faces[0] / 2, faces[0]) }),
-        beat("drives", drives, { root: facingAt({ y: -sinks }, faces[1]), named: [driven!], ...turns("winds", faces[0], faces[1]) }),
-        beat("draws", kickTimes?.draws ?? 0.28, { ...(draws === undefined ? {} : { root: facingAt({}, draws), ...turns("drives", faces[1], draws) }), named: [over!, footRaised(kicks, legs({ y: kickTimes?.drawLift ?? 0.321 }))] }),
-        beat("lands", kickTimes?.lands ?? 0.3, { root: facingAt({ x: 0, y: -hipsDrop, z: middle }, 0) }), beat("stands", kickTimes?.stands ?? 0.3),
+        beat("bears", kickTimes.bears, { root: facingAt(null, sunk, halfway), named: [over!], ...turns(switches ? "swapped" : "guard", 0, halfway) }),
+        beat("winds", winds, { root: facingAt(null, sunk, faces[0]), named: [over!], ...turns("bears", halfway, faces[0]) }),
+        beat("drives", drives, { root: facingAt(null, sunk, faces[1]), named: [driven!], ...turns("winds", faces[0], faces[1]) }),
+        beat("draws", kickTimes.draws, { ...(draws === undefined ? {} : { root: facingAt(null, null, draws), ...turns("drives", faces[1], draws) }), named: [over!, footRaised(kicks, legs({ y: kickTimes.drawLift }))] }),
+        beat("lands", kickTimes.lands, { root: facingAt(middle, guarded, 0) }), beat("stands", kickTimes.stands),
       ]),
     ],
     contacts: [
-      ...steps, heel, placed(lead, legs({ z: stanceLength }), { from: "guard", to: leaves === "" ? null : leaves, sets: null }), pivots(rear, "begin", support === rear && !switches || leaves === "" ? null : leaves),
+      ...steps, heel, placed(lead, legs({ z: stance.length }), { from: "guard", to: leaves === "" ? null : leaves, sets: null }), pivots(rear, "begin", support === rear && !switches || leaves === "" ? null : leaves),
       ...(switches ? [placed(front, stands(front), { from: "swapped", to: "bears", sets: "hops" }), placed(behind, stands(behind), { from: "swapped", to: "bears", sets: "hops" })] : []),
       // The foot that bears turns on its ball.
       ...(support === null || (support === rear && !switches) ? [] : [pivots(support, "bears", null)]), ...(kicks === null ? [] : [placed(kicks, stands(kicks), { from: "lands", to: null, sets: null })]),
@@ -116,7 +116,7 @@ export namespace fightCourse {
     readonly lead: AutoMovieBodySide;
 
     /** Authored stance timing and offsets. */
-    readonly stance?: IStance;
+    readonly stance: IStance;
 
     /** How the body goes with a blow. `null` or absent, it only takes the stance and keeps it. */
     readonly blow?: IStruck | null;
@@ -134,23 +134,29 @@ export namespace fightCourse {
   }
 
   /** How the body goes with a blow, its degrees counted to the left. */
-  export interface IStruck extends Required<Pick<IBlow, "drives" | "faces">>, Pick<IBlow, "draws" | "switches" | "push" | "sinks"> {
-    /** The foot that strikes. `null` where another end does, and both feet stay on the ground. */
+  export interface IStruck extends Pick<IBlow, "drives" | "switches">, Required<Pick<IBlow, "push" | "sinks">> {
+    /** Degrees by which the hips are turned at the turning point and at the contact. */
+    readonly faces: readonly [winds: sized.IShare, drives: sized.IShare];
+
+    /** Degrees by which the hips face as a kicking foot is drawn back. Open when absent. */
+    readonly draws?: sized.IShare;
+
+    /** The foot that strikes. `null` or absent where another end does, and both feet stay on the ground. */
     readonly kicks?: AutoMovieBodySide | null;
 
     /** Seconds until the blow turns. */
-    readonly winds?: number;
+    readonly winds: number;
+
+    /** Legs by which the hips are down through a change of the feet and where a blow lands that is no kick. */
+    readonly lowers: number;
 
     /** Seconds to settle after a punch or knee. */
-    readonly settles?: number;
+    readonly settles: number;
 
     /** Switch-step durations. */
-    readonly hopTimes?: { readonly hops: number; readonly swapped: number };
+    readonly hopTimes: { readonly hops: number; readonly swapped: number };
 
     /** Kick beat durations and draw lift. */
-    readonly kickTimes?: { readonly bears: number; readonly draws: number; readonly lands: number; readonly stands: number; readonly drawLift: number };
+    readonly kickTimes: { readonly bears: number; readonly draws: number; readonly lands: number; readonly stands: number; readonly drawLift: number };
   }
 }
-
-/** From one foot to the other one ahead, as a share of the leg. */
-const STANCE: number = 0.342;

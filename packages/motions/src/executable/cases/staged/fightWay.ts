@@ -11,12 +11,18 @@ import { GROUND_TOP } from "./GROUND_TOP";
  * what the striking end does: the act `goes`, whose moments are the beats of `fightCourse`.
  */
 export function fightWay({ lead, ...blow }: fightWay.IWay): IAutoMovieStagingGroup {
-  return AutoMovieMotionPassage.course({ ...fightCourse({ body: "a", stood: STAGE_START, ground: GROUND_TOP, lead, blow }), id: "goes", location: here(), from: STAGE_START });
+  return AutoMovieMotionPassage.course({ ...fightCourse({ body: "a", stood: STAGE_START, ground: GROUND_TOP, lead, stance: STANCE, blow: { ...SWING, ...blow } }), id: "goes", location: here(), from: STAGE_START });
 }
 export namespace fightWay {
-  /** How the body goes with a blow. */
-  export interface IWay extends fightCourse.IStruck {
+  /** How the body goes with a blow. What is not stated is that of a plain one. */
+  export interface IWay extends Partial<Omit<fightCourse.IStruck, "drives" | "faces">>, Pick<fightCourse.IStruck, "drives" | "faces"> {
     /** The foot that is ahead in the stance. */
     readonly lead: AutoMovieBodySide;
   }
 }
+
+const STANCE: fightCourse.IStance = { still: 0.3, loads: 0.3, passes: 0.12, guard: 0.18, length: 0.342, passLift: 0.053, hipsDrop: 0.064 };
+const SWING: Omit<fightCourse.IStruck, "drives" | "faces"> = {
+  winds: 0.35, push: 0.107, sinks: 0.075, lowers: 0.075, settles: 0.5,
+  hopTimes: { hops: 0.12, swapped: 0.14 }, kickTimes: { bears: 0.3, draws: 0.28, lands: 0.3, stands: 0.3, drawLift: 0.321 },
+};

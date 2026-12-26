@@ -11,6 +11,8 @@ import type {
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
 
+import { AHEAD } from "../../internal/statement/AHEAD";
+import { LEVEL } from "../../internal/statement/LEVEL";
 import { OPEN_TURNS } from "../../internal/statement/OPEN_TURNS";
 import { OPEN_PLACE } from "../../internal/statement/OPEN_PLACE";
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
@@ -391,7 +393,8 @@ export namespace AutoMovieMotionStrike {
         aim: { type: "frame" as const, in: target, frame: end, hold: { ...OPEN_TURNS, ...hold } },
       }),
       ...(speed === null ? [] : [measured(
-        "speed", at("contact"), { type: "rate", of: { type: "distance", from: target, to: end, along: speed.along } },
+        // `along` may have any length, so the rate is read along +Z of the target turned that way.
+        "speed", at("contact"), { type: "rate", of: { type: "distance", from: shifted(target, undefined, { ...LEVEL, align: { ahead: speed.along, ...(speed.reflect === undefined ? {} : { reflect: speed.reflect }) } }), to: end, along: AHEAD } },
         { least: speed.value, most: speed.value }, speed.tolerance,
       )]),
       ...posed(at("contact"), stance, "", at("begin")),

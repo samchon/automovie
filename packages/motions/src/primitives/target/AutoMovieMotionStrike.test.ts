@@ -183,7 +183,8 @@ describe("Something that is met with speed", (): void => {
           statements: [AutoMovieMotionStrike.strike({
             id: "press", from: STAGE_START, end: onPart(id, "tip"),
             target: worldAt({ ...ORIGIN, [axis]: scale }),
-            speed: { along, value: wanted * scale, tolerance: 0.05 * scale },
+            // The shuttle states its direction at twice the unit length, which changes no speed.
+            speed: { along: { ...ORIGIN, [axis]: scale }, value: wanted * scale, tolerance: 0.05 * scale },
             windup: { type: "place", turn: { ...ORIGIN, [axis]: -0.3 * scale } },
             between: { a: { bodies: [id] }, b: { bodies: ["pad"] } }, law: { type: "pass" },
             preparation: 0.5, delivery: 0.15, finish: 0.5, ...alone,
