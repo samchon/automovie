@@ -32,9 +32,18 @@ export function tieCuts(
       knots.add(start);
       knots.add(start + seconds);
       const cubic: Float64Array = sumCubics(curves, factors, 0);
-      for (const turn of Cubic.cubicTurns(cubic, 0, 0, seconds)) cuts.add(start + turn);
+      const first: number = Cubic.cubicValue(cubic, 0, 0);
+      const last: number = Cubic.cubicValue(cubic, 0, seconds);
+      let low: number = Math.min(first, last);
+      let high: number = Math.max(first, last);
+      for (const turn of Cubic.cubicTurns(cubic, 0, 0, seconds)) {
+        cuts.add(start + turn);
+        const value: number = Cubic.cubicValue(cubic, 0, turn);
+        low = Math.min(low, value);
+        high = Math.max(high, value);
+      }
       for (const bound of new Set([least, most]))
-        if (Number.isFinite(bound))
+        if (low <= bound && bound <= high)
           for (const offset of cubicLevels(cubic, seconds, bound)) cuts.add(start + offset);
     }
   }
