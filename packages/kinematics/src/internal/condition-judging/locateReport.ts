@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsReportLocating } from "../../services/AutoMovieKinematicsReportLocating";
+import { touchName } from "../contact-resting/touchName";
 import { answerWith } from "../staged-answers/answerWith";
 import { stagedFinding } from "../staged-motion/stagedFinding";
 import { findDeclared } from "./findDeclared";
@@ -34,10 +35,8 @@ export function locateReport(
 
   const statements: IAutoMovieStagingReportStatement[] = [];
   for (const [index, entry] of report.statements.entries()) {
-    const declared: IAutoMovieStagingStatement | null = findDeclared(
-      staging.statements,
-      entry.statement.path,
-    );
+    const { path } = entry.statement;
+    const declared: IAutoMovieStagingStatement | null = sourceOf(path);
     if (declared !== null) {
       const { location: _former, ...told } = entry;
       statements.push(declared.location === undefined ? told : { ...told, location: declared.location });
@@ -55,6 +54,17 @@ export function locateReport(
     }
   }
   return answerWith({ ...report, statements }, errors);
+
+  /** A declared path owns its location. A generated relation belongs to its meeting. */
+  function sourceOf(path: readonly string[]): IAutoMovieStagingStatement | null {
+    const declared = findDeclared(staging.statements, path);
+    if (declared !== null || path.length < 2) return declared;
+    const id = path.at(-1)!;
+    const suffix = id.slice(id.lastIndexOf("-") + 1);
+    if (!/^[0-9]+$/u.test(suffix) || touchName(Number(suffix)) !== id) return null;
+    const parent = findDeclared(staging.statements, path.slice(0, -1));
+    return parent?.type === "meeting" && parent.law.type === "stick" ? parent : null;
+  }
 }
 
 const PRODUCER: string = "AutoMovieKinematicsReportLocating.locate";
