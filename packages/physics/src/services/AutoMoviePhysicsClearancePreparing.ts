@@ -5,6 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { joinClearances } from "../internal/clearance/joinClearances";
 import { prepareClearance } from "../internal/clearance/prepareClearance";
 
 /** Prepare the solids of links once, so that many distances can be asked of them. */
@@ -81,5 +82,18 @@ export namespace AutoMoviePhysicsClearancePreparing {
     props: IProps,
   ): IAutoMovieStagingResult<IPrepared, IPrepared> {
     return prepareClearance(props);
+  }
+
+  /**
+   * Put links that were prepared apart behind each other, as if they had been prepared together.
+   *
+   * Nothing of a solid is computed again, and its trees and forms are those of its part. A
+   * carrier is a link of the same part, so its number moves with it. The cost grows with the
+   * number of links.
+   *
+   * @param props.parts The prepared links of each body, in the order of the bodies.
+   */
+  export function join(props: { readonly parts: readonly IPrepared[] }): IPrepared {
+    return joinClearances(props.parts);
   }
 }

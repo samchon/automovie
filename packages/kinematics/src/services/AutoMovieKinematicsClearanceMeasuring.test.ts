@@ -1,13 +1,18 @@
 import assert from "node:assert/strict";
 import { describe, test, vi } from "vitest";
 
-import type { IAutoMovieRig, IAutoMovieStagingMeeting, IAutoMovieStagingMeetingLaw } from "@automovie/interface";
+import type { IAutoMovieResolvedRig, IAutoMovieRig, IAutoMovieStagingMeeting, IAutoMovieStagingMeetingLaw } from "@automovie/interface";
+import { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 
 import { viewPieces } from "../internal/motion-measuring/viewPieces";
+import { EXCAVATOR_RIG } from "../internal/test/EXCAVATOR_RIG";
+import { FOUR_LEGGED_RIG } from "../internal/test/FOUR_LEGGED_RIG";
+import { TWO_LEGGED_RIG } from "../internal/test/TWO_LEGGED_RIG";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { playStated } from "../internal/test/playStated";
 import { AutoMovieKinematicsClearanceMeasuring } from "./AutoMovieKinematicsClearanceMeasuring";
 import { AutoMovieKinematicsLinkTravel } from "./AutoMovieKinematicsLinkTravel";
+import { AutoMovieKinematicsRigAdmission } from "./AutoMovieKinematicsRigAdmission";
 
 /** A loose ball with a radius of 0.1 m. */
 const BALL: IAutoMovieRig = {
@@ -336,6 +341,36 @@ describe("AutoMovieKinematicsClearanceMeasuring", (): void => {
     assert.equal(clippedCached.length, clippedFresh.length);
     assert.equal(clippedCached[0]!.clearance.answer, "clear");
     assert.equal(clippedFresh[0]!.clearance.answer, "clear");
+  });
+
+  test("rigs that were prepared one by one are joined to the bit as if all their links had been one list", (): void => {
+    const [person, horse, machine, rail] = [TWO_LEGGED_RIG, FOUR_LEGGED_RIG, EXCAVATOR_RIG, RAIL].map((rig) =>
+      acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig })));
+    // One triangle of a plate on the horse's loin names a corner that is not there.
+    const animal: IAutoMovieResolvedRig = { ...horse!, rig: { ...horse!.rig, links: horse!.rig.links.map((link) =>
+      link.id !== "loin" ? link : { ...link, solids: [...link.solids, {
+        kind: "mesh", id: "plate", material: "horn", closed: false,
+        transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        positions: Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0), indices: Uint32Array.of(0, 1, 7),
+      }] }) } };
+    for (const rigs of [[], [animal], [person!, horse!, machine!], [person!, animal, machine!], [rail!, animal, person!, animal]]) {
+      const begins: readonly number[] = rigs.map((_, body) => rigs.slice(0, body).reduce((sum, { links }) => sum + links.length, 0));
+      const together = AutoMoviePhysicsClearancePreparing.prepare({
+        links: rigs.flatMap(({ links, rig }, body) => links.map(({ id, parent }) => ({
+          parent: parent < 0 ? -1 : begins[body]! + parent, line: null, solids: rig.links.find((link) => link.id === id)!.solids,
+        }))),
+      });
+      const parts = rigs.map((rig) => AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: [rig] }));
+      const joined = AutoMovieKinematicsClearanceMeasuring.join({
+        parts, bodies: AutoMoviePhysicsClearancePreparing.join({ parts: parts.map(({ value }) => value.bodies) }),
+      });
+      assert.deepEqual(joined.value.bodies, together.value);
+      assert.deepEqual([...joined.value.first], begins);
+      assert.deepEqual(joined.value.rules.map((rules) => rules.length), rigs.map((rig) => (rig === rail ? 1 : 0)));
+      assert.deepEqual(joined.success ? [] : joined.errors, together.success ? [] : together.errors);
+      assert.equal(joined.success, !rigs.includes(animal));
+      assert.deepEqual(AutoMovieKinematicsClearanceMeasuring.prepare({ rigs }), joined);
+    }
   });
 
   test("never clears overlapping spheres when allowed depth makes law.gap negative", (): void => {

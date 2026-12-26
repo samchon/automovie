@@ -135,6 +135,30 @@ describe("Solids that are asked for distances", (): void => {
     assert.deepEqual([result.value.links[0]?.solids, result.value.balls], [kept.links[0]?.solids, kept.balls]);
   });
 
+  test("bodies that were prepared apart are joined to the bit as if they had been prepared together", (): void => {
+    const ball = (radius: number): AutoMoviePhysicsClearancePreparing.ILink["solids"][number] => ({
+      kind: "sphere", id: `ball-${radius}`, material: "stone", radius, transform: at(radius, 0, 0),
+    });
+    // The second body hangs in a chain and has a link with a broken surface beside a sound one.
+    const person: readonly AutoMoviePhysicsClearancePreparing.ILink[] = [
+      { parent: -1, line: null, solids: [ball(0.5)] }, { parent: 0, line: { x: 0, y: 1, z: 0 }, solids: [ball(0.25)] },
+    ];
+    const machine: readonly AutoMoviePhysicsClearancePreparing.ILink[] = [
+      { parent: -1, line: null, solids: [surface(CORNERS, SIDES, true)] }, { parent: 0, line: null, solids: [] },
+      { parent: 1, line: null, solids: [surface(CORNERS, [0, 1, 7], false), ball(0.125)] }, { parent: 1, line: null, solids: [ball(1)] },
+    ];
+    const post: readonly AutoMoviePhysicsClearancePreparing.ILink[] = [{ parent: -1, line: null, solids: [ball(2)] }];
+    for (const bodies of [[], [machine], [person, machine], [machine, person, post, machine]]) {
+      const begins: readonly number[] = bodies.map((_, index) => bodies.slice(0, index).flat().length);
+      const together = prepare(bodies.flatMap((links, index) =>
+        links.map((link) => ({ ...link, parent: link.parent < 0 ? -1 : begins[index]! + link.parent }))));
+      assert.deepEqual(AutoMoviePhysicsClearancePreparing.join({ parts: bodies.map((links) => prepare(links).value) }), together.value);
+    }
+    const { links, faults } = AutoMoviePhysicsClearancePreparing.join({ parts: [person, machine].map((body) => prepare(body).value) });
+    assert.deepEqual(links.map(({ parent }) => parent), [-1, 0, -1, 2, 3, 3]);
+    assert.deepEqual(faults.map((fault) => fault !== null), [false, false, false, false, true, false]);
+  });
+
   test("enclosing balls rescale linearly with length units", (): void => {
     const scale: number = 3.5;
     const base = prepare([

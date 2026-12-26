@@ -15,6 +15,7 @@ import type {
   AutoMoviePhysicsClearanceProof,
 } from "@automovie/physics";
 
+import { joinSolids } from "../internal/clearance-measuring/joinSolids";
 import { measureClearances } from "../internal/clearance-measuring/measureClearances";
 import { prepareReader } from "../internal/clearance-measuring/prepareReader";
 import { prepareSolids } from "../internal/clearance-measuring/prepareSolids";
@@ -206,6 +207,24 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
     props: { readonly rigs: readonly IAutoMovieResolvedRig[] },
   ): IAutoMovieStagingResult<IPrepared, IPrepared> {
     return prepareSolids(props.rigs);
+  }
+
+  /**
+   * Put the answers of {@link prepare} for single rigs behind each other, as if they had been
+   * asked together.
+   *
+   * No solid is prepared again. Whoever keeps the answer of each rig joins it for every staging
+   * in which the rig stands. A finding names its link by the number among all links.
+   *
+   * @param props.parts The answer for the rig of each body, in the order of the staging.
+   * @param props.bodies The solids of these answers, joined by
+   *   `AutoMoviePhysicsClearancePreparing.join`.
+   */
+  export function join(props: {
+    readonly parts: readonly IAutoMovieStagingResult<IPrepared, IPrepared>[];
+    readonly bodies: AutoMoviePhysicsClearancePreparing.IPrepared;
+  }): IAutoMovieStagingResult<IPrepared, IPrepared> {
+    return joinSolids(props.parts, props.bodies);
   }
 
   /**
