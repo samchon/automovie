@@ -12,6 +12,7 @@ import { PRAM_WHEEL } from "../../../internal/vehicle-structures/PRAM_WHEEL";
 import { PRAM_BUILD } from "../../../internal/vehicle-structures/PRAM_BUILD";
 import { PRAM_COLORS } from "../../../internal/vehicle-structures/PRAM_COLORS";
 import { createPramArchetype } from "../../../internal/vehicle-structures/createPramArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a pram that is pushed by a bar at its back. */
 export namespace AutoMovieArchetypePram {
@@ -142,7 +143,8 @@ export namespace AutoMovieArchetypePram {
     PRAM_COLORS;
 
   /** Source location, required authored dimensions and optional overrides. */
-  export interface IParams extends Partial<Record<DrawnDimension, number>> {
+  export interface IParams
+    extends Partial<Record<DrawnDimension, number>>, AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;
 

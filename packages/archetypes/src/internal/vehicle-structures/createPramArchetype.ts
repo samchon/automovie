@@ -13,6 +13,7 @@ import { specimenChoice } from "../authored-measures/specimenChoice";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
+import { dressPram } from "../vehicle-detail/dressPram";
 import { AXLE } from "./AXLE";
 import type { IBarRow } from "./IBarRow";
 import { PRAM_BUILD } from "./PRAM_BUILD";
@@ -59,7 +60,7 @@ const ENDS = [
  * its wheel behind the pin. The pressed pedal holds both rear wheels where they stand.
  */
 export function createPramArchetype(
-  params: AutoMovieArchetypePram.IParams,
+  { detail, ...params }: AutoMovieArchetypePram.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePram.Affordance, Dim> {
   const { brake } = params;
@@ -170,7 +171,7 @@ export function createPramArchetype(
     part: null,
     offset: { x, y, z },
   });
-  return {
+  return dressPram({
     type: "model",
     location: params.location,
     id: params.id ?? "pram",
@@ -491,5 +492,5 @@ export function createPramArchetype(
       ],
     },
     physics: { mass: quantity<Dim>("mass"), material: "composite", acoustic: "metal" },
-  };
+  }, detail, barLength);
 }
