@@ -1,9 +1,11 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
+  AutoMovieCompilerSide,
   IAutoMovieResolvedRig,
   IAutoMovieRigLoose,
   IAutoMovieRigLooseCord,
   IAutoMovieStagedLoose,
+  IAutoMovieStagedSamplePresent,
 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -35,6 +37,7 @@ import { looseVolume } from "./looseVolume";
 import { matrixIn } from "./matrixIn";
 import { meshesOf } from "./meshesOf";
 import { prepareDrawnParts } from "./prepareDrawnParts";
+import { prepareLooseBlocks } from "./prepareLooseBlocks";
 import { prepareSheetPattern } from "./prepareSheetPattern";
 import { readPaint } from "./readPaint";
 
@@ -74,27 +77,41 @@ export function prepareLooseParts(
   // A skinned part is read where its bones hold it now.
   object.updateWorldMatrix(true, true);
   const drawn: readonly (IDrawn | null)[] = (rig.rig.loose ?? []).map(
-    (loose): IDrawn | null =>
+    (loose: IAutoMovieRigLoose): IDrawn | null =>
       loose.type === "joints"
         ? null
         : prepareMatter(loose, { object, parts }, root, own),
   );
-  const hasDrawn: boolean = drawn.some((part): boolean => part !== null);
+  const hasDrawn: boolean = drawn.some((part: IDrawn | null): boolean => part !== null);
   const toBody: THREE.Matrix4 = new THREE.Matrix4();
-  return {
-    learn: (blocks): void => {
-      for (const [number, part] of drawn.entries())
-        part?.learn(blocks.filter((
-        block,
-      ): boolean => block.part === number));
-    },
-    write: ({ loose, cells }): void => {
+  function writer(blocks: readonly IAutoMovieStagedLoose[]): ILooseParts["write"] {
+    const readers: readonly (IReader | undefined)[] = drawn.map(
+      (part: IDrawn | null, number: number): IReader | undefined =>
+        part?.learn(blocks.filter((block: IAutoMovieStagedLoose): boolean => block.part === number)),
+    );
+    return (
+      { loose, cells }: Pick<IAutoMovieStagedSamplePresent, "loose" | "cells">,
+      second?: number,
+      side: AutoMovieCompilerSide = "right",
+    ): void => {
       if (!hasDrawn) return;
       if (object.matrixAutoUpdate) object.updateMatrix();
       toBody.copy(object.matrix).invert();
-      for (const [number, part] of drawn.entries())
-        part?.write(loose[number], cells[number] ?? null, toBody);
+      for (const [number, part] of drawn.entries()) {
+        if (!part) continue;
+        const raw: Uint32Array | null = cells[number] ?? null;
+        const reader: IReader = readers[number]!;
+        part.write(loose[number], raw, reader.read(raw, second, side), reader, toBody);
+      }
+    };
+  }
+  let current: ILooseParts["write"] = writer([]);
+  return {
+    learn: (blocks: readonly IAutoMovieStagedLoose[]): ILooseParts["write"] => {
+      current = writer(blocks);
+      return current;
     },
+    write: (...args: Parameters<ILooseParts["write"]>): void => current(...args),
   };
 }
 
@@ -104,11 +121,20 @@ type Matter = Exclude<IAutoMovieRigLoose, { readonly type: "joints" }>;
 /** The mark on a mesh of the model that its loose matter hides now. */
 const HIDDEN: string = "automovieLooseHidden";
 
+/** The motion's writer owns the cut history and the attachments derived from it. */
+interface IReader {
+  readonly read: ReturnType<typeof prepareLooseBlocks>["read"];
+  readonly known: ReadonlyMap<Uint32Array | null, ITopologyState>;
+  readonly carry: ReturnType<ICarriedParts["learn"]>;
+}
+
 interface IDrawn {
-  readonly learn: (blocks: readonly IAutoMovieStagedLoose[]) => void;
+  readonly learn: (blocks: readonly IAutoMovieStagedLoose[]) => IReader;
   readonly write: (
     points: Float32Array | undefined,
-    cells: Uint32Array | null,
+    raw: Uint32Array | null,
+    learned: Uint32Array | null | undefined,
+    reader: IReader,
     toBody: THREE.Matrix4,
   ) => void;
 }
@@ -131,15 +157,15 @@ function prepareMatter(
   // The compiler calls a loose part like the part of its model, with an ending where the name was taken.
   const id: string = loose.id.replace(/#loose$/, "");
   const named: readonly (THREE.Object3D | undefined)[] =
-    loose.parts?.map((part): THREE.Object3D | undefined => parts.get(part)) ??
+    loose.parts?.map((part: string): THREE.Object3D | undefined => parts.get(part)) ??
     [parts.get(loose.id) ?? parts.get(id)];
   const every: ReadonlySet<THREE.Object3D> = new Set(parts.values());
   const shown: readonly THREE.Mesh[] = named.flatMap(
-    (part): readonly THREE.Mesh[] => meshesOf(part, every),
+    (part: THREE.Object3D | undefined): readonly THREE.Mesh[] => meshesOf(part, every),
   );
   const carried: ICarriedParts = followCarriedParts(loose, { object, parts }, root, own);
   const visible: ReadonlyMap<THREE.Mesh, boolean> = new Map(shown.map((
-    mesh,
+    mesh: THREE.Mesh,
   ): readonly [THREE.Mesh, boolean] => {
     // One that is hidden for its matter now was shown before that.
     const before: boolean = mesh.visible || mesh.userData[HIDDEN] === true;
@@ -147,12 +173,12 @@ function prepareMatter(
     mesh.visible = before;
     return [mesh, before];
   }));
-  const [model] = shown;
+  const [model]: readonly THREE.Mesh[] = shown;
   const rest: Float32Array = moved(loose.rest, root);
   const restCount: number = rest.length / 3;
   const restOrigins: Uint32Array = Uint32Array.from(
     { length: restCount },
-    (_, point): number => point,
+    (_: unknown, point: number): number => point,
   );
   const flatOuts: readonly THREE.Vector3[] | null =
     loose.type === "cord" && loose.flat !== undefined
@@ -160,7 +186,7 @@ function prepareMatter(
       : null;
   const drawnParts: IDrawnParts | null = shown.length > 0
     ? prepareDrawnParts(
-      shown.map((mesh): Parameters<typeof prepareDrawnParts>[0][number] => ({
+      shown.map((mesh: THREE.Mesh): Parameters<typeof prepareDrawnParts>[0][number] => ({
         mesh,
         toBody: matrixIn(object, mesh),
       })),
@@ -182,10 +208,6 @@ function prepareMatter(
   const baseState: ITopologyState = {
     paint, count: restCount, surface: whole, grouping: group(whole, rest), lostPattern: false,
   };
-  /** The topology of each block, also available when playing backwards. */
-  const known: Map<Uint32Array | null, ITopologyState> = new Map([
-    [null, baseState],
-  ]);
 
   const initialMaterial: THREE.Material =
     materialOf(model) ?? plainMaterial(id, own);
@@ -203,22 +225,22 @@ function prepareMatter(
   let activeSlots: readonly IMaterialSlot[] = drawnParts?.slots.slice(0, 1) ?? [];
   /** The cells and the number of points that the geometry is made for. */
   let made: Uint32Array | null = null;
+  let active: ITopologyState | undefined;
   let count: number = -1;
-  function build(cells: Uint32Array | null, points: Float32Array): void {
+  function build(cells: Uint32Array | null, points: Float32Array, state: ITopologyState | undefined): void {
     made = cells;
+    active = state;
     count = points.length / 3;
-    const learned: ITopologyState | undefined = known.get(cells);
-    const state: ITopologyState | undefined = learned?.count === count ? learned : undefined;
-    const dressed: readonly IPaint[] = state?.paint ?? paint;
+    const dressed: readonly IPaint[] = state?.paint ?? [];
     surface = state?.surface ?? surfaceOf(
       loose, cells, points,
-      Uint32Array.from({ length: count }, (_, point): number => Math.min(point, Math.max(0, restCount - 1))),
-      flatOuts, restCount,
+      restOrigins, null, restCount,
     );
     clearDrawFaults(mesh, "loose-cut-unknown");
     const needsCutOrigin: boolean =
       pattern !== undefined ||
-      dressed.length > 0 ||
+      paint.length > 0 ||
+      (loose.carries?.length ?? 0) > 0 ||
       (drawnParts !== null && drawnParts.slots.length > 1) ||
       flatOuts !== null;
     if (state?.lostPattern || (needsCutOrigin && state === undefined)) setDrawFault(mesh, {
@@ -245,9 +267,9 @@ function prepareMatter(
       geometry.setAttribute(name, attribute);
     }
     if (surface.coordinates) {
-      const names: readonly string[] = shown.flatMap((part): readonly string[] =>
+      const names: readonly string[] = shown.flatMap((part: THREE.Mesh): readonly string[] =>
         Object.keys(part.geometry.attributes).filter(
-          (name): boolean => /^uv\d*$/.test(name),
+          (name: string): boolean => /^uv\d*$/.test(name),
         ),
       );
       for (const name of new Set(["uv", ...names]))
@@ -292,28 +314,27 @@ function prepareMatter(
       : null;
   let capsulesBound: boolean = false;
   return {
-    learn: (blocks): void => {
+    learn: (blocks: readonly IAutoMovieStagedLoose[]): IReader => {
+      const known: Map<Uint32Array | null, ITopologyState> = new Map([[null, baseState]]);
       let cells: Uint32Array | null = null;
       let lastPaint: readonly IPaint[] = paint;
       let lastRest: Float32Array = rest;
       let lastOrigins: Uint32Array = restOrigins;
       let lastPattern: ISheetPattern | undefined = pattern;
-      const ordered: readonly IAutoMovieStagedLoose[] = [...blocks].sort(
-        (a, b): number => a.interval.start - b.interval.start,
-      );
-      carried.learn(ordered);
+      const { ordered, read }: ReturnType<typeof prepareLooseBlocks> = prepareLooseBlocks(loose, blocks);
       for (const block of ordered) {
         if (!block.from && (block.cells === undefined || block.cells === cells)) continue;
         cells = block.cells ?? cells;
         if (lastPattern)
-          lastPattern = cutSheetPattern(lastPattern, cells ?? lastPattern.cells, block.from);
+          lastPattern = cutSheetPattern(lastPattern, cells ?? lastPattern.cells, block);
         if (block.from) {
-          lastPaint = cutPaint(lastPaint, block.from);
+          lastPaint = cutPaint(lastPaint, block.from, block.points);
           lastRest = cutPaint(
             [{ name: "position", size: 3, sides: [lastRest] }],
             block.from,
+            block.points,
           )[0]!.sides[0]!;
-          lastOrigins = cutOrigins(lastOrigins, block.from);
+          if (flatOuts) lastOrigins = cutOrigins(lastOrigins, block.from, block.points);
         }
         const shape: ILooseSurface =
           surfaceOf(loose, cells, lastRest, lastOrigins, flatOuts, restCount, lastPattern);
@@ -323,10 +344,15 @@ function prepareMatter(
           lostPattern: pattern !== undefined && lastPattern === undefined,
         });
       }
-      // What is drawn now is dressed again by what is known now.
-      count = -1;
+      return { read, known, carry: carried.learn(ordered) };
     },
-    write: (points, cells, toBody): void => {
+    write: (
+      points: Float32Array | undefined,
+      raw: Uint32Array | null,
+      learned: Uint32Array | null | undefined,
+      reader: IReader,
+      toBody: THREE.Matrix4,
+    ): void => {
       const isDrawn: boolean = points !== undefined && points.length > 0;
       mesh.visible = isDrawn;
       for (const [part, before] of visible) {
@@ -334,7 +360,7 @@ function prepareMatter(
         part.userData[HIDDEN] = isDrawn && before;
       }
       if (!points || !isDrawn) {
-        carried.write(null, null);
+        reader.carry(null, null);
         return;
       }
       if (hereBuffer.length < points.length)
@@ -344,9 +370,12 @@ function prepareMatter(
           ? hereBuffer
           : hereBuffer.subarray(0, points.length);
       movedInto(points, toBody, scratchPoint, here);
-      carried.write(here, cells);
+      const cells: Uint32Array | null = learned === undefined ? raw : learned;
       const pointCount: number = here.length / 3;
-      if (made !== cells || count !== pointCount) build(cells, here);
+      const found: ITopologyState | undefined = learned === undefined ? undefined : reader.known.get(cells);
+      const state: ITopologyState | undefined = found?.count === pointCount ? found : undefined;
+      reader.carry(here, state ? cells : undefined);
+      if (made !== cells || count !== pointCount || active !== state) build(cells, here, state);
       if (model) {
         mesh.castShadow = model.castShadow;
         mesh.receiveShadow = model.receiveShadow;
@@ -449,13 +478,14 @@ function flatSectionOf(
 function cutOrigins(
   previous: Uint32Array,
   { points, weights }: IAutoMovieStagedLoose.IOrigins,
+  count: number,
 ): Uint32Array {
-  const count: number = points.length / 3;
+  const width: number = points.length / count;
   const next: Uint32Array = new Uint32Array(count);
   for (let i: number = 0; i < count; ++i) {
-    let best: number = 3 * i;
-    if (weights[3 * i + 1]! > weights[best]!) best = 3 * i + 1;
-    if (weights[3 * i + 2]! > weights[best]!) best = 3 * i + 2;
+    let best: number = width * i;
+    for (let at: number = best + 1; at < width * (i + 1); ++at)
+      if (weights[at]! > weights[best]!) best = at;
     const originIndex: number = points[best]!;
     next[i] = previous[originIndex] ?? originIndex;
   }

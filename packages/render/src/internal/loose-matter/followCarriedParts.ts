@@ -1,4 +1,4 @@
-import type { IAutoMovieRigLoose, IAutoMovieRigLooseMatter } from "@automovie/interface";
+import type { IAutoMovieRigLoose, IAutoMovieRigLooseMatter, IAutoMovieStagedLoose } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
@@ -40,23 +40,28 @@ export function followCarriedParts(
       if (node.userData[GONE] === true) node.visible = true;
       delete node.userData[GONE];
       const pieces: readonly ICarriedPart[] = bends
-        ? meshesOf(node, every).map((mesh): ICarriedPart => bendCarriedPart(loose, object, mesh, rest))
+        ? meshesOf(node, every).map((mesh: THREE.Mesh): ICarriedPart => bendCarriedPart(loose, object, mesh, rest))
         : [moveCarriedPart(loose, object, node, points, rest, turn)];
       for (const piece of pieces) own(piece);
       return [{ node, visible: node.visible, pieces }];
     },
   );
   return {
-    learn: (blocks): void => {
-      for (const { pieces } of riders) for (const piece of pieces) piece.learn(blocks);
-    },
-    write: (points, cells): void => {
-      for (const { node, visible, pieces } of riders) {
-        const left: readonly boolean[] = pieces.map((piece): boolean => piece.write(points, cells));
-        const gone: boolean = left.length > 0 && !left.includes(true);
-        node.visible = visible && !gone;
-        node.userData[GONE] = visible && gone;
-      }
+    learn: (blocks: readonly IAutoMovieStagedLoose[]): ReturnType<ICarriedParts["learn"]> => {
+      const writes: readonly (readonly ReturnType<ICarriedPart["learn"]>[])[] = riders.map(
+        ({ pieces }: IRider): readonly ReturnType<ICarriedPart["learn"]>[] =>
+          pieces.map((piece: ICarriedPart): ReturnType<ICarriedPart["learn"]> => piece.learn(blocks)),
+      );
+      return (points: Float32Array | null, cells: Uint32Array | null | undefined): void => {
+        for (const [i, { node, visible }] of riders.entries()) {
+          const pieces: readonly ReturnType<ICarriedPart["learn"]>[] = writes[i]!;
+          let left: boolean = pieces.length === 0;
+          if (cells !== undefined)
+            for (const write of pieces) if (write(points, cells)) left = true;
+          node.visible = visible && left;
+          node.userData[GONE] = visible && !left;
+        }
+      };
     },
   };
 }

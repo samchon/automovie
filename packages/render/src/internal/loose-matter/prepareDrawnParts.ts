@@ -68,7 +68,7 @@ export function prepareDrawnParts(
       );
       if (Array.isArray(mesh.material) && groups.length > 0) {
         const group: THREE.GeometryGroup | undefined = groups.find(
-          (entry): boolean => at >= entry.start && at < entry.start + entry.count,
+          (entry: THREE.GeometryGroup): boolean => at >= entry.start && at < entry.start + entry.count,
         );
         triangleSlots.push(
           group !== undefined
@@ -99,7 +99,7 @@ export function prepareDrawnParts(
     triangleSlots: Uint32Array.from(triangleSlots),
     sizes,
     readAttribute: (name: string, vertex: number, part: number): number => {
-      const { first, attributes } = spans[owners[vertex]!]!;
+      const { first, attributes }: (typeof spans)[number] = spans[owners[vertex]!]!;
       return attributes[name]?.getComponent(vertex - first, part) ?? (name === "color" ? 1 : 0);
     },
   };

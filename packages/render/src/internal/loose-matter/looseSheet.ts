@@ -24,13 +24,13 @@ export function looseSheet(
     for (const [corner, point] of physical.entries())
       radii[point] = Math.max(radii[point]!, pattern!.thickness![Math.floor(corner / 3)]! / 2);
 
-  const points: number[] = Array.from({ length: count }, (_, point): number => point);
+  const points: number[] = Array.from({ length: count }, (_: unknown, point: number): number => point);
   const source: number[] = [];
   const channels: readonly ISheetAttribute[] = pattern?.attributes ?? [];
   const front: readonly number[] = channels.length ? splitCorners() : physical;
   function splitCorners(): readonly number[] {
     const rows: Map<string, number> = new Map();
-    return physical.map((point, corner): number => {
+    return physical.map((point: number, corner: number): number => {
       let key: string = String(point);
       for (const { size, values } of channels)
         for (let part: number = 0; part < size; ++part)
@@ -57,7 +57,7 @@ export function looseSheet(
     }
   }
   const rim: readonly (readonly [from: number, to: number])[] = [...edges.values()].flatMap(
-    (edge) => edge ? [edge] : [],
+    (edge: readonly [number, number] | null): readonly (readonly [number, number])[] => edge ? [edge] : [],
   );
   const start: number = 2 * rows;
   const carriers: Uint32Array = new Uint32Array(start + 4 * rim.length);
@@ -76,7 +76,7 @@ export function looseSheet(
     points: carriers,
     sides,
     triangles,
-    attributes: channels.map(({ name, size, values }): ISheetAttribute => {
+    attributes: channels.map(({ name, size, values }: ISheetAttribute): ISheetAttribute => {
       const expanded: Float32Array = new Float32Array(size * carriers.length);
       for (const [row, corner] of source.entries()) {
         if (corner === undefined) continue;
@@ -92,7 +92,7 @@ export function looseSheet(
       }
       return { name, size, values: expanded };
     }),
-    place: (positions, vertices, normals): void => {
+    place: (positions: Float32Array, vertices: Float32Array, normals: Float32Array): void => {
       const across: Float32Array = pointNormals(positions, physical);
       for (let row: number = 0; row < rows; ++row) {
         const point: number = points[row]!;

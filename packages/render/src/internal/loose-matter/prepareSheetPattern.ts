@@ -24,12 +24,12 @@ export function prepareSheetPattern(
   }
   const attributes: ISheetAttribute[] = [];
   if (drawn && drawn.sizes.size && drawn.surface.triangles.length === cells.length) {
-    const { triangles, values } = drawn.surface;
-    const aligned: boolean = triangles.every((vertex, corner): boolean => {
+    const { triangles, values }: IDrawnParts["surface"] = drawn.surface;
+    const aligned: boolean = triangles.every((vertex: number, corner: number): boolean => {
       const at: number = 3 * cells[corner]!;
-      const { x, y, z } = values[vertex]!;
+      const { x, y, z }: IDrawnParts["surface"]["values"][number] = values[vertex]!;
       return Math.fround(x) === rest[at] && Math.fround(y) === rest[at + 1] && Math.fround(z) === rest[at + 2];
-    }) || (flat !== undefined && drawn.sizes.has("uv") && triangles.every((vertex, corner): boolean =>
+    }) || (flat !== undefined && drawn.sizes.has("uv") && triangles.every((vertex: number, corner: number): boolean =>
       drawn.readAttribute("uv", vertex, 0) === Math.fround(flat[2 * corner]!) &&
       drawn.readAttribute("uv", vertex, 1) === Math.fround(flat[2 * corner + 1]!),
     ));
