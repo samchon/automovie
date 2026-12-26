@@ -12,7 +12,9 @@ Verify movement, timing and framing on solid-colored coarse forms. Stage every s
 
 Declare each performer's body and rig once for both coarse and detailed options; use an [archetype](../3d-modeling/archetypes.md) for animals or machines.
 
-For people, declare body parameters and draw a polygon man with `AutoMovieRenderHumanPolygon.createFigure` from `@automovie/render` (whose cartoon face shows facing and gaze) unless commissioned otherwise; reserve `build` for faceless silhouettes or custom faces. Omit clothing, tack, modeled faces, skin and unrecorded build changes from the coarse body, and fit worn or held [objects](../3d-modeling/archetypes.md) under [rigging](../3d-modeling/rigging.md#attachments).
+For people, declare body parameters and draw a polygon man with `AutoMovieRenderHumanPolygon.createFigure` from `@automovie/render` unless commissioned otherwise. Its cartoon face shows facing and gaze. Reserve `AutoMovieRenderHumanPolygon.build` for faceless silhouettes or custom faces.
+
+Keep clothing, tack, modeled faces, skin and unrecorded build changes out of the coarse body. Fit [garments and other coverings](../3d-modeling/archetypes.md#combine-coverings) separately. Fit rigid worn or held objects under [rigging](../3d-modeling/rigging.md#attachments).
 
 ## Atmosphere, effects and cloth
 

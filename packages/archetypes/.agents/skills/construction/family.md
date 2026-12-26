@@ -1,6 +1,8 @@
 # Write a family
 
-Define a family by what its members let the cast do, and state first what every variant must fit, bear or let turn. Keep a distinct family or variant only for a requirement that no existing composition expresses.
+Define a family by what every variant must fit, bear or let turn. Compose an unlisted object or covering from public primitives in the production that needs it. Add a family or variant to the package only for a requirement that no existing composition expresses.
+
+Share a primitive across families when it describes the same part or relation. Keep unrelated objects and coverings in separate families even when they use the same profiles, panels or fasteners. Expose each primitive independently of the families that use it.
 
 Declare its [dimensions](#dimensions), parts, connections, joints with their limits and couplings, and [contact sites](#contact-sites). Give the total mass and each part's share only where a use reads them, as when the thing is carried, struck, falls, keeps its balance or presses on something that yields. Give friction, restitution, damping and stiffness, with a source, only to a material that slides, bounces or bends in use. Leave unknown what no source states.
 
@@ -16,6 +18,15 @@ Define each measure by its landmarks, path, units and reference pose, with expli
 - Declare every limit the shape itself needs, such as a bore that stays inside its wall, as a constraint scoped to the choice options that require it. A constraint that couples dimensions makes a seed draw them together, and fixing one leaves unrelated draws unchanged.
 - Declare a dependent dimension by reference to its inputs and an evidence-backed relation that holds across the family. Until then, expose the ratio as a parameter and keep the specimen's value in a preset, never in a hardcoded constant.
 - Keep symbolic measure expressions flat and bounded in size; express dependent geometry in closed form rather than nesting iterative loops that expand the expression tree exponentially.
+
+## Visual detail
+
+Use `AutoMovieArchetypeDetail.apply` to select the visible surfaces of one parametric model. Keep its dimensions, physical cells, joint axes, contact sites, masses and inertia identical in both modes.
+
+- In `"low"`, keep the original part surfaces without building meshes from `drawings`.
+- In `"high"`, target each replacement in `drawings` at a rigid part or feature in its local frame.
+
+For a smooth surface, sketch 2D profiles with `AutoMovieArchetypeSketch.section` at successive positions along the part. Bind the profiles to the dimensions that locate the part's joints and contacts. Declare the loft with `AutoMovieArchetypeSketch.loft`. Leave curve interpolation and mesh generation to the compiler.
 
 ## Contact sites
 

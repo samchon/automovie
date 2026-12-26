@@ -1,17 +1,24 @@
 ---
 name: garments
-description: Declares garments and checks their cut, fit and dressing through the SDK.
+description: Composes garments and other coverings and checks their fit together.
 ---
 
-# Garments
+# Garments and coverings
 
-A garment is a [family](../construction/family.md) whose parts are pieces of cloth. Declare its pieces and seams, the fabric's measured stiffness, density, thickness and limits with their sources, its supports and closures, and the skin to cover with its opening margins. The compiler drafts, fits, drapes and checks it.
+Use a [family](../construction/family.md) of cloth pieces for clothing or any other covering that must fit a surface. Keep the cut, grain, seams and material independent of the wearer. Fitting changes placement and deformation on a support. Resizing creates a new cut.
 
-Keep the cut, grain, seams and material with the item, independent of its wearer. Fitting changes its placement and deformation on a support. Resizing creates a new cut. The production names the wearer, cut references and layer order in its dressing.
+## Compose a cut
+
+Combine pieces that stay sewn together in one cut with `AutoMovieArchetypeGarment.draft`. Give independently worn items separate [layers](#combine-layers).
+
+- Use `AutoMovieArchetypeGarment.panel` for an unlisted shape. Name the edges that form each free opening. Join matching stitch runs with `AutoMovieArchetypeGarment.join`.
+- Give each repeated component its own names with `AutoMovieArchetypeGarment.block`.
+- Choose a covering by how it fits. Use `AutoMovieArchetypePatch.patch` for a local outline, `AutoMovieArchetypeWrap.wrap` for turns around a ring or `AutoMovieArchetypeDrape.sling` for a suspended panel.
+- Give the sources for the fabric's stiffness, density, thickness and limits. When starting from a preset in `AutoMovieArchetypeGarmentFabric.declare`, replace estimates with measurements of the chosen cloth as they become available.
 
 ## Measure the body
 
-Reference wearer measurements without copying or estimating them.
+For a cut fitted to the body, reference wearer measurements without copying or estimating them. Use the following arc measurements where the cut encircles the body.
 
 - At each level in the reference pose, reference the four skin arcs between center front, center back and both sides. Dividing girth into quarters loses front fullness and left and right differences.
 - Reference intermediate levels, and continue below the widest named landmark to the hem. Around both legs, distinguish the outer envelope from the two separate skin loops.
@@ -28,20 +35,29 @@ Reference wearer measurements without copying or estimating them.
 
 ## Supports and solid parts
 
-Declare where the item rests on a hanger, where it can be gripped and which regions support it when worn, and for each closure the joined edges and free opening. Grip, release and fastening belong to the motion SDK.
+Declare where the item rests on a hanger, where it can be gripped and which regions support it when worn. State which edges each closure joins and which opening remains free. Choose the fastening by its construction, such as `AutoMovieArchetypeGarmentClosure.button` or `AutoMovieArchetypeGarmentClosure.zipper`. Grip, release and fastening actions belong to the motion SDK.
 
 - Declare stiff fasteners and hardware (buttons, zipper sliders, buckles, rivets) as `solids` (`IAutoMovieGarmentSolid`) fixed to their sites, with shape, offset, turn, mass and material. Every site named for a fastener carries its solid so that a hand closing on the site takes the real part.
 - Where a solid travels as closures shut, such as a zipper slider climbing along its teeth, declare the ordered `stops` on its site (`{ closure, at }`) so closing carries both the site and its solid to the last shut stop.
 - Mark unmeasured default fastener sizes, densities and finishes as estimates (`ESTIMATE`) that an author can replace through the family's parameters.
 
+## Combine layers
+
+Combine the items worn together on one wearer with `AutoMovieArchetypeDressing.draft`. Order garments and other coverings from the skin outward, including intermediate layers.
+
+- Give each occurrence of a cut a distinct layer id with `AutoMovieArchetypeDressing.layer`.
+- State the cut reference, placement, supports, opening passages and fastened closures for that occurrence.
+- Declare the clearance from skin to cloth midplane for each layer. Allow for the thickness of intervening layers and the required gaps between them.
+- Define each required coverage region with its opening margins. Name the layers that may cover it together in `by`. State the permitted distance from the skin in `standoff`.
+
 ## Check the fit
 
 Judge fit through the SDK after the cloth settles, on the delivered pose and against the whole skin, including parts the starting supports omit, such as the arms.
 
-- Require uncovered and undecided coverage areas to be reported separately, including behind folds and at narrow openings.
-- Check cloth contact against the body and the other layers separately, and against itself where the garment states it. An undecided pair leaves clearance unverified.
+- Check combined coverage by the named layers in each required closure state. Report uncovered and undecided areas separately, including behind folds and at narrow openings.
+- Check clearance against the body and between every pair of layers separately. Check self-contact where the cut requires it. An undecided pair leaves clearance unverified.
 - Check dimensions arc by arc, also between draft levels, because spare width on the back can hide a short front panel in the total girth.
 - Release temporary pins before checking support. The grip must bear the item without the hanger, and the wearer and closures without the grip.
 - Check each dressing opening, such as a waistband pulled over the hips, against the section's shape and the layers between, never by perimeter alone.
 
-After changing one piece, recheck the whole garment, because moving one panel can pull a distant opening out of place. Repeat on a second wearer with the same cut.
+After changing one piece or layer, recheck the whole dressing. Repeat on a second wearer with the same cuts.

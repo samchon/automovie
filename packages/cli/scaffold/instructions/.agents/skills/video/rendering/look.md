@@ -10,9 +10,9 @@ Give adopted models contact surfaces and moving nodes under [import](../../3d-mo
 
 ## Clothing and hair
 
-<!-- @reference Garment archetypes (`AutoMovieArchetypeCoat`, `Dress`, `Hoodie`, `Shirt`, `Skirt`, `Sock`, `Trousers`, `Underwear`) in `@automovie/archetypes` with its garments skill, and `AutoMovieRenderSurface` in `@automovie/render`. -->
+<!-- @reference Published garments skill and AutoMovieArchetypeDressing.draft in @automovie/archetypes. -->
 
-Dress people under the model guide's garment instructions, or [write a garment](../../3d-modeling/archetypes.md#write-a-model) when none fits. Give action-critical loose cloth or hair the simplest [physical response](../../motion/passage.md#physical-response) that shows it, and report any effect the representation cannot supply.
+[Combine clothing and other coverings](../../3d-modeling/archetypes.md#combine-coverings) for each change of costume. Give loose cloth or hair the simplest [physical response](../../motion/passage.md#physical-response) that shows the action. Report any effect the representation cannot supply.
 
 ## Set dressing
 
