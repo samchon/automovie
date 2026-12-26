@@ -215,7 +215,7 @@ function waveShape(
   const { position, normal }: THREE.NormalBufferAttributes = geometry.attributes;
   const places: Float32Array = Float32Array.from(position!.array);
   const ways: Float32Array = Float32Array.from(normal!.array);
-  const moved: readonly IMoved[] = waves.map(({ inSurface, level }): IMoved => {
+  const moved: readonly IMoved[] = waves.map(({ inSurface, level, reader }): IMoved => {
     const corners: number[] = [];
     const plan: number[] = [];
     const faces: boolean[] = [];
@@ -232,7 +232,14 @@ function waveShape(
     const back: THREE.Matrix4 = inSurface.clone().invert();
     // The waves reach past the still shape by their crest, in the axes of the mesh.
     const reach: number = back.getMaxScaleOnAxis();
-    return { corners, plan, faces, back, turnBack: new THREE.Matrix3().getNormalMatrix(back), reach };
+    return {
+      corners,
+      at: reader.lagrangian(plan),
+      faces,
+      back,
+      turnBack: new THREE.Matrix3().getNormalMatrix(back),
+      reach,
+    };
   });
   const crest: number = Math.max(
     ...waves.map(({ reader }, i): number =>
@@ -253,18 +260,15 @@ function waveShape(
     drawn = second;
     posArray.set(places);
     normArray.set(ways);
-    for (const [i, { interval, reader }] of waves.entries()) {
+    for (const [i, { interval }] of waves.entries()) {
       if (second === null || second < interval.start || second > interval.end) continue;
-      const { corners, plan, faces, back, turnBack }: IMoved = moved[i]!;
-      const frame: AutoMoviePhysicsFluidWaves.ILagrangianFrame =
-        reader.lagrangian(second);
+      const { corners, at: particlesAt, faces, back, turnBack }: IMoved = moved[i]!;
+      const frame: AutoMoviePhysicsFluidWaves.ILagrangianFrame = particlesAt(second);
       const cornerCount: number = corners.length;
       for (let n: number = 0; n < cornerCount; ++n) {
         const corner: number = corners[n]!;
-        const x0: number = plan[2 * n]!;
-        const z0: number = plan[2 * n + 1]!;
         const isTopFace: boolean = faces[n]!;
-        frame.sampleInto(x0, z0, samplePos, 0, isTopFace ? sampleNorm : null, 0);
+        frame.sampleInto(n, samplePos, 0, isTopFace ? sampleNorm : null, 0);
         at.set(samplePos[0]!, samplePos[1]!, samplePos[2]!)
           .applyMatrix4(back)
           .toArray(posArray, 3 * corner);
@@ -284,8 +288,8 @@ function waveShape(
 interface IMoved {
   readonly corners: readonly number[];
 
-  /** X and Z of each in the frame of the surface. */
-  readonly plan: readonly number[];
+  /** Where each of them stands at a second, in the frame of the surface. */
+  readonly at: ReturnType<AutoMoviePhysicsFluidWaves.IPrepared["lagrangian"]>;
 
   /** Whether each belongs to the surface itself, and not to a wall under it. */
   readonly faces: readonly boolean[];

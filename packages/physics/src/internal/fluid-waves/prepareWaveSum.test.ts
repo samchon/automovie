@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { test, vi } from "vitest";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMoviePhysicsFluidWaves } from "../../fluid/AutoMoviePhysicsFluidWaves";
@@ -122,14 +123,14 @@ test("writes a point that its buffer can hold and nothing of any other", () => {
   const constant = wave({ amplitude: 1 });
   const cases: [number, number, number][] = [[1e40, 0, 0], [0, 1e40, 0], [0, 0, 1e40]];
   for (const [x, level, z] of cases) {
-    const { sampleInto } = prepareWaveSum(level, 1, 0, 1, [constant]).lagrangian(0);
+    const { sampleInto } = prepareWaveSum(level, 1, 0, 1, [constant]).lagrangian([x, z])(0);
     for (const normals of [false, true]) {
       const wide = new Float64Array(3);
-      sampleInto(x, z, wide, 0, normals ? new Float64Array(3) : null);
+      sampleInto(0, wide, 0, normals ? new Float64Array(3) : null);
       assert.deepEqual([...wide], [x, level + 1, z]);
       const narrow = new Float32Array(3).fill(7);
       const normal = new Float32Array(3).fill(7);
-      assert.throws(() => sampleInto(x, z, narrow, 0, normals ? normal : null), {
+      assert.throws(() => sampleInto(0, narrow, 0, normals ? normal : null), {
         message: "The fluid particle position is unrepresentable.",
       });
       assert.deepEqual([...narrow, ...normal], [7, 7, 7, 7, 7, 7]);
@@ -137,15 +138,14 @@ test("writes a point that its buffer can hold and nothing of any other", () => {
   }
 });
 
-test("lagrangian(t).sampleInto matches particle position, analytical surface normal, and reach bound", () => {
+test("lagrangian(plan)(t).sampleInto matches particle position, analytical surface normal, and reach bound", () => {
   const surface = prepareWaveSum(0, 0.25, 0.5, 1, [trochoid], 0.5);
   assert.equal(surface.reach, 0.5);
   const pos = new Float64Array(6);
   const norm = new Float64Array(6);
-  const frame = surface.lagrangian(0.4);
   const x0: number = Math.PI / 3;
   const z0: number = -0.7;
-  frame.sampleInto(x0, z0, pos, 3, norm, 3);
+  surface.lagrangian([2, 5, x0, z0])(0.4).sampleInto(1, pos, 3, norm, 3);
   const expectedPt = surface.particle(x0, z0, 0.4);
   close(pos[3]!, expectedPt.x, 1e-15);
   close(pos[4]!, expectedPt.y, 1e-15);
@@ -170,10 +170,30 @@ test("lagrangian(t).sampleInto matches particle position, analytical surface nor
   assert.ok(sea.value.reach > 0 && sea.value.crest > 0);
   const seaPos = new Float32Array(3);
   const seaNorm = new Float32Array(3);
-  sea.value.lagrangian(1.25).sampleInto(1.5, -2.0, seaPos, 0, seaNorm, 0);
+  sea.value.lagrangian([1.5, -2.0])(1.25).sampleInto(0, seaPos, 0, seaNorm, 0);
   const seaPt = sea.value.particle(1.5, -2.0, 1.25);
   close(seaPos[0]!, seaPt.x, 1e-5);
   close(seaPos[1]!, seaPt.y, 1e-5);
   close(seaPos[2]!, seaPt.z, 1e-5);
   assert.ok(seaNorm[1]! > 0 && Math.abs(Math.hypot(seaNorm[0]!, seaNorm[1]!, seaNorm[2]!) - 1) < 1e-5);
+});
+
+test("turns the angle of a wave at a rest place once, however many seconds are drawn", () => {
+  const waves: readonly IFluidWave[] = [flat, trochoid, wave({ amplitude: 0.1, kz: 2, frequency: 3 })];
+  const plan: readonly number[] = Array.from({ length: 40 }, (_, i): number => 0.3 * i);
+  const surface = prepareWaveSum(0, 1.35, 0.5, 2, waves);
+  const sine = vi.spyOn(AutoMovieGeometryMath, "sin");
+  const cosine = vi.spyOn(AutoMovieGeometryMath, "cos");
+  try {
+    const at = surface.lagrangian(plan);
+    const [position, normal] = [new Float64Array(3), new Float64Array(3)];
+    for (const second of [0, 0.5, 1, 1.5])
+      for (let place: number = 0, frame = at(second); place < 20; ++place)
+        frame.sampleInto(place, position, 0, normal, 0);
+    // Three waves at 20 places, and three at each of four seconds.
+    assert.deepEqual([sine.mock.calls.length, cosine.mock.calls.length], [72, 72]);
+  } finally {
+    sine.mockRestore();
+    cosine.mockRestore();
+  }
 });

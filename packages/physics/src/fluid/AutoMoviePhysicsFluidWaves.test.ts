@@ -303,8 +303,8 @@ describe("AutoMoviePhysicsFluidWaves.prepare", (): void => {
 
     const out0 = { positions: new Float64Array(3), normals: new Float64Array(3) };
     const out1 = { positions: new Float64Array(3), normals: new Float64Array(3) };
-    baseSea.lagrangian(0.9).sampleInto(1.2, -0.7, out0.positions, 0, out0.normals, 0);
-    scaledSea.lagrangian(0.9 * sT).sampleInto(1.2 * sL, -0.7 * sL, out1.positions, 0, out1.normals, 0);
+    baseSea.lagrangian([1.2, -0.7])(0.9).sampleInto(0, out0.positions, 0, out0.normals, 0);
+    scaledSea.lagrangian([1.2 * sL, -0.7 * sL])(0.9 * sT).sampleInto(0, out1.positions, 0, out1.normals, 0);
     for (let i: number = 0; i < 3; ++i) {
       assert.ok(Math.abs(out1.positions[i]! - out0.positions[i]! * sL) < 1e-11);
       assert.ok(Math.abs(out1.normals[i]! - out0.normals[i]!) < 1e-12);
