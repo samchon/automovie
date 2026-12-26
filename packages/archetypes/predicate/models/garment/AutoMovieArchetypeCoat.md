@@ -2,18 +2,38 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The family declares its model through the SDK. A review of the springs, cords, cloth, bends and formings in the source it reaches found no computed or stiff stand-in that breaks this clause.
+The collar, belt, fasteners and optional pocket bags contribute their own panels, openings and sites to the torso.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No expression in the 52 source files it reaches was found to compute mass, support, clearance, fit or placement. Their arithmetic composes authored sizes.
+The cut declares the lapel roll and collar seams. The compiler solves their lengths and resolves slider stops.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`src/models/garment/AutoMovieArchetypeCoat.test.ts` and `src/models/garment/garmentPockets.test.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. A faulty case or test expects the finding for an input it cannot honour, and each parameter is named by a test, case, input table or band. Engine packages changed after that run and were not run again.
+The coat suite checks five collar and length combinations, continuous folds, belt loops, buckle choices and findings for invalid measurements.
+
+- satisfied: true
+
+# src/models/garment/AutoMovieArchetypeCoat.ts#AutoMovieArchetypeCoat.block
+
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
+
+The block exposes four lower ports and scopes the pockets, belt and front closures together. An attached waist omits the hem sites and overlapping front extension.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
+
+The same run references identify the seams for fitting and the panels for sewing. No placement or fit is solved here.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+The coat suite joins four tails to a pocketless coat and checks its open fronts and belt. A zipped block checks pocket rims, slider stops and the scoped finding for a missing tooth.
 
 - satisfied: true

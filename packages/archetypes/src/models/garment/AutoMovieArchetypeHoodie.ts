@@ -5,12 +5,13 @@ import type {
 } from "@automovie/interface";
 
 import { HUEY_HOOD } from "../../internal/garment-hoodie/HUEY_HOOD";
-import { hoodieStyle } from "../../internal/garment-hoodie/hoodieStyle";
-import { declareShirt } from "../../internal/garment-shirt/declareShirt";
+import { declareHoodie } from "../../internal/garment-hoodie/declareHoodie";
+import { upperBlock } from "../../internal/garment-shirt/upperBlock";
+import type { AutoMovieArchetypeGarment } from "./AutoMovieArchetypeGarment";
 import type { AutoMovieArchetypeShirt } from "./AutoMovieArchetypeShirt";
 
 /**
- * Hoodie with long set-in sleeves, a shaped two-piece hood and a kangaroo pocket. Its torso
+ * Hoodie with long set-in sleeves, a shaped two-piece hood and an optional kangaroo pocket. Its torso
  * and sleeves are the cut of {@link AutoMovieArchetypeShirt}. All lengths are in metres.
  */
 export namespace AutoMovieArchetypeHoodie {
@@ -67,7 +68,8 @@ export namespace AutoMovieArchetypeHoodie {
     readonly head: number;
     /** The author's own shares of the hood in place of those of {@link HOOD}. */
     readonly hood?: Partial<IHood>;
-    readonly pocket: IPocket;
+    /** Omit to leave the fronts bare. */
+    readonly pocket?: IPocket;
     /** Absent: the hood has no drawstrings. */
     readonly strings?: IStrings;
     /**
@@ -105,6 +107,17 @@ export namespace AutoMovieArchetypeHoodie {
   export type IParams = IPullover | IZipUp;
 
   /**
+   * Expose the same hem or waist ports as {@link AutoMovieArchetypeShirt.block}.
+   * An attached waist leaves the wear site to the lower part.
+   */
+  export function block(
+    params: IParams,
+    options?: AutoMovieArchetypeShirt.IBlockOptions,
+  ): AutoMovieArchetypeGarment.IBlock {
+    return upperBlock(params, (cut, attached) => declareHoodie(undefined, cut, attached), options);
+  }
+
+  /**
    * Declare a hoodie with its zipper, if it has one, open.
    *
    * Hands find these sites:
@@ -113,8 +126,8 @@ export namespace AutoMovieArchetypeHoodie {
    * - `hoodCrown` and `frontHoodEdge`, and `leftDrawstring` and
    *   `rightDrawstring` at the strings' free ends, or without strings at the
    *   lower ends of the rim;
-   * - `leftKangarooPocket`, `rightKangarooPocket`, `leftCuffEdge` and
-   *   `rightCuffEdge`;
+   * - `leftCuffEdge` and `rightCuffEdge`, plus `leftKangarooPocket` and
+   *   `rightKangarooPocket` with a pocket;
    * - with a zipper its slider `zip`.
    *
    * A support places the hoodie by the point midway between its shoulder tips.
@@ -126,11 +139,6 @@ export namespace AutoMovieArchetypeHoodie {
     location: IAutoMovieCompilerLocation | undefined,
     params: IParams,
   ): IAutoMovieGarmentDeclaration {
-    const { kind: _kind, head: _head, hood: _hood, pocket: _pocket, strings: _strings, hoodUp: _up, slider: _slider, stations = [], ...shirt } = params;
-    return declareShirt(
-      location,
-      { ...shirt, stations },
-      hoodieStyle(params),
-    );
+    return declareHoodie(location, params);
   }
 }

@@ -18,7 +18,7 @@ import { shirtPatch } from "./shirtPatch";
  *   twice, and the facing three times as wide as it is worn. The cuff's interlining is the
  *   usual one
  */
-export function shirtStyle(params: Shirt.IDraft): IShirtStyle {
+export function shirtStyle(params: Shirt.IDraft, attachedWaist: boolean = false): IShirtStyle {
   const { collar, breastPocket, button = GARMENT_FASTENERS.shirtButton } = params;
   const closed: boolean = params.closed === true;
   const sleeveless: boolean = params.sleeveless === true;
@@ -56,9 +56,10 @@ export function shirtStyle(params: Shirt.IDraft): IShirtStyle {
       hem: closed ? 2 : 3,
       ...params.plies,
     },
-    ...(closed ? { closed: true } : { lapped: "stand" as const }),
+    ...(attachedWaist ? { attachedWaist: true } : {}),
+    ...(closed ? { closed: true } : attachedWaist ? {} : { lapped: "stand" as const }),
     ...(sleeveless ? { sleeveless: true } : {}),
-    ...(collar === undefined ? {} : { neck: shirtCollar(params, collar, closed ? 0 : params.placket) }),
+    ...(collar === undefined ? {} : { neck: shirtCollar(params, collar, closed || attachedWaist ? 0 : params.placket) }),
     ...(breastPocket ? { parts: [shirtPatch(params)] } : {}),
     sites: [...sleeves.sites, ...buttons.sites],
     solids: [...sleeves.solids, ...buttons.solids],

@@ -8,10 +8,8 @@ import { pocketPart } from "../garment-pattern/pocketPart";
 
 /** The level mouth in one front and the straight bag below it, drawn in the chart of that front. */
 export function coatPocket(
-  {
-    pocket: { level, centre, width, depth, gap = CHARLIE_POCKETS.gap, plies = CHARLIE_POCKETS.plies },
-    allowance,
-  }: Pick<Coat.IParams, "pocket" | "allowance">,
+  { level, centre, width, depth, gap = CHARLIE_POCKETS.gap, plies = CHARLIE_POCKETS.plies }: Coat.IPocket,
+  allowance: number,
   side: "left" | "right",
 ): { readonly mouth: ReturnType<typeof pocketMouth>; readonly part: IGarmentPart } {
   const inner: number = centre - width / 2;
@@ -21,7 +19,7 @@ export function coatPocket(
     mouth: [{ x: outer, y: level }, { x: inner, y: level }],
     corners: [{ x: inner, y: level - depth }, { x: outer, y: level - depth }],
     depth,
-    allowance: allowance.seam,
+    allowance,
     gap,
     plies,
     stand: GARMENT_STAND.bag.bodice,

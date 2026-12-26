@@ -28,8 +28,7 @@ const SIDES = ["left", "right"] as const;
  * @reference [FreeSewing](https://github.com/freesewing/freesewing): a collar of cloth,
  *   undercollar and canvas
  */
-export function coatCollar(params: Coat.IParams): IGarmentPart {
-  const lap: number = params.zip ? 0 : params.placket;
+export function coatCollar(params: Coat.IParams, lap: number): IGarmentPart {
   const neck = coatNeck(params);
   if (neck.type === "stand")
     return shirtCollar(params, neck.params.collar, lap);

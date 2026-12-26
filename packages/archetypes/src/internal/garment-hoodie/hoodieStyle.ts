@@ -23,16 +23,14 @@ const SIDES = [
 ] as const;
 
 /** The hood, the kangaroo pocket and the places of a hoodie on the shirt's cut. */
-export function hoodieStyle(params: Hoodie.IParams): IShirtStyle {
+export function hoodieStyle(params: Hoodie.IParams, attachedWaist: boolean): IShirtStyle {
   const { pocket, stations, slider = GARMENT_FASTENERS.slider } = params;
-  const hemDepth: number = hemBandDepth(params);
   const pull = stations === undefined
     ? []
     : zipSite("zip", stations, {
         closure: "hood",
         at: { type: "run", piece: "left.placket", run: "front", from: 0, to: 0.01 },
       });
-  const top: number = pocket.level + pocket.height;
   return {
     name: "hoodie",
     // As FreeSewing sews its hoodie: ribbed cuffs and a waistband folded double. The facing
@@ -40,14 +38,15 @@ export function hoodieStyle(params: Hoodie.IParams): IShirtStyle {
     // which changes how stiff its edge hangs.
     plies: { cuff: 2, placket: stations === undefined ? 1 : 2, hem: 2, ...params.plies },
     neck: hoodieHood(params),
-    parts: [hoodiePocket(params)],
+    parts: pocket ? [hoodiePocket(params, pocket)] : [],
+    ...(attachedWaist ? { attachedWaist: true } : {}),
     ...(stations === undefined ? { closed: true } : {}),
     sites: [
-      wearSite(params.torso),
+      ...(attachedWaist ? [] : [wearSite(params.torso)]),
       ...cuffSites(params, false),
       // Each mouth leans in from the bottom to the top. Both hands meet in the
       // middle of the pocket.
-      ...SIDES.map(
+      ...(pocket ? SIDES.map(
         ([side]): IAutoMovieGarmentSite => ({
           type: "socket",
           id: `${side}KangarooPocket`,
@@ -57,15 +56,23 @@ export function hoodieStyle(params: Hoodie.IParams): IShirtStyle {
             piece: `${side}.front`,
             points: [
               { x: pocket.width / 2, y: pocket.level },
-              { x: pocket.top / 2, y: top },
+              { x: pocket.top / 2, y: pocket.level + pocket.height },
             ],
           },
         }),
-      ),
+      ) : []),
       ...pull,
     ],
     solids: pull.map(({ id }) => solidAt(id, slider)),
     limits: [
+      ...(pocket ? pocketLimits(params, pocket) : []),
+      ...(stations === undefined ? [] : [zipLimit(stations)]),
+    ],
+  };
+}
+
+function pocketLimits(params: Hoodie.IParams, pocket: Hoodie.IPocket): IAutoMovieGarmentLimit[] {
+  return [
       ...garmentLimits("pocket", pocket, ["height"], {
         above: 0,
         reason: "a measure is positive",
@@ -80,12 +87,12 @@ export function hoodieStyle(params: Hoodie.IParams): IShirtStyle {
       {
         path: "pocket.level",
         value: pocket.level,
-        minimum: hemDepth,
+        minimum: hemBandDepth(params),
         reason: "the pocket lies between the hem and the armhole",
       },
       {
         path: "pocket.height",
-        value: top,
+        value: pocket.level + pocket.height,
         below: "underarm",
         reason: "the pocket lies between the hem and the armhole",
       },
@@ -99,7 +106,5 @@ export function hoodieStyle(params: Hoodie.IParams): IShirtStyle {
           }),
         ),
       ),
-      ...(stations === undefined ? [] : [zipLimit(stations)]),
-    ],
-  };
+  ];
 }
