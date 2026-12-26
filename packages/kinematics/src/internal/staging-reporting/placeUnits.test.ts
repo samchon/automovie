@@ -4,6 +4,7 @@ import type {
   IAutoMovieStagedCurve,
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
+import { AutoMoviePhysicsClearanceReading } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -32,6 +33,32 @@ function rigOf(id: string, arm: boolean): IAutoMovieRig {
     }],
   };
 }
+
+/** A boom that swings around the vertical, and a hand on it that pitches and slides out. */
+const CRANE: IAutoMovieRig = {
+  type: "rig", id: "crane", materials: [{ id: "steel" }], sites: [],
+  links: [
+    { id: "root", mass: null, solids: [box("foot", { x: 0.1, y: 0.1, z: 0.1 })] },
+    { id: "boom", mass: null, solids: [box("beam", { x: 0.35, y: 0.04, z: 0.04 }, { x: 0.4, y: 0, z: 0 })] },
+    { id: "hand", mass: null, solids: [box("palm", { x: 0.1, y: 0.05, z: 0.05 }, { x: 0.1, y: 0, z: 0 })] },
+  ],
+  joints: [
+    {
+      id: "shoulder", parent: "root", child: "boom", frame: { position: { x: 0, y: 0.2, z: 0 }, rotation: still },
+      motion: { type: "axes", axes: [{ id: "yaw", motion: "turn", direction: { x: 0, y: 1, z: 0 }, rest: 0, range: { least: -180, most: 180 } }] },
+    },
+    {
+      id: "wrist", parent: "boom", child: "hand", frame: { position: { x: 0.8, y: 0, z: 0 }, rotation: still },
+      motion: {
+        type: "axes",
+        axes: [
+          { id: "pitch", motion: "turn", direction: { x: 0, y: 0, z: 1 }, rest: 0, range: { least: -180, most: 180 } },
+          { id: "extend", motion: "slide", direction: { x: 1, y: 0, z: 0 }, rest: 0, range: { least: -1, most: 1 } },
+        ],
+      },
+    },
+  ],
+};
 
 /** One unit for each solid of a body's link. */
 function unitsOf(motion: IAutoMovieStagedMotion): readonly ISolidUnit[] {
@@ -131,5 +158,59 @@ describe("placeUnits", (): void => {
     assert.ok(Math.abs(found.breaches[0]!.interval.start + found.breaches[0]!.interval.end - 1 / 24) <= 0.01);
     const far = ask(armed([0, 30], 2));
     assert.deepEqual([far.found.breaches.length, far.found.open.length, far.poses], [0, 0, 2]);
+  });
+
+  test("no pose of a load on a chain that turns and slides escapes its proof, here or a thousand kilometres away", (): void => {
+    const law: IAskedPair["law"] = { type: "clear", isFirstInside: false, gap: 0.05, slack: 0.001, statement: -1, away: true, yields: null };
+    const [end, time, steps] = [1, 0.001, 4000];
+    const found = [0, 2 ** 20].map((x) => {
+      const { motion } = playStated({
+        end,
+        bodies: [
+          { id: "crane", rig: CRANE, place: [[x, 0.1], 0, 0], values: { shoulder: [0, 70], "wrist.pitch": [-10, 20], "wrist.extend": [0.1, 0.3] } },
+          { id: "load", rig: rigOf("load", false), place: [0.35, 0, 0], by: { relation: "holds", body: "crane", link: 2 } },
+          { id: "post", rig: rigOf("post", false), place: [x + 1.2, 0.2, -0.95] },
+        ],
+        statements: [{
+          type: "relation", id: "holds", during: { type: "interval", from: { type: "instant", id: "start" }, to: null }, meet: "frames",
+          a: { type: "body", body: "crane" }, b: { type: "body", body: "load" },
+        }],
+      });
+      const units = unitsOf(motion);
+      const placed = placeUnits(motion, units, motion.interval);
+      const post: number = units.findIndex(({ body }) => body === 2);
+      const pairs: readonly IAskedPair[] = units.flatMap(({ body }, a) => (body === 2 ? [] : [{ a, b: post, law }]));
+      const proven = provePlaced(placed, pairs, motion.interval, time);
+      const least: number[] = pairs.map(() => Infinity);
+      const places: Float64Array = new Float64Array(7 * placed.bodies.links.length);
+      for (let step: number = 0; step <= steps; ++step) {
+        const second: number = (end * step) / steps;
+        placed.place(second, "right", places);
+        const read = AutoMoviePhysicsClearanceReading.read({
+          bodies: placed.bodies, places, pairs: pairs.map(({ a, b }) => ({ type: "apart", a: placed.slots[a]!, b: placed.slots[b]!, gap: law.gap })),
+        });
+        assert.ok(read.success);
+        for (const [pair, { distance }] of read.value.entries()) {
+          least[pair] = Math.min(least[pair]!, distance);
+          const { breaches, least: bound } = proven[pair]!;
+          assert.ok(bound <= distance + 1e-9, `${distance} m at ${second} s below the proven ${bound} m`);
+          if (distance < law.gap - law.slack)
+            assert.ok(breaches.some(({ interval }) => interval.start <= second && second <= interval.end), `${distance} m at ${second} s`);
+        }
+      }
+      for (const [pair, { breaches, open }] of proven.entries()) {
+        assert.deepEqual(open, []);
+        assert.equal(breaches.length, least[pair]! < law.gap - law.slack ? 1 : 0);
+        // The deepest pose is told as deep as the slack lets it.
+        for (const breach of breaches) assert.ok(breach.least <= least[pair]! + law.slack + 1e-9);
+      }
+      return proven.map(({ breaches }) => breaches.map(({ interval }) => interval));
+    });
+    const [near, far] = found as [typeof found[number], typeof found[number]];
+    assert.ok(near.some((one) => one.length > 0) && near.some((one) => one.length === 0));
+    assert.deepEqual(far.map((one) => one.length), near.map((one) => one.length));
+    for (const [index, interval] of near.flat().entries())
+      for (const border of ["start", "end"] as const)
+        assert.ok(Math.abs(far.flat()[index]![border] - interval[border]) <= time);
   });
 });

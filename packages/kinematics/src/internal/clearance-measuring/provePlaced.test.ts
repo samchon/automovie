@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMotionSampling } from "@automovie/geometry";
 import type { IAutoMovieRigSolid } from "@automovie/interface";
 import { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 import assert from "node:assert/strict";
@@ -57,11 +58,14 @@ function place(
 }
 
 describe("provePlaced", (): void => {
-  test("a breach that begins and ends between two pictures is told with its borders and its deepest second", (): void => {
-    // The surfaces come within 2 mm at 4 ms and leave again at 20 m/s.
-    const hit: number = 0.004;
+  test.each([
+    ["between two pictures", 0.004],
+    ["around one picture", AutoMovieGeometryMotionSampling.FRAME_STEP],
+    ["around the third picture", 3 * AutoMovieGeometryMotionSampling.FRAME_STEP],
+  ] as const)("a breach of 1.5 ms %s is told with its borders and its deepest second", (_, hit): void => {
+    // The surfaces come within 2 mm of each other and leave again at 20 m/s.
     const { placed } = place([ball("a"), ball("b")], (second) => 2 * RADIUS + 0.002 + 20 * Math.abs(second - hit), 20);
-    const [found] = provePlaced(placed, [pairOf()], { start: 0, end: 0.05 }, 0.0001);
+    const [found] = provePlaced(placed, [pairOf()], { start: 0, end: 0.15 }, 0.0001);
     assert.deepEqual(found!.open, []);
     assert.equal(found!.breaches.length, 1);
     const { endsBelow, interval, least, startsBelow, worst } = found!.breaches[0]!;
