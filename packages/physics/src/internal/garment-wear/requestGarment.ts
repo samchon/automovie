@@ -9,7 +9,7 @@ import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMovi
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import { meshSweepCost } from "../loose-simulation/meshSweepCost";
 import type { IGarmentLevel } from "./IGarmentLevel";
-import type { IGarmentWall } from "./IGarmentWall";
+import type { IRaisedSolid } from "./IRaisedSolid";
 import { readGarmentNear } from "./readGarmentNear";
 
 /**
@@ -27,7 +27,7 @@ import { readGarmentNear } from "./readGarmentNear";
 export function requestGarment(
   sheet: IAutoMovieRigLooseSheet,
   thickness: number,
-  solids: readonly IGarmentWall[],
+  solids: readonly IRaisedSolid[],
   levels: readonly IGarmentLevel[],
   stitches: readonly (readonly [number, number])[],
   gravity: IAutoMovieVector3,

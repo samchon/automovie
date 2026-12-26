@@ -2,7 +2,7 @@ import type { IAutoMovieGarmentSolver, IAutoMovieRigSolidMesh } from "@automovie
 
 import { surfaceFault } from "../clearance/surfaceFault";
 import type { IGarmentObstacle } from "./IGarmentObstacle";
-import type { IGarmentWall } from "./IGarmentWall";
+import type { IRaisedSolid } from "./IRaisedSolid";
 import { raiseSurface } from "./raiseSurface";
 import { readGarmentNear } from "./readGarmentNear";
 
@@ -21,7 +21,7 @@ export function raiseObstacles(
   obstacles: readonly IGarmentObstacle[],
   material: number | IAutoMovieGarmentSolver.IThickness,
   deviation: number = 0,
-): readonly IGarmentWall[] {
+): readonly IRaisedSolid[] {
   const thickness: number = typeof material === "number" ? material : material.base;
   const varies: boolean = typeof material !== "number" && material.faces !== undefined;
   const near: number = readGarmentNear(thickness);
