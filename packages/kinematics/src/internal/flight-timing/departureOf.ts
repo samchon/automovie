@@ -1,12 +1,14 @@
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
+  IAutoMovieResolvedStatement,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import type { AutoMoviePhysicsFlight } from "@automovie/physics";
 
 import { holdsPlace } from "../contact-resting/holdsPlace";
+import { meetByRoot } from "../contact-resting/meetByRoot";
 import { placeOfHold } from "../contact-resting/placeOfHold";
 import { standCurve } from "../curve-writing/standCurve";
 import { answerWith } from "../finding-placing/answerWith";
@@ -14,6 +16,7 @@ import { findingsOf } from "../finding-placing/findingsOf";
 import { placeFinding } from "../finding-placing/placeFinding";
 import { stagingFinding } from "../finding-placing/stagingFinding";
 import { readPose } from "../frame-moving/readPose";
+import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IMassState } from "../mass-leading/IMassState";
@@ -35,7 +38,9 @@ import { turnsOfFlight } from "./turnsOfFlight";
  * A stated speed counts first. Without one the goals that it has on its way decide: the speed is that
  * of the slowest flight which does them. Where a goal turns it as a whole, the turning follows too.
  *
- * The first way of the body already leads through its goals, so their places are read from there.
+ * A goal for the root or the mass says itself where the body has to be. The movement may miss it by what
+ * this speed still lacks, so its place there tells nothing. Any other goal is met by joints as well, and
+ * the first way of the body already leads through it, so that place is read from there.
  *
  * @param pieces The movement in which the body has at least its first way.
  * @param statement Number of the statement that strikes it. Its findings stand there.
@@ -114,7 +119,7 @@ export function departureOf(
   let last: number = second;
   for (const goal of goals) {
     const at: number = seconds[staging.statements[goal]!.from]!;
-    const there: IAutoMovieStagingResult<IReached | null> = reach(at, "left");
+    const there: IAutoMovieStagingResult<IReached | null> = reach(at, "left", staging.statements[goal]!);
     if (!there.success) return there;
     if (there.value === null) continue;
     wishes.push(placeWish(goal, at, there.value.mass.centre));
@@ -232,20 +237,24 @@ export function departureOf(
     findings,
   );
 
+  /** @param wish A goal that has the body there. Without one it is where the movement has it. */
   function reach(
     at: number,
     side: "left" | "right",
+    wish?: IAutoMovieResolvedStatement,
   ): IAutoMovieStagingResult<IReached | null> {
-    const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
+    const isMet: boolean = wish !== undefined && placesRoot(wish);
+    let pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
       passes,
       staging,
       pieces,
-      bodies: [body],
+      bodies: isMet ? staging.bodies.keys() : [body],
       second: at,
       side,
     });
+    if (pose.success && isMet) pose = meetByRoot(heard, pieces, pose.value, at, wish!, body);
     if (!pose.success) return pose;
-    const own: IAutoMovieResolvedPose.IBody | undefined = pose.value.bodies[0];
+    const own: IAutoMovieResolvedPose.IBody | undefined = pose.value.bodies.find((one) => one.body === body);
     if (own === undefined) return { success: true, value: null };
     const mass: IAutoMovieStagingResult<IMassState> = massAt(
       passes,
@@ -300,6 +309,13 @@ export function departureOf(
         own.set(at, number);
     }
     return [...own].sort(([a], [b]) => a - b).map(([, number]) => number);
+  }
+
+  /** Whether a goal says itself where the root or the mass of the body is, without what the joints do. */
+  function placesRoot({ frames: [target, own] }: IAutoMovieResolvedStatement): boolean {
+    return !bodiesOfFrame(target!).includes(body) && (own!.type === "fixed"
+      ? own!.body === body && own!.link === 0
+      : own!.type === "derived" && own!.rule.type === "mass" && own!.bodies.length === 1 && own!.bodies[0] === body);
   }
 
   function turnsWhole(goal: number): boolean {
