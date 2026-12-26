@@ -41,10 +41,17 @@ export function runViewerMount(
   let source: IViewerClock | undefined;
   function stopLoop(): void {
     running = false;
-    if (scheduled !== undefined) frames.cancel(scheduled);
+    const pending: number | undefined = scheduled;
     scheduled = undefined;
-    if (source !== undefined) closeViewerClock(source);
-    frameControl?.dispose();
+    AutoMovieRenderSceneRenderMode.restoreState([
+      (): void => {
+        if (pending !== undefined) frames.cancel(pending);
+      },
+      (): void => {
+        if (source !== undefined) closeViewerClock(source);
+      },
+      (): void => frameControl?.dispose(),
+    ]);
   }
   try {
     let told: AutoMovieViewerDisplay.IDrawingSize | null = null;
