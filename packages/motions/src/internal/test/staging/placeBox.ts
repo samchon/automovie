@@ -20,13 +20,14 @@ export function placeBox(props: {
   readonly pull?: number;
 }): IAutoMovieStagingBody {
   const { id, half, mass, at, velocity, pull } = props;
+  const { x, y, z } = half;
   const share: number = (mass ?? 0) / 3;
   const holds: Pick<IAutoMovieRigSite, "pull"> = pull === undefined ? {} : { pull };
   const level = { x: 0, y: 0, z: 0, w: 1 };
-  const face = (site: string, y: number): IAutoMovieRigSite => ({
+  const face = (site: string, height: number): IAutoMovieRigSite => ({
     id: site, material: "wood", ...holds,
-    on: { type: "link", id: "box", frame: { position: { x: 0, y, z: 0 }, rotation: y < 0 ? rotatedBy("z", 180) : level } },
-    surface: { type: "patch", outline: [{ x: -half.x, z: -half.z }, { x: half.x, z: -half.z }, { x: half.x, z: half.z }, { x: -half.x, z: half.z }] },
+    on: { type: "link", id: "box", frame: { position: { x: 0, y: height, z: 0 }, rotation: height < 0 ? rotatedBy("z", 180) : level } },
+    surface: { type: "patch", outline: [{ x: -x, z: -z }, { x, z: -z }, { x, z }, { x: -x, z }] },
   });
   return {
     id, ...(mass === null ? { fixed: true } : {}),
@@ -38,12 +39,12 @@ export function placeBox(props: {
         id: "box",
         mass: mass === null ? null : {
           mass, centre: { x: 0, y: 0, z: 0 }, products: { x: 0, y: 0, z: 0 },
-          moments: { x: share * (half.y ** 2 + half.z ** 2), y: share * (half.z ** 2 + half.x ** 2), z: share * (half.x ** 2 + half.y ** 2) },
+          moments: { x: share * (y * y + z * z), y: share * (z * z + x * x), z: share * (x * x + y * y) },
         },
         solids: [{ kind: "box", id: "hull", material: "wood", halfExtents: half, transform: { position: { x: 0, y: 0, z: 0 }, rotation: level } }],
       }],
       sites: [
-        face("top", half.y), face("bottom", -half.y),
+        face("top", y), face("bottom", -y),
         { id: "middle", material: "wood", ...holds, on: { type: "link", id: "box", frame: { position: { x: 0, y: 0, z: 0 }, rotation: level } }, surface: { type: "point" } },
       ],
     },

@@ -26,7 +26,7 @@ export function placeReacher(props: {
     ({ id: name, motion: "turn", direction, range: { least, most }, rest, speed: 720, acceleration: 7200 });
   const joint = (name: string, parent: string, child: string, position: IAutoMovieVector3, own: IAutoMovieRigAxis): IAutoMovieRigJoint =>
     ({ id: name, parent, child, frame: { position, rotation: level }, motion: { type: "axes", axes: [own] } });
-  const across: number = (2 * length ** 2) / 12;
+  const across: number = (length * length) / 6;
   const bar = (name: string): IAutoMovieRigLink => ({
     id: name,
     mass: { mass: 2, centre: { x: 0, y: 0, z: length / 2 }, moments: { x: across, y: across, z: 0.0004 }, products: { x: 0, y: 0, z: 0 } },

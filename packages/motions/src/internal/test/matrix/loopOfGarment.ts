@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieGarmentCut } from "@automovie/interface";
 
 import { assure } from "../staging/assure";
@@ -8,14 +9,14 @@ export function loopOfGarment({ topology, closures }: IAutoMovieGarmentCut, { ty
   if (type === "closure") {
     const closure = closures.find((one) => one.id === id);
     assure(closure !== undefined, `no closure ${id}`);
-    return Math.hypot(closure.right.point.x - closure.left.point.x, closure.right.point.y - closure.left.point.y);
+    return AutoMovieGeometryMath.hypot(closure.right.point.x - closure.left.point.x, closure.right.point.y - closure.left.point.y);
   }
   const { flat, particles, indices, rims } = topology;
   // Two particles of one face lie as far apart as its flat piece says.
   const lengths: Map<string, number> = new Map();
   for (let corner: number = 0; corner < indices.length; ++corner) {
     const [a, b] = [indices[corner]!, indices[corner % 3 === 2 ? corner - 2 : corner + 1]!];
-    const length: number = Math.hypot(flat[b]!.x - flat[a]!.x, flat[b]!.y - flat[a]!.y);
+    const length: number = AutoMovieGeometryMath.hypot(flat[b]!.x - flat[a]!.x, flat[b]!.y - flat[a]!.y);
     lengths.set(`${particles[a]}:${particles[b]}`, length).set(`${particles[b]}:${particles[a]}`, length);
   }
   const rim = rims.find(({ names }) => names.every((name) => name === id));
