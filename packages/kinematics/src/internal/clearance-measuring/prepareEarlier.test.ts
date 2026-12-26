@@ -8,8 +8,10 @@ import { TWO_LEGGED_RIG } from "../test/TWO_LEGGED_RIG";
 import { acceptStaged } from "../test/acceptStaged";
 import { playStated } from "../test/playStated";
 import { createBlockRig } from "../test/trial/createBlockRig";
-import { boundApartLinks } from "./boundApartLinks";
 import { measureClearances } from "./measureClearances";
+import { openContext } from "./openContext";
+import { prepareEarlier } from "./prepareEarlier";
+import { preparePairTable } from "./preparePairTable";
 
 /** Half of the time in which something goes aside and back, seconds. */
 const HALF: number = 0.1;
@@ -47,6 +49,21 @@ function pass(aside: number, second: number, end: number = 10): Measuring.IMovem
 const wholeOf = ({ schedule }: Measuring.IMovement): readonly Measuring.ISpan[] =>
   [{ body: 1, interval: { start: schedule.seconds[0]!, end: schedule.seconds[1]! } }];
 
+/** The times over which pairs are still asked behind an earlier look. */
+function askBehind(movement: Measuring.IMovement, last: Measuring.ILast | null): readonly IAutoMovieMotionInterval[] {
+  const { during, times } = preparePairTable(openContext(movement), movement.prepared.rules);
+  const earlier = prepareEarlier({ ...movement, last });
+  return times.flatMap((time) => {
+    const { units, lawOf } = during(time);
+    return units.flatMap((a, index) => units.slice(index + 1).flatMap((b) => {
+      const law = lawOf(a, b);
+      if (law === null || typeof law === "string") return [];
+      const known = earlier(a, b, law, time);
+      return known === null ? [time] : "whole" in known ? [] : [known.changed];
+    }));
+  });
+}
+
 /** Measure a movement, also behind another one, and tell over which times pairs were asked. */
 function measure(movement: Measuring.IMovement, before: Measuring.IMovement | null = null): {
   readonly asked: readonly IAutoMovieMotionInterval[];
@@ -55,12 +72,10 @@ function measure(movement: Measuring.IMovement, before: Measuring.IMovement | nu
   const last: Measuring.ILast | null = before && {
     schedule: before.schedule, pieces: before.pieces, moving: wholeOf(before), later: [], measured: measure(before).found,
   };
-  const asked: IAutoMovieMotionInterval[] = [];
-  const found = acceptStaged(measureClearances({ ...movement, moving: wholeOf(movement), later: [], last }, (motion, bodies, interval) => {
-    asked.push(interval);
-    return boundApartLinks(motion, bodies, interval);
-  }));
-  return { found, asked };
+  return {
+    asked: askBehind(movement, last),
+    found: acceptStaged(measureClearances({ ...movement, moving: wholeOf(movement), later: [], last })),
+  };
 }
 
 const isNear = (a: number, b: number, error: number): void => assert.ok(Math.abs(a - b) <= error, `${a} is not ${b}`);
@@ -128,22 +143,14 @@ describe("What is known of a pair from an earlier look", (): void => {
       })),
     });
     const wide = { moving: [{ body: 0, interval: { start: 0, end: 10 } }], later: [] };
-    const ask = (now: Measuring.IMovement, last: Measuring.ILast | null) => {
-      const asked: (readonly [number, number])[] = [];
-      const found = acceptStaged(measureClearances({ ...now, ...wide, last }, (from, bodies, interval) => {
-        asked.push([interval.start, interval.end]);
-        return boundApartLinks(from, bodies, interval);
-      }));
-      return { asked, found };
-    };
     const before: Measuring.IMovement = movement(0, 0);
-    const known = ask(before, null).found;
+    const known = acceptStaged(measureClearances({ ...before, ...wide, last: null }));
     assert.deepEqual(known.map(({ clearance }) => clearance.answer), ["clear", "clear"]);
     const last: Measuring.ILast = { schedule, pieces: before.pieces, ...wide, measured: known };
-    assert.deepEqual(ask(movement(0, 0.5), last).asked, []);
-    const bent = ask(movement(5, 0.5), last).asked;
+    assert.deepEqual(askBehind(movement(0, 0.5), last), []);
+    const bent = askBehind(movement(5, 0.5), last);
     assert.equal(bent.length, 1);
-    isNear(bent[0]![0], 4, 1e-12);
-    isNear(bent[0]![1], 4 + 2 * HALF, 1e-12);
+    isNear(bent[0]!.start, 4, 1e-12);
+    isNear(bent[0]!.end, 4 + 2 * HALF, 1e-12);
   });
 });

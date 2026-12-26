@@ -26,7 +26,6 @@ import { provePlaced } from "./provePlaced";
  */
 export function measureClearances(
   props: AutoMovieKinematicsClearanceMeasuring.IProps,
-  bound: typeof boundApartLinks = boundApartLinks,
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[], readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[]> {
   const { ground, later, moving, pieces, prepared, schedule, staging } = props;
   const context: IMeasureContext = ground?.open(pieces) ?? openContext({ staging, schedule, pieces });
@@ -112,7 +111,7 @@ export function measureClearances(
     const apart: ReadonlySet<number> = new Set(
       all.flatMap(({ a, b, law }) => (law.type === "inside" ? [] : [a.body, b.body])),
     );
-    const distance: ReturnType<typeof boundApartLinks> | null = apart.size > 0 ? bound(motion, [...apart], time) : null;
+    const distance: ReturnType<typeof boundApartLinks> | null = apart.size > 0 ? boundApartLinks(motion, [...apart], time) : null;
     const clear = (pair: IPair, least: number): void =>
       add(pair, {
         interval, answer: "clear", worst: null, missing: null,

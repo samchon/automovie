@@ -5,7 +5,6 @@ import { takeStaged } from "../staged-answers/takeStaged";
 import type { IMeasuringScene } from "../statement-measuring/IMeasuringScene";
 import type { StatementAsk } from "../statement-measuring/StatementAsk";
 import { measureAsk } from "../statement-measuring/measureAsk";
-import { readSolids } from "../statement-measuring/readSolids";
 import { sweepScene } from "../statement-measuring/sweepScene";
 import type { IPoseEase } from "./IPoseEase";
 import type { IPoseMiss } from "./IPoseMiss";
@@ -102,7 +101,7 @@ export function readState(
     }
 
   const pruned: IPoseState.IPrunedPair[] | undefined = prune ? [] : undefined;
-  for (const { rank, row } of pairRows(problem, scene, findings, readSolids, pruned))
+  for (const { rank, row } of pairRows(problem, scene, findings, pruned))
     rankOf(1, rank).push(row);
   for (const { rank, row } of massRows(problem, scene, findings))
     (rank === null ? rankOf(4, 0) : rankOf(1, rank)).push(row);

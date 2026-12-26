@@ -25,7 +25,6 @@ import { turnNearer } from "./turnNearer";
  */
 export function solvePose(
   props: AutoMovieKinematicsPoseSolve.IProps,
-  holdOf: typeof holdPose = holdPose,
 ): IAutoMovieStagingResult<AutoMovieKinematicsPoseSolve.ISolved, AutoMovieKinematicsPoseSolve.ISolved> {
   const problem: IPoseProblem = stateProblem(props);
   const searched: ISolvedSteps = searchPose(problem);
@@ -41,7 +40,7 @@ export function solvePose(
   const rests: boolean = meets && eased;
   // The loads have a size only where every row is met and the pose is at rest; otherwise compute only the box-bound flags.
   const hold: IPoseHold = rests
-    ? holdOf(problem, state)
+    ? holdPose(problem, state)
     : {
         rows: [],
         pressed: new Int8Array(problem.freedoms.length),

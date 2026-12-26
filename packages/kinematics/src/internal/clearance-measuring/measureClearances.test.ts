@@ -16,7 +16,6 @@ import { meetAt } from "../test/trial/meetAt";
 import { onBody } from "../test/trial/onBody";
 import { spanOf } from "../test/trial/spanOf";
 import { withTimed } from "../test/trial/withTimed";
-import { boundApartLinks } from "./boundApartLinks";
 import { measureClearances } from "./measureClearances";
 import { openContext } from "./openContext";
 import { preparePairTable } from "./preparePairTable";
@@ -61,7 +60,6 @@ function countStrike(count: number, named: boolean, type: "solid" | "pass") {
   });
   const pieces = viewPieces(staging, motion);
   const prepared = acceptStaged(AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) }));
-  let bounds = 0;
   let poses = 0;
   // Each law reads the common clearance once. Exclude the reads to prepare the same goal.
   let decisions = 0;
@@ -94,19 +92,12 @@ function countStrike(count: number, named: boolean, type: "solid" | "pass") {
   try {
     const measured = acceptStaged(measureClearances({
       staging: observed, schedule, pieces, prepared, moving: [{ body: 0, interval: motion.interval }], later: [], last: null,
-    }, (...args) => {
-      const apart = boundApartLinks(...args);
-      return (...pair) => {
-        ++bounds;
-        return apart(...pair);
-      };
     }));
     const candidates = decisions - setup;
     const hits = withTimed(staging.staging, (timed) => [...strikesAt(timed).values()].flatMap((at) =>
       acceptStaged(impactsAt(timed, pieces, at)).met));
     assert.equal(hits.length, Number(type === "solid"));
-    assert.equal(measured.length, bounds);
-    return [candidates, bounds, proven, poses, impact.mock.calls.length];
+    return [candidates, measured.length, proven, poses, impact.mock.calls.length];
   } finally {
     impact.mockRestore();
     proof.mockRestore();
@@ -115,10 +106,10 @@ function countStrike(count: number, named: boolean, type: "solid" | "pass") {
 
 test("a named strike proves only the pair within reach, whether four or eight links pass by", (): void => {
   const counts = [4, 8].flatMap((n) => [true, false].map((named) => {
-    const [candidates, bounds, proven, poses, impacts] = countStrike(n, named, "solid");
+    const [candidates, measured, proven, poses, impacts] = countStrike(n, named, "solid");
     // One pair is proven and struck. Only an unnamed strike has to bound the side links first.
     const asked = named ? 1 : n + 1;
-    assert.deepEqual([candidates, bounds, proven, impacts], [asked, asked, 1, 1]);
+    assert.deepEqual([candidates, measured, proven, impacts], [asked, asked, 1, 1]);
     assert.deepEqual(countStrike(n, named, "pass"), [0, 0, 0, 0, 0]);
     return poses!;
   }));

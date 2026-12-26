@@ -30,7 +30,6 @@ export function pairRows(
   { props, ground, statements, bodies, freedoms }: IPoseProblem,
   scene: IMeasuringScene,
   findings: StagedFinding[],
-  read: typeof readSolids = readSolids,
   prunedOut?: IPoseState.IPrunedPair[],
 ): readonly IRankedRow[] {
   const { solids, staging } = props;
@@ -336,7 +335,7 @@ export function pairRows(
   let shared: readonly ISolidGap[] | null = null;
   if (allBounded.length > 0) {
     const before: number = findings.length;
-    let gaps: readonly ISolidGap[] = read(
+    let gaps: readonly ISolidGap[] = readSolids(
       scene,
       solids,
       allBounded,
@@ -347,7 +346,7 @@ export function pairRows(
       if (findings.length > before) {
         // Beside a pair that has no distance, a far one could not be told from it.
         findings.length = before;
-        gaps = read(scene, solids, allBounded, null, findings);
+        gaps = readSolids(scene, solids, allBounded, null, findings);
       } else {
         gaps = gaps.filter(({ pair, distance, exact }) => exact || distance < gapOf(pair) + cutoff);
         let there: number = 0;
@@ -479,7 +478,7 @@ export function pairRows(
     cutoff: number,
   ): readonly ISolidGap[] {
     const fresh = (numbers: readonly number[], skipped?: readonly number[]): readonly ISolidGap[] =>
-      read(scene, solids!, numbers, cutoff, findings, skipped).filter(
+      readSolids(scene, solids!, numbers, cutoff, findings, skipped).filter(
         ({ pair, distance, exact }) => exact || distance <= gapOf(pair) + cutoff,
       );
     if (boundedGaps === null || cutoff < 0) return fresh(query);

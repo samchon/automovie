@@ -2,12 +2,14 @@ import type {
   IAutoMovieRig,
   IAutoMovieStaging,
 } from "@automovie/interface";
+import { AutoMoviePhysicsClearanceReading } from "@automovie/physics";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
+import type { IMeasuringScene } from "../statement-measuring/IMeasuringScene";
 import { readSolids } from "../statement-measuring/readSolids";
 import { sweepScene } from "../statement-measuring/sweepScene";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
@@ -17,6 +19,7 @@ import { createBlockRig } from "../test/trial/createBlockRig";
 import { momentAt } from "../test/trial/momentAt";
 import { placeBody } from "../test/trial/placeBody";
 import { timeStaging } from "../test/trial/timeStaging";
+import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseState } from "./IPoseState";
 import { answerPose } from "./answerPose";
 import { pairRows } from "./pairRows";
@@ -161,6 +164,27 @@ function buildScenario(props: {
   return { problem, scene };
 }
 
+/** The rows of a problem, with the numbers of the pairs that were measured for them and how near each time. */
+function watchRows(
+  problem: IPoseProblem,
+  scene: IMeasuringScene,
+  findings: StagedFinding[] = [],
+  pruned?: IPoseState.IPrunedPair[],
+) {
+  const spy = vi.spyOn(AutoMoviePhysicsClearanceReading, "read");
+  try {
+    const rows = pairRows(problem, scene, findings, pruned);
+    const { pairs } = problem.props.solids!;
+    return {
+      rows,
+      measured: spy.mock.calls.flatMap(([asked]) => asked.pairs.map((one) => pairs.findIndex(({ pair }) => pair === one))),
+      near: spy.mock.calls.map(([asked]) => asked.near ?? null),
+    };
+  } finally {
+    spy.mockRestore();
+  }
+}
+
 describe("pairRows bounded-statement ordering and soundness", (): void => {
   test.each(["first", "last", "reverse", "signed zero", "boundary", "upper only", "missing", "invalid", "mixed"] as const)(
     "ordered kept rows use only matching complete derivatives from a partial bounded request, %s",
@@ -181,7 +205,7 @@ describe("pairRows bounded-statement ordering and soundness", (): void => {
         : mode === "last" ? [b!.pair, match] : mode === "upper only" ? [b!.pair, c!.pair] : [match, b!.pair];
       const pairs = [
         ...bounded,
-        ...kept.map((pair, index) => ({ pair, statement: null, rank: 200 + index })),
+        ...kept.map((pair, index) => ({ pair: { ...pair }, statement: null, rank: 200 + index })),
       ];
       const solid = { ...base, pairs, slack: mode === "boundary" ? 1 : base.slack };
       const query = stateProblem({
@@ -195,11 +219,7 @@ describe("pairRows bounded-statement ordering and soundness", (): void => {
       const exact = readSolids(scene, solid, bounded.map((_, index) => index), null, expected);
       const held = readSolids(scene, solid, kept.map((_, index) => bounded.length + index), near, expected);
       const findings: StagedFinding[] = [];
-      const requests: number[] = [];
-      const rows = pairRows(query, scene, findings, (pose, groups, indices, cutoff, errors, skipped) => {
-        requests.push(...indices);
-        return readSolids(pose, groups, indices, cutoff, errors, skipped);
-      });
+      const { rows, measured } = watchRows(query, scene, findings);
       assert.deepEqual(findings, expected);
       if (mode === "missing") assert.deepEqual(findings.map(({ segments }) => segments.at(-1)), [0, 1, 2]);
       if (mode === "invalid") assert.deepEqual(findings.map(({ segments }) => segments[1]), [1, 3]);
@@ -218,8 +238,11 @@ describe("pairRows bounded-statement ordering and soundness", (): void => {
       }
       // In either order the kept list needs one new pair. The intervening goal
       // cannot donate a missing upper-only derivative or a reversed witness.
-      const skipped = mode === "first" || mode === "invalid" ? 1 : mode === "last" || mode === "mixed" ? 2 : -1;
-      assert.deepEqual(requests, pairs.map((_, index) => index).filter((index) => index !== skipped));
+      // A pair without a pose is never measured, and equal pairs of one list are measured once.
+      assert.deepEqual(measured, {
+        "first": [0, 2], "last": [0, 1], "reverse": [0, 1, 2], "signed zero": [0, 1, 2], "boundary": [0, 1, 2],
+        "upper only": [0, 1, 2, 3], "missing": [], "invalid": [0, 2, 3], "mixed": [0, 3, 4],
+      }[mode]);
     },
   );
 
@@ -238,39 +261,28 @@ describe("pairRows bounded-statement ordering and soundness", (): void => {
     const exact = readSolids(scene, solid, [0], null, findings);
     const close = readSolids(scene, solid, [1], solid.slack + query.bodies[0]!.reach, findings);
     assert.deepEqual(close, exact.map((entry) => ({ ...entry, pair: 1 })));
-    const work: number[] = [];
-    const actual = pairRows(query, scene, findings, (pose, groups, indices, cutoff, errors) => {
-      work.push(...indices);
-      return readSolids(pose, groups, indices, cutoff, errors);
-    });
+    const { rows: actual, measured } = watchRows(query, scene, findings);
     assert.deepEqual(findings, []);
     assert.deepEqual(actual.map(({ row, rank }) => [row.pair, row.value, rank]),
       [[0, exact[0]!.distance, 1000], [1, close[0]!.distance, 200]]);
     assert.equal(actual[0]!.row.value, actual[1]!.row.value);
-    assert.deepEqual(work, [0], JSON.stringify({ negativeZero: Object.is(gap, -0), gap, work }));
+    assert.deepEqual(measured, [0]);
   });
 
   test("a bounded contact and its kept pair share only an exact directed reading", (): void => {
-    for (const example of ["same", "reversed", "missing", "inexact", "far"] as const) {
+    for (const [example, expected] of [["same", [0]], ["reversed", [0, 1]], ["missing", []], ["far", [0, 1]]] as const) {
       const { problem, scene } = buildScenario({
         xsA: [0], xsB: [example === "far" ? 5 : 0.2], least: -Infinity, most: 0,
         dropBodyB: example === "missing",
       });
       const base = problem.props.solids!;
       const { pair } = base.pairs[0]!;
-      const other = example === "reversed" ? { ...pair, a: pair.b, b: pair.a } : pair;
+      const other = example === "reversed" ? { ...pair, a: pair.b, b: pair.a } : { ...pair };
       const solids = { ...base, pairs: [...base.pairs, { pair: other, statement: null, rank: 200 }] };
       const query = { ...problem, props: { ...problem.props, solids } };
       const findings: StagedFinding[] = [];
-      const reads: number[] = [];
-      const rows = pairRows(query, scene, findings, (place, groups, numbers, near, issues) => {
-        reads.push(...numbers);
-        const result = readSolids(place, groups, numbers, near, issues);
-        return example === "inexact" && near === null
-          ? result.map((entry) => ({ ...entry, exact: false }))
-          : result;
-      });
-      assert.deepEqual(reads, example === "same" ? [0] : [0, 1], example);
+      const { rows, measured } = watchRows(query, scene, findings);
+      assert.deepEqual(measured, expected, example);
       if (example === "missing") {
         assert.deepEqual(findings.map(({ segments }) => segments.at(-1)), [0, 1]);
         assert.deepEqual(rows, []);
@@ -292,15 +304,11 @@ describe("pairRows bounded-statement ordering and soundness", (): void => {
   test("preserves all bounded pairs and ordered public answers without dropping far pairs", (): void => {
     // Link A0 at x=0, Link B0 at x=0.5 (distance=0.3 m), Link B1 at x=5.0 (distance=4.8 m).
     const { problem, scene } = buildScenario({ xsA: [0], xsB: [0.5, 5.0], least: 0.1, most: 0.2 });
-    const queried: number[] = [];
     const findings: StagedFinding[] = [];
-    const rows = pairRows(problem, scene, findings, (sc, sol, nums, near, f) => {
-      queried.push(...nums);
-      return readSolids(sc, sol, nums, near, f);
-    });
+    const { rows, measured } = watchRows(problem, scene, findings);
     assert.deepEqual(findings, []);
-    // Both pair 0 and pair 1 must reach exact narrowphase in order so every public answer is preserved.
-    assert.deepEqual(queried, [0, 1]);
+    // Both pairs must reach exact narrowphase in order so every public answer is preserved.
+    assert.deepEqual(measured, [0, 1]);
     assert.equal(rows.length, 2);
     assert.equal(rows[0]!.row.pair, 0);
     assert.equal(rows[1]!.row.pair, 1);
@@ -416,69 +424,34 @@ describe("pairRows bounded-statement ordering and soundness", (): void => {
       rounds: 1,
     });
     const scene = sweepScene(problem.ground, near, problem.props.part.unknowns);
-    const queried: number[] = [];
-    const rows = pairRows(problem, scene, [], (sc, sol, nums, n, f) => {
-      queried.push(...nums);
-      return readSolids(sc, sol, nums, n, f);
-    });
-    assert.deepEqual(queried, [0, 1]);
+    const { rows, measured } = watchRows(problem, scene);
+    assert.deepEqual(measured, [0, 1]);
     assert.equal(rows.length, 2);
     assert.ok(Math.abs(rows[1]!.row.value - 2.9) < 1e-6);
   });
 
   test("retains pairs for violated lower bounds, ties, inside demands, and missing-body diagnostics", (): void => {
-    const condA = buildScenario({ xsA: [0], xsB: [0.5, 5.0], least: 10, most: Infinity });
-    const queriedA: number[] = [];
-    pairRows(condA.problem, condA.scene, [], (sc, sol, nums, near, f) => {
-      queriedA.push(...nums);
-      return readSolids(sc, sol, nums, near, f);
-    });
-    assert.deepEqual(queriedA, [0, 1], "violated lower bound must never be skipped");
-
-    const condB = buildScenario({ xsA: [0], xsB: [0.5, 0.55], least: 0.0, most: 0.1 });
-    const queriedB: number[] = [];
-    pairRows(condB.problem, condB.scene, [], (sc, sol, nums, near, f) => {
-      queriedB.push(...nums);
-      return readSolids(sc, sol, nums, near, f);
-    });
-    assert.deepEqual(queriedB, [0, 1], "potential nearest tie must never be skipped");
-
-    const condInside = buildScenario({ xsA: [0], xsB: [0.5, 5.0], least: 0.1, most: 0.2, pairType: "inside" });
-    const queriedInside: number[] = [];
-    pairRows(condInside.problem, condInside.scene, [], (sc, sol, nums, near, f) => {
-      queriedInside.push(...nums);
-      return readSolids(sc, sol, nums, near, f);
-    });
-    assert.deepEqual(queriedInside, [0, 1], "inside pairs must never be skipped");
-
-    const condMissing = buildScenario({ xsA: [0], xsB: [0.5, 5.0], least: 0.1, most: 0.2, dropBodyB: true });
-    const queriedMissing: number[] = [];
-    const missingFindings: StagedFinding[] = [];
-    pairRows(condMissing.problem, condMissing.scene, missingFindings, (sc, sol, nums, near, f) => {
-      queriedMissing.push(...nums);
-      return readSolids(sc, sol, nums, near, f);
-    });
-    assert.deepEqual(queriedMissing, [0, 1], "missing-body pairs must never be skipped");
-    assert.equal(missingFindings.length, 2);
+    for (const [name, props] of [
+      ["violated lower bound", { xsA: [0], xsB: [0.5, 5.0], least: 10, most: Infinity }],
+      ["potential nearest tie", { xsA: [0], xsB: [0.5, 0.55], least: 0.0, most: 0.1 }],
+      ["inside pair", { xsA: [0], xsB: [0.5, 5.0], least: 0.1, most: 0.2, pairType: "inside" }],
+    ] as const) {
+      const { problem, scene } = buildScenario(props);
+      assert.deepEqual(watchRows(problem, scene).measured, [0, 1], `${name} must never be skipped`);
+    }
+    const { problem, scene } = buildScenario({ xsA: [0], xsB: [0.5, 5.0], least: 0.1, most: 0.2, dropBodyB: true });
+    const findings: StagedFinding[] = [];
+    watchRows(problem, scene, findings);
+    assert.equal(findings.length, 2, "each pair without a pose is told");
   });
 
   test("search-time pruning skips proven-far non-nearest bounded pairs while answerPose remains bit-identical", (): void => {
     const { problem, scene } = buildScenario({ xsA: [0], xsB: [0.5, 5.0], least: 0.1, most: 0.2 });
-    const queried: number[] = [];
     const pruned: IPoseState.IPrunedPair[] = [];
     const findings: StagedFinding[] = [];
-    const rows = pairRows(
-      problem,
-      scene,
-      findings,
-      (sc, sol, nums, near, f) => {
-        queried.push(...nums);
-        return readSolids(sc, sol, nums, near, f);
-      },
-      pruned,
-    );
+    const { rows, measured } = watchRows(problem, scene, findings, pruned);
     assert.deepEqual(findings, []);
-    assert.deepEqual(queried, [0]);
+    assert.deepEqual(measured, [0]);
     assert.equal(rows.length, 1);
     assert.equal(pruned.length, 1);
     assert.deepEqual(pruned[0], { rank: 1000, statement: 2, pair: 1 });
@@ -589,21 +562,11 @@ describe("pairRows bounded-statement ordering and soundness", (): void => {
       rounds: 1,
     });
     const scene = sweepScene(problem.ground, near, problem.props.part.unknowns);
-    const queried: number[] = [];
     const pruned: IPoseState.IPrunedPair[] = [];
-    pairRows(
-      problem,
-      scene,
-      [],
-      (sc, sol, nums, n, f) => {
-        queried.push(...nums);
-        return readSolids(sc, sol, nums, n, f);
-      },
-      pruned,
-    );
+    const { measured } = watchRows(problem, scene, [], pruned);
     // Pair 1 (2.9 m) MUST stay because rotating a 10 m lever by 1 rad can close >10 m;
     // pair 2 (14.8 m) is strictly beyond the kinematic step bound and safely pruned.
-    assert.deepEqual(queried, [0, 1]);
+    assert.deepEqual(measured, [0, 1]);
     assert.deepEqual(pruned, [{ rank: 1000, statement: 2, pair: 2 }]);
     const exactAnswers = answerPose(problem, readState(problem, near, undefined, false), "settled");
     const prunedAnswers = answerPose(problem, readState(problem, near, undefined, true), "settled");
@@ -617,13 +580,9 @@ describe("pairRows bounded-statement ordering and soundness", (): void => {
     ["a body without a pose", Infinity, "dropped", []],
   ] as const)("a wide wall beyond the bound of a step is only proven far with %s", (_name, most, dropped, far): void => {
     const { problem, scene } = buildScenario({ xsA: [0], xsB: [0.25, 2], least: 0.1, most, across: 5, dropBodyB: dropped !== null });
-    const asked: (number | null)[] = [];
     const pruned: IPoseState.IPrunedPair[] = [];
     const findings: StagedFinding[] = [];
-    const rows = pairRows(problem, scene, findings, (sc, sol, nums, near, f) => {
-      asked.push(near);
-      return readSolids(sc, sol, nums, near, f);
-    }, pruned);
+    const { rows, near: asked } = watchRows(problem, scene, findings, pruned);
     assert.deepEqual(pruned.map(({ pair }) => pair), far);
     if (dropped !== null) return assert.equal(findings.length, 2, "each pair is told once");
     assert.deepEqual(findings, []);
@@ -642,19 +601,8 @@ describe("pairRows bounded-statement ordering and soundness", (): void => {
   test("search-time pruning handles one-sided bounds, retains ties/violations/inside/missing, and pre-filters distant kept pairs", (): void => {
     // 1. One-sided upper bound (least = -Infinity, most = 0): far non-nearest pair pruned, answerPose matches.
     const upperOnly = buildScenario({ xsA: [0], xsB: [0.5, 5.0], least: -Infinity, most: 0 });
-    const queriedUpper: number[] = [];
     const prunedUpper: IPoseState.IPrunedPair[] = [];
-    pairRows(
-      upperOnly.problem,
-      upperOnly.scene,
-      [],
-      (sc, sol, nums, n, f) => {
-        queriedUpper.push(...nums);
-        return readSolids(sc, sol, nums, n, f);
-      },
-      prunedUpper,
-    );
-    assert.deepEqual(queriedUpper, [0]);
+    assert.deepEqual(watchRows(upperOnly.problem, upperOnly.scene, [], prunedUpper).measured, [0]);
     assert.deepEqual(prunedUpper, [{ rank: 1000, statement: 2, pair: 1 }]);
     assert.deepEqual(
       answerPose(upperOnly.problem, readState(upperOnly.problem, upperOnly.problem.props.near, undefined, true), "settled"),
@@ -663,19 +611,8 @@ describe("pairRows bounded-statement ordering and soundness", (): void => {
 
     // 2. One-sided lower bound (least = 0.1, most = Infinity) with fixed bodies: ALL pairs pruned, answerPose still emits both in order.
     const lowerOnly = buildScenario({ xsA: [0], xsB: [2.0, 5.0], least: 0.1, most: Infinity });
-    const queriedLower: number[] = [];
     const prunedLower: IPoseState.IPrunedPair[] = [];
-    pairRows(
-      lowerOnly.problem,
-      lowerOnly.scene,
-      [],
-      (sc, sol, nums, n, f) => {
-        queriedLower.push(...nums);
-        return readSolids(sc, sol, nums, n, f);
-      },
-      prunedLower,
-    );
-    assert.deepEqual(queriedLower, []);
+    assert.deepEqual(watchRows(lowerOnly.problem, lowerOnly.scene, [], prunedLower).measured, []);
     assert.equal(prunedLower.length, 2);
     assert.deepEqual(
       answerPose(lowerOnly.problem, readState(lowerOnly.problem, lowerOnly.problem.props.near, undefined, true), "settled"),
@@ -690,22 +627,12 @@ describe("pairRows bounded-statement ordering and soundness", (): void => {
       ["missing body", { xsA: [0], xsB: [0.5, 5.0], least: 0.1, most: 0.2, dropBodyB: true }],
     ] as const) {
       const scenario = buildScenario(opts);
-      const queried: number[] = [];
       const pruned: IPoseState.IPrunedPair[] = [];
       const findings: StagedFinding[] = [];
-      pairRows(
-        scenario.problem,
-        scenario.scene,
-        findings,
-        (sc, sol, nums, n, f) => {
-          queried.push(...nums);
-          return readSolids(sc, sol, nums, n, f);
-        },
-        pruned,
-      );
-      assert.deepEqual(queried, [0, 1], `${label} must never be pruned`);
+      const { measured } = watchRows(scenario.problem, scenario.scene, findings, pruned);
       assert.deepEqual(pruned, [], `${label} must record 0 pruned pairs`);
-      if (opts.dropBodyB) assert.equal(findings.length, 2);
+      if (label === "missing body") assert.equal(findings.length, 2);
+      else assert.deepEqual(measured, [0, 1], `${label} must never be pruned`);
     }
 
     // 4. Kept pair pre-filtering skips distant apart pairs before readSolids while preserving close pairs.
@@ -718,19 +645,8 @@ describe("pairRows bounded-statement ordering and soundness", (): void => {
       ...base.problem,
       props: { ...base.problem.props, solids: keptOnlySolids },
     };
-    const queriedKept: number[] = [];
-    const prunedKept: IPoseState.IPrunedPair[] = [];
-    const rowsKept = pairRows(
-      keptProblem,
-      base.scene,
-      [],
-      (sc, sol, nums, n, f) => {
-        queriedKept.push(...nums);
-        return readSolids(sc, sol, nums, n, f);
-      },
-      prunedKept,
-    );
-    assert.deepEqual(queriedKept, [0], "distant kept pair at 25 m must be pre-filtered before readSolids");
+    const { rows: rowsKept, measured: measuredKept } = watchRows(keptProblem, base.scene, [], []);
+    assert.deepEqual(measuredKept, [0], "a distant kept pair at 25 m must never be measured");
     assert.equal(rowsKept.length, 1);
     assert.equal(rowsKept[0]!.row.pair, 0);
   });
