@@ -60,24 +60,21 @@ describe.each([
     const read: ReturnType<typeof readHumanSkinMeasures> = readHumanSkinMeasures({
       positions, indices, joints, stated, surface: { coordinates, owners }, sections,
     });
-    // Known female adult mound fixture must produce a numeric bust-point width rather than skipping.
-    if (label === "the average woman") {
-      assert.equal(
-        typeof read.bustPointWidth,
-        "number",
-        `${label}: expected numeric bustPointWidth, got ${String(read.bustPointWidth)}`,
-      );
-    }
     const wrong: string[] = [];
     // Several measurements share the same cut. Use its existing provenance.
     const cut: Readonly<Record<string, string>> = {
       chestCircumference: "bustPointWidth", chestBreadth: "bustPointWidth", chestDepth: "bustPointWidth",
       waistHeight: "waistBreadth", waistDepth: "waistBreadth", waistCircumference: "waistBreadth",
       wristSkinBreadth: "wristCircumference", wristDepth: "wristCircumference",
-      buttockDepth: "hipCircumference", calfHeight: "calfCircumference",
+      hipBreadth: "hipCircumference", buttockDepth: "hipCircumference", buttockHeight: "hipCircumference", calfHeight: "calfCircumference",
     };
     for (const [name, value] of Object.entries(read)) {
-      if (typeof value === "string" || name === "acrossBackShoulderWidth") continue;
+      if (name === "acrossBackShoulderWidth") continue;
+      if (typeof value === "string") {
+        // The breasts of a grown woman show both bust points.
+        if (name === "bustPointWidth" && label === "the average woman") wrong.push(`${name}: ${value}`);
+        continue;
+      }
       const asked: number = stated[name as Exclude<keyof typeof stated, "sex">];
       // A chord of 5 mm leaves a round of 40 mm by 0.08 mm, and a cut misses its landmark by half an edge.
       if (Math.abs(value - asked) > Math.max(2, 0.005 * asked)) {

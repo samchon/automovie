@@ -107,7 +107,7 @@ test("a finished surface keeps its geometry and seats one globe in each pocket",
   assert.ok(wristOf(built.skeleton.centerlines) - wristOf(built.bind) > 0.3);
   assert.equal(built.bind, survey.bind);
   assert.equal(built.skeleton, survey.skeleton);
-  const prior= { node: "surface", contract: "surface drawing", detail: "Earlier skin finding" };
+  const prior = { node: "surface", contract: "surface drawing", detail: "Earlier skin finding" };
   const dental = { node: "mouth.teeth.lower.left.canine", contract: "lip contact", detail: "Dental finding" };
   const prepared = registerHumanSurface({
     ...registration,
