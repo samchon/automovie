@@ -73,6 +73,31 @@ test.each(BODIES)("$name keeps its root at its height while a limb that is raise
   }
 });
 
+test.each(BODIES)("$name that is wanted beyond its support comes to the border of it and back", ({ mass, height, half }): void => {
+  // Between two wishes the mass has five times of its pendulum, so it can stand still beside the border.
+  const time = 5 * Math.sqrt(height / FALL);
+  const wishes = [0, 1.2 * half, 0].map((place, statement) => ({
+    statement, second: (statement + 1) * time, rank: 100, weight: 1, along: [{ direction: { x: 1, y: 0, z: 0 }, place }],
+  }));
+  const { masses, missed } = acceptStaged(AutoMovieKinematicsMassMovement.move({
+    gravity: { x: 0, y: -FALL, z: 0 }, holds: [], tolerance: 1e-3,
+    groups: [{
+      bodies: Int32Array.of(0), end: null, wishes, start: { centre: { x: 0, y: height, z: 0 }, velocity: { x: 0, y: 0, z: 0 } },
+      phases: [{ mass, applied: [], inner: null, phase: 0, contacts: stands(half), interval: { start: 0, end: 3 * time } }],
+    }],
+  })).groups[0]!;
+  assert.deepEqual([missed[0]! <= 1e-3, missed[2]! <= 1e-3], [true, true], String(missed));
+  near(missed[1]!, 0.2 * half, half / 20, "what the wish lacks");
+  for (const { centre, load, interval: { start, end } } of masses)
+    for (let index = 0; index <= 64; ++index) {
+      const second = start + (index * (end - start)) / 64;
+      const [x, y] = evaluateStagedCurve(load!.force, second);
+      const under = evaluateStagedCurve(centre, second)[0]! - height * x! / y!;
+      // The cubics between two knots of a lean give its load to a two-hundredth.
+      assert.ok(Math.abs(under) <= half * 1.005 + 1e-3, `load at ${under} of ${half} m at ${second} s`);
+    }
+});
+
 /** Both feet of a body, to each side of its middle. */
 function stands(half: number): readonly AutoMovieKinematicsMassMovement.IContact[] {
   return [-half, half].map((x, relation) => bearing(relation, x, 0, half));
