@@ -402,13 +402,14 @@ function solveTwoLinkChain(
     const delta: number = M.acos(Math.min(1, Math.max(-1, interior))) -
       M.acos(Math.min(1, Math.max(-1, cosine)));
     const slope: number = 2 * V.dot(V.add(upperVec, lowerVec), V.cross(hingeAxisWorld, lowerVec));
-    const mid: number = Number.isFinite(room.least) && Number.isFinite(room.most)
-      ? 0.5 * (room.least + room.most)
-      : current;
+    // A room open at either end has no midpoint. Keep the positive tie
+    // direction there, even when the pose has already turned several times.
+    const forward: boolean = room.least === -Infinity || room.most === Infinity ||
+      0.5 * (room.least + room.most) >= current;
     // Below a relative squared-distance slope of 1e-9, turn into available room.
     const change: number = Math.abs(slope) > 1e-9 * maxReach * maxReach
       ? (slope > 0 ? -delta : delta)
-      : (mid >= current ? Math.abs(delta) : -Math.abs(delta));
+      : (forward ? Math.abs(delta) : -Math.abs(delta));
     const desired: number = Math.min(room.most, Math.max(room.least, current + change * DEG_PER_RAD));
     appliedHingeRad = (desired - current) / DEG_PER_RAD;
   }
