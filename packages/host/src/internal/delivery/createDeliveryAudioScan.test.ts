@@ -79,6 +79,29 @@ describe("createDeliveryAudioScan", () => {
     assert.equal(asked.length, 2);
   });
 
+  test("gives the meter whole frames where the chunk holds them", () => {
+    const heard: Float32Array[] = [];
+    const scan: IDeliveryAudioScan = createDeliveryAudioScan(
+      { channels: 2, sampleRate: 8, layout: "stereo" },
+      SILENCE,
+      8,
+      () => ({
+        push: (samples: ArrayLike<number>): void => { heard.push(samples as Float32Array); },
+        measure: () => ({ integratedLufs: -20, truePeakDbtp: -3, sampleFrames: 1 }),
+      }),
+    );
+    // Five samples and then seven: the third frame lies in both chunks.
+    const samples: Float32Array = Float32Array.from({ length: 12 }, (_, i: number): number => i / 16);
+    const first: Buffer = Buffer.from(samples.buffer, 0, 20);
+    const second: Buffer = Buffer.from(samples.buffer, 20);
+    scan.push(first);
+    scan.push(second);
+    assert.deepEqual(heard.map(({ length }) => length), [4, 2, 6]);
+    assert.deepEqual(heard.map(({ buffer }) => buffer === samples.buffer), [true, false, true]);
+    assert.deepEqual([...heard[1]!], [4 / 16, 5 / 16]);
+    assert.equal(scan.finish().sampleFrames, 6);
+  });
+
   test("flags a partial float or a partial interleaved frame", () => {
     for (const bytes of [11, 12]) {
       const scan: IDeliveryAudioScan = createDeliveryAudioScan(
