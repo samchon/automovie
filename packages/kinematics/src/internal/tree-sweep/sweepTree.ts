@@ -39,12 +39,21 @@ export function sweepTree(
       }),
       severity: "warning",
     });
-  const pose: IAutoMovieResolvedPose.IBody = {
-    ...stated,
-    velocity: stated.velocity ?? { linear: { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } },
-    rates: stated.rates ?? new Float64Array(rig.coordinates.length),
-  };
-  const weighed: ReturnType<typeof weighLinks> | null = want.mass
+  const wantVelocities: boolean = want.velocities === true;
+  const wantMass: boolean = want.mass === true;
+  const needPoseRates: boolean = wantVelocities || wantMass;
+  const pose: IAutoMovieResolvedPose.IBody =
+    !needPoseRates || (stated.velocity !== null && stated.rates !== null)
+      ? stated
+      : {
+          ...stated,
+          velocity: stated.velocity ?? {
+            linear: { x: 0, y: 0, z: 0 },
+            angular: { x: 0, y: 0, z: 0 },
+          },
+          rates: stated.rates ?? new Float64Array(rig.coordinates.length),
+        };
+  const weighed: ReturnType<typeof weighLinks> | null = wantMass
     ? known
       ? { masses: known, findings: [] }
       : weighLinks(rig)
@@ -52,51 +61,82 @@ export function sweepTree(
   if (weighed) warnings.push(...weighed.findings);
 
   let skip: Uint8Array | null = null;
-  if (want.links && !want.mass) {
+  if (want.links && !wantMass) {
     skip = new Uint8Array(rig.links.length).fill(1);
-    for (const asked of [want.links, want.derivatives ?? new Int32Array()])
-      for (const link of asked)
+    const wantedLinks: Int32Array = want.links;
+    for (let i: number = 0; i < wantedLinks.length; ++i) {
+      for (
+        let above: number = wantedLinks[i]!;
+        above >= 0 && skip[above];
+        above = rig.links[above]!.parent
+      )
+        skip[above] = 0;
+    }
+    const wantedDerivs: Int32Array | undefined = want.derivatives;
+    if (wantedDerivs !== undefined) {
+      for (let i: number = 0; i < wantedDerivs.length; ++i) {
         for (
-          let above: number = link;
+          let above: number = wantedDerivs[i]!;
           above >= 0 && skip[above];
           above = rig.links[above]!.parent
         )
           skip[above] = 0;
+      }
+    }
     skip[0] = 0;
   }
+  const wantDerivs: boolean =
+    want.derivatives !== undefined && want.derivatives.length > 0;
   const swept: ISweptLinks = sweepFrames(
     rig,
     pose,
     skip,
-    want.velocities === true,
+    wantVelocities,
+    wantDerivs || wantMass,
   );
   const { frames, velocities } = swept;
-  const { linear, angular } = pose.velocity!;
-  if (velocities)
-    for (let link: number = 0; link < rig.links.length; ++link)
-      for (let axis: number = 3; axis < 6; ++axis)
-        velocities[6 * link + axis] = velocities[6 * link + axis]! * DEGREE;
+  if (velocities !== null) {
+    const linkCount: number = rig.links.length;
+    for (let link: number = 0; link < linkCount; ++link) {
+      const base: number = 6 * link;
+      velocities[base + 3] = velocities[base + 3]! * DEGREE;
+      velocities[base + 4] = velocities[base + 4]! * DEGREE;
+      velocities[base + 5] = velocities[base + 5]! * DEGREE;
+    }
+  }
+  let derivatives: Float64Array[] | null = null;
+  if (want.derivatives !== undefined) {
+    const dLen: number = want.derivatives.length;
+    derivatives = new Array<Float64Array>(dLen);
+    for (let i: number = 0; i < dLen; ++i)
+      derivatives[i] = writeDerivative(rig, swept, want.derivatives[i]!);
+  }
+  let massRates: Float64Array | null = null;
+  if (weighed !== null && velocities !== null) {
+    const { linear, angular } = pose.velocity!;
+    const pRates: Float64Array = pose.rates!;
+    massRates = new Float64Array(6 + pRates.length);
+    massRates[0] = linear.x;
+    massRates[1] = linear.y;
+    massRates[2] = linear.z;
+    massRates[3] = angular.x ?? 0;
+    massRates[4] = angular.y ?? 0;
+    massRates[5] = angular.z ?? 0;
+    massRates.set(pRates, 6);
+  }
   return {
     success: true,
     value: {
       frames,
       velocities,
-      derivatives: want.derivatives
-        ? Array.from(want.derivatives, (link: number): Float64Array =>
-            writeDerivative(rig, swept, link),
-          )
-        : null,
+      derivatives,
       mass: weighed && sweepMass(
         rig,
         swept,
         AutoMoviePhysicsContentsWeighing.weigh({
           rig, masses: weighed.masses, read: (coordinate) => pose.values[coordinate]!,
         }),
-        velocities && Float64Array.of(
-          linear.x, linear.y, linear.z,
-          angular.x ?? 0, angular.y ?? 0, angular.z ?? 0,
-          ...pose.rates!,
-        ),
+        massRates,
       ),
     },
     ...(warnings.length > 0 && { warnings }),

@@ -62,6 +62,13 @@ export function encloseSolid(
   const discAy: number = disc ? disc.axis.y : 0;
   const discAz: number = disc ? disc.axis.z : 0;
   const discR: number = disc ? disc.radius : 0;
+  const isOriginPoint: boolean =
+    nCoords === 3 &&
+    points[0] === 0 &&
+    points[1] === 0 &&
+    points[2] === 0 &&
+    disc === null &&
+    radius === 0;
   let far: number = lever;
 
   for (let axis: number = 0; axis < 3; ++axis) {
@@ -70,51 +77,62 @@ export function encloseSolid(
     let posEnds: number = -Infinity;
     let negAll: number = -Infinity;
     let negEnds: number = -Infinity;
-    for (let k: number = 0; k < nPlaces; ++k) {
-      const map: Float64Array = places[k]!;
-      const x: number = map[rowOff]!;
-      const y: number = map[rowOff + 1]!;
-      const z: number = map[rowOff + 2]!;
-      const shift: number = map[rowOff + 3]!;
-      let maxDot: number = -Infinity;
-      let minDot: number = Infinity;
-      for (let at: number = 0; at < nCoords; at += 3) {
-        const d: number = x * points[at]! + y * points[at + 1]! + z * points[at + 2]!;
-        if (d > maxDot) maxDot = d;
-        if (d < minDot) minDot = d;
+    if (isOriginPoint) {
+      for (let k: number = 0; k < nPlaces; ++k) {
+        const shift: number = places[k]![rowOff + 3]!;
+        const neg: number = -shift;
+        if (shift > posAll) posAll = shift;
+        if (neg > negAll) negAll = neg;
+        if (k === 0 || k === lastPlace) {
+          if (shift > posEnds) posEnds = shift;
+          if (neg > negEnds) negEnds = neg;
+        }
       }
-      let extra: number = radius;
-      if (disc) {
-        const normSq: number = x * x + y * y + z * z;
-        const along: number = x * discAx + y * discAy + z * discAz;
-        const perpSq: number = normSq - along * along;
-        if (perpSq > 0) extra += discR * Math.sqrt(perpSq);
-      }
-      const pos: number = shift + maxDot + extra;
-      const neg: number = -shift - minDot + extra;
-      if (pos > posAll) posAll = pos;
-      if (neg > negAll) negAll = neg;
-      if (k === 0 || k === lastPlace) {
-        if (pos > posEnds) posEnds = pos;
-        if (neg > negEnds) negEnds = neg;
+    } else {
+      for (let k: number = 0; k < nPlaces; ++k) {
+        const map: Float64Array = places[k]!;
+        const x: number = map[rowOff]!;
+        const y: number = map[rowOff + 1]!;
+        const z: number = map[rowOff + 2]!;
+        const shift: number = map[rowOff + 3]!;
+        let maxDot: number = -Infinity;
+        let minDot: number = Infinity;
+        for (let at: number = 0; at < nCoords; at += 3) {
+          const d: number = x * points[at]! + y * points[at + 1]! + z * points[at + 2]!;
+          if (d > maxDot) maxDot = d;
+          if (d < minDot) minDot = d;
+        }
+        let extra: number = radius;
+        if (disc !== null) {
+          const normSq: number = x * x + y * y + z * z;
+          const along: number = x * discAx + y * discAy + z * discAz;
+          const perpSq: number = normSq - along * along;
+          if (perpSq > 0) extra += discR * Math.sqrt(perpSq);
+        }
+        const pos: number = shift + maxDot + extra;
+        const neg: number = -shift - minDot + extra;
+        if (pos > posAll) posAll = pos;
+        if (neg > negAll) negAll = neg;
+        if (k === 0 || k === lastPlace) {
+          if (pos > posEnds) posEnds = pos;
+          if (neg > negEnds) negEnds = neg;
+        }
       }
     }
-    const negMost: number = rates
+    const negMost: number = rates !== null
       ? Math.min(negAll + cubicTerm, negEnds + quadTerm, negEnds + linearTerm)
       : negEnds;
-    const negWide: number =
-      negMost + BOUND_ROUNDING * (Math.abs(negMost) + roundBias);
-    if (-negWide < box.least[axis]!) box.least[axis] = -negWide;
     const absNeg: number = Math.abs(negMost);
+    const negWide: number = negMost + BOUND_ROUNDING * (absNeg + roundBias);
+    if (-negWide < box.least[axis]!) box.least[axis] = -negWide;
     if (absNeg > far) far = absNeg;
 
-    const posMost: number = rates
+    const posMost: number = rates !== null
       ? Math.min(posAll + cubicTerm, posEnds + quadTerm, posEnds + linearTerm)
       : posEnds;
-    const posWide: number =
-      posMost + BOUND_ROUNDING * (Math.abs(posMost) + roundBias);
-    if (posWide > box.most[axis]!) box.most[axis] = posWide;
     const absPos: number = Math.abs(posMost);
+    const posWide: number = posMost + BOUND_ROUNDING * (absPos + roundBias);
+    if (posWide > box.most[axis]!) box.most[axis] = posWide;
     if (absPos > far) far = absPos;
   }
 

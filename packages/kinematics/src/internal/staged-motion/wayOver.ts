@@ -23,25 +23,45 @@ export function wayOver(
   from: number,
   to: number,
 ): number {
-  if (from >= to || !stretches.length) return 0;
-  const first: number = locatePiece(knots, stretches.length, from, "right");
-  const last: number = locatePiece(knots, stretches.length, to, "left");
-  const travel = (stretch: number, begin: number, end: number): number =>
-    AutoMovieGeometryCubicPieceOperations.cubicTravel(
-      stretches[stretch]!.coefficients,
-      4 * component,
-      begin - knots[stretch]!,
-      end - knots[stretch]!,
+  const count: number = stretches.length;
+  if (from >= to || count === 0) return 0;
+  // Whole-track still early-out: zero movement on this component skips binary search and cubicTravel.
+  if (moved[width * count + component] === 0) return 0;
+  const first: number = locatePiece(knots, count, from, "right");
+  const last: number = locatePiece(knots, count, to, "left");
+  const firstBase: number = width * first + component;
+  const lastEnd: number = width * (last + 1) + component;
+  if (moved[lastEnd] === moved[firstBase]) return 0;
+  const offset: number = 4 * component;
+  if (first === last) {
+    const start: number = knots[first]!;
+    return AutoMovieGeometryCubicPieceOperations.cubicTravel(
+      stretches[first]!.coefficients,
+      offset,
+      from - start,
+      to - start,
     );
-  if (first === last) return travel(first, from, to);
-  const [low, high] = [
-    width * (first + 1) + component,
-    width * last + component,
-  ];
+  }
+  const low: number = firstBase + width;
+  const high: number = width * last + component;
+  const head: number = moved[low] === moved[firstBase]
+    ? 0
+    : AutoMovieGeometryCubicPieceOperations.cubicTravel(
+        stretches[first]!.coefficients,
+        offset,
+        from - knots[first]!,
+        knots[first + 1]! - knots[first]!,
+      );
   const whole: number = moved[high] === moved[low]
     ? 0
-    : ways[high]! - ways[low]! + ROUNDING * ways[width * stretches.length + component]!;
-  return travel(first, from, knots[first + 1]!) +
-    whole +
-    travel(last, knots[last]!, to);
+    : ways[high]! - ways[low]! + ROUNDING * ways[width * count + component]!;
+  const tail: number = moved[lastEnd] === moved[high]
+    ? 0
+    : AutoMovieGeometryCubicPieceOperations.cubicTravel(
+        stretches[last]!.coefficients,
+        offset,
+        0,
+        to - knots[last]!,
+      );
+  return head + whole + tail;
 }
