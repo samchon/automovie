@@ -18,7 +18,7 @@ function git(args: string[], input?: string): Buffer {
 const diff: string = git([
   "diff", "--patch-with-raw", "--no-abbrev", "--find-renames", "-z", "-U0",
   "--no-ext-diff", "--no-textconv", "--no-color", "--text",
-  `${base}...${head}`, "--", "*.test.*", "*.spec.*",
+  `${base}...${head}`, "--", "*.test.*", "*.spec.*", ":(glob)**/src/internal/test/**",
 ]).toString();
 const boundary: number = diff.indexOf("\0\0");
 if (diff && boundary < 0) throw new Error("Expected raw records before patches.");
@@ -37,7 +37,7 @@ for (let index: number = 0, part: number = 1; index < fields.length && diff; ++p
   const [, , old, next, status] = fields[index++].split(" ");
   const from: string = fields[index++];
   const to: string = status.startsWith("R") ? fields[index++] : from;
-  if (old === next || !/\.(?:test|spec)\.[cm]?[jt]sx?$/u.test(to)) continue;
+  if (old === next || !/(?:\.(?:test|spec)|\/src\/internal\/test\/.+)\.[cm]?[jt]sx?$/u.test(to)) continue;
   if (!patches[part]) throw new Error("Missing patch for a changed test.");
   files.push({ from, to, old, next, patch: patches[part] });
   for (const id of [old, next]) if (!/^0+$/u.test(id)) ids.push(id);

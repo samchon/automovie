@@ -21,6 +21,45 @@ function changed(before: string, after: string, patch: string): string[] {
 }
 
 describe("numeric assertion edits", () => {
+  it("tracks imported vector checks and bounds passed through loop helpers", (): void => {
+    const before: string = [
+      'import { nearAll, nearAll as within } from "./nearAll";',
+      "function compare<T>(rows: T[], limit: number) {",
+      "  for (const row of rows) if (row) within(row, golden, limit);",
+      "}",
+      "const check = compare;",
+      "nearAll(x, y, 1e-12);",
+      "within(y, z, 1e-9);",
+      "check(rows, 1e-6);",
+    ].join("\n");
+    assert.deepEqual(changed(before, "", "@@ -1,8 +0,0 @@"), [
+      "-6 1e-12", "-7 1e-9", "-8 1e-6",
+    ]);
+  });
+
+  it("finds comparisons under nested loops and breaks cycles without losing a reachable check", (): void => {
+    const before: string = [
+      "function first(x, y) { again(x, y); assert.ok(x); }",
+      "function again(x, y) { for (const row of x) first(row, y); }",
+      "first(rows, 1);",
+      "again(rows, size < bound ? 2 : 3);",
+    ].join("\n");
+    assert.deepEqual(changed(before, before.replace("<", "<="), "@@ -4 +4 @@"), [
+      "-4 <", "+4 <=",
+    ]);
+  });
+
+  it("ignores nonasserting cycles, shadowed checks and uncalled nested declarations", (): void => {
+    const text: string = [
+      'import { nearAll } from "./nearAll";',
+      "function a(x) { b(x); } function b(x) { a(x); }",
+      "function make(y) { function unused(x) { nearAll(x, y); } return y; }",
+      "function draw(rows, nearAll) { for (const row of rows) nearAll(row); }",
+      "a(1); b(2); make(3); draw(4, build);",
+    ].join("\n");
+    assert.deepEqual(changed("", text, "@@ -0,0 +1,5 @@"), []);
+  });
+
   it("tracks direct, aliased and dropped helper comparisons", () => {
     const before: string = [
       'import { assertNear } from "./assertNear";',
