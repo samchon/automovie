@@ -276,7 +276,7 @@ type ICounted = Pick<IPosedTarget, "knot" | "near" | "stated">;
  */
 function heldPosture(
   { staging, schedule: { seconds }, reads }: ITimed,
-  { second, open }: ITarget,
+  { second, open, statements }: ITarget,
   written: IStated,
   here: readonly IAutoMovieResolvedStatement[],
 ): ReadonlyMap<number, ReadonlyMap<number, number>> {
@@ -288,6 +288,15 @@ function heldPosture(
       if (written(body, coordinate) || wishedValue(here, seconds, second, body, coordinate) !== null) continue;
       let hint: number | null = null;
       let conflict: boolean = false;
+      // A lower clearance bound at entry leaves an already clear posture
+      // alone. Starting instead at rest can put the link across the obstacle.
+      if (initial && seconds[from] === second && initial.values[coordinate] !== rig.coordinates[coordinate]!.rest &&
+        statements.some((index) => {
+          const { statement } = staging.statements[index]!;
+          return statement.type === "goal" && statement.aim.type === "measure" &&
+            statement.aim.measure.type === "clearance" && statement.aim.within.most === undefined &&
+            reads.statements[index]!.may.some((one) => one.body === body && one.coordinates.includes(coordinate));
+        })) hint = initial.values[coordinate]!;
       for (const index of reads.bodies[body]!.coordinates[coordinate]!) {
         const { statement } = staging.statements[index]!;
         if (statement.type !== "relation") continue;

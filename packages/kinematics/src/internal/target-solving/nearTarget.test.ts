@@ -4,15 +4,26 @@ import { test } from "vitest";
 
 import { lineCurve } from "../curve-writing/lineCurve";
 import { standCurve } from "../curve-writing/standCurve";
+import { playMovement } from "../leg-solving/playMovement";
+import { layBase } from "../root-carrying/layBase";
+import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
+import { solveSpan } from "../span-correcting/solveSpan";
+import { acceptStaged } from "../test/acceptStaged";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
+import { createBlockRig } from "../test/trial/createBlockRig";
 import { createReachRig } from "../test/trial/createReachRig";
 import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
+import { spanOf } from "../test/trial/spanOf";
+import { turnBy } from "../test/trial/turnBy";
 import { withTimed } from "../test/trial/withTimed";
 import { nearTarget } from "./nearTarget";
+import { poseTarget } from "./poseTarget";
+import { solveSecond } from "./solveSecond";
 
 test("a target keeps an earlier joint pose until a curve takes over", (): void => {
   withTimed({
@@ -87,3 +98,132 @@ test("a root starts from the same place for a past tip and its fixed world point
     });
   }
 });
+
+// At zero degrees the two centres coincide. The outer pad can approach
+// the stop from either side, but no continuous turn can pass through zero.
+test.each([-1, 1])("a single clearance target keeps a feasible opening on side %d", (side) => {
+  const initial = side * 45;
+  const failures: string[] = [];
+  for (const explicit of [false, true]) {
+    const timed = padAndStop(side, explicit);
+    const movement = acceptStaged(playMovement(timed, {
+      ...acceptStaged(layBase(timed)), corrections: [], masses: [], led: [],
+    }));
+    const question = (id: string, second: number) => ({
+      second, roots: [], open: [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
+      statements: [timed.staging.statements.findIndex(({ statement }) => statement.id === id)],
+    });
+    const opening = question("open", 0);
+    const near = acceptStaged(nearTarget(timed, movement.pieces, opening, () => false, () => false, []));
+    const begin = acceptStaged(poseTarget(timed, movement, opening, [], [], []))!;
+    const target = acceptStaged(poseTarget(timed, movement, question("meet", 1), [], [begin.knot], []))!;
+    const start = begin.knot.pose.bodies[0]!.values[0]!;
+    const finish = target.knot.pose.bodies[0]!.values[0]!;
+    // In both directions sin(11 deg) < 0.2 < sin(12 deg).
+    const rotation = turnBy("y", finish);
+    const offset = 2 * rotation.y * rotation.w;
+    if (!(start === initial && side * finish >= 11 && side * finish <= 12 && Math.abs(side * offset - 0.2) <= 0.001))
+      failures.push(JSON.stringify({
+        explicit, initial, near: near.bodies[0]!.values[0], start, finish, offset, kept: target.knot.kept?.length ?? 0,
+        answers: target.knot.parts.flatMap((part) => part.answers.map(({ outcome }) => outcome.type)),
+      }));
+  }
+  assert.deepEqual(failures, []);
+});
+
+test.each([-1, 1])("a solved approach is reusable only from the same side of a stop at %d", (side) => {
+  const timed = padAndStop(side, false);
+  const initial = acceptStaged(playMovement(timed, {
+    ...acceptStaged(layBase(timed)), corrections: [], masses: [], led: [],
+  }));
+  const open = [{ body: 0, root: false, coordinates: Int32Array.of(0) }];
+  const statement = timed.staging.statements.findIndex(({ statement }) => statement.id === "meet");
+  const ask = { second: 1, roots: [], open, statements: [statement] };
+  const from = (angle: number): ISolvedKnot => ({
+    second: 0, asked: [], parts: [],
+    pose: { bodies: [{
+      body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(angle), rates: Float64Array.of(0),
+      velocity: { linear: TRIAL_ORIGIN.position, angular: TRIAL_ORIGIN.position },
+    }] },
+  });
+  const solve = (angle: number) => acceptStaged(poseTarget(timed, initial, ask, [], [from(angle)], []))!;
+  const target = solve(45 * side);
+  const pieces = initial.pieces.map((one) => one.body === 0
+    ? { ...one, still: target.knot.pose.bodies[0]!.values }
+    : one);
+  const order = (knot: ISolvedKnot) => knot.parts.flatMap(({ answers }) =>
+    answers.map(({ statement, outcome }) => [statement, outcome.type]));
+  const readings = [];
+  for (const angle of [45 * side, -45 * side]) {
+    const fresh = solve(angle);
+    const opening = from(angle);
+    const directed = acceptStaged(solveSecond(timed, {
+      unit: "opening", second: 1, pieces: initial.pieces, open,
+      stated: () => false, solved: [opening], needed: [statement],
+      near: {
+        bodies: fresh.near.bodies.map((one) => one.body === 0
+          ? { ...one, values: opening.pose.bodies[0]!.values } : one),
+      },
+    }));
+    const reached = directed.pose.bodies[0]!.values[0]!;
+    let solves = 0;
+    const result = acceptStaged(solveSpan({
+      ...timed, passes: { ...timed.passes, solvePose: (...args) => {
+        ++solves;
+        return timed.passes.solvePose(...args);
+      } },
+    }, { ...initial, pieces }, {
+      span: {
+        interval: { start: 0, end: 1 }, violated: { start: 1, end: 1 },
+        violations: new Int32Array(), statements: Int32Array.of(statement), worst: 1,
+        seconds: Float64Array.of(0, 1), price: 1, unknowns: open,
+      },
+      between: [], knots: [from(angle)], corrections: [], swings: [], findings: [], halved: [], under: [],
+    }, [target]));
+    const replay = result.knots.at(-1)!;
+    assert.deepEqual(order(replay), order(fresh.knot));
+    const finish = replay.pose.bodies[0]!.values[0]!;
+    const next = fresh.knot.pose.bodies[0]!.values[0]!;
+    readings.push({ solves, angle, finish, next, reached });
+  }
+  assert.deepEqual(readings.map(({ solves, angle, finish, next, reached }) => [
+    solves, angle * finish > 0, Math.abs(finish - next) <= 1e-6, angle * reached > 0,
+  ]), [[0, true, true, true], [1, true, true, true]], JSON.stringify(readings));
+});
+
+function padAndStop(side: number, explicit: boolean) {
+  const hinge = createReachRig("hinge", ["y"], 1, -side * 30);
+  const stop = createBlockRig({ id: "stop", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: null, sites: [] });
+  const a = { bodies: ["rod"] };
+  const b = { bodies: ["stop"] };
+  const initial = side * 45;
+  const coordinate = { body: "rod", of: "h0", axis: "turn" };
+  const pad = {
+    kind: "sphere" as const, id: "pad", material: "steel", radius: 0.1,
+    transform: { ...TRIAL_ORIGIN, position: { x: 0, y: 0, z: 1 } },
+  };
+  return withTimed({
+    ...TRIAL_SETTING, id: "arrival", end: atMoment("end"),
+    bodies: [
+      placeBody("rod", {
+        ...hinge, links: [hinge.links[0]!, { ...hinge.links[1]!, solids: [pad] }],
+      }, { values: [{ of: "h0", axis: "turn", value: initial }] }, true),
+      placeBody("stop", stop, { place: pad.transform }, true),
+    ],
+    statements: [
+      momentAt("begin", 0), momentAt("end", 1),
+      { type: "meeting", id: "safe", a, b, during: spanOf(atMoment("begin")), law: { type: "solid", depth: 0 } },
+      {
+        type: "goal", id: "open", when: { type: "moment", at: atMoment("begin") },
+        by: [coordinate], aim: explicit
+          ? { type: "measure", measure: { type: "coordinate", coordinate }, within: { least: initial, most: initial } }
+          : { type: "measure", measure: { type: "clearance", a, b }, within: { least: 0 } },
+      },
+      {
+        type: "goal", id: "meet", when: { type: "moment", at: atMoment("end") },
+        approach: { from: atMoment("begin") }, by: [coordinate],
+        aim: { type: "measure", measure: { type: "clearance", a, b }, within: { most: 0 }, tolerance: 0.001 },
+      },
+    ],
+  }, (timed) => timed);
+}

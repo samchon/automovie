@@ -94,9 +94,10 @@ export function solveSecond(
   // endpoints and on the separate solves of a break, only one side counts.
   const passes: ITimed["passes"] = {
     ...timed.passes,
-    solvePose: (unit, asked) => {
+    solvePose: (unit, request) => {
       if (rated !== undefined)
-        return timed.passes.solvePose(unit, { ...asked, rounds: 0 });
+        return timed.passes.solvePose(unit, { ...request, rounds: 0 });
+      const asked = approachContact(request);
       // A constant measure can ask the same question at both ends of a hold.
       // Keep the named moments in order and all input poses, including the
       // approach. Neither the side nor which bodies pass affects this solve.
@@ -319,6 +320,39 @@ export function solveSecond(
   return { success: true, value: { second, ...answer.value, ...sources } };
 }
 
+/**
+ * Start a free approach on the side of its solved opening. A group of
+ * contacts has to choose a common fold in the pose search instead.
+ */
+function approachContact(request: AutoMovieKinematicsPoseSolve.IProps): AutoMovieKinematicsPoseSolve.IProps {
+  const { kept, habits, part, staging, near } = request;
+  if (kept.length === 0 || habits.length === 0 || part.statements.length !== 1) return request;
+  const resolved = staging.statements[part.statements[0]!]!;
+  const { statement } = resolved;
+  if (statement.type !== "goal" || statement.aim.type !== "measure" ||
+    statement.aim.measure.type !== "clearance" || statement.aim.within.most === undefined) return request;
+  const approach = approachOf(resolved);
+  if (approach === null || approach.from === null || approach.own.length > 0) return request;
+  const opening = kept.find(({ moment }) => moment === approach.from);
+  if (opening === undefined) return request;
+  const bodies = near.bodies.slice();
+  let column: number = 0;
+  for (const { body, root, coordinates } of part.unknowns) {
+    if (root) column += 6;
+    const origin = opening.pose.bodies.find((one) => one.body === body);
+    const index: number = bodies.findIndex((one) => one.body === body);
+    const current = bodies[index];
+    if (origin !== undefined && current !== undefined) {
+      const values: Float64Array = current.values.slice();
+      for (const [i, coordinate] of coordinates.entries())
+        if (habits.includes(column + i)) values[coordinate] = origin.values[coordinate]!;
+      bodies[index] = { ...current, values };
+    }
+    column += coordinates.length;
+  }
+  return { ...request, near: { bodies } };
+}
+
 /** Keep only poses read by the answered parts, without changing the question sent to the solver. */
 function targetSources(
   { staging, reads }: ITimed,
@@ -335,8 +369,8 @@ function targetSources(
     for (const body of bodies) used.add(body);
   };
   for (const part of asked) {
-    // A joint restart sweeps the moving bodies from the common opening of
-    // coupled clearance goals. A single cap never asks for that sweep.
+    // A single contact starts from its opening. Coupled contacts use the
+    // common opening to test a restart against the whole approach.
     let caps: Map<number, number> | undefined;
     for (const index of part.statements) {
       const { statement, frames, from } = staging.statements[index]!;
@@ -345,7 +379,7 @@ function targetSources(
         caps ??= new Map();
         const count = (caps.get(opening) ?? 0) + 1;
         caps.set(opening, count);
-        if (count === 2) {
+        if (part.statements.length === 1 || count === 2) {
           if (!kept.some(({ moment }, i) => i < held && moment === opening)) optional.add(opening);
           include(opening, part.unknowns.map(({ body }) => body));
         }
