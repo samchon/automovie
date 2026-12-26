@@ -1,3 +1,4 @@
+import { quadraticRoots } from "../polynomial-roots/quadraticRoots";
 import { distinctRoots } from "./distinctRoots";
 import { horner } from "./horner";
 import {
@@ -12,7 +13,8 @@ import type { IGridRoots } from "./solveUnitPolynomialRoots/IGridRoots";
  * Find the real roots of a polynomial on [0, 1].
  *
  * Coefficients ascend by degree, and the roots return ascending and distinct.
- * Derivative roots split [0, 1] into monotone intervals. Each sign-changing
+ * Derivative roots split [0, 1] into monotone intervals, from a cubic down by the
+ * closed form of its derivative. Each sign-changing
  * interval shrinks by safeguarded Newton steps and bisection. When rounding can
  * flip a boundary sign, an exact square-free Sturm count on the input separates
  * tangency from a split.
@@ -41,7 +43,11 @@ export function polynomialUnitRoots(input: readonly number[]): number[] {
   const derivative: number[] = new Array<number>(degree);
   for (let i: number = 0; i < degree; i++)
     derivative[i] = (i + 1) * coefficients[i + 1]!;
-  const inner: number[] = polynomialUnitRoots(derivative);
+  const inner: number[] = degree > 3
+    ? polynomialUnitRoots(derivative)
+    : quadraticRoots(derivative[2] ?? 0, derivative[1] ?? 0, derivative[0]!)
+      .filter((t: number): boolean => t > 0 && t < 1)
+      .sort((a: number, b: number): number => a - b);
   const cuts: number[] = new Array<number>(inner.length + 2);
   cuts[0] = 0;
   for (let i: number = 0; i < inner.length; i++) cuts[i + 1] = inner[i]!;
