@@ -28,6 +28,9 @@ export interface ILegPlayed {
   /** The distances that the last look at the movement has read. */
   readonly measured: readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[];
 
+  /** The last look at the movement, or `null` when nobody has looked. */
+  readonly looked: AutoMovieKinematicsStepPlaying.ILooked | null;
+
   /** Every request of the plan, in the order in which the steps name them, with its runs in this leg. */
   readonly loose: readonly AutoMovieKinematicsLooseStopping.ILooseLeg[];
 

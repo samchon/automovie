@@ -17,7 +17,9 @@ import {
 
 import type { IBegunLeg } from "./IBegunLeg";
 import type { IEndedLeg } from "./IEndedLeg";
+import type { IEditionLeg } from "./IEditionLeg";
 import type { IFinished } from "./IFinished";
+import type { IKeptLeg } from "./IKeptLeg";
 import type { ILegPlayed } from "./ILegPlayed";
 import type { IPlayedLegs } from "./IPlayedLegs";
 import { carryState } from "./carryState";
@@ -28,11 +30,15 @@ import { engageBodies } from "./engageBodies";
 import { finishedSeconds } from "./finishedSeconds";
 import { firstTies } from "./firstTies";
 import { joinBehind } from "./joinBehind";
+import { joinFinished } from "./joinFinished";
 import { keepDraft } from "./keepDraft";
 import { markLocks } from "./markLocks";
 import { nextDecision } from "./nextDecision";
+import { numbersBetween } from "./numbersBetween";
+import { openEdition } from "./openEdition";
 import { openLeg } from "./openLeg";
 import { openedOf } from "./openedOf";
+import { orderFinished } from "./orderFinished";
 import { passMoments } from "./passMoments";
 import { passTies } from "./passTies";
 import { placeTold } from "./placeTold";
@@ -58,7 +64,9 @@ import { readBegunTies } from "./readBegunTies";
  * changing when it follows itself. The rounds of touches are counted. So the legs end.
  *
  * @param props.read Reads the staging with what is decided, without what is not calculated.
- * @param props.play Plays one leg.
+ * @param props.play Plays one leg. `seen` is the last look at the same leg in another edition, or `null`.
+ * @param props.edition The legs of another edition of this staging, none without one. What both have in common is
+ *   taken from them, and the answer is the same as without them.
  * @param props.write Writes the movement that is given out, whose runs of loose things are laid in it.
  * @param props.draft Writes one that is only read once more here, up to `end` when that is given.
  * @returns Beside a failure the reading in whose places its errors speak, or `null` without one.
@@ -68,7 +76,11 @@ export function playLegs(props: {
   readonly read: (
     decided: readonly IAutoMovieResolvedDecision[],
   ) => IAutoMovieStagingResult<AutoMovieKinematicsStepPlaying.ILegRead, AutoMovieKinematicsStepPlaying.ILegRead | null>;
-  readonly play: (asked: AutoMovieKinematicsStepPlaying.ILegAsked) => IAutoMovieStagingResult<ILegPlayed>;
+  readonly play: (
+    asked: AutoMovieKinematicsStepPlaying.ILegAsked,
+    seen: AutoMovieKinematicsStepPlaying.ILooked | null,
+  ) => IAutoMovieStagingResult<ILegPlayed>;
+  readonly edition: readonly IEditionLeg[];
   readonly write: (
     timed: AutoMovieKinematicsStepPlaying.ITimed,
     movement: AutoMovieKinematicsStepPlaying.IMovement,
@@ -96,6 +108,9 @@ export function playLegs(props: {
     locks: [],
   };
   let before: IBefore | null = null;
+  let { edition } = props;
+  // Those of this edition for the next one, up to the first from which nothing can be taken over.
+  const legs: IEditionLeg[] = [];
   for (;;) {
     const answer: INext | IAutoMovieStagingResult<IPlayedLegs, AutoMovieKinematicsStepPlaying.ILegRead | null> = playOne(
       next,
@@ -147,14 +162,21 @@ export function playLegs(props: {
 
     // The leg is opened anew each time that its seconds were set, and the last one counts.
     let opened: IBegunLeg | null = null;
+    let kept: IKeptLeg | null = null;
+    // A rig whose ties change is another one in each leg, so its staging is played as a whole.
+    const depth: number = last === null ? 0 : last.depth + 1;
+    const known: IEditionLeg | null = ties === null && edition[depth]?.second === leg.second ? edition[depth]! : null;
     const open: AutoMovieKinematicsStepPlaying.ILegAsked["open"] = (timed) => {
+      const declared: AutoMovieKinematicsStepPlaying.ITimed = declare(timed);
       opened = openLeg({
         before: last?.declared ?? null,
-        timed: declare(timed),
+        timed: declared,
         requests: timed.requests,
         leg,
       });
-      return opened.opened;
+      if (known === null) return opened.opened;
+      kept = openEdition(known, declared, opened, last?.alike ?? null);
+      return kept.opened;
     };
     const decide = (
       timed: AutoMovieKinematicsStepPlaying.ITimed,
@@ -224,16 +246,26 @@ export function playLegs(props: {
         lastFound = { answer, pieces: movement.pieces, runs: loose.flatMap((one) => one.runs), done: done.size };
         return Math.min(planned.second, answer.value?.second ?? Infinity);
       },
-    });
+    }, known !== null && isNumberedAlike(known.timed.staging, staging) ? known.looked : null);
     if (!answer.success) return { ...answer, value: reading };
     const { played, loose, done, told, met } = answer.value;
+    const plain: IBegunLeg = opened!;
+    const taken: IKeptLeg | null = kept as IKeptLeg | null;
+    const behind: IFinished | null = taken?.behind ?? null;
+    const { bodies } = (taken ?? plain).opened;
     // A body that kept its way knows nothing of what a new run gives it, so the leg is played again with it.
-    const isKept = (body: number): boolean => !opened!.opened.bodies.has(body) && !staging.bodies[body]!.fixed;
-    const pushed: readonly string[] = loose.flatMap(({ runs }) =>
-      runs.flatMap(({ loads }) => loads.filter(({ body }) => isKept(body)).map(({ body }) => staging.bodies[body]!.id)),
-    );
-    if (last !== null && pushed.length > 0)
-      return { leg: begun, before: { ...last, declared: { ...last.declared, open: new Set([...last.declared.open, ...pushed]) } } };
+    const pushed: ReadonlySet<number> = new Set(loose.flatMap(({ runs }) =>
+      runs.flatMap(({ loads }) => loads.map(({ body }) => body)).filter((body) => !bodies.has(body) && !staging.bodies[body]!.fixed),
+    ));
+    if ([...pushed].some((body) => plain.opened.bodies.has(body))) return withoutEdition();
+    if (last !== null && pushed.size > 0)
+      return {
+        leg: begun,
+        before: {
+          ...last,
+          declared: { ...last.declared, open: new Set([...last.declared.open, ...Array.from(pushed, (body) => staging.bodies[body]!.id)]) },
+        },
+      };
     const timed: AutoMovieKinematicsStepPlaying.ITimed = {
       ...declare(answer.value.timed),
       tracks: played.tracks,
@@ -249,23 +281,33 @@ export function playLegs(props: {
       const remarks = run.findings.map((finding) => ({ finding, second: run.interval.start }));
       return { ...run, findings: place(remarks).map(({ finding }) => finding) };
     };
-    const whole: IFinished = joinBehind(
-      opened,
-      timed,
-      leg.second,
-      {
-        movement: played.movement,
-        loose: coursesOfLegs(timed, staging.leftOut === undefined ? loose : loose.map((one) => ({
-          ...one, runs: one.runs.map(placeRun),
-        }))),
-        held: played.held,
-        rounds: played.rounds,
-        assumed: played.assumed,
-        untested: played.checked.untested,
-        violations: played.checked.violations,
-        told: place(told),
-      },
-    );
+    const own: IFinished = {
+      movement: played.movement,
+      loose: coursesOfLegs(timed, staging.leftOut === undefined ? loose : loose.map((one) => ({
+        ...one, runs: one.runs.map(placeRun),
+      }))),
+      held: played.held,
+      rounds: played.rounds,
+      assumed: played.assumed,
+      untested: played.checked.untested,
+      violations: played.checked.violations,
+      told: place(told),
+    };
+    const given: IFinished = behind === null
+      ? own
+      : orderFinished(joinFinished({ front: behind, behind: own, timed, bodies, second: -Infinity }), timed);
+    const whole: IFinished = joinBehind(plain, timed, leg.second, given);
+    const undone: ReadonlySet<string> = new Set([
+      ...taken?.undone ?? [],
+      ...[...timed.steps.entries()].flatMap(([step, { stretches, runs }]) =>
+        done.has(step)
+          ? []
+          : [
+              ...stretches.map(({ body }) => body),
+              ...runs.flatMap(({ request }) => loose[request]!.request.members.map(({ part }) => part.body)),
+            ].map((body) => timed.staging.bodies[body]!.id),
+      ),
+    ]);
 
     const runs: readonly AutoMovieKinematicsLooseStopping.ILooseRun[] = whole.loose.flatMap(
       (course) => course.runs,
@@ -298,13 +340,32 @@ export function playLegs(props: {
           until: Math.min(found.value?.second ?? Infinity, planned),
         });
     if (other !== null) return { leg: { ...begun, ties: other }, before: last };
+    const ending: number = found.value !== null && found.value.second < horizon ? found.value.second : Infinity;
+    // Which work is left out hangs on the end, so what a leg with another end has given is not the same.
+    if (behind !== null && known!.end !== ending) return withoutEdition();
+    if (legs.length === depth && ties === null && given.told.every(({ bodies: spoken }) => spoken.length > 0))
+      legs.push({
+        timed,
+        second: leg.second,
+        end: ending,
+        begun: new Set(Array.from(plain.opened.bodies, (body) => staging.bodies[body]!.id)),
+        behind: given,
+        undone,
+        open: new Set([
+          ...given.told.flatMap(({ bodies: spoken }) => spoken),
+          ...[
+            ...(answer.value.state.touches ?? []).flatMap(({ a, b }) => [a.body, b.body]),
+            ...loose.flatMap(({ runs: all }) => all.flatMap(({ loads }) => loads.map(({ body }) => body))),
+          ].map((body) => staging.bodies[body]!).filter(({ fixed, rig }) => !fixed || rig.coordinates.length > 0).map(({ id }) => id),
+        ]),
+        looked: answer.value.looked,
+      });
     settled.push(
       ...place(AutoMovieKinematicsFindingPlacing.read(found).map((finding) => ({ finding, second: null }))).map((
         { finding },
       ) => finding),
     );
-    const decision: AutoMovieKinematicsStepPlaying.IDecision | null =
-      found.value !== null && found.value.second < horizon ? found.value : null;
+    const decision: AutoMovieKinematicsStepPlaying.IDecision | null = ending < Infinity ? found.value : null;
     if (decision === null) {
       const writeEnd: number | undefined = horizon < timed.schedule.seconds[1]!
         ? horizon
@@ -348,6 +409,7 @@ export function playLegs(props: {
             assumed,
           },
           measured: preservedMeasured,
+          legs,
           loose: runs,
           motion: written.value,
           findings: AutoMovieKinematicsFindingPlacing.distinct([
@@ -411,16 +473,6 @@ export function playLegs(props: {
         { finding },
       ) => finding),
     );
-    const left: ReadonlySet<string> = new Set(
-      [...timed.steps.entries()].flatMap(([step, { stretches, runs }]) =>
-        done.has(step)
-          ? []
-          : [
-              ...stretches.map(({ body }) => body),
-              ...runs.flatMap(({ request }) => loose[request]!.request.members.map(({ part }) => part.body)),
-            ].map((body) => timed.staging.bodies[body]!.id),
-      ),
-    );
     return {
       leg: {
         ...passMoments({ staging, seconds: timed.schedule.seconds, curved: timed.curved, decision, leg }),
@@ -436,15 +488,23 @@ export function playLegs(props: {
         staging,
         state: answer.value.state,
         isMet,
+        depth,
+        alike: taken?.alike ?? new Set(),
         declared: {
           timed,
           finished,
-          open: left,
+          open: undone,
           touches: answer.value.state.touches ?? [],
           state: there.value,
         },
       },
     };
+
+    /** Play the leg again. What the other edition gave does not hold in it, and so in none behind it. */
+    function withoutEdition(): INext {
+      edition = [];
+      return { leg: begun, before: last };
+    }
   }
 }
 
@@ -464,6 +524,12 @@ interface IBefore {
 
   /** Whether bodies that met on the way ended it. The rounds of such touches go on being counted. */
   readonly isMet: boolean;
+
+  /** Its number, 0 for the first one. */
+  readonly depth: number;
+
+  /** Ids of the bodies that the other edition has moved in the same way up to its end. */
+  readonly alike: ReadonlySet<string>;
 
   /** The movement at its end. */
   readonly declared: IEndedLeg;
@@ -489,6 +555,13 @@ function isOfEnd(
   if (found === null || found.pieces !== pieces || found.done !== done.size) return false;
   const runs: readonly AutoMovieKinematicsLooseStopping.ILooseRun[] = loose.flatMap((one) => one.runs);
   return runs.length === found.runs.length && runs.every((run, index) => run === found.runs[index]);
+}
+
+/** Whether each number names the same body and the same statement in both readings. A look names them by number. */
+function isNumberedAlike(before: IBefore["staging"], after: IBefore["staging"]): boolean {
+  const { bodies, statements } = numbersBetween(before, after);
+  return bodies.length === after.bodies.length && statements.length === after.statements.length &&
+    [bodies, statements].every((numbers) => numbers.every((number, index) => number === index));
 }
 
 type Written = IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion | null>;

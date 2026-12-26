@@ -19,7 +19,7 @@ import { registerPasses } from "../staging-compilation/registerPasses";
 import { read } from "./read";
 
 /** A staging that was played in legs, with where each of them began. */
-interface IInLegs extends IPlayedLegs {
+interface IInLegs extends Omit<IPlayedLegs, "legs"> {
   /** The second of each leg and the ids of the bodies that began in it, from the first leg on. */
   readonly legs: readonly { readonly second: number; readonly bodies: readonly string[] }[];
 }
@@ -43,6 +43,7 @@ export function playInLegs(staging: IAutoMovieStaging): IInLegs {
     return valueOf(playLegs({
       passes,
       read: readLeg,
+      edition: [],
       play: (asked) => {
         let bodies: readonly string[] = [];
         const open: AutoMovieKinematicsStepPlaying.ILegAsked["open"] = (timed) => {

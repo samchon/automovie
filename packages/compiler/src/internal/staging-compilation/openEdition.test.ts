@@ -1,0 +1,169 @@
+import type {
+  IAutoMovieCompilerRecords,
+  IAutoMovieStaging,
+  IAutoMovieStagingBody,
+  IAutoMovieStagingCompilation,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
+import { AutoMovieCompilerStagingCompilation } from "../../services/AutoMovieCompilerStagingCompilation";
+import { createDatabase } from "../records/createDatabase";
+import { read } from "../test/read";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
+import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
+import { atMoment } from "../test/trial/atMoment";
+import { createBlockRig } from "../test/trial/createBlockRig";
+import { momentAt } from "../test/trial/momentAt";
+import { onBody } from "../test/trial/onBody";
+import { placeBody } from "../test/trial/placeBody";
+import { stageLimbWalk } from "../test/trial/stageLimbWalk";
+
+interface ISession {
+  readonly compile: (staging: IAutoMovieStaging) => IAutoMovieStagingCompilation;
+
+  /** Units of a pass that were asked for since the last call, computed or not. */
+  readonly asked: (pass: string) => readonly string[];
+  readonly close: () => void;
+}
+
+function openSession(): ISession {
+  const db = createDatabase();
+  const records: IAutoMovieCompilerRecords = AutoMovieCompilerRecording.create({ registry: db });
+  const asked = new Map<string, string[]>();
+  const compile = AutoMovieCompilerStagingCompilation.install({
+    records: {
+      record: (definition) => {
+        const call = records.record(definition);
+        return (context, input) => {
+          const name: string = definition.name.replace("stagingCompilation.", "");
+          asked.set(name, [...(asked.get(name) ?? []), definition.identity?.(input) ?? ""]);
+          return call(context, input);
+        };
+      },
+    },
+    rig: () => assert.fail("Every body states its rig in place."),
+  });
+  return {
+    compile: (staging) => {
+      asked.clear();
+      const compiled = read(db, (context) => compile(context, { staging }));
+      assert.ok(compiled.value !== null);
+      return compiled.value;
+    },
+    asked: (pass) => asked.get(pass) ?? [],
+    close: () => db.close(),
+  };
+}
+
+const alone: IAutoMovieStaging = stageLimbWalk("flat", "walk");
+
+/** The walk of another body on the same ground, under names of its own. */
+const other: IAutoMovieStaging = JSON.parse(
+  JSON.stringify(alone)
+    .replaceAll("\"walk", "\"other")
+    .replaceAll("\"body\":\"a\"", "\"body\":\"b\"")
+    .replaceAll("\"bodies\":[\"a\"]", "\"bodies\":[\"b\"]")
+    .replaceAll("\"id\":\"a\"", "\"id\":\"b\""),
+) as IAutoMovieStaging;
+
+/** Two walks side by side. The foot of `a` swings through `height` in its second step. */
+function stagePair(height: number): IAutoMovieStaging {
+  const [, , walk] = alone.statements;
+  const [, , next] = other.statements;
+  const text: string = JSON.stringify(walk);
+  const swing: number = text.indexOf("\"swing2\"");
+  const edited: string = text.slice(0, swing) + text.slice(swing).replace("\"value\":0.14", `"value":${height}`);
+  assert.equal(edited === text, height === 0.14);
+  return {
+    ...alone,
+    bodies: [...alone.bodies, other.bodies[1]!],
+    statements: [...alone.statements.slice(0, 2), JSON.parse(edited) as typeof walk & object, next!],
+  };
+}
+
+const placeCrate = (y: number, fixed: boolean): IAutoMovieStagingBody => placeBody(
+  "crate",
+  createBlockRig({ id: "crate", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] }),
+  { place: { ...TRIAL_ORIGIN, position: { x: 6, y, z: 0 } } },
+  fixed,
+);
+const crate: IAutoMovieStagingBody = placeCrate(0.1, true);
+const falling: IAutoMovieStagingBody = placeCrate(1, false);
+
+/** The staging with a choice at a second, where one leg ends and the next one begins. */
+const chooseAt = (staging: IAutoMovieStaging, second: number): IAutoMovieStaging => ({
+  ...staging,
+  bodies: [...staging.bodies, crate],
+  statements: [
+    ...staging.statements,
+    momentAt("decides", second),
+    {
+      type: "choice", id: "chooses", at: atMoment("decides"),
+      groups: [{
+        id: "far", statements: [],
+        when: {
+          type: "within", within: { least: 1 },
+          measure: { type: "distance", from: TRIAL_WORLD, to: onBody("crate"), along: { x: 1, y: 0, z: 0 } },
+        },
+      }],
+    },
+  ],
+});
+
+describe("Another edition of a staging of two that walk side by side", (): void => {
+  const before: IAutoMovieStaging = stagePair(0.14);
+  const edited: IAutoMovieStaging = stagePair(0.16);
+  const [ground, a, b] = edited.bodies as readonly [IAutoMovieStagingBody, IAutoMovieStagingBody, IAutoMovieStagingBody];
+  const lower: IAutoMovieStagingBody = {
+    ...ground, start: { ...ground.start!, place: { ...TRIAL_ORIGIN, position: { x: 0, y: -0.501, z: 0 } } },
+  };
+  const cases: readonly (readonly [edit: string, after: IAutoMovieStaging, stays: boolean, first?: IAutoMovieStaging])[] = [
+    ["the swing of one", edited, true],
+    ["the swing of one and a thing before both", { ...edited, bodies: [crate, ...edited.bodies] }, true],
+    ["the swing of one and the order of both", { ...edited, bodies: [ground, b, a] }, true],
+    ["the end", { ...before, statements: [before.statements[0]!, momentAt("last", 3), ...before.statements.slice(2)] }, false],
+    ["the ground", { ...before, bodies: [lower, a, b] }, false],
+    [
+      "the swing of one beside a thing that falls",
+      { ...edited, bodies: [...edited.bodies, falling] }, true, { ...before, bodies: [...before.bodies, falling] },
+    ],
+    [
+      "from where a thing falls",
+      { ...before, bodies: [...before.bodies, placeCrate(0.8, false)] }, true, { ...before, bodies: [...before.bodies, falling] },
+    ],
+    ["the swing of one behind a choice", chooseAt(edited, 1), true, chooseAt(before, 1)],
+    ["when a choice is made, so that a leg ends otherwise", chooseAt(before, 1.1), false, chooseAt(before, 1)],
+  ];
+  for (const [edit, after, stays, first = before] of cases)
+    test(`gives what a new session gives when it changes ${edit}`, (): void => {
+      const [session, fresh]: readonly ISession[] = [openSession(), openSession()];
+      try {
+        session!.compile(first);
+        const kept: IAutoMovieStagingCompilation = session!.compile(after);
+        const poses: readonly string[] = session!.asked("pose").filter((unit) => unit.endsWith("/b"));
+        assert.deepEqual(kept, fresh!.compile(after));
+        assert.ok(fresh!.asked("pose").some((unit) => unit.endsWith("/b")));
+        if (stays) assert.deepEqual(poses, []);
+        else assert.ok(poses.length > 0);
+      } finally {
+        session!.close();
+        fresh!.close();
+      }
+    });
+
+  test("gives what a new session gives after a row of edits of both", (): void => {
+    const [session, fresh]: readonly ISession[] = [openSession(), openSession()];
+    try {
+      session!.compile(before);
+      session!.compile(edited);
+      const { bodies, statements } = stagePair(0.15);
+      const last: IAutoMovieStaging = { ...before, bodies: [...bodies, crate], statements };
+      assert.deepEqual(session!.compile(last), fresh!.compile(last));
+    } finally {
+      session!.close();
+      fresh!.close();
+    }
+  });
+});

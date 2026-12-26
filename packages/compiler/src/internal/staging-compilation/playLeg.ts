@@ -29,8 +29,13 @@ import { finishedSeconds } from "./finishedSeconds";
  * they meet on the way, the leg ends there, and the next one goes on with the touch. Otherwise the leg
  * is played again with the touches that it has shown, one round for each. A touch that its round has
  * moved is told and not chased.
+ *
+ * @param seen The last look at another play of the leg. What of it still stands is not tested again.
  */
-export function playLeg(asked: AutoMovieKinematicsStepPlaying.ILegAsked): IAutoMovieStagingResult<ILegPlayed> {
+export function playLeg(
+  asked: AutoMovieKinematicsStepPlaying.ILegAsked,
+  seen: AutoMovieKinematicsStepPlaying.ILooked | null = null,
+): IAutoMovieStagingResult<ILegPlayed> {
   const { leg } = asked;
   let told: ILegPlayed.IRemark[] = [];
   const tell: AutoMovieKinematicsStepPlaying.IPasses["tell"] = (finding, second) => {
@@ -149,7 +154,7 @@ export function playLeg(asked: AutoMovieKinematicsStepPlaying.ILegAsked): IAutoM
   if (!first.success) return first;
   let timed: AutoMovieKinematicsStepPlaying.ITimed = first.value;
   // What a play has seen before it was given up. The next one tests again only what is otherwise there.
-  let looked: AutoMovieKinematicsStepPlaying.ILooked | null = null;
+  let looked: AutoMovieKinematicsStepPlaying.ILooked | null = seen;
   for (;;) {
     told = [];
     const one: ReturnType<typeof AutoMovieKinematicsStepPlaying.play> = AutoMovieKinematicsStepPlaying.play(
@@ -246,6 +251,7 @@ export function playLeg(asked: AutoMovieKinematicsStepPlaying.ILegAsked): IAutoM
           ? played
           : { ...played, rounds: [...played.rounds, ...open] },
         measured: distances.measured,
+        looked,
         loose: played.loose,
         done: played.done,
         told: [

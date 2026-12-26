@@ -9,6 +9,7 @@ import {
   type AutoMovieKinematicsStepPlaying,
 } from "@automovie/kinematics";
 
+import type { IEditionLeg } from "./IEditionLeg";
 import type { IPlayedLegs } from "./IPlayedLegs";
 import type { IPlayedStaging } from "./IPlayedStaging";
 import { playLeg } from "./playLeg";
@@ -22,6 +23,8 @@ import type { resolveDemand } from "./resolveDemand";
  * A demand for selected outputs is traced once for each leg and goes with its reading, so whoever
  * solves or folds the movement knows what is read of it.
  * Leg execution and motion output are capped at its `horizon` upfront.
+ *
+ * @param edition The legs of another edition of the staging, asked in the same way. None, all is played.
  */
 export function playStagingMotion(
   services: AutoMovieKinematicsStepPlaying.IPasses,
@@ -32,6 +35,7 @@ export function playStagingMotion(
     AutoMovieKinematicsStepPlaying.ILegRead | null
   >,
   resolved: Pick<resolveDemand.IResolved, "horizon" | "trace">,
+  edition: readonly IEditionLeg[],
 ): IAutoMovieStagingResult<
   IPlayedStaging,
   AutoMovieKinematicsStepPlaying.ILegRead | null
@@ -41,16 +45,17 @@ export function playStagingMotion(
     ...services,
     tell: (finding) => findings.push(finding),
   };
-  const legs: IAutoMovieStagingResult<
+  const whole: IAutoMovieStagingResult<
     IPlayedLegs,
     AutoMovieKinematicsStepPlaying.ILegRead | null
   > = playLegs({
     passes,
     read,
+    edition,
     horizon: resolved.horizon,
-    play: (asked) => {
+    play: (asked, seen) => {
       const demand: AutoMovieKinematicsMotionDemand.IDemand | null = resolved.trace(asked.staging, asked.reads);
-      return playLeg(demand === null ? asked : { ...asked, demand });
+      return playLeg(demand === null ? asked : { ...asked, demand }, seen);
     },
     write: (timed, movement, loose, end) =>
       AutoMovieKinematicsMovementWriting.write(timed, movement, {
@@ -65,10 +70,10 @@ export function playStagingMotion(
         ...(end === undefined ? {} : { end }),
       }),
   });
-  if (!legs.success) return legs;
-  const { played, motion, measured, loose } = legs.value;
+  if (!whole.success) return whole;
+  const { played, motion, measured, loose, legs } = whole.value;
   const timed: AutoMovieKinematicsStepPlaying.ITimed = {
-    ...legs.value.timed,
+    ...whole.value.timed,
     passes,
   };
   const { staging, schedule } = timed;
@@ -81,7 +86,7 @@ export function playStagingMotion(
       motion,
       timed: { staging, schedule },
       findings: [
-        ...legs.value.findings,
+        ...whole.value.findings,
         ...findings.map((finding) => ({
           ...finding,
           segments: AutoMovieKinematicsStagingReading.locate({
@@ -97,6 +102,7 @@ export function playStagingMotion(
         measured,
         loose,
       },
+      legs,
     },
   };
 }

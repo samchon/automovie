@@ -68,9 +68,10 @@ export function registerStaging(
     name: "stagingCompilation.played",
     opaque: true,
     identity: ({ staging }) => staging.id,
-    compute: (context, { staging, continues, demand }) =>
+    compute: (context, { staging, continues, demand }, before) =>
       AutoMovieKinematicsStepPlaying.tell(staging.id, "compile", null, () =>
         compileStagingMotion({
+          before,
           passes: passes(context),
           staging,
           continues: continues ?? null,

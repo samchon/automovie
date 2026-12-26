@@ -421,6 +421,7 @@ describe("A staging that is played from one decision to the next", (): void => {
           const legResult = playLegs({
             passes,
             read: readLeg,
+            edition: [],
             play: (asked) =>
               playLeg({
                 ...asked,

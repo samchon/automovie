@@ -25,6 +25,7 @@ import {
 } from "@automovie/kinematics";
 
 import type { AutoMovieCompilerRigReading } from "../../services/AutoMovieCompilerRigReading";
+import { equalValues } from "../records/equalValues";
 import type { IPlayedStaging } from "./IPlayedStaging";
 import { continueStaging } from "./continueStaging";
 import { playStagingMotion } from "./playStagingMotion";
@@ -37,12 +38,16 @@ import { stagingNeedsDrawn } from "./stagingNeedsDrawn";
  *
  * Skips scene-based `rigReading.drawn` materialization when the staging does not
  * inspect drawn-surface clearance offsets.
+ *
+ * @param props.before The answer for another edition of the staging. The bodies that both move in the same way
+ *   keep its movement, and the answer is the same as without it.
  */
 export function compileStagingMotion(props: {
   readonly passes: AutoMovieKinematicsStepPlaying.IPasses;
   readonly staging: IAutoMovieStaging;
   readonly continues: IAutoMovieStagedState | null;
   readonly demand?: IAutoMovieStagingDemand;
+  readonly before?: IPlayedStaging | null;
   readonly rig: (
     reference: IAutoMovieCompilerReference<IAutoMovieDeclaration["type"]>,
     options?: AutoMovieCompilerRigReading.IOptions,
@@ -77,10 +82,12 @@ export function compileStagingMotion(props: {
     continues,
   );
   const { id } = whole.staging;
+  const asked: IPlayedStaging.IAsked = { continues: props.continues, demand: demand ?? null };
   const played: ReturnType<typeof playStagingMotion> = playStagingMotion(
     passes,
     readLeg,
     resolvedDemand,
+    props.before?.asked && equalValues(props.before.asked, asked) ? props.before.legs ?? [] : [],
   );
   if (played.success) {
     const { staging } = played.value.timed ?? { staging: whole };
@@ -101,7 +108,7 @@ export function compileStagingMotion(props: {
         ...played.value.findings,
         ...extra,
       ],
-      played.value,
+      { ...played.value, asked },
     );
   }
   const last: IAutoMovieResolvedStaging = played.value?.staging ?? whole;
