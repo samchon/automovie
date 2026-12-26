@@ -6,6 +6,7 @@ import type {
 import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
 import * as AutoMovieGeometrySolidCycleOperations from "../../operations/AutoMovieGeometrySolidCycleOperations";
 import { SOLID_CLIP_SIDE } from "./SOLID_CLIP_SIDE";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 const solidCycleRead = AutoMovieGeometrySolidCycleOperations.solidCycleRead;
 const solidCycleShift = AutoMovieGeometrySolidCycleOperations.solidCycleShift;
@@ -33,7 +34,7 @@ export function solidClipLost(
       -SOLID_CLIP_SIDE * (b[1] - a[1]),
       SOLID_CLIP_SIDE * (b[0] - a[0]),
     ];
-    if (Math.hypot(off[0], off[1]) <= 0) continue;
+    if (hypotBinary64(off[0], off[1]) <= 0) continue;
     const plus: [number, number] = [middle[0] + off[0], middle[1] + off[1]];
     const minus: [number, number] = [middle[0] - off[0], middle[1] - off[1]];
     const keepsPlus: ReturnType<typeof solidCycleRead> = solidCycleRead(

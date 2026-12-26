@@ -6,7 +6,11 @@ import type {
 import { assumeMass } from "./assumeMass";
 import { readSolidSphere } from "./readSolidSphere";
 
-/** Share of `m r²` that is the inertia of an even ball. */
+/**
+ * Share of `m r²` that is the principal moment of inertia of a solid homogeneous
+ * sphere about any diameter (`I = (2/5) m r²`; Goldstein, Poole and Safko,
+ * *Classical Mechanics*, 3rd ed., ch. 5).
+ */
 const BALL: number = 2 / 5;
 
 /** Assume the mass of a link whose rig states none: its solids in water, as an even ball around their middle. */

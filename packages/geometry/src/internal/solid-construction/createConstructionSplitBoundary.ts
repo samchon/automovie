@@ -23,6 +23,7 @@ import * as AutoMovieGeometryConstructionSplitOperations from "../../operations/
 import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 import * as AutoMovieGeometrySolidCycleOperations from "../../operations/AutoMovieGeometrySolidCycleOperations";
 import type { IConstructionSplitBoundary } from "./IConstructionSplitBoundary";
+import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 const createConstructionSkinCut = AutoMovieGeometryConstructionSkinOperations.createConstructionSkinCut;
@@ -100,9 +101,9 @@ export function createConstructionSplitBoundary(
     ): ReturnType<IAutoMovieConstructionSkinCut.ICut["at"]> => {
       const offset: number = phase - declared.originPhase;
       const t: number = offset - Math.PI * Math.round(offset / Math.PI);
-      const s: number = Math.sin(t);
+      const s: number = sinBinary64(t);
       const rise: number = Math.abs(s);
-      const c: number = Math.cos(t);
+      const c: number = cosBinary64(t);
       return {
         success: true,
         value: {

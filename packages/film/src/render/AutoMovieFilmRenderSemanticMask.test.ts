@@ -9,9 +9,12 @@ import type {
 import { describe, test } from "vitest";
 
 import { sceneFixture } from "../internal/test/engine/sceneFixture";
-import { AutoMovieFilmRenderNode } from "./AutoMovieFilmRenderNode";
-import { AutoMovieFilmRenderSemanticMask } from "./AutoMovieFilmRenderSemanticMask";
-import { AutoMovieFilmSemanticMaskColors } from "./AutoMovieFilmSemanticMaskColors";
+import {
+  AutoMovieFilmRenderNode,
+  AutoMovieFilmRenderSemanticMask,
+  AutoMovieFilmSemanticMaskColors,
+  AutoMovieFilmSemanticMaskSpaceNode,
+} from "../index";
 
 interface ISemanticMaskVerificationCase {
   input: unknown;
@@ -152,9 +155,9 @@ describe("AutoMovieFilmRenderSemanticMask", (): void => {
     assert.deepEqual(
       entries.map(({ id, owner, nodes, slot }) => ({ id, owner, nodes, slot })),
       [
-        { id: "population:forest", owner: null, nodes: ["population:forest"], slot: null },
         { id: "population-slot:forest#0", owner: "population:forest", nodes: [], slot: { population: "forest", index: 0 } },
         { id: "population-slot:forest#1", owner: "population:forest", nodes: [], slot: { population: "forest", index: 1 } },
+        { id: "population:forest", owner: null, nodes: ["population:forest"], slot: null },
       ],
     );
   });
@@ -235,5 +238,73 @@ describe("AutoMovieFilmRenderSemanticMask", (): void => {
         result,
       );
     }
+  });
+
+  test("autoMovieSemanticMaskNodeIndex, canonicalAutoMovieSemanticMaskPayload, resolveAutoMovieSemanticMask and space node constant work across unrelated scenes", (): void => {
+    assert.equal(AutoMovieFilmSemanticMaskSpaceNode, "__automovie_space");
+    const firstMask = maskOf();
+    const secondMask = maskOf({
+      scene: sceneFixture({ extra: true }),
+      drawables: [
+        {
+          id: "space:ground",
+          kind: "space",
+          label: null,
+          owner: null,
+          nodes: [AutoMovieFilmSemanticMaskSpaceNode],
+        },
+        AutoMovieFilmRenderNode.flame({ id: "burner", node: "stove" }),
+      ],
+    });
+
+    // Node index maps every node id to its entry across both scenes.
+    const indexA = AutoMovieFilmRenderSemanticMask.autoMovieSemanticMaskNodeIndex(firstMask);
+    const indexB = AutoMovieFilmRenderSemanticMask.autoMovieSemanticMaskNodeIndex(secondMask);
+    assert.equal(indexA.size, 5);
+    assert.equal(indexB.get(AutoMovieFilmSemanticMaskSpaceNode)?.id, "space:ground");
+    assert.equal(indexB.get("flame:stove/burner")?.kind, "flame");
+
+    // Resolve every entry colour, background (null), and unknown colour (null).
+    for (const entry of secondMask.entries) {
+      const resolved = AutoMovieFilmRenderSemanticMask.resolveAutoMovieSemanticMask(
+        secondMask,
+        entry.color,
+      );
+      assert.equal(resolved?.entry.id, entry.id);
+    }
+    assert.equal(
+      AutoMovieFilmRenderSemanticMask.resolveAutoMovieSemanticMask(secondMask, secondMask.background),
+      null,
+    );
+    assert.equal(
+      AutoMovieFilmRenderSemanticMask.resolveAutoMovieSemanticMask(secondMask, "#123456") === null ||
+        secondMask.entries.some((e) => e.color === "#123456"),
+      true,
+    );
+    assert.equal(
+      AutoMovieFilmRenderSemanticMask.resolveAutoMovieSemanticMask(secondMask, "not-a-color"),
+      null,
+    );
+
+    // Canonical payload orders entries, each entry's nodes, and unaddressed lists regardless of permutation.
+    const { digest: _d, ...payload } = secondMask;
+    const permuted: Omit<IAutoMovieSemanticMask, "digest"> = {
+      ...payload,
+      entries: [...payload.entries].reverse().map((entry) => ({
+        ...entry,
+        nodes: [...entry.nodes, "z-node", "a-node"].reverse(),
+      })),
+      unaddressed: [
+        { population: "p2", slots: 5, reason: "limit", remedy: "reduce" },
+        { population: "p1", slots: 2, reason: "limit", remedy: "reduce" },
+      ],
+    };
+    const canonical = AutoMovieFilmRenderSemanticMask.canonicalAutoMovieSemanticMaskPayload(permuted);
+    assert.deepEqual(
+      canonical.entries.map((e) => e.id),
+      [...canonical.entries.map((e) => e.id)].sort(),
+    );
+    assert.equal(canonical.entries[0]!.nodes[0], "a-node");
+    assert.deepEqual(canonical.unaddressed.map((g) => g.population), ["p1", "p2"]);
   });
 });

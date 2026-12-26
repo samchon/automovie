@@ -67,7 +67,7 @@ export function declareStageLinkedHead(
         carries: ["connector"],
       },
       {
-        id: "link-end",
+        id: "linkEnd",
         kind: "hinge",
         at: {
           part: "connector",

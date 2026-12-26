@@ -218,7 +218,28 @@ export namespace AutoMovieArchetypeSiegeEngine {
   /** What a size is, by kind, where the author states none. */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  > = SIEGE_ENGINE_REFERENCE;
+  > = {
+    trebuchet: {
+      ...SIEGE_ENGINE_REFERENCE.trebuchet,
+      release: 70,
+      armMass: 450,
+      frameWidth: 2,
+      winchRadius: 0.4,
+      winchRatio: 15,
+      mass: 6000,
+    },
+    mangonel: {
+      ...SIEGE_ENGINE_REFERENCE.mangonel,
+      counterweight: 500,
+      cocked: 0,
+      release: 60,
+      armMass: 60,
+      frameWidth: 3.6576,
+      winchRadius: 0.4,
+      winchRatio: 15,
+      mass: 450,
+    },
+  };
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;

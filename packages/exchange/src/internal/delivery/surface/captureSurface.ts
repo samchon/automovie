@@ -40,6 +40,7 @@ export function captureSurface(
       second,
     );
     if (!sample) missing.push([time, second]);
+    else if (!checkFiniteSample(sample, second)) continue;
     else if (!own(time, sample)) return null;
   }
   const gap: [number, number] | undefined = missing[0];
@@ -57,7 +58,7 @@ export function captureSurface(
         const sample: AutoMovieExport.ISurfaceSample | null = surface.sample(
           second,
         );
-        if (!sample) continue;
+        if (!sample || !checkFiniteSample(sample, second)) continue;
         if (!own(time, sample)) return null;
         stand = second;
         break;
@@ -82,6 +83,25 @@ export function captureSurface(
       "Evaluate the surface before capturing it.",
     );
   return spans;
+
+  /** Reject a sample whose positions contain a non-finite vertex coordinate. */
+  function checkFiniteSample(
+    sample: AutoMovieExport.ISurfaceSample,
+    second: number,
+  ): boolean {
+    const positions: ArrayLike<number> = sample.mesh.positions;
+    for (let i: number = 0; i < positions.length; ++i) {
+      if (Number.isFinite(positions[i]!)) continue;
+      const vertex: number = Math.floor(i / 3);
+      fault(
+        `Finite vertex positions at second ${second}.`,
+        `Surface "${surface.id}" has a non-finite position at second ${second}, vertex ${vertex}. The sample was left out.`,
+        "Produce finite vertex coordinates for every captured sample.",
+      );
+      return false;
+    }
+    return true;
+  }
 
   /** False when the budget is spent. */
   function own(time: number, sample: AutoMovieExport.ISurfaceSample): boolean {

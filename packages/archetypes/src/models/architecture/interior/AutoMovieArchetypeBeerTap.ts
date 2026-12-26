@@ -20,7 +20,7 @@ export namespace AutoMovieArchetypeBeerTap {
    * faucets facing the bartender at `+Z`, spaced along `X`. Each faucet's shank
    * leaves the head's front face at the head's middle height; its spout hangs
    * the maker's drop under the shank and its lever stud rises over the spout.
-   * `leftSpout` and `rightSpout` are the spouts' tips, sockets facing down,
+   * `leftMouth` and `rightMouth` are the spouts' tips, sockets facing down,
    * under which a glass is held; `leftTap` and `rightTap` are the lever studs'
    * tops, where a tap handle screws on and a hand pulls it. The tap handle
    * itself is not built. `leftPull` and `rightPull` are the studs' hinges in the
@@ -43,13 +43,13 @@ export namespace AutoMovieArchetypeBeerTap {
   /**
    * The affordance ids:
    *
-   * - `leftSpout`, `rightSpout`: the spouts' tips at `+X` and `-X`, facing down.
+   * - `leftMouth`, `rightMouth`: the spouts' tips at `+X` and `-X`, facing down.
    * - `leftTap`, `rightTap`: the lever studs' tops, where a handle is pulled.
    * - `leftPull`, `rightPull`: the studs' hinges, opening toward `+Z`.
    */
   export type Affordance =
-    | "leftSpout"
-    | "rightSpout"
+    | "leftMouth"
+    | "rightMouth"
     | "leftTap"
     | "rightTap"
     | "leftPull"
@@ -134,4 +134,14 @@ export namespace AutoMovieArchetypeBeerTap {
   /** The published figure of each dimension that the drawings give. */
   export const BANDS: Readonly<Record<Published, IAutoMovieModelValue>> =
     BEER_TAP_BANDS;
+
+  /** Reference installation measurements in metres, degrees and kilograms. */
+  export const REFERENCE = {
+    plate: 0.01,
+    bodyWidth: 0.025,
+    studWidth: 0.01,
+    headWidth: 0.305,
+    pull: 40,
+    mass: 5,
+  } as const;
 }

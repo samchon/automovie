@@ -6,11 +6,12 @@ import type {
   IAutoMovieSuppliedModel,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
+import vm from "node:vm";
 import { test } from "vitest";
 
 import { DECLARATION_KINDS } from "../../session/DECLARATION_KINDS";
 import { box } from "../../test/box";
-import { stillBall } from "../../test/stillFilm";
+import { stillBall } from "../../test/stillBall";
 import type { IForest } from "./IForest";
 import type { IMember } from "./IMember";
 import type { IRoot } from "./IRoot";
@@ -212,4 +213,249 @@ test("edits and a replacement of everything give the same order of roots and chi
     .map((forest) => forest.collections.get(collectionKey("staging", [east]))?.members.get("act"));
   assert.equal(after?.fields.get("bodies"), before?.fields.get("bodies"));
   assert.equal(edited.value.collections.get(collectionKey("staging", [west]))?.members.size, 1);
+});
+
+test("fast unchanged root matching distinguishes -0 from +0, detects moved locations and re-reports dirty roots", (): void => {
+  const withZero = (z: number): IAutoMovieSequence => ({
+    ...sequence,
+    rate: { numerator: z, denominator: 1 },
+  });
+  const first = stage(emptyForest(DECLARATION_KINDS, 1), [withZero(0)], 2);
+  assert.ok(first.success);
+  // Cloned identical declaration takes the fast path and returns the exact same forest.
+  const repeated = stage(first.value, [withZero(0)], 3);
+  assert.ok(repeated.success);
+  assert.equal(repeated.value, first.value);
+  // Signed zero differs structurally and must advance the forest.
+  const negZero = stage(first.value, [withZero(-0)], 4);
+  assert.ok(negZero.success);
+  assert.notEqual(negZero.value, first.value);
+  // Location-only edit must not be short-circuited by fast matching.
+  const moved = stage(first.value, [{ ...withZero(0), location: { ...location, line: 9 } }], 5);
+  assert.ok(moved.success);
+  assert.notEqual(moved.value, first.value);
+  // A root that entered with soft findings (`clean === false`) must still re-report them on repeat.
+  const dusk = (line: number): object => ({ id: "dusk", lights: [], location: { ...location, line } });
+  const dirtyYard = {
+    type: "environment", id: "yard", location, entries: [], lightSets: [dusk(2), dusk(3)],
+  } as object as IAutoMovieEnvironmentDeclaration;
+  const firstDirty = stage(emptyForest(DECLARATION_KINDS, 1), [dirtyYard], 2);
+  assert.ok(!firstDirty.success);
+  const repeatDirty = stage(firstDirty.value, [dirtyYard], 3);
+  assert.ok(!repeatDirty.success);
+  assert.equal(repeatDirty.errors[0]!.kind, "duplicate");
+
+  // Mutating caller's submitted `id` after staging must not corrupt lazy `root.content`.
+  const mutable: IAutoMovieSequence = { ...sequence, id: "mut" };
+  const snap = stage(emptyForest(DECLARATION_KINDS, 1), [mutable], 2);
+  assert.ok(snap.success);
+  const root = [...snap.value.roots.values()][0]!;
+  (mutable as { id: string }).id = "changed-later";
+  const snapClean = stage(emptyForest(DECLARATION_KINDS, 1), [{ ...sequence, id: "mut" }], 2);
+  assert.equal(root.content, [...snapClean.value.roots.values()][0]!.content);
+
+  // Map entry source positions are canonicalized by sorted key slot:
+  // reordering entries with unchanged key->location bindings preserves the forest,
+  // while swapping which key sits at each line changes `positions` and updates `locations`.
+  const loc10 = { file: "m.ts", line: 10, column: 1 };
+  const loc20 = { file: "m.ts", line: 20, column: 1 };
+  const locatedA = { value: 1, location: loc10 };
+  const locatedB = { value: 2, location: loc20 };
+  const map1 = stage(
+    emptyForest(DECLARATION_KINDS, 1),
+    [{ ...sequence, payload: new Map([[1, locatedA], [2, locatedB]]) } as IAutoMovieSequence],
+    2,
+  );
+  assert.ok(map1.success);
+  const mapReordered = stage(
+    map1.value,
+    [{ ...sequence, payload: new Map([[2, locatedB], [1, locatedA]]) } as IAutoMovieSequence],
+    3,
+  );
+  assert.ok(mapReordered.success);
+  assert.equal(mapReordered.value, map1.value);
+  const mapSwapped = stage(
+    map1.value,
+    [
+      {
+        ...sequence,
+        payload: new Map([
+          [2, { value: 2, location: loc10 }],
+          [1, { value: 1, location: loc20 }],
+        ]),
+      } as IAutoMovieSequence,
+    ],
+    4,
+  );
+  assert.ok(mapSwapped.success);
+  assert.notEqual(mapSwapped.value, map1.value);
+  const swappedRoot = [...mapSwapped.value.roots.values()][0]!;
+  const swappedPayload = (swappedRoot.node.data as { payload: Map<number, object> }).payload;
+  assert.equal(swappedRoot.locations.get(swappedPayload.get(1)!)?.line, 20);
+  assert.equal(swappedRoot.locations.get(swappedPayload.get(2)!)?.line, 10);
+
+  // Distinct NaN bit payloads in Float64Array must share field identity (canonical NaN).
+  const nanA = new Float64Array(1);
+  const nanB = new Float64Array(1);
+  new DataView(nanA.buffer).setBigUint64(0, 0x7ff8000000000001n, true);
+  new DataView(nanB.buffer).setBigUint64(0, 0x7ff8000000000002n, true);
+  const f1 = stage(emptyForest(DECLARATION_KINDS, 1), [{ ...sequence, data: nanA } as IAutoMovieSequence], 2);
+  const f2 = stage(f1.value, [{ ...sequence, data: nanB } as IAutoMovieSequence], 3);
+  assert.ok(f1.success && f2.success);
+  assert.equal(
+    [...f2.value.roots.values()][0]!.node.fields.get("data"),
+    [...f1.value.roots.values()][0]!.node.fields.get("data"),
+  );
+
+  // Detached empty typed arrays and ArrayBuffers (even with shadowed `.detached = false`
+  // or originating from another realm) must not fast-match attached empty ones.
+  const emptyAttached = stage(
+    emptyForest(DECLARATION_KINDS, 1),
+    [{ ...sequence, data: new Float32Array(0), raw: new ArrayBuffer(0) } as IAutoMovieSequence],
+    2,
+  );
+  assert.ok(emptyAttached.success);
+  const detachedView = new Float32Array(new ArrayBuffer(0));
+  structuredClone(detachedView.buffer, { transfer: [detachedView.buffer] });
+  Object.defineProperty(detachedView.buffer, "detached", { value: false });
+  Object.defineProperty(detachedView, "buffer", { value: new ArrayBuffer(0) });
+  const withDetachedView = stage(
+    emptyAttached.value,
+    [{ ...sequence, data: detachedView, raw: new ArrayBuffer(0) } as IAutoMovieSequence],
+    3,
+  );
+  assert.ok(!withDetachedView.success);
+  assert.equal(withDetachedView.errors[0]!.kind, "unsupported");
+  const detachedBuf = new ArrayBuffer(0);
+  structuredClone(detachedBuf, { transfer: [detachedBuf] });
+  Object.defineProperty(detachedBuf, "detached", { value: false });
+  const withDetachedBuf = stage(
+    emptyAttached.value,
+    [{ ...sequence, data: new Float32Array(0), raw: detachedBuf } as IAutoMovieSequence],
+    4,
+  );
+  assert.ok(!withDetachedBuf.success);
+  assert.equal(withDetachedBuf.errors[0]!.kind, "unsupported");
+
+  // Cross-realm attached ArrayBuffer must be preserved as binary data, not degraded to `{}`.
+  const crossBuf = vm.runInNewContext("new Uint8Array([1, 2, 3, 4]).buffer") as ArrayBuffer;
+  const crossStaged = stage(
+    emptyForest(DECLARATION_KINDS, 1),
+    [{ ...sequence, raw: crossBuf } as IAutoMovieSequence],
+    5,
+  );
+  assert.ok(crossStaged.success);
+  const storedRaw = (crossStaged.value.roots.values().next().value!.node.data as { raw: unknown }).raw;
+  assert.ok(storedRaw instanceof ArrayBuffer);
+  assert.deepEqual([...new Uint8Array(storedRaw)], [1, 2, 3, 4]);
+
+  // Item 8: Spoofed `.constructor` on Int8Array([-1]) must not match Uint8Array([255]).
+  const u8Stage = stage(
+    emptyForest(DECLARATION_KINDS, 1),
+    [{ ...sequence, data: new Uint8Array([255]) } as IAutoMovieSequence],
+    6,
+  );
+  assert.ok(u8Stage.success);
+  const spoofedI8 = new Int8Array([-1]);
+  Object.defineProperty(spoofedI8, "constructor", { value: Uint8Array });
+  const i8Stage = stage(
+    u8Stage.value,
+    [{ ...sequence, data: spoofedI8 } as IAutoMovieSequence],
+    7,
+  );
+  assert.ok(i8Stage.success);
+  assert.notEqual(i8Stage.value, u8Stage.value);
+  const storedI8 = (i8Stage.value.roots.values().next().value!.node.data as { data: unknown }).data;
+  assert.ok(storedI8 instanceof Int8Array);
+  assert.equal(storedI8[0], -1);
+
+  // Item 8: Shadowed Map.entries() returning stale values must not trick matchesRoot.
+  const baseMap = stage(
+    emptyForest(DECLARATION_KINDS, 1),
+    [{ ...sequence, m: new Map([["a", 1]]) } as IAutoMovieSequence],
+    8,
+  );
+  assert.ok(baseMap.success);
+  const shadowedMap = new Map([["a", 2]]);
+  Object.defineProperty(shadowedMap, "entries", {
+    value: () => new Map([["a", 1]]).entries(),
+  });
+  const afterShadowedMap = stage(
+    baseMap.value,
+    [{ ...sequence, m: shadowedMap } as IAutoMovieSequence],
+    9,
+  );
+  assert.ok(afterShadowedMap.success);
+  assert.notEqual(afterShadowedMap.value, baseMap.value);
+  assert.equal(
+    ((afterShadowedMap.value.roots.values().next().value!.node.data as { m: Map<string, number> }).m).get("a"),
+    2,
+  );
+
+  // Item 8: Sliced Uint8Array and DataView with shadowed buffer/byteOffset/byteLength preserve true slice bytes.
+  const backing = new Uint8Array([10, 20, 30, 40]);
+  const sliced = backing.subarray(1, 3);
+  Object.defineProperty(sliced, "buffer", { value: new ArrayBuffer(4) });
+  Object.defineProperty(sliced, "byteOffset", { value: 0 });
+  Object.defineProperty(sliced, "byteLength", { value: 4 });
+  const dvSlice = new DataView(backing.buffer, 1, 2);
+  Object.defineProperty(dvSlice, "byteOffset", { value: 0 });
+  Object.defineProperty(dvSlice, "byteLength", { value: 4 });
+  const sliceStaged = stage(
+    emptyForest(DECLARATION_KINDS, 1),
+    [{ ...sequence, s: sliced, dv: dvSlice } as IAutoMovieSequence],
+    10,
+  );
+  assert.ok(sliceStaged.success);
+  const sliceData = sliceStaged.value.roots.values().next().value!.node.data as {
+    s: Uint8Array;
+    dv: DataView;
+  };
+  assert.deepEqual([...sliceData.s], [20, 30]);
+  assert.equal(sliceData.dv.byteLength, 2);
+  assert.equal(sliceData.dv.getUint8(0), 20);
+  assert.equal(sliceData.dv.getUint8(1), 30);
+
+  // Item 8: Foreign detached empty DataView is refused without corrupting old forest;
+  // foreign Map is normalized; Set is explicitly refused instead of collapsing to `{}`.
+  const foreignDetachedDv = vm.runInNewContext(
+    "new DataView(new ArrayBuffer(0))",
+  ) as DataView;
+  structuredClone(foreignDetachedDv.buffer, { transfer: [foreignDetachedDv.buffer] });
+  const badDv = stage(
+    sliceStaged.value,
+    [{ ...sequence, dv: foreignDetachedDv } as IAutoMovieSequence],
+    11,
+  );
+  assert.ok(!badDv.success);
+  assert.equal(badDv.errors[0]!.kind, "unsupported");
+  assert.equal(badDv.value, sliceStaged.value);
+
+  const foreignMap = vm.runInNewContext("new Map([['k', 7]])") as Map<string, number>;
+  const foreignMapStaged = stage(
+    emptyForest(DECLARATION_KINDS, 1),
+    [{ ...sequence, m: foreignMap } as IAutoMovieSequence],
+    12,
+  );
+  assert.ok(foreignMapStaged.success);
+  const savedForeignMap = (foreignMapStaged.value.roots.values().next().value!.node.data as { m: unknown }).m;
+  assert.ok(savedForeignMap instanceof Map);
+  assert.equal(savedForeignMap.get("k"), 7);
+
+  const refusedSet = stage(
+    emptyForest(DECLARATION_KINDS, 1),
+    [{ ...sequence, s: new Set([1, 2]) } as IAutoMovieSequence],
+    13,
+  );
+  assert.ok(!refusedSet.success);
+  assert.equal(refusedSet.errors[0]!.kind, "unsupported");
+
+  // Sparse hole vs explicit undefined differ in matchesRoot / stage.
+  // eslint-disable-next-line no-sparse-arrays
+  const sparse = [1, , 3] as unknown[];
+  const explicitUndef = [1, undefined, 3];
+  const sp1 = stage(emptyForest(DECLARATION_KINDS, 1), [{ ...sequence, arr: sparse } as IAutoMovieSequence], 14);
+  const sp2 = stage(sp1.value, [{ ...sequence, arr: explicitUndef } as IAutoMovieSequence], 15);
+  assert.ok(sp1.success && sp2.success);
+  assert.notEqual(sp2.value, sp1.value);
 });

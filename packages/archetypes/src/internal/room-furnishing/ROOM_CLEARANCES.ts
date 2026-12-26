@@ -14,6 +14,9 @@ import type { IRoomClearance } from "./IRoomClearance";
  *
  * They are a coarse layout rule for a film set, not an accessibility or
  * building-code compliance claim.
+ *
+ * @reference [2010 ADA Standards 403.5.1](https://www.access-board.gov/ada/chapter/ch04/):
+ *   0.915 m minimum clear width of an accessible walking surface
  */
 export const ROOM_CLEARANCES: Readonly<
   Record<"clearFloor" | "bedSide", Readonly<Required<IRoomClearance>>> &

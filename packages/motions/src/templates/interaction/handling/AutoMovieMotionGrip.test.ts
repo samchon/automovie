@@ -9,9 +9,12 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import type { IPlayedActs } from "../../../internal/test/staging/IPlayedActs";
 import { placePerson } from "../../../internal/test/staging/placePerson";
 import { playActs } from "../../../internal/test/staging/playActs";
+import { grip } from "../../../internal/handling/grip";
 import { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
-import { AutoMovieMotionGrip } from "./AutoMovieMotionGrip";
+import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+
+useStageCompiler();
 
 /** Degrees at which a joint counts as at the end of its range. */
 const RANGE_END = 0.01;
@@ -25,7 +28,7 @@ const RADII = [0.0368, 0.0398] as const;
 describe("A hand that closes on a ball in its palm", (): void => {
   test.each((["f-average", "m-large"] as const).flatMap((person) => RADII.map((radius) => [person, radius] as const)))("every digit of %s touches a ball of %d m or is bent as far as it goes, and none enters it", (person, radius): void => {
     const { body, declaration } = placePerson({ id: "a", person, at: { x: 0, y: 0, z: 0 } });
-    const grasp = AutoMovieMotionGrip.closes({ body: "a", side: "right", on: "ball" });
+    const grasp = grip.closes({ body: "a", side: "right", on: "ball" });
     const [first, ...others] = grasp.members.map((member) => ({ ...member, spread: TOUCHES }));
     const played = playActs({
       seconds: 1.5, gravity: 0, declarations: [declaration!], bodies: [{ ...body, fixed: true }, ball(radius)],
@@ -35,12 +38,12 @@ describe("A hand that closes on a ball in its palm", (): void => {
       ],
     });
     grasp.members.forEach(({ solid, by }, index) => {
-      const { answers } = said(played, `grips/closes${index}`);
+      const { answers } = said(played, `grips/way/closes${index}`);
       assert.ok(answers.length > 0, `${solid.part} has no answer`);
       if (answers.every(({ outcome }) => outcome.type === "met")) return;
       for (const joint of by) assert.ok(played.value("a", joint.of, 1.5, joint.axis) >= mostOf(played, joint) - RANGE_END, `${joint.of} stopped short`);
     });
-    const [pair, ...more] = played.report.pairs.filter(({ meeting }) => meeting?.path.join("/") === "grips/solid");
+    const [pair, ...more] = played.report.pairs.filter(({ meeting }) => meeting?.path.join("/") === "grips/way/solid");
     assert.ok(pair !== undefined && more.length === 0, "the digits and the ball were not tested");
     assert.ok(pair.least !== null && pair.least.value >= 0, `a digit entered the ball: ${JSON.stringify(pair)}`);
   });

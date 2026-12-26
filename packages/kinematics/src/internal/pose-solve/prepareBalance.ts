@@ -3,7 +3,9 @@ import { factorRows } from "./factorRows";
 /**
  * Prepare the matrix `N W^-1 N^T` of some rows `N` over the free unknowns with weights `W`.
  *
- * It is as large as the rows are many, which is less than the unknowns in most poses.
+ * Extracts per-row sparse non-zero column lists over free unknowns, splits genuinely independent
+ * row/column connected components in ascending row order so floating-point sums are preserved
+ * bit-for-bit, and assembles/factors each block independently in O(sum m_c^3).
  */
 export function prepareBalance(
   rows: readonly Float64Array[],
@@ -11,37 +13,171 @@ export function prepareBalance(
   free: Uint8Array,
 ): IBalance {
   const count: number = rows.length;
-  const eased: readonly Float64Array[] = rows.map((row: Float64Array) =>
-    row.map((change: number, unknown: number): number => (free[unknown] === 1
-      ? change / weights[unknown]!
-      : 0)),
-  );
-  const matrix: Float64Array = new Float64Array(count * count);
-  for (let row: number = 0; row < count; ++row)
-    for (let column: number = 0; column <= row; ++column) {
-      let sum: number = 0;
-      for (let unknown: number = 0; unknown < weights.length; ++unknown)
-        sum += rows[row]![unknown]! * eased[column]![unknown]!;
-      matrix[count * row + column] = sum;
-      matrix[count * column + row] = sum;
+  const width: number = weights.length;
+  const invWeights: Float64Array = new Float64Array(width);
+  for (let u: number = 0; u < width; ++u)
+    invWeights[u] = free[u] === 1 ? 1 / weights[u]! : 0;
+
+  // Compact sparse representation of each row over free non-zero unknowns + union-find coupling.
+  const sparseIndices: Int32Array[] = new Array(count);
+  const sparseValues: Float64Array[] = new Array(count);
+  const sparseScaled: Float64Array[] = new Array(count);
+  const parent: Int32Array = new Int32Array(count);
+  for (let row: number = 0; row < count; ++row) parent[row] = row;
+  const find = (x: number): number => {
+    let root: number = x;
+    while (parent[root] !== root) root = parent[root]!;
+    let cur: number = x;
+    while (parent[cur] !== root) {
+      const next: number = parent[cur]!;
+      parent[cur] = root;
+      cur = next;
     }
-  const { repeats, solve } = factorRows(matrix, count);
-  const pull = (loads: Float64Array): Float64Array => {
-    const moved: Float64Array = new Float64Array(weights.length);
-    eased.forEach((row: Float64Array, index: number): void => {
-      const load: number = loads[index]!;
-      if (load !== 0)
-        for (
-        let unknown: number = 0;
-        unknown < moved.length;
-        ++unknown
-      )
-        moved[unknown] = moved[unknown]! + load * row[unknown]!;
+    return root;
+  };
+  const colOwner: Int32Array = new Int32Array(width).fill(-1);
+
+  for (let row: number = 0; row < count; ++row) {
+    const dense: Float64Array = rows[row]!;
+    let nnz: number = 0;
+    for (let u: number = 0; u < width; ++u)
+      if (free[u] === 1 && dense[u] !== 0) ++nnz;
+    const indices: Int32Array = new Int32Array(nnz);
+    const values: Float64Array = new Float64Array(nnz);
+    const scaled: Float64Array = new Float64Array(nnz);
+    let at: number = 0;
+    for (let u: number = 0; u < width; ++u) {
+      const val: number = dense[u]!;
+      if (free[u] === 1 && val !== 0) {
+        indices[at] = u;
+        values[at] = val;
+        scaled[at] = val * invWeights[u]!;
+        ++at;
+        const prev: number = colOwner[u]!;
+        if (prev < 0) colOwner[u] = row;
+        else {
+          const ra: number = find(prev);
+          const rb: number = find(row);
+          if (ra !== rb) parent[rb] = ra;
+        }
+      }
+    }
+    sparseIndices[row] = indices;
+    sparseValues[row] = values;
+    sparseScaled[row] = scaled;
+  }
+
+  // Group rows by connected component in strict ascending row order.
+  const compMap: Map<number, number[]> = new Map();
+  for (let row: number = 0; row < count; ++row) {
+    const root: number = find(row);
+    let list: number[] | undefined = compMap.get(root);
+    if (list === undefined) {
+      list = [];
+      compMap.set(root, list);
+    }
+    list.push(row);
+  }
+
+  const repeats: Uint8Array = new Uint8Array(count);
+  const work: Float64Array = new Float64Array(width);
+  const blocks: IComponentBalance[] = [];
+
+  for (const comp of compMap.values()) {
+    const m: number = comp.length;
+    if (m === 1) {
+      const r: number = comp[0]!;
+      const cVal: Float64Array = sparseValues[r]!;
+      const rScaled: Float64Array = sparseScaled[r]!;
+      let diag: number = 0;
+      for (let k: number = 0; k < cVal.length; ++k)
+        diag += cVal[k]! * rScaled[k]!;
+      if (diag > 0) {
+        blocks.push({ kind: "scalar", row: r, root: Math.sqrt(diag) });
+      } else {
+        repeats[r] = 1;
+      }
+      continue;
+    }
+    const blockMatrix: Float64Array = new Float64Array(m * m);
+    for (let i: number = 0; i < m; ++i) {
+      const row: number = comp[i]!;
+      const rIdx: Int32Array = sparseIndices[row]!;
+      const rScaled: Float64Array = sparseScaled[row]!;
+      const rLen: number = rIdx.length;
+      if (rLen === 0) continue;
+      for (let k: number = 0; k < rLen; ++k) work[rIdx[k]!] = rScaled[k]!;
+      for (let j: number = 0; j <= i; ++j) {
+        const colRow: number = comp[j]!;
+        const cIdx: Int32Array = sparseIndices[colRow]!;
+        const cVal: Float64Array = sparseValues[colRow]!;
+        let sum: number = 0;
+        for (let k: number = 0; k < cIdx.length; ++k)
+          sum += cVal[k]! * work[cIdx[k]!]!;
+        blockMatrix[m * i + j] = sum;
+        blockMatrix[m * j + i] = sum;
+      }
+      for (let k: number = 0; k < rLen; ++k) work[rIdx[k]!] = 0;
+    }
+    const { repeats: blockRepeats, solve: blockSolve } = factorRows(
+      blockMatrix,
+      m,
+    );
+    for (let i: number = 0; i < m; ++i) repeats[comp[i]!] = blockRepeats[i]!;
+    blocks.push({
+      kind: "block",
+      rows: Int32Array.from(comp),
+      solve: blockSolve,
     });
+  }
+
+  const load = (right: Float64Array): Float64Array => {
+    const loads: Float64Array = new Float64Array(count);
+    for (let b: number = 0; b < blocks.length; ++b) {
+      const block: IComponentBalance = blocks[b]!;
+      if (block.kind === "scalar") {
+        const y: number = right[block.row]! / block.root;
+        loads[block.row] = y / block.root;
+        continue;
+      }
+      const { rows: compRows, solve } = block;
+      const m: number = compRows.length;
+      const subRight: Float64Array = new Float64Array(m);
+      for (let i: number = 0; i < m; ++i) subRight[i] = right[compRows[i]!]!;
+      const subLoads: Float64Array = solve(subRight);
+      for (let i: number = 0; i < m; ++i) loads[compRows[i]!] = subLoads[i]!;
+    }
+    return loads;
+  };
+
+  const pull = (loads: Float64Array): Float64Array => {
+    const moved: Float64Array = new Float64Array(width);
+    for (let index: number = 0; index < count; ++index) {
+      const value: number = loads[index]!;
+      if (value === 0) continue;
+      const idx: Int32Array = sparseIndices[index]!;
+      const sc: Float64Array = sparseScaled[index]!;
+      for (let k: number = 0; k < idx.length; ++k) {
+        const u: number = idx[k]!;
+        moved[u] = moved[u]! + value * sc[k]!;
+      }
+    }
     return moved;
   };
-  return { repeats, load: solve, pull };
+  return { repeats, load, pull };
 }
+
+type IComponentBalance =
+  | {
+      readonly kind: "scalar";
+      readonly row: number;
+      readonly root: number;
+    }
+  | {
+      readonly kind: "block";
+      readonly rows: Int32Array;
+      readonly solve: (right: Float64Array) => Float64Array;
+    };
 
 /** How some rows pull at the unknowns that are free. */
 interface IBalance {

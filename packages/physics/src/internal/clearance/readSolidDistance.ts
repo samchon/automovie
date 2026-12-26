@@ -2,6 +2,7 @@ import { AutoMovieGeometrySeparationOperations } from "@automovie/geometry";
 
 import type { IClearanceSolid } from "./IClearanceSolid";
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
+import type { ISurfaceFrontier } from "./ISurfaceFrontier";
 import { copyReadout } from "./copyReadout";
 import { readGroundDistance } from "./readGroundDistance";
 import { readReliefDistance } from "./readReliefDistance";
@@ -26,6 +27,11 @@ export function readSolidDistance(
   places: Float64Array,
   within: number,
   work: IClearanceWorkspace,
+  surfaceOptions?: {
+    readonly outsideProven?: boolean;
+    readonly refineNear?: boolean;
+    readonly frontier?: ISurfaceFrontier | undefined;
+  },
 ): boolean {
   const { trial, found } = work;
   if (a.type === "convex" && b.type === "convex" && type === "apart") {
@@ -56,9 +62,9 @@ export function readSolidDistance(
   if (a.type === "surface" && a.solid.kind === "terrain" && b.type !== "ground")
     return turned(readReliefDistance(b, atB, a, places, within, work, trial));
   if (a.type !== "ground" && b.type === "surface")
-    return readSurfaceDistance(type, a, atA, b, atB, places, within, work, trial);
+    return readSurfaceDistance(type, a, atA, b, atB, places, within, work, trial, surfaceOptions);
   if (a.type === "surface" && b.type === "convex")
-    return turned(readSurfaceDistance(type, b, atB, a, atA, places, within, work, trial));
+    return turned(readSurfaceDistance(type, b, atB, a, atA, places, within, work, trial, surfaceOptions));
   if (a.type !== "ground" && b.type === "ground")
     return readGroundDistance(a.corners, a.type === "convex" ? a.spread : 0, atA, b, places, within, work, trial);
   if (a.type === "ground" && b.type !== "ground")

@@ -18,7 +18,11 @@ export function spansBelow(
     const start: number = seconds[Math.max(index - 1, 0)]!;
     let worst: number = index;
     for (; index < seconds.length && distances[index]! < limit; ++index)
-      if (distances[index]! < distances[worst]!) worst = index;
+      if (
+        distances[index]! < distances[worst]! ||
+        // A flat minimum at the final pose cannot be avoided by an interior detour.
+        (index === seconds.length - 1 && distances[index] === distances[worst])
+      ) worst = index;
     const end: number = seconds[Math.min(index, seconds.length - 1)]!;
     spans.push({
       interval: { start, end },

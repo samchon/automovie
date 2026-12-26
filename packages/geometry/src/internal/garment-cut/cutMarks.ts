@@ -8,6 +8,7 @@ import { cutCross } from "./cutCross";
 import { cutLength } from "./cutLength";
 import { cutNearest } from "./cutNearest";
 import { cutTouch } from "./cutTouch";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Find where a line drawn on a panel meets its stitch loop, as shares of each
@@ -45,7 +46,7 @@ export function cutMarks(
     for (let i: number = 1; i < edge.points.length; ++i) {
       const a: IAutoMovieVector2 = edge.points[i - 1]!;
       const b: IAutoMovieVector2 = edge.points[i]!;
-      const chord: number = Math.hypot(b.x - a.x, b.y - a.y);
+      const chord: number = hypotBinary64(b.x - a.x, b.y - a.y);
       for (const t of cutCross(a, b, [line], near))
         mark(edge.id, (distance + chord * t) / length, length);
       distance += chord;
@@ -60,7 +61,7 @@ export function cutMarks(
       if (
         (stops[j]! -
         stops[j -
-        1]!) * Math.hypot(b.x - a.x, b.y - a.y) <=
+        1]!) * hypotBinary64(b.x - a.x, b.y - a.y) <=
         2 * near
       )
         continue;

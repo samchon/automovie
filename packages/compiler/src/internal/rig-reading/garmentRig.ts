@@ -1,21 +1,25 @@
+import {
+  AutoMovieGeometryGravity,
+  AutoMovieGeometrySheetMeshOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGarmentCut,
   IAutoMovieRigLooseSheet,
   IAutoMovieRigSite,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import { AutoMoviePhysicsGarmentSheet } from "@automovie/physics";
+import {
+  AutoMoviePhysicsClothProperties,
+  AutoMoviePhysicsGarmentSheet,
+  AutoMoviePhysicsLinkInertia,
+} from "@automovie/physics";
 
-import type { ILaidPieces } from "./ILaidPieces";
 import type { IMadeRig } from "./IMadeRig";
 import type { IRigFinding } from "./IRigFinding";
-import { ASSUMED_BENDING_LENGTH } from "./ASSUMED_BENDING_LENGTH";
-import { assumedCloth } from "./assumedCloth";
 import { clothMaterials } from "./clothMaterials";
+import { errorsOf } from "./errorsOf";
 import { garmentSites } from "./garmentSites";
 import { garmentSolids } from "./garmentSolids";
-import { layPieces } from "./layPieces";
-import { linkMass } from "./linkMass";
 import { looseId } from "./looseId";
 import { rigAnswer } from "./rigAnswer";
 import { rigFinding } from "./rigFinding";
@@ -40,16 +44,29 @@ export function garmentRig(
 ): IAutoMovieStagingResult<IMadeRig, IMadeRig | null> {
   const { density, fabric, topology } = cut;
   if (topology === null || density === null)
-    return { success: false, value: null, errors: [rigFinding({
-      kind: "missing",
-      segments: ["density"],
-      value: id,
-      expected: "A garment that is sewn",
-      reason: `The garment "${id}" states no density, so its pieces are not sewn and have no mass.`,
-      fix: "State the density of the garment.",
-    })] };
-  const cloth: AutoMoviePhysicsGarmentSheet.ICloth = fabric ?? assumedCloth(density);
-  const laid: ILaidPieces = layPieces(topology, cloth.thickness);
+    return {
+      success: false,
+      value: null,
+      errors: [
+        rigFinding({
+          kind: "missing",
+          segments: ["density"],
+          value: id,
+          expected: "A garment that is sewn",
+          reason: `The garment "${id}" states no density, so its pieces are not sewn and have no mass.`,
+          fix: "State the density of the garment.",
+        }),
+      ],
+    };
+  const prepared = fabric === undefined
+    ? AutoMoviePhysicsClothProperties.prepare({
+        density,
+        gravity: AutoMovieGeometryGravity.STANDARD,
+      })
+    : null;
+  const cloth: AutoMoviePhysicsGarmentSheet.ICloth = fabric ?? prepared!.value;
+  const laid: AutoMovieGeometrySheetMeshOperations.ILaidPieces =
+    AutoMovieGeometrySheetMeshOperations.layPieces(topology, cloth.thickness);
   const points: readonly number[] = sewnPoints(topology, []);
   const sheet: IAutoMovieRigLooseSheet = AutoMoviePhysicsGarmentSheet.write(
     cut,
@@ -70,40 +87,51 @@ export function garmentRig(
   const losses: [name: string, reason: string][] = [];
   if (sites.length < (topology.sites ?? []).length)
     losses.push([id, "A site whose cloth is folded to nothing has no frame and is left out."]);
+  const clothErrors: readonly IRigFinding[] = prepared === null
+    ? []
+    : errorsOf(prepared).map((finding) =>
+        finding.segments.length === 0 ? { ...finding, segments: ["density"] } : finding,
+      );
+  const clothWarnings: readonly IRigFinding[] = prepared === null
+    ? []
+    : (prepared.warnings ?? []).map((finding) =>
+        finding.segments.length === 0 ? { ...finding, segments: ["density"] } : finding,
+      );
   const warnings: IRigFinding[] = [
-    ...(fabric !== undefined ? [] : [rigFinding({
-      kind: "missing",
-      severity: "warning",
-      segments: ["density"],
-      value: density,
-      expected: "The thickness and the stiffness of the cloth",
-      reason: `The garment "${id}" states only how heavy its cloth is. It is taken as a plain woven one that does not stretch, ` +
-        `${(1000 * cloth.thickness).toFixed(2)} mm thick, and that bends under its own weight over ${100 * ASSUMED_BENDING_LENGTH} cm.`,
-      fix: "State the fabric of the garment, or name a dressing with one, where the cloth matters.",
-    })]),
+    ...clothWarnings,
     ...rigLosses(losses),
   ];
   // Pieces that lie on each other are apart by the thickness anyway.
   if (laid.gap.distance > cloth.thickness)
-    warnings.push(rigFinding({
-      kind: "missed",
-      severity: "warning",
-      segments: ["seams"],
-      value: laid.gap.distance,
-      expected: "Seams that are shut when it begins",
-      reason: `Flat pieces do not close every seam. The widest one, at the piece "${laid.gap.piece}", begins ` +
-        `${(100 * laid.gap.distance).toFixed(1)} cm apart and pulls itself shut.`,
-      fix: "Name the cloth in `simulates` of its body and state `settles` there, so that it is shut before it is seen.",
-    }));
+    warnings.push(
+      rigFinding({
+        kind: "missed",
+        severity: "warning",
+        segments: ["seams"],
+        value: laid.gap.distance,
+        expected: "Seams that are shut when it begins",
+        reason: `Flat pieces do not close every seam. The widest one, at the piece "${laid.gap.piece}", begins ` +
+          `${(100 * laid.gap.distance).toFixed(1)} cm apart and pulls itself shut.`,
+        fix: "Name the cloth in `simulates` of its body and state `settles` there, so that it is shut before it is seen.",
+      }),
+    );
   const rig: IMadeRig = {
     type: "rig",
     id,
-    links: [{ id: ROOT, mass: linkMass([]), solids: [] }],
+    links: [
+      {
+        id: ROOT,
+        mass: AutoMoviePhysicsLinkInertia.combine({ parts: [] }),
+        solids: [],
+      },
+    ],
     sites: solids.sites,
     materials: clothMaterials([sheet]),
-    loose: [solids.carries.length > 0 ? { ...sheet, carries: solids.carries } : sheet],
+    loose: [
+      solids.carries.length > 0 ? { ...sheet, carries: solids.carries } : sheet,
+    ],
   };
-  return rigAnswer(rig, [], warnings);
+  return rigAnswer(rig, clothErrors, warnings);
 }
 
 /** The link in whose frame the cloth lies. */

@@ -7,5 +7,5 @@
  * @reference [UMA](https://github.com/umasteeringgroup/UMA): that default
  */
 export const HUMAN_SCLERA_WHITE: readonly [number, number, number] = [
-  0.70, 0.655, 0.60,
+  0.63, 0.59, 0.54,
 ];

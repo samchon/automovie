@@ -131,7 +131,13 @@ test("sew a held tube around a post and preserve its rest placement on display",
 test("one faulty garment of three leaves the two others on the person in their own fabric", () => {
   const stand = post(0.06);
   const flat: IAutoMovieGarmentDeclaration = {
-    ...declaration, pieces: declaration.pieces.slice(0, 1), seams: [], holds: [],
+    ...declaration,
+    pieces: declaration.pieces.slice(0, 1).map((piece) => ({
+      ...piece,
+      runs: piece.runs.map((run) => ({ ...run, opening: run.opening ?? run.id })),
+    })),
+    seams: [],
+    holds: [],
   };
   // Three flat pieces before the post, one behind the other.
   const layer = (id: string, color: string, z: number) => ({
@@ -154,7 +160,7 @@ test("one faulty garment of three leaves the two others on the person in their o
     assert.deepEqual(layers.value?.map(({ id, support }) => [id, support.fabric.id]), [["bib", "sheet"], ["apron", "felt"]]);
     const fit = compiler.model.product(dressing, { type: "fit" });
     assert.deepEqual(fit.value?.layers.map(({ name, color }) => [name, color]),
-      [["bib", { r: 1, g: 0, b: 0 }], ["apron", { r: 0, g: 1, b: 0 }]]);
+      [["bib", { r: 1, g: 0, b: 0, a: 1, hex: "#ff0000" }], ["apron", { r: 0, g: 1, b: 0, a: 1, hex: "#00ff00" }]]);
     const scene = compiler.model.product(dressing, { type: "scene" });
     assert.deepEqual(scene.value?.parts.map(({ id }) => id), ["body.0", "layer.bib", "layer.apron"]);
   } finally {
@@ -182,6 +188,13 @@ test("a person whose only garment cannot be worn stands there without it, with t
     const scene = compiler.model.product(dressing, { type: "scene" });
     assert.ok(!scene.success);
     assert.deepEqual(scene.value?.parts.map(({ id }) => id), ["body.0"]);
+    const badColor = compiler.model.product({
+      ...dressing,
+      layers: [{ ...dressing.layers[0]!, clearance: 0.002, color: "red" }],
+    }, { type: "fit" });
+    assert.ok(!badColor.success);
+    assert.equal(badColor.value, null);
+    assert.deepEqual(badColor.errors.map(({ path }) => path), ["$.layers[0].color"]);
   } finally {
     compiler.close();
   }

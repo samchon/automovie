@@ -200,6 +200,27 @@ export function declareWoodenDummy(
         child: { part: "trunk", align: { y: "min" } },
       },
     ],
+    fits: [
+      { parts: ["trunk", "armLeft", "armRight", "armMiddle"], depth: sum(radius, armRadius) },
+      { parts: ["trunk", "legUpper"], depth: radius },
+      { parts: ["legUpper", "legLower"], depth: legRadius },
+      ...(mount === undefined
+        ? []
+        : [
+            {
+              parts: ["trunk", "slat-upper", "slat-lower"],
+              depth: sum(radius, scaled(0.5, quantity<Dimension>("slatDepth"))),
+            },
+            {
+              parts: ["post-left", "post-right", "slat-upper", "slat-lower"],
+              depth: {
+                operator: "min" as const,
+                left: post,
+                right: scaled(0.5, sum(post, quantity<Dimension>("slatDepth"))),
+              },
+            },
+          ]),
+    ],
     sites: touching([
       {
         id: "trunk",
@@ -218,9 +239,8 @@ export function declareWoodenDummy(
       ...arms.map(
         ({
           name,
-
         }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeWoodenDummy.Affordance>, AutoMovieArchetypeWoodenDummy.Dimension> => ({
-          id: name,
+          id: name === "armLeft" ? "leftArm" : name === "armRight" ? "rightArm" : name,
           at: {
             part: name,
             axes: "model",

@@ -10,7 +10,7 @@ import type { IMomentGroups } from "./IMomentGroups";
 import { holdingSpan } from "./holdingSpan";
 
 /**
- * The phases between those groups at which a relation, a body or an influence begins or
+ * The phases between those groups at which a relation, a body, a release or an influence begins or
  * ends.
  *
  * A push at a single moment cuts too, because speeds jump there. The numbers of the
@@ -34,7 +34,11 @@ export function dividePhases(
     one: IAutoMovieResolvedStatement,
     index: number,
   ): void => {
-    if (one.statement.type !== "relation" && one.statement.type !== "influence")
+    if (
+      one.statement.type !== "relation" &&
+      one.statement.type !== "influence" &&
+      one.statement.type !== "release"
+    )
       return;
     const span: IGroupSpan | null = holdingSpan(groups, one);
     cut(span);

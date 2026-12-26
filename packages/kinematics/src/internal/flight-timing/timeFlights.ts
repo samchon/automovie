@@ -131,11 +131,23 @@ export function timeFlights(
       arrives.isTaken ? "right" : "left",
     ];
     const group: readonly number[] = [body, ...carried];
-    const own: readonly number[] = reach(start, sides[0], group) !== null && reach(end, sides[1], group) !== null
-      ? group
-      : [body];
-    const begun: IReached | null = reach(start, sides[0], own);
-    const ended: IReached | null = reach(end, sides[1], own);
+    const begunGroup: IReached | null = reach(start, sides[0], group);
+    const endedGroup: IReached | null =
+      begunGroup === null ? null : reach(end, sides[1], group);
+    const useGroup: boolean = begunGroup !== null && endedGroup !== null;
+    const own: readonly number[] = useGroup ? group : [body];
+    const begun: IReached | null = useGroup
+      ? begunGroup
+      : carried.length === 0
+        ? begunGroup
+        : reach(start, sides[0], own);
+    const ended: IReached | null = useGroup
+      ? endedGroup
+      : begun === null
+        ? null
+        : carried.length === 0
+          ? endedGroup
+          : reach(end, sides[1], own);
     // Nothing tells yet where it is, which another part tells when it stays so.
     if (begun === null || ended === null) return [];
 
@@ -174,6 +186,8 @@ export function timeFlights(
       );
       return [x, y, z];
     };
+    // A revised landing may lie anywhere in the staging, beyond the initial estimate.
+    const until: number = Math.max(end, seconds[1]!);
     const wishes: readonly IWish[] = [
       ...(top === null ? [] : [{ type: "height" as const, statement: top.statement, above: top.above }]),
       {
@@ -183,9 +197,9 @@ export function timeFlights(
         at: lineCurve(
           "place",
           start,
-          2 * end - start,
+          until,
           goes(start - end),
-          goes(end - start),
+          goes(until - end),
         ),
       },
     ];

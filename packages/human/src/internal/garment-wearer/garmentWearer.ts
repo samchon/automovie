@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieHumanGarmentWearer as Wearer } from "../../generation/body/measurement/AutoMovieHumanGarmentWearer";
+import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
 import { HUMAN_GARMENT_PAIRS } from "./HUMAN_GARMENT_PAIRS";
 import { HUMAN_SKIN_PLANE } from "./HUMAN_SKIN_PLANE";
 import { garmentWearerOwners } from "./garmentWearerOwners";
@@ -45,7 +46,7 @@ export function garmentWearer(
   const { leftUpperLeg: left, rightUpperLeg: right } = landmarks;
   // Tapes go round the trunk, so its joints carry their cuts.
   const segments = skin.restBones.filter(({ bone }) =>
-    bone === "hips" || bone === "spine" || bone === "chest" || bone === "upperChest");
+    HUMAN_JOINT_TABLE.get(bone)?.region === "trunk");
   // Native prepared skin is +X anterior and +Z anatomical right. An
   // imported reflection cannot be repaired by rotating a lateral line.
   if (!segments.length || !left || !right || left.z >= right.z)

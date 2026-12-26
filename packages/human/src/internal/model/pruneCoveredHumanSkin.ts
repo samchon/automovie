@@ -31,7 +31,12 @@ export function pruneCoveredHumanSkin(
   const covered: Uint8Array = new Uint8Array(faceCount);
   let coveredCount: number = 0;
   for (const tri of coveredTriangles) {
-    if (tri >= 0 && tri < faceCount && covered[tri] === 0) {
+    if (!(Number.isInteger(tri) && 0 <= tri && tri < faceCount)) {
+      throw new RangeError(
+        `pruneCoveredHumanSkin: covered triangle index ${String(tri)} is outside [0, ${faceCount}).`,
+      );
+    }
+    if (covered[tri] === 0) {
       covered[tri] = 1;
       ++coveredCount;
     }

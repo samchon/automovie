@@ -88,7 +88,10 @@ export function playGraceNotes(
           follow.push({ notes: step, length: made });
           open = "a grace note with a time of its own would move all that follows; it takes that time from the note after it";
         } else if (steps.length === 1 && stated.slash !== "yes" && own > 0) {
-          const dotted: boolean = Number.isInteger(Math.log2(own / ticks / 3));
+          let ratio: number = own / ticks / 3;
+          while (ratio > 1) ratio /= 2;
+          while (ratio > 0 && ratio < 1) ratio *= 2;
+          const dotted: boolean = ratio === 1;
           follow.push({ notes: step, length: own * (dotted ? 2 / 3 : 1 / 2) });
           open = `the file states no time for a grace note; it takes ${dotted ? "two thirds" : "half"} of the note after it`;
         } else {

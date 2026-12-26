@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieDecodedScore,
   IAutoMovieScore,
@@ -29,24 +30,13 @@ import { xmlText } from "./xmlText";
 /**
  * Read an uncompressed MusicXML document into a score on one tick grid.
  *
- * The timing ports music21 (BSD-3-Clause; github.com/cuthbertLab/music21,
- * commit 40e95ae567fe8b8e35317447dc74d5cdbb2fb83d)
- * `music21/musicxml/xmlToM21.py`: `MeasureParser.parseAttributesTag` reads
- * `divisions`, kept by the part for later measures; `xmlToDuration` divides a
- * `duration` by them; `xmlBackup` moves the measure's offset back, never below
- * its start, and `xmlForward` moves it on without a note; `xmlToNote` keeps
- * the members of a `chord` at the first member's offset and advances once; a
- * `grace` note has no duration; `xmlToTempoIndication` reads a `metronome`'s
- * `beat-unit`, `beat-unit-dot`s and `per-minute`, and a direction's `sound
- * tempo` (quarter notes per minute) counts only when the direction has no
- * metronome, while a measure's own `sound tempo` always counts;
- * `xmlMeasureToMeasure` and `adjustTimeAttributesFromMeasure` start each
- * measure where the last one's notes and rests end, a measure with none
- * lasting its time signature's bar. Seconds per quarter note are `60 /
- * per-minute / beat`, the beat in quarter notes, as
- * `MetronomeMark.secondsPerQuarter` of `music21/tempo.py`. The first part's
- * measures are the bars, a short first one padded as a pickup
- * (`Measure.padAsAnacrusis`).
+ * Tracks per-part `divisions`, divides `duration` by them, applies `backup`
+ * (clamped at measure start) and `forward`, keeps `chord` notes at the first
+ * note's offset, treats `grace` notes as zero duration, resolves `metronome`
+ * and `sound tempo` indications, computes seconds per quarter note, and pads a
+ * short opening pickup measure as an anacrusis.
+ *
+ * @reference [music21](https://github.com/cuthbertLab/music21): MusicXML measure, duration and tempo parsing
  *
  * A height is `12 * (octave + 1)` plus the step and `alter` in semitones,
  * middle C 60, moved by the part's `transpose` to where it sounds.
@@ -76,8 +66,17 @@ export function decodeMusicXmlScore(
   for (const { measures } of parts)
     for (const measure of measures)
       for (const attributes of xmlChildren(measure, "attributes"))
-        for (const element of xmlChildren(attributes, "divisions"))
-          division = leastCommonMultiple(division, divisionsOf(element) ?? 1);
+        for (const element of xmlChildren(attributes, "divisions")) {
+          const next: number = leastCommonMultiple(
+            division,
+            divisionsOf(element) ?? 1,
+          );
+          if (!Number.isSafeInteger(next) || next <= 0)
+            throw new Error(
+              `MusicXML divisions exceed the safe integer range (${next}).`,
+            );
+          division = next;
+        }
   for (const { measures } of parts)
     for (const measure of measures)
       for (const attributes of xmlChildren(measure, "attributes"))
@@ -86,8 +85,19 @@ export function decodeMusicXmlScore(
           const read: ReturnType<typeof readMusicXmlTime> = readMusicXmlTime(
             time,
           );
-          if (read !== null)
-            division = leastCommonMultiple(4 * division, read.denominator) / 4;
+          if (read !== null) {
+            const scaled: number = 4 * division;
+            const next: number = leastCommonMultiple(scaled, read.denominator);
+            if (
+              !Number.isSafeInteger(scaled) ||
+              !Number.isSafeInteger(next) ||
+              next <= 0
+            )
+              throw new Error(
+                `MusicXML divisions and time signature denominator ${read.denominator} exceed the safe integer range.`,
+              );
+            division = next / 4;
+          }
         }
 
   const tempos: { tick: number; order: number; secondsPerQuarter: number }[] =
@@ -310,12 +320,18 @@ export function decodeMusicXmlScore(
               }
               const dots: number = xmlChildren(mark, "beat-unit-dot").length;
               const unit: string = units[0]!.text.trim();
-              const beat: number | undefined = BEATS[unit];
+              const beat: number | undefined = Object.hasOwn(BEATS, unit)
+                ? BEATS[unit]
+                : undefined;
               if (beat === undefined)
                 tell(`The metronome mark at tick ${tick} has the beat unit "${unit}", which is no note value. It was ignored.`);
               else
                 metronome =
-                  addTempo(xmlText(mark, "per-minute") ?? "", beat * (2 - 0.5 ** dots), place) || metronome;
+                  addTempo(
+                    xmlText(mark, "per-minute") ?? "",
+                    beat * (2 - AutoMovieGeometryMath.pow(0.5, dots)),
+                    place,
+                  ) || metronome;
             }
           if (!metronome)
             for (const sound of xmlChildren(element, "sound"))
@@ -474,7 +490,10 @@ type IDraft = {
 
 /** The written height of a `pitch` in semitones, middle C 60, or null for none. */
 function heightOf(pitch: IXmlElement): number | null {
-  const step: number | undefined = STEPS[xmlText(pitch, "step") ?? ""];
+  const stepName: string = xmlText(pitch, "step") ?? "";
+  const step: number | undefined = Object.hasOwn(STEPS, stepName)
+    ? STEPS[stepName]
+    : undefined;
   const octave: number = Number(xmlText(pitch, "octave") ?? "none");
   const height: number =
     12 * (octave + 1) + (step ?? 0) + Number(xmlText(pitch, "alter") ?? "0");

@@ -1,5 +1,6 @@
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import * as AutoMovieGeometryBinary64Operations from "../../operations/AutoMovieGeometryBinary64Operations";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { CARRY_SOLID_BLEND_RAIL_TURN } from "./CARRY_SOLID_BLEND_RAIL_TURN";
 import type { CarrySolidBlendRailV2 } from "./CarrySolidBlendRailV2";
 import type { ICarrySolidBlendRailChart } from "./ICarrySolidBlendRailChart";
@@ -30,12 +31,16 @@ export function roundedTangent(
       after[0] - before[0],
       after[1] - before[1],
     ];
-    const speed: number = Math.hypot(...knot.d1);
+    const speed: number = hypotBinary64(knot.d1[0], knot.d1[1]);
     if (speed <= 0) return null;
     const limit: number = step / 4;
     const slope: number =
-      Math.hypot(...knot.d2) +
-      (limit / 2) * Math.max(Math.hypot(...before), Math.hypot(...after));
+      hypotBinary64(knot.d2[0], knot.d2[1]) +
+      (limit / 2) *
+        Math.max(
+          hypotBinary64(before[0], before[1]),
+          hypotBinary64(after[0], after[1]),
+        );
     // The first bound leaves at least 3/4 of the knot speed through the
     // rounded interval. The second limits the perturbation to 1/8 of that
     // knot speed in the inverse metric, where a positive product with the
@@ -43,7 +48,7 @@ export function roundedTangent(
     const width: number = Math.min(
       limit,
       speed / (4 * slope),
-      Math.sqrt(speed / (16 * condition * Math.hypot(...jump))),
+      Math.sqrt(speed / (16 * condition * hypotBinary64(jump[0], jump[1]))),
     );
     spans.push({ knot, before, jump, width });
   }

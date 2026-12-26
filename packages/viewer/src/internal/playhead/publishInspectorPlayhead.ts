@@ -17,5 +17,18 @@ export function publishInspectorPlayhead(state: IInspectorPlayheadState): void {
   )
     return;
   state.snapshot = next;
-  for (const listener of [...state.listeners]) listener();
+  const failures: unknown[] = [];
+  for (const listener of [...state.listeners]) {
+    try {
+      listener();
+    } catch (error: unknown) {
+      failures.push(error);
+    }
+  }
+  if (failures.length === 1) throw failures[0];
+  if (failures.length > 1)
+    throw new AggregateError(
+      failures,
+      `${failures.length} playhead snapshot listeners threw.`,
+    );
 }

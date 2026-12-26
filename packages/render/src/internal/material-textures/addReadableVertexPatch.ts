@@ -9,6 +9,13 @@ export function addReadableVertexPatch(
   material: THREE.Material,
   patch: IAutoMovieRenderMaterialShaderPatch,
 ): void {
-  READABLE_VERTEX_PATCHES.add(Object.freeze(patch));
+  if (!READABLE_VERTEX_PATCHES.has(patch)) {
+    const marked: IAutoMovieRenderMaterialShaderPatch = Object.isExtensible(patch)
+      ? patch
+      : { ...patch };
+    READABLE_VERTEX_PATCHES.add(marked);
+    addRenderShaderPatch(material, Object.freeze(marked));
+    return;
+  }
   addRenderShaderPatch(material, patch);
 }

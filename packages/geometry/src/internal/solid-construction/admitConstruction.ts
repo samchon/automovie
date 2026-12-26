@@ -11,6 +11,7 @@ import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { IAdmitConstructionNames } from "./IAdmitConstructionNames";
 import type { IConstructionSourceSlot } from "./IConstructionSourceSlot";
 import { admitConstructionUnion } from "./admitConstructionUnion";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 export function admitConstruction(
   root: IAutoMovieConstructionNode,
@@ -114,7 +115,11 @@ export function admitConstruction(
           );
         if (node.interiorGuide !== undefined) {
           const { direction, chordShare } = node.interiorGuide;
-          const length: number = Math.hypot(...direction);
+          const length: number = hypotBinary64(
+            direction[0],
+            direction[1],
+            direction[2],
+          );
           // Own direction norm can overflow binary64 on huge components.
           if (
             node.kind !== "merge" ||
@@ -224,7 +229,11 @@ export function admitConstruction(
           plane: IAutoMovieConstructionSplit.IPlane,
           what: string,
         ): void {
-          const normalLength: number = Math.hypot(...plane.normal);
+          const normalLength: number = hypotBinary64(
+            plane.normal[0],
+            plane.normal[1],
+            plane.normal[2],
+          );
           // Own normal length can overflow binary64 on huge components.
           if (normalLength <= 0 || normalLength === Infinity)
             refuse(
@@ -312,7 +321,11 @@ export function admitConstruction(
           const heading: [number, number, number] | undefined =
             profile.heading;
           if (heading !== undefined) {
-            const headingLength: number = Math.hypot(...heading);
+            const headingLength: number = hypotBinary64(
+              heading[0],
+              heading[1],
+              heading[2],
+            );
             // Own heading norm can overflow binary64 on huge components.
             if (headingLength <= 0 || headingLength === Infinity)
               refuse(
@@ -472,7 +485,7 @@ export function admitConstruction(
           );
         const crease: readonly number[] | undefined = node.crease;
         if (crease !== undefined) {
-          const creaseLength: number = Math.hypot(
+          const creaseLength: number = hypotBinary64(
             crease[0]!,
             crease[1]!,
             crease[2]!,

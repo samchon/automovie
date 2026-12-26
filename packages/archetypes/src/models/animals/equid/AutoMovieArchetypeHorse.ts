@@ -19,4 +19,13 @@ export namespace AutoMovieArchetypeHorse {
   ): IAutoMovieModelDeclaration<AutoMovieArchetypeEquid.Affordance> {
     return createEquidArchetype(ARCHETYPE, params, seed);
   }
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = {
+    body: HORSE_BODY,
+    withersHeight: 1.72,
+    girth: 2.04,
+    mass: 640,
+    saddleBehind: 0.45,
+  } as const;
 }

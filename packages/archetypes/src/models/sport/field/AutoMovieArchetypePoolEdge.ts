@@ -15,7 +15,7 @@ export namespace AutoMovieArchetypePoolEdge {
   /**
    * Pool-edge contact identifiers, in the model's local frame.
    *
-   * Every edge has `top`, `deckFace`, `wall`, `edge`, `water` and `restLedge`. One
+   * Every edge has `top`, `deckFace`, `wall`, `edge`, `water` and `restEdge`. One
    * with a starting platform also has `platform`, `face` and `backstrokeGrip`. See
    * {@link create} for their frames and uses.
    */
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypePoolEdge {
     | "wall"
     | "edge"
     | "water"
-    | "restLedge"
+    | "restEdge"
     | "platform"
     | "face"
     | "backstrokeGrip";
@@ -106,7 +106,7 @@ export namespace AutoMovieArchetypePoolEdge {
    * `top` marks the lip. `edge` is the transverse ledge, with its normal up.
    * `deckFace` and `wall` are bounded surfaces on the same wall part. The deck
    * face points up and carries palm and foot contact during `edgeExit`. The
-   * wall face points into the pool. `restLedge` marks the submerged ledge's
+   * wall face points into the pool. `restEdge` marks the submerged ledge's
    * outer edge.
    *
    * A starting platform adds the sloping `platform` face, its `face` ledge,
@@ -137,4 +137,7 @@ export namespace AutoMovieArchetypePoolEdge {
     ...POOL_EDGE_BANDS.wall,
     ...POOL_EDGE_BANDS.platform,
   };
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = { deck: 1, ledge: 0.1, mass: 3050 } as const;
 }

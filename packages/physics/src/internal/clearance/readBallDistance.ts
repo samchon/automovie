@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IClearanceReadout } from "./IClearanceReadout";
 import { placePoint } from "./placePoint";
 
@@ -18,14 +20,23 @@ export function readBallDistance(
   places: Float64Array,
   out: IClearanceReadout,
 ): number {
+  const { normal, pointA, pointB } = out;
   const radiusA: number = balls[4 * a +
     3]!, radiusB: number = balls[4 * b +
     3]!;
   if (type === "inside" || radiusA === Infinity || radiusB === Infinity) {
     out.near = -Infinity;
+    pointA.x = 0;
+    pointA.y = 0;
+    pointA.z = 0;
+    pointB.x = 0;
+    pointB.y = 0;
+    pointB.z = 0;
+    normal.x = 0;
+    normal.y = 1;
+    normal.z = 0;
     return out.near;
   }
-  const { normal, pointA, pointB } = out;
   const from: Float64Array = new Float64Array(3), to: Float64Array = new Float64Array(3);
   placePoint(places, 7 * a, balls, 4 * a, from);
   placePoint(places, 7 * b, balls, 4 * b, to);
@@ -33,9 +44,20 @@ export function readBallDistance(
     from[0]!, y: number = to[1]! -
     from[1]!, z: number = to[2]! -
     from[2]!;
-  const between: number = Math.hypot(x, y, z);
+  const between: number = AutoMovieGeometryMath.hypot(x, y, z);
   out.near = between - radiusA - radiusB;
-  if (between === 0) return out.near;
+  if (between === 0) {
+    pointA.x = from[0]!;
+    pointA.y = from[1]!;
+    pointA.z = from[2]!;
+    pointB.x = to[0]!;
+    pointB.y = to[1]!;
+    pointB.z = to[2]!;
+    normal.x = 0;
+    normal.y = 1;
+    normal.z = 0;
+    return out.near;
+  }
   normal.x = x / between;
   normal.y = y / between;
   normal.z = z / between;

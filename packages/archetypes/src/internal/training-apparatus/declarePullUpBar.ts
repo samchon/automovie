@@ -133,8 +133,11 @@ export function declarePullUpBar(
         aperture: diameter,
       },
     ]),
-    // Each post carries the full thickness of the bar's end.
-    relations: uprights.map(({ name, end }) => ({ type: "inside", things: [{ part: "bar", end }], of: `upright-${name}` } as const)),
+    // Each post carries the full thickness of the bar's end; a sagging bar splits into sections
+    // whose ends sit inside the uprights via fits above.
+    relations: sags
+      ? []
+      : uprights.map(({ name, end }) => ({ type: "inside", things: [{ part: "bar", end }], of: `upright-${name}` } as const)),
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }

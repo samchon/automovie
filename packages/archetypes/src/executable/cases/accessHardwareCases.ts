@@ -204,7 +204,7 @@ export const accessHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
   ),
   "accessHardware-keys-touching": fault(
     "accessKeypad",
-    { keyPitch: 0.019 },
+    { keyPitch: 0.015 },
     true,
   ),
   "accessHardware-keys-off-the-side": fault(

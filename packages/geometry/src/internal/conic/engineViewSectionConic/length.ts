@@ -1,6 +1,7 @@
 import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
 import { GAUSS_LEGENDRE_8 } from "../../numeric-integration/GAUSS_LEGENDRE_8";
 import { endLength } from "./endLength";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 
 const MAX_DEPTH: number = 24;
 const STACK_SLOTS: number = MAX_DEPTH + 1;
@@ -13,8 +14,8 @@ export function length(
 ): number | null {
   if (section.conics.failure !== null) return null;
   if (
-    axisScale.some((value: number): boolean => value === 0) ||
-    tolerance <= 0
+    axisScale.some((value: number): boolean => !Number.isFinite(value) || value === 0) ||
+    !(tolerance > 0)
   )
     return null;
   const scale: readonly [number, number] = [
@@ -199,7 +200,7 @@ function conicSpeedPanel(
     const speed: number =
       maxV > 1e-150 && maxV < 1e150
         ? Math.sqrt(vx * vx + vy * vy)
-        : Math.hypot(vx, vy);
+        : hypotBinary64(vx, vy);
     sum += weights[i]! * speed;
   }
   return half * sum;

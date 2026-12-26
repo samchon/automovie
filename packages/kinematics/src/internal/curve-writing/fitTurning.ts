@@ -16,14 +16,34 @@ const HALVINGS: number = 16;
 /** Pieces without a curve that is near enough, after which every other one is taken as it is. */
 const UNMET: number = 16;
 
-/** Where the error of a cubic through four equal steps is greatest, as shares of the piece. */
+/** All three extrema of the interpolation error factor through four equally spaced values. */
 const LOOKS: readonly number[] = [
+  1 / 2,
   (3 - Math.sqrt(5)) / 6,
   (3 + Math.sqrt(5)) / 6,
 ];
 
 /** Rounding of a sum over the links of a body. */
 const ROUNDING: number = 64 * Number.EPSILON;
+
+/** Share of parent raw turning miss above which a split counts as non-improving. */
+const STALL: number = 0.85;
+
+/** Consecutive non-improving halvings required before declaring a jump discontinuity stall. */
+const STALL_STREAK: number = 5;
+
+/** Minimum halving depth before a jump stall may stop refinement, protecting localized smooth turns. */
+const STALL_DEPTH: number = 8;
+
+/** Maximum halvings allowed for an input knot span that starts at or below `shortest`. */
+const SHORTEST_HALVINGS: number = 4;
+
+/**
+ * Minimum piece width, in binary64 time ULPs, for which 4-point cubic fitting (`throughFour`)
+ * places interior `1/3` and `2/3` knots accurately without `1/length^3` rounding blowup.
+ * Shorter sub-nanosecond spans use exact linear interpolation and still verify interior looks.
+ */
+const LINEAR_ULPS: number = 1e6;
 
 /**
  * Write the angular momentum of some bodies about their common centre over time.
@@ -39,6 +59,7 @@ const ROUNDING: number = 64 * Number.EPSILON;
  * @param fall Size of the free fall, metres per second squared.
  * @param tolerance Greatest shift of the load, metres.
  * @param tell Takes a finding without a place.
+ * @param shortest Seconds below which a piece is no longer halved.
  */
 export function fitTurning(
   seconds: readonly number[],
@@ -49,6 +70,7 @@ export function fitTurning(
   fall: number,
   tolerance: number,
   tell: IPasses["tell"],
+  shortest: number = 0,
 ): IAutoMovieStagingResult<IAutoMovieStagedCurve> {
   const times: number[] = [seconds[0]!];
   const coefficients: number[] = [];
@@ -57,53 +79,113 @@ export function fitTurning(
   const lay = (
     start: number,
     end: number,
+    a: IMassState,
+    d: IMassState,
     depth: number,
+    parentRawMiss: number,
+    stallStreak: number,
   ): IAutoMovieStagingResult<null> => {
     const length: number = end - start;
-    const states: IMassState[] = [];
-    for (const share of [0, 1 / 3, 2 / 3, 1, ...LOOKS]) {
-      const one: IAutoMovieStagingResult<IMassState> = read(
-        share === 1 ? end : start + share * length,
-        share === 1 ? "left" : "right",
+    const timeUlp: number =
+      Math.max(1, Math.abs(start), Math.abs(end)) * Number.EPSILON;
+    const linear: boolean = length <= LINEAR_ULPS * timeUlp;
+    const readInside = (
+      sampleTime: number,
+    ): IAutoMovieStagingResult<IMassState> => {
+      if (sampleTime <= start) return { success: true, value: a };
+      if (sampleTime >= end) return { success: true, value: d };
+      return read(sampleTime, "right");
+    };
+    const lookTimes: readonly number[] = LOOKS.map(
+      (share) => start + share * length,
+    );
+    const looks: IMassState[] = [];
+    for (let look: number = 0; look < lookTimes.length; ++look) {
+      const one: IAutoMovieStagingResult<IMassState> = readInside(
+        lookTimes[look]!,
       );
       if (!one.success) return one;
-      states.push(one.value);
+      looks.push(one.value);
     }
-    const [a, b, c, d, ...looks] = states as [IMassState, IMassState, IMassState, IMassState, IMassState, IMassState];
-    const piece: number[] = (["x", "y", "z"] as const).flatMap((axis) =>
-      throughFour(
+    let piece: number[];
+    const states: IMassState[] = [a, d, ...looks];
+    if (linear) {
+      piece = (["x", "y", "z"] as const).flatMap((axis) => [
         a.turning[axis],
-        b.turning[axis],
-        c.turning[axis],
-        d.turning[axis],
-        length,
-      ),
-    );
+        (d.turning[axis] - a.turning[axis]) / length,
+        0,
+        0,
+      ]);
+    } else {
+      const b: IAutoMovieStagingResult<IMassState> = readInside(
+        start + (1 / 3) * length,
+      );
+      if (!b.success) return b;
+      const c: IAutoMovieStagingResult<IMassState> = readInside(
+        start + (2 / 3) * length,
+      );
+      if (!c.success) return c;
+      states.push(b.value, c.value);
+      piece = (["x", "y", "z"] as const).flatMap((axis) =>
+        throughFour(
+          a.turning[axis],
+          b.value.turning[axis],
+          c.value.turning[axis],
+          d.turning[axis],
+          length,
+        ),
+      );
+    }
     // Without weight the load is as great as the change of the movement asks.
     const pull: number =
       fall +
         AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(d.velocity, a.velocity)) / length;
-    const isMet: boolean = looks.every(({ turning, mass }, look) => {
-      const u: number = LOOKS[look]! * length;
+    const scale: number = ROUNDING * Math.max(...states.map((one) =>
+      AutoMovieGeometryVector3.length(one.turning)));
+    let worst: number = 0;
+    let worstRaw: number = 0;
+    for (let look: number = 0; look < looks.length; ++look) {
+      const { turning, mass } = looks[look]!;
+      const sampleTime: number = lookTimes[look]!;
+      const u: number =
+        sampleTime <= start
+          ? 0
+          : sampleTime >= end
+            ? length
+            : sampleTime - start;
       const at = (axis: number): number =>
         piece[4 * axis]! + u * (piece[4 * axis + 1]! + u * (piece[4 * axis + 2]! + u * piece[4 * axis + 3]!));
       const missed: IAutoMovieVector3 = { x: at(0) - turning.x, y: at(1) - turning.y, z: at(2) - turning.z };
-      return (
-        (18 * AutoMovieGeometryVector3.length(missed)) / length <= mass * pull * tolerance ||
-        AutoMovieGeometryVector3.length(missed) <= ROUNDING * Math.max(...states.map((
-          one,
-        ) => AutoMovieGeometryVector3.length(one.turning)))
-      );
-    });
-    if (isMet || depth === HALVINGS || unmet === UNMET) {
+      const missLen: number = AutoMovieGeometryVector3.length(missed);
+      if (missLen <= scale) continue;
+      if (missLen > worstRaw) worstRaw = missLen;
+      const limit: number = mass * pull * tolerance;
+      const ratio: number = limit > 0 ? (18 * missLen) / (length * limit) : Infinity;
+      if (ratio > worst) worst = ratio;
+    }
+    const isMet: boolean = worst <= 1;
+    // Compare length-independent raw turning miss so halving `length` never inflates the stall test.
+    const nextStreak: number =
+      depth > 0 && worstRaw >= STALL * parentRawMiss ? stallStreak + 1 : 0;
+    const middle: number = start + length / 2;
+    const canHalve: boolean = middle > start && middle < end;
+    // Stop at `shortest` once at least `SHORTEST_HALVINGS` halvings have run (or earlier if
+    // halving stops reducing the miss), so smooth short input spans (< tolerance.time) converge
+    // without letting longer spans subdivide C^1 kinks past `shortest`.
+    const stalled: boolean =
+      (depth >= STALL_DEPTH && nextStreak >= STALL_STREAK) ||
+      (length <= shortest &&
+        (depth >= SHORTEST_HALVINGS ||
+          (depth > 0 && worstRaw >= STALL * parentRawMiss)));
+    if (isMet || !canHalve || depth === HALVINGS || unmet === UNMET || stalled) {
       if (!isMet && unmet < UNMET && ++unmet === 1)
         tell(
           stagingFinding({
             kind: "undecided",
             segments: [],
-            value: (start + end) / 2,
+            value: middle,
             expected: "A turning of the bodies without a jump",
-            reason: `The angular momentum of the bodies could not be followed near ${(start + end) / 2} s. The nearest curve counts.`,
+            reason: `The angular momentum of the bodies could not be followed near ${middle} s. The nearest curve counts.`,
             fix: "Give the movement of the joints there more time.",
           }),
         );
@@ -111,15 +193,39 @@ export function fitTurning(
       coefficients.push(...piece);
       return { success: true, value: null };
     }
-    const middle: number = (start + end) / 2;
-    const first: IAutoMovieStagingResult<null> = lay(start, middle, depth + 1);
-    return first.success ? lay(middle, end, depth + 1) : first;
+    const midLeft: IAutoMovieStagingResult<IMassState> = read(middle, "left");
+    if (!midLeft.success) return midLeft;
+    const first: IAutoMovieStagingResult<null> = lay(
+      start,
+      middle,
+      a,
+      midLeft.value,
+      depth + 1,
+      worstRaw,
+      nextStreak,
+    );
+    return first.success
+      ? lay(middle, end, looks[0]!, d, depth + 1, worstRaw, nextStreak)
+      : first;
   };
 
   for (let index: number = 1; index < seconds.length; ++index) {
-    const laid: IAutoMovieStagingResult<null> = lay(
+    const [start, end]: readonly [number, number] = [
       seconds[index - 1]!,
       seconds[index]!,
+    ];
+    if (end <= start) continue;
+    const first: IAutoMovieStagingResult<IMassState> = read(start, "right");
+    if (!first.success) return first;
+    const last: IAutoMovieStagingResult<IMassState> = read(end, "left");
+    if (!last.success) return last;
+    const laid: IAutoMovieStagingResult<null> = lay(
+      start,
+      end,
+      first.value,
+      last.value,
+      0,
+      Infinity,
       0,
     );
     if (!laid.success) return laid;

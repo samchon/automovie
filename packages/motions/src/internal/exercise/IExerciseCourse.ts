@@ -1,7 +1,8 @@
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference } from "@automovie/interface";
 
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
-import type { AutoMovieMotionGrip } from "../../templates/interaction/handling/AutoMovieMotionGrip";
+import type { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMotionReach";
+import type { grip } from "../handling/grip";
 import type { IArm } from "../whole-body/IArm";
 import type { IFingers } from "../whole-body/IFingers";
 import type { floorWays } from "../whole-body/floorWays";
@@ -20,8 +21,30 @@ export interface IExerciseCourse {
 
   /** Between which positions the weight stays over what bears it. */
   readonly balanced: readonly AutoMovieMotionPassage.ICourse.ISpan[];
+
+  /** Periodic lowering for uniform repetitions, used when no per-position timing override is stated. */
+  readonly repeat?: IExerciseCourse.IRepeat;
 }
 export namespace IExerciseCourse {
+  /** Uniform repetitions lowered to one `AutoMovieMotionPassage.repeat` cycle between an intro and an outro. */
+  export interface IRepeat {
+    readonly before: readonly IPosition[];
+    readonly beforeContacts: readonly AutoMovieMotionPassage.ICourse.IContact[];
+    readonly balanced: readonly AutoMovieMotionPassage.ICourse.ISpan[];
+    readonly period: number;
+    readonly count: number;
+    readonly pass: readonly IPassPosition[];
+    readonly passContacts: readonly AutoMovieMotionReach.IRepeat.ITouch[];
+    readonly after: readonly IPosition[];
+    readonly afterContacts: readonly AutoMovieMotionPassage.ICourse.IContact[];
+  }
+
+  /** One position inside a repeating pass, at a share in `(0, 1]`. */
+  export interface IPassPosition extends IPose {
+    readonly name: string;
+    readonly at: (n: number) => string;
+    readonly share: number;
+  }
   /** How the body is at a moment. */
   export interface IPosition extends Omit<floorWays.IPosition, "hands"> {
     /** Hands that go elsewhere than `arms` says. */
@@ -37,7 +60,7 @@ export namespace IExerciseCourse {
   /** One hand. */
   export interface IHand {
     /** Where it is. Absent, `arm`, what it touches or a further end decides it. */
-    readonly at?: Omit<AutoMovieMotionGrip.IPlace, "body" | "side">;
+    readonly at?: Omit<grip.IPlace, "body" | "side">;
 
     /** The joints of its arm, which the place leaves unread. */
     readonly arm?: IArm;

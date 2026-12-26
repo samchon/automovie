@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
+import { HUMAN_JOINT_LIMITS } from "../humanoid-rom/HUMAN_JOINT_LIMITS";
 import { prepareLimbReach } from "../humanoid-rom/prepareLimbReach";
 import type { IGirdleLaw } from "./IGirdleLaw";
 import { ROW_MISS } from "./ROW_MISS";
@@ -32,7 +32,7 @@ export function shoulderBorder(
   girdle: IGirdleLaw | null,
 ): IAutoMovieRigJointBall.IBorder {
   const { rotation, axis } = armBall(side);
-  const { axes, border, reach: farthest } = DEFAULT_HUMANOID_ROM[`${side}UpperArm`]!.swingTwist!;
+  const { axes, border, reach: farthest } = HUMAN_JOINT_LIMITS[`${side}UpperArm`]!.swingTwist!;
   const { along, from: e1, across: e2, most, past } = prepareLimbReach({
     axes: axes!, border: border!, reach: farthest,
   });

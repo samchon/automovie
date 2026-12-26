@@ -5,8 +5,10 @@ import { beforeAll, test } from "vitest";
 
 import { HUMAN_TEST_PEOPLE } from "../../../internal/test/people/HUMAN_TEST_PEOPLE";
 import { prepareHumanMasterSkin } from "../../../internal/test/skin-rig/prepareHumanMasterSkin";
+import { useHumanTestSharedStore } from "../../../internal/test/skin-rig/useHumanTestSharedStore";
 import { declareHumanUnderwear } from "./declareHumanUnderwear";
 
+useHumanTestSharedStore();
 let skin: IAutoMovieHumanPreparedSkin;
 beforeAll((): void => {
   skin = prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman);

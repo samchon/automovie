@@ -82,17 +82,36 @@ export function unwrapHumanSkin(
   const widths: Float64Array = new Float64Array(count);
   const heights: Float64Array = new Float64Array(count);
   const places: Float64Array = new Float64Array(2 * count);
+  const lowerWidths: Float64Array = new Float64Array(count);
+  const lowerHeights: Float64Array = new Float64Array(count);
+  const upperWidths: Float64Array = new Float64Array(count);
+  const upperHeights: Float64Array = new Float64Array(count);
+  const lowerPlaces: Float64Array = new Float64Array(2 * count);
   let edge: number = size;
+
+  function fillBoxes(coarse: number): void {
+    const fineDensity: number = 1 / texel;
+    for (let c: number = 0; c < count; ++c) {
+      const d: number = fine[c] === 1 ? fineDensity : coarse;
+      density[c] = d;
+      widths[c] = Math.ceil((high[2 * c]! - low[2 * c]!) * d) + 2 * GUTTER;
+      heights[c] = Math.ceil((high[2 * c + 1]! - low[2 * c + 1]!) * d) + 2 * GUTTER;
+    }
+  }
+
+  function sameBoxes(
+    otherWidths: Float64Array,
+    otherHeights: Float64Array,
+  ): boolean {
+    for (let c: number = 0; c < count; ++c)
+      if (widths[c] !== otherWidths[c] || heights[c] !== otherHeights[c])
+        return false;
+    return true;
+  }
 
   /** Whether the layout fits with the coarse charts at `coarse` pixels per metre. */
   function fits(coarse: number): boolean {
-    for (let c: number = 0; c < count; ++c) {
-      density[c] = fine[c] === 1 ? 1 / texel : coarse;
-      widths[c] =
-        Math.ceil((high[2 * c]! - low[2 * c]!) * density[c]!) + 2 * GUTTER;
-      heights[c] =
-        Math.ceil((high[2 * c + 1]! - low[2 * c + 1]!) * density[c]!) + 2 * GUTTER;
-    }
+    fillBoxes(coarse);
     const [width, height]: [number, number] = packHumanSkinBoxes(
       widths,
       heights,
@@ -106,13 +125,42 @@ export function unwrapHumanSkin(
     // The coarse charts never outresolve the fine ones.
     let upper: number = 1 / texel;
     if (fits(upper)) return true;
+    upperWidths.set(widths);
+    upperHeights.set(heights);
     let lower: number = 0;
+    let hasLower: boolean = false;
     for (let step: number = 0; step < DENSITY_STEPS; ++step) {
       const middle: number = (lower + upper) / 2;
-      if (fits(middle)) lower = middle;
-      else upper = middle;
+      fillBoxes(middle);
+      if (hasLower && sameBoxes(lowerWidths, lowerHeights)) {
+        lower = middle;
+        continue;
+      }
+      if (sameBoxes(upperWidths, upperHeights)) {
+        upper = middle;
+        continue;
+      }
+      const [width, height]: [number, number] = packHumanSkinBoxes(
+        widths,
+        heights,
+        places,
+      );
+      if (width <= edge && height <= edge) {
+        lower = middle;
+        hasLower = true;
+        lowerWidths.set(widths);
+        lowerHeights.set(heights);
+        lowerPlaces.set(places);
+      } else {
+        upper = middle;
+        upperWidths.set(widths);
+        upperHeights.set(heights);
+      }
     }
-    return lower > 0 && fits(lower);
+    if (!hasLower || !(lower > 0)) return false;
+    fillBoxes(lower);
+    places.set(lowerPlaces);
+    return true;
   }
   while (!lay()) {
     edge *= 2;

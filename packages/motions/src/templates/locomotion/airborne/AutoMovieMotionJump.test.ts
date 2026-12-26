@@ -1,0 +1,118 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
+import { UNSTATED } from "../../../internal/statement/UNSTATED";
+import { onPart } from "../../../internal/statement/onPart";
+import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertNear } from "../../../internal/test/staging/assertNear";
+import { placePerson } from "../../../internal/test/staging/placePerson";
+import { playActs } from "../../../internal/test/staging/playActs";
+import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+import { worldAt } from "../../../internal/test/staging/worldAt";
+import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+import { AutoMovieMotionJump } from "./AutoMovieMotionJump";
+
+useStageCompiler();
+
+test("a one-foot jump shifts mass over the bearing feet and bends the airborne leg against the hips", (): void => {
+  const group = AutoMovieMotionJump.jump({
+    id: "hop",
+    from: STAGE_START,
+    body: "a",
+    still: 0.3,
+    sinks: 0.14,
+    pushes: 0.3,
+    low: { hips: { y: -0.215, z: -0.054 }, chest: { z: 0.0455 } },
+    absorbed: { hips: { y: -0.215, z: -0.15 }, chest: { z: 0.032 } },
+    flight: 0.4,
+    ahead: 0.5,
+    step: { free: "left", z: 0.4 },
+  });
+  const way = group.statements.find((statement) => statement.type === "group" && statement.id === "way")!;
+  assert.equal(way.type, "group");
+  const goals = way.statements.filter((statement) => statement.type === "goal");
+  const atMoment = (name: string) => goals.filter(({ when }) => when.type === "moment" && when.at.type === "instant" && when.at.id === `../${name}`);
+  // Loads and plants place the body's mass frame over the bearing contacts, not hips.
+  assert.ok(atMoment("loads").some(({ aim }) => aim.type === "frame" && aim.frame.type === "mass"));
+  assert.ok(atMoment("plants").some(({ aim }) => aim.type === "frame" && aim.frame.type === "mass"));
+  // At `air`, the free leg is declared by joint bends rather than a ground-frame height.
+  const air = atMoment("air");
+  assert.ok(air.some(({ aim }) => aim.type === "measure" && aim.measure.type === "coordinate" && aim.measure.coordinate.of === "leftUpperLeg"));
+  assert.ok(air.some(({ aim }) => aim.type === "measure" && aim.measure.type === "coordinate" && aim.measure.coordinate.of === "leftLowerLeg"));
+  assert.equal(air.some(({ aim }) => aim.type === "frame" && aim.frame.type === "body" && aim.frame.frame === "leftSole"), false);
+});
+
+test("a two-foot jump omits step moments and airborne free-leg bends, and applies non-zero turns at land", (): void => {
+  const group = AutoMovieMotionJump.jump({
+    id: "spinJump",
+    from: STAGE_START,
+    body: "a",
+    still: 0.3,
+    sinks: 0.45,
+    pushes: 0.3,
+    low: { hips: { y: -0.215, z: -0.172 }, chest: { z: 0.0455 } },
+    absorbed: { hips: { y: -0.215, z: -0.15 }, chest: { z: 0.032 } },
+    flight: 0.5,
+    ahead: 0.4,
+    turns: 1,
+  });
+  const moments = new Set(group.statements.filter((statement) => statement.type === "instant").map(({ id }) => id));
+  for (const stepMoment of ["loads", "passes", "plants"]) assert.equal(moments.has(stepMoment), false);
+  for (const jumpMoment of ["still", "low", "takeoff", "air", "land", "absorbed", "stood", "end"]) assert.equal(moments.has(jumpMoment), true);
+  const way = group.statements.find((statement) => statement.type === "group" && statement.id === "way")!;
+  assert.equal(way.type, "group");
+  const goals = way.statements.filter((statement) => statement.type === "goal");
+  // No free-leg bends at `air` when jumping off both feet.
+  const air = goals.filter(({ when }) => when.type === "moment" && when.at.type === "instant" && when.at.id === "../air");
+  assert.equal(air.length, 0);
+  // Non-zero turns produce a frame goal at `land` approaching from `takeoff`.
+  const turnGoal = goals.find(({ when, aim }) =>
+    when.type === "moment" && when.at.type === "instant" && when.at.id === "../land" && aim.type === "frame" && aim.turns !== undefined);
+  assert.notEqual(turnGoal, undefined);
+  assert.deepEqual(turnGoal?.approach?.from, { type: "instant", id: "../takeoff" });
+  if (turnGoal?.aim.type === "frame") {
+    assert.deepEqual(turnGoal.aim.turns, { axis: { x: 0, y: 1, z: 0 }, count: 1 });
+  }
+});
+
+test("jump plays through the SDK covering sinks, pushes, low/absorbed, kicks, until, order, and continuity", (): void => {
+  const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
+  const low = { hips: { y: -0.2, z: -0.1 }, chest: { z: 0.04 } } as const;
+  const absorbed = { hips: { y: -0.18, z: -0.12 }, chest: { z: 0.03 } } as const;
+  const played = playActs({
+    bodies: [body], declarations: [declaration],
+    statements: [
+      AutoMovieMotionJump.jump({
+        id: "jumps", from: STAGE_START, body: "a", still: 0.2, sinks: 0.3, pushes: 0.25,
+        low, absorbed, flight: 0.36, ahead: 0.4, kicks: "right",
+      }),
+      AutoMovieMotionReach.bring({
+        id: "kicks", from: { type: "instant", id: "jumps/takeoff" }, end: onPart("a", "rightSole"),
+        target: worldAt({ x: -0.1, y: 0.55, z: 0.45 }), arrives: { type: "instant", id: "jumps/air" }, stance: UNSTATED,
+      }),
+    ],
+  });
+  for (const [name, second] of [["still", 0.2], ["low", 0.5], ["takeoff", 0.75], ["air", 0.93], ["land", 1.11], ["absorbed", 1.41], ["stood", 1.91], ["end", 1.91]] as const) {
+    assertNear(played.second(`jumps/${name}`), second, name);
+  }
+  const restY: number = played.frame("a", null, 0).position.y;
+  assert.ok(played.frame("a", null, 0.5).position.y < restY - 0.1, "sinks into crouch at low");
+  assert.ok(played.frame("a", null, 0.93).position.y > restY + 0.05, "rises in flight at air");
+  assert.ok(played.frame("a", "rightSole", 0.93).position.y > 0.35, "kicks foot is free for another act until air");
+  for (const join of [0.5, 0.75, 1.11, 1.41]) {
+    const l = played.frame("a", null, join, "left").position;
+    const r = played.frame("a", null, join).position;
+    assertNear(Math.hypot(l.x - r.x, l.y - r.y, l.z - r.z), 0, `continuity at ${join}`, 0.005);
+  }
+
+  // Calling off with `until` cancels the jump before takeoff.
+  const cut = playActs({
+    seconds: 1.4, bodies: [body], declarations: [declaration],
+    statements: [AutoMovieMotionJump.jump({
+      id: "cut", from: STAGE_START, until: { ...STAGE_START, offset: 0.6 }, body: "a",
+      still: 0.2, sinks: 0.3, pushes: 0.25, low, absorbed, flight: 0.36, ahead: 0.4,
+    })],
+  });
+  assert.ok(cut.frame("a", null, 1.1).position.z < 0.2, "cut jump does not travel to landing");
+});

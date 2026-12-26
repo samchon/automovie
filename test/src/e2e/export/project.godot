@@ -1,9 +1,0 @@
-; Keep the native glTF probe in game mode even when its working directory
-; is a relocated asset with no Godot project of its own.
-config_version=5
-
-[application]
-config/name="AutoMovie glTF recipient"
-
-[debug]
-file_logging/enable_file_logging.pc=false

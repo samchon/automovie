@@ -6,10 +6,8 @@ import type {
 import type { AutoMovieFilmFindingKind } from "./AutoMovieFilmFindingKind";
 
 /**
- * Exact output clocks. Refuse unsafe integers and inexact decoded boundaries.
- *
- * GStreamer 46ac40e2df22 video-info.c:1580–1603, gstutils.c:615–720
- * and tests/check/gst/gstutils.c:280–310,880–909.
+ * Exact rational output frame clocks. Unsafe integers and inexact decoded
+ * boundaries report a finding.
  */
 export interface IAutoMovieFilmFrameClock {
   /** Reduce positive integer terms or resolve a numeric frame rate for FFmpeg. */
@@ -17,7 +15,7 @@ export interface IAutoMovieFilmFrameClock {
     framesPerSecond: number | readonly [numerator: number, denominator: number],
   ): IAutoMovieResult<IAutoMovieProductionFrameRate, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 
-  /** Exact number of stream ticks in a frame. A fractional tick refuses. */
+  /** Exact number of stream ticks in a frame. A fractional tick reports a finding. */
   ticksPerFrame(
     secondsPerTick: readonly [numerator: number, denominator: number],
     rate: IAutoMovieProductionFrameRate,
@@ -29,7 +27,7 @@ export interface IAutoMovieFilmFrameClock {
     ticksPerFrame: number,
   ): IAutoMovieResult<number, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 
-  /** Decode an exact nonnegative stream boundary. Reject a partial frame. */
+  /** Decode an exact nonnegative stream boundary. A partial frame reports a finding. */
   frame(
     tick: number,
     ticksPerFrame: number,

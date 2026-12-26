@@ -23,11 +23,11 @@ import { wayCase } from "./wayCase";
  */
 export function terrainCases(): readonly IStagedCase[] {
   return [
-    through("firm", { step: 0.84, seconds: 0.52 }),
-    through("water", { step: 0.54, seconds: 0.72, lifts: 0.15 }),
-    through("sand", { step: 0.54, seconds: 0.68, lifts: 0.11, leans: 0.055 }),
+    through("firm", { count: 5, seconds: 0.52 }),
+    through("water", { count: 8, seconds: 0.72, lifts: 0.15 }),
+    through("sand", { count: 8, seconds: 0.68, lifts: 0.11, leans: 0.055 }),
     // A gale from straight ahead.
-    through("wind", { step: 0.54, seconds: 0.65, leans: 0.17, lowers: -0.075 }, () => [
+    through("wind", { count: 8, seconds: 0.65, leans: 0.17, lowers: -0.075 }, () => [
       seen.past("chest", onPart("a"), AXES.ahead, "goes/land4", { least: limbs.leg(0.085) }),
     ]),
     climbs("up", {}), climbs("down", { down: true }), climbs("up-step-by-step", { each: true }), climbs("up-left-first", { first: "left" }), climbs("up-rail", {}, true),
@@ -36,8 +36,8 @@ export function terrainCases(): readonly IStagedCase[] {
 }
 
 /** Some legs ahead. What the walk goes through shows in its steps: shorter, slower, higher or with a lean. */
-function through(name: string, { step, ...style }: Omit<walkWay.IWalk, "steps" | "by"> & { readonly step: number }, also: () => readonly IAutoMovieStagingStatement[] = () => []): IStagedCase {
-  const steps = walkWay.along({ points: [{ z: 4.3 }], step });
+function through(name: string, { count, ...style }: Omit<walkWay.IWalk, "steps" | "by"> & { readonly count: number }, also: () => readonly IAutoMovieStagingStatement[] = () => []): IStagedCase {
+  const steps = walkWay.along({ legs: [{ z: 4.3, steps: count }] });
   return wayCase(`terrain-medium-walk-${name}`, {
     goes: wayCase.walks({ steps, by: "leg", ...style }),
     also,

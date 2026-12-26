@@ -1,4 +1,3 @@
-export * from "./AutoMovieMotionGrip";
 export * from "./AutoMovieMotionExchange";
 export * from "./AutoMovieMotionFingerActs";
 export * from "./AutoMovieMotionHandling";

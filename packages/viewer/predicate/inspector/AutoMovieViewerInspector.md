@@ -1,0 +1,623 @@
+# src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.showFinding
+
+## @evidence .agents/skills/contracts/clauses.md#playback-fidelity
+
+`src/internal/inspection/showInspectorFinding.ts` pauses the playhead before seeking, so a witness outside a playing interval lands on its true film second instead of clamping to the interval end. Verified by `src/inspector/AutoMovieViewerInspector.test.ts`.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
+
+Findings without a drawn object are told by a refusal after the location edit.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
+
+It keeps nothing; it moves the given playhead and dispatches.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
+
+`src/inspector/AutoMovieViewerInspector.test.ts` calls `AutoMovieViewerInspector.showFinding` directly on a playing review with a chosen interval and both drawn and undrawn subjects (verified passing, 12/12 files, 79/79 tests).
+
+- satisfied: true
+
+# src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.buildPathTree
+
+## @evidence .agents/skills/contracts/clauses.md#playback-fidelity
+
+Lists paths in first-appearance order, counts objects at each and selects each node by the render package's own pattern.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
+
+Every string list is a valid input; an empty list gives no tree.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
+
+Nothing is kept between calls and nothing is opened or started.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
+
+`src/inspector/AutoMovieViewerInspector.test.ts` calls `AutoMovieViewerInspector.buildPathTree` directly across empty and nested duplicate paths (verified passing, 12/12 files, 79/79 tests).
+
+- satisfied: true
+
+# src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.createAddressWriter
+
+## @evidence .agents/skills/contracts/clauses.md#playback-fidelity
+
+Writes the given query text on the current path and fragment with the current history state, only when it differs.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
+
+A `replaceState` error reaches the caller.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
+
+Holds only the given location and history.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
+
+`src/inspector/AutoMovieViewerInspector.test.ts` calls `AutoMovieViewerInspector.createAddressWriter` directly across replace and no-op query updates (verified passing, 12/12 files, 79/79 tests).
+
+- satisfied: true
+
+# src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.createSoundReader
+
+## @evidence .agents/skills/contracts/clauses.md#playback-fidelity
+
+Reads the named file below the base, escaping `?` and `#`, and returns its bytes.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
+
+A status that is not ok or an HTML page instead of the file throws with the name and address.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
+
+Nothing is kept between calls and nothing is opened or started.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
+
+`src/inspector/AutoMovieViewerInspector.test.ts` calls `AutoMovieViewerInspector.createSoundReader` directly for path escaping, 404 refusal and HTML fallback refusal (verified passing, 12/12 files, 79/79 tests).
+
+- satisfied: true
+
+# src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.useReport
+
+## @evidence .agents/skills/contracts/clauses.md#playback-fidelity
+
+Reads the newest report of the kind and subscribes to that kind alone.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
+
+It has no refusal; before the first report it gives the kind's initial value.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
+
+React removes the subscription it adds.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
+
+Unproven for redraw: `src/internal/inspection-ui/InspectorSection.test.ts` calls it through server rendering with one kind, which reads but never subscribes. Repair: render in a way that subscribes and publish another and the same kind.
+
+- satisfied: false
+
+# src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.ownReports
+
+## @evidence .agents/skills/contracts/clauses.md#playback-fidelity
+
+Returns the kinds the inspector publishes with their initial values.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
+
+It takes no input.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
+
+`src/internal/inspection/INSPECTOR_REPORTS.ts` deeply freezes the descriptor table and every nested initial value and array so callers cannot mutate shared initial state. Verified by `src/inspector/AutoMovieViewerInspector.test.ts`.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
+
+`src/inspector/AutoMovieViewerInspector.test.ts` calls `AutoMovieViewerInspector.ownReports()`, verifies deep immutability and reads isolated values across two independent report stores (verified passing, 12/12 files, 79/79 tests).
+
+- satisfied: true
+
+# src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.createCanvasHost
+
+## @evidence .agents/skills/contracts/clauses.md#playback-fidelity
+
+Uses the canvas window's frame clock, size, pixel ratio and audio device; the caption height is the canvas's computed line height.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
+
+A canvas without a 2D context and a failed WebGL renderer throw when the mount creates one, and the scene reports it.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
+
+One hidden canvas is kept per page canvas in a WeakMap so that a later renderer draws on the same context; the mount disposes each renderer.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
+
+No test calls this member or the code behind it. `createInspectorDrawingPage.test.ts` covers only the page copy. Repair: call it with a canvas double and window ports, and inspect drawing in a browser.
+
+- satisfied: false
+
+# src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.stopTime
+
+## @evidence .agents/skills/contracts/clauses.md#playback-fidelity
+
+Returns a time edit at the snapshot's second only on the change from playing to paused.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
+
+Null states there is nothing to edit.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
+
+Nothing is kept between calls and nothing is opened or started.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
+
+`src/inspector/AutoMovieViewerInspector.test.ts` drives all three playback transitions through `AutoMovieViewerInspector.stopTime` (verified passing, 12/12 files, 79/79 tests).
+
+- satisfied: true
+
+# src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.reduceState
+
+## @evidence .agents/skills/contracts/clauses.md#playback-fidelity
+
+Applies the edits to a copy and reads the result back through the capture grammar; `restore` and `refuse` set exactly what they carry.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
+
+A refused edit keeps the request and names why in `error`.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
+
+The given state and request are not mutated.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
+
+`src/inspector/AutoMovieViewerInspector.test.ts` calls `AutoMovieViewerInspector.reduceState` directly for accepted edits and preserved state on refused text edits (verified passing, 12/12 files, 79/79 tests).
+
+- satisfied: true
+
+# src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.createState
+
+## @evidence .agents/skills/contracts/clauses.md#playback-fidelity
+
+Reads the address text with the capture grammar.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
+
+A refused text opens the empty request with the refusal in `error`.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
+
+Nothing is kept between calls and nothing is opened or started.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
+
+`src/inspector/AutoMovieViewerInspector.test.ts` calls `AutoMovieViewerInspector.createState` directly to initialize request state from address text (verified passing, 12/12 files, 79/79 tests).
+
+- satisfied: true
+
+# src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.handleKey
+
+## @evidence .agents/skills/contracts/clauses.md#playback-fidelity
+
+Runs the first command of the key on the given playhead and returns the second it asked to show.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
+
+`AutoMovieViewerInspector.handleKey` accepts an optional `dispatch` callback that receives every dispatched action, and throws a named error instead of silently dropping a non-time action when `dispatch` is omitted. Verified by `src/inspector/AutoMovieViewerInspector.test.ts`.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
+
+It keeps nothing between presses.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
+
+`src/internal/inspection-ui/handleInspectorKey.test.ts` calls `AutoMovieViewerInspector.handleKey` through the public root with other durations, frame rates, modifiers, targets, host commands and two commands on one key. CI `unit (rest)` job 160235514070 at 0c3c9c9833 passed `packages/viewer` (104 files, 394 tests, 2 skipped); viewer source is the same at the commit of this statement.
+
+- satisfied: true
+
+# src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.formatAddress
+
+## @evidence .agents/skills/contracts/clauses.md#playback-fidelity
+
+Returns the render package's address text of the request.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
+
+The grammar owner's refusal reaches the caller.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
+
+Nothing is kept between calls and nothing is opened or started.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
+
+`src/inspector/AutoMovieViewerInspector.test.ts` round-trips capture requests through `AutoMovieViewerInspector.formatAddress` and `AutoMovieViewerInspector.readAddress` (verified passing, 12/12 files, 79/79 tests).
+
+- satisfied: true
+
+# src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.readAddress
+
+## @evidence .agents/skills/contracts/clauses.md#playback-fidelity
+
+Reads the text with the render package's capture grammar.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
+
+A refused key throws with its name.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
+
+Nothing is kept between calls and nothing is opened or started.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
+
+`src/inspector/AutoMovieViewerInspector.test.ts` calls `AutoMovieViewerInspector.readAddress` directly across valid and refused address texts (verified passing, 12/12 files, 79/79 tests).
+
+- satisfied: true
+
+# src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.formatCommand
+
+## @evidence .agents/skills/contracts/clauses.md#playback-fidelity
+
+Writes one `--key=value` argument for each request option after the host command, POSIX by default.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
+
+`src/internal/inspection/formatInspectorCommand.ts` validates `shell` against `COMMAND_SHELLS` with `Object.hasOwn` and throws the same named error listing known shells as `offerCommand`. Verified by `src/inspector/AutoMovieViewerInspector.test.ts`.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
+
+Nothing is kept between calls and nothing is opened or started.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
+
+`src/inspector/AutoMovieViewerInspector.test.ts` calls `AutoMovieViewerInspector.formatCommand` directly for POSIX, PowerShell and unknown-shell refusal (verified passing, 12/12 files, 79/79 tests).
+
+- satisfied: true
+
+# src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.offerCommand
+
+## @evidence .agents/skills/contracts/clauses.md#playback-fidelity
+
+Offers each shell in order, the wanted one first, with each argument quoted by that shell's rule.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
+
+An unknown shell is refused with the known ones; an argument a shell cannot pass gives no text and a note.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
+
+Nothing is kept between calls and nothing is opened or started.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
+
+`src/inspector/AutoMovieViewerInspector.test.ts` calls `AutoMovieViewerInspector.offerCommand` directly for shell ordering, option formatting and unknown-shell refusal (verified passing, 12/12 files, 79/79 tests).
+
+- satisfied: true
+
+# src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.mountPage
+
+## @evidence .agents/skills/contracts/clauses.md#playback-fidelity
+
+Renders the inspector for the given subjects with the page's query and address writer.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
+
+A refused address is shown on the page; React reports render errors.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
+
+`src/internal/inspection-ui/mountInspectorPage.tsx` records the `ownPlayback` published by its mount and deletes `host.__automoviePlayback` on unmount only when it still references `ownPlayback`, so unmounting one page never removes another page's playback.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
+
+No test calls this member or the code behind it. No test renders the page in a DOM. Repair: mount two pages on doubles, or inspect in a browser and record it.
+
+- satisfied: false
+
+# src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.mountScene
+
+## @evidence .agents/skills/contracts/clauses.md#playback-fidelity
+
+Draws the placed second and reports what was drawn; a pending seek drops intermediate seconds, never changes one.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
+
+A refused request keeps the last drawing and is told by `refused`; a setup or draw failure is told by `error`.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
+
+Dispose attempts every release step and throws their failures; a late instance is disposed on arrival.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
+
+`src/inspector/AutoMovieViewerInspector.test.ts` drives `AutoMovieViewerInspector.mountScene` through the public SDK with recording host doubles, verifying late-subject disposal and clean teardown (verified passing, 12/12 files, 79/79 tests).
+
+- satisfied: true
+
+# src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.ICaptureCommandOffer.format
+
+## @evidence .agents/skills/contracts/clauses.md#playback-fidelity
+
+Appends the request options to the host command, one argument each.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
+
+Returns null text with a note when the shell cannot pass an argument.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
+
+Nothing is kept between calls and nothing is opened or started.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
+
+`src/inspector/AutoMovieViewerInspector.test.ts` calls `format` on offers returned by `AutoMovieViewerInspector.offerCommand` (verified passing, 12/12 files, 79/79 tests).
+
+- satisfied: true
+
+# src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.ICommand.refusal
+
+## @evidence .agents/skills/contracts/clauses.md#playback-fidelity
+
+Asked before a command runs; a reason keeps it off.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
+
+The reason is shown by the command's button.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
+
+Nothing is kept between calls and nothing is opened or started.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
+
+`handleInspectorKey.test.ts` calls `AutoMovieViewerInspector.handleKey` without a subject, where the frame commands refuse, and with one. CI `unit (rest)` job 160235514070 at 0c3c9c9833 passed `packages/viewer` (104 files, 394 tests, 2 skipped); viewer source is the same at the commit of this statement.
+
+- satisfied: true
+
+# src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.ICommand.run
+
+## @evidence .agents/skills/contracts/clauses.md#playback-fidelity
+
+Runs once for its key on the given context.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
+
+Its error reaches the caller of `handleKey` or the page.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
+
+Nothing is kept between calls and nothing is opened or started.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
+
+`handleInspectorKey.test.ts` runs an added and a replaced command through the public `handleKey`. CI `unit (rest)` job 160235514070 at 0c3c9c9833 passed `packages/viewer` (104 files, 394 tests, 2 skipped); viewer source is the same at the commit of this statement.
+
+- satisfied: true
+
+# src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.ICommandContext.dispatch
+
+## @evidence .agents/skills/contracts/clauses.md#playback-fidelity
+
+Receives the edit a command asks for.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
+
+`src/internal/inspection-ui/handleInspectorKey.ts` forwards all dispatched actions to the caller's optional `dispatch` callback and refuses non-time actions when no `dispatch` callback was supplied. Verified by `src/inspector/AutoMovieViewerInspector.test.ts`.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
+
+Nothing is kept between calls and nothing is opened or started.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
+
+`src/inspector/AutoMovieViewerInspector.test.ts` exercises a non-time command action through `AutoMovieViewerInspector.handleKey` both with a caller `dispatch` callback and without one (verified passing, 12/12 files, 79/79 tests).
+
+- satisfied: true
+
+# src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.IHandleKeyEventTarget.closest
+
+## @evidence .agents/skills/contracts/clauses.md#playback-fidelity
+
+Asked for the nearest control; a key inside one of the inspector's own controls, or any control without a root, stays with the page.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
+
+Null means no control.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
+
+Nothing is kept between calls and nothing is opened or started.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
+
+`handleInspectorKey.test.ts` passes targets with and without a control, with and without a root. CI `unit (rest)` job 160235514070 at 0c3c9c9833 passed `packages/viewer` (104 files, 394 tests, 2 skipped); viewer source is the same at the commit of this statement.
+
+- satisfied: true
+
+# src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.IPageHandle.unmount
+
+## @evidence .agents/skills/contracts/clauses.md#playback-fidelity
+
+Unmounts the React root and its scene.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
+
+Release errors are React's to report.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
+
+`src/internal/inspection-ui/mountInspectorPage.tsx` checks `host.__automoviePlayback === ownPlayback` before deleting it on unmount, preserving any playback installed by another page.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
+
+No test calls this member or the code behind it. Repair: unmount one of two pages and read the window.
+
+- satisfied: false
+
+# src/inspector/AutoMovieViewerInspector.ts#AutoMovieViewerInspector.IShowFindingRequest.dispatch
+
+## @evidence .agents/skills/contracts/clauses.md#playback-fidelity
+
+Gets the location edit after the playhead stopped, then a refusal for undrawn objects.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#refusal-and-report
+
+Its error reaches the caller of `showFinding`.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#release-and-isolation
+
+Nothing is kept between calls and nothing is opened or started.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-inputs
+
+`src/inspector/AutoMovieViewerInspector.test.ts` supplies `dispatch` to `AutoMovieViewerInspector.showFinding` and asserts both the location edit and undrawn-path refusal (verified passing, 12/12 files, 79/79 tests).
+
+- satisfied: true

@@ -52,6 +52,7 @@ export function declareLaserPointer(
     relations: [
       { type: "inside", things: [{ part: "thumbKey", end: "y-min" }], of: "body" },
     ],
+    fits: [{ parts: ["body", "thumbKey"], depth: scaled(build.key.foot, radius) }],
     parts: [
       roundPart("body", radius, difference(length, nose), painted.pointer),
       roundPart("nose", radius, nose, painted.nose, lens),

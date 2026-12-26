@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraMapPolicy,
@@ -56,6 +57,8 @@ export function evaluateRecoveryScenePoint(
   const dirZ: number[] = [];
   let maximumReprojectionPx: number = 0;
   let minimumDepth: number = Infinity;
+  let projectedCount: number = 0;
+  let reprojectionValid: boolean = true;
   const px0: number = point[0];
   const px1: number = point[1];
   const px2: number = point[2];
@@ -74,13 +77,19 @@ export function evaluateRecoveryScenePoint(
       reasons.add("nonpositive-depth");
       continue;
     }
+    projectedCount += 1;
     if (projected.depth < minimumDepth) minimumDepth = projected.depth;
-    const normPx: number = Math.hypot(
+    const normPx: number = AutoMovieGeometryMath.hypot(
       projected.pixel[0] - observation.pixel[0],
       projected.pixel[1] - observation.pixel[1],
     );
-    if (normPx > maximumReprojectionPx) maximumReprojectionPx = normPx;
-    observe?.(normPx);
+    if (normPx >= 0 && normPx < Infinity) {
+      if (normPx > maximumReprojectionPx) maximumReprojectionPx = normPx;
+      observe?.(normPx);
+    } else {
+      reasons.add("reprojection-error");
+      reprojectionValid = false;
+    }
     const rot = pose.rotation;
     const nt0: number = -pose.translation[0];
     const nt1: number = -pose.translation[1];
@@ -91,15 +100,16 @@ export function evaluateRecoveryScenePoint(
     const rx: number = px0 - cx;
     const ry: number = px1 - cy;
     const rz: number = px2 - cz;
-    const norm: number = Math.hypot(rx, ry, rz);
-    if (norm <= 0) {
+    const norm: number = AutoMovieGeometryMath.hypot(rx, ry, rz);
+    if (norm > 0 && norm < Infinity) {
+      dirViews.push(viewIndex);
+      dirX.push(rx / norm);
+      dirY.push(ry / norm);
+      dirZ.push(rz / norm);
+    } else {
       reasons.add("unresolved-ray");
       continue;
     }
-    dirViews.push(viewIndex);
-    dirX.push(rx / norm);
-    dirY.push(ry / norm);
-    dirZ.push(rz / norm);
   }
   let angle: number = -Infinity;
   let supportingViews: [number, number] | null = null;
@@ -112,36 +122,49 @@ export function evaluateRecoveryScenePoint(
       const bx: number = dirX[second]!;
       const by: number = dirY[second]!;
       const bz: number = dirZ[second]!;
-      const cross: number = Math.hypot(
+      const cross: number = AutoMovieGeometryMath.hypot(
         ay * bz - az * by,
         az * bx - ax * bz,
         ax * by - ay * bx,
       );
-      const acute: number = Math.atan2(
+      const acute: number = AutoMovieGeometryMath.atan2(
         cross,
         Math.abs(ax * bx + ay * by + az * bz),
       );
-      if (acute > angle) {
+      if (acute >= 0 && acute < Infinity && acute > angle) {
         angle = acute;
         supportingViews = [dirViews[first]!, dirViews[second]!];
       }
     }
   }
-  if (maximumReprojectionPx > policy.maximumReprojectionErrorPx)
+  if (
+    reprojectionValid &&
+    maximumReprojectionPx >= 0 &&
+    maximumReprojectionPx <= policy.maximumReprojectionErrorPx
+  ) {
+    // Reprojection error meets the configured gate.
+  } else {
     reasons.add("reprojection-error");
-  if (angle < policy.minimumPointParallaxRadians)
+  }
+  if (angle >= 0 && angle >= policy.minimumPointParallaxRadians) {
+    // Supporting ray parallax meets the configured gate.
+  } else {
     reasons.add("low-point-parallax");
+  }
   return {
     accepted: reasons.size === 0,
     reasons: [...reasons],
     maximumReprojectionPx:
-      maximumReprojectionPx !== Infinity &&
+      projectedCount > 0 &&
+      reprojectionValid &&
+      maximumReprojectionPx >= 0 &&
+      maximumReprojectionPx < Infinity &&
       !reasons.has("nonpositive-depth") &&
       !reasons.has("unregistered-observation")
         ? maximumReprojectionPx
         : null,
-    minimumDepth: minimumDepth !== Infinity ? minimumDepth : null,
+    minimumDepth: minimumDepth > 0 && minimumDepth < Infinity ? minimumDepth : null,
     supportingViews,
-    acuteParallaxRadians: angle !== -Infinity ? angle : null,
+    acuteParallaxRadians: angle >= 0 && angle < Infinity ? angle : null,
   };
 }

@@ -129,6 +129,14 @@ export function prepareTravel(
       ...coordinates.filter((track) => track !== null),
     ],
   );
+  const maxScratchSize: number = bodies.reduce(
+    (most, { rig, curves }) =>
+      Math.max(most, rig.coordinates.length + 7 * (1 + (curves.parted?.length ?? 0))),
+    0,
+  );
+  // Reentrant depth-indexed scratch stack for placeLinks so travel.place allocates zero per-body arrays.
+  const scratchValues: Float64Array[] = [];
+  let scratchDepth: number = 0;
   return answerWith<AutoMovieKinematicsLinkTravel.ITravel>(
     {
       links: numberLinks(bodies, first),
@@ -139,13 +147,25 @@ export function prepareTravel(
           : [start],
       ),
       jumps: rising(tracks.flatMap(trackJumps)),
-      place: (at, out) =>
-        placeLinks(
-          bodies,
-          at[0]!,
-          start < end && at[0]! >= end ? "left" : "right",
-          out,
-        ),
+      place: (at, out) => {
+        const slot: number = scratchDepth++;
+        try {
+          let buf: Float64Array | undefined = scratchValues[slot];
+          if (buf === undefined) {
+            buf = new Float64Array(maxScratchSize);
+            scratchValues[slot] = buf;
+          }
+          placeLinks(
+            bodies,
+            at[0]!,
+            start < end && at[0]! >= end ? "left" : "right",
+            out,
+            buf,
+          );
+        } finally {
+          --scratchDepth;
+        }
+      },
       vary: (from, to, out) => varyLinks(bodies, from[0]!, to[0]!, out),
       bend: (from, to, out) => bendLinks(bodies, from, to, out),
     },
@@ -182,6 +202,7 @@ function placeLinks(
   second: number,
   side: AutoMovieCompilerSide,
   out: Float64Array,
+  scratchValues: Float64Array,
 ): void {
   const placed: Map<number, AutoMovieKinematicsTreeSweep.ISweep> = new Map();
   for (const { rig, curves, first } of bodies) {
@@ -192,6 +213,8 @@ function placeLinks(
       side,
       false,
       curves.carrier < 0 ? null : placed.get(curves.carrier)!,
+      scratchValues,
+      null,
     );
     placed.set(curves.body, sweep);
     out.set(sweep.frames, 7 * first);

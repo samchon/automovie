@@ -21,6 +21,7 @@ export function cutSite(
   openings: ReadonlySet<string>,
   values: ReadonlyMap<string, number>,
   near: number,
+  onStop?: (index: number, error: RangeError) => void,
 ): IAutoMovieGarmentCut.ISite {
   const { id, type, at } = site;
   const chart: ICutChart | undefined = at.type === "opening"
@@ -39,25 +40,51 @@ export function cutSite(
       throw new RangeError(`Site ${id} names the unknown opening ${at.opening}`);
     return { ...common, place: at };
   }
-  const mirror: boolean = mirrored(at.piece);
-  const points: IAutoMovieVector2[] = at.type === "run"
-    ? stretch(at, chart!.panel, mirror)
-    : cutLine(`Site ${id}`, at.points, chart!, mirror, values, near);
-  // A mirror turns the cloth to the line's right, so its direction turns too.
-  if (at.type === "line" && mirror) points.reverse();
-  if (cutLength(points) === 0) throw new RangeError(`Site ${id} has no extent`);
-  if (type === "surface" && measurePlanarArea(points) <= 0)
-    throw new RangeError(`The outline of site ${id} must run counterclockwise around some cloth`);
-  return { ...common, place: { type: "line", panel: at.piece, points } };
+  const place: IAutoMovieGarmentCut.ILine = lineOf(`Site ${id}`, at, type === "surface");
+  if (site.type !== "ledge" || !site.stops?.length) return { ...common, place };
+  const stops: IAutoMovieGarmentCut.ISiteStop[] = [];
+  for (const [index, stop] of site.stops.entries()) {
+    try {
+      stops.push({
+        closure: stop.closure,
+        place: lineOf(`Site ${id} stop ${stop.closure}`, stop.at, false),
+      });
+    } catch (error) {
+      if (!(error instanceof RangeError) || !onStop) throw error;
+      onStop(index, error);
+    }
+  }
+  return { ...common, place, ...(stops.length > 0 && { stops }) };
+
+  function lineOf(
+    label: string,
+    target: IAutoMovieGarmentSite.IRun | IAutoMovieGarmentSite.ILine,
+    surface: boolean,
+  ): IAutoMovieGarmentCut.ILine {
+    const own: ICutChart | undefined = charts.get(target.piece);
+    if (!own)
+      throw new RangeError(`${label} names the unknown piece ${target.piece}`);
+    const mirror: boolean = mirrored(target.piece);
+    const points: IAutoMovieVector2[] = target.type === "run"
+      ? stretch(label, target, own.panel, mirror)
+      : cutLine(label, target.points, own, mirror, values, near);
+    // A mirror turns the cloth to the line's right, so its direction turns too.
+    if (target.type === "line" && mirror) points.reverse();
+    if (cutLength(points) === 0) throw new RangeError(`${label} has no extent`);
+    if (surface && measurePlanarArea(points) <= 0)
+      throw new RangeError(`The outline of ${label.toLowerCase()} must run counterclockwise around some cloth`);
+    return { type: "line", panel: target.piece, points };
+  }
 
   function stretch(
+    label: string,
     { run, from = 0, to = 1 }: IAutoMovieGarmentSite.IRun, panel: IAutoMovieGarmentPanel, reverse: boolean,
   ): IAutoMovieVector2[] {
     const edge = cutEdges(panel).find((row) => row.id === run);
     if (!edge)
-      throw new RangeError(`Site ${id} names the unknown run ${panel.id}.${run}`);
+      throw new RangeError(`${label} names the unknown run ${panel.id}.${run}`);
     if (from < 0 || from >= to || to > 1)
-      throw new RangeError(`Site ${id} needs an increasing stretch of its run`);
+      throw new RangeError(`${label} needs an increasing stretch of its run`);
     const length: number = cutLength(edge.points);
     const start: number = length * (reverse ? 1 - to : from);
     const end: number = length * (reverse ? 1 - from : to);

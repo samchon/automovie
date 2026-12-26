@@ -15,22 +15,16 @@ import type { IHumanContactSampleResult } from "./IHumanContactSampleResult";
 
 /**
  * Prepare a stateful contact-bake evaluator over one immutable bake
- * context, sharing one `IRegionIndex` and one set of corrective offsets, and
- * lazily instantiating each joint's projector (and its pose-invariant
- * rest-query cache) on first demand.
+ * context, sharing one lazy `IRegionIndex` and one set of corrective offsets,
+ * and lazily instantiating each joint's projector (and its pose-invariant
+ * rest-query cache) on first demand. Overlap gating is deferred wholly to
+ * `@automovie/geometry`'s `prepareMeshContact` / `prepareImplicitRegions`.
  */
 export function createHumanContactBakeEvaluator(
   context: IHumanContactBakeContext,
 ): (jobIndex: number, angle: number) => IHumanContactSampleResult {
   const { rest, place }: IHumanSkinPoser = prepareHumanSkinPoser(context.rig);
-  const contactIndex: AutoMovieGeometryImplicitSkinning.IRegionIndex =
-    AutoMovieGeometryImplicitSkinning.prepareRegionIndex({
-      regions: context.regions,
-      restPositions: context.positions,
-      vertexRegions: context.vertexRegions,
-      indices: context.indices,
-      restNormals: context.normals,
-    });
+  let contactIndex: AutoMovieGeometryImplicitSkinning.IRegionIndex | undefined;
   const baseMesh: IAutoMovieMesh = {
     positions: context.positions as unknown as number[],
     normals: context.normals as unknown as number[] | null,
@@ -60,6 +54,13 @@ export function createHumanContactBakeEvaluator(
       | AutoMovieGeometryImplicitSkinning.IProjectMeshContact
       | undefined = projectors[jobIndex];
     if (projector === undefined) {
+      contactIndex ??= AutoMovieGeometryImplicitSkinning.prepareRegionIndex({
+        regions: context.regions,
+        restPositions: context.positions,
+        vertexRegions: context.vertexRegions,
+        indices: context.indices,
+        restNormals: context.normals,
+      });
       const job: IHumanContactBakeJob = context.jobs[jobIndex]!;
       projector = AutoMovieGeometryImplicitSkinning.prepareMeshContact(
         {

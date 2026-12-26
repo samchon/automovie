@@ -42,7 +42,7 @@ export function prepareHumanLashInspection(
   const rest: ArrayLike<number> = skin.bodyMesh.positions;
   const indices: ArrayLike<number> | null = skin.bodyMesh.indices;
   if (!indices) throw new Error("Lash inspection needs an indexed skin");
-  const lids: WeakMap<IHumanLashSet, Uint32Array> = new WeakMap();
+  const lids: Map<IHumanLashSet, Uint32Array> = new Map();
   return measure;
 
   /** The skin that lashes of a length can touch from their roots. */

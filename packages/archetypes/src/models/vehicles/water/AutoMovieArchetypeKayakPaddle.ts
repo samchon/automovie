@@ -44,7 +44,7 @@ export namespace AutoMovieArchetypeKayakPaddle {
    * The affordance ids. The paddle lies along `X`, its shaft's middle at the
    * origin and its left blade toward `+X`:
    *
-   * - `leftShaft`, `rightShaft`: each half of the shaft from the ferrule to its
+   * - `leftShaftGrip`, `rightShaftGrip`: each half of the shaft from the ferrule to its
    *   blade, for a hand anywhere along it.
    * - `leftGrip`, `rightGrip`: the hands' places on the shaft, toward `+X` and
    *   `-X` with `gripSpacing` between their middles, each held in a power grip
@@ -58,8 +58,8 @@ export namespace AutoMovieArchetypeKayakPaddle {
    *   side, which carries its grip, blade and tip.
    */
   export type Affordance =
-    | "leftShaft"
-    | "rightShaft"
+    | "leftShaftGrip"
+    | "rightShaftGrip"
     | "leftGrip"
     | "rightGrip"
     | "leftTip"

@@ -1,5 +1,9 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
+import { HAND_TOOL_DRAW_UNITS } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_UNITS";
 import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry/HandToolDrawDimension";
 import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/IHandToolDrawParams";
 import { HAND_SAW_COLORS } from "../../../internal/hand-tool-geometry/HAND_SAW_COLORS";
@@ -31,7 +35,7 @@ export namespace AutoMovieArchetypeHandSaw {
   /** Power `grip` across the heel and positive-Z tooth ledge as `face`. */
   export type Affordance = "face" | "grip";
 
-  /** The dimensions a saw reads, as `AutoMovieArchetypeTool.Dimension` states them. */
+  /** The dimensions a saw reads, metres and kilograms. */
   export type Dimension =
     | "bladeWidth"
     | "blade"
@@ -43,6 +47,10 @@ export namespace AutoMovieArchetypeHandSaw {
     | "gripLength"
     | "length"
     | "mass";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    HAND_TOOL_DRAW_UNITS;
 
   /**
    * The parts that have a color of their own:
@@ -59,5 +67,19 @@ export namespace AutoMovieArchetypeHandSaw {
   export type IParams = Omit<Extract<IHandToolDrawParams, { kind: "saw" }>, "kind"> & {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  };
+
+  /**
+   * Reference specimen measurements in metres and kilograms, for display and
+   * for callers without a measured hand saw.
+   */
+  export const REFERENCE: Readonly<
+    Record<"length" | "blade" | "bladeWidth" | "gripDiameter" | "mass", number>
+  > = {
+    length: 0.615,
+    blade: 0.525,
+    bladeWidth: 0.1,
+    gripDiameter: 0.035,
+    mass: 0.425,
   };
 }

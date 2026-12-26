@@ -2,16 +2,16 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { IAutoMovieGltfInspection } from "../../../model/IAutoMovieGltfInspection";
-import { MOTION_FIXTURE_BONES } from "../../test/ingest/createMotionFixture";
+import { createMotionFixture } from "../../test/ingest/createMotionFixture";
 import type { IHumanoidSlot } from "./IHumanoidSlot";
 import { admitVrmHumanoid } from "./admitVrmHumanoid";
 
 /** The fixture body, one node per bone, with a static node 17 available. */
 function body(): { slots: IHumanoidSlot[]; parents: (number | undefined)[] } {
-  const names: string[] = MOTION_FIXTURE_BONES.map(([bone]) => bone);
+  const names: string[] = createMotionFixture.BONES.map(([bone]) => bone);
   return {
     slots: names.map((bone: string, node: number): IHumanoidSlot => ({ bone, node })),
-    parents: MOTION_FIXTURE_BONES.map(([, parent]): number | undefined =>
+    parents: createMotionFixture.BONES.map(([, parent]): number | undefined =>
       parent === null ? undefined : names.indexOf(parent),
     ),
   };

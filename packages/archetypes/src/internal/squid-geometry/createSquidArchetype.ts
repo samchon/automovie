@@ -163,6 +163,49 @@ export function createSquidArchetype(
         }),
       ),
     ],
+    fits: [
+      ...arms.fits,
+      ...tentacles.fits,
+      ...(made.headRadius > made.headBack
+        ? [{ parts: ["mantle", "head"], depth: share(made.headRadius - made.headBack) }]
+        : []),
+      ...(made.headRadius + made.eyeRadius > made.eyeOut
+        ? [{
+            parts: ["head", "leftEye", "rightEye"],
+            depth: share(made.headRadius + made.eyeRadius - made.eyeOut),
+          }]
+        : []),
+      {
+        parts: ["mantle", "head", "funnel"],
+        depth: share(
+          Math.max(
+            made.funnelRadius,
+            0.5 * Math.max(...made.mantle.map(([, r]) => r)) +
+              made.funnelRadius -
+              Math.abs(made.funnelRoot[0]),
+          ),
+        ),
+      },
+      {
+        parts: ["mantle", "leftFin", "rightFin"],
+        depth: share(0.5 * Math.max(...made.mantle.map(([, r]) => r))),
+      },
+      {
+        parts: [
+          "head",
+          ...Array.from({ length: made.arms }, (_, i) => `limb${i + 1}`),
+          "leftLimb",
+          "rightLimb",
+        ],
+        depth: share(
+          Math.max(
+            Math.max(made.armRadius, made.tentacleRadius),
+            (1 - made.mouth) * made.headRadius +
+              Math.max(made.armRadius, made.tentacleRadius),
+          ),
+        ),
+      },
+    ],
     joints: [
       ...arms.joints,
       ...tentacles.joints,

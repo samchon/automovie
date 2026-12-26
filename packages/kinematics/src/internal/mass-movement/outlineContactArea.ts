@@ -50,7 +50,7 @@ export function outlineContactArea(
     ({ site }) => site?.surface.type === "patch",
   );
   if (!flat) {
-    const point: ISitePlace | undefined = [bearer, borne].find(
+    const point: ISitePlace | undefined = [borne, bearer].find(
       ({ site }) => !site || site.surface.type === "point",
     );
     if (!point || bearer.solid || borne.solid)

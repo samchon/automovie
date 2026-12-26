@@ -21,6 +21,13 @@ export function mirrorFrame(
     case "body": {
       if (frame.body !== mirror.id) return { frame, turned: false };
       const { image, by } = mirrorBodyFrame(reading, mirror, segments, frame);
+      // An exact image needs no new frame around it on each pass of a symmetry.
+      const { position, rotation } = by;
+      if (
+        position.x === 0 && position.y === 0 && position.z === 0 &&
+        rotation.x === 0 && rotation.y === 0 && rotation.z === 0 && Math.abs(rotation.w) === 1
+      )
+        return { frame: image, turned: true };
       return { frame: { type: "offset", from: image, by }, turned: true };
     }
     case "base": {
@@ -49,6 +56,34 @@ export function mirrorFrame(
           shift: mirrorVector(mirror, { x, y, z }, false),
         },
         turned: true,
+      };
+    }
+    case "carried": {
+      const carried: IMirroredFrame = inner("frame", frame.frame);
+      const from: IMirroredFrame = inner("from", frame.from);
+      const to: IMirroredFrame = inner("to", frame.to);
+      // The carrier delta acts on the left of `frame`, so the output's local
+      // axes keep `frame`'s reflection state and commute with `offset`.
+      return {
+        turned: carried.turned,
+        frame: {
+          ...frame,
+          frame: carried.frame,
+          from: from.frame,
+          to: to.frame,
+        },
+      };
+    }
+    case "aligned": {
+      const place: IMirroredFrame = inner("place", frame.place);
+      const attitude: IMirroredFrame = inner("attitude", frame.attitude);
+      return {
+        turned: attitude.turned,
+        frame: {
+          ...frame,
+          place: place.frame,
+          attitude: attitude.frame,
+        },
       };
     }
     case "between": {

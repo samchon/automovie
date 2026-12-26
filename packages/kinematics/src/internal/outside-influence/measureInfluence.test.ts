@@ -153,10 +153,74 @@ describe("Influences on bodies whose movement is known", (): void => {
     };
     // A cable whose frame aims at its load pulls at the body from which it is aimed.
     assert.deepEqual(membersOf({ type: "aimed", from: onBody("table", "top"), axis: { x: 0, y: 1, z: 0 }, toward: onBody("box") }), [["link 0", 1], ["moves", 0]]);
+    // An aligned frame hangs on its place; the attitude frame only orients it.
+    assert.deepEqual(membersOf({ type: "aligned", place: onBody("table", "top"), attitude: onBody("box") }), [["link 0", 1], ["moves", 0]]);
+    // A carried frame hangs on its destination carrier (`to`); `frame` and `from` only place it.
+    assert.deepEqual(
+      membersOf({
+        type: "carried",
+        frame: { type: "held", frame: onBody("box", "side"), at: atMoment("0") },
+        from: { type: "held", frame: onBody("table", "top"), at: atMoment("0") },
+        to: onBody("table", "top"),
+      }),
+      [["moves", 0], ["moves", 0], ["link 0", 1]],
+    );
     // A push where a line meets a surface goes to that surface, or to the start where it meets none.
     assert.deepEqual(membersOf({ type: "projected", from: onBody("box"), onto: ["table"] }), [["link 1", 1], ["link 0", 1]]);
     // A common mass bears it by the masses.
     assert.deepEqual(membersOf({ type: "mass", bodies: ["table", "box"] }), [["link 0", 20], ["link 1", 2]]);
+  });
+
+  test("carried and aligned frames stay live on physics-moved bodies and bear only on their carrier", (): void => {
+    const carried = {
+      type: "carried",
+      frame: onBody("box", "side"),
+      from: { type: "held", frame: onBody("table", "top"), at: atMoment("0") },
+      to: onBody("table", "top"),
+    } as const;
+    const aligned = {
+      type: "aligned",
+      place: onBody("table", "top"),
+      attitude: onBody("box"),
+    } as const;
+    const [carriedLaw, alignedLaw] = readLaws({
+      ...stage([
+        act("pushCarried", { type: "force", at: carried, in: TRIAL_WORLD, force: { x: 1, y: 0, z: 0 } }),
+        act("pushAligned", { type: "force", at: aligned, in: TRIAL_WORLD, force: { x: 0, y: 1, z: 0 } }),
+      ]),
+      bodies: [0, 1],
+      owns: () => true,
+      finds: ({ body }) => body === 0 || body === 1,
+      interval: LIFE,
+      tell: ({ reason }) => assert.fail(reason),
+    });
+    assert.ok(carriedLaw?.type === "force" && carriedLaw.at.type === "made" && carriedLaw.at.rule?.type === "carried");
+    assert.deepEqual(
+      carriedLaw.at.members.map(({ frame, weight }) => [frame.type === "link" ? `link ${frame.body}` : frame.type, weight]),
+      [["link 1", 0], ["moves", 0], ["link 0", 1]],
+    );
+    assert.ok(alignedLaw?.type === "force" && alignedLaw.at.type === "made" && alignedLaw.at.rule?.type === "aligned");
+    assert.deepEqual(
+      alignedLaw.at.members.map(({ frame, weight }) => [frame.type === "link" ? `link ${frame.body}` : frame.type, weight]),
+      [["link 0", 1], ["link 1", 0]],
+    );
+    // When `to` is held, no body carries the frame even if `frame` is live.
+    const heldCarrier = act("heldCarry", {
+      type: "force",
+      at: {
+        type: "carried",
+        frame: onBody("box", "side"),
+        from: { type: "held", frame: onBody("table", "top"), at: atMoment("0") },
+        to: { type: "held", frame: onBody("table", "top"), at: atMoment("0") },
+      },
+      in: TRIAL_WORLD,
+      force: { x: 1, y: 0, z: 0 },
+    });
+    const { laws: heldLaws, findings } = laws([heldCarrier]);
+    assert.deepEqual(heldLaws, []);
+    assert.deepEqual(findings.map(({ kind, segments }) => [kind, segments]), [
+      ["unsupported", ["statements", 5, "law", "at"]],
+    ]);
   });
 
   test("a push on a common mass is written anew where a body is taken up and let go", (): void => {
@@ -256,8 +320,10 @@ describe("Influences on bodies whose movement is known", (): void => {
       for (const second of [1.25, 2, 2.75])
         for (const body of [0, 1]) {
           const share: number = (body === 0 ? table : box) / (table + box);
-          // Each site stands beside the origin of its link, the top above it and the side along X.
-          const wanted: readonly number[] = body === 0 ? [0.1 * force.z, 0, -0.1 * force.x] : [0, -0.1 * force.z, 0.1 * force.y];
+          // Each share acts at the same weighted point, measured from its own link's origin.
+          const x: number = (box * (second + 0.1)) / (table + box) - (body === 0 ? 0 : second);
+          const y: number = (table * 0.1 + box) / (table + box) - (body === 0 ? 0 : 1);
+          const wanted: readonly number[] = [y * force.z, -x * force.z, x * force.y - y * force.x];
           sumOf(body, "force", second).forEach((value, axis) => near(value, share * [force.x, force.y, force.z][axis]!, most, `force ${axis} on ${body} at ${second} s`));
           sumOf(body, "moment", second).forEach((value, axis) => near(value, share * wanted[axis]!, most, `moment ${axis} on ${body} at ${second} s`));
         }
@@ -265,10 +331,14 @@ describe("Influences on bodies whose movement is known", (): void => {
 
   test("an impulse between two bodies is one law on both, and one body alone gets its own part", (): void => {
     const between = { type: "between", members: [{ frame: onBody("table"), weight: 1 }, { frame: onBody("box"), weight: 3 }] } as const;
-    const { timed, pieces } = stage([act("hit", { type: "impulse", at: between, in: TRIAL_WORLD, impulse: { x: 0, y: 8, z: 0 } }, "2", "3")]);
+    const { timed, pieces } = stage([{
+      type: "influence", id: "hit", when: { type: "moment", at: atMoment("2") },
+      law: { type: "impulse", at: between, in: TRIAL_WORLD, impulse: { x: 0, y: 8, z: 0 } },
+    }]);
     const pushOn = (bodies: readonly number[]): readonly (readonly [number, number])[] => {
       const answer = measureInfluence(timed, { pieces }, bodies, LIFE);
       assert.ok(answer.success);
+      for (const push of answer.value.pushes) assert.equal(push.second, 2);
       return answer.value.pushes.map(({ push: { on, impulse } }) => [on.body, impulse.y]);
     };
     for (const [bodies, wanted] of [[[0, 1], [[0, 2], [1, 6]]], [[1], [[1, 6]]]] as const) {

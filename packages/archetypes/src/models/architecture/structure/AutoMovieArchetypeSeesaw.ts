@@ -38,7 +38,7 @@ export namespace AutoMovieArchetypeSeesaw {
    *   beam and as wide and deep as the author states. Each frame sits at the
    *   seat's inboard front edge, with `+Y` up and `+Z`
    *   pointing back toward the end.
-   * - `frontLeftHandle`, `frontRightHandle`, `rearLeftHandle`, `rearRightHandle`:
+   * - `frontLeftGrip`, `frontRightGrip`, `rearLeftGrip`, `rearRightGrip`:
    *   the two grip segments of each bar, named for the rider's left and right.
    *
    * Seats and handles ride `beam`.
@@ -47,10 +47,10 @@ export namespace AutoMovieArchetypeSeesaw {
     | "beam"
     | "frontSeat"
     | "rearSeat"
-    | "frontLeftHandle"
-    | "frontRightHandle"
-    | "rearLeftHandle"
-    | "rearRightHandle";
+    | "frontLeftGrip"
+    | "frontRightGrip"
+    | "rearLeftGrip"
+    | "rearRightGrip";
 
   /**
    * The height of the `pivot`, the square post's `postWidth`, the beam's `length`,
@@ -93,4 +93,23 @@ export namespace AutoMovieArchetypeSeesaw {
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = SEESAW_UNITS;
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = {
+    pivot: 0.55,
+    length: 3,
+    mass: 68,
+    beamMass: 32,
+    beamWidth: 0.12,
+    beamDepth: 0.08,
+    postWidth: 0.2,
+    seatWidth: 0.3,
+    seatDepth: 0.3,
+    seatThickness: 0.04,
+    handleRise: 0.45,
+    handleInset: 0.15,
+    handleDiameter: 0.03,
+    gripOffset: 0.12,
+    gripLength: 0.1,
+  } as const;
 }

@@ -1,5 +1,6 @@
 import type {
   IAutoMovieResolvedMass,
+  IAutoMovieResolvedReads,
   IAutoMovieResolvedViolation,
   IAutoMovieStagedMotion,
   IAutoMovieStagingAssumed,
@@ -74,6 +75,9 @@ export namespace AutoMovieKinematicsStagingReporting {
      * not bear. Absent, no such miss is known.
      */
     readonly violations?: readonly IAutoMovieResolvedViolation[];
+
+    /** Optional precomputed statement reads for `staging`, avoiding redundant `StatementReads.find`. */
+    readonly reads?: IAutoMovieResolvedReads;
 
     /**
      * What was decided for the author while times, ways and poses were found. They are

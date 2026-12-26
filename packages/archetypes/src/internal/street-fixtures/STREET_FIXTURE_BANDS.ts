@@ -3,7 +3,8 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
+import type { StreetFixtureDimension } from "./StreetFixtureDimension";
+import type { StreetFixtureKind } from "./StreetFixtureKind";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { noted } from "../authored-measures/noted";
@@ -28,11 +29,11 @@ const MUELLER: IAutoMovieModelSource = {
  */
 export const STREET_FIXTURE_BANDS: Readonly<
   Record<
-    AutoMovieArchetypeStreetFixture.Kind,
+    StreetFixtureKind,
     Readonly<
       Partial<
         Record<
-          AutoMovieArchetypeStreetFixture.Dimension,
+          StreetFixtureDimension,
           IAutoMovieModelValue
         >
       >

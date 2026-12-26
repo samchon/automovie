@@ -77,6 +77,9 @@ export namespace AutoMovieKinematicsMomentTimes {
 
     /** Number of its last moment. */
     readonly to: number;
+
+    /** Earlier moment at which an approach to the statement begins, when distinct from `from`. */
+    readonly begins?: number;
   }
 
   /** The seconds that are wanted for one duration. */

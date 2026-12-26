@@ -392,7 +392,7 @@ describe("splitMeshMorphRegions", (): void => {
           mesh.physicalVertices!.vertices[v],
         );
         // Every triangle of the flat strip faces -z, so each vertex does.
-        assert.deepEqual(piece.normals!.slice(3 * k, 3 * k + 3), [0, 0, -1]);
+        assert.deepEqual(Array.from(piece.normals!.slice(3 * k, 3 * k + 3)), [0, 0, -1]);
       });
     assert.strictEqual(
       pieces[1]!.physicalVertices!.sources,

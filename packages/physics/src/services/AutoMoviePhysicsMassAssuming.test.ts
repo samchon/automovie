@@ -31,4 +31,49 @@ describe("The mass of a link that nobody stated", (): void => {
     const { mass, moments } = AutoMoviePhysicsMassAssuming.assume({ solids: [] });
     assert.deepEqual([mass, moments], [0, { x: 0, y: 0, z: 0 }]);
   });
+
+  test("weighs box, capsule, and closed mesh solids across length rescaling and falls back on zero-volume meshes", (): void => {
+    const still = { x: 0, y: 0, z: 0, w: 1 };
+    const at = (x: number, y: number, z: number) => ({ position: { x, y, z }, rotation: still });
+    const sL: number = 2.5;
+    const shapes = (scale: number): readonly IAutoMovieRigSolid[] => [
+      { kind: "box", id: "slab", material: "wood", halfExtents: { x: 0.1 * scale, y: 0.2 * scale, z: 0.15 * scale }, transform: at(0.3 * scale, -0.1 * scale, 0.2 * scale) },
+      { kind: "capsule", id: "rod", material: "wood", radius: 0.05 * scale, halfLength: 0.2 * scale, transform: at(-0.2 * scale, 0.1 * scale, 0) },
+      {
+        kind: "mesh",
+        id: "tet",
+        material: "wood",
+        closed: true,
+        transform: at(0, 0.2 * scale, -0.1 * scale),
+        positions: Float64Array.from([0, 0, 0, 0.2, 0, 0, 0, 0.2, 0, 0, 0, 0.2].map((v) => v * scale)),
+        indices: Uint32Array.of(0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3),
+      },
+    ];
+    for (let i: number = 0; i < 3; ++i) {
+      const base = AutoMoviePhysicsMassAssuming.assume({ solids: [shapes(1)[i]!] });
+      const scaled = AutoMoviePhysicsMassAssuming.assume({ solids: [shapes(sL)[i]!] });
+      assert.ok(base.mass > 0);
+      near(scaled.mass, base.mass * sL ** 3);
+      near(scaled.centre.x, base.centre.x * sL);
+      near(scaled.centre.y, base.centre.y * sL);
+      near(scaled.centre.z, base.centre.z * sL);
+      near(scaled.moments.x, base.moments.x * sL ** 5);
+    }
+
+    // An open sheet bounds no volume, so mass falls back to 1 kg while inertia radius scales with length.
+    const open = (scale: number): IAutoMovieRigSolid => ({
+      kind: "mesh",
+      id: "sheet",
+      material: "cloth",
+      closed: false,
+      transform: at(0, 0, 0),
+      positions: Float64Array.from([0, 0, 0, scale, 0, 0, 0, scale, 0]),
+      indices: Uint32Array.of(0, 1, 2),
+    });
+    const openBase = AutoMoviePhysicsMassAssuming.assume({ solids: [open(1)] });
+    const openScaled = AutoMoviePhysicsMassAssuming.assume({ solids: [open(sL)] });
+    assert.equal(openBase.mass, 1);
+    assert.equal(openScaled.mass, 1);
+    near(openScaled.moments.x, openBase.moments.x * sL ** 2);
+  });
 });

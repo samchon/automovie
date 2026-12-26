@@ -4,6 +4,7 @@ import type { IAutoMovieModelDeclaration, IAutoMovieRigidTransform, IAutoMovieVe
 
 import type { IPlacedModel } from "./IPlacedModel";
 import { assure } from "./assure";
+import { withStageCompiler } from "./withStageCompiler";
 import { turnedBy } from "../../statement/turnedBy";
 
 /**
@@ -12,22 +13,29 @@ import { turnedBy } from "../../statement/turnedBy";
  * @param props.at Where the origin of the model is.
  * @param props.facing Degrees by which it is turned about the vertical.
  * @param props.fixed Whether it stays there unless a statement moves it.
+ * @param props.compiler Owned compiler session to reuse. Absent, uses the active scoped session or opens a standalone one.
  */
 export function placeModel(props: {
   readonly declaration: IAutoMovieModelDeclaration;
   readonly at: IAutoMovieVector3;
   readonly facing?: number;
   readonly fixed?: boolean;
+  readonly compiler?: AutoMovieCompiler;
 }): IPlacedModel {
-  const { declaration, at, facing = 0, fixed = false } = props;
+  const { declaration, at, facing = 0, fixed = false, compiler } = props;
   const { id } = declaration;
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-  const entity = compiler.model.product(declaration, { type: "entity" });
-  compiler.close();
-  assure(entity.success, JSON.stringify(entity));
-  // A model without joints has no entity, and its root is its origin.
-  const root: IAutoMovieRigidTransform = entity.value?.root.frame ??
-    { position: { x: 0, y: 0, z: 0 }, rotation: turnedBy("y", 0) };
+  const owned: AutoMovieCompiler | undefined = compiler ?? withStageCompiler.current();
+  const session: AutoMovieCompiler = owned ?? new AutoMovieCompiler();
+  let root: IAutoMovieRigidTransform;
+  try {
+    const entity = session.model.product(declaration, { type: "entity" });
+    assure(entity.success, () => JSON.stringify(entity));
+    // A model without joints has no entity, and its root is its origin.
+    root = entity.value?.root.frame ??
+      { position: { x: 0, y: 0, z: 0 }, rotation: turnedBy("y", 0) };
+  } finally {
+    if (owned === undefined) session.close();
+  }
   return {
     declaration, height: root.position.y,
     body: {

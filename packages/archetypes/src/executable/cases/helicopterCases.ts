@@ -20,7 +20,7 @@ const ownHelicopter = (
       mainRotor: { blades: 3, pitch: 12 },
       tailRotor: { blades: 2, left: 20, right: 15, gearing: 6, shaft: 0.03 },
       // The shorter cabin has its rear seats closer to their doors' hinges.
-      seat: { ...AutoMovieArchetypeHelicopter.BUILD.seat, rearBehind: 0.2 },
+      seat: { ...AutoMovieArchetypeHelicopter.BUILD.seat, rearBehind: 0.15 },
     },
     ...changes,
   });

@@ -136,6 +136,8 @@ export function createInspectorSound(
       if (disposed) return;
       disposed = true;
       silence();
+      source?.dispose();
+      source = undefined;
       void context?.close();
     },
   };

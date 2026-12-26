@@ -20,8 +20,7 @@ import { VIOLIN_BOW_COLORS } from "./VIOLIN_BOW_COLORS";
  * A stick with a stated give bends toward the hair as far as its channel says. The
  * hair stays straight.
  *
- * @reference Birmingham City University, James Tubbs bow, catalogue 10.31,
- *   https://www.bcu.ac.uk/conservatoire/research/hic/the-collection/string-bow/10-31:
+ * @reference [Birmingham City University, James Tubbs bow, catalogue 10.31](https://www.bcu.ac.uk/conservatoire/research/hic/the-collection/string-bow/10-31):
  *   the overall and the hair's length, the head's height and the mass.
  */
 export function createViolinBow(

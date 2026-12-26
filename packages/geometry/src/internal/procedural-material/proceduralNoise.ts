@@ -2,6 +2,12 @@ import { fadeGradientNoise } from "../gradient-noise/fadeGradientNoise";
 import { lerp } from "./lerp";
 import { pcg3d } from "./pcg3d";
 
+/**
+ * Evaluate 3D improved Perlin gradient noise on the integer lattice with
+ * PCG3D-hashed gradient indices and quintic fade.
+ *
+ * @reference Perlin (2002), "Improving Noise", ACM Trans. Graph. 21(3):681-682
+ */
 export function proceduralNoise(
   seed: number,
   salt: number,

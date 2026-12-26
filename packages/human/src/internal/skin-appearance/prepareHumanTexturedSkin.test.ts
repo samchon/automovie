@@ -24,9 +24,11 @@ import type { IHumanSkinPaint } from "./IHumanSkinPaint";
 import type { IHumanTexturedSkin } from "./IHumanTexturedSkin";
 import { rasterizeHumanSkinTexels } from "../skin-charts/rasterizeHumanSkinTexels";
 import { locateHumanFaceLandmarks } from "../skin-relief/locateHumanFaceLandmarks";
+import { deriveHumanSeed } from "./deriveHumanSeed";
 import { prepareHumanSkinAppearance } from "./prepareHumanSkinAppearance";
 import { prepareHumanTexturedSkin } from "./prepareHumanTexturedSkin";
 import { measureHumanConjunctiva } from "./measureHumanConjunctiva";
+import { resolveHumanEye } from "./resolveHumanEye";
 import { sampleHumanSclera } from "./sampleHumanSclera";
 import { tintHumanSclera } from "./tintHumanSclera";
 import { weighHumanFaceGloss } from "./weighHumanFaceGloss";
@@ -559,7 +561,19 @@ test("the wall behind the lids continues the eyeball up to the edge of the margi
   // The iris image has 1024 pixels, and the equator of the globe lies 0.45 of them from the centre.
   const equator: number = 12 / 5.85;
   const scale: number = equator / (0.45 * 1024);
-  const wallTint: number[] = measureHumanConjunctiva(tintHumanSclera(1024, scale, 0, HUMAN_EYE_PATTERN), 1024, scale, equator);
+  const pattern: number = deriveHumanSeed(skin.revision);
+  const eyeCorners: readonly [number, number, number][] = (["right", "left"] as const).map(
+    (side: "left" | "right"): [number, number, number] =>
+      measureHumanConjunctiva(
+        tintHumanSclera(1024, scale, resolveHumanEye(PIGMENT, side, pattern).seed, HUMAN_EYE_PATTERN),
+        1024,
+        scale,
+        equator,
+      ),
+  );
+  const wallTint: number[] = [0, 1, 2].map(
+    (c: number): number => (eyeCorners[0]![c]! + eyeCorners[1]![c]!) / 2,
+  );
   sampleHumanSclera(1.95, 0, equator, [0.94, 0.94, 0.95], wallTint, corner);
   const first: number = indices!.length;
   for (let i: number = 0; i < 15; ++i) {

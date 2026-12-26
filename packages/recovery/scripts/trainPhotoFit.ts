@@ -25,7 +25,7 @@ import { samplePhotoControls } from "../src/internal/photo-training/samplePhotoC
 async function main(): Promise<void> {
   const [root, output, stage] = process.argv.slice(2);
   if (!root || !output || (stage !== "preview" && stage !== "release"))
-    throw new Error("Supply the MPFB2 checkout, output directory and preview or release.");
+    throw new Error("Supply the CC0 HM08 asset directory, output directory and preview or release.");
   const samples = samplePhotoControls(BODY_CONTROL_DESIGN);
   // Publication channel and sample count are independent. Only the smoke
   // branch uses a subset. Release always uses the entire design.

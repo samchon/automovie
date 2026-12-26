@@ -94,16 +94,20 @@ export function climbSeparation(
       huv += bend * tu * tv;
       hvv += bend * tv * tv;
     }
+    let base: number = Infinity;
     for (let i: number = 0; i < 3 * count; i += 3) {
       const cx: number = cuts[i]!, cy: number = cuts[i +
         1]!, cz: number = cuts[i +
         2]!;
       model[i] = -(cx * x + cy * y + cz * z) - taken;
+      base = Math.min(base, model[i]!);
       model[i + 1] = slopeU - (cx * ux + cy * uy + cz * uz);
       model[i + 2] = slopeV - (cx * vx + cy * vy + cz * vz);
     }
 
-    let bestU: number = 0, bestV: number = 0, best: number = value;
+    // Compare gains from the current support. Adding a quadratic gain to
+    // the absolute gap can erase a turn that still moves a witness point.
+    let bestU: number = 0, bestV: number = 0, best: number = 0;
     const determinant: number = huu * hvv - huv * huv;
     const topped: boolean = huu > 0 && determinant > 0;
     // The direction of the lower bend is (mu, mv), and the greater one stands that far above it.
@@ -173,7 +177,7 @@ export function climbSeparation(
     }
     if (bestU === 0 && bestV === 0) return false;
 
-    const last: boolean = best - value <= least;
+    const last: boolean = best <= least;
     const nx: number = x +
       bestU * ux +
       bestV * vx, ny: number = y +
@@ -263,7 +267,7 @@ export function climbSeparation(
       if (u * u + v * v > turn * turn + weldDistance(turn * turn)) return;
       let gap: number = Infinity;
       for (let i: number = 0; i < 3 * count; i += 3)
-        gap = Math.min(gap, model[i]! + model[i + 1]! * u + model[i + 2]! * v);
+        gap = Math.min(gap, model[i]! - base + model[i + 1]! * u + model[i + 2]! * v);
       gap -= (huu * u * u + 2 * huv * u * v + hvv * v * v) / 2;
       if (!(gap > best)) return;
       best = gap;

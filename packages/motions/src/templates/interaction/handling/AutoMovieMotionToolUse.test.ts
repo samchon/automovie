@@ -6,10 +6,14 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { onPart } from "../../../internal/statement/onPart";
+import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionToolUse } from "./AutoMovieMotionToolUse";
+import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+
+useStageCompiler();
 
 const RAISED: IAutoMovieVector3 = { x: 0, y: 0.95, z: 0.55 };
 const DOWN: IAutoMovieVector3 = { x: 0, y: 0.7, z: 0.6 };
@@ -33,5 +37,30 @@ describe("Repeated work with a held tool", (): void => {
       assertNear(distanceOf(played.frame("arm", "tip", 1 + 0.5 * stroke).position, DOWN), 0, `stroke ${stroke} is down`);
     }
     assertNear(distanceOf(played.frame("arm", "tip", done + 0.6).position, BACK), 0, "it goes back");
+  });
+
+  test("useTool covers returns: null, non-empty touches, and stated bearings", (): void => {
+    const table = placeBox({ id: "table", half: { x: 0.4, y: 0.3, z: 0.2 }, mass: null, at: { x: 0, y: 0.3, z: 0.6 } });
+    const played = playActs({
+      seconds: 2.5, bodies: [placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0, z: 0 } }), table],
+      statements: [AutoMovieMotionToolUse.useTool({
+        id: "taps", from: STAGE_START,
+        bearings: [{ type: "stays", end: onPart("arm"), on: worldAt({ x: 0, y: 0, z: 0 }) }], balanced: [],
+        ready: { end: tip, target: worldAt(RAISED), arrives: 0.6, stance: UNSTATED },
+        stroke: {
+          places: [{ end: tip, target: worldAt(RAISED), share: 1, sets: null }],
+          touches: [{
+            a: onPart("table", "top"), b: tip, from: 0.4, to: 0.6, sets: 1,
+            begin: { over: 0, clear: 0.02 }, end: { over: 0, clear: 0.02 },
+            hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+          }],
+          period: { least: 0.6, most: 0.6 }, count: 2,
+        },
+        returns: null,
+      })],
+    });
+    assertNear(played.second("taps/done"), 1.8, "done");
+    assertNear(played.second("taps/end"), 1.8, "returns: null ends at done");
+    for (const second of [0.9, 1.5]) assertNear(distanceOf(played.frame("arm", "tip", second).position, { x: 0, y: 0.6, z: 0.6 }), 0, `touch met at ${second}`);
   });
 });

@@ -99,14 +99,28 @@ export namespace AutoMovieArchetypeSpectacles {
   /**
    * One layout for display and for callers without a measured pair of
    * spectacles. Its sizes are estimates that an author can state over. Pass it,
-   * or your own, to {@link create}.
+   * or your own, to {@link create}. Also carries a non-enumerable `reading`
+   * variant entry with its required `lensHeight` for variant-keyed lookup.
    */
-  export const REFERENCE: Readonly<Pick<IParams, Authored | "style">> = {
-    style: "eyeglasses",
-    width: 0.14,
-    thickness: 0.003,
-    mass: 0.03,
-  };
+  export const REFERENCE: Readonly<Pick<IParams, Authored | "style">> =
+    Object.defineProperty(
+      {
+        style: "eyeglasses" as const,
+        width: 0.14,
+        thickness: 0.003,
+        mass: 0.03,
+      },
+      "reading",
+      {
+        value: {
+          style: "reading",
+          width: 0.14,
+          thickness: 0.003,
+          mass: 0.03,
+          lensHeight: 0.02,
+        },
+      },
+    );
 
   /**
    * One lens height for the reading style and for callers without a measured

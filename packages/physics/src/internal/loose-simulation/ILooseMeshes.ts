@@ -16,6 +16,9 @@ export interface ILooseMeshes {
   /** Number of the material around each point of the request, among those of its matter. */
   readonly kinds: Uint32Array;
 
+  /** Least point of the connected component containing each sheet or volume point. */
+  readonly components: Uint32Array;
+
   /** Two points of each side of a triangle on a surface, then of each piece of a cord. */
   readonly edges: Uint32Array;
 

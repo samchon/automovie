@@ -7,7 +7,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeAppliance } from "../../models/architecture/interior/AutoMovieArchetypeAppliance";
+import type { ApplianceDimension } from "./ApplianceDimension";
 import type { AutoMovieArchetypeRange } from "../../models/architecture/interior/AutoMovieArchetypeRange";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -17,7 +17,7 @@ import { RANGE_BUILD } from "./RANGE_BUILD";
 import { RANGE_COLORS } from "./RANGE_COLORS";
 import { drawAppliance } from "./drawAppliance";
 
-type Dimension = AutoMovieArchetypeAppliance.Dimension;
+type Dimension = ApplianceDimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
 /** The two ends of the oven's handle, on the model's `-X` and `+X` side. */
@@ -267,6 +267,16 @@ export function createRangeArchetype(
         ],
       ),
     ],
+    // Each handle mount ends in the oven handle's axis.
+    fits: [
+      {
+        parts: [
+          "oven-handle",
+          ...ENDS.map(({ end }) => `oven-handle-mount-${end}`),
+        ],
+        depth: Math.max(handle.radius, handle.mount),
+      },
+    ],
     joints: [
       {
         id: "ovenDoor",
@@ -327,7 +337,7 @@ export function createRangeArchetype(
         at: { part: "rack", align: { y: "max" } },
       },
       {
-        id: "ovenHandle",
+        id: "ovenGrip",
         symmetry: "round",
         at: {
           part: "oven-handle",

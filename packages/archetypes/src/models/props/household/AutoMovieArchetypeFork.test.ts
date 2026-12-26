@@ -5,10 +5,8 @@ import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/i
 import { TOOL_INPUTS } from "../../../executable/cases/internal/TOOL_INPUTS";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
-import {
-  prepareStationery,
-  stationerySite,
-} from "../../../internal/test/archetypes/prepareStationery";
+import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
+import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
 import { AutoMovieArchetypeFork } from "./AutoMovieArchetypeFork";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 

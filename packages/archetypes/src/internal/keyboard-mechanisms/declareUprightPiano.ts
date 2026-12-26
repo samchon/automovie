@@ -9,7 +9,6 @@ import type {
   IAutoMovieModelRepeat,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import type { AutoMovieArchetypeUprightPiano } from "../../models/music/AutoMovieArchetypeUprightPiano";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
@@ -17,11 +16,12 @@ import { sum } from "../authored-measures/sum";
 import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
+import type { InstrumentDimension } from "../instrument-construction/InstrumentDimension";
 import { UPRIGHT_PIANO_BUILD } from "./UPRIGHT_PIANO_BUILD";
 import { UPRIGHT_PIANO_COLORS } from "./UPRIGHT_PIANO_COLORS";
 import { listPianoKeys } from "./listPianoKeys";
 
-type Dimension = AutoMovieArchetypeInstrument.Dimension;
+type Dimension = InstrumentDimension;
 type Affordance = AutoMovieArchetypeUprightPiano.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 type Keys = ReturnType<typeof listPianoKeys>[number];
@@ -296,32 +296,20 @@ export function declareUprightPiano(
       ),
     ],
     joints: touching([
-      ...pedals.flatMap(
-        ({ neck, plate, button, hinge, x }): Node<
+      ...pedals.map(
+        ({ neck, plate, hinge, x }): Node<
           IAutoMovieModelJoint<Affordance>
-        >[] => [
-          {
-            id: hinge,
-            kind: "hinge",
-            at: {
-              ...front,
-              offset: { x, y: pedal.restHeight },
-              facing: ALONG_KEYS,
-            },
-            travel: pedal.travel,
-            carries: [neck, plate],
+        > => ({
+          id: hinge,
+          kind: "hinge",
+          at: {
+            ...front,
+            offset: { x, y: pedal.restHeight },
+            facing: ALONG_KEYS,
           },
-          {
-            id: button,
-            kind: "slider",
-            axis: PRESSED,
-            label: "pedal",
-            at: { part: plate, align: { y: "max" } },
-            width: pedal.width,
-            depth: pedal.depth,
-            carries: [],
-          },
-        ],
+          travel: pedal.travel,
+          carries: [neck, plate],
+        }),
       ),
       {
         id: "lid",
@@ -370,6 +358,12 @@ export function declareUprightPiano(
         width: keyboard,
         depth: keyLength,
       },
+      ...pedals.map(({ plate, button }) => ({
+        id: button,
+        at: { part: plate, align: { y: "max" as const } },
+        width: pedal.width,
+        depth: pedal.depth,
+      })),
     ]),
     physics: {
       mass: { dimension: "mass" },

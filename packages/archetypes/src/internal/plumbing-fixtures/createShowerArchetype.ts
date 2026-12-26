@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSanitary } from "../../models/architecture/interior/AutoMovieArchetypeSanitary";
+import type { SanitaryDimension } from "./SanitaryDimension";
 import type { AutoMovieArchetypeShower } from "../../models/architecture/interior/AutoMovieArchetypeShower";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -264,13 +264,12 @@ export function createShowerArchetype(
   };
 }
 
-type Dimension = AutoMovieArchetypeSanitary.Dimension;
+type Dimension = SanitaryDimension;
 
 /**
  * The valve handle's turn from closed to full hot, degrees.
  *
- * @reference Newport Brass, installation instructions NWP-1-684,
- *   https://www.newportbrass.com/documents/dynamicdocuments/NWP-1-684.pdf: the
- *   cartridge stem's turn of about 150 degrees.
+ * @reference [Newport Brass, installation instructions NWP-1-684](https://www.newportbrass.com/documents/dynamicdocuments/NWP-1-684.pdf):
+ *   the cartridge stem's turn of about 150 degrees.
  */
 const TURN: number = 150;

@@ -22,8 +22,10 @@ const { wheels, front, pole, shafts, stay, bodies, dash, back, hood, hook } = CA
  *   `CART_PART_REFERENCE`, and a row states only what its kind has otherwise. A
  *   carriage's places are those of `CART_CARRIAGE`.
  *
- * @reference [Wanzl shopping trolleys](https://www.wanzl.com/Downloads/Prospekte/Retail/1193_Shopping-trolleys_EN.pdf)
- * @reference [TENTE 8377UOO125P62](https://docs.rs-online.com/7e03/A700000012773310.pdf)
+ * @reference [Wanzl shopping trolleys](https://www.wanzl.com/Downloads/Prospekte/Retail/1193_Shopping-trolleys_EN.pdf):
+ *   EL 150 overall dimensions and 155-litre basket on p. 29.
+ * @reference [TENTE 8377UOO125P62](https://docs.rs-online.com/7e03/A700000012773310.pdf):
+ *   castor wheel width, trail and overall height.
  */
 export const CART_REFERENCE: Readonly<
   Record<

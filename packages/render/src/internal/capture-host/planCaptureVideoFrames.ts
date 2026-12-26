@@ -34,8 +34,6 @@ import { FILTER_TEXT_LIMIT } from "./FILTER_TEXT_LIMIT";
  * and rounds. An empty list or a frame or stream index outside the nonnegative
  * safe integers throws.
  *
- * @reference FFmpeg documentation: `-enc_time_base`, and the `framecrc` muxer.
- *
  * ```ts
  * planVideoFrames({
  *   file: "delivery.mp4",

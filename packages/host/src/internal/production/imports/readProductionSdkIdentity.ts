@@ -1,5 +1,5 @@
 import { AutoMovieGeometryText } from "@automovie/geometry";
-import { execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import * as path from "node:path";
 
@@ -23,6 +23,12 @@ export async function readProductionSdkIdentity(
   root: string,
   scope: "production" | "process" = "production",
   hash: InstalledFileHash = createInstalledFileHash(),
+  readTree?: (
+    checkout: string,
+    revision: string,
+    selected: readonly string[],
+    load: () => Promise<string>,
+  ) => Promise<string>,
 ): Promise<string> {
   const packages: IResolvedSdkPackage[] = await readProductionSdkPackages(
     root,
@@ -58,7 +64,7 @@ export async function readProductionSdkIdentity(
       ),
       await Promise.all(
         [...checkouts].map(([checkout, folders]) =>
-          readCheckout(checkout, folders, hash),
+          readCheckout(checkout, folders, hash, readTree),
         ),
       ),
       await Promise.all(
@@ -125,13 +131,19 @@ async function readCheckout(
   checkout: string,
   folders: string[],
   hash: InstalledFileHash,
+  readTree?: (
+    checkout: string,
+    revision: string,
+    selected: readonly string[],
+    load: () => Promise<string>,
+  ) => Promise<string>,
 ): Promise<readonly [string, readonly (readonly [string, string | null])[]]> {
   const selected: string[] = [...folders].sort(
     AutoMovieGeometryText.compareCodeUnits,
   );
   let revision: string;
   try {
-    revision = git(checkout, ["rev-parse", "--verify", "HEAD"]).trim();
+    revision = (await git(checkout, ["rev-parse", "--verify", "HEAD"])).trim();
   } catch {
     return [
       "unrecorded",
@@ -144,24 +156,21 @@ async function readCheckout(
       ).flat(),
     ];
   }
-  const trees: string = git(checkout, [
-    "ls-tree",
-    "-r",
-    "-z",
-    revision,
-    "--",
-    ...selected,
-  ])
-    .split("\0")
-    .filter(
-      (record: string): boolean =>
-        record !== "" &&
-        isPackageRuntimeFile(record.slice(record.indexOf("\t") + 1)),
-    )
-    .join("\0");
-  const changed: string[] = [
-    ...new Set([
-      ...git(checkout, [
+  const loadTree = async (): Promise<string> =>
+    (await git(checkout, ["ls-tree", "-r", "-z", revision, "--", ...selected]))
+      .split("\0")
+      .filter(
+        (record: string): boolean =>
+          record !== "" &&
+          isPackageRuntimeFile(record.slice(record.indexOf("\t") + 1)),
+      )
+      .join("\0");
+  const [trees, rawDiff, rawOthers]: readonly [string, string, string] =
+    await Promise.all([
+      readTree === undefined
+        ? loadTree()
+        : readTree(checkout, revision, selected, loadTree),
+      git(checkout, [
         "diff",
         "--name-only",
         "--no-renames",
@@ -169,16 +178,18 @@ async function readCheckout(
         revision,
         "--",
         ...selected,
-      ]).split("\0"),
-      ...git(checkout, [
+      ]),
+      git(checkout, [
         "ls-files",
         "-z",
         "--others",
         "--exclude-standard",
         "--",
         ...selected,
-      ]).split("\0"),
-    ]),
+      ]),
+    ]);
+  const changed: string[] = [
+    ...new Set([...rawDiff.split("\0"), ...rawOthers.split("\0")]),
   ]
     .filter(
       (file: string): boolean => file !== "" && isPackageRuntimeFile(file),
@@ -195,13 +206,22 @@ async function readCheckout(
   ];
 }
 
-/** Read Git's root-relative data without shell path interpolation. */
-function git(checkout: string, args: readonly string[]): string {
-  return execFileSync("git", ["--literal-pathspecs", "-C", checkout, ...args], {
-    encoding: "utf8",
-    // The identity needs the whole listing, whatever the checkout's size.
-    maxBuffer: Number.POSITIVE_INFINITY,
-    stdio: ["ignore", "pipe", "ignore"],
-    windowsHide: true,
+/** Read Git's root-relative data asynchronously without shell path interpolation. */
+function git(checkout: string, args: readonly string[]): Promise<string> {
+  return new Promise<string>((resolve, reject): void => {
+    execFile(
+      "git",
+      ["--literal-pathspecs", "-C", checkout, ...args],
+      {
+        encoding: "utf8",
+        // The identity needs the whole listing, whatever the checkout's size.
+        maxBuffer: Number.POSITIVE_INFINITY,
+        windowsHide: true,
+      },
+      (error, stdout): void => {
+        if (error !== null) reject(error);
+        else resolve(stdout);
+      },
+    );
   });
 }

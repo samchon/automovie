@@ -84,7 +84,8 @@ function presses(): IStagedCase {
  * The guideline asks for 100 to 120 a minute, for at least 50 mm and not more than 60 mm on an adult, and for thirty before two breaths. The rate is the middle of its range and the depth its least.
  * On an infant or a child it asks for a third of the depth of the chest, about 40 mm and 50 mm.
  *
- * @reference 2025 American Heart Association Guidelines for Cardiopulmonary Resuscitation and Emergency Cardiovascular Care, Part 7, Adult Basic Life Support, and Part 6, Pediatric Basic Life Support.
+ * @reference [2025 AHA Guidelines, Part 7: Adult Basic Life Support](https://doi.org/10.1161/CIR.0000000000001369): adult chest compression rate, depth and ratio.
+ * @reference [2025 AHA Guidelines, Part 6: Pediatric Basic Life Support](https://doi.org/10.1161/CIR.0000000000001370): infant and child chest compression depth.
  */
 const COMPRESSIONS = { count: 30, seconds: (30 / 110) * 60, depth: 0.05 } as const;
 

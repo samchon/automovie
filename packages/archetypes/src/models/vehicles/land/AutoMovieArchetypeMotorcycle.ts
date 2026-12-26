@@ -219,10 +219,8 @@ export namespace AutoMovieArchetypeMotorcycle {
   }
 
   /**
-   * A scooter with pegs. Its body then reaches forward to the front tyre and up beside
-   * the fork, whose legs enter it at the 35 degrees of `steeringLock` that hold when the
-   * author states none. By an estimate from its sizes, the PCX125 turns about 10 degrees
-   * freely, so state such a lock where the scooter steers.
+   * A scooter with pegs. Its body reaches forward to the front tyre beside the fork,
+   * and it keeps the 35-degree `steeringLock` when the author states none.
    */
   export interface IPegScooterParams extends IScooter {
     feet: "pegs";
@@ -403,5 +401,27 @@ export namespace AutoMovieArchetypeMotorcycle {
   export const CHOICES = {
     kind: KINDS,
     feet: kindsOf<Feet>({ pegs: true, board: true }),
+  } as const;
+
+  /** Reference frame and contact measurements for each kind, in metres. */
+  export const REFERENCE = {
+    motorcycle: {
+      seatWidth: 0.3,
+      seatDepth: 0.35,
+      gripDiameter: 0.022225,
+      forkRise: 0.2,
+      forkBack: 0.3,
+      pegRadius: 0.012,
+      footrestHeight: 0.34,
+    },
+    scooter: {
+      seatWidth: 0.3,
+      seatDepth: 0.35,
+      gripDiameter: 0.022225,
+      forkRise: 0.2,
+      forkBack: 0.3,
+      model: "pcx125",
+      footrestHeight: 0.275,
+    },
   } as const;
 }

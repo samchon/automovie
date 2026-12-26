@@ -6,8 +6,8 @@ import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeome
  * Prepare the distance from a plane with its relief to a point, along the normal of the plane.
  *
  * @returns The reader of the point at an offset of an array of places.
- * @reference Jolt Physics v5.2.0 (MIT), `Jolt/Physics/Collision/Shape/HeightFieldShape.h`: a
- *   surface as heights on a square grid.
+ * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): a surface as
+ *   heights on a square grid
  */
 export function prepareFloorSurface(
   { normal: out, offset, relief }: IAutoMovieSkinFloor.IPlane,

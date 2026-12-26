@@ -24,7 +24,7 @@ describe("AutoMovieArchetypeJumpRopeHandle", (): void => {
       assertNear(affordance("grip").length!, length, "held along its length");
       assertNear(affordance("grip").aperture!, grip, "held round its barrel");
       assertNear(site("grip").z, 0, "held about its middle");
-      assertNear(site("cordSocket").z, length / 2, "cord at the front tip");
+      assertNear(site("cordMount").z, length / 2, "cord at the front tip");
       assertNear(model.properties!.mass, params.mass, "mass");
     }
   });

@@ -1,6 +1,11 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieFilmView,
+  IAutoMovieQuaternion,
   IAutoMovieShotPair,
   IAutoMovieVector2,
   IAutoMovieVector3,
@@ -34,13 +39,44 @@ export function preparePair(
     });
   }
   const rays: IPairGate["rays"] = [ray(points[0]), ray(points[1])];
-  const angle: number = Math.atan2(
-    AutoMovieGeometryVector3.length(
-      AutoMovieGeometryVector3.cross(rays[0], rays[1]),
-    ),
+  const normal: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(
+    rays[0],
+    rays[1],
+  );
+  const angle: number = AutoMovieGeometryMath.atan2(
+    AutoMovieGeometryVector3.length(normal),
     AutoMovieGeometryVector3.dot(rays[0], rays[1]),
   );
-  return angle > 0 && theta > 0 && theta < 2 * (Math.PI - angle)
-    ? { rays, angle, theta, phi, up }
-    : null;
+  if (!(angle > 0 && theta > 0 && theta < 2 * (Math.PI - angle))) return null;
+  const sideSign: 1 | -1 = normal.y > 0 ? -1 : 1;
+  const cosPhi: number = AutoMovieGeometryMath.cos(phi);
+  const sinPhi: number = AutoMovieGeometryMath.sin(phi);
+  const inner: number = Math.PI - angle - theta / 2;
+  const cosInner: number = AutoMovieGeometryMath.cos(inner);
+  const sinInner: number = AutoMovieGeometryMath.sin(inner);
+  const radiusRatio: number =
+    AutoMovieGeometryMath.sin(theta / 2) / AutoMovieGeometryMath.sin(angle);
+  const n: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(normal);
+  const inverseRayFrame: IAutoMovieQuaternion =
+    AutoMovieGeometryQuaternion.inverse(
+      AutoMovieGeometryMath.quaternionFromBasis(
+        rays[0],
+        AutoMovieGeometryVector3.cross(n, rays[0]),
+        n,
+      ),
+    );
+  return {
+    rays,
+    angle,
+    theta,
+    phi,
+    up,
+    sideSign,
+    cosPhi,
+    sinPhi,
+    cosInner,
+    sinInner,
+    radiusRatio,
+    inverseRayFrame,
+  };
 }

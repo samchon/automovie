@@ -80,7 +80,10 @@ export namespace AutoMovieArchetypeTarget {
   /** What a dimension is where the author states none, by kind. */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  > = TARGET_REFERENCE;
+  > = {
+    dartboard: TARGET_REFERENCE.dartboard,
+    archery: { ...TARGET_REFERENCE.archery, mass: 20 },
+  };
 
   /** What a target is by its traits. */
   export interface IForm {

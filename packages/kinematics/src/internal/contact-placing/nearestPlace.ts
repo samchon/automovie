@@ -16,6 +16,8 @@ import { meetShapes } from "./meetShapes";
  * @param aside Unit direction to a circle for a wanted place at its centre, where every
  *   direction is equally near.
  * @param taken Convex areas in which no place lies, each by the lines around it.
+ *
+ * @reference [M. de Berg, O. Cheong, M. van Kreveld and M. Overmars, Computational Geometry: Algorithms and Applications (Springer, 2008), Ch. 2 & 4](https://doi.org/10.1007/978-3-540-77974-2): nearest feasible point in a planar line-and-circle arrangement lies at the query point, an orthogonal foot onto a boundary curve, or a pairwise boundary intersection.
  */
 export function nearestPlace(
   wanted: IPlanePoint, shapes: readonly IPlaceShape[], aside: IPlanePoint, taken: readonly (readonly IPlaceShape[])[] = [],

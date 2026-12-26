@@ -79,8 +79,14 @@ const FIRST_STEP: number = 1 / 16384;
 /** How much longer each next step is. */
 const GROWTH: number = 1.25;
 
-/** Halvings between the last refused measure and the first admitted one. */
+/** Iteration cap for halvings between the last refused measure and the first admitted one. */
 const HALVINGS: number = 30;
+
+/** Millimetre tolerance at which single-measure bisection stops. */
+const MOVE_TOLERANCE: number = 1e-4;
+
+/** Millimetre tolerance at which multi-measure blend bisection stops. */
+const BLEND_TOLERANCE: number = 1e-7;
 
 /** Steps from the asked measures of a law to the predicted ones. */
 const SHARES: number = 32;
@@ -89,6 +95,7 @@ const SHARES: number = 32;
 interface IField {
   readonly path: readonly string[];
   readonly optional: boolean;
+  readonly span: number | undefined;
   readonly admits: (value: number) => boolean;
 }
 
@@ -105,39 +112,54 @@ function fieldsOf(measures: object, path: readonly string[]): IField[] {
   if (rule?.type !== "range" && rule?.type !== "measure") return [];
   const value: number | undefined = read(measures, path);
   const { admits }: ReturnType<typeof humanParameterDomain> = humanParameterDomain(rule);
+  const span: number | undefined =
+    rule.type === "range" && rule.max - rule.min < Number.MAX_SAFE_INTEGER
+      ? rule.max - rule.min
+      : undefined;
   return value !== undefined && admits(value)
-    ? [{ path, optional: rule.optional === true, admits }]
+    ? [{ path, optional: rule.optional === true, span, admits }]
     : [];
 }
 
-/** Move the one measure that ends a contradiction by the smallest distance, at most by the greatest measure of the law. */
+/** Move the one measure that ends a contradiction by the smallest share of its own scale, at most by the greatest measure of the law. */
 function move<Measures extends object>(
   measures: Measures, fields: readonly IField[], accepts: (
     measures: Measures,
   ) => boolean,
 ): Measures | null {
-  const span: number = Math.max(...fields.map(({ path }): number => Math.abs(read(measures, path) ?? 0)));
+  const lawSpan: number = Math.max(
+    1,
+    ...fields.map(({ path }): number => Math.abs(read(measures, path) ?? 0)),
+  );
   for (const optional of [true, false]) {
     let best: Measures | null = null;
-    let nearest: number = 1;
+    let nearest: number = Infinity;
     for (const field of fields) {
       if (field.optional !== optional) continue;
       const asked: number | undefined = read(measures, field.path);
       if (asked === undefined) continue;
+      const fieldSpan: number = field.span ?? (Math.abs(asked) > 0 ? Math.abs(asked) : lawSpan);
+      const limit: number = Math.max(1, lawSpan / fieldSpan);
       for (const sign of [-1, 1]) {
         let refused: number = asked;
-        for (let share: number = FIRST_STEP; share < nearest; share *= GROWTH) {
-          const value: number = asked + sign * share * span;
+        for (let share: number = FIRST_STEP; share < nearest && share <= limit; share *= GROWTH) {
+          const value: number = asked + sign * share * fieldSpan;
           if (!field.admits(value)) break;
           if (!accepts(write(measures, field.path, value))) {
             refused = value;
             continue;
           }
-          const drawn: number = approach(refused, value, (trial) =>
-            accepts(write(measures, field.path, trial)),
+          const drawn: number = approach(
+            refused,
+            value,
+            (trial) => accepts(write(measures, field.path, trial)),
+            Math.min(MOVE_TOLERANCE, fieldSpan * 1e-6),
           );
-          nearest = Math.abs(drawn - asked) / span;
-          best = write(measures, field.path, drawn);
+          const distance: number = Math.abs(drawn - asked) / fieldSpan;
+          if (distance < nearest) {
+            nearest = distance;
+            best = write(measures, field.path, drawn);
+          }
           break;
         }
       }
@@ -161,23 +183,36 @@ function blend<Measures extends object>(
     },
     measures,
   );
+  let maxDelta: number = 1;
+  for (const { path } of fields) {
+    const expected: number | undefined = read(predicted, path);
+    if (expected !== undefined)
+      maxDelta = Math.max(maxDelta, Math.abs(expected - read(measures, path)!));
+  }
+  const shareTolerance: number = BLEND_TOLERANCE / maxDelta;
   for (let step: number = 0; step <= SHARES; step++)
     if (law.judge(at(step / SHARES)) === null)
-      return at(step === 0 ? 0 : approach((step - 1) / SHARES, step / SHARES,
-        (share) => law.judge(at(share)) === null));
+      return at(step === 0 ? 0 : approach(
+        (step - 1) / SHARES,
+        step / SHARES,
+        (share) => law.judge(at(share)) === null,
+        shareTolerance,
+      ));
   return measures;
 }
 
-/** The admitted value next to the refused one. */
+/** The admitted value next to the refused one, stopped once within tolerance. */
 function approach(
   refused: number,
   admitted: number,
   accepts: (value: number) => boolean,
+  tolerance: number,
 ): number {
   let low: number = refused;
   let high: number = admitted;
-  for (let i: number = 0; i < HALVINGS; i++) {
+  for (let i: number = 0; i < HALVINGS && Math.abs(high - low) > tolerance; i++) {
     const middle: number = (low + high) / 2;
+    if (middle === low || middle === high) break;
     if (accepts(middle)) high = middle;
     else low = middle;
   }

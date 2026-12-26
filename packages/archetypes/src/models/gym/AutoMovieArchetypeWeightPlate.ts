@@ -14,7 +14,7 @@ export namespace AutoMovieArchetypeWeightPlate {
    * Declares one plate of any size, bumper or iron, with or without openings.
    *
    * It stands on its rim over the origin, its axis along `Z`. To load a bar, set
-   * `bore` on the bar's `sleeveLeft` or `sleeveRight`; the next plate goes on
+   * `bore` on the bar's `leftSleeveMount` or `rightSleeveMount`; the next plate goes on
    * this one's `next`. The plate is the same from either face, so one
    * declaration loads both ends of a bar.
    *
@@ -39,16 +39,16 @@ export namespace AutoMovieArchetypeWeightPlate {
    *   `+Z`. A sleeve's site plugs in here.
    * - `next`: the hole where the front face lies, turned the same way, for the
    *   `bore` of the plate that follows.
-   * - `front`, `back`: the flat faces, held against the chest, hips or back.
-   * - `rimLeft`, `rimRight`: the rim at `+X` and `-X`, a hand on each side.
-   * - `rimTop`: the top of the rim, pinched between fingers and thumb.
-   * - `openingLeft`, `openingRight`: with `openings`, the piece of rim outside
+   * - `frontFace`, `backFace`: the flat faces, held against the chest, hips or back.
+   * - `leftRimEdge`, `rightRimEdge`: the rim at `+X` and `-X`, a hand on each side.
+   * - `topRimEdge`: the top of the rim, pinched between fingers and thumb.
+   * - `leftMouth`, `rightMouth`: with `openings`, the piece of rim outside
    *   each one, which the fingers hook through it.
    */
   export type Affordance =
-    | "bore" | "next" | "front" | "back"
-    | "rimLeft" | "rimRight" | "rimTop"
-    | "openingLeft" | "openingRight";
+    | "bore" | "next" | "frontFace" | "backFace"
+    | "leftRimEdge" | "rightRimEdge" | "topRimEdge"
+    | "leftMouth" | "rightMouth";
 
   /**
    * The plate's dimensions, metres unless stated:
@@ -116,4 +116,14 @@ export namespace AutoMovieArchetypeWeightPlate {
     /** Angle of its middle above level, degrees. */
     rise: number;
   }
+
+  /** Reference competition plate measurements in metres and kilograms. */
+  export const REFERENCE = {
+    diameter: 0.45,
+    thickness: 0.058,
+    bore: 0.0505,
+    mass: 25,
+    material: "rubber",
+    color: "#b3262e",
+  } as const;
 }

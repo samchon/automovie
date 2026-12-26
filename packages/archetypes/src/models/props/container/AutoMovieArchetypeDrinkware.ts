@@ -352,10 +352,22 @@ export namespace AutoMovieArchetypeDrinkware {
     >;
   }> = DRINKWARE_MODELS;
 
-  /** What each kind measures where its author says nothing. */
+  /**
+   * Reference measurements for each kind, including specimen empty masses where
+   * a kind leaves `mass` to the author. Passing `create` without `mass` still
+   * requires it for those kinds.
+   */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  > = DRINKWARE_REFERENCE;
+  > = {
+    mug: { ...DRINKWARE_REFERENCE.mug, mass: 0.31 },
+    cup: DRINKWARE_REFERENCE.cup,
+    glass: { ...DRINKWARE_REFERENCE.glass, mass: 0.23 },
+    wineGlass: { ...DRINKWARE_REFERENCE.wineGlass, mass: 0.19 },
+    beerBottle: DRINKWARE_REFERENCE.beerBottle,
+    waterBottle: { ...DRINKWARE_REFERENCE.waterBottle, mass: 0.0225 },
+    wineBottle: { ...DRINKWARE_REFERENCE.wineBottle, mass: 0.5 },
+  };
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;

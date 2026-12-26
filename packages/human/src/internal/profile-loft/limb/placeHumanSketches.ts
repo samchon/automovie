@@ -10,11 +10,12 @@ import type { IHumanLimbTube } from "./IHumanLimbTube";
  * @param step Two sketches lie this far apart at most, in millimetres.
  */
 export function placeHumanSketches(
-  { reach, at }: IHumanLimbTube, turns: readonly number[], step: number,
+  { reach, at }: Pick<IHumanLimbTube, "reach" | "at">, turns: readonly number[], step: number,
   [from, to]: readonly [number, number] = [reach.from, reach.to],
 ): number[] {
   const places: number[] = [from];
   let last: AutoMovieVector3Tuple[] = turns.map((turn) => at(from, turn));
+  let previous: AutoMovieVector3Tuple[] = last;
   let before: number = from;
   for (let i: number = 1; before < to; ++i) {
     const place: number = Math.min(to, from + i * SEARCH);
@@ -23,8 +24,9 @@ export function placeHumanSketches(
       // The place before this one was near enough. A single step may be too long by itself.
       const next: number = before > places.at(-1)! ? before : place;
       places.push(next);
-      last = next === place ? row : turns.map((turn) => at(next, turn));
+      last = next === place ? row : previous;
     }
+    previous = row;
     before = place;
   }
   if (places.at(-1)! < to) places.push(to);

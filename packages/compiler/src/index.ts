@@ -14,6 +14,7 @@ export type {
   IAutoMovieCompilerModel,
   IAutoMovieCompilerMotion,
   IAutoMovieCompilerSampled,
+  IAutoMovieCompilerSharedStore,
   IAutoMovieCompilerStaging,
 } from "@automovie/interface";
 

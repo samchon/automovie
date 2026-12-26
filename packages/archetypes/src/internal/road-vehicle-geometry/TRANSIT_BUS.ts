@@ -17,12 +17,10 @@ const RADIUS: number = 11.25 * INCH + 0.7 * TYRE;
  * the pole. Every other figure is estimated. The front wheel housing leaves the
  * steered tyre its turn to the lock.
  *
- * @reference New Flyer, Xcelsior brochure, 2020, 40-foot model,
- *   https://www.newflyer.com/site-content/uploads/2020/01/NF_Xcelsior_2020-web.pdf:
+ * @reference [New Flyer, Xcelsior brochure, 2020, 40-foot model](https://www.newflyer.com/site-content/uploads/2020/01/NF_Xcelsior_2020-web.pdf):
  *   the envelope, the headroom, the wheelbase, the tyre and the curb weight.
- * @reference U.S. Access Board, 36 CFR 1192.29(b),
- *   https://www.access-board.gov/ada/vehicles/subpart-b/: a handrail 1 1/4 to
- *   1 1/2 in across, whose middle `pole` takes.
+ * @reference [U.S. Access Board, 36 CFR 1192.29(b)](https://www.access-board.gov/ada/vehicles/subpart-b/):
+ *   a handrail 1 1/4 to 1 1/2 in across, whose middle `pole` takes.
  */
 export const TRANSIT_BUS: Readonly<AutoMovieArchetypeTransitBus.IBuild> = {
   length: 482 * INCH,

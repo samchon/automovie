@@ -1,6 +1,6 @@
 import type { IAutoMovieCoordinateReference } from "@automovie/interface";
 
-import type { IAutoMovieMotionBody } from "../../primitives/act/IAutoMovieMotionBody";
+import type { IAutoMovieMotionBody } from "../../templates/IAutoMovieMotionBody";
 
 /** What a body and its parts are called in the staging. */
 export namespace bodyOf {

@@ -25,16 +25,106 @@ export function restoreAnswer(
   version: string,
   place: IPlace,
 ): { readonly answer: IAnswer; readonly edges: readonly IInputEdge[] } | undefined {
-  const row: IArchiveRow | undefined = request.store.archive?.saved
-    .get(archiveKey(query.name, version))
-    ?.find(({ reads }) => reads.every((read) => inputHolds(place.forest, read, request)));
-  return row && {
-    answer: Plain.decodePlainContent(row.answer) as IAnswer,
-    edges: row.reads.map((read): IInputEdge => ({
-      ...read,
-      type: "input",
-      inner: [],
-      field: undefined,
-    })),
-  };
+  const bucket: IArchiveRow[] | undefined = request.store.archive?.saved.get(
+    archiveKey(query.name, version),
+  );
+  if (!bucket) return undefined;
+  for (let i: number = 0; i < bucket.length; ++i) {
+    const row: IArchiveRow = bucket[i]!;
+    if (!row.reads.every((read) => inputHolds(place.forest, read, request)))
+      continue;
+    let decoded: unknown;
+    try {
+      decoded = Plain.decodePlainContent(row.answer);
+    } catch {
+      bucket.splice(i, 1);
+      --i;
+      continue;
+    }
+    if (!isArchiveAnswer(decoded)) {
+      bucket.splice(i, 1);
+      --i;
+      continue;
+    }
+    return {
+      answer: decoded,
+      edges: row.reads.map((read): IInputEdge => ({
+        ...read,
+        type: "input",
+        inner: [],
+        field: undefined,
+      })),
+    };
+  }
+  return undefined;
+}
+
+function isArchiveAnswer(value: unknown): value is IAnswer {
+  if (value === null || typeof value !== "object" || Array.isArray(value))
+    return false;
+  const answer = value as Readonly<Record<string, unknown>>;
+  if (typeof answer.success !== "boolean" || !("value" in answer)) return false;
+  if (!answer.success) {
+    if (!Array.isArray(answer.errors) || !everyDense(answer.errors, isArchiveFinding))
+      return false;
+  } else if (
+    answer.errors !== undefined &&
+    (!Array.isArray(answer.errors) || !everyDense(answer.errors, isArchiveFinding))
+  ) {
+    return false;
+  }
+  if (
+    answer.warnings !== undefined &&
+    (!Array.isArray(answer.warnings) || !everyDense(answer.warnings, isArchiveFinding))
+  )
+    return false;
+  return true;
+}
+
+function everyDense(
+  items: readonly unknown[],
+  predicate: (item: unknown) => boolean,
+): boolean {
+  for (let i: number = 0; i < items.length; ++i)
+    if (!Object.hasOwn(items, i) || !predicate(items[i])) return false;
+  return true;
+}
+
+function isSegment(value: unknown): boolean {
+  return typeof value === "string" || typeof value === "number";
+}
+
+function isHop(value: unknown): boolean {
+  if (value === null || typeof value !== "object" || Array.isArray(value))
+    return false;
+  const hop = value as Readonly<Record<string, unknown>>;
+  return (
+    Array.isArray(hop.segments) &&
+    everyDense(hop.segments, isSegment) &&
+    (hop.iteration === undefined || typeof hop.iteration === "number")
+  );
+}
+
+function isArchiveFinding(value: unknown): boolean {
+  if (value === null || typeof value !== "object" || Array.isArray(value))
+    return false;
+  const finding = value as Readonly<Record<string, unknown>>;
+  return (
+    typeof finding.domain === "string" &&
+    typeof finding.producer === "string" &&
+    typeof finding.kind === "string" &&
+    (finding.severity === "error" || finding.severity === "warning") &&
+    typeof finding.reason === "string" &&
+    typeof finding.expected === "string" &&
+    typeof finding.fix === "string" &&
+    Array.isArray(finding.segments) &&
+    everyDense(finding.segments, isSegment) &&
+    (finding.path === undefined || typeof finding.path === "string") &&
+    (finding.sources === undefined || Array.isArray(finding.sources)) &&
+    (finding.iterations === undefined || Array.isArray(finding.iterations)) &&
+    (finding.via === undefined ||
+      (Array.isArray(finding.via) && everyDense(finding.via, isHop))) &&
+    (finding.causes === undefined ||
+      (Array.isArray(finding.causes) && everyDense(finding.causes, isArchiveFinding)))
+  );
 }

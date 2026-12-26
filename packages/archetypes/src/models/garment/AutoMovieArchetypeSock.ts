@@ -77,8 +77,8 @@ export namespace AutoMovieArchetypeSock {
   /**
    * Declare one sock, toe toward `+Z`, held at its cuff.
    *
-   * Hands find the sites `cuffLeft` and `cuffRight`, the edges that both thumbs
-   * hook, `heel`, `toe`, and `opening`, the mouth the foot goes into.
+   * Hands find the sites `leftCuff` and `rightCuff`, the edges that both thumbs
+   * hook, `heel`, `toe`, and `mouth`, the mouth the foot goes into.
    *
    * @param params The finished dimensions.
    * @returns The sock's halves, seam and sites for the cut.

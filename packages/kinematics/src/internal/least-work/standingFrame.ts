@@ -19,6 +19,23 @@ export function standingFrame(
   if (frame.type === "loose") return null;
   if (frame.type === "derived") {
     const { rule } = frame;
+    if (rule.type === "carried") {
+      const carried = standingFrame(staging, frame.of[0]!);
+      const from = standingFrame(staging, frame.of[1]!);
+      const to = standingFrame(staging, frame.of[2]!);
+      return carried === null || from === null || to === null
+        ? null
+        : AutoMovieGeometryRigidTransform.prepareCompose(to)(
+            AutoMovieGeometryRigidTransform.prepareRelative(from)(carried),
+          );
+    }
+    if (rule.type === "aligned") {
+      const place = standingFrame(staging, frame.of[0]!);
+      const attitude = standingFrame(staging, frame.of[1]!);
+      return place === null || attitude === null
+        ? null
+        : { position: place.position, rotation: attitude.rotation };
+    }
     if (rule.type !== "offset" || rule.scatter !== undefined) return null;
     const { x, y, z } = rule.by.position;
     return inFrame(standingFrame(staging, frame.of[0]!), {

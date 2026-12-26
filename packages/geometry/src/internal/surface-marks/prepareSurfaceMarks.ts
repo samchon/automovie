@@ -53,13 +53,22 @@ export function prepareSurfaceMarks({
   const outward: Float64Array = new Float64Array(3 * count);
   outward.set(Array.from(normals));
   for (let i: number = 0; 2 * i < divided.middles.length; ++i) {
-    const [a, b]: readonly number[] = [divided.middles[2 * i]!, divided.middles[2 * i + 1]!];
-    const sum: readonly number[] = [0, 1, 2].map(
-      (axis) => outward[3 * a! + axis]! + outward[3 * b! + axis]!,
-    );
-    const length: number = Math.sqrt(sum[0]! ** 2 + sum[1]! ** 2 + sum[2]! ** 2);
-    for (const axis of [0, 1, 2])
-      outward[3 * (positions.length / 3 + i) + axis] = length > 0 ? sum[axis]! / length : outward[3 * a! + axis]!;
+    const a: number = divided.middles[2 * i]!;
+    const b: number = divided.middles[2 * i + 1]!;
+    const sx: number = outward[3 * a]! + outward[3 * b]!;
+    const sy: number = outward[3 * a + 1]! + outward[3 * b + 1]!;
+    const sz: number = outward[3 * a + 2]! + outward[3 * b + 2]!;
+    const length: number = Math.sqrt(sx * sx + sy * sy + sz * sz);
+    const dst: number = 3 * (positions.length / 3 + i);
+    if (length > 0) {
+      outward[dst] = sx / length;
+      outward[dst + 1] = sy / length;
+      outward[dst + 2] = sz / length;
+    } else {
+      outward[dst] = outward[3 * a]!;
+      outward[dst + 1] = outward[3 * a + 1]!;
+      outward[dst + 2] = outward[3 * a + 2]!;
+    }
   }
 
   /** The greatest depth of each corner in each row in which it is pressed. */
@@ -83,21 +92,34 @@ export function prepareSurfaceMarks({
   }
   const moved: Uint32Array = Uint32Array.from([...rows.keys()].sort((a, b) => a - b));
   const tracks: readonly ITrack[] = Array.from(moved, (corner) => trackOf(rows.get(corner)!));
+  const secondCount: number = seconds.length;
 
   const value: AutoMovieGeometrySurfaceMarks.IPrepared = {
     middles: divided.middles,
     indices: divided.indices,
     moved,
     read: (second) => {
-      const next: number = seconds.findIndex((one) => one > second);
-      const row: number = next < 0 ? seconds.length - 1 : next - 1;
-      if (row < 0) return new Float32Array(moved.length);
-      const share: number = next < 0 ? 0 : (second - seconds[row]!) / (seconds[next]! - seconds[row]!);
-      return Float32Array.from(tracks, ({ depths, highest }) => {
-        const now: number = (1 - share) * (depths.get(row) ?? 0) + share * (depths.get(row + 1) ?? 0);
-        const past: number = highest.filter(([at]) => at <= row).at(-1)?.[1] ?? 0;
-        return Math.max(now, keeps * Math.max(now, past));
-      });
+      const out: Float32Array = new Float32Array(moved.length);
+      if (secondCount === 0) return out;
+      const next: number = upperBound(seconds, second);
+      const row: number = next >= secondCount ? secondCount - 1 : next - 1;
+      if (row < 0) return out;
+      const share: number =
+        next >= secondCount
+          ? 0
+          : (second - seconds[row]!) / (seconds[next]! - seconds[row]!);
+      const oneMinusShare: number = 1 - share;
+      for (let i: number = 0; i < tracks.length; ++i) {
+        const { depths, highestRows, highestDepths } = tracks[i]!;
+        const d0: number = depths.get(row) ?? 0;
+        const d1: number = share > 0 ? (depths.get(row + 1) ?? 0) : 0;
+        const now: number = oneMinusShare * d0 + share * d1;
+        const idx: number = lastRowAt(highestRows, row);
+        const past: number = idx >= 0 ? highestDepths[idx]! : 0;
+        const kept: number = keeps * (now > past ? now : past);
+        out[i] = now > kept ? now : kept;
+      }
+      return out;
     },
   };
   return errors.length === 0
@@ -105,17 +127,56 @@ export function prepareSurfaceMarks({
     : { success: false, value, errors };
 }
 
-/** What is known of one corner over the rows. */
+/** What is known of one corner over the rows, stored in flat typed arrays for O(log M) reads. */
 interface ITrack {
   readonly depths: ReadonlyMap<number, number>;
 
-  /** The rows at which the corner lay deeper than ever before, with the depth. */
-  readonly highest: readonly (readonly [row: number, depth: number])[];
+  /** Sorted rows at which the corner reached a new greatest depth. */
+  readonly highestRows: Int32Array;
+
+  /** Monotonically increasing peak depth at each entry of `highestRows`. */
+  readonly highestDepths: Float64Array;
 }
 
 function trackOf(depths: ReadonlyMap<number, number>): ITrack {
-  const highest: (readonly [number, number])[] = [];
-  for (const [row, depth] of [...depths].sort(([a], [b]) => a - b))
-    if (depth > (highest.at(-1)?.[1] ?? 0)) highest.push([row, depth]);
-  return { depths, highest };
+  const sorted = [...depths].sort(([a], [b]) => a - b);
+  const rows: number[] = [];
+  const peaks: number[] = [];
+  let peak: number = 0;
+  for (const [row, depth] of sorted) {
+    if (depth > peak) {
+      peak = depth;
+      rows.push(row);
+      peaks.push(depth);
+    }
+  }
+  return {
+    depths,
+    highestRows: Int32Array.from(rows),
+    highestDepths: Float64Array.from(peaks),
+  };
+}
+
+/** First index in sorted `values` strictly greater than `target`, or `values.length`. */
+function upperBound(values: readonly number[], target: number): number {
+  let lo: number = 0;
+  let hi: number = values.length;
+  while (lo < hi) {
+    const mid: number = (lo + hi) >> 1;
+    if (values[mid]! <= target) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+/** Last index in sorted `rows` with `rows[index] <= row`, or `-1`. */
+function lastRowAt(rows: Int32Array, row: number): number {
+  let lo: number = 0;
+  let hi: number = rows.length;
+  while (lo < hi) {
+    const mid: number = (lo + hi) >> 1;
+    if (rows[mid]! <= row) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo - 1;
 }

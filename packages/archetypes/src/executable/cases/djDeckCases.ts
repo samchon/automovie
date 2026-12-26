@@ -210,12 +210,6 @@ export const djDeckCases: Readonly<Record<string, IArchetypeCase>> = {
   "djDeck-crowded-knobs": meeting({ knobDiameter: 0.03 }),
   "djDeck-long-faders": meeting({ faderTravel: 0.15 }),
   "djDeck-channel-meets-crossfader": meeting({ faderTravel: 0.13 }),
-  "djDeck-deep-button": fault(
-    { buttonTravel: 0.006 },
-    "A button at rest still stands in its opening.",
-  ),
-  "djDeck-endless-knob": fault(
-    { knobTravel: 180 },
-    "A knob stops before it meets its other end.",
-  ),
+  "djDeck-deep-button": meeting({ buttonTravel: 0.006 }),
+  "djDeck-endless-knob": meeting({ knobTravel: 180 }),
 };

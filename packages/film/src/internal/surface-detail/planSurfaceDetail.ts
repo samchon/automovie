@@ -1,4 +1,7 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
   IAutoMovieSurfaceDetail as Detail,
   IAutoMovieVector3,
@@ -42,7 +45,7 @@ export function planSurfaceDetail(
 ): Detail.IPlan {
   const { pixels, lookahead, promotions, demotion } = settings;
   const { near, far, height, crop } = camera;
-  const halfY: number = Math.tan(camera.fovY * Math.PI / 360);
+  const halfY: number = AutoMovieGeometryMath.tan((camera.fovY * Math.PI) / 360);
   const window: number = crop ? crop.bottom - crop.top : 1;
   const local: ReturnType<typeof prepareCameraLocal> = prepareCameraLocal(camera.camera);
   const sides: ReturnType<typeof prepareSphereSidePlanes> =

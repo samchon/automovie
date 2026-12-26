@@ -9,9 +9,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-// three.js 7817146e973c Matrix4.js:485–522 and Quaternion.js:463–504.
-// No arbitrary substitute for a collinear up guide or an antipodal shortest arc.
 /**
+ * Compute camera orientation aiming `track` toward `target` with an optional
+ * up guide, without substituting for a collinear up guide or antipodal arc.
+ *
  * @reference [three.js](https://github.com/mrdoob/three.js): the matrix of a look and
  * its rotation
  */

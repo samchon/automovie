@@ -365,6 +365,15 @@ export function declareBellFrame(
         child: { part: "clapper" },
       },
     ],
+    fits: [
+      // Hangers and yoke meet the axle on its axis.
+      { parts: ["hanger--1", "hanger-1", "axle", "yoke"], depth: iron },
+      // The clapper rod ends at the clapper ball's centre.
+      {
+        parts: ["clapper-rod", "clapper"],
+        depth: times(Math.max(form.ball, form.rod)),
+      },
+    ],
     joints: [
       {
         id: "bell",

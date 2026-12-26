@@ -106,8 +106,10 @@ export namespace AutoMovieArchetypeCricketWicket {
     CRICKET_WICKET_SIZES;
 
   /** What a dimension is where neither the Law nor the author states it. */
-  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
-    CRICKET_WICKET_REFERENCE;
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = {
+    ...CRICKET_WICKET_REFERENCE,
+    mass: 1.5,
+  };
 
   /**
    * The parts that have a color of their own:

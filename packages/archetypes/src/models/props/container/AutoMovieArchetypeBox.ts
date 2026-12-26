@@ -178,4 +178,18 @@ export namespace AutoMovieArchetypeBox {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /**
+   * Reference carton specimen for callers without a measured box: 430 by 330 by
+   * 360 mm exterior and 0.6 kg empty mass. Pass all four dimensions explicitly
+   * to `create`; they remain required inputs, not defaults.
+   */
+  export const REFERENCE: Readonly<
+    Pick<IParams, "width" | "height" | "depth" | "mass">
+  > = {
+    width: 0.43,
+    height: 0.33,
+    depth: 0.36,
+    mass: 0.6,
+  };
 }

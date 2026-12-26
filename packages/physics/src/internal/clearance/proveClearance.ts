@@ -19,17 +19,28 @@ import { proveOverBox } from "./proveOverBox";
 import { proveOverTime } from "./proveOverTime";
 import { walkToCommonLink } from "./walkToCommonLink";
 
-/** Slack of a request without one, metres. */
+/**
+ * Fixed-metre fallback slack (`0.001 m`, Drake `MultibodyPlantConfig::penetration_allowance`
+ * per `dynamics/SKILL.md#contact-and-clearance`) substituted only when the caller
+ * provides a non-positive or non-finite slack, always reported via a `"range"` finding.
+ */
 const SLACK: number = 0.001;
 
-/** Share of a parameter at which halving ends when the request states no resolution. */
+/**
+ * Dimensionless fallback parameter-resolution share (`2^-20`, 20 binary halvings
+ * of the domain span) substituted only when the caller omits or invalidates a
+ * parameter resolution, always reported via a `"range"` finding. Rescales
+ * linearly with the caller's domain width.
+ */
 const RESOLUTION: number = 1 / 1_048_576;
 
 /**
  * Prove each pair over the domain.
  *
  * A request that cannot be met as it stands is answered for the nearest one, and the
- * difference is told. A pair that names no link is untested.
+ * difference is told. A pair that names no link is untested. Exhausting `props.most`
+ * returns `type: "undecided"` with the unproven `spans` and a `reason` naming the
+ * spent pose budget.
  */
 export function proveClearance(
   asked: AutoMoviePhysicsClearanceProof.IProps,
@@ -112,8 +123,12 @@ export function proveClearance(
       : (broken[pair.a] ?? broken[pair.b] ?? faultOf(pair));
   });
   const tested: IClearancePair[] = [];
+  const testedIndex: Int32Array = new Int32Array(pairs.length).fill(-1);
   for (const [number, pair] of pairs.entries())
-    if (faults[number] === null) tested.push(prepare(pair, number));
+    if (faults[number] === null) {
+      testedIndex[number] = tested.length;
+      tested.push(prepare(pair, number));
+    }
   const closed: readonly IClearancePair[] = props.closed === undefined
     ? []
     : props.closed.map(prepare);
@@ -146,7 +161,7 @@ export function proveClearance(
     const fault: string | null = faults[number]!;
     if (fault !== null)
       return { pair: number, type: "untested", least: -Infinity, spans: [], reason: fault };
-    return conclude(number, tested.findIndex((pair) => pair.number === number), enough);
+    return conclude(number, testedIndex[number]!, enough);
   });
   return errors.length > 0
     ? { success: false, value, errors }
@@ -267,5 +282,9 @@ export function proveClearance(
   }
 }
 
-/** Share of the slack by which a loop may be open and count as closed. */
+/**
+ * Dimensionless share (`0.1`) of the caller's `slack` within which a kinematic
+ * loop counts as closed (bounding loop-closure error to `<= 10%` of the
+ * clearance slack). Rescales linearly with `slack` under length-unit changes.
+ */
 const LOOP_SHARE: number = 0.1;

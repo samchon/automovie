@@ -90,6 +90,10 @@ export function createEarring(
         child: { part: "hoop" },
       },
     ],
+    fits: [
+      { parts: ["stone", "drop"], depth: stone },
+      { parts: ["hoop", "drop"], depth: tube },
+    ],
     joints: [
       {
         id: "dropSwing",

@@ -8,7 +8,6 @@ import type {
   IAutoMovieContourLoft64,
   IAutoMovieMeshCriticalVertex,
   IAutoMovieMeshPlaneContour,
-  IAutoMovieMeshPlaneIntersection,
   IAutoMoviePlaneFrame,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryInput,
@@ -215,6 +214,7 @@ function extract(
     );
   const cuts: ICut[] = [];
   const levels: IAutoMovieRecoveryLevel[] = [];
+  const levelByAfterMm: Map<number, IAutoMovieRecoveryLevel> = new Map();
   for (const { heightMm, before, after, ended, borders, junctions, groups } of plan.stations) {
     cuts.push({ coordinateMm: heightMm, heightMm, contours: before, ended: ended.before, junctions: new Set() });
     if (after === null) continue;
@@ -222,7 +222,9 @@ function extract(
     const aboveMm: number = AutoMovieGeometryMath.adjacentFloat64(heightMm, true);
     cuts[cuts.length - 1]!.junctions = junctions;
     cuts.push({ coordinateMm: aboveMm, heightMm, contours: after, ended: ended.after, junctions, level: { groups, borders } });
-    levels.push({ coordinateMm: heightMm, beforeMm: heightMm, afterMm: aboveMm });
+    const levelEntry: IAutoMovieRecoveryLevel = { coordinateMm: heightMm, beforeMm: heightMm, afterMm: aboveMm };
+    levels.push(levelEntry);
+    levelByAfterMm.set(aboveMm, levelEntry);
   }
   const cache: Map<number, IExtractRecoveryMeshSectionsCacheEntry> = new Map();
   let observations: number = 0,
@@ -261,15 +263,16 @@ function extract(
       },
       faceEdges,
       vertexFaces,
-      // The cut already runs with the material on its left.
-      orientation: (_plane: IAutoMoviePlaneFrame, contour: IAutoMovieMeshPlaneContour): number =>
-        input.sourceOrientationSign *
-        AutoMovieGeometryPlanarArea.measureTuples(
-          contour.pts.map(
-            ({ p }: IAutoMovieMeshPlaneIntersection): AutoMovieVector2Tuple =>
-              projectRecoveryPlanePoint(plane, p),
-          ),
-        ),
+      // The cut already runs with the material on its left. Project without
+      // duplicating the frame across contours of the same plane.
+      orientation: (activePlane: IAutoMoviePlaneFrame, contour: IAutoMovieMeshPlaneContour): number => {
+        const pts = contour.pts;
+        const projected: AutoMovieVector2Tuple[] = new Array<AutoMovieVector2Tuple>(pts.length);
+        for (let k: number = 0; k < pts.length; k++)
+          projected[k] = projectRecoveryPlanePoint(activePlane, pts[k]!.p);
+        return input.sourceOrientationSign *
+          AutoMovieGeometryPlanarArea.measureTuples(projected);
+      },
       policy: input,
       ...patch,
     });
@@ -380,7 +383,7 @@ function extract(
         groups: joined.map(({ group }: ILevelGroup) => group),
       });
       if (joined.some(({ piece }: ILevelGroup): boolean => piece.before.length + piece.after.length + piece.borders.length > 0))
-        levels.find(({ afterMm }: IAutoMovieRecoveryLevel): boolean => afterMm === cut.coordinateMm)!.pieces =
+        levelByAfterMm.get(cut.coordinateMm)!.pieces =
           joined.map(({ piece }: ILevelGroup): IAutoMovieRecoveryLevel.IPiece => piece);
       const polled: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = progress?.(
         "slabs",

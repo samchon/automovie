@@ -306,4 +306,13 @@ export namespace AutoMovieArchetypePram {
     /** Each rear wheel's radius, metres. */
     rear: number;
   }
+
+  /** Reference bassinet and push-bar measurements in metres. */
+  export const REFERENCE = {
+    clearance: 0.15,
+    depth: 0.25,
+    floor: 0.03,
+    reach: 0.3,
+    grip: 0.03,
+  } as const;
 }

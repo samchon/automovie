@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeClub, AutoMovieArchetypeSword } from "@automovie/archetypes";
+import { AutoMovieArchetypePracticeBaton, AutoMovieArchetypeSword } from "@automovie/archetypes";
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieQuaternion, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
@@ -41,7 +41,7 @@ export namespace bladeAct {
     const location = here();
     return inHand.loose(kind === "sword" ? AutoMovieArchetypeSword.create({ location, id, kind: "armingSword" }, 1)
         : kind === "knife" ? AutoMovieArchetypeSword.create({ location, id, kind: "knife", bladeLength: 0.178, bladeWidth: 0.028, hiltLength: 0.12, balance: 0.02, mass: 0.28 }, 1)
-          : AutoMovieArchetypeClub.create({ location, id, kind: "baton", mass: 0.55 }, 1));
+          : AutoMovieArchetypePracticeBaton.create({ location, id, mass: 0.55 }, 1));
   }
 
   /** A hand holds it from the first second to the last one. */

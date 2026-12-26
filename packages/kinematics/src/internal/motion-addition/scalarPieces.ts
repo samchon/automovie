@@ -8,7 +8,9 @@ export function scalarPieces(
   return {
     kind: "scalar",
     width: 1,
-    times: Float64Array.from(times),
-    coefficients: Float64Array.from(coefficients),
+    times: times instanceof Float64Array ? times : Float64Array.from(times),
+    coefficients: coefficients instanceof Float64Array
+      ? coefficients
+      : Float64Array.from(coefficients),
   };
 }

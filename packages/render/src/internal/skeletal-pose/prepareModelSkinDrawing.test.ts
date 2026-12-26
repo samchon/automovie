@@ -501,7 +501,7 @@ test("refreshes contact projector on morphDeltas, bone-local rigid transport and
   }
 });
 
-test("keeps a resting skin as it is, and solves it for a morph, a strain, any moved link and a field-only obstacle", (): void => {
+test("keeps a resting skin as it is, and solves it for a morph, strain, a moved skin joint and a field-only obstacle", (): void => {
   function buildTubeWithContact(options?: {
     expressionShiftY?: number;
     restDrivenShiftY?: number;
@@ -517,6 +517,10 @@ test("keeps a resting skin as it is, and solves it for a morph, a strain, any mo
     if (options?.strain)
       mesh.skin!.strain = { maximum: 2, radii: [0.2, 0.2] };
     if (options?.tip) {
+      // Give the end ring to a third joint, which carries neither contact field.
+      mesh.skin!.joints.push("tip");
+      for (let vertex: number = 16 * 16; vertex < mesh.positions.length / 3; ++vertex)
+        mesh.skin!.boneIndices[4 * vertex + 1] = 2;
       const { links, joints = [], ...rig } = model.rig!.rig;
       model.rig = {
         ...model.rig!,
@@ -690,7 +694,7 @@ test("keeps a resting skin as it is, and solves it for a morph, a strain, any mo
     }
   }
 
-  // 3. Strain mesh with contact regions must keep the full contact/strain path.
+  // 3. Strain has no work at rest. Bending still asks both contact regions.
   {
     const model: IAutoMovieModel = buildTubeWithContact({ strain: true });
     const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
@@ -698,8 +702,10 @@ test("keeps a resting skin as it is, and solves it for a morph, a strain, any mo
     try {
       assert.deepEqual(
         observePose(instance, bendTube()),
-        { regions: 2, vertices: 0 },
+        { regions: 0, vertices: 0 },
       );
+      assert.equal(observePose(instance, bendTube(150)).regions, 2);
+      assert.deepEqual(observePose(instance, bendTube()), { regions: 0, vertices: 0 });
     } finally {
       instance.dispose();
       prepared.dispose(true);

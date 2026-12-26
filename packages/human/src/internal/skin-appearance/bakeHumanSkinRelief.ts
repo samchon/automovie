@@ -12,6 +12,11 @@ import type { IHumanSkinUnwrap } from "../skin-charts/IHumanSkinUnwrap";
  * length, so the shaded normal is the true surface gradient's. Positive green
  * follows increasing `v`, the image's row direction.
  *
+ * Streams over a 3-row Float32 ring buffer (`6 * size * 4` bytes) instead of
+ * allocating full-image height and gradient buffers, preserving exact Float32
+ * rounding, chart boundaries, inactive-neighbor zeros, and row-major height
+ * callback order.
+ *
  * @reference [UMA](https://github.com/umasteeringgroup/UMA): the difference
  *
  * @param unwrap The image layout.
@@ -39,11 +44,19 @@ export function bakeHumanSkinRelief(
   const { size, sources, indices, uvs, charts, density }: IHumanSkinUnwrap = unwrap;
   const chartOf: Int32Array = charts.chart;
   const frames: Float64Array = charts.frames;
-  const heights: Float32Array = new Float32Array(owners.length);
-  const gradients: Float32Array = new Float32Array(owners.length);
+  // Three rolling rows hold y - 1, y, and y + 1 (6 * size * 4 = 98,304 B at 4096).
+  const heights: Float32Array = new Float32Array(3 * size);
+  const gradients: Float32Array = new Float32Array(3 * size);
   const weights: [number, number, number] = [0, 0, 0];
   const point: [number, number, number] = [0, 0, 0];
   const normal: [number, number, number] = [0, 0, 0];
+
+  const pixels: Uint8Array = new Uint8Array(3 * owners.length);
+  for (let i: number = 0, p: number = 0; i < owners.length; ++i, p += 3) {
+    pixels[p] = 128;
+    pixels[p + 1] = 128;
+    pixels[p + 2] = 255;
+  }
 
   // Cache the active scanline triangle's UV basis, corner geometry, and chart
   // frame so consecutive texels on the same triangle skip repeated lookups.
@@ -80,11 +93,19 @@ export function bakeHumanSkinRelief(
   let f1y: number = 0;
   let f1z: number = 0;
 
-  for (let y: number = 0, i: number = 0; y < size; ++y) {
+  function sampleRow(y: number): void {
+    const slotBase: number = (y % 3) * size;
     const vTex: number = (y + 0.5) / size;
-    for (let x: number = 0; x < size; ++x, ++i) {
+    for (let x: number = 0, i: number = y * size; x < size; ++x, ++i) {
       const t: number = owners[i]!;
-      if (t < 0 || active[t] === 0) continue;
+      if (t < 0 || active[t] === 0) {
+        // Reused ring slots must stay zero in both buffers so active neighbors on
+        // the same chart read 0 across inactive triangles and no stale state bleeds
+        // across 3-row wraparound, matching zero-initialized full-image arrays.
+        heights[slotBase + x] = 0;
+        gradients[slotBase + x] = 0;
+        continue;
+      }
       if (t !== lastT) {
         lastT = t;
         const tri: number = 3 * t;
@@ -155,47 +176,47 @@ export function bakeHumanSkinRelief(
       normal[0] = nx;
       normal[1] = ny;
       normal[2] = nz;
-      heights[i] = height(point, normal, t, weights);
+      heights[slotBase + x] = height(point, normal, t, weights);
       const dot0: number = nx * f0x + ny * f0y + nz * f0z;
       const dot1: number = nx * f1x + ny * f1y + nz * f1z;
       const tilt: number = Math.min(1, dot0 * dot0, dot1 * dot1);
-      gradients[i] = Math.sqrt(1 - tilt);
+      gradients[slotBase + x] = Math.sqrt(1 - tilt);
     }
   }
 
-  const pixels: Uint8Array = new Uint8Array(3 * owners.length);
-  for (let i: number = 0, p: number = 0; i < owners.length; ++i, p += 3) {
-    pixels[p] = 128;
-    pixels[p + 1] = 128;
-    pixels[p + 2] = 255;
-  }
-  for (let y: number = 0, i: number = 0; y < size; ++y) {
-    for (let x: number = 0; x < size; ++x, ++i) {
+  function shadeRow(y: number): void {
+    const curSlot: number = (y % 3) * size;
+    const upSlot: number = y > 0 ? ((y - 1) % 3) * size : curSlot;
+    const dnSlot: number = y + 1 < size ? ((y + 1) % 3) * size : curSlot;
+    for (let x: number = 0, i: number = y * size; x < size; ++x, ++i) {
       const t: number = owners[i]!;
       if (t < 0 || active[t] === 0) continue;
       const chart: number = chartOf[t]!;
       const chartDensity: number = density[chart]!;
 
       const oL: number = x > 0 ? owners[i - 1]! : -1;
-      const aX: number = oL >= 0 && chartOf[oL] === chart ? i - 1 : i;
+      const aX: number = oL >= 0 && chartOf[oL] === chart ? x - 1 : x;
       const oR: number = x + 1 < size ? owners[i + 1]! : -1;
-      const bX: number = oR >= 0 && chartOf[oR] === chart ? i + 1 : i;
+      const bX: number = oR >= 0 && chartOf[oR] === chart ? x + 1 : x;
       const along: number =
         aX === bX
           ? 0
-          : ((heights[bX]! - heights[aX]!) * chartDensity) / (bX - aX);
+          : ((heights[curSlot + bX]! - heights[curSlot + aX]!) * chartDensity) / (bX - aX);
 
       const oU: number = y > 0 ? owners[i - size]! : -1;
-      const aY: number = oU >= 0 && chartOf[oU] === chart ? i - size : i;
+      const hasU: boolean = oU >= 0 && chartOf[oU] === chart;
       const oD: number = y + 1 < size ? owners[i + size]! : -1;
-      const bY: number = oD >= 0 && chartOf[oD] === chart ? i + size : i;
+      const hasD: boolean = oD >= 0 && chartOf[oD] === chart;
+      const spanY: number = (hasU ? size : 0) + (hasD ? size : 0);
+      const hA: number = hasU ? heights[upSlot + x]! : heights[curSlot + x]!;
+      const hB: number = hasD ? heights[dnSlot + x]! : heights[curSlot + x]!;
       const down: number =
-        aY === bY
+        spanY === 0
           ? 0
-          : ((heights[bY]! - heights[aY]!) * chartDensity * size) / (bY - aY);
+          : ((hB - hA) * chartDensity * size) / spanY;
 
       if (along === 0 && down === 0) continue;
-      const gradient: number = gradients[i]!;
+      const gradient: number = gradients[curSlot + x]!;
       const nx: number = -along * gradient;
       const ny: number = -down * gradient;
       const length: number = Math.sqrt(nx * nx + ny * ny + 1);
@@ -204,6 +225,12 @@ export function bakeHumanSkinRelief(
       pixels[p + 1] = Math.round((ny / length + 1) * 127.5);
       pixels[p + 2] = Math.round((1 / length + 1) * 127.5);
     }
+  }
+
+  if (size > 0) sampleRow(0);
+  for (let y: number = 0; y < size; ++y) {
+    if (y + 1 < size) sampleRow(y + 1);
+    shadeRow(y);
   }
   return pixels;
 }

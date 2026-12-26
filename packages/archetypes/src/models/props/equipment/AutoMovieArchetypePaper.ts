@@ -90,7 +90,7 @@ export namespace AutoMovieArchetypePaper {
 
   /**
    * Common near `grip` and `face`, plus the map's creases, the last panel's
-   * moving `fold-edge` and the fixed `support-grip`. `fold` is the lowest
+   * moving `foldEdge` and the fixed `supportGrip`. `fold` is the lowest
    * crease, at `+X`; `fold-2` is the next above, at `-X`, and so on, each riding
    * the one below.
    */
@@ -99,8 +99,8 @@ export namespace AutoMovieArchetypePaper {
     | "face"
     | "fold"
     | `fold-${number}`
-    | "fold-edge"
-    | "support-grip";
+    | "foldEdge"
+    | "supportGrip";
 
   /** Format values accepted by `create`. */
   export const FORMATS: readonly Format[] = ["sheet", "foldedMap"];
@@ -116,4 +116,16 @@ export namespace AutoMovieArchetypePaper {
   export const BANDS: Readonly<
     Record<Format, Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>>>
   > = { sheet: STATIONERY_DRAW_BANDS.paper, foldedMap: STATIONERY_DRAW_BANDS.map };
+
+  /**
+   * Reference specimen measurements for each paper format, for display and for
+   * callers without a measured sheet or map.
+   */
+  export const REFERENCE: Readonly<{
+    sheet: Readonly<Record<Dimension, number>>;
+    foldedMap: Readonly<Pick<IFoldedMapParams, "thickness" | "mass">>;
+  }> = {
+    sheet: { width: 0.21, length: 0.297, thickness: 0.0001, mass: 0.00499 },
+    foldedMap: { thickness: 0.007, mass: 0.089 },
+  };
 }

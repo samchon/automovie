@@ -3,7 +3,9 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
+import { CART_BANDS } from "./CART_BANDS";
 import { CART_COLORS } from "./CART_COLORS";
+import { CART_LIMITS } from "./CART_LIMITS";
 import { CART_UNITS } from "./CART_UNITS";
 import type { ICartDesign } from "./ICartDesign";
 import { paintSlots } from "./paintSlots";
@@ -38,7 +40,29 @@ export function declareCart(
         limits: { ...limits, ...build.limits },
         constraints,
         ...(laws === undefined ? {} : { laws }),
-        choices: { kind: { value: kind, options: { [kind]: catalogue } } },
+        choices: {
+          kind: {
+            value: kind,
+            options: {
+              ...(kind === "own"
+                ? {}
+                : Object.fromEntries(
+                    (
+                      Object.keys(CART_LIMITS) as AutoMovieArchetypeCart.Kind[]
+                    )
+                      .filter((other) => other !== kind)
+                      .map((other) => [
+                        other,
+                        {
+                          bands: CART_BANDS[other],
+                          limits: CART_LIMITS[other],
+                        },
+                      ]),
+                  )),
+              [kind]: catalogue,
+            },
+          },
+        },
       },
       reference,
     ),

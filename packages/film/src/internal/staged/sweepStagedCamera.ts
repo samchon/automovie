@@ -87,7 +87,10 @@ export function sweepStagedCamera(
         ? { type: "initial-overlap", obstacle }
         : { type: "hit", obstacle, safeFraction: share(free), unsafeFraction: share(metres) };
     if (metres >= length) return { type: "clear" };
-    free = metres;
-    metres = Math.min(length, metres + Math.max(distance, slack));
+    const next: number = Math.min(length, metres + Math.max(distance, slack));
+    // The measured gap certifies the interior of the step. Keep the last
+    // slack free of that claim in case the endpoint rounds into the obstacle.
+    free = Math.max(metres, next - slack);
+    metres = next;
   }
 }

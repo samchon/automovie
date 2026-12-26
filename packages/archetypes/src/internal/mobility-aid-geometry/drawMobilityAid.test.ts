@@ -6,7 +6,8 @@ import { AutoMovieArchetypeCane } from "../../models/props/equipment/AutoMovieAr
 import { AutoMovieArchetypeInfusionStand } from "../../models/props/equipment/AutoMovieArchetypeInfusionStand";
 import { AutoMovieArchetypeWalker } from "../../models/props/equipment/AutoMovieArchetypeWalker";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
-import { prepareStationery, stationerySite } from "../test/archetypes/prepareStationery";
+import { prepareStationery } from "../test/archetypes/prepareStationery";
+import { stationerySite } from "../test/archetypes/stationerySite";
 
 test("the walker contacts the floor on each front wheel and rear foot", () => {
   for (const model of ["adult", "junior"] as const) {

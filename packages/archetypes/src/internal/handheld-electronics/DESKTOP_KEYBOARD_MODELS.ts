@@ -1,10 +1,10 @@
 /**
  * Desktop keyboards, their height at the back edge.
  *
- * @reference Apple, Magic Keyboard with Numeric Keypad specifications,
- *   https://support.apple.com/en-us/112037: `numericKeypad`.
- * @reference Apple, Magic Keyboard with Touch ID and Numeric Keypad
- *   specifications, https://support.apple.com/en-us/121953: `touchId`.
+ * @reference [Apple, Magic Keyboard with Numeric Keypad specifications](https://support.apple.com/en-us/112037):
+ *   `numericKeypad`.
+ * @reference [Apple, Magic Keyboard with Touch ID and Numeric Keypad specifications](https://support.apple.com/en-us/121953):
+ *   `touchId`.
  */
 export const DESKTOP_KEYBOARD_MODELS = {
   numericKeypad: {

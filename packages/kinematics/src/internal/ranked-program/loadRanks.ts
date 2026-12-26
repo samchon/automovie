@@ -1,7 +1,7 @@
-import { AutoMovieGeometryDenseLinearAlgebraOperations } from "@automovie/geometry";
-
 import type { AutoMovieKinematicsRankedProgram } from "../../services/AutoMovieKinematicsRankedProgram";
 import type { IRankedState } from "./IRankedState";
+import type { IStructuredRank } from "./IStructuredRank";
+import { loadStructuredRanks } from "./loadStructuredRanks";
 
 /**
  * Bring all rows to one scale.
@@ -14,77 +14,26 @@ import type { IRankedState } from "./IRankedState";
  * right only when all of them can be kept.
  */
 export function loadRanks(
-  { size, ranks, weights, rounds }: AutoMovieKinematicsRankedProgram.IProps,
+  {
+    size,
+    ranks,
+    weights,
+    rounds,
+    tolerance,
+  }: AutoMovieKinematicsRankedProgram.IProps,
   apart: boolean,
 ): IRankedState {
-  const ends: Int32Array = new Int32Array(ranks.length + 1);
-  ranks.forEach(({ lower }, rank: number): void => {
-    ends[rank + 1] = ends[rank]! + lower.length;
-  });
-  const count: number = ends[ranks.length]!;
-  const rows: Float64Array[] = [];
-  const least: Float64Array = new Float64Array(count);
-  const most: Float64Array = new Float64Array(count);
-  const given: Float64Array = new Float64Array(count);
-  const factors: Float64Array = new Float64Array(count);
-  const scales: Float64Array = new Float64Array(ranks.length);
-  ranks.forEach((
-    { matrix, lower, upper, weights: shares },
-    rank: number,
-  ): void => {
-    const start: number = ends[rank]!;
-    let longest: number = 0;
-    for (let row: number = 0; row < lower.length; ++row) {
-      const entries: Float64Array = new Float64Array(size);
-      const share: number = shares ? Math.sqrt(shares[row]!) : 1;
-      let square: number = 0;
-      for (let column: number = 0; column < size; ++column) {
-        entries[column] = share * matrix[size * row + column]! / Math.sqrt(weights[column]!);
-        square += entries[column]! * entries[column]!;
-      }
-      rows.push(entries);
-      given[start + row] = square;
-      factors[start + row] = share;
-      longest = Math.max(longest, square);
-    }
-    scales[rank] = longest > 0 ? 1 / Math.sqrt(longest) : 1;
-    for (let row: number = start; row < ends[rank + 1]!; ++row) {
-      const scale: number = apart && rank === 0 ? given[row]! > 0 ? 1 / Math.sqrt(given[row]!) : 1 : scales[rank]!;
-      const factor: number = factors[row]! * scale;
-      for (let column: number = 0; column < size; ++column)
-        rows[row]![column] = rows[row]![column]! * scale;
-      given[row] = given[row]! * scale * scale;
-      factors[row] = factor;
-      // A row without weight asks for nothing, and 0 times an open bound is no number.
-      least[row] = factor > 0 ? lower[row - start]! * factor : -Infinity;
-      most[row] = factor > 0 ? upper[row - start]! * factor : Infinity;
-    }
-  });
-  return {
-    size,
-    ends,
-    rows,
-    least,
-    most,
-    given,
-    factors,
-    scales,
-    status: new Uint8Array(count),
-    side: new Int8Array(count),
-    held: new Uint8Array(count),
-    soft: new Uint8Array(count),
-    active: [],
-    multipliers: [],
-    factor: AutoMovieGeometryDenseLinearAlgebraOperations.prepareIncrementalLdl(
-      { maxDimension: Math.max(size, 1), maxActive: count + 1 },
-    ),
-    vector: new Float64Array(size),
-    settled: 0,
-    columns: [],
-    reflections: [],
-    misses: new Float64Array(count),
-    pressures: new Float64Array(count),
-    changes: 0,
-    limit: rounds,
-  };
+  const structured: readonly IStructuredRank[] = ranks.map(
+    ({ matrix, lower, upper, weights: shares }): IStructuredRank => ({
+      kind: "dense",
+      matrix,
+      lower,
+      upper,
+      weights: shares,
+    }),
+  );
+  return loadStructuredRanks(
+    { size, ranks: structured, weights, rounds, tolerance },
+    apart,
+  );
 }

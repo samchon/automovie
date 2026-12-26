@@ -11,12 +11,14 @@ import type { IHumanHairBlend } from "../../../internal/hair-material/IHumanHair
 import { blendHumanHair } from "../../../internal/hair-material/blendHumanHair";
 import { drawHumanHairStroke } from "../../../internal/scalp-hair/drawHumanHairStroke";
 import {
+  prepareHumanHairSurface,
   prepareHumanHeadHair,
   readHumanHairDetail,
   widenHumanHair,
   type IHumanHairAtlas,
   type IHumanHairCover,
   type IHumanHairDetail,
+  type IHumanHairPreparedSurface,
   type IHumanHairlineSkin,
   type IHumanScalpHair,
 } from "../../../internal/scalp-hair";
@@ -52,6 +54,7 @@ export function prepareHumanHairMount(
   const materials: IHumanHairMaterials = prepareHumanHairMaterials();
   let shown: IHumanHairCut | null = null;
   let staged: IHumanHairCut | null = null;
+  let surface: IHumanHairPreparedSurface | null = null;
   let mesh: THREE.Mesh | undefined;
   let strands: IAutoMovieRenderStrandsObject | undefined;
   let worn: { readonly mesh: THREE.Mesh; readonly surface: IHumanHairSurface }[] = [];
@@ -77,16 +80,29 @@ export function prepareHumanHairMount(
   }
 
   function release(cut: IHumanHairCut | null): void {
-    cut?.geometry.dispose();
-    for (const { geometry } of cut?.layers ?? []) geometry.dispose();
+    if (cut === null) return;
+    const failures: unknown[] = [];
+    try { cut.geometry.dispose(); } catch (error) { failures.push(error); }
+    for (const { geometry } of cut.layers) {
+      try { geometry.dispose(); } catch (error) { failures.push(error); }
+    }
+    if (failures.length !== 0)
+      throw new AggregateError(failures, "Scalp geometry disposal failed.");
   }
 
   /** Take off the locks of the shown cut and release their surfaces. */
   function undress(): void {
     const old: typeof worn = worn;
     worn = [];
-    for (const { mesh: layer } of old) layer.removeFromParent();
-    for (const { surface } of old) surface.dispose();
+    const failures: unknown[] = [];
+    for (const { mesh: layer } of old) {
+      try { layer.removeFromParent(); } catch (error) { failures.push(error); }
+    }
+    for (const { surface } of old) {
+      try { surface.dispose(); } catch (error) { failures.push(error); }
+    }
+    if (failures.length !== 0)
+      throw new AggregateError(failures, "Scalp layer disposal failed.");
   }
 
   /** Bring what draws the locks of a cut into buffers. */
@@ -142,7 +158,8 @@ export function prepareHumanHairMount(
       let cut: IHumanHairCut | undefined =
         shown?.key === key ? shown : staged?.key === key ? staged : undefined;
       if (cut === undefined) {
-        const crop: IHumanScalpHair = prepareHumanHeadHair(skin, hair, seed)!;
+        if (surface === null) surface = prepareHumanHairSurface(skin);
+        const crop: IHumanScalpHair = prepareHumanHeadHair(skin, hair, seed, surface)!;
         const cover: IHumanHairCover = crop.create(blend);
         const geometry: THREE.BufferGeometry = upload(cover.ribbons);
         geometry.setAttribute(
@@ -224,17 +241,21 @@ export function prepareHumanHairMount(
     dispose(): void {
       if (disposed) return;
       disposed = true;
-      mesh?.removeFromParent();
-      strands?.dispose();
-      mesh = undefined;
       const failures: unknown[] = [];
-      try { undress(); } catch (error) { failures.push(error); }
-      for (const cut of [shown, staged]) {
-        try { release(cut); } catch (error) { failures.push(error); }
+      try {
+        try { mesh?.removeFromParent(); } catch (error) { failures.push(error); }
+        try { strands?.dispose(); } catch (error) { failures.push(error); }
+        mesh = undefined;
+        try { undress(); } catch (error) { failures.push(error); }
+        for (const cut of [shown, staged]) {
+          try { release(cut); } catch (error) { failures.push(error); }
+        }
+        try { materials.dispose(); } catch (error) { failures.push(error); }
+      } finally {
+        shown = null;
+        staged = null;
+        surface = null;
       }
-      shown = null;
-      staged = null;
-      try { materials.dispose(); } catch (error) { failures.push(error); }
       if (failures.length !== 0)
         throw new AggregateError(failures, "Scalp resource disposal failed.");
     },

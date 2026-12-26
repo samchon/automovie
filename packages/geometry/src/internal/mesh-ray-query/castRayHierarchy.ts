@@ -9,7 +9,10 @@ import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath"
 import * as AutoMovieGeometryBinary64Operations from "../../operations/AutoMovieGeometryBinary64Operations";
 import type * as AutoMovieGeometrySpatialSearchOperations from "../../operations/AutoMovieGeometrySpatialSearchOperations";
 import { MINIMUM_NORMAL_BINARY64 } from "../binary64/MINIMUM_NORMAL_BINARY64";
-import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import {
+  decomposeFiniteBinary64,
+  hypotBinary64,
+} from "../binary64/binary64Operations";
 import { assertRayTrial } from "./assertRayTrial";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
@@ -33,10 +36,14 @@ export function castRayHierarchy(
 ): IAutoMovieDetailedMeshRayCaster {
   const count: number = tree.order.length;
   const { box, leftChild, rightChild, first, span, order, corner } = tree;
-  const initialCapacity: number = Math.max(
-    64,
-    1 + Math.ceil(Math.log2(Math.max(1, count))),
-  );
+  let treeDepth: number = 0;
+  for (
+    let remaining: number = Math.max(1, count) - 1;
+    remaining > 0;
+    remaining = Math.floor(remaining / 2)
+  )
+    ++treeDepth;
+  const initialCapacity: number = Math.max(64, 1 + treeDepth);
   // Instance-owned traversal stacks reused across sequential ray casts on this
   // caster; re-entrant calls (from options.acceptTriangle) fall back to local
   // buffers. Zero module-level mutable state.
@@ -111,24 +118,51 @@ export function castRayHierarchy(
     const ixInf: boolean = ix === Infinity || ix === -Infinity;
     const iyInf: boolean = iy === Infinity || iy === -Infinity;
     const izInf: boolean = iz === Infinity || iz === -Infinity;
-    const root: number = slabBoxEntry(
-      box,
-      0,
-      ox0,
-      oy0,
-      oz0,
-      dx,
-      dy,
-      dz,
-      ix,
-      iy,
-      iz,
-      ixInf,
-      iyInf,
-      izInf,
-      minimumTravel,
-      maximum,
-    );
+    const fastSlab: boolean =
+      !ixInf && !iyInf && !izInf && dx !== 0 && dy !== 0 && dz !== 0;
+    const xNear: number = ix > 0 ? 0 : 3;
+    const xFar: number = ix > 0 ? 3 : 0;
+    const yNear: number = iy > 0 ? 1 : 4;
+    const yFar: number = iy > 0 ? 4 : 1;
+    const zNear: number = iz > 0 ? 2 : 5;
+    const zFar: number = iz > 0 ? 5 : 2;
+    const root: number = fastSlab
+      ? slabBoxEntryFast(
+          box,
+          0,
+          ox0,
+          oy0,
+          oz0,
+          ix,
+          iy,
+          iz,
+          xNear,
+          xFar,
+          yNear,
+          yFar,
+          zNear,
+          zFar,
+          minimumTravel,
+          maximum,
+        )
+      : slabBoxEntry(
+          box,
+          0,
+          ox0,
+          oy0,
+          oz0,
+          dx,
+          dy,
+          dz,
+          ix,
+          iy,
+          iz,
+          ixInf,
+          iyInf,
+          izInf,
+          minimumTravel,
+          maximum,
+        );
     if (root < 0) return null;
     // Project along the strongest component. Scaling the direction by
     // one power of two keeps exact ratios between its components. Unlike
@@ -152,11 +186,13 @@ export function castRayHierarchy(
     // Unit camera rays already have a dominant component in [1/sqrt(3), 1].
     const scale: number = magnitude >= 0.5 && magnitude <= 1
       ? 1
-      : powBinary64(2, Math.min(1023, -Math.floor(Math.log2(magnitude))));
+      : powBinary64(2, Math.min(1023, -floorLog2Positive(magnitude)));
     const sx: number = (x === 0 ? vx : x === 1 ? vy : vz) * scale;
     const sy: number = (y === 0 ? vx : y === 1 ? vy : vz) * scale;
     const sz: number = dominant * scale;
     const normalZ: number = z === 0 ? dx : z === 1 ? dy : dz;
+    const accept: IAutoMovieMeshRayQueryOptions["acceptTriangle"] =
+      options?.acceptTriangle;
     let best: number = maximum;
     let bestTriangle: number = Infinity;
     let bestA: number = 0;
@@ -173,6 +209,161 @@ export function castRayHierarchy(
       ? sharedNears
       : new Float64Array(initialCapacity);
     try {
+      if (mode === "any") {
+        if (root > maximum) return null;
+        let top: number = 0;
+        nodeStack[top++] = 0;
+        while (top > 0) {
+          const node: number = nodeStack[--top]!;
+          const left: number = leftChild[node]!;
+          if (left >= 0) {
+            const right: number = rightChild[node]!;
+            const a: number = fastSlab
+              ? slabBoxEntryFast(
+                  box,
+                  6 * left,
+                  ox0,
+                  oy0,
+                  oz0,
+                  ix,
+                  iy,
+                  iz,
+                  xNear,
+                  xFar,
+                  yNear,
+                  yFar,
+                  zNear,
+                  zFar,
+                  minimumTravel,
+                  maximum,
+                )
+              : slabBoxEntry(
+                  box,
+                  6 * left,
+                  ox0,
+                  oy0,
+                  oz0,
+                  dx,
+                  dy,
+                  dz,
+                  ix,
+                  iy,
+                  iz,
+                  ixInf,
+                  iyInf,
+                  izInf,
+                  minimumTravel,
+                  maximum,
+                );
+            const b: number = fastSlab
+              ? slabBoxEntryFast(
+                  box,
+                  6 * right,
+                  ox0,
+                  oy0,
+                  oz0,
+                  ix,
+                  iy,
+                  iz,
+                  xNear,
+                  xFar,
+                  yNear,
+                  yFar,
+                  zNear,
+                  zFar,
+                  minimumTravel,
+                  maximum,
+                )
+              : slabBoxEntry(
+                  box,
+                  6 * right,
+                  ox0,
+                  oy0,
+                  oz0,
+                  dx,
+                  dy,
+                  dz,
+                  ix,
+                  iy,
+                  iz,
+                  ixInf,
+                  iyInf,
+                  izInf,
+                  minimumTravel,
+                  maximum,
+                );
+            if (top + 2 > nodeStack.length) {
+              const grownN: Int32Array = new Int32Array(nodeStack.length * 2);
+              const grownT: Float64Array = new Float64Array(nearStack.length * 2);
+              grownN.set(nodeStack);
+              grownT.set(nearStack);
+              nodeStack = grownN;
+              nearStack = grownT;
+              if (ownsStack) {
+                sharedNodes = grownN;
+                sharedNears = grownT;
+              }
+            }
+            if (a >= 0 && b >= 0 && a < b && b <= maximum) {
+              nodeStack[top++] = right;
+              nodeStack[top++] = left;
+            } else {
+              if (a >= 0 && a <= maximum) nodeStack[top++] = left;
+              if (b >= 0 && b <= maximum) nodeStack[top++] = right;
+            }
+            continue;
+          }
+          const end: number = first[node]! + span[node]!;
+          for (let i: number = first[node]!; i < end; ++i) {
+            const ordinal: number = order[i]!;
+            if (excluded !== undefined && excluded.has(ordinal)) continue;
+            const p: number = 9 * i;
+            const q: number = p + 3;
+            const r: number = p + 6;
+            const az: number = corner[p + z]! - oz;
+            const bz: number = corner[q + z]! - oz;
+            const cz: number = corner[r + z]! - oz;
+            assertRayTrial(az, bz, cz, ordinal);
+            const ax: number = (corner[p + x]! - ox) * sz - az * sx;
+            const ay: number = (corner[p + y]! - oy) * sz - az * sy;
+            const bx: number = (corner[q + x]! - ox) * sz - bz * sx;
+            const by: number = (corner[q + y]! - oy) * sz - bz * sy;
+            const cx: number = (corner[r + x]! - ox) * sz - cz * sx;
+            const cy: number = (corner[r + y]! - oy) * sz - cz * sy;
+            assertRayTrial(ax, bx, cx, ordinal);
+            assertRayTrial(ay, by, cy, ordinal);
+            const bc: number = bx * cy;
+            const cb: number = by * cx;
+            const ca: number = cx * ay;
+            const ac: number = cy * ax;
+            const ab: number = ax * by;
+            const ba: number = ay * bx;
+            assertRayTrial(bc, ca, ab, ordinal);
+            assertRayTrial(cb, ac, ba, ordinal);
+            const a: number = bc - cb;
+            const b: number = ca - ac;
+            const d: number = ab - ba;
+            assertRayTrial(a, b, d, ordinal);
+            if ((a < 0 || b < 0 || d < 0) && (a > 0 || b > 0 || d > 0)) continue;
+            const det: number = a + b + d;
+            assertRayTrial(det, 0, 0, ordinal);
+            if (det === 0) continue;
+            const u: number = b / det;
+            const v: number = d / det;
+            const front: boolean = (det > 0) !== (sz > 0);
+            const depth: number = az === bz && az === cz
+              ? az
+              : (a / det) * az + u * bz + v * cz;
+            const hit: number = depth === 0 ? (front ? 0 : -0) : depth / normalZ;
+            assertRayTrial(hit, 0, 0, ordinal);
+            if (hit < minimumTravel || hit > maximum) continue;
+            if (accept !== undefined && accept(ordinal, front) === false) continue;
+            return { distance: hit, triangle: ordinal };
+          }
+        }
+        return null;
+      }
+
       // Store the near bound with each pending node. A closer leaf can
       // discard it without a second slab test, including after a refit.
       let top: number = 0;
@@ -187,42 +378,80 @@ export function castRayHierarchy(
         const left: number = leftChild[node]!;
         if (left >= 0) {
           const right: number = rightChild[node]!;
-          const a: number = slabBoxEntry(
-            box,
-            6 * left,
-            ox0,
-            oy0,
-            oz0,
-            dx,
-            dy,
-            dz,
-            ix,
-            iy,
-            iz,
-            ixInf,
-            iyInf,
-            izInf,
-            minimumTravel,
-            maximum,
-          );
-          const b: number = slabBoxEntry(
-            box,
-            6 * right,
-            ox0,
-            oy0,
-            oz0,
-            dx,
-            dy,
-            dz,
-            ix,
-            iy,
-            iz,
-            ixInf,
-            iyInf,
-            izInf,
-            minimumTravel,
-            maximum,
-          );
+          const a: number = fastSlab
+            ? slabBoxEntryFast(
+                box,
+                6 * left,
+                ox0,
+                oy0,
+                oz0,
+                ix,
+                iy,
+                iz,
+                xNear,
+                xFar,
+                yNear,
+                yFar,
+                zNear,
+                zFar,
+                minimumTravel,
+                maximum,
+              )
+            : slabBoxEntry(
+                box,
+                6 * left,
+                ox0,
+                oy0,
+                oz0,
+                dx,
+                dy,
+                dz,
+                ix,
+                iy,
+                iz,
+                ixInf,
+                iyInf,
+                izInf,
+                minimumTravel,
+                maximum,
+              );
+          const b: number = fastSlab
+            ? slabBoxEntryFast(
+                box,
+                6 * right,
+                ox0,
+                oy0,
+                oz0,
+                ix,
+                iy,
+                iz,
+                xNear,
+                xFar,
+                yNear,
+                yFar,
+                zNear,
+                zFar,
+                minimumTravel,
+                maximum,
+              )
+            : slabBoxEntry(
+                box,
+                6 * right,
+                ox0,
+                oy0,
+                oz0,
+                dx,
+                dy,
+                dz,
+                ix,
+                iy,
+                iz,
+                ixInf,
+                iyInf,
+                izInf,
+                minimumTravel,
+                maximum,
+              );
           if (top + 2 > nodeStack.length) {
             const grownN: Int32Array = new Int32Array(nodeStack.length * 2);
             const grownT: Float64Array = new Float64Array(nearStack.length * 2);
@@ -260,7 +489,7 @@ export function castRayHierarchy(
         const end: number = first[node]! + span[node]!;
         for (let i: number = first[node]!; i < end; ++i) {
           const ordinal: number = order[i]!;
-          if (excluded?.has(ordinal)) continue;
+          if (excluded !== undefined && excluded.has(ordinal)) continue;
           const p: number = 9 * i;
           const q: number = p + 3;
           const r: number = p + 6;
@@ -304,7 +533,7 @@ export function castRayHierarchy(
           const hit: number = depth === 0 ? (front ? 0 : -0) : depth / normalZ;
           assertRayTrial(hit, 0, 0, ordinal);
           if (hit < minimumTravel || hit > best) continue;
-          if (options?.acceptTriangle?.(ordinal, front) === false) continue;
+          if (accept !== undefined && accept(ordinal, front) === false) continue;
           if (hits !== undefined) {
             hits.push({
               distance: hit,
@@ -326,7 +555,6 @@ export function castRayHierarchy(
           } else if (mode === "detailed") continue;
           best = hit;
           found = true;
-          if (mode === "any") return { distance: best, triangle: bestTriangle };
         }
       }
       if (!found) return null;
@@ -398,6 +626,43 @@ export function castRayHierarchy(
   };
 }
 
+function slabBoxEntryFast(
+  box: Float64Array,
+  base: number,
+  ox: number,
+  oy: number,
+  oz: number,
+  ix: number,
+  iy: number,
+  iz: number,
+  xNear: number,
+  xFar: number,
+  yNear: number,
+  yFar: number,
+  zNear: number,
+  zFar: number,
+  minimumTravel: number,
+  maximum: number,
+): number {
+  let near: number = minimumTravel;
+  let far: number = maximum;
+  const tx0: number = (box[base + xNear]! - ox) * ix;
+  const tx1: number = (box[base + xFar]! - ox) * ix;
+  if (tx0 > near) near = tx0;
+  if (tx1 < far) far = tx1;
+  const ty0: number = (box[base + yNear]! - oy) * iy;
+  const ty1: number = (box[base + yFar]! - oy) * iy;
+  if (ty0 > near) near = ty0;
+  if (ty1 < far) far = ty1;
+  const tz0: number = (box[base + zNear]! - oz) * iz;
+  const tz1: number = (box[base + zFar]! - oz) * iz;
+  if (tz0 > near) near = tz0;
+  if (tz1 < far) far = tz1;
+  const scaledNear: number = near * SLAB_NEAR_SCALE;
+  const start: number = scaledNear > minimumTravel ? scaledNear : minimumTravel;
+  return start <= far * SLAB_FAR_SCALE ? start : -1;
+}
+
 function slabBoxEntry(
   box: Float64Array,
   base: number,
@@ -466,4 +731,10 @@ function slabBoxEntry(
   const scaledNear: number = near * SLAB_NEAR_SCALE;
   const start: number = scaledNear > minimumTravel ? scaledNear : minimumTravel;
   return start <= far * SLAB_FAR_SCALE ? start : -1;
+}
+
+function floorLog2Positive(value: number): number {
+  if (!Number.isFinite(value)) return value > 0 ? Infinity : NaN;
+  const { significand, exponent } = decomposeFiniteBinary64(value);
+  return exponent + significand.toString(2).length - 1;
 }

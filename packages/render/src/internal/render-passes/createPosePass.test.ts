@@ -2,7 +2,9 @@ import type {
   IAutoMovieDrawResult,
   IAutoMovieInspectionPass,
   IAutoMovieLandmarkSet,
+  IAutoMovieModel,
 } from "@automovie/interface";
+import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
@@ -10,8 +12,15 @@ import { describe, test } from "vitest";
 import type { IAutoMovieRenderLandmarkSupply } from "../../scene/viewer/IAutoMovieRenderLandmarkSupply";
 import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
 import type { IAutoMovieRenderPass } from "../../scene/viewer/IAutoMovieRenderPass";
+import { bakeFormationClip } from "../formation-instancing/bakeFormationClip";
 import { bindFormationClip } from "../formation-instancing/bindFormationClip";
 import { createFormationClipLiteral } from "../test/render/createFormationClipLiteral";
+import { createSkinnedTubeModel } from "../test/render/createSkinnedTubeModel";
+import { foldStagedTube } from "../test/render/foldStagedTube";
+import { stageOne } from "../test/render/stageOne";
+import { buildSceneModel } from "../scene-assembly/buildSceneModel";
+import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
+import { POSE_OVERLAY_NAME } from "../render-modes/POSE_OVERLAY_NAME";
 import { readRequestSettings } from "../inspection-identity/readRequestSettings";
 import { writeRequestSettings } from "../inspection-identity/writeRequestSettings";
 import type { ILandmarkFigure } from "../render-modes/ILandmarkFigure";
@@ -252,6 +261,171 @@ describe("createPosePass", (): void => {
     const pass: IAutoMovieRenderPass = createPosePass();
     for (const keypoints of ["bone-segments", "neck-9"])
       assert.deepEqual(pass.report!(scene, { keypoints }), { undrawn: ["population:march"] });
+  });
+
+  test("draws bone segments for every visible member of a GPU-posed skinned crowd", (): void => {
+    const built = buildSceneModel(createSkinnedTubeModel());
+    built.object.updateMatrixWorld(true);
+    const { staged, motion } = foldStagedTube();
+    const baked = bakeFormationClip({
+      built,
+      parts: collectSceneMeshes(built.object),
+      samples: 4,
+      motions: [{ ...motion, name: "fold", shown: staged }],
+    });
+    assert.ok(baked.success && baked.value !== null);
+    const clip = baked.value;
+    try {
+      const crowd: THREE.Group = new THREE.Group();
+      crowd.name = "population:tubes";
+      const geometry: THREE.BufferGeometry = new THREE.BoxGeometry(1, 1, 1);
+      geometry.setAttribute("automoviePhase", new THREE.InstancedBufferAttribute(Float32Array.of(0, 0.5), 1));
+      const mesh: THREE.InstancedMesh = new THREE.InstancedMesh(geometry, new THREE.MeshBasicMaterial(), 2);
+      mesh.setMatrixAt(0, new THREE.Matrix4().makeTranslation(0, 0, 0));
+      mesh.setMatrixAt(1, new THREE.Matrix4().makeTranslation(4, 0, 0));
+      mesh.instanceMatrix.needsUpdate = true;
+      bindFormationClip(mesh, clip);
+      crowd.add(mesh);
+
+      const { scene }: ILandmarkFrame = frame(crowd);
+      const pass: IAutoMovieRenderPass = createPosePass();
+      assert.deepEqual(pass.report!(scene, { keypoints: "bone-segments" }), {});
+      assert.deepEqual(pass.report!(scene, { keypoints: "neck-9" }), { undrawn: ["population:tubes"] });
+
+      const handle: IAutoMovieRenderModeHandle = pass.apply(scene, { keypoints: "bone-segments" });
+      try {
+        const overlay: THREE.Object3D | undefined = scene.getObjectByName(POSE_OVERLAY_NAME);
+        assert.ok(overlay !== undefined);
+        const segments = overlay.children.find((child): child is THREE.LineSegments => child instanceof THREE.LineSegments);
+        assert.ok(segments !== undefined && segments.visible);
+        // Two members, one bone edge each -> 4 segment vertices.
+        assert.equal(segments.geometry.drawRange.count, 4);
+        const pos = segments.geometry.getAttribute("position");
+        assert.ok(Math.abs(pos.getX(0) - 0) < 1e-5 && Math.abs(pos.getX(2) - 4) < 1e-5);
+      } finally {
+        handle.restore();
+      }
+      geometry.dispose();
+    } finally {
+      for (const { texture } of clip.takes.values()) texture.dispose();
+    }
+  });
+
+  test("draws bone segments for a built rigid articulated crowd prototype with attachedBone parts", (): void => {
+    const motion = stageOne(
+      {
+        links: ["base", "boom"],
+        joints: [
+          {
+            id: "hinge",
+            parent: "base",
+            child: "boom",
+            frame: { position: { x: 0, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            motion: {
+              type: "axes",
+              axes: [
+                {
+                  id: "pitch",
+                  motion: "turn",
+                  direction: { x: 0, y: 0, z: 1 },
+                  range: null,
+                  rest: 0,
+                },
+              ],
+            },
+          },
+        ],
+      },
+      [{ times: [0, 1], coefficients: [0, 0, 0, 0] }],
+    );
+    const player = AutoMovieKinematicsMotionPlaying.prepare({ motion });
+    assert.ok(player.success);
+    const rig = motion.bodies[0]!.rig;
+    const crane: IAutoMovieModel = {
+      id: "crane",
+      name: null,
+      origin: "generated",
+      materials: [],
+      body: null,
+      asset: null,
+      affordances: [],
+      rig: {
+        rig: rig.rig,
+        root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      },
+      parts: [
+        {
+          id: "base-part",
+          name: null,
+          geometry: { type: "primitive", shape: { type: "box", width: 0.5, height: 1, depth: 0.5 } },
+          material: null,
+          attachedBone: "base",
+          transform: null,
+        },
+        {
+          id: "boom-part",
+          name: null,
+          geometry: { type: "primitive", shape: { type: "box", width: 0.2, height: 1, depth: 0.2 } },
+          material: null,
+          attachedBone: "boom",
+          transform: null,
+        },
+      ],
+    };
+    const built = buildSceneModel(crane);
+    built.object.updateMatrixWorld(true);
+    const baked = bakeFormationClip({
+      built,
+      parts: collectSceneMeshes(built.object),
+      samples: 4,
+      motions: [
+        {
+          name: "idle",
+          shown: { rig },
+          motion,
+          body: 0,
+          interval: motion.interval,
+          read: (second, side) => player.value.read({ second, side }).bodies[0]!,
+        },
+      ],
+    });
+    assert.ok(baked.success && baked.value !== null);
+    const clip = baked.value;
+    try {
+      const crowd: THREE.Group = new THREE.Group();
+      crowd.name = "population:cranes";
+      const geometry: THREE.BufferGeometry = new THREE.BoxGeometry(1, 1, 1);
+      const mesh: THREE.InstancedMesh = new THREE.InstancedMesh(geometry, new THREE.MeshBasicMaterial(), 2);
+      mesh.setMatrixAt(0, new THREE.Matrix4().makeTranslation(0, 0, 0));
+      mesh.setMatrixAt(1, new THREE.Matrix4().makeTranslation(3, 0, 0));
+      mesh.instanceMatrix.needsUpdate = true;
+      bindFormationClip(mesh, clip);
+      crowd.add(mesh);
+
+      const { scene }: ILandmarkFrame = frame(crowd);
+      const pass: IAutoMovieRenderPass = createPosePass();
+      assert.deepEqual(pass.report!(scene, { keypoints: "bone-segments" }), {});
+
+      const handle: IAutoMovieRenderModeHandle = pass.apply(scene, { keypoints: "bone-segments" });
+      try {
+        const overlay: THREE.Object3D | undefined = scene.getObjectByName(POSE_OVERLAY_NAME);
+        assert.ok(overlay !== undefined);
+        const segments = overlay.children.find((child): child is THREE.LineSegments => child instanceof THREE.LineSegments);
+        assert.ok(segments !== undefined && segments.visible);
+        // Two rigid articulated crane members, one base->boom bone segment each -> 4 segment vertices.
+        assert.equal(segments.geometry.drawRange.count, 4);
+        const pos = segments.geometry.getAttribute("position");
+        assert.ok(Math.abs(pos.getX(0) - 0) < 1e-5 && Math.abs(pos.getY(0) - 0) < 1e-5);
+        assert.ok(Math.abs(pos.getX(1) - 0) < 1e-5 && Math.abs(pos.getY(1) - 1) < 1e-5);
+        assert.ok(Math.abs(pos.getX(2) - 3) < 1e-5 && Math.abs(pos.getY(2) - 0) < 1e-5);
+        assert.ok(Math.abs(pos.getX(3) - 3) < 1e-5 && Math.abs(pos.getY(3) - 1) < 1e-5);
+      } finally {
+        handle.restore();
+      }
+      geometry.dispose();
+    } finally {
+      for (const { texture } of clip.takes.values()) texture.dispose();
+    }
   });
 
   test("draws the set that a rig states, where its links and sites stand in the motion", (): void => {

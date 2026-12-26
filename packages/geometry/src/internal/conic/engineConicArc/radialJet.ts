@@ -1,6 +1,7 @@
 import type { IAutoMoviePolarSector } from "../../../geometry/curve/IAutoMoviePolarSector";
 import { guide } from "./guide";
 import { half } from "./half";
+import { cosBinary64, hypotBinary64, sinBinary64 } from "../../binary64/binary64Operations";
 
 /**
  * Read only the polar radial jet `[r, dr/dphi, d2r/dphi2]` of a rational
@@ -13,9 +14,9 @@ export function radialJet(
   r: number,
   phi: number,
 ): IAutoMoviePolarSector.Jet | null {
-  if (phi < 0 || phi > Math.PI / 2) return null;
-  const A: number = a * Math.sin(phi);
-  const B: number = b * Math.cos(phi);
+  if (!(phi >= 0 && phi <= Math.PI / 2)) return null;
+  const A: number = a * sinBinary64(phi);
+  const B: number = b * cosBinary64(phi);
   const w: number = r / (1 - r);
   const reverse: boolean = phi === Math.PI / 2 || A > B;
   const t: number =
@@ -50,7 +51,7 @@ export function radialJet(
   const c11: number = (n11 - c1 * D1) / D;
   const c20: number = (n20 - 2 * c10 * D1 - c0 * D2) / D;
   const c21: number = (n21 - 2 * c11 * D1 - c1 * D2) / D;
-  const rho: number = Math.hypot(c0, c1);
+  const rho: number = hypotBinary64(c0, c1);
   const rt: number = (c0 * c10 + c1 * c11) / rho;
   const pt: number = (c0 * c11 - c1 * c10) / (rho * rho);
   const rtt: number =

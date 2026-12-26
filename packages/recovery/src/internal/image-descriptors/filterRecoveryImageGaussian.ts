@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 /**
  * Filter a borrowed finite row-major grayscale raster with sigma in pixels.
  *
@@ -29,7 +31,7 @@ export function filterRecoveryImageGaussian(
   let total: number = 0;
   for (let offset: number = -radius; offset <= radius; offset++) {
     const scaled: number = offset / sigma;
-    const value: number = Math.exp(-0.5 * scaled * scaled);
+    const value: number = AutoMovieGeometryMath.exp(-0.5 * scaled * scaled);
     gaussian[offset + radius] = value;
     total += value;
   }

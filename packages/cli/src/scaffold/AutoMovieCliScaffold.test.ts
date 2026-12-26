@@ -76,6 +76,79 @@ describe("AutoMovieCliScaffold.create", (): void => {
       workspace[`${member}/${file}`] = text;
     assert.deepEqual(instructionNavigation(workspace), []);
   });
+
+  test("refuses an invalid package name or unsafe workspace member path", (): void => {
+    for (const name of ["", "Bad Name", "../escape"])
+      assert.throws(
+        (): Record<string, string> =>
+          AutoMovieCliScaffold.create({
+            kind: "production",
+            name,
+            title: "demo",
+          }),
+        /npm refuses the package name/u,
+      );
+    for (const member of [
+      "",
+      "../outside",
+      "ads/../outside",
+      "a\\b",
+      "/abs",
+      "C:/abs",
+      "ads//film",
+      "ads/",
+      ".",
+      "con",
+    ])
+      assert.throws(
+        (): Record<string, string> =>
+          AutoMovieCliScaffold.create({
+            kind: "workspace-production",
+            name: "demo",
+            title: "demo",
+            member,
+          }),
+        /Invalid workspace member/u,
+      );
+  });
+});
+
+describe("AutoMovieCliScaffold.isInstruction", (): void => {
+  test("recognizes AGENTS.md and paths under .agents/ while rejecting unrelated paths and near misses", (): void => {
+    for (const owned of [
+      "AGENTS.md",
+      ".agents/automovie.json",
+      ".agents/skills/motion/SKILL.md",
+    ])
+      assert.equal(AutoMovieCliScaffold.isInstruction(owned), true, owned);
+    for (const project of [
+      "package.json",
+      "README.md",
+      ".agents",
+      "agents/x.md",
+      "AGENTS.md.bak",
+      "movies/.agents/x.md",
+      "movies/AGENTS.md",
+    ])
+      assert.equal(AutoMovieCliScaffold.isInstruction(project), false, project);
+  });
+});
+
+describe("AutoMovieCliScaffold.renderWorkspace", (): void => {
+  test("refuses unsafe member paths when completing workspace settings", (): void => {
+    const source: string = "packages:\n  - movies/*\n";
+    for (const member of ["", "../outside", "a\\b", "/abs", "ads//film", "con"])
+      assert.throws(
+        (): string =>
+          AutoMovieCliScaffold.renderWorkspace({
+            type: "complete",
+            directory: process.cwd(),
+            source,
+            member,
+          }),
+        /Invalid workspace member/u,
+      );
+  });
 });
 
 describe("AutoMovieCliScaffold.deriveProjectName", (): void => {
@@ -202,10 +275,7 @@ function mapTree(files: Record<string, string>): ITree {
 /**
  * Every link of every page that does not reach its file or heading.
  *
- * Ported from `remark-validate-links` 13.1.0
- * (remarkjs/remark-validate-links@22799a03c5412aab5dd24e70158b1b71ff6ac971,
- * `lib/index.js`: the `visit` over each tree, `urlToPath` and `normalize`),
- * reduced to relative files.
+ * @reference [remark-validate-links](https://github.com/remarkjs/remark-validate-links): relative file and heading link validation
  */
 function broken(tree: ITree, graph: Map<string, Set<string>>): IBroken[] {
   const parsed: Map<string, Root> = new Map();
@@ -324,9 +394,9 @@ function follow(
 
 /**
  * GitHub's anchors for one page's headings, in order: each repeat of a slug
- * gets the next `-<n>`. Ported from `BananaSlug.slug` in `github-slugger`
- * (Flet/github-slugger@3461c4350868329c8530904d170358bca1d31448,
- * `index.js`).
+ * gets the next `-<n>`.
+ *
+ * @reference [github-slugger](https://github.com/Flet/github-slugger): unique heading slug numbering
  */
 function slugger(): (text: string) => string {
   const occurrences: Map<string, number> = new Map();

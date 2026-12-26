@@ -84,6 +84,6 @@ Each workspace member's `AGENTS.md` defines what it owns and routes its local sk
 | [physics](packages/physics/AGENTS.md) | Change collision, continuous clearance, contact or simulation over compiled shapes |
 | [recovery](packages/recovery/AGENTS.md) | Reconstruct meshes or derive Human parameters from photos |
 | [render](packages/render/AGENTS.md) | Build, draw, inspect or capture scenes |
-| [test](test/AGENTS.md) | Write host scenarios, installed SDK cases or benchmarks |
+| [test](test/AGENTS.md) | Write benchmarks or check the no-emit test type program |
 | [viewer](packages/viewer/AGENTS.md) | Change the interactive inspector, transport or audio playback |
 | [website](website/AGENTS.md) | Change site pages, static export or its browser checks |

@@ -10,6 +10,7 @@ import { describe, test } from "vitest";
 
 import type { IModelForm } from "./IModelForm";
 import { modelForms } from "./modelForms";
+import { readTrackAt } from "./readTrackAt";
 import { weighedExtrusion } from "./weighedExtrusion";
 
 /** A square about the origin of its section. */
@@ -48,7 +49,9 @@ describe("an outline along a course", () => {
     // A wedge of an angle between two radii has half the difference of their squares times the sine.
     assertVolume(forms, segments * 0.2 * (1.1 ** 2 - 0.9 ** 2) / 2 * Math.sin(Math.PI / 2 / segments));
     // The line ends a radius to the side it turns to and a radius ahead.
-    const { position } = forms[0]!.track!.at(Math.PI / 2);
+    const track = forms[0]!.track!;
+    assert.ok(JSON.parse(JSON.stringify(track)).length === track.length);
+    const { position } = readTrackAt(track, Math.PI / 2);
     assert.ok(Math.abs(position.x - 1) <= ulps(1, 4) && Math.abs(position.z - 1) <= ulps(1, 4));
     const count = (side: number): number => build({ type: "extrusion", outer: square(side),
       course: { along: { pieces: [{ radius: 50, turn: 90 }] } } }).length;
@@ -171,5 +174,28 @@ describe("a loft with a recess or an opening", () => {
       { holes: [[at(square(1), 0), at(square(3), 3)]], inner: outer },
       { holes: [[at(square(3), 0), at(square(3), 3)]] },
     ]) assert.ok(!modelForms({ physical: true, shape: { type: "loft", outer, ...refused } }).success);
+  });
+
+  test("parts a self-crossing loft or coursed outline and builds what has volume with a finding", () => {
+    const bowtie: IAutoMovieVector2[] = [{ x: 0, y: 0 }, { x: 2, y: 2 }, { x: 2, y: 0 }, { x: 0, y: 2 }];
+    const loft = modelForms({ physical: true, shape: { type: "loft", outer: [at(bowtie, 0), at(bowtie, 2)] } });
+    assert.ok(!loft.success && loft.value && loft.value.length > 0);
+    assert.match(loft.errors[0]!.reason, /crosses itself/);
+    assertVolume(loft.value, 4);
+
+    const coursed = modelForms({
+      physical: true,
+      shape: { type: "extrusion", outer: bowtie, course: { along: { pieces: [{ length: 2 }] } } },
+    });
+    assert.ok(!coursed.success && coursed.value && coursed.value.length > 0);
+    assert.match(coursed.errors[0]!.reason, /crosses itself/);
+    assertVolume(coursed.value, 4);
+
+    const thickWall = modelForms({
+      physical: true,
+      shape: { type: "extrusion", outer: square(1), wall: { thickness: 0.5 }, course: { along: { pieces: [{ length: 1 }] } } },
+    });
+    assert.ok(!thickWall.success && thickWall.value && thickWall.value.length > 0);
+    assert.match(thickWall.errors[0]!.reason, /leaves no room/);
   });
 });

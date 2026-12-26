@@ -87,7 +87,7 @@ describe("a rowboat's oars", (): void => {
     for (const [side, sign] of SIDES) {
       const lock = affordance(`${side}Oarlock`).frame.translation;
       const blade = fromLock(`blade-${side}`, lock);
-      const grip = affordance(`${side}Handle`).frame.translation;
+      const grip = affordance(`${side}Grip`).frame.translation;
       const handle = {
         x: grip.x - lock.x,
         y: grip.y - lock.y,
@@ -121,7 +121,7 @@ describe("a rowboat's oars", (): void => {
     for (const [side] of SIDES) {
       const oar = affordance(`${side}Oar`);
       assert.equal(oar.rides, `${side}Oarlock`);
-      assert.equal(affordance(`${side}Handle`).rides, `${side}Oar`);
+      assert.equal(affordance(`${side}Grip`).rides, `${side}Oar`);
       assert.ok(oar.travel !== undefined, `${side} oar states no travel`);
       near(
         readArchetypeMeasure(

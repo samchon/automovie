@@ -20,6 +20,7 @@ export function checkMesh(
   const edges: Set<number> = new Set<number>();
   let doubled: number = -1;
   let volume: number = 0;
+  let hasArea: boolean = false;
   for (let at: number = 0; at < indices.length; at += 3) {
     const [a, b, c] = [indices[at]!, indices[at + 1]!, indices[at + 2]!];
     if (Math.max(a, b, c) >= count || a === b || b === c || c === a) {
@@ -56,6 +57,10 @@ export function checkMesh(
       positions[3 * c + 1]!,
       positions[3 * c + 2]!,
     ];
+    const [ux, uy, uz] = [bx - ax, by - ay, bz - az];
+    const [vx, vy, vz] = [cx - ax, cy - ay, cz - az];
+    if (uy * vz !== uz * vy || uz * vx !== ux * vz || ux * vy !== uy * vx)
+      hasArea = true;
     volume +=
       (ax * (by * cz -
       bz * cy) +
@@ -63,6 +68,16 @@ export function checkMesh(
       bx * cz) +
       az * (bx * cy -
       by * cx)) / 6;
+  }
+  if (!hasArea) {
+    refuse(
+      [...segments, "indices"],
+      indices.length / 3,
+      "At least one triangle with positive area",
+      "Every triangle of the mesh has zero area, so it has no surface.",
+      "Give non-collinear triangle vertices.",
+    );
+    return;
   }
   if (closed === false) return;
   let open: number = -1;

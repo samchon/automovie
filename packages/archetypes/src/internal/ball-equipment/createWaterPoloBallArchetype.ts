@@ -42,7 +42,7 @@ export function createWaterPoloBallArchetype(
           {
             choices: {
               game: {
-                value: sizes === "specimen" ? game : (game ?? "men"),
+                value: game,
                 options: {
                   men: { bands: WATER_POLO_BALL_BANDS },
                   women: { bands: WATER_POLO_BALL_WOMEN },
@@ -50,6 +50,7 @@ export function createWaterPoloBallArchetype(
               },
             },
             fixes: ["circumference", "mass"],
+            defaults: { game: "men" },
           },
         ),
       },

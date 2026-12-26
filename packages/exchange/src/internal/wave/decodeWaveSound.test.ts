@@ -203,6 +203,61 @@ describe("AutoMovieIngestAudio.decodeSound", (): void => {
     assert.deepEqual(paths(fitted), ["decode-rate", "matrix[0]", "matrix[1]"]);
   });
 
+  test("replaces non-finite float samples and mix weights with zero and names them in findings", (): void => {
+    const f32: Buffer = Buffer.alloc(16);
+    f32.writeFloatLE(0.25, 0);
+    f32.writeFloatLE(Number.NaN, 4);
+    f32.writeFloatLE(Number.POSITIVE_INFINITY, 8);
+    f32.writeFloatLE(-0.5, 12);
+    const bytes: Uint8Array = wave({ tag: 3, bits: 32, channels: 2, data: [...f32] });
+
+    const sound: AutoMovieIngestAudio.ISound = decode(bytes);
+    assert.deepEqual(sound.channels, [
+      Float32Array.of(0.25, 0),
+      Float32Array.of(0, -0.5),
+    ]);
+    assert.deepEqual(paths(sound), [
+      "data.channel[0].frame[1]",
+      "data.channel[1].frame[0]",
+    ]);
+
+    const f64Overflow: Buffer = Buffer.alloc(8);
+    f64Overflow.writeDoubleLE(1e300, 0);
+    const overflowed: AutoMovieIngestAudio.ISound = decode(
+      wave({ tag: 3, bits: 64, channels: 1, data: [...f64Overflow] }),
+    );
+    assert.deepEqual(overflowed.channels, [Float32Array.of(0)]);
+    assert.deepEqual(paths(overflowed), ["data.channel[0].frame[0]"]);
+
+    const cleanBytes: Uint8Array = wave({
+      tag: 1,
+      bits: 16,
+      channels: 2,
+      data: [...le(2 ** 14, 2), ...le(2 ** 13, 2)],
+    });
+    const badMatrix: AutoMovieIngestAudio.ISound = decode(cleanBytes, {
+      matrix: [[Number.NaN, 1], [1, Number.POSITIVE_INFINITY]],
+    });
+    assert.deepEqual(badMatrix.matrix, [[0, 1], [1, 0]]);
+    assert.deepEqual(badMatrix.channels, [
+      Float32Array.of(0.25),
+      Float32Array.of(0.5),
+    ]);
+    assert.deepEqual(paths(badMatrix), ["matrix[0][0]", "matrix[1][1]"]);
+
+    const asset: AutoMovieIngestAudio.IAsset = AutoMovieIngestAudio.decodeAsset({
+      path: "bad.wav",
+      bytes,
+      sampleRate: 8000,
+    });
+    assert.deepEqual(asset.samples, Float32Array.of(0.125, -0.25));
+    assert.ok(
+      (asset.findings ?? []).some(
+        ({ path }): boolean => path === "data.channel[0].frame[1]",
+      ),
+    );
+  });
+
   test("refuses samples past the budget and a file whose samples it cannot read", (): void => {
     const bytes: Uint8Array = wave({ tag: 1, bits: 16, channels: 2, data: [0, 0, 0, 0] });
     assert.throws(() => decode(bytes, { maxBytes: 7 }), /\[maxBytes\]/u);

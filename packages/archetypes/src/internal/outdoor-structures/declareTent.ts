@@ -228,6 +228,21 @@ export function declareTent(
     ],
     parts,
     connections,
+    // Each guy line meets its peg's top and the outer eaves corner.
+    fits: SIDES.flatMap((side) =>
+      (["Front", "Middle", "Back"] as const).map((row) => ({
+        parts: [
+          `line${row}${side}`,
+          `peg${row}${side}`,
+          `wall${side}`,
+          `roof${side}`,
+          ...(row === "Middle"
+            ? []
+            : [`vestibule${row}${side}`, `flank${row}${side}`]),
+        ],
+        depth: Math.max(build.line, build.peg.radius),
+      })),
+    ),
     joints: doors.joints,
     sites: touching([...doors.sites, ...(
       [

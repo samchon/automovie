@@ -244,7 +244,7 @@ export function createGrater(
     ],
     sites: touching([
       {
-        id: "topGrip",
+        id: "grip",
         symmetry: "half",
         at: {
           part: null,

@@ -9,10 +9,10 @@
  *   pack the weights into eight slots per vertex.
  * - `bodyCorrectives`: place the folds of the skin and split the mouth's lining.
  * - `eyes`: eye globe parts.
- * - `faceBinding`: bind MakeHuman's HM08 face to the skin and carry its
+ * - `faceBinding`: bind the HM08 face to the skin and carry its
  *   `head` and `jaw` weights onto the face.
  * - `lining`: fill the mouth's lining between the fornices harmonically.
- * - `faceUnits`: MakeHuman's face targets carried from HM08, and the jaw
+ * - `faceUnits`: face targets carried from HM08, and the jaw
  *   channels' joint motions and targets.
  * - `mouth`: teeth, gum and tongue parts and the lining's vertex colours.
  * - `contact`: implicit skinning's region fields, the single-joint contacts

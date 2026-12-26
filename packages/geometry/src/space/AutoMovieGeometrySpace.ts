@@ -23,6 +23,7 @@ import { prepareGroundUnder } from "../internal/surface-ground/prepareGroundUnde
 import { prepareSurfaceGround } from "../internal/surface-ground/prepareSurfaceGround";
 import { slopeBetween as internalSlopeBetween } from "../internal/surface-ground/slopeBetween";
 import { AutoMovieGeometryMath } from "../math/algebra/AutoMovieGeometryMath";
+import { hypotBinary64 } from "../internal/binary64/binary64Operations";
 
 /** Canonical operations over authored space footprints. */
 export namespace AutoMovieGeometrySpace {
@@ -172,7 +173,7 @@ export namespace AutoMovieGeometrySpace {
         const probe: IFootprintRingPlacementProbe = { x, y: 0, z };
         for (const closest of nearest) {
           const foot: IAutoMovieVector3 = closest(probe);
-          if (Math.hypot(x - foot.x, z - foot.z) <= near) return "boundary";
+          if (hypotBinary64(x - foot.x, z - foot.z) <= near) return "boundary";
         }
       }
       return placeInRing({ x, y: z }, ring.plan) >= 0

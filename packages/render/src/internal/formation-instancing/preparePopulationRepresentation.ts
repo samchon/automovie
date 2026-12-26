@@ -94,13 +94,6 @@ export function preparePopulationRepresentation(
         }
         const motions: readonly IAutoMovieRenderFormationMotion[] | undefined =
           input.cycles?.get(lod.runtimeModel);
-        if (loaded !== undefined && motions?.length)
-          errors.push({
-            domain: "constraint", kind: "coverage", severity: "error", path, value: lod.runtimeModel,
-            expected: "A built model for a prototype that repeats a motion",
-            reason: `${owner} repeats a motion, but its model is a loaded object, so it stands at rest.`,
-            fix: "Leave the object of this model out of `prototypeObjects`, or its motions out of `cycles`.",
-          });
         const values: readonly unknown[] | undefined = adjacent !== undefined && loaded === undefined && !motions?.length
           ? readRigidPrototype(model) : undefined;
         if (values !== undefined && previous !== undefined &&
@@ -126,7 +119,7 @@ export function preparePopulationRepresentation(
         }
         const shaped: ReturnType<typeof flattenInstancedModel> = loaded === undefined
           ? flattenInstancedModel(model, owner, { motions }, `${path}.parts`, input.resolveTexture)
-          : flattenInstancedObject(loaded, owner, `${path}.parts`);
+          : flattenInstancedObject(loaded, owner, `${path}.parts`, { motions });
         if (!shaped.success) errors.push(...shaped.errors);
         if (shaped.value === null) continue;
         const representation: NonNullable<(typeof shaped)["value"]> = shaped.value;

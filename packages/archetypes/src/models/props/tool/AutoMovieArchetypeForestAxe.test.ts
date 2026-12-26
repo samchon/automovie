@@ -1,7 +1,7 @@
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 
 import { OWN_LONG_TOOL_INPUTS } from "../../../executable/cases/internal/OWN_LONG_TOOL_INPUTS";
@@ -15,7 +15,16 @@ import { requireArchetypeFixture } from "../../../internal/test/archetypes/requi
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeForestAxe } from "./AutoMovieArchetypeForestAxe";
 
+afterAll(() => compiler.close());
+
 const HICKORY = 800;
+
+function axeDimensions(seed: number, pollInset = 0, headMass?: number) {
+  return requireArchetypeFixture(compiler.model.product(
+    AutoMovieArchetypeForestAxe.create({ pollInset, headMass }, seed),
+    { type: "dimensions" },
+  ));
+}
 
 function axe(seed: number, pollInset = 0, headMass?: number) {
   const publication = requireArchetypeFixture(compiler.model.compile(
@@ -38,16 +47,38 @@ describe("AutoMovieArchetypeForestAxe", (): void => {
   test("keeps Gränsfors Bruk's Scandinavian Forest Axe inside its cited bands over 200 seeds", (): void => {
     const source: string = "Gränsfors Bruk 430, The Axe Book and Knives and Tools";
     assert.deepEqual(
-      archetypeBandSweep.measure(
+      archetypeBandSweep.verify(
         [
-          { name: "axe length", minimum: 25 * AutoMovieArchetypeUnits.INCH, maximum: 0.65, source, measure: (tool: Axe): number => archetypeExtent(tool.reader, "y").size },
-          { name: "head length", minimum: 0.163, maximum: 0.163, source, measure: (tool: Axe): number => archetypeExtent(tool.reader, "z").size },
-          { name: "edge", minimum: 3.5 * AutoMovieArchetypeUnits.INCH, maximum: 0.09, source, measure: edgeOf },
+          {
+            name: "axe length",
+            minimum: 25 * AutoMovieArchetypeUnits.INCH,
+            maximum: 0.65,
+            source,
+            drawn: (d): number => d.length!,
+            measure: (tool: Axe): number => archetypeExtent(tool.reader, "y").size,
+          },
+          {
+            name: "head length",
+            minimum: 0.163,
+            maximum: 0.163,
+            source,
+            drawn: (d): number => d.headLength!,
+            measure: (tool: Axe): number => archetypeExtent(tool.reader, "z").size,
+          },
+          {
+            name: "edge",
+            minimum: 3.5 * AutoMovieArchetypeUnits.INCH,
+            maximum: 0.09,
+            source,
+            drawn: (d): number => d.edge!,
+            measure: edgeOf,
+          },
           {
             name: "head mass",
             minimum: 0.9,
             maximum: 2 * AutoMovieArchetypeUnits.POUND,
             source,
+            drawn: (d): number => d.headMass!,
             // From the balance: the head's centre is half the edge up, the handle's halfway between the edge and the top.
             measure: (tool: Axe): number => {
               const edge: number = edgeOf(tool);
@@ -57,9 +88,19 @@ describe("AutoMovieArchetypeForestAxe", (): void => {
               return (tool.body.mass * (handle - centre)) / (handle - edge / 2);
             },
           },
-          { name: "axe mass", minimum: 1.2, maximum: 1.2, source, measure: (tool: Axe): number => tool.body.mass },
+          {
+            name: "axe mass",
+            minimum: 1.2,
+            maximum: 1.2,
+            source,
+            drawn: (d): number => d.mass!,
+            measure: (tool: Axe): number => tool.body.mass,
+          },
         ],
-        axe,
+        {
+          draw: (seed: number) => axeDimensions(seed),
+          produce: (seed: number): Axe => axe(seed),
+        },
       ),
       [],
     );
@@ -96,7 +137,7 @@ describe("AutoMovieArchetypeForestAxe", (): void => {
   test("grinds the head from its cheeks to a thin edge and sizes the handle by the author's wood", (): void => {
     const params = OWN_LONG_TOOL_INPUTS.forestAxe;
     const declaration = AutoMovieArchetypeForestAxe.create(params);
-    const { reader } = prepareStationery(declaration);
+    const { publication, reader } = prepareStationery(declaration);
     const same = (actual: number, expected: number, label: string): void =>
       assert.ok(Math.abs(actual - expected) <= 1e-9, `${label}: ${actual}, not ${expected}`);
     const head = archetypeExtent(reader, "z", ["head"]);
@@ -113,7 +154,15 @@ describe("AutoMovieArchetypeForestAxe", (): void => {
     assert.equal(beside(0.2), 2, "the cheek is as thick as the poll");
     assert.equal(beside(0.95), 0, "the bit is ground away");
     same(
-      archetypeExtent(reader, "x", ["shaft"]).size,
+      partMass(publication, "shaft"),
+      params.mass - params.headMass,
+      "the bowed handle's mass",
+    );
+    const straight = prepareStationery(
+      AutoMovieArchetypeForestAxe.create({ ...params, bow: 0 }),
+    );
+    same(
+      archetypeExtent(straight.reader, "x", ["shaft"]).size,
       Math.sqrt(
         (4 * (params.mass - params.headMass)) /
           (Math.PI * params.handleDensity * (params.length - params.edge)),

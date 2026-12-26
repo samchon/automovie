@@ -7,9 +7,6 @@ import type { IAutoMovieModelShapeTube } from "./IAutoMovieModelShapeTube";
  *
  * Each sector of each band is one convex cell, in order of bands from low to high
  * and then of angle from `+X` toward `+Z`.
- *
- * Follows `sphere` of CadQuery's `cq.py`, whose three angles cut a sphere the
- * same way.
  */
 export interface IAutoMovieModelShapeDome {
   /** Discriminator. */

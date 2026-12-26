@@ -40,8 +40,6 @@ export function createBroomArchetype(
   const headDepth = quantity<LongImplementDrawDimension>("headDepth");
   const tuft = quantity<LongImplementDrawDimension>("tuft");
   const pitch = quantity<LongImplementDrawDimension>("tuftPitch");
-  const spread: IAutoMovieModelDeclaration.IArithmetic<LongImplementDrawDimension> =
-    { operator: "/", left: tuft, right: pitch };
   const tool = declareGroundTool(
     { part: "bristles", align: { y: "min" } },
     headHeight,
@@ -68,15 +66,12 @@ export function createBroomArchetype(
         density: MATERIAL_DENSITIES.beech,
       },
       {
-        // Weighs and touches for the tufts drawn in it, as dense as they fill it.
+        // Weighs and touches for the tufts drawn in it, at airy bulk density below wood.
         id: "bristles",
         shape: { type: "box", width, height: bristle, depth: headDepth },
         color: colors.bristles,
         opacity: 0,
-        density: scaled(
-          0.25 * Math.PI * MATERIAL_DENSITIES.polypropylene,
-          { operator: "*", left: spread, right: spread },
-        ),
+        density: MATERIAL_DENSITIES.foamRubber,
         ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
       ...ROWS.map(([id]) => ({

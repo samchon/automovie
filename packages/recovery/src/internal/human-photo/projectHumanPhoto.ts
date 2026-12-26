@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -35,6 +36,19 @@ export function projectHumanPhoto(
     tell("$input.view.pose.rotation", problem);
     return { success: false, value: null, errors };
   }
+  if (
+    pose.translation[0] > -Infinity &&
+    pose.translation[0] < Infinity &&
+    pose.translation[1] > -Infinity &&
+    pose.translation[1] < Infinity &&
+    pose.translation[2] > -Infinity &&
+    pose.translation[2] < Infinity
+  ) {
+    // Finite camera translation.
+  } else {
+    tell("$input.view.pose.translation", "The camera translation must be finite.");
+    return { success: false, value: null, errors };
+  }
   const lens: IRecoveryPhotoLens = {
     matrix: chart.value.matrix,
     distortion: null,
@@ -45,11 +59,16 @@ export function projectHumanPhoto(
     const [x, y] = observed.pixel;
     const confidence: number | null = observed.confidence;
     // Pixel centres are integral. The top-left pixel starts at (-0.5,-0.5).
-    if (!id.trim() || x < -0.5 ||
-      x >= width - 0.5 ||
-      y < -0.5 ||
-      y >= height - 0.5 ||
-      (confidence !== null && (confidence < 0 || confidence > 1))) {
+    if (
+      id.trim().length > 0 &&
+      x >= -0.5 &&
+      x < width - 0.5 &&
+      y >= -0.5 &&
+      y < height - 0.5 &&
+      (confidence === null || (confidence >= 0 && confidence <= 1))
+    ) {
+      // Valid observed site.
+    } else {
       tell(
         "$input.view.visible",
         `Check the name, corrected pixel and optional detector score of the site "${id}".`,
@@ -68,11 +87,17 @@ export function projectHumanPhoto(
       pose,
       point,
     ).camera;
-    // Detects arithmetic overflow in the camera-frame point transform.
+    // Positive finite depth and representable camera coordinates.
     if (
-      position[2] <= 0 ||
-      position.some((v: number): boolean => Math.abs(v) === Infinity)
+      position[2] > 0 &&
+      position[2] < Infinity &&
+      position[0] > -Infinity &&
+      position[0] < Infinity &&
+      position[1] > -Infinity &&
+      position[1] < Infinity
     ) {
+      // Valid camera-frame position.
+    } else {
       tell(
         "$input.candidate.visible",
         `The site "${id}" has no finite positive camera depth.`,
@@ -85,15 +110,27 @@ export function projectHumanPhoto(
       lens,
     ).pixel;
     if (
-      pixel[0] < -0.5 ||
-      pixel[0] >= width - 0.5 ||
-      pixel[1] < -0.5 ||
-      pixel[1] >= height - 0.5
-    )
+      pixel[0] >= -0.5 &&
+      pixel[0] < width - 0.5 &&
+      pixel[1] >= -0.5 &&
+      pixel[1] < height - 0.5
+    ) {
+      // Projected pixel lies within the image extent.
+    } else {
       tell("$input.candidate.visible", `The projection of the site "${id}" left the image.`);
-    const errorPx: number = Math.hypot(pixel[0] - x, pixel[1] - y);
-    squared += errorPx * errorPx;
-    sites.set(id, { pixel, errorPx, confidence });
+    }
+    const errorPx: number = AutoMovieGeometryMath.hypot(pixel[0] - x, pixel[1] - y);
+    if (
+      pixel[0] > -Infinity &&
+      pixel[0] < Infinity &&
+      pixel[1] > -Infinity &&
+      pixel[1] < Infinity &&
+      errorPx >= 0 &&
+      errorPx < Infinity
+    ) {
+      squared += errorPx * errorPx;
+      sites.set(id, { pixel, errorPx, confidence });
+    }
   }
   let validPixels: number = 0;
   let union: number = 0;

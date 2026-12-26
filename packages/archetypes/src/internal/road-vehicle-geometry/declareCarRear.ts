@@ -355,7 +355,7 @@ function room(l: ICarLayout): ICarGroup {
       ...leaves.map(
         ({ side: name }, index) =>
           ({
-            id: `cargo${name}DoorHandle`,
+            id: `cargo${name}DoorGrip`,
             symmetry: "none",
             at: {
               part: grips[index]!.id,
@@ -477,7 +477,7 @@ function bed(l: ICarLayout): ICarGroup {
       },
       {
         // Between the wheelhouses, from the tailgate to the cab.
-        id: "bed",
+        id: "inside",
         materialPart: "bed-floor",
         at: {
           part: null,

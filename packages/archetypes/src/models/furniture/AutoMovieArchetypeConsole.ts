@@ -117,8 +117,10 @@ export namespace AutoMovieArchetypeConsole {
   }
 
   /** The sizes a console has until its author states others. */
-  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
-    CONSOLE_REFERENCE;
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = {
+    ...CONSOLE_REFERENCE,
+    mass: 85,
+  };
 
   /**
    * The names a caller may choose from, by the parameter that takes them. A `specimen`,

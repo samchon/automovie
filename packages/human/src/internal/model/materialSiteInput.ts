@@ -3,7 +3,8 @@ import type {
   IAutoMovieHumanInput,
 } from "@automovie/interface";
 
-import { HUMANOID_SURFACE_REGION_TABLE } from "../humanoid-rom/HUMANOID_SURFACE_REGION_TABLE";
+import { HUMAN_MATERIAL_SITES } from "./HUMAN_MATERIAL_SITES";
+import type { HumanMaterialSiteSpec } from "./HumanMaterialSiteSpec";
 import { humanSiteBone } from "./humanSiteBone";
 
 /**
@@ -22,17 +23,19 @@ export function materialSiteInput(
     // A name with a capital stands for the joint of the same side.
     (name: string): string => /^[A-Z]/.test(name) ? side + name : name,
   );
+  const spec: HumanMaterialSiteSpec | undefined = HUMAN_MATERIAL_SITES[site];
   // A place at a share of the stature also needs crown and floor.
-  if (HUMANOID_SURFACE_REGION_TABLE[site]?.station.type === "level")
+  if (spec?.kind === "region" && spec.region.station.type === "level")
     names.push("head", "leftFoot", "rightFoot");
-  if (site.startsWith("palmBearing")) names.push(side + "ThumbMetacarpal");
+  if (spec?.kind === "palm" && spec.thumbClearance)
+    names.push(side + "ThumbMetacarpal");
   return {
     bone,
     names,
     observations: observations.filter(
       (item: Observation): boolean => item.posture === "T" && names.includes(item.joint),
     ),
-    ...(site === "seat" ? { seat: true } : {}),
+    ...(spec?.kind === "seat" ? { seat: true } : {}),
   };
 }
 

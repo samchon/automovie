@@ -1,9 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSanitary } from "../../models/architecture/interior/AutoMovieArchetypeSanitary";
+import type { SanitaryDimension } from "./SanitaryDimension";
 import { scaled } from "../authored-measures/scaled";
 
-type Dimension = AutoMovieArchetypeSanitary.Dimension;
+type Dimension = SanitaryDimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 /** The sections of an upright rectangular wall from its foot to its top. */

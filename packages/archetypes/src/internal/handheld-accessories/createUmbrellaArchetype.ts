@@ -308,6 +308,15 @@ export function createUmbrellaArchetype(
     // Each stretcher keeps its length, so the runner lays its rib in or out.
     rig: { couplings: order.map(held) },
     relations: [{ type: "apart", things: ["runner"], from: ["handle"] }],
+    fits: [
+      { parts: ["shaft", "runner"], depth: build.shaftRadius },
+      {
+        parts: ["socket", "shaft", ...(build.ferrule > 0 ? ["ferrule"] : [])],
+        depth: Math.max(build.shaftRadius, thickness / 2),
+      },
+      { parts: ["runner", "lug"], depth: thickness / 2 },
+      { parts: ["socket", "rib"], depth: thickness / 2 },
+    ],
     sites: touching([
       {
         id: "grip",

@@ -92,6 +92,7 @@ export function declareGrass(
         child: { part: "blade", turn: { x: -form.bladeLean } },
       },
     ],
+    fits: [{ parts: ["culm", "raceme"], depth: form.culmRadius + form.racemeRadius }],
     physics: {
       mass: { dimension: "mass" },
       material: "composite",

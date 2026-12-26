@@ -8,8 +8,8 @@ import type { IAutoMovieSweepSection } from "./IAutoMovieSweepSection";
  * (1997) Ch. 1.4 with a strictly positive weight; a quarter circle uses
  * `weight = cos(pi / 4)`. Segment `i` ends at the start of segment `(i + 1) % n`;
  * closure is checked within `1e-9` m to admit floating-point round-off without
- * inventing a geometric tolerance. Sharpness tags follow OpenSubdiv
- * `Sdc::Crease` (`opensubdiv/sdc/crease.h`): a value from 0 to 10 decays by one
+ * inventing a geometric tolerance. Sharpness tags follow semi-sharp Catmull-Clark
+ * crease rules: a value from 0 to 10 decays by one
  * per subdivision level, 10 or `Infinity` is permanently sharp, and
  * fractional values blend the smooth and sharp rules.
  */

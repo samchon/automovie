@@ -298,7 +298,7 @@ export function declareCueTable(
         }),
       ),
       {
-        id: "bed",
+        id: "top",
         at: { part: "bed-center", align: { y: "max" } },
         width,
         depth: length,

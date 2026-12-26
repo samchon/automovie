@@ -105,8 +105,16 @@ describe("Forces as a function of the state", (): void => {
     const turned = (angle: number): number => read(beam, state([long / 4, level, 0], undefined, undefined, [0, 0, Math.sin(angle / 2), Math.cos(angle / 2)]), 0)[5];
     const slope = Math.atan((-2 * Math.PI * high) / long);
     assert.ok(turned(0) < 0 && Math.abs(turned(slope)) < -0.05 * turned(0), `${turned(0)}, ${turned(slope)}`);
-    // Water goes with the wave on its crest and against it in its trough.
-    const drifts = prepare([sphere(0.1)], [sea]);
+    // Without horizontal particle displacement, drag alone has no X component.
+    const vertical = prepare([sphere(0.1)], [sea], { drag: 1, settles: 0 });
+    for (const x of [0, long / 2])
+      near(read(vertical, state([x, height(x), 0]), 0)[0], 0, 1e-12);
+    // A circular orbit has horizontal reach equal to the amplitude. Water
+    // goes with the wave on its crest and against it in its trough.
+    const drifts = prepare([sphere(0.1)], [fluid({
+      surface: sea.surface,
+      waves: { type: "gerstner", level: 1, waves: [{ amplitude: high, length: long, direction: vector(1), steepness: 2 * Math.PI * high / long }] },
+    })]);
     assert.ok(read(drifts, state([0, height(0), 0]), 0)[0] > 0 && read(drifts, state([long / 2, height(long / 2), 0]), 0)[0] < 0);
     // Waves that cannot be are told, and the surface stays plain.
     const flat = ask([sphere(0.1)], [{ ...sea, waves: { type: "gerstner", level: 1, waves: [{ amplitude: -1, length: long, direction: vector(1), steepness: 0 }] } }], calm);
@@ -350,5 +358,140 @@ describe("Forces as a function of the state", (): void => {
     assert.ok(!left.success);
     assert.deepEqual(left.errors.map(({ kind }) => kind), ["reference", "unsupported"]);
     assert.deepEqual([...read(left.value, state())], [7, 0, 0, 0, 0, 0]);
+  });
+
+  test("rescales prepare, IFrameTold.read, IFrameMade.undecided, and IPush.read across length, mass, and time units", (): void => {
+    const sL: number = 2.5;
+    const sM: number = 3.0;
+    const sT: number = 1.6;
+    const sF: number = (sM * sL) / (sT * sT);
+    const sTau: number = sF * sL;
+    const sP: number = (sM * sL) / sT;
+    const sLmom: number = sP * sL;
+
+    // 1. IFrameTold.read driving a force frame across rescaled units.
+    const toldFrame = (scaleL: number, scaleV: number): AutoMoviePhysicsInfluencePreparing.IFrameTold => ({
+      type: "told",
+      read: (_second, out): void => {
+        out.set([2 * scaleL, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5 * scaleV, 0, 0, 0, 0, 0]);
+      },
+    });
+    const runForces = (scaleL: number, scaleM: number, scaleT: number): {
+      readonly wrench: Float64Array;
+      readonly pushOut: Float64Array;
+      readonly doubts: number;
+    } => {
+      const fScale: number = (scaleM * scaleL) / (scaleT * scaleT);
+      const vScale: number = scaleL / scaleT;
+      const rhoScale: number = scaleM / (scaleL ** 3);
+      const pScale: number = (scaleM * scaleL) / scaleT;
+      let doubts: number = 0;
+      const made: AutoMoviePhysicsInfluencePreparing.IFrameMade = {
+        type: "made",
+        at: { position: vector(), rotation: still },
+        rule: { type: "aimed", axis: vector(1, 0, 0), upright: null },
+        members: [
+          { frame: moves([0, 0, 0]), weight: 1 },
+          { frame: moves([0, 0, 0]), weight: 0 },
+        ],
+        undecided: (): void => {
+          ++doubts;
+        },
+      };
+      const scaledInterval = { start: 0, end: 600 * scaleT };
+      const res = AutoMoviePhysicsInfluencePreparing.prepare({
+        gravity: vector(0, -9.81 * (scaleL / (scaleT * scaleT)), 0),
+        interval: scaledInterval,
+        tolerance: 0.001 * scaleL,
+        body: {
+          body: 0,
+          links: [{ mass: 2 * scaleM, centre: vector(), solids: [box(0.5 * scaleL, 0.5 * scaleL, 0.5 * scaleL)], flow: { drag: 0.8 }, moves: null }],
+        },
+        laws: [
+          {
+            statement: 1,
+            during: scaledInterval,
+            size: null,
+            type: "fluid",
+            on: [0],
+            surface: toldFrame(scaleL, vScale),
+            bounded: true,
+            density: 1000 * rhoScale,
+            viscosity: 0,
+            flow: vector(2 * vScale, 0, 0),
+          },
+          {
+            statement: 2,
+            during: scaledInterval,
+            size: null,
+            type: "force",
+            at: link(0, 0.5 * scaleL, 0),
+            in: made,
+            force: vector(4 * fScale, 0, 0),
+            moment: vector(0, 0, 1.5 * fScale * scaleL),
+          },
+          {
+            statement: 3,
+            during: { start: 2 * scaleT, end: 2 * scaleT },
+            size: null,
+            type: "impulse",
+            at: link(0, 1 * scaleL, 0),
+            in: world,
+            impulse: vector(3 * pScale, 0, 0),
+            moment: vector(0, 5 * pScale * scaleL, 0),
+          },
+        ],
+      });
+      assert.ok(res.success);
+      const wrench = read(
+        res.value,
+        state([0, -0.25 * scaleL, 0], [0, -1 * vScale, 0]),
+        1 * scaleT,
+      );
+      const pushOut = new Float64Array(6);
+      res.value.pushes[0]!.read(
+        state([4 * scaleL, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, Math.SQRT1_2, Math.SQRT1_2]),
+        pushOut,
+      );
+      return { wrench, pushOut, doubts };
+    };
+
+    const baseRun = runForces(1, 1, 1);
+    const scaledRun = runForces(sL, sM, sT);
+    assert.ok(baseRun.doubts > 0 && scaledRun.doubts === baseRun.doubts);
+    for (let k: number = 0; k < 3; ++k) {
+      near(scaledRun.wrench[k]!, baseRun.wrench[k]! * sF, 1e-6 * sF);
+      near(scaledRun.wrench[k + 3]!, baseRun.wrench[k + 3]! * sTau, 1e-6 * sTau);
+      near(scaledRun.pushOut[k]!, baseRun.pushOut[k]! * sP, 1e-11 * sP);
+      near(scaledRun.pushOut[k + 3]!, baseRun.pushOut[k + 3]! * sLmom, 1e-11 * sLmom);
+    }
+
+    // IFrameTold.read throws RangeError on non-finite, zero, or non-orthonormal rotation frames.
+    for (const badFrame of [
+      [Number.NaN, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0],
+      [0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0],
+    ]) {
+      const badReader = prepare(
+        [box(0.5, 0.5, 0.5)],
+        [
+          {
+            ...base,
+            type: "force",
+            at: link(0, 0, 0),
+            in: {
+              type: "told",
+              read: (_second, out): void => {
+                out.set(badFrame);
+              },
+            },
+            force: vector(1, 0, 0),
+            moment: null,
+          },
+        ],
+      );
+      assert.throws(() => read(badReader, state(), 1), RangeError);
+    }
   });
 });

@@ -6,6 +6,7 @@ import type {
 
 import { segmentShare } from "../segment-geometry/segmentShare";
 import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Find where each particle of one mesh of a garment lies on another mesh of the same cut.
@@ -16,8 +17,6 @@ import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTrian
  * place evenly.
  *
  * Both meshes are one flat cloth, so a place has no distance from its triangle.
- *
- * @reference [Blender](https://github.com/blender/blender): a surface deformed by the weights of a cage triangle, the method alone
  */
 export function placeGarmentParticles(
   from: IAutoMovieGarmentTopology,
@@ -86,7 +85,7 @@ function besides(
       dx * (x - a.x) + dy * (y - a.y),
       dx * dx + dy * dy,
     );
-    const distance: number = Math.hypot(
+    const distance: number = hypotBinary64(
       a.x + share * dx - x,
       a.y + share * dy - y,
     );

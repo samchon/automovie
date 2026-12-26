@@ -9,6 +9,7 @@ import {
 import { AutoMovieGeometryBernsteinAlgebra64 } from "../../../geometry/curve/AutoMovieGeometryBernsteinAlgebra64";
 import { AutoMovieGeometryBernsteinGrid64 } from "../../../geometry/curve/AutoMovieGeometryBernsteinGrid64";
 import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 import { prepareSegment } from "../../keyframes/keyframeSearch/prepareSegment";
 import { sliceSortedRange } from "../../sorted-search/sliceSortedRange";
 import { addLineStation } from "../addLineStation";
@@ -36,7 +37,7 @@ export function* tessellateLocalHermite64(
   const field: IAutoMovieLocalHermiteField64.IPrepared = prepared.field;
   const plan: (interval: number) => LocalHermite64Plan = prepared.plan;
   function norm(p: AutoMovieVector3Tuple): number {
-    return Math.hypot(...p);
+    return hypotBinary64(p[0], p[1], p[2]);
   }
   function edgeParameters(p: LocalHermite64Plan, end: boolean): number[] {
     return p.leaves

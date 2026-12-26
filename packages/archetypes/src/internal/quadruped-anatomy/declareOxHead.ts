@@ -7,6 +7,7 @@ import type {
 import type { AutoMovieArchetypeOx } from "../../models/animals/domestic/AutoMovieArchetypeOx";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import type { IQuadrupedFragment } from "./IQuadrupedFragment";
 
 /**
@@ -91,8 +92,24 @@ export function declareOxHead(
             },
           };
         });
+  const hornDepth =
+    horns === undefined ? undefined : sum(headRadius, horns.radius);
   return {
     parts: [...hornParts, ...earParts],
+    fits: [
+      ...(hornDepth === undefined
+        ? []
+        : [
+            { parts: ["head", "leftHorn"], depth: hornDepth },
+            { parts: ["head", "rightHorn"], depth: hornDepth },
+          ]),
+      ...(ears === undefined
+        ? []
+        : [
+            { parts: ["head", "leftEar"], depth: ears.radius },
+            { parts: ["head", "rightEar"], depth: ears.radius },
+          ]),
+    ],
     sites: [
       {
         id: "poll",

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryError,
   IAutoMovieResult,
@@ -15,10 +16,7 @@ import type { ILandmarkWeightNormalizationResult } from "./ILandmarkWeightNormal
  *   `w_i = (s_i / median(s))^power / (relativeError * D)^2`.
  * The result does not change when all scores are multiplied by one number.
  *
- * The scheme and its evaluation in logarithms follow google/GNM commit
- * 786bc242b0c3 (Apache-2.0, Copyright 2026 Google LLC),
- * `gnm/prediction/fitter/processors/landmark_weights.py:92-170,345-437`. Its
- * scale of 25,000 for a face fitter is a relative error of
+ * A scale of 25,000 for a face fitter corresponds to a relative error of
  * `1 / sqrt(25000)`, 0.63 percent.
  *
  * Keep unweighted reprojection reporting in `AutoMovieRecoveryHumanPhoto.project`
@@ -117,11 +115,15 @@ export function normalizeRecoveryLandmarkWeights(
   );
   const low: number = sorted[Math.floor((validCount - 1) / 2)]!;
   const high: number = sorted[Math.floor(validCount / 2)]!;
-  const logMedian: number = Math.log(high) + Math.log(0.5 * (1 + low / high));
-  const logScale: number = -2 * Math.log(relativeError) - Math.log(diagSq);
+  const logMedian: number =
+    AutoMovieGeometryMath.log(high) +
+    AutoMovieGeometryMath.log(0.5 * (1 + low / high));
+  const logScale: number =
+    -2 * AutoMovieGeometryMath.log(relativeError) -
+    AutoMovieGeometryMath.log(diagSq);
   for (const i of valid) {
-    const weight: number = Math.exp(
-      logScale + power * (Math.log(weights[i]!) - logMedian),
+    const weight: number = AutoMovieGeometryMath.exp(
+      logScale + power * (AutoMovieGeometryMath.log(weights[i]!) - logMedian),
     );
     if (weight === Infinity)
       return undecided(

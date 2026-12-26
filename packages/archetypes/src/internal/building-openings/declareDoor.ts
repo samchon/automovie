@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelSite,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -71,15 +72,8 @@ export function declareDoor(
     ? ({ sign: 1, hinge: "max", latch: "min", pin: "min" } as const)
     : ({ sign: -1, hinge: "min", latch: "max", pin: "max" } as const);
 
-  // What an open leaf still covers lies on its hinges' side.
-  const opening: Length = sliding
-    ? { operator: "-", left: width, right: build.rest }
-    : { dimension: "opening" };
-  const middle: Length = {
-    operator: "*",
-    left: -side.sign * 0.5,
-    right: { operator: "-", left: width, right: opening },
-  };
+  // A sliding leaf leaves `build.rest` inside its jamb pocket.
+  const slidingOpening: Length = { operator: "-", left: width, right: build.rest };
   const inward: IAutoMovieVector3 = { x: side.sign, y: 0, z: 0 };
   const jambs = (
     [
@@ -223,17 +217,88 @@ export function declareDoor(
       child: { part: "head", align: { y: "min" } },
     },
   ];
-  const sites: Node<IAutoMovieModelSite<AutoMovieArchetypeDoor.Affordance>>[] = [
-    {
-      id: "aperture",
-      at: { part: null, offset: { x: middle } },
-      width: opening,
-      height,
+  // For a hinged leaf, measure the clear passage between the latch jamb and
+  // whichever back corner of the swung leaf reaches farthest into the doorway.
+  const latchSide: Node<IAutoMovieModelAnchor> = {
+    part: "leaf",
+    align: { x: side.latch, y: "min" },
+  };
+  const hingeSide: Node<IAutoMovieModelAnchor> = {
+    part: "leaf",
+    align: { x: side.hinge, y: "min" },
+  };
+  const swung = (
+    reach: Readonly<Partial<Record<"x" | "z", Length>>>,
+  ): Node<IAutoMovieModelAnchor> => ({
+    part: "leaf",
+    align: { x: side.hinge, y: "min", z: "max" },
+    turn: { y: scaled(side.sign, { dimension: "swing" }) },
+    reach,
+  });
+  const planeAt = (
+    point: Node<IAutoMovieModelAnchor>,
+  ): Node<IAutoMovieModelAnchor> => ({
+    part: null,
+    spread: { index: 1, count: 2, to: point },
+    facing: { out: inward, along: UP },
+  });
+  const behindLatch: Node<IAutoMovieModelAnchor> = {
+    part: "leaf",
+    align: { x: side.latch, y: "min" },
+    offset: { x: scaled(-side.sign, thickness) },
+  };
+  const leafStop: Node<IAutoMovieModelAnchor> = {
+    part: null,
+    cast: {
+      from: behindLatch,
+      toward: inward,
+      stop: [
+        { plane: planeAt(swung({ z: scaled(-1, thickness) })) },
+        {
+          plane: planeAt(
+            swung({
+              x: scaled(-side.sign, width),
+              z: scaled(-1, thickness),
+            }),
+          ),
+        },
+      ],
     },
+  };
+  const clearEnd: Node<IAutoMovieModelAnchor> = {
+    part: null,
+    cast: {
+      from: hingeSide,
+      toward: { x: -side.sign, y: 0, z: 0 },
+      stop: [
+        { plane: planeAt(leafStop) },
+        { plane: planeAt(latchSide) },
+      ],
+    },
+  };
+  const sites: Node<IAutoMovieModelSite<AutoMovieArchetypeDoor.Affordance>>[] = [
+    sliding
+      ? {
+          id: "aperture",
+          at: { part: null, offset: { x: -side.sign * 0.5 * build.rest } },
+          width: slidingOpening,
+          height,
+        }
+      : {
+          id: "aperture",
+          rides: null,
+          at: {
+            ...latchSide,
+            spread: { index: 1, count: 3, to: clearEnd },
+          },
+          width: { between: [latchSide, clearEnd] },
+          height,
+        },
   ];
   const fixed: string[] = ["leaf"];
   const latched: string[] = [];
   const deadbolted: string[] = [];
+  const fits: Node<IAutoMovieModelFit>[] = [];
   for (const { id: face, edge, out } of faces) {
     const outward: IAutoMovieVector3 = { x: 0, y: 0, z: out };
     if (turns) {
@@ -279,6 +344,13 @@ export function declareDoor(
           child: { part: `${face}-grip` },
         });
       }
+      fits.push({
+        parts: [`${face}-stem`, `${face}-grip`],
+        depth:
+          hardware === "lever"
+            ? BAR
+            : { operator: "max", left: BAR, right: scaled(0.5, grip) },
+      });
       sites.push({
         id: face,
         symmetry: "none",
@@ -436,6 +508,14 @@ export function declareDoor(
       }),
       child: { part: "deadbolt-keyway" },
     });
+    fits.push(
+      // A drawn deadbolt lies inside the solid leaf.
+      { parts: ["leaf", "deadbolt-bolt"], depth: bolt.sunk + bolt.throw },
+      {
+        parts: ["deadbolt-cylinder", "deadbolt-keyway"],
+        depth: bolt.keywayDepth / 2,
+      },
+    );
     parts.push({
       id: "deadbolt-rose",
       color: colors.bolt,
@@ -522,8 +602,10 @@ export function declareDoor(
     draw,
     parts,
     connections,
+    ...(fits.length > 0 ? { fits } : {}),
     sites: touching(sites),
-    // The deadbolt's cylinder and rose lie on the leaf, clear of its hardware.
+    // The deadbolt's cylinder and rose lie on the leaf, and its thumbturn clears
+    // both the hardware below it and the door frame throughout its travel.
     ...(deadbolt === undefined
       ? {}
       : {
@@ -535,10 +617,19 @@ export function declareDoor(
             },
             {
               type: "apart" as const,
-              things: ["deadbolt-cylinder", "deadbolt-rose"],
+              things: [
+                "deadbolt-cylinder",
+                "deadbolt-rose",
+                "deadbolt-thumbturn",
+              ],
               from: turns
                 ? ["pull-stem", "pull-grip", "push-stem", "push-grip"]
                 : ["pull-bar", "push-plate"],
+            },
+            {
+              type: "apart" as const,
+              things: ["deadbolt-thumbturn"],
+              from: ["jamb-left", "jamb-right", "head"],
             },
           ],
         }),
@@ -551,7 +642,7 @@ export function declareDoor(
               ...at("max", { y: grasp }),
               facing: { out: { x: 0, y: 0, z: 1 }, along: inward },
             },
-            travel: opening,
+            travel: slidingOpening,
             carries: fixed,
             rides: null,
           }

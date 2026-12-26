@@ -18,7 +18,10 @@ export function prepareFrameReader(
   if (frame.type === "moves")
     return (second, _, out): void => readMoveFrame(frame.move, second, out, 0);
   if (frame.type === "told")
-    return (second, _, out): void => frame.read(second, out);
+    return (second, _, out): void => {
+      frame.read(second, out);
+      assertValidToldFrame(out);
+    };
   if (frame.type === "made") {
     const made: ReturnType<typeof prepareMade> = prepareMade(frame, bodies);
     return typeof made === "number"
@@ -39,4 +42,43 @@ export function prepareFrameReader(
     out,
     0,
   );
+}
+
+/**
+ * Verify that an `IFrameTold.read` callback wrote 18 finite numbers with a
+ * right-handed orthonormal 3×3 rotation matrix in slots `3..11`.
+ */
+function assertValidToldFrame(out: Float64Array): void {
+  if (out.length < FRAME)
+    throw new RangeError(`Told frame must have at least ${FRAME} entries, got ${out.length}.`);
+  for (let i: number = 0; i < FRAME; ++i) {
+    const value: number = out[i]!;
+    if (!Number.isFinite(value))
+      throw new RangeError(`Told frame entry ${i} is not finite (${value}).`);
+  }
+  const r00: number = out[3]!;
+  const r01: number = out[4]!;
+  const r02: number = out[5]!;
+  const r10: number = out[6]!;
+  const r11: number = out[7]!;
+  const r12: number = out[8]!;
+  const r20: number = out[9]!;
+  const r21: number = out[10]!;
+  const r22: number = out[11]!;
+  const tol: number = 1e-4;
+  if (
+    Math.abs(r00 * r00 + r01 * r01 + r02 * r02 - 1) > tol ||
+    Math.abs(r10 * r10 + r11 * r11 + r12 * r12 - 1) > tol ||
+    Math.abs(r20 * r20 + r21 * r21 + r22 * r22 - 1) > tol ||
+    Math.abs(r00 * r10 + r01 * r11 + r02 * r12) > tol ||
+    Math.abs(r00 * r20 + r01 * r21 + r02 * r22) > tol ||
+    Math.abs(r10 * r20 + r11 * r21 + r12 * r22) > tol
+  )
+    throw new RangeError("Told frame rotation matrix is not orthonormal.");
+  const det: number =
+    r00 * (r11 * r22 - r12 * r21) -
+    r01 * (r10 * r22 - r12 * r20) +
+    r02 * (r10 * r21 - r11 * r20);
+  if (!(det > 0))
+    throw new RangeError(`Told frame rotation determinant must be positive, got ${det}.`);
 }

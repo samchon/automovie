@@ -61,8 +61,8 @@ export namespace AutoMovieArchetypeHelicopter {
    *   The main rotor's follow the collective levers and the tail rotor's the
    *   pedals.
    * - `leftFrontDoor` and the rest: a door's hinge at its front edge; a positive
-   *   turn opens it. `leftFrontDoorHandle` is outside it, `leftFrontDoorPull`
-   *   inside and `leftFrontSill` the edge a person climbs over. A shut door is
+   *   turn opens it. `leftFrontDoorGrip` is outside it, `leftFrontDoorPull`
+   *   inside and `leftFrontSillEdge` the edge a person climbs over. A shut door is
    *   held until its channel `leftFrontDoorRelease`, a pull of either handle, is
    *   above 0.
    * - `leftFrontSeat` and the rest: the four seats, facing `+Z`. The pilot's is
@@ -83,7 +83,7 @@ export namespace AutoMovieArchetypeHelicopter {
     | "tailRotor"
     | `mainBlade${number}`
     | `tailBlade${number}`
-    | `${Side}${Row}${"Door" | "DoorHandle" | "DoorPull" | "Sill" | "Seat"}`
+    | `${Side}${Row}${"Door" | "DoorGrip" | "DoorPull" | "SillEdge" | "Seat"}`
     | `${Side}${"Collective" | "CollectiveGrip" | "CyclicGrip"}`
     | `${Side}${"Pedal" | "SeatLeftPedal" | "SeatRightPedal"}`
     | "cyclicPitch"
@@ -338,4 +338,30 @@ export namespace AutoMovieArchetypeHelicopter {
   /** The R44 II's dimensions and mass band, with their sources. */
   export const BANDS: Readonly<Record<DrawnDimension, IAutoMovieModelBand | IAutoMovieModelValue>> =
     HELICOPTER_BANDS;
+
+  /** Reference airframe proportions and measurements. */
+  export const REFERENCE = {
+    noseAheadRatio: 0.16,
+    shoulderBehindRatio: 0.07,
+    cabinBackRatio: 0.06,
+    skidAheadRatio: 0.03,
+    finRatio: 0.05,
+    floorRatio: 0.15,
+    roofRatio: 0.64,
+    boomRatio: 0.42,
+    chinRatio: 0.15,
+    noseTopRatio: 0.6,
+    noseHalfRatio: 0.4,
+    boomHalfRatio: 0.25,
+    boomTaperRatio: 0.4,
+    treadRatio: 1.7,
+    hubRadius: 0.15,
+    mastRadius: 0.07,
+    skidRadius: 0.04,
+    mainChord: 0.254,
+    tailChord: 0.1,
+    bladeThickness: 0.03,
+    tailHubOffset: 0.12,
+    finThickness: 0.05,
+  } as const;
 }

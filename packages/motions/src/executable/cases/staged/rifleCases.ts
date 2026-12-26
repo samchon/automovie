@@ -1,4 +1,4 @@
-import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
+import { attentionParts } from "../../../internal/social/attentionParts";
 import { AutoMovieArchetypeProjectile, AutoMovieArchetypeStagePercussionRifle } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
@@ -108,7 +108,7 @@ function laidIn(): IStagedCase {
       AutoMovieMotionFace.present({
         id: "raises", location: here(), from: BEGIN, shows: { type: "laid", touch: { a: pocket, b: onPart("rifle", "butt"), hold: propAct.nearly(35) } }, arrives: 0.8, helps: [supports(ALONE)],
         aims: [
-          { frame: onPart("rifle", "muzzle"), axis: AXES.up, toward: markOf(ALONE), within: 2, arrives: 0.8 }, ...AutoMovieMotionAttention.parts("a", markOf(ALONE)).map((look) => ({ ...look, arrives: 0.7 })),
+          { frame: onPart("rifle", "mouth"), axis: AXES.up, toward: markOf(ALONE), within: 2, arrives: 0.8 }, ...attentionParts("a", markOf(ALONE)).map((look) => ({ ...look, arrives: 0.7 })),
         ],
         works: [], lasts: 1.2, returns: [], stance: UNSTATED,
       }),
@@ -148,7 +148,7 @@ function volley(): IStagedCase {
 /** Draw the trigger, let the cock fall, take the kick and come back on the mark. */
 function fires(soldier: ISoldier, id: string, from: IAutoMovieInstantReference, shot: Shot, ballId: string): readonly IAutoMovieStagingStatement[] {
   const { person, rifle: thing, side } = soldier;
-  const [launch, muzzle] = [at(`${id}/launch`), onPart(thing, "muzzle")];
+  const [launch, muzzle] = [at(`${id}/launch`), onPart(thing, "mouth")];
   const soon = `${person} soon`;
   const back = (arrives: number, rise: number = 0) => propAct.comes(onPart(thing, "grip"), carried(soldier, { ...AIM, rise }), arrives, propAct.within(2));
   return [
@@ -198,7 +198,7 @@ function supports({ person, rifle: thing, side }: ISoldier): AutoMovieMotionFace
 function brought(soldier: ISoldier, carriage: ICarriage, id: string, from: IAutoMovieInstantReference, lasts: AutoMovieMotionWhen): IAutoMovieStagingGroup {
   return AutoMovieMotionFace.present({
     id, location: here(), from, shows: { type: "placed", end: onPart(soldier.rifle, "grip"), target: carried(soldier, carriage), hold: propAct.within(2) }, arrives: 0.8, helps: [supports(soldier)],
-    aims: AutoMovieMotionAttention.parts(soldier.person, markOf(soldier)).map((look) => ({ ...look, arrives: 0.7 })), works: [], lasts, returns: [], stance: UNSTATED,
+    aims: attentionParts(soldier.person, markOf(soldier)).map((look) => ({ ...look, arrives: 0.7 })), works: [], lasts, returns: [], stance: UNSTATED,
   });
 }
 
@@ -215,7 +215,7 @@ function carried({ side, x }: ISoldier, { up, ahead, rise }: ICarriage): IAutoMo
 /** The barrel is raised by some degrees and points neither to the left nor to the right. */
 function pointed({ rifle: thing }: ISoldier, when: string, rise: number): readonly IAutoMovieStagingStatement[] {
   const angle = (id: string, axisA: IAutoMovieVector3, degrees: number) =>
-    promised(`${thing} ${id}`, here(), at(when), { type: "angle", a: { type: "world" }, axisA, b: onPart(thing, "muzzle"), axisB: AXES.up }, { least: degrees - 5, most: degrees + 5 });
+    promised(`${thing} ${id}`, here(), at(when), { type: "angle", a: { type: "world" }, axisA, b: onPart(thing, "mouth"), axisB: AXES.up }, { least: degrees - 5, most: degrees + 5 });
   return [angle("is raised", AXES.up, 90 - rise), angle("is straight", AXES.left, 90)];
 }
 

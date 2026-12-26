@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCrowdBarrier } from "../../models/architecture/structure/AutoMovieArchetypeCrowdBarrier";
-import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
+import type { ObstacleDimension } from "../mounted-fixtures/ObstacleDimension";
 import { touching } from "../contact-surfaces/touching";
 import { STREET_COLORS } from "./STREET_COLORS";
 
@@ -15,10 +15,10 @@ import { STREET_COLORS } from "./STREET_COLORS";
  */
 export function declareCrowdBarrier(
   params: AutoMovieArchetypeCrowdBarrier.IParams,
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeObstacle.Dimension>,
+  draw: IAutoMovieModelDraw<ObstacleDimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCrowdBarrier.Affordance,
-  AutoMovieArchetypeObstacle.Dimension
+  ObstacleDimension
 > {
   const length = { dimension: "length" } as const;
   const height = { dimension: "height" } as const;
@@ -48,7 +48,7 @@ export function declareCrowdBarrier(
         { side: "right", x: { operator: "*", left: -0.5, right: track } as const },
       ].flatMap((
         { side, x },
-      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeObstacle.Dimension>[] => [
+      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, ObstacleDimension>[] => [
         {
           id: `foot-${side}`,
           color,

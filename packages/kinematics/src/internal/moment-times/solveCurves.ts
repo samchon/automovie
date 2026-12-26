@@ -24,12 +24,12 @@ const REST_SHARE = 1 / 8;
  * second depends on the wishes before it. First all durations are laid as if nothing pressed
  * them, each curve read where its duration then begins. When the network of the plan gives the
  * same seconds, they are right after one solve. Otherwise the curves are read again at what it
- * gives, and once more with one straight correction from these two solves.
+ * gives. Repeat the secant correction only while the greatest miss decreases.
  *
  * Shifts of single moments take no part in this, because they are measured from the seconds
  * that hold without them.
  *
- * What the last solve still misses is told.
+ * What the best solve still misses is told.
  */
 export function solveCurves(
   props: AutoMovieKinematicsMomentTimes.IProps,
@@ -82,8 +82,8 @@ export function solveCurves(
     { moment },
   ): number => moment)]))]
     .filter((moment: number): boolean => plan.seconds[moment] === null && !Number.isNaN(laid[moment]));
-  const found: SettledSeconds<ICurveRound> = settleSeconds(
-    laid,
+  const correct = (at: Float64Array): SettledSeconds<ICurveRound> => settleSeconds(
+    at,
     read,
     tolerance * REST_SHARE,
     tolerance,
@@ -97,6 +97,13 @@ export function solveCurves(
       return { seconds: solved.seconds, answer: { wishes, solved } };
     },
   );
+  let found: SettledSeconds<ICurveRound> = correct(laid);
+  // One round per significand bit bounds work even on a slowly converging curve.
+  for (let round: number = 1; found.type === "open" && round < 53; ++round) {
+    const next: SettledSeconds<ICurveRound> = correct(found.answer.solved.seconds);
+    if (next.type === "open" && Math.abs(next.miss) >= Math.abs(found.miss)) break;
+    found = next;
+  }
   const { wishes, solved }: ICurveRound = found.answer;
   const solution: IMomentSolution = isMoved ? solve(props, wishes) : solved;
   return found.type === "open"

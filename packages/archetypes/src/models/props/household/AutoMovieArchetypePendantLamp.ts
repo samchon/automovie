@@ -93,4 +93,12 @@ export namespace AutoMovieArchetypePendantLamp {
 
   /** A pendant's authored colors. */
   export const COLORS: Readonly<Record<Colored, string>> = LIGHT_COLORS.pendant;
+
+  /**
+   * Reference mass in kilograms, for display and for callers without a weighed
+   * pendant lamp.
+   */
+  export const REFERENCE: Readonly<Pick<IParams, "mass">> = {
+    mass: 1.36,
+  };
 }

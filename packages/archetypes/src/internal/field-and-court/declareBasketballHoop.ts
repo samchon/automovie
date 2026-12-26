@@ -118,9 +118,9 @@ export function declareBasketballHoop(
   /** The net's sides, one below each loop. */
   const loops: readonly number[] = Array.from({ length: basket?.loops ?? 0 }, (_, loop) => loop);
   const grips = [
-    { name: "rim", turn: 0 },
-    { name: "rimLeft", turn: -hold },
-    { name: "rimRight", turn: hold },
+    { name: "rimGrip", turn: 0 },
+    { name: "leftRimGrip", turn: -hold },
+    { name: "rightRimGrip", turn: hold },
   ] as const;
   return {
     type: "model",
@@ -344,7 +344,7 @@ export function declareBasketballHoop(
         depth: board,
       },
       {
-        id: "rimOpening",
+        id: "rimMouth",
         at: { part: "ring" },
         radius: opening,
       },

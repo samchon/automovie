@@ -76,15 +76,45 @@ export function simulateLoose(
 
   const budget: { left: number } = { left: most };
   const begun = start === "settled"
-    ? { state: settleLoose(whole, budget), begins: false }
+    ? {
+        state: settleLoose(whole, budget),
+        begins: false,
+        fresh: { matters: new Set<number>(), groups: new Set<number>() },
+      }
     : unpackMemory(whole, start);
-  const lines = layLines(whole);
-  const laid = lines && changeMesh(whole, begun.state, lines, interval.start);
+  // Holds active at `interval.start` were already drawn shut during `settleLoose`;
+  // keep them shut across `runLoose` instead of replaying their closing ramp from `interval.start`.
+  const active: ILooseCase =
+    start === "settled" &&
+    whole.holds.some(
+      (hold) =>
+        hold.closes !== undefined &&
+        hold.closes > 0 &&
+        interval.start >= hold.during.start &&
+        interval.start < hold.during.end &&
+        interval.start < hold.during.start + hold.closes,
+    )
+      ? {
+          ...whole,
+          holds: whole.holds.map((hold) =>
+            hold.closes !== undefined &&
+            hold.closes > 0 &&
+            interval.start >= hold.during.start &&
+            interval.start < hold.during.end &&
+            interval.start < hold.during.start + hold.closes
+              ? { ...hold, during: { ...hold.during, start: -Infinity } }
+              : hold,
+          ),
+        }
+      : whole;
+  const lines = layLines(active);
+  const laid = lines && changeMesh(active, begun.state, lines, interval.start);
   const { one, spans, state } = runLoose(
-    laid?.one ?? whole,
+    laid?.one ?? active,
     laid?.state ?? begun.state,
     begun.begins,
     budget,
+    begun.fresh,
   );
   const frames: readonly ILooseFrame[] = spans.flat();
   tellLags(whole, frames.flatMap(({ steps }) => steps));

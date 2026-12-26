@@ -71,4 +71,16 @@ export namespace AutoMovieArchetypeCandle {
 
   /** A candle's authored colors. */
   export const COLORS: Readonly<Record<Colored, string>> = LIGHT_COLORS.candle;
+
+  /**
+   * Reference specimen measurements in metres and kilograms, for display and
+   * for callers without a measured candle.
+   */
+  export const REFERENCE: Readonly<
+    Pick<IParams, "length" | "diameter" | "mass">
+  > = {
+    length: 0.255,
+    diameter: 0.022,
+    mass: 0.0645,
+  };
 }

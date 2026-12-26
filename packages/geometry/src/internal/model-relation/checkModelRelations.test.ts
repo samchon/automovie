@@ -2,6 +2,7 @@ import type { IAutoMovieModelRelation } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 import type { IModelInput } from "../model-runtime/IModelInput";
 import { ModelIssues } from "../model-runtime/ModelIssues";
 import { assembleTestModel } from "../test/model/assembleTestModel";
@@ -228,5 +229,175 @@ describe("checkModelRelations", () => {
     assert.deepEqual(lost!.segments, ["relations", 1]);
     assert.deepEqual(lost!.causes, [first]);
     assert.deepEqual(measured!.segments, ["relations", 4]);
+  });
+
+  it("keeps things clear of a fixed room plane such as a wall or ceiling across joint travel", () => {
+    // A ring sliding along X at z = 0 with radius 0.04 m clears a backing wall at z = -wallGap.
+    const ringLayout = (depth: number): Layout => ({
+      parts: [box("ring", 0.02, 0.08, depth)],
+      connections: [{ parent: { part: null }, child: { part: "ring" } }],
+      joints: [{
+        id: "slide",
+        kind: "slider",
+        at: { part: null, facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } } },
+        travel: 0.4,
+        carries: ["ring"],
+      }],
+    });
+    const wall = (gap: number, distance?: number): readonly IAutoMovieModelRelation[] => [{
+      type: "clear",
+      things: ["ring"],
+      normal: { x: 0, y: 0, z: 1 },
+      offset: -gap,
+      ...(distance === undefined ? {} : { distance }),
+    }];
+    assert.deepEqual(findings(ringLayout(0.08), wall(0.04)), []);
+    refused(findings(ringLayout(0.08), wall(0.03)), 0.01, "ring", "past", "the plane");
+    refused(findings(ringLayout(0.08), wall(0.04, 0.005)), 0.005, "ring", "from", "the plane");
+
+    // A hanging shade swinging about a ceiling hook at y = 0 stays below the ceiling plane y <= 0.
+    const pendant = (cord: number, shadeWidth: number, travel: number): Layout => ({
+      parts: [box("shade", shadeWidth, 0.1, shadeWidth)],
+      connections: [{ parent: { part: null, offset: { y: -cord } }, child: { part: "shade", align: { y: "max" } } }],
+      joints: [{
+        id: "sway",
+        kind: "hinge",
+        at: { part: null, facing: { out: { x: 0, y: 0, z: 1 } } },
+        travel,
+        reverse: travel,
+        carries: ["shade"],
+      }],
+    });
+    const ceiling: readonly IAutoMovieModelRelation[] = [{
+      type: "clear",
+      things: ["shade"],
+      normal: { x: 0, y: -1, z: 0 },
+    }];
+    // At 30 deg with cord 0.4 m and half-width 0.15 m: top corner y = -0.4*cos(30) + 0.15*sin(30) < 0.
+    assert.deepEqual(findings(pendant(0.4, 0.3, 30), ceiling), []);
+    // At 60 deg: top corner y = -0.2*cos(60) + 0.3*sin(60) = -0.1 + 0.3*sqrt(3)/2 > 0.
+    const rise: number = -0.2 * cosBinary64(Math.PI / 3) + 0.3 * sinBinary64(Math.PI / 3);
+    refused(findings(pendant(0.2, 0.6, 60), ceiling), rise, "shade", "past", "the plane", "sway at");
+  });
+
+  it("moves a plane with its named carrier part across shared joint motion", () => {
+    // A cabin roof swinging 30 deg on a hanger carries a sliding door leaf along Z.
+    // The leaf must stay within [-halfLength, +halfLength] of the cabin even while the cabin swings.
+    const cabin = (halfLength: number, leafLength: number): Layout => ({
+      parts: [
+        box("roof", 0.8, 0.05, 2 * halfLength),
+        box("frontLeaf", 0.02, 0.6, leafLength),
+        box("rearLeaf", 0.02, 0.6, leafLength),
+      ],
+      connections: [
+        { parent: { part: null, offset: { y: -1.5 } }, child: { part: "roof", align: { y: "max" } } },
+        { parent: { part: null, offset: { x: 0.41, y: -2.1 } }, child: { part: "frontLeaf", align: { x: "min", y: "min", z: "min" } } },
+        { parent: { part: null, offset: { x: 0.41, y: -2.1 } }, child: { part: "rearLeaf", align: { x: "min", y: "min", z: "max" } } },
+      ],
+      joints: [
+        {
+          id: "hanger",
+          kind: "hinge",
+          at: { part: null, facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } } },
+          travel: 30,
+          reverse: 30,
+          carries: ["roof"],
+        },
+        {
+          id: "frontDoor",
+          kind: "slider",
+          at: { part: "frontLeaf", axes: "model", facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } } },
+          travel: leafLength,
+          carries: ["frontLeaf"],
+          rides: "hanger",
+        },
+        {
+          id: "rearDoor",
+          kind: "slider",
+          at: { part: "rearLeaf", axes: "model", facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: -1 } } },
+          travel: leafLength,
+          carries: ["rearLeaf"],
+          rides: "hanger",
+        },
+      ],
+    });
+    const ends = (halfLength: number): readonly IAutoMovieModelRelation[] => [
+      { type: "clear", things: ["frontLeaf"], of: "roof", normal: { x: 0, y: 0, z: -1 }, offset: -halfLength },
+      { type: "clear", things: ["rearLeaf"], of: "roof", normal: { x: 0, y: 0, z: 1 }, offset: -halfLength },
+    ];
+    // Fully open leaf reaches z = 2 * 0.5 = 1.0 <= 1.0 (even when hanger swings 30 deg).
+    assert.deepEqual(findings(cabin(1.0, 0.5), ends(1.0)), []);
+    // Leaf reaching z = 1.1 overhangs halfLength = 1.0 by 0.1 m on both ends.
+    const found: readonly Finding[] = findings(cabin(1.0, 0.55), ends(1.0));
+    assert.equal(found.length, 2);
+    for (const item of found) {
+      assert.ok(Math.abs(Number(item.value) - 0.1) < 1e-9, `${item.value}`);
+      assert.ok(item.reason.includes("the plane of roof"), item.reason);
+    }
+  });
+
+  it("normalizes oblique normals, matches explicit poses with branch pruning, and refuses invalid planes", () => {
+    // Box of 0.2 m sliding along +X from x = 0 to x = 0.5 against oblique plane (3x + 4y)/5 >= -0.2.
+    const slider: Layout = {
+      parts: [box("block", 0.2, 0.2, 0.2)],
+      connections: [{ parent: { part: null }, child: { part: "block" } }],
+      joints: [{
+        id: "slide",
+        kind: "slider",
+        at: { part: null, facing: { out: { x: 0, y: 1, z: 0 }, along: { x: -1, y: 0, z: 0 } } },
+        travel: 0.5,
+        carries: ["block"],
+      }],
+    };
+    // At slide = 0.5, block center is (-0.5, 0, 0), corner (-0.6, -0.1, 0) has dot((0.6, 0.8, 0), p) = -0.44.
+    const oblique: IAutoMovieModelRelation = {
+      type: "clear",
+      things: ["block"],
+      normal: { x: 3, y: 4, z: 0 },
+      offset: -0.2,
+      distance: 0.05,
+    };
+    const pruned: readonly Finding[] = findings(slider, [oblique]);
+    const explicit: readonly Finding[] = findings(slider, [{ ...oblique, poses: [[], [{ joint: "slide", at: [0.5] }]] }]);
+    refused(pruned, 0.29, "block", "the plane", "slide at 0.5");
+    assert.ok(Math.abs(Number(pruned[0]!.value) - Number(explicit[0]!.value)) < 1e-12);
+    // Passing oblique plane is pruned cleanly with zero findings.
+    assert.deepEqual(findings(slider, [{ ...oblique, offset: -0.5, distance: 0.05 }]), []);
+
+    // Invalid plane parameters produce findings.
+    assert.equal(findings(slider, [{ type: "clear", things: ["block"], normal: { x: 0, y: 0, z: 0 } }]).length, 1);
+    assert.equal(findings(slider, [{ type: "clear", things: ["block"], normal: { x: 0, y: 1, z: 0 }, offset: Infinity }]).length, 1);
+    assert.equal(findings(slider, [{ type: "clear", things: ["block"], normal: { x: 0, y: 1, z: 0 }, distance: -0.1 }]).length, 1);
+    assert.equal(findings(slider, [{ type: "clear", things: ["block"], of: "ghost", normal: { x: 0, y: 1, z: 0 } }]).length, 1);
+  });
+
+  it("is invariant to subnormal and large positive scalings of the plane normal", () => {
+    // Sphere of radius 0.1 centered at (1, 1, 0) has signed projection sqrt(2) - 0.1 along (1, 1, 0)/sqrt(2).
+    // With offset 1.6, true clearance is sqrt(2) - 0.1 - 1.6 < 0 (missing = 1.7 - sqrt(2)).
+    const ball: Layout = {
+      parts: [{ id: "orb", shape: { type: "sphere", radius: 0.1 } }],
+      connections: [{ parent: { part: null, offset: { x: 1, y: 1, z: 0 } }, child: { part: "orb" } }],
+    };
+    const expectedMissing: number = 1.6 + 0.1 - Math.SQRT2;
+    const scales: readonly number[] = [Number.MIN_VALUE, 1e-300, 1, 1e300];
+    for (const s of scales) {
+      const found: readonly Finding[] = findings(ball, [{
+        type: "clear",
+        things: ["orb"],
+        normal: { x: s, y: s, z: 0 },
+        offset: 1.6,
+      }]);
+      refused(found, expectedMissing, "orb", "past", "the plane");
+      // Passing offset just below sqrt(2) - 0.1 clears identically at every scale.
+      assert.deepEqual(
+        findings(ball, [{
+          type: "clear",
+          things: ["orb"],
+          normal: { x: s, y: s, z: 0 },
+          offset: Math.SQRT2 - 0.15,
+        }]),
+        [],
+      );
+    }
   });
 });

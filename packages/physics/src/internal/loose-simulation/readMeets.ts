@@ -43,10 +43,11 @@ export function readMeets(
   second: number,
   spots: readonly ILooseSpot[],
   near?: number,
+  sharedPoses?: Float64Array,
 ): readonly ILooseNear[] {
   const { links, solids, masses, lengths } = one;
   if (!links || meets.length === 0) return [];
-  const poses: Float64Array = placeLooseLinks(one, places, states, second);
+  const poses: Float64Array = sharedPoses ?? placeLooseLinks(one, places, states, second);
   const read: readonly AutoMoviePhysicsClearanceReading.IReading[] = readGaps(
     one,
     {

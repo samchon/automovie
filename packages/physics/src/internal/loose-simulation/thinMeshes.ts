@@ -21,6 +21,7 @@ export function thinMeshes(
   { places }: ILooseState,
   swept: ILooseSwept,
   second: number,
+  freshMatters?: ReadonlySet<number>,
 ): ILooseSwept {
   const { distance, matters, report } = one;
   const close = listClose(
@@ -39,6 +40,8 @@ export function thinMeshes(
   /** The deepest overlap of each two parts. */
   const deep: Map<ILooseCross, number> = new Map();
   for (const { points, shares, gap, need, cross } of close) {
+    if (freshMatters && !freshMatters.has(cross.first) && !freshMatters.has(cross.second))
+      continue;
     if (gap >= need) continue;
     const whole: number = points.reduce(
       (sum, point, k) => sum + Math.abs(shares[k]) * swept.radii[point],
@@ -59,8 +62,11 @@ export function thinMeshes(
     report.tell("conflict", [second, depth], "parts that are apart by their thickness at the begin", `${nameBoth(cross)} overlap by ${depth} metres at second ${second}. They begin so and count as thinner there until they part.`, "Lay them apart, or state that they pass each other.");
   /** At how many places edges go through triangles, for each two parts that may meet. */
   const pierced: Map<ILooseCross, number> = new Map();
-  for (const { cross } of listPierced(one, meshes.crosses, places))
+  for (const { cross } of listPierced(one, meshes.crosses, places)) {
+    if (freshMatters && !freshMatters.has(cross.first) && !freshMatters.has(cross.second))
+      continue;
     pierced.set(cross, (pierced.get(cross) ?? 0) + 1);
+  }
   for (const [cross, count] of pierced)
     report.tell("conflict", [second, count], "parts that do not go through each other at the begin", `${nameBoth(cross)} go through each other in ${count} places at second ${second}, so nothing tells on which side either lies there. They go on through each other there until they are apart.`, "Lay them apart, or state that they pass each other.");
   return radii.some((radius, point) => radius !== swept.radii[point])

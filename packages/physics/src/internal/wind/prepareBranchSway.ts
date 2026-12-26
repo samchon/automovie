@@ -1,4 +1,7 @@
-import { AutoMovieGeometryVector3 as Vector } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3 as Vector,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsWind } from "../../physics/dynamics/AutoMoviePhysicsWind";
@@ -56,13 +59,27 @@ export function prepareBranchSway(
       Math.abs(direction.x) < 0.9 ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 },
     ),
   );
+  const checkRatio = (ratio: number): number => {
+    if (!Number.isFinite(ratio) || ratio < 0 || ratio > 1)
+      throw new RangeError(
+        `Branch length ratio must lie in [0, 1], received ${ratio}.`,
+      );
+    return ratio;
+  };
   const bend = (
     across: IAutoMovieVector3,
     pressure: number,
     axis: IAutoMovieVector3,
   ): AutoMoviePhysicsWind.IBend => {
     if (pressure === 0 || loadToSlope === 0)
-      return { tip: { x: 0, y: 0, z: 0 }, angle: () => 0, axis: { ...axis } };
+      return {
+        tip: { x: 0, y: 0, z: 0 },
+        angle: (ratio) => {
+          checkRatio(ratio);
+          return 0;
+        },
+        axis: { ...axis },
+      };
     const slopeScale: number = pressure * loadToSlope;
     const slope = (ratio: number): number => {
       const remaining: number = 1 - ratio;
@@ -71,7 +88,7 @@ export function prepareBranchSway(
       return slopeScale * (ratio / localRadius) * (1 + u + u * u);
     };
     const slopeAtTip: number = slopeScale / taper;
-    const stretch: number = Math.hypot(1, slopeAtTip);
+    const stretch: number = AutoMovieGeometryMath.hypot(1, slopeAtTip);
     const displacement: number = pressure * loadToTip / stretch;
     // Habel et al., section 4.2, using (stretch - 1) / slope =
     // slope / (stretch + 1) at small deflections.
@@ -81,7 +98,7 @@ export function prepareBranchSway(
         direction,
         -displacement * (slopeAtTip / (stretch + 1)),
       ),
-      angle: (ratio) => Math.atan(slope(Math.min(1, Math.max(0, ratio)))) * 180 / Math.PI,
+      angle: (ratio) => AutoMovieGeometryMath.atan2(slope(checkRatio(ratio)), 1) * 180 / Math.PI,
       axis: { ...axis },
     };
   };
@@ -93,7 +110,7 @@ export function prepareBranchSway(
     Object.assign(read, {
       peak: pressure === 0 || loadToSlope === 0
         ? 0
-        : Math.atan(pressure * loadToSlope / taper) * 180 / Math.PI,
+        : AutoMovieGeometryMath.atan2(pressure * loadToSlope / taper, 1) * 180 / Math.PI,
     });
   const transverse = (wind: IAutoMovieVector3): IAutoMovieVector3 =>
     Vector.addScaled(wind, direction, -Vector.dot(wind, direction));
@@ -143,7 +160,7 @@ export function prepareBranchSway(
   return bounded((t) => {
     let pressure: number = mean;
     for (const mode of modes)
-      pressure += mode.amplitude * Math.cos(mode.phase - mode.rate * t);
+      pressure += mode.amplitude * AutoMovieGeometryMath.cos(mode.phase - mode.rate * t);
     return bend(lateral, pressure, axis);
   }, modes.reduce(
     (sum, { amplitude }): number => sum + Math.abs(amplitude),

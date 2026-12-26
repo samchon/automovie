@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IPhotoControlDesign } from "./IPhotoControlDesign";
 import { SOBOL_DIRECTIONS } from "./SOBOL_DIRECTIONS";
 
@@ -27,10 +29,10 @@ export function samplePhotoControls({ axes, training, validation, pairs }: IPhot
     pairs < 0
   )
     throw new Error("Expected aligned training and validation blocks and a whole number of pairs.");
-  const bits: number = Math.ceil(
-    Math.log2(training + validation + axes * pairs),
-  );
-  const scale: number = 2 ** bits;
+  const total: number = training + validation + axes * pairs;
+  let bits: number = 0;
+  while (AutoMovieGeometryMath.pow(2, bits) < total) ++bits;
+  const scale: number = AutoMovieGeometryMath.pow(2, bits);
   const directions: number[][] = [
     Array.from(
       { length: bits },
@@ -40,7 +42,8 @@ export function samplePhotoControls({ axes, training, validation, pairs }: IPhot
   for (const [polynomial, initial] of SOBOL_DIRECTIONS.slice(0, axes - 1)) {
     const degree: number = initial.length;
     const row: number[] = initial.slice(0, bits).map(
-      (m: number, j: number): number => scale * m / 2 ** (j + 1),
+      (m: number, j: number): number =>
+        (scale * m) / AutoMovieGeometryMath.pow(2, j + 1),
     );
     for (let j: number = degree; j < bits; ++j) {
       const first: number = row[j - degree]!;
@@ -68,7 +71,7 @@ export function samplePhotoControls({ axes, training, validation, pairs }: IPhot
   const first: number[][] = Array.from({ length: training }, next);
   const second: number[][] = Array.from({ length: validation }, next);
   const boundary: number[][] = [];
-  for (let mask: number = 0; mask < 2 ** axes; ++mask)
+  for (let mask: number = 0; mask < AutoMovieGeometryMath.pow(2, axes); ++mask)
     boundary.push(Array.from({ length: axes }, (
       _: unknown,
       j: number,
@@ -87,7 +90,8 @@ export function samplePhotoControls({ axes, training, validation, pairs }: IPhot
 }
 
 function power(count: number): boolean {
-  return Number.isInteger(count) &&
-    count > 0 &&
-    Number.isInteger(Math.log2(count));
+  if (!Number.isInteger(count) || count <= 0) return false;
+  let remaining: number = count;
+  while (remaining > 1 && remaining % 2 === 0) remaining /= 2;
+  return remaining === 1;
 }

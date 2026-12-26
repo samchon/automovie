@@ -88,7 +88,6 @@ export function planSpans(
       ),
     ]),
   );
-  // One that is solved again as a whole begins without what it has halved.
   const next: readonly ISpanWork[] = uniteSpans([...news, ...older]).map((
     span,
   ): ISpanWork => {

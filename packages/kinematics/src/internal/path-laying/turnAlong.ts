@@ -41,6 +41,8 @@ import { turnByStep } from "./turnByStep";
  * @param start The attitude at the begin. A way that never moves keeps it, and one that is
  *   steep from begin to end takes its upright axis.
  * @param findings Gets an upright axis that was assumed, and an attitude that it misses.
+ *
+ * @reference [R. L. Bishop, There Is More Than One Way to Frame a Curve, Amer. Math. Monthly 82(3):246–251 (1975)](https://doi.org/10.1080/00029890.1975.11993807): rotation-minimizing parallel-transport framing along steep tangent segments.
  */
 export function turnAlong(
   way: IAutoMovieStagedCurve,

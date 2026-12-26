@@ -84,10 +84,9 @@ type Dimension = AutoMovieArchetypeHelicopter.Dimension;
  * Where a blade turns, behind its leading edge, a share of its chord: at the place where
  * the air turns it least.
  *
- * @reference NASA Glenn Research Center, "Aerodynamic Center":
- *   https://www.grc.nasa.gov/www/k-12/VirtualAero/BottleRocket/airplane/ac.html, a force
- *   at a quarter of the chord leaves the moment nearly constant with the angle of attack
- *   on most low speed airfoils.
+ * @reference [NASA Glenn Research Center, Aerodynamic Center](https://www.grc.nasa.gov/www/k-12/VirtualAero/BottleRocket/airplane/ac.html):
+ *   a force at a quarter of the chord leaves the moment nearly constant with
+ *   the angle of attack on most low-speed airfoils.
  */
 const PITCH_AXIS: number = 0.25;
 

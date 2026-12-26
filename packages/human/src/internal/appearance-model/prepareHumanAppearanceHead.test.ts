@@ -1,4 +1,7 @@
-import { AutoMovieGeometryModelValidationOperations as Validation } from "@automovie/geometry";
+import {
+  AutoMovieGeometryModelValidationOperations as Validation,
+  AutoMovieGeometryRigPoseOperations as RigPose,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanAppearance,
@@ -8,6 +11,7 @@ import type {
   IAutoMovieHumanSkinInstance,
   IAutoMovieHumanSkinInstancePatch,
   IAutoMovieMesh,
+  IAutoMovieMeshMorphTarget,
   IAutoMovieModelPart,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -26,9 +30,12 @@ import { prepareHumanHairCranium } from "../hair-surface/prepareHumanHairCranium
 import type { IHumanHairCover } from "../scalp-hair/IHumanHairCover";
 import type { IHumanScalpHair } from "../scalp-hair/IHumanScalpHair";
 import { prepareHumanHeadHair } from "../scalp-hair/prepareHumanHeadHair";
+import { HUMAN_SKIN_ARCHIVE_LIMIT } from "../skin-rig/archive/HUMAN_SKIN_ARCHIVE_LIMIT";
 import { createHumanSkinInstance } from "../skin-rig/createHumanSkinInstance";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
+import { prepareHumanMasterSkin } from "../test/skin-rig/prepareHumanMasterSkin";
 import { prepareHumanMasterSurface } from "../test/skin-rig/prepareHumanMasterSurface";
+import { useHumanTestSharedStore } from "../test/skin-rig/useHumanTestSharedStore";
 import type { IHumanAppearanceModel } from "./IHumanAppearanceModel";
 import { prepareHumanAppearanceModel } from "./prepareHumanAppearanceModel";
 
@@ -51,95 +58,189 @@ const KEYED: readonly Record<string, number>[] = [
   { eyeBlinkLeft: 1, eyeBlinkRight: 1, eyeSquintLeft: 1, eyeSquintRight: 1 },
 ];
 
+/**
+ * Full hair matrix verified on both sexes while reusing ear bounds and built
+ * hairline strands (zero duplicate hairline builds).
+ */
+const HAIR_CASES: readonly Partial<IAutoMovieHumanScalpHair>[] = [
+  {},
+  { style: "short" },
+  { hairline: "mShaped" },
+  { hairline: "bellShaped" },
+  { length: 60 },
+  { style: "short", length: 60 },
+  { style: "bob", length: 200 },
+  { length: 100, curl: "II" },
+  { length: 100, curl: "III" },
+  { length: 100, curl: "IV" },
+];
+
+/** Compact image edge for public `dress` composition checks (avoids redundant 4096x4096 relief bakes). */
+const DRESS_TEST_IMAGE_EDGE: number = 256;
+
+useHumanTestSharedStore();
+
 /** The delivered master of one generated person, before and after its archive. */
 describe.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman], ["averageMan", HUMAN_TEST_PEOPLE.averageMan]] as const)("%s", (name, person) => {
   let skin: IAutoMovieHumanPreparedSkin;
   let decoded: IAutoMovieHumanPreparedSkin;
+  let cranium: IHumanHairCranium;
 
   beforeAll((): void => {
     const surface: ReturnType<typeof prepareHumanMasterSurface> = prepareHumanMasterSurface(person);
-    skin = AutoMovieHumanPreparedSkin.prepare(surface);
+    skin = prepareHumanMasterSkin(person);
     const identity: string = AutoMovieHumanPreparedSkin.identity(surface);
-    // The master archive limit of #5152.
-    const bytes: Uint8Array = AutoMovieHumanPreparedSkin.encode(skin, identity, 15 * 1024 ** 2);
+    const bytes: Uint8Array = AutoMovieHumanPreparedSkin.encode(
+      skin,
+      identity,
+      HUMAN_SKIN_ARCHIVE_LIMIT,
+    );
     decoded = AutoMovieHumanPreparedSkin.decode(bytes, identity, bytes.length);
+    cranium = prepareHumanHairCranium(skin);
   }, 900_000);
 
-  test.each([
-    {}, { style: "short" }, { hairline: "mShaped" }, { hairline: "bellShaped" },
-    { length: 60 }, { style: "short", length: 60 }, { style: "bob", length: 200 },
-    { length: 100, curl: "II" }, { length: 100, curl: "III" }, { length: 100, curl: "IV" },
-  ] satisfies Partial<IAutoMovieHumanScalpHair>[])("wears %j outside the head", (edit): void => {
-    const hair: IHumanScalpHair = prepareHumanHeadHair(skin, { ...CROP, ...edit })!;
-    const { count, points, positions, radii }: IHumanScalpHair["strands"] = hair.strands;
-    assert.deepEqual(prepareHumanHeadHair(decoded, { ...CROP, ...edit })!.strands.positions, positions);
-    const { cards, strokes, ribbons }: IHumanHairCover = hair.create();
-    // Hung hair keeps its single hairs, and every other hair lies on a strip.
-    const singles: number = hair.strands.locks === undefined
-      ? count
-      : hair.strands.locks.singles.reduce((sum: number, one: number): number => sum + one, 0);
-    assert.equal(ribbons.positions.length, 6 * points * singles);
-    assert.equal(cards === null, singles === count);
-    assert.equal(strokes === null, cards === null);
-    const cranium: IHumanHairCranium = prepareHumanHairCranium(skin);
-    const longest: number = ("length" in edit ? edit.length! : CROP.length) / 1000;
-    let inside: number = 0;
-    let deepest: number = 0;
-    // The order is shuffled, so the leading hairs cover the whole head.
-    const checked: number = Math.min(count, 4000);
-    for (let i: number = 0; i < checked; ++i) {
-      let reach: number = 0;
-      // A wave and a gathering lock lengthen a hair by a few hundredths.
-      for (let k: number = 1; k < points; ++k) {
-        const at: number = i * points + k;
-        // A follicle may draw several short hairs, joined by links without width.
-        reach = radii[at - 1] === 0 && radii[at] === 0 ? 0 : reach + Math.hypot(...difference(positions, at,
-          [positions[3 * at - 3]!, positions[3 * at - 2]!, positions[3 * at - 1]!]));
-        if (!("style" in edit) || edit.style !== "bob")
-          assert.ok(reach <= 1.05 * longest, `${name}: a hair of ${1000 * reach} mm`);
-        const ray: AutoMovieVector3Tuple = difference(positions, at, cranium.centre);
-        const away: number = Math.hypot(...ray);
-        const skull: number | null = cranium.radius([ray[0] / away, ray[1] / away, ray[2] / away]);
-        if (skull === null || away >= skull) continue;
-        ++inside;
-        deepest = Math.max(deepest, skull - away);
-      }
+  test("a face at rest wakes none of its driven shapes", (): void => {
+    for (const candidate of [skin, decoded] as const) {
+      const driven: IAutoMovieMeshMorphTarget[] = candidate.bodyMesh.targets!.filter(
+        ({ weight }): boolean => weight !== undefined,
+      );
+      const leftLids: string[] = driven
+        .map(({ name: targetName }): string => targetName)
+        .filter((targetName): boolean => /^left(Upper|Lower)Lid_/u.test(targetName));
+      const rightLids: string[] = driven
+        .map(({ name: targetName }): string => targetName)
+        .filter((targetName): boolean => /^right(Upper|Lower)Lid_/u.test(targetName));
+      assert.ok(leftLids.length > 0 && rightLids.length > 0);
+      const poser: RigPose.IRigPoser = RigPose.prepareRigPoser(candidate.model.rig!);
+      const weights: readonly number[] = RigPose.prepareShapeWeights(driven, poser)(poser.rest);
+      assert.deepEqual(
+        driven
+          .map(({ name: targetName }, i): [string, number] => [targetName, weights[i]!])
+          .filter(([, weight]): boolean => weight !== 0),
+        [],
+      );
     }
-    assert.equal(
-      inside, 0,
-      `${name}: ${inside} of ${checked * (points - 1)} points lie inside the head, ${(1000 * deepest).toFixed(3)} mm at most.`,
-    );
-  }, 300_000);
+  });
 
-  test.each(["round", "mShaped", "bellShaped"] as const)("roots a %s line around the face and both ears", (hairline): void => {
-    const { count, points, positions: way }: IHumanScalpHair["strands"] =
-      prepareHumanHeadHair(skin, { ...CROP, hairline })!.strands;
-    // Thinned to a few thousand, which still mark the line within a millimetre or two.
-    const roots: AutoMovieVector3Tuple[] = Array.from({ length: Math.min(count, 8000) }, (_: unknown, i: number) =>
-      [way[3 * points * i]!, way[3 * points * i + 1]!, way[3 * points * i + 2]!]);
+  test("wears its hair cuts outside the head and roots hairlines around the face and both ears", (): void => {
     const eyes: number = skin.restBones.find((frame) => frame.bone === "leftEye")!.worldPosition.y;
-    const { positions }: IAutoMovieMesh = skin.bodyMesh;
-    for (const side of ["left", "right"] as const) {
+    const { positions: bodyPositions }: IAutoMovieMesh = skin.bodyMesh;
+    // Measure head dimensions from the skin mesh itself, independently of generated hair roots.
+    let skinCrown: number = -Infinity;
+    let skinHeadFront: number = -Infinity;
+    let skinHeadBack: number = Infinity;
+    for (let i: number = 0; i < bodyPositions.length; i += 3) {
+      const by: number = bodyPositions[i + 1]!;
+      if (by < eyes) continue;
+      const bx: number = bodyPositions[i]!;
+      if (by > skinCrown) skinCrown = by;
+      if (bx > skinHeadFront) skinHeadFront = bx;
+      if (bx < skinHeadBack) skinHeadBack = bx;
+    }
+    const skinUpperHead: number = skinCrown - eyes;
+    const skinHeadDepth: number = skinHeadFront - skinHeadBack;
+    const earBounds: readonly {
+      readonly side: "left" | "right";
+      readonly front: number;
+      readonly back: number;
+      readonly top: number;
+      readonly height: number;
+      readonly depth: number;
+      readonly signZ: number;
+    }[] = (["left", "right"] as const).map((side) => {
       const owner: number = skin.owners.indexOf(`auricle.${side}`);
       const ear: AutoMovieVector3Tuple[] = [];
       for (let i: number = 0; i < skin.coordinates.length; i += 3)
         if (skin.coordinates[i] === owner)
-          ear.push([positions[i]!, positions[i + 1]!, positions[i + 2]!]);
-      const [front, back, top]: number[] = [
-        Math.max(...ear.map(([x]) => x)), Math.min(...ear.map(([x]) => x)), Math.max(...ear.map(([, y]) => y)),
-      ];
-      const beside: AutoMovieVector3Tuple[] = roots.filter(([, , z]) => Math.sign(z) === Math.sign(ear[0]![2]));
-      // A sideburn falls before the ear, and the line falls again behind it.
-      const label: string = `${name} ${hairline} ${side}`;
-      const sideburn: number = Math.min(...beside.filter(([x]) => x > front! - 0.005).map(([, y]) => y));
-      const behind: number = Math.min(...beside.filter(([x]) => x < back!).map(([, y]) => y));
-      assert.ok(sideburn < top! - 0.01, `${label}: the sideburn ends ${1000 * (top! - sideburn)} mm under the ear's top`);
-      assert.ok(behind < top! - 0.02, `${label}: the nape ends ${1000 * (top! - behind)} mm under the ear's top`);
+          ear.push([bodyPositions[i]!, bodyPositions[i + 1]!, bodyPositions[i + 2]!]);
+      const front: number = Math.max(...ear.map(([x]) => x));
+      const back: number = Math.min(...ear.map(([x]) => x));
+      const top: number = Math.max(...ear.map(([, y]) => y));
+      const bottom: number = Math.min(...ear.map(([, y]) => y));
+      return {
+        side,
+        front,
+        back,
+        top,
+        height: top - bottom,
+        depth: front - back,
+        signZ: Math.sign(ear[0]![2]),
+      };
+    });
+
+    for (const edit of HAIR_CASES) {
+      const spec: IAutoMovieHumanScalpHair = { ...CROP, ...edit };
+      const hair: IHumanScalpHair = prepareHumanHeadHair(skin, spec)!;
+      const { count, points, positions, radii }: IHumanScalpHair["strands"] = hair.strands;
+      assert.deepEqual(prepareHumanHeadHair(decoded, spec)!.strands.positions, positions);
+      const { cards, strokes, ribbons }: IHumanHairCover = hair.create();
+      // Hung hair keeps its single hairs as ribbons, plus stray hairs and thin locks (matching coverHumanHair.test.ts).
+      const singles: number = hair.strands.locks === undefined
+        ? count
+        : hair.strands.locks.singles.reduce((sum: number, one: number): number => sum + one, 0);
+      assert.ok(ribbons.positions.length >= 6 * points * singles && ribbons.positions.length <= 6 * points * count);
+      assert.equal(cards === null, singles === count);
+      assert.equal(strokes === null, cards === null);
+      const longest: number = spec.length / 1000;
+      let inside: number = 0;
+      let deepest: number = 0;
+      // The order is shuffled, so the leading hairs cover the whole head.
+      const checked: number = Math.min(count, 4000);
+      for (let i: number = 0; i < checked; ++i) {
+        let reach: number = 0;
+        // A wave and a gathering lock lengthen a hair by a few hundredths.
+        for (let k: number = 1; k < points; ++k) {
+          const at: number = i * points + k;
+          // A follicle may draw several short hairs, joined by links without width.
+          reach = radii[at - 1] === 0 && radii[at] === 0 ? 0 : reach + Math.hypot(...difference(positions, at,
+            [positions[3 * at - 3]!, positions[3 * at - 2]!, positions[3 * at - 1]!]));
+          if (spec.style !== "bob")
+            assert.ok(reach <= 1.05 * longest, `${name}: a hair of ${1000 * reach} mm`);
+          const ray: AutoMovieVector3Tuple = difference(positions, at, cranium.centre);
+          const away: number = Math.hypot(...ray);
+          const skull: number | null = cranium.radius([ray[0] / away, ray[1] / away, ray[2] / away]);
+          if (skull === null || away >= skull) continue;
+          ++inside;
+          deepest = Math.max(deepest, skull - away);
+        }
+      }
+      assert.equal(
+        inside, 0,
+        `${name} ${JSON.stringify(edit)}: ${inside} of ${checked * (points - 1)} points lie inside the head, ${(1000 * deepest).toFixed(3)} mm at most.`,
+      );
+
+      // Verify hairline ear/sideburn/nape/forehead placement directly on the built hairline cuts
+      // without regenerating each hairline a second time.
+      if (Object.keys(edit).length === 0 || "hairline" in edit) {
+        const hairline: IAutoMovieHumanScalpHair["hairline"] = spec.hairline;
+        const roots: AutoMovieVector3Tuple[] = Array.from({ length: Math.min(count, 8000) }, (_: unknown, i: number) =>
+          [positions[3 * points * i]!, positions[3 * points * i + 1]!, positions[3 * points * i + 2]!]);
+        for (const ear of earBounds) {
+          const beside: AutoMovieVector3Tuple[] = roots.filter(([, , z]) => Math.sign(z) === ear.signZ);
+          const label: string = `${name} ${hairline} ${ear.side}`;
+          const sideburn: number = Math.min(...beside.filter(([x]) => x > ear.front - 0.15 * ear.depth).map(([, y]) => y));
+          const behind: number = Math.min(...beside.filter(([x]) => x < ear.back).map(([, y]) => y));
+          assert.ok(sideburn < ear.top - 0.16 * ear.height, `${label}: the sideburn ends ${1000 * (ear.top - sideburn)} mm under the ear's top`);
+          assert.ok(behind < ear.top - 0.32 * ear.height, `${label}: the nape ends ${1000 * (ear.top - behind)} mm under the ear's top`);
+        }
+        const ahead: number = Math.max(...roots.map(([far]) => far));
+        // Absolute adult forehead clearance on the original 15 mm central strip, plus proportional skin-based coverage.
+        const forehead: number = Math.min(...roots.filter(([x, , z]) => Math.abs(z) < 0.015 && x > 0)
+          .filter(([x]) => x > ahead - 0.02).map(([, y]) => y));
+        assert.ok(
+          forehead - eyes > 0.035 && forehead - eyes < 0.09,
+          `${name} ${hairline}: ${1000 * (forehead - eyes)} mm over the eyes`,
+        );
+        const foreheadProportional: number = Math.min(
+          ...roots.filter(([x, , z]) => Math.abs(z) < 0.08 * skinHeadDepth && x > 0)
+            .filter(([x]) => x > ahead - 0.1 * skinHeadDepth).map(([, y]) => y),
+        );
+        assert.ok(
+          foreheadProportional - eyes > 0.3 * skinUpperHead && foreheadProportional - eyes < 0.8 * skinUpperHead,
+          `${name} ${hairline}: proportional ${1000 * (foreheadProportional - eyes)} mm over eyes (${1000 * skinUpperHead} mm skin upper head)`,
+        );
+      }
     }
-    // The forehead stays bare well over the brows.
-    const forehead: number = Math.min(...roots.filter(([x, , z]) => Math.abs(z) < 0.015 && x > 0)
-      .filter(([x]) => x > Math.max(...roots.map(([far]) => far)) - 0.02).map(([, y]) => y));
-    assert.ok(forehead - eyes > 0.035 && forehead - eyes < 0.09, `${name} ${hairline}: ${1000 * (forehead - eyes)} mm over the eyes`);
   }, 300_000);
 
   test("shares no pattern of hair with another person unless both state one seed", (): void => {
@@ -297,7 +398,7 @@ describe.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman], ["averageMan", 
       ...hair, skin: { oiliness: 0.4, wrinkles: 0.5, seed: 3 },
     } as IAutoMovieHumanAppearance;
     const dressed: AutoMovieHumanPreparedSkin.IDressedModel =
-      AutoMovieHumanPreparedSkin.dress(decoded, { pigmentation, appearance });
+      AutoMovieHumanPreparedSkin.dress(decoded, { pigmentation, appearance }, DRESS_TEST_IMAGE_EDGE);
     const alone: IHumanAppearanceModel = prepareHumanAppearanceModel(decoded)({ ...hair, skin: appearance.skin });
     const own: number = decoded.model.parts.length;
     // Hair neither changes the coloured body nor is changed by it.

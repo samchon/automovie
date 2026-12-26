@@ -358,6 +358,51 @@ export function declareBird(
     stands: true,
     parts,
     connections,
+    fits: [
+      { parts: ["trunk", "breast", "rump"], depth: radius },
+      { parts: ["breast", "neck"], depth: radius },
+      { parts: ["head", "neck"], depth: head },
+      {
+        parts: ["head", "bill"],
+        depth: lengthOf(
+          Math.max(
+            build.billRadius,
+            (1 - build.billRoot) * build.headRadius + build.billRadius,
+          ),
+        ),
+      },
+      {
+        parts: ["rump", "tail"],
+        depth: lengthOf(
+          Math.max(build.wingThickness, (1 - build.tailRoot) * build.trunkRadius),
+        ),
+      },
+      ...SIDES.flatMap(([side]) => [
+        {
+          parts: ["trunk", `${side}-tibiotarsus`],
+          depth: lengthOf(
+            build.tibiaHidden * build.tibiotarsus * BONE + build.legRadius,
+          ),
+        },
+        {
+          parts: [
+            `${side}-tibiotarsus`,
+            `${side}-tarsometatarsus`,
+            `${side}-toes`,
+          ],
+          depth: leg,
+        },
+        {
+          parts: ["trunk", "breast", `${side}-arm-wing`],
+          depth: lengthOf(
+            Math.max(
+              build.wingThickness,
+              (1 - build.shoulderInset) * build.trunkRadius,
+            ),
+          ),
+        },
+      ]),
+    ],
     joints,
     rig: stateLeggedRig<Dim>({
       contacts,

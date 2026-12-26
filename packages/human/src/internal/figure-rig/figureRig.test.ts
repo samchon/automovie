@@ -17,8 +17,8 @@ import type {
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
-import { DEFAULT_HUMANOID_FOLLOWS } from "../humanoid-rom/DEFAULT_HUMANOID_FOLLOWS";
-import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
+import { HUMAN_JOINT_FOLLOWS } from "../humanoid-rom/HUMAN_JOINT_FOLLOWS";
+import { HUMAN_JOINT_LIMITS } from "../humanoid-rom/HUMAN_JOINT_LIMITS";
 import { prepareLimbReach } from "../humanoid-rom/prepareLimbReach";
 import { settleHumanFollows } from "../humanoid-rom/settleHumanFollows";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
@@ -98,7 +98,7 @@ describe("The rig of a person", (): void => {
   test("the girdle takes its part of a raise to the side, and the arm stands where it was raised to", (): void => {
     const humanoid = compiler.model.product(person, { type: "humanoid" });
     assert.ok(humanoid.success);
-    const follows = settleHumanFollows(DEFAULT_HUMANOID_FOLLOWS, (bone) => {
+    const follows = settleHumanFollows(HUMAN_JOINT_FOLLOWS, (bone) => {
       const [x, y, z] = humanoid.value.joints.find((joint) => joint.bone === bone)!.position;
       return { x, y, z };
     });
@@ -167,7 +167,7 @@ describe("The rig of a person", (): void => {
       const coupling = rig.couplings!.find((one) => one.type === "swing" && one.ball === bone);
       assert.ok(motion.type === "ball" && motion.border && girdle.type === "axes" && coupling?.type === "swing");
       const { axis, border: { pole, from, rows } } = motion;
-      const { axes, border, reach: farthest } = DEFAULT_HUMANOID_ROM[bone]!.swingTwist!;
+      const { axes, border, reach: farthest } = HUMAN_JOINT_LIMITS[bone]!.swingTwist!;
       const skin = prepareLimbReach({ axes: axes!, border: border!, reach: farthest });
       const follows = coupling.rows.map(({ angle, follower }) => [angle, follower] as const);
       const reach = [...rows, { ...rows[0]!, at: 360 }].map(({ at, most }) => [at, most] as const);
@@ -194,7 +194,7 @@ describe("The rig of a person", (): void => {
     const { motion } = rig.joints!.find(({ id }) => id === "leftUpperLeg")!;
     assert.ok(motion.type === "axes");
     const { rows } = motion.axes.find(({ id }) => id === "abduction")!.rangeBy!;
-    const { swingDeg, abductionFlexed } = DEFAULT_HUMANOID_ROM.leftUpperLeg!;
+    const { swingDeg, abductionFlexed } = HUMAN_JOINT_LIMITS.leftUpperLeg!;
     const most = (flexion: number): number => between(rows.map((row) => [row.at, row.most]), flexion);
     const least = (flexion: number): number => between(rows.map((row) => [row.at, row.least]), flexion);
     // Nearly bent through, the cone is what ends the way aside, and before that the range alone.
@@ -305,10 +305,24 @@ describe("The rig of a person", (): void => {
       ["nose", { x: 0, y: 0, z: 1 }], ["sternum", { x: 0, y: 0, z: 1 }], ["lowerBack", { x: 0, y: 0, z: -1 }],
       ["crown", { x: 0, y: 1, z: 0 }], ["seat", { x: 0, y: -1, z: 0 }], ["leftEar", { x: 1, y: 0, z: 0 }],
       ["rightHip", { x: -1, y: 0, z: 0 }], ["leftKnee", { x: 0, y: 0, z: 1 }], ["leftIndexPad", { x: 0, y: -1, z: 0 }],
+      ["leftUpperArmFront", { x: 0, y: 0, z: 1 }], ["leftUpperArmInner", { x: 0, y: -1, z: 0 }],
     ];
     for (const [id, way] of looks) assert.ok(V.dot(placed(id).out, way) > 0.5, id);
     assert.ok(placed("crown").at.y > placed("nose").at.y && placed("nose").at.y > placed("chin").at.y);
     assert.deepEqual(["leftCheek", "rightKnee", "liver", "seat"].map((id) => images.get(id)), ["rightCheek", "leftKnee", "spleen", undefined]);
+    for (const [leftId, rightId] of [
+      ["leftEyelid", "rightEyelid"],
+      ["leftLashLine", "rightLashLine"],
+    ] as const) {
+      assert.equal(images.get(leftId), rightId);
+      const mine = placed(leftId);
+      const image = placed(rightId);
+      assert.ok(V.distance(mine.at, { ...image.at, x: -image.at.x }) < 0.001, leftId);
+      assert.ok(V.distance(mine.out, { ...image.out, x: -image.out.x }) < 0.001, leftId);
+      assert.ok(mine.out.z > 0.5, leftId);
+    }
+    assert.ok(placed("leftEyelid").at.y > placed("leftLashLine").at.y);
+    assert.ok(placed("leftLashLine").at.z > rest.get("leftEye")!.position.z);
   });
 
   test("a body whose shared surfaces fail names each place that it lacks", (): void => {

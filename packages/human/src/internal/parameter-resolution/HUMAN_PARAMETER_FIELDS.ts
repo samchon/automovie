@@ -14,6 +14,7 @@ import { HUMAN_SKIN_MARK_FORMS } from "./HUMAN_SKIN_MARK_FORMS";
 import type { IHumanParameterLayout } from "./IHumanParameterLayout";
 import { copyHumanParameterForm } from "./copyHumanParameterForm";
 import { humanBodyParameterConstraints } from "./humanBodyParameterConstraints";
+import { humanDentitionParameterConstraints } from "./humanDentitionParameterConstraints";
 import { humanHeadParameterConstraints } from "./humanHeadParameterConstraints";
 import { humanParameterPair } from "./humanParameterPair";
 import { readHumanJointRanges } from "./readHumanJointRanges";
@@ -192,7 +193,12 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
               cupidsBowHeight: { type: "measure", sign: "unsigned", optional: true },
               commissureDrop: { type: "measure", sign: "signed", optional: true },
               tubercleHeight: { type: "measure", sign: "unsigned", optional: true },
-              dentition: { type: "group", optional: true, fields: HUMAN_PARAMETER_DENTITION },
+              dentition: {
+                check: humanDentitionParameterConstraints,
+                type: "group",
+                optional: true,
+                fields: HUMAN_PARAMETER_DENTITION,
+              },
             },
           },
           gains: {

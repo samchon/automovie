@@ -1,6 +1,13 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
+} from "@automovie/interface";
 
+import { FIELD_IMPLEMENTS_BANDS } from "../../../internal/hand-tool-geometry/FIELD_IMPLEMENTS_BANDS";
 import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
+import { LONG_IMPLEMENT_DRAW_UNITS } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_UNITS";
 import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
 import { STAGE_TRAIL_HANDSPIKE_BUILD } from "../../../internal/hand-tool-geometry/STAGE_TRAIL_HANDSPIKE_BUILD";
 import { STAGE_TRAIL_HANDSPIKE_COLORS } from "../../../internal/hand-tool-geometry/STAGE_TRAIL_HANDSPIKE_COLORS";
@@ -51,6 +58,15 @@ export namespace AutoMovieArchetypeStageTrailHandspike {
     | "upperDiameter"
     | "stopHeight"
     | "stopReach";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    LONG_IMPLEMENT_DRAW_UNITS;
+
+  /** The published figures of a trail handspike. */
+  export const BANDS: Readonly<
+    Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
+  > = FIELD_IMPLEMENTS_BANDS.trailHandspike;
 
   /** The scene id, the dimensions to fix, the build and the colors. */
   export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "trailHandspike" }>, "kind"> & {

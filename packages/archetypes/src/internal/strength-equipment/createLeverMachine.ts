@@ -121,8 +121,6 @@ export function createLeverMachine(
   ];
   const constraints: IAutoMovieModelConstraint<Dimension>[] = [
     { terms: { rodSpacing: 1, rod: 1, stackWidth: -1 }, maximum: 0, reason: "The guide rods run through the plates." },
-    // A relation reads only some places of the way, between which a thin stack could pass the beam.
-    { terms: { stackHeight: 1, rise: 1, tube: 2, top: -1 }, maximum: 0, reason: "The stack stays under its beam at the full swing." },
     { terms: { stackMass: 1, mass: -1 }, maximum: 0, reason: "The machine weighs more than its stack." },
   ];
 
@@ -193,7 +191,7 @@ export function createLeverMachine(
         ...authoredLimits<Dimension>(LEVER_MACHINE_UNITS, {
           axle: "The lever turns on a round axle.",
           rodSpacing: "The two guide rods stand apart.",
-          lapPost: "The roller's post is a round bar.",
+          ...(lap === undefined ? {} : { lapPost: "The roller's post is a round bar." }),
         }),
         pivotAhead: {
           required: true, minimum: null, maximum: null, unit: "m",
@@ -278,13 +276,11 @@ export function createLeverMachine(
       ...form.fits,
       {
         // The beams are welded into each other's axes, and the axles go through the arms.
-        // The cables run over the top beam to the stack and to one axle.
         parts: [
           "seat-post", ...(back === undefined ? [] : ["spine", "back-post"]), "cross-seat", "cross-rear", "top",
           ...sides.flatMap(({ name }) => [
             `skid-${name}`, `pillar-${name}`, `axle-${name}`, `arm-${name}`, `upright-${name}`,
           ]),
-          "cable-stack", "cable-lever",
         ],
         depth: half,
       },
@@ -336,6 +332,7 @@ export function createLeverMachine(
         ],
       },
       { type: "apart", things: ["rod-left"], from: ["rod-right"] },
+      { type: "apart", things: ["stack-lifted"], from: ["top"] },
       ...(end.type === "handles"
         ? [{ type: "apart", things: ["handle-left"], from: ["handle-right"] } satisfies Node<IAutoMovieModelRelation<Affordance>>]
         : []),
@@ -392,7 +389,7 @@ export function createLeverMachine(
         ? []
         : [{
             // The thighs press up against the roller's underside.
-            id: "lapHold", symmetry: "round", materialPart: "lap-roller",
+            id: "lapRest", symmetry: "round", materialPart: "lap-roller",
             at: {
               part: null, offset: { y: lapY, z: lapZ },
               facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },

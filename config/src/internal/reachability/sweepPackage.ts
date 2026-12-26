@@ -5,6 +5,7 @@ import type { Project } from "typescript/sync";
 
 import type { ISdkPackage } from "../surface/ISdkPackage";
 import { readSdkPackage } from "../surface/readSdkPackage.ts";
+import { SOURCE_ENDINGS } from "../workspace/SOURCE_ENDINGS.ts";
 import type { IUnusedFiles } from "./IUnusedFiles";
 import { classifyUnusedFiles } from "./classifyUnusedFiles.ts";
 
@@ -44,7 +45,21 @@ export function sweepPackage(
       if (specifier === manifest.name) targets.push("src/index.ts");
       if (!specifier.startsWith(".")) continue;
       const base: string = path.posix.join(path.posix.dirname(file), specifier);
-      const target: string | undefined = [base, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`, base.replace(/\.js$/u, ".ts")]
+      const candidates: string[] = [
+        base,
+        ...SOURCE_ENDINGS.map((ending: string): string => `${base}.${ending}`),
+        ...SOURCE_ENDINGS.map(
+          (ending: string): string => `${base}/index.${ending}`,
+        ),
+        ...(base.endsWith(".js")
+          ? [base.slice(0, -3) + ".ts", base.slice(0, -3) + ".tsx"]
+          : base.endsWith(".mjs")
+            ? [base.slice(0, -4) + ".mts"]
+            : base.endsWith(".cjs")
+              ? [base.slice(0, -4) + ".cts"]
+              : []),
+      ];
+      const target: string | undefined = candidates
         .map((candidate: string): string | undefined => lower.get(candidate.toLowerCase()))
         .find((candidate: string | undefined): boolean => candidate !== undefined);
       if (target !== undefined) targets.push(target);

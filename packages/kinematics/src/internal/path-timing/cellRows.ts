@@ -11,7 +11,7 @@ import { numberRows } from "./numberRows";
  * in the two squared rates. So the bounds hold in the whole cell and not at its ends
  * alone.
  *
- * @reference TOPP-RA 8a2a9252, cpp/src/toppra/constraint/linear_joint_acceleration.cpp: limits of acceleration as rows in the acceleration of the parameter and its squared rate. Departure: rows at Bernstein coefficients in place of single places.
+ * @reference [TOPP-RA](https://github.com/hungpham2511/toppra): acceleration limits as linear rows in path acceleration and squared rate.
  */
 export function cellRows(
   tracks: readonly ITimingTrack[],

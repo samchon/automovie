@@ -9,6 +9,8 @@ import { relayFrames } from "./relayFrames";
  *
  * @param centres One centre for each mass.
  * @param masses Kilograms, 0 or more.
+ * @reference Goldstein, Poole & Safko (2002), "Classical Mechanics", 3rd ed.,
+ *   §1.2 (composite centre of mass and linear-velocity weighting).
  */
 export function placeMass(
   centres: readonly IFramePlace[],

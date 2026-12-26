@@ -6,9 +6,6 @@ import type { IPoseProblem } from "./IPoseProblem";
  * Near an answer each step is about the same multiple of the one before. The factor takes
  * that multiple from two steps in a row and goes to where the series would end.
  *
- * It follows B. Irons and R. Tuck, "A version of the Aitken accelerator for computer
- * iteration", 1969, which is known by its rule and was not opened.
- *
  * @returns A function that gives the factor of each step of the series, in its order, and
  *   begins a new series with `null`.
  */

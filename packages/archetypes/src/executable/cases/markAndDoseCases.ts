@@ -29,12 +29,28 @@ export const markAndDoseCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       MASS_PROMISE,
       RESTING_PROMISE,
-      facingPromise("point", "y", 0),
-      ...placedAt("point", { x: 0, y: dart.length, z: 0 }),
+      facingPromise("tip", "y", 0),
+      ...placedAt("tip", { x: 0, y: dart.length, z: 0 }),
       ...placedAt("grip", {
         y: dart.length - dart.pointLength - dart.barrelLength / 2,
       }),
       partReaches("vane-0", "x", "max", dart.flightWidth / 2),
+    ],
+  },
+  "dart-custom-build": {
+    create: () =>
+      AutoMovieArchetypeDart.create({
+        build: { needle: 0.35, stem: 0.75 },
+      }),
+    promises: [
+      MASS_PROMISE,
+      RESTING_PROMISE,
+      {
+        name: "the stem spans its authored share of the barrel diameter",
+        read: { type: "extent", parts: ["stem"], along: "x" },
+        equals: 0.75 * dart.barrelDiameter,
+        within: 1e-6,
+      },
     ],
   },
   ...faultyCases(
@@ -83,6 +99,14 @@ export const markAndDoseCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "target-dartboard-custom-form": {
+    create: () => target("dartboard", { form: { numbers: null } }),
+    promises: [
+      MASS_PROMISE,
+      facingPromise("face", "z", 0),
+      ...placedAt("face", { x: 0, y: TARGET_REFERENCE.dartboard.middle!, z: 0.0381 }),
+    ],
+  },
   ...faultyCases(archery, {
     "target-face-wider-than-its-butt-faulty": [
       { width: 1.1 },
@@ -121,4 +145,31 @@ export const markAndDoseCases: Readonly<Record<string, IArchetypeCase>> = {
       "The pressed canister still stands out of the sleeve.",
     ],
   }),
+  "inhaler-custom-build": {
+    create: () =>
+      inhaler({
+        build: {
+          sleeve: 0.65,
+          wall: 0.06,
+          canister: 0.75,
+          mouthpiece: { wide: 0.7, above: 0.12 },
+        },
+      }),
+    promises: [
+      MASS_PROMISE,
+      RESTING_PROMISE,
+      {
+        name: "the canister has its authored share of the sleeve width",
+        read: { type: "extent", parts: ["canister"], along: "x" },
+        equals: 0.75 * INHALER_REFERENCE.width,
+        within: 1e-6,
+      },
+      {
+        name: "the sleeve rises to its authored share of the height above the foot",
+        read: { type: "extent", parts: ["sleeve"], along: "y" },
+        equals: 0.65 * INHALER_REFERENCE.height - 0.06 * INHALER_REFERENCE.width,
+        within: 1e-6,
+      },
+    ],
+  },
 };

@@ -174,6 +174,23 @@ export function createCameraStandArchetype(
           },
         ]
       : [],
+    fits: [
+      { parts: ["hub", "leg", "sleeve"], depth: scaled(0.5, legDiameter) },
+      { parts: ["leg", "legRod"], depth: rodRadius },
+      { parts: ["column", "head"], depth: scaled(0.5, columnDiameter) },
+      ...(ringed
+        ? [
+            {
+              parts: ["ring", "clampPost"],
+              depth: {
+                operator: "min" as const,
+                left: scaled(build.post / 2, columnDiameter),
+                right: scaled(0.5, ringThickness),
+              },
+            },
+          ]
+        : []),
+    ],
     stands: true,
     parts: [
       {

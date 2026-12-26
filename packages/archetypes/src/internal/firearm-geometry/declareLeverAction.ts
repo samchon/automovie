@@ -60,6 +60,13 @@ export function declareLeverAction(
       },
       ...drawn.parts,
     ],
+    fits: [
+      { parts: ["receiver", "lever"], depth: lever.radius },
+      {
+        parts: ["receiver", "hammer"],
+        depth: Math.max(lever.radius, 0.5 * build.receiverHeight - lever.rise),
+      },
+    ],
     connections: [],
     joints: [
       {

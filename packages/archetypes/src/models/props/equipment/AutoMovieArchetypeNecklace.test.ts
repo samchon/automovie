@@ -34,7 +34,7 @@ function loop(publication: IAutoMovieModelPublication): {
   b: number;
 } {
   const holdLeft = publication.model.affordances.find(
-    ({ id }) => id === "holdLeft",
+    ({ id }) => id === "leftGrip",
   );
   const opening = publication.model.affordances.find(
     ({ id }) => id === "mouth",
@@ -88,10 +88,10 @@ describe("AutoMovieArchetypeNecklace", (): void => {
     const { a, b } = loop(publication);
     const wear = publication.model.affordances.find(({ id }) => id === "wear")!;
     const holdLeft = publication.model.affordances.find(
-      ({ id }) => id === "holdLeft",
+      ({ id }) => id === "leftGrip",
     )!;
     const holdRight = publication.model.affordances.find(
-      ({ id }) => id === "holdRight",
+      ({ id }) => id === "rightGrip",
     )!;
     const front = publication.model.affordances.find(
       ({ id }) => id === "face",
@@ -129,7 +129,7 @@ describe("AutoMovieArchetypeNecklace", (): void => {
         archetypeExtent(reader, "y", ["claspGate"]).high + 0.001,
       "the gate swings up",
     );
-    const holdLeft = publication.model.affordances.find(({ id }) => id === "holdLeft");
+    const holdLeft = publication.model.affordances.find(({ id }) => id === "leftGrip");
     assert.equal(holdLeft?.aperture, 0.002);
     assert.ok(
       compileNecklace({ kind: "ribbon" }, 1).model.affordances.every(

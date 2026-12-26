@@ -7,6 +7,7 @@ import type {
   IAutoMovieMesh,
 } from "@automovie/interface";
 
+import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
 import type { IHumanSkinPigmentChange } from "../skin-marks/IHumanSkinPigmentChange";
 import { HUMAN_FACE_GLOSS } from "./HUMAN_FACE_GLOSS";
 import { HUMAN_MOUTH_MATERIALS } from "./HUMAN_MOUTH_MATERIALS";
@@ -111,7 +112,7 @@ export function prepareHumanSkinAppearance(
       return last;
     }
     const {
-      melanin, eumelaninShare, haemoglobin, epidermisMm, oxygenation,
+      melanin, eumelaninShare, haemoglobin, epidermisMm, oxygenation, iris, eyes: authoredEyes,
     }: IAutoMovieHumanPigmentation = pigmentation;
     const input: HumanSkinPigments = {
       melanin,
@@ -120,14 +121,18 @@ export function prepareHumanSkinAppearance(
       ...(epidermisMm === undefined ? {} : { epidermisMm }),
       ...(oxygenation === undefined ? {} : { oxygenation }),
     };
+    const eyeInput: Pick<IAutoMovieHumanPigmentation, "eyes" | "iris"> = {
+      iris,
+      ...(authoredEyes === undefined ? {} : { eyes: authoredEyes }),
+    };
     if (evaluate === undefined || share !== eumelaninShare) {
       evaluate = prepareHumanSkinTone(eumelaninShare, table);
       share = eumelaninShare;
     }
     const pattern: number = appearance?.seed ?? deriveHumanSeed(revision);
     const looks: Record<"left" | "right", IHumanEyeLook> = {
-      left: resolveHumanEye(pigmentation, "left", pattern),
-      right: resolveHumanEye(pigmentation, "right", pattern),
+      left: resolveHumanEye(eyeInput, "left", pattern),
+      right: resolveHumanEye(eyeInput, "right", pattern),
     };
     const redness: number = appearance?.flush ?? USUAL;
     const darkness: number = appearance?.eyeShade ?? USUAL;
@@ -173,7 +178,7 @@ export function prepareHumanSkinAppearance(
       eyes = skin.eyeMeshes.map((
         eye: IAutoMovieHumanPreparedSkinEye,
       ): IHumanIrisPaint => {
-        const side: "left" | "right" = eye.bone === "leftEye" ? "left" : "right";
+        const side: "left" | "right" = HUMAN_JOINT_TABLE.get(eye.bone)?.side ?? "right";
         return { name: eye.name, factors: paintHumanIris(eye.mesh.positions, looks[side], globe?.[side]) };
       });
       irises = drawn;

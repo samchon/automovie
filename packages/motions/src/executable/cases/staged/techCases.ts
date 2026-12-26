@@ -128,7 +128,7 @@ const DEEP: number = 0.02925;
 function earbuds(way: "on" | "off"): IStagedCase {
   const { earbud, chargingCase } = AutoMovieArchetypeEarbuds.REFERENCE;
   const order: readonly AutoMovieBodySide[] = ["right", "left"];
-  const slot = (side: AutoMovieBodySide): IAutoMovieFrameReference => shifted(onPart("case", `${side}Slot`), { y: -DEEP });
+  const slot = (side: AutoMovieBodySide): IAutoMovieFrameReference => shifted(onPart("case", `${side}Mouth`), { y: -DEEP });
   const worn = (side: AutoMovieBodySide) => ({ a: onPart(`${side} bud`, "wear"), b: facing(onPart("a", `${side}Ear`)) });
   const goes = (side: AutoMovieBodySide, from: IAutoMovieInstantReference): readonly IAutoMovieStagingStatement[] => {
     const thing: string = `${side} bud`;
@@ -138,7 +138,7 @@ function earbuds(way: "on" | "off"): IStagedCase {
       propAct.takes({ id: `takes ${side}`, from, thing, grip: gripOf({ on: onPart(thing, "stemGrip") }), lies: null, arrives: 0.6, loads: 0.1, closes: { digits: ["Thumb", "Index"] }, holds: at(`puts ${side}/leaves`) }),
       way === "on" ? propAct.puts({ ...put, base: "wear", on: onPart("a", `${side}Ear`), hold: nearly(20) }) : propAct.puts({ ...put, on: slot(side) }),
       // The stem hangs under the ear.
-      ...(way === "on" ? [seen.past(onPart(thing, "stemGrip"), onPart(thing, "wear"), AXES.up, `puts ${side}/end`, { most: 0 })] : [seen.apart(onPart(thing, "stemGrip"), onPart("case", `${side}Slot`), `puts ${side}/end`, { most: 0.03 })]),
+      ...(way === "on" ? [seen.past(onPart(thing, "stemGrip"), onPart(thing, "wear"), AXES.up, `puts ${side}/end`, { most: 0 })] : [seen.apart(onPart(thing, "stemGrip"), onPart("case", `${side}Mouth`), `puts ${side}/end`, { most: 0.03 })]),
     ];
   };
   return companyCase(`tech-earbuds-${way}`, {

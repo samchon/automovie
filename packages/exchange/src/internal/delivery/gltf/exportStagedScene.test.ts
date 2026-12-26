@@ -19,7 +19,7 @@ import type {
   IAutoMovieSceneDisplay,
   IAutoMovieTransform,
 } from "@automovie/interface";
-import { type Document, type Node, WebIO } from "@gltf-transform/core";
+import { Document, type Node, WebIO } from "@gltf-transform/core";
 import { nclose } from "@automovie/config";
 import { describe, test } from "vitest";
 
@@ -90,7 +90,7 @@ function capture(
     request: changes.repeated ? {
       ...request, type: "production", production: "film", evaluation: { type: "range", start: 0, end: 2 },
       target: { ...request.target, format },
-    } : { ...request, target: { ...request.target, format }, ...changes.request },
+    } : { ...request, ...changes.request, target: { ...request.target, ...changes.request?.target, format } },
     source: {
       acquire: (): IAutoMovieExportSource.IGeneration => ({
         revision: "r1", basis: "right-handed-y-up", metersPerUnit: 1, captureBytes: 0,
@@ -237,10 +237,95 @@ describe("staged file set", (): void => {
       async (): Promise<null> => { calls.push("resolve"); return null; },
     );
     assert.ok(!plan.success);
-    assert.deepEqual(plan.errors.map((error: IAutoMovieExportError): unknown[] => [error.kind, error.path, error.value]),
-      [["binding", JSON.stringify(["model", model.id]), kind === "none" ? null : id], ["binding", "request", null]]);
-    assert.deepEqual(calls, ["release"]);
+    assert.deepEqual(
+      plan.errors.map((error: IAutoMovieExportError): unknown[] => [error.kind, error.path, error.value]),
+      kind === "none"
+        ? [["binding", JSON.stringify(["model", model.id]), null], ["binding", "request", null]]
+        : [
+            ["resource", "resources", id],
+            ["binding", JSON.stringify(["model", model.id]), id],
+            ["binding", "request", null],
+          ],
+    );
+    assert.deepEqual(calls, kind === "none" ? ["release"] : ["resolve", "release"]);
   });
+
+  test.each(["glb", "gltf"] as const)(
+    "decodes an imported glTF appearance from its resolved bytes for %s export instead of dropping it",
+    async (format): Promise<void> => {
+      // Build a real GLB with one triangle and one red PBR material, distinct from the proxy model.
+      const doc: Document = new Document();
+      const buf = doc.createBuffer();
+      const pos = doc.createAccessor().setType("VEC3").setArray(new Float32Array([0, 0, 0, 2, 0, 0, 0, 3, 0])).setBuffer(buf);
+      const mat = doc.createMaterial("red").setBaseColorFactor([0.8, 0.1, 0.1, 1]).setMetallicFactor(0).setRoughnessFactor(0.5);
+      const prim = doc.createPrimitive().setAttribute("POSITION", pos).setMaterial(mat);
+      const mesh = doc.createMesh("importedTriangle").addPrimitive(prim);
+      const node = doc.createNode("triNode").setMesh(mesh);
+      doc.createScene("scene").addChild(node);
+      const glb: Uint8Array<ArrayBuffer> = new Uint8Array(await new WebIO().writeBinary(doc));
+      const digest: string = AutoMovieGeometryPicture.digestAutoMovieBytes(glb);
+      const id: string = "imported.glb";
+      const model: IAutoMovieModel = createExportModel();
+      model.origin = "imported";
+      model.asset = id;
+      model.imported = {
+        assets: [{ path: id, digest }],
+        lod: [{ level: "near", asset: id, digest }],
+      };
+      const admission: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({
+        request: {
+          ...request,
+          type: "model",
+          model: model.id,
+          target: { ...request.target, format },
+          required: [],
+          allow: [{ feature: "geometry", loss: "approximated", source: null }],
+        },
+        source: {
+          acquire: (): IAutoMovieExportSource.IGeneration => ({
+            revision: "r1",
+            basis: "right-handed-y-up",
+            metersPerUnit: 1,
+            captureBytes: 0,
+            models: [model],
+            clips: [],
+            production: null,
+            outcomes: [],
+            scenes: [],
+            resources: [{ id, digest, mimeType: "model/gltf-binary", bytes: glb.byteLength, distributable: true }],
+            release(): void {},
+          }),
+        },
+      });
+      if (!admission.success) assert.fail(JSON.stringify(admission.errors));
+      const prepared = await admission.value.prepare(async (resource: IAutoMovieExportResource): Promise<Uint8Array | null> =>
+        resource.id === id ? glb : null);
+      if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+      const output = prepared.value.write();
+      assert.ok(output.success);
+      const files: readonly IAutoMovieExportFile[] = output.value.files;
+      await checkGltfFiles(files);
+      const io: WebIO = new WebIO();
+      const exported: Document =
+        format === "glb"
+          ? await io.readBinary(files[0]!.bytes)
+          : await io.readJSON({
+              json: JSON.parse(new TextDecoder().decode(files[0]!.bytes)),
+              resources: Object.fromEntries(
+                files
+                  .slice(1)
+                  .map((file: IAutoMovieExportFile): [string, Uint8Array<ArrayBuffer>] => [
+                    file.name,
+                    file.bytes,
+                  ]),
+              ),
+            });
+      const exportedMeshes = exported.getRoot().listMeshes();
+      assert.equal(exportedMeshes.length, 1);
+      const exportedPos = exportedMeshes[0]!.listPrimitives()[0]!.getAttribute("POSITION")!.getArray()!;
+      assert.deepEqual(Array.from(exportedPos), [0, 0, 0, 2, 0, 0, 0, 3, 0]);
+    },
+  );
 
   test("resolves one external PNG for two independently writable shot directories", async (): Promise<void> => {
     const calls: string[] = [];
@@ -403,10 +488,15 @@ describe("staged file set", (): void => {
       ["camera.projection", "tower"], ["camera.projection", "sphere"], ["camera.projection", "none"],
       ["light.distribution", "key"], ["light.picture", "key"],
     ]);
+    // Outcomes use source-address order. Camera nodes keep their order on the stage.
     assert.deepEqual(result.value.report.outcomes
       .filter(({ feature }: IAutoMovieExportOutcome): boolean => feature === "camera")
-      .map(({ source, status }: IAutoMovieExportOutcome): unknown[] => [source.at(-1), status]), [
-      ["wide", "preserved"], ["plan", "preserved"], ["tower", "approximated"], ["centred", "preserved"], ["sphere", "approximated"],
+      .map(({ source, status, destination }: IAutoMovieExportOutcome): unknown[] => [source.at(-1), status, destination?.pointer]), [
+      ["centred", "preserved", "/nodes/3"],
+      ["plan", "preserved", "/nodes/1"],
+      ["sphere", "approximated", "/nodes/4"],
+      ["tower", "approximated", "/nodes/2"],
+      ["wide", "preserved", "/nodes/0"],
     ]);
     const output: ReturnType<typeof result.value.write> = result.value.write();
     assert.ok(output.success);

@@ -71,10 +71,10 @@ export namespace AutoMovieArchetypeAccessoryWearable {
     | "mass";
 
   /**
-   * Every measurement: the strap's, the whole `length`, and with a waist the `breadth`
-   * and `depth` of the room inside the closed belt.
+   * Every measurement: the strap's, the whole `length`, and with a waist the `breadth`,
+   * `depth`, and compiler-solved perimeter `waistRound` of the room inside the closed belt.
    */
-  export type Dimension = StrapDimension | "length" | "breadth" | "depth";
+  export type Dimension = StrapDimension | "length" | "breadth" | "depth" | "waistRound";
 
   /** The strap with its tongue and keeper, and the buckle with its pin. */
   export type Colored = "leather" | "metal";

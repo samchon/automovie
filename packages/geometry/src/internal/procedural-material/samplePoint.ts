@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { proceduralPieceOffset } from "./proceduralPieceOffset";
+import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 
 /*
  * The sample point in the surface's sampling space, metres.
@@ -20,8 +21,8 @@ export function samplePoint(
     rotationDeg,
   }: IAutoMovieProceduralSurface.IPiece["transform"] = piece.transform;
   const angle: number = (-rotationDeg * Math.PI) / 180;
-  const cosine: number = Math.cos(angle);
-  const sine: number = Math.sin(angle);
+  const cosine: number = cosBinary64(angle);
+  const sine: number = sinBinary64(angle);
   const u: number = props.uv.u;
   const v: number = props.uv.v;
   const sheet: [number, number, number] = [

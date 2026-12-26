@@ -23,9 +23,9 @@ export namespace AutoMovieArchetypeDragged {
    * the plough's share and landside, the harrow's tines, the log's underside,
    * the sledge's runners. Its `coupling` is the clevis, chain ring or bar its
    * whippletree is hooked to, at the front on the centreline. A plough carries
-   * two `leftHandle` and `rightHandle` grips behind it, `+X` the ploughman's
+   * two `leftGrip` and `rightGrip` grips behind it, `+X` the ploughman's
    * left, and its `share`, the share's point at the furrow bottom, the frame a
-   * working depth is read at; a sledge carries a `bed` it is loaded on. The author supplies the actual spans and mass.
+   * working depth is read at; a sledge carries a `inside` it is loaded on. The author supplies the actual spans and mass.
    *
    * @param params The kind, any dimension the author fixes, and the load's
    *   mass.
@@ -51,15 +51,15 @@ export namespace AutoMovieArchetypeDragged {
   export type Kind = "plough" | "harrow" | "log" | "sledge";
 
   /**
-   * The contacts: `coupling` at the front, a plough's `leftHandle`,
-   * `rightHandle` and `share`, a sledge's `bed`.
+   * The contacts: `coupling` at the front, a plough's `leftGrip`,
+   * `rightGrip` and `share`, a sledge's `inside`.
    */
   export type Affordance =
     | "coupling"
-    | "leftHandle"
-    | "rightHandle"
+    | "leftGrip"
+    | "rightGrip"
     | "share"
-    | "bed";
+    | "inside";
 
   /**
    * The dimensions, metres unless stated: `length` along the load, `width`
@@ -178,5 +178,20 @@ export namespace AutoMovieArchetypeDragged {
       log: true,
       sledge: true,
     }),
+  } as const;
+
+  /** Reference measurements for each kind, in metres and kilograms. */
+  export const REFERENCE = {
+    plough: {
+      width: 0.25,
+      mass: 60,
+      length: 2,
+      height: 0.5,
+      handleSpread: 0.6,
+      handleHeight: 0.9,
+    },
+    harrow: { mass: 50, length: 1.5, height: 0.2, width: 1.2 },
+    log: { mass: 300, length: 4, width: 0.4 },
+    sledge: { bedLength: 1.8, mass: 80, length: 2, width: 0.8, height: 0.3 },
   } as const;
 }

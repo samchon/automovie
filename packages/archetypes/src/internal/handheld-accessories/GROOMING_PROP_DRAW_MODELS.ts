@@ -8,11 +8,9 @@ import type { GroomingPropDrawKind } from "./GroomingPropDrawKind";
  * The review of `gilletteMach3` was not opened; a search quotes its figures.
  *
 
- * @reference Alltub, laminate tubes data sheet,
- *   https://www.alltub.com/wp-content/uploads/2024/04/ft-tubes-lamines-en.pdf:
+ * @reference [Alltub, laminate tubes data sheet](https://www.alltub.com/wp-content/uploads/2024/04/ft-tubes-lamines-en.pdf):
  *   the diameters it lists.
- * @reference Edwin Jagger, Grey Chrome Mach 3 razor,
- *   https://www.edwinjagger.co.uk/edwin-jagger-grey-chrome-mach-3-razor.html:
+ * @reference [Edwin Jagger, Grey Chrome Mach 3 razor](https://www.edwinjagger.co.uk/edwin-jagger-grey-chrome-mach-3-razor.html):
  *   129 mm and 87 g.
  * @reference [Tools of Men](https://www.toolsofmen.com/?p=46812): the length of
  *   about 5.4 in and the 35 g of `gilletteMach3`.

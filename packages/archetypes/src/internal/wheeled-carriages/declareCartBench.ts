@@ -20,6 +20,9 @@ type Row = IAutoMovieModelDeclaration.IBind<IBoxRow, Dimension>;
 
 /** What a bench stands on and what it has beside its seat. */
 interface IBench {
+  /** The part of the axle under the floor. */
+  axle: string;
+
   /** Half the floor's width. */
   half: ICartTerms;
 
@@ -88,10 +91,10 @@ export function declareCartBench(bench: IBench): ICartBody {
         ]
       : []),
     {
-      // From the floor's line up to under the cushion.
+      // Standing on the floor up to under the cushion.
       id: "seat-box",
-      size: [width, difference(difference(seat, cushion), radius), depth],
-      on: placeCart(0, radius, edge),
+      size: [width, difference(difference(seat, cushion), sum(radius, board)), depth],
+      on: placeCart(0, sum(radius, board), edge),
       by: { y: "min", z: "max" },
       ...paint,
     },
@@ -118,6 +121,12 @@ export function declareCartBench(bench: IBench): ICartBody {
   return {
     form: {
       parts: [...parts, ...cover.parts],
+      fits: [
+        {
+          parts: [bench.axle, "floor"],
+          depth: scaled(0.5, quantity<Dimension>("axleDiameter")),
+        },
+      ],
       connections: [...connections, ...cover.connections],
       joints: cover.joints,
       couplings: cover.couplings,
@@ -145,7 +154,7 @@ export function declareCartBench(bench: IBench): ICartBody {
     over: ["floor", ...(bench.dash ? ["dash"] : [])],
     constraints: [
       {
-        terms: { seatHeight: 1, cushion: -1, wheelDiameter: -0.5 },
+        terms: { seatHeight: 1, cushion: -1, wheelDiameter: -0.5, floorBoard: -1 },
         minimum: 0,
         reason: "The seat stands over the floor on the axle.",
       },

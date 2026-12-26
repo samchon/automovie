@@ -37,7 +37,6 @@ export * from "./AutoMovieArchetypeScenicParadeBanner";
 export * from "./AutoMovieArchetypeScenicStandard";
 export * from "./AutoMovieArchetypeScubaSet";
 export * from "./AutoMovieArchetypeSledgehammer";
-export * from "./AutoMovieArchetypeSmoking";
 export * from "./AutoMovieArchetypeSnorkel";
 export * from "./AutoMovieArchetypeSpectacles";
 export * from "./AutoMovieArchetypeStageAtlatl";

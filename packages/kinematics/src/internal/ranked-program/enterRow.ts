@@ -1,5 +1,6 @@
 import type { IRankedState } from "./IRankedState";
 import { RANKED_LIMITS } from "./RANKED_LIMITS";
+import { materializeRow } from "./materializeRow";
 
 /** Put a row to its bound, behind all that are there. */
 export function enterRow(
@@ -7,8 +8,9 @@ export function enterRow(
   row: number,
   multiplier: number,
 ): void {
+  const entries: Float64Array = materializeRow(state, row);
   state.factor.addRow(
-    state.rows[row]!.subarray(state.settled),
+    entries.subarray(state.settled),
     state.soft[row] ? RANKED_LIMITS.softness : 0,
   );
   state.active.push(row);

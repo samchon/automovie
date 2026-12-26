@@ -97,7 +97,9 @@ function allocate(props: IAutoMovieFilmPassPlan.IProps): Held[] {
   }
   if (props.medium) {
     const pass: Pick<IFilmMediumPass, "target"> = { target: null };
-    held.push(hold(prepareFilmMediumTarget(pass, width, height)));
+    const medium: THREE.WebGLRenderTarget = prepareFilmMediumTarget(pass, width, height);
+    for (const texture of medium.textures)
+      held.push([medium.width, medium.height, texture.type, hold(medium)[3]]);
   }
   return held;
 }

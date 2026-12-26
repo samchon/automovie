@@ -1,5 +1,6 @@
 import { powBinary64 } from "../../binary64/binary64Operations/powBinary64";
 import { bracketedBisection } from "../../numeric-search/bracketedSearch/bracketedBisection";
+import { cosBinary64, sinBinary64 } from "../../binary64/binary64Operations";
 
 /**
  * Read the bounded native-turn partition that splits numerical quadrature.
@@ -15,8 +16,8 @@ export function turned(a: number, b: number, r: number, share: number): number {
   if (share <= 0) return 0;
   if (share >= 1) return 1;
   const target: number = share * Math.PI;
-  const sinTarget: number = Math.sin(target);
-  const cosTarget: number = share === 0.5 ? 0 : Math.cos(target);
+  const sinTarget: number = sinBinary64(target);
+  const cosTarget: number = share === 0.5 ? 0 : cosBinary64(target);
   // Tangent angle - pi/2 = atan2(u1, v1) and polar angle = atan2(u2, v2),
   // both in (0, pi/2), so their sum lies in (0, pi) and sum < target iff
   // sin(target - (alpha + beta)) > 0.

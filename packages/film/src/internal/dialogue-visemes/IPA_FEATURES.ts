@@ -1,7 +1,6 @@
 /*
- * Ported from PanPhon, https://github.com/dmort27/panphon, revision
- * c963ab8870e4, `panphon/data/ipa_bases.csv`: the columns of the features below,
- * without the tone letters.
+ * Ported from PanPhon (https://github.com/dmort27/panphon): IPA articulatory
+ * feature columns without tone letters.
  *
  * Copyright (c) 2015 Carnegie Mellon University
  *

@@ -37,10 +37,10 @@ export namespace AutoMovieArchetypeDart {
    * The affordance ids:
    *
    * - `grip`: the barrel, pinched round its length.
-   * - `point`: the needle's tip, `+Y` out of the dart.
+   * - `tip`: the needle's tip, `+Y` out of the dart.
    * - `tail`: the stem's rear end at the origin, `+Y` out of it.
    */
-  export type Affordance = "grip" | "point" | "tail";
+  export type Affordance = "grip" | "tip" | "tail";
 
   /**
    * The free dimensions, metres unless stated:

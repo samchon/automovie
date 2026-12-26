@@ -8,6 +8,7 @@ import type {
 
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import type { IFittedContact } from "./IFittedContact";
+import type { IImplicitContactRings } from "./IImplicitContactRings";
 import type { IImplicitRegionIndex } from "./IImplicitRegionIndex";
 import type { IRegionSurfaceQuery } from "./IRegionSurfaceQuery";
 import { prepareImplicitRegionIndex } from "./prepareImplicitRegionIndex";
@@ -81,6 +82,17 @@ export function carryFittedContact(
           restNormals: to.mesh.normals,
         });
         return seams.geodesicToPartner(self, partner);
+      },
+      regionRingsOf: (region): IImplicitContactRings | null => {
+        if (index.regionTrisOf(region) === null) return null;
+        seams ??= prepareImplicitRegionIndex({
+          regions: carried.regions,
+          restPositions: to.mesh.positions,
+          vertexRegions: contact.vertexRegions,
+          indices: to.mesh.indices,
+          restNormals: to.mesh.normals,
+        });
+        return seams.regionRingsOf?.(region) ?? null;
       },
     },
   };

@@ -1,3 +1,3 @@
 /** The places a machine's seat, its back and the handles beside it offer. */
 export type MachineSeatAffordance =
-  | "seat" | "backRest" | "leftHold" | "rightHold";
+  | "seat" | "backRest" | "leftSeatGrip" | "rightSeatGrip";

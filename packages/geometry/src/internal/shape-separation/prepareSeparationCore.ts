@@ -60,13 +60,17 @@ export function prepareSeparationCore(
     return prepareSeparationHull(shape.points.map(place), 0);
   const { vertices } = hull;
   // A face's corners are the hull's vertices. A copied hull keeps their
-  // coordinates and not their identity.
+  // coordinates and not their identity; index vertices once in O(V).
+  const vertexKey = (x: number, y: number, z: number): string =>
+    `${x === 0 ? 0 : x},${y === 0 ? 0 : y},${z === 0 ? 0 : z}`;
+  const vertexIndex: Map<string, number> = new Map();
+  for (let i: number = 0; i < vertices.length; ++i) {
+    const v: IAutoMovieVector3 = vertices[i]!;
+    const key: string = vertexKey(v.x, v.y, v.z);
+    if (!vertexIndex.has(key)) vertexIndex.set(key, i);
+  }
   const loops: number[][] = hull.faces.map(({ loop }) =>
-    loop.map((corner) =>
-      vertices.findIndex(
-        ({ x, y, z }) => x === corner.x && y === corner.y && z === corner.z,
-      ),
-    ),
+    loop.map((corner) => vertexIndex.get(vertexKey(corner.x, corner.y, corner.z)) ?? -1),
   );
   return assembleSeparationCore(
     shape.transform,

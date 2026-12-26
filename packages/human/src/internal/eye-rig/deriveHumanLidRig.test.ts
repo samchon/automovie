@@ -33,6 +33,7 @@ import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
 import { stateHumanSkinRig } from "../skin-rig/stateHumanSkinRig";
 import { deriveHumanTubeRig } from "../test/skin-rig/deriveHumanTubeRig";
 import { HUMAN_EYE_TURN } from "./HUMAN_EYE_TURN";
+import { HUMAN_LID_RING } from "./HUMAN_LID_RING";
 import { humanGazeJoints } from "./humanGazeJoints";
 import type { IHumanGlobeRadius } from "./IHumanGlobeRadius";
 import type { IHumanLidPoint } from "./IHumanLidPoint";
@@ -568,7 +569,7 @@ describe("deriveHumanLidRig", (): void => {
     });
     const pitch: number = Math.PI / 6;
     surface.project(samples, side.radius, 0, pitch, new Map());
-    const fractions: number[] = [0, 1, 0, 1, 0.5, 0.5];
+    const fractions: number[] = [0, 1, 0, 1, 0.75, 0.75];
     for (const v of vertices) {
       const [x, y, z]: AutoMovieVector3Tuple = points[v]!;
       const [px, py, pz]: AutoMovieVector3Tuple = samples.get(v)!.point;
@@ -1670,6 +1671,182 @@ describe("deriveHumanLidRig", (): void => {
       [[1, 0, 0], front],
     ] satisfies [AutoMovieVector3Tuple, number][])
       assert.ok(nclose(read(...direction), expected, 1e-12), `${direction.join(", ")}: ${read(...direction)} for ${expected}`);
+  });
+
+  test("posed margin meeting closes the seam under carried/common shifts at closure 1 and stays smooth at closure 0.5", (): void => {
+    const { lids }: ReturnType<typeof syntheticLids> = syntheticLids();
+    const { stations, front }: typeof HUMAN_LID_RING = HUMAN_LID_RING;
+    const across: readonly number[] = [0, 0.5, 1, 3];
+    const positions: number[] = [];
+    const coordinates: number[] = [];
+    const indices: number[] = [];
+    const points: AutoMovieVector3Tuple[] = [];
+    const gapsAll: number[] = [];
+    const vertices: number[] = [];
+    const outerRim: number[] = [];
+    const addPoint = (
+      p: AutoMovieVector3Tuple,
+      gap: number,
+      ownerIdx: number,
+      station: number,
+      acrossPart: number,
+      inSide: boolean,
+    ): number => {
+      const v: number = points.length;
+      points.push(p);
+      positions.push(p[0], p[1], p[2]);
+      coordinates.push(ownerIdx, station, 2 * Math.PI * front * acrossPart);
+      gapsAll.push(gap);
+      if (inSide) vertices.push(v);
+      return v;
+    };
+    const ringGrid: number[][] = [];
+    for (let s: number = 0; s < stations; ++s) {
+      const angle: number = (2 * Math.PI * (s + 0.5)) / stations;
+      const rowVerts: number[] = [];
+      across.forEach((part: number, row: number): void => {
+        const latitude: number = -0.75 * Math.cos(angle) * (1 + 0.08 * part);
+        const elevation: number = -0.35 * Math.sin(angle) * (1 + 0.25 * part);
+        const gap: number = 0.0003 + 0.0018 * Math.min(1, part);
+        const r: number = RADIUS + gap;
+        const p: AutoMovieVector3Tuple = [
+          r * Math.cos(latitude) * Math.cos(elevation),
+          r * Math.cos(latitude) * Math.sin(elevation),
+          r * Math.sin(latitude),
+        ];
+        const v: number = addPoint(p, gap, row === 0 ? 0 : 1, s, part, row < across.length - 1);
+        rowVerts.push(v);
+        if (row === across.length - 1) outerRim.push(v);
+      });
+      ringGrid.push(rowVerts);
+    }
+    for (let s: number = 0; s < stations; ++s) {
+      const nextS: number = (s + 1) % stations;
+      for (let row: number = 1; row < across.length; ++row) {
+        const a: number = ringGrid[s]![row - 1]!;
+        const b: number = ringGrid[s]![row]!;
+        const c: number = ringGrid[nextS]![row]!;
+        const d: number = ringGrid[nextS]![row - 1]!;
+        indices.push(a, b, c, a, c, d);
+      }
+    }
+    // Shared outer and inner canthus vertices on the posterior margin.
+    const canthusR: number = RADIUS + 0.0003;
+    const outerCanthus: number = addPoint(
+      [canthusR * Math.cos(-0.75), 0, canthusR * Math.sin(-0.75)],
+      0.0003, 0, 0, 0, true,
+    );
+    const innerCanthus: number = addPoint(
+      [canthusR * Math.cos(0.75), 0, canthusR * Math.sin(0.75)],
+      0.0003, 0, stations / 2, 0, true,
+    );
+    // Disconnected eyelid vertex inside `outside` but omitted from `face` (cheek.row < 0)
+    // and omitted from `samples`, guarding against missing `closed.get(v)` lookups.
+    const orphan: number = addPoint(
+      [canthusR + 0.002, 0.004, 0],
+      0.0023, 1, 10, 0.5, true,
+    );
+    const lowerPath: number[] = [outerCanthus];
+    for (let s: number = 0; s < stations / 2; ++s) lowerPath.push(ringGrid[s]![0]!);
+    lowerPath.push(innerCanthus);
+    const upperPath: number[] = [outerCanthus];
+    for (let s: number = stations - 1; s >= stations / 2; --s) upperPath.push(ringGrid[s]![0]!);
+    upperPath.push(innerCanthus);
+    const side: IHumanLidRig.ISide = {
+      ...lids.sides[0]!,
+      centre: [0, 0, 0],
+      radius: (): number => RADIUS,
+      equator: RADIUS,
+      contact: 0.7 * 180 / Math.PI,
+      margins: [upperPath, lowerPath],
+      vertices,
+      gaps: Float64Array.from(vertices, (v: number): number => gapsAll[v]!),
+    };
+    const surface: IHumanLidRig.ISide["surface"] = prepareHumanLidSurface(side, {
+      positions,
+      indices,
+      coordinates,
+      owners: ["eye.pocket", "eyelid.left"],
+    });
+    assert.ok(surface);
+    assert.equal(surface.vertices.has(orphan), false);
+
+    const { upper, lower } = HUMAN_FACE_MOTIONS.eyeBlink!.lids!;
+    const blink: number = upper / (upper + lower);
+    const blinkPitch: number = (blink - 0.5) * side.contact * Math.PI / 180;
+    const run = (
+      closure: number,
+      common: number,
+      carried: ReadonlyMap<number, IHumanLidShift>,
+    ): Map<number, IHumanLidSample> => {
+      const samples: Map<number, IHumanLidSample> = new Map();
+      // Omit `orphan` from `samples` to match callers that only populate `surface.vertices`.
+      for (const v of surface.vertices) {
+        const p: AutoMovieVector3Tuple = points[v]!;
+        samples.set(v, {
+          point: [...p],
+          posed: [...p],
+          gap: gapsAll[v]!,
+          upper: 0,
+          lower: 0,
+          conform: 0,
+        });
+      }
+      surface.project(samples, side.radius, closure, closure * blinkPitch + common, carried);
+      return samples;
+    };
+
+    const squint: Map<number, IHumanLidShift> = new Map(
+      outerRim.map((v: number): [number, IHumanLidShift] => [
+        v,
+        { position: [0, 0.002, 0], normal: [0, 0, 0] },
+      ]),
+    );
+    // 1. At full closure with carried squint and common gaze pitch, upper and lower
+    //    front-margin partners meet cleanly at the posed seam (and orphan never throws).
+    const closedSquint = run(1, -0.1, squint);
+    for (let s: number = 0; s < stations / 2; ++s) {
+      const lo: AutoMovieVector3Tuple = closedSquint.get(ringGrid[s]![2]!)!.point;
+      const hi: AutoMovieVector3Tuple = closedSquint.get(ringGrid[stations - 1 - s]![2]!)!.point;
+      const gapMm: number = 1000 * Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
+      assert.ok(gapMm < 1e-3, `station ${s} left ${gapMm} mm front margin gap at closure 1`);
+    }
+
+    // 2. At partial closure (0.5), crossing |common| = 1e-6 or carried.size > 0
+    //    produces no discontinuity or pull toward the closed seam.
+    const halfBase = run(0.5, 0, new Map());
+    const halfTinyCommon = run(0.5, 1e-5, new Map());
+    const halfTinyCarried = run(
+      0.5,
+      0,
+      new Map([[outerRim[0]!, { position: [0, 1e-7, 0], normal: [0, 0, 0] }]]),
+    );
+    for (let s: number = 0; s < stations; ++s) {
+      const v: number = ringGrid[s]![2]!;
+      const p0: AutoMovieVector3Tuple = halfBase.get(v)!.point;
+      const pCommon: AutoMovieVector3Tuple = halfTinyCommon.get(v)!.point;
+      const pCarried: AutoMovieVector3Tuple = halfTinyCarried.get(v)!.point;
+      assert.ok(
+        Math.hypot(pCommon[0] - p0[0], pCommon[1] - p0[1], pCommon[2] - p0[2]) < 1e-5,
+        `discontinuity across |common| = 1e-6 at station ${s}`,
+      );
+      assert.ok(
+        Math.hypot(pCarried[0] - p0[0], pCarried[1] - p0[1], pCarried[2] - p0[2]) < 1e-6,
+        `partial-closure distortion when carried.size > 0 at station ${s}`,
+      );
+    }
+
+    // 3. At partial closure (0.5) with full squint raise, the front aperture remains
+    //    smoothly open (~half the rest opening) rather than collapsing to the closed seam.
+    const halfSquint = run(0.5, -0.05, squint);
+    const midLower: number = ringGrid[10]![2]!;
+    const midUpper: number = ringGrid[stations - 1 - 10]![2]!;
+    const restOpen: number = points[midUpper]![1] - points[midLower]![1];
+    const halfOpen: number = halfSquint.get(midUpper)!.point[1] - halfSquint.get(midLower)!.point[1];
+    assert.ok(
+      halfOpen > 0.35 * restOpen && halfOpen < 0.75 * restOpen,
+      `expected half-blink opening in (35%, 75%) of rest (${restOpen}), got ${halfOpen}`,
+    );
   });
 });
 

@@ -54,7 +54,10 @@ const ANY: AutoMovieKinematicsReach.IReach = {
  * @param standing Where others stand while this relation holds. It gives way to them.
  */
 export function placeContact(
-  props: AutoMovieKinematicsContactPlacing.IProps, span: IContactSpan, standing: readonly IStandingContact[], findings: StagedFinding[],
+  props: AutoMovieKinematicsContactPlacing.IProps,
+  span: IContactSpan,
+  standing: readonly IStandingContact[],
+  findings: StagedFinding[],
 ): ISettledContact {
   const { staging, schedule } = props;
   const resolved = staging.statements[span.statement]!;

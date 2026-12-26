@@ -3,10 +3,10 @@ import type { AutoMovieArchetypePhone } from "../../models/props/instrument/Auto
 /**
  * Handsets as their maker measures them.
  *
- * @reference Apple, iPhone 16 specifications,
- *   https://support.apple.com/en-us/121029: `iphone16`.
- * @reference Apple, iPhone 16 Plus specifications,
- *   https://support.apple.com/en-us/121030: `iphone16Plus`.
+ * @reference [Apple, iPhone 16 specifications](https://support.apple.com/en-us/121029):
+ *   `iphone16`.
+ * @reference [Apple, iPhone 16 Plus specifications](https://support.apple.com/en-us/121030):
+ *   `iphone16Plus`.
  */
 export const PHONE_MODELS = {
   iphone16: { width: 0.0716, height: 0.1476, thickness: 0.0078, mass: 0.17 },

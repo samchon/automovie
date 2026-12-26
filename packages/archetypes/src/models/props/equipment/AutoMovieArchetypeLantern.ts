@@ -109,4 +109,13 @@ export namespace AutoMovieArchetypeLantern {
 
   /** A lantern's authored colors. */
   export const COLORS: Readonly<Record<Colored, string>> = LIGHT_COLORS.lantern;
+
+  /**
+   * Reference fount height and bail wire diameter in metres, for display and
+   * for callers without a measured lantern.
+   */
+  export const REFERENCE: Readonly<Pick<IParams, "fount" | "wire">> = {
+    fount: 0.09,
+    wire: 0.003,
+  };
 }

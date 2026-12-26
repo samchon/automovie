@@ -9,6 +9,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { stateLeggedRig } from "../entity-rigs/stateLeggedRig";
+import { QUADRUPED_MATERIALS } from "./QUADRUPED_MATERIALS";
 import { QUADRUPED_RESTS } from "./QUADRUPED_RESTS";
 import { declareTack } from "../tack/declareTack";
 import { drawTack } from "../tack/drawTack";
@@ -123,6 +124,9 @@ export function declareQuadrupedAnimal<Id extends string>(
       connections: [...skeleton.connections, ...[...fragments, ...worn].flatMap((f) => f.connections ?? [])].map(
         (connection) => ({ ...connection, when }),
       ),
+      fits: [...skeleton.fits, ...[...fragments, ...worn].flatMap((f) => f.fits ?? [])].map(
+        (fit) => ({ ...fit, when }),
+      ),
       lines: worn.flatMap((f) => f.lines ?? []).map((line) => ({ ...line, when })),
       unknowns: skeleton.unknowns.map((unknown) => ({ ...unknown, when })),
       equations: skeleton.equations.map((equation) => ({ ...equation, when })),
@@ -168,6 +172,7 @@ export function declareQuadrupedAnimal<Id extends string>(
     },
     parts: variants.flatMap((v) => v.parts),
     connections: variants.flatMap((v) => v.connections),
+    fits: variants.flatMap((v) => v.fits),
     unknowns: variants.flatMap((v) => v.unknowns),
     equations: variants.flatMap((v) => v.equations),
     joints: variants.flatMap((v) => v.joints),
@@ -177,7 +182,11 @@ export function declareQuadrupedAnimal<Id extends string>(
       root: "trunk",
       contacts: variants[0]!.contacts,
       // Every cohort wears the same tack.
-      own: { sites: QUADRUPED_RESTS, couplings: variants[0]!.couplings },
+      own: {
+        sites: QUADRUPED_RESTS,
+        couplings: variants[0]!.couplings,
+        materials: QUADRUPED_MATERIALS,
+      },
       joints: variants[0]!.joints,
       // A site that only some cohorts have cannot be named for all of them.
       sites: variants[0]!.sites.filter(({ id }) => variants.every(({ sites }) => sites.some((

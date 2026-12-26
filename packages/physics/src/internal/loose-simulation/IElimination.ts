@@ -23,4 +23,25 @@ export interface IElimination {
 
   /** Multiplications of one solution. */
   readonly work: number;
+
+  /** Flat diagonal block offset for each node (`offsets.get(node * nodes + node)`). */
+  readonly diagOffsets?: Int32Array;
+
+  /** Start index into `laterNodes`/`laterSide`/`laterTop` for each node (length `nodes + 1`). */
+  readonly laterStarts?: Int32Array;
+
+  /** Flat concatenated `later[node]` node indices. */
+  readonly laterNodes?: Int32Array;
+
+  /** Flat `offsets.get(row * nodes + node)` aligned with `laterNodes`. */
+  readonly laterSide?: Int32Array;
+
+  /** Flat `offsets.get(node * nodes + column)` aligned with `laterNodes`. */
+  readonly laterTop?: Int32Array;
+
+  /** Flat `offsets.get(row * nodes + column)` in elimination `(node, rowIdx, colIdx)` order. */
+  readonly schurDest?: Int32Array;
+
+  /** Maximum `size * size` across all nodes, for sizing a reusable elimination scratch buffer. */
+  readonly maxBlock?: number;
 }

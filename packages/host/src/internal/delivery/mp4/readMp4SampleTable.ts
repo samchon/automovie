@@ -13,7 +13,7 @@ import { toSafeMp4Number } from "./toSafeMp4Number";
  *
  * @throws When a box is missing or short, or when two of them count or place
  *   different numbers of samples.
- * @reference https://www.iso.org/standard/85596.html
+ * @reference [ISO/IEC 14496-12](https://www.iso.org/standard/85596.html): sample table box structure
  */
 export function readMp4SampleTable(
   movie: Buffer,

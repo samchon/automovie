@@ -263,6 +263,46 @@ describe("AutoMovieIngestMidi", (): void => {
     assert.deepEqual(score!.findings!.map(({ path }): string => path), ["grouping"]);
   });
 
+  test("caps generated bars on extreme delta times for both quarter and time-code clocks", (): void => {
+    // Quarter clock: 1 tick/quarter, 4/4 bar = 4 ticks; 500_000 ticks asks for 125_000 bars.
+    const quarter: IAutoMovieDecodedScore = AutoMovieIngestMidi.read(
+      file(0, 1, [
+        0x00, ...tempo(500_000),
+        0x00, 0xff, 0x58, 0x04, 4, 2, 24, 8,
+        0x00, 0x90, 60, 64,
+        ...delta(500_000), 0x80, 60, 0,
+        ...END,
+      ]),
+    );
+    assert.ok(
+      quarter.unsupported.some(
+        ({ kind, reason }): boolean =>
+          kind === "meter" && reason.includes("100000"),
+      ),
+      JSON.stringify(quarter.unsupported),
+    );
+    assert.ok(quarter.beats.length > 0 && quarter.beats.length <= 400_000);
+
+    // Time-code clock: 25 fps * 40 ticks = 1000 ticks/s; 2/4 at 0.1 s/quarter = 200 ticks/bar.
+    const [timed]: AutoMovieIngestMidi.IScore[] = AutoMovieIngestMidi.decode(
+      file(0, 0xe728, [
+        0x00, ...tempo(100_000),
+        0x00, 0xff, 0x58, 0x04, 2, 2, 24, 8,
+        0x00, 0x90, 60, 64,
+        ...delta(21_000_000), 0x80, 60, 0,
+        ...END,
+      ]),
+    );
+    assert.equal(timed!.bars.length, 100_000);
+    assert.ok(
+      timed!.unsupported.some(
+        ({ kind, reason }): boolean =>
+          kind === "meter" && reason.includes("100000"),
+      ),
+      JSON.stringify(timed!.unsupported),
+    );
+  });
+
   test("refuses a file without a header or a tick", (): void => {
     const cases: readonly [Uint8Array, RegExp][] = [
       [file(0, 0, END), /at least one tick/],

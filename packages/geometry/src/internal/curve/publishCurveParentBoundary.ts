@@ -27,7 +27,7 @@ export function publishCurveParentBoundary(
     boundary.section.name !== boundary.id ||
     published.has(boundary.id)
   )
-    throw new Error("Wrong or repeated anatomical boundary owner");
+    throw new Error("Wrong or repeated parent boundary owner");
   const value: IAutoMovieCurveBoundary64 = freezeCurveBoundary(boundary);
   const operator: AutoMovieGeometryCurveParentContext.IPublication =
     Object.freeze({

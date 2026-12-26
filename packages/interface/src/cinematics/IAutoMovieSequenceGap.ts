@@ -1,7 +1,7 @@
 import type { IAutoMovieColor } from "../color";
 import type { IAutoMovieCompilerNode } from "../compiler";
 
-/** Explicit picture filler without a source clock. OpenTimelineIO gap.h. */
+/** Explicit picture filler without a source clock. */
 export interface IAutoMovieSequenceGap extends IAutoMovieCompilerNode {
   readonly type: "gap";
 

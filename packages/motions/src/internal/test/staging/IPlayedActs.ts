@@ -15,5 +15,5 @@ export interface IPlayedActs {
   frame(body: string, part: string | null, second: number, side?: AutoMovieCompilerSide): IAutoMovieRigidTransform;
 
   /** Degrees or metres of a joint. One with several axes needs the name of one. */
-  value(body: string, joint: string, second: number, axis?: string | null): number;
+  value(body: string, joint: string, second: number, axis?: string | null, side?: AutoMovieCompilerSide): number;
 }

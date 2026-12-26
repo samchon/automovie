@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { measureDoubledPlanarArea } from "../planar-area/measureDoubledPlanarArea";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 export function outlineHull(
   profile: IAutoMovieOpeningProfile,
@@ -24,7 +25,7 @@ export function outlineHull(
       continue;
     const dx: number = to.x - from.x;
     const dy: number = to.y - from.y;
-    const chord: number = Math.hypot(dx, dy);
+    const chord: number = hypotBinary64(dx, dy);
     // The sagitta of a bulged edge is half its chord times the bulge, and the
     // arc leans to the left of the edge's own direction for a positive bulge.
     const sagitta: number = (chord / 2) * bulge;

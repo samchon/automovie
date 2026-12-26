@@ -161,7 +161,7 @@ export function createDrawbridgeArchetype(
     ],
     sites: touching([
       {
-        id: "deck",
+        id: "top",
         // From the heel on, over the round timber too.
         at: {
           part: "middleBeam",

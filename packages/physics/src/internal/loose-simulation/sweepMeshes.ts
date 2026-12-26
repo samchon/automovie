@@ -1,4 +1,6 @@
 import { STATE } from "../free-flight/STATE";
+import type { IBoxTree } from "./IBoxTree";
+import type { IHoldPassCache } from "./IHoldPassCache";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseClose } from "./ILooseClose";
 import type { ILooseLapTouch } from "./ILooseLapTouch";
@@ -13,11 +15,20 @@ import type { ILooseStep } from "./ILooseStep";
 import type { ILooseStrain } from "./ILooseStrain";
 import type { ILooseSum } from "./ILooseSum";
 import type { ILooseSweep } from "./ILooseSweep";
+import type { ILooseThreadMatter } from "./ILooseThreadMatter";
 import type { ILooseTouch } from "./ILooseTouch";
 import type { ILooseWatch } from "./ILooseWatch";
+import type { IMissScratch } from "./IMissScratch";
+import type { IPreparedSheetMatter } from "./IPreparedSheetMatter";
+import type { ISheetScratch } from "./ISheetScratch";
+import type { IThreadScratch } from "./IThreadScratch";
 import { SERVES } from "./SERVES";
 import { bendSheet } from "./bendSheet";
 import { bounceMeshes } from "./bounceMeshes";
+import { boundLooseLinks } from "./boundLooseLinks";
+import { buildBoxTree } from "./buildBoxTree";
+import { createCloseCollector } from "./createCloseCollector";
+import { createStrained } from "./createStrained";
 import { dampPoints } from "./dampPoints";
 import { driveMeshes } from "./driveMeshes";
 import { holdMeshes } from "./holdMeshes";
@@ -27,8 +38,11 @@ import { limitMoves } from "./limitMoves";
 import { listClose } from "./listClose";
 import { listNearPairs } from "./listNearPairs";
 import { meetMeshes } from "./meetMeshes";
+import { meshSweepCost } from "./meshSweepCost";
 import { missMeshes } from "./missMeshes";
 import { moveRigid } from "./moveRigid";
+import { placeLooseLinks } from "./placeLooseLinks";
+import { prepareSheetMatter } from "./prepareSheetMatter";
 import { pressFacets } from "./pressFacets";
 import { pressSolids } from "./pressSolids";
 import { pressVolume } from "./pressVolume";
@@ -39,11 +53,16 @@ import { readMover } from "./readMover";
 import { readRigidFrame } from "./readRigidFrame";
 import { readSpeed } from "./readSpeed";
 import { readWalls } from "./readWalls";
+import { refitBoxTree } from "./refitBoxTree";
 import { resistPasses } from "./resistPasses";
 import { searchMeshes } from "./searchMeshes";
 import { solveSmall } from "./solveSmall";
 import { stickMeshes } from "./stickMeshes";
+import { updateSheetThreadWear } from "./updateSheetThreadWear";
 import { yieldMeshes } from "./yieldMeshes";
+
+/** Empty Float64Array shared by sparse ILooseRoom instances. */
+const EMPTY_F64: Float64Array = new Float64Array(0);
 
 /**
  * Move all sheets and volumes through a small step, behind that of the cords and the rigid bodies.
@@ -78,50 +97,70 @@ export function sweepMeshes(
   const { meshes, strung, masses, solids, carriers, movers, rigids, holds, ties, distance } = one;
   const own: ILooseMeshSpan = span.meshes!;
   const { second: end, length, state } = step;
-  // Rounded counts of the arithmetic for one of each, as in `stepLoose`.
-  budget.left -=
-    400 * meshes!.facets.length + 400 * own.pairs.length + 100 * (masses.length -
-    strung);
 
   const places: Float64Array = before.places.slice();
   places.set(state.places.subarray(0, 3 * strung));
-  const lightness: Float64Array = masses.map((mass) => (mass > 0
-    ? 1 / mass
-    : 0));
+  const lightness: Float64Array = own.lightness;
   const speeds: Float64Array = state.speeds.slice();
-  for (const { point } of ties) {
-    lightness[point] = 0;
+  for (const { point } of ties)
     places.set(state.places.subarray(3 * point, 3 * point + 3), 3 * point);
-  }
   for (const { hold, point, first } of own.pins) {
     const { frame, place } = readEnd(
       one,
-      first ? holds[hold].b : holds[hold].a,
+      first ? holds[hold]!.b : holds[hold]!.a,
       places,
       state.rigids,
       end,
     );
-    lightness[point] = 0;
     places.set(place, 3 * point);
     speeds.set(frame ? readSpeed(frame, place) : [0, 0, 0], 3 * point);
   }
 
   // What drives them, with the drag by the speeds at the end.
   const shape: ILooseMeshShape = own.shape(end);
-  const { pushes, drags } = driveMeshes(one, shape, before, begin, end);
-  const matrix: Float64Array = new Float64Array(9);
-  const goes: Float64Array = new Float64Array(3);
-  for (let point: number = strung; point < masses.length; ++point) {
-    if (lightness[point] === 0) continue;
-    for (let k: number = 0; k < 9; ++k)
-      matrix[k] = length * drags[9 * point + k] + (k % 4 === 0 ? masses[point] : 0);
-    for (let axis: number = 0; axis < 3; ++axis)
-      goes[axis] = masses[point] * before.speeds[3 * point + axis] + length * pushes[3 * point + axis];
-    solveSmall(matrix, goes);
-    for (let axis: number = 0; axis < 3; ++axis)
-      places[3 * point +
-      axis] = before.places[3 * point +
-      axis] + length * goes[axis];
+  const { pushes, drags, hasDrags } = driveMeshes(one, shape, before, begin, end);
+  const dt2: number = length * length;
+  if (!hasDrags) {
+    for (let point: number = strung; point < masses.length; ++point) {
+      const light: number = lightness[point]!;
+      if (light === 0) continue;
+      const p3: number = 3 * point;
+      const scale: number = dt2 * light;
+      places[p3] = before.places[p3]! + length * before.speeds[p3]! + scale * pushes[p3]!;
+      places[p3 + 1] = before.places[p3 + 1]! + length * before.speeds[p3 + 1]! + scale * pushes[p3 + 1]!;
+      places[p3 + 2] = before.places[p3 + 2]! + length * before.speeds[p3 + 2]! + scale * pushes[p3 + 2]!;
+    }
+  } else {
+    const matrix: Float64Array = new Float64Array(9);
+    const goes: Float64Array = new Float64Array(3);
+    for (let point: number = strung; point < masses.length; ++point) {
+      const light: number = lightness[point]!;
+      if (light === 0) continue;
+      const d9: number = 9 * point;
+      let pointHasDrag: boolean = false;
+      for (let k: number = 0; k < 9; ++k) {
+        if (drags[d9 + k] !== 0) {
+          pointHasDrag = true;
+          break;
+        }
+      }
+      const p3: number = 3 * point;
+      if (!pointHasDrag) {
+        const scale: number = dt2 * light;
+        places[p3] = before.places[p3]! + length * before.speeds[p3]! + scale * pushes[p3]!;
+        places[p3 + 1] = before.places[p3 + 1]! + length * before.speeds[p3 + 1]! + scale * pushes[p3 + 1]!;
+        places[p3 + 2] = before.places[p3 + 2]! + length * before.speeds[p3 + 2]! + scale * pushes[p3 + 2]!;
+        continue;
+      }
+      const mass: number = masses[point]!;
+      for (let k: number = 0; k < 9; ++k)
+        matrix[k] = length * drags[d9 + k]! + (k % 4 === 0 ? mass : 0);
+      for (let axis: number = 0; axis < 3; ++axis)
+        goes[axis] = mass * before.speeds[p3 + axis]! + length * pushes[p3 + axis]!;
+      solveSmall(matrix, goes);
+      for (let axis: number = 0; axis < 3; ++axis)
+        places[p3 + axis] = before.places[p3 + axis]! + length * goes[axis]!;
+    }
   }
   const predicted: Float64Array = places.slice();
   const states: Float64Array = state.rigids.slice();
@@ -138,7 +177,8 @@ export function sweepMeshes(
   };
   /** Everything by which the small step has moved the rigid bodies. */
   const turned: Float64Array = new Float64Array(6 * rigids.length);
-  function settle(): void {
+  function settle(): boolean {
+    let movedAny: boolean = false;
     for (const number of rigids.keys()) {
       const move: Float64Array = sweep.moved.subarray(
         6 * number,
@@ -146,56 +186,278 @@ export function sweepMeshes(
       );
       if (move.every((value) => value === 0)) continue;
       moveRigid(states, number, move);
-      for (let k: number = 0; k < 6; ++k) turned[6 * number + k] += move[k];
+      for (let k: number = 0; k < 6; ++k) turned[6 * number + k]! += move[k]!;
       move.fill(0);
+      movedAny = true;
     }
+    return movedAny;
   }
 
   const back: boolean = Math.round(begin / length) % 2 !== 0;
-  function along(numbers: readonly number[]): readonly number[] {
-    return back ? [...numbers].reverse() : numbers;
-  }
+  const activeOrders = back ? own.reversedOrders : own.orders;
   const wear: Float64Array = before.swept!.wear;
+  const threadScratch: IThreadScratch = {
+    lags: EMPTY_F64,
+    gives: EMPTY_F64,
+    ways: EMPTY_F64,
+    whole: EMPTY_F64,
+    beside: EMPTY_F64,
+    right: EMPTY_F64,
+    rim: EMPTY_F64,
+    pivots: EMPTY_F64,
+    pulls: EMPTY_F64,
+  };
+  const strainedScratch = createStrained();
+  const sheetScratch: ISheetScratch = {
+    strained: strainedScratch,
+    points: [0, 0, 0],
+    all: { rows: [0, 1, 2], ways: strainedScratch.moves, misses: new Float64Array(3) },
+    each: [
+      { rows: [0], ways: strainedScratch.moves.subarray(0, 9), misses: new Float64Array(1) },
+      { rows: [1], ways: strainedScratch.moves.subarray(9, 18), misses: new Float64Array(1) },
+      { rows: [2], ways: strainedScratch.moves.subarray(18, 27), misses: new Float64Array(1) },
+    ],
+    alike: new Float64Array(1),
+  };
+  const missScratch: IMissScratch = {
+    present: createStrained(),
+    past: createStrained(),
+    points: [0, 0, 0],
+    lags: EMPTY_F64,
+    misses: EMPTY_F64,
+    wanted: EMPTY_F64,
+    far: EMPTY_F64,
+  };
+  const sheetMatterCache = own.sheetMatterCache;
+  const matterHooks = own.matterHooks;
+  const allThreadMatters: (readonly (ILooseThreadMatter | null)[])[] = new Array(
+    meshes!.sheets.length,
+  );
+  const allSingleMasks: Uint8Array[] = new Array(meshes!.sheets.length);
+  for (let number: number = 0; number < meshes!.sheets.length; ++number) {
+    const sheet = meshes!.sheets[number]!;
+    const now = shape.sheets[number]!;
+    const stays: Float64Array = wear.subarray(
+      sheet.wear,
+      sheet.wear + 3 * now.areas.length,
+    );
+    const cached = sheetMatterCache?.[number] ?? null;
+    let prepared: IPreparedSheetMatter;
+    if (cached !== null && cached.shape === now) {
+      prepared = cached.prepared;
+    } else {
+      prepared = prepareSheetMatter(sheet, now, matterHooks?.onThreadBuild);
+      if (sheetMatterCache !== undefined)
+        sheetMatterCache[number] = { shape: now, prepared };
+    }
+    updateSheetThreadWear(sheet, now, prepared, stays, matterHooks?.onThreadWear);
+    allThreadMatters[number] = prepared.matters;
+    allSingleMasks[number] = prepared.singleMask;
+  }
   const strains: readonly ILooseStrain[] = meshes!.sheets.map(
     (sheet, number) => {
-      const now = shape.sheets[number];
-      const [cells, threads]: readonly (readonly number[])[] = [
-        along(own.orders[sheet.matter].cells),
-        along(own.orders[sheet.matter].threads),
-      ];
+      const now = shape.sheets[number]!;
+      const { cells } = activeOrders[sheet.matter]!;
       bendSheet(sweep, sheet, now, cells);
       return pullSheet(
         sweep,
         sheet,
         now,
-        wear.subarray(sheet.wear, sheet.wear + 3 * now.areas.length),
-        cells,
-        threads,
+        wear,
+        activeOrders,
+        distance,
+        budget,
+        settles,
+        undefined,
+        allThreadMatters[number],
+        threadScratch,
+        sheetScratch,
+        allSingleMasks[number],
       );
     },
   );
   const sizes: readonly Float64Array[] = meshes!.volumes.map(
     ({ matter, wear: from }, number) => {
-      const now = shape.volumes[number];
+      const now = shape.volumes[number]!;
       return pressVolume(
         sweep,
         now,
         wear.subarray(from, from + 9 * now.sizes.length),
-        along(own.orders[matter].cells),
-        (now.volume.retardation ?? 0) / length,
+        activeOrders[matter]!.cells,
+        settles ? 0 : (now.volume.retardation ?? 0) / length,
       );
     },
   );
-  const holding = holdMeshes(one, sweep, own.holds, before, begin, end);
+  const hasOrthotropic: boolean = meshes!.sheets.some((sheet) =>
+    sheet.fabrics.some(({ contraction }) => contraction === null),
+  );
+  const mayRepeat: boolean = hasOrthotropic && own.holds.length > 0 && budget.left > 0;
+  const holdTotals: Float64Array | undefined = mayRepeat
+    ? new Float64Array(6 * holds.length)
+    : undefined;
+  const holdCache: IHoldPassCache | undefined = mayRepeat
+    ? { openings: new Map(), targets: new Map() }
+    : undefined;
+  const holdingFirst = holdMeshes(
+    one,
+    sweep,
+    own.holds,
+    before,
+    begin,
+    end,
+    holdTotals,
+    !mayRepeat,
+    holdCache,
+  );
+  const holdLoads: ILooseLoad[] = [...holdingFirst.loads];
+  const holdParted: number[] = [...holdingFirst.parted];
   settle();
-  const spacing: number = meanEdge(meshes!.edges, before.places);
+  // Coupled XPBD re-projection when orthotropic sheets with holds or isolated single-warp triangles leave strain above tolerance.
+  if (mayRepeat) {
+    const sheetsOnly = { sheets: meshes!.sheets, volumes: [] as const };
+    const shapeOnly = { sheets: shape.sheets, volumes: [] as const };
+    let miss: number = missMeshes(
+      sheetsOnly,
+      shapeOnly,
+      activeOrders,
+      sweep,
+      wear,
+      { strains, sizes: [] },
+      settles,
+      allThreadMatters,
+      missScratch,
+      allSingleMasks,
+    );
+    let savedPlaces: Float64Array | null = null;
+    let savedForces: Float64Array | null = null;
+    let savedStates: Float64Array | null = null;
+    let savedThrusts: Float64Array | null = null;
+    let savedTurned: Float64Array | null = null;
+    let savedHoldTotals: Float64Array | null = null;
+    let savedStrains: readonly { readonly cells: Float64Array; readonly threads: readonly Float64Array[] }[] | null = null;
+    for (let pass: number = 1; miss > distance && pass < 8 && budget.left > 0; ++pass) {
+      if (savedPlaces === null) {
+        savedPlaces = places.slice();
+        savedForces = sweep.forces.slice();
+        savedStates = states.slice();
+        savedThrusts = sweep.thrusts.slice();
+        savedTurned = turned.slice();
+        savedHoldTotals = holdTotals ? holdTotals.slice() : null;
+        savedStrains = strains.map((s) => ({
+          cells: s.cells.slice(),
+          threads: s.threads.map((t) => t.slice()),
+        }));
+      } else {
+        savedPlaces.set(places);
+        savedForces!.set(sweep.forces);
+        savedStates!.set(states);
+        savedThrusts!.set(sweep.thrusts);
+        savedTurned!.set(turned);
+        if (holdTotals && savedHoldTotals) savedHoldTotals.set(holdTotals);
+        for (let i: number = 0; i < strains.length; ++i) {
+          savedStrains![i]!.cells.set(strains[i]!.cells);
+          for (let j: number = 0; j < strains[i]!.threads.length; ++j)
+            savedStrains![i]!.threads[j]!.set(strains[i]!.threads[j]!);
+        }
+      }
+      const savedHoldLoadsLen: number = holdLoads.length;
+      for (let number: number = 0; number < meshes!.sheets.length; ++number) {
+        const sheet = meshes!.sheets[number]!;
+        const now = shape.sheets[number]!;
+        budget.left -= meshSweepCost(now.mesh.cells.length, 0, now.count, 0);
+        pullSheet(
+          sweep,
+          sheet,
+          now,
+          wear,
+          activeOrders,
+          distance,
+          budget,
+          settles,
+          strains[number]!,
+          allThreadMatters[number],
+          threadScratch,
+          sheetScratch,
+          allSingleMasks[number],
+        );
+      }
+      const more = holdMeshes(
+        one,
+        sweep,
+        own.holds,
+        before,
+        begin,
+        end,
+        holdTotals,
+        false,
+        holdCache,
+      );
+      for (let i: number = 0; i < more.loads.length; ++i) holdLoads.push(more.loads[i]!);
+      settle();
+      const next: number = missMeshes(
+        sheetsOnly,
+        shapeOnly,
+        activeOrders,
+        sweep,
+        wear,
+        { strains, sizes: [] },
+        settles,
+        allThreadMatters,
+        missScratch,
+        allSingleMasks,
+      );
+      if (next > miss) {
+        places.set(savedPlaces);
+        sweep.forces.set(savedForces!);
+        states.set(savedStates!);
+        sweep.thrusts.set(savedThrusts!);
+        turned.set(savedTurned!);
+        if (holdTotals && savedHoldTotals) holdTotals.set(savedHoldTotals);
+        holdLoads.length = savedHoldLoadsLen;
+        for (let i: number = 0; i < strains.length; ++i) {
+          strains[i]!.cells.set(savedStrains![i]!.cells);
+          for (let j: number = 0; j < strains[i]!.threads.length; ++j)
+            strains[i]!.threads[j]!.set(savedStrains![i]!.threads[j]!);
+        }
+        break;
+      }
+      if (next >= miss * (1 - 1 / 128)) break;
+      miss = next;
+    }
+    // Evaluate breaking once per hold against the total accumulated reaction over all passes.
+    if (!before.jumped && holdTotals) {
+      for (let i: number = 0; i < own.holds.length; ++i) {
+        const hold: number = own.holds[i]!;
+        const at: number = 6 * hold;
+        if (
+          !isBorne(
+            holds[hold]!.breaks,
+            holdTotals.subarray(at, at + 3),
+            holdTotals.subarray(at + 3, at + 6),
+          )
+        )
+          holdParted.push(hold);
+      }
+    }
+  }
+  const holding = { loads: holdLoads, parted: holdParted };
+  let cachedSpacing: number = -1;
+  function spacingOf(): number {
+    if (cachedSpacing < 0) cachedSpacing = meanEdge(meshes!.edges, before.places);
+    return cachedSpacing;
+  }
   /** Shorten each way to the most that a step may go. */
   function leash(): void {
+    const stepLimit: number = LEAP * spacingOf();
     for (let point: number = strung; point < masses.length; ++point) {
-      const share: number = (LEAP * spacing) / wayOf(before.places, places, point, [0, 0, 0]);
-      if (lightness[point] === 0 || !(share < 1)) continue;
-      for (let k: number = 3 * point; k < 3 * point + 3; ++k)
-        places[k] = before.places[k] + share * (places[k] - before.places[k]);
+      if (lightness[point] === 0) continue;
+      const dist: number = wayOf(before.places, places, point, 0, 0, 0);
+      if (!(dist > stepLimit)) continue;
+      const share: number = stepLimit / dist;
+      const at: number = 3 * point;
+      places[at] = before.places[at]! + share * (places[at]! - before.places[at]!);
+      places[at + 1] = before.places[at + 1]! + share * (places[at + 1]! - before.places[at + 1]!);
+      places[at + 2] = before.places[at + 2]! + share * (places[at + 2]! - before.places[at + 2]!);
     }
   }
   if (settles) leash();
@@ -203,27 +465,51 @@ export function sweepMeshes(
   const frames: readonly (readonly [Float64Array, Float64Array])[] = solids.map(
     ({ rigid, shift }, solid) => (rigid < 0
       ? [
-          readMover(movers[carriers[solid]], null, begin, "right"),
-          readMover(movers[carriers[solid]], null, end, "left"),
+          readMover(movers[carriers[solid]!]!, null, begin, "right"),
+          readMover(movers[carriers[solid]!]!, null, end, "left"),
         ]
       : [
           readRigidFrame(one, before.rigids, rigid, begin, shift),
           readRigidFrame(one, states, rigid, end, shift, "left"),
         ]),
   );
-  const kept: ILooseRun["kept"] = {
-    marks: state.marks.slice(),
-    anchors: state.anchors.slice(),
-    sunk: state.sunk.slice(),
-  };
+  // Reuse freshly owned step.state buffers when distinct from before, avoiding dense P*S slice churn.
+  const kept: ILooseRun["kept"] =
+    state.marks !== before.marks
+      ? { marks: state.marks, anchors: state.anchors, sunk: state.sunk }
+      : {
+          marks: state.marks.slice(),
+          anchors: state.anchors.slice(),
+          sunk: state.sunk.slice(),
+        };
   // What cords have there stays, and what sheets and volumes have is found anew.
   kept.marks.fill(0, strung * solids.length, masses.length * solids.length);
   kept.sunk.fill(0, strung * solids.length, masses.length * solids.length);
   const room: ILooseRoom = known?.room ?? {
-    gaps: new Float64Array(masses.length * solids.length).fill(-Infinity),
-    spots: new Float64Array(3 * masses.length * solids.length),
+    gaps: EMPTY_F64,
+    spots: EMPTY_F64,
+    points: new Map(),
     facets: new Map(),
+    ...(settles && solids.length > 0 && rigids.length === 0 && { frontiers: new Map() }),
   };
+  const sharedPoses: Float64Array | undefined =
+    one.links && solids.length > 0 && own.walls.size > 0
+      ? placeLooseLinks(one, places, states, end)
+      : undefined;
+  const sharedSolidBoxes: Float64Array | undefined =
+    sharedPoses !== undefined
+      ? boundLooseLinks(one, places, states, end).subarray(0, 6 * solids.length)
+      : undefined;
+  let sharedSolidTree: IBoxTree | null = null;
+  if (sharedSolidBoxes !== undefined) {
+    if (own.solidTreeCache.tree === null) {
+      sharedSolidTree = buildBoxTree(sharedSolidBoxes);
+      own.solidTreeCache.tree = sharedSolidTree;
+    } else {
+      sharedSolidTree = own.solidTreeCache.tree;
+      refitBoxTree(sharedSolidTree, sharedSolidBoxes);
+    }
+  }
   const run: ILooseRun = {
     one,
     meshes: own,
@@ -241,67 +527,129 @@ export function sweepMeshes(
     bounces: [],
     loosened: [],
     unlapped: [],
+    poses: sharedPoses,
+    solidBoxes: sharedSolidBoxes,
+    solidTree: sharedSolidTree,
   };
-  // Only how far something goes in the step is asked here. What is so near is known by the distances of before.
-  const { near: swift } = listNearPairs(
+  // Reuse stepLoose's near bound for rigids/cords and add O(S + P_mesh) bound for mesh points.
+  const meshNear: number = listNearPairs(
     one,
     { pairs: [], meets: [] },
     before,
     frames.map(([first]) => first),
     begin,
     length,
-  );
+    { pointStart: strung, pointEnd: masses.length, includeRigids: step.near === undefined },
+  ).near;
+  const swift: number = step.near !== undefined ? Math.max(step.near, meshNear) : meshNear;
   // On the way to a rest all speeds are taken again and again, so they do not tell how far a point goes. There what the
   // conditions have moved it counts too, and what one layer may push the next by.
   const near: number = settles
-    ? swift + measureMost(predicted, places, [0, 0, 0]) + 2 * one.radii.reduce((most, radius) => Math.max(most, radius), 0)
+    ? swift + measureMost(predicted, places, 0, 0, 0) + 2 * own.maxRadius
     : swift;
   const stood: Float64Array = settles ? places.slice() : predicted;
   const { pairs, readings } = readWalls(
     one,
-    own.pairs,
+    own,
     places,
     states,
     end,
     near,
     room,
+    sharedPoses,
+    sharedSolidBoxes,
+    sharedSolidTree,
   );
   stickMeshes(run, pairs, readings);
   pressSolids(run, pairs, readings);
-  settle();
+  if (settle() && one.links && solids.length > 0 && own.walls.size > 0) {
+    // Cloth pushed one or more dynamic rigid bodies; refresh poses, solid AABBs, and BVH before pressFacets.
+    run.poses = placeLooseLinks(one, places, states, end);
+    run.solidBoxes = boundLooseLinks(one, places, states, end).subarray(
+      0,
+      6 * solids.length,
+    );
+    if (own.solidTreeCache.tree === null) {
+      own.solidTreeCache.tree = buildBoxTree(run.solidBoxes);
+    } else {
+      refitBoxTree(own.solidTreeCache.tree, run.solidBoxes);
+    }
+    run.solidTree = own.solidTreeCache.tree;
+  }
   pressFacets(run);
   if (settles) leash();
 
   /** The farthest way of a point between two lists of places, beyond a way that all go. */
-  function measureMost(from: Float64Array, to: Float64Array, common: readonly number[]): number {
+  function measureMost(from: Float64Array, to: Float64Array, cx: number, cy: number, cz: number): number {
     let most: number = 0;
-    for (const point of meshes!.points) most = Math.max(most, wayOf(from, to, point, common));
+    const pts = meshes!.points;
+    for (let i: number = 0; i < pts.length; ++i) {
+      const d: number = wayOf(from, to, pts[i]!, cx, cy, cz);
+      if (d > most) most = d;
+    }
     return most;
   }
   /** What all go together brings no two of them nearer. */
   function measureApart(from: Float64Array, to: Float64Array): number {
     const { points } = meshes!;
-    const mean: readonly number[] = [0, 1, 2].map((axis) =>
-      points.reduce((sum, point) => sum + to[3 * point + axis] - from[3 * point + axis], 0) / points.length);
-    return measureMost(from, to, mean);
+    const count: number = points.length;
+    let mx: number = 0;
+    let my: number = 0;
+    let mz: number = 0;
+    for (let i: number = 0; i < count; ++i) {
+      const at: number = 3 * points[i]!;
+      mx += to[at]! - from[at]!;
+      my += to[at + 1]! - from[at + 1]!;
+      mz += to[at + 2]! - from[at + 2]!;
+    }
+    const inv: number = 1 / count;
+    return measureMost(from, to, mx * inv, my * inv, mz * inv);
   }
   const way: number = measureApart(before.places, places);
   // A pair counts in this step when its gap is no more than its thickness and the way of both sides. So a list tells
   // all of them while what a point has gone since the search and this way are no more than its slack. It serves for
   // several steps, but never looks farther ahead than a half of an edge on each side. So it holds a few pairs for each
   // edge however fast a point goes.
-  const watch: ILooseWatch = known && measureApart(known.places, before.places) + way <= known.slack
-    ? known
-    : { ...searchMeshes(one, own, before.places, way + Math.min((SERVES - 1) * way, spacing / 2) + distance), room };
-  budget.left -= 100 * (watch.corners.length + watch.edges.length);
-  const close: readonly ILooseClose[] = listClose(run, watch, way);
+  const reuseWatch: boolean =
+    known !== null && measureApart(known.places, before.places) + way <= known.slack;
+  let watch: ILooseWatch;
+  let close: readonly ILooseClose[];
+  if (reuseWatch) {
+    watch = known!;
+    budget.left -= meshSweepCost(
+      meshes!.facets.length,
+      own.pairCount,
+      masses.length - strung,
+      (watch.corners.length + watch.edges.length) / 2,
+    );
+    close = listClose(run, watch, way);
+  } else {
+    const collector = createCloseCollector(run, way);
+    watch = {
+      ...searchMeshes(
+        one,
+        own,
+        before.places,
+        way + Math.min((SERVES - 1) * way, spacingOf() / 2) + distance,
+        collector,
+      ),
+      room,
+    };
+    budget.left -= meshSweepCost(
+      meshes!.facets.length,
+      own.pairCount,
+      masses.length - strung,
+      (watch.corners.length + watch.edges.length) / 2,
+    );
+    close = collector.close;
+  }
   meetMeshes(run, close);
   resistPasses(run);
   const { closes, cut } = limitMoves(sweep, close);
   settle();
   // A point that went beyond what is near may have gone through a solid unseen.
-  const farthest: number = near > 0 && own.pairs.length > 0
-    ? measureMost(stood, places, [0, 0, 0]) / near
+  const farthest: number = near > 0 && own.pairCount > 0
+    ? measureMost(stood, places, 0, 0, 0) / near
     : 0;
 
   for (let point: number = strung; point < masses.length; ++point)
@@ -328,14 +676,14 @@ export function sweepMeshes(
     k] / length;
   const bounced: boolean = bounceMeshes(run, speeds, states);
   shoved ||= bounced;
-  const led: readonly boolean[] = Array.from(lightness, (value) => value === 0);
+  const led: readonly boolean[] = own.led;
   for (const { points, damping } of meshes!.groups)
     dampPoints(damping, points, masses, led, places, speeds, length);
 
   const missing: number = missMeshes(meshes!, shape, own.orders, sweep, wear, {
     strains,
     sizes,
-  });
+  }, settles, allThreadMatters, missScratch, allSingleMasks);
   const depth: number = [...run.touches.values()].reduce(
     (most, sum) => Math.max(most, sum.depth),
     0,
@@ -343,11 +691,13 @@ export function sweepMeshes(
   /** What something that leads receives from a point that goes with it: all that the point itself does not take. */
   function borne(point: number): readonly [number, number, number] {
     const [x, y, z]: readonly number[] = [0, 1, 2].map((axis) => {
-      const drag: number = [0, 1, 2].reduce(
-        (sum, k) => sum + drags[9 * point + 3 * axis + k] * speeds[3 * point + k],
-        0,
-      );
-      return sweep.forces[3 * point + axis] + pushes[3 * point + axis] - drag - (masses[point] * (speeds[3 * point + axis] - before.speeds[3 * point + axis])) / length;
+      const drag: number = hasDrags
+        ? [0, 1, 2].reduce(
+            (sum, k) => sum + drags[9 * point + 3 * axis + k]! * speeds[3 * point + k]!,
+            0,
+          )
+        : 0;
+      return sweep.forces[3 * point + axis]! + pushes[3 * point + axis]! - drag - (masses[point]! * (speeds[3 * point + axis]! - before.speeds[3 * point + axis]!)) / length;
     });
     return [x, y, z];
   }
@@ -468,6 +818,7 @@ export function sweepMeshes(
       way: Math.max(step.way, closes, farthest),
       missed: Math.max(missing, cut),
       loads: [...step.loads, ...loads, ...touches.map(({ load }) => load)],
+      meshLoadStart: step.loads.length,
       state: {
         ...state,
         ...kept,
@@ -501,10 +852,12 @@ export function sweepMeshes(
 const LEAP: number = 1 / 4;
 
 /** How far a point goes between two lists of places, beyond a way that all go. */
-function wayOf(from: Float64Array, to: Float64Array, point: number, common: readonly number[]): number {
-  return Math.sqrt((to[3 * point] - from[3 * point] - common[0]) ** 2 +
-    (to[3 * point + 1] - from[3 * point + 1] - common[1]) ** 2 +
-    (to[3 * point + 2] - from[3 * point + 2] - common[2]) ** 2);
+function wayOf(from: Float64Array, to: Float64Array, point: number, cx: number, cy: number, cz: number): number {
+  const at: number = 3 * point;
+  const dx: number = to[at]! - from[at]! - cx;
+  const dy: number = to[at + 1]! - from[at + 1]! - cy;
+  const dz: number = to[at + 2]! - from[at + 2]! - cz;
+  return Math.sqrt(dx * dx + dy * dy + dz * dz);
 }
 
 /** Mean length of edges, each given by its two points. */

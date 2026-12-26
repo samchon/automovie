@@ -10,8 +10,7 @@
  *   by, estimated.
  * - `knuckles`: what the padding leaves of that section at the knuckles, estimated.
  *
- * @reference IBA Technical and Competition Rules, 15 April 2026, Appendix 11,
- *   https://www.iba.sport/wp-content/uploads/2026/06/20260415-IBA-Technical-Competition-Rules.pdf:
+ * @reference [IBA Technical and Competition Rules, 15 April 2026, Appendix 11](https://www.iba.sport/wp-content/uploads/2026/06/20260415-IBA-Technical-Competition-Rules.pdf):
  *   the figure draws the cuff about three quarters as high as the fist.
  */
 export const BOXING_GLOVE_FORM: Readonly<

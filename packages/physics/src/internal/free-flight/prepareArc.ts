@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion as Quaternion } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion as Quaternion,
+} from "@automovie/geometry";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import type { IFlightWay } from "./IFlightWay";
@@ -27,12 +30,40 @@ export function prepareArc({ state, start, end, pull, twist, sway = NONE, shift 
   readonly shift?: readonly [number, number, number];
 }): IFlightWay {
   const first: IAutoMovieQuaternion = Quaternion.normalize({
-    x: state[3],
-    y: state[4],
-    z: state[5],
-    w: state[6],
+    x: state[3]!,
+    y: state[4]!,
+    z: state[5]!,
+    w: state[6]!,
   });
-  const own: Float64Array = state.slice();
+  const ox: number = state[0]!;
+  const oy: number = state[1]!;
+  const oz: number = state[2]!;
+  const qx: number = first.x;
+  const qy: number = first.y;
+  const qz: number = first.z;
+  const qw: number = first.w;
+  const vx: number = state[7]!;
+  const vy: number = state[8]!;
+  const vz: number = state[9]!;
+  const px: number = pull[0];
+  const py: number = pull[1];
+  const pz: number = pull[2];
+  const tx: number = twist[0];
+  const ty: number = twist[1];
+  const tz: number = twist[2];
+  const sx: number = sway[0];
+  const sy: number = sway[1];
+  const sz: number = sway[2];
+  const fx: number = shift[0];
+  const fy: number = shift[1];
+  const fz: number = shift[2];
+  const innerX: number = state[10]! - sx;
+  const innerY: number = state[11]! - sy;
+  const innerZ: number = state[12]! - sz;
+  const duration: number = end - start;
+  const invDuration: number = duration > 0 ? 1 / duration : 0;
+  const hasSway: boolean = sx !== 0 || sy !== 0 || sz !== 0;
+  const hasShift: boolean = fx !== 0 || fy !== 0 || fz !== 0;
   return {
     start,
     end,
@@ -40,44 +71,90 @@ export function prepareArc({ state, start, end, pull, twist, sway = NONE, shift 
     step: Infinity,
     read: (second, out): void => {
       const seconds: number = second - start;
-      const share: number = end > start ? seconds / (end - start) : 0;
-      const ease: number = share * share * (3 - 2 * share);
-      const pace: number = end > start
-        ? (6 * share * (1 - share)) / (end - start)
-        : 0;
-      const [turn, rate]: [number[], number[]] = [[], []];
-      for (let axis: number = 0; axis < 3; ++axis) {
-        out[axis] =
-          own[axis] + seconds * (own[7 + axis] + (seconds * pull[axis]) / 2) + ease * shift[axis];
-        out[7 + axis] = own[7 + axis] + seconds * pull[axis] + pace * shift[axis];
-        const inner: number = own[10 + axis] - sway[axis];
-        rate.push(inner + seconds * twist[axis]);
-        turn.push(seconds * (inner + (seconds * twist[axis]) / 2));
+      const halfSeconds: number = seconds * 0.5;
+      if (hasShift) {
+        const share: number = seconds * invDuration;
+        const ease: number = share * share * (3 - 2 * share);
+        const pace: number = 6 * share * (1 - share) * invDuration;
+        out[0] = ox + seconds * (vx + halfSeconds * px) + ease * fx;
+        out[1] = oy + seconds * (vy + halfSeconds * py) + ease * fy;
+        out[2] = oz + seconds * (vz + halfSeconds * pz) + ease * fz;
+        out[7] = vx + seconds * px + pace * fx;
+        out[8] = vy + seconds * py + pace * fy;
+        out[9] = vz + seconds * pz + pace * fz;
+      } else {
+        out[0] = ox + seconds * (vx + halfSeconds * px);
+        out[1] = oy + seconds * (vy + halfSeconds * py);
+        out[2] = oz + seconds * (vz + halfSeconds * pz);
+        out[7] = vx + seconds * px;
+        out[8] = vy + seconds * py;
+        out[9] = vz + seconds * pz;
       }
-      const outer: IAutoMovieQuaternion = Quaternion.fromAxisAngleVector({
-        x: seconds * sway[0],
-        y: seconds * sway[1],
-        z: seconds * sway[2],
-      });
-      const { x: a, y: b, z: c } = Quaternion.rotateVector(outer, {
-        x: rate[0],
-        y: rate[1],
-        z: rate[2],
-      });
-      out[10] = a + sway[0];
-      out[11] = b + sway[1];
-      out[12] = c + sway[2];
-      const { x, y, z, w } = Quaternion.multiply(
-        outer,
-        Quaternion.multiply(
-          Quaternion.fromAxisAngleVector({ x: turn[0], y: turn[1], z: turn[2] }),
-          first,
-        ),
-      );
-      out[3] = x;
-      out[4] = y;
-      out[5] = z;
-      out[6] = w;
+      const rx: number = innerX + seconds * tx;
+      const ry: number = innerY + seconds * ty;
+      const rz: number = innerZ + seconds * tz;
+      const ax: number = seconds * (innerX + halfSeconds * tx);
+      const ay: number = seconds * (innerY + halfSeconds * ty);
+      const az: number = seconds * (innerZ + halfSeconds * tz);
+
+      // Exponential map of inner rotation vector `a` -> `iq`, multiplied by `first` -> `mq`.
+      let mx: number;
+      let my: number;
+      let mz: number;
+      let mw: number;
+      if (ax === 0 && ay === 0 && az === 0) {
+        mx = qx;
+        my = qy;
+        mz = qz;
+        mw = qw;
+      } else {
+        const angle: number = Math.sqrt(ax * ax + ay * ay + az * az);
+        const half: number = angle * 0.5;
+        const factor: number = angle > 0 ? AutoMovieGeometryMath.sin(half) / angle : 0.5;
+        const ix: number = factor * ax;
+        const iy: number = factor * ay;
+        const iz: number = factor * az;
+        const iw: number = AutoMovieGeometryMath.cos(half);
+        mx = iw * qx + ix * qw + iy * qz - iz * qy;
+        my = iw * qy - ix * qz + iy * qw + iz * qx;
+        mz = iw * qz + ix * qy - iy * qx + iz * qw;
+        mw = iw * qw - ix * qx - iy * qy - iz * qz;
+      }
+
+      if (!hasSway) {
+        out[10] = rx;
+        out[11] = ry;
+        out[12] = rz;
+        out[3] = mx;
+        out[4] = my;
+        out[5] = mz;
+        out[6] = mw;
+        return;
+      }
+
+      const wx: number = seconds * sx;
+      const wy: number = seconds * sy;
+      const wz: number = seconds * sz;
+      const oAngle: number = Math.sqrt(wx * wx + wy * wy + wz * wz);
+      const oHalf: number = oAngle * 0.5;
+      const oFactor: number = oAngle > 0 ? AutoMovieGeometryMath.sin(oHalf) / oAngle : 0.5;
+      const ux: number = oFactor * wx;
+      const uy: number = oFactor * wy;
+      const uz: number = oFactor * wz;
+      const uw: number = AutoMovieGeometryMath.cos(oHalf);
+
+      // Rotate `r` by unit quaternion `u`: r + 2 * u_v x (u_v x r + u_w * r).
+      const cx: number = uy * rz - uz * ry + uw * rx;
+      const cy: number = uz * rx - ux * rz + uw * ry;
+      const cz: number = ux * ry - uy * rx + uw * rz;
+      out[10] = rx + 2 * (uy * cz - uz * cy) + sx;
+      out[11] = ry + 2 * (uz * cx - ux * cz) + sy;
+      out[12] = rz + 2 * (ux * cy - uy * cx) + sz;
+
+      out[3] = uw * mx + ux * mw + uy * mz - uz * my;
+      out[4] = uw * my - ux * mz + uy * mw + uz * mx;
+      out[5] = uw * mz + ux * my - uy * mx + uz * mw;
+      out[6] = uw * mw - ux * mx - uy * my - uz * mz;
     },
   };
 }

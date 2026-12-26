@@ -2,6 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
+import type { IClearanceReader } from "../clearance/IClearanceReader";
 import type { IFindingReport } from "../findings/IFindingReport";
 import type { ILooseClamp } from "./ILooseClamp";
 import type { ILooseCord } from "./ILooseCord";
@@ -117,6 +118,9 @@ export interface ILooseCase extends IPreparedPoses {
    * balls as a solid has corners at most. `null` without solids.
    */
   readonly links: AutoMoviePhysicsClearancePreparing.IPrepared | null;
+
+  /** Prepared clearance reader reusing staged solids and workspace across substeps. */
+  readonly clearance?: IClearanceReader | null;
 
   /** Holds with an end on something that is moved here: those of the request, then those of rigs. */
   readonly holds: readonly ILooseHold[];

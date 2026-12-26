@@ -7,9 +7,9 @@ description: Grounds the form, skin and hair of the figure in anatomy, measureme
 
 Study a part before you shape it:
 
-1. **Anatomy:** name the bones, muscles, fat and folds that make its form, where each begins and ends, and which of them show through the skin.
-2. **Measurements:** take sizes from published surveys, with their spread, population, sex, posture and units. On any other body, use a value only as an `ESTIMATE` that names the difference.
-3. **Method:** follow an established open method for the whole work, such as a hairline, a lid or a bent elbow. Take over every stage within scope and name each you leave out, because tuning the others does not replace a missing one.
+1. Name the bones, muscles, fat and folds that make its form, where each begins and ends, and which of them show through the skin.
+2. Take sizes from published surveys, with their spread, population, sex, posture and units. On any other body, use a value only as an `ESTIMATE` that names the difference.
+3. Follow an established open method for the whole work, such as a hairline, a lid or a bent elbow. Take over every stage within scope and name each you leave out, because tuning the others does not replace a missing one.
 
 Use licensed public geometry only to observe and check form, under the [license rules](../../../../../.agents/skills/development/foreign-source.md#licenses).
 

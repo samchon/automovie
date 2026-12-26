@@ -159,10 +159,8 @@ const SCUBA_JOINED: readonly IArchetypePromise[] = (
     ["plate", "cylinder"],
     ["cylinder", "valve"],
     ["valve", "first-stage"],
-    ["first-stage", "hose-1"],
-    ["hose-1", "hose-2"],
-    ["hose-2", "hose-3"],
-    ["hose-3", "second-stage"],
+    ["first-stage", "hose"],
+    ["hose", "second-stage"],
   ] as const
 ).map(([one, next]) => ({
   name: `the ${one} carries the ${next}`,
@@ -449,7 +447,7 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   ...faultyCases(ownScubaSet, {
-    "gear-scuba-set-hose-through-its-jacket": [{ jacketHeight: 0.9 }, "hose-2"],
+    "gear-scuba-set-hose-through-its-jacket": [{ jacketHeight: 0.9 }, "hose enters"],
     "gear-scuba-set-valve-wider-than-its-cylinder": [{ valveDiameter: 0.3 }, "valve"],
     "gear-scuba-set-without-a-hose": [{ hoseDiameter: 0 }, "The object has a hoseDiameter."],
   }),
@@ -476,8 +474,8 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "one hand takes each side of the shell",
         read: {
           type: "distance",
-          from: { site: "hold" },
-          to: { site: "brace" },
+          from: { site: "grip" },
+          to: { site: "supportGrip" },
           along: "x",
         },
         least: 0.1,
@@ -485,9 +483,9 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the hand on the left side wall mirrors the hand on the right",
-        read: { type: "distance", from: { at: {} }, to: { site: "brace" }, along: "x" },
+        read: { type: "distance", from: { at: {} }, to: { site: "supportGrip" }, along: "x" },
         equals: {
-          read: { type: "distance", from: { at: {} }, to: { site: "hold" }, along: "x" },
+          read: { type: "distance", from: { at: {} }, to: { site: "grip" }, along: "x" },
           times: -1,
         },
         within: 1e-9,
@@ -525,7 +523,7 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
     "gear-cycling-helmet-with-its-brow-over-the-dome": [{ browHeight: 0.15 }, "The dome closes over the brow."],
     "gear-cycling-helmet-held-by-its-cap": [
       { holdShare: 0.95 },
-      { reason: "No forward material surface on the selected part", at: "hold" },
+      { reason: "No forward material surface on the selected part", at: "grip" },
     ],
   }),
   "gear-cycling-helmet-wider-above": {

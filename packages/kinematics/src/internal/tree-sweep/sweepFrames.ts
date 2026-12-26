@@ -5,12 +5,11 @@ import type {
   IAutoMovieRigJoint,
   IAutoMovieRigJointBall,
   IAutoMovieRigidTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { ISweptLinks } from "./ISweptLinks";
 
-const { leftJacobian, multiplyTurns, turnOfVector, turnVector }: typeof AutoMovieGeometryRotationVectorOperations =
+const { leftJacobian, turnOfVector }: typeof AutoMovieGeometryRotationVectorOperations =
   AutoMovieGeometryRotationVectorOperations;
 const RADIAN: number = Math.PI / 180;
 
@@ -29,227 +28,397 @@ const RADIAN: number = Math.PI / 180;
  * A link that came off is placed as the root is, by its own frame. What hangs on it
  * follows it by the same joints.
  *
- * @reference Pinocchio b4a22836a550cc3f76d9706bcc15d42ee7c9835e (BSD-2-Clause),
- * `include/pinocchio/src/algorithm/kinematics.hxx`, `ForwardKinematicFirstStep`, and
- * `jacobian.hxx`, `JointJacobiansForwardStep`: one pass from parent to child, and one
- * column for each freedom that all links share. Its classes for each kind of joint are
- * replaced by axes in order and a ball in its own swing and twist.
+ * @reference [Pinocchio](https://github.com/stack-of-tasks/pinocchio): forward kinematic sweep and joint Jacobian assembly.
  *
  * @param skip Links that nobody reads, 1 for each, or `null` when all are read. Every
  *   parent of a link that is read has to be read too.
  * @param speeds Whether velocities are wanted. The pose then has all of them.
+ * @param derivatives Whether joint Jacobian columns (`turns`, `shifts`) are wanted.
  */
 export function sweepFrames(
   rig: IAutoMovieResolvedRig,
   pose: IAutoMovieResolvedPose.IBody,
   skip: Uint8Array | null,
   speeds: boolean,
+  derivatives: boolean = true,
 ): ISweptLinks {
+  const linkCount: number = rig.links.length;
+  const needColumns: boolean = derivatives || speeds;
   const count: number = 6 + rig.coordinates.length;
-  const frames: Float64Array = new Float64Array(7 * rig.links.length);
-  const turns: Float64Array = new Float64Array(3 * count);
-  const shifts: Float64Array = new Float64Array(3 * count);
+  const frames: Float64Array = new Float64Array(7 * linkCount);
+  const turns: Float64Array = needColumns
+    ? new Float64Array(3 * count)
+    : new Float64Array(0);
+  const shifts: Float64Array = needColumns
+    ? new Float64Array(3 * count)
+    : new Float64Array(0);
   const velocities: Float64Array | null = speeds
-    ? new Float64Array(6 * rig.links.length)
+    ? new Float64Array(6 * linkCount)
     : null;
-  if (skip) skip.forEach((skipped: number, link: number): void => {
-    if (!skipped) return;
-    frames.fill(Number.NaN, 7 * link, 7 * link + 7);
-    velocities?.fill(Number.NaN, 6 * link, 6 * link + 6);
-  });
+  if (skip !== null) {
+    for (let link: number = 0; link < skip.length; ++link) {
+      if (!skip[link]) continue;
+      frames.fill(Number.NaN, 7 * link, 7 * link + 7);
+      if (velocities !== null) velocities.fill(Number.NaN, 6 * link, 6 * link + 6);
+    }
+  }
 
-  const origin: IAutoMovieVector3 = pose.root.position;
+  const originX: number = pose.root.position.x;
+  const originY: number = pose.root.position.y;
+  const originZ: number = pose.root.position.z;
   const lay = (
     link: number,
     { position, rotation }: IAutoMovieRigidTransform,
     velocity: IAutoMovieResolvedPose.IBody["velocity"],
   ): void => {
-    const { x, y, z, w } = rotation;
-    frames.set([position.x, position.y, position.z, x, y, z, w], 7 * link);
-    if (!velocities || !velocity) return;
+    const fAt: number = 7 * link;
+    frames[fAt] = position.x;
+    frames[fAt + 1] = position.y;
+    frames[fAt + 2] = position.z;
+    frames[fAt + 3] = rotation.x;
+    frames[fAt + 4] = rotation.y;
+    frames[fAt + 5] = rotation.z;
+    frames[fAt + 6] = rotation.w;
+    if (velocities === null || !velocity) return;
     const { linear, angular } = velocity;
-    velocities.set(
-      [
-        linear.x,
-        linear.y,
-        linear.z,
-        RADIAN * angular.x,
-        RADIAN * angular.y,
-        RADIAN * angular.z,
-      ],
-      6 * link,
-    );
+    const vAt: number = 6 * link;
+    velocities[vAt] = linear.x;
+    velocities[vAt + 1] = linear.y;
+    velocities[vAt + 2] = linear.z;
+    velocities[vAt + 3] = RADIAN * angular.x;
+    velocities[vAt + 4] = RADIAN * angular.y;
+    velocities[vAt + 5] = RADIAN * angular.z;
   };
   lay(0, pose.root, pose.velocity);
-  for (let axis: number = 0; axis < 3; ++axis) {
-    shifts[4 * axis] = 1;
-    turns[9 + 4 * axis] = 1;
+  if (needColumns) {
+    shifts[0] = 1;
+    shifts[4] = 1;
+    shifts[8] = 1;
+    turns[9] = 1;
+    turns[13] = 1;
+    turns[17] = 1;
   }
   const parted: Set<number> = new Set();
+  const partedList =
+    pose.parted !== undefined && pose.parted.length > 0 ? pose.parted : null;
+  const poseValues: Float64Array = pose.values;
+  const poseRates: Float64Array | null = pose.rates;
+  const rigJoints = rig.rig.joints!;
+  const rigLinks = rig.links;
+  const rigCoords = rig.coordinates;
 
-  const attitude: Float64Array = new Float64Array(4);
   const turn: Float64Array = new Float64Array(4);
-  const place: Float64Array = new Float64Array(3);
-  const held: Float64Array = new Float64Array(3);
-  const matrix: Float64Array = new Float64Array(9);
-  // The column of a turn about the unit direction in `held` at the joint's present place.
-  const writeTurn = (freedom: number): void => {
-    const [x, y, z] = [
-      place[0]! - origin.x,
-      place[1]! - origin.y,
-      place[2]! - origin.z,
-    ];
-    const [a, b, c] = [held[0]!, held[1]!, held[2]!];
-    const at: number = 3 * freedom;
-    turns[at] = a;
-    turns[at + 1] = b;
-    turns[at + 2] = c;
-    shifts[at] = y * c - z * b;
-    shifts[at + 1] = z * a - x * c;
-    shifts[at + 2] = x * b - y * a;
-  };
+  let matrix: Float64Array | null = null;
 
-  for (let link: number = 1; link < rig.links.length; ++link) {
-    if (skip?.[link]) continue;
-    const off = pose.parted?.find((one) => one.link === link);
-    if (off) {
-      parted.add(link);
-      lay(link, off.frame, off.velocity);
-      continue;
-    }
-    const { parent, joint, first, count: own } = rig.links[link]!;
-    const { frame, motion }: IAutoMovieRigJoint = rig.rig.joints![joint]!;
-    const from: number = 7 * parent;
-    turnVector(
-      frames,
-      from + 3,
-      frame.position.x,
-      frame.position.y,
-      frame.position.z,
-      place,
-      0,
-    );
-    for (let axis: number = 0; axis < 3; ++axis)
-      place[axis] = place[axis]! + frames[from +
-      axis]!;
-    turn[0] = frame.rotation.x;
-    turn[1] = frame.rotation.y;
-    turn[2] = frame.rotation.z;
-    turn[3] = frame.rotation.w;
-    multiplyTurns(frames, from + 3, turn, 0, attitude, 0);
-
-    if (motion.type === "axes")
-      motion.axes.forEach((
-        { motion: kind, direction },
-        index: number,
-      ): void => {
-        const coordinate: number = first + index;
-        const value: number = pose.values[coordinate]!;
-        turnVector(attitude, 0, direction.x, direction.y, direction.z, held, 0);
-        if (kind === "slide") {
-          shifts.set(held, 3 * (6 + coordinate));
-          for (let axis: number = 0; axis < 3; ++axis)
-            place[axis] = place[axis]! + value * held[axis]!;
-          return;
+  for (let link: number = 1; link < linkCount; ++link) {
+    if (skip !== null && skip[link]) continue;
+    if (partedList !== null) {
+      let off = null;
+      for (let p: number = 0; p < partedList.length; ++p) {
+        if (partedList[p]!.link === link) {
+          off = partedList[p]!;
+          break;
         }
-        writeTurn(6 + coordinate);
-        turnOfVector(RADIAN * value * direction.x, RADIAN * value * direction.y, RADIAN * value * direction.z, turn, 0);
-        multiplyTurns(attitude, 0, turn, 0, attitude, 0);
-      });
-    else {
-      const { axis, side }: IAutoMovieRigJointBall = motion;
-      const across: IAutoMovieVector3 = {
-        x: axis.y * side.z - axis.z * side.y,
-        y: axis.z * side.x - axis.x * side.z,
-        z: axis.x * side.y - axis.y * side.x,
-      };
-      const [x, y, twist] = [
-        RADIAN * pose.values[first]!,
-        RADIAN * pose.values[first + 1]!,
-        RADIAN * pose.values[first + 2]!,
-      ];
-      const swing: IAutoMovieVector3 = {
-        x: x * side.x + y * across.x,
-        y: x * side.y + y * across.y,
-        z: x * side.z + y * across.z,
-      };
-      leftJacobian(swing.x, swing.y, swing.z, matrix, 0);
-      [side, across].forEach((
-        direction: IAutoMovieVector3,
-        index: number,
-      ): void => {
-        turnVector(
-          attitude, 0,
-          matrix[0]! * direction.x + matrix[1]! * direction.y + matrix[2]! * direction.z,
-          matrix[3]! * direction.x + matrix[4]! * direction.y + matrix[5]! * direction.z,
-          matrix[6]! * direction.x + matrix[7]! * direction.y + matrix[8]! * direction.z,
-          held, 0,
-        );
-        writeTurn(6 + first + index);
-      });
-      turnOfVector(swing.x, swing.y, swing.z, turn, 0);
-      multiplyTurns(attitude, 0, turn, 0, attitude, 0);
-      turnVector(attitude, 0, axis.x, axis.y, axis.z, held, 0);
-      writeTurn(6 + first + 2);
-      turnOfVector(twist * axis.x, twist * axis.y, twist * axis.z, turn, 0);
-      multiplyTurns(attitude, 0, turn, 0, attitude, 0);
+      }
+      if (off !== null) {
+        parted.add(link);
+        lay(link, off.frame, off.velocity);
+        continue;
+      }
     }
-    frames.set(place, 7 * link);
-    frames.set(attitude, 7 * link + 3);
+    const { parent, joint, first, count: own } = rigLinks[link]!;
+    const { frame, motion }: IAutoMovieRigJoint = rigJoints[joint]!;
+    const from: number = 7 * parent;
+    const pfx: number = frames[from]!;
+    const pfy: number = frames[from + 1]!;
+    const pfz: number = frames[from + 2]!;
+    const pqx: number = frames[from + 3]!;
+    const pqy: number = frames[from + 4]!;
+    const pqz: number = frames[from + 5]!;
+    const pqw: number = frames[from + 6]!;
 
-    if (!velocities) continue;
-    const [behind, at] = [6 * parent, 6 * link];
-    const [wx, wy, wz] = [
-      velocities[behind + 3]!,
-      velocities[behind + 4]!,
-      velocities[behind + 5]!,
-    ];
-    const [ax, ay, az] = [
-      place[0]! - frames[from]!,
-      place[1]! - frames[from + 1]!,
-      place[2]! - frames[from + 2]!,
-    ];
-    velocities[at] = velocities[behind]! + wy * az - wz * ay;
-    velocities[at + 1] = velocities[behind + 1]! + wz * ax - wx * az;
-    velocities[at + 2] = velocities[behind + 2]! + wx * ay - wy * ax;
-    velocities[at + 3] = wx;
-    velocities[at + 4] = wy;
-    velocities[at + 5] = wz;
-    const [ox, oy, oz] = [
-      place[0]! - origin.x,
-      place[1]! - origin.y,
-      place[2]! - origin.z,
-    ];
-    for (let index: number = 0; index < own; ++index) {
-      const column: number = 3 * (6 + first + index);
-      const slides: boolean = rig.coordinates[first +
-        index]!.motion ===
-        "slide";
-      const rate: number = pose.rates![first + index]! * (slides ? 1 : RADIAN);
-      const [tx, ty, tz] = [
-        turns[column]!,
-        turns[column + 1]!,
-        turns[column + 2]!,
-      ];
-      velocities[at] =
-        velocities[at]! + rate * (shifts[column]! + ty * oz -
-        tz * oy);
-      velocities[at +
-        1] =
-        velocities[at +
-        1]! + rate * (shifts[column +
-        1]! + tz * ox -
-        tx * oz);
-      velocities[at +
-        2] =
-        velocities[at +
-        2]! + rate * (shifts[column +
-        2]! + tx * oy -
-        ty * ox);
-      velocities[at + 3] = velocities[at + 3]! + rate * tx;
-      velocities[at + 4] = velocities[at + 4]! + rate * ty;
-      velocities[at + 5] = velocities[at + 5]! + rate * tz;
+    const fpx: number = frame.position.x;
+    const fpy: number = frame.position.y;
+    const fpz: number = frame.position.z;
+    let px: number;
+    let py: number;
+    let pz: number;
+    if (fpx === 0 && fpy === 0 && fpz === 0) {
+      px = pfx;
+      py = pfy;
+      pz = pfz;
+    } else {
+      const tx: number = 2 * (pqy * fpz - pqz * fpy);
+      const ty: number = 2 * (pqz * fpx - pqx * fpz);
+      const tz: number = 2 * (pqx * fpy - pqy * fpx);
+      px = pfx + (fpx + pqw * tx + pqy * tz - pqz * ty);
+      py = pfy + (fpy + pqw * ty + pqz * tx - pqx * tz);
+      pz = pfz + (fpz + pqw * tz + pqx * ty - pqy * tx);
     }
+
+    const frx: number = frame.rotation.x;
+    const fry: number = frame.rotation.y;
+    const frz: number = frame.rotation.z;
+    const frw: number = frame.rotation.w;
+    let qx: number;
+    let qy: number;
+    let qz: number;
+    let qw: number;
+    if (frx === 0 && fry === 0 && frz === 0 && frw === 1) {
+      qx = pqx;
+      qy = pqy;
+      qz = pqz;
+      qw = pqw;
+    } else {
+      qx = pqw * frx + frw * pqx + pqy * frz - pqz * fry;
+      qy = pqw * fry + frw * pqy + pqz * frx - pqx * frz;
+      qz = pqw * frz + frw * pqz + pqx * fry - pqy * frx;
+      qw = pqw * frw - pqx * frx - pqy * fry - pqz * frz;
+    }
+
+    if (motion.type === "axes") {
+      const axes = motion.axes;
+      for (let index: number = 0; index < axes.length; ++index) {
+        const { motion: kind, direction } = axes[index]!;
+        const coordinate: number = first + index;
+        const value: number = poseValues[coordinate]!;
+        const dx: number = direction.x;
+        const dy: number = direction.y;
+        const dz: number = direction.z;
+        if (kind === "slide") {
+          if (needColumns || value !== 0) {
+            const tx: number = 2 * (qy * dz - qz * dy);
+            const ty: number = 2 * (qz * dx - qx * dz);
+            const tz: number = 2 * (qx * dy - qy * dx);
+            const hx: number = dx + qw * tx + qy * tz - qz * ty;
+            const hy: number = dy + qw * ty + qz * tx - qx * tz;
+            const hz: number = dz + qw * tz + qx * ty - qy * tx;
+            if (needColumns) {
+              const sAt: number = 3 * (6 + coordinate);
+              shifts[sAt] = hx;
+              shifts[sAt + 1] = hy;
+              shifts[sAt + 2] = hz;
+            }
+            if (value !== 0) {
+              px += value * hx;
+              py += value * hy;
+              pz += value * hz;
+            }
+          }
+        } else {
+          if (needColumns) {
+            const tx: number = 2 * (qy * dz - qz * dy);
+            const ty: number = 2 * (qz * dx - qx * dz);
+            const tz: number = 2 * (qx * dy - qy * dx);
+            const hx: number = dx + qw * tx + qy * tz - qz * ty;
+            const hy: number = dy + qw * ty + qz * tx - qx * tz;
+            const hz: number = dz + qw * tz + qx * ty - qy * tx;
+            const rx: number = px - originX;
+            const ry: number = py - originY;
+            const rz: number = pz - originZ;
+            const atCol: number = 3 * (6 + coordinate);
+            turns[atCol] = hx;
+            turns[atCol + 1] = hy;
+            turns[atCol + 2] = hz;
+            shifts[atCol] = ry * hz - rz * hy;
+            shifts[atCol + 1] = rz * hx - rx * hz;
+            shifts[atCol + 2] = rx * hy - ry * hx;
+          }
+          if (value !== 0) {
+            const angle: number = RADIAN * value;
+            turnOfVector(angle * dx, angle * dy, angle * dz, turn, 0);
+            const bx: number = turn[0]!;
+            const by: number = turn[1]!;
+            const bz: number = turn[2]!;
+            const bw: number = turn[3]!;
+            const nx: number = qw * bx + bw * qx + qy * bz - qz * by;
+            const ny: number = qw * by + bw * qy + qz * bx - qx * bz;
+            const nz: number = qw * bz + bw * qz + qx * by - qy * bx;
+            const nw: number = qw * bw - qx * bx - qy * by - qz * bz;
+            qx = nx;
+            qy = ny;
+            qz = nz;
+            qw = nw;
+          }
+        }
+      }
+    } else {
+      const { axis, side }: IAutoMovieRigJointBall = motion;
+      const ax: number = axis.x;
+      const ay: number = axis.y;
+      const az: number = axis.z;
+      const sx: number = side.x;
+      const sy: number = side.y;
+      const sz: number = side.z;
+      const crx: number = ay * sz - az * sy;
+      const cry: number = az * sx - ax * sz;
+      const crz: number = ax * sy - ay * sx;
+      const bxVal: number = RADIAN * poseValues[first]!;
+      const byVal: number = RADIAN * poseValues[first + 1]!;
+      const twist: number = RADIAN * poseValues[first + 2]!;
+      const swx: number = bxVal * sx + byVal * crx;
+      const swy: number = bxVal * sy + byVal * cry;
+      const swz: number = bxVal * sz + byVal * crz;
+      const hasSwing: boolean = swx !== 0 || swy !== 0 || swz !== 0;
+
+      if (needColumns) {
+        const rx: number = px - originX;
+        const ry: number = py - originY;
+        const rz: number = pz - originZ;
+        let v0x: number;
+        let v0y: number;
+        let v0z: number;
+        let v1x: number;
+        let v1y: number;
+        let v1z: number;
+        if (hasSwing) {
+          if (matrix === null) matrix = new Float64Array(9);
+          leftJacobian(swx, swy, swz, matrix, 0);
+          v0x = matrix[0]! * sx + matrix[1]! * sy + matrix[2]! * sz;
+          v0y = matrix[3]! * sx + matrix[4]! * sy + matrix[5]! * sz;
+          v0z = matrix[6]! * sx + matrix[7]! * sy + matrix[8]! * sz;
+          v1x = matrix[0]! * crx + matrix[1]! * cry + matrix[2]! * crz;
+          v1y = matrix[3]! * crx + matrix[4]! * cry + matrix[5]! * crz;
+          v1z = matrix[6]! * crx + matrix[7]! * cry + matrix[8]! * crz;
+        } else {
+          v0x = sx;
+          v0y = sy;
+          v0z = sz;
+          v1x = crx;
+          v1y = cry;
+          v1z = crz;
+        }
+        // Swing axis 0
+        let tx: number = 2 * (qy * v0z - qz * v0y);
+        let ty: number = 2 * (qz * v0x - qx * v0z);
+        let tz: number = 2 * (qx * v0y - qy * v0x);
+        let hx: number = v0x + qw * tx + qy * tz - qz * ty;
+        let hy: number = v0y + qw * ty + qz * tx - qx * tz;
+        let hz: number = v0z + qw * tz + qx * ty - qy * tx;
+        let atCol: number = 3 * (6 + first);
+        turns[atCol] = hx;
+        turns[atCol + 1] = hy;
+        turns[atCol + 2] = hz;
+        shifts[atCol] = ry * hz - rz * hy;
+        shifts[atCol + 1] = rz * hx - rx * hz;
+        shifts[atCol + 2] = rx * hy - ry * hx;
+        // Swing axis 1
+        tx = 2 * (qy * v1z - qz * v1y);
+        ty = 2 * (qz * v1x - qx * v1z);
+        tz = 2 * (qx * v1y - qy * v1x);
+        hx = v1x + qw * tx + qy * tz - qz * ty;
+        hy = v1y + qw * ty + qz * tx - qx * tz;
+        hz = v1z + qw * tz + qx * ty - qy * tx;
+        atCol += 3;
+        turns[atCol] = hx;
+        turns[atCol + 1] = hy;
+        turns[atCol + 2] = hz;
+        shifts[atCol] = ry * hz - rz * hy;
+        shifts[atCol + 1] = rz * hx - rx * hz;
+        shifts[atCol + 2] = rx * hy - ry * hx;
+      }
+
+      if (hasSwing) {
+        turnOfVector(swx, swy, swz, turn, 0);
+        const bx: number = turn[0]!;
+        const by: number = turn[1]!;
+        const bz: number = turn[2]!;
+        const bw: number = turn[3]!;
+        const nx: number = qw * bx + bw * qx + qy * bz - qz * by;
+        const ny: number = qw * by + bw * qy + qz * bx - qx * bz;
+        const nz: number = qw * bz + bw * qz + qx * by - qy * bx;
+        const nw: number = qw * bw - qx * bx - qy * by - qz * bz;
+        qx = nx;
+        qy = ny;
+        qz = nz;
+        qw = nw;
+      }
+
+      if (needColumns) {
+        const tx: number = 2 * (qy * az - qz * ay);
+        const ty: number = 2 * (qz * ax - qx * az);
+        const tz: number = 2 * (qx * ay - qy * ax);
+        const hx: number = ax + qw * tx + qy * tz - qz * ty;
+        const hy: number = ay + qw * ty + qz * tx - qx * tz;
+        const hz: number = az + qw * tz + qx * ty - qy * tx;
+        const rx: number = px - originX;
+        const ry: number = py - originY;
+        const rz: number = pz - originZ;
+        const atCol: number = 3 * (6 + first + 2);
+        turns[atCol] = hx;
+        turns[atCol + 1] = hy;
+        turns[atCol + 2] = hz;
+        shifts[atCol] = ry * hz - rz * hy;
+        shifts[atCol + 1] = rz * hx - rx * hz;
+        shifts[atCol + 2] = rx * hy - ry * hx;
+      }
+
+      if (twist !== 0) {
+        turnOfVector(twist * ax, twist * ay, twist * az, turn, 0);
+        const bx: number = turn[0]!;
+        const by: number = turn[1]!;
+        const bz: number = turn[2]!;
+        const bw: number = turn[3]!;
+        const nx: number = qw * bx + bw * qx + qy * bz - qz * by;
+        const ny: number = qw * by + bw * qy + qz * bx - qx * bz;
+        const nz: number = qw * bz + bw * qz + qx * by - qy * bx;
+        const nw: number = qw * bw - qx * bx - qy * by - qz * bz;
+        qx = nx;
+        qy = ny;
+        qz = nz;
+        qw = nw;
+      }
+    }
+
+    const dst: number = 7 * link;
+    frames[dst] = px;
+    frames[dst + 1] = py;
+    frames[dst + 2] = pz;
+    frames[dst + 3] = qx;
+    frames[dst + 4] = qy;
+    frames[dst + 5] = qz;
+    frames[dst + 6] = qw;
+
+    if (velocities === null) continue;
+    const behind: number = 6 * parent;
+    const at: number = 6 * link;
+    const wx: number = velocities[behind + 3]!;
+    const wy: number = velocities[behind + 4]!;
+    const wz: number = velocities[behind + 5]!;
+    const armX: number = px - pfx;
+    const armY: number = py - pfy;
+    const armZ: number = pz - pfz;
+    let vx: number = velocities[behind]! + wy * armZ - wz * armY;
+    let vy: number = velocities[behind + 1]! + wz * armX - wx * armZ;
+    let vz: number = velocities[behind + 2]! + wx * armY - wy * armX;
+    let omx: number = wx;
+    let omy: number = wy;
+    let omz: number = wz;
+    const ox: number = px - originX;
+    const oy: number = py - originY;
+    const oz: number = pz - originZ;
+    for (let index: number = 0; index < own; ++index) {
+      const coord: number = first + index;
+      const slides: boolean = rigCoords[coord]!.motion === "slide";
+      const rate: number = poseRates![coord]! * (slides ? 1 : RADIAN);
+      if (rate === 0) continue;
+      const column: number = 3 * (6 + coord);
+      const tx: number = turns[column]!;
+      const ty: number = turns[column + 1]!;
+      const tz: number = turns[column + 2]!;
+      vx += rate * (shifts[column]! + ty * oz - tz * oy);
+      vy += rate * (shifts[column + 1]! + tz * ox - tx * oz);
+      vz += rate * (shifts[column + 2]! + tx * oy - ty * ox);
+      omx += rate * tx;
+      omy += rate * ty;
+      omz += rate * tz;
+    }
+    velocities[at] = vx;
+    velocities[at + 1] = vy;
+    velocities[at + 2] = vz;
+    velocities[at + 3] = omx;
+    velocities[at + 4] = omy;
+    velocities[at + 5] = omz;
   }
   return { frames, turns, shifts, velocities, parted };
 }

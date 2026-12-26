@@ -1,4 +1,5 @@
 import type { IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieInstantNamed, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
@@ -20,6 +21,9 @@ import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMot
 import { AutoMovieMotionGrappling } from "../grappling/AutoMovieMotionGrappling";
 import { AutoMovieMotionHandling } from "../handling/AutoMovieMotionHandling";
 import { AutoMovieMotionCarrying } from "./AutoMovieMotionCarrying";
+import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+
+useStageCompiler();
 
 const OPEN: IAutoMovieDirections = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } };
 const LEVEL: IAutoMovieDirections = { turnX: { type: "held", value: 0 }, turnY: { type: "held", value: 0 }, turnZ: { type: "held", value: 0 } };
@@ -32,7 +36,7 @@ const beside = (body: string, part: string | undefined, position: IAutoMovieVect
 
 /** Each of two holders takes the load at its own side of the top. */
 const SIDES: readonly (readonly [string, number])[] = [["arm", -0.03], ["other", 0.03]];
-const grip = (holder: string, z: number, lead: number) => ({ a: onPart(holder, "tip"), b: beside("load", "top", { x: 0, y: 0, z }), hold: OPEN, lead });
+const grip = (holder: string, z: number, lead?: number) => ({ a: onPart(holder, "tip"), b: beside("load", "top", { x: 0, y: 0, z }), hold: OPEN, ...(lead === undefined ? {} : { lead }) });
 const instant = (id: string): IAutoMovieInstantNamed => ({ type: "instant", id });
 
 describe("Loads that several holders move", (): void => {
@@ -69,7 +73,7 @@ describe("Loads that several holders move", (): void => {
         }),
         AutoMovieMotionHandling.pickUp({
           id: "lifts", from: STAGE_START, support: { a: onPart("table", "top"), b: onPart("load", "bottom"), clear: 0.05 },
-          grip: grip("arm", -0.03, 1), arrives: 1, loads: 0.1, closes: null, stance: UNSTATED, stays: 0, holds: instant("sets/leaves"),
+          grip: grip("arm", -0.03), arrives: 1, loads: 0.1, closes: null, stance: UNSTATED, stays: 0, holds: instant("sets/leaves"),
           carry: { end: onPart("load", "middle"), target: worldAt(carried), hold: LEVEL, arrives: 0.7, stance: UNSTATED },
         }),
         AutoMovieMotionHandling.putDown({
@@ -137,7 +141,7 @@ describe("Loads that several holders move", (): void => {
   test("one load is kept at its place and another one hangs from a stated limb", (): void => {
     const tip: IAutoMovieVector3 = reacherTip(0.5, { turn: 0, lift: 40, bend: -80 });
     const place: IAutoMovieVector3 = { x: -0.2, y: 0.8, z: 0.6 };
-    const hung = (holder: string, load: string) => ({ a: onPart(holder, "tip"), b: onPart(load, "top"), hold: OPEN, lead: 1 });
+    const hung = (holder: string, load: string, lead?: number) => ({ a: onPart(holder, "tip"), b: onPart(load, "top"), hold: OPEN, ...(lead === undefined ? {} : { lead }) });
     const played = playActs({
       seconds: 1.5,
       bodies: [
@@ -149,7 +153,7 @@ describe("Loads that several holders move", (): void => {
         moves: { type: "stands", bears: { ends: [{ a: beside("ground", "top", { x: 0.5, y: 0, z: 0 }), b: onPart("foot", "bottom") }], lasts: 1.5, balanced: [], pose: UNSTATED } },
         loads: [
           { grip: hung("arm", "kept"), place: { end: onPart("kept", "middle"), target: worldAt(place), arrives: 0.8, stance: UNSTATED }, limb: null },
-          { grip: hung("other", "hanging"), place: null, limb: { arrives: 0.8, bends: [{ coordinate: { body: "other", of: "lift" }, value: 20 }, { coordinate: { body: "other", of: "bend" }, value: -40 }] } },
+          { grip: hung("other", "hanging", 1), place: null, limb: { arrives: 0.8, bends: [{ coordinate: { body: "other", of: "lift" }, value: 20 }, { coordinate: { body: "other", of: "bend" }, value: -40 }] } },
         ],
       })],
     });
@@ -160,5 +164,107 @@ describe("Loads that several holders move", (): void => {
       // Half a degree at each of two joints moves the end of a metre by less than two centimetres.
       assertNear(distanceOf(played.frame("hanging", "top", second, "left").position, { ...straight, x: straight.x + 1 }), 0, `the second load at ${second}`, 0.02);
     }
+  });
+
+  test("slideOnSurface covers load, friction, stated stance, and empty grips", (): void => {
+    const played = playActs({
+      seconds: 0.8, bodies: [table, cube("load", { x: 0, y: 0.64, z: 0.65 })],
+      statements: [AutoMovieMotionCarrying.slideOnSurface({
+        id: "slides", from: STAGE_START, grips: [], lasts: 0.8,
+        stance: { ...UNSTATED, bearings: [{ type: "stays", end: onPart("table"), on: worldAt({ x: 0, y: 0.3, z: 0.65 }) }] },
+        surface: {
+          a: onPart("table", "top"), b: onPart("load", "bottom"),
+          hold: { x: { type: "open" }, z: { type: "open" } },
+          load: { type: "share", share: 1 }, friction: 0.4,
+        },
+        way: { points: [{ place: { x: 0.12, y: 0, z: 0 } }], attitude: { type: "free" }, pace: { type: "eased" } },
+      })],
+    });
+    assertNear(played.second("slides/end"), 0.8, "end");
+    assertNear(distanceOf(played.frame("load", null, 0.8, "left").position, { x: 0.12, y: 0.64, z: 0.65 }), 0, "slid with load, friction, stance, and empty grips");
+  });
+
+  test("turn covers in-between motion, empty grips, and a second holder", (): void => {
+    const emptyGrips = playActs({
+      seconds: 1, bodies: [ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: 0 })],
+      statements: [AutoMovieMotionCarrying.turn({
+        id: "turns", from: STAGE_START, arrives: 1, balanced: ["walker"], grips: [],
+        pivots: walkerHips(4).map(({ x, z }, leg) => ({ a: beside("ground", "top", { x, y: 0, z }), b: onPart("walker", `foot${leg}`) })),
+        faces: { frame: onPart("walker"), in: { type: "world" }, facing: 12, spread: { distance: 0.01, angle: 0.5 } },
+      })],
+    });
+    const yawAt = (played: typeof emptyGrips, second: number): number => {
+      const { y, w } = played.frame("walker", null, second, "left").rotation;
+      return (2 * Math.atan2(y, w) * 180) / Math.PI;
+    };
+    assert.ok(yawAt(emptyGrips, 0.5) > 2 && yawAt(emptyGrips, 0.5) < 10, "walker turns smoothly in between");
+    assertNear(yawAt(emptyGrips, 1), 12, "walker reaches target facing", 0.51);
+
+    const helperStart: IAutoMovieVector3 = reacherTip(0.5, { turn: 0, lift: 40, bend: -80 });
+    const twoHolders = playActs({
+      seconds: 1,
+      bodies: [
+        ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: 0 }),
+        cube("load", { x: 0, y: HEIGHT + 0.25, z: 0.2 }),
+        placeReacher({ id: "helper", length: 0.5, at: { x: helperStart.z, y: HEIGHT + 0.29 - helperStart.y, z: 0.2 }, facing: -90 }),
+      ],
+      statements: [AutoMovieMotionCarrying.turn({
+        id: "turns", from: STAGE_START, arrives: 1, balanced: ["walker", "load"],
+        grips: [
+          { a: beside("walker", undefined, { x: 0, y: 0.25, z: 0.2 }), b: onPart("load"), lead: 1 },
+          { a: onPart("helper", "tip"), b: onPart("load", "top"), hold: OPEN, lead: 0 },
+        ],
+        pivots: walkerHips(4).map(({ x, z }, leg) => ({ a: beside("ground", "top", { x, y: 0, z }), b: onPart("walker", `foot${leg}`) })),
+        faces: { frame: onPart("walker"), in: { type: "world" }, facing: 10, spread: { distance: 0.01, angle: 0.5 } },
+      })],
+    });
+    for (const second of [0.5, 1]) {
+      assertNear(distanceOf(twoHolders.frame("helper", "tip", second, "left").position, twoHolders.frame("load", "top", second, "left").position), 0, `second holder follows load at ${second}`, 0.005);
+    }
+  });
+
+  test("carry covers stated arrival, keeps: null, and several holders", (): void => {
+    const stride: number = 0.24;
+    const { steps, seconds } = walkerSteps({ legs: 4, height: HEIGHT, stride, passes: 2 });
+    const start: IAutoMovieVector3 = { x: 0, y: HEIGHT + 0.21, z: 0.2 };
+    const helperStart: IAutoMovieVector3 = reacherTip(0.5, { turn: 0, lift: 40, bend: -80 });
+    const endMiddle: IAutoMovieVector3 = { x: 0, y: HEIGHT + 0.21, z: 0.2 + stride * seconds };
+    const played = playActs({
+      seconds,
+      bodies: [
+        ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: stride }),
+        placeBox({ id: "load", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at: start, velocity: { x: 0, y: 0, z: stride } }),
+        placeReacher({ id: "helper", length: 0.5, at: { x: helperStart.z, y: start.y - 0.04 - helperStart.y, z: 0.2 }, facing: -90 }),
+      ],
+      statements: [AutoMovieMotionCarrying.carry({
+        id: "carries", from: STAGE_START, steps, keeps: null,
+        grips: [
+          { a: beside("walker", undefined, { x: 0, y: 0.25, z: 0.2 }), b: onPart("load", "top"), hold: OPEN, lead: 1 },
+          { a: onPart("helper", "tip"), b: onPart("load", "bottom"), hold: OPEN, lead: 0 },
+        ],
+        arrival: { end: onPart("load", "middle"), target: worldAt(endMiddle), stance: UNSTATED },
+      })],
+    });
+    assertNear(played.second("carries/end"), seconds, "end matches steps end");
+    assertNear(distanceOf(played.frame("load", "middle", seconds, "left").position, endMiddle), 0, "arrival goal met at steps end");
+  });
+
+  test("carryHang covers grip: null held by an external statement", (): void => {
+    const tip: IAutoMovieVector3 = reacherTip(0.5, { turn: 0, lift: 40, bend: -80 });
+    const place: IAutoMovieVector3 = { x: -0.15, y: 0.85, z: 0.6 };
+    const played = playActs({
+      seconds: 1.5,
+      bodies: [ground, placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), cube("kept", { ...tip, y: tip.y - 0.04 }), cube("foot", { x: 0.5, y: 0.04, z: 0 })],
+      statements: [
+        AutoMovieMotionContact.hold({ id: "external", from: STAGE_START, a: onPart("arm", "tip"), b: onPart("kept", "top"), hold: OPEN, lasts: null, stance: UNSTATED }),
+        AutoMovieMotionCarrying.carryHang({
+          id: "holds", from: STAGE_START,
+          moves: { type: "stands", bears: { ends: [{ a: beside("ground", "top", { x: 0.5, y: 0, z: 0 }), b: onPart("foot", "bottom") }], lasts: 1.5, balanced: [], pose: UNSTATED } },
+          loads: [{ grip: null, place: { end: onPart("kept", "middle"), target: worldAt(place), arrives: 0.7, stance: UNSTATED }, limb: null }],
+        }),
+      ],
+    });
+    assertNear(distanceOf(played.frame("kept", "middle", 1.2, "left").position, place), 0, "externally held load kept at place");
+    assertNear(distanceOf(played.frame("arm", "tip", 1.2).position, played.frame("kept", "top", 1.2).position), 0, "external grip kept");
   });
 });

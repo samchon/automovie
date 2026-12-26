@@ -99,6 +99,20 @@ export function declareClapperboard(
         { x: 90 },
       ),
     ],
+    fits: [
+      {
+        parts: ["lowerStick", ...stripes.map((_, index) => `lowerStripe${index}`)],
+        depth: scaled(0.5, thickness),
+      },
+      {
+        parts: ["clapStick", ...stripes.map((_, index) => `clapStripe${index}`)],
+        depth: scaled(0.5, thickness),
+      },
+      {
+        parts: ["hingeBolt", "lowerStick", "clapStick"],
+        depth: scaled(sticks.bolt / 2, stickHeight),
+      },
+    ],
     joints: [
       {
         id: "hinge",

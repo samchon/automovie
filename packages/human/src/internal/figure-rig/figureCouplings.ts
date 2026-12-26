@@ -3,8 +3,8 @@ import type {
   IAutoMovieRigLink,
 } from "@automovie/interface";
 
-import { DEFAULT_HUMANOID_SUM_LIMITS } from "../humanoid-rom/DEFAULT_HUMANOID_SUM_LIMITS";
-import { DEFAULT_HUMANOID_TURNS } from "../humanoid-rom/DEFAULT_HUMANOID_TURNS";
+import { HUMAN_JOINT_SUM_LIMITS } from "../humanoid-rom/HUMAN_JOINT_SUM_LIMITS";
+import { HUMAN_JOINT_TURNS } from "../humanoid-rom/HUMAN_JOINT_TURNS";
 import type { IHumanJointLimits } from "../humanoid-rom/IHumanJointLimits";
 import { figureTurn } from "./figureTurn";
 
@@ -18,12 +18,12 @@ export function figureCouplings(
   ranges: Readonly<Partial<Record<string, IHumanJointLimits>>>,
 ): readonly IAutoMovieRigCoupling[] {
   const ids: ReadonlySet<string> = new Set(links.map(({ id }) => id));
-  const turns: readonly IAutoMovieRigCoupling[] = DEFAULT_HUMANOID_TURNS.flatMap(({ bone, axis }) => {
+  const turns: readonly IAutoMovieRigCoupling[] = HUMAN_JOINT_TURNS.flatMap(({ bone, axis }) => {
     const limits = ranges[bone];
     const turn = limits && ids.has(bone) ? figureTurn(bone, axis, limits) : null;
     return turn ? [turn.coupling] : [];
   });
-  const sums: readonly IAutoMovieRigCoupling[] = DEFAULT_HUMANOID_SUM_LIMITS.map((
+  const sums: readonly IAutoMovieRigCoupling[] = HUMAN_JOINT_SUM_LIMITS.map((
     { of, least, most },
     index,
   ): IAutoMovieRigCoupling => {

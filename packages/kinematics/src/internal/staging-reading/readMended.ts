@@ -57,7 +57,7 @@ export function readMended<Text extends object, Value>(
           : `${finding.reason} ${describe(remedy)}`,
       };
       found.set(
-        JSON.stringify([told.kind, told.segments, finding.reason]),
+        `${told.kind}|${pathKey(told.segments)}|${finding.reason}`,
         told,
       );
       const id: unknown = remedy === undefined || "to" in remedy
@@ -72,13 +72,19 @@ export function readMended<Text extends object, Value>(
         : [locateDeclared(leftOut, one.at)]),
     );
     remedies.forEach((one: Reading.IReadingRemedy): void => void done.add(keyOf(one)));
-    const known: ReadonlySet<string> = new Set(
-      gone.map((one): string => JSON.stringify(one)),
-    );
+    const seenGone: Set<string> = new Set<string>();
+    const uniqueGone: Reading.ReadingPath[] = [];
+    for (let i: number = 0; i < gone.length; ++i) {
+      const one: Reading.ReadingPath = gone[i]!;
+      const k: string = pathKey(one);
+      if (!seenGone.has(k)) {
+        seenGone.add(k);
+        uniqueGone.push(one);
+      }
+    }
     text = mendText(text, remedies);
-    leftOut.push(
-      ...Array.from(known, (one: string): Reading.ReadingPath => JSON.parse(one) as Reading.ReadingPath),
-    );
+    for (let i: number = 0; i < uniqueGone.length; ++i)
+      leftOut.push(uniqueGone[i]!);
     if (isLeft(text) === false) return close(null, report);
   }
 
@@ -116,7 +122,7 @@ export function readMended<Text extends object, Value>(
 
   /** The same place can be left out once and written once. */
   function keyOf(remedy: Reading.IReadingRemedy): string {
-    return JSON.stringify(["to" in remedy, locateDeclared(leftOut, remedy.at)]);
+    return `${"to" in remedy ? "1" : "0"}|${pathKey(locateDeclared(leftOut, remedy.at))}`;
   }
 
   /** What was left out before and is named here. */
@@ -196,4 +202,16 @@ function isInside(at: Reading.ReadingPath, outer: Reading.ReadingPath): boolean 
     segment,
     index: number,
   ): boolean => segment === at[index]);
+}
+
+/** Collision-free string key for a reading path without JSON serialization. */
+function pathKey(path: Reading.ReadingPath): string {
+  let key: string = "";
+  for (let i: number = 0; i < path.length; ++i) {
+    const segment: string | number = path[i]!;
+    key += typeof segment === "number"
+      ? `#${segment}/`
+      : `s${segment.length}:${segment}/`;
+  }
+  return key;
 }

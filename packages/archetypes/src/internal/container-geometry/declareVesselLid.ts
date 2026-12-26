@@ -20,7 +20,7 @@ export function declareVesselLid(
   colors: Readonly<Record<"lid" | "knob", string>>,
   rim: IAutoMovieModelDeclaration.IBind<number, Dimension> = quantity<Dimension>("height"),
 ): Required<
-  Pick<Model, "parts" | "connections" | "joints" | "relations" | "sites">
+  Pick<Model, "parts" | "connections" | "joints" | "relations" | "sites" | "rig">
 > {
   const { plate, lip, slack, knob, lift } = build;
   const radius = scaled<Dimension>(0.5, quantity<Dimension>("diameter"));
@@ -90,6 +90,12 @@ export function declareVesselLid(
         length: knob.height,
       },
     ],
+    rig: {
+      coordinates: [
+        { coordinate: { of: "lid" }, stiffness: 0, damping: 0, friction: 0 },
+      ],
+      loose: [{ type: "joints", id: "lidLoose", joints: ["lid"] }],
+    },
   };
 }
 type Dimension = AutoMovieArchetypeCookingPot.Dimension;

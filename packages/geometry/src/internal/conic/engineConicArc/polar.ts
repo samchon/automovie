@@ -1,4 +1,5 @@
 import type { IAutoMoviePolarSector } from "../../../geometry/curve/IAutoMoviePolarSector";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 
 /**
  * Convert a Cartesian point jet to a polar jet on a regular positive ray.
@@ -8,7 +9,7 @@ import type { IAutoMoviePolarSector } from "../../../geometry/curve/IAutoMoviePo
 export function polar(
   c: readonly [number, number, number, number, number, number],
 ): IAutoMoviePolarSector.Jet | null {
-  const scale: number = Math.hypot(c[0], c[1]);
+  const scale: number = hypotBinary64(c[0], c[1]);
   if (scale === 0) return null;
   const normalized: readonly [
     number,
@@ -25,7 +26,7 @@ export function polar(
     number,
     number,
   ];
-  const rho: number = Math.hypot(normalized[0], normalized[1]);
+  const rho: number = hypotBinary64(normalized[0], normalized[1]);
   const rt: number =
     (normalized[0] * normalized[2] + normalized[1] * normalized[3]) / rho;
   const pt: number =

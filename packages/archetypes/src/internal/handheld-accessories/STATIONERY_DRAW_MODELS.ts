@@ -4,12 +4,10 @@ import type { StationeryDrawKind } from "./StationeryDrawKind";
 /**
  * Two Esselte clipboards of one size and their masses.
  *
- * @reference Esselte 56055 data sheet,
- *   https://docs.rs-online.com/6055/A700000015150044.pdf: 232 x 3 x 349 mm and
- *   168 g.
- * @reference Esselte 604037 data sheet,
- *   https://docs.rs-online.com/86b9/A700000015142764.pdf: 232 x 3 x 349 mm and
- *   190 g.
+ * @reference [Esselte 56055 data sheet](https://docs.rs-online.com/6055/A700000015150044.pdf):
+ *   232 x 3 x 349 mm and 168 g.
+ * @reference [Esselte 604037 data sheet](https://docs.rs-online.com/86b9/A700000015142764.pdf):
+ *   232 x 3 x 349 mm and 190 g.
  */
 export const STATIONERY_DRAW_MODELS = {
   clipboard: {

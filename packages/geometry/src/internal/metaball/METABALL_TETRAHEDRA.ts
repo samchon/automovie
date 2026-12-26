@@ -1,8 +1,6 @@
-// Keep the six original path permutations and the 2+2 diagonal. As in
-// libigl marching_tets, only the four signs determine the section.
 /**
- * @reference [libigl](https://github.com/libigl/libigl): the section of a tetrahedron
- * by its signs
+ * Six path-permutation tetrahedra dividing a cube along its main diagonal;
+ * only the four corner signs determine each section.
  */
 export const METABALL_TETRAHEDRA: [number, number, number, number][] = [
   [0, 1, 3, 7],

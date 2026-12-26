@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 /**
  * Measure the soft-L1 loss of one residual.
  *
@@ -12,7 +14,7 @@ export function measureRecoverySoftLoss(
   norm: number,
   scale: number,
 ): { cost: number; weight: number } {
-  const hypotenuse: number = Math.hypot(1, norm / scale);
+  const hypotenuse: number = AutoMovieGeometryMath.hypot(1, norm / scale);
   // Rationalizing √(1 + z²) − 1 preserves the loss of a small residual.
   return {
     cost: norm * (norm / (hypotenuse + 1)),

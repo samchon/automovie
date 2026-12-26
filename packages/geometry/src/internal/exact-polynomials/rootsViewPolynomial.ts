@@ -10,7 +10,7 @@ import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedB
  */
 export function rootsViewPolynomial(coefficients: readonly number[]): number[] {
   const magnitude: number = Math.max(...coefficients.map(Math.abs));
-  if (magnitude === 0) return [];
+  if (!(magnitude > 0) || !Number.isFinite(magnitude)) return [];
   const c: number[] = coefficients.map((v: number): number => v / magnitude);
   while (c.length > 1 && c[c.length - 1] === 0) c.pop();
   if (c.length <= 1) return [];

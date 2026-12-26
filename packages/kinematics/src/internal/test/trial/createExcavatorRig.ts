@@ -33,11 +33,8 @@ function joint(parent: string, child: string, position: IAutoMovieVector3, axis:
  * change and the speeds stay.
  *
  * @param scale 1 for the machine of the 30 t class.
- * @reference arXiv 2609.16696, equation 20: ranges and rest angles of boom, stick
- *   and bucket.
- * @reference arXiv 2501.01430, figure 6: steady speeds of boom and stick, read
- *   off a curve of a machine of 4 t. The speed of the bucket is test data and
- *   that of the swing is the one that a dealer states for the class.
+ * @reference [arXiv 2609.16696](https://arxiv.org/abs/2609.16696): boom, stick, and bucket joint ranges and rest angles.
+ * @reference [arXiv 2501.01430](https://arxiv.org/abs/2501.01430): steady boom and stick speeds of a 4 t excavator.
  */
 export function createExcavatorRig(scale: number): IAutoMovieRig {
   const s: number = scale;

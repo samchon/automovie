@@ -145,6 +145,10 @@ export function solveQuadraticInterior(
     while (status === 0) {
       status = readQuadraticInteriorConvergence(reading, false);
       if (status !== 0) break;
+      // Clarabel (Goulart & Chen 2024) numerical-stall restoration guard: restore
+      // the prior iterate (`status = 10`) when residuals worsen after near-machine
+      // complementarity (`100 * Number.EPSILON` with gap < `1e-9`, dimensionless)
+      // or jump by > 100× past `1e-7` (scaled residual norm) on a sub-unit ratio.
       if (
         prior !== undefined &&
         hasPrevious &&
@@ -168,6 +172,7 @@ export function solveQuadraticInterior(
         status = 10;
         break;
       }
+      // Clarabel default maximum interior-point iteration limit (`200`, dimensionless; returns `status = 7`).
       if (iterations === 200) {
         status = 7;
         break;
@@ -176,17 +181,40 @@ export function solveQuadraticInterior(
         h[row] = state.s[row]! / state.z[row]!;
       iterations++;
       let solve: QuadraticFactorSolve | null = initialize;
-      if (!equalitiesOnly) {
-        if (hasPrepareIteration) {
-          iterationFactor ??= (factor as IQuadraticFactor).prepareIteration();
-          solve = iterationFactor.refactor(h) ? iterationFactor.solve : null;
-        } else solve = factor.update(h);
+      let constant: Float64Array | undefined;
+      let affineVariable: Float64Array | undefined;
+      if (equalitiesOnly) {
+        constant = initial;
+      } else if (hasPrepareIteration) {
+        iterationFactor ??= (factor as IQuadraticFactor).prepareIteration();
+        if (iterationFactor.refactor(h)) {
+          solve = iterationFactor.solve;
+          const rx: Float64Array = reading.rx;
+          const rz: Float64Array = reading.rz;
+          const stateS: Float64Array = state.s;
+          const stepRhs: Float64Array = work.rhs;
+          const stepOffset: Float64Array = work.offset;
+          for (let column: number = 0; column < n; column++)
+            stepRhs[column] = 1 * rx[column]!;
+          for (let row: number = 0; row < equalities; row++)
+            stepRhs[n + row] = stepOffset[row]! + -1 * rz[row]!;
+          for (let row: number = equalities; row < m; row++) {
+            const off: number = stateS[row]!;
+            stepOffset[row] = off;
+            stepRhs[n + row] = off + -1 * rz[row]!;
+          }
+          const paired = iterationFactor.solvePair(constantRhs, stepRhs);
+          if (paired !== undefined) {
+            constant = paired[0];
+            affineVariable = paired[1];
+          }
+        } else {
+          solve = null;
+        }
+      } else {
+        solve = factor.update(h);
+        constant = solve === null ? undefined : solve(constantRhs);
       }
-      const constant: Float64Array | undefined = equalitiesOnly
-        ? initial
-        : solve === null
-          ? undefined
-          : (iterationFactor?.solveConstant ?? solve)(constantRhs);
       if (solve === null || constant === undefined) {
         status = 9;
         break;
@@ -207,6 +235,8 @@ export function solveQuadraticInterior(
           1,
           prepareSchur,
           work,
+          undefined,
+          affineVariable,
         );
       if (affine === undefined) {
         status = 9;
@@ -236,6 +266,8 @@ export function solveQuadraticInterior(
         status = 9;
         break;
       }
+      // Clarabel fraction-to-boundary damping (`0.99`, dimensionless; Vandenberghe 2010)
+      // and minimum progress step (`1e-4`, dimensionless; returns `status = 10` on stall).
       const length: number =
         0.99 * readQuadraticInteriorStepLength(state, combined, equalities);
       if (length <= 1e-4) {

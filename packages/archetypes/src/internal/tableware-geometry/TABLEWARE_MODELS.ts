@@ -6,13 +6,20 @@ import type { AutoMovieArchetypeTableware } from "../../models/props/household/A
  * so `sidePlate`, `dinnerPlate` and `serving27` weigh a little more here than
  * out of it.
  *
- * @see https://www.ikea.com/gb/en/p/ikea-365-side-plate-white-90621364/
- * @see https://www.ikea.com/gb/en/p/ikea-365-plate-white-70258949
- * @see https://www.ikea.com/gb/en/p/ikea-365-serving-plate-white-70607364
- * @see https://www.rosenthal.de/en-gb/plate-27-cm-flat/44020-640202-10867.html
- * @see https://thomas-porzellan.de/de-at/speiseteller-27-cm/10850-800001-10227.html
- * @see https://thomas-porzellan.de/fr-fr/plat-34-cm/11900-800001-12734.html
- * @see https://www.rosenthal.de/en-gb/platter-33-cm/10480-408684-12733.html
+ * @reference [IKEA 365+ Side Plate](https://www.ikea.com/gb/en/p/ikea-365-side-plate-white-90621364/):
+ *   `sidePlate` diameter, height and packed mass.
+ * @reference [IKEA 365+ Dinner Plate](https://www.ikea.com/gb/en/p/ikea-365-plate-white-70258949):
+ *   `dinnerPlate` diameter, height and packed mass.
+ * @reference [IKEA 365+ Serving Plate](https://www.ikea.com/gb/en/p/ikea-365-serving-plate-white-70607364):
+ *   `serving27` length, width, height and packed mass.
+ * @reference [Rosenthal Joyn 27 cm Flat Plate](https://www.rosenthal.de/en-gb/plate-27-cm-flat/44020-640202-10867.html):
+ *   `joyn27` diameter, height and mass.
+ * @reference [Thomas Sunny Day 27 cm Dinner Plate](https://thomas-porzellan.de/de-at/speiseteller-27-cm/10850-800001-10227.html):
+ *   `sunnyDay27` diameter, height and mass.
+ * @reference [Thomas Loft 34 cm Platter](https://thomas-porzellan.de/fr-fr/plat-34-cm/11900-800001-12734.html):
+ *   `loft34` length, width, height and mass.
+ * @reference [Rosenthal Midas 33 cm Platter](https://www.rosenthal.de/en-gb/platter-33-cm/10480-408684-12733.html):
+ *   `midas33` length, width, height and mass.
  */
 export const TABLEWARE_MODELS = {
   plate: {

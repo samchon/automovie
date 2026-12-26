@@ -31,7 +31,10 @@ export function prepareFormationMotion(
 ): IFormationClipSource {
   const { object }: IAutoMovieRenderModelObject = built;
   const rest: THREE.Vector3 = object.position.clone();
-  const binding: IAutoMovieRenderBodyBinding = bindStagedBody(built, shown);
+  const binding: IAutoMovieRenderBodyBinding = bindStagedBody(
+    { ...built, plain: true, linksOnly: true },
+    shown,
+  );
   function write(second: number, side: "left" | "right"): void {
     binding.write(read(second, side));
     object.updateMatrixWorld(true);

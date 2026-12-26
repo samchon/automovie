@@ -89,3 +89,19 @@ test("nothing that is left lies nearer to a sharp corner than the distance", ():
   // Straight sides around the tip take at most the corner of a square more.
   assert.ok(parts[0]!.boundary.some(({ x, z }) => Math.hypot(x - spike[0], z - spike[1]) < 0.5 * Math.SQRT2 + 1e-9));
 });
+
+test("a floor whose erosion meets in one corner parts into two regions, even when turned", (): void => {
+  // Two 2x2 rooms overlapping in a 0.5x0.5 corner; eroding by 0.25 leaves two 1.5x1.5 squares touching at (1.75, 1.75).
+  const cornerPinch = ring([0, 0], [2, 0], [2, 1.5], [3.5, 1.5], [3.5, 3.5], [1.5, 3.5], [1.5, 2], [0, 2]);
+  const aligned = erodePlan(cornerPinch, [], 0.25);
+  assert.equal(aligned.length, 2);
+  for (const each of areas(aligned)) assert.ok(close(each, 1.5 * 1.5));
+
+  // Turn the same floor by 30 degrees so the shared corner sits off the axes with floating-point rounding.
+  const cos: number = Math.cos(Math.PI / 6);
+  const sin: number = Math.sin(Math.PI / 6);
+  const turned = cornerPinch.map(({ x, z }) => ({ x: x * cos - z * sin, z: x * sin + z * cos }));
+  const rotated = erodePlan(turned, [], 0.25);
+  assert.equal(rotated.length, 2);
+  for (const each of areas(rotated)) assert.ok(close(each, 1.5 * 1.5));
+});

@@ -9,12 +9,28 @@ import { createLoudnessMeter } from "../loudness-metering/createLoudnessMeter";
 import type { ISoundSampleClock } from "../sound-rendering/ISoundSampleClock";
 
 /**
+ * Linear full-scale sample-peak floor (`1e-5`, dimensionless amplitude =
+ * `-100 dBFS`, below the 16-bit PCM quantization floor `-96.3 dBFS`) separating
+ * silent frames and inaudible events from audible sound across normalized
+ * `[-1, 1]` PCM.
+ */
+const SILENCE_PEAK_FLOOR: number = 1e-5;
+
+/**
+ * Maximum event peak offset in video frames (`1` frame, matching the `±1` frame
+ * search radius `clock.at(1)` and well inside the ITU-R BT.1359 A/V sync
+ * tolerance) for an audible event to pass alignment verification.
+ */
+const MAX_EVENT_ALIGNMENT_FRAMES: number = 1;
+
+/**
  * Analyze the exact limited master and measure mixed peaks near expected
  * event times.
  *
  * Loudness and true peak come from the master loop or one BS.1770-5 meter pass.
  * The sample peak, the samples outside [−1, 1] and the longest run of frames
- * under 1e−5 on every channel come from one scan of the same samples.
+ * under {@link SILENCE_PEAK_FLOOR} (`-100 dBFS`) on every channel come from one
+ * scan of the same samples.
  */
 export function analyzeProductionSound(
   plan: IAutoMovieProductionSoundPlan,
@@ -45,7 +61,7 @@ export function analyzeProductionSound(
     if (maxSample > 1)
       for (let at: number = frame * channels; at < (frame + 1) * channels; ++at)
         if (Math.abs(pcm[at]!) > 1) ++clipping;
-    if (maxSample < 1e-5) {
+    if (maxSample < SILENCE_PEAK_FLOOR) {
       if (++silence > longestSilence) longestSilence = silence;
     } else silence = 0;
   }
@@ -108,7 +124,9 @@ export function analyzeProductionSound(
           expectedSeconds: expected / plan.sampleRate,
           peakSeconds: peakSample / plan.sampleRate,
           errorFrames,
-          passed: peakValue > 1e-5 && errorFrames <= 1,
+          passed:
+            peakValue > SILENCE_PEAK_FLOOR &&
+            errorFrames <= MAX_EVENT_ALIGNMENT_FRAMES,
         };
       },
     ),

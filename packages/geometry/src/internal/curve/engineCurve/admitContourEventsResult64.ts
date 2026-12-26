@@ -48,8 +48,7 @@ export function admitContourEventsResult64(
     if (!event.name.trim() || names.get(event.name)! > 1)
       reasons.push("Event name is empty or has conflicting owners");
     if (
-      event.beforeMm >= event.coordinateMm ||
-      event.coordinateMm >= event.afterMm
+      !(event.beforeMm < event.coordinateMm && event.coordinateMm < event.afterMm)
     )
       reasons.push("Event coordinate does not lie inside its saved bracket");
     if (!["minimum", "maximum", "saddle"].includes(event.kind))

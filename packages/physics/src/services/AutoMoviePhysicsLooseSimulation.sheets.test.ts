@@ -1,4 +1,4 @@
-import type { IAutoMovieResolvedRig, IAutoMovieRigLoose, IAutoMovieRigMaterial, IAutoMovieStagedCurve } from "@automovie/interface";
+import type { IAutoMovieResolvedRig, IAutoMovieRigLoose, IAutoMovieRigLooseSheet, IAutoMovieRigMaterial, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -51,7 +51,7 @@ describe("Sheets and volumes that are moved", (): void => {
 
   const [LONG, STRETCH, DENSITY]: readonly [number, number, number] = [0.4, 18, 0.5];
   /** A strip of 0.1 m width that hangs by its upper edge. A shear of half the stretch draws nothing in. */
-  function strip(panels?: readonly { readonly from: number; readonly count: number; readonly stretch: number; readonly density: number }[]): IBody {
+  function strip(panels?: readonly { readonly from: number; readonly count: number; readonly stretch: number; readonly shear: number; readonly density: number }[]): IBody {
     return body(0, {
       type: "sheet", id: "strip", ...grid(2, 8, (x, y) => [0.1 * x, -LONG * y, 0]), thickness: 0.001, density: DENSITY, stretch: STRETCH, shear: STRETCH / 2, bend: 1e-6,
       material: "linen", damping: 0.95, fixed: [{ link: "root", points: Uint32Array.of(0, 1, 2) }], ...(panels ? { panels } : {}),
@@ -66,7 +66,7 @@ describe("Sheets and volumes that are moved", (): void => {
 
   test("a run of triangles with twice the stretch and twice the weight grows by its own numbers", (): void => {
     // The lower half: 16 of 32 triangles.
-    const { end } = simulate({ bodies: [strip([{ from: 16, count: 16, stretch: 2 * STRETCH, density: 2 * DENSITY }])] });
+    const { end } = simulate({ bodies: [strip([{ from: 16, count: 16, stretch: 2 * STRETCH, shear: STRETCH, density: 2 * DENSITY }])] });
     const [half, weight]: readonly [number, number] = [LONG / 2, DENSITY * GRAVITY];
     const upper: number = (weight * half ** 2) / (2 * STRETCH) + (2 * weight * half * half) / STRETCH;
     const lower: number = (2 * weight * half ** 2) / (2 * 2 * STRETCH);
@@ -211,6 +211,60 @@ describe("Sheets and volumes that are moved", (): void => {
     for (const point of [2, 3]) {
       near(places[3 * point], 0.5 * long, 0.001, "place along the pull");
       near(Math.hypot(places[3 * point + 1], places[3 * point + 2]), wide, 0.001, "distance from the line of the pull");
+    }
+  });
+
+  test("reflecting and flipping a flat patch diagonal preserves total mass, resultant load, and equilibrated form", (): void => {
+    function patch(flipDiag: boolean, reflectX: boolean) {
+      const rest: number[] = [];
+      for (let r: number = 0; r <= 2; ++r)
+        for (let c: number = 0; c <= 2; ++c) {
+          const x: number = (reflectX ? -1 : 1) * (0.05 * c - 0.05);
+          rest.push(x, 0, 0.05 * r - 0.05);
+        }
+      const triangles: number[] = [];
+      for (let r: number = 0; r < 2; ++r)
+        for (let c: number = 0; c < 2; ++c) {
+          const a: number = 3 * r + c;
+          const b: number = a + 1;
+          const d: number = a + 3;
+          const e: number = a + 4;
+          if (!flipDiag) {
+            if (!reflectX) triangles.push(a, b, d, b, e, d);
+            else triangles.push(a, d, b, b, d, e);
+          } else {
+            if (!reflectX) triangles.push(a, b, e, a, e, d);
+            else triangles.push(a, e, b, a, d, e);
+          }
+        }
+      const sheet: IAutoMovieRigLooseSheet = {
+        type: "sheet",
+        id: "patch",
+        rest: Float64Array.from(rest),
+        triangles: Uint32Array.from(triangles),
+        thickness: 0.002,
+        density: 0.3,
+        stretch: 500,
+        shear: 200,
+        bend: 1e-4,
+        damping: 0.6,
+        material: "linen",
+        fixed: [{ link: "root", points: Uint32Array.of(0, 2, 6, 8) }],
+      };
+      return simulate({ bodies: [body(0, sheet)], interval: { start: 0, end: 0.1 } });
+    }
+    const base = patch(false, false);
+    const flipped = patch(true, false);
+    const reflected = patch(false, true);
+    // Center vertex (4) sag matches within tolerance across both diagonal flip and X reflection.
+    const yBase: number = base.end[0]!.places[3 * 4 + 1]!;
+    const yFlip: number = flipped.end[0]!.places[3 * 4 + 1]!;
+    const yRefl: number = reflected.end[0]!.places[3 * 4 + 1]!;
+    near(yFlip, yBase, 0.002, "diagonal flip center sag");
+    near(yRefl, yBase, 0.001, "reflection center sag");
+    for (let pt: number = 0; pt < 9; ++pt) {
+      near(reflected.end[0]!.places[3 * pt]!, -base.end[0]!.places[3 * pt]!, 0.001, `reflected x at ${pt}`);
+      near(reflected.end[0]!.places[3 * pt + 1]!, base.end[0]!.places[3 * pt + 1]!, 0.001, `reflected y at ${pt}`);
     }
   });
 });

@@ -11,7 +11,8 @@ import { describe, test } from "vitest";
 import { AutoMovieCompiler } from "./index";
 import { box } from "./internal/test/box";
 import { createStorage } from "./internal/test/createStorage";
-import { stillBall, stillFilm } from "./internal/test/stillFilm";
+import { createBarrierStaging } from "./internal/test/createBarrierStaging";
+import { stillFilm } from "./internal/test/stillFilm";
 
 /** One result of a family with an edit that reaches it. */
 interface ICase {
@@ -42,8 +43,9 @@ const CASES: readonly ICase[] = [
     run: (compiler) => compiler.environment.compile("yard"),
   },
   {
-    name: "a staging", declared: [stillBall("still")], edit: { ...stillBall("still"), gravity: { x: 0, y: -1.62, z: 0 } },
-    run: (compiler) => compiler.staging.compile({ staging: "still" }),
+    // A free ball's trajectory depends on gravity. A fixed one stays in place.
+    name: "a staging", declared: [createBarrierStaging()], edit: { ...createBarrierStaging(), gravity: { x: 0, y: -1.62, z: 0 } },
+    run: (compiler) => compiler.staging.compile({ staging: "barrier" }),
   },
   {
     name: "a film", declared: [stillFilm(100, 0)], edit: stillFilm(100, 0, 6),

@@ -101,4 +101,50 @@ describe("AutoMovieGeometryBernsteinAlgebra64", () => {
     assert.deepStrictEqual(B.addS([0, 2], [0, 1, 0]), [0, 2, 2], "add scalar");
     assert.deepStrictEqual(B.scale([p(1, 2, 3)], 2), [p(2, 4, 6)], "scale");
   });
+
+  test("preserves polynomial identities across scales, signs, and axes, and shows edge/refusal cases", (): void => {
+    for (const s of [1e-3, 1, 1e3]) {
+      const scalarA: readonly number[] = [1 * s, -2 * s, 4 * s];
+      const scalarB: readonly number[] = [-3 * s, 5 * s];
+      const vecA: readonly AutoMovieVector3Tuple[] = [
+        [1 * s, -1 * s, 2 * s],
+        [3 * s, 2 * s, -4 * s],
+        [-2 * s, 5 * s, 1 * s],
+      ];
+      const vecB: readonly AutoMovieVector3Tuple[] = [
+        [-1 * s, 4 * s, 0],
+        [2 * s, -3 * s, 6 * s],
+      ];
+      const prodS: number[] = B.product(scalarA, scalarB);
+      const prodV: AutoMovieVector3Tuple[] = B.productV(scalarB, vecA);
+      const sumS: number[] = B.addS(scalarA, scalarB, -2);
+      const sumV: AutoMovieVector3Tuple[] = B.add(vecA, vecB, -2);
+      const scaledV: AutoMovieVector3Tuple[] = B.scale(vecA, -3);
+      const elevS: number[] = B.elevateScalar(scalarA, 5);
+      const elevV: AutoMovieVector3Tuple[] = B.elevate(vecA, 5);
+      for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+        const tol: number = 1e-10 * s * Math.max(1, s);
+        assert.ok(Math.abs(B.scalar(prodS, t) - B.scalar(scalarA, t) * B.scalar(scalarB, t)) <= tol);
+        assert.ok(Math.abs(B.scalar(sumS, t) - (B.scalar(scalarA, t) - 2 * B.scalar(scalarB, t))) <= 1e-10 * s);
+        assert.ok(Math.abs(B.scalar(elevS, t) - B.scalar(scalarA, t)) <= 1e-10 * s);
+        const va = B.value(vecA, t);
+        const vb = B.value(vecB, t);
+        const pv = B.value(prodV, t);
+        const sv = B.value(sumV, t);
+        const kv = B.value(scaledV, t);
+        const ev = B.value(elevV, t);
+        const sb: number = B.scalar(scalarB, t);
+        for (let axis: number = 0; axis < 3; ++axis) {
+          assert.ok(Math.abs(pv[axis]! - sb * va[axis]!) <= tol);
+          assert.ok(Math.abs(sv[axis]! - (va[axis]! - 2 * vb[axis]!)) <= 1e-10 * s);
+          assert.ok(Math.abs(kv[axis]! - -3 * va[axis]!) <= 1e-10 * s);
+          assert.ok(Math.abs(ev[axis]! - va[axis]!) <= 1e-10 * s);
+        }
+      }
+    }
+    // Edge and refusal cases: constant tangent is empty, reduction rejects, empty scalar yields undefined.
+    assert.deepStrictEqual(B.tangent([[1, 2, 3]]), []);
+    assert.equal(B.scalar([], 0.5), undefined);
+    assert(throwsError(() => B.elevate([[0, 0, 0], [1, 0, 0], [2, 0, 0]], 1)), "vector reduction");
+  });
 });

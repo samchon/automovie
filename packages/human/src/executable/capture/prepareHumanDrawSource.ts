@@ -15,7 +15,7 @@ export function prepareHumanDrawSource(
   for (let i = 0; i < rows.length; ++i)
     if (rows[i]! < 0 || rows[i] !== original[i])
       throw new Error("Invalid appearance vertex");
-  const mapped = new WeakMap<Int32Array, Int32Array>();
+  const mapped = new Map<Int32Array, Int32Array>();
   return (geometry) => {
     const source: unknown = geometry.userData.automovieSourceVertices;
     if (source === undefined) return rows;

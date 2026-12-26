@@ -7,13 +7,12 @@ import type { ITfliteStep } from "./ITfliteStep";
  * the operator in the schema or by the name of a custom one.
  *
  * TensorFlow Lite stores a convolution kernel with its outputs first, and
- * TensorFlow.js wants them last. The custom operators are MediaPipe's
- * `max_pool_argmax`, `max_unpooling` and `transpose_conv_bias` in
- * https://github.com/google-ai-edge/mediapipe/tree/master/mediapipe/util/tflite/operations .
- * MediaPipe stores the place of a maximum inside its window and TensorFlow.js
- * the place inside the image, so only the unpooling here can read the places
- * that the pooling here found. The CPU backend keeps the first of equal maxima
- * in row order as MediaPipe's own kernel does, and WebGL may keep the last.
+ * TensorFlow.js wants them last. The custom operators implement MediaPipe's
+ * `max_pool_argmax`, `max_unpooling` and `transpose_conv_bias`. MediaPipe
+ * stores the place of a maximum inside its window and TensorFlow.js the place
+ * inside the image, so only the unpooling here can read the places that the
+ * pooling here found. The CPU backend keeps the first of equal maxima in row
+ * order as MediaPipe's own kernel does, and WebGL may keep the last.
  *
  * @reference [MediaPipe](https://github.com/google-ai-edge/mediapipe): its three custom
  * operators

@@ -1,10 +1,16 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { SANITARY_BANDS } from "../../../internal/plumbing-fixtures/SANITARY_BANDS";
+import { SANITARY_COLORS } from "../../../internal/plumbing-fixtures/SANITARY_COLORS";
+import { SANITARY_UNITS } from "../../../internal/plumbing-fixtures/SANITARY_UNITS";
+import type { SanitaryDimension } from "../../../internal/plumbing-fixtures/SanitaryDimension";
 import { createBathtubArchetype } from "../../../internal/plumbing-fixtures/createBathtubArchetype";
-import type { AutoMovieArchetypeSanitary } from "./AutoMovieArchetypeSanitary";
 
 /** A bath built in between walls, with an apron and a well to sit in. */
 export namespace AutoMovieArchetypeBathtub {
@@ -25,7 +31,7 @@ export namespace AutoMovieArchetypeBathtub {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeBathtub.Affordance,
-    AutoMovieArchetypeSanitary.Dimension
+    SanitaryDimension
   > {
     return createBathtubArchetype(params, seed);
   }
@@ -58,7 +64,7 @@ export namespace AutoMovieArchetypeBathtub {
     | "seat"
     | "backrest";
 
-  /** The dimensions, as `AutoMovieArchetypeSanitary.Dimension` explains them. */
+  /** The dimensions, metres and kilograms. */
   export type Dimension =
     | "length"
     | "mass"
@@ -68,6 +74,23 @@ export namespace AutoMovieArchetypeBathtub {
     | "wellLength"
     | "wellWidth"
     | "width";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    SANITARY_UNITS;
+
+  /** The published figures of a recessed bath. */
+  export const BANDS: Readonly<
+    Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
+  > = SANITARY_BANDS.bathtub;
+
+  /** What has a color of its own. */
+  export type Colored = "body";
+
+  /** The authored colors where the author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = {
+    body: SANITARY_COLORS.body,
+  };
 
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -79,10 +102,13 @@ export namespace AutoMovieArchetypeBathtub {
     source?: "published" | "specimen";
     /** Rim to well floor, including freeboard above the overflow. */
     wellDepth: number;
-    /** What differs from `AutoMovieArchetypeSanitary.COLORS`, as `#rrggbb`. */
-    colors?: Readonly<Partial<Record<"body", string>>>;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
   }
+
+  /** Reference well depth in metres. */
+  export const REFERENCE = { wellDepth: 0.28 } as const;
 }

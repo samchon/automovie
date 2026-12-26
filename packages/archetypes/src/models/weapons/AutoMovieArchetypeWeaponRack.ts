@@ -146,4 +146,10 @@ export namespace AutoMovieArchetypeWeaponRack {
   export const CHOICES = {
     model: kindsOf<Model>(WEAPON_RACK_MODELS),
   } as const;
+
+  /** Reference measurements for each model, in metres and kilograms. */
+  export const REFERENCE = {
+    medievalExtreme: { post: 0.04, mass: 14 },
+    gladney: { base: 0.03, post: 0.04, mass: 14 },
+  } as const;
 }

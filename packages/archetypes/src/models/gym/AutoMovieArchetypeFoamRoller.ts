@@ -78,4 +78,11 @@ export namespace AutoMovieArchetypeFoamRoller {
     /** Flat sRGB swatch; black when absent. */
     color?: string;
   }
+
+  /** Reference solid roller measurements in metres and kilograms. */
+  export const REFERENCE = {
+    length: 0.4572,
+    diameter: 0.1524,
+    mass: 0.374,
+  } as const;
 }

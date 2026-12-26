@@ -29,6 +29,34 @@ test("retains both sides of a cut and reads the selected layer after closing", (
     const replay: ReturnType<typeof replayMotionTake> = replayMotionTake(selected.value);
     assert(replay.success);
     assert.equal(replay.value.staged.sample.second, before ? 2 : 0);
+    assert.equal(replay.value.motion, replay.value.staged.motion.digest);
+    assert.ok(replay.value.motion.length > 0);
+  }
+  const longer: ReturnType<typeof resolve> = resolve(takeSequence(["A", "B"], 3), { outputSeconds: 1 });
+  assert(longer.success);
+  const shorter: ReturnType<typeof resolve> = resolve(takeSequence(["A", "B"], 2), { outputSeconds: 1 });
+  assert(shorter.success);
+  const longerReplay = replayMotionTake(longer.value);
+  const shorterReplay = replayMotionTake(shorter.value);
+  assert(longerReplay.success && shorterReplay.success);
+  assert.notEqual(longerReplay.value.motion, shorterReplay.value.motion);
+});
+
+test("keeps a sound sequence when an unrelated invalid declaration sits beside it", (): void => {
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    const sequence: IAutoMovieSequence = takeSequence();
+    const duplicate: IAutoMovieSequence = { ...takeSequence(["C"]), id: "other" };
+    const result = resolveMotionTakeCut(
+      compiler,
+      { declarations: [duplicate, duplicate, sequence], sequence: sequence.id },
+      { outputSeconds: 1 },
+    );
+    assert(result.success);
+    assert.equal(result.value.anchor.shot, "A");
+    assert.deepEqual(result.warnings?.map(({ kind }) => kind), ["duplicate"]);
+  } finally {
+    compiler.close();
   }
 });
 

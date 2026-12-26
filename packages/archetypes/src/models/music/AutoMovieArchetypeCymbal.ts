@@ -87,4 +87,17 @@ export namespace AutoMovieArchetypeCymbal {
   ): IAutoMovieModelDeclaration<Affordance, never> {
     return createCymbal(params);
   }
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = {
+    height: 0.85,
+    thickness: 0.002,
+    joint: 0.18,
+    leg: 0.009,
+    bellRadius: 0.055,
+    bellRise: 0.022,
+    mastRadius: 0.011,
+    reach: 0.25,
+    mass: 3,
+  } as const;
 }

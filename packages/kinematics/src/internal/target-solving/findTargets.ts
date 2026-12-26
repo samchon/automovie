@@ -70,8 +70,14 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
             (second) => !Number.isNaN(second),
           )
         : [start, end];
-    for (const second of new Set(moments))
-      asked.set(second, [...(asked.get(second) ?? []), number]);
+    for (const second of new Set(moments)) {
+      let list: number[] | undefined = asked.get(second);
+      if (list === undefined) {
+        list = [];
+        asked.set(second, list);
+      }
+      list.push(number);
+    }
   }
 
   return [...asked]
@@ -82,7 +88,22 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
       const freed: ReturnType<typeof freedBy> = freedBy(staging, bases);
       const active: readonly number[] = [...activeAt(staging, seconds, second)];
 
-      const giver = (body: number): IRootSection["by"] | null => rootGiver(timed, sections, body, second);
+      const sectionCache: Map<number, IRootSection | null> = new Map();
+      const sectionOf = (body: number): IRootSection | null => {
+        if (sectionCache.has(body)) return sectionCache.get(body)!;
+        const begin: number = seconds[staging.bodies[body]!.from]!;
+        const found: IRootSection | null =
+          sections.find(
+            ({ body: other, interval: { start, end } }) =>
+              other === body &&
+              (start < second || (start === begin && start === second)) &&
+              second <= end,
+          ) ?? null;
+        sectionCache.set(body, found);
+        return found;
+      };
+      const giver = (body: number): IRootSection["by"] | null =>
+        sectionOf(body)?.by ?? rootGiver(timed, sections, body, second);
       const isUnplaced = (body: number): boolean =>
         staging.bodies[body]!.start === null && second === seconds[staging.bodies[body]!.from]!;
       const isWished = (body: number): boolean =>
@@ -91,33 +112,82 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
             staging.statements[number]!.statement.type === "goal" &&
             reads.statements[number]!.may.some((one) => one.body === body && one.root),
         );
+      const isStatedRoot = (body: number): boolean =>
+        active.some((number) => {
+          const { statement, frames } = staging.statements[number]!;
+          if (statement.type !== "goal") return false;
+          if (statement.roots !== undefined)
+            return reads.statements[number]!.may.some(
+              (one) => one.body === body && one.root,
+            );
+          return (
+            statement.aim.type === "frame" &&
+            frames[1]?.type === "fixed" &&
+            frames[1].body === body &&
+            frames[1].link === 0 &&
+            reads.statements[number]!.may.some(
+              (one) =>
+                one.body === body && one.root && one.coordinates.length === 0,
+            )
+          );
+        });
       const isFree = (body: number): boolean =>
-        !staging.bodies[body]!.fixed && giver(body) === "rest" && (isWished(body) || isUnplaced(body));
+        giver(body) === "rest" &&
+        ((!staging.bodies[body]!.fixed && (isWished(body) || isUnplaced(body))) ||
+          isStatedRoot(body));
 
       /** Whether rolling, a rate or a base that lets nothing go decides a coordinate. */
       const isDecided = (body: number, one: number): boolean =>
         isRolled(timed, body, one, second) || isRated(timed, body, one, second) || !freed(body, one);
-      const movable = (
+      const collectMovable = (
         number: number,
-      ): readonly IAutoMovieResolvedPart.IUnknown[] =>
-        isRun(staging.statements[number]!) ? [] : reads.statements[number]!.may.flatMap((
+        seen: Set<number>,
+        viaHolder: boolean = false,
+      ): readonly IAutoMovieResolvedPart.IUnknown[] => {
+        if (seen.has(number) || isRun(staging.statements[number]!)) return [];
+        seen.add(number);
+        const isRelation: boolean = staging.statements[number]!.statement.type === "relation";
+        const waits: ReadonlySet<number> = waitingAt(staging.statements[number]!, seconds, second);
+        // When walking from a carried body to its holding relation, read `unknowns` so a `lead: 1`
+        // carrying relation still opens its bearer for goals/paths on the carried body.
+        const entries = viaHolder
+          ? reads.statements[number]!.unknowns
+          : reads.statements[number]!.may;
+        return entries.flatMap((
           { body, root, coordinates },
         ): readonly IAutoMovieResolvedPart.IUnknown[] => {
-          if (!isNow(body, second)) return [];
+          const section: IRootSection | null = sectionOf(body);
+          const holder: IRootSection["by"] | null = section?.by ?? giver(body);
+          const holderRelation: number =
+            typeof holder === "number"
+              ? holder
+              : section !== null && section.holder >= 0
+                ? section.holder
+                : -1;
+          const carried: readonly IAutoMovieResolvedPart.IUnknown[] =
+            (!isRelation || viaHolder) && root && holderRelation >= 0
+              ? collectMovable(holderRelation, seen, true)
+              : [];
+          if (!isNow(body, second)) return carried;
           const { rig } = staging.bodies[body]!;
-          const waits: ReadonlySet<number> = waitingAt(staging.statements[number]!, seconds, second);
           return [
             {
               body,
               // A body that a relation holds whole follows its holder, and the order has to know it.
-              root: root && (typeof giver(body) === "number" || isFree(body)),
+              root: root && (typeof holder === "number" || isFree(body)),
               coordinates: coordinates.filter(
                 (one) =>
                   !waits.has(one) && !isDecided(body, one) && rig.coordinates[one]!.least < rig.coordinates[one]!.most,
               ),
             },
+            ...carried,
           ];
         });
+      };
+      const movable = (
+        number: number,
+      ): readonly IAutoMovieResolvedPart.IUnknown[] =>
+        collectMovable(number, new Set());
       const needs: readonly number[] = statements.filter((number) =>
         movable(number).some(
           ({ body, root, coordinates }) => (root && isFree(body)) || coordinates.some((

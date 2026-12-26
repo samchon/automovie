@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieConicApproximation,
@@ -340,7 +341,7 @@ export function approximateRecoveryConicsAhn(
     for (let i: number = 1; i < samples.length; i += 2) {
       const sample: Radial = samples[i]!;
       fitting.push(sample);
-      const lw: number = Math.log(sample.idealWeight);
+      const lw: number = AutoMovieGeometryMath.log(sample.idealWeight);
       if (lw < low) low = lw;
       if (lw > high) high = lw;
     }
@@ -349,7 +350,7 @@ export function approximateRecoveryConicsAhn(
       middle > low && middle < high;
       middle = (low + high) / 2
     ) {
-      const weight: number = Math.exp(middle);
+      const weight: number = AutoMovieGeometryMath.exp(middle);
       let minimum: number = 0;
       let maximum: number = 0;
       for (let i: number = 0; i < fitting.length; ++i) {
@@ -360,7 +361,7 @@ export function approximateRecoveryConicsAhn(
       if (minimum + maximum > 0) high = middle;
       else low = middle;
     }
-    const weight: number = Math.exp((low + high) / 2);
+    const weight: number = AutoMovieGeometryMath.exp((low + high) / 2);
     let maximum: number = 0;
     for (let i: number = 0; i < samples.length; ++i) {
       const err: number = Math.abs(residual(samples[i]!, weight));

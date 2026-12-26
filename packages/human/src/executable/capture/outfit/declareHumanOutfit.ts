@@ -74,8 +74,8 @@ export function declareHumanOutfit(
       },
       chest: halves(m.chest), chestEase: halves(4 * ease),
       hip: halves(m.seat), hipEase: halves(4 * ease),
-      // Without darts a narrower waist would put all of its flare into the side seams. As
-      // in GarmentCode's shirt, the sides run straight to the hem.
+      // Without darts a narrower waist would put all of its flare into the side seams, so
+      // the sides run straight to the hem.
       levels: [],
       allowance: { seam: 0.01, neck: 0.006, hem: 0.02, cuff: 0.01 },
       density: fabric.density, torso, depth, slope: m.shoulderSlope,

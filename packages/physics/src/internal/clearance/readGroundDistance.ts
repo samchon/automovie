@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IClearanceCorners } from "./IClearanceCorners";
 import type { IClearanceGround } from "./IClearanceGround";
 import type { IClearanceReadout } from "./IClearanceReadout";
@@ -33,7 +35,7 @@ export function readGroundDistance(
   const ball: number = readGroundSpot(ground, point[0]!, point[1]!, point[2]!, spot) -
     reach;
   if (ball >= within) return false;
-  const steep: number = Math.hypot(ground.slopeX, 1, ground.slopeZ);
+  const steep: number = AutoMovieGeometryMath.hypot(ground.slopeX, 1, ground.slopeZ);
   let plane: number = Infinity;
   out.far = Infinity;
   for (let at: number = 0; at < 3 * count; at += 3) {

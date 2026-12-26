@@ -1,4 +1,7 @@
-import { AutoMovieGeometrySeparationOperations as Separation } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySeparationOperations as Separation,
+} from "@automovie/geometry";
 
 /**
  * Take one triangle as a convex solid without thickness.
@@ -30,7 +33,7 @@ export function packTriangle(
     bz * cy, y: number = bz * cx -
     bx * cz, z: number = bx * cy -
     by * cx;
-  const length: number = Math.hypot(x, y, z);
+  const length: number = AutoMovieGeometryMath.hypot(x, y, z);
   const normal = { x: x / length, y: y / length, z: z / length };
   return Separation.assembleSeparationCore(
     { position: { x: ax, y: ay, z: az }, rotation: { x: 0, y: 0, z: 0, w: 1 } },

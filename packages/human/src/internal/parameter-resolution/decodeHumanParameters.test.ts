@@ -230,3 +230,120 @@ test("reads the person of another schema beside its finding", (): void => {
   assert.deepEqual(result.value, source.value);
   assert.equal(AutoMovieHumanParameters.restore(text).value, null);
 });
+
+test("migrates schema version 1 skin marks and flat eyeball measures while flagging footAssembly", (): void => {
+  const base: IAutoMovieHumanParameters = createHumanParameterExample();
+  const v1: Record<string, unknown> = {
+    schema: 1,
+    parameters: {
+      ...base,
+      head: {
+        ...base.head,
+        face: {
+          ...base.head.face,
+          eyeGlobe: { diameter: 24.5, pupilDiameter: 3 },
+        },
+      },
+      extremities: {
+        footAssembly: "joined",
+      },
+      appearance: {
+        skin: {
+          oiliness: 0.2,
+          wrinkles: 0.1,
+          freckles: { density: 7, diameterMm: 3, contrast: 0.6 },
+          moles: { count: 20, diameterMm: 2, contrast: 0.8 },
+          acne: { density: 0.35, diameterMm: 4, severity: 0.5 },
+        },
+        hair: { style: "short", color: "black", length: 30, curl: "II", hairline: "round" },
+        browPair: { left: { color: "black" }, right: { color: "black" } },
+        lashPair: { left: { color: "black", length: 6 }, right: { color: "black", length: 6 } },
+        underwear: { bottom: "briefs", top: "none", color: "#334455" },
+      },
+    },
+  };
+  const decoded: ReturnType<typeof AutoMovieHumanParameters.decode> =
+    AutoMovieHumanParameters.decode(JSON.stringify(v1), "auto");
+  assert.equal(decoded.success, false);
+  assert.deepEqual(decoded.errors.map(({ path }) => path), [
+    "$.schema",
+    "$.parameters.extremities.footAssembly",
+  ]);
+  assert.ok(decoded.value);
+  assert.deepEqual(decoded.value.parameters.head.face.eyeGlobe, {
+    left: { diameter: 24.5, pupilDiameter: 3 },
+    right: { diameter: 24.5, pupilDiameter: 3 },
+  });
+  assert.deepEqual(decoded.value.parameters.appearance?.skin.marks, {
+    freckle: { amount: 0.5, sizeMm: 3, contrast: 0.6 },
+    mole: { amount: 0.05, sizeMm: 2, contrast: 0.8 },
+    blemish: { amount: 0.5, sizeMm: 4, contrast: 0.5 },
+  });
+  const roundTrip: ReturnType<typeof AutoMovieHumanParameters.decode> =
+    AutoMovieHumanParameters.decode(decoded.value.identity, "auto");
+  assert.ok(roundTrip.success);
+  assert.equal(roundTrip.value.identity, decoded.value.identity);
+});
+
+test("reports a named finding when a schema version 1 skin mark density saturates version 2 full population", (): void => {
+  const base: IAutoMovieHumanParameters = createHumanParameterExample();
+  const v1: Record<string, unknown> = {
+    schema: 1,
+    parameters: {
+      ...base,
+      appearance: {
+        skin: {
+          oiliness: 0.2,
+          wrinkles: 0.1,
+          freckles: { density: 28, diameterMm: 3, contrast: 0.6 },
+          acne: { density: 3.5, diameterMm: 4, severity: 0.5 },
+        },
+        hair: { style: "short", color: "black", length: 30, curl: "II", hairline: "round" },
+        browPair: { left: { color: "black" }, right: { color: "black" } },
+        lashPair: { left: { color: "black", length: 6 }, right: { color: "black", length: 6 } },
+        underwear: { bottom: "briefs", top: "none", color: "#334455" },
+      },
+    },
+  };
+  const decoded: ReturnType<typeof AutoMovieHumanParameters.decode> =
+    AutoMovieHumanParameters.decode(JSON.stringify(v1), "auto");
+  assert.equal(decoded.success, false);
+  assert.deepEqual(decoded.errors.map(({ path }) => path), [
+    "$.schema",
+    "$.parameters.appearance.skin.freckles.density",
+    "$.parameters.appearance.skin.acne.density",
+  ]);
+  assert.equal(decoded.errors[1]!.kind, "measurement");
+  assert.equal(decoded.errors[1]!.value, 28);
+  assert.equal(decoded.errors[2]!.kind, "measurement");
+  assert.equal(decoded.errors[2]!.value, 3.5);
+  assert.ok(decoded.value);
+  assert.deepEqual(decoded.value.parameters.appearance?.skin.marks, {
+    freckle: { amount: 1, sizeMm: 3, contrast: 0.6 },
+    blemish: { amount: 1, sizeMm: 4, contrast: 0.5 },
+  });
+  const roundTrip: ReturnType<typeof AutoMovieHumanParameters.decode> =
+    AutoMovieHumanParameters.decode(decoded.value.identity, "auto");
+  assert.ok(roundTrip.success);
+});
+
+test("reports named findings when a deciduous dentition supplies premolar overrides or missing entries", (): void => {
+  const input: IAutoMovieHumanParameters = createHumanParameterExample();
+  input.head.face.mouth.dentition = {
+    set: "deciduous",
+    upper: { firstPremolar: { width: 7 } },
+    missing: ["upper.left.secondPremolar"],
+  };
+  const decoded: ReturnType<typeof AutoMovieHumanParameters.decode> =
+    AutoMovieHumanParameters.decode(JSON.stringify(input));
+  assert.equal(decoded.success, false);
+  assert.deepEqual(decoded.errors.map(({ path }) => path), [
+    "$.head.face.mouth.dentition.upper.firstPremolar",
+    "$.head.face.mouth.dentition.missing[0]",
+  ]);
+  assert.ok(decoded.value);
+  assert.equal(decoded.value.parameters.head.face.mouth.dentition?.set, "deciduous");
+  const roundTrip: ReturnType<typeof AutoMovieHumanParameters.decode> =
+    AutoMovieHumanParameters.decode(decoded.value.identity, "auto");
+  assert.ok(roundTrip.success);
+});

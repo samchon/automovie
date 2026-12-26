@@ -9,9 +9,8 @@ import { weldMeshCorners } from "../mesh-topology/weldMeshCorners";
  * The rim of a manifold piece that is wound one way has one next vertex at each vertex, so its cycles are walked
  * without any position, and a deformed mesh keeps them.
  *
- * @reference PositionBasedDynamics `IndexedFaceMesh::buildNeighbors` at
- *   aa62c44f0d43956452e1f960a40333ec2d6d3ea5, and the boundary loops of Geometry Central,
- *   https://geometry-central.net/surface/surface_mesh/boundaries/.
+ * @reference [PositionBasedDynamics](https://github.com/InteractiveComputerGraphics/PositionBasedDynamics): building face neighbors on an indexed face mesh
+ * @reference [Geometry Central](https://geometry-central.net/surface/surface_mesh/boundaries/): boundary loop traversal
  */
 export function measureMeshPieces(
   mesh: IAutoMovieMesh,

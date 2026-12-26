@@ -173,7 +173,7 @@ function grips(side: AutoMovieBodySide, x: number, arrives: number): IAutoMovieS
 
 /** A palm on its half of the bar of the trolley, face to face. */
 function handle(side: AutoMovieBodySide): IAutoMovieMotionJoin {
-  const { a, b, ...join } = barGrip.join(side, { on: onPart("trolley", `${side}Handle`), radius: 0.015 });
+  const { a, b, ...join } = barGrip.join(side, { on: onPart("trolley", `${side}Grip`), radius: 0.015 });
   return { ...join, a, b: facing(b) };
 }
 

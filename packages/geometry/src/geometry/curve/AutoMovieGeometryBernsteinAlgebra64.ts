@@ -38,8 +38,9 @@ export namespace AutoMovieGeometryBernsteinAlgebra64 {
     return binomialCoefficient(n, k);
   }
   /**
-   * Evaluate scalar Bernstein coefficients, preserving supplied coefficients at
-   * t=0 and t=1.
+   * Evaluate nonempty scalar Bernstein coefficients, preserving supplied
+   * coefficients at t=0 and t=1. An empty list is outside the nonempty
+   * contract and yields `undefined`.
    */
   export function scalar(c: readonly number[], t: number): number {
     return evaluateBernsteinScalar(c, t);

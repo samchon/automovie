@@ -13,7 +13,9 @@ import type {
   IAutoMovieEnvironmentRoomSpaceSize,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
+
+afterAll(() => environmentCompiler.close());
 
 import { AutoMovieArchetypeMoldedCrate } from "../models/props/container/AutoMovieArchetypeMoldedCrate";
 import { ROOM_CLEARANCES } from "../internal/room-furnishing/ROOM_CLEARANCES";

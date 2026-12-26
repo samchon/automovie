@@ -39,7 +39,7 @@ describe("prepareStagingReports", (): void => {
   test("tells what a staging missed at the pictures of each play that shows it", (): void => {
     // The first play shows the seconds 1 to 5 at double rate, the second one 2 to 4.
     const edit: IAutoMovieProductionReader = createTestProduction([
-      { shot: "a", start: 1, duration: 2, rate: 2 }, { shot: "a", start: 2, duration: 2 },
+      { shot: "a", start: 1, duration: 4, rate: 2 }, { shot: "a", start: 2, duration: 2 },
     ], 4);
     const yard = {
       bodies: ["cart", "horse"], motion: { events: [begin("lift", [1])] },
@@ -80,7 +80,7 @@ describe("prepareStagingReports", (): void => {
     assert.match(read(1.5).findings[3]!.message, /boom of crane, 60 deg/u);
   });
 
-  test("has nothing to tell of a performed play", (): void => {
+  test("has nothing to tell of a play without misses", (): void => {
     const read = prepareStagingReports(createTestProduction([{ shot: "a", duration: 1 }], 4), prepareDiagnosticFrame(4, 1));
     assert.deepEqual(read(0), { findings: [], coverage: [] });
   });

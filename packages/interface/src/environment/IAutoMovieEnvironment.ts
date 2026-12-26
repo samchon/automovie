@@ -2,9 +2,7 @@ import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieR
 import type { IAutoMovieModelPublication } from "../model";
 import type { IAutoMovieWorldBounds } from "../production/scene/IAutoMovieWorldBounds";
 
-/**
- * Checked rest layout. Drake geometry_state.cc:435–468 distinguishes fixed geometry.
- */
+/** Checked rest layout separating fixed environment geometry from movable placements. */
 export interface IAutoMovieEnvironment {
   /** Declaration identity in the enclosing scope. */
   readonly id: string;
@@ -15,7 +13,7 @@ export interface IAutoMovieEnvironment {
   readonly spaces: readonly IAutoMovieEnvironment.ISpace[];
 }
 
-/** Resolved frames follow SDFormat FrameSemantics.cc:1745–1783. */
+/** Resolved rest spaces and placements of an environment. */
 export namespace IAutoMovieEnvironment {
   export interface ISpace {
     readonly id: string;

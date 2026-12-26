@@ -4,9 +4,8 @@ import type { LongImplementDrawKind } from "./LongImplementDrawKind";
 /**
  * Fishing rods, each with its own length and mass.
  *
- * @reference Daiwa, Ninja X Spin specifications,
- *   https://www.daiwa.com/scandinavia/product/n753a5g: the length and weight of
- *   the seven rods, by their model numbers.
+ * @reference [Daiwa, Ninja X Spin specifications](https://www.daiwa.com/scandinavia/product/n753a5g):
+ *   the length and weight of the seven rods, by their model numbers.
  */
 export const LONG_IMPLEMENT_DRAW_MODELS = {
   fishingRod: {

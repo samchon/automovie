@@ -46,4 +46,91 @@ describe("A body that comes apart", (): void => {
     near(aside.value.pieces[0].linear, V.create(1, 3, 3));
     near(slack.value.moment, V.create(0, 0, 2 * (27 - 3) / 12));
   });
+
+  test("honors caller tolerance, refuses non-finite/negative pieces, and rescales across tilted axes", (): void => {
+    // Tight tolerance catches a 0.05% mass deficit that default 1/1000 allows.
+    const almost = [bar(1, 1, -1), bar(1.9985, 2, 0.5)];
+    const tight = AutoMoviePhysicsBodyParting.part({ whole, pieces: almost, tolerance: 1e-4 });
+    assert.equal(tight.success, false);
+    assert.ok(tight.errors.some(({ kind }) => kind === "missed"));
+
+    // Non-finite piece mass or bad tolerance reports range errors instead of silently matching.
+    const broken = AutoMoviePhysicsBodyParting.part({
+      whole,
+      pieces: [bar(Number.NaN, 1, -1)],
+      tolerance: -0.1,
+    });
+    assert.equal(broken.success, false);
+    assert.ok(broken.errors.filter(({ kind }) => kind === "range").length >= 2);
+
+    // Dimensional rescaling with a tilted rotation axis (1, 1, 1).
+    const sL: number = 2.4;
+    const sM: number = 1.7;
+    const sT: number = 0.8;
+    const scaledWhole: AutoMoviePhysicsBodyParting.IWhole = {
+      mass: 3 * sM,
+      centre: V.create(0, 0, 0),
+      inertia: Float64Array.of(0, ((3 * sM) * (3 * sL) ** 2) / 12, ((3 * sM) * (3 * sL) ** 2) / 12, 0, 0, 0),
+      linear: V.create(1 * (sL / sT), 2 * (sL / sT), 3 * (sL / sT)),
+      angular: V.create(Math3.degrees(1 / sT), Math3.degrees(1 / sT), Math3.degrees(1 / sT)),
+    };
+    const scaledPieces = [
+      bar(1 * sM, 1 * sL, -1 * sL),
+      bar(2 * sM, 2 * sL, 0.5 * sL),
+    ];
+    const scaled = AutoMoviePhysicsBodyParting.part({ whole: scaledWhole, pieces: scaledPieces });
+    assert.equal(scaled.success, true);
+    near(scaled.value.momentum, V.create());
+    near(scaled.value.moment, V.create());
+  });
+
+  test("rejects non-PSD and triangle-inequality-violating inertia tensors on whole or pieces", (): void => {
+    for (const badInertia of [
+      // Eigenvalue -1 along (1, -1, 0) fails 2x2 minor even with identical whole and piece.
+      Float64Array.of(1, 1, 1, 0, 0, 2),
+      // Positive 2x2 minors (0.36) but negative 3x3 determinant (-1.944), eigenvalue -0.6 along (1, 1, -1).
+      Float64Array.of(1, 1, 1, 0.8, 0.8, -0.8),
+      // PSD diagonal but violates rigid-body triangle inequality I_x + I_y >= I_z.
+      Float64Array.of(0, 0, 1, 0, 0, 0),
+      // Zero zz with nonzero yz = 1e-8 gives exact minor -1e-16 < 0 (must not pass fixed eps).
+      Float64Array.of(1, 1, 0, 1e-8, 0, 0),
+      // Ambiguous tiny negative yz minor (1e-17 - 1e-16 = -9e-17) caught by exact dyadic fallback.
+      Float64Array.of(1, 1, 1e-17, 1e-8, 0, 0),
+    ]) {
+      const invalidWhole: AutoMoviePhysicsBodyParting.IWhole = {
+        mass: 2,
+        centre: V.create(0, 0, 0),
+        inertia: badInertia,
+        linear,
+        angular,
+      };
+      const invalidPiece: AutoMoviePhysicsBodyParting.IPiece = {
+        mass: 2,
+        centre: V.create(0, 0, 0),
+        origin: V.create(0, 0, 0),
+        inertia: badInertia,
+      };
+      const result = AutoMoviePhysicsBodyParting.part({
+        whole: invalidWhole,
+        pieces: [invalidPiece],
+      });
+      assert.equal(result.success, false);
+      assert.ok(result.errors.filter(({ kind }) => kind === "range").length >= 2);
+    }
+
+    // Valid subnormal diagonal tensor (Number.MIN_VALUE) must pass direct-division scaling.
+    const minDiag: Float64Array = Float64Array.of(
+      Number.MIN_VALUE,
+      Number.MIN_VALUE,
+      Number.MIN_VALUE,
+      0,
+      0,
+      0,
+    );
+    const subnormal = AutoMoviePhysicsBodyParting.part({
+      whole: { mass: 1, centre: V.create(0, 0, 0), inertia: minDiag, linear, angular },
+      pieces: [{ mass: 1, centre: V.create(0, 0, 0), origin: V.create(0, 0, 0), inertia: minDiag }],
+    });
+    assert.equal(subnormal.success, true);
+  });
 });

@@ -10,6 +10,7 @@ import { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 import type { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematicsPathLaying";
 import { stagingFinding } from "../finding-placing/stagingFinding";
 import type { IPasses } from "../leg-solving/IPasses";
+import { rigidFrameLink } from "./rigidFrameLink";
 
 type Course = AutoMovieKinematicsPathLaying.ICourse;
 
@@ -70,21 +71,22 @@ function spanOnGround(
   { bodies, staging: { tolerance } }: IAutoMovieResolvedStaging,
   frame: IAutoMovieResolvedFrame,
 ): number {
-  if (frame.type !== "fixed" || frame.body === -1) return tolerance.distance;
-  const { rig } = bodies[frame.body]!;
-  const feet: readonly IAutoMovieVector3[] = rig.carriers
-    .filter(({ link }) => link === frame.link)
+  const link = rigidFrameLink(frame);
+  if (link === null) return tolerance.distance;
+  const { rig } = bodies[link.body]!;
+  const places: readonly IAutoMovieVector3[] = rig.carriers
+    .filter((carrier) => carrier.link === link.link)
     .flatMap(({ ends }) => [...ends])
-    .filter((end) => rig.ends[end]!.from === frame.link)
+    .filter((end) => rig.ends[end]!.from === link.link)
     .map((end) => ({ ...rig.rig.ends![end]!.rest.position, y: 0 }));
   const apart: number = Math.max(
     0,
-    ...feet.flatMap((one, index) =>
-      feet.slice(index + 1).map((other) => AutoMovieGeometryVector3.distance(one, other)),
+    ...places.flatMap((one, index) =>
+      places.slice(index + 1).map((other) => AutoMovieGeometryVector3.distance(one, other)),
     ),
   );
   if (apart > tolerance.distance) return apart;
-  const { id } = rig.links[frame.link]!;
+  const { id } = rig.links[link.link]!;
   const radius: number = AutoMoviePhysicsClearancePreparing.prepare({
     links: [
       {

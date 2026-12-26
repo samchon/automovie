@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieTextureReference } from "@automovie/interface";
 
 import type { IGltfUvMap } from "./IGltfUvMap";
@@ -13,8 +14,10 @@ export function readGltfUvMap(
   const { offset, scale, rotationDeg } = transform;
   const angle: number = (rotationDeg * Math.PI) / 180;
   const whole: boolean = Number.isInteger(rotationDeg / 90);
-  const cos: number = whole ? Math.round(Math.cos(angle)) : Math.cos(angle);
-  const sin: number = whole ? Math.round(Math.sin(angle)) : Math.sin(angle);
+  const rawCos: number = AutoMovieGeometryMath.cos(angle);
+  const rawSin: number = AutoMovieGeometryMath.sin(angle);
+  const cos: number = whole ? Math.round(rawCos) : rawCos;
+  const sin: number = whole ? Math.round(rawSin) : rawSin;
   return {
     uu: scale.x * cos,
     uv: scale.x * sin,

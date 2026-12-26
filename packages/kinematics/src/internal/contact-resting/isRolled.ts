@@ -13,7 +13,12 @@ export function isRolled(
   second: number,
 ): boolean {
   const last: number = schedule.seconds[staging.bodies[body]!.to]!;
-  return rolling.written.some(
+  // A free turn coasts after release, but a target may take it over there.
+  return rolling.layers.some((layer) =>
+    layer.body === body && layer.leads.some(({ interval, coordinates }) =>
+      interval.start <= second && second <= interval.end && coordinates.includes(coordinate),
+    ),
+  ) && rolling.written.some(
     ({ body: other, coordinate: moved, interval: { start, end } }) =>
       other === body && moved === coordinate && start < second && (second < end || (second === end && end === last)),
   );

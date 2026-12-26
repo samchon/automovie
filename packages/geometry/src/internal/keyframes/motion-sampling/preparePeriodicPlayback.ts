@@ -6,15 +6,12 @@ import type { ProjectedRead } from "./ProjectedRead";
 import { playbackSourceSide } from "./playbackSourceSide";
 
 /**
- * Godot 7c97c297 Animation::track_get_key_indices_in_range separates the
- * closing and opening ranges at a wrap. Blender 93044e11
- * nlastrip_get_frame_actionclip reads the closing leg at the final whole repeat.
- * Use exact projected seam seconds and the selected approach.
+ * Separate the closing and opening ranges at a wrap and read the closing leg at
+ * the final whole repeat, using exact projected seam seconds and the selected
+ * approach.
  *
  * @reference [Godot](https://github.com/godotengine/godot): the closing and the opening
  * range at a wrap
- * @reference [Blender](https://github.com/blender/blender): the closing leg read at the
- * last whole repeat, its principle alone
  */
 export function preparePeriodicPlayback<T>(
   from: number,

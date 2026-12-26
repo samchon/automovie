@@ -93,6 +93,18 @@ export namespace AutoMovieGeometryVesselContents {
 
     /** Metres along gravity after which it ends. */
     readonly falls: number;
+
+    /**
+     * Maximum parabolic chord sagitta in metres used to choose uniform sample count.
+     * Absent, defaults to `falls / 1024`.
+     */
+    readonly chordError?: number;
+
+    /**
+     * Upper bound on stream radius in metres, setting the minimum speed by steady
+     * continuity `flow / (pi * maxRadius^2)`. Absent, falls back to `0.1` m/s.
+     */
+    readonly maxRadius?: number;
   }
 
   /** One place along a stream. */

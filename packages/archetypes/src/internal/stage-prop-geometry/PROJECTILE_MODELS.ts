@@ -7,17 +7,15 @@ import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovi
  * A measure a record leaves out must come from the caller: `nmm11461` has no
  * head width and mass, and `met33754` no shaft diameter.
  *
- * @reference Aston and Spencer, pp. 27-29: the Westminster Abbey arrow, 11 mm
- *   across at the shoulder and 50 g, and the arrow AZ472/19, 62.5 g.
- * @reference Nationaal Militair Museum 11461,
- *   https://collectie.nmm.nl/nl/collectie/detail/227252/: a bolt's length, its
- *   head's length and its shaft's diameter.
- * @reference Metropolitan Museum of Art, object 33754,
- *   https://collectionapi.metmuseum.org/public/collection/v1/objects/33754: a
- *   bolt's length, its head and its weight.
- * @reference Roberts 1861, The Hand-Book of Artillery,
- *   https://gutenberg.org/cache/epub/71575/pg71575.txt: the diameter and the
- *   weight of a 6-pounder's and a 12-pounder's solid shot.
+ * @reference [Aston and Spencer, The Deane brother's Mary Rose Bow X1-3](https://keskustelu.primitiivijousi.fi/uploads/short-url/jbxr7WWexChfC3RBxRL26IK9gxF.pdf):
+ *   pp. 27-29, the Westminster Abbey arrow, 11 mm across at the shoulder and
+ *   50 g, and the arrow AZ472/19, 62.5 g.
+ * @reference [Nationaal Militair Museum 11461](https://collectie.nmm.nl/nl/collectie/detail/227252/):
+ *   a bolt's length, its head's length and its shaft's diameter.
+ * @reference [Metropolitan Museum of Art, object 33754](https://collectionapi.metmuseum.org/public/collection/v1/objects/33754):
+ *   a bolt's length, its head and its weight.
+ * @reference [Roberts 1861, The Hand-Book of Artillery](https://gutenberg.org/cache/epub/71575/pg71575.txt):
+ *   the diameter and the weight of a 6-pounder's and a 12-pounder's solid shot.
  */
 export const PROJECTILE_MODELS = {
   arrow: {

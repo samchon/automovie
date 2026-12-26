@@ -9,7 +9,21 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 export function fastestLink(velocities: Float64Array, size: number): number {
   let most: number = 0;
   for (let i: number = 0; i < velocities.length; i += 6)
-    most = Math.max(most, Math.hypot(velocities[i]!, velocities[i + 1]!, velocities[i + 2]!) +
-      size * AutoMovieGeometryMath.radians(Math.hypot(velocities[i + 3]!, velocities[i + 4]!, velocities[i + 5]!)));
+    most = Math.max(
+      most,
+      AutoMovieGeometryMath.hypot(
+        velocities[i]!,
+        velocities[i + 1]!,
+        velocities[i + 2]!,
+      ) +
+        size *
+          AutoMovieGeometryMath.radians(
+            AutoMovieGeometryMath.hypot(
+              velocities[i + 3]!,
+              velocities[i + 4]!,
+              velocities[i + 5]!,
+            ),
+          ),
+    );
   return most;
 }

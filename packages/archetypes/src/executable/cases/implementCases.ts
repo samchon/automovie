@@ -574,7 +574,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "muzzle" },
+          to: { site: "mouth" },
           along: "z",
         },
         equals: { read: { type: "dimension", id: "length" } },
@@ -593,7 +593,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the muzzle faces forward along +Z",
-        read: { type: "angle", from: { site: "muzzle", axis: "y" }, to: "z" },
+        read: { type: "angle", from: { site: "mouth", axis: "y" }, to: "z" },
         equals: 0,
         within: 1e-6,
       },
@@ -641,8 +641,8 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "a rod runs down the barrel to the drawn block",
         read: {
           type: "crossings",
-          from: { site: "muzzle", offset: { y: 0.05 } },
-          to: { site: "muzzle", offset: { y: -0.66 } },
+          from: { site: "mouth", offset: { y: 0.05 } },
+          to: { site: "mouth", offset: { y: -0.66 } },
         },
         most: 0,
       },
@@ -685,8 +685,8 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the ramrod's line down the bore is clear to the breech plug",
         read: {
           type: "crossings",
-          from: { site: "muzzle", offset: { y: 0.05 } },
-          to: { site: "muzzle", offset: { y: -0.5 } },
+          from: { site: "mouth", offset: { y: 0.05 } },
+          to: { site: "mouth", offset: { y: -0.5 } },
         },
         most: 0,
       },
@@ -694,7 +694,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the plug stops it",
         read: {
           type: "crossings",
-          from: { site: "muzzle", offset: { y: 0.05 } },
+          from: { site: "mouth", offset: { y: 0.05 } },
           to: { parts: ["barrel"], align: { y: "center", z: "min" } },
         },
         least: 1,
@@ -729,7 +729,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the muzzle faces forward along +Z",
-        read: { type: "angle", from: { site: "muzzle", axis: "y" }, to: "z" },
+        read: { type: "angle", from: { site: "mouth", axis: "y" }, to: "z" },
         equals: 0,
         within: 1e-6,
       },
@@ -771,8 +771,8 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "a rod passes through the barrel to the drawn slide's block",
         read: {
           type: "crossings",
-          from: { site: "muzzle", offset: { y: 0.05 } },
-          to: { site: "muzzle", offset: { y: -0.156 } },
+          from: { site: "mouth", offset: { y: 0.05 } },
+          to: { site: "mouth", offset: { y: -0.156 } },
         },
         most: 0,
       },
@@ -800,7 +800,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("slide", "z", "max", 0.14),
       partReaches("slide", "y", "max", 0.115),
       partReaches("magazine", "x", "max", 0.01),
-      ...placedAt("muzzle", { x: 0, y: 0.1, z: 0.14 }),
+      ...placedAt("mouth", { x: 0, y: 0.1, z: 0.14 }),
     ],
   },
 
@@ -842,8 +842,8 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "a rod passes down the barrel through the top chamber",
         read: {
           type: "crossings",
-          from: { site: "muzzle", offset: { y: 0.05 } },
-          to: { site: "muzzle", offset: { y: -0.157 } },
+          from: { site: "mouth", offset: { y: 0.05 } },
+          to: { site: "mouth", offset: { y: -0.157 } },
         },
         most: 0,
       },
@@ -873,8 +873,8 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the bore is open down to the ball",
         read: {
           type: "crossings",
-          from: { site: "muzzle", offset: { y: 0.05 } },
-          to: { site: "muzzle", offset: { y: -0.198 } },
+          from: { site: "mouth", offset: { y: 0.05 } },
+          to: { site: "mouth", offset: { y: -0.198 } },
         },
         most: 0,
       },
@@ -902,7 +902,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the muzzle faces forward along +Z at rest elevation",
-        read: { type: "angle", from: { site: "muzzle", axis: "y" }, to: "z" },
+        read: { type: "angle", from: { site: "mouth", axis: "y" }, to: "z" },
         equals: 0,
         within: 1e-6,
       },
@@ -1018,15 +1018,15 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases(slungTrebuchet, {
     "implement-siege-engine-low-axle": [
       { axleHeight: 2.15 },
-      "The cocked arm's tip stays above the ground.",
+      "arm",
     ],
     "implement-siege-engine-narrow-frame": [
       { frameWidth: 0.9 },
-      "The counterweight swings between the posts.",
+      "counterweight",
     ],
     "implement-siege-engine-low-box": [
       { boxSide: 1.2, frameWidth: 2 },
-      "The counterweight swings over the windlass.",
+      "counterweight",
     ],
     "implement-siege-engine-light": [
       { mass: 700 },
@@ -1082,8 +1082,8 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "a rammer runs down the bore to its bottom",
         read: {
           type: "crossings",
-          from: { site: "muzzle", offset: { y: 0.1 } },
-          to: { site: "muzzle", offset: { y: -57.4 * AutoMovieArchetypeUnits.INCH } },
+          from: { site: "mouth", offset: { y: 0.1 } },
+          to: { site: "mouth", offset: { y: -57.4 * AutoMovieArchetypeUnits.INCH } },
         },
         most: 0,
       },
@@ -1091,8 +1091,8 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the breech closes the bore",
         read: {
           type: "crossings",
-          from: { site: "muzzle", offset: { y: 0.1 } },
-          to: { site: "muzzle", offset: { y: -58 * AutoMovieArchetypeUnits.INCH } },
+          from: { site: "mouth", offset: { y: 0.1 } },
+          to: { site: "mouth", offset: { y: -58 * AutoMovieArchetypeUnits.INCH } },
         },
         least: 1,
       },
@@ -1117,7 +1117,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
         },
       }),
     promises: [
-      ...placedAt("muzzle", { x: 0, y: 1.15, z: 0.95 - 0.0127 }),
+      ...placedAt("mouth", { x: 0, y: 1.15, z: 0.95 - 0.0127 }),
       ...placedAt("leftWheel", { x: 0.8, y: 1.4, z: 0 }),
       {
         name: "the whole gun weighs what its author states",
@@ -1127,7 +1127,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "a ball of its own size rolls down its bore",
-        read: { type: "size", site: "muzzle", of: "depth" },
+        read: { type: "size", site: "mouth", of: "depth" },
         equals: 1.6,
         within: 1e-9,
       },
@@ -1151,10 +1151,10 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("carriage", "y", "max", 0.58),
       partReaches("tube", "z", "max", 0.9),
       partReaches("truck-fore-left", "z", "center", 0.36),
-      ...placedAt("muzzle", { x: 0, y: 0.58, z: 0.9 }),
+      ...placedAt("mouth", { x: 0, y: 0.58, z: 0.9 }),
       {
         name: "the bore ends one and a half of its widths before the breech",
-        read: { type: "size", site: "muzzle", of: "depth" },
+        read: { type: "size", site: "mouth", of: "depth" },
         equals: 1.65,
         within: 1e-9,
       },
@@ -1162,8 +1162,8 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "a ball rolls down the bore",
         read: {
           type: "crossings",
-          from: { site: "muzzle", offset: { y: 0.1 } },
-          to: { site: "muzzle", offset: { y: -1.64 } },
+          from: { site: "mouth", offset: { y: 0.1 } },
+          to: { site: "mouth", offset: { y: -1.64 } },
         },
         most: 0,
       },
@@ -1180,7 +1180,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       partReaches("bed", "y", "max", 0.18),
       partReaches("bed", "x", "max", 0.3),
-      ...placedAt("muzzle", {
+      ...placedAt("mouth", {
         x: 0,
         y: 0.39 + 0.25 * Math.SQRT1_2,
         z: 0.25 * Math.SQRT1_2,
@@ -1189,8 +1189,8 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "a bomb drops down the bore",
         read: {
           type: "crossings",
-          from: { site: "muzzle", offset: { y: 0.1 } },
-          to: { site: "muzzle", offset: { y: -0.29 } },
+          from: { site: "mouth", offset: { y: 0.1 } },
+          to: { site: "mouth", offset: { y: -0.29 } },
         },
         most: 0,
       },
@@ -1207,7 +1207,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     state: { elevation: 45 },
     promises: [
       // Its middle turns 0.3 m up, and the muzzle 0.4 m ahead of that.
-      ...placedAt("muzzle", {
+      ...placedAt("mouth", {
         x: 0,
         y: 0.3 + 0.4 * Math.SQRT1_2,
         z: 0.4 * Math.SQRT1_2,
@@ -1252,7 +1252,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "muzzle" },
+          to: { site: "mouth" },
           along: "z",
         },
         equals: { read: { type: "dimension", id: "length" } },
@@ -1266,7 +1266,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the muzzle faces out along +Z",
-        read: { type: "angle", from: { site: "muzzle", axis: "y" }, to: "z" },
+        read: { type: "angle", from: { site: "mouth", axis: "y" }, to: "z" },
         equals: 0,
         within: 1e-6,
       },
@@ -1308,14 +1308,14 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       }),
     state: { cock: 50 },
     promises: [
-      ...placedAt("muzzle", { x: 0, y: 0, z: 1.4 }),
+      ...placedAt("mouth", { x: 0, y: 0, z: 1.4 }),
       ...placedAt("pan", { x: -0.02, y: 0.01, z: 0.425 }),
       {
         name: "a rod's line down the bore is clear to the breech plug",
         read: {
           type: "crossings",
-          from: { site: "muzzle", offset: { y: 0.05 } },
-          to: { site: "muzzle", offset: { y: -0.96 } },
+          from: { site: "mouth", offset: { y: 0.05 } },
+          to: { site: "mouth", offset: { y: -0.96 } },
         },
         most: 0,
       },
@@ -1369,7 +1369,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "muzzle" },
+          to: { site: "mouth" },
           along: "z",
         },
         equals: { read: { type: "dimension", id: "length" } },
@@ -1377,7 +1377,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the muzzle faces out along +Z",
-        read: { type: "angle", from: { site: "muzzle", axis: "y" }, to: "z" },
+        read: { type: "angle", from: { site: "mouth", axis: "y" }, to: "z" },
         equals: 0,
         within: 1e-6,
       },
@@ -1420,15 +1420,15 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     state: travelEndState({ ramrod: "travel" }),
     promises: [
       travelPromise("ramrod"),
-      ...placedAt("muzzle", { x: 0, y: 0, z: 1.25 }),
+      ...placedAt("mouth", { x: 0, y: 0, z: 1.25 }),
       // The pipe's front end lies 20 mm behind the muzzle.
       partReaches("ramrod", "z", "min", 1.23),
       {
         name: "a rod's line down the bore is clear to the breech plug",
         read: {
           type: "crossings",
-          from: { site: "muzzle", offset: { y: 0.05 } },
-          to: { site: "muzzle", offset: { y: -0.8 } },
+          from: { site: "mouth", offset: { y: 0.05 } },
+          to: { site: "mouth", offset: { y: -0.8 } },
         },
         most: 0,
       },
@@ -1500,18 +1500,18 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   "implement-stage-jacket": {
     create: () => AutoMovieArchetypeStageJacket.create(JACKET_INPUTS),
     promises: [
-      apart("leftSleeveOpening", "leftSleeveExit", "y", {
+      apart("leftSleeveMouth", "leftSleeveExit", "y", {
         equals: { read: { type: "dimension", id: "sleeveLength" }, times: -1 },
       }),
-      apart("rightSleeveOpening", "rightSleeveExit", "y", {
+      apart("rightSleeveMouth", "rightSleeveExit", "y", {
         equals: { read: { type: "dimension", id: "sleeveLength" }, times: -1 },
       }),
-      apart(null, "leftSleeveOpening", "x", { least: 0.01 }),
-      apart(null, "rightSleeveOpening", "x", { most: -0.01 }),
-      apart("shoulderSeamRight", "shoulderSeamLeft", "x", {
+      apart(null, "leftSleeveMouth", "x", { least: 0.01 }),
+      apart(null, "rightSleeveMouth", "x", { most: -0.01 }),
+      apart("rightShoulderSeam", "leftShoulderSeam", "x", {
         equals: { read: { type: "dimension", id: "width" }, times: 0.8 },
       }),
-      ...(["shoulderSeamLeft", "shoulderSeamRight"] as const).flatMap(
+      ...(["leftShoulderSeam", "rightShoulderSeam"] as const).flatMap(
         (seam): IArchetypePromise[] => [
           apart(null, seam, "y", {
             equals: { read: { type: "dimension", id: "sleeveLength" }, times: -1 },

@@ -14,12 +14,18 @@ import { readFlyingRoot } from "./readFlyingRoot";
 import { writeRoot } from "./writeRoot";
 
 /**
- * Greatest number of times that the flight is made twice as long. What falls slowly through air needs
- * more time than its weight alone would give it, and 256 times that is a leaf from a high tower.
+ * Dimensionless upper doubling count (`8`, spanning `2^8 = 256×` the vacuum
+ * ballistic flight time to bracket heavily damped trajectories). When exhausted
+ * without passing within `near`, returns the nearest approach and reports the
+ * unmet wish via `report.tell`. Invariant under length and time unit rescaling.
  */
 const DOUBLINGS: number = 8;
 
-/** Seconds of a flight that nothing moves. A guess, after which it is nowhere else. */
+/**
+ * Fixed film-second fallback (`1 s`) used only when both gravity and initial
+ * speed are zero so no physical time scale exists. Always reported via a
+ * finding or nearest-pass fallback.
+ */
 const ASSUMED: number = 1;
 
 /**

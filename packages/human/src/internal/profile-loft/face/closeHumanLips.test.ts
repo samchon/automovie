@@ -32,7 +32,7 @@ describe("closeHumanLips", () => {
   test("drops the corners by the way the person states, whatever the tubercle", () => {
     for (const commissureDrop of [-4, 0, 6]) for (const tubercleHeight of [0, 0.6, 3])
       assert.ok(Math.abs(below(close({ commissureDrop, tubercleHeight }), 1) - commissureDrop) < 1e-6, `${commissureDrop}`);
-    assert.ok(Math.abs(below(close(), 1) - 0.065 * WIDTH) < 1e-6);
+    assert.ok(Math.abs(below(close(), 1) - 0.018 * WIDTH) < 1e-6);
   });
 
   test("hangs the middle of the upper lip by the way the person states", () => {

@@ -20,12 +20,8 @@ import { measureClipRate } from "./measureClipRate";
  * Spans that are parted by no more than the stated gap are one, and shorter ones than the
  * stated least do not count.
  *
- * @reference orangeduck/Motion-Matching@57b7250e0d34 resources/generate_database.py
- *   lines 160 to 176, MIT. The rule of the speed below a stated threshold. The majority
- *   over a window is replaced by the two stated durations. No code is taken.
- * @reference facebookresearch/momentum@fbe46119a015
- *   momentum/character_solver/support_contacts.cpp lines 148 to 178, MIT. The rule of the
- *   distance to a stated plane. No code is taken.
+ * @reference [Motion-Matching](https://github.com/orangeduck/Motion-Matching): contact detection by speed below a threshold.
+ * @reference [Momentum](https://github.com/facebookresearch/momentum): support contact detection by distance to a plane.
  * @param seen The point seen from its support at each sample, `+Y` along the normal.
  * @param read The same at any second, for a recording whose keys state their rates. Its
  *   speed is then read beside each second. Else it is `null`, and the speed comes from

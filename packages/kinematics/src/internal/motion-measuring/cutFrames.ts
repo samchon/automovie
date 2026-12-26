@@ -31,6 +31,7 @@ export function cutFrames(
 ): readonly number[] {
   const cuts: number[] = [];
   const read: Set<number> = new Set();
+  const visited: Set<string> = new Set();
   const knots = (
     body: IAutoMovieStagedBody,
     links: readonly number[],
@@ -46,6 +47,9 @@ export function cutFrames(
     );
   };
   const follow = (number: number, link: number): void => {
+    const key: string = `${number}:${link}`;
+    if (visited.has(key)) return;
+    visited.add(key);
     const body: IAutoMovieStagedBody = motion.bodies[number]!;
     read.add(number);
     knots(body, linkChain(body.rig, link));

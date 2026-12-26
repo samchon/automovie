@@ -5,10 +5,7 @@ import type { IScoreTempoMap } from "./IScoreTempoMap";
 /**
  * Lay a score's tempo changes out as a map from tick to score seconds.
  *
- * Seconds follow `MetronomeMark.durationToSeconds` of `music21/tempo.py`
- * (BSD-3-Clause; github.com/cuthbertLab/music21, commit
- * 40e95ae567fe8b8e35317447dc74d5cdbb2fb83d): seconds per quarter times quarter
- * notes, the quarters being `tick / division`, accumulated tempo by tempo.
+ * Accumulates seconds per quarter note times `tick / division`, tempo by tempo.
  *
  * @reference [music21](https://github.com/cuthbertLab/music21): the seconds of a
  * duration

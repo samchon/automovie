@@ -214,7 +214,17 @@ export function runViewerMount(
         }
         if (running) scheduled = frames.request(loop);
       } catch (error) {
-        AutoMovieRenderSceneRenderMode.restoreState([stop], { error });
+        if (options?.onError === undefined) {
+          AutoMovieRenderSceneRenderMode.restoreState([stop], { error });
+        } else {
+          let reported: unknown = error;
+          try {
+            AutoMovieRenderSceneRenderMode.restoreState([stop], { error });
+          } catch (restored) {
+            reported = restored;
+          }
+          options.onError(reported);
+        }
       }
     }
     scheduled = frames.request(loop);

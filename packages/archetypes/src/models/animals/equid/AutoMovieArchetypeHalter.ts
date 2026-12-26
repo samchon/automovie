@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
 import { HALTER_BUILD } from "../../../internal/tack/HALTER_BUILD";
@@ -27,14 +28,35 @@ export namespace AutoMovieArchetypeHalter {
    * @param params Source location and optional model id.
    * @returns The head-sized halter declaration.
    */
+  /** Fit a halter from a single combined head-and-options record. */
+  export function create(
+    fit: AutoMovieArchetypeHalter.IHead & AutoMovieArchetypeHalter.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeHalter.Affordance,
+    AutoMovieArchetypeHalter.Dimension
+  >;
+
+  /** Fit a halter from a separately supplied head record and options. */
   export function create(
     head: AutoMovieArchetypeHalter.IHead,
     params: AutoMovieArchetypeHalter.IParams,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeHalter.Affordance,
     AutoMovieArchetypeHalter.Dimension
+  >;
+
+  export function create(
+    head: AutoMovieArchetypeHalter.IHead & AutoMovieArchetypeHalter.IParams,
+    params?: AutoMovieArchetypeHalter.IParams | number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeHalter.Affordance,
+    AutoMovieArchetypeHalter.Dimension
   > {
-    return declareHalter(head, params);
+    return declareHalter(
+      head,
+      typeof params === "object" && params !== null ? params : head,
+    );
   }
 
   /**
@@ -89,7 +111,13 @@ export namespace AutoMovieArchetypeHalter {
     /** Sizes in place of those of `BUILD`. */
     build?: Partial<IBuild>;
 
+    /** Measured leather or webbing of the straps; rigid when absent. */
+    sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** Reference horse head measurements in metres. */
+  export const REFERENCE = { length: 0.55, radius: 0.11 } as const;
 }

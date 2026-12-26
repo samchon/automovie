@@ -104,7 +104,8 @@ function snap(lift: number): number {
   const encoded: number = linear <= 0.0031308
     ? 12.92 * linear
     : 1.055 * AutoMovieGeometryMath.pow(linear, 1 / 2.4) - 0.055;
-  // The rounding error of the transfer must not cost a whole byte at one.
-  const byte: number = Math.floor(255 * encoded + 1e-6) / 255;
+  // The rounding error of the transfer must not cost a whole byte at one, and a
+  // stacked lift cannot drop below the smallest non-zero sRGB byte.
+  const byte: number = Math.max(1, Math.floor(255 * encoded + 1e-6)) / 255;
   return 1 / decodeHumanSrgb(byte);
 }

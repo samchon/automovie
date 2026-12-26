@@ -38,7 +38,7 @@ import { prepareHumanOcclusalHeight } from "./prepareHumanOcclusalHeight";
  * molar; the teeth's own placements give its depths.
  *
  * Reference: H. Gray, Anatomy of the Human Body, 20th ed., Lea & Febiger, 1918,
- * section XI.2a "The Mouth" (public domain).
+ * section XI.2a "The Mouth".
  *
  * @param mouth The mouth, millimetres.
  * @returns For a point in millimetres, the jaw's share of the mucosa on its

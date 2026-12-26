@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovieKinematicsMotionAddition";
+import { rigidFrame } from "../frame-moving/rigidFrame";
 import { movesLink } from "../frame-owners/movesLink";
 import { tiedLinks } from "../frame-owners/tiedLinks";
 import { freeCoordinates } from "../joint-keeping/freeCoordinates";
@@ -70,7 +71,32 @@ export function openForRaise(
       }
     }
   };
-  for (const addition of additions) visit(addition);
+  const targeted: Set<string> = new Set();
+  for (const addition of additions) {
+    visit(addition);
+    const { statement, frames } = staging.statements[addition]!;
+    if (statement.type !== "addition") continue;
+    let frameIndex: number = 0;
+    for (const on of statement.on) {
+      if (on.type !== "frame") continue;
+      const rigid = rigidFrame(frames[2 * frameIndex]!);
+      ++frameIndex;
+      if (rigid !== null && rigid.body >= 0)
+        targeted.add(`${rigid.body}/${rigid.link}`);
+    }
+  }
+
+  const isTargetedRelation = (
+    statement: number,
+    body: number,
+    link: number,
+    time: IAutoMovieMotionInterval,
+  ): boolean => {
+    const { statement: decl } = staging.statements[statement]!;
+    if (decl.type !== "relation") return false;
+    if (interval.start < time.start || time.end < interval.end) return false;
+    return targeted.has(`${body}/${link}`);
+  };
 
   const held: AutoMovieKinematicsMotionAddition.IHeldLink[] = [];
   const unknowns: IAutoMovieResolvedPart.IUnknown[] = [];
@@ -80,6 +106,12 @@ export function openForRaise(
     const { rig } = staging.bodies[body]!;
     for (const { statement, link, interval: time } of tiedLinks(timed, pieces, body, interval)) {
       if (holds.has(statement)) continue;
+      // Enforce full-interval relations on directly targeted links via `holds` instead of a 6-DOF
+      // `held` pin so open directions (e.g. surface slides) and co-targeted clasps move legally.
+      if (isTargetedRelation(statement, body, link, time)) {
+        holds.add(statement);
+        continue;
+      }
       held.push({ body, link, interval: time });
       if (root || [...moves].some((one) => movesLink(rig, one, link)))
         for (const one of free) if (movesLink(rig, one, link)) moves.add(one);

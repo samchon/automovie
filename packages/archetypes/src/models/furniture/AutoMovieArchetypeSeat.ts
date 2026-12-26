@@ -357,8 +357,17 @@ export namespace AutoMovieArchetypeSeat {
 
   /** The sizes each kind has until its author states others. */
   export const REFERENCE: Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  > = SEAT_REFERENCE;
+    Record<Kind, Readonly<Partial<Record<Dimension | "places", number>>>>
+  > = {
+    dining: { ...SEAT_REFERENCE.dining, mass: 5 },
+    office: { ...SEAT_REFERENCE.office, mass: 15 },
+    armchair: { ...SEAT_REFERENCE.armchair, mass: 20 },
+    stool: { ...SEAT_REFERENCE.stool, mass: 3 },
+    barStool: { ...SEAT_REFERENCE.barStool, mass: 6, footrestDrop: 0.45 },
+    bench: { ...SEAT_REFERENCE.bench, places: 2, mass: 9 },
+    backlessBench: { ...SEAT_REFERENCE.backlessBench, places: 2, mass: 9 },
+    sofa: { ...SEAT_REFERENCE.sofa, places: 2, mass: 20 },
+  };
 
   /**
    * The parameters every seat shares: its id, and an override for any of its

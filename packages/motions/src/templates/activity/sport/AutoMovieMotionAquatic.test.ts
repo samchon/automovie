@@ -5,11 +5,15 @@ import { describe, test } from "vitest";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
+import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { AutoMovieMotionAquatic } from "./AutoMovieMotionAquatic";
+import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+
+useStageCompiler();
 
 const { KICK, SCULL } = AutoMovieMotionAquatic;
 const LIMBS = [["left", KICK], ["right", KICK], ["leftArm", SCULL], ["rightArm", SCULL]] as const;
@@ -65,7 +69,7 @@ describe("A body that swims", (): void => {
         id: "swims", from: STAGE_START,
         strokes: { period: { least: 1, most: 1 }, count: 2, parts: [{ id: "arm", phase: 0, positions: [], contacts: [], joints: [{ body: "arm", pace: { type: "keyed" }, keys: [turn(0, 0), turn(0.5, 40), turn(1, 0)] }] }] },
         carrier: {
-          pace: { type: "even", ramp: 0 },
+          pace: { type: "even", ramp: 0.2 },
           course: { type: "points", frame: onPart("trunk"), in: { type: "world" }, points: [{ place: { x: 0, y: 1, z: 2 } }], attitude: { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } } },
         },
       })],
@@ -73,6 +77,50 @@ describe("A body that swims", (): void => {
     assertNear(played.second("swims/end"), 2, "end");
     for (const pass of [0, 1]) assertNear(played.value("arm", "turn", pass + 0.5), 40, `stroke of pass ${pass}`, 0.1);
     assertNear(played.frame("trunk", null, 2).position.z, 2, "way");
+  });
+
+  test("swim plays parts with positions and contacts and observes their moments", (): void => {
+    const place = { x: 0, y: 0.6, z: 0.65 };
+    const table = placeBox({ id: "table", half: { x: 0.4, y: 0.3, z: 0.2 }, mass: null, at: { ...place, y: 0.3 } });
+    const played = playActs({
+      seconds: 2.5,
+      bodies: [
+        table,
+        placeReacher({ id: "arm", length: 0.5, at: ORIGIN }),
+        placeReacher({ id: "other", length: 0.3, at: { x: 3, y: 0, z: 0 } }),
+        placeBox({ id: "trunk", half: { x: 0.2, y: 0.1, z: 0.5 }, mass: 30, at: { x: -2, y: 1, z: 0 } }),
+      ],
+      statements: [AutoMovieMotionAquatic.swim({
+        id: "swims", from: STAGE_START,
+        strokes: {
+          period: { least: 1, most: 1 }, count: 2,
+          parts: [
+            {
+              id: "catch", phase: 0, positions: [], joints: [],
+              contacts: [{
+                a: onPart("table", "top"), b: onPart("arm", "tip"), from: 0.4, to: 0.6, sets: 1,
+                begin: { over: 0, clear: 0.03 }, end: { over: 0, clear: 0.03 },
+                hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+              }],
+            },
+            {
+              id: "reach", phase: 0, contacts: [], joints: [],
+              positions: [{ name: "pull", share: 0.5, root: null, named: [], bends: [{ coordinate: { body: "other", of: "bend" }, value: -35 }] }],
+            },
+          ],
+        },
+        carrier: {
+          pace: { type: "even", ramp: 0.2 },
+          course: { type: "points", frame: onPart("trunk"), in: { type: "world" }, points: [{ place: { x: -2, y: 1, z: 1.5 } }], attitude: { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } } },
+        },
+      })],
+    });
+    assertNear(played.second("swims/way/strokes/way/pull0"), 0.5, "pull0 moment");
+    assertNear(played.second("swims/way/strokes/way/pull1"), 1.5, "pull1 moment");
+    for (const pass of [0, 1]) {
+      assertNear(distanceOf(played.frame("arm", "tip", pass + 0.5).position, place), 0, `contact in pass ${pass}`);
+      assertNear(played.value("other", "bend", pass + 0.5), -35, `position bend in pass ${pass}`, 0.6);
+    }
   });
 });
 
@@ -100,5 +148,19 @@ describe("A body that treads water", (): void => {
     const [plain, turned] = [tread(1.52), tread(1.52, -1)];
     for (const joint of ["left-kneeFlexion", "right-hipTwist", "leftArm-shoulderAbduction"])
       assertNear(turned.value("swimmer", joint, 1.17), -plain.value("swimmer", joint, 1.17), joint, 0.5);
+  });
+
+  test("treadWater keeps the stays frame in place and grows smoothly over ramp", (): void => {
+    const played = tread(1.52);
+    for (const second of [0, 0.5, 1.3, 2.2]) {
+      assertNear(distanceOf(played.frame("swimmer", "crown", second).position, { x: 0, y: 1.52, z: 0 }), 0, `crown stays at ${second}`, 0.015);
+    }
+    // Over ramp (0..0.3 s), shoulderAbduction ramps smoothly from rest 0 toward its steady mean 25 deg.
+    const start = played.value("swimmer", "leftArm-shoulderAbduction", 0);
+    const mid = played.value("swimmer", "leftArm-shoulderAbduction", 0.15);
+    const steady = played.value("swimmer", "leftArm-shoulderAbduction", 0.5);
+    assertNear(start, 0, "starts at rest", 0.5);
+    assert.ok(mid > start + 2 && mid < steady - 2, `ramp grows between start (${start}), mid (${mid}), steady (${steady})`);
+    assertNear(steady, 25, "reaches steady mean after ramp", 1);
   });
 });

@@ -1,6 +1,7 @@
 import { type AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 import { add } from "../engineCurveMath64/add";
 import { scale } from "../engineCurveMath64/scale";
 import { sub } from "../engineCurveMath64/sub";
@@ -26,7 +27,7 @@ export function computeContourNormals64(
   }
   return geometricNormals.flatMap(
     (normal: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
-      const length: number = Math.hypot(...normal);
+      const length: number = hypotBinary64(normal[0], normal[1], normal[2]);
       return length > 0 ? scale(normal, 1 / length) : [0, 0, 0];
     },
   );

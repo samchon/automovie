@@ -14,6 +14,10 @@ import { applySceneFog } from "../environment-lighting/applySceneFog";
 import { applyShadowParticipation } from "../environment-lighting/applyShadowParticipation";
 import { buildLight } from "../environment-lighting/buildLight";
 import { nameUndrawnShadows } from "../environment-lighting/nameUndrawnShadows";
+import type { ILightPatternStore } from "../light-kinds/ILightPatternStore";
+import { attachSceneLightPatterns } from "../light-kinds/attachSceneLightPatterns";
+import { createLightPatternStore } from "../light-kinds/createLightPatternStore";
+import { syncSceneLightPatterns } from "../light-kinds/syncSceneLightPatterns";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { SCENE_NODE_IDS } from "../semantic-mask/SCENE_NODE_IDS";
 import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
@@ -81,13 +85,24 @@ export function buildScene(
     root.add(nodeGroup);
   }
 
-  // A shot's `lightMotions` finds a light by its id.
+  // One owned light-pattern store serves both scene lights and model-mounted lights.
+  const lightPatternStore: ILightPatternStore = createLightPatternStore();
+  attachSceneLightPatterns(root, lightPatternStore);
+  const lightPatterns: { readonly dispose: () => void } = {
+    dispose: (): void => {
+      attachSceneLightPatterns(root, undefined);
+      lightPatternStore.dispose();
+    },
+  };
   const lights: Map<string, THREE.Light> = new Map<string, THREE.Light>();
   for (const light of scene.lights) {
     const object: THREE.Light = buildLight(light);
     root.add(object);
     lights.set(light.id, object);
   }
+  // Bind all patterned lights (model-mounted and scene) in one deterministic
+  // traversal order so original and cloned scenes admit the exact same slots.
+  syncSceneLightPatterns(root, lightPatternStore);
   nameUndrawnShadows(root, scene.environment?.shadows ?? null);
 
   const space: IAutoMovieSpace | null = scene.space ?? null;
@@ -105,12 +120,13 @@ export function buildScene(
   applyShadowParticipation(root);
 
   const cameras: THREE.Camera[] = scene.cameras.map(buildCamera);
-  if (softFrame === undefined) return { scene: root, cameras, lights };
+  if (softFrame === undefined)
+    return { scene: root, cameras, lights, lightPatterns };
   const softProps: IAutoMovieRenderSceneSoftProps = buildSceneSoftProps(root);
   try {
     softProps.update(softFrame);
   } catch (error) {
-    restoreRenderModeState([softProps.dispose], { error });
+    restoreRenderModeState([softProps.dispose, lightPatterns.dispose], { error });
   }
-  return { scene: root, cameras, lights, softProps };
+  return { scene: root, cameras, lights, softProps, lightPatterns };
 }

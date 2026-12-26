@@ -32,8 +32,8 @@ describe("AutoMovieArchetypeSeesaw", (): void => {
 
     test(`seats a rider at each end, facing the pivot behind a handle (length ${length})`, (): void => {
       for (const [seat, handles, end] of [
-        ["frontSeat", ["frontLeftHandle", "frontRightHandle"], 1],
-        ["rearSeat", ["rearLeftHandle", "rearRightHandle"], -1],
+        ["frontSeat", ["frontLeftGrip", "frontRightGrip"], 1],
+        ["rearSeat", ["rearLeftGrip", "rearRightGrip"], -1],
       ] as const) {
         const at = seesaw.model.affordances.find(({ id }) => id === seat)!.frame.translation;
         assert.ok(end * at.z > 0, `${seat} on its end`);

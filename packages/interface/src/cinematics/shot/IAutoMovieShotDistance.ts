@@ -1,6 +1,6 @@
 import type { IAutoMovieCompilerLocation } from "../../compiler";
 
-/** Constant axial focus. Blender DNA_camera_types.h:177–189. */
+/** Constant axial focus. */
 export interface IAutoMovieShotDistance {
   readonly type: "distance";
   readonly location?: IAutoMovieCompilerLocation;

@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanJointRange,
 } from "@automovie/interface";
 
-import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
+import { HUMAN_JOINT_LIMITS } from "../humanoid-rom/HUMAN_JOINT_LIMITS";
 import type { IHumanJointLimits } from "../humanoid-rom/IHumanJointLimits";
 import type { HumanParameterForm } from "./HumanParameterForm";
 import { copyHumanParameterForm } from "./copyHumanParameterForm";
@@ -28,7 +28,7 @@ export function readHumanJointRanges(
   (rows as readonly IAutoMovieHumanJointRange[]).forEach((row, index): void => {
     const { joint } = row;
     const place: string = `${path}[${index}]`;
-    const usual: IHumanJointLimits | undefined = JOINTS.has(joint) ? DEFAULT_HUMANOID_ROM[joint] : undefined;
+    const usual: IHumanJointLimits | undefined = JOINTS.has(joint) ? HUMAN_JOINT_LIMITS[joint] : undefined;
     if (usual === undefined) {
       tell(`${place}.joint`, "a joint that moves, other than the eyes and the jaw",
         `No range can be stated for ${joint}.`);
@@ -65,6 +65,6 @@ const FORM: HumanParameterForm = {
 
 /** Joints of the table that a person of this program has, without those that have measures of their own. */
 const JOINTS: ReadonlySet<string> = new Set(
-  Object.keys(DEFAULT_HUMANOID_ROM).filter((joint) =>
+  Object.keys(HUMAN_JOINT_LIMITS).filter((joint) =>
     !["upperChest", "jaw", "leftEye", "rightEye"].includes(joint)),
 );

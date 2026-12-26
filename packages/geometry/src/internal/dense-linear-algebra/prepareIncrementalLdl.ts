@@ -10,9 +10,7 @@ import type { IIncrementalLdlOptions } from "./IIncrementalLdlOptions";
  * and `daqp_refine_pivot` when `sum * minD < GAIN * Number.EPSILON`) and
  * `daqp_update_LDL_remove` (Gill 1974 Algorithm C1 rank-1 downdate).
  *
- * @reference [DAQP](https://github.com/darnstrom/daqp): the incremental factorization,
- * `src/factorization.c:19-159`, `src/auxiliary.c:477-490,810-852`,
- * `include/constants.h:34,63-66` at 23adf78c95 (MIT)
+ * @reference [DAQP](https://github.com/darnstrom/daqp): the incremental factorization
  */
 export function prepareIncrementalLdl(
   options: IIncrementalLdlOptions,
@@ -31,13 +29,27 @@ export function prepareIncrementalLdl(
   if (singTol < 0 || pivotRefineGain < 0 || pivotRefineDecrease < 0)
     throw new RangeError("Incremental LDL tolerances must be nonnegative.");
 
-  const L: Float64Array = new Float64Array(arsum(maxActive));
-  const D: Float64Array = new Float64Array(maxActive);
-  const rows: Float64Array = new Float64Array(maxActive * n);
-  const rhos: Float64Array = new Float64Array(maxActive);
-  const xldl: Float64Array = new Float64Array(maxActive);
-  const zldl: Float64Array = new Float64Array(Math.max(maxActive, n));
-  const savedL: Float64Array = new Float64Array(maxActive);
+  const lLen: number = (maxActive * (maxActive + 1)) / 2;
+  const rowsLen: number = maxActive * n;
+  const zLen: number = Math.max(maxActive, n);
+  const totalLen: number = lLen + rowsLen + 4 * maxActive + zLen;
+  if (
+    !Number.isSafeInteger(lLen) ||
+    !Number.isSafeInteger(rowsLen) ||
+    !Number.isSafeInteger(totalLen)
+  )
+    throw new RangeError("Incremental LDL workspace size overflows safe integer bounds.");
+
+  // One contiguous typed backing store partitioned into seven nonoverlapping views.
+  const slab: Float64Array = new Float64Array(totalLen);
+  let offset: number = 0;
+  const L: Float64Array = slab.subarray(offset, (offset += lLen));
+  const D: Float64Array = slab.subarray(offset, (offset += maxActive));
+  const rows: Float64Array = slab.subarray(offset, (offset += rowsLen));
+  const rhos: Float64Array = slab.subarray(offset, (offset += maxActive));
+  const xldl: Float64Array = slab.subarray(offset, (offset += maxActive));
+  const zldl: Float64Array = slab.subarray(offset, (offset += zLen));
+  const savedL: Float64Array = slab.subarray(offset, (offset += maxActive));
 
   let activeCount: number = 0;
   let singularIndex: number = -1;
@@ -290,9 +302,25 @@ export function prepareIncrementalLdl(
     singularDirection,
   };
 }
+/**
+ * Default pivot singularity threshold (dimensionless, binary64) from DAQP
+ * (`sing_tol = 3.7e-11`, Arnström, Bemporad & Axehill 2022) below which a new
+ * `LDL^T` diagonal entry is treated as linearly dependent.
+ *
+ * @reference Arnström, Bemporad & Axehill (2022), "A Dual Active-Set Solver
+ *   for Embedded Quadratic Programming Using Recursive LDL^T Updates", IEEE TAC.
+ */
 const DAQP_DEFAULT_SING_TOL: number = 3.7e-11;
+/**
+ * Dimensionless pivot-refinement trigger multiplier (`1e2 * singTol`, DAQP):
+ * re-evaluates the Schur complement whenever the raw pivot falls within two
+ * orders of magnitude of `singTol`.
+ */
 const DAQP_PIVOT_REFINE_GAIN: number = 1e2;
-
+/**
+ * Dimensionless pivot-decrease ratio (`0.1`, DAQP): accepts iterative pivot
+ * refinement when the recomputed diagonal shrinks by at least 10×.
+ */
 const DAQP_PIVOT_REFINE_DECREASE: number = 0.1;
 
 function arsum(x: number): number {

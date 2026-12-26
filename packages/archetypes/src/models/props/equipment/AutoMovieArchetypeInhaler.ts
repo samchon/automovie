@@ -16,7 +16,7 @@ export namespace AutoMovieArchetypeInhaler {
    * A pressurized inhaler with its cap off.
    *
    * It stands on its foot at the origin, its mouthpiece toward `+Z`. A finger
-   * presses the `canister` down while the thumb holds against the `foot` and the
+   * presses the `canister` down while the thumb holds against the `rest` and the
    * lips close on the `mouthpiece`.
    *
    * @param params The mass, and any size, build or color the author states.
@@ -38,10 +38,10 @@ export namespace AutoMovieArchetypeInhaler {
    *
    * - `canister`: the button on top, which goes down by `travel`.
    * - `mouthpiece`: its open end, `+Y` out of it.
-   * - `foot`: the underside, `+Y` down, where the thumb holds against the press.
+   * - `rest`: the underside, `+Y` down, where the thumb holds against the press.
    * - `grip`: the sleeve, held round.
    */
-  export type Affordance = "canister" | "mouthpiece" | "foot" | "grip";
+  export type Affordance = "canister" | "mouthpiece" | "rest" | "grip";
 
   /**
    * The free dimensions, metres unless stated:
@@ -58,9 +58,14 @@ export namespace AutoMovieArchetypeInhaler {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     INHALER_UNITS;
 
-  /** What a dimension is where the author states none. */
-  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
-    INHALER_REFERENCE;
+  /**
+   * One complete layout for display and for callers without a measured
+   * inhaler. Its sizes are estimates that an author can state over.
+   */
+  export const REFERENCE: Readonly<Record<Dimension, number>> = {
+    ...INHALER_REFERENCE,
+    mass: 0.03,
+  };
 
   /** How an inhaler is made, beside its sizes. */
   export interface IBuild {

@@ -78,6 +78,7 @@ export function declareFlintlock<Dimension extends string = string>(
         },
       },
     ],
+    fits: [{ parts: ["cock", "spur", "frizzen", "lock-plate"], depth: jaw }],
     connections: [
       {
         parent: {

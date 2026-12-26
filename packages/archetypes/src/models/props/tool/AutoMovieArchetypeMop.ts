@@ -1,6 +1,10 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
+import { LONG_IMPLEMENT_DRAW_UNITS } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_UNITS";
 import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
 import { MOP_COLORS } from "../../../internal/hand-tool-geometry/MOP_COLORS";
 import { createMopArchetype } from "../../../internal/hand-tool-geometry/createMopArchetype";
@@ -71,6 +75,10 @@ export namespace AutoMovieArchetypeMop {
     | "footWidth"
     | "footHeight";
 
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    LONG_IMPLEMENT_DRAW_UNITS;
+
   /**
    * The parts that have a color of their own:
    *
@@ -87,5 +95,23 @@ export namespace AutoMovieArchetypeMop {
   export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "mop" }>, "kind"> & {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  };
+
+  /**
+   * Reference specimen measurements in metres and kilograms, for display and
+   * for callers without a measured mop.
+   */
+  export const REFERENCE: Readonly<
+    Record<
+      "width" | "length" | "shaftDiameter" | "upperGripHeight" | "lowerGripHeight" | "mass",
+      number
+    >
+  > = {
+    width: 0.3,
+    length: 1.39,
+    shaftDiameter: 0.025,
+    upperGripHeight: 1.02,
+    lowerGripHeight: 0.75,
+    mass: 0.7,
   };
 }

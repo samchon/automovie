@@ -1,4 +1,7 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryUnitStepOperations as U,
+} from "@automovie/geometry";
 
 import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
 import { HUMAN_HAIR_SOURCE_HEIGHT } from "./HUMAN_HAIR_SOURCE_HEIGHT";
@@ -44,9 +47,14 @@ export function prepareHumanHairShell(
       for (let ray: number = 0; ray < rays * rays; ++ray) {
         const elevation: number = Math.PI * ((tier + (Math.floor(ray / rays) + 0.5) / rays) / TIERS - 0.5);
         const azimuth: number = 2 * Math.PI * (turn + (ray % rays + 0.5) / rays) / TURNS;
-        const level: number = Math.cos(elevation);
+        const level: number = AutoMovieGeometryMath.cos(elevation);
         reach = Math.max(
-          reach, cranium.radius([level * Math.cos(azimuth), Math.sin(elevation), level * Math.sin(azimuth)]) ?? -Infinity,
+          reach,
+          cranium.radius([
+            level * AutoMovieGeometryMath.cos(azimuth),
+            AutoMovieGeometryMath.sin(elevation),
+            level * AutoMovieGeometryMath.sin(azimuth),
+          ]) ?? -Infinity,
         );
       }
       cells[TURNS * tier + turn] = reach === -Infinity ? cells[TURNS * Math.min(TIERS - 1, tier + 1) + turn]! : reach;
@@ -63,7 +71,8 @@ export function prepareHumanHairShell(
           const near: number = cells[TURNS * row + (turn + across + TURNS) % TURNS]!;
           table[at] = Math.max(table[at]!, near - UNIT * Math.max(Math.abs(down), Math.abs(across)));
         }
-      table[at]! += 5 * UNIT * Math.max(0, 1 - rim * rim) ** 2;
+      const rimLift: number = Math.max(0, 1 - rim * rim);
+      table[at]! += 5 * UNIT * rimLift * rimLift + 0.00025 * scale;
     }
 
   function read(latitude: number, azimuth: number): number {
@@ -96,26 +105,36 @@ export function prepareHumanHairShell(
   return {
     base,
     radius: (x: number, y: number, z: number): number =>
-      read(Math.atan2(y, Math.hypot(x, z)), Math.atan2(z, x)),
+      read(
+        AutoMovieGeometryMath.atan2(y, AutoMovieGeometryMath.hypot(x, z)),
+        AutoMovieGeometryMath.atan2(z, x),
+      ),
     clear(points: Float64Array, at: number, margin: number): void {
       const x: number = points[at]!;
       const y: number = points[at + 1]!;
       const z: number = points[at + 2]!;
-      const length: number = Math.hypot(x, y, z);
+      const length: number = AutoMovieGeometryMath.hypot(x, y, z);
       if (y < base || length > 0.2 * scale || length < 1e-6) return;
-      const horizontal: number = Math.hypot(x, z);
+      const horizontal: number = AutoMovieGeometryMath.hypot(x, z);
       const neck: number = y < throat && horizontal > 1e-4
         ? U.smoothstepBetween(0.041, 0.067, -y / scale) * (1 - U.smoothstepBetween(0.3, 0.7, x / horizontal) * U.smoothstepBetween(-0.114, -0.084, y / scale))
         : 0;
-      const latitude: number = Math.atan2(y, horizontal);
-      const skin: number = read(latitude + neck * Math.max(0, NECK - latitude), Math.atan2(z, x));
+      const azimuth: number = AutoMovieGeometryMath.atan2(z, x);
+      const latitude: number = AutoMovieGeometryMath.atan2(y, horizontal);
+      const skin: number = read(latitude + neck * Math.max(0, NECK - latitude), azimuth);
       const radial: number = (1 - neck) * Math.max(0, (skin + margin) / length - 1);
+      // Clear horizontally to the shell's exact chord radius at the post-radial height yNew
+      // so a single clear() across the lower-ear/jaw transition never leaves a point inside.
+      const reach: number = skin + margin;
+      const yNew: number = y * (1 + radial);
+      const chord: number = Math.sqrt(Math.max(0, reach * reach - yNew * yNew));
+      const neckReach: number = Math.max(skin * COS_NECK, wrap(y, azimuth)) + margin;
       const side: number = neck === 0
         ? 0
-        : neck * U.smoothstepBetween(base, base + 0.014, y) *
-          Math.max(0, (Math.max(
-            skin * Math.max(Math.cos(NECK), horizontal / length), wrap(y, Math.atan2(z, x)),
-          ) + margin) / horizontal - 1);
+        : U.smoothstepBetween(base, base + 0.014 * scale, y) * Math.max(
+            Math.max(0, chord / horizontal - (1 + radial)),
+            neck * Math.max(0, neckReach / horizontal - 1),
+          );
       points[at] = x * (1 + radial + side);
       points[at + 1] = y * (1 + radial);
       points[at + 2] = z * (1 + radial + side);
@@ -126,7 +145,7 @@ export function prepareHumanHairShell(
 /** Distance of a cell from the middle of the nearer ear, one at the end of the zone it takes. */
 function measureRim(tier: number, turn: number): number {
   const half: number = Math.PI * (1 - Math.abs(2 * (turn + 0.5) / TURNS - 1));
-  return Math.hypot((half - Math.PI / 2) / 0.43, ((tier + 0.5) / TIERS - 0.47) * 5.5);
+  return AutoMovieGeometryMath.hypot((half - Math.PI / 2) / 0.43, ((tier + 0.5) / TIERS - 0.47) * 5.5);
 }
 
 const TURNS: number = 160;
@@ -144,3 +163,6 @@ const UNIT: number = 0.2 / 255;
 
 /** Elevation of the skull's lowest whole ring, radians. */
 const NECK: number = -0.91;
+
+/** Cosine of the lowest whole cranial ring elevation. */
+const COS_NECK: number = AutoMovieGeometryMath.cos(NECK);

@@ -1,9 +1,9 @@
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeClub";
+import type { ClubDimension } from "./ClubDimension";
 
 /**
  * The length and weight of the four measured bats and the lengths of the two
- * batons, by the sources that `AutoMovieArchetypeClub.MODELS` names.
+ * batons.
  */
 export const CLUB_BUILD_MODELS = {
   bat: {
@@ -30,11 +30,11 @@ export const CLUB_BUILD_MODELS = {
   },
 } satisfies Readonly<
   Record<
-    AutoMovieArchetypeClub.Kind,
+    "bat" | "baton",
     Readonly<
       Record<
         string,
-        Readonly<Partial<Record<AutoMovieArchetypeClub.Dimension, number>>>
+        Readonly<Partial<Record<ClubDimension, number>>>
       >
     >
   >

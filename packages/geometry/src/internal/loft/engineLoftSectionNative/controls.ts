@@ -8,6 +8,7 @@ import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovie
 import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
 import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
 import * as AutoMovieGeometryResultOperations from "../../../operations/AutoMovieGeometryResultOperations";
+import { cosBinary64, sinBinary64 } from "../../binary64/binary64Operations";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
@@ -81,8 +82,8 @@ export function controls(
 
       // cos and sin of the angle's station jet, by the chain rule.
       const [a, a1, a2] = angle;
-      const c: number = Math.cos(a);
-      const s: number = Math.sin(a);
+      const c: number = cosBinary64(a);
+      const s: number = sinBinary64(a);
       points.push([
         AutoMovieGeometryConicFieldJet.fromStation(u),
         AutoMovieGeometryConicFieldJet.fromStation(v),

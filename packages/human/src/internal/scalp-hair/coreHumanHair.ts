@@ -1,8 +1,9 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieMesh } from "@automovie/interface";
 
 import { HUMAN_HAIR_BRIGHTEST } from "../hair-material/HUMAN_HAIR_BRIGHTEST";
 import type { IHumanHairBlend } from "../hair-material/IHumanHairBlend";
+import { HUMAN_HAIR_SOURCE_HEIGHT as HEAD_RADIUS } from "./HUMAN_HAIR_SOURCE_HEIGHT";
 import type { IHumanHairCover } from "./IHumanHairCover";
 import type { IHumanHairMass } from "./IHumanHairMass";
 import type { IHumanHairShade } from "./IHumanHairShade";
@@ -48,6 +49,7 @@ export function coreHumanHair(
   open: IHumanHairShade["open"],
   centre: AutoMovieVector3Tuple,
   blend: IHumanHairBlend | null,
+  skullFloor?: (x: number, y: number, z: number) => number,
 ): (NonNullable<IHumanHairCover["core"]> & IHumanHairMass) | null {
   if (hairs.length === 0) return null;
   const { points, positions: way, keys, locks }: IHumanHairStrands = strands;
@@ -72,13 +74,13 @@ export function coreHumanHair(
   for (const hair of hairs) {
     for (let k: number = 1; k < points; ++k) {
       const at: number = 3 * (points * hair + k);
-      arc[k] = arc[k - 1]! + Math.hypot(way[at]! - way[at - 3]!, way[at + 1]! - way[at - 2]!, way[at + 2]! - way[at - 1]!);
+      arc[k] = arc[k - 1]! + AutoMovieGeometryMath.hypot(way[at]! - way[at - 3]!, way[at + 1]! - way[at - 2]!, way[at + 2]! - way[at - 1]!);
     }
     reach += arc[points - 1]! / hairs.length;
     for (let k: number = 1; k < points; ++k) {
       const at: number = 3 * (points * hair + k);
       const step: number[] = [0, 1, 2].map((axis: number): number => way[at + axis]! - way[at - 3 + axis]!);
-      const parts: number = Math.max(1, Math.ceil(2 * Math.hypot(...step) / cell));
+      const parts: number = Math.max(1, Math.ceil(2 * AutoMovieGeometryMath.hypot(step[0]!, step[1]!, step[2]!) / cell));
       const along: number = k / (points - 1);
       const weight: number = weigh(way[at]! - centre[0] + 0.01, way[at + 1]! - centre[1], along);
       const tone: number = toneHumanHair(along);
@@ -111,7 +113,11 @@ export function coreHumanHair(
     fields[i] = from;
   }
   const density: Float32Array = fields[0]!;
-  const threshold: number = Math.max(0.08, 0.88 * Math.min(
+  // Short cuts deposit thinner density shells across curved parietal/crown transitions,
+  // so ease the isosurface threshold proportionally to reach / headRadius for continuous crown coverage.
+  const reachRatio: number = reach / HEAD_RADIUS;
+  const shareThreshold: number = 0.88 - 0.2 * (1 - U.smoothstepBetween(0.42, 0.77, reachRatio));
+  const threshold: number = Math.max(0.08, shareThreshold * Math.min(
     ...(mixed ? [fields[6]!, density.map((value: number, at: number): number => value - fields[6]![at]!)] : [density]).map(usual),
   ));
   const mass: Float32Array = density.slice();
@@ -163,7 +169,8 @@ export function coreHumanHair(
     for (let axis: number = 0; axis < 3; ++axis) {
       positions[3 * i + axis]! -= shrink * face[axis]!;
       normals[3 * i + axis]! += 0.91 * (face[axis]! - normals[3 * i + axis]!);
-      norm += normals[3 * i + axis]! ** 2;
+      const component: number = normals[3 * i + axis]!;
+      norm += component * component;
     }
     for (let axis: number = 0; axis < 3; ++axis) normals[3 * i + axis]! /= Math.sqrt(norm) || 1;
     const [u, v]: readonly [number, number] = chartHumanHairCore(...place);
@@ -189,8 +196,9 @@ export function coreHumanHair(
       kept.push(twin);
     });
   }
-  const shown: number[] = places.map((_: unknown, i: number): number => 
-    hem(places, i, tips[i]!, reach) * U.smoothstepBetween(0, Math.min(ENTRY, reach / 4), reach * runs[i]!));
+  const grid: Map<string, number[]> = indexHem(places);
+  const shown: number[] = places.map((_: unknown, i: number): number =>
+    hem(places, grid, i, tips[i]!, reach) * U.smoothstepBetween(0, Math.min(ENTRY, reach / 4), reach * runs[i]!));
   const double = (values: readonly number[]): number[] => [...values, ...sources.map((i: number): number => values[i]!)];
   const charted: number[] = [...uvs, ...sources.flatMap((i: number): number[] => [uvs[2 * i]! + 1, uvs[2 * i + 1]!])];
   const join = (values: ArrayLike<number>): number[] => [
@@ -227,7 +235,8 @@ export function coreHumanHair(
       const own: number = U.smoothstepBetween(0, 0.5, away.reduce((sum: number, value: number, axis: number): number =>
         sum + value * normals[3 * i + axis]!, 0));
       const mean: number[] = away.map((value: number, axis: number): number => value + own * (normals[3 * i + axis]! - value));
-      const face: number[] = mean.map((value: number): number => value / Math.hypot(...mean));
+      const meanNorm: number = AutoMovieGeometryMath.hypot(mean[0]!, mean[1]!, mean[2]!);
+      const face: number[] = mean.map((value: number): number => value / meanNorm);
       const [cx, cy, cz]: number[] = origin.map((from: number, axis: number): number => Math.round((positions[3 * i + axis]! - from) / cell));
       let sum: number = 0;
       let norm: number = 0;
@@ -242,13 +251,33 @@ export function coreHumanHair(
             const out: number = ox * face[0]! + oy * face[1]! + oz * face[2]!;
             const aside: number = (ox * ox + oy * oy + oz * oz - out * out) / (wide * wide);
             if (Math.abs(out) > DEEP || aside >= 1) continue;
-            const weight: number = hair * Math.exp(out / OUTER) * (1 - aside) ** 2;
+            const rem: number = 1 - aside;
+            const weight: number = hair * AutoMovieGeometryMath.exp(out / OUTER) * rem * rem;
             sum += weight * out;
             norm += weight;
           }
-      if (norm === 0) continue;
-      const step: number = Math.min(0, Math.max(-2 * cell, sum / norm)) - GAP * U.smoothstepBetween(0, 0.12, runs[i]!);
-      for (let axis: number = 0; axis < 3; ++axis) positions[3 * i + axis]! += step * face[axis]!;
+      if (norm !== 0) {
+        const step: number = Math.min(0, Math.max(-2 * cell, sum / norm)) -
+          GAP * U.smoothstepBetween(0, 0.12, runs[i]!);
+        for (let axis: number = 0; axis < 3; ++axis) positions[3 * i + axis]! += step * face[axis]!;
+      }
+      // Keep the visible outer cranial core strictly above the skull shell so short hair
+      // never sinks inside the scalp and exposes bald skin windows.
+      if (skullFloor !== undefined && own > 0) {
+        const rx: number = positions[3 * i]! - centre[0];
+        const ry: number = positions[3 * i + 1]! - centre[1];
+        const rz: number = positions[3 * i + 2]! - centre[2];
+        if (ry / HEAD_RADIUS >= -0.35) {
+          const curR: number = AutoMovieGeometryMath.hypot(rx, ry, rz);
+          const minR: number = skullFloor(rx, ry, rz);
+          if (curR > 1e-6 && curR < minR) {
+            const lift: number = minR / curR;
+            positions[3 * i] = centre[0] + rx * lift;
+            positions[3 * i + 1] = centre[1] + ry * lift;
+            positions[3 * i + 2] = centre[2] + rz * lift;
+          }
+        }
+      }
     }
   }
 
@@ -289,7 +318,7 @@ function weigh(ahead: number, up: number, along: number): number {
   const back: number = share((0.04 - ahead) / 0.08);
   const ear: number = Math.max(0, 1 - Math.abs(up + 0.02) / 0.07) * Math.max(0, 1 - Math.abs(ahead) / 0.08);
   const taper: number = share(4 * (0.97 + 0.05 * front - along));
-  return taper ** 2 * (1 + 2.7 * back + 3 * front + 2.8 * crown + 2.8 * ear);
+  return taper * taper * (1 + 2.7 * back + 3 * front + 2.8 * crown + 2.8 * ear);
 }
 
 /** Smooth the net in place, with a step back after each step in, and take its normals. */
@@ -319,10 +348,26 @@ function smooth(positions: Float64Array, indices: readonly number[]): Float64Arr
     for (const corner of [a!, b!, c!]) for (let k: number = 0; k < 3; ++k) normals[corner + k]! += cross[k]!;
   }
   for (let i: number = 0; i < count; ++i) {
-    const norm: number = Math.hypot(normals[3 * i]!, normals[3 * i + 1]!, normals[3 * i + 2]!) || 1;
+    const norm: number = AutoMovieGeometryMath.hypot(normals[3 * i]!, normals[3 * i + 1]!, normals[3 * i + 2]!) || 1;
     for (let k: number = 0; k < 3; ++k) normals[3 * i + k]! /= norm;
   }
   return normals;
+}
+
+/** Bin every corner into horizontal 55 mm cells so `hem` scans only its 3x3 neighbourhood. */
+function indexHem(places: readonly AutoMovieVector3Tuple[]): Map<string, number[]> {
+  const grid: Map<string, number[]> = new Map();
+  for (let i: number = 0; i < places.length; ++i) {
+    const [x, , z]: AutoMovieVector3Tuple = places[i]!;
+    const key: string = `${Math.floor(x / HEM_SPAN)},${Math.floor(z / HEM_SPAN)}`;
+    let bucket: number[] | undefined = grid.get(key);
+    if (bucket === undefined) {
+      bucket = [];
+      grid.set(key, bucket);
+    }
+    bucket.push(i);
+  }
+  return grid;
 }
 
 /**
@@ -336,19 +381,41 @@ function smooth(positions: Float64Array, indices: readonly number[]): Float64Arr
  * @param tip Mean way from here to the tips of the hairs that make the core, metres.
  * @param reach Mean length of those hairs, metres.
  */
-function hem(places: readonly AutoMovieVector3Tuple[], i: number, tip: number, reach: number): number {
+function hem(
+  places: readonly AutoMovieVector3Tuple[],
+  grid: ReadonlyMap<string, readonly number[]>,
+  i: number,
+  tip: number,
+  reach: number,
+): number {
   const [x, y, z]: AutoMovieVector3Tuple = places[i]!;
   const length: number = Math.min(1, reach / LONG);
   let level: number = y;
-  for (const [ox, oy, oz] of places) {
-    if (oy >= level) continue;
-    const gap: number = (ox - x) ** 2 + (oz - z) ** 2;
-    if (gap < 0.055 ** 2) level = Math.min(level, oy + 0.4 * Math.sqrt(gap));
-  }
+  const cx: number = Math.floor(x / HEM_SPAN);
+  const cz: number = Math.floor(z / HEM_SPAN);
+  const spanSq: number = HEM_SPAN * HEM_SPAN;
+  for (let dz: number = -1; dz <= 1; ++dz)
+    for (let dx: number = -1; dx <= 1; ++dx) {
+      const bucket: readonly number[] | undefined = grid.get(`${cx + dx},${cz + dz}`);
+      if (bucket === undefined) continue;
+      for (let b: number = 0; b < bucket.length; ++b) {
+        const [ox, oy, oz]: AutoMovieVector3Tuple = places[bucket[b]!]!;
+        if (oy >= level) continue;
+        const dxGap: number = ox - x;
+        const dzGap: number = oz - z;
+        const gap: number = dxGap * dxGap + dzGap * dzGap;
+        if (gap < spanSq) level = Math.min(level, oy + 0.4 * Math.sqrt(gap));
+      }
+    }
   const back: number = 1 - U.smoothstepBetween(-0.07, 0, x);
   const fade: number = length * (0.14 - 0.035 * back);
-  return 1 - (0.98 - 0.02 * back) * (1 - U.smoothstepBetween(fade, 2 * fade, tip)) * (1 - U.smoothstepBetween(0, fade, y - level));
+  // Short cuts rest on the upper crown rather than hanging as a free curtain hem.
+  const crownHold: number = U.smoothstepBetween(0.08, 0.34, y / HEAD_RADIUS) * (1 - U.smoothstepBetween(0.5, 0.85, reach / HEAD_RADIUS));
+  return 1 - (1 - crownHold) * (0.98 - 0.02 * back) * (1 - U.smoothstepBetween(fade, 2 * fade, tip)) * (1 - U.smoothstepBetween(0, fade, y - level));
 }
+
+/** Horizontal search radius for the local hem level, metres. */
+const HEM_SPAN: number = 0.055;
 
 /** Leave out the vertices that no triangle uses, those whose twins took all of theirs. */
 function compact(
@@ -389,10 +456,10 @@ const DEEP: number = 0.015;
 const GAP: number = 0.0024;
 
 /**
- * Derived: way of a hair over which the source lets its strips enter where they are opaque, a
- * share of 0.018 of its long hair, metres. It is a place on the scalp and grows with no hair.
+ * Derived: way of a hair over which the core lets its strips enter where they are opaque,
+ * 0.018 of a 20 cm guide length (3.6 mm). It is a place on the scalp and grows with no hair.
  */
-const ENTRY: number = 0.0054;
+const ENTRY: number = 0.0036;
 
 /** Derived: length of the source's long hair, over which the width of its hem stands, metres. */
 const LONG: number = 0.3;

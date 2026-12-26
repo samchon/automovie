@@ -6,14 +6,14 @@ import type { AutoMovieArchetypePourVessel } from "../../models/props/container/
  * The published size and empty mass of each vessel, metres and kilograms,
  * without its decoration.
  *
- * @reference BHS tabletop SMART stackable cup 0.19 L, 82 mm, 55 mm and 165 g,
- *   https://www.bhs-tabletop.com/en-en/product/smart-cup-stackable-000675511811000000/
- * @reference BHS tabletop SMART coffee cup 0.18 L, 90 mm, 55 mm and 180 g,
- *   https://www.bhs-tabletop.com/de-int/produkt/smart-obertasse-000675528511000000-sku-000675526811000000/
- * @reference La Poterie de Taizé Cruche 08, 170 mm, 110 mm and 680 g,
- *   https://www.lapoteriedetaize.com/en/products/wasserkrug-cruche-08-1-l
- * @reference Form & Refine Alcoa Pitcher, 210 mm, 110 mm and 900 g,
- *   https://formandrefine.com/product/alcoa-pitcher-1l/
+ * @reference [BHS tabletop SMART stackable cup 0.19 L](https://www.bhs-tabletop.com/en-en/product/smart-cup-stackable-000675511811000000/):
+ *   82 mm, 55 mm and 165 g.
+ * @reference [BHS tabletop SMART coffee cup 0.18 L](https://www.bhs-tabletop.com/de-int/produkt/smart-obertasse-000675528511000000-sku-000675526811000000/):
+ *   90 mm, 55 mm and 180 g.
+ * @reference [La Poterie de Taizé Cruche 08](https://www.lapoteriedetaize.com/en/products/wasserkrug-cruche-08-1-l):
+ *   170 mm, 110 mm and 680 g.
+ * @reference [Form & Refine Alcoa Pitcher](https://formandrefine.com/product/alcoa-pitcher-1l/):
+ *   210 mm, 110 mm and 900 g.
  */
 export const POUR_VESSEL_MODELS = {
   cup: {

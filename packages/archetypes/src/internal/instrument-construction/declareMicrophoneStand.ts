@@ -68,12 +68,6 @@ export function declareMicrophoneStand(
           reason: "The stand is no lower at its highest than at its lowest.",
         },
         {
-          terms: { minHeight: 2, maxHeight: -1, overlap: -2 },
-          minimum: 0,
-          reason:
-            "The retracted tube must clear the floor and retain overlap at full extension.",
-        },
-        {
           terms: legged
             ? { minHeight: 1, overlap: -1, hub: -1 }
             : { minHeight: 1, overlap: -1, baseHeight: -1 },
@@ -82,6 +76,9 @@ export function declareMicrophoneStand(
         },
       ],
     },
+    relations: [
+      { type: "above", things: ["upper-tube"] },
+    ],
     parts: [
       ...(legged
         ? [
@@ -182,6 +179,30 @@ export function declareMicrophoneStand(
       placeAt("clip", { y: minHeight, z: boom }, { y: "min" }),
       placeAt<Dimension>("heightClutch", { y: difference(sleeve, collar) }),
       ...(legged ? [] : [placeAt<Dimension>("base", {})]),
+    ],
+    fits: [
+      ...(legged
+        ? [
+            {
+              parts: ["leg", "lower-tube"],
+              depth: { operator: "max" as const, left: foot, right: scaled(0.5, lower) },
+            },
+          ]
+        : []),
+      { parts: ["lower-tube", "upper-tube"], depth: slender },
+      ...(boomed
+        ? [
+            {
+              parts: ["upper-tube", "boom", "tiltKnob"],
+              depth: {
+                operator: "max" as const,
+                left: slender,
+                right: scaled(0.5 * knob.thick, upper),
+              },
+            },
+            { parts: ["boom", "clip"], depth: scaled(build.boom, slender) },
+          ]
+        : []),
     ],
     joints: [
       {

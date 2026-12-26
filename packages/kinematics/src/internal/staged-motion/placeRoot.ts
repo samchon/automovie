@@ -23,9 +23,7 @@ import type { IRootState } from "./IRootState";
  *
  * @param place Where the first of the three numbers of the place lies in the values.
  * @param attitude Where the first of the four numbers of the attitude lies.
- * @reference Drake `a09e1934` (BSD-3-Clause), `common/trajectories/piecewise_quaternion.cc`,
- *   `ComputeAngularVelocity`: turning speed from a quaternion and its rate, as a method.
- *   The formula here also holds for a quaternion that is not of length 1.
+ * @reference [Drake](https://github.com/RobotLocomotion/drake): angular velocity from a quaternion and its time derivative.
  */
 export function placeRoot(
   values: Float64Array,
@@ -37,10 +35,15 @@ export function placeRoot(
   const position: IAutoMovieVector3 = vectorAt(values, place);
   const raw: IAutoMovieQuaternion = quaternionAt(values, attitude);
   const length: number = Math.sqrt(AutoMovieGeometryQuaternion.dot(raw, raw));
-  const rotation: IAutoMovieQuaternion = scaled(raw, 1 / length);
+  const valid: boolean = Number.isFinite(length) && length > 0;
+  const rotation: IAutoMovieQuaternion = valid
+    ? scaled(raw, 1 / length)
+    : { x: 0, y: 0, z: 0, w: 1 };
   const linear: IAutoMovieVector3 | null = rates && vectorAt(rates, place);
   const angular: IAutoMovieVector3 | null = rates &&
-    turningSpeed(rotation, quaternionAt(rates, attitude), length);
+    (valid
+      ? turningSpeed(rotation, quaternionAt(rates, attitude), length)
+      : { x: 0, y: 0, z: 0 });
   if (!holder)
     return { root: { position, rotation }, velocity: linear && angular && { linear, angular } };
 

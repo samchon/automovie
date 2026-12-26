@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IRecoveryImageOctave } from "./IRecoveryImageOctave";
 import { RECOVERY_SCALE_SPACE_RULES } from "./RECOVERY_SCALE_SPACE_RULES";
 import { filterRecoveryImageGaussian } from "./filterRecoveryImageGaussian";
@@ -24,7 +26,9 @@ export function* createRecoveryImageOctaves(
   const { pictureSigma, firstSigma, intervals } = RECOVERY_SCALE_SPACE_RULES;
   let columns: number = 2 * width - 1,
     rows: number = 2 * height - 1;
-  const octaves: number = Math.round(Math.log2(Math.min(columns, rows)) - 2);
+  const octaves: number = Math.round(
+    AutoMovieGeometryMath.log(Math.min(columns, rows)) / Math.LN2 - 2,
+  );
   if (octaves < 1) return;
   let current: Float64Array = filterRecoveryImageGaussian(
     doubleSampling(grey, width, height),

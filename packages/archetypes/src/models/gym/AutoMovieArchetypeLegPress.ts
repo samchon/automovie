@@ -41,12 +41,12 @@ export namespace AutoMovieArchetypeLegPress {
    * - `press`: how far the sled is up its rails, metres from its stops.
    * - `seat`, `backRest`: the seat and the pad behind the back.
    * - `leftFoot`, `rightFoot`: the halves of the plate, which move with the sled.
-   * - `leftHold`, `rightHold`: the handles beside the seat.
-   * - `pegLeft`, `pegRight`: where the `bore` of the next loose plate is set.
+   * - `leftSeatGrip`, `rightSeatGrip`: the handles beside the seat.
+   * - `leftPegMount`, `rightPegMount`: where the `bore` of the next loose plate is set.
    */
   export type Affordance =
     | MachineSeatAffordance
-    | "press" | "leftFoot" | "rightFoot" | "pegLeft" | "pegRight";
+    | "press" | "leftFoot" | "rightFoot" | "leftPegMount" | "rightPegMount";
 
   /**
    * Every dimension, described at the parameters. `backRise` follows from the
@@ -205,4 +205,24 @@ export namespace AutoMovieArchetypeLegPress {
     /** Diameter of a handle. */
     diameter: number;
   }
+
+  /** Reference measurements in metres, degrees and kilograms. */
+  export const REFERENCE = {
+    incline: 45,
+    rail: 1.35,
+    gauge: 0.5,
+    low: 0.25,
+    ahead: 0.05,
+    start: 0.5,
+    travel: 0.5,
+    tube: 0.06,
+    mass: 150,
+    sledMass: 45,
+    carriage: 0.3,
+    seat: { height: 0.35, width: 0.45, depth: 0.35, thickness: 0.07 },
+    back: { length: 0.75, thickness: 0.07, lean: 45 },
+    plate: { width: 0.75, height: 0.6, thickness: 0.005 },
+    pegs: { length: 0.3, diameter: 0.05, rise: 0.3 },
+    holds: { spacing: 0.56, height: 0.45, length: 0.12, diameter: 0.032 },
+  } as const;
 }

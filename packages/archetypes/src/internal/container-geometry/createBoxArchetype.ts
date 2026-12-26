@@ -170,6 +170,18 @@ export function createBoxArchetype(
         : flapped.connections),
     ],
     ...(flapped === undefined ? {} : { joints: flapped.joints }),
+    ...(bars
+      ? {
+          fits: SIDES.map((side) => ({
+            parts: [
+              `${side.id}-handle`,
+              `${side.id}-handle-mount--1`,
+              `${side.id}-handle-mount-1`,
+            ],
+            depth: Math.max(bar.radius, bar.mount),
+          })),
+        }
+      : {}),
     sites: touching([
       ...(flapped === undefined ? [] : flapped.sites),
       ...SIDES.map(

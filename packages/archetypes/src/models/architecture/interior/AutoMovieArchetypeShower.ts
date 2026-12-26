@@ -1,12 +1,18 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { SANITARY_BANDS } from "../../../internal/plumbing-fixtures/SANITARY_BANDS";
+import { SANITARY_COLORS } from "../../../internal/plumbing-fixtures/SANITARY_COLORS";
+import { SANITARY_UNITS } from "../../../internal/plumbing-fixtures/SANITARY_UNITS";
 import { SHOWER_BUILD } from "../../../internal/plumbing-fixtures/SHOWER_BUILD";
+import type { SanitaryDimension } from "../../../internal/plumbing-fixtures/SanitaryDimension";
 import { createShowerArchetype } from "../../../internal/plumbing-fixtures/createShowerArchetype";
 import type { AutoMovieArchetypePourVessel } from "../../props/container/AutoMovieArchetypePourVessel";
-import type { AutoMovieArchetypeSanitary } from "./AutoMovieArchetypeSanitary";
 
 /** A shower stall with a low threshold, a wall seat, a valve and a shower head. */
 export namespace AutoMovieArchetypeShower {
@@ -32,7 +38,7 @@ export namespace AutoMovieArchetypeShower {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeShower.Affordance,
-    AutoMovieArchetypeSanitary.Dimension
+    SanitaryDimension
   > {
     return createShowerArchetype(params, seed);
   }
@@ -91,8 +97,27 @@ export namespace AutoMovieArchetypeShower {
     | "wall"
     | "wallHeight";
 
-  /** The dimensions, as `AutoMovieArchetypeSanitary.Dimension` explains them. */
+  /** The dimensions, metres, degrees and kilograms. */
   export type Dimension = Published | Authored | "valveTurn";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    SANITARY_UNITS;
+
+  /** The published figures and ranges of a transfer shower. */
+  export const BANDS: Readonly<
+    Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
+  > = SANITARY_BANDS.shower;
+
+  /** What has a color of its own. */
+  export type Colored = "body" | "fittings" | "seat";
+
+  /** The authored colors where the author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = {
+    body: SANITARY_COLORS.body,
+    fittings: SANITARY_COLORS.fittings,
+    seat: SANITARY_COLORS.seat,
+  };
 
   /** The water that leaves the head, all its holes together. */
   export interface IStream extends AutoMovieArchetypePourVessel.IStream {
@@ -134,10 +159,29 @@ export namespace AutoMovieArchetypeShower {
     /** How the head is pierced, over {@link BUILD}. */
     build?: Partial<IBuild>;
 
-    /** What differs from `AutoMovieArchetypeSanitary.COLORS`, as `#rrggbb`. */
-    colors?: Readonly<Partial<Record<"body" | "fittings" | "seat", string>>>;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
   }
+
+  /** Reference installation measurements in metres and kilograms. */
+  export const REFERENCE = {
+    threshold: 0.013,
+    wallHeight: 2,
+    wall: 0.05,
+    seatThickness: 0.03,
+    seatGap: 0.075,
+    mass: 85,
+    valveRadius: 0.03,
+    valveProjection: 0.04,
+    sprayHeight: 1.9,
+    sprayReach: 0.15,
+    headRadius: 0.06,
+    headThickness: 0.03,
+    armRadius: 0.01,
+    drainRadius: 0.05,
+    drainRise: 0.002,
+  } as const;
 }

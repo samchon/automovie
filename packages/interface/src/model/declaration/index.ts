@@ -49,6 +49,7 @@ export type * from "./IAutoMovieModelPoint";
 export type * from "./IAutoMovieModelRelation";
 export type * from "./IAutoMovieModelRelationAbove";
 export type * from "./IAutoMovieModelRelationApart";
+export type * from "./IAutoMovieModelRelationClear";
 export type * from "./IAutoMovieModelRelationInside";
 export type * from "./IAutoMovieModelRelationOn";
 export type * from "./IAutoMovieModelRepeat";

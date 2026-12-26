@@ -73,8 +73,8 @@ describe("AutoMovieArchetypeKettlebell", (): void => {
       const { model } = prepare(seed);
       const site = (id: string) => model.affordances.find((candidate) => candidate.id === id)!;
       const whole = site("grip");
-      const left = site("gripLeft");
-      const right = site("gripRight");
+      const left = site("leftGrip");
+      const right = site("rightGrip");
       const window: number = whole.length ?? 0;
       assert.ok(window > 0, `${seed} the bar has a free span`);
       for (const half of [left, right]) {
@@ -92,7 +92,7 @@ describe("AutoMovieArchetypeKettlebell", (): void => {
       const bell = prepare(seed);
       const handle = archetypeExtent(bell.reader, "y", ["handle"]);
       const radius: number = archetypeExtent(bell.reader, "y", ["body"]).size / 2;
-      for (const [id, part] of [["hornLeft", "horn-left"], ["hornRight", "horn-right"]] as const) {
+      for (const [id, part] of [["leftHornGrip", "horn-left"], ["rightHornGrip", "horn-right"]] as const) {
         const site = bell.model.affordances.find((candidate) => candidate.id === id)!;
         const horn = archetypeExtent(bell.reader, "x", [part]);
         const { x, y } = site.frame.translation;

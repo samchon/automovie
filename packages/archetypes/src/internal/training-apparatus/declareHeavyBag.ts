@@ -92,6 +92,9 @@ export function declareHeavyBag(
         child: { part: "bag", align: { y: "max" } },
       },
     ],
+    fits: chain === undefined
+      ? []
+      : [{ parts: ["bag", ...strands.map(({ id }) => id)], depth: link }],
     joints: hinges.map((
       { id, out, along, travel, rides },
     ): Node<IAutoMovieModelJoint<Affordance>> => ({

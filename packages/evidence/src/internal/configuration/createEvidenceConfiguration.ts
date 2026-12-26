@@ -1,4 +1,8 @@
-import type { IEvidenceClaim, IEvidenceConfig } from "@wrtnlabs/evidence";
+import type {
+  IEvidenceClaim,
+  IEvidenceConfig,
+  IEvidenceMarkdownReference,
+} from "@wrtnlabs/evidence";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -15,11 +19,15 @@ import { createEngineeringClaims } from "../claims/createEngineeringClaims";
 import { createResearchClaims } from "../claims/createResearchClaims";
 import { createLayerReference } from "../contracts/references/createLayerReference";
 import { createReferenceRoot } from "../createReferenceRoot";
+import { BODY_ROOT } from "../manuscript/BODY_ROOT";
 import type { IStory } from "../manuscript/IStory";
 import type { IStoryLayer } from "../manuscript/IStoryLayer";
+import { PACKAGE_DOCS_ROOT } from "../manuscript/PACKAGE_DOCS_ROOT";
+import { assertStage } from "../manuscript/assertStage";
 import { createLayerStory } from "../manuscript/createLayerStory";
 import { createRouteStory } from "../manuscript/createRouteStory";
 import { isCitable } from "../manuscript/isCitable";
+import { locateLayer } from "../manuscript/locateLayer";
 import { resolveSkillsDirectory } from "../resolveSkillsDirectory";
 import { selectFiles } from "../selection/selectFiles";
 import { collectStoryClaims } from "./collectStoryClaims";
@@ -32,7 +40,8 @@ export function createEvidenceConfiguration(
     throw new Error(
       "Evidence location must be an absolute project directory, such as import.meta.dirname.",
     );
-  assertProductionContractLayout(props.location);
+  assertProductionContractLayout(props.location, props.skills);
+  assertRootStages(props);
   const narrative: IAutoMovieEvidenceConfigProps["narrative"] = props.narrative;
   const story: IStory | undefined = createStory(props);
   const root: string = createReferenceRoot(
@@ -54,11 +63,14 @@ export function createEvidenceConfiguration(
       stages: { ...stages, catalog: cataloged ? "evidence" : "disabled" },
       sources: resolveSources(story, sources ?? []),
       root,
+      screenplay: resolveScreenplayReference(props.location, narrative, story),
       fixedScreenplay:
         narrative?.mode === "none" && narrative.screenplay === "fixed",
       instructions:
         narrative?.mode === "none" &&
-        fs.existsSync(path.join(props.location, "docs", "instructions")),
+        fs.existsSync(
+          path.join(props.location, PACKAGE_DOCS_ROOT, "instructions"),
+        ),
     }),
     ...(stages.entities === "evidence" || stages.composition === "evidence"
       ? createSubjectClaims(story)
@@ -67,13 +79,60 @@ export function createEvidenceConfiguration(
     (props.research === undefined &&
       narrative?.mode === "short" &&
       selectFiles(props.location, RESEARCH_FILES).length > 0)
-      ? createResearchClaims(root)
+      ? createResearchClaims({
+          location: props.location,
+          skills: props.skills,
+        })
       : []),
   ];
   const own: IEvidenceClaim[] = structuredClone(narrative?.claims ?? []);
   return story === undefined
     ? { severity: "error", claims: [...claims, ...own] }
     : { claims: [...collectStoryClaims(story, own), ...claims] };
+}
+
+/** Refuse unknown stage values on engineering, research and development. */
+function assertRootStages(props: IAutoMovieEvidenceConfigProps): void {
+  if (props.engineering !== undefined)
+    assertStage("engineering", props.engineering);
+  if (props.research !== undefined) assertStage("research", props.research);
+  if (props.development === undefined) return;
+  for (const name of [
+    "entities",
+    "behaviors",
+    "composition",
+    "catalog",
+  ] as const) {
+    const stage: unknown = props.development[name];
+    if (stage !== undefined) assertStage(`development.${name}`, stage);
+  }
+}
+
+/**
+ * Resolve the screenplay reference for composition claims.
+ *
+ * Described layers use their own `screenplay` layer when present, or fall back
+ * to `docs/body/screenplay` only when files exist there, avoiding a hardcoded
+ * missing screenplay path on custom layer layouts.
+ */
+function resolveScreenplayReference(
+  location: string,
+  narrative: IAutoMovieEvidenceConfigProps["narrative"],
+  story: IStory | undefined,
+): Omit<IEvidenceMarkdownReference, "symbol"> | null | undefined {
+  if (narrative?.mode !== "layers" || story === undefined) return undefined;
+  const screenplay: IStoryLayer | undefined = story.layers.find(
+    (layer: IStoryLayer): boolean => layer.name === "screenplay",
+  );
+  if (screenplay !== undefined)
+    return {
+      type: "markdown",
+      ...locateLayer(story, screenplay, screenplay.files),
+    };
+  return selectFiles(path.join(location, BODY_ROOT, "screenplay"), ["**/*.md"])
+    .length > 0
+    ? undefined
+    : null;
 }
 
 /** Resolve the authored layers, or nothing when the production has none. */

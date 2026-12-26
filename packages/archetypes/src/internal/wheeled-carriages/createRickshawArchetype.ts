@@ -22,6 +22,7 @@ export function createRickshawArchetype(
   AutoMovieArchetypeCart.Dimension
 > {
   const body: ICartBody = declareCartBench({
+    axle: "axle",
     half: { seatWidth: 0.5 },
     cushion: { seatWidth: 0.5 },
     front: { seatAhead: 1, footRoom: 1 },

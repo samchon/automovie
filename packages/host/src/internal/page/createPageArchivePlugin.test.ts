@@ -1662,4 +1662,89 @@ describe("createPageArchivePlugin", () => {
       });
     });
   });
+
+  test("resolved route reuses plugin-owned SDK-scoped bundles, invalidates on SDK change and replace, and never pollutes caller bundleCache", async (): Promise<void> => {
+    await withRoot(async (root: string): Promise<void> => {
+      const esbuildShimDir: string = path.join(root, "node_modules", "esbuild");
+      const buildCountFile: string = path.join(root, "esbuild-count.txt");
+      fs.mkdirSync(esbuildShimDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(root, "package.json"),
+        JSON.stringify({ name: "resolved-bundle-test", private: true }),
+      );
+      fs.writeFileSync(buildCountFile, "0");
+      const realEsbuildPath: string = createRequire(
+        path.resolve(__dirname, "..", "..", "..", "package.json"),
+      ).resolve("esbuild");
+      fs.writeFileSync(
+        path.join(esbuildShimDir, "package.json"),
+        JSON.stringify({ name: "esbuild", main: "index.js" }),
+      );
+      fs.writeFileSync(
+        path.join(esbuildShimDir, "index.js"),
+        [
+          `const fs = require("node:fs");`,
+          `const real = require(${JSON.stringify(realEsbuildPath)});`,
+          `module.exports = {`,
+          `  ...real,`,
+          `  async build(options) {`,
+          `    const n = Number(fs.readFileSync(${JSON.stringify(buildCountFile)}, "utf8")) + 1;`,
+          `    fs.writeFileSync(${JSON.stringify(buildCountFile)}, String(n));`,
+          `    return real.build(options);`,
+          `  },`,
+          `};`,
+        ].join("\n"),
+      );
+      const readBuildCount = (): number =>
+        Number(fs.readFileSync(buildCountFile, "utf8"));
+      let currentSdk: string = "sdk-v1";
+      const callerBundleCache: Map<string, string> = new Map();
+      const server: IServer = await startServer(root, {
+        sdkIdentity: async (): Promise<string> => currentSdk,
+        bundleCache: callerBundleCache,
+      });
+      const target: string = "/__automovie/archive/skin/resolved";
+      const headers = writeHeaders(server.port);
+      const makeBody = (hex: string, replace?: boolean): string =>
+        JSON.stringify({
+          preparation: {
+            identity: `sha256:${hex.repeat(64)}`,
+            parameters: {},
+            skeleton: {},
+            construction: {},
+          },
+          ...(replace ? { replace: true } : {}),
+        });
+      try {
+        // First build under sdk-v1 invokes esbuild once and keeps caller bundleCache untouched.
+        await server.request("POST", target, { headers, body: makeBody("1") });
+        assert.equal(readBuildCount(), 1);
+        assert.equal(callerBundleCache.size, 0);
+
+        // Second request under same sdk-v1 reuses the plugin-owned SDK-scoped bundle.
+        await server.request("POST", target, { headers, body: makeBody("2") });
+        assert.equal(readBuildCount(), 1);
+
+        // replace: true evicts sdk-v1's resolved bundle and forces a fresh esbuild.
+        await server.request("POST", target, {
+          headers,
+          body: makeBody("2", true),
+        });
+        assert.equal(readBuildCount(), 2);
+
+        // Switching SDK revision uses an isolated cache map and triggers a fresh build.
+        currentSdk = "sdk-v2";
+        await server.request("POST", target, { headers, body: makeBody("3") });
+        assert.equal(readBuildCount(), 3);
+
+        // Subsequent request under sdk-v2 hits sdk-v2's own cached bundle.
+        await server.request("POST", target, { headers, body: makeBody("4") });
+        assert.equal(readBuildCount(), 3);
+        assert.equal(callerBundleCache.size, 0);
+      } finally {
+        await server.stop();
+        await server.close();
+      }
+    });
+  });
 });

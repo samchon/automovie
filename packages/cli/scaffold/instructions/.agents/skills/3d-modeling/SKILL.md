@@ -8,7 +8,7 @@ description: Selects, builds and verifies models for a production.
 | Read | To |
 | --- | --- |
 | [Entity work](../development/entities.md) | Choose a subject's form and commissioned detail |
-| [Archetypes and models](archetypes.md) | Configure an installed model, write one where none fits or report a missing capability |
+| [Archetypes and models](archetypes.md) | Choose model detail, combine coverings, declare an unlisted subject or report a missing capability |
 | [Sources](sources.md) | Find an existing mesh, material, environment map or motion clip |
 | [Diffusion](diffusion/SKILL.md) | Generate the form with a diffusion model, or find a model that rigs a mesh |
 | [Conditioning](conditioning.md) | Use a found or generated mesh, or vary it by parameter |

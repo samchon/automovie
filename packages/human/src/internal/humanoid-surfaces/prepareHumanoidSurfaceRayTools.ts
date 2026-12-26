@@ -14,9 +14,10 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanoidSurfaceRegion } from "../humanoid-rom/IHumanoidSurfaceRegion";
-import type { IHumanoidSurfaceFrame } from "./IHumanoidSurfaceFrame";
 import { prepareHumanoidNeutralBounds } from "../kinematics/rest-geometry/prepareHumanoidNeutralBounds";
+import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
 import { HUMANOID_SKIN_GIVE } from "./HUMANOID_SKIN_GIVE";
+import type { IHumanoidSurfaceFrame } from "./IHumanoidSurfaceFrame";
 import type { IHumanoidSurfaceProfile } from "./IHumanoidSurfaceProfile";
 import type { IHumanoidSurfaceRayNormal } from "./IHumanoidSurfaceRayNormal";
 import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
@@ -152,6 +153,11 @@ export function prepareHumanoidSurfaceRayTools(
   }
   /**
    * Every entry tests all original colliders and the same miss gate.
+   * When a ray origin falls just outside its own segment's collider bounds
+   * (for example, an anatomical stature level spanning the seam between
+   * neighbouring trunk colliders), fall back to the direct skeletal parent or
+   * child segments from `HUMAN_JOINT_TABLE` so the surface hit stays on the
+   * true anatomical body without hardcoding bone names.
    */
   function trace(
     bone: string,
@@ -159,13 +165,39 @@ export function prepareHumanoidSurfaceRayTools(
     direction: IAutoMovieVector3,
   ): IHumanoidSurfaceRayTrace {
     const d: IAutoMovieVector3 = normalize(direction);
+    const primary: ILazySegmentReading = segment(bone);
     let far: number = -Infinity;
     let left: IHumanoidSurfaceShapeReading | undefined;
-    for (const reading of segmentShapes(segment(bone))) {
+    for (const reading of segmentShapes(primary)) {
       const along: number = reading.exit(origin, d);
       if (along > far) {
         far = along;
         left = reading;
+      }
+    }
+    if ((far <= -Infinity || left === undefined) && primary.segment.shapes.length > 0) {
+      const record = HUMAN_JOINT_TABLE.get(bone);
+      const adjacent: string[] = [];
+      if (record?.parent && segments.has(record.parent)) adjacent.push(record.parent);
+      for (const [other, info] of HUMAN_JOINT_TABLE.entries()) {
+        if (info.parent === bone && segments.has(other)) adjacent.push(other);
+      }
+      for (const neighbor of adjacent) {
+        const entry: ILazySegmentReading = segments.get(neighbor)!;
+        if (entry.segment.shapes.length === 0) continue;
+        const b: IAutoMoviePhysicalShapeBounds.IResult = entry.bounds;
+        if (
+          origin.x < b.min.x - HUMANOID_SKIN_GIVE || origin.x > b.max.x + HUMANOID_SKIN_GIVE ||
+          origin.y < b.min.y - HUMANOID_SKIN_GIVE || origin.y > b.max.y + HUMANOID_SKIN_GIVE ||
+          origin.z < b.min.z - HUMANOID_SKIN_GIVE || origin.z > b.max.z + HUMANOID_SKIN_GIVE
+        ) continue;
+        for (const reading of segmentShapes(entry)) {
+          const along: number = reading.exit(origin, d);
+          if (along > 0 && along > far) {
+            far = along;
+            left = reading;
+          }
+        }
       }
     }
     if (far <= -Infinity || left === undefined)

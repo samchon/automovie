@@ -330,4 +330,16 @@ export namespace AutoMovieArchetypeEscalator {
   /** The authored colours, as `#rrggbb`. */
   export const COLORS: Readonly<Record<Colored, string>> =
     ESCALATOR_COLORS;
+
+  /** Reference installation measurements in metres, degrees, m/s and kilograms. */
+  export const REFERENCE = {
+    rise: 4,
+    incline: 30,
+    speed: 0.5,
+    mass: 7500,
+    plate: 0.05,
+    landing: 1,
+    railOffset: 0.1,
+    railDiameter: 0.08,
+  } as const;
 }

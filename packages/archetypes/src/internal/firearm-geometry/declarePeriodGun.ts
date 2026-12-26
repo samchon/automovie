@@ -140,6 +140,17 @@ export function declarePeriodGun<Id extends string>(
       },
       ...lock.parts,
     ],
+    fits: [
+      {
+        parts: ["fore-stock", "barrel"],
+        depth: 0.5 * (build.radius - 0.5 * build.bore),
+      },
+      {
+        parts: ["stock", "wrist", "fore-stock", "barrel"],
+        depth: build.wristRadius,
+      },
+      ...(lock.fits ?? []),
+    ],
     connections: [
       {
         parent: { part: null, offset: { y: middle } },
@@ -209,7 +220,7 @@ export function declarePeriodGun<Id extends string>(
         },
       },
       {
-        id: "muzzle",
+        id: "mouth",
         at: {
           part: "barrel",
           align: { y: "max" },

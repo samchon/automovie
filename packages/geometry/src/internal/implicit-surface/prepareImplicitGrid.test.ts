@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
-import { TEST_CAPSULE_HALF, buildTestCapsules } from "../test/implicit-surface/buildTestCapsules";
+import { buildTestCapsules } from "../test/implicit-surface/buildTestCapsules";
 import { compactField } from "./compactField";
 import { countImplicitSamples } from "./countImplicitSamples";
 import { evaluateHermiteField } from "./evaluateHermiteField";
@@ -51,7 +51,7 @@ describe("prepareImplicitGrid", (): void => {
     const { positions, normals, count } = buildTestCapsules(1);
     const field: IAutoMovieImplicitRegion = fitImplicitRegion(
       positions, normals, Array.from({ length: count }, (_, v) => v),
-      [-TEST_CAPSULE_HALF, 0, 0, TEST_CAPSULE_HALF, 0, 0], [true, true], 60,
+      [-buildTestCapsules.HALF, 0, 0, buildTestCapsules.HALF, 0, 0], [true, true], 60,
     )!;
     for (const deviation of [4 * DRAWN_DEVIATION, DRAWN_DEVIATION]) {
       const read = prepareImplicitGrid(field, deviation);

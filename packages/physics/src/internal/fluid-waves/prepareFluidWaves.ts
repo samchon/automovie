@@ -22,9 +22,6 @@ import { refuseFluidWaves } from "./refuseFluidWaves";
  * choppiness. Authored waves are refused on the first nonpositive amplitude
  * or wavelength, zero direction, steepness sum at or above one, overflowing
  * bound or unrepresentable horizontal shift.
- *
- * @reference [Blender](https://github.com/blender/blender): the cut of the spectrum,
- * its principle alone
  */
 export function prepareFluidWaves(
   sea: IAutoMovieFluidWavesGerstner | IAutoMovieFluidWavesSea,
@@ -32,7 +29,11 @@ export function prepareFluidWaves(
 ):
   | IAutoMovieResult.ISuccess<AutoMoviePhysicsFluidWaves.IPrepared, never>
   | IKernelRefusal<AutoMoviePhysicsFluidWaves.RefusalKind> {
-  if (gravity <= 0 || AutoMovieGeometryMath.overflowsBinary64(gravity))
+  if (
+    !(gravity > 0) ||
+    !Number.isFinite(gravity) ||
+    AutoMovieGeometryMath.overflowsBinary64(gravity)
+  )
     return refuseFluidWaves(
       "waves",
       "gravity",
@@ -41,17 +42,21 @@ export function prepareFluidWaves(
     );
   const root: number = Math.sqrt(gravity);
   if (sea.type === "sea") {
-    const windSpeed: number = Math.hypot(sea.wind.x, sea.wind.z);
+    const windSpeed: number = AutoMovieGeometryMath.hypot(sea.wind.x, sea.wind.z);
     const { count, choppiness } = sea;
-    // Extreme finite horizontal wind components can overflow Math.hypot.
-    if (windSpeed <= 0 || AutoMovieGeometryMath.overflowsBinary64(windSpeed))
+    // Extreme finite horizontal wind components can overflow AutoMovieGeometryMath.hypot.
+    if (
+      !(windSpeed > 0) ||
+      !Number.isFinite(windSpeed) ||
+      AutoMovieGeometryMath.overflowsBinary64(windSpeed)
+    )
       return refuseFluidWaves(
         "spectrum",
         "wind",
         windSpeed,
         "Give a nonzero horizontal wind in metres per second.",
       );
-    if (sea.shortest <= 0)
+    if (!(sea.shortest > 0) || !Number.isFinite(sea.shortest))
       return refuseFluidWaves(
         "spectrum",
         "shortest",
@@ -71,7 +76,7 @@ export function prepareFluidWaves(
           unit: "waves",
         },
       );
-    if (choppiness < 0 || choppiness > 1)
+    if (!(choppiness >= 0 && choppiness <= 1))
       return refuseFluidWaves(
         "steepness",
         "choppiness",
@@ -100,10 +105,10 @@ export function prepareFluidWaves(
       direction: { x: dx, y: 0, z: dz },
       // Convert the omega^-5 tail to k using omega^2 = g k.
       density: (k: number): number =>
-        0.00405 * Math.exp(-((inverseScale / k) ** 2)) / k / k / k,
+        0.00405 * AutoMovieGeometryMath.exp(-((inverseScale / k) ** 2)) / k / k / k,
       dispersion: (k: number): number => root * Math.sqrt(k),
     })) {
-      const k: number = Math.hypot(mode.vector.x, mode.vector.z);
+      const k: number = AutoMovieGeometryMath.hypot(mode.vector.x, mode.vector.z);
       // Uniform bearings in the forward half-plane have mean cos^2 = 1/2.
       const alignment: number = Math.abs(
         dx * (mode.vector.x / k) + dz * (mode.vector.z / k),
@@ -130,6 +135,8 @@ export function prepareFluidWaves(
     for (const wave of waves) wave.steepness *= factor;
     return prepareFluidWaves({ type: "gerstner", level: sea.level, waves }, gravity);
   }
+  if (!Number.isFinite(sea.level))
+    return refuseFluidWaves("waves", "level", sea.level, "Give a finite mean surface level in metres.");
   if (sea.waves.length === 0)
     return refuseFluidWaves("waves", "waves", 0, "Give at least one authored wave.");
   const waves: IFluidWave[] = [];
@@ -143,7 +150,7 @@ export function prepareFluidWaves(
   let travelRateBound: number = 0;
   for (const [i, wave] of sea.waves.entries()) {
     const axis: string = `waves[${i}]`;
-    if (wave.amplitude <= 0)
+    if (!(wave.amplitude > 0) || !Number.isFinite(wave.amplitude))
       return refuseFluidWaves(
         "waves",
         `${axis}.amplitude`,
@@ -152,7 +159,13 @@ export function prepareFluidWaves(
       );
     const k: number = (2 * Math.PI) / wave.length;
     // A subnormal wavelength overflows the wavenumber.
-    if (k <= 0 || AutoMovieGeometryMath.overflowsBinary64(k))
+    if (
+      !(wave.length > 0) ||
+      !Number.isFinite(wave.length) ||
+      !(k > 0) ||
+      !Number.isFinite(k) ||
+      AutoMovieGeometryMath.overflowsBinary64(k)
+    )
       return refuseFluidWaves(
         "waves",
         `${axis}.length`,
@@ -163,7 +176,11 @@ export function prepareFluidWaves(
       Math.abs(wave.direction.x),
       Math.abs(wave.direction.z),
     );
-    if (directionScale <= 0)
+    if (
+      !Number.isFinite(wave.direction.x) ||
+      !Number.isFinite(wave.direction.z) ||
+      !(directionScale > 0)
+    )
       return refuseFluidWaves(
         "waves",
         `${axis}.direction`,
@@ -171,7 +188,18 @@ export function prepareFluidWaves(
         "Give a nonzero horizontal direction.",
       );
     const phase: number = wave.phase ?? 0;
-    if (wave.steepness < 0 || steepness + wave.steepness >= 1)
+    if (!Number.isFinite(phase))
+      return refuseFluidWaves(
+        "waves",
+        `${axis}.phase`,
+        phase,
+        "Give a finite wave phase in degrees.",
+      );
+    if (
+      !(wave.steepness >= 0) ||
+      !Number.isFinite(wave.steepness) ||
+      !(steepness + wave.steepness < 1)
+    )
       return refuseFluidWaves(
         "steepness",
         `${axis}.steepness`,
@@ -182,7 +210,7 @@ export function prepareFluidWaves(
     const reach: number = wave.steepness / k;
     const x: number = wave.direction.x / directionScale;
     const z: number = wave.direction.z / directionScale;
-    const directionLength: number = Math.hypot(x, z);
+    const directionLength: number = AutoMovieGeometryMath.hypot(x, z);
     const dx: number = x / directionLength;
     const dz: number = z / directionLength;
     const slope: number = wave.amplitude * k;
@@ -247,6 +275,7 @@ export function prepareFluidWaves(
       steepness,
       maximumWavenumber,
       waves,
+      reachBound,
     ),
   };
 }

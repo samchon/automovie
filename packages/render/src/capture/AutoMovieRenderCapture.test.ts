@@ -312,6 +312,7 @@ describe("plan request keys", (): void => {
     from: [["from", "1"]],
     to: [["to", "3"]],
     rate: [["rate", "10"]],
+    movement: [["movement", "0.1"]],
     at: [["at", "0.5,1"]],
     events: [["events", "2"]],
     cue: [["cue", "seat.contact"]],
@@ -343,7 +344,7 @@ describe("plan request keys", (): void => {
     parts: [["parts", "hero"]],
     hide: [["hide", "prop"]],
     shade: [["shade", "faces"]],
-    depth: [["depth", "relative"]],
+    depth: [["depth", "linear:0,20"]],
     outline: [["outline", "0.005"]],
     pose: [["pose", "neck-4"]],
     position: [["position", "2"]],
@@ -362,6 +363,7 @@ describe("plan request keys", (): void => {
     grid: [["grid", "-2,-3,4,5@step=0.5"]],
     underlay: [["underlay", "plan:0,0,8,6@opacity=0.4"]],
     pick: [["pick", "0.5:0.5,0.25:0.75"]],
+    collisions: [["collisions", "motion"]],
   };
 
   /**

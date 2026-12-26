@@ -80,6 +80,17 @@ export function declareControl(
         child: { part: "ball" },
       },
     ],
+    fits: [
+      // The arm starts at the hub's middle and ends at the ball's centre.
+      {
+        parts: ["hub", "arm"],
+        depth: { operator: "max", left: half("hub"), right: half("arm") },
+      },
+      {
+        parts: ["arm", "ball"],
+        depth: { operator: "max", left: half("knob"), right: half("arm") },
+      },
+    ],
     joints: [
       // Without a stop the lever turns all the way round.
       params.turn === undefined && params.reverse === undefined

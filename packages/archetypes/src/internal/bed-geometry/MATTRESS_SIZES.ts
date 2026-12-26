@@ -6,8 +6,7 @@ import type { IBedInputs } from "./IBedInputs";
 /**
  * A loose mattress's sizes by the UK bed size it fits, metres.
  *
- * @reference National Bed Federation, UK bed and mattress size guide,
- *   https://bedadvice.co.uk/bed-talk/bed-sizes-uk-bed-and-mattress-size-guide/:
+ * @reference [National Bed Federation, UK bed and mattress size guide](https://bedadvice.co.uk/bed-talk/bed-sizes-uk-bed-and-mattress-size-guide/):
  *   the single's 90 x 190 cm and the double's 135 x 190 cm, taken unchanged.
  */
 export const MATTRESS_SIZES: Readonly<

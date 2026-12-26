@@ -1,4 +1,4 @@
-import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
+import { attentionParts } from "../../../internal/social/attentionParts";
 import { AutoMovieArchetypeWall } from "@automovie/archetypes";
 import type { IAutoMovieFrameReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
@@ -112,7 +112,7 @@ function pushes(): IStagedCase {
 function attends(pivots: boolean): IStagedCase {
   const [x, z] = pivots ? [1.2, 0.2] : [0.9, 0.9];
   const degrees: number = (Math.atan2(x, z) * 180) / Math.PI;
-  const [head, ...eyes] = AutoMovieMotionAttention.parts("a", onPart("b", "face"));
+  const [head, ...eyes] = attentionParts("a", onPart("b", "face"));
   const chest = { frame: onPart("a", "chest"), axis: AXES.ahead, toward: onPart("b", "chest"), within: 12, begins: 0.25, arrives: 0.7 } as const;
   const wears: playRows.IShown = pivots ? FACES.listening : FACES.smile;
   return companyCase(`social-act-turn-to-speaker${pivots ? "" : "-feet-kept"}`, {
@@ -132,7 +132,7 @@ function attends(pivots: boolean): IStagedCase {
 /** A glance, a look down and away, and back with wide eyes. */
 function taken(): IStagedCase {
   const [glance, away, snap, holds] = [0.5, 0.5, 0.18, 0.8];
-  const looks = (on: IAutoMovieFrameReference) => AutoMovieMotionAttention.parts("a", on);
+  const looks = (on: IAutoMovieFrameReference) => attentionParts("a", on);
   const sees: number = 0.3 + glance + 0.15 + away + 0.25;
   return companyCase("social-act-double-take", {
     seconds: sees + snap + holds + 0.6, persons: [{ id: "a" }, { id: "b", at: { x: 0.5, y: 0, z: 1.6 }, facing: 180 }],
@@ -159,7 +159,7 @@ function peeks(): IStagedCase {
     seconds: 0.3 + 0.7 + 1.8 + 0.3 + 0.3, persons: [{ id: "a" }, { id: "b", at: { x: 0, y: 0, z: 2.5 }, facing: 180 }], things: () => [partition({ x: edge - PARTITION / 2, y: 0, z: 0.35 })],
     does: () => [
       AutoMovieMotionSocial.peek({
-        id: "peeks", location: here(), from: BEGIN, leans: { end: head, target: shifted(held(head, STAGE_START), { x: edge + 0.02, y: -0.05 }), arrives: 0.7, stance: UNSTATED }, looks: AutoMovieMotionAttention.parts("a", onPart("b", "face")),
+        id: "peeks", location: here(), from: BEGIN, leans: { end: head, target: shifted(held(head, STAGE_START), { x: edge + 0.02, y: -0.05 }), arrives: 0.7, stance: UNSTATED }, looks: attentionParts("a", onPart("b", "face")),
         // The palm lies on the back of the partition, which looks at the person.
         rests: [{ a: shifted(worldAt({ x: -0.15, y: 1.35, z: 0.29 }), undefined, turnedBy("x", -90)), b: onPart("a", "rightPalm"), hold: tilted(20) }], stays: 1.8, stance: UNSTATED,
         returns: [{ end: head, target: held(head, STAGE_START), arrives: 0.3, stance: UNSTATED }, goesHome({ arrives: 0.3 })],

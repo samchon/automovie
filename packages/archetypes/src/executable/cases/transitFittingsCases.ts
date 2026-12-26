@@ -27,7 +27,7 @@ const hanging = (floor: string, straps: number, rail: number): IArchetypePromise
     name: "the last strap's grip bar hangs 250 mm under the rail",
     read: {
       type: "distance",
-      from: { site: `strapHandle${straps}` },
+      from: { site: `strapGrip${straps}` },
       to: { site: "overheadRail" },
       along: "y",
     },
@@ -37,7 +37,7 @@ const hanging = (floor: string, straps: number, rail: number): IArchetypePromise
     name: "a strap's grip bar runs along the vehicle",
     read: {
       type: "angle",
-      from: { site: "strapHandle1", axis: "x" },
+      from: { site: "strapGrip1", axis: "x" },
       to: "z",
     },
     equals: 0,
@@ -56,8 +56,8 @@ const hanging = (floor: string, straps: number, rail: number): IArchetypePromise
     name: "neighbouring straps share the rail evenly",
     read: {
       type: "distance",
-      from: { site: "strapHandle1" },
-      to: { site: "strapHandle2" },
+      from: { site: "strapGrip1" },
+      to: { site: "strapGrip2" },
       along: "z",
     },
     equals: {
@@ -69,7 +69,7 @@ const hanging = (floor: string, straps: number, rail: number): IArchetypePromise
     name: "a hand has room in the loop over its grip bar",
     read: {
       type: "distance",
-      from: { site: "strapHandle1" },
+      from: { site: "strapGrip1" },
       to: { parts: ["strap-loop-1"], align: { y: "max" } },
       along: "y",
     },
@@ -102,8 +102,8 @@ const moved = (
     name: `the strap swings toward ${end === "travel" ? "+X" : "-X"}`,
     read: {
       type: "distance",
-      from: { site: `strapHandle${straps}` },
-      to: { site: "strapHandle1" },
+      from: { site: `strapGrip${straps}` },
+      to: { site: "strapGrip1" },
       along: "x",
     },
     ...(end === "travel" ? { least: 0.1 } : { most: -0.1 }),

@@ -5,6 +5,7 @@ import type { IRecoveryLeastSquaresModel } from "../least-squares/IRecoveryLeast
 import type { IRecoveryLeastSquaresStep } from "../least-squares/IRecoveryLeastSquaresStep";
 import type { IMetaballEvaluation } from "./IMetaballEvaluation";
 import type { IMetaballObjective } from "./IMetaballObjective";
+import { METABALL_HARDNESS_PRIOR_WEIGHT } from "./METABALL_HARDNESS_PRIOR_WEIGHT";
 import { differentiateMetaballDistance } from "./differentiateMetaballDistance";
 import { shiftMetaballHardness } from "./shiftMetaballHardness";
 
@@ -60,8 +61,11 @@ export function factorMetaballField(
   if (hardness === null)
     for (const [order, index] of free.entries()) {
       const k: number = size * order + 4;
-      matrix[k]![k] = matrix[k]![k]! + 1;
-      right[k] = right[k]! - shiftMetaballHardness(balls[index]!.strength);
+      matrix[k]![k] = matrix[k]![k]! + METABALL_HARDNESS_PRIOR_WEIGHT;
+      right[k] =
+        right[k]! -
+        METABALL_HARDNESS_PRIOR_WEIGHT *
+          shiftMetaballHardness(balls[index]!.strength);
     }
   const lengths: number[] = matrix.map((row: number[], i: number): number =>
     Math.sqrt(row[i]!) || 1,

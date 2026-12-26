@@ -10,6 +10,7 @@ import type { Point } from "./Point";
 import { flux } from "./flux";
 import { gauss } from "./gauss";
 import { integrateRadialFieldCross } from "./integrateRadialFieldCross";
+import { atan2Binary64 } from "../binary64/binary64Operations";
 
 /*
  * Integrate one sphere over its nearest-site cell, with zero field outside its
@@ -88,7 +89,7 @@ export function integrate(
           overflowsBinary64(denominator)
         )
           throw new Error("Radial exterior flux exceeds finite arithmetic");
-        result.integral += exterior * Math.atan2(numerator, denominator);
+        result.integral += exterior * atan2Binary64(numerator, denominator);
       }
     }
   }

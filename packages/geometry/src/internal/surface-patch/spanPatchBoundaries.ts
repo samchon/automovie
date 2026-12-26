@@ -3,6 +3,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { AutoMovieGeometrySolidVector as Vector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieSurfacePatch } from "../../geometry/surface/IAutoMovieSurfacePatch";
 import { readPatchEdges } from "./readPatchEdges";
+import { atan2Binary64 } from "../binary64/binary64Operations";
 
 /**
  * Lay a first triangulation between closed boundaries, through their points
@@ -85,6 +86,24 @@ export function spanPatchBoundaries(
   const n: number = polygon.length;
   const cost: Float64Array = new Float64Array(n * n);
   const split: Int32Array = new Int32Array(n * n).fill(-1);
+  // Each bridge repeats its ends in the polygon. Two diagonals incident
+  // on different copies of the same vertex can become one edge on the
+  // surface, giving it four faces. Track just those diagonals in each run.
+  const repeated: Set<number> = new Set();
+  const contour: Set<number> = new Set();
+  const diagonals: (Set<number> | undefined)[] = [];
+  function edge(a: number, b: number): number {
+    return Math.min(a, b) * points.length + Math.max(a, b);
+  }
+  function shareEdge(lhs: Set<number>, rhs: Set<number>): boolean {
+    for (const item of lhs) if (rhs.has(item)) return true;
+    return false;
+  }
+  for (let i: number = 0; i < n; ++i) {
+    const v: number = polygon[i]!;
+    if (polygon.indexOf(v) !== i) repeated.add(v);
+    contour.add(edge(v, polygon[(i + 1) % n]!));
+  }
   const facing: (AutoMovieVector3Tuple | null)[] = new Array<null>(n * n).fill(
     null,
   );
@@ -116,7 +135,7 @@ export function spanPatchBoundaries(
     to: number,
   ): number {
     if (b === null) return 0;
-    const angle: number = Math.atan2(
+    const angle: number = atan2Binary64(
       Vector.norm(Vector.cross(a, b)),
       Vector.dot(a, b),
     );
@@ -128,6 +147,14 @@ export function spanPatchBoundaries(
   for (let span: number = 2; span < n; ++span)
     for (let i: number = 0; i + span < n; ++i) {
       const k: number = i + span;
+      const chord: number | undefined =
+        span !== n - 1 && (repeated.has(polygon[i]!) || repeated.has(polygon[k]!))
+          ? edge(polygon[i]!, polygon[k]!)
+          : undefined;
+      if (chord !== undefined && contour.has(chord)) {
+        cost[i * n + k] = Infinity;
+        continue;
+      }
       let least: number = Infinity;
       let normal: AutoMovieVector3Tuple | null = null;
       for (let m: number = i + 1; m < k; ++m) {
@@ -151,6 +178,12 @@ export function spanPatchBoundaries(
           twice / 2 / (extent * extent);
         if (span === n - 1) bend += fold(cross, closing, c!, a!);
         if (bend < least) {
+          const lhs: Set<number> | undefined = diagonals[left];
+          const rhs: Set<number> | undefined = diagonals[right];
+          if (chord !== undefined && (lhs?.has(chord) || rhs?.has(chord)))
+            continue;
+          if (lhs !== undefined && rhs !== undefined && shareEdge(lhs, rhs))
+            continue;
           least = bend;
           normal = cross;
           split[i * n + k] = m;
@@ -158,6 +191,17 @@ export function spanPatchBoundaries(
       }
       cost[i * n + k] = least;
       facing[i * n + k] = normal;
+      const cut: number = split[i * n + k]!;
+      if (cut >= 0 && repeated.size > 0) {
+        const lhs: Set<number> | undefined = diagonals[i * n + cut];
+        const rhs: Set<number> | undefined = diagonals[cut * n + k];
+        if (chord !== undefined || lhs !== undefined || rhs !== undefined) {
+          const used: Set<number> = new Set(lhs);
+          if (rhs !== undefined) for (const item of rhs) used.add(item);
+          if (chord !== undefined) used.add(chord);
+          diagonals[i * n + k] = used;
+        }
+      }
     }
   if (cost[n - 1] === Infinity) return null;
 

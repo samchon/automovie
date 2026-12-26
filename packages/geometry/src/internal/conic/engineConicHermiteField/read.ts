@@ -3,9 +3,10 @@ import type { IAutoMovieConicArcField } from "../../../geometry/curve/IAutoMovie
 import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
 import type { IAutoMovieConicHermite } from "../../../geometry/curve/IAutoMovieConicHermite";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
+import { expBinary64, logBinary64 } from "../../binary64/binary64Operations";
 
-const LN3: number = Math.log(3);
-const LN2: number = Math.log(2);
+const LN3: number = logBinary64(3);
+const LN2: number = logBinary64(2);
 
 /** Read prepared G2 source partials at the final primal clock. */
 export function read(
@@ -113,7 +114,7 @@ export function read(
       const wp: number = w[2] / w0;
       const shift: number = (i === 1 || i === 2 ? LN3 : 0) + i * clock;
       const o: number = i * 6;
-      const r0: number = Math.log(w0) + shift;
+      const r0: number = logBinary64(w0) + shift;
       buf[o] = r0;
       buf[o + 1] = ws + 0;
       buf[o + 2] = wp + 0;
@@ -141,7 +142,7 @@ export function read(
       const d3: number = buf[o + 3]! - 0;
       const d4: number = buf[o + 4]! - 0;
       const d5: number = buf[o + 5]! - 0;
-      const e0: number = Math.exp(d0);
+      const e0: number = expBinary64(d0);
       const e1: number = e0 * d1;
       const e2: number = e0 * d2;
       sum0 += e0;
@@ -153,7 +154,7 @@ export function read(
     }
     const logSumS: number = sum1 / sum0;
     const logSumP: number = sum2 / sum0;
-    const norm0: number = maximum + Math.log(sum0);
+    const norm0: number = maximum + logBinary64(sum0);
     const norm1: number = 0 + logSumS;
     const norm2: number = 0 + logSumP;
     const norm3: number = 0 + (sum3 / sum0 - logSumS * logSumS);
@@ -196,7 +197,7 @@ export function read(
       buf[lo + 4] = l4;
       buf[lo + 5] = l5;
 
-      const p0: number = Math.exp(l0);
+      const p0: number = expBinary64(l0);
       const p1: number = p0 * l1;
       const p2: number = p0 * l2;
       const p3: number = p0 * l3 + p1 * l1;
@@ -287,7 +288,7 @@ export function read(
           const dx1: number = pj[0][1] - pi[0][1];
           const dx2: number = pj[0][2] - pi[0][2];
           const xo: number = xsCount * 3;
-          xsBuf[xo] = c0 + Math.log(dx0);
+          xsBuf[xo] = c0 + logBinary64(dx0);
           xsBuf[xo + 1] = c1 + dx1 / dx0;
           xsBuf[xo + 2] = c2 + dx2 / dx0;
           xsCount++;
@@ -297,7 +298,7 @@ export function read(
           const dy1: number = pj[1][1] - pi[1][1];
           const dy2: number = pj[1][2] - pi[1][2];
           const yo: number = ysCount * 3;
-          ysBuf[yo] = c0 + Math.log(dy0);
+          ysBuf[yo] = c0 + logBinary64(dy0);
           ysBuf[yo + 1] = c1 + dy1 / dy0;
           ysBuf[yo + 2] = c2 + dy2 / dy0;
           ysCount++;
@@ -318,10 +319,10 @@ export function read(
     const ly2: number = lDef[5]! + buf[89]!;
 
     const gauge: number = Math.max(lx0, ly0);
-    const vx0: number = Math.exp(lx0 - gauge);
+    const vx0: number = expBinary64(lx0 - gauge);
     const vx1: number = vx0 * (lx1 - 0);
     const vx2: number = vx0 * (lx2 - 0);
-    const vy0: number = Math.exp(ly0 - gauge);
+    const vy0: number = expBinary64(ly0 - gauge);
     const vy1: number = vy0 * (ly1 - 0);
     const vy2: number = vy0 * (ly2 - 0);
 
@@ -390,7 +391,7 @@ function log3(
   a1: number,
   a2: number,
 ): void {
-  out[offset] = Math.log(a0);
+  out[offset] = logBinary64(a0);
   out[offset + 1] = a1 / a0;
   out[offset + 2] = a2 / a0;
 }
@@ -421,12 +422,12 @@ function logSum3(
     const d0: number = buf[o]! - largest;
     const d1: number = buf[o + 1]! - 0;
     const d2: number = buf[o + 2]! - 0;
-    const e0: number = Math.exp(d0);
+    const e0: number = expBinary64(d0);
     s0 += e0;
     s1 += e0 * d1;
     s2 += e0 * d2;
   }
-  out[outOffset] = largest + Math.log(s0);
+  out[outOffset] = largest + logBinary64(s0);
   out[outOffset + 1] = 0 + s1 / s0;
   out[outOffset + 2] = 0 + s2 / s0;
 }

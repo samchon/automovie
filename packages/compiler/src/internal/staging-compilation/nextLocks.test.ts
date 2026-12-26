@@ -70,4 +70,101 @@ describe("A lock that holds only while something is true", (): void => {
     assert.equal(marked.leg.by, keys.at(-1));
     assert.equal(markLocks(played.staging, { ...leg, by: "event" }).leg.by, "event");
   });
+
+  test("finds genuine entry then later nearest release through tolerance, respects finished cut, and reports undecided window while holding (Item 14)", (): void => {
+    // Cart drives out z = 0 -> 4 over [0, 2] then returns z = 4 -> 0 over [2, 4].
+    // Condition `z >= 2` enters around t = 1 s and releases via `nearest` around t = 3 s.
+    const roundTrip: IAutoMovieStaging = {
+      ...drive,
+      id: "round-trip-lock",
+      bodies: [...drive.bodies, placeBody("arm", createReachRig("arm", ["y", "y"], 1, 0), {}, true)],
+      statements: [
+        { type: "instant", id: "begin", at: { type: "second", second: 0 } },
+        { type: "instant", id: "turn", at: { type: "second", second: 2 } },
+        { type: "instant", id: "end", at: { type: "second", second: 4 } },
+        {
+          type: "path",
+          id: "go-out",
+          during: spanOf(atMoment("begin"), atMoment("turn")),
+          pace: { type: "eased" },
+          course: {
+            type: "points",
+            frame: onBody("cart"),
+            in: TRIAL_WORLD,
+            points: [
+              { place: { x: 0, y: 0, z: 0 } },
+              { place: { x: 0, y: 0, z: 4 } },
+            ],
+            attitude: { type: "free" },
+          },
+        },
+        {
+          type: "path",
+          id: "come-back",
+          during: spanOf(atMoment("turn"), atMoment("end")),
+          pace: { type: "eased" },
+          course: {
+            type: "points",
+            frame: onBody("cart"),
+            in: TRIAL_WORLD,
+            points: [
+              { place: { x: 0, y: 0, z: 4 } },
+              { place: { x: 0, y: 0, z: 0 } },
+            ],
+            attitude: { type: "free" },
+          },
+        },
+        LOCK,
+      ],
+    };
+    const trip = playFirstLeg(roundTrip);
+    const tripLock: string = AutoMovieKinematicsStagingNaming.nameAddress(trip.staging.statements.at(-1)!.address);
+    const askTrip = (second: number, finished: number, locks: AutoMovieKinematicsStepPlaying.ILeg["locks"]) =>
+      nextLocks({
+        ...trip,
+        motion: () => trip.motion,
+        leg: { second, locks },
+        finished: Float64Array.from(trip.staging.bodies, () => finished),
+      });
+
+    // 1. Genuine entry around t = 1 s.
+    const entered = askTrip(0, 4, []);
+    assert.equal(entered.findings.length, 0);
+    assert.equal(entered.changes.length, 1);
+    assert.deepEqual([entered.changes[0]!.holds, entered.changes[0]!.stays], [true, false]);
+    near(entered.changes[0]!.second, 1, 0.02, "entry crossing");
+
+    // 2. While holding from entry, does NOT immediately release at entry boundary (tolerance guard);
+    //    instead finds the later `nearest` release around t = 3 s!
+    const entrySecond: number = entered.changes[0]!.second;
+    const heldLock: AutoMovieKinematicsStepPlaying.ILeg["locks"] = [
+      { lock: tripLock, second: entrySecond, holds: true, stays: false },
+    ];
+    const released = askTrip(entrySecond, 4, heldLock);
+    assert.equal(released.findings.length, 0);
+    assert.equal(released.changes.length, 1);
+    assert.deepEqual([released.changes[0]!.holds, released.changes[0]!.stays], [false, false]);
+    near(released.changes[0]!.second, 3, 0.02, "later nearest release");
+    assert.ok(released.changes[0]!.second > entrySecond + 1.5);
+
+    // 3. Finished cut before release (`finished = 2.5`) reports no release change yet.
+    assert.deepEqual(askTrip(entrySecond, 2.5, heldLock).changes, []);
+
+    // 4. Undecided window while holding: when the measured body ("cart") is absent over [0, 4],
+    //    ConditionJudging returns an undecided window and nextLocks reports "holds on".
+    const absentCartMotion = {
+      ...trip.motion,
+      bodies: trip.motion.bodies.map((body, idx) =>
+        idx === 0 ? { ...body, exists: [], placements: [] } : body,
+      ),
+    };
+    const whileHolding = nextLocks({
+      ...trip,
+      motion: () => absentCartMotion,
+      leg: { second: 0, locks: [{ lock: tripLock, second: 0, holds: true, stays: false }] },
+      finished: Float64Array.from(trip.staging.bodies, () => 4),
+    });
+    assert.equal(whileHolding.changes.length, 0);
+    assert.ok(whileHolding.findings.some(({ finding }) => finding.kind === "undecided" && finding.reason.includes("holds on")));
+  });
 });

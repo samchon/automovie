@@ -1,4 +1,3 @@
-import { DOUBLE_SCULL_BUILD } from "../../internal/watercraft-geometry/DOUBLE_SCULL_BUILD";
 import { archetypeRange } from "../../internal/test/archetypes/archetypeRange";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { KAYAK_BANDS } from "../../internal/watercraft-geometry/KAYAK_BANDS";
@@ -132,6 +131,43 @@ describe("a scenic ship", (): void => {
       );
     }
   });
+
+  test("honors custom build stand area and limp sail sheet yields", (): void => {
+    const built = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeScenicShip.create(
+          {
+            ...WATERCRAFT_INPUTS.scenicShip.wheelhouse,
+            build: { stand: { width: 1.4, depth: 1.1 } },
+          },
+          1,
+        ),
+      ),
+    ).model;
+    const helm = built.affordances.find(({ id }) => id === "helm");
+    assert.ok(helm);
+    near(helm.width!, 1.4, "helm stand width");
+    near(helm.depth!, 1.1, "helm stand depth");
+
+    const limpSail = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeScenicShip.create(
+          {
+            ...WATERCRAFT_INPUTS.scenicShip.squareSail,
+            sheet: {
+              fabric: { bending: 5e-5, warp: 9000, weft: 9000 },
+              source: "Authored for this test.",
+            },
+          },
+          1,
+        ),
+      ),
+    );
+    const yields = requireArchetypeFixture(
+      compiler.model.product(limpSail, { type: "yields" }),
+    );
+    assert.ok(yields["sail-0-0"] && yields["sail-0-0"].type === "sheet");
+  });
 });
 
 describe("a wheelchair", (): void => {
@@ -151,17 +187,34 @@ describe("a wheelchair", (): void => {
       ["rightArm", -1],
     ] as const) {
       const arm = chair.affordances.find((site) => site.id === id)!.frame.translation;
-      near(arm.x, sign * DOUBLE_SCULL_BUILD.rigger.fore, `${id} x`);
+      near(arm.x, sign * (0.41 / 2), `${id} x`);
       near(arm.z, 0.435 / 2, `${id} z`);
     }
     near(chair.affordances.find((site) => site.id === "leftSpin")!.frame.translation.y, 12 * AutoMovieArchetypeUnits.INCH, "axle");
   });
 
   test("gives a handrim only to a self-propelled chair", (): void => {
-    assert.ok(chair.affordances.some(({ id }) => id === "leftRim"));
+    assert.ok(chair.affordances.some(({ id }) => id === "leftRimGrip"));
     const transport = requireArchetypeFixture(
       compiler.model.compile(AutoMovieArchetypeWheelchair.create({ kind: "transport" }, 1)),
     ).model;
-    assert.ok(transport.affordances.every(({ id }) => !id.endsWith("Rim")));
+    assert.ok(transport.affordances.every(({ id }) => !id.endsWith("RimGrip")));
+  });
+
+  test("holds each handrim on the stated number of rimStays", (): void => {
+    for (const rimStays of [4, 8]) {
+      const built = requireArchetypeFixture(
+        compiler.model.compile(
+          AutoMovieArchetypeWheelchair.create(
+            { kind: "selfPropelled", model: "ergo3-410-7", rimStays },
+            1,
+          ),
+        ),
+      ).model;
+      assert.equal(
+        built.parts.filter(({ id }) => id.startsWith("handrim-left-stay-")).length,
+        rimStays,
+      );
+    }
   });
 });

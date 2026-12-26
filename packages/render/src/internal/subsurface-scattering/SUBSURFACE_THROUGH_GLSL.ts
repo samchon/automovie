@@ -7,11 +7,12 @@ import { PANEL_OF_CASTER_GLSL } from "../environment-lighting/PANEL_OF_CASTER_GL
  * plane at that depth, `(exp(-t / d) + 3 exp(-t / (3 d))) / 4`. The profile's
  * deviation along one axis is `sqrt(7) d`, so the material's radius gives `d`.
  *
- * A plain depth map holds the nearest surface to the lamp, so its distance to the
- * drawn point is the thickness, and another body in between lets nothing pass.
- * A lamp without a shadow map, and the light of the surroundings, pass by the
- * thickness that the material declares. Behind a map that only compares or
- * averages depths, nothing passes.
+ * A plain depth map (`soft`) holds the nearest surface to the lamp, and a
+ * variance map (`vsm`) holds its filtered mean depth in `.r`; either gives the
+ * distance to the drawn point as the thickness, so another body in between lets
+ * nothing pass. A lamp behind a hardware comparison map (`pcf`), a point light
+ * under `vsm` (which carries no cube map), a lamp without a shadow map, and the
+ * light of the surroundings pass by the thickness that the material declares.
  *
  * @reference P. Christensen, B. Burley, "Approximate Reflectance Profiles for Efficient Subsurface Scattering", Pixar Technical Memo 15-04, 2015: the profile
  * @reference J. Jimenez, D. Whelan, V. Sundstedt, D. Gutierrez, "Real-Time Realistic Skin Translucency", IEEE CG&A 30(4), 2010: the thickness from the shadow map and the light on the far side
@@ -41,6 +42,14 @@ vec3 subsurfaceDeclared() {
 		thickness *= texture2D( subsurfaceThicknessMap, vSubsurfaceThicknessUv ).g;
 	#endif
 	return subsurfaceThickness > 0.0 ? subsurfacePass( thickness ) : vec3( 0.0 );
+}
+
+float subsurfaceDepth( float depth ) {
+	#ifdef USE_REVERSED_DEPTH_BUFFER
+		return 1.0 - depth;
+	#else
+		return depth;
+	#endif
 }
 
 #if defined( USE_SHADOWMAP ) && defined( SOFT_SHADOWS )
@@ -88,6 +97,31 @@ vec3 subsurfaceDeclared() {
 		return sum / 8.0;
 	}
 
+#elif defined( USE_SHADOWMAP ) && defined( SHADOWMAP_TYPE_VSM )
+
+	#if NUM_DIR_LIGHT_SHADOWS > 0
+		uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];
+	#endif
+	#if NUM_SPOT_LIGHT_SHADOWS > 0
+		uniform mat4 spotLightMatrix[ NUM_SPOT_LIGHT_COORDS ];
+	#endif
+
+	// A VSM map holds the filtered mean depth in \`.r\`, which gives the thickness directly.
+	vec3 subsurfaceThroughVsm( sampler2D shadowMap, mat4 m, vec4 coordinate, float away ) {
+		vec3 place = coordinate.xyz / coordinate.w;
+		if ( place.x < 0.0 || place.x > 1.0 || place.y < 0.0 || place.y > 1.0 || place.z > 1.0 ) return subsurfaceDeclared();
+		float there = subsurfaceDepth( texture2D( shadowMap, place.xy ).r );
+		if ( there >= 1.0 ) return subsurfaceDeclared();
+		vec3 along = vec3( m[ 0 ][ 2 ], m[ 1 ][ 2 ], m[ 2 ][ 2 ] );
+		vec3 ahead = vec3( m[ 0 ][ 3 ], m[ 1 ][ 3 ], m[ 2 ][ 3 ] );
+		float straight = dot( ahead, ahead );
+		bool parallel = straight < 1e-12;
+		float fall = parallel ? length( along ) : abs( m[ 3 ][ 2 ] - m[ 3 ][ 3 ] * dot( along, ahead ) / straight );
+		float gap = max( subsurfaceDepth( place.z ) - there, 0.0 ) / fall;
+		// Depth in a cone is \`a - f / w\` at the distance w along its axis.
+		return subsurfacePass( parallel ? gap : away * ( 1.0 - 1.0 / ( 1.0 + gap * coordinate.w ) ) );
+	}
+
 #endif
 `,
   sum: `
@@ -106,7 +140,7 @@ vec3 subsurfaceDeclared() {
 			#elif defined( SOFT_SHADOWS )
 				subsurfaceShare = subsurfaceThroughCube( pointShadowMap[ i ], pointLightShadows[ i ].shadowMapSize.x, vPointShadowCoord[ i ].xyz, pointLightShadows[ i ].shadowCameraNear, pointLightShadows[ i ].shadowCameraFar );
 			#else
-				subsurfaceShare = vec3( 0.0 );
+				subsurfaceShare = subsurfaceDeclared();
 			#endif
 			subsurfaceBehind -= dot( subsurfaceLamp.direction, geometryNormal ) * subsurfaceLamp.color * subsurfaceShare;
 		}
@@ -123,8 +157,10 @@ vec3 subsurfaceDeclared() {
 				subsurfaceShare = subsurfaceDeclared();
 			#elif defined( SOFT_SHADOWS )
 				subsurfaceShare = subsurfaceThroughFlat( spotShadowMap[ i ], spotLightMatrix[ i ], spotLightShadows[ i ].shadowMapSize, vSpotLightCoord[ i ], distance( spotLights[ i ].position, geometryPosition ) );
+			#elif defined( SHADOWMAP_TYPE_VSM )
+				subsurfaceShare = subsurfaceThroughVsm( spotShadowMap[ i ], spotLightMatrix[ i ], vSpotLightCoord[ i ], distance( spotLights[ i ].position, geometryPosition ) );
 			#else
-				subsurfaceShare = vec3( 0.0 );
+				subsurfaceShare = subsurfaceDeclared();
 			#endif
 			subsurfaceBehind -= dot( subsurfaceLamp.direction, geometryNormal ) * subsurfaceLamp.color * subsurfaceShare;
 		}
@@ -141,8 +177,10 @@ vec3 subsurfaceDeclared() {
 				subsurfaceShare = subsurfaceDeclared();
 			#elif defined( SOFT_SHADOWS )
 				subsurfaceShare = subsurfaceThroughFlat( directionalShadowMap[ i ], directionalShadowMatrix[ i ], directionalLightShadows[ i ].shadowMapSize, vDirectionalShadowCoord[ i ], 0.0 );
+			#elif defined( SHADOWMAP_TYPE_VSM )
+				subsurfaceShare = subsurfaceThroughVsm( directionalShadowMap[ i ], directionalShadowMatrix[ i ], vDirectionalShadowCoord[ i ], 0.0 );
 			#else
-				subsurfaceShare = vec3( 0.0 );
+				subsurfaceShare = subsurfaceDeclared();
 			#endif
 			subsurfaceBehind -= dot( subsurfaceLamp.direction, geometryNormal ) * subsurfaceLamp.color * subsurfaceShare;
 		}
@@ -161,7 +199,7 @@ vec3 subsurfaceDeclared() {
 			#ifdef SOFT_SHADOWS
 				subsurfaceShare = subsurfaceThroughCube( pointShadowMap[ i ], pointLightShadows[ i ].shadowMapSize.x, vPointShadowCoord[ i ].xyz, pointLightShadows[ i ].shadowCameraNear, pointLightShadows[ i ].shadowCameraFar );
 			#else
-				subsurfaceShare = vec3( 0.0 );
+				subsurfaceShare = subsurfaceDeclared();
 			#endif
 			for ( int k = 0; k < NUM_RECT_AREA_LIGHTS; k ++ )
 				if ( ${PANEL_OF_CASTER_GLSL} ) subsurfacePanel[ k ] = subsurfaceShare;

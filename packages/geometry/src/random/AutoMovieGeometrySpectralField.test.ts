@@ -107,3 +107,89 @@ test("AutoMovieGeometrySpectralField draws travelling waves from a spectrum and 
     "another seed draws other phases",
   );
 });
+
+test("AutoMovieGeometrySpectralField handles arbitrary directions, normals, wide bands and zero-wave/zero-vector cases", (): void => {
+  const empty: AutoMovieGeometrySpectralField.ISample =
+    AutoMovieGeometrySpectralField.prepareSample([])({ x: 3, y: -2, z: 5 }, 1.5);
+  assert.deepEqual(empty, {
+    value: 0,
+    rate: 0,
+    gradient: { x: 0, y: 0, z: 0 },
+    shift: { x: 0, y: 0, z: 0 },
+  });
+
+  const dcWave: AutoMovieGeometrySpectralField.ISample =
+    AutoMovieGeometrySpectralField.prepareSample([
+      { amplitude: 3, vector: { x: 0, y: 0, z: 0 }, frequency: 0, phase: 0 },
+    ])({ x: 10, y: -4, z: 2 }, 7);
+  assert.equal(nclose(dcWave.value, 3, 1e-12), true);
+  assert.equal(dcWave.rate, 0);
+  assert.deepEqual(dcWave.gradient, { x: 0, y: 0, z: 0 });
+  assert.deepEqual(dcWave.shift, { x: 0, y: 0, z: 0 });
+
+  const configurations: readonly {
+    readonly direction: { x: number; y: number; z: number };
+    readonly normal?: { x: number; y: number; z: number };
+    readonly lowest: number;
+    readonly highest: number;
+    readonly spread: number;
+  }[] = [
+    { direction: { x: 0, y: 5, z: 0 }, lowest: 0.02, highest: 20, spread: 45 },
+    {
+      direction: { x: 1, y: -2, z: 2 },
+      normal: { x: 2, y: 1, z: 0 },
+      lowest: 0.5,
+      highest: 8,
+      spread: 25,
+    },
+    {
+      direction: { x: -3, y: 0, z: 4 },
+      normal: { x: 0, y: 0, z: 1 },
+      lowest: 0.1,
+      highest: 1,
+      spread: 180,
+    },
+  ];
+  for (const config of configurations) {
+    const drawn: AutoMovieGeometrySpectralField.IWave[] =
+      AutoMovieGeometrySpectralField.draw({
+        density: (): number => 1,
+        dispersion: (k: number): number => 3 * k,
+        lowest: config.lowest,
+        highest: config.highest,
+        count: 6,
+        direction: config.direction,
+        normal: config.normal,
+        spread: config.spread,
+        seed: "axis-check",
+      });
+    assert.equal(drawn.length, 6);
+    const totalEnergy: number = drawn.reduce(
+      (sum: number, w: AutoMovieGeometrySpectralField.IWave): number =>
+        sum + w.amplitude * w.amplitude,
+      0,
+    );
+    assert.equal(
+      nclose(totalEnergy, 2 * (config.highest - config.lowest), 1e-9),
+      true,
+    );
+    const sample = AutoMovieGeometrySpectralField.prepareSample(drawn)(
+      { x: 0.5, y: -0.25, z: 1.25 },
+      0.4,
+    );
+    assert.equal(Number.isFinite(sample.value), true);
+    assert.equal(Number.isFinite(sample.rate), true);
+    assert.equal(
+      Number.isFinite(sample.gradient.x) &&
+        Number.isFinite(sample.gradient.y) &&
+        Number.isFinite(sample.gradient.z),
+      true,
+    );
+    assert.equal(
+      Number.isFinite(sample.shift.x) &&
+        Number.isFinite(sample.shift.y) &&
+        Number.isFinite(sample.shift.z),
+      true,
+    );
+  }
+});

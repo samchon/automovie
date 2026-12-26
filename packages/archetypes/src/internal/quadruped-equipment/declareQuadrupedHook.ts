@@ -25,6 +25,7 @@ export function declareQuadrupedHook(
   from: string,
   at: Readonly<{ x?: number; z?: number }>,
   color: string,
+  fromRadius: number = 0,
 ): IQuadrupedFragment<AutoMovieArchetypeQuadrupedEquipment.Affordance> {
   const { radius } = hook;
   // From the lower bar's middle to an upright's axis: half the opening and the
@@ -56,6 +57,12 @@ export function declareQuadrupedHook(
         };
       }),
     ]),
+    fits: [
+      {
+        parts: [from, `${name}-link`, base, `${name}-upright--1`, `${name}-upright-1`],
+        depth: Math.max(radius, fromRadius),
+      },
+    ],
     sites: [
       {
         id,

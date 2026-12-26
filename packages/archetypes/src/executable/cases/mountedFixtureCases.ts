@@ -455,34 +455,34 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       // the seat and above it; the hands take the rider's own left and right.
       ...(
         [
-          ["frontLeftHandle", "frontHandleBar"],
-          ["frontRightHandle", "frontHandleBar"],
-          ["rearLeftHandle", "rearHandleBar"],
-          ["rearRightHandle", "rearHandleBar"],
+          ["frontLeftGrip", "frontHandleBar"],
+          ["frontRightGrip", "frontHandleBar"],
+          ["rearLeftGrip", "rearHandleBar"],
+          ["rearRightGrip", "rearHandleBar"],
         ] as const
       ).flatMap(([handle, bar]) => [onPart(handle, bar, "y"), onPart(handle, bar, "z")]),
       relative(
         `the front handle bar stands inboard of the front seat; how far ${ESTIMATE}`,
         "frontSeat",
-        "frontLeftHandle",
+        "frontLeftGrip",
         "z",
         { most: 0 },
       ),
       relative(
         `the front handle bar stands above the front seat; how far ${ESTIMATE}`,
         "frontSeat",
-        "frontLeftHandle",
+        "frontLeftGrip",
         "y",
         { least: 0 },
       ),
-      relative("the front rider's left handle is on -X", null, "frontLeftHandle", "x", {
+      relative("the front rider's left handle is on -X", null, "frontLeftGrip", "x", {
         most: 0,
       }),
-      mirrors("frontRightHandle", "frontLeftHandle", "x"),
-      mirrors("rearLeftHandle", "frontLeftHandle", "x"),
-      mirrors("rearLeftHandle", "frontLeftHandle", "z"),
-      level("rearLeftHandle", "frontLeftHandle", "y"),
-      mirrors("rearRightHandle", "rearLeftHandle", "x"),
+      mirrors("frontRightGrip", "frontLeftGrip", "x"),
+      mirrors("rearLeftGrip", "frontLeftGrip", "x"),
+      mirrors("rearLeftGrip", "frontLeftGrip", "z"),
+      level("rearLeftGrip", "frontLeftGrip", "y"),
+      mirrors("rearRightGrip", "rearLeftGrip", "x"),
     ],
   },
   "seesaw-front-end-down": {

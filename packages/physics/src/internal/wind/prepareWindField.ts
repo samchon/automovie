@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath,
   AutoMovieGeometryVector3 as Vector,
 } from "@automovie/geometry";
 import type { IAutoMovieVector3, IAutoMovieWind } from "@automovie/interface";
@@ -47,7 +48,7 @@ export function prepareWindField(wind: IAutoMovieWind): IPreparedWindField {
       const distance: number = (Vector.dot(direction, point) - speed * t) / length;
       let gust: number = 1;
       for (const { amplitude, number, phase } of waves)
-        gust += amplitude * Math.cos(number * distance + phase);
+        gust += amplitude * AutoMovieGeometryMath.cos(number * distance + phase);
       return Vector.scale(local, gust);
     },
     [windSpectrum]: (point) => {

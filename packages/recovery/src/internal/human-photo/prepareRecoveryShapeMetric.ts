@@ -6,9 +6,7 @@ import type { IRecoveryShapeMetric } from "./IRecoveryShapeMetric";
  * Prepare a float64 thin-QR Gram factor `R` (`R^T R = B^T B`) for exact
  * `O(D^2)` vertex-equivalent parameter-space L2 distance and regularization.
  *
- * @reference [GNM](https://github.com/google/GNM): the metric of a basis,
- * `gnm/shape/gnm_utils.py:329-378` at 786bc242b0c3 (Apache-2.0), here upgraded from
- * float32 `sqrtm(B^T B)` to float64 thin Householder QR via `@automovie/geometry`
+ * @reference [GNM](https://github.com/google/GNM): the vertex-space metric of a shape basis
  */
 export function prepareRecoveryShapeMetric(
   basis: Float64Array,

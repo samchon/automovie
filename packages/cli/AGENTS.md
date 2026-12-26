@@ -6,6 +6,7 @@
 | --- | --- |
 | Generate, install, reinstall or verify a production or workspace | [Scaffold](.agents/skills/scaffold/SKILL.md) |
 | Decide where a rule for productions lives and keep installed guidance resolvable | [Installed guidance](.agents/skills/guidance/SKILL.md) |
+| Verify launcher, scaffold and lint contract clauses | [Contracts](.agents/skills/contracts/clauses.md) |
 
 Ship only what serves every production. Never ship an instruction, setting or helper that works around a failure or lists the cases that pass. Repair the failure in the package that owns it.
 

@@ -73,7 +73,7 @@ function bulgarianSplitSquat(p: IBody): IExerciseCourse {
       ...times.flatMap((n) => [{ ...low, name: `low${n}`, arrives: 1.4 }, { ...low, name: `held${n}`, arrives: 0.3 }, { ...high, name: `high${n}`, arrives: 1 }, { ...high, name: `rest${n}`, arrives: 0.4 }]),
       { ...over, name: "off", arrives: 0.4 }, { ...over, name: "home", arrives: 0.4 }, { ...STANDS, name: "rest", arrives: 0.4 },
     ],
-    contacts: [...p.stands(p.side, "begin", null), ...steppingFoot(p, p.other, [{ leaves: "load", comes: "home", between: [{ a: p.on.site, b: p.part(`${p.other}FootTop`), hold: ALONG, begin: CLEARED, end: CLEARED, from: "on", to: last, sets: null }] }])],
+    contacts: [...p.stands(p.side, "begin", null), ...steppingFoot(p, p.other, [{ leaves: "load", comes: "home", between: [{ a: p.on.site, b: p.part(`${p.other}FootTop`), hold: along(p), begin: CLEARED, end: CLEARED, from: "on", to: last, sets: null }] }])],
     balanced: [{ from: "begin", to: "load" }, { from: "on", to: last }, { from: "home", to: null }],
   };
 }
@@ -150,4 +150,6 @@ const HEELS: number = 0.667;
 const PLACED: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, ...OPEN_TURNS };
 
 /** The same anywhere along a bench that lies across. */
-const ALONG: IAutoMovieDirections = { ...PLACED, x: bounded(0.3) };
+function along(p: IBody): IAutoMovieDirections {
+  return { ...PLACED, x: bounded(p.leg(0.323)) };
+}

@@ -1,7 +1,7 @@
 /**
  * Exact frames per production second.
  *
- * The compiler reduces the ratio. OpenTimelineIO 363d71e8a986 rationalTime.h:280–392.
+ * The compiler reduces the ratio to lowest positive terms.
  */
 export interface IAutoMovieProductionFrameRate {
   /**

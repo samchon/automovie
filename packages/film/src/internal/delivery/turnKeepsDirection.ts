@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 /** Length of a control below which binary32 rounding of unit quaternions decides the direction. */
 const ROUNDING: number = 2 / 0x800000;
 
@@ -20,7 +22,17 @@ export function turnKeepsDirection(
       piece.every((point): boolean => point.reduce((sum, x, k): number => sum + x * side[k]!, 0) > 0)
     )
       continue;
-    if (piece.every((point): boolean => Math.hypot(...point) <= ROUNDING))
+    if (
+      piece.every(
+        (point): boolean =>
+          AutoMovieGeometryMath.hypot(
+            point[0]!,
+            point[1]!,
+            point[2],
+            point[3],
+          ) <= ROUNDING,
+      )
+    )
       return false;
     const ab: number[] = middle(a, b);
     const bc: number[] = middle(b, c);

@@ -1,11 +1,18 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
+import { LONG_IMPLEMENT_DRAW_MODELS } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_MODELS";
+import { LONG_IMPLEMENT_DRAW_UNITS } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_UNITS";
 import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
+import type { LongImplementDrawFigures } from "../../../internal/hand-tool-geometry/LongImplementDrawFigures";
 import { FISHING_ROD_COLORS } from "../../../internal/hand-tool-geometry/FISHING_ROD_COLORS";
 import { createFishingRodArchetype } from "../../../internal/hand-tool-geometry/createFishingRodArchetype";
 
-/** Creates a Daiwa Ninja X spinning rod archetype standing on its butt. */
+/** Declares a fishing rod standing on its butt, with a bending blank. */
 export namespace AutoMovieArchetypeFishingRod {
   /**
    * Fishing rod standing on its butt, with a lower grip and an axial tip. Its
@@ -49,6 +56,22 @@ export namespace AutoMovieArchetypeFishingRod {
     | "gripLength"
     | "blankDiameter";
 
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    LONG_IMPLEMENT_DRAW_UNITS;
+
+  /** The read spinning rods. */
+  export type Model = keyof typeof LONG_IMPLEMENT_DRAW_MODELS.fishingRod;
+
+  /** The length and weight of each read rod. */
+  export const MODELS: Readonly<Record<Model, LongImplementDrawFigures>> =
+    LONG_IMPLEMENT_DRAW_MODELS.fishingRod;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    model: kindsOf<Model>(LONG_IMPLEMENT_DRAW_MODELS.fishingRod),
+  } as const;
+
   /**
    * The parts that have a color of their own:
    *
@@ -64,5 +87,13 @@ export namespace AutoMovieArchetypeFishingRod {
   export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "fishingRod" }>, "kind"> & {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  };
+
+  /**
+   * Reference handle shaft diameter in metres, for display and for callers
+   * without a measured rod handle.
+   */
+  export const REFERENCE: Readonly<Record<"shaftDiameter", number>> = {
+    shaftDiameter: 0.035,
   };
 }

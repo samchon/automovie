@@ -1,8 +1,7 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
-
 import { FINEST } from "./FINEST";
 import type { IUnitStep } from "./IUnitStep";
 import { readTerm } from "./readTerm";
+import { solveBracket } from "./solveBracket";
 
 /**
  * Seconds by which the next movement begins before the target, so that it does not use up
@@ -22,19 +21,12 @@ export function earlyLead(
   ratio: number,
 ): number {
   const [met] = readTerm(step, share, "left");
-  const fits = (lead: number): boolean =>
-    (ratio *
-      readTerm(step, (share * lead) / (gap + lead), "left")[0]) / met <=
-      MOST_DONE;
-  return stated === 0 || fits(stated)
+  const residual = (lead: number): number =>
+    (ratio * readTerm(step, (share * lead) / (gap + lead), "left")[0]) / met -
+    MOST_DONE;
+  return stated === 0 || residual(stated) <= 0
     ? stated
-    : AutoMovieGeometryMath.bracketedBisection(
-        fits,
-        0,
-        stated,
-        FINEST * gap,
-        "lower",
-      );
+    : solveBracket(residual, 0, stated, FINEST * gap, "lower");
 }
 
 /**

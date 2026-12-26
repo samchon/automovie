@@ -119,12 +119,17 @@ export function declareShipOars(
     fits: rows.flatMap(({ oar }) => oar.fits),
     connections: [...seats.connections, ...rows.flatMap(({ oar }) => oar.connections)],
     joints: rows.flatMap(({ oar }) => oar.joints),
-    // The shank stands in the deck, and the saddle over it.
+    // The shank stands in the deck, the saddle over it, and every oar clears the rails.
     relations: [
       {
         type: "apart",
         things: rows.map(({ name }) => `lock-${name}-saddle`),
         from: ["hull-topsides"],
+      },
+      {
+        type: "apart",
+        things: rows.map(({ name }) => `oar-${name}`),
+        from: ["rail-starboard", "rail-port-aft", "rail-port-fore"],
       },
     ],
     sites: rows.flatMap(({ name, oar }) => [

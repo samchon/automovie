@@ -165,7 +165,7 @@ export function createCableMachine(
           pulleyArm: "The pulley's arm is a round bar.",
           carriageHeight: "The carriage has a height.",
           carriageDepth: "The carriage has a depth.",
-          padPost: "The roller's post is a round bar.",
+          ...(knees === undefined ? {} : { padPost: "The roller's post is a round bar." }),
         }),
         selected: {
           ...authoredLimit<Dimension>("kg", "The pin stands in one of the stack's plates."),
@@ -224,6 +224,7 @@ export function createCableMachine(
             child: { part: "crossbeam", align: { y: "max" as const } },
           }]),
     ],
+    fits: forms.flatMap(({ fits }) => fits),
     joints: forms.flatMap(({ joints }) => joints),
     rig: { couplings: forms.flatMap(({ couplings }) => couplings) },
     lines: forms.flatMap(({ lines }) => lines),

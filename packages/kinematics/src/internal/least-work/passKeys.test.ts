@@ -39,4 +39,38 @@ describe("The rates at which keys are passed", (): void => {
     // The first way has no time to spare. Its time bends as the square there, so 1e-6 s allow 4e-3.
     assert.ok(rates([1, 4]) > 2 - 5e-3);
   });
+
+  test("rates scale proportionally across value magnitudes and time scales", (): void => {
+    const base = AutoMovieKinematicsKeyPassing.rates({
+      seconds: [1, 2],
+      ways: [2, 3],
+      stated: [null, null, null],
+      speed: 4,
+      acceleration: 3,
+      braking: 2,
+      jerk: 10,
+      tolerance: 1e-6,
+    });
+    for (const valueScale of [1e-3, 1e3]) {
+      for (const timeScale of [0.05, 50]) {
+        const scaled = AutoMovieKinematicsKeyPassing.rates({
+          seconds: [1 * timeScale, 2 * timeScale],
+          ways: [2 * valueScale, 3 * valueScale],
+          stated: [null, null, null],
+          speed: 4 * (valueScale / timeScale),
+          acceleration: 3 * (valueScale / (timeScale * timeScale)),
+          braking: 2 * (valueScale / (timeScale * timeScale)),
+          jerk: 10 * (valueScale / (timeScale * timeScale * timeScale)),
+          tolerance: 1e-6 * timeScale,
+        });
+        const rateScale = valueScale / timeScale;
+        base.forEach((value, index) => {
+          assert.ok(
+            Math.abs(scaled[index]! - value * rateScale) <= 1e-5 * Math.max(1, Math.abs(value)) * rateScale,
+            `scale (${valueScale}, ${timeScale}) idx ${index}: ${scaled[index]} vs ${value * rateScale}`,
+          );
+        });
+      }
+    }
+  });
 });

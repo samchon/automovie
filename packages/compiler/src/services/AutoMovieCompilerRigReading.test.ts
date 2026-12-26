@@ -1,10 +1,18 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieDeclaration,
+  IAutoMovieDressing,
+  IAutoMovieGarmentDeclaration,
+  IAutoMovieGarmentFabric,
   IAutoMovieLandmarkSet,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelProducts,
   IAutoMovieRig,
   IAutoMovieRigidTransform,
   IAutoMovieStagingResult,
@@ -14,6 +22,12 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieCompiler } from "../AutoMovieCompiler";
+import type { IRigReader } from "../internal/rig-reading/IRigReader";
+import { DRAWN_READERS } from "../internal/rig-reading/DRAWN_READERS";
+import { RIG_READERS } from "../internal/rig-reading/RIG_READERS";
+import { readFigureRig } from "../internal/rig-reading/readFigureRig";
+import { DECLARATION_KINDS } from "../internal/session/DECLARATION_KINDS";
 import { createSession } from "../internal/session/createSession";
 import { productionServices } from "../internal/session/productionServices";
 import { createAdult } from "../internal/test/createAdult";
@@ -77,7 +91,7 @@ interface IReading {
   /** The names of what the reading computed, one entry for each run. */
   readonly made: readonly string[];
   submit(node: IAutoMovieDeclaration): void;
-  read(target: IAutoMovieDeclaration["type"], id: string, location?: IAutoMovieCompilerLocation): IAutoMovieStagingResult<IAutoMovieRig, IAutoMovieRig | null>;
+  read(target: IAutoMovieDeclaration["type"], id: string, location?: IAutoMovieCompilerLocation, options?: AutoMovieCompilerRigReading.IOptions): IAutoMovieStagingResult<IAutoMovieRig, IAutoMovieRig | null>;
   close(): void;
 }
 
@@ -95,6 +109,10 @@ function open(...nodes: readonly IAutoMovieDeclaration[]): IReading {
         },
       }),
     },
+    readers: RIG_READERS,
+    resolveReader: (target) =>
+      DECLARATION_KINDS.has(target) ? undefined : (readFigureRig as IRigReader),
+    drawn: DRAWN_READERS,
   });
   const submit = (...all: readonly IAutoMovieDeclaration[]): void => {
     assert.ok(session.database.submit("", all).success);
@@ -103,10 +121,10 @@ function open(...nodes: readonly IAutoMovieDeclaration[]): IReading {
   return {
     made,
     submit,
-    read(target, id, location) {
+    read(target, id, location, options) {
       const result = session.open("").run<ReturnType<typeof run>, never>({}, (context) => ({
         success: true,
-        value: run(context, { type: "reference", target, id, location }),
+        value: run(context, { type: "reference", target, id, location }, options),
       }));
       assert.ok(result.success);
       return result.value;
@@ -311,8 +329,8 @@ describe("The rig of a declaration", (): void => {
     near(mass.moments, { x: 0.2, y: 0.3, z: 0.4 });
     assert.ok(solids[0]!.kind === "box");
     near(solids[0]!.transform.position, { x: 0.5, y: 0, z: 0 });
-    // Its panel names a common material, whose dry friction on itself is known.
-    assert.deepEqual(rig.materials, [{ id: "wood", friction: 0.5 }]);
+    // Its panel inherits the sound and both dry friction coefficients of the material.
+    assert.deepEqual(rig.materials, [{ id: "wood", friction: 0.5, sliding: 0.3, acoustic: "wood" }]);
   });
 
   test("a figure and its skin have the one rig that the figure makes", (): void => {
@@ -362,14 +380,240 @@ describe("The rig of a declaration", (): void => {
     assert.deepEqual(first.value.location, here);
     assert.deepEqual(second.value.location, there);
     assert.deepEqual({ ...second.value, location: here }, first.value);
+    const physical = reading.read("model", "crate", here, { drawn: false });
+    assert.ok(physical.success);
+    assert.equal(reading.made.length, once);
     const block = crate.parts[0]!;
     reading.submit({ ...crate, parts: [{ ...block, color: "#ff0000" }] });
-    assert.ok(reading.read("model", "crate").success);
+    assert.deepEqual(reading.read("model", "crate", here, { drawn: false }), physical);
     assert.equal(reading.made.length, once);
+    // The scene changed, but equal measured offsets keep the merged rig.
+    assert.deepEqual(reading.read("model", "crate", here), first);
+    assert.deepEqual(reading.made.slice(once), ["rigReading.drawn"]);
+    const afterColour: number = reading.made.length;
     reading.submit({ ...crate, parts: [{ ...block, mass: 3 }] });
     const heavier = reading.read("model", "crate");
     reading.close();
     assert.ok(heavier.success && nclose(heavier.value.links[0]!.mass!.mass, 3, 0.001));
-    assert.ok(reading.made.length > once);
+    assert.ok(reading.made.slice(afterColour).includes("rigReading.rig"));
+  });
+
+  test("public model-reference staging skips rigReading.drawn without clearance and computes it once per distinct model when clearance is requested", (): void => {
+    const executed: string[] = [];
+    const compiler = new AutoMovieCompiler({
+      observe(event) {
+        if (event.type === "execute") executed.push(event.name);
+      },
+    });
+    const ref = { type: "reference", target: "model", id: "crate" } as const;
+    const baseStaging = (
+      id: string,
+      clearance: { readonly margin: number } | null,
+    ) => ({
+      type: "staging" as const,
+      id,
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      gravity: { x: 0, y: -9.81, z: 0 },
+      clearance,
+      end: { type: "instant" as const, id: "stop" },
+      bodies: [
+        { id: "a", rig: ref, fixed: true, start: { in: { type: "world" as const }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } } },
+        { id: "b", rig: ref, fixed: true, start: { in: { type: "world" as const }, place: { position: { x: 2, y: 0, z: 0 }, rotation: still } } },
+      ],
+      statements: [{ type: "instant" as const, id: "stop", at: { type: "second" as const, second: 1 } }],
+    });
+    try {
+      assert.ok(
+        compiler.replace([
+          crate,
+          baseStaging("no-clear", null),
+          baseStaging("with-clear", { margin: 0.01 }),
+        ]).success,
+      );
+      // Without clearance across two bodies sharing `crate`: 0 drawn computations.
+      assert.ok(compiler.staging.motion({ staging: "no-clear" }).success);
+      assert.equal(executed.filter((n) => n === "rigReading.drawn" || n === "rigReading.withDrawn").length, 0);
+
+      // With clearance across two bodies sharing `crate`: exactly 1 drawn computation for `crate`, 0 extra on repeat.
+      executed.length = 0;
+      assert.ok(compiler.staging.motion({ staging: "with-clear" }).success);
+      assert.equal(executed.filter((n) => n === "rigReading.drawn").length, 1);
+      executed.length = 0;
+      assert.ok(compiler.staging.motion({ staging: "with-clear" }).success);
+      assert.equal(executed.filter((n) => n === "rigReading.drawn").length, 0);
+    } finally {
+      compiler.close();
+    }
+  });
+
+  test("edited model, figure, garment and dressing rigs match fresh sessions, and broken joints report findings on drawn reads", (): void => {
+    const fabric: IAutoMovieGarmentFabric = {
+      id: "sheet", density: 0.2, thickness: 0.001, warp: 800, weft: 400, shear: 50, bending: 0.0001, damping: 0.03,
+    };
+    const tube: IAutoMovieGarmentDeclaration = {
+      type: "garment", id: "tube", name: "tube", density: fabric.density, spacing: 0.06,
+      pieces: (["front", "back"] as const).map((id) => ({
+        id,
+        grain: { x: 0, y: 3 },
+        placement: { translation: { x: 0, y: 0, z: id === "front" ? 0.2 : -0.2 }, turn: { y: id === "front" ? 0 : 180 } },
+        runs: [
+          { id: "waist", from: { x: 0.15, y: 0 }, allowance: 0, opening: "waist" },
+          { id: "left", from: { x: -0.15, y: 0 }, allowance: 0 },
+          { id: "hem", from: { x: -0.15, y: -0.2 }, allowance: 0, opening: "hem" },
+          { id: "right", from: { x: 0.15, y: -0.2 }, allowance: 0 },
+        ],
+      })),
+      seams: [["left", "right"], ["right", "left"]].map(([a, b]) => ({
+        id: a!,
+        a: [{ panel: "front", edge: a!, from: 0, to: 1 }],
+        b: [{ panel: "back", edge: b!, from: 1, to: 0 }],
+      })),
+      holds: [{ opening: "waist", level: -0.25 }],
+    };
+    const post = (): Pick<IAutoMovieModelProducts.IPolygonModule, "indices" | "positions"> => {
+      const positions: number[] = [];
+      const indices: number[] = [];
+      for (const y of [0.7, 1.2])
+        for (let side: number = 0; side < 12; ++side)
+          positions.push(
+            0.06 * AutoMovieGeometryMath.cos((Math.PI * side) / 6),
+            y,
+            -0.06 * AutoMovieGeometryMath.sin((Math.PI * side) / 6),
+          );
+      positions.push(0, 0.7, 0, 0, 1.2, 0);
+      for (let side: number = 0; side < 12; ++side) {
+        const next: number = (side + 1) % 12;
+        indices.push(side, next, next + 12, side, next + 12, side + 12, 24, next, side, 25, side + 12, next + 12);
+      }
+      return { positions, indices };
+    };
+    const dressingOf = (stretch: number): IAutoMovieDressing => ({
+      type: "dressing",
+      id: "stand",
+      wearer: { type: "surface", ...post(), joints: {} },
+      layers: [{ id: "tube", garment: tube, at: { x: 0, y: 1.25, z: 0 }, fabric, clearance: 0.002, stretch }],
+    });
+
+    const cases: readonly {
+      readonly target: IAutoMovieDeclaration["type"];
+      readonly id: string;
+      readonly before: IAutoMovieDeclaration;
+      readonly after: IAutoMovieDeclaration;
+    }[] = [
+      {
+        target: "model",
+        id: "crate",
+        before: crate,
+        after: { ...crate, parts: [{ ...crate.parts[0]!, mass: 4 }] },
+      },
+      {
+        target: "human",
+        id: "adult",
+        before: createAdult("adult"),
+        after: { ...createAdult("adult"), massKg: 82 },
+      },
+      {
+        target: "garment",
+        id: "tube",
+        before: tube,
+        after: { ...tube, density: 0.35 },
+      },
+      {
+        target: "dressing",
+        id: "stand",
+        before: dressingOf(0.05),
+        after: dressingOf(0.08),
+      },
+    ];
+
+    for (const item of cases) {
+      const edited = open(item.before);
+      const fresh = open(item.after);
+      try {
+        assert.ok(edited.read(item.target, item.id).success);
+        edited.submit(item.after);
+        assert.deepEqual(
+          edited.read(item.target, item.id),
+          fresh.read(item.target, item.id),
+          item.target,
+        );
+      } finally {
+        edited.close();
+        fresh.close();
+      }
+    }
+
+    // A broken model whose joints product cannot compile reports findings on drawn reads rather than silent empty success.
+    const broken: IAutoMovieModelDeclaration = {
+      ...crate,
+      id: "broken-crate",
+      parts: [{ id: "block", mass: -1, shape: { type: "box", width: -1, height: 0.4, depth: 0.6 } }],
+    };
+    const reading = open(broken);
+    try {
+      const res = reading.read("model", "broken-crate");
+      assert.ok(!res.success);
+      assert.ok(res.errors.length > 0);
+    } finally {
+      reading.close();
+    }
+  });
+
+  test("dispatches purely through caller-registered readers and drawn-offset readers when no table is provided", (): void => {
+    const bareSession = createSession({}, productionServices);
+    const customSession = createSession({}, productionServices);
+    const bare = AutoMovieCompilerRigReading.install({
+      records: AutoMovieCompilerRecording.create({ registry: bareSession.database }),
+    });
+    const custom = AutoMovieCompilerRigReading.install({
+      records: AutoMovieCompilerRecording.create({ registry: customSession.database }),
+      readers: {
+        model: (_request, key) => ({
+          success: true,
+          value: {
+            type: "rig",
+            id: key.id,
+            links: [
+              {
+                id: "root",
+                mass: {
+                  mass: 1,
+                  centre: { x: 0, y: 0, z: 0 },
+                  moments: { x: 1, y: 1, z: 1 },
+                  products: { x: 0, y: 0, z: 0 },
+                },
+                solids: [],
+              },
+            ],
+            sites: [],
+            materials: [],
+          },
+        }),
+      },
+      drawn: {
+        model: () => ({ success: true, value: { root: 0.25 } }),
+      },
+    });
+    try {
+      assert.ok(bareSession.database.submit("", [crate]).success);
+      assert.ok(customSession.database.submit("", [crate]).success);
+      const refused = bareSession.open("").run({}, (context) => ({
+        success: true,
+        value: bare(context, { type: "reference", target: "model", id: "crate" }),
+      }));
+      assert.ok(refused.success);
+      assert.equal(refused.value.success, false);
+      assert.equal(refused.value.errors[0]?.kind, "unsupported");
+
+      const registered = customSession.open("").run({}, (context) => ({
+        success: true,
+        value: custom(context, { type: "reference", target: "model", id: "crate" }),
+      }));
+      assert.ok(registered.success && registered.value.success);
+      assert.equal(registered.value.value.links[0]?.drawn, 0.25);
+    } finally {
+      bareSession.database.close();
+      customSession.database.close();
+    }
   });
 });

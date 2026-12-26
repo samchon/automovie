@@ -31,6 +31,7 @@ export function prepareMeshes(
   const facets: number[] = [];
   const areas: Float64Array = new Float64Array(count);
   const kinds: Uint32Array = new Uint32Array(count);
+  const components: Uint32Array = new Uint32Array(count);
   const groups: { readonly points: readonly number[]; readonly damping: number }[] = [];
   let wear: number = 0;
   for (const [number, matter] of matters.entries()) {
@@ -41,8 +42,12 @@ export function prepareMeshes(
     for (
       const [point, label] of
       labelPieces(cells, width, matter.count).entries()
-    )
-      pieces.set(label, [...(pieces.get(label) ?? []), first + point]);
+    ) {
+      components[first + point] = first + label;
+      const group: number[] | undefined = pieces.get(label);
+      if (group) group.push(first + point);
+      else pieces.set(label, [first + point]);
+    }
     for (const points of pieces.values())
       groups.push({ points, damping: declared.damping ?? 0 });
     if (isSheet(matter)) {
@@ -94,6 +99,7 @@ export function prepareMeshes(
     volumes,
     areas,
     kinds,
+    components,
     groups,
     wear,
     facets: Uint32Array.from(facets),

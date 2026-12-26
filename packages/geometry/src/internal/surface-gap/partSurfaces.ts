@@ -27,12 +27,16 @@ export function partSurfaces(
   b: ISurfaceGapBody,
   work: ISurfaceGapWorkspace,
   out: ISurfaceGap,
+  tolerance?: number,
 ): void {
   const { placed, asked, best, exits, planes, shifts: [free, trial, least] } = work;
   asked.set(placed.subarray(0, 3));
   const between: number = distanceOfCentres();
   const size: number = a.reach + b.reach;
   const rest: number = REST * size;
+  const still: number = tolerance !== undefined && tolerance > 0
+    ? Math.max(tolerance, STILL * size)
+    : STILL * size;
   listExits();
   let shortest: number = Infinity;
   let several: boolean = false;
@@ -187,7 +191,7 @@ export function partSurfaces(
   function shorten(): void {
     let count: number = 0;
     let next: number = 0;
-    for (;;) {
+    for (let iter: number = 0; iter < MAX_SHORTEN_ITERATIONS; ++iter) {
       const { normal: { x: nx, y: ny, z: nz }, distance } = best;
       const at: number = 4 * next;
       planes[at] = nx;
@@ -213,19 +217,24 @@ export function partSurfaces(
           next = count;
         }
       if (
-        !leastShift(planes, count, STILL * size, trial) ||
-        !(lengthOf(trial) <
-        lengthOf(free) - STILL * size)
+        !leastShift(planes, count, still, trial) ||
+        !(lengthOf(trial) < lengthOf(free) - still)
       )
         return;
-      while (!isFree(trial)) {
+      let freed: boolean = false;
+      for (let bisect: number = 0; bisect < MAX_BISECT_ITERATIONS; ++bisect) {
+        if (isFree(trial)) {
+          freed = true;
+          break;
+        }
         let way: number = 0;
         for (let k: number = 0; k < 3; ++k) {
           way = Math.max(way, Math.abs(trial[k]! - free[k]!));
           trial[k] = (trial[k]! + free[k]!) / 2;
         }
-        if (way <= STILL * size) return;
+        if (way <= still) return;
       }
+      if (!freed) return;
       free.set(trial);
     }
   }
@@ -262,3 +271,9 @@ const LEVEL: number = 1e-8;
 
 /** Planes that hold a shift back at once. Three fix it. */
 const PLANES: number = 3;
+
+/** Deterministic cap on sequential linearization steps in `shorten`. */
+const MAX_SHORTEN_ITERATIONS: number = 128;
+
+/** Deterministic cap on bisection halvings per shortening step. */
+const MAX_BISECT_ITERATIONS: number = 64;

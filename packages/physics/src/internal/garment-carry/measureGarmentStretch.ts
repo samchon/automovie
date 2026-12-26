@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IGarmentFaceLimit } from "./IGarmentFaceLimit";
 
 /**
@@ -43,11 +45,11 @@ export function measureGarmentStretch(positions: ArrayLike<number>, face: Pick<I
     (xx + yy) / 2,
     Math.sqrt(((xx - yy) / 2) ** 2 + xy ** 2),
   ];
-  const turn: number = Math.atan2(2 * xy, xx - yy) / 2;
+  const turn: number = AutoMovieGeometryMath.atan2(2 * xy, xx - yy) / 2;
   return {
     most: Math.sqrt(mean + half),
     least: Math.sqrt(Math.max(0, mean - half)),
-    along: [Math.cos(turn), Math.sin(turn)],
+    along: [AutoMovieGeometryMath.cos(turn), AutoMovieGeometryMath.sin(turn)],
     first,
     second,
   };

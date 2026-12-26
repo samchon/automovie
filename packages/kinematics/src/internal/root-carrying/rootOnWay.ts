@@ -22,6 +22,7 @@ import { readFrameCurves } from "../curve-writing/readFrameCurves";
 import { standCurve } from "../curve-writing/standCurve";
 import type { IMoving } from "../frame-moving/IMoving";
 import { carryMotion } from "../frame-moving/carryMotion";
+import { frameMotion } from "../frame-moving/frameMotion";
 import { isStanding } from "../frame-moving/isStanding";
 import { standingFrame } from "../frame-moving/standingFrame";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -58,11 +59,14 @@ export function rootOnWay(props: {
   readonly turned: IAutoMovieQuaternion;
   readonly done: readonly IAutoMovieResolvedPieces[];
 }): IAutoMovieStagingResult<IRootCurves> {
-  const { interval, way, holder, turned } = props;
+  const { interval, way, turned } = props;
   const frame: IAutoMovieResolvedFrame = way.way.frame;
-  const point: IAutoMovieRigidTransform = frame.type === "fixed"
-    ? frame.transform
-    : holder.transform;
+  const resolved: IAutoMovieStagingResult<IAutoMovieRigidTransform> = resolveRootPoint(
+    props,
+    frame,
+  );
+  if (!resolved.success) return resolved;
+  const point: IAutoMovieRigidTransform = resolved.value;
   const offset: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.inverse(
     point,
   );
@@ -153,6 +157,7 @@ function restIn({
   way,
   holder,
   bearer,
+  done,
 }: Parameters<typeof rootOnWay>[0]): IAutoMovieStagingResult<IAutoMovieRigidTransform | null> {
   const within: IAutoMovieResolvedFrame = way.way.in;
   if (
@@ -167,7 +172,7 @@ function restIn({
   )
     return { success: true, value: null };
   const standing: IAutoMovieStagingResult<IAutoMovieRigidTransform | null> = standingFrame(
-    { timed, sections, frame: within, interval },
+    { timed, sections, frame: within, interval, pieces: done },
   );
   if (!standing.success || standing.value === null) return standing;
   return {
@@ -176,4 +181,63 @@ function restIn({
       standing.value,
     ),
   };
+}
+
+/**
+ * Resolve the constant transform of a rigid root way frame in link 0's local axes.
+ *
+ * A `carried` frame `to * inverse(from) * carried` with frozen `carried` and `from` rides rigidly
+ * with `to` at offset `toPoint * inverse(from.at) * carried.at`.
+ */
+function resolveRootPoint(
+  props: Pick<Parameters<typeof rootOnWay>[0], "timed" | "interval" | "holder" | "done">,
+  frame: IAutoMovieResolvedFrame,
+): IAutoMovieStagingResult<IAutoMovieRigidTransform> {
+  if (frame.type === "fixed") return { success: true, value: frame.transform };
+  if (frame.type !== "derived")
+    return { success: true, value: props.holder.transform };
+  if (frame.rule.type === "offset") {
+    const base: IAutoMovieStagingResult<IAutoMovieRigidTransform> = resolveRootPoint(
+      props,
+      frame.of[0]!,
+    );
+    if (!base.success) return base;
+    const { by, shift } = frame.rule;
+    const local: IAutoMovieRigidTransform = {
+      position: AutoMovieGeometryVector3.add(by.position, {
+        x: shift?.x ?? 0,
+        y: shift?.y ?? 0,
+        z: shift?.z ?? 0,
+      }),
+      rotation: by.rotation,
+    };
+    return {
+      success: true,
+      value: AutoMovieGeometryRigidTransform.prepareCompose(base.value)(local),
+    };
+  }
+  if (frame.rule.type === "carried") {
+    const to: IAutoMovieStagingResult<IAutoMovieRigidTransform> = resolveRootPoint(
+      props,
+      frame.of[2]!,
+    );
+    if (!to.success) return to;
+    const ends: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
+      props.timed,
+      props.done,
+      [frame.of[0]!, frame.of[1]!],
+      props.interval.start,
+      "right",
+    );
+    if (!ends.success) return ends;
+    const [carried, from] = ends.value as readonly [IMoving, IMoving];
+    const relative: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.prepareCompose(
+      AutoMovieGeometryRigidTransform.inverse(from.at),
+    )(carried.at);
+    return {
+      success: true,
+      value: AutoMovieGeometryRigidTransform.prepareCompose(to.value)(relative),
+    };
+  }
+  return { success: true, value: props.holder.transform };
 }

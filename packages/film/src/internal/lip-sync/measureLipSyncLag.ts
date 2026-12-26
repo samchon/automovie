@@ -5,6 +5,20 @@ import type { IMeasureLipSyncLagBest } from "./IMeasureLipSyncLagBest";
 import { lipSyncWindowFrames } from "./lipSyncWindowFrames";
 import { standardizeSeries } from "./standardizeSeries";
 
+/**
+ * Measure the integer-frame lag between a mouth-opening channel and a dialogue
+ * activity series by maximizing their zero-mean unit-variance normalized cross-
+ * correlation over `[-reach, +reach]`, comparing the best lag in milliseconds
+ * against the ITU-R BT.1359 broadcast lip-sync bounds.
+ *
+ * Returns `verdict: "inconclusive"` when either series is constant or the peak
+ * correlation falls below `minimumCorrelation`.
+ *
+ * @reference [Lewis (1995), "Fast Normalized Cross-Correlation"](https://www.researchgate.net/publication/2325108_Fast_Normalized_Cross-Correlation):
+ *   zero-mean unit-variance Pearson cross-correlation across integer lags
+ * @reference [ITU-R BT.1359-1](https://www.itu.int/rec/R-REC-BT.1359):
+ *   perceptible audio-visual relative timing window
+ */
 export function measureLipSyncLag(
   props: IAutoMovieMeasureLipSyncLag.IProps,
 ): IAutoMovieMeasureLipSyncLag.IResult {

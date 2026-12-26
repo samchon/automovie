@@ -1,3 +1,5 @@
+import { AutoMovieGeometryViewOutline } from "../surface/AutoMovieGeometryViewOutline";
+import { AutoMovieGeometryViewSection } from "../surface/AutoMovieGeometryViewSection";
 import { AutoMovieGeometryConicArc } from "../curve/AutoMovieGeometryConicArc";
 import { AutoMovieGeometryLoftPhaseSource } from "./AutoMovieGeometryLoftPhaseSource";
 import { AutoMovieGeometryLoftSectionSource } from "./AutoMovieGeometryLoftSectionSource";
@@ -303,5 +305,85 @@ describe("AutoMovieGeometryLoftSectionSource.bind", (): void => {
           ]),
         "finite interpolation weights",
       ), "finite change coefficients can still overflow the interpolation weights");
+  });
+
+  test("verifies retain, validate, endpoint, bind and regular across scales and refusals", (): void => {
+    const rho: number = AutoMovieGeometryViewSection.ELLIPSE;
+    const mkOutline = (v0: number, v1: number) => {
+      const res = AutoMovieGeometryViewOutline.create({
+        knots: [
+          { site: "s0", station: 0, value: v0 },
+          { site: "s1", station: 10, value: v1 },
+        ],
+      });
+      if (!res.success) throw new Error("outline create failed");
+      return res.value;
+    };
+
+    for (const scale of [0.1, 1, 10]) {
+      const r: number = 10 * scale;
+      const baseChain: IAutoMovieLoftChain = {
+        name: `src_${scale}`,
+        basis: "spline",
+        order: 4,
+        rule: "polar",
+        samples: 8,
+        layers: [
+          { y: 0, coefficients: [r, 0, 0, r, -r, 0, 0, -r], slopes: [0, 0, 0, 0, 0, 0, 0, 0] },
+          { y: 10, coefficients: [r, 0, 0, r, -r, 0, 0, -r], slopes: [0, 0, 0, 0, 0, 0, 0, 0] },
+        ],
+      };
+
+      // Plain chain without nativeSource: regular is true, validate returns null, endpoint returns null
+      assert.equal(AutoMovieGeometryLoftSectionSource.regular(baseChain), true);
+      const valPlain = AutoMovieGeometryLoftSectionSource.validate(baseChain, 0, 1);
+      assert.equal(valPlain.success && valPlain.value === null, true);
+      const epPlain = AutoMovieGeometryLoftSectionSource.endpoint(baseChain.layers[0]!, 8);
+      assert.equal(epPlain.success && epPlain.value === null, true);
+
+      // Retain a valid view source
+      const retained = AutoMovieGeometryLoftSectionSource.retain(baseChain, {
+        kind: "view",
+        extents: [mkOutline(r, r), mkOutline(r, r), mkOutline(-r, -r), mkOutline(-r, -r)],
+        fullness: { kind: "shoulder", owner: mkOutline(rho, rho), departures: null },
+        domain: [0, 10],
+        caps: [],
+      });
+      assert.equal(AutoMovieGeometryLoftSectionSource.regular(retained), true);
+      const valRetained = AutoMovieGeometryLoftSectionSource.validate(retained, 0, 1);
+      assert.equal(valRetained.success && valRetained.value !== null, true);
+
+      // Bind a complete endpoint family and verify endpoint accepts it
+      const bound = AutoMovieGeometryLoftSectionSource.bind(retained.layers[0]!, {
+        kind: "native",
+        inputs: {
+          extents: [[r, 0, 0], [r, 0, 0], [r, 0, 0], [r, 0, 0]],
+          shoulders: [[rho, 0, 0], [rho, 0, 0], [rho, 0, 0], [rho, 0, 0]],
+        },
+      });
+      const layerWithEp: IAutoMovieLoftChain.ILayer = {
+        ...retained.layers[0]!,
+        sectionSource: bound,
+      };
+      const epBound = AutoMovieGeometryLoftSectionSource.endpoint(layerWithEp, 8);
+      assert.equal(epBound.success && epBound.value !== null, true);
+
+      // Refusals: out-of-range bracket index, stale mutated layer coefficients, incomplete bind family
+      assert.equal(AutoMovieGeometryLoftSectionSource.validate(retained, 0, 5).success, false);
+      const staleLayer: IAutoMovieLoftChain.ILayer = {
+        ...layerWithEp,
+        coefficients: [999, 0, 0, r, -r, 0, 0, -r],
+      };
+      assert.equal(AutoMovieGeometryLoftSectionSource.endpoint(staleLayer, 8).success, false);
+      assert.throws(() =>
+        AutoMovieGeometryLoftSectionSource.bind(retained.layers[0]!, {
+          kind: "native",
+          inputs: {
+            extents: [[r, 0, 0]],
+            shoulders: [[rho, 0, 0]],
+          },
+        }),
+      );
+    }
   });
 });

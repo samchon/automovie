@@ -40,8 +40,9 @@ const SPECTRUM: IAutoMovieFluidWavesSea = {
 /** Prepare a sea that the test expects to admit. */
 function prepared(
   sea: IAutoMovieFluidWavesGerstner | IAutoMovieFluidWavesSea,
+  gravity: number = GRAVITY,
 ): AutoMoviePhysicsFluidWaves.IPrepared {
-  const result = AutoMoviePhysicsFluidWaves.prepare(sea, GRAVITY);
+  const result = AutoMoviePhysicsFluidWaves.prepare(sea, gravity);
   if (!result.success) throw new Error(result.errors[0]!.fix);
   return result.value;
 }
@@ -241,6 +242,11 @@ describe("AutoMoviePhysicsFluidWaves.prepare", (): void => {
       // The horizontal displacement underflows to zero for a nonzero steepness.
       [[{ ...WAVE, length: Math.PI / 2, steepness: Number.MIN_VALUE }], "waves[0]"],
       [[WAVE, WAVE], "waves[1].steepness"],
+      [[{ ...WAVE, amplitude: Number.NaN }], "waves[0].amplitude"],
+      [[{ ...WAVE, length: Number.NaN }], "waves[0].length"],
+      [[{ ...WAVE, steepness: Number.NaN }], "waves[0].steepness"],
+      [[{ ...WAVE, direction: { x: Number.NaN, y: 0, z: 1 } }], "waves[0].direction"],
+      [[{ ...WAVE, phase: Number.NaN }], "waves[0].phase"],
     ];
     for (const [waves, axis] of cases) {
       const rejected = AutoMoviePhysicsFluidWaves.prepare({ ...SEA, waves }, GRAVITY);
@@ -253,6 +259,68 @@ describe("AutoMoviePhysicsFluidWaves.prepare", (): void => {
       assert.deepEqual(rejected.value.at(3, -2, 7), {
         height: SEA.level, normal: { x: 0, y: 1, z: 0 }, velocity: { x: 0, y: 0, z: 0 },
       });
+    }
+    const nanGravity = AutoMoviePhysicsFluidWaves.prepare(SEA, Number.NaN);
+    assert.equal(nanGravity.success, false);
+    assert.equal(nanGravity.errors[0]!.axis, "gravity");
+    const nanChoppiness = AutoMoviePhysicsFluidWaves.prepare(
+      { ...SPECTRUM, choppiness: Number.NaN },
+      GRAVITY,
+    );
+    assert.equal(nanChoppiness.success, false);
+    assert.equal(nanChoppiness.errors[0]!.axis, "choppiness");
+
+    // Dimensional rescaling of length (sL), time (sT), and gravity (sL / sT^2).
+    const sL: number = 2.5;
+    const sT: number = 1.6;
+    const baseSea = prepared(SEA);
+    const scaledSea = prepared({
+      type: "gerstner",
+      level: SEA.level * sL,
+      waves: [
+        {
+          ...WAVE,
+          amplitude: WAVE.amplitude * sL,
+          length: WAVE.length * sL,
+        },
+      ],
+    }, GRAVITY * (sL / (sT * sT)));
+    const r0 = baseSea.at(1.2, -0.7, 0.9);
+    const r1 = scaledSea.at(1.2 * sL, -0.7 * sL, 0.9 * sT);
+    assert.ok(Math.abs(r1.height / r0.height - sL) < 1e-12);
+    assert.ok(vclose(r1.normal, r0.normal, 1e-12));
+    assert.ok(
+      vclose(
+        r1.velocity,
+        {
+          x: r0.velocity.x * (sL / sT),
+          y: r0.velocity.y * (sL / sT),
+          z: r0.velocity.z * (sL / sT),
+        },
+        1e-11,
+      ),
+    );
+    // frame, ground, particle, and lagrangian.sampleInto follow the same dimensional scaling.
+    const f0 = baseSea.frame(0.9)(1.2, -0.7);
+    const f1 = scaledSea.frame(0.9 * sT)(1.2 * sL, -0.7 * sL);
+    assert.ok(Math.abs(f1.height / f0.height - sL) < 1e-12);
+    assert.ok(vclose(f1.normal, f0.normal, 1e-12));
+
+    const g0 = baseSea.ground(0.9).height(1.2, -0.7);
+    const g1 = scaledSea.ground(0.9 * sT).height(1.2 * sL, -0.7 * sL);
+    assert.ok(g0 !== null && g1 !== null && Math.abs(g1 / g0 - sL) < 1e-12);
+
+    const p0 = baseSea.particle(1.2, -0.7, 0.9);
+    const p1 = scaledSea.particle(1.2 * sL, -0.7 * sL, 0.9 * sT);
+    assert.ok(vclose(p1, { x: p0.x * sL, y: p0.y * sL, z: p0.z * sL }, 1e-11));
+
+    const out0 = { positions: new Float64Array(3), normals: new Float64Array(3) };
+    const out1 = { positions: new Float64Array(3), normals: new Float64Array(3) };
+    baseSea.lagrangian(0.9).sampleInto(1.2, -0.7, out0.positions, 0, out0.normals, 0);
+    scaledSea.lagrangian(0.9 * sT).sampleInto(1.2 * sL, -0.7 * sL, out1.positions, 0, out1.normals, 0);
+    for (let i: number = 0; i < 3; ++i) {
+      assert.ok(Math.abs(out1.positions[i]! - out0.positions[i]! * sL) < 1e-11);
+      assert.ok(Math.abs(out1.normals[i]! - out0.normals[i]!) < 1e-12);
     }
   });
 

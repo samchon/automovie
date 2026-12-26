@@ -11,6 +11,7 @@ import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotion
 import { EXPRESSIONS } from "../../../internal/expression/EXPRESSIONS";
 import type { IShown } from "../../../internal/expression/IShown";
 import { eyesTurned } from "../../../internal/expression/eyesTurned";
+import { expressionHelpers } from "../../../internal/expression/expressionHelpers";
 import { AutoMovieMotionExpression } from "../../../templates/expression/expressive/AutoMovieMotionExpression";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { chestLifted } from "./chestLifted";
@@ -173,7 +174,7 @@ function onNape(across: number): Omit<handCase.IStroke, "arrives" | "lasts"> {
 
 /** A person who stands wears one face, with the promises for its channels at rest. The eyes are on a place ahead all the while where it looks. */
 function face(name: Named, { spares = [], looks = false }: { readonly spares?: readonly string[]; readonly looks?: boolean } = {}): IStagedCase {
-  return standingCase(`facial-${name}`, BEGIN + AutoMovieMotionExpression.lasts(EXPRESSIONS[name]) + 0.3, () => [
+  return standingCase(`facial-${name}`, BEGIN + expressionHelpers.lasts(EXPRESSIONS[name]) + 0.3, () => [
     wear(name, 0, "face", looks),
     ...spares.map((channel) =>
       promised(`${channel} stays at rest`, here(), at("face/shown"), { type: "coordinate", coordinate: { body: "a", of: channel } }, { most: 0 }, 0.01)),
@@ -182,8 +183,14 @@ function face(name: Named, { spares = [], looks = false }: { readonly spares?: r
 
 /** A face as an act that begins so many seconds after the person has stood. */
 function wear(worn: Named | AutoMovieMotionExpression.IExpression, start: number = 0, id: string = "face", looks: boolean = false): IAutoMovieStagingGroup {
+  const row: AutoMovieMotionExpression.IExpression = typeof worn === "string" ? expressionHelpers.named(worn) : worn;
+  const [rises, hold, falls] = row.times;
+  const lag: number = row.follow?.lag ?? 0;
   return AutoMovieMotionExpression.show({
-    id, location: here(), from: at(STAGE_START.id, BEGIN + start), body: "a", face: worn, ...(looks ? { toward: worldAt({ x: 0, y: 1.6, z: 2 }) } : {}),
+    id, location: here(), from: at(STAGE_START.id, BEGIN + start), body: "a", face: row,
+    intensity: row.intensity, rises, holds: lag + hold + expressionHelpers.blinksLast(row.blinks), falls,
+    ...(row.blinks === undefined ? {} : { blinks: { at: lag + hold / 2, blinks: row.blinks } }),
+    ...(looks ? { toward: worldAt({ x: 0, y: 1.6, z: 2 }) } : {}),
   });
 }
 
@@ -193,7 +200,7 @@ function lids(blinks: AutoMovieMotionExpression.IBlinks, start: number): IAutoMo
 }
 
 type Named = keyof typeof EXPRESSIONS;
-const { blinksLast: blinking } = AutoMovieMotionExpression;
+const { blinksLast: blinking } = expressionHelpers;
 const { boredom: BORED, exhaustion: EXHAUSTED } = EXPRESSIONS;
 
 /** The trembling chin at a share of its greatest size. */

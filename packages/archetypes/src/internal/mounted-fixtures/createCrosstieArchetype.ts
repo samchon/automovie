@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCrosstie } from "../../models/architecture/structure/AutoMovieArchetypeCrosstie";
-import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
+import type { ObstacleDimension } from "./ObstacleDimension";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { TIE_SIZES } from "./TIE_SIZES";
@@ -44,7 +44,7 @@ export function createCrosstieArchetype(
   });
 }
 
-type Dimension = AutoMovieArchetypeObstacle.Dimension;
+type Dimension = ObstacleDimension;
 
 const MEASURED = authoredLimit<Dimension>(
   "m",

@@ -24,9 +24,8 @@ import { moveRoutePose } from "./moveRoutePose";
  * whose steepest places lie at its borders. The relief of a graded ground alone
  * bends between them, and is known only at the readings.
  *
- * @reference `humanoid-path-planner/hpp-core@bc815168`, BSD-2-Clause,
- *   `src/continuous-validation/body-pair-collision.cc:70-128`, the margin of both
- *   ends, as `certifySeparation` of physics uses it on played motion.
+ * @reference [hpp-core](https://github.com/humanoid-path-planner/hpp-core): the
+ *   continuous-validation margin at both ends of a segment
  * @param rounding Metres by which rounding may break a limit.
  */
 export function prepareRouteLegs(
@@ -37,8 +36,13 @@ export function prepareRouteLegs(
   piece: IRoutePiece,
   most?: number,
   swift?: boolean,
+  floor?: number,
 ) => IRouteLeg | null {
   const pace: number = gap > 0 ? Math.min(spacing, gap) / 2 : spacing / 2;
+  /** Single-entry cache for the repeated starting stand across moves from one node. */
+  let cachedFrom: IRouteStand | null = null;
+  let cachedRoom: number = 0;
+  let cachedFree: number = 0;
 
   interface IMark {
     readonly share: number;
@@ -50,15 +54,17 @@ export function prepareRouteLegs(
   }
 
   /**
-   * @param most Greatest excess of a limit, metres. Without it no limit may be
+   * @param most Excess to beat, metres. Without it no limit may be
    *   broken, and the way between two readings is proven too.
-   * @param swift Leaves out the readings that the last one proves clear: no border
+   * @param swift Both searches leave out readings the last one proves clear: no border
    *   lies before them, the ground is even, and no solid is within the way to them.
    *   The answer stays the same, apart from the least distance, which is then that of
-   *   fewer readings.
-   * @returns Null as soon as a limit is broken by more.
+   *   fewer readings. The final measurement takes all readings.
+   * @param floor Excess already incurred before this piece; room misses at or below
+   *   this floor cannot worsen the path's worst breach and skip measuring opposite solids.
+   * @returns Null as soon as the piece cannot qualify.
    */
-  return (from, piece, most, swift = false) => {
+  return (from, piece, most, swift = true, floor = 0) => {
     const allowed: number = most ?? rounding;
     const travel: number = piece.length + body.girth * Math.abs(piece.turn);
     const bend: number | null = piece.length > 0
@@ -67,16 +73,19 @@ export function prepareRouteLegs(
     const count: number = Math.max(1, Math.ceil(travel / pace));
     let least: number = Infinity;
     let breach: IRouteBreach | null = null;
+    let bestExcess: number = Math.max(rounding, floor);
     /** Distance beyond the clearance up to which solids are looked for. */
     let sight: number = spacing;
 
-    const crossed: readonly number[] = crossRouteBorders(
-      ground,
-      from.pose,
-      piece,
-      from.feet,
-      FINEST * spacing,
-    );
+    const crossed: readonly number[] = piece.length === 0 && piece.turn === 0
+      ? EMPTY_SHARES
+      : crossRouteBorders(
+          ground,
+          from.pose,
+          piece,
+          from.feet,
+          FINEST * spacing,
+        );
     let last: IMark | null = read(0, from, null);
     for (let i: number = 1, k: number = 0; last !== null && i <= count;) {
       while (k < crossed.length && crossed[k]! <= last.share) ++k;
@@ -131,15 +140,29 @@ export function prepareRouteLegs(
         movedBetween(before.stand, stand, share - before.share) <= rounding
       )
         return { share, stand, room: before.room, free: before.free, steady };
-      const { room: distance, free } = room.read(stand, clearance + sight);
+      let distance: number;
+      let free: number;
+      if (before === null && stand === cachedFrom) {
+        distance = cachedRoom;
+        free = cachedFree;
+      } else {
+        const reading = room.read(stand, clearance + sight);
+        distance = reading.room;
+        free = reading.free;
+        if (before === null) {
+          cachedFrom = stand;
+          cachedRoom = distance;
+          cachedFree = free;
+        }
+      }
       if (swift && free >= clearance + sight) sight *= 2;
       least = Math.min(least, distance);
-      if (
-        distance < clearance - rounding &&
-        (clearance - distance > allowed ||
-        !keep(room.miss(stand, clearance)))
-      )
-        return null;
+      if (distance < clearance - rounding) {
+        const excess: number = clearance - distance;
+        if (excess >= allowed) return null;
+        if (excess > bestExcess && !keep(room.miss(stand, clearance)))
+          return null;
+      }
       return { share, stand, room: distance, free, steady };
     }
 
@@ -156,8 +179,11 @@ export function prepareRouteLegs(
 
     function keep(found: IRouteBreach | null): boolean {
       if (found === null || found.excess <= rounding) return true;
-      if (found.excess > allowed || found.excess === Infinity) return false;
-      if (breach === null || found.excess > breach.excess) breach = found;
+      if (found.excess >= allowed) return false;
+      if (breach === null || found.excess > breach.excess) {
+        breach = found;
+        if (found.excess > bestExcess) bestExcess = found.excess;
+      }
       return true;
     }
 
@@ -172,3 +198,5 @@ export function prepareRouteLegs(
     }
   };
 }
+
+const EMPTY_SHARES: readonly number[] = [];

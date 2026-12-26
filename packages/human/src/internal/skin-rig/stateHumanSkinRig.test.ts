@@ -55,7 +55,10 @@ describe("the rig of a drawn skin", () => {
     const read = (value: number): Map<string, IAutoMovieResolvedBone> =>
       place({
         root: null,
-        values: [{ coordinate: { of: "rightLowerArm", axis: "flexion" }, value }],
+        values: [
+          { coordinate: { of: "rightLowerArm", axis: "flexion" }, value },
+          { coordinate: { of: "rightLowerArm", axis: "twist" }, value: 0 },
+        ],
       });
     const joint = rig.rig.joints!.find(({ id }) => id === "rightLowerArm")!;
     for (const angle of [0, 90]) {

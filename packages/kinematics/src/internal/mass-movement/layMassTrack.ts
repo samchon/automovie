@@ -225,8 +225,14 @@ export function layMassTrack(
   }
 
   function findStretch(second: number): number {
-    const found: number = stretches.findIndex((one) => second < one.end);
-    return found < 0 ? stretches.length - 1 : found;
+    let low: number = 0;
+    let high: number = stretches.length - 1;
+    while (low < high) {
+      const middle: number = (low + high) >> 1;
+      if (second < stretches[middle]!.end) high = middle;
+      else low = middle + 1;
+    }
+    return low;
   }
 
   function carriedAt(
@@ -260,9 +266,15 @@ export function layMassTrack(
 
   function pull(key: number, place: Vector): Vector {
     const own: readonly IMassWant[] = wanted[key]!;
-    return own.length
-      ? only((level ? raiseMassPlace : pullMassPlace)(complete(key, place), own))
-      : place;
+    if (!own.length) return place;
+    if (level) return only(raiseMassPlace(complete(key, place), own));
+    // A lean already follows the level part of a slanted wish. Project from the
+    // preceding anchor so the height still to be raised does not move it twice.
+    const slanted: boolean = own.some(({ along }) =>
+      along.some(({ direction: { y } }) => Math.abs(y) > ASIDE),
+    );
+    const before: Vector = slanted && leadAt(key) ? goes[origin] ?? place : place;
+    return only(pullMassPlace(complete(key, before), own));
   }
 
   /** Bring the place before a key to what is wanted there, and then to where it is borne. */
@@ -361,14 +373,35 @@ export function layMassTrack(
     const { law, holders, source: { contacts } } = stretch;
     // One that another holds may be wanted outside its own contacts, because the hold gives the rest.
     if (law !== "borne" || !contacts.length || (wished && holders.length && !base)) return null;
-    const beside: number = BESIDE * (stretch.end - stretch.begin) * (side === "left" ? -1 : 1);
-    const change: Vector = V.scale(
-      V.subtract(
-        carriedAt(key, second + beside, side).rate,
-        carriedAt(key, second, side).rate,
-      ),
-      1 / beside,
-    );
+    let change: Vector;
+    if (base) {
+      const spot = Cubic.locateCurvePiece(
+        base.times,
+        second,
+        side,
+        base.repeats?.count ?? 1,
+      );
+      change = spot.outside
+        ? NONE
+        : only(
+            frame.enter({
+              x: Cubic.cubicAcceleration(base.coefficients, 4 * (base.width * spot.piece), spot.seconds),
+              y: Cubic.cubicAcceleration(base.coefficients, 4 * (base.width * spot.piece + 1), spot.seconds),
+              z: Cubic.cubicAcceleration(base.coefficients, 4 * (base.width * spot.piece + 2), spot.seconds),
+            }),
+          );
+    } else if (!leanOf(key) && stretch.law === "borne" && contacts.every(({ moves }) => !moves)) {
+      change = NONE;
+    } else {
+      const beside: number = BESIDE * (stretch.end - stretch.begin) * (side === "left" ? -1 : 1);
+      change = V.scale(
+        V.subtract(
+          carriedAt(key, second + beside, side).rate,
+          carriedAt(key, second, side).rate,
+        ),
+        1 / beside,
+      );
+    }
     const outline = (habit: boolean) => outlineMassRegion(
       stretch,
       second,
@@ -682,13 +715,13 @@ export function layMassTrack(
       arrives[last] ? V.subtract(arrives[last]!, ends) : null,
       (rate, node, sign) => timeOf(rate, node.second, V.add(node.place, liftAt(node.second, sign)), sign),
       (second, node, rate, sign, chord) => {
-        if (level) return chord;
         const key: number = keyAt(second);
+        // A lean already carries the mass through the change of supports. Ease
+        // only its offset here, without leaving a second turn just before the change.
+        if (level || leanOf(key)) return chord;
         const lift: Vector = V.add(lifts[key - first]!, carriedAt(key, second, "right").place);
         const place: Vector = V.addScaled(V.add(node.place, lift), rate, (sign * Math.abs(second - node.second)) / 3);
-        const found = leanOf(key)
-          ? null
-          : regionsAt(key, second, "right", { ...place, y: guessHeight(second) }, true);
+        const found = regionsAt(key, second, "right", { ...place, y: guessHeight(second) }, true);
         const { x, z } = clampMassPlace(place, found ? [found] : [], "wished", close);
         return V.subtract({ x, y: 0, z }, lift);
       },
@@ -721,9 +754,14 @@ export function layMassTrack(
     });
 
     function keyAt(second: number): number {
-      let key: number = first;
-      while (key + 1 < last && seconds[key + 1]! <= second) ++key;
-      return key;
+      let low: number = first;
+      let high: number = last - 1;
+      while (low < high) {
+        const middle: number = (low + high + 1) >> 1;
+        if (seconds[middle]! <= second) low = middle;
+        else high = middle - 1;
+      }
+      return low;
     }
 
     /** What stands between the smooth way and the world at one end of the run. */

@@ -4,7 +4,8 @@ import type {
   IAutoMovieModelLimit,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSanitary } from "../../models/architecture/interior/AutoMovieArchetypeSanitary";
+import type { SanitaryDimension } from "./SanitaryDimension";
+import type { SanitaryKind } from "./SanitaryKind";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
 import { noted } from "../authored-measures/noted";
@@ -17,7 +18,7 @@ import { SANITARY_UNITS } from "./SANITARY_UNITS";
 
 /** The dimensions of a plumbed fixture, a published one or a measured one. */
 export function drawSanitary(
-  kind: AutoMovieArchetypeSanitary.Kind,
+  kind: SanitaryKind,
   params: Readonly<Partial<Record<Dimension, number>>> & {
     source?: "published" | "specimen";
     id?: string;
@@ -183,7 +184,7 @@ export function drawSanitary(
     constraints: ROWS[kind],
   };
 }
-type Dimension = AutoMovieArchetypeSanitary.Dimension;
+type Dimension = SanitaryDimension;
 
 /** The middle of the deck that a centred bowl leaves behind itself. */
 const DECK = scaled(
@@ -214,7 +215,7 @@ const STALL: Limits = {
 };
 
 /** Each kind in words. */
-const NAMES: Readonly<Record<AutoMovieArchetypeSanitary.Kind, string>> = {
+const NAMES: Readonly<Record<SanitaryKind, string>> = {
   washbasin: "washbasin",
   kitchenSink: "kitchen sink",
   toilet: "toilet",
@@ -224,7 +225,7 @@ const NAMES: Readonly<Record<AutoMovieArchetypeSanitary.Kind, string>> = {
 
 /** The author states each of these dimensions of this kind. */
 function authored(
-  kind: AutoMovieArchetypeSanitary.Kind,
+  kind: SanitaryKind,
   dimensions: readonly Dimension[],
 ): Limits {
   const limits: Limits = {};
@@ -253,7 +254,7 @@ const FALLS: readonly IAutoMovieModelConstraint<Dimension>[] = [
  */
 const ROWS: Readonly<
   Record<
-    AutoMovieArchetypeSanitary.Kind,
+    SanitaryKind,
     readonly IAutoMovieModelConstraint<Dimension>[]
   >
 > = {

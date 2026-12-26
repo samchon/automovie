@@ -1,6 +1,7 @@
 import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
+  IAutoMovieCompilerSharedStore,
   IAutoMovieError,
   IAutoMovieResult,
   IAutoMovieStagingAudit,
@@ -16,6 +17,7 @@ import { auditStagings } from "./internal/audit/auditStagings";
 import { refresh } from "./internal/bundle/refresh";
 import { describeFinding } from "./internal/diagnostics";
 import { jobAddress } from "./internal/job/jobAddress";
+import { createSharedStore } from "./internal/records/createSharedStore";
 import { AutoMovieCompilerModule } from "./internal/session";
 import type {
   IAutoMovieCompilerBundle,
@@ -52,7 +54,29 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
     super(props);
   }
 
-  /** Address the result of a job by its name, its input identity and the SDK that makes it. */
+  /**
+   * Create a caller-owned bounded store that shares pure invariant query answers
+   * (`edges.length === 0`) across compiler sessions using SIEVE eviction.
+   *
+   * Defaults to 256 MiB (`2^28` bytes, one quarter of the `2^30`-byte default single-session
+   * capacity). Entries larger than `capacity` are not stored and leave existing entries
+   * untouched; `capacity: 0` disables retention. Release retained memory with `close()`.
+   *
+   * @reference [SIEVE (Zhang et al., NSDI 2024)](https://www.usenix.org/conference/nsdi24/presentation/zhang-yazhuo):
+   *   single-hand FIFO eviction with visited bits.
+   */
+  public static createSharedStore(
+    props?: IAutoMovieCompilerSharedStore.IProps,
+  ): IAutoMovieCompilerSharedStore {
+    return createSharedStore(props);
+  }
+
+  /**
+   * Address the result of a job by its name, its input identity and the SDK that makes it.
+   *
+   * Delegates to `AutoMovieGeometryPlainContentOperations.digestPlainContent` over the
+   * ordered tuple `[name, sdkIdentity, identity]`.
+   */
   public static jobAddress(
     name: string,
     identity: string,
@@ -63,12 +87,14 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
 
   /**
    * Judge whether everything that a film declares about its movement holds in what is played:
-   * demands, contacts, holds, supports, distances, the limits of the rigs, and jumps of a
-   * place, a turn or a rate that nothing states, for bodies of every kind.
+   * demands, contacts, holds, supports, distances, the limits of the rigs, unsettled meeting
+   * rounds (`report.rounds`), and jumps of a place, a turn or a rate that nothing states, for
+   * bodies of every kind.
    *
    * It reads the results of `staging.compile` and measures nothing again. A miss fails, what
-   * nobody could decide or test is unverified, and only what holds passes. A wish is not
-   * judged.
+   * nobody could decide or test (including exhausted meeting rounds) is unverified, and only
+   * what holds passes. An empty list has no failed or unverified items and returns `passed`
+   * with `items: []`. A wish is not judged.
    *
    * @param compiled The result of each staging that the film plays.
    */
@@ -84,29 +110,49 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
 
   /**
    * Write a finding as text for a console or a report: the place in the source and in the
-   * declaration, what is wrong, what was expected, how to correct it, which values are
-   * accepted, and what caused it.
+   * declaration (or segment path such as byte offsets when `path` is empty), what is wrong,
+   * what was expected, how to correct it, which values are accepted, and what caused it.
    */
   public static describe(finding: IAutoMovieError): string {
     return describeFinding(finding);
   }
 
-  /** Compute the canonical SHA-256 digest of plain compiler data, preserving -0 and typed arrays. */
+  /**
+   * Compute the canonical SHA-256 digest of plain compiler data, preserving -0 and typed
+   * arrays. Delegates to `AutoMovieGeometryPlainContentOperations.digestPlainContent`.
+   */
   public static digest(value: unknown): string {
     return Plain.digestPlainContent(value);
   }
 
-  /** Encode plain compiler data into canonical framed binary bytes, preserving -0 and typed arrays. */
+  /**
+   * Encode plain compiler data into canonical framed binary bytes, preserving -0 and typed
+   * arrays, and returning an isolated copy. Delegates to
+   * `AutoMovieGeometryPlainContentOperations.encodePlainContent`.
+   */
   public static encode(value: unknown): Uint8Array {
     return Plain.encodePlainContent(value).bytes.slice();
   }
 
-  /** Decode bytes produced by `AutoMovieCompiler.encode`. */
+  /**
+   * Decode canonical framed binary bytes produced by `AutoMovieCompiler.encode`.
+   *
+   * Delegates to `AutoMovieGeometryPlainContentOperations.decodePlainContent`. Callers must
+   * verify byte integrity beforehand (for example with `AutoMovieCompiler.digest` or
+   * `AutoMovieCompilerMotionLoading.load`), because raw framing carries no checksum:
+   * truncated input, invalid lengths and trailing bytes throw `RangeError`, unknown value
+   * tags or buffer kinds throw `TypeError`, and an unchecked bit flip inside a scalar
+   * payload decodes to the altered scalar.
+   */
   public static decode(bytes: Uint8Array): unknown {
     return Plain.decodePlainContent(bytes);
   }
 
-  /** Rebuild on a source change. Reload only if the emitted bytes changed. */
+  /**
+   * Rebuild on a source change and reload only if the emitted bytes changed.
+   *
+   * Returns a `storage` finding at `$.bundle` when `build` throws or emits zero bytes.
+   */
   public static refresh(
     identity: string,
     build: () => Promise<Uint8Array>,
@@ -155,7 +201,12 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
     this.close();
   }
 
-  /** Return a view of another entry without changing this view. */
+  /**
+   * Return an isolated view of another entry without changing this view.
+   *
+   * Closing the returned entry view (directly or via `using`) closes only that view and
+   * leaves the root session and every other entry view open.
+   */
   public open(entry: string): this {
     const opened: this = this.openEntry(entry);
     opened.families = {};
@@ -188,6 +239,12 @@ export declare namespace AutoMovieCompiler {
      * declaration that it makes a body of.
      */
     readonly generators?: readonly IAutoMovieCompilerGenerator[];
+
+    /**
+     * Optional caller-owned bounded store that shares pure invariant query answers
+     * (`edges.length === 0`) across compiler sessions.
+     */
+    readonly shared?: IAutoMovieCompilerSharedStore;
 
     /** Observe work independently of authored events. Omit for no telemetry. */
     readonly observe?: IAutoMovieCompilerExecution.Observe;

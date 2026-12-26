@@ -3,7 +3,8 @@ import type {
   IAutoMovieProductionFrameRate,
   IAutoMovieProductionReader,
   IAutoMovieSequence,
-  IAutoMovieSequenceShot,
+  IAutoMovieSequenceEntry,
+  IAutoMovieSequenceGap,
   IAutoMovieShot,
   IAutoMovieStaging,
 } from "@automovie/interface";
@@ -11,15 +12,20 @@ import { onTestFinished } from "vitest";
 
 /** Central trims and outgoing handles for an actual retained edit. */
 export function createTestProduction(
-  plays: readonly {
+  plays: readonly (IAutoMovieSequenceGap | {
     shot: string;
     duration: number;
     start?: number;
     rate?: number;
     dissolve?: number;
     fade?: number;
-    events?: readonly { id: string; seconds: number; kind?: IAutoMovieShot.IEvent["kind"] }[];
-  }[],
+    events?: readonly {
+      id: string;
+      seconds: number;
+      kind?: IAutoMovieShot.IEvent["kind"];
+      sound?: IAutoMovieShot.IEvent["sound"];
+    }[];
+  })[],
   rate: number | IAutoMovieProductionFrameRate = 24,
   id: string = "seq",
 ): IAutoMovieProductionReader {
@@ -28,7 +34,8 @@ export function createTestProduction(
   const sequence: IAutoMovieSequence = {
     type: "sequence", id, name: null,
     rate: typeof rate === "number" ? { numerator: rate, denominator: 1 } : rate,
-    entries: plays.map((play, index: number): IAutoMovieSequenceShot => {
+    entries: plays.map((play, index: number): IAutoMovieSequenceEntry => {
+      if ("type" in play) return play;
       const id: string = play.shot;
       const shot: IAutoMovieShot = {
         type: "shot", id, name: null,
@@ -41,9 +48,10 @@ export function createTestProduction(
           end: { type: "second", seconds: 8 },
         },
         subjects: [],
-        events: play.events?.map(({ id, seconds, kind }): IAutoMovieShot.IEvent => ({
+        events: play.events?.map(({ id, seconds, kind, sound }): IAutoMovieShot.IEvent => ({
           id, kind: kind ?? "arrival", subjects: ["ball"],
           at: { type: "second", seconds },
+          ...(sound === undefined ? {} : { sound }),
         })),
         placement: {
           type: "fixed",

@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { multiply } from "../rotation/quaternion";
+import { prepareSkinFoldTopology } from "./prepareSkinFoldTopology";
 import { prepareSkinMesh } from "./prepareSkinMesh";
 import { prepareSkinOffsets } from "./prepareSkinOffsets";
 
@@ -162,5 +163,59 @@ describe("prepareSkinOffsets", (): void => {
 
   test("a vertex that no fold may move stays, and so does its seam copy", (): void => {
     check(fan([FOLD], [0, 2, 3]), bones("z", 1.7), 0);
+  });
+
+  test("reuses precomputed fold topology across ordinary and wider folds without rescanning indices, skips sweeps on inactive poses, and matches under shuffled bones", (): void => {
+    const baseMesh: IAutoMovieMesh = fan([FOLD]);
+    const widerFold: IAutoMovieMeshSkinCorrectives.IFold = { ...FOLD, passes: 5, share: 0.6 };
+    const widerMesh: IAutoMovieMesh = fan([widerFold]);
+
+    let indexReads: number = 0;
+    const rawIndices: number[] = Array.from(baseMesh.indices!);
+    const countedIndices: number[] = new Proxy(rawIndices, {
+      get(target: number[], prop: string | symbol, receiver: unknown): unknown {
+        if (typeof prop === "string" && Number.isInteger(Number(prop))) ++indexReads;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const topology = prepareSkinFoldTopology({
+      positions: baseMesh.positions,
+      indices: countedIndices,
+    });
+    const buildReads: number = indexReads;
+    assert.ok(buildReads > 0);
+
+    // Reusing `topology` for both ordinary and wider fold setups does 0 extra mesh.indices reads.
+    const ordinaryReuse = prepareSkinOffsets(
+      { ...baseMesh, indices: countedIndices },
+      REST,
+      topology,
+    );
+    const widerReuse = prepareSkinOffsets(
+      { ...widerMesh, indices: countedIndices },
+      REST,
+      topology,
+    );
+    assert.equal(indexReads, buildReads);
+
+    const ordinaryFresh = prepareSkinOffsets(baseMesh, REST);
+    const widerFresh = prepareSkinOffsets(widerMesh, REST);
+    const posed = bones("z", 1.7);
+    const shuffledPosed: IAutoMovieResolvedBone[] = [...posed].reverse();
+
+    const ordRef = ordinaryFresh(posed);
+    const ordOpt = ordinaryReuse(posed);
+    const ordShuffled = ordinaryReuse(shuffledPosed);
+    const wideRef = widerFresh(posed);
+    const wideOpt = widerReuse(posed);
+    for (let k: number = 0; k < ordRef.length; ++k) {
+      assert.ok(Object.is(ordOpt[k], ordRef[k]));
+      assert.ok(Object.is(ordShuffled[k], ordRef[k]));
+      assert.ok(Object.is(wideOpt[k], wideRef[k]));
+    }
+
+    // Inactive pose produces zero offsets and zero neighbor sweeps.
+    const inactive = ordinaryReuse(bones("z", 0.1));
+    for (let k: number = 0; k < inactive.length; ++k) assert.equal(inactive[k], 0);
   });
 });

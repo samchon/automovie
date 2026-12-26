@@ -55,7 +55,7 @@ export namespace AutoMovieArchetypeShoppingTrolley {
   /**
    * The carts' shared affordance ids, documented on
    * `AutoMovieArchetypeCart.Affordance`. A trolley has the push bar's
-   * `handle`, `leftHandle` and `rightHandle`, the basket's `load` and its
+   * `handle`, `leftGrip` and `rightGrip`, the basket's `load` and its
    * castors' swivels and spins.
    */
   export type Affordance = AutoMovieArchetypeCart.Affordance;
@@ -65,4 +65,14 @@ export namespace AutoMovieArchetypeShoppingTrolley {
     AutoMovieArchetypeCart.IParams,
     "location" | "id" | "colors" | "castor" | "rearCastors" | Exclude<Dimension, "wheelDiameter">
   >;
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = {
+    length: 1.15,
+    width: 0.61,
+    handleHeight: 1,
+    handleSpacing: 0.61,
+    gripDiameter: 0.03,
+    mass: 23,
+  } as const;
 }

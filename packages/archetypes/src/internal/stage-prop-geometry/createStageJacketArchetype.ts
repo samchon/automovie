@@ -102,7 +102,7 @@ export function createStageJacketArchetype(
   ] as const;
   const collars = [
     {
-      id: "hold",
+      id: "grip",
       stripe: "hold-stripe",
       sign: 1,
       from: {
@@ -268,7 +268,7 @@ export function createStageJacketArchetype(
               height: sleeveLength,
               depth: sleeveDepth,
             },
-            ...sheetOf(params.sheet, "y", [`${side}SleeveOpening`]),
+            ...sheetOf(params.sheet, "y", [`${side}SleeveMouth`]),
           }),
         ),
         ...["back", "front"].map(
@@ -281,7 +281,7 @@ export function createStageJacketArchetype(
               height: sleeveLength,
               depth: wall,
             },
-            ...sheetOf(params.sheet, "y", [`${side}SleeveOpening`]),
+            ...sheetOf(params.sheet, "y", [`${side}SleeveMouth`]),
           }),
         ),
       ]),
@@ -441,7 +441,7 @@ export function createStageJacketArchetype(
           center,
         }): Node<IAutoMovieModelSite<AutoMovieArchetypeStageJacket.Affordance>>[] => [
           {
-            id: `${side}SleeveOpening`,
+            id: `${side}SleeveMouth`,
             at: {
               part: `${side}-sleeve-front`,
               align: { y: "max", z: "min" },
@@ -487,7 +487,7 @@ export function createStageJacketArchetype(
           const suffix = side === "left" ? "Left" : "Right";
           return [
             {
-              id: `lapel${suffix}`,
+              id: `${side}Lapel`,
               symmetry: "none",
               at: {
                 part: `${side}-front`,
@@ -499,7 +499,7 @@ export function createStageJacketArchetype(
               aperture: wall,
             },
             {
-              id: `frontEdge${suffix}`,
+              id: `front${suffix}Edge`,
               symmetry: "none",
               at: {
                 part: `${side}-front`,
@@ -511,7 +511,7 @@ export function createStageJacketArchetype(
               aperture: wall,
             },
             {
-              id: `pocket${suffix}`,
+              id: `${side}Pocket`,
               at: {
                 part: `${side}-front`,
                 align: { z: "max" },
@@ -525,7 +525,7 @@ export function createStageJacketArchetype(
               height: pocketMouth,
             },
             {
-              id: `shoulderSeam${suffix}`,
+              id: `${side}ShoulderSeam`,
               symmetry: "none",
               at: {
                 part: "back",
@@ -552,7 +552,7 @@ export function createStageJacketArchetype(
 
 /** The site of the seam from which a front hangs. */
 function frontSeam(side: "left" | "right"): AutoMovieArchetypeStageJacket.Affordance {
-  return side === "left" ? "frontSeamLeft" : "frontSeamRight";
+  return side === "left" ? "frontLeftSeam" : "frontRightSeam";
 }
 type Dimension = AutoMovieArchetypeStageJacket.Dimension;
 type Amount = IAutoMovieModelDeclaration.IBind<number, Dimension>;

@@ -193,4 +193,30 @@ export namespace AutoMovieArchetypeRowingMachine {
       tall: true,
     }),
   } as const;
+
+  /** Reference measurements in metres and degrees. */
+  export const REFERENCE = {
+    handleWidth: 0.5,
+    rail: 0.08,
+    seatWidth: 0.3,
+    seatDepth: 0.25,
+    seatThickness: 0.05,
+    reach: 0.9,
+    plateWidth: 0.12,
+    plateHeight: 0.28,
+    plateThickness: 0.02,
+    tilt: 40,
+    grip: 0.032,
+    footDepth: 0.06,
+    caseWidth: 0.3,
+    caseHeight: 0.5,
+    caseDepth: 0.46,
+    fan: { diameter: 0.4, thickness: 0.12 },
+    handleRise: 0.35,
+    handleInset: 0.48,
+    plateInset: 0.55,
+    plateGap: 0.04,
+    seatTravel: 0.8,
+    handleTravel: 1.1,
+  } as const;
 }

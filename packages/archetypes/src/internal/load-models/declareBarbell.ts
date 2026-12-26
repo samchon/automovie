@@ -56,18 +56,18 @@ export function declareBarbell(
   const sides = [
     {
       name: "left",
-      site: "gripLeft",
-      sleeve: "sleeveLeft",
+      site: "leftGrip",
+      sleeve: "leftSleeveMount",
       spin: "spinLeft",
-      end: "endLeft",
+      end: "leftEnd",
       side: 1,
     },
     {
       name: "right",
-      site: "gripRight",
-      sleeve: "sleeveRight",
+      site: "rightGrip",
+      sleeve: "rightSleeveMount",
       spin: "spinRight",
-      end: "endRight",
+      end: "rightEnd",
       side: -1,
     },
   ] as const;

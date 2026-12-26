@@ -8,6 +8,7 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import { awayAt } from "../curve-writing/awayAt";
 import { fadeCurve } from "../curve-writing/fadeCurve";
 import { standCurve } from "../curve-writing/standCurve";
 import type { IMoving } from "../frame-moving/IMoving";
@@ -65,32 +66,44 @@ export function keepHolders(
     requests,
     schedule: { seconds },
   } = timed;
-  const sections: readonly IRootSection[] = ledSections(
-    rootSections(timed, true),
-    led,
-  );
+  const rawSections: readonly IRootSection[] = rootSections(timed, true);
+  const sections: readonly IRootSection[] = ledSections(rawSections, led);
   const all: IAutoMovieResolvedPieces[] = [...pieces];
   const givers: readonly (IRootSection | null)[] = pieces.map(giverOf);
+  const inner: readonly (readonly IRootSection[])[] = pieces.map(innerOf);
   const changes: Map<number, IPieceChange[]> =
     last === undefined ? new Map() : findPieceChanges(last.given, pieces);
   const order: readonly number[] = [...pieces.keys()].sort(
     (a, b) => pieces[a]!.interval.start - pieces[b]!.interval.start || a - b,
   );
+  const lastIndex: Map<string, number> = new Map();
+  if (last !== undefined) {
+    for (let i: number = 0; i < last.given.length; ++i) {
+      const one: IAutoMovieResolvedPieces = last.given[i]!;
+      const key: string = `${one.body}:${one.interval.start}:${one.interval.end}`;
+      if (!lastIndex.has(key)) lastIndex.set(key, i);
+    }
+  }
   for (const index of order) {
     const entry: IAutoMovieResolvedPieces = pieces[index]!;
     const old: number =
-      last?.given.findIndex(
-        ({ body, interval: { start, end } }) =>
-          body === entry.body &&
-          start === entry.interval.start &&
-          end === entry.interval.end,
-      ) ?? -1;
+      last === undefined
+        ? -1
+        : (lastIndex.get(
+            `${entry.body}:${entry.interval.start}:${entry.interval.end}`,
+          ) ?? -1);
+    const sameInner: boolean =
+      old !== -1 &&
+      last!.inner !== undefined &&
+      last!.inner[old]!.length === inner[index]!.length &&
+      inner[index]!.every((sec, k) => isSameSection(sec, last!.inner![old]![k]!));
     const met: IAutoMovieStagingResult<IAutoMovieResolvedPieces> =
       old !== -1 &&
       last!.given[old] === entry &&
+      sameInner &&
       isKept(entry, givers[index]!, last!.sections[old]!)
         ? { success: true, value: last!.pieces[old]! }
-        : meet(entry, givers[index]!);
+        : meetAll(entry, givers[index]!, inner[index]!);
     if (!met.success) return met;
     all[index] = met.value;
     if (last === undefined) continue;
@@ -103,8 +116,107 @@ export function keepHolders(
   }
   return {
     success: true,
-    value: { given: pieces, sections: givers, pieces: all },
+    value: { given: pieces, sections: givers, inner, pieces: all },
   };
+
+  /** Internal root-section transitions strictly inside an entry that share its holder. */
+  function innerOf({
+    body,
+    interval: { start, end },
+  }: IAutoMovieResolvedPieces): readonly IRootSection[] {
+    return sections
+      .filter(
+        (one) =>
+          one.body === body &&
+          start < one.interval.start &&
+          one.interval.start < end,
+      )
+      .sort((a, b) => a.interval.start - b.interval.start);
+  }
+
+  /** Bridge the entry's start seam and any internal section transitions within its holder. */
+  function meetAll(
+    entry: IAutoMovieResolvedPieces,
+    section: IRootSection | null,
+    inside: readonly IRootSection[],
+  ): IAutoMovieStagingResult<IAutoMovieResolvedPieces> {
+    let current: IAutoMovieStagingResult<IAutoMovieResolvedPieces> = meet(
+      entry,
+      section,
+    );
+    if (!current.success || inside.length === 0) return current;
+    for (const sec of inside) {
+      const next: IAutoMovieStagingResult<IAutoMovieResolvedPieces> = meetInner(
+        current.value,
+        sec,
+      );
+      if (!next.success) return next;
+      current = next;
+    }
+    return current;
+  }
+
+  /** Smoothly bridge an internal section start inside a single-holder entry. */
+  function meetInner(
+    entry: IAutoMovieResolvedPieces,
+    section: IRootSection,
+  ): IAutoMovieStagingResult<IAutoMovieResolvedPieces> {
+    const same: IAutoMovieStagingResult<IAutoMovieResolvedPieces> = {
+      success: true,
+      value: entry,
+    };
+    const { body } = entry;
+    const second: number = section.interval.start;
+    if (entry.place === null || entry.attitude === null) return same;
+    const place: IOffset = awayAt(entry.place, entry.place, second);
+    const attitude: IOffset = awayAt(entry.attitude, entry.attitude, second);
+    if (
+      [place, attitude].every(({ values }) =>
+        values.every((value) => value === 0),
+      )
+    )
+      return same;
+    const isLedSection: boolean =
+      section.by === "base" &&
+      rawSections.some(
+        (one) =>
+          one.body === body &&
+          one.by === "rest" &&
+          one.interval.start <= second &&
+          second < one.interval.end,
+      );
+    const missed: boolean = isMissed(
+      timed,
+      section,
+      place.values,
+      attitude.values,
+    );
+    if (missed && typeof section.by !== "number" && !isLedSection) return same;
+    const rest: boolean = section.by === "rest" || (missed && !isLedSection);
+    const until: number = Math.min(
+      entry.interval.end,
+      rest ? section.interval.end : nextMoment(timed, section),
+    );
+    if (!(second < until)) return same;
+    const added: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> =
+      passes.foldMotion({
+        pieces: [entry],
+        corrections: [
+          {
+            body,
+            interval: { start: second, end: until },
+            holder: entry.holder,
+            place: runOut("place", place, second, until, rest, false),
+            attitude: runOut("attitude", attitude, second, until, rest, false),
+            coordinates: entry.coordinates.map(() => null),
+            still: new Float64Array(entry.still.length),
+          },
+        ],
+        demand: null,
+        tolerance: staging.staging.tolerance,
+      });
+    return added.success ? { success: true, value: added.value[0]! } : added;
+  }
 
   /** What gives an entry its place from its begin on, or `null` for a part of what goes on there. */
   function giverOf({
@@ -208,10 +320,20 @@ export function keepHolders(
       )
     )
       return same;
+    const isLedSection: boolean =
+      section.by === "base" &&
+      rawSections.some(
+        (one) =>
+          one.body === body &&
+          one.by === "rest" &&
+          one.interval.start <= second &&
+          second < one.interval.end,
+      );
     const missed: boolean =
       !goesBack && isMissed(timed, section, place.values, attitude.values);
-    if (missed && typeof section.by !== "number") return same;
-    const rest: boolean = !goesBack && (section.by === "rest" || missed);
+    if (missed && typeof section.by !== "number" && !isLedSection) return same;
+    const rest: boolean =
+      !goesBack && (section.by === "rest" || (missed && !isLedSection));
     const until: number = rest
       ? entry.interval.end
       : nextMoment(timed, section);

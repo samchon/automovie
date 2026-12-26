@@ -8,6 +8,12 @@ import { differentiateBernsteinVector } from "../bernstein-polynomials/different
 import { evaluateBernsteinVector } from "../bernstein-polynomials/evaluateBernsteinVector";
 import type { ISectionPlace } from "./ISectionPlace";
 import type { ISectionSpan } from "./ISectionSpan";
+import {
+  atan2Binary64,
+  cosBinary64,
+  hypotBinary64,
+  tanBinary64,
+} from "../binary64/binary64Operations";
 
 /**
  * Carry sections from one plane frame to the next, or tell why they cannot be.
@@ -41,14 +47,14 @@ export function framedSectionSpan(
   // Near half a turn the sine is small, and so is all that tells the axis.
   if (cosine < 0 && sine <= Math.sqrt(Number.EPSILON))
     return "two neighbouring frames half a turn apart leave the axis of the turn open";
-  const handle: number = (4 / 3) * Math.tan(Math.atan2(sine, cosine) / 4);
+  const handle: number = (4 / 3) * tanBinary64(atan2Binary64(sine, cosine) / 4);
   const spin: AutoMovieVector3Tuple =
     sine === 0 ? [0, 0, 0] : V.scale(twice, handle / (2 * sine));
-  const lean: number = Math.atan2(
+  const lean: number = atan2Binary64(
     V.norm(V.cross(from.n, to.n)),
     V.dot(from.n, to.n),
   );
-  const reach: number = V.norm(way) / (3 * Math.cos(lean / 4) ** 2);
+  const reach: number = V.norm(way) / (3 * cosBinary64(lean / 4) ** 2);
   const axis = (key: "u" | "v"): AutoMovieVector3Tuple[] => [
     from[key],
     V.add(from[key], V.cross(spin, from[key])),
@@ -86,11 +92,11 @@ export function framedSectionSpan(
     controls: [control(0), control(1), control(2), control(3)],
     place: at({ origin, u, v }),
     rate: at(first),
-    stretch: Math.hypot(1, handle),
+    stretch: hypotBinary64(1, handle),
     bend: {
       origin: largest(differentiateBernsteinVector(first.origin)),
-      turn: Math.hypot(largest(first.u), largest(first.v)),
-      turning: Math.hypot(
+      turn: hypotBinary64(largest(first.u), largest(first.v)),
+      turning: hypotBinary64(
         largest(differentiateBernsteinVector(first.u)),
         largest(differentiateBernsteinVector(first.v)),
       ),

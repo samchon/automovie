@@ -7,7 +7,9 @@ import type { IJointLaw } from "../articulated-rig/IJointLaw";
 import { lawLeaders } from "../articulated-rig/lawLeaders";
 import { prepareInterpolateCoupling } from "../articulated-rig/prepareInterpolateCoupling";
 import type { ILineDrive } from "./ILineDrive";
+import type { IStatedPoseCoupling } from "./IStatedPoseCoupling";
 import { lineTurn } from "./lineTurn";
+import { statedPoseCouplings } from "./statedPoseCouplings";
 
 /**
  * Prepare every coordinate of a model from the few that a question states.
@@ -24,6 +26,7 @@ export function modelState(
     readonly joints: readonly Pick<IAutoMovieModelProducts.IJoint, "id" | "axes">[];
     readonly laws?: readonly IJointLaw[];
     readonly drives?: Readonly<Record<string, ILineDrive>>;
+    readonly statedRig?: IAutoMovieModelProducts.IStatedRig | null;
   },
 ): (
   input: IAutoMovieModelReader.IState,
@@ -32,6 +35,23 @@ export function modelState(
   const joints: Map<string, Pick<IAutoMovieModelProducts.IJoint, "id" | "axes">> = new Map(
     record.joints.map((j) => [j.id, j]),
   );
+  const rests: Map<string, readonly number[]> = new Map();
+  for (const j of record.joints) rests.set(j.id, j.axes.map(() => 0));
+  for (const channel of record.statedRig?.channels ?? []) {
+    if (joints.has(channel.id)) continue;
+    joints.set(channel.id, {
+      id: channel.id,
+      axes: [
+        {
+          channel: channel.id,
+          direction: { x: 0, y: 0, z: 0 },
+          unit: "m",
+          range: channel.range ? [channel.range.least, channel.range.most] : null,
+        },
+      ],
+    });
+    rests.set(channel.id, [channel.rest]);
+  }
   const laws: Map<string, ILaw> = new Map();
   for (const law of record.laws ?? []) {
     const { id, reversible, terms } = law;
@@ -45,6 +65,9 @@ export function modelState(
       record.drives && Object.hasOwn(record.drives, id) ? record.drives[id] : undefined;
     laws.set(id, { reversible, leaders, terms: terms.map((term) => prepareTerm(id, term, reversible, drive)) });
   }
+  for (const extra of statedPoseCouplings(record.joints, record.statedRig, new Set(laws.keys()))) {
+    laws.set(extra.id, prepareStatedCoupling(extra));
+  }
   const order: string[] = [];
   const done: Set<string> = new Set();
   for (const id of joints.keys()) visit(id, []);
@@ -57,6 +80,8 @@ export function modelState(
     const asked: Set<string> = new Set();
     /** The coordinates told already, since a drive may bring back the one it was asked by. */
     const past: Set<string> = new Set();
+    /** Supplied follower values for push inequalities when the leader is also supplied. */
+    const pushed: Map<string, readonly number[]> = new Map();
     for (const [name, supplied] of Object.entries(input)) {
       if (
         joints.get(name)?.axes.length !== supplied?.length ||
@@ -75,8 +100,16 @@ export function modelState(
         id = term!.id;
         law = laws.get(id);
       }
-      if (law) miss([name], `Drive ${law.leaders.join(" and ")} instead of ${name}`, name);
-      else if (rows.has(id)) miss([name], `Multiple drives on ${id}`, name);
+      if (law) {
+        if (
+          law.push &&
+          law.leaders.every((leader) => Object.hasOwn(input, leader))
+        ) {
+          pushed.set(id, row);
+        } else {
+          miss([name], `Drive ${law.leaders.join(" and ")} instead of ${name}`, name);
+        }
+      } else if (rows.has(id)) miss([name], `Multiple drives on ${id}`, name);
       else {
         rows.set(id, row);
         asked.add(id);
@@ -85,10 +118,32 @@ export function modelState(
     for (const id of order) {
       const law: ILaw | undefined = laws.get(id);
       if (law?.leaders.some((leader) => asked.has(leader))) asked.add(id);
-      const row: readonly number[] = law
-        ? [law.terms.map(({ id: leader, forward, times }) =>
-            couple(leader, forward, rows.get(leader)![0]!) * (times === undefined ? 1 : rows.get(times)![0]!)).reduce((sum, value) => sum + value)]
-        : (rows.get(id) ?? joints.get(id)!.axes.map(() => 0));
+      let row: readonly number[];
+      if (law) {
+        const computed: number = law.terms
+          .map(
+            ({ id: leader, forward, times }) =>
+              couple(leader, forward, rows.get(leader)![0]!) *
+              (times === undefined ? 1 : rows.get(times)![0]!),
+          )
+          .reduce((sum, value) => sum + value);
+        const given: readonly number[] | undefined = pushed.get(id);
+        if (given !== undefined) {
+          const val: number = given[0]!;
+          if (val >= computed - 1e-12) {
+            row = given;
+            asked.add(id);
+          } else {
+            miss([id], `Drive ${law.leaders.join(" and ")} instead of ${id}`, id);
+            row = [computed];
+          }
+        } else {
+          row = [computed];
+        }
+      } else {
+        const existing: readonly number[] | undefined = rows.get(id);
+        row = existing !== undefined ? existing : rests.get(id)!;
+      }
       // What rests past a stop is a fault of the model, which its assembly tells.
       if (!tell || asked.has(id)) check(id, row);
       rows.set(id, row);
@@ -181,9 +236,53 @@ function prepareTerm(
   };
 }
 
+function prepareStatedCoupling(extra: IStatedPoseCoupling): ILaw {
+  const { leader, rows, ratio, repeats, oneWay, push } = extra;
+  if (ratio !== undefined) {
+    return {
+      reversible: false,
+      ...(push ? { push: true } : {}),
+      leaders: [leader],
+      terms: [{ id: leader, forward: { read: (x: number): number => x * ratio } }],
+    };
+  }
+  const table = rows!;
+  const xs: readonly number[] = table.map(({ leader: at }) => at);
+  const ys: readonly number[] = table.map(({ follower }) => follower);
+  const interp: (x: number) => number = prepareInterpolateCoupling(xs, ys);
+  const low: number = xs[0]!;
+  const high: number = xs.at(-1)!;
+  let read: (x: number) => number = interp;
+  if (repeats) {
+    const period: number = high - low;
+    const deltaY: number = ys.at(-1)! - ys[0]!;
+    read = (x: number): number => {
+      const laps: number = Math.floor((x - low) / period);
+      const wrapped: number = x - laps * period;
+      return interp(wrapped) + laps * deltaY;
+    };
+  } else if (oneWay === "greater") {
+    read = (x: number): number => Math.max(0, interp(x));
+  } else if (oneWay === "smaller") {
+    read = (x: number): number => Math.min(0, interp(x));
+  }
+  return {
+    reversible: false,
+    ...(push ? { push: true } : {}),
+    leaders: [leader],
+    terms: [
+      {
+        id: leader,
+        forward: repeats ? { read } : { ends: [low, high], read },
+      },
+    ],
+  };
+}
+
 /** What a joint follows. One that is reversible has one term. */
 interface ILaw {
   readonly reversible: boolean;
+  readonly push?: true;
   readonly leaders: readonly string[];
   readonly terms: readonly ITerm[];
 }

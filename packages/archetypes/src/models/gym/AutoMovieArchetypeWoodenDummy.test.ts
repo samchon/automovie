@@ -24,9 +24,9 @@ describe("AutoMovieArchetypeWoodenDummy", (): void => {
       assertNear(archetypeExtent(reader, "y", ["trunk"]).low, root - below, "the trunk reaches below the leg");
       assertNear(archetypeExtent(reader, "y", ["trunk"]).size, params.height, "trunk");
       assertNear(archetypeExtent(reader, "y", ["legLower"]).low, 0, "the leg stands on the floor");
-      assertNear(site("armLeft").z, params.diameter / 2 + params.arm, "arm's end");
-      assertNear(site("armLeft").x, params.tip, "left arm");
-      assertNear(site("armRight").x, -params.tip, "right arm");
+      assertNear(site("leftArm").z, params.diameter / 2 + params.arm, "arm's end");
+      assertNear(site("leftArm").x, params.tip, "left arm");
+      assertNear(site("rightArm").x, -params.tip, "right arm");
       assertNear(site("armMiddle").y, params.shoulder - params.upperDrop + params.armRadius, "middle arm");
       assertNear(site("trunk").z, params.diameter / 2, "the trunk's face");
       // The lower leg falls by the knee's height over the rest of the leg's reach.
@@ -39,7 +39,7 @@ describe("AutoMovieArchetypeWoodenDummy", (): void => {
       assertNear(model.properties!.mass, params.mass, "mass");
     }
     const bare = prepareArchetype(AutoMovieArchetypeWoodenDummy.create({ ...slim })).model;
-    assert.deepEqual(bare.affordances.map(({ id }) => id).sort(), ["armLeft", "armMiddle", "armRight", "leg", "trunk"]);
+    assert.deepEqual(bare.affordances.map(({ id }) => id).sort(), ["armMiddle", "leftArm", "leg", "rightArm", "trunk"]);
   });
 
   test("hangs the trunk on two slats between two posts that stand on the floor", (): void => {
@@ -63,14 +63,18 @@ describe("AutoMovieArchetypeWoodenDummy", (): void => {
 
   test("lets each arm turn a little about its root and leaves the others alone", (): void => {
     const { site } = prepareArchetype(AutoMovieArchetypeWoodenDummy.create({ ...gym }));
-    const arms = ["armLeft", "armRight", "armMiddle"] as const;
-    for (const arm of arms) {
+    const arms = [
+      ["leftArm", "armLeft"],
+      ["rightArm", "armRight"],
+      ["armMiddle", "armMiddle"],
+    ] as const;
+    for (const [arm, joint] of arms) {
       const rest = site(arm);
-      assert.ok(site(arm, { [`${arm}Lift`]: [gym.play] }).y > rest.y, `${arm} up`);
-      assert.ok(site(arm, { [`${arm}Lift`]: [-gym.play] }).y < rest.y, `${arm} down`);
-      assert.ok(site(arm, { [`${arm}Sway`]: [gym.play] }).x > rest.x, `${arm} toward +X`);
-      for (const other of arms.filter((id) => id !== arm))
-        assert.deepEqual(site(other, { [`${arm}Lift`]: [gym.play] }), site(other), `${other} stays`);
+      assert.ok(site(arm, { [`${joint}Lift`]: [gym.play] }).y > rest.y, `${arm} up`);
+      assert.ok(site(arm, { [`${joint}Lift`]: [-gym.play] }).y < rest.y, `${arm} down`);
+      assert.ok(site(arm, { [`${joint}Sway`]: [gym.play] }).x > rest.x, `${arm} toward +X`);
+      for (const [other] of arms.filter(([id]) => id !== arm))
+        assert.deepEqual(site(other, { [`${joint}Lift`]: [gym.play] }), site(other), `${other} stays`);
     }
   });
 

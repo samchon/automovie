@@ -9,6 +9,7 @@ import { rotateVector } from "../rotation/quaternion";
 import type { ISpatialPathTable } from "../spatial-path/ISpatialPathTable";
 import { spatialFrame } from "../spatial-path/spatialFrame";
 import { addScaled, distance, dot, scale } from "../vectors/vector3";
+import { acosBinary64 } from "../binary64/binary64Operations";
 
 /**
  * The fewest equal lengths for every span of a path at which no corner of the
@@ -37,7 +38,7 @@ export function trackSegments(
           : start + (end - start) * (i / count);
         const after = read(to, true);
         factor =
-          Math.max(factor, Math.acos(Math.min(1, dot(before.along, after.along))) * (180 / Math.PI) / TURN);
+          Math.max(factor, acosBinary64(Math.min(1, dot(before.along, after.along))) * (180 / Math.PI) / TURN);
         for (const share of [0.25, 0.5, 0.75])
           for (
             const [j, point] of

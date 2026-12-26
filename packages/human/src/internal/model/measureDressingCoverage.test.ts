@@ -8,7 +8,9 @@ import type {
 } from "@automovie/interface";
 import { test } from "vitest";
 
+import { garmentRegionPlanes } from "./garmentRegionPlanes";
 import { measureDressingCoverage } from "./measureDressingCoverage";
+import { prepareDressingCoverage } from "./prepareDressingCoverage";
 
 const wearer: IAutoMovieModelProducts["wearer"] = {
   positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2],
@@ -211,4 +213,114 @@ test.each([0.012, 0.02])("cloth over a groove of %f m may stand off by the depth
   assert.ok(outline(0) - (0.1 - depth) > 0.005);
   assert.ok(bare(0) < 1e-6, `${bare(0)}`);
   assert.ok(bare(0.01) > 0.01, `${bare(0.01)}`);
+});
+
+test("prepared coverage builds neutral planes once per selected face and part across three poses, runs three posed checks, preserves invalid-bound order, and matches cold reads", (): void => {
+  const twoFaceWearer: IAutoMovieModelProducts["wearer"] = {
+    positions: [
+      0, 0, 0, 1, 0, 0, 0, 1, 0,
+      2, 0, 0, 3, 0, 0, 2, 1, 0,
+    ],
+    indices: [0, 1, 2, 3, 4, 5],
+    joints: wearer.joints,
+  };
+  const selected: ReadonlySet<number> = new Set([0, 1, 2]);
+  const multiPart: IAutoMovieGarmentCoverage = {
+    standoff: { minimum: 0.25, maximum: 0.5 },
+    regions: [{
+      name: "front",
+      by: ["panel"],
+      parts: [
+        { bounds: [{ type: "before", from: HIPS, to: ["leftUpperLeg"], share: 0.5 }] },
+        { bounds: [{ type: "beyond", from: HIPS, to: ["leftUpperLeg"], share: 0.5 }] },
+      ],
+    }],
+  };
+  let planeCalls: number = 0;
+  const countedPlanes: typeof garmentRegionPlanes = (joints, skinTri, regionPart) => {
+    ++planeCalls;
+    return garmentRegionPlanes(joints, skinTri, regionPart);
+  };
+  const prepared = prepareDressingCoverage(
+    twoFaceWearer,
+    [layer],
+    multiPart,
+    selected,
+    countedPlanes,
+  );
+  const poses: readonly (readonly [skin: number[], draw: Float32Array])[] = [
+    [
+      [0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0, 0, 3, 0, 0, 2, 1, 0],
+      new Float32Array([0, 0, 0.25, 1, 0, 0.25, 0, 1, 0.25]),
+    ],
+    [
+      [0, 0, 0, 2, 0, 0, 0, 1, 0, 2, 0, 0, 3, 0, 0, 2, 1, 0],
+      new Float32Array([0, 0, 0.25, 2, 0, 0.25, 0, 1, 0.75]),
+    ],
+    [
+      [0, 0, 0, 1.5, 0, 0, 0, 1.5, 0, 2, 0, 0, 3, 0, 0, 2, 1, 0],
+      new Float32Array([0, 0, 0.4, 1.5, 0, 0.4, 0, 1.5, 0.4]),
+    ],
+  ];
+  let posedChecks: number = 0;
+  for (const [posedSkin, draw] of poses) {
+    let skinReads: number = 0;
+    const trackedSkin: ArrayLike<number> = new Proxy(posedSkin, {
+      get(target, prop, receiver) {
+        if (typeof prop === "string" && /^\d+$/u.test(prop)) ++skinReads;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const warm = prepared(trackedSkin, [draw]);
+    if (skinReads > 0) ++posedChecks;
+    const cold = measureDressingCoverage(
+      twoFaceWearer,
+      posedSkin,
+      [layer],
+      [draw],
+      multiPart,
+      selected,
+    );
+    assert.deepEqual(warm, cold);
+  }
+  // 1 selected face x 2 parts = 2 neutral plane constructions across all 3 poses.
+  assert.equal(planeCalls, 2);
+  assert.equal(posedChecks, 3);
+
+  // Invalid-bound order: a degenerate posed face before an invalid bound still refuses first.
+  const invalidLater: IAutoMovieGarmentCoverage = {
+    standoff: { minimum: 0.25, maximum: 0.5 },
+    regions: [{
+      name: "ordered",
+      by: ["panel"],
+      parts: [
+        part,
+        { bounds: [{ type: "beyond", from: ["missingJoint"], to: ["leftUpperLeg"], share: 0 }] },
+      ],
+    }],
+  };
+  const orderedPrepared = prepareDressingCoverage(wearer, [layer], invalidLater);
+  const degenerateSkin: number[] = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  const validDraw: Float32Array = new Float32Array([0, 0, 0.25, 1, 0, 0.25, 0, 1, 0.25]);
+  // Part 1 is invalid on face 0 before posed area is read, matching cold refusal exactly.
+  assert.deepEqual(
+    orderedPrepared(degenerateSkin, [validDraw]),
+    measureDressingCoverage(wearer, degenerateSkin, [layer], [validDraw], invalidLater),
+  );
+  // When face 0 is valid and face 1 hits an invalid bound, degenerate face 0 refuses before face 1's invalid bound.
+  let faceCalls: number = 0;
+  const failSecondFace: typeof garmentRegionPlanes = (joints, skinTri, regionPart) => {
+    ++faceCalls;
+    return faceCalls === 1 ? garmentRegionPlanes(joints, skinTri, regionPart) : null;
+  };
+  const twoFacePrepared = prepareDressingCoverage(
+    twoFaceWearer,
+    [layer],
+    { standoff: { minimum: 0.25, maximum: 0.5 }, regions: [{ name: "ordered", by: ["panel"], parts: [part] }] },
+    undefined,
+    failSecondFace,
+  );
+  const degenFirst = [0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 3, 0, 0, 2, 1, 0];
+  assert.equal(twoFacePrepared(degenFirst, [validDraw]).regions[0]!.reason, "Degenerate posed skin face.");
+  assert.match(twoFacePrepared(twoFaceWearer.positions, [validDraw]).regions[0]!.reason ?? "", /no way between the joints/u);
 });

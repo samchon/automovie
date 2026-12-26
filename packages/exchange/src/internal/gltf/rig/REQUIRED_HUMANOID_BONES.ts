@@ -1,8 +1,7 @@
 /**
  * The fifteen bones every VRM humanoid declares.
  *
- * Reference: the `req: true` members of `HumanBones.fromMap` in vrm-c's
- * `vrm-validator` at 43a0c8df20, `vrmc_vrm_humanoid.dart`.
+ * @reference [vrm-validator](https://github.com/vrm-c/vrm-validator): required humanoid bones
  */
 export const REQUIRED_HUMANOID_BONES: ReadonlySet<string> =
   new Set<string>([

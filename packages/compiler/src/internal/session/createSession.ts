@@ -9,6 +9,7 @@ import type {
   IAutoMovieCompilerFamilies,
   IAutoMovieCompilerPin,
 } from "../../session";
+import { finding } from "../diagnostics/finding";
 import { createJobQueue } from "../job/createJobQueue";
 import type { IBinding } from "../records/IBinding";
 import type { IDatabase } from "../records/IDatabase";
@@ -70,9 +71,39 @@ export function createSession(
       (name) => view[name],
     );
   }
+  function guard(run: IBinding, isClosed: () => boolean): IBinding {
+    const guarded = ((site, operation) => {
+      if (isClosed())
+        return {
+          success: false,
+          value: null,
+          errors: [
+            finding(
+              "stale",
+              site.segments ?? [],
+              site.sources ?? [],
+              "",
+              "An open compiler entry view",
+              "This entry view was closed.",
+              "Open a fresh entry view from a live compiler session.",
+            ),
+          ],
+        };
+      return run(site, operation);
+    }) as IBinding;
+    return Object.assign(guarded, {
+      extend: (local: IAutoMovieDeclaration): IBinding =>
+        guard(run.extend(local), isClosed),
+      setOwner: run.setOwner,
+      observe: run.observe,
+    });
+  }
   return {
     database,
-    open: (entry: string): IView => bind(database.bind(entry, [])),
+    open: (entry: string, isClosed?: () => boolean): IView => {
+      const bound: IBinding = database.bind(entry, []);
+      return bind(isClosed ? guard(bound, isClosed) : bound);
+    },
     pin,
     runJob: createJobQueue(database),
     keep: (entry, request, storage) =>

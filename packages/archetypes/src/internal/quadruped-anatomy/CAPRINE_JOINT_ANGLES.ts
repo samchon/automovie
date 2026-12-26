@@ -24,9 +24,9 @@ import type { IQuadrupedJointAngles } from "./IQuadrupedJointAngles";
  * 10.3415/vcot-11-07-0098) and calves (doi 10.3415/vcot-13-04-0046) leave them
  * out too. Hip and fetlocks keep the dog's range.
  *
- * @reference Santos et al. 2017, "Goniometric study of young and adult Saanen
- *   goats", Semina: Ciencias Agrarias 38(5):3077-3084, Table 1,
- *   doi 10.5433/1679-0359.2017v38n5p3077
+ * @reference [Santos et al. 2017](https://doi.org/10.5433/1679-0359.2017v38n5p3077):
+ *   Table 1, goniometric study of young and adult Saanen goats, Semina:
+ *   Ciencias Agrarias 38(5):3077-3084.
  */
 export const CAPRINE_JOINT_ANGLES: Readonly<IQuadrupedJointAngles> = {
   shoulder: {

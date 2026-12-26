@@ -1,10 +1,21 @@
 /**
- * Where a cartoon's lines start, in shares and in widths of the line on its
- * subject, so that a coin and a building that fill the same part of a picture are
- * drawn alike.
+ * Dimensionless screen-space thresholds for image-based contour and crease
+ * extraction, expressed as shares and multiples of the drawn line width so any
+ * subject filling the same part of a picture receives the same line weight.
  *
- * ESTIMATE: every number was judged on stills of one clothed figure and of plain
- * objects. A style replaces the two that are taste.
+ * `step` and `crease` are the published defaults of `IAutoMovieRenderStyleLine`
+ * and are overridden by the author's style. The remaining non-style-overridden
+ * ratios (`lap`, `growth`, `stiff`, `sure`, `hold`, `held`, `end`, `beside`,
+ * `bridge`, `rim`, `open`, `hole`, `wide`, `pore`, `within`, `soft`, `finest`)
+ * are empirical NPR defaults rather than paper-prescribed constants.
+ *
+ * @reference Decaudin 1996, "Cartoon-Looking Rendering of 3D-Scenes", INRIA
+ *   Research Report 2919: depth and normal discontinuity thresholds.
+ * @reference Nienhaus and Döllner 2003, "Edge-Enhancement: An Algorithm for
+ *   Real-Time Non-Photorealistic Rendering", Journal of WSCG 11(2): image-space
+ *   id, depth and crease contours.
+ * @reference Kang, Lee and Chui 2007, "Coherent Line Drawing", NPAR 43-50:
+ *   tangent-aligned line integration and hysteresis thresholding.
  */
 export const CARTOON_LINE_RULES = {
   /**

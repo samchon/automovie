@@ -207,6 +207,10 @@ export function declareCarShell(l: ICarLayout, engine: boolean): ICarGroup {
       },
       ...declareBars<CarDimension>(pillars(l)),
     ],
+    fits: (["left", "right"] as const).map((side) => ({
+      parts: [`pillar-front-${side}`, "roof", "cowl", `wing-front-${side}`],
+      depth: pillar.radius,
+    })),
     connections: [
       deck.connection,
       ...wings.map(({ connection }) => connection),

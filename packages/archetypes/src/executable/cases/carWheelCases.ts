@@ -75,7 +75,7 @@ const clear = (kind: AutoMovieArchetypeCar.Kind, least: number): IArchetypePromi
 
 /** A class's wheels at rest, at full bump and at both steering locks. */
 function wheels(kind: AutoMovieArchetypeCar.Kind): Readonly<Record<string, IArchetypeCase>> {
-  const load = { sedan: "load", hatchback: "load", van: "cargo", pickup: "bed" }[kind];
+  const load = { sedan: "load", hatchback: "load", van: "cargo", pickup: "inside" }[kind];
   return {
     [`car-${kind}-wheels-at-rest`]: {
       create: () => car(kind),

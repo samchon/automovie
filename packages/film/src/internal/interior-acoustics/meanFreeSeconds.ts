@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieProductionAcousticResponse } from "@automovie/interface";
 
 import { SPEED_OF_SOUND } from "./SPEED_OF_SOUND";
@@ -26,4 +27,5 @@ export function meanFreeSeconds(
  * surfaces absorb a fifth of the energy, by Eyring's equation. A hall with a long
  * reverberation is larger than a bathroom with a short one.
  */
-const FREE_TIME: number = -Math.log(0.8) / Math.log(1e6);
+const FREE_TIME: number =
+  -AutoMovieGeometryMath.log(0.8) / AutoMovieGeometryMath.log(1e6);

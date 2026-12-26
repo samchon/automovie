@@ -31,6 +31,7 @@ import { measureLaps } from "./measureLaps";
 import { measurePieces } from "./measurePieces";
 import { measureWay } from "./measureWay";
 import { moveRigid } from "./moveRigid";
+import { placeLooseLinks } from "./placeLooseLinks";
 import { pushPoints } from "./pushPoints";
 import { readClamps } from "./readClamps";
 import { readLate } from "./readLate";
@@ -92,6 +93,12 @@ import { writeWeights } from "./writeWeights";
  * @reference Grigorieff, Stability of multistep-methods on variable grids, Numer. Math. 42, 1983: the
  *   greatest ratio.
  */
+/** Empty lock set shared when a case declares no locks. */
+const EMPTY_LOCKED: ReadonlySet<number> = new Set();
+
+/** Tighter Newton displacement criterion so post-update contact forces match equilibrium. */
+const SETTLED_FORCE: number = SETTLED / 256;
+
 export function stepLoose(
   one: ILooseCase,
   span: ILooseSpan,
@@ -101,18 +108,21 @@ export function stepLoose(
   opens: boolean,
   budget: { left: number },
   rounds: number = ROUNDS,
+  trapezoidal: boolean = false,
 ): ILooseStep | null {
   const { cords, masses, strung, pieces, movers, carriers, solids, rigids, holds, gives, distance, angle } = one;
   const length: number = end - second;
-  const locked: ReadonlySet<number> = listLocked(one, second);
-  const earlier: ReadonlySet<number> = listLocked(one, second - from.step);
+  const hasLocks: boolean = one.locks.length > 0;
+  const locked: ReadonlySet<number> = hasLocks ? listLocked(one, second) : EMPTY_LOCKED;
+  const earlier: ReadonlySet<number> = hasLocks && from.step > 0 ? listLocked(one, second - from.step) : EMPTY_LOCKED;
   /** Whether a joint is locked or freed here, so that its speed jumps. */
-  const switched: boolean = from.step > 0 &&
+  const switched: boolean = hasLocks &&
+    from.step > 0 &&
     (earlier.size !== locked.size ||
     [...locked].some((
     coordinate,
   ) => !earlier.has(coordinate)));
-  const ratio: number = from.step > 0 && !switched && length <= RATIO * from.step * (1 + SETTLED)
+  const ratio: number = !trapezoidal && from.step > 0 && !switched && length <= RATIO * from.step * (1 + SETTLED)
     ? length / from.step
     : 0;
   const whole: number = 1 + 2 * ratio;
@@ -120,13 +130,30 @@ export function stepLoose(
     ((1 + ratio) * (1 + ratio)) / whole,
     (-ratio * ratio) / whole,
   ];
-  const reach: number = (length * (1 + ratio)) / whole;
-  function look(now: Float64Array, before: Float64Array): Float64Array {
-    return now.map((value, k) => near * value + far * before[k]);
+  const reach: number = trapezoidal ? 0.5 * length : (length * (1 + ratio)) / whole;
+  const rateReach: number = trapezoidal ? length : reach;
+  const old: Float64Array = new Float64Array(from.places.length);
+  const drive: Float64Array = new Float64Array(from.speeds.length);
+  if (trapezoidal) {
+    for (let k: number = 0; k < old.length; ++k) {
+      old[k] = from.places[k]! + reach * from.speeds[k]!;
+      drive[k] = from.speeds[k]!;
+    }
+  } else if (far === 0) {
+    old.set(from.places);
+    drive.set(from.speeds);
+  } else {
+    for (let k: number = 0; k < old.length; ++k) {
+      old[k] = near * from.places[k]! + far * from.before[k]!;
+      drive[k] = near * from.speeds[k]! + far * from.past[k]!;
+    }
   }
-  const old: Float64Array = look(from.places, from.before);
-  const drive: Float64Array = look(from.speeds, from.past);
-  const swung: Float64Array = look(from.turns, from.turnsBefore);
+  const swung: Float64Array = new Float64Array(from.turns.length);
+  if (far === 0) swung.set(from.turns);
+  else {
+    for (let k: number = 0; k < swung.length; ++k)
+      swung[k] = near * from.turns[k]! + far * from.turnsBefore[k]!;
+  }
   const lengths: Float64Array = span.shape
     ? span.shape(second, end, from.lengths)
     : from.lengths;
@@ -151,6 +178,7 @@ export function stepLoose(
     frames.map(([begin]) => begin),
     second,
     length,
+    { pointStart: 0, pointEnd: strung, includeRigids: true },
   );
   const pairs = listed.pairs.map(({ pair }) => pair);
   const meets: readonly ILooseMeet[] = listed.meets.map(({ meet }) => meet);
@@ -159,16 +187,18 @@ export function stepLoose(
   const { elimination, points } = system;
   const wetted = readWetting(one, from.places, from.rigids, second);
 
-  const places: Float64Array = from.places.map(
-    (value, k) => value + length * from.speeds[k],
-  );
+  const places: Float64Array = new Float64Array(from.places.length);
+  for (let k: number = 0; k < places.length; ++k)
+    places[k] = from.places[k]! + length * from.speeds[k]!;
   const speeds: Float64Array = new Float64Array(places.length);
   readTies(one, end, "left", places, speeds);
   const states: Float64Array = from.rigids.slice();
-  for (const number of rigids.keys())
-    moveRigid(states, number, states.slice(STATE * number + 7, STATE * (number + 1)).map((
-    value,
-  ) => length * value));
+  const moveScratch: Float64Array = new Float64Array(6);
+  for (let number: number = 0; number < rigids.length; ++number) {
+    const baseAt: number = STATE * number + 7;
+    for (let k: number = 0; k < 6; ++k) moveScratch[k] = length * states[baseAt + k]!;
+    moveRigid(states, number, moveScratch);
+  }
   const pulls: Float64Array = from.pulls.slice();
   const kicks: Float64Array = new Float64Array(6 * rigids.length);
   const begins: boolean = second === span.start;
@@ -202,6 +232,7 @@ export function stepLoose(
   const left: Map<number, number> = new Map();
   let nears: readonly ILooseNear[] = [];
   let holding: readonly ILooseLoad[] = [];
+  let pushedRows: readonly number[] = [];
   let turns: Float64Array = from.turns;
   let grips: Float64Array = from.grips;
   let { sides } = from;
@@ -215,11 +246,12 @@ export function stepLoose(
   let round: number = 0;
   let share: number = 1;
   function follow(): void {
-    writeRigidSpeeds(states, from, near, far, reach);
-    for (const [solid, { rigid, shift }] of solids.entries())
+    writeRigidSpeeds(states, from, near, far, reach, trapezoidal);
+    for (let solid: number = 0; solid < solids.length; ++solid) {
+      const { rigid, shift } = solids[solid]!;
       if (rigid >= 0)
-      frames[solid] =
-        [frames[solid][0], readRigidFrame(one, states, rigid, stop, shift)];
+        frames[solid]![1] = readRigidFrame(one, states, rigid, stop, shift);
+    }
     attitudes =
       turnPieces(one, base, from.attitudes, places, twisted, readClamps(one, states, end, "left"));
   }
@@ -237,7 +269,9 @@ export function stepLoose(
     laps.length) +
     4000 * meets.length +
     2000 * one.relations.length;
-  while (change > SETTLED * distance && round < rounds) {
+  const changeLimit: number = SETTLED_FORCE * distance;
+  const turnScale: number = distance / angle;
+  while (change > changeLimit && round < rounds) {
     cost += each;
     if (cost > budget.left) {
       if (budget.left >= 0) budget.left -= cost;
@@ -249,8 +283,8 @@ export function stepLoose(
     system.values.fill(0);
     system.right.fill(0);
     system.forces.fill(0);
-    writeWeights(one, system, places, states, old, drive, reach, end, wetted, shoves);
-    writePulls(one, system, places, lengths, pulls, late);
+    writeWeights(one, system, places, states, old, drive, reach, end, wetted, shoves, rateReach);
+    writePulls(one, system, places, lengths, pulls, late, from.give);
     writeBends(one, system, places);
     const turned: readonly ILooseLoad[] = writeCurls(
       one,
@@ -265,7 +299,7 @@ export function stepLoose(
       places,
       states,
       end,
-      shoves && { second, length: reach },
+      shoves && { second, length: rateReach },
     );
     writeRigids(
       one,
@@ -278,8 +312,10 @@ export function stepLoose(
       reach,
       kicks,
       stop,
+      rateReach,
     );
     const kept = writeHolds(one, system, places, states, from, pulls, second, end);
+    pushedRows = kept.pushed;
     const joined = writeJoints(
       one,
       system,
@@ -287,7 +323,7 @@ export function stepLoose(
       from,
       turns,
       swung,
-      reach,
+      rateReach,
       stop,
       pulls,
       locked,
@@ -297,73 +333,127 @@ export function stepLoose(
     ({ turns, grips, sides, loads: borne } = joined);
     holding = [...kept.loads, ...turned, ...shifted];
     depth = Math.max(kept.depth, joined.depth);
+    const roundPoses: Float64Array | undefined =
+      pairs.length + meets.length > 0 && one.links
+        ? placeLooseLinks(one, places, states, end)
+        : undefined;
     touches =
-      writeTouches(one, system, pairs, places, states, from, frames, readPairs(one, pairs, places, states, end), length, old, reach, held, left, stop);
+      writeTouches(one, system, pairs, places, states, from, frames, readPairs(one, pairs, places, states, end, undefined, roundPoses), length, old, reach, held, left, stop);
     lapped =
       writeLaps(one, span.weave, system, laps, places, from, length, old, reach, glued);
-    nears = readMeets(one, meets, places, states, end, from.spots);
+    nears = readMeets(one, meets, places, states, end, from.spots, undefined, roundPoses);
     ({ hits, lying, rolls } = writeMeets(one, system, nears, states, from, frames, length, stop, reach, opens, stuck));
-    for (const [point, node] of points.entries())
-      if (node >= 0)
-        for (let axis: number = 0; axis < 3; ++axis)
-        system.right[elimination.starts[node] +
-        axis] += system.forces[3 * point +
-        axis];
-    if (!eliminateBlocks(elimination, system.values, system.right))
+    const starts: readonly number[] = elimination.starts;
+    const sizes: readonly number[] = elimination.sizes;
+    for (let point: number = 0; point < points.length; ++point) {
+      const node: number = points[point]!;
+      if (node < 0) continue;
+      const dst: number = starts[node]!;
+      const src: number = 3 * point;
+      system.right[dst]! += system.forces[src]!;
+      system.right[dst + 1]! += system.forces[src + 1]!;
+      system.right[dst + 2]! += system.forces[src + 2]!;
+    }
+    if (!eliminateBlocks(elimination, system.values, system.right, system.scratch))
       return null;
     if (share < 1)
       for (let k: number = 0; k < system.right.length; ++k)
-      system.right[k] *= share;
+        system.right[k]! *= share;
     let next: number = 0;
-    for (const [point, node] of points.entries()) {
+    for (let point: number = 0; point < points.length; ++point) {
+      const node: number = points[point]!;
       if (node < 0) continue;
+      const src: number = starts[node]!;
+      const dst: number = 3 * point;
       for (let axis: number = 0; axis < 3; ++axis) {
-        const more: number = system.right[elimination.starts[node] + axis];
-        places[3 * point + axis] += more;
-        next = Math.max(next, Math.abs(more));
+        const more: number = system.right[src + axis]!;
+        if (!Number.isFinite(more)) return null;
+        places[dst + axis]! += more;
+        const absMore: number = Math.abs(more);
+        if (absMore > next) next = absMore;
       }
     }
-    for (const [number, node] of system.rigids.entries()) {
-      const move: Float64Array = system.right.slice(
-        elimination.starts[node],
-        elimination.starts[node] + 6,
-      );
-      moveRigid(states, number, move);
-      // A turn counts as a way by what of both is nothing.
-      for (const [k, more] of move.entries())
-        next =
-        Math.max(next, Math.abs(more) * (k < 3 ? 1 : distance / angle));
+    for (let number: number = 0; number < system.rigids.length; ++number) {
+      const src: number = starts[system.rigids[number]!]!;
+      for (let k: number = 0; k < 6; ++k) {
+        const more: number = system.right[src + k]!;
+        if (!Number.isFinite(more)) return null;
+        moveScratch[k] = more;
+        const scaled: number = Math.abs(more) * (k < 3 ? 1 : turnScale);
+        if (scaled > next) next = scaled;
+      }
+      moveRigid(states, number, moveScratch);
     }
-    for (const [piece, node] of system.twists.entries()) {
+    for (let piece: number = 0; piece < system.twists.length; ++piece) {
+      const node: number = system.twists[piece]!;
       if (node < 0) continue;
-      const more: number = system.right[elimination.starts[node]];
-      twisted[piece] += more;
-      next = Math.max(next, (Math.abs(more) * distance) / angle);
+      const more: number = system.right[starts[node]!]!;
+      if (!Number.isFinite(more)) return null;
+      twisted[piece]! += more;
+      const scaled: number = Math.abs(more) * turnScale;
+      if (scaled > next) next = scaled;
     }
-    for (const [piece, node] of system.pulls.entries())
-      if (node >= 0) pulls[piece] += system.right[elimination.starts[node]];
-    for (const [hold, node] of [...system.holds, ...system.joints].entries())
-      if (node >= 0)
-        for (let row: number = 0; row < elimination.sizes[node]; ++row)
-          pulls[gives.length +
-          HELD * hold +
-          row] += system.right[elimination.starts[node] +
-          row];
-    for (const [relation, node] of system.relations.entries())
-      pulls[gives.length +
-      HELD * (holds.length +
-      one.joints.length) +
-      relation] +=
-      system.right[elimination.starts[node]];
+    for (let piece: number = 0; piece < system.pulls.length; ++piece) {
+      const node: number = system.pulls[piece]!;
+      if (node < 0) continue;
+      const more: number = system.right[starts[node]!]!;
+      if (!Number.isFinite(more)) return null;
+      pulls[piece]! += more;
+    }
+    const holdCount: number = system.holds.length;
+    for (let hold: number = 0; hold < holdCount; ++hold) {
+      const node: number = system.holds[hold]!;
+      if (node < 0) continue;
+      const src: number = starts[node]!;
+      const dst: number = gives.length + HELD * hold;
+      const sz: number = sizes[node]!;
+      for (let row: number = 0; row < sz; ++row) {
+        const more: number = system.right[src + row]!;
+        if (!Number.isFinite(more)) return null;
+        pulls[dst + row]! += more;
+      }
+    }
+    for (let joint: number = 0; joint < system.joints.length; ++joint) {
+      const node: number = system.joints[joint]!;
+      if (node < 0) continue;
+      const src: number = starts[node]!;
+      const dst: number = gives.length + HELD * (holdCount + joint);
+      const sz: number = sizes[node]!;
+      for (let row: number = 0; row < sz; ++row) {
+        const more: number = system.right[src + row]!;
+        if (!Number.isFinite(more)) return null;
+        pulls[dst + row]! += more;
+      }
+    }
+    const relBase: number = gives.length + HELD * (holds.length + one.joints.length);
+    for (let relation: number = 0; relation < system.relations.length; ++relation) {
+      const more: number = system.right[starts[system.relations[relation]!]!]!;
+      if (!Number.isFinite(more)) return null;
+      pulls[relBase + relation]! += more;
+    }
     // A number that is none is no smaller than anything and ends the rounds here.
-    if (!(next < Infinity)) return null;
+    if (!Number.isFinite(next)) return null;
     if (next > change && 2 * round > rounds) share /= 2;
     change = next;
     follow();
   }
 
   const woven = keepLaps(one, laps, lapped, from, places);
-  const jumps: boolean = woven.strikes ||
+  // A firm strand or unilateral hold bound catching its load is an inelastic impact too.
+  const jumps: boolean =
+    holds.some(
+      ({ over, yields }, hold) =>
+        over !== undefined &&
+        !yields &&
+        (pulls[gives.length + HELD * hold] ?? 0) > 0 &&
+        (from.pulls[gives.length + HELD * hold] ?? 0) <= 0,
+    ) ||
+    pushedRows.some((slot) => {
+      const pull: number = pulls[slot] ?? 0;
+      const prior: number = from.pulls[slot] ?? 0;
+      return pull !== 0 && prior === 0;
+    }) ||
+    woven.strikes ||
     touches.some(({ strikes }) => strikes);
   if (jumps && ratio > 0)
     return stepLoose(one, span, { ...from, step: 0 }, second, end, opens, budget, rounds);
@@ -573,6 +663,7 @@ export function stepLoose(
     snapped,
     loosened,
     freed,
+    near: listed.near,
     way: Math.max(
       measureWay(one, listed, from, { places, rigids: states }, frames),
       measureLaps(one, span.weave, laps, from.places, places),

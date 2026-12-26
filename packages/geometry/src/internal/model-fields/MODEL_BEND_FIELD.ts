@@ -16,6 +16,13 @@ export const MODEL_BEND_FIELD: ModelField.IRecord<IAutoMovieModelBend> = {
     shortest: MODEL_PLACE.ratio,
     turn: MODEL_PLACE.degrees,
     sag: MODEL_PLACE.metres,
+    wrap: {
+      fields: {
+        along: MODEL_PLACE.metres,
+        across: MODEL_PLACE.metres,
+        thickness: MODEL_PLACE.metres,
+      },
+    },
     longest: MODEL_PLACE.metres,
     halvings: MODEL_PLACE.ratio,
     held: MODEL_PLACE.ratio,

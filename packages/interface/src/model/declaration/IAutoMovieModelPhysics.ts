@@ -45,8 +45,6 @@ export interface IAutoMovieModelPhysics {
    * their relative density times this one, and is reported as the `mass`
    * dimension. Parts may then state no `share`.
    *
-   * Follows `Shape.mass` of build123d's `topology/shape_core.py`.
-   *
    * @exclusiveMinimum 0
    */
   density?: number;

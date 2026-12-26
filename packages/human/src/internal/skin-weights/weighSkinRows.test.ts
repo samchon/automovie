@@ -1,4 +1,7 @@
-import { AutoMovieGeometrySkinning } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMeshRayQueryOperations,
+  AutoMovieGeometrySkinning,
+} from "@automovie/geometry";
 import type { IAutoMovieResolvedBone } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -21,13 +24,13 @@ function tube(radius: number = 0.1): { positions: number[]; indices: number[] } 
       positions.push((2 * r) / (RINGS - 1), radius * Math.cos(angle), radius * Math.sin(angle));
       if (r === 0) continue;
       const [a, b] = [AROUND * r + k, AROUND * r + ((k + 1) % AROUND)];
-      indices.push(a - AROUND, a, b - AROUND, a, b, b - AROUND);
+      indices.push(a - AROUND, b - AROUND, a, a, b - AROUND, b);
     }
   positions.push(0, 0, 0, 2, 0, 0);
   const [near, far] = [AROUND * RINGS, AROUND * RINGS + 1];
   for (let k: number = 0; k < AROUND; ++k) {
     const next: number = (k + 1) % AROUND;
-    indices.push(near, k, next, far, AROUND * (RINGS - 1) + next, AROUND * (RINGS - 1) + k);
+    indices.push(near, next, k, far, AROUND * (RINGS - 1) + k, AROUND * (RINGS - 1) + next);
   }
   return { positions, indices };
 }
@@ -94,8 +97,8 @@ describe("weighSkinRows", (): void => {
   });
 
   test("a vertex that cannot see its nearest bone follows the nearest one that it sees", (): void => {
-    // The rod lies just outside the tube, nearer to its top than the bone inside.
-    const outside = [[{ x: 0.5, y: 0.12, z: 0 }, { x: 1.5, y: 0.12, z: 0 }]] as const;
+    // The rod lies outside the 8-sided tube's tangent planes, nearer to its top (0.05 m) than the bone inside (0.10 m).
+    const outside = [[{ x: 0.5, y: 0.15, z: 0 }, { x: 1.5, y: 0.15, z: 0 }]] as const;
     const inside = [[{ x: 0.05, y: 0, z: 0 }, { x: 1.95, y: 0, z: 0 }]] as const;
     const { weights } = AutoMovieGeometrySkinning.weighBones(tube(), [outside, inside]);
     assert.ok(weights[1]!.every((share) => share > 1 - 1e-9));
@@ -116,6 +119,49 @@ describe("weighSkinRows", (): void => {
     assert.equal(middle.has("boom"), false);
     assert.ok(Math.abs(middle.get("near")! - middle.get("far")!) < 1e-9);
     assert.equal(row(AROUND * 19).has("near"), false);
+  });
+
+  test("builds one mesh ray caster and passes it to weighBones for identical weights", (): void => {
+    const { positions, indices } = tube();
+    const count: number = positions.length / 3;
+    let builds: number = 0;
+    let nearestCalls: number = 0;
+    let blockedCalls: number = 0;
+    const baseInput: Parameters<typeof weighSkinRows>[0] = {
+      positions,
+      indices,
+      palette: ["post", "boom", "near", "far"],
+      rest: REST,
+      parents: new Map([["post", null], ["boom", "post"]]),
+      helpers: [],
+      given: new Map(),
+      ends: new Map([["boom", [{ x: 1.95, y: 0, z: 0 }]]]),
+      held: new Map(),
+      plates: new Int32Array(count).fill(-1),
+    };
+    const reused = weighSkinRows({
+      ...baseInput,
+      createRayCaster: (mesh) => {
+        ++builds;
+        const inner = AutoMovieGeometryMeshRayQueryOperations.createMeshRayCaster(mesh);
+        return {
+          ...inner,
+          nearest: (...args) => {
+            ++nearestCalls;
+            return inner.nearest(...args);
+          },
+          blocked: (...args) => {
+            ++blockedCalls;
+            return inner.blocked(...args);
+          },
+        };
+      },
+    });
+    assert.equal(builds, 1);
+    assert.ok(nearestCalls > 0);
+    assert.ok(blockedCalls > 0);
+    const direct = weighSkinRows(baseInput);
+    assert.deepEqual(reused, direct);
   });
 });
 

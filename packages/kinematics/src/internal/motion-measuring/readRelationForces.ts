@@ -12,6 +12,7 @@ import { anchorFrame } from "./anchorFrame";
 import { composePlaces } from "./composePlaces";
 import { frameParts } from "./frameParts";
 import { nameStatement } from "./nameStatement";
+import type { prepareBearingMeasure } from "./prepareBearingMeasure";
 import { prepareLoads } from "./prepareLoads";
 import { sameAddress } from "./sameAddress";
 
@@ -29,8 +30,9 @@ export function readRelationForces(
   second: number,
   side: AutoMovieCompilerSide,
   body: number,
+  measure?: ReturnType<typeof prepareBearingMeasure>,
 ): readonly IRelationForce[] | string {
-  const loadOf = prepareLoads(context, second, side);
+  const loadOf = prepareLoads(context, second, side, measure);
   const placeOf = (
     { body: owner, link, transform }: IAutoMovieResolvedFrameFixed,
   ): IAutoMovieVector3 =>

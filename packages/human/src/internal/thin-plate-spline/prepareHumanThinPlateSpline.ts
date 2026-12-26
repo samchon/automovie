@@ -61,7 +61,7 @@ export function prepareHumanThinPlateSpline(
     for (let j: number = i + 1; j < n; ++j) {
       const oj: number = 3 * j;
       const d: number = kernel(
-        Math.hypot(
+        AutoMovieGeometryMath.hypot(
           ix - sourceCoords[oj]!,
           iy - sourceCoords[oj + 1]!,
           iz - sourceCoords[oj + 2]!,
@@ -143,7 +143,7 @@ export function prepareHumanThinPlateSpline(
       for (let i: number = 0; i < n; ++i) {
         const o: number = 3 * i;
         const r: number = kernel(
-          Math.hypot(
+          AutoMovieGeometryMath.hypot(
             px - sourceCoords[o]!,
             py - sourceCoords[o + 1]!,
             pz - sourceCoords[o + 2]!,

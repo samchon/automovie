@@ -6,17 +6,22 @@ import type {
 
 import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
 import { quaternionFromBasis } from "../rotation/rotationOperations/quaternionFromBasis";
+import { resolveGarmentSite } from "./resolveGarmentSite";
 
 /**
  * Read the frame of a site from the particles of the moving cloth, or `null`
  * while its face or mouth is folded to nothing.
+ *
+ * @param fastened Ids of closures that are shut, moving any site that lists stops for them.
  */
 export function readGarmentSite(
   site: IAutoMovieGarmentTopology.ISite,
   at: (particle: number) => IAutoMovieVector3,
+  fastened?: readonly string[],
 ): IAutoMovieRigidTransform | null {
-  if (site.type === "mouth") return mouth(site.particles.map(at));
-  const [a, b, c] = site.particles.map(
+  const active: IAutoMovieGarmentTopology.ISite = resolveGarmentSite(site, fastened);
+  if (active.type === "mouth") return mouth(active.particles.map(at));
+  const [a, b, c] = active.particles.map(
     at,
   ) as [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
   const u: IAutoMovieVector3 = V.subtract(b, a);
@@ -24,18 +29,18 @@ export function readGarmentSite(
   // The outer normal and the direction drawn on the flat face, where the cloth took them.
   const outer: IAutoMovieVector3 | null = unit(V.cross(u, v));
   const along: IAutoMovieVector3 | null = unit(
-    V.add(V.scale(u, site.along[0]), V.scale(v, site.along[1])),
+    V.add(V.scale(u, active.along[0]), V.scale(v, active.along[1])),
   );
   if (!outer || !along) return null;
   const position: IAutoMovieVector3 = V.add(
     a,
-    V.add(V.scale(u, site.weights[1]), V.scale(v, site.weights[2])),
+    V.add(V.scale(u, active.weights[1]), V.scale(v, active.weights[2])),
   );
-  const out: IAutoMovieVector3 = site.side === "outer"
+  const out: IAutoMovieVector3 = active.side === "outer"
     ? outer
     : V.scale(outer, -1);
   // The cloth lies to the left of an edge or a mouth, so its right leads away.
-  return site.normal === "y"
+  return active.normal === "y"
     ? frame(position, out, V.scale(along, -1))
     : frame(position, V.cross(along, outer), out);
 }

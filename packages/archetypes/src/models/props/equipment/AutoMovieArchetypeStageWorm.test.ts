@@ -6,10 +6,8 @@ import { describe, test } from "vitest";
 import { OWN_LONG_TOOL_INPUTS } from "../../../executable/cases/internal/OWN_LONG_TOOL_INPUTS";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
-import {
-  prepareStationery,
-  stationerySite,
-} from "../../../internal/test/archetypes/prepareStationery";
+import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
+import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
 import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeStageWorm } from "./AutoMovieArchetypeStageWorm";
@@ -75,5 +73,21 @@ describe("AutoMovieArchetypeStageWorm", (): void => {
         AutoMovieArchetypeStageWorm.create({ ...OWN_LONG_TOOL_INPUTS.worm, ...change }),
         reason,
       );
+  });
+
+  test("winds the branches to a custom build's turns and wound share", (): void => {
+    const stock = prepareStationery(
+      AutoMovieArchetypeStageWorm.create({ ...OWN_LONG_TOOL_INPUTS.worm }, 1),
+    );
+    const custom = prepareStationery(
+      AutoMovieArchetypeStageWorm.create(
+        { ...OWN_LONG_TOOL_INPUTS.worm, build: { turns: 1.25, wound: 0.8 } },
+        1,
+      ),
+    );
+    const branchesOf = (model: typeof stock.model) =>
+      Object.keys(model.masses).filter((id) => id.startsWith("branchLeft"));
+    assert.ok(branchesOf(custom.model).length > 1);
+    assert.notEqual(branchesOf(custom.model).length, branchesOf(stock.model).length);
   });
 });

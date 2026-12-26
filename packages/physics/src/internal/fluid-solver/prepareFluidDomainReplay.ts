@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMoviePhysicsStepHistoryOperations } from "../../operations/AutoMoviePhysicsStepHistoryOperations";
+import { STEP_HISTORY_BYTES } from "../step-history/STEP_HISTORY_BYTES";
 import type { IFluidCheckpoint } from "./IFluidCheckpoint";
 import type { IFluidReplay } from "./IFluidReplay";
 import { advanceFluidReplay } from "./advanceFluidReplay";
@@ -11,6 +12,17 @@ import { advanceFluidReplay } from "./advanceFluidReplay";
 type IStepHistory = AutoMoviePhysicsStepHistoryOperations.IStepHistory;
 type IStepStore = AutoMoviePhysicsStepHistoryOperations.IStepStore;
 const prepareStepStore = AutoMoviePhysicsStepHistoryOperations.prepareStepStore;
+
+/** One pre-baked fluid step ready for O(1) playback without PDE stepping. */
+interface IBakedFluidStep {
+  readonly depth: Float64Array;
+  readonly velocityX: Float64Array;
+  readonly velocityZ: Float64Array;
+  readonly volume: number;
+  readonly sourceVolume: number;
+  readonly drainVolume: number;
+  readonly outflowVolume: number;
+}
 
 /**
  * Prepare a replay of a caller-admitted fluid domain from its authored depths
@@ -21,10 +33,18 @@ const prepareStepStore = AutoMoviePhysicsStepHistoryOperations.prepareStepStore;
  * from there on, and the state tells by its own `step` which one it is. A step below
  * zero gives the authored state, and one between two steps the earlier of them.
  *
- * A read at or after the last one advances from it. An earlier step
- * replays from the nearest state `history` keeps. Each step
- * runs the same operations in the same order as a replay from zero, so a state
- * depends only on its step.
+ * Storage uses a unit-invariant byte budget (`STEP_HISTORY_BYTES`, 64 MiB):
+ * when `(maxSteps + 1) * stateBytes <= STEP_HISTORY_BYTES`, every step is
+ * pre-baked for O(1) lookup; beyond that byte budget, replay transparently
+ * falls back to checkpointed `prepareStepStore`, returning the bit-identical
+ * `IAutoMovieFluidState` for every reachable step `0..last`, independent of
+ * length, mass, or time units.
+ *
+ * When no custom checkpoint history budget or stride is requested and the full
+ * trajectory fits inside the default history byte budget, all reachable steps
+ * are pre-baked during preparation so playback performs no PDE stepping.
+ * Otherwise, a read at or after the last one advances from it and an earlier
+ * step replays from the nearest kept checkpoint.
  */
 export function prepareFluidDomainReplay(
   domain: IAutoMovieFluidDomain,
@@ -36,6 +56,7 @@ export function prepareFluidDomainReplay(
   const area: number = domain.grid.cellX * domain.grid.cellZ;
   const faceX: number = (columns + 1) * rows;
   const faceZ: number = columns * (rows + 1);
+  const stateBytes: number = (cells + faceX + faceZ + 3) * 8;
   const replay: IFluidReplay = {
     step: 0,
     depth: Float64Array.from(domain.depth),
@@ -52,11 +73,66 @@ export function prepareFluidDomainReplay(
     drainVolume: 0,
     outflowVolume: 0,
   };
+  const customHistory: boolean =
+    history.stride !== undefined ||
+    history.bytes !== undefined ||
+    history.steps !== undefined;
+  const maxSteps: number = domain.solver.maxSteps;
+  const measureVolume = (): number => {
+    let volume: number = 0;
+    for (let cell: number = 0; cell < cells; ++cell)
+      volume += replay.depth[cell]! * area;
+    return volume;
+  };
+  if (!customHistory && (maxSteps + 1) * stateBytes <= STEP_HISTORY_BYTES) {
+    const baked: IBakedFluidStep[] = [
+      {
+        depth: replay.depth.slice(),
+        velocityX: replay.velocityX.slice(),
+        velocityZ: replay.velocityZ.slice(),
+        volume: measureVolume(),
+        sourceVolume: 0,
+        drainVolume: 0,
+        outflowVolume: 0,
+      },
+    ];
+    for (let next: number = 1; next <= maxSteps; ++next) {
+      const reached: number = advanceFluidReplay(domain, replay, next);
+      if (reached < next) break;
+      baked.push({
+        depth: replay.depth.slice(),
+        velocityX: replay.velocityX.slice(),
+        velocityZ: replay.velocityZ.slice(),
+        volume: measureVolume(),
+        sourceVolume: replay.sourceVolume,
+        drainVolume: replay.drainVolume,
+        outflowVolume: replay.outflowVolume,
+      });
+    }
+    const lastBaked: number = baked.length - 1;
+    const dt: number = domain.solver.fixedStepDuration;
+    return (step: number): IAutoMovieFluidState => {
+      const ticks: number = step > 0 ? Math.min(Math.floor(step), lastBaked) : 0;
+      const entry: IBakedFluidStep = baked[ticks]!;
+      return {
+        domain: domain.id,
+        step: ticks,
+        time: ticks * dt,
+        depth: Array.from(entry.depth),
+        velocityX: Array.from(entry.velocityX),
+        velocityZ: Array.from(entry.velocityZ),
+        volume: entry.volume,
+        sourceVolume: entry.sourceVolume,
+        drainVolume: entry.drainVolume,
+        outflowVolume: entry.outflowVolume,
+      };
+    };
+  }
   const store: IStepStore = prepareStepStore<IFluidCheckpoint>(
     `fluid domain "${domain.id}"`,
-    domain.solver.maxSteps,
+    maxSteps,
     // The depths, both face velocities and the three volume ledgers.
-    (cells + faceX + faceZ + 3) * 8,
+    stateBytes,
     history,
     {
       get step(): number {
@@ -92,7 +168,7 @@ export function prepareFluidDomainReplay(
   );
 
   /** The last step that can be reached, as far as it is known. */
-  let last: number = domain.solver.maxSteps;
+  let last: number = maxSteps;
   function seek(to: number): void {
     store.seek(to, (next: number): void => {
       const reached: number = advanceFluidReplay(domain, replay, next);
@@ -105,10 +181,6 @@ export function prepareFluidDomainReplay(
     // An overflow on the way leaves no state, so the last one before it is set again.
     if (replay.step > last) seek(last);
     const ticks: number = replay.step;
-
-    let volume: number = 0;
-    for (let cell: number = 0; cell < cells; ++cell)
-      volume += replay.depth[cell] * area;
     return {
       domain: domain.id,
       step: ticks,
@@ -116,7 +188,7 @@ export function prepareFluidDomainReplay(
       depth: Array.from(replay.depth),
       velocityX: Array.from(replay.velocityX),
       velocityZ: Array.from(replay.velocityZ),
-      volume,
+      volume: measureVolume(),
       sourceVolume: replay.sourceVolume,
       drainVolume: replay.drainVolume,
       outflowVolume: replay.outflowVolume,

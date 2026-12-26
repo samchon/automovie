@@ -167,6 +167,8 @@ export function createTorchArchetype(
         color: colors.button,
       },
     ],
+    // The button is seated in the barrel by its travel so it finishes flush when pressed.
+    fits: [{ parts: ["barrel", "button"], depth: switchTravel }],
     joints: [
       {
         id: "switch",

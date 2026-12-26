@@ -50,4 +50,19 @@ describe("AutoMovieArchetypeKeyRing", (): void => {
     assert.ok(!compiles(bunch({ ...reference, keyCount: 3, keyThickness: 0.004 })));
     assert.ok(compiles(bunch({ ...reference, keyCount: 1, keyThickness: 0.004 })));
   });
+
+  test("accepts explicit bladeRoot and cornerRadius measurements", (): void => {
+    const built = compiler.model.compile(
+      bunch({
+        ...reference,
+        keyCount: 2,
+        keyStep: 40,
+        bladeRoot: 0.0012,
+        cornerRadius: 0.005,
+      }),
+    );
+    assert.ok(built.success);
+    assert.equal(built.value.model.dimensions.bladeRoot, 0.0012);
+    assert.equal(built.value.model.dimensions.cornerRadius, 0.005);
+  });
 });

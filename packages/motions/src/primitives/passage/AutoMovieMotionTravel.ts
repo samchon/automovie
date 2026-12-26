@@ -1,8 +1,10 @@
 import type {
   IAutoMovieCoordinateReference,
   IAutoMovieDirections,
+  IAutoMovieFrameOffset,
   IAutoMovieFrameReference,
   IAutoMovieStagingGroup,
+  IAutoMovieStagingPace,
   IAutoMovieStagingValue,
   IAutoMovieStagingTolerance,
   IAutoMovieVector3,
@@ -19,7 +21,6 @@ import { lasts } from "../../internal/statement/lasts";
 import { leaning } from "../../internal/statement/leaning";
 import { shifted } from "../../internal/statement/shifted";
 import { stated } from "../../internal/statement/stated";
-import type { sized } from "../../internal/whole-body/sized";
 import { AHEAD } from "../../internal/statement/AHEAD";
 import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { UP } from "../../internal/statement/UP";
@@ -79,7 +80,7 @@ export namespace AutoMovieMotionTravel {
   }
 
   /** A place on the way, and degrees: nose up, to the left, and over to the right side. */
-  export interface IMark extends leaning.IAngles, sized.IShift {
+  export interface IMark extends leaning.IAngles, IAutoMovieFrameOffset.IShift {
     /** Seconds since the begin. */
     readonly at: number;
 
@@ -110,6 +111,9 @@ export namespace AutoMovieMotionTravel {
     /** The joint. */
     readonly joint: IJoint;
 
+    /** How time runs between the stated values. */
+    readonly pace: IAutoMovieStagingPace;
+
     /**
      * Seconds since the begin, each with its value in degrees or metres.
      *
@@ -132,8 +136,8 @@ export namespace AutoMovieMotionTravel {
     /** Share of a period by which it is ahead. 0 when absent. */
     readonly ahead?: number;
 
-    /** Seconds in which it swells and dies away. Half a period when absent. */
-    readonly ramp?: number;
+    /** Seconds in which it swells and dies away. */
+    readonly ramp: number;
 
     /** Seconds since the begin between which it beats. The whole time when absent. */
     readonly from?: number;
@@ -156,7 +160,7 @@ export namespace AutoMovieMotionTravel {
       const second = (seconds: number) => at("begin", seconds);
       const all = during(at("begin"), at("end"));
       return {
-        moments: [after("end", at("begin"), Math.max(last, whole))],
+        moments: [after("end", at("begin"), whole)],
         way: [
           ...(marks.length === 1 ? [] : [stated({
             type: "path" as const, id: "goes", during: during(at("begin"), second(last)), pace: { type: "keyed" as const }, tolerance,
@@ -172,11 +176,11 @@ export namespace AutoMovieMotionTravel {
           ...turns.map(({ joint, rate }: ITurn, index: number): StatementDraft => ({
             type: "path", id: `turns${index}`, during: all, pace: { type: "keyed" }, course: { type: "rate", coordinate: { body, ...joint }, rate },
           })),
-          ...keys.map(({ joint, values }: IKeys, index: number): StatementDraft => ({
-            type: "keys", id: `keys${index}`, body, pace: { type: "eased" },
+          ...keys.map(({ joint, pace, values }: IKeys, index: number): StatementDraft => ({
+            type: "keys", id: `keys${index}`, body, pace,
             keys: values.map(([seconds, value]: readonly [number, number]) => ({ at: second(seconds), values: [{ ...joint, value } satisfies IAutoMovieStagingValue] })),
           })),
-          ...beats.map(({ joints, period, trails = 0, ahead = 0, ramp = period / 2, from = 0, to = whole }: IBeat, index: number): StatementDraft => AutoMovieMotionPosture.layOver({
+          ...beats.map(({ joints, period, trails = 0, ahead = 0, ramp, from = 0, to = whole }: IBeat, index: number): StatementDraft => AutoMovieMotionPosture.layOver({
             id: `beats${index}`, location, from: second(from), lasts: to - from, ramp, law: { type: "wave", period, sines: [{ amplitude: 1, phase: ahead }] },
             on: joints.map(({ size, ...joint }, order: number) => ({ type: "coordinate", coordinate: { body, ...joint }, factor: size, delay: order * trails })),
           })),
@@ -214,7 +218,7 @@ export namespace AutoMovieMotionTravel {
     readonly later: number;
 
     /** Its place in the axes of the leader as this one then was. */
-    readonly aside: sized.IShift;
+    readonly aside: IAutoMovieFrameOffset.IShift;
 
     /**
      * What it keeps of that place and attitude. Absent, all of it. With bounds in place of 0 it

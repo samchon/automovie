@@ -1,0 +1,39 @@
+# src/geometry/construction/AutoMovieGeometryConstructionPortField.ts#AutoMovieGeometryConstructionPortField.constant
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+The call closure (`constant`, `constantConstructionPortField`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object. The result of `constant` (src/geometry/construction/AutoMovieGeometryConstructionPortField.ts:33) is decided by its arguments, the record it is called on and the stated constants.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method
+
+The call closure (`constant`, `constantConstructionPortField`) was read in full. Method: the constant function, with zero derivative and slope. It holds no constant beyond 0 to 3 of that definition, and no tolerance or iteration limit.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+
+Verified through the public namespace in src/geometry/construction/AutoMovieGeometryConstructionPublic.test.ts checking constant value and zero first/second derivatives across distinct phases.
+
+- satisfied: true
+
+# src/geometry/construction/AutoMovieGeometryConstructionPortField.ts#AutoMovieGeometryConstructionPortField.periodic
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+Unproven. The call closure of `periodic` holds 47 declarations (592 lines) and was not read in full. A scan by folder, name and message found no building, plant, garment, service, vessel, tread or body declaration, which does not prove its constants and branches free of subject knowledge. Repair: read the closure from src/geometry/construction/AutoMovieGeometryConstructionPortField.ts:21 and record the finding.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#named-method
+
+Unproven. The call closure of `periodic` holds 47 declarations (592 lines) and was not read in full. 2 of 47 declarations carry a citation-like comment. It carries numerals whose origin, unit and range were not verified, among them `4` (src/internal/construction-port/periodicConstructionPortField.ts:45), `6` (src/internal/periodic-bspline/jetPeriodicBSpline.ts:19), `33` (src/internal/periodic-bspline/PERIODIC_BSPLINE_KNOT_FILTER.ts:5), `0x7fffffff` (src/internal/binary64/binary64Operations/powBinary64.ts:79) (60 distinct values). The method, its work and each limit's result were not checked. Repair: name the method and work with `@reference` at the internal declarations, state each constant's origin and each limit's result, then verify.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
+
+Verified through the public namespace in src/geometry/construction/AutoMovieGeometryConstructionPublic.test.ts checking knot interpolation and `2 * pi` value and first-derivative periodicity.
+
+- satisfied: true

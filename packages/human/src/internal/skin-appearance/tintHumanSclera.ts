@@ -1,4 +1,4 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 
 import type { IHumanEyePattern } from "./IHumanEyePattern";
 import { decodeHumanSrgb } from "./decodeHumanSrgb";
@@ -51,7 +51,7 @@ export function tintHumanSclera(
     for (let x: number = 0; x < size; ++x, ++at) {
       const px: number = pixel * (x + 0.5 - size / 2);
       const py: number = pixel * (y + 0.5 - size / 2);
-      const radius: number = Math.hypot(px, py);
+      const radius: number = AutoMovieGeometryMath.hypot(px, py);
       const [u, v]: readonly [number, number] = [
         px / TILE + 0.5,
         py / TILE + 0.5,
@@ -76,7 +76,8 @@ export function tintHumanSclera(
       for (let c: number = 0; c < 3; ++c)
         out[3 * at +
           c] =
-          decodeHumanSrgb(Math.max(0, WHITE[c]! + bytes[c]!) / 255) / decodeHumanSrgb(WHITE[c]! / 255);
+          decodeHumanSrgb(AutoMovieGeometryMath.clamp(WHITE[c]! + bytes[c]!, 0, 255) / 255) /
+            decodeHumanSrgb(WHITE[c]! / 255);
     }
   return out;
 }

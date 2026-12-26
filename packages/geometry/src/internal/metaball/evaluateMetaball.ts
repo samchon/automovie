@@ -10,8 +10,6 @@ import type { IMetaballSupport } from "./IMetaballSupport";
  *
  * With u = (x - centre)/R, differentiating w(1 - u.u)^3 gives -6w q² u/R.
  * Left-first traversal fixes the order of all nonzero additions.
- *
- * @reference [Blender](https://github.com/blender/blender): the density of a metaball, the method alone
  */
 export function evaluateMetaball(
   root: IAutoMovieMeshQueryHierarchy<IMetaballSupport>,

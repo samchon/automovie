@@ -38,7 +38,7 @@ import { measureQuadruped } from "./measureQuadruped";
 export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Required<
   Pick<
     IAutoMovieModelDeclaration<AutoMovieArchetypeQuadrupedBody.Bone>,
-    "parts" | "connections" | "unknowns" | "equations" | "joints"
+    "parts" | "connections" | "fits" | "unknowns" | "equations" | "joints"
   >
 > &
   Pick<IAutoMovieModelPhysics, "shares"> & {
@@ -252,6 +252,7 @@ export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Require
   parts.push(...limbs.flatMap((limb) => limb.parts));
   const head = declareQuadrupedHead(body, withers);
   parts.push(...head.parts, declareQuadrupedSkin(props));
+  const tailRadius = measureQuadruped(body.tail.radius, withers);
   return {
     parts,
     connections: [
@@ -266,6 +267,13 @@ export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Require
         child: { part: "withers" },
       },
       ...head.connections,
+    ],
+    fits: [
+      ...head.fits,
+      ...AutoMovieArchetypeQuadrupedBody.TAIL.slice(1).map((bone, index) => ({
+        parts: [AutoMovieArchetypeQuadrupedBody.TAIL[index]!, bone],
+        depth: scaled(2, tailRadius),
+      })),
     ],
     unknowns: limbs.flatMap(({ unknowns }) => unknowns),
     equations: limbs.flatMap(({ equations }) => equations),

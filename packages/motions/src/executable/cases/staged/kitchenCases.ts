@@ -147,7 +147,7 @@ function grates(): IStagedCase {
     seconds: 5, tables: [workBench()], things: () => [lying(create({ location: here(), id: "grater", kind: "grater", ...REFERENCE.grater }, 1), { at: workBench.place(0.02, 0.5), facing: -90 }), apple()],
     does: () => [
       inHand.round("right", "apple", "grip", 0.035), propAct.shapes("holds round", STAGE_START, "right", FINGERS.rounded, 0.2, null),
-      ...steadies("steadies", "left", BEGIN, barGrip.join("left", { on: onPart("grater", "topGrip"), radius: 0.008 }), 0.7, "grates/end"), propAct.shapes("grips", BEGIN, "left", FINGERS.gripped, 0.7, at("grates/end")),
+      ...steadies("steadies", "left", BEGIN, barGrip.join("left", { on: onPart("grater", "grip"), radius: 0.008 }), 0.7, "grates/end"), propAct.shapes("grips", BEGIN, "left", FINGERS.gripped, 0.7, at("grates/end")),
       propAct.slides({ id: "grates", from: BEGIN, on: face, end: bite, arrives: 0.8, tilt: 30, points: [[0, -0.05], [0, 0.05, half], ...Array.from({ length: 3 }).flatMap((): readonly propAct.IPoint[] => [[0, -0.05, half], [0, 0.05, half]]), [0, -0.05, half]] }),
       propAct.home(at("grates/end"), "right", 0.6), seen.moved(face, "grates/begin", "grates/end", { most: 0.003 }), seen.moved(bite, "grates/contact", "grates/end", { most: 0.01 }),
     ],

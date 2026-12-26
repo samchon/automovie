@@ -29,6 +29,7 @@ import { statementInterval } from "../schedule-setting/statementInterval";
 import type { ILooseRequest } from "./ILooseRequest";
 import { contactsOfLoose } from "./contactsOfLoose";
 import { drawnReach } from "./drawnReach";
+import { looseLinks } from "./looseLinks";
 import { moverOfLoose } from "./moverOfLoose";
 
 /**
@@ -268,19 +269,9 @@ export function groupLoose(
     const touching: readonly IAutoMovieResolvedStatement[] = staging.statements.filter((
       statement,
     ) => pushes(statement, own));
-    const beside: readonly number[] = read.map((leader) => leaders[leader]!.part.body).filter((
-      body,
-    ) => body !== -1);
-    const isAlone: boolean = own.length === 1 && own[0]!.part.loose === null && beside.every((
-      body,
-    ) => body === own[0]!.part.body);
-    if (isAlone && touching.length === 0) return [];
     const from: number = own.reduce((first, one) => (seconds[one.from]! < seconds[first]! ? one.from : first), own[0]!.from);
     const to: number = own.reduce((last, one) => (seconds[one.to]! > seconds[last]! ? one.to : last), own[0]!.to);
     const life: IAutoMovieMotionInterval = lifeOf({ from, to });
-    /** A body that moves by itself over all of the run is no leader of it. */
-    const isLed = (body: number): boolean =>
-      !own.some(({ part, from: begin, to: end }) => part.body === body && part.loose === null && seconds[begin]! <= life.start && life.end <= seconds[end]!);
     const holding: readonly number[] = joinsOf(staging.statements, own).flatMap((
       { frames },
     ) => frames.slice(0, 2).flatMap(bodiesOfFrame));
@@ -288,6 +279,69 @@ export function groupLoose(
     const cutting: readonly number[] = staging.statements.filter((statement) => cuts(statement, own)).flatMap((
       { frames },
     ) => frames.flatMap(bodiesOfFrame));
+    const readers: readonly number[] = staging.statements.flatMap((
+      statement,
+      number,
+    ) => (reads(statement, own) ? [number] : []));
+    const readerBodies: ReadonlySet<number> = new Set(
+      readers.flatMap((number) =>
+        timed.reads.statements[number]!.may.map(({ body }) => body),
+      ),
+    );
+    const ownBodies: ReadonlySet<number> = new Set(
+      own.map(({ part }) => part.body),
+    );
+    const physical: ReadonlySet<number> = new Set([
+      ...ownBodies,
+      ...holding,
+      ...carriers,
+      ...cutting,
+      ...metWith(own),
+    ]);
+    // A body that only reads this loose group (e.g. a goal reading a gap between free bodies)
+    // without holding, pushing, cutting, or declaring contact with it must not be forced into a
+    // spurious cyclic leader dependency by proximity boxes alone.
+    const beside: readonly number[] = read
+      .map((leader) => leaders[leader]!.part.body)
+      .filter((body) => body !== -1 && (!readerBodies.has(body) || physical.has(body)));
+    const isAlone: boolean = own.length === 1 && own[0]!.part.loose === null && beside.every((
+      body,
+    ) => body === own[0]!.part.body);
+    if (isAlone && touching.length === 0) return [];
+    /** Whether a body carries non-loose coordinates whose curves `simulateLoose` reads over `life`. */
+    const hasLedCoordinates = (body: number): boolean => {
+      const { rig } = staging.bodies[body]!;
+      if (rig.coordinates.length === 0) return false;
+      const fullLoose: readonly ILooseRequest.IMember[] = own.filter(
+        (one) =>
+          one.part.body === body &&
+          one.part.loose !== null &&
+          seconds[one.from]! <= life.start &&
+          life.end <= seconds[one.to]!,
+      );
+      const released = releaseJoints(staging, fullLoose).bodies[body]!.rig;
+      const looseSet: ReadonlySet<number> = new Set(
+        fullLoose.flatMap((one) => looseLinks(released, one.part.loose!)),
+      );
+      let looseCoords: number = 0;
+      for (const link of looseSet) looseCoords += released.links[link]!.count;
+      return looseCoords < rig.coordinates.length;
+    };
+    /**
+     * A body that moves by itself over all of the run is no leader of it, unless it already
+     * existed before the run began (so `simulateLoose` reads its pre-run state at `begin`) or
+     * carries non-loose coordinates whose curves `simulateLoose` reads over the run.
+     */
+    const isLed = (body: number): boolean =>
+      !own.some(
+        ({ part, from: begin, to: end }) =>
+          part.body === body &&
+          part.loose === null &&
+          seconds[begin]! <= life.start &&
+          life.end <= seconds[end]! &&
+          seconds[begin]! <= seconds[staging.bodies[body]!.from]! &&
+          !hasLedCoordinates(body),
+      );
     const waits: readonly number[] = [...new Set([...beside, ...own.map((
       { part },
     ) => part.body), ...holding, ...carriers, ...cutting])];
@@ -295,14 +349,41 @@ export function groupLoose(
       {
         members: own,
         leaders: Int32Array.from(waits.filter(isLed)).sort(),
-        readers: Int32Array.from(staging.statements.flatMap((
-          statement,
-          number,
-        ) => (reads(statement, own) ? [number] : []))),
+        readers: Int32Array.from(readers),
         from,
         to,
       },
     ];
+  }
+
+  /** Bodies sharing an overlapping declared solid or stick meeting with any member of `own`. */
+  function metWith(own: readonly ILooseRequest.IMember[]): readonly number[] {
+    const found: number[] = [];
+    for (const [number, { statement, sets }] of staging.statements.entries()) {
+      if (
+        statement.type !== "meeting" ||
+        (statement.law.type !== "solid" && statement.law.type !== "stick") ||
+        sets.length < 2
+      )
+        continue;
+      const during: IAutoMovieMotionInterval = statementInterval(
+        staging,
+        seconds,
+        number,
+      );
+      if (
+        !own.some((one) => overlapInTime(lifeOf(one), during))
+      )
+        continue;
+      const sides: readonly (readonly number[])[] = sets.slice(0, 2).map(({ parts }) =>
+        parts.map(({ body }) => body),
+      );
+      const hasA: boolean = own.some(({ part }) => sides[0]!.includes(part.body));
+      const hasB: boolean = own.some(({ part }) => sides[1]!.includes(part.body));
+      if (hasA) found.push(...sides[1]!);
+      if (hasB) found.push(...sides[0]!);
+    }
+    return found;
   }
 
   /** Whether an influence reaches one of some members. */

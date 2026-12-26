@@ -307,6 +307,11 @@ export function declareStartingGate(
         child: { part: "rear-leaf", align: { y: "min" } },
       },
     ],
+    fits: [
+      { parts: ["beam-front", "post-front"], depth: partition },
+      { parts: ["beam-rear", "post-rear"], depth: partition },
+      { parts: ["partition", "post-front", "post-rear"], depth: post },
+    ],
     // A positive travel turns a front leaf out toward +Z and a rear door back
     // toward -Z. Each hinge lies on the face the leaf opens to, so that an open
     // leaf stands beside its post and not in it.

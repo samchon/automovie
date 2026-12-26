@@ -1,6 +1,11 @@
 /**
- * Evaluate scalar Bernstein coefficients by de Casteljau's algorithm,
- * preserving supplied coefficients at t=0 and t=1.
+ * Evaluate nonempty scalar Bernstein coefficients by de Casteljau's algorithm,
+ * preserving supplied coefficients at `t = 0` and `t = 1`.
+ *
+ * Callers must supply at least one coefficient (an empty list has no polynomial
+ * value and yields `undefined` at all `t`).
+ *
+ * @reference [Farin, Curves and Surfaces for CAGD (5th ed.)](https://doi.org/10.1016/B978-1-55860-737-8.X5000-5): chapter 4 de Casteljau evaluation of a Bernstein polynomial
  */
 export function evaluateBernsteinScalar(
   c: readonly number[],

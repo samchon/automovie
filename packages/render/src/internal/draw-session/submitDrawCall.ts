@@ -43,6 +43,7 @@ import { configureDrawRaster } from "./configureDrawRaster";
 import { createDrawFilm } from "./createDrawFilm";
 import { frameDrawPlacement } from "./frameDrawPlacement";
 import { inspectDrawPlacement } from "./inspectDrawPlacement";
+import { planDrawPicture } from "./planDrawPicture";
 import { prepareDrawFilm } from "./prepareDrawFilm";
 import { preparePlacedScene } from "./preparePlacedScene";
 import { readDrawResultParts } from "./readDrawResultParts";
@@ -62,6 +63,7 @@ import { updateInspectionTransforms } from "./updateInspectionTransforms";
 export async function submitDrawCall(
   loaded: ILoaded,
   call: IAutoMovieDrawCall,
+  deep?: "srgb" | "pq" | "hlg",
 ): Promise<ISubmittedDrawCall> {
   const { scene, renderer, placement, beauty, port }: ILoaded = loaded;
   const inspection = loaded.inspection.begin();
@@ -159,6 +161,16 @@ export async function submitDrawCall(
       }),
     );
   }
+  const filmMode: boolean =
+    traits.layers === "blend" &&
+    (delivery || readRequestEffects(call.request) === 0);
+  const previewPlan = planDrawPicture(loaded.name, scene, call.seconds);
+  const willComposite: boolean = filmMode && previewPlan.layers !== null;
+  const useDeepTarget: boolean =
+    deep !== undefined &&
+    loaded.downsampler !== undefined &&
+    !willComposite &&
+    previewPlan.filler === undefined;
   const picture: IDrawFilm = createDrawFilm({
     ...{ name: loaded.name, scene, renderer, pass, values, width, height },
     surface: drawSurface,
@@ -167,9 +179,7 @@ export async function submitDrawCall(
     seconds: call.seconds,
     ...(alpha === undefined ? {} : { alpha }),
     transparent,
-    film:
-      traits.layers === "blend" &&
-      (delivery || readRequestEffects(call.request) === 0),
+    film: filmMode,
     camera: cameraAt,
     ...(recordsCameras
       ? {
@@ -183,6 +193,8 @@ export async function submitDrawCall(
         steps.some(({ phase }): boolean => phase === "prepare"),
       ),
     restore: (): void => restoreDrawPlacement(placement),
+    ...(useDeepTarget ? { deep: true } : {}),
+    ...(useDeepTarget && (deep === "pq" || deep === "hlg") ? { uncut: true } : {}),
   });
   const composites: boolean = picture.layers !== null;
   // Only stated limits have a picture measured.
@@ -269,6 +281,33 @@ export async function submitDrawCall(
   const resolved: ReturnType<typeof resolveAt> = resolveAt(call.seconds);
   configureRaster(false);
   handle.resize(width, height);
+  let deepTarget: THREE.WebGLRenderTarget | undefined;
+  if (useDeepTarget && loaded.downsampler !== undefined) {
+    if (
+      loaded.downsampler.deepTarget === undefined ||
+      loaded.downsampler.deepWidth !== width ||
+      loaded.downsampler.deepHeight !== height
+    ) {
+      loaded.downsampler.deepTarget?.dispose();
+      loaded.downsampler.deepTarget = new THREE.WebGLRenderTarget(
+        width,
+        height,
+        {
+          format: THREE.RGBAFormat,
+          type: THREE.HalfFloatType,
+          minFilter: THREE.NearestFilter,
+          magFilter: THREE.NearestFilter,
+          depthBuffer: true,
+          stencilBuffer: false,
+          generateMipmaps: false,
+          colorSpace: THREE.NoColorSpace,
+        },
+      );
+      loaded.downsampler.deepWidth = width;
+      loaded.downsampler.deepHeight = height;
+    }
+    deepTarget = loaded.downsampler.deepTarget;
+  }
   function drawShown(): readonly IAutoMovieInspectionLegendEntry[] {
     if (composites) drawPicture(resolved.camera);
     return renderWithInspectionDiagnostics({
@@ -290,55 +329,73 @@ export async function submitDrawCall(
       stroke: call.request.stroke * factor,
     });
   }
-  const diagnosticLegend: readonly IAutoMovieInspectionLegendEntry[] =
-    budget === undefined ? drawShown() : budget.draw(drawShown);
+  let diagnosticLegend: readonly IAutoMovieInspectionLegendEntry[];
+  let parts: Promise<IReadDrawResultParts>;
+  try {
+    if (deepTarget !== undefined) {
+      renderer.setRenderTarget(deepTarget);
+      renderer.setScissorTest(false);
+      renderer.setViewport(0, 0, width, height);
+    }
+    diagnosticLegend =
+      budget === undefined ? drawShown() : budget.draw(drawShown);
 
-  // 6. Queue the readback before the task ends; the metadata reads the scene
-  // now, while the transfer completes after the next call may have begun.
-  const filmCameras: IAutoMovieDrawnFilmCameras | undefined =
-    recordsCameras && !picture.filler
-      ? readDrawnFilmCameras(
-          picture,
-          call.seconds,
-          resolved.record.projectionIdentity,
-          held,
-        )
-      : undefined;
-  const packedBuffer: Uint8Array | undefined = loaded.packedBuffers.pop();
-  const parts: Promise<IReadDrawResultParts> = readDrawResultParts({
-    ...{ renderer, call, width, height, factor, handle, diagnosticLegend },
-    scene: scene.scene,
-    resolved,
-    pass,
-    diagnostics,
-    picks: frame?.picks,
-    tracked,
-    ...(frame?.instanceInspection === undefined ? {} : { instanceInspection: frame.instanceInspection }),
-    motionTrails,
-    voices: delivery && !picture.filler ? scene.voices?.() : undefined,
-    filmCameras,
-    ...(loaded.readBuffer === undefined
-      ? {}
-      : { readBuffer: loaded.readBuffer }),
-    ...(packedBuffer === undefined ? {} : { packedBuffer }),
-    ...(loaded.downsampler === undefined
-      ? {}
-      : { downsampler: loaded.downsampler }),
-  }).then(async (read: IReadDrawResultParts): Promise<IReadDrawResultParts> => {
-    if (read.readBuffer !== undefined) loaded.readBuffer = read.readBuffer;
-    if (budget === undefined) return read;
-    return {
-      ...read,
-      metadata: {
-        ...read.metadata,
-        diagnostics: await budget.judge(
-          read.metadata.diagnostics,
-          placement.name,
-          { filmTime: call.seconds },
-        ),
-      },
-    };
-  });
+    // 6. Queue the readback before the task ends; the metadata reads the scene
+    // now, while the transfer completes after the next call may have begun.
+    const filmCameras: IAutoMovieDrawnFilmCameras | undefined =
+      recordsCameras && !picture.filler
+        ? readDrawnFilmCameras(
+            picture,
+            call.seconds,
+            resolved.record.projectionIdentity,
+            held,
+          )
+        : undefined;
+    const packedBuffer: Uint8Array | undefined = loaded.packedBuffers.pop();
+    parts = readDrawResultParts({
+      ...{ renderer, call, width, height, factor, handle, diagnosticLegend },
+      scene: scene.scene,
+      resolved,
+      pass,
+      diagnostics,
+      picks: frame?.picks,
+      tracked,
+      ...(frame?.instanceInspection === undefined ? {} : { instanceInspection: frame.instanceInspection }),
+      motionTrails,
+      voices: delivery && !picture.filler ? scene.voices?.() : undefined,
+      filmCameras,
+      ...(deep === undefined ? {} : { deep }),
+      ...(deepTarget === undefined ? {} : { halfFloatBound: true }),
+      ...(loaded.readBuffer === undefined
+        ? {}
+        : { readBuffer: loaded.readBuffer }),
+      ...(loaded.deepReadBuffer === undefined
+        ? {}
+        : { deepReadBuffer: loaded.deepReadBuffer }),
+      ...(packedBuffer === undefined ? {} : { packedBuffer }),
+      ...(loaded.downsampler === undefined
+        ? {}
+        : { downsampler: loaded.downsampler }),
+    }).then(async (read: IReadDrawResultParts): Promise<IReadDrawResultParts> => {
+      if (read.readBuffer !== undefined) loaded.readBuffer = read.readBuffer;
+      if (read.deepReadBuffer !== undefined)
+        loaded.deepReadBuffer = read.deepReadBuffer;
+      if (budget === undefined) return read;
+      return {
+        ...read,
+        metadata: {
+          ...read.metadata,
+          diagnostics: await budget.judge(
+            read.metadata.diagnostics,
+            placement.name,
+            { filmTime: call.seconds },
+          ),
+        },
+      };
+    });
+  } finally {
+    if (deepTarget !== undefined) renderer.setRenderTarget(null);
+  }
   inspection.complete();
   return { parts };
 }

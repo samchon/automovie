@@ -24,8 +24,8 @@ export function triangulateParameterCell64<T>(
   }
   if (
     points.length < 4 ||
-    u0 >= u1 ||
-    v0 >= v1 ||
+    !(u0 < u1) ||
+    !(v0 < v1) ||
     points.some(
       (p: TriangulateParameterCell64Point<T>): boolean =>
         p.u !== u0 && p.u !== u1 && p.v !== v0 && p.v !== v1,

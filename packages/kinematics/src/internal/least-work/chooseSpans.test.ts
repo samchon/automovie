@@ -1,0 +1,296 @@
+import type { IAutoMovieRig, IAutoMovieStagingStatement } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { drawChain } from "../test/drawChain";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { atMoment } from "../test/trial/atMoment";
+import { momentAt } from "../test/trial/momentAt";
+import { onBody } from "../test/trial/onBody";
+import { placeBody } from "../test/trial/placeBody";
+import { spanOf } from "../test/trial/spanOf";
+import { withTimed } from "../test/trial/withTimed";
+import type { IFinding } from "./IFinding";
+import { chooseSpans } from "./chooseSpans";
+
+/** A rig with two independent articulated branches (`leftBranch` and `rightBranch`) off its root `base`. */
+function createTwoBranchRig(id: string): IAutoMovieRig {
+  const still = TRIAL_ORIGIN.rotation;
+  const axis = { x: 1, y: 0, z: 0 } as const;
+  return {
+    type: "rig",
+    id,
+    materials: [{ id: "steel", friction: 0.4 }],
+    links: [
+      { id: "base", mass: null, solids: [] },
+      { id: "leftLink", mass: null, solids: [] },
+      { id: "rightLink", mass: null, solids: [] },
+    ],
+    joints: [
+      {
+        id: "leftJoint",
+        parent: "base",
+        child: "leftLink",
+        frame: { position: { x: -0.3, y: 0, z: 0 }, rotation: still },
+        motion: {
+          type: "axes",
+          axes: [{ id: "bend", motion: "turn", direction: axis, range: { least: -120, most: 120 }, rest: 0 }],
+        },
+      },
+      {
+        id: "rightJoint",
+        parent: "base",
+        child: "rightLink",
+        frame: { position: { x: 0.3, y: 0, z: 0 }, rotation: still },
+        motion: {
+          type: "axes",
+          axes: [{ id: "bend", motion: "turn", direction: axis, range: { least: -120, most: 120 }, rest: 0 }],
+        },
+      },
+    ],
+    sites: [
+      { id: "leftTip", surface: { type: "point" }, on: { type: "link", id: "leftLink", frame: { position: { x: 0, y: 0.5, z: 0 }, rotation: still } } },
+      { id: "rightTip", surface: { type: "point" }, on: { type: "link", id: "rightLink", frame: { position: { x: 0, y: 0.5, z: 0 }, rotation: still } } },
+    ],
+  };
+}
+
+describe("chooseSpans coordinate and attachment-chain target seeding", (): void => {
+  test("excludes unrelated limb goals/keys on the same body while keeping affected-chain and decided-root turnarounds", (): void => {
+    const rig: IAutoMovieRig = createTwoBranchRig("twin");
+    const statements: readonly IAutoMovieStagingStatement[] = [
+      momentAt("begin", 0),
+      momentAt("tLeft", 0.7),
+      momentAt("tRoot", 1.1),
+      momentAt("tRightKey", 1.4),
+      momentAt("tRightGoal", 1.8),
+      momentAt("end", 3),
+      // Active span relation on leftTip over [0, 3].
+      {
+        type: "goal",
+        id: "holdLeft",
+        when: spanOf(atMoment("begin"), atMoment("end")),
+        aim: {
+          type: "frame",
+          in: { type: "world" },
+          frame: onBody("twin", "leftTip"),
+          hold: {
+            x: { type: "open" },
+            y: { type: "open" },
+            z: { type: "held", value: 0 },
+            turnX: { type: "open" },
+            turnY: { type: "open" },
+            turnZ: { type: "open" },
+          },
+        },
+      },
+      // Non-open keys on leftJoint (same branch as holdLeft) at t=0.7 -> MUST be seeded.
+      {
+        type: "keys",
+        id: "leftKey",
+        body: "twin",
+        pace: { type: "eased" },
+        keys: [{ at: atMoment("tLeft"), values: [{ of: "leftJoint", axis: "bend", value: 15 }] }],
+      },
+      // Non-open root-only goal on base (link 0, decided by mass) at t=1.1 -> MUST be seeded.
+      {
+        type: "goal",
+        id: "pelvisDip",
+        when: { type: "moment", at: atMoment("tRoot") },
+        aim: {
+          type: "frame",
+          in: { type: "world" },
+          frame: onBody("twin"),
+          hold: {
+            x: { type: "open" },
+            y: { type: "held", value: 0.4 },
+            z: { type: "open" },
+            turnX: { type: "open" },
+            turnY: { type: "open" },
+            turnZ: { type: "open" },
+          },
+        },
+      },
+      // Non-open keys on rightJoint (unrelated branch) at t=1.4 -> MUST NOT be seeded.
+      {
+        type: "keys",
+        id: "rightKey",
+        body: "twin",
+        pace: { type: "eased" },
+        keys: [{ at: atMoment("tRightKey"), values: [{ of: "rightJoint", axis: "bend", value: 25 }] }],
+      },
+      // Non-open frame goal on rightTip (unrelated branch, non-root link on mass-decided body) at t=1.8 -> MUST NOT be seeded.
+      {
+        type: "goal",
+        id: "rightReach",
+        when: { type: "moment", at: atMoment("tRightGoal") },
+        aim: {
+          type: "frame",
+          in: { type: "world" },
+          frame: onBody("twin", "rightTip"),
+          hold: {
+            x: { type: "open" },
+            y: { type: "open" },
+            z: { type: "held", value: 0.2 },
+            turnX: { type: "open" },
+            turnY: { type: "open" },
+            turnZ: { type: "open" },
+          },
+        },
+      },
+    ];
+
+    withTimed(
+      {
+        ...TRIAL_SETTING,
+        id: "choose-spans-branch-filter",
+        end: atMoment("end"),
+        bodies: [placeBody("twin", rig, { place: TRIAL_ORIGIN })],
+        statements,
+      },
+      (timed) => {
+        const holdLeftIdx: number = timed.staging.statements.findIndex(
+          ({ statement }) => statement.type === "goal" && statement.id === "holdLeft",
+        );
+        const props = {
+          staging: timed.staging,
+          schedule: timed.schedule,
+          reads: timed.reads,
+          // Mass decides twin's root over [0, 3], matching a mass-led person/character.
+          masses: [{ bodies: Int32Array.of(0), interval: { start: 0, end: 3 } }],
+          pieces: [],
+          wanted: [],
+          outside: [],
+          touches: [],
+          rolled: [],
+          rates: [],
+        } as unknown as AutoMovieKinematicsBaseChecking.IProps;
+        const finding: IFinding = {
+          statement: holdLeftIdx,
+          of: { type: "statement", statement: timed.staging.statements[holdLeftIdx]!.address },
+          bodies: Int32Array.of(0),
+          interval: { start: 0, end: 3 },
+          worst: 1.5,
+          weight: 1,
+          cells: { first: 0, weights: Float64Array.of(1) },
+          remains: { value: 0.02, unit: "m" },
+          reads: [],
+        };
+        const res = chooseSpans(props, [finding]);
+        assert.equal(res.success, true);
+        assert.equal(res.value.length, 1);
+        const seconds = Array.from(res.value[0]!.seconds);
+        assert.ok(seconds.includes(0.7), `affected-branch leftKey (0.7) must be seeded, got ${seconds}`);
+        assert.ok(seconds.includes(1.1), `decided-root pelvisDip (1.1) must be seeded, got ${seconds}`);
+        assert.ok(!seconds.includes(1.4), `unrelated-branch rightKey (1.4) must NOT be seeded, got ${seconds}`);
+        assert.ok(!seconds.includes(1.8), `unrelated-branch rightReach (1.8) must NOT be seeded, got ${seconds}`);
+      },
+    );
+  });
+
+  test("follows transitive carrier attachment chains while excluding unrelated branches of the carrier", (): void => {
+    const carrier: IAutoMovieRig = createTwoBranchRig("carrier");
+    // Articulated prop carried by carrier's leftTip: prop's own joint is open while prop's root is
+    // decided by holdsProp (in heldByAll), so propAim must traverse heldByAll into carrier.leftJoint
+    // (0.9) without seeding carrier's unrelated rightJoint (1.9).
+    const prop: IAutoMovieRig = drawChain("prop", [{ length: 0.3 }]);
+    const statements: readonly IAutoMovieStagingStatement[] = [
+      momentAt("begin", 0),
+      momentAt("tCarryBranch", 0.9),
+      momentAt("tOtherBranch", 1.9),
+      momentAt("end", 3),
+      {
+        type: "relation",
+        id: "holdsProp",
+        during: spanOf(atMoment("begin"), atMoment("end")),
+        meet: "frames",
+        lead: 1,
+        a: onBody("carrier", "leftTip"),
+        b: onBody("prop"),
+        hold: {},
+      },
+      {
+        type: "goal",
+        id: "propAim",
+        when: spanOf(atMoment("begin"), atMoment("end")),
+        aim: {
+          type: "frame",
+          in: { type: "world" },
+          frame: onBody("prop", "tip"),
+          hold: {
+            x: { type: "open" },
+            y: { type: "open" },
+            z: { type: "held", value: 0.1 },
+            turnX: { type: "open" },
+            turnY: { type: "open" },
+            turnZ: { type: "open" },
+          },
+        },
+      },
+      // Keys on leftJoint (attachment chain of holdsProp) at 0.9 -> MUST be seeded.
+      {
+        type: "keys",
+        id: "carryKey",
+        body: "carrier",
+        pace: { type: "eased" },
+        keys: [{ at: atMoment("tCarryBranch"), values: [{ of: "leftJoint", axis: "bend", value: 20 }] }],
+      },
+      // Keys on rightJoint (unrelated branch of carrier) at 1.9 -> MUST NOT be seeded.
+      {
+        type: "keys",
+        id: "otherKey",
+        body: "carrier",
+        pace: { type: "eased" },
+        keys: [{ at: atMoment("tOtherBranch"), values: [{ of: "rightJoint", axis: "bend", value: 20 }] }],
+      },
+    ];
+    withTimed(
+      {
+        ...TRIAL_SETTING,
+        id: "choose-spans-carrier-chain",
+        end: atMoment("end"),
+        bodies: [
+          placeBody("carrier", carrier, { place: TRIAL_ORIGIN }, true),
+          placeBody("prop", prop, { place: { position: { x: -0.3, y: 0.5, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }),
+        ],
+        statements,
+      },
+      (timed) => {
+        const propAimIdx: number = timed.staging.statements.findIndex(
+          ({ statement }) => statement.type === "goal" && statement.id === "propAim",
+        );
+        const props = {
+          staging: timed.staging,
+          schedule: timed.schedule,
+          reads: timed.reads,
+          masses: [],
+          pieces: [],
+          wanted: [],
+          outside: [],
+          touches: [],
+          rolled: [],
+          rates: [],
+        } as unknown as AutoMovieKinematicsBaseChecking.IProps;
+        const finding: IFinding = {
+          statement: propAimIdx,
+          of: { type: "statement", statement: timed.staging.statements[propAimIdx]!.address },
+          bodies: Int32Array.of(1),
+          interval: { start: 0, end: 3 },
+          worst: 1.5,
+          weight: 1,
+          cells: { first: 0, weights: Float64Array.of(1) },
+          remains: { value: 0.02, unit: "m" },
+          reads: [],
+        };
+        const res = chooseSpans(props, [finding]);
+        assert.equal(res.success, true);
+        assert.equal(res.value.length, 1);
+        const seconds = Array.from(res.value[0]!.seconds);
+        assert.ok(seconds.includes(0.9), `carrier attachment-chain carryKey (0.9) must be seeded, got ${seconds}`);
+        assert.ok(!seconds.includes(1.9), `unrelated carrier branch otherKey (1.9) must NOT be seeded, got ${seconds}`);
+      },
+    );
+  });
+});

@@ -163,7 +163,7 @@ export function declareWheelchairWheels(
         ? [
             {
               // The hoop a hand turns, which goes round with the wheel.
-              id: `${side}Rim` as const,
+              id: `${side}RimGrip` as const,
               kind: "hinge" as const,
               at: {
                 part: `handrim-${side}`,

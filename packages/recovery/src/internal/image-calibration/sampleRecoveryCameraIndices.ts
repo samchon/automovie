@@ -13,12 +13,19 @@ export function sampleRecoveryCameraIndices(
   trial: number,
 ): number[] {
   if (
-    population < sampleSize ||
-    sampleSize < 1 ||
-    seed < 0 ||
-    seed > 0xffffffff ||
-    trial < 0
-  )
+    Number.isSafeInteger(population) &&
+    Number.isSafeInteger(sampleSize) &&
+    Number.isSafeInteger(seed) &&
+    Number.isSafeInteger(domain) &&
+    Number.isSafeInteger(trial) &&
+    sampleSize >= 1 &&
+    population >= sampleSize &&
+    seed >= 0 &&
+    seed <= 0xffffffff &&
+    trial >= 0
+  ) {
+    // Admitted finite sample identity.
+  } else
     throw new Error(
       "camera-sampling: admitted finite sample identity required",
     );

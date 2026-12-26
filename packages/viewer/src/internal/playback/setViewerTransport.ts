@@ -32,12 +32,15 @@ export function setViewerTransport(
   assertViewerTransport(state);
   if (
     change.interval !== undefined &&
-    (change.interval[0] < state.available.start ||
+    (!Number.isFinite(change.interval[0]) ||
+      !Number.isFinite(change.interval[1]) ||
+      change.interval[0] < state.available.start ||
       change.interval[1] > state.available.end)
   )
     throw new Error(
       `Review interval must remain inside [${state.available.start},${state.available.end}]`,
     );
+  admitViewerClock(state.clock, change);
   tickViewerTransport(state);
   const next: IAutoMovieCompilerFilm.ITransport = admitViewerClock(
     state.clock,

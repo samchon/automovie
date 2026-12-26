@@ -247,4 +247,42 @@ describe("Records of a session", (): void => {
     }
     db.close();
   });
+
+  test("edited and zero-capacity sessions match a fresh session across edits and evictions", (): void => {
+    const editedRuns: number[] = [];
+    const evictedRuns: number[] = [];
+    const edited = createDatabase();
+    const evicted = createDatabase({ capacity: 0 });
+    const askEdited = AutoMovieCompilerRecording.create({ registry: edited }).record(measure(editedRuns));
+    const askEvicted = AutoMovieCompilerRecording.create({ registry: evicted }).record(measure(evictedRuns));
+    try {
+      const sequence = [
+        [box(1)],
+        [box(2)],
+        [{ ...box(2), name: "Renamed" }],
+        [box(1)],
+        [],
+      ] as const;
+      for (const nodes of sequence) {
+        assert.ok(edited.submit("", nodes).success);
+        assert.ok(evicted.submit("", nodes).success);
+        const fresh = createDatabase();
+        const askFresh = AutoMovieCompilerRecording.create({ registry: fresh }).record(measure([]));
+        assert.ok(fresh.submit("", nodes).success);
+
+        const expected = read(fresh, (context) => askFresh(context, null));
+        assert.deepEqual(read(edited, (context) => askEdited(context, null)), expected);
+        assert.deepEqual(read(evicted, (context) => askEvicted(context, null)), expected);
+        // Second read on capacity: 0 recomputes cleanly after eviction and still matches.
+        assert.deepEqual(read(evicted, (context) => askEvicted(context, null)), expected);
+        fresh.close();
+      }
+      // `capacity: 0` recomputed every read (2 reads per step = 10), while `edited` skipped the unread name edit!
+      assert.equal(evictedRuns.length, 10);
+      assert.ok(editedRuns.length < evictedRuns.length);
+    } finally {
+      edited.close();
+      evicted.close();
+    }
+  });
 });

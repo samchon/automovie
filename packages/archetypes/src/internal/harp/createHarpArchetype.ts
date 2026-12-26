@@ -278,6 +278,30 @@ export function createHarpArchetype(
       { type: "apart", things: ids, from: ids },
       { type: "apart", things: ids, from: ["neck", "neckBlock", "pillar"] },
     ],
+    fits: [
+      {
+        parts: ["foot", "soundBoard", "boxBack", "boxLeft", "boxRight", "boxFoot"],
+        depth: scaled(0.5, boxThickness),
+      },
+      {
+        parts: ["neckBlock", "soundBoard", "boxBack", "boxLeft", "boxRight", "boxTop"],
+        depth: scaled(0.5, boxThickness),
+      },
+      { parts: ["neck", "neckBlock"], depth: scaled(0.5 - pins.aside, neckWidth) },
+      {
+        parts: ["neck", "pillar"],
+        depth: {
+          operator: "min",
+          left: scaled(0.5, quantity<Dimension>("pillarDiameter")),
+          right: scaled(0.5, neckWidth),
+        },
+      },
+      ...strings.flatMap((string) => [
+        { parts: [`${string.id}Pin`, "neck"], depth: scaled(pins.thick / 2, neckWidth) },
+        { parts: [string.id, `${string.id}Pin`], depth: scaled(0.5, string.diameter) },
+        { parts: [string.id, "soundBoard"], depth: scaled(0.5, string.diameter) },
+      ]),
+    ],
     sites: touching([
       ...strings.map(
         (string) =>

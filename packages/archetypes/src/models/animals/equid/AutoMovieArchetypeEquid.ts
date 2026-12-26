@@ -406,7 +406,7 @@ export namespace AutoMovieArchetypeEquid {
    *
    * - `AutoMovieArchetypeQuadrupedBody.Bone`: each bone's joint on the bone that
    *   carries it.
-   * - `groomLeft`, `groomRight`: each side of the barrel to brush, `+X`
+   * - `leftGroom`, `rightGroom`: each side of the barrel to brush, `+X`
    *   backward along the coat.
    * - `poll`: the top of the head a headstall crosses; `headgear`: the head's
    *   socket a halter's seat is laid on, `+Y` along the head.
@@ -462,7 +462,7 @@ export namespace AutoMovieArchetypeEquid {
    *   animal's lead is made fast in a pack string.
    * - `fixedHead`, `leapingHead`: on a side saddle, the upper pommel the right
    *   thigh goes over and the lower one over the left thigh.
-   * - `leftHandle`, `rightHandle`, `pad`: on a vaulting surcingle, its two
+   * - `leftGrip`, `rightGrip`, `pad`: on a vaulting surcingle, its two
    *   handles and the back pad's top.
    * - `mane`: a handful of mane on the crest a rider grips.
    * - `pillion`: under a riding saddle with a pillion pad, the passenger's seat
@@ -475,8 +475,8 @@ export namespace AutoMovieArchetypeEquid {
    */
   export type Affordance =
     | AutoMovieArchetypeQuadrupedBody.Bone
-    | "groomLeft"
-    | "groomRight"
+    | "leftGroom"
+    | "rightGroom"
     | "poll"
     | "headgear"
     | "saddle"
@@ -527,8 +527,8 @@ export namespace AutoMovieArchetypeEquid {
     | "tie"
     | "fixedHead"
     | "leapingHead"
-    | "leftHandle"
-    | "rightHandle"
+    | "leftGrip"
+    | "rightGrip"
     | "pad"
     | "mane"
     | "pillion"

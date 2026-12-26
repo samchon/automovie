@@ -154,7 +154,7 @@ export const hatStyleCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases(sunHat, {
     "hat-brimHat-of-an-own-size-called-published": [
       { sizes: "published" },
-      "Two Stetson fedoras",
+      "Stetson Selby fur felt fedora",
     ],
     "hat-brimHat-for-a-smaller-head-called-published": [
       { sizes: "published", width: 0.3, depth: 0.16, height: 0.1 },

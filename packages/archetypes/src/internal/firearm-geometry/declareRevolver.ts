@@ -187,6 +187,14 @@ export function declareRevolver(
         },
       },
     ],
+    fits: [
+      {
+        parts: ["front-sight", "barrel"],
+        depth: (1 - e.post.foot) * e.barrel,
+      },
+      { parts: ["strap", "barrel"], depth: e.barrel },
+      { parts: ["frame", "hammer"], depth: e.hammer },
+    ],
     connections: [
       ...hold.connections,
       {

@@ -1,8 +1,7 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
-
 import { FINEST } from "./FINEST";
 import type { IUnitStep } from "./IUnitStep";
 import { readTerm } from "./readTerm";
+import { solveBracket } from "./solveBracket";
 
 /**
  * Let a coordinate rest at the target at which it turns back while both movements overlap
@@ -46,15 +45,17 @@ export function meetTurn(
       met /
       whole;
   };
-  if (coming(most) <= leaving(least))
+  const comingMost: number = coming(most);
+  const leavingLeast: number = leaving(least);
+  if (comingMost <= leavingLeast)
     return {
-      share: AutoMovieGeometryMath.bracketedBisection((share) => leaving(share) > coming(most), least, 1, FINEST),
+      share: solveBracket((share) => leaving(share) - comingMost, least, 1, FINEST),
       lead: most,
     };
   return {
     share: least,
-    lead: AutoMovieGeometryMath.bracketedBisection(
-      (lead) => coming(lead) < leaving(least),
+    lead: solveBracket(
+      (lead) => coming(lead) - leavingLeast,
       0,
       most,
       FINEST * after.seconds,

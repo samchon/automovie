@@ -8,9 +8,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-// Godot 7c97c297793c camera_3d.cpp:410–431,565–588. Reject clipped depths
-// before perspective division and convert to picture coordinates, y down.
 /**
+ * Project a world point into normalised picture coordinates (y down),
+ * returning null outside the near and far clipping planes.
+ *
  * @reference [Godot](https://github.com/godotengine/godot): the projection of a point
  * into the picture
  */

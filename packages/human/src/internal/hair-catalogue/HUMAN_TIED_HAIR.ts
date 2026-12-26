@@ -141,7 +141,7 @@ export const HUMAN_TIED_HAIR = {
           ],
           { rise: 18, tie: "tail" },
         ],
-        ["side front", [84, 4], [[90, -12, 8]], { length: 0.1, rise: 25 }],
+        ["side front", [84, 4], [[90, -12, 8]], { length: 0.65, rise: 25 }],
         ["side", [98, 22], [[102, -10, 10]], { rise: 25 }],
         ["back", [150, 34], [[154, -5, 11]], { rise: 25 }],
         ["back low", [150, 0], [[154, -20, 9]], { rise: 25 }],

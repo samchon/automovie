@@ -1,21 +1,22 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeAppliance } from "../../models/architecture/interior/AutoMovieArchetypeAppliance";
+import type { ApplianceDimension } from "./ApplianceDimension";
+import type { ApplianceKind } from "./ApplianceKind";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { APPLIANCE_BANDS } from "./APPLIANCE_BANDS";
 import { APPLIANCE_UNITS } from "./APPLIANCE_UNITS";
 
 /** The dimensions of a kitchen or laundry appliance, published or a specimen's. */
 export function drawAppliance(
-  kind: AutoMovieArchetypeAppliance.Kind,
+  kind: ApplianceKind,
   params: Readonly<
-    Partial<Record<AutoMovieArchetypeAppliance.Dimension, number>>
+    Partial<Record<ApplianceDimension, number>>
   > & { readonly sizes?: "published" | "specimen" },
   seed: number | undefined,
-): IAutoMovieModelDraw<AutoMovieArchetypeAppliance.Dimension> {
-  const option = (of: AutoMovieArchetypeAppliance.Kind) => ({
+): IAutoMovieModelDraw<ApplianceDimension> {
+  const option = (of: ApplianceKind) => ({
     choices: {
-      sizes: specimenChoice<AutoMovieArchetypeAppliance.Dimension>(
+      sizes: specimenChoice<ApplianceDimension>(
         params.sizes,
         APPLIANCE_BANDS[of],
         APPLIANCE_UNITS,

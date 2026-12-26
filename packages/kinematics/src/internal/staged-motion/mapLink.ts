@@ -6,93 +6,153 @@ import { matrixSize } from "./matrixSize";
 
 const RADIAN: number = Math.PI / 180;
 
-/** Write a link at both ends of a section as maps of its points, from two sweeps with velocities. */
+/**
+ * Write a link at both ends of a section as maps of its points, from two sweeps with velocities.
+ *
+ * Uses one contiguous Float64Array slab with nonoverlapping 12-number slices and indexed loops.
+ * When `boxesOnly` is true, skips unused middle-rate, spin, and change maps.
+ */
 export function mapLink(
   begin: AutoMovieKinematicsTreeSweep.ISweep,
   end: AutoMovieKinematicsTreeSweep.ISweep,
   link: number,
   seconds: number,
+  boxesOnly: boolean = false,
 ): ILinkMaps {
-  const [first, last] = [placeOf(begin, link), placeOf(end, link)];
-  const [leaves, comes] = [rateOf(begin, link, first), rateOf(end, link, last)];
-  const spins: readonly [number, number] = [
-    spinOf(begin, link),
-    spinOf(end, link),
-  ];
-  if (seconds === 0)
-    return { seconds, places: [first, last], rates: [leaves, comes], spins, changes: [] };
+  if (seconds === 0) {
+    if (boxesOnly) {
+      const slab: Float64Array = new Float64Array(24);
+      const first: Float64Array = slab.subarray(0, 12);
+      const last: Float64Array = slab.subarray(12, 24);
+      writePlace(begin, link, first);
+      writePlace(end, link, last);
+      return { seconds, places: [first, last], rates: [], spins: [], changes: [] };
+    }
+    const slab: Float64Array = new Float64Array(48);
+    const first: Float64Array = slab.subarray(0, 12);
+    const last: Float64Array = slab.subarray(12, 24);
+    const leaves: Float64Array = slab.subarray(24, 36);
+    const comes: Float64Array = slab.subarray(36, 48);
+    writePlace(begin, link, first);
+    writePlace(end, link, last);
+    writeRate(begin, link, first, leaves);
+    writeRate(end, link, last, comes);
+    return {
+      seconds,
+      places: [first, last],
+      rates: [leaves, comes],
+      spins: [spinOf(begin, link), spinOf(end, link)],
+      changes: [],
+    };
+  }
+
   const third: number = seconds / 3;
-  const middle: Float64Array = first.map(
-    (one, at) => (last[at]! - one) / third - leaves[at]! - comes[at]!,
-  );
+  if (boxesOnly) {
+    const slab: Float64Array = new Float64Array(72);
+    const first: Float64Array = slab.subarray(0, 12);
+    const p1: Float64Array = slab.subarray(12, 24);
+    const p2: Float64Array = slab.subarray(24, 36);
+    const last: Float64Array = slab.subarray(36, 48);
+    const leaves: Float64Array = slab.subarray(48, 60);
+    const comes: Float64Array = slab.subarray(60, 72);
+    writePlace(begin, link, first);
+    writePlace(end, link, last);
+    writeRate(begin, link, first, leaves);
+    writeRate(end, link, last, comes);
+    for (let at: number = 0; at < 12; ++at) {
+      p1[at] = first[at]! + third * leaves[at]!;
+      p2[at] = last[at]! - third * comes[at]!;
+    }
+    return {
+      seconds,
+      places: [first, p1, p2, last],
+      rates: [],
+      spins: [],
+      changes: [],
+    };
+  }
+
+  const slab: Float64Array = new Float64Array(108);
+  const first: Float64Array = slab.subarray(0, 12);
+  const p1: Float64Array = slab.subarray(12, 24);
+  const p2: Float64Array = slab.subarray(24, 36);
+  const last: Float64Array = slab.subarray(36, 48);
+  const leaves: Float64Array = slab.subarray(48, 60);
+  const middle: Float64Array = slab.subarray(60, 72);
+  const comes: Float64Array = slab.subarray(72, 84);
+  const change0: Float64Array = slab.subarray(84, 96);
+  const change1: Float64Array = slab.subarray(96, 108);
+  writePlace(begin, link, first);
+  writePlace(end, link, last);
+  writeRate(begin, link, first, leaves);
+  writeRate(end, link, last, comes);
+  for (let at: number = 0; at < 12; ++at) {
+    const f: number = first[at]!;
+    const l: number = last[at]!;
+    const lv: number = leaves[at]!;
+    const cv: number = comes[at]!;
+    p1[at] = f + third * lv;
+    p2[at] = l - third * cv;
+    const m: number = (l - f) / third - lv - cv;
+    middle[at] = m;
+    change0[at] = (2 * (m - lv)) / seconds;
+    change1[at] = (2 * (cv - m)) / seconds;
+  }
   return {
     seconds,
-    places: [
-      first,
-      first.map((one, at) => one + third * leaves[at]!),
-      last.map((one, at) => one - third * comes[at]!),
-      last,
-    ],
+    places: [first, p1, p2, last],
     rates: [leaves, middle, comes],
-    spins: [spins[0], matrixSize(middle), spins[1]],
-    changes: [
-      middle.map((one, at) => (2 * (one - leaves[at]!)) / seconds),
-      comes.map((one, at) => (2 * (one - middle[at]!)) / seconds),
-    ],
+    spins: [spinOf(begin, link), matrixSize(middle), spinOf(end, link)],
+    changes: [change0, change1],
   };
 }
 
-function placeOf(
+function writePlace(
   { frames }: AutoMovieKinematicsTreeSweep.ISweep,
   link: number,
-): Float64Array {
+  out: Float64Array,
+): void {
   const at: number = 7 * link;
-  const [x, y, z, w] = [
-    frames[at + 3]!,
-    frames[at + 4]!,
-    frames[at + 5]!,
-    frames[at + 6]!,
-  ];
-  return Float64Array.of(
-    1 - 2 * (y * y + z * z),
-    2 * (x * y - z * w),
-    2 * (x * z + y * w),
-    frames[at]!,
-    2 * (x * y + z * w),
-    1 - 2 * (x * x + z * z),
-    2 * (y * z - x * w),
-    frames[at + 1]!,
-    2 * (x * z - y * w),
-    2 * (y * z + x * w),
-    1 - 2 * (x * x + y * y),
-    frames[at + 2]!,
-  );
+  const x: number = frames[at + 3]!;
+  const y: number = frames[at + 4]!;
+  const z: number = frames[at + 5]!;
+  const w: number = frames[at + 6]!;
+  out[0] = 1 - 2 * (y * y + z * z);
+  out[1] = 2 * (x * y - z * w);
+  out[2] = 2 * (x * z + y * w);
+  out[3] = frames[at]!;
+  out[4] = 2 * (x * y + z * w);
+  out[5] = 1 - 2 * (x * x + z * z);
+  out[6] = 2 * (y * z - x * w);
+  out[7] = frames[at + 1]!;
+  out[8] = 2 * (x * z - y * w);
+  out[9] = 2 * (y * z + x * w);
+  out[10] = 1 - 2 * (x * x + y * y);
+  out[11] = frames[at + 2]!;
 }
 
 /** The rate of a map: each column of its matrix turns with the link. */
-function rateOf(
+function writeRate(
   { velocities }: AutoMovieKinematicsTreeSweep.ISweep,
   link: number,
   place: Float64Array,
-): Float64Array {
+  out: Float64Array,
+): void {
   const at: number = 6 * link;
-  const [x, y, z] = [
-    RADIAN * velocities![at + 3]!,
-    RADIAN * velocities![at + 4]!,
-    RADIAN * velocities![at + 5]!,
-  ];
-  const rate: Float64Array = new Float64Array(12);
+  const x: number = RADIAN * velocities![at + 3]!;
+  const y: number = RADIAN * velocities![at + 4]!;
+  const z: number = RADIAN * velocities![at + 5]!;
   for (let column: number = 0; column < 3; ++column) {
-    const [a, b, c] = [place[column]!, place[4 + column]!, place[8 + column]!];
-    rate[column] = y * c - z * b;
-    rate[4 + column] = z * a - x * c;
-    rate[8 + column] = x * b - y * a;
+    const a: number = place[column]!;
+    const b: number = place[4 + column]!;
+    const c: number = place[8 + column]!;
+    out[column] = y * c - z * b;
+    out[4 + column] = z * a - x * c;
+    out[8 + column] = x * b - y * a;
   }
-  for (let axis: number = 0; axis < 3; ++axis)
-    rate[4 * axis +
-    3] = velocities![at +
-    axis]!;
-  return rate;
+  out[3] = velocities![at]!;
+  out[7] = velocities![at + 1]!;
+  out[11] = velocities![at + 2]!;
 }
 
 function spinOf(

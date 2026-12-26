@@ -11,11 +11,12 @@ import {
 } from "../vectors/vector3";
 import type { ILineDrive } from "./ILineDrive";
 import { lineTurn } from "./lineTurn";
+import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 
 /**
- * Intersect the limb tip's circle with a sphere about the moving nock.
- * Choose the branch through the resting tip, then bound the line between
- * knots by its endpoint chord and the circular arc's interpolation error.
+ * Intersect a revolving arm endpoint's circle with a sphere about a translating anchor.
+ * Choose the branch through the resting endpoint, then bound the chord between
+ * knots by its endpoint segment and the circular arc's interpolation error.
  */
 export function lineTransmission(
   axis: IAutoMovieVector3, arm: IAutoMovieVector3, start: IAutoMovieVector3,
@@ -58,9 +59,9 @@ export function lineTransmission(
     b: number,
   ): IAutoMovieVector3 {
     const right = addScaled(
-      addScaled(addScaled(base, direction, hi), u, -Math.cos(b)),
+      addScaled(addScaled(base, direction, hi), u, -cosBinary64(b)),
       v,
-      -Math.sin(b),
+      -sinBinary64(b),
     );
     const chord = subtract(right, left);
     const square = dot(chord, chord);
@@ -68,7 +69,7 @@ export function lineTransmission(
     const near = length(addScaled(left, chord, t));
     const far = Math.max(length(left), length(right));
     // The second derivative of the line vector in local interval time is
-    // bounded by r * (b-a)^2. The linear nock contributes no curvature.
+    // bounded by r * (b-a)^2. The linearly translating anchor contributes no curvature.
     const error = r * (b - a) ** 2 / 8;
     if (near - error >= target - radius && far + error <= target + radius) {
       rows.push({ leader: hi, follower: b * (180 / Math.PI) });

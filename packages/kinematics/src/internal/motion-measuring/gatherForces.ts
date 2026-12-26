@@ -15,6 +15,7 @@ import type { IWeighedBody } from "./IWeighedBody";
 import { anchorFrame } from "./anchorFrame";
 import { nameStatement } from "./nameStatement";
 import { openMeasure } from "./openMeasure";
+import type { prepareBearingMeasure } from "./prepareBearingMeasure";
 import { weighBody } from "./weighBody";
 
 /**
@@ -30,6 +31,7 @@ export function gatherForces(
   second: number,
   side: AutoMovieCompilerSide,
   body: number,
+  measure?: ReturnType<typeof prepareBearingMeasure>,
 ): IForceSystem | IMeasureOpen {
   const open = (missing: string): IMeasureOpen => ({
     type: "open",
@@ -76,15 +78,17 @@ export function gatherForces(
   const contacts: IForceContact[] = [];
   const seen: Set<number> = new Set();
   for (const [member, number] of numbers.entries()) {
-    const found = AutoMovieKinematicsContactReading.read({
-      staging,
-      schedule,
-      pieces,
-      bodies: Int32Array.of(number),
-      phase,
-      second,
-      slips: false,
-    });
+    const found = measure
+      ? measure.contactsAt(phase, number, second)
+      : AutoMovieKinematicsContactReading.read({
+          staging,
+          schedule,
+          pieces,
+          bodies: Int32Array.of(number),
+          phase,
+          second,
+          slips: false,
+        });
     if (!found.success) return openMeasure(found);
     for (const { at: contact } of found.value) {
       if (seen.has(contact.relation)) continue;

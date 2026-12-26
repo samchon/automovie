@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieIngestMotion } from "../../../motion/AutoMovieIngestMotion";
-import { createMotionFixture, type IMotionFixture } from "../../test/ingest/createMotionFixture";
+import { createMotionFixture } from "../../test/ingest/createMotionFixture";
 import { encodeMotionFixture } from "../../test/ingest/encodeMotionFixture";
 
 type Extension = Record<string, unknown>;
@@ -11,7 +11,7 @@ type Bones = Record<string, { node: number }>;
 
 /** The fixture with meaningless names, declared bones, a smile and a gaze. */
 function declare(change: (extension: Extension, bones: Bones) => void = (): void => {}): Uint8Array {
-  const fixture: IMotionFixture = createMotionFixture();
+  const fixture: createMotionFixture.IMotionFixture = createMotionFixture();
   const bones: Bones = Object.fromEntries(
     [...fixture.bones].map(([bone, node]: [string, number]) => [bone, { node }]),
   );

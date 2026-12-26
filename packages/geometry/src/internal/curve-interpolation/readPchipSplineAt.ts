@@ -10,7 +10,7 @@ export function readPchipSplineAt(
   x: number,
   derivative: boolean,
 ): number {
-  if (x < xs[0]! || x > xs.at(-1)!)
+  if (!(x >= xs[0]! && x <= xs.at(-1)!))
     throw new Error("Outside scalar spline coordinate range");
   let i: number = 0;
   while (i < xs.length - 2 && x >= xs[i + 1]!) i++;

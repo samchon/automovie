@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeVaultingPole {
    * a planting act puts it on the floor or in the box. The two hands hold it in
    * two bands near the top: `topGrip`, the upper hand's, and `lowerGrip`, the
    * lower hand's below it, each a `handle` along the pole whose sites name a
-   * hand's place; `shaft` is the whole tube as one two-hand bar, for a carry or
+   * hand's place; `shaftGrip` is the whole tube as one two-hand bar, for a carry or
    * a pick-up anywhere along it. `rating` is the maker's stiffness rating, the
    * vaulter's weight the pole is made for, kilograms.
    *
@@ -60,10 +60,10 @@ export namespace AutoMovieArchetypeVaultingPole {
    * - `tip`: the plant end at the bottom, facing down along the pole.
    * - `topGrip`: the upper hand's band near the top, taken from `-Z`.
    * - `lowerGrip`: the lower hand's band, `spacing` below the upper.
-   * - `shaft`: the whole pole as one two-hand bar.
+   * - `shaftGrip`: the whole pole as one two-hand bar.
    * - `bend<k>`: the chain's hinges, the `k`th link's top from the plant end.
    */
-  export type Affordance = "tip" | "topGrip" | "lowerGrip" | "shaft" | Bend;
+  export type Affordance = "tip" | "topGrip" | "lowerGrip" | "shaftGrip" | Bend;
 
   /** What rides a hinge: the hinge, none on the topmost link. */
   export interface IRidden {
@@ -157,5 +157,14 @@ export namespace AutoMovieArchetypeVaultingPole {
    */
   export const CHOICES = {
     series: kindsOf<Series>(VAULTING_POLE_SERIES),
+  } as const;
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = {
+    hold: 0.1,
+    spacing: 0.45,
+    diameter: 0.03,
+    mass: 1.5,
+    handLength: 0.1,
   } as const;
 }

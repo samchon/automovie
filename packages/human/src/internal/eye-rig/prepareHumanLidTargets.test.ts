@@ -1,23 +1,225 @@
-import { AutoMovieGeometryRigPoseOperations as RigPose } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMeshInspectionOperations,
+  AutoMovieGeometryRigPoseOperations as RigPose,
+} from "@automovie/geometry";
 import type { IAutoMovieMeshMorphTarget } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { F1_PARAMETERS } from "../../executable/F1_PARAMETERS";
-import { AutoMovieHumanPreparedSkin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
-import { prepareHumanMasterSurface } from "../test/skin-rig/prepareHumanMasterSurface";
+import { HUMAN_SKIN_ACCURACY } from "../skin-rig/HUMAN_SKIN_ACCURACY";
+import type { IHumanBone } from "../skin-rig/IHumanBone";
+import type { IHumanDerivedSkinRig } from "../skin-rig/IHumanDerivedSkinRig";
+import type { IHumanSkinPoser } from "../skin-rig/IHumanSkinPoser";
+import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
+import { stateHumanSkinRig } from "../skin-rig/stateHumanSkinRig";
+import { deriveHumanTubeRig } from "../test/skin-rig/deriveHumanTubeRig";
+import type { IHumanLidRig } from "./IHumanLidRig";
+import { deriveHumanLidRig } from "./deriveHumanLidRig";
+import { humanGazeJoints } from "./humanGazeJoints";
+import { prepareHumanLidTargets } from "./prepareHumanLidTargets";
 
-test("a face at rest wakes none of its driven shapes", (): void => {
-  const { bodyMesh, model } = AutoMovieHumanPreparedSkin.prepare(
-    prepareHumanMasterSurface({ params: F1_PARAMETERS }),
-  );
-  const driven: IAutoMovieMeshMorphTarget[] = bodyMesh.targets!.filter(({ weight }): boolean => weight !== undefined);
-  const lids: string[] = driven.map(({ name }): string => name).filter((name): boolean => /^(left|right)(Upper|Lower)Lid_/.test(name));
-  assert.ok(lids.length > 0);
-  const poser: RigPose.IRigPoser = RigPose.prepareRigPoser(model.rig!);
-  const weights: readonly number[] = RigPose.prepareShapeWeights(driven, poser)(poser.rest);
+test("a face at rest wakes none of its driven shapes, while active lid poses wake them", (): void => {
+  const rig: IHumanDerivedSkinRig = deriveHumanTubeRig();
+  const radius: number = 0.012;
+  const upperMargin: number = 12;
+  const lowerMargin: number = -25;
+
+  // Non-spherical globe with an anterior corneal bulge so lid rotation over the
+  // cornea produces genuine driven lid targets on both eyes.
+  const globe: number[] = [];
+  for (let i: number = 0; i <= 24; ++i) {
+    for (let j: number = 0; j < 24; ++j) {
+      const a: number = (i * Math.PI) / 24;
+      const b: number = (j * 2 * Math.PI) / 24;
+      const cosA: number = AutoMovieGeometryMath.cos(a);
+      const bulge: number = cosA > 0.85 ? 0.0018 * ((cosA - 0.85) / 0.15) : 0;
+      const r: number = radius + bulge;
+      globe.push(
+        r * cosA,
+        r * AutoMovieGeometryMath.sin(a) * AutoMovieGeometryMath.cos(b),
+        r * AutoMovieGeometryMath.sin(a) * AutoMovieGeometryMath.sin(b),
+      );
+    }
+  }
+
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const indices: number[] = [];
+  const upper: number[] = [];
+  const lower: number[] = [];
+  const eyes: Parameters<typeof deriveHumanLidRig>[0]["eyes"] = (["leftEye", "rightEye"] as const).map((bone) => {
+    const centre: readonly [number, number, number] = rig.jointPositions.get(bone)!;
+    const baseVertex: number = positions.length / 3;
+    const phiValues: number[] = [];
+    for (let phi: number = -55; phi <= 55; phi += 5) {
+      if (phi > lowerMargin && phi < upperMargin) continue;
+      phiValues.push(phi);
+    }
+    const thetaValues: number[] = [];
+    for (let theta: number = -24; theta <= 24; theta += 6) thetaValues.push(theta);
+    const cols: number = thetaValues.length;
+    for (const phi of phiValues) {
+      const p: number = (phi * Math.PI) / 180;
+      const cosP: number = AutoMovieGeometryMath.cos(p);
+      const sinP: number = AutoMovieGeometryMath.sin(p);
+      for (const theta of thetaValues) {
+        const t: number = (theta * Math.PI) / 180;
+        const cosT: number = AutoMovieGeometryMath.cos(t);
+        const sinT: number = AutoMovieGeometryMath.sin(t);
+        const nx: number = cosP * cosT;
+        const ny: number = sinP;
+        const nz: number = cosP * sinT;
+        const r: number = radius + 0.0002;
+        positions.push(centre[0] + r * nx, centre[1] + r * ny, centre[2] + r * nz);
+        normals.push(nx, ny, nz);
+        upper.push(phi >= upperMargin ? 0.9 * Math.max(0, 1 - (phi - upperMargin) / 58) : 0);
+        lower.push(phi <= lowerMargin ? 0.9 * Math.max(0, 1 - (lowerMargin - phi) / 45) : 0);
+      }
+    }
+    for (let rIdx: number = 0; rIdx + 1 < phiValues.length; ++rIdx) {
+      if (phiValues[rIdx]! <= lowerMargin && phiValues[rIdx + 1]! >= upperMargin) continue;
+      for (let cIdx: number = 0; cIdx + 1 < cols; ++cIdx) {
+        const a: number = baseVertex + rIdx * cols + cIdx;
+        const b: number = a + 1;
+        const c: number = a + cols;
+        const d: number = c + 1;
+        indices.push(a, b, d, a, d, c);
+      }
+    }
+    return {
+      bone,
+      rest: rig.skeleton.bones.find((entry: IHumanBone): boolean => entry.bone === bone)!.rest,
+      centre,
+      globe,
+    };
+  });
+
+  const lidRig: IHumanLidRig | null = deriveHumanLidRig({
+    positions,
+    upper: Float64Array.from(upper),
+    lower: Float64Array.from(lower),
+    eyes,
+  });
+  assert.ok(lidRig !== null, "expected synthetic bilateral lid rig");
+  const skin: IHumanSkinPoser = prepareHumanSkinPoser(stateHumanSkinRig({
+    skeleton: { ...rig.skeleton, helpers: lidRig.helpers, floors: [] },
+    jointAxes: rig.jointAxes,
+    restFrames: rig.restFrames,
+    expressionJoints: [...lidRig.expressionJoints, ...humanGazeJoints()],
+    channels: [],
+  }));
+
+  const palette: string[] = [
+    "head",
+    ...lidRig.sides.flatMap((side): readonly string[] => [side.upper, side.lower]),
+  ];
+  const vertexCount: number = positions.length / 3;
+  const boneIndices: number[] = new Array<number>(4 * vertexCount).fill(0);
+  const weights: number[] = new Array<number>(4 * vertexCount).fill(0);
+  for (let v: number = 0; v < vertexCount; ++v) weights[4 * v] = 1;
+  lidRig.sides.forEach((side, sideIndex): void => {
+    const upperSlot: number = 1 + 2 * sideIndex;
+    const lowerSlot: number = upperSlot + 1;
+    for (const v of side.vertices) {
+      const u: number = upper[v]!;
+      const l: number = lower[v]!;
+      const base: number = 4 * v;
+      boneIndices[base] = 0;
+      boneIndices[base + 1] = upperSlot;
+      boneIndices[base + 2] = lowerSlot;
+      weights[base] = Math.max(0, 1 - u - l);
+      weights[base + 1] = u;
+      weights[base + 2] = l;
+    }
+  });
+
+  const targets: IAutoMovieMeshMorphTarget[] = prepareHumanLidTargets({
+    accuracy: HUMAN_SKIN_ACCURACY,
+    rig: lidRig,
+    skin,
+    positions,
+    palette,
+    boneIndices,
+    weights,
+    carried: [],
+    gaze: humanGazeJoints(),
+    shape: AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape({ positions, normals, indices }),
+  });
+
+  const driven: IAutoMovieMeshMorphTarget[] = targets.filter(({ weight }): boolean => weight !== undefined);
+  const leftLids: string[] = driven
+    .map(({ name }): string => name)
+    .filter((name): boolean => /^left(Upper|Lower)Lid_/.test(name));
+  const rightLids: string[] = driven
+    .map(({ name }): string => name)
+    .filter((name): boolean => /^right(Upper|Lower)Lid_/.test(name));
+  assert.ok(leftLids.length > 0, "expected left driven lid targets");
+  assert.ok(rightLids.length > 0, "expected right driven lid targets");
+
+  const evaluate: (posed: ReturnType<RigPose.IRigPoser["pose"]>) => readonly number[] =
+    RigPose.prepareShapeWeights(driven, skin.poser);
+  const restWeights: readonly number[] = evaluate(skin.poser.rest);
   assert.deepEqual(
-    driven.map(({ name }, i): [string, number] => [name, weights[i]!]).filter(([, weight]): boolean => weight !== 0),
+    driven.map(({ name }, i): [string, number] => [name, restWeights[i]!]).filter(([, weight]): boolean => weight !== 0),
     [],
   );
-}, 600_000);
+
+  // Closing both lids activates driven lid shapes on both eyes independently.
+  const blinked: readonly number[] = evaluate(
+    skin.poser.pose({
+      root: null,
+      values: [
+        { coordinate: { of: "eyeBlinkLeft" }, value: 1 },
+        { coordinate: { of: "eyeBlinkRight" }, value: 1 },
+      ],
+    }),
+  );
+  const wokenLeft: readonly string[] = driven
+    .filter(({ name }, i): boolean => /^left(Upper|Lower)Lid_/.test(name) && blinked[i]! > 0)
+    .map(({ name }): string => name);
+  const wokenRight: readonly string[] = driven
+    .filter(({ name }, i): boolean => /^right(Upper|Lower)Lid_/.test(name) && blinked[i]! > 0)
+    .map(({ name }): string => name);
+  assert.ok(wokenLeft.length > 0, "expected eyeBlinkLeft to wake left driven lid targets");
+  assert.ok(wokenRight.length > 0, "expected eyeBlinkRight to wake right driven lid targets");
+
+  // Unilateral blinks must wake only their matching side so swapped channels cannot pass.
+  const leftOnly: readonly number[] = evaluate(
+    skin.poser.pose({
+      root: null,
+      values: [
+        { coordinate: { of: "eyeBlinkLeft" }, value: 1 },
+        { coordinate: { of: "eyeBlinkRight" }, value: 0 },
+      ],
+    }),
+  );
+  assert.ok(
+    driven.some(({ name }, i): boolean => /^left(Upper|Lower)Lid_/.test(name) && leftOnly[i]! > 0),
+    "expected unilateral eyeBlinkLeft to wake left driven lid targets",
+  );
+  assert.deepEqual(
+    driven.filter(({ name }, i): boolean => /^right(Upper|Lower)Lid_/.test(name) && leftOnly[i]! !== 0).map(({ name }) => name),
+    [],
+    "expected unilateral eyeBlinkLeft to leave right driven lid targets at rest",
+  );
+
+  const rightOnly: readonly number[] = evaluate(
+    skin.poser.pose({
+      root: null,
+      values: [
+        { coordinate: { of: "eyeBlinkLeft" }, value: 0 },
+        { coordinate: { of: "eyeBlinkRight" }, value: 1 },
+      ],
+    }),
+  );
+  assert.ok(
+    driven.some(({ name }, i): boolean => /^right(Upper|Lower)Lid_/.test(name) && rightOnly[i]! > 0),
+    "expected unilateral eyeBlinkRight to wake right driven lid targets",
+  );
+  assert.deepEqual(
+    driven.filter(({ name }, i): boolean => /^left(Upper|Lower)Lid_/.test(name) && rightOnly[i]! !== 0).map(({ name }) => name),
+    [],
+    "expected unilateral eyeBlinkRight to leave left driven lid targets at rest",
+  );
+});

@@ -3,8 +3,12 @@ import type { IAutoMovieNaturalCubicSpline } from "@automovie/interface";
 /**
  * Solve a natural cubic spline's knot curvatures.
  *
- * The tridiagonal system of the interior knots, by the Thomas algorithm; both
- * end curvatures are zero.
+ * Solves the strictly diagonally dominant tridiagonal system of interior knots
+ * by the Thomas algorithm with zero end curvatures. Fewer than two knots have
+ * no interior intervals and return zero curvatures; repeated adjacent knots
+ * (`h = 0`) are outside the strictly increasing precondition and produce `NaN`.
+ *
+ * @reference [Burden and Faires, Numerical Analysis](https://doi.org/10.1007/978-0-387-21696-6): natural cubic spline tridiagonal system and Thomas elimination
  */
 export function createNaturalSpline(
   xs: readonly number[],

@@ -31,7 +31,11 @@ export function listUndrawnBodies(
   const crowds: Set<THREE.Object3D> = new Set();
   function visit(object: IRiggedObject): void {
     if (!object.visible || drawn.has(object)) return;
-    if (readBoundFormationClip(object) !== null) {
+    const clip = readBoundFormationClip(object);
+    if (clip !== null) {
+      // Bone-segments draws crowds whose baked clip carries bone segments.
+      if (bodies === null && (clip.bones?.length ?? 0) > 0)
+        return;
       // Each batch of the crowd is a mesh of its own.
       const crowd: THREE.Object3D = object.parent ?? object;
       if (!crowds.has(crowd))

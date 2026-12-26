@@ -1,12 +1,14 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { INSTRUMENT_BUILD_UNITS } from "../../internal/instrument-construction/INSTRUMENT_BUILD_UNITS";
+import type { InstrumentDimension } from "../../internal/instrument-construction/InstrumentDimension";
 import { createUprightPianoArchetype } from "../../internal/instrument-construction/createUprightPianoArchetype";
 import { UPRIGHT_PIANO_BUILD } from "../../internal/keyboard-mechanisms/UPRIGHT_PIANO_BUILD";
 import { UPRIGHT_PIANO_COLORS } from "../../internal/keyboard-mechanisms/UPRIGHT_PIANO_COLORS";
-import type { AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
 
 /** Declares an upright piano whose keys, pedals and lids move. */
 export namespace AutoMovieArchetypeUprightPiano {
@@ -27,7 +29,7 @@ export namespace AutoMovieArchetypeUprightPiano {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeUprightPiano.Affordance,
-    AutoMovieArchetypeInstrument.Dimension
+    InstrumentDimension
   > {
     return createUprightPianoArchetype(params, seed);
   }
@@ -63,6 +65,10 @@ export namespace AutoMovieArchetypeUprightPiano {
     | "mass"
     | "octave"
     | "width";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    INSTRUMENT_BUILD_UNITS;
 
   /**
    * The affordance ids. The keyboard faces `+Z`, and a player facing it along
@@ -171,4 +177,33 @@ export namespace AutoMovieArchetypeUprightPiano {
     thickness: number;
     travel: number;
   }
+
+  /** Reference measurements in metres, kilograms and degrees. */
+  export const REFERENCE = {
+    width: 1.53,
+    height: 1.21,
+    depth: 0.61,
+    mass: 228,
+    keyHeight: 0.7112,
+    octave: 0.165,
+    keyLength: 0.15,
+    blackLength: 0.095,
+    dip: 0.01,
+    blackRise: 0.0127,
+    white: 0.02,
+    blackWidth: 0.0137,
+    gap: 0.001,
+    cheek: 0.06,
+    fallboard: 0.015,
+    bedThickness: 0.04,
+    pedal: {
+      right: 0.09,
+      restHeight: 0.067,
+      projection: 0.095,
+      width: 0.047,
+      depth: 0.115,
+      thickness: 0.012,
+      travel: 7.256747307537,
+    },
+  } as const;
 }

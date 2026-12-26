@@ -8,6 +8,7 @@ import type { IAutoMovieLoftRelief } from "../../../geometry/loft/IAutoMovieLoft
 import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { field } from "./field";
+import { cosBinary64, sinBinary64 } from "../../binary64/binary64Operations";
 
 /** Read the direction field and its partials. */
 export function bearing(
@@ -46,10 +47,10 @@ export function bearing(
       ? [0, 0, 0, 0, 0, 0]
       : field(relief, declared.tilt, s, t);
   const [cf, sf, cp, sp] = [
-    Math.cos(phi[0]!),
-    Math.sin(phi[0]!),
-    Math.cos(psi[0]!),
-    Math.sin(psi[0]!),
+    cosBinary64(phi[0]!),
+    sinBinary64(phi[0]!),
+    cosBinary64(psi[0]!),
+    sinBinary64(psi[0]!),
   ];
   const g: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
     [cf, a],

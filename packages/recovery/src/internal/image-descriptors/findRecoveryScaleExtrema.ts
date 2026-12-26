@@ -28,47 +28,66 @@ export function findRecoveryScaleExtrema(
   const extrema: IRecoveryScaleExtremum[] = [];
   const reached: Set<number> = new Set<number>();
   let observed: number = 0;
-  function difference(layer: number, at: number): number {
-    return layers[layer + 1]![at]! - layers[layer]![at]!;
+
+  // Precompute Difference-of-Gaussian planes in float64 once per octave (avoids 27x subtraction per pixel).
+  const planeCount: number = layers.length - 1;
+  const pixelCount: number = width * height;
+  const dogs: Float64Array[] = new Array<Float64Array>(planeCount);
+  for (let s: number = 0; s < planeCount; s++) {
+    const upper: Float32Array = layers[s + 1]!;
+    const lower: Float32Array = layers[s]!;
+    const dog: Float64Array = new Float64Array(pixelCount);
+    for (let i: number = 0; i < pixelCount; i++) dog[i] = upper[i]! - lower[i]!;
+    dogs[s] = dog;
   }
+
   /** Equal neighbours count once, for the sample that comes first. */
   function isExtremum(layer: number, at: number, value: number): boolean {
-    const sign: number = Math.sign(value);
-    for (let ds: number = -1; ds <= 1; ds++)
-      for (let dy: number = -1; dy <= 1; dy++)
+    const sign: number = value > 0 ? 1 : -1;
+    for (let ds: number = -1; ds <= 1; ds++) {
+      const plane: Float64Array = dogs[layer + ds]!;
+      const dsBase: number = 9 * ds;
+      for (let dy: number = -1; dy <= 1; dy++) {
+        const rowAt: number = at + dy * width;
+        const dyBase: number = dsBase + 3 * dy;
         for (let dx: number = -1; dx <= 1; dx++) {
-          const order: number = 9 * ds + 3 * dy + dx;
+          const order: number = dyBase + dx;
           if (order === 0) continue;
-          const excess: number = sign *
-            (difference(layer + ds, at + dy * width + dx) -
-            value);
+          const excess: number = sign * (plane[rowAt + dx]! - value);
           if (order < 0 ? excess >= 0 : excess > 0) return false;
         }
+      }
+    }
     return true;
   }
   function refine(startLayer: number, startAt: number): void {
     let layer: number = startLayer,
       at: number = startAt;
     for (let move: number = 0; move < RECOVERY_SCALE_SPACE_RULES.moves; move++) {
-      const value: number = difference(layer, at);
-      const gx: number = (difference(layer, at + 1) -
-        difference(layer, at - 1)) /
-        2;
-      const gy: number = (difference(layer, at + width) -
-        difference(layer, at - width)) /
-        2;
-      const gs: number = (difference(layer + 1, at) -
-        difference(layer - 1, at)) /
-        2;
-      const xx: number = difference(layer, at + 1) + difference(layer, at - 1) -
-        2 * value;
-      const yy: number = difference(layer, at + width) + difference(layer, at - width) -
-        2 * value;
-      const ss: number = difference(layer + 1, at) + difference(layer - 1, at) -
-        2 * value;
-      const xy: number = mixed(difference, layer, layer, at, 1, width);
-      const xs: number = mixed(difference, layer + 1, layer - 1, at, 1, 0);
-      const ys: number = mixed(difference, layer + 1, layer - 1, at, width, 0);
+      const cur: Float64Array = dogs[layer]!;
+      const prev: Float64Array = dogs[layer - 1]!;
+      const next: Float64Array = dogs[layer + 1]!;
+      const value: number = cur[at]!;
+      const gx: number = (cur[at + 1]! - cur[at - 1]!) / 2;
+      const gy: number = (cur[at + width]! - cur[at - width]!) / 2;
+      const gs: number = (next[at]! - prev[at]!) / 2;
+      const xx: number = cur[at + 1]! + cur[at - 1]! - 2 * value;
+      const yy: number = cur[at + width]! + cur[at - width]! - 2 * value;
+      const ss: number = next[at]! + prev[at]! - 2 * value;
+      const xy: number =
+        (cur[at + 1 + width]! -
+          cur[at - 1 + width]! -
+          cur[at + 1 - width]! +
+          cur[at - 1 - width]!) /
+        4;
+      const xs: number =
+        (next[at + 1]! - next[at - 1]! - prev[at + 1]! + prev[at - 1]!) / 4;
+      const ys: number =
+        (next[at + width]! -
+          next[at - width]! -
+          prev[at + width]! +
+          prev[at - width]!) /
+        4;
       // The offset solves H offset = -g by the cofactors of the symmetric H.
       const cxx: number = yy * ss - ys * ys;
       const cxy: number = xs * ys - xy * ss;
@@ -110,7 +129,7 @@ export function findRecoveryScaleExtrema(
       const contrast: number = Math.abs(
         value + (gx * dx + gy * dy + gs * ds) / 2,
       );
-      const place: number = layer * width * height + at;
+      const place: number = layer * pixelCount + at;
       if (
         contrast < minimumContrast ||
         curvature <= 0 ||
@@ -131,38 +150,25 @@ export function findRecoveryScaleExtrema(
       return;
     }
   }
-  for (let layer: number = 1; layer <= last; layer++)
-    for (let y: number = 1; y < height - 1; y++)
+  const halfContrast: number = minimumContrast / 2;
+  for (let layer: number = 1; layer <= last; layer++) {
+    const plane: Float64Array = dogs[layer]!;
+    for (let y: number = 1; y < height - 1; y++) {
+      const rowOff: number = y * width;
       for (let x: number = 1; x < width - 1; x++) {
-        const at: number = y * width + x;
-        const value: number = difference(layer, at);
+        const at: number = rowOff + x;
+        const value: number = plane[at]!;
         // The refined value seldom exceeds the sample, so half the limit is
         // enough to leave plain areas out.
         if (
-          Math.abs(value) <= minimumContrast / 2 ||
+          Math.abs(value) <= halfContrast ||
           !isExtremum(layer, at, value)
         )
           continue;
         observed++;
         refine(layer, at);
       }
+    }
+  }
   return { observed, extrema };
-}
-
-/** Central mixed derivative along two directions, the first one possibly the scale. */
-function mixed(
-  difference: (layer: number, at: number) => number,
-  after: number,
-  before: number,
-  at: number,
-  one: number,
-  other: number,
-): number {
-  return (
-    (difference(after, at + one + other) -
-      difference(after, at - one + other) -
-      difference(before, at + one - other) +
-      difference(before, at - one - other)) /
-    4
-  );
 }

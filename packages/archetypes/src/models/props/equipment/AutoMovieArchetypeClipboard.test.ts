@@ -1,13 +1,17 @@
-import { prepareStationery, stationerySite } from "../../../internal/test/archetypes/prepareStationery";
+import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
+import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { archetypeBandSweep } from "../../../internal/test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { assertArchetypeSurface } from "../../../internal/test/archetypes/assertArchetypeSurface";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { AutoMovieArchetypeClipboard } from "./AutoMovieArchetypeClipboard";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
+
+afterAll(() => compiler.close());
 
 type Clipboard = ReturnType<typeof prepareStationery>;
 
@@ -22,15 +26,25 @@ describe("AutoMovieArchetypeClipboard", (): void => {
       assert.ok(Math.abs(board.model.properties!.mass - mass) <= 1e-12, model);
     }
     assert.deepEqual(
-      archetypeBandSweep.measure(
+      archetypeBandSweep.verify(
         [
-          { name: "width", minimum: 0.232, maximum: 0.232, source: SOURCE, measure: (board: Clipboard): number => archetypeExtent(board.reader, "x").size },
-          { name: "length", minimum: 0.349, maximum: 0.349, source: SOURCE, measure: (board: Clipboard): number => archetypeExtent(board.reader, "z").size },
+          { name: "width", minimum: 0.232, maximum: 0.232, source: SOURCE, drawn: (d): number => d.width!, measure: (board: Clipboard): number => archetypeExtent(board.reader, "x").size },
+          { name: "length", minimum: 0.349, maximum: 0.349, source: SOURCE, drawn: (d): number => d.length!, measure: (board: Clipboard): number => archetypeExtent(board.reader, "z").size },
           // The grip's aperture is the board's thickness, read at the pinch.
-          { name: "thickness", minimum: 0.003, maximum: 0.003, source: SOURCE, measure: (board: Clipboard): number => stationerySite(board.model, "grip").aperture ?? 0 },
-          { name: "mass", minimum: 0.168, maximum: 0.19, source: SOURCE, measure: (board: Clipboard): number => board.model.properties!.mass },
+          { name: "thickness", minimum: 0.003, maximum: 0.003, source: SOURCE, drawn: (d): number => d.thickness!, measure: (board: Clipboard): number => stationerySite(board.model, "grip").aperture ?? 0 },
+          { name: "mass", minimum: 0.168, maximum: 0.19, source: SOURCE, drawn: (d): number => d.mass!, measure: (board: Clipboard): number => board.model.properties!.mass },
         ],
-        (seed: number): Clipboard => prepareStationery(AutoMovieArchetypeClipboard.create({ }, seed)),
+        {
+          draw: (seed: number) =>
+            requireArchetypeFixture(
+              compiler.model.product(
+                AutoMovieArchetypeClipboard.create({}, seed),
+                { type: "dimensions" },
+              ),
+            ),
+          produce: (seed: number): Clipboard =>
+            prepareStationery(AutoMovieArchetypeClipboard.create({}, seed)),
+        },
       ),
       [],
     );

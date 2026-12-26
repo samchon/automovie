@@ -33,56 +33,130 @@ export function writeWave(
 ): IAutoMovieStagedCurve | number | IStopped {
   const { cubicRange, cubicValue, writeCubicPiece } = AutoMovieGeometryCubicPieceOperations;
   const whole: number = 2 * Math.PI;
-  const times: number[] = [periods.times[0]!];
-  const coefficients: number[] = [];
-  const cubic: Float64Array = new Float64Array(4);
+  const nPeriodPieces: number = periods.times.length - 1;
+  let outTimes: Float64Array = new Float64Array(0);
+  let outCoeffs: Float64Array = new Float64Array(0);
+  let writtenPieces: number = 0;
   let phase: number = 0;
-  for (let piece: number = 0; piece < periods.times.length - 1; ++piece) {
-    const [begin, end]: readonly [number, number] = [
-      periods.times[piece]!,
-      periods.times[piece + 1]!,
-    ];
+  const sample: Float64Array = new Float64Array(2);
+  for (let piece: number = 0; piece < nPeriodPieces; ++piece) {
+    const begin: number = periods.times[piece]!;
+    const end: number = periods.times[piece + 1]!;
     const seconds: number = end - begin;
     const least = cubicRange(periods.coefficients, 4 * piece, 0, seconds);
     if (least.least <= 0)
       return { second: begin + least.leastAt, period: least.least };
-    const [first, second, third]: readonly [number, number, number] = [
-      greatest(piece, seconds, 1),
-      greatest(piece, seconds, 2),
-      6 * Math.abs(periods.coefficients[4 * piece + 3]!),
-    ];
-    const fourth: number = sines.reduce(
-      (sum, { amplitude }, index) => sum + Math.abs(amplitude) * bend((whole * (index + 1)) / least.least, first / least.least, second / least.least, third / least.least),
-      0,
-    );
+    const first: number = greatest(piece, seconds, 1);
+    const second: number = greatest(piece, seconds, 2);
+    const third: number = 6 * Math.abs(periods.coefficients[4 * piece + 3]!);
+    let fourth: number = 0;
+    for (let index: number = 0; index < sines.length; ++index)
+      fourth += Math.abs(sines[index]!.amplitude) *
+        bend(
+          (whole * (index + 1)) / least.least,
+          first / least.least,
+          second / least.least,
+          third / least.least,
+        );
+    // The product may need every knot, even where the wave alone can repeat.
     const count: number = Math.max(
       countPieces(seconds, fourth, tolerance),
       Math.ceil((seconds * first) / least.least),
     );
-    if (times.length + count > MOST_PIECES) return times.length + count;
-    let [value, rate]: readonly [number, number] = read(
-      phase,
-      cubicValue(periods.coefficients, 4 * piece, 0),
-    );
+    if (writtenPieces + 1 + count > MOST_PIECES) return writtenPieces + 1 + count;
+    // Repeat periodic constant-period waves once their unrolled count is large enough to benefit from compression.
+    if (periods.times.length === 2 && first === 0 && count >= COMPRESS_PIECES) {
+      const period: number = periods.coefficients[0]!;
+      const wholeCycles: number = Math.round(seconds / period);
+      const periodEnd: number = begin + period;
+      if (
+        wholeCycles >= 2 &&
+        wholeCycles * period === seconds &&
+        periodEnd + (wholeCycles - 1) * (periodEnd - begin) === end
+      ) {
+        const countOne: number = Math.ceil(count / wholeCycles);
+        const repTimes: Float64Array = new Float64Array(countOne + 1);
+        const repCoeffs: Float64Array = new Float64Array(4 * countOne);
+        repTimes[0] = begin;
+        readInto(0, period);
+        let value: number = sample[0]!;
+        let rate: number = sample[1]!;
+        for (let step: number = 1; step <= countOne; ++step) {
+          const u: number = (period * step) / countOne;
+          const before: number = (period * (step - 1)) / countOne;
+          readInto(u / period, period);
+          const nextValue: number = sample[0]!;
+          const nextRate: number = sample[1]!;
+          writeCubicPiece(
+            repCoeffs,
+            4 * (step - 1),
+            u - before,
+            value,
+            rate,
+            nextValue,
+            nextRate,
+          );
+          repTimes[step] = step === countOne ? begin + period : begin + u;
+          value = nextValue;
+          rate = nextRate;
+        }
+        return {
+          ...scalarPieces(repTimes, repCoeffs),
+          repeats: { count: wholeCycles, rise: Float64Array.of(0) },
+        };
+      }
+    }
+    ensureCapacity(writtenPieces + count);
+    if (writtenPieces === 0) outTimes[0] = periods.times[0]!;
+    readInto(phase, cubicValue(periods.coefficients, 4 * piece, 0));
+    let value: number = sample[0]!;
+    let rate: number = sample[1]!;
     const from: number = phase;
+    const basePeriod: number = periods.coefficients[4 * piece]!;
     for (let step: number = 1; step <= count; ++step) {
-      const [u, before]: readonly [number, number] = [
-        (seconds * step) / count,
-        (seconds * (step - 1)) / count,
-      ];
-      phase =
-        first === 0 ? from + u / periods.coefficients[4 * piece]! : phase + passes(piece, before, u);
-      const next: readonly [number, number] = read(
-        phase,
-        cubicValue(periods.coefficients, 4 * piece, u),
+      const u: number = (seconds * step) / count;
+      const before: number = (seconds * (step - 1)) / count;
+      phase = first === 0 ? from + u / basePeriod : phase + passes(piece, before, u);
+      readInto(phase, cubicValue(periods.coefficients, 4 * piece, u));
+      const nextValue: number = sample[0]!;
+      const nextRate: number = sample[1]!;
+      writeCubicPiece(
+        outCoeffs,
+        4 * writtenPieces,
+        u - before,
+        value,
+        rate,
+        nextValue,
+        nextRate,
       );
-      writeCubicPiece(cubic, 0, u - before, value, rate, next[0], next[1]);
-      coefficients.push(...cubic);
-      times.push(step === count ? end : begin + u);
-      [value, rate] = next;
+      ++writtenPieces;
+      outTimes[writtenPieces] = step === count ? end : begin + u;
+      value = nextValue;
+      rate = nextRate;
     }
   }
-  return scalarPieces(times, coefficients);
+  const finalTimes: Float64Array = writtenPieces + 1 === outTimes.length
+    ? outTimes
+    : outTimes.slice(0, writtenPieces + 1);
+  const finalCoeffs: Float64Array = 4 * writtenPieces === outCoeffs.length
+    ? outCoeffs
+    : outCoeffs.slice(0, 4 * writtenPieces);
+  return scalarPieces(finalTimes, finalCoeffs);
+
+  function ensureCapacity(neededPieces: number): void {
+    if (outTimes.length >= neededPieces + 1) return;
+    let nextPieces: number = outCoeffs.length >>> 2;
+    if (nextPieces === 0) nextPieces = neededPieces;
+    else while (nextPieces < neededPieces) nextPieces *= 2;
+    const nextTimes: Float64Array = new Float64Array(nextPieces + 1);
+    const nextCoeffs: Float64Array = new Float64Array(4 * nextPieces);
+    if (writtenPieces > 0) {
+      nextTimes.set(outTimes.subarray(0, writtenPieces + 1));
+      nextCoeffs.set(outCoeffs.subarray(0, 4 * writtenPieces));
+    }
+    outTimes = nextTimes;
+    outCoeffs = nextCoeffs;
+  }
 
   function greatest(piece: number, seconds: number, order: 1 | 2): number {
     const range = cubicRange(
@@ -98,27 +172,27 @@ export function writeWave(
   /** Passes between two seconds of a piece. */
   function passes(piece: number, from: number, to: number): number {
     const half: number = (to - from) / 2;
-    return half *
-      GAUSS_LEGENDRE_10.reduce((sum, [node, weight]) => sum + weight / cubicValue(periods.coefficients, 4 * piece, from + half + half * node), 0);
+    let sum: number = 0;
+    for (let i: number = 0; i < GAUSS_LEGENDRE_10.length; ++i) {
+      const point = GAUSS_LEGENDRE_10[i]!;
+      sum += point[1] / cubicValue(periods.coefficients, 4 * piece, from + half + half * point[0]);
+    }
+    return half * sum;
   }
 
-  function read(
-    at: number,
-    period: number,
-  ): readonly [value: number, rate: number] {
-    let [value, rate]: [number, number] = [0, 0];
-    for (const [index, { amplitude, phase: ahead }] of sines.entries()) {
-      const share: number = (index + 1) * at + ahead;
+  function readInto(at: number, period: number): void {
+    let value: number = 0;
+    let rate: number = 0;
+    for (let index: number = 0; index < sines.length; ++index) {
+      const { amplitude, phase: ahead } = sines[index]!;
+      const harmonic: number = index + 1;
+      const share: number = harmonic * at + ahead;
       const angle: number = whole * (share - Math.floor(share));
       value += amplitude * AutoMovieGeometryMath.sin(angle);
-      rate +=
-        ((amplitude *
-        whole *
-        (index +
-        1)) /
-        period) * AutoMovieGeometryMath.cos(angle);
+      rate += ((amplitude * whole * harmonic) / period) * AutoMovieGeometryMath.cos(angle);
     }
-    return [value, rate];
+    sample[0] = value;
+    sample[1] = rate;
   }
 
   /**
@@ -147,6 +221,9 @@ export function writeWave(
       four;
   }
 }
+
+/** Minimum unrolled piece count before compressing a constant-period wave via `repeats`. */
+const COMPRESS_PIECES: number = 1024;
 
 /** A period that is no longer above 0. */
 interface IStopped {

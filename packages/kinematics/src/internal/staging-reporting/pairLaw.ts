@@ -38,19 +38,26 @@ export function pairLaw(
   const slack: number = (clearance?.tolerance ?? tolerance.distance) / 2;
   const isFirst = (
     rule: AutoMovieKinematicsClearanceMeasuring.IRule,
-  ): boolean => holds(rule.a, a) &&
-    holds(rule.b, b);
-  const rule: AutoMovieKinematicsClearanceMeasuring.IRule | undefined = a.body === b.body
-    ? rigs[a.body]!.find((one) => isFirst(one) || (holds(one.a, b) && holds(one.b, a)))
-    : undefined;
-  if (a.body === b.body && rule === undefined) {
-    const { links } = staging.bodies[a.body]!.rig;
-    if (
-      a.link === b.link ||
-      links[a.link]!.parent === b.link ||
-      links[b.link]!.parent === a.link
-    )
-      return null;
+  ): boolean => holds(rule.a, a) && holds(rule.b, b);
+  let rule: AutoMovieKinematicsClearanceMeasuring.IRule | undefined;
+  if (a.body === b.body) {
+    const bodyRules = rigs[a.body]!;
+    for (let i: number = 0; i < bodyRules.length; ++i) {
+      const one = bodyRules[i]!;
+      if (isFirst(one) || (holds(one.a, b) && holds(one.b, a))) {
+        rule = one;
+        break;
+      }
+    }
+    if (rule === undefined) {
+      const { links } = staging.bodies[a.body]!.rig;
+      if (
+        a.link === b.link ||
+        links[a.link]!.parent === b.link ||
+        links[b.link]!.parent === a.link
+      )
+        return null;
+    }
   }
   const solid = (depth: number, statement: number, away: boolean): IPairLaw => ({
     type: "solid",
@@ -75,24 +82,25 @@ export function pairLaw(
     yields,
   });
 
-  const isDirect = (
-    { a: one, b: other, bodiesA, bodiesB }: IPairRules["meetings"][number],
-  ): boolean => contains(one, bodiesA, a) &&
-    contains(other, bodiesB, b);
-  const isTurned = (
-    { a: one, b: other, bodiesA, bodiesB }: IPairRules["meetings"][number],
-  ): boolean => contains(one, bodiesA, b) &&
-    contains(other, bodiesB, a);
-  const meeting: IPairRules["meetings"][number] | undefined = meetings.filter((
-    one,
-  ) => isDirect(one) || isTurned(one)).at(
-    -1,
-  );
-  if (meeting) {
+  // Scan meetings in reverse so the last matching meeting wins without allocating an array.
+  for (let i: number = meetings.length - 1; i >= 0; --i) {
+    const meeting = meetings[i]!;
+    const direct: boolean =
+      contains(meeting.a, meeting.bodiesA, a) &&
+      contains(meeting.b, meeting.bodiesB, b);
+    const turned: boolean =
+      !direct &&
+      contains(meeting.a, meeting.bodiesA, b) &&
+      contains(meeting.b, meeting.bodiesB, a);
+    if (!direct && !turned) continue;
     const { law, statement } = meeting;
     if (law.type === "pass") return null;
     if (law.type !== "clear")
-      return solid(law.type === "solid" ? (law.depth ?? slack) : slack, statement, false);
+      return solid(
+        law.type === "solid" ? (law.depth ?? slack) : slack,
+        statement,
+        false,
+      );
     const margin: number | undefined = law.margin ?? clearance?.margin;
     const { yields = null } = law;
     // The author names the sides of the statement, and this pair may stand the other way round.
@@ -101,24 +109,45 @@ export function pairLaw(
       : clear(
           margin,
           statement,
-          yields === "both" || yields === null || isDirect(meeting)
+          yields === "both" || yields === null || direct
             ? yields
             : yields === "a"
               ? "b"
               : "a",
         );
   }
-  const joined: readonly ITouch[] = touches.filter(
-    (one) => (names(one.a, a) && names(one.b, b)) || (names(one.a, b) && names(one.b, a)),
-  );
-  if (joined.length > 0 && rule?.type !== "inside")
-    return solid(Math.max(slack, -(rule?.gap ?? 0), ...joined.map((
-    { depth },
-  ) => depth)), -1, joined.every((
-    one,
-  ) => leadsAway(one, second)));
+
+  if (
+    touches.length > 0 &&
+    rule?.type !== "inside" &&
+    (rule !== undefined || (a.body !== b.body && clearance !== null))
+  ) {
+    let matched: boolean = false;
+    let maxDepth: number = Math.max(slack, -(rule?.gap ?? 0));
+    let allAway: boolean = true;
+    for (let i: number = 0; i < touches.length; ++i) {
+      const one: ITouch = touches[i]!;
+      if (
+        (names(one.a, a) && names(one.b, b)) ||
+        (names(one.a, b) && names(one.b, a))
+      ) {
+        matched = true;
+        if (one.depth > maxDepth) maxDepth = one.depth;
+        if (allAway && !leadsAway(one, second)) allAway = false;
+      }
+    }
+    if (matched) return solid(maxDepth, -1, allAway);
+  }
   if (rule)
-    return { type: rule.type === "apart" ? "clear" : "inside", isFirstInside: isFirst(rule), gap: rule.gap, slack: rule.tolerance / 2, statement: -1, away: true, yields: null };
+    return {
+      type: rule.type === "apart" ? "clear" : "inside",
+      isFirstInside: isFirst(rule),
+      gap: rule.gap,
+      slack: rule.tolerance / 2,
+      statement: -1,
+      away: true,
+      yields: null,
+    };
   if (a.body === b.body) return null;
   return clearance ? clear(clearance.margin, -1, null) : "clearance";
 }
@@ -134,7 +163,10 @@ interface IPairRules {
   readonly rigs: readonly (readonly AutoMovieKinematicsClearanceMeasuring.IRule[])[];
 
   /** The meetings that hold, with the bodies that belong to both groups now. */
-  readonly meetings: readonly (IPairMeeting & { readonly bodiesA: ReadonlySet<number>; readonly bodiesB: ReadonlySet<number> })[];
+  readonly meetings: readonly (IPairMeeting & {
+    readonly bodiesA: ReadonlySet<number>;
+    readonly bodiesB: ReadonlySet<number>;
+  })[];
 
   /** The touches that are let through. */
   readonly touches: readonly ITouch[];
@@ -142,10 +174,10 @@ interface IPairRules {
 
 /** Whether what is too near at a second may be led around. The touch itself stays, and so does what lies behind a goal. */
 function leadsAway({ by, core }: ITouch, second: number): boolean {
-  return by !== "passage" &&
-    (second < core.start ||
-    (by === "relation" &&
-    second > core.end));
+  return (
+    by !== "passage" &&
+    (second < core.start || (by === "relation" && second > core.end))
+  );
 }
 
 /** How far the drawn surfaces of both links stand out of their solids together, or 0 where one does not state it. */
@@ -154,19 +186,31 @@ function drawnOut(
   a: ISolidUnit,
   b: ISolidUnit,
 ): number {
-  const [one, other] = [a, b].map(({ body, link }) => {
-    const { links, rig } = bodies[body]!.rig;
-    return rig.links.find(({ id }) => id === links[link]!.id)!.drawn;
-  });
-  return one === undefined || other === undefined ? 0 : one + other;
+  const one: number | undefined = drawnOf(bodies, a);
+  if (one === undefined) return 0;
+  const other: number | undefined = drawnOf(bodies, b);
+  return other === undefined ? 0 : one + other;
+}
+
+function drawnOf(
+  bodies: IAutoMovieResolvedStaging["bodies"],
+  { body, link }: ISolidUnit,
+): number | undefined {
+  const { links, rig } = bodies[body]!.rig;
+  const id: string = links[link]!.id;
+  for (let i: number = 0; i < rig.links.length; ++i)
+    if (rig.links[i]!.id === id) return rig.links[i]!.drawn;
+  return undefined;
 }
 
 function holds(
   { links, solids }: AutoMovieKinematicsClearanceMeasuring.IParts,
   { link, numbers }: ISolidUnit,
 ): boolean {
-  return links.includes(link) ||
-    numbers.every((number) => solids.includes(number));
+  return (
+    links.includes(link) ||
+    numbers.every((number) => solids.includes(number))
+  );
 }
 
 function contains(
@@ -176,7 +220,8 @@ function contains(
 ): boolean {
   const own = set.parts.find((part) => part.body === body);
   return own
-    ? own.links.includes(link) || numbers.every((number) => own.solids.includes(number))
+    ? own.links.includes(link) ||
+        numbers.every((number) => own.solids.includes(number))
     : bodies.has(body);
 }
 
@@ -184,5 +229,7 @@ function names(
   links: readonly ITouchLink[],
   { body, link }: ISolidUnit,
 ): boolean {
-  return links.some((one) => one.body === body && one.link === link);
+  for (let i: number = 0; i < links.length; ++i)
+    if (links[i]!.body === body && links[i]!.link === link) return true;
+  return false;
 }

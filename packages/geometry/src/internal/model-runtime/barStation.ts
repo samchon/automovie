@@ -7,6 +7,11 @@ import type {
 import { ovalSection } from "../model-form/ovalSection";
 import { compose, facing } from "../rigid-transforms/transform";
 import type { IModelPlacement } from "./IModelPlacement";
+import {
+  cosBinary64,
+  hypotBinary64,
+  sinBinary64,
+} from "../binary64/binary64Operations";
 
 /** Parameters on the bar's spine exclude its rounded end caps. */
 export function barStation(
@@ -18,15 +23,18 @@ export function barStation(
   const y = { x: 0, y: 1, z: 0 };
   const z = { x: 0, y: 0, z: 1 };
   if (shape.type === "oval") {
-    const span = Math.hypot(...(["x", "y", "z"] as const).map((key) =>
-      (shape.to.offset?.[key] ?? 0) - (shape.from.offset?.[key] ?? 0)));
+    const span = hypotBinary64(
+      (shape.to.offset?.x ?? 0) - (shape.from.offset?.x ?? 0),
+      (shape.to.offset?.y ?? 0) - (shape.from.offset?.y ?? 0),
+      (shape.to.offset?.z ?? 0) - (shape.from.offset?.z ?? 0),
+    );
     const point = { x: 0, y: span * (at - 0.5), z: 0 };
     let normal: IAutoMovieVector3 = x;
     if (angle !== undefined) {
       const { across, along } = ovalSection(shape);
       const radians = (angle % 360) * Math.PI / 180;
-      const c = Math.abs(angle % 180) === 90 ? 0 : Math.cos(radians);
-      const s = angle % 180 === 0 ? 0 : Math.sin(radians);
+      const c = Math.abs(angle % 180) === 90 ? 0 : cosBinary64(radians);
+      const s = angle % 180 === 0 ? 0 : sinBinary64(radians);
       point.x = across * c;
       point.z = along * s;
       normal = { x: c / across, y: 0, z: s / along };
@@ -57,8 +65,8 @@ export function barStation(
   let normal: IAutoMovieVector3 = x;
   if (angle !== undefined && solid.type === "box") {
     const radians = (angle % 360) * Math.PI / 180;
-    const c = Math.cos(radians);
-    const s = Math.sin(radians);
+    const c = cosBinary64(radians);
+    const s = sinBinary64(radians);
     const a = Math.abs(c) / solid.width;
     const b = Math.abs(s) / solid.depth;
     const radius = 0.5 / Math.max(a, b);

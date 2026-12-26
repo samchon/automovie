@@ -120,6 +120,8 @@ export function prepareHarmonicField(input: IHarmonicFieldInput): IHarmonicField
     if (!anchored) unanchored.push(first);
   }
 
+  const csr = { start, neighbour, coupling } as const;
+
   function solve(load: Float64Array, channels: number): Float64Array {
     return solveConjugateGradients({
       diagonal,
@@ -127,15 +129,19 @@ export function prepareHarmonicField(input: IHarmonicFieldInput): IHarmonicField
       channels,
       tolerance: 1e-12,
       limit: rows,
+      csr,
       apply(from: Float64Array, to: Float64Array): void {
         for (let i: number = 0; i < rows; ++i) {
           const at: number = channels * i;
+          const d: number = diagonal[i]!;
           for (let c: number = 0; c < channels; ++c)
-            to[at + c] = diagonal[i]! * from[at + c]!;
-          for (let e: number = start[i]!; e < start[i + 1]!; ++e) {
+            to[at + c] = d * from[at + c]!;
+          const end: number = start[i + 1]!;
+          for (let e: number = start[i]!; e < end; ++e) {
             const other: number = channels * neighbour[e]!;
+            const w: number = coupling[e]!;
             for (let c: number = 0; c < channels; ++c)
-              to[at + c] = to[at + c]! - coupling[e]! * from[other + c]!;
+              to[at + c] = to[at + c]! - w * from[other + c]!;
           }
         }
       },

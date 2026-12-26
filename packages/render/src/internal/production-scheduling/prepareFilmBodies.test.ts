@@ -1,4 +1,4 @@
-import type { IAutoMovieProductionReader } from "@automovie/interface";
+import type { IAutoMovieProductionReader, IAutoMovieSequenceGap } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -18,8 +18,12 @@ function codes(bodies: IFilmBodies): readonly (readonly [string, string])[] {
   return bodies.diagnostics().findings.map(({ code, paths }) => [paths[0]!, code] as const);
 }
 
+const GAP: IAutoMovieSequenceGap = {
+  type: "gap", id: "black", frames: 4, filler: { r: 0, g: 0, b: 0, a: 1, hex: null },
+};
+
 function edit(): IAutoMovieProductionReader {
-  return createTestProduction(["a", "b", "c"].map((shot) => ({ shot, duration: 1 })), 4);
+  return createTestProduction([{ shot: "a", duration: 1 }, { shot: "b", duration: 1 }, GAP], 4);
 }
 
 describe("prepareFilmBodies", (): void => {
@@ -39,7 +43,7 @@ describe("prepareFilmBodies", (): void => {
     };
     assert.deepEqual(seen(0.25), [0.25, null]);
     assert.deepEqual(seen(1.5), [0.5, 0.5]);
-    // The last play is performed, so no body of a staging stands in it.
+    // The gap shows neither play.
     assert.deepEqual(seen(2.5), [null, null]);
     assert.deepEqual(seen(0.5), [0.5, null]);
     assert.deepEqual(asked, ["play-0", "play-1"]);
@@ -76,6 +80,6 @@ describe("prepareFilmBodies", (): void => {
     const bodies: IFilmBodies = prepareFilmBodies(stageTestProduction(edit(), { "play-0": { bodies: ["cart"] } }))!;
     bodies.place(0);
     assert.deepEqual(codes(bodies), [["cart", "body-undrawn"]]);
-    assert.equal(prepareFilmBodies(edit(), () => ({})), undefined);
+    assert.equal(prepareFilmBodies(createTestProduction([GAP], 4), () => ({})), undefined);
   });
 });

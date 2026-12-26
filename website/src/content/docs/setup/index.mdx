@@ -21,7 +21,7 @@ pnpm run dev
 
 You need Node.js 22.23.2 or later, pnpm, Git, and a coding agent that reads `AGENTS.md` and can start subagents.
 
-`dev` serves the page that plays the production's films. The agent adds the other packages, the headless Chromium that capture and render draw in and the FFmpeg that review records with, when the film first needs them.
+`dev` serves the page that plays the production's films. `pnpm install` installs the production's packages, and its `postinstall` script downloads a headless Chromium and the video encoder once per computer.
 
 Open the folder in your coding agent and continue at [Your first film](/docs/first-film). For several films that share instructions and code, see [Several films](/docs/setup/workspace).
 
@@ -114,7 +114,7 @@ npx automovie create my-film
 
 npx downloads the `automovie` command and runs it. The first time, it asks `Ok to proceed?`; type `y` and press Enter. The command refuses a folder that already holds files, so choose a new name.
 
-Move into the new folder and install its packages. Later, when the agent first draws or records the film, it also downloads, once per computer, a headless Chromium, which is a web browser without a window, and FFmpeg, which writes video:
+Move into the new folder and install its packages. Its `postinstall` script also downloads, once per computer, a headless Chromium, which is a web browser without a window, and the video encoder:
 
 ```bash
 cd my-film
@@ -161,7 +161,7 @@ Find the message you see.
 | `running scripts is disabled on this system`, in PowerShell | PowerShell's execution policy blocks the scripts npm installs | Run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, then open a new terminal |
 | `EACCES: permission denied` during `npm install --global` | Node.js was installed into a folder your user cannot write | Install pnpm with the standalone script on [pnpm.io/installation](https://pnpm.io/installation) |
 | An error or warning that names the Node.js version | Node.js is older than 22.23.2 | Install the current LTS version from nodejs.org |
-| `Install @automovie/host alongside this production's SDK` | An older production lacks the package that runs production commands | [Install the matching host](#install-the-matching-host) |
+| `The launcher itself has no command "...", and no @automovie/host is installed in ... to run it.` | An older production lacks the package that runs production commands | [Install the matching host](#install-the-matching-host) |
 | `... is not empty; pass --force to write into it` | The target folder already holds files | Run `create` with a new folder name |
 
 ### Install the matching host

@@ -1,10 +1,14 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { ATM_BUILD } from "../../../internal/cabinet-and-appliance/ATM_BUILD";
 import { ATM_COLORS } from "../../../internal/cabinet-and-appliance/ATM_COLORS";
+import { MACHINE_UNITS } from "../../../internal/cabinet-and-appliance/MACHINE_UNITS";
+import { SERVICE_CABINET_BANDS } from "../../../internal/cabinet-and-appliance/SERVICE_CABINET_BANDS";
 import { createAtmArchetype } from "../../../internal/cabinet-and-appliance/createAtmArchetype";
 
 /** A cash machine that stands on its own, with its screen, keys and slots. */
@@ -74,6 +78,14 @@ export namespace AutoMovieArchetypeAtm {
 
   /** The dimensions the author may fix inside the producer's bands. */
   export type Dimension = "depth" | "height" | "mass" | "width";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    MACHINE_UNITS;
+
+  /** The published figures of a cash machine. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =
+    SERVICE_CABINET_BANDS.atm;
 
   /** Source location, required mass, optional numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -223,4 +235,7 @@ export namespace AutoMovieArchetypeAtm {
 
   /** The colors where the author states none; all of them are authored. */
   export const COLORS: Readonly<Record<Colored, string>> = ATM_COLORS;
+
+  /** Reference empty mass in kilograms. */
+  export const REFERENCE = { mass: 325 } as const;
 }

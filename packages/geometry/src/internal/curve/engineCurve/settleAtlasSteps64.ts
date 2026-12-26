@@ -3,6 +3,7 @@ import type {
   IAutoMovieTessellateParametricAtlas64,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 import { roundingBound } from "../../scalar-arithmetic/roundingBound";
 import type { IAtlasSteps64 } from "./IAtlasSteps64";
 
@@ -70,11 +71,10 @@ export function settleAtlasSteps64(
           (k - 0.5) / along,
           line / across,
         );
-        const off: number = Math.hypot(
-          ...middle.map(
-            (value: number, i: number): number =>
-              value - (previous[i]! + next[i]!) / 2,
-          ),
+        const off: number = hypotBinary64(
+          middle[0] - (previous[0] + next[0]) / 2,
+          middle[1] - (previous[1] + next[1]) / 2,
+          middle[2] - (previous[2] + next[2]) / 2,
         );
         miss = Math.max(miss, off);
         largest = Math.max(largest, ...next.map(Math.abs));

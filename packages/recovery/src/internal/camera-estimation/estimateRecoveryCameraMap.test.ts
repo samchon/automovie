@@ -34,33 +34,11 @@ describe("estimateRecoveryCameraMap", (): void => {
     }
   });
 
-  test("refuses malformed input before any observation", (): void => {
+  test("refuses too few views and insufficient pixel budgets before any observation", (): void => {
     const malformed: [label: string, mutate: (value: IAutoMovieRecoveryCameraMapInput) => void][] = [
-      ["blank scene identity", (value) => (value.objectId = " ")],
       ["one view", (value) => (value.views = value.views.slice(0, 1))],
-      ["a seed of one view", (value) => (value.seedViews = [1, 1])],
-      ["a seed beyond the views", (value) => (value.seedViews = [0, 3])],
-      ["duplicate view identity", (value) => (value.views[2]!.id = value.views[1]!.id)],
-      ["empty provenance", (value) => (value.views[2]!.pixelProvenance = "")],
-      ["sub-pixel width", (value) => (value.views[2]!.width = 0.5)],
-      ["truncated RGB", (value) => (value.views[2]!.rgb8 = new Uint8Array(2))],
-      ["invalid focal length", (value) => (value.views[2]!.camera.focalPx[1] = 0)],
-      ["negative uncertainty", (value) => (value.views[2]!.camera.uncertaintyPx = -1)],
       ["over aggregate pixels", (value) => (value.budget.maxPixels = 2)],
       ["over seed pixels", (value) => (value.seedBudget.maxPixels = 1)],
-      ["zero work", (value) => (value.budget.maxRefinementIterations = 0)],
-      ["reversed map trial limits", (value) => (value.budget.minimumResectionTrials = value.budget.maxResectionTrials + 1)],
-      ["reversed seed trial limits", (value) => (value.seedBudget.minimumRansacTrials = value.seedBudget.maxRansacTrials + 1)],
-      ["more retained features than candidates", (value) => (value.seedBudget.maxFeatures = value.seedBudget.maxCandidates + 1)],
-      ["zero inlier fraction", (value) => (value.policy.minimumResectionInlierFraction = 0)],
-      ["low inlier count", (value) => (value.policy.minimumResectionInliers = 3)],
-      ["right-angle parallax minimum", (value) => (value.policy.minimumPointParallaxRadians = Math.PI / 2)],
-      ["unit stopping confidence", (value) => (value.policy.samplingConfidence = 1)],
-      ["negative seed", (value) => (value.policy.samplingSeed = -1)],
-      ["seed above 32 bits", (value) => (value.seedPolicy.samplingSeed = 2 ** 32)],
-      ["closed rank endpoint", (value) => (value.policy.minimumDesignSingularRatio = 1)],
-      ["negative DLT ratio", (value) => (value.policy.maximumDltNullRatio = -1)],
-      ["invalid seed descriptor ratio", (value) => (value.seedPolicy.descriptorDistanceRatio = 1)],
     ];
     for (const [label, mutate] of malformed) {
       const input: IAutoMovieRecoveryCameraMapInput = createInput();
@@ -75,5 +53,57 @@ describe("estimateRecoveryCameraMap", (): void => {
       assert.ok(!refused.success, label);
       assert.equal(refused.errors[0]!.kind, "admission", label);
     }
+  });
+
+  test("names every replaced input and preserves the three view slots", (): void => {
+    const variants: [string, (value: IAutoMovieRecoveryCameraMapInput) => void][] = [
+      ["$input.objectId", (value) => (value.objectId = " ")],
+      ["$input.seedViews", (value) => (value.seedViews = [1, 1])],
+      ["$input.seedViews", (value) => (value.seedViews = [0, 3])],
+      ["$input.views[2].id", (value) => (value.views[2]!.id = value.views[1]!.id)],
+      ["$input.views[2].pixelProvenance", (value) => (value.views[2]!.pixelProvenance = "")],
+      ["$input.views[2].rgb8", (value) => (value.views[2]!.width = 0.5)],
+      ["$input.views[2].rgb8", (value) => (value.views[2]!.rgb8 = new Uint8Array(2))],
+      ["$input.views[2].camera.focalPx", (value) => (value.views[2]!.camera.focalPx[1] = 0)],
+      ["$input.views[2].camera.uncertaintyPx", (value) => (value.views[2]!.camera.uncertaintyPx = -1)],
+      ["$input.budget.maxRefinementIterations", (value) => (value.budget.maxRefinementIterations = 0)],
+      ["$input.budget.minimumResectionTrials", (value) => (value.budget.minimumResectionTrials = value.budget.maxResectionTrials + 1)],
+      ["$input.seedBudget.minimumRansacTrials", (value) => (value.seedBudget.minimumRansacTrials = value.seedBudget.maxRansacTrials + 1)],
+      ["$input.policy.minimumResectionInlierFraction", (value) => (value.policy.minimumResectionInlierFraction = 0)],
+      ["$input.policy.minimumResectionInliers", (value) => (value.policy.minimumResectionInliers = 3)],
+      ["$input.policy.minimumPointParallaxRadians", (value) => (value.policy.minimumPointParallaxRadians = Math.PI / 2)],
+      ["$input.policy.samplingConfidence", (value) => (value.policy.samplingConfidence = 1)],
+      ["$input.policy.samplingSeed", (value) => (value.policy.samplingSeed = -1)],
+      ["$input.seedPolicy.samplingSeed", (value) => (value.seedPolicy.samplingSeed = 2 ** 32)],
+      ["$input.policy.minimumDesignSingularRatio", (value) => (value.policy.minimumDesignSingularRatio = 1)],
+      ["$input.policy.maximumDltNullRatio", (value) => (value.policy.maximumDltNullRatio = -1)],
+      ["$input.seedPolicy.descriptorDistanceRatio", (value) => (value.seedPolicy.descriptorDistanceRatio = 1)],
+    ];
+    for (const [path, mutate] of variants) {
+      const input: IAutoMovieRecoveryCameraMapInput = createInput();
+      mutate(input);
+      const phases: string[] = [];
+      const outcome = estimateRecoveryCameraMap(input, {
+        onProgress: (phase: string): void => {
+          phases.push(phase);
+        },
+      });
+      assert.ok(!outcome.success && outcome.type === "partial" && outcome.value !== null, path);
+      assert.deepEqual(outcome.errors.map((error) => [error.kind, error.path]), [["admission", path]]);
+      assert.equal(phases.at(-1), "camera-scene-ready");
+      assert.equal(outcome.value.stopReason, "seed-refused");
+      assert.deepEqual(outcome.value.poses, [null, null, null]);
+      assert.deepEqual(outcome.value.unregisteredViews, [0, 1, 2]);
+    }
+  });
+
+  test("a feature limit above the candidate limit leaves the observations unchanged", (): void => {
+    const input: IAutoMovieRecoveryCameraMapInput = createInput();
+    const before: IAutoMovieRecoveryCameraSceneEstimate = value(estimateRecoveryCameraMap(input));
+    input.seedBudget.maxFeatures = input.seedBudget.maxCandidates + 1;
+    const after: IAutoMovieRecoveryCameraSceneEstimate = value(estimateRecoveryCameraMap(input));
+    assert.deepEqual(after.featureCounts, before.featureCounts);
+    assert.deepEqual(after.registration, before.registration);
+    assert.equal(after.stopReason, before.stopReason);
   });
 });

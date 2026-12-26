@@ -126,4 +126,11 @@ export namespace AutoMovieArchetypeHeavyBag {
 
   /** The band of each free dimension. */
   export const BANDS = {} as const;
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = {
+    height: 1.32,
+    diameter: 0.35,
+    mass: 45,
+  } as const;
 }

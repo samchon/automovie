@@ -99,6 +99,21 @@ export function declareTripodCameraRig(
         from: ["headBase"],
       },
     ],
+    fits: [
+      { parts: ["hub", "leg"], depth: scaled(0.5, legDiameter) },
+      { parts: ["leg", "legRod"], depth: rod },
+      { parts: ["neck", "tiltDrum"], depth: scaled(head.drumDiameter / 2, column) },
+      { parts: ["ring", "focusTab"], depth: scaled(lens.tab.edge, lensDiameter) },
+      {
+        parts: ["tiltPlate", "handleRod"],
+        depth: {
+          operator: "min",
+          left: scaled(handle.root, handleLength),
+          right: scaled((head.thickness + handle.rod) / 2, column),
+        },
+      },
+      { parts: ["handleRod", "handleSleeve"], depth: scaled(handle.rod / 2, column) },
+    ],
     parts: [
       {
         id: "leg",

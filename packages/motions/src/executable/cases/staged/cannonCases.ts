@@ -220,7 +220,7 @@ function drill(name: string, word: number | null): IStagedCase {
       ...loads({ person: "n2", id: "loads", from: at("sponges/end") }, at("rams/begin")), ...rams({ person: "n1", id: "rams", from: at("loads/end") }, { turnY: OPEN }, fire), ...pricks({ person: "n3", id: "pricks", from: at("rams/end") }),
       ...points({ person: "gunner", id: "points", from: at("pricks/end") }, 90), ...pulls({ person: "n4", id: "pulls", from: begins }), ...breaks(fire),
       // Both go back from the breech first, and then out behind the wheel.
-      standsUntil("gunner", at("gunner clears/begin")), standsUntil("n3", at("n3 clears/begin")), clears("gunner", at("gunner right goes home/end"), [{ z: -1.45 }]), clears("n3", at("gunner clears/land2"), [{ x: -0.65 }, { x: -0.65, z: -1.05 }]),
+      standsUntil("gunner", at("gunner clears/begin")), standsUntil("n3", at("n3 clears/begin")), clears("gunner", at("gunner right goes home/end"), [{ z: -1.45, steps: 3 }]), clears("n3", at("gunner clears/land2"), [{ x: -0.65, steps: 1 }, { x: -0.65, z: -1.05, steps: 2 }]),
       seen.apart(onPart("n3", "leftIndexTip"), VENT, ["sponges/contact", "sponges/end"], { most: 0.004 }), seen.moved(onPart("shot", "body"), "rams/contact", "rams/home", { most: 0.2 - DEPTH }, AXES.ahead),
       ...inAndOut("pricks", onPart("wire", "face"), 0.065, AXES.up), seen.moved(LANYARD, "pulls/contact", "pulls/value0", { most: 0.001 - PULL }, AXES.ahead),
     ],
@@ -228,8 +228,8 @@ function drill(name: string, word: number | null): IStagedCase {
 }
 
 /** Somebody goes backward along corners, metres to the left and ahead of their post, and looks at the gun all the time. */
-function clears(person: string, from: IAutoMovieInstantReference, points: walkWay.IWay["points"]): IAutoMovieStagingGroup {
-  return walkWay.walks({ id: `${person} clears`, from, person, by: "scene", seconds: 0.55, arms: null, steps: walkWay.along({ points, step: 0.5, faces: 0 }) });
+function clears(person: string, from: IAutoMovieInstantReference, legs: walkWay.IWay["legs"]): IAutoMovieStagingGroup {
+  return walkWay.walks({ id: `${person} clears`, from, person, by: "scene", seconds: 0.55, arms: null, steps: walkWay.along({ legs, faces: 0 }) });
 }
 
 /** The sponge end first, both hands over the staff. */
@@ -371,7 +371,7 @@ const POSTS = {
 } as const;
 const CREW = ["n1", "n2", "n3", "gunner", "n4"] as const;
 
-const MUZZLE = onPart("gun", "muzzle");
+const MUZZLE = onPart("gun", "mouth");
 const VENT = onPart("gun", "vent");
 const LANYARD = onPart("gun", "lanyard#contact");
 const SHAFT = onPart("staff", "grip");

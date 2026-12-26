@@ -20,6 +20,9 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { addFrameEnds } from "../internal/staging-reading/addFrameEnds";
+import { frameBodyIds } from "../internal/staging-reading/frameBodyIds";
+import { trailsFrame } from "../internal/staging-reading/trailsFrame";
 import { EXCAVATOR_DIGS_STAGING } from "../internal/test/EXCAVATOR_DIGS_STAGING";
 import { HORSE_TROTS_STAGING } from "../internal/test/HORSE_TROTS_STAGING";
 import { PERSON_LIFTS_STAGING } from "../internal/test/PERSON_LIFTS_STAGING";
@@ -940,12 +943,67 @@ describe("Reading of a staging", (): void => {
     assert.deepEqual(drawn({ ...law, law: "normal" }, 20, asks("asks", at("start"))), some);
     assert.deepEqual(drawn({ ...law, law: "normal" }, 30).slice(0, 20), some);
     const near10: readonly number[] = drawn({ ...law, law: "normal", most: 0.1 }, 200);
-    assert.deepEqual([Math.min(...near10), Math.max(...near10)], [10 - 0.1, 10 + 0.1]);
+    assert.ok(near10.every((value) => value >= 10 - 0.1 && value <= 10 + 0.1));
+    assert.ok(Math.min(...near10) < 9.95 && Math.max(...near10) > 10.05);
+    assert.equal(near10.filter((value) => Math.abs(value - 10) === 0.1).length, 0);
     assert.equal(new Set(drawn({ ...law, law: "even", per: "body" }, 20)).size, 1);
     const { seed, ...unseeded } = law;
     assert.deepEqual(drawn({ ...unseeded, law: "even" }, 2), [10, 10]);
     const manner: IAutoMovieStagingStatement = { type: "manner", id: "how", body: "walker", during: { type: "interval", from: at("start"), to: null }, seed };
     assert.deepEqual(drawn({ ...unseeded, law: "normal" }, 20, manner), some);
+  });
+
+  test("an exact bound with the same unkeyed drawn number draws once for both least and most", (): void => {
+    const dwell = {
+      type: "drawn",
+      law: "even",
+      mean: 0.5,
+      deviation: 0.2,
+      per: "occurrence",
+      seed: 7,
+    } as const;
+    // Equal unkeyed drawn bounds (whether shared by reference or cloned) must produce one exact duration
+    // rather than two independent draws that can invert least > most.
+    const staged = acceptStaged(readStaged(stageSixLegged([
+      START,
+      { type: "instant", id: "leaves", bounds: [{ after: at("start"), least: dwell, most: { ...dwell } }] },
+      {
+        type: "cycle",
+        id: "exactCycle",
+        from: at("start"),
+        until: { type: "passes", count: 2 },
+        period: { least: dwell, most: { ...dwell } },
+        members: [{ phase: 0, statements: [] }],
+      },
+      {
+        type: "instant",
+        id: "spread",
+        bounds: [{
+          after: at("start"),
+          least: { ...dwell, mean: 0.2, deviation: 0.05 },
+          most: { ...dwell, mean: 0.8, deviation: 0.05 },
+        }],
+      },
+    ])));
+    const leaves = staged.statements.find(({ statement }) => statement.id === "leaves")?.statement;
+    assert.ok(leaves?.type === "instant");
+    const bound = leaves.bounds?.[0];
+    assert.ok(bound !== undefined && typeof bound.least === "number" && typeof bound.most === "number");
+    assert.equal(bound.least, bound.most);
+    assert.ok(bound.least >= 0.3 && bound.least <= 0.7);
+
+    const cycleDurations = staged.durations.filter((d) => d.statement?.path[0] === "exactCycle");
+    assert.equal(cycleDurations.length, 2);
+    for (const d of cycleDurations) {
+      assert.equal(d.least, d.most);
+      assert.ok(d.least >= 0.3 && d.least <= 0.7);
+    }
+
+    const spread = staged.statements.find(({ statement }) => statement.id === "spread")?.statement;
+    assert.ok(spread?.type === "instant");
+    const spreadBound = spread.bounds?.[0];
+    assert.ok(spreadBound !== undefined && typeof spreadBound.least === "number" && typeof spreadBound.most === "number");
+    assert.ok(spreadBound.least < spreadBound.most);
   });
 
   test("a scattered place stays within its bounds on both sides", (): void => {
@@ -1065,5 +1123,92 @@ describe("Reading of a staging", (): void => {
     assert.deepEqual(statements.at(-1)?.frames.map(({ type }) => type), ["fixed", "loose"]);
     assert.deepEqual(refuseStaged(change({ ...cut, loose: "end" }, { ...cut, id: "short", along: { type: "line", places: [{ x: 1, y: 0, z: 0 }] } }, { ...shape, rest: Float64Array.of(0, 0, 0) }))
       .map(({ kind, segments }) => [kind, segments.slice(2).join(".")]), [["reference", "loose"], ["missing", "along.places"], ["range", "rest"]]);
+  });
+
+  test("carried and aligned frames mirror with their local reflection state and resolve their subframes", (): void => {
+    const still = { x: 0, y: 0, z: 0, w: 1 } as const;
+    const world: IAutoMovieFrameReference = { type: "world" };
+    const pelvis: IAutoMovieFrameReference = { type: "body", body: "person", frame: "pelvis" };
+    const sole: IAutoMovieFrameReference = { type: "body", body: "person", frame: "left-sole" };
+    const shift: IAutoMovieRigidTransform = { position: { x: 0.3, y: 0, z: 0.2 }, rotation: still };
+    const cases: readonly (readonly [id: string, frame: IAutoMovieFrameReference, mirroredX: number])[] = [
+      ["body-world", { type: "offset", from: { type: "carried", frame: sole, from: world, to: world }, by: shift }, -0.3],
+      ["body-body", { type: "offset", from: { type: "carried", frame: sole, from: pelvis, to: pelvis }, by: shift }, -0.3],
+      ["world-body", { type: "offset", from: { type: "carried", frame: world, from: pelvis, to: pelvis }, by: shift }, 0.3],
+      ["aligned-body", { type: "offset", from: { type: "aligned", place: world, attitude: sole }, by: shift }, -0.3],
+      ["aligned-world", { type: "offset", from: { type: "aligned", place: sole, attitude: world }, by: shift }, 0.3],
+    ];
+    const aimedCarried: IAutoMovieFrameReference = {
+      type: "aimed",
+      from: { type: "carried", frame: sole, from: world, to: world },
+      toward: world,
+      axis: { x: 1, y: 0, z: 0 },
+    };
+    const goals: readonly IAutoMovieStagingStatement[] = [
+      ...cases.map(([id, frame]): IAutoMovieStagingStatement => ({
+        type: "goal", id, when: { type: "moment", at: at("start") },
+        aim: { type: "frame", frame: sole, in: frame },
+      })),
+      { type: "goal", id: "aimed-carried", when: { type: "moment", at: at("start") }, aim: { type: "frame", frame: sole, in: aimedCarried } },
+    ];
+    const through = (count: number): IAutoMovieResolvedStaging => acceptStaged(readStaged({
+      ...PERSON_LIFTS_STAGING,
+      end: at("start", 1),
+      statements: [START, {
+        type: "cycle", id: "once", from: at("start"), until: { type: "passes", count: 1 }, period: { prefers: 1 },
+        members: [{ phase: 0, symmetries: Array.from({ length: count }, () => ({ body: "person", symmetry: "other-side" })), statements: goals }],
+      }],
+    }));
+    const [none, once, twice] = [through(0), through(1), through(2)];
+    const targetOf = (staging: IAutoMovieResolvedStaging, id: string): IAutoMovieResolvedFrame =>
+      staging.statements.find((one) => one.address.path.at(-1) === id)!.frames[0]!;
+
+    for (const [id, , mirroredX] of cases) {
+      const mirrored = targetOf(once, id);
+      assert.ok(mirrored.type === "derived" && mirrored.rule.type === "offset", id);
+      near([mirrored.rule.by.position.x, mirrored.rule.by.position.y, mirrored.rule.by.position.z], [mirroredX, 0, 0.2], 1e-6);
+      const original = targetOf(none, id);
+      const back = targetOf(twice, id);
+      assert.ok(original.type === "derived" && original.rule.type === "offset" && back.type === "derived" && back.rule.type === "offset");
+      near([back.rule.by.position.x, back.rule.by.position.y, back.rule.by.position.z], [original.rule.by.position.x, original.rule.by.position.y, original.rule.by.position.z], 1e-6);
+    }
+    const aimedOnce = targetOf(once, "aimed-carried");
+    assert.ok(aimedOnce.type === "derived" && aimedOnce.rule.type === "aimed");
+    near([aimedOnce.rule.axis.x, aimedOnce.rule.axis.y, aimedOnce.rule.axis.z], [-1, 0, 0], 1e-6);
+
+    const carriedFrame = targetOf(none, "body-body");
+    assert.ok(carriedFrame.type === "derived" && carriedFrame.of[0]?.type === "derived" && carriedFrame.of[0].rule.type === "carried");
+    const carried = carriedFrame.of[0];
+    assert.equal(carried.of.length, 3);
+    assert.deepEqual(frameBodyIds({ type: "carried", frame: sole, from: { type: "body", body: "box" }, to: pelvis }), ["person", "box", "person"]);
+    assert.deepEqual(frameBodyIds({ type: "aligned", place: sole, attitude: { type: "body", body: "box" } }), ["person", "box"]);
+
+    const delayed: IAutoMovieResolvedFrame = { type: "derived", rule: { type: "delayed", frame: sole, seconds: 0.2 }, of: [carried.of[0]!], bodies: new Int32Array(), statements: new Int32Array(), moment: -1 };
+    assert.equal(trailsFrame({ ...carried, of: [delayed, delayed, delayed] }), true);
+    assert.equal(trailsFrame({ ...carried, of: [delayed, carried.of[1]!, delayed] }), false);
+    const alignedFrame = targetOf(none, "aligned-body");
+    assert.ok(alignedFrame.type === "derived" && alignedFrame.of[0]?.type === "derived" && alignedFrame.of[0].rule.type === "aligned");
+    const aligned = alignedFrame.of[0];
+    assert.equal(aligned.of.length, 2);
+    assert.equal(trailsFrame({ ...aligned, of: [delayed, delayed] }), true);
+    assert.equal(trailsFrame({ ...aligned, of: [aligned.of[0]!, delayed] }), false);
+
+    const source = { ends: [] as { readonly body: number; readonly link: number; readonly target: boolean }[], unknowns: [] as number[], world: false };
+    addFrameEnds(none, { loose: new Set(), masses: new Set() }, source, carried);
+    assert.equal(source.ends.length, 3);
+    const alignedSource = { ends: [] as { readonly body: number; readonly link: number; readonly target: boolean }[], unknowns: [] as number[], world: false };
+    addFrameEnds(none, { loose: new Set(), masses: new Set() }, alignedSource, aligned);
+    assert.equal(alignedSource.world, true);
+    assert.equal(alignedSource.ends.length, 1);
+
+    const missing = readStaged({
+      ...PERSON_LIFTS_STAGING,
+      end: at("start", 1),
+      statements: [START, {
+        type: "goal", id: "bad", when: { type: "moment", at: at("start") },
+        aim: { type: "frame", frame: sole, in: { type: "carried", frame: sole, from: { type: "body", body: "nobody" }, to: world } },
+      }],
+    });
+    assert.deepEqual(refuseStaged(missing).map(({ kind }) => kind), ["reference"]);
   });
 });

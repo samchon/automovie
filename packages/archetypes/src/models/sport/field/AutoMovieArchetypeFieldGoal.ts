@@ -180,4 +180,13 @@ export namespace AutoMovieArchetypeFieldGoal {
       handballGoal: true,
     }),
   } as const;
+
+  /** Reference measurements for each kind, in metres and kilograms. */
+  export const REFERENCE = {
+    footballGoal: { mass: 100 },
+    fieldHockeyGoal: { mass: 50 },
+    iceHockeyGoal: { mass: 30, bar: 0.05 },
+    lacrosseGoal: { mass: 20 },
+    handballGoal: { mass: 30 },
+  } as const;
 }

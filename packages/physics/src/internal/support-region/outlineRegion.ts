@@ -1,4 +1,7 @@
-import { AutoMovieGeometryPlanarHull as PlanarHull } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryPlanarHull as PlanarHull,
+} from "@automovie/geometry";
 
 import type { IRegionReach } from "./IRegionReach";
 
@@ -38,7 +41,7 @@ export function outlineRegion(
         )
       : 0;
     if (
-      Math.hypot(place.x - from.x - along * x, place.z - from.z - along * z) <=
+      AutoMovieGeometryMath.hypot(place.x - from.x - along * x, place.z - from.z - along * z) <=
       near
     ) {
       outline.splice(i, 1);

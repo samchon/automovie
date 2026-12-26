@@ -102,8 +102,6 @@ export namespace AutoMovieArchetypeShowcase {
   /**
    * Recorded Econoco Full Vision length and mass pairs in SI units. The 48 inch
    * model weighs 170 pounds and the 70 inch model weighs 190 pounds.
-   *
-   * @see https://www.econoco.com/media/contentmanager/content/brochure/Showcases_and_Counters_-_2025_1.pdf
    */
   export const MODELS: Readonly<
     Record<
@@ -125,7 +123,7 @@ export namespace AutoMovieArchetypeShowcase {
    *
    * - `top`: the counter's upper face.
    * - `edge`: its customer-side edge along model X.
-   * - `deck`: the base's upper face inside, where goods lie.
+   * - `inside`: the base's upper face inside, where goods lie.
    * - `shelf1` onward: the shelves from the lowest.
    * - `leftDoor`, `rightDoor`: the panes on `+X` and `-X`, each of which slides
    *   toward the other's side until they lap.
@@ -135,7 +133,7 @@ export namespace AutoMovieArchetypeShowcase {
   export type Affordance =
     | "top"
     | "edge"
-    | "deck"
+    | "inside"
     | `shelf${number}`
     | "leftDoor"
     | "rightDoor"

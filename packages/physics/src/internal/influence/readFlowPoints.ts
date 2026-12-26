@@ -8,8 +8,9 @@ import { turnVector } from "./turnVector";
 /**
  * Read how a solid lies in a fluid by the middles of its eight parts.
  *
- * Each part comes in evenly over its own height, so a block that lies level is borne by its depth, and
- * one that leans or lies on a slope is borne more on its lower side.
+ * The projection of a cell onto the normal is a sum of three uniform
+ * intervals. Combine the two smaller ones, keeping the full span. The
+ * resulting trapezoidal density is exact for a tilt about one cell axis.
  *
  * @param frames Frames of the links of its body.
  * @param carrier The frame that carries the fluid at that second.
@@ -46,18 +47,28 @@ export function readFlowPoints(
     const height: number = (x - surface[0]) * nx +
       (y - surface[1]) * ny +
       (z - surface[2]) * nz;
-    const span: number = arms.reduce(
-      (sum, arm) => sum + Math.abs(arm[0] * nx + arm[1] * ny + arm[2] * nz),
-      0,
-    );
-    const over: number = Math.max(2 * span, width);
+    let span: number = 0;
+    let largest: number = 0;
+    for (const arm of arms) {
+      const reach: number = Math.abs(arm[0] * nx + arm[1] * ny + arm[2] * nz);
+      span += reach;
+      largest = Math.max(largest, reach);
+    }
+    const major: number = Math.max(largest, span - largest);
+    const minor: number = span - major;
+    const depth: number = span - Math.abs(height);
+    const tail: number = depth <= 0
+      ? 0
+      : depth < 2 * minor
+        ? (depth / minor) * (depth / major) / 8
+        : (depth - minor) / (2 * major);
     return {
       place: [x, y, z],
-      share: over > 0
-        ? Math.min(1, Math.max(0, 1 / 2 - height / over))
+      share: width > 2 * span
+        ? Math.min(1, Math.max(0, 1 / 2 - height / width))
         : height < 0
-          ? 1
-          : 0,
+          ? 1 - tail
+          : tail,
       height,
       span,
       surface,

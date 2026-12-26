@@ -23,7 +23,11 @@ import type { IFramePlace } from "./IFramePlace";
 import type { IRuledFrame } from "./IRuledFrame";
 import { relayFrames } from "./relayFrames";
 
-/** Below it the frame would turn a million times as fast as what it follows. */
+/**
+ * Dimensionless collinearity / antiparallel cutoff (`1e-6`, unit-vector norm)
+ * bounding angular sensitivity to `<= 10^6` across all length scales; below
+ * this threshold the fallback branch runs and reports a `FrameDoubt`.
+ */
 const UNSETTLED: number = 1e-6;
 
 const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -37,6 +41,10 @@ const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  * upright.
  *
  * @param axis Unit direction in the axes of the frame.
+ * @reference Shoemake (1985), "Animating Rotation with Quaternion Curves",
+ *   SIGGRAPH 1985; Murray, Li & Sastry (1994), "A Mathematical Introduction to
+ *   Robotic Manipulation", §2 (shortest-arc aiming frame on SO(3) and spatial
+ *   angular-velocity Jacobian).
  */
 export function placeAimed(
   from: IFramePlace,

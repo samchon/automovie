@@ -141,6 +141,18 @@ export function prepareRecoveryMapJointBlocks(
           rows[rLen + column] = dampRow;
         }
       }
+      // Track non-zero camera columns for this landmark so Givens rotations touch only active columns.
+      const activeCols: number[] = [];
+      for (let c: number = 0; c < cameraWidth; c++) {
+        for (let r: number = 0; r < rLen; r++) {
+          if (block.cameraRows[r]![c] !== 0) {
+            activeCols.push(c);
+            break;
+          }
+        }
+      }
+      const m: number = activeCols.length;
+      const rhsCol: number = 3 + cameraWidth;
       for (let column: number = 0; column < 3; column++) {
         const pivotRow: number[] = rows[column]!;
         for (let row: number = totalLocalRows - 1; row > column; row--) {
@@ -151,12 +163,23 @@ export function prepareRecoveryMapJointBlocks(
           const norm: number = Math.hypot(a, b),
             cosine: number = a / norm,
             sine: number = b / norm;
-          for (let index: number = column; index < localWidth; index++) {
+          for (let index: number = column; index < 3; index++) {
             const first: number = pivotRow[index]!,
               second: number = curRow[index]!;
             pivotRow[index] = cosine * first + sine * second;
             curRow[index] = -sine * first + cosine * second;
           }
+          for (let k: number = 0; k < m; k++) {
+            const index: number = 3 + activeCols[k]!;
+            const first: number = pivotRow[index]!,
+              second: number = curRow[index]!;
+            pivotRow[index] = cosine * first + sine * second;
+            curRow[index] = -sine * first + cosine * second;
+          }
+          const firstRhs: number = pivotRow[rhsCol]!,
+            secondRhs: number = curRow[rhsCol]!;
+          pivotRow[rhsCol] = cosine * firstRhs + sine * secondRhs;
+          curRow[rhsCol] = -sine * firstRhs + cosine * secondRhs;
         }
       }
       triangular.push([rows[0]!, rows[1]!, rows[2]!]);

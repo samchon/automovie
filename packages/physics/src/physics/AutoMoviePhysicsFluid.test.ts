@@ -181,6 +181,51 @@ describe("AutoMoviePhysicsFluid.simulate", () => {
   });
 });
 
+describe("AutoMoviePhysicsFluid.initial and prepareDrops", () => {
+  it("reads step 0 across unrelated basins and rescales depths and volumes consistently", () => {
+    const pond = AutoMoviePhysicsFluid.initial(fluidDomain());
+    assert.deepEqual(
+      [pond.step, pond.time, pond.depth, pond.volume],
+      [0, 0, [1.5, 0.5], 2],
+    );
+
+    const sL: number = 2.5;
+    const base = flatBasin({ columns: 4, rows: 3, depth: 0.4 });
+    const bigger = flatBasin({
+      columns: 4,
+      rows: 3,
+      depth: 0.4 * sL,
+      overrides: {
+        grid: { ...base.grid, cellX: base.grid.cellX * sL, cellZ: base.grid.cellZ * sL },
+        solver: { ...base.solver, referenceDepth: base.solver.referenceDepth * sL },
+      },
+    });
+    const s0 = AutoMoviePhysicsFluid.initial(base);
+    const s1 = AutoMoviePhysicsFluid.initial(bigger);
+    assert.equal(s0.step, 0);
+    assert.equal(s1.step, 0);
+    assert.ok(nclose(s1.depth[0]! / s0.depth[0]!, sL, 1e-12));
+    assert.ok(nclose(s1.volume / s0.volume, sL * sL * sL, 1e-12));
+  });
+
+  it("emits drops from emitter origin and scales drop heights with length and time", () => {
+    const base = flatBasin({
+      columns: 4,
+      rows: 3,
+      depth: 0.5,
+      overrides: { id: "drops", emitters: [emitter("jet", 1)] },
+    });
+    const sample = AutoMoviePhysicsFluid.prepareDrops(base);
+    const atHalf = sample(0.5);
+    assert.ok(atHalf.particles.length > 0);
+    for (const drop of atHalf.particles) {
+      assert.equal(drop.emitter, "jet");
+      assert.ok(drop.ageRatio >= 0 && drop.ageRatio <= 1);
+      assert.ok(Number.isFinite(drop.position.y));
+    }
+  });
+});
+
 /** A valid emitter of eight drops a second that live so long. */
 function emitter(id: string, lifetime: number): IAutoMovieFluidEmitter {
   return {

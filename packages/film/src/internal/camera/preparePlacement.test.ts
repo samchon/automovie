@@ -9,7 +9,9 @@ import { test } from "vitest";
 import type { ICameraSample } from "./ICameraSample";
 import { frameInputs } from "./frameInputs";
 import { framesPerformer } from "./framesPerformer";
+import { picturePoint } from "./picturePoint";
 import { placeCamera } from "./placeCamera";
+import { prepareKeyTrack } from "./prepareKeyTrack";
 import { preparePlacement } from "./preparePlacement";
 
 const NO_PARENT: ReadonlyMap<object, IAutoMovieRigidTransform> = new Map();
@@ -207,4 +209,152 @@ test("a single composition turns with its up guide", (): void => {
   assert.ok(vclose(AutoMovieGeometryQuaternion.rotateVector(camera.rotation, { x: 0, y: 1, z: 0 }), { x: 1, y: 0, z: 0 }, 1e-12));
   assert.ok(vclose(camera.position, { x: 1, y: 0, z: 4 }, 1e-12));
   assert.ok(!preparePlacement({ ...from, up: from.bearing }, inputs, gate, 10, [10, 14]).success);
+});
+
+test("around blends direction, log distance and picture place about a region", (): void => {
+  const startPose: Extract<Placement, { type: "single" }> = {
+    type: "single", region: "body", bearing: { x: 0, y: 0, z: 1 },
+    point: { x: 0.3, y: 0.5 }, top: 0.25, bottom: 0.75,
+  };
+  const endPose: Extract<Placement, { type: "single" }> = {
+    type: "single", region: "body", bearing: { x: 1, y: 0, z: 0 },
+    point: { x: 0.7, y: 0.5 }, top: 0.375, bottom: 0.625,
+  };
+  const orbit: Move = { type: "move", start: 1, end: 3, from: startPose, to: endPose, around: "body" };
+  const plan: ReturnType<typeof preparePlacement> = preparePlacement(orbit, inputs, gate, 10, [10, 14]);
+  assert.ok(plan.success);
+  const at11 = plan.value(sample(11, 0), NO_PARENT, placeCamera)!;
+  const at12 = plan.value(sample(12, 0), NO_PARENT, placeCamera)!;
+  const at13 = plan.value(sample(13, 0), NO_PARENT, placeCamera)!;
+  const centre: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+  const d0: number = Math.hypot(at11.position.x - centre.x, at11.position.y - centre.y, at11.position.z - centre.z);
+  const dHalf: number = Math.hypot(at12.position.x - centre.x, at12.position.y - centre.y, at12.position.z - centre.z);
+  const d1: number = Math.hypot(at13.position.x - centre.x, at13.position.y - centre.y, at13.position.z - centre.z);
+  assert.ok(Math.abs(dHalf - Math.sqrt(d0 * d1)) < 1e-12);
+  // Halfway between (0,0,1) and (1,0,0) lies at 45 degrees in XZ.
+  assert.ok(Math.abs((at12.position.x - centre.x) / dHalf - Math.SQRT1_2) < 1e-12);
+  assert.ok(Math.abs((at12.position.z - centre.z) / dHalf - Math.SQRT1_2) < 1e-12);
+  const pic = picturePoint({ camera: at12, projection: gate }, centre);
+  assert.ok(pic && Math.abs(pic.x - 0.5) < 1e-12 && Math.abs(pic.y - 0.5) < 1e-12);
+
+  // Opposite directions leave the way open and return null during the move.
+  const opposite: Move = {
+    type: "move", start: 1, end: 3, around: "body",
+    from, to: { ...from, bearing: { x: 0, y: 0, z: -1 } },
+  };
+  const oppPlan = preparePlacement(opposite, inputs, gate, 10, [10, 14]);
+  assert.ok(oppPlan.success);
+  assert.equal(oppPlan.value(sample(12, 0), NO_PARENT, placeCamera), null);
+
+  // An absent region is reported and falls back to the direct blend.
+  const missing: Move = { ...move, around: "unknown" };
+  const missPlan = preparePlacement(missing, inputs, gate, 10, [10, 14]);
+  assert.ok(!missPlan.success && missPlan.value);
+  assert.deepEqual(missPlan.errors.map((error) => error.segments), [["placement", "around"]]);
+  assert.ok(vclose(missPlan.value(sample(12, 3), NO_PARENT, placeCamera)!.position, { x: 5, y: 1, z: 2 }, 1e-12));
+
+  // Keys support per-segment around; fixed keys with around still frame a performer.
+  const fixedA: Extract<Placement, { type: "fixed" }> = {
+    type: "fixed", frame: { position: { x: 0, y: 1, z: 4 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  };
+  const fixedB: Extract<Placement, { type: "fixed" }> = {
+    type: "fixed", frame: { position: { x: 4, y: 1, z: 0 }, rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90) },
+  };
+  const keyAround: Extract<Placement, { type: "keys" }> = {
+    type: "keys", keys: [
+      { seconds: 1, placement: fixedA, around: "body" },
+      { seconds: 3, placement: fixedB, around: "unknown" },
+    ],
+  };
+  assert.equal(framesPerformer(keyAround), true);
+  // Last key's around has no effect.
+  const keyPlan = preparePlacement(keyAround, inputs, gate, 10, [10, 14]);
+  assert.ok(keyPlan.success);
+  const keyMid = keyPlan.value(sample(12, 0), NO_PARENT, placeCamera)!;
+  assert.ok(vclose(keyMid.position, { x: 4 * Math.SQRT1_2, y: 1, z: 4 * Math.SQRT1_2 }, 1e-12));
+
+  // Absent region on a non-final key is reported with its key path and falls back to direct blend.
+  const missingKeyAround: Extract<Placement, { type: "keys" }> = {
+    type: "keys",
+    keys: [
+      { seconds: 1, placement: fixedA, around: "unknown" },
+      { seconds: 3, placement: fixedB },
+    ],
+  };
+  const missKeyPlan = preparePlacement(missingKeyAround, inputs, gate, 10, [10, 14]);
+  assert.ok(!missKeyPlan.success && missKeyPlan.value);
+  assert.deepEqual(missKeyPlan.errors.map((error) => error.segments), [
+    ["placement", "keys", 0, "around"],
+  ]);
+  assert.ok(vclose(missKeyPlan.value(sample(12, 0), NO_PARENT, placeCamera)!.position, { x: 2, y: 1, z: 2 }, 1e-12));
+
+  // Behind-camera centre returns null during the around blend.
+  const facingAway: Extract<Placement, { type: "fixed" }> = {
+    type: "fixed",
+    frame: {
+      position: { x: 0, y: 1, z: 4 },
+      rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(180),
+    },
+  };
+  const behindMove: Move = {
+    type: "move",
+    start: 1,
+    end: 3,
+    from: facingAway,
+    to: fixedB,
+    around: "body",
+  };
+  const behindPlan = preparePlacement(behindMove, inputs, gate, 10, [10, 14]);
+  assert.ok(behindPlan.success);
+  assert.equal(behindPlan.value(sample(12, 0), NO_PARENT, placeCamera), null);
+});
+
+test("forProjection rebinds framing gates identically to fresh preparePlacement", (): void => {
+  const plan = preparePlacement(move, inputs, gate, 10, [10, 14]);
+  assert.ok(plan.success);
+  const wideGate: IAutoMovieFilmView.IProjection = {
+    left: -2,
+    right: 2,
+    top: 1,
+    bottom: -1,
+    near: 1,
+    far: 20,
+  };
+  const rebound = plan.value.forProjection(wideGate);
+  const fresh = preparePlacement(move, inputs, wideGate, 10, [10, 14]);
+  assert.ok(rebound && fresh.success);
+  for (const [time, x] of [
+    [10, 0],
+    [11.5, 2],
+    [12, 3],
+    [13, 7],
+  ] as const) {
+    const a = rebound(sample(time, x), NO_PARENT, placeCamera)!;
+    const b = fresh.value(sample(time, x), NO_PARENT, placeCamera)!;
+    assert.ok(vclose(a.position, b.position, 1e-12));
+    assert.ok(
+      vclose(
+        AutoMovieGeometryQuaternion.rotateVector(a.rotation, { x: 0, y: 0, z: -1 }),
+        AutoMovieGeometryQuaternion.rotateVector(b.rotation, { x: 0, y: 0, z: -1 }),
+        1e-12,
+      ),
+    );
+  }
+  assert.equal(plan.value.forProjection(gate), plan.value);
+});
+
+test("prepareKeyTrack resolves left-side step limits via binary search without linear scan", (): void => {
+  const track = prepareKeyTrack([
+    { seconds: 1, easing: "step" },
+    { seconds: 3, easing: "linear" },
+    { seconds: 5, easing: "step" },
+    { seconds: 7 },
+  ]);
+  assert.ok(track);
+  assert.deepEqual(track(3, "left"), { from: 0, to: 0, share: 0 });
+  assert.deepEqual(track(3), { from: 1, to: 1, share: 0 });
+  assert.deepEqual(track(5, "left"), { from: 2, to: 2, share: 0 });
+  assert.deepEqual(track(7, "left"), { from: 2, to: 2, share: 0 });
+  assert.deepEqual(track(7), { from: 3, to: 3, share: 0 });
+  assert.deepEqual(track(1, "left"), { from: 0, to: 0, share: 0 });
 });

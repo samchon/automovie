@@ -42,7 +42,7 @@ test("what loose matter states has a size that matter can have", (): void => {
   assert.deepEqual(of({ ...cord, lag: 0 }), [["range", "lag"]]);
   assert.deepEqual(of({ ...cord, flat: { out: Float64Array.of(0, 1, 0, 0, 1, 0), bend: 1, thickness: 0 } }), [["range", "flat.thickness"]]);
   assert.deepEqual(of({ ...sheet, open: 0.6, weaker: [{ points: Uint32Array.of(0, 2), breaks: 0.05 }] }), []);
-  assert.deepEqual(of({ ...sheet, open: 1, weaker: [{ points: Uint32Array.of(0, 9, 8), breaks: 0 }] }), [["range", "weaker.0.breaks"], ["range", "weaker.0.points.1"], ["range", "open"]]);
+  assert.deepEqual(of({ ...sheet, open: 1, weaker: [{ points: Uint32Array.of(0, 9, 8), breaks: 0 }] }), [["range", "open"], ["range", "weaker.0.points.1"], ["range", "weaker.0.breaks"]]);
 });
 
 test("a body weighs what its loose matter carries, and a wrong one of these is told", (): void => {
@@ -63,5 +63,5 @@ test("a body weighs what its loose matter carries, and a wrong one of these is t
     faults(rig([{ part: "pendant", points: [{ index: 2, weight: 1 }], mass: 0, reach: -1 }])),
     [["range", "carries.0.mass"], ["range", "carries.0.reach"]],
   );
-  assert.deepEqual(faults(rig([{ part: "pendant", points: [{ index: 7, weight: 1 }] }]))[0], ["range", "carries.0.points.0.index"]);
+  assert.deepEqual(faults(rig([{ part: "pendant", points: [{ index: 7, weight: 1 }] }])), [["range", "carries.0.points.0.index"]]);
 });

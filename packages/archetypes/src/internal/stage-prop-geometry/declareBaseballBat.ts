@@ -6,12 +6,12 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBaseballBat } from "../../models/sport/equipment/AutoMovieArchetypeBaseballBat";
-import type { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeClub";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { BASEBALL_BAT_COLORS } from "./BASEBALL_BAT_COLORS";
+import type { ClubDimension } from "./ClubDimension";
 
 /**
  * A wooden bat standing on its knob: the slender handle, a taper that widens
@@ -129,4 +129,4 @@ export function declareBaseballBat(
   };
 }
 
-type Dimension = AutoMovieArchetypeClub.Dimension;
+type Dimension = ClubDimension;

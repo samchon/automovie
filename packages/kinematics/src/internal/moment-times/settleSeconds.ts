@@ -12,7 +12,6 @@ import type { SettledSeconds } from "./SettledSeconds";
  * @param rest Seconds by which a reading may miss to be the answer at once.
  * @param tolerance Seconds within which two times are one.
  * @param next What follows from some seconds.
- * @reference B. M. Irons, R. C. Tuck, "A version of the Aitken accelerator for computer iteration", Int. J. Numer. Methods Eng. 1, 1969, 275-277, cited from general knowledge, not opened: one factor for all unknowns from two misses. Departure: it is used once and not repeated.
  */
 export function settleSeconds<T>(
   start: Float64Array,

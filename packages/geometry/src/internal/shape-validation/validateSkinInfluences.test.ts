@@ -1,6 +1,7 @@
-import type { IAutoMovieViolationAppendRangeSink } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
+
+import type { IViolationAppendRangeSink } from "../validation-diagnostics/IViolationAppendRangeSink";
 
 import { validateSkinInfluences } from "./validateSkinInfluences";
 
@@ -9,7 +10,7 @@ function admits(weights: readonly number[], slots: number): boolean {
   let faults: number = 0;
   const sink = { push: (): void => void ++faults, range: (): void => undefined };
   const row: number[] = Array.from({ length: slots }, (_: unknown, slot: number): number => weights[slot] ?? 0);
-  validateSkinInfluences({ boneIndices: row.map((): number => 0), weights: row }, 1, 1, "$", sink as unknown as IAutoMovieViolationAppendRangeSink, slots);
+  validateSkinInfluences({ boneIndices: row.map((): number => 0), weights: row }, 1, 1, "$", sink as unknown as IViolationAppendRangeSink, slots);
   return faults === 0;
 }
 

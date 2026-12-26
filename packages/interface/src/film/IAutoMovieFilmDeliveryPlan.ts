@@ -6,7 +6,6 @@ import type {
   IAutoMovieExportOutcome,
 } from "../export";
 import type { AutoMovieFilmFindingKind } from "./AutoMovieFilmFindingKind";
-import type { IAutoMovieFilmDeliveryGarment } from "./IAutoMovieFilmDeliveryGarment";
 import type { IAutoMovieFilmDeliveryGeneration } from "./IAutoMovieFilmDeliveryGeneration";
 import type { IAutoMovieFilmDeliveryMeshes } from "./IAutoMovieFilmDeliveryMeshes";
 import type { IAutoMovieFilmDeliveryModel } from "./IAutoMovieFilmDeliveryModel";
@@ -54,7 +53,6 @@ export namespace IAutoMovieFilmDeliveryPlan {
         | IAutoMovieFilmDeliveryScene
         | IAutoMovieFilmDeliveryMeshes
         | IAutoMovieFilmDeliveryModel
-        | IAutoMovieFilmDeliveryGarment
       ));
 
   /** The writer identifies the destination. The compiler supplies the reference curve. */
@@ -116,11 +114,7 @@ export namespace IAutoMovieFilmDeliveryPlan {
     ): IAutoMovieResult<readonly Float64Array[], IAutoMovieCompilerFinding<AutoMovieFilmFindingKind | "stale">, null>;
   }
 
-  /**
-   * Target a supported property of a bound destination.
-   *
-   * glTF-Validator 40a561dad1bf khr_animation_pointer.dart lines 52–59.
-   */
+  /** Target a supported property of a bound destination. */
   export type IChannel = IAutoMovieFilmDeliveryNode | IAutoMovieFilmDeliveryPointer;
 
   /** Ordered source binding and encoded knots shared by both target forms. */

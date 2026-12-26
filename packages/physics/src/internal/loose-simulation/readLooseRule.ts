@@ -13,8 +13,13 @@ import { readSlidingPair } from "./readSlidingPair";
 import { returnOfLayers } from "./returnOfLayers";
 
 /**
- * What counts where neither material tells a number. Both are guesses, and a finding names them once
- * the two meet: a friction in the middle of what dry solids have, and a blow that keeps nothing.
+ * Dimensionless defaults when neither material states friction or restitution.
+ * Both are recorded in `guesses` and reported as findings when the pair meets:
+ * `friction = 0.5` is the midpoint of typical dry-solid static friction
+ * coefficients (`0.3–0.7`, Beer, Johnston, Mazurek, Cornwell & Self, *Vector
+ * Mechanics for Engineers: Statics*, 11th ed., ch. 8, Table 8.1), and
+ * `restitution = 0` is a purely inelastic impact. Both are dimensionless and
+ * invariant under length, mass, and time unit rescaling.
  */
 const ASSUMED: Readonly<Record<"friction" | "restitution", number>> = {
   friction: 1 / 2,

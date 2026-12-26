@@ -9,7 +9,7 @@ import type { IHumanLimbForm } from "./IHumanLimbForm";
  */
 export const HUMAN_PALM_FORM: IHumanLimbForm = {
   stations: [
-    { place: -0.103, girth: { wristCircumference: 1.037 }, ratio: 0.772, square: 0.044, side: -0.02, front: -0.069 },
+    { place: -0.103, girth: { wristCircumference: 1.016 }, ratio: 0.66, square: 0.044, side: -0.02, front: -0.069 },
     { place: 0.25, girth: { handCircumference: 0.712, wristCircumference: 0.408 }, ratio: 0.598, square: 0.044, side: -0.216, front: -0.323 },
     { place: 0.55, girth: { handCircumference: 1.041 }, ratio: 0.4, square: 0.044, side: -0.229, front: -0.171 },
     { place: 0.874, girth: { handCircumference: 1 }, ratio: 0.412, square: 0.044, side: -0.302, front: -0.058 },

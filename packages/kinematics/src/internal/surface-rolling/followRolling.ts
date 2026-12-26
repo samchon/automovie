@@ -12,7 +12,11 @@ import type { IRollingPair } from "./IRollingPair";
 import { prepareRolling } from "./prepareRolling";
 import { seePair } from "./seePair";
 
-/** Follow the round side of a relation over the other one, and give where it is at some seconds, as far as the movement is known. */
+/**
+ * Follow the round side of a relation over the other one, and give where it is at some seconds, as far as the movement is known.
+ *
+ * @reference [D. J. Montana, The Kinematics of Contact and Grasp, Int. J. Robot. Res. 7(3):17–32 (1988)](https://doi.org/10.1177/027836498800700302): cumulative contact-point slip integration along the rolling trajectory.
+ */
 export function followRolling(
   { staging, seconds, pieces, statement, at, side }: AutoMovieKinematicsSurfaceRolling.IProps,
 ): IAutoMovieStagingResult<Places, Places | null> {

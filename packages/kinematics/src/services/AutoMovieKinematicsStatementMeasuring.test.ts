@@ -189,8 +189,8 @@ describe("A statement on a pose", (): void => {
     angle: wishFor({ type: "angle", a: shade, axisA: Z, b: tip, axisB: { x: 0, y: 1, z: 0 } }),
     signed: wishFor({ type: "angle", a: shade, axisA: Z, b: tip, axisB: { x: 0, y: 1, z: 0 }, about: { x: 1, y: 0, z: 0 } }),
     coordinate: wishFor({ type: "coordinate", coordinate: { body: "arm", of: "joint-2" } }),
-    cover: wishFor({ type: "cover", of: { type: "body", body: "block", frame: "under" }, on: { type: "body", body: "ground", frame: "top" } }, {}, 0.01),
-    volume: wishFor({ type: "volume", of: { body: "block", part: "box" }, plane: { type: "offset", from: WORLD, by: place(0, 0.42, 0, degrees(5, 0, 3)) } }, {}, 1e-4),
+    cover: wishFor({ type: "cover", of: { type: "body", body: "block", frame: "under" }, on: { type: "body", body: "ground", frame: "top" } }, { least: 0 }, 0.01),
+    volume: wishFor({ type: "volume", of: { body: "block", part: "box" }, plane: { type: "offset", from: frame("ground", "top"), by: place(0, 0.42, 0, degrees(5, 0, 3)) } }, { least: 0 }, 1e-4),
     surfaces: relate(frame("ground", "top"), frame("block", "under"), { meet: "surfaces" }),
     round: relate(frame("ball", "skin"), frame("block", "above"), { meet: "surfaces", hold: { x: { type: "open" }, z: { type: "open" } } }),
     drum: relate(frame("block", "above"), frame("drum", "tread"), { meet: "surfaces", hold: { x: { type: "open" }, z: { type: "open" } } }),
@@ -662,10 +662,14 @@ describe("A statement on a pose", (): void => {
     assert.deepEqual([answer.value.rows, answer.warnings ?? []], [[], []]);
   });
 
-  test("a mass that a rig does not state leaves out only what reads it", (): void => {
+  test("an assumed mass places its frame at the centre of the solid and reports its source", (): void => {
     const stated: stateBodies.IStated = mixed(wish(WORLD, { type: "mass", bodies: ["ball"] }));
     const answer = ask(stated);
-    assert.deepEqual([refuseStaged(answer).map(({ kind }) => kind), answer.value.rows], [["missing"], []]);
+    const measured = acceptStaged(answer);
+    assert.deepEqual(answer.warnings?.map(({ kind, segments }) => [kind, segments]), [["missing", ["links", 0, "mass"]]]);
+    near(valueOf(measured, "x"), 1.4, 1e-12);
+    near(valueOf(measured, "y"), 1.1, 1e-12);
+    near(valueOf(measured, "z"), 0.5, 1e-12);
   });
 
   test("bounds that cross on their way count as the least one", (): void => {

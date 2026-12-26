@@ -67,12 +67,22 @@ export function poseTarget(
     one.laid.some(
       (unknown) => unknown.body === body && unknown.coordinates.includes(coordinate),
     );
+  const isKeyedBefore = (body: number, coordinate: number): boolean =>
+    posed.some(
+      (one) =>
+        one.second < second &&
+        isLaid(one, body, coordinate) &&
+        one.statements.some(
+          (st) => staging.statements[st]!.statement.type === "keys",
+        ),
+    );
   const free: readonly IAutoMovieResolvedPart.IUnknown[] = open.map((unknown) => ({
     ...unknown,
     coordinates: unknown.coordinates.filter(
       (coordinate) =>
-        !posed.some((one) => one.second < second && isLaid(one, unknown.body, coordinate)) ||
-        !posed.some((one) => one.second > second && isLaid(one, unknown.body, coordinate)),
+        !isKeyedBefore(unknown.body, coordinate) &&
+        (!posed.some((one) => one.second < second && isLaid(one, unknown.body, coordinate)) ||
+          !posed.some((one) => one.second > second && isLaid(one, unknown.body, coordinate))),
     ),
   }));
 

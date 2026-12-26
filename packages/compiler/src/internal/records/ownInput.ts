@@ -1,33 +1,220 @@
 import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
 
+import type { IKept } from "./IKept";
+import type { IOwnedInput } from "./IOwnedInput";
 import type { IStore } from "./IStore";
 import { ownBinary } from "./ownBinary";
 
 /**
- * Copy an input so that the caller can go on changing its own. A part that is a
- * kept answer is never changed, so it stays the same object. Maps are put in the
- * order of their keys.
+ * Copy an input so that the caller can go on changing its own, while measuring
+ * its byte footprint and buffer owners in the same walk.
+ *
+ * Kept answers and verified normalized frozen plain subtrees (standard
+ * prototype, no accessors, no non-enumerable or symbol keys) are reused
+ * directly without allocation. Ordinary mutable plain records and arrays use
+ * one single key walk with per-property descriptor/accessor checks instead of
+ * allocating bulk descriptor maps. Maps are put in the order of their keys.
  */
-export function ownInput(store: IStore, value: unknown): unknown {
-  if (value === null || typeof value !== "object" || store.kept.has(value))
-    return value;
-  if (ArrayBuffer.isView(value) || value instanceof ArrayBuffer)
-    return ownBinary(value);
-  if (value instanceof Map) {
-    const copy: Map<unknown, unknown> = new Map();
-    for (const key of [...value.keys()].sort(Plain.comparePlainKeys))
-      copy.set(ownInput(store, key), ownInput(store, value.get(key)));
-    return copy;
+export function ownInput(store: IStore, value: unknown): IOwnedInput {
+  const owners: Map<object, number> = new Map();
+  const objects: Set<object> = new Set();
+  let bytes: number = 0;
+  let sawAccessor: boolean = false;
+
+  function visit(item: unknown): unknown {
+    bytes += 8;
+    if (typeof item === "string") {
+      bytes += 2 * item.length;
+      return item;
+    }
+    if (typeof item === "bigint") {
+      bytes += 2 * String(item).length;
+      return item;
+    }
+    if (item === null || typeof item !== "object") return item;
+    const kept: IKept | undefined = store.kept.get(item);
+    if (kept !== undefined) {
+      for (const [owner, size] of kept.owners) owners.set(owner, size);
+      return item;
+    }
+    if (ArrayBuffer.isView(item) || item instanceof ArrayBuffer) {
+      const copy: unknown = ownBinary(item);
+      const buffer: ArrayBufferLike | undefined = ArrayBuffer.isView(copy)
+        ? copy.buffer
+        : copy instanceof ArrayBuffer
+          ? copy
+          : undefined;
+      if (buffer !== undefined) owners.set(buffer, buffer.byteLength);
+      if (copy !== null && typeof copy === "object") objects.add(copy);
+      return copy;
+    }
+    if (item instanceof Map) {
+      const copy: Map<unknown, unknown> = new Map();
+      for (const key of [...item.keys()].sort(Plain.comparePlainKeys))
+        copy.set(visit(key), visit(item.get(key)));
+      objects.add(copy);
+      return copy;
+    }
+    if (Array.isArray(item)) {
+      const length: number = item.length;
+      if (!Object.isFrozen(item)) {
+        const copy: unknown[] = new Array(length);
+        for (let i: number = 0; i < length; ++i) {
+          const descriptor: PropertyDescriptor | undefined =
+            Object.getOwnPropertyDescriptor(item, i);
+          if (descriptor === undefined) continue;
+          let part: unknown;
+          if ("value" in descriptor) {
+            part = descriptor.value;
+          } else {
+            sawAccessor = true;
+            part = item[i];
+          }
+          copy[i] = visit(part);
+        }
+        objects.add(copy);
+        return copy;
+      }
+      let reusable: boolean = Object.getPrototypeOf(item) === Array.prototype;
+      let copy: unknown[] | undefined = reusable ? undefined : new Array(length);
+      let present: number = 0;
+      for (let i: number = 0; i < length; ++i) {
+        const descriptor: PropertyDescriptor | undefined =
+          Object.getOwnPropertyDescriptor(item, i);
+        if (descriptor === undefined) continue;
+        ++present;
+        let part: unknown;
+        if ("value" in descriptor) {
+          if (!descriptor.enumerable) reusable = false;
+          part = descriptor.value;
+        } else {
+          sawAccessor = true;
+          reusable = false;
+          part = item[i];
+        }
+        const next: unknown = visit(part);
+        if (copy !== undefined) {
+          copy[i] = next;
+        } else if (!reusable || !Object.is(next, part)) {
+          copy = materializeArray(item, i);
+          copy[i] = next;
+        }
+      }
+      if (
+        copy === undefined &&
+        Reflect.ownKeys(item).length !== present + 1
+      )
+        copy = materializeArray(item, length);
+      const result: unknown[] = copy ?? item;
+      objects.add(result);
+      return result;
+    }
+    const record = item as Readonly<Record<string, unknown>>;
+    if (!Object.isFrozen(item)) {
+      const copy: Record<string, unknown> = {};
+      for (const name in record) {
+        if (Object.hasOwn(record, name)) {
+          const descriptor: PropertyDescriptor | undefined =
+            Object.getOwnPropertyDescriptor(record, name);
+          if (descriptor === undefined) continue;
+          let part: unknown;
+          if ("value" in descriptor) {
+            part = descriptor.value;
+          } else {
+            sawAccessor = true;
+            part = record[name];
+          }
+          setOwnProperty(copy, name, visit(part));
+        }
+      }
+      objects.add(copy);
+      return copy;
+    }
+    const proto: unknown = Object.getPrototypeOf(item);
+    let reusable: boolean = proto === Object.prototype || proto === null;
+    let copy: Record<string, unknown> | undefined = reusable ? undefined : {};
+    const ownKeys: readonly (string | symbol)[] = Reflect.ownKeys(item);
+    for (let i: number = 0; i < ownKeys.length; ++i) {
+      const key: string | symbol = ownKeys[i]!;
+      if (typeof key === "symbol") {
+        reusable = false;
+        if (copy === undefined) copy = materializeObject(record, ownKeys, i);
+        continue;
+      }
+      const descriptor: PropertyDescriptor | undefined =
+        Object.getOwnPropertyDescriptor(item, key);
+      if (descriptor === undefined) continue;
+      if (!descriptor.enumerable) {
+        reusable = false;
+        if (copy === undefined) copy = materializeObject(record, ownKeys, i);
+        continue;
+      }
+      let part: unknown;
+      if ("value" in descriptor) {
+        part = descriptor.value;
+      } else {
+        sawAccessor = true;
+        reusable = false;
+        part = record[key];
+      }
+      const next: unknown = visit(part);
+      if (copy !== undefined) {
+        setOwnProperty(copy, key, next);
+      } else if (!reusable || !Object.is(next, part)) {
+        copy = materializeObject(record, ownKeys, i);
+        setOwnProperty(copy, key, next);
+      }
+    }
+    const result: object = copy ?? item;
+    objects.add(result);
+    return result;
   }
-  if (Array.isArray(value)) {
-    const copy: unknown[] = new Array(value.length);
-    for (let i: number = 0; i < value.length; ++i)
-      if (Object.hasOwn(value, i)) copy[i] = ownInput(store, value[i]);
-    return copy;
-  }
+
+  const input: unknown = visit(value);
+  return {
+    key: { input },
+    bytes,
+    owners,
+    objects,
+    ...(sawAccessor ? { sawAccessor: true } : {}),
+  };
+}
+
+/** Define an own enumerable data property safely, including `"__proto__"`. */
+function setOwnProperty(
+  target: Record<string, unknown>,
+  name: string,
+  value: unknown,
+): void {
+  if (name === "__proto__")
+    Object.defineProperty(target, name, {
+      value,
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
+  else target[name] = value;
+}
+
+/** Materialize a clean standard array copy for already-verified prefix indices `0..limit-1`. */
+function materializeArray(item: readonly unknown[], limit: number): unknown[] {
+  const copy: unknown[] = new Array(item.length);
+  for (let i: number = 0; i < limit; ++i)
+    if (Object.hasOwn(item, i)) copy[i] = item[i];
+  return copy;
+}
+
+/** Materialize a clean plain object copy for already-verified enumerable prefix keys `0..limit-1`. */
+function materializeObject(
+  record: Readonly<Record<string, unknown>>,
+  keys: readonly (string | symbol)[],
+  limit: number,
+): Record<string, unknown> {
   const copy: Record<string, unknown> = {};
-  for (const [name, item] of Object.entries(value))
-    copy[name] =
-    ownInput(store, item);
+  for (let i: number = 0; i < limit; ++i) {
+    const key: string | symbol = keys[i]!;
+    if (typeof key === "string" && Object.hasOwn(record, key))
+      setOwnProperty(copy, key, record[key]);
+  }
   return copy;
 }

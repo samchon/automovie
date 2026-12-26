@@ -36,19 +36,29 @@ export function followerOf(
     return followLaw(rig, coupling, values, step);
   if (coupling.type !== "sum") return null;
   const { coordinates, factors, most } = coupling;
-  const own: number = factors[coordinates.indexOf(follower)]!;
-  const rest: IRigFollow = sumOf(
-    coupling,
-    values,
-    coordinates.indexOf(follower),
+  const ownSlot: number = coordinates.indexOf(follower);
+  const own: number = factors[ownSlot]!;
+  const rest: IRigFollow = sumOf(coupling, values, ownSlot);
+  const leaders: readonly number[] = leadersOf(coupling, follower);
+  const slopes: IRigFollow.ISlope[] = new Array<IRigFollow.ISlope>(
+    leaders.length,
   );
+  for (let i: number = 0; i < leaders.length; ++i) {
+    const leader: number = leaders[i]!;
+    for (let j: number = 0; j < rest.slopes.length; ++j) {
+      const slope: IRigFollow.ISlope = rest.slopes[j]!;
+      if (slope.leader === leader) {
+        slopes[i] = {
+          leader,
+          falling: -slope.falling / own,
+          growing: -slope.growing / own,
+        };
+        break;
+      }
+    }
+  }
   return {
     value: (most - rest.value) / own,
-    slopes: leadersOf(coupling, follower).map((leader): IRigFollow.ISlope => {
-      const { falling, growing } = rest.slopes.find(
-        (slope) => slope.leader === leader,
-      )!;
-      return { leader, falling: -falling / own, growing: -growing / own };
-    }),
+    slopes,
   };
 }

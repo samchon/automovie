@@ -39,7 +39,7 @@ export function resolveMeshPhysicalVertices(
     refuse("needs one source reference or null per render vertex");
   const keys: string[] = [];
   for (const source of metadata.sources) {
-    if (source.id < 0 || source.id > Number.MAX_SAFE_INTEGER)
+    if (!Number.isSafeInteger(source.id) || source.id < 0)
       refuse("sources need nonnegative safe integer IDs");
     keys.push(`source:${JSON.stringify([source.domain, source.id])}`);
   }
@@ -55,7 +55,10 @@ export function resolveMeshPhysicalVertices(
   const cellIdentities: (number | undefined)[] = [];
   for (let vertex: number = 0; vertex < metadata.vertices.length; vertex++) {
     const reference: number | null = metadata.vertices[vertex];
-    if (reference !== null && (reference < 0 || reference >= keys.length))
+    if (
+      reference !== null &&
+      (!Number.isInteger(reference) || reference < 0 || reference >= keys.length)
+    )
       refuse(
         `vertices[${vertex}] must be null or a resident source reference`,
       );

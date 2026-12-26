@@ -28,24 +28,19 @@ const DRAWER = {
  * the chest's height and every mass are the author's to state, and a named
  * model gives the rest. A figure no source below states is estimated.
  *
- * @reference Approved Document M Volume 1, Appendix D furniture schedule,
- *   https://assets.publishing.service.gov.uk/government/uploads/system/uploads/attachment_data/file/540330/BR_PDF_AD_M1_2015_with_2016_amendments_V3.pdf:
+ * @reference [Approved Document M Volume 1, Appendix D furniture schedule](https://assets.publishing.service.gov.uk/government/uploads/system/uploads/attachment_data/file/540330/BR_PDF_AD_M1_2015_with_2016_amendments_V3.pdf):
  *   a double wardrobe of 600 by 1200 mm and a chest of drawers of 450 by 750 mm.
- * @reference 2010 ADA Standards 404.2.7,
- *   https://www.access-board.gov/ada/chapter/ch04/: door hardware from 865 to
- *   1220 mm above the floor, whose middle the pulls stand at.
- * @reference Accuride, 3832E technical sheet,
- *   https://res.cloudinary.com/amerhart/image/upload/Documents/Product/3832E%20Technical%20Sheet.pdf:
+ * @reference [2010 ADA Standards 404.2.7](https://www.access-board.gov/ada/chapter/ch04/):
+ *   door hardware from 865 to 1220 mm above the floor, whose middle the pulls stand
+ *   at.
+ * @reference [Accuride, 3832E technical sheet](https://res.cloudinary.com/amerhart/image/upload/Documents/Product/3832E%20Technical%20Sheet.pdf):
  *   a side space of 12.7 mm and a height of 45.7 mm.
- * @reference Lyon, standard steel lockers specification sheet,
- *   https://www.directools.com/documents/all/LYON_5042_Specification_Sheet.pdf:
+ * @reference [Lyon, standard steel lockers specification sheet](https://www.directools.com/documents/all/LYON_5042_Specification_Sheet.pdf):
  *   a 72 in single tier on 6 in legs.
- * @reference Penco, Vanguard specification,
- *   https://www.pencoproducts.com/media/3677/vanguard-snapshot-specs_jan2019.pdf:
+ * @reference [Penco, Vanguard specification](https://www.pencoproducts.com/media/3677/vanguard-snapshot-specs_jan2019.pdf):
  *   a hat shelf 48 in over the locker's bottom.
- * @reference IKEA, BILLY bookcase,
- *   https://www.ikea.com/de/en/p/billy-bookcase-white-00263850: 80 by 28 by 202
- *   cm.
+ * @reference [IKEA, BILLY bookcase](https://www.ikea.com/de/en/p/billy-bookcase-white-00263850):
+ *   80 by 28 by 202 cm.
  */
 export const STORAGE_REFERENCE: Readonly<
   Record<

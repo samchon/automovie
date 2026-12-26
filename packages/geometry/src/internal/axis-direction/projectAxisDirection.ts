@@ -3,6 +3,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import type { IAutoMovieAxisDirection } from "../../geometry/curve/IAutoMovieAxisDirection";
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import { MINIMUM_NORMAL_BINARY64 } from "../binary64/MINIMUM_NORMAL_BINARY64";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Project a direction off an admitted unit tangent in the ordinary
@@ -27,7 +28,9 @@ export function projectAxisDirection(
           AutoMovieGeometrySolidVector.dot(up, tangent),
         ),
       );
-  let normalNorm: number = huge ? 0 : Math.hypot(...vector);
+  let normalNorm: number = huge
+    ? 0
+    : hypotBinary64(vector[0], vector[1], vector[2]);
   if (huge || normalNorm < MINIMUM_NORMAL_BINARY64) {
     if (magnitude > 0) {
       const scaled: AutoMovieVector3Tuple = up.map(
@@ -41,11 +44,15 @@ export function projectAxisDirection(
             AutoMovieGeometrySolidVector.dot(scaled, tangent),
           ),
         );
-      const scaledNorm: number = Math.hypot(...scaledVector);
+      const scaledNorm: number = hypotBinary64(
+        scaledVector[0],
+        scaledVector[1],
+        scaledVector[2],
+      );
 
       // Scaling an enormous tangent component must not erase a representable raw normal.
       if (scaledNorm > 0 || normalNorm <= 0) {
-        targetNorm = Math.hypot(...scaled);
+        targetNorm = hypotBinary64(scaled[0], scaled[1], scaled[2]);
         vector = scaledVector;
         normalNorm = scaledNorm;
       }

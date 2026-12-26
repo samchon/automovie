@@ -1,15 +1,19 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { MACHINE_UNITS } from "../../../internal/cabinet-and-appliance/MACHINE_UNITS";
+import type { MachineModel } from "../../../internal/cabinet-and-appliance/MachineModel";
 import { PACKET_COLORS } from "../../../internal/cabinet-and-appliance/PACKET_COLORS";
+import { SERVICE_CABINET_BANDS } from "../../../internal/cabinet-and-appliance/SERVICE_CABINET_BANDS";
 import { SERVICE_CABINET_MODELS } from "../../../internal/cabinet-and-appliance/SERVICE_CABINET_MODELS";
 import { VENDING_MACHINE_BUILD } from "../../../internal/cabinet-and-appliance/VENDING_MACHINE_BUILD";
 import { VENDING_MACHINE_COLORS } from "../../../internal/cabinet-and-appliance/VENDING_MACHINE_COLORS";
 import { createVendingMachineArchetype } from "../../../internal/cabinet-and-appliance/createVendingMachineArchetype";
-import { type AutoMovieArchetypeMachine } from "./AutoMovieArchetypeMachine";
 
 /** A snack vending machine with trays behind glass, keys, slots and a bin. */
 export namespace AutoMovieArchetypeVendingMachine {
@@ -90,6 +94,22 @@ export namespace AutoMovieArchetypeVendingMachine {
    */
   export type Dimension = "depth" | "height" | "mass" | "width";
 
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    MACHINE_UNITS;
+
+  /** The read vending machines: Crane's Merchant 4 and Merchant 6. */
+  export type Model = MachineModel;
+
+  /** Each read model's cabinet width, metres. */
+  export const MODELS: Readonly<
+    Record<Model, Readonly<Partial<Record<Dimension, number>>>>
+  > = SERVICE_CABINET_MODELS.vendingMachine;
+
+  /** The published figures of a vending machine. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =
+    SERVICE_CABINET_BANDS.vendingMachine;
+
   /**
    * Source location, required mass, optional numeric overrides and optional
    * scene identifier. The model selects the manufacturer's fixed width.
@@ -105,7 +125,7 @@ export namespace AutoMovieArchetypeVendingMachine {
     id?: string;
 
     /** The measured model, drawn by seed when omitted. */
-    model?: AutoMovieArchetypeMachine.Model;
+    model?: Model;
 
     /**
      * Whether the cabinet's sizes are the published ones or a specimen's of the
@@ -263,6 +283,9 @@ export namespace AutoMovieArchetypeVendingMachine {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = {
-    model: kindsOf<AutoMovieArchetypeMachine.Model>(SERVICE_CABINET_MODELS.vendingMachine),
+    model: kindsOf<Model>(SERVICE_CABINET_MODELS.vendingMachine),
   } as const;
+
+  /** Reference empty mass in kilograms. */
+  export const REFERENCE = { mass: 300 } as const;
 }

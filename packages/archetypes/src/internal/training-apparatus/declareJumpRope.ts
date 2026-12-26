@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeJumpRope } from "../../models/gym/AutoMovieArche
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { cordOf } from "../yielding-parts/cordOf";
 import { TRAINING_COLORS } from "./TRAINING_COLORS";
 
 /**
@@ -15,9 +16,8 @@ import { TRAINING_COLORS } from "./TRAINING_COLORS";
  *
  * Without a swing the cord lies straight on the floor. With one, two straight
  * legs and a half circle rise over the handles' common axis, about which they
- * turn.
- *
- * The cord keeps its arch as it turns, without a lag or a whip.
+ * turn. A rope of measured `matter` declares its cable as a limp cord held by
+ * the two handles so it hangs, lags and whips; without it the cord stays stiff.
  */
 export function declareJumpRope(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeJumpRope.Dimension>,
@@ -34,7 +34,8 @@ export function declareJumpRope(
   const reach = { dimension: "reach" } as const;
   const halfSpan = { dimension: "halfSpan" } as const;
   type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeJumpRope.Dimension>;
-  const { swing } = params;
+  const { swing, matter } = params;
+  const limp: boolean = matter !== undefined;
   const thin = scaled(
     0.5,
     quantity<AutoMovieArchetypeJumpRope.Dimension>("cord"),
@@ -53,7 +54,7 @@ export function declareJumpRope(
     end: { operator: "*", left: side.sign, right: inner } as const,
     tip: { operator: "*", left: side.sign, right: { operator: "+", left: inner, right: handleLength } } as const,
   }));
-  const legs: Part[] = swing?.reach !== undefined
+  const legs: Part[] = swing?.reach !== undefined && !limp
     ? sides.map(
         ({ sign, end }): Part => ({
           id: `cordLeg${sign}`,
@@ -66,6 +67,30 @@ export function declareJumpRope(
           },
         }),
       )
+    : [];
+  const limpArch: Part[] = swing !== undefined && limp
+    ? [
+        {
+          id: "cord",
+          color: colors.cord,
+          shape: {
+            type: "path",
+            radius: thin,
+            points: [
+              { x: scaled(-1, inner), y: 0, z: 0 },
+              ...(swing.reach !== undefined
+                ? [{ x: scaled(-1, inner), y: leg, z: 0 }]
+                : []),
+              { x: 0, y: reach, z: 0 },
+              ...(swing.reach !== undefined
+                ? [{ x: inner, y: leg, z: 0 }]
+                : []),
+              { x: inner, y: 0, z: 0 },
+            ],
+          },
+          ...cordOf(matter, ["leftGrip", "rightGrip"]),
+        },
+      ]
     : [];
   return {
     type: "model", location: params.location, id: params.id ?? "jumpRope",
@@ -88,21 +113,24 @@ export function declareJumpRope(
                 },
                 to: { part: null, offset: { x: inner, y: level } },
               },
+              ...cordOf(matter, ["leftGrip", "rightGrip"]),
             },
           ]
-        : [
-            ...legs,
-            {
-              id: "cordArc",
-              color: colors.cord,
-              shape: {
-                type: "torus" as const,
-                radius: inner,
-                tube: thin,
-                arc: { from: 0, to: 180 },
+        : limp
+          ? limpArch
+          : [
+              ...legs,
+              {
+                id: "cordArc",
+                color: colors.cord,
+                shape: {
+                  type: "torus" as const,
+                  radius: inner,
+                  tube: thin,
+                  arc: { from: 0, to: 180 },
+                },
               },
-            },
-          ]),
+            ]),
       ...sides.map(
         ({ part, end, tip }): Part => ({
           id: part,
@@ -117,11 +145,11 @@ export function declareJumpRope(
       ),
     ],
     // The cord bends at the handles, whose ends hold it.
-    fits: swing === undefined
+    fits: swing === undefined || limp
       ? []
       : [{ parts: ["cordArc", ...legs.map(({ id }) => id), ...sides.map(({ part }) => part)], depth: thin }],
     connections:
-      swing === undefined
+      swing === undefined || limp
         ? []
         : [
             {
@@ -131,7 +159,7 @@ export function declareJumpRope(
             },
           ],
     joints:
-      swing === undefined
+      swing === undefined || limp
         ? []
         : [
             {
@@ -161,7 +189,7 @@ export function declareJumpRope(
         aperture: gripDiameter,
         length: handleLength,
       })),
-      ...(swing === undefined
+      ...(swing === undefined || limp
         ? []
         : [
             {

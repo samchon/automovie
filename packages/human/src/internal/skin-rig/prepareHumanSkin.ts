@@ -17,6 +17,7 @@ import type {
   IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMovieResolvedBone,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { lineSkinBones } from "../body-correctives/lineSkinBones";
@@ -38,6 +39,7 @@ import { admitHumanSkinRows } from "./admitHumanSkinRows";
 import { alignHumanSkinJoints } from "./alignHumanSkinJoints";
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
 import { HUMAN_SKIN_ACCURACY } from "./HUMAN_SKIN_ACCURACY";
+import { HUMAN_SKIN_FACE_AXES } from "./HUMAN_SKIN_FACE_AXES";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import type { IHumanFaceSkin } from "./IHumanFaceSkin";
 import type { IHumanFaceSkinInput } from "./IHumanFaceSkinInput";
@@ -146,6 +148,8 @@ export function prepareHumanSkin(
     gains: options.gains,
     chains: options.chains,
     jaw: jawFrame,
+    jawRig: jaw,
+    accuracy,
     bones: rig.skeleton.bones,
     notes: pieceNotes,
   });
@@ -227,10 +231,55 @@ export function prepareHumanSkin(
   lap("normals");
 
   const keep: IHumanStageKeeper = options.keep ?? (<I, O>(_: string, run: (input: I) => O, input: I): O => run(input));
-  // The jaw is weighed with the face, and an eye moves its own globe.
-  const given: ReadonlyMap<string, string> = new Map([
-    ["jaw", "head"], ["leftEye", "head"], ["rightEye", "head"],
-  ]);
+  // The jaw is weighed with the face, and each eye piece moves its own globe.
+  const parentOf: ReadonlyMap<string, string | null> = new Map(
+    rig.skeleton.bones.map(({ bone, parent }) => [bone, parent]),
+  );
+  const given: Map<string, string> = new Map();
+  for (const joint of [
+    ...Object.keys(HUMAN_SKIN_FACE_AXES),
+    ...(options.eyePieces ?? []).map(({ joint }) => joint),
+  ]) {
+    const parent: string | null | undefined = parentOf.get(joint);
+    if (parent) given.set(joint, parent);
+  }
+  // The ribcage spans laterally inside the thorax, so the chest carries rib
+  // struts scaled to this skeleton's shoulder breadth and thoracic rise.
+  // Without them the midline spine lies farther from the lateral ribcage than
+  // the hanging upper arm, leaking arm weight down the flanks.
+  const branches: Map<
+    string,
+    readonly (readonly [IAutoMovieVector3, IAutoMovieVector3])[]
+  > = new Map();
+  const restByBone: ReadonlyMap<string, IAutoMovieResolvedBone> = new Map(
+    restBones.map((b) => [b.bone, b]),
+  );
+  const thoraxBone: IAutoMovieResolvedBone | undefined = restByBone.get("chest");
+  const leftArmBone: IAutoMovieResolvedBone | undefined = restByBone.get("leftUpperArm");
+  const rightArmBone: IAutoMovieResolvedBone | undefined = restByBone.get("rightUpperArm");
+  if (thoraxBone && leftArmBone && rightArmBone) {
+    const cx: number = thoraxBone.worldPosition.x;
+    const cy: number = thoraxBone.worldPosition.y;
+    const cz: number = thoraxBone.worldPosition.z;
+    const ribStruts: (readonly [IAutoMovieVector3, IAutoMovieVector3])[] = [];
+    for (const arm of [leftArmBone, rightArmBone]) {
+      const rise: number = arm.worldPosition.y - cy;
+      const lateral: number = arm.worldPosition.z - cz;
+      const front: number = arm.worldPosition.x - cx;
+      // Derived: one smooth diagonal thoracic strut per side from the chest
+      // joint to 65 % of the rise toward the glenoid and 58 % of the lateral
+      // glenoid offset, staying strictly inside the ribcage cavity while
+      // winning heat on the lateral chest wall without introducing a
+      // horizontal band across the back.
+      const sidePt: IAutoMovieVector3 = {
+        x: cx + 0.5 * front,
+        y: cy + 0.65 * rise,
+        z: cz + 0.58 * lateral,
+      };
+      ribStruts.push([{ x: cx, y: cy, z: cz }, sidePt]);
+    }
+    branches.set("chest", ribStruts);
+  }
   const observer: IHumanSkinStageObserver = { lap, onSubStage: emitSubStage };
   const { boneIndices: bodySlots, weights: bodyWeights, pivots, borrowed, correctives }: IHumanBodySkin = keep(
     "body",
@@ -249,6 +298,7 @@ export function prepareHumanSkin(
       ends: new Map([
         ["jaw", [{ x: mouth.menton[0] / 1000, y: mouth.menton[1] / 1000, z: 0 }]],
       ]),
+      branches,
       pivots: registered.pivots,
       held,
       plates,
@@ -373,6 +423,7 @@ export function prepareHumanSkin(
       normals,
       indices,
       jointPositions: rig.jointPositions,
+      restFrames: rig.restFrames,
       accuracy,
     }),
     ...prepareBoneEndTargets(
@@ -390,6 +441,7 @@ export function prepareHumanSkin(
         helpers: new Map(body.flatMap(({ bone, parent, segmentTwist }): [string, string][] =>
           segmentTwist === undefined ? [] : [[bone, parent]])),
         given,
+        branches,
       }),
       accuracy,
     ),

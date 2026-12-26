@@ -6,7 +6,8 @@ import type { AutoMovieArchetypeFireExtinguisher } from "../../models/props/equi
  * Lengths are metres and masses kilograms. The mass is the maker's approximate
  * shipping weight, the only one its table gives.
  *
- * @reference https://argo.webstaurantstore.com/documents/specsheets/abc_dry_chemical.pdf Buckeye, ABC Dry Chemical: Unit Height, Unit Width, Unit Diameter, Ship Weight
+ * @reference [Buckeye ABC Dry Chemical specification](https://argo.webstaurantstore.com/documents/specsheets/abc_dry_chemical.pdf):
+ *   unit height, unit width, unit diameter and ship weight.
  */
 export const FIRE_EXTINGUISHER_MODELS = {
   lb2_5: { height: 0.375, width: 0.124, diameter: 0.086, mass: 2.5 },

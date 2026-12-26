@@ -10,6 +10,7 @@ import type { IJetsPiece } from "./IJetsPiece";
 import { compileChainField } from "./compileChainField";
 import { crossJet } from "./crossJet";
 import { phaseJet } from "./phaseJet";
+import { cosBinary64, sinBinary64 } from "../../binary64/binary64Operations";
 
 const AD = AutoMovieGeometryConicOperations.AD;
 const CHAIN_RAY_HIT = AutoMovieGeometryConicOperations.CHAIN_RAY_HIT;
@@ -70,7 +71,7 @@ export function jets(
       if (phaseOffset < 0) phaseOffset += TWO_PI;
       const p: number = first + phaseOffset;
       cursor = locateCompiledArc(spanStart, K, p, cursor);
-      if (!solveCompiledArcRay(compiled, cursor, p, Math.cos(p), Math.sin(p)))
+      if (!solveCompiledArcRay(compiled, cursor, p, cosBinary64(p), sinBinary64(p)))
         return null;
       const arc: number = CHAIN_RAY_HIT.index * 8;
       const base: number = derivativeOffset + CHAIN_RAY_HIT.index * 5;
@@ -289,7 +290,7 @@ export function jets(
     if (phaseOffset < 0) phaseOffset += TWO_PI;
     const p: number = first + phaseOffset;
     cursor = locateCompiledArc(spanStart, K, p, cursor);
-    if (!solveCompiledArcRay(compiled, cursor, p, Math.cos(p), Math.sin(p)))
+    if (!solveCompiledArcRay(compiled, cursor, p, cosBinary64(p), sinBinary64(p)))
       return null;
     const { P0, A, P2, w }: IJetsPiece = pieces[CHAIN_RAY_HIT.index]!;
     const t: IAutoMovieConicFieldJet.IJet = [CHAIN_RAY_HIT.t, 0, 1, 0, 0, 0];

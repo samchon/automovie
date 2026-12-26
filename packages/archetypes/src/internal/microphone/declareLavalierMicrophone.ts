@@ -224,6 +224,10 @@ export function declareLavalierMicrophone(
         child: { part: "jawBack" },
       },
     ],
+    fits: [
+      { parts: ["capsule", "mount"], depth: capsuleRadius },
+      { parts: ["capsule", "cable"], depth: { operator: "*", left: 0.5, right: cableDiameter } },
+    ],
     joints: [
       {
         id: "jaw",

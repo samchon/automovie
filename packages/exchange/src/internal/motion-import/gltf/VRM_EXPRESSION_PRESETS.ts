@@ -3,8 +3,7 @@
  *
  * Gaze presets belong to the animation's `lookAt` member.
  *
- * Reference: `expressions.md` of `VRMC_vrm-1.0` and "Expressions" of
- * `VRMC_vrm_animation-1.0` in vrm-c's `vrm-specification` at 94e82dd346.
+ * @reference [VRM Specification](https://github.com/vrm-c/vrm-specification): VRM 1.0 preset expressions and animation targets
  */
 export const VRM_EXPRESSION_PRESETS: ReadonlyMap<string, boolean> = new Map([
   ["happy", true],

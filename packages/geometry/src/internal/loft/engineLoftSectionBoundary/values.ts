@@ -9,6 +9,7 @@ import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLo
 import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
 import * as AutoMovieGeometryLoftSectionBoundaryOperations from "../../../operations/AutoMovieGeometryLoftSectionBoundaryOperations";
 import * as AutoMovieGeometryResultOperations from "../../../operations/AutoMovieGeometryResultOperations";
+import { expBinary64 } from "../../binary64/binary64Operations";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const admit = AutoMovieGeometryLoftSectionBoundaryOperations.admit;
@@ -50,8 +51,8 @@ export function values(
     ),
   );
   const restored: number[] = row.map((v: number, q: number): number => {
-    if (q < 4) return Math.exp(v);
-    const t: number = Math.exp(-Math.abs(v));
+    if (q < 4) return expBinary64(v);
+    const t: number = expBinary64(-Math.abs(v));
     return v >= 0 ? 1 / (1 + t) : t / (1 + t);
   });
   if (

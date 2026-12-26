@@ -1,8 +1,7 @@
 /**
- * Escape one concat-demuxer entry for its single-quoted file line. A quoted
- * string cannot contain `'`, so each apostrophe closes the quote, emits an
- * escaped quote, and reopens it (`'` becomes `'\''`), the grammar ffmpeg's
- * `av_get_token` parses.
+ * Escape one concat-list entry for a single-quoted file line. Because a
+ * single-quoted token cannot contain `'`, each apostrophe closes the quote,
+ * emits an escaped quote, and reopens it (`'` becomes `'\''`).
  */
 export function escapeConcatEntry(name: string): string {
   return name.replace(/'/g, "'\\''");

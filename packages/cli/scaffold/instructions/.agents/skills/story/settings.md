@@ -1,45 +1,37 @@
 # Settings and brief
 
-Record facts and baseline states by subject in [canon records](#canon-records), citing support and uncertainty. Include only the facets that planned scenes use. Keep dimensions and timing in the study unless they constrain the story or the design.
+Record facts and baseline states in [canon records](#canon-records) with support and uncertainty, including only facets planned scenes use (keep dimensions and timing in studies unless they constrain story or design).
 
-| Domain | Facets the scenes may need |
+| Domain | Facets scenes may need |
 | --- | --- |
-| `world` | Rules of the world and its practices, tone, and defaults for time of day, weather and season |
-| `cast` | The [cast facets](#cast-facets) of every subject that acts |
-| `crowds` | Makeup, arrangement and what the crowd does and reacts to |
-| `props` | Form, material, markings and state changes, and how performers hold, use or ride them |
+| `world` | World rules, practices, tone and default time of day, weather and season |
+| `cast` | [Cast facets](#cast-facets) of every acting subject |
+| `crowds` | Makeup, arrangement, actions and reactions |
+| `props` | Form, material, markings, state changes and how performers hold, use or ride them |
 | `sets` | Shape, zones, entrances, routes, levels, landmarks, dressing, use and state changes |
-| `cinematography` | Framing, camera movement, medium or rendering style, lighting, lens character and grade |
+| `cinematography` | Framing, camera motion, medium or rendering style, lighting, lens character and grade |
 | `sound` | Ambience and music palettes |
 
-An animal or machine that decides or reacts is cast. One that performers only use is a prop. A voice belongs to its cast record.
-
-When a later layer or staging establishes a fact that others must preserve, add it to the subject's record, citing the beat that establishes it, before dependent work continues. After acceptance, follow [closed passes](repair.md#closed-passes).
+An animal or machine that decides or reacts belongs in `cast`; one only used by performers belongs in `props`. Voices belong in `cast`. When later layers or staging establish a persistent fact, record it citing that beat before dependent work continues (following [closed passes](repair.md#closed-passes) after acceptance).
 
 ### Cast facets
 
-- Identity, canon references and the facts that set the performer's body and rig
-- Wardrobe or tack, makeup, markings and wounds by story day, plus carried props
+- Identity, canon references and body/rig facts
+- Wardrobe or tack, makeup, markings, wounds by story day and carried props
 - Movement style, repertoire and proficiency
-- Habits and tells with each trigger and response
+- Habits and tells with triggers and responses
 - Speech, voice and calls
 - Values, worldview, motives, relationships and knowledge
-- State changes over story time
+- State changes across story time
 
 ## Canon records
 
-Give each subject one file, with H1 for the subject, H2 for a group of facts and an anchored H3 for each fact or decision. Cite a fact by path and anchor. Without settings or a brief, keep each subject's record, including its commissioned appearance, in `docs/instructions/subject-<subject>.md`.
-
-Embed commissioned canon references from `media/diffusion/images/<domain>/`.
+Give each subject one file (H1 subject, H2 facet group, anchored H3 per fact) cited by path and anchor; without settings or brief, store records in `docs/instructions/subject-<subject>.md`. Embed commissioned references from `media/diffusion/images/<domain>/`.
 
 ## Settings
 
-Settings serve the long route. State what the adopted [representation](../production/project-context.md#what-to-record) cannot show.
-
-In `outline/index.md`, list domains as H2s and files as H3s in reading order. Anchor each file entry by its settings-relative path without `.md`, replacing `/` with `--`. Each record cites its entry.
+Settings serve the long route and state what the commissioned [representation](../production/project-context.md#what-to-record) cannot show. List domains as H2s and files as H3s in reading order in `outline/index.md`, anchored by settings-relative path without `.md` (`/` -> `--`), with each record citing its entry.
 
 ## Brief
 
-The brief serves the short route, and one brief can serve several shorts. Before the screenplay, record each individually cast character, each planned location, recurring props, props whose identity or operation drives an event and subjects with commissioned appearance references. A crowd can have one record.
-
-Settle the rules, group roles, layouts and prop behavior the premise depends on. The short screenplay decides events.
+The brief serves the short route (one brief may serve multiple shorts). Before the screenplay, record each named character, location, recurring or plot-driving prop, subject with commissioned appearance references and each crowd; settle premise-critical rules, group roles, layouts and prop behavior, leaving events to the screenplay.

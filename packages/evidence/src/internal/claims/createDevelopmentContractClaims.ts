@@ -30,18 +30,29 @@ import { createChecklistReference } from "./createChecklistReference";
 export function createDevelopmentContractClaims(
   props: ICreateDevelopmentContractClaimsProps,
 ): IEvidenceClaim[] {
+  const screenplay: Omit<IEvidenceMarkdownReference, "symbol"> | null =
+    props.screenplay === undefined ? SCREENPLAY_TEXT : props.screenplay;
   const rows: IDevelopmentSource[] = Object.entries(DEVELOPMENT_SOURCES)
     .filter(
       ([stage]): boolean =>
         props.stages[stage as keyof typeof DEVELOPMENT_SOURCES] === "evidence",
     )
     .flatMap(([, sources]): readonly IDevelopmentSource[] => sources)
-    .map(
-      (source: IDevelopmentSource): IDevelopmentSource =>
-        props.fixedScreenplay && source.name === SECTION_READER
-          ? { ...source, cites: [] }
-          : source,
-    );
+    .map((source: IDevelopmentSource): IDevelopmentSource => {
+      if (props.fixedScreenplay && source.name === SECTION_READER)
+        return { ...source, cites: [] };
+      if (source.cites.length === 0) return source;
+      if (screenplay === null) return { ...source, cites: [] };
+      return {
+        ...source,
+        cites: source.cites.map(
+          (cite: IEvidenceMarkdownReference): IEvidenceMarkdownReference => ({
+            ...screenplay,
+            symbol: cite.symbol,
+          }),
+        ),
+      };
+    });
   const composed: boolean = props.stages.composition === "evidence";
   return [
     ...[...rows, ...props.sources].map(
@@ -60,14 +71,14 @@ export function createDevelopmentContractClaims(
         ],
       }),
     ),
-    ...(props.fixedScreenplay && composed
+    ...(props.fixedScreenplay && composed && screenplay !== null
       ? [
           {
             name: "fixed screenplay sources",
             type: "typescript",
             files: [...SCENE_FILES, ...FILM_FILES],
             symbol: "function",
-            reference: structuredClone({ ...SCREENPLAY_TEXT, symbol: "file" }),
+            reference: structuredClone({ ...screenplay, symbol: "file" }),
           } satisfies IEvidenceClaim,
         ]
       : []),
@@ -115,6 +126,13 @@ interface ICreateDevelopmentContractClaimsProps {
    * workspace's shared tree.
    */
   root: string;
+
+  /**
+   * Screenplay files that composition claims cite. Omission defaults to
+   * `SCREENPLAY_TEXT`; `null` omits the screenplay citation when described
+   * layers author no screenplay layer.
+   */
+  screenplay?: Omit<IEvidenceMarkdownReference, "symbol"> | null;
 
   /** Whether the supplied text must keep its original section structure. */
   fixedScreenplay: boolean;

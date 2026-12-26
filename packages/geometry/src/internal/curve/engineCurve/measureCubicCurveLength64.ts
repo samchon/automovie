@@ -22,7 +22,7 @@ export function measureCubicCurveLength64(
   deviationMm: number,
 ): IAutoMovieCurveLengthMeasurement64 {
   assertCurve64(curve);
-  if (!(deviationMm > 0))
+  if (!Number.isFinite(deviationMm) || !(deviationMm > 0))
     throw new Error("Cubic length needs a positive permitted deviation");
   const measured: IAutoMovieCurveLengthQuadrature64.IMeasureResult =
     measureCurveLengthQuadrature64(

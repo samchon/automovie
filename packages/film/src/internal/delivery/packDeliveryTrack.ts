@@ -13,9 +13,11 @@ import { turnKeepsDirection } from "./turnKeepsDirection";
  * seconds of the keys that were written. What the file can hold only roughly
  * is written and told. A loss is a rate that is no number.
  *
- * glTF f6925ecaa292 Specification.adoc:3400–3484. Endpoint derivatives
- * outside the selected interval are unused. Preserve encodeGltfTrack's
- * convex-control scale test and its signed source and encoded arc test.
+ * Endpoint derivatives outside the selected interval are unused. Preserve
+ * encodeGltfTrack's convex-control scale test and its signed source and
+ * encoded arc test.
+ *
+ * @reference [glTF](https://github.com/KhronosGroup/glTF): cubic spline and linear animation tracks
  */
 export function packDeliveryTrack(
   target: IDeliveryTarget,

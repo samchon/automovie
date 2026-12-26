@@ -81,7 +81,9 @@ describe("fitHermiteField", (): void => {
         const uy: number = subCentres[3 * k + 1]! - subCentres[3 * j + 1]!;
         const uz: number = subCentres[3 * k + 2]! - subCentres[3 * j + 2]!;
         const u: number[] = [ux, uy, uz];
-        const r: number = Math.hypot(ux, uy, uz);
+        // These chords are at most 0.1 m. Use the binary64 sum of squares
+        // so both solvers receive the same rows on every host.
+        const r: number = Math.sqrt(ux * ux + uy * uy + uz * uz);
         value.push(powBinary64(r, 3), 3 * r * ux, 3 * r * uy, 3 * r * uz);
         for (let b: number = 0; b < 3; ++b) {
           grad[b]!.push(3 * r * u[b]!);

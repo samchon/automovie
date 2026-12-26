@@ -16,6 +16,9 @@ import { turnBetween } from "./turnBetween";
  * @param before The attitude from which this stretch goes on, or `null`.
  * @returns The spline, and what it misses at the middles of its intervals when the tolerance
  *   needs too many knots, or else 0.
+ *
+ * @reference [K. Shoemake, Animating Rotation with Quaternion Curves, SIGGRAPH 1985, pp. 245–254](https://doi.org/10.1145/325334.325242): antipode-aligned quaternion spline interpolation on `S³`.
+ * @reference [R. L. Burden and J. D. Faires, Numerical Analysis (Brooks/Cole, 9th ed., 2011), Ch. 3.5]: adaptive midpoint-bisected cubic spline refinement to a target error tolerance.
  */
 export function fitTurns(
   face: (at: number) => readonly number[],
@@ -73,8 +76,11 @@ export function fitTurns(
   }
 }
 
-/** Most knots of an attitude on one stretch. */
+/**
+ * Most knots of an attitude on one stretch (`2¹²` cap on adaptive midpoint bisection,
+ * count) so pathological curvature terminates and reports a missed-attitude finding.
+ */
 const MOST_KNOTS = 4096;
 
-/** Rounding of a turn that is read from the direction of a way, degrees. */
+/** Rounding floor of a turn read from the direction of a way, degrees (1e-4 deg, numerical tangent noise floor). */
 const ROUNDING = 1e-4;

@@ -14,9 +14,9 @@ import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
 import { beat } from "../../../internal/whole-body/beat";
 import { limbsOf } from "../../../internal/whole-body/limbsOf";
-import { SPREADS } from "../../../internal/whole-body/SPREADS";
+import { spreadsOf } from "../../../internal/whole-body/spreadsOf";
 import { standsOn } from "../../../internal/whole-body/standsOn";
-import type { IAutoMovieMotionBody } from "../../../primitives/act/IAutoMovieMotionBody";
+import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
@@ -31,8 +31,8 @@ export namespace AutoMovieMotionBow {
   export interface IWho extends IAutoMovieMotionStart, Partial<AutoMovieMotionWalk.IStood> {
     readonly body: IAutoMovieMotionBody;
 
-    /** Seconds of standing before. 0.3 when absent. */
-    readonly still?: number;
+    /** Seconds of standing before. */
+    readonly still: number;
 
     /** Seconds down, there and up. */
     readonly lowers: number;
@@ -44,6 +44,9 @@ export namespace AutoMovieMotionBow {
   export interface IBow extends IWho {
     /** Degrees by which the trunk leans, up to a right angle. */
     readonly degrees: number;
+
+    /** Degrees by which the trunk may miss its lean and still counts as there. */
+    readonly tolerance: number;
   }
 
   /**
@@ -52,11 +55,11 @@ export namespace AutoMovieMotionBow {
    *
    * @returns The act with the moments `begin`, `still`, `low`, `left`, `risen` and `end`.
    */
-  export function bow({ body, stood, still = 0.3, lowers, stays, rises, degrees, ...start }: IBow): IAutoMovieStagingGroup {
+  export function bow({ body, stood, still, lowers, stays, rises, degrees, tolerance, ...start }: IBow): IAutoMovieStagingGroup {
     const from = stood ?? start.from;
     const { hipsAt, chestAt, footing } = standsOn({ body, stood: from });
     const weight: IAutoMovieFrameMass = { type: "mass", bodies: [bodyOf.id(body)] };
-    const above: IAutoMovieMotionPlacing = { frame: weight, in: held(weight, from), place: { x: 0, z: 0 }, spread: SPREADS.hips };
+    const above: IAutoMovieMotionPlacing = { frame: weight, in: held(weight, from), place: { x: 0, z: 0 }, spread: spreadsOf(body).hips };
     // How far ahead or back the hips are is left to the weight.
     const down = { root: { ...hipsAt({}), place: { x: 0, y: 0 } }, named: [above] };
     const lean: number = (degrees * Math.PI) / 180;
@@ -64,12 +67,13 @@ export namespace AutoMovieMotionBow {
     const leans: IAutoMovieStagingGoal = {
       ...measured("leans", during(at(`${start.id}/low`), at(`${start.id}/left`)), {
         type: "angle", a: held(onPart(body), from), axisA: { ...ORIGIN, y: Math.cos(lean), z: Math.sin(lean) }, b: { type: "aimed", from: onPart(body), axis: UP, toward: onPart(body, "chest") }, axisB: UP,
-      }, { least: 0, most: LEANS }),
+      }, { least: 0, most: tolerance }),
       ...(start.location === undefined ? {} : { location: start.location }), approach: { from: at(`${start.id}/still`) },
     };
     return AutoMovieMotionPassage.course({
       ...start, balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: null }],
-      beats: [beat("still", still), beat("low", lowers, { ...down, free: [leans], sets: "still" }), beat("left", stays, down), beat("risen", rises, { root: hipsAt({}), named: [chestAt({})] })],
+      // Declare `leans` before `down` so the trunk lean outranks the centering wishes at both `low` and `left`.
+      beats: [beat("still", still, { free: [leans] }), beat("low", lowers, { ...down, sets: "still" }), beat("left", stays, down), beat("risen", rises, { root: hipsAt({}), named: [chestAt({})] })],
       contacts: SIDES.flatMap((side) => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null }))),
     });
   }
@@ -86,8 +90,11 @@ export namespace AutoMovieMotionBow {
     readonly steps: number;
 
     /** Legs by which the foot goes back, and over to the other side. */
-    readonly back?: number;
-    readonly across?: number;
+    readonly back: number;
+    readonly across: number;
+
+    /** Seconds of settling after the foot comes home. */
+    readonly settles: number;
   }
 
   /**
@@ -95,7 +102,7 @@ export namespace AutoMovieMotionBow {
    *
    * @returns The act with the moments `begin`, `still`, `placed`, `low`, `left`, `risen`, `home`, `settled` and `end`.
    */
-  export function curtsy({ body, stood: stoodAt, still = 0.3, lowers, stays, rises, behind, sinks, steps, back = 0.3, across = 0.15, ...start }: ICurtsy): IAutoMovieStagingGroup {
+  export function curtsy({ body, stood: stoodAt, still, lowers, stays, rises, behind, sinks, steps, back, across, settles, ...start }: ICurtsy): IAutoMovieStagingGroup {
     const stood = stoodAt ?? start.from;
     const { hipsAt, footing } = standsOn({ body, stood });
     const { legs } = limbsOf(body);
@@ -107,7 +114,7 @@ export namespace AutoMovieMotionBow {
       ...start, balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: null }],
       beats: [
         beat("still", still), beat("placed", steps), beat("low", lowers, { root: low, sets: "placed" }), beat("left", stays, { root: low }),
-        beat("risen", rises, { root: hipsAt({}) }), beat("home", steps), beat("settled", 0.3, { root: hipsAt({}) }),
+        beat("risen", rises, { root: hipsAt({}) }), beat("home", steps), beat("settled", settles, { root: hipsAt({}) }),
       ],
       contacts: [
         ...FOOT_PARTS.map((part) => footing(`${front}${part}`, {}, { from: "begin", to: null, sets: null })),
@@ -122,6 +129,3 @@ export namespace AutoMovieMotionBow {
     });
   }
 }
-
-/** Degrees by which the trunk may miss its lean and still counts as there. Chosen. */
-const LEANS: number = 4;

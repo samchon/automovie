@@ -8,10 +8,7 @@ import { CHARLIE_POCKETS } from "../../internal/garment-pattern/CHARLIE_POCKETS"
 import { TITAN_BLOCK } from "../../internal/garment-trousers/TITAN_BLOCK";
 import { declareTrousers } from "../../internal/garment-trousers/declareTrousers";
 
-/**
- * Four quarters with a cut-on waistband, drafted as the trouser block of FreeSewing, with
- * the darts of GarmentCode's trousers. All lengths are metres.
- */
+/** Four quarters with a cut-on waistband and optional waist darts. All lengths are in metres. */
 export namespace AutoMovieArchetypeTrousers {
   /**
    * Arcs from centre front or centre back to the side, one per body
@@ -137,7 +134,7 @@ export namespace AutoMovieArchetypeTrousers {
     readonly plies: number;
   }
 
-  /** The places of the pockets of FreeSewing's chinos. */
+  /** Default placement and construction of the front and back pocket mouths. */
   export const MOUTHS: Readonly<IMouths> = CHARLIE_POCKETS;
 
   /**
@@ -170,7 +167,7 @@ export namespace AutoMovieArchetypeTrousers {
     readonly angle: number;
   }
 
-  /** The proportions of FreeSewing's trouser block. */
+  /** Default proportions of the trouser block. */
   export const BLOCK: Readonly<IBlock> = TITAN_BLOCK;
 
   /** How many cloths lie on each other along an edge. */
@@ -241,13 +238,14 @@ export namespace AutoMovieArchetypeTrousers {
     readonly fly?: readonly number[];
     /**
      * The button of the waistband over a fly, in the frame of the site `waistButton`: `+X`
-     * up the edge, `+Y` away from the left front and `+Z` out of it. Absent: a metal disc
-     * 17 mm wide.
+     * down the edge, `+Y` away from the left front and `+Z` out of it. Absent: an estimated
+     * metal disc 17 mm wide.
      */
     readonly button?: IAutoMovieGarmentSolid.IBody;
     /**
      * The slider of a fly with teeth, in the like frame of the site `zipPull`. Null: the fly
-     * has a `button` at each station instead. Absent: a metal one with a pull 30 mm long.
+     * has a `button` at each station instead. Absent: an estimated metal one with a pull 30 mm
+     * long.
      */
     readonly slider?: IAutoMovieGarmentSolid.IBody | null;
     readonly left: ILeg;
@@ -279,9 +277,9 @@ export namespace AutoMovieArchetypeTrousers {
    * seams are as long as the front's. A dart adds its intake to the cut waist, so
    * the sewn waist keeps the arcs.
    *
-   * Hands find the sites `waistbandFront`, `hemLeft`, `hemRight` and the pockets
-   * `pocketFrontLeft`, `pocketFrontRight`, `pocketBackLeft` and
-   * `pocketBackRight`. A fly has its button at `waistButton` and its slider at `zipPull`, or
+   * Hands find the sites `frontWaistband`, `leftHem`, `rightHem` and the pockets
+   * `frontLeftPocket`, `frontRightPocket`, `backLeftPocket` and
+   * `backRightPocket`. A fly has its button at `waistButton` and its slider at `zipPull`, or
    * without a slider its buttons at `flyButton0` and so on up.
    *
    * @param params The wearer's measures with the trousers' signed ease.

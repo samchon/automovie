@@ -12,8 +12,8 @@ import type { IAutoMovieShotStation } from "./IAutoMovieShotStation";
  * the orientation along the shortest arc. A key may repeat a placement to rest
  * there.
  *
- * A hold freezes that evaluation before push and focus. Refuse a required
- * placement that cannot be solved without substituting a different one.
+ * A hold freezes that evaluation before push and focus. A required placement
+ * that cannot be solved reports a finding without substituting a different one.
  */
 export interface IAutoMovieShotKeys {
   readonly type: "keys";

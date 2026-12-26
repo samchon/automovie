@@ -183,6 +183,42 @@ describe("writeScaffold", () => {
       assert.equal(report.includes("Kept"), false);
     });
   });
+
+  test("with force refuses an existing non-directory target before modifying pnpm-workspace.yaml", () => {
+    withRoot((root: string): void => {
+      const workspaceFile: string = path.join(root, "pnpm-workspace.yaml");
+      const source: string = "packages:\n  - movies/*\n";
+      fs.writeFileSync(workspaceFile, source);
+      const target: string = path.join(root, "notes.txt");
+      fs.writeFileSync(target, "plain file");
+      const props: IAutoMovieCliScaffoldProps = {
+        kind: "workspace-production",
+        name: "notes",
+        title: "notes",
+        member: "notes.txt",
+      };
+      assert.throws(
+        () => writeScaffold(target, props, true, workspaceFile),
+        /not a directory/u,
+      );
+      assert.equal(fs.readFileSync(workspaceFile, "utf8"), source);
+      assert.equal(fs.readFileSync(target, "utf8"), "plain file");
+    });
+  });
+
+  test("with force validates an existing broken pnpm-workspace.yaml before writing any file", () => {
+    withRoot((root: string): void => {
+      const workspaceFile: string = path.join(root, "pnpm-workspace.yaml");
+      const broken: string = "catalogs: [\n";
+      fs.writeFileSync(workspaceFile, broken);
+      assert.throws(
+        () => writeScaffold(root, PRODUCTION, true),
+        /pnpm-workspace\.yaml/u,
+      );
+      assert.deepEqual(fs.readdirSync(root), ["pnpm-workspace.yaml"]);
+      assert.equal(fs.readFileSync(workspaceFile, "utf8"), broken);
+    });
+  });
 });
 
 /** Leave the record of an installation that wrote these texts. */

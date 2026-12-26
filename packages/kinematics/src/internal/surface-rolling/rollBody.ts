@@ -20,6 +20,7 @@ import { coordinateTolerance } from "../least-work/coordinateTolerance";
 import { curveKnots } from "../least-work/curveKnots";
 import { placeSeenFrom } from "../least-work/placeSeenFrom";
 import { readCoordinate } from "../least-work/readCoordinate";
+import { readKnot } from "../least-work/readKnot";
 import { refuseWay } from "../path-laying/refuseWay";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
@@ -220,6 +221,37 @@ export function rollBody({
           : null;
       if (fault !== null) return stop(fault);
     }
+    const mustSplit: Set<number> = new Set([interval.start, interval.end, ...jumps]);
+    for (const entry of entries) {
+      mustSplit.add(entry.interval.start);
+      mustSplit.add(entry.interval.end);
+    }
+    const isEntrySmooth = (second: number): boolean => {
+      const entry = entries.find(
+        ({ interval: own }) => own.start < second && second < own.end,
+      );
+      if (entry === undefined) return false;
+      const curves = [
+        entry.place,
+        entry.attitude,
+        ...entry.coordinates.filter((_, coordinate: number): boolean =>
+          led.has(coordinate),
+        ),
+      ];
+      for (const curve of curves) {
+        if (curve === null) continue;
+        const left = readKnot(curve, second, "left");
+        const right = readKnot(curve, second, "right");
+        for (let c: number = 0; c < left.value.length; ++c) {
+          if (
+            Math.abs(left.value[c]! - right.value[c]!) > 1e-9 ||
+            Math.abs(left.rate[c]! - right.rate[c]!) > 1e-9
+          )
+            return false;
+        }
+      }
+      return true;
+    };
     const walked: IWalked | string = walkRolling({
       rig,
       look,
@@ -227,6 +259,8 @@ export function rollBody({
       cuts: [...cuts].sort((a: number, b: number): number => a - b),
       slow: distance / (interval.end - interval.start),
       ready: interval.start <= begin,
+      mustSplit,
+      isEntrySmooth,
     });
     if (typeof walked === "string") return stop(walked);
     if (interval.start > begin)

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieBody, IAutoMovieViolationAppendRangeSink } from "@automovie/interface";
+import type { IAutoMovieBody } from "@automovie/interface";
+
+import type { IViolationAppendRangeSink } from "../validation-diagnostics/IViolationAppendRangeSink";
 
 import { validateBody } from "./validateBody";
 
@@ -18,7 +20,7 @@ function sink(): { items: unknown[][]; push: (...args: unknown[]) => void; range
 
 function check(body: object): unknown[][] {
   const out = sink();
-  validateBody(body as IAutoMovieBody, "$b", out as unknown as IAutoMovieViolationAppendRangeSink);
+  validateBody(body as IAutoMovieBody, "$b", out as unknown as IViolationAppendRangeSink);
   return out.items;
 }
 

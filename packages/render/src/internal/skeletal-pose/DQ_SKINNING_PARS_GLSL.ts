@@ -55,7 +55,10 @@ export const DQ_SKINNING_PARS_GLSL: string = /* glsl */ `
 	void automovieJointDualQuaternion( const in mat4 bone, const in vec4 left, const in vec4 right, out vec4 rotation, out vec4 dual ) {
 		mat4 joint = bindMatrixInverse * automovieRigidBone( bone ) * bindMatrix;
 		int texel = int( bone[ 1 ][ 3 ] );
-		if ( texel == 0 ) rotation = automovieRotationQuaternion( mat3( joint ) );
+		if ( texel == 0 ) {
+			rotation = automovieRotationQuaternion( mat3( joint ) );
+			if ( rotation.w < 0.0 ) rotation = -rotation;
+		}
 		else {
 			int size = textureSize( boneTexture, 0 ).x;
 			vec4 turn = texelFetch( boneTexture, ivec2( texel % size, texel / size ), 0 );

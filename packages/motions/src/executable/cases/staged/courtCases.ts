@@ -1,4 +1,4 @@
-import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
+import { attentionParts } from "../../../internal/social/attentionParts";
 import { AutoMovieArchetypeBasketballHoop } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieStagingStatement } from "@automovie/interface";
 
@@ -151,7 +151,7 @@ function ring(name: string, turns: Readonly<Record<AutoMovieBodySide, number>>):
     things: () => [placeModel({ declaration: AutoMovieArchetypeBasketballHoop.create({ location: here(), id: "hoop", mass: 10, basket: null }, 1), at: v(0, 1.5 - 3.05, RIM.behind), facing: 180, fixed: true })],
     does: () => SIDES.flatMap((side) => {
       const angle: number = 2 * Math.PI * turns[side];
-      const on = shifted(onPart("hoop", "rimOpening"), { x: RIM.ring * Math.cos(angle), z: RIM.ring * Math.sin(angle) }, turnedBy("y", 270 - 360 * turns[side]));
+      const on = shifted(onPart("hoop", "rimMouth"), { x: RIM.ring * Math.cos(angle), z: RIM.ring * Math.sin(angle) }, turnedBy("y", 270 - 360 * turns[side]));
       return [
         propAct.shapes(`the ${side} fingers close`, at(STAGE_START.id, 0.8), side, FINGERS.gripped, 0.2, null),
         ...propAct.steadies(`the ${side} hand hangs on`, side, BEGIN, barGrip.join(side, { on, radius: RIM.bar }), 0.6, null), seen.apart(on, `${side}Palm`, `the ${side} hand hangs on/contact`, { most: RIM.bar + 0.02 }),
@@ -170,7 +170,7 @@ function guard(): IStagedCase {
       ...["a", "b"].map((person) => standsUntil(person, at(STAGE_START.id, 0.6))), goesAlong({ person: "b", id: "drives", from: at(STAGE_START.id, 0.6), way: { x: -0.64, z: 0.77 }, step, steps: 5, seconds }),
       goesAlong({ person: "a", id: "slides", from: at(STAGE_START.id, 0.6), way: { x: 0.63, z: -0.78 }, step: 0.315, steps: 5, seconds, first: "left" }),
       AutoMovieMotionStriking.guard({
-        id: "guards", location: here(), from: at(STAGE_START.id, 0.6), goes: null, arrives: lasts, lasts: null, sways: [], looks: AutoMovieMotionAttention.parts("a", onPart("b", "sternum")), stance: UNSTATED,
+        id: "guards", location: here(), from: at(STAGE_START.id, 0.6), goes: null, arrives: lasts, lasts: null, sways: [], looks: attentionParts("a", onPart("b", "sternum")), stance: UNSTATED,
         raises: [
           // A metre of the 4.9 m to the basket.
           propAct.comes(onPart("a"), { type: "between", members: [{ frame: onPart("b"), weight: 0.796 }, { frame: worldAt(v(0, 0, -3)), weight: 0.204 }] }, lasts, ON_THE_WAY),

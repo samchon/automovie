@@ -91,7 +91,9 @@ export function framesOfLaw(props: {
       case "projected":
         return reaches(of[0]!, isLink) || Array.from(bodies).some(isOn);
       case "aimed":
+      case "aligned":
       case "between":
+      case "carried":
       case "delayed":
       case "held":
       case "offset":
@@ -152,6 +154,23 @@ export function framesOfLaw(props: {
       case "delayed":
       case "base":
         return follow();
+      case "carried":
+        return make(
+          [
+            { of: of[0]!, weight: 0, places: finds },
+            { of: of[1]!, weight: 0, places: finds },
+            { of: of[2]!, weight: 1 },
+          ],
+          { type: "carried" },
+        );
+      case "aligned":
+        return make(
+          [
+            { of: of[0]!, weight: 1 },
+            { of: of[1]!, weight: 0, places: finds },
+          ],
+          { type: "aligned" },
+        );
       case "offset":
         return write(
           of[0]!,

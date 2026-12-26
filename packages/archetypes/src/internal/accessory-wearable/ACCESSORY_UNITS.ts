@@ -9,6 +9,7 @@ export const ACCESSORY_UNITS: Readonly<
   length: "m",
   breadth: "m",
   depth: "m",
+  waistRound: "m",
   width: "m",
   buckleWidth: "m",
   thickness: "m",

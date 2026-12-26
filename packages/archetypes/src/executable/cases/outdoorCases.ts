@@ -3,6 +3,7 @@ import { AutoMovieArchetypeFlower } from "../../models/nature/AutoMovieArchetype
 import { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { faultyCases } from "./internal/faultyCases";
+import { spanPromise } from "./internal/spanPromise";
 
 /** A six-sided ring of its author's own sizes, its plates this thick. */
 const ownRing = (wall: number) =>
@@ -117,7 +118,7 @@ export const outdoorCases: Readonly<Record<string, IArchetypeCase>> = {
         kind: "campground",
         diameter: 1.2,
       }),
-    faults: true,
+    promises: [spanPromise("x", "diameter")],
   },
   "tent-relief-family-doors": {
     create: () =>

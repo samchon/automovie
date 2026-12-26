@@ -7,26 +7,32 @@ export function unrollPieces(
 ): IAutoMovieStagedCurve {
   const { kind, width, times, coefficients, repeats } = curve;
   if (repeats === undefined) return curve;
-  const knots: number[] = [times[0]!];
+  const pieces: number = times.length - 1;
+  const knots: Float64Array = new Float64Array(repeats.count * pieces + 1);
   const all: Float64Array = new Float64Array(
     repeats.count * coefficients.length,
   );
   for (let pass: number = 0; pass < repeats.count; ++pass) {
     const first: number = pass * coefficients.length;
     all.set(coefficients, first);
-    for (let piece: number = 0; piece < times.length - 1; ++piece) {
-      knots.push(
+    for (let piece: number = 0; piece < pieces; ++piece) {
+      knots[pass * pieces + piece] =
         AutoMovieGeometryCubicPieceOperations.curveKnotSecond(
           times,
-          piece + 1,
+          piece,
           pass,
-        ),
-      );
+        );
       for (let component: number = 0; component < width; ++component)
         all[first +
         4 * (width * piece +
         component)]! += pass * repeats.rise[component]!;
     }
   }
-  return { kind, width, times: Float64Array.from(knots), coefficients: all };
+  knots[repeats.count * pieces] =
+    AutoMovieGeometryCubicPieceOperations.curveKnotSecond(
+      times,
+      pieces,
+      repeats.count - 1,
+    );
+  return { kind, width, times: knots, coefficients: all };
 }

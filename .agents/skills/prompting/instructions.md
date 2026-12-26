@@ -12,7 +12,7 @@ Keep a sentence in `AGENTS.md` or a skill only if it passes all three tests:
    - Record a project decision only in the place the project's own instructions name for it.
    - A policy the user chose for how agents work, such as a team size, an interval, an authorization, push or commit rule, or a language or naming ban, is a recorded decision wherever it lives.
    - Never delete a recorded decision because it is a fixed number or reads like a preference.
-2. It holds for every task of its kind, not for one session, campaign or incident.
+2. It holds for every task of its kind, never for one session, campaign, incident, task list or fixture.
 3. It states what to do or check.
    - Delete a description of the current implementation, such as a constant or formula in the code, an API call order, a revision hash or a folder listing.
 

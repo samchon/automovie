@@ -1,5 +1,8 @@
 import * as AutoMovieGeometryBinary64Operations from "../../operations/AutoMovieGeometryBinary64Operations";
-import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import {
+  decomposeFiniteBinary64,
+  hypotBinary64,
+} from "../binary64/binary64Operations";
 import { MAXIMUM_ASPECT_EDGE } from "./MAXIMUM_ASPECT_EDGE";
 import { MINIMUM_ASPECT_EDGE } from "./MINIMUM_ASPECT_EDGE";
 
@@ -63,7 +66,7 @@ export function aspectOf(
         maximum = Math.max(maximum, Math.abs(positions[3 * vertex + axis]!));
     const divisor: number = powBinary64(
       2,
-      Math.min(1023, Math.floor(Math.log2(maximum))),
+      Math.min(1023, floorLog2Positive(maximum)),
     );
     for (let axis: number = 0; axis < 3; ++axis) {
       const origin: number = positions[3 * a + axis]! / divisor;
@@ -78,7 +81,7 @@ export function aspectOf(
   ) {
     const divisor: number = powBinary64(
       2,
-      Math.min(1023, Math.floor(Math.log2(range))),
+      Math.min(1023, floorLog2Positive(range)),
     );
     for (let axis: number = 0; axis < 3; ++axis) {
       ab[axis]! /= divisor;
@@ -105,4 +108,10 @@ export function aspectOf(
     ab[0] * ac[1] - ab[1] * ac[0],
   );
   return twiceArea === 0 ? Infinity : longest / twiceArea;
+}
+
+function floorLog2Positive(value: number): number {
+  if (!Number.isFinite(value)) return value > 0 ? Infinity : NaN;
+  const { significand, exponent } = decomposeFiniteBinary64(value);
+  return exponent + significand.toString(2).length - 1;
 }

@@ -1,14 +1,22 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IFourier } from "./IFourier";
 
-/** Prepare the Fourier transform of the smallest power of two that holds `length`. */
+/**
+ * Prepare the iterative radix-2 decimation-in-time Fast Fourier Transform of
+ * the smallest power of two that holds `length`.
+ *
+ * @reference [Cooley and Tukey (1965), "An Algorithm for the Machine Calculation of Complex Fourier Series"](https://doi.org/10.1090/S0025-5718-1965-0178586-1):
+ *   radix-2 decimation-in-time FFT with bit-reversal permutation
+ */
 export function prepareFourier(length: number): IFourier {
   let size: number = 2;
   while (size < length) size *= 2;
   const cosine: Float64Array = new Float64Array(size / 2);
   const sine: Float64Array = new Float64Array(size / 2);
   for (let k: number = 0; k < cosine.length; ++k) {
-    cosine[k] = Math.cos((2 * Math.PI * k) / size);
-    sine[k] = -Math.sin((2 * Math.PI * k) / size);
+    cosine[k] = AutoMovieGeometryMath.cos((2 * Math.PI * k) / size);
+    sine[k] = -AutoMovieGeometryMath.sin((2 * Math.PI * k) / size);
   }
 
   function forward(re: Float64Array, im: Float64Array): void {

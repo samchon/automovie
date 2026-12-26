@@ -10,7 +10,7 @@
  *   width and height, then per pixel from the top-left the float32 pair
  *   `x` right and `y` down, all little-endian. Both components are `1e10`
  *   where the flow is unknown, which a reader recognizes as any component
- *   above `1e9` (`UNKNOWN_FLOW_THRESH` of the format's `flowIO.h`).
+ *   above `1e9` (the format's unknown-flow threshold).
  * - `frame_<i>.flow-valid.png`: 8-bit RGB, white where the flow is known and
  *   black where it is unknown.
  * - `frame_<i>.flow.png`: the known flow on the Middlebury colour wheel as

@@ -26,6 +26,9 @@ import { AutoMovieKinematicsRigAdmission } from "./AutoMovieKinematicsRigAdmissi
 
 describe("Places of contacts that rest", (): void => {
   const speed: number = 3;
+  // At either end of a stance the hip is half a stride from the hoof.
+  // Its joint is 0.5 m below the root and the two links reach 1.1 m.
+  const height: number = 0.5 + Math.sqrt(1.1 ** 2 - (speed * 0.3 / 2) ** 2);
   /** Three passes of 0.7 seconds, each contact 0.3 seconds long, along a direction in the plane. */
   const places = (x: number, z: number, turn: IAutoMovieRigidTransform["rotation"]): readonly (readonly [statement: IAutoMovieResolvedStatement, place: AutoMovieKinematicsContactPlacing.IPlace, middle: number])[] => {
     const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged({
@@ -44,7 +47,7 @@ describe("Places of contacts that rest", (): void => {
     const pieces: IAutoMovieResolvedPieces = {
       body: 1, interval: { start: 0, end }, holder: -1, coordinates: (staging.bodies[1]?.rig.coordinates ?? []).map(() => null),
       still: Float64Array.from(staging.bodies[1]?.rig.coordinates ?? [], (one) => one.rest),
-      place: { kind: "place", width: 3, times: Float64Array.of(0, end), coefficients: Float64Array.of(0, speed * x, 0, 0, 1.58, 0, 0, 0, 0, speed * z, 0, 0) },
+      place: { kind: "place", width: 3, times: Float64Array.of(0, end), coefficients: Float64Array.of(0, speed * x, 0, 0, height, 0, 0, 0, 0, speed * z, 0, 0) },
       attitude: { kind: "attitude", width: 4, times: Float64Array.of(0, end), coefficients: Float64Array.from([turn.x, turn.y, turn.z, turn.w].flatMap((value) => [value, 0, 0, 0])) },
     };
     return acceptStaged(AutoMovieKinematicsContactPlacing.place({ staging, schedule, pieces: [pieces] })).flatMap((place) => {
@@ -233,11 +236,20 @@ describe("Places of a body with six equal chains", (): void => {
   });
 
   test("waits for the reach of chains: ends that share no time, or that only follow each other, take one place", (): void => {
+    // The common place must lie within 1.1 m of all three bearings.
+    const shared: IAutoMovieRig = {
+      ...soles,
+      ends: soles.ends!.map((end) => ({
+        ...end,
+        rest: { ...end.rest, position: { x: 0, y: -0.6, z: 0.6 } },
+      })),
+    };
     const places = acceptStaged(ask({
-      declared: soles, end: 3, root: ahead(0),
+      declared: shared, end: 3, root: ahead(0, 0.6),
       relations: [0, 1, 2].map((index) => ({ id: `one-${index}`, a: ground, b: tip(index), from: index, to: index + 1 })),
     }));
     assert.deepEqual(places.map(({ moved }) => moved), [0, 0, 0]);
+    for (const place of places) near(place.values[2], 0.6, 1e-9);
   });
 
   test("waits for the reach of chains: a stated place is kept also by a later statement, and one above the ground takes none", (): void => {

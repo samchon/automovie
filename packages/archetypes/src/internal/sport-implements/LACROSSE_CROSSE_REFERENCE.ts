@@ -7,8 +7,7 @@ import type { AutoMovieArchetypeLacrosseCrosse } from "../../models/sport/equipm
  * round, between the 19.7 and 20.3 cm of Sixes Rule 2.1.1. No source states the
  * rim, the strings or the pocket, which are estimated.
  *
- * @reference World Lacrosse, Sixes Rules 2026-2028, 2.1.1 and 2.2.1,
- *   https://worldlacrosse.sport/wp-content/uploads/2026/05/26-28-Sixes-Rule-Book_v2_0526.pdf:
+ * @reference [World Lacrosse, Sixes Rules 2026-2028, 2.1.1 and 2.2.1](https://worldlacrosse.sport/wp-content/uploads/2026/05/26-28-Sixes-Rule-Book_v2_0526.pdf):
  *   the ball, and the head's least length and width
  */
 export const LACROSSE_CROSSE_REFERENCE: Readonly<

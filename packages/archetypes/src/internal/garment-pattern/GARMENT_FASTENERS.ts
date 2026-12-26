@@ -27,21 +27,29 @@ const METAL: IAutoMovieGarmentSolid.Material = {
 /**
  * What a garment closes with where its author states nothing else.
  *
- * ESTIMATE: every size, density and finish here, for which no source was found. They set how
- * large the button or the slider looks and how much it pulls at the cloth, not how the
- * garment is cut.
+ * Button diameters follow the apparel ligne unit (1 L = 1/40 in = 0.635 mm): 18L (~11 mm)
+ * for shirt fronts, 32L (~20 mm) for blazer/coat fronts, and 27L (~17 mm) for trouser/jeans
+ * tack buttons. Densities follow typical polyester resin (~1300 kg/m³) and zinc/steel
+ * hardware (~7000 kg/m³).
+ *
+ * ESTIMATE: button thicknesses, slider overall box and mass, and surface colours and
+ * roughness, for which no single published source was found. They set how large a fastener
+ * looks and how much it weighs on the cloth, not how the garment is cut.
  */
 export const GARMENT_FASTENERS = {
-  /** 11 mm wide. */
+  /** 18L (~11 mm) shirt button; thickness and finish estimated. */
   shirtButton: garmentButton({ width: 0.011, thickness: 0.0025, density: 1300 }, PLASTIC),
 
-  /** 20 mm wide. */
+  /** 32L (~20 mm) coat button; thickness and finish estimated. */
   coatButton: garmentButton({ width: 0.02, thickness: 0.004, density: 1300 }, PLASTIC),
 
-  /** 17 mm wide, of metal. */
+  /** 27L (~17 mm) metal trouser tack button; thickness and finish estimated. */
   trouserButton: garmentButton({ width: 0.017, thickness: 0.003, density: 7000 }, METAL),
 
-  /** The slider with its pull, 30 mm long along the teeth, on both edges of a zipper. */
+  /**
+   * Zipper slider with pull tab, 30 mm long along the teeth, on both edges of a zipper.
+   * ESTIMATE: overall dimensions (30 x 7 x 3 mm) and mass (4 g).
+   */
   slider: {
     shape: { type: "box", width: 0.03, height: 0.007, depth: 0.003 },
     mass: 0.004,

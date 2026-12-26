@@ -26,10 +26,10 @@ export function prepare(
   if (shoulders.length !== 4)
     invalid("$input.shoulders", shoulders, "A regular section field needs four shoulder 2-jets inside (0,1).");
   for (const [q, extent] of extents.entries())
-    if (extent[0] <= 0)
+    if (!(extent[0] > 0))
       invalid(`$input.extents[${q}]`, extent, `A regular section field needs a positive extent ${q} 2-jet.`);
   for (const [q, shoulder] of shoulders.entries())
-    if (shoulder[0] <= 0 || shoulder[0] >= 1)
+    if (!(shoulder[0] > 0 && shoulder[0] < 1))
       invalid(`$input.shoulders[${q}]`, shoulder, `A regular section field needs a shoulder ${q} 2-jet inside (0,1).`);
   if (errors.length !== 0) return { success: false, value: null, errors };
   const e: IAutoMovieConicFieldJet.IJet[] = extents.map(fromStation);

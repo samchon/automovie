@@ -35,17 +35,19 @@ export function flyBody(
   const report: IFindingReport = createFindingReport(
     "AutoMoviePhysicsFlight.fly",
   );
-  const { body: { body: number }, start, tolerance } = props;
+  const { body: { body: number }, start: rawStart, tolerance } = props;
+  const start: AutoMoviePhysicsFlight.IProps["start"] = sanitizeStart(report, number, rawStart);
   const { start: begins } = props.interval;
-  const lasts: boolean = props.interval.end > begins;
-  const end: number = lasts ? props.interval.end : begins;
+  const lasts: boolean = Number.isFinite(begins) && Number.isFinite(props.interval.end) && props.interval.end > begins;
+  const safeBegins: number = Number.isFinite(begins) ? begins : 0;
+  const end: number = lasts ? props.interval.end : safeBegins;
   if (!lasts)
-    report.tell("range", [begins, props.interval.end], "an end behind the begin", `The flight of body ${number} begins at second ${begins} and ends at ${props.interval.end}. The body stands at its begin.`, "Give the flight a length.");
-  const known: IFlightCase = prepareFlightCase(report, props, begins, end);
+    report.tell("range", [begins, props.interval.end], "finite interval endpoints with end behind begin", `The flight of body ${number} begins at second ${begins} and ends at ${props.interval.end}. The body stands at its begin.`, "Give the flight finite endpoints with end after begin.");
+  const known: IFlightCase = prepareFlightCase(report, props, safeBegins, end);
   const wishes: readonly AutoMoviePhysicsFlight.IWish[] = lasts
-    ? keepLaterWishes(report, props.wishes, begins)
+    ? keepLaterWishes(report, props.wishes, safeBegins)
     : [];
-  const aimed: IFlightAim = aimFlight(known, start, wishes, begins);
+  const aimed: IFlightAim = aimFlight(known, start, wishes, safeBegins);
   const { arrival, sway } = aimed;
   const given: IFlightCase = { ...known, sway };
   let { state, decides, chosen } = aimed;
@@ -53,15 +55,15 @@ export function flyBody(
   const last = places.find(({ second }) => second !== null) ??
     places[places.length - 1];
   // The timing does not know the end, so its flights may differ by the time that counts as met.
-  if (last && arrival !== null && begins + arrival > end + tolerance.time)
-    report.tell("range", [last.statement, begins + arrival, end], `an arrival up to second ${end}`, `Body ${number} gets to its last place at second ${begins + arrival}, and the flight ends at ${end}, on the way.`, "Let the flight last as long as its timing says, or state the second of the arrival.", [last.statement]);
+  if (last && arrival !== null && safeBegins + arrival > end + tolerance.time)
+    report.tell("range", [last.statement, safeBegins + arrival, end], `an arrival up to second ${end}`, `Body ${number} gets to its last place at second ${safeBegins + arrival}, and the flight ends at ${end}, on the way.`, "Let the flight last as long as its timing says, or state the second of the arrival.", [last.statement]);
 
   const touch = wishes.find((wish) => wish.type === "touch");
   if (touch && last && arrival !== null && start.velocity === null) {
     const bounced = aimBounce(
       given,
       state,
-      begins,
+      safeBegins,
       touch,
       last,
       arrival,
@@ -75,7 +77,7 @@ export function flyBody(
     }
   }
 
-  const flown: IFlown = walkFlight(given, state, begins, end);
+  const flown: IFlown = walkFlight(given, state, safeBegins, end);
   const { body, gravity } = given;
   let top: number = 0;
   const weight: number = Vector.length(gravity);
@@ -84,18 +86,18 @@ export function flyBody(
     const up: IAutoMovieVector3 = Vector.scale(gravity, -1 / weight);
     const rise: number = state[7] * up.x + state[8] * up.y + state[9] * up.z;
     top = readTop(
-      fallFreely(given, state, begins, Math.max(end, begins + (2 * rise) / weight)),
+      fallFreely(given, state, safeBegins, Math.max(end, safeBegins + (2 * rise) / weight)),
       up,
     );
   }
-  checkFlight(given, wishes, decides, state, begins, top, flown);
-  const [, , , , , , , x, y, z, a, b, c] = writeRoot(body, begins, state, 1);
+  checkFlight(given, wishes, decides, state, safeBegins, top, flown);
+  const [, , , , , , , x, y, z, a, b, c] = writeRoot(body, safeBegins, state, 1);
   const { move, stretches, touches, exits, parted, stopped, end: until } = flown;
   return answerWith(
     {
       pieces: {
         body: number,
-        interval: { start: begins, end: until },
+        interval: { start: safeBegins, end: until },
         holder: -1,
         place: move.place,
         attitude: move.attitude,
@@ -119,4 +121,43 @@ export function flyBody(
     },
     report.findings,
   );
+}
+
+function isFiniteVec(v: IAutoMovieVector3): boolean {
+  return Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z);
+}
+
+function sanitizeStart(
+  report: IFindingReport,
+  body: number,
+  start: AutoMoviePhysicsFlight.IProps["start"],
+): AutoMoviePhysicsFlight.IProps["start"] {
+  const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const still = { x: 0, y: 0, z: 0, w: 1 };
+  const placeOk: boolean = isFiniteVec(start.place);
+  if (!placeOk)
+    report.tell("range", null, "a finite start place", `Body ${body} states a non-finite start place. The origin is taken.`, "Give finite start place coordinates.");
+  const att = start.attitude;
+  const attNormSq: number = att.x * att.x + att.y * att.y + att.z * att.z + att.w * att.w;
+  const attOk: boolean =
+    Number.isFinite(att.x) &&
+    Number.isFinite(att.y) &&
+    Number.isFinite(att.z) &&
+    Number.isFinite(att.w) &&
+    attNormSq > 0;
+  if (!attOk)
+    report.tell("range", null, "a finite nonzero start attitude quaternion", `Body ${body} states a non-finite or zero start attitude. Identity attitude is taken.`, "Give a finite nonzero attitude quaternion.");
+  const velOk: boolean = start.velocity === null || isFiniteVec(start.velocity);
+  if (!velOk)
+    report.tell("range", null, "a finite start velocity or null", `Body ${body} states a non-finite start velocity. Zero velocity is taken.`, "Give finite velocity components or null.");
+  const turnOk: boolean = start.turning === null || isFiniteVec(start.turning);
+  if (!turnOk)
+    report.tell("range", null, "a finite start angular velocity or null", `Body ${body} states a non-finite start turning speed. Zero turning speed is taken.`, "Give finite turning components or null.");
+  if (placeOk && attOk && velOk && turnOk) return start;
+  return {
+    place: placeOk ? start.place : zero,
+    attitude: attOk ? start.attitude : still,
+    velocity: velOk ? start.velocity : zero,
+    turning: turnOk ? start.turning : zero,
+  };
 }

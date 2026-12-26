@@ -11,16 +11,30 @@ import { leastDistance } from "./leastDistance";
  *
  * @returns Whether a miss was found to its last digit (`"exact"`), none needed
  * that (`"met"`), or the rounds were used up.
- * @reference darnstrom/daqp 23adf78c95d9 `src/hierarchical.c`
- * `daqp_hq_proximal` (MIT). All rows with one value enter at once, and the
- * softness is taken out however small the miss is.
+ * @reference [DAQP](https://github.com/darnstrom/daqp): proximal hierarchical rank solve.
  */
 export function serveRank(
   state: IRankedState,
   start: number,
   end: number,
 ): "exact" | "met" | "rounds" {
-  const { rows, least, most, status, side, held, soft, vector, size, settled, misses } = state;
+  const {
+    rows,
+    diagCol,
+    diagVal,
+    rowFirst,
+    rowLast,
+    least,
+    most,
+    status,
+    side,
+    held,
+    soft,
+    vector,
+    size,
+    settled,
+    misses,
+  } = state;
   for (let row: number = start; row < end; ++row) {
     soft[row] = 1;
     if (status[row] === 0 && most[row]! - least[row]! < RANKED_LIMITS.width) {
@@ -34,23 +48,47 @@ export function serveRank(
   const move = (by: Float64Array, sign: number): void => {
     for (let row: number = 0; row < end; ++row) {
       if (status[row] === 2) continue;
-      const entries: Float64Array = rows[row]!;
+      const entries: Float64Array | null = rows[row]!;
       let value: number = 0;
-      for (let column: number = settled; column < size; ++column)
-        value += entries[column]! * by[column]!;
+      if (entries === null) {
+        const col: number = diagCol[row]!;
+        if (col < settled) continue;
+        value = diagVal[row]! * by[col]!;
+      } else {
+        const lo: number = Math.max(settled, rowFirst[row]!);
+        const hi: number = rowLast[row]!;
+        if (lo > hi) continue;
+        if (lo === hi) value = entries[lo]! * by[lo]!;
+        else
+          for (let column: number = lo; column <= hi; ++column)
+            value += entries[column]! * by[column]!;
+      }
       least[row] = least[row]! + sign * value;
       most[row] = most[row]! + sign * value;
     }
   };
-  const centre: Float64Array = new Float64Array(size);
+  let centre: Float64Array | null = null;
   let exact: boolean = false;
   for (
     let round: number = 0;
-    round < RANKED_LIMITS.exactRounds && !exact;
+    round < state.exactRounds && !exact;
     ++round
   ) {
-    if (!state.active.some((row: number, position: number): boolean =>
-      soft[row] === 1 && Math.abs(RANKED_LIMITS.softness * state.multipliers[position]!) > RANKED_LIMITS.exact)) break;
+    const activeRows: readonly number[] = state.active;
+    const activeMults: readonly number[] = state.multipliers;
+    let needsExact: boolean = false;
+    for (let position: number = 0; position < activeRows.length; ++position) {
+      const row: number = activeRows[position]!;
+      if (
+        soft[row] === 1 &&
+        Math.abs(RANKED_LIMITS.softness * activeMults[position]!) > state.exact
+      ) {
+        needsExact = true;
+        break;
+      }
+    }
+    if (!needsExact) break;
+    if (centre === null) centre = new Float64Array(size);
     move(vector, -1);
     let step: number = 0;
     let way: number = 0;
@@ -61,15 +99,20 @@ export function serveRank(
       way += centre[column]! * centre[column]!;
       vector[column] = 0;
     }
-    exact = round > 0 && step <= RANKED_LIMITS.exactStep * way;
+    exact = round > 0 && step <= state.exactStep * way;
     if (!exact && leastDistance(state, end) !== "met") return "rounds";
   }
-  move(centre, 1);
-  for (let column: number = settled; column < size; ++column)
-    vector[column] = vector[column]! + centre[column]!;
-  state.active.forEach((row: number, position: number): void => {
+  if (centre !== null) {
+    move(centre, 1);
+    for (let column: number = settled; column < size; ++column)
+      vector[column] = vector[column]! + centre[column]!;
+  }
+  const finalActive: readonly number[] = state.active;
+  const finalMults: readonly number[] = state.multipliers;
+  for (let position: number = 0; position < finalActive.length; ++position) {
+    const row: number = finalActive[position]!;
     if (soft[row])
-      misses[row] = RANKED_LIMITS.softness * state.multipliers[position]!;
-  });
+      misses[row] = RANKED_LIMITS.softness * finalMults[position]!;
+  }
   return exact ? "exact" : "met";
 }

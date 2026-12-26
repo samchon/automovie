@@ -75,4 +75,33 @@ describe("The order in which roots are placed", (): void => {
       assert.deepEqual(late, [CRATE]);
     });
   });
+
+  test("a way in a frame held at its own start is not late, while one held at a future moment waits", (): void => {
+    withTimed(carried, (timed) => {
+      const own = sectionOf(timed, CART, { beside: CART });
+      const { by } = own;
+      if (typeof by !== "object") assert.fail("expected way");
+      const heldAt = (moment: number): IRootSection => ({
+        ...own,
+        by: {
+          ...by,
+          way: {
+            ...by.way,
+            in: {
+              type: "derived",
+              rule: { type: "held", frame: { type: "body", body: "cart" }, at: { type: "instant", id: "begin" } },
+              of: [by.way.in],
+              bodies: new Int32Array(0),
+              statements: new Int32Array(0),
+              moment,
+            },
+          },
+        },
+      });
+      const atStart = nextSection(timed.staging, [heldAt(0)], [], timed.schedule.seconds);
+      assert.deepEqual(atStart.late, []);
+      const atFuture = nextSection(timed.staging, [heldAt(1)], [], timed.schedule.seconds);
+      assert.deepEqual(atFuture.late, [CART]);
+    });
+  });
 });

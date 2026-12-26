@@ -112,4 +112,16 @@ export namespace AutoMovieArchetypeTap {
   /** The published series' range of each dimension it gives. */
   export const BANDS: Readonly<Record<Published, IAutoMovieModelBand>> =
     TAP_BANDS;
+
+  /** Reference installation measurements in metres, degrees and kilograms. */
+  export const REFERENCE = {
+    diameter: 0.04,
+    spoutDiameter: 0.02,
+    turn: 90,
+    lift: 25,
+    leverWidth: 0.015,
+    leverHeight: 0.012,
+    leverDepth: 0.09,
+    mass: 1,
+  } as const;
 }

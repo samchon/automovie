@@ -62,8 +62,8 @@ export function clayForm(
     places: {
       leftOuterWall: side(1),
       rightOuterWall: side(-1),
-      innerFloor: { y: floor },
-      innerRim: { x: scaled(0.5, read("mouthDiameter")), y: up(lip) },
+      inside: { y: floor },
+      innerEdge: { x: scaled(0.5, read("mouthDiameter")), y: up(lip) },
       rimTop: { x: radius("rimDiameter", "mouthDiameter", 0.5), y: height },
     },
   } as const;

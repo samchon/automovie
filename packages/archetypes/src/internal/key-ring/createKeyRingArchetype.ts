@@ -122,6 +122,10 @@ export function createKeyRingArchetype(
         things: keyParts(index),
         from: keyParts((index + 1) % count),
       })),
+    fits: keys.map((index) => ({
+      parts: keyParts(index),
+      depth: root,
+    })),
     parts: [
       {
         id: "ring",

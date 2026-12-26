@@ -1,4 +1,4 @@
-import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
+import { attentionParts } from "../../../internal/social/attentionParts";
 import { AutoMovieArchetypeCookingPot, AutoMovieArchetypePullUpBar, AutoMovieArchetypeTable, AutoMovieArchetypeWall } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieVector3 } from "@automovie/interface";
 
@@ -308,7 +308,7 @@ function shielded(crouch: number): IStagedCase {
     does: () => [
       ...pivotsTo({ person: "a", from: BEGIN, degrees: 180, arrives: 1 }), standsUntil("b", BEGIN),
       AutoMovieMotionPassage.steps({ ...gaitOf(gait), id: "comes close", location: here(), from: BEGIN }),
-      ...["a", "b"].flatMap((person) => AutoMovieMotionAttention.parts(person, worldAt(threat))).map((look, index) => AutoMovieMotionReach.look({ ...look, id: `looks${index}`, location: here(), from: BEGIN, arrives: at("shields/contact"), lasts: at("shields/leaves") })),
+      ...["a", "b"].flatMap((person) => attentionParts(person, worldAt(threat))).map((look, index) => AutoMovieMotionReach.look({ ...look, id: `looks${index}`, location: here(), from: BEGIN, arrives: at("shields/contact"), lasts: at("shields/leaves") })),
       AutoMovieMotionGrappling.hold({
         id: "shields", location: here(), from: at("comes close/end"), arrives: 0.6, loads: 0.1, lasts: 2,
         holds: [keeps("left"), keeps("right"), { grip: laidOn(["b", "rightPalm"], ["a", "rightShoulderTop"], { tilt: 60 }), closes: null }],

@@ -45,11 +45,14 @@ import { wishLifts } from "./wishLifts";
  */
 export function liftOverEdges(
   timed: ITimed,
-  movement: Pick<IMovement, "pieces" | "runs">,
+  movement: Pick<IMovement, "pieces" | "runs"> & Partial<IMovement>,
   step: number,
 ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[], readonly IAutoMovieResolvedPieces[]> {
   const { passes, staging, schedule: { seconds } } = timed;
   const { pieces } = movement;
+  const led: readonly IMovement.ILed[] = movement.led ?? [];
+  const fullMovement: IMovement | undefined =
+    movement.stated !== undefined ? (movement as IMovement) : undefined;
   const lifts: ReturnType<typeof findEdgeLifts> = findEdgeLifts(
     timed,
     movement,
@@ -88,6 +91,7 @@ export function liftOverEdges(
       },
       pieces,
       knots,
+      fullMovement,
     );
     findings.push(...joined.findings);
     departures.push(...joined.corrections);
@@ -98,7 +102,13 @@ export function liftOverEdges(
   function groupLifts(all: readonly IEdgeLift[]): readonly IGroup[] {
     let groups: readonly IGroup[] = [];
     for (const lift of all) {
-      const { moved } = openForLift(timed, pieces, lift.statement, lift.second);
+      const { moved } = openForLift(
+        timed,
+        pieces,
+        lift.statement,
+        lift.second,
+        led,
+      );
       const alone: IGroup = {
         lifts: [lift],
         interval: lift.interval,
@@ -151,7 +161,8 @@ export function liftOverEdges(
     );
     const open: readonly IAutoMovieResolvedPart.IUnknown[] = uniteUnknowns(
       acting.flatMap(
-        ({ statement }) => openForLift(timed, pieces, statement, second).open,
+        ({ statement }) =>
+          openForLift(timed, pieces, statement, second, led).open,
       ),
     );
     if (open.length === 0)

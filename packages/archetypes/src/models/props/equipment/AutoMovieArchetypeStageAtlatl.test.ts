@@ -64,4 +64,22 @@ describe("AutoMovieArchetypeStageAtlatl", (): void => {
     assert.ok(Math.abs(spur.frame.translation.y - run.low) <= 1e-12);
     assert.ok(Math.abs(spur.frame.translation.z - rise.high) <= 1e-12);
   });
+
+  test("shapes the spur undercut point from build", (): void => {
+    const { kind: _kind, ...inputs } = LONG_TOOL_INPUTS.atlatl;
+    const declaration = AutoMovieArchetypeStageAtlatl.create({
+      ...inputs,
+      build: { point: 0.5 },
+    });
+    requireArchetypeFixture(compiler.model.compile(declaration));
+    const spur = declaration.parts.find(({ id }) => id === "spur");
+    assert.ok(spur && spur.shape.type === "extrusion");
+    const first = spur.shape.outer[0];
+    assert.ok(first && "y" in first);
+    assert.deepEqual(first.y, {
+      operator: "*",
+      left: 0.5,
+      right: { dimension: "spurLength" },
+    });
+  });
 });

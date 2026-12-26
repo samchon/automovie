@@ -201,8 +201,8 @@ test("landmarks follow the wearer's own eyes, mouth and surface", (): void => {
   assert.ok(nclose(face.eye[0], 31, 0.02));
   assert.ok(nclose(face.eye[1], 1620, 1e-9));
   assert.ok(nclose(face.noseRoot[1], 1620, 1e-9), "a flat face has no nose");
-  // The average hairline lies 0.44 of the way from the middle of the head to its vertex.
-  assert.ok(nclose(face.foreheadTop, 1655 + 0.44 * 145, 1e-9));
+  // The average hairline lies 0.70 of the way from the middle of the head to its vertex (Farkas 1994 tr-n norm).
+  assert.ok(nclose(face.foreheadTop, 1655 + 0.7 * 145, 1e-9));
   assert.deepEqual(
     [face.noseBase, face.upperLipBorder, face.lowerLipBorder, face.mouthLine, face.menton],
     [1571, 1558, 1541, 1550, 1510],

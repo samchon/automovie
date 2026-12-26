@@ -21,7 +21,7 @@ import { toSafeMp4Number } from "./toSafeMp4Number";
  * @throws Naming the box when a mandatory one is missing, repeated or damaged,
  *   and for a fragmented file, whose samples lie in `moof` boxes instead of
  *   the tables read here.
- * @reference https://www.iso.org/standard/85596.html
+ * @reference [ISO/IEC 14496-12](https://www.iso.org/standard/85596.html): ISO base media movie box layout
  */
 export function readMp4Movie({ fileType, movie }: IMp4File): IMp4Movie {
   if (movie === undefined) throw new Error("the file has no moov box");

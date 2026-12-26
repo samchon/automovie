@@ -15,6 +15,7 @@ import { prepareRelative } from "../rigid-transforms/rigidTransform/prepareRelat
 import { compose, facing } from "../rigid-transforms/transform";
 import { rotateVector } from "../rotation/quaternion";
 import { add, cross, dot, length, normalize, scale, subtract } from "../vectors/vector3";
+import { cosBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Lay a flat patch over the faces of a part that look one way.
@@ -33,7 +34,7 @@ export function siteFacing(
     throw new RangeError("Expected an angle above 0 and at most 90 degrees");
   if (!length(direction)) throw new RangeError("Expected a direction of some length");
   const toward: IAutoMovieVector3 = normalize(rotateVector(site.rotation, direction));
-  const least: number = Math.cos(within * Math.PI / 180);
+  const least: number = cosBinary64(within * Math.PI / 180);
   const placed = forms.map((form) => {
     const frame: IAutoMovieTransform = compose(placement, form.frame);
     return { frame, points: cornersOf(form, frame),

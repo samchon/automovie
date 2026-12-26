@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryGravity,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform,
   AutoMovieGeometryVector3,
@@ -14,15 +15,12 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMoviePhysicsCordMechanics } from "@automovie/physics";
 
 import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
 import type { IRigFinding } from "./IRigFinding";
 import { contactLink } from "./contactLink";
-import { cordCurvature } from "./cordCurvature";
-import { cordError } from "./cordError";
-import { cordLength } from "./cordLength";
-import { cordPiece } from "./cordPiece";
 import { linkParts } from "./linkParts";
 import { looseId } from "./looseId";
 import { rigFinding } from "./rigFinding";
@@ -30,8 +28,18 @@ import { rigLosses } from "./rigLosses";
 import { rigidFrame } from "./rigidFrame";
 import { siteId } from "./siteId";
 
-/** The share of a length that counts as rounding. */
+/**
+ * Dimensionless relative length tolerance (1e-9, i.e., 1 nm per metre, ~4.5e6 binary64 ulps)
+ * absorbing rigid-transform and vector-distance rounding when comparing rest length against
+ * anchor separation across metre-scale models.
+ */
 const ROUNDING: number = 1e-9;
+
+/**
+ * Minimum number of pieces (2 segments / 3 vertices) between two fixed anchors on a free cord
+ * so at least one interior vertex is free to deflect under gravity (`AutoMoviePhysicsCordMechanics`).
+ */
+const MIN_FREE_CORD_PIECES: number = 2;
 
 /** The axes of the model. */
 const UPRIGHT: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
@@ -137,13 +145,27 @@ export function modelCords(
       }));
     if (free <= 0) return null;
     const density: number = mass / whole;
-    const curvature: number = cordCurvature(from.at, to.at, free);
+    const curvature: number = AutoMoviePhysicsCordMechanics.catenaryCurvature({
+      from: from.at,
+      to: to.at,
+      length: free,
+    });
     const piece: number = Math.min(
-      cordLength(matter, density, whole),
-      deviation === undefined ? Infinity : cordPiece(curvature, deviation),
+      AutoMoviePhysicsCordMechanics.pieceLengthForBending({
+        bend: matter.bend,
+        density,
+        gravity: AutoMovieGeometryGravity.STANDARD,
+        whole,
+      }),
+      deviation === undefined
+        ? Infinity
+        : AutoMoviePhysicsCordMechanics.pieceLengthForDeviation({
+            curvature,
+            deviation,
+          }),
     );
     const before: number = Math.ceil(from.beyond / piece);
-    const inside: number = Math.max(2, Math.ceil(free / piece));
+    const inside: number = Math.max(MIN_FREE_CORD_PIECES, Math.ceil(free / piece));
     const after: number = Math.ceil(to.beyond / piece);
     const steps: readonly number[] = [
       ...evenly(from.beyond, before),
@@ -163,7 +185,7 @@ export function modelCords(
     });
     losses.push([
       line.id,
-      `${deviation === undefined ? "It states no deviation." : `Its deviation of ${deviation} m is kept for a limp line at rest.`} Its pieces are up to ${Math.max(...steps)} m long and miss the curve in which a limp line would hang there at rest by up to ${cordError(curvature, free / inside)} m, and one of the radius r by the square of that length over 8 r.`,
+      `${deviation === undefined ? "It states no deviation." : `Its deviation of ${deviation} m is kept for a limp line at rest.`} Its pieces are up to ${Math.max(...steps)} m long and miss the curve in which a limp line would hang there at rest by up to ${AutoMoviePhysicsCordMechanics.chordError({ curvature, piece: free / inside })} m, and one of the radius r by the square of that length over 8 r.`,
     ]);
     const flat: IAutoMovieRigLooseCord.IFlat | null = line.section === null
       ? null
@@ -184,7 +206,7 @@ export function modelCords(
       material: `${line.id}#surface`,
       radius: line.section === null
         ? line.radius!
-        : Math.sqrt((line.section.width * line.section.thickness) / Math.PI),
+        : AutoMoviePhysicsCordMechanics.equivalentCircularRadius(line.section),
       density,
       stretch: matter.stretch,
       bend: matter.bend,
@@ -214,7 +236,11 @@ export function modelCords(
     return {
       out: Float64Array.from({ length: 3 * count }, (_, k) => side[k % 3]!),
       thickness,
-      bend: bend * (width / thickness) ** 2,
+      bend: AutoMoviePhysicsCordMechanics.inPlaneBendingRigidity({
+        bend,
+        width,
+        thickness,
+      }),
     };
   }
 

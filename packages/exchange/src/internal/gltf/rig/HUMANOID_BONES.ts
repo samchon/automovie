@@ -5,7 +5,7 @@
  * A file may leave out an optional slot. Those below it then lie below the nearest
  * present ancestor.
  *
- * @reference [VRM 1.0 `humanoid.md`](https://github.com/vrm-c/vrm-specification/blob/94e82dd346fa/specification/VRMC_vrm-1.0/humanoid.md): parent columns
+ * @reference [VRM Specification](https://github.com/vrm-c/vrm-specification): humanoid bone parent hierarchy
  */
 export const HUMANOID_BONES: Readonly<
   Record<string, string | null>

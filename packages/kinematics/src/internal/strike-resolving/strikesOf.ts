@@ -51,7 +51,8 @@ export function strikesOf(
           ? touchesOf()
           : [];
   return found.filter(
-    ({ a, b, second }) => ![a, b].some(({ body }) => isRunAt(timed, body, second)),
+    ({ a, b, second, kind }) =>
+      kind === "end" || ![a, b].some(({ body }) => isRunAt(timed, body, second)),
   );
 
   function touchesOf(): readonly IStrike[] {

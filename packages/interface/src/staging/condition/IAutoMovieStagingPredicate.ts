@@ -1,4 +1,5 @@
 import type { IAutoMovieStagingPredicateActive } from "./IAutoMovieStagingPredicateActive";
+import type { IAutoMovieStagingPredicateAfter } from "./IAutoMovieStagingPredicateAfter";
 import type { IAutoMovieStagingPredicateAll } from "./IAutoMovieStagingPredicateAll";
 import type { IAutoMovieStagingPredicateAny } from "./IAutoMovieStagingPredicateAny";
 import type { IAutoMovieStagingPredicateNot } from "./IAutoMovieStagingPredicateNot";
@@ -9,6 +10,7 @@ import type { IAutoMovieStagingPredicateWithin } from "./IAutoMovieStagingPredic
 export type IAutoMovieStagingPredicate =
   | IAutoMovieStagingPredicateWithin
   | IAutoMovieStagingPredicateActive
+  | IAutoMovieStagingPredicateAfter
   | IAutoMovieStagingPredicateTaken
   | IAutoMovieStagingPredicateAll
   | IAutoMovieStagingPredicateAny

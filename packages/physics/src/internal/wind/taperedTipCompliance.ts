@@ -1,4 +1,7 @@
-import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 
 /** Integrate the free-tip displacement factor for a uniformly loaded cone. */
@@ -12,5 +15,5 @@ export function taperedTipCompliance(taper: number): number {
     for (let n: number = 27; n >= 4; --n) sum = 1 / n + q * sum;
     return sum;
   }
-  return (-Math.log(taper) - q * (1 + q * (0.5 + q / 3))) / powBinary64(q, 4);
+  return (-AutoMovieGeometryMath.log(taper) - q * (1 + q * (0.5 + q / 3))) / powBinary64(q, 4);
 }

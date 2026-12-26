@@ -60,5 +60,21 @@ export function countPasses(
     least,
     { above: 0, unit: "s" },
   );
-  return Math.max(1, Math.ceil(greatest / length));
+  if (!(length > 0)) return null;
+  const count: number = Math.max(1, Math.ceil(greatest / length));
+  if (!Number.isSafeInteger(count) || count > MAX_CYCLE_PASSES) {
+    Reading.addFinding(report, {
+      kind: "range",
+      segments: [...segments, "period", "least"],
+      value: count,
+      expected: `At most ${MAX_CYCLE_PASSES} passes`,
+      reason: `"${node.id}" could need ${count} passes, which exceeds the representable cycle limit.`,
+      fix: "State a longer least pass duration or a shorter bound up to the stop moment.",
+    });
+    return null;
+  }
+  return count;
 }
+
+/** Maximum number of cycle passes that can be unrolled into explicit statement entries. */
+const MAX_CYCLE_PASSES: number = 100_000;

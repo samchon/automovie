@@ -23,6 +23,7 @@ import { standLooseFrame } from "../loose-running/standLooseFrame";
 import { decidingSeconds } from "../schedule-setting/decidingSeconds";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import { sharesUnknown } from "../span-correcting/sharesUnknown";
+import { approachOf } from "../target-solving/approachOf";
 import type { IEdgeLift } from "./IEdgeLift";
 import type { IEdgeMover } from "./IEdgeMover";
 import { findEdgeMover } from "./findEdgeMover";
@@ -183,6 +184,14 @@ export function findEdgeLifts(
       .find(({ start, end }) => (edge === "end" ? start <= contact && contact < end : start < contact && contact <= end));
     if (own === undefined) return null;
     const borders: readonly number[] = decidingSeconds(timed, [last]);
+    const approach =
+      edge === "begin" ? approachOf(staging.statements[relation]!) : null;
+    const approachFrom: number =
+      approach !== null &&
+      approach.from !== null &&
+      !Number.isNaN(seconds[approach.from]!)
+        ? seconds[approach.from]!
+        : -Infinity;
     const gap: IAutoMovieMotionInterval =
       edge === "end"
         ? {
@@ -195,10 +204,12 @@ export function findEdgeLifts(
         : {
             start: Math.max(
               own.start,
+              approachFrom,
               ...borders.filter((second) => second < contact),
             ),
             end: contact,
           };
+    if (gap.start >= gap.end) return null;
     // Another relation that holds the frame in every direction leaves nothing to lift.
     const middle: number = (gap.start + gap.end) / 2;
     const isHeld: boolean = staging.statements.some((other, number) => {

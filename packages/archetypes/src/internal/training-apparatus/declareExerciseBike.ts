@@ -11,7 +11,6 @@ import type { AutoMovieArchetypeExerciseBike } from "../../models/gym/AutoMovieA
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { sitting } from "../contact-surfaces/sitting";
 import { geared } from "../rig-ties/geared";
@@ -300,6 +299,49 @@ export function declareExerciseBike(
         },
       })),
     ],
+    fits: [
+      {
+        parts: [barSlide?.rise === undefined ? "stem" : "barPin", "handlebar"],
+        depth: {
+          operator: "max",
+          left: barSlide?.rise === undefined ? tube : pin,
+          right: { operator: "*", left: 0.5, right: grip },
+        },
+      },
+      ...(barSlide?.shift === undefined
+        ? []
+        : [{
+            parts: ["barSlide", "handlebar", barSlide.rise === undefined ? "stem" : "barPin"],
+            depth: { operator: "max" as const, left: pin, right: { operator: "*" as const, left: 0.5, right: grip } },
+          }]),
+      ...(flywheel === undefined
+        ? [
+            { parts: ["downTube", "stem"], depth: tube },
+            { parts: ["downTube", "axle"], depth: { operator: "max" as const, left: tube, right: crankRadius } },
+          ]
+        : [
+            {
+              parts: ["stay-left", "stay-right", "bottomBracket", "flywheelAxle", "stemBridge"],
+              depth: stay,
+            },
+            {
+              parts: ["flywheel", "flywheelAxle"],
+              depth: {
+                operator: "min" as const,
+                left: sum(apart, scaled(0.5, quantity<Dimension>("flywheelThickness"))),
+                right: sum(scaled(0.5, quantity<Dimension>("flywheelDiameter")), stay),
+              },
+            },
+            {
+              parts: ["stemBridge", "stem", ...(barSlide?.rise === undefined ? [] : ["barPin"])],
+              depth: sum(tube, stay),
+            },
+            { parts: ["bottomBracket", "axle"], depth: sum(stay, crankRadius) },
+          ]),
+      { parts: ["axle", "crank-left", "crank-right"], depth: crankRadius },
+      { parts: ["crank-left", "pedal-left"], depth: crankRadius },
+      { parts: ["crank-right", "pedal-right"], depth: crankRadius },
+    ],
     joints: touching([
       {
         id: "crank",
@@ -334,33 +376,25 @@ export function declareExerciseBike(
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
         rides: "crank",
-        carries: [],
+        carries: [`pedal-${side}`],
       })),
-      ...sides.map(
-        ({
-          side,
-          pedal,
-        }): Joint => ({
-          id: pedal,
-          kind: "slider",
-          axis: PRESSED,
-          label: "pedal",
-          at: { part: `pedal-${side}`, align: { y: "max" } },
-          width: pedalWidth,
-          depth: pedalDepth,
-          carries: [`pedal-${side}`],
-          rides: `${side}Spindle`,
-        }),
-      ),
     ]),
     sites: touching([
       sitting({
-        id: "saddle",
+        id: "seat",
         at: { part: "saddle", align: { y: "max", z: "max" } },
         depth: saddleDepth,
         width: saddleWidth,
         // The rider's feet rest on the two pedals the crank carries.
       }),
+      ...sides.map(
+        ({ side, pedal }): Site => ({
+          id: pedal,
+          at: { part: `pedal-${side}`, align: { y: "max" } },
+          width: pedalWidth,
+          depth: pedalDepth,
+        }),
+      ),
       ...sides.map(
         ({
           grip: site,
@@ -395,8 +429,9 @@ export function declareExerciseBike(
       { type: "on", things: ["seatPost", "stem"], of: "base" },
       // The saddle keeps the whole head of what carries it, wherever it is set.
       { type: "on", things: [{ part: saddleSlide?.rise === undefined ? "seatPost" : "saddlePin", end: "y-max" }], of: "saddle" },
-      // The right pedal rests at the bottom of its circle.
+      // The right pedal rests at the bottom of its circle, and both cranks clear the frame over the full turn.
       { type: "apart", things: ["pedal-left", "pedal-right", "saddle"], from: ["base"] },
+      { type: "apart", things: ["crank-left", "crank-right"], from: ["base", "seatPost", "stem"] },
       ...(flywheel === undefined ? [] : [
         // The wheel may turn before the stem or beyond it.
         { type: "apart", things: ["flywheel"], from: ["base", "stem", "seatPost", "axle"] },

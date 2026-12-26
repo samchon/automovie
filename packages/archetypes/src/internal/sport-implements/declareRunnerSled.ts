@@ -141,8 +141,29 @@ export function declareRunnerSled(
         child: { part: "steeringBar", align: { y: "max", z: "max" } },
       },
     ],
+    fits: [
+      { parts: ["leftRunner", "leftCurl", "steeringBar"], depth: scaled(0.5, runnerWidth) },
+      { parts: ["rightRunner", "rightCurl", "steeringBar"], depth: scaled(0.5, runnerWidth) },
+    ],
+    bends: sides.map(({ name }) => ({
+      id: `${name}RunnerBend`,
+      part: `${name}Runner`,
+      about: { x: 0, y: -1, z: 0 },
+      turn: quantity<Dimension>("steer"),
+      longest: scaled(0.25, run),
+      halvings: 2,
+      held: "first",
+      form: [
+        { at: 0, bend: 0 },
+        { at: 1, bend: 1 },
+      ],
+      by: {
+        coordinate: { of: "steering" },
+        full: quantity<Dimension>("steer"),
+      },
+      carries: [`${name}Curl`],
+    })),
     joints: [
-      // The runners do not bend. The bar turns and the staging steers the sled.
       {
         id: "steering",
         kind: "hinge",
@@ -186,17 +207,19 @@ export function declareRunnerSled(
       ]),
     ]),
     relations: [
-      { type: "apart", things: ["leftRunner"], from: ["rightRunner"] },
+      {
+        type: "apart",
+        things: ["leftRunner"],
+        from: ["rightRunner"],
+        poses: [
+          [],
+          [{ joint: "steering", at: [quantity<Dimension>("steer")] }],
+          [{ joint: "steering", at: [scaled(-1, quantity<Dimension>("steer"))] }],
+        ],
+      },
       { type: "apart", things: knees.map(({ name }) => name), from: knees.map((
         { name },
       ) => name) },
-      ...sides.map(({ name }) => ({
-        type: "on" as const,
-        things: knees.filter(({ runner }) => runner === `${name}Runner`).map((
-          knee,
-        ) => knee.name),
-        of: `${name}Runner`,
-      })),
       // The deck lies on every knee and holds both rails.
       {
         type: "on",

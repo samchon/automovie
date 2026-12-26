@@ -137,6 +137,72 @@ describe("prepareBranchSway", () => {
     }
     assert.ok(sway({ ...BRANCH, damping: 2 }, gusty).peak < sway(BRANCH, gusty).peak);
   });
+
+  it("refuses non-finite or out-of-range length ratios on angle()", () => {
+    const active = sway(BRANCH, wind({ mean: CROSSWIND }))(1);
+    const calm = sway(BRANCH, wind({ mean: { x: 0, y: 0, z: 0 } }))(1);
+    for (const bend of [active, calm]) {
+      for (const bad of [-0.01, 1.01, Number.NaN, Number.POSITIVE_INFINITY])
+        assert.throws(() => bend.angle(bad), RangeError);
+    }
+  });
+
+  it("rescales prepare, sway, and leaves consistently across length, time, and mass units", () => {
+    const sL: number = 2.5;
+    const sT: number = 1.6;
+    const sM: number = 3.2;
+    const sV: number = sL / sT;
+    const sRho: number = sM / (sL ** 3);
+    const sE: number = sM / (sL * sT * sT);
+
+    const baseWind: IAutoMovieWind = {
+      mean: CROSSWIND,
+      density: AIR_DENSITY,
+      shear: { height: 2, exponent: 0.2 },
+      gusts: { intensity: 0.2, length: 4, seed: "scale" },
+    };
+    const scaledWind: IAutoMovieWind = {
+      mean: { x: CROSSWIND.x * sV, y: CROSSWIND.y * sV, z: CROSSWIND.z * sV },
+      density: AIR_DENSITY * sRho,
+      shear: { height: 2 * sL, exponent: 0.2 },
+      gusts: { intensity: 0.2, length: 4 * sL, seed: "scale" },
+    };
+    const scaledBranch: AutoMoviePhysicsWind.IBranch = {
+      base: { x: BRANCH.base.x * sL, y: BRANCH.base.y * sL, z: BRANCH.base.z * sL },
+      direction: BRANCH.direction,
+      length: BRANCH.length * sL,
+      radius: BRANCH.radius * sL,
+      tip: BRANCH.tip * sL,
+      stiffness: BRANCH.stiffness * sE,
+      density: BRANCH.density * sRho,
+      leaves: BRANCH.leaves * sL * sL,
+      damping: BRANCH.damping,
+    };
+
+    const f0 = wind(baseWind);
+    const f1 = wind(scaledWind);
+    const v0 = f0.at({ x: 3, y: 2, z: 2 }, 1.5);
+    const v1 = f1.at({ x: 3 * sL, y: 2 * sL, z: 2 * sL }, 1.5 * sT);
+    assert.ok(Math.abs(v1.x - v0.x * sV) < 1e-11);
+    assert.ok(Math.abs(v1.y - v0.y * sV) < 1e-11);
+    assert.ok(Math.abs(v1.z - v0.z * sV) < 1e-11);
+
+    const sw0 = sway(BRANCH, f0);
+    const sw1 = sway(scaledBranch, f1);
+    assert.ok(Math.abs(sw1.peak - sw0.peak) < 1e-10);
+    const b0 = sw0(1.5);
+    const b1 = sw1(1.5 * sT);
+    assert.ok(Math.abs(b1.angle(0.5) - b0.angle(0.5)) < 1e-10);
+    assert.ok(Math.abs(b1.angle(1) - b0.angle(1)) < 1e-10);
+    assert.ok(Math.abs(b1.tip.x - b0.tip.x * sL) < 1e-10);
+    assert.ok(Math.abs(b1.tip.y - b0.tip.y * sL) < 1e-10);
+
+    const l0 = AutoMoviePhysicsWind.leaves(BRANCH, baseWind);
+    const l1 = AutoMoviePhysicsWind.leaves(scaledBranch, scaledWind);
+    assert.ok(l0.success && l1.success);
+    assert.ok(Math.abs(l1.value.slope / l0.value.slope - (sT * sT) / (sL * sL)) < 1e-10);
+    assert.ok(Math.abs(l1.value.peak(5 * sL) - l0.value.peak(5)) < 1e-10);
+  });
 });
 
 const BRANCH: AutoMoviePhysicsWind.IBranch = {

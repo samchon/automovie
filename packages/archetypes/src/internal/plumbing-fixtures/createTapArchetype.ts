@@ -105,6 +105,13 @@ export function createTapArchetype(
         child: { part: "lever", align: { y: "min", z: "min" } },
       },
     ],
+    // The spout starts on the round body's axis.
+    fits: [
+      {
+        parts: ["body", "spout"],
+        depth: scaled(0.5, quantity<Dimension>("diameter")),
+      },
+    ],
     joints: [
       {
         id: "lever",

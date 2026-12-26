@@ -1,11 +1,16 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import type { ObstacleDimension } from "../../../internal/mounted-fixtures/ObstacleDimension";
+import { fixtureDrawObstacle } from "../../../internal/mounted-fixtures/fixtureDrawObstacle";
+import { OBSTACLE_BANDS } from "../../../internal/outdoor-structures/OBSTACLE_BANDS";
 import { JERSEY_BARRIER_LOWER_FACE } from "../../../internal/street-fixtures/JERSEY_BARRIER_LOWER_FACE";
 import { createJerseyBarrierArchetype } from "../../../internal/street-fixtures/createJerseyBarrierArchetype";
-import type { AutoMovieArchetypeObstacle } from "./AutoMovieArchetypeObstacle";
 
 /** Declares a concrete road barrier with sloped sides. */
 export namespace AutoMovieArchetypeJerseyBarrier {
@@ -28,7 +33,7 @@ export namespace AutoMovieArchetypeJerseyBarrier {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeJerseyBarrier.Affordance,
-    AutoMovieArchetypeObstacle.Dimension
+    ObstacleDimension
   > {
     return createJerseyBarrierArchetype(params, seed);
   }
@@ -55,6 +60,15 @@ export namespace AutoMovieArchetypeJerseyBarrier {
     | "massPerMetre"
     | "top"
     | "width";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    fixtureDrawObstacle;
+
+  /** The published figures and ranges of a concrete Jersey barrier. */
+  export const BANDS: Readonly<
+    Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
+  > = OBSTACLE_BANDS.jerseyBarrier;
 
   /** The parts whose color an author may choose: the concrete. */
   export type Colored = "block";

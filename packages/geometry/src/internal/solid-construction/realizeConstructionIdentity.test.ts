@@ -14,6 +14,8 @@ import { AutoMovieGeometryConstruction } from "../../geometry/construction/AutoM
 
 import { AutoMovieGeometryViewLoft } from "../../geometry/loft/AutoMovieGeometryViewLoft";
 
+import { ConstructionChecks } from "../test/engine/construction/ConstructionChecks";
+import { ConstructionRead } from "../test/engine/construction/ConstructionRead";
 import { ConstructionShapes } from "../test/engine/construction/ConstructionShapes";
 import { ConstructionSplitCompose } from "../test/engine/construction/ConstructionSplitCompose";
 import type {
@@ -124,6 +126,26 @@ describe("realizeConstruction identity", (): void => {
     ];
   }
 
+  /** A fill may move vertices but must keep every chart and directed edge. */
+  function checkFill(
+    probe: IAutoMovieGeometryRealization.IRealization,
+    real: IAutoMovieGeometryRealization.IRealization,
+  ): void {
+    const { coordinates, indices, positions } = real.mesh;
+    assert.deepEqual(indices, probe.mesh.indices);
+    assert.deepEqual(coordinates, probe.mesh.coordinates);
+    const directed: Set<number> = new Set();
+    const vertices: number = positions.length / 3;
+    for (let i: number = 0; i < indices.length; i += 3)
+      for (let k: number = 0; k < 3; ++k) {
+        const a: number = indices[i + k]!;
+        const b: number = indices[i + (k + 1) % 3]!;
+        assert.ok(a >= 0 && a < vertices && a !== b);
+        directed.add(a * vertices + b);
+      }
+    assert.equal(directed.size, indices.length);
+  }
+
   test("merge with fair and fills", (): void => {
     const probe: IAutoMovieGeometryRealization.IRealization =
       AutoMovieGeometryConstruction.realize(
@@ -142,10 +164,11 @@ describe("realizeConstruction identity", (): void => {
         { name: "made", root: mergeRoot(), fills },
         { chord: 1e-3 },
       );
+    checkFill(probe, real);
     assert.deepEqual(identity(real), {
       positions: [
         3363,
-        "baf37d64d6de70f183bb6008c7e4c549fab7d4969dc5a26cd2b6410cc6da4bd8",
+        "295029dd110555920ed266ff9f182adea7efb0ce37fa0821e300708e113f897d",
       ],
       indices: [
         6156,
@@ -153,7 +176,7 @@ describe("realizeConstruction identity", (): void => {
       ],
       coordinates: [
         3363,
-        "ff1f50338a2b32ebcb87d4ce72d45bb74c72dc623b21a23386c36364658ebe99",
+        "05204d8f8c837b5dbbde29378e7130da3e35af4750dd63db78ae0b5a0c923db4",
       ],
       owners: ["beam", "post", "blend.post"],
       diagnostics:
@@ -167,10 +190,15 @@ describe("realizeConstruction identity", (): void => {
         { name: "made", root: ConstructionShapes.assembly(1, "left") },
         { chord: 1e-3 },
       );
+    // Each chart recovers its vertex within a billionth of the beam radius.
+    assert.deepEqual(
+      ConstructionChecks.same(real.mesh, ConstructionRead.surfaces(real), 1e-9 * 0.03, 1e-3),
+      [],
+    );
     assert.deepEqual(identity(real), {
       positions: [
         6843,
-        "40da7b3ebd2e60b1685f9fbff942db86f0f2cbf0432bbc3cba3132d756c3e18e",
+        "caf6eec2fe326d35c8468eff92831a6b748e10253067e1a6ca428bc77d242889",
       ],
       indices: [
         12744,
@@ -178,7 +206,7 @@ describe("realizeConstruction identity", (): void => {
       ],
       coordinates: [
         6843,
-        "d512afc95b863669384928d709259139c79e3294edab40d1977950394cae3958",
+        "9916c28850099fa4bb0a28bc917f60bf3ba9a272335d3430ddca1bc02ce553c6",
       ],
       owners: [
         "beam",
@@ -225,11 +253,11 @@ describe("realizeConstruction identity", (): void => {
     assert.deepEqual(identity(real), {
       positions: [
         3264,
-        "94e4b85bf9632c46af34296e40960fd9fceb6fc2e3bc314718b7449f3e1ffd77",
+        "1766aca068d54d33748b8f53e7284311241749556e0a99d5ccffe5e3b44af284",
       ],
       indices: [
         6144,
-        "5e8c9676d325fa2a41e0c9943e0154137ebd7d3dab507662275da4f29c5c0126",
+        "0775276376bf4edaaf782a938295f6f8e9eae68510b0181ef60369c13914eb4d",
       ],
       coordinates: [
         3264,
@@ -263,18 +291,19 @@ describe("realizeConstruction identity", (): void => {
         },
         { chord: 1e-3 },
       );
+    checkFill(probe, real);
     assert.deepEqual(identity(real), {
       positions: [
         6444,
-        "c46998620ce6c8abde6d7dbdedeab753c9fefc4e03273ef4a7cdbfd5270a6c3a",
+        "56ac552637fa7e71daff3ca4a5365dc0c1411fce453cee9c22999000d3a32a4d",
       ],
       indices: [
         12036,
-        "67cf17fe4cdcb811c9587c4be90ece93ba50e310880de2c1a7be523a9bcecf63",
+        "236a4eb8595fa7d862c8a301acb3c9dc1bc02dfabeb23f2fd8bdb2efb6f3e52d",
       ],
       coordinates: [
         6444,
-        "b62207f5833fe6218fb9b8e33c7f50e1b3bc83586df955f93a168c9683c55daa",
+        "89399ab0118ff7b5bca242bf97ca896e700c469e56675a70abc2e0960c6e40de",
       ],
       owners: ["trunk", "band.f.0", "band.f.1", "f.0", "f.1", "f.2"],
       diagnostics:

@@ -15,8 +15,7 @@ const DIAMETER: number = 16 * AutoMovieArchetypeUnits.INCH;
  * The caller authors the plate's height and thickness, the bell, the stand and
  * the mass, and may state the diameter, the felt, the rock and the colours.
  *
- * @reference Zildjian, Drum Method, lesson 11,
- *   https://ae.zildjian.com/wp-content/uploads/Zildjian_Drum_Method_Lesson_11.pdf:
+ * @reference [Zildjian, Drum Method, lesson 11](https://ae.zildjian.com/wp-content/uploads/Zildjian_Drum_Method_Lesson_11.pdf):
  *   the crash's 16 in and the raised bell at its middle.
  */
 export function createCymbal(
@@ -90,6 +89,9 @@ export function createCymbal(
     ],
     // The rocking plate presses its felt and never meets the mast.
     relations: [{ type: "apart", things: ["plate"], from: ["mast"] }],
+    fits: [
+      { parts: ["leg", "mast"], depth: Math.max(leg, params.mastRadius) },
+    ],
     joints: [
       {
         // A blow on the edge at `-Z` drives that edge down.

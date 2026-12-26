@@ -130,6 +130,54 @@ test("rebuilds the active support when a stiff component outlasts its neighbour"
     if (i !== 3 && i !== 12) assert.equal(shift[i], 0);
 });
 
+test("returns exact solver flags, exact single-edge projection, and clean reuse across feasible-impossible-feasible poses with zero-area holes", (): void => {
+  // Leading and interior zero-area faces surround two independent active triangles.
+  const factory = prepareStretchLimit(
+    new Int32Array([0, 0, 0, 0, 1, 2, 0, 0, 0, 3, 4, 5]),
+    new Float64Array([0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1]),
+    new Float64Array([0, 0.5, 0, 0.5]),
+    new Int32Array([1, 5]),
+    new Float64Array([0, 1, 0, 0, 0, 1]),
+    new Int32Array([0, 1, 2, 3, 4, 5]),
+    new Float64Array(6),
+    2,
+  );
+  const reused = factory();
+  const rhs: Float64Array = new Float64Array(18);
+  const feasiblePos: Float64Array = new Float64Array([
+    0, 0, 0, 3, 0, 0, 0, 1, 0,
+    0, 0, 0, 1, 0, 0, 0, 3, 0,
+  ]);
+  const impossiblePos: Float64Array = new Float64Array([
+    0, 0, 0, 1, 0, 0, 0, 3, 0, // fixed edge (0,2) has length 3 > cap 2 -> stretched: true
+    0, 0, 0, 3, 0, 0, 0, 1, 0, // fixed edge (3,4) has length 3 > cap 2 -> stretched: true
+  ]);
+
+  const s1: Float64Array = new Float64Array(18);
+  const f1 = reused(feasiblePos, s1, rhs);
+  assert.deepEqual(f1, { stretched: false, leaned: false });
+  // Exact single-edge projection brings edge (0,1) from 3 -> 2 (shift -1) and edge (3,5) from 3 -> 2 (shift -1).
+  assert.ok(Math.abs(3 + s1[3]! - 2) <= AXIAL_ERROR, `edge 1 length ${3 + s1[3]!}`);
+  assert.ok(Math.abs(3 + s1[16]! - 2) <= AXIAL_ERROR, `edge 2 length ${3 + s1[16]!}`);
+  // Fixed vertices remain strictly zero.
+  for (const fixedIdx of [0, 1, 2, 6, 7, 8, 9, 10, 11, 12, 13, 14])
+    assert.equal(s1[fixedIdx], 0);
+
+  // Impossible pose reports stretched: true without poisoning subsequent feasible solve.
+  const sImp: Float64Array = new Float64Array(18);
+  const fImp = reused(impossiblePos, sImp, rhs);
+  assert.deepEqual(fImp, { stretched: true, leaned: false });
+
+  // Re-run feasible pose on reused instance and compare bit-identically to a fresh instance.
+  const s2: Float64Array = new Float64Array(18);
+  const f2 = reused(feasiblePos, s2, rhs);
+  const sFresh: Float64Array = new Float64Array(18);
+  const fFresh = factory()(feasiblePos, sFresh, new Float64Array(18));
+  assert.deepEqual(f2, fFresh);
+  assertIdenticalShift(s2, sFresh);
+  assertIdenticalShift(s2, s1);
+});
+
 test("tells that the limit does not hold where two fixed corners lie too far apart", (): void => {
   const ids: Int32Array = new Int32Array([0, 1, 2]);
   const limit: ReturnType<ReturnType<typeof prepareStretchLimit>> =

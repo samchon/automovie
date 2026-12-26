@@ -206,8 +206,8 @@ export function mechanismRows(
   }
 }
 
-/** How far a loop may be open between two rows, metres. A hundredth of a millimetre is no part's visible play. */
-const WITHIN: number = 1e-5;
+/** How far a loop may be open between two rows, metres. A micrometre keeps every joint on its contact. */
+const WITHIN: number = 1e-6;
 
 /** The share of the size of a loop that counts as rounding: a few thousand roundings of its places. */
 const ROUNDING: number = 1e-12;

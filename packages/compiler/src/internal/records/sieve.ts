@@ -6,8 +6,7 @@ import type { IStore } from "./IStore";
  * from the oldest to the newest, passes over an answer that was asked for since it
  * last came by, and drops the first one that was not.
  *
- * @reference salsa-rs/salsa 72657530fc98d6440bfd46efec7abe6c042b6b14 (Apache-2.0 or MIT),
- *   `src/function/eviction/sieve.rs`, ported.
+ * @reference [Salsa](https://github.com/salsa-rs/salsa): SIEVE cache eviction queue with a single-hand visited sweep.
  */
 export const sieve = {
   /** Put an answer at the newest end. */

@@ -14,7 +14,10 @@ export function placeAt<D extends string>(
   align?: Readonly<Partial<Record<"x" | "y" | "z", "min" | "center" | "max">>>,
   turn?: Readonly<Partial<Record<"x" | "y" | "z", number>>>,
 ): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, D> {
-  return { parent: { part: null, offset, turn }, child: { part, align } };
+  return {
+    parent: { part: null, offset, ...(turn === undefined ? {} : { turn }) },
+    child: { part, ...(align === undefined ? {} : { align }) },
+  };
 }
 
 type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;

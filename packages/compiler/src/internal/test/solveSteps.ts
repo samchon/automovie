@@ -84,9 +84,9 @@ function step(part: number): number {
   if (part <= 0) return 0;
   if (part >= 1) return 1;
   if (part > 1 / 2) return 1 - step(1 - part);
-  if (part <= BEND) return (FIRST * part ** 3) / 6;
+  if (part <= BEND) return (FIRST * part * part * part) / 6;
   const rest: number = part - BEND;
-  return FIRST * (BEND ** 3 / 6 + (BEND ** 2 * rest) / 2 + (BEND * rest ** 2) / 2) + (SECOND * rest ** 3) / 6;
+  return FIRST * ((BEND * BEND * BEND) / 6 + (BEND ** 2 * rest) / 2 + (BEND * rest ** 2) / 2) + (SECOND * rest * rest * rest) / 6;
 }
 
 function speed(part: number): number {

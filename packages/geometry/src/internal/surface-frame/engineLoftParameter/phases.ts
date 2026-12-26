@@ -6,8 +6,8 @@ import { polarPhases } from "./polarPhases";
 /**
  * Phase of every polygon vertex under a rule.
  *
- * Polar phases are unwrapped and monotone. Sagittal phases lie in `[0, 2π)` and
- * wrap once at the front anchor.
+ * Polar phases are unwrapped and monotone. Split-half (`"halves"`) and
+ * arclength phases lie in `[0, 2π)` and wrap once at the `+X` anchor.
  */
 export function phases(
   rule: IAutoMovieLoftParameter.Rule,
@@ -16,5 +16,5 @@ export function phases(
   const axis: [number, number] = centroid(polygon);
   return rule === "polar"
     ? polarPhases(polygon, axis)
-    : anchoredPhases(polygon, axis, rule === "sagittal");
+    : anchoredPhases(polygon, axis, rule === "halves");
 }

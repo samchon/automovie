@@ -1,0 +1,80 @@
+import type { IAutoMovieStagingStatement } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { EXCAVATOR_DIGS_STAGING } from "../internal/test/EXCAVATOR_DIGS_STAGING";
+import { PERSON_LIFTS_STAGING } from "../internal/test/PERSON_LIFTS_STAGING";
+import { acceptStaged } from "../internal/test/acceptStaged";
+import { readStaged } from "../internal/test/readStaged";
+import { stageSixLegged } from "../internal/test/stageSixLegged";
+import { AutoMovieKinematicsStagingNaming } from "./AutoMovieKinematicsStagingNaming";
+
+describe("AutoMovieKinematicsStagingNaming", (): void => {
+  test("names addresses, moments, durations, loose requests, statement bodies, and cycles deterministically across unrelated stagings", (): void => {
+    for (const declared of [PERSON_LIFTS_STAGING, EXCAVATOR_DIGS_STAGING]) {
+      const staging = acceptStaged(readStaged(declared));
+      const moments = AutoMovieKinematicsStagingNaming.nameMoments(staging);
+      assert.equal(moments.length, staging.moments.length);
+      // Every moment gets a unique stable name.
+      assert.equal(new Set(moments).size, moments.length);
+      assert.deepEqual(AutoMovieKinematicsStagingNaming.nameMoments(staging), moments);
+
+      const durations = AutoMovieKinematicsStagingNaming.nameDurations(staging, moments);
+      assert.equal(durations.length, staging.durations.length);
+      assert.equal(new Set(durations).size, durations.length);
+      assert.deepEqual(AutoMovieKinematicsStagingNaming.nameDurations(staging, moments), durations);
+
+      // nameAddress handles null and concrete statement addresses stably.
+      assert.equal(AutoMovieKinematicsStagingNaming.nameAddress(null), AutoMovieKinematicsStagingNaming.nameAddress(null));
+      const firstAddr = staging.statements[0]!.address;
+      const addrKey = AutoMovieKinematicsStagingNaming.nameAddress(firstAddr);
+      assert.ok(addrKey.length > 0);
+      assert.equal(AutoMovieKinematicsStagingNaming.nameAddress(firstAddr), addrKey);
+
+      // bodiesOfStatement returns unique ascending body numbers for every resolved statement.
+      for (const stmt of staging.statements) {
+        const bodies = AutoMovieKinematicsStagingNaming.bodiesOfStatement(staging.statements, stmt);
+        for (let i = 1; i < bodies.length; ++i)
+          assert.ok(bodies[i - 1]! < bodies[i]!);
+      }
+
+      // nameLoose & bodiesOfRequest return deterministic sorted keys/body indices.
+      const req = {
+        members: [
+          { part: { body: 1, link: 0, loose: null }, from: 0, to: 1 },
+          { part: { body: 0, link: 0, loose: null }, from: 0, to: 1 },
+        ],
+        leaders: Int32Array.of(1, 0),
+      };
+      const looseKeyA = AutoMovieKinematicsStagingNaming.nameLoose(staging, req);
+      const looseKeyB = AutoMovieKinematicsStagingNaming.nameLoose(staging, {
+        members: [
+          { part: { body: 0, link: 0, loose: null }, from: 0, to: 1 },
+          { part: { body: 1, link: 0, loose: null }, from: 0, to: 1 },
+        ],
+      });
+      assert.equal(looseKeyA, looseKeyB);
+      assert.deepEqual(AutoMovieKinematicsStagingNaming.bodiesOfRequest(req), Int32Array.of(0, 1));
+    }
+
+    // cycleAt finds a nested cycle and returns null for non-cycles or missing addresses.
+    const cycleStmt: IAutoMovieStagingStatement = {
+      type: "cycle",
+      id: "gait",
+      from: { type: "instant", id: "start" },
+      until: { type: "passes", count: 2 },
+      period: { prefers: 1 },
+      members: [{ phase: 0, statements: [{ type: "instant", id: "step" }] }],
+    };
+    const grouped: readonly IAutoMovieStagingStatement[] = [
+      { type: "instant", id: "start", at: { type: "second", second: 0 } },
+      { type: "group", id: "outer", statements: [cycleStmt] },
+    ];
+    const resolvedSix = acceptStaged(readStaged(stageSixLegged(grouped)));
+    assert.ok(resolvedSix.statements.length >= 2);
+    const found = AutoMovieKinematicsStagingNaming.cycleAt(grouped, { path: ["outer", "gait"], passes: [] });
+    assert.equal(found?.id, "gait");
+    assert.equal(AutoMovieKinematicsStagingNaming.cycleAt(grouped, { path: ["start"], passes: [] }), null);
+    assert.equal(AutoMovieKinematicsStagingNaming.cycleAt(grouped, { path: ["outer", "missing"], passes: [] }), null);
+  });
+});

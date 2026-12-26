@@ -1,6 +1,6 @@
 # Compiler
 
-`@automovie/compiler` is the executable SDK. It owns declaration sessions, incremental database state, lazy family registration, dependency tracking, stored results and the binding of prepared readers to revisions. Domain algorithms belong to the implementation packages, and the authoring AST and shared data contracts to `@automovie/interface`.
+`@automovie/compiler` is the executable SDK. It owns declaration sessions, the incremental dependency-tracked database, lazy family registration, stores, archive integrity, staging and model compilation orchestration, and the binding of prepared readers to revisions. Domain algorithms belong to the implementation packages, and the authoring AST and shared data contracts to `@automovie/interface`.
 
 The compiler, in the rules of every package, is this package together with the implementation packages whose queries it installs. It owns every domain algorithm, physical calculation, selection, solve and check. Judge an expression by what it decides: even a single multiplication belongs here when it derives a physical result, such as mass from density and volume.
 
@@ -13,7 +13,7 @@ The compiler, in the rules of every package, is this package together with the i
 
 ## General services only
 
-Install only services that work for [any declaration](.agents/skills/contracts/clauses.md#no-subject-knowledge) that supplies their inputs. Never add a query, table, constant, option or exception that serves one motion, model or scene.
+Install only services that work for [any declaration](.agents/skills/contracts/clauses.md#no-subject-knowledge) that supplies their inputs. Never add a query, table, constant, option or exception that serves one motion, model or scene, and never leak session, store or orchestration workarounds into implementation packages.
 
 [Calculate as little as the picture needs](../../.agents/skills/optimization/work.md#method). A declared path, cycle or constraint, or a base motion with a target laid on it, comes first. Solve only what the rig, its joints or an interaction then requires. A force that the picture does not show, such as the lift of a flight, is no missing law.
 

@@ -56,8 +56,8 @@ export function layAddition(
     error,
   ) => writeWave(law.sines, given as IAutoMovieStagedCurve, error))
     : law.type === "decay" ? reach(lawSize(work, []), each / most, (error) => writeDecay(law, given as number, begin, last, error))
-      // Noise is exact, so no greater error takes fewer pieces.
-      : law.type === "noise" ? reach(0, 0, () => writeNoise(law, begin, last))
+      // Truncate octaves whose peak amplitude is negligible under the tolerance budget.
+      : law.type === "noise" ? reach(0, 0, () => writeNoise(law, begin, last, each / most))
         : law.type === "lag" ? writeLag(ahead!, law.delay, begin, last)
           : (given as IAutoMovieStagedCurve);
   if (written === null) return null;

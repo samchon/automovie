@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieGarmentTopology } from "@automovie/interface";
 
 /**
@@ -9,9 +10,8 @@ import type { IAutoMovieGarmentTopology } from "@automovie/interface";
  * @param stitches Pairs of particles of `topology` that the seams draw together.
  * @returns The gap in metres, where its first copy lies in the flat cloth, as a
  *   refusal names it, and its stitch, or null without stitches.
- * @reference Codim-IPC 9c6cbe3a (Apache-2.0), `Library/FEM/Shell/STITCH.h`,
- *   `Compute_Stitch_Energy`: `x0 - (x1 * (1 - ratio) + x2 * ratio)`, with ratio 0
- *   because our stitches tie a vertex to a vertex.
+ * @reference [Codim-IPC](https://github.com/ipc-sim/Codim-IPC): stitch gap distance
+ *   between seam-paired vertices
  */
 export function measureGarmentOpening(
   topology: Pick<IAutoMovieGarmentTopology, "particles" | "flat" | "panels">,
@@ -22,7 +22,7 @@ export function measureGarmentOpening(
   let gap: number = 0;
   for (const pair of stitches) {
     const [a, b] = pair;
-    const distance: number = Math.hypot(
+    const distance: number = AutoMovieGeometryMath.hypot(
       pose[3 * a]! - pose[3 * b]!,
       pose[3 * a + 1]! - pose[3 * b + 1]!,
       pose[3 * a + 2]! - pose[3 * b + 2]!,

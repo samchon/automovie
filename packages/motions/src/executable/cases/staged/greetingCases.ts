@@ -70,7 +70,7 @@ type IBow = Pick<AutoMovieMotionBow.IBow, "degrees" | "lowers" | "stays" | "rise
 /** The act `bow`, whose trunk is down from `low` to `left`. */
 function bowed(bow: IBow): Required<Pick<handCase.IShown, "stands" | "also">> {
   return {
-    stands: () => [AutoMovieMotionBow.bow({ ...bow, id: "bow", location: here(), from: STAGE_START, body: "a" })],
+    stands: () => [AutoMovieMotionBow.bow({ ...bow, still: 0.3, tolerance: 4, id: "bow", location: here(), from: STAGE_START, body: "a" })],
     also: ["low", "left"].map((moment) => promised(`the trunk is down at ${moment}`, here(), at(`bow/${moment}`), {
       type: "angle", a: { type: "world" }, axisA: AXES.up, b: { type: "aimed", from: onPart("a"), axis: AXES.up, toward: onPart("a", "neck") }, axisB: AXES.up,
     }, { least: bow.degrees - 10, most: bow.degrees + 10 })),
@@ -102,7 +102,7 @@ function waves(): readonly IStagedCase[] {
 
 /** Somebody goes away and waves meanwhile. The other arm hangs. */
 function wavesOnTheWay(): IStagedCase {
-  const steps = walkWay.along({ points: [{ z: 3 }], step: 0.7 });
+  const steps = walkWay.along({ legs: [{ z: 3, steps: 4 }] });
   const walk = { steps, by: "leg", seconds: 0.6, arms: null } as const;
   const [cycle, arrives, lowers] = [0.4, 0.5, 0.5];
   const count: number = Math.floor((walkWay.lasts(walk) - arrives - lowers) / cycle);
@@ -143,7 +143,7 @@ function calls(): readonly IStagedCase[] {
 function curtsy(depth: "light" | "formal", behind: AutoMovieBodySide): IStagedCase {
   const { nods, ...sinks } = depth === "light" ? { sinks: 0.09, nods: 8, steps: 0.4, lowers: 0.5, stays: 0.3, rises: 0.6 } : { sinks: 0.215, nods: 16, steps: 0.5, lowers: 0.9, stays: 0.8, rises: 1.1 };
   return handCase(`gesture-curtsy-${depth}`, {
-    stands: () => [AutoMovieMotionBow.curtsy({ ...sinks, id: "curtsy", location: here(), from: STAGE_START, body: "a", behind })],
+    stands: () => [AutoMovieMotionBow.curtsy({ ...sinks, still: 0.3, back: 0.3, across: 0.15, settles: 0.3, id: "curtsy", location: here(), from: STAGE_START, body: "a", behind })],
     strokes: [{ arrives: sinks.steps + sinks.lowers, lasts: sinks.stays, hands: onSides({ fingers: FINGERS.eased, at: { ...limbs.reach(0.59, -0.38, 0.16), fingers: { x: 0.6, y: -1, z: 0.3 }, palm: { x: -0.4, y: -0.2, z: -1 } } }) }],
     wears: { "head.flexion": nods }, back: sinks.rises + sinks.steps + 0.3,
     also: [seen.past(`${behind}Heel`, GROUND_TOP, AXES.up, { type: "between", from: at("curtsy/still"), to: at("curtsy/placed"), share: 0.5 }, { least: limbs.leg(0.006) })],

@@ -7,6 +7,7 @@ import type { IHumanHairCover } from "./IHumanHairCover";
 import type { IHumanHairGroup } from "./IHumanHairGroup";
 import type { IHumanHairLockCard } from "./IHumanHairLockCard";
 import type { IHumanHairShade } from "./IHumanHairShade";
+import type { IHumanHairShell } from "./IHumanHairShell";
 import type { IHumanHairStrands } from "./IHumanHairStrands";
 import { bakeHumanHairLocks } from "./bakeHumanHairLocks";
 import { colourHumanHair } from "./colourHumanHair";
@@ -41,7 +42,11 @@ import { strokeHumanHair } from "./strokeHumanHair";
 export function coverHumanHair(
   cut: IHumanHairStrands,
   shade: Pick<IHumanHairShade, "open" | "sky" | "tilts">,
-  { centre, height }: { readonly centre: AutoMovieVector3Tuple; readonly height: number },
+  { centre, height, shell }: {
+    readonly centre: AutoMovieVector3Tuple;
+    readonly height: number;
+    readonly shell?: IHumanHairShell;
+  },
   blend: IHumanHairBlend | null,
 ): IHumanHairCover {
   const { sky }: typeof shade = shade;
@@ -52,12 +57,16 @@ export function coverHumanHair(
   const place = (value: number, axis: number): number => centre[axis]! + (value - centre[axis]!) * scale;
   const back = (mesh: IAutoMovieMesh): IAutoMovieMesh =>
     ({ ...mesh, positions: Array.from(mesh.positions, (value: number, i: number): number => place(value, i % 3)) });
+  const floor: ((x: number, y: number, z: number) => number) | undefined = shell === undefined
+    ? undefined
+    : (x: number, y: number, z: number): number =>
+      (shell.radius(x * scale, y * scale, z * scale) + CORE_CLEAR) / scale;
   const colours: Float32Array = colourHumanHair(strands, sky, blend);
   const every: number[] = Array.from({ length: strands.count }, (_: unknown, i: number): number => i);
   const { locks }: IHumanHairStrands = strands;
   const mass: ReturnType<typeof coreHumanHair> = locks === undefined ? null : coreHumanHair(
     strands, every.filter((hair: number): boolean => locks.massed[hair] === 1),
-    (x: number, y: number, z: number): number => shade.open(place(x, 0), place(y, 1), place(z, 2)), centre, blend,
+    (x: number, y: number, z: number): number => shade.open(place(x, 0), place(y, 1), place(z, 2)), centre, blend, floor,
   );
   const strays: Set<number> = new Set(mass === null ? [] : every.filter((hair: number): boolean =>
     locks?.singles[hair] === 0 && mass.outside(hair) >= APART));
@@ -97,3 +106,6 @@ const CARDS: number = 34_000;
 
 /** Vertices of strips and strokes together. */
 const ALL: number = 64_000;
+
+/** Minimum standoff of the outward core surface above the skull shell, figure metres. */
+const CORE_CLEAR: number = 0.0004;

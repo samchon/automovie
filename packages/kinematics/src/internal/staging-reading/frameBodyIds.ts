@@ -11,6 +11,17 @@ export function frameBodyIds(
       return [frame.body];
     case "mass":
       return frame.bodies;
+    case "carried":
+      return [
+        ...frameBodyIds(frame.frame),
+        ...frameBodyIds(frame.from),
+        ...frameBodyIds(frame.to),
+      ];
+    case "aligned":
+      return [
+        ...frameBodyIds(frame.place),
+        ...frameBodyIds(frame.attitude),
+      ];
     case "between":
       return frame.members.flatMap((member): readonly string[] =>
         frameBodyIds(member.frame),

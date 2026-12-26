@@ -29,7 +29,11 @@ export function prepareAdjustments(
   const rest: IState = { lens, exposure };
   const found: IFindings = { errors: [], warnings: [] };
   const turned: Set<string> = new Set();
-  const turns: ((state: IState, second: number) => IState)[] = [];
+  const acceptedTracks: IAutoMovieTrack[] = [];
+  const acceptedTargets: Extract<
+    ReturnType<typeof resolveChannel>,
+    { readonly type: "target" }
+  >[] = [];
   for (const [i, { channel, times, values, interpolation }] of adjustments.entries()) {
     function tell(
       segments: readonly string[],
@@ -72,14 +76,29 @@ export function prepareAdjustments(
       continue;
     }
     turned.add(address);
-    turns.push((state, second) => writeChannel(state, target, clip.sample(second)[0]!.value));
+    acceptedTracks.push(track);
+    acceptedTargets.push(target);
   }
+  const combined: ReturnType<typeof prepareSampleClip> | null =
+    acceptedTracks.length > 0
+      ? prepareSampleClip({
+          id: "adjustments",
+          name: null,
+          duration,
+          loop: "none",
+          tracks: acceptedTracks,
+        })
+      : null;
   return conclude<IReader | null>(
-    turns.length
+    combined
       ? (second, side) => {
           // The limit from the left is read at the number right before the second.
           const at: number = side === "left" ? second * (1 - Number.EPSILON) : second;
-          return turns.reduce((state, turn) => turn(state, at), rest);
+          const samples = combined.sample(at);
+          let state: IState = rest;
+          for (let i: number = 0; i < acceptedTargets.length; ++i)
+            state = writeChannel(state, acceptedTargets[i]!, samples[i]!.value);
+          return state;
         }
       : null,
     found,

@@ -17,14 +17,15 @@ import { scale } from "../vectors/vector3";
 import type { IVesselCut } from "../vessel-contents/IVesselCut";
 import { closedMoments } from "../vessel-contents/closedMoments";
 import { fillVessel } from "../vessel-contents/fillVessel";
+import { isClosedOrientedMesh } from "../vessel-contents/isClosedOrientedMesh";
 import type { ModelIssues } from "./ModelIssues";
 
 /** Steps of the table over the share. In a straight vessel the centre errs by at most a 16th of its height, and that where it is almost empty. */
 const STEPS: number = 8;
 
 /**
- * Weigh what lies in each room of a model whose contents have a density, over the share
- * that is full.
+ * Weigh what lies in each room of a model whose contents have a density or mass,
+ * over the share that is full.
  *
  * No fluid is solved. The contents lie below a level plane while the model stands as it
  * was declared, and keep that place in it while it tilts.
@@ -38,29 +39,114 @@ export function modelFills(
     if (to.type === "fill")
       byPart.set(to.part, [...(byPart.get(to.part) ?? []), { channel, factor, to }]);
   return [...byPart].flatMap(([id, stated]): IAutoMovieModelProducts["fills"] => {
-    // The channels of one room share what it holds.
-    const density: number | undefined = stated.find(
-      ({ to }) => to.density !== undefined,
-    )?.to.density;
-    if (density === undefined) return [];
+    // The channels of one room share what it holds; reject contradictory declarations regardless of order.
+    const densities: readonly number[] = stated
+      .map(({ to }) => to.density)
+      .filter((value): value is number => value !== undefined);
+    const masses: readonly number[] = stated
+      .map(({ to }) => to.mass)
+      .filter((value): value is number => value !== undefined);
+    if (densities.length === 0 && masses.length === 0) return [];
+    if (densities.length > 0 && masses.length > 0) {
+      issues.tell("model.output", "range", ["outputs"],
+        `What lies in ${id} cannot state both density and mass.`, masses[0]);
+      return [];
+    }
+    const share: number = stated[0]!.to.share;
+    for (const { to } of stated) {
+      if (!Number.isFinite(to.share) || to.share < 0 || to.share > 1) {
+        issues.tell("model.output", "range", ["outputs"],
+          `What lies in ${id} needs a resting share between 0 and 1 to weigh its contents.`, to.share);
+        return [];
+      }
+    }
+    if (stated.some(({ to }) => to.share !== share)) {
+      issues.tell("model.output", "range", ["outputs"],
+        `What lies in ${id} states conflicting resting shares across its channels.`, share);
+      return [];
+    }
+    const reposes: readonly number[] = stated
+      .map(({ to }) => to.repose)
+      .filter((value): value is number => value !== undefined);
+    const badRepose: number | undefined = reposes.find(
+      (value) => !Number.isFinite(value) || value < 0 || value > 90,
+    );
+    if (badRepose !== undefined) {
+      issues.tell("model.output", "range", ["outputs"],
+        `What lies in ${id} needs an angle of repose between 0 and 90 degrees.`, badRepose);
+      return [];
+    }
+    if (reposes.length > 1 && reposes.some((value) => value !== reposes[0])) {
+      issues.tell("model.output", "range", ["outputs"],
+        `What lies in ${id} states conflicting angles of repose across its channels.`, reposes[0]);
+      return [];
+    }
+    const repose: number | undefined = reposes[0];
+    const badDensity: number | undefined = densities.find((value) => !Number.isFinite(value) || value < 0);
+    if (badDensity !== undefined) {
+      issues.tell("model.output", "range", ["outputs"],
+        `What lies in ${id} weighs nothing here, because it needs a closed room and a density of at least 0.`, badDensity);
+      return [];
+    }
+    if (densities.length > 1 && densities.some((value) => value !== densities[0])) {
+      issues.tell("model.output", "range", ["outputs"],
+        `What lies in ${id} states conflicting densities across its channels.`, densities[0]);
+      return [];
+    }
+    const badMass: number | undefined = masses.find((value) => !Number.isFinite(value) || value < 0);
+    if (badMass !== undefined) {
+      issues.tell("model.output", "range", ["outputs"],
+        `What lies in ${id} weighs nothing here, because it needs a closed room and a mass of at least 0.`, badMass);
+      return [];
+    }
+    if (masses.length > 1 && masses.some((value) => value !== masses[0])) {
+      issues.tell("model.output", "range", ["outputs"],
+        `What lies in ${id} states conflicting masses across its channels.`, masses[0]);
+      return [];
+    }
+    const density: number | undefined = densities[0];
+    const mass: number | undefined = masses[0];
     const { geometry, transform }: IAutoMovieModelPart = parts.find((part) => part.id === id)!;
     const mesh = geometry.type === "primitive"
       ? tessellateToMesh(geometry.shape)
       : geometry.type === "mesh" ? geometry.mesh : null;
-    const room = mesh && fillVessel({
-      positions: mesh.positions,
-      indices: mesh.indices ??
-        Uint32Array.from({ length: mesh.positions.length / 3 }, (_, point) => point),
-    });
-    if (!room || !(room.volume > 0) || density < 0) {
+    const indices = mesh
+      ? (mesh.indices ??
+        Uint32Array.from({ length: mesh.positions.length / 3 }, (_, point) => point))
+      : null;
+    const isClosed: boolean =
+      mesh !== null && indices !== null && isClosedOrientedMesh(mesh.positions, indices);
+    const room = isClosed ? fillVessel({ positions: mesh!.positions, indices: indices! }) : null;
+    let fullMass: number;
+    if (mass !== undefined) {
+      if (!room || !Number.isFinite(room.volume) || !(room.volume > 0)) {
+        issues.tell("model.output", "range", ["outputs"],
+          `What lies in ${id} weighs nothing here, because it needs a closed room and a mass of at least 0.`, mass);
+        return [];
+      }
+      if (share === 0) {
+        if (mass === 0) return [];
+        issues.tell("model.output", "range", ["outputs"],
+          `What lies in ${id} needs a positive resting share to weigh ${mass} kg.`, mass);
+        return [];
+      }
+      fullMass = mass / share;
+    } else {
+      if (!room || !Number.isFinite(room.volume) || !(room.volume > 0)) {
+        issues.tell("model.output", "range", ["outputs"],
+          `What lies in ${id} weighs nothing here, because it needs a closed room and a density of at least 0.`, density!);
+        return [];
+      }
+      fullMass = room.volume * density!;
+    }
+    if (!Number.isFinite(fullMass)) {
       issues.tell("model.output", "range", ["outputs"],
-        `What lies in ${id} weighs nothing here, because it needs a closed room and a density of at least 0.`, density);
+        `What lies in ${id} cannot derive a finite full mass.`, mass !== undefined ? mass : density!);
       return [];
     }
     const { translation, rotation } = transform ?? identity();
     const place = preparePoint({ position: translation, rotation });
     const up: IAutoMovieVector3 = rotateVector(inverse(rotation), { x: 0, y: 1, z: 0 });
-    const { share, repose }: IAutoMovieModelOutputFill = stated[0]!.to;
     return [{
       part: id,
       share,
@@ -69,7 +155,7 @@ export function modelFills(
         const full: number = step / STEPS;
         return {
           share: full,
-          mass: weigh(full * room.volume * density, step === 0
+          mass: weigh(full * fullMass, step === 0
             ? []
             : closed(room.cut(room.surface({ up, share: full, ...(repose === undefined ? {} : { repose }) }))), rotation, place),
         };

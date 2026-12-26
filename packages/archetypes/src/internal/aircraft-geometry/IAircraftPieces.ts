@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelCoupling,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelJoint,
   IAutoMovieModelSite,
 } from "@automovie/interface";
@@ -13,6 +14,9 @@ import type { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoM
 export interface IAircraftPieces {
   /** Its parts. */
   parts: Node<IAutoMovieModelElement>[];
+
+  /** Built-in joins among its parts. */
+  fits?: Node<IAutoMovieModelFit>[];
 
   /** What places them. */
   connections: Node<IAutoMovieModelConnection>[];

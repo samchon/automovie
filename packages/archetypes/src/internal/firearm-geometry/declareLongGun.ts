@@ -195,6 +195,10 @@ export function declareLongGun(
       },
       ...action.parts,
     ],
+    fits: [
+      { parts: ["stock", form.bar, "receiver"], depth: build.wristRadius },
+      ...(action.fits ?? []),
+    ],
     connections: [
       {
         parent: { part: null, offset: { y: -build.stockDrop } },
@@ -265,7 +269,7 @@ export function declareLongGun(
         depth: build.stockHeight,
       },
       {
-        id: "muzzle",
+        id: "mouth",
         at: { ...muzzle, facing: { out: { x: 0, y: 0, z: 1 } } },
         depth: muzzleLoaded ? difference(barrel, build.plug) : undefined,
       },

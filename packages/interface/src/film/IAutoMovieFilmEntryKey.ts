@@ -1,6 +1,6 @@
 import type { IAutoMovieCompilerScope } from "../compiler";
 
-/** One occurrence within a sequence. OpenTimelineIO track.cpp:221–271. */
+/** One occurrence within a sequence. */
 export interface IAutoMovieFilmEntryKey extends IAutoMovieCompilerScope {
   readonly type: "current";
   readonly sequenceId: string;

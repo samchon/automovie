@@ -38,6 +38,12 @@ export namespace AutoMovieHostMotionTake {
   /** A retained production and the exact observation admitted for this take. */
   export interface IReplay {
     readonly production: IAutoMovieProductionReader;
+    /** The replayed anchor in the current edit. */
+    readonly anchor: IAutoMovieMotionTakeAnchor;
+    /** Entry identifier in `production.layout.entries` for the replayed occurrence. */
+    readonly entryId: string;
+    /** Digest of the compiled staged motion for this take's play. */
+    readonly motion: string;
     /**
      * The staging of the branch, compiled from the state at the saved second of the
      * original. Absent when the branch states none, or when a warning tells why

@@ -202,9 +202,11 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       assert.ok(placed.indexOf(parent) < placed.indexOf(child), child);
     assert.ok(twists!.length > 0);
     const joints: ReadonlySet<string> = new Set(prepared.bodyMesh.skin!.joints);
+    const tonguePart = prepared.mouthMeshes.find((part) => part.name === "mouth.tongue")!;
+    const tongueHelpers: ReadonlySet<string> = new Set(tonguePart.mesh.skin!.joints);
     // The parts of the tongue carry the tongue alone.
     for (const link of links)
-      assert.equal(joints.has(link), !link.startsWith("tongue"), link);
+      assert.equal(joints.has(link), !tongueHelpers.has(link), link);
     assert.equal(prepared.eyeMeshes.length, 2);
     assert.equal(prepared.eyeMeshes[0]!.bone, "rightEye");
     assert.equal(prepared.eyeMeshes[1]!.bone, "leftEye");
@@ -222,9 +224,8 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     // Each part keeps its rest place, skinned wholly to its bone, but the
     // tongue, which its helpers under the jaw share; the lower teeth and gum
     // slide by each jaw channel's target beyond the joint's turn, the tongue by
-    // its base.
-    const tongueHelpers = new Set<string>(links.filter((link) => link.startsWith("tongue")));
-    assert.equal(tongueHelpers.size, 9);
+    // its base. The tube face's ~76 mm tongue subdivides tongueRoot once.
+    assert.equal(tongueHelpers.size, 10);
     assert.equal(prepared.tongueMotions.length > 0, true);
     for (const part of prepared.mouthMeshes) {
       // Preparation quantizes base attributes to single precision for the
@@ -249,10 +250,9 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
         assert.equal((part.mesh.targets?.length ?? 0) > 0, part.bone === "jaw");
       else assert.equal(part.mesh.targets?.length ?? 0, 0);
     }
-    // This jaw has no registered guidance and opens about its centre alone. The
-    // other channels also slide it, and the tongue's base with it.
-    // Every channel of the jaw turns the jaw joint. The tongue's channels move the
-    // tongue helpers and the gaze turns the eyes.
+    // Opening and lateral shifts turn the jaw joint; protrusion and lateral shifts
+    // slide the tongue's base with it. The tongue's channels move the tongue helpers
+    // and the gaze turns the eyes.
     const channels: ReadonlySet<string> = new Set(rig.channels!.map(({ id }) => id));
     // What follows a channel is the first term of its sum.
     const moved: string[][] = rig.couplings!.flatMap((coupling) =>
@@ -262,7 +262,6 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     assert.deepEqual(
       [...new Set(moved.filter(([channel]) => !/^(tongue|eyeLook)/u.test(channel!)).map((pair) => pair.join(" ")))].sort(),
       [
-        "jawForward jaw",
         "jawForward tongueBase",
         "jawLeft jaw",
         "jawLeft tongueBase",
@@ -408,7 +407,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     });
     assert.equal(res.success, true);
     const openPos = inst.positions();
-    // The jaw's weight at each lip, which MPFB2's weights carry onto the face.
+    // The jaw's weight at each lip carried onto the face skin.
     const skin = prepared.bodyMesh.skin!;
     const stride: number = skin.influences ?? 4;
     const jawWeight = (v: number): number => {

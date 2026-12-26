@@ -10,6 +10,7 @@ export function inverseJet(
   station: number,
 ): [number, number] | null {
   if (parameter === undefined) return [1, 0];
+  if (!Number.isFinite(station)) return null;
   if (parameter.type === "root") {
     const distance: number =
       parameter.end === "bottom"

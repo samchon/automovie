@@ -1,4 +1,7 @@
-import { AutoMovieGeometryPrimitiveMeshingOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryPrimitiveMeshingOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieEnvironmentGroundGeometry,
   IAutoMovieEnvironmentPlanPoint,
@@ -169,7 +172,7 @@ export function buildGroundTree(
     [from, to]: readonly [IAutoMovieEnvironmentPlanPoint, IAutoMovieEnvironmentPlanPoint],
   ): readonly [number, number] | null {
     const [ex, ez]: readonly [number, number] = [to.x - from.x, to.z - from.z];
-    const length: number = Math.hypot(ex, ez);
+    const length: number = AutoMovieGeometryMath.hypot(ex, ez);
     const near: number = RIM * size;
     if (length <= near) return null;
     /** Metres along the edge from its begin, for each end of the side. */

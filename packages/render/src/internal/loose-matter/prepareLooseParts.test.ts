@@ -156,4 +156,66 @@ describe("prepareLooseParts", (): void => {
     prepareLooseParts(target, rigOf(FLAG), new THREE.Matrix4());
     assert.deepEqual(object.children.map(({ name, visible }) => [name, visible]), [["", true], ["flag#loose", false]]);
   });
+
+  test("draws a flat cord with its thickness and width turned by flat.out and root", (): void => {
+    const object: THREE.Group = new THREE.Group();
+    const strap = {
+      type: "cord",
+      id: "strap",
+      rest: Float64Array.of(0, 0, 0, 0, 1, 0, 0, 2, 0),
+      radius: 0.03,
+      closed: false,
+      bend: 1,
+      flat: {
+        out: Float64Array.of(0, 0, 1, 0, 0, 1),
+        thickness: 0.02,
+        bend: 81,
+      },
+    } as unknown as IAutoMovieRigLoose;
+    const parts: ILooseParts = prepareLooseParts({ object, parts: new Map() }, rigOf(strap), new THREE.Matrix4());
+    parts.write({ loose: [Float32Array.of(0, 0, 0, 0, 1, 0, 0, 2, 0)], cells: [null] });
+    const drawn: THREE.Mesh = matterOf(object, "strap");
+    const positions = drawn.geometry.getAttribute("position");
+    let maxX: number = 0;
+    let maxZ: number = 0;
+    for (let v: number = 0; v < positions.count; ++v) {
+      maxX = Math.max(maxX, Math.abs(positions.getX(v)));
+      maxZ = Math.max(maxZ, Math.abs(positions.getZ(v)));
+    }
+    // halfThickness = 0.01 along flat.out (+Z), halfWidth = radius^2 / halfThickness = 0.09 along X.
+    assert.ok(Math.abs(maxZ - 0.01) < 1e-5, `${maxZ}`);
+    assert.ok(Math.abs(maxX - 0.09) < 1e-5, `${maxX}`);
+    assert.equal(readBoundCollisionCapsules(drawn)!.radius, 0.01);
+  });
+
+  test("groups triangles by material when loose matter stands for several parts with distinct materials", (): void => {
+    const object: THREE.Group = new THREE.Group();
+    const red: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({ color: 0xff0000 });
+    const blue: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({ color: 0x0000ff });
+    const left: THREE.Mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 1), red);
+    left.position.set(0.25, 0.5, 0);
+    const right: THREE.Mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 1), blue);
+    right.position.set(0.75, 0.5, 0);
+    object.add(left, right);
+    const loose = { ...FLAG, parts: ["left", "right"] } as IAutoMovieRigLoose;
+    const parts: ILooseParts = prepareLooseParts(
+      { object, parts: new Map([["left", left], ["right", right]]) },
+      rigOf(loose),
+      new THREE.Matrix4(),
+    );
+    parts.write({ loose: [Float32Array.of(0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0)], cells: [null] });
+    const cloth: THREE.Mesh = matterOf(object, "flag");
+    assert.ok(Array.isArray(cloth.material));
+    assert.deepEqual(cloth.material, [red, blue]);
+    assert.equal(cloth.geometry.groups.length, 2);
+    assert.equal(
+      cloth.geometry.groups.reduce((sum, group): number => sum + group.count, 0),
+      cloth.geometry.index!.count,
+    );
+    // Changing one part's material updates the grouped loose mesh too.
+    const green: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({ color: 0x00ff00 });
+    right.material = green;
+    parts.write({ loose: [Float32Array.of(0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0)], cells: [null] });
+    assert.deepEqual(cloth.material, [red, green]);
+  });
 });

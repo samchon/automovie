@@ -17,9 +17,6 @@ import { skirtBlock } from "./skirtBlock";
  *
  * They read `hipDrop`, `girth`, `<face>.rise` and the quarter's own arcs
  * `hipArc` and `waistArc`, which `declareSkirt` states before them.
- *
- * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode): the figures
- *   of its fitted skirt
  */
 export function skirtTop(
   draft: ISkirtDraft,
@@ -31,7 +28,7 @@ export function skirtTop(
   const id = (name: string): string => `${face}.${side}.${name}`;
   return [
     { id: id("centre"), value: quarter.centre },
-    // 118, 128-133 and 243-245, the hip's depth taken with the back's rise.
+    // The hip's depth is taken with the back's rise.
     {
       id: id("excess"),
       value: { type: "sum", values: [id("hipArc"), { type: "product", values: [-1, id("waistArc")] }] },

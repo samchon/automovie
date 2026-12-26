@@ -36,8 +36,9 @@ export namespace AutoMoviePhysicsContentsWeighing {
    */
   export function weigh({ rig, masses, read }: IProps): readonly IAutoMovieRigMass[] {
     if (!rig.rig.links.some(({ contents }) => contents?.length)) return masses;
+    const byId = new Map(rig.rig.links.map((link) => [link.id, link] as const));
     return masses.map((whole, number) => {
-      const own = rig.rig.links.find(({ id }) => id === rig.links[number].id);
+      const own = byId.get(rig.links[number].id);
       return own ? fillLink(rig, own, whole, read) : whole;
     });
   }

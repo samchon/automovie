@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 /**
  * Pole of the low-pass filter `y = (1 - p) x + p y` that leaves low tones
  * alone and passes the band at 8 kHz with the given gain.
@@ -12,7 +14,7 @@
  */
 export function highFrequencyPole(gain: number, sampleRate: number): number {
   if (gain >= 1) return 0;
-  const cosine: number = Math.cos(
+  const cosine: number = AutoMovieGeometryMath.cos(
     (2 * Math.PI * Math.min(BAND, sampleRate / 2)) / sampleRate,
   );
   const square: number = gain * gain;

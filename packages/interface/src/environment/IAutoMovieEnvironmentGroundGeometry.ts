@@ -1,7 +1,7 @@
 import type { IAutoMovieHeightRule } from "../geometry/surface/IAutoMovieHeightRule";
 import type { IAutoMovieEnvironmentPlanPoint } from "./declaration/IAutoMovieEnvironmentPlanPoint";
 
-/** Exact bounded ground. O3DE TerrainSystemTest.cpp:362–414 samples off the display lattice. */
+/** Exact bounded ground rule sampled analytically rather than on the display lattice. */
 export interface IAutoMovieEnvironmentGroundGeometry {
   /** Ground participates in collision without a display mesh. */
   readonly kind: "ground";

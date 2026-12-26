@@ -38,9 +38,9 @@ export namespace AutoMovieArchetypeTightrope {
 
   /**
    * The affordance ids: `bar`, the wire's middle on its axis, `+Y` up, stood on
-   * from above.
+   * from above, and `wireSag`, the sag channel when `sag` is stated.
    */
-  export type Affordance = "bar";
+  export type Affordance = "bar" | "wireSag";
 
   /**
    * The free dimensions, metres unless stated:
@@ -84,4 +84,14 @@ export namespace AutoMovieArchetypeTightrope {
 
   /** This apparatus has no measured sampling bands. */
   export const BANDS = {} as const;
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = {
+    height: 1.2,
+    span: 8,
+    diameter: 0.022,
+    postRadius: 0.06,
+    overhang: 0.1,
+    mass: 87,
+  } as const;
 }

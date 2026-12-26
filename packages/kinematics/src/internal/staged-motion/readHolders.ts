@@ -77,8 +77,10 @@ function holdPhase(
   }
   return {
     givers,
-    holders: wholeLeaders(staging, rows).map((relation) => (rigid.has(relation)
-      ? relation
-      : -1)),
+    holders: wholeLeaders(staging, rows).map((relation, body) => (
+      !staging.bodies[body]!.fixed && rigid.has(relation)
+        ? relation
+        : -1
+    )),
   };
 }

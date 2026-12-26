@@ -15,6 +15,6 @@ export function benchAcross(ahead: number, height: number = 0.43): { readonly be
       declaration: AutoMovieArchetypeBench.create({ location: here(), id: "bench", length: 1.25, height, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3 }, 1), at: { x: 0, y: 0, z: ahead }, facing: 90, fixed: true,
     })],
     // The person faces across the bench.
-    on: { site: shifted(onPart("bench", "top"), undefined, turnedBy("y", -90)), height },
+    on: { site: shifted(onPart("bench", "top"), undefined, turnedBy("y", -90)) },
   };
 }

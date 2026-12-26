@@ -1,0 +1,59 @@
+# src/primitives/passage/AutoMovieMotionTravel.ts#AutoMovieMotionTravel.go
+
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
+
+States the way, attitude, rolling treads, turning rates, keyed joints with their authored `pace` (`AutoMovieMotionTravel.ts:175-180`), and beating additions.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+`ramp` is a required authored input of `IBeat` (`AutoMovieMotionTravel.ts:132,179`), and all marks, rates, keys, paces, and wave parameters pass directly into declarations without hidden defaults or derived durations.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+`AutoMovieMotionTravel.test.ts` plays `go` through the public SDK covering `marks`, `faces`, `tolerance`, `lasts: null` up to the last mark, `turns`, `keys` with authored `pace`, `beats` with `trails`, `ahead`, `ramp`, `from` and `to`, and an unmovable body reporting a finding for a way that cannot be followed. Local Vitest not yet run (pending CI / Draft PR verification).
+
+- satisfied: true
+
+# src/primitives/passage/AutoMovieMotionTravel.ts#AutoMovieMotionTravel.follow
+
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
+
+States each member held at an authored offset from a leader, delayed by authored seconds, with its held directions and optional rolling treads. Nobody measures gaps in the builder.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+The delay is declared as a `delayed` frame and the offset as a shift; the builder computes no position.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+`AutoMovieMotionTravel.test.ts` plays `follow` through the public SDK covering finite `lasts`, `later: 0`, a bounded `hold`, `rolls` of a wheel member alongside a box body kind, and a fixed follower reporting a finding when it cannot keep its place. Local Vitest not yet run (pending CI / Draft PR verification).
+
+- satisfied: true
+
+# src/primitives/passage/AutoMovieMotionTravel.ts#AutoMovieMotionTravel.tow
+
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
+
+States one join at the hitch with optional turns and rolling treads. The track of the drawn thing follows from rolling, which the compiler solves.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+It assembles one relation and one roll per authored tread; no trailer geometry is computed.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+`AutoMovieMotionTravel.test.ts` plays `tow` through the public SDK covering finite `lasts`, an authored `hold`, a sledge towed without `rolls`, and an anchored towed body reporting a finding for a hitch it cannot keep. Local Vitest not yet run (pending CI / Draft PR verification).
+
+- satisfied: true

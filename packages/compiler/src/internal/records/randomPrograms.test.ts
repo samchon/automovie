@@ -36,7 +36,7 @@ function createDraw(seed: number): (limit: number) => number {
   let state: number = seed;
   return (limit) => {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return Math.floor(state / 2 ** 32 * limit);
+    return Math.floor((state / 0x100000000) * limit);
   };
 }
 

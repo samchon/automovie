@@ -76,9 +76,16 @@ export namespace AutoMovieArchetypeDiveMask {
   /** Every dimension of a mask. */
   export type Dimension = LensDimension | ShapeDimension;
 
-  /** The estimated skirt, strap and lens depth of a mask that states none. */
-  export const REFERENCE: Readonly<Record<ShapeDimension, number>> =
-    DIVE_MASK_REFERENCE;
+  /**
+   * One complete layout for display and for callers without a measured diving
+   * mask. Its sizes are estimates that an author can state over.
+   */
+  export const REFERENCE: Readonly<Record<Dimension, number>> = {
+    ...DIVE_MASK_REFERENCE,
+    width: 0.155,
+    height: 0.08,
+    mass: 0.2,
+  };
 
   /**
    * The parts that have a color of their own:

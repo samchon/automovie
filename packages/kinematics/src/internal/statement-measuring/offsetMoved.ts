@@ -21,26 +21,41 @@ export function offsetMoved(
   rotation: IAutoMovieQuaternion,
 ): IMovedFrame {
   const { rotateVector, multiply, normalize } = AutoMovieGeometryQuaternion;
+  const rotated = normalize(multiply(at.rotation, rotation));
+  if (point.x === 0 && point.y === 0 && point.z === 0) {
+    return {
+      at: {
+        position: at.position,
+        rotation: rotated,
+      },
+      columns,
+      drifts,
+    };
+  }
   const arm: IAutoMovieVector3 = rotateVector(at.rotation, point);
+  const ax: number = arm.x;
+  const ay: number = arm.y;
+  const az: number = arm.z;
   const count: number = columns.length / 6;
   const moved: Float64Array = columns.slice();
+  const r1: number = count;
+  const r2: number = 2 * count;
+  const r3: number = 3 * count;
+  const r4: number = 4 * count;
+  const r5: number = 5 * count;
   for (let column: number = 0; column < count; ++column) {
-    const [a, b, c] = [
-      columns[3 * count + column]!,
-      columns[4 * count + column]!,
-      columns[5 * count + column]!,
-    ];
-    moved[column] = moved[column]! + b * arm.z - c * arm.y;
-    moved[count + column] = moved[count + column]! + c * arm.x - a * arm.z;
-    moved[2 * count +
-      column] =
-      moved[2 * count +
-      column]! + a * arm.y - b * arm.x;
+    const a: number = columns[r3 + column]!;
+    const b: number = columns[r4 + column]!;
+    const c: number = columns[r5 + column]!;
+    if (a === 0 && b === 0 && c === 0) continue;
+    moved[column] = moved[column]! + b * az - c * ay;
+    moved[r1 + column] = moved[r1 + column]! + c * ax - a * az;
+    moved[r2 + column] = moved[r2 + column]! + a * ay - b * ax;
   }
   return {
     at: {
       position: AutoMovieGeometryVector3.add(at.position, arm),
-      rotation: normalize(multiply(at.rotation, rotation)),
+      rotation: rotated,
     },
     columns: moved,
     drifts,

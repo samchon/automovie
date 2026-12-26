@@ -16,8 +16,8 @@ const DOWN: number = powerOfTwo(-600);
  * vanish, all are first scaled by a power of two, which rounds nothing that counts. Only
  * a length beyond the range is `Infinity`.
  *
- * @reference LAPACK v3.12.1 `SRC/dlapy3.f`, the scale by the greatest component. Netlib
- *   fdlibm `e_hypot.c`, the scale by 2^600 and the special cases.
+ * @reference [LAPACK](https://github.com/Reference-LAPACK/lapack): scaling by the greatest component
+ * @reference [fdlibm](https://www.netlib.org/fdlibm/): scaling by 2^600 and special cases
  * @returns The length, `Infinity` where any component is infinite, else NaN where any
  *   is NaN.
  */

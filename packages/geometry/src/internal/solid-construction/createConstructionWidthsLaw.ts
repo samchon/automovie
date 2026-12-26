@@ -17,6 +17,7 @@ import { createConstructionWidthsPeriodic } from "./createConstructionWidthsPeri
 import { createConstructionWidthsToward } from "./createConstructionWidthsToward";
 import { createConstructionWidthsTurn } from "./createConstructionWidthsTurn";
 import { readSolidFoldContactChords } from "./readSolidFoldContactChords";
+import { hypotBinary64, tanBinary64 } from "../binary64/binary64Operations";
 
 const CONSTRUCTION_VIEWS_SCALE = AutoMovieGeometryConstructionViews.SCALE;
 
@@ -100,7 +101,7 @@ export function createConstructionWidthsLaw(
         const turn = createConstructionWidthsTurn(curve, p);
         if (!turn.success) return turn;
         const beta: number = turn.value;
-        const ball: number = R * Math.tan(beta / 2);
+        const ball: number = R * tanBinary64(beta / 2);
 
         // Without a reach, the ball's tangent length alone, cut at the cap.
         if (reach === undefined) {
@@ -140,7 +141,7 @@ export function createConstructionWidthsLaw(
           ? ball
           : contact[side] / CONSTRUCTION_VIEWS_SCALE;
         values.push(
-          Math.min(width.cap, Math.hypot(reach, chord)) * CONSTRUCTION_VIEWS_SCALE,
+          Math.min(width.cap, hypotBinary64(reach, chord)) * CONSTRUCTION_VIEWS_SCALE,
         );
       }
       return {

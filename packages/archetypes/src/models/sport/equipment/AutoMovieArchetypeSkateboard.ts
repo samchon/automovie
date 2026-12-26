@@ -49,7 +49,12 @@ export namespace AutoMovieArchetypeSkateboard {
   export type Model = keyof typeof SKATEBOARD_MODELS;
 
   /** What a size is where the author states none. */
-  export const REFERENCE: Readonly<Record<Free, number>> = SKATEBOARD_REFERENCE;
+  export const REFERENCE = {
+    ...SKATEBOARD_REFERENCE,
+    mass: 3,
+    tread: 0.032,
+    baseplate: 0.08,
+  } as const;
 
   /**
    * Each deck's width, length and wheelbase, metres: Powell
@@ -74,12 +79,12 @@ export namespace AutoMovieArchetypeSkateboard {
    * - `frontStance`, `rearStance`: the deck's top over the front (`-Z`) and back
    *   (`+Z`) axles, where a rider's feet stand while riding; each is the deck's
    *   width along `X` and a truck's `baseplate` along `Z`.
-   * - `tailStrike`: the lower edge of the tail's end, framed as `tail`, which
+   * - `tailFace`: the lower edge of the tail's end, framed as `tail`, which
    *   meets the ground when the tail is struck down.
    * - `tailStance`: the tail's top `pop` before its end, where the rear foot's
    *   ball stands to strike it down.
-   * - `wheel-front-left`, `wheel-front-right`, `wheel-back-left`,
-   *   `wheel-back-right`: each wheel's lowest line, on the ground under its axle
+   * - `frontLeftWheelRest`, `frontRightWheelRest`, `rearLeftWheelRest`,
+   *   `rearRightWheelRest`: each wheel's lowest line, on the ground under its axle
    *   at the front (`-Z`) or back (`+Z`). Each is a ledge with `+Y` up, one
    *   `tread` long along `X`. It leans with its truck and does not spin.
    * - `frontLean`, `backLean`: the trucks' joints, degrees about a pivot that
@@ -96,11 +101,11 @@ export namespace AutoMovieArchetypeSkateboard {
     | "tail"
     | "frontStance"
     | "rearStance"
-    | "tailStrike"
+    | "tailFace"
     | "tailStance"
     | `${"front" | "back"}Lean`
     | `${"front" | "back"}-${"left" | "right"}-spin`
-    | `wheel-${"front" | "back"}-${"left" | "right"}`;
+    | `${"front" | "rear"}${"Left" | "Right"}WheelRest`;
 
   /**
    * The dimensions:

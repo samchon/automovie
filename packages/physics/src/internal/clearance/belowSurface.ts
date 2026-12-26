@@ -75,5 +75,9 @@ export function belowSurface(
   }
 }
 
-/** Share of a triangle by which a point beside it still counts as over it, so that none falls between two. */
+/**
+ * Dimensionless barycentric and box-extent rounding margin (`1e-9`, invariant
+ * across length units) preventing points on shared triangle edges from dropping
+ * between adjacent ground faces.
+ */
 const RIM: number = 1e-9;

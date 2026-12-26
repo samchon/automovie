@@ -15,6 +15,7 @@ import type {
   IAutoMovieCompilerKeepRequest,
   IAutoMovieCompilerPin,
 } from "../../session";
+import { finding } from "../diagnostics/finding";
 import type { ISession } from "./ISession";
 import type { IView } from "./IView";
 import { createSession } from "./createSession";
@@ -25,7 +26,8 @@ export abstract class AutoMovieCompilerModule {
   private readonly session: ISession;
   private readonly entry: string;
   private readonly binding: IView;
-  private readonly owned: boolean;
+  private readonly viewKind: "root" | "entry" | "family";
+  private readonly viewState: { closed: boolean };
 
   protected constructor(
     props: AutoMovieCompiler.IProps | AutoMovieCompilerModule,
@@ -34,12 +36,14 @@ export abstract class AutoMovieCompilerModule {
       this.session = props.session;
       this.entry = props.entry;
       this.binding = props.binding;
-      this.owned = false;
+      this.viewKind = "family";
+      this.viewState = props.viewState;
     } else {
       this.session = createSession(props, productionServices);
       this.entry = "";
       this.binding = this.session.open(this.entry);
-      this.owned = true;
+      this.viewKind = "root";
+      this.viewState = { closed: false };
     }
   }
 
@@ -73,6 +77,7 @@ export abstract class AutoMovieCompilerModule {
   public edit(
     change: IAutoMovieCompilerEdit,
   ): IAutoMovieResult<boolean, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind | "stale">, boolean | null> {
+    if (this.viewState.closed) return this.staleEdit();
     return this.session.database.submit(this.entry, change);
   }
 
@@ -85,20 +90,32 @@ export abstract class AutoMovieCompilerModule {
   public replace(
     nodes: readonly IAutoMovieDeclaration[],
   ): IAutoMovieResult<boolean, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind | "stale">, boolean | null> {
+    if (this.viewState.closed) return this.staleEdit();
     return this.session.database.submit(this.entry, nodes);
   }
 
-  /** Return a view of another entry without changing this view. */
+  /**
+   * Return an isolated view of another entry without changing this view.
+   *
+   * Closing the returned entry view closes only that view and leaves the root session
+   * and every other entry view open.
+   */
   protected openEntry(entry: string): this {
+    const viewState: { closed: boolean } = { closed: this.viewState.closed };
+    const binding: IView = this.session.open(entry, () => viewState.closed);
     return Object.assign(Object.create(Object.getPrototypeOf(this)), this, {
       entry,
-      binding: this.session.open(entry),
+      binding,
+      viewKind: "entry",
+      viewState,
     });
   }
 
   /** Retain this source across edits. Release after multi-request work. */
   public pin(): IAutoMovieCompilerPin {
-    return this.session.pin(this.entry);
+    const pinned: IAutoMovieCompilerPin = this.session.pin(this.entry);
+    if (this.viewState.closed) pinned.release();
+    return pinned;
   }
 
   /** Make a heavy result outside the session, or take it from the store. Each caller owns its bytes. */
@@ -109,6 +126,12 @@ export abstract class AutoMovieCompilerModule {
     IAutoMovieCompilerFinding<IAutoMovieCompilerJobRequest.FindingKind>,
     null
   >> {
+    if (this.viewState.closed)
+      return Promise.resolve({
+        success: false,
+        value: null,
+        errors: [this.staleFinding()],
+      });
     return this.session.runJob(this.entry, request);
   }
 
@@ -136,16 +159,53 @@ export abstract class AutoMovieCompilerModule {
     Finding | IAutoMovieCompilerFinding<IAutoMovieCompilerKeepRequest.FindingKind>,
     IAutoMovieCompilerKeepRequest.IKept<NonNullable<Fallback>> | null
   >> {
+    if (this.viewState.closed)
+      return Promise.resolve({
+        success: false,
+        value: null,
+        errors: [this.staleFinding()],
+      });
     return this.session.keep(this.entry, request, storage);
   }
 
   /**
-   * Close a standalone session, including its entry views.
+   * Close this view.
    *
-   * A family borrowed from a compiler leaves its session open. Already
-   * prepared readers retain their data.
+   * Closing a standalone root session closes the session and all of its entry views.
+   * Closing an entry view returned by `open()` closes only that entry view and leaves
+   * the root session and other entry views open. A family borrowed from a compiler
+   * leaves its session open. Already prepared readers retain their data.
    */
   public close(): void {
-    if (this.owned) this.session.database.close();
+    if (this.viewKind === "root") {
+      this.viewState.closed = true;
+      this.session.database.close();
+    } else if (this.viewKind === "entry") {
+      this.viewState.closed = true;
+    }
+  }
+
+  private staleEdit(): IAutoMovieResult<
+    boolean,
+    IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind | "stale">,
+    boolean | null
+  > {
+    return {
+      success: false,
+      value: null,
+      errors: [this.staleFinding()],
+    };
+  }
+
+  private staleFinding(): IAutoMovieCompilerFinding<"stale"> {
+    return finding(
+      "stale",
+      [],
+      [],
+      this.entry,
+      "An open compiler entry view",
+      "This entry view was closed.",
+      "Open a fresh entry view from a live compiler session.",
+    );
   }
 }

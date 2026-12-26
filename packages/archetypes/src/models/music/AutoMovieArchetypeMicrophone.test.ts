@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { afterAll, test } from "vitest";
 import type { IAutoMovieModelPublication, IAutoMovieModelReader, IAutoMovieVector3 } from "@automovie/interface";
 import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { MICROPHONE_INPUTS } from "../../executable/cases/internal/MICROPHONE_INPUTS";
@@ -11,9 +11,18 @@ import { archetypeRange } from "../../internal/test/archetypes/archetypeRange";
 import { AutoMovieArchetypeMicrophone } from "./AutoMovieArchetypeMicrophone";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
+afterAll(() => compiler.close());
+
 interface Microphone {
   model: IAutoMovieModelPublication.IRest;
   reader: IAutoMovieModelReader;
+}
+
+function dimensionsOf(kind: AutoMovieArchetypeMicrophone.Kind, seed: number) {
+  return requireArchetypeFixture(compiler.model.product(
+    AutoMovieArchetypeMicrophone.create({ ...MICROPHONE_INPUTS[kind] }, seed),
+    { type: "dimensions" },
+  ));
 }
 
 function sample(kind: AutoMovieArchetypeMicrophone.Kind, seed: number): Microphone {
@@ -47,14 +56,17 @@ test("draws the handheld's measured length, head, tail and weight across their s
   const tail = archetypeRange(published.tail!);
   const mass = archetypeRange(published.mass!);
   assert.deepEqual(
-    archetypeBandSweep.measure(
+    archetypeBandSweep.verify(
       [
-        { name: "length", minimum: length.minimum, maximum: length.maximum, source: length.source, measure: (microphone: Microphone): number => archetypeExtent(microphone.reader, "x").size },
-        { name: "head", minimum: head.minimum, maximum: head.maximum, source: head.source, measure: (microphone: Microphone): number => archetypeExtent(microphone.reader, "y", ["grille"]).size },
-        { name: "tail", minimum: tail.minimum, maximum: tail.maximum, source: tail.source, measure: (microphone: Microphone): number => archetypeExtent(microphone.reader, "z", ["handle"]).size },
-        { name: "mass", minimum: mass.minimum, maximum: mass.maximum, source: mass.source, measure: (microphone: Microphone): number => microphone.model.properties!.mass },
+        { name: "length", minimum: length.minimum, maximum: length.maximum, source: length.source, drawn: (d): number => d.length!, measure: (microphone: Microphone): number => archetypeExtent(microphone.reader, "x").size },
+        { name: "head", minimum: head.minimum, maximum: head.maximum, source: head.source, drawn: (d): number => d.head!, measure: (microphone: Microphone): number => archetypeExtent(microphone.reader, "y", ["grille"]).size },
+        { name: "tail", minimum: tail.minimum, maximum: tail.maximum, source: tail.source, drawn: (d): number => d.tail!, measure: (microphone: Microphone): number => archetypeExtent(microphone.reader, "z", ["handle"]).size },
+        { name: "mass", minimum: mass.minimum, maximum: mass.maximum, source: mass.source, drawn: (d): number => d.mass!, measure: (microphone: Microphone): number => microphone.model.properties!.mass },
       ],
-      (seed: number): Microphone => sample("handheld", seed),
+      {
+        draw: (seed: number) => dimensionsOf("handheld", seed),
+        produce: (seed: number): Microphone => sample("handheld", seed),
+      },
     ),
     [],
   );
@@ -72,14 +84,17 @@ test("draws the stand's measured lowest and highest clip, boom and weight across
   const boom = archetypeRange(published.boom!);
   const mass = archetypeRange(published.mass!);
   assert.deepEqual(
-    archetypeBandSweep.measure(
+    archetypeBandSweep.verify(
       [
-        { name: "lowest clip", minimum: minHeight.minimum, maximum: minHeight.maximum, source: minHeight.source, measure: (stand: Microphone): number => clipAt(stand, {}).y },
-        { name: "highest clip", minimum: maxHeight.minimum, maximum: maxHeight.maximum, source: maxHeight.source, measure: (stand: Microphone): number => clipAt(stand, { height: [travelOf(stand)] }).y },
-        { name: "boom", minimum: boom.minimum, maximum: boom.maximum, source: boom.source, measure: (stand: Microphone): number => clipAt(stand, {}).z },
-        { name: "mass", minimum: mass.minimum, maximum: mass.maximum, source: mass.source, measure: (stand: Microphone): number => stand.model.properties!.mass },
+        { name: "lowest clip", minimum: minHeight.minimum, maximum: minHeight.maximum, source: minHeight.source, drawn: (d): number => d.minHeight!, measure: (stand: Microphone): number => clipAt(stand, {}).y },
+        { name: "highest clip", minimum: maxHeight.minimum, maximum: maxHeight.maximum, source: maxHeight.source, drawn: (d): number => d.maxHeight!, measure: (stand: Microphone): number => clipAt(stand, { height: [travelOf(stand)] }).y },
+        { name: "boom", minimum: boom.minimum, maximum: boom.maximum, source: boom.source, drawn: (d): number => d.boom!, measure: (stand: Microphone): number => clipAt(stand, {}).z },
+        { name: "mass", minimum: mass.minimum, maximum: mass.maximum, source: mass.source, drawn: (d): number => d.mass!, measure: (stand: Microphone): number => stand.model.properties!.mass },
       ],
-      (seed: number): Microphone => sample("boomStand", seed),
+      {
+        draw: (seed: number) => dimensionsOf("boomStand", seed),
+        produce: (seed: number): Microphone => sample("boomStand", seed),
+      },
     ),
     [],
   );
@@ -306,6 +321,47 @@ test("lays the handheld microphone on the floor and holds it by its handle up to
     near(grip.length!, handle.size, `${label} grip up to the head`);
     near(handle.size + archetypeExtent(microphone.reader, "x", ["grille"]).size, length!, `${label} length`);
     near(grip.aperture!, archetypeExtent(microphone.reader, "z", ["handle"]).size, `${label} grip round the handle`);
+  }
+});
+
+test("bends the desk stand gooseneck through its neck hinges, carrying capsule, grille, band and head while base stays put", (): void => {
+  const desk = sample("deskStand", 1);
+  const neckJoints = desk.model.affordances.filter(
+    ({ id, kind }) => kind === "hinge" && id.startsWith("neck"),
+  );
+  assert.ok(neckJoints.length >= 2, "gooseneck bends through multiple hinges");
+  const rest = requireArchetypeFixture(desk.reader.read({ type: "pose", state: {} }));
+  const bent = requireArchetypeFixture(
+    desk.reader.read({
+      type: "pose",
+      state: Object.fromEntries(neckJoints.map(({ id, travel }) => [id, [travel! / 2]])),
+    }),
+  );
+  const partId = (name: string): string => {
+    const found = desk.model.parts.find((candidate) => candidate.name === name);
+    assert.ok(found, name);
+    return found.id;
+  };
+  for (const part of ["capsule", "grille", "grilleBand"]) {
+    const id: string = partId(part);
+    const before = rest.parts.find((candidate) => candidate.id === id)!.transform!.translation;
+    const after = bent.parts.find((candidate) => candidate.id === id)!.transform!.translation;
+    const moved = Math.hypot(after.x - before.x, after.y - before.y, after.z - before.z);
+    assert.ok(moved > 1e-3, `${part} moves with the bent gooseneck (${moved})`);
+  }
+  const restHead = rest.affordances.find(({ id }) => id === "head")!.frame.translation;
+  const bentHead = bent.affordances.find(({ id }) => id === "head")!.frame.translation;
+  assert.ok(
+    Math.hypot(bentHead.x - restHead.x, bentHead.y - restHead.y, bentHead.z - restHead.z) > 1e-3,
+    "head site moves with the grille",
+  );
+  for (const part of ["base", "rubber"]) {
+    const id: string = partId(part);
+    assert.deepEqual(
+      bent.parts.find((candidate) => candidate.id === id)!.transform!.translation,
+      rest.parts.find((candidate) => candidate.id === id)!.transform!.translation,
+      `${part} stays fixed`,
+    );
   }
 });
 

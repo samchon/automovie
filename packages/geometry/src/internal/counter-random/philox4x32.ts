@@ -3,9 +3,14 @@ import { multiplyUint32 } from "./multiplyUint32";
 /**
  * Produce a Philox4x32-10 block from four counter words and two key words.
  *
+ * Uses the published 10-round Philox4x32 constants: Weyl key bumps
+ * `0x9e3779b9` and `0xbb67ae85` and multipliers `0xd2511f53` and `0xcd9e8d57`.
  * Supply the counter least-significant word first. Each input word is
  * converted to an unsigned 32-bit integer. The returned four words depend
  * only on the supplied counter and key.
+ *
+ * @reference Salmon, Moraes, Dror & Shaw (SC11, 2011), "Parallel Random
+ *   Numbers: As Easy as 1, 2, 3": Philox4x32-10 round constants
  */
 export function philox4x32(
   counter: readonly [number, number, number, number],

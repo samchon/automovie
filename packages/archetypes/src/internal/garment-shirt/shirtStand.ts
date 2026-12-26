@@ -6,8 +6,6 @@ import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
  * `<side>.neckline`, and past it the band laps over the other end and comes down in a
  * round corner.
  *
- * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode): the straight
- *   band of a turtleneck, as long as its neckline
  * @reference [FreeSewing](https://github.com/freesewing/freesewing): the round ends of its
  *   collar stand
  */

@@ -61,7 +61,7 @@ describe("AutoMovieArchetypeBarbell", (): void => {
     const publication = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeBarbell.create({
       ...GYM_INPUTS.barbell, kind: "mens", load: 20, disc: 0.45, stack: 0.05,
     }, 3)));
-    const sites = ["gripLeft", "gripRight", "sleeveLeft", "sleeveRight"];
+    const sites = ["leftGrip", "rightGrip", "leftSleeveMount", "rightSleeveMount"];
     const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["pose"], sites }));
     const frames = (state: Record<string, readonly number[]>) => {
       const pose = requireArchetypeFixture(reader.read({ type: "pose", state }));
@@ -78,7 +78,7 @@ describe("AutoMovieArchetypeBarbell", (): void => {
         rotation.x * before.rotation.x + rotation.y * before.rotation.y
         + rotation.z * before.rotation.z + rotation.w * before.rotation.w,
       );
-      assert.ok(Math.abs(half - (id === "sleeveLeft" ? Math.SQRT1_2 : 1)) <= 1e-9, `${id} turn`);
+      assert.ok(Math.abs(half - (id === "leftSleeveMount" ? Math.SQRT1_2 : 1)) <= 1e-9, `${id} turn`);
     });
   });
 
@@ -106,7 +106,7 @@ describe("AutoMovieArchetypeBarbell", (): void => {
     const declaration = AutoMovieArchetypeBarbell.create({ ...params, whip: 0.04 });
     assert.deepEqual(declaration.bends!.map(({ part, by }) => [part, by!.coordinate.of]), [["shaft", "whip"]]);
     const publication = requireArchetypeFixture(compiler.model.compile(declaration));
-    const sites = ["gripLeft", "gripRight", "endLeft", "endRight"];
+    const sites = ["leftGrip", "rightGrip", "leftEnd", "rightEnd"];
     const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["pose"], sites }));
     const { affordances } = requireArchetypeFixture(reader.read({ type: "pose", state: {} }));
     // At rest the bar is level from end to end.
@@ -122,12 +122,12 @@ describe("AutoMovieArchetypeBarbell", (): void => {
     const { model, reader, affordance, site } = prepareArchetype(AutoMovieArchetypeBarbell.create(own));
     assertNear(archetypeExtent(reader, "x").size, 2.4, "length");
     assertNear(model.properties!.mass, 25 + 2 * 60, "mass");
-    assertNear(affordance("gripLeft").aperture!, 0.029, "shaft");
+    assertNear(affordance("leftGrip").aperture!, 0.029, "shaft");
     assertNear(archetypeExtent(reader, "x", ["sleeve-left"]).low, 0.66, "sleeve from the collar");
     assertNear(archetypeExtent(reader, "y", ["sleeve-left"]).size, 0.052, "sleeve");
     assertNear(archetypeExtent(reader, "x", ["discs-left"]).low, 0.68, "discs against the collar");
-    assertNear(site("sleeveRight").x, -0.8, "the next plate's seat");
-    assertArchetypeFault(AutoMovieArchetypeBarbell.create({ ...own, stack: 0.55 }), /sleeveLeft reaches .* out of sleeve-left/);
+    assertNear(site("rightSleeveMount").x, -0.8, "the next plate's seat");
+    assertArchetypeFault(AutoMovieArchetypeBarbell.create({ ...own, stack: 0.55 }), /leftSleeveMount reaches .* out of sleeve-left/);
     assertArchetypeFault(AutoMovieArchetypeBarbell.create({ ...own, grip: 1.28 }), /closes on the shaft and not on a sleeve/);
     assertArchetypeFault(AutoMovieArchetypeBarbell.create({ ...own, disc: 0.05 }), /spanning the sleeve/);
   });

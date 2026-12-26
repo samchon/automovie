@@ -1,17 +1,20 @@
 import * as THREE from "three";
 
 import { isPosedMesh } from "../collision-inspection/isPosedMesh";
+import type { ISparseMorphLayout } from "../scene-assembly/ISparseMorphLayout";
+import { readSparseMorphLayout } from "../scene-assembly/readSparseMorphLayout";
+import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import type { ISurfaceGraphicSheet } from "./ISurfaceGraphicSheet";
 import type { ISurfaceOutlineCell } from "./ISurfaceOutlineCell";
 
 /**
  * Keep a graphic on the triangles of its surface while they move.
  *
- * Whenever the root composes its world matrix, each corner under the graphic is
- * read where its mesh draws it, and each vertex of the graphic goes to its shares
- * of its triangle's corners. A print is so as exact as the triangles below it,
- * whether a skin, a shape or a rewritten buffer moves them. A normal turns as the
- * mean of the triangles around its corner turns.
+ * Whenever the root composes its world matrix, each corner under a CPU-followed
+ * graphic is read where its mesh draws it, and each vertex of the graphic goes
+ * to its shares of its triangle's corners. A GPU-skinned graphic whose carrier
+ * also has live morph targets updates only its rest-space morphed positions
+ * when morph weights change, letting the GPU skinning program pose the bones.
  *
  * A surface that keeps its shape is read once and costs nothing after that.
  *
@@ -25,6 +28,13 @@ export function followSurfaceGraphic(
   cells: readonly ISurfaceOutlineCell[],
   sheets: readonly ISurfaceGraphicSheet[],
 ): void {
+  const cpuSheets: readonly ISurfaceGraphicSheet[] = sheets.filter(
+    (sheet: ISurfaceGraphicSheet): boolean => sheet.carrier === undefined,
+  );
+  const morphedSkinnedSheets: readonly ISurfaceGraphicSheet[] = sheets.filter(
+    (sheet: ISurfaceGraphicSheet): boolean => sheet.carrier !== undefined,
+  );
+
   /** The corners of one triangle, each shared by the triangles that use it. */
   interface ITriangle {
     readonly cell: ISurfaceOutlineCell;
@@ -42,14 +52,16 @@ export function followSurfaceGraphic(
   const places: Map<string, IPlace> = new Map();
   const triangles: Map<ISurfaceOutlineCell, ITriangle> = new Map();
   const used: ReadonlySet<ISurfaceOutlineCell> = new Set(
-    sheets.flatMap(({ anchors }: ISurfaceGraphicSheet): ISurfaceOutlineCell[] =>
-      anchors.map(({ cell }): ISurfaceOutlineCell => cell)),
+    cpuSheets.flatMap(({ anchors }: ISurfaceGraphicSheet): ISurfaceOutlineCell[] =>
+      anchors.map(({ cell }): ISurfaceOutlineCell => cell),
+    ),
   );
   for (const cell of cells) {
     const { relief } = cell;
     if (relief?.body === undefined || !used.has(cell)) continue;
     const { body, heights, normals } = relief;
-    const vertices: Map<number, THREE.Vector3> = meshes.get(body.mesh) ?? new Map();
+    const vertices: Map<number, THREE.Vector3> =
+      meshes.get(body.mesh) ?? new Map();
     meshes.set(body.mesh, vertices);
     const around: IPlace[] = body.places.map((key: string): IPlace => {
       const place: IPlace = places.get(key) ?? {
@@ -61,33 +73,62 @@ export function followSurfaceGraphic(
       return place;
     });
     const flat: THREE.Vector3 = spanOf(
-      [cell.a, cell.b, cell.c].map((corner: THREE.Vector2, k: number): THREE.Vector3 =>
-        new THREE.Vector3(corner.x, heights[k]!, corner.y)),
+      [cell.a, cell.b, cell.c].map(
+        (corner: THREE.Vector2, k: number): THREE.Vector3 =>
+          new THREE.Vector3(corner.x, heights[k]!, corner.y),
+      ),
     );
     for (const { rest } of around) rest.add(flat);
     triangles.set(cell, {
       cell,
       points: body.vertices.map((vertex: number): THREE.Vector3 => {
-        const point: THREE.Vector3 = vertices.get(vertex) ?? new THREE.Vector3();
+        const point: THREE.Vector3 =
+          vertices.get(vertex) ?? new THREE.Vector3();
         vertices.set(vertex, point);
         return point;
       }),
       places: around,
-      normals: normals.map((normal: THREE.Vector3): THREE.Vector3 => normal.clone()),
+      normals: normals.map((normal: THREE.Vector3): THREE.Vector3 =>
+        normal.clone(),
+      ),
     });
   }
-  if (triangles.size === 0) return;
+  if (triangles.size === 0 && morphedSkinnedSheets.length === 0) return;
   for (const { rest } of places.values()) rest.normalize();
 
   const versions: Map<THREE.Mesh, number> = new Map(
-    [...meshes.keys()].map((mesh: THREE.Mesh): [THREE.Mesh, number] => [mesh, versionOf(mesh)]),
+    [...meshes.keys()].map((mesh: THREE.Mesh): [THREE.Mesh, number] => [
+      mesh,
+      versionOf(mesh),
+    ]),
   );
+  const morphTrackers: Map<
+    THREE.SkinnedMesh,
+    { weights: number[]; vertices: Map<number, THREE.Vector3> }
+  > = new Map();
+  for (const sheet of morphedSkinnedSheets) {
+    const carrier: THREE.SkinnedMesh = sheet.carrier!;
+    let tracker = morphTrackers.get(carrier);
+    if (tracker === undefined) {
+      tracker = {
+        weights: [...(carrier.morphTargetInfluences ?? [])],
+        vertices: new Map(),
+      };
+      morphTrackers.set(carrier, tracker);
+    }
+    for (const { cell } of sheet.anchors)
+      for (const vertex of cell.relief?.body?.vertices ?? [])
+        if (!tracker.vertices.has(vertex))
+          tracker.vertices.set(vertex, new THREE.Vector3());
+  }
+
   const reading: THREE.Matrix4 = new THREE.Matrix4();
   const place: THREE.Matrix4 = new THREE.Matrix4();
   const point: THREE.Vector3 = new THREE.Vector3();
   const normal: THREE.Vector3 = new THREE.Vector3();
 
-  function follow(): void {
+  function followCpu(): void {
+    if (triangles.size === 0) return;
     let moved: boolean = false;
     for (const [mesh, version] of versions) {
       const now: number = versionOf(mesh);
@@ -113,10 +154,13 @@ export function followSurfaceGraphic(
       normals.forEach((target: THREE.Vector3, k: number): void => {
         target.copy(cell.relief!.normals[k]!).applyQuaternion(around[k]!.turn);
       });
-    for (const { geometry, anchors } of sheets) {
-      const position: THREE.BufferAttribute = geometry.getAttribute("position") as THREE.BufferAttribute;
-      const shade: THREE.BufferAttribute | undefined =
-        geometry.getAttribute("normal") as THREE.BufferAttribute | undefined;
+    for (const { geometry, anchors } of cpuSheets) {
+      const position: THREE.BufferAttribute = geometry.getAttribute(
+        "position",
+      ) as THREE.BufferAttribute;
+      const shade: THREE.BufferAttribute | undefined = geometry.getAttribute(
+        "normal",
+      ) as THREE.BufferAttribute | undefined;
       anchors.forEach(({ cell, shares }, vertex: number): void => {
         const triangle: ITriangle | undefined = triangles.get(cell);
         if (triangle === undefined) return;
@@ -137,10 +181,67 @@ export function followSurfaceGraphic(
     }
   }
 
+  function followMorphedSkins(): void {
+    if (morphedSkinnedSheets.length === 0) return;
+    const changed: Set<THREE.SkinnedMesh> = new Set();
+    for (const [carrier, tracker] of morphTrackers) {
+      const now: readonly number[] = carrier.morphTargetInfluences ?? [];
+      if (
+        now.length === tracker.weights.length &&
+        now.every((value: number, i: number): boolean => value === tracker.weights[i])
+      )
+        continue;
+      tracker.weights = [...now];
+      changed.add(carrier);
+      const layout: ISparseMorphLayout | undefined = readSparseMorphLayout(
+        carrier.geometry,
+      );
+      for (const [vertex, target] of tracker.vertices) {
+        THREE.Mesh.prototype.getVertexPosition.call(carrier, vertex, target);
+        if (layout !== undefined)
+          for (
+            let entry: number = layout.posOffsets[vertex]!;
+            entry < layout.posOffsets[vertex + 1]!;
+            ++entry
+          ) {
+            const weight: number = now[layout.posEntries[4 * entry + 3]!] ?? 0;
+            if (weight === 0) continue;
+            target.x += layout.posEntries[4 * entry]! * weight;
+            target.y += layout.posEntries[4 * entry + 1]! * weight;
+            target.z += layout.posEntries[4 * entry + 2]! * weight;
+          }
+      }
+    }
+    if (changed.size === 0) return;
+    for (const { geometry, anchors, carrier, overlay } of morphedSkinnedSheets) {
+      if (carrier === undefined || !changed.has(carrier)) continue;
+      const vertices: Map<number, THREE.Vector3> =
+        morphTrackers.get(carrier)!.vertices;
+      const position: THREE.BufferAttribute = geometry.getAttribute(
+        "position",
+      ) as THREE.BufferAttribute;
+      anchors.forEach(({ cell, shares }, vertex: number): void => {
+        const corners: readonly [number, number, number] | undefined =
+          cell.relief?.body?.vertices;
+        if (corners === undefined) return;
+        point.set(0, 0, 0);
+        for (let k: number = 0; k < 3; ++k)
+          point.addScaledVector(vertices.get(corners[k]!)!, shares[k]!);
+        position.setXYZ(vertex, point.x, point.y, point.z);
+      });
+      position.needsUpdate = true;
+      geometry.boundingBox = null;
+      geometry.computeBoundingSphere();
+      if (overlay !== undefined && isAutoMovieSkinnedMesh(overlay))
+        overlay.invalidatePose();
+    }
+  }
+
   const compose: THREE.Object3D["updateMatrixWorld"] = root.updateMatrixWorld;
   root.updateMatrixWorld = (force?: boolean): void => {
     compose.call(root, force);
-    follow();
+    followCpu();
+    followMorphedSkins();
   };
 }
 

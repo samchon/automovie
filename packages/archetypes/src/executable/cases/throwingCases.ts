@@ -331,4 +331,12 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "throwing-discus-zero-diameter-faulty": {
+    create: () => discus({ diameter: 0 }),
+    faults: true,
+  },
+  "throwing-shot-zero-diameter-faulty": {
+    create: () => AutoMovieArchetypeShot.create({ diameter: 0, mass: 3 }),
+    faults: true,
+  },
 };

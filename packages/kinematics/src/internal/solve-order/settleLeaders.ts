@@ -6,6 +6,8 @@ import type { IRelationLead } from "./IRelationLead";
 import type { IRelationShare } from "./IRelationShare";
 import type { IRelationShareRow } from "./IRelationShareRow";
 import { frameBodies } from "./frameBodies";
+import { holdOf } from "./holdOf";
+import { holdsRootWhole } from "./holdsRootWhole";
 import { nameLeadingLink } from "./nameLeadingLink";
 
 /**
@@ -46,11 +48,23 @@ export function settleLeaders(
       else followers.set(bodies[0]!, [lead]);
     }
   for (const [body, all] of followers) {
-    const rule: number = Math.min(...all.map((lead): number => lead.rule));
-    for (const lead of all)
+    const hasWholeFrame: boolean = all.some(({ relation }) =>
+      holdsRootWhole(staging, staging.statements[relation]!, body),
+    );
+    const active: readonly IRelationLead[] = hasWholeFrame
+      ? all.filter(({ relation, rule: leadRule }) => {
+          const isPartial: boolean =
+            leadRule !== 1 &&
+            holdOf(staging.statements[relation]!, body) === null;
+          if (isPartial) shares.set(relation, null);
+          return !isPartial;
+        })
+      : all;
+    const rule: number = Math.min(...active.map((lead): number => lead.rule));
+    for (const lead of active)
       if (lead.rule > rule) shares.set(lead.relation, null);
     const groups: { readonly relations: number[]; readonly link: string | null; readonly body: number }[] = [];
-    for (const lead of all) {
+    for (const lead of active) {
       if (lead.rule > rule || rule === 1) continue;
       const side: 0 | 1 = lead.share === 1 ? 0 : 1;
       const link: string | null = nameLeadingLink(

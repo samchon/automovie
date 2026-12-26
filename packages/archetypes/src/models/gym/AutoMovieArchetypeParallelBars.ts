@@ -24,10 +24,10 @@ export namespace AutoMovieArchetypeParallelBars {
   /**
    * The affordance ids:
    *
-   * - `barLeft`: the bar on `+X`, its middle on its axis, `+Y` up.
-   * - `barRight`: the bar on `-X`.
+   * - `leftGrip`: the bar on `+X`, its middle on its axis, `+Y` up.
+   * - `rightGrip`: the bar on `-X`.
    */
-  export type Affordance = "barLeft" | "barRight";
+  export type Affordance = "leftGrip" | "rightGrip";
 
   /**
    * The free dimensions, metres unless stated:
@@ -88,8 +88,8 @@ export namespace AutoMovieArchetypeParallelBars {
    * bars or a gym's dip station.
    *
    * They stand on the floor with the middle of their footprint at the origin,
-   * the bars along `Z`, one on each side of `X`. `barLeft` (on `+X`) and
-   * `barRight` are the bars' middles, on their axes, with `+Y` up. The posts of
+   * the bars along `Z`, one on each side of `X`. `leftGrip` (on `+X`) and
+   * `rightGrip` are the bars' middles, on their axes, with `+Y` up. The posts of
    * each bar stand on a girder. Crossbars join the girders of gymnastics' bars at
    * both ends; a dip station's have feet outward instead.
    *
@@ -127,5 +127,19 @@ export namespace AutoMovieArchetypeParallelBars {
       dipStation: true,
       parallelBars: true,
     }),
+  } as const;
+
+  /** Reference measurements for each kind, in metres and kilograms. */
+  export const REFERENCE = {
+    parallelBars: { spacing: 0.5, upright: 0.025, mass: 150 },
+    dipStation: {
+      spacing: 0.55,
+      upright: 0.025,
+      mass: 30,
+      height: 1.3,
+      diameter: 0.04,
+      length: 0.6,
+      posts: 0.4,
+    },
   } as const;
 }

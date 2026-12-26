@@ -81,6 +81,11 @@ export function collectExportResources(
       selectedParts,
       externalAsset,
     });
+    if (typeof externalAsset === "string") {
+      external.add(externalAsset);
+      for (const member of model.imported?.assets ?? [])
+        external.add(member.path);
+    }
     if (model.origin === "imported") {
       // A collision proxy cannot stand in for the sealed appearance. Until
       // decoding, the ledger is the only complete source of sidecar identities.

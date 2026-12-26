@@ -18,13 +18,24 @@ import { readWays } from "./readWays";
 import { walkFlight } from "./walkFlight";
 import { writeRoot } from "./writeRoot";
 
-/** Parts of the time between which the second of the touch is looked for. */
+/**
+ * Dimensionless uniform bracket partition count (`16`) across the flight
+ * duration to isolate roots of the bounce-time cubic. Rescales with flight
+ * duration under time-unit changes.
+ */
 const PARTS: number = 16;
 
-/** Greatest number of halvings. A double has no more digits. */
+/**
+ * Dimensionless bisection limit (`53`), matching the 53-bit significand of
+ * IEEE 754 binary64 so bracket endpoints meet to machine precision.
+ */
 const HALVINGS: number = 53;
 
-/** Greatest number of flights with which one begin is corrected. */
+/**
+ * Dimensionless shooting-correction cap (`16`, Keller 1968). When exhausted
+ * without meeting the target tolerance, the closest flight is returned and the
+ * miss is reported as a finding.
+ */
 const ROUNDS: number = 16;
 
 /**

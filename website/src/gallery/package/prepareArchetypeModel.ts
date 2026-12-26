@@ -20,12 +20,14 @@ import type {
  */
 export function prepareArchetypeModel(
   declaration: IAutoMovieModelDeclaration,
+  shared?: AutoMovieCompiler,
 ): IAutoMovieResult<
   prepareArchetypeModel.IModel,
   IAutoMovieError,
   prepareArchetypeModel.IModel | null
 > {
-  const session: AutoMovieCompiler = new AutoMovieCompiler();
+  const owned: boolean = shared === undefined;
+  const session: AutoMovieCompiler = shared ?? new AutoMovieCompiler();
   const errors: IAutoMovieError[] = [];
   const warnings: IAutoMovieError[] = [];
   function read<Value, Fallback>(
@@ -61,7 +63,7 @@ export function prepareArchetypeModel(
       ? { success: true, value, warnings }
       : { success: false, value, errors, warnings };
   } finally {
-    session.close();
+    if (owned) session.close();
   }
 }
 
@@ -89,29 +91,19 @@ export namespace prepareArchetypeModel {
   /**
    * Move named joints in their authored units.
    *
-   * @returns The posed model. A failure still shows it: a coordinate past the
-   *   range of its joint stands at the nearest end of it, and a joint that the
-   *   reader does not accept beside the ones before it rests.
+   * @returns The posed model returned by the reader alongside any findings.
    */
   export function pose(model: IModel, state: State): IAutoMovieResult<IModel, IAutoMovieError> {
-    function read(
-      joints: State,
-    ): IAutoMovieResult<IAutoMovieModelPoseSample, IAutoMovieError, IAutoMovieModelPoseSample | null> {
-      return model.reader.read({ type: "pose", state: joints });
-    }
-    const result = read(state);
+    const result: IAutoMovieResult<
+      IAutoMovieModelPoseSample,
+      IAutoMovieError,
+      IAutoMovieModelPoseSample | null
+    > = model.reader.read({ type: "pose", state });
     if (result.success) return { ...result, value: posed(model, result.value) };
-    const accepted: Record<string, readonly number[]> = {};
-    for (const [name, value] of Object.entries(state)) {
-      const axes = model.reader.joints.find(({ id }): boolean => id === name)?.axes;
-      const nearest: readonly number[] = value.map((coordinate: number, index: number): number => {
-        const range = axes?.[index]?.range;
-        return range ? Math.min(range[1], Math.max(range[0], coordinate)) : coordinate;
-      });
-      if (read({ ...accepted, [name]: nearest }).success) accepted[name] = nearest;
-    }
-    const shown = read(accepted);
-    return { ...result, value: shown.success ? posed(model, shown.value) : model };
+    return {
+      ...result,
+      value: result.value === null ? model : posed(model, result.value),
+    };
   }
 
   /** Put the parts and the contacts of one posed frame in place of the model's. */

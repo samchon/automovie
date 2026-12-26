@@ -57,11 +57,16 @@ export function reportStaging(
         fix: "Give the motion of this staging, or the staging of this motion.",
       })],
     };
-  const read: IAutoMovieStagingResult<IAutoMovieResolvedReads> = AutoMovieKinematicsStatementReads.find(
-    { staging },
-  );
-  if (!read.success) return read;
-  const reads: IAutoMovieResolvedReads = read.value;
+  let reads: IAutoMovieResolvedReads;
+  if (props.reads !== undefined) {
+    reads = props.reads;
+  } else {
+    const read: IAutoMovieStagingResult<IAutoMovieResolvedReads> = AutoMovieKinematicsStatementReads.find(
+      { staging },
+    );
+    if (!read.success) return read;
+    reads = read.value;
+  }
   const context: IMeasureContext = createContext(
     { staging, schedule, motion, tracks },
     laid,

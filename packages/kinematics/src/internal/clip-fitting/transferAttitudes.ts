@@ -37,9 +37,7 @@ import { wantClipAttitudes } from "./wantClipAttitudes";
  * Each joint is answered by a closed formula, and the links below read the attitude that
  * it really took. So what a joint does not have is offered to those behind it.
  *
- * @reference godotengine/godot@6b1d9928daae scene/3d/retarget_modifier_3d.cpp lines 351
- *   to 360, MIT. The place of the root as that of the compared pose with the scaled
- *   displacement. No code is taken.
+ * @reference [Godot](https://github.com/godotengine/godot): root placement from the compared pose with scaled displacement.
  * @param values The compared pose of the rig.
  * @param scale Factor on lengths.
  */

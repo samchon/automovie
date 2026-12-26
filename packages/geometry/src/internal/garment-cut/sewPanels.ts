@@ -31,6 +31,7 @@ import { cutRun } from "./cutRun";
 import { cutStitch } from "./cutStitch";
 import { cutTriangles } from "./cutTriangles";
 import { splitSharedChords } from "./splitSharedChords";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Sew the drawn pieces together and divide their cloth into faces.
@@ -97,8 +98,7 @@ export function sewPanels(
       if (!piece) continue;
       const { gap, run, share } = cutNearest({ edges: cutEdges(piece) }, point, near);
       if (gap > 2 * near) lines.get(panel)!.push({ points: [point] });
-      else if (!piece.edges.some(({ id }) => id === run))
-        cutMark(runs.get(panel)!.get(run)!, share);
+      else cutMark(runs.get(panel)!.get(run)!, share);
     }
   const pairs: ICutStitch[] = seams.map(
     (seam: IAutoMovieGarmentSeam): ICutStitch => CutFault.of(seam, () => cutStitch(seam, runs)),
@@ -128,6 +128,9 @@ export function sewPanels(
   const edging: [number, number, string][] = [];
   const bends: number[] = [];
   const creases: Map<string, [number, number][]> = new Map();
+  const loose: Set<string> = new Set();
+  let looseOpenIndex: number = 0;
+  let looseEdgingIndex: number = 0;
   for (const [id, piece] of runs) {
     const step: number | undefined = piece.values().next().value!.spacing;
     const drawn = lines.get(id)!;
@@ -163,10 +166,17 @@ export function sewPanels(
       points,
     );
     // A fold on the outline bends the seam there. An edge without a seam has no
-    // cloth beyond it to turn.
-    const loose: Set<string> = new Set(
-      [...open, ...edging].flatMap(([a, b]) => [`${a}:${b}`, `${b}:${a}`]),
-    );
+    // cloth beyond it to turn. Incrementally index newly appended boundary edges.
+    for (; looseOpenIndex < open.length; ++looseOpenIndex) {
+      const [a, b] = open[looseOpenIndex]!;
+      loose.add(`${a}:${b}`);
+      loose.add(`${b}:${a}`);
+    }
+    for (; looseEdgingIndex < edging.length; ++looseEdgingIndex) {
+      const [a, b] = edging[looseEdgingIndex]!;
+      loose.add(`${a}:${b}`);
+      loose.add(`${b}:${a}`);
+    }
     const fold = (
       one: IAutoMovieGarmentCut.IFold,
       line: readonly [number, number][],
@@ -204,7 +214,7 @@ export function sewPanels(
   const shut: IAutoMovieGarmentTopology.IClosure[] = closures.map((closure) => {
     const find = (site: IAutoMovieGarmentClosure.ISite): number => {
       const index: number = flat.findIndex((p, i) =>
-        panels[i] === site.panel && Math.hypot(p.x - site.point.x, p.y - site.point.y) <= 2 * near);
+        panels[i] === site.panel && hypotBinary64(p.x - site.point.x, p.y - site.point.y) <= 2 * near);
       if (index < 0)
         throw new CutFault(closure, `Missing material site for closure ${closure.id}`);
       return index;

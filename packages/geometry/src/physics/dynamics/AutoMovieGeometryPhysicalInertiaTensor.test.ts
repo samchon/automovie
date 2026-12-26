@@ -305,4 +305,104 @@ describe("AutoMovieGeometryPhysicalInertiaTensor.prepareSpin", (): void => {
       "dense tensor, direct spin and principal reduction retain physical values",
     );
   });
+
+  test("varies unrelated rigid shapes, scales and axes consistently across compute and spin", (): void => {
+    const rotations: readonly IAutoMovieQuaternion[] = [
+      identity,
+      { x: 0.5, y: 0.5, z: 0.5, w: 0.5 },
+      { x: 1 / Math.sqrt(14), y: -2 / Math.sqrt(14), z: 3 / Math.sqrt(14), w: 0 },
+    ];
+    const shapes: readonly Tensor.IMass[] = [
+      // Slender rod along X.
+      { mass: 0.5, inertia: { x: 1e-4, y: 0.25, z: 0.25 } },
+      // Flat plate normal to Z.
+      { mass: 3.5, inertia: { x: 1.2, y: 2.4, z: 3.6 } },
+      // Asymmetric triaxial block.
+      { mass: 12, inertia: { x: 4, y: 9, z: 11 } },
+    ];
+
+    for (const scale of [1e-2, 1, 1e2]) {
+      const scaledParts: Tensor.IMass[] = shapes.map(
+        (shape: Tensor.IMass): Tensor.IMass => ({
+          mass: shape.mass * scale,
+          inertia: {
+            x: shape.inertia.x * scale * scale * scale,
+            y: shape.inertia.y * scale * scale * scale,
+            z: shape.inertia.z * scale * scale * scale,
+          },
+        }),
+      );
+      const placements: Tensor.IPlacement[] = rotations.map(
+        (rotation: IAutoMovieQuaternion, i: number): Tensor.IPlacement => ({
+          centerOfMass: {
+            x: (i - 1) * 1.5 * scale,
+            y: (i + 0.5) * -0.75 * scale,
+            z: (2 - i) * 0.5 * scale,
+          },
+          inertiaRotation: rotation,
+        }),
+      );
+      const about: IAutoMovieVector3 = {
+        x: 0.4 * scale,
+        y: -0.9 * scale,
+        z: 1.1 * scale,
+      };
+      const tensor: number[][] = Tensor.prepareCompute(scaledParts)(
+        placements,
+        about,
+      );
+      const tol: number = 1e-11 * scale * scale * scale + 1e-12;
+      for (let r: number = 0; r < 3; ++r) {
+        assert.ok(tensor[r]![r]! > 0);
+        for (let c: number = 0; c < 3; ++c)
+          assert.ok(Math.abs(tensor[r]![c]! - tensor[c]![r]!) <= tol);
+      }
+
+      // Spin of each part at its own centre equals T_own * omega.
+      const omega: IAutoMovieVector3 = { x: -1.5, y: 2.25, z: 0.75 };
+      for (let i: number = 0; i < scaledParts.length; ++i) {
+        const part: IAutoMovieCombinePhysicalMassProperties.IPart = {
+          mass: scaledParts[i]!.mass,
+          inertia: scaledParts[i]!.inertia,
+          centerOfMass: placements[i]!.centerOfMass,
+          inertiaRotation: placements[i]!.inertiaRotation,
+        };
+        const own: number[][] = Tensor.prepareCompute([scaledParts[i]!])(
+          [placements[i]!],
+          placements[i]!.centerOfMass,
+        );
+        const spin: IAutoMovieVector3 = Tensor.prepareSpin(part)(
+          placements[i]!.inertiaRotation,
+          omega,
+        );
+        const expectedX: number =
+          own[0]![0]! * omega.x + own[0]![1]! * omega.y + own[0]![2]! * omega.z;
+        const expectedY: number =
+          own[1]![0]! * omega.x + own[1]![1]! * omega.y + own[1]![2]! * omega.z;
+        const expectedZ: number =
+          own[2]![0]! * omega.x + own[2]![1]! * omega.y + own[2]![2]! * omega.z;
+        assert.ok(Math.abs(spin.x - expectedX) <= tol);
+        assert.ok(Math.abs(spin.y - expectedY) <= tol);
+        assert.ok(Math.abs(spin.z - expectedZ) <= tol);
+      }
+    }
+
+    // Nonfinite centre propagates through both tensor and spin.
+    const badPart: IAutoMovieCombinePhysicalMassProperties.IPart = {
+      mass: 2,
+      inertia: { x: 1, y: 2, z: 3 },
+      centerOfMass: { x: Number.NaN, y: 0, z: 0 },
+      inertiaRotation: identity,
+    };
+    const badTensor: number[][] = Tensor.prepareCompute([badPart])(
+      [badPart],
+      origin,
+    );
+    assert.ok(Number.isNaN(badTensor[1]![1]!));
+    const badSpin: IAutoMovieVector3 = Tensor.prepareSpin(badPart)(
+      identity,
+      origin,
+    );
+    assert.ok(Number.isNaN(badSpin.y));
+  });
 });

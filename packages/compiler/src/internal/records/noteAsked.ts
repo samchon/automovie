@@ -28,10 +28,12 @@ function note(archive: IArchive, record: IRecord): void {
       if (edge.type === "record") note(archive, edge.record);
     return;
   }
+  const reads = collectInputs(record);
+  if (reads === null) return;
   const row: Omit<IArchiveRow, "answer"> & { readonly answer: IAnswer } = {
     name: query.name,
     version,
-    reads: collectInputs(record),
+    reads,
     answer,
   };
   archive.asked.set(rowKey(row), row);

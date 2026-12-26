@@ -1,0 +1,217 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import type { IPoseState } from "../pose-joining/IPoseState";
+import { subtractAttitude } from "../pose-joining/subtractAttitude";
+import { checkCurve } from "../staged-motion/checkCurve";
+import { foldMotion } from "./foldMotion";
+import { unitAttitude } from "./unitAttitude";
+
+describe("unitAttitude and subtractAttitude unit-sphere soundness", (): void => {
+  test("returns already-valid attitude curves by identical reference", (): void => {
+    const coefficients: Float64Array = new Float64Array(16);
+    // Constant unit quaternion [0, 0, 0, 1].
+    coefficients[12] = 1;
+    const valid: IAutoMovieStagedCurve = {
+      kind: "attitude",
+      width: 4,
+      times: Float64Array.of(0, 1),
+      coefficients,
+    };
+    assert.equal(unitAttitude(valid), valid);
+  });
+
+  test("re-projects blown-up and off-unit attitude curves back onto S^3 so checkCurve passes", (): void => {
+    const coefficients: Float64Array = new Float64Array(16);
+    // Piece from huge non-unit quaternion (norm ~139195) to another off-unit quaternion with large rates.
+    const startQ: readonly number[] = [0, 0, 139195.297, 0];
+    const startRate: readonly number[] = [50000, 0, 0, 100000];
+    const endQ: readonly number[] = [0, 0.994, 0, 0.05];
+    const endRate: readonly number[] = [0, -10, 20, 5];
+    for (let c: number = 0; c < 4; ++c) {
+      AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
+        coefficients,
+        4 * c,
+        1,
+        startQ[c]!,
+        startRate[c]!,
+        endQ[c]!,
+        endRate[c]!,
+      );
+    }
+    const damaged: IAutoMovieStagedCurve = {
+      kind: "attitude",
+      width: 4,
+      times: Float64Array.of(0, 1),
+      coefficients,
+    };
+    const repaired: IAutoMovieStagedCurve = unitAttitude(damaged);
+    const faults: string[] = [];
+    checkCurve(repaired, ["curves", 0], (_segments, value, expected) => {
+      faults.push(`${String(value)} != ${expected}`);
+    });
+    assert.deepEqual(faults, []);
+  });
+
+  test("subtractAttitude does not divide by near-zero base quaternion length", (): void => {
+    const state: IPoseState = {
+      values: Float64Array.of(0, 0, 0, 0, 0, 0, 1),
+      rates: Float64Array.of(0, 0, 0, 0.1, 0, 0, 0),
+    };
+    const below: IPoseState = {
+      values: Float64Array.of(0, 0, 0, 1e-9, 0, 0, 0),
+      rates: Float64Array.of(0, 0, 0, 1, 0, 0, 0),
+    };
+    subtractAttitude(state, below);
+    for (let c: number = 3; c < 7; ++c) {
+      assert.ok(Number.isFinite(state.values[c]!));
+      assert.ok(Number.isFinite(state.rates[c]!));
+      assert.ok(Math.abs(state.rates[c]!) < 10);
+    }
+    // Base + delta restores unit length.
+    let norm2: number = 0;
+    for (let c: number = 3; c < 7; ++c) {
+      const sum: number = below.values[c]! + state.values[c]!;
+      norm2 += sum * sum;
+    }
+    assert.ok(Math.abs(Math.sqrt(norm2) - 1) < 1e-12);
+  });
+
+  test("catches and repairs interior quarter-point zero q(0.25)=0 that passes endpoint and midpoint checks", (): void => {
+    // q0(t) = 3t^2 - 2t^3 - (10/9)t(1-t)^2 = -(10/9)t + (47/9)t^2 - (28/9)t^3
+    // q3(t) = 1 - 3t^2 + 2t^3 + 18t^2(t-1) = 1 - 21t^2 + 20t^3
+    // Unit endpoints q(0)=(0,0,0,1), q(1)=(1,0,0,0), ||q(0.5)|| > 1.7 > 0.5, yet q(0.25) = (0,0,0,0)!
+    const coefficients: Float64Array = Float64Array.of(
+      0, -10 / 9, 47 / 9, -28 / 9,
+      0, 0, 0, 0,
+      0, 0, 0, 0,
+      1, 0, -21, 20,
+    );
+    const bad: IAutoMovieStagedCurve = {
+      kind: "attitude",
+      width: 4,
+      times: Float64Array.of(0, 1),
+      coefficients,
+    };
+
+    const rawFaults: string[] = [];
+    checkCurve(bad, ["curves", 0], (_segments, value, expected) => {
+      rawFaults.push(`${String(value)} != ${expected}`);
+    });
+    assert.ok(rawFaults.length > 0, "checkCurve must reject interior quarter-point zero quaternion");
+
+    const repaired: IAutoMovieStagedCurve = unitAttitude(bad);
+    assert.notEqual(repaired, bad);
+    assert.ok(repaired.times.length - 1 <= 256, "at most 256 children per damaged input piece");
+    for (let i: number = 1; i < repaired.times.length; ++i)
+      assert.ok(repaired.times[i]! > repaired.times[i - 1]!);
+    const repairedFaults: string[] = [];
+    checkCurve(repaired, ["curves", 0], (_segments, value, expected) => {
+      repairedFaults.push(`${String(value)} != ${expected}`);
+    });
+    assert.deepEqual(repairedFaults, []);
+    // Idempotent on repaired valid output.
+    assert.equal(unitAttitude(repaired), repaired);
+
+    // Opposite-sign endpoints with nonzero tangent rates and all-zero piece repair cleanly.
+    const oppCoeffs: Float64Array = new Float64Array(32);
+    const sQ = [0, 0, 0, 1];
+    const sD = [0.2, 0, 0, 0];
+    const eQ = [0, 0, 0, -1];
+    const eD = [-0.2, 0, 0, 0];
+    for (let c: number = 0; c < 4; ++c)
+      AutoMovieGeometryCubicPieceOperations.writeCubicPiece(oppCoeffs, 4 * c, 1, sQ[c]!, sD[c]!, eQ[c]!, eD[c]!);
+    // Piece 2 is identically zero quaternion.
+    const twoBad: IAutoMovieStagedCurve = {
+      kind: "attitude",
+      width: 4,
+      times: Float64Array.of(0, 1, 2),
+      coefficients: oppCoeffs,
+    };
+    const fixedTwo: IAutoMovieStagedCurve = unitAttitude(twoBad);
+    const twoFaults: string[] = [];
+    checkCurve(fixedTwo, ["curves", 0], (_segments, value, expected) => {
+      twoFaults.push(`${String(value)} != ${expected}`);
+    });
+    assert.deepEqual(twoFaults, []);
+
+    // Constant zero-sum fallback in foldMotion produces unit identity quaternion.
+    const basePiece: IAutoMovieResolvedPieces = {
+      body: 0,
+      interval: { start: 0, end: 1 },
+      holder: -1,
+      place: { kind: "place", width: 3, times: Float64Array.of(0, 1), coefficients: new Float64Array(12) },
+      attitude: { kind: "attitude", width: 4, times: Float64Array.of(0, 1), coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0) },
+      coordinates: [],
+      still: new Float64Array(0),
+    };
+    const cancelCorr: IAutoMovieResolvedPieces = {
+      ...basePiece,
+      place: null,
+      attitude: { kind: "attitude", width: 4, times: Float64Array.of(0, 1), coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0) },
+    };
+    const folded = foldMotion({
+      pieces: [basePiece],
+      corrections: [cancelCorr],
+      demand: null,
+      tolerance: { distance: 1e-3, angle: 0.1, time: 1e-3 },
+    });
+    assert.equal(folded.success, true);
+    const att = folded.value[0]!.attitude!;
+    const out: Float64Array = new Float64Array(4);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(att, 0.5, "right", out);
+    const norm: number = Math.sqrt(
+      out[0]! * out[0]! + out[1]! * out[1]! + out[2]! * out[2]! + out[3]! * out[3]!,
+    );
+    assert.ok(Math.abs(norm - 1) <= 1e-12);
+  });
+
+  test("foldMotion leaves untouched non-unit base attitude curves unaltered when no attitude correction applies", (): void => {
+    // Synthetic base attitude `(0, t/4, 0, 1)` on `[0, 2]` (exact curved-way rolling test shape).
+    const baseAttitude: IAutoMovieStagedCurve = {
+      kind: "attitude",
+      width: 4,
+      times: Float64Array.of(0, 2),
+      coefficients: Float64Array.of(
+        0, 0, 0, 0,
+        0, 0.25, 0, 0,
+        0, 0, 0, 0,
+        1, 0, 0, 0,
+      ),
+    };
+    const basePiece: IAutoMovieResolvedPieces = {
+      body: 0,
+      interval: { start: 0, end: 2 },
+      holder: -1,
+      place: { kind: "place", width: 3, times: Float64Array.of(0, 2), coefficients: new Float64Array(12) },
+      attitude: baseAttitude,
+      coordinates: [],
+      still: new Float64Array(0),
+    };
+    // Correction only alters `place` (leaves `attitude: null`).
+    const placeOnlyCorrection: IAutoMovieResolvedPieces = {
+      ...basePiece,
+      place: {
+        kind: "place",
+        width: 3,
+        times: Float64Array.of(0, 2),
+        coefficients: Float64Array.of(0.1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+      },
+      attitude: null,
+    };
+    const folded = foldMotion({
+      pieces: [basePiece],
+      corrections: [placeOnlyCorrection],
+      demand: null,
+      tolerance: { distance: 1e-3, angle: 0.1, time: 1e-3 },
+    });
+    assert.equal(folded.success, true);
+    assert.deepEqual([...folded.value[0]!.attitude!.coefficients], [...baseAttitude.coefficients]);
+    assert.deepEqual([...folded.value[0]!.attitude!.times], [...baseAttitude.times]);
+  });
+});

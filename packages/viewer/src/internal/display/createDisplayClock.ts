@@ -5,7 +5,7 @@ export function createDisplayClock(): AutoMovieViewerDisplay.IClock {
   let displayed: number = 0;
   let producing: number | undefined;
   function validate(seconds: number): void {
-    if (seconds < 0)
+    if (!Number.isFinite(seconds) || seconds < 0)
       throw new Error(
         "A completed display clock requires nonnegative seconds.",
       );

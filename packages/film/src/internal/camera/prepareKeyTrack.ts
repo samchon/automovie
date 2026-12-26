@@ -34,23 +34,35 @@ export function prepareKeyTrack(
   }
   const last: number = keys.length - 1;
   if (last < 1) return null;
-  const times: number[] = keys.map(({ seconds }): number => seconds);
+  const times: Float64Array = Float64Array.from(
+    keys,
+    ({ seconds }): number => seconds,
+  );
+  const steps: Uint8Array = Uint8Array.from(
+    keys,
+    ({ easing }): number => (easing === "step" ? 1 : 0),
+  );
   return (second: number, side?: AutoMovieCompilerSide): IKeySegment => {
-    if (side === "left") {
-      const at: number = times.indexOf(second);
-      if (at > 0 && keys[at -
-        1]!.easing === "step")
-        return { from: at - 1, to: at - 1, share: 0 };
-    }
     if (second <= times[0]!) return { from: 0, to: 0, share: 0 };
-    if (second >= times[last]!) return { from: last, to: last, share: 0 };
+    if (second >= times[last]!) {
+      if (side === "left" && second === times[last]! && steps[last - 1] === 1)
+        return { from: last - 1, to: last - 1, share: 0 };
+      return { from: last, to: last, share: 0 };
+    }
     let from: number = 0;
     let to: number = last;
     while (to - from > 1) {
-      const mid: number = Math.floor((from + to) / 2);
+      const mid: number = (from + to) >> 1;
       if (times[mid]! <= second) from = mid;
       else to = mid;
     }
+    if (
+      side === "left" &&
+      from > 0 &&
+      times[from] === second &&
+      steps[from - 1] === 1
+    )
+      return { from: from - 1, to: from - 1, share: 0 };
     const share: number = eases[from]!(
       (second - times[from]!) / (times[to]! - times[from]!),
     );

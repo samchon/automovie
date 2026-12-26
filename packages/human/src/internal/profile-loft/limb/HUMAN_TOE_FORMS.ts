@@ -3,11 +3,11 @@ import type { IHumanDigitForm } from "./IHumanDigitForm";
 import type { IHumanDigitTraits } from "./IHumanDigitTraits";
 import { formHumanDigit } from "./formHumanDigit";
 
-/** Plate of a small toe's nail. ESTIMATE: mean of the four toes of one woman. */
-const NAIL: IHumanDigitForm.INail = { from: 0.622, to: 0.947, breadth: 0.834 };
+/** Plate of a small toe's nail on its distal phalanx. ESTIMATE: mean of the four toes of one woman. */
+const NAIL: IHumanDigitForm.INail = { from: 0.34, to: 0.93, breadth: 0.78 };
 
 const toe = (name: string, traits: Omit<IHumanDigitTraits, "joints" | "nail">): IHumanDigitForm => formHumanDigit(HUMAN_SMALL_TOE_FORM, {
-  joints: ["leftCalcaneus", `left${name}Proximal`, `left${name}Intermediate`], nail: NAIL, ...traits,
+  joints: ["leftCalcaneus", `left${name}Proximal`, `left${name}Intermediate`, `left${name}Distal`], nail: NAIL, ...traits,
 });
 
 /**
@@ -41,8 +41,8 @@ export const HUMAN_TOE_FORMS: Readonly<Record<string, IHumanDigitForm>> = {
       reach: { from: 0.62, root: 0.9, to: 3, depth: 0.1, band: { from: 0.64, to: 1.08 }, round: [{ from: 0.74, to: 0.62, power: 2 }, { from: 2.55, to: 3, power: 2.3 }] },
     },
   },
-  indextoe: toe("Toe2", { roll: -2.6, girth: 1.118, ratio: 0.833, front: 0.163, tip: { along: 1.438, side: -0.169, front: -0.162 } }),
-  middletoe: toe("Toe3", { roll: -2.8, girth: 1, tip: { along: 1.345, side: -0.241, front: -0.177 } }),
-  ringtoe: toe("Toe4", { roll: -6.3, girth: 0.903, ratio: 1.001, front: -0.107, tip: { along: 1.426, side: -0.214, front: -0.472 } }),
-  littletoe: toe("Toe5", { roll: 6.5, girth: 0.84, ratio: 1.112, front: -0.5, tip: { along: 1.989, side: -0.33, front: -0.62 } }),
+  indextoe: toe("Toe2", { roll: -2.6, girth: 1.118, ratio: 0.833, front: 0.08, tip: { along: 1.356, side: 0, front: -0.05 } }),
+  middletoe: toe("Toe3", { roll: -2.8, girth: 1, tip: { along: 1.054, side: 0, front: -0.05 } }),
+  ringtoe: toe("Toe4", { roll: -6.3, girth: 0.903, ratio: 1.001, front: 0.02, tip: { along: 0.94, side: 0, front: -0.05 } }),
+  littletoe: toe("Toe5", { roll: 6.5, girth: 0.84, ratio: 1.112, front: -0.03, tip: { along: 1.372, side: 0, front: -0.05 } }),
 };

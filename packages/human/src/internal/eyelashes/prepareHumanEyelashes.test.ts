@@ -228,6 +228,9 @@ test("each lid carries its own lashes on its skin, which curl away from the fiss
       const away: number = row.row === "upper" ? 1 : -1;
       assert.equal(row.roots.length, Math.round(1000 * row.span * HUMAN_LASH_LAW[row.row].perMm));
       const leans: number[] = [];
+      let unconstrainedShafts: number = 0;
+      let constrainedSegments: number = 0;
+      let constrainedTangentChecks: number = 0;
       row.roots.forEach((root: IHumanLashRoot, order: number): void => {
         assert.equal(root.order, order);
         const way: AutoMovieVector3Tuple[] = shaft(set, shafts, lash++);
@@ -239,22 +242,80 @@ test("each lid carries its own lashes on its skin, which curl away from the fiss
           assert.ok(nclose(on![k]!, corners.reduce((sum: number, corner: AutoMovieVector3Tuple, c: number): number =>
             sum + root.weights[c]! * corner[k]!, 0), 1e-15));
         assert.ok(away * on![1] > 0, `${set.side} ${row.row} ${order}`);
-        // Every piece goes out from the ball, and where the lid does not look aside the angle
-        // from straight ahead grows evenly along the shaft.
-        const shares: number[] = way.slice(1).map((p: AutoMovieVector3Tuple, k: number): number =>
-          p.reduce((sum: number, value: number, axis: number): number =>
-            sum + (value - way[k]![axis]!) * (on![axis]! - row.eye[axis]!), 0) / distance(p, way[k]!) / distance(on!, row.eye));
-        assert.ok(shares.every((share: number): boolean => share > 0.3), `${set.side} ${row.row} ${order}`);
-        const rises: number[] = way.slice(1).map((p: AutoMovieVector3Tuple, k: number): number =>
-          Math.atan2(away * (p[1] - way[k]![1]), p[0] - way[k]![0]));
-        const step: number = rises[1]! - rises[0]!;
-        if (shares.every((share: number): boolean => share > 0.35)) {
-          assert.ok(step > 0);
-          for (let k: number = 2; k < rises.length; ++k)
-            assert.ok(nclose(rises[k]! - rises[k - 1]!, step, 1e-9), `${set.side} ${row.row} ${order}`);
+        // Every piece goes out from the ball at or above the clearance cone (0.62) with exact
+        // segment length. Unconstrained segments grow evenly in rise angle; constrained ones lie
+        // directly on the clearance cone and preserve the unprojected tangent direction.
+        const segLen: number = root.length / set.segments;
+        const outLen: number = distance(on!, row.eye);
+        const out: AutoMovieVector3Tuple = [
+          (on![0] - row.eye[0]) / outLen,
+          (on![1] - row.eye[1]) / outLen,
+          (on![2] - row.eye[2]) / outLen,
+        ];
+        const segs: AutoMovieVector3Tuple[] = way.slice(1).map((p: AutoMovieVector3Tuple, k: number): AutoMovieVector3Tuple => [
+          p[0] - way[k]![0],
+          p[1] - way[k]![1],
+          p[2] - way[k]![2],
+        ]);
+        const shares: number[] = segs.map((seg: AutoMovieVector3Tuple, k: number): number => {
+          const len: number = Math.hypot(seg[0], seg[1], seg[2]);
+          assert.ok(nclose(len, segLen, 1e-9), `${set.side} ${row.row} ${order} seg ${k}`);
+          return (seg[0] * out[0] + seg[1] * out[1] + seg[2] * out[2]) / len;
+        });
+        assert.ok(shares.every((share: number): boolean => share >= 0.62 - 1e-9), `${set.side} ${row.row} ${order}`);
+        const rises: number[] = segs.map((seg: AutoMovieVector3Tuple): number => Math.atan2(away * seg[1], seg[0]));
+        const free: boolean[] = shares.map((share: number): boolean => share > 0.62 + 1e-9);
+        let expectedStep: number | undefined;
+        for (let k: number = 1; k < rises.length; ++k) {
+          if (!free[k] || !free[k - 1]) continue;
+          const diff: number = rises[k]! - rises[k - 1]!;
+          assert.ok(diff > 0, `${set.side} ${row.row} ${order} rise ${k}: ${diff}`);
+          if (expectedStep === undefined) expectedStep = diff;
+          else assert.ok(nclose(diff, expectedStep, 1e-9), `${set.side} ${row.row} ${order} uniform ${k}`);
         }
+        // When the first two segments are free, their rise and lateral fan determine the exact
+        // unprojected direction of every subsequent segment so constrained tangents are verified
+        // independently of the cone projection implementation.
+        const canPredict: boolean = free[0] === true && free[1] === true;
+        const aside0: number = canPredict ? lateral * segs[0]![2] / Math.hypot(segs[0]![0], segs[0]![1]) : 0;
+        const aside1: number = canPredict ? lateral * segs[1]![2] / Math.hypot(segs[1]![0], segs[1]![1]) : 0;
+        for (let k: number = 0; k < shares.length; ++k) {
+          if (free[k]) continue;
+          ++constrainedSegments;
+          assert.ok(nclose(shares[k]!, 0.62, 1e-9), `${set.side} ${row.row} ${order} cone ${k}: ${shares[k]}`);
+          const seg: AutoMovieVector3Tuple = segs[k]!;
+          const dotOut: number = seg[0] * out[0] + seg[1] * out[1] + seg[2] * out[2];
+          const tanX: number = seg[0] - dotOut * out[0];
+          const tanY: number = seg[1] - dotOut * out[1];
+          const tanZ: number = seg[2] - dotOut * out[2];
+          const tanLen: number = Math.hypot(tanX, tanY, tanZ);
+          assert.ok(nclose(tanLen / segLen, Math.sqrt(1 - 0.62 * 0.62), 1e-9), `${set.side} ${row.row} ${order} tanLen ${k}`);
+          if (canPredict && k >= 2) {
+            const aPred: number = rises[0]! + k * (rises[1]! - rises[0]!);
+            const asidePred: number = aside0 + k * (aside1 - aside0);
+            const stepPred: number = segLen / Math.hypot(1, asidePred);
+            const wx: number = stepPred * Math.cos(aPred);
+            const wy: number = stepPred * away * Math.sin(aPred);
+            const wz: number = stepPred * lateral * asidePred;
+            const wDot: number = wx * out[0] + wy * out[1] + wz * out[2];
+            assert.ok(wDot / segLen <= 0.62 + 1e-9, `${set.side} ${row.row} ${order} expected clamp ${k}`);
+            const ptx: number = wx - wDot * out[0];
+            const pty: number = wy - wDot * out[1];
+            const ptz: number = wz - wDot * out[2];
+            const ptLen: number = Math.hypot(ptx, pty, ptz);
+            const align: number = (tanX * ptx + tanY * pty + tanZ * ptz) / (tanLen * ptLen);
+            assert.ok(nclose(align, 1, 1e-9), `${set.side} ${row.row} ${order} tanDir ${k}: ${align}`);
+            ++constrainedTangentChecks;
+          }
+        }
+        if (free.every(Boolean)) ++unconstrainedShafts;
         leans.push(lateral * (way.at(-1)![2] - on![2]) / root.length);
       });
+      assert.ok(unconstrainedShafts > 0, `${set.side} ${row.row} has unconstrained lashes`);
+      if (row.row === "upper") {
+        assert.ok(constrainedSegments > 0, `${set.side} ${row.row} exercises clearance cone`);
+        assert.ok(constrainedTangentChecks > 0, `${set.side} ${row.row} verifies projected tangents`);
+      }
       const tenth: number = Math.floor(leans.length / 10);
       assert.ok(leans.slice(0, tenth).every((lean: number): boolean => lean < 0));
       assert.ok(leans.slice(-tenth).every((lean: number): boolean => lean > 0));
@@ -423,8 +484,13 @@ test("closing lids carry their own lashes, which turn down with the lid", (): vo
         const lean = (points: ArrayLike<number>): number => {
           const base: AutoMovieVector3Tuple = point(points, rings * lash);
           const end: AutoMovieVector3Tuple = point(points, rings * lash + set.segments);
-          return base.reduce((sum: number, value: number, k: number): number =>
-            sum + (value - fixture.centres[set.side][k]!) * (end[k]! - value), 0);
+          const radial: AutoMovieVector3Tuple = [
+            base[0] - fixture.centres[set.side][0],
+            base[1] - fixture.centres[set.side][1],
+            base[2] - fixture.centres[set.side][2],
+          ];
+          const radius: number = Math.hypot(radial[0], radial[1], radial[2]) || 1;
+          return (radial[0] * (end[0] - base[0]) + radial[1] * (end[1] - base[1]) + radial[2] * (end[2] - base[2])) / radius;
         };
         assert.ok(nclose(lean(shafts.points), lean(still[index]!.points), 1e-12), `${set.side} ${lash} ${weight}`);
       }

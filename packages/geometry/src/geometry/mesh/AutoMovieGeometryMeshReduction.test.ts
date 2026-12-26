@@ -192,4 +192,8 @@ test("a closed part smaller than the error keeps four faces that enclose a volum
   assert.equal(vertices.length, 4);
   assert.equal(faces.length, 12);
   assert.ok(volume(positions, faces.map((v) => vertices[v]!)) > 0);
+  assert.deepEqual(AutoMovieGeometryMeshReduction.reduce([], [], 0.1), {
+    vertices: [],
+    indices: [],
+  });
 });

@@ -1,4 +1,5 @@
 import type { IAutoMovieConicHermite } from "../../../geometry/curve/IAutoMovieConicHermite";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 
 const MAX_DEPTH: number = 24;
 const STACK_SLOTS: number = MAX_DEPTH + 1;
@@ -158,5 +159,5 @@ function fastHypot2(dx: number, dy: number): number {
   const max: number = ax > ay ? ax : ay;
   if (max === 0) return 0;
   if (max > 1e-150 && max < 1e150) return Math.sqrt(dx * dx + dy * dy);
-  return Math.hypot(dx, dy);
+  return hypotBinary64(dx, dy);
 }

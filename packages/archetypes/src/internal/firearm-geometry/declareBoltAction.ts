@@ -41,6 +41,7 @@ export function declareBoltAction(
         },
       },
     ],
+    fits: [{ parts: ["bolt", "bolt-handle"], depth: Math.max(radius, handle) }],
     connections: [],
     joints: [
       {

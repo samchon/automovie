@@ -5,8 +5,8 @@ import type { AutoMovieArchetypeStairs } from "../../models/architecture/buildin
  * (38 mm) of clearance and, at the top of the flight, 12 in (305 mm) of level run
  * over the landing from the nosing there.
  *
- * @reference 2010 ADA Standards 505.5 and 505.10.2,
- *   https://www.access-board.gov/ada/chapter/ch05/
+ * @reference [2010 ADA Standards 505.5 and 505.10.2](https://www.access-board.gov/ada/chapter/ch05/):
+ *   handrail clearance and extensions on stairs.
  */
 export const STAIRS_BUILD: AutoMovieArchetypeStairs.IBuild = {
   clearance: 0.038,

@@ -100,4 +100,283 @@ describe("createAudioSource", (): void => {
     assert.equal(device.sources.length, 1);
     assert.deepEqual(paths, ["$input.cues[1].asset"]);
   });
+
+  test("reports missing assets even when no cue has a decoded asset", async (): Promise<void> => {
+    const device: AudioRecording.Context = new AudioRecording.Context();
+    const paths: string[] = [];
+    const audio = AutoMovieViewerAudio.createSource({
+      context: device.context,
+      decoded: {},
+      cues: [{ ...cue, id: "lost", asset: "lost" }],
+      report: (findings): void =>
+        void paths.push(...findings.map(({ path }) => path)),
+    });
+    await audio.play(1, 1);
+    assert.equal(device.sources.length, 0);
+    assert.deepEqual(paths, ["$input.cues[0].asset"]);
+  });
+
+  test("reports an invalid cue rate while still playing valid cues", async (): Promise<void> => {
+    const device: AudioRecording.Context = new AudioRecording.Context();
+    const paths: string[] = [];
+    const audio = open(
+      device,
+      [cue, { ...cue, id: "zero-rate", rate: 0 }],
+      (findings): void => void paths.push(...findings.map(({ path }) => path)),
+    );
+    await audio.play(1, 1);
+    assert.equal(device.sources.length, 1);
+    assert.deepEqual(paths, ["$input.cues[1]"]);
+  });
+
+  test("loops a single unity-gain center-panned cue natively without OfflineAudioContext", async (): Promise<void> => {
+    const passes: AudioRecording.Context[] = [];
+    vi.stubGlobal(
+      "OfflineAudioContext",
+      class extends AudioRecording.Context {
+        public constructor(channels: number, length: number) {
+          super(channels, length);
+          passes.push(this);
+        }
+      },
+    );
+    const device: AudioRecording.Context = new AudioRecording.Context();
+    device.currentTime = 5;
+    const audio = open(device, [{ ...cue, start: 0 }]);
+    await audio.play(1.25, 1, { start: 0.5, end: 3.5 });
+    assert.equal(passes.length, 0);
+    const [source] = device.sources;
+    assert.deepEqual(
+      [source!.loop, source!.loopStart, source!.loopEnd, source!.start],
+      [true, 0.5, 3.5, [5, 1.25]],
+    );
+    audio.pause();
+    await audio.play(2, 1, { start: 0.5, end: 3.5 });
+    assert.equal(passes.length, 0);
+    assert.equal(device.sources.length, 2);
+    audio.dispose();
+  });
+
+  test("reuses the rendered loop buffer across seeks and pauses until bounds or rate change", async (): Promise<void> => {
+    const passes: AudioRecording.Context[] = [];
+    vi.stubGlobal(
+      "OfflineAudioContext",
+      class extends AudioRecording.Context {
+        public constructor(channels: number, length: number) {
+          super(channels, length);
+          passes.push(this);
+        }
+      },
+    );
+    const device: AudioRecording.Context = new AudioRecording.Context();
+    const audio = open(device);
+    await audio.play(2, 2, { start: 0.5, end: 3.5 });
+    audio.pause();
+    await audio.play(1.5, 2, { start: 0.5, end: 3.5 });
+    assert.equal(passes.length, 1);
+    assert.equal(device.sources.length, 2);
+    await audio.play(1.5, 1.5, { start: 0.5, end: 3.5 });
+    assert.equal(passes.length, 2);
+    audio.dispose();
+  });
+
+  test("bypasses nativeLoop for non-finite cue bounds and keeps finite device loop parameters", async (): Promise<void> => {
+    const passes: AudioRecording.Context[] = [];
+    vi.stubGlobal(
+      "OfflineAudioContext",
+      class extends AudioRecording.Context {
+        public constructor(channels: number, length: number) {
+          super(channels, length);
+          passes.push(this);
+        }
+      },
+    );
+    for (const invalid of [
+      { ...cue, start: Number.NaN },
+      { ...cue, start: Number.NEGATIVE_INFINITY },
+      { ...cue, start: 0, offset: Number.NaN },
+      { ...cue, start: 0, duration: Number.NaN },
+    ]) {
+      const before: number = passes.length;
+      const device: AudioRecording.Context = new AudioRecording.Context();
+      const audio = open(device, [invalid]);
+      await audio.play(1.25, 1, { start: 0.5, end: 3.5 });
+      assert.equal(passes.length, before + 1);
+      assert.equal(device.sources.length, 1);
+      const [source] = device.sources;
+      assert.ok(Number.isFinite(source!.loopStart));
+      assert.ok(Number.isFinite(source!.loopEnd));
+      assert.ok(source!.start !== null && source!.start.every(Number.isFinite));
+      audio.dispose();
+    }
+  });
+
+  test("bypasses nativeLoop and reports findings for out-of-range cue offsets in loop mode", async (): Promise<void> => {
+    const passes: AudioRecording.Context[] = [];
+    vi.stubGlobal(
+      "OfflineAudioContext",
+      class extends AudioRecording.Context {
+        public constructor(channels: number, length: number) {
+          super(channels, length);
+          passes.push(this);
+        }
+      },
+    );
+    for (const invalid of [
+      { ...cue, start: 0, offset: -1 },
+      { ...cue, start: 0, offset: 5 },
+    ]) {
+      const before: number = passes.length;
+      const device: AudioRecording.Context = new AudioRecording.Context();
+      const paths: string[] = [];
+      const audio = open(
+        device,
+        [invalid],
+        (findings): void => void paths.push(...findings.map(({ path }) => path)),
+      );
+      await audio.play(1.25, 1, { start: 0.5, end: 3.5 });
+      assert.equal(passes.length, before + 1);
+      assert.deepEqual(paths, ["$input.cues[0]"]);
+      audio.dispose();
+    }
+  });
+
+  test("does not cache or report a superseded loop render that finishes late", async (): Promise<void> => {
+    let releaseFirst!: () => void;
+    const firstBlocked: Promise<void> = new Promise<void>((resolve): void => {
+      releaseFirst = resolve;
+    });
+    const passes: AudioRecording.Context[] = [];
+    vi.stubGlobal(
+      "OfflineAudioContext",
+      class extends AudioRecording.Context {
+        public constructor(channels: number, length: number) {
+          super(channels, length);
+          passes.push(this);
+        }
+        public override async startRendering(): Promise<AudioBuffer> {
+          if (passes.length === 1) await firstBlocked;
+          return super.startRendering();
+        }
+      },
+    );
+    const device: AudioRecording.Context = new AudioRecording.Context();
+    const reported: number[] = [];
+    const audio = open(
+      device,
+      [cue, { ...cue, id: "bad", offset: -1 }],
+      (findings): void => void reported.push(findings.length),
+    );
+    const first: Promise<void> = audio.play(1, 2, { start: 0.5, end: 3.5 });
+    // Let first pass await context.resume() and enter startRendering().
+    await Promise.resolve();
+    const second: Promise<void> = audio.play(1, 2, { start: 0.5, end: 2.5 });
+    await second;
+    assert.equal(passes.length, 2);
+    assert.equal(reported.length, 1);
+
+    // First render completes late: must not overwrite cachedLoop or report again.
+    releaseFirst();
+    await first;
+    assert.equal(reported.length, 1);
+
+    // Playing the second loop again must still hit cachedLoop without a 3rd render.
+    await audio.play(1.5, 2, { start: 0.5, end: 2.5 });
+    assert.equal(passes.length, 2);
+    audio.dispose();
+  });
+
+  test("routes both mono and stereo native loops through a centered StereoPannerNode matching playAudioCues and disconnects on pause", async (): Promise<void> => {
+    const passes: AudioRecording.Context[] = [];
+    vi.stubGlobal(
+      "OfflineAudioContext",
+      class extends AudioRecording.Context {
+        public constructor(channels: number, length: number) {
+          super(channels, length);
+          passes.push(this);
+        }
+      },
+    );
+    for (const channels of [1, 2]) {
+      const device: AudioRecording.Context = new AudioRecording.Context();
+      const audio = AutoMovieViewerAudio.createSource({
+        context: device.context,
+        decoded: {
+          voice: { buffer: AudioRecording.buffer(4, channels), digest: "one" },
+        },
+        cues: [{ ...cue, start: 0 }],
+      });
+      await audio.play(1, 1, { start: 0.5, end: 3.5 });
+      assert.equal(passes.length, 0);
+      assert.equal(device.panners.length, 1);
+      assert.equal(device.panners[0]!.pan, 0);
+      audio.pause();
+      assert.equal(device.sources[0]!.stopped, 1);
+      assert.equal(device.sources[0]!.disconnected, 1);
+      assert.equal(device.panners[0]!.disconnected, 1);
+      audio.dispose();
+    }
+  });
+
+  test("stops and leaves no orphan source when report pauses, disposes, or throws", async (): Promise<void> => {
+    const passes: AudioRecording.Context[] = [];
+    vi.stubGlobal(
+      "OfflineAudioContext",
+      class extends AudioRecording.Context {
+        public constructor(channels: number, length: number) {
+          super(channels, length);
+          passes.push(this);
+        }
+      },
+    );
+
+    // 1. Fresh loop render: report calls dispose() -> must not start a source.
+    const deviceFresh: AudioRecording.Context = new AudioRecording.Context();
+    let audioFresh!: Required<AutoMovieViewerTransport.IAudio>;
+    audioFresh = open(deviceFresh, [cue, { ...cue, id: "bad", offset: -1 }], (): void => {
+      audioFresh.dispose();
+    });
+    await audioFresh.play(1, 2, { start: 0.5, end: 3.5 });
+    assert.equal(deviceFresh.sources.length, 0);
+
+    // 2. Cached loop hit: report calls pause() -> must not start a new source.
+    const deviceCached: AudioRecording.Context = new AudioRecording.Context();
+    let pauseOnReport: boolean = false;
+    let audioCached!: Required<AutoMovieViewerTransport.IAudio>;
+    audioCached = open(deviceCached, [cue, { ...cue, id: "bad", offset: -1 }], (): void => {
+      if (pauseOnReport) audioCached.pause();
+    });
+    await audioCached.play(1, 2, { start: 0.5, end: 3.5 });
+    assert.equal(deviceCached.sources.length, 1);
+    pauseOnReport = true;
+    await audioCached.play(1.5, 2, { start: 0.5, end: 3.5 });
+    assert.equal(deviceCached.sources.length, 1);
+    audioCached.dispose();
+
+    // 3. Non-loop playAudioCues: report throws -> started source must be stopped and disconnected.
+    const deviceThrow: AudioRecording.Context = new AudioRecording.Context();
+    const audioThrow = open(deviceThrow, [cue, { ...cue, id: "lost", asset: "lost" }], (): void => {
+      throw new Error("reporter boom");
+    });
+    await assert.rejects(audioThrow.play(1, 1), /reporter boom/u);
+    assert.equal(deviceThrow.sources.length, 1);
+    assert.equal(deviceThrow.sources[0]!.stopped, 1);
+    assert.equal(deviceThrow.sources[0]!.disconnected, 1);
+    audioThrow.dispose();
+  });
+
+  test("dispose still clears cache and closes compiler when active stop throws", async (): Promise<void> => {
+    const device: AudioRecording.Context = new AudioRecording.Context();
+    const audio = open(device, [{ ...cue, start: 0 }]);
+    await audio.play(1, 1, { start: 0.5, end: 3.5 });
+    // Force active stop to throw on disconnect during dispose().
+    const badSource = device.sources[0] as AudioRecording.ISource & { disconnect: () => void };
+    badSource.disconnect = (): void => {
+      throw new Error("disconnect boom");
+    };
+    assert.throws((): void => audio.dispose(), /disconnect boom/u);
+    // Subsequent play must be a no-op because disposed = true was set before pause().
+    await audio.play(1, 1, { start: 0.5, end: 3.5 });
+    assert.equal(device.sources.length, 1);
+  });
 });

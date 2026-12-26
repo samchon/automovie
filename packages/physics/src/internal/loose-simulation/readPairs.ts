@@ -17,12 +17,13 @@ export function readPairs(
   states: Float64Array,
   second: number,
   near?: number,
+  poses?: Float64Array,
 ): readonly AutoMoviePhysicsClearanceReading.IReading[] {
   const { links, solids } = one;
   if (!links || pairs.length === 0) return [];
   return readGaps(one, {
     bodies: links,
-    places: placeLooseLinks(one, places, states, second),
+    places: poses ?? placeLooseLinks(one, places, states, second),
     ...(near === undefined ? {} : { near }),
     pairs: pairs.map(({ item, solid }) => ({
       type: "apart",

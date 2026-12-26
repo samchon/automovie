@@ -25,25 +25,42 @@ import { skinJointThickness } from "./skinJointThickness";
  *   no bone and takes its heat from the nearest ones.
  */
 export function weighSkinRows(input: IInput): IHumanBodyWeightDenseRows {
-  const { positions, indices, palette, rest, parents, helpers, given, ends, held, plates } =
+  const { positions, indices, palette, rest, parents, helpers, given, ends, branches, held, plates } =
     input;
-  const mesh: { positions: number[]; indices: number[] } = {
-    positions: Array.from(positions),
-    indices: Array.from(indices),
-  };
-  const caster = AutoMovieGeometryMeshRayQueryOperations.createMeshRayCaster({
+  const meshPositions: number[] | Float32Array =
+    Array.isArray(positions) || positions instanceof Float32Array
+      ? positions
+      : Array.from(positions);
+  const meshIndices: number[] | Uint16Array | Uint32Array =
+    Array.isArray(indices) || indices instanceof Uint16Array || indices instanceof Uint32Array
+      ? indices
+      : Array.from(indices);
+  const mesh = { positions: meshPositions, indices: meshIndices };
+  const buildRayCaster =
+    input.createRayCaster ?? AutoMovieGeometryMeshRayQueryOperations.createMeshRayCaster;
+  const caster = buildRayCaster({
     ...mesh,
     normals: null,
     uvs: null,
     skin: null,
   });
+  const rayOrigin: [number, number, number] = [0, 0, 0];
+  const rayDir: [number, number, number] = [0, 0, 0];
   const body: Parameters<typeof skinBoneBars>[0] = {
     rest,
     parents,
     given,
     ends,
-    depth: (from, way): number | null =>
-      caster.nearest([from.x, from.y, from.z], [way.x, way.y, way.z], Infinity),
+    ...(branches && { branches }),
+    depth: (from, way): number | null => {
+      rayOrigin[0] = from.x;
+      rayOrigin[1] = from.y;
+      rayOrigin[2] = from.z;
+      rayDir[0] = way.x;
+      rayDir[1] = way.y;
+      rayDir[2] = way.z;
+      return caster.nearest(rayOrigin, rayDir, Infinity);
+    },
   };
   const bars: ReturnType<typeof skinBoneBars> = skinBoneBars(body);
   const { weights, blind } = AutoMovieGeometrySkinning.weighBones(
@@ -53,34 +70,49 @@ export function weighSkinRows(input: IInput): IHumanBodyWeightDenseRows {
       [...held].map(([v, slot]) => [v, new Map([[slot, 1]])]),
     ),
     skinJointThickness(body),
+    caster,
   );
 
+  const slotCount: number = palette.length;
   const slotOf: ReadonlyMap<string, number> = new Map(
     palette.map((joint, slot): [string, number] => [joint, slot]),
   );
   const twists: ReturnType<typeof prepareTwistShares> = prepareTwistShares(rest, helpers);
   const readers = palette.map((joint) => twists.get(joint));
   const rigid: ReadonlyMap<number, number> = plateSlots();
-  const rows: IHumanBodyWeightDenseRows = createHumanBodyWeightDenseRows(positions.length / 3);
-  const values: Float64Array = new Float64Array(palette.length);
-  const used: Int32Array = new Int32Array(palette.length);
+  const vertexCount: number = positions.length / 3;
+  const rows: IHumanBodyWeightDenseRows = createHumanBodyWeightDenseRows(vertexCount);
+  const values: Float64Array = new Float64Array(slotCount);
+  const used: Int32Array = new Int32Array(slotCount);
+  const vertexPlace: { x: number; y: number; z: number } = { x: 0, y: 0, z: 0 };
   let listed: number = 0;
   let sum: number = 0;
-  for (let v: number = 0; v < rows.starts.length; ++v) {
+  for (let v: number = 0; v < vertexCount; ++v) {
     listed = 0;
     sum = 0;
     const plate: number | undefined = rigid.get(plates[v]!);
     if (plate !== undefined) add(plate, 1);
-    else weights.forEach((row, slot): void => {
-      const weight: number = row[v]!;
-      // Below this the stored share of sixteen bits is zero.
-      if (weight < RESOLUTION) return;
-      const share = readers[slot];
-      if (share === undefined) add(slot, weight);
-      else
-        for (const part of share(placeOf(v)))
-          add(slotOf.get(part.bone)!, weight * part.share);
-    });
+    else {
+      let placed: boolean = false;
+      for (let slot: number = 0; slot < weights.length; ++slot) {
+        const weight: number = weights[slot]![v]!;
+        // Below this the stored share of sixteen bits is zero.
+        if (weight < RESOLUTION) continue;
+        const share = readers[slot];
+        if (share === undefined) add(slot, weight);
+        else {
+          if (!placed) {
+            const v3: number = 3 * v;
+            vertexPlace.x = positions[v3]!;
+            vertexPlace.y = positions[v3 + 1]!;
+            vertexPlace.z = positions[v3 + 2]!;
+            placed = true;
+          }
+          for (const part of share(vertexPlace))
+            add(slotOf.get(part.bone)!, weight * part.share);
+        }
+      }
+    }
     appendHumanBodyWeightDenseRow(rows, v, used, listed, values, sum);
     for (let k: number = 0; k < listed; ++k) values[used[k]!] = 0;
   }
@@ -94,31 +126,28 @@ export function weighSkinRows(input: IInput): IHumanBodyWeightDenseRows {
     sum += weight;
   }
 
-  function placeOf(v: number): IAutoMovieVector3 {
-    return {
-      x: positions[3 * v]!,
-      y: positions[3 * v + 1]!,
-      z: positions[3 * v + 2]!,
-    };
-  }
-
   /** The joint that each plate follows most, summed over its vertices. */
   function plateSlots(): ReadonlyMap<number, number> {
     const sums: Map<number, Float64Array> = new Map();
-    plates.forEach((plate, v): void => {
-      if (plate < 0) return;
-      const own: Float64Array = sums.get(plate) ?? new Float64Array(palette.length);
-      weights.forEach((row, slot): void => {
-        own[slot] = own[slot]! + row[v]!;
-      });
-      sums.set(plate, own);
-    });
-    return new Map(
-      [...sums].map(([plate, own]): [number, number] => [
-        plate,
-        own.reduce((best, weight, slot) => (weight > own[best]! ? slot : best), 0),
-      ]),
-    );
+    for (let v: number = 0; v < plates.length; ++v) {
+      const plate: number = plates[v]!;
+      if (plate < 0) continue;
+      let own: Float64Array | undefined = sums.get(plate);
+      if (own === undefined) {
+        own = new Float64Array(slotCount);
+        sums.set(plate, own);
+      }
+      for (let slot: number = 0; slot < weights.length; ++slot)
+        own[slot] = own[slot]! + weights[slot]![v]!;
+    }
+    const result: Map<number, number> = new Map();
+    for (const [plate, own] of sums) {
+      let best: number = 0;
+      for (let slot: number = 1; slot < own.length; ++slot)
+        if (own[slot]! > own[best]!) best = slot;
+      result.set(plate, best);
+    }
+    return result;
   }
 }
 
@@ -147,11 +176,20 @@ interface IInput {
   /** The points through which a bone runs from its joint to its end on the body, metres. */
   readonly ends: ReadonlyMap<string, readonly IAutoMovieVector3[]>;
 
+  /** Additional straight pieces of a bone's own skeleton, such as ribs, metres. */
+  readonly branches?: ReadonlyMap<
+    string,
+    readonly (readonly [IAutoMovieVector3, IAutoMovieVector3])[]
+  >;
+
   /** The slot that a vertex follows alone, by vertex. */
   readonly held: ReadonlyMap<number, number>;
 
   /** Per vertex, the number of the plate to which it belongs, or -1 where it bends. */
   readonly plates: Int32Array;
+
+  /** Optional ray-caster factory override for deterministic reuse tests. */
+  readonly createRayCaster?: typeof AutoMovieGeometryMeshRayQueryOperations.createMeshRayCaster;
 }
 
 /** The smallest share that sixteen bits tell from zero. */

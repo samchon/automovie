@@ -40,8 +40,9 @@ export function walkCase(name: string, style: walkCase.IStyle): IStagedCase {
     back: null,
     // Both feet bear before the first step for as long as before each other one.
     stands: () => [AutoMovieMotionWalk.walk({
-      ...walk, id: "walk", location: here(), from: STAGE_START, body: "a", by: "scene", steps: footfalls, shared, still: walkCase.BEGIN, loads: LOAD + shared * seconds, settles: SETTLE, arms: null, trunk,
-      ...(balls ? { on: BALLS } : {}),
+      ...walk, id: "walk", location: here(), from: STAGE_START, body: "a", by: "scene", steps: footfalls, shared,
+      lifts: walk.lifts ?? 0.055, still: walkCase.BEGIN, loads: LOAD + shared * seconds, settles: SETTLE, arms: null, trunk,
+      on: balls ? BALLS : AutoMovieMotionWalk.ROLLS,
     })],
     strokes: [strokes[0]!, ...strokes.slice(1), { arrives: SETTLE, hands: Object.fromEntries(SIDES.map((side) => [side, { arm: [0, 12] }])) }],
     also: [
@@ -53,7 +54,7 @@ export function walkCase(name: string, style: walkCase.IStyle): IStagedCase {
 }
 export namespace walkCase {
   /** How somebody walks, beside what a walk of itself says. */
-  export interface IStyle extends Pick<AutoMovieMotionWalk.IWalk, "seconds" | "shared" | "toes" | "lifts" | "passes" | "lowers" | "bobs" | "trunk"> {
+  export interface IStyle extends Pick<AutoMovieMotionWalk.IWalk, "seconds" | "toes" | "passes" | "lowers" | "bobs" | "trunk">, Partial<Pick<AutoMovieMotionWalk.IWalk, "shared" | "lifts">> {
     /** Metres of one step. */
     readonly step: number;
 

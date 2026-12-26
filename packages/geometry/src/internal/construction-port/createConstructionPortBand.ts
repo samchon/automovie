@@ -33,6 +33,7 @@ import { constructionPortBandSigma } from "./constructionPortBandSigma";
 import { createConstructionPortBandWeigh } from "./createConstructionPortBandWeigh";
 import { createConstructionPortBandWeigh1 } from "./createConstructionPortBandWeigh1";
 import { crossConstructionPortSpeed } from "./crossConstructionPortSpeed";
+import { cosBinary64 } from "../binary64/binary64Operations";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const periodicConstructionPortField = AutoMovieGeometryConstructionPortOperations.periodicConstructionPortField;
@@ -169,7 +170,7 @@ export function createConstructionPortBand(
         r[0] - CREATE_CONSTRUCTION_PORT_BAND_SIGMA_END * g[1],
         r[1],
       ];
-      const cosines: number[] = [Math.cos(from), Math.cos(to)];
+      const cosines: number[] = [cosBinary64(from), cosBinary64(to)];
       if (Math.floor(from / Math.PI) !== Math.floor(to / Math.PI))
         cosines.push(Math.floor(to / Math.PI) % 2 === 0 ? 1 : -1);
       const products: number[] = cosines.flatMap((w: number): number[] => [

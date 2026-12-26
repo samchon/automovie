@@ -51,7 +51,16 @@ export function prepareFieldLaw(
   ) =>
     (ball > 0 ? [] : own[link].solids.map(readSolidSphere).flatMap((sphere) => (sphere ? [[link, ...sphere] as const] : []))));
   return {
-    statement, during, links: reached, doubts: reached.map(() => 0), signs: [], entry: null, parts: null,
+    statement, during, links: reached, doubts: reached.map(() => 0), entry: null, parts: null,
+    // The linear interior and inverse-square exterior meet with different
+    // derivatives. End the cubic there on both entry and exit.
+    signs: [...balls].flatMap(([link, radius]) => radius > 0
+      ? [(second: number, links: readonly Float64Array[]): number => {
+          readAxes(second, links, frame);
+          const [x, y, z] = readPoint(links[body], FRAME * link, own[link].centre);
+          return Math3.hypot(x - frame[0], y - frame[1], z - frame[2]) - radius;
+        }]
+      : []),
     even: central === 0 && !size && axes.type === "moves" && axes.move.attitude.coefficients.every((
       value,
       at,

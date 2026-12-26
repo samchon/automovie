@@ -1,10 +1,10 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { recoveryAdmissionFinding } from "../../internal/operation-results/recoveryAdmissionFinding";
+import { srgbHexToOklab } from "../../internal/photo-fit/srgbHexToOklab";
 import type { IPhotoColorMatch } from "./IPhotoColorMatch";
 
 /**
@@ -25,25 +25,6 @@ export function preparePhotoColorMatcher<Name extends string>(
   IAutoMovieRecoveryError.IAdmission,
   ((pixel: Uint8ClampedArray) => IPhotoColorMatch<Name> | null) | null
 > {
-  /** Björn Ottosson's D65 linear sRGB to Oklab matrices, https://bottosson.github.io/posts/oklab/ */
-  function oklab(hex: string): [number, number, number] {
-    const { r, g, b } = AutoMovieGeometryMath.srgbHexToLinearColor(hex);
-    const l: number = Math.cbrt(
-      0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b,
-    );
-    const m: number = Math.cbrt(
-      0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b,
-    );
-    const s: number = Math.cbrt(
-      0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b,
-    );
-    return [
-      0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
-      1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
-      0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s,
-    ];
-  }
-
   interface ISwatch {
     color: Name;
     hex: string;
@@ -54,7 +35,7 @@ export function preparePhotoColorMatcher<Name extends string>(
   const palette: ISwatch[] = [];
   for (const color of Object.keys(swatches) as Name[]) {
     const hex: string = swatches[color];
-    if (/^#[0-9a-f]{6}$/i.test(hex)) palette.push({ color, hex, lab: oklab(hex) });
+    if (/^#[0-9a-f]{6}$/i.test(hex)) palette.push({ color, hex, lab: srgbHexToOklab(hex) });
     else
       errors.push(recoveryAdmissionFinding(
         `$input.swatches[${JSON.stringify(color)}]`,
@@ -80,7 +61,7 @@ export function preparePhotoColorMatcher<Name extends string>(
     if (pixel.length !== 4 || pixel[3] !== 255) return null;
     const hex: string = "#" + Array.from(pixel.subarray(0, 3),
       (x: number): string => x.toString(16).padStart(2, "0")).join("");
-    const [lightness, a, b] = oklab(hex);
+    const [lightness, a, b] = srgbHexToOklab(hex);
     let nearest: ISwatch = palette[0]!;
     let distance: number = Infinity;
     for (const candidate of palette) {

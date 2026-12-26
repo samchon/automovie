@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Points at equal ways along a run. Across a corner their chords are shorter than the way.
@@ -25,7 +26,7 @@ export function sampleRun(
         ? 0
         : max > 1e-150 && max < 1e150
           ? Math.sqrt(dx * dx + dy * dy + dz * dz)
-          : Math.hypot(dx, dy, dz);
+          : hypotBinary64(dx, dy, dz);
     cumulative[i] = cumulative[i - 1]! + step;
   }
   const total: number = cumulative[pathCount - 1]!;

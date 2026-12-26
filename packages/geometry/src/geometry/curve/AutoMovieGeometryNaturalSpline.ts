@@ -17,7 +17,9 @@ import { AutoMovieGeometryPeriodicCubic } from "./AutoMovieGeometryPeriodicCubic
  */
 export namespace AutoMovieGeometryNaturalSpline {
   /**
-   * Solve the tridiagonal system of the knot curvatures.
+   * Solve the tridiagonal system of the knot curvatures. Fewer than two knots
+   * return zero curvatures; duplicate adjacent knots divide by zero and yield
+   * non-finite curvatures.
    *
    * @param xs Strictly increasing knots, at least two.
    * @param ys One value per knot.

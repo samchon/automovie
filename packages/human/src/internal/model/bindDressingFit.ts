@@ -16,7 +16,7 @@ import { bounds } from "./bounds";
 import { garmentStretchAdmitted } from "./garmentStretchAdmitted";
 import { garmentSurfaceBinding } from "./garmentSurfaceBinding";
 import { humanFinding } from "./humanFinding";
-import { measureDressingCoverage } from "./measureDressingCoverage";
+import { prepareDressingCoverage } from "./prepareDressingCoverage";
 import { readRigidMotion } from "./readRigidMotion";
 import { separated } from "./separated";
 
@@ -188,6 +188,9 @@ export function bindDressingFit(
         axis]!;
     return places;
   }
+  const measureCoverage = requirements
+    ? prepareDressingCoverage(neutral, topology, requirements, selected)
+    : undefined;
   let neutralReport: IAutoMovieGarmentStretchFit.IReport | undefined;
   // Keep only the last deformed pose in addition to the immutable rest.
   // Draw buffers belong to the caller, so neither their contents nor the
@@ -225,16 +228,13 @@ export function bindDressingFit(
     )
       return refuse("The skin has moved too far for a number.");
     let translation: boolean = true;
-    let repeated = posed !== undefined;
+    let repeated: boolean = posed !== undefined;
     for (let i: number = 0; i < skin.length; ++i) {
-      if (repeated && !Object.is(skin[i], posed!.skin[i])) repeated = false;
-      if (
-        translation &&
-        (skin[i]! - rest[i]! !== delta[i %
-        3]! ||
-        skin[i]! - delta[i %
-        3]! !== rest[i]!)
-      )
+      const current: number = skin[i]!;
+      const base: number = rest[i]!;
+      const shift: number = delta[i % 3]!;
+      if (repeated && !Object.is(current, posed!.skin[i])) repeated = false;
+      if (translation && (current - base !== shift || current - shift !== base))
         translation = false;
     }
     const used: Set<ArrayBufferLike> = new Set();
@@ -407,21 +407,19 @@ export function bindDressingFit(
           beneath.push({ inner: outer, thickness, measure: solver.prepareGap({ inner: surface, solid: false }) });
       }
     }
-    const covering = requirements
-      ? measureDressingCoverage(
-          neutral,
-          skin,
-          topology,
-          buffers,
-          requirements,
-          selected,
-          findings.length ? undefined : covered,
-        )
+    const covering = measureCoverage
+      ? measureCoverage(skin, buffers, findings.length ? undefined : covered)
       : { success: true, regions: [] };
     const report: IAutoMovieGarmentStretchFit.IReport = contacts
       ? { ...covering, contacts }
       : covering;
-    if (findings.length) return { ...report, success: false, findings };
+    if (findings.length) {
+      return {
+        ...report,
+        success: false,
+        findings,
+      };
+    }
     if (unchanged) neutralReport = structuredClone(report);
     else if (!covered) {
       if (!posed) posed = {

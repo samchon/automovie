@@ -115,4 +115,13 @@ export namespace AutoMovieArchetypePlayingCard {
       spades: true,
     }),
   } as const;
+
+  /**
+   * Reference stock thickness and mass in metres and kilograms, for display and
+   * for callers without a measured playing card.
+   */
+  export const REFERENCE: Readonly<Pick<ICard, "thickness" | "mass">> = {
+    thickness: 0.0003,
+    mass: 0.0018,
+  };
 }

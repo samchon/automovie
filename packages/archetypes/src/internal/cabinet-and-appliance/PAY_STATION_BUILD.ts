@@ -5,8 +5,7 @@ import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
  * The build of a parking pay station. Its controls and where they stand on the
  * head are estimates.
  *
- * @reference Parkeon/Flowbird, StradaPAL installation manual, p. 11,
- *   https://us.support.flowbird.group/hc/en-us/article_attachments/13368519985939:
+ * @reference [Parkeon/Flowbird, StradaPAL installation manual, p. 11](https://us.support.flowbird.group/hc/en-us/article_attachments/13368519985939):
  *   the 90 mm spacer and the 475 x 226 x 379 mm top.
  */
 export const PAY_STATION_BUILD: AutoMovieArchetypePayStation.IBuild = {

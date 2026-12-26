@@ -197,8 +197,6 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
      * surface is clear for 0.915 m in the 2010 ADA Standards.
      *
      * @exclusiveMinimum 0
-     * @reference 2010 ADA Standards 403.5.1,
-     *   https://www.access-board.gov/ada/chapter/ch04/
      */
     readonly aisle: number;
   }

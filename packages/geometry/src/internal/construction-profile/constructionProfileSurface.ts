@@ -16,6 +16,7 @@ import type { IAutoMovieLoftSectionJet } from "../../geometry/loft/IAutoMovieLof
 import type { IAutoMovieLoftSurfaceJet } from "../../geometry/loft/IAutoMovieLoftSurfaceJet";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { loftWorldJet } from "../view-loft-inputs/loftWorldJet";
 import { constructionProfileSurfaceFrameRow } from "./constructionProfileSurfaceFrameRow";
@@ -136,7 +137,7 @@ export function constructionProfileSurface(
         world.s[2] * world.t[0] - world.s[0] * world.t[2],
         world.s[0] * world.t[1] - world.s[1] * world.t[0],
       ];
-      const size: number = Math.hypot(...normal);
+      const size: number = hypotBinary64(normal[0]!, normal[1]!, normal[2]!);
       if (size === 0)
         return refuseGeometry(
           "surface",

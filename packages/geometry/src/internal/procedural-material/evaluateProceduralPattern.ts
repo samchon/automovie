@@ -4,6 +4,7 @@ import { clampUnitInterval } from "../scalar-arithmetic/scalarArithmetic/clampUn
 import { proceduralCells } from "./proceduralCells";
 import { proceduralFractal } from "./proceduralFractal";
 import { proceduralHash } from "./proceduralHash";
+import { hypotBinary64, sinBinary64 } from "../binary64/binary64Operations";
 
 /** Read a procedural pattern at a point measured in features. */
 export function evaluateProceduralPattern(
@@ -66,11 +67,15 @@ export function evaluateProceduralPattern(
     case "maximum":
       return Math.max(...pattern.of.map(read));
     case "length":
-      return Math.hypot(...pattern.of.map(read));
+      return pattern.of.reduce(
+        (length: number, node: IAutoMovieProceduralPattern): number =>
+          hypotBinary64(length, read(node)),
+        0,
+      );
     case "floor":
       return Math.floor(read(pattern.of));
     case "sine":
-      return Math.sin(read(pattern.of));
+      return sinBinary64(read(pattern.of));
     case "ramp": {
       const x: number = read(pattern.of);
       return pattern.keys

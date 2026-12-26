@@ -14,35 +14,36 @@ export function boundRows(
   const last: number = rows.length - 2;
   const round: number = rows[last]! - rows[0]!;
   if (repeats && !(most - least < Infinity)) return boundEndless();
-  const passed: number[] = [readRows(table, least).value];
-  let steepest: number = least === most
-    ? 0
-    : Math.abs(readRows(table, least).growing);
-  const [from, to]: readonly [number, number] = repeats
-    ? [
-        Math.floor((least - rows[0]!) / round),
-        Math.floor((most - rows[0]!) / round),
-      ]
-    : [0, 0];
+  const startRow = readRows(table, least);
+  let minVal: number = startRow.value;
+  let maxVal: number = startRow.value;
+  let prevVal: number = startRow.value;
+  let way: number = 0;
+  let steepest: number = least === most ? 0 : Math.abs(startRow.growing);
+  const from: number = repeats ? Math.floor((least - rows[0]!) / round) : 0;
+  const to: number = repeats ? Math.floor((most - rows[0]!) / round) : 0;
+  const rowLimit: number = repeats ? last : last + 2;
   for (let turn: number = from; turn <= to; ++turn)
     // The last row of a round is the first one of the next.
-    for (let row: number = 0; row < (repeats ? last : last + 2); row += 2) {
+    for (let row: number = 0; row < rowLimit; row += 2) {
       const at: number = rows[row]! + turn * round;
       if (!(at > least && at < most)) continue;
       const { value, growing } = readRows(table, at);
-      passed.push(value);
-      steepest = Math.max(steepest, Math.abs(growing));
+      if (value < minVal) minVal = value;
+      if (value > maxVal) maxVal = value;
+      way += Math.abs(value - prevVal);
+      prevVal = value;
+      const absGrowing: number = Math.abs(growing);
+      if (absGrowing > steepest) steepest = absGrowing;
     }
-  passed.push(readRows(table, most).value);
+  const endVal: number = readRows(table, most).value;
+  if (endVal < minVal) minVal = endVal;
+  if (endVal > maxVal) maxVal = endVal;
+  way += Math.abs(endVal - prevVal);
   return {
-    least: Math.min(...passed),
-    most: Math.max(...passed),
-    way: passed.reduce(
-      (sum, value, index) => (index === 0
-        ? sum
-        : sum + Math.abs(value - passed[index - 1]!)),
-      0,
-    ),
+    least: minVal,
+    most: maxVal,
+    way,
     steepest,
   };
 
@@ -52,9 +53,8 @@ export function boundRows(
     const near = (from: number): IRowBounds =>
       boundRows(table, { least: from, most: from + round });
     const whole: IRowBounds = near(rows[0]!);
-    const [low, high]: readonly [number, number] = gain < 0
-      ? [most, least]
-      : [least, most];
+    const low: number = gain < 0 ? most : least;
+    const high: number = gain < 0 ? least : most;
     const outer = (end: number): IRowBounds | null => Math.abs(end) === Infinity
       ? null
       : near(end === least ? end : end - round);

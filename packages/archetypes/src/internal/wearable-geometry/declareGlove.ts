@@ -331,6 +331,16 @@ export function declareGlove(
       { type: "on", things: [{ site: "pocket" }], of: "glove" },
       { type: "above", things: [...palm, ...folding] },
     ],
+    fits: [
+      {
+        parts: ["thumb", ...Array.from({ length: webStraps }, (_, index) => `web-${index}`)],
+        depth: { operator: "min", left: corner, right: webThickness },
+      },
+      {
+        parts: ["thumb", "crotch", "thumbPalm", "thumbBack", "thumbEdge"],
+        depth: wall,
+      },
+    ],
     physics: { mass: quantity<Dimension>("mass"), material: "leather" },
   };
 }

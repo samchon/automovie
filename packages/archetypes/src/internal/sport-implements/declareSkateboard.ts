@@ -166,6 +166,7 @@ export function declareSkateboard(
         child: { part: `truck-${end}`, align: { y: "max" as const } },
       })),
     ],
+    fits: [{ parts: ["deck", "nose-kick", "tail-kick"], depth: thickness }],
     joints: [
       // A truck turns about its pivot, whose axis runs up toward its own end of
       // the board, so a deck leaned to one side steers both axles to that side.
@@ -196,7 +197,7 @@ export function declareSkateboard(
     ],
     sites: touching([
       ...wheels.map(({ end, side }) => ({
-        id: `wheel-${end}-${side}` as const,
+        id: `${end === "front" ? "front" : "rear"}${side === "left" ? "Left" : "Right"}WheelRest` as const,
         at: {
           part: `truck-${end}`,
           align: {
@@ -241,7 +242,7 @@ export function declareSkateboard(
         length: tip,
       },
       {
-        id: "tailStrike",
+        id: "tailFace",
         at: {
           part: "tail-kick",
           align: { y: "max", z: "max" },

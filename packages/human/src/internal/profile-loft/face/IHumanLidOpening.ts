@@ -5,12 +5,16 @@ export interface IHumanLidOpening {
   readonly eye: AutoMovieVector3Tuple;
   /** Radius of the eyeball at its equator, in millimetres. */
   readonly radius: number;
+  /** Axial semi-axis of the eyeball's sclera along the gaze, in millimetres. */
+  readonly axial: number;
   /** Front edge of the lids' margin at a share of the way from the inner to the outer corner, from the eye: left, up and forward. */
   margin(share: number, lid: "upper" | "lower"): AutoMovieVector3Tuple;
   /** Back edge of the margin, which lies on the eyeball. */
   inner(share: number, lid: "upper" | "lower"): AutoMovieVector3Tuple;
   /** Forward place of a shell round the eyeball, from the eye. It goes on past the eyeball's sides to both corners. */
   shell(radius: number, left: number, up: number): number;
+  /** Forward place of the cornea at `radius` from the eye, or `-Infinity` outside the corneal sphere. */
+  cornea(radius: number, left: number, up: number): number;
   /** Breadth of the lids' skin from the margin in a direction out of the opening. */
   breadth(left: number, up: number): number;
   /** Share of that breadth at which a place lies: 0 in the opening and 1 where the lids end. */

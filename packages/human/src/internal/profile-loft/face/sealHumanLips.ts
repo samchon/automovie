@@ -24,10 +24,11 @@ export function sealHumanLips(mouth: IHumanMouth, positions: Float64Array): void
   for (let i: number = 0; i < positions.length; i += 3) {
     const side: number = Math.abs(1000 * positions[i + 2]!) / mouth.half;
     if (side >= 1) continue;
-    const [up, ahead] = mouth.contact(side);
-    const off: number = 1000 * positions[i + 1]! - up;
+    const off: number = 1000 * positions[i + 1]! - mouth.middle(side);
+    if (Math.abs(off) >= spread) continue;
+    const [, ahead] = mouth.contact(side);
     const behind: number = (ahead - 1000 * positions[i]!) / mouth.slit.behind(side);
-    if (Math.abs(off) >= spread || behind >= open.to) continue;
+    if (behind >= open.to) continue;
     const share: number = U.smoothstepBetween(0, 1, (spread - Math.abs(off)) / (spread - cut)) * U.smoothstepBetween(0, 1, (1 - side) / FADE)
       * U.smoothstepBetween(0, 1, (open.to - behind) / (open.to - open.from));
     positions[i + 1]! -= Math.sign(off) * Math.min(Math.max(0, Math.abs(off) - APART / 2), share * (cut - APART / 2)) / 1000;

@@ -8,7 +8,7 @@ import { createSurfaceVertexShader } from "../vertex-deformation/createSurfaceVe
  * surface's position, not the rest pose's, and a clipping plane given to the
  * material cuts the pass as it cuts a built-in material.
  *
- * @reference three.js r187, src/renderers/shaders/ShaderChunk/worldpos_vertex.glsl.js; https://github.com/mrdoob/three.js
+ * @reference [three.js](https://github.com/mrdoob/three.js): world-position vertex transform
  */
 export function makePositionMaterial(period: number): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({

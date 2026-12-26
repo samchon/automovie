@@ -32,7 +32,7 @@ const siteOf = ({ model }: IAutoMovieModelPublication, id: string): IAutoMovieMo
 const rakeOf = (machine: IAutoMovieModelPublication): number =>
   (Math.acos(AutoMovieGeometryTransform.axis(siteOf(machine, "steering").frame, "y").y) * 180) / Math.PI;
 
-const compiler = new AutoMovieCompiler();
+const compiler = new AutoMovieCompiler({ capacity: 32 * 1024 * 1024 });
 afterAll(() => compiler.close());
 
 describe("a car", (): void => {
@@ -109,25 +109,42 @@ describe("a car", (): void => {
     ["pickup", ["height", "mass", "bedFloor"]],
   ] as const)
     test(`draws each ${kind} as one read model whole, over 100 seeds`, (): void => {
-      const named = new Map<string, readonly (number | undefined)[]>();
-      const sizes = (car: ReturnType<typeof build>) =>
-        read.map((id) => car.model.dimensions[id]);
+      const verified = new Set<string>();
+      const sizes = (dimensions: Readonly<Partial<Record<string, number>>>) =>
+        read.map((id) => dimensions[id]);
+      const readDimensions = (
+        declaration: ReturnType<typeof AutoMovieArchetypeCar.create>,
+      ) => requireArchetypeFixture(
+        compiler.model.product(declaration, { type: "dimensions" }),
+      );
       for (let seed: number = 0; seed < 100; ++seed) {
-        const car = build({ kind, drive: "left" }, seed);
-        const { model, tyre } = car.model.provenance.models;
-        assert.ok(model);
-        const key = [model, tyre].join("/");
-        if (!named.has(key)) {
+        const declaration = AutoMovieArchetypeCar.create(
+          { ...CAR_INPUTS[kind], kind, drive: "left" },
+          seed,
+        );
+        const drawn = sizes(readDimensions(declaration));
+        const signature: string = drawn.join("/");
+        if (!verified.has(signature)) {
+          const car = requireArchetypeFixture(compiler.model.compile(declaration));
+          const { model, tyre } = car.model.provenance.models;
+          assert.ok(model);
           const selected = AutoMovieArchetypeCar.create({
             ...CAR_INPUTS[kind], kind,
           }, seed + 1);
           const choice = selected.draw.choices!.kind!.options[kind]!.choices!.model!;
           choice.value = model;
           if (tyre !== undefined) choice.options[model]!.choices!.tyre!.value = tyre;
-          named.set(key, sizes(requireArchetypeFixture(compiler.model.compile(selected))));
+          const expected = sizes(readDimensions(selected));
+          assert.deepEqual(drawn, expected, `seed ${seed}: ${model}/${tyre}`);
+          assert.deepEqual(
+            sizes(car.model.dimensions),
+            expected,
+            `seed ${seed}: ${model}/${tyre}`,
+          );
+          verified.add(signature);
         }
-        assert.deepEqual(sizes(car), named.get(key), `seed ${seed}: ${key}`);
       }
+      assert.ok(verified.size > 0, kind);
     });
 
   test("lets no caller's change to a part list reach another pose", (): void => {
@@ -278,7 +295,7 @@ describe("a car", (): void => {
           return [min, max];
         };
         const van: boolean = spec.kind === "van";
-        const load = car.model.affordances.find((site) => site.id === (van ? "cargo" : "bed"))!;
+        const load = car.model.affordances.find((site) => site.id === (van ? "cargo" : "inside"))!;
         near(
           load.frame.translation.z + load.depth! / 2,
           span(van ? "bulkhead" : "cab-back")[0],
@@ -350,7 +367,10 @@ describe("a bicycle's running gear", (): void => {
   });
 
   test("the crank draws the chain on by one link for each tooth, on both runs and round both wheels", (): void => {
-    const { reader } = prepareArchetype(AutoMovieArchetypeBicycle.create({ ...BICYCLE_INPUTS, stem: 0.105 }));
+    const { reader } = prepareArchetype(
+      AutoMovieArchetypeBicycle.create({ ...BICYCLE_INPUTS, stem: 0.105 }),
+      { tables: ["extent"], sites: [] },
+    );
     const middle = (link: number, teeth: number) => (["y", "z"] as const).map((axis) => {
       const { min, max } = requireArchetypeFixture(reader.read({
         type: "extent", parts: [`chain-link-${link}`], along: { x: 0, y: 0, z: 0, [axis]: 1 },
@@ -520,26 +540,54 @@ describe("a motorcycle's seating and models", (): void => {
     ] as const) {
       const seen = new Set<number>();
       for (let seed: number = 0; seed < 200; ++seed) {
-        const bike = build(kind, seed);
-        const front = span(bike, "z", "wheel-front");
-        const rear = span(bike, "z", "wheel-rear");
-        const size = (along: "x" | "y", part: string): number => {
-          const [low, high] = span(bike, along, part);
-          return high - low;
-        };
-        const figures: number[] = [
-          span(bike, "y", "seat")[1],
-          (front[0] + front[1]) / 2 - (rear[0] + rear[1]) / 2,
-          size("x", "handlebar"),
-          size("y", "wheel-front"),
-          size("y", "wheel-rear"),
-          bike.model.properties!.mass,
+        const dimensions = requireArchetypeFixture(compiler.model.product(
+          AutoMovieArchetypeMotorcycle.create({ ...MOTORCYCLE_INPUTS[kind] }, seed),
+          { type: "dimensions" },
+        ));
+        const drawn: number[] = [
+          dimensions.seatHeight!,
+          dimensions.wheelbase!,
+          dimensions.width!,
+          dimensions.frontWheelDiameter!,
+          dimensions.wheelDiameter!,
+          dimensions.mass!,
         ];
         const at: number = models.findIndex((model) =>
-          model.every((value, i) => Math.abs(value - figures[i]!) <= 1e-6),
+          model.every((value, i) => Math.abs(value - drawn[i]!) <= 1e-6),
         );
-        assert.ok(at >= 0, `${kind} ${seed}: ${figures.join(", ")}`);
-        seen.add(at);
+        assert.ok(at >= 0, `${kind} ${seed}: ${drawn.join(", ")}`);
+        if (!seen.has(at)) {
+          const bike = build(kind, seed);
+          const reader = requireArchetypeFixture(compiler.model.prepare(bike, {
+            tables: ["extent"], sites: [],
+          }));
+          const extentOf = (along: "x" | "y" | "z", part: string): readonly [number, number] => {
+            const { min, max } = requireArchetypeFixture(reader.read({
+              type: "extent", state: {}, parts: [part],
+              along: { x: 0, y: 0, z: 0, [along]: 1 },
+            }));
+            return [min, max];
+          };
+          const front = extentOf("z", "wheel-front");
+          const rear = extentOf("z", "wheel-rear");
+          const size = (along: "x" | "y", part: string): number => {
+            const [low, high] = extentOf(along, part);
+            return high - low;
+          };
+          const figures: number[] = [
+            extentOf("y", "seat")[1],
+            (front[0] + front[1]) / 2 - (rear[0] + rear[1]) / 2,
+            size("x", "handlebar"),
+            size("y", "wheel-front"),
+            size("y", "wheel-rear"),
+            bike.model.properties!.mass,
+          ];
+          assert.ok(
+            models[at]!.every((value, i) => Math.abs(value - figures[i]!) <= 1e-6),
+            `${kind} ${seed} geometry: ${figures.join(", ")}`,
+          );
+          seen.add(at);
+        }
       }
       assert.equal(seen.size, models.length, kind);
     }
@@ -581,6 +629,25 @@ describe("a motorcycle's running gear", (): void => {
       }
     }
   });
+
+  test("builds each wheel with the stated spokes count", (): void => {
+    const spoked = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeMotorcycle.create(
+          { ...MOTORCYCLE_INPUTS.motorcycle, model: "mt07", spokes: 12 },
+          31,
+        ),
+      ),
+    ).model;
+    assert.equal(
+      spoked.parts.filter(({ id }) => id.startsWith("wheel-front-spoke-")).length,
+      12,
+    );
+    assert.equal(
+      spoked.parts.filter(({ id }) => id.startsWith("wheel-rear-spoke-")).length,
+      12,
+    );
+  });
 });
 
 describe("a double scull", (): void => {
@@ -588,8 +655,10 @@ describe("a double scull", (): void => {
     const result = compiler.model.compile(AutoMovieArchetypeDoubleScull.create({
       beam: 0,
       oarLength: 0,
-    }));
-    const faults = requireDrawnFaults(result);
+    }, 1));
+    const faults = requireDrawnFaults(result).filter(
+      ({ segments }) => segments[0] === "draw",
+    );
     const places = faults.map(({ segments }) => segments.slice(-2).join("."));
     assert.ok(places.includes("fixed.beam"));
     assert.ok(places.includes("fixed.oarLength"));

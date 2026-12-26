@@ -14,6 +14,7 @@ import { physicalPrincipalAxes } from "../physical-mass-properties/physicalPrinc
 import { solidHullMass } from "../physical-mass-properties/solidHullMass";
 import { addScaled, scale } from "../vectors/vector3";
 import { insetHull } from "./insetHull";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * What a hollow form is made of: the solid less the solid that lies a wall's
@@ -113,7 +114,7 @@ function insetPrimitive(
     // The inner cone is the outer one scaled about the centre of its inscribed ball.
     const inscribed: number = shape.radius * shape.height /
       (shape.radius +
-      Math.hypot(shape.radius, shape.height));
+      hypotBinary64(shape.radius, shape.height));
     const share: number = 1 - wall / inscribed;
     if (share <= 0) return null;
     const height: number = share * shape.height;

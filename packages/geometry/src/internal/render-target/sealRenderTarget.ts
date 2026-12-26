@@ -11,6 +11,13 @@ import { SHA256_DIGEST_PATTERN } from "../model-validation/SHA256_DIGEST_PATTERN
 import { digestRenderText } from "../render-id-encoding/digestRenderText";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
+/**
+ * Validate render target settings and asset SHA-256 digests, sort assets by
+ * UTF-16 code unit, and seal the canonical JSON payload with SHA-256.
+ *
+ * @reference RFC 8785 (JSON Canonicalization Scheme, JCS); NIST FIPS PUB 180-4
+ *   (SHA-256).
+ */
 export function sealRenderTarget(
   props: IAutoMovieSealRenderTarget.IProps,
 ): IAutoMovieRenderTarget {
@@ -27,7 +34,7 @@ export function sealRenderTarget(
     ["width", settings.width],
     ["height", settings.height],
   ] as const)
-    if (value <= 0)
+    if (!Number.isSafeInteger(value) || value <= 0)
       throw new Error(
         `render target settings.${field} must be a positive integer, but was ${value}`,
       );
@@ -35,7 +42,7 @@ export function sealRenderTarget(
     ["pixelRatio", settings.pixelRatio],
     ["exposure", settings.exposure],
   ] as const)
-    if (value <= 0)
+    if (!(value > 0 && value < Infinity))
       throw new Error(
         `render target settings.${field} must be above zero, but was ${value}`,
       );

@@ -7,4 +7,4 @@
  *   cornea and the sclera, and the plate of a nail
  */
 export const HUMAN_GLOSS_ROUGHNESS: Readonly<Record<"cornea" | "lip" | "nail" | "sclera", number>> =
-  Object.freeze({ cornea: 0.055, lip: 0.42, nail: 0.32, sclera: 0.29 });
+  Object.freeze({ cornea: 0.015, lip: 0.42, nail: 0.32, sclera: 0.29 });

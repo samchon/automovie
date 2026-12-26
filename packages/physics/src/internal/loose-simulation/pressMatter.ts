@@ -19,10 +19,8 @@ import { prepareLayers } from "./prepareLayers";
  * @param depth Metres by which both overlap, above 0.
  * @reference Johnson, Contact Mechanics, 1985, section 4.3: an elastic foundation, whose
  *   pressure at a place follows from the depth there alone.
- * @reference Simbody eb21c4925afc (Apache-2.0), Simbody/src/CompliantContactSubsystem.cpp,
- *   `processOneMesh`: the push acts where the share of the depth that each side gives puts it.
- *   There the share is one number. Here it follows from the pressure, because a measured layer is
- *   no even spring; https://github.com/simbody/simbody
+ * @reference [Simbody](https://github.com/simbody/simbody): splitting compliant contact
+ *   depth between opposing surfaces according to their relative compliance
  */
 export function pressMatter(
   { give, layers, sides }: Pick<ILooseRule, "give" | "layers" | "sides">,

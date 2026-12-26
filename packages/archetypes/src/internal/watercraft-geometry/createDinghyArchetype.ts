@@ -291,6 +291,72 @@ export function createDinghyArchetype(
         color: colors.grip,
       },
     ],
+    fits: [
+      ...hull.fits,
+      {
+        parts: ["rudder-blade", "rudder-head"],
+        depth: scaled(0.5, own("rudderThickness")),
+      },
+      {
+        parts: [
+          "rudder-blade",
+          "rudder-head",
+          ...rudder.pins.map((_, order) => `rudder-pin-${order}`),
+        ],
+        depth: Math.max(rudder.lap, rudder.pin / 2),
+      },
+      {
+        parts: ["rudder-head", "tiller"],
+        depth: Math.max(helm.lap, helm.thick / 2),
+      },
+      {
+        parts: ["tiller", "tiller-extension"],
+        depth: {
+          operator: "max",
+          left: helm.thick / 2,
+          right: scaled(0.5, own("gripDiameter")),
+        },
+      },
+      {
+        parts: [
+          "mast",
+          "boom-beam",
+          "sail-lower",
+          "sail-upper",
+          "forestay",
+          "shroud-left",
+          "shroud-right",
+        ],
+        depth: {
+          operator: "max",
+          left: scaled(0.5, own("mastDiameter")),
+          right: scaled(0.5, own("boomDiameter")),
+        },
+      },
+      {
+        parts: [
+          "stem",
+          "forestay",
+          "shell-left",
+          "shroud-left",
+          "shell-right",
+          "shroud-right",
+        ],
+        depth: rig.stay / 2,
+      },
+      ...(jib
+        ? [
+            {
+              parts: ["forestay", "jib"],
+              depth: Math.max(rig.stay, rig.cloth) / 2,
+            },
+          ]
+        : []),
+      {
+        parts: ["sheet-post", "sheet-block"],
+        depth: Math.max(sheet.block, sheet.post) / 2,
+      },
+    ],
     connections: [
       ...hull.connections,
       ...boxes.connections,
@@ -399,6 +465,11 @@ export function createDinghyArchetype(
         things: ["boom-beam", "sail-lower"],
         from: ["shroud-left", "shroud-right"],
       },
+      {
+        type: "apart",
+        things: ["boom-beam"],
+        from: ["daggerboard"],
+      },
       ...(jib
         ? [{ type: "apart" as const, things: ["jib"], from: ["mast"] }]
         : []),
@@ -406,8 +477,8 @@ export function createDinghyArchetype(
     sites: touching([
       ...(
         [
-          ["helmDeck", scaled(-1, own("helmDeckAstern"))],
-          ["crewDeck", own("crewDeckAhead")],
+          ["helmTop", scaled(-1, own("helmDeckAstern"))],
+          ["crewTop", own("crewDeckAhead")],
         ] as const
       ).map(
         ([stand, z]): IAutoMovieModelDeclaration.INode<

@@ -1,0 +1,150 @@
+import type {
+  AutoMovieBodySide,
+  IAutoMovieFrameReference,
+} from "@automovie/interface";
+
+import { AHEAD } from "../statement/AHEAD";
+import { ORIGIN } from "../statement/ORIGIN";
+import { UP } from "../statement/UP";
+import { bodyOf } from "../statement/bodyOf";
+import { facing } from "../statement/facing";
+import { held } from "../statement/held";
+import { onPart } from "../statement/onPart";
+import { shifted } from "../statement/shifted";
+import { FOOT_PARTS } from "../whole-body/FOOT_PARTS";
+import { HANGING } from "../whole-body/HANGING";
+import { SIDES } from "../whole-body/SIDES";
+import { armBends } from "../whole-body/armBends";
+import { beat } from "../whole-body/beat";
+import { foothold } from "../whole-body/foothold";
+import { limbsOf } from "../whole-body/limbsOf";
+import { outOf } from "../whole-body/outOf";
+import type { sized } from "../whole-body/sized";
+import { spreadsOf } from "../whole-body/spreadsOf";
+import type { IAutoMovieMotionBend } from "../../primitives/act/IAutoMovieMotionBend";
+import type { IAutoMovieMotionPlacing } from "../../primitives/act/IAutoMovieMotionPlacing";
+import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
+import type { AutoMovieMotionRun } from "../../templates/locomotion/walking/AutoMovieMotionRun";
+import type { AutoMovieMotionWalk } from "../../templates/locomotion/walking/AutoMovieMotionWalk";
+
+/** Internal builders for {@link AutoMovieMotionRun}. */
+export namespace runHelpers {
+  /** What a course takes of a run. */
+  export interface IParts {
+    /** The last one is the last landing. */
+    readonly beats: readonly AutoMovieMotionPassage.ICourse.IBeat[];
+
+    /** All feet but the last one. */
+    readonly contacts: readonly AutoMovieMotionPassage.ICourse.IContact[];
+
+    /** The foot that lands last, and its contact from then until a beat. */
+    readonly last: AutoMovieBodySide;
+    readonly on: (to: string | null) => readonly AutoMovieMotionPassage.ICourse.IContact[];
+
+    /** The foot behind closes up to the last one: `slows`, `closes` and `stands`, for a run whose last steps are slow. */
+    readonly halt: Pick<AutoMovieMotionPassage.ICourse, "beats" | "contacts" | "balanced">;
+  }
+
+  /** The beats and the contacts of a run. */
+  export function parts({ body: person, stood, steps, by, first = "right", leans = 0.35, lifts = 0.32, swings = SIDES, trunk = null, heels = true }: AutoMovieMotionRun.IRun & AutoMovieMotionWalk.IStood): IParts {
+    const limbs = limbsOf(person);
+    const spreads = spreadsOf(person);
+    const anyChest: boolean = (trunk?.chest ?? 0) !== 0 || steps.some((step) => (step.trunk?.chest ?? 0) !== 0);
+    /** A place of the way from where a frame was at the begin. */
+    const wayFrom = (frame: IAutoMovieFrameReference, place: sized.IPlace): IAutoMovieFrameReference => shifted(frame, limbs.ways(by, place));
+    const footed = (index: number): AutoMovieBodySide => ((index % 2 === 1) === (first === "left") ? "left" : "right");
+    const placeOf = (index: number): Required<Pick<AutoMovieMotionRun.IStep, "x" | "z" | "turn">> => {
+      const { x = 0, z, turn = 0 } = index <= 0 ? { z: 0 } : steps[index - 1]!;
+      return { x, z, turn };
+    };
+    const hipsOver = (index: number, y: number): IAutoMovieMotionPlacing => {
+      const { x, z, turn } = placeOf(index);
+      return { frame: onPart(person), in: wayFrom(held(onPart(person), stood), { x, z }), place: { x: 0, y: limbs.leg(y), z: 0 }, facing: turn, spread: spreads.going };
+    };
+    /** Turn of the hips as a foot leaves; its place is left open to the way between the feet. */
+    const hipsTurn = (index: number, left: number): IAutoMovieMotionPlacing => ({
+      frame: onPart(person), in: held(onPart(person), stood), facing: placeOf(index).turn + left, spread: spreads.going,
+    });
+    const startRoot: IAutoMovieFrameReference = held(onPart(person), stood);
+    const firstStep = placeOf(1);
+    const firstMoves: boolean = firstStep.x !== 0 || firstStep.z !== 0;
+    const firstCourse: IAutoMovieFrameReference = firstMoves
+      ? {
+          type: "aimed",
+          from: startRoot,
+          axis: AHEAD,
+          toward: wayFrom(startRoot, { x: firstStep.x, z: firstStep.z }),
+          upright: { axis: UP, toward: UP },
+        }
+      : startRoot;
+    const firstLean: IAutoMovieMotionPlacing = {
+      frame: onPart(person),
+      in: firstMoves
+        ? { type: "aligned", place: shifted(firstCourse, limbs.legs({ x: 0, y: -0.05, z: 0.1 })), attitude: startRoot }
+        : startRoot,
+      place: firstMoves ? ORIGIN : { x: 0, y: limbs.leg(-0.05), z: 0 },
+      facing: 0, spread: spreads.going,
+    };
+    /** The chest over a foot, turned to the left. */
+    const chest = (index: number, left: number, active: boolean): readonly IAutoMovieMotionPlacing[] =>
+      (!active ? [] : [{ frame: onPart(person, "chest"), in: held(onPart(person, "chest"), stood), facing: placeOf(index).turn + left, spread: spreads.chest }]);
+    /** The arm of the foot that pushes swings ahead, and the other one back, as joint values. */
+    const armsAt = (step: number): readonly IAutoMovieMotionBend[] => {
+      const arms: readonly AutoMovieBodySide[] = steps[step - 1]!.swings ?? swings;
+      return SIDES.filter((side) => arms.includes(side)).flatMap((side) =>
+        armBends({ body: person, side }, side === footed(step - 1) ? [40, 90, 5] : [-35, 85, 5]));
+    };
+    const passes = (index: number): IAutoMovieMotionPlacing => {
+      const sole = onPart(person, `${footed(index + 1)}Sole`);
+      const { x, z } = placeOf(index);
+      return { frame: sole, in: wayFrom(facing(held(sole, stood)), { x, z }), place: limbs.legs({ x: 0, y: lifts, z: -0.16 }), spread: spreads.swinging };
+    };
+    const on = (index: number, side: AutoMovieBodySide, from: string, to: string | null, middle: string | null): readonly AutoMovieMotionPassage.ICourse.IContact[] => {
+      const { x, z, turn } = placeOf(index);
+      return FOOT_PARTS.filter((part) => heels || part !== "Heel").map((part) =>
+        foothold({ body: person, stood, part: `${side}${part}`, goes: { ...limbs.ways(by, { x, z }), turn }, about: "body", span: { from, to: part === "Heel" ? middle : to, sets: null } }));
+    };
+    const each: readonly number[] = steps.map((_, index) => index + 1);
+    return {
+      beats: [
+        beat("leans", leans, { root: firstLean, sets: "begin" }),
+        ...each.flatMap((index) => {
+          const { stands, flies, trunk: own } = steps[index - 1]!;
+          const { pelvis, chest: shoulders } = (own !== undefined ? own : trunk) ?? { pelvis: 0, chest: 0 };
+          const sign: number = outOf(footed(index));
+          const armBendsAt = armsAt(index);
+          return [
+            beat(`leaves${index}`, index === 1 ? stands : stands / 2, { root: hipsTurn(index - 1, sign * pelvis), named: chest(index - 1, sign * shoulders, shoulders !== 0), ...(armBendsAt.length === 0 ? {} : { bends: armBendsAt }) }), beat(`land${index}`, flies),
+            ...(index === each.length ? [] : [beat(`mid${index}`, steps[index]!.stands / 2, { root: hipsOver(index, -0.06), named: [passes(index)] })]),
+          ];
+        }),
+      ],
+      contacts: [
+        ...on(0, footed(1), "begin", "leans", "leans"), ...on(0, footed(0), "begin", "leaves1", "leans"),
+        ...each.slice(0, -1).flatMap((index) => on(index, footed(index), `land${index}`, `leaves${index + 1}`, `mid${index}`)),
+      ],
+      last: footed(steps.length), on: (to) => on(steps.length, footed(steps.length), `land${steps.length}`, to, to),
+      halt: {
+        beats: [
+          beat("slows", HALTS.slows, { root: hipsOver(steps.length, -0.06), named: [passes(steps.length)] }), beat("closes", HALTS.closes, { root: hipsOver(steps.length, -0.02) }),
+          beat("stands", HALTS.stands, { root: hipsOver(steps.length, 0), named: chest(steps.length, 0, anyChest), bends: SIDES.flatMap((side) => armBends({ body: person, side }, HANGING)) }),
+        ],
+        contacts: [...on(steps.length, footed(steps.length), `land${steps.length}`, null, null), ...on(steps.length, footed(steps.length + 1), "closes", null, null)],
+        balanced: [{ bodies: [bodyOf.id(person)], from: "stands", to: null }],
+      },
+    };
+  }
+
+  /** Even footfalls after some that gain speed. Each entry is the length of the step, seconds on the ground and seconds in the air. */
+  export function paced(rows: readonly (readonly [length: number, stands: number, flies: number])[]): readonly [AutoMovieMotionRun.IStep, ...AutoMovieMotionRun.IStep[]] {
+    const [first, ...others] = rows.map(([, stands, flies], index): AutoMovieMotionRun.IStep => ({ z: rows.slice(0, index + 1).reduce((sum, [length]) => sum + length, 0), stands, flies }));
+    return [first!, ...others];
+  }
+
+  /** Seconds from the begin to the last landing. */
+  export function lasts({ steps, leans = 0.35 }: Pick<AutoMovieMotionRun.IRun, "steps" | "leans">): number {
+    return steps.reduce((sum, { stands, flies }) => sum + stands + flies, leans);
+  }
+}
+
+const HALTS = { slows: 0.2, closes: 0.25, stands: 0.55 } as const;

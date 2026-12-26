@@ -157,7 +157,7 @@ function legPress(): IStagedCase {
       seat(), back("leans"), plated("right", "rightOn"), plated("left", "leftOn"),
       ...FOOT_PARTS.flatMap((part) => [footing(`right${part}`, {}, { from: "begin", to: "leans", sets: null }), footing(`left${part}`, {}, { from: "begin", to: "rightOn", sets: null })]),
       // The thumbs are ahead.
-      ...both((side) => [barGrip.touch(side, { on: onPart("machine", `${side}Hold`), radius: HOLD / 2, turn: side === "left" ? 180 : 0 }, { from: "leans", to: null, sets: "still" })]),
+      ...both((side) => [barGrip.touch(side, { on: onPart("machine", `${side}SeatGrip`), radius: HOLD / 2, turn: side === "left" ? 180 : 0 }, { from: "leans", to: null, sets: "still" })]),
     ],
     balanced: [], fingers: FINGERS.eased,
     beside: () => [placed(AutoMovieArchetypeLegPress.create({

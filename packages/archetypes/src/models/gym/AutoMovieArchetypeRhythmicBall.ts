@@ -96,4 +96,7 @@ export namespace AutoMovieArchetypeRhythmicBall {
   /** The norm's diameters. It names only a least mass, which is no band. */
   export const BANDS: Readonly<Record<"diameter", IAutoMovieModelBand>> =
     RHYTHMIC_BALL_BANDS;
+
+  /** Reference ball mass in kilograms. */
+  export const REFERENCE = { mass: 0.41 } as const;
 }

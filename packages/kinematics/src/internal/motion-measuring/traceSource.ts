@@ -46,7 +46,7 @@ export function traceSource(
     );
     if (read === undefined || read.type === "open") return null;
     const value: number = side === "right" ? read.first : read.last;
-    return Number.isFinite(value) ? value : null;
+    return value > -Infinity && value < Infinity ? value : null;
   };
   /** The values at both ends and between the quarters, with what the next span goes on from. */
   const walk = (
@@ -68,18 +68,23 @@ export function traceSource(
     }
     return { values, last: last! };
   };
-  const visit = (from: number, to: number): void => {
+  const visit = (
+    from: number,
+    to: number,
+    fromRate: number | null | undefined,
+    toRate: number | null | undefined,
+  ): void => {
     const middle: number = from + (to - from) / 2;
     const divides: boolean = to - from > shortest &&
       middle > from &&
       middle < to;
-    const halve = (): void => {
-      visit(from, middle);
-      visit(middle, to);
-    };
     const walked: ReturnType<typeof walk> = walk(from, to);
     if ("type" in walked) {
-      if (walked.halve && divides) return halve();
+      if (walked.halve && divides) {
+        visit(from, middle, fromRate, undefined);
+        visit(middle, to, undefined, toRate);
+        return;
+      }
       before = null;
       pieces.push({ start: from, cubic: null });
       open.push({
@@ -90,17 +95,25 @@ export function traceSource(
     }
     const { values, last } = walked;
     const seconds: number = to - from;
+    const leaves: number | null =
+      fromRate !== undefined ? fromRate : rateAt(from, "right");
+    const comes: number | null =
+      toRate !== undefined ? toRate : rateAt(to, "left");
     const cubic: Float64Array = cubicThrough(
       values[0]!,
-      rateAt(from, "right") ?? slopeAt(values, seconds),
+      leaves ?? slopeAt(values, seconds),
       values[4]!,
-      rateAt(to, "left") ?? -slopeAt([...values].reverse(), seconds),
+      comes ?? -slopeAt([...values].reverse(), seconds),
       seconds,
     );
     const miss: number = Math.max(
       ...[1, 2, 3].map((quarter) => Math.abs(cubicValue(cubic, 0, (seconds * quarter) / 4) - values[quarter]!)),
     );
-    if (miss > tolerance && divides) return halve();
+    if (miss > tolerance && divides) {
+      visit(from, middle, leaves, undefined);
+      visit(middle, to, undefined, comes);
+      return;
+    }
     error = Math.max(error, miss);
     before = last;
     pieces.push({ start: from, cubic });
@@ -114,7 +127,7 @@ export function traceSource(
     end,
   ];
   for (const [index, to] of borders.slice(1).entries())
-    visit(borders[index]!, to);
+    visit(borders[index]!, to, undefined, undefined);
 
   const first: Float64Array | null | undefined = pieces.find(
     ({ cubic }) => cubic !== null,

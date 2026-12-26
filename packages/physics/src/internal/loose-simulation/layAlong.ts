@@ -19,6 +19,7 @@ export function layAlong(
   statement: number,
   matters: readonly ILooseMatter[],
   { body, part, at }: AutoMoviePhysicsLooseSimulation.IEndAlong,
+  interval: AutoMoviePhysicsLooseSimulation.IProps["interval"],
 ): ILooseEndAlong | null {
   /** Pieces of the cords before it. */
   let start: number = 0;
@@ -62,7 +63,7 @@ export function layAlong(
       });
       return { piece: start + piece, a: first + a, b: first + b, from, to, rest: places };
     }).sort((p, q) => p.from - q.from);
-    const [least, most] = boundCurve(at, at.times[0], at.times[at.times.length - 1]);
+    const [least, most] = boundCurve(at, interval.start, interval.end);
     if (least < 0 || most > whole)
       report.tell(
         "range",

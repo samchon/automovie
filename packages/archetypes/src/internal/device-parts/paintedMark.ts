@@ -48,7 +48,11 @@ export function paintedMark<D extends string>(
   connection: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, D>;
 } {
   return {
-    part: { id, shape: { type: "sheet", outline, holes }, color },
+    part: {
+      id,
+      shape: { type: "sheet", outline, ...(holes === undefined ? {} : { holes }) },
+      color,
+    },
     connection: { parent: { part, ...SIDES[side] }, child: { part: id } },
   };
 }

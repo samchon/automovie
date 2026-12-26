@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelReader,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { ACCESSORY_INPUTS } from "../../../executable/cases/internal/ACCESSORY_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
@@ -39,12 +39,26 @@ function near(
   );
 }
 
+afterAll(() => compiler.close());
+
 interface BuiltFood {
   readonly publication: IAutoMovieModelPublication;
   readonly reader: IAutoMovieModelReader;
 }
 
+type DrawnSamples = Readonly<Record<"apple" | "drumstick", Readonly<Partial<Record<string, number>>>>>;
 type Samples = Readonly<Record<"apple" | "drumstick", BuiltFood>>;
+
+function drawFoodDimensions(
+  params: AutoMovieArchetypeFood.IParams,
+  seed?: number,
+): Readonly<Partial<Record<string, number>>> {
+  return requireArchetypeFixture(
+    compiler.model.product(AutoMovieArchetypeFood.create(params, seed), {
+      type: "dimensions",
+    }),
+  );
+}
 
 function compileFood(
   params: AutoMovieArchetypeFood.IParams,
@@ -67,9 +81,10 @@ function row(
   minimum: number,
   maximum: number,
   source: string,
+  drawn: (samples: DrawnSamples) => number,
   measure: (samples: Samples) => number,
-): archetypeBandSweep.IRow<Samples> {
-  return { name, minimum, maximum, source, measure };
+): archetypeBandSweep.IVerifyRow<DrawnSamples, Samples> {
+  return { name, minimum, maximum, source, drawn, measure };
 }
 
 describe("AutoMovieArchetypeFood", (): void => {
@@ -83,7 +98,7 @@ describe("AutoMovieArchetypeFood", (): void => {
     assert.ok(Math.abs(torn.low) <= 1e-12 && Math.abs(torn.high - ACCESSORY_INPUTS.food.bread.length / 2) <= 1e-12);
     assert.ok(Math.abs(archetypeExtent(reader, "y").high - ACCESSORY_INPUTS.food.bread.height) <= 1e-12);
     assert.ok(Math.abs(archetypeExtent(reader, "z").size - ACCESSORY_INPUTS.food.bread.width) <= 1e-12);
-    const hold = publication.model.affordances.find(({ id }) => id === "hold");
+    const hold = publication.model.affordances.find(({ id }) => id === "supportGrip");
     const tear = publication.model.affordances.find(({ id }) => id === "tear");
     const bite = publication.model.affordances.find(({ id }) => id === "bite");
     assert.ok(hold !== undefined && tear !== undefined && bite !== undefined);
@@ -188,13 +203,14 @@ describe("AutoMovieArchetypeFood", (): void => {
 
   test("keeps cited apples and drumstick mass inside their bands over 200 seeds", (): void => {
     assert.deepEqual(
-      archetypeBandSweep.measure(
+      archetypeBandSweep.verify(
         [
           row(
             "apple diameter",
             2.5 * INCH,
             3.25 * INCH,
             APPLE,
+            (samples: DrawnSamples): number => samples.apple.diameter!,
             (samples: Samples): number =>
               archetypeExtent(samples.apple.reader, "x").size,
           ),
@@ -203,6 +219,7 @@ describe("AutoMovieArchetypeFood", (): void => {
             2.5 * INCH,
             3.25 * INCH,
             APPLE,
+            (samples: DrawnSamples): number => samples.apple.diameter!,
             (samples: Samples): number =>
               samples.apple.publication.model.affordances.find(
                 ({ id }) => id === "grip",
@@ -213,6 +230,7 @@ describe("AutoMovieArchetypeFood", (): void => {
             0.101,
             0.223,
             APPLE,
+            (samples: DrawnSamples): number => samples.apple.mass!,
             (samples: Samples): number =>
               samples.apple.publication.model.properties!.mass,
           ),
@@ -221,17 +239,27 @@ describe("AutoMovieArchetypeFood", (): void => {
             0.13,
             0.13,
             DRUMSTICK,
+            (samples: DrawnSamples): number => samples.drumstick.mass!,
             (samples: Samples): number =>
               samples.drumstick.publication.model.properties!.mass,
           ),
         ],
-        (seed: number): Samples => ({
-          apple: compileFood({ kind: "apple" }, seed),
-          drumstick: compileFood(
-            { ...ACCESSORY_INPUTS.food.drumstick },
-            seed,
-          ),
-        }),
+        {
+          draw: (seed: number): DrawnSamples => ({
+            apple: drawFoodDimensions({ kind: "apple" }, seed),
+            drumstick: drawFoodDimensions(
+              { ...ACCESSORY_INPUTS.food.drumstick },
+              seed,
+            ),
+          }),
+          produce: (seed: number): Samples => ({
+            apple: compileFood({ kind: "apple" }, seed),
+            drumstick: compileFood(
+              { ...ACCESSORY_INPUTS.food.drumstick },
+              seed,
+            ),
+          }),
+        },
       ),
       [],
     );
@@ -323,7 +351,7 @@ describe("AutoMovieArchetypeFood", (): void => {
       const half = archetypeExtent(loaf.reader, "x", ["half"]);
       const torn = archetypeExtent(loaf.reader, "x", ["torn"]);
       const hold = loaf.publication.model.affordances.find(
-        ({ id }) => id === "hold",
+        ({ id }) => id === "supportGrip",
       )!;
       const tear = loaf.publication.model.affordances.find(
         ({ id }) => id === "tear",

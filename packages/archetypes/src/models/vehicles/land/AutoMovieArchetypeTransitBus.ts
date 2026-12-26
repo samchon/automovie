@@ -425,7 +425,7 @@ export namespace AutoMovieArchetypeTransitBus {
    * - `seat`: a forward-facing passenger seat on the street side (`+X`) next to
    *   the aisle, with a backrest.
    * - With `standingFittings`: `overheadRail`, a rail over the aisle's street
-   *   side gripped from below, `strapHandle1` and on from the rear, each strap's
+   *   side gripped from below, `strapGrip1` and on from the rear, each strap's
    *   grip bar, `strapPendulum1` and on, each strap's swing about the rail, and
    *   the `stopButton`, pressed toward the curb.
    * - With `fareReader`: `fareReader`, the reader's top face to tap a card on.

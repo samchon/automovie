@@ -58,7 +58,7 @@ export namespace AutoMovieArchetypeStageMatchlock {
    *   any turn about it is the same grasp.
    * - `butt`: the butt plate's face, a working surface whose `+Y` points back
    *   along `-Z`, set against the shoulder.
-   * - `muzzle`: the barrel's mouth at the gun's overall length, a socket whose
+   * - `mouth`: the barrel's mouth at the gun's overall length, a socket whose
    *   `+Y` points out along `+Z`.
    * - `slingFront`, `slingRear`: the sling swivels under the fore-stock's front
    *   and the butt's toe, sockets whose `+Y` points down.

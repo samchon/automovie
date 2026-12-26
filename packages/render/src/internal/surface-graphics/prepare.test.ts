@@ -10,6 +10,13 @@ import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRen
 import type { IAutoMovieRenderPrepareSurfaceGraphicsProps } from "../../scene/material/IAutoMovieRenderPrepareSurfaceGraphicsProps";
 import type { IAutoMovieRenderSurfaceGraphicsObject } from "../../scene/material/IAutoMovieRenderSurfaceGraphicsObject";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
+import { bindFormationClip } from "../formation-instancing/bindFormationClip";
+import { readFormationClipDeformation } from "../formation-instancing/readFormationClipDeformation";
+import { DUAL_QUATERNION_DEFORMATION } from "../skeletal-pose/DUAL_QUATERNION_DEFORMATION";
+import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
+import { createFormationClipLiteral } from "../test/render/createFormationClipLiteral";
+import { bindVertexDeformations } from "../vertex-deformation/bindVertexDeformations";
+import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
 import { prepare } from "./prepare";
 import { SURFACE_GRAPHIC_KEY } from "./SURFACE_GRAPHIC_KEY";
 
@@ -50,8 +57,9 @@ function setup(
 }
 
 function keyGroups(prop: IAutoMovieRenderModelObject): THREE.Object3D[] {
-  const [root] = prop.object.children;
-  return root?.children ?? [];
+  const root = prop.object.children.find((child) => child.userData[SURFACE_GRAPHIC_KEY] === true);
+  assert.ok(root);
+  return root.children;
 }
 
 function renderer(onRender: (target: THREE.WebGLRenderTarget | null) => void): IAutoMovieRenderFilmResponseRenderer {
@@ -208,5 +216,147 @@ describe("prepare", (): void => {
     graphics.dispose();
     graphics.dispose();
     assert.equal(prop.object.children.length, 0);
+  });
+
+  test("binds prints on a GPU skin and on a crowd to the carrier's weights and program, and faults unread shaders", async (): Promise<void> => {
+    const skinGeo: THREE.PlaneGeometry = new THREE.PlaneGeometry(4, 2, 2, 1);
+    skinGeo.rotateX(-Math.PI / 2);
+    skinGeo.translate(0, 1, 0);
+    const pos = skinGeo.getAttribute("position");
+    const skinIdx: Uint16Array = new Uint16Array(pos.count * 4);
+    const skinW: Float32Array = new Float32Array(pos.count * 4);
+    for (let v: number = 0; v < pos.count; ++v) {
+      const t: number = (pos.getX(v) + 2) / 4;
+      skinIdx[4 * v] = 0;
+      skinIdx[4 * v + 1] = 1;
+      skinW[4 * v] = 1 - t;
+      skinW[4 * v + 1] = t;
+    }
+    skinGeo.setAttribute("skinIndex", new THREE.BufferAttribute(skinIdx, 4));
+    skinGeo.setAttribute("skinWeight", new THREE.BufferAttribute(skinW, 4));
+    const skin: PosedSkinnedMesh = new PosedSkinnedMesh(skinGeo, new THREE.MeshBasicMaterial(), "dual-quaternion");
+    const rootBone: THREE.Bone = new THREE.Bone();
+    const tipBone: THREE.Bone = new THREE.Bone();
+    rootBone.add(tipBone);
+    skin.add(rootBone);
+    skin.bind(new THREE.Skeleton([rootBone, tipBone]));
+    bindVertexDeformations(skin, [DUAL_QUATERNION_DEFORMATION]);
+
+    const [skinProps, skinProp] = setup([{ time: 0, graphic: plain }], kiosk(2), new Map([["shirt", skin]]));
+    const skinMounted: IAutoMovieRenderSurfaceGraphicsObject = await mounted(skinProps);
+    const skinMeshes: THREE.Object3D[] = keyGroups(skinProp)[0]!.children;
+    assert.ok(skinMeshes.length >= 2);
+    for (const child of skinMeshes) {
+      assert.ok(child instanceof PosedSkinnedMesh);
+      assert.equal(child.skeleton, skin.skeleton);
+      assert.deepEqual(readVertexDeformations(child), [DUAL_QUATERNION_DEFORMATION]);
+      const weights = child.geometry.getAttribute("skinWeight");
+      assert.ok(weights !== undefined && weights.count > 0);
+      for (let v: number = 0; v < weights.count; ++v) {
+        const sum: number = weights.getX(v) + weights.getY(v) + weights.getZ(v) + weights.getW(v);
+        assert.ok(Math.abs(sum - 1) < 1e-5, `weight sum ${sum}`);
+      }
+    }
+    skinMounted.dispose();
+
+    const crowdGeo: THREE.PlaneGeometry = new THREE.PlaneGeometry(4, 2, 1, 1);
+    crowdGeo.rotateX(-Math.PI / 2);
+    crowdGeo.translate(0, 1, 0);
+    const cCount: number = crowdGeo.getAttribute("position").count;
+    crowdGeo.setAttribute("automovieRows", new THREE.BufferAttribute(new Uint16Array(cCount * 4), 4));
+    crowdGeo.setAttribute(
+      "automovieShares",
+      new THREE.BufferAttribute(Float32Array.from({ length: cCount * 4 }, (_, i): number => (i % 4 === 0 ? 1 : 0)), 4),
+    );
+    crowdGeo.setAttribute("automoviePhase", new THREE.InstancedBufferAttribute(Float32Array.of(0.1, 0.5), 1));
+    const crowd: THREE.InstancedMesh = new THREE.InstancedMesh(crowdGeo, new THREE.MeshBasicMaterial(), 2);
+    crowd.setMatrixAt(0, new THREE.Matrix4().makeTranslation(1, 0, 0));
+    crowd.setMatrixAt(1, new THREE.Matrix4().makeTranslation(5, 0, 0));
+    crowd.instanceMatrix.needsUpdate = true;
+    crowd.userData.automovieSlots = [0, 1];
+    const clip = createFormationClipLiteral();
+    bindFormationClip(crowd, clip);
+    const [crowdProps, crowdProp] = setup([{ time: 0, graphic: plain }], kiosk(2), new Map([["crowd", crowd]]));
+    const crowdMounted: IAutoMovieRenderSurfaceGraphicsObject = await mounted(crowdProps);
+    const crowdMeshes: THREE.Object3D[] = keyGroups(crowdProp)[0]!.children;
+    assert.ok(crowdMeshes.length >= 2);
+    for (const child of crowdMeshes) {
+      assert.ok(child instanceof THREE.InstancedMesh);
+      assert.equal(child.count, 2);
+      assert.deepEqual(readVertexDeformations(child), [readFormationClipDeformation(clip)]);
+      assert.ok(child.geometry.hasAttribute("automovieRows"));
+      assert.ok(child.geometry.hasAttribute("automovieShares"));
+      assert.ok(child.geometry.hasAttribute("automoviePhase"));
+    }
+    crowdMounted.dispose();
+
+    const foreign: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(4, 0.1, 2), new THREE.ShaderMaterial());
+    foreign.position.y = 0.95;
+    const [foreignProps, foreignProp] = setup([{ time: 0, graphic: plain }], kiosk(2), new Map([["custom", foreign]]));
+    const foreignMounted: IAutoMovieRenderSurfaceGraphicsObject = await mounted(foreignProps);
+    const [foreignRoot] = foreignProp.object.children.filter((c) => c.userData[SURFACE_GRAPHIC_KEY] === true);
+    assert.deepEqual(readDrawFaults(foreignRoot!).map(({ code }): string => code), ["graphic-flat"]);
+    foreignMounted.dispose();
+  });
+
+  test("swaps and decodes every feed mesh across multiple crowd batches during renderFeeds", async (): Promise<void> => {
+    function makeBatch(offsetX: number): THREE.InstancedMesh {
+      const geo: THREE.PlaneGeometry = new THREE.PlaneGeometry(4, 2, 1, 1);
+      geo.rotateX(-Math.PI / 2);
+      geo.translate(0, 1, 0);
+      const cCount: number = geo.getAttribute("position").count;
+      geo.setAttribute("automovieRows", new THREE.BufferAttribute(new Uint16Array(cCount * 4), 4));
+      geo.setAttribute(
+        "automovieShares",
+        new THREE.BufferAttribute(Float32Array.from({ length: cCount * 4 }, (_, i): number => (i % 4 === 0 ? 1 : 0)), 4),
+      );
+      const batch: THREE.InstancedMesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial(), 1);
+      batch.setMatrixAt(0, new THREE.Matrix4().makeTranslation(offsetX, 0, 0));
+      batch.instanceMatrix.needsUpdate = true;
+      batch.userData.automovieSlots = [0];
+      bindFormationClip(batch, createFormationClipLiteral());
+      return batch;
+    }
+    const batchA: THREE.InstancedMesh = makeBatch(0);
+    const batchB: THREE.InstancedMesh = makeBatch(3);
+    const [props, prop] = setup(
+      [{ time: 0, graphic: fed }],
+      kiosk(2),
+      new Map<string, THREE.Object3D>([["batchA", batchA], ["batchB", batchB]]),
+    );
+    const graphics: IAutoMovieRenderSurfaceGraphicsObject = await mounted(props);
+    graphics.apply({ shotId: "test", surfaceGraphics: [{ node: "booth", surface: "screen", key: 0, graphic: fed }] });
+    const feedMeshes: THREE.Mesh[] = keyGroups(prop)[0]!.children.filter(
+      (child): child is THREE.Mesh =>
+        child instanceof THREE.Mesh &&
+        child.material instanceof THREE.MeshBasicMaterial &&
+        child.material.map !== null,
+    );
+    assert.equal(feedMeshes.length, 2);
+    const originalMaterials: THREE.Material[] = feedMeshes.map((mesh): THREE.Material => mesh.material as THREE.Material);
+    assert.notEqual(originalMaterials[0], originalMaterials[1]);
+    // Both cloned feed materials carry the surface-feed decode patch.
+    for (const mat of originalMaterials)
+      assert.match(mat.customProgramCacheKey(), /surface-feed/u);
+
+    let seenDuringRender: THREE.Material[] = [];
+    const host: IAutoMovieRenderFilmResponseRenderer = renderer((): void => {
+      seenDuringRender = feedMeshes.map((mesh): THREE.Material => mesh.material as THREE.Material);
+    });
+    graphics.renderFeeds(host, new THREE.Scene(), (id: string): THREE.Camera | undefined =>
+      id === "lobby" ? new THREE.PerspectiveCamera() : undefined,
+    );
+    assert.equal(seenDuringRender.length, 2);
+    // Neither batch renders with the live feed target while rendering into that target.
+    for (const [i, activeMat] of seenDuringRender.entries()) {
+      assert.notEqual(activeMat, originalMaterials[i]);
+      assert.equal((activeMat as THREE.MeshBasicMaterial).map, null);
+    }
+    // Both original materials are restored after renderFeeds.
+    assert.deepEqual(
+      feedMeshes.map((mesh): THREE.Material => mesh.material as THREE.Material),
+      originalMaterials,
+    );
+    graphics.dispose();
   });
 });

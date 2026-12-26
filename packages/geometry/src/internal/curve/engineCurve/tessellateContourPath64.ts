@@ -7,6 +7,7 @@ import {
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
 import { binary64SumProductsSign } from "../../binary64/binary64SumProductsSign";
 import type { IContourEdgeUse } from "./IContourEdgeUse";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 
 /**
  * Build indexed strips from saved millimetre rings and their walks.
@@ -53,14 +54,17 @@ export function tessellateContourPath64(
       !p ||
       !q ||
       p.stationMm >= q.stationMm ||
+      !Number.isSafeInteger(pair.startP) ||
       pair.startP < 0 ||
       pair.startP >= p.pointsMm.length ||
+      !Number.isSafeInteger(pair.startQ) ||
       pair.startQ < 0 ||
       pair.startQ >= q.pointsMm.length ||
       /[^PQ]/.test(pair.steps) ||
       pair.steps.length !== p.pointsMm.length + q.pointsMm.length ||
       [...pair.steps].filter((step: string): boolean => step === "P").length !==
         p.pointsMm.length ||
+      !Number.isFinite(pair.objectiveAreaMm2) ||
       pair.objectiveAreaMm2 < 0
     )
       throw new Error(
@@ -148,7 +152,8 @@ export function tessellateContourPath64(
         products[4]! - products[5]!,
       ];
       // The norm is twice the area in square metres.
-      const areaMm2: number = Math.hypot(...normal) * 500_000;
+      const areaMm2: number =
+        hypotBinary64(normal[0]!, normal[1]!, normal[2]!) * 500_000;
       // Detects overflow of this code's own edges, products and area, not an
       // invalid input, before opposite infinities can meet.
       if (
@@ -198,7 +203,7 @@ export function tessellateContourPath64(
     reports.push(report);
   }
   for (let i: number = 0; i < normals.length; i += 3) {
-    const length: number = Math.hypot(
+    const length: number = hypotBinary64(
       normals[i]!,
       normals[i + 1]!,
       normals[i + 2]!,

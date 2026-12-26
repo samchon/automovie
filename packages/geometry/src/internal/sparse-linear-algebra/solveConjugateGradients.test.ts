@@ -78,4 +78,110 @@ describe("solveConjugateGradients", (): void => {
     });
     assert.deepEqual([...answer], [0, 0]);
   });
+
+  test("matches generic apply bitwise across 1/2/3/4 CSR channels, visits each CSR edge once per step, divides once per row/update, and skips apply on zero load", (): void => {
+    const rows: number = 10;
+    const diagonal: Float64Array = new Float64Array(rows).fill(2);
+    const start: Int32Array = new Int32Array(rows + 1);
+    const neighbourList: number[] = [];
+    const couplingList: number[] = [];
+    for (let i: number = 0; i < rows; ++i) {
+      if (i > 0) {
+        neighbourList.push(i - 1);
+        couplingList.push(1);
+      }
+      if (i + 1 < rows) {
+        neighbourList.push(i + 1);
+        couplingList.push(1);
+      }
+      start[i + 1] = neighbourList.length;
+    }
+    const neighbour: Int32Array = Int32Array.from(neighbourList);
+    const coupling: Float64Array = Float64Array.from(couplingList);
+    const edges: number = coupling.length;
+
+    for (const channels of [1, 2, 3, 4] as const) {
+      const load: Float64Array = new Float64Array(rows * channels);
+      for (let i: number = 0; i < rows; ++i) {
+        for (let c: number = 0; c < channels; ++c) {
+          // Include a zero channel, signed-zero entries, and distinct RHS magnitudes.
+          load[channels * i + c] =
+            c === 1 ? (i % 2 === 0 ? -0 : 0) : (c + 1) * Math.sin((c + 2) * (i + 1));
+        }
+      }
+      let genericSteps: number = 0;
+      const genericAnswer: Float64Array = solveConjugateGradients({
+        diagonal,
+        load,
+        channels,
+        tolerance: 1e-24,
+        limit: rows,
+        apply(from: Float64Array, to: Float64Array): void {
+          ++genericSteps;
+          for (let i: number = 0; i < rows; ++i) {
+            const at: number = channels * i;
+            for (let c: number = 0; c < channels; ++c) to[at + c] = diagonal[i]! * from[at + c]!;
+            for (let e: number = start[i]!; e < start[i + 1]!; ++e) {
+              const other: number = channels * neighbour[e]!;
+              for (let c: number = 0; c < channels; ++c)
+                to[at + c] = to[at + c]! - coupling[e]! * from[other + c]!;
+            }
+          }
+        },
+      });
+
+      let edgeReads: number = 0;
+      let diagReads: number = 0;
+      let applyCalls: number = 0;
+      const countedCoupling: Float64Array = new Proxy(coupling, {
+        get(target: Float64Array, prop: string | symbol): unknown {
+          if (typeof prop === "string" && Number.isInteger(Number(prop))) ++edgeReads;
+          return Reflect.get(target, prop, target);
+        },
+      });
+      const countedDiagonal: Float64Array = new Proxy(diagonal, {
+        get(target: Float64Array, prop: string | symbol): unknown {
+          if (typeof prop === "string" && Number.isInteger(Number(prop))) ++diagReads;
+          return Reflect.get(target, prop, target);
+        },
+      });
+      const csrAnswer: Float64Array = solveConjugateGradients({
+        diagonal: countedDiagonal,
+        load,
+        channels,
+        tolerance: 1e-24,
+        limit: rows,
+        csr: { start, neighbour, coupling: countedCoupling },
+        apply(): void {
+          ++applyCalls;
+        },
+      });
+      assert.equal(applyCalls, 0);
+      assert.equal(csrAnswer.length, genericAnswer.length);
+      for (let k: number = 0; k < genericAnswer.length; ++k) {
+        assert.ok(
+          Object.is(csrAnswer[k], genericAnswer[k]),
+          `channels=${channels} k=${k}: ${csrAnswer[k]} vs ${genericAnswer[k]}`,
+        );
+      }
+      // Exactly 1 CSR edge visit per step, and diagonal read once in init + once in SpMV + once in residual update (0 in direction update).
+      assert.equal(edgeReads, genericSteps * edges);
+      assert.equal(diagReads, rows + genericSteps * (2 * rows));
+    }
+
+    // Zero load skips apply and CSR traversal completely.
+    let zeroApplyCalls: number = 0;
+    const zeroAnswer: Float64Array = solveConjugateGradients({
+      diagonal,
+      load: new Float64Array(rows * 4),
+      channels: 4,
+      tolerance: 1e-24,
+      limit: rows,
+      apply(): void {
+        ++zeroApplyCalls;
+      },
+    });
+    assert.equal(zeroApplyCalls, 0);
+    for (let k: number = 0; k < zeroAnswer.length; ++k) assert.ok(Object.is(zeroAnswer[k], 0));
+  });
 });

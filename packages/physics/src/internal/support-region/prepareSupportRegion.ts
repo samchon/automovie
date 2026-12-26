@@ -1,4 +1,7 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { IBearing } from "./IBearing";
@@ -111,7 +114,7 @@ export function prepareSupportRegion(
       (x, z): IRegionReach => {
         const outcome: ILoadOutcome = search.reach(x, z);
         if (outcome.open) {
-          const length: number = Math.hypot(outcome.x, outcome.z);
+          const length: number = AutoMovieGeometryMath.hypot(outcome.x, outcome.z);
           return {
             ...outcome,
             x: outcome.x / length,

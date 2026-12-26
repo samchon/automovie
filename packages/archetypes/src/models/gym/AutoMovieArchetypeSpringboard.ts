@@ -107,4 +107,7 @@ export namespace AutoMovieArchetypeSpringboard {
   /** The band of each figure. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
     SPRINGBOARD_BANDS;
+
+  /** Reference springboard mass in kilograms. */
+  export const REFERENCE = { mass: 20 } as const;
 }

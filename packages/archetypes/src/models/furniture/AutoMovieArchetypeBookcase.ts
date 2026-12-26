@@ -61,4 +61,7 @@ export namespace AutoMovieArchetypeBookcase {
     AutoMovieArchetypeStorage.IParams,
     "location" | "id" | "colors" | "shelves" | Dimension
   >;
+
+  /** Reference empty mass in kilograms. */
+  export const REFERENCE = { mass: 34 } as const;
 }

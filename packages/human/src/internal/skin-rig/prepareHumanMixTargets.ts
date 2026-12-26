@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryMeshInspectionOperations,
   AutoMovieGeometryRigPoseOperations as RigPose,
   AutoMovieGeometrySkinning,
@@ -46,7 +47,8 @@ export function prepareHumanMixTargets(
 ): IAutoMovieMeshMorphTarget[] {
   const { mesh, rig: { poser, rest: restBones, place: placeRig }, shape }: IHumanMixTargetInput = input;
   const leastShift: number = leastHumanShift(input.accuracy);
-  const leastTurned: number = (10 * input.accuracy) ** 2;
+  const side: number = 10 * input.accuracy;
+  const leastTurned: number = side * side;
   const targets: IAutoMovieMeshMorphTarget[] = [...(mesh.targets ?? [])];
   const opening: IHumanSkinOpening = prepareHumanSkinOpening({
     positions: mesh.positions,
@@ -54,6 +56,7 @@ export function prepareHumanMixTargets(
     seen: input.seen,
     held: input.held,
   });
+  const wordCount: number = (opening.faceCount + 31) >>> 5;
   const turnBack: ReturnType<typeof prepareHumanSkinTurnBack> = prepareHumanSkinTurnBack(
     mesh,
     restBones,
@@ -68,6 +71,12 @@ export function prepareHumanMixTargets(
       : AutoMovieGeometrySkinning.prepareSkinOffsets(mesh, restBones);
   // The pose alone decides these offsets, and most expressions share the pose at rest.
   const offsets: Map<string, Float64Array> = new Map();
+  // Reusable scratch buffers: only `face` (and local `moved`) vertices change per pose.
+  const rest: ArrayLike<number> = mesh.positions;
+  const restF32: Float32Array = Float32Array.from(rest);
+  const poseScratch: Float64Array = Float64Array.from(rest);
+  const openedScratch: Float64Array = Float64Array.from(rest);
+  const storedScratch: Float64Array = new Float64Array(rest.length);
   let pose: (names: readonly string[]) => IPose = prepare();
 
   /** The posing of the skin under every target there is so far. */
@@ -90,7 +99,7 @@ export function prepareHumanMixTargets(
         offsets.set(key, corrected(bones).slice());
       const skin: Float64Array = place(
         bones,
-        Float64Array.from(mesh.positions),
+        poseScratch,
         morphs,
         face,
         offsets.get(key),
@@ -100,7 +109,6 @@ export function prepareHumanMixTargets(
   }
 
   // What each expression alone does to the skin.
-  const rest: ArrayLike<number> = mesh.positions;
   const drawn: IUnit[] = [];
   const channels: ReadonlySet<string> = new Set([
     ...targets.filter(({ weight }: IAutoMovieMeshMorphTarget): boolean => !weight).map((
@@ -118,17 +126,42 @@ export function prepareHumanMixTargets(
     drawn.push(unite([name], pose([name])));
   }
   function unite(names: readonly string[], posed: IPose): IUnit {
-    const skin: Float32Array = Float32Array.from(posed.skin);
-    const moved: Uint8Array = new Uint8Array(rest.length / 3);
-    for (let v: number = 0; v < moved.length; ++v)
-      if (Math.hypot(
-        skin[3 * v]! - rest[3 * v]!, skin[3 * v + 1]! - rest[3 * v + 1]!, skin[3 * v + 2]! - rest[3 * v + 2]!,
-      ) > leastShift) moved[v] = 1;
+    const skin: Float32Array = restF32.slice();
+    const movedVertices: number[] = [];
+    for (let i: number = 0; i < face.length; ++i) {
+      const v: number = face[i]!;
+      const o: number = 3 * v;
+      const x: number = posed.skin[o]!;
+      const y: number = posed.skin[o + 1]!;
+      const z: number = posed.skin[o + 2]!;
+      skin[o] = x;
+      skin[o + 1] = y;
+      skin[o + 2] = z;
+      if (
+        AutoMovieGeometryMath.hypot(
+          skin[o]! - rest[o]!,
+          skin[o + 1]! - rest[o + 1]!,
+          skin[o + 2]! - rest[o + 2]!,
+        ) > leastShift
+      )
+        movedVertices.push(v);
+    }
+    const faces: Int32Array = opening.facesOf(movedVertices);
+    const faceBits: Uint32Array = new Uint32Array(wordCount);
+    for (let i: number = 0; i < faces.length; ++i) {
+      const t: number = faces[i]!;
+      faceBits[t >>> 5] = faceBits[t >>> 5]! | (1 << (t & 31));
+    }
+    const minFace: number = faces.length > 0 ? faces[0]! : -1;
+    const maxFace: number = faces.length > 0 ? faces[faces.length - 1]! : -1;
     return {
       names,
       skin,
       placed: posed.placed,
-      faces: opening.faces(moved),
+      faces,
+      faceBits,
+      minFace,
+      maxFace,
     };
   }
   const correctives: IAutoMovieMeshMorphTarget[] = [];
@@ -193,71 +226,92 @@ export function prepareHumanMixTargets(
     };
     for (const [a, b] of pairs) {
       if (a.names[0]!.startsWith(JAW) && b.names[0]!.startsWith(JAW)) continue;
-      const both: Int32Array = common(a.faces, b.faces);
+      const both: Int32Array = common(a, b);
       const parts: IHumanSkinOpening.IPair = [a.skin, b.skin];
-      if (opening.turned(null, parts, both) < LOOK * leastTurned && !raiseTogether(a, b))
+      if (
+        (both.length === 0 || opening.turned(null, parts, both) < LOOK * leastTurned) &&
+        !raiseTogether(a, b)
+      )
         continue;
       const names: string[] = [...a.names, ...b.names];
       const { skin, placed: { bones }, morphs }: IPose = pose(names);
-      const before: number = opening.turned(skin, parts, both);
-      if (before < leastTurned) continue;
+      const before = opening.inspectTurned(skin, parts, both);
+      if (before.area < leastTurned) continue;
       const shifts: Map<number, AutoMovieVector3Tuple> = opening.open(
         skin,
         parts,
         both,
+        undefined,
+        before.triangles,
       );
-      const opened: Float64Array = Float64Array.from(skin);
+      for (let i: number = 0; i < face.length; ++i) {
+        const o: number = 3 * face[i]!;
+        openedScratch[o] = skin[o]!;
+        openedScratch[o + 1] = skin[o + 1]!;
+        openedScratch[o + 2] = skin[o + 2]!;
+      }
       const moved: number[] = [];
       for (const [v, shift] of shifts) {
-        if (Math.hypot(...shift) <= leastShift) continue;
+        if (AutoMovieGeometryMath.hypot(shift[0], shift[1], shift[2]) <= leastShift) continue;
         moved.push(v);
-        for (let axis: number = 0; axis < 3; ++axis) opened[3 * v + axis]! += shift[axis]!;
+        const o: number = 3 * v;
+        openedScratch[o] = skin[o]! + shift[0];
+        openedScratch[o + 1] = skin[o + 1]! + shift[1];
+        openedScratch[o + 2] = skin[o + 2]! + shift[2];
       }
-      if (
-        moved.length === 0 ||
-        opening.turned(opened, parts, both) > before / 2
-      )
-        continue;
-      const back: ReturnType<typeof turnBack> = turnBack(
-        bones,
-        AutoMovieGeometryMeshInspectionOperations.spreadMeshVertices(mesh.indices!, moved),
-      );
-      const stored: Float64Array = new Float64Array(rest.length);
-      const turned: number[] = [0, 0, 0];
-      for (const v of moved) {
-        back(v, shifts.get(v)!, turned);
-        stored.set(turned, 3 * v);
-      }
-      const { indices, positions, normals }: ReturnType<IHumanMixTargetInput["shape"]> = shape(
-        stored,
-        moved.sort((p: number, q: number): number => p - q),
-        {
-          at: (v: number, out: number[]): void => {
-            for (let axis: number = 0; axis < 3; ++axis)
-              out[axis] = opened[3 * v + axis]!;
-          },
-          back,
-        },
-      );
-      // The other targets shade their part of the mixture already.
-      const rows: Map<number, number> = new Map(
-        indices.map((v: number, row: number): [number, number] => [v, row]),
-      );
-      targets.forEach((target: IAutoMovieMeshMorphTarget, i: number): void => {
-        const weight: number = morphs[i] ?? 0;
-        if (weight === 0 || !target.normals) return;
-        for (let from: number = 0; 3 * from < target.positions.length; ++from) {
-          const row: number | undefined = rows.get(target.indices ? target.indices[from]! : from);
-          if (row === undefined) continue;
-          for (let axis: number = 0; axis < 3; ++axis)
-            normals[3 * row + axis]! -= weight * target.normals[3 * from + axis]!;
+      try {
+        if (
+          moved.length === 0 ||
+          opening.turned(openedScratch, parts, both) > before.area / 2
+        )
+          continue;
+        const back: ReturnType<typeof turnBack> = turnBack(bones, opening.surround(moved));
+        const turned: number[] = [0, 0, 0];
+        for (const v of moved) {
+          back(v, shifts.get(v)!, turned);
+          storedScratch.set(turned, 3 * v);
         }
-      });
-      added.push({
-        // The lips' contact may already have a target of its own for the same pair.
-        name: `${names.join("_")}_opening`, indices, positions, normals,
-        weight: { factors: names.map(weighHumanExpression) },
-      });
+        const { indices, positions, normals }: ReturnType<IHumanMixTargetInput["shape"]> = shape(
+          storedScratch,
+          moved.sort((p: number, q: number): number => p - q),
+          {
+            at: (v: number, out: number[]): void => {
+              for (let axis: number = 0; axis < 3; ++axis)
+                out[axis] = openedScratch[3 * v + axis]!;
+            },
+            back,
+          },
+        );
+        // The other targets shade their part of the mixture already.
+        const rows: Map<number, number> = new Map(
+          indices.map((v: number, row: number): [number, number] => [v, row]),
+        );
+        targets.forEach((target: IAutoMovieMeshMorphTarget, i: number): void => {
+          const weight: number = morphs[i] ?? 0;
+          if (weight === 0 || !target.normals) return;
+          for (let from: number = 0; 3 * from < target.positions.length; ++from) {
+            const row: number | undefined = rows.get(target.indices ? target.indices[from]! : from);
+            if (row === undefined) continue;
+            for (let axis: number = 0; axis < 3; ++axis)
+              normals[3 * row + axis]! -= weight * target.normals[3 * from + axis]!;
+          }
+        });
+        added.push({
+          // The lips' contact may already have a target of its own for the same pair.
+          name: `${names.join("_")}_opening`, indices, positions, normals,
+          weight: { factors: names.map(weighHumanExpression) },
+        });
+      } finally {
+        for (const v of moved) {
+          const o: number = 3 * v;
+          openedScratch[o] = rest[o]!;
+          openedScratch[o + 1] = rest[o + 1]!;
+          openedScratch[o + 2] = rest[o + 2]!;
+          storedScratch[o] = 0;
+          storedScratch[o + 1] = 0;
+          storedScratch[o + 2] = 0;
+        }
+      }
     }
     if (added.length === 0) return;
     correctives.push(...added);
@@ -266,17 +320,31 @@ export function prepareHumanMixTargets(
   }
 }
 
-/** The numbers in both of two ascending lists. */
-function common(a: Int32Array, b: Int32Array): Int32Array {
+const EMPTY_INT32: Int32Array = new Int32Array(0);
+
+/** Ascending intersection of two units' moved face sets via packed membership testing. */
+function common(a: IUnit, b: IUnit): Int32Array {
+  if (
+    a.faces.length === 0 ||
+    b.faces.length === 0 ||
+    a.maxFace < b.minFace ||
+    b.maxFace < a.minFace
+  )
+    return EMPTY_INT32;
+  const [small, large]: [IUnit, IUnit] =
+    a.faces.length <= b.faces.length ? [a, b] : [b, a];
+  const bits: Uint32Array = large.faceBits;
+  const smallFaces: Int32Array = small.faces;
+  const lo: number = Math.max(a.minFace, b.minFace);
+  const hi: number = Math.min(a.maxFace, b.maxFace);
   const list: number[] = [];
-  for (let i: number = 0, k: number = 0; i < a.length && k < b.length; )
-    if (a[i] === b[k]) {
-      list.push(a[i]!);
-      ++i;
-      ++k;
-    } else if (a[i]! < b[k]!) ++i;
-    else ++k;
-  return Int32Array.from(list);
+  for (let i: number = 0; i < smallFaces.length; ++i) {
+    const t: number = smallFaces[i]!;
+    if (t < lo) continue;
+    if (t > hi) break;
+    if ((bits[t >>> 5]! & (1 << (t & 31))) !== 0) list.push(t);
+  }
+  return list.length === 0 ? EMPTY_INT32 : Int32Array.from(list);
 }
 
 /** One expression, or both halves of one, with the skin under it alone. */
@@ -285,8 +353,14 @@ interface IUnit {
   skin: ArrayLike<number>;
   placed: IHumanPlacedRig;
 
-  /** The judged triangles that it moves. */
+  /** The judged triangles that it moves, in ascending order. */
   faces: Int32Array;
+  /** Packed membership bitset indexed by triangle ordinal. */
+  faceBits: Uint32Array;
+  /** First moved triangle index, or -1 if empty. */
+  minFace: number;
+  /** Last moved triangle index, or -1 if empty. */
+  maxFace: number;
 }
 
 interface IPose {

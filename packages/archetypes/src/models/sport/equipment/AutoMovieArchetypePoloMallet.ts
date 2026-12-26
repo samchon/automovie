@@ -124,6 +124,16 @@ export namespace AutoMovieArchetypePoloMallet {
     Record<Dimension, AutoMovieModelUnit>
   > = POLO_MALLET_UNITS;
   /** What a dimension is where the author states none. */
-  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
-    POLO_MALLET_REFERENCE;
+  export const REFERENCE = {
+    ...POLO_MALLET_REFERENCE,
+    headDensity: 1.2,
+    caneDiameter: 0.014,
+    gripLength: 0.2,
+    slingHeight: 0.12,
+    length: 1.2192,
+    headLength: 0.21,
+    headDiameter: 0.045,
+    gripDiameter: 0.025,
+    mass: 0.45,
+  } as const;
 }

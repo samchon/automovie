@@ -1,10 +1,10 @@
-import { HUMANOID_SURFACE_REGION_TABLE } from "../humanoid-rom/HUMANOID_SURFACE_REGION_TABLE";
+import { HUMAN_SURFACE_REGION_TABLE } from "../humanoid-rom/HUMAN_SURFACE_REGION_TABLE";
 import { DIGITS } from "../humanoid-surfaces/DIGITS";
 
 /** The bone that carries a site of a person, or `null` for a name that is none. */
 export function humanSiteBone(site: string): string | null {
-  if (Object.hasOwn(HUMANOID_SURFACE_REGION_TABLE, site))
-    return HUMANOID_SURFACE_REGION_TABLE[site]!.station.bone;
+  if (Object.hasOwn(HUMAN_SURFACE_REGION_TABLE, site))
+    return HUMAN_SURFACE_REGION_TABLE[site]!.station.bone;
   const [, name, side] = /^(.+)(Left|Right)$/.exec(site) ?? [];
   if (name === undefined || side === undefined) return MEDIAN.get(site) ?? null;
   const bone: string | undefined = PAIRED.get(name);

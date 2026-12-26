@@ -1,11 +1,14 @@
 import type { IAutoMovieDirections, IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { facing } from "../../../internal/statement/facing";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
+import { drawActs } from "../../../internal/test/staging/drawActs";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
@@ -14,6 +17,9 @@ import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionTouch } from "./AutoMovieMotionTouch";
+import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+
+useStageCompiler();
 
 const OPEN: IAutoMovieDirections = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } };
 const table = placeBox({ id: "table", half: { x: 0.5, y: 0.3, z: 0.2 }, mass: null, at: { x: 0, y: 0.3, z: 0.65 } });
@@ -74,7 +80,7 @@ describe("Ends that touch and leave again", (): void => {
       seconds: 3, bodies: [arm("arm", 0), placeBox({ id: "cube", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at: { x: -0.2, y: 0.64, z: 0.65 } }), table],
       statements: [
         AutoMovieMotionContact.hold({ id: "lies", from: STAGE_START, a: onPart("cube", "bottom"), b: facing(onTable(-0.2)), lead: 0, lasts: { type: "instant", id: "takes/contact" }, stance: UNSTATED }),
-        AutoMovieMotionContact.hold({ id: "takes", from: STAGE_START, a: grip[0], b: grip[1], hold: OPEN, lead: 1, arrives: 0.8, lasts: null, stance: UNSTATED }),
+        AutoMovieMotionContact.hold({ id: "takes", from: STAGE_START, a: grip[0], b: grip[1], hold: OPEN, arrives: 0.8, lasts: null, stance: UNSTATED }),
         AutoMovieMotionTouch.touch({
           id: "wipes", from: { type: "instant", id: "takes/contact" }, arrives: 0.8, lasts: 0.6, stance: UNSTATED,
           ends: [{
@@ -128,5 +134,87 @@ describe("Ends that touch and leave again", (): void => {
     assertNear(played.value("member", "bend", 1.2), -80, "closed at the touch", 0.51);
     assertNear(played.value("member", "bend", 1.6), -30, "open on the way", 0.51);
     assertNear(distanceOf(played.frame("arm", "tip", 2.5).position, back), 0, "back");
+  });
+
+  test("touch covers stated stance, rests without strokes, tap with return, and unreachable finding", (): void => {
+    const back: IAutoMovieVector3 = { x: 0.3, y: 0.9, z: 0.5 };
+    const lifted: IAutoMovieVector3 = { x: 0.3, y: 0.8, z: 0.6 };
+    const played = playActs({
+      seconds: 3, bodies: [arm("rests", -0.3), arm("taps", 0.3), table],
+      statements: [AutoMovieMotionTouch.touch({
+        id: "touches", from: STAGE_START, arrives: 0.8, lasts: 0.8,
+        stance: { ...UNSTATED, bearings: [{ type: "stays", end: onPart("rests"), on: worldAt({ x: -0.3, y: 0, z: 0 }) }] },
+        ends: [
+          { type: "rests", touch: { a: onTable(-0.3), b: onPart("rests", "tip"), hold: OPEN }, shape: null, strokes: null, returns: null },
+          {
+            type: "taps", shape: null,
+            taps: {
+              period: { least: 0.6, most: 0.6 }, count: 2, places: [{ end: onPart("taps", "tip"), target: worldAt(lifted), share: 0.9, until: 1, sets: null }],
+              touches: [{ a: onTable(0.3), b: onPart("taps", "tip"), hold: OPEN, from: 0.4, to: 0.6, sets: 1, begin: { over: 0, clear: 0.02 }, end: { over: 0, clear: 0.02 } }],
+            },
+            returns: { end: onPart("taps", "tip"), target: worldAt(back), arrives: 0.5, stance: UNSTATED },
+          },
+        ],
+      })],
+    });
+    assertNear(distanceOf(played.frame("rests", "tip", 1.2).position, { x: -0.3, y: 0.6, z: 0.65 }), 0, "rests without strokes holds surface");
+    assertNear(distanceOf(played.frame("taps", "tip", played.second("touches/end")).position, back), 0, "tap returns to back");
+
+    const missed = drawActs({
+      seconds: 1.5, bodies: [placeReacher({ id: "arm", length: 0.4, at: ORIGIN })],
+      statements: [AutoMovieMotionTouch.touch({
+        id: "far", from: STAGE_START, arrives: 0.6, lasts: 0.4, stance: UNSTATED,
+        ends: [{ type: "rests", touch: { a: worldAt({ x: 0, y: 0.6, z: 3 }), b: onPart("arm", "tip"), hold: OPEN }, shape: null, strokes: null, returns: null }],
+      })],
+    });
+    assert.ok(missed.errors.length > 0 || missed.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "unreachable touch must report a finding");
+  });
+
+  test("highFive covers empty offers/returns, several pairs, stated stance, and unreachable partner finding", (): void => {
+    const played = playActs({
+      seconds: 2,
+      bodies: [
+        arm("oneL", -0.2), placeReacher({ id: "twoL", length: 0.5, at: { x: -0.2, y: 0, z: 1.2 }, facing: 180 }),
+        arm("oneR", 0.2), placeReacher({ id: "twoR", length: 0.5, at: { x: 0.2, y: 0, z: 1.2 }, facing: 180 }),
+      ],
+      statements: [AutoMovieMotionTouch.highFive({
+        id: "ten", from: STAGE_START, arrives: 0.8, dwell: 0.2,
+        stance: { ...UNSTATED, bearings: [{ type: "stays", end: onPart("oneL"), on: worldAt({ x: -0.2, y: 0, z: 0 }) }] },
+        meets: [
+          { a: onPart("oneL", "tip"), b: onPart("twoL", "tip"), hold: OPEN },
+          { a: onPart("oneR", "tip"), b: onPart("twoR", "tip"), hold: OPEN },
+        ],
+        offers: [], returns: [],
+      })],
+    });
+    assertNear(played.second("ten/contact"), 0.8, "contact");
+    assertNear(played.second("ten/end"), 1.0, "empty returns ends at leaves");
+    assertNear(distanceOf(played.frame("oneL", "tip", 0.9, "left").position, played.frame("twoL", "tip", 0.9, "left").position), 0, "left pair meets");
+    assertNear(distanceOf(played.frame("oneR", "tip", 0.9, "left").position, played.frame("twoR", "tip", 0.9, "left").position), 0, "right pair meets");
+
+    const missed = drawActs({
+      seconds: 1.5, bodies: [arm("one", 0), placeReacher({ id: "far", length: 0.4, at: { x: 0, y: 0, z: 4 }, facing: 180 })],
+      statements: [AutoMovieMotionTouch.highFive({
+        id: "apart", from: STAGE_START, arrives: 0.6, dwell: 0.2, stance: UNSTATED,
+        meets: [{ a: onPart("one", "tip"), b: onPart("far", "tip"), hold: OPEN }], offers: [], returns: [],
+      })],
+    });
+    assert.ok(missed.errors.length > 0 || missed.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "out-of-reach highFive partners must report a finding");
+  });
+
+  test("blownKiss covers opens: null, returns: null, and stated stance", (): void => {
+    const sent: IAutoMovieVector3 = { x: 0.1, y: 0.95, z: 0.7 };
+    const played = playActs({
+      seconds: 2.5, bodies: [arm("arm", 0), table],
+      statements: [AutoMovieMotionTouch.blownKiss({
+        id: "sends", from: STAGE_START, touch: { a: onTable(0), b: onPart("arm", "tip"), hold: OPEN }, arrives: 0.8, dwell: 0.2,
+        sends: { end: onPart("arm", "tip"), target: worldAt(sent), arrives: 0.5, stance: UNSTATED },
+        opens: null, stays: 0.3, returns: null,
+        stance: { ...UNSTATED, bearings: [{ type: "stays", end: onPart("arm"), on: worldAt(ORIGIN) }] },
+      })],
+    });
+    assertNear(played.second("sends/sent"), 1.5, "sent");
+    assertNear(played.second("sends/end"), 1.8, "returns: null ends after stays");
+    assertNear(distanceOf(played.frame("arm", "tip", 1.7, "left").position, sent), 0, "kept at sent");
   });
 });

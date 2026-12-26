@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IClearanceGround } from "./IClearanceGround";
 import type { IClearancePair } from "./IClearancePair";
 import type { IClearancePart } from "./IClearancePart";
@@ -30,7 +32,7 @@ export function boundPairWidth(
   );
   const steep: number = ground === undefined
     ? 1
-    : Math.hypot(ground.slopeX, 1, ground.slopeZ) * (a.hull === null ? 1 : -1);
+    : AutoMovieGeometryMath.hypot(ground.slopeX, 1, ground.slopeZ) * (a.hull === null ? 1 : -1);
   let [x, y, z]: [number, number, number] = ground === undefined
     ? [normal[0]!, normal[1]!, normal[2]!]
     : [-ground.slopeX / steep, 1 / steep, -ground.slopeZ / steep];

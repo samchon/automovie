@@ -58,9 +58,20 @@ export namespace AutoMovieArchetypeHammerThrow {
   export type Shape = "length" | "mass" | "handleDepth" | "braceDiameter";
 
   /** What such a figure is, by category, where the author states none. */
-  export const REFERENCE: Readonly<
-    Record<Kind, Readonly<Record<Shape, number>>>
-  > = HAMMER_THROW_REFERENCE;
+  export const REFERENCE = {
+    men: {
+      ...HAMMER_THROW_REFERENCE.men,
+      handleDiameter: 0.012,
+      handleWidth: 0.11,
+      wireDiameter: 0.003,
+    },
+    women: {
+      ...HAMMER_THROW_REFERENCE.women,
+      handleDiameter: 0.012,
+      handleWidth: 0.11,
+      wireDiameter: 0.003,
+    },
+  } as const;
 
   /**
    * The parts that have a color of their own:

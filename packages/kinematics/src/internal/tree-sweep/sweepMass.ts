@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRotationVectorOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigMass,
@@ -24,10 +23,7 @@ const POINT: IAutoMovieRigMass = {
  * on it, about the root's origin. One freedom then moves that mass as one rigid part, so
  * its momentum is one product.
  *
- * @reference Pinocchio b4a22836a550cc3f76d9706bcc15d42ee7c9835e (BSD-2-Clause),
- * `include/pinocchio/src/algorithm/center-of-mass.hxx`,
- * `JacobianCenterOfMassBackwardStep`, and `centroidal.hxx`, `CcrbaBackwardStep`: the
- * inward sums and one column of momentum for each freedom.
+ * @reference [Pinocchio](https://github.com/stack-of-tasks/pinocchio): backward center-of-mass and centroidal momentum sweeps.
  *
  * Where nothing weighs anything the links count alike, as points at their origins, so that the
  * centre has a place. The mass and the momentum are 0 then.
@@ -45,11 +41,20 @@ export function sweepMass(
   rates: Float64Array | null,
 ): AutoMovieKinematicsTreeSweep.IMass {
   // Whether each link still hangs on the root. A parent stands before its children.
-  const hangs: boolean[] = [];
-  rig.links.forEach(({ parent }, link: number): void => {
-    hangs.push(!parted.has(link) && (link === 0 || hangs[parent]!));
-  });
-  if (masses.every(({ mass }, link: number) => mass === 0 || !hangs[link])) {
+  const linkCount: number = rig.links.length;
+  const hasParted: boolean = parted.size > 0;
+  const hangs: Uint8Array = new Uint8Array(linkCount);
+  let anyMass: boolean = false;
+  for (let link: number = 0; link < linkCount; ++link) {
+    const ok: boolean =
+      (!hasParted || !parted.has(link)) &&
+      (link === 0 || hangs[rig.links[link]!.parent] === 1);
+    if (ok) {
+      hangs[link] = 1;
+      if (masses[link]!.mass !== 0) anyMass = true;
+    }
+  }
+  if (!anyMass) {
     const even: AutoMovieKinematicsTreeSweep.IMass = sweepMass(
       rig,
       { frames, turns, shifts, velocities: null, parted },
@@ -59,145 +64,162 @@ export function sweepMass(
     return { ...even, mass: 0, turning: new Float64Array(even.turning.length) };
   }
   const width: number = 6 + rig.coordinates.length;
+  const w2: number = 2 * width;
   // Mass, first moment x y z, and inertia xx yy zz yz zx xy of what hangs on each link.
   const hung: Float64Array = new Float64Array(10 * masses.length);
-  const [ox, oy, oz] = [frames[0]!, frames[1]!, frames[2]!];
-  const arm: Float64Array = new Float64Array(3);
-  const axes: Float64Array = new Float64Array(9);
+  const ox: number = frames[0]!;
+  const oy: number = frames[1]!;
+  const oz: number = frames[2]!;
   for (let link: number = masses.length - 1; link >= 0; --link) {
     const { mass, centre, moments, products } = masses[link]!;
     const at: number = 10 * link;
-    AutoMovieGeometryRotationVectorOperations.turnVector(
-      frames,
-      7 * link + 3,
-      centre.x,
-      centre.y,
-      centre.z,
-      arm,
-      0,
-    );
-    const x: number = frames[7 * link]! - ox + arm[0]!;
-    const y: number = frames[7 * link + 1]! - oy + arm[1]!;
-    const z: number = frames[7 * link + 2]! - oz + arm[2]!;
-    AutoMovieGeometryRotationVectorOperations.turnVector(
-      frames,
-      7 * link + 3,
-      1,
-      0,
-      0,
-      axes,
-      0,
-    );
-    AutoMovieGeometryRotationVectorOperations.turnVector(
-      frames,
-      7 * link + 3,
-      0,
-      1,
-      0,
-      axes,
-      3,
-    );
-    AutoMovieGeometryRotationVectorOperations.turnVector(
-      frames,
-      7 * link + 3,
-      0,
-      0,
-      1,
-      axes,
-      6,
-    );
-    // One entry of the inertia in world axes, `axes` holding the link's axes by rows.
-    const turned = (row: number, column: number): number => {
-      const [a, b, c] = [axes[row]!, axes[3 + row]!, axes[6 + row]!];
-      const [d, e, f] = [axes[column]!, axes[3 + column]!, axes[6 + column]!];
-      return a * (moments.x * d + products.z * e + products.y * f)
-        + b * (products.z * d + moments.y * e + products.x * f)
-        + c * (products.y * d + products.x * e + moments.z * f);
-    };
-    const own: readonly number[] = [
-      mass,
-      mass * x,
-      mass * y,
-      mass * z,
-      turned(0, 0) + mass * (y * y + z * z),
-      turned(1, 1) + mass * (z * z + x * x),
-      turned(2, 2) + mass * (x * x + y * y),
-      turned(1, 2) - mass * y * z,
-      turned(2, 0) - mass * z * x,
-      turned(0, 1) - mass * x * y,
-    ];
-    const behind: number = 10 * rig.links[link]!.parent;
-    own.forEach((value: number, index: number): void => {
-      hung[at + index] = hung[at + index]! + value;
-      if (link > 0 && !parted.has(link))
-        hung[behind + index] = hung[behind + index]! + hung[at + index]!;
-    });
+    const fOff: number = 7 * link;
+    const qa: number = frames[fOff + 3]!;
+    const qb: number = frames[fOff + 4]!;
+    const qc: number = frames[fOff + 5]!;
+    const qw: number = frames[fOff + 6]!;
+
+    const cx0: number = centre.x;
+    const cy0: number = centre.y;
+    const cz0: number = centre.z;
+    const tcx: number = 2 * (qb * cz0 - qc * cy0);
+    const tcy: number = 2 * (qc * cx0 - qa * cz0);
+    const tcz: number = 2 * (qa * cy0 - qb * cx0);
+    const x: number = frames[fOff]! - ox + (cx0 + qw * tcx + qb * tcz - qc * tcy);
+    const y: number = frames[fOff + 1]! - oy + (cy0 + qw * tcy + qc * tcx - qa * tcz);
+    const z: number = frames[fOff + 2]! - oz + (cz0 + qw * tcz + qa * tcy - qb * tcx);
+
+    // Link basis columns turned by quaternion `(qa, qb, qc, qw)` (matches `turnVector` on e_x, e_y, e_z).
+    const r00: number = 1 - 2 * (qb * qb + qc * qc);
+    const r10: number = 2 * (qa * qb + qw * qc);
+    const r20: number = 2 * (qa * qc - qw * qb);
+    const r01: number = 2 * (qa * qb - qw * qc);
+    const r11: number = 1 - 2 * (qa * qa + qc * qc);
+    const r21: number = 2 * (qb * qc + qw * qa);
+    const r02: number = 2 * (qa * qc + qw * qb);
+    const r12: number = 2 * (qb * qc - qw * qa);
+    const r22: number = 1 - 2 * (qa * qa + qb * qb);
+
+    const mx: number = moments.x;
+    const my: number = moments.y;
+    const mz: number = moments.z;
+    const pxp: number = products.x;
+    const pyp: number = products.y;
+    const pzp: number = products.z;
+
+    // Row 0..2 of `R * I_local`
+    const a0: number = mx * r00 + pzp * r01 + pyp * r02;
+    const b0: number = pzp * r00 + my * r01 + pxp * r02;
+    const c0: number = pyp * r00 + pxp * r01 + mz * r02;
+    const a1: number = mx * r10 + pzp * r11 + pyp * r12;
+    const b1: number = pzp * r10 + my * r11 + pxp * r12;
+    const c1: number = pyp * r10 + pxp * r11 + mz * r12;
+    const a2: number = mx * r20 + pzp * r21 + pyp * r22;
+    const b2: number = pzp * r20 + my * r21 + pxp * r22;
+    const c2: number = pyp * r20 + pxp * r21 + mz * r22;
+
+    const h0: number = hung[at]! + mass;
+    const h1: number = hung[at + 1]! + mass * x;
+    const h2: number = hung[at + 2]! + mass * y;
+    const h3: number = hung[at + 3]! + mass * z;
+    const h4: number = hung[at + 4]! + (r00 * a0 + r01 * b0 + r02 * c0 + mass * (y * y + z * z));
+    const h5: number = hung[at + 5]! + (r10 * a1 + r11 * b1 + r12 * c1 + mass * (z * z + x * x));
+    const h6: number = hung[at + 6]! + (r20 * a2 + r21 * b2 + r22 * c2 + mass * (x * x + y * y));
+    const h7: number = hung[at + 7]! + (r10 * a2 + r11 * b2 + r12 * c2 - mass * y * z);
+    const h8: number = hung[at + 8]! + (r20 * a0 + r21 * b0 + r22 * c0 - mass * z * x);
+    const h9: number = hung[at + 9]! + (r00 * a1 + r01 * b1 + r02 * c1 - mass * x * y);
+    hung[at] = h0;
+    hung[at + 1] = h1;
+    hung[at + 2] = h2;
+    hung[at + 3] = h3;
+    hung[at + 4] = h4;
+    hung[at + 5] = h5;
+    hung[at + 6] = h6;
+    hung[at + 7] = h7;
+    hung[at + 8] = h8;
+    hung[at + 9] = h9;
+    if (link > 0 && (!hasParted || !parted.has(link))) {
+      const behind: number = 10 * rig.links[link]!.parent;
+      hung[behind] = hung[behind]! + h0;
+      hung[behind + 1] = hung[behind + 1]! + h1;
+      hung[behind + 2] = hung[behind + 2]! + h2;
+      hung[behind + 3] = hung[behind + 3]! + h3;
+      hung[behind + 4] = hung[behind + 4]! + h4;
+      hung[behind + 5] = hung[behind + 5]! + h5;
+      hung[behind + 6] = hung[behind + 6]! + h6;
+      hung[behind + 7] = hung[behind + 7]! + h7;
+      hung[behind + 8] = hung[behind + 8]! + h8;
+      hung[behind + 9] = hung[behind + 9]! + h9;
+    }
   }
 
   const total: number = hung[0]!;
-  const [cx, cy, cz] = [hung[1]! / total, hung[2]! / total, hung[3]! / total];
+  const cx: number = hung[1]! / total;
+  const cy: number = hung[2]! / total;
+  const cz: number = hung[3]! / total;
   const derivative: Float64Array = new Float64Array(3 * width);
   const turning: Float64Array = new Float64Array(3 * width);
   const write = (freedom: number, link: number, slides: boolean): void => {
     const at: number = 10 * link;
     const unit: number = slides ? 1 : RADIAN;
-    const [a, b, c] = [
-      turns[3 * freedom]!,
-      turns[3 * freedom + 1]!,
-      turns[3 * freedom + 2]!,
-    ];
-    const [u, v, w] = [
-      shifts[3 * freedom]!,
-      shifts[3 * freedom + 1]!,
-      shifts[3 * freedom + 2]!,
-    ];
-    const [m, rx, ry, rz] = [
-      hung[at]!,
-      hung[at + 1]!,
-      hung[at + 2]!,
-      hung[at + 3]!,
-    ];
-    const [xx, yy, zz, yz, zx, xy] = [
-      hung[at + 4]!,
-      hung[at + 5]!,
-      hung[at + 6]!,
-      hung[at + 7]!,
-      hung[at + 8]!,
-      hung[at + 9]!,
-    ];
+    const col: number = 3 * freedom;
+    const a: number = turns[col]!;
+    const b: number = turns[col + 1]!;
+    const c: number = turns[col + 2]!;
+    const u: number = shifts[col]!;
+    const v: number = shifts[col + 1]!;
+    const w: number = shifts[col + 2]!;
+    const m: number = hung[at]!;
+    const rx: number = hung[at + 1]!;
+    const ry: number = hung[at + 2]!;
+    const rz: number = hung[at + 3]!;
+    const xx: number = hung[at + 4]!;
+    const yy: number = hung[at + 5]!;
+    const zz: number = hung[at + 6]!;
+    const yz: number = hung[at + 7]!;
+    const zx: number = hung[at + 8]!;
+    const xy: number = hung[at + 9]!;
     const px: number = m * u + b * rz - c * ry;
     const py: number = m * v + c * rx - a * rz;
     const pz: number = m * w + a * ry - b * rx;
     derivative[freedom] = (unit * px) / total;
     derivative[width + freedom] = (unit * py) / total;
-    derivative[2 * width + freedom] = (unit * pz) / total;
+    derivative[w2 + freedom] = (unit * pz) / total;
     turning[freedom] =
-      unit * (xx * a + xy * b + zx * c + ry * w - rz * v - cy * pz +
-      cz * py);
-    turning[width +
-      freedom] =
-      unit * (xy * a + yy * b + yz * c + rz * u - rx * w - cz * px +
-      cx * pz);
-    turning[2 * width +
-      freedom] =
-      unit * (zx * a + yz * b + zz * c + rx * v - ry * u - cx * py +
-      cy * px);
+      unit * (xx * a + xy * b + zx * c + ry * w - rz * v - cy * pz + cz * py);
+    turning[width + freedom] =
+      unit * (xy * a + yy * b + yz * c + rz * u - rx * w - cz * px + cx * pz);
+    turning[w2 + freedom] =
+      unit * (zx * a + yz * b + zz * c + rx * v - ry * u - cx * py + cy * px);
   };
   for (let freedom: number = 0; freedom < 6; ++freedom)
     write(freedom, 0, freedom < 3);
-  rig.links.forEach(({ first, count }, link: number): void => {
-    if (!hangs[link]) return;
-    for (let index: number = first; index < first + count; ++index)
-      write(6 + index, link, rig.coordinates[index]!.motion === "slide");
-  });
-  const speed = (row: number): number => rates!.reduce(
-    (sum, rate, freedom) => sum + derivative[row * width + freedom]! * rate,
-    0,
-  );
+  const rigCoords = rig.coordinates;
+  for (let link: number = 0; link < linkCount; ++link) {
+    if (hangs[link] === 0) continue;
+    const { first, count } = rig.links[link]!;
+    const end: number = first + count;
+    for (let index: number = first; index < end; ++index)
+      write(6 + index, link, rigCoords[index]!.motion === "slide");
+  }
+  let velocity: AutoMovieKinematicsTreeSweep.IMass["velocity"] = null;
+  if (rates !== null) {
+    let vx: number = 0;
+    let vy: number = 0;
+    let vz: number = 0;
+    for (let freedom: number = 0; freedom < rates.length; ++freedom) {
+      const rate: number = rates[freedom]!;
+      if (rate === 0) continue;
+      vx += derivative[freedom]! * rate;
+      vy += derivative[width + freedom]! * rate;
+      vz += derivative[w2 + freedom]! * rate;
+    }
+    velocity = { x: vx, y: vy, z: vz };
+  }
   return {
     mass: total,
     centre: { x: ox + cx, y: oy + cy, z: oz + cz },
-    velocity: rates && { x: speed(0), y: speed(1), z: speed(2) },
+    velocity,
     derivative,
     turning,
   };

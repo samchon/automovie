@@ -5,8 +5,31 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
  * (`prepareHumanSkinOpening`). Every pose is the whole skin in metres.
  */
 export interface IHumanSkinOpening {
-  /** The judged triangles with a corner that moves. */
+  /** Number of non-sliver triangles indexed by this opening helper. */
+  readonly faceCount: number;
+
+  /** Vertices of a corrective and its normal fan, including hidden and sliver triangles. */
+  surround(vertices: readonly number[]): number[];
+
+  /** The judged triangles with a corner that moves, in ascending order. */
   faces(moved: Uint8Array): Int32Array;
+
+  /** The judged triangles incident to any moved vertex, in ascending order. */
+  facesOf(movedVertices: ArrayLike<number>): Int32Array;
+
+  /**
+   * Exact ascending list of triangles that the mixture turns over and neither
+   * part does, paired with their total rest area in square metres. Without a
+   * mixture the shifts of both parts are added.
+   */
+  inspectTurned(
+    mixed: ArrayLike<number> | null,
+    parts: IHumanSkinOpening.IPair,
+    faces: ArrayLike<number>,
+  ): {
+    readonly area: number;
+    readonly triangles: Int32Array;
+  };
 
   /**
    * Area at rest of the triangles that the mixture turns over and neither part
@@ -18,11 +41,17 @@ export interface IHumanSkinOpening {
     faces: ArrayLike<number>,
   ): number;
 
-  /** The least shift that opens those triangles, by the first copy of each vertex that it may move. */
+  /**
+   * The least shift that opens those triangles, by the first copy of each vertex
+   * that it may move. Supplying `turnedTriangles` from `inspectTurned` for the
+   * same `(mixed, parts, faces)` avoids re-enumerating the turned triangles.
+   */
   open(
     mixed: ArrayLike<number>,
     parts: IHumanSkinOpening.IPair,
     faces: ArrayLike<number>,
+    maxRounds?: number,
+    turnedTriangles?: ArrayLike<number>,
   ): Map<number, AutoMovieVector3Tuple>;
 }
 export namespace IHumanSkinOpening {

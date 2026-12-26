@@ -202,7 +202,7 @@ function declarePlough(): IForm {
     sites: [
       ...SIDES.map(
         ({ side, sign }): Site => ({
-          id: `${side}Handle`,
+          id: `${side}Grip`,
           symmetry: "round",
           at: { part: null, offset: grip(sign) },
           aperture: handle,
@@ -343,7 +343,7 @@ function declareSledge(): IForm {
     ]),
     sites: [
       {
-        id: "bed",
+        id: "inside",
         at: { part: "bed", align: { y: "max" } },
         width: WIDTH,
         depth: BED_LENGTH,

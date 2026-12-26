@@ -73,4 +73,12 @@ export namespace AutoMovieArchetypeDumbbell {
     /** The model's id, unique in a scene; `dumbbell` when absent. */
     id?: string;
   }
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = {
+    handle: 0.13,
+    diameter: 0.03,
+    squat: 0.8,
+    mass: 8,
+  } as const;
 }

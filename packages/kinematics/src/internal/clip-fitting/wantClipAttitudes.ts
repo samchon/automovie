@@ -12,8 +12,7 @@ import type { IClipJoint } from "./IClipJoint";
  * Turns are carried over in the common space and not joint by joint. So a recorded link
  * without a partner hands its turn on to those below it.
  *
- * @reference godotengine/godot@6b1d9928daae scene/3d/retarget_modifier_3d.cpp lines 90 to
- *   124 and 295 to 327, MIT. The formula of the turn over the compared pose. No code is taken.
+ * @reference [Godot](https://github.com/godotengine/godot): relative attitude transfer over a compared rest pose.
  * @param axes Turn from the axes of the recording to those of the map's place.
  */
 export function wantClipAttitudes(

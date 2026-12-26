@@ -1,16 +1,21 @@
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieCompiledModel, IAutoMovieRigLooseCord, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMoviePhysicsCordMechanics } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { modelSource } from "../test/modelSource";
 import type { IMadeRig } from "./IMadeRig";
 import type { IModelSource } from "./IModelSource";
-import { cordCurvature } from "./cordCurvature";
-import { cordError } from "./cordError";
-import { cordPiece } from "./cordPiece";
 import { modelRig } from "./modelRig";
+
+const cordCurvature = (from: IAutoMovieVector3, to: IAutoMovieVector3, length: number): number =>
+  AutoMoviePhysicsCordMechanics.catenaryCurvature({ from, to, length });
+const cordError = (curvature: number, piece: number): number =>
+  AutoMoviePhysicsCordMechanics.chordError({ curvature, piece });
+const cordPiece = (curvature: number, deviation: number): number =>
+  AutoMoviePhysicsCordMechanics.pieceLengthForDeviation({ curvature, deviation });
 
 const upright = { x: 0, y: 0, z: 0, w: 1 };
 const frame = (x: number, y: number, z: number) => ({ translation: { x, y, z }, rotation: upright, scale: { x: 1, y: 1, z: 1 } });
@@ -59,10 +64,17 @@ describe("The miss of the pieces of a hanging cord", (): void => {
     const [from, to] = [{ x: 0, y: 2, z: 0 }, { x: 0, y: 2, z: width }];
     const curvature: number = cordCurvature(from, to, length);
     const [coarse, fine] = [cordError(curvature, 0.04), cordError(curvature, 0.02)];
-    // Its lowest point has the radius a.
+    // Its lowest point has the radius a; exact circular-arc sagitta is R - sqrt(R^2 - (p / 2)^2).
     const sagitta: number = 0.04 ** 2 / (8 * a);
+    const radius: number = 1 / curvature;
+    const exactCoarse: number = radius - Math.sqrt(radius * radius - 0.02 * 0.02);
+    const exactFine: number = radius - Math.sqrt(radius * radius - 0.01 * 0.01);
     assert.ok(coarse >= sagitta && coarse < 1.1 * sagitta);
-    assert.ok(nclose(coarse / fine, 4, 0.001));
+    assert.ok(nclose(coarse, exactCoarse, 1e-12));
+    assert.ok(nclose(fine, exactFine, 1e-12));
+    // In the small-chord regime (p * curvature << 1), halving the chord quarters the sagitta.
+    const [smallCoarse, smallFine] = [cordError(curvature, 0.004), cordError(curvature, 0.002)];
+    assert.ok(nclose(smallCoarse / smallFine, 4, 1e-4));
   });
 
   test("is nothing on a tight cord and half a piece where the cord hangs folded", (): void => {
@@ -146,7 +158,7 @@ describe("A line of a model with matter and a length", (): void => {
     const { cord, warnings } = read({ ...crane, lines: [{ ...line, radius: null, section: strap, matter: { ...line.matter!, bend: 0.001 } }] });
     assert.ok(nclose(Math.PI * cord!.radius ** 2, 0.04 * 0.002, 0.0000001));
     // The second moment of a rectangle grows with the cube of the side that lies in the bend.
-    assert.ok(nclose(cord!.flat!.bend / cord!.bend, (0.04 ** 3 * 0.002) / (0.002 ** 3 * 0.04), 0.001));
+    assert.ok(nclose(cord!.flat!.bend / cord!.bend, (0.04 * 0.04 * 0.04 * 0.002) / (0.002 * 0.002 * 0.002 * 0.04), 0.001));
     const [first, second] = pointsOf(cord!);
     const [x, y, z] = [...cord!.flat!.out] as [number, number, number];
     assert.equal(cord!.flat!.out.length, cord!.rest.length - 3);

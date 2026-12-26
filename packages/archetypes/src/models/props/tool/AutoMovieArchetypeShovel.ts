@@ -1,6 +1,10 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
+import { LONG_IMPLEMENT_DRAW_UNITS } from "../../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_UNITS";
 import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
 import { SHOVEL_COLORS } from "../../../internal/hand-tool-geometry/SHOVEL_COLORS";
 import { createShovelArchetype } from "../../../internal/hand-tool-geometry/createShovelArchetype";
@@ -64,6 +68,10 @@ export namespace AutoMovieArchetypeShovel {
     | "armDepth"
     | "barDiameter";
 
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    LONG_IMPLEMENT_DRAW_UNITS;
+
   /**
    * The parts that have a color of their own:
    *
@@ -80,5 +88,19 @@ export namespace AutoMovieArchetypeShovel {
   export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "shovel" }>, "kind"> & {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  };
+
+  /**
+   * Reference specimen measurements in metres and kilograms, for display and
+   * for callers without a measured shovel.
+   */
+  export const REFERENCE: Readonly<
+    Record<"width" | "length" | "crossbar" | "shaftDiameter" | "mass", number>
+  > = {
+    width: 0.22,
+    length: 1.12,
+    crossbar: 0.11,
+    shaftDiameter: 0.035,
+    mass: 2.3,
   };
 }

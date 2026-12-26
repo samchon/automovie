@@ -127,6 +127,12 @@ export function declareCelloBody(
       ...body.relations,
       { type: "inside", things: [{ part: "endpin", end: "y-max" }], of: "body" },
     ],
+    fits: [
+      ...body.fits,
+      { parts: ["body", "endpin"], depth: scaled(build.endpin.thick / 2, stringSpacing) },
+      { parts: ["body", "endButton"], depth: share(build.endButton[0] / 2) },
+      { parts: ["endpinScrew", "endpinWing"], depth: screwRadius },
+    ],
     joints: [
       ...body.joints,
       {
@@ -167,8 +173,8 @@ export function declareCelloBody(
       },
       ...(
         [
-          { id: "upperBoutLeft", side: 1 },
-          { id: "upperBoutRight", side: -1 },
+          { id: "leftUpperBout", side: 1 },
+          { id: "rightUpperBout", side: -1 },
         ] as const
       ).map(({ id, side }) => ({
         id,
@@ -240,7 +246,7 @@ export function declareCelloBody(
       ...body.places,
     ]),
     rig: {
-      symmetries: sidesAlike([["upperBoutLeft", "upperBoutRight"]]),
+      symmetries: sidesAlike([["leftUpperBout", "rightUpperBout"]]),
       couplings: [
         {
           type: "latch",

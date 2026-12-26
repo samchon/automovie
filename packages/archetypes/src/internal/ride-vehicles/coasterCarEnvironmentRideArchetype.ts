@@ -146,6 +146,24 @@ export function coasterCarEnvironmentRideArchetype(
       ),
       ...(restraint?.parts ?? []),
     ],
+    fits: [
+      {
+        parts: ["base", "axle-front", "axle-rear"],
+        depth: scaled(0.5, difference(floorHeight, build.floor + build.ground)),
+      },
+      ...(["front", "rear"] as const).map((end) => ({
+        parts: [`axle-${end}`, `wheel-${end}-left`, `wheel-${end}-right`],
+        depth: scaled(0.5, wheelWidth),
+      })),
+      ...(held === true
+        ? [
+            {
+              parts: ["restraint-left", "restraint-right", "restraint-bar"],
+              depth: build.bar,
+            },
+          ]
+        : []),
+    ],
     connections: [
       ...connections,
       ...wheels.map(({ id: name, at }) => ({ parent: at, child: { part: name } })),

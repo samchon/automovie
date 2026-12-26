@@ -5,7 +5,9 @@ import type { IAutoMovieRenderFrameSequence } from "../../capture/IAutoMovieRend
  * told otherwise. The numbers take as many digits as the last one has, or more
  * where the caller asks for more.
  *
- * @reference OpenTimelineIO, `ImageSequenceReference`, `src/opentimelineio/imageSequenceReference.h` at 363d71e8 (Apache-2.0): one record of a sequence with its prefix, suffix, first number, step and zero padding. https://github.com/AcademySoftwareFoundation/OpenTimelineIO
+ * @reference [OpenTimelineIO](https://github.com/AcademySoftwareFoundation/OpenTimelineIO):
+ *   one record of a sequence with its prefix, suffix, first number, step and
+ *   zero padding
  */
 export function describeFrames(
   props: Pick<IAutoMovieRenderFrameSequence, "count"> &

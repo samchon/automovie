@@ -35,25 +35,16 @@ export function prepareTrack(
   to: IAutoMovieResolvedFrame,
   interval: IAutoMovieMotionInterval,
 ): ITrack {
-  const player: IFramePlayer = prepareFramePlayer(context, [from, to]);
-  const known: Record<AutoMovieCompilerSide, Map<number, ITrackEnd | IMeasureOpen>> = {
-    left: new Map(),
-    right: new Map(),
-  };
+  const pair: readonly IAutoMovieResolvedFrame[] = [from, to];
+  const player: IFramePlayer = prepareFramePlayer(context, pair);
   const read = (
     second: number,
     side: AutoMovieCompilerSide,
   ): ITrackEnd | IMeasureOpen => {
-    const before: ITrackEnd | IMeasureOpen | undefined = known[side].get(
-      second,
-    );
-    if (before) return before;
-    const placed = player.place([from, to], second, side);
-    const end: ITrackEnd | IMeasureOpen = "type" in placed
+    const placed = player.place(pair, second, side);
+    return "type" in placed
       ? placed
       : relateFrames(placed[0]!, placed[1]!);
-    known[side].set(second, end);
-    return end;
   };
   // A frame of the motion before the corrections is smooth between the knots of that motion alone.
   const readsLaid: boolean = [from, to].flatMap(frameParts).some(isLaidFrame);

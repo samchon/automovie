@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import { GARMENT_LANES } from "./GARMENT_LANES";
 import type { IGarmentOutline } from "./IGarmentOutline";
 import { runGarmentOutline } from "./runGarmentOutline";
@@ -9,7 +11,7 @@ import { runGarmentOutline } from "./runGarmentOutline";
  */
 export function anchorGarmentStrip(outline: IGarmentOutline, azimuth: number): number {
   const { corners } = outline;
-  const [cos, sin] = [Math.cos(azimuth), Math.sin(azimuth)];
+  const [cos, sin] = [AutoMovieGeometryMath.cos(azimuth), AutoMovieGeometryMath.sin(azimuth)];
   let lane: number | null = null;
   let farthest: number = -Infinity;
   let closest: number = 0;

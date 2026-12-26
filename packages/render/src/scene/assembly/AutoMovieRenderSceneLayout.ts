@@ -211,11 +211,15 @@ export namespace AutoMovieRenderSceneLayout {
 
   /**
    * Display caller-supplied generating polylines in model metres without
-   * refitting. Closed lines omit the repeated endpoint. The builder owns one
-   * material and one geometry per line, registers allocations before attachment
-   * and transfers an idempotent asynchronous disposer. Public disposal attempts
-   * every owned resource; it does not certify physical GPU-driver retirement.
-   * The caller owns mounting.
+   * refitting by plain coordinate packing into `THREE.Line` / `THREE.LineLoop`
+   * float buffers (O(min(N, maxPoints)) time and memory in point count `N`).
+   * Closed lines omit the repeated endpoint. When total points exceed
+   * `options.maxPoints`, points and polylines are drawn up to `maxPoints` and
+   * the remainder is reported as a `"construction-point-budget"` draw fault on
+   * `object`. The builder owns one material and one geometry per drawn line,
+   * registers allocations before attachment and transfers an idempotent
+   * asynchronous disposer. Public disposal attempts every owned resource; it
+   * does not certify physical GPU-driver retirement. The caller owns mounting.
    */
   export function buildConstruction(
     props: IBuildConstructionProps,
@@ -391,7 +395,9 @@ export namespace AutoMovieRenderSceneLayout {
      */
     color: number;
     /**
-     * Most points over every line, at least one; more throws.
+     * Most points drawn across every line, at least one; points beyond the
+     * budget are omitted and reported as a `"construction-point-budget"` draw
+     * fault on the returned group.
      *
      * @minimum 1
      * @multipleOf 1

@@ -57,7 +57,7 @@ export namespace IGalleryCatalogue {
     /** The id an address names it by: the producer's name, such as `createSeat`. */
     id: string;
 
-    /** What a card shows: the producer's name without `create` as words, such as `Long tool`. */
+    /** What a card shows: the producer's name without `create` as words, such as `Sectional door`. */
     label: string;
 
     /** The group it belongs to. */

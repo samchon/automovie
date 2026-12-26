@@ -22,4 +22,5 @@ export type IDrawPixelPackContext = Pick<
   | "clientWaitSync"
   | "deleteSync"
   | "flush"
->;
+> &
+  Partial<Pick<WebGL2RenderingContext, "HALF_FLOAT">>;

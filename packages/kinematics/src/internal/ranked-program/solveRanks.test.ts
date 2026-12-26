@@ -179,4 +179,60 @@ describe("Ranks solved one inside the other", (): void => {
     assert.equal(stopped, "rounds");
     assert.deepEqual([...step], [0, 0]);
   });
+
+  test("zero-weight rows still report exact misses and active flags against the solved step", (): void => {
+    const answer = solveRanks({
+      size: 1,
+      start: null,
+      rounds: 50,
+      weights: Float64Array.of(1),
+      ranks: [
+        {
+          matrix: Float64Array.of(1, 1),
+          lower: Float64Array.of(2, -Infinity),
+          upper: Float64Array.of(2, 1),
+          weights: Float64Array.of(1, 0),
+        },
+      ],
+    });
+    assert.equal(answer.stopped, "settled");
+    assert.ok(Math.abs(answer.step[0]! - 2) < 1e-9);
+    assert.ok(Math.abs(answer.missed[0]![1]! - 1) < 1e-9);
+    assert.ok(answer.active[0]!.includes(1));
+  });
+
+  test("start preserves bit-identical cold-start solution on near-tight and sub-tolerance bounds", (): void => {
+    const tight = {
+      size: 1,
+      rounds: 100,
+      weights: Float64Array.of(1),
+      ranks: [
+        {
+          matrix: Float64Array.of(1, 1),
+          lower: Float64Array.of(1, 1.0000005),
+          upper: Float64Array.of(Infinity, Infinity),
+          weights: null,
+        },
+      ],
+    } as const;
+    assert.deepEqual(solveRanks({ ...tight, start: [Int32Array.of(0)] }), solveRanks({ ...tight, start: null }));
+
+    const subTolerance = {
+      size: 2,
+      rounds: 100,
+      weights: Float64Array.of(1, 1),
+      ranks: [
+        {
+          matrix: Float64Array.of(1, 0, 0, 1),
+          lower: Float64Array.of(1, 5e-7),
+          upper: Float64Array.of(Infinity, Infinity),
+          weights: null,
+        },
+      ],
+    } as const;
+    assert.deepEqual(
+      solveRanks({ ...subTolerance, start: [Int32Array.of(0)] }),
+      solveRanks({ ...subTolerance, start: null }),
+    );
+  });
 });

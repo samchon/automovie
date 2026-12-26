@@ -41,14 +41,8 @@ import { subtractTime } from "./subtractTime";
  * @param sources The part of its shot that each play and clip can show, or null
  *   for one whose shot already has its findings.
  * @param failures Why the shot of an entry cannot be bound, by its position.
- */
-// OpenTimelineIO 363d71e8a986 track.cpp:221–271 and item.cpp:60–85.
-// GES 46ac40e2df22 ges-auto-transition.c:62–89 and ges-timeline-tree.c:856–907.
-/**
  * @reference [OpenTimelineIO](https://github.com/AcademySoftwareFoundation/OpenTimelineIO):
  * the ranges of a track and its transitions
- * @reference [GStreamer](https://github.com/GStreamer/gstreamer): the automatic
- * transition of its editing services, its principle alone
  */
 export function layoutEdit(
   sequence: IAutoMovieCompilerQueryContext.IData<IAutoMovieSequence>,
@@ -263,14 +257,46 @@ export function layoutEdit(
       else if (subtractTime(other, time).n !== 0n) fault(-1, "entries", displayed,
         "Distinct cuts identify one encoded boundary. Its frame shows the edit at the first of them.", "Use distinct boundary times.");
     }
-  const edit: IEdit = { display, spans, layers: [], count, boundaries };
+  const edit: IEdit = {
+    display,
+    spans,
+    layers: [],
+    layerRuns: [],
+    count,
+    boundaries,
+  };
   if (!sequence.layers?.length) return conclude<IEdit | null>(edit, found);
   const layers: readonly ILayerSpan[] = gather(found, layoutLayers(sequence.layers, sources, edit)) ??
     [];
+  const layerRuns: ILayerSpan[][] = [];
+  let currentRun: ILayerSpan[] | null = null;
+  let prevEnd: IRatio | null = null;
+  for (let i: number = 0; i < layers.length; ++i) {
+    const span: ILayerSpan = layers[i]!;
+    const valid: boolean =
+      span.start.n * span.end.d < span.end.n * span.start.d;
+    if (
+      valid &&
+      currentRun !== null &&
+      prevEnd !== null &&
+      prevEnd.n * span.start.d <= span.start.n * prevEnd.d
+    ) {
+      currentRun.push(span);
+      prevEnd = span.end;
+    } else if (valid) {
+      currentRun = [span];
+      layerRuns.push(currentRun);
+      prevEnd = span.end;
+    } else {
+      currentRun = null;
+      prevEnd = null;
+    }
+  }
   return conclude<IEdit | null>(
     {
       ...edit,
       layers,
+      layerRuns,
       display: {
         ...display,
         layers: sequence.layers.map(

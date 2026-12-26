@@ -1,8 +1,10 @@
 # `@automovie/evidence`
 
-[![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/samchon/automovie/blob/master/LICENSE) [![NPM Version](https://img.shields.io/npm/v/@automovie/evidence.svg)](https://www.npmjs.com/package/@automovie/evidence) [![NPM Downloads](https://img.shields.io/npm/dm/@automovie/evidence.svg)](https://www.npmjs.com/package/@automovie/evidence) [![Build Status](https://github.com/samchon/automovie/actions/workflows/build.yml/badge.svg)](https://github.com/samchon/automovie/actions/workflows/build.yml) [![Guide Documents](https://img.shields.io/badge/Guide-Documents-forestgreen)](https://automovie.dev/docs/)
+Configure citation checks across a production's story documents, screenplay and TypeScript. For example, a production can require each scene in code to cite the screenplay file it stages. A missing citation is a checkable omission. Whether the scene conveys the intended story still requires a reader.
 
-Work out a film's story and screenplay without losing anything on the way. This package configures [Evidence](https://github.com/wrtnlabs/evidence) to check that settings, treatments, scripts, screenplay and code cite each other, and to name each subject, event or scene that nothing uses.
+## Describe the story
+
+In `evidence.config.ts`, name each layer and the layers it cites. This example checks a short production with a brief and a screenplay.
 
 ```ts
 import { AutoMovieEvidenceConfig } from "@automovie/evidence";
@@ -13,18 +15,13 @@ export default AutoMovieEvidenceConfig.create({
   narrative: {
     mode: "layers",
     layers: [
-      { name: "settings" },
-      { name: "treatments", cites: [{ layer: "settings" }] },
-      { name: "screenplay", cites: [{ layer: "treatments" }] },
+      { name: "brief" },
+      { name: "screenplay", cites: [{ layer: "brief" }] },
     ],
   },
 });
 ```
 
-A layer is a folder under `docs/body`, or any folder you name, with files at any depth. Name as many layers as the film has and state which ones each must cite. The `long` and `short` routes are two ready sets of layers with stages, reviews and answers kept in separate files.
+By default each layer maps to a folder under `docs/body`. The [scaffold configuration](../cli/scaffold/production/evidence.config.ts) also defines development sources, including scene and entity files. Use `development.sources` to describe how code cites the story.
 
-The public declarations use claim and configuration types from `@wrtnlabs/evidence`. Installing this package also installs that dependency. Creating a configuration does not load the external checker or run its parsers.
-
-Checklists are optional for described layers. The integration reads them from `docs/contracts/development` and `docs/contracts/story` in the production. The optional `skills` setting selects an existing external resource root.
-
-See the [API reference](https://automovie.dev/api/modules/_automovie_evidence.html) for configuration options.
+`AutoMovieEvidenceConfig.create` assembles the configuration. Run `pnpm run evidence` in a scaffolded production to invoke `@wrtnlabs/evidence`. The [package exports](src/index.ts) include types for layers, citations, source selection, narrative scope and production stages.

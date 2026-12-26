@@ -139,6 +139,47 @@ describe("The rig of a dressing", (): void => {
     assert.equal(rigOf(layer).loose!.every((part) => !("carries" in part)), true);
   });
 
+  test("moves a site and its solid to the last shut stop when closures are fastened", (): void => {
+    const topology = layer.cut.topology!;
+    const baseSite = topology.sites!.find((site) => site.id === "edge")!;
+    assert.ok(baseSite.type === "face");
+    // Pick a triangle near the waist (y = 0 in flat panel) as the closed stop.
+    const topFace: number = Array.from({ length: topology.indices.length / 3 }, (_, f) => 3 * f)
+      .find((f) => topology.panels[topology.indices[f]!] === "front" && topology.flat[topology.indices[f]!]!.y > -0.05)!;
+    const stopParticles = [0, 1, 2].map((k) => topology.particles[topology.indices[topFace + k]!]!) as [number, number, number];
+    const solid = { id: "slider", site: "edge", mass: 0.004, radius: 0.003, line: [{ x: 0, y: 0, z: 0 }, { x: 0.01, y: 0, z: 0 }] } as const;
+    const form: IAutoMovieGarmentCut.ISolidForm = {
+      geometry: { type: "primitive", shape: { type: "sphere", radius: 0.003 } },
+      transform: { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } },
+    };
+    const withStops: IAutoMovieModelProducts.ILayer = {
+      ...layer,
+      cut: {
+        ...layer.cut,
+        solids: [{ ...solid, forms: [form] }],
+        topology: {
+          ...topology,
+          sites: topology.sites!.map((site) =>
+            site.id === "edge" && site.type === "face"
+              ? { ...site, stops: [{ closure: "zip.top", particles: stopParticles, weights: [1 / 3, 1 / 3, 1 / 3], along: baseSite.along }] }
+              : site,
+          ),
+        },
+      },
+    };
+    const heightOf = (rig: IMadeRig): number => {
+      const [sheet] = rig.loose!;
+      assert.ok(sheet?.type === "sheet");
+      const site = rig.sites!.find((one) => one.id === "tube/edge")!;
+      assert.ok(site.on.type === "loose");
+      assert.deepEqual(sheet.carries![0]!.points, site.on.points);
+      return site.on.points.reduce((sum, { index, weight }) => sum + weight * sheet.rest[3 * index + 1]!, 0);
+    };
+    const open = heightOf(rigOf({ ...withStops, support: { ...withStops.support, fastened: [] } }));
+    const closed = heightOf(rigOf({ ...withStops, support: { ...withStops.support, fastened: ["zip.top"] } }));
+    assert.ok(closed > open + 0.1, `${closed} not above ${open}`);
+  });
+
   test("lays each layer over all that are inside of it", (): void => {
     const rig = rigOf(layer, { ...layer, id: "coat" }, { ...layer, id: "root" });
     assert.deepEqual(rig.loose!.map((part) => part.type === "sheet" ? [part.id, part.over] : []), [

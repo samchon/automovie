@@ -2,6 +2,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
+import { removeRunFolder } from "../bundle/removeRunFolder.ts";
 import { runCases } from "./runCases.ts";
 
 /** Play the working directory's case suites with a ledger folder of their own. */
@@ -18,6 +19,6 @@ export async function playPackageCases(args: readonly string[]): Promise<void> {
     );
     if (!passed) process.exitCode = 1;
   } finally {
-    if (kept === undefined) fs.rmSync(folder, { recursive: true, force: true });
+    if (kept === undefined) removeRunFolder(folder);
   }
 }

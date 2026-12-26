@@ -65,14 +65,27 @@ export function describeStagedBodies(
 
 /** The box along the axes of the world around the points of a loose part. */
 function enclose(points: Float32Array): IMotionTakeBody.ILoose {
+  if (points.length < 3)
+    return {
+      points: 0,
+      min: { x: 0, y: 0, z: 0 },
+      max: { x: 0, y: 0, z: 0 },
+    };
   const min: [number, number, number] = [Infinity, Infinity, Infinity];
   const max: [number, number, number] = [-Infinity, -Infinity, -Infinity];
-  points.forEach((value: number, at: number): void => {
-    min[at % 3] = Math.min(min[at % 3]!, value);
-    max[at % 3] = Math.max(max[at % 3]!, value);
-  });
+  for (let at: number = 0; at + 2 < points.length; at += 3) {
+    const x: number = points[at]!;
+    const y: number = points[at + 1]!;
+    const z: number = points[at + 2]!;
+    if (x < min[0]) min[0] = x;
+    if (y < min[1]) min[1] = y;
+    if (z < min[2]) min[2] = z;
+    if (x > max[0]) max[0] = x;
+    if (y > max[1]) max[1] = y;
+    if (z > max[2]) max[2] = z;
+  }
   return {
-    points: points.length / 3,
+    points: Math.floor(points.length / 3),
     min: { x: min[0], y: min[1], z: min[2] },
     max: { x: max[0], y: max[1], z: max[2] },
   };

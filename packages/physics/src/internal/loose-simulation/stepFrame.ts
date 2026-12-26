@@ -1,3 +1,4 @@
+import { STATE } from "../free-flight/STATE";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFault } from "./ILooseFault";
 import type { ILooseFrame } from "./ILooseFrame";
@@ -10,13 +11,20 @@ import type { ILooseState } from "./ILooseState";
 import type { ILooseStep } from "./ILooseStep";
 import type { ILooseWatch } from "./ILooseWatch";
 import { SAME as INSTANT } from "./SAME";
+import { SETTLED } from "./SETTLED";
 import { blendPoints } from "./blendPoints";
 import { cutStep } from "./cutStep";
 import { dropJoints } from "./dropJoints";
+import { findLapCrossing } from "./findLapCrossing";
 import { findStrike } from "./findStrike";
+import { flyIndependentRigids } from "./flyIndependentRigids";
 import { joinGrowth } from "./joinGrowth";
+import { listLocked } from "./listLocked";
+import { listNearLaps } from "./listNearLaps";
 import { prepareSpan } from "./prepareSpan";
 import { readEnergy } from "./readEnergy";
+import { readMomenta } from "./readMomenta";
+import { readTies } from "./readTies";
 import { reboundCords } from "./reboundCords";
 import { sampleState } from "./sampleState";
 import { slimState } from "./slimState";
@@ -27,15 +35,86 @@ import { strikeRigids } from "./strikeRigids";
 import { sweepMeshes } from "./sweepMeshes";
 import { tellGuesses } from "./tellGuesses";
 import { tellInside } from "./tellInside";
+import { turnsEvenly } from "./turnsEvenly";
 
-/** Steps of a second: with cords and rigid bodies alone, and with sheets or volumes, whose conditions are met once in each. */
-const STEPS: readonly [strung: number, meshes: number] = [480, 960];
+/** Upper substep rates (Hz) for cords/rigids and for sheets/volumes. */
+const MAX_STEPS: readonly [strung: number, meshes: number] = [480, 960];
 
 /** Share of a step that rounding adds to a stretch. */
 const SAME: number = 1 / 1_024;
 
 /** Places of sheets and volumes that are kept of a stretch. Their small steps lie closer than anything that is seen. */
 const KEPT: number = 4;
+
+/** Maximum impact-localization splits allowed within one nominal substep to bound Zeno/chatter cascades. */
+const MAX_STRIKE_SPLITS: number = 8;
+
+/** Derive substep count for `[start, end]` from physical CFL, contact/constraint activity, and tolerance. */
+function chooseStepCount(
+  one: ILooseCase,
+  span: ILooseSpan,
+  from: ILooseState,
+  start: number,
+  end: number,
+  _settles: boolean,
+): number {
+  const dt: number = end - start;
+  const { meshes, cords, rigids, holds, distance, props: { gravity } } = one;
+  // Resolve a possible tear or a changing axis within the requested clock tolerance.
+  const changing: boolean = !turnsEvenly(one, from, start, end);
+  const critical: boolean = changing ||
+    cords.some(({ cord }) => cord.breaks !== undefined) ||
+    span.outside.some((reader) => reader?.limits.length) ||
+    (rigids.length > 0 && span.meets.some(({ rule }) => rule.layers.length > 0));
+  const maxRate: number = critical
+    ? Math.max(MAX_STEPS[meshes ? 1 : 0], Math.min(MAX_STEPS[1], 1 / one.time))
+    : MAX_STEPS[meshes ? 1 : 0];
+  if (meshes) {
+    // Preserve full XPBD compliance for sheets and volumes; stepLoose is already skipped when cords/rigids are absent or flown.
+    return Math.max(1, Math.ceil(maxRate * dt - SAME));
+  }
+  const hasClosing: boolean = holds.some(
+    (hold) => hold.closes !== undefined && hold.closes > 0 && start < hold.during.start + hold.closes,
+  );
+  const hasContactsOrConstraints: boolean =
+    changing ||
+    span.pairs.length > 0 ||
+    span.meets.length > 0 ||
+    span.system.holds.some((node) => node >= 0) ||
+    span.pushes.length > 0 ||
+    span.outside.some((outside) => outside !== null) ||
+    hasClosing ||
+    one.joints.some(({ off }) => off === null) ||
+    cords.length > 0;
+  if (hasContactsOrConstraints)
+    return Math.max(1, Math.ceil(maxRate * dt - SAME));
+
+  let maxSpeed: number = 0;
+  let minReach: number = Infinity;
+  for (let r: number = 0; r < rigids.length; ++r) {
+    const at: number = STATE * r;
+    const reach: number = rigids[r]!.reach;
+    if (reach > 0 && reach < minReach) minReach = reach;
+    const vx: number = from.rigids[at + 7]!;
+    const vy: number = from.rigids[at + 8]!;
+    const vz: number = from.rigids[at + 9]!;
+    const wx: number = from.rigids[at + 10]!;
+    const wy: number = from.rigids[at + 11]!;
+    const wz: number = from.rigids[at + 12]!;
+    const spd: number =
+      Math.sqrt(vx * vx + vy * vy + vz * vz) +
+      reach * Math.sqrt(wx * wx + wy * wy + wz * wz);
+    if (spd > maxSpeed) maxSpeed = spd;
+  }
+  const gMag: number = Math.sqrt(
+    gravity.x * gravity.x + gravity.y * gravity.y + gravity.z * gravity.z,
+  );
+  const vBound: number = maxSpeed + gMag * dt;
+  const charLen: number = Number.isFinite(minReach) ? minReach : distance;
+  const cflSteps: number = charLen > 0 ? Math.ceil((vBound * dt) / (0.25 * charLen)) : 1;
+  const maxSteps: number = Math.max(1, Math.ceil(maxRate * dt - SAME));
+  return Math.min(maxSteps, Math.max(1, cflSteps));
+}
 
 /**
  * Step a stretch of at most a sixtieth of a second with a fixed number of small steps.
@@ -71,10 +150,7 @@ export function stepFrame(
   known: ILooseKnown = { span: null, watch: null },
 ): ILooseFrame | null {
   const { distance, meshes } = whole;
-  const count: number = Math.max(
-    1,
-    Math.ceil(STEPS[meshes ? 1 : 0] * (end - start) - SAME),
-  );
+  const count: number = chooseStepCount(whole, given, from, start, end, settles);
   /** Steps from one stored state to the next. */
   const stride: number = meshes ? Math.max(1, Math.floor(count / KEPT)) : 1;
   const steps: ILooseStep[] = [];
@@ -93,30 +169,211 @@ export function stepFrame(
   let fault: ILooseFault | null = null;
   let passed: boolean = false;
   let begin: number = start;
+  let splitInTurn: number = 0;
+  let strikeSplits: number = 0;
+  /** Index and duration of a TR-BDF2 first half-step awaiting its paired BDF-2 second half-step for momentum-exact load weighting. */
+  let startupHalfIndex: number = -1;
+  let startupHalfLength: number = 0;
+  const flownRigids =
+    !settles && one.cords.length === 0 && one.rigids.length > 0 && span.meshes !== null
+      ? flyIndependentRigids(one, span, state, start, end)
+      : null;
   for (let turn: number = 0; turn < count;) {
     const stop: number = turn + 1 === count
       ? end
       : start + ((end - start) * (turn + 1)) / count;
-    const long: ILooseStep | null = stepLoose(
-      one,
-      span,
-      state,
-      begin,
-      stop,
-      false,
-      budget,
-    );
-    const strikes: boolean = !settles &&
-      (long?.hits.some((hit) => hit.strikes) ?? false);
-    const read: ILooseStep | null = strikes
-      ? findStrike(one, span, state, begin, stop, budget) ?? long
-      : long;
-    if (budget.left < 0) return null;
-    let step: ILooseStep = read ?? standStep(one, state, begin, stop);
-    if (!read)
-      fault ??= { value: stop - begin, reason: "a step had no answer, so everything stood for it", passes: false };
-    else if (read.left > distance)
-      fault ??= { value: read.left, reason: `the places still changed by ${read.left} metres in the last round`, passes: false };
+    const skipStepLoose: boolean =
+      one.cords.length === 0 &&
+      (one.rigids.length === 0 || flownRigids !== null) &&
+      span.meshes !== null;
+    let strikes: boolean = false;
+    let tookStartupHalf: boolean = false;
+    let solvedStepLoose: boolean = false;
+    let step: ILooseStep;
+    if (skipStepLoose) {
+      const places: Float64Array = one.ties.length > 0 ? state.places.slice() : state.places;
+      const speeds: Float64Array = one.ties.length > 0 ? state.speeds.slice() : state.speeds;
+      if (one.ties.length > 0) readTies(one, stop, "left", places, speeds);
+      let rigids: Float64Array = state.rigids;
+      let momenta: Float64Array = state.momenta;
+      if (flownRigids !== null) {
+        rigids = new Float64Array(state.rigids.length);
+        flownRigids(stop, rigids);
+        momenta = readMomenta(one.rigids, rigids, stop);
+      }
+      step = {
+        second: stop,
+        length: stop - begin,
+        state: {
+          ...state,
+          places,
+          speeds,
+          rigids,
+          rigidsBefore: state.rigids,
+          momenta,
+          momentaBefore: state.momenta,
+          step: stop - begin,
+        },
+        touches: [],
+        laps: [],
+        unlapped: [],
+        hits: [],
+        strikes: [],
+        loads: [],
+        pushes: [],
+        left: 0,
+        way: 0,
+        missed: 0,
+        depth: 0,
+        parted: [],
+        dropped: [],
+        snapped: [],
+        loosened: [],
+        freed: [],
+      };
+    } else {
+      // Smooth 2nd-order L-stable TR-BDF2 startup on dynamic rigid bodies avoids the BDF-1 -> BDF-2 2x
+      // acceleration spike while recording both half-steps (and their reaction loads) with actual durations.
+      const hasImpulseAtBegin: boolean =
+        begin === span.start &&
+        (span.pushes.length > 0 ||
+          one.pushes.some(
+            ({ law }) =>
+              law.type === "impulse" &&
+              Math.abs(law.during.start - begin) <= INSTANT,
+          ));
+      const hasBreakableHold: boolean =
+        span.system.holds.some(
+          (node, hold) => node >= 0 && one.holds[hold]!.breaks !== null,
+        ) ||
+        (span.meshes !== null &&
+          (span.meshes.pins.some(({ hold }) => one.holds[hold]!.breaks !== null) ||
+            span.meshes.holds.some((hold) => one.holds[hold]!.breaks !== null)));
+      let read: ILooseStep | null = null;
+      if (
+        splitInTurn === 0 &&
+        strikeSplits === 0 &&
+        !settles &&
+        !state.jumped &&
+        !hasImpulseAtBegin &&
+        state.step === 0 &&
+        one.rigids.length > 0 &&
+        !hasBreakableHold
+      ) {
+        const mid: number = begin + 0.5 * (stop - begin);
+        const half: ILooseStep | null = stepLoose(
+          one,
+          span,
+          state,
+          begin,
+          mid,
+          false,
+          budget,
+          undefined,
+          true,
+        );
+        if (budget.left < 0) return null;
+        if (
+          half &&
+          half.state.step > 0 &&
+          half.left <= distance &&
+          half.way <= 1 &&
+          !half.state.jumped &&
+          half.parted.length === 0 &&
+          half.dropped.length === 0 &&
+          half.snapped.length === 0 &&
+          half.loosened.length === 0 &&
+          half.freed.length === 0 &&
+          half.unlapped.length === 0 &&
+          !half.hits.some((hit) => hit.strikes) &&
+          !half.touches.some((touch) => touch.strikes) &&
+          !half.laps.some((lap) => lap.strikes)
+        ) {
+          read = half;
+          tookStartupHalf = true;
+          ++splitInTurn;
+        }
+      }
+      if (read === null) {
+        const long: ILooseStep | null = stepLoose(
+          one,
+          span,
+          state,
+          begin,
+          stop,
+          false,
+          budget,
+        );
+        strikes = !settles &&
+          (long?.hits.some((hit) => hit.strikes) ?? false);
+        read = strikes && strikeSplits < MAX_STRIKE_SPLITS
+          ? findStrike(one, span, state, begin, stop, budget) ?? long
+          : long;
+        if (strikes && read && read.second < stop) ++strikeSplits;
+      }
+      // Split a substep where thin or fast cords would cross between two instants so writeLaps catches the touch.
+      if (
+        splitInTurn < 4 &&
+        !strikes &&
+        read &&
+        read.way > 1 &&
+        span.weave.crosses.size > 0 &&
+        budget.left >= 0
+      ) {
+        const dtStep: number = stop - begin;
+        const crossing = findLapCrossing(
+          one,
+          span.weave,
+          listNearLaps(one, span.weave, state, dtStep),
+          state.places,
+          read.state.places,
+        );
+        if (crossing !== null) {
+          // Aim slightly past first contact (by 1/4 of crossing clearance) so both cords touch at the split instant.
+          let maxRel: number = 0;
+          for (let k: number = 0; k < state.places.length; k += 3) {
+            const dx: number = read.state.places[k]! - state.places[k]!;
+            const dy: number = read.state.places[k + 1]! - state.places[k + 1]!;
+            const dz: number = read.state.places[k + 2]! - state.places[k + 2]!;
+            const d: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (d > maxRel) maxRel = d;
+          }
+          const extra: number = maxRel > 0 ? Math.min(0.125, (0.25 * crossing.near) / maxRel) : 0;
+          const rawShare: number = crossing.share + extra;
+          const hitShare: number = Math.min(1 - 1 / 1024, Math.max(1 / 1024, rawShare));
+          const splitEnd: number = begin + hitShare * dtStep;
+          if (splitEnd > begin && splitEnd < stop) {
+            const splitStep: ILooseStep | null = stepLoose(
+              one,
+              span,
+              state,
+              begin,
+              splitEnd,
+              false,
+              budget,
+            );
+            if (splitStep && splitStep.way <= 1) {
+              read = splitStep;
+              ++splitInTurn;
+            }
+          }
+        }
+      }
+      if (budget.left < 0) return null;
+      solvedStepLoose = read !== null;
+      step = read ?? standStep(one, state, begin, stop);
+      if (!read)
+        fault ??= { value: stop - begin, reason: "a step had no answer, so everything stood for it", passes: false };
+      else if (read.left > distance)
+        fault ??= { value: read.left, reason: `the places still changed by ${read.left} metres in the last round`, passes: false };
+      else if (strikes) {
+        let strikeSinks: number = 0;
+        for (const hit of read.hits)
+          if (hit.strikes && hit.sinks > strikeSinks) strikeSinks = hit.sinks;
+        if (strikeSinks > distance)
+          fault ??= { value: strikeSinks, reason: `an impact still lay ${strikeSinks} metres deep before it was caught`, passes: false };
+      }
+    }
     depth = Math.max(depth, step.depth);
     if (span.meshes) {
       const { depth: own } = step;
@@ -187,11 +444,45 @@ export function stepFrame(
     }
     tellGuesses(one, step);
     tellInside(one, step);
-    steps.push(
-      meshes
-        ? { ...step, state: slimState(step.state, step.parted.length > 0) }
-        : step,
-    );
+    // For 2-stage TR-BDF2 startup (stage 1: p1 - p0 = h1 * F1; stage 2 BDF-2: p2 - near*p1 - far*p0 = reach * F2),
+    // p2 - p0 = (near * h1) * F1 + reach * F2 (for equal halves: (4/3)h * F1 + (2/3)h * F2).
+    if (startupHalfIndex >= 0) {
+      let switchedLocks: boolean = false;
+      if (one.locks.length > 0) {
+        const nowLocked = listLocked(one, begin);
+        const prevLocked = listLocked(one, begin - before.step);
+        switchedLocks =
+          prevLocked.size !== nowLocked.size ||
+          [...nowLocked].some((coordinate) => !prevLocked.has(coordinate));
+      }
+      if (
+        solvedStepLoose &&
+        !switchedLocks &&
+        before.step > 0 &&
+        !step.state.jumped &&
+        step.length <= 2 * startupHalfLength * (1 + SETTLED)
+      ) {
+        const r: number = step.length / startupHalfLength;
+        const denom: number = 1 + 2 * r;
+        const nearWeight: number = ((1 + r) * (1 + r)) / denom;
+        const reachWeight: number = (step.length * (1 + r)) / denom;
+        steps[startupHalfIndex] = {
+          ...steps[startupHalfIndex]!,
+          loadLength: nearWeight * startupHalfLength,
+        };
+        step = { ...step, loadLength: reachWeight };
+      }
+      startupHalfIndex = -1;
+      startupHalfLength = 0;
+    }
+    const storedStep: ILooseStep = meshes
+      ? { ...step, state: slimState(step.state, step.parted.length > 0) }
+      : step;
+    steps.push(storedStep);
+    if (!skipStepLoose && tookStartupHalf) {
+      startupHalfIndex = steps.length - 1;
+      startupHalfLength = step.length;
+    }
     cases.push(one);
     const cut = settles
       ? null
@@ -223,7 +514,11 @@ export function stepFrame(
       state = { ...state, step: 0 };
     }
     begin = step.second;
-    if (begin === stop) ++turn;
+    if (begin === stop) {
+      ++turn;
+      splitInTurn = 0;
+      strikeSplits = 0;
+    }
     if (
       begin !== stop ||
       strikes ||

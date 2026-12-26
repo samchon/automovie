@@ -1,4 +1,7 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieModelMaterial,
   IAutoMovieEnvironmentRoomFace,
@@ -14,7 +17,18 @@ const OPEN: IAutoMovieSoundAbsorption = {
   bands: [{ hz: 1000, absorption: 1 }],
 };
 
-/** Take the faces that close a room of a building as those by which it sounds. */
+/**
+ * Take the faces that close a room of a building as those by which it sounds.
+ *
+ * Composite openings take the area-weighted mean absorption of their filled
+ * parts and uncovered open share, with octave-band absorption interpolated over
+ * log frequency between declared band centres.
+ *
+ * @reference [Sabine (1922), "Collected Papers on Acoustics"](https://archive.org/details/collectedpaperso00sabi):
+ *   area-weighted mean absorption of composite room surfaces
+ * @reference [Kuttruff, "Room Acoustics"](https://doi.org/10.1201/9781315372150):
+ *   band-wise room surface absorption interpolated over log frequency
+ */
 export function soundRoomFaces(
   faces: readonly IAutoMovieEnvironmentRoomFace[],
   absorptionOf: (
@@ -104,7 +118,8 @@ function at({ bands }: IAutoMovieSoundAbsorption, hz: number): number {
   const above: IAutoMovieSoundAbsorption.IBand = bands[next]!;
   const below: IAutoMovieSoundAbsorption.IBand | undefined = bands[next - 1];
   if (!below) return above.absorption;
-  const share: number = Math.log2(hz / below.hz) /
-    Math.log2(above.hz / below.hz);
+  const share: number =
+    AutoMovieGeometryMath.log(hz / below.hz) /
+    AutoMovieGeometryMath.log(above.hz / below.hz);
   return below.absorption + share * (above.absorption - below.absorption);
 }

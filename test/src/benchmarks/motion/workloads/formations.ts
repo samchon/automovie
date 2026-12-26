@@ -1,5 +1,4 @@
 import type * as Archetypes from "@automovie/archetypes";
-import type { AutoMovieCompiler } from "@automovie/compiler";
 import type * as Compiler from "@automovie/compiler";
 import type * as Geometry from "@automovie/geometry";
 import type {
@@ -149,7 +148,7 @@ function createProxy(
     },
     seed,
   );
-  const result = withCompiler(source, (compiler: AutoMovieCompiler) =>
+  const result = withCompiler(source, (compiler: Compiler.AutoMovieCompiler) =>
     compiler.model.product(box, { type: "scene" }),
     observe,
   );

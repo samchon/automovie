@@ -17,6 +17,7 @@ import { readMover } from "./readMover";
 import { readRigidFrame } from "./readRigidFrame";
 import { sampleState } from "./sampleState";
 import { tellInside } from "./tellInside";
+import { turnsEvenly } from "./turnsEvenly";
 
 /** Share of the tolerance by which a cubic through two states that follow each other may miss the flight. */
 const SHARE: number = 1 / 20;
@@ -45,6 +46,7 @@ export function flyFrame(
   const { masses, rigids, joints, solids, movers, carriers, distance, angle, props: { gravity } } = one;
   if (
     rigids.length === 0 ||
+    !turnsEvenly(one, from, start, end) ||
     masses.length > 0 ||
     joints.some(({ off }) => off === null) ||
     rigids.some((
@@ -82,6 +84,32 @@ export function flyFrame(
     for (const way of flown)
       for (const second of cutWay(shape, way, SHARE * distance, SHARE * angle))
         if (second > start && second < end) seconds.add(second);
+  }
+  const dt: number = end - start;
+  const checkSteps: number = Math.max(
+    1,
+    Math.ceil(Math.max(480, Math.min(960, 1 / one.time)) * dt - 1 / 1_024),
+  );
+  const endStop: number = Math3.adjacentFloat64(end, false);
+  const probe: Float64Array = new Float64Array(STATE);
+  for (let number: number = 0; number < rigids.length; ++number) {
+    const limits = span.outside[number]?.limits;
+    if (!limits || limits.length === 0) continue;
+    const activeLimits = limits.filter(
+      ({ type, statement }) => type === "parts" && !from.gone.includes(statement),
+    );
+    if (activeLimits.length === 0) continue;
+    const { shape } = rigids[number]!;
+    const flown = ways[number]!;
+    for (let turn: number = 1; turn <= checkSteps; ++turn) {
+      const sampleAt: number =
+        turn === checkSteps ? end : start + (dt * turn) / checkSteps;
+      const evalAt: number = turn === checkSteps ? endStop : sampleAt;
+      readWays(flown, sampleAt, probe);
+      const root = writeRoot(shape, evalAt, probe, 1);
+      for (const { over } of activeLimits)
+        if (over(evalAt, root) > 0) return null;
+    }
   }
   const marks: readonly number[] = [...seconds].sort((a, b) => a - b);
 

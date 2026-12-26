@@ -155,6 +155,7 @@ export function createNecktie(
         child: { part: "loop" },
       },
     ],
+    fits: [{ parts: ["knot", "loop"], depth: thickness }],
     joints: [
       {
         id: "knotDrop",

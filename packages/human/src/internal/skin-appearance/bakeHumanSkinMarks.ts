@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IHumanSkinUnwrap } from "../skin-charts/IHumanSkinUnwrap";
 import type { IHumanSkinMarks } from "../skin-marks/IHumanSkinMarks";
 import { HUMAN_LIP_EXTINCTION } from "./HUMAN_LIP_EXTINCTION";
@@ -7,6 +9,7 @@ import type { IHumanNailTexels } from "./IHumanNailTexels";
 import type { IHumanPoreTexels } from "./IHumanPoreTexels";
 import type { IHumanSkinHeadroom } from "./IHumanSkinHeadroom";
 import type { IHumanSkinMarkTint } from "./IHumanSkinMarkTint";
+import type { IHumanSkinTexelRow } from "./IHumanSkinTexelRow";
 import { encodeHumanSrgb } from "./encodeHumanSrgb";
 
 /**
@@ -28,6 +31,9 @@ import { encodeHumanSrgb } from "./encodeHumanSrgb";
  * @param pores The hollows on the same triangles, or null for none.
  * @param headroom Rise of the base under the image, or null for none.
  * @param nails The colour of the nails on the same triangles, or null for none.
+ * @param row Optional bounded per-row scratch shared with sibling row-ordered passes.
+ * @param drive Optional row-driver callback that invokes each row `0 .. size - 1`
+ *   in lockstep with sibling passes.
  * @returns RGB bytes in row order.
  */
 export function bakeHumanSkinMarks(
@@ -39,6 +45,8 @@ export function bakeHumanSkinMarks(
   pores: IHumanPoreTexels | null = null,
   headroom: IHumanSkinHeadroom | null = null,
   nails: IHumanNailTexels | null = null,
+  row?: IHumanSkinTexelRow,
+  drive?: (bakeRow: (y: number) => void) => void,
 ): Uint8Array {
   const { size, indices, uvs }: IHumanSkinUnwrap = unwrap;
   const pixels: Uint8Array = new Uint8Array(3 * owners.length).fill(255);
@@ -59,16 +67,26 @@ export function bakeHumanSkinMarks(
   const rise: [number, number, number] = [1, 1, 1];
   const local: [number, number, number] = [1, 1, 1];
   // An image cannot be lighter than the skin under it.
-  const vermilion: readonly number[] = (lip?.ratio ?? [1, 1, 1]).map(
-    (ratio: number): number => Math.min(1, ratio),
-  );
+  const vermilion0: number = Math.min(1, lip?.ratio[0] ?? 1);
+  const vermilion1: number = Math.min(1, lip?.ratio[1] ?? 1);
+  const vermilion2: number = Math.min(1, lip?.ratio[2] ?? 1);
   const hasMarks: ((triangle: number) => boolean) | undefined = marks.hasMarks;
+  const rowFlags: Uint8Array | undefined = row?.flags;
+  const rowW0: Float64Array | undefined = row?.w0;
+  const rowW1: Float64Array | undefined = row?.w1;
+  const rowW2: Float64Array | undefined = row?.w2;
+  const lipExt0: number = HUMAN_LIP_EXTINCTION[0];
+  const lipExt1: number = HUMAN_LIP_EXTINCTION[1];
+  const lipExt2: number = HUMAN_LIP_EXTINCTION[2];
+  const hollow0: number = HUMAN_SKIN_HOLLOW_EXTINCTION[0]!;
+  const hollow1: number = HUMAN_SKIN_HOLLOW_EXTINCTION[1]!;
+  const hollow2: number = HUMAN_SKIN_HOLLOW_EXTINCTION[2]!;
   let lastT: number = -1;
   let lastMarked: boolean = false;
   let lastLipped: boolean = false;
   let lastPored: boolean = false;
   let lastNailed: boolean = false;
-  const [hollow0, hollow1, hollow2]: readonly number[] = HUMAN_SKIN_HOLLOW_EXTINCTION;
+  let uvReady: boolean = false;
   let u0: number = 0;
   let v0: number = 0;
   let ux: number = 0;
@@ -76,9 +94,10 @@ export function bakeHumanSkinMarks(
   let vx: number = 0;
   let vy: number = 0;
   let area: number = 1;
-  for (let y: number = 0, i: number = 0; y < size; ++y) {
+
+  const bakeRow = (y: number): void => {
     const vTex: number = (y + 0.5) / size;
-    for (let x: number = 0; x < size; ++x, ++i) {
+    for (let x: number = 0, i: number = y * size; x < size; ++x, ++i) {
       const t: number = owners[i]!;
       if (t < 0) continue;
       if (t !== lastT) {
@@ -87,13 +106,25 @@ export function bakeHumanSkinMarks(
         lastLipped = lip !== null && lip.triangles[t] === 1;
         lastPored = pores !== null && pores.triangles[t] === 1;
         lastNailed = nails !== null && nails.triangles[t] === 1;
-        if (
-          lastMarked ||
-          lastLipped ||
-          lastPored ||
-          lastNailed ||
-          headroom !== null
-        ) {
+        uvReady = false;
+      }
+      if (
+        !lastMarked &&
+        !lastLipped &&
+        !lastPored &&
+        !lastNailed &&
+        headroom === null
+      )
+        continue;
+      let w0: number;
+      let w1: number;
+      let w2: number;
+      if (rowFlags !== undefined && (rowFlags[x]! & 1) !== 0) {
+        w0 = rowW0![x]!;
+        w1 = rowW1![x]!;
+        w2 = rowW2![x]!;
+      } else {
+        if (!uvReady) {
           const tri: number = 3 * t;
           const a: number = 2 * indices[tri]!;
           const b: number = 2 * indices[tri + 1]!;
@@ -105,21 +136,20 @@ export function bakeHumanSkinMarks(
           vx = uvs[c]! - u0;
           vy = uvs[c + 1]! - v0;
           area = ux * vy - uy * vx;
+          uvReady = true;
+        }
+        const px: number = (x + 0.5) / size - u0;
+        const py: number = vTex - v0;
+        w1 = (px * vy - py * vx) / area;
+        w2 = (ux * py - uy * px) / area;
+        w0 = 1 - w1 - w2;
+        if (rowFlags !== undefined) {
+          rowW0![x] = w0;
+          rowW1![x] = w1;
+          rowW2![x] = w2;
+          rowFlags[x] = rowFlags[x]! | 1;
         }
       }
-      if (
-        !lastMarked &&
-        !lastLipped &&
-        !lastPored &&
-        !lastNailed &&
-        headroom === null
-      )
-        continue;
-      const px: number = (x + 0.5) / size - u0;
-      const py: number = vTex - v0;
-      const w1: number = (px * vy - py * vx) / area;
-      const w2: number = (ux * py - uy * px) / area;
-      const w0: number = 1 - w1 - w2;
       let red0: number = 1;
       let green0: number = 1;
       let blue0: number = 1;
@@ -153,27 +183,34 @@ export function bakeHumanSkinMarks(
         green0 *= local[1];
         blue0 *= local[2];
       }
-      const red: number = lastLipped ? lip!.weigh(t, weights) : 0;
-      const pigment: number = red > 0 ? lip!.detail(t, weights)[1] : 0;
-      const lips = (c: 0 | 1 | 2): number =>
-        (1 -
-          red * (1 -
-          vermilion[c]!)) *
-          Math.exp(-red * pigment * HUMAN_LIP_EXTINCTION[c]);
-      const deep: number = lastPored ? pores!.depth(t, weights, red) : 0;
+      const red: number = lastLipped
+        ? (row !== undefined ? row.readLip(x, t, weights, lip!) : lip!.weigh(t, weights))
+        : 0;
+      const deep: number = lastPored
+        ? (row !== undefined ? row.readPore(x, t, weights, red, pores!) : pores!.depth(t, weights, red))
+        : 0;
       if (!touched && red === 0 && deep <= 0) continue;
+      if (red > 0) {
+        const pigment: number = lip!.detail(t, weights)[1];
+        const shade: number = -red * pigment;
+        red0 *= (1 - red * (1 - vermilion0)) * (shade === 0 ? 1 : AutoMovieGeometryMath.exp(shade * lipExt0));
+        green0 *= (1 - red * (1 - vermilion1)) * (shade === 0 ? 1 : AutoMovieGeometryMath.exp(shade * lipExt1));
+        blue0 *= (1 - red * (1 - vermilion2)) * (shade === 0 ? 1 : AutoMovieGeometryMath.exp(shade * lipExt2));
+      }
+      if (deep !== 0) {
+        red0 *= AutoMovieGeometryMath.exp(-deep * hollow0);
+        green0 *= AutoMovieGeometryMath.exp(-deep * hollow1);
+        blue0 *= AutoMovieGeometryMath.exp(-deep * hollow2);
+      }
       if (headroom !== null) headroom.read(t, weights, rise);
       const base: number = 3 * i;
-      pixels[base] = encodeHumanSrgb(
-        red0 * lips(0) * Math.exp(-deep * hollow0!) / rise[0],
-      );
-      pixels[base + 1] = encodeHumanSrgb(
-        green0 * lips(1) * Math.exp(-deep * hollow1!) / rise[1],
-      );
-      pixels[base + 2] = encodeHumanSrgb(
-        blue0 * lips(2) * Math.exp(-deep * hollow2!) / rise[2],
-      );
+      pixels[base] = encodeHumanSrgb(red0 / rise[0]);
+      pixels[base + 1] = encodeHumanSrgb(green0 / rise[1]);
+      pixels[base + 2] = encodeHumanSrgb(blue0 / rise[2]);
     }
-  }
+  };
+
+  if (drive !== undefined) drive(bakeRow);
+  else for (let y: number = 0; y < size; ++y) bakeRow(y);
   return pixels;
 }

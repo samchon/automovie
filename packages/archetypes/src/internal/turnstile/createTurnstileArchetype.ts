@@ -87,6 +87,7 @@ export function createTurnstileArchetype(
     },
     parts: [...cabinets.parts, ...barrier.parts],
     connections: [...cabinets.connections, ...barrier.connections],
+    fits: [...cabinets.fits, ...barrier.fits],
     relations: [...cabinets.relations, ...barrier.relations],
     joints: barrier.joints,
     sites: touching([...cabinets.sites, ...barrier.sites]),

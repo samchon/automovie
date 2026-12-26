@@ -156,6 +156,7 @@ export function declareLariat(
           },
           travel: close,
           carries: ["hondo"],
+          rides: null,
         },
         {
           id: "draw",
@@ -167,6 +168,7 @@ export function declareLariat(
           },
           travel: scaled(GIVEN, close),
           carries: ["spoke", "coil"],
+          rides: null,
         },
       ],
       lines: [

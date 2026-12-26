@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieFilmOptics,
   IAutoMovieVector3,
@@ -35,7 +36,7 @@ export function resolveFilmLens(
       };
     }
   }
-  const length: number = Math.hypot(
+  const length: number = AutoMovieGeometryMath.hypot(
     cameraForward.x,
     cameraForward.y,
     cameraForward.z,

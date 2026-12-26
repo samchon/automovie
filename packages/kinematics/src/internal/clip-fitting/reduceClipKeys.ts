@@ -4,9 +4,7 @@
  * Between two keys the sample with the greatest error becomes a key, and both sides are
  * read again, until none is above 1. It ends, because each round makes a sample a key.
  *
- * @reference guillaumeblanc/ozz-animation@744eb9d99f60 src/animation/offline/decimate.h
- *   lines 53 to 119, MIT. The recursion of Ramer, Douglas and Peucker over keys. The way
- *   between keys and the measure are the caller's. No code is taken.
+ * @reference [ozz-animation](https://github.com/guillaumeblanc/ozz-animation): recursive Ramer-Douglas-Peucker keyframe decimation.
  * @param firm Samples that are keys in any case, rising, with both ends.
  * @param error Error of a sample between two keys over the greatest one that is allowed.
  */

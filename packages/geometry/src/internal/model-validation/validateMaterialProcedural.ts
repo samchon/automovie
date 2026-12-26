@@ -2,9 +2,10 @@ import {
   IAutoMovieMaterial,
   type IAutoMovieColor,
   type IAutoMovieProceduralSurface,
-  type IAutoMovieValidateMaterialProcedural,
-  type IAutoMovieViolationAppendSurfaceItemsSink,
 } from "@automovie/interface";
+
+import type { IViolationAppendSurfaceItemsSink } from "../validation-diagnostics/IViolationAppendSurfaceItemsSink";
+import type { IValidateMaterialProceduralProps } from "./IValidateMaterialProceduralProps";
 
 import { validateColor } from "../validation-diagnostics/validateColor";
 import { validatePiece } from "./validatePiece";
@@ -23,10 +24,10 @@ import { validateProceduralPattern } from "./validateProceduralPattern";
  * surface is left alone.
  */
 export function validateMaterialProcedural(
-  props: IAutoMovieValidateMaterialProcedural.IProps,
+  props: IValidateMaterialProceduralProps,
 ): void {
   const material: IAutoMovieMaterial = props.material;
-  const collector: IAutoMovieViolationAppendSurfaceItemsSink = props.collector;
+  const collector: IViolationAppendSurfaceItemsSink = props.collector;
   const surface: IAutoMovieProceduralSurface | undefined = material.procedural;
   if (surface === undefined) return;
   const path: string = `${props.path}.procedural`;

@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { facing } from "../../../internal/statement/facing";
+import { keptFrom } from "../../../internal/statement/keptFrom";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
@@ -14,6 +15,9 @@ import { playActs } from "../../../internal/test/staging/playActs";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionWorkout } from "./AutoMovieMotionWorkout";
+import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+
+useStageCompiler();
 
 const OPEN: IAutoMovieDirections = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } };
 const SPREAD = { distance: 0.001, angle: 1 };
@@ -25,12 +29,12 @@ describe("A set of repetitions", (): void => {
       seconds: 3.4,
       bodies: [
         placeBox({ id: "ground", half: { x: 1, y: 0.05, z: 1 }, mass: null, at: { x: 0, y: -0.05, z: 0 } }),
-        placeBox({ id: "rail", half: { x: 0.015, y: 0.3, z: 0.015 }, mass: null, at: { x: 0.12, y: 0.58, z: 0 } }),
+        placeBox({ id: "rail", half: { x: 0.015, y: 0.3, z: 0.015 }, mass: null, at: { x: 0.135, y: 0.58, z: 0 } }),
         placeWalker({ id: "body", legs: 2, height: 0.52, speed: 0 }),
       ],
       statements: [AutoMovieMotionWorkout.workout({
         id: "squats", from: STAGE_START, returns: [],
-        holds: [{ a: onPart("rail", "middle"), b: onPart("body", "flank0"), hold: { ...OPEN, x: { type: "held", value: -0.02 }, y: { type: "open" } } }],
+        holds: [{ a: onPart("rail", "middle"), b: onPart("body", "flank0"), hold: { ...OPEN, x: { type: "held", value: -0.035 }, y: { type: "open" } } }],
         set: {
           period: { least: 1, most: 1 }, count: 3,
           parts: [{
@@ -38,7 +42,17 @@ describe("A set of repetitions", (): void => {
             positions: [{ name: "low", share: 0.5, root: root(0.44), named: [], bends: [] }, { name: "high", share: 1, root: root(0.52), named: [], bends: [] }],
           }],
         },
-        stance: { ...UNSTATED, bearings: ["foot0", "foot1"].map((foot) => ({ type: "stays" as const, end: onPart("body", foot), on: onPart("ground", "top") })) },
+        stance: {
+          ...UNSTATED,
+          bearings: ["foot0", "foot1"].map((foot) => ({
+            type: "on" as const,
+            end: onPart("body", foot),
+            on: onPart("ground", "top"),
+            hold: { ...keptFrom(STAGE_START), ...OPEN },
+            since: STAGE_START,
+            until: { type: "instant", id: "squats/end" },
+          })),
+        },
       })],
     });
     for (const [name, second] of [["starts", 0], ["worked", 3], ["end", 3]] as const) assertNear(played.second(`squats/${name}`), second, name);
@@ -69,7 +83,7 @@ describe("A set of repetitions", (): void => {
         AutoMovieMotionContact.hold({ ...lies, id: "lies", from: STAGE_START, lasts: { type: "instant", id: "lifts/starts" } }),
         AutoMovieMotionWorkout.workout({
           id: "lifts", from: STAGE_START, arrives: 0.6, stance: UNSTATED,
-          holds: [{ a: onPart("arm", "tip"), b: onPart("weight", "top"), hold: OPEN, lead: 1 }],
+          holds: [{ a: onPart("arm", "tip"), b: onPart("weight", "top"), hold: OPEN }],
           set: {
             period: { least: 1, most: 1 }, count: 2,
             parts: [{

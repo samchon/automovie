@@ -134,7 +134,7 @@ export function declareCardTerminal(
       bevelledBlock(
         "swipeRail",
         { x: scaled(1 - deck - swipeGap, width), y: scaled(rail, height), z: depth },
-        bevel,
+        { operator: "min", left: bevel, right: scaled(0.2 * (1 - deck - swipeGap), width) },
         colors.housing,
       ),
       bevelledBlock(
@@ -219,6 +219,24 @@ export function declareCardTerminal(
           { y: "min" },
         ),
       ),
+    ],
+    fits: [
+      // The screen is half sunk into the deck's top face.
+      { parts: ["deck", "screen"], depth: scaled(0.5 * screenRise, height) },
+      // The tear bar is seated in the paper cover's upper edge.
+      ...(tearBar.height > tearBar.rise
+        ? [
+            {
+              parts: ["paperCover", "tearBar"],
+              depth: scaled(tearBar.height - tearBar.rise, height),
+            },
+          ]
+        : []),
+      // Each key cap rises through the solid keypad plate.
+      {
+        parts: ["keypad", ...KEYS.map(({ id }) => `${id}Cap`)],
+        depth: scaled(0.5, travel),
+      },
     ],
     joints: KEYS.map(({ id }) => ({
       id,

@@ -20,6 +20,7 @@ import { constructionSplitBandMonotone } from "./constructionSplitBandMonotone";
 import { emitConstructionSplitBandTrace } from "./emitConstructionSplitBandTrace";
 import { largestConstructionSplitBand } from "./largestConstructionSplitBand";
 import { targetsConstructionSplitBandTrace } from "./targetsConstructionSplitBandTrace";
+import { expBinary64, logBinary64 } from "../binary64/binary64Operations";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
@@ -54,7 +55,7 @@ export function constructionSplitBandLocal(
   const turn: number = 2 * Math.PI;
   const own: number[] = columns.map((column: IAutoMovieBlendColumn): number => {
     const i: number = forward.indexOf(column);
-    return i < 0 ? Infinity : Math.log(factors[i]!);
+    return i < 0 ? Infinity : logBinary64(factors[i]!);
   });
   /** Measure the cyclic clock distance between two columns, in radians. */
   function distance(j: number, k: number): number {
@@ -91,7 +92,7 @@ export function constructionSplitBandLocal(
       (_: IAutoMovieBlendColumn, k: number): number => {
         let [sum, weight]: [number, number] = [0, 0];
         for (let j: number = 0; j < n; ++j) {
-          const w: number = Math.exp(
+          const w: number = expBinary64(
             -((distance(j, k) / CONSTRUCTION_SPLIT_BAND_LOCAL_SMOOTH) ** 2) / 2,
           );
           sum += w * envelope[j]!;
@@ -100,7 +101,7 @@ export function constructionSplitBandLocal(
         return sum / weight;
       },
     );
-    const field: number[] = smooth.map((h: number): number => Math.exp(h));
+    const field: number[] = smooth.map((h: number): number => expBinary64(h));
     lastField = field;
     let settled: boolean = true;
     for (const [k, column] of columns.entries()) {
@@ -148,7 +149,7 @@ export function constructionSplitBandLocal(
         }
         return refuseGeometry("construction", reason);
       }
-      own[k] = Math.log(lower);
+      own[k] = logBinary64(lower);
       goal[k] = Math.min(goal[k]!, own[k]!);
       if (trace !== undefined)
         adjustments.push({

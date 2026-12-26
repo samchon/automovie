@@ -42,6 +42,9 @@ import type { IHumanSkinMarkKind } from "./IHumanSkinMarkKind";
  *   https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5749614/
  * @reference American Family Physician 2008;77(1):56-60, birthmarks,
  *   https://www.aafp.org/pubs/afp/issues/2008/0101/p56.html
+ * @reference Dermatol Ther (Heidelb) 2022, melanocytic nevi size and distribution,
+ *   https://doi.org/10.1007/s13555-022-00806-x
+ * @reference ClinicalTrials.gov NCT04052425 and NCT04057573: vitiligo depigmentation scale
  */
 export const HUMAN_SKIN_MARK_KINDS: Readonly<
   Record<HumanSkinMarkName, IHumanSkinMarkKind>

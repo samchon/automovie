@@ -14,7 +14,7 @@ export const HUMAN_FOOT_FORM: IHumanLimbForm = {
     { place: 0.173, girth: { ballOfFootCircumference: 1.09 }, ratio: 0.741, square: 0.143, side: -0.228, front: -0.131 },
     { place: 0.413, girth: { ballOfFootCircumference: 1.027 }, ratio: 0.631, square: 0.143, side: -0.177, front: 0 },
     { place: 0.68, girth: { ballOfFootCircumference: 0.979 }, ratio: 0.576, square: 0.143, side: -0.204, front: 0.085 },
-    { place: 0.916, girth: { ballOfFootCircumference: 1 }, ratio: 0.566, square: 0.143, side: -0.028, front: 0.064 },
+    { place: 0.99, girth: { ballOfFootCircumference: 1 }, ratio: 0.566, square: 0.143, side: -0.028, front: 0.064 },
     { place: 1.1, girth: { ballOfFootCircumference: 0.639 }, ratio: 0.602, square: 0.143, side: -0.203, front: -0.312 },
   ],
   swellings: {

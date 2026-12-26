@@ -75,10 +75,15 @@ function landingsFollow(): IStagedCase {
           })),
           AutoMovieMotionPosture.follow({
             id: "landings", location: here(), from: STAGE_START, lasts: null, couplings,
-            as: ({ thing: [first, stop, part], joint }) =>
-              first === "stops" && part === undefined
-                ? { type: "direction", relation: `rails at ${stop!}`, direction: "y" }
-                : { type: "coordinate", coordinate: { body: first === "stops" ? stop! : "car", of: joint } },
+            members: [
+              { joint: { thing: ["cab"], joint: "leftDoor" }, as: { type: "coordinate", coordinate: { body: "car", of: "leftDoor" } } },
+              { joint: { thing: ["cab"], joint: "rightDoor" }, as: { type: "coordinate", coordinate: { body: "car", of: "rightDoor" } } },
+              ...Object.keys(stops).flatMap((stop) => [
+                { joint: { thing: ["stops", stop], joint: "cab" }, as: { type: "direction", relation: `rails at ${stop}`, direction: "y" } as const },
+                { joint: { thing: ["stops", stop, "doors"], joint: "leftDoor" }, as: { type: "coordinate", coordinate: { body: stop, of: "leftDoor" } } as const },
+                { joint: { thing: ["stops", stop, "doors"], joint: "rightDoor" }, as: { type: "coordinate", coordinate: { body: stop, of: "rightDoor" } } as const },
+              ]),
+            ],
           }),
           leaf("lobby", [1.4, 1.7], { least: open - 0.02 }), leaf("upper", [0, 6], { most: 0.01 }),
           leaf("lobby", [3, 7.6], { most: 0.01 }), leaf("upper", [7.3, 7.6], { least: open - 0.02 }),
@@ -113,7 +118,7 @@ function dying(degrees: number, period: number, swings: number, keeps: number, f
 
 const AXLES: readonly string[] = ["frontTruckFrontAxle", "frontTruckRearAxle", "rearTruckFrontAxle", "rearTruckRearAxle"];
 const carriage = () => placed(AutoMovieArchetypeRailCarriage.create({ id: "carriage", seatHeight: 0.45 }));
-const lift = () => placed(AutoMovieArchetypeElevator.create({ id: "lift", mass: 750, wall: 0.05, leaf: 0.03 }, 1));
+const lift = () => placed(AutoMovieArchetypeElevator.create({ id: "lift", mass: 750, wall: 0.05, leaf: 0.03 }, 1), 0.05);
 const cabin = () => placed(AutoMovieArchetypeCableCar.create({ id: "cabin", ...AutoMovieArchetypeCableCar.REFERENCE }), 4);
 
 /** Chosen sizes of a playground, metres and kilograms. */

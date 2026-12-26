@@ -6,6 +6,7 @@ import type {
 
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import type { IBearingQuestion } from "./IBearingQuestion";
+import type { IBoundedSupportSolver } from "./IBoundedSupportSolver";
 import type { IContactLoad } from "./IContactLoad";
 import type { IContactWrench } from "./IContactWrench";
 import type { ILevelFrame } from "./ILevelFrame";
@@ -38,6 +39,7 @@ const ROUNDING: number = 64 * Number.EPSILON;
  */
 export function measureMassSupport(
   props: AutoMovieKinematicsMassSupport.IProps,
+  prepareSearch?: IBoundedSupportSolver["search"],
 ): IAutoMovieStagingResult<AutoMovieKinematicsMassSupport.ISupport> {
   const { gravity, contacts, tolerance } = props;
   if (!contacts.length)
@@ -114,7 +116,7 @@ export function measureMassSupport(
   };
   const flat: ILoadRegion | undefined = measureFlatSupport(question);
   const region: ILoadRegion | undefined = flat ??
-    (contacts.some(isLimitedContact) ? measureBoundedSupport(question, tolerance) : measureSupportRegion(question, tolerance));
+    (contacts.some(isLimitedContact) ? measureBoundedSupport(question, tolerance, true, prepareSearch) : measureSupportRegion(question, tolerance));
   if (!region)
     return refuseMass(SERVICE, "undecided", null, "The borders of what contacts with limits can bear", `The search for the borders of ${contacts.length} contacts, some of which have a limit, ended without an answer.`, "Ask with a greater `tolerance`, or take the limit out of the relation.");
   if (!region.bears) {

@@ -1,11 +1,12 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieRecoveryBudgetCallback,
+  AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryCameraMapPolicy,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryMapPose,
-  IAutoMovieRecoveryMapProjection,
   IAutoMovieRecoveryResectionAlternative,
   IAutoMovieRecoveryResectionConsensus,
   IAutoMovieRecoveryResectionRefinement,
@@ -14,7 +15,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { projectRecoveryMapPoint } from "../camera-calibration/projectRecoveryMapPoint";
+import { projectRecoveryMapPixel } from "../camera-calibration/projectRecoveryMapPixel";
 import {
   requiredRecoveryCameraTrials,
 } from "../image-calibration/requiredRecoveryCameraTrials";
@@ -72,26 +73,27 @@ export function fitRecoveryResectionConsensus(
   let best: ICandidate | null = null;
   let alternatives: IAutoMovieRecoveryResectionAlternative[] | null = null;
 
+  const projectedPixel: AutoMovieVector2Tuple = [0, 0];
+
   function score(
     pose: IAutoMovieRecoveryMapPose,
   ): IAutoMovieRecoveryResectionScore {
     const indices: number[] = [];
     let cost: number = 0;
+    const limitPx: number = policy.maximumReprojectionErrorPx;
+    const limitSq: number = limitPx * limitPx;
     for (let at: number = 0; at < points.length; at++) {
-      const projection: IAutoMovieRecoveryMapProjection | null =
-        projectRecoveryMapPoint(pose, points[at]!, intrinsic);
-      const error: number =
-        projection === null
-          ? Infinity
-          : Math.hypot(
-              projection.pixel[0] - pixels[at]![0],
-              projection.pixel[1] - pixels[at]![1],
-            );
-      if (error <= policy.maximumReprojectionErrorPx) indices.push(at);
-      const clamped: number = Math.min(
-        error,
-        policy.maximumReprojectionErrorPx,
+      if (!projectRecoveryMapPixel(pose, points[at]!, intrinsic, projectedPixel)) {
+        cost += limitSq;
+        continue;
+      }
+      const target: readonly [number, number] = pixels[at]!;
+      const error: number = AutoMovieGeometryMath.hypot(
+        projectedPixel[0] - target[0],
+        projectedPixel[1] - target[1],
       );
+      if (error <= limitPx) indices.push(at);
+      const clamped: number = Math.min(error, limitPx);
       cost += clamped * clamped;
     }
     return { indices, cost };
@@ -385,8 +387,13 @@ function matches(
   b: IAutoMovieRecoveryMapPose,
   tolerance: number,
 ): boolean {
-  return Math.hypot(...a.rotation.map((value: number, at: number): number => value - b.rotation[at]!)) <=
-    tolerance;
+  let distance: number = 0;
+  for (let at: number = 0; at < a.rotation.length; ++at)
+    distance = AutoMovieGeometryMath.hypot(
+      distance,
+      a.rotation[at]! - b.rotation[at]!,
+    );
+  return distance <= tolerance;
 }
 
 /** Three pairs of a world point and a pixel fix the six unknowns of a pose. */

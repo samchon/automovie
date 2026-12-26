@@ -41,8 +41,17 @@ function wearer(): IAutoMovieDressingSurface {
       if (row === 120) continue;
       const a: number = row * 32 + column;
       const b: number = row * 32 + ((column + 1) % 32);
-      indices.push(a, b, a + 32, b, b + 32, a + 32);
+      indices.push(a, a + 32, b, b, a + 32, b + 32);
     }
+  const bottom: number = positions.length / 3;
+  positions.push(0, 0.4, 0);
+  const top: number = positions.length / 3;
+  positions.push(0, 1.6, 0);
+  for (let column = 0; column < 32; ++column) {
+    const next: number = (column + 1) % 32;
+    indices.push(bottom, column, next);
+    indices.push(top, 120 * 32 + next, 120 * 32 + column);
+  }
   return {
     type: "surface",
     sections: { waist: { x: 0, y: 1, z: 0 } },
@@ -347,14 +356,14 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
       const { BLOCKS } = AutoMovieArchetypeUnderwear;
       const [boxer, bra] = AutoMovieArchetypeUnderwear.draft(undefined, {
         ...PARAMS,
-        block: { bra: { pitch: 0.95 }, boxerBriefs: { leg: { inset: 0.28, back: 0.34 } } },
+        block: { bra: { pitch: 0.95 }, boxerBriefs: { leg: { inset: 0.32, back: 0.33 } } },
       }, BOTH).layers.map(({ garment }) => compiler.model.product(garment, { type: "cut" }));
       assert.ok(boxer?.success, JSON.stringify(boxer));
       assert.ok(bra?.success, JSON.stringify(bra));
       const { thigh, legBack, legSide, gusset, tipShort } = boxer.value.solution;
-      assert.ok(Math.abs(legBack! / thigh! - 0.34) < 1e-12);
+      assert.ok(Math.abs(legBack! / thigh! - 0.33) < 1e-12);
       // The side takes what the inset and the back leave.
-      assert.ok(Math.abs(legSide! / thigh! - 0.38) < 1e-12);
+      assert.ok(Math.abs(legSide! / thigh! - 0.35) < 1e-12);
       assert.ok(Math.abs(-tipShort! / gusset! - BLOCKS.boxerBriefs.tusk) < 1e-12);
       assert.ok(Math.abs(bra.value.solution.pitch! / bra.value.solution.shoulder! - 0.95) < 1e-12);
       const [briefs] = AutoMovieArchetypeUnderwear.draft(undefined, {

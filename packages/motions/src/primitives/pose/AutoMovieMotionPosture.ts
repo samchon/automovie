@@ -309,13 +309,25 @@ export namespace AutoMovieMotionPosture {
     readonly couplings: readonly IAutoMovieEnvironmentCoupling[];
 
     /**
-     * What a joint of the place is in the staging: a coordinate of a body, or for the way of a
+     * What each joint of the place is in the staging: a coordinate of a body, or for the way of a
      * car past a stop a direction of the relation that keeps it on its rails.
+     *
+     * @minItems 1
      */
-    readonly as: (joint: IAutoMovieEnvironmentCoupling.IJoint) => IAutoMovieStagingCouplingMember;
+    readonly members: readonly [IFollow.IMember, ...IFollow.IMember[]];
 
     /** How long. `null`, to the end of the staging. */
     readonly lasts: AutoMovieMotionWhen | null;
+  }
+  export namespace IFollow {
+    /** One joint of the place with its member in the staging. */
+    export interface IMember {
+      /** The joint of the place. */
+      readonly joint: IAutoMovieEnvironmentCoupling.IJoint;
+
+      /** Its member in the staging. */
+      readonly as: IAutoMovieStagingCouplingMember;
+    }
   }
 
   /**
@@ -324,8 +336,8 @@ export namespace AutoMovieMotionPosture {
    *
    * @returns The act with the moments `begin` and `end`.
    */
-  export function follow({ couplings, as, ...start }: IFollow): IAutoMovieStagingGroup {
-    const ties = couplings.map((coupling: IAutoMovieEnvironmentCoupling) => followed(coupling, as));
+  export function follow({ couplings, members, ...start }: IFollow): IAutoMovieStagingGroup {
+    const ties = couplings.map((coupling: IAutoMovieEnvironmentCoupling) => followed(coupling, members));
     return act({ ...start, ties }, ({ ties: given, lasts: stays }) => {
       const { moments, end } = lasts("begin", stays);
       return {

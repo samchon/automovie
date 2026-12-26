@@ -14,6 +14,7 @@ import { prepareReadGroundSample } from "../internal/world-surface-height/prepar
 import { prepareWorldGround } from "../internal/world-surface-height/prepareWorldGround";
 import { prepareWorldHeightfield } from "../internal/world-surface-height/prepareWorldHeightfield";
 import { prepareWorldSurfaceHeight } from "../internal/world-surface-height/prepareWorldSurfaceHeight";
+import { hypotBinary64 } from "../internal/binary64/binary64Operations";
 
 /** Construct and query authored world ground in metres with Y up. */
 export namespace AutoMovieGeometryWorld {
@@ -58,15 +59,15 @@ export namespace AutoMovieGeometryWorld {
   ): IAutoMovieWorldSurface {
     const dx: number = input.to.x - input.from.x;
     const dz: number = input.to.z - input.from.z;
-    const length: number = Math.hypot(dx, dz);
+    const length: number = hypotBinary64(dx, dz);
     const halfWidth: number = input.width / 2;
-    // A ramp's surface mesh needs bounded geometry, so an infinite width is refused.
+    // A ramp's surface mesh needs bounded geometry, so an infinite width or NaN is refused.
     if (
       input.id.trim().length <= 0 ||
-      length <= 0 ||
-      length >= Infinity ||
-      halfWidth <= 0 ||
-      halfWidth >= Infinity
+      !(length > 0 && length < Infinity) ||
+      !(halfWidth > 0 && halfWidth < Infinity) ||
+      !Number.isFinite(input.baseHeight) ||
+      !Number.isFinite(input.rise)
     )
       throw new Error(
         `World ramp "${input.id}" requires an id, distinct endpoints a representable distance apart, and a positive bounded width.`,
@@ -105,13 +106,13 @@ export namespace AutoMovieGeometryWorld {
     const originHeight: number =
       input.baseHeight - (slopeX * input.from.x + slopeZ * input.from.z);
     if (
-      fromWidth <= 0 ||
-      fromWidth >= Infinity ||
-      toWidth <= 0 ||
-      toWidth >= Infinity ||
+      !(fromWidth > 0 && fromWidth < Infinity) ||
+      !(toWidth > 0 && toWidth < Infinity) ||
       (grade === 0 && input.rise !== 0) ||
-      Math.abs(originHeight) >= Infinity ||
-      Math.abs(input.baseHeight + input.rise) >= Infinity
+      !Number.isFinite(slopeX) ||
+      !Number.isFinite(slopeZ) ||
+      !Number.isFinite(originHeight) ||
+      !Number.isFinite(input.baseHeight + input.rise)
     )
       throw new Error(
         `World ramp "${input.id}" requires representable footprint widths and plane heights.`,

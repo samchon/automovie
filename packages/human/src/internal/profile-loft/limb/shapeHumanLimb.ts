@@ -1,10 +1,11 @@
 import { AutoMovieGeometryMath, AutoMovieGeometryNaturalSpline as Spline } from "@automovie/geometry";
 import type { IAutoMovieNaturalCubicSpline } from "@automovie/interface";
 
+import { HUMAN_TAPE_DIRECTIONS } from "./HUMAN_TAPE_DIRECTIONS";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbSkin } from "./IHumanLimbSkin";
 import type { IHumanMound } from "./IHumanMound";
-import { moundHumanBreast } from "./moundHumanBreast";
+import { raiseHumanBust } from "./raiseHumanBust";
 
 /** A swelling is nothing beyond this many of its spans: exp(-16) of a height is below a thousandth of a micrometre per millimetre. */
 const SPANS: number = 4;
@@ -25,7 +26,8 @@ export function shapeHumanLimb(
   { stations, swellings, reach: { round = [] } }: IHumanLimbForm, radii: readonly number[],
   heights: Readonly<Record<string, number>>, mound?: IHumanMound,
 ): IHumanLimbSkin {
-  const line = (values: number[]): IAutoMovieNaturalCubicSpline => Spline.create(stations.map(({ place }) => place), values);
+  const places: number[] = stations.map(({ place }) => place);
+  const line = (values: number[]): IAutoMovieNaturalCubicSpline => Spline.create(places, values);
   const breadth: IAutoMovieNaturalCubicSpline = line(stations.map(({ ratio }, i) => 2 * radii[i]! / (1 + ratio)));
   const depth: IAutoMovieNaturalCubicSpline = line(stations.map(({ ratio }, i) => 2 * radii[i]! * ratio / (1 + ratio)));
   const square: IAutoMovieNaturalCubicSpline = line(stations.map((station) => station.square));
@@ -38,24 +40,63 @@ export function shapeHumanLimb(
     lifts.push([swelling, heights[name]!]);
     if (swelling.paired) lifts.push([{ ...swelling, direction: 180 - swelling.direction }, heights[name]!]);
   }
+  let cachedPlace: number = Number.NaN;
+  let cachedBreadth: number = 0;
+  let cachedDepth: number = 0;
+  let cachedBehind: number = 0;
+  let cachedSquare: number = 0;
+  let cachedClose: number = 1;
+  let cachedMoundOff: number = 0;
+  let activeCount: number = 0;
+  const activeDir: Float64Array = new Float64Array(lifts.length);
+  const activeWidth: Float64Array = new Float64Array(lifts.length);
+  const activeAlong2: Float64Array = new Float64Array(lifts.length);
+  const activeHeight: Float64Array = new Float64Array(lifts.length);
+
+  const preparePlace = (place: number): void => {
+    cachedPlace = place;
+    cachedBreadth = Spline.evaluate(breadth, place);
+    cachedDepth = Spline.evaluate(depth, place);
+    cachedBehind = Spline.evaluate(behind, place) + Spline.evaluate(front, place);
+    cachedSquare = Spline.evaluate(square, place);
+    let close: number = 1;
+    for (let i: number = 0; i < round.length; ++i) close *= closeHumanLimb(round[i]!, place);
+    cachedClose = close;
+    cachedMoundOff = mound ? place - mound.place : 0;
+    let count: number = 0;
+    for (let i: number = 0; i < lifts.length; ++i) {
+      const [swelling, height] = lifts[i]!;
+      const off: number = place - swelling.place;
+      const along: number = off / (off < 0 ? swelling.above : swelling.below);
+      if (along > SPANS || along < -SPANS) continue;
+      activeDir[count] = swelling.direction;
+      activeWidth[count] = swelling.width;
+      activeAlong2[count] = along * along;
+      activeHeight[count] = height;
+      ++count;
+    }
+    activeCount = count;
+  };
+
   return {
     middle: (place) => [Spline.evaluate(side, place), Spline.evaluate(front, place)],
     radius: (place, direction) => {
+      if (!Object.is(place, cachedPlace)) preparePlace(place);
       const turn: number = direction * Math.PI / 180;
-      const half: number = Math.sin(turn) < 0 ? Spline.evaluate(behind, place) + Spline.evaluate(front, place) : Spline.evaluate(depth, place);
-      let radius: number = 1 / Math.hypot(Math.cos(turn) / Spline.evaluate(breadth, place), Math.sin(turn) / half)
-        * (1 + Spline.evaluate(square, place) * (1 - Math.cos(4 * turn)) / 2);
-      for (const [swelling, height] of lifts) {
-        const off: number = place - swelling.place;
-        const along: number = off / (off < 0 ? swelling.above : swelling.below);
-        if (along > SPANS || along < -SPANS) continue;
-        const round: number = AutoMovieGeometryMath.shortestDegrees(direction - swelling.direction) / swelling.width;
-        if (round > SPANS || round < -SPANS) continue;
-        radius += height * Math.exp(-along * along - round * round);
+      const grid = Number.isInteger(direction) && direction >= 0 && direction < HUMAN_TAPE_DIRECTIONS.length && !Object.is(direction, -0)
+        ? HUMAN_TAPE_DIRECTIONS[direction] : undefined;
+      const sinTurn: number = grid?.sin ?? AutoMovieGeometryMath.sin(turn);
+      const cosTurn: number = grid?.cos ?? AutoMovieGeometryMath.cos(turn);
+      const half: number = sinTurn < 0 ? cachedBehind : cachedDepth;
+      let radius: number = 1 / AutoMovieGeometryMath.hypot(cosTurn / cachedBreadth, sinTurn / half)
+        * (1 + cachedSquare * (grid?.square ?? (1 - AutoMovieGeometryMath.cos(4 * turn))) / 2);
+      for (let i: number = 0; i < activeCount; ++i) {
+        const roundOff: number = AutoMovieGeometryMath.shortestDegrees(direction - activeDir[i]!) / activeWidth[i]!;
+        if (roundOff > SPANS || roundOff < -SPANS) continue;
+        radius += activeHeight[i]! * AutoMovieGeometryMath.exp(-activeAlong2[i]! - roundOff * roundOff);
       }
-      if (mound) for (const at of [mound.direction, 180 - mound.direction])
-        radius += mound.height * moundHumanBreast(mound, AutoMovieGeometryMath.shortestDegrees(direction - at), place - mound.place);
-      return radius * round.reduce((share, end) => share * closeHumanLimb(end, place), 1);
+      if (mound) radius = raiseHumanBust(radius, mound, direction, cachedMoundOff);
+      return radius * cachedClose;
     },
   };
 }

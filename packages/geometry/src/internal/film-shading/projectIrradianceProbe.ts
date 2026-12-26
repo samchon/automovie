@@ -8,11 +8,21 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { LOBE } from "./LOBE";
 import { sphericalBasis } from "./sphericalBasis";
 
+/**
+ * Project a 6-face radiance cube map into 9-term RGB band-2 spherical harmonic
+ * irradiance coefficients using exact texel solid angles and cosine-lobe
+ * convolution.
+ *
+ * @reference Ramamoorthi & Hanrahan (2001), "An Efficient Representation for
+ *   Irradiance Environment Maps", SIGGRAPH 2001, eq. (8); Sloan (2008),
+ *   "Stupid Spherical Harmonics (SH) Tricks", GDC 2008 (cube-map texel solid
+ *   angle `atan2(xy, sqrt(x^2 + y^2 + 1))`).
+ */
 export function projectIrradianceProbe(
   props: IAutoMovieProjectIrradianceProbe.IProps,
 ): IAutoMovieIrradianceProbe {
   const { size, faces }: IAutoMovieProjectIrradianceProbe.IProps = props;
-  if (size < 1)
+  if (!Number.isSafeInteger(size) || size < 1)
     throw new Error("irradiance probe size must be a positive safe integer");
   if (faces.length !== 6)
     throw new Error("an irradiance probe needs six cube faces");

@@ -2,9 +2,11 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import type { IShortestPathEntry } from "../shortest-path/IShortestPathEntry";
 import { searchShortestPaths } from "../shortest-path/searchShortestPaths";
+import type { IImplicitContactRings } from "./IImplicitContactRings";
 import type { IImplicitRegionIndex } from "./IImplicitRegionIndex";
 import type { IImplicitRegionIndexInput } from "./IImplicitRegionIndexInput";
 import type { IRegionSurfaceQuery } from "./IRegionSurfaceQuery";
+import { buildImplicitContactRings } from "./buildImplicitContactRings";
 import { collectImplicitMembers } from "./collectImplicitMembers";
 import { prepareImplicitGrid } from "./prepareImplicitGrid";
 import { prepareRegionSurface } from "./prepareRegionSurface";
@@ -27,7 +29,8 @@ export function prepareImplicitRegionIndex(
   input: IImplicitRegionIndexInput,
 ): IImplicitRegionIndex {
   const { regions, restPositions, vertexRegions, deviation = DRAWN_DEVIATION } = input;
-  if (!(deviation > 0)) throw new Error("A sampled contact field needs a deviation above zero.");
+  if (!Number.isFinite(deviation) || !(deviation > 0))
+    throw new Error("A sampled contact field needs a deviation above zero.");
   const regionCount: number = regions.length;
   const indices: ArrayLike<number> | null | undefined = input.indices;
 
@@ -293,6 +296,29 @@ export function prepareImplicitRegionIndex(
     return distByVert;
   }
 
+  const ringsCache: (IImplicitContactRings | null | undefined)[] = new Array<
+    IImplicitContactRings | null | undefined
+  >(regionCount).fill(undefined);
+  function regionRingsOf(r: number): IImplicitContactRings | null {
+    const cached: IImplicitContactRings | null | undefined = ringsCache[r];
+    if (cached !== undefined) return cached;
+    const triangles: Int32Array | null = regionTrisOf(r);
+    const vertices: Int32Array = membersOf(r);
+    if (triangles === null || triangles.length === 0 || vertices.length === 0) {
+      ringsCache[r] = null;
+      return null;
+    }
+    vToPhys ??= weldImplicitRegionVertices(restPositions, vertexRegions.length);
+    const built: IImplicitContactRings = buildImplicitContactRings(
+      restPositions,
+      vertices,
+      triangles,
+      vToPhys,
+    );
+    ringsCache[r] = built;
+    return built;
+  }
+
   return {
     membersOf,
     gridOf,
@@ -300,6 +326,7 @@ export function prepareImplicitRegionIndex(
     restSurfaceOf,
     regionTrisOf,
     geodesicToPartner,
+    regionRingsOf,
   };
 }
 

@@ -24,8 +24,13 @@ export function formatInspectorCommand(
   const options: string[] = formatInspectorOptions(request);
   const [program, ...fixed]: readonly [string, ...string[]] =
     props.command ?? ["automovie", "capture"];
+  const shell: AutoMovieViewerInspector.CommandShell = props.shell ?? "posix";
+  if (!Object.hasOwn(COMMAND_SHELLS, shell))
+    throw new Error(
+      `No command can be written for the shell "${shell}"; known are ${Object.keys(COMMAND_SHELLS).join(", ")}.`,
+    );
   const { text, note }: AutoMovieViewerInspector.ICommandText = COMMAND_SHELLS[
-    props.shell ?? "posix"
+    shell
   ].format([program, ...fixed, ...options]);
   if (text === null) throw new Error(note ?? "The command cannot be written.");
   return { options, text };

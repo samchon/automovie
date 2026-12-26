@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieStagedMotion,
   IAutoMovieStagedSurface,
@@ -233,29 +234,45 @@ function waveShape(
     const reach: number = back.getMaxScaleOnAxis();
     return { corners, plan, faces, back, turnBack: new THREE.Matrix3().getNormalMatrix(back), reach };
   });
-  const crest: number = Math.max(...waves.map(({ reader }, i): number => reader.crest * moved[i]!.reach));
+  const crest: number = Math.max(
+    ...waves.map(({ reader }, i): number =>
+      AutoMovieGeometryMath.hypot(reader.crest, reader.reach) * moved[i]!.reach),
+  );
   geometry.boundingBox!.expandByScalar(crest);
   geometry.boundingSphere!.radius += crest;
   show(geometry);
 
+  const at: THREE.Vector3 = new THREE.Vector3();
+  const samplePos: Float64Array = new Float64Array(3);
+  const sampleNorm: Float64Array = new Float64Array(3);
+  const posArray: Float32Array = position!.array as Float32Array;
+  const normArray: Float32Array = normal!.array as Float32Array;
   let drawn: number | null = null;
   return (second): void => {
     if (second === drawn) return;
     drawn = second;
-    (position!.array as Float32Array).set(places);
-    (normal!.array as Float32Array).set(ways);
-    const at: THREE.Vector3 = new THREE.Vector3();
+    posArray.set(places);
+    normArray.set(ways);
     for (const [i, { interval, reader }] of waves.entries()) {
       if (second === null || second < interval.start || second > interval.end) continue;
       const { corners, plan, faces, back, turnBack }: IMoved = moved[i]!;
-      const read: ReturnType<typeof reader.frame> = reader.frame(second);
-      for (const [n, corner] of corners.entries()) {
-        const x: number = plan[2 * n]!;
-        const z: number = plan[2 * n + 1]!;
-        const { height, normal: up }: AutoMoviePhysicsFluidWaves.ISample = read(x, z);
-        at.set(x, height, z).applyMatrix4(back).toArray(position!.array, 3 * corner);
-        if (faces[n])
-          at.copy(up).applyMatrix3(turnBack).normalize().toArray(normal!.array, 3 * corner);
+      const frame: AutoMoviePhysicsFluidWaves.ILagrangianFrame =
+        reader.lagrangian(second);
+      const cornerCount: number = corners.length;
+      for (let n: number = 0; n < cornerCount; ++n) {
+        const corner: number = corners[n]!;
+        const x0: number = plan[2 * n]!;
+        const z0: number = plan[2 * n + 1]!;
+        const isTopFace: boolean = faces[n]!;
+        frame.sampleInto(x0, z0, samplePos, 0, isTopFace ? sampleNorm : null, 0);
+        at.set(samplePos[0]!, samplePos[1]!, samplePos[2]!)
+          .applyMatrix4(back)
+          .toArray(posArray, 3 * corner);
+        if (isTopFace)
+          at.set(sampleNorm[0]!, sampleNorm[1]!, sampleNorm[2]!)
+            .applyMatrix3(turnBack)
+            .normalize()
+            .toArray(normArray, 3 * corner);
       }
     }
     position!.needsUpdate = true;

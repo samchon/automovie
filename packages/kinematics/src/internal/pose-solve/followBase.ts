@@ -29,10 +29,21 @@ export function followBase(
   limit: number,
 ): ISolvedSteps {
   const { bodies, statements, additions, ranks } = problem;
-  const reach: number = bodies.reduce(
-    (least: number, body): number => Math.min(least, body.reach),
+  // Homotopy parts protect articulated chains against jumping between IK branches;
+  // a rigid body's world translation is linear, so a small coupled rigid body must not collapse the scale.
+  const articulatedReach: number = bodies.reduce(
+    (least: number, body): number =>
+      body.columns.some((column: number): boolean => column >= 0)
+        ? Math.min(least, body.reach)
+        : least,
     Infinity,
   );
+  const reach: number = Number.isFinite(articulatedReach)
+    ? articulatedReach
+    : bodies.reduce(
+        (most: number, body): number => Math.max(most, body.reach),
+        0,
+      );
   const lacks: Map<number, number[]> = new Map(
     [...statements, ...additions].map((number: number): [number, number[]] => [
       number,
@@ -60,30 +71,54 @@ export function followBase(
   const half: number = Math.floor(limit / 2);
   let state: IPoseState = start;
   let rounds: number = 0;
-  for (let part: number = 1; part < parts && rounds < half; ++part) {
-    const spared: ReadonlyMap<number, readonly number[]> = new Map(
-      Array.from(
-        lacks,
-        ([number, own]) => [number, own.map((lack: number): number => (1 - part / parts) * lack)] as const,
-      ),
-    );
-    const here: IPoseState = readState(problem, state.pose, spared);
-    const tried = tryDirect(problem, here, half - rounds, spared);
-    rounds += tried.rounds;
-    if (tried.state !== null) {
-      ({ state } = tried);
-      continue;
+  let followed: boolean = false;
+  if (parts > 1) {
+    // Adaptive homotopy continuation: double step size on easy direct steps, halve back to 1/parts on bends.
+    const minStep: number = 1 / parts;
+    let progress: number = 0;
+    let stepSize: number = Math.min(1, parts > 4 ? 2 * minStep : minStep);
+    let ceiling: number = 1;
+    // Stop continuation within dimensionless 1e-9 of unit progress (well below 1/parts step granularity).
+    while (progress < 1 - 1e-9 && rounds < half) {
+      const nextProgress: number =
+        progress + stepSize >= 1 - 0.5 * minStep ? 1 : progress + stepSize;
+      if (nextProgress >= 1) break;
+      const remain: number = 1 - nextProgress;
+      const spared: ReadonlyMap<number, readonly number[]> = new Map(
+        Array.from(
+          lacks,
+          ([number, own]) => [number, own.map((lack: number): number => remain * lack)] as const,
+        ),
+      );
+      const here: IPoseState = readState(problem, state.pose, spared, true);
+      const tried = tryDirect(problem, here, half - rounds, spared);
+      rounds += tried.rounds;
+      followed = tried.state !== null;
+      if (tried.state !== null) {
+        ({ state } = tried);
+        progress = nextProgress;
+        if (tried.rounds <= 4)
+          stepSize = Math.min(1 - progress, ceiling * 0.99, stepSize * 2);
+        continue;
+      }
+      if (stepSize > minStep * 1.01) {
+        ceiling = Math.min(ceiling, stepSize);
+        stepSize = Math.max(minStep, stepSize * 0.5);
+        continue;
+      }
+      const left: number = half - rounds;
+      if (left <= 0) break;
+      const stepped: ISolvedSteps = solveSteps(problem, here, left, spared);
+      ({ state } = stepped);
+      rounds += stepped.rounds;
+      progress = nextProgress;
     }
-    const left: number = half - rounds;
-    if (left <= 0) break;
-    const stepped: ISolvedSteps = solveSteps(problem, here, left, spared);
-    ({ state } = stepped);
-    rounds += stepped.rounds;
   }
 
-  const last: IPoseState = readState(problem, state.pose);
-  // The way back to a near target is one matrix as well, but only from where the parts have led.
-  if (parts > 1) {
+  const last: IPoseState = readState(problem, state.pose, undefined, true);
+  // Retry the direct solve only after a direct step succeeded. Otherwise
+  // the same conflicting wishes can consume every round before ranks count.
+  if (followed) {
     const tried = tryDirect(problem, last, limit - rounds);
     rounds += tried.rounds;
     if (tried.state !== null)

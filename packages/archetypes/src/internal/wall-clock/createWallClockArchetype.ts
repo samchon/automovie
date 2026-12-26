@@ -140,6 +140,13 @@ export function createWallClockArchetype(
         ),
       ),
     ],
+    // Each hand starts on the arbor's axis.
+    fits: [
+      {
+        parts: ["arbor", ...POINTERS],
+        depth: scaled(0.5, quantity<Dimension>("arborDiameter")),
+      },
+    ],
     relations: [
       // The ring is round, so a hand clear of it at twelve is clear all round.
       { type: "apart", things: POINTERS, from: ["case"] },

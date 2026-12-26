@@ -9,10 +9,19 @@ import { solveInertia } from "./solveInertia";
 import { turnInertia } from "./turnInertia";
 import { writeRoot } from "./writeRoot";
 
-/** Shortest step as a share of a picture, for a force that is stiff in the place. */
+/**
+ * Dimensionless step-floor share (`2^-4 = 1/16`, 4 binary halvings below
+ * {@link PICTURE}) for spatially stiff forces. When reached while the
+ * stiffness test still exceeds `STIFF * way`, `stiffError` is returned
+ * alongside the step so callers report the accepted stiffness residual.
+ */
 const SHORTEST: number = 1 / 16;
 
-/** Greatest share of its way by which a force that follows the place may shift a body in one step. */
+/**
+ * Dimensionless displacement-error threshold (`1/16 = 6.25%` of the step's
+ * travel `way`) for accepting a trapezoidal external-force step. Invariant
+ * under length, mass, and time unit rescaling.
+ */
 const STIFF: number = 1 / 16;
 
 /**
@@ -39,6 +48,7 @@ export function readPull(
       length: most,
       pull: [gravity.x, gravity.y, gravity.z],
       twist: [0, 0, 0],
+      stiffError: 0,
     };
   const force: Float64Array = new Float64Array(6);
   const shape: Float64Array = new Float64Array(15);
@@ -77,11 +87,15 @@ export function readPull(
       next[1] - state[1],
       next[2] - state[2],
     ]);
-    if (
-      length * length * mean.rest <= STIFF * way ||
-      length / 2 < SHORTEST * PICTURE
-    )
-      return { length, pull: mean.mean, twist: joinReadings(twist, turned, length).mean };
+    const residual: number = length * length * mean.rest;
+    const withinStiff: boolean = residual <= STIFF * way;
+    if (withinStiff || length / 2 < SHORTEST * PICTURE)
+      return {
+        length,
+        pull: mean.mean,
+        twist: joinReadings(twist, turned, length).mean,
+        stiffError: withinStiff ? 0 : residual,
+      };
   }
 }
 
@@ -130,4 +144,7 @@ interface IPull {
 
   /** Radians per second squared. */
   readonly twist: Triple;
+
+  /** Unmet stiffness displacement error in metres when the step floor was hit, else 0. */
+  readonly stiffError: number;
 }

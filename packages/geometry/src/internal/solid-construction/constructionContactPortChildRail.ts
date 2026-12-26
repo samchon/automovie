@@ -5,6 +5,11 @@ import * as AutoMovieGeometryBinary64Operations from "../../operations/AutoMovie
 import * as AutoMovieGeometryConstructionPortOperations from "../../operations/AutoMovieGeometryConstructionPortOperations";
 import { CONSTRUCTION_CONTACT_PORT_TURN } from "./CONSTRUCTION_CONTACT_PORT_TURN";
 import type { ConstructionContactPortPoint } from "./ConstructionContactPortPoint";
+import {
+  atan2Binary64,
+  cosBinary64,
+  sinBinary64,
+} from "../binary64/binary64Operations";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 const periodicConstructionPortField = AutoMovieGeometryConstructionPortOperations.periodicConstructionPortField;
@@ -54,7 +59,7 @@ export function constructionContactPortChildRail(
     for (const p of points) {
       const difference: number = p.phi - j * step;
       const angle: number = Math.abs(
-        Math.atan2(Math.sin(difference), Math.cos(difference)),
+        atan2Binary64(sinBinary64(difference), cosBinary64(difference)),
       );
       if (angle < distance) [distance, nearest] = [angle, p.s - first];
       if (angle <= REACH * step) furthest = Math.max(furthest, p.s - first);
@@ -76,8 +81,8 @@ export function constructionContactPortChildRail(
   );
   const values: number[][] = extent.map((_, j): number[] => [
     1,
-    ...frequencies.map((n: number): number => Math.cos(n * j * step)),
-    ...frequencies.map((n: number): number => Math.sin(n * j * step)),
+    ...frequencies.map((n: number): number => cosBinary64(n * j * step)),
+    ...frequencies.map((n: number): number => sinBinary64(n * j * step)),
   ]);
   const indices: number[] = Array.from(
     { length: 2 * modes + 1 },

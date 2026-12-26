@@ -10,8 +10,8 @@ export const HUMAN_EYE_PATTERN: IHumanEyePattern = {
   fibers: 180,
   contrast: 0.58,
   ring: 0.38,
-  limbalWidth: 0.085,
-  limbalDarkness: 0.75,
+  limbalWidth: 0.12,
+  limbalDarkness: 0.78,
   vessels: 52,
   redness: 1,
 };

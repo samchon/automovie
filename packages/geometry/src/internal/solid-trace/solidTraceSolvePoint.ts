@@ -8,6 +8,7 @@ import type { IAutoMovieSolidTraceLaw } from "../../geometry/solid/IAutoMovieSol
 import { preparePivotGate } from "../dense-linear-algebra/preparePivotGate";
 import { recordSolidTraceFailure } from "./recordSolidTraceFailure";
 import { solidTraceSolveJacobian } from "./solidTraceSolveJacobian";
+import { asinBinary64, hypotBinary64 } from "../binary64/binary64Operations";
 
 /*
  * The point's jets from the two surfaces' jets at a solution.
@@ -161,8 +162,8 @@ export function solidTraceSolvePoint(
   const c1: number = na2 * nb0 - na0 * nb2;
   const c2: number = na0 * nb1 - na1 * nb0;
   const sine: number =
-    Math.hypot(c0, c1, c2) /
-    (Math.hypot(na0, na1, na2) * Math.hypot(nb0, nb1, nb2));
+    hypotBinary64(c0, c1, c2) /
+    (hypotBinary64(na0, na1, na2) * hypotBinary64(nb0, nb1, nb2));
 
   return {
     t,
@@ -180,6 +181,6 @@ export function solidTraceSolvePoint(
     ],
     rate,
     rate2,
-    angle: Math.asin(Math.min(1, sine)),
+    angle: asinBinary64(Math.min(1, sine)),
   };
 }

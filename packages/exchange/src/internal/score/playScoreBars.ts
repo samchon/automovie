@@ -1,5 +1,6 @@
 import type { IScoreJump } from "./IScoreJump";
 import type { IScoreRepeat } from "./IScoreRepeat";
+import { MAX_SCORE_BARS } from "./MAX_SCORE_BARS";
 
 /**
  * List the bars in the order in which their repeats and jumps play them.
@@ -24,11 +25,20 @@ export function playScoreBars(
   const counts: number[] = marks.map((): number => 0);
   const taken: Set<IScoreJump> = new Set();
   const played: { bar: number; pass: number }[] = [];
+  const maxSteps: number = Math.max(MAX_SCORE_BARS * 4, marks.length * 4);
+  let steps: number = 0;
   let start: number = 0;
   let pass: number = 1;
   let jumped: boolean = false;
   let at: number = 0;
   while (at < marks.length) {
+    if (played.length >= MAX_SCORE_BARS || ++steps > maxSteps) {
+      report(
+        at,
+        `repeat expansion exceeded the limit of ${MAX_SCORE_BARS} played bars; remaining repeats were left out`,
+      );
+      break;
+    }
     const mark: IScoreRepeat = marks[at]!;
     const run: IEndings | null = runs[at]!;
     if (mark.forward && at !== start) {

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryPicture } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import type {
   IAutoMovieColor,
@@ -514,5 +515,127 @@ describe("capture portable delivery", (): void => {
     accept(request, input);
     tell(request, { ...input, basis: "left-handed-y-up" }, "binding capture.basis");
     tell(request, { ...input, metersPerUnit: 0.01 }, "binding capture.metersPerUnit");
+  });
+
+  test("prefers sibling companion resources under baseDir over root-level resources of the same name", async (): Promise<void> => {
+    const siblingPositions: Float32Array = new Float32Array([
+      0, 0, 0,
+      2, 0, 0,
+      0, 3, 0,
+    ]);
+    const rootPositions: Float32Array = new Float32Array([
+      0, 0, 0,
+      9, 0, 0,
+      0, 9, 0,
+    ]);
+    const siblingBytes: Uint8Array = new Uint8Array(siblingPositions.buffer.slice(0));
+    const rootBytes: Uint8Array = new Uint8Array(rootPositions.buffer.slice(0));
+    const gltfBytes: Uint8Array = Uint8Array.from(
+      Buffer.from(
+        JSON.stringify({
+          asset: { version: "2.0" },
+          scene: 0,
+          scenes: [{ nodes: [0] }],
+          nodes: [{ name: "panel", mesh: 0 }],
+          meshes: [{ name: "panel", primitives: [{ attributes: { POSITION: 0 } }] }],
+          buffers: [{ uri: "buf.bin", byteLength: siblingBytes.byteLength }],
+          bufferViews: [{ buffer: 0, byteOffset: 0, byteLength: siblingBytes.byteLength }],
+          accessors: [
+            {
+              bufferView: 0,
+              componentType: 5126,
+              count: 3,
+              type: "VEC3",
+              min: [0, 0, 0],
+              max: [2, 3, 0],
+            },
+          ],
+        }),
+        "utf8",
+      ),
+    );
+    const gltfDigest: string = AutoMovieGeometryPicture.digestAutoMovieBytes(gltfBytes);
+    const siblingDigest: string = AutoMovieGeometryPicture.digestAutoMovieBytes(siblingBytes);
+    const rootDigest: string = AutoMovieGeometryPicture.digestAutoMovieBytes(rootBytes);
+
+    const externalModel: IAutoMovieModel = {
+      id: "ext",
+      name: "ext",
+      origin: "imported",
+      body: null,
+      asset: "assets/dir/model.gltf",
+      parts: [],
+      materials: [],
+      imported: {
+        lod: [],
+        assets: [
+          { path: "assets/dir/model.gltf", digest: gltfDigest },
+          { path: "assets/dir/buf.bin", digest: siblingDigest },
+          { path: "buf.bin", digest: rootDigest },
+        ],
+      },
+    };
+    const bytesById: ReadonlyMap<string, Uint8Array> = new Map([
+      ["assets/dir/model.gltf", gltfBytes],
+      ["assets/dir/buf.bin", siblingBytes],
+      ["buf.bin", rootBytes],
+    ]);
+    const input: IGeneration = {
+      revision: "r1",
+      basis: "right-handed-y-up",
+      metersPerUnit: 1,
+      captureBytes: 1000,
+      models: [externalModel],
+      scenes: [],
+      clips: [],
+      production: null,
+      outcomes: [],
+      resources: [
+        {
+          id: "assets/dir/model.gltf",
+          digest: gltfDigest,
+          mimeType: "model/gltf+json",
+          bytes: gltfBytes.byteLength,
+          distributable: true,
+        },
+        {
+          id: "assets/dir/buf.bin",
+          digest: siblingDigest,
+          mimeType: "application/octet-stream",
+          bytes: siblingBytes.byteLength,
+          distributable: true,
+        },
+        {
+          id: "buf.bin",
+          digest: rootDigest,
+          mimeType: "application/octet-stream",
+          bytes: rootBytes.byteLength,
+          distributable: true,
+        },
+      ],
+      release(): void {},
+    };
+    const admitted: IResult = run(
+      { ...options, type: "model", model: "ext", evaluation: { type: "rest" } },
+      input,
+    );
+    assert.ok(admitted.success);
+    const prepared = await admitted.value.prepare(
+      async (resource: IAutoMovieExportResource): Promise<Uint8Array | null> =>
+        bytesById.get(resource.id) ?? null,
+    );
+    assert.ok(prepared.success);
+    const delivered = prepared.value.write();
+    assert.ok(delivered.success);
+    const glb: Uint8Array = delivered.value.files[0]!.bytes;
+    const view: DataView = new DataView(glb.buffer, glb.byteOffset, glb.byteLength);
+    const jsonLength: number = view.getUint32(12, true);
+    const doc = JSON.parse(
+      new TextDecoder().decode(glb.subarray(20, 20 + jsonLength)),
+    ) as { accessors: { type: string; max?: number[] }[] };
+    const posAccessor = doc.accessors.find(
+      (accessor): boolean => accessor.type === "VEC3" && accessor.max !== undefined,
+    );
+    assert.deepEqual(posAccessor?.max, [2, 3, 0]);
   });
 });

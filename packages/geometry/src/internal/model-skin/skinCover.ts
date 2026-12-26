@@ -44,11 +44,13 @@ export function skinCover(
   // Independent transforms can round a shared seam in different directions.
   // Weld as the mesh is welded before triangulation, so a seam contributes
   // one heat row and no sliver triangles. Keep the original coordinates.
-  const positions: number[] = placed.flatMap(({ x, y, z }): number[] => [
-    x,
-    y,
-    z,
-  ]);
+  const positions: Float64Array = new Float64Array(placed.length * 3);
+  for (let i: number = 0; i < placed.length; ++i) {
+    const p: IAutoMovieVector3 = placed[i]!;
+    positions[3 * i] = p.x;
+    positions[3 * i + 1] = p.y;
+    positions[3 * i + 2] = p.z;
+  }
   const points: Int32Array = weldPoints(positions, meshWeldDistance(positions));
   const corners: IAutoMovieVector3[] = [];
   for (let i: number = 0; i < placed.length; ++i)

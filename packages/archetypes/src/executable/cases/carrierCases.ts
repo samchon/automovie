@@ -199,7 +199,7 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
       spans("y", "height"),
       spans("z", "depth"),
       ...placedAt("rest", { x: 0, y: 0.006, z: 0 }),
-      ...placedAt("leftHandle", { x: 0.25 - 0.003, z: 0 }),
+      ...placedAt("leftGrip", { x: 0.25 - 0.003, z: 0 }),
       ...placedAt("push", { x: 0, y: 0, z: 0 }),
     ],
   },

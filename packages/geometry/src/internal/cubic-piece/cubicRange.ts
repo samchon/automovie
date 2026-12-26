@@ -1,6 +1,5 @@
+import { interiorQuadraticRoots } from "../polynomial-roots/interiorQuadraticRoots";
 import type { ICubicRange } from "./ICubicRange";
-import { cubicTurns } from "./cubicTurns";
-import { cubicValue } from "./cubicValue";
 
 /**
  * The range of a cubic or of one of its derivatives over `[from, to]`, read at the
@@ -21,26 +20,67 @@ export function cubicRange(
   const c1: number = coefficients[offset + 1]!;
   const c2: number = coefficients[offset + 2]!;
   const c3: number = coefficients[offset + 3]!;
-  const curve: Float64Array =
-    order === 0
-      ? Float64Array.of(coefficients[offset]!, c1, c2, c3)
-      : order === 1
-        ? Float64Array.of(c1, 2 * c2, 3 * c3, 0)
-        : Float64Array.of(2 * c2, 6 * c3, 0, 0);
-  let least: number = Infinity;
+  let d0: number;
+  let d1: number;
+  let d2: number;
+  let d3: number;
+  if (order === 0) {
+    d0 = coefficients[offset]!;
+    d1 = c1;
+    d2 = c2;
+    d3 = c3;
+  } else if (order === 1) {
+    d0 = c1;
+    d1 = 2 * c2;
+    d2 = 3 * c3;
+    d3 = 0;
+  } else {
+    d0 = 2 * c2;
+    d1 = 6 * c3;
+    d2 = 0;
+    d3 = 0;
+  }
+
+  const fromVal: number = ((d3 * from + d2) * from + d1) * from + d0;
+  let least: number = fromVal;
   let leastAt: number = from;
-  let greatest: number = -Infinity;
+  let greatest: number = fromVal;
   let greatestAt: number = from;
-  for (const u of [from, ...cubicTurns(curve, 0, from, to), to]) {
-    const value: number = cubicValue(curve, 0, u);
-    if (value < least) {
-      least = value;
-      leastAt = u;
+
+  const length: number = to - from;
+  if (length > 0 && order < 2) {
+    const shares: number[] = interiorQuadraticRoots(
+      3 * d3 * length * length,
+      (2 * d2 + 6 * d3 * from) * length,
+      (3 * d3 * from + 2 * d2) * from + d1,
+    );
+    if (shares.length === 2 && shares[0]! > shares[1]!) {
+      const tmp: number = shares[0]!;
+      shares[0] = shares[1]!;
+      shares[1] = tmp;
     }
-    if (value > greatest) {
-      greatest = value;
-      greatestAt = u;
+    for (let i: number = 0; i < shares.length; ++i) {
+      const u: number = from + shares[i]! * length;
+      const value: number = ((d3 * u + d2) * u + d1) * u + d0;
+      if (value < least) {
+        least = value;
+        leastAt = u;
+      }
+      if (value > greatest) {
+        greatest = value;
+        greatestAt = u;
+      }
     }
+  }
+
+  const toVal: number = ((d3 * to + d2) * to + d1) * to + d0;
+  if (toVal < least) {
+    least = toVal;
+    leastAt = to;
+  }
+  if (toVal > greatest) {
+    greatest = toVal;
+    greatestAt = to;
   }
   return { least, leastAt, greatest, greatestAt };
 }

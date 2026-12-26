@@ -1,10 +1,13 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import type { ObstacleDimension } from "../../../internal/mounted-fixtures/ObstacleDimension";
+import type { TIE_SIZES } from "../../../internal/mounted-fixtures/TIE_SIZES";
 import { createCrosstieArchetype } from "../../../internal/mounted-fixtures/createCrosstieArchetype";
-import type { AutoMovieArchetypeObstacle } from "./AutoMovieArchetypeObstacle";
+import { fixtureDrawObstacle } from "../../../internal/mounted-fixtures/fixtureDrawObstacle";
 
 /** Declares a timber crosstie of a railway. */
 export namespace AutoMovieArchetypeCrosstie {
@@ -27,7 +30,7 @@ export namespace AutoMovieArchetypeCrosstie {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCrosstie.Affordance,
-    AutoMovieArchetypeObstacle.Dimension
+    ObstacleDimension
   > {
     return createCrosstieArchetype(params, seed);
   }
@@ -48,6 +51,23 @@ export namespace AutoMovieArchetypeCrosstie {
    * records kilograms.
    */
   export type Dimension = "height" | "length" | "mass" | "width";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    fixtureDrawObstacle;
+
+  /**
+   * A crosstie's sections read, depth by face in inches: FOR-108's most common
+   * 7 x 9 and its 6 x 8 and 7 x 8.
+   */
+  export type Section = keyof typeof TIE_SIZES.section;
+
+  /**
+   * A crosstie's lengths read: FOR-108's most common 8 ft 6 in, its standard 8
+   * ft and its 9 ft.
+   */
+  export type TieLength = keyof typeof TIE_SIZES.length;
+
   /**
    * The author's sizes and optional scene identifier. A named section or length
    * selects a complete measured profile, which a size stated beside it conflicts
@@ -55,14 +75,17 @@ export namespace AutoMovieArchetypeCrosstie {
    */
   export interface IParams extends Partial<Record<Fixed, number>> {
     readonly location?: IAutoMovieCompilerLocation;
-    /** A unique scene identifier, defaulting to the saved family name. */
+    /** A unique scene identifier, defaulting to `obstacle`. */
     id?: string;
     /** The measured section, drawn from the seed when no `height` or `width` is stated either. */
-    section?: AutoMovieArchetypeObstacle.Section;
+    section?: Section;
     /** The measured length, drawn from the seed when no `length` is stated either. */
-    tieLength?: AutoMovieArchetypeObstacle.TieLength;
+    tieLength?: TieLength;
 
     /** Colors in place of the authored ones, by part. */
     colors?: Readonly<Partial<Record<"tie", string>>>;
   }
+
+  /** Reference mass in kilograms. */
+  export const REFERENCE = { mass: 90 } as const;
 }

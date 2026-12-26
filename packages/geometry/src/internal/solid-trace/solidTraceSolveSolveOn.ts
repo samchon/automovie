@@ -21,6 +21,7 @@ import { rejectSolidTraceTrial } from "./rejectSolidTraceTrial";
 import { solidDomainJet1 } from "./solidDomainJet1";
 import { solidTraceSolveJacobian } from "./solidTraceSolveJacobian";
 import { solidTraceSolvePoint } from "./solidTraceSolvePoint";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 const solidDomainJet = AutoMovieGeometrySolidTraceOperations.solidDomainJet;
 
@@ -76,13 +77,15 @@ export function solidTraceSolveSolveOn(
     let r1: number = a1.p[1] - b1.p[1];
     let r2: number = a1.p[2] - b1.p[2];
     let r3: number = law.g(a1.p, x1, t);
-    let gap1: number = Math.hypot(r0, r1, r2, r3);
+    let gap1: number = hypotBinary64(r0, r1, r2, r3);
     const mat: Float64Array = new Float64Array(20);
     const dx: Float64Array = new Float64Array(4);
 
+    if (!Number.isFinite(tolerance) || tolerance < 0 || !Number.isFinite(t))
+      return null;
     for (
       let step: number = 0;
-      step < SOLID_TRACE_SOLVE_STEPS && gap1 > tolerance;
+      step < SOLID_TRACE_SOLVE_STEPS && !(gap1 <= tolerance);
       step++
     ) {
       if (!solveTrace4(a1, b1, law, t, r0, r1, r2, r3, mat, dx)) return null;
@@ -116,7 +119,7 @@ export function solidTraceSolveSolveOn(
         const ry1: number = ay1.p[1] - by1.jet.p[1];
         const ry2: number = ay1.p[2] - by1.jet.p[2];
         const ry3: number = law.g(ay1.p, y1, t);
-        const candidateGap: number = Math.hypot(ry0, ry1, ry2, ry3);
+        const candidateGap: number = hypotBinary64(ry0, ry1, ry2, ry3);
         if (candidateGap < gap1) {
           if (by1.crossed) budget.left--;
           currentFace1 = by1.face;
@@ -137,7 +140,7 @@ export function solidTraceSolveSolveOn(
       }
       if (!moved) return null;
     }
-    if (gap1 > tolerance) return null;
+    if (!Number.isFinite(gap1) || gap1 > tolerance) return null;
 
     if (solveTrace4(a1, b1, law, t, r0, r1, r2, r3, mat, dx)) {
       const y0: number = x0 + dx[0]!;
@@ -158,7 +161,7 @@ export function solidTraceSolveSolveOn(
           const pr1: number = ay1.p[1] - by1.jet.p[1];
           const pr2: number = ay1.p[2] - by1.jet.p[2];
           const pr3: number = law.g(ay1.p, y1, t);
-          const polishedGap: number = Math.hypot(pr0, pr1, pr2, pr3);
+          const polishedGap: number = hypotBinary64(pr0, pr1, pr2, pr3);
           if (polishedGap <= gap1) {
             if (by1.crossed) budget.left--;
             currentFace1 = by1.face;
@@ -255,15 +258,17 @@ export function solidTraceSolveSolveOn(
     ];
   }
   function size(r: number[]): number {
-    return Math.hypot(...r);
+    return hypotBinary64(r[0]!, r[1]!, r[2]!, r[3]!);
   }
   let r: number[] = residual(a, b, x);
   let gap: number = size(r);
   holdSolidTraceMeeting(observation, gap, r, a, b, budget.left);
 
+  if (!Number.isFinite(tolerance) || tolerance < 0 || !Number.isFinite(t))
+    return recordSolidTraceFailure(observation, "newton-iterations", x, currentFace);
   for (
     let step: number = 0;
-    step < SOLID_TRACE_SOLVE_STEPS && gap > tolerance;
+    step < SOLID_TRACE_SOLVE_STEPS && !(gap <= tolerance);
     step++
   ) {
     const J: number[][] = solidTraceSolveJacobian(a, b, law, t);
@@ -343,7 +348,7 @@ export function solidTraceSolveSolveOn(
         currentFace,
       );
   }
-  if (gap > tolerance)
+  if (!Number.isFinite(gap) || gap > tolerance)
     return recordSolidTraceFailure(observation, "newton-iterations", x, currentFace);
 
   // One more Newton step past the tolerance, kept only if it does not

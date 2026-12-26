@@ -13,10 +13,8 @@ import { sideHumanFaceStations } from "./sideHumanFaceStations";
  * near the edge of a lid follows it wholly. The share ends where the lid passes to the brow above and
  * to the cheek below. The plane through the two canthi and the centre parts the lids.
  *
- * Derived: from the CC0 weights of MakeHuman's head, 0.94 at 15 degrees above and 0.4 at 30, 0.9 at 25
+ * Derived: fitted to reference adult eyelid skinning weights, 0.94 at 15 degrees above and 0.4 at 30, 0.9 at 25
  * degrees below and 0.6 at 38.
- *
- * @reference [MPFB2](https://github.com/makehumancommunity/mpfb2) (CC0): its weights
  *
  * @param region The skin of the head.
  * @param positions The whole skin, metres.

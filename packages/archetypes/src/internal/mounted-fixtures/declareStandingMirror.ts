@@ -142,6 +142,11 @@ export function declareStandingMirror(
         ],
       ),
     ],
+    // Each pivot pin starts at its post's centre.
+    fits: SIDES.map(({ name }) => ({
+      parts: [`post-${name}`, `pin-${name}`],
+      depth: scaled(0.5, post),
+    })),
     joints:
       params.tilt === undefined
         ? []

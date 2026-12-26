@@ -1,6 +1,13 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { HAND_TOOL_DRAW_MODELS } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_MODELS";
+import { HAND_TOOL_DRAW_UNITS } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_UNITS";
 import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry/HandToolDrawDimension";
+import type { HandToolDrawFigures } from "../../../internal/hand-tool-geometry/HandToolDrawFigures";
 import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/IHandToolDrawParams";
 import { TABLE_KNIFE_COLORS } from "../../../internal/hand-tool-geometry/TABLE_KNIFE_COLORS";
 import { createTableKnifeArchetype } from "../../../internal/hand-tool-geometry/createTableKnifeArchetype";
@@ -47,6 +54,22 @@ export namespace AutoMovieArchetypeTableKnife {
     | "length"
     | "mass";
 
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    HAND_TOOL_DRAW_UNITS;
+
+  /** The read table knives. */
+  export type Model = keyof typeof HAND_TOOL_DRAW_MODELS.knife;
+
+  /** The figures of each read table knife. */
+  export const MODELS: Readonly<Record<Model, HandToolDrawFigures>> =
+    HAND_TOOL_DRAW_MODELS.knife;
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    model: kindsOf<Model>(HAND_TOOL_DRAW_MODELS.knife),
+  } as const;
+
   /**
    * The parts that have a color of their own:
    *
@@ -62,5 +85,13 @@ export namespace AutoMovieArchetypeTableKnife {
   export type IParams = Omit<Extract<IHandToolDrawParams, { kind: "knife" }>, "kind"> & {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  };
+
+  /**
+   * Reference handle grip diameter in metres, for display and for callers
+   * without a measured table knife handle.
+   */
+  export const REFERENCE: Readonly<Record<"gripDiameter", number>> = {
+    gripDiameter: 0.0095,
   };
 }

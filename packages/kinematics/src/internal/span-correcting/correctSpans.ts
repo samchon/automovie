@@ -17,6 +17,7 @@ import type { ISpanWork } from "./ISpanWork";
 import { coversSpan } from "./coversSpan";
 import { cutSpans } from "./cutSpans";
 import { planSpans } from "./planSpans";
+import { relevantCorrections } from "./relevantCorrections";
 import { sharedSolves } from "./sharedSolves";
 import { solveSpan } from "./solveSpan";
 
@@ -43,6 +44,7 @@ export function correctSpans(
   step: number,
   targets: readonly IPosedTarget[],
   { growths, known }: IFrom,
+  play: typeof playMovement = playMovement,
 ): IAutoMovieStagingResult<ICorrected> {
   const ids: readonly string[] = timed.staging.bodies.map(({ id }) => id);
   const larger: IAutoMovieResolvedSpan[] = [];
@@ -64,7 +66,7 @@ export function correctSpans(
       timed,
       step,
       checked,
-      holdLocks(timed, movement.pieces),
+      movement.locks ?? holdLocks(timed, movement.pieces),
     );
     const plan: ReturnType<typeof planSpans> = planSpans(
       works,
@@ -119,13 +121,23 @@ export function correctSpans(
         next[index] = taken;
         continue;
       }
-      const below: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
-        ...from,
-        corrections: [
-          ...start.corrections,
-          ...correctionsOf(next.filter((one) => one !== work)),
-        ],
-      });
+      const otherCorrections: readonly IAutoMovieResolvedPieces[] = correctionsOf(
+        next.filter((one) => one !== work),
+      );
+      const relevantOther: readonly IAutoMovieResolvedPieces[] = relevantCorrections(
+        timed,
+        work.span,
+        work.between,
+        otherCorrections,
+        start.gaps ?? [],
+        start,
+      );
+      const below: IAutoMovieStagingResult<IMovement> = relevantOther.length === 0
+        ? { success: true, value: start }
+        : play(timed, {
+            ...from,
+            corrections: [...start.corrections, ...relevantOther],
+          });
       if (!below.success) return stop(below, work);
       const solved: IAutoMovieStagingResult<ISpanWork> = solveSpan(
         timed,
@@ -136,7 +148,7 @@ export function correctSpans(
       if (!solved.success) return stop(solved, work);
       next[index] = solved.value;
     }
-    const played: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
+    const played: IAutoMovieStagingResult<IMovement> = play(timed, {
       ...from,
       corrections: [...start.corrections, ...correctionsOf(next)],
     });

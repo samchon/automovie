@@ -4,13 +4,15 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMachine } from "../../models/architecture/interior/AutoMovieArchetypeMachine";
+import type { MachineDimension } from "./MachineDimension";
+import type { MachineKind } from "./MachineKind";
+import type { MachineModel } from "./MachineModel";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { MACHINE_UNITS } from "./MACHINE_UNITS";
 import { SERVICE_CABINET_BANDS } from "./SERVICE_CABINET_BANDS";
 import { SERVICE_CABINET_MODELS } from "./SERVICE_CABINET_MODELS";
 
-type Dimension = AutoMovieArchetypeMachine.Dimension;
+type Dimension = MachineDimension;
 
 const MASS_LIMIT: IAutoMovieModelLimit<Dimension> = {
   minimum: 0,
@@ -23,13 +25,20 @@ const MASS_LIMIT: IAutoMovieModelLimit<Dimension> = {
 
 /** The dimensions and catalogue models of the standing service machines. */
 export function drawMachine(
-  kind: AutoMovieArchetypeMachine.Kind,
+  kind: MachineKind,
   params: IMachineDrawParams,
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
-  const models: typeof AutoMovieArchetypeMachine.MODELS = SERVICE_CABINET_MODELS;
+  const models: Readonly<
+    Partial<
+      Record<
+        MachineKind,
+        Readonly<Record<string, Readonly<Partial<Record<Dimension, number>>>>>
+      >
+    >
+  > = SERVICE_CABINET_MODELS;
   const option = (
-    of: AutoMovieArchetypeMachine.Kind,
+    of: MachineKind,
   ): IAutoMovieModelOption<Dimension> => {
     const entries = Object.entries<
       Readonly<Partial<Record<Dimension, number>>>
@@ -90,6 +99,6 @@ export function drawMachine(
 interface IMachineDrawParams extends Readonly<
   Partial<Record<Dimension, number>>
 > {
-  readonly model?: AutoMovieArchetypeMachine.Model;
+  readonly model?: MachineModel;
   readonly sizes?: "published" | "specimen";
 }

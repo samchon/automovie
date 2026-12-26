@@ -10,6 +10,7 @@ import type {
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { PlainStatement } from "./PlainStatement";
+import { isSameUnkeyedDraw } from "./isSameUnkeyedDraw";
 import { mapStatement } from "./mapStatement";
 import { readFrame } from "./readFrame";
 import { readNumber } from "./readNumber";
@@ -23,16 +24,27 @@ export function readNumbers(
   return mapStatement(
     entry.node,
     entry.segments,
-    ({ field, value, segments }): unknown => {
+    ({ field, value, segments, owners }): unknown => {
       switch (field.type) {
-        case "number":
+        case "number": {
+          const owner = owners[owners.length - 1];
+          const aligned: IAutoMovieStagingNumber =
+            segments[segments.length - 1] === "most" &&
+            owner !== undefined &&
+            isSameUnkeyedDraw(owner["least"], value)
+              ? {
+                  ...value,
+                  key: [...segments.slice(entry.segments.length, -1), "least"].join("."),
+                }
+              : (value as IAutoMovieStagingNumber);
           return readNumber(
             reading,
             entry,
             segments,
-            value as IAutoMovieStagingNumber,
+            aligned,
             field.bounds,
           );
+        }
         case "vector":
           if (field.unit)
             Reading.checkDirection(report, segments, value as IAutoMovieVector3);

@@ -103,6 +103,8 @@ describe("AutoMovieArchetypeRack", (): void => {
       const { reader, site, affordance } = prepareArchetype(AutoMovieArchetypeRack.create({ ...own, pin }));
       const height = 0.4 + 0.05 * pin;
       assertNear(site("rest").y, height, "rest");
+      assertNear(affordance("pin").travel!, 0.4 + 0.05 * 19 - height, "pin travel to highest");
+      assertNear(affordance("pin").reverse!, height - 0.4, "pin reverse to lowest");
       assertNear(archetypeExtent(reader, "y", ["hook-left"]).high, height - 0.025, "hook under the bar");
       assertNear(site("safety").y, 0.6, "arms");
       assertNear(affordance("safety").depth!, 0.55, "arm's reach");
@@ -116,5 +118,6 @@ describe("AutoMovieArchetypeRack", (): void => {
     assertArchetypeFault(AutoMovieArchetypeRack.create({ ...own, pin: 2 }), /safety arms stand below the hooks/);
     assertArchetypeFault(AutoMovieArchetypeRack.create({ ...own, pin: 7, hole: 0.055 }), /between two holes/);
     assertArchetypeFault(AutoMovieArchetypeRack.create({ ...own, pin: 7, height: 1.3 }), /./);
+    assertArchetypeFault(AutoMovieArchetypeRack.create({ ...own, pin: 7, lowest: 0.02 }), /./);
   });
 });

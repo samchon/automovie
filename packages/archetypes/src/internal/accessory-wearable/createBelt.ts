@@ -18,7 +18,6 @@ import { BELT_LAP } from "./BELT_LAP";
 import { BELT_LOOP } from "./BELT_LOOP";
 import { BELT_TONGUE } from "./BELT_TONGUE";
 import { beltBuckle } from "./beltBuckle";
-import { goRoundWaist } from "./goRoundWaist";
 
 /**
  * An open belt lying flat along X on Y zero, its buckle at the `+X` end and its
@@ -53,20 +52,14 @@ export function createBelt(
     typeof waist === "number"
       ? { breadth: waist / Math.PI, depth: waist / Math.PI }
       : waist;
-  const round = room && goRoundWaist(room, params.thickness);
-  // Once round to the buckle's middle and on by the lap, with the frame's other half.
-  const length =
-    stated ??
-    (round && round.around + round.past(lap) + 0.5 * params.buckleWidth);
-  const closing =
-    params.sheet !== undefined || length === undefined
-      ? undefined
-      : round?.closing(length - params.buckleWidth + 0.5 * bar * params.thickness);
   const { leather, metal } = { ...BELT_COLORS, ...colors };
   const hide = { color: leather, surface: "leather" } as const;
   const width = quantity("width");
   const buckleWidth = quantity("buckleWidth");
   const thickness = quantity("thickness");
+  const breadth = quantity("breadth");
+  const depth = quantity("depth");
+  const waistRound = quantity("waistRound");
   const half = scaled(0.5, width);
   const west = scaled(-0.5, quantity("length"));
   const frame = scaled(0.5, quantity("length"));
@@ -92,8 +85,51 @@ export function createBelt(
       family: "accessoryWearable",
       units: ACCESSORY_UNITS,
       seed,
-      fixed: { ...authored, length, ...room },
+      fixed: { ...authored, length: stated, ...room },
       limits: ACCESSORY_LIMITS,
+      ...(room === undefined
+        ? {}
+        : {
+            // Exact oval inner perimeter solved by the compiler from the ellipse outline,
+            // plus once round the first centerline and the lap share of the second.
+            // Author-stated `length` wins over the `length` law.
+            laws: {
+              waistRound: {
+                type: "solve",
+                measure: {
+                  outline: [
+                    {
+                      center: { x: 0, y: 0 },
+                      radii: {
+                        x: {
+                          operator: "/",
+                          left: { operator: "*", left: scaled(0.5, breadth), right: breadth },
+                          right: waistRound,
+                        },
+                        y: {
+                          operator: "/",
+                          left: { operator: "*", left: scaled(0.5, depth), right: breadth },
+                          right: waistRound,
+                        },
+                      },
+                      from: 0,
+                      to: 360,
+                    },
+                  ],
+                },
+                value: breadth,
+                minimum: sum(breadth, depth),
+                maximum: scaled(Math.PI, sum(breadth, depth)),
+              },
+              length: sum(
+                sum(
+                  scaled(1 + lap / 360, waistRound),
+                  scaled(Math.PI * (1 + (3 * lap) / 360), thickness),
+                ),
+                scaled(0.5, buckleWidth),
+              ),
+            },
+          }),
       // The strap is sewn round the buckle's bar, so it meets the frame it passes.
       // The middle row keeps it within the frame's hole.
       constraints: [
@@ -112,12 +148,20 @@ export function createBelt(
           minimum: 0,
           reason: "The strap passes through the buckle's frame.",
         },
-        ...(round === undefined
+        ...(room === undefined
           ? []
           : [
               {
-                terms: { length: 1, buckleWidth: -1 },
-                minimum: round.inside,
+                // Strap span `east - west = length - buckleWidth + 0.5 * bar * thickness`
+                // must reach at least one full round along the first centerline
+                // `waistRound + pi * thickness`.
+                terms: {
+                  length: 1,
+                  buckleWidth: -1,
+                  thickness: 0.5 * bar - Math.PI,
+                  waistRound: -1,
+                },
+                minimum: 0,
                 reason: "The strap goes round the waist and through its buckle.",
               },
             ]),
@@ -190,7 +234,11 @@ export function createBelt(
         child: { part: "keeper" },
       },
     ],
-    ...(closing === undefined || closing.form.length === 0
+    fits: [
+      { parts: ["strap", "buckle"], depth: scaled(0.5 * bar, thickness) },
+      { parts: ["strap", "keeper"], depth: thickness },
+    ],
+    ...(room === undefined || params.sheet !== undefined
       ? {}
       : {
           bends: [
@@ -198,7 +246,11 @@ export function createBelt(
               id: "closing",
               part: "strap",
               about: { x: 0, y: 0, z: 1 },
-              ...closing,
+              wrap: {
+                along: breadth,
+                across: depth,
+                thickness,
+              },
               longest: {
                 operator: "/",
                 left: difference(east, west),

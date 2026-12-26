@@ -1,10 +1,8 @@
 import type { IHumanMouthTongueLaw } from "./IHumanMouthTongueLaw";
 
 /**
- * The resting tongue's sections. ESTIMATE: the mean of two tongues, those of the average young
- * woman and man of MakeHuman, cut across their length at each share.
- *
- * @reference [MPFB2](https://github.com/makehumancommunity/mpfb2): the two bodies
+ * The resting tongue's sections. ESTIMATE: mean of two reference adult tongues
+ * (female and male), cut across their length at each share.
  */
 export const HUMAN_MOUTH_PRIOR_TONGUE: IHumanMouthTongueLaw = {
   shares: [0.12, 0.3, 0.5, 0.7, 0.88],

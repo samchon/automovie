@@ -22,7 +22,7 @@ export namespace AutoMovieRenderImportedModel {
 
   /**
    * Map loaded glTF/VRM nodes onto the joints that a rig asks for.
-   * The exact name of any joint works; common Blender and Mixamo
+   * The exact name of any joint works; common DCC and Mixamo
    * names for major body chains use the supported aliases. The first loaded
    * node wins for each slot so separate clothing skins cannot replace the body
    * rig accidentally. Pass `inspected` to bind by file node instead.

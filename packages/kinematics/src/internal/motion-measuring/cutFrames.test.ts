@@ -1,0 +1,103 @@
+import type {
+  IAutoMovieStagedCurve,
+  IAutoMovieStagedMotion,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { movesLink } from "../staging-reporting/movesLink";
+import { cutFrames } from "./cutFrames";
+
+const curve = (
+  kind: IAutoMovieStagedCurve["kind"],
+  times: readonly number[],
+  values: readonly number[],
+): IAutoMovieStagedCurve => {
+  const width = kind === "place" ? 3 : kind === "attitude" ? 4 : 1;
+  const pieces: number = times.length - 1;
+  const coefficients: Float64Array = new Float64Array(4 * width * pieces);
+  for (let p: number = 0; p < pieces; ++p)
+    for (let c: number = 0; c < width; ++c)
+      coefficients[4 * (width * p + c)] = values[c]!;
+  return {
+    kind,
+    width,
+    times: Float64Array.from(times),
+    coefficients,
+  };
+};
+
+describe("Frame cuts across mutually held placements", (): void => {
+  test("two bodies that hold each other across adjacent placements terminate without stack overflow", (): void => {
+    const placeCurve: IAutoMovieStagedCurve = curve("place", [0, 1, 2], [0, 0, 0]);
+    const attitudeCurve: IAutoMovieStagedCurve = curve("attitude", [0, 1, 2], [0, 0, 0, 1]);
+    const rig = (id: string) => ({
+      rig: { type: "rig" as const, id, links: [{ id: "root", mass: null, solids: [] }] },
+      digest: id,
+      links: [{ id: "root", parent: -1, joint: -1, first: 0, count: 0, last: 0 }],
+      coordinates: [],
+      sites: [],
+      shares: [],
+      couplings: [],
+      ends: [],
+      carriers: [],
+      symmetries: [],
+      mass: 0,
+    });
+    const motion: IAutoMovieStagedMotion = {
+      type: "staged-motion",
+      staging: "cyclic-hold",
+      digest: "cyclic-hold",
+      interval: { start: 0, end: 2 },
+      curves: [placeCurve, attitudeCurve],
+      orders: [],
+      bodies: [
+        {
+          id: "a",
+          rig: rig("a"),
+          exists: [{ start: 0, end: 2 }],
+          coordinates: new Int32Array(),
+          still: new Float64Array(),
+          placements: [
+            { type: "free", interval: { start: 0, end: 1 }, place: 0, attitude: 1 },
+            { type: "held", body: 1, link: 0, relation: 0, interval: { start: 1, end: 2 }, place: 0, attitude: 1 },
+          ],
+          loose: [],
+        },
+        {
+          id: "b",
+          rig: rig("b"),
+          exists: [{ start: 0, end: 2 }],
+          coordinates: new Int32Array(),
+          still: new Float64Array(),
+          placements: [
+            { type: "held", body: 0, link: 0, relation: 1, interval: { start: 0, end: 1 }, place: 0, attitude: 1 },
+            { type: "free", interval: { start: 1, end: 2 }, place: 0, attitude: 1 },
+          ],
+          loose: [],
+        },
+      ],
+      instants: [],
+      events: [],
+      relations: [],
+      groups: [],
+    };
+    const from = {
+      type: "fixed" as const,
+      body: -1,
+      link: -1,
+      site: -1,
+      transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    };
+    const to = {
+      type: "fixed" as const,
+      body: 0,
+      link: 0,
+      site: -1,
+      transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    };
+    const cuts: readonly number[] = cutFrames(motion, from, to, { start: 0, end: 2 });
+    assert.ok(cuts.includes(1));
+    assert.equal(typeof movesLink(motion, 0, 0), "boolean");
+  });
+});

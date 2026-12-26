@@ -37,7 +37,8 @@ export function isRootAsked(
     ...lasting,
   ];
   return reading.some((number): boolean => {
-    const { type } = staging.statements[number]!.statement;
+    const { statement } = staging.statements[number]!;
+    const { type } = statement;
     if (number === except || (type !== "goal" && type !== "path")) return false;
     const own: IAutoMovieMotionInterval = statementInterval(
       staging,
@@ -46,6 +47,14 @@ export function isRootAsked(
     );
     if (own.start < own.end && overlapInTime(own, interval)) return true;
     if (type === "path") return false;
+    // A departure velocity goal at the start of an interval leads the body's root across it.
+    if (
+      statement.aim.type === "frame" &&
+      statement.aim.velocity !== undefined &&
+      own.start === interval.start &&
+      interval.start < interval.end
+    )
+      return true;
     const from: number | null = approachOf(staging.statements[number]!)?.from ?? null;
     const leaves: number = from === null
       ? Math.max(...kept.filter((second) => second < own.start))

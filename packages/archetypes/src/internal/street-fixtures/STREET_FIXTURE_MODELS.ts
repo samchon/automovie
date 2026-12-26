@@ -1,6 +1,7 @@
 import type { IAutoMovieModelOption } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
+import type { StreetFixtureDimension } from "./StreetFixtureDimension";
+import type { StreetFixtureKind } from "./StreetFixtureKind";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 
 const measured = {
@@ -15,18 +16,14 @@ const measured = {
 /**
  * What a named street fixture fixes, by kind and model.
  *
- * @reference 2009 MUTCD, section 6F.64,
- *   https://mutcd.fhwa.dot.gov/htm/2009/part6/part6f.htm: the cone heights of 18
- *   and 28 in.
- * @reference Brimar, 28 in traffic cone, 7 lb,
- *   https://www.safetysign.com/docs/Brimar_Traffic%20Cone%2028in7lbs.pdf: the
- *   28 in cone's base, foot, tip and weight.
- * @reference Reliance Foundry, R-1007 bollard drawing,
- *   https://www.reliance-foundry.com/wp-content/uploads/r-1007-xx-bollard-product-drawing.pdf:
+ * @reference [2009 MUTCD, section 6F.64](https://mutcd.fhwa.dot.gov/htm/2009/part6/part6f.htm):
+ *   the cone heights of 18 and 28 in.
+ * @reference [Brimar, 28 in traffic cone, 7 lb](https://www.safetysign.com/docs/Brimar_Traffic%20Cone%2028in7lbs.pdf):
+ *   the 28 in cone's base, foot, tip and weight.
+ * @reference [Reliance Foundry, R-1007 bollard drawing](https://www.reliance-foundry.com/wp-content/uploads/r-1007-xx-bollard-product-drawing.pdf):
  *   each bollard's pipe diameter and weight.
- * @reference 2009 MUTCD, table 2B-1,
- *   https://mutcd.fhwa.dot.gov/htm/2009/part2/part2b.htm: the STOP sign's 30 and
- *   36 in.
+ * @reference [2009 MUTCD, table 2B-1](https://mutcd.fhwa.dot.gov/htm/2009/part2/part2b.htm):
+ *   the STOP sign's 30 and 36 in.
  */
 export const STREET_FIXTURE_MODELS = {
   trafficCone: {
@@ -82,11 +79,11 @@ export const STREET_FIXTURE_MODELS = {
 } satisfies Readonly<
   Partial<
     Record<
-      AutoMovieArchetypeStreetFixture.Kind,
+      StreetFixtureKind,
       Readonly<
         Record<
           string,
-          IAutoMovieModelOption<AutoMovieArchetypeStreetFixture.Dimension>
+          IAutoMovieModelOption<StreetFixtureDimension>
         >
       >
     >

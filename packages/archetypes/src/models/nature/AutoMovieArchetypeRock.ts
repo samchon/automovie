@@ -148,4 +148,10 @@ export namespace AutoMovieArchetypeRock {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Reference form and outline for the irregular stone. */
+  export const REFERENCE = {
+    form: "irregular",
+    outline: "0000000000000001",
+  } as const;
 }

@@ -54,11 +54,8 @@ export namespace IAutoMovieModelShapeStrap {
    * It runs straight from an end to where it first touches, round the cut of the
    * part, and straight on. With both ends at one place it goes round once.
    *
-   * OpenSim 7e60ab548bd7, `WrapEllipsoid.cpp` lines 535–550, illustrates
-   * finding tangent points in a wrapping plane. MuJoCo da8449a12f4c,
-   * `src/engine/engine_util_misc.c` lines 114–169, selects the winding of a
-   * circular arc through a side point. Here the cut supplies the convex
-   * boundary and `toward` selects which way the strap runs around it.
+   * Tangent points are found in the wrapping plane against the convex boundary
+   * of the cut, and `toward` selects which way the strap winds around it.
    */
   export interface IInPlane {
     /** The part it goes round. */

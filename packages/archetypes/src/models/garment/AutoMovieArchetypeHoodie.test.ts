@@ -41,8 +41,8 @@ const ZIP_UP: AutoMovieArchetypeHoodie.IZipUp = {
 };
 
 const SITES: readonly string[] = [
-  "drawstringLeft", "drawstringRight", "hoodCrown", "hoodRimFront",
-  "kangarooPocketLeft", "kangarooPocketRight", "leftCuffEdge", "rightCuffEdge",
+  "leftDrawstring", "rightDrawstring", "hoodCrown", "frontHoodEdge",
+  "leftKangarooPocket", "rightKangarooPocket", "leftCuffEdge", "rightCuffEdge",
   "wear",
 ];
 
@@ -63,8 +63,15 @@ describe("AutoMovieArchetypeHoodie", (): void => {
     assert.equal(closures(PULLOVER, SITES), 0);
   });
 
-  it("closes a zip-up at every tooth and at the corner of its hood", (): void => {
+  it("closes a zip-up at every tooth and at the corner of its hood, carrying the slider up", (): void => {
     assert.equal(closures(ZIP_UP, [...SITES, "zip"]), ZIP_UP.stations.length + 1);
+    const result = cut(ZIP_UP);
+    assert.ok(result.success, JSON.stringify(result));
+    const zip = result.value.sites.find(({ id }) => id === "zip")!;
+    assert.deepEqual(
+      zip.stops!.map(({ closure }) => closure),
+      [...ZIP_UP.stations.map((_, i) => `placket.${i}`), "hood"],
+    );
   });
 
   it("sews the pocket onto every piece it lies on and leaves both mouths open", (): void => {
@@ -95,7 +102,7 @@ describe("AutoMovieArchetypeHoodie", (): void => {
       const result = cut(params);
       assert.ok(result.success);
       const { sites, topology, folds } = result.value;
-      assert.deepEqual(sites.flatMap(({ id, side, place }) => id.startsWith("drawstring") && place.type === "line"
+      assert.deepEqual(sites.flatMap(({ id, side, place }) => id.endsWith("Drawstring") && place.type === "line"
         ? [[side, place.panel]] : []), [["inner", "left.string"], ["inner", "right.string"]]);
       assert.deepEqual(folds.map(({ panel, degrees }) => [panel, degrees]), [["left.string", 180], ["right.string", 180]]);
       // The string and the hood share the particles of the seam at which it folds.
@@ -154,5 +161,21 @@ describe("AutoMovieArchetypeHoodie", (): void => {
     const flat = cut({ ...PULLOVER, hood: { height: 0 } });
     assert.ok(!flat.success);
     assert.ok(flat.errors.some(({ path }) => path === "$.hood.height"), JSON.stringify(flat.errors));
+  });
+
+  it("cuts ribbed cuffs and hem bands in their own fabric for both pullover and zip-up hoodies", (): void => {
+    const rib = { id: "rib-knit", density: 0.34, thickness: 0.0015, warp: 420, weft: 110, shear: 28, bending: 0.00004, damping: 0.02 } as const;
+    const pull = cut({ ...PULLOVER, cuffFabric: rib, hemFabric: rib });
+    const zip = cut({ ...ZIP_UP, cuffFabric: rib, hemFabric: rib });
+    assert.ok(pull.success && zip.success, JSON.stringify([pull, zip]));
+    const ofRib = (value: typeof pull.value) => value.pattern.panels.filter(({ fabric }) => fabric?.id === "rib-knit").map(({ id }) => id).sort();
+    assert.deepEqual(ofRib(pull.value), [
+      "left.back.cuff", "left.back.hem", "left.front.cuff", "left.front.hem", "left.placket.hem",
+      "right.back.cuff", "right.back.hem", "right.front.cuff", "right.front.hem", "right.placket.hem",
+    ]);
+    assert.deepEqual(ofRib(zip.value), [
+      "left.back.cuff", "left.back.hem", "left.front.cuff", "left.front.hem",
+      "right.back.cuff", "right.back.hem", "right.front.cuff", "right.front.hem",
+    ]);
   });
 });

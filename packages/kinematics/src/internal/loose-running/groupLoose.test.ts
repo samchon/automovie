@@ -153,7 +153,14 @@ describe("Loose things that are run together", (): void => {
       type: "influence", id: "pushes", when: during,
       law: { type: "force", at: { type: "between", members: [{ frame: onBody("one"), weight: 1 }, { frame: onBody("other"), weight: 1 }] }, in: TRIAL_WORLD, force: { x: 0, y: 1, z: 0 } },
     };
-    assert.deepEqual(group(stones, [pushes]).bodies, [[0, 1]]);
+    // Free bodies can meet anywhere. Exclude all contact to isolate the joint effect of the push.
+    assert.deepEqual(group(stones, [pushes]).bodies, [[0, 1, 2]]);
+    const apart: readonly IAutoMovieStagingStatement[] = [
+      { type: "meeting", id: "pair", during, a: { bodies: ["one"] }, b: { bodies: ["other"] }, law: { type: "pass" } },
+      { type: "meeting", id: "rest", during, a: { bodies: ["one", "other"] }, b: { bodies: ["third"] }, law: { type: "pass" } },
+    ];
+    assert.deepEqual(group(stones, apart).bodies, []);
+    assert.deepEqual(group(stones, [...apart, pushes]).bodies, [[0, 1]]);
   });
 
   test("a part that is cut waits for what carries the edge, however far away that lies", (): void => {
@@ -184,5 +191,42 @@ describe("Loose things that are run together", (): void => {
     const carries = [{ part: "pendant", points: [{ index: 2, weight: 1 }], mass: 0.4, reach: 0.03 }];
     const loaded = { ...rig, rig: { ...rig.rig, loose: [{ ...soft.rig.loose[0]!, carries }] } };
     near(drawnReach(passes, loaded, 0, 9.80665), 2.66, distance, "one with a pendant of twice its weight, 0.03 m thick to each side");
+  });
+
+  test("a free body released after its own begin or carrying non-loose joints stays in its own leaders", (): void => {
+    const floor: IAutoMovieStagingBody = placeBody("floor", BLOCK, { place: { position: { x: 0, y: -0.1, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }, true);
+    const heldThenFree: IAutoMovieStagingBody = placeBody("stone", BLOCK, { place: { position: { x: 0, y: 0, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }, false);
+    const holdUntilOne: IAutoMovieStagingStatement = {
+      type: "relation",
+      id: "holds",
+      meet: "frames",
+      a: onBody("floor"),
+      b: onBody("stone"),
+      during: spanOf(atMoment("begin"), atMoment("drop")),
+    };
+    const { answer: released } = group([floor, heldThenFree], [momentAt("drop", 1), holdUntilOne]);
+    assert.equal(released.value.length, 1);
+    assert.ok(
+      released.value[0]!.leaders.includes(1),
+      `body released at t=1 must remain a leader of its [1, 2] run, got [${Array.from(released.value[0]!.leaders)}]`,
+    );
+
+    const jointed: IAutoMovieRig = {
+      ...DOOR,
+      loose: [],
+    };
+    const walker: IAutoMovieStagingBody = placeBody("walker", jointed, {}, false);
+    const wind: IAutoMovieStagingStatement = {
+      type: "influence",
+      id: "blows",
+      when: spanOf(atMoment("begin")),
+      law: { type: "field", on: { bodies: ["walker"] }, in: TRIAL_WORLD, even: { x: 1, y: 0, z: 0 } },
+    };
+    const { answer: articulated } = group([walker], [wind]);
+    assert.equal(articulated.value.length, 1);
+    assert.ok(
+      articulated.value[0]!.leaders.includes(0),
+      `free body with non-loose joints must remain a leader of its run, got [${Array.from(articulated.value[0]!.leaders)}]`,
+    );
   });
 });

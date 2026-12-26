@@ -23,7 +23,10 @@ const basket = (piece?: AutoMovieArchetypeScenicBasket.Piece) =>
 describe("AutoMovieArchetypeScenicBasket", () => {
   test("is whole, with a lid that lifts, unless a piece is asked for", () => {
     assert.deepEqual(basket("whole"), basket());
-    assert.deepEqual(names(basket().joints), ["lift"]);
+    assert.deepEqual(names(basket().joints), ["lid"]);
+    assert.deepEqual(basket().rig?.loose, [
+      { type: "joints", id: "lidLoose", joints: ["lid"] },
+    ]);
   });
 
   test("shares its parts between the open basket and the lid", () => {

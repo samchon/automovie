@@ -1,8 +1,11 @@
-import type { IAutoMovieMesh, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieDetailedMeshRayCaster,
+  IAutoMovieMesh,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { createMeshRayCaster } from "../mesh-ray-query/createMeshRayCaster";
 import { meshWeldDistance } from "../mesh-topology/meshWeldDistance";
-import * as V from "../vectors/vector3";
 import type { IBoneHeat } from "./IBoneHeat";
 import type { IBoneHeatInput } from "./IBoneHeatInput";
 import { boneHeat } from "./boneHeat";
@@ -14,6 +17,7 @@ import { boneHeat } from "./boneHeat";
  * the mesh faces there and meets no triangle before the bone.
  *
  * @param mesh A surface that faces outward. It may be open and in several pieces.
+ * @param rayCaster Optional prebuilt mesh ray caster for `mesh`, avoiding a redundant BVH build.
  */
 export function meshBoneHeat(
   { positions, indices }: Pick<IAutoMovieMesh, "positions"> & {
@@ -22,41 +26,44 @@ export function meshBoneHeat(
   bones: IBoneHeatInput["bones"],
   held?: IBoneHeatInput["held"],
   joints?: IBoneHeatInput["joints"],
+  rayCaster?: Pick<IAutoMovieDetailedMeshRayCaster, "blocked">,
 ): IBoneHeat {
-  const vertices: IAutoMovieVector3[] = [];
-  for (let i: number = 0; i < positions.length; i += 3)
-    vertices.push({
-      x: positions[i]!,
-      y: positions[i + 1]!,
-      z: positions[i + 2]!,
-    });
-  const facing: IAutoMovieVector3[] = vertices.map(() => ({
-    x: 0,
-    y: 0,
-    z: 0,
-  }));
+  const vertexCount: number = positions.length / 3;
+  const vertices: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(vertexCount);
+  for (let i: number = 0, p: number = 0; i < vertexCount; ++i, p += 3)
+    vertices[i] = {
+      x: positions[p]!,
+      y: positions[p + 1]!,
+      z: positions[p + 2]!,
+    };
+  const facing: Float64Array = new Float64Array(positions.length);
   for (let t: number = 0; t < indices.length; t += 3) {
-    const corners: readonly number[] = [
-      indices[t]!,
-      indices[t + 1]!,
-      indices[t + 2]!,
-    ];
-    const [a, b, c] = corners.map((v) => vertices[v]!) as [
-      IAutoMovieVector3,
-      IAutoMovieVector3,
-      IAutoMovieVector3,
-    ];
-    const normal: IAutoMovieVector3 = V.cross(V.subtract(b, a), V.subtract(c, a));
-    for (const v of corners) facing[v] = V.add(facing[v]!, normal);
+    const ia: number = indices[t]!;
+    const ib: number = indices[t + 1]!;
+    const ic: number = indices[t + 2]!;
+    const pa: number = 3 * ia, pb: number = 3 * ib, pc: number = 3 * ic;
+    const ax: number = positions[pa]!, ay: number = positions[pa + 1]!, az: number = positions[pa + 2]!;
+    const abx: number = positions[pb]! - ax, aby: number = positions[pb + 1]! - ay, abz: number = positions[pb + 2]! - az;
+    const acx: number = positions[pc]! - ax, acy: number = positions[pc + 1]! - ay, acz: number = positions[pc + 2]! - az;
+    const nx: number = aby * acz - abz * acy;
+    const ny: number = abz * acx - abx * acz;
+    const nz: number = abx * acy - aby * acx;
+    facing[pa]! += nx; facing[pa + 1]! += ny; facing[pa + 2]! += nz;
+    facing[pb]! += nx; facing[pb + 1]! += ny; facing[pb + 2]! += nz;
+    facing[pc]! += nx; facing[pc + 1]! += ny; facing[pc + 2]! += nz;
   }
   const tolerance: number = meshWeldDistance(positions);
-  const caster = createMeshRayCaster({
+  const twiceTol: number = 2 * tolerance;
+  const twiceTolSq: number = twiceTol * twiceTol;
+  const caster = rayCaster ?? createMeshRayCaster({
     positions,
     indices: indices as number[],
     normals: null,
     uvs: null,
     skin: null,
   });
+  const origin: [number, number, number] = [0, 0, 0];
+  const direction: [number, number, number] = [0, 0, 0];
   return boneHeat({
     vertices,
     triangles: indices,
@@ -65,17 +72,18 @@ export function meshBoneHeat(
     ...(held && { held }),
     ...(joints && { joints }),
     sees: (i, point) => {
-      const from: IAutoMovieVector3 = vertices[i]!;
-      const way: IAutoMovieVector3 = V.subtract(point, from);
-      const length: number = V.length(way);
-      if (length <= 2 * tolerance) return true;
+      const p: number = 3 * i;
+      const fx: number = positions[p]!, fy: number = positions[p + 1]!, fz: number = positions[p + 2]!;
+      const wx: number = point.x - fx, wy: number = point.y - fy, wz: number = point.z - fz;
+      const lenSq: number = wx * wx + wy * wy + wz * wz;
+      if (lenSq <= twiceTolSq) return true;
+      if (wx * facing[p]! + wy * facing[p + 1]! + wz * facing[p + 2]! > 0)
+        return false;
+      const length: number = Math.sqrt(lenSq);
       // The triangles at the vertex are met at its own place, which counts for none.
-      return V.dot(way, facing[i]!) <= 0 && !caster.blocked(
-        [from.x, from.y, from.z],
-        [way.x, way.y, way.z],
-        length - tolerance,
-        tolerance,
-      );
+      origin[0] = fx; origin[1] = fy; origin[2] = fz;
+      direction[0] = wx; direction[1] = wy; direction[2] = wz;
+      return !caster.blocked(origin, direction, length - tolerance, tolerance);
     },
   });
 }

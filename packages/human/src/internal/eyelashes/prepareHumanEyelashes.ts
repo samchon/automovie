@@ -12,6 +12,8 @@ import type { IHumanLidBoundaries } from "../eye-rig/IHumanLidBoundaries";
 import { deriveHumanLidMargins } from "../eye-rig/deriveHumanLidMargins";
 import { traceHumanLidRing } from "../eye-rig/traceHumanLidRing";
 import { settleHumanHairColor } from "../hair-material/settleHumanHairColor";
+import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
+import type { IHumanJointRecord } from "../model/IHumanJointRecord";
 import { deriveHumanSeed } from "../skin-appearance/deriveHumanSeed";
 import { HUMAN_LASH_LAW } from "./HUMAN_LASH_LAW";
 import type { IHumanLashDiagnostic } from "./IHumanLashDiagnostic";
@@ -171,7 +173,10 @@ export function prepareHumanEyelashes(
     const lids: readonly [readonly number[], readonly number[]] | undefined =
       margins.get(side === "right" ? 1 : -1);
     const bone: IAutoMovieResolvedBone | undefined = skin.restBones.find(
-      (entry: IAutoMovieResolvedBone): boolean => entry.bone === `${side}Eye`,
+      (entry: IAutoMovieResolvedBone): boolean => {
+        const record: IHumanJointRecord | undefined = HUMAN_JOINT_TABLE.get(entry.bone);
+        return record !== undefined && record.part === "Eye" && record.side === side;
+      },
     );
     if (lids === undefined || bone === undefined)
       return {
@@ -191,6 +196,7 @@ export function prepareHumanEyelashes(
         path.length;
     }
     const raised: boolean = height(first!) > height(second!);
+    const sizing: { readonly maxLength: number; scale?: number } = { maxLength: length / 1000 };
     const upper: IHumanLashRow | null =
       prepareHumanLashRow(
         skinned,
@@ -200,6 +206,7 @@ export function prepareHumanEyelashes(
         "upper",
         own,
         seed,
+        sizing,
       );
     const lower: IHumanLashRow | null =
       prepareHumanLashRow(
@@ -210,6 +217,7 @@ export function prepareHumanEyelashes(
         "lower",
         own,
         seed,
+        sizing.scale === undefined ? undefined : { scale: sizing.scale },
       );
     if (profile) profile.rows += 2;
     if (upper === null || lower === null)
@@ -225,15 +233,6 @@ export function prepareHumanEyelashes(
             reason: "the lid margin is shorter than its lash-free ends",
           })),
       };
-    // One scale sets the longest upper lash and keeps every ratio of the law.
-    const scale: number = length / 1000 /
-      Math.max(...upper.roots.map((root: IHumanLashRoot): number => root.length));
-    for (const root of [...upper.roots, ...lower.roots]) {
-      root.length *= scale;
-      root.path.forEach((value: number, at: number): void => {
-        root.path[at] = value * scale;
-      });
-    }
     const rows: readonly [IHumanLashRow, IHumanLashRow] = [upper, lower];
     const all: readonly IHumanLashRoot[] = [...upper.roots, ...lower.roots];
     const used: Set<number> = new Set(

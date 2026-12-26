@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import type { IArchetypeFamily } from "./internal/IArchetypeFamily";
+import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
 import { inspectArchetypeFamilyBands } from "./internal/inspectArchetypeFamilyBands";
 import { inspectArchetypeFamilyDefault } from "./internal/inspectArchetypeFamilyDefault";
 import { inspectArchetypeFamilyFaults } from "./internal/inspectArchetypeFamilyFaults";
 import { listArchetypeFamilies } from "./internal/listArchetypeFamilies";
+
+afterAll(() => archetypeFamilyCompiler.close());
 
 // Run one family with `-t "<its export name>"`.
 const FAMILIES: [string, IArchetypeFamily][] = Object.entries(

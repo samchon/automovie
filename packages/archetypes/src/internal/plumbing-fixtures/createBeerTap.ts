@@ -26,14 +26,14 @@ type Declaration = IAutoMovieModelDeclaration<
 const SIDES = [
   {
     side: "left",
-    spout: "leftSpout",
+    spout: "leftMouth",
     tap: "leftTap",
     pull: "leftPull",
     share: 0.5,
   },
   {
     side: "right",
-    spout: "rightSpout",
+    spout: "rightMouth",
     tap: "rightTap",
     pull: "rightPull",
     share: -0.5,

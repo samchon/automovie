@@ -2,7 +2,7 @@ import type { IAutoMovieCompilerLocation } from "../../compiler";
 import type { IAutoMovieEnvironmentAnchor } from "../../environment";
 import type { IAutoMovieRigidTransform } from "../../geometry";
 
-/** Parent-relative camera. Blender a9adc6870907 constraint.cc:1328–1364. */
+/** Parent-relative camera. */
 export interface IAutoMovieShotFixed {
   readonly type: "fixed";
   readonly location?: IAutoMovieCompilerLocation;

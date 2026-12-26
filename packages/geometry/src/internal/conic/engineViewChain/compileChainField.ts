@@ -7,6 +7,7 @@ import type * as AutoMovieGeometryConicOperations from "../../../operations/Auto
 import * as AutoMovieGeometryResultOperations from "../../../operations/AutoMovieGeometryResultOperations";
 import type { ChainScalarJet1 } from "./ChainScalarJet1";
 import type { IChainFieldInput1 } from "./IChainFieldInput1";
+import { atan2Binary64 } from "../../binary64/binary64Operations";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 type ICompiledChainSection = AutoMovieGeometryConicOperations.ICompiledChainSection;
@@ -55,11 +56,11 @@ export function compileChainField(
   const arcs: Float64Array = new Float64Array(K * (9 + 5 * order));
   const spanStart: Float64Array = arcs.subarray(-K);
   const firstPt: readonly [ChainScalarJet1, ChainScalarJet1] = input.points[0]!;
-  const firstPhase: number = Math.atan2(firstPt[1][0], firstPt[0][0]);
+  const firstPhase: number = atan2Binary64(firstPt[1][0], firstPt[0][0]);
   spanStart[0] = firstPhase;
   for (let j: number = 1; j < K; ++j) {
     const pt: readonly [ChainScalarJet1, ChainScalarJet1] = input.points[j]!;
-    let phi: number = Math.atan2(pt[1][0], pt[0][0]);
+    let phi: number = atan2Binary64(pt[1][0], pt[0][0]);
     const prev: number = spanStart[j - 1]!;
     while (phi <= prev) phi += TWO_PI;
     spanStart[j] = phi;

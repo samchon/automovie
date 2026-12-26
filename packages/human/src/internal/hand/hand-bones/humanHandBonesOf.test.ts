@@ -3,8 +3,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import { humanArmPostureOf } from "../../arm/arm-law/humanArmPostureOf";
 import { HUMAN_ARM_BONES_STYLION_WRIST } from "../../arm/arm-bones/HUMAN_ARM_BONES_STYLION_WRIST";
 import type { IHumanHandMeasures } from "../../body-anatomy/IHumanHandMeasures";
+import { HUMAN_POSTURE_A } from "../../body-anatomy/posture/HUMAN_POSTURE_A";
 import { placeHumanTestHand } from "../../test/hand/placeHumanTestHand";
 import type { IHumanHandBones } from "../IHumanHandBones";
 import { humanPalmLengthOf } from "../hand-proportions/humanPalmLengthOf";
@@ -99,9 +101,13 @@ describe("humanHandBonesOf", () => {
   });
 
   test("spreads the knuckles with the breadth of the hand and not with its length", () => {
+    const axis: AutoMovieVector3Tuple = humanArmPostureOf(HUMAN_POSTURE_A).hand.across;
     const spread = (given: Partial<IHumanHandMeasures>): number => {
       const { fingers } = placeHumanTestHand([0, 0, 0], { ...GIVEN, ...given }, "male");
-      const across = (name: IHumanHandBones.Finger): number => fingers[name].centres[0]![2];
+      const across = (name: IHumanHandBones.Finger): number => {
+        const p: AutoMovieVector3Tuple = fingers[name].centres[0]!;
+        return p[0] * axis[0] + p[1] * axis[1] + p[2] * axis[2];
+      };
       return Math.abs(across("Index") - across("Little"));
     };
     assert.ok(Math.abs(spread({ breadth: 95 }) / spread({ breadth: 75 }) - 95 / 75) <= 1e-9);

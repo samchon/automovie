@@ -85,10 +85,21 @@ export function skirtPockets(
       ...beside("pocketTop", across(1 - from), 2),
       {
         type: "shift",
-        id: `${side}.pocketEnd`,
+        id: `${side}.pocketEndRaw`,
         from: `${side}.seat`,
         degrees: sign === 1 ? 180 : 0,
         length: clear,
+      },
+      // Keep the lower outer corner outside the upper mouth corner so an out-of-bounds
+      // mouth dropped by `leaveOpenings` never turns its bag into a self-crossing bowtie.
+      {
+        type: "clamp",
+        id: `${side}.pocketEnd`,
+        point: `${side}.pocketEndRaw`,
+        axis: "x",
+        ...(sign === 1
+          ? { minimum: read("x", "pocketTop", 0) }
+          : { maximum: read("x", "pocketTop", 0) }),
       },
       ...beside("pocketBag", across((1 - from) * (1 - bag)), 1),
       ...slantedBag(`${side}.`, depth, sign * clear),

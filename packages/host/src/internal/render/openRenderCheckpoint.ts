@@ -139,6 +139,7 @@ export async function openRenderCheckpoint(
         signature,
         backend: session.backend,
         subject: session.subject,
+        depth: session.depth !== undefined,
       };
       await atomicFile(staging, manifestFile, pack(manifest));
     } else {
@@ -205,7 +206,9 @@ export async function openRenderCheckpoint(
               await opening;
             if (
               session.backend !== backend ||
-              JSON.stringify(session.subject) !== JSON.stringify(subject)
+              JSON.stringify(session.subject) !== JSON.stringify(subject) ||
+              (manifest.depth !== undefined &&
+                (session.depth !== undefined) !== manifest.depth)
             )
               throw new Error(
                 `Render checkpoint subject or backend changed in ${directory}`,
@@ -259,6 +262,7 @@ export async function openRenderCheckpoint(
             diagnosticPass,
             options,
           );
+          const pixelCount: number = subject.width * subject.height;
           if (
             pictures.length !== passes.length ||
             pictures.some(
@@ -266,8 +270,8 @@ export async function openRenderCheckpoint(
                 entry.pass !== passes[slot] ||
                 entry.picture.width !== subject.width ||
                 entry.picture.height !== subject.height ||
-                entry.picture.pixels.length !==
-                  subject.width * subject.height * 4,
+                (entry.picture.pixels.length !== pixelCount * 4 &&
+                  entry.picture.pixels.length !== pixelCount * 8),
             )
           )
             throw new Error(
@@ -276,7 +280,10 @@ export async function openRenderCheckpoint(
           const metadata: IFrame = {
             index,
             identity: frameIdentity,
-            passes: pictures.map(({ picture, ...entry }) => entry),
+            passes: pictures.map(({ picture, ...entry }) => ({
+              ...entry,
+              byteLength: picture.pixels.byteLength,
+            })),
           };
           await atomicFile(
             staging,
@@ -297,12 +304,19 @@ export async function openRenderCheckpoint(
           return pictures;
         },
         // A kept film's ranges are measured again; they belong to no frame.
-        async depth(call, what) {
-          const session: AutoMovieHostRender.IRenderVideoSession = await live();
-          if (session.depth === undefined)
-            throw new Error("The draw session measures no depth.");
-          return session.depth(call, what);
-        },
+        // Define `depth` only when the wrapped session supports it, so a
+        // session without depth keeps its single-picture relative fallback.
+        ...(manifest.depth === false
+          ? {}
+          : {
+              async depth(call, what) {
+                const session: AutoMovieHostRender.IRenderVideoSession =
+                  await live();
+                if (session.depth === undefined)
+                  throw new Error("The draw session measures no depth.");
+                return session.depth(call, what);
+              },
+            }),
         async flow(call, what): Promise<Float32Array> {
           const index: number = indexOf(call.seconds);
           const target: string = path.join(directory, `flow-${index}.bin`);
@@ -364,12 +378,15 @@ interface IManifest {
   signature: string;
   backend: string;
   subject: IAutoMovieCaptureSubject;
+  depth?: boolean;
 }
 
 interface IFrame {
   index: number;
   identity: string;
-  passes: Omit<IAutoMovieDrawnPass, "picture">[];
+  passes: (Omit<IAutoMovieDrawnPass, "picture"> & {
+    byteLength?: number;
+  })[];
 }
 
 /** The identity of one retained forward flow, from frame `index`. */
@@ -442,27 +459,45 @@ function decodeFrame(
     file,
     target,
   );
-  const size: number = subject.width * subject.height * 4;
+  const pixelCount: number = subject.width * subject.height;
+  const standardBytes: number = pixelCount * 4;
+  const deepBytes: number = pixelCount * 8;
   if (
     metadata.identity !== identity ||
     metadata.index !== index ||
     metadata.passes.length !== passes.length ||
-    metadata.passes.some((entry, slot) => entry.pass !== passes[slot]) ||
-    pixels.length !== size * passes.length
+    metadata.passes.some((entry, slot) => entry.pass !== passes[slot])
   )
     throw new Error(`Render checkpoint frame identity mismatch in ${target}`);
-  return metadata.passes.map((entry, slot) => ({
-    ...entry,
-    picture: {
-      width: subject.width,
-      height: subject.height,
-      pixels: new Uint8ClampedArray(
-        pixels.buffer,
-        pixels.byteOffset + slot * size,
-        size,
-      ),
-    },
-  }));
+  const lengths: number[] = metadata.passes.map(
+    (entry): number => entry.byteLength ?? standardBytes,
+  );
+  let total: number = 0;
+  for (const length of lengths) {
+    if (length !== standardBytes && length !== deepBytes)
+      throw new Error(`Render checkpoint frame identity mismatch in ${target}`);
+    total += length;
+  }
+  if (pixels.length !== total)
+    throw new Error(`Render checkpoint frame identity mismatch in ${target}`);
+  let offset: number = 0;
+  return metadata.passes.map(({ byteLength: _byteLength, ...entry }, slot) => {
+    const size: number = lengths[slot]!;
+    const slice: Uint8ClampedArray = new Uint8ClampedArray(
+      pixels.buffer,
+      pixels.byteOffset + offset,
+      size,
+    );
+    offset += size;
+    return {
+      ...entry,
+      picture: {
+        width: subject.width,
+        height: subject.height,
+        pixels: slice,
+      },
+    };
+  });
 }
 
 async function atomicFile(

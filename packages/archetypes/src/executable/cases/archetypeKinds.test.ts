@@ -28,7 +28,8 @@ const MODEL_BANDED: Readonly<Record<string, readonly string[]>> = {
   "AutoMovieArchetypeBall/bowling": ["circumference"],
   "AutoMovieArchetypeBall/lacrosse": ["diameter"],
   "AutoMovieArchetypeBow/longbow": ["brace"],
-  "AutoMovieArchetypeObstacle/sandbag": ["width"],
+  "AutoMovieArchetypeParallelBars/dipStation": ["sag"],
+  "AutoMovieArchetypePullUpBar/gym": ["sag"],
 };
 
 /** Collect every dimension declared by the active kind's draw tree. */
@@ -36,6 +37,7 @@ function declaredDimensions(draw: IAutoMovieModelDraw): Set<string> {
   const owned: Set<string> = new Set();
   addKeys(owned, draw.bands);
   addKeys(owned, draw.limits);
+  addKeys(owned, draw.laws);
   visitChoices(owned, draw.choices);
   return owned;
 }
@@ -51,6 +53,7 @@ function visitOption(owned: Set<string>, option: IAutoMovieModelOption): void {
   addKeys(owned, option.bands);
   addKeys(owned, option.limits);
   addKeys(owned, option.figures);
+  addKeys(owned, option.laws);
   visitChoices(owned, option.choices);
 }
 

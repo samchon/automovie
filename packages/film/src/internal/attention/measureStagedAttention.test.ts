@@ -87,3 +87,64 @@ test("a question that has no answer is refused at its own field", (): void => {
     assert.deepEqual(refused.errors.map((error) => error.path), [path]);
   }
 });
+
+test("multi-subject attention combines static-curve skipping and shared sampling across still, moving and cloth bodies", (): void => {
+  const stillBody = post(0).bodies[0]!;
+  const movingMotion = post(0.5);
+  const movingBody = { ...movingMotion.bodies[0]!, id: "runner" };
+  const clothBody = {
+    ...stillBody,
+    id: "draped",
+    rig: { ...stillBody.rig, rig: { ...stillBody.rig.rig, loose: [CLOTH] } },
+    loose: [
+      {
+        part: 0,
+        interval: { start: 0, end: 4 },
+        step: 4,
+        points: 1,
+        link: 0,
+        error: 0,
+        depth: null,
+        places: Float32Array.of(0, 0, 0, 2, 0, 0),
+        speeds: Float32Array.of(0.5, 0, 0, 0.5, 0, 0),
+      },
+    ],
+  };
+  // Offset moving body's curve indices past stillBody's curves.
+  const baseMotion = post(0);
+  const offset: number = baseMotion.curves.length;
+  const remappedMoving = {
+    ...movingBody,
+    coordinates: Int32Array.from(
+      movingBody.coordinates,
+      (c: number): number => (c >= 0 ? c + offset : c),
+    ),
+    placements: movingBody.placements.map((p) =>
+      p.type === "free"
+        ? { ...p, place: p.place + offset, attitude: p.attitude + offset }
+        : p,
+    ),
+  };
+  const combined: IAutoMovieStagedMotion = {
+    ...baseMotion,
+    curves: [...baseMotion.curves, ...movingMotion.curves],
+    bodies: [stillBody, remappedMoving, clothBody],
+    orders: [
+      {
+        interval: baseMotion.interval,
+        bodies: Int32Array.of(0, 1, 2),
+      },
+    ],
+  };
+  const found = measureStagedAttention({
+    motion: combined,
+    subjects: ["post", "runner", "draped"],
+    interval: { start: 0, end: 4 },
+  });
+  assert.ok(found.success);
+  // Only "post" stays still; "runner" moves and "draped" has moving loose cloth (bails out of static skip).
+  assert.deepEqual(
+    found.value.map(({ subject, start, end }) => [subject, start, end]),
+    [["post", 0, 4]],
+  );
+});

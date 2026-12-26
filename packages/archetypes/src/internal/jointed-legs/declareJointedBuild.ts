@@ -2,6 +2,7 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelJoint,
   IAutoMovieModelRig,
   IAutoMovieRigRange,
@@ -43,6 +44,7 @@ export function declareJointedBuild<D extends string, Id extends string>(
 ): {
   parts: Node<IAutoMovieModelElement, D>[];
   connections: Node<IAutoMovieModelConnection, D>[];
+  fits: Node<IAutoMovieModelFit, D>[];
   joints: Node<IAutoMovieModelJoint<Id>, D>[];
   rig: Node<IAutoMovieModelRig, D>;
 } {
@@ -55,6 +57,16 @@ export function declareJointedBuild<D extends string, Id extends string>(
   const colorOf = ({ color }: IJointedBuild.IPart): string => colors[color] ?? color;
   const parts: Node<IAutoMovieModelElement, D>[] = [];
   const connections: Node<IAutoMovieModelConnection, D>[] = [];
+  const fits: Node<IAutoMovieModelFit, D>[] = [];
+  const members: {
+    readonly id: string;
+    readonly kind: "body" | "limbRoot" | "limbDistal";
+    readonly link: string | null;
+    readonly rides: string | null;
+    readonly side: 1 | -1 | 0;
+    readonly depth: number;
+  }[] = [];
+  const consecutive = new Set<string>();
   const joints: Node<IAutoMovieModelJoint, D>[] = [];
   const contacts: ILeggedContact<D>[] = [];
   const carrier = jointedCarrier(build);
@@ -73,7 +85,9 @@ export function declareJointedBuild<D extends string, Id extends string>(
       const id = `${prefix}${body.id}`;
       const { shape, joint } = body;
       const rides = carrier(body, prefix) ?? null;
-      if (shape.type === "rod")
+      const link: string | null = joint === undefined ? rides : `${prefix}${joint.id}`;
+      const side: 1 | -1 | 0 = body.paired ? (sign > 0 ? 1 : -1) : 0;
+      if (shape.type === "rod") {
         parts.push(
           rodPart<D>(
             id,
@@ -84,7 +98,15 @@ export function declareJointedBuild<D extends string, Id extends string>(
             true,
           ),
         );
-      else if (shape.type === "turned") {
+        members.push({
+          id,
+          kind: "body",
+          link,
+          rides,
+          side,
+          depth: shape.radius,
+        });
+      } else if (shape.type === "turned") {
         parts.push({
           id,
           color: colorOf(body),
@@ -101,6 +123,15 @@ export function declareJointedBuild<D extends string, Id extends string>(
         connections.push(
           placeAt<D>(id, offset(shape.at, sign), undefined, { x: 90 }),
         );
+        const radius: number = Math.max(...shape.profile.map(([r]) => r));
+        members.push({
+          id,
+          kind: "body",
+          link,
+          rides,
+          side,
+          depth: radius,
+        });
       } else {
         const [x, y, z] = shape.radii;
         parts.push({
@@ -113,6 +144,14 @@ export function declareJointedBuild<D extends string, Id extends string>(
           },
         });
         connections.push(placeAt<D>(id, offset(shape.at, sign)));
+        members.push({
+          id,
+          kind: "body",
+          link,
+          rides,
+          side,
+          depth: Math.max(x, y, z),
+        });
       }
       if (joint === undefined) continue;
       const name = `${prefix}${joint.id}`;
@@ -172,7 +211,10 @@ export function declareJointedBuild<D extends string, Id extends string>(
         to,
         limits: limb.joints[index] ?? {},
       }));
+      const limbSide: 1 | -1 | 0 = limb.paired ? (sign > 0 ? 1 : -1) : 0;
       bones.forEach(({ part, joint, from, to, limits }, index) => {
+        const boneRides: string | null =
+          index > 0 ? bones[index - 1]!.joint : carrier(limb, prefix) ?? null;
         parts.push({
           id: part,
           color: colorOf(limb),
@@ -187,6 +229,20 @@ export function declareJointedBuild<D extends string, Id extends string>(
               : { round: true }),
           },
         });
+        members.push({
+          id: part,
+          kind: index === 0 ? "limbRoot" : "limbDistal",
+          link: joint,
+          rides: boneRides,
+          side: limbSide,
+          depth: limb.radius,
+        });
+        if (index > 0) {
+          const previous: string = bones[index - 1]!.part;
+          fits.push({ parts: [previous, part], depth: share(2 * limb.radius) });
+          consecutive.add(`${previous}|${part}`);
+          consecutive.add(`${part}|${previous}`);
+        }
         joints.push({
           ...limitsOf(limits, sign),
           id: joint,
@@ -194,8 +250,7 @@ export function declareJointedBuild<D extends string, Id extends string>(
           at: { part, align: { y: "min" } },
           lateral,
           carries: [part, ...ridersOf(joint)],
-          rides:
-            index > 0 ? bones[index - 1]!.joint : carrier(limb, prefix) ?? null,
+          rides: boneRides,
         });
       });
       if (limb.foot)
@@ -213,9 +268,22 @@ export function declareJointedBuild<D extends string, Id extends string>(
           chain: bones.map(({ joint }) => joint),
         });
     }
+  // Declare fits with authored seating depths only for structurally joined or
+  // fused attachments (limb root seating into its carrying body, body mounted
+  // on a bone's joint, or bodies sharing a link / parent-child body joint).
+  for (let i = 0; i < members.length; i++) {
+    const a = members[i]!;
+    for (let j = i + 1; j < members.length; j++) {
+      const b = members[j]!;
+      if (consecutive.has(`${a.id}|${b.id}`)) continue;
+      if (!isStructuralAttachment(a, b)) continue;
+      fits.push({ parts: [a.id, b.id], depth: share(a.depth + b.depth) });
+    }
+  }
   return {
     parts,
     connections,
+    fits,
     // The build names its joints, and the animal's own type says which it has.
     joints: joints as Node<IAutoMovieModelJoint<Id>, D>[],
     // Such an animal also walks up walls, so its feet follow its body and not its weight.
@@ -267,4 +335,29 @@ function axisOf(
   sign: number,
 ): IAutoMovieVector3 {
   return { x, y: sign * y, z: sign * z };
+}
+
+/** Whether two parts share a declared structural attachment rather than an accidental overlap. */
+function isStructuralAttachment(
+  a: {
+    readonly kind: "body" | "limbRoot" | "limbDistal";
+    readonly link: string | null;
+    readonly rides: string | null;
+    readonly side: 1 | -1 | 0;
+  },
+  b: {
+    readonly kind: "body" | "limbRoot" | "limbDistal";
+    readonly link: string | null;
+    readonly rides: string | null;
+    readonly side: 1 | -1 | 0;
+  },
+): boolean {
+  if (a.side !== 0 && b.side !== 0 && a.side !== b.side) return false;
+  if (a.kind === "body" && b.kind === "body")
+    return a.link === b.link || a.rides === b.link || b.rides === a.link;
+  if (a.kind === "limbRoot" && b.kind === "body") return b.link === a.rides;
+  if (b.kind === "limbRoot" && a.kind === "body") return a.link === b.rides;
+  if (a.kind === "body" && b.kind !== "body") return a.rides === b.link;
+  if (b.kind === "body" && a.kind !== "body") return b.rides === a.link;
+  return false;
 }

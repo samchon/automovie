@@ -1,5 +1,6 @@
 import type { IPatchMesh } from "./IPatchMesh";
 import { patchTriangleNormal } from "./patchTriangleNormal";
+import { atan2Binary64, hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Gauss curvature gathered at each free vertex: the angle its triangles leave
@@ -26,8 +27,9 @@ export function readPatchTurn({
       dot +=
         (positions[3 * a! + d]! - positions[3 * o! + d]!) *
         (positions[3 * b! + d]! - positions[3 * o! + d]!);
-    missing[o!]! -= Math.atan2(
-      Math.hypot(...patchTriangleNormal(positions, o!, a!, b!)),
+    const normal = patchTriangleNormal(positions, o!, a!, b!);
+    missing[o!]! -= atan2Binary64(
+      hypotBinary64(normal[0], normal[1], normal[2]),
       dot,
     );
   }

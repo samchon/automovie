@@ -102,6 +102,17 @@ export function createSwingArchetype(
       ...seat.parts,
     ],
     connections: seat.connections,
+    // Each chain starts on the beam's axis.
+    fits: [
+      {
+        parts: ["beam", "leftChainLink", "rightChainLink"],
+        depth: {
+          operator: "max",
+          left: beam,
+          right: scaled(0.5, quantity<Dimension>("chainDiameter")),
+        },
+      },
+    ],
     joints: seat.joints,
     sites: seat.sites,
     physics: {

@@ -65,4 +65,13 @@ export interface ILooseStep {
 
   /** Pairs of solids that stuck and let go. */
   readonly freed: readonly ILooseMeet[];
+
+  /** Speed-bounded near-pair search horizon computed during `stepLoose`, metres. */
+  readonly near?: number;
+
+  /** Effective impulse duration for continuous `stepLoose` loads when multistep startup weighting differs from `length`. */
+  readonly loadLength?: number;
+
+  /** Index in `loads` where `sweepMeshes` reactions (always weighted by elapsed `length`) begin. */
+  readonly meshLoadStart?: number;
 }

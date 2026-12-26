@@ -43,21 +43,75 @@ export function prepareRouteGround(
     }];
   });
 
-  const under = collisionIndex(
-    grounds.map(({ bounds }, index) => ({ bounds, index })),
-  );
+  const groundCount: number = grounds.length;
+  const flatGrounds: boolean = groundCount <= FLAT_GROUND_LIMIT;
+  const groundMinX: Float64Array = new Float64Array(groundCount);
+  const groundMaxX: Float64Array = new Float64Array(groundCount);
+  const groundMinZ: Float64Array = new Float64Array(groundCount);
+  const groundMaxZ: Float64Array = new Float64Array(groundCount);
+  for (let i: number = 0; i < groundCount; ++i) {
+    const b = grounds[i]!.bounds;
+    groundMinX[i] = b.min.x;
+    groundMaxX[i] = b.max.x;
+    groundMinZ[i] = b.min.z;
+    groundMaxZ[i] = b.max.z;
+  }
+  const under = flatGrounds
+    ? null
+    : collisionIndex(
+        grounds.map(({ bounds }, index) => ({ bounds, index })),
+      );
   const rims: readonly IRim[] = grounds.flatMap(({ rings, rim }, ground) =>
     rings.flatMap((ring) =>
       ring.map((a, i) => lineOf(a, ring[(i + 1) % ring.length]!, rim, ground)),
     ),
   );
-  const rimsIn = collisionIndex(rims);
-  const bedsIn = collisionIndex(
-    grounds.flatMap(({ rule, rim }, ground) => bedBorders(rule, rim, ground)),
+  const rimCount: number = rims.length;
+  const flatRims: boolean = rimCount <= FLAT_RIM_LIMIT;
+  const rimMinX: Float64Array = new Float64Array(rimCount);
+  const rimMaxX: Float64Array = new Float64Array(rimCount);
+  const rimMinZ: Float64Array = new Float64Array(rimCount);
+  const rimMaxZ: Float64Array = new Float64Array(rimCount);
+  for (let i: number = 0; i < rimCount; ++i) {
+    const b = rims[i]!.bounds;
+    rimMinX[i] = b.min.x;
+    rimMaxX[i] = b.max.x;
+    rimMinZ[i] = b.min.z;
+    rimMaxZ[i] = b.max.z;
+  }
+  const rimsIn = flatRims ? null : collisionIndex(rims);
+  const beds: readonly IRim[] = grounds.flatMap(({ rule, rim }, ground) =>
+    bedBorders(rule, rim, ground),
   );
+  const bedsIn = beds.length > 0 ? collisionIndex(beds) : null;
   const lattices = grounds.flatMap(({ rule, rim, bounds }) =>
     rule.kind === "heightfield" ? [{ rule, rim, bounds }] : [],
   );
+
+  function queryRims(
+    minX: number,
+    minZ: number,
+    maxX: number,
+    maxZ: number,
+  ): readonly IRim[] {
+    if (!flatRims)
+      return rimsIn!({
+        min: { x: minX, y: 0, z: minZ },
+        max: { x: maxX, y: 0, z: maxZ },
+      });
+    const out: IRim[] = [];
+    for (let i: number = 0; i < rimCount; ++i) {
+      if (
+        rimMinX[i]! > maxX ||
+        rimMaxX[i]! < minX ||
+        rimMinZ[i]! > maxZ ||
+        rimMaxZ[i]! < minZ
+      )
+        continue;
+      out.push(rims[i]!);
+    }
+    return out;
+  }
 
   function read(ground: number, x: number, z: number): IRouteFoot {
     const { height, normal } = grounds[ground]!.sample(x, z);
@@ -77,15 +131,44 @@ export function prepareRouteGround(
   return {
     even: (ground) => grounds[ground]!.rule.kind === "constant" && grounds[ground]!.onward === null,
     borders(min, max) {
+      const hitRims: readonly IRim[] = queryRims(min.x, min.z, max.x, max.z);
+      if (bedsIn === null && lattices.length === 0) return hitRims;
       const box: IAutoMovieWorldBounds = { min: { ...min, y: 0 }, max: { ...max, y: 0 } };
-      return [...rimsIn(box), ...bedsIn(box), ...lattices.flatMap((lattice) => latticeBorders(lattice, box))];
+      return [
+        ...hitRims,
+        ...(bedsIn === null ? [] : bedsIn(box)),
+        ...lattices.flatMap((lattice) => latticeBorders(lattice, box)),
+      ];
     },
     onward: (ground) => grounds[ground]!.onward,
     foot(x, z, near, reach) {
       const point = { x, y: 0, z };
       let best: IRouteFoot | null = null;
       let least: number = Infinity;
-      for (const { index } of under({ min: point, max: point })) {
+      if (flatGrounds) {
+        for (let index: number = 0; index < groundCount; ++index) {
+          if (
+            x < groundMinX[index]! ||
+            x > groundMaxX[index]! ||
+            z < groundMinZ[index]! ||
+            z > groundMaxZ[index]!
+          )
+            continue;
+          const { inside, voids } = grounds[index]!;
+          if (!inside(point) || voids.some((hole) => hole(point))) continue;
+          const foot: IRouteFoot = read(index, x, z);
+          // All grounds within reach are equally near.
+          const off: number = Math.max(reach, Math.abs(foot.height - near));
+          if (
+            best !== null && (off > least || off === least && foot.height <= best.height)
+          )
+            continue;
+          best = foot;
+          least = off;
+        }
+        return best;
+      }
+      for (const { index } of under!({ min: point, max: point })) {
         const { inside, voids } = grounds[index]!;
         if (!inside(point) || voids.some((hole) => hole(point))) continue;
         const foot: IRouteFoot = read(index, x, z);
@@ -106,10 +189,7 @@ export function prepareRouteGround(
         Math.max(most, Math.abs(min.x - x), Math.abs(max.x - x), Math.abs(min.z - z), Math.abs(max.z - z)), 0);
       // A box twice as wide until it holds the rims of both sides, or every rim.
       for (let within: number = NEAR;; within *= 2) {
-        for (
-          const a of
-          rimsIn({ min: { x: x - within, y: 0, z: z - within }, max: { x: x + within, y: 0, z: z + within } })
-        ) {
+        for (const a of queryRims(x - within, z - within, x + within, z + within)) {
           const cross: number = dx * a.dz - dz * a.dx;
           if (cross === 0) continue;
           const share: number = ((a.x - x) * dz - (a.z - z) * dx) / cross;
@@ -138,6 +218,12 @@ export function prepareRouteGround(
     },
   };
 }
+
+/** Ground count below which a flat typed AABB scan avoids index allocations. */
+const FLAT_GROUND_LIMIT: number = 16;
+
+/** Rim count below which a flat typed AABB scan avoids index allocations. */
+const FLAT_RIM_LIMIT: number = 24;
 
 /** Metres to both sides in which a rim is looked for first. */
 const NEAR: number = 1;

@@ -63,7 +63,7 @@ export function showcaseCases(): readonly IStagedCase[] {
     // The hand is at the collar of what the model wears.
     withThings("showcase-model-jacket", lapel("model-jacket"), () => [jacket()], () => [
       inHand.holds("jacket", { a: onPart("jacket", "wear"), b: shifted(onPart("a", "chest"), { y: 0.16 }) }),
-      seen.past(onPart("jacket", "shoulderSeamLeft"), onPart("jacket", "shoulderSeamRight"), AXES.ahead, "set/posed", { least: 0.05 }), seen.apart("leftMiddleTip", onPart("jacket", "lapelLeft"), "set/posed", { most: 0.2 }),
+      seen.past(onPart("jacket", "leftShoulderSeam"), onPart("jacket", "rightShoulderSeam"), AXES.ahead, "set/posed", { least: 0.05 }), seen.apart("leftMiddleTip", onPart("jacket", "leftLapel"), "set/posed", { most: 0.2 }),
     ]),
     turned("turnaround", [90, 180, 270, 360], [
       seen.past("sternum", "upperBack", AXES.left, "turns/land2", { least: limbs.leg(0.108) }), seen.past("sternum", "upperBack", AXES.back, "turns/land4", { least: limbs.leg(0.108) }), seen.past("sternum", "upperBack", AXES.right, "turns/land6", { least: limbs.leg(0.108) }),

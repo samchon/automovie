@@ -1,7 +1,7 @@
 import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieMotionSpatialPath } from "../motion/command/movement/IAutoMovieMotionSpatialPath";
 
-/** The way of the cars of a carrier. Godot curve.cpp:1927–1962 distinguishes distance from elapsed time. */
+/** The way of the cars of a carrier, parameterized by arc distance separately from elapsed time. */
 export interface IAutoMovieEnvironmentTrack {
   /** Id of the carrier's entry. */
   readonly id: string;

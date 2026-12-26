@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { fitHumanHip } from "./fitHumanHip";
+import { fitHumanHipLayout } from "./fitHumanHipLayout";
 import type { HumanHipSizes } from "./HumanHipSizes";
 import type { IHumanHipFit } from "./IHumanHipFit";
 import { readHumanHip } from "./readHumanHip";
@@ -46,4 +47,66 @@ test("the tape runs round both sides at its level", (): void => {
   assert.ok(Math.abs(both - (160 * Math.PI + 360)) < 0.1, `${both}`);
   // A trunk inside the band changes nothing.
   assert.ok(Math.abs(readHumanHip(13, [tube(90, 80), tube(0, 70)])[0] - both) < 1e-9);
+});
+
+test("fitHumanHipLayout returns the accepted candidate without rebuilding and reuses initial FORM on fallback", (): void => {
+  // 1. Converging Broyden fit returns the exact already-built candidate object (no duplicate build).
+  const goal: IHumanHipFit = { girth: 900, ratio: 0.9, square: 0.05 };
+  const asked: HumanHipSizes = draw(goal);
+  const built: { readonly id: number; readonly fit: IHumanHipFit }[] = [];
+  const solved = fitHumanHipLayout(asked, (fit) => {
+    const value = { id: built.length, fit };
+    built.push(value);
+    return { sizes: draw(fit), value };
+  });
+  assert.equal(solved.value, built[solved.value.id]);
+  assert.deepEqual(solved.fit, solved.value.fit);
+  assert.deepEqual(solved.sizes, draw(solved.fit));
+  assert.deepEqual(solved.fit, fitHumanHip(asked, draw));
+
+  // 2. Fallback reuses the initial FORM evaluation instead of evaluating (asked[0], 1, 0) twice.
+  const seenFallback: IHumanHipFit[] = [];
+  const fallback = fitHumanHipLayout([950, 200, 400], (fit) => {
+    seenFallback.push(fit);
+    return { sizes: draw(fit), value: { fit, step: seenFallback.length } };
+  });
+  assert.equal(seenFallback.filter((f) => f.girth === 950 && f.ratio === 1 && f.square === 0).length, 1);
+  assert.deepEqual(fallback.fit, fallback.value.fit);
+  assert.deepEqual(fallback.sizes, draw(fallback.fit));
+  assert.deepEqual(fallback.fit, fitHumanHip([950, 200, 400], draw));
+
+  // 3. Unreachable tape carries the exact best secant candidate.
+  const told: number[] = [];
+  const tape = (girth: number): number => 1000 + (girth - 850) * (girth - 850) / 100;
+  const seenMiss: { readonly fit: IHumanHipFit; readonly sizes: HumanHipSizes }[] = [];
+  const nearest = fitHumanHipLayout([900, 350, 240], (fit) => {
+    const sizes: HumanHipSizes = [tape(fit.girth), 300, 200];
+    const value = { fit, sizes };
+    seenMiss.push(value);
+    return { sizes, value };
+  }, (hip) => told.push(hip));
+  assert.equal(told.length, 1);
+  assert.ok(seenMiss.includes(nearest.value));
+  assert.deepEqual(nearest.fit, nearest.value.fit);
+  assert.deepEqual(nearest.sizes, nearest.value.sizes);
+  assert.ok(Math.abs(told[0]! - nearest.sizes[0]) < 1e-9);
+});
+
+test("fitHumanHipLayout retains the best admissible multivariate candidate on stagnation", (): void => {
+  // Smooth target with a 0.7 mm depth floor that sits just above CALLIPER (0.5 mm)
+  // so Broyden improves breadth/depth substantially and then stagnates inside bounds.
+  const goal: IHumanHipFit = { girth: 940, ratio: 1.12, square: 0.04 };
+  const asked: HumanHipSizes = draw(goal);
+  const noisy = (fit: IHumanHipFit): HumanHipSizes => {
+    const [tape, breadth, depth] = draw(fit);
+    const depthGap: number = depth - asked[2];
+    const flooredDepth: number = asked[2] + (Math.abs(depthGap) < 0.7 ? (depthGap >= 0 ? 0.7 : -0.7) : depthGap);
+    return [tape, breadth, flooredDepth];
+  };
+  const solved = fitHumanHipLayout(asked, (fit) => ({ sizes: noisy(fit), value: fit }));
+  // Must retain the improved multivariate fit rather than discarding ratio/square back to [1, 0].
+  assert.ok(Math.abs(solved.fit.ratio - 1) > 0.05, `expected multivariate ratio, got ${solved.fit.ratio}`);
+  assert.ok(Math.abs(solved.sizes[0] - asked[0]) < 0.5, `tape error ${solved.sizes[0] - asked[0]}`);
+  assert.ok(Math.abs(solved.sizes[1] - asked[1]) < 2.0, `breadth error ${solved.sizes[1] - asked[1]}`);
+  assert.ok(Math.abs(solved.sizes[2] - asked[2]) < 2.0, `depth error ${solved.sizes[2] - asked[2]}`);
 });

@@ -5,9 +5,7 @@ import type { AutoMovieArchetypeCompactMirror } from "../../models/props/househo
  * Its mass and every figure of the hand mirror are estimates that an author can
  * state over, since no maker's figures of a round hand mirror were found.
  *
- * @reference APG Packaging, ABS, Round Single Pan Compact with Mirror,
- *   APG-400090,
- *   https://apackaginggroup.com/collections/compacts/products/abs-round-single-pan-compact-with-mirror:
+ * @reference [APG Packaging, ABS, Round Single Pan Compact with Mirror, APG-400090](https://apackaginggroup.com/collections/compacts/products/abs-round-single-pan-compact-with-mirror):
  *   height by diameter 22.8 x 82 mm, taken unchanged.
  */
 export const COMPACT_MIRROR_REFERENCE: AutoMovieArchetypeCompactMirror.IReference =

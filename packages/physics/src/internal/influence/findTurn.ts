@@ -1,6 +1,10 @@
 import { findGreatest } from "./findGreatest";
 
-/** Greatest number of seconds between two readings that tell whether a value rises. */
+/**
+ * Fixed film-second slope-probe ceiling (`1/8192 s`, clamped to `(to - from) / 4`),
+ * matching the second-order finite-difference probe step in `fitForces.ts`
+ * (Burden & Faires, *Numerical Analysis*, 9th ed., ch. 4.1).
+ */
 const STEP: number = 1 / 8192;
 
 /**
@@ -8,7 +12,9 @@ const STEP: number = 1 / 8192;
  * lies on the same one.
  *
  * Such a value comes nearer to 0 at the first second and goes away from it at the last one.
- * Where it does both, the nearest place in between is searched.
+ * Where it does both, the nearest place in between is located by golden-section /
+ * parabolic extremum search (`findGreatest`, Brent, *Algorithms for Minimization
+ * without Derivatives*, 1973, ch. 5).
  *
  * @returns The second, or `null` when it stays on its side.
  */

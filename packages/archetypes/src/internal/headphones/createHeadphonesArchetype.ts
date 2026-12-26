@@ -367,6 +367,16 @@ export function createHeadphonesArchetype(
         from: ["cupRight", "cushionRight"],
       },
     ],
+    fits: [
+      {
+        parts: ["band", "crownPad"],
+        depth: { operator: "min", left: band, right: crownPad },
+      },
+      ...SIDES.flatMap(({ side }) => [
+        { parts: [`sleeve${side}`, `arm${side}`], depth: scaled(build.arm, band) },
+        { parts: [`arm${side}`, `cup${side}`], depth: band },
+      ]),
+    ],
     parts,
     connections,
     joints,

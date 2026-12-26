@@ -126,7 +126,9 @@ export function solidBodyMergeMerge(
   const selected: IAutoMovieSolidBody.IMergePart = input.part;
   if (
     selected.type === "index" &&
-    (selected.index < 0 || selected.index >= body.faces.length)
+    (!Number.isInteger(selected.index) ||
+      selected.index < 0 ||
+      selected.index >= body.faces.length)
   )
     return fail(
       "part",

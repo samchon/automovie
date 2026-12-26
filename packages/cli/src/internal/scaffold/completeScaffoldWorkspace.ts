@@ -1,5 +1,6 @@
 import type { Document, YAMLMap, YAMLSeq } from "yaml";
 
+import { assertMemberPath } from "./assertMemberPath";
 import { readWorkspacePatterns } from "./readWorkspacePatterns";
 import { selectMemberPattern } from "./selectMemberPattern";
 
@@ -61,6 +62,7 @@ export function completeScaffoldWorkspace(
   let changed: boolean = false;
   let catalogsIsolated: boolean = false;
   if (member !== undefined) {
+    assertMemberPath(member);
     const patterns: readonly string[] = readWorkspacePatterns(
       document.toJS()?.packages,
     );

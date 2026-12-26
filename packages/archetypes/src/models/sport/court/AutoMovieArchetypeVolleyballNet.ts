@@ -144,4 +144,13 @@ export namespace AutoMovieArchetypeVolleyballNet {
       women: true,
     }),
   } as const;
+
+  /** Reference measurements in metres, kg/m2 and kilograms. */
+  export const REFERENCE = {
+    netDensity: 0.05,
+    mass: 40,
+    postDiameter: 0.1,
+    meshDepth: 0.005,
+    antennaRadius: 0.005,
+  } as const;
 }

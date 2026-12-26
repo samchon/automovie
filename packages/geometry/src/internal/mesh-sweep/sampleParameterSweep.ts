@@ -53,6 +53,7 @@ export function sampleParameterSweep(
       const x: number = xs[k]! * scale,
         y: number = ys[k]! * scale;
       if (
+        !Number.isFinite(scale) ||
         scale <= 0 ||
         ((xs[k] !== 0 || ys[k] !== 0) && x === 0 && y === 0) ||
         overflowsBinary64(x) ||

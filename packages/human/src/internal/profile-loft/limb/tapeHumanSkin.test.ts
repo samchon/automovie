@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { spanHumanSkin } from "./spanHumanSkin";
 import { tapeHumanSkin } from "./tapeHumanSkin";
 
 const near = (actual: number, expected: number, tolerance: number): void =>
@@ -38,4 +39,18 @@ test("a tape grows with the section", (): void => {
   const oval = (scale: number) => (direction: number): number =>
     scale / Math.hypot(Math.cos(direction * Math.PI / 180) / 120, Math.sin(direction * Math.PI / 180) / 80);
   near(tapeHumanSkin(oval(2)), 2 * tapeHumanSkin(oval(1)), 1e-9);
+});
+
+test("pre-sampled 360-degree radii match direct tape and calliper reads with 360 evaluations", (): void => {
+  let calls: number = 0;
+  const oval = (direction: number): number => {
+    ++calls;
+    const rad: number = direction * Math.PI / 180;
+    return 1 / Math.hypot(Math.cos(rad) / 125, Math.sin(rad) / 88) + 6 * Math.exp(-(((direction - 60) / 18) ** 2));
+  };
+  const sampled: Float64Array = Float64Array.from({ length: 360 }, (_, i) => oval(i));
+  assert.equal(calls, 360);
+  assert.ok(Object.is(tapeHumanSkin(sampled), tapeHumanSkin(oval)));
+  assert.ok(Object.is(spanHumanSkin(sampled, 0), spanHumanSkin(oval, 0)));
+  assert.ok(Object.is(spanHumanSkin(sampled, 90), spanHumanSkin(oval, 90)));
 });

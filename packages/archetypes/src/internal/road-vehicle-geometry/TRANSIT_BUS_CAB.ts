@@ -7,9 +7,8 @@ import type { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/Au
  * corner. Every other figure is estimated, the steering ratio too: no maker's
  * figure was found for it.
  *
- * @reference New Flyer, Xcelsior family brochure, 2021, 40-foot model, "Turning
- *   Radius (Body, with aluminum wheels)",
- *   https://www.newflyer.com/site-content/uploads/sites/2/2021/01/Xcelsior-Family-Brochure_2021.pdf.
+ * @reference [New Flyer Xcelsior family brochure (2021)](https://www.newflyer.com/site-content/uploads/sites/2/2021/01/Xcelsior-Family-Brochure_2021.pdf):
+ *   40-foot model turning radius (body, with aluminum wheels).
  */
 export const TRANSIT_BUS_CAB: Readonly<AutoMovieArchetypeTransitBus.ICab> = {
   lock: 43,

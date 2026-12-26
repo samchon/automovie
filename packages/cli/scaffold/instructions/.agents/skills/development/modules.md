@@ -2,36 +2,30 @@
 
 ## How the parts work together
 
-Compose scenes, films and catalog cases from SDK declarations. Simple arithmetic may relate authored parameters. Leave algorithms, physical calculations, optimization and reuse to the compiler, including inside helpers and callbacks.
+Compose scenes, films and catalog cases from SDK declarations. Simple arithmetic may relate authored parameters; leave algorithms, physical calculations, optimization and reuse to the compiler, including inside helpers and callbacks.
 
-Use one definition per subject or action, and vary it through parameters or a seed. A catalog case uses the same definition and parameters as the scene it verifies.
-
-Use [time sampling](../motion/playback.md#sample-the-shot) for scheduled motion, and give any state outside motion an explicit owner. Continue an earlier passage through `continues` of `compiler.staging.compile`.
+Keep one definition per subject or action, varied by parameters or seed, and use the same definition and parameters in catalog cases as in scenes. Use [time sampling](../motion/playback.md#sample-the-shot) for scheduled motion, give external state an explicit owner and continue prior passages via `continues` on `compiler.staging.compile`.
 
 ## Places
 
-Build a place as [environments](../3d-modeling/environments.md) sets out. A piece defined by its looks may also be [found](../3d-modeling/sources.md) or [generated](../3d-modeling/diffusion/SKILL.md). Cite the named frames of the place's items for entrances, seats and other motion targets.
+Build places under [environments](../3d-modeling/environments.md) (look-defined pieces may also be [found](../3d-modeling/sources.md) or [generated](../3d-modeling/diffusion/SKILL.md)), citing named item frames for entrances, seats and targets.
 
-Merge the views its spaces publish before the production's own, so a production view of the same name replaces the published one.
-
-Actors who use overlapping floors or cross between supports cite the walkable surface that bears them at each moment.
+Merge published space views before the production's own so production views of the same name override them. Actors on overlapping floors or crossing supports must cite the bearing walkable surface at each moment.
 
 ## Shots and films
 
 <!-- @reference Production subject registration and the installed film, motion and render declarations. -->
 
-Declare each shot with its stage, camera intent, frame rate, width and height. Compile the film through the [compiler](sdk.md#compiler)'s `film` facade and play it by the published camera and timeline.
+Declare each shot's stage, camera intent, frame rate, width and height, compile through the [compiler](sdk.md#compiler)'s `film` facade and play via the published camera and timeline:
 
-- Supply the drawn model of each staged body in `playback.bodies`, bound to its rig.
-- Mount a shot's flames with `AutoMovieRenderFlame.prepare` and its surface graphics with `AutoMovieRenderSurfaceGraphic.prepare`. Call the graphics' `renderFeeds` with the film's `optics` from the film's `beforeDraw`, after `apply`, or its feed layers stay empty.
-- Implement `seekShot` for transitions in `playback`.
+- Supply each staged body's drawn model bound to its rig in `playback.bodies`.
+- Mount flames with `AutoMovieRenderFlame.prepare` and surface graphics with `AutoMovieRenderSurfaceGraphic.prepare`, calling `renderFeeds` with the film's `optics` from `beforeDraw` after `apply` so feed layers render.
+- Implement `seekShot` in `playback` for transitions.
 
 ## Shared modules
 
-Move modules that workspace productions share to `packages/<name>` with their unit tests. Pass facts that vary by production as parameters, which each production cites from its own [subject record](../story/settings.md#canon-records).
+Move modules shared across workspace productions into `packages/<name>` with unit tests, passing production-specific facts as parameters cited from each production's [subject record](../story/settings.md#canon-records).
 
 ## Documenting source
 
-Beside each authored value and relied-on default, name the fact or decision it realizes, and refer to that decision from dependent values. Explain a staging choice that changes how a beat reads. Cite the beat anchor and any governing study. For fixed text without an anchor, cite the scene file and identify the passage.
-
-Write doc comments under the [writing rules](../prompting/documentation.md).
+Beside each authored value and relied-on default, name its governing fact or decision (and reference that decision from dependent values), explain staging choices affecting beat readability and cite beat anchors, governing studies or fixed-text scene passages. Write doc comments under [writing rules](../prompting/documentation.md).

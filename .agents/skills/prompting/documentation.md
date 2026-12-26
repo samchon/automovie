@@ -30,4 +30,4 @@ These rules govern documents, instructions, doc comments, records, issues and pu
 
 ## Simplicity
 
-Simplify the whole text until nothing simpler says the same. Keep the grammar intact.
+Simplify the whole text until nothing else can be cut while saying the same. Keep grammar and narrative flow intact.

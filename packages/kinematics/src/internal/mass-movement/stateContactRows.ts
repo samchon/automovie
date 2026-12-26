@@ -7,7 +7,7 @@ import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import { FRICTION_EDGES } from "./FRICTION_EDGES";
 import type { ILevelFrame } from "./ILevelFrame";
-import type { IMassRow } from "./IMassRow";
+import type { IBoundedWriter } from "./IBoundedWriter";
 import { prepareLevelFrame } from "./prepareLevelFrame";
 
 /**
@@ -21,105 +21,91 @@ import { prepareLevelFrame } from "./prepareLevelFrame";
  * between the parts of what presses there and of the pull with it, against the slip. What an axle
  * passes on bounds the sum of all corners along its way.
  *
- * @param firsts Unknown of the x of each corner's force. Those of y and z follow it.
- * @param parts Unknown of each corner's part of the pull, or `null` where one corner has it.
- * @param unit Unit of force, newtons.
- * @param stated Whether a stated force counts.
+ * When `scalar` is true, each corner has a single signed normal-magnitude unknown (`f = fn * normal`)
+ * so tangential zero equalities hold by construction and are omitted.
+ *
  */
 export function stateContactRows(
   { normal, friction, pull, most, force, slides, passes }: Pick<AutoMovieKinematicsMassSupport.IContact, "normal" | "friction" | "pull" | "most" | "force" | "slides" | "passes">,
-  firsts: readonly number[],
-  parts: readonly number[] | null,
+  first: number,
+  count: number,
+  parts: number | null,
   unit: number,
-  stated: boolean,
-): readonly IMassRow[] {
-  if (!normal) return [];
-  const rows: IMassRow[] = [];
-  const along = (
-    first: number,
-    { x, y, z }: Vector,
-  ): readonly (readonly [number, number])[] => [
-    [first, x],
-    [first + 1, y],
-    [first + 2, z],
-  ];
-  const all: readonly (readonly [number, number])[] = firsts.flatMap((first) =>
-    along(first, normal),
-  );
-  if (most !== null)
-    rows.push({ on: all, lower: -Infinity, upper: most, unit });
-  if (force !== null && stated)
-    rows.push({ on: all, lower: force, upper: force, unit });
+  scalar: boolean,
+  { term, finish }: IBoundedWriter,
+): void {
+  if (!normal) return;
+  const width: number = scalar ? 1 : 3;
+  function along(column: number, way: Vector): void {
+    if (scalar) term(column, V.dot(way, normal!));
+    else {
+      term(column, way.x);
+      term(column + 1, way.y);
+      term(column + 2, way.z);
+    }
+  }
+  function total(way: Vector, lower: number, upper: number): void {
+    for (let i: number = 0; i < count; ++i) along(first + width * i, way);
+    finish(lower, upper, unit);
+  }
+  if (most !== null) total(normal, -Infinity, most);
+  if (force !== null) total(normal, force, force);
   if (passes && (passes.least > -Infinity || passes.most < Infinity))
-    rows.push({ on: firsts.flatMap((first) => along(first, passes.along)), lower: passes.least, upper: passes.most, unit });
-  if (pull === Infinity) return rows;
+    total(passes.along, passes.least, passes.most);
+  if (pull === Infinity) return;
 
   const held: number = pull ?? 0;
-  if (parts) {
-    for (const part of parts)
-      rows.push({ on: [[part, 1]], lower: 0, upper: Infinity, unit: 1 });
-    rows.push({
-      on: parts.map((part) => [part, 1] as const),
-      lower: -Infinity,
-      upper: 1,
-      unit: 1,
-    });
+  if (parts !== null) {
+    for (let i: number = 0; i < count; ++i) {
+      term(parts + i, 1);
+      finish(0, Infinity, 1);
+    }
+    for (let i: number = 0; i < count; ++i) term(parts + i, 1);
+    finish(-Infinity, 1, 1);
   }
-  const { leave }: ILevelFrame = prepareLevelFrame(normal);
-  for (const [corner, first] of firsts.entries()) {
-    /** Bound a sum that a pull raises by a factor of it. */
-    const bind = (way: Vector, factor: number): void => {
-      rows.push(
-        parts
-          ? {
-              on: [...along(first, way), [parts[corner]!, -factor * held]],
-              lower: -Infinity,
-              upper: 0,
-              unit,
-            }
-          : {
-              on: along(first, way),
-              lower: -Infinity,
-              upper: factor * held,
-              unit,
-            },
-      );
-    };
-    bind({ x: -normal.x, y: -normal.y, z: -normal.z }, 1);
+  const down: Vector = V.scale(normal, -1);
+  const inside: number = (friction ?? 0) * INSET;
+  const frame: ILevelFrame | null =
+    scalar || slides || friction === Infinity ? null : prepareLevelFrame(normal);
+  const facets: readonly Vector[] = frame && friction
+    ? EDGES.map(({ x, z }) => frame.leave({ x, y: -inside, z }))
+    : [];
+  for (let corner: number = 0; corner < count; ++corner) {
+    const column: number = first + width * corner;
+    function bind(way: Vector, factor: number): void {
+      along(column, way);
+      if (parts !== null) term(parts + corner, -factor * held);
+      finish(-Infinity, parts !== null ? 0 : factor * held, unit);
+    }
+    bind(down, 1);
+    if (scalar) continue;
     if (slides) {
       const { against, friction: moved } = slides;
       const way: Vector = V.addScaled(against, normal, -moved);
-      rows.push({
-        on: along(first, V.cross(normal, against)),
-        lower: 0,
-        upper: 0,
-        unit,
-      });
-      rows.push({
-        on: along(first, way),
-        lower: 0,
-        upper: held ? Infinity : 0,
-        unit,
-      });
-      if (!held) continue;
-      bind(way, moved);
-      rows.push({ on: along(first, against), lower: 0, upper: Infinity, unit });
-      continue;
-    }
-    if (friction === Infinity) continue;
-    if (!friction) {
-      for (const axis of [{ x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }])
-        rows.push({ on: along(first, leave(axis)), lower: 0, upper: 0, unit });
-      continue;
-    }
-    const inside: number = friction * Math3.cos(Math.PI / FRICTION_EDGES);
-    for (let edge: number = 0; edge < FRICTION_EDGES; ++edge) {
-      const angle: number = (Math.PI * (2 * edge + 1)) / FRICTION_EDGES;
-      bind(
-        leave({ x: Math3.cos(angle), y: -inside, z: Math3.sin(angle) }),
-        inside,
-      );
-    }
+      along(column, V.cross(normal, against));
+      finish(0, 0, unit);
+      along(column, way);
+      finish(0, held ? Infinity : 0, unit);
+      if (held) {
+        bind(way, moved);
+        along(column, against);
+        finish(0, Infinity, unit);
+      }
+    } else if (frame && !friction) {
+      along(column, frame.leave({ x: 1, y: 0, z: 0 }));
+      finish(0, 0, unit);
+      along(column, frame.leave({ x: 0, y: 0, z: 1 }));
+      finish(0, 0, unit);
+    } else for (const facet of facets) bind(facet, inside);
   }
-  return rows;
 }
+
+/** Directions of the inscribed regular friction polygon in its tangent plane. */
+const INSET: number = Math3.cos(Math.PI / FRICTION_EDGES);
+const EDGES: readonly Vector[] = Array.from(
+  { length: FRICTION_EDGES },
+  (_, edge): Vector => {
+    const angle: number = (Math.PI * (2 * edge + 1)) / FRICTION_EDGES;
+    return { x: Math3.cos(angle), y: 0, z: Math3.sin(angle) };
+  },
+);

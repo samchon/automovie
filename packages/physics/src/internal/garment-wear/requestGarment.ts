@@ -8,6 +8,7 @@ import type {
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
+import { meshSweepCost } from "../loose-simulation/meshSweepCost";
 import type { IGarmentLevel } from "./IGarmentLevel";
 import { readGarmentNear } from "./readGarmentNear";
 
@@ -46,8 +47,28 @@ export function requestGarment(
   function pointOf(point: number): AutoMoviePhysicsLooseSimulation.IEnd {
     return { type: "points", body: CLOTH, part: 0, points: Uint32Array.of(point), weights: Float64Array.of(1) };
   }
-  const closes: number = seconds === undefined ? DRAWN : Math.min(DRAWN, seconds / 2);
+  const levelCloses: boolean = levels.some(
+    ({ particle, height }) => Math.abs(sheet.rest[3 * particle + 1]! - height) > near,
+  );
+  const hasClosing: boolean = stitches.length > 0 || levelCloses;
+  const closes: number = hasClosing
+    ? seconds === undefined ? DRAWN : Math.min(DRAWN, seconds / 2)
+    : 0;
   const slides = { type: "meets", friction: 0, restitution: 0 } as const;
+  // Each triangle contributes at most three distinct edges. A sweep may compare
+  // every point with every face and each unordered pair of edges, plus up to 7
+  // coupled orthotropic reprojection passes when active holds are present.
+  const corners: number = sheet.triangles.length;
+  const points: number = sheet.rest.length / 3;
+  const candidates: number = points * (corners / 3) + corners * (corners - 1) / 2;
+  // comeToRest takes whole 60 Hz frames, then runLoose plays one more.
+  const steps: number = (Math.ceil((seconds ?? 0.5) / SECONDS.end) + 1) * (960 * SECONDS.end);
+  const holdPasses: number =
+    stitches.length > 0 || levels.length > 0
+      ? 7 * meshSweepCost(corners, 0, points, 0)
+      : 0;
+  const perStep: number =
+    meshSweepCost(corners, points * solids.length, points, candidates) + holdPasses;
   return {
     bodies: [{ body: CLOTH, rig: rigOf(cloth), loose: [0], shape: [], pieces: {
       body: CLOTH, interval: SECONDS, holder: -1, ...STANDS, coordinates: [], still: new Float64Array(0),
@@ -63,7 +84,7 @@ export function requestGarment(
       ...levels.map(({ particle, height }, index): AutoMoviePhysicsLooseSimulation.IHold => ({
         statement: stitches.length + index, during: always, a: pointOf(particle),
         b: { type: "link", body: WORLD, link: 0, at: { position: { x: 0, y: height, z: 0 }, rotation: STILL } },
-        directions: UP, turns: false, closes, breaks: null,
+        directions: UP, turns: false, ...(closes > 0 ? { closes } : {}), breaks: null,
       })),
     ],
     contacts: [{ body: WORLD, link: null, loose: null }, part].map((other, index) => ({
@@ -75,11 +96,15 @@ export function requestGarment(
     tolerance: { distance: near, angle: TURN, time: SECONDS.end },
     interval: SECONDS,
     start: "settled",
-    ...(seconds !== undefined && { settling: stitches.length + levels.length > 0 ? seconds - closes : seconds }),
-    // The time to settle is bounded, so nothing has to be cut off.
-    most: Infinity,
+    ...(seconds !== undefined && { settling: hasClosing ? seconds - closes : seconds }),
+    // The settling window is strictly bounded by `steps`, so scale the finite
+    // operation budget to cover every sweep without cutting off stitching or drape.
+    most: Math.max(MIN_GARMENT_BUDGET, steps * perStep),
   };
 }
+
+/** Lower finite operation budget floor for small garment settling meshes. */
+const MIN_GARMENT_BUDGET: number = 10_000_000;
 
 /** Bodies of the request: the cloth, and all on which it lies. */
 const [CLOTH, WORLD]: readonly [number, number] = [0, 1];

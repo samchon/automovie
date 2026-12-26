@@ -53,6 +53,8 @@ const [LINE_SHARE, JOIN_SHARE, KNOT_SHARE] = [1 / 4, 1 / 4, 1 / 2] as const;
  * @param solid The solid that the surface names, in the frame of the course, or `null`.
  * @param findings Gets what the way does not meet, and what was assumed for it.
  * @returns The way, and the outward direction of the surface along it.
+ *
+ * @reference [M. P. do Carmo, Differential Geometry of Curves and Surfaces (Prentice-Hall, 1976), Ch. 4]: intrinsic chart geodesic routing mapped onto the surface and approximated by a tolerance-bounded cubic spline.
  */
 export function laySurface(
   { places }: IAutoMovieStagingCourseSurface,

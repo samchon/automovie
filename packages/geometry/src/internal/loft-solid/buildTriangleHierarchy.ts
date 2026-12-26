@@ -25,50 +25,71 @@ export function buildTriangleHierarchy(
     if (to - from <= 4) {
       nodes[2 * node] = from;
       nodes[2 * node + 1] = from - to;
-      for (let a = 0; a < 3; ++a) {
-        let low: number = Infinity;
-        let high: number = -Infinity;
-        for (let i = from; i < to; ++i)
-          for (let k = 0; k < 3; ++k) {
-            const x: number = positions[3 * source[3 * order[i]! + k]! + a]!;
-            low = Math.min(low, x);
-            high = Math.max(high, x);
-          }
-        bounds[box + a] = low;
-        bounds[box + a + 3] = high;
+      let lx: number = Infinity;
+      let ly: number = Infinity;
+      let lz: number = Infinity;
+      let hx: number = -Infinity;
+      let hy: number = -Infinity;
+      let hz: number = -Infinity;
+      for (let i: number = from; i < to; ++i) {
+        const t3: number = 3 * order[i]!;
+        for (let k: number = 0; k < 3; ++k) {
+          const p3: number = 3 * source[t3 + k]!;
+          const px: number = positions[p3]!;
+          const py: number = positions[p3 + 1]!;
+          const pz: number = positions[p3 + 2]!;
+          if (px < lx) lx = px;
+          if (px > hx) hx = px;
+          if (py < ly) ly = py;
+          if (py > hy) hy = py;
+          if (pz < lz) lz = pz;
+          if (pz > hz) hz = pz;
+        }
       }
+      bounds[box] = lx;
+      bounds[box + 1] = ly;
+      bounds[box + 2] = lz;
+      bounds[box + 3] = hx;
+      bounds[box + 4] = hy;
+      bounds[box + 5] = hz;
       return node;
     }
-    let axis: number = 0;
-    let widest: number = -1;
-    for (let a = 0; a < 3; ++a) {
-      let low: number = Infinity;
-      let high: number = -Infinity;
-      for (let i = from; i < to; ++i) {
-        const c: number = centres[3 * order[i]! + a]!;
-        if (c < low) low = c;
-        if (c > high) high = c;
-      }
-      if (high - low > widest) {
-        axis = a;
-        widest = high - low;
-      }
+    let lx: number = Infinity;
+    let ly: number = Infinity;
+    let lz: number = Infinity;
+    let hx: number = -Infinity;
+    let hy: number = -Infinity;
+    let hz: number = -Infinity;
+    for (let i: number = from; i < to; ++i) {
+      const c3: number = 3 * order[i]!;
+      const cx: number = centres[c3]!;
+      const cy: number = centres[c3 + 1]!;
+      const cz: number = centres[c3 + 2]!;
+      if (cx < lx) lx = cx;
+      if (cx > hx) hx = cx;
+      if (cy < ly) ly = cy;
+      if (cy > hy) hy = cy;
+      if (cz < lz) lz = cz;
+      if (cz > hz) hz = cz;
     }
+    const sx: number = hx - lx;
+    const sy: number = hy - ly;
+    const sz: number = hz - lz;
+    const axis: number = sx >= sy && sx >= sz ? 0 : sy >= sz ? 1 : 2;
     const half: number = (from + to) >> 1;
     part(order, centres, axis, from, to - 1, half);
     const first: number = split(from, half);
     const second: number = split(half, to);
     nodes[2 * node] = first;
     nodes[2 * node + 1] = second;
-    for (let a = 0; a < 3; ++a) {
-      bounds[box +
-        a] =
-        Math.min(bounds[6 * first + a]!, bounds[6 * second + a]!);
-      bounds[box +
-        a +
-        3] =
-        Math.max(bounds[6 * first + a + 3]!, bounds[6 * second + a + 3]!);
-    }
+    const f6: number = 6 * first;
+    const s6: number = 6 * second;
+    bounds[box] = bounds[f6]! < bounds[s6]! ? bounds[f6]! : bounds[s6]!;
+    bounds[box + 1] = bounds[f6 + 1]! < bounds[s6 + 1]! ? bounds[f6 + 1]! : bounds[s6 + 1]!;
+    bounds[box + 2] = bounds[f6 + 2]! < bounds[s6 + 2]! ? bounds[f6 + 2]! : bounds[s6 + 2]!;
+    bounds[box + 3] = bounds[f6 + 3]! > bounds[s6 + 3]! ? bounds[f6 + 3]! : bounds[s6 + 3]!;
+    bounds[box + 4] = bounds[f6 + 4]! > bounds[s6 + 4]! ? bounds[f6 + 4]! : bounds[s6 + 4]!;
+    bounds[box + 5] = bounds[f6 + 5]! > bounds[s6 + 5]! ? bounds[f6 + 5]! : bounds[s6 + 5]!;
     return node;
   }
   split(0, count);
@@ -92,11 +113,13 @@ export function buildTriangleHierarchy(
 function part(
   order: Int32Array, centres: Float64Array, axis: number, from: number, to: number, place: number,
 ): void {
-  let [low, high] = [from, to];
+  let low: number = from;
+  let high: number = to;
   while (low < high) {
     const pivot: number = order[(low + high) >> 1]!;
     const middle: number = centres[3 * pivot + axis]!;
-    let [i, j] = [low, high];
+    let i: number = low;
+    let j: number = high;
     while (i <= j) {
       for (;;) {
         const c: number = centres[3 * order[i]! + axis]!;

@@ -3,6 +3,7 @@ import type {
 } from "../../geometry/construction/IAutoMovieConstructionLocalScaleMinorant";
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { createConstructionLocalScaleMinorantRefuse } from "./createConstructionLocalScaleMinorantRefuse";
+import { logBinary64 } from "../binary64/binary64Operations";
 
 export function createConstructionLocalScaleMinorant(
   lastField: readonly number[],
@@ -116,7 +117,7 @@ export function createConstructionLocalScaleMinorant(
           "the attenuated factor exceeds its admitted factor",
           factor,
         );
-      if (Math.log(factor) > cap.logarithm)
+      if (logBinary64(factor) > cap.logarithm)
         return createConstructionLocalScaleMinorantRefuse(
           "candidate-log",
           index,

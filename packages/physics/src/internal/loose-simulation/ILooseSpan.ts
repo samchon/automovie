@@ -1,4 +1,5 @@
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
+import type { IBoxTree } from "./IBoxTree";
 import type { ILooseCoupling } from "./ILooseCoupling";
 import type { ILooseMeet } from "./ILooseMeet";
 import type { ILooseMeshSpan } from "./ILooseMeshSpan";
@@ -50,4 +51,7 @@ export interface ILooseSpan {
     second: number,
     lengths: Float64Array,
   ) => Float64Array) | null;
+
+  /** Persistent refittable solid AABB tree reused by `listNearPairs` across substeps. */
+  readonly solidTreeCache?: { tree: IBoxTree | null };
 }

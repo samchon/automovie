@@ -1,3 +1,5 @@
+import { expBinary64, logBinary64 } from "../../binary64/binary64Operations";
+
 /** Multiply signed curvatures in log scale until the final exponential. */
 export function curvatureProduct(
   logCurvature: number,
@@ -8,6 +10,6 @@ export function curvatureProduct(
   return (
     Math.sign(a) *
     Math.sign(b) *
-    Math.exp(logCurvature + Math.log(Math.abs(a)) + Math.log(Math.abs(b)))
+    expBinary64(logCurvature + logBinary64(Math.abs(a)) + logBinary64(Math.abs(b)))
   );
 }

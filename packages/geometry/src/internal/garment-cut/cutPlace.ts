@@ -15,6 +15,7 @@ import { cutHoles } from "./cutHoles";
 import { cutMiddle } from "./cutMiddle";
 import { cutNearest } from "./cutNearest";
 import { cutTouch } from "./cutTouch";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Find the place of a drawn site on the sewn cloth, so that a reader needs no
@@ -27,14 +28,49 @@ import { cutTouch } from "./cutTouch";
  * @param near Metres within which two stations share one vertex.
  */
 export function cutPlace(
-  { id, type, side, place }: IAutoMovieGarmentCut.ISite,
-  { flat, panels, particles, indices, rims }: IAutoMovieGarmentTopology,
+  { id, type, side, place, stops }: IAutoMovieGarmentCut.ISite,
+  topology: IAutoMovieGarmentTopology,
   pieces: readonly IAutoMovieGarmentPanel[],
   near: number,
+  onStop?: (stop: IAutoMovieGarmentCut.ISiteStop, error: RangeError) => void,
 ): IAutoMovieGarmentTopology.ISite {
   if (place.type === "opening")
-    return { type: "mouth", id, particles: cutChain(id, place.opening, rims) };
+    return { type: "mouth", id, particles: cutChain(id, place.opening, topology.rims) };
   const surface: boolean = type === "surface";
+  const base: IAutoMovieGarmentTopology.IFacePlace = placeLine(
+    id, surface, place, topology, pieces, near,
+  );
+  const placedStops: IAutoMovieGarmentTopology.IFaceStop[] = [];
+  for (const stop of stops ?? []) {
+    try {
+      placedStops.push({
+        closure: stop.closure,
+        ...placeLine(`${id} stop ${stop.closure}`, false, stop.place, topology, pieces, near),
+      });
+    } catch (error) {
+      if (!(error instanceof RangeError) || !onStop) throw error;
+      onStop(stop, error);
+    }
+  }
+  return {
+    type: "face",
+    id,
+    side,
+    normal: surface ? "y" : "z",
+    ...base,
+    ...(placedStops.length > 0 && { stops: placedStops }),
+  };
+}
+
+/** Find one line's or surface's face and flat direction on the sewn cloth. */
+function placeLine(
+  id: string,
+  surface: boolean,
+  place: IAutoMovieGarmentCut.ILine,
+  { flat, panels, particles, indices }: IAutoMovieGarmentTopology,
+  pieces: readonly IAutoMovieGarmentPanel[],
+  near: number,
+): IAutoMovieGarmentTopology.IFacePlace {
   let point: IAutoMovieVector2;
   let along: IAutoMovieVector2 = { x: 0, y: 1 };
   if (surface) {
@@ -80,7 +116,7 @@ export function cutPlace(
       return -Infinity;
     const x: number = (ring[0]!.x + ring[1]!.x + ring[2]!.x) / 3 - point.x;
     const y: number = (ring[0]!.y + ring[1]!.y + ring[2]!.y) / 3 - point.y;
-    return (along.x * y - along.y * x) / Math.hypot(x, y);
+    return (along.x * y - along.y * x) / hypotBinary64(x, y);
   };
   const cloth = (): boolean => {
     const panel: IAutoMovieGarmentPanel = pieces.find(
@@ -112,10 +148,6 @@ export function cutPlace(
   const [a, b, c] = corners(held.face);
   const area: number = planarCross(a, b, c);
   return {
-    type: "face",
-    id,
-    side,
-    normal: surface ? "y" : "z",
     weights: held.weights,
     particles: [0, 1, 2].map((k) => particles[indices[held.face + k]!]!) as [number, number, number],
     along: [

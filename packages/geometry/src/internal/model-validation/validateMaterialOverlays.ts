@@ -1,7 +1,6 @@
-import {
-  IAutoMovieMaterialOverlay,
-  type IAutoMovieViolationAppendRangeSink,
-} from "@automovie/interface";
+import type { IAutoMovieMaterialOverlay } from "@automovie/interface";
+
+import type { IViolationAppendRangeSink } from "../validation-diagnostics/IViolationAppendRangeSink";
 
 /**
  * Admit optional overlay lists: their strength and optional numeric factors. How
@@ -10,7 +9,7 @@ import {
 export function validateMaterialOverlays(
   overlays: readonly IAutoMovieMaterialOverlay[] | undefined,
   path: string,
-  collector: IAutoMovieViolationAppendRangeSink,
+  collector: IViolationAppendRangeSink,
 ): void {
   if (overlays === undefined) return;
   overlays.forEach(

@@ -24,8 +24,10 @@ import { writeFlightPieces } from "./writeFlightPieces";
 import { writeRoot } from "./writeRoot";
 
 /**
- * Greatest number of touches. A ball that keeps 99 % of its speed meets a floor 380 times
- * from a metre on before it stays.
+ * Dimensionless contact-event cap (`1000`, accommodating a `99%` restitution
+ * ball's ~380 bounces from 1 m before settling). When exhausted, `walkFlight`
+ * terminates the flight at the last contact and records an `"undecided"` finding.
+ * Invariant under length, mass, and time unit rescaling.
  */
 const TOUCHES: number = 1_000;
 

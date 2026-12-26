@@ -113,8 +113,14 @@ export namespace AutoMovieArchetypeVaultingTable {
   > = VAULTING_TABLE_UNITS;
 
   /** What a dimension is where the author states none. */
-  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
-    VAULTING_TABLE_REFERENCE;
+  export const REFERENCE = {
+    ...VAULTING_TABLE_REFERENCE,
+    frameDensity: 4,
+    mass: 80,
+    baseThickness: 0.05,
+    columnDiameter: 0.12,
+    topThickness: 0.25,
+  } as const;
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>

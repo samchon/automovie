@@ -140,6 +140,13 @@ export function createCargoPodArchetype(
         from: ["shell", "base-wall", "cap-wall"],
       },
     ],
+    fits: [
+      {
+        parts: ["hatch-grip", "hatch-post-lower", "hatch-post-upper"],
+        depth: handle.thickness,
+      },
+      { parts: ["hatch", "hatch-post-lower", "hatch-post-upper"], depth: sunk },
+    ],
     joints: [
       {
         id: "hatch",

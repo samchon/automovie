@@ -1,4 +1,7 @@
-import { AutoMovieGeometryPlanarGeometry } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryPlanarGeometry,
+} from "@automovie/geometry";
 import type { IAutoMovieEnvironmentPlanPoint } from "@automovie/interface";
 
 import type { IClearanceGround } from "./IClearanceGround";
@@ -21,7 +24,7 @@ export function readGroundSpot(
   out: Float64Array,
 ): number {
   const { boundary, holes } = solid.ground;
-  const length: number = Math.hypot(slopeX, 1, slopeZ);
+  const length: number = AutoMovieGeometryMath.hypot(slopeX, 1, slopeZ);
   const up: readonly [number, number, number] = [
     -slopeX / length,
     1 / length,
@@ -64,7 +67,7 @@ export function readGroundSpot(
       const wallX: number = from.x +
         share * ex, wallZ: number = from.z +
         share * ez;
-      const distance: number = Math.hypot(wallX - x, wallY - y, wallZ - z);
+      const distance: number = AutoMovieGeometryMath.hypot(wallX - x, wallY - y, wallZ - z);
       if (distance >= least) continue;
       least = distance;
       out.set([sign * distance, wallX, wallY, wallZ]);

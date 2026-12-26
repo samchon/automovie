@@ -33,8 +33,7 @@ const CORNERS: readonly number[] = [45, 135, 225, 315];
  * where the step can reach it, and at a dent by both sides of which one is enough. A range that
  * depends on another unknown is a line over both, so one coordinate can make room for the other.
  *
- * @reference placo c805092d1f715339e953efb55ced86ce5bb0966e (MIT),
- * `src/placo/kinematics/cone_constraint.cpp`: the method, flat lines around the swing.
+ * @reference [Placo](https://github.com/Rhoban/placo): linearized half-space constraints around a swing cone.
  */
 export function readBox(
   { bodies, freedoms, props }: IPoseProblem,

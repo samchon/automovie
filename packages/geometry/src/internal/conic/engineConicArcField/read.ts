@@ -15,9 +15,9 @@ export function read(
   ray: IAutoMovieConicArc.IRay,
 ): IAutoMovieConicArcField.IRead {
   const native: number | null = ray.native;
-  const invalidFirst: boolean = extents[0][0] <= 0;
-  const invalidSecond: boolean = extents[1][0] <= 0;
-  const invalidShoulder: boolean = shoulder[0] <= 0 || shoulder[0] >= 1;
+  const invalidFirst: boolean = !(extents[0][0] > 0);
+  const invalidSecond: boolean = !(extents[1][0] > 0);
+  const invalidShoulder: boolean = !(shoulder[0] > 0 && shoulder[0] < 1);
   if (native === null || invalidFirst || invalidSecond || invalidShoulder) {
     const errors: IAutoMovieGeometryError[] = [];
     function invalid(path: string, value: unknown, reason: string): void {

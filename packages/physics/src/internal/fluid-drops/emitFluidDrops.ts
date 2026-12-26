@@ -8,7 +8,14 @@ import type {
 import type { IPreparedFluidEmitter } from "./IPreparedFluidEmitter";
 import { jitterFluidDropDirection } from "./jitterFluidDropDirection";
 
-/** Append every living drop of one emitter in the order of their births. */
+/**
+ * Append every living drop of one emitter in the order of their births.
+ *
+ * Each drop follows uniform-gravity ballistic projectile kinematics
+ * `r(age) = r_0 + v_0 * age + (1/2) * g * age²` (Meriam & Kraige, *Engineering
+ * Mechanics: Dynamics*, 8th ed., ch. 2), which rescales identically under
+ * length and time unit changes.
+ */
 export function emitFluidDrops(
   emitter: IPreparedFluidEmitter,
   state: IAutoMovieFluidState,
@@ -17,7 +24,7 @@ export function emitFluidDrops(
 ): void {
   const { id, rate, lifetime, seed, spread, speed, size }: IAutoMovieFluidEmitter =
     emitter.declared;
-  const nozzleY: number = emitter.bedY + state.depth[emitter.cell]!;
+  const originY: number = emitter.bedY + state.depth[emitter.cell]!;
   // The rounded window of births approximates birth <= time < birth + lifetime.
   const oldest: number = Math.max(0, Math.floor((time - lifetime) * rate) + 1);
   // Counted, since adding one to an index beyond the safe integers may not advance it.
@@ -37,7 +44,7 @@ export function emitFluidDrops(
       position: {
         x: emitter.x + direction.x * speed * age,
         y:
-          nozzleY +
+          originY +
           direction.y * speed * age -
           emitter.halfGravity * age * age,
         z: emitter.z + direction.z * speed * age,

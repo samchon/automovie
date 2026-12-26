@@ -8,6 +8,7 @@ import type {
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IModelForm } from "../model-form/IModelForm";
+import { readTrackAt } from "../model-form/readTrackAt";
 import { preparePhysicalShapeSupport } from "../physical-shape-reads/preparePhysicalShapeSupport";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose } from "../rigid-transforms/transform/compose";
@@ -44,6 +45,7 @@ import { modelPartName } from "./modelPartName";
 import { modelSurfaceFrame } from "./modelSurfaceFrame";
 import { placementExtent } from "./placementExtent";
 import { turnToPlane } from "./turnToPlane";
+import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 
 /**
  * The frame an anchor names. Its place and its axes are kept apart until its last reach is
@@ -177,7 +179,7 @@ export function modelAnchor(
     const { distance } = anchor.station;
     if (!track || distance < 0 || distance > track.length)
       throw new RangeError("Missing or out-of-range track");
-    const { position, rotation } = track.at(distance);
+    const { position, rotation } = readTrackAt(track, distance);
     frame = compose(frame, facing(position, rotateVector(rotation, { x: 0, y: 1, z: 0 }),
       rotateVector(rotation, { x: 0, y: 0, z: 1 })));
   } else if (anchor.station && "arc" in anchor.station) {
@@ -244,7 +246,7 @@ export function modelAnchor(
       const angle: number = Math.PI * (3 - Math.sqrt(5)) * index;
       const r: number = spread.radius * Math.sqrt((index + 0.5) / count);
       position =
-        add(position, rotateVector(frame.rotation, { x: r * Math.cos(angle), y: 0, z: r * Math.sin(angle) }));
+        add(position, rotateVector(frame.rotation, { x: r * cosBinary64(angle), y: 0, z: r * sinBinary64(angle) }));
     } else {
       const mode = "course" in spread ? spread.course.space : spread.space;
       const t: number = courseShare(index, count, mode);

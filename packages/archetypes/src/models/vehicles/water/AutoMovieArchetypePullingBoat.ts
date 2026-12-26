@@ -37,8 +37,8 @@ export namespace AutoMovieArchetypePullingBoat {
   /**
    * The boats' shared affordance ids, documented on
    * `AutoMovieArchetypeBoat.Affordance`. This producer builds `bow`, `stern`,
-   * `floor`, `gunwale`, the thwarts from `thwart0` on, and for each the two
-   * oars' ids with its number behind them, as `leftOarlock0` and `rightHandle0`.
+   * `inside`, `gunwale`, the thwarts from `thwart0` on, and for each the two
+   * oars' ids with its number behind them, as `leftOarlock0` and `rightGrip0`.
    */
   export type Affordance = AutoMovieArchetypeBoat.Affordance;
 

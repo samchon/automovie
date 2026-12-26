@@ -40,7 +40,7 @@ export function admitQuadraticProgram(
     admitQuadraticVector(row.weights, row.indices.length);
     for (let j: number = 0; j < row.indices.length; j++) {
       const id: number = row.indices[j]!;
-      if (id < 0 || id >= variables || lastRow[id] === i)
+      if (!Number.isInteger(id) || id < 0 || id >= variables || lastRow[id] === i)
         throw new Error(
           "Quadratic row needs unique in-range integer indices.",
         );

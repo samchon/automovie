@@ -13,7 +13,7 @@ export namespace AutoMovieArchetypeLandmine {
   /**
    * Declares one landmine standing on the floor over the origin.
    *
-   * The barbell's `endLeft` or `endRight` is set in `sleeve`, and the bar then runs
+   * The barbell's `leftEnd` or `rightEnd` is set in `sleeve`, and the bar then runs
    * toward `-Z`, where the lifter stands and faces `+Z`. The bar swings to
    * either side, rises and turns about its own axis. A higher `pivot` makes the
    * kind that hangs on a rack's post.
@@ -115,4 +115,20 @@ export namespace AutoMovieArchetypeLandmine {
     /** The whole landmine, kilograms. */
     mass: number;
   }
+
+  /** Reference measurements in metres, degrees and kilograms. */
+  export const REFERENCE = {
+    plate: 0.3,
+    plateThickness: 0.01,
+    pivot: 0.09,
+    stem: 0.03,
+    arm: 0.06,
+    bore: 0.0508,
+    outer: 0.06,
+    depth: 0.254,
+    swing: 80,
+    raise: 90,
+    lower: 5,
+    mass: 4.08,
+  } as const;
 }

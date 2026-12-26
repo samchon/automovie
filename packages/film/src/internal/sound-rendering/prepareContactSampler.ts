@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieRandom } from "@automovie/interface";
 
 import { CONTACT_MODES } from "../contact-foley/CONTACT_MODES";
@@ -25,12 +26,16 @@ export function prepareContactSampler(
   const stateRe: Float64Array = new Float64Array(count);
   const stateIm: Float64Array = new Float64Array(count);
   for (const [m, mode] of modes.entries()) {
-    const decay: number = Math.exp(-1 / (sampleRate * mode.decaySeconds));
+    const decay: number = AutoMovieGeometryMath.exp(
+      -1 / (sampleRate * mode.decaySeconds),
+    );
     const omega: number = (2 * Math.PI * mode.hz) / sampleRate;
-    stepRe[m] = decay * Math.cos(omega);
-    stepIm[m] = decay * Math.sin(omega);
+    stepRe[m] = decay * AutoMovieGeometryMath.cos(omega);
+    stepIm[m] = decay * AutoMovieGeometryMath.sin(omega);
   }
-  const burstStep: number = Math.exp(-1 / (sampleRate * burstSeconds));
+  const burstStep: number = AutoMovieGeometryMath.exp(
+    -1 / (sampleRate * burstSeconds),
+  );
   let burst: number = 1;
   return (index: number): number => {
     if (pulse.length > 1 && index < pulse.length)
@@ -38,12 +43,13 @@ export function prepareContactSampler(
         stateRe[m] = stateRe[m]! + mode.gain * pulse[index]!;
     if ((index & 1023) === 0) {
       const t: number = index / sampleRate;
-      burst = Math.exp(-t / burstSeconds);
+      burst = AutoMovieGeometryMath.exp(-t / burstSeconds);
       if (pulse.length === 1) for (const [m, mode] of modes.entries()) {
-        const level: number = mode.gain * Math.exp(-t / mode.decaySeconds);
+        const level: number =
+          mode.gain * AutoMovieGeometryMath.exp(-t / mode.decaySeconds);
         const phase: number = 2 * Math.PI * mode.hz * t;
-        stateRe[m] = level * Math.cos(phase);
-        stateIm[m] = level * Math.sin(phase);
+        stateRe[m] = level * AutoMovieGeometryMath.cos(phase);
+        stateIm[m] = level * AutoMovieGeometryMath.sin(phase);
       }
     }
     let value: number = burst > 0

@@ -1,9 +1,13 @@
+import { AutoMovieGeometryBinary64Operations, AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+
 import type { ILooseMeshOrder } from "./ILooseMeshOrder";
 import type { ILooseMeshShape } from "./ILooseMeshShape";
 import type { ILooseMeshes } from "./ILooseMeshes";
 import type { ILooseStrain } from "./ILooseStrain";
-import type { ILooseSweep } from "./ILooseSweep";
 import type { ILooseStrained } from "./ILooseStrained";
+import type { ILooseSweep } from "./ILooseSweep";
+import type { ILooseThreadMatter } from "./ILooseThreadMatter";
+import type { IMissScratch } from "./IMissScratch";
 import { createStrained } from "./createStrained";
 import { deformCell } from "./deformCell";
 import { keepSlopes } from "./keepSlopes";
@@ -19,148 +23,250 @@ import { strainFacet } from "./strainFacet";
  * @param wear What stays of all strains.
  */
 export function missMeshes(
-  meshes: ILooseMeshes,
+  meshes: Pick<ILooseMeshes, "sheets" | "volumes">,
   shape: ILooseMeshShape,
   orders: readonly ILooseMeshOrder[],
   { places, before, length }: ILooseSweep,
   wear: Float64Array,
   { strains, sizes: solved }: ISolved,
+  settles: boolean = false,
+  allThreadMatters?: readonly (readonly (ILooseThreadMatter | null)[])[],
+  scratch?: IMissScratch,
+  allSingleMasks?: readonly (Uint8Array | undefined)[],
 ): number {
   let most: number = 0;
-  const [present, past]: readonly ILooseStrained[] = [createStrained(), createStrained()];
-  const points: number[] = [0, 0, 0];
-  for (const [number, sheet] of meshes.sheets.entries()) {
-    const own = shape.sheets[number];
+  const present: ILooseStrained = scratch ? scratch.present : createStrained();
+  const past: ILooseStrained = scratch ? scratch.past : createStrained();
+  const points: number[] = scratch ? scratch.points : [0, 0, 0];
+  const invLen: number = settles ? 0 : 1 / length;
+  for (let number: number = 0; number < meshes.sheets.length; ++number) {
+    const sheet = meshes.sheets[number]!;
+    const own = shape.sheets[number]!;
     const { first, count, areas, slopes, threads, mesh: { cells } } = own;
+    const cellCount: number = areas.length;
+    const triple: number = 3 * cellCount;
     const stays: Float64Array = wear.subarray(
       sheet.wear,
-      sheet.wear + 3 * areas.length,
+      sheet.wear + triple,
     );
-    /** Share by which each stress runs ahead of its strain. */
-    const lags: Float64Array = Float64Array.from(
-      { length: 3 * areas.length },
-      (_, k) => sheet.fabrics[Math.floor(k / 3)].retardation / length,
-    );
-    const misses: Float64Array = new Float64Array(3 * areas.length);
-    /** Triangles that are stretched by themselves along the first thread, and those across it. */
-    const single: readonly ReadonlySet<number>[] = own.single.map((alone) => new Set(alone));
-    /** Strain for each force that was solved, or `null` for none. */
-    const wanted: Float64Array = new Float64Array(3 * areas.length).fill(NaN);
-    for (let cell: number = 0; cell < areas.length; ++cell) {
-      const { contraction, stretch, across, shear } = sheet.fabrics[cell];
-      if (areas[cell] === 0) continue;
-      const [u, v, w] = strains[number].cells.subarray(3 * cell, 3 * cell + 3);
-      if (contraction !== null) {
-        const give: number = stretch === null ? 0 : 1 / (stretch * areas[cell]);
-        wanted.set(
-          [
-            give * (u - contraction * v),
-            give * (v - contraction * u),
-            shear === null ? 0 : w / (shear * areas[cell]),
-          ],
-          3 * cell,
-        );
-      } else if (shear !== 0)
-        wanted[3 * cell +
-        2] = shear === null ? 0 : w / (shear * areas[cell]);
-      if (contraction === null)
-        for (
-        const [k, stiff] of
-        [stretch, across].entries()
-      )
-        if (
-        single[k].has(cell)
-      )
-        wanted[3 * cell +
-        k] = stiff === null ? 0 : [u, v][k] / (stiff * areas[cell]);
+    let lags: Float64Array;
+    let misses: Float64Array;
+    let wanted: Float64Array;
+    let far: Float64Array;
+    if (scratch !== undefined) {
+      if (scratch.lags.length < triple) {
+        scratch.lags = new Float64Array(triple);
+        scratch.misses = new Float64Array(triple);
+        scratch.wanted = new Float64Array(triple);
+      }
+      if (scratch.far.length < count)
+        scratch.far = new Float64Array(count);
+      lags = scratch.lags;
+      misses = scratch.misses;
+      wanted = scratch.wanted;
+      far = scratch.far;
+      lags.fill(0, 0, triple);
+      misses.fill(0, 0, triple);
+      wanted.fill(NaN, 0, triple);
+      far.fill(0, 0, count);
+    } else {
+      lags = new Float64Array(triple);
+      misses = new Float64Array(triple);
+      wanted = new Float64Array(triple).fill(NaN);
+      far = new Float64Array(count);
     }
-    for (const [index, thread] of threads.entries()) {
-      const { gives, retardations } = readThreadMatter(
-        sheet,
-        own,
-        thread,
-        stays,
-      );
-      for (const [edge, beside] of thread.facets.entries())
-        for (const cell of beside) {
-          if (sheet.fabrics[cell].contraction !== null) continue;
-          const row: number = 3 * cell + Number(thread.across);
-          wanted[row] = gives[edge] * strains[number].threads[index][edge];
-          lags[row] = retardations[edge] / length;
-        }
+    if (!settles) {
+      for (let cell: number = 0; cell < cellCount; ++cell) {
+        const lag: number = sheet.fabrics[cell]!.retardation * invLen;
+        const at: number = 3 * cell;
+        lags[at] = lag;
+        lags[at + 1] = lag;
+        lags[at + 2] = lag;
+      }
     }
-    for (let cell: number = 0; cell < areas.length; ++cell) {
-      if (areas[cell] === 0) continue;
-      for (let corner: number = 0; corner < 3; ++corner)
-        points[corner] = first + cells[3 * cell + corner];
+    const singleMask: Uint8Array | undefined = allSingleMasks?.[number];
+    const single0: ReadonlySet<number> | null =
+      singleMask === undefined && own.single[0]!.length > 0 ? new Set(own.single[0]!) : null;
+    const single1: ReadonlySet<number> | null =
+      singleMask === undefined && own.single[1]!.length > 0 ? new Set(own.single[1]!) : null;
+    const cellStrains: Float64Array = strains[number]!.cells;
+    for (let cell: number = 0; cell < cellCount; ++cell) {
+      const area: number = areas[cell]!;
+      if (area === 0) continue;
+      const { contraction, stretch, across, shear } = sheet.fabrics[cell]!;
       const at: number = 3 * cell;
-      const { values: now } = strainFacet(places, slopes, stays, cell, points, present);
-      const { values: old } = lags[at] > 0 || lags[at + 1] > 0 || lags[at + 2] > 0
-        ? strainFacet(before, slopes, stays, cell, points, past)
-        : present;
-      for (let k: number = 0; k < 3; ++k)
-        if (!Number.isNaN(wanted[at + k]))
-          misses[at + k] =
-            now[k] - (wanted[at + k] + lags[at + k] * old[k]) / (1 + lags[at + k]);
+      const u: number = cellStrains[at]!;
+      const v: number = cellStrains[at + 1]!;
+      const w: number = cellStrains[at + 2]!;
+      if (contraction !== null) {
+        const give: number = stretch === null ? 0 : 1 / (stretch * area);
+        wanted[at] = give * (u - contraction * v);
+        wanted[at + 1] = give * (v - contraction * u);
+        wanted[at + 2] = shear === null ? 0 : w / (shear * area);
+      } else {
+        if (shear !== 0)
+          wanted[at + 2] = shear === null ? 0 : w / (shear * area);
+        if (
+          singleMask !== undefined
+            ? (singleMask[cell]! & 1) !== 0
+            : single0 !== null && single0.has(cell)
+        )
+          wanted[at] = stretch === null ? 0 : u / (stretch * area);
+        if (
+          singleMask !== undefined
+            ? (singleMask[cell]! & 2) !== 0
+            : single1 !== null && single1.has(cell)
+        )
+          wanted[at + 1] = across === null ? 0 : v / (across * area);
+      }
     }
-    const far: Float64Array = new Float64Array(count);
-    for (const { cell, point, parent } of orders[sheet.matter].branches) {
-      far[point] = far[parent];
-      if (areas[cell] === 0) continue;
-      const [, , a, c, b, d] = slopes.subarray(6 * cell, 6 * cell + 6);
-      const flat: number = a * d - b * c;
-      /** Where a corner lies along both threads, from the first corner on. */
-      const lies: readonly (readonly [number, number])[] = [
-        [0, 0],
-        [d / flat, -b / flat],
-        [-c / flat, a / flat],
-      ];
-      const [from, to]: readonly (readonly [number, number])[] = [parent, point].map(
-        (one) => lies[[0, 1, 2].find((corner) => cells[3 * cell + corner] === one)!],
-      );
-      const [u, v]: [number, number] = [to[0] - from[0], to[1] - from[1]];
-      far[point] +=
-        (misses[3 *
-        cell] * u * u +
-        misses[3 * cell +
-        1] * v * v +
-        misses[3 * cell +
-        2] * u * v) / Math.sqrt(u * u + v * v);
-      most = Math.max(most, Math.abs(far[point]));
+    const sheetMatters = allThreadMatters?.[number];
+    const sheetThreads = strains[number]!.threads;
+    for (let index: number = 0; index < threads.length; ++index) {
+      const thread = threads[index]!;
+      const matter: ILooseThreadMatter | null =
+        sheetMatters !== undefined
+          ? sheetMatters[index] ?? null
+          : readThreadMatter(sheet, own, thread, stays);
+      if (matter === null) continue;
+      const { gives, retardations } = matter;
+      const tStrains: Float64Array = sheetThreads[index]!;
+      const axisOffset: number = thread.across ? 1 : 0;
+      const facets = thread.facets;
+      for (let edge: number = 0; edge < facets.length; ++edge) {
+        const beside = facets[edge]!;
+        const wVal: number = gives[edge]! * tStrains[edge]!;
+        const lagVal: number = settles ? 0 : retardations[edge]! * invLen;
+        for (let b: number = 0; b < beside.length; ++b) {
+          const cell: number = beside[b]!;
+          if (sheet.fabrics[cell]!.contraction !== null) continue;
+          const row: number = 3 * cell + axisOffset;
+          wanted[row] = wVal;
+          lags[row] = lagVal;
+        }
+      }
+    }
+    for (let cell: number = 0; cell < cellCount; ++cell) {
+      const area: number = areas[cell]!;
+      if (area === 0) continue;
+      const at: number = 3 * cell;
+      points[0] = first + cells[at]!;
+      points[1] = first + cells[at + 1]!;
+      points[2] = first + cells[at + 2]!;
+      const now: Float64Array = strainFacet(places, slopes, stays, cell, points, present).values;
+      const l0: number = lags[at]!;
+      const l1: number = lags[at + 1]!;
+      const l2: number = lags[at + 2]!;
+      const old: Float64Array =
+        l0 > 0 || l1 > 0 || l2 > 0
+          ? strainFacet(before, slopes, stays, cell, points, past).values
+          : now;
+      const w0: number = wanted[at]!;
+      const m0: number = !Number.isNaN(w0) ? now[0]! - (w0 + l0 * old[0]!) / (1 + l0) : 0;
+      misses[at] = m0;
+      const w1: number = wanted[at + 1]!;
+      const m1: number = !Number.isNaN(w1) ? now[1]! - (w1 + l1 * old[1]!) / (1 + l1) : 0;
+      misses[at + 1] = m1;
+      const w2: number = wanted[at + 2]!;
+      const m2: number = !Number.isNaN(w2) ? now[2]! - (w2 + l2 * old[2]!) / (1 + l2) : 0;
+      misses[at + 2] = m2;
+      // Local worst-direction strain residual across the cell, catching all-held cells and shear orthogonal to branches.
+      const cellStrain: number =
+        0.5 * (Math.abs(m0 + m1) + Math3.hypot(m0 - m1, m2));
+      const cellMiss: number = cellStrain * Math.sqrt(2 * area);
+      if (cellMiss > most) most = cellMiss;
+    }
+    const branches = orders[sheet.matter]!.branches;
+    for (let i: number = 0; i < branches.length; ++i) {
+      const { cell, point, parent } = branches[i]!;
+      let fp: number = far[parent]!;
+      const area: number = areas[cell]!;
+      if (area !== 0) {
+        const s6: number = 6 * cell;
+        const a: number = slopes[s6 + 2]!;
+        const c: number = slopes[s6 + 3]!;
+        const b: number = slopes[s6 + 4]!;
+        const d: number = slopes[s6 + 5]!;
+        const invFlat: number = 1 / (a * d - b * c);
+        const c3: number = 3 * cell;
+        const c0: number = cells[c3]!;
+        const c1: number = cells[c3 + 1]!;
+        const fromU: number = parent === c0 ? 0 : parent === c1 ? d * invFlat : -c * invFlat;
+        const fromV: number = parent === c0 ? 0 : parent === c1 ? -b * invFlat : a * invFlat;
+        const toU: number = point === c0 ? 0 : point === c1 ? d * invFlat : -c * invFlat;
+        const toV: number = point === c0 ? 0 : point === c1 ? -b * invFlat : a * invFlat;
+        const u: number = toU - fromU;
+        const v: number = toV - fromV;
+        fp +=
+          (misses[c3]! * u * u +
+            misses[c3 + 1]! * v * v +
+            misses[c3 + 2]! * u * v) / Math.sqrt(u * u + v * v);
+      }
+      far[point] = fp;
+      const absFp: number = Math.abs(fp);
+      if (absFp > most) most = absFp;
     }
   }
   for (const [number, { matter, wear: from }] of meshes.volumes.entries()) {
     const { first, count, sizes, slopes, volume: { stiffness, contraction, retardation }, mesh: { cells } } = shape.volumes[number];
     const stays: Float64Array = wear.subarray(from, from + 9 * sizes.length);
-    const lag: number = (retardation ?? 0) / length;
+    const lag: number = settles ? 0 : (retardation ?? 0) / length;
     const [rigidity, open]: [number, number] = [
       stiffness / (2 * (1 + contraction)),
       1 - 2 * contraction,
     ];
+    const cellMisses: Float64Array = new Float64Array(sizes.length);
+    for (let cell: number = 0; cell < sizes.length; ++cell) {
+      if (!(sizes[cell]! > 0)) continue;
+      const c4: number = 4 * cell;
+      const p0: number = first + cells[c4]!;
+      const p1: number = first + cells[c4 + 1]!;
+      const p2: number = first + cells[c4 + 2]!;
+      const p3: number = first + cells[c4 + 3]!;
+      const corners: readonly number[] = [p0, p1, p2, p3];
+      const kept = keepSlopes(slopes, stays, cell);
+      const now: number = sizeOf(deformCell(places, kept, 0, corners)) - 1 - open;
+      const old: number =
+        lag > 0
+          ? sizeOf(deformCell(before, kept, 0, corners)) - 1 - open
+          : now;
+      const miss: number =
+        now -
+        ((open * solved[number]![cell]!) / (rigidity * sizes[cell]!) +
+          lag * old) /
+          (1 + lag);
+      cellMisses[cell] = miss;
+      let maxEdgeSq: number = 0;
+      for (let i: number = 0; i < 4; ++i) {
+        const a3: number = 3 * corners[i]!;
+        for (let j: number = i + 1; j < 4; ++j) {
+          const b3: number = 3 * corners[j]!;
+          const dx: number = places[a3]! - places[b3]!;
+          const dy: number = places[a3 + 1]! - places[b3 + 1]!;
+          const dz: number = places[a3 + 2]! - places[b3 + 2]!;
+          const sq: number = dx * dx + dy * dy + dz * dz;
+          if (sq > maxEdgeSq) maxEdgeSq = sq;
+        }
+      }
+      const span: number =
+        maxEdgeSq > 0
+          ? Math.sqrt(maxEdgeSq)
+          : AutoMovieGeometryBinary64Operations.powBinary64(6 * sizes[cell]!, 1 / 3);
+      const localMiss: number = Math.abs(miss / 3) * span;
+      if (localMiss > most) most = localMiss;
+    }
     const far: Float64Array = new Float64Array(count);
-    for (const { cell, point, parent } of orders[matter].branches) {
-      far[point] = far[parent];
-      if (!(sizes[cell] > 0)) continue;
-      const corners: readonly number[] = [0, 1, 2, 3].map(
-        (corner) => first + cells[4 * cell + corner],
-      );
-      const [now, old]: readonly number[] = [places, before].map(
-        (all) => sizeOf(deformCell(all, keepSlopes(slopes, stays, cell), 0, corners)) - 1 - open,
-      );
-      const miss: number = now -
-        ((open *
-        solved[number][cell]) / (rigidity *
-        sizes[cell]) +
-        lag * old) / (1 +
-        lag);
+    for (const { cell, point, parent } of orders[matter]!.branches) {
+      far[point] = far[parent]!;
+      if (!(sizes[cell]! > 0)) continue;
       const long: number = Math.sqrt(
         [0, 1, 2].reduce(
-          (sum, axis) => sum + (places[3 * (first + point) + axis] - places[3 * (first + parent) + axis]) ** 2,
+          (sum, axis) => sum + (places[3 * (first + point) + axis]! - places[3 * (first + parent) + axis]!) ** 2,
           0,
         ),
       );
-      far[point] += (miss / 3) * long;
-      most = Math.max(most, Math.abs(far[point]));
+      far[point]! += (cellMisses[cell]! / 3) * long;
+      most = Math.max(most, Math.abs(far[point]!));
     }
   }
   return most;

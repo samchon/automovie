@@ -33,7 +33,7 @@ export function transformCurveParentPoint(
   ];
   // Detects overflow of this code's own affine transform, not an invalid
   // input.
-  if (world.some((value: number): boolean => Math.abs(value) === Infinity))
+  if (world.some((value: number): boolean => !Number.isFinite(value)))
     throw new Error("Transformed curve point must remain finite");
   return world;
 }

@@ -135,6 +135,14 @@ export function createScissorsArchetype(
       placeAt("ring-thumb", { x: scaled(-1, outer), y: layer, z: centre }, undefined, LEVEL),
       placeAt("screw", { y: scaled(-1, thickness) }),
     ],
+    fits: [
+      {
+        parts: ["screw", "blade-lower", "blade-upper"],
+        depth: scaled(0.5, quantity("screw")),
+      },
+      { parts: ["blade-lower", "ring-finger"], depth: scaled(0.5, bow) },
+      { parts: ["blade-upper", "ring-thumb"], depth: scaled(0.5, bow) },
+    ],
     joints: [
       {
         id: "pivot",
@@ -161,7 +169,7 @@ export function createScissorsArchetype(
       },
       {
         // On the fixed half's edge, which the other edge passes from `+X`.
-        id: "cut",
+        id: "cutEdge",
         at: { part: null, offset: { x: lap, z: scaled(0.5, blade) } },
       },
       { id: "tip", at: { part: null, offset: { z: blade } } },

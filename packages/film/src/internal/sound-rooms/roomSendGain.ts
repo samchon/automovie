@@ -22,11 +22,8 @@ export function roomSendGain(
 ): number {
   const { volumeCubicMeters, speedOfSoundMetersPerSecond = SPEED_OF_SOUND } = room.size;
   const absorbing: number =
-    (24 *
-      Math.log(10) *
-      volumeCubicMeters) /
-      (speedOfSoundMetersPerSecond *
-      room.reverberationTimeSeconds);
+    (24 * Math.LN10 * volumeCubicMeters) /
+    (speedOfSoundMetersPerSecond * room.reverberationTimeSeconds);
   return referenceMeters / Math.sqrt(absorbing / (16 * Math.PI)) *
     AutoMovieGeometryBinary64Operations.powBinary64(10, (room.gainDb ?? 0) / 20);
 }

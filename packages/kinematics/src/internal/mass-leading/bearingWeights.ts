@@ -63,7 +63,12 @@ export function bearingWeights(
     edges.reduce<number | null>(
       (sum, { relation, ends }) => {
         const above: number | undefined = ends.find((one) => one !== body);
-        if (sum === null || above === undefined || !ends.includes(body))
+        if (
+          sum === null ||
+          above === undefined ||
+          !ends.includes(body) ||
+          !(steps.has(above) && steps.has(body) && steps.get(above)! > steps.get(body)!)
+        )
           return sum;
         const load: IBearing | undefined = loadsOf(above).find(
           (one) => one.relation === relation,

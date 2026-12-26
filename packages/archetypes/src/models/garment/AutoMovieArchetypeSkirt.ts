@@ -11,10 +11,7 @@ import { declareSkirt } from "../../internal/garment-skirt/declareSkirt";
 import { declareSkirtFromSections } from "../../internal/garment-skirt/declareSkirtFromSections";
 import type { AutoMovieArchetypeTrousers } from "./AutoMovieArchetypeTrousers";
 
-/**
- * Unlined flared panels held at the waist, in metres, `+Y` up, drafted as the fitted skirt
- * of GarmentCode.
- */
+/** Unlined flared panels held at the waist, in metres, `+Y` up. */
 export namespace AutoMovieArchetypeSkirt {
   /** Independent finished arcs including ease, measured from centre to side. */
   export interface IQuarter {
@@ -114,10 +111,10 @@ export namespace AutoMovieArchetypeSkirt {
     readonly side: { readonly above: number; readonly below: number };
   }
 
-  /** The proportions of GarmentCode's fitted skirt, its corners raised as FreeSewing raises them. */
+  /** Default proportions of the fitted skirt block. */
   export const BLOCK: Readonly<IBlock> = SKIRT_BLOCK;
 
-  /** The places of the pockets of FreeSewing's chinos. */
+  /** Default placement and construction of the front and back pocket mouths. */
   export const MOUTHS: Readonly<AutoMovieArchetypeTrousers.IMouths> = CHARLIE_POCKETS;
 
   /** The same flare applies to both banks of each join. */
@@ -132,18 +129,16 @@ export namespace AutoMovieArchetypeSkirt {
     readonly hipDrop: number;
     /**
      * Lean of each side from the hip in to the waist, in degrees: half of the body's hip
-     * inclination, as GarmentCode measures it. The run it gives is no more than the hip has
-     * over the waist, and what it leaves goes to the dart.
+     * inclination. The run it gives is no more than the hip has over the waist, and what it
+     * leaves goes to the dart.
      */
     readonly inclination: number;
     /**
-     * Ratio of the hem's girth to the hip's, as `flare` of GarmentCode's
-     * pencil skirt; one keeps the side straight below the hip.
+     * Ratio of the hem's girth to the hip's; one keeps the side straight below the hip.
      */
     readonly flare: number;
     /**
-     * Tilt of the hem across the panel in degrees, as `low_angle` of
-     * GarmentCode's pencil skirt, raising the right side and lowering the left.
+     * Tilt of the hem across the panel in degrees, raising the right side and lowering the left.
      */
     readonly lowAngle: number;
     /** Kilograms per square metre of uncut cloth. */
@@ -175,8 +170,8 @@ export namespace AutoMovieArchetypeSkirt {
      */
     readonly zip?: readonly number[];
     /**
-     * The slider of the zip, in the frame of the site `zipPull`: `+X` down the side, `+Y` away
-     * from the front and `+Z` out of it. Absent: a metal one with a pull 30 mm long.
+     * The slider of the zip, in the frame of the site `zipPull`: `+X` up the side, `+Y` away
+     * from the front and `+Z` out of it. Absent: an estimated metal one with a pull 30 mm long.
      */
     readonly slider?: IAutoMovieGarmentSolid.IBody;
   }
@@ -185,9 +180,9 @@ export namespace AutoMovieArchetypeSkirt {
    * Declare a skirt from its finished arcs. Its waist is the opening a support
    * holds, whether a hanger or a wearer.
    *
-   * Hands find the sites `waistbandFront`, `hemLeft` and `hemRight`, and with
-   * pockets `pocketFrontLeft`, `pocketFrontRight`, `pocketBackLeft` and
-   * `pocketBackRight`. A zip has its slider at `zipPull`, below the first tooth.
+   * Hands find the sites `frontWaistband`, `leftHem` and `rightHem`, and with
+   * pockets `frontLeftPocket`, `frontRightPocket`, `backLeftPocket` and
+   * `backRightPocket`. A zip has its slider at `zipPull`, below the first tooth.
    *
    * @param input The finished arcs of each quarter and the style's measures.
    * @returns The panel and dart declarations for the cut.

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieExportFeature,
   AutoMovieExportMetric,
@@ -138,7 +139,7 @@ export function measureDelivery(
           const distance: number =
             sq >= 1e-300 && sq <= 1e300
               ? Math.sqrt(sq)
-              : Math.hypot(dx, dy, dz);
+              : AutoMovieGeometryMath.hypot(dx, dy, dz);
           if (distance > error) error = distance;
         }
       }

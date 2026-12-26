@@ -133,4 +133,10 @@ export namespace AutoMovieArchetypeLadder {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Reference measurements for each kind, in metres and kilograms. */
+  export const REFERENCE = {
+    fixed: { rungs: 8, width: 0.41, rungDiameter: 0.03, mass: 1.5 },
+    leaning: { rungs: 8, width: 0.35, rungDiameter: 0.03, mass: 1 },
+  } as const;
 }

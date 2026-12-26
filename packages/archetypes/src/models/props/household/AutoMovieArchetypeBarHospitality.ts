@@ -76,7 +76,7 @@ export namespace AutoMovieArchetypeBarHospitality {
    *   is locked into the group while it points to the front and turns its build's
    *   `portafilterTurn` toward `-X` until it is free.
    * - `steamWand`: the wand, hanging at rest, swinging up to the front.
-   * - `cupTray`, `brewButton`: the cup rest and the button on the front.
+   * - `cupTop`, `brewButton`: the cup rest and the button on the front.
    * - `tamper`, `tamperLift`: the tamper's hold and its way up off the machine. A
    *   loose tamper has the hold, and its `seat` is the face that presses.
    */
@@ -91,7 +91,7 @@ export namespace AutoMovieArchetypeBarHospitality {
     | "portafilterGrip"
     | "groupHead"
     | "steamWand"
-    | "cupTray"
+    | "cupTop"
     | "brewButton"
     | "tamper"
     | "tamperLift";

@@ -1,139 +1,66 @@
 # AutoMovie
 
-<!-- Banner: a screenplay passage, its 3D staging and the video drawn from it. -->
+AutoMovie lets you work with a coding agent to write a screenplay and stage it in 3D. The language model writes the story and TypeScript declarations. The compiler turns those declarations into deterministic motion, camera views and sound cues that you can inspect at any point in the film.
 
-[![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/samchon/automovie/blob/master/LICENSE) [![NPM Version](https://img.shields.io/npm/v/automovie.svg)](https://www.npmjs.com/package/automovie) [![NPM Downloads](https://img.shields.io/npm/dm/automovie.svg)](https://www.npmjs.com/package/automovie) [![Build Status](https://github.com/samchon/automovie/actions/workflows/build.yml/badge.svg)](https://github.com/samchon/automovie/actions/workflows/build.yml) [![Guide Documents](https://img.shields.io/badge/Guide-Documents-forestgreen)](https://automovie.dev/docs/)
+You can stop at a screenplay, export a standalone asset, render a film directly or give a video diffusion model motion hints from the same staging. The diffusion model runs separately.
 
-AutoMovie, a 3D film production tool for coding agents.
+## Start a production
 
-Tell your coding agent the story you want, and it writes the screenplay with you. It studies how the people in your story would really look, move and act, settles the characters, places and props, and writes the screenplay scene by scene.
+Use Node.js 22.23.2 or later, npm and pnpm. Create a production in a new folder.
 
-Then it makes the film. It stages the screenplay in 3D, and either renders it as the finished film or hands it to a video diffusion model as a motion hint.
-
-- Screenplay
-  - Well-structured and without contradictions, even for a series.
-- 3D animation
-  - Any action, from 400+ motion primitives and 200+ templates.
-  - Any set, from 390+ object archetypes, from chairs to cars and horses.
-  - Fast iteration in TypeScript, played back at once in the browser.
-- Video diffusion
-  - The same characters and places in every shot.
-  - One generation per shot.
-
-<!-- Hero: a screenplay passage beside the take it stages and a frame of the video. -->
-
-## Workflow
-
-From your idea to the final film.
-
-```mermaid
-flowchart TB
-  you(("Your idea")) --> story
-  subgraph story["Story"]
-    direction LR
-    settings["Settings"] --> treatments["Treatments"] --> scripts["Scripts"] --> screenplay["Screenplay"]
-  end
-  subgraph video["Video"]
-    direction LR
-    animation["3D animation"] -->|render| hint(["Motion hint"]) -->|video diffusion| final["Final film"]
-    animation -->|refine| detailed(["Detailed 3D"]) -->|render| final
-  end
-  story --> video
-```
-
-### Story
-
-The story is written in four layers, from the world down to the screenplay.
-
-Each layer cites the facts it uses from the layers above. A short film replaces the settings, treatments and scripts with a single brief.
-
-- Settings: the world and its rules, the cast, the sets, the camera style and the sound.
-- Treatments: the events, their causes and effects, and when each secret is revealed.
-- Scripts: the first draft of each scene, grouped into episodes or parts.
-- Screenplay: what the audience sees and hears, scene by scene.
-
-### Video
-
-The screenplay becomes a 3D animation, and the animation becomes the film.
-
-The agent stages each scene and renders it. You watch the render and give notes before the final film is made.
-
-- 3D animation: every person, object, motion and camera of the film, written as TypeScript.
-  - People: block figures over a human skeleton.
-  - Objects: archetypes in simple shapes.
-- Final film: made one of two ways.
-  - Video diffusion: a model draws the picture over the plain render, the motion hint.
-  - Detailed 3D: realistic people and detailed objects, rendered directly.
-
-## Setup
-
-Create a production, the folder of one film, and open it in your coding agent.
-
-```bash
+```powershell
 npx automovie create my-film
-cd my-film
+Set-Location my-film
 pnpm install
+pnpm exec automovie doctor --subject starter
 pnpm run dev
 ```
 
-You need:
+Open the local URL that Vite prints. The starter film is 15 seconds of black at 30 frames per second. The `doctor` command checks that the film can be prepared in Node before you open the browser.
 
-- pnpm and Git
-- A coding agent that starts subagents, such as Claude Code or Codex
+Open the production folder in your coding agent. Record the premise and decisions in `PROJECT.md`. For a first scene, try a specific action such as “A courier sets down a mug and looks toward the door when someone knocks.”
 
-`dev` opens a page that plays your films. New to the terminal? [Setup](https://automovie.dev/docs/setup/) walks through each step.
+1. Write a brief or develop settings, treatments and scripts. Write what the audience sees and hears in `docs/body/screenplay/`. Run `pnpm run evidence` to check the citations required by [the production configuration](packages/cli/scaffold/production/evidence.config.ts).
+2. Declare the people, props, movement and shots in TypeScript. The [mug example](packages/cli/scaffold/production/src/examples/mugBeat.ts) relates the hand to the handle and the mouth to the rim. The [dialogue example](packages/cli/scaffold/production/src/examples/dialogueShot.ts) places the camera.
+3. Register the film in [the film list](packages/cli/scaffold/production/src/composition/films/index.ts). The inspector, still capture and video renderer read the same [subjects](packages/cli/scaffold/production/src/subjects.ts). Use the inspector to choose a frame and copy its capture command.
 
-New productions install `@automovie/host` with the SDK. For an older production, check the release with `pnpm exec automovie --version`.
+From the production folder, run `pnpm run render --subject starter` to encode the starter film. Substitute your registered film name for `starter`. For a portable 3D asset, follow the [glTF and GLB export guide](packages/exchange/docs/export.md#run-the-production-command).
 
-- With an `automovie` catalog, add `@automovie/host` to that catalog in `pnpm-workspace.yaml` at the matching SDK version. Add `"@automovie/host": "catalog:automovie"` to the production's `devDependencies` and run `pnpm install` at the workspace root.
-- Without a catalog, run `pnpm add -D @automovie/host@<version>` in the production folder, replacing `<version>` with that release.
+## How a scene works
 
-To preview a glTF or GLB delivery, create the [export module](packages/exchange/docs/export.md#run-the-production-command) and run `pnpm exec automovie export --module model.ts --preview` in the production folder. Review the reported losses before writing to a new directory.
+A staging names bodies and describes what happens to them over time. An action can refer to a site on a body, such as the handle of a mug, and to an instant in another action, such as the first footfall of a walk.
 
-## Guide Documents
+Motion primitives and templates let authors compose new movements. Archetypes serve the same purpose for objects, garments and environments. Authors can combine parts, dimensions, seams and contact sites beyond the supplied presets. The compiler resolves the geometry and fits the motion to the declared rig.
 
-Check out the documents on the [website](https://automovie.dev/docs/):
+A compiler session tracks which inputs each calculation reads. After an edit it can reuse unaffected results. A result can include a playable motion even when a hand missed its target. Read the findings alongside the picture to distinguish a missed constraint from one the compiler could not check.
 
-### 🏠 Home
+## Workspace
 
-- [Introduction](https://automovie.dev/docs/)
-- [Setup](https://automovie.dev/docs/setup/)
-  - [Several films](https://automovie.dev/docs/setup/workspace/)
-- [How AutoMovie works](https://automovie.dev/docs/how-it-works/)
+The [workspace](pnpm-workspace.yaml) has 16 product packages and three private members. The table lists direct workspace dependencies by folder name. It excludes development dependencies and lists optional workspace peers separately.
 
-### 🎬 Making a film
+| Package | Responsibility | Direct dependencies |
+| --- | --- | --- |
+| [`@automovie/interface`](packages/interface/README.md) | Authoring types, query contracts, results and findings | None |
+| [`@automovie/archetypes`](packages/archetypes/README.md) | Parametric models, garments and environments | interface |
+| [`@automovie/motions`](packages/motions/README.md) | Motion primitives and action templates | interface |
+| [`@automovie/geometry`](packages/geometry/README.md) | Numerical operations, shape construction and static spatial queries | interface |
+| [`@automovie/human`](packages/human/README.md) | Realistic parametric figures, skeletons, skin and hair | geometry, interface |
+| [`@automovie/physics`](packages/physics/README.md) | Deterministic contact, continuous clearance, cloth and shallow water | geometry, interface |
+| [`@automovie/kinematics`](packages/kinematics/README.md) | Motion compilation, pose solving and timing for any rig | geometry, interface, physics |
+| [`@automovie/film`](packages/film/README.md) | Editing, cameras, lighting, sound and take admission | geometry, interface, kinematics, physics |
+| [`@automovie/compiler`](packages/compiler/README.md) | Executable SDK, declaration sessions, incremental queries and stores | film, geometry, human, interface, kinematics, physics |
+| [`@automovie/recovery`](packages/recovery/README.md) | Editable shapes and measurements from meshes and photos | geometry, interface |
+| [`@automovie/exchange`](packages/exchange/README.md) | Media decoding, motion import, glTF, GLB and OpenTimelineIO export | compiler, geometry, interface |
+| [`@automovie/render`](packages/render/README.md) | Three.js drawing, guide passes and capture requests | compiler, exchange, film, geometry, human, interface, kinematics, physics |
+| [`@automovie/viewer`](packages/viewer/README.md) | Browser inspector, playback controls and Web Audio | compiler, interface, render |
+| [`@automovie/evidence`](packages/evidence/README.md) | Citation checks across story documents, screenplay and code | None |
+| [`@automovie/host`](packages/host/README.md) | Production commands, browser and encoder processes, file publication | compiler, film, geometry, interface. Optional peers include exchange and render |
+| [`automovie`](packages/cli/README.md) | Production and workspace setup, command launcher | None |
 
-- [Your first film](https://automovie.dev/docs/first-film/)
-- The screenplay
-  - [Deciding the story](https://automovie.dev/docs/screenplay/conversation/)
-  - [How the agent writes](https://automovie.dev/docs/screenplay/writing/)
-  - [Independent review](https://automovie.dev/docs/screenplay/review/)
-  - [Reading the screenplay](https://automovie.dev/docs/screenplay/reading/)
-- The film
-  - [Staging in 3D](https://automovie.dev/docs/film/staging/)
-  - [Watching and notes](https://automovie.dev/docs/film/watching/)
-- The video
-  - [The motion hint](https://automovie.dev/docs/video/motion-hint/)
-  - [Generating the video](https://automovie.dev/docs/video/generation/)
-  - [Rendering directly](https://automovie.dev/docs/video/rendering/)
-- [FAQ](https://automovie.dev/docs/faq/)
+The compiler installs the domain services. Geometry, physics, kinematics and film receive a rig as data, so they can process a person, an animal or a machine without importing the human generator. The launcher resolves the host from each production so that the production selects its SDK version.
 
-### 🔗 Appendix
-
-- [Archetypes](https://automovie.dev/archetypes/)
-- [⇲ API Documents](https://automovie.dev/api/)
-
-## Sponsors
-
-[![Sponsors](https://raw.githubusercontent.com/samchon/sponsor-images/refs/heads/master/public/circle.svg)](https://github.com/sponsors/samchon)
-
-Your [donation](https://github.com/sponsors/samchon) supports AutoMovie's development.
-
-## References
-
-- [`three.js`](https://threejs.org): a JavaScript 3D library for the web.
-- [`ttsc`](https://github.com/samchon/ttsc): runs TypeScript with type checking.
+The private members are [`@automovie/config`](config/package.json) for shared tooling, [`@automovie/test`](test/package.json) for benchmarks and the test type program, and [`@automovie/website`](website/package.json) for the site. The [repository root](package.json) is the private package `@automovie/station`.
 
 ## License
 
-AutoMovie is released under the [MIT License](https://github.com/samchon/automovie/blob/master/LICENSE).
+AutoMovie uses the [MIT license](LICENSE).

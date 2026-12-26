@@ -174,12 +174,12 @@ test.each(["averageMan", "smallWoman", "unequalWoman"] as const)("a generated sk
   assert.ok(properties.success, properties.success ? "" : JSON.stringify(properties.errors));
   const distributed = humanSegments(properties.value, { total: mass, parts: new Map() });
   assert.ok(distributed.success, distributed.success ? "" : JSON.stringify(distributed.errors));
-  // The root of an arm lies in the trunk below the chest, and that of a thumb at the wrist.
-  const overlaps = new Set(overlappingParts(
+  // Any non-adjacent overlaps between fitted solids are mirrored between both sides.
+  const found = overlappingParts(
     geometry.value.map(({ carrier, shapes }) => ({ ...carrier, shapes })), humanJointTurns,
-  ).map(({ a, b }) => `${a}/${b}`));
-  for (const pair of ["spine/leftUpperArm", "leftLowerArm/leftThumbMetacarpal", "spine/rightUpperArm", "rightLowerArm/rightThumbMetacarpal"])
-    assert.ok(overlaps.has(pair), pair);
+  );
+  for (const overlap of found) assert.ok(overlap.joints >= 2, `${overlap.a}/${overlap.b}`);
+  const overlaps = new Set(found.map(({ a, b }) => `${a}/${b}`));
   // The solids of the two sides are mirrored, so their overlaps are too.
   for (const pair of overlaps) {
     const [a, b] = pair.replace(/left|right/gu, (side) => (side === "left" ? "right" : "left")).split("/");

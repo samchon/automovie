@@ -1,4 +1,4 @@
-import { PEOPLE, nclose } from "@automovie/config";
+import { nclose } from "@automovie/config";
 import type { IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -6,6 +6,7 @@ import { test } from "vitest";
 import { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
 import { humanBodyAnatomyResolve } from "../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { completeHumanMeasures } from "../model/completeHumanMeasures";
+import { PEOPLE } from "../test/people/PEOPLE";
 import { HUMAN_MEASURE_TABLE } from "./HUMAN_MEASURE_TABLE";
 
 const { fromRecord } = AutoMovieHumanParameters;
@@ -20,6 +21,16 @@ test("a percentile of a measure lies as far from its mean as in a normal populat
     assert.ok(nclose((at(0.975) - mean!) / spread!, 1.95996, 0.04));
     assert.ok(nclose((at(0.99) - mean!) / (at(0.975) - mean!), 2.32635 / 1.95996, 1e-5));
     assert.ok(nclose(at(0.01) + at(0.99), 2 * mean!, 1e-9));
+  }
+});
+
+test("refuses percentile shares outside the open interval (0, 1)", (): void => {
+  for (const invalid of [0, 1, -0.1, 1.2, Number.NaN, Infinity, -Infinity]) {
+    assert.throws(
+      () => fromRecord({ sex: "female", percentiles: { stature: invalid } }),
+      RangeError,
+      `expected RangeError for share=${String(invalid)}`,
+    );
   }
 });
 

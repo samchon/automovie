@@ -8,6 +8,7 @@ import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMe
 import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 import * as AutoMovieGeometryShortestPathOperations from "../../operations/AutoMovieGeometryShortestPathOperations";
 import { solveConjugateGradients } from "../sparse-linear-algebra/solveConjugateGradients";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 type IShortestPathEntry = AutoMovieGeometryShortestPathOperations.IShortestPathEntry;
@@ -305,7 +306,7 @@ export function fairSolidMesh(
           const wp: number = 3 * w;
           offer(
             w,
-            Math.hypot(vx - meshPos[wp]!, vy - meshPos[wp + 1]!, vz - meshPos[wp + 2]!),
+            hypotBinary64(vx - meshPos[wp]!, vy - meshPos[wp + 1]!, vz - meshPos[wp + 2]!),
           );
         }
       },

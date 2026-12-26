@@ -175,4 +175,43 @@ describe("AutoMovieKinematicsClearanceMeasuring", (): void => {
     const stages = reader.during({ start: 0.25, end: 1 });
     assert.deepEqual(stages.map(({ pairs, until }) => [until, pairs[0]!.pair.gap, pairs[0]!.statement]), [[0.5, 0.1, -1], [1, 0.2, numberOf("wide")]]);
   });
+
+  test("re-measures instead of clamping worst when a cached breach subinterval excludes the old minimum", (): void => {
+    // Runner passes post at t = 0.5 with gap 0.05 (< 0.1); on [0.8, 1] the two balls are well past each other (clear).
+    const first = run(0.25);
+    const full = measure(first.movement);
+    assert.equal(full[0]!.clearance.answer, "below");
+    near(full[0]!.clearance.worst, 0.5, 0.02);
+
+    const last = { pieces: first.movement.pieces, moving: RUNS, later: [], measured: full };
+    const tailWindow = { start: 0.8, end: 1 };
+    const tailMoving: readonly AutoMovieKinematicsClearanceMeasuring.ISpan[] = [{ body: 1, interval: tailWindow }];
+    const clippedCached = measure(first.movement, { moving: tailMoving, last });
+    const clippedFresh = measure(first.movement, { moving: tailMoving, last: null });
+    assert.equal(clippedCached.length, clippedFresh.length);
+    assert.equal(clippedCached[0]!.clearance.answer, "clear");
+    assert.equal(clippedFresh[0]!.clearance.answer, "clear");
+  });
+
+  test("never clears overlapping spheres when allowed depth makes law.gap negative", (): void => {
+    const unitSphere: IAutoMovieRig = {
+      type: "rig", id: "unit", materials: [{ id: "steel", friction: 0.4 }], sites: [],
+      links: [{
+        id: "ball", mass: null,
+        solids: [{ kind: "sphere", id: "round", material: "steel", radius: 1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } }],
+      }],
+    };
+    const played = run(0, {
+      bodies: [
+        { id: "post", rig: unitSphere, fixed: true },
+        { id: "runner", rig: unitSphere, place: [[1, 0], 0, 0] },
+      ],
+      statements: [meets({ type: "solid", depth: 0.01 })],
+    });
+    const [found, ...others] = measure(played.movement);
+    assert.equal(others.length, 0);
+    assert.equal(found!.clearance.gap, -0.01);
+    assert.equal(found!.clearance.answer, "below");
+    near(found!.clearance.least, -1, 1e-6);
+  });
 });

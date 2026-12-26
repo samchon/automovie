@@ -41,7 +41,18 @@ describe("finishControlChannels", (): void => {
     assert.equal(normal?.frames, writer.frames[0]);
     assert.equal(depth?.frameCount, 0);
     assert.equal(depth?.sequenceSha256, hexOf(""));
-    assert.equal(depth?.convention.kind, "linear");
+    assert.deepEqual(depth?.convention, { pass: "depth", kind: "relative-inverse", near: "bright" });
+    const metric: IControlChannelWriter = createControlChannelWriter({
+      passes: writer.passes,
+      files: writer.files,
+      write: async (): Promise<void> => {},
+      settings: { depth: "linear:0,20" },
+    });
+    assert.deepEqual(finishControlChannels(metric)[1]?.convention, {
+      pass: "depth",
+      kind: "linear",
+      ranges: [{ frame: 0, nearMetres: 0, farMetres: 20 }],
+    });
   });
 
   test("reads the mask convention from the adopted palette, or colours by name without one", (): void => {

@@ -23,6 +23,7 @@ import { recordSolidTraceFailure } from "./recordSolidTraceFailure";
 import { solidDomainJet1 } from "./solidDomainJet1";
 import { solidTraceLawArc } from "./solidTraceLawArc";
 import { solidTraceSolveSolve } from "./solidTraceSolveSolve";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 const mapGeometryFailureReason = AutoMovieGeometryResultOperations.mapGeometryFailureReason;
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
@@ -67,7 +68,7 @@ export function solidIntersectionWalkCreate(
       const cx: number = na1 * nb2 - na2 * nb1;
       const cy: number = na2 * nb0 - na0 * nb2;
       const cz: number = na0 * nb1 - na1 * nb0;
-      const len: number = Math.hypot(cx, cy, cz);
+      const len: number = hypotBinary64(cx, cy, cz);
       if (len <= 0) return null;
       let tx: number = cx / len;
       let ty: number = cy / len;
@@ -250,7 +251,7 @@ export function solidIntersectionWalkCreate(
     const previousChord: number =
       previous === null || previous.face !== p.face
         ? 0
-        : Math.hypot(
+        : hypotBinary64(
             p.point[0] - previous.point[0],
             p.point[1] - previous.point[1],
             p.point[2] - previous.point[2],
@@ -294,7 +295,7 @@ export function solidIntersectionWalkCreate(
       observation === undefined,
     );
     if (next === null) return null;
-    const distance: number = Math.hypot(
+    const distance: number = hypotBinary64(
       next.point[0] - predicted[0],
       next.point[1] - predicted[1],
       next.point[2] - predicted[2],

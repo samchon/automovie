@@ -9,11 +9,12 @@ import type { IFlowDepthTarget } from "./IFlowDepthTarget";
 /**
  * Draw the scene's reciprocal camera-space depth into the float target, as
  * the depth pass's `relative` range draws it before normalizing, and read it
- * back bottom-up.
+ * back bottom-up into `holder`'s pooled scratch buffer.
  *
- * The renderer's framebuffer selection, raster rectangle, clear and
- * tone-mapping state are restored, every independent restoration attempted
- * after a failure.
+ * The returned view has exact length `width * height * 4` and remains valid
+ * until the next `drawFlowDepth` call on the same `holder`. The renderer's
+ * framebuffer selection, raster rectangle, clear and tone-mapping state are
+ * restored, every independent restoration attempted after a failure.
  */
 export function drawFlowDepth(
   holder: IFlowDepthTarget,
@@ -45,7 +46,13 @@ export function drawFlowDepth(
     });
   }
   const target: THREE.WebGLRenderTarget = holder.target;
-  const pixels: Float32Array = new Float32Array(width * height * 4);
+  const needed: number = width * height * 4;
+  if (holder.pixels === undefined || holder.pixels.length < needed)
+    holder.pixels = new Float32Array(needed);
+  const pixels: Float32Array =
+    holder.pixels.length === needed
+      ? holder.pixels
+      : holder.pixels.subarray(0, needed);
   const mode: ReturnType<typeof applyRenderMode> = applyRenderMode(
     scene,
     "depth",

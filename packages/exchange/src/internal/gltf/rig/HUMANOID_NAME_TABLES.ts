@@ -219,21 +219,12 @@ function bipedBone(name: string): string | undefined {
 }
 
 /**
- * Joint names of common rig conventions.
- *
- * The rows of every named convention are ported from the mapping files of
- * saturday06's VRM-Addon-for-Blender at a10784be18,
- * `src/io_scene_vrm/common/human_bone_mapper`, except its MikuMikuDance table,
- * which reads a Blender property no glTF or BVH file carries, and its two game
- * engine tables, whose rigs are not read. MIT License, Copyright (c) 2018 iCyP,
- * Copyright (c) 2022 saturday06. `VRM` holds the bone names of the VRM
- * specification itself.
+ * Joint names of common humanoid rig conventions and standard VRM humanoid bone
+ * aliases.
  *
  * The first entry is AutoMovie's own table, which also reads names that mix
- * conventions. The order decides nothing.
- *
- * @reference [VRM Add-on for Blender](https://github.com/saturday06/VRM-Addon-for-Blender):
- * the bone names of its mappers
+ * conventions. `VRM` holds the bone names of the VRM specification itself. The
+ * order decides nothing.
  */
 export const HUMANOID_NAME_TABLES: readonly IAutoMovieJointNaming[] = [
   { name: "AutoMovie", jointOf: humanoidBoneOfName },
@@ -247,7 +238,7 @@ export const HUMANOID_NAME_TABLES: readonly IAutoMovieJointNaming[] = [
   ),
   table("Microsoft Rocketbox (Bip01)", prefixed("Bip01 ", ROCKETBOX)),
   table("Microsoft Rocketbox (Bip02)", prefixed("Bip02 ", ROCKETBOX)),
-  table("MPFB2 (Default)", {
+  table("HM08 (Default)", {
     center: [
       ["jaw", "jaw"],
       ["head", "head"],
@@ -300,7 +291,7 @@ export const HUMANOID_NAME_TABLES: readonly IAutoMovieJointNaming[] = [
       ),
     ],
   })),
-  table("Cats Blender Plugin Fixed Model", {
+  table("Cats Fixed Model", {
     center: [
       ["Hips", "hips"],
       ["Spine", "spine"],

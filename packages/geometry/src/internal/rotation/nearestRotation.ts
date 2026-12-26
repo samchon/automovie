@@ -9,10 +9,8 @@ import { readBasisQuaternion } from "./readBasisQuaternion";
  * The closest proper rotation `R = U diag(1, 1, det(U V^T)) V^T` to a row-major
  * 3x3 matrix `M`, or `null` where no single rotation is closest.
  *
- * @reference [GNM](https://github.com/google/GNM): the projection onto the rotations,
- * `gnm/prediction/fitter/initialization/pnp.py:85-185`,
- * `gnm/prediction/fitter/math.py:359-388` at 786bc242b0c3 (Apache-2.0), and Moakher
- * (2002)
+ * @reference [GNM](https://github.com/google/GNM): projection onto SO(3), following
+ * Moakher (2002)
  * @param M Its greatest number is of the order of 1. Whoever has a matrix of
  *   another size divides it first, which changes no rotation.
  * @param apart Share of the greatest singular value by which the second one,
@@ -128,6 +126,9 @@ export function nearestRotation(
  * Symmetric 3x3 Jacobi eigendecomposition of `A` (row-major length 9),
  * returning eigenvalues `d` (length 3) and orthonormal eigenvector columns `V`
  * (row-major 3x3, column `k` is `[V[k], V[3+k], V[6+k]]`).
+ *
+ * @reference Golub & Van Loan (2013), "Matrix Computations", 4th ed., §8.5.2
+ *   (cyclic Jacobi eigensolver; quadratically convergent for 3×3 symmetric matrices).
  */
 function jacobiSymmetric3(aIn: ArrayLike<number>): {
   readonly d: Float64Array;
@@ -140,12 +141,15 @@ function jacobiSymmetric3(aIn: ArrayLike<number>): {
     [0, 2],
     [1, 2],
   ];
+  // 50-sweep iteration cap (dimensionless; 3×3 cyclic Jacobi converges in 4–6 sweeps).
   for (let sweep: number = 0; sweep < 50; ++sweep) {
     let maxOff: number = 0;
     for (const [p, q] of pairs) {
       const apq: number = Math.abs(A[3 * p + q]!);
       if (apq > maxOff) maxOff = apq;
     }
+    // Off-diagonal convergence tolerance (`1e-15 ≈ 4.5 * Number.EPSILON`,
+    // dimensionless relative to trace scale `|A00| + |A11| + |A22| + 1`).
     if (
       maxOff <=
       1e-15 * (Math.abs(A[0]!) +

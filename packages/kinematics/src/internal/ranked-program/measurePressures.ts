@@ -21,18 +21,24 @@ export function measurePressures(
   loads: Float64Array,
   scale: number,
 ): void {
-  const { rows, columns, active, factors, pressures } = state;
-  const left: Float64Array = slope.slice(0, state.settled);
+  const { rows, rowFirst, rowLast, columns, active, factors, pressures } = state;
+  const settled: number = state.settled;
+  const left: Float64Array = slope.slice(0, settled);
   const write = (row: number, load: number): void => {
-    for (let column: number = 0; column < left.length; ++column)
-      left[column] = left[column]! - load * rows[row]![column]!;
+    if (load !== 0) {
+      const entries: Float64Array = rows[row]!;
+      const lo: number = rowFirst[row]!;
+      const hi: number = Math.min(settled - 1, rowLast[row]!);
+      for (let column: number = lo; column <= hi; ++column)
+        left[column] = left[column]! - load * entries[column]!;
+    }
     if (row >= from && row < to)
-      pressures[row] = load * factors[row]! / (scale *
-      scale);
+      pressures[row] = (load * (factors[row]! / scale)) / scale;
   };
-  active.forEach((row: number, position: number): void =>
-    write(row, loads[position]!),
-  );
-  for (let column: number = left.length - 1; column >= 0; --column)
-    write(columns[column]!, left[column]! / rows[columns[column]!]![column]!);
+  for (let position: number = 0; position < active.length; ++position)
+    write(active[position]!, loads[position]!);
+  for (let column: number = settled - 1; column >= 0; --column) {
+    const settledRow: number = columns[column]!;
+    write(settledRow, left[column]! / rows[settledRow]![column]!);
+  }
 }

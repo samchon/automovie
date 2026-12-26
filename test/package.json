@@ -2,15 +2,12 @@
   "private": true,
   "name": "@automovie/test",
   "version": "0.5.1",
-  "description": "AutoMovie host E2E scenarios, benchmarks and the no-emit test type-check program",
+  "description": "AutoMovie benchmarks and the no-emit test type-check program",
   "engines": {
     "node": ">=22.23.2"
   },
-  "main": "src/index.ts",
   "scripts": {
-    "test": "ttsx --no-plugins --noCheck src/index.ts",
-    "build": "ttsc --noEmit",
-    "start": "ttsx --no-plugins --noCheck src/index.ts"
+    "build": "ttsc --noEmit"
   },
   "author": "Samchon",
   "license": "MIT",

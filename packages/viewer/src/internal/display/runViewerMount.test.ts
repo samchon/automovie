@@ -190,6 +190,26 @@ describe("runViewerMount", (): void => {
     assert.equal(log.at(-1), "release");
   });
 
+  test("delivers frame-loop errors to onError after stopping and releasing", (): void => {
+    const refusal: Error = new Error("frame failed");
+    const reported: unknown[] = [];
+    const { handle, log, frame, waiting }: IBench = bench(
+      {
+        onError: (error: unknown): void => {
+          reported.push(error);
+        },
+      },
+      (): never => {
+        throw refusal;
+      },
+    );
+    frame(0);
+    assert.deepEqual(reported, [refusal]);
+    assert.equal(waiting(), false);
+    assert.deepEqual(log, ["frame 0", "release"]);
+    assert.throws((): void => handle.completeFrame(1), /closed/);
+  });
+
   test("tells a host's own drawing", (): void => {
     const { handle, log, frame }: IBench = bench();
     frame(0);

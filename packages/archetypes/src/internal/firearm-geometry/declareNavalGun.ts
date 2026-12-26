@@ -179,6 +179,20 @@ export function declareNavalGun(
         scaled(muzzle, outer),
       ),
     ],
+    fits: [
+      {
+        parts: ["tube", "trunnion-left", "trunnion-right"],
+        depth: {
+          operator: "max",
+          left: scaled(0.25 * (2 * tube - 1 - tube * muzzle), dim("bore")),
+          right: scaled(0.5 * build.trunnionWidth, dim("bore")),
+        },
+      },
+      {
+        parts: ["carriage", "trunnion-left", "trunnion-right"],
+        depth: scaled(0.5 * build.trunnionWidth, dim("bore")),
+      },
+    ],
     connections: [
       {
         parent: { part: null, offset: { y: bed } },
@@ -245,7 +259,7 @@ export function declareNavalGun(
     relations: [{ type: "apart", things: ["tube"], from: ["carriage"] }],
     sites: touching([
       {
-        id: "muzzle",
+        id: "mouth",
         at: {
           part: "tube",
           align: { y: "max" },

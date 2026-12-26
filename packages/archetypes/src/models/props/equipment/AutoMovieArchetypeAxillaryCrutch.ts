@@ -85,4 +85,34 @@ export namespace AutoMovieArchetypeAxillaryCrutch {
   /** Manufacturer envelope. */
   export const BANDS: Readonly<Record<"length", IAutoMovieModelBand>> = AXILLARY_CRUTCH_BANDS;
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = AXILLARY_CRUTCH_UNITS;
+
+  /**
+   * Reference axillary crutch specimen measurements in metres and kilograms for
+   * callers without a measured crutch. Pass all required dimensions explicitly
+   * to `create`; they remain required inputs, not defaults.
+   */
+  export const REFERENCE: Readonly<
+    Pick<
+      IParams,
+      | "diameter"
+      | "mass"
+      | "gripLength"
+      | "gripHeight"
+      | "splitHeight"
+      | "railHeight"
+      | "padWidth"
+      | "padHeight"
+      | "padDepth"
+    >
+  > = {
+    diameter: 0.022,
+    mass: 1,
+    gripLength: 0.115,
+    gripHeight: 0.81,
+    splitHeight: 0.42,
+    railHeight: 0.55,
+    padWidth: 0.18,
+    padDepth: 0.06,
+    padHeight: 0.04,
+  };
 }

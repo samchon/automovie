@@ -14,17 +14,13 @@ import { transportSkinFrame } from "./transportSkinFrame";
  * solve.
  *
  * References: O. Sorkine and M. Alexa, "As-Rigid-As-Possible Surface
- * Modeling", 2007, sections 2 and 3; libigl at fef4d6da, `arap.cpp` and
- * `cotmatrix.cpp`. The local rotations are replaced by the skin's own
+ * Modeling", 2007, sections 2 and 3. The local rotations are replaced by the skin's own
  * Jacobians, and an area term over the squared radius holds the result near
  * the driven surface.
  *
  * Offsets that a pose adds to the rest shape belong to the shape the surface is
  * fitted to, so the fit does not take them back. The stretch is still limited
  * against the rest shape itself.
- *
- * @reference [libigl](https://github.com/libigl/libigl): the rigid energy and its
- * cotangent weights
  */
 export function prepareSkinStrain(
   mesh: IAutoMovieMesh,
@@ -163,6 +159,10 @@ export function prepareSkinStrain(
       mate[j] = i;
     },
   );
+  const activeFaceList: number[] = [];
+  for (let f: number = 0; f < areas.length; ++f)
+    if (areas[f]) activeFaceList.push(f);
+  const activeFaces: Int32Array = Int32Array.from(activeFaceList);
   const prepareLimit: ReturnType<typeof prepareStretchLimit> | undefined =
     tangent && prepareStretchLimit(
       faces,
@@ -275,8 +275,8 @@ export function prepareSkinStrain(
         leaned: false,
       };
       if (limit && frames && tangent) {
-        for (let f: number = 0; f < areas.length; ++f) {
-          if (!areas[f]) continue;
+        for (let af: number = 0; af < activeFaces.length; ++af) {
+          const f: number = activeFaces[af]!;
           const t: number = 3 * f;
           transportSkinFrame(
             frames,

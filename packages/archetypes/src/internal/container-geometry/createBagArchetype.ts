@@ -158,6 +158,7 @@ export function createBagArchetype(
       ...fittings.connections,
     ],
     joints: fittings.joints,
+    fits: fittings.fits,
     sites: touching(fittings.sites),
     rig: {
       symmetries: sidesAlike(fittings.pairs ?? []),
@@ -434,6 +435,12 @@ function declareFittings(
   const bar: Quantity = scaled(0.5, dim("handleDiameter"));
   // A top lid carries what stands on it.
   const rides = form.opening === "top" ? "lid" : null;
+  const on: readonly string[] =
+    form.opening === "front"
+      ? ["body", "lid"]
+      : form.opening === "top"
+        ? ["lid"]
+        : [];
   return join(
     ...(form.opening === "open"
       ? [declareOpenWalls(extras.sheet, form.shoulderStrap, build)]
@@ -448,6 +455,7 @@ function declareFittings(
       build.colors.webbing,
       matter,
       rides,
+      on,
     ),
     ...(form.shoulderStrap
       ? [
@@ -459,6 +467,7 @@ function declareFittings(
             build.colors.webbing,
             matter,
             rides,
+            on,
           ),
         ]
       : []),
@@ -530,6 +539,12 @@ function declareBagHoist({
     ],
     connections: [],
     joints: [],
+    fits: [
+      {
+        parts: ["side-handle", "side-handle-riser-low", "side-handle-riser-high"],
+        depth: radius,
+      },
+    ],
     sites: [
       {
         id: "supportGrip",
@@ -606,8 +621,8 @@ function declareBagWear({ loops }: IBagMade): IBagFittings {
         }),
       ),
       ...([
-        { id: "leftStrapOpening", strap: "strap-left", up: 1 },
-        { id: "rightStrapOpening", strap: "strap-right", up: -1 },
+        { id: "leftStrapMouth", strap: "strap-left", up: 1 },
+        { id: "rightStrapMouth", strap: "strap-right", up: -1 },
       ] as const).map(
         (
           opening,
@@ -638,7 +653,7 @@ function declareBagWear({ loops }: IBagMade): IBagFittings {
     ],
     pairs: [
       ["leftShoulderLoop", "rightShoulderLoop"],
-      ["leftStrapOpening", "rightStrapOpening"],
+      ["leftStrapMouth", "rightStrapMouth"],
     ],
   };
 }
@@ -648,6 +663,7 @@ function join(...fittings: readonly IBagFittings[]): IBagFittings {
     parts: fittings.flatMap((each) => each.parts),
     connections: fittings.flatMap((each) => each.connections),
     joints: fittings.flatMap((each) => each.joints),
+    fits: fittings.flatMap((each) => each.fits ?? []),
     sites: fittings.flatMap((each) => each.sites),
     pairs: fittings.flatMap((each) => each.pairs ?? []),
   };
@@ -684,6 +700,7 @@ function declareCarry(
   webbing: string,
   matter: IAutoMovieModelLine.IMatter | undefined,
   rides: "lid" | null,
+  on: readonly string[],
 ): IBagFittings {
   const { site, feet } = CARRIES[id];
   const top: Quantity = sum(dim("height"), rise);
@@ -710,6 +727,7 @@ function declareCarry(
     ],
     connections: [],
     joints: [],
+    fits: on.length === 0 ? [] : [{ parts: [id, ...on], depth: radius }],
     sites: [
       {
         id: site,
@@ -892,6 +910,13 @@ function declareShoulderStraps(
     ),
     connections: [],
     joints: [],
+    fits:
+      clearance === undefined
+        ? []
+        : straps.map((strap) => ({
+            parts: [strap.id, `${strap.id}-join-low`, `${strap.id}-join-high`],
+            depth: radius,
+          })),
     sites: straps.flatMap(
       (
         strap,
@@ -932,7 +957,7 @@ function declareShoulderStraps(
 
 /** A pull bar on two posts that slide up out of the back. */
 function declarePull(
-  { pull, colors }: IBagMade,
+  { pull, wall, colors }: IBagMade,
   radius: Quantity,
 ): IBagFittings {
   const back = { part: null } as const;
@@ -995,6 +1020,16 @@ function declarePull(
         travel,
         rides: null,
         carries: ["pull", "pull-post-left", "pull-post-right"],
+      },
+    ],
+    fits: [
+      {
+        parts: ["pull", "pull-post-left", "pull-post-right"],
+        depth: { operator: "max", left: radius, right: pull.post },
+      },
+      {
+        parts: ["body", "pull-post-left", "pull-post-right"],
+        depth: Math.min(pull.post, wall),
       },
     ],
     sites: [

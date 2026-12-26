@@ -6,6 +6,13 @@ export interface IConjugateGradientSystem {
   /** Write `A` times `from` into `to`, `channels` numbers per row each. */
   apply: (from: Float64Array, to: Float64Array) => void;
 
+  /** Optional CSR form of `A x = D x - C x` enabling fused SpMV and row energy. */
+  readonly csr?: {
+    readonly start: Int32Array;
+    readonly neighbour: Int32Array;
+    readonly coupling: Float64Array;
+  };
+
   /** The right sides, `channels` numbers per row. */
   load: Float64Array;
 

@@ -94,4 +94,19 @@ export namespace AutoMovieArchetypeInfant {
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = INFANT_UNITS;
+
+  /**
+   * Reference specimen measurements in metres and kilograms, for display and
+   * for callers without a measured prop.
+   */
+  export const REFERENCE: Readonly<
+    Record<Exclude<Dimension, "back" | "neck">, number>
+  > = {
+    length: 0.46,
+    head: 0.12,
+    width: 0.14,
+    depth: 0.12,
+    mass: 4,
+    headMass: 1,
+  };
 }

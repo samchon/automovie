@@ -77,7 +77,7 @@ export function prepareSparseQuadratic(
       for (let row: number = 0; row < count; row++) {
         const upper: number = upperBounds[row]!;
         const lower: number = lowerBounds[row]!;
-        if (lower > upper || upper === -Infinity || lower === Infinity)
+        if (!(lower <= upper) || upper === -Infinity || lower === Infinity)
           return refuseSparseQuadratic("infeasible", { row, lower, upper });
         // Clarabel.rs b6aa042, src/solver/core/cones/supportedcone.rs:
         // ZeroConeT gives a fixed row one equation and no barrier diagonal.

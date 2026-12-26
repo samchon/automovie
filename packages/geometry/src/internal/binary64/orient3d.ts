@@ -1,3 +1,6 @@
+import { powerOfTwo } from "./binary64Operations/powerOfTwo";
+import { dyadicDeterminantToBinary64 } from "./dyadicDeterminantToBinary64";
+import { exactOrient3dBigInt } from "./exactOrient3dBigInt";
 import { SHEWCHUK_EPSILON } from "./shewchuk/SHEWCHUK_EPSILON";
 import { SHEWCHUK_RESULT_ERR_BOUND } from "./shewchuk/SHEWCHUK_RESULT_ERR_BOUND";
 import { shewchukCrossProduct } from "./shewchuk/shewchukCrossProduct";
@@ -11,6 +14,16 @@ const O3D_ERR_BOUND_A: number = (7 + 56 * SHEWCHUK_EPSILON) * SHEWCHUK_EPSILON;
 const O3D_ERR_BOUND_B: number = (3 + 28 * SHEWCHUK_EPSILON) * SHEWCHUK_EPSILON;
 const O3D_ERR_BOUND_C: number =
   (26 + 288 * SHEWCHUK_EPSILON) * SHEWCHUK_EPSILON * SHEWCHUK_EPSILON;
+// Nonzero inputs and differences in [2^-250, 2^300] guarantee every Stage A-D
+// product, TwoProduct error tail, and error bound stays normal and finite.
+const O3D_SAFE_MIN: number = powerOfTwo(-250);
+const O3D_SAFE_MAX: number = powerOfTwo(300);
+
+function unsafeOrient3dScalar(value: number): boolean {
+  if (value === 0) return false;
+  const mag: number = value < 0 ? -value : value;
+  return !(mag >= O3D_SAFE_MIN && mag <= O3D_SAFE_MAX);
+}
 
 /**
  * Exact adaptive-precision 3D orientation predicate (Shewchuk 1997).
@@ -22,7 +35,7 @@ const O3D_ERR_BOUND_C: number =
  * with zero heap allocations and zero module-level mutable scratch arrays.
  *
  * @reference [robust-predicates](https://github.com/mourner/robust-predicates): the
- * adaptive test, `src/orient3d.js:1-220` at 4b3c7422fd (Unlicense / Public Domain)
+ * adaptive orient3d test
  */
 export function orient3d(
   ax: number,
@@ -47,6 +60,26 @@ export function orient3d(
   const adz: number = az - dz;
   const bdz: number = bz - dz;
   const cdz: number = cz - dz;
+
+  if (
+    unsafeOrient3dScalar(ax) || unsafeOrient3dScalar(ay) || unsafeOrient3dScalar(az) ||
+    unsafeOrient3dScalar(bx) || unsafeOrient3dScalar(by) || unsafeOrient3dScalar(bz) ||
+    unsafeOrient3dScalar(cx) || unsafeOrient3dScalar(cy) || unsafeOrient3dScalar(cz) ||
+    unsafeOrient3dScalar(dx) || unsafeOrient3dScalar(dy) || unsafeOrient3dScalar(dz) ||
+    unsafeOrient3dScalar(adx) || unsafeOrient3dScalar(bdx) || unsafeOrient3dScalar(cdx) ||
+    unsafeOrient3dScalar(ady) || unsafeOrient3dScalar(bdy) || unsafeOrient3dScalar(cdy) ||
+    unsafeOrient3dScalar(adz) || unsafeOrient3dScalar(bdz) || unsafeOrient3dScalar(cdz)
+  ) {
+    if (
+      !Number.isFinite(ax) || !Number.isFinite(ay) || !Number.isFinite(az) ||
+      !Number.isFinite(bx) || !Number.isFinite(by) || !Number.isFinite(bz) ||
+      !Number.isFinite(cx) || !Number.isFinite(cy) || !Number.isFinite(cz) ||
+      !Number.isFinite(dx) || !Number.isFinite(dy) || !Number.isFinite(dz)
+    )
+      return NaN;
+    const exact = exactOrient3dBigInt(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz);
+    return dyadicDeterminantToBinary64(exact.det, exact.exponent);
+  }
 
   const bdxcdy: number = bdx * cdy;
   const cdxbdy: number = cdx * bdy;
@@ -158,6 +191,26 @@ function orient3dAdapt(
   const adz: number = az - dz;
   const bdz: number = bz - dz;
   const cdz: number = cz - dz;
+
+  if (
+    unsafeOrient3dScalar(ax) || unsafeOrient3dScalar(ay) || unsafeOrient3dScalar(az) ||
+    unsafeOrient3dScalar(bx) || unsafeOrient3dScalar(by) || unsafeOrient3dScalar(bz) ||
+    unsafeOrient3dScalar(cx) || unsafeOrient3dScalar(cy) || unsafeOrient3dScalar(cz) ||
+    unsafeOrient3dScalar(dx) || unsafeOrient3dScalar(dy) || unsafeOrient3dScalar(dz) ||
+    unsafeOrient3dScalar(adx) || unsafeOrient3dScalar(bdx) || unsafeOrient3dScalar(cdx) ||
+    unsafeOrient3dScalar(ady) || unsafeOrient3dScalar(bdy) || unsafeOrient3dScalar(cdy) ||
+    unsafeOrient3dScalar(adz) || unsafeOrient3dScalar(bdz) || unsafeOrient3dScalar(cdz)
+  ) {
+    if (
+      !Number.isFinite(ax) || !Number.isFinite(ay) || !Number.isFinite(az) ||
+      !Number.isFinite(bx) || !Number.isFinite(by) || !Number.isFinite(bz) ||
+      !Number.isFinite(cx) || !Number.isFinite(cy) || !Number.isFinite(cz) ||
+      !Number.isFinite(dx) || !Number.isFinite(dy) || !Number.isFinite(dz)
+    )
+      return NaN;
+    const exact = exactOrient3dBigInt(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz);
+    return dyadicDeterminantToBinary64(exact.det, exact.exponent);
+  }
 
   shewchukCrossProduct(bdx, bdy, cdx, cdy, bc);
   shewchukCrossProduct(cdx, cdy, adx, ady, ca);

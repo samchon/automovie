@@ -9,6 +9,7 @@ import type {
   IAutoMovieStagingPace,
   IAutoMovieStagingRelationEdge,
   IAutoMovieStagingScalar,
+  IAutoMovieStagingTolerance,
 } from "@automovie/interface";
 
 import { OPEN_TURNS } from "../../internal/statement/OPEN_TURNS";
@@ -160,7 +161,14 @@ export namespace AutoMovieMotionContact {
     readonly lasts: AutoMovieMotionWhen | null;
 
     /** Where a frame of the thing is when the receiver takes it. `null`, nobody states it. */
-    readonly place: { readonly frame: IAutoMovieFrameReference; readonly target: IAutoMovieFrameReference } | null;
+    readonly place: {
+      readonly frame: IAutoMovieFrameReference;
+      readonly target: IAutoMovieFrameReference;
+      /** Directions of `frame` in `target`. Turns are open where absent. */
+      readonly hold?: IAutoMovieDirections;
+      /** Greatest error of that place. Absent, that of the staging. */
+      readonly tolerance?: IAutoMovieStagingTolerance;
+    } | null;
 
     /** How the receiver stands then. */
     readonly stance: IAutoMovieMotionStance;
@@ -195,7 +203,7 @@ export namespace AutoMovieMotionContact {
               receiver.b,
               { ...receiver, begin: approached(receiver.begin, at("begin")) },
             ),
-            ...(place === null ? [] : [{ ...placed("place", at("contact"), place.frame, place.target), approach: { from: at("begin") } }]),
+            ...(place === null ? [] : [{ ...placed("place", at("contact"), place.frame, place.target, place.hold, place.tolerance), approach: { from: at("begin") } }]),
             ...stood(leading("contact", arrives, end), at("contact"), stance),
           ],
         };
@@ -418,6 +426,12 @@ export namespace AutoMovieMotionContact {
           ],
           lasting: borne(stance, end),
           way: [
+            ...(arrives === undefined ? [] : [{
+              type: "lock" as const,
+              id: "waits",
+              during: during(at("begin"), at("contact")),
+              coordinates: [coordinate],
+            }]),
             joined("holds", during(at("contact"), end), a, b, {
               ...join,
               begin: arrives === undefined

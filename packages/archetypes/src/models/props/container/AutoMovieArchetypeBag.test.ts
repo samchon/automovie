@@ -1,23 +1,23 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "@automovie/compiler";
 
 import { CONTAINER_INPUTS } from "../../../executable/cases/internal/CONTAINER_INPUTS";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeBandSweep } from "../../../internal/test/archetypes/archetypeBandSweep";
-import { archetypeDrawOnce } from "../../../internal/test/archetypes/archetypeDrawOnce";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeBag } from "./AutoMovieArchetypeBag";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
 type Kind = "suitcase" | "briefcase" | "toolbox" | "handbag" | "duffel";
 
-const compiler = new AutoMovieCompiler();
+const compiler = new AutoMovieCompiler({ capacity: 32 * 1024 * 1024 });
+afterAll(() => compiler.close());
 const STANLEY: string = "Stanley STST1-75520";
 const LONGCHAMP: string = "Longchamp Le Pliage M";
 
-const bag = archetypeDrawOnce((kind: Kind, seed: number) => {
+function bag(kind: Kind, seed: number) {
   const publication = requireArchetypeFixture(
     compiler.model.compile(
       AutoMovieArchetypeBag.create(
@@ -30,34 +30,42 @@ const bag = archetypeDrawOnce((kind: Kind, seed: number) => {
     compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
   );
   return { publication, reader };
-});
+}
 
-/** The body part's size along one axis. */
-function body(kind: Kind, axis: "x" | "y" | "z"): (seed: number) => number {
-  return (seed: number): number =>
-    archetypeExtent(bag(kind, seed).reader, axis, ["body"]).size;
+function bagDimensions(kind: Kind, seed: number) {
+  return requireArchetypeFixture(
+    compiler.model.product(
+      AutoMovieArchetypeBag.create(
+        { ...CONTAINER_INPUTS.bag[kind] },
+        seed,
+      ),
+      { type: "dimensions" },
+    ),
+  );
 }
 
 describe("AutoMovieArchetypeBag", (): void => {
   test("draws published toolbox and handbag dimensions inside cited maker bands", (): void => {
     assert.deepEqual(
-      archetypeBandSweep(
-        (
-          [
-            ["toolbox width", 0.482, 0.482, STANLEY, body("toolbox", "x")],
-            ["toolbox height", 0.25, 0.25, STANLEY, body("toolbox", "y")],
-            ["toolbox depth", 0.254, 0.254, STANLEY, body("toolbox", "z")],
-            ["handbag width", 0.3, 0.3, LONGCHAMP, body("handbag", "x")],
-            ["handbag height", 0.28, 0.28, LONGCHAMP, body("handbag", "y")],
-            ["handbag depth", 0.2, 0.2, LONGCHAMP, body("handbag", "z")],
-          ] satisfies [string, number, number, string, (s: number) => number][]
-        ).map(([name, minimum, maximum, source, measure]) => ({
-          name,
-          minimum,
-          maximum,
-          source,
-          measure,
-        })),
+      archetypeBandSweep.verify(
+        [
+          { name: "toolbox width", minimum: 0.482, maximum: 0.482, source: STANLEY, drawn: ({ toolbox }) => toolbox.width!, measure: ({ toolbox }) => archetypeExtent(toolbox.reader, "x", ["body"]).size },
+          { name: "toolbox height", minimum: 0.25, maximum: 0.25, source: STANLEY, drawn: ({ toolbox }) => toolbox.height!, measure: ({ toolbox }) => archetypeExtent(toolbox.reader, "y", ["body"]).size },
+          { name: "toolbox depth", minimum: 0.254, maximum: 0.254, source: STANLEY, drawn: ({ toolbox }) => toolbox.depth!, measure: ({ toolbox }) => archetypeExtent(toolbox.reader, "z", ["body"]).size },
+          { name: "handbag width", minimum: 0.3, maximum: 0.3, source: LONGCHAMP, drawn: ({ handbag }) => handbag.width!, measure: ({ handbag }) => archetypeExtent(handbag.reader, "x", ["body"]).size },
+          { name: "handbag height", minimum: 0.28, maximum: 0.28, source: LONGCHAMP, drawn: ({ handbag }) => handbag.height!, measure: ({ handbag }) => archetypeExtent(handbag.reader, "y", ["body"]).size },
+          { name: "handbag depth", minimum: 0.2, maximum: 0.2, source: LONGCHAMP, drawn: ({ handbag }) => handbag.depth!, measure: ({ handbag }) => archetypeExtent(handbag.reader, "z", ["body"]).size },
+        ],
+        {
+          draw: (seed: number) => ({
+            toolbox: bagDimensions("toolbox", seed),
+            handbag: bagDimensions("handbag", seed),
+          }),
+          produce: (seed: number) => ({
+            toolbox: bag("toolbox", seed),
+            handbag: bag("handbag", seed),
+          }),
+        },
       ),
       [],
     );

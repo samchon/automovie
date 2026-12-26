@@ -70,6 +70,9 @@ export namespace IMadeMovement {
 
     /** What was told while they were found. */
     readonly told: readonly Parameters<IPasses["tell"]>[];
+
+    /** Whether these root curves were restored verbatim from resumed post-correction pieces. */
+    readonly resumed?: boolean;
   }
 
   /** A movement in which a body has one place where its holder changes. */
@@ -79,6 +82,9 @@ export namespace IMadeMovement {
 
     /** What gives the root its place in each entry, or `null` for a part of one. */
     readonly sections: readonly (IRootSection | null)[];
+
+    /** Internal root-section transitions strictly inside each entry, in rising order. */
+    readonly inner?: readonly (readonly IRootSection[])[];
 
     /** The movement, each entry at the number that it had before. */
     readonly pieces: readonly IAutoMovieResolvedPieces[];

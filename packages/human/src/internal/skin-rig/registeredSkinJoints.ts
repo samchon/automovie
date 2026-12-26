@@ -1,9 +1,11 @@
 import { AutoMovieGeometryRigidTransform as R } from "@automovie/geometry";
 import type {
+  AutoMovieHumanJointName,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieModelProducts,
 } from "@automovie/interface";
 
+import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
 import type { IRegisteredHumanSkinRig } from "./IRegisteredHumanSkinRig";
 
 /**
@@ -27,13 +29,12 @@ export function registeredSkinJoints(
       parent,
     );
     if (!ancestor) throw new Error(`Unknown parent ${parent} of ${bone}.`);
+    const row = HUMAN_JOINT_TABLE.get(bone);
     bindings.set(bone, {
       joint: bone,
-      pivot: bone === "leftUpperLid" || bone === "leftLowerLid"
-        ? "leftEye"
-        : bone === "rightUpperLid" || bone === "rightLowerLid"
-          ? "rightEye"
-          : ancestor.pivot,
+      pivot: (row?.part === "UpperLid" || row?.part === "LowerLid") && row.parent !== null
+        ? (row.parent as AutoMovieHumanJointName)
+        : ancestor.pivot,
       inverseBind: R.inverse(R.bone(entry)),
     });
   }

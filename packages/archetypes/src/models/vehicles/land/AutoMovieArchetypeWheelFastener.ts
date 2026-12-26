@@ -32,4 +32,7 @@ export namespace AutoMovieArchetypeWheelFastener {
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     return createWheelServiceFastener(params);
   }
+
+  /** Reference fastener mass in kilograms. */
+  export const REFERENCE = { mass: 0.25 } as const;
 }

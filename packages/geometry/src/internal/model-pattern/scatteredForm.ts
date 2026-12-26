@@ -18,6 +18,7 @@ import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { oneSidedArea } from "./oneSidedArea";
 import { shadeCopies } from "./shadeCopies";
+import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Draw the scattered copies of one element as one mesh, whose frame is the place that
@@ -31,6 +32,7 @@ export function scatteredForm(
   part: (name: string) => IModelPlacement, anchor: (
     a: IAutoMovieModelAnchor,
   ) => IAutoMovieTransform,
+  tell?: (reason: string) => void,
 ): IModelForm {
   const { place, vary, shade, stem } = rule;
   if (stem && (stem.length <= 0 || stem.radius <= 0 || (stem.tip ??
@@ -39,9 +41,16 @@ export function scatteredForm(
     throw new RangeError("Invalid stem of a scattered copy");
   const element: IAutoMovieMesh = formsMesh(forms);
   const area: number = place.type === "cover" || shade || stem
-    ? oneSidedArea(forms)
+    ? oneSidedArea(forms, tell)
     : 0;
-  const { frame, count, unit, read } = scatterCopies(id, rule, area, part, anchor);
+  const { frame, count, unit, read } = scatterCopies(
+    id,
+    rule,
+    area,
+    part,
+    anchor,
+    tell,
+  );
   const corners: IAutoMovieVector3[] = [];
   let height: number = 0;
   for (let k: number = 0; k < element.positions.length; k += 3) {
@@ -80,7 +89,7 @@ export function scatteredForm(
       positions[to + 2] = p.z;
       if (!own || !normals) continue;
       const turn: number = arc * (corner.y / (height || 1));
-      const [sin, cos] = [Math.sin(turn), Math.cos(turn)];
+      const [sin, cos] = [sinBinary64(turn), cosBinary64(turn)];
       const [up, out] = [own[3 * k + 1]!, own[3 * k + 2]!];
       const n: IAutoMovieVector3 = rotateVector(rotation, {
         x: own[3 * k]!,

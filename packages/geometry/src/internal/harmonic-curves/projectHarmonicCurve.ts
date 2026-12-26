@@ -1,4 +1,5 @@
 import { harmonicWidth } from "./harmonicWidth";
+import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Least-squares Fourier coefficients of a closed curve sampled at uniform
@@ -9,7 +10,7 @@ export function projectHarmonicCurve(
   order: number,
 ): number[] {
   const n: number = samples.length;
-  if (n <= 2 * order)
+  if (!(order >= 0) || !Number.isInteger(order) || n <= 2 * order)
     throw new Error("Harmonic projection needs more samples than terms");
 
   const offset: number = harmonicWidth(order);
@@ -24,8 +25,8 @@ export function projectHarmonicCurve(
 
     // Harmonics: weight 2/n, the inverse of the discrete norm n/2.
     for (let k: number = 1; k <= order; k++) {
-      const c: number = (2 / n) * Math.cos(k * t);
-      const s: number = (2 / n) * Math.sin(k * t);
+      const c: number = (2 / n) * cosBinary64(k * t);
+      const s: number = (2 / n) * sinBinary64(k * t);
 
       out[2 * k - 1]! += p[0] * c;
       out[2 * k]! += p[0] * s;

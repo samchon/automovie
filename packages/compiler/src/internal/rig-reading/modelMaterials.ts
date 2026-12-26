@@ -6,6 +6,7 @@ import type {
   IAutoMovieRigMaterial,
   IAutoMovieRigSite,
 } from "@automovie/interface";
+import { AutoMoviePhysicsRollingResistance } from "@automovie/physics";
 
 import type { IModelSource } from "./IModelSource";
 import { soleSphere } from "./soleSphere";
@@ -77,7 +78,14 @@ export function modelMaterials(
       id,
       ...(own === undefined ? {} : frictionOf(own)),
       ...(source.restitution === null ? {} : { restitution: source.restitution }),
-      ...(radius === null || share === undefined ? {} : { rolling: share * radius }),
+      ...(radius === null || share === undefined
+        ? {}
+        : {
+            rolling: AutoMoviePhysicsRollingResistance.leverArm({
+              coefficient: share,
+              radius,
+            }),
+          }),
       ...(pressed.has(id) ? { pressed: pressed.get(id)! } : {}),
       ...(substance?.acoustic === undefined ? {} : { acoustic: substance.acoustic }),
       ...(substance?.scraping === undefined ? {} : { scraping: substance.scraping.power }),

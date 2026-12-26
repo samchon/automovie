@@ -1,24 +1,30 @@
 import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
+import { footAfter } from "../../../internal/dance/footAfter";
+import type { StatementDraft } from "../../../internal/statement/StatementDraft";
+import { UNSTATED } from "../../../internal/statement/UNSTATED";
+import { act } from "../../../internal/statement/act";
+import { after } from "../../../internal/statement/after";
+import { at } from "../../../internal/statement/at";
 import { bodyOf } from "../../../internal/statement/bodyOf";
 import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
 import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
-import { SPREADS } from "../../../internal/whole-body/SPREADS";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { spreadsOf } from "../../../internal/whole-body/spreadsOf";
 import { beat } from "../../../internal/whole-body/beat";
 import { foothold } from "../../../internal/whole-body/foothold";
 import { limbsOf } from "../../../internal/whole-body/limbsOf";
+import { otherOf } from "../../../internal/whole-body/otherOf";
 import type { sized } from "../../../internal/whole-body/sized";
-import type { IAutoMovieMotionBody } from "../../../primitives/act/IAutoMovieMotionBody";
+import { standsOn } from "../../../internal/whole-body/standsOn";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
+import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
-import { SIDES } from "../../../internal/whole-body/SIDES";
-import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
-import { otherOf } from "../../../internal/whole-body/otherOf";
-import { outOf } from "../../../internal/whole-body/outOf";
-import { roundOf as turnedPlace } from "../../../internal/whole-body/roundOf";
+import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
@@ -56,11 +62,18 @@ export namespace AutoMovieMotionDance {
     /** Where the foot comes to. */
     readonly foot: IPlace;
 
-    /** Where the hips are then. Between both feet when absent. */
+    /** Where the hips are then. Open over the bearing foot when absent. */
     readonly hips?: IPlace;
 
-    /** Legs by which the hips are higher than in a stand, negative when lower. A little lower when absent. */
+    /** Legs by which the hips are higher than in a stand, negative when lower. Open when absent. */
     readonly rises?: number;
+
+    /**
+     * Seconds for which this foot is in the air before it comes down. That of the dance when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly air?: number;
 
     /** Whether only the ball of the foot comes down. */
     readonly ball?: boolean;
@@ -78,60 +91,45 @@ export namespace AutoMovieMotionDance {
      */
     readonly steps: readonly [IStep, ...IStep[]];
 
-    /** Legs by which a foot is lifted on its way. 0.03 when absent. */
-    readonly lift?: number;
+    /** Legs by which a foot is lifted on its way. */
+    readonly lift: number;
 
     /**
-     * How long a foot is in the air before it comes down. A sharp dance leaves the floor late and
-     * comes down at once, and a smooth one takes the whole beat.
+     * Seconds for which a foot is in the air before it comes down, where a step states none.
+     *
+     * @exclusiveMinimum 0
      */
-    readonly air?: {
-      /**
-       * Share of the time since the footfall before. 0.85 when absent.
-       *
-       * @exclusiveMinimum 0
-       * @maximum 1
-       */
-      readonly share?: number;
-
-      /**
-       * The most seconds of it. 0.35 when absent.
-       *
-       * @exclusiveMinimum 0
-       */
-      readonly most?: number;
-    };
+    readonly air: number;
 
     /** Seconds from the last footfall to a quiet stand, the moment `stood`. `null`, the body stays as the last step leaves it. */
     readonly closes?: number | null;
   }
 
   /** Step by step. Each foot stays where it came down until its next step. */
-  export function steps({ body, by, stood: stoodAt, steps: falls, lift = 0.03, air: { share = SHARE, most = LONGEST } = {}, closes = 0.4, ...start }: ISteps): IAutoMovieStagingGroup {
-    const { leg, over, touches, wayFrom } = floorOf(body, by, stoodAt ?? start.from);
-    const hips = (count: number): IPlace & { readonly rises: number } => {
-      const [left, right] = [footAfter(falls, "left", count), footAfter(falls, "right", count)];
-      const { hips: stated, rises = -0.02 } = falls[count - 1] ?? {};
-      return { ...(stated ?? { x: between(left.x, right.x), z: between(left.z, right.z), turn: between(left.turn, right.turn) }), rises };
-    };
-    /** Seconds in the air before a footfall. */
-    const airs = (index: number): number => Math.min(most, share * (falls[index]!.at - (falls[index - 1]?.at ?? 0)));
-    const [first, ...others] = falls.flatMap(({ name, at: comes, side, foot: to }, index) => {
+  export function steps({ body, by, stood: stoodAt, steps: falls, lift, air, closes = 0.4, ...start }: ISteps): IAutoMovieStagingGroup {
+    const stood: IAutoMovieInstantReference = stoodAt ?? start.from;
+    const { leg, placed, touches, wayFrom } = floorOf(body, by, stood);
+    const { massOver } = standsOn({ body, stood });
+    const spreads = spreadsOf(body);
+    const turnAfter = (count: number): number => between(footAfter(falls, "left", count).turn, footAfter(falls, "right", count).turn);
+    const [first, ...others] = falls.flatMap(({ name, at: comes, side, foot: to, hips: stated, rises, air: stepAir }, index) => {
       const [before, last]: readonly [IPlace, number] = [footAfter(falls, side, index), falls[index - 1]?.at ?? 0];
-      const half: number = airs(index) / 2;
+      const half: number = (stepAir ?? air) / 2;
       const sole = onPart(body, `${side}Sole`);
       return [
-        beat(`off ${name}`, comes - 2 * half - last, index === 0 ? { root: over(otherOf(side), { ...hips(0), rises: -0.02 }), sets: "begin" } : {}),
+        beat(`off ${name}`, comes - 2 * half - last, index === 0 ? { root: placed({}, undefined, true), named: [massOver({ [`${otherOf(side)}Sole`]: 1 })], sets: "begin" } : {}),
         beat(`mid ${name}`, half, {
           sets: `off ${name}`,
-          named: [{ frame: sole, in: wayFrom(facing(held(sole, stoodAt ?? start.from)), { x: between(before.x, to.x), z: between(before.z, to.z) }), place: { x: 0, y: leg(lift), z: 0 }, spread: SPREADS.sole }],
+          named: [{ frame: sole, in: wayFrom(facing(held(sole, stood)), { x: between(before.x, to.x), z: between(before.z, to.z) }), place: { x: 0, y: leg(lift), z: 0 }, spread: spreads.sole }],
         }),
-        beat(name, half, { root: over(side, hips(index + 1)) }),
+        beat(name, half, stated === undefined
+          ? { root: placed({ turn: turnAfter(index + 1) }, rises, true), named: [massOver({ [`${side}Sole`]: 1 })] }
+          : { root: placed(stated, rises) }),
       ];
     });
     return AutoMovieMotionPassage.course({
       ...start,
-      beats: [first!, ...others, ...(closes === null ? [] : [beat("stood", closes, { root: over(null, { ...hips(falls.length), rises: 0 }) })])],
+      beats: [first!, ...others, ...(closes === null ? [] : [beat("stood", closes, { root: placed({ turn: turnAfter(falls.length) }, undefined, true), named: [massOver({ leftSole: 0.5, rightSole: 0.5 })] })])],
       balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: `off ${falls[0].name}` }, ...(closes === null ? [] : [{ bodies: [bodyOf.id(body)] as const, from: "stood", to: null }])],
       contacts: SIDES.flatMap((side): readonly IContact[] => {
         const own = falls.flatMap(({ side: foot, name, ball = false }, index) => (foot === side ? [{ name, ball, index }] : []));
@@ -149,11 +147,6 @@ export namespace AutoMovieMotionDance {
         ];
       }),
     });
-  }
-
-  /** Where a foot is after so many footfalls. */
-  export function footAfter(steps: readonly IStep[], side: AutoMovieBodySide, count: number): IPlace {
-    return steps.slice(0, count).filter((step) => step.side === side).at(-1)?.foot ?? {};
   }
 
   /** Both feet stay and the hips go somewhere on each beat. */
@@ -178,41 +171,109 @@ export namespace AutoMovieMotionDance {
    *
    * @returns The act with the moments `beat1` and so on, `up1` and so on half a beat later, and `stood`.
    */
-  export function sway({ body, stood: stoodAt, opens, seconds, count, aside = 0, sinks = 0, free = [], ...start }: ISway): IAutoMovieStagingGroup {
-    const { over, touches } = floorOf(body, "leg", stoodAt ?? start.from);
-    const hips = (x: number, rises: number) => ({ root: over(null, { x, rises }) });
-    return AutoMovieMotionPassage.course({
-      ...start, balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: null }],
-      beats: [
-        beat("still", opens / 2, { ...hips(0, 0), sets: "begin" }),
-        ...Array.from({ length: count }, (_, index) => {
-          const x: number = index % 2 === 0 ? aside : -aside;
-          return [beat(`beat${index + 1}`, index === 0 ? opens / 2 : seconds / 2, hips(x, -sinks)), beat(`up${index + 1}`, seconds / 2, hips(aside === 0 || index === count - 1 ? 0 : 0.2 * x, 0))];
-        }).flat(),
-        beat("stood", 0.4, hips(0, 0)),
-      ],
-      contacts: SIDES.flatMap((side) => FOOT_PARTS.filter((part) => !free.includes(`${side}${part}`)).map((part) => touches(side, part, {}, { from: "begin", to: null, sets: null }))),
+  export function sway(props: ISway): IAutoMovieStagingGroup {
+    const { location } = props;
+    return act(props, ({ body, stood: stoodAt, opens, seconds, count, aside = 0, sinks = 0, free = [] }) => {
+      const stood: IAutoMovieInstantReference = stoodAt ?? at("begin");
+      const { placed, touches } = floorOf(body, "leg", stood);
+      const ends = SIDES.flatMap((side) => FOOT_PARTS.filter((part) => !free.includes(`${side}${part}`)).map((part) => {
+        const { from: _from, to: _to, sets: _sets, ...join } = touches(side, part, {}, { from: "begin", to: null, sets: null });
+        return join;
+      }));
+      const [firstEnd, ...otherEnds] = ends;
+      const moments: readonly StatementDraft[] = [
+        after("still", at("begin"), opens / 2),
+        ...Array.from({ length: count }, (_, index) => [
+          after(`beat${index + 1}`, at("begin"), opens + index * seconds),
+          after(`up${index + 1}`, at("begin"), opens + (index + 0.5) * seconds),
+        ]).flat(),
+        after("stood", at(`up${count}`), 0.4),
+        after("end", at("stood"), 0),
+      ];
+      const stillPose = { root: placed({}, 0), named: [], joints: [], free: [] };
+      const bearing: readonly StatementDraft[] = firstEnd === undefined ? [] : [
+        AutoMovieMotionContact.bear({
+          id: "stands",
+          location,
+          from: at("begin"),
+          lasts: null,
+          balanced: [bodyOf.id(body)],
+          pose: aside === 0 && sinks === 0 ? stillPose : UNSTATED,
+          ends: [firstEnd, ...otherEnds],
+        }),
+      ];
+      if (aside === 0 && sinks === 0) return { moments, way: bearing };
+      const fullCycles: number = aside === 0 ? Math.max(0, count - 1) : Math.floor((count - 1) / 2);
+      const period: number = aside === 0 ? seconds : 2 * seconds;
+      const cyclePositions: readonly AutoMovieMotionPassage.IRepeat.IPosition[] = aside === 0
+        ? [
+          { name: "rise", share: 0.5, root: placed({}, 0), named: [], bends: [] },
+          { name: "dip", share: 1, root: placed({}, -sinks), named: [], bends: [] },
+        ]
+        : [
+          { name: "riseOdd", share: 0.25, root: placed({ x: 0.2 * aside }, 0), named: [], bends: [] },
+          { name: "dipEven", share: 0.5, root: placed({ x: -aside }, -sinks), named: [], bends: [] },
+          { name: "riseEven", share: 0.75, root: placed({ x: -0.2 * aside }, 0), named: [], bends: [] },
+          { name: "dipOdd", share: 1, root: placed({ x: aside }, -sinks), named: [], bends: [] },
+        ];
+      const tailBeats: readonly [AutoMovieMotionPassage.ICourse.IBeat, ...AutoMovieMotionPassage.ICourse.IBeat[]] = aside !== 0 && count % 2 === 0
+        ? [
+          beat("riseTail", seconds / 2, { root: placed({ x: 0.2 * aside }, 0), sets: "begin" }),
+          beat("dipTail", seconds / 2, { root: placed({ x: -aside }, -sinks) }),
+          beat("upTail", seconds / 2, { root: placed({}, 0) }),
+          beat("stood", 0.4, { root: placed({}, 0) }),
+        ]
+        : [
+          beat("upTail", seconds / 2, { root: placed({}, 0), sets: "begin" }),
+          beat("stood", 0.4, { root: placed({}, 0) }),
+        ];
+      return {
+        moments,
+        way: [
+          ...bearing,
+          AutoMovieMotionPassage.course({
+            id: "enters",
+            location,
+            from: at("begin"),
+            balanced: [],
+            contacts: [],
+            beats: [beat("still", opens / 2, { root: placed({}, 0), sets: "begin" }), beat("beat1", opens / 2, { root: placed({ x: aside }, -sinks) })],
+          }),
+          ...(fullCycles === 0 ? [] : [AutoMovieMotionPassage.repeat({
+            id: "sways",
+            location,
+            from: at("enters/beat1"),
+            period: { least: period, most: period },
+            count: fullCycles,
+            parts: [{ id: "hips", phase: 0, contacts: [], joints: [], positions: cyclePositions }],
+          })]),
+          AutoMovieMotionPassage.course({
+            id: "closes",
+            location,
+            from: at(fullCycles === 0 ? "enters/beat1" : "sways/end"),
+            balanced: [],
+            contacts: [],
+            beats: tailBeats,
+          }),
+        ],
+      };
     });
-  }
-
-  /** A place turned to the left about the upright through the origin. */
-  export function roundOf(place: Omit<IPlace, "turn">, degrees: number): { readonly x: number; readonly z: number } {
-    return turnedPlace(place, degrees);
   }
 }
 
 /** Places of the hips and the feet of a dancer. */
 function floorOf(body: IAutoMovieMotionBody, by: AutoMovieMotionDance.ISteps["by"], stood: IAutoMovieInstantReference) {
   const { leg, ways } = limbsOf(body);
+  const spreads = spreadsOf(body);
   const wayFrom = (frame: IAutoMovieFrameReference, place: sized.IPlace): IAutoMovieFrameReference => shifted(frame, ways(by, place));
   return {
     leg, wayFrom,
 
-    /** The hips a little over one foot, or over neither. */
-    over: (side: AutoMovieBodySide | null, { x = 0, z = 0, turn = 0, rises }: AutoMovieMotionDance.IPlace & { readonly rises: number }): IAutoMovieMotionPlacing => {
-      const beside = turnedPlace({ x: side === null ? 0 : 0.054 * outOf(side) }, turn);
-      return { frame: onPart(body), in: wayFrom(held(onPart(body), stood), { x, z }), place: { x: leg(beside.x), y: leg(rises), z: leg(beside.z) }, facing: turn, spread: SPREADS.going };
-    },
+    /** The hips at a place or facing a direction, with their height open when none is stated. */
+    placed: ({ x = 0, z = 0, turn = 0 }: AutoMovieMotionDance.IPlace, rises?: number, open: boolean = false): IAutoMovieMotionPlacing => ({
+      frame: onPart(body), in: open ? held(onPart(body), stood) : wayFrom(held(onPart(body), stood), { x, z }),
+      place: { ...(open ? {} : { x: 0, z: 0 }), ...(rises === undefined ? {} : { y: leg(rises) }) }, facing: turn, spread: spreads.going,
+    }),
 
     /** A part of a sole on the ground where it is when the whole sole has gone to a place. */
     touches: (side: AutoMovieBodySide, part: foothold.End, { turn, ...place }: AutoMovieMotionDance.IPlace, span: foothold.IFoothold["span"]): IContact =>
@@ -223,7 +284,3 @@ function floorOf(body: IAutoMovieMotionBody, by: AutoMovieMotionDance.ISteps["by
 function between(a: number = 0, b: number = 0): number {
   return (a + b) / 2;
 }
-
-/** Share of the time between two footfalls for which the foot is in the air, and the most seconds of it, where the author states none. */
-const SHARE: number = 0.85;
-const LONGEST: number = 0.35;

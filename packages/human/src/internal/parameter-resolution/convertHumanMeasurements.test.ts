@@ -14,6 +14,7 @@ import { AutoMovieHumanMeasurements } from "../../generation/anatomy/AutoMovieHu
 import type { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
 import type { IAutoMovieHumanMeasurements } from "../../typings/IAutoMovieHumanMeasurements";
 import { createHumanParameterExample } from "../test/people/createHumanParameterExample";
+import { HUMAN_AVERAGE_PARAMETERS } from "./HUMAN_AVERAGE_PARAMETERS";
 
 const PRIOR: IAutoMovieHumanSurveyPrior = { type: "mass", massKg: 78, ageYears: 30 };
 
@@ -78,9 +79,9 @@ test("an omitted measurement stays out of the observations and takes an estimate
   assert.equal(missing?.reason, "unmodelled");
   assert.equal(value.measures.highHipCircumference, undefined);
 
-  // Without a sex no population is chosen for the estimate. The resolver takes
-  // the mean woman of ANSUR 1988, 1629.4 mm tall.
-  const empty: AutoMovieHumanMeasurements.IConversion = convert({});
+  // Without a sex no population is chosen for the estimate. With the mean
+  // woman's head, the resolver takes the mean woman of ANSUR 1988, 1629.4 mm tall.
+  const empty: AutoMovieHumanMeasurements.IConversion = convert({}, HUMAN_AVERAGE_PARAMETERS.female.head);
   assert.deepEqual(empty.parameters.body.anatomy, {});
   assert.equal(empty.estimate.inferred.length, 0);
   assert.equal(empty.measures.sex, "female");

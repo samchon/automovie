@@ -15,8 +15,11 @@ export function boundSum(
   sum: IAutoMovieResolvedRig.ISum,
   room: (coordinate: number) => IAutoMovieRigRange,
 ): IAutoMovieRigRange {
-  let [least, most]: [number, number] = [0, 0];
-  for (const [slot, factor] of sum.factors.entries()) {
+  let least: number = 0;
+  let most: number = 0;
+  const factors: Float64Array = sum.factors;
+  for (let slot: number = 0; slot < factors.length; ++slot) {
+    const factor: number = factors[slot]!;
     // A term without a share counts for nothing, also where its coordinate has no end.
     if (factor === 0) continue;
     const term: IRigFollowBounds = boundTerm(sum, slot, room);

@@ -87,9 +87,9 @@ export namespace AutoMovieArchetypeStageWeaponProp {
    * - `grip`: every form's hand grip at `gripHeight`, a handle one hand holds in
    *   a power grip round the shaft, `gripLength` long, with `+X` up the shaft and
    *   `+Y` toward `-Z`.
-   * - `grip-lower`, `grip-upper`: a pole blade's two hand places at `gripLower`
+   * - `lowerGrip`, `upperGrip`: a pole blade's two hand places at `gripLower`
    *   and `gripUpper`, framed like `grip`.
-   * - `shaft`: a pole blade's whole shaft, a bar both hands hold in a two-hand
+   * - `shaftGrip`: a pole blade's whole shaft, a bar both hands hold in a two-hand
    *   grip.
    * - `tip`: a pole blade's point at the form's top, a working surface whose `+Y`
    *   runs up along the form.
@@ -99,7 +99,7 @@ export namespace AutoMovieArchetypeStageWeaponProp {
    * - `edge`: the middle of a pole blade's marked cutting edge on the outline's
    *   `+X` side, or of a halberd's axe, a working surface whose `+Y` is the
    *   edge's outward normal.
-   * - `side-edge`: a side blade's ornament edge, framed like `edge`.
+   * - `sideEdge`: a side blade's ornament edge, framed like `edge`.
    * - `rear`: the back of a pole blade's marked edge cell on the outline's `-X`
    *   side, its `+Y` facing away from the edge, so a scene can tell the cutting
    *   side from the spine; on a halberd the point of its hook.
@@ -108,24 +108,24 @@ export namespace AutoMovieArchetypeStageWeaponProp {
    * - `link`: a linked form's joint at the shaft's top, a hinge whose `+Y` axis
    *   points out of the silhouette along `+Z`, swinging both links and the
    *   ornament up to 180 degrees.
-   * - `link-end`: the joint halfway to the ornament, riding `link`, a hinge whose
+   * - `linkEnd`: the joint halfway to the ornament, riding `link`, a hinge whose
    *   axis lies along `+X` at rest, swinging the upper link and the ornament up
    *   to 90 degrees to either side.
    * - `end`: a linked form's ornament top at the form's height, a working surface
-   *   with `+Y` up at rest, riding `link-end`.
+   *   with `+Y` up at rest, riding `linkEnd`.
    */
   export type Affordance =
     | "grip"
-    | "grip-lower"
-    | "grip-upper"
-    | "shaft"
+    | "lowerGrip"
+    | "upperGrip"
+    | "shaftGrip"
     | "tip"
     | "edge"
-    | "side-edge"
+    | "sideEdge"
     | "rear"
     | "face"
     | "link"
-    | "link-end"
+    | "linkEnd"
     | "end";
   /**
    * The sizes, metres but for `mass`:
@@ -255,4 +255,23 @@ export namespace AutoMovieArchetypeStageWeaponProp {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /**
+   * Reference display height and mass for each outline, for display and for
+   * callers without a measured prop.
+   */
+  export const REFERENCE: Readonly<
+    Record<Kind, Readonly<Record<"height" | "mass", number>>>
+  > = {
+    mace: { height: STAGE_SHAFT_DISPLAY_HEIGHTS.mace, mass: 0.2 },
+    pike: { height: STAGE_SHAFT_DISPLAY_HEIGHTS.pike, mass: 0.2 },
+    shuo: { height: STAGE_SHAFT_DISPLAY_HEIGHTS.shuo, mass: 0.2 },
+    halberd: { height: STAGE_SHAFT_DISPLAY_HEIGHTS.halberd, mass: 0.2 },
+    longBlade: { height: STAGE_SHAFT_DISPLAY_HEIGHTS.longBlade, mass: 0.2 },
+    crescentBlade: { height: STAGE_SHAFT_DISPLAY_HEIGHTS.crescentBlade, mass: 0.2 },
+    sideBlade: { height: STAGE_SHAFT_DISPLAY_HEIGHTS.sideBlade, mass: 0.2 },
+    serpentBlade: { height: STAGE_SHAFT_DISPLAY_HEIGHTS.serpentBlade, mass: 0.2 },
+    offsetHammer: { height: STAGE_SHAFT_DISPLAY_HEIGHTS.offsetHammer, mass: 0.2 },
+    linked: { height: STAGE_SHAFT_DISPLAY_HEIGHTS.linked, mass: 0.2 },
+  };
 }

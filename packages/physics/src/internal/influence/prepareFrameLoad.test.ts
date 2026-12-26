@@ -105,6 +105,23 @@ describe("A frame of a law that a rule places from others", (): void => {
           ],
         },
       ),
+    carried: () =>
+      made(
+        [
+          [on(4, 0), 0],
+          [on(4, 1), 0],
+          [on(7, 0), 1],
+        ],
+        { type: "carried" },
+      ),
+    aligned: () =>
+      made(
+        [
+          [on(4, 0), 1],
+          [on(7, 0), 0],
+        ],
+        { type: "aligned" },
+      ),
   };
 
   interface IMoved {
@@ -179,6 +196,50 @@ describe("A frame of a law that a rule places from others", (): void => {
     assert.deepEqual(carriers("aimed"), [[1], []]);
     // The start carries it only where the line meets nothing.
     assert.deepEqual(carriers("projected"), [[0], [0]]);
+    assert.deepEqual(carriers("carried"), [[], [0]]);
+    assert.deepEqual(carriers("aligned"), [[0], []]);
+  });
+
+  test("carried(X, W, W) equals X and aligned takes position from place and attitude from attitude", (): void => {
+    const moved: readonly (readonly IMoved[])[] = bodies.map(({ links }) =>
+      links.map(() => ({ from: place(), speed: vector(), spin: vector() })),
+    );
+    const now: readonly Float64Array[] = linksAt(moved, 0);
+    const x: IFrame = on(4, 0);
+    const w: IFrame = on(7, 0);
+    const carriedSame: IFrame = {
+      type: "made",
+      at: UNMOVED,
+      rule: { type: "carried" },
+      members: [
+        { frame: x, weight: 0 },
+        { frame: w, weight: 0 },
+        { frame: w, weight: 1 },
+      ],
+    };
+    const expectedX: Float64Array = read(x, now);
+    const actualCarried: Float64Array = read(carriedSame, now);
+    for (let k: number = 0; k < FRAME; ++k)
+      near(actualCarried[k], expectedX[k], 1e-12, `carried(X, W, W)[${k}]`);
+
+    const aligned: IFrame = {
+      type: "made",
+      at: UNMOVED,
+      rule: { type: "aligned" },
+      members: [
+        { frame: x, weight: 1 },
+        { frame: w, weight: 0 },
+      ],
+    };
+    const expectedW: Float64Array = read(w, now);
+    const actualAligned: Float64Array = read(aligned, now);
+    for (let axis: number = 0; axis < 3; ++axis) {
+      near(actualAligned[axis], expectedX[axis], 1e-12, `aligned.pos[${axis}]`);
+      near(actualAligned[12 + axis], expectedX[12 + axis], 1e-12, `aligned.vel[${axis}]`);
+      near(actualAligned[15 + axis], expectedW[15 + axis], 1e-12, `aligned.spin[${axis}]`);
+    }
+    for (let k: number = 3; k < 12; ++k)
+      near(actualAligned[k], expectedW[k], 1e-12, `aligned.rot[${k}]`);
   });
 
   test("names a body that is not there, and hands nothing on to it", (): void => {

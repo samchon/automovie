@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import { turnDirection } from "./turnDirection";
 
@@ -23,8 +25,8 @@ export function readLever(
     1]!, dz: number = z -
     places[at +
     2]!;
-  if (line === null) return Math.hypot(dx, dy, dz);
+  if (line === null) return AutoMovieGeometryMath.hypot(dx, dy, dz);
   turnDirection(places, at, 1, line.x, line.y, line.z, scratch);
   const ax: number = scratch[0]!, ay: number = scratch[1]!, az: number = scratch[2]!;
-  return Math.hypot(dy * az - dz * ay, dz * ax - dx * az, dx * ay - dy * ax);
+  return AutoMovieGeometryMath.hypot(dy * az - dz * ay, dz * ax - dx * az, dx * ay - dy * ax);
 }

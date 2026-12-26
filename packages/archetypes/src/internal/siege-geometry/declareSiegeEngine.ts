@@ -36,8 +36,7 @@ const dim = quantity<Dimension>;
  * arm by its ropes. Drawn by half its thickness, the pin frees the arm, whose
  * ropes are then off the windlass.
  *
- * @reference Hansen 1992, Experimental Reconstruction of a Medieval Trebuchet,
- *   https://linnamuuseum.ee/JaanMarss/juhendid/Mehaanilised_kaugrelvad_keskajal/andmebaas/Middelaldercentret/Peter%20Vemming%20Hansen/acta.html:
+ * @reference [Hansen 1992, Experimental Reconstruction of a Medieval Trebuchet](https://linnamuuseum.ee/JaanMarss/juhendid/Mehaanilised_kaugrelvad_keskajal/andmebaas/Middelaldercentret/Peter%20Vemming%20Hansen/acta.html):
  *   the axles in bearings, the separate firing catch and the loading tackle. Its
  *   net pouch is an open cradle here.
  */
@@ -420,6 +419,64 @@ export function declareSiegeEngine(
           >[])
         : []),
     ],
+    fits: [
+      {
+        parts: ["base", "post-left", "post-right"],
+        depth: { operator: "min" as const, left: beam, right: post },
+      },
+      { parts: ["axle", "post-left", "post-right"], depth: shaft },
+      {
+        parts: ["axle", "arm"],
+        depth: { operator: "max" as const, left: shaft, right: butt },
+      },
+      ...(boxed
+        ? [
+            {
+              parts: ["counterweight-axle", "counterweight", "arm"],
+              depth: { operator: "max" as const, left: shaft, right: butt },
+            },
+          ]
+        : []),
+      ...(slung
+        ? [
+            {
+              parts: ["arm", "hook"],
+              depth: scaled(0.5, dim("cordDiameter")),
+            },
+          ]
+        : []),
+      {
+        parts: ["release-carriage", "release-pin", "release-link"],
+        depth: stock,
+      },
+      {
+        parts: ["arm", "release-link"],
+        depth: { operator: "max" as const, left: stock, right: radius },
+      },
+      {
+        parts: [
+          "base",
+          "release-rail-left",
+          "release-rail-right",
+          "release-crossbar",
+          "release-bed-1",
+          "release-bed--1",
+        ],
+        depth: rail,
+      },
+      {
+        parts: ["winch-shaft", "post-left", "post-right"],
+        depth: scaled(0.5, post),
+      },
+      {
+        parts: ["winch-shaft", "winch-drum"],
+        depth: scaled(0.5, dim("drumDiameter")),
+      },
+      {
+        parts: ["winch-shaft", "winch-crank", "winch-grip"],
+        depth: stock,
+      },
+    ],
     connections: [
       {
         parent: { part: null },
@@ -599,6 +656,15 @@ export function declareSiegeEngine(
         radius: winchRadius,
         carries: ["winch-shaft", "winch-drum", "winch-crank", "winch-grip"],
         rides: null,
+      },
+    ],
+    relations: [
+      { type: "above", things: ["arm", "winch-crank", "winch-grip"] },
+      { type: "apart", things: ["winch-drum"], from: ["base"] },
+      {
+        type: "apart",
+        things: boxed ? ["counterweight", "arm"] : ["arm"],
+        from: ["post-left", "post-right", "winch-drum", "winch-shaft"],
       },
     ],
     sites: touching([

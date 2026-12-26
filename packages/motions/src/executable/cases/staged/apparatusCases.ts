@@ -18,7 +18,7 @@ import { tilted } from "../../../internal/whole-body/tilted";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
-import { AutoMovieMotionGrip } from "../../../templates/interaction/handling/AutoMovieMotionGrip";
+import { grip } from "../../../internal/handling/grip";
 import type { IArm } from "../../../internal/whole-body/IArm";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { outOf } from "../../../internal/whole-body/outOf";
@@ -216,7 +216,7 @@ function doubleScull(): IStagedCase {
   ];
   const keys = Object.fromEntries(STATIONS.flatMap(({ id }) => oar(id)));
   const boat = (): IPlacedModel => withJoints(placeModel({ declaration: AutoMovieArchetypeDoubleScull.create({ location: here(), id: "boat" }), at: { x: 0, y: water, z: 0 } }), Object.entries(keys).map(([of, rows]) => ({ of, value: rows[0]![1] })));
-  const tip = (station: string) => onPart("boat", `${station}LeftBladeTip`);
+  const tip = (station: string) => onPart("boat", `${station}LeftTip`);
   return companyCase("rowing-double-scull", {
     seconds: catches + 2 * stroke + 0.3, persons: [],
     things: (person) => [boat(), ...STATIONS.map(({ id, z }) => placeSitter({ id, person, on: { x: 0, y: water + 0.16, z }, facing: 180, sole: water }))],
@@ -224,7 +224,7 @@ function doubleScull(): IStagedCase {
       ...thingMoves({ thing: boat(), marks: [{ at: 0 }], lasts: catches + 2 * stroke + 0.3, keys }),
       ...STATIONS.flatMap(({ id }) => [
         rows(id, { catches, drives, returns }),
-        ...SIDES.map((side) => AutoMovieMotionPosture.show({ id: `${id} ${side} closes`, location: here(), from: at(`${id} rows/still`), bends: AutoMovieMotionGrip.shape({ body: id, side }, "gripped"), arrives: catches - 0.3, lasts: null })),
+        ...SIDES.map((side) => AutoMovieMotionPosture.show({ id: `${id} ${side} closes`, location: here(), from: at(`${id} rows/still`), bends: grip.shape({ body: id, side }, "gripped"), arrives: catches - 0.3, lasts: null })),
         seen.moved(tip(id), `${id} rows/catch1`, `${id} rows/finish1`, { least: 1.5 }, AXES.back), seen.moved(tip(id), `${id} rows/finish1`, `${id} rows/catch2`, { least: 1.5 }, AXES.ahead),
         seen.moved(onPart(id), `${id} rows/catch1`, `${id} rows/finish1`, { least: 0.4, most: 0.52 }, AXES.ahead),
       ]),
@@ -253,7 +253,7 @@ function rows(id: string, { catches, drives, returns }: { readonly catches: numb
       ...SIDES.flatMap((side): readonly IContact[] => {
         const own = (part: string): IAutoMovieFrameReference => onPart("boat", `${id}${side === "left" ? "Left" : "Right"}${part}`);
         // The thumbs lie at the inner ends of the handles.
-        return [{ a: own("Foot"), b: onPart(id, `${side}Sole`), from: "begin", to: null, sets: null }, barGrip.touch(side, { person: id, on: own("Handle"), radius: 0.017, turn: side === "left" ? 0 : 180 }, { from: "catch1", to: null, sets: "still" })];
+        return [{ a: own("Foot"), b: onPart(id, `${side}Sole`), from: "begin", to: null, sets: null }, barGrip.touch(side, { person: id, on: own("Grip"), radius: 0.017, turn: side === "left" ? 0 : 180 }, { from: "catch1", to: null, sets: "still" })];
       }),
     ],
   });

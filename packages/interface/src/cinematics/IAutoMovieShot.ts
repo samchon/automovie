@@ -27,8 +27,6 @@ import type {
 /**
  * A camera setup over one scene.
  *
- * OpenTimelineIO 363d71e8a986 clip.cpp:161–189 and Blender a9adc6870907 DNA_camera_types.h:177–269.
- *
  * It is all that is stated about a shot. The film compiles the camera, the
  * tracks and the sounds of the shot from it.
  */
@@ -50,7 +48,7 @@ export interface IAutoMovieShot extends IAutoMovieCompilerNode {
    * Emitter cues in shot seconds.
    *
    * Each node names one placement. A bound light must belong to the selected
-   * lighting and name the same practical socket. Refuse unsupported flame laws.
+   * lighting and name the same practical socket. Unsupported flame laws report a finding.
    */
   readonly flames?: readonly IAutoMovieFlameCue[];
   /** One material track per placed part, keyed in shot seconds. */
@@ -94,7 +92,7 @@ export namespace IAutoMovieShot {
     readonly sound?: IAutoMovieEventSound;
   }
 
-  /** OpenTimelineIO 363d71e8a986 item.cpp:60–84. */
+  /** Source time span of the shot. */
   export interface ISource {
     readonly start: IAutoMovieShotBound;
     /** Strictly later than start. */

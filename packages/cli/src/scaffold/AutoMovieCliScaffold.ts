@@ -41,8 +41,9 @@ export namespace AutoMovieCliScaffold {
    * @param props The installation kind and names.
    * @returns UTF-8 text keyed by path relative to the installation. Paths use
    *   forward slashes. The caller writes the files to disk.
-   * @throws If npm refuses the package name, packaged inputs cannot be read, or
-   *   two scaffold sources claim the same output path.
+   * @throws If npm refuses the package name, a workspace member path is invalid,
+   *   packaged inputs cannot be read, or two scaffold sources claim the same
+   *   output path.
    */
   export function create(
     props: IAutoMovieCliScaffoldProps,
@@ -86,8 +87,8 @@ export namespace AutoMovieCliScaffold {
    *   with the existing YAML and its directory.
    * @returns Workspace YAML. The caller writes any changes.
    * @throws If required package data or a linked manifest cannot be read, the
-   *   existing YAML or a required mapping is invalid, or the file excludes the
-   *   member.
+   *   existing YAML or a required mapping is invalid, or the member path is
+   *   invalid or excluded.
    */
   export function renderWorkspace(
     input: IAutoMovieCliWorkspaceRequest.Input,

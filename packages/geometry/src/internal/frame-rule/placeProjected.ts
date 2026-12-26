@@ -22,7 +22,11 @@ import { fixFrame } from "./fixFrame";
 import { meetFrameSurfaces } from "./meetFrameSurfaces";
 import { relayFrames } from "./relayFrames";
 
-/** Below it the frame would move a million times as fast as what it follows. */
+/**
+ * Dimensionless grazing / collinearity cutoff (`1e-6`, unit-vector inner product
+ * and norm) bounding projection velocity sensitivity to `<= 10^6` across all
+ * length scales; below this threshold the fallback branch runs and reports a `FrameDoubt`.
+ */
 const UNSETTLED: number = 1e-6;
 
 const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -44,6 +48,9 @@ const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  * frame stays at its start, the start carries it.
  *
  * @param along Unit direction in world axes.
+ * @reference Ericson (2004), "Real-Time Collision Detection", §5.3 (ray-plane
+ *   projection); Murray, Li & Sastry (1994), "A Mathematical Introduction to
+ *   Robotic Manipulation", §2 (tangent-plane frame velocity transport).
  */
 export function placeProjected(
   of: IFramePlace,

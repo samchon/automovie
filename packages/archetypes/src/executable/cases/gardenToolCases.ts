@@ -240,7 +240,7 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
     shears({ potWall: nurseryPot.potWall }),
   ),
   "garden-tools-pruning-shears-long-grip": faulty(() =>
-    shears({ gripLength: 0.13 }),
+    shears({ gripLength: 0.15 }),
   ),
   "garden-tools-pruning-shears-crossed-handles": faulty(() =>
     shears({ handleSpread: 0.005 }),

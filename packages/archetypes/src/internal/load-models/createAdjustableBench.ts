@@ -26,7 +26,6 @@ export function createAdjustableBench(
     source: "A pad turns between level and upright.",
   } as const;
   const rollers: boolean = params.rollerLength !== undefined;
-  const tilts: boolean = params.tilt !== 0;
   return declareAdjustableBench({
     family: "bench",
     units: BENCH_UNITS,
@@ -84,16 +83,6 @@ export function createAdjustableBench(
     constraints: [
       { terms: { backInset: 1, prop: 1, back: -1 }, maximum: 0, reason: "The support stands under the back pad." },
       { terms: { post: 1 }, minimum: 0, open: "minimum", reason: "The yoke that carries both axles stands over the spine on its post." },
-      // It takes the farthest place of a corner on its whole circle, so a back
-      // that rises only a little is held to a slightly wider gap than it needs.
-      {
-        terms: {
-          backNose: 1, backInset: -1, gap: -1,
-          ...(tilts ? { seatNose: 1, seatInset: -1 } : {}),
-        },
-        maximum: 0,
-        reason: "The inner edges of the two pads pass each other as they turn.",
-      },
     ],
   }, params);
 }

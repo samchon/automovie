@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 
 import type { IAutoMovieCreateQuadraticFactor } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import type { IQuadraticData } from "./IQuadraticData";
 import { orderKktPattern } from "./orderKktPattern";
 import { prepareKktFactor } from "./prepareKktFactor";
@@ -175,7 +176,7 @@ describe("quadratic factor", () => {
     second.release();
 
     // Extreme exponents above 2^500 exercise the slow-path compensated arithmetic.
-    const big: number = 2 ** 520;
+    const big: number = powBinary64(2, 520);
     const scaled: IQuadraticData = {
       ...data,
       p: Float64Array.of(6 * big, 7 * big, 8 * big),
@@ -533,6 +534,222 @@ describe("quadratic factor", () => {
     for (let i: number = 0; i < n; ++i)
       maxRes = Math.max(maxRes, Math.abs(residual[i]!));
     assert.ok(maxRes < 1e-11, `max residual ${maxRes}`);
+  });
+
+  test("executes exactly 2 KKT sweep pairs per regular interior iteration with bit-identical output to 3-sweep solves", () => {
+    const program = AutoMovieGeometryMath.createQuadraticConicProgram(
+      AutoMovieGeometryMath.assembleQuadraticProgram({
+        diagonal: [4, 6, 8, 5],
+        linear: [-8, -10, -4, -6],
+        rows: [
+          { indices: [0, 1], weights: [1, 1], lower: null, upper: 1.5 },
+          { indices: [1, 2], weights: [1, 2], lower: 0.2, upper: 2.0 },
+          { indices: [2, 3], weights: [1, -1], lower: -0.5, upper: 0.5 },
+          { indices: [0, 3], weights: [2, 1], lower: null, upper: 1.8 },
+        ],
+      }),
+    );
+
+    const baseFactor = prepareKktFactor(program)(program);
+    let refactorCount: number = 0;
+    let solvePairCount: number = 0;
+    let solveConstantCount: number = 0;
+    let solveCount: number = 0;
+    const countedFactor = {
+      nonzeros: baseFactor.nonzeros,
+      update: baseFactor.update,
+      prepareIteration() {
+        const inner = baseFactor.prepareIteration();
+        return {
+          refactor(h: Float64Array): boolean {
+            ++refactorCount;
+            return inner.refactor(h);
+          },
+          solveConstant(rhs: Float64Array): Float64Array | undefined {
+            ++solveConstantCount;
+            return inner.solveConstant(rhs);
+          },
+          solve(rhs: Float64Array): Float64Array | undefined {
+            ++solveCount;
+            return inner.solve(rhs);
+          },
+          solvePair(
+            firstRhs: Float64Array,
+            secondRhs: Float64Array,
+          ): readonly [Float64Array, Float64Array] | undefined {
+            ++solvePairCount;
+            return inner.solvePair(firstRhs, secondRhs);
+          },
+          release(): void {
+            inner.release();
+          },
+        };
+      },
+    };
+    // Reference 3-sweep factor (exposes only `update`, matching the pre-fusion individual-solve path).
+    const singleSweepFactor: IAutoMovieCreateQuadraticFactor.IResult = {
+      nonzeros: baseFactor.nonzeros,
+      update: baseFactor.update,
+    };
+
+    const wsLen: number = program.n + 2 * program.m;
+    const fused = AutoMovieGeometryMath.solveQuadraticInterior(
+      program,
+      new Float64Array(wsLen),
+      4,
+      countedFactor,
+    );
+    const individual = AutoMovieGeometryMath.solveQuadraticInterior(
+      program,
+      new Float64Array(wsLen),
+      4,
+      singleSweepFactor,
+    );
+
+    assert.equal(fused.status, 1);
+    assert.ok(fused.iterations > 0);
+    // After initialization, each regular interior iteration runs 1 fused pair sweep
+    // (constant + affine) and 1 separate corrector sweep = 2 sweeps/iteration (0 solveConstant).
+    assert.equal(refactorCount, fused.iterations);
+    assert.equal(solvePairCount, fused.iterations);
+    assert.equal(solveCount, fused.iterations);
+    assert.equal(solveConstantCount, 0);
+    assert.equal(solvePairCount + solveCount + solveConstantCount, 2 * fused.iterations);
+
+    // Bit-identical interior solution vs 3 individual solves per iteration.
+    assert.equal(fused.status, individual.status);
+    assert.equal(fused.iterations, individual.iterations);
+    assert.ok(Object.is(fused.objective, individual.objective));
+    assert.ok(Object.is(fused.dualObjective, individual.dualObjective));
+    assert.ok(Object.is(fused.primalResidual, individual.primalResidual));
+    assert.ok(Object.is(fused.dualResidual, individual.dualResidual));
+    for (let i: number = 0; i < fused.primal.length; ++i)
+      assert.ok(Object.is(fused.primal[i], individual.primal[i]), `primal[${i}]`);
+    for (let i: number = 0; i < fused.dual.length; ++i)
+      assert.ok(Object.is(fused.dual[i], individual.dual[i]), `dual[${i}]`);
+  });
+
+  test("solvePair matches individual solves bit-for-bit across supernodes and when one RHS refines independently", () => {
+    // 1. Multi-supernode 10x10 2-ring biharmonic SPD grid (exercises w=1, w=2..3, and w>=4 supernodes).
+    const side: number = 10;
+    const n: number = side * side;
+    const diag: Float64Array = new Float64Array(n).fill(24);
+    const edges: { row: number; column: number; value: number }[] = [];
+    for (let r: number = 0; r < side; ++r) {
+      for (let c: number = 0; c < side; ++c) {
+        const u: number = r * side + c;
+        for (const [dr, dc, w] of [
+          [0, 1, -2], [1, 0, -2], [1, 1, -0.5], [1, -1, -0.5],
+          [0, 2, 0.25], [2, 0, 0.25],
+        ] as const) {
+          const nr: number = r + dr;
+          const nc: number = c + dc;
+          if (nr >= 0 && nr < side && nc >= 0 && nc < side) {
+            const v: number = nr * side + nc;
+            edges.push({ row: u < v ? u : v, column: u < v ? v : u, value: w });
+          }
+        }
+      }
+    }
+    const empty: Float64Array = new Float64Array(0);
+    const gridData: IQuadraticData = {
+      n,
+      m: 0,
+      equalities: 0,
+      p: diag,
+      edges,
+      q: new Float64Array(n),
+      b: empty,
+      columns: new Int32Array(n + 1),
+      rows: new Int32Array(0),
+      values: empty,
+      originalRows: new Int32Array(0),
+      signs: empty,
+      d: new Float64Array(n).fill(1),
+      e: empty,
+      c: 1,
+      normq: 0,
+      normb: 0,
+    };
+    const gridFactor = prepareKktFactor(gridData)(gridData);
+    const gridIter = gridFactor.prepareIteration();
+    assert.equal(gridIter.refactor(empty), true);
+    const rhsA: Float64Array = new Float64Array(n);
+    const rhsB: Float64Array = new Float64Array(n);
+    for (let i: number = 0; i < n; ++i) {
+      rhsA[i] = ((i * 17) % 13) - 6;
+      rhsB[i] = i % 3 === 0 ? 0 : ((i * 23) % 19) - 9;
+    }
+    const refA: Float64Array = gridIter.solveConstant(rhsA)!.slice();
+    const refB: Float64Array = gridIter.solve(rhsB)!.slice();
+    const pairedGrid = gridIter.solvePair(rhsA, rhsB);
+    assert.ok(pairedGrid !== undefined);
+    for (let i: number = 0; i < n; ++i) {
+      assert.ok(Object.is(pairedGrid[0][i], refA[i]), `grid pair[0][${i}]`);
+      assert.ok(Object.is(pairedGrid[1][i], refB[i]), `grid pair[1][${i}]`);
+    }
+    gridIter.release();
+
+    // 2. Independent refinement: decoupled 2-block KKT system where block 0 is well-conditioned
+    //    (0 refinement) and block 1 has an equality row stabilized by `pivot < 1e-13 -> 2e-7`,
+    //    so an RHS loading only block 0 needs 0 refinement while an RHS loading block 1 forces refinement.
+    const refData: IQuadraticData = {
+      n: 3,
+      m: 2,
+      equalities: 1,
+      p: Float64Array.of(4, 1, 1),
+      edges: [],
+      q: new Float64Array(3),
+      b: new Float64Array(2),
+      columns: Int32Array.of(0, 1, 2, 3),
+      rows: Int32Array.of(1, 0, 0),
+      values: Float64Array.of(1, 1e-7, 1e-7),
+      originalRows: Int32Array.of(0, 1),
+      signs: Float64Array.of(1, 1),
+      d: Float64Array.of(1, 1, 1),
+      e: Float64Array.of(1, 1),
+      c: 1,
+      normq: 0,
+      normb: 0,
+    };
+    const refFactor = prepareKktFactor(refData)(refData);
+    const refIter = refFactor.prepareIteration();
+    assert.equal(refIter.refactor(Float64Array.of(0, 2)), true);
+    // Clean RHS loads only block 0 (x0, z1 -> exact in 1 sweep, 0 refinement).
+    const cleanRhs: Float64Array = Float64Array.of(5, 0, 0, 0, 3);
+    // Dirty RHS loads block 1 (x1, x2, equality row z0 with stabilized pivot -> forces iterative refinement).
+    const dirtyRhs: Float64Array = Float64Array.of(0, 1, -2, 1e-7, 0);
+
+    const expectedClean: Float64Array = refIter.solveConstant(cleanRhs)!.slice();
+    const expectedDirty: Float64Array = refIter.solve(dirtyRhs)!.slice();
+
+    // Order (clean, dirty): only second RHS refines.
+    const cleanDirty = refIter.solvePair(cleanRhs, dirtyRhs);
+    assert.ok(cleanDirty !== undefined);
+    for (let i: number = 0; i < 5; ++i) {
+      assert.ok(Object.is(cleanDirty[0][i], expectedClean[i]), `cleanDirty[0][${i}]`);
+      assert.ok(Object.is(cleanDirty[1][i], expectedDirty[i]), `cleanDirty[1][${i}]`);
+    }
+
+    // Order (dirty, clean): only first RHS refines.
+    const dirtyClean = refIter.solvePair(dirtyRhs, cleanRhs);
+    assert.ok(dirtyClean !== undefined);
+    for (let i: number = 0; i < 5; ++i) {
+      assert.ok(Object.is(dirtyClean[0][i], expectedDirty[i]), `dirtyClean[0][${i}]`);
+      assert.ok(Object.is(dirtyClean[1][i], expectedClean[i]), `dirtyClean[1][${i}]`);
+    }
+
+    // Order (dirty, dirty2): BOTH RHS trigger refinement simultaneously -> paired refinement
+    // matches individual solves bit-for-bit.
+    const dirtyRhs2: Float64Array = Float64Array.of(0, -3.5, 4.25, -2e-6, 0);
+    const expectedDirty2: Float64Array = refIter.solve(dirtyRhs2)!.slice();
+    const bothDirty = refIter.solvePair(dirtyRhs, dirtyRhs2);
+    assert.ok(bothDirty !== undefined);
+    for (let i: number = 0; i < 5; ++i) {
+      assert.ok(Object.is(bothDirty[0][i], expectedDirty[i]), `bothDirty[0][${i}]`);
+      assert.ok(Object.is(bothDirty[1][i], expectedDirty2[i]), `bothDirty[1][${i}]`);
+    }
+    refIter.release();
   });
 });
 

@@ -1,0 +1,284 @@
+import type {
+  IAutoMovieImplicitRegion,
+  IAutoMovieMesh,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { AutoMovieGeometryMath } from "../math/algebra/AutoMovieGeometryMath";
+import { AutoMovieGeometryImplicitSkinning } from "./AutoMovieGeometryImplicitSkinning";
+
+describe("AutoMovieGeometryImplicitSkinning", (): void => {
+  test("partitions ranges and bakes adaptive in-betweens individually and in lockstep batches", (): void => {
+    // partitionRange: empty count -> [], positive counts -> contiguous covering [0, count).
+    assert.deepEqual(AutoMovieGeometryImplicitSkinning.partitionRange(0, 4, 2), []);
+    for (const [count, maxRanges, minGrain] of [
+      [3, 4, 5],
+      [10, 3, 2],
+      [17, 5, 1],
+    ] as const) {
+      const ranges = AutoMovieGeometryImplicitSkinning.partitionRange(
+        count,
+        maxRanges,
+        minGrain,
+      );
+      assert.ok(ranges.length >= 1 && ranges.length <= maxRanges);
+      assert.equal(ranges[0]!.start, 0);
+      assert.equal(ranges.at(-1)!.end, count);
+      for (let i: number = 1; i < ranges.length; ++i)
+        assert.equal(ranges[i]!.start, ranges[i - 1]!.end);
+    }
+
+    // bakeInBetweens: linear displacement keeps only endpoints; nonlinear/kinked refines and respects limit.
+    for (const scale of [1e-2, 1, 1e2]) {
+      const linear = AutoMovieGeometryImplicitSkinning.bakeInBetweens({
+        from: 0,
+        to: scale,
+        tolerance: 1e-6 * scale,
+        limit: 16,
+        sample: (angle: number) => ({
+          vertices: new Int32Array([0]),
+          shifts: new Float64Array([angle, -0.5 * angle, 0.25 * angle]),
+        }),
+      });
+      assert.equal(linear.length, 2);
+      assert.equal(linear[0]!.angle, 0);
+      assert.equal(linear[1]!.angle, scale);
+
+      const kink = (angle: number) => {
+        const u: number = angle / scale;
+        const active: number = u > 0.6 ? (u - 0.6) * scale : 0;
+        return active > 0
+          ? {
+              vertices: new Int32Array([2]),
+              shifts: new Float64Array([0, active, 0]),
+            }
+          : { vertices: new Int32Array(0), shifts: new Float64Array(0) };
+      };
+      const refined = AutoMovieGeometryImplicitSkinning.bakeInBetweens({
+        from: 0,
+        to: scale,
+        tolerance: 1e-3 * scale,
+        limit: 8,
+        sample: kink,
+      });
+      assert.ok(refined.length > 2 && refined.length <= 8);
+      for (let i: number = 1; i < refined.length; ++i)
+        assert.ok(refined[i]!.angle > refined[i - 1]!.angle);
+
+      // Lockstep batch matches single-spec baking identically.
+      const batch = AutoMovieGeometryImplicitSkinning.bakeInBetweensBatch(
+        [
+          { from: 0, to: scale, tolerance: 1e-3 * scale, limit: 8 },
+          { from: -scale, to: scale, tolerance: 1e-6 * scale, limit: 2 },
+        ],
+        (requests) =>
+          requests.map((req) =>
+            req.specIndex === 0
+              ? kink(req.angle)
+              : {
+                  vertices: new Int32Array([0]),
+                  shifts: new Float64Array([req.angle * req.angle, 0, 0]),
+                },
+          ),
+      );
+      assert.equal(batch.length, 2);
+      assert.deepEqual(
+        batch[0]!.map((s) => s.angle),
+        refined.map((s) => s.angle),
+      );
+      assert.equal(batch[1]!.length, 2);
+    }
+
+    // Empty batch -> []; non-increasing or NaN ranges throw.
+    assert.deepEqual(
+      AutoMovieGeometryImplicitSkinning.bakeInBetweensBatch([], () => []),
+      [],
+    );
+    for (const [from, to] of [
+      [1, 1],
+      [2, 1],
+      [Number.NaN, 1],
+      [0, Number.NaN],
+      [0, Number.POSITIVE_INFINITY],
+    ] as const) {
+      assert.throws(() =>
+        AutoMovieGeometryImplicitSkinning.bakeInBetweens({
+          from,
+          to,
+          tolerance: 1e-3,
+          limit: 4,
+          sample: () => ({
+            vertices: new Int32Array(0),
+            shifts: new Float64Array(0),
+          }),
+        }),
+      );
+    }
+  });
+
+  test("fits implicit HRBF regions, prepares shared region index, projects contact and mesh contact across scales", (): void => {
+    const still: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+    const makeBoxCloud = (
+      cx: number,
+      cy: number,
+      cz: number,
+      r: number,
+    ): { positions: number[]; normals: number[]; indices: number[] } => {
+      // Octahedron + axis midpoint ring (14 vertices, 24 outward triangles)
+      const pts: readonly [number, number, number][] = [
+        [r, 0, 0], [-r, 0, 0], [0, r, 0], [0, -r, 0], [0, 0, r], [0, 0, -r],
+        [r * 0.7, r * 0.7, 0], [-r * 0.7, r * 0.7, 0], [r * 0.7, -r * 0.7, 0], [-r * 0.7, -r * 0.7, 0],
+        [0, r * 0.7, r * 0.7], [0, -r * 0.7, r * 0.7], [0, r * 0.7, -r * 0.7], [0, -r * 0.7, -r * 0.7],
+      ];
+      const positions: number[] = [];
+      const normals: number[] = [];
+      for (const [dx, dy, dz] of pts) {
+        const len: number = AutoMovieGeometryMath.hypot(dx, dy, dz);
+        positions.push(cx + dx, cy + dy, cz + dz);
+        normals.push(dx / len, dy / len, dz / len);
+      }
+      return { positions, normals, indices: [] };
+    };
+
+    for (const scale of [0.1, 1]) {
+      const r: number = 0.05 * scale;
+      const sep: number = 0.2 * scale;
+      const a = makeBoxCloud(0, 0, 0, r);
+      const b = makeBoxCloud(0, 0, sep, r);
+      const countA: number = a.positions.length / 3;
+      const restPositions: number[] = [...a.positions, ...b.positions];
+      const restNormals: number[] = [...a.normals, ...b.normals];
+      const vertsA: number[] = Array.from({ length: countA }, (_: unknown, i: number): number => i);
+      const vertsB: number[] = Array.from({ length: countA }, (_: unknown, i: number): number => countA + i);
+
+      const regionA: IAutoMovieImplicitRegion | null =
+        AutoMovieGeometryImplicitSkinning.fitRegion(
+          restPositions,
+          restNormals,
+          vertsA,
+          null,
+          [false, false],
+          14,
+        );
+      const regionB: IAutoMovieImplicitRegion | null =
+        AutoMovieGeometryImplicitSkinning.fitRegion(
+          restPositions,
+          restNormals,
+          vertsB,
+          [0, 0, sep - r, 0, 0, sep + r],
+          [false, false],
+          14,
+        );
+      assert.ok(regionA !== null && regionB !== null);
+
+      const restBones: IAutoMovieResolvedBone[] = [
+        { bone: "a", localRotation: still, worldPosition: { x: 0, y: 0, z: 0 }, worldRotation: still },
+        { bone: "b", localRotation: still, worldPosition: { x: 0, y: 0, z: sep }, worldRotation: still },
+      ];
+      const vertexRegions: Int32Array = new Int32Array(2 * countA);
+      vertexRegions.fill(1, countA);
+
+      // Shared region index
+      const index = AutoMovieGeometryImplicitSkinning.prepareRegionIndex({
+        regions: [regionA!, regionB!],
+        restPositions,
+        vertexRegions,
+        deviation: 1e-3 * scale,
+      });
+      assert.equal(index.membersOf!(0).length, countA);
+      assert.equal(index.membersOf!(1).length, countA);
+
+      // prepareContact: zero shift at rest, nonzero separation when pushed into overlap
+      const projectContact = AutoMovieGeometryImplicitSkinning.prepareContact({
+        regions: [regionA!, regionB!],
+        carriers: [0, 1],
+        restBones,
+        restPositions,
+        vertexRegions,
+        pairs: [[0, 1]],
+        clearance: 1e-3 * scale,
+        deviation: 1e-3 * scale,
+      });
+      const atRest = projectContact(restBones, restPositions);
+      assert.equal(atRest.vertices.length, 0);
+
+      const overlappingBones: IAutoMovieResolvedBone[] = [
+        restBones[0]!,
+        { bone: "b", localRotation: still, worldPosition: { x: 0, y: 0, z: 0.5 * r }, worldRotation: still },
+      ];
+      const pushedPositions: number[] = restPositions.slice();
+      for (let i: number = countA; i < 2 * countA; ++i)
+        pushedPositions[3 * i + 2] = pushedPositions[3 * i + 2]! - (sep - 0.5 * r);
+      const pushed = projectContact(overlappingBones, pushedPositions);
+      assert.ok(pushed.vertices.length > 0);
+      assert.ok(pushed.shifts.every((v: number): boolean => Number.isFinite(v)));
+
+      // prepareMeshContact: both instantiate() and instantiatePositions() agree and work with shared index
+      const mesh: IAutoMovieMesh = {
+        positions: restPositions,
+        normals: restNormals,
+        uvs: null,
+        indices: null,
+        skin: {
+          method: "linear",
+          joints: ["a", "b"],
+          influences: 2,
+          boneIndices: Array.from({ length: 2 * countA }, (_: unknown, i: number): number[] =>
+            i < countA ? [0, 0] : [1, 0],
+          ).flat(),
+          weights: Array.from({ length: 2 * countA }, (): number[] => [1, 0]).flat(),
+        },
+        contact: {
+          regions: [regionA!, regionB!],
+          carriers: ["a", "b"],
+          vertexRegions: Array.from(vertexRegions),
+          pairs: [[0, 1]],
+          clearance: 1e-3 * scale,
+        },
+      };
+      const meshContact = AutoMovieGeometryImplicitSkinning.prepareMeshContact(mesh, restBones, { index });
+      const sparse = meshContact.instantiate()(overlappingBones);
+      assert.ok(sparse.vertices.length > 0);
+      const placement = meshContact.instantiatePositions();
+      const placedBuf: Float64Array = new Float64Array(restPositions.length);
+      placement.skin(restBones, placedBuf);
+      assert.ok(Math.abs(placedBuf[0]! - restPositions[0]!) <= 1e-12);
+      placement.project(overlappingBones, placedBuf);
+      assert.ok(placedBuf.every((v: number): boolean => Number.isFinite(v)));
+    }
+
+    // No-value & refusal cases: < 4 vertices -> null; nonpositive/Inf deviation; negative/NaN clearance; missing contact/skin
+    assert.equal(
+      AutoMovieGeometryImplicitSkinning.fitRegion([0, 0, 0, 1, 0, 0, 0, 1, 0], [0, 0, 1, 0, 0, 1, 0, 0, 1], [0, 1, 2], null, [false, false], 3),
+      null,
+    );
+    assert.throws(() =>
+      AutoMovieGeometryImplicitSkinning.prepareRegionIndex({
+        regions: [],
+        restPositions: [],
+        vertexRegions: [],
+        deviation: Number.POSITIVE_INFINITY,
+      }),
+    );
+    assert.throws(() =>
+      AutoMovieGeometryImplicitSkinning.prepareContact({
+        regions: [],
+        carriers: [],
+        restBones: [],
+        restPositions: [],
+        vertexRegions: [],
+        pairs: [],
+        clearance: Number.NaN,
+      }),
+    );
+    assert.throws(() =>
+      AutoMovieGeometryImplicitSkinning.prepareMeshContact(
+        { positions: [0, 0, 0], normals: null, uvs: null, indices: null, skin: null },
+        [],
+      ),
+    );
+  });
+});

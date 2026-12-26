@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieGarmentPattern,
   IAutoMovieGarmentTopology,
@@ -24,7 +25,7 @@ export function visitGarmentStrain(
   const { indices, flat, panels, particles } = topology;
   const grains: Map<string, IAutoMovieVector2> = new Map();
   for (const { id, grain } of pattern.panels) {
-    const length: number = Math.hypot(grain.x, grain.y);
+    const length: number = AutoMovieGeometryMath.hypot(grain.x, grain.y);
     if (!(length > 0 && Number.isFinite(length))) return false;
     grains.set(id, { x: grain.x / length, y: grain.y / length });
   }
@@ -72,14 +73,14 @@ export function visitGarmentStrain(
       minus += (warp - weft) ** 2;
     }
     const principal: number = Math.sqrt(
-      (uu + vv + Math.hypot(uu - vv, 2 * uv)) / 2,
+      (uu + vv + AutoMovieGeometryMath.hypot(uu - vv, 2 * uv)) / 2,
     );
     if (!Number.isFinite(principal)) return false;
     const face: number = i / 3;
     const warp: number = Math.sqrt(uu);
     const weft: number = Math.sqrt(vv);
     // The Gram determinant loses the smaller stretch as the yarns align.
-    const area: number = Math.hypot(
+    const area: number = AutoMovieGeometryMath.hypot(
       alongYarn[1]! * acrossYarn[2]! - alongYarn[2]! * acrossYarn[1]!,
       alongYarn[2]! * acrossYarn[0]! - alongYarn[0]! * acrossYarn[2]!,
       alongYarn[0]! * acrossYarn[1]! - alongYarn[1]! * acrossYarn[0]!,
@@ -89,7 +90,7 @@ export function visitGarmentStrain(
       face,
       principal,
       area,
-      Math.atan2(uv, area),
+      AutoMovieGeometryMath.atan2(uv, area),
       warp,
       weft,
       uv,

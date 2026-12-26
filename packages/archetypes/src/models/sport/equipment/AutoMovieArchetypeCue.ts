@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeCue {
    * the seed. The two are screwed together by a pin, and `piece` declares either
    * half of a cue that has been taken apart, in the place it has in the whole.
    * `butt` is the butt, a handle the back hand closes on, its diameter at the
-   * middle the aperture; `shaft` the shaft, a bar the bridge hand guides; `tip`
+   * middle the aperture; `grip` the shaft, a bar the bridge hand guides; `tip`
    * the tip, the working point whose `+Y` runs out along the cue toward the ball.
    *
    * @param params The butt, the shaft and any dimension the author fixes.
@@ -45,10 +45,10 @@ export namespace AutoMovieArchetypeCue {
    * The affordance ids:
    *
    * - `butt`: the butt, a handle.
-   * - `shaft`: the shaft, a bar the bridge guides.
+   * - `grip`: the shaft, a bar the bridge guides.
    * - `tip`: the tip, the working point, `+Y` along the cue.
    */
-  export type Affordance = "butt" | "shaft" | "tip";
+  export type Affordance = "butt" | "grip" | "tip";
 
   /**
    * The free dimensions:

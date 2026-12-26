@@ -121,3 +121,90 @@ test("reports a part whose joint is not in the build and still draws it", (): vo
   assert.ok(parts.some(({ id }) => id === "leftClaw"));
   assert.ok(joints.every(({ carries }) => !(carries as readonly string[]).includes("leftClaw")));
 });
+
+test("declares fits only for structural attachments and never waives unrelated overlaps", (): void => {
+  const build: IJointedBuild = {
+    bodies: [
+      {
+        id: "trunk",
+        color: "#000000",
+        shape: { type: "ellipsoid", radii: [0.2, 0.2, 0.2], at: [0, 0.3, 0] },
+      },
+      {
+        id: "seg2",
+        color: "#000000",
+        shape: { type: "ellipsoid", radii: [0.1, 0.1, 0.1], at: [0, 0.3, -0.25] },
+        joint: {
+          type: "hinge",
+          id: "j2",
+          at: [0, 0.3, -0.2],
+          axis: [0, 1, 0],
+          along: [0, 0, -1],
+          travel: 30,
+          reverse: 30,
+        },
+      },
+      {
+        // Deliberately collides with trunk across non-adjacent joint j3 -> j2 -> root.
+        id: "seg3",
+        rides: "j2",
+        color: "#000000",
+        shape: { type: "ellipsoid", radii: [0.15, 0.15, 0.15], at: [0, 0.3, -0.05] },
+        joint: {
+          type: "hinge",
+          id: "j3",
+          at: [0, 0.3, -0.3],
+          axis: [0, 1, 0],
+          along: [0, 0, -1],
+          travel: 30,
+          reverse: 30,
+        },
+      },
+    ],
+    limbs: [
+      {
+        // Paired legs colliding across left/right and with a distal bone hitting trunk.
+        id: "LegA",
+        paired: true,
+        color: "#000000",
+        radius: 0.03,
+        points: [
+          [0.01, 0.3, 0],
+          [0.3, 0.3, 0],
+          [0, 0.3, 0],
+        ],
+        joints: [{}, {}],
+        foot: false,
+      },
+      {
+        // Second limb colliding directly with LegA.
+        id: "LegB",
+        paired: true,
+        color: "#000000",
+        radius: 0.03,
+        points: [
+          [0.1, 0.3, 0],
+          [0.3, 0.3, 0],
+        ],
+        joints: [{}],
+        foot: false,
+      },
+    ],
+  };
+  const { fits } = declare(build);
+  const hasFit = (a: string, b: string): boolean =>
+    fits.some(({ parts }) => {
+      const list = parts as readonly string[];
+      return list.includes(a) && list.includes(b);
+    });
+  // Structural attachments ARE declared:
+  assert.ok(hasFit("leftLegABone1", "leftLegABone2"), "consecutive limb bones");
+  assert.ok(hasFit("trunk", "leftLegABone1"), "limb root seating in carrying body");
+  assert.ok(hasFit("trunk", "seg2"), "parent-child body joint");
+  assert.ok(hasFit("seg2", "seg3"), "adjacent articulated segments");
+  // Accidental/unrelated overlaps are NEVER waived:
+  assert.ok(!hasFit("leftLegABone1", "rightLegABone1"), "opposite paired limbs");
+  assert.ok(!hasFit("leftLegABone1", "leftLegBBone1"), "separate limbs on same side");
+  assert.ok(!hasFit("trunk", "leftLegABone2"), "distal limb bone hitting trunk");
+  assert.ok(!hasFit("trunk", "seg3"), "non-adjacent body segments");
+});

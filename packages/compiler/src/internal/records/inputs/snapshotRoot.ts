@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { finding } from "../../diagnostics/finding";
+import { freezePlain } from "../freezePlain";
 import type { DeclarationKinds } from "./DeclarationKinds";
 import type { ICollection } from "./ICollection";
 import type { IDeclarationRows } from "./IDeclarationRows";
@@ -20,13 +21,16 @@ import { ownerOf } from "./ownerOf";
 import { reviseFields } from "./reviseFields";
 import { rootKey } from "./rootKey";
 
+/** Precomputed digest of an empty source-positions list (`[]`). */
+const EMPTY_POSITIONS: string = AutoMovieGeometryPicture.digestAutoMovieBytes(
+  Plain.encodePlainContent([]).bytes,
+);
+
 /**
  * Copy one declaration, take its source positions apart from its content, and find
  * what is declared inside it.
  *
- * @reference llvm/llvm-project 7d9aa87dfaff (Apache-2.0 with LLVM exceptions),
- *   `mlir/lib/Transforms/Utils/CSE.cpp` lines 31 to 47. The rule is taken: two things are
- *   equal without regard to where they were written.
+ * @reference [LLVM](https://github.com/llvm/llvm-project): content-based structural equivalence independent of source locations.
  *
  * @param errors What makes the declaration unreadable.
  * @param told What is wrong and leaves the declaration standing. Of rows with one id that can
@@ -41,6 +45,11 @@ export function snapshotRoot(
   errors: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[],
   told: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = errors,
 ): IRoot {
+  const beforeErrors: number = errors.length;
+  const beforeTold: number = told.length;
+  const rootType: IAutoMovieDeclaration["type"] = node.type;
+  const rootId: string = node.id;
+  let reorderedMap: boolean = false;
   const locations: WeakMap<object, IAutoMovieCompilerLocation> = new WeakMap();
   const scopes: WeakMap<object, readonly IAutoMovieCompilerOwner[]> = new WeakMap();
   const children: IMember[] = [];
@@ -73,6 +82,15 @@ export function snapshotRoot(
   }
 
   function visit(value: unknown, held?: IHeld): unknown {
+    bytes += 8;
+    if (typeof value === "string") {
+      bytes += 2 * value.length;
+      return value;
+    }
+    if (typeof value === "bigint") {
+      bytes += 2 * String(value).length;
+      return value;
+    }
     if (typeof value === "function")
       return refuse("function", null, "Declarative data", "A function cannot be stored as input.",
         "Supply a declaration or a reference.");
@@ -80,7 +98,7 @@ export function snapshotRoot(
       return refuse("unsupported", String(value), "Declarative data", "A symbol has no portable identity.",
         "Supply a string identifier.");
     if (value === null || typeof value !== "object") return value;
-    if (ArrayBuffer.isView(value) || value instanceof ArrayBuffer)
+    if (ArrayBuffer.isView(value) || isArrayBuffer(value))
       return copyBinary(value);
     if (active.has(value))
       return refuse("cycle", null, "Finite inline containment", "An inline child contains an ancestor.",
@@ -88,28 +106,83 @@ export function snapshotRoot(
     active.add(value);
     try {
       if (Array.isArray(value)) return copyList(value, held);
-      if (value instanceof Map) return copyMap(value);
+      if (isMap(value)) return copyMap(value);
+      if (isSet(value) || isUnsupportedObject(value))
+        return refuse(
+          "unsupported",
+          null,
+          "Plain declarative data",
+          "Unsupported collection or host object cannot be stored as declaration input.",
+          "Supply a plain object, array, Map, or binary buffer.",
+        );
       return copyRecord(value as Readonly<Record<string, unknown>>, held);
     } finally {
       active.delete(value);
     }
   }
 
-  // structuredClone keeps shared storage and copies the entire buffer behind a
-  // slice. Only the visible bytes are content.
+  // Copy only the visible intrinsic bytes into a tight local-realm ArrayBuffer so
+  // shadowed view properties, cross-realm buffers/views, and slices are normalized safely.
   function copyBinary(value: ArrayBuffer | ArrayBufferView): unknown {
-    // A detached DataView throws on byteLength. Cloning tells a detached buffer
-    // from an attached empty one.
-    if (ArrayBuffer.isView(value) && (!(value.buffer instanceof ArrayBuffer)
-        || (value.buffer.byteLength > 0 &&
-          value.byteLength !== value.buffer.byteLength)))
-      return Plain.decodePlainContent(Plain.encodePlainContent(value).bytes);
+    // Reject detached buffers (same-realm or cross-realm, including empty views
+    // or views with shadowed `.buffer`) using intrinsic slot getters.
+    const backing: ArrayBufferLike = ArrayBuffer.isView(value)
+      ? readViewBuffer(value)
+      : value;
+    if (isDetachedArrayBuffer(backing))
+      return refuse(
+        "unsupported",
+        null,
+        "Readable binary data",
+        "The buffer or view cannot be copied.",
+        "Supply an attached buffer with a valid view.",
+      );
+    if (ArrayBuffer.isView(value)) {
+      const brand: string | null = viewBrand(value);
+      if (brand === null)
+        return refuse(
+          "unsupported",
+          null,
+          "Readable binary data",
+          "The binary view type is not supported.",
+          "Supply a standard TypedArray or DataView.",
+        );
+      try {
+        const slice = readViewSlice(value);
+        const copied: ArrayBufferView | null = copyViewSlice(
+          brand,
+          slice.buffer,
+          slice.byteOffset,
+          slice.byteLength,
+        );
+        if (copied !== null) {
+          bytes += slice.byteLength;
+          return copied;
+        }
+      } catch {
+        return refuse(
+          "unsupported",
+          null,
+          "Readable binary data",
+          "The buffer or view cannot be copied.",
+          "Supply an attached buffer with a valid view.",
+        );
+      }
+      return refuse(
+        "unsupported",
+        null,
+        "Readable binary data",
+        "The binary view type is not supported.",
+        "Supply a standard TypedArray or DataView.",
+      );
+    }
     try {
-      return structuredClone(value);
-    } catch (error) {
-      if (!(error instanceof DOMException &&
-        error.name === "DataCloneError"))
-        throw error;
+      const byteLength: number = readArrayBufferByteLength(value);
+      const copyBuf = new ArrayBuffer(byteLength);
+      if (byteLength > 0) new Uint8Array(copyBuf).set(new Uint8Array(value));
+      bytes += byteLength;
+      return copyBuf;
+    } catch {
       return refuse(
         "unsupported",
         null,
@@ -167,14 +240,18 @@ export function snapshotRoot(
   }
 
   function copyMap(
-    value: ReadonlyMap<unknown, unknown>,
+    value: Map<unknown, unknown>,
   ): Map<unknown, unknown> | undefined {
     // Inspect keys before sorting so that a ring or a key without a portable
     // identity cannot reach the comparator. Findings keep the author's order.
     const entries: [unknown, unknown][] = [];
     const order: number[] = [];
+    const mapDepth: number = path.length;
+    const posStart: number = positions.length;
+    const posSpans: [number, number][] = [];
     const before: number = errors.length;
-    for (const [key, item] of value) {
+    for (const [key, item] of MAP_ENTRIES.call(value)) {
+      const entryPosStart: number = positions.length;
       path.push(entries.length);
       const count: number = errors.length;
       const copy: unknown = visit(key);
@@ -184,10 +261,17 @@ export function snapshotRoot(
       if (count === errors.length) order.push(entries.length);
       entries.push([copy, visit(item)]);
       path.pop();
+      posSpans.push([entryPosStart, positions.length]);
     }
     order.sort((left, right) =>
       Plain.comparePlainKeys(entries[left]![0], entries[right]![0]),
     );
+    for (let i: number = 0; i < order.length; ++i) {
+      if (order[i] !== i) {
+        reorderedMap = true;
+        break;
+      }
+    }
     for (let i: number = 1; i < order.length; ++i) {
       const key: unknown = entries[order[i]!]![0];
       if (
@@ -204,6 +288,21 @@ export function snapshotRoot(
       );
       return undefined;
     }
+    // Canonicalize map-entry source positions by sorted key slot so swapping
+    // `[a@1, b@2]` to `[b@1, a@2]` never aliases identical position digests.
+    if (positions.length > posStart) {
+      const sortedPositions: unknown[] = [];
+      for (let sortedIndex: number = 0; sortedIndex < order.length; ++sortedIndex) {
+        const [from, to] = posSpans[order[sortedIndex]!]!;
+        for (let p: number = from; p < to; ++p) {
+          const [locPath, loc] = positions[p] as [readonly (string | number)[], IAutoMovieCompilerLocation];
+          const nextPath: (string | number)[] = [...locPath];
+          nextPath[mapDepth] = sortedIndex;
+          sortedPositions.push([nextPath, loc]);
+        }
+      }
+      positions.splice(posStart, positions.length - posStart, ...sortedPositions);
+    }
     return new Map(order.map((i): [unknown, unknown] => entries[i]!));
   }
 
@@ -214,7 +313,7 @@ export function snapshotRoot(
     const source: unknown = record.location;
     const located: boolean = source !== null && typeof source === "object"
       && "file" in source && "line" in source && "column" in source;
-    const data: Record<string, unknown> = Object.create(null);
+    const data: Record<string, unknown> = {};
     const owner: IAutoMovieCompilerOwner | undefined = !path.length
       ? { type: node.type, id: node.id }
       : naming
@@ -263,7 +362,15 @@ export function snapshotRoot(
         siblings = shared.get(rows.ids) ?? new Map();
         shared.set(rows.ids, siblings);
       }
-      data[name] = visit(record[name], rows ? { rows, siblings } : undefined);
+      const copied: unknown = visit(record[name], rows ? { rows, siblings } : undefined);
+      if (name === "__proto__")
+        Object.defineProperty(data, name, {
+          value: copied,
+          enumerable: true,
+          writable: true,
+          configurable: true,
+        });
+      else data[name] = copied;
       path.pop();
     }
     naming = named;
@@ -311,18 +418,8 @@ export function snapshotRoot(
       return;
     }
     seen.set(address, here);
-    const digests: Map<string, string> = new Map();
-    for (const [name, value] of Object.entries(data)) {
-      const encoded: Plain.IEncoding = Plain.encodePlainContent(value);
-      digests.set(
-        name,
-        AutoMovieGeometryPicture.digestAutoMovieBytes(encoded.bytes),
-      );
-      if (path.length === 0) {
-        bytes += encoded.overhead + 9 + name.length * 2;
-        for (const size of encoded.owners.values()) bytes += size;
-      }
-    }
+    const immutable: Set<object> = new Set();
+    freezePlain(data, immutable);
     const member: IMember = {
       type: owner.type,
       id: owner.id,
@@ -331,8 +428,9 @@ export function snapshotRoot(
       sources: [...sources],
       fields: reviseFields(
         previous.get(collection)?.members.get(owner.id),
-        digests,
+        data,
       ),
+      immutable,
     };
     if (path.length === 0) root = member;
     else children.push(member);
@@ -342,24 +440,36 @@ export function snapshotRoot(
     errors.push(finding("unsupported", [...segments, "type"], [], node.type,
       `One of ${[...kinds.keys()].join(", ")}`, "The session knows no such kind of declaration.", "Use a kind that is registered."));
   visit(node);
-  const metadata: Plain.IEncoding = Plain.encodePlainContent(positions);
-  const written: string = AutoMovieGeometryPicture.digestAutoMovieBytes(
-    metadata.bytes,
-  );
+  const metadata: Plain.IEncoding | null = positions.length === 0
+    ? null
+    : Plain.encodePlainContent(positions);
+  const metadataBytes: number = metadata === null ? 0 : metadata.bytes.length;
+  const written: string = metadata === null
+    ? EMPTY_POSITIONS
+    : AutoMovieGeometryPicture.digestAutoMovieBytes(metadata.bytes);
+  const clean: boolean =
+    errors.length === beforeErrors && told.length === beforeTold;
+  let content: string | undefined;
   return {
     key: rootKey(kinds, node),
     node: root!,
     children,
     locations,
     scopes,
-    bytes: bytes + metadata.bytes.length,
+    bytes: bytes + metadataBytes,
     positions: written,
-    content: Plain.digestPlainContent([
-      node.type,
-      node.id,
-      written,
-      [...root!.fields].map(([name, field]) => [name, field.digest]),
-    ]),
+    clean,
+    reorderedMap,
+    get content(): string {
+      if (content === undefined)
+        content = Plain.digestPlainContent([
+          rootType,
+          rootId,
+          written,
+          [...root!.fields].map(([name, field]) => [name, field.digest]),
+        ]);
+      return content;
+    },
   };
 }
 
@@ -381,6 +491,194 @@ interface IHeld {
 
   /** Rows of other fields with which the list shares its ids. */
   readonly siblings?: Map<string, ISibling[]> | undefined;
+}
+
+const ARRAY_BUFFER_BYTE_LENGTH: (() => number) | undefined =
+  Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "byteLength")?.get;
+const ARRAY_BUFFER_DETACHED: (() => boolean) | undefined =
+  Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "detached")?.get;
+const TYPED_ARRAY_PROTO: object = Object.getPrototypeOf(Uint8Array.prototype);
+const TYPED_ARRAY_TAG: (() => string | undefined) | undefined =
+  Object.getOwnPropertyDescriptor(TYPED_ARRAY_PROTO, Symbol.toStringTag)?.get;
+const TYPED_ARRAY_BUFFER: (() => ArrayBufferLike) | undefined =
+  Object.getOwnPropertyDescriptor(TYPED_ARRAY_PROTO, "buffer")?.get;
+const TYPED_ARRAY_BYTE_OFFSET: (() => number) | undefined =
+  Object.getOwnPropertyDescriptor(TYPED_ARRAY_PROTO, "byteOffset")?.get;
+const TYPED_ARRAY_BYTE_LENGTH: (() => number) | undefined =
+  Object.getOwnPropertyDescriptor(TYPED_ARRAY_PROTO, "byteLength")?.get;
+const DATA_VIEW_BUFFER: (() => ArrayBufferLike) | undefined =
+  Object.getOwnPropertyDescriptor(DataView.prototype, "buffer")?.get;
+const DATA_VIEW_BYTE_OFFSET: (() => number) | undefined =
+  Object.getOwnPropertyDescriptor(DataView.prototype, "byteOffset")?.get;
+const DATA_VIEW_BYTE_LENGTH: (() => number) | undefined =
+  Object.getOwnPropertyDescriptor(DataView.prototype, "byteLength")?.get;
+const MAP_SIZE: (() => number) | undefined =
+  Object.getOwnPropertyDescriptor(Map.prototype, "size")?.get;
+const MAP_ENTRIES: (this: Map<unknown, unknown>) => IterableIterator<[unknown, unknown]> =
+  Map.prototype.entries;
+const SET_SIZE: (() => number) | undefined =
+  Object.getOwnPropertyDescriptor(Set.prototype, "size")?.get;
+
+function readArrayBufferByteLength(buffer: ArrayBuffer): number {
+  return ARRAY_BUFFER_BYTE_LENGTH !== undefined
+    ? ARRAY_BUFFER_BYTE_LENGTH.call(buffer)
+    : buffer.byteLength;
+}
+
+function viewBrand(view: ArrayBufferView): string | null {
+  if (TYPED_ARRAY_TAG !== undefined) {
+    const tag: string | undefined = TYPED_ARRAY_TAG.call(view);
+    if (tag !== undefined) return tag;
+  }
+  if (DATA_VIEW_BUFFER !== undefined) {
+    try {
+      DATA_VIEW_BUFFER.call(view);
+      return "DataView";
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+function readViewBuffer(view: ArrayBufferView): ArrayBufferLike {
+  if (DATA_VIEW_BUFFER !== undefined) {
+    try {
+      return DATA_VIEW_BUFFER.call(view);
+    } catch {
+      // Not a DataView; fall through to %TypedArray%.prototype.buffer.
+    }
+  }
+  if (TYPED_ARRAY_BUFFER !== undefined) return TYPED_ARRAY_BUFFER.call(view);
+  return view.buffer;
+}
+
+function readViewSlice(view: ArrayBufferView): {
+  readonly buffer: ArrayBufferLike;
+  readonly byteOffset: number;
+  readonly byteLength: number;
+} {
+  if (
+    DATA_VIEW_BUFFER !== undefined &&
+    DATA_VIEW_BYTE_OFFSET !== undefined &&
+    DATA_VIEW_BYTE_LENGTH !== undefined
+  ) {
+    try {
+      const buffer: ArrayBufferLike = DATA_VIEW_BUFFER.call(view);
+      return {
+        buffer,
+        byteOffset: DATA_VIEW_BYTE_OFFSET.call(view),
+        byteLength: DATA_VIEW_BYTE_LENGTH.call(view),
+      };
+    } catch {
+      // Not a DataView; fall through to %TypedArray% getters.
+    }
+  }
+  if (
+    TYPED_ARRAY_BUFFER !== undefined &&
+    TYPED_ARRAY_BYTE_OFFSET !== undefined &&
+    TYPED_ARRAY_BYTE_LENGTH !== undefined
+  )
+    return {
+      buffer: TYPED_ARRAY_BUFFER.call(view),
+      byteOffset: TYPED_ARRAY_BYTE_OFFSET.call(view),
+      byteLength: TYPED_ARRAY_BYTE_LENGTH.call(view),
+    };
+  return {
+    buffer: view.buffer,
+    byteOffset: view.byteOffset,
+    byteLength: view.byteLength,
+  };
+}
+
+function copyViewSlice(
+  brand: string,
+  buffer: ArrayBufferLike,
+  byteOffset: number,
+  byteLength: number,
+): ArrayBufferView | null {
+  const copyBuf = new ArrayBuffer(byteLength);
+  if (byteLength > 0)
+    new Uint8Array(copyBuf).set(new Uint8Array(buffer, byteOffset, byteLength));
+  switch (brand) {
+    case "DataView": return new DataView(copyBuf);
+    case "Int8Array": return new Int8Array(copyBuf);
+    case "Uint8Array": return new Uint8Array(copyBuf);
+    case "Uint8ClampedArray": return new Uint8ClampedArray(copyBuf);
+    case "Int16Array": return new Int16Array(copyBuf);
+    case "Uint16Array": return new Uint16Array(copyBuf);
+    case "Int32Array": return new Int32Array(copyBuf);
+    case "Uint32Array": return new Uint32Array(copyBuf);
+    case "Float32Array": return new Float32Array(copyBuf);
+    case "Float64Array": return new Float64Array(copyBuf);
+    case "BigInt64Array": return new BigInt64Array(copyBuf);
+    case "BigUint64Array": return new BigUint64Array(copyBuf);
+    case "Float16Array": {
+      const Ctor = (
+        globalThis as {
+          readonly Float16Array?: new (buf: ArrayBuffer) => ArrayBufferView;
+        }
+      ).Float16Array;
+      return Ctor !== undefined ? new Ctor(copyBuf) : null;
+    }
+    default:
+      return null;
+  }
+}
+
+function isMap(value: unknown): value is Map<unknown, unknown> {
+  if (value === null || typeof value !== "object") return false;
+  if (MAP_SIZE === undefined) return value instanceof Map;
+  try {
+    MAP_SIZE.call(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function isSet(value: unknown): boolean {
+  if (value === null || typeof value !== "object") return false;
+  if (SET_SIZE === undefined) return value instanceof Set;
+  try {
+    SET_SIZE.call(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function isUnsupportedObject(value: object): boolean {
+  const proto: unknown = Object.getPrototypeOf(value);
+  if (proto === null || proto === Object.prototype) return false;
+  // Allow plain objects from another realm (`Object.getPrototypeOf(foreignObjectProto) === null`).
+  if (typeof proto === "object" && Object.getPrototypeOf(proto) === null)
+    return false;
+  return true;
+}
+
+function isArrayBuffer(value: unknown): value is ArrayBuffer {
+  if (value === null || typeof value !== "object") return false;
+  if (ARRAY_BUFFER_BYTE_LENGTH === undefined)
+    return Object.prototype.toString.call(value) === "[object ArrayBuffer]";
+  try {
+    ARRAY_BUFFER_BYTE_LENGTH.call(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function isDetachedArrayBuffer(buffer: ArrayBufferLike): boolean {
+  if (!isArrayBuffer(buffer)) return false;
+  if (ARRAY_BUFFER_DETACHED !== undefined)
+    return Boolean(ARRAY_BUFFER_DETACHED.call(buffer));
+  try {
+    new Uint8Array(buffer, 0, 0);
+    return false;
+  } catch {
+    return true;
+  }
 }
 
 function comparable(key: unknown): boolean {

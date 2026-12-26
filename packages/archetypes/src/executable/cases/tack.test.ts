@@ -104,7 +104,7 @@ describe("a horse's tack", (): void => {
     near(side.affordance("fixedHead").aperture!, 0.04, "fixed head");
     near(side.affordance("fixedHead").length!, 0.1, "its held length");
     const vault = horse("surcingle", 91, { surcingle: { grip: 0.018 } });
-    near(vault.affordance("leftHandle").aperture!, 0.036, "handle");
+    near(vault.affordance("leftGrip").aperture!, 0.036, "handle");
     const trick = horse("trick", 91, { trick: { horn: 0.02, loop: 0.12 } });
     near(trick.affordance("horn").aperture!, 0.04, "horn");
     near(trick.affordance("leftStrap").width!, 0.12, "foot loop");
@@ -218,13 +218,13 @@ describe("a horse's tack", (): void => {
 
   test("gives a surcingle two handles over a pad with the seat at its front", (): void => {
     const model = horse("surcingle", 93);
-    mirrored(at(model, "leftHandle"), at(model, "rightHandle"), "handles");
+    mirrored(at(model, "leftGrip"), at(model, "rightGrip"), "handles");
     const pad = model.affordance("pad");
     near(pad.frame.translation.x, 0, "pad");
     const seat = at(model, "seat");
     near(seat.y, pad.frame.translation.y, "seat on the pad");
     assert.ok(seat.z <= pad.frame.translation.z + pad.depth! / 2);
-    assert.ok(at(model, "leftHandle").y > pad.frame.translation.y);
+    assert.ok(at(model, "leftGrip").y > pad.frame.translation.y);
     const left = model.segments("surcingle-left");
     const right = model.segments("surcingle-right");
     assert.equal(left.length, EQUID_INPUTS.equipment.surcingle.surcingle.segments);

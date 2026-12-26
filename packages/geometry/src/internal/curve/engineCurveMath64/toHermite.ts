@@ -16,7 +16,7 @@ export function toHermite(
   span: readonly (readonly number[])[],
   dy: number,
 ): IAutoMovieCurveMath64.IToHermiteResult {
-  if (dy <= 0)
+  if (!Number.isFinite(dy) || dy <= 0)
     throw new Error("A positive cubic Hermite chart width is required");
   if (
     span.length !== 4 ||

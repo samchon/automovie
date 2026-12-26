@@ -18,17 +18,14 @@ import { prepareSlerpTrackSegments } from "./prepareSlerpTrackSegments";
  * segment at its endpoint can lose a value or flip a quaternion's sign.
  *
  * The track owns one flat copy of its values and reads every key by stride
- * and offset, as Three.js's interpolants do (7817146e973c, MIT,
- * `src/math/Interpolant.js`, `copySampleValue_`). Between keys it evaluates
- * segment `lo` from flat per-segment data, as SciPy's `PPoly` evaluates flat
- * interval coefficients after one interval lookup (e29dcb6, BSD-3-Clause,
- * `scipy/interpolate/_ppoly.pyx`, `evaluate`).
+ * and offset. Between keys it evaluates segment `lo` from flat per-segment
+ * coefficients after one interval lookup.
  *
  * @reference [three.js](https://github.com/mrdoob/three.js): reading a key by stride
  * and offset
  * @reference [SciPy](https://github.com/scipy/scipy): the flat coefficients of an
  * interval
- * @see https://github.com/KhronosGroup/glTF/blob/f6925ecaa292418b810369de31949e898e81a467/specification/2.0/Specification.adoc#animations-interpolations
+ * @reference [glTF 2.0 Specification](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html): animation interpolation modes
  */
 export function prepareTrack(
   track: IAutoMovieTrack,
@@ -45,7 +42,8 @@ export function prepareTrack(
     clock?.spans ?? (last === 0 ? [] : [times[1]! - firstTime]);
 
   if (interpolation === "step") {
-    if (last === 0) return (): number[] => owned.slice();
+    if (last === 0 || isConstantKeys(owned, times.length, stride, 0, stride))
+      return (): number[] => owned.slice(0, stride);
     return (t: number, segment: number): number[] => {
       let key: number;
       if (t <= firstTime) key = 0;
@@ -73,7 +71,12 @@ export function prepareTrack(
     for (let c: number = 0; c < width; ++c) value[c] = owned[base + c]!;
     return value;
   };
-  if (last === 0) return (): number[] => key(0);
+  if (
+    last === 0 ||
+    (isConstantKeys(owned, times.length, stride, valueOffset, width) &&
+      (!cubic || hasZeroTangents(owned, times.length, stride, width)))
+  )
+    return (): number[] => key(0);
   const rotation: boolean = channelIsRotation(channel);
   const interior: (u: number, lo: number) => number[] = cubic
     ? prepareFlatCubicTrack(owned, spans, width, rotation)
@@ -87,4 +90,36 @@ export function prepareTrack(
     if (t === times[lo + 1]!) return key(lo + 1);
     return interior((t - times[lo]!) / spans[lo]!, lo);
   };
+}
+
+function isConstantKeys(
+  owned: readonly number[],
+  keyCount: number,
+  stride: number,
+  offset: number,
+  width: number,
+): boolean {
+  for (let k: number = 1; k < keyCount; ++k) {
+    const base: number = k * stride + offset;
+    for (let c: number = 0; c < width; ++c) {
+      if (!Object.is(owned[base + c], owned[offset + c])) return false;
+    }
+  }
+  return true;
+}
+
+function hasZeroTangents(
+  owned: readonly number[],
+  keyCount: number,
+  stride: number,
+  width: number,
+): boolean {
+  for (let k: number = 0; k < keyCount; ++k) {
+    const base: number = k * stride;
+    for (let c: number = 0; c < width; ++c) {
+      if (owned[base + c] !== 0 || owned[base + 2 * width + c] !== 0)
+        return false;
+    }
+  }
+  return true;
 }

@@ -117,6 +117,25 @@ describe("matchRecoveryImageFeatures", (): void => {
     assert.equal(result.errors[0]?.path, "$input.second.extractor");
     assert.equal(result.errors[0]?.value, "learned-v2");
   });
+
+  test("refuses NaN, non-positive, or above-one ratios and non-integer or NaN budgets", (): void => {
+    const first = of([located(0, 1, 1), located(1, 2, 2)]);
+    const second = of([located(0, 3, 3), located(1, 4, 4)]);
+    for (const badRatio of [Number.NaN, 0, -0.5, 1.01, Infinity]) {
+      const refused = matchRecoveryImageFeatures(first, second, badRatio, 10);
+      assert.ok(!refused.success);
+      assert.equal(refused.value, null);
+      assert.equal(refused.errors[0]?.kind, "admission");
+      assert.equal(refused.errors[0]?.path, "$input.ratio");
+    }
+    for (const badBudget of [Number.NaN, -1, 1.5, Infinity]) {
+      const refused = matchRecoveryImageFeatures(first, second, 0.8, badBudget);
+      assert.ok(!refused.success);
+      assert.equal(refused.value, null);
+      assert.equal(refused.errors[0]?.kind, "admission");
+      assert.equal(refused.errors[0]?.path, "$input.maxPairs");
+    }
+  });
 });
 
 /** One comparison short leaves the search undecided before producing any correspondence. */

@@ -43,6 +43,12 @@ export interface IHumanBodySkinInput extends Pick<
   /** The points through which a bone runs from its joint to its end on the body, metres. */
   readonly ends: ReadonlyMap<string, readonly IAutoMovieVector3[]>;
 
+  /** Additional straight pieces of a bone's own skeleton, such as ribs, metres. */
+  readonly branches?: ReadonlyMap<
+    string,
+    readonly (readonly [IAutoMovieVector3, IAutoMovieVector3])[]
+  >;
+
   /** The joints that one bone of the palette moves together, each with skin of its own. */
   readonly pivots: readonly IHumanSkinPivot[];
 

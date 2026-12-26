@@ -120,6 +120,7 @@ function digs(): IStagedCase {
   const column = (joint: "swing" | "boom" | "stick" | "bucket") => poses.map((pose) => [pose.at, pose[joint]] as const);
   return {
     name: "vehicle-excavator-digs",
+    invariant: true,
     stage: () => {
       const body = placeExcavator({ id: "excavator", at: ORIGIN, start: DIG[0]!.teeth });
       return {

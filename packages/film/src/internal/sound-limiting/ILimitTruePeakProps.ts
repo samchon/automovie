@@ -17,4 +17,12 @@ export interface ILimitTruePeakProps {
 
   /** Release time constant, in seconds. */
   releaseSeconds: number;
+
+  /** Optional caller-owned scratch buffers reused across passes. */
+  scratch?: {
+    /** Per-frame required-gain buffer, length at least `pcm.length / channels`. */
+    required: Float32Array;
+    /** Look-ahead hold buffer, length at least `frames + Math.round(lookAheadSeconds * sampleRate)`. */
+    held: Float32Array;
+  };
 }

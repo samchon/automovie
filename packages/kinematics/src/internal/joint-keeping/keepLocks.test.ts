@@ -89,7 +89,7 @@ describe("A lock in a movement", (): void => {
           interval: { start, end }, violated: { start, end }, violations: Int32Array.of(0), seconds: Float64Array.of(end), statements: new Int32Array(0),
           unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }],
         }],
-        violations: [{ worst: end, breaks: { type: "contact" } }],
+        violations: [{ worst: end, of: { type: "statement", statement: { path: ["contact"], passes: [] } } }],
       } as unknown as Parameters<typeof cutSpans>[2], locked).map(({ seconds, unknowns }) => [Array.from(seconds), Array.from(unknowns[0]!.coordinates)]);
       assert.deepEqual(cut(1, 2.5), [[[2, 2.5], [0, 1]]]);
       assert.deepEqual(cut(2.25, 2.75), [[[2.75], [1]]]);

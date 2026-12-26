@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTrafficCone } from "../../models/architecture/structure/AutoMovieArchetypeTrafficCone";
-import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
+import type { StreetFixtureDimension } from "./StreetFixtureDimension";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { specimenChoice } from "../authored-measures/specimenChoice";
@@ -11,7 +11,7 @@ import { declareTrafficCone } from "./declareTrafficCone";
 
 /** Declare a traffic cone. */
 export function createTrafficConeArchetype(
-  params: Omit<AutoMovieArchetypeStreetFixture.IKindParams<"trafficCone">, "kind">,
+  params: AutoMovieArchetypeTrafficCone.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeTrafficCone.Affordance, Dimension> {
   const length = authoredLimit<Dimension>("m", "The fixture has this length.");
@@ -64,7 +64,7 @@ export function createTrafficConeArchetype(
     params,
   );
 }
-type Dimension = AutoMovieArchetypeStreetFixture.Dimension;
+type Dimension = StreetFixtureDimension;
 
 /** What a read cone fixes and a measured one states. */
 const READ: readonly Dimension[] = ["height", "base", "foot", "tip", "mass"];

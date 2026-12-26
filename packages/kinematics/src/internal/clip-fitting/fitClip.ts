@@ -34,10 +34,12 @@ import { compareClipSizes } from "./compareClipSizes";
 import { compareRigValues } from "./compareRigValues";
 import { findContactSpans } from "./findContactSpans";
 import { findRigCoordinates } from "./findRigCoordinates";
+import { findRigEnd } from "./findRigEnd";
 import { fitContactPlaces } from "./fitContactPlaces";
 import { keyClipPoses } from "./keyClipPoses";
 import { listClipOmissions } from "./listClipOmissions";
 import { listClipSeconds } from "./listClipSeconds";
+import { listRigChain } from "./listRigChain";
 import { measureClipArrival } from "./measureClipArrival";
 import { measureClipScale } from "./measureClipScale";
 import { nameRigCoordinate } from "./nameRigCoordinate";
@@ -66,15 +68,8 @@ import { writeClipStatements } from "./writeClipStatements";
  * What cannot be read of the request is left out first, so the steps meet only names that
  * exist. Each finding is told at the place that the entry had in the request.
  *
- * @reference vrm-c/UniVRM@0c9d3359e661
- *   Packages/VRM10/Runtime/ControlRig/Vrm10Retarget.cs lines 15 to 19, MIT. One factor on
- *   the displacement of the root. No code is taken.
- * @reference amazon-far/holosoma@e71feb771f4c
- *   src/holosoma_retargeting/holosoma_retargeting/src/interaction_mesh_retargeter.py,
- *   Apache-2.0. Touches are conditions above the carried pose. No code is taken.
- * @reference Alexander and Jayes, Journal of Zoology 201 (1983), pages 135 to 152. Equal
- *   Froude numbers, by which the time of a movement grows with the root of its size.
- *   Known from the abstract.
+ * @reference [UniVRM](https://github.com/vrm-c/UniVRM): uniform scale factor on root displacement.
+ * @reference [Holosoma](https://github.com/amazon-far/holosoma): contact conditions layered above the transferred pose.
  */
 export function fitClip(
   stated: AutoMovieKinematicsClipFitting.IProps,
@@ -179,11 +174,12 @@ export function fitClip(
     },
   );
   const readFrame: ClipFrameReader = prepareClipFrames(clip, links, numbers);
+  const sourceSeconds = listClipSeconds(props, links, numbers);
   const first: readonly IClipFrame[] = sampleClip(
     readFrame,
     links,
     numbers,
-    listClipSeconds(props, links, numbers),
+    sourceSeconds,
     { ...tolerance, distance: tolerance.distance / greatest },
   );
   const seeAt = (touch: IClipTouch, frame: IClipFrame): Float64Array => {
@@ -276,6 +272,42 @@ export function fitClip(
       ? [index]
       : [],
   );
+  const contactSides: Map<number, Map<number, -1 | 1>> = new Map();
+  const timeToFrame: Map<number, number> = new Map(
+    frames.map(({ time }, index) => [time, index]),
+  );
+  const touchCoords: readonly (readonly number[])[] = touches.map((touch) => {
+    const end: number = findRigEnd(rig, touch.entry.chain);
+    if (end < 0) return [];
+    const coords: number[] = [];
+    for (const link of listRigChain(rig, end)) {
+      const { first, count } = rig.links[link]!;
+      for (let d: number = 0; d < count; ++d) coords.push(first + d);
+    }
+    return coords;
+  });
+  const markSide = (frame: number | undefined, coords: readonly number[], side: -1 | 1): void => {
+    if (frame === undefined || coords.length === 0) return;
+    let mapAt: Map<number, -1 | 1> | undefined = contactSides.get(frame);
+    if (mapAt === undefined) {
+      mapAt = new Map();
+      contactSides.set(frame, mapAt);
+    }
+    for (const c of coords) {
+      const prev: -1 | 1 | undefined = mapAt.get(c);
+      if (prev === undefined) mapAt.set(c, side);
+      else if (prev !== side) mapAt.delete(c);
+    }
+  };
+  for (const { contact, during: { start, end } } of spans) {
+    if (end <= start) continue;
+    const coords: readonly number[] = touchCoords[contact]!;
+    markSide(timeToFrame.get(start), coords, 1);
+    markSide(timeToFrame.get(end), coords, -1);
+  }
+  const keyTimes: ReadonlySet<number> | undefined = rated
+    ? undefined
+    : new Set(sourceSeconds.map(({ time }) => time));
   const keys: IClipKeys = keyClipPoses(
     props,
     frames,
@@ -283,6 +315,8 @@ export function fitClip(
     bodies,
     sweep,
     firm,
+    contactSides,
+    keyTimes,
   );
   const ways: readonly IClipWay[] = carryClipEnds(
     props,
@@ -324,7 +358,7 @@ export function fitClip(
   const report: IAutoMovieClipFitReport = {
     scale,
     pace,
-    gravity: scale / pace ** 2,
+    gravity: scale / (pace * pace),
     error: { distance: keys.distance, angle: keys.angle, time: 0 },
     keys: keys.kept.length,
     omitted: listClipOmissions(props, links),

@@ -7,10 +7,7 @@ import type { AutoMovieCompilerSide } from "@automovie/interface";
  *
  * @param begins Seconds at which the pieces begin, rising.
  * @param count Number of pieces. What stands behind them in `begins` is not read.
- * @reference Cocos Engine `14bdffb9` (MIT), `cocos/core/curves/keys-shared-curves.ts`
- *   43-148: one search in a list of times for all curves that share it. Its times of 32
- *   bits and its tolerance between two times are not taken, because both would move an
- *   event.
+ * @reference [Cocos Engine](https://github.com/cocos/cocos-engine): single binary search over a shared time array.
  */
 export function locatePiece(
   begins: Float64Array,

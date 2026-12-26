@@ -18,7 +18,7 @@ export function bracketedBisection(
   tolerance: number,
   end: "lower" | "middle" | "upper" = "upper",
 ): number {
-  if (tolerance <= 0)
+  if (!(tolerance > 0))
     throw new Error("A bracketed bisection needs a positive tolerance");
   let lo: number = low;
   let hi: number = high;

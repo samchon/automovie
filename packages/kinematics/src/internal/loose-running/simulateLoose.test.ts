@@ -201,4 +201,60 @@ describe("Loose things over a time", (): void => {
       assert.deepEqual(beginStates({ ...props, timed: lost }), []);
     });
   });
+
+  test("two free bodies parting by relation.end.speed share momentum at the start of their loose run", (): void => {
+    const gunRig: IAutoMovieRig = createBlockRig({
+      id: "gun",
+      half: { x: 0.1, y: 0.1, z: 0.1 },
+      mass: 2,
+      sites: [{ id: "top", frame: { position: { x: 0, y: 0.1, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }],
+    });
+    const boltRig: IAutoMovieRig = createBlockRig({
+      id: "bolt",
+      half: { x: 0.01, y: 0.01, z: 0.01 },
+      mass: 0.05,
+      sites: [{ id: "bottom", frame: { position: { x: 0, y: -0.01, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }],
+    });
+    const staging = {
+      ...TRIAL_SETTING,
+      id: "charge",
+      gravity: { x: 0, y: 0, z: 0 },
+      end: atMoment("end"),
+      bodies: [
+        placeBody("gun", gunRig, { place: { position: { x: 0, y: 1, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }),
+        placeBody("bolt", boltRig, { place: { position: { x: 0, y: 1.11, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }),
+      ],
+      statements: [
+        momentAt("begin", 0),
+        momentAt("launch", 0.5),
+        momentAt("end", 1.5),
+        {
+          type: "relation" as const,
+          id: "grips",
+          during: spanOf(atMoment("begin"), atMoment("launch")),
+          meet: "frames" as const,
+          a: onBody("gun", "top"),
+          b: onBody("bolt", "bottom"),
+          end: { over: 0, speed: 20.5, speedTolerance: 0.05 },
+        },
+      ],
+    };
+    withTimed(staging, (timed) => {
+      const before = { start: 0, end: 0.5 };
+      const pieces: readonly IAutoMovieResolvedPieces[] = [
+        { body: 0, interval: before, holder: -1, place: standCurve("place", [0, 1, 0], before), attitude: standCurve("attitude", [0, 0, 0, 1], before), coordinates: [], still: new Float64Array(0) },
+        { body: 1, interval: before, holder: -1, place: standCurve("place", [0, 1.11, 0], before), attitude: standCurve("attitude", [0, 0, 0, 1], before), coordinates: [], still: new Float64Array(0) },
+      ];
+      const launch: number = timed.staging.moments.findIndex((one) => one.statement?.path.at(-1) === "launch");
+      const end: number = timed.staging.moments.findIndex((one) => one.statement?.path.at(-1) === "end");
+      const members: ILooseRequest["members"] = [
+        { part: { body: 0, link: null, loose: null }, from: launch, to: end },
+        { part: { body: 1, link: null, loose: null }, from: launch, to: end },
+      ];
+      const states = beginStates({ timed, pieces, members, second: 0.5, known: [], tell: () => undefined });
+      // 2 kg gun vs 0.05 kg bolt parting along +Y at 20.5 m/s: bolt gets +20 m/s, gun gets -0.5 m/s.
+      near(states[0]!.speeds[1]!, -0.5, 1e-4, "gun recoil speed");
+      near(states[1]!.speeds[1]!, 20, 1e-4, "bolt launch speed");
+    });
+  });
 });

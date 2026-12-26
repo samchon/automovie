@@ -16,8 +16,6 @@ import { coatGorge } from "./coatGorge";
  *
  * @reference [FreeSewing](https://github.com/freesewing/freesewing): the notched lapel of
  *   its jacket
- * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode): the lapel of
- *   a shawl
  */
 export function coatLapel(
   params: Coat.ITailored | Coat.ICardigan,

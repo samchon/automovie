@@ -21,3 +21,15 @@ test("gives the wider step of single precision", (): void => {
   assert.notEqual(Math.fround(1 + spacingOf(1, "single")), 1);
   assert.equal(Math.fround(1 + spacingOf(1, "single") / 2), 1);
 });
+
+test("returns NaN for non-finite values and single-precision overflow", (): void => {
+  for (const value of [
+    Number.POSITIVE_INFINITY,
+    Number.NEGATIVE_INFINITY,
+    Number.NaN,
+  ]) {
+    assert.ok(Number.isNaN(spacingOf(value, "double")));
+    assert.ok(Number.isNaN(spacingOf(value, "single")));
+  }
+  assert.ok(Number.isNaN(spacingOf(1e39, "single")));
+});

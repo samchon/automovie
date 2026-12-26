@@ -85,7 +85,8 @@ export function openingFill(
     if (leaf)
       for (const part of joint.parts) members.set(part, leaf.id);
   }
-  const bounds = restExtent(model.scene.parts.filter((p) => !members.has(p.id)));
+  const frameParts = model.scene.parts.filter((p) => !members.has(p.id));
+  const bounds = restExtent(frameParts.length ? frameParts : model.scene.parts);
   const width: number = bounds.max.x - bounds.min.x;
   const height: number = bounds.max.y - bounds.min.y;
   const aperture = fill.aperture === undefined ? null : carrierEdge(model, fill.aperture, bounds);

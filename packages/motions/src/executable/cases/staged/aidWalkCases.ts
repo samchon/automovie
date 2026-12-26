@@ -155,8 +155,8 @@ function crutchAt(side: AutoMovieBodySide, z: number): IAutoMovieVector3 {
 
 /** Two metres behind the rollator, which stands still again. Then the walker may turn round and sit down on it. */
 function rolled(sits: boolean): IStagedCase {
-  const ahead = walkWay.along({ points: [{ z: WAY }], step: 0.42, ...(sits ? {} : { first: "left" }) });
-  const walk = { steps: sits ? walkWay.then(ahead, walkWay.turns(180).map((step, index) => (index === 0 ? { ...step, waits: 0.6 } : step))) : ahead, by: "scene", seconds: 0.65, still: aidWay.HELD, arms: null } as const;
+  const ahead = walkWay.along({ legs: [{ z: WAY, steps: 5 }], ...(sits ? {} : { first: "left" }) });
+  const walk = { steps: sits ? walkWay.then(ahead, walkWay.turns(180, 4).map((step, index) => (index === 0 ? { ...step, waits: 0.6 } : step))) : ahead, by: "scene", seconds: 0.65, still: aidWay.HELD, arms: null } as const;
   const [begins, ends] = [aidWay.HELD, walkWay.lasts({ ...walk, steps: ahead })];
   const walked = walkWay.parts(walk);
   const mark = (seconds: number, z: number, speed?: number): goesWay.IMark => ({ at: seconds, place: { x: 0, y: 0, z: BEFORE + z }, ...(speed === undefined ? {} : { speed }) });

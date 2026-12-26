@@ -1,3 +1,5 @@
+import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
+
 import { streamHumanPattern } from "../skin-appearance/streamHumanPattern";
 import type { IHumanMicroRelief } from "./IHumanMicroRelief";
 
@@ -170,8 +172,8 @@ function createNoise(random: () => number, cells: number): INoise {
     const v: number = (y * cells) / N;
     const i: number = Math.floor(u);
     const j: number = Math.floor(v);
-    const a: number = curve(u - i);
-    const b: number = curve(v - j);
+    const a: number = U.smoothstep(u - i);
+    const b: number = U.smoothstep(v - j);
     return mix(
       mix(read(i, j), read(i + 1, j), a),
       mix(read(i, j + 1), read(i + 1, j + 1), a),
@@ -186,10 +188,6 @@ function mix(a: number, b: number, t: number): number {
 
 function square(value: number): number {
   return value * value;
-}
-
-function curve(t: number): number {
-  return t * t * (3 - 2 * t);
 }
 
 /** Cut one net of broken furrows between irregular islands. */

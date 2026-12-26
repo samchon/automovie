@@ -1,6 +1,6 @@
 /**
- * The name a page shows for an archetype's producer: `createLongTool` reads
- * as "Long tool".
+ * The name a page shows for an archetype's producer: `createSectionalDoor` reads
+ * as "Sectional door".
  *
  * @param producer The producer's export name in `@automovie/archetypes`.
  * @returns Its name in words.

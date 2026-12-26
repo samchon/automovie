@@ -304,15 +304,23 @@ test("collinear boundary samples do not select winding or conceal a crossed stri
 });
 
 test("a square net fills a hexagon, and strings leave its hole open", (): void => {
-  const hexagon = [{ center: { x: 0, y: 0 }, radii: { x: 2, y: 2 }, from: 0, to: 360, segments: 6 }];
-  const strung = (holes: IAutoMovieVector2[][]): IAutoMovieMesh => drawn(build(net({ width: 0.02, depth: 0.01,
-    panel: { outline: hexagon, holes }, families: [{ along: { x: 0, y: 3 }, gaps: 4 }] }))).mesh;
-  // Strings at -1, 0 and 1 of a hexagon with corners at both ends of X stand on its two level sides.
-  const length: number = 3 * 2 * Math.sqrt(3);
-  assertThreads(strung([]), 0.02 * 0.01, length);
-  // The square takes one unit out of the middle string and only touches none of the others.
-  assertThreads(strung([[{ x: -0.5, y: -0.5 }, { x: 0.5, y: -0.5 }, { x: 0.5, y: 0.5 }, { x: -0.5, y: 0.5 }]]),
-    0.02 * 0.01, length - 1);
+  // A whole ellipse stays analytic regardless of its drawing resolution.
+  const hexagon: IAutoMovieVector2[] = [
+    { x: 2, y: 0 }, { x: 1, y: Math.sqrt(3) }, { x: -1, y: Math.sqrt(3) },
+    { x: -2, y: 0 }, { x: -1, y: -Math.sqrt(3) }, { x: 1, y: -Math.sqrt(3) },
+  ];
+  const circle = [{ center: { x: 0, y: 0 }, radii: { x: 2, y: 2 }, from: 0, to: 360, segments: 6 }];
+  // The two outer strings at -1 and 1 reach the same four corners in both
+  // openings. Only the circle carries the middle string the full diameter.
+  for (const [outline, middle] of [[hexagon, 2 * Math.sqrt(3)], [circle, 4]] as const) {
+    const strung = (holes: IAutoMovieVector2[][]): IAutoMovieMesh => drawn(build(net({ width: 0.02, depth: 0.01,
+      panel: { outline, holes }, families: [{ along: { x: 0, y: 3 }, gaps: 4 }] }))).mesh;
+    const length: number = 4 * Math.sqrt(3) + middle;
+    assertThreads(strung([]), 0.02 * 0.01, length);
+    // The square removes one unit from the middle string.
+    assertThreads(strung([[{ x: -0.5, y: -0.5 }, { x: 0.5, y: -0.5 }, { x: 0.5, y: 0.5 }, { x: -0.5, y: 0.5 }]]),
+      0.02 * 0.01, length - 1);
+  }
 });
 
 test("a basket of diamonds closes round a truncated cone", (): void => {
@@ -375,12 +383,81 @@ test("net pitch bounds both opposite edges and includes the four edge strings", 
   assertThreads(mesh, 0.01 * 0.02, upright + level);
 });
 
-test("a reversed station pair and a degenerate input triangle refuse construction", (): void => {
-  for (const shape of [
-    { type: "tube", segments: 6, stations: [{ y: 1, outer: 1 }, { y: 0, outer: 2 }] },
-    { type: "mesh", mesh: { positions: [0, 0, 0, 1, 0, 0, 2, 0, 0],
-      indices: [0, 1, 1], normals: null, uvs: null, skin: null } },
-  ] satisfies IAutoMovieModelShape[]) assert.ok(!modelForms({ shape, physical: false }).success);
+test("a reversed station pair keeps the tube with a finding, and a degenerate input triangle refuses construction", (): void => {
+  const reversed = modelForms({
+    shape: { type: "tube", segments: 6, stations: [{ y: 1, outer: 1 }, { y: 0, outer: 2 }] },
+    physical: false,
+  });
+  assert.ok(!reversed.success && reversed.value && reversed.value.length > 0);
+  assert.match(reversed.errors[0]!.reason, /heights must increase/);
+
+  assert.ok(!modelForms({
+    shape: {
+      type: "mesh",
+      mesh: {
+        positions: [0, 0, 0, 1, 0, 0, 2, 0, 0],
+        indices: [0, 1, 1],
+        normals: null,
+        uvs: null,
+        skin: null,
+      },
+    },
+    physical: false,
+  }).success);
+});
+
+test("radial forms build non-convex rings, wide partial ellipsoids and thick domes", (): void => {
+  // L-shaped ring profile revolving around +Y.
+  const flange = build({
+    type: "ring",
+    segments: 8,
+    profile: [
+      { x: 1, y: 0 },
+      { x: 2, y: 0 },
+      { x: 2, y: 0.2 },
+      { x: 1.2, y: 0.2 },
+      { x: 1.2, y: 1 },
+      { x: 1, y: 1 },
+    ],
+  });
+  assert.ok(flange.length > 0);
+
+  // Self-crossing ring profile builds its parts with a finding.
+  const bowtieRing = modelForms({
+    physical: true,
+    shape: {
+      type: "ring",
+      segments: 8,
+      profile: [{ x: 1, y: 0 }, { x: 2, y: 1 }, { x: 2, y: 0 }, { x: 1, y: 1 }],
+    },
+  });
+  assert.ok(!bowtieRing.success && bowtieRing.value && bowtieRing.value.length > 0);
+  assert.match(bowtieRing.errors[0]!.reason, /crosses itself/);
+
+  // Partial ellipsoid wider than 180 degrees builds from convex sector wedges.
+  const wideEllipsoid = build({
+    type: "ellipsoid",
+    radii: { x: 1, y: 1, z: 1 },
+    longitudes: 12,
+    latitudes: 6,
+    arc: { from: 0, to: 270 },
+  });
+  assert.equal(wideEllipsoid.length, 12);
+
+  // Dome whose wall exceeds inner clearance is drawn solid with a finding.
+  const solidDome = modelForms({
+    physical: true,
+    shape: {
+      type: "dome",
+      radii: { x: 1, y: 1, z: 1 },
+      latitude: { from: 0, to: 90 },
+      longitudes: 8,
+      latitudes: 4,
+      wall: 2,
+    },
+  });
+  assert.ok(!solidDome.success && solidDome.value && solidDome.value.length > 0);
+  assert.match(solidDome.errors[0]!.reason, /exceeds the inner clearance/);
 });
 
 test("an oval retains both terminal poles in one convex cell and the frame between the equators", (): void => {
@@ -393,4 +470,19 @@ test("an oval retains both terminal poles in one convex cell and the frame betwe
   assert.equal(Math.min(...heights), -1.5);
   assert.equal(Math.max(...heights), 2);
   assert.ok(Math.abs(Math.max(...form.cell.points.map((p) => p.x)) - 1) < 1e-12);
+});
+
+test("a walled extrusion with an empty holes array builds cleanly without a warning", (): void => {
+  const result = modelForms({
+    physical: true,
+    shape: {
+      type: "extrusion",
+      outer: [{ x: 0, y: 0 }, { x: 2, y: 0 }, { x: 2, y: 2 }, { x: 0, y: 2 }],
+      holes: [],
+      wall: { thickness: 0.2 },
+      depth: 1,
+    },
+  });
+  assert.ok(result.success, JSON.stringify(result));
+  assert.ok(result.value.length > 0);
 });

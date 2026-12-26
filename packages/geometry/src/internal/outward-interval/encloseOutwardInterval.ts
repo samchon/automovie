@@ -5,6 +5,7 @@ export function encloseOutwardInterval(
   low: number,
   high: number,
 ): IOutwardInterval {
-  if (low > high) throw new Error("ordered enclosure is not representable");
+  if (!Number.isFinite(low) || !Number.isFinite(high) || low > high)
+    throw new Error("ordered enclosure is not representable");
   return [low, high];
 }

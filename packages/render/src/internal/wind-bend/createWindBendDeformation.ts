@@ -25,5 +25,6 @@ export function createWindBendDeformation(
     normal: WIND_BEND_NORMAL,
     position: WIND_BEND_POSITION,
     bounded: true,
+    kind: "wind-bend",
   });
 }

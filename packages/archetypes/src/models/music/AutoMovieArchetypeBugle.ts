@@ -1,12 +1,14 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { BUGLE_BUILD } from "../../internal/instrument-construction/BUGLE_BUILD";
 import { BUGLE_COLORS } from "../../internal/instrument-construction/BUGLE_COLORS";
+import { INSTRUMENT_BUILD_UNITS } from "../../internal/instrument-construction/INSTRUMENT_BUILD_UNITS";
+import type { InstrumentDimension } from "../../internal/instrument-construction/InstrumentDimension";
 import { createBugleArchetype } from "../../internal/instrument-construction/createBugleArchetype";
-import type { AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
 
 /** Declares a bugle of one coiled tube with a flared bell. */
 export namespace AutoMovieArchetypeBugle {
@@ -26,7 +28,7 @@ export namespace AutoMovieArchetypeBugle {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeBugle.Affordance,
-    AutoMovieArchetypeInstrument.Dimension
+    InstrumentDimension
   > {
     return createBugleArchetype(params, seed);
   }
@@ -37,6 +39,10 @@ export namespace AutoMovieArchetypeBugle {
    * from the mouthpiece's rim to the bell's.
    */
   export type Dimension = "bell" | "length" | "mass";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    INSTRUMENT_BUILD_UNITS;
 
   /**
    * The affordance ids. The bugle lies flat with its straight runs of tube
@@ -132,4 +138,13 @@ export namespace AutoMovieArchetypeBugle {
 
   /** The build of a bugle whose author states none; the sizes are estimates. */
   export const BUILD: IBuild = BUGLE_BUILD;
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = {
+    length: 0.381,
+    bell: 0.126,
+    mass: 0.68,
+    tube: 0.013,
+    flare: 0.06,
+  } as const;
 }

@@ -65,6 +65,12 @@ interface IStage {
   /** Whether the pad comes down again. */
   readonly lands?: boolean;
 
+  /** Clearance at the end of the first contact, defaults to `clear`. */
+  readonly firstClear?: number;
+
+  /** Named moment where the approach to the second contact begins. */
+  readonly approachFrom?: string;
+
   /** What the pad touches. The ground if it is absent. */
   readonly on?: { readonly body: IAutoMovieStagingBody; readonly site: string };
 }
@@ -83,12 +89,18 @@ const lineOf = (turn: number): NonNullable<IStage["on"]> => ({
 });
 
 /** The pad lies on the ground until 1 s and again from 3 s on. A base leads it there. */
-const stage = ({ clear, way, own = 0, most = 1, lands = true, on = { body: placeGround(), site: "floor" } }: IStage): IAutoMovieStaging => {
+const stage = ({ clear, way, own = 0, most = 1, lands = true, firstClear = clear, approachFrom, on = { body: placeGround(), site: "floor" } }: IStage): IAutoMovieStaging => {
   const contact = (id: string, from: string, to: string, z: number) =>
     meetAt(id, spanOf(atMoment(from), atMoment(to)), {
       type: "offset", from: onBody(on.body.id, on.site), by: { position: { x: 0, y: 0, z }, rotation: TRIAL_ORIGIN.rotation },
     }, onBody("gantry", "face"), {
-      hold: { turnX: OPEN, turnY: OPEN, turnZ: OPEN }, begin: { over: 0, clear }, end: { over: 0, clear },
+      hold: { turnX: OPEN, turnY: OPEN, turnZ: OPEN },
+      begin: {
+        over: 0,
+        clear: id === "first" ? firstClear : clear,
+        ...(id === "second" && approachFrom !== undefined ? { approach: { from: atMoment(approachFrom) } } : {}),
+      },
+      end: { over: 0, clear: id === "first" ? firstClear : clear },
     });
   const key = (at: string, along: number, up: number) =>
     ({ at: atMoment(at), values: [{ of: "slide", axis: "along", value: along }, { of: "slide", axis: "up", value: up }] });
@@ -171,6 +183,7 @@ describe("The way that keeps clear of a surface just outside a contact", (): voi
   test("over a place on a loose part it is lifted from where the contact has that place", (): void => {
     lift({ clear: 0.1, way: 0, on: lineOf(0) }, ({ laid, after }) => {
       assert.ok(laid.success);
+      assert.ok(laid.value.length > 0, JSON.stringify(laid.warnings));
       near(after(2).at.position.y, 0.1, TOLERANCE, "the middle");
       near(after(1).at.position.y, 0, 1e-6, "the contact");
     });
@@ -195,6 +208,14 @@ describe("The way that keeps clear of a surface just outside a contact", (): voi
       assert.deepEqual(missed.map(({ segments }) => segments.slice(2)), [["end", "clear"], ["begin", "clear"]]);
       for (const { value } of missed) near(value as number, 0.2, TOLERANCE, "missing");
       near(after(2).at.position.y, 0.1, TOLERANCE, "height");
+    });
+  });
+
+  test("begin clearance stays inside the contact's approach window", (): void => {
+    lift({ clear: 0.1, way: 1, firstClear: 0, approachFrom: "half" }, ({ before, after }) => {
+      near(after(1.5).at.position.y, before(1.5).at.position.y, 1e-6, "before approach starts");
+      assert.ok(after(2.75).at.position.y >= 0.1 - TOLERANCE, `lifted inside approach: ${after(2.75).at.position.y}`);
+      near(after(3).at.position.y, before(3).at.position.y, 1e-6, "at landing");
     });
   });
 });

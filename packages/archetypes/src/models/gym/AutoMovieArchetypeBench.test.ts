@@ -117,7 +117,7 @@ describe("AutoMovieArchetypeBench", (): void => {
       near(surface.y, axle.y + arm.y * Math.cos(turn) - arm.z * Math.sin(turn), `${angle} height`);
       near(surface.z, axle.z + arm.z * Math.cos(turn) + arm.y * Math.sin(turn), `${angle} place`);
       assert.deepEqual(site("seat", state), seat);
-      const [left, right] = [site("headLeft", state), site("headRight", state)];
+      const [left, right] = [site("leftHeadGrip", state), site("rightHeadGrip", state)];
       near(left.y, right.y, `${angle} the head end stays level across`);
       near(left.x - right.x, inputs.width / 2, `${angle} the hands stand half a pad apart`);
       if (angle > 0) assert.ok(left.y > surface.y, `${angle} the head end is up`);
@@ -155,22 +155,22 @@ describe("AutoMovieArchetypeBench", (): void => {
     const joint = plain.model.affordances.find(({ id }) => id === "backAngle")!;
     assert.equal(joint.reverse ?? 0, 0);
     assert.equal(joint.travel, 85);
-    for (const id of ["seatAngle", "legHold"])
+    for (const id of ["seatAngle", "legRest"])
       assert.ok(plain.model.affordances.every((site) => site.id !== id), id);
     const rollers = { rollerLength: 0.5, rollerDiameter: 0.1, rollerHeight: 0.25, rollerReach: 0.12 };
     const { model, site } = prepareAdjustable(rollers);
     const inputs = GYM_INPUTS.adjustableBench;
-    const hold = site("legHold");
+    const hold = site("legRest");
     near(hold.y, rollers.rollerHeight, "roller height");
     near(hold.z, inputs.gap / 2 + inputs.seat + rollers.rollerReach, "roller reach");
-    const affordance = model.affordances.find(({ id }) => id === "legHold")!;
+    const affordance = model.affordances.find(({ id }) => id === "legRest")!;
     near(affordance.radius!, rollers.rollerDiameter / 2, "roller radius");
     near(affordance.length!, rollers.rollerLength, "roller length");
   });
 
   test("reports pads that would turn into each other and a head end that would fall into the base", (): void => {
     for (const [changes, reason] of [
-      [{ gap: 0.01 }, /pass each other/],
+      [{ gap: 0.01 }, /back-pad enters .* into seat-pad/],
       [{ decline: 25 }, /back-pad enters .* into spine/],
     ] as const) {
       const faulty = compiler.model.compile(AutoMovieArchetypeBench.create({

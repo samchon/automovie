@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieMeshSkinCorrectives,
   IAutoMovieResolvedBone,
@@ -109,5 +110,103 @@ describe("deriveSkinFolds", (): void => {
     assert.deepEqual(Array.from(moved), inside);
     // The reach is three edges, and a diagonal lengthens the mean edge.
     assert.ok(passes >= 1 && passes <= 3);
+  });
+
+  test("scans topology once, visits zero remote corners after indexing, and matches brute-force edge mean, passes and sorted moved bits", (): void => {
+    // Combine the main box with a remote disconnected box far away in Y.
+    const remoteOffset: number = POSITIONS.length / 3;
+    const combinedPositions: number[] = [...POSITIONS];
+    for (let i: number = 0; i < POSITIONS.length; i += 3)
+      combinedPositions.push(POSITIONS[i]!, POSITIONS[i + 1]! + 20, POSITIONS[i + 2]!);
+    const combinedIndices: number[] = [
+      ...INDICES,
+      ...INDICES.map((v: number): number => v + remoteOffset),
+    ];
+    const indexReads: Int32Array = new Int32Array(combinedIndices.length);
+    let totalIndexReads: number = 0;
+    const proxiedIndices: ArrayLike<number> = new Proxy(combinedIndices, {
+      get(target, prop, receiver) {
+        if (typeof prop === "string") {
+          const n: number = Number(prop);
+          if (Number.isInteger(n) && n >= 0 && n < target.length) {
+            ++indexReads[n]!;
+            ++totalIndexReads;
+          }
+        }
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const positionReads: Int32Array = new Int32Array(combinedPositions.length);
+    const proxiedPositions: ArrayLike<number> = new Proxy(combinedPositions, {
+      get(target, prop, receiver) {
+        if (typeof prop === "string") {
+          const n: number = Number(prop);
+          if (Number.isInteger(n) && n >= 0 && n < target.length)
+            ++positionReads[n]!;
+        }
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const bones: Pick<IHumanBone, "bone" | "parent" | "constraint">[] = [
+      { bone: "root", parent: null, constraint: { flexion: { min: -180, max: 180 }, abduction: null, twist: null } },
+      { bone: "hock", parent: "root", constraint: { flexion: { min: -70, max: 120 }, abduction: { min: -60, max: 60 }, twist: null } },
+      { bone: "hoof", parent: "hock", constraint: null },
+    ];
+    const result: IAutoMovieMeshSkinCorrectives = deriveSkinFolds(
+      { positions: proxiedPositions, indices: proxiedIndices },
+      REST,
+      bones,
+      { axes: { hock: AXES }, rests: { hock: { flexion: { sign: 1, neutral: 0 }, abduction: { sign: 1, neutral: 0 } } } },
+      new Set(),
+    );
+
+    // Exactly 1 topology scan across all 4 folds, with zero extra visits to remote corners.
+    assert.equal(result.folds.length, 4);
+    assert.equal(totalIndexReads, combinedIndices.length);
+    for (let i: number = 0; i < combinedIndices.length; ++i)
+      assert.equal(indexReads[i], 1, `corner ${i} read ${indexReads[i]} times`);
+    // Positions are read once during coordinate snapshotting; zero remote reads during press/depthOf/edgeAt.
+    for (let i: number = 3 * remoteOffset; i < combinedPositions.length; ++i)
+      assert.equal(positionReads[i], 1, `remote coord ${i} read ${positionReads[i]} times`);
+
+    // Verify Object.is bit-for-bit parity of depth, center, mean edge, passes, and strictly sorted moved bits
+    // against brute-force global-order scanning.
+    const expectedMoved: Set<number> = new Set();
+    for (const fold of result.folds) {
+      const depth: number = fold.radius.x;
+      const { center } = fold;
+      const inside: Set<number> = new Set();
+      for (let v: number = 0; v < combinedPositions.length / 3; ++v) {
+        if (
+          Math.abs(combinedPositions[3 * v]! - center.x) < depth &&
+          Math.abs(combinedPositions[3 * v + 1]! - center.y) < depth &&
+          Math.abs(combinedPositions[3 * v + 2]! - center.z) < depth
+        ) {
+          inside.add(v);
+          expectedMoved.add(v);
+        }
+      }
+      let sum: number = 0;
+      let count: number = 0;
+      for (let i: number = 0; i < combinedIndices.length; ++i) {
+        const a: number = combinedIndices[i]!;
+        if (!inside.has(a)) continue;
+        const b: number = combinedIndices[i % 3 === 2 ? i - 2 : i + 1]!;
+        sum += AutoMovieGeometryMath.hypot(
+          combinedPositions[3 * a]! - combinedPositions[3 * b]!,
+          combinedPositions[3 * a + 1]! - combinedPositions[3 * b + 1]!,
+          combinedPositions[3 * a + 2]! - combinedPositions[3 * b + 2]!,
+        );
+        ++count;
+      }
+      const mean: number = count === 0 || sum === 0 ? Infinity : sum / count;
+      const ratio: number = depth / mean;
+      const expectedPasses: number = Math.max(1, Math.round(0.25 * (ratio * ratio)));
+      assert.equal(Object.is(fold.passes, expectedPasses), true);
+    }
+    const sortedExpectedMoved: Uint32Array = Uint32Array.from(
+      [...expectedMoved].sort((a: number, b: number): number => a - b),
+    );
+    assert.deepEqual(result.moved, sortedExpectedMoved);
   });
 });

@@ -286,6 +286,7 @@ export function createOverheadBinArchetype(
         child: { part: "latch", align: { z: "min" } },
       },
     ],
+    fits: [{ parts: ["door", "latch"], depth: sunk }],
     joints: [
       {
         id: "doorHinge",
@@ -327,7 +328,7 @@ export function createOverheadBinArchetype(
         height: innerHeight,
       },
       {
-        id: "shelfSurface",
+        id: "inside",
         // The level floor in front of the rounded rear corner.
         at: {
           ...model,

@@ -21,6 +21,15 @@ export interface IFlowState {
 
   /** The digest of an index as of the version it was taken at. */
   readonly topologies: WeakMap<THREE.BufferAttribute, IFlowState.ITopology>;
+
+  /** Grow-only table of per-copy vertex offsets uploaded for flow comparison. */
+  table?: THREE.DataTexture;
+
+  /** Backing array of `table`, reused across frames while `table` holds. */
+  tableData?: Float32Array<ArrayBuffer>;
+
+  /** Reusable readback buffer for `flow` (`>= width * height * 4`). */
+  read?: Float32Array;
 }
 
 export namespace IFlowState {

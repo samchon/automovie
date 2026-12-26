@@ -14,6 +14,16 @@ export function spanPieces(
   begin: number,
   end: number,
 ): IAutoMovieStagedCurve {
+  if (curve.repeats !== undefined) {
+    const last: number = curve.times.length - 1;
+    const curveEnd: number = AutoMovieGeometryCubicPieceOperations.curveKnotSecond(
+      curve.times,
+      last,
+      curve.repeats.count - 1,
+    );
+    if (curve.times[0] === begin && curveEnd === end)
+      return curve;
+  }
   const { times, coefficients } = unrollPieces(curve);
   const last: number = times.length - 1;
   const knots: readonly number[] = [

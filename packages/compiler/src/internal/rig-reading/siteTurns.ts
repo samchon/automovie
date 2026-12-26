@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryQuaternion,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieModelPlace,
   IAutoMovieRigSite,
@@ -26,20 +23,7 @@ export function siteTurns(
     : { x: 0, y: 1, z: 0 };
   if (surface?.frame === undefined)
     return { about, count: 2 };
-  const { position, rotation } = surface.frame;
-  const beside: number = AutoMovieGeometryVector3.length(
-    AutoMovieGeometryVector3.cross(about, position),
-  );
-  return beside > ROUNDING * AutoMovieGeometryVector3.length(position)
-    ? null
-    : {
-        about: AutoMovieGeometryQuaternion.rotateVector(
-          AutoMovieGeometryQuaternion.inverse(rotation),
-          about,
-        ),
-        count: 2,
-      };
+  const projected: IAutoMovieVector3 | null =
+    AutoMovieGeometryRigReadingOperations.projectHalfTurnAxis(about, surface.frame);
+  return projected === null ? null : { about: projected, count: 2 };
 }
-
-/** The share of a length that counts as rounding. */
-const ROUNDING: number = 1e-9;

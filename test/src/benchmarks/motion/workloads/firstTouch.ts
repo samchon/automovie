@@ -9,7 +9,7 @@ import type {
 import type * as Physics from "@automovie/physics";
 import assert from "node:assert/strict";
 
-import type { sdkStand } from "../../../fixtures/e2e-template-sdk/internal/sdkStand.ts";
+import type { sdkStand } from "../internal/sdkStand.ts";
 import type { IMotionEvent } from "../IMotionEvent.ts";
 import type { IMotionWorkload } from "../IMotionWorkload.ts";
 import { compareEvents } from "../internal/compareEvents.ts";
@@ -46,7 +46,7 @@ export const firstTouch: IMotionWorkload<ISource> = {
   inputs: [{ case: Object.keys(TOUCH_CASES) }],
   load: (read: IMotionWorkload.IRead): ISource => ({
     ...loadCast(read),
-    ...read<{ sdkStand: typeof sdkStand }>("../../fixtures/e2e-template-sdk/internal/sdkStand.ts"),
+    ...read<{ sdkStand: typeof sdkStand }>("./internal/sdkStand.ts"),
     geometry: read<typeof Geometry>("@automovie/geometry"),
     physics: read<typeof Physics>("@automovie/physics"),
   }),

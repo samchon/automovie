@@ -25,6 +25,7 @@ import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { outOf } from "../../../internal/whole-body/outOf";
+import { tilted } from "../../../internal/whole-body/tilted";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { BEGIN } from "./BEGIN";
@@ -59,9 +60,9 @@ import { upright } from "./upright";
  */
 export function ridingCases(): readonly IStagedCase[] {
   return [
-    twoWheeled("riding-motorcycle", { machine: motorcycle, seat: { back: 0.18, sole: 0.445 }, feet: (side) => ({ a: onPart("machine", `${side}Footrest#contact`), b: onPart("a", `${side}ToePads`), hold: propAct.nearly(35) }), grip: MACHINE_GRIP }),
+    twoWheeled("riding-motorcycle", { machine: motorcycle, seat: { back: 0.18, sole: 0.445 }, feet: (side) => ({ a: onPart("machine", `${side}Footrest`), b: onPart("a", `${side}ToePads`), hold: propAct.nearly(35) }), grip: MACHINE_GRIP }),
     twoWheeled("riding-scooter", { machine: scooter, seat: { back: 0.18, sole: 0.488, ahead: 20 }, feet: (side) => ({ a: onPart("machine", `${side}Floorboard`), b: onPart("a", `${side}Sole`), hold: propAct.nearly(20) }), grip: MACHINE_GRIP }),
-    twoWheeled("riding-bicycle", { machine: bicycle, site: "saddle", seat: { back: 0.1, sole: 0.65 }, feet: (side) => ({ a: onPart("machine", `${side}Pedal#contact`), b: onPart("a", `${side}ToePads`), hold: propAct.nearly(35) }), grip: 0.0115, crank: 500 }),
+    twoWheeled("riding-bicycle", { machine: bicycle, site: "seat", seat: { back: 0.1, sole: 0.65 }, feet: (side) => ({ a: onPart("machine", `${side}Pedal`), b: onPart("a", `${side}ToePads`), hold: propAct.nearly(35) }), grip: 0.0115, crank: 500 }),
     mounted(), ...horsed(), trotted(), bucked(), towed(), skated(),
   ];
 }
@@ -109,6 +110,15 @@ function besideSeat(person: IStagedCase.PersonName, seat: IAutoMovieFrameReferen
   return { ...rider, body: { ...rider.body, start: { ...rider.body.start!, in: { type: "projected", from: shifted(seat, { x, z }), onto: ["ground"] } } } };
 }
 
+const SEAT_HOLD = (() => {
+  const play = bounded(limbs.leg(0.054));
+  return { ...tilted(50), x: play, y: ZERO, z: play, turnY: bounded(20) };
+})();
+const FOOT_HOLD = (() => {
+  const play = bounded(limbs.leg(0.054));
+  return { ...tilted(15), x: play, y: ZERO, z: play, turnY: bounded(30) };
+})();
+
 /** From the left side with both hands on the grips: the right leg goes over the seat, and the hips go down on it. */
 function mounted(): IStagedCase {
   const seat: IAutoMovieFrameReference = onPart("machine", "seat");
@@ -119,6 +129,8 @@ function mounted(): IStagedCase {
       AutoMovieMotionMount.mount({
         id: "mounts", location: here(), from: STAGE_START, body: "a", on: shifted(seat, { z: -0.18 }), side: "left", holds: [handle("left", MACHINE_GRIP), handle("right", MACHINE_GRIP)], step: null,
         rests: { a: { type: "projected", from: shifted(seat, { x: -0.3, z: -0.12 }), onto: ["ground"] }, b: onPart("a", "rightSole"), hold: LEVEL },
+        clears: 0.1, mount: "machine", seatHold: SEAT_HOLD,
+        times: { holds: 0.39 * 2.8, behind: 0.26 * 0.61 * 2.8, over: 0.2 * 0.61 * 2.8, planted: 0.26 * 0.61 * 2.8, seated: 0.28 * 0.61 * 2.8 },
       }),
       seen.moved("rightSole", "mounts/holds", "mounts/planted", { most: limbs.leg(-0.431) }, AXES.left),
     ],
@@ -131,19 +143,26 @@ function horsed(): readonly IStagedCase[] {
   const astride = {
     location: here(), body: "a", on: seat, side: "left", step: stirrup("left"), rests: stirrup("right"),
     holds: ([["left", "mane"], ["right", "pommel"]] as const).map(([side, on]) => faced(barGrip.join(side, { on: onPart("horse", on), radius: 0.015 }))),
+    clears: 0.1, mount: "horse", seatHold: SEAT_HOLD,
   } as const;
+  const mountTimes: AutoMovieMotionMount.IMountTimes = { holds: 0.8, steps: 0.8, rises: 0.8, behind: 0.26 * 1.6, over: 0.2 * 1.6, planted: 0.26 * 1.6, seated: 0.28 * 1.6 };
+  const dismountTimes: AutoMovieMotionMount.IDismountTimes = { rises: 1, over: 0.6, behind: 0.48, down: 0.72, lands: 0.6, stands: 0.6 };
   const stands = (): IPlacedModel => placeModel({ declaration: horse(), at: ORIGIN, fixed: true });
   return [
     companyCase("riding-mount-horse", {
       seconds: 4.6, persons: [], things: (person) => [stands(), besideSeat(person, seat, 0.65, 0.05)],
-      does: () => [...closes(), AutoMovieMotionMount.mount({ ...astride, id: "mounts", from: STAGE_START }), seen.moved(onPart("a"), "mounts/holds", "mounts/rises", { least: limbs.leg(0.323) }, AXES.up), seen.moved(onPart("a"), "mounts/rises", "mounts/seated", { most: limbs.leg(-0.108) }, AXES.left)],
+      does: () => [...closes(), AutoMovieMotionMount.mount({ ...astride, id: "mounts", from: STAGE_START, times: mountTimes }), seen.moved(onPart("a"), "mounts/holds", "mounts/rises", { least: limbs.leg(0.323) }, AXES.up), seen.moved(onPart("a"), "mounts/rises", "mounts/seated", { most: limbs.leg(-0.108) }, AXES.left)],
     }),
     companyCase("riding-dismount-horse", {
       seconds: 5, persons: [], things: (person) => [stands(), placeOnSeat({ person, seat, back: 0.22, sole: 0.68, values: ASTRIDE })],
       does: () => [
         sits(seat, at("holds on/end")), ...closes(),
         AutoMovieMotionPassage.ride({ id: "holds on", location: here(), from: STAGE_START, arrives: 0.5, lasts: 0.1, balanced: [], pose: UNSTATED, carrier: null, seats: [astride.step, astride.rests, ...astride.holds] }),
-        AutoMovieMotionMount.dismount({ ...astride, id: "dismounts", from: at("holds on/end"), onto: ["ground"] }), seen.moved(onPart("a"), "dismounts/begin", "dismounts/stands", { most: limbs.leg(-0.431) }, AXES.up),
+        AutoMovieMotionMount.dismount({
+          ...astride, id: "dismounts", from: at("holds on/end"), onto: ["ground"], footHold: FOOT_HOLD, times: dismountTimes,
+          landing: { out: 0.42, otherAhead: -0.12, sideAhead: 0.12, hipsAhead: 0 },
+        }),
+        seen.moved(onPart("a"), "dismounts/begin", "dismounts/stands", { most: limbs.leg(-0.431) }, AXES.up),
       ],
     }),
   ];

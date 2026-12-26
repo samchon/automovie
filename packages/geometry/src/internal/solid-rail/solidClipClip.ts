@@ -8,6 +8,7 @@ import type { IAutoMovieSolidClip } from "../../geometry/solid/IAutoMovieSolidCl
 import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
 import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 import * as AutoMovieGeometrySolidCycleOperations from "../../operations/AutoMovieGeometrySolidCycleOperations";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { SOLID_CLIP_SIDE } from "./SOLID_CLIP_SIDE";
 import type { SolidClipDisposition } from "./SolidClipDisposition";
 import { keepsSolidClipSide } from "./keepsSolidClipSide";
@@ -155,10 +156,11 @@ export function solidClipClip(
     const gap = (
       a: IAutoMovieSolidClip.IRailPoint,
       b: IAutoMovieSolidClip.IRailPoint,
-    ): number =>
-      Math.hypot(
-        ...[0, 1, 2].map((i: number): number => at(a)[i]! - at(b)[i]!),
-      );
+    ): number => {
+      const pa: number[] = at(a);
+      const pb: number[] = at(b);
+      return hypotBinary64(pa[0]! - pb[0]!, pa[1]! - pb[1]!, pa[2]! - pb[2]!);
+    };
     const index: number = run.indexOf(probe);
     const side: number =
       SOLID_CLIP_SIDE *

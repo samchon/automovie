@@ -62,4 +62,36 @@ describe("planDeliveryRawPipeDecode", (): void => {
     const transparentVf: string = transparent[transparent.indexOf("-vf") + 1]!;
     assert.equal(transparentVf.includes("format=rgb24"), false);
   });
+
+  test("plans rawvideo rgba64le pipe:0 with format=rgb48le for deep opaque films and without it for deep transparent streams", (): void => {
+    const deepOpaque: string[] = planDeliveryRawPipeDecode(
+      1280,
+      720,
+      [24, 1],
+      THRESHOLDS,
+      true,
+      true,
+    );
+    assert.equal(deepOpaque[deepOpaque.indexOf("-pix_fmt") + 1], "rgba64le");
+    const deepOpaqueVf: string = deepOpaque[deepOpaque.indexOf("-vf") + 1]!;
+    assert.ok(deepOpaqueVf.includes("showinfo=checksum=0,format=rgb48le,blackdetect="));
+    assert.equal(deepOpaqueVf.includes("format=rgb24"), false);
+
+    const deepTransparent: string[] = planDeliveryRawPipeDecode(
+      1280,
+      720,
+      [24, 1],
+      THRESHOLDS,
+      false,
+      true,
+    );
+    assert.equal(
+      deepTransparent[deepTransparent.indexOf("-pix_fmt") + 1],
+      "rgba64le",
+    );
+    const deepTransparentVf: string =
+      deepTransparent[deepTransparent.indexOf("-vf") + 1]!;
+    assert.equal(deepTransparentVf.includes("format=rgb48le"), false);
+    assert.equal(deepTransparentVf.includes("format=rgb24"), false);
+  });
 });

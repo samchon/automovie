@@ -31,6 +31,7 @@ import { emptyForest } from "./inputs/emptyForest";
 import { snapshotRoot } from "./inputs/snapshotRoot";
 import { stage } from "./inputs/stage";
 import { layOver } from "./layOver";
+import { matchLocalRoot } from "./matchLocalRoot";
 import { observeWork } from "./observeWork";
 import { register } from "./register";
 import { trim } from "./trim";
@@ -87,7 +88,7 @@ export function createDatabase(
       const current: string = props.identity(entry).compilerDigest;
       bundle ??= current;
       if (current !== bundle) {
-        close();
+        invalidate();
         return undefined;
       }
     }
@@ -175,9 +176,16 @@ export function createDatabase(
         success: false, value: null, errors: [finding("stale", site.segments ?? [], site.sources ?? [], entry,
           "A live compiler source", "This source was released.", "Open a fresh session or pin the current source.")],
       };
-      const { errors, told }: IAdmission = structuredClone(admission);
+      const errors: IAdmission["errors"] = admission.errors.length
+        ? structuredClone(admission.errors)
+        : [];
+      const told: IAdmission["told"] = admission.told.length
+        ? structuredClone(admission.told)
+        : [];
+      const outer: IRequest | undefined = active;
       const local: IRoot | undefined = site.local &&
-        snapshotRoot(kinds, new Map(), site.local, site.segments ?? [], errors, told);
+        (matchLocalRoot(base, bound, site.local, outer?.frame?.forest) ??
+          snapshotRoot(kinds, new Map(), site.local, site.segments ?? [], errors, told));
       if (errors.length) return { success: false, value: null, errors: [...errors, ...told] };
       const laid: readonly IRoot[] = local ? [...bound, local] : bound;
       const place: IPlace = {
@@ -188,9 +196,8 @@ export function createDatabase(
         chain: [],
         owner,
       };
-      const outer: IRequest | undefined = active;
       if (outer?.frame?.edges) {
-        const frame: IFrame = openInside(outer, outer.frame, place, laid);
+        const frame: IFrame = openInside(outer, outer.frame, place, bound, local);
         return tell(told, report(frame.forest, site, enter(outer, frame, operation)));
       }
       const request: IRequest = outer ?? {
@@ -275,22 +282,20 @@ export function createDatabase(
   function finish(request: IRequest): void {
     request.names = undefined;
     try {
-      trim(request);
+      if (!closed) trim(request);
     } finally {
       for (const base of request.bases) dropOverlays(base, request.number);
       active = undefined;
+      if (closed) clearStore();
     }
   }
 
-  function close(): void {
-    idle();
-    closed = true;
-    lifetime.abort();
-    entries.clear();
-    pins.clear();
+  function clearStore(): void {
     store.records.clear();
     store.beside.clear();
     store.charges.clear();
+    store.kept.clear();
+    store.partDigests.clear();
     store.queries.clear();
     store.newest = undefined;
     store.oldest = undefined;
@@ -298,6 +303,19 @@ export function createDatabase(
     store.queued = 0;
     store.bytes = 0;
     store.peak = 0;
+  }
+
+  function invalidate(): void {
+    closed = true;
+    lifetime.abort();
+    entries.clear();
+    pins.clear();
+    if (!active && !writing) clearStore();
+  }
+
+  function close(): void {
+    idle();
+    invalidate();
   }
 
   function install<Key, Value, Kind extends string, Fallback>(
@@ -362,14 +380,24 @@ function openInside(
   request: IRequest,
   frame: IFrame,
   place: IPlace,
-  laid: readonly IRoot[],
+  bound: readonly IRoot[],
+  explicitLocal: IRoot | undefined,
 ): IFrame {
   const { start }: IFrame = frame;
   if (start.view !== place.view && !start.view.startsWith(`${place.view}|`))
     throw new Error("A computation may read only the declarations of its own request");
-  const inner: readonly IRoot[] = laid.filter(
-    (root) => !start.chain.includes(root),
-  );
+  // Strip only the inherited bound prefix already present at the start of `start.chain`;
+  // never strip an explicit `site.local` overlay, even when it matches an earlier bound root
+  // shadowed by a later root in `start.chain`.
+  let prefix: number = 0;
+  while (
+    prefix < bound.length &&
+    prefix < start.chain.length &&
+    bound[prefix] === start.chain[prefix]
+  )
+    ++prefix;
+  const tail: readonly IRoot[] = bound.slice(prefix);
+  const inner: readonly IRoot[] = explicitLocal ? [...tail, explicitLocal] : tail;
   const seen: IPlace = layOver(request, start, inner);
   return {
     ...seen,

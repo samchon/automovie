@@ -88,6 +88,11 @@ export namespace AutoMovieArchetypeTransitionRack {
     Record<Dimension, AutoMovieModelUnit>
   > = TRANSITION_RACK_UNITS;
   /** What a dimension is where the author states none. */
-  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
-    TRANSITION_RACK_REFERENCE;
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = {
+    ...TRANSITION_RACK_REFERENCE,
+    mass: 15,
+    length: 1.5,
+    height: 0.8,
+    barDiameter: 0.05,
+  };
 }

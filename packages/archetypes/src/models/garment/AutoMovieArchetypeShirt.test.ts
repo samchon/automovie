@@ -167,7 +167,7 @@ describe("AutoMovieArchetypeShirt", (): void => {
     assert.deepEqual(sites({}), cuffs);
     assert.deepEqual(
       sites({ collar: { standHeight: 0.03, leafWidth: 0.05 }, breastPocket: true }),
-      [...cuffs, "collarBack", "collarLeft", "collarRight", "pocketOpeningLeft", "topButton"].sort(),
+      [...cuffs, "backCollar", "leftCollar", "rightCollar", "leftPocketMouth", "topButton"].sort(),
     );
   });
 
@@ -294,6 +294,66 @@ describe("AutoMovieArchetypeShirt", (): void => {
     assert.deepEqual(
       listUnnamedMeasures(own, (changed) => AutoMovieArchetypeShirt.draft(undefined, params(changed))),
       [],
+    );
+  });
+
+  it("cuts a hem band with its own fabric when hemBand or hemFabric is stated", (): void => {
+    const rib = { id: "rib-knit", density: 0.28, thickness: 0.0012, warp: 400, weft: 120, shear: 30, bending: 0.00004, damping: 0.02 } as const;
+    const cut = cutShirt({ cuffFabric: rib, hemFabric: rib, hemBand: 0.05 });
+    const ribbed = cut.pattern.panels.filter(({ fabric }) => fabric?.id === "rib-knit").map(({ id }) => id).sort();
+    assert.deepEqual(ribbed, [
+      "left.back.cuff", "left.back.hem", "left.front.cuff", "left.front.hem",
+      "right.back.cuff", "right.back.hem", "right.front.cuff", "right.front.hem",
+    ]);
+    const bad = cutGarment(AutoMovieArchetypeShirt.draft(undefined, params({ hemBand: 0 })));
+    assert.ok(!bad.success);
+    assert.ok(bad.errors.some(({ path }) => path === "$.hemBand"), JSON.stringify(bad.errors));
+  });
+
+  it("cuts a closed T-shirt with sewn front, short sleeves and no buttons", (): void => {
+    const base = params();
+    const tee: AutoMovieArchetypeShirt.IClosed = {
+      ...base,
+      closed: true,
+      left: { ...base.left, length: 0.22, cuff: 0.34, passage: 0.3 },
+      band: 0.02,
+      stations: undefined,
+    };
+    const result = cutGarment(AutoMovieArchetypeShirt.draft(undefined, tee));
+    assert.ok(result.success, JSON.stringify(result));
+    assert.equal(result.value.closures.length, 0);
+    assert.equal(result.value.solids, undefined);
+    assert.deepEqual(result.value.sites.map(({ id }) => id).sort(), ["leftCuffEdge", "rightCuffEdge"]);
+    assert.ok(result.value.seams.some(({ id }) => id === "front"));
+  });
+
+  it("cuts a sleeveless vest, either closed pullover or open with buttons and no sleeves", (): void => {
+    const { left: _l, right: _r, band: _b, cuffFabric: _cf, stations, allowance, ...torso } = params();
+    const vestBase = {
+      ...torso,
+      sleeveless: true as const,
+      left: { shoulder: 0.19 },
+      allowance: { seam: allowance.seam, neck: allowance.neck, hem: allowance.hem },
+    };
+    const closedVest = cutGarment(AutoMovieArchetypeShirt.draft(undefined, { ...vestBase, closed: true }));
+    assert.ok(closedVest.success, JSON.stringify(closedVest));
+    assert.equal(closedVest.value.closures.length, 0);
+    assert.equal(closedVest.value.solids, undefined);
+    assert.deepEqual(closedVest.value.sites.map(({ id }) => id).sort(), ["leftArmhole", "rightArmhole"]);
+    assert.ok(closedVest.value.pattern.panels.every(({ id }) => !id.endsWith(".sleeve") && !id.endsWith(".cuff")));
+    const rims = closedVest.value.topology!.rims.map(({ names }) => [...new Set(names)].sort()).sort();
+    assert.deepEqual(rims, [["hem"], ["left.armhole"], ["neck"], ["right.armhole"]]);
+
+    const openVest = cutGarment(AutoMovieArchetypeShirt.draft(undefined, { ...vestBase, stations }));
+    assert.ok(openVest.success, JSON.stringify(openVest));
+    assert.equal(openVest.value.closures.length, stations.length);
+    assert.deepEqual(
+      openVest.value.solids!.map(({ id }) => id).sort(),
+      stations.map((_, i) => `button${i}`).sort(),
+    );
+    assert.deepEqual(
+      openVest.value.sites.map(({ id }) => id).sort(),
+      [...stations.map((_, i) => `button${i}`), "leftArmhole", "rightArmhole"].sort(),
     );
   });
 });

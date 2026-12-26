@@ -21,6 +21,9 @@ export interface IRecord {
   /** The input: a copy, except the parts that are kept answers. */
   key: IAutoMovieCompilerContentKey<unknown>;
 
+  /** Owned non-kept input objects still tracked for newly-kept overlap on revalidation. */
+  inputObjects?: ReadonlySet<object>;
+
   /** What was read, in order. Empty: right for every state of the declarations. */
   edges: readonly IEdge[];
 
@@ -36,11 +39,20 @@ export interface IRecord {
   /** Stamp of the forest in which it was last found right. */
   verified: number;
 
+  /**
+   * Salsa durability tier of this record (`0` low, `1` medium, `2` high, `3` invariant).
+   * Records with tier `1` or `2` validate in O(1) when no declaration of `>= tier` changed.
+   */
+  durability: 0 | 1 | 2 | 3;
+
   /** Number of the last request that used it. */
   used: number;
 
   /** How many edges of other records name it. */
   readers: number;
+
+  /** Whether the stored answer was certified deeply immutable and may return without cloning. */
+  frozen: boolean;
 
   /** Whether it is being tested or run. */
   busy: boolean;

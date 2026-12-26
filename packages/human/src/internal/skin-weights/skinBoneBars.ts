@@ -26,15 +26,18 @@ import type {
  * @param given Bones whose skin moves by a law of its own, each with the bone to which its
  *   heat goes.
  * @param ends The points through which a bone runs from its joint to its end, metres.
+ * @param branches Additional straight pieces of a bone's own skeleton, such as ribs, that
+ *   carry no child joint, metres.
  * @param depth The way from a point to the skin along a direction, or `null` where the
  *   direction meets none.
  * @returns The pieces of each bone. A bone in `given` has none.
  */
-export function skinBoneBars({ rest, parents, given, ends, depth }: {
+export function skinBoneBars({ rest, parents, given, ends, branches, depth }: {
   readonly rest: readonly IAutoMovieResolvedBone[];
   readonly parents: ReadonlyMap<string, string | null>;
   readonly given: ReadonlyMap<string, string>;
   readonly ends: ReadonlyMap<string, readonly IAutoMovieVector3[]>;
+  readonly branches?: ReadonlyMap<string, readonly IBar[]>;
   readonly depth: (
     from: IAutoMovieVector3,
     direction: IAutoMovieVector3,
@@ -55,7 +58,10 @@ export function skinBoneBars({ rest, parents, given, ends, depth }: {
       ridden.add(parent);
       lay(parent, places.get(parent)!, place, 1 - JOINT_GAP);
     }
+  }
+  for (const { bone, worldPosition: place } of rest) {
     (ends.get(bone) ?? []).forEach((to, i, way): void => lay(bone, i === 0 ? place : way[i - 1]!, to, 1));
+    for (const [from, to] of branches?.get(bone) ?? []) lay(bone, from, to, 1);
   }
   for (const { bone, worldPosition: place, worldRotation } of rest) {
     if (given.has(bone) || ridden.has(bone) || ends.get(bone)?.length) continue;

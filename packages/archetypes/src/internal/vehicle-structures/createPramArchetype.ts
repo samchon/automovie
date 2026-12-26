@@ -381,7 +381,9 @@ export function createPramArchetype(
         at,
         travel: 360,
         rollingRadius: radius,
-        strength: FREE_AXLE,
+        ...(brake !== undefined && id.startsWith("back")
+          ? {}
+          : { strength: FREE_AXLE }),
         carries: wheel.moving,
         rides,
       })),

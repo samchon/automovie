@@ -45,6 +45,10 @@ export function createInteriorAcousticTestInputs(): IInteriorAcousticTestInputs 
           shot: "shot",
           event: "hit",
           kind: "contact",
+          contact: {
+            participants: [{ subject: "floor", material: "stone", edges: null }],
+            impactSpeed: 1,
+          },
           frame: 0,
           timeSeconds: 0,
           emitter: { x: 0, y: 0, z: 0 },

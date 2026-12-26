@@ -1,10 +1,14 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 /*
  * BS.1770-5 gating: absolute at −70 LUFS, then relative 10 LU below the
  * loudness of the blocks that passed; null when none passes.
  */
 export function gatedLoudness(blocks: readonly number[]): number | null {
   function loudness(energy: number): number {
-    return energy <= 0 ? -Infinity : -0.691 + 10 * Math.log10(energy);
+    return energy <= 0
+      ? -Infinity
+      : -0.691 + (10 * AutoMovieGeometryMath.log(energy)) / Math.LN10;
   }
   const absolute: number[] = [];
   let absSum: number = 0;

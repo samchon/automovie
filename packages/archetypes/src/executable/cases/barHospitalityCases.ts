@@ -45,11 +45,11 @@ export const barHospitalityCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeBarHospitality.create({ kind: "espressoMachine", ...R.espressoMachine }, 1),
     promises: [
       RESTING_PROMISE, MASS_PROMISE, spanPromise("x", "width"), spanPromise("z", "depth", ["head"]),
-      facingPromise("cupTray", "y", 0), facingPromise("groupHead", "y", 180), facingPromise("portafilterGrip", "y", 0), facingPromise("brewButton", "z", 0),
-      { name: "a cup stands under the spouts", read: { type: "distance", from: { site: "cupTray" }, to: { parts: ["spoutLeft"], align: { y: "min" } }, along: "y" }, least: BAR_HOSPITALITY_BUILD.espressoMachine.cupRoom },
+      facingPromise("cupTop", "y", 0), facingPromise("groupHead", "y", 180), facingPromise("portafilterGrip", "y", 0), facingPromise("brewButton", "z", 0),
+      { name: "a cup stands under the spouts", read: { type: "distance", from: { site: "cupTop" }, to: { parts: ["spoutLeft"], align: { y: "min" } }, along: "y" }, least: BAR_HOSPITALITY_BUILD.espressoMachine.cupRoom },
       { name: "the basket holds coffee under the group", read: { type: "crossings", from: { site: "groupHead", offset: { y: 0.001 } }, to: { site: "groupHead", offset: { y: 0.018 } } }, equals: 0 },
       { name: "the locked handle points to the front", read: { type: "angle", from: { site: "portafilterGrip", axis: "x" }, to: "z" }, equals: 0, within: 1e-6 },
-      { name: "the wand hangs above the tray", read: { type: "distance", from: { site: "cupTray" }, to: { parts: ["wand"], align: { y: "min" } }, along: "y" }, least: 0 },
+      { name: "the wand hangs above the tray", read: { type: "distance", from: { site: "cupTop" }, to: { parts: ["wand"], align: { y: "min" } }, along: "y" }, least: 0 },
     ],
   },
   "bar-hospitality-espresso-unlocked": {
@@ -106,7 +106,7 @@ export const barHospitalityCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => largeMachine(),
     promises: [
       RESTING_PROMISE, MASS_PROMISE, spanPromise("x", "width"), spanPromise("y", "height"), spanPromise("z", "depth", ["head"]),
-      { name: "a cup stands under the spouts", read: { type: "distance", from: { site: "cupTray" }, to: { parts: ["spoutLeft"], align: { y: "min" } }, along: "y" }, least: 0.12 },
+      { name: "a cup stands under the spouts", read: { type: "distance", from: { site: "cupTop" }, to: { parts: ["spoutLeft"], align: { y: "min" } }, along: "y" }, least: 0.12 },
       { name: "the wand hangs beside the portafilter", read: { type: "gap", from: ["wand"], to: ["basketWall"] }, least: 0.05 },
     ],
   },

@@ -8,8 +8,7 @@ import type { ICarBuild } from "./ICarBuild";
  * estimate but a van's rear doors' opening and the tailgate's, a quarter turn
  * from shut to level.
  *
- * @reference Ford, 2016 Transit brochure,
- *   https://s3.amazonaws.com/cdn.autoipacket.com/brochures/ford/2016/transit.pdf:
+ * @reference [Ford, 2016 Transit brochure](https://s3.amazonaws.com/cdn.autoipacket.com/brochures/ford/2016/transit.pdf):
  *   the full 180 degrees of the regular wheelbase's rear doors.
  */
 export const CAR_BUILD: Readonly<ICarBuild> = {

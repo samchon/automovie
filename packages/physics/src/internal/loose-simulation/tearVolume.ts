@@ -5,8 +5,7 @@ import { cutAlong } from "./cutAlong";
 import { listShared } from "./listShared";
 
 /**
- * Find where a volume tears: at a face of the tetrahedron that is drawn farthest, the one that lies most
- * across the pull.
+ * Find the shared face with the greatest opening strain from a cell drawn beyond its limit.
  *
  * It opens between its cells and makes no new points, so the tear is as fine as the volume is
  * divided. One face opens nothing by itself. The next step goes on beside it, until they part something.
@@ -22,31 +21,32 @@ export function tearVolume(
   second: number,
 ): ILooseCut | null {
   const { mesh: { parents }, rest } = volume;
-  const drawn: readonly (readonly [number, ILooseTension])[] = [...strains]
-    .filter(([, { strain }]) => strain > most)
-    .sort(([, a], [, b]) => b.strain - a.strain);
-  if (drawn.length === 0) return null;
-  const shared = listShared(volume, second);
-  for (const [parent, { way }] of drawn) {
-    let best: { readonly corners: readonly number[]; readonly across: number } | null = null;
-    for (const { corners, cells } of shared) {
-      if (!cells.some((cell) => parents[cell] === parent)) continue;
-      const [a, b, c]: readonly number[] = corners;
-      const [u, v]: readonly (readonly number[])[] = [b, c].map((to) =>
-        [0, 1, 2].map((axis) => rest[3 * to + axis] - rest[3 * a + axis]),
-      );
-      const normal: readonly number[] = [
-        u[1] * v[2] - u[2] * v[1],
-        u[2] * v[0] - u[0] * v[2],
-        u[0] * v[1] - u[1] * v[0],
-      ];
-      const [size, along]: readonly number[] = [normal, way].map((other) =>
-        normal.reduce((sum, value, axis) => sum + value * other[axis], 0),
-      );
-      const across: number = Math.abs(along) / Math.sqrt(size);
-      if (!best || across > best.across) best = { corners, across };
+  if (![...strains.values()].some(({ strain }) => strain > most)) return null;
+  let best: readonly number[] | null = null;
+  let greatest: number = 0;
+  for (const { corners, cells } of listShared(volume, second)) {
+    const [a, b, c]: readonly number[] = corners;
+    const [u, v]: readonly (readonly number[])[] = [b, c].map((to) =>
+      [0, 1, 2].map((axis) => rest[3 * to + axis] - rest[3 * a + axis]),
+    );
+    const normal: readonly number[] = [
+      u[1] * v[2] - u[2] * v[1],
+      u[2] * v[0] - u[0] * v[2],
+      u[0] * v[1] - u[1] * v[0],
+    ];
+    const square: number = normal.reduce((sum, value) => sum + value * value, 0);
+    if (square === 0) continue;
+    for (const cell of cells) {
+      const pull: ILooseTension | undefined = strains.get(parents[cell]);
+      if (!pull || pull.strain <= most) continue;
+      // Resolve the principal tensile strain onto the face normal on both axes.
+      const along: number = normal.reduce((sum, value, axis) => sum + value * pull.way[axis], 0);
+      const opening: number = pull.strain * (along * along / square);
+      if (opening > greatest) {
+        greatest = opening;
+        best = corners;
+      }
     }
-    if (best) return cutAlong(best.corners, second);
   }
-  return null;
+  return best && cutAlong(best, second);
 }

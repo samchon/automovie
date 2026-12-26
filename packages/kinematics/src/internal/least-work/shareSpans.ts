@@ -30,9 +30,7 @@ import { writeProblemContent } from "./writeProblemContent";
  * one on the other side meets the text of its own. The first of several equal spans is
  * solved.
  *
- * @reference DuckDB 1.1.0 `src/optimizer/cse_optimizer.cpp`, `CountExpressions` and
- *   `PerformCSEReplacement`: count what is equal by its content first, then compute each
- *   once, and leave out what has an effect of its own.
+ * @reference [DuckDB](https://github.com/duckdb/duckdb): two-pass common-subexpression counting and sharing.
  */
 export function shareSpans(
   props: AutoMovieKinematicsWorkSharing.IProps,

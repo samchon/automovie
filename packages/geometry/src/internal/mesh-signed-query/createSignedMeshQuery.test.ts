@@ -209,16 +209,69 @@ describe("createSignedMeshQuery witnesses", () => {
   });
 
   test("searches separate component bounds and resolves equal-distance ties by original ordinal", () => {
-    const read = createSignedMeshQuery(pairOfOctahedra(3, true));
-    for (const [x, distance, witness] of [
-      [-2, 1, -1], [5, 1, 4], [1.5, 0.5, 2], [1.25, 0.25, 1], [1.75, 0.25, 2],
-    ] as const) {
-      const hit = read([x, 0, 0]);
-      close(hit.signedDistance, distance);
-      close(hit.point[0]!, witness);
+    for (const swapOrder of [false, true]) {
+      const m: IAutoMovieMesh = pairOfOctahedra(3, swapOrder);
+      const read = createSignedMeshQuery(m);
+      const fresh = (p: readonly number[]) => createSignedMeshQuery(m)(p);
+      // Pre-seed from either side, throw on an invalid query between calls, and assert full witness parity.
+      for (const seed of [[-2, 0, 0], [5, 0, 0]] as const) {
+        read(seed);
+        assert.throws(() => read([0, 0]));
+        for (const [x, distance, witness] of [
+          [-2, 1, -1], [5, 1, 4], [1.5, 0.5, swapOrder ? 2 : 1], [1.25, 0.25, 1], [1.75, 0.25, 2],
+        ] as const) {
+          const hit = read([x, 0, 0]);
+          const ref = fresh([x, 0, 0]);
+          close(hit.signedDistance, distance);
+          close(hit.point[0]!, witness);
+          assert.equal(hit.triangle, ref.triangle);
+          assert.equal(hit.feature, ref.feature);
+          assert.equal(hit.boundary, ref.boundary);
+          assert.deepEqual(hit.point, ref.point);
+          assert.deepEqual(hit.normal, ref.normal);
+          assert.equal(hit.signedDistance, ref.signedDistance);
+        }
+      }
+      close(read([0, 0, 0]).signedDistance, -1 / Math.sqrt(3));
+      close(read([3, 0, 0]).signedDistance, -1 / Math.sqrt(3));
     }
-    close(read([0, 0, 0]).signedDistance, -1 / Math.sqrt(3));
-    close(read([3, 0, 0]).signedDistance, -1 / Math.sqrt(3));
+  });
+
+  test("preserves sub-nanometre dyadic signs above weld slack and rigid axis-permutation covariance", () => {
+    const oct = octahedron();
+    const read = createSignedMeshQuery(oct);
+    // Face (0, 2, 4) lies on x + y + z = 1 with unit normal (1, 1, 1) / sqrt(3).
+    // Offset by dyadic eps = 2^-34 (~5.8e-11, well below 1e-9 yet > weld slack ~1e-13).
+    const eps: number = 2 ** -34;
+    const base: number = 1 / 3;
+    const outHit = read([base + eps, base + eps, base + eps]);
+    const inHit = read([base - eps, base - eps, base - eps]);
+    assert.ok(outHit.signedDistance > 0, `expected positive signed distance, got ${outHit.signedDistance}`);
+    assert.ok(inHit.signedDistance < 0, `expected negative signed distance, got ${inHit.signedDistance}`);
+    assert.ok(Math.abs(Math.abs(outHit.signedDistance) - outHit.distance) <= 1e-15);
+    assert.ok(Math.abs(Math.abs(inHit.signedDistance) - inHit.distance) <= 1e-15);
+
+    // Rigid axis permutation (x, y, z) -> (y, z, x) + translation (3, -2, 5) preserves unique witness.
+    const shift: readonly [number, number, number] = [3, -2, 5];
+    const permPos: number[] = [];
+    for (let i: number = 0; i < oct.positions.length; i += 3) {
+      permPos.push(
+        oct.positions[i + 1]! + shift[0],
+        oct.positions[i + 2]! + shift[1],
+        oct.positions[i]! + shift[2],
+      );
+    }
+    const permRead = createSignedMeshQuery(mesh(permPos, oct.indices));
+    const q: readonly [number, number, number] = [0.6, 0.7, 0.5];
+    const qPerm: readonly [number, number, number] = [q[1] + shift[0], q[2] + shift[1], q[0] + shift[2]];
+    const h0 = read(q);
+    const h1 = permRead(qPerm);
+    assert.equal(h1.triangle, h0.triangle);
+    assert.equal(h1.feature, h0.feature);
+    close(h1.signedDistance, h0.signedDistance);
+    close(h1.point[0]!, h0.point[1]! + shift[0]);
+    close(h1.point[1]!, h0.point[2]! + shift[1]);
+    close(h1.point[2]!, h0.point[0]! + shift[2]);
   });
 
   test("keeps the independently nearest triangle while pruning successive spatial queries", () => {

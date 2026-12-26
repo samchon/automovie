@@ -151,6 +151,10 @@ export function declareSaddleTree(
         child: { part: "saddle", align: { y: "max", z: "min" } },
       },
     ],
+    fits: [
+      { parts: ["pommel", "saddle-pommel"], depth: gripRadius },
+      { parts: ["cantle", "saddle-cantle"], depth: gripRadius },
+    ],
     sites: [
       sitting({
         id: "seat",

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieStagingInfluenceFluid,
   IAutoMovieVector3,
@@ -35,7 +36,7 @@ export function prepareWaveFrame(
 ): IWaveFrame | IKernelRefusal {
   const prepared = prepareFluidWaves(
     waves,
-    Math.hypot(gravity.x, gravity.y, gravity.z),
+    AutoMovieGeometryMath.hypot(gravity.x, gravity.y, gravity.z),
   );
   if (!prepared.success) return prepared;
   let known: number = NaN;

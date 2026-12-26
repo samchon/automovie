@@ -4,7 +4,7 @@ import type { IAutoMovieLight } from "../scene/IAutoMovieLight";
 import type { IAutoMovieLightChannelBounds } from "../scene/IAutoMovieLightChannelBounds";
 import type { IAutoMovieSceneEnvironment } from "../scene/IAutoMovieSceneEnvironment";
 
-/** Lighting selected by id. Blender sequencer render.cc:1429–1437 selects a view layer. */
+/** Lighting selected by id. */
 export interface IAutoMovieEnvironmentLightSet {
   /** Unique set name within the environment. */
   readonly id: string;
@@ -26,7 +26,7 @@ export namespace IAutoMovieEnvironmentLightSet {
     >
   >;
 
-  /** Scene light with its supported property set. Blender deg_builder_relations.cc:3082–3107. */
+  /** Scene light with its supported property set. */
   export interface IEmitter {
     /** Stable id, kind, world transform and photometric values at rest. */
     readonly light: IAutoMovieLight;
@@ -38,7 +38,7 @@ export namespace IAutoMovieEnvironmentLightSet {
     readonly channels: readonly IAutoMovieEnvironmentLightSet.IChannel[];
   }
 
-  /** Binding to a fixed emitter on a model. OSM2World AttachmentConnector.java:86–105. */
+  /** Binding to a fixed emitter on a model. */
   export interface IPractical {
     /** Placed model occurrence. */
     readonly entryId: string;
@@ -56,7 +56,7 @@ export namespace IAutoMovieEnvironmentLightSet {
     readonly frame: IAutoMovieRigidTransform;
   }
 
-  /** Property metadata without playback callbacks. Babylon.js fbxFileLoader.pure.ts:3576–3590. */
+  /** Property metadata without playback callbacks. */
   export interface IChannel {
     /** The last key of its address `/lights/<id>/<property>`. */
     readonly property: string;

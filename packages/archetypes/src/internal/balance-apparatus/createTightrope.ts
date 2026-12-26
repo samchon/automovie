@@ -30,6 +30,6 @@ export function createTightrope(
         ...(params.sag === undefined ? {} : { sag: "The wire gives under its walker." }),
       }),
     },
-    { id, location, colors },
+    { id, location, colors, sag: params.sag },
   );
 }

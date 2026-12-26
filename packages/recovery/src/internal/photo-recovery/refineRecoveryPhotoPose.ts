@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMatrix3,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryMapPose,
@@ -138,7 +141,8 @@ export function refineRecoveryPhotoPose(
       _: Readonly<AutoMovieVector3Tuple>,
       i: number,
     ): number =>
-      Math.hypot(residuals[2 * i]!, residuals[2 * i + 1]!) / weights[i]!),
+      AutoMovieGeometryMath.hypot(residuals[2 * i]!, residuals[2 * i + 1]!) /
+      weights[i]!),
     heldOutErrorsPx: points.map((
       _: Readonly<AutoMovieVector3Tuple>,
       i: number,
@@ -175,11 +179,11 @@ function withhold(
     q: number = -lever(rows[0], rows[1]),
     s: number = 1 - lever(rows[1], rows[1]);
   // The smaller eigenvalue is the share of the point's own direction that others hold.
-  const least: number = (p + s) / 2 - Math.hypot((p - s) / 2, q);
+  const least: number = (p + s) / 2 - AutoMovieGeometryMath.hypot((p - s) / 2, q);
   if (least <= Math.max(minimumRatio * minimumRatio, 64 * Number.EPSILON))
     return null;
   const determinant: number = p * s - q * q;
-  return Math.hypot(
+  return AutoMovieGeometryMath.hypot(
     (s * residual[0] - q * residual[1]) / determinant,
     (p * residual[1] - q * residual[0]) / determinant,
   );
@@ -199,8 +203,11 @@ function measureTurn(
     (m[2]! - m[6]!) / 2,
     (m[3]! - m[1]!) / 2,
   ];
-  const sine: number = Math.hypot(...axis);
-  const angle: number = Math.atan2(sine, (m[0]! + m[4]! + m[8]! - 1) / 2);
+  const sine: number = AutoMovieGeometryMath.hypot(axis[0]!, axis[1]!, axis[2]!);
+  const angle: number = AutoMovieGeometryMath.atan2(
+    sine,
+    (m[0]! + m[4]! + m[8]! - 1) / 2,
+  );
   return axis.map((value: number): number => (sine === 0
     ? value
     : (value / sine) * angle));

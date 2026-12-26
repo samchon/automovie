@@ -12,10 +12,27 @@ const FAR: AutoMoviePhysicsClearanceReading.IReading = {
 
 /** Read the distances of some pairs. One that cannot be read counts as far, which is told once. */
 export function readGaps(
-  { report }: Pick<ILooseCase, "report">,
+  one: Pick<ILooseCase, "report"> & Partial<Pick<ILooseCase, "links" | "clearance">>,
   props: AutoMoviePhysicsClearanceReading.IProps,
 ): readonly AutoMoviePhysicsClearanceReading.IReading[] {
+  if (one.clearance && one.links === props.bodies) {
+    const raw = one.clearance.readBatch(props.pairs, props.places, props.near);
+    const out: AutoMoviePhysicsClearanceReading.IReading[] = new Array(raw.length);
+    let hadNull: boolean = false;
+    for (let i: number = 0; i < raw.length; ++i) {
+      const entry = raw[i];
+      if (entry === null) {
+        hadNull = true;
+        out[i] = FAR;
+      } else {
+        out[i] = entry;
+      }
+    }
+    if (hadNull && one.report.once("gaps"))
+      one.report.take(AutoMoviePhysicsClearanceReading.read(props));
+    return out;
+  }
   const read = AutoMoviePhysicsClearanceReading.read(props);
-  if (!read.success && report.once("gaps")) report.take(read);
-  return read.value.map((one) => one ?? FAR);
+  if (!read.success && one.report.once("gaps")) one.report.take(read);
+  return read.value.map((oneReading) => oneReading ?? FAR);
 }

@@ -168,4 +168,16 @@ export namespace AutoMovieArchetypeScenicBasket {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /**
+   * Reference basket specimen for callers without measured dimensions: 0.5 by
+   * 0.4 by 0.3 m exterior and 1 kg mass. Pass all four dimensions explicitly to
+   * `create`; they remain required inputs, not defaults.
+   */
+  export const REFERENCE: Readonly<Record<Dimension, number>> = {
+    width: 0.5,
+    height: 0.4,
+    depth: 0.3,
+    mass: 1,
+  };
 }

@@ -4,8 +4,8 @@ import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGr
 import { OPEN } from "../../../internal/statement/OPEN";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
+import { walkHelpers } from "../../../internal/locomotion/walkHelpers";
 import { onPart } from "../../../internal/statement/onPart";
-import { AutoMovieMotionWalk } from "../../../templates/locomotion/walking/AutoMovieMotionWalk";
 import { barGrip } from "./barGrip";
 import { inHand } from "./inHand";
 import { propAct } from "./propAct";
@@ -44,8 +44,8 @@ export namespace stairWay {
   }
 
   /** The steps over the flight, with the middle of a sole over the middle of each tread. */
-  export function climb(way: IClimb = {}): ReturnType<typeof AutoMovieMotionWalk.stairs> {
-    return AutoMovieMotionWalk.stairs({ ...way, count: COUNT, riser: RISER, tread: TREAD, front: AHEAD });
+  export function climb(way: IClimb = {}): ReturnType<typeof walkHelpers.stairs> {
+    return walkHelpers.stairs({ ...way, count: COUNT, riser: RISER, tread: TREAD, front: AHEAD });
   }
 
   /** A hand closes round a rail and glides along it until a moment: the act `rail`. */

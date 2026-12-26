@@ -9,7 +9,7 @@ export namespace AutoMovieArchetypeServiceWheel {
    * The affordance ids:
    *
    * - `mount`: the bore on the axle, which meets the hub's `mount`.
-   * - `gripLeft`, `gripRight`: the outer tyre shoulder on either side, for the
+   * - `leftGrip`, `rightGrip`: the outer tyre shoulder on either side, for the
    *   two hands that carry the wheel.
    */
   export type Affordance = AutoMovieArchetypeWheelService.WheelAffordance;
@@ -33,4 +33,7 @@ export namespace AutoMovieArchetypeServiceWheel {
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     return createWheelServiceWheel(params);
   }
+
+  /** Reference wheel mass in kilograms. */
+  export const REFERENCE = { mass: 18 } as const;
 }

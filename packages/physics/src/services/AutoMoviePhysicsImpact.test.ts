@@ -421,4 +421,63 @@ describe("Speeds after an impact", (): void => {
     // A mass that nothing asks for may stay unknown.
     assert.equal(tell({ bodies: bodies({ mass: null }), touches: [{ ...touches[0], response: null }] })[0], undefined);
   });
+
+  test("weigh returns stated link mass verbatim and rescales assumed solid mass across shapes", (): void => {
+    const stated = {
+      mass: 4.5,
+      centre: V.create(0.1, -0.2, 0.3),
+      moments: V.create(0.5, 0.6, 0.7),
+      products: V.create(0.01, -0.02, 0.03),
+    };
+    assert.equal(AutoMoviePhysicsImpact.weigh({ mass: stated, solids: [] }), stated);
+
+    const still = { x: 0, y: 0, z: 0, w: 1 };
+    const boxSolid = (sL: number) => ({
+      kind: "box" as const,
+      id: "b",
+      material: "wood",
+      halfExtents: { x: 0.1 * sL, y: 0.2 * sL, z: 0.15 * sL },
+      transform: { position: zero, rotation: still },
+    });
+    const base = AutoMoviePhysicsImpact.weigh({ mass: null, solids: [boxSolid(1)] });
+    const sL: number = 2.5;
+    const scaled = AutoMoviePhysicsImpact.weigh({ mass: null, solids: [boxSolid(sL)] });
+    assert.ok(base.mass > 0);
+    near(scaled.mass / base.mass, sL ** 3, 1e-12);
+    near(scaled.moments.x / base.moments.x, sL ** 5, 1e-12);
+  });
+
+  test("reports undecided when opposing non-answering walls close on a body, and rescales respond compliance by units", (): void => {
+    // Two non-answering walls closing on a rigid ball from opposite sides cannot both separate,
+    // exhausting the round budget and reporting an undecided finding.
+    const result = ask({
+      bodies: [
+        ball(1, V.create(0, 0), V.create(0, 0), 0.1),
+        { ...ball(1, V.create(0, 1), V.create(0, -0.2), 0.1), body: 1, root: "keeps" },
+        { ...ball(1, V.create(0, -1), V.create(0, 0.2), 0.1), body: 2, root: "keeps" },
+      ],
+      touches: [
+        touch(side(1, 0, false), side(0, 0, true), V.create(0, -0.1), answer(0, 0, false), V.create(0, 1)),
+        touch(side(2, 0, false), side(0, 0, true), V.create(0, 0.1), answer(0, 0, false), V.create(0, -1)),
+      ],
+    });
+    assert.equal(result.success, false);
+    assert.ok(result.errors.some(({ kind }) => kind === "undecided"));
+
+    // AutoMoviePhysicsImpact.respond rescales compliance by sL / sF while keeping friction and restitution invariant.
+    const sL: number = 2.5;
+    const sF: number = 4.0;
+    const wood = { id: "wood", friction: 0.4, restitution: 0.5, compliance: 2e-6, maximumCompression: 0.002 };
+    const steel = { id: "steel", friction: 0.6, restitution: 0.7, compliance: 1e-6, maximumCompression: 0.001 };
+    const baseResp = AutoMoviePhysicsImpact.respond({ a: wood, b: steel });
+    const scaledResp = AutoMoviePhysicsImpact.respond({
+      a: { ...wood, compliance: wood.compliance * (sL / sF), maximumCompression: wood.maximumCompression * sL },
+      b: { ...steel, compliance: steel.compliance * (sL / sF), maximumCompression: steel.maximumCompression * sL },
+    });
+    assert.ok(baseResp.success && scaledResp.success);
+    near(scaledResp.value.friction, baseResp.value.friction, 1e-12);
+    near(scaledResp.value.restitution, baseResp.value.restitution, 1e-12);
+    assert.ok(baseResp.value.compliance !== null && scaledResp.value.compliance !== null);
+    near(scaledResp.value.compliance / baseResp.value.compliance, sL / sF, 1e-12);
+  });
 });

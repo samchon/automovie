@@ -1,4 +1,5 @@
-import type { AutoMovieArchetypeLongTool } from "../../../models/props/tool/AutoMovieArchetypeLongTool";
+import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
+import type { LongImplementDrawKind } from "../../../internal/hand-tool-geometry/LongImplementDrawKind";
 import type { AutoMovieArchetypeRake } from "../../../models/props/tool/AutoMovieArchetypeRake";
 
 /** Long tools of an author's own sizes throughout, metres, kilograms and degrees. */
@@ -58,8 +59,8 @@ export const OWN_LONG_TOOL_INPUTS = {
     mass: 1,
   },
 } as const satisfies {
-  [K in Exclude<AutoMovieArchetypeLongTool.Kind, "sling" | "atlatl">]: Extract<
-    AutoMovieArchetypeLongTool.IParams,
+  [K in Exclude<LongImplementDrawKind, "sling" | "atlatl">]: Extract<
+    ILongImplementDrawParams,
     { kind: K }
   >;
 } & Record<AutoMovieArchetypeRake.Kind, AutoMovieArchetypeRake.IParams>;

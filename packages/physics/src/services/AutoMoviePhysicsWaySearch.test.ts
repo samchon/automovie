@@ -272,7 +272,9 @@ describe("A way past an obstacle", (): void => {
     refuse({ seconds: [1] }, "seconds");
     refuse({ pose: () => false }, "seconds");
     refuse({ freedoms: [{ cost: 0 }] }, "freedoms");
+    refuse({ freedoms: [{ cost: Number.POSITIVE_INFINITY }] }, "freedoms");
     refuse({ stages: [{ until: 1, pairs: [{ type: "apart", a: 0, b: 5, gap: 0 }] }] }, "stages");
     refuse({ slack: 0 }, "slack");
+    refuse({ slack: Number.POSITIVE_INFINITY }, "slack");
   });
 });

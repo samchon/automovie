@@ -33,10 +33,9 @@ import { LONG_GUN_UNITS } from "./LONG_GUN_UNITS";
  * supporting hand takes a gun with a ramrod at the rearmost pipe and any other
  * at its fore-end's place under the barrel.
  *
- * @reference The Manual Exercise, as Ordered by His Majesty, in 1764,
- *   https://battlefields.org/learn/primary-sources/manual-exercise-ordered-his-majesty-1764:
- *   the left hand at the swell, the stock's bulge where the ramrod enters it,
- *   taken here as the rearmost pipe.
+ * @reference [The Manual Exercise, as Ordered by His Majesty, in 1764](https://battlefields.org/learn/primary-sources/manual-exercise-ordered-his-majesty-1764):
+ *   the left hand at the swell, the stock's bulge where the ramrod enters it, taken
+ *   here as the rearmost pipe.
  */
 export function createLongGunArchetype(
   params: AutoMovieArchetypeLongGun.IParams,
@@ -63,10 +62,18 @@ export function createLongGunArchetype(
       kind: {
         value: kind,
         options: Object.fromEntries(
-          LONG_GUN_KINDS.map((each) => [
-            each,
-            optionOf(each, params, sizesOf(form, build)),
-          ]),
+          LONG_GUN_KINDS.map((each) => {
+            const eachForm: AutoMovieArchetypeLongGun.IForm = {
+              ...LONG_GUN_FORMS[each],
+              ...(each === kind ? params.form : {}),
+            };
+            const eachBuild: AutoMovieArchetypeLongGun.IBuild = {
+              ...LONG_GUN_BUILD,
+              calibre: calibres[each],
+              ...(each === kind ? params.build : {}),
+            };
+            return [each, optionOf(each, params, sizesOf(eachForm, eachBuild))];
+          }),
         ),
       },
     },

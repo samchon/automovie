@@ -1,31 +1,32 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { afterAll, beforeAll, describe, test } from "vitest";
+import { beforeAll, describe, test } from "vitest";
 
 import { HUMAN_TEST_PEOPLE } from "../../../internal/test/people/HUMAN_TEST_PEOPLE";
-import { prepareHumanMasterSurface } from "../../../internal/test/skin-rig/prepareHumanMasterSurface";
-import { AutoMovieHumanPreparedSkin } from "../../../skeleton/skin/AutoMovieHumanPreparedSkin";
+import { prepareHumanMasterSkin } from "../../../internal/test/skin-rig/prepareHumanMasterSkin";
+import { useHumanTestSharedStore } from "../../../internal/test/skin-rig/useHumanTestSharedStore";
 import { HUMAN_CAPTURE_VISEMES } from "./HUMAN_CAPTURE_VISEMES";
 import type { IHumanVisemeInspection } from "./IHumanVisemeInspection";
 import { prepareHumanVisemeInspection } from "./prepareHumanVisemeInspection";
 
 describe("the sounds of a prepared person", (): void => {
-  let inspection: IHumanVisemeInspection;
+  let inspection: IHumanVisemeInspection | undefined;
+  useHumanTestSharedStore((): void => {
+    inspection?.dispose();
+  });
 
   beforeAll((): void => {
     inspection = prepareHumanVisemeInspection(
-      AutoMovieHumanPreparedSkin.prepare(prepareHumanMasterSurface(HUMAN_TEST_PEOPLE.averageWoman)),
+      prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman),
     );
   }, 900_000);
 
-  afterAll((): void => inspection?.dispose());
-
   test.each(HUMAN_CAPTURE_VISEMES)("%s keeps the tongue within the mouth", (sound): void => {
-    assert.deepEqual(beyond(inspection.measure(sound), "lip separation", false), []);
+    assert.deepEqual(beyond(inspection!.measure(sound), "lip separation", false), []);
   });
 
   test.each([0, 0.13, 0.5, 1])("PP closes the lips with the jaw opened by %f", (jawOpen: number): void => {
-    assert.deepEqual(beyond(inspection.measure("PP", { jawOpen }), "lip separation", true), []);
+    assert.deepEqual(beyond(inspection!.measure("PP", { jawOpen }), "lip separation", true), []);
   });
 });
 

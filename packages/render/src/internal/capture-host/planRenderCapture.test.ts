@@ -389,6 +389,9 @@ describe("planRenderCapture", (): void => {
     assert.equal(closing.times.at(-1)?.seconds, 2.5);
     assert.equal(closing.cells.at(-1)?.label, "seat.close");
     assert.match(closing.cells.at(-1)!.name, /-pose-/u);
-    assert.match(captureRefusalReason(requestPlan("cue=seat.late&entry=1", subject)), /invalid source timing/u);
+    assert.equal(
+      captureRefusalReason(requestPlan("cue=seat.late&entry=1", subject)),
+      'Subject seat ends before or starts after played cue "seat.late".',
+    );
   });
 });

@@ -11,6 +11,9 @@ import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionGesture } from "./AutoMovieMotionGesture";
+import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+
+useStageCompiler();
 
 const lift = { body: "sign", of: "lift" };
 
@@ -68,5 +71,20 @@ describe("Signs that a body gives in the air", (): void => {
     });
     assertNear(played.second("nods/end"), 0.8, "end");
     for (const [time, value] of [[0.4, 20], [0.8, 40]] as const) assertNear(played.value("sign", "lift", time), value, `nod at ${time}`, 0.51);
+  });
+
+  test("gesture observes a stated stance with bearings", (): void => {
+    const target: IAutoMovieVector3 = { x: 0.1, y: 0.9, z: 0.5 };
+    const played = playActs({
+      seconds: 1.5, bodies: [placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0, z: 0 } })],
+      statements: [AutoMovieMotionGesture.gesture({
+        id: "held", from: STAGE_START,
+        stance: { ...UNSTATED, bearings: [{ type: "stays", end: onPart("arm"), on: worldAt({ x: 0, y: 0, z: 0 }) }] },
+        aims: [], returns: [],
+        strokes: [{ arrives: 0.6, lasts: 0.3, places: [{ end: onPart("arm", "tip"), target: worldAt(target), stance: UNSTATED }], shape: [], shakes: [] }],
+      })],
+    });
+    assertNear(played.second("held/stroke0"), 0.6, "stroke0");
+    assertNear(distanceOf(played.frame("arm", "tip", 0.75).position, target), 0, "target met with stated stance");
   });
 });

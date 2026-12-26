@@ -1,12 +1,17 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { APPLIANCE_BANDS } from "../../../internal/cabinet-and-appliance/APPLIANCE_BANDS";
+import { APPLIANCE_UNITS } from "../../../internal/cabinet-and-appliance/APPLIANCE_UNITS";
+import type { ApplianceDimension } from "../../../internal/cabinet-and-appliance/ApplianceDimension";
 import { WASHER_BUILD } from "../../../internal/cabinet-and-appliance/WASHER_BUILD";
 import { WASHER_COLORS } from "../../../internal/cabinet-and-appliance/WASHER_COLORS";
 import { createWashingMachineArchetype } from "../../../internal/cabinet-and-appliance/createWashingMachineArchetype";
-import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
 
 /** A front-loading washing machine, whose drum turns behind a round door. */
 export namespace AutoMovieArchetypeWashingMachine {
@@ -31,7 +36,7 @@ export namespace AutoMovieArchetypeWashingMachine {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeWashingMachine.Affordance,
-    AutoMovieArchetypeAppliance.Dimension
+    ApplianceDimension
   > {
     return createWashingMachineArchetype(params, seed);
   }
@@ -45,7 +50,7 @@ export namespace AutoMovieArchetypeWashingMachine {
    *   `+Y` the vertical axis and its `+X` along the door toward `+X`. It opens
    *   toward `+Z` by the build's `swing`, 160 degrees where none is stated, and
    *   carries the door ring and its handle.
-   * - `doorHandle`: an upright bar near the door's free `+X` edge, a handle
+   * - `doorGrip`: an upright bar near the door's free `+X` edge, a handle
    *   one hand pulls in a power grip; any turn about it is the
    *   same grasp. Its frame has `+X` up the bar and `+Y` along `+Z`, and rides
    *   the door.
@@ -57,7 +62,7 @@ export namespace AutoMovieArchetypeWashingMachine {
    * - `drumAperture`: the loading porthole in the body's front plane behind the
    *   door, an aperture twice `lipRadius` wide and tall centred on the door's axis,
    *   its `+Y` pointing out along `+Z`.
-   * - `loadOpening`: the porthole's centre in that plane, an unrotated socket
+   * - `loadMouth`: the porthole's centre in that plane, an unrotated socket
    *   where a load first passes in.
    * - `drumEntry`: the drum's front behind the rubber lip, on the same axis,
    *   an unrotated socket.
@@ -69,10 +74,10 @@ export namespace AutoMovieArchetypeWashingMachine {
   export type Affordance =
     | "dial"
     | "door"
-    | "doorHandle"
+    | "doorGrip"
     | "drum"
     | "drumAperture"
-    | "loadOpening"
+    | "loadMouth"
     | "drumEntry"
     | "drumSeat"
     | "top";
@@ -87,6 +92,15 @@ export namespace AutoMovieArchetypeWashingMachine {
     | "lipRadius"
     | "mass"
     | "width";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    APPLIANCE_UNITS;
+
+  /** The published figures of a front-loading washing machine. */
+  export const BANDS: Readonly<
+    Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
+  > = APPLIANCE_BANDS.washingMachine;
 
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {

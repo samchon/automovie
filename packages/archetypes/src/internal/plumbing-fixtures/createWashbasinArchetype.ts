@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSanitary } from "../../models/architecture/interior/AutoMovieArchetypeSanitary";
+import type { SanitaryDimension } from "./SanitaryDimension";
 import type { AutoMovieArchetypeWashbasin } from "../../models/architecture/interior/AutoMovieArchetypeWashbasin";
 import { quantity } from "../authored-measures/quantity";
 import { touching } from "../contact-surfaces/touching";
@@ -75,6 +75,7 @@ export function createWashbasinArchetype(
       },
       ...mixer.connections,
     ],
+    fits: mixer.fits,
     ...mixer.pours,
     joints: mixer.joints,
     sites: touching([
@@ -98,4 +99,4 @@ export function createWashbasinArchetype(
     },
   };
 }
-type Dimension = AutoMovieArchetypeSanitary.Dimension;
+type Dimension = SanitaryDimension;

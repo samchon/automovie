@@ -1,3 +1,4 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryAffordanceMarks } from "@automovie/geometry";
 import type {
   IAutoMovieCompiledModel,
@@ -65,7 +66,10 @@ export namespace GalleryArchetype {
    *   state.
    * @returns The archetype and its listing, or the construction and articulation findings.
    */
-  export function build(request: IGalleryRequest): IAutoMovieResult<IBuilt, IAutoMovieError, IBuilt | null> {
+  export function build(
+    request: IGalleryRequest,
+    session?: AutoMovieCompiler,
+  ): IAutoMovieResult<IBuilt, IAutoMovieError, IBuilt | null> {
     const producer: GalleryCatalogue.IProducer | undefined =
       GalleryCatalogue.producer(request.subject);
     if (producer === undefined) return ArchetypeRegistry.missingProducer(request.subject);
@@ -78,7 +82,7 @@ export namespace GalleryArchetype {
       ...referenceOf(producer.producers[request.variant], request.variant),
       ...(key === "" ? {} : { [key]: request.variant }),
     };
-    const prepared = ArchetypeRegistry.construct(producer, params, request.seed ?? undefined);
+    const prepared = ArchetypeRegistry.construct(producer, params, request.seed ?? undefined, session);
     const rest: GalleryCatalogue.Model | null = prepared.value;
     const errors: IAutoMovieError[] = prepared.success ? [] : [...prepared.errors];
     if (rest === null) return { success: false, value: null, errors, warnings: prepared.warnings ?? [] };

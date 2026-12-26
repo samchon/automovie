@@ -69,9 +69,8 @@ export namespace IAutoMovieModelShapeSkin {
    * A tube along bars that meet end to end. Each bar's skin follows it alone and
    * passes to the next bar across their joint.
    *
-   * The joints and the bars form the skeleton of Blender's skin modifier
-   * (`MOD_skin.cc`): the sections and weights stated at two neighbouring places
-   * change linearly between them (`subdivide_base`).
+   * The sections and weights stated at two neighbouring places change linearly
+   * between them.
    */
   export interface IChain extends ITube {
     /** Discriminator. */
@@ -105,8 +104,8 @@ export namespace IAutoMovieModelShapeSkin {
     /**
      * Metres from the joint to where the skin follows one part alone.
      *
-     * The distance from the bar's axis to its skin gives the weight the same
-     * slope at the joint as the heat weights of Pinocchio's `attachment.cpp`.
+     * The distance from the bar's axis to its skin sets a smooth heat-diffusion
+     * weight slope across the joint.
      *
      * @exclusiveMinimum 0
      */
@@ -122,7 +121,7 @@ export namespace IAutoMovieModelShapeSkin {
     steps: number;
   }
 
-  /** Explicit section and reach. Blender MOD_skin.cc:617–630 reads supplied radii. */
+  /** Explicit section and reach. */
   export type IJoint = IBlend &
     (Required<Pick<IAutoMovieModelOvalSection, "across" | "along">> |
       Required<Pick<IAutoMovieModelOvalSection, "perimeter" | "ratio">>);

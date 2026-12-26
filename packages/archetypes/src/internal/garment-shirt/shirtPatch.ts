@@ -11,7 +11,7 @@ import { shirtPocket } from "./shirtPocket";
  * The chest pocket, a patch sewn to the left front by its sides and its bottom.
  * It is drawn in the chart of that front, so both read the same corners.
  */
-export function shirtPatch(params: Shirt.IParams): IGarmentPart {
+export function shirtPatch(params: Shirt.IDraft): IGarmentPart {
   const { depth, left } = params;
   const { seam, hem } = params.allowance;
   const pocket: Shirt.IPocket = chestPocket(params);
@@ -64,7 +64,7 @@ export function shirtPatch(params: Shirt.IParams): IGarmentPart {
     sites: [
       {
         type: "socket",
-        id: "pocketOpeningLeft",
+        id: "leftPocketMouth",
         depth: depth * pocket.depth,
         at: {
           type: "line",

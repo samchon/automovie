@@ -24,7 +24,7 @@ export function authoredDraw<D extends string>(
 ): IAutoMovieModelDraw<D> {
   const limits: Partial<Record<D, IAutoMovieModelLimit<D>>> = {};
   for (const key of Object.keys(units) as D[])
-    if (bands?.[key] === undefined && laws?.[key] === undefined)
+    if (bands?.[key] === undefined)
       limits[key] = authoredLimit(units[key], `The object has a ${key}.`);
   return { family, units, seed, fixed, bands, limits, laws, constraints };
 }

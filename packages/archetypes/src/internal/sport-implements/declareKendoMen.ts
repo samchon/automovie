@@ -20,6 +20,9 @@ const HANDS = [
  * face between two side bars and a middle one, a flap hinged at each side of the
  * shell that hangs over the shoulder, and the throat flap that hangs under the
  * lowest bar and swings about its own rear edge.
+ *
+ * @reference [FIK Regulations of Kendo Shiai and Shinpan](https://www.kendo.or.jp/wp/wp-content/uploads/2025/01/RevisionE-Regulations-of-Kendo-Shiai-and-Shinpan-20230726.pdf):
+ *   struck target regions in Article 14
  */
 export function declareKendoMen(
   params: AutoMovieArchetypeKendoMen.IParams,
@@ -170,6 +173,7 @@ export function declareKendoMen(
         child: { part: "throatFlap", align: { y: "min", z: "max" } },
       },
     ],
+    fits: [{ parts: ["grille", "sideBarLeft", "sideBarRight", "middleBar"], depth: bar }],
     // A positive travel lifts a shoulder flap outward and lays the throat flap
     // back against the throat.
     joints: [

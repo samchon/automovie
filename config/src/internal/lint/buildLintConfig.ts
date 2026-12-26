@@ -31,6 +31,15 @@ export function buildLintConfig(
   const published: boolean = members.some(
     ({ folder, private: unpublished }: IWorkspaceMember): boolean => folder === current && !unpublished,
   );
+  const relativeTargets: readonly string[] = [
+    ...groups.map((group: string): string =>
+      escapePattern(group.replace(/\/\*$/u, "")),
+    ),
+    ...hidden.map(
+      ({ folder }: IWorkspaceMember): string =>
+        `${escapePattern(folder)}/(src|lib|scripts|fixtures)`,
+    ),
+  ];
   const elements: readonly ITtscLintBoundariesElement[] = [
     ...hidden.map(({ folder }: IWorkspaceMember): ITtscLintBoundariesElement => ({ type: "private", pattern: `${folder}/**` })),
     ...groups.flatMap((group: string): ITtscLintBoundariesElement[] => [
@@ -100,7 +109,7 @@ export function buildLintConfig(
         "error",
         {
           patterns: [
-            ...(published
+            ...(published && hidden.length > 0
               ? [
                   {
                     regex: `^(${hidden.map(({ name }: IWorkspaceMember): string => escapePattern(name)).join("|")})(/|$)`,
@@ -108,19 +117,16 @@ export function buildLintConfig(
                   },
                 ]
               : []),
-            {
-              regex: "^(\\.\\./)+(packages|test|website)/",
-              message: "Import the workspace by its package name instead.",
-            },
-            {
-              // A folder of the package may be named like another member, so the
-              // path must enter a folder that only the member has.
-              regex: `^(\\.\\./)+(${[
-                ...groups.map((group: string): string => escapePattern(group.replace(/\/\*$/u, ""))),
-                ...hidden.map(({ folder }: IWorkspaceMember): string => `${escapePattern(folder)}/(src|lib|scripts)`),
-              ].join("|")})(/|$)`,
-              message: "Import the workspace by its package name instead.",
-            },
+            ...(relativeTargets.length > 0
+              ? [
+                  {
+                    // A folder of the package may be named like another member, so the
+                    // path must enter a folder that only the member has.
+                    regex: `^(\\.\\./)+(${relativeTargets.join("|")})(/|$)`,
+                    message: "Import the workspace by its package name instead.",
+                  },
+                ]
+              : []),
             {
               regex: "^(\\.\\./)+[^/]+/(src|lib)(/|$)",
               message: "Import the package by its name instead.",

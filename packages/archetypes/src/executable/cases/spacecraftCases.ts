@@ -28,7 +28,7 @@ export const spacecraftCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "boardingOpening" },
+          to: { site: "boardingMouth" },
           along: "z",
         },
         equals: -4,
@@ -38,7 +38,7 @@ export const spacecraftCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the walkway is flush with the cabin floor",
         read: {
           type: "distance",
-          from: { site: "cabinFloor" },
+          from: { site: "cabinTop" },
           to: { site: "boardingWalkway" },
           along: "y",
         },
@@ -49,8 +49,8 @@ export const spacecraftCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the threshold is at the cabin floor",
         read: {
           type: "distance",
-          from: { site: "cabinFloor" },
-          to: { site: "boardingOpening" },
+          from: { site: "cabinTop" },
+          to: { site: "boardingMouth" },
           along: "y",
         },
         equals: 0,
@@ -112,7 +112,7 @@ export const spacecraftCases: Readonly<Record<string, IArchetypeCase>> = {
       travelPromise("thrust"),
       {
         name: "the nose takes four tenths of 12 m",
-        read: { type: "size", site: "cabinFloor", of: "depth" },
+        read: { type: "size", site: "cabinTop", of: "depth" },
         equals: 7.2,
         within: 1e-9,
       },

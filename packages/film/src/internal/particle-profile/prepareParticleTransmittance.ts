@@ -20,6 +20,10 @@ import { prepareParticlePlacement } from "./prepareParticlePlacement";
  * order does not matter, and particles behind the point or the camera take
  * nothing.
  *
+ * @reference [Porter and Duff (1984), "Compositing Digital Images"](https://doi.org/10.1145/800031.808606):
+ *   multiplicative transmittance `1 - alpha` of over-composited layers
+ * @reference [Akenine-Möller, Haines and Hoffman, "Real-Time Rendering"](https://www.realtimerendering.com/):
+ *   billboarded particle discs intersected along the camera sight ray
  * @param profile Cover of a particle from its centre to its rim.
  * @param turn How the particles in the air are turned; absent, to the camera.
  * @returns A reader of world points in metres.

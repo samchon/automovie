@@ -8,6 +8,7 @@ import type {
 import type { AutoMovieGeometrySurfaceLayer } from "../../space/AutoMovieGeometrySurfaceLayer";
 import { cosBinary64, powBinary64, tanBinary64 } from "../binary64/binary64Operations";
 import { missGeometry } from "../geometry-result/missGeometry";
+import { prepareNearestSurfacePoint } from "../mesh-nearest/prepareNearestSurfacePoint";
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import { inverse } from "../rotation/quaternion/inverse";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
@@ -62,6 +63,14 @@ export function prepareSurfaceLayer({
     { least: whole.least.map((value) => value - reach), most: whole.most.map((value) => value + reach) },
     (error) => void errors.push(error),
   );
+  // Refine the receiving surface even when the source is above it.
+  const nearest = lays.length || patches.some(({ within }) => within)
+    ? prepareNearestSurfacePoint(welded.positions, welded.indices)
+    : undefined;
+  function receiving(place: IAutoMovieVector3): IAutoMovieVector3 {
+    const hit = nearest?.([place.x, place.y, place.z]);
+    return hit ? { x: hit.point[0]!, y: hit.point[1]!, z: hit.point[2]! } : place;
+  }
   const divided: ReturnType<typeof divideNear> = divideNear(
     welded.positions,
     welded.indices,
@@ -70,9 +79,9 @@ export function prepareSurfaceLayer({
         span: { least: span.least.map((value) => value - reach), most: span.most.map((value) => value + reach) },
         size,
       })),
-      ...patches.flatMap(({ within }) => (within ? [around(within.place, within.radius)] : [])),
+      ...patches.flatMap(({ within }) => (within ? [around(receiving(within.place), within.radius)] : [])),
       ...lays.flatMap(({ places, volumes }, i) =>
-        places.flatMap((place, row) => (place && volumes[row]! > 0 ? [around(place, spreads[i]!)] : []))),
+        places.flatMap((place, row) => (place && volumes[row]! > 0 ? [around(receiving(place), spreads[i]!)] : []))),
     ]),
   );
   if (!divided.whole)
@@ -135,28 +144,73 @@ export function prepareSurfaceLayer({
   const corners: number[] = [];
   const kept: number[] = [];
   for (let first: number = 0; first < divided.indices.length; first += 3) {
-    const triangle: readonly number[] = [0, 1, 2].map((side) => divided.indices[first + side]!);
-    if (triangle.every((corner) => tracks[corner]!.length === 0)) continue;
-    for (const corner of triangle) {
+    const a: number = divided.indices[first]!;
+    const b: number = divided.indices[first + 1]!;
+    const c: number = divided.indices[first + 2]!;
+    if (
+      tracks[a]!.length === 0 &&
+      tracks[b]!.length === 0 &&
+      tracks[c]!.length === 0
+    )
+      continue;
+    for (const corner of [a, b, c]) {
       if (numbers[corner]! < 0) numbers[corner] = corners.push(corner) - 1;
       kept.push(numbers[corner]!);
     }
   }
+
+  // Split corners into static (constant depth from row 0 onward) and dynamic
+  // (changing across rows) so `read(second)` copies `base` and only updates dynamic corners.
+  const cornerCount: number = corners.length;
+  const baseDepths: Float32Array = new Float32Array(cornerCount);
+  const dynamicSlots: number[] = [];
+  const dynamicRows: Int32Array[] = [];
+  const dynamicValues: Float64Array[] = [];
+  for (let slot: number = 0; slot < cornerCount; ++slot) {
+    const track: readonly (readonly [number, number])[] = tracks[corners[slot]!]!;
+    if (track.length === 0) continue;
+    if (track.length === 1 && track[0]![0] === 0) {
+      baseDepths[slot] = track[0]![1];
+      continue;
+    }
+    dynamicSlots.push(slot);
+    const tRows: Int32Array = new Int32Array(track.length);
+    const tVals: Float64Array = new Float64Array(track.length);
+    for (let k: number = 0; k < track.length; ++k) {
+      tRows[k] = track[k]![0];
+      tVals[k] = track[k]![1];
+    }
+    dynamicRows.push(tRows);
+    dynamicValues.push(tVals);
+  }
+  const dynamicSlotArray: Int32Array = Int32Array.from(dynamicSlots);
+  const secondCount: number = seconds.length;
+
   const value: AutoMovieGeometrySurfaceLayer.IPrepared = {
     positions: Float64Array.from(corners.flatMap((corner) => [at[corner]!.x, at[corner]!.y, at[corner]!.z])),
     normals: Float64Array.from(corners.flatMap((corner) => [outward[corner]!.x, outward[corner]!.y, outward[corner]!.z])),
     indices: Uint32Array.from(kept),
     read: (second) => {
-      const next: number = seconds.findIndex((one) => one > second);
-      const row: number = next < 0 ? seconds.length - 1 : Math.max(0, next - 1);
-      const share: number = next <= 0 ? 0 : (second - seconds[row]!) / (seconds[next]! - seconds[row]!);
-      return Float32Array.from(corners, (corner) => {
-        const track: readonly (readonly [number, number])[] = tracks[corner]!;
-        const last: number = lastAt(track, row);
-        const now: number = last < 0 ? 0 : track[last]![1];
-        const then: readonly [number, number] | undefined = track[last + 1];
-        return share > 0 && then?.[0] === row + 1 ? (1 - share) * now + share * then[1] : now;
-      });
+      const out: Float32Array = baseDepths.slice();
+      if (dynamicSlotArray.length === 0 || secondCount === 0) return out;
+      const next: number = upperBound(seconds, second);
+      const row: number = next >= secondCount ? secondCount - 1 : Math.max(0, next - 1);
+      const share: number =
+        next <= 0 || next >= secondCount
+          ? 0
+          : (second - seconds[row]!) / (seconds[next]! - seconds[row]!);
+      const oneMinusShare: number = 1 - share;
+      for (let d: number = 0; d < dynamicSlotArray.length; ++d) {
+        const tRows: Int32Array = dynamicRows[d]!;
+        const tVals: Float64Array = dynamicValues[d]!;
+        const last: number = lastAtTyped(tRows, row);
+        const now: number = last < 0 ? 0 : tVals[last]!;
+        out[dynamicSlotArray[d]!] =
+          share > 0 && last + 1 < tRows.length && tRows[last + 1] === row + 1
+            ? oneMinusShare * now + share * tVals[last + 1]!
+            : now;
+      }
+      return out;
     },
     laid,
     taken,
@@ -247,12 +301,25 @@ function around(
   };
 }
 
-/** Number of the last entry of a track up to a row, -1 before the first one. */
-function lastAt(track: readonly (readonly [number, number])[], row: number): number {
-  let [low, high]: [number, number] = [0, track.length];
+/** First index in sorted `values` strictly greater than `target`, or `values.length`. */
+function upperBound(values: readonly number[], target: number): number {
+  let lo: number = 0;
+  let hi: number = values.length;
+  while (lo < hi) {
+    const mid: number = (lo + hi) >> 1;
+    if (values[mid]! <= target) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+/** Number of the last entry of a sorted row array up to `row`, `-1` before the first one. */
+function lastAtTyped(rows: Int32Array, row: number): number {
+  let low: number = 0;
+  let high: number = rows.length;
   while (low < high) {
     const middle: number = (low + high) >> 1;
-    if (track[middle]![0] <= row) low = middle + 1;
+    if (rows[middle]! <= row) low = middle + 1;
     else high = middle;
   }
   return low - 1;

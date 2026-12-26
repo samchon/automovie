@@ -128,7 +128,7 @@ export function createWheelServiceHub(
         at: { part: "pilot", align: { y: "max" }, ...AXLE },
       },
       {
-        id: "liftPoint",
+        id: "liftMount",
         at: {
           part: "carrier",
           align: { y: "min" },

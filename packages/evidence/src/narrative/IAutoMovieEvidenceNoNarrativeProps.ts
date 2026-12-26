@@ -3,8 +3,8 @@ import type { IEvidenceClaim } from "@wrtnlabs/evidence";
 /** Selects native claims for a screenplay supplied directly to production. */
 export interface IAutoMovieEvidenceNoNarrativeProps {
   /**
-   * Skips narrative layer checks. Enabled composition checks account for the
-   * direct production instructions when that directory is present.
+   * Skips narrative layer checks. Enabled composition checks account for
+   * top-level `docs/instructions/*.md` files when that directory is present.
    */
   mode: "none";
 

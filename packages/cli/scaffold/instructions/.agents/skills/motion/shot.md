@@ -4,24 +4,21 @@
 
 <!-- @reference AutoMovieRenderInspectionCamera.precheckFilm and production camera checks. -->
 
-Check the approach, closest overlap and separation in the delivery crop. In a handoff, both grips and the object must be distinguishable. If one body hides the change of grip, move the camera or stagger the actors.
+Check approach, closest overlap and separation in the delivery crop. Ensure both grips and the object stay legible through handoffs, adjusting camera or actor stagger if one body hides the grip change.
 
 ## Preserve the cue
 
 <!-- @reference Production diffusion hints and request inputs. -->
 
-Choose the lightest control the receiver supports that preserves the cue: tracks for travel, pose for articulation, depth for ordering. If a dense control copies the coarse silhouette into the result, compare a short take without it.
+Use the lightest receiver-supported control that preserves the cue: tracks for travel, pose for articulation, depth for ordering. If dense control leaks coarse silhouettes into output, compare a short take without it.
 
 ## Align the controls
 
 <!-- @reference Production diffusion requests and image conditioning. `IAutoMovieControlRecordCamera` and `IAutoMoviePinholeCamera` in `@automovie/interface`. -->
 
-Render each control with the hint's camera, crop, frame range and rate. Check the receiver's units, depth direction and mask polarity. Overlay the first frame, decisive contact and last frame on the hint before submitting the interval.
+Render each control with the hint's camera, crop, frame range and rate, matching the receiver's units, depth direction and mask polarity. Overlay first, decisive-contact and last frames on the hint before submission. Read receiver inputs from `controls/record.json`:
 
-Read what the receiver takes from the render's `controls/record.json`:
-
-- For a camera path, `cameras` gives the `guide` camera of each frame as COLMAP `PINHOLE` intrinsics and a world-to-camera pose on OpenCV axes.
-- For point tracks, name each point with `--track` and read `tracks`. Pass `occluded` and `offscreen` samples as invisible, and start a new track after a cut.
-- For optical flow, render with `--flow` and read `flow`. It runs forward to the next frame in pixels, `x` right and `y` down. Pass a pixel whose value is `1e10`, black in its validity picture, as unknown.
-
-For a pose picture, render `--passes pose` with the `--pose` the receiver was trained on: `coco18` or `coco-wholebody` for people, another landmark set for an animal or a machine, or `bone-segments` for any rig. A body whose rig lacks the named set is left out, so add the set to the film's `passes` with `AutoMovieRenderPass.pose`.
+- Camera path: `cameras` gives each frame's `guide` camera as COLMAP `PINHOLE` intrinsics and world-to-camera pose on OpenCV axes.
+- Point tracks: pass `--track` and read `tracks`, marking `occluded` and `offscreen` samples invisible and starting a new track after cuts.
+- Optical flow: pass `--flow` and read forward pixel flow (`x` right, `y` down), treating `1e10` (black in the validity image) as unknown.
+- Pose: render `--passes pose` with the trained `--pose` set (`coco18`, `coco-wholebody`, animal/machine landmarks or `bone-segments`); add missing rig sets to the film's `passes` via `AutoMovieRenderPass.pose`.

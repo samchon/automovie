@@ -1,4 +1,5 @@
 import type { IAutoMovieCompilerJobRequest } from "@automovie/compiler";
+import type * as Esbuild from "esbuild";
 import { randomUUID } from "node:crypto";
 import { open, rm, type FileHandle } from "node:fs/promises";
 import * as path from "node:path";
@@ -17,6 +18,15 @@ export async function runResolvedArchive(
   signal: AbortSignal,
   timeoutMs: number,
   stderr?: (chunk: string) => void,
+  options?: {
+    readonly stages?: string;
+    readonly bundle?: (
+      esbuild: typeof Esbuild,
+      root: string,
+      entry: string,
+      report: string,
+    ) => Promise<string>;
+  },
 ): ReturnType<IAutoMovieCompilerJobRequest["run"]> {
   const output: string = readProductionLayout(root).cache(randomUUID());
   let esbuild: ReturnType<typeof loadProductionEsbuild>;
@@ -34,6 +44,8 @@ export async function runResolvedArchive(
       esbuild,
       timeoutMs,
       signal,
+      ...(options?.stages === undefined ? {} : { stages: options.stages }),
+      ...(options?.bundle === undefined ? {} : { bundle: options.bundle }),
       ...(stderr === undefined ? {} : { stderr }),
     });
     if (!report.success)

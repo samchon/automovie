@@ -1,6 +1,6 @@
 import type { IAutoMovieFrameReference, IAutoMovieInstantReference } from "@automovie/interface";
 
-import type { IAutoMovieMotionBody } from "../../primitives/act/IAutoMovieMotionBody";
+import type { IAutoMovieMotionBody } from "../../templates/IAutoMovieMotionBody";
 import { facing } from "../statement/facing";
 import { held } from "../statement/held";
 import { onPart } from "../statement/onPart";

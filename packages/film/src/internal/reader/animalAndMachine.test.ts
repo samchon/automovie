@@ -38,10 +38,11 @@ test("a horse in every stride and a crane with its arm out fill the asked height
     ["horse", HORSE_SITES, horseMotion([35, -20, -30, 25])],
     ["post", ["top", "base", "flag"], postMotion(ORIGIN, ORIGIN)],
   ] as const) {
-    const staged: IStagedScene = scene(motion, sites.map((frame) => site(body, frame)));
+    const selectors = sites.map((frame) => site(body, frame));
+    const staged: IStagedScene = scene(motion, selectors);
     const facts: ReturnType<typeof stagedFacts> = stagedFacts(staged, staged.read(1), null);
-    const points: readonly IAutoMovieVector3[] = sites.map((frame): IAutoMovieVector3 => {
-      const point: IAutoMovieVector3 | string = facts.point(site(body, frame));
+    const points: readonly IAutoMovieVector3[] = selectors.map((selector): IAutoMovieVector3 => {
+      const point: IAutoMovieVector3 | string = facts.point(selector);
       assert.ok(typeof point !== "string", String(point));
       return point;
     });

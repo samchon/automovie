@@ -1,4 +1,7 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieFilmCutMeasure,
   IAutoMovieVector3,
@@ -9,8 +12,8 @@ import type { ICutView } from "./ICutView";
 /**
  * How one camera sees two subjects.
  *
- * @reference [VisibilityAwareToricCamera](https://github.com/hehao98/VisibilityAwareToricCamera/blob/719145deed4cbefe25ba3010f0e438b155329549/Assets/Scripts/ToricSpace/Toric.cs#L203-L246): side about the line of two subjects
- * @reference [CamOn](https://github.com/paoloburelli/camon/blob/1b0778088b77e90cebdbdf86e46242be6b048eda/Assets/CamOn/Properties/RelativePosition.cs#L58-L106): order by intervals across the picture
+ * @reference [VisibilityAwareToricCamera](https://github.com/hehao98/VisibilityAwareToricCamera): side about the line of two subjects
+ * @reference [CamOn](https://github.com/paoloburelli/camon): order by intervals across the picture
  */
 function arrangement(
   { camera, subjects, tolerance }: ICutView,
@@ -22,7 +25,7 @@ function arrangement(
   if (!camera || !a || !b) return { side: null, first: null };
   const x: number = b.centre.x - a.centre.x;
   const z: number = b.centre.z - a.centre.z;
-  const length: number = Math.hypot(x, z);
+  const length: number = AutoMovieGeometryMath.hypot(x, z);
   // Distance of the camera from the upright plane through both, positive on the right.
   const away: number =
     ((camera.z - a.centre.z) * x - (camera.x - a.centre.x) * z) / length;
@@ -53,9 +56,9 @@ export function measureCut(
         id,
         missing: null,
         size: before.height > 0 && after.height > 0
-          ? Math.log2(after.height / before.height)
+          ? AutoMovieGeometryMath.log(after.height / before.height) / Math.LN2
           : null,
-        turn: Math.atan2(
+        turn: AutoMovieGeometryMath.atan2(
           AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.cross(from, to)),
           AutoMovieGeometryVector3.dot(from, to),
         ),

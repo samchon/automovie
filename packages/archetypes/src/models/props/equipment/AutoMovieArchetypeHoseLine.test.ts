@@ -156,4 +156,24 @@ describe("AutoMovieArchetypeHoseLine", (): void => {
       "round the hose",
     );
   });
+
+  test("turns the hose into a limp cord held at the coupling when matter is stated", (): void => {
+    const matter = {
+      stretch: null,
+      bend: 0.05,
+      twist: 0.02,
+      damping: 0.4,
+      source: "Authored for this test.",
+    } as const;
+    const publication = requireArchetypeFixture(
+      compiler.model.compile(AutoMovieArchetypeHoseLine.create({ matter })),
+    );
+    assert.ok(!publication.model.affordances.some(({ id }) => id === "flex"));
+    assert.ok(!publication.model.affordances.some(({ id }) => id === "flexPitch"));
+    const yields = requireArchetypeFixture(
+      compiler.model.product(publication, { type: "yields" }),
+    );
+    assert.ok(yields.hose && yields.hose.type === "cord");
+    assert.deepEqual(yields.hose.held, ["coupling"]);
+  });
 });

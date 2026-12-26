@@ -5,7 +5,9 @@ import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
 import { encloseSurfaceTree } from "./encloseSurfaceTree";
 
 /**
- * Write the box tree over triangles into one list of numbers, with their corners behind it.
+ * Write a median-split AABB bounding volume hierarchy (leaf size 4 via
+ * `buildBoxTree`; Ericson, *Real-Time Collision Detection*, Morgan Kaufmann,
+ * 2005, ch. 6) over triangles into one flat array, with their corners behind it.
  *
  * After the {@link SURFACE_TREE_HEADER} each node has eight numbers: the least and
  * the greatest corner of its box, then for a leaf its first triangle and how many

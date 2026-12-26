@@ -98,6 +98,19 @@ function skinnedMesh(
   }
   const compactWeights: number[] | Float32Array =
     chain ? quantizeSkinWeightsU16(weights, stride) : weights;
+  const targets: IAutoMovieMeshMorphTarget[] = [
+    ...slides.map(
+      (slide: IHumanSkinSlide): IAutoMovieMeshMorphTarget => ({
+        name: slide.name,
+        positions: Array.from(
+          { length: 3 * count },
+          (_: unknown, k: number): number => slide.shift[k % 3]!,
+        ),
+        normals: null,
+      }),
+    ),
+    ...(chain?.targets === undefined ? [] : chain.targets(piece)),
+  ];
   return {
     positions,
     normals: smoothSkinNormals(positions, indices),
@@ -113,19 +126,6 @@ function skinnedMesh(
         strain: { maximum: 2, radii: new Array<number>(joints.length).fill(chain.thickness / (2 * Math.PI)) },
       }),
     },
-    ...(slides.length === 0
-      ? {}
-      : {
-          targets: slides.map(
-            (slide: IHumanSkinSlide): IAutoMovieMeshMorphTarget => ({
-              name: slide.name,
-              positions: Array.from(
-                { length: 3 * count },
-                (_: unknown, k: number): number => slide.shift[k % 3]!,
-              ),
-              normals: null,
-            }),
-          ),
-        }),
+    ...(targets.length === 0 ? {} : { targets }),
   };
 }

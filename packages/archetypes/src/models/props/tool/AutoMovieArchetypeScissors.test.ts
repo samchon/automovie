@@ -27,7 +27,7 @@ describe("AutoMovieArchetypeScissors", (): void => {
     );
     const pivot = publication.model.affordances.find(({ id }) => id === "pivot");
     const tip = publication.model.affordances.find(({ id }) => id === "tip");
-    const cut = publication.model.affordances.find(({ id }) => id === "cut");
+    const cut = publication.model.affordances.find(({ id }) => id === "cutEdge");
     assert.ok(pivot !== undefined && tip !== undefined && cut !== undefined);
     assert.equal(pivot.frame.translation.z, 0);
     assert.ok(Math.abs(tip.frame.translation.z - z.high) <= 1e-12, "the tip");

@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { clinicalTurn } from "../figure-rig/clinicalTurn";
-import { DEFAULT_HUMANOID_ROM } from "./DEFAULT_HUMANOID_ROM";
+import { HUMAN_JOINT_LIMITS } from "./HUMAN_JOINT_LIMITS";
 import { prepareLimbReach } from "./prepareLimbReach";
 
 type Arm = "leftUpperArm" | "rightUpperArm";
 
 /** How far an arm points past its limit, degrees, and 0 inside. All angles are 0 for the hanging arm. */
 function past(bone: Arm, flexion: number, abduction: number): number {
-  const { axes, border, reach } = DEFAULT_HUMANOID_ROM[bone]!.swingTwist!;
+  const { axes, border, reach } = HUMAN_JOINT_LIMITS[bone]!.swingTwist!;
   const limit = prepareLimbReach({ axes: axes!, border: border!, reach });
   return Math.max(0, limit.past(
     AutoMovieGeometryQuaternion.rotateVector(clinicalTurn(bone, { flexion, abduction, twist: 0 }), limit.along)));

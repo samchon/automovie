@@ -145,4 +145,7 @@ export namespace AutoMovieArchetypeWaterPoloGoal {
   /** The opening and the bar section the rules fix. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =
     WATER_POLO_GOAL_BANDS;
+
+  /** Reference depth and mass in metres and kilograms. */
+  export const REFERENCE = { depth: 0.55, mass: 35 } as const;
 }

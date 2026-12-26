@@ -57,6 +57,19 @@ export function fitMotion(props: {
     };
   }
   const seconds: readonly number[] = secondsWithin(interval, props.bends);
+  // Share one FK evaluation per `(second, side)` across the place and attitude fits.
+  const sampled: Map<string, ReturnType<typeof read>> = new Map();
+  const readShared = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): ReturnType<typeof read> => {
+    const key: string = `${side}:${Object.is(second, -0) ? "-0" : second}`;
+    const hit: ReturnType<typeof read> | undefined = sampled.get(key);
+    if (hit !== undefined) return hit;
+    const one: ReturnType<typeof read> = read(second, side);
+    sampled.set(key, one);
+    return one;
+  };
   const fit = (
     kind: "place" | "attitude",
   ): IAutoMovieStagingResult<IAutoMovieStagedCurve> =>
@@ -64,10 +77,11 @@ export function fitMotion(props: {
       kind,
       seconds,
       read: (second, side) => {
-        const one: ReturnType<typeof read> = read(second, side);
+        const one: ReturnType<typeof read> = readShared(second, side);
         return one.success ? { success: true, value: one.value[kind] } : one;
       },
       tolerance: kind === "place" ? tolerance.distance : halfOf(tolerance.angle),
+      shortest: tolerance.time,
       ...(kind === "place" ? { ...(rate === undefined ? {} : { rate }) } : { ...(turning === undefined ? {} : { rate: turning }) }),
       name,
       tell,

@@ -7,7 +7,9 @@ import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKi
 import type { IFaults } from "../least-work/IFaults";
 import { movementParts } from "../least-work/movementParts";
 import { searchFaults } from "../least-work/searchFaults";
+import type { ITieGround } from "./ITieGround";
 import type { followTie } from "./followTie";
+import { prepareTieGround } from "./prepareTieGround";
 import { sampleTie } from "./sampleTie";
 
 /**
@@ -21,9 +23,12 @@ export function tieFaults(
   number: number,
   followed: ReturnType<typeof followTie>,
   interval: IAutoMovieMotionInterval,
+  prepared?: ITieGround | null,
 ): IFaults {
   const { staging, pieces } = props;
   const one: IAutoMovieResolvedStatement = staging.statements[number]!;
+  const tieGround: ITieGround | null =
+    prepared ?? followed?.ground ?? prepareTieGround(staging, number);
   return searchFaults({
     parts: movementParts(
       props,
@@ -40,6 +45,6 @@ export function tieFaults(
       interval,
     ),
     side: one.from === one.to ? "left" : "right",
-    read: (second, side) => sampleTie(props, number, followed, second, side),
+    read: (second, side) => sampleTie(props, number, followed, second, side, tieGround),
   });
 }

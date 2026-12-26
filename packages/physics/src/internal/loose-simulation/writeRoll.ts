@@ -35,13 +35,11 @@ const PATCH: number = 2 / 3;
  * @param give Radians for each newton metre of the spring.
  * @param old What both kept of the step before.
  * @returns `null` when nothing presses.
- * @reference Project Chrono b9c74569c8de (BSD-3-Clause),
- *   src/chrono/solver/ChConstraintRollingNormal.cpp: a moment across the normal of at most a
- *   length times the normal force. There the push is projected with it. Here the push stands;
- *   https://github.com/projectchrono/chrono
- * @reference Ai, Chen, Rotter and Ooi, Assessment of rolling
- *   resistance models in discrete element simulations, Powder Technology 206, 2011, type C: the
- *   spring that slips, which lets a body stand on a slope.
+ * @reference [Project Chrono](https://github.com/projectchrono/chrono): rolling
+ *   resistance moment bounded by a length times the normal force
+ * @reference Ai, Chen, Rotter and Ooi, Assessment of rolling resistance models in
+ *   discrete element simulations, Powder Technology 206, 2011, type C: the spring that
+ *   slips, which lets a body stand on a slope.
  */
 export function writeRoll(
   system: ILooseSystem,
@@ -52,6 +50,7 @@ export function writeRoll(
   frames: readonly (readonly [Float64Array, Float64Array])[],
   give: number,
   old: ILooseSpot | undefined,
+  reach: number = 0,
 ): ILooseRoll | null {
   const { a, b, rule: { rolling, friction, sliding, still } } = meet;
   const slides: boolean = sliding < friction && (old?.slides ?? false);
@@ -104,14 +103,17 @@ export function writeRoll(
         rolling * push,
       )
     : null;
-  const holds: boolean = drill > 0 && Math.abs(spin) <= drill * give;
-  const twist: number = holds ? -spin / give : -Math.sign(spin) * drill;
   const [begun, ended]: readonly number[] = [0, 1].map((side) =>
     [0, 1, 2].reduce(
       (sum, axis) => sum + (frames[a][side][15 + axis] - frames[b][side][15 + axis]) * n[axis],
       0,
     ),
   );
+  // Damp the stick-phase torsional penalty spring (Ai et al. 2011 type C) so arresting a spin settles without ringing.
+  const dampFactor: number = reach > 0 ? 4 : 0;
+  const rawTwist: number = drill > 0 ? -(spin + dampFactor * reach * ended) / give : 0;
+  const holds: boolean = drill > 0 && Math.abs(rawTwist) <= drill;
+  const twist: number = holds ? rawTwist : -Math.sign(spin + dampFactor * reach * ended) * drill;
   const stays: boolean = sliding < friction &&
     wides.some((wide) => wide > 0) &&
     !holds &&
@@ -120,6 +122,7 @@ export function writeRoll(
     begun * ended >= 0);
   const moment: [number, number, number] = [0, 0, 0];
   const stiffness: number[] = Array.from({ length: 9 }, () => 0);
+  const twistStiff: number = holds ? (1 + dampFactor) / give : 0;
   for (let row: number = 0; row < 3; ++row) {
     moment[row] = (spring?.force[row] ?? 0) + twist * n[row];
     const rise: readonly number[] = spring
@@ -129,10 +132,17 @@ export function writeRoll(
     // Each of both springs answers to its own part of the turn alone.
     for (let column: number = 0; column < 3; ++column)
       stiffness[3 * row +
-      column] = rise[column] - own * n[column] + (holds ? (n[row] * n[column]) / give : 0);
+      column] = rise[column] - own * n[column] + n[row] * n[column] * twistStiff;
   }
   addMoment(system, grips, moment, stiffness, listAnswering(grips, still));
-  const [x, y, z]: readonly number[] = moment.map((value) => -give * value);
+  // Store only the elastic spring part of the torsional angle (clamped to Coulomb limit), not the viscous rate term.
+  const elasticTwist: number = holds
+    ? Math.max(-drill, Math.min(drill, -spin / give))
+    : twist;
+  const stored: readonly number[] = [0, 1, 2].map(
+    (row) => (spring?.force[row] ?? 0) + elasticTwist * n[row],
+  );
+  const [x, y, z]: readonly number[] = stored.map((value) => -give * value);
   return {
     meet,
     moment,

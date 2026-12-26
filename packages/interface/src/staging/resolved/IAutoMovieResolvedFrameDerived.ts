@@ -1,6 +1,8 @@
 import type { IAutoMovieFrameAimed } from "../term/IAutoMovieFrameAimed";
+import type { IAutoMovieFrameAligned } from "../term/IAutoMovieFrameAligned";
 import type { IAutoMovieFrameBase } from "../term/IAutoMovieFrameBase";
 import type { IAutoMovieFrameBetween } from "../term/IAutoMovieFrameBetween";
+import type { IAutoMovieFrameCarried } from "../term/IAutoMovieFrameCarried";
 import type { IAutoMovieFrameDelayed } from "../term/IAutoMovieFrameDelayed";
 import type { IAutoMovieFrameHeld } from "../term/IAutoMovieFrameHeld";
 import type { IAutoMovieFrameMass } from "../term/IAutoMovieFrameMass";
@@ -18,6 +20,8 @@ export interface IAutoMovieResolvedFrameDerived {
   readonly rule: AutoMovieResolvedNumbers<
     | IAutoMovieFrameMass
     | IAutoMovieFrameOffset
+    | IAutoMovieFrameCarried
+    | IAutoMovieFrameAligned
     | IAutoMovieFrameBetween
     | IAutoMovieFrameAimed
     | IAutoMovieFrameProjected

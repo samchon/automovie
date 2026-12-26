@@ -179,6 +179,28 @@ export function createHammockArchetype(
         shape: cloth(sag),
       },
     ],
+    // Ropes meet each post's top centre and each spreader bar's axis, where the cloth also joins.
+    fits: ENDS.flatMap(([side]) => {
+      const ropes = build.ropes.map((_, index) => `${side}Rope${index + 1}`);
+      return [
+        {
+          parts: [`${side}Post`, ...ropes],
+          depth: { operator: "max" as const, left: post, right: rope },
+        },
+        {
+          parts: [`${side}Bar`, "cloth", ...ropes],
+          depth: {
+            operator: "max" as const,
+            left: bar,
+            right: {
+              operator: "max" as const,
+              left: rope,
+              right: halfThickness,
+            },
+          },
+        },
+      ];
+    }),
     ...(laden === undefined
       ? {}
       : {
@@ -192,7 +214,7 @@ export function createHammockArchetype(
                 {
                   at: 1,
                   shape: cloth(laden),
-                  sites: [{ site: "bed", at: { part: null, offset: { y: bed(laden) } } }],
+                  sites: [{ site: "top", at: { part: null, offset: { y: bed(laden) } } }],
                 },
               ],
             },
@@ -225,7 +247,7 @@ export function createHammockArchetype(
     ],
     sites: touching([
       {
-        id: "bed",
+        id: "top",
         at: {
           part: "cloth",
           offset: { y: bed(sag) },

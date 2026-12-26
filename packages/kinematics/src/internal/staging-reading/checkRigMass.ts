@@ -17,7 +17,7 @@ const NOTHING = {
  * the unit matrix, less the inertia, has no negative principal value. A factorization
  * without exchange of rows decides that, with no iteration for the principal moments.
  *
- * @reference Drake a09e1934 `multibody/tree/rotational_inertia.cc` lines 185-216 (BSD-3-Clause), the rule and its rounding.
+ * @reference [Drake](https://github.com/RobotLocomotion/drake): rotational inertia triangle-inequality and positive-semidefinite checks.
  */
 export function checkRigMass(
   report: Reading.IReadingReport,

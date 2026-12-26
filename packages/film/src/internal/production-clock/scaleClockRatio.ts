@@ -1,11 +1,9 @@
 import { roundProductionGridTick } from "./roundProductionGridTick";
 
-// GStreamer 46ac40e2df22 subprojects/gstreamer/gst/gstutils.c:615–720
-// and tests/check/gst/gstutils.c:880–909. Preserve the full product and
-// reject overflow instead of saturating. Inputs are nonnegative over positive.
 /**
- * @reference [GStreamer](https://github.com/GStreamer/gstreamer): the scaling of a
- * clock, its principle alone
+ * Divide a non-negative integer numerator by a positive denominator with
+ * exact-integer arithmetic, returning null if the rounded result exceeds the
+ * safe integer range.
  */
 export function scaleClockRatio(
   numerator: bigint,

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieCompilerReader,
@@ -16,6 +17,7 @@ import { delayedSecond } from "../frame-reading/delayedSecond";
 import { firstExistence } from "../frame-reading/firstExistence";
 import { holdLines } from "../frame-reading/holdLines";
 import { readTracks } from "../frame-reading/readTracks";
+import { holdsAt } from "../staged-motion/holdsAt";
 import { liveParts } from "../staged-motion/liveParts";
 import { weighLinks } from "../tree-sweep/weighLinks";
 import type { IFramePlayer } from "./IFramePlayer";
@@ -25,7 +27,6 @@ import { frameParts } from "./frameParts";
 import { isLaidFrame } from "./isLaidFrame";
 import { missingBody } from "./missingBody";
 import { openMeasure } from "./openMeasure";
-import { relationsAt } from "./relationsAt";
 import { weighSample } from "./weighSample";
 
 /**
@@ -71,26 +72,65 @@ export function prepareFramePlayer(
     reader: Reader | null,
     second: number,
     side: AutoMovieCompilerSide,
-  ): Sweeps | IMeasureOpen =>
-    (reader
-      ? weighSample(motion, reader.read({ second, side, rates: true }), masses)
-      : { type: "open", missing: "a motion that is not damaged", halve: false });
+  ): { readonly sweeps: Sweeps; readonly relations: Int32Array } | IMeasureOpen => {
+    if (!reader)
+      return { type: "open", missing: "a motion that is not damaged", halve: false };
+    const sample: IAutoMovieStagedSample = reader.read({ second, side, rates: true });
+    const weighed: Sweeps | IMeasureOpen = weighSample(motion, sample, masses);
+    if ("type" in weighed) return weighed;
+    return {
+      sweeps: weighed,
+      relations: sample.relations,
+    };
+  };
   const bodies: readonly AutoMovieKinematicsFrameReading.IBody[] = holdLines(context.motion.bodies, parts);
   const firstOf = firstExistence(context.motion);
+  const hasTracks: boolean = context.tracks.length > 0;
+  // Player-owned tables precomputed once per distinct `asked` array (fast path for `asked === frames`).
+  const buildAskedTable = (asked: readonly IAutoMovieResolvedFrame[]): IPreparedAsked => {
+    const own: readonly IAutoMovieResolvedFrame[] = asked === frames ? parts : asked.flatMap(frameParts);
+    const present: readonly number[] = [...new Set(asked.flatMap(presentParts))];
+    const based = basedFrames(asked);
+    const delayed: readonly IAutoMovieResolvedFrameDerived[] = asked
+      .flatMap(liveParts)
+      .filter((part): part is IAutoMovieResolvedFrameDerived =>
+        part.type === "derived" && part.rule.type === "delayed");
+    const held: readonly IAutoMovieResolvedFrameDerived[] = own.filter(
+      (part): part is IAutoMovieResolvedFrameDerived =>
+        part.type === "derived" && part.rule.type === "held",
+    );
+    return { present, based, delayed, held };
+  };
+  const defaultTable: IPreparedAsked = buildAskedTable(frames);
+  const canonicalHeld: ReadonlySet<IAutoMovieResolvedFrameDerived> = new Set(
+    defaultTable.held,
+  );
+  // Reusable 1-element scratch buffer; only used after recursive `place` calls complete.
+  const shareBuf: Float64Array = new Float64Array(1);
+  // Memoize only canonical `held` frames from the prepared graph so ad-hoc asked arrays never grow memory.
+  const heldCache: Map<
+    IAutoMovieResolvedFrameDerived,
+    AutoMovieKinematicsFrameReading.IKept | IMeasureOpen
+  > = new Map();
+  // Active recursion guards so malformed cyclic in-memory held/delayed graphs fail cleanly instead of overflowing.
+  const activeHeld: Set<IAutoMovieResolvedFrameDerived> = new Set();
+  const activeDelayed: Set<IAutoMovieResolvedFrameDerived> = new Set();
   const place: IFramePlayer["place"] = (asked, second, side) => {
-    const own: readonly IAutoMovieResolvedFrame[] = asked.flatMap(frameParts);
-    for (const part of asked.flatMap(presentParts)) {
+    const { present, based, delayed, held } =
+      asked === frames ? defaultTable : buildAskedTable(asked);
+    for (let i: number = 0; i < present.length; ++i) {
       const absent: IMeasureOpen | null = missingBody(
-        context.motion.bodies[part]!,
+        context.motion.bodies[present[i]!]!,
         second,
         side,
       );
       if (absent) return absent;
     }
-    const kept: AutoMovieKinematicsFrameReading.IKept[] = [
-      ...readTracks(context.tracks, asked, second, side),
-    ];
-    for (const part of basedFrames(asked)) {
+    const kept: AutoMovieKinematicsFrameReading.IKept[] = hasTracks
+      ? [...readTracks(context.tracks, asked, second, side)]
+      : [];
+    for (let i: number = 0; i < based.length; ++i) {
+      const part = based[i]!;
       if (
         part.type === "loose" ||
         part.rule.type !== "base" ||
@@ -106,8 +146,10 @@ export function prepareFramePlayer(
           : "motion of the bases alone";
       return { type: "open", missing, halve: false };
     }
-    for (const part of asked.flatMap(liveParts)) {
-      if (part.type !== "derived" || part.rule.type !== "delayed") continue;
+    for (let i: number = 0; i < delayed.length; ++i) {
+      const part: IAutoMovieResolvedFrameDerived = delayed[i]!;
+      if (activeDelayed.has(part))
+        return { type: "open", missing: "an acyclic delayed frame", halve: false };
       const then = delayedSecond(
         part,
         second,
@@ -115,7 +157,9 @@ export function prepareFramePlayer(
         context.motion.interval.start,
         firstOf,
       );
+      activeDelayed.add(part);
       const placed = place(part.of, then.second, then.side);
+      activeDelayed.delete(part);
       if ("type" in placed) return placed;
       const { at, velocity } = placed[0]!;
       kept.push({
@@ -124,35 +168,65 @@ export function prepareFramePlayer(
         ...(then.stands || velocity === null ? {} : { velocity }),
       });
     }
-    for (const part of own) {
-      if (part.type !== "derived" || part.rule.type !== "held") continue;
-      const then: number = context.schedule.seconds[part.moment]!;
-      const { start, end } = context.motion.interval;
-      if (!(then >= start &&
-        then <= end))
-        return { type: "open", missing: `the second of moment ${part.moment}`, halve: false };
-      const placed = place(part.of, then, then === end ? "left" : "right");
-      if ("type" in placed) return placed;
-      kept.push({ frame: part, at: placed[0]!.at });
+    for (let i: number = 0; i < held.length; ++i) {
+      const part: IAutoMovieResolvedFrameDerived = held[i]!;
+      if (activeHeld.has(part))
+        return { type: "open", missing: "an acyclic held frame", halve: false };
+      const isCanonical: boolean = canonicalHeld.has(part);
+      let cached = isCanonical ? heldCache.get(part) : undefined;
+      if (cached === undefined) {
+        const then: number = context.schedule.seconds[part.moment]!;
+        const { start, end } = context.motion.interval;
+        if (!(then >= start && then <= end)) {
+          cached = { type: "open", missing: `the second of moment ${part.moment}`, halve: false };
+        } else {
+          activeHeld.add(part);
+          const placed = place(part.of, then, then === end ? "left" : "right");
+          activeHeld.delete(part);
+          cached = "type" in placed ? placed : { frame: part, at: placed[0]!.at };
+        }
+        if (isCanonical) heldCache.set(part, cached);
+      }
+      if ("type" in cached) return cached;
+      kept.push(cached);
     }
-    const links: Sweeps | IMeasureOpen = sweep(
+    const sweptLinks = sweep(
       context.motion,
       played,
       second,
       side,
     );
-    if ("type" in links) return links;
-    const bases: Sweeps | IMeasureOpen | null = needsLaid && context.laid
+    if ("type" in sweptLinks) return sweptLinks;
+    const sweptBases = needsLaid && context.laid
       ? sweep(context.laid, laid, second, side)
       : null;
-    if (bases && "type" in bases) return bases;
+    if (sweptBases && "type" in sweptBases) return sweptBases;
+    // Reuse section-precomputed active relation indices and evaluate each lead share curve.
+    const activeRelations: AutoMovieKinematicsFrameReading.IRelation[] = [];
+    for (let i: number = 0; i < sweptLinks.relations.length; ++i) {
+      const relation = context.motion.relations[sweptLinks.relations[i]!]!;
+      if (!holdsAt(relation.interval, second, side)) continue;
+      shareBuf[0] = 1;
+      if (relation.lead >= 0)
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+          context.motion.curves[relation.lead]!,
+          second,
+          side,
+          shareBuf,
+        );
+      activeRelations.push({
+        a: relation.a,
+        b: relation.b,
+        lead: shareBuf[0]!,
+      });
+    }
     const answer = AutoMovieKinematicsFrameReading.place({
       bodies,
-      relations: relationsAt(context.motion, second, side),
+      relations: activeRelations,
       loose: [],
       frames: asked,
-      links,
-      bases,
+      links: sweptLinks.sweeps,
+      bases: sweptBases ? sweptBases.sweeps : null,
       kept,
       tolerance: context.staging.staging.tolerance.distance,
     });
@@ -160,19 +234,39 @@ export function prepareFramePlayer(
   };
   return { place };
 }
+interface IPreparedAsked {
+  readonly present: readonly number[];
+  readonly based: ReturnType<typeof basedFrames>;
+  readonly delayed: readonly IAutoMovieResolvedFrameDerived[];
+  readonly held: readonly IAutoMovieResolvedFrameDerived[];
+}
 type Sweeps = readonly (AutoMovieKinematicsTreeSweep.ISweep | null)[];
 
 type Reader = IAutoMovieCompilerReader<AutoMovieKinematicsMotionPlaying.IRead, IAutoMovieStagedSample>;
 
 /** Bodies that a frame reads at its own second in this motion, so not those of another moment or of another movement. */
 function presentParts(frame: IAutoMovieResolvedFrame): readonly number[] {
-  if (frame.type !== "derived") return frame.body >= 0 ? [frame.body] : [];
-  if (
-    frame.rule.type === "held" ||
-    frame.rule.type === "delayed" ||
-    (frame.rule.type === "base" &&
-    !isLaidFrame(frame))
-  )
-    return [];
-  return [...frame.of.flatMap(presentParts), ...frame.bodies];
+  const out: number[] = [];
+  const active: Set<IAutoMovieResolvedFrame> = new Set();
+  const visit = (node: IAutoMovieResolvedFrame): void => {
+    if (active.has(node)) return;
+    if (node.type !== "derived") {
+      if (node.body >= 0) out.push(node.body);
+      return;
+    }
+    if (
+      node.rule.type === "held" ||
+      node.rule.type === "delayed" ||
+      (node.rule.type === "base" && !isLaidFrame(node))
+    )
+      return;
+    active.add(node);
+    for (let i: number = 0; i < node.of.length; ++i)
+      visit(node.of[i]!);
+    active.delete(node);
+    for (let i: number = 0; i < node.bodies.length; ++i)
+      out.push(node.bodies[i]!);
+  };
+  visit(frame);
+  return out;
 }

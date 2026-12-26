@@ -132,4 +132,66 @@ describe("openingFill", () => {
     assert.equal(ajar.links[0]!.sections[0]!.surfaceId, null);
     assert.equal(build(0).layers[0]!.connectors.length, 0);
   });
+
+  it("measures a frameless door (such as saloon doors with no stationary frame parts) from its leaves", () => {
+    const parts: IAutoMovieModelPart[] = [
+      box("leftLeaf", [0.45, 1.2, 0.04], [-0.225, 1.0, 0]),
+      box("rightLeaf", [0.45, 1.2, 0.04], [0.225, 1.0, 0]),
+    ];
+    const leftJoint: IAutoMovieModelProducts.IJoint = {
+      id: "left",
+      parent: null,
+      kind: "hinge",
+      parts: ["leftLeaf"],
+      rest: { translation: { x: -0.45, y: 1.0, z: 0 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } },
+      axes: [{ channel: "travel", range: [-90, 90], unit: "deg", direction: { x: 0, y: 1, z: 0 } }],
+    };
+    const rightJoint: IAutoMovieModelProducts.IJoint = {
+      id: "right",
+      parent: null,
+      kind: "hinge",
+      parts: ["rightLeaf"],
+      rest: { translation: { x: 0.45, y: 1.0, z: 0 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } },
+      axes: [{ channel: "travel", range: [-90, 90], unit: "deg", direction: { x: 0, y: 1, z: 0 } }],
+    };
+    const affordances = [
+      {
+        id: "way",
+        extent: null,
+        width: 0.9,
+        height: 1.2,
+        frame: { translation: { x: 0, y: 0.4, z: 0 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } },
+      },
+    ];
+    const saloon = {
+      publication: { key: "saloon", model: { id: "saloon", surfaces: {}, material: "wood" } },
+      scene: { id: "saloon", name: null, parts, materials: [], affordances },
+      fixed: [],
+      joints: [leftJoint, rightJoint],
+      laws: [],
+      solids: {},
+    } as unknown as IEnvironmentInput.IModel;
+    const report = (fault: Error): void => assert.fail(fault);
+    const builder = { lookup: () => saloon, report } as unknown as IEnvironmentBuilder;
+    const closed = openingFill(
+      builder,
+      "house",
+      { type: "model", model: DOOR, aperture: "way", joints: ["left", "right"], values: { left: 0, right: 0 } },
+      [],
+    );
+    near(closed.width, 0.9);
+    near(closed.height, 1.2);
+    assert.equal(closed.leaves.length, 2);
+    assert.equal(closed.passage, null);
+
+    const open = openingFill(
+      builder,
+      "house",
+      { type: "model", model: DOOR, aperture: "way", joints: ["left", "right"], values: { left: 90, right: -90 } },
+      [],
+    );
+    near(open.width, 0.9);
+    near(open.height, 1.2);
+    assert.ok(open.passage !== null && open.passage.x > 0.8);
+  });
 });

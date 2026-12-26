@@ -28,11 +28,12 @@ import { timeShot } from "./timeShot";
 import { writeRoot } from "./writeRoot";
 
 /**
- * Greatest number of flights with which a begin is corrected.
- *
- * Without forces beside the weight the first one is right, and a target that moves needs a few. Each
- * correction leaves about the share of the way that drag takes, so sixteen bring a body that loses a third of its way
- * within a millionth of it.
+ * Dimensionless fixed-point shooting iteration cap (`16`, Keller, *Numerical
+ * Methods for Two-Point Boundary-Value Problems*, 1968). Without external forces
+ * the first pass is exact; with drag reducing displacement by a third per pass,
+ * 16 passes reduce residual below `(1/3)^16 < 3e-8`. When exhausted before the
+ * tolerance is met, the best flight is returned and every unmet wish is reported
+ * as a finding. Invariant under unit rescaling.
  */
 const ROUNDS: number = 16;
 
@@ -216,6 +217,16 @@ export function aimFlight(
           statement: last.statement,
           tolerance: near,
         });
+        if (found.projected && passing && pass && round + 1 < ROUNDS) {
+          const [end, via] = found.projected;
+          if (
+            Vector.distance(way, lead(last, end, carry.place)) > distance ||
+            Vector.distance(pass, lead(passing, via, carry.pass)) > distance
+          ) {
+            [before, passes] = found.projected;
+            continue;
+          }
+        }
         time = found;
         arrival = found.prefers;
         off = Vector.distance(way, lead(last, arrival, carry.place));

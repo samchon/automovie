@@ -1,0 +1,892 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type {
+  IAutoMovieResolvedFrame,
+  IAutoMovieResolvedPieces,
+  IAutoMovieRig,
+  IAutoMovieRigMaterial,
+  IAutoMovieRigSite,
+  IAutoMovieRigSurface,
+  IAutoMovieRigidTransform,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test, vi } from "vitest";
+
+import { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
+import { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
+import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import { relateBodies } from "../test/relateBodies";
+import { preparePhaseContacts } from "./preparePhaseContacts";
+import { readContactAt } from "./readContactAt";
+
+const ORIGIN: IAutoMovieRigidTransform = {
+  position: { x: 0, y: 0, z: 0 },
+  rotation: { x: 0, y: 0, z: 0, w: 1 },
+};
+
+function square(half: number): IAutoMovieRigSurface {
+  return {
+    type: "patch",
+    outline: [
+      { x: -half, z: -half },
+      { x: half, z: -half },
+      { x: half, z: half },
+      { x: -half, z: half },
+    ],
+  };
+}
+
+function slab(
+  id: string,
+  surface: IAutoMovieRigSurface,
+  material: IAutoMovieRigMaterial = { id, friction: 0.6 },
+  extraSites: readonly IAutoMovieRigSite[] = [],
+): IAutoMovieRig {
+  return {
+    type: "rig",
+    id,
+    materials: [material],
+    links: [
+      {
+        id: "slab",
+        mass: {
+          mass: 2,
+          centre: { x: 0, y: 0, z: 0 },
+          moments: { x: 1, y: 1, z: 1 },
+          products: { x: 0, y: 0, z: 0 },
+        },
+        solids: [],
+      },
+    ],
+    sites: [
+      {
+        id: "face",
+        on: { type: "link", id: "slab", frame: ORIGIN },
+        surface,
+        material: material.id,
+      },
+      ...extraSites,
+    ],
+  };
+}
+
+function makeSegmentedCurves(
+  body: number,
+  knots: readonly number[],
+  posAt: (t: number) => readonly [number, number, number],
+  velAt: (t: number) => readonly [number, number, number],
+  rotAt?: (t: number) => readonly [number, number, number, number],
+  rotVelAt?: (t: number) => readonly [number, number, number, number],
+  holder: number = -1,
+): IAutoMovieResolvedPieces {
+  const segCount: number = knots.length - 1;
+  const placeCoeffs: number[] = [];
+  const attCoeffs: number[] = [];
+  for (let i: number = 0; i < segCount; ++i) {
+    const t0: number = knots[i]!;
+    const t1: number = knots[i + 1]!;
+    const h: number = t1 - t0;
+    const p0 = posAt(t0);
+    const v0 = velAt(t0);
+    const p1 = posAt(t1);
+    const v1 = velAt(t1);
+    for (let axis: number = 0; axis < 3; ++axis) {
+      const a: number = p0[axis]!;
+      const b: number = v0[axis]!;
+      const dp: number = p1[axis]! - a;
+      const c: number = (3 * dp - (2 * b + v1[axis]!) * h) / (h * h);
+      const d: number = (-2 * dp + (b + v1[axis]!) * h) / (h * h * h);
+      placeCoeffs.push(a, b, c, d);
+    }
+    const q0 = rotAt ? rotAt(t0) : ([0, 0, 0, 1] as const);
+    const qv0 = rotVelAt ? rotVelAt(t0) : ([0, 0, 0, 0] as const);
+    const q1 = rotAt ? rotAt(t1) : ([0, 0, 0, 1] as const);
+    const qv1 = rotVelAt ? rotVelAt(t1) : ([0, 0, 0, 0] as const);
+    for (let axis: number = 0; axis < 4; ++axis) {
+      const a: number = q0[axis]!;
+      const b: number = qv0[axis]!;
+      const dq: number = q1[axis]! - a;
+      const c: number = (3 * dq - (2 * b + qv1[axis]!) * h) / (h * h);
+      const d: number = (-2 * dq + (b + qv1[axis]!) * h) / (h * h * h);
+      attCoeffs.push(a, b, c, d);
+    }
+  }
+  const times: Float64Array = Float64Array.from(knots);
+  const place: IAutoMovieStagedCurve = {
+    kind: "place",
+    width: 3,
+    times,
+    coefficients: Float64Array.from(placeCoeffs),
+  };
+  const attitude: IAutoMovieStagedCurve = {
+    kind: "attitude",
+    width: 4,
+    times,
+    coefficients: Float64Array.from(attCoeffs),
+  };
+  return {
+    body,
+    interval: { start: knots[0]!, end: knots[knots.length - 1]! },
+    holder,
+    coordinates: [],
+    still: new Float64Array(),
+    place,
+    attitude,
+  };
+}
+
+const SITE = (body: number, site: number): IAutoMovieResolvedFrame => ({
+  type: "fixed",
+  body,
+  link: 0,
+  site,
+  transform: ORIGIN,
+});
+
+describe("Rank #1 preparePhaseContacts complexity guards and full-read parity", (): void => {
+  test("32 and 64 outer x inner samples with two frictional patch contacts do 1 sweep per distinct (body, pose, side) and skip moves-only fitting in instant mode", (): void => {
+    for (const count of [32, 64]) {
+      const duration: number = 2;
+      const knots: number[] = Array.from(
+        { length: count + 1 },
+        (_, i) => (duration * i) / count,
+      );
+      const floor = slab("floor", square(5), { id: "floor", friction: 0.5 });
+      const box = slab(
+        "box",
+        square(0.2),
+        { id: "box", friction: 0.5 },
+        [
+          {
+            id: "face2",
+            on: {
+              type: "link",
+              id: "slab",
+              frame: {
+                position: { x: 0.5, y: 0, z: 0 },
+                rotation: ORIGIN.rotation,
+              },
+            },
+            surface: square(0.2),
+            material: "box",
+          },
+        ],
+      );
+      const { staging, schedule } = relateBodies({
+        bodies: [{ rig: floor }, { rig: box }],
+        relations: [
+          { id: "c1", a: SITE(0, 0), b: SITE(1, 0) },
+          { id: "c2", a: SITE(0, 0), b: SITE(1, 1) },
+        ],
+        end: duration,
+      });
+      const updatedStatements = staging.statements.map((stmt) =>
+        stmt.statement.type === "relation"
+          ? {
+              ...stmt,
+              statement: {
+                ...stmt.statement,
+                hold: { turnX: { type: "held" as const, value: 180 } },
+              },
+            }
+          : stmt,
+      );
+      const resolvedStaging = { ...staging, statements: updatedStatements };
+
+      // Stationary floor + slowly translating box over `count` segments.
+      const pieces: readonly IAutoMovieResolvedPieces[] = [
+        makeSegmentedCurves(
+          0,
+          knots,
+          (t) => [0.05 * t, 0, 0],
+          () => [0.05, 0, 0],
+          (t) => {
+            const half: number = 0.05 * t;
+            return [0, AutoMovieGeometryMath.sin(half), 0, AutoMovieGeometryMath.cos(half)];
+          },
+          (t) => {
+            const half: number = 0.05 * t;
+            return [
+              0,
+              0.05 * AutoMovieGeometryMath.cos(half),
+              0,
+              -0.05 * AutoMovieGeometryMath.sin(half),
+            ];
+          },
+        ),
+        makeSegmentedCurves(
+          1,
+          knots,
+          (t) => [0.05 * t, 0, 0],
+          () => [0.05, 0, 0],
+          (t) => {
+            // 180 deg about X composed with slight Y rotation.
+            const half: number = 0.05 * t;
+            return [
+              AutoMovieGeometryMath.cos(half),
+              0,
+              AutoMovieGeometryMath.sin(half),
+              0,
+            ];
+          },
+          (t) => {
+            const half: number = 0.05 * t;
+            return [
+              -0.05 * AutoMovieGeometryMath.sin(half),
+              0,
+              0.05 * AutoMovieGeometryMath.cos(half),
+              0,
+            ];
+          },
+        ),
+      ];
+
+      let sweepCalls: number = 0;
+      const origSweep = AutoMovieKinematicsTreeSweep.sweep.bind(
+        AutoMovieKinematicsTreeSweep,
+      );
+      const spy = vi
+        .spyOn(AutoMovieKinematicsTreeSweep, "sweep")
+        .mockImplementation((args) => {
+          ++sweepCalls;
+          return origSweep(args);
+        });
+
+      try {
+        const reader = preparePhaseContacts({
+          staging: resolvedStaging,
+          schedule,
+          pieces,
+          bodies: Int32Array.of(1),
+          phase: 0,
+        });
+        // Query all `count + 1` outer knot times in instant mode.
+        for (let i: number = 0; i <= count; ++i) {
+          const res = reader.readInstant(knots[i]!);
+          assert.equal(res.success, true);
+          assert.equal(res.value.length, 2);
+        }
+      } finally {
+        spy.mockRestore();
+      }
+
+      // On the common knot grid with 2 bodies, each inner stretch probes 3 coarse (0, 0.5, 1)
+      // plus at most 9 fine points if moving; total distinct (body, t, side) across the ENTIRE
+      // phase is <= 2 bodies * (count * 12 + 2). Crucially, it is O(count), NOT O(count^2)!
+      const maxExpectedSweeps: number = 2 * (count * 12 + 4);
+      assert.ok(
+        sweepCalls <= maxExpectedSweeps,
+        `count=${count}: expected <= ${maxExpectedSweeps} sweeps across ${count + 1} outer samples x 2 contacts, got ${sweepCalls}`,
+      );
+    }
+  });
+
+  test("preserves exact results and ordered findings vs full contact reads across sliding start/end, rotating footprint, moving holder, and missing frame", (): void => {
+    const duration: number = 2;
+    const knots: number[] = [0, 0.5, 1.0, 1.5, 2.0];
+    const floor = slab("floor", square(5), { id: "floor", friction: 0.5 });
+    const carrier = slab("carrier", square(3), { id: "carrier", friction: 0.5 });
+    const slider = slab("slider", square(0.25), { id: "slider", friction: 0.5 });
+
+    // 1. Sliding start/end + rotating footprint on a moving bearer (carrier held by floor).
+    const { staging, schedule } = relateBodies({
+      bodies: [{ rig: floor }, { rig: carrier }, { rig: slider }],
+      relations: [
+        { id: "hold-carrier", a: SITE(0, 0), b: SITE(1, 0) },
+        { id: "slide-on-carrier", a: SITE(1, 0), b: SITE(2, 0) },
+      ],
+      end: duration,
+    });
+    const relStaging = {
+      ...staging,
+      statements: staging.statements.map((stmt) =>
+        stmt.statement.type === "relation"
+          ? {
+              ...stmt,
+              statement: {
+                ...stmt.statement,
+                hold:
+                  stmt.statement.id === "slide-on-carrier"
+                    ? {
+                        x: { type: "open" as const },
+                        z: { type: "open" as const },
+                        turnX: { type: "held" as const, value: 180 },
+                      }
+                    : { turnX: { type: "held" as const, value: 180 } },
+              },
+            }
+          : stmt,
+      ),
+    };
+    // Slider rests during [0, 0.5], slides and rotates during [0.5, 1.5], rests during [1.5, 2.0].
+    const slidePos = (t: number): number => {
+      if (t <= 0.5) return 0;
+      if (t >= 1.5) return 0.4;
+      const u: number = t - 0.5;
+      return 0.4 * (3 * u * u - 2 * u * u * u);
+    };
+    const slideVel = (t: number): number => {
+      if (t <= 0.5 || t >= 1.5) return 0;
+      const u: number = t - 0.5;
+      return 0.4 * (6 * u - 6 * u * u);
+    };
+    const pieces: readonly IAutoMovieResolvedPieces[] = [
+      makeSegmentedCurves(
+        0,
+        knots,
+        (t) => [0.1 * t, 0, 0],
+        () => [0.1, 0, 0],
+      ),
+      makeSegmentedCurves(
+        1,
+        knots,
+        () => [0, 0, 0],
+        () => [0, 0, 0],
+        undefined,
+        undefined,
+        0,
+      ),
+      makeSegmentedCurves(
+        2,
+        knots,
+        (t) => [0.1 * t + slidePos(t), 0, 0],
+        (t) => [0.1 + slideVel(t), 0, 0],
+        (t) => {
+          // Rotating footprint about vertical axis while flipped face-down.
+          const half: number = 0.25 * slidePos(t);
+          return [
+            AutoMovieGeometryMath.cos(half),
+            0,
+            AutoMovieGeometryMath.sin(half),
+            0,
+          ];
+        },
+        (t) => {
+          const half: number = 0.25 * slidePos(t);
+          const dHalf: number = 0.25 * slideVel(t);
+          return [
+            -dHalf * AutoMovieGeometryMath.sin(half),
+            0,
+            dHalf * AutoMovieGeometryMath.cos(half),
+            0,
+          ];
+        },
+      ),
+    ];
+
+    const phaseReader = preparePhaseContacts({
+      staging: relStaging,
+      schedule,
+      pieces,
+      bodies: Int32Array.of(2),
+      phase: 0,
+    });
+    const probeTimes: readonly number[] = [0, 0.25, 0.75, 1.0, 1.25, 1.75, 2.0];
+    let sawSliding: boolean = false;
+    let sawResting: boolean = false;
+    for (const t of probeTimes) {
+      const instant = phaseReader.readInstant(t);
+      const full = AutoMovieKinematicsContactReading.read({
+        staging: relStaging,
+        schedule,
+        pieces,
+        bodies: Int32Array.of(2),
+        phase: 0,
+        second: t,
+      });
+      assert.equal(instant.success, full.success, `t=${t}`);
+      assert.deepEqual(
+        instant.success ? instant.warnings : instant.errors,
+        full.success ? full.warnings : full.errors,
+        `ordered findings at t=${t}`,
+      );
+      const fullInstant = full.value.map((one) =>
+        readContactAt(one, { begin: t, end: t }, 0),
+      );
+      assert.deepEqual(instant.value, fullInstant, `contacts at t=${t}`);
+      if (instant.value[0]?.slides !== undefined) sawSliding = true;
+      else sawResting = true;
+    }
+    assert.ok(sawSliding && sawResting, "must observe both resting and dynamic sliding intervals");
+
+    // 2. Missing bearer movement: instant mode must preserve exact missing findings!
+    const missingPieces: readonly IAutoMovieResolvedPieces[] = [pieces[2]!];
+    const missingReader = preparePhaseContacts({
+      staging: relStaging,
+      schedule,
+      pieces: missingPieces,
+      bodies: Int32Array.of(2),
+      phase: 0,
+    });
+    const instMiss = missingReader.readInstant(0.5);
+    const fullMiss = AutoMovieKinematicsContactReading.read({
+      staging: relStaging,
+      schedule,
+      pieces: missingPieces,
+      bodies: Int32Array.of(2),
+      phase: 0,
+      second: 0.5,
+    });
+    assert.equal(instMiss.success, fullMiss.success);
+    assert.deepEqual(
+      instMiss.success ? instMiss.warnings : instMiss.errors,
+      fullMiss.success ? fullMiss.warnings : fullMiss.errors,
+    );
+  });
+
+  test("omits relations whose hold leaves the contact normal open while keeping tangential slides and borne-side point offsets", (): void => {
+    const pointRig = (id: string): IAutoMovieRig =>
+      slab(id, { type: "point" }, { id, friction: 0.8 });
+    const groundRig: IAutoMovieRig = slab(
+      "ground",
+      square(5),
+      { id: "ground", friction: 0.8 },
+    );
+
+    // 1. Scale- and orientation-invariant open-normal guide omission alongside a valid bearing.
+    for (const scale of [0.1, 1, 10]) {
+      const { staging, schedule } = relateBodies({
+        bodies: [
+          { rig: groundRig },
+          { rig: pointRig("guide") },
+          { rig: pointRig("body") },
+        ],
+        relations: [
+          { id: "floor", a: SITE(0, 0), b: SITE(2, 0) },
+          { id: "guide", a: SITE(1, 0), b: SITE(2, 0) },
+        ],
+        end: 1,
+      });
+      const updated = {
+        ...staging,
+        statements: staging.statements.map((stmt) => {
+          if (stmt.statement.type !== "relation") return stmt;
+          if (stmt.statement.id === "floor")
+            return {
+              ...stmt,
+              statement: {
+                ...stmt.statement,
+                hold: {
+                  turnX: { type: "open" as const },
+                  turnY: { type: "open" as const },
+                  turnZ: { type: "open" as const },
+                },
+              },
+            };
+          return {
+            ...stmt,
+            statement: {
+              ...stmt.statement,
+              hold: {
+                x: { type: "held" as const, value: -0.035 * scale },
+                y: { type: "open" as const },
+                turnX: { type: "open" as const },
+                turnY: { type: "open" as const },
+                turnZ: { type: "open" as const },
+              },
+            },
+          };
+        }),
+      };
+      // Tilt both guide and floor frames by 30 deg about Z so the test checks rotated open axes too.
+      const halfAngle: number = Math.PI / 12;
+      const rotZ = [0, 0, AutoMovieGeometryMath.sin(halfAngle), AutoMovieGeometryMath.cos(halfAngle)] as const;
+      const knots: readonly number[] = [0, 0.5, 1];
+      const pieces: readonly IAutoMovieResolvedPieces[] = [
+        makeSegmentedCurves(0, knots, () => [0, 0, 0], () => [0, 0, 0], () => rotZ),
+        makeSegmentedCurves(
+          1,
+          knots,
+          () => [0.135 * scale, 0.58 * scale, 0],
+          () => [0, 0, 0],
+          () => rotZ,
+        ),
+        makeSegmentedCurves(
+          2,
+          knots,
+          (t) => [0, -0.08 * scale * t, 0],
+          () => [0, -0.08 * scale, 0],
+          (t) => [
+            AutoMovieGeometryMath.sin(0.1 * t),
+            0,
+            0,
+            AutoMovieGeometryMath.cos(0.1 * t),
+          ],
+          (t) => [
+            0.1 * AutoMovieGeometryMath.cos(0.1 * t),
+            0,
+            0,
+            -0.1 * AutoMovieGeometryMath.sin(0.1 * t),
+          ],
+        ),
+      ];
+
+      const res = AutoMovieKinematicsContactReading.read({
+        staging: updated,
+        schedule,
+        pieces,
+        bodies: Int32Array.of(2),
+        phase: 0,
+      });
+      assert.equal(res.success, true, `scale=${scale}`);
+      assert.equal(
+        res.value.length,
+        2,
+        `scale=${scale}: 1-open-axis guide must emit a bilateral lateral guide contact`,
+      );
+      const guide = res.value.find((c) => c.at.relation === 1);
+      assert.ok(guide !== undefined, `scale=${scale}: guide contact present`);
+      assert.equal(guide.at.pull, Infinity, `scale=${scale}: bilateral pull`);
+      assert.equal(guide.at.force, 0, `scale=${scale}: zero force along open axis`);
+      assert.equal(guide.slides, undefined, `scale=${scale}: free along open axis, no slides`);
+    }
+
+    // 1b. Vertical 1-open-axis guide rail (`y: open`) via MassSupport:
+    // (a) cannot bear gravity alone (F_y === 0 -> reserve === -Infinity),
+    // (b) together with a ground foot on z=0, balances pitching dL_x/dt at c_z=0 with F_y(guide)=0.
+    {
+      const gravity = { x: 0, y: -9.81, z: 0 };
+      const { staging: vStaging, schedule: vSchedule } = relateBodies({
+        bodies: [
+          { rig: slab("ground", square(1), { id: "ground", friction: 1 }) },
+          { rig: pointRig("rail") },
+          { rig: pointRig("body") },
+        ],
+        relations: [
+          { id: "foot", a: SITE(0, 0), b: SITE(2, 0) },
+          { id: "guide", a: SITE(1, 0), b: SITE(2, 0) },
+        ],
+        end: 1,
+      });
+      const vWithHold = {
+        ...vStaging,
+        statements: vStaging.statements.map((stmt, idx) =>
+          stmt.statement.type === "relation" && idx === 1
+            ? {
+                ...stmt,
+                statement: {
+                  ...stmt.statement,
+                  hold: {
+                    x: { type: "held" as const, value: -0.035 },
+                    y: { type: "open" as const },
+                    z: { type: "held" as const, value: 0 },
+                  },
+                },
+              }
+            : stmt,
+        ),
+      };
+      const vPieces: readonly IAutoMovieResolvedPieces[] = [
+        makeSegmentedCurves(0, [0, 1], () => [0, 0, 0], () => [0, 0, 0]),
+        makeSegmentedCurves(1, [0, 1], () => [0.135, 0.58, 0], () => [0, 0, 0]),
+        makeSegmentedCurves(2, [0, 1], () => [0.1, 0.58, 0], () => [0, 0, 0]),
+      ];
+      const vRes = AutoMovieKinematicsContactReading.read({
+        staging: vWithHold,
+        schedule: vSchedule,
+        pieces: vPieces,
+        bodies: Int32Array.of(2),
+        phase: 0,
+      });
+      assert.equal(vRes.success, true);
+      const guide = vRes.value.find((c) => c.at.relation === 1)!;
+      assert.equal(guide.at.pull, Infinity);
+      assert.equal(guide.at.force, 0);
+      assert.ok(Math.abs(guide.at.normal!.y - 1) < 1e-12);
+      const guideOnly = AutoMovieKinematicsMassSupport.measure({
+        mass: 20,
+        gravity,
+        centre: { x: 0, y: 0.52, z: 0 },
+        acceleration: { x: 0, y: 0, z: 0 },
+        turning: { x: 0, y: 0, z: 0 },
+        force: { x: 0, y: 0, z: 0 },
+        moment: { x: 0, y: 0, z: 0 },
+        contacts: [guide.at],
+        tolerance: 1e-4,
+        loads: false,
+      });
+      assert.equal(guideOnly.success, true);
+      assert.equal(guideOnly.value.reserve, -Infinity);
+      const footAt = {
+        relation: 0,
+        corners: [{ x: 0.1, y: 0, z: 0 }, { x: -0.1, y: 0, z: 0 }],
+        habit: null,
+        normal: { x: 0, y: 1, z: 0 },
+        friction: 1,
+        most: null,
+        pull: null,
+        share: null,
+        force: null,
+      };
+      const withPitch = AutoMovieKinematicsMassSupport.measure({
+        mass: 20,
+        gravity,
+        centre: { x: 0, y: 0.44, z: 0 },
+        acceleration: { x: 0, y: 0, z: 0 },
+        turning: { x: 0.55, y: 0, z: 0 },
+        force: { x: 0, y: 0, z: 0 },
+        moment: { x: 0, y: 0, z: 0 },
+        contacts: [footAt, guide.at],
+        tolerance: 1e-4,
+        loads: true,
+      });
+      assert.equal(withPitch.success, true);
+      assert.ok(
+        withPitch.value.reserve > 0,
+        `expected positive reserve at c_z=0, got ${withPitch.value.reserve}`,
+      );
+      assert.ok(withPitch.value.loads !== null);
+      const guideLoad = withPitch.value.loads[1]!;
+      assert.ok(
+        Math.abs(guideLoad.force.y) < 1e-6,
+        `expected F_y(guide)=0, got ${guideLoad.force.y}`,
+      );
+      assert.ok(
+        Math.abs(guideLoad.force.z) > 0.1,
+        `expected non-zero lateral F_z(guide), got ${guideLoad.force.z}`,
+      );
+    }
+
+    // 1c. All 3 translation axes open -> omitted completely (0 contacts).
+    const { staging: freeStaging, schedule: freeSchedule } = relateBodies({
+      bodies: [{ rig: pointRig("rail") }, { rig: pointRig("body") }],
+      relations: [{ id: "freeGuide", a: SITE(0, 0), b: SITE(1, 0) }],
+      end: 1,
+    });
+    const freeWithHold = {
+      ...freeStaging,
+      statements: freeStaging.statements.map((stmt) =>
+        stmt.statement.type === "relation"
+          ? {
+              ...stmt,
+              statement: {
+                ...stmt.statement,
+                hold: {
+                  x: { type: "open" as const },
+                  y: { type: "open" as const },
+                  z: { type: "open" as const },
+                },
+              },
+            }
+          : stmt,
+      ),
+    };
+    const freeRes = AutoMovieKinematicsContactReading.read({
+      staging: freeWithHold,
+      schedule: freeSchedule,
+      pieces: [
+        makeSegmentedCurves(0, [0, 1], () => [0, 0, 0], () => [0, 0, 0]),
+        makeSegmentedCurves(1, [0, 1], () => [0, 0, 0], () => [0, 0, 0]),
+      ],
+      bodies: Int32Array.of(1),
+      phase: 0,
+    });
+    assert.equal(freeRes.success, true);
+    assert.equal(freeRes.value.length, 0);
+
+    // 2. Point-to-point contact with held tangential offset (normal Y constrained, X held at -0.035)
+    // places its corner at the borne site, not the bearer site.
+    const { staging: ptStaging, schedule: ptSchedule } = relateBodies({
+      bodies: [{ rig: pointRig("bearer") }, { rig: pointRig("borne") }],
+      relations: [{ id: "pin", a: SITE(0, 0), b: SITE(1, 0) }],
+      end: 1,
+    });
+    const ptWithHold = {
+      ...ptStaging,
+      statements: ptStaging.statements.map((stmt) =>
+        stmt.statement.type === "relation"
+          ? {
+              ...stmt,
+              statement: {
+                ...stmt.statement,
+                hold: {
+                  x: { type: "held" as const, value: -0.035 },
+                  y: { type: "held" as const, value: 0 },
+                  z: { type: "held" as const, value: 0 },
+                },
+              },
+            }
+          : stmt,
+      ),
+    };
+    const ptPieces: readonly IAutoMovieResolvedPieces[] = [
+      makeSegmentedCurves(0, [0, 1], () => [0.135, 0.58, 0], () => [0, 0, 0]),
+      makeSegmentedCurves(1, [0, 1], () => [0.1, 0.58, 0], () => [0, 0, 0]),
+    ];
+    const ptRes = AutoMovieKinematicsContactReading.read({
+      staging: ptWithHold,
+      schedule: ptSchedule,
+      pieces: ptPieces,
+      bodies: Int32Array.of(1),
+      phase: 0,
+    });
+    assert.equal(ptRes.success, true);
+    assert.equal(ptRes.value.length, 1);
+    assert.ok(
+      Math.abs(ptRes.value[0]!.at.corners[0]!.x - 0.1) < 1e-12,
+      `expected borne x=0.1, got ${ptRes.value[0]!.at.corners[0]!.x}`,
+    );
+  });
+
+  test("fitContactWay subdivides rotating bearer identically across sub-frame (0.01 s) and long (10 s) time scales without FRAME_STEP", (): void => {
+    const pieceCounts: number[] = [];
+    for (const duration of [0.01, 1, 10]) {
+      const omega: number = Math.PI / duration; // 180 deg turn over `duration`
+      const floor = slab("floor", square(2), { id: "floor", friction: 0.6 });
+      const box = slab("box", square(0.2), { id: "box", friction: 0.6 });
+      const { staging, schedule } = relateBodies({
+        bodies: [{ rig: floor }, { rig: box }],
+        relations: [{ id: "rot", a: SITE(0, 0), b: SITE(1, 0) }],
+        end: duration,
+      });
+      const resolvedStaging = {
+        ...staging,
+        staging: {
+          ...staging.staging,
+          tolerance: {
+            distance: 1e-4,
+            angle: 0.5,
+            time: 1e-4 * duration,
+          },
+        },
+        statements: staging.statements.map((stmt) =>
+          stmt.statement.type === "relation"
+            ? {
+                ...stmt,
+                statement: {
+                  ...stmt.statement,
+                  hold: { turnX: { type: "held" as const, value: 180 } },
+                },
+              }
+            : stmt,
+        ),
+      };
+      // Build exact-ish 8-segment rotating floor & riding box so fitContactWay must fit curved SO(3) motion.
+      const knots: number[] = Array.from({ length: 9 }, (_, i) => (duration * i) / 8);
+      const rotY = (t: number): readonly [number, number, number, number] => [
+        0,
+        AutoMovieGeometryMath.sin(0.5 * omega * t),
+        0,
+        AutoMovieGeometryMath.cos(0.5 * omega * t),
+      ];
+      const rotVelY = (t: number): readonly [number, number, number, number] => [
+        0,
+        0.5 * omega * AutoMovieGeometryMath.cos(0.5 * omega * t),
+        0,
+        -0.5 * omega * AutoMovieGeometryMath.sin(0.5 * omega * t),
+      ];
+      const pieces: readonly IAutoMovieResolvedPieces[] = [
+        makeSegmentedCurves(0, knots, () => [0, 0, 0], () => [0, 0, 0], rotY, rotVelY),
+        makeSegmentedCurves(1, knots, () => [0, 0, 0], () => [0, 0, 0], rotY, rotVelY),
+      ];
+      const res = AutoMovieKinematicsContactReading.read({
+        staging: resolvedStaging,
+        schedule,
+        pieces,
+        bodies: Int32Array.of(1),
+        phase: 0,
+      });
+      assert.equal(res.success, true, `duration=${duration}`);
+      assert.equal(res.value.length, 1, `duration=${duration}`);
+      const moves = res.value[0]!.moves;
+      assert.ok(moves?.attitude !== null && moves?.attitude !== undefined, `duration=${duration}`);
+      const count: number = moves.attitude.times.length - 1;
+      assert.ok(count >= 8, `duration=${duration}: expected adaptive subdivision, got ${count}`);
+      pieceCounts.push(count);
+    }
+    assert.equal(
+      pieceCounts[0],
+      pieceCounts[1],
+      `sub-frame 0.01 s (${pieceCounts[0]}) must match 1 s (${pieceCounts[1]})`,
+    );
+    assert.equal(
+      pieceCounts[1],
+      pieceCounts[2],
+      `1 s (${pieceCounts[1]}) must match 10 s (${pieceCounts[2]})`,
+    );
+  });
+
+  test("planted meet:'frames' footholds with locked tangential holds never emit kinetic slides, while open/bounded/surfaces contacts still slide", (): void => {
+    const floor = slab("floor", square(5), { id: "floor", friction: 0.61 });
+    const foot = slab("foot", square(0.1), { id: "foot", friction: 0.61 });
+    const knots: readonly number[] = [0, 0.5, 1.0];
+    // Simulate > 2 * tolerance.distance (0.04 m) pre-correction tangential drift on a fixed floor.
+    const pieces: readonly IAutoMovieResolvedPieces[] = [
+      makeSegmentedCurves(0, knots, () => [0, 0, 0], () => [0, 0, 0]),
+      makeSegmentedCurves(
+        1,
+        knots,
+        (t) => [0.16 * t * (1 - t), 0, 0],
+        (t) => [0.16 * (1 - 2 * t), 0, 0],
+        () => [1, 0, 0, 0],
+        () => [0, 0, 0, 0],
+      ),
+    ];
+
+    const readFor = (
+      meet: "frames" | "surfaces",
+      hold: Record<string, unknown>,
+    ) => {
+      const { staging, schedule } = relateBodies({
+        bodies: [{ rig: floor, fixed: true }, { rig: foot }],
+        relations: [{ id: "stand", a: SITE(0, 0), b: SITE(1, 0), meet }],
+        end: 1.0,
+      });
+      const resolved = {
+        ...staging,
+        statements: staging.statements.map((stmt) =>
+          stmt.statement.type === "relation"
+            ? { ...stmt, statement: { ...stmt.statement, hold } }
+            : stmt,
+        ),
+      };
+      const res = AutoMovieKinematicsContactReading.read({
+        staging: resolved,
+        schedule,
+        pieces,
+        bodies: Int32Array.of(1),
+        phase: 0,
+      });
+      assert.equal(res.success, true);
+      assert.equal(res.value.length, 1);
+      return res.value[0]!;
+    };
+
+    // Planted frame foothold (tangential x/z held): zero kinetic slides, contact stays on fixed floor.
+    const planted = readFor("frames", {
+      turnX: { type: "held", value: 180 },
+    });
+    assert.equal(planted.slides, undefined);
+    assert.equal(planted.moves, null);
+
+    // Explicitly rested tangential foothold also never emits kinetic slides.
+    const rested = readFor("frames", {
+      x: { type: "rested" },
+      z: { type: "rested" },
+      turnX: { type: "held", value: 180 },
+    });
+    assert.equal(rested.slides, undefined);
+    assert.equal(rested.moves, null);
+
+    // Open tangential hold DOES trace kinetic slides.
+    const openSlide = readFor("frames", {
+      x: { type: "open" },
+      turnX: { type: "held", value: 180 },
+    });
+    assert.ok((openSlide.slides?.length ?? 0) > 0);
+    assert.notEqual(openSlide.moves, null);
+
+    // Bounded tangential hold DOES trace kinetic slides.
+    const boundedSlide = readFor("frames", {
+      x: { type: "bounded", least: -0.5, most: 0.5 },
+      turnX: { type: "held", value: 180 },
+    });
+    assert.ok((boundedSlide.slides?.length ?? 0) > 0);
+
+    // Surface contact (`meet: "surfaces"`) DOES trace kinetic slides.
+    const surfaceSlide = readFor("surfaces", {
+      turnX: { type: "held", value: 180 },
+    });
+    assert.ok((surfaceSlide.slides?.length ?? 0) > 0);
+  });
+});

@@ -7,8 +7,7 @@ import type { AutoMovieArchetypeCricketBat } from "../../models/sport/equipment/
  * has to keep. No source states how its back, face and shoulders run, which is
  * estimated.
  *
- * @reference MCC, Laws of Cricket, 2017 Code 3rd Edition 2022, Law 5,
- *   https://www.lords.org/getmedia/81bd1d01-c7e7-42f6-ac70-80473a050c32/Laws-of-Cricket-2017-Code-3rd-Edition-2022_1.docx:
+ * @reference [MCC, Laws of Cricket, 2017 Code 3rd Edition 2022, Law 5](https://www.lords.org/getmedia/81bd1d01-c7e7-42f6-ac70-80473a050c32/Laws-of-Cricket-2017-Code-3rd-Edition-2022_1.docx):
  *   a bat at most 96.52 cm long, 10.8 cm wide and 6.7 cm deep, its edges at most
  *   4.0 cm
  */

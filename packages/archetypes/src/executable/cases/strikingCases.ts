@@ -14,7 +14,6 @@ import { AutoMovieArchetypeKendoMen } from "../../models/sport/equipment/AutoMov
 import { AutoMovieArchetypeKendoDo } from "../../models/sport/equipment/AutoMovieArchetypeKendoDo";
 import { AutoMovieArchetypeKendoKote } from "../../models/sport/equipment/AutoMovieArchetypeKendoKote";
 import { AutoMovieArchetypeKendoTare } from "../../models/sport/equipment/AutoMovieArchetypeKendoTare";
-import { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeClub";
 import { BLADE_PROP_INPUTS } from "./internal/BLADE_PROP_INPUTS";
 import { AutoMovieArchetypePell } from "../../models/weapons/AutoMovieArchetypePell";
 import { AutoMovieArchetypePolearm } from "../../models/weapons/AutoMovieArchetypePolearm";
@@ -485,6 +484,22 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "sport-cricket-wicket-dislodge": {
+    create: () => wicket({ dislodge: 2.5 }),
+    promises: [
+      RESTING_PROMISE,
+      {
+        name: "bails still rest on the stumps when a dislodge threshold is stated",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["leftBail"], align: { y: "max" } },
+          along: "y",
+        },
+        least: 28 * INCH,
+      },
+    ],
+  },
   ...faultyCases(wicket, {
     "sport-cricket-wicket-too-thick": [
       { diameter: 0.04 },
@@ -736,7 +751,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "sport-golf-club-longer-than-the-rules": {
     create: () => leftIron({ length: 1.3 }),
-    promises: [RESTING_PROMISE, partReaches("grip", "y", "max", 1.3)],
+    promises: [RESTING_PROMISE, partReaches("grip", "y", "max", 1.34)],
   },
   ...faultyCases(leftIron, {
     "sport-golf-club-face-flat": [
@@ -992,13 +1007,13 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("shaft", "y", "max", 1.5),
       partReaches("blade", "y", "max", 2),
       partReaches("blade", "x", "max", 0.1),
-      ...placedAt("grip-lower", { y: 0.4 }),
-      ...placedAt("grip-upper", { y: 1.2 }),
+      ...placedAt("lowerGrip", { y: 0.4 }),
+      ...placedAt("upperGrip", { y: 1.2 }),
     ],
   },
   "stage-weapon-linked-swung-out-of-its-plane": {
     create: () => padded({ kind: "linked", height: 1 }),
-    state: { link: [90], "link-end": [90] },
+    state: { link: [90], "linkEnd": [90] },
     promises: [
       // The lower link points along -X, and the upper one turns off it.
       partReaches("connector", "x", "min", -0.14),
@@ -1094,11 +1109,11 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       OTHER_KIND_REASON,
     ],
   }),
+  "weapon-polearm-lance-of-another-length": {
+    create: () => lance({ length: 3 }),
+    promises: [partReaches("head", "y", "max", 3.24)],
+  },
   ...faultyCases(lance, {
-    "weapon-polearm-lance-of-another-length": [
-      { length: 3 },
-      OTHER_KIND_REASON,
-    ],
     "weapon-polearm-lance-held-past-its-butt": [
       { gripHeight: 0.05, gripLength: 0.14 },
       "The whole hand is on the shaft.",
@@ -1346,9 +1361,8 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "weapon-club-bat": {
     create: () =>
-      AutoMovieArchetypeClub.create(
+      AutoMovieArchetypeBaseballBat.create(
         {
-          kind: "bat",
           ...SPORT_INPUTS.baseballBat,
         },
         1,
@@ -1362,7 +1376,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: null, align: { y: "max" } },
           along: "y",
         },
-        equals: AutoMovieArchetypeClub.SWEET,
+        equals: AutoMovieArchetypeBaseballBat.REFERENCE.sweet,
         within: 1e-9,
       },
       {
@@ -1533,7 +1547,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "sport-kendo-armour-men-without-throat": [
       { crownHeight: 0.15, grilleHeight: 0.15 },
-      "A box needs three positive dimensions",
+      "Expected a positive height.",
     ],
   }),
   "sport-kendo-armour-do": {

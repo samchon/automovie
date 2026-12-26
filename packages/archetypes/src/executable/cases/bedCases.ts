@@ -1,3 +1,8 @@
+import type {
+  IAutoMovieModelBand,
+  IAutoMovieModelValue,
+} from "@automovie/interface";
+
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { FURNITURE_INPUTS } from "./internal/FURNITURE_INPUTS";
 import { AutoMovieArchetypeBunkBed } from "../../models/furniture/AutoMovieArchetypeBunkBed";
@@ -13,6 +18,11 @@ import { siteOnTop } from "./internal/siteOnTop";
 import { siteSpans } from "./internal/siteSpans";
 
 const INCH: number = AutoMovieArchetypeUnits.INCH;
+
+/** Read a published fixed size or lower bound from a model's `BANDS`. */
+const bandValue = (
+  size: IAutoMovieModelBand | IAutoMovieModelValue,
+): number => ("value" in size ? size.value : size.minimum);
 
 /** Each caster rolls on the floor: its axle stands its radius above it. */
 const castersOnFloor = (diameter: number): IArchetypePromise[] =>
@@ -251,7 +261,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "upperTop" },
           along: "y",
         },
-        equals: 0.91,
+        equals: bandValue(AutoMovieArchetypeBunkBed.BANDS.gap!),
         within: 1e-9,
       },
       {
@@ -601,7 +611,10 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["mattressBack"], align: { y: "max" } },
           along: "y",
         },
-        equals: 0.4 * 2.13 * Math.sin(Math.PI / 3),
+        equals:
+          AutoMovieArchetypeHospitalBed.BUILD.backrest *
+          bandValue(AutoMovieArchetypeHospitalBed.BANDS.length!) *
+          Math.sin((AutoMovieArchetypeHospitalBed.BUILD.backrestTurn * Math.PI) / 180),
         within: 1e-9,
       },
       siteOnTop("top", "mattress"),
@@ -757,7 +770,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "leftRailGrip" },
           along: "y",
         },
-        equals: 0.22,
+        equals: bandValue(AutoMovieArchetypeHospitalBed.BANDS.rail!),
         within: 1e-9,
       },
       {

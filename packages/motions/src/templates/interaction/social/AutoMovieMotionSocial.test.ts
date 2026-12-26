@@ -7,6 +7,7 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import type { IPlayedActs } from "../../../internal/test/staging/IPlayedActs";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
+import { drawActs } from "../../../internal/test/staging/drawActs";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
@@ -17,6 +18,9 @@ import { walkerHips } from "../../../internal/test/staging/walkerHips";
 import { walkerSteps } from "../../../internal/test/staging/walkerSteps";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionSocial } from "./AutoMovieMotionSocial";
+import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+
+useStageCompiler();
 
 const OPEN: IAutoMovieDirections = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } };
 const MEETS: IAutoMovieVector3 = { x: 0, y: 0.95, z: 0.6 };
@@ -205,5 +209,208 @@ describe("What bodies do with each other in company", (): void => {
     assertAt(played, "hand", { x: -1, y: 0.75, z: 0.6 }, [0.8, 1.5]);
     for (const second of [0.8, 1.5]) assert.ok(missOf(played, "eyes", "sight", second) <= 2.5, `eyes at ${second}`);
     assertAt(played, "face", BACK, [1.9]);
+  });
+
+  test("pinkyPromise covers shake, non-empty closes, bearings/balanced, and join continuity", (): void => {
+    const finger = placeReacher({ id: "finger", length: 0.4, at: { x: 0.6, y: 0.35, z: 0.6 }, facing: -90, values: { lift: 40, bend: -50 } });
+    const played = playActs({
+      seconds: 3, bodies: [...pair("one", "two"), ...pair("thumb", "other", 1), finger],
+      statements: [AutoMovieMotionSocial.pinkyPromise({
+        id: "promises", from: STAGE_START, arrives: 0.8, receives: UNSTATED,
+        bearings: [{ type: "stays", end: onPart("one"), on: worldAt({ x: 0, y: 0, z: 0 }) }], balanced: [],
+        offers: place("one", MEETS, 0.8),
+        hook: {
+          clasp: clasp("one", "two"),
+          closes: [{
+            on: { bodies: ["two"] }, depth: 0, opens: [{ coordinate: { body: "finger", of: "bend" }, value: -50 }],
+            members: [{ solid: { body: "finger", part: "far" }, by: [{ body: "finger", of: "bend" }], later: 0, spread: 0.5 }],
+            parts: null,
+          }],
+          loads: 0.1,
+          shake: { frames: [tip("one"), tip("two")], along: { x: 0, y: 1, z: 0 }, amplitude: 0.02, period: 0.4, lasts: 0.4, ramp: 0 },
+        },
+        stamp: { a: tip("thumb"), b: tip("other"), hold: OPEN }, stamps: 0.3, presses: 0.2,
+        returns: [place("one", BACK, 0.4)],
+      })],
+    });
+    assertSeconds(played, "promises", { contact: 0.8, stamped: 1.6, leaves: 1.8, end: 2.2 });
+    assertNear(played.frame("one", "tip", 1.0).position.y, MEETS.y + 0.02, "shake peaks", 0.005);
+    for (const join of [0.8, 1.6, 1.8]) {
+      assertNear(distanceOf(played.frame("one", "tip", join, "left").position, played.frame("one", "tip", join).position), 0, `join continuity at ${join}`, 0.005);
+    }
+  });
+
+  test("rockPaperScissors covers returns, stance bearings, and two unequal signs", (): void => {
+    const low: IAutoMovieVector3 = { x: 0.4, y: 0.7, z: 0.6 };
+    const high: IAutoMovieVector3 = { ...low, y: 0.9 };
+    const at = (id: string, target: IAutoMovieVector3, share: number) => ({ end: tip(id), target: worldAt(target), share, sets: null });
+    const left = (target: IAutoMovieVector3): IAutoMovieVector3 => ({ ...target, x: -target.x });
+    const played = playActs({
+      seconds: 3,
+      bodies: [
+        placeReacher({ id: "one", length: 0.5, at: { x: 0.4, y: 0, z: 0 } }),
+        placeReacher({ id: "two", length: 0.5, at: { x: -0.4, y: 0, z: 0 } }),
+        member,
+        placeReacher({ id: "signTwo", length: 0.3, at: { x: -3, y: 0, z: 0 } }),
+      ],
+      statements: [AutoMovieMotionSocial.rockPaperScissors({
+        id: "plays", from: STAGE_START,
+        stance: { bearings: [{ type: "stays", end: onPart("one"), on: worldAt({ x: 0.4, y: 0, z: 0 }) }], balanced: [] },
+        signs: [{ coordinate: { body: "member", of: "bend" }, value: -25 }, { coordinate: { body: "signTwo", of: "bend" }, value: -60 }],
+        opens: 0.3, stays: 0.4,
+        returns: [place("one", { x: 0.4, y: 0.85, z: 0.45 }, 0.4)],
+        pumps: { period: { least: 0.5, most: 0.5 }, count: 2, touches: [], places: [at("one", high, 0.5), at("two", left(high), 0.5), at("one", low, 1), at("two", left(low), 1)] },
+        places: [{ end: tip("one"), target: worldAt(low), stance: UNSTATED }, { end: tip("two"), target: worldAt(left(low)), stance: UNSTATED }],
+      })],
+    });
+    assertSeconds(played, "plays", { thrown: 1, shown: 1.3, leaves: 1.7, end: 2.1 });
+    assertNear(played.value("member", "bend", 1.5), -25, "first unequal sign", 0.6);
+    assertNear(played.value("signTwo", "bend", 1.5), -60, "second unequal sign", 0.6);
+    assertAt(played, "one", { x: 0.4, y: 0.85, z: 0.45 }, [2.1]);
+  });
+
+  test("secretHandshake covers posed/gripping contact, loads, and continuity between contacts", (): void => {
+    const played = playActs({
+      seconds: 2.6, bodies: [...pair("palm", "palms"), ...pair("fist", "fists", 1)],
+      statements: [AutoMovieMotionSocial.secretHandshake({
+        id: "greets", from: STAGE_START, stance: { bearings: [], balanced: [] },
+        beats: [
+          {
+            meets: [{
+              grip: clasp("palm", "palms"),
+              closes: {
+                on: { bodies: ["palms"] }, depth: 0.001, opens: [{ coordinate: { body: "palm", of: "bend" }, value: -80 }],
+                members: [{ solid: { body: "palm", part: "far" }, by: [{ body: "palm", of: "bend" }], later: 0, spread: 0.5 }],
+                parts: null,
+              },
+            }],
+            arrives: 0.7, loads: 0.2, stays: 0.4, draws: [],
+            pose: { root: null, named: [], joints: [{ body: "fist", ramp: 0.2, pace: { type: "keyed" }, keys: [{ before: 0, values: [{ of: "turn", value: 15 }] }] }], free: [] },
+          },
+          { meets: [{ grip: clasp("fist", "fists"), closes: null }], arrives: 0.5, loads: 0.15, stays: 0.3, draws: [], pose: UNSTATED },
+        ],
+        returns: [],
+      })],
+    });
+    assertSeconds(played, "greets", { contact0: 0.7, leaves0: 1.1, contact1: 1.6, leaves1: 1.9, end: 1.9 });
+    assertNear(played.value("fist", "turn", 0.7), 15, "beat 0 pose applied", 1);
+    assertNear(distanceOf(played.frame("palm", "tip", 1.1, "left").position, played.frame("palm", "tip", 1.1).position), 0, "continuity between contacts", 0.005);
+  });
+
+  test("chestBump covers alternate share, turns, lasts: null, and multiple meetings", (): void => {
+    const [height, apart] = [0.52, 0.3];
+    const still = turnedBy("y", 0);
+    const jump = (id: string, x: number): AutoMovieMotionSocial.IChestBump.IJump => {
+      const feet = walkerHips(4).map((hip, leg) => ({ a: { type: "offset" as const, from: onPart("ground", "top"), by: { position: { x: x + hip.x, y: 0, z: hip.z }, rotation: still } }, b: onPart(id, `foot${leg}`) }));
+      return {
+        leaves: feet, lands: feet,
+        turns: { frame: onPart(id), in: { type: "world" }, axis: { x: 0, y: 1, z: 0 }, count: 0, hold: { turnY: { type: "held", value: 0 } } },
+        air: UNSTATED, low: { ...UNSTATED, root: { frame: onPart(id), in: { type: "world" }, place: { x, y: 0.4, z: 0 }, facing: 0, spread: { distance: 0.01, angle: 1 } } },
+      };
+    };
+    const played = playActs({
+      seconds: 1.6,
+      bodies: [
+        placeBox({ id: "ground", half: { x: 3, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } }),
+        placeWalker({ id: "one", legs: 4, height, speed: 0 }), placeWalker({ id: "two", legs: 4, height, speed: 0, x: apart }),
+      ],
+      statements: [AutoMovieMotionSocial.chestBump({
+        id: "bumps", from: STAGE_START, jumps: [jump("one", 0), jump("two", apart)], crouches: 0.3, pushes: 0.2, flies: 0.4, share: 0.4, dwell: 0.05, lasts: null,
+        meets: [
+          { a: onPart("one", "flank0"), b: onPart("two", "flank1"), hold: OPEN },
+          { a: onPart("one", "flank0"), b: onPart("two", "flank1"), hold: OPEN },
+        ],
+      })],
+    });
+    assertNear(played.second("bumps/contact"), 0.5 + 0.4 * 0.4, "share 0.4 shifts contact moment");
+    assertNear(distanceOf(played.frame("one", "flank0", 0.66, "left").position, played.frame("two", "flank1", 0.66, "left").position), 0, "multi-meet contact");
+  });
+
+  test("crowdNavigate asserts gap clearance and plays without shows or parts", (): void => {
+    const { steps, seconds: last } = walkerSteps({ legs: 4, height: 0.52, stride: 0.24, passes: 2 });
+    const played = playActs({
+      seconds: last,
+      bodies: [
+        placeBox({ id: "ground", half: { x: 5, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } }),
+        placeWalker({ id: "walker", legs: 4, height: 0.52, speed: 0.24 }),
+        box("post", { x: 0.45, y: 0.52, z: 0.3 }),
+      ],
+      statements: [AutoMovieMotionSocial.crowdNavigate({
+        id: "goes", from: STAGE_START, steps,
+        gaps: [{ a: { bodies: ["walker"] }, b: { bodies: ["post"] }, margin: 0.12, yields: "a" }],
+        shows: [], parts: [],
+      })],
+    });
+    assertNear(played.second("goes/end"), last, "ends with steps without shows or parts");
+    for (const second of [0.2, 0.8, 1.4]) {
+      assert.ok(distanceOf(played.frame("walker", null, second).position, played.frame("post", null, second).position) >= 0.12, `gap kept at ${second}`);
+    }
+  });
+
+  test("turnToSpeaker covers pivot turn on bearing feet", (): void => {
+    const hips = walkerHips(4);
+    const still = turnedBy("y", 0);
+    const played = playActs({
+      seconds: 1.8,
+      bodies: [
+        placeBox({ id: "ground", half: { x: 3, y: 0.5, z: 3 }, mass: null, at: { x: 0, y: -0.5, z: 0 } }),
+        placeWalker({ id: "walker", legs: 4, height: 0.52, speed: 0 }),
+        placeReacher({ id: "eyes", length: 0.4, at: { x: 2, y: 0, z: 0 } }),
+        box("speaker", { x: 2.3, y: 1, z: 2 }),
+      ],
+      statements: [AutoMovieMotionSocial.turnToSpeaker({
+        id: "turns", from: STAGE_START, lasts: 0.4,
+        looks: [{ ...attends("eyes", "speaker"), begins: 0, arrives: 0.5 }],
+        pivot: {
+          begins: 0.2, arrives: 0.8, balanced: ["walker"],
+          pivots: hips.map((hip, leg) => ({ a: { type: "offset" as const, from: onPart("ground", "top"), by: { position: { x: hip.x, y: 0, z: hip.z }, rotation: still } }, b: onPart("walker", `foot${leg}`) })),
+          faces: { frame: onPart("walker"), in: { type: "world" }, facing: 12, spread: { distance: 0.01, angle: 0.5 } },
+        },
+      })],
+    });
+    assertNear(played.second("turns/faced"), 1.0, "faced waits for pivot arrival");
+    const { y, w } = played.frame("walker", null, 1.0, "left").rotation;
+    assertNear((2 * Math.atan2(y, w) * 180) / Math.PI, 12, "trunk pivoted to speaker", 0.6);
+  });
+
+  test("doubleTake covers several looks per take and unreachable look finding", (): void => {
+    const played = playActs({
+      seconds: 2,
+      bodies: [
+        placeReacher({ id: "eyes", length: 0.4, at: { x: 0, y: 0, z: 0 } }),
+        placeReacher({ id: "head", length: 0.4, at: { x: 1, y: 0, z: 0 } }),
+        box("sight", { x: 0.5, y: 1, z: 2 }),
+      ],
+      statements: [AutoMovieMotionSocial.doubleTake({
+        id: "duo", from: STAGE_START,
+        takes: [{ looks: [attends("eyes", "sight"), attends("head", "sight")], arrives: 0.5, stays: 0.4, shows: null }],
+      })],
+    });
+    assert.ok(missOf(played, "eyes", "sight", 0.7) <= 2.5, "first look met");
+    assert.ok(missOf(played, "head", "sight", 0.7) <= 2.5, "second look met");
+
+    // Fixed box cannot rotate to look at a target off its axis -> reports a finding.
+    const missed = drawActs({
+      seconds: 1, bodies: [box("fixedEye", { x: 0, y: 1, z: 0 }), box("behind", { x: 0, y: 1, z: -2 })],
+      statements: [AutoMovieMotionSocial.doubleTake({
+        id: "stuck", from: STAGE_START,
+        takes: [{ looks: [{ frame: onPart("fixedEye", "middle"), axis: { x: 0, y: 0, z: 1 }, toward: onPart("behind", "middle"), within: 2 }], arrives: 0.4, stays: 0.2, shows: null }],
+      })],
+    });
+    assert.ok(missed.errors.length > 0 || missed.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "unreachable doubleTake look must report a finding");
+  });
+
+  test("peek covers stated stance and empty returns and rests", (): void => {
+    const played = playActs({
+      seconds: 2,
+      bodies: [placeReacher({ id: "face", length: 0.5, at: { x: 0, y: 0, z: 0 } }), placeReacher({ id: "eyes", length: 0.4, at: { x: 1, y: 0, z: 0 } }), box("sight", { x: 1.3, y: 1, z: 2 })],
+      statements: [AutoMovieMotionSocial.peek({
+        id: "peeks", from: STAGE_START, leans: place("face", MEETS, 0.7), looks: [attends("eyes", "sight")],
+        rests: [], stays: 0.5, returns: [],
+        stance: { bearings: [{ type: "stays", end: onPart("face"), on: worldAt({ x: 0, y: 0, z: 0 }) }], balanced: [] },
+      })],
+    });
+    assertSeconds(played, "peeks", { out: 0.7, leaves: 1.2, end: 1.2 });
+    assertAt(played, "face", MEETS, [0.7, 1.2]);
   });
 });

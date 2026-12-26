@@ -141,7 +141,13 @@ function mirrors(one: ITrialReader, other: ITrialReader, body: string, count: nu
 }
 
 function hoovesStand(reader: ITrialReader, withers: number): void {
-  for (const { side, sign } of TRIAL_SIDES) for (const [place, z] of [["Fore", 0.4065], ["Hind", -0.4065]] as const) {
+  // In the square stance (all coordinates 0, trunk at y = 0.7 * withers), the hooves already rest
+  // on the floor at their zero-coordinate limb positions: fore arm (-46.5 deg) + pastern (+32.6 deg)
+  // and hind thigh (+25 deg) + gaskin (-35 deg) + pastern (+32.6 deg).
+  const rad = (degrees: number): number => (degrees * Math.PI) / 180;
+  const foreZ: number = 0.4065 - 0.189 * Math.sin(rad(46.5)) + 0.114 * Math.sin(rad(32.6));
+  const hindZ: number = -0.4065 + 0.221 * Math.sin(rad(25)) - 0.237 * Math.sin(rad(35)) + 0.113 * Math.sin(rad(32.6));
+  for (const { side, sign } of TRIAL_SIDES) for (const [place, z] of [["Fore", foreZ], ["Hind", hindZ]] as const) {
     const [rests] = restsOnGround(reader, `${side}${place}Stands`, "horse", `${side}${place}Hoof`);
     assert.ok(rests !== undefined);
     near(rests.x, sign * 0.105 * withers, NEAR, `${side}${place} stands under its limb`);
@@ -267,8 +273,9 @@ describe("Trial of the core: the machine", (): void => {
           for (const joint of ["boom", "stick", "bucket"] as const)
             near(reader.value("machine", `${joint}.${joint}`, second), expected[joint], TURN, `${joint} at ${second}`);
         }
-        // The swing speeds up for two seconds to 59.4 degrees per second and slows down alike.
-        const least: number = 90 / 59.4 + 59.4 / 29.7;
+        // At 59.4 deg/s and 29.7 deg/s^2, reaching peak speed and stopping takes v^2/a = 118.8 deg (> 90 deg),
+        // so the rest-to-rest quarter turn is triangular with exact minimum time 2 * sqrt(90 / 29.7).
+        const least: number = 2 * Math.sqrt(90 / 29.7);
         assert.ok(over - up >= least - 0.001 && over - up <= 1.05 * least, `the swing takes ${over - up} seconds`);
         for (const second of within(up, over, 50)) for (const joint of ["boom", "stick", "bucket"])
           near(reader.value("machine", `${joint}.${joint}`, second), reader.value("machine", `${joint}.${joint}`, up), 0.5, `${joint} rests while the house turns`);

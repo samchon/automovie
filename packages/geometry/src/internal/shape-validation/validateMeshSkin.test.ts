@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieMeshSkin, IAutoMovieViolationAppendRangeSink } from "@automovie/interface";
+import type { IAutoMovieMeshSkin } from "@automovie/interface";
+
+import type { IViolationAppendRangeSink } from "../validation-diagnostics/IViolationAppendRangeSink";
 
 import { validateMeshSkin } from "./validateMeshSkin";
 
@@ -18,7 +20,7 @@ function sink(): { items: unknown[][]; push: (...args: unknown[]) => void; range
 
 function check(skin: object, vertexCount: number = 1): unknown[][] {
   const out = sink();
-  validateMeshSkin(skin as IAutoMovieMeshSkin, vertexCount, "$s", new Set(["chassis", "mast"]), out as unknown as IAutoMovieViolationAppendRangeSink);
+  validateMeshSkin(skin as IAutoMovieMeshSkin, vertexCount, "$s", new Set(["chassis", "mast"]), out as unknown as IViolationAppendRangeSink);
   return out.items;
 }
 

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { adjacentFloat64 } from "./binary64Operations/adjacentFloat64";
+import { powerOfTwo } from "./binary64Operations/powerOfTwo";
 import { binary64SumProductsSign } from "./binary64SumProductsSign";
 import { incircle } from "./incircle";
 import { insphere } from "./insphere";
@@ -233,6 +235,14 @@ describe("Shewchuk adaptive-precision predicates", (): void => {
         exactOrient2dSign(ax, ay, bx, by, cx, cy),
       );
     }
+
+    // Extreme binary64 exponents (underflow s = 2^-600, overflow s = 2^+600) and signed zeros.
+    for (const s of [2 ** -600, 2 ** 600, Number.MIN_VALUE * 4]) {
+      assert.equal(signOf(orient2d(0, 0, s, 0, 0, s)), 1, `ccw at ${s}`);
+      assert.equal(signOf(orient2d(0, 0, 0, s, s, 0)), -1, `cw at ${s}`);
+      assert.equal(signOf(orient2d(-0, -0, s, -0, -0, s)), 1, `signed zero at ${s}`);
+      assert.equal(orient2d(0, 0, s, s, 2 * s, 2 * s), 0, `collinear at ${s}`);
+    }
   });
 
   test("orient3d matches exact sign on normal, coplanar and 2^-52-perturbed inputs", (): void => {
@@ -321,5 +331,28 @@ describe("Shewchuk adaptive-precision predicates", (): void => {
         exactInsphereSign(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, ex, ey, ez),
       );
     }
+  });
+
+  test("preserves exact orient3d and insphere signs across mixed and sub-normal exponents", (): void => {
+    // Mixed-exponent orient3d counterexample: exact determinant is s - t*s > 0.
+    const s600: number = powerOfTwo(-600);
+    const t300: number = powerOfTwo(-300);
+    const o3d: number = orient3d(s600, 0, 1, 0, s600, 0, t300, 0, powerOfTwo(600), 0, 0, 0);
+    assert.ok(o3d > 0 && Number.isFinite(o3d));
+    assert.equal(signOf(o3d), 1);
+
+    // Extreme-scale insphere counterexample: s = 2^-250 causes s^5 = 2^-1250 underflow in binary64.
+    const s: number = powerOfTwo(-250);
+    const quarter: number = s / 4;
+    // Positive right-hand tet (orient3d < 0): strictly inside => insphere < 0.
+    assert.ok(insphere(0, 0, 0, s, 0, 0, 0, s, 0, 0, 0, s, quarter, quarter, quarter) < 0);
+    assert.equal(insphere(0, 0, 0, s, 0, 0, 0, s, 0, 0, 0, s, s, s, s), 0);
+    assert.ok(insphere(0, 0, 0, s, 0, 0, 0, s, 0, 0, 0, s, 2 * s, 0, 0) > 0);
+    assert.ok(insphere(0, 0, 0, s, 0, 0, 0, s, 0, 0, 0, s, adjacentFloat64(s, false), s, s) < 0);
+    assert.ok(insphere(0, 0, 0, s, 0, 0, 0, s, 0, 0, 0, s, adjacentFloat64(s, true), s, s) > 0);
+    // Inverted tet (orient3d > 0): strictly inside => insphere > 0.
+    assert.ok(insphere(s, 0, 0, 0, 0, 0, 0, s, 0, 0, 0, s, quarter, quarter, quarter) > 0);
+    assert.equal(insphere(s, 0, 0, 0, 0, 0, 0, s, 0, 0, 0, s, s, s, s), 0);
+    assert.ok(insphere(s, 0, 0, 0, 0, 0, 0, s, 0, 0, 0, s, 2 * s, 0, 0) < 0);
   });
 });

@@ -7,6 +7,7 @@ import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { measure } from "../curve/engineCurveLengthQuadrature64/measure";
 import { secondKind } from "../special-functions/ellipticIntegrals/secondKind";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /** Length once round a closed outline of corners and arcs, along the true curves. */
 export function outlineLength(
@@ -17,7 +18,7 @@ export function outlineLength(
   let total: number = 0;
   runs.forEach(({ end, length }: IRun, index: number): void => {
     const { start }: IRun = runs[(index + 1) % runs.length]!;
-    total += length + Math.hypot(start.x - end.x, start.y - end.y);
+    total += length + hypotBinary64(start.x - end.x, start.y - end.y);
   });
   return total;
 }

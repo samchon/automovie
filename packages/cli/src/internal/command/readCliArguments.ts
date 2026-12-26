@@ -5,9 +5,8 @@ import { readScaffoldArguments } from "../scaffold/readScaffoldArguments";
  * Read a request the launcher runs itself, or keep it for the production's
  * host.
  *
- * @reference git `git.c` at master, `run_argv`: a word that names no builtin
- *   goes unread to an external command. Here the external command is the
- *   production's host, and it also answers for words nobody knows.
+ * Any word that names no built-in command goes unread to the production's
+ * host, which also answers for unknown words.
  */
 export function readCliArguments(args: readonly string[]): IAutoMovieCommand {
   const [command, ...rest]: readonly string[] = args;

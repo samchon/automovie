@@ -11,6 +11,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
+import { betweenSkill } from "../../../internal/variation/betweenSkill";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionVariation } from "../../../primitives/variation/AutoMovieMotionVariation";
 import { AXES } from "./AXES";
@@ -50,7 +51,7 @@ interface ISkill {
 const [NOVICE, ELITE] = [{ place: 0.02, time: 0.05 }, { place: 0.008, time: 0.02 }];
 
 /** The sets by their names. */
-const SKILLS = { novice: NOVICE, practised: AutoMovieMotionVariation.between(NOVICE, ELITE, 0.5), elite: ELITE, steady: { place: 0, time: 0 } } as const satisfies Record<string, ISkill>;
+const SKILLS = { novice: NOVICE, practised: betweenSkill(NOVICE, ELITE, 0.5), elite: ELITE, steady: { place: 0, time: 0 } } as const satisfies Record<string, ISkill>;
 const LEVELS = ["novice", "practised", "elite", "steady"] as const;
 type ILevel = (typeof LEVELS)[number];
 
@@ -73,7 +74,7 @@ function shownAgain(level: ILevel): IStagedCase {
   return standingCase(`variation-palm-${level}`, FIRST + COUNT * EACH + 0.4, () => {
     const moments = Array.from({ length: COUNT }, (_, index) => planned("shown", index, time));
     const [first, ...others] = moments.flatMap((_, index) => [
-      propAct.comes(palm, AutoMovieMotionVariation.offPlace({ target: mark, by: { x: place, y: place, z: place }, habit: HABIT, key: "mark" }), at(`shown${index}`)), propAct.comes(palm, worldAt({ x: -0.22, y: 1.05, z: 0.3 }), 0.35),
+      propAct.comes(palm, AutoMovieMotionVariation.offPlace({ target: mark, by: { x: place, y: place, z: place }, habit: HABIT, key: "mark", cut: 2 }), at(`shown${index}`)), propAct.comes(palm, worldAt({ x: -0.22, y: 1.05, z: 0.3 }), 0.35),
     ]);
     return [
       ...moments.flat(), propAct.passes("shows", BEGIN, [first!, ...others]), propAct.shapes("opens", STAGE_START, "right", FINGERS.flat, 0.3, null),
@@ -95,7 +96,7 @@ function rapped(level: ILevel): IStagedCase {
     seconds: FIRST + count * EACH + 0.3, boxes: [board],
     does: () => {
       const moments = Array.from({ length: count }, (_, index) => planned("rap", index, time));
-      const [first, ...others] = moments.map((_, index) => ({ on: AutoMovieMotionVariation.offPlace({ target: top, by: { x: place, z: place }, habit: HABIT, key: "board" }), when: at(`rap${index}`) }));
+      const [first, ...others] = moments.map((_, index) => ({ on: AutoMovieMotionVariation.offPlace({ target: top, by: { x: place, z: place }, habit: HABIT, key: "board", cut: 2 }), when: at(`rap${index}`) }));
       return [
         ...moments.flat(), propAct.shapes("fist", STAGE_START, "right", FINGERS.fist, 0.4, null),
         propAct.pressesAt("raps", BEGIN, knuckles, [first!, ...others], 0.08, { clear: 0.06, hold: propAct.nearly(35) }), manner("a", ["raps", ...moments.flat().map(({ id }) => id)], 11),
@@ -111,7 +112,7 @@ function waved(): IStagedCase {
   return companyCase("variation-crowd", {
     seconds: 3, persons: variationCases.CROWD.map((id, index) => ({ id, at: { x: 1.4 * index, y: 0, z: 0 } })),
     does: () => variationCases.CROWD.flatMap((person): readonly IAutoMovieStagingStatement[] => {
-      const moments = AutoMovieMotionVariation.offMoment({ id: `raised ${person}`, location: here(), planned: at(STAGE_START.id, 0.9), by: ELITE.time, habit: HABIT, key: "raised" });
+      const moments = AutoMovieMotionVariation.offMoment({ id: `raised ${person}`, location: here(), planned: at(STAGE_START.id, 0.9), by: ELITE.time, habit: HABIT, key: "raised", cut: 2 });
       const swings = Array.from({ length: 3 }, () => [hand(person, -0.42, 1.55, 0.2), hand(person, -0.3, 1.58, 0.2)]).flat();
       return [
         ...moments, propAct.passes(`${person} waves`, BEGIN, [hand(person, -0.3, 1.58, at(`raised ${person}`)), ...swings]), manner(person, moments.map(({ id }) => id), 3),
@@ -139,7 +140,8 @@ function thrown(seed: number): IStagedCase {
 /**
  * Metres by which the centre of a stance goes to and fro, of somebody who sways much and little.
  *
- * @reference Perrin et al., 2002, and Prieto et al., 1996: the ratio of the two sways
+ * @reference [Perrin et al. 2002](https://doi.org/10.1016/S0966-6362(01)00149-7): postural balance control ratio.
+ * @reference [Prieto et al. 1996](https://doi.org/10.1109/10.532130): measures of postural steadiness sway amplitude.
  */
 const SWAYS = { novice: 0.0096, elite: 0.006 } as const;
 
@@ -149,14 +151,14 @@ function stood(level: keyof typeof SWAYS): IStagedCase {
     ...([["aside", AXES.left, 5], ["ahead", AXES.ahead, 6]] as const).map(([id, move, seed]) => AutoMovieMotionPosture.layOver({
       id: `sways ${id}`, location: here(), from: STAGE_START, lasts: null, ramp: 0.5, size: SWAYS[level], law: { type: "noise", seed, frequency: 0.4, parts: 2 }, on: [{ type: "frame", frame: onPart("a"), in: { type: "world" }, move }],
     })),
-    seen.moved(onPart("a"), STAGE_START.id, [STAGE_START.id, "sways aside/end"], { most: SWAYS[level] * Math.SQRT2 + 0.001 }),
+    seen.moved(onPart("a"), STAGE_START.id, [STAGE_START.id, null], { most: SWAYS[level] * Math.SQRT2 + 0.001 }),
   ]);
 }
 
 /** The planned moment of a repeat, and the one that it has by habit and by chance. */
 function planned(name: string, index: number, deviation: number) {
   const plan = { ...after(`${name} plan${index}`, STAGE_START, FIRST + index * EACH), location: here() };
-  return [plan, ...AutoMovieMotionVariation.offMoment({ id: `${name}${index}`, location: here(), planned: at(plan.id), by: deviation, habit: HABIT, key: name })];
+  return [plan, ...AutoMovieMotionVariation.offMoment({ id: `${name}${index}`, location: here(), planned: at(plan.id), by: deviation, habit: HABIT, key: name, cut: 2 })];
 }
 
 /** The seed of what a person does, for the statements that are named. */
@@ -170,4 +172,13 @@ export namespace variationCases {
 
   /** Who waves. */
   export const CROWD = ["a", "b", "c", "d"] as const;
+
+  /** Shared skill levels used by the variation cases. */
+  export const SKILL_LEVELS = SKILLS;
+
+  /** Shared postural sway amplitudes used by the standing variation cases. */
+  export const STAND_SWAYS = SWAYS;
+
+  /** Shared habit share and repeat timing of the palm variation cases. */
+  export const PALM_SCHEDULE = { habit: HABIT, count: COUNT, first: FIRST, each: EACH } as const;
 }

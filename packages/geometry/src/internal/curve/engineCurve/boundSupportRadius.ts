@@ -2,6 +2,11 @@ import type { IAutoMovieGenerateSupportCurve64 } from "@automovie/interface";
 
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
 import { roundingBound } from "../../scalar-arithmetic/roundingBound";
+import {
+  cosBinary64,
+  hypotBinary64,
+  sinBinary64,
+} from "../../binary64/binary64Operations";
 
 /**
  * Bound the radius of curvature `h + h''` of a support function from below over
@@ -21,7 +26,7 @@ export function boundSupportRadius(
   let magnitude: number = harmonics[0]!.cosine;
   for (let n: number = 2; n < harmonics.length; ++n) {
     const amplitude: number =
-      Math.hypot(harmonics[n]!.cosine, harmonics[n]!.sine) * (n * n - 1);
+      hypotBinary64(harmonics[n]!.cosine, harmonics[n]!.sine) * (n * n - 1);
     magnitude += amplitude;
     slope += amplitude * n;
     curvature += amplitude * n * n;
@@ -49,8 +54,8 @@ export function boundSupportRadius(
     let turning: number = 0;
     for (let n: number = 2; n < harmonics.length; ++n) {
       const factor: number = 1 - n * n;
-      const c: number = Math.cos(n * middle);
-      const s: number = Math.sin(n * middle);
+      const c: number = cosBinary64(n * middle);
+      const s: number = sinBinary64(n * middle);
       radius += factor * (harmonics[n]!.cosine * c + harmonics[n]!.sine * s);
       turning +=
         factor * n * (harmonics[n]!.sine * c - harmonics[n]!.cosine * s);

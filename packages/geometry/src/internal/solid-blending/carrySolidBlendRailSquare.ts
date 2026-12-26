@@ -18,6 +18,7 @@ import type { ICarrySolidBlendRailCurve } from "./ICarrySolidBlendRailCurve";
 import { carrySolidBlendRailInterval } from "./carrySolidBlendRailInterval";
 import { carrySolidBlendRailPhaseJet } from "./carrySolidBlendRailPhaseJet";
 import { roundedTangent } from "./roundedTangent";
+import { expBinary64, logBinary64 } from "../binary64/binary64Operations";
 
 const periodicConstructionPortField = AutoMovieGeometryConstructionPortOperations.periodicConstructionPortField;
 
@@ -30,7 +31,7 @@ export function carrySolidBlendRailSquare(
 ): IAutoMovieResult<ICarrySolidBlendRailAcross | null, IAutoMovieGeometryError, null> {
   if (widths.some((width: number): boolean => width <= 0))
     return { success: true, value: null };
-  const chord = periodicConstructionPortField(widths.map(Math.log));
+  const chord = periodicConstructionPortField(widths.map(logBinary64));
   const controls: [number, number, number][] = [];
   const count: number = widths.length;
   const step: number = CARRY_SOLID_BLEND_RAIL_TURN / count;
@@ -76,7 +77,7 @@ export function carrySolidBlendRailSquare(
   if (tangent === null) return { success: true, value: null };
   const bound: number =
     CARRY_SOLID_BLEND_RAIL_REPAIR_REACH *
-      Math.exp(chord.bounds[1]) *
+      expBinary64(chord.bounds[1]) *
       Math.sqrt(maximum);
   const { add, constant, divide, exp, multiply, sqrt } =
     AutoMovieGeometryConicFieldJet.AD;

@@ -5,8 +5,7 @@
  * A focusable `separator` and a `tabpanel` are listed under the widget roles
  * too, although their own superclasses are structural.
  *
- * @reference WAI-ARIA 1.2, sections 5.3.1 to 5.3.3 and the superclass field of
- *   each role in section 5.4.
+ * @reference [WAI-ARIA 1.2](https://www.w3.org/TR/wai-aria-1.2/): widget role superclasses
  */
 export const ARIA_SUPERCLASSES: Readonly<Record<string, readonly string[]>> = {
   command: ["widget"],

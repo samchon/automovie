@@ -114,4 +114,16 @@ export namespace AutoMovieArchetypeLure {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /**
+   * Reference specimen measurements in metres and kilograms, for display and
+   * for callers without a measured lure.
+   */
+  export const REFERENCE: Readonly<
+    Record<"length" | "thickness" | "mass", number>
+  > = {
+    length: 0.04,
+    thickness: 0.01,
+    mass: 0.008,
+  };
 }

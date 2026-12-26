@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelConstraint,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelJoint,
   IAutoMovieModelSite,
 } from "@automovie/interface";
@@ -20,6 +21,9 @@ export interface IClamshell<Id extends string> {
 
   /** The lid hinge. */
   joints: Node<IAutoMovieModelJoint<Id>>[];
+
+  /** Overlapping joins of the clamshell hinge and tab. */
+  fits: Node<IAutoMovieModelFit>[];
 
   /** The grip, the mirror face, the opening tab and the powder pan. */
   sites: Node<IAutoMovieModelSite<Id>>[];

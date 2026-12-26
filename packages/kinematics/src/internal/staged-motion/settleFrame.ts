@@ -43,6 +43,39 @@ export function settleFrame(
           }
         : { ...rest, from };
     }
+    case "carried":
+      return {
+        ...frame,
+        frame: settleFrame(
+          report,
+          [...segments, "frame"],
+          frame.frame,
+          rangeOf,
+        ),
+        from: settleFrame(
+          report,
+          [...segments, "from"],
+          frame.from,
+          rangeOf,
+        ),
+        to: settleFrame(report, [...segments, "to"], frame.to, rangeOf),
+      };
+    case "aligned":
+      return {
+        ...frame,
+        place: settleFrame(
+          report,
+          [...segments, "place"],
+          frame.place,
+          rangeOf,
+        ),
+        attitude: settleFrame(
+          report,
+          [...segments, "attitude"],
+          frame.attitude,
+          rangeOf,
+        ),
+      };
     case "between":
       return {
         ...frame,

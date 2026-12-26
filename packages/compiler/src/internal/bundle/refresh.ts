@@ -34,6 +34,22 @@ export async function refresh(
       ],
     };
   }
+  if (bytes.length === 0)
+    return {
+      success: false,
+      value: null,
+      errors: [
+        finding(
+          "storage",
+          ["bundle"],
+          [],
+          0,
+          "A non-empty SDK bundle",
+          "The bundle build produced zero bytes.",
+          "Repair the build so it emits the compiled bundle and retry.",
+        ),
+      ],
+    };
   const compilerDigest: string = AutoMovieGeometryPicture.digestAutoMovieBytes(
     bytes,
   );

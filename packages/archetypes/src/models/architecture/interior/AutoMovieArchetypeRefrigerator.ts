@@ -1,12 +1,17 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { APPLIANCE_BANDS } from "../../../internal/cabinet-and-appliance/APPLIANCE_BANDS";
+import { APPLIANCE_UNITS } from "../../../internal/cabinet-and-appliance/APPLIANCE_UNITS";
+import type { ApplianceDimension } from "../../../internal/cabinet-and-appliance/ApplianceDimension";
 import { REFRIGERATOR_BUILD } from "../../../internal/cabinet-and-appliance/REFRIGERATOR_BUILD";
 import { REFRIGERATOR_COLORS } from "../../../internal/cabinet-and-appliance/REFRIGERATOR_COLORS";
 import { createRefrigeratorArchetype } from "../../../internal/cabinet-and-appliance/createRefrigeratorArchetype";
-import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
 
 /** A fridge with a freezer, each behind a door with a handle. */
 export namespace AutoMovieArchetypeRefrigerator {
@@ -28,7 +33,7 @@ export namespace AutoMovieArchetypeRefrigerator {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeRefrigerator.Affordance,
-    AutoMovieArchetypeAppliance.Dimension
+    ApplianceDimension
   > {
     return createRefrigeratorArchetype(params, seed);
   }
@@ -43,7 +48,7 @@ export namespace AutoMovieArchetypeRefrigerator {
    *   its `+X` along the leaf toward `-X`. Each opens toward `+Z` by the build's
    *   `swing`, 90 degrees where none is stated, and carries its leaf and handle
    *   bar.
-   * - `fridgeHandle`, `freezerHandle`: each door's handle bar near its free `-X`
+   * - `fridgeGrip`, `freezerGrip`: each door's handle bar near its free `-X`
    *   edge, standing out from the door, a handle one hand pulls in a power
    *   grip; any turn about it is the same grasp. The fridge's sits at
    *   `pullHeight`, the freezer's bar ends at the freezer door's top. Each frame
@@ -55,13 +60,22 @@ export namespace AutoMovieArchetypeRefrigerator {
    */
   export type Affordance =
     | "freezerDoor"
-    | "freezerHandle"
+    | "freezerGrip"
     | "fridgeDoor"
-    | "fridgeHandle"
+    | "fridgeGrip"
     | `shelf${number}`;
 
   /** The dimensions the author may fix inside the producer's bands. */
   export type Dimension = "depth" | "height" | "mass" | "pullHeight" | "width";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    APPLIANCE_UNITS;
+
+  /** The published figures and ranges of a fridge-freezer. */
+  export const BANDS: Readonly<
+    Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
+  > = APPLIANCE_BANDS.refrigerator;
 
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {

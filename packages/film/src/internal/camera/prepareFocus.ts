@@ -42,8 +42,18 @@ export function prepareFocus(
     const near: IFocusRead | null = mark(from);
     if (from === to || !near) return near;
     const far: IFocusRead | null = mark(to);
-    return far &&
-      { depth: near.depth + (far.depth - near.depth) * share, point: null };
+    if (!far) return null;
+    if (focus.type === "keys" && focus.blend === "lens") {
+      if (!(near.depth > 0 && far.depth > 0)) return null;
+      const depth: number =
+        share === 0
+          ? near.depth
+          : share === 1
+            ? far.depth
+            : 1 / ((1 - share) / near.depth + share / far.depth);
+      return Number.isFinite(depth) && depth > 0 ? { depth, point: null } : null;
+    }
+    return { depth: near.depth + (far.depth - near.depth) * share, point: null };
   };
 }
 

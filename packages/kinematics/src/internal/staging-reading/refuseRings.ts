@@ -2,7 +2,10 @@ import {
   AutoMovieGeometryDependency as Dependency,
   AutoMovieGeometryRigReadingOperations as Reading,
 } from "@automovie/geometry";
-import type { IAutoMovieResolvedStatement } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedStatement,
+  IAutoMovieStagingAddress,
+} from "@automovie/interface";
 
 import { sayAddress } from "../moment-times/sayAddress";
 import { sayMoment } from "../moment-times/sayMoment";
@@ -13,7 +16,6 @@ import type { IReadingEntry } from "./IReadingEntry";
 import { findMoment } from "./findMoment";
 import { findSources } from "./findSources";
 import { framePlacers } from "./framePlacers";
-import { isInside } from "./isInside";
 import { isLateChoice } from "./isLateChoice";
 import { leastDistances } from "./leastDistances";
 import { listAtoms } from "./listAtoms";
@@ -63,6 +65,8 @@ export function refuseRings(
       nodes.push({ needs: [], name: `the choice ${sayAddress(entry.address)}`, place: [...entry.segments, "groups"] }) - 1,
     ]),
   );
+  const choiceTrie: IChoicePathTrie | null = buildChoiceTrie(chosen);
+  const statementBodies: Map<IAutoMovieResolvedStatement, IStatementBodies> = new Map();
   const joined: readonly number[] = Dependency.group(
     reading.staging.bodies.length,
     parts.flatMap((part) => part.statements).flatMap(
@@ -132,11 +136,9 @@ export function refuseRings(
         undefined
       )
         needs.push(nodeOf(part, source));
-      for (const [entry, node] of chosen)
-        if (
-        isInside(statement, entry.address)
-      )
+      collectChosen(statement, (node: number): void => {
         needs.push(node);
+      });
     }
     for (
       const entry of
@@ -190,10 +192,8 @@ export function refuseRings(
         part.choice === reader.choice
       )
         continue;
-      for (
-        const { statement, address, from, to, cuts, ...names } of
-        part.statements
-      ) {
+      for (const resolved of part.statements) {
+        const { statement, address, from, to, cuts } = resolved;
         if (
           statement.type === "instant" ||
           statement.type === "condition" ||
@@ -202,7 +202,7 @@ export function refuseRings(
           continue;
         if (
           isLater(reader, use.moment, part, from) ||
-          canMove(statement.type, names, use) === false
+          canMove(resolved, use) === false
         )
           continue;
         for (const moment of [from, to, ...Array.from(cuts)])
@@ -212,34 +212,59 @@ export function refuseRings(
           )
             for (const source of findSources(part.reading, moment))
               needs.add(nodeOf(part, source));
-        for (const [entry, node] of chosen)
-          if (
-          isInside(address, entry.address)
-        )
+        collectChosen(address, (node: number): void => {
           needs.add(node);
+        });
       }
     }
     return Array.from(needs);
   }
 
+  function collectChosen(
+    address: IAutoMovieStagingAddress | null,
+    onNode: (node: number) => void,
+  ): void {
+    if (choiceTrie === null || address === null) return;
+    const { path, passes } = address;
+    let atPath: IChoicePathTrie | undefined = choiceTrie;
+    for (let i: number = 0; ; ++i) {
+      if (atPath.passes !== null) {
+        let atPass: IChoicePassTrie | undefined = atPath.passes;
+        for (let j: number = 0; ; ++j) {
+          const { nodes: found } = atPass;
+          for (let k: number = 0; k < found.length; ++k) onNode(found[k]!);
+          if (j === passes.length) break;
+          atPass = atPass.children.get(passes[j]!);
+          if (atPass === undefined) break;
+        }
+      }
+      if (i === path.length) break;
+      atPath = atPath.children.get(path[i]!);
+      if (atPath === undefined) break;
+    }
+  }
+
   function canMove(
-    type: IAutoMovieResolvedStatement["statement"]["type"],
-    { frames, bodies, coordinates, sets }: Pick<IAutoMovieResolvedStatement, "frames" | "bodies" | "coordinates" | "sets">,
+    resolved: IAutoMovieResolvedStatement,
     use: IHeldUse,
   ): boolean {
-    const own: ReadonlySet<number> = new Set([
-      ...frames.flatMap((frame) => framePlacers(frame).bodies),
-      ...Array.from(bodies),
-      ...coordinates.map(({ body }): number => body),
-      ...sets.flatMap((set): readonly number[] => set.parts.map((
-        { body },
-      ): number => body)),
-    ]);
-    const groups: ReadonlySet<number> = new Set(
-      Array.from(own).map((body: number): number => joined[body]!),
-    );
+    let cached: IStatementBodies | undefined = statementBodies.get(resolved);
+    if (cached === undefined) {
+      const own: Set<number> = new Set();
+      for (const frame of resolved.frames)
+        for (const body of framePlacers(frame).bodies) own.add(body);
+      for (const body of resolved.bodies) own.add(body);
+      for (const coordinate of resolved.coordinates) own.add(coordinate.body);
+      for (const set of resolved.sets)
+        for (const part of set.parts) own.add(part.body);
+      const groups: Set<number> = new Set();
+      for (const body of own) groups.add(joined[body]!);
+      cached = { own, groups };
+      statementBodies.set(resolved, cached);
+    }
+    const { own, groups } = cached;
     return use.bodies.some((body: number): boolean => groups.has(joined[body]!)) ||
-      (type === "base" &&
+      (resolved.statement.type === "base" &&
       use.bases.some((
       body: number,
     ): boolean => own.has(body)));
@@ -306,4 +331,52 @@ interface INode {
 
   /** Where the author wrote what makes it depend on others, or `null`. */
   readonly place: Reading.ReadingPath | null;
+}
+
+interface IStatementBodies {
+  readonly own: ReadonlySet<number>;
+  readonly groups: ReadonlySet<number>;
+}
+
+interface IChoicePassTrie {
+  readonly children: Map<number, IChoicePassTrie>;
+  readonly nodes: number[];
+}
+
+interface IChoicePathTrie {
+  readonly children: Map<string, IChoicePathTrie>;
+  passes: IChoicePassTrie | null;
+}
+
+function buildChoiceTrie(
+  chosen: ReadonlyMap<IReadingEntry, number>,
+): IChoicePathTrie | null {
+  if (chosen.size === 0) return null;
+  const root: IChoicePathTrie = { children: new Map(), passes: null };
+  for (const [entry, node] of chosen) {
+    let atPath: IChoicePathTrie = root;
+    const { path, passes } = entry.address;
+    for (let i: number = 0; i < path.length; ++i) {
+      const segment: string = path[i]!;
+      let next: IChoicePathTrie | undefined = atPath.children.get(segment);
+      if (next === undefined) {
+        next = { children: new Map(), passes: null };
+        atPath.children.set(segment, next);
+      }
+      atPath = next;
+    }
+    if (atPath.passes === null) atPath.passes = { children: new Map(), nodes: [] };
+    let atPass: IChoicePassTrie = atPath.passes;
+    for (let j: number = 0; j < passes.length; ++j) {
+      const pass: number = passes[j]!;
+      let next: IChoicePassTrie | undefined = atPass.children.get(pass);
+      if (next === undefined) {
+        next = { children: new Map(), nodes: [] };
+        atPass.children.set(pass, next);
+      }
+      atPass = next;
+    }
+    atPass.nodes.push(node);
+  }
+  return root;
 }

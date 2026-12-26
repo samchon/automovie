@@ -57,21 +57,40 @@ export function prepareStagedNodes(
     });
   }
   const lift: IPlace = inverse(rests[0]!);
+  // Pre-allocated scratch vectors and quaternions for zero-allocation per-frame updates.
+  const posA: THREE.Vector3 = new THREE.Vector3();
+  const posB: THREE.Vector3 = new THREE.Vector3();
+  const posC: THREE.Vector3 = new THREE.Vector3();
+  const rotA: THREE.Quaternion = new THREE.Quaternion();
+  const rotB: THREE.Quaternion = new THREE.Quaternion();
+  const rotC: THREE.Quaternion = new THREE.Quaternion();
   return (root, frames): void => {
     // Every place is worked out from the frames, so the order of the nodes is free.
-    for (const { node, link, above, before, after, scale } of bound) {
-      const { position, rotation }: IPlace =
-        compose(
-          compose(
-            before,
-            compose(inverse(place(frames, above)), place(frames, link)),
-          ),
-          after,
-        );
-      put(node, position.divide(scale), rotation);
+    for (let i: number = 0; i < bound.length; ++i) {
+      const { node, link, above, before, after, scale }: INode = bound[i]!;
+      const aboveOff: number = 7 * above;
+      const linkOff: number = 7 * link;
+      // 1. aboveInv = inverse(place(frames, above))
+      rotA.fromArray(frames, aboveOff + 3).conjugate();
+      posA.fromArray(frames, aboveOff).negate().applyQuaternion(rotA);
+      // 2. rel = compose(aboveInv, place(frames, link))
+      posB.fromArray(frames, linkOff).applyQuaternion(rotA).add(posA);
+      rotB.fromArray(frames, linkOff + 3);
+      rotA.multiply(rotB);
+      // 3. mid = compose(before, rel)
+      posB.applyQuaternion(before.rotation).add(before.position);
+      rotC.copy(before.rotation).multiply(rotA);
+      // 4. final = compose(mid, after)
+      posC.copy(after.position).applyQuaternion(rotC).add(posB);
+      rotC.multiply(after.rotation);
+      put(node, posC.divide(scale), rotC);
     }
-    const { position, rotation }: IPlace = compose(place(root, 0), lift);
-    put(object, position, rotation);
+    // compose(place(root, 0), lift)
+    rotA.fromArray(root, 3);
+    posA.fromArray(root, 0);
+    posC.copy(lift.position).applyQuaternion(rotA).add(posA);
+    rotC.copy(rotA).multiply(lift.rotation);
+    put(object, posC, rotC);
   };
 }
 

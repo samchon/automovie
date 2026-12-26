@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import { RECOVERY_SCALE_SPACE_RULES } from "./RECOVERY_SCALE_SPACE_RULES";
 
 /**
@@ -41,12 +43,11 @@ export function measureRecoveryFeatureOrientations(
       const gx: number = layer[at + 1]! - layer[at - 1]!,
         gy: number = layer[at + width]! - layer[at - width]!;
       const bin: number = Math.round(
-        (Math.atan2(gy, gx) * bins) / (2 * Math.PI),
+        (AutoMovieGeometryMath.atan2(gy, gx) * bins) / (2 * Math.PI),
       );
-      raw[(bin +
-        bins) %
-        bins]! +=
-        Math.exp(-distance / (2 * window ** 2)) * Math.hypot(gx, gy);
+      raw[(bin + bins) % bins]! +=
+        AutoMovieGeometryMath.exp(-distance / (2 * window ** 2)) *
+        AutoMovieGeometryMath.hypot(gx, gy);
     }
   const histogram: number[] = Array.from(raw, (
     _: number,

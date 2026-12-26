@@ -11,6 +11,7 @@ import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { searchBracketedCrossing } from "../numeric-search/bracketedSearch/searchBracketedCrossing";
 import { constructionPhase } from "../scalar-arithmetic/scalarArithmetic/constructionPhase";
 import type { ICorrespondenceConstructionPortCurveUnwrapped } from "./ICorrespondenceConstructionPortCurveUnwrapped";
+import { atan2Binary64 } from "../binary64/binary64Operations";
 
 /**
  * Read the child's rail phase at each loop point by angle, or the refusal.
@@ -74,7 +75,7 @@ export function correspondenceConstructionPortCurvePhases(
       p,
       centre,
     );
-    return Math.atan2(
+    return atan2Binary64(
       AutoMovieGeometrySolidVector.dot(d, e2),
       AutoMovieGeometrySolidVector.dot(d, e1),
     );

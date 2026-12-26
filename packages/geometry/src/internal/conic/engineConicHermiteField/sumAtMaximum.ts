@@ -1,6 +1,12 @@
 import type { IAutoMovieAlgebra } from "../../../geometry/construction/IAutoMovieAlgebra";
 
-/** Sum logs in order, reusing an already read primal gauge. */
+/**
+ * Sum exponentials in log space by shifting every term by the largest primal
+ * value (`m + log(sum(exp(x_i - m)))`) to prevent intermediate overflow and
+ * catastrophic underflow.
+ *
+ * @reference [Blanchard, Higham and Higham (2021)](https://doi.org/10.1093/imanum/draa038): max-shifted log-sum-exp evaluation
+ */
 export function sumAtMaximum<T>(
   ops: IAutoMovieAlgebra<T>,
   values: readonly T[],

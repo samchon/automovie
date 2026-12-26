@@ -98,6 +98,8 @@ export function createCarryBasketArchetype(
       },
     ],
     connections: well.connections,
+    // Both carrying posts end in the handle bar's axis.
+    fits: [{ parts: ["handle", "frontPost", "backPost"], depth: gripRadius }],
     // Neither upright nor folded down does the bar meet the rim.
     relations: [{ type: "apart", things: ["handle"], from: WALLS }],
     joints: [

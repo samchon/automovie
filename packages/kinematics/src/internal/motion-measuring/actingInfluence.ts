@@ -22,6 +22,18 @@ export function actingInfluence(
   bodies: Iterable<number>,
   { start, end }: IAutoMovieMotionInterval,
 ): string | null {
+  if (context.influences !== undefined) {
+    if (context.influences.length === 0) return null;
+    for (const one of context.influences) {
+      const meets: boolean = start === end
+        ? one.during.start <= start && one.during.end >= start
+        : one.during.start < end && one.during.end > start;
+      if (!meets) continue;
+      for (const body of bodies)
+        if (one.bodies.has(body)) return one.name;
+    }
+    return null;
+  }
   const group: ReadonlySet<number> = new Set(bodies);
   const acts = (one: IAutoMovieResolvedStatement): boolean => {
     if (one.statement.type !== "influence") return false;

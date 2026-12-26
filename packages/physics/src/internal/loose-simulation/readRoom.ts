@@ -12,7 +12,7 @@ import type { ILooseRoom } from "./ILooseRoom";
  * @param here Receives the place of the point in the axes of the solid.
  */
 export function readRoom(
-  { gaps, spots }: Pick<ILooseRoom, "gaps" | "spots">,
+  { gaps, spots, points }: Pick<ILooseRoom, "gaps" | "spots" | "points">,
   slot: number,
   poses: Float64Array,
   solid: number,
@@ -24,14 +24,22 @@ export function readRoom(
     poses,
     7 * solid,
     -1,
-    places[3 * point] - poses[7 * solid],
-    places[3 * point + 1] - poses[7 * solid + 1],
-    places[3 * point + 2] - poses[7 * solid + 2],
+    places[3 * point]! - poses[7 * solid]!,
+    places[3 * point + 1]! - poses[7 * solid + 1]!,
+    places[3 * point + 2]! - poses[7 * solid + 2]!,
     here,
   );
-  return gaps[slot] - Math.sqrt(
-    (here[0] - spots[3 * slot]) ** 2 +
-      (here[1] - spots[3 * slot + 1]) ** 2 +
-      (here[2] - spots[3 * slot + 2]) ** 2,
+  if (points !== undefined) {
+    const known: Float64Array | undefined = points.get(slot);
+    if (known === undefined) return -Infinity;
+    const dx: number = here[0]! - known[1]!;
+    const dy: number = here[1]! - known[2]!;
+    const dz: number = here[2]! - known[3]!;
+    return known[0]! - Math.sqrt(dx * dx + dy * dy + dz * dz);
+  }
+  return gaps[slot]! - Math.sqrt(
+    (here[0]! - spots[3 * slot]!) ** 2 +
+      (here[1]! - spots[3 * slot + 1]!) ** 2 +
+      (here[2]! - spots[3 * slot + 2]!) ** 2,
   );
 }

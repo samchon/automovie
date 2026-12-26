@@ -307,7 +307,7 @@ export function writeLaps(
         );
       }
       stays =
-        !middle && staysSliding(rule, slides, spring.slips, slip, goes, up);
+        !middle && staysSliding(rule, slides, spring.slips, slip, goes, up, 2 * weight * RISES * tolerance);
       anchor =
         [-give * spring.force[0], -give * spring.force[1], -give * spring.force[2]];
     }

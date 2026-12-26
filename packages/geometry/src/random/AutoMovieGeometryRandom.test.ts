@@ -206,6 +206,26 @@ describe("AutoMovieGeometryRandom", (): void => {
               throwsError(
                 () => AutoMovieGeometryRandom.createFractalNoise3(seed, 4, 1),
                 ["roughness"],
+              ) &&
+              throwsError(
+                () => AutoMovieGeometryRandom.createFractalNoise2(seed, NaN, 0.5),
+                ["octaves"],
+              ) &&
+              throwsError(
+                () => AutoMovieGeometryRandom.createFractalNoise3(seed, 1.5, 0.5),
+                ["octaves"],
+              ) &&
+              throwsError(
+                () => AutoMovieGeometryRandom.createFractalNoise2(seed, 2, NaN),
+                ["roughness"],
+              ) &&
+              throwsError(
+                () => AutoMovieGeometryRandom.createGradientNoise2(seed)(NaN, 0),
+                ["x"],
+              ) &&
+              throwsError(
+                () => AutoMovieGeometryRandom.createGradientNoise3(seed)(0, NaN, 0),
+                ["y"],
               )
             );
           },
@@ -337,5 +357,30 @@ describe("AutoMovieGeometryRandom", (): void => {
       "0a99c907b6f64763",
       "both empty fields retain their separators",
     );
+  });
+
+  test("derives exact 52-bit numeric seeds from the leading thirteen hex digits", (): void => {
+    const limit: number = 4503599627370496; // 2^52
+    const samples: readonly (readonly [number, readonly string[]])[] = [
+      [0, []],
+      [0, ["a", "bc"]],
+      [0, ["ab", "c"]],
+      [-17, ["shot", "take-1"]],
+      [9007199254740991, ["frame", "0"]],
+    ];
+    const seen: Set<number> = new Set();
+    for (const [seed, ids] of samples) {
+      const value: number = AutoMovieGeometryRandom.deriveNumericSeed(seed, ...ids);
+      assert.ok(Number.isSafeInteger(value) && value >= 0 && value < limit);
+      assert.equal(
+        value,
+        Number.parseInt(
+          AutoMovieGeometryRandom.deriveSeed(String(seed), ...ids).slice(0, 13),
+          16,
+        ),
+      );
+      seen.add(value);
+    }
+    assert.equal(seen.size, samples.length);
   });
 });

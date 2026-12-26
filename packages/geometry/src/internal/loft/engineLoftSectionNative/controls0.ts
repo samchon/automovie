@@ -8,6 +8,7 @@ import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLo
 import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { lists } from "./lists";
+import { cosBinary64, sinBinary64 } from "../../binary64/binary64Operations";
 
 const GUIDE_TANGENTS: readonly AutoMovieVector2Tuple[] = [
   [0, 1],
@@ -72,7 +73,7 @@ export function controls0(
         const split: readonly number[] = list[i]!;
         const angle: number = split[2]!;
         points.push([split[0]!, split[1]!]);
-        tangents.push([Math.cos(angle), Math.sin(angle)]);
+        tangents.push([cosBinary64(angle), sinBinary64(angle)]);
         pieces.push(split[3]!);
       }
     }

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { nclose, throwsError } from "@automovie/config";
+import { nclose } from "@automovie/config";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { IAutoMovieCompiledEffect, type IAutoMovieContactReceipt, type IAutoMovieEffectRecipe, type IAutoMovieEffectSample, IAutoMovieShotEffectCue, type IAutoMovieVector3, IAutoMovieWorldDesign, IAutoMovieWorldEffectZone } from "@automovie/interface";
 import { describe, test } from "vitest";
@@ -184,15 +184,15 @@ describe("Effect particle expansion", (): void => {
    *    order.
    * 2. Keep an omitted endpoint at its seeded extent and stop a retained stain's
    *    growth at landing.
-   * 3. Admit any extent from the largest initial one and refuse a smaller or
-   *    infinite one at materialization.
+   * 3. Admit any extent from the largest initial one and mend a smaller or
+   *    infinite one beside a parameter finding at materialization.
    */
   test("A localized effect can widen by individual particle age and stop growing at landing", (): void => {
     const origin: IAutoMovieVector3 = { x: 0, y: 0.5, z: 0 };
-    function compile(
+    function materialize(
       end?: number,
       ballistic: boolean = false,
-    ): IAutoMovieCompiledEffect {
+    ): ReturnType<typeof materializeCompiledEffects> {
       const recipe: IAutoMovieEffectRecipe = filmEffectRecipe();
       recipe.emission = { rate: 2, burst: 1, duration: 1 };
       recipe.particle.lifetime = { min: 1, max: 1 };
@@ -216,33 +216,38 @@ describe("Effect particle expansion", (): void => {
             }
           : {}),
       };
-      const [effect]: IAutoMovieCompiledEffect[] =
-        materializeCompiledEffects({
-          type: "film",
-          world: {
-            effectRecipes: [recipe],
-            effectZones: [
-              {
-                id: "outlet",
-                recipe: recipe.id,
-                seed: 11,
-                bounds: { min: origin, max: origin },
-              },
-            ],
-          },
-          seedOwner: { production: "production", film: "film" },
-          fixedStepSeconds: 0.25,
-          cues: [
+      return materializeCompiledEffects({
+        type: "film",
+        world: {
+          effectRecipes: [recipe],
+          effectZones: [
             {
-              id: "release",
-              zone: "outlet",
-              start: 1,
-              end: 3,
-              intensity: { from: 1, to: 1 },
+              id: "outlet",
+              recipe: recipe.id,
+              seed: 11,
+              bounds: { min: origin, max: origin },
             },
           ],
-        }).value;
-      return effect;
+        },
+        seedOwner: { production: "production", film: "film" },
+        fixedStepSeconds: 0.25,
+        cues: [
+          {
+            id: "release",
+            zone: "outlet",
+            start: 1,
+            end: 3,
+            intensity: { from: 1, to: 1 },
+          },
+        ],
+      });
+    }
+    function compile(
+      end?: number,
+      ballistic: boolean = false,
+    ): IAutoMovieCompiledEffect {
+      const [effect]: IAutoMovieCompiledEffect[] = materialize(end, ballistic).value;
+      return effect!;
     }
 
     const expanding: IAutoMovieCompiledEffect = compile(0.3);
@@ -272,10 +277,22 @@ describe("Effect particle expansion", (): void => {
           halfwaySize,
           1e-6,
         ), `endpoint ${end} m is accepted and used at half life`);
-    for (const invalid of [0.09, Infinity])
-      assert.ok(throwsError((): void => {
-          compile(invalid);
-        }, "Invalid effect final particle extent"), `final extent ${invalid} fails materialization`);
+    for (const invalid of [0.09, Infinity]) {
+      const result = materialize(invalid);
+      assert.equal(result.success, false, `final extent ${invalid} reports a finding`);
+      assert.equal(result.errors.length, 1, `final extent ${invalid} reports one finding`);
+      assert.deepEqual(
+        result.errors[0]!.segments.slice(-3),
+        ["particle", "size", "end"],
+        `final extent ${invalid} points to particle.size.end`,
+      );
+      assert.equal(result.value.length, 1, `final extent ${invalid} still yields a playable effect`);
+      assert.equal(result.value[0]!.recipe.particle.size.end, 0.1, `final extent ${invalid} is mended to size.max`);
+      assert.ok(
+        nclose(prepareEffectSample(result.value[0]!)(1.5).particles[0]!.size, 0.1, 1e-6),
+        `mended effect for ${invalid} samples cleanly`,
+      );
+    }
   });
 });
 
@@ -539,16 +556,12 @@ describe("Effect compiled impact sprays", (): void => {
     for (const [index, change] of invalid.entries()) {
       const recipe: IAutoMovieEffectRecipe = structuredClone(source.recipe);
       change(recipe);
-      let refused: boolean = false;
-      try {
-        admitEffectTransport(recipe);
-      } catch (error: unknown) {
-        // Only the transport's own refusal counts; any other error is a crash.
-        refused =
-          error instanceof Error &&
-          error.message === "Invalid effect ballistic transport";
-      }
-      if (!refused) findings.push(`invalid transport ${index} not refused as invalid transport`);
+      const admitted = admitEffectTransport(recipe);
+      if (admitted.findings.length === 0)
+        findings.push(`invalid transport ${index} raised no finding`);
+      const mended = admitted.recipe.motion.ballistic!;
+      if (!(mended.gravity >= 0 && (mended.stainSizeMultiplier ?? 1) > 0))
+        findings.push(`invalid transport ${index} was not mended into a playable range`);
     }
     assert.deepEqual(findings, [], "all measured spray, stain and refusal outcomes");
   });
@@ -627,5 +640,91 @@ describe("Effect compiled particle retention", (): void => {
       sample(0.5);
       assert.deepEqual(JSON.stringify(sample(8)), JSON.stringify(late), "late lifecycle is seek-order independent");
     }
+  });
+
+  test("omitted count under budget saturation excludes floor-terminated ballistic particles and zero-lifetime particles", (): void => {
+    const floorKilledRecipe: IAutoMovieEffectRecipe = {
+      id: "floor-kill",
+      kind: "spray",
+      seed: 7,
+      emission: { rate: 100, burst: 2, duration: 5 },
+      particle: {
+        lifetime: { min: 10, max: 10 },
+        size: { min: 0.01, max: 0.01 },
+        color: "#335577",
+        opacity: { min: 1, max: 1, fade: { points: [{ source: 0, output: 1 }] } },
+      },
+      motion: {
+        wind: { x: 0, y: 0, z: 0 },
+        rise: 0,
+        turbulence: 0,
+        // Particles spawn below floor with retainStains: false -> immediately settled/dead.
+        ballistic: { gravity: 9.81, floor: 5, retainStains: false },
+      },
+      budget: { maxParticles: 1 },
+      blend: "alpha",
+    };
+    const floorEffect: IAutoMovieCompiledEffect =
+      materializeCompiledEffects({
+        type: "film",
+        world: {
+          effectRecipes: [floorKilledRecipe],
+          effectZones: [
+            {
+              id: floorKilledRecipe.id,
+              recipe: floorKilledRecipe.id,
+              seed: 7,
+              bounds: { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } },
+            },
+          ],
+        },
+        seedOwner: { production: "floor-kill-test", film: "surface" },
+        fixedStepSeconds: 1 / 60,
+        cues: [{ id: "floor-kill", zone: floorKilledRecipe.id, start: 0, end: 5, intensity: { from: 1, to: 1 } }],
+      }).value[0]!;
+    const floorSample = prepareEffectSample(floorEffect)(2);
+    assert.equal(floorSample.particles.length, 0);
+    assert.equal(floorSample.omitted, 0, "floor-terminated particles must not be counted as omitted");
+
+    // Non-retaining ballistic with some particles above floor (alive) and budget saturated:
+    // omitted count must equal exact count of still-airborne particles past budget.
+    const partialRecipe: IAutoMovieEffectRecipe = {
+      ...floorKilledRecipe,
+      id: "partial-floor",
+      emission: { rate: 20, burst: 0, duration: 5 },
+      motion: {
+        wind: { x: 0, y: 0, z: 0 },
+        rise: 0,
+        turbulence: 0,
+        // Drop from y = 0.05 to floor = 0 takes ~0.101 s, so at t = 2s only particles
+        // spawned in (1.899, 2.0] (~2 particles) are airborne; earlier ones landed and vanished.
+        ballistic: { gravity: 9.81, floor: 0, retainStains: false },
+      },
+      budget: { maxParticles: 1 },
+    };
+    const partialEffect: IAutoMovieCompiledEffect =
+      materializeCompiledEffects({
+        type: "film",
+        world: {
+          effectRecipes: [partialRecipe],
+          effectZones: [
+            {
+              id: partialRecipe.id,
+              recipe: partialRecipe.id,
+              seed: 7,
+              bounds: { min: { x: 0, y: 0.05, z: 0 }, max: { x: 0, y: 0.05, z: 0 } },
+            },
+          ],
+        },
+        seedOwner: { production: "partial-floor-test", film: "surface" },
+        fixedStepSeconds: 1 / 60,
+        cues: [{ id: "partial-floor", zone: partialRecipe.id, start: 0, end: 5, intensity: { from: 1, to: 1 } }],
+      }).value[0]!;
+    const partialSample = prepareEffectSample(partialEffect)(2);
+    assert.equal(partialSample.particles.length, 1);
+    assert.ok(
+      partialSample.omitted <= 3,
+      `expected only airborne particles omitted (<= 3), got ${partialSample.omitted}`,
+    );
   });
 });

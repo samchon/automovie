@@ -99,9 +99,10 @@ export function layStart(
   /** What holds sheets and volumes. The points that a link carries come last, because nothing else moves them. */
   const seats: ISeat[] = [];
   for (const hold of holds) {
-    const { during, a, b, over } = hold;
+    const { during, a, b, over, directions } = hold;
     if (
       over ||
+      directions.length === 0 ||
       second < during.start ||
       second >= during.end ||
       readOpen(hold, second) > 0
@@ -132,9 +133,28 @@ export function layStart(
     const seat: readonly number[] = place.map(
       (value, axis) => value - beside[axis],
     );
-    if (wide)
-      seats.push({ points: loose.points, weights: loose.weights, place: seat });
-    else spots.set(loose.points[0], seat);
+    // Hold directions live in `b`'s axes. Only project onto a subspace when `b`'s axes are
+    // known in world space (`b` is firm, or `b` has no loose site so its axes are world axes);
+    // when `b` carries a deformable loose site (such as a cord tangent frame), its final axes
+    // are not known until settling, so lay the point at `seat` rather than folding along rest axes.
+    const ways: readonly (readonly [number, number, number])[] | undefined =
+      directions.length < 9 && (firm === b || loose.site === undefined)
+        ? basisOf(directions, firm === b ? frame : null)
+        : undefined;
+    if (ways !== undefined && ways.length === 0) continue;
+    if (wide) {
+      seats.push({ points: loose.points, weights: loose.weights, place: seat, ways });
+    } else if (ways !== undefined) {
+      const point: number = loose.points[0]!;
+      const at: number = 3 * point;
+      const dx: number = seat[0]! - places[at]!;
+      const dy: number = seat[1]! - places[at + 1]!;
+      const dz: number = seat[2]! - places[at + 2]!;
+      const proj: readonly [number, number, number] = projectAlong(dx, dy, dz, ways);
+      spots.set(point, [places[at]! + proj[0], places[at + 1]! + proj[1], places[at + 2]! + proj[2]]);
+    } else {
+      spots.set(loose.points[0], seat);
+    }
   }
   seats.push(
     ...ties.map(({ point }): ISeat => ({ points: [point], weights: [1], place: spots.get(point)! })),
@@ -243,6 +263,53 @@ interface ISeat {
 
   /** Where that mean goes, metres in the world. */
   readonly place: readonly number[];
+
+  /** Orthonormal constrained world directions when the hold constrains a strict subspace (< 3D). */
+  readonly ways?: readonly (readonly [number, number, number])[];
+}
+
+/** Build an orthonormal world-space basis from 1 or 2 hold directions. */
+function basisOf(
+  directions: Float64Array,
+  frame: Float64Array | null,
+): readonly (readonly [number, number, number])[] {
+  const basis: [number, number, number][] = [];
+  for (let at: number = 0; at + 2 < directions.length; at += 3) {
+    const raw: readonly number[] = frame
+      ? turnVector(frame, { x: directions[at]!, y: directions[at + 1]!, z: directions[at + 2]! }, 1)
+      : [directions[at]!, directions[at + 1]!, directions[at + 2]!];
+    let x: number = raw[0]!;
+    let y: number = raw[1]!;
+    let z: number = raw[2]!;
+    for (const prev of basis) {
+      const dot: number = x * prev[0] + y * prev[1] + z * prev[2];
+      x -= dot * prev[0];
+      y -= dot * prev[1];
+      z -= dot * prev[2];
+    }
+    const len: number = Math.sqrt(x * x + y * y + z * z);
+    if (len > 1e-12) basis.push([x / len, y / len, z / len]);
+  }
+  return basis;
+}
+
+/** Project `(dx, dy, dz)` orthogonally onto an orthonormal basis `ways`. */
+function projectAlong(
+  dx: number,
+  dy: number,
+  dz: number,
+  ways: readonly (readonly [number, number, number])[],
+): readonly [number, number, number] {
+  let px: number = 0;
+  let py: number = 0;
+  let pz: number = 0;
+  for (const [wx, wy, wz] of ways) {
+    const dot: number = dx * wx + dy * wy + dz * wz;
+    px += dot * wx;
+    py += dot * wy;
+    pz += dot * wz;
+  }
+  return [px, py, pz];
 }
 
 /** Move a sheet or a volume to what holds it. */
@@ -253,25 +320,29 @@ function seatPoints(
   seats: readonly ISeat[],
   distance: number,
 ): void {
-  function miss({ points, weights, place }: ISeat): readonly number[] {
-    return place.map(
-      (value, axis) => value - points.reduce((sum, point, k) => sum + weights[k] * places[3 * point + axis], 0),
+  function miss({ points, weights, place, ways }: ISeat): readonly number[] {
+    const raw: readonly number[] = place.map(
+      (value, axis) => value - points.reduce((sum, point, k) => sum + weights[k]! * places[3 * point + axis]!, 0),
     );
+    return ways !== undefined
+      ? projectAlong(raw[0]!, raw[1]!, raw[2]!, ways)
+      : raw;
   }
   const misses: readonly (readonly number[])[] = seats.map(miss);
-  if (misses.some(([x, y, z]) => x * x + y * y + z * z > distance * distance)) {
+  if (misses.some(([x, y, z]) => x! * x! + y! * y! + z! * z! > distance * distance)) {
     const move: readonly number[] = [0, 1, 2].map(
-      (axis) => misses.reduce((sum, own) => sum + own[axis], 0) / misses.length,
+      (axis) => misses.reduce((sum, own) => sum + own[axis]!, 0) / misses.length,
     );
     for (let at: number = 3 *
       first; at < 3 * (first +
       count); ++at)
-      places[at] += move[at %
-      3];
+      places[at]! += move[at %
+      3]!;
   }
   for (const seat of seats) {
-    if (seat.points.length === 1) places.set(seat.place, 3 * seat.points[0]);
-    else {
+    if (seat.points.length === 1 && seat.ways === undefined) {
+      places.set(seat.place, 3 * seat.points[0]!);
+    } else {
       const rest: readonly number[] = miss(seat);
       for (const point of new Set(seat.points))
         for (
@@ -280,7 +351,7 @@ function seatPoints(
         ++axis
       )
         places[3 * point +
-        axis] += rest[axis];
+        axis]! += rest[axis]!;
     }
   }
 }

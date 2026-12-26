@@ -13,6 +13,11 @@ export async function runProductionPhysics(
   options: AutoMovieHostPhysics.IInput,
 ): Promise<AutoMovieHostPhysics.IResult> {
   const { file, destination, maximumBytes } = options;
+  if (
+    maximumBytes !== undefined &&
+    (!Number.isSafeInteger(maximumBytes) || maximumBytes <= 0)
+  )
+    throw new RangeError("maximumBytes must be a positive safe integer.");
   const directory: string = await realpath(root);
   const entry: string = await realpath(path.resolve(directory, file));
   const producer: IPhysicsProducer =

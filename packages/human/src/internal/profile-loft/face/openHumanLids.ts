@@ -1,19 +1,30 @@
 import { AutoMovieGeometryMath, AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanHeadIdentity } from "@automovie/interface";
 
+import { humanEyeGlobeDerive } from "../../head/eye-globe/humanEyeGlobeDerive";
 import { resolveHumanEyeGlobe } from "../../head/eye-globe/resolveHumanEyeGlobe";
 import { HUMAN_LID_FILM as FILM } from "./HUMAN_LID_FILM";
 import type { IHumanLidOpening } from "./IHumanLidOpening";
 
-/** Height of the middle between the corners against the middle of the eye, as a share of the fissure's length. */
-const CORNERS: number = -0.0925;
+/**
+ * Height of the intercanthal axis against the pupil centre, as a share of the
+ * fissure's length. Placing the intercanthal line just below the pupil centre
+ * keeps the resting lower lid margin tangent to the inferior corneal limbus
+ * (`MRD2 <= limbusRadius`, zero inferior scleral show) while giving a natural
+ * `MRD1 ≈ 4.3–5.4 mm` upper lid margin reflex distance (Farkas 1994; Bobrow et al.).
+ */
+const CORNERS: number = -0.019;
 /** How far the line from the inner to the outer corner rises where the person states no tilt, in degrees. */
 const TILT: number = 6.4;
-/** Way from the margin of the upper lid to its crease, and how far the skin goes back there, where the person states none, as shares of the fissure's length. */
-const CREASE = { height: 0.1009, depth: 0.00347 } as const;
-/** Shares of the fissure's height over and under the line between the corners. */
-const UPPER: number = 0.478;
-const LOWER: number = 0.525;
+/**
+ * Way from the margin of the upper lid to its supratarsal crease, and how far
+ * the skin recesses there, where the person states none, as shares of the
+ * fissure's length (~7.5 mm height and ~1.65 mm depth on a 30 mm eye; Farkas 1994).
+ */
+const CREASE = { height: 0.25, depth: 0.055 } as const;
+/** Shares of the fissure's height over and under the intercanthal line. */
+const UPPER: number = 0.508;
+const LOWER: number = 0.492;
 /**
  * Course of the margins: (4 t (1 - t)) ^ fullness with t the share of the way
  * from the inner corner to the power of the skew.
@@ -57,18 +68,32 @@ export function openHumanLids(eye: AutoMovieVector3Tuple, { face }: IAutoMovieHu
     palpebralFissureLength: length, palpebralFissureHeight: height,
     canthalTilt = TILT, creaseHeight = CREASE.height * length, creaseDepth = CREASE.depth * length,
   } = face.eyePair[side];
-  const rise: number = Math.tan(canthalTilt * Math.PI / 180);
+  const rise: number = AutoMovieGeometryMath.tan(canthalTilt * Math.PI / 180);
   const upward: number = Math.max(BREADTH.up * length, (creaseHeight + OVER * length) / LAP);
   const inside: number = face.intercanthalWidth / 2 - eye[0];
   const middle: readonly [number, number] = [inside + length / 2, length * CORNERS];
-  const shell: IHumanLidOpening["shell"] = (radius, left, up) => {
-    const off: number = Math.hypot(left, up);
-    const bend: number = TANGENT * radius;
-    const deep: number = Math.sqrt(radius * radius - Math.min(off, bend) ** 2);
-    const medial: number = CARUNCLE * length * U.smoothstepBetween(0, 1, (middle[0] - left - length / 4) / (length / 4));
-    return deep - Math.max(0, off - bend) * bend / Math.sqrt(radius * radius - bend * bend) + medial;
+  const globe = resolveHumanEyeGlobe(face.eyeGlobe?.[side]);
+  const { radial } = globe;
+  const derived = humanEyeGlobeDerive(globe);
+  const cornea: IHumanLidOpening["cornea"] = (radius, left, up) => {
+    const off: number = AutoMovieGeometryMath.hypot(left, up);
+    const corneaRadius: number = globe.cornealRadius + (radius - radial);
+    return off < corneaRadius
+      ? derived.cornealCentre + Math.sqrt(corneaRadius * corneaRadius - off * off)
+      : -Infinity;
   };
-  const { radial } = resolveHumanEyeGlobe(face.eyeGlobe?.[side]);
+  const shell: IHumanLidOpening["shell"] = (radius, left, up) => {
+    const off: number = AutoMovieGeometryMath.hypot(left, up);
+    const axialRadius: number = derived.axial + (radius - radial);
+    const bend: number = TANGENT * radius;
+    const clamped: number = Math.min(off, bend);
+    const bendFrac: number = clamped / radius;
+    const deep: number = axialRadius * Math.sqrt(1 - bendFrac * bendFrac);
+    const slope: number = (axialRadius * bend) / (radius * Math.sqrt(radius * radius - bend * bend));
+    const sclera: number = deep - Math.max(0, off - bend) * slope;
+    const medial: number = CARUNCLE * length * U.smoothstepBetween(0, 1, (middle[0] - left - length / 4) / (length / 4));
+    return Math.max(sclera, cornea(radius, left, up)) + medial;
+  };
   const edge = (share: number, lid: "upper" | "lower", off: (course: number) => number, short: number, low: number): AutoMovieVector3Tuple => {
     const t: number = AutoMovieGeometryMath.pow(Math.min(1, Math.max(0, share)), SKEW);
     const course: number = AutoMovieGeometryMath.pow(Math.max(0, 4 * t * (1 - t)), FULLNESS);
@@ -79,20 +104,21 @@ export function openHumanLids(eye: AutoMovieVector3Tuple, { face }: IAutoMovieHu
   };
   const margin: IHumanLidOpening["margin"] = (share, lid) => edge(share, lid, (course) => length * (CORNER + (LASHES[lid] - CORNER) * course), 0, 0);
   const breadth: IHumanLidOpening["breadth"] = (left, up) => {
-    const size: number = Math.hypot(left, up) || 1;
-    const across: number = (left / size) ** 2;
+    const size: number = AutoMovieGeometryMath.hypot(left, up) || 1;
+    const acrossRatio: number = left / size;
+    const across: number = acrossRatio * acrossRatio;
     return across * length * (left < 0 ? BREADTH.inside : BREADTH.outside) + (1 - across) * (up > 0 ? upward : BREADTH.down * length);
   };
   const rim: readonly AutoMovieVector3Tuple[] = (["upper", "lower"] as const).flatMap((lid) =>
-    Array.from({ length: POINTS + 1 }, (_, i) => margin((1 - Math.cos(Math.PI * i / POINTS)) / 2, lid)));
+    Array.from({ length: POINTS + 1 }, (_, i) => margin((1 - AutoMovieGeometryMath.cos(Math.PI * i / POINTS)) / 2, lid)));
   return {
-    eye, radius: radial, shell, middle, breadth, margin, lap: LAP, crease: { height: creaseHeight, depth: creaseDepth },
+    eye, radius: radial, axial: derived.axial, shell, cornea, middle, breadth, margin, lap: LAP, crease: { height: creaseHeight, depth: creaseDepth },
     beside: (left, up) => {
       const share: number = (left - inside) / length;
       if (share > 0 && share < 1 && up < margin(share, "upper")[1] && up > margin(share, "lower")[1]) return 0;
       let [off, x, y]: [number, number, number] = [Infinity, 0, 0];
       for (const [a, b] of rim) {
-        const way: number = Math.hypot(left - a, up - b);
+        const way: number = AutoMovieGeometryMath.hypot(left - a, up - b);
         if (way < off) [off, x, y] = [way, left - a, up - b];
       }
       return off / breadth(x, y);

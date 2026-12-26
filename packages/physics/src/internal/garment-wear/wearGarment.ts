@@ -133,6 +133,15 @@ export function wearGarment(
     gap,
     apart: 2 * fabric.thickness,
   });
+  // Moving the laid cloth clear must not erase a placement wholly inside the wearer.
+  const buried: Set<string> = new Set(topology.panels);
+  if (skin)
+    for (const [draw, id] of topology.panels.entries()) {
+      if (!buried.has(id)) continue;
+      const first: number = 3 * draw;
+      if (skin([placed[first]!, placed[first + 1]!, placed[first + 2]!]).gap >= 0)
+        buried.delete(id);
+    }
   const start: Float64Array = closeGarmentSeams(topology, draw(topology));
   if (freeGarmentStart(topology, start, surfaces, fabric.thickness, gap))
     warn("at", at, "the laid cloth still crosses itself where it begins to hang", "Place its pieces farther apart.");
@@ -225,6 +234,8 @@ export function wearGarment(
         return panel === id && skin([places[first]!, places[first + 1]!, places[first + 2]!]).gap < 0;
       }).length;
       if (inside) tell(`pieces[${id}].placement`, placements[id], `the piece lies inside the body with ${inside} of its vertices`);
+      else if (buried.has(id))
+        tell(`pieces[${id}].placement`, placements[id], "the piece began entirely inside the body and was moved out");
     }
   }
 }

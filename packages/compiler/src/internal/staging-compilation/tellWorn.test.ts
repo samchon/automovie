@@ -15,6 +15,7 @@ import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
+import { tellWorn } from "./tellWorn";
 
 const FIGURE: IAutoMovieRig = createBlockRig({ id: "figure", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 2, sites: [] });
 const SLEEVE: IAutoMovieRig = {
@@ -44,7 +45,15 @@ function told(
   const run = AutoMovieCompilerStagingCompilation.install({
     records: AutoMovieCompilerRecording.create({ registry: db }),
     rig: (_, { id }) => ({ success: true, value: id === "figure" ? FIGURE : SLEEVE }),
-    isWornBy: (_, dressing, body) => dressing.id === "sleeve" && body.id === "figure",
+    inspect: (_, played) =>
+      tellWorn(
+        played.bodies,
+        {
+          compilation: { motion: played.motion, report: undefined as never },
+          timed: played.timed,
+        },
+        (dressing, body) => dressing.id === "sleeve" && body.id === "figure",
+      ),
   });
   const drawn = read(db, (context) => run(context, { staging: {
     ...TRIAL_SETTING, id: "dressed", end: atMoment("end"),

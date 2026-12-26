@@ -13,13 +13,11 @@ import { blendSunken } from "./blendSunken";
  *
  * @param corners The outline in order, convex.
  * @param levels Depths, rising, at which the pressure stops growing as it did.
- * @reference Drake a09e1934c7ef (BSD-3-Clause), multibody/plant/hydroelastic_traction_calculator.cc:
- *   the moment of a pressure field by a quadrature of second order over triangles;
- *   https://github.com/RobotLocomotion/drake
- * @reference Elandt, Drumwright,
- *   Sherman and Ruina, A pressure field model for fast, robust approximation of net contact
- *   force and moment between nominally rigid objects, 2019: the surface ends where the pressure
- *   is 0.
+ * @reference [Drake](https://github.com/RobotLocomotion/drake): second-order triangle
+ *   quadrature for the force and moment of a linear pressure field
+ * @reference Elandt, Drumwright, Sherman and Ruina, A pressure field model for fast,
+ *   robust approximation of net contact force and moment between nominally rigid
+ *   objects, 2019: the surface ends where the pressure is 0.
  */
 export function pressFace(
   corners: readonly ILooseSunken[],

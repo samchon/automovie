@@ -1,7 +1,14 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
+} from "@automovie/interface";
 
+import { HAND_TOOL_DRAW_UNITS } from "../../../internal/hand-tool-geometry/HAND_TOOL_DRAW_UNITS";
 import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry/HandToolDrawDimension";
 import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/IHandToolDrawParams";
+import { PRIMING_WIRE_BANDS } from "../../../internal/hand-tool-geometry/PRIMING_WIRE_BANDS";
 import { STAGE_PRIMING_WIRE_COLORS } from "../../../internal/hand-tool-geometry/STAGE_PRIMING_WIRE_COLORS";
 import { createStagePrimingWireArchetype } from "../../../internal/hand-tool-geometry/createStagePrimingWireArchetype";
 
@@ -42,6 +49,15 @@ export namespace AutoMovieArchetypeStagePrimingWire {
    */
   export type Dimension = "length" | "wire" | "ring" | "pointLength" | "mass";
 
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    HAND_TOOL_DRAW_UNITS;
+
+  /** The published figures of a priming wire. */
+  export const BANDS: Readonly<
+    Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
+  > = PRIMING_WIRE_BANDS;
+
   /** The scene id, the dimensions to fix and the colors. */
   export type IParams = Omit<Extract<IHandToolDrawParams, { kind: "primingWire" }>, "kind"> & {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
@@ -53,4 +69,12 @@ export namespace AutoMovieArchetypeStagePrimingWire {
 
   /** The authored colors of an implement whose author states none. */
   export const COLORS: Readonly<Record<Colored, string>> = STAGE_PRIMING_WIRE_COLORS;
+
+  /**
+   * Reference mass in kilograms, for display and for callers without a weighed
+   * priming wire.
+   */
+  export const REFERENCE: Readonly<Pick<IParams, "mass">> = {
+    mass: 0.025,
+  };
 }

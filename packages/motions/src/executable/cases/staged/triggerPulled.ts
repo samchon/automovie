@@ -1,6 +1,8 @@
 import type { AutoMovieBodySide } from "@automovie/interface";
 
 import { triggerDrawn } from "../../../internal/shooting/triggerDrawn";
+import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import type { IFingers } from "../../../internal/whole-body/IFingers";
 import type { AutoMovieMotionShooting } from "../../../templates/archery/AutoMovieMotionShooting";
 
 /** `triggerDrawn` for the right index finger of the person `a` where nobody and no side is named. */
@@ -14,6 +16,6 @@ export namespace triggerPulled {
     readonly side?: AutoMovieBodySide;
   }
 
-  /** The hand round the grip. Its index is left to the trigger. */
-  export const { HAND } = triggerDrawn;
+  /** The hand round the grip in staged weapon cases. Its index is left to the trigger. */
+  export const HAND: IFingers = { Thumb: FINGERS.gripped.Thumb, Middle: FINGERS.gripped.Middle, Ring: FINGERS.gripped.Ring, Little: FINGERS.gripped.Little };
 }

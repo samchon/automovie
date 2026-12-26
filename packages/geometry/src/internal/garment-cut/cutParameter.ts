@@ -5,6 +5,7 @@ import { polynomialUnitRoots } from "../exact-polynomials/polynomialUnitRoots";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { cutLength } from "./cutLength";
 import { cutPoint } from "./cutPoint";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * The parameter at which a curve is cut by a coordinate, a length or a share of its length.
@@ -63,7 +64,7 @@ export function cutParameter(
     if (distance < target) low = t;
     else high = t;
     const d = cutPoint(velocities, t);
-    const next: number = t - (distance - target) / Math.hypot(d.x, d.y);
+    const next: number = t - (distance - target) / hypotBinary64(d.x, d.y);
     t = next > low && next < high ? next : (low + high) / 2;
   }
 

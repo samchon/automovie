@@ -68,11 +68,9 @@ export function createExerciseBikeArchetype(
       ...(barSlide?.shift === undefined ? {} : { barShift: "The handlebar slides on its post." }),
     }),
     laws: pinned ? { pin: scaled(PIN_SHARE, quantity<Dimension>("tube")) } : {},
-    // A pin's lower end stays in its post at every setting, and the crank arms stay
-    // clear over their whole turn, which has no ends to read.
+    // A pin's lower end stays in its post at every setting.
     constraints: [
       { terms: { hand: 2, handlebarWidth: -1 }, maximum: 0, reason: "Two grips fit on the handlebar." },
-      { terms: { tube: 2, crankRadius: 2, stance: -1 }, maximum: 0, reason: "Crank arms must clear the frame." },
       { terms: { handlebarHeight: 1, bracket: -1 }, minimum: 0, reason: "The stem must support the bracket tube." },
       ...(flywheel === undefined ? [] : [
         { terms: { flywheelMass: 1, mass: -1 }, maximum: 0, reason: "The flywheel is a part of the bike's weight." },

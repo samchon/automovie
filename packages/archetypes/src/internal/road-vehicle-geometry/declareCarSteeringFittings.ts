@@ -76,6 +76,16 @@ export function declareCarSteeringFittings(
         ...l.looks.dark,
       },
     ],
+    fits: [
+      {
+        parts: ["steering-hub", "steering-spoke", "steering-column"],
+        depth: Math.max(0.5 * (horn.back + horn.face), horn.back),
+      },
+      {
+        parts: ["column-shroud", "steering-column", "turn-stalk"],
+        depth: 0.5 * Math.min(shroud.width, shroud.depth),
+      },
+    ],
     connections: [],
     joints: touching([
       {

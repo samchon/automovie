@@ -20,7 +20,17 @@ export function subtractAttitude(state: IPoseState, below: IPoseState): void {
     growth += below.values[c]! * below.rates[c]!;
     nearness += below.values[c]! * state.values[c]!;
   }
-  const length: number = Math.sqrt(square) * (nearness < 0 ? -1 : 1);
+  const sign: number = nearness < 0 ? -1 : 1;
+  // When the base curve dipped far off the unit sphere, scaling to its length amplifies
+  // rates and keeps the sum off S^3; pull the sum back to unit length instead.
+  if (square < 0.25) {
+    for (let c: number = 3; c < 7; ++c) {
+      state.values[c] = sign * state.values[c]! - below.values[c]!;
+      state.rates[c] = sign * state.rates[c]! - below.rates[c]!;
+    }
+    return;
+  }
+  const length: number = Math.sqrt(square) * sign;
   const change: number = growth / length;
   for (let c: number = 3; c < 7; ++c) {
     const value: number = state.values[c]!;

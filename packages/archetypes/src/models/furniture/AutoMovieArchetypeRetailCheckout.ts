@@ -20,7 +20,9 @@ export namespace AutoMovieArchetypeRetailCheckout {
    * A barcode scanner stands on the bottom of its pistol grip with the scan
    * window facing `+Z` and the trigger squeezed along `-Z`. A checkout counter
    * stands on the floor with the belt along `X`, the scanner bed beside it, the
-   * customer ledge along `+Z` and the bagging hook beyond the `+X` end.
+   * customer ledge along `+Z` and the bagging hook beyond the `+X` end. Its
+   * `run` channel in metres drives the belt's grip ribs and `slat0`+ contact
+   * sites along the belt's oval course toward `+X`.
    *
    * @param params Source location, required `kind`, optional scene ID and the
    *   authored measurements of that kind.
@@ -48,10 +50,12 @@ export namespace AutoMovieArchetypeRetailCheckout {
    * - `scanWindow`: the scanner's front glass face, facing `+Z`.
    * - `mount`: the scanner's bottom face where it rests in a dock, facing `-Y`.
    * - `belt`: the counter's conveyor belt top, facing `+Y`.
-   * - `scannerBed`: the counter's scanner glass top, facing `+Y`.
+   * - `slat0` and on: travelling contact patches on the belt's oval course,
+   *   facing `+Y` with `+X` along the belt's run, driven by the `run` channel.
+   * - `scannerTop`: the counter's scanner glass top, facing `+Y`.
    * - `baggingHook`: the top of the bagging hook's straight wire beyond the `+X`
    *   end, where a carrier bag's handles hang before its curl, facing `+Y`.
-   * - `customerLedge`: the narrow customer shelf along the `+Z` side, facing
+   * - `customerEdge`: the narrow customer shelf along the `+Z` side, facing
    *   `+Y`.
    */
   export type Affordance =
@@ -61,9 +65,10 @@ export namespace AutoMovieArchetypeRetailCheckout {
     | "scanWindow"
     | "mount"
     | "belt"
-    | "scannerBed"
+    | `slat${number}`
+    | "scannerTop"
     | "baggingHook"
-    | "customerLedge";
+    | "customerEdge";
 
   /** Measurements of a barcode scanner, in metres. */
   export type BarcodeScannerDimension =

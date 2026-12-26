@@ -22,14 +22,18 @@ import { AutoMovieArchetypeCanoe } from "./AutoMovieArchetypeCanoe";
 import { AutoMovieArchetypePullingBoat } from "./AutoMovieArchetypePullingBoat";
 import { AutoMovieArchetypeRowboat } from "./AutoMovieArchetypeRowboat";
 
-/** Declares any open boat by its kind. */
+/**
+ * Declares an open boat: a rowboat, a canoe, a pulling boat, or a boat of the
+ * author's own form, such as a whaleboat or a double-ended rowing boat.
+ */
 export namespace AutoMovieArchetypeBoat {
   /**
-   * Build the selected open boat and its named contacts.
+   * Build an open boat of a named kind or of the author's own form, with its
+   * seats and named contacts.
    *
    * The origin is on the reference waterline at midships, with the bow toward
    * local `+Z`. Canoe thwarts face forward. Rowing thwarts face aft, and the
-   * rowboat's `sternSeat` faces forward. The `floor`, `gunwale`, `bow`, and
+   * rowboat's `sternSeat` faces forward. The `inside`, `gunwale`, `bow`, and
    * `stern` mark surfaces and edges for standing and boarding. A rowboat has two
    * oars and a launch one a side at every thwart, each in a horned lock that
    * turns, lets the oar lift and lets its blade feather.
@@ -37,8 +41,8 @@ export namespace AutoMovieArchetypeBoat {
    * The hull is simplified to upright sides over a flat bottom, parallel
    * amidships and straight to both ends. A canoe's sides rise to its end posts.
    *
-   * @param params Source location, saved boat kind, scene ID, and the
-   *   applicable catalogue choices and fixed dimensions.
+   * @param params Source location, boat kind or author's own form, scene ID, and
+   *   the applicable catalogue choices and fixed dimensions.
    * @param seed Chooses omitted catalogue values and draws dimensions.
    *   Without a seed, a value left free is reported.
    * @returns The boat model declaration with its oars.
@@ -53,7 +57,7 @@ export namespace AutoMovieArchetypeBoat {
     return createBoatArchetype(params, seed);
   }
 
-  /** The canonical factories for saved kinds, read after the catalogue loads. */
+  /** The `create` of the family that builds each named kind, which takes that family's params. */
   export const PRODUCERS = {
     get rowboat(): (
       params: AutoMovieArchetypeRowboat.IParams,
@@ -131,7 +135,7 @@ export namespace AutoMovieArchetypeBoat {
    * - `thwart0` onward: the seats across the boat, a rowboat's rowing
    *   thwart first and a launch's from its stern to its bow.
    * - `sternSeat`: a rowboat's seat at its stern, facing forward.
-   * - `floor`: the floorboards, where people stand.
+   * - `inside`: the floorboards, where people stand.
    * - `gunwale`: the left gunwale amidships, taken while boarding.
    * - `bow`, `stern`: the stem's and the stern's top edges, a canoe's at its
    *   `endHeight`.
@@ -143,17 +147,17 @@ export namespace AutoMovieArchetypeBoat {
    *   working depth.
    * - `leftFeather`, `rightFeather`: each blade's turn about its own oar, riding
    *   it, from square in the water to flat over it.
-   * - `leftHandle`, `rightHandle`: each oar's handle, riding its oar.
-   * - `leftBladeTip`, `rightBladeTip`: each blade's outer end, a surface as deep
+   * - `leftGrip`, `rightGrip`: each oar's handle, riding its oar.
+   * - `leftTip`, `rightTip`: each blade's outer end, a surface as deep
    *   as the blade whose `+Y` points out along the oar, riding its feather.
    *
    * A launch has the same ids for each thwart, with the thwart's number behind
-   * them: `leftHandle2` is the handle of the left oar pulled from `thwart2`.
+   * them: `leftGrip2` is the handle of the left oar pulled from `thwart2`.
    */
   export type Affordance =
     | `thwart${number}`
     | "sternSeat"
-    | "floor"
+    | "inside"
     | "gunwale"
     | "bow"
     | "stern"
@@ -165,8 +169,8 @@ export namespace AutoMovieArchetypeBoat {
     | "Oarlock"
     | "Oar"
     | "Feather"
-    | "Handle"
-    | "BladeTip";
+    | "Grip"
+    | "Tip";
 
   /**
    * The affordance ids of every boat of up to eight thwarts, for a caller that
@@ -182,12 +186,12 @@ export namespace AutoMovieArchetypeBoat {
     "thwart6",
     "thwart7",
     "sternSeat",
-    "floor",
+    "inside",
     "gunwale",
     "bow",
     "stern",
     ...(["", 0, 1, 2, 3, 4, 5, 6, 7] as const).flatMap((bench) =>
-      (["Oarlock", "Oar", "Feather", "Handle", "BladeTip"] as const).flatMap(
+      (["Oarlock", "Oar", "Feather", "Grip", "Tip"] as const).flatMap(
         (part) =>
           (["left", "right"] as const).map((side) => `${side}${part}${bench}` as const),
       ),
@@ -417,7 +421,7 @@ export namespace AutoMovieArchetypeBoat {
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   > = BOAT_REFERENCE;
 
-  /** The floorboards' size, `floor` of `SIZES`. */
+  /** The floorboards' size, `inside` of `SIZES`. */
   export interface ISizesFloor {
     /** The floorboards' width as a share of the beam. */
     beam: number;

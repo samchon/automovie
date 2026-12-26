@@ -105,7 +105,7 @@ describe("AutoMovieArchetypeCableMachine", (): void => {
     near(site("leftGrip").x - site("rightGrip").x, hands, "hands apart");
     const under = archetypeExtent(reader, "y", ["knee-roller"]).low - seat.height;
     near(under, seat.knees.rise - seat.knees.diameter / 2, "room for the thighs");
-    assert.ok(site("kneeHold").z > site("seat").z, "over the thighs, ahead of the seat");
+    assert.ok(site("kneeRest").z > site("seat").z, "over the thighs, ahead of the seat");
     assert.ok(model.affordances.every(({ id }) => id !== "carriage"), "the pulley is fixed");
   });
 

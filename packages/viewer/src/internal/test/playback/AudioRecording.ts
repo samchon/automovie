@@ -14,6 +14,13 @@ export namespace AudioRecording {
     /** Context second, buffer offset and length given to `start`. */
     start: readonly (number | undefined)[] | null;
     stopped: number;
+    disconnected: number;
+  }
+
+  /** One stereo panner node created on a device. */
+  export interface IPanner {
+    pan: number;
+    disconnected: number;
   }
 
   /** A device, or an offline one that renders at once. */
@@ -29,6 +36,9 @@ export namespace AudioRecording {
 
     /** Every source created, in order. */
     public readonly sources: ISource[] = [];
+
+    /** Every stereo panner created, in order. */
+    public readonly panners: IPanner[] = [];
 
     /** How many times the device was closed. */
     public closed: number = 0;
@@ -69,7 +79,7 @@ export namespace AudioRecording {
     public createBufferSource(): object {
       const source: ISource = {
         ...{ buffer: null, loop: false, loopStart: 0, loopEnd: 0, rate: 1 },
-        ...{ start: null, stopped: 0 },
+        ...{ start: null, stopped: 0, disconnected: 0 },
       };
       this.sources.push(source);
       return Object.assign(source, {
@@ -79,7 +89,9 @@ export namespace AudioRecording {
           },
         },
         connect: (target: object): object => target,
-        disconnect: (): void => {},
+        disconnect: (): void => {
+          ++source.disconnected;
+        },
         start: (...args: (number | undefined)[]): void => {
           source.start = args;
         },
@@ -94,9 +106,24 @@ export namespace AudioRecording {
       return { ...node(), gain: { value: 1 } };
     }
 
-    /** Create a node that keeps nothing. */
+    /** Create and keep a stereo panner node. */
     public createStereoPanner(): object {
-      return { ...node(), pan: { value: 0 } };
+      const panner: IPanner = { pan: 0, disconnected: 0 };
+      this.panners.push(panner);
+      return {
+        connect: (target: object): object => target,
+        disconnect: (): void => {
+          ++panner.disconnected;
+        },
+        pan: {
+          get value(): number {
+            return panner.pan;
+          },
+          set value(value: number) {
+            panner.pan = value;
+          },
+        },
+      };
     }
 
     /** This double as the type the code takes. */
@@ -106,8 +133,11 @@ export namespace AudioRecording {
   }
 
   /** A buffer of a length in seconds. */
-  export function buffer(duration: number): AudioBuffer {
-    return { duration } as unknown as AudioBuffer;
+  export function buffer(
+    duration: number,
+    numberOfChannels: number = 2,
+  ): AudioBuffer {
+    return { duration, numberOfChannels } as unknown as AudioBuffer;
   }
 
   function node(): object {

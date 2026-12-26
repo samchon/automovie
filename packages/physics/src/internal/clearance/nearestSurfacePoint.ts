@@ -1,4 +1,7 @@
-import { AutoMovieGeometryTriangleGeometryOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryTriangleGeometryOperations,
+} from "@automovie/geometry";
 
 import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
 
@@ -71,7 +74,7 @@ export function nearestSurfacePoint(
     bz * cy, ny: number = bz * cx -
     bx * cz, nz: number = bx * cy -
     by * cx;
-  const length: number = Math.hypot(nx, ny, nz);
+  const length: number = AutoMovieGeometryMath.hypot(nx, ny, nz);
   out[3] = nx / length;
   out[4] = ny / length;
   out[5] = nz / length;

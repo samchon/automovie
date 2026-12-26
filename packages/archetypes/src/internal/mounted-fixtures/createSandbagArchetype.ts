@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSandbag } from "../../models/architecture/structure/AutoMovieArchetypeSandbag";
-import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
+import type { ObstacleDimension } from "./ObstacleDimension";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { optionalLimit } from "../authored-measures/optionalLimit";
@@ -65,7 +65,7 @@ export function createSandbagArchetype(
   });
 }
 
-type Dimension = AutoMovieArchetypeObstacle.Dimension;
+type Dimension = ObstacleDimension;
 
 /** What a bag's long edge is cut back by where its author states nothing, over its height: estimated. */
 const EDGE: number = 0.3;

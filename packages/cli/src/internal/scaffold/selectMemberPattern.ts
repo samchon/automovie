@@ -8,8 +8,8 @@ import * as path from "node:path";
  * @param member The member's path from the root, with forward slashes.
  * @throws When the list excludes the member, or the path needs characters that
  *   a pattern reads as its own.
- * @reference npm CLI 11.0.0, `lib/commands/init.js`, `setWorkspace`: a new
- *   workspace folder is added to the globs unless one already covers it.
+ * @reference [npm CLI](https://github.com/npm/cli): a new workspace folder is
+ *   added to the globs unless one already covers it
  */
 export function selectMemberPattern(
   patterns: readonly string[],

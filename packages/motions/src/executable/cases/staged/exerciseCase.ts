@@ -1,4 +1,4 @@
-import type { IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
@@ -14,10 +14,14 @@ import { companyCase } from "./companyCase";
  *
  * @param exercise The exercise, whose name alone is enough.
  */
-export function exerciseCase(name: string, exercise: exerciseCase.IExercise, { beside, also = [] }: exerciseCase.IMore = {}): IStagedCase {
+export function exerciseCase(name: string, { side = "right", loads, ...exercise }: exerciseCase.IExercise, { beside, also = [] }: exerciseCase.IMore = {}): IStagedCase {
   return companyCase(name, {
     persons: [{ id: "a", moves: true }], ...(beside === undefined ? {} : { things: beside }),
-    does: () => [AutoMovieMotionExercise.exercise({ ...exercise, id: "set", location: here(), from: STAGE_START, body: "a", ground: GROUND_TOP }), ...also],
+    does: () => [AutoMovieMotionExercise.exercise({
+      ...exercise, side, still: 0.3,
+      ...(loads === undefined ? {} : { loads: { hands: loads, arrives: 0.1, closes: 0.2 } }),
+      id: "set", location: here(), from: STAGE_START, body: "a", ground: GROUND_TOP,
+    } as AutoMovieMotionExercise.IOnGround | AutoMovieMotionExercise.IOnThing), ...also],
   });
 }
 export namespace exerciseCase {
@@ -33,5 +37,8 @@ export namespace exerciseCase {
     readonly also?: readonly IAutoMovieStagingStatement[];
   }
 
-  type IStated<Props> = Omit<Props, "id" | "location" | "from" | "body" | "ground">;
+  type IStated<Props> = Omit<Props, "id" | "location" | "from" | "body" | "ground" | "side" | "still" | "loads"> & {
+    readonly side?: AutoMovieBodySide;
+    readonly loads?: Readonly<Partial<Record<AutoMovieBodySide, string>>>;
+  };
 }

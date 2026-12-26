@@ -11,7 +11,7 @@ import type { IPathSpan } from "./IPathSpan";
  * over a step `h` leaves the curve by at most `h² / 8` times the greatest second
  * derivative, and that of a cubic is greatest at one of its ends.
  *
- * @reference Humanoit sums the chords of equal steps along the edge of a pattern.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): summing the chords of equal steps along the edge of a pattern
  * @param deviation Farthest a chord may stand from its curve, metres. Omitted, the
  *   position refinement of a film.
  * @returns The parameters with both ends, or null when an array cannot hold them.

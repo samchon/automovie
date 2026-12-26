@@ -11,6 +11,15 @@ html {
 
 body {
   background: var(--am-bg);
+  color: var(--am-fg);
+}
+
+/* Placeholders keep readable muted contrast over every input ground instead of
+   halving currentcolor opacity. */
+input::placeholder,
+textarea::placeholder {
+  color: var(--am-fg-muted);
+  opacity: 1;
 }
 
 code,
@@ -379,4 +388,9 @@ article h1 {
 div:has(> footer) {
   border-top: 1px solid var(--am-border);
   background: var(--am-bg-panel) !important;
+}
+
+/* Nextra's search field carries the same visible control edge as the site's own inputs. */
+.nextra-search input {
+  border: 1px solid var(--am-border-control);
 }

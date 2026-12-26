@@ -42,4 +42,23 @@ describe("The answer of a pair", (): void => {
     const { value, kinds } = respond({ a: { ...WOOD, pairs: [{ with: "steel", restitution: 0.1 }] }, b: { ...STEEL, pairs: [{ with: "wood", restitution: 0.3 }] } });
     assert.deepEqual([value.restitution, kinds], [0.1, ["conflict"]]);
   });
+
+  test("two layered press materials return pressed null with a warning", (): void => {
+    const layered: IAutoMovieRigMaterial = {
+      ...WOOD,
+      pressed: { area: 0.01, rows: [{ force: 100, depth: 0.01 }], greatest: 0.05 },
+    };
+    const res = AutoMoviePhysicsImpact.respond({ a: layered, b: { ...layered, id: "sand" } });
+    assert.equal(res.success, true);
+    assert.equal(res.value.pressed, null);
+    assert.ok(res.warnings?.some(({ kind }) => kind === "missing"));
+  });
+
+  test("compliant contact with restitution below 1/32 reports the linear-dashpot floor warning", (): void => {
+    const soft: IAutoMovieRigMaterial = { ...WOOD, restitution: 0 };
+    const res = AutoMoviePhysicsImpact.respond({ a: soft, b: { ...STEEL, restitution: 0 } });
+    assert.equal(res.success, true);
+    assert.equal(res.value.restitution, 0);
+    assert.ok(res.warnings?.some(({ kind, reason }) => kind === "missing" && reason.includes("1/32")));
+  });
 });

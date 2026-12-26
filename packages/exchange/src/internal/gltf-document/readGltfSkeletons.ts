@@ -15,9 +15,8 @@ import { readGltfNodeTransform } from "./readGltfNodeTransform";
  * identity. The findings of the skeleton say so. A document keeps a joint once that its
  * file lists twice, which only a surplus of bind matrices shows.
  *
- * @reference Khronos glTF 2.0 specification, sections 3.5 "Nodes and Hierarchy" and
- *   3.7.3 "Skins". `modules/gltf/structures/gltf_skeleton.cpp` in Godot at
- *   7c97c29779 reads any skeleton in the same way.
+ * @reference [glTF](https://github.com/KhronosGroup/glTF): nodes, hierarchy and skin bind matrices
+ * @reference [Godot](https://github.com/godotengine/godot): skeleton tree and bind extraction
  */
 export function readGltfSkeletons(doc: Document): IAutoMovieDocumentSkeleton[] {
   const nodes: Node[] = doc.getRoot().listNodes();
@@ -68,15 +67,35 @@ export function readGltfSkeletons(doc: Document): IAutoMovieDocumentSkeleton[] {
         index,
         name: skin.getName() === "" ? null : skin.getName(),
         joints: joints.map(
-          (joint: Node, slot: number): IAutoMovieDocumentSkeleton.IJoint => ({
-            node: places.get(joint)!,
-            name: joint.getName() === "" ? null : joint.getName(),
-            ...readRest(joint, parents, slots),
-            inverseBind:
+          (joint: Node, slot: number): IAutoMovieDocumentSkeleton.IJoint => {
+            const nodeIndex: number = places.get(joint)!;
+            let inverseBind: number[] =
               slot < bound
                 ? binds!.getElement(slot, [])
-                : AutoMovieGeometryMatrix4.identity(),
-          }),
+                : AutoMovieGeometryMatrix4.identity();
+            if (!inverseBind.every(Number.isFinite)) {
+              findings.push({
+                path: `skins[${index}].inverseBindMatrices[${slot}]`,
+                reason:
+                  "The inverse bind matrix holds a non-finite number. The identity matrix was used.",
+              });
+              inverseBind = AutoMovieGeometryMatrix4.identity();
+            }
+            return {
+              node: nodeIndex,
+              name: joint.getName() === "" ? null : joint.getName(),
+              ...readRest(
+                joint,
+                nodeIndex,
+                index,
+                slot,
+                parents,
+                slots,
+                findings,
+              ),
+              inverseBind,
+            };
+          },
         ),
         ...(findings.length === 0 ? {} : { findings }),
       };
@@ -86,8 +105,12 @@ export function readGltfSkeletons(doc: Document): IAutoMovieDocumentSkeleton[] {
 /** Multiplies the nodes from below the nearest joint above down to the joint. */
 function readRest(
   joint: Node,
+  nodeIndex: number,
+  skinIndex: number,
+  slot: number,
   parents: ReadonlyMap<Node, Node>,
   slots: ReadonlyMap<Node, number>,
+  findings: IAutoMovieGltfInspection.IFinding[],
 ): Pick<IAutoMovieDocumentSkeleton.IJoint, "parent" | "rest" | "matrix"> {
   let above: Node | undefined = parents.get(joint);
   let product: number[] | null = null;
@@ -101,7 +124,27 @@ function readRest(
   const parent: number | null = above === undefined ? null : slots.get(above)!;
   // A joint right below its parent keeps the parts the file states.
   if (product === null)
-    return { parent, rest: readGltfNodeTransform(joint), matrix: null };
+    return {
+      parent,
+      rest: readGltfNodeTransform(joint, `nodes[${nodeIndex}]`, findings),
+      matrix: null,
+    };
+  if (!product.every(Number.isFinite)) {
+    findings.push({
+      path: `skins[${skinIndex}].joints[${slot}]`,
+      reason:
+        "The composed joint rest transform holds a non-finite number. The identity transform was used.",
+    });
+    return {
+      parent,
+      rest: {
+        translation: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+        scale: { x: 1, y: 1, z: 1 },
+      },
+      matrix: null,
+    };
+  }
   const { transform, exact }: ISplitNodeMatrix = splitNodeMatrix(product);
   return { parent, rest: transform, matrix: exact ? null : product };
 }

@@ -1,5 +1,9 @@
-import type { IAutoMovieStagingOpponent } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedFrame,
+  IAutoMovieStagingOpponent,
+} from "@automovie/interface";
 
+import { sameContent } from "../frame-reading/sameContent";
 import { AT_BOUND } from "./AT_BOUND";
 import type { IPoseHold } from "./IPoseHold";
 import type { IPoseProblem } from "./IPoseProblem";
@@ -7,6 +11,7 @@ import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
 import type { IRateRow } from "./IRateRow";
 import type { ISpeedRow } from "./ISpeedRow";
+import { rowError } from "./rowError";
 
 /** Room of a limit of several unknowns below which it is reached. */
 const REACHED: number = 1e-6;
@@ -21,11 +26,12 @@ const DIRECTIONS: Readonly<Record<string, readonly string[]>> = {
  * State what the rates have to keep at a finished pose, by the ranks.
  *
  * An unknown or a wish at its bound may go inward, and one that presses there stays. So does a
- * limit of several coordinates that is reached by a body that passes with one rate. A wanted
- * speed counts at the rank of its statement, after all places of that rank. Where a goal wants
- * a speed, that speed says how its frame goes on and not the rate of its held place, so the
- * same directions of the same goal ask nothing beside it. The bounds that the caller has for
- * the rates come after every wish.
+ * limit of several coordinates that is reached by a body that passes with one rate. A row that
+ * the finished pose missed stands near a constrained minimum where its projected slope vanishes,
+ * so it asks no rate. A wanted speed counts at the rank of its statement, after all places of
+ * that rank. Where a goal wants a speed, that speed says how its frame goes on and not the rate
+ * of its held place, so the same directions of the same goal ask nothing beside it. The bounds
+ * that the caller has for the rates come after every wish.
  */
 export function rateRows(
   { props, ranks, freedoms, bodies }: IPoseProblem,
@@ -33,7 +39,7 @@ export function rateRows(
   { rows: held, pressed, atLeast, atMost }: IPoseHold,
   speeds: readonly ISpeedRow[],
 ): readonly (readonly IRateRow[])[] {
-  const { staging, rates } = props;
+  const { staging, seconds, rates } = props;
   const count: number = freedoms.length;
   const unit = (unknown: number): Float64Array => Float64Array.from(
     freedoms,
@@ -47,11 +53,48 @@ export function rateRows(
     (statement < 0
       ? limit
       : { type: "statement", statement: staging.statements[statement]!.address });
-  /** Whether a speed of the same goal says already how this value goes on. */
-  const spoken = ({ statement, part }: IPoseRow): boolean =>
-    statement >= 0 &&
-      part !== null &&
-      speeds.some(({ speed }) => speed.statement === statement && speed.part !== null && DIRECTIONS[speed.part]?.includes(part) === true);
+  /** Whether a speed of the same goal, or another wished speed at a moment goal's frame, says already how this value goes on. */
+  const spoken = ({ statement, part }: IPoseRow): boolean => {
+    if (statement < 0 || part === null) return false;
+    const resolved = staging.statements[statement]!;
+    const isMomentGoal: boolean =
+      resolved.statement.type === "goal" &&
+      resolved.statement.aim.type === "frame" &&
+      seconds[resolved.from] === seconds[resolved.to];
+    const goalFrames: readonly IAutoMovieResolvedFrame[] = isMomentGoal
+      ? resolved.frames.slice(0, 2)
+      : [];
+    const sameFrame = (frame: IAutoMovieResolvedFrame): boolean =>
+      goalFrames.some((one) => sameContent(one, frame));
+    return speeds.some(({ speed }) => {
+      if (
+        speed.statement === statement &&
+        speed.part !== null &&
+        DIRECTIONS[speed.part]?.includes(part) === true
+      )
+        return true;
+      if (!isMomentGoal || !speed.wished) return false;
+      if (speed.ask.type === "hold") {
+        if (speed.part === null || !DIRECTIONS[speed.part]?.includes(part))
+          return false;
+        return sameFrame(speed.ask.b);
+      }
+      if (speed.ask.type === "measure") {
+        const { reader } = speed.ask;
+        if (reader.type === "distance")
+          return (
+            DIRECTIONS["velocity.linear"]!.includes(part) &&
+            (sameFrame(reader.from) || sameFrame(reader.to))
+          );
+        if (reader.type === "angle")
+          return (
+            DIRECTIONS["velocity.angular"]!.includes(part) &&
+            (sameFrame(reader.from) || sameFrame(reader.to))
+          );
+      }
+      return false;
+    });
+  };
   const pressing: ReadonlySet<IPoseRow | null> = new Set(
     held.filter(({ presses }) => presses).map(({ row }) => row),
   );
@@ -80,7 +123,8 @@ export function rateRows(
     asked.push(
       rows[index]!.flatMap((row: IPoseRow): readonly IRateRow[] => {
         const { change, rate, drift, lower, upper, weight } = row;
-        if (drift === null || spoken(row)) return [];
+        if (drift === null || spoken(row) || Math.abs(rowError(row)) > 1)
+          return [];
         const wanted: number = rate - drift;
         const name: IAutoMovieStagingOpponent | null = nameOf(row);
         const own: Omit<IRateRow, "least" | "most"> = {

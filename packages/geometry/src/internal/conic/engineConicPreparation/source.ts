@@ -5,6 +5,7 @@ import { AD } from "../engineConicFieldJet/AD";
 import type { Own } from "./Own";
 import { build } from "./build";
 import { policy } from "./policy";
+import { atan2Binary64, cbrtBinary64 } from "../../binary64/binary64Operations";
 
 const LOG_EMPTY_OWN: readonly number[] = [];
 
@@ -201,7 +202,7 @@ function sqrt3(reg: Float64Array, d: number, a: number): void {
 function cbrt3(reg: Float64Array, d: number, a: number): void {
   const od: number = d * 3;
   const oa: number = a * 3;
-  const value: number = Math.cbrt(reg[oa]!);
+  const value: number = cbrtBinary64(reg[oa]!);
   const threeSq: number = 3 * (value * value);
   const s: number = reg[oa + 1]! / threeSq;
   reg[od] = value;
@@ -415,7 +416,7 @@ function endStationOnly(
   const p1y0: number = reg[S_P1Y * 3]!;
   const p2x0: number = reg[S_P2X * 3]!;
   const p2y0: number = reg[S_P2Y * 3]!;
-  const angle: number = Math.atan2(height0, a0 - deficit0);
+  const angle: number = atan2Binary64(height0, a0 - deficit0);
   const validPatch: boolean =
     native0 > 0 &&
     deficit0 > 0 &&

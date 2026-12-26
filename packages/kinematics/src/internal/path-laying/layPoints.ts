@@ -67,9 +67,10 @@ export function layPoints(
   );
   const same = (a: readonly number[], b: readonly number[]): boolean => apart(a, b) <=
     ROUNDING * extent;
+  // With no distance and no clock the whole way is one stand, with one finding.
   const order: number[] = seconds
     ? [...orderPoints(seconds, findings)]
-    : points.map((_, index) => index);
+    : extent === 0 ? [] : points.map((_, index) => index);
   // A first point at the begin itself says where the way begins.
   let entered: boolean = seconds !== null &&
     order.length > 0 &&

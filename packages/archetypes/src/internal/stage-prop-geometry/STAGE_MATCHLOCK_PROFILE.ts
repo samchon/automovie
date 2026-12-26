@@ -5,9 +5,8 @@ import type { IStagePeriodGunConstructionProfile } from "./IStagePeriodGunConstr
  *
  * Its mass and its whole build are estimated.
  *
- * @reference Detroit Institute of Arts 53.220, Matchlock Gun,
- *   https://dia.org/collection/matchlock-gun/31695: the overall 14.2 x 7.1 x 114
- *   cm and the barrel's 81.1 cm.
+ * @reference [Detroit Institute of Arts 53.220, Matchlock Gun](https://dia.org/collection/matchlock-gun/31695):
+ *   the overall 14.2 x 7.1 x 114 cm and the barrel's 81.1 cm.
  */
 export const STAGE_MATCHLOCK_PROFILE: Readonly<IStagePeriodGunConstructionProfile> = {
   name: "stage matchlock",

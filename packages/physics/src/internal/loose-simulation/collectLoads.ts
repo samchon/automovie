@@ -37,7 +37,7 @@ export function collectLoads(
     const whole: number = steps.reduce((sum, { length }) => sum + length, 0);
     /** Where the first push of the frame meets each body. The moment of all of them is that about this place. */
     const places: Map<number, readonly [number, number, number]> = new Map();
-    for (const { loads, pushes, state, second: own, length } of steps) {
+    for (const { loads, pushes, state, second: own, length, loadLength, meshLoadStart } of steps) {
       const second: number = Math.min(end, Math.max(start, own));
       const origins: Map<string, Float64Array> = new Map();
       function add(
@@ -94,7 +94,11 @@ export function collectLoads(
           all[6 * index + k] += part * common[k];
         }
       }
-      for (const load of loads) add(load, length / whole);
+      const rigidWeight: number = (loadLength ?? length) / whole;
+      const meshWeight: number = length / whole;
+      const meshFrom: number = meshLoadStart ?? loads.length;
+      for (let i: number = 0; i < loads.length; ++i)
+        add(loads[i]!, i < meshFrom ? rigidWeight : meshWeight);
       for (const push of pushes) add(push, 1 / whole);
     }
   }

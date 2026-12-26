@@ -2,6 +2,7 @@ import type { IAutoMovieLight } from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { ILightKind } from "../light-kinds/ILightKind";
+import type { ILightPatternStore } from "../light-kinds/ILightPatternStore";
 import { LIGHT_KINDS } from "../light-kinds/LIGHT_KINDS";
 import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
 import { applyLightShadow } from "./applyLightShadow";
@@ -19,12 +20,13 @@ import { applyLightShadow } from "./applyLightShadow";
 export function applySceneLightState(
   target: THREE.Light,
   light: IAutoMovieLight,
+  patterns?: ILightPatternStore,
 ): void {
   const kind: ILightKind = LIGHT_KINDS[light.type];
   applySceneObjectTransform(target, light.transform);
   target.color.setRGB(light.color.r, light.color.g, light.color.b);
   target.intensity = light.intensity;
   if (!kind.is(target)) return;
-  kind.write(target, light);
+  kind.write(target, light, patterns);
   applyLightShadow(target, light);
 }

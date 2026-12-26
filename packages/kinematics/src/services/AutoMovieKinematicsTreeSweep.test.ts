@@ -212,13 +212,14 @@ describe("One pass over a body", (): void => {
     const assumed = weigh(rigged([link("a", [], half), link("b", [box("b", 0.5)], null)]));
     const { mass, centre } = acceptStaged(assumed).mass!;
     assert.ok(Math.abs(mass - 96) < 1e-9);
-    assert.ok(Math.abs(centre.x - 0.75) < 1e-9);
+    // The two centres lie at 1 and 2.5 m in world coordinates.
+    assert.ok(Math.abs(centre.x - 1.75) < 1e-9);
     assert.deepEqual(assumed.warnings?.map(({ kind, segments }) => [kind, segments]), [["missing", ["links", 1, "mass"]]]);
     // Without a mass and a solid both links count alike for the centre, and nothing else.
     const nothing = weigh(rigged([link("a", [], null), link("b", [], null)]));
     const none = acceptStaged(nothing).mass!;
     assert.equal(none.mass, 0);
-    assert.ok(Math.abs(none.centre.x - 0.5) < 1e-12);
+    assert.ok(Math.abs(none.centre.x - 1.5) < 1e-12);
     assert.ok([...none.derivative].every(Number.isFinite) && none.turning.every((one) => one === 0));
     assert.equal(nothing.warnings?.length, 3);
   });
@@ -226,6 +227,9 @@ describe("One pass over a body", (): void => {
   test("a body is weighed only when that is asked", (): void => {
     const rig: IAutoMovieResolvedRig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: GROUND_RIG }));
     assert.equal(acceptStaged(AutoMovieKinematicsTreeSweep.sweep({ rig, pose: pose(rig), want: {} })).mass, null);
-    assert.equal(acceptStaged(AutoMovieKinematicsTreeSweep.sweep({ rig, pose: pose(rig), want: { mass: true } })).mass?.mass, 0);
+    // The ground slab displaces 100 by 100 by 1 cubic metres of water.
+    const weighed = AutoMovieKinematicsTreeSweep.sweep({ rig, pose: pose(rig), want: { mass: true } });
+    assert.equal(acceptStaged(weighed).mass?.mass, 10_000_000);
+    assert.deepEqual(weighed.warnings?.map(({ kind }) => kind), ["missing"]);
   });
 });

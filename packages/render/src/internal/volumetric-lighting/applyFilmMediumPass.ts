@@ -1,6 +1,8 @@
 import type { IAutoMovieMedium } from "@automovie/interface";
 import type * as THREE from "three";
 
+import type { ILightPatternStore } from "../light-kinds/ILightPatternStore";
+import { withSceneLightPatterns } from "../light-kinds/withSceneLightPatterns";
 import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import type { IFilmHaze } from "./IFilmHaze";
 import type { IFilmMediumPass } from "./IFilmMediumPass";
@@ -39,37 +41,42 @@ export function applyFilmMediumPass(
   const media: readonly IAutoMovieMedium[] = readSceneMedia(props.scene);
   if (media.length === 0) return null;
   const { renderer, linear } = props;
-  const lights: IMediumLight[] = collectMediumLights(
+  return withSceneLightPatterns(
     props.scene,
-    renderer.shadowMap.enabled === true,
+    (patterns: ILightPatternStore | undefined): IFilmHaze => {
+      const lights: IMediumLight[] = collectMediumLights(
+        props.scene,
+        renderer.shadowMap.enabled === true,
+      );
+      updateWorldPlacement(props.camera);
+      const program: THREE.RawShaderMaterial = prepareFilmMediumProgram(
+        pass,
+        lights,
+        media.length,
+        buildFilmMediumUniforms(props, media, lights, patterns),
+      );
+      const target: THREE.WebGLRenderTarget = prepareFilmMediumTarget(
+        pass,
+        linear.width,
+        linear.height,
+      );
+      const prior: THREE.WebGLRenderTarget | null = renderer.getRenderTarget();
+      const autoClear: boolean = renderer.autoClear;
+      try {
+        pass.quad.material = program;
+        renderer.autoClear = true;
+        renderer.setRenderTarget(target);
+        renderer.render(pass.frame, pass.camera);
+        pass.copy.uniforms.tSource!.value = target.texture;
+        pass.quad.material = pass.copy;
+        renderer.autoClear = false;
+        renderer.setRenderTarget(linear);
+        renderer.render(pass.frame, pass.camera);
+      } finally {
+        renderer.setRenderTarget(prior);
+        renderer.autoClear = autoClear;
+      }
+      return prepareFilmHaze(pass, target, media.length, program.uniforms);
+    },
   );
-  updateWorldPlacement(props.camera);
-  const program: THREE.RawShaderMaterial = prepareFilmMediumProgram(
-    pass,
-    lights,
-    media.length,
-    buildFilmMediumUniforms(props, media, lights),
-  );
-  const target: THREE.WebGLRenderTarget = prepareFilmMediumTarget(
-    pass,
-    linear.width,
-    linear.height,
-  );
-  const prior: THREE.WebGLRenderTarget | null = renderer.getRenderTarget();
-  const autoClear: boolean = renderer.autoClear;
-  try {
-    pass.quad.material = program;
-    renderer.autoClear = true;
-    renderer.setRenderTarget(target);
-    renderer.render(pass.frame, pass.camera);
-    pass.copy.uniforms.tSource!.value = target.texture;
-    pass.quad.material = pass.copy;
-    renderer.autoClear = false;
-    renderer.setRenderTarget(linear);
-    renderer.render(pass.frame, pass.camera);
-  } finally {
-    renderer.setRenderTarget(prior);
-    renderer.autoClear = autoClear;
-  }
-  return prepareFilmHaze(pass, target, media.length, program.uniforms);
 }

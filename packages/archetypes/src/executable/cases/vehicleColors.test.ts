@@ -25,9 +25,9 @@ const OWN = "#010203";
 const all = <Name extends string>(colors: Readonly<Record<Name, string>>): Record<Name, string> =>
   Object.fromEntries(Object.keys(colors).map((name) => [name, OWN])) as Record<Name, string>;
 
-/** The colors of the parts. A lamp's lens has a material in place of one. */
+/** The colors of the parts. A lamp's lens has a material and an envelope is never drawn. */
 const painted = ({ parts }: IAutoMovieModelDeclaration<string, string>): Set<string | undefined> =>
-  new Set(parts.filter(({ material }) => material === undefined).map(({ color }) => color));
+  new Set(parts.filter(({ material, envelope }) => material === undefined && !envelope).map(({ color }) => color));
 
 describe("colors of vehicles", () => {
   // Each with everything that its author may add, so that every color has a part.

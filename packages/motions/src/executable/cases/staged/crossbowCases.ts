@@ -1,4 +1,4 @@
-import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
+import { attentionParts } from "../../../internal/social/attentionParts";
 import { AutoMovieArchetypeBow, AutoMovieArchetypePlyoBox, AutoMovieArchetypeProjectile } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieStagingValue, IAutoMovieVector3 } from "@automovie/interface";
 
@@ -152,7 +152,7 @@ function aims(lasts: AutoMovieMotionWhen): IAutoMovieStagingStatement {
   return AutoMovieMotionFace.present({
     id: "aims", location: here(), from: BEGIN, shows: { type: "placed", end: BUTT, target: atShoulder(), hold: propAct.within(3) }, arrives: 0.9,
     helps: [{ ...barGrip.join("left", { on: shifted(FORE_END, undefined, turnedBy("x", -90)), radius: 0.0413, turn: 180 }), lead: 1 }],
-    aims: AutoMovieMotionAttention.parts("a", MARK).map((look) => ({ ...look, arrives: 0.6 })), works: [], lasts, returns: [], stance: UNSTATED,
+    aims: attentionParts("a", MARK).map((look) => ({ ...look, arrives: 0.6 })), works: [], lasts, returns: [], stance: UNSTATED,
   });
 }
 

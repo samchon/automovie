@@ -76,8 +76,8 @@ export function bakeHumanHairLocks(
       const copies: readonly { readonly aside: number; readonly end: number; readonly taper: number }[] =
         [0, 1, 2, 3].map((copy: number) => ({
           aside: copy === 0 ? 0 : 2 * hash(Math.imul(key, 31) + copy) - 1,
-          end: copy === 0 ? 1 : 1 / (1 - 0.075 * hash(Math.imul(key, 53) + copy)),
-          taper: 0.56 + 0.22 * hash(Math.imul(key, 71) + copy),
+          end: 1 / (1 - (copy === 0 ? 0.05 : 0.14) * hash(Math.imul(key, 53) + copy)),
+          taper: 0.52 + 0.24 * hash(Math.imul(key, 71) + copy),
         }));
       for (let j: number = 1; j < points; ++j) {
         const from: number = base + 3 * (j - 1);
@@ -97,7 +97,7 @@ export function bakeHumanHairLocks(
         const sine: number = 2 * over * down * norm;
         const point: number = points * member + j;
         const dye: readonly number[] = dyeHumanHair(key, blend, j / (points - 1));
-        const breadth: number = strength * w / (2 * wing) * thin(point);
+        const breadth: number = strength * w / (2 * wing);
         const spread: number = Math.min(0.32, 0.0008 / wing) * w / 2;
         for (let row: number = first; row < last; ++row) {
           const v: number = (row + 0.5) / h;
@@ -134,7 +134,8 @@ export function bakeHumanHairLocks(
     });
     for (let row: number = -pad; row < h + pad; ++row) {
       const level: number = Math.max(0, Math.min(h - 1, row));
-      const rim: number = 0.19 - 0.1 * back(card, (level + 0.5) / h);
+      const tRow: number = (level + 0.5) / h;
+      const rim: number = (0.19 - 0.1 * back(card, tRow)) * (0.65 + 0.35 * U.smoothstepBetween(0, 0.15, tRow));
       for (let column: number = -pad; column < w + pad; ++column) {
         const inner: number = Math.max(0, Math.min(w - 1, column));
         const at: number = CELL * (w * level + inner);
@@ -142,24 +143,26 @@ export function bakeHumanHairLocks(
         const mass: number = cells[at]!;
         const over = (channel: number, empty: number): number => mass > 0 ? cells[at + channel]! / mass : empty;
         const edge: number = Math.min(1, Math.min(inner + 0.5, w - inner - 0.5) / Math.max(1.5, 0.095 * w));
-        const cover: number = Math.min(254 / 255, 1 - Math.exp(-mass * edge * (1 + 0.22 * edge * mass / (0.65 + mass))));
+        const cover: number = Math.min(254 / 255, 1 - AutoMovieGeometryMath.exp(-mass * edge * (1 + 0.22 * edge * mass / (0.65 + mass))));
         const tone: number = Math.min(1, Math.max(0, 0.5 + (over(2, 0.5) - 0.5) * Math.sqrt(1 + Math.min(2, mass))));
         const grey: number = (229 + 0.27 * (255 * over(1, 0.5) - 128) + 0.38 * (255 * tone - 128) +
           0.08 * (255 * over(5, 0.5) - 128)) / 255;
         const light: number = Math.min(1, decodeHumanSrgb(Math.min(1, grey)) * Math.max(0.28, 1 + 0.64 * grain[inner]!));
         for (let c: number = 0; c < 3; ++c) shade[to + c] = encodeHumanSrgb(light * over(7 + c, mean[c]!));
         const t: number = (level + 0.5) / h;
-        const opacity: number = MOST * Math.tanh((1 - AutoMovieGeometryMath.pow(1 - cover, DEPTH)) / MOST);
+        const opacityArg: number = (1 - AutoMovieGeometryMath.pow(1 - cover, DEPTH)) / MOST;
+        const expNeg2: number = AutoMovieGeometryMath.exp(-2 * opacityArg);
+        const opacity: number = MOST * (1 - expNeg2) / (1 + expNeg2);
         const inside: number = U.smoothstepBetween(0, rim, Math.min(inner + 0.5, w - inner - 0.5) / w);
-        const shown: number = opacity * inside * (0.19 + 0.81 * U.smoothstepBetween(0, entry, t)) * (1 - U.smoothstepBetween(0.9, 1, t));
+        const shown: number = opacity * inside * (0.42 + 0.58 * U.smoothstepBetween(0, entry, t)) * (1 - U.smoothstepBetween(0.84, 1, t));
         shade[to + 3] = Math.round(255 * Math.max(0, shown + 0.71 * shown * (1 - shown) * grain[inner]!));
         const cosine: number = over(3, 1);
         const sine: number = over(4, 0);
         // Half the doubled angle, then a quarter turn to across the hair.
-        const angle: number = Math.atan2(sine, cosine) / 2;
-        flow[to] = Math.round(127.5 + 127.5 * Math.cos(angle));
-        flow[to + 1] = Math.round(127.5 - 127.5 * Math.sin(angle));
-        flow[to + 2] = Math.round(255 * Math.min(1, Math.hypot(cosine, sine)));
+        const angle: number = AutoMovieGeometryMath.atan2(sine, cosine) / 2;
+        flow[to] = Math.round(127.5 + 127.5 * AutoMovieGeometryMath.cos(angle));
+        flow[to + 1] = Math.round(127.5 - 127.5 * AutoMovieGeometryMath.sin(angle));
+        flow[to + 2] = Math.round(255 * Math.min(1, AutoMovieGeometryMath.hypot(cosine, sine)));
         flow[to + 3] = Math.round(255 * over(6, 1));
       }
     }
@@ -205,20 +208,6 @@ export function bakeHumanHairLocks(
     }
     return out;
   }
-
-  /**
-   * Over the forehead the single hairs carry the fringe, so a strip is thinner there.
-   * Over the temple few layers lie, so it is denser.
-   */
-  function thin(point: number): number {
-    const ahead: number = positions[3 * point]! - centre[0] + 0.01;
-    const up: number = positions[3 * point + 1]! - centre[1];
-    const aside: number = Math.abs(positions[3 * point + 2]! - centre[2]);
-    const fringe: number = part((0.079 - aside) / 0.035) * part((ahead - 0.056) / 0.03) * part((up + 0.15) / 0.08);
-    const temple: number = part((aside - 0.07) / 0.018) * part((0.075 - Math.abs(ahead)) / 0.045) *
-      part((0.086 - Math.abs(up + 0.022)) / 0.05);
-    return (1 - 0.75 * fringe) * (1 + 1.15 * temple);
-  }
 }
 
 /**
@@ -257,7 +246,7 @@ function arrange(count: number): { readonly pad: number; readonly tiles: IHumanH
   for (let x: number = 1; x <= Math.min(count, Math.floor(SIZE / 6)); ++x) {
     const y: number = Math.ceil(count / x);
     if (y > Math.floor(SIZE / 6)) continue;
-    const cost: number = (x * y - count) / count + 0.25 * Math.abs(Math.log(x / (0.4 * y)));
+    const cost: number = (x * y - count) / count + 0.25 * Math.abs(AutoMovieGeometryMath.log(x / (0.4 * y)));
     if (cost < least) [least, columns, rows] = [cost, x, y];
   }
   let pad: number = 1;
@@ -270,10 +259,6 @@ function arrange(count: number): { readonly pad: number; readonly tiles: IHumanH
       x: i % columns * width + pad, y: Math.floor(i / columns) * height + pad, width: width - 2 * pad, height: height - 2 * pad,
     })),
   };
-}
-
-function part(value: number): number {
-  return Math.min(1, Math.max(0, value));
 }
 
 /** One number from zero to one for each whole number. */

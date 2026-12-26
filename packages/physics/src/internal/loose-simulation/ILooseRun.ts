@@ -1,3 +1,4 @@
+import type { IBoxTree } from "./IBoxTree";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseCross } from "./ILooseCross";
 import type { ILooseGlue } from "./ILooseGlue";
@@ -58,6 +59,15 @@ export interface ILooseRun {
 
   /** Keys of matters that stuck to each other and let go, with the place where they did. */
   readonly unlapped: { readonly key: number; readonly place: readonly [number, number, number] }[];
+
+  /** Precomputed link poses shared across readWalls and pressFacets within this substep. */
+  poses?: Float64Array;
+
+  /** Precomputed solid AABBs shared across readWalls and pressFacets within this substep. */
+  solidBoxes?: Float64Array;
+
+  /** Persistent refitted solid AABB BVH shared across readWalls and pressFacets within this substep. */
+  solidTree?: IBoxTree | null;
 }
 export namespace ILooseRun {
   /** A touch that parts with a share of the speed with which both met. */

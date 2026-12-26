@@ -785,7 +785,9 @@ export namespace AutoMovieGeometrySweep {
    * after features. Where no scale keeps the volume, the sweep has the nearest one
    * and the miss is an error beside it. Source sections are shared.
    *
-   * Missing bones, mismatched bindings and rejected rest sweeps throw.
+   * Missing bones throw. Mismatched bindings and uncompilable sweeps are
+   * returned as errors beside the posed sweep, with unbound stations keeping
+   * the rotation of the last station that has a frame.
    *
    * @param props.sweep The rest sweep, only read.
    * @param props.binding Bones of its spine points and stations.
@@ -795,9 +797,8 @@ export namespace AutoMovieGeometrySweep {
    *   posed one may differ after joint sections are rescaled; omitted, the volume
    *   is free.
    * @returns The posed sweep, a new record sharing the rest sweep's sections, a
-   *   failure when its volume is missed.
-   * @throws Error when the binding does not align with the sweep, a bone is
-   *   missing, or the rest sweep is refused by `compileSweep`.
+   *   failure when a binding, sweep compilation or volume fails.
+   * @throws Error when a bone is missing.
    */
   export function poseSweep(
     props: IAutoMoviePoseSweep.IProps,

@@ -152,6 +152,20 @@ export function declarePackSaddle(
         }),
       ),
     ],
+    fits: [
+      {
+        parts: [
+          "pad-left",
+          "pad-right",
+          "cinch",
+          "breast",
+          "breast-left",
+          "breast-right",
+        ],
+        depth: Math.max(radius, thickness),
+      },
+      { parts: ["breeching", "hip-left", "hip-right"], depth: radius },
+    ],
     lines: [
       {
         id: "croup",

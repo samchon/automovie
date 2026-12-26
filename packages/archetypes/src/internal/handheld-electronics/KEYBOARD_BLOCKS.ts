@@ -3,17 +3,13 @@ import type { AutoMovieArchetypeDesktopKeyboard } from "../../models/props/instr
 type Block = AutoMovieArchetypeDesktopKeyboard.IKeyBlock;
 
 /**
- * The blocks of a full-size ANSI US keyboard, each where it stands beside the main one.
+ * The blocks of the standard full-size ANSI 104-key US keyboard layout, each
+ * where it stands beside the main one.
  *
- * The keys at the left edge stagger the rows of the main block: 1.5 key widths for Tab,
- * 1.75 for Caps Lock and 2.25 for the left Shift. The space bar is 6.25 wide after three
- * modifier keys of 1.25.
- *
- * The names of the keys are those that such keyboards print on them, since the reference
- * gives places and sizes alone.
- *
- * @reference [QMK Firmware](https://github.com/qmk/qmk_firmware): the places and sizes of
- *   the keys of its full-size ANSI layout
+ * The keys at the left edge stagger the rows of the main block: 1.5 key widths
+ * for Tab, 1.75 for Caps Lock and 2.25 for the left Shift. The space bar is
+ * 6.25 wide after three modifier keys of 1.25. Key names follow the legends
+ * printed on a standard US ANSI 104-key keyboard.
  */
 export const KEYBOARD_BLOCKS: Readonly<
   Record<AutoMovieArchetypeDesktopKeyboard.BlockName, readonly Block[]>

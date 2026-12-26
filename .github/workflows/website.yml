@@ -45,10 +45,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 22.x
-      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+          cache: pnpm
 
       # The site is a workspace member, so one root install links the packages
       # it imports. Their `exports` point at TypeScript source, which Next
@@ -84,11 +85,29 @@ jobs:
         timeout-minutes: 5
         run: pnpm --filter @automovie/website models
 
-      - name: Export website
+      - id: next-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: website/.next/cache
+          key: next-website-${{ hashFiles('pnpm-lock.yaml', 'website/next.config.*') }}-${{ hashFiles('website/src/**') }}
+          restore-keys: |
+            next-website-${{ hashFiles('pnpm-lock.yaml', 'website/next.config.*') }}-
+            next-website-
+
+      - id: export
+        name: Export website
         timeout-minutes: 25
         run: pnpm --filter @automovie/website build:export
         env:
           NODE_OPTIONS: --max-old-space-size=8192
+
+      - name: Save the Next.js build cache
+        if: ${{ !cancelled() && steps.export.outcome == 'success' && steps.next-cache.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: website/.next/cache
+          key: ${{ steps.next-cache.outputs.cache-primary-key }}
 
       # The built pages are opened in a headless browser, because only the
       # browser bundle shows a package source the bundler compiled wrongly.

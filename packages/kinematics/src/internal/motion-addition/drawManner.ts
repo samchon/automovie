@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryCounterRandomOperations,
   AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
@@ -14,8 +15,8 @@ import { AutoMovieKinematicsStatementReads } from "../../services/AutoMovieKinem
 import { statementInterval } from "../least-work/statementInterval";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { takeStaged } from "../staged-answers/takeStaged";
+import { drawCutNormal } from "../normal-drawing/drawCutNormal";
 import type { IDrawnUse } from "./IDrawnUse";
-import { drawNumber } from "./drawNumber";
 import { scalarPieces } from "./scalarPieces";
 
 /**
@@ -101,7 +102,13 @@ export function drawManner(
           coordinate,
           curve: draw(
             holds,
-            ({ key }) => free * drawNumber(seed, hash(key), name),
+            ({ key }) =>
+              free *
+              drawCutNormal(
+                AutoMovieGeometryMath.seededValue(SPREAD, seed, hash(key), name),
+                -MOST,
+                MOST,
+              ),
           ),
         },
       ];
@@ -178,3 +185,9 @@ interface IWish extends IHold {
   /** The coordinates of the body that it reads. */
   readonly coordinates: ReadonlySet<number>;
 }
+
+/** Tells these draws from others of the same seed. */
+const SPREAD: number = 0x73707264;
+
+/** Standard deviations beyond which no free draw lies. */
+const MOST: number = 2;

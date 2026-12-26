@@ -2,8 +2,11 @@ import assert from "node:assert/strict";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanEye, IAutoMovieHumanHeadIdentity } from "@automovie/interface";
 import { describe, test } from "vitest";
 
+import { humanEyeGlobeDerive } from "../../head/eye-globe/humanEyeGlobeDerive";
+import { resolveHumanEyeGlobe } from "../../head/eye-globe/resolveHumanEyeGlobe";
 import type { IHumanHead } from "./IHumanHead";
 import type { IHumanLidOpening } from "./IHumanLidOpening";
+import { drawHumanEyePocket } from "./drawHumanEyePocket";
 import { drawHumanLids } from "./drawHumanLids";
 import { openHumanLids } from "./openHumanLids";
 
@@ -41,7 +44,7 @@ describe("openHumanLids", () => {
   });
 
   test("takes a stated default for the lid of a person who states nothing", () => {
-    assert.deepEqual(skin({}), skin({ canthalTilt: 6.4, creaseHeight: 0.1009 * LENGTH, creaseDepth: 0.00347 * LENGTH }));
+    assert.deepEqual(skin({}), skin({ canthalTilt: 6.4, creaseHeight: 0.25 * LENGTH, creaseDepth: 0.055 * LENGTH }));
   });
 
   test("creases the skin as deep and as high as the person states", () => {
@@ -64,5 +67,48 @@ describe("openHumanLids", () => {
     const high: IHumanLidOpening = open({ creaseHeight: 15 });
     assert.ok(high.lap * high.breadth(0, 1) > 15);
     assert.equal(high.breadth(0, -1), open().breadth(0, -1));
+  });
+
+  test("clears the axial sclera and corneal dome of drawHumanEyePocket from the admitted eyeGlobe", () => {
+    const own: IAutoMovieHumanEye = { palpebralFissureLength: LENGTH, palpebralFissureHeight: 11 };
+    const globeInput = { diameter: 24.2, axialLength: 26, cornealRadius: 9.2 };
+    const resolved = resolveHumanEyeGlobe(globeInput);
+    const derived = humanEyeGlobeDerive(resolved);
+    const wideCornea: IHumanLidOpening = openHumanLids([31, 1600, 80], {
+      face: {
+        intercanthalWidth: 32,
+        eyePair: { left: own, right: own },
+        eyeGlobe: { left: globeInput, right: globeInput },
+      },
+    } as IAutoMovieHumanHeadIdentity);
+    const pocket = drawHumanEyePocket(wideCornea);
+    const radius: number = resolved.radial + 0.2;
+    const axialRadius: number = derived.axial + 0.2;
+    const corneaRadius: number = resolved.cornealRadius + 0.2;
+    assert.ok(pocket.start![2] <= 80 - axialRadius + 1e-9);
+    assert.ok(pocket.end![2] >= 80 + Math.max(axialRadius, derived.cornealCentre + corneaRadius) - 1e-9);
+    let checkedOffAxisCornea: number = 0;
+    let checkedOffAxisSclera: number = 0;
+    for (const row of pocket.rows) for (const [x, y, z] of row) {
+      const dx: number = x - 31;
+      const dy: number = y - 1600;
+      const dz: number = z - 80;
+      if (dz <= 0) continue;
+      const upper: number = wideCornea.shell(radius, dx, dy);
+      assert.ok(dz <= upper + 1e-9);
+      const off: number = Math.hypot(dx, dy);
+      if (off > 0.5 && off < radius) {
+        const scleraZ: number = axialRadius * Math.sqrt(Math.max(0, 1 - (off / radius) ** 2));
+        const corneaZ: number = off < corneaRadius ? derived.cornealCentre + Math.sqrt(corneaRadius * corneaRadius - off * off) : -Infinity;
+        const lower: number = Math.min(Math.max(scleraZ, corneaZ), upper);
+        // Medial hemisphere (dx <= 0) stays on the globe radius directly; lateral stretches toward outer corner.
+        if (dx <= 0) {
+          assert.ok(dz >= lower - 1e-6, `off=${off}: dz=${dz} < lower=${lower}`);
+          if (corneaZ > scleraZ) checkedOffAxisCornea++;
+          else checkedOffAxisSclera++;
+        }
+      }
+    }
+    assert.ok(checkedOffAxisCornea > 0 && checkedOffAxisSclera > 0);
   });
 });

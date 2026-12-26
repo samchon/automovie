@@ -108,4 +108,67 @@ describe("Solids that are asked for distances", (): void => {
     const { value: part } = prepare(alone(surface(CORNERS, [...SIDES.slice(0, 9), 1, 2, 9], false)));
     assert.deepEqual(part.trees, prepare(alone(surface(CORNERS, SIDES.slice(0, 9), false))).value.trees);
   });
+
+  test("non-finite solid placements, sizes and mesh vertices are refused with link faults", (): void => {
+    const badSphere = {
+      kind: "sphere" as const,
+      id: "bad-ball",
+      material: "stone",
+      radius: Number.NaN,
+      transform: at(0, 0, 0),
+    };
+    const badBox = {
+      kind: "box" as const,
+      id: "bad-box",
+      material: "stone",
+      halfExtents: { x: 1, y: 1, z: 1 },
+      transform: at(Number.POSITIVE_INFINITY, 0, 0),
+    };
+    const badMesh: IAutoMovieRigSolidMesh = surface(
+      [...CORNERS, Number.NaN, 0, 0],
+      [...SIDES.slice(0, 9), 1, 2, 4],
+      false,
+    );
+    const good: IAutoMovieRigSolidMesh = surface(CORNERS, SIDES, true);
+    const result = prepare([{ parent: -1, line: null, solids: [badSphere, badBox, badMesh, good] }]);
+    assert.equal(result.success, false);
+    assert.equal(result.errors.length, 3);
+    assert.ok(result.value.faults[0] !== null);
+    // The mended mesh and the valid solid beside the rejected solids remain finite.
+    assert.equal(result.value.links[0]?.solids.length, 2);
+    for (const value of result.value.balls) assert.ok(Number.isFinite(value));
+  });
+
+  test("enclosing balls rescale linearly with length units", (): void => {
+    const scale: number = 3.5;
+    const base = prepare([
+      {
+        parent: -1,
+        line: null,
+        solids: [
+          { kind: "box", id: "slab", material: "stone", halfExtents: { x: 0.4, y: 0.2, z: 0.3 }, transform: at(0.5, -0.2, 0.7) },
+          surface(CORNERS, SIDES, true),
+        ],
+      },
+    ]);
+    const scaled = prepare([
+      {
+        parent: -1,
+        line: null,
+        solids: [
+          {
+            kind: "box",
+            id: "slab",
+            material: "stone",
+            halfExtents: { x: 0.4 * scale, y: 0.2 * scale, z: 0.3 * scale },
+            transform: at(0.5 * scale, -0.2 * scale, 0.7 * scale),
+          },
+          surface(CORNERS.map((value) => value * scale), SIDES, true),
+        ],
+      },
+    ]);
+    assert.ok(base.success && scaled.success);
+    for (let i: number = 0; i < 4; ++i)
+      assert.ok(Math.abs(scaled.value.balls[i]! - base.value.balls[i]! * scale) < 1e-11);
+  });
 });

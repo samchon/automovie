@@ -18,11 +18,11 @@ Start no host process or GPU rendering in a unit test.
 
 ## Expectations
 
-Derive each expectation independently of the code under test, by hand, from a closed form, from an invariant or conservation law, or from a published reference. Compare a floating-point result with it within a stated tolerance, never by deep equality. Compare two runs of one calculation exactly.
+Derive each expectation independently of the code under test, by hand, from a closed form, from an invariant or conservation law, or from a published reference. Compare a floating-point result with it within a stated tolerance, never by deep equality. Compare two runs of one calculation, or a pure optimization against its unoptimized baseline, with exact value or `Object.is` bit identity where the algebra is unchanged.
 
 ## Work-count guards
 
-For each optimization, test the result together with a bound on the work. Include a change that must trigger the work and a case that must skip it, such as an output nobody requests. Count through a counting getter or typed reader on an existing input, never by elapsed time.
+For each optimization, test the result together with a deterministic structural bound on its work: operation, probe, read or evaluation counts, cache-hit counts, allocated byte budgets, or N-versus-2N complexity scaling. Include a change that must trigger the work and a case that must skip it, such as an output nobody requests. Count through a counting getter, typed reader or allocation measure on an existing input, never by wall-clock elapsed time. Never widen a tolerance, raise a timeout or weaken a gate to pass an optimization test.
 
 When a prepared reader is sampled over time, require no preparation, no solving and the values of a fresh read. Sample a late instant first, backward, repeatedly, shuffled and interleaved between readers, at several frame rates and on both sides of each seam.
 

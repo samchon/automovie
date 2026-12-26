@@ -123,7 +123,7 @@ export function declareProjectileShaft(
     ],
     sites: touching([
       {
-        id: "shaft",
+        id: "shaftGrip",
         symmetry: "round",
         at: { part: "shaft", facing: pinched },
         aperture: diameter,

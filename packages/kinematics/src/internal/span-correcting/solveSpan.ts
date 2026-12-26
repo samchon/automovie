@@ -1,5 +1,6 @@
 import type {
   AutoMovieCompilerSide,
+  IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
@@ -22,7 +23,9 @@ import { solidsAt } from "../target-solving/solidsAt";
 import { solveSecond } from "../target-solving/solveSecond";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ISpanWork } from "./ISpanWork";
+import { easeInteriorNear } from "./easeInteriorNear";
 import { joinSpan } from "./joinSpan";
+import { relevantCorrections } from "./relevantCorrections";
 
 /**
  * Solve the seconds of one span and join them to its correction.
@@ -56,11 +59,21 @@ export function solveSpan(
 ): IAutoMovieStagingResult<ISpanWork> {
   const { passes, staging, schedule } = timed;
   const { span } = work;
+  const relevantUnder: readonly IAutoMovieResolvedPieces[] = relevantCorrections(
+    timed,
+    span,
+    work.between,
+    below.corrections,
+    below.gaps ?? [],
+    below,
+  );
   const isSame: boolean =
     work.under !== null &&
-    work.under.length === below.corrections.length &&
-    work.under.every((one, index) => one === below.corrections[index]);
-  const known: readonly ISolvedKnot[] = isSame ? work.knots : [];
+    work.under.length === relevantUnder.length &&
+    work.under.every((one, index) => one === relevantUnder[index]);
+  const knownBySecond: ReadonlyMap<number, ISolvedKnot> = isSame
+    ? new Map(work.knots.map((knot) => [knot.second, knot]))
+    : new Map();
   const solve = (
     seconds: readonly number[],
     movement: IMovement,
@@ -68,6 +81,7 @@ export function solveSpan(
     before: readonly ISolvedKnot[] = [],
   ): IAutoMovieStagingResult<readonly ISolvedKnot[]> => {
     const { pieces } = movement;
+    const movementLocks: readonly ILocked[] = movement.locks ?? holdLocks(timed, pieces);
     const solids: ReturnType<typeof solidsAt> = solidsAt(
       timed,
       pieces,
@@ -92,9 +106,7 @@ export function solveSpan(
       return rated;
     };
     for (const second of seconds) {
-      const stands: ISolvedKnot | undefined = known.find(
-        (knot) => knot.second === second,
-      );
+      const stands: ISolvedKnot | undefined = knownBySecond.get(second);
       if (stands !== undefined) {
         knots.push(stands);
         continue;
@@ -132,8 +144,18 @@ export function solveSpan(
           ? fitsMasses(timed, there.value, masses.value)
           : { success: true, value: false };
         if (!fits.success) return fits;
-        const isAnswered: boolean = span.statements.every((statement) =>
-          target.knot.asked.some((part) => part.statements.includes(statement)) || !holdsAt(statement, second),
+        const isAnswered: boolean = span.statements.every(
+          (statement) =>
+            !holdsAt(statement, second) ||
+            (target.knot.asked.some((part) => part.statements.includes(statement)) &&
+              target.knot.parts.every(({ answers }) =>
+                answers.every(
+                  (answer) =>
+                    answer.statement !== statement ||
+                    answer.outcome.type === "met" ||
+                    answer.outcome.type === "impossible",
+                ),
+              )),
         );
         if (
           isAnswered &&
@@ -149,16 +171,51 @@ export function solveSpan(
         }
         near = nearAgain(target, there.value);
       }
+      const openAtSecond = (at: number): typeof span.unknowns => {
+        if (at >= span.violated.start && at <= span.violated.end)
+          return span.unknowns;
+        return span.unknowns.flatMap((u) => {
+          if (!u.root) return [u];
+          const placedByMass: boolean = movement.masses.some(
+            ({ bodies, interval: mIv }) =>
+              bodies.includes(u.body) &&
+              ((at < span.violated.start &&
+                mIv.end <= span.violated.start &&
+                mIv.start <= at &&
+                at < mIv.end) ||
+                (at > span.violated.end &&
+                  mIv.start >= span.violated.end &&
+                  mIv.start < at &&
+                  at <= mIv.end)),
+          );
+          if (!placedByMass) return [u];
+          return u.coordinates.length > 0
+            ? [{ ...u, root: false }]
+            : [];
+        });
+      };
+      const openNow = openAtSecond(second);
+      let interiorNear: IAutoMovieResolvedPose | null = null;
+      if (firsts !== null && target === undefined) {
+        const eased = easeInteriorNear(timed, pieces, openNow, second);
+        if (!eased.success) return eased;
+        interiorNear = eased.value;
+      }
       const knot: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(timed, {
         unit,
         second,
         pieces,
-        open: span.unknowns,
+        open: openNow,
         stated: (body, freedom) => target === undefined || !isLaid(target, body, freedom) || target.stated(body, freedom),
         solved: firsts ?? [...before, ...knots],
         masses: masses.value,
         solids,
-        ...(target === undefined || near === null ? {} : { guess: target.knot.pose, near }),
+        locks: movementLocks,
+        ...(target !== undefined && near !== null
+          ? { guess: target.knot.pose, near }
+          : interiorNear !== null
+            ? { near: interiorNear }
+            : {}),
       });
       if (!knot.success) return knot;
       const added: IAutoMovieStagingResult<ISolvedKnot> = add(unit, knot.value);
@@ -171,6 +228,7 @@ export function solveSpan(
     span,
     below.pieces,
     all,
+    below,
   );
 
   const grow = (
@@ -199,12 +257,12 @@ export function solveSpan(
   }
   return {
     success: true,
-    value: { ...work, ...joined, knots, under: below.corrections },
+    value: { ...work, ...joined, knots, under: relevantUnder },
   };
 
   /** Solve the seconds that are asked first, those outside of every lock before the others. */
   function solveFirst(): IAutoMovieStagingResult<readonly ISolvedKnot[]> {
-    const locked: readonly ILocked[] = holdLocks(timed, below.pieces).filter(
+    const locked: readonly ILocked[] = (below.locks ?? holdLocks(timed, below.pieces)).filter(
       (one) =>
         span.unknowns.some(
           ({ body, coordinates }) => body === one.body && coordinates.includes(one.coordinate),

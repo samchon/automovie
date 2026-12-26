@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelOutlinePoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeAppliance } from "../../models/architecture/interior/AutoMovieArchetypeAppliance";
+import type { ApplianceDimension } from "./ApplianceDimension";
 import type { AutoMovieArchetypeWashingMachine } from "../../models/architecture/interior/AutoMovieArchetypeWashingMachine";
 import { touching } from "../contact-surfaces/touching";
 import { WASHER_BUILD } from "./WASHER_BUILD";
@@ -25,7 +25,7 @@ export function createWashingMachineArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeWashingMachine.Affordance,
-  AutoMovieArchetypeAppliance.Dimension
+  ApplianceDimension
 > {
   const height = { dimension: "height" } as const;
   const width = { dimension: "width" } as const;
@@ -104,7 +104,7 @@ export function createWashingMachineArchetype(
   } as const;
   const left = half("width", -1);
   const right = half("width", 1);
-  const front: readonly IAutoMovieModelDeclaration.IBind<IAutoMovieModelOutlinePoint, AutoMovieArchetypeAppliance.Dimension>[] = [
+  const front: readonly IAutoMovieModelDeclaration.IBind<IAutoMovieModelOutlinePoint, ApplianceDimension>[] = [
     { x: left, y: half("height", -1) },
     { x: right, y: half("height", -1) },
     { x: right, y: half("height", 1) },
@@ -113,7 +113,7 @@ export function createWashingMachineArchetype(
   // A flat lies underneath at rest, which carries a folded bundle.
   const octagon = (
     corner: typeof inside | typeof shell,
-  ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelOutlinePoint, AutoMovieArchetypeAppliance.Dimension>[] => [
+  ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelOutlinePoint, ApplianceDimension>[] => [
     {
       center: { x: 0, y: 0 },
       radii: { x: corner, y: corner },
@@ -337,7 +337,7 @@ export function createWashingMachineArchetype(
     ],
     sites: touching([
       {
-        id: "doorHandle",
+        id: "doorGrip",
         symmetry: "round",
         at: {
           part: "door-handle",
@@ -354,7 +354,7 @@ export function createWashingMachineArchetype(
         height: clear,
       },
       {
-        id: "loadOpening",
+        id: "loadMouth",
         at: mouth,
       },
       {

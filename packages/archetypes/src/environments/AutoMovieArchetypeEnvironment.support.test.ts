@@ -11,7 +11,9 @@ import type {
   IAutoMovieEnvironmentContent,
   IAutoMovieSetPieceSupport,
 } from "@automovie/interface";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
+
+afterAll(() => environmentCompiler.close());
 
 import { AutoMovieArchetypeMirror } from "../models/architecture/interior/AutoMovieArchetypeMirror";
 import { AutoMovieArchetypeSeat } from "../models/furniture/AutoMovieArchetypeSeat";

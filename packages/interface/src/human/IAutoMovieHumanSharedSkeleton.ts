@@ -5,8 +5,8 @@ import type { AutoMovieHumanJointName } from "./construction/AutoMovieHumanJoint
 /**
  * One T-pose for both drawings.
  *
- * Use right-handed metres, +Y up, +Z forward, +X left. Parent-first
- * composition follows Momentum's momentum/character/skeleton_state.cpp:86–121.
+ * Use right-handed metres, +Y up, +Z forward, +X left, with parent-first
+ * rigid transform composition.
  */
 export interface IAutoMovieHumanSharedSkeleton {
   /** Anatomical joints in parent-first order, including eyes and jaw. */
@@ -42,7 +42,7 @@ export namespace IAutoMovieHumanSharedSkeleton {
     readonly rest: IAutoMovieTransform;
   }
 
-  /** Ordered anatomical path. Blender blenkernel/intern/curve_poly.cc:29–122. */
+  /** Ordered anatomical path. */
   export interface ILine {
     /** Path identity including digit number where applicable. */
     readonly id: string;
@@ -54,7 +54,7 @@ export namespace IAutoMovieHumanSharedSkeleton {
     readonly stations: readonly IAutoMovieHumanSharedSkeleton.IStation[];
   }
 
-  /** Transported frame, following three.js src/extras/core/Curve.js:338–418. */
+  /** Rotation-minimizing transported frame along an anatomical path. */
   export interface IStation {
     /** Landmark name within the path. */
     readonly id: string;

@@ -37,7 +37,7 @@ describe("a trunk piece's wall", (): void => {
       ...(mail === undefined ? {} : { build: { mail } }),
     })));
     return {
-      skirt: publishedParts({ compiler, publication }, "skirt"),
+      skirt: wall === "mail" ? publishedParts({ compiler, publication }, "skirt") : [],
       given: requireArchetypeFixture(compiler.model.product(publication, { type: "yields" })),
     };
   };
@@ -90,5 +90,16 @@ describe("a named piece of armour", (): void => {
     for (const declaration of missing) {
       requireDrawnFaults(compiler.model.compile(declaration), declaration.name);
     }
+  });
+
+  test("carries a stated glancing angle onto compiled body contact and omits contact without one", (): void => {
+    const plain = requireArchetypeFixture(
+      compiler.model.compile(AutoMovieArchetypeArmour.create({ kind: "cuirass", model: "met23084" }, 1)),
+    );
+    const glancing = requireArchetypeFixture(
+      compiler.model.compile(AutoMovieArchetypeArmour.create({ kind: "cuirass", model: "met23084", glance: 55 }, 1)),
+    );
+    assert.equal(plain.model.contact, null);
+    assert.equal(glancing.model.contact?.glance, 55);
   });
 });

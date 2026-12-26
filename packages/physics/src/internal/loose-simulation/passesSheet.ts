@@ -11,12 +11,10 @@ import type { AutoMovieGeometrySpatialSearchOperations as Search } from "@automo
  * @param sheet The triangles in a tree of boxes.
  * @param from Begin of the way in the frame of the surface.
  * @param to Its end.
- * @reference Embree f611b2d25283 (Apache-2.0), kernels/geometry/triangle_intersector_pluecker.h:
- *   corners seen from the begin of the way, and one sign for each edge that both its triangles
- *   share. No tolerance is taken over; https://github.com/RenderKit/embree
- * @reference Manifold 84d02588223e (Apache-2.0), src/boolean3.cpp, `Shadows`: a 0 is settled by an
- *   order that never changes, so no cut is lost or counted twice. The order here is that of the
- *   coordinates; https://github.com/elalish/manifold
+ * @reference [Embree](https://github.com/RenderKit/embree): watertight Plücker
+ *   ray-triangle edge signs shared across adjacent triangles
+ * @reference [Manifold](https://github.com/elalish/manifold): consistent tie-breaking
+ *   on zero edge signs by a fixed coordinate order
  */
 export function passesSheet(
   { box, leftChild, rightChild, first, span, corner }: Search.IRayHierarchy,

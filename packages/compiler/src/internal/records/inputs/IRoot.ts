@@ -20,4 +20,10 @@ export interface IRoot {
   /** Digest of its kind, its id, its fields and their positions. */
   readonly content: string;
   readonly bytes: number;
+
+  /** True when snapshotting this root emitted neither hard errors nor soft findings. */
+  readonly clean: boolean;
+
+  /** True when any Map inside this root had input keys out of canonical sorted order. */
+  readonly reorderedMap: boolean;
 }

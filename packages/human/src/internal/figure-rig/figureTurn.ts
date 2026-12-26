@@ -1,7 +1,7 @@
 import type { IAutoMovieRigRangeBy } from "@automovie/interface";
 
 import type { ClinicalAxis } from "../humanoid-rom/ClinicalAxis";
-import { DEFAULT_HUMANOID_TURNS } from "../humanoid-rom/DEFAULT_HUMANOID_TURNS";
+import { HUMAN_JOINT_TURNS } from "../humanoid-rom/HUMAN_JOINT_TURNS";
 import type { IHumanFlexedCeiling } from "../humanoid-rom/IHumanFlexedCeiling";
 import type { IHumanJointLimits } from "../humanoid-rom/IHumanJointLimits";
 import type { IHumanJointTurn } from "../humanoid-rom/IHumanJointTurn";
@@ -26,7 +26,7 @@ export function figureTurn(
   axis: ClinicalAxis,
   limits: IHumanJointLimits,
 ): IFigureTurn | null {
-  const law: IHumanJointTurn | undefined = DEFAULT_HUMANOID_TURNS.find(
+  const law: IHumanJointTurn | undefined = HUMAN_JOINT_TURNS.find(
     (one) => one.bone === bone && one.axis === axis,
   );
   const [range, leading] = [limits[axis], law && limits[law.by]];

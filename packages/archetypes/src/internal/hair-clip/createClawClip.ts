@@ -190,6 +190,24 @@ export function createClawClip(
         from: build.rightTeeth.map((_, i) => `toothRight${i}`),
       },
     ],
+    fits: [
+      {
+        parts: [
+          "barrel",
+          ...build.leftTeeth.map((_, i) => `toothLeft${i}`),
+          ...build.rightTeeth.map((_, i) => `toothRight${i}`),
+        ],
+        depth: scaled(0.5 * Math.max(1, build.barrel), thickness),
+      },
+      {
+        parts: ["beamLeft", ...build.leftTeeth.map((_, i) => `toothLeft${i}`)],
+        depth: tube,
+      },
+      {
+        parts: ["beamRight", ...build.rightTeeth.map((_, i) => `toothRight${i}`)],
+        depth: tube,
+      },
+    ],
     parts,
     connections: jaws.flatMap(({ side, teeth }) =>
       teeth.map(

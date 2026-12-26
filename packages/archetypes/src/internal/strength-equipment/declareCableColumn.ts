@@ -200,6 +200,14 @@ export function declareCableColumn(
         child: { part: id("carriage"), align: { z: "max" } },
       },
     ],
+    fits: [
+      { parts: [id("base"), id("foot-front"), id("foot-rear")], depth: tube },
+      {
+        parts: [id("rod-left"), id("rod-right"), id("stack-lifted"), ...(whole ? [] : [id("stack-resting")])],
+        depth: scaled(0.5, sum(quantity<Dimension>("stackDepth"), quantity<Dimension>("rod"))),
+      },
+      { parts: [id("pulley-arm"), id("pulley")], depth: scaled(0.5, pulley) },
+    ],
     joints: [
       ...(moves
         ? [{
@@ -247,19 +255,24 @@ export function declareCableColumn(
     couplings: [
       geared<Dimension>(ids.stack, ids.draw, { operator: "/", left: 1, right: quantity<Dimension>("ratio") }),
     ],
-    // The cable starts at each pulley's axle and is straight between its ends.
     lines: [
       {
-        id: id("cable-stack"), color: colors.metal, radius: cable,
+        id: id("cable"), color: colors.metal, radius: cable,
         from: { part: id("stack-lifted"), align: { y: "max" } },
-        to: { part: id("top"), align: { y: "min" } },
+        through: [
+          { at: { part: id("top"), align: { y: "min" } } },
+          { at: { part: id("top"), align: { y: "min", z: "min" } } },
+          {
+            at: { part: id("pulley") },
+            round: {
+              radius: sum(scaled(0.5, pulley), cable),
+              axis: { x: 1, y: 0, z: 0 },
+              side: { x: 0, y: 0, z: -1 },
+            },
+          },
+        ],
+        to: end,
       },
-      {
-        id: id("cable-top"), color: colors.metal, radius: cable,
-        from: { part: id("top"), align: { y: "min", z: "min" } },
-        to: { part: id("pulley") },
-      },
-      { id: id("cable-hand"), color: colors.metal, radius: cable, from: { part: id("pulley") }, to: end },
       ...(params.yoke === undefined
         ? []
         : (["min", "max"] as const).map((

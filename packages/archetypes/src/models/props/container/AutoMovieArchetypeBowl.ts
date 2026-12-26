@@ -74,13 +74,7 @@ export namespace AutoMovieArchetypeBowl {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     VESSEL_UNITS;
 
-  /**
-   * The recorded sizes and masses. The IKEA 365+ mass is its packed weight.
-   *
-   * @see https://www.ikea.com/gb/en/p/ikea-365-bowl-rounded-sides-white-20278351/
-   * @see https://www.thomas-porzellan.de/en-de/bowl-18-cm/10850-408547-13388.html
-   * @see https://www.thomas-porzellan.de/en-de/cereal-bowl/10850-408530-15456.html
-   */
+  /** The recorded sizes and masses. The IKEA 365+ mass is its packed weight. */
   export const MODELS: Readonly<Record<Model, IVesselInputs.Figures>> =
     VESSEL_MODELS.bowl;
 }

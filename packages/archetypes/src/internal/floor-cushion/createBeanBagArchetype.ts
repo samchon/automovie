@@ -76,6 +76,15 @@ export function createBeanBagArchetype(
         child: { part: "bolster" },
       },
     ],
+    fits: [
+      // The bolster's lower half blends into the top of the bag.
+      { parts: ["body", "bolster"], depth: mul(0.5, bolsterHeight) },
+      // The carry handle's round ends are sewn into the bag's side.
+      {
+        parts: ["body", "handle"],
+        depth: mul(0.5, { dimension: "handleThickness" }),
+      },
+    ],
     ...(laden === undefined
       ? {}
       : {

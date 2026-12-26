@@ -1,4 +1,13 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieSoundNodeFilter } from "@automovie/interface";
+
+/**
+ * Dimensionless Nyquist safety ceiling (`0.499` of `sampleRate`, strictly below
+ * `0.5 * sampleRate`) keeping `omega < pi` and `sin(omega) > 0` so the
+ * Bristow-Johnson biquad denominator `a0 = 1 + alpha` never degenerates across
+ * all positive sample rates and `q > 0`.
+ */
+const NYQUIST_SAFETY_RATIO: number = 0.499;
 
 /**
  * Filter samples in place by one section of second order in direct form 1. The
@@ -20,12 +29,15 @@ export function filterSound(
   ];
   let [x1, x2, y1, y2]: [number, number, number, number] = [0, 0, 0, 0];
   for (let index: number = 0; index < samples.length; ++index) {
-    const frequency: number = Math.min(hz(index), sampleRate * 0.499);
+    const frequency: number = Math.min(
+      hz(index),
+      sampleRate * NYQUIST_SAFETY_RATIO,
+    );
     if (frequency !== corner) {
       corner = frequency;
       const omega: number = (2 * Math.PI * frequency) / sampleRate;
-      const cosine: number = Math.cos(omega);
-      const alpha: number = Math.sin(omega) / (2 * q);
+      const cosine: number = AutoMovieGeometryMath.cos(omega);
+      const alpha: number = AutoMovieGeometryMath.sin(omega) / (2 * q);
       const a0: number = 1 + alpha;
       const edge: number = filter.pass === "low" ? 1 - cosine : 1 + cosine;
       b0 = (filter.pass === "band" ? alpha : edge / 2) / a0;

@@ -39,7 +39,7 @@ import type { IAutoMovieModelUnknown } from "./IAutoMovieModelUnknown";
  * it.
  *
  * Author literal values or dimension references. S0a alone resolves choices
- * and measured relationships, as in GarmentCode garmentcode/params.py:11–54.
+ * and measured relationships from declared parameters.
  *
  * Motion reads the rig that the compiler makes from it: a link of the parts that
  * one joint carries, a contact of each site, and what `rig` adds, such as couplings.
@@ -138,7 +138,7 @@ export interface IAutoMovieModelDeclaration<
   lights?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelLight, Dimension>[];
 
   /** What the channels of its rig move in the picture. */
-  outputs?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelOutput, Dimension>[];
+  outputs?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelOutput.IDeclared, Dimension>[];
 
   /** The taut lines between moving parts. */
   lines?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelLine, Dimension>[];

@@ -7,6 +7,7 @@ import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
+import { drawActs } from "../../internal/test/staging/drawActs";
 import { onPart } from "../../internal/statement/onPart";
 import { placeBox } from "../../internal/test/staging/placeBox";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
@@ -17,6 +18,9 @@ import { walkerHips } from "../../internal/test/staging/walkerHips";
 import { worldAt } from "../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionStance } from "../act/IAutoMovieMotionStance";
 import { AutoMovieMotionReach } from "./AutoMovieMotionReach";
+import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
+
+useStageCompiler();
 
 const LENGTHS: readonly number[] = [0.4, 0.55];
 const tip = onPart("arm", "tip");
@@ -63,25 +67,49 @@ describe("An end that comes to targets", (): void => {
   });
 
   // The feet stand in a square whose front edge is 0.25 m ahead. All mass is in the trunk.
-  test.each<[string, readonly string[], readonly [number, number]]>([
-    ["goes past its feet where its balance may be lost", [], [0.279, 0.281]],
-    ["stops over its feet where it is kept", ["walker"], [0.1, 0.251]],
-  ])("a trunk %s", (_, balanced, [least, most]): void => {
+  // Under gravity the staged engine keeps every weighed mass-led body inside its support polygon
+  // unconditionally; `stance.balanced` controls whether a declared `support` goal is emitted, while
+  // under zero gravity the same leg geometry reaches past the 0.25 m foot edge to 0.28 m.
+  test.each<[string, readonly string[], number | undefined, readonly [number, number]]>([
+    ["goes past its feet without gravity load", [], 0, [0.275, 0.281]],
+    ["stops over its feet under gravity even without a support goal", [], undefined, [0.1, 0.251]],
+    ["stops over its feet and reports a met support goal when balanced", ["walker"], undefined, [0.1, 0.251]],
+  ])("a trunk %s", (_, balanced, gravity, [least, most]): void => {
     const height: number = 0.52;
     const end: IAutoMovieInstantReference = { type: "instant", id: "leans/end" };
-    const played = playActs({
-      seconds: 1.5, bodies: [placeBox({ id: "ground", half: { x: 3, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } }), placeWalker({ id: "walker", legs: 4, height, speed: 0 })],
-      statements: [AutoMovieMotionReach.bring({
-        id: "leans", from: STAGE_START, end: onPart("walker"), target: worldAt({ x: 0, y: height, z: 0.28 }), arrives: 1, stays: 0.5,
-        stance: {
-          ...UNSTATED, balanced,
-          bearings: walkerHips(4).map((hip, leg) => ({
-            type: "on" as const, end: onPart("walker", `foot${leg}`), since: STAGE_START, until: end,
-            on: { type: "offset" as const, from: onPart("ground", "top"), by: { position: { x: hip.x, y: 0, z: hip.z }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
-          })),
-        },
-      })],
+    const lean = AutoMovieMotionReach.bring({
+      id: "leans", from: STAGE_START, end: onPart("walker"), target: worldAt({ x: 0, y: height, z: 0.28 }), arrives: 1, stays: 0.5,
+      stance: {
+        ...UNSTATED, balanced,
+        bearings: walkerHips(4).map((hip, leg) => ({
+          type: "on" as const, end: onPart("walker", `foot${leg}`), since: STAGE_START, until: end,
+          on: { type: "offset" as const, from: onPart("ground", "top"), by: { position: { x: hip.x, y: 0, z: hip.z }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+        })),
+      },
     });
+    const supportGoal = lean.statements.find(
+      (one) => one.type === "goal" && one.aim.type === "measure" && one.aim.measure.type === "support",
+    );
+    if (balanced.length === 0) assert.equal(supportGoal, undefined);
+    else {
+      assert.ok(supportGoal !== undefined && supportGoal.type === "goal" && supportGoal.aim.type === "measure" && supportGoal.aim.measure.type === "support");
+      assert.deepEqual(supportGoal.aim.measure.bodies, balanced);
+      assert.deepEqual(supportGoal.aim.within, { least: 0 });
+    }
+    const played = playActs({
+      seconds: 1.5, ...(gravity === undefined ? {} : { gravity }),
+      bodies: [placeBox({ id: "ground", half: { x: 3, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } }), placeWalker({ id: "walker", legs: 4, height, speed: 0 })],
+      statements: [lean],
+    });
+    const balanceReport = played.report.statements.find(
+      ({ statement }) => statement.path.join("/") === "leans/balance",
+    );
+    if (balanced.length === 0) assert.equal(balanceReport, undefined);
+    else assert.ok(
+      balanceReport !== undefined
+      && balanceReport.answers.some(({ interval, outcome }) => interval.start <= 1.2 && 1.2 <= interval.end && outcome.type === "met"),
+      "balanced stance must report leans/balance met during the stay",
+    );
     const { z } = played.frame("walker", null, 1.2).position;
     assert.ok(z >= least && z <= most, `the trunk is at ${z}`);
   });
@@ -194,5 +222,151 @@ describe("An end that comes to targets", (): void => {
       const gap: number = Math.hypot(Math.max(0, Math.abs(x) - 0.02), Math.max(0, y - 0.9), Math.max(0, Math.abs(z - 0.8) - 0.15));
       assert.ok(gap >= 0.029, `${gap} m at ${step / 100}`);
     }
+  });
+
+  test("bring observes by, rank, and approach", (): void => {
+    const inPlane = reacherTip(0.5, { turn: 0, lift: 55, bend: -90 });
+    const byPlayed = playActs({
+      seconds: 1.5, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+      statements: [AutoMovieMotionReach.bring({
+        id: "planar", from: STAGE_START, end: tip, target: worldAt(inPlane), arrives: 0.8, stance: UNSTATED,
+        by: [{ body: "arm", of: "lift" }, { body: "arm", of: "bend" }], approach: { pace: { type: "eased" } },
+      })],
+    });
+    assertNear(byPlayed.value("arm", "turn", 0.8), 0, "excluded turn stays at rest", 0.05);
+    assertNear(distanceOf(byPlayed.frame("arm", "tip", 0.8).position, inPlane), 0, "reaches with listed joints");
+
+    const leftTarget = reacherTip(0.5, { turn: 25, lift: 50, bend: -90 });
+    const rightTarget = reacherTip(0.5, { turn: -25, lift: 50, bend: -90 });
+    const ranked = drawActs({
+      seconds: 1.5, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+      statements: [
+        AutoMovieMotionReach.bring({ id: "weak", from: STAGE_START, end: tip, target: worldAt(leftTarget), arrives: 0.8, stays: 0.3, rank: 1200, stance: UNSTATED }),
+        AutoMovieMotionReach.bring({ id: "strong", from: STAGE_START, end: tip, target: worldAt(rightTarget), arrives: 0.8, stays: 0.3, rank: 900, stance: UNSTATED }),
+      ],
+    });
+    assertNear(distanceOf(ranked.played.frame("arm", "tip", 0.95).position, rightTarget), 0, "stronger rank wins");
+  });
+
+  test("through observes approach, hold, by, rank, place pose, and unreachable finding", (): void => {
+    const p1 = reacherTip(0.5, { turn: 0, lift: 55, bend: -90 });
+    const p2 = reacherTip(0.5, { turn: 0, lift: 35, bend: -60 });
+    const played = playActs({
+      seconds: 2, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+      statements: [AutoMovieMotionReach.through({
+        id: "via", from: STAGE_START,
+        targets: [
+          {
+            end: tip, target: worldAt(p1), arrives: 0.6, hold: { x: { type: "open" } },
+            by: [{ body: "arm", of: "lift" }, { body: "arm", of: "bend" }], approach: { pace: { type: "eased" } }, rank: 950,
+            stance: { ...UNSTATED, joints: [{ body: "arm", ramp: 0.5, pace: { type: "eased" }, keys: [{ before: 0, values: [{ of: "turn", value: 0 }] }] }] },
+          },
+          { end: tip, target: worldAt(p2), arrives: 0.6, by: [{ body: "arm", of: "lift" }, { body: "arm", of: "bend" }], stance: UNSTATED },
+        ],
+      })],
+    });
+    assertNear(played.value("arm", "turn", 1.2), 0, "by keeps turn at rest", 0.05);
+    assertNear(distanceOf(played.frame("arm", "tip", 1.2).position, p2), 0, "arrives at second target");
+
+    const unreachable = drawActs({
+      seconds: 1.5, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+      statements: [AutoMovieMotionReach.through({
+        id: "tooFar", from: STAGE_START,
+        targets: [{ end: tip, target: worldAt({ x: 0, y: 0.8, z: 3 }), arrives: 0.8, stance: UNSTATED }],
+      })],
+    });
+    assert.ok(
+      unreachable.errors.length > 0 || unreachable.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")),
+      "unreachable through target must report a finding",
+    );
+  });
+
+  test("repeat observes approach, hold, by, rank, and unreachable finding", (): void => {
+    const p = reacherTip(0.5, { turn: 0, lift: 55, bend: -90 });
+    const played = playActs({
+      seconds: 2.2, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+      statements: [AutoMovieMotionReach.repeat({
+        id: "cycles", from: STAGE_START, period: { least: 1, most: 1 }, count: 2, touches: [],
+        places: [{
+          end: tip, target: worldAt(p), share: 0.5, until: 0.7, sets: null,
+          hold: { x: { type: "open" } }, by: [{ body: "arm", of: "lift" }, { body: "arm", of: "bend" }],
+          approach: { pace: { type: "eased" } }, rank: 950,
+        }],
+      })],
+    });
+    assertNear(played.value("arm", "turn", 0.6), 0, "repeat by keeps turn fixed", 0.05);
+    assertNear(played.frame("arm", "tip", 0.6).position.z, p.z, "repeat meets place");
+
+    const bad = drawActs({
+      seconds: 1.5, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+      statements: [AutoMovieMotionReach.repeat({
+        id: "farCycle", from: STAGE_START, period: { least: 1, most: 1 }, count: 1, touches: [],
+        places: [{ end: tip, target: worldAt({ x: 0, y: 0.8, z: 3 }), share: 0.5, sets: null }],
+      })],
+    });
+    assert.ok(
+      bad.errors.length > 0 || bad.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")),
+      "unreachable repeat place must report a finding",
+    );
+  });
+
+  test("look observes rank, approach, and by", (): void => {
+    const played = playActs({
+      seconds: 1.5, bodies: [placeReacher({ id: "arm", length: 0.4, at: ORIGIN }), placeBox({ id: "high", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: null, at: { x: 0, y: 1.8, z: 2 } })],
+      statements: [AutoMovieMotionReach.look({
+        id: "planarLook", from: STAGE_START, frame: tip, axis: { x: 0, y: 1, z: 0 }, toward: onPart("high", "middle"),
+        within: 2, arrives: 0.6, lasts: 0.4, approach: { pace: { type: "eased" } }, by: [{ body: "arm", of: "lift" }, { body: "arm", of: "bend" }],
+      })],
+    });
+    assertNear(played.value("arm", "turn", 0.8), 0, "look by excludes turn", 0.05);
+
+    const ranked = drawActs({
+      seconds: 1.5,
+      bodies: [
+        placeReacher({ id: "arm", length: 0.4, at: ORIGIN }),
+        placeBox({ id: "leftBox", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: null, at: { x: 1.5, y: 1, z: 2 } }),
+        placeBox({ id: "rightBox", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: null, at: { x: -1.5, y: 1, z: 2 } }),
+      ],
+      statements: [
+        AutoMovieMotionReach.look({ id: "weak", from: STAGE_START, frame: tip, axis: { x: 0, y: 1, z: 0 }, toward: onPart("leftBox", "middle"), within: 2, arrives: 0.6, lasts: 0.4, rank: 1200 }),
+        AutoMovieMotionReach.look({ id: "strong", from: STAGE_START, frame: tip, axis: { x: 0, y: 1, z: 0 }, toward: onPart("rightBox", "middle"), within: 2, arrives: 0.6, lasts: 0.4, rank: 900 }),
+      ],
+    });
+    assert.ok(ranked.played.value("arm", "turn", 0.8) < -10, "stronger look rank turned toward rightBox");
+  });
+
+  test("apart observes yields: b and reports a margin that cannot be kept", (): void => {
+    const played = playActs({
+      seconds: 2.5,
+      bodies: [
+        placeBox({ id: "wall", half: { x: 0.02, y: 0.7, z: 0.15 }, mass: null, at: { x: 0, y: 0.2, z: 0.8 } }),
+        placeReacher({ id: "arm", length: 0.5, at: ORIGIN, values: { turn: -40, lift: 20, bend: -40 } }),
+      ],
+      statements: [
+        AutoMovieMotionReach.apart({
+          id: "clearB", from: STAGE_START, a: { bodies: ["wall"] }, b: { bodies: ["arm"], only: [{ body: "arm", part: "far" }] }, margin: 0.03, yields: "b", lasts: null,
+        }),
+        AutoMovieMotionReach.bring({ id: "goes", from: STAGE_START, end: tip, target: worldAt(reacherTip(0.5, { turn: 40, lift: 20, bend: -40 })), arrives: 2, stance: UNSTATED }),
+      ],
+    });
+    assertNear(distanceOf(played.frame("arm", "tip", 2).position, reacherTip(0.5, { turn: 40, lift: 20, bend: -40 })), 0, "yields: b reaches target");
+
+    const impossible = drawActs({
+      seconds: 1.5, report: ["near"],
+      bodies: [
+        placeReacher({ id: "arm", length: 0.5, at: ORIGIN }),
+        placeBox({ id: "wall", half: { x: 0.15, y: 0.3, z: 0.15 }, mass: null, at: { x: 0, y: 0.7, z: 0.65 } }),
+      ],
+      statements: [
+        AutoMovieMotionReach.apart({ id: "stuck", from: STAGE_START, a: { bodies: ["arm"], only: [{ body: "arm", part: "far" }] }, b: { bodies: ["wall"] }, margin: 0.05, yields: "a", lasts: null }),
+        AutoMovieMotionReach.bring({ id: "inWall", from: STAGE_START, end: tip, target: worldAt({ x: 0, y: 0.7, z: 0.65 }), arrives: 0.8, stance: UNSTATED }),
+      ],
+    });
+    assert.ok(
+      impossible.errors.length > 0
+      || impossible.played.report.pairs.some(({ least, answer }) => least !== null && least.value < 0.05 && answer.outcome.type !== "met")
+      || impossible.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")),
+      "unkeepable margin must report a finding",
+    );
   });
 });

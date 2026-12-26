@@ -340,6 +340,47 @@ describe("meshPlanting", () => {
     for (const detail of [{ ...LEVELS[0]!, tolerance: 0 }, { ...LEVELS[0]!, ringSpacing: 0 }])
       assert.equal(meshPlanting({ plant, detail }).success, false);
   });
+
+  test("preflights extreme ringSpacing and tiny positive tolerance without writing rings or throwing", () => {
+    let startReads: number = 0;
+    const baseBranch: IAutoMoviePlantingBranch = plant.branches[0]!;
+    const singleBranch: IAutoMoviePlantingBranch = {
+      ...baseBranch,
+      id: "trunk",
+      parent: null,
+      level: 0,
+      get start(): IAutoMovieVector3 {
+        if (++startReads > 8) throw new Error("ring emission must not run on unrepresentable detail");
+        return { x: 0, y: 0, z: 0 };
+      },
+      end: { x: 0, y: 1, z: 0 },
+      radiusStart: 0.1,
+      radiusEnd: 0.05,
+    };
+    const oneBranchPlant: IAutoMoviePlantingState = {
+      ...plant,
+      branches: [singleBranch],
+      organs: [],
+    };
+    const tinySpacing = preparePlantingMesh({
+      plant: oneBranchPlant,
+      detail: { ...LEVELS[0]!, ringSpacing: Number.MIN_VALUE },
+    });
+    assert.equal(tinySpacing.success, false);
+    assert.equal(tinySpacing.value, null);
+    assert.equal(tinySpacing.errors[0]?.path, "$input.detail.ringSpacing");
+    assert.ok(startReads <= 8);
+
+    startReads = 0;
+    const tinyTol = preparePlantingMesh({
+      plant: oneBranchPlant,
+      detail: { ...LEVELS[0]!, tolerance: Number.MIN_VALUE },
+    });
+    assert.equal(tinyTol.success, false);
+    assert.equal(tinyTol.value, null);
+    assert.equal(tinyTol.errors[0]?.path, "$input.detail.tolerance");
+    assert.ok(startReads <= 8);
+  });
 });
 
 describe("modelPlanting", () => {

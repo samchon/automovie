@@ -1,10 +1,11 @@
 import type { IAutoMovieModelRelationAbove } from "./IAutoMovieModelRelationAbove";
 import type { IAutoMovieModelRelationApart } from "./IAutoMovieModelRelationApart";
+import type { IAutoMovieModelRelationClear } from "./IAutoMovieModelRelationClear";
 import type { IAutoMovieModelRelationInside } from "./IAutoMovieModelRelationInside";
 import type { IAutoMovieModelRelationOn } from "./IAutoMovieModelRelationOn";
 
 /**
- * How two things of a model lie to one another: apart, inside, on or above.
+ * How things of a model lie to one another or to a plane: apart, clear, inside, on or above.
  *
  * It reads the built parts, so it needs no sum of their sizes. The compiler
  * reads it with each joint that moves the two against one another at rest or
@@ -20,6 +21,7 @@ import type { IAutoMovieModelRelationOn } from "./IAutoMovieModelRelationOn";
 export type IAutoMovieModelRelation<Id extends string = string> =
   | IAutoMovieModelRelationAbove<Id>
   | IAutoMovieModelRelationApart<Id>
+  | IAutoMovieModelRelationClear<Id>
   | IAutoMovieModelRelationInside<Id>
   | IAutoMovieModelRelationOn<Id>;
 

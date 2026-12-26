@@ -30,6 +30,8 @@ export function createPageRecording(): createPageRecording.IRecording {
     get drawingBufferHeight(): number {
       return canvas[1];
     },
+    getExtension: (name: string): object | null =>
+      name === "EXT_color_buffer_float" ? {} : null,
     getParameter: (name: number): unknown =>
       name === 3 ? [8_192, 8_192] : name === 4 ? [0, 0, ...canvas] : 8_192,
     isEnabled: (): boolean => false,

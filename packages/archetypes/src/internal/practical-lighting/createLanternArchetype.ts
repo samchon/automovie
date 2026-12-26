@@ -28,8 +28,8 @@ import { shadeWall } from "./shadeWall";
  * wire at its foot and takes the cap up through the ring, as the dome of
  * Dietz's lantern rises with its globe.
  *
- * @reference F. Dietz, US patent 373,056, a globe lifter that moves dome, globe
- *   and bottom plate together: https://patents.google.com/patent/US373056
+ * @reference [F. Dietz, US patent 373,056](https://patents.google.com/patent/US373056):
+ *   a globe lifter that moves dome, globe and bottom plate together.
  */
 export function createLanternArchetype(
   params: AutoMovieArchetypeLantern.IParams,
@@ -275,6 +275,15 @@ export function createLanternArchetype(
     connections: [
       { parent: lid, child: { part: "globe", align: { y: "min" } } },
       placeAt<Dimension>("collar", { y: ring }, { y: "center" }),
+    ],
+    fits: [
+      // Each air tube meets its elbow on its axis, and each elbow seats into the collar wall.
+      {
+        parts: ["collar", "tubeLeft", "elbowLeft", "tubeRight", "elbowRight"],
+        depth: tubeRadius,
+      },
+      // The bail's side wires meet its crossbar on their axes.
+      { parts: ["bail", "bailLeft", "bailRight"], depth: wireRadius },
     ],
     relations: [
       // Read through the whole turn of the bail and the whole lift of the globe.

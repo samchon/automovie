@@ -1,12 +1,12 @@
 import type { IAutoMovieModelValue } from "@automovie/interface";
 
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import { INSTRUMENT_BANDS } from "./INSTRUMENT_BANDS";
 import { INSTRUMENT_VIOLIN_SIZES_SOURCE } from "./INSTRUMENT_VIOLIN_SIZES_SOURCE";
+import type { InstrumentDimension } from "./InstrumentDimension";
 
 type Bands = Readonly<
-  Partial<Record<AutoMovieArchetypeInstrument.Dimension, IAutoMovieModelValue>>
+  Partial<Record<InstrumentDimension, IAutoMovieModelValue>>
 >;
 
 /** One column of the luthier's table, metres. */

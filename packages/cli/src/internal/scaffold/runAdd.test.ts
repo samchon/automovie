@@ -6,6 +6,7 @@ import { describe, test } from "vitest";
 import { parse } from "yaml";
 
 import { runAdd } from "./runAdd";
+import { writeScaffold } from "./writeScaffold";
 
 describe("runAdd", (): void => {
   test("places members anywhere, lists each once and names them apart", (): void => {
@@ -62,6 +63,58 @@ describe("runAdd", (): void => {
       );
       assert.equal(fs.readFileSync(file, "utf8"), source);
       assert.deepEqual(fs.readdirSync(root), ["pnpm-workspace.yaml"]);
+    });
+  });
+
+  test("refuses add inside a standalone production without modifying pnpm-workspace.yaml", (): void => {
+    const root: string = fs.realpathSync(
+      fs.mkdtempSync(path.join(os.tmpdir(), "automovie-add-standalone-")),
+    );
+    try {
+      writeScaffold(
+        root,
+        { kind: "production", name: "solo-film", title: "solo film" },
+        false,
+      );
+      const file: string = path.join(root, "pnpm-workspace.yaml");
+      const before: string = fs.readFileSync(file, "utf8");
+      assert.throws(
+        (): string => runAdd({ command: "add", directory: "movies/two", force: false }, root),
+        /declares no packages list/u,
+      );
+      assert.equal(fs.readFileSync(file, "utf8"), before);
+      assert.equal(fs.existsSync(path.join(root, "movies")), false);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("refuses add --force targeting an existing regular file before updating pnpm-workspace.yaml", (): void => {
+    withWorkspace((root: string): void => {
+      const file: string = path.join(root, "pnpm-workspace.yaml");
+      const before: string = fs.readFileSync(file, "utf8");
+      const notes: string = path.join(root, "notes.txt");
+      fs.writeFileSync(notes, "keep");
+      assert.throws(
+        (): string => runAdd({ command: "add", directory: "notes.txt", force: true }, root),
+        /not a directory/u,
+      );
+      assert.equal(fs.readFileSync(file, "utf8"), before);
+      assert.equal(fs.readFileSync(notes, "utf8"), "keep");
+    });
+  });
+
+  test("refuses add over a damaged pnpm-workspace.yaml and names the file", (): void => {
+    withWorkspace((root: string): void => {
+      const file: string = path.join(root, "pnpm-workspace.yaml");
+      const broken: string = "packages: [\n";
+      fs.writeFileSync(file, broken);
+      assert.throws(
+        (): string => runAdd({ command: "add", directory: "films/rain", force: false }, root),
+        /pnpm-workspace\.yaml/u,
+      );
+      assert.equal(fs.readFileSync(file, "utf8"), broken);
+      assert.equal(fs.existsSync(path.join(root, "films")), false);
     });
   });
 });

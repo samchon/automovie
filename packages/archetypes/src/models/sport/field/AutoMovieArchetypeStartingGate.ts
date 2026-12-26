@@ -92,8 +92,17 @@ export namespace AutoMovieArchetypeStartingGate {
     STARTING_GATE_UNITS;
 
   /** What each size is where its author says nothing. */
-  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
-    STARTING_GATE_REFERENCE;
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = {
+    ...STARTING_GATE_REFERENCE,
+    stalls: 14,
+    mass: 3500,
+    depth: 2.6,
+    height: 2.6,
+    doorHeight: 1.2,
+    doorFoot: 0.3,
+    partition: 0.08,
+    leafThickness: 0.03,
+  };
 
   /**
    * The parameters: the stalls, and any free dimension the author states.

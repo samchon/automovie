@@ -17,15 +17,13 @@ import { readClearanceEnd } from "./readClearanceEnd";
  *
  * A signed distance changes by no more than the points of both parts travel, so over a
  * span with the excesses `a` and `b` at its ends and the travel `L` it never falls
- * below `(a + b - L) / 2`. That is the margin test of continuous validation
- * (`humanoid-path-planner/hpp-core@bc815168`, BSD-2-Clause,
- * `src/continuous-validation/body-pair-collision.cc:70-128`). A point leaves the
- * straight line between its two places by at most `h² K / 8` when its acceleration stays
- * below `K`, which gives a second bound for two parts that slide past each other. A span
- * that neither of them clears is halved, the earlier half first.
+ * below `(a + b - L) / 2`. A point leaves the straight line between its two places by at
+ * most `h² K / 8` when its acceleration stays below `K`, which gives a second bound for
+ * two parts that slide past each other. A span that neither of them clears is halved,
+ * the earlier half first.
  *
  * @reference [hpp-core](https://github.com/humanoid-path-planner/hpp-core): the margin
- * test of a continuous validation
+ *   test of a continuous validation
  * @returns Whether the poses were enough. If not, every span that is still open stands
  *   among those that are not proven.
  */
@@ -38,8 +36,37 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
   const rates: Float64Array = new Float64Array(4 * links.length);
   const scratch: Float64Array = new Float64Array(3);
   let placed: number = 0;
+  let variedFrom: number = NaN;
+  let variedTo: number = NaN;
+  const loopCache: Map<IClearancePose, Float64Array> = new Map();
 
+  if (most < 1) {
+    for (const finding of findings) {
+      finding.admitted = true;
+      finding.least = -Infinity;
+      finding.spans.push({
+        from: Float64Array.of(from),
+        to: Float64Array.of(to),
+        worst: null,
+      });
+    }
+    return false;
+  }
   const start: IClearancePose = place(from);
+  if (to > from && placed >= most) {
+    for (let index: number = 0; index < pairs.length; ++index) {
+      const finding: IClearanceFinding = findings[index]!;
+      const reading: IClearanceEnd = read(index, start, 0);
+      finding.admitted = true;
+      finding.least = -Infinity;
+      finding.spans.push({
+        from: Float64Array.of(from),
+        to: Float64Array.of(to),
+        worst: reading.breach,
+      });
+    }
+    return false;
+  }
   const end: IClearancePose = to > from ? place(to) : start;
   vary(start, end);
   const stack: ISpan[] = [
@@ -48,10 +75,11 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       to: end,
       pairs: pairs.map((_, index) => {
         const enough: number = travelOf(index, start, end);
+        const first: IClearanceEnd = read(index, start, enough);
         return {
           index,
-          first: read(index, start, enough),
-          last: read(index, end, enough),
+          first,
+          last: end === start ? first : read(index, end, enough),
         };
       }),
     },
@@ -64,7 +92,23 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     ];
     if (empty !== undefined && empty(span.from.at, span.to.at)) continue;
     vary(span.from, span.to);
-    if (closed.some((loop) => opens(loop, span))) continue;
+    const loopState: "invalid" | "open" | "closed" = checkLoops(span);
+    if (loopState === "invalid") {
+      for (const { index } of span.pairs) {
+        const finding: IClearanceFinding = findings[index]!;
+        if (finding.done) continue;
+        finding.admitted = true;
+        finding.least = -Infinity;
+        finding.spans.push({
+          from: span.from.at,
+          to: span.to.at,
+          worst: null,
+        });
+        finding.done = true;
+      }
+      continue;
+    }
+    if (loopState === "open") continue;
     const middle: number = one + (other - one) / 2;
     /** No number lies between the two ends. */
     const last: boolean = middle <= one || middle >= other;
@@ -129,24 +173,46 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     const finding: IClearanceFinding = findings[index]!;
     if (finding.done) return true;
     const travel: number = travelOf(index, span.from, span.to);
+    if (Number.isNaN(travel)) {
+      finding.unbound = true;
+      finding.done = true;
+      return true;
+    }
     if (travel === Infinity) {
       finding.unbound ||= fine;
       finding.done = finding.unbound;
       return fine;
     }
-    let low: number = (first.near + second.near - travel) / 2;
-    if (low < -slack)
-      low = Math.max(low, straight(index, first, second, span, bends));
+    if (
+      !Number.isFinite(first.near) ||
+      !Number.isFinite(second.near) ||
+      Number.isNaN(first.far) ||
+      Number.isNaN(second.far)
+    ) {
+      finding.admitted = true;
+      finding.least = -Infinity;
+      finding.spans.push({
+        from: span.from.at,
+        to: span.to.at,
+        worst: null,
+      });
+      finding.done = true;
+      return true;
+    }
+    let low: number = first.near / 2 + second.near / 2 - travel / 2;
+    if (low < -slack) {
+      const widened: number = straight(index, first, second, span, bends);
+      if (!Number.isNaN(widened)) low = Math.max(low, widened);
+    }
     if (low < -slack) {
       const breached: boolean = first.breach !== null || second.breach !== null;
-      const below: boolean = (first.far + second.far + travel) / 2 < -slack;
+      const below: boolean = first.far / 2 + second.far / 2 + travel / 2 < -slack;
       // The deepest place is looked for only where it can be deeper by more than the slack.
       const deepest: boolean = until === "first" ||
         low >= finding.deepest - slack;
       // Where only the lower bound of a reading is short, a finer step helps no more.
       const vague: boolean = fine &&
-        (first.far + second.far -
-        travel) / 2 >= Math.min(finding.deepest - slack, -slack - gape);
+        first.far / 2 + second.far / 2 - travel / 2 >= Math.min(finding.deepest - slack, -slack - gape);
       if (!last && !vague && !(breached &&
         deepest &&
         (fine ||
@@ -200,7 +266,12 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     return placeClearancePose(walk, Float64Array.of(at));
   }
   function vary(one: IClearancePose, other: IClearancePose): void {
-    if (other.at[0]! > one.at[0]!) props.vary(one.at, other.at, moves);
+    const a: number = one.at[0]!;
+    const b: number = other.at[0]!;
+    if (a === variedFrom && b === variedTo) return;
+    variedFrom = a;
+    variedTo = b;
+    if (b > a) props.vary(one.at, other.at, moves);
     else moves.fill(0);
   }
   function travelOf(
@@ -234,15 +305,38 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       finding.deepest = Math.min(finding.deepest, reading.far);
     return reading;
   }
-  /** Whether the two ends of a loop stay apart over a whole span. */
-  function opens(loop: IClearancePair, span: ISpan): boolean {
-    const [one, other]: readonly [Float64Array, Float64Array] = [
-      span.from.places,
-      span.to.places,
-    ];
-    return (Math.abs(loop.read!(one)) + Math.abs(loop.read!(other)) -
-      boundPairTravel(links, loop, one, other, moves, scratch)) / 2 >
-      gape;
+  function readLoopAt(pose: IClearancePose, loopIndex: number): number {
+    let cached: Float64Array | undefined = pose.loops ?? loopCache.get(pose);
+    if (cached === undefined) {
+      cached = new Float64Array(closed.length).fill(NaN);
+      loopCache.set(pose, cached);
+    }
+    let value: number = cached[loopIndex]!;
+    if (Number.isNaN(value)) {
+      const raw: number = closed[loopIndex]!.read!(pose.places);
+      // Store sentinel -Infinity for invalid non-finite readings so the closure is still called once.
+      value = Number.isFinite(raw) ? raw : -Infinity;
+      cached[loopIndex] = value;
+    }
+    return value;
+  }
+  /** Inspect all closed loops once per span for invalid readings/bounds or proven opening. */
+  function checkLoops(span: ISpan): "invalid" | "open" | "closed" {
+    if (closed.length === 0) return "closed";
+    let anyOpen: boolean = false;
+    const one: Float64Array = span.from.places;
+    const other: Float64Array = span.to.places;
+    for (let i: number = 0; i < closed.length; ++i) {
+      const loop: IClearancePair = closed[i]!;
+      const r1: number = readLoopAt(span.from, i);
+      const r2: number = span.to === span.from ? r1 : readLoopAt(span.to, i);
+      const travel: number = boundPairTravel(links, loop, one, other, moves, scratch);
+      if (!Number.isFinite(r1) || !Number.isFinite(r2) || Number.isNaN(travel))
+        return "invalid";
+      if (Math.abs(r1) / 2 + Math.abs(r2) / 2 - travel / 2 > gape)
+        anyOpen = true;
+    }
+    return anyOpen ? "open" : "closed";
   }
 }
 

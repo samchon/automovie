@@ -87,16 +87,32 @@ export function createViewerCameraState(
       .determinant();
     // A zero quaternion has no rotation, and a zero scale product leaves no
     // invertible world transform.
-    const turn: number = Math.hypot(...state.quaternion);
+    const turn: number = vectorNorm(state.quaternion);
+    const upLength: number = vectorNorm(state.up);
     const volume: number = state.scale[0] * state.scale[1] * state.scale[2];
     if (
+      ![
+        ...state.position,
+        ...state.quaternion,
+        ...state.scale,
+        ...state.up,
+        ...state.projection,
+      ].every(Number.isFinite) ||
+      !Number.isFinite(turn) ||
       turn === 0 ||
-      Math.hypot(...state.up) === 0 ||
+      !Number.isFinite(upLength) ||
+      upLength === 0 ||
+      !Number.isFinite(volume) ||
       volume === 0 ||
+      !Number.isFinite(determinant) ||
       determinant === 0
     )
       throw new Error("Camera transfer has a degenerate pose/projection.");
-    if (state.layers < -2147483648 || state.layers > 4294967295)
+    if (
+      !Number.isInteger(state.layers) ||
+      state.layers < -2147483648 ||
+      state.layers > 4294967295
+    )
       throw new Error("Camera transfer has no valid layer mask.");
     const candidate: THREE.PerspectiveCamera | THREE.OrthographicCamera =
       owned.clone();
@@ -106,6 +122,16 @@ export function createViewerCameraState(
       if (lens.kind !== "perspective")
         throw new Error("Camera transfer changed projection type.");
       if (
+        ![
+          lens.fov,
+          lens.aspect,
+          lens.near,
+          lens.far,
+          lens.zoom,
+          lens.filmGauge,
+          lens.filmOffset,
+          lens.focus,
+        ].every(Number.isFinite) ||
         lens.fov <= 0 ||
         lens.fov >= 180 ||
         lens.aspect <= 0 ||
@@ -130,6 +156,15 @@ export function createViewerCameraState(
       if (lens.kind !== "orthographic")
         throw new Error("Camera transfer changed projection type.");
       if (
+        ![
+          lens.left,
+          lens.right,
+          lens.top,
+          lens.bottom,
+          lens.near,
+          lens.far,
+          lens.zoom,
+        ].every(Number.isFinite) ||
         lens.right <= lens.left ||
         lens.top <= lens.bottom ||
         lens.near < 0 ||
@@ -151,6 +186,14 @@ export function createViewerCameraState(
       state.view;
     if (view !== null) {
       if (
+        ![
+          view.fullWidth,
+          view.fullHeight,
+          view.offsetX,
+          view.offsetY,
+          view.width,
+          view.height,
+        ].every(Number.isFinite) ||
         view.fullWidth <= 0 ||
         view.fullHeight <= 0 ||
         view.width <= 0 ||
@@ -191,7 +234,7 @@ export function createViewerCameraState(
     candidate.layers.mask = state.layers;
     candidate.updateMatrixWorld(true);
     const worldDeterminant: number = candidate.matrixWorld.determinant();
-    if (worldDeterminant === 0)
+    if (!Number.isFinite(worldDeterminant) || worldDeterminant === 0)
       throw new Error("The transferred camera world transform is degenerate.");
     if (
       AutoMovieRenderThreeKind.isPerspectiveCamera(owned) &&
@@ -207,4 +250,21 @@ export function createViewerCameraState(
     owned.updateMatrixWorld(true);
   }
   return { capture, restore };
+}
+
+/** Overflow-safe Euclidean norm using exact binary64 scaling and `Math.sqrt`. */
+function vectorNorm(values: readonly number[]): number {
+  let scale: number = 0;
+  for (const value of values) {
+    const abs: number = Math.abs(value);
+    if (Number.isNaN(abs)) return Number.NaN;
+    if (abs > scale) scale = abs;
+  }
+  if (scale === 0 || !Number.isFinite(scale)) return scale;
+  let sum: number = 0;
+  for (const value of values) {
+    const ratio: number = value / scale;
+    sum += ratio * ratio;
+  }
+  return scale * Math.sqrt(sum);
 }

@@ -86,9 +86,8 @@ const reached = (
       }
   return most;
 };
-/** The timing of an answer in which something is missed, once it is a whole course: from 0 to 1, forward, without a jump of its speed. */
-const drawn = (answer: IAnswer): AutoMovieKinematicsPathTiming.ITiming => {
-  const { value } = missStaged(answer);
+/** Check the whole course from 0 to 1, forward, without a jump of its speed. */
+const wholeCourse = (value: AutoMovieKinematicsPathTiming.ITiming | null): AutoMovieKinematicsPathTiming.ITiming => {
   assert.ok(value !== null);
   const { times, coefficients } = value.progress;
   assert.ok(Math.abs((times.at(-1) ?? 0) - value.duration) < NEAR * value.duration);
@@ -108,6 +107,9 @@ const drawn = (answer: IAnswer): AutoMovieKinematicsPathTiming.ITiming => {
   assert.ok(Math.abs(place - 1) < NEAR, `${place}`);
   return value;
 };
+/** A missed request still gives a whole course. */
+const drawn = (answer: IAnswer): AutoMovieKinematicsPathTiming.ITiming =>
+  wholeCourse(missStaged(answer).value);
 /** Changes of the parameter per second at the begin and at the end of a timing. */
 const endRates = ({ progress, duration }: AutoMovieKinematicsPathTiming.ITiming): readonly [number, number] =>
   [evaluateStagedCurve(progress, 0, 1)[0] ?? NaN, evaluateStagedCurve(progress, duration, 1)[0] ?? NaN];
@@ -555,9 +557,14 @@ describe("Time along a known way", (): void => {
     assert.ok(error.kind === "missed" && /1\.077/.test(error.reason), error.reason);
     const between = drawn(pass(1.5));
     assert.ok(Math.abs(between.duration - 1.5) < NEAR && endRates(between).every((rate) => Math.abs(rate - 1) < NEAR));
-    // A greatest speed shortens the ramps and is kept.
+    // Over 10 m the ramps from 1 to 2 m/s and from 2 to rest can each take 4/3 s.
+    // Their peak jerk is 4.5 m/s³, so the requested 6 s is feasible.
     const fast = [track(10, { speed: 2, jerk: 50 })];
-    const kept = drawn(time({ along: fast, start: 0.1, duration: 6 }));
+    const kept = wholeCourse(acceptStaged(time({ along: fast, start: 0.1, duration: 6 })));
+    assert.ok(Math.abs(kept.duration - 6) < NEAR);
+    const [start, end] = endRates(kept);
+    assert.ok(Math.abs(start - 0.1) < NEAR && Math.abs(end) < NEAR);
+    assert.ok(sharpest(fast[0].curve, kept) <= 50 * (1 + KEPT));
     assert.ok(reached(fast, kept).speed <= 1 + KEPT);
   });
 
@@ -827,5 +834,45 @@ describe("A number that changes at a stated speed", (): void => {
     assert.equal(integrate({ rate, tolerance: 100 }).times.length, 2);
     assert.equal(integrate({ rate, tolerance: 1 }).times.length, 3);
     assert.equal(before, 19);
+  });
+
+  test("integration preserves exact values and error bounds across speed, value, and time magnitudes", (): void => {
+    for (const [valueScale, timeScale] of [[1e-3, 0.1], [1e3, 100]] as const) {
+      const speedScale = valueScale / timeScale;
+      const start = 1 * timeScale;
+      const span = 4 * timeScale;
+      const end = start + span;
+      // Cubic rate speedScale * 80 * (3x^2 - 2x^3) on [start, end]; exact integral = valueScale * 320 * (x^3 - x^4 / 2).
+      const rate: IAutoMovieStagedCurve = {
+        kind: "scalar",
+        width: 1,
+        times: Float64Array.of(start, end),
+        coefficients: Float64Array.of(
+          0,
+          0,
+          (speedScale * 240) / (span * span),
+          (-speedScale * 160) / (span * span * span),
+        ),
+      };
+      const offset = 7 * valueScale;
+      const tolerance = 1e-3 * valueScale;
+      const curve = AutoMovieKinematicsPathTiming.integrate({
+        rate,
+        interval: { start, end },
+        ramp: 0,
+        value: offset,
+        speed: 0,
+        tolerance,
+      });
+      const exact = (second: number): number => {
+        const x = (second - start) / span;
+        return offset + valueScale * 320 * (x * x * x - (x * x * x * x) / 2);
+      };
+      for (const second of curve.times) close(at(curve, second), exact(second), 1e-9 * valueScale);
+      for (let step = 0; step <= 40; ++step) {
+        const t = start + (span * step) / 40;
+        close(at(curve, t), exact(t), tolerance * 1.01);
+      }
+    }
   });
 });

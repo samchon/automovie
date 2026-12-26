@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanBodyAnatomy,
@@ -8,10 +8,12 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_BONES_STYLION_WRIST } from "../../arm/arm-bones/HUMAN_ARM_BONES_STYLION_WRIST";
-import { HUMAN_SHOULDER_DATUM_FORWARD } from "../../arm/shoulder-datum/HUMAN_SHOULDER_DATUM_FORWARD";
 import type { IHumanSkinContour } from "../../garment-wearer/IHumanSkinContour";
 import { findHumanSkinTape } from "../../garment-wearer/findHumanSkinTape";
 import { prepareHumanSkinContours } from "../../garment-wearer/prepareHumanSkinContours";
+import { readHumanBustPointWidth } from "./readHumanBustPointWidth";
+import { readHumanNeckBaseGirth } from "./readHumanNeckBaseGirth";
+import { readHumanShoulderWidth } from "./readHumanShoulderWidth";
 
 type Measure = Exclude<keyof IAutoMovieHumanBodyAnatomy, "sex">;
 
@@ -33,7 +35,7 @@ export function readHumanSkinMeasures(input: {
   const { indices, stated } = input;
   const positions: Float64Array = new Float64Array(input.positions.length);
   for (let i: number = 0; i < positions.length; i += 3) {
-    positions[i] = 1000 * input.positions[i + 2]!;
+    positions[i] = -1000 * input.positions[i + 2]!;
     positions[i + 1] = 1000 * input.positions[i + 1]!;
     positions[i + 2] = 1000 * input.positions[i]!;
   }
@@ -54,15 +56,20 @@ export function readHumanSkinMeasures(input: {
     const found: ReturnType<typeof findHumanSkinTape> =
       findHumanSkinTape(cut(point, up), point, { left: V.cross(up, front), front, up });
     if (found === null) throw new Error(`No skin at ${JSON.stringify(point)}.`);
-    return { girth: found.girth, hull: found.hull, points: found.contour.points };
+    return { girth: found.girth, hull: found.hull, points: found.contour.points, chords: found.contour.chords };
   }
   /** Tape round a bone at a share of it. */
   const round = (from: string, to: string, share: number): ISection =>
     tape(mix(at(from), at(to), share), V.subtract(at(to), at(from)));
 
-  const [hips, neck, knee, ankle]: IAutoMovieVector3[] = ["hips", "neck", "leftLowerLeg", "leftFoot"].map(at);
+  const [hips, neck, atlas, knee, ankle]: IAutoMovieVector3[] =
+    ["hips", "neck", "atlas", "leftLowerLeg", "leftFoot"].map(at);
   const trunk = (height: number): ISection =>
     tape(mix(hips!, neck!, (height - hips!.y) / (neck!.y - hips!.y)), UP);
+  const neckAxisAt = (height: number): IAutoMovieVector3 =>
+    height >= neck!.y
+      ? mix(neck!, atlas!, (height - neck!.y) / (atlas!.y - neck!.y))
+      : mix(hips!, neck!, (height - hips!.y) / (neck!.y - hips!.y));
   const leg = (height: number): ISection => height > knee!.y
     ? tape(mix(knee!, at("leftUpperLeg"), (height - knee!.y) / (at("leftUpperLeg").y - knee!.y)), UP)
     : tape(mix(ankle!, knee!, (height - ankle!.y) / (knee!.y - ankle!.y)), UP);
@@ -79,8 +86,9 @@ export function readHumanSkinMeasures(input: {
     return { girth: seen!.girth, hull: seen!.hull, points };
   };
   const seat: number = best(stated.glutealFurrowHeight, spine.y, (y) => reach(hipAt(y), "z", -1));
-  const calf: number = best(ankle!.y, knee!.y, (y) => leg(y).girth);
-  const thigh: number = best(mix(knee!, at("leftUpperLeg"), 0.5).y, stated.glutealFurrowHeight, (y) => leg(y).girth);
+  // The calf belly lies strictly below the infrapatellar narrowing below the knee (ANSUR II #22).
+  const subKnee: number = best(mix(ankle!, knee!, 0.7).y, knee!.y, (y) => -leg(y).girth);
+  const calf: number = best(ankle!.y, subKnee, (y) => leg(y).girth);
 
   /** The line that the middle plane cuts into the skin, as its chords. */
   const median: readonly (readonly [IAutoMovieVector3, IAutoMovieVector3])[] =
@@ -98,38 +106,62 @@ export function readHumanSkinMeasures(input: {
     return middle.y > low && middle.y < high && middle.z < inside ? sum + V.length(V.subtract(b, a)) : sum;
   }, 0);
 
-  const neckBack: IAutoMovieVector3 = medianAt(stated.cervicaleHeight, -1);
-  const neckFront: IAutoMovieVector3 = medianAt(stated.suprasternaleHeight, 1);
-  /** Tape between the skin straight over both acromia, over the back neck point. */
-  function shoulders(): number {
-    const side: number = stated.biacromialBreadth / 2;
-    const forward: number = HUMAN_SHOULDER_DATUM_FORWARD * stated.stature;
-    const over: number = Math.max(...cut({ x: side, y: neckBack.y, z: forward }, LEFT).flatMap(({ points, chords }) => chords
-      .map(([a, b]) => [points[a]!, points[b]!] as const).filter(([a, b]) => (a.z < forward) !== (b.z < forward))
-      .map(([a, b]) => mix(a, b, (forward - a.z) / (b.z - a.z)).y)));
-    const down: IAutoMovieVector3 = V.subtract({ x: 0, y: over, z: forward }, neckBack);
-    const front: IAutoMovieVector3 = V.normalize(down);
-    const reach: number = V.length(down);
-    const up: IAutoMovieVector3 = V.cross(front, LEFT);
-    const skin: IAutoMovieVector3[] = cut(neckBack, up).flatMap(({ points }) => points)
-      .filter((point) => Math.abs(point.x) < side && V.dot(V.subtract(point, neckBack), front) < reach);
-    const points: IAutoMovieVector3[] = [neckBack, { x: side, y: over, z: forward }, { x: -side, y: over, z: forward }, ...skin];
-    const seen: ReturnType<typeof findHumanSkinTape> = findHumanSkinTape(
-      [{ points, chords: [], faces: [] }], neckBack, { left: LEFT, front, up });
-    // The hull closes along the straight line between the shoulder points.
-    return seen!.girth - 2 * side;
-  }
   let [low, high]: [number, number] = [Infinity, -Infinity];
   for (let i: number = 1; i < positions.length; i += 3)
     [low, high] = [Math.min(low, positions[i]!), Math.max(high, positions[i]!)];
+  const neckBack: IAutoMovieVector3 = medianAt(low + stated.cervicaleHeight, -1);
+  const neckFront: IAutoMovieVector3 = medianAt(low + stated.suprasternaleHeight, 1);
+  /** Tape between the skin straight over both acromia, over the back neck point. */
+  const shoulders = (): number => readHumanShoulderWidth({
+    positions: input.positions,
+    indices,
+    joints: input.joints,
+    stated,
+    cut,
+    neckBack,
+  });
   const crotch: number = Math.min(...median.map(([a]) => a.y).filter((y) => y > knee!.y));
+  // Thigh girth is taken on one separated thigh strictly below the crotch (ANSUR II #88).
+  const thighMid: number = mix(knee!, at("leftUpperLeg"), 0.5).y;
+  const thighTop: number = Math.max(thighMid, Math.min(stated.glutealFurrowHeight, crotch - 1));
+  const thigh: number = best(thighMid, thighTop, (y) => leg(y).girth);
   const forearm: number = best(0.05, 0.5, (share) => round("leftLowerArm", "leftHand", share).girth);
+  const wrist: ISection = round("leftLowerArm", "leftHand", best(0.85, 1, (share) => -round("leftLowerArm", "leftHand", share).girth));
+  // Elbow girth lies in the bisector plane of upper arm and forearm (ANSUR II #43).
+  const elbowBisector: IAutoMovieVector3 = V.normalize(V.add(
+    V.normalize(V.subtract(at("leftLowerArm"), at("leftUpperArm"))),
+    V.normalize(V.subtract(at("leftHand"), at("leftLowerArm"))),
+  ));
+  // Hand girth runs obliquely across the metacarpal heads just proximal to the webs (ANSUR II #55).
+  const handKnuckles: IAutoMovieVector3 = V.subtract(at("leftIndexProximal"), at("leftLittleProximal"));
+  const handBack: IAutoMovieVector3 = V.cross(handKnuckles, V.subtract(at("leftMiddleProximal"), at("leftHand")));
+  const handNormal: IAutoMovieVector3 = V.normalize(V.cross(handBack, handKnuckles));
+  const handCenter: IAutoMovieVector3 = mix(at("leftHand"), at("leftMiddleProximal"), 0.874);
   // A fifth of the way from radiale to stylion. Both lie on the bone from the elbow to the wrist.
   const calliper: ISection = round("leftLowerArm", "leftHand", 1 - (0.8 * stated.forearmLength + HUMAN_ARM_BONES_STYLION_WRIST) /
     V.length(V.subtract(at("leftHand"), at("leftLowerArm"))));
   const armpit: IAutoMovieVector3 = [at("leftUpperArm"), at("leftLowerArm")].reduce((a, b) =>
     mix(a, b, (stated.axillaHeight - a.y) / (b.y - a.y)));
-  const foot: IAutoMovieVector3 = V.subtract({ ...at("leftToes"), y: 0 }, { ...ankle!, y: 0 });
+  const mtpHeads: readonly IAutoMovieVector3[] =
+    ["leftHalluxProximal", "leftToe2Proximal", "leftToe3Proximal", "leftToe4Proximal", "leftToe5Proximal"].map(at);
+  const ballJoint: IAutoMovieVector3 = input.joints.leftToes ? at("leftToes") : {
+    x: mtpHeads.reduce((sum, p) => sum + p.x, 0) / mtpHeads.length,
+    y: mtpHeads.reduce((sum, p) => sum + p.y, 0) / mtpHeads.length,
+    z: mtpHeads.reduce((sum, p) => sum + p.z, 0) / mtpHeads.length,
+  };
+  const foot: IAutoMovieVector3 = V.subtract({ ...ballJoint, y: 0 }, { ...ankle!, y: 0 });
+  const footUnit: IAutoMovieVector3 = V.normalize(foot);
+  // Ball-of-foot girth runs obliquely across the 1st and 5th metatarsal heads (ANSUR II #7).
+  const ballLine: IAutoMovieVector3 = V.subtract({ ...at("leftHalluxProximal"), y: 0 }, { ...at("leftToe5Proximal"), y: 0 });
+  const ballNormal: IAutoMovieVector3 = V.normalize(V.cross(UP, ballLine));
+  // Heel breadth is the horizontal breadth of the posterior heel below the ankle (ANSUR II #60).
+  const heelSlice: ISection = tape({ x: ankle!.x, y: low + ankle!.y / 3, z: ankle!.z }, UP);
+  const heelBack: readonly IAutoMovieVector3[] = heelSlice.points.filter((p) => V.dot(V.subtract(p, ankle!), footUnit) <= 0);
+  const heelSection: ISection = heelBack.length > 1 ? { ...heelSlice, points: heelBack } : heelSlice;
+
+  const bustSection: ISection = trunk(bust);
+  const waistSection: ISection = trunk(waist);
+  const seatSection: ISection = hipAt(seat);
 
   const NO_BONE: string = "Firm pressure on the bone takes it, and the skin covers the bone.";
   const NO_MARK: string = "It ends at a landmark that leaves no mark on the skin.";
@@ -137,21 +169,26 @@ export function readHumanSkinMeasures(input: {
   const ANGLE: string = "It is an angle or a share and no length.";
   return {
     stature: high - low,
-    chestCircumference: trunk(bust).girth,
-    chestBreadth: span(trunk(bust), "x"),
-    chestDepth: span(trunk(bust), "z"),
-    bustPointWidth: 2 * Math.abs(trunk(bust).points.reduce((a, b) => b.z > a.z ? b : a).x),
+    chestCircumference: bustSection.girth,
+    chestBreadth: span(bustSection, "x"),
+    chestDepth: span(bustSection, "z"),
+    bustPointWidth: readHumanBustPointWidth(bustSection, stated.sex, NO_MARK),
     underbustCircumference: "The fold under the breast is no edge of the mesh.",
-    waistCircumference: trunk(waist).girth,
+    waistCircumference: waistSection.girth,
     waistHeight: waist - low,
-    waistBreadth: span(trunk(waist), "x"),
-    waistDepth: span(trunk(waist), "z"),
+    waistBreadth: span(waistSection, "x"),
+    waistDepth: span(waistSection, "z"),
     highHipCircumference: hipAt((waist + seat) / 2).girth,
-    hipCircumference: hipAt(seat).girth,
+    hipCircumference: seatSection.girth,
     hipBreadth: span(hipAt(best(stated.glutealFurrowHeight, spine.y, (y) => span(hipAt(y), "x"))), "x"),
-    buttockDepth: span(hipAt(seat), "z"),
+    buttockDepth: span(seatSection, "z"),
     neckCircumference: round("neck", "atlas", best(0, 1, (share) => -round("neck", "atlas", share).girth)).girth,
-    neckBaseCircumference: tape(mix(neckBack, neckFront, 0.5), V.cross(V.subtract(neckFront, neckBack), LEFT)).girth,
+    neckBaseCircumference: readHumanNeckBaseGirth({
+      cut,
+      neckBack,
+      neckFront,
+      sideNeckCenter: neckAxisAt(low + stated.sideNeckPointHeight),
+    }),
     backNeckToWaist: back(waist, stated.cervicaleHeight),
     acrossBackShoulderWidth: shoulders(),
     sideNeckToBustPoint: NO_MARK,
@@ -159,14 +196,14 @@ export function readHumanSkinMeasures(input: {
     forearmLength: NO_BONE,
     upperArmCircumference: round("leftUpperArm", "leftLowerArm", 0.5).girth,
     axillaryArmCircumference: tape(armpit, V.subtract(at("leftLowerArm"), at("leftUpperArm"))).girth,
-    elbowCircumference: round("leftUpperArm", "leftLowerArm", 1).girth,
+    elbowCircumference: tape(at("leftLowerArm"), elbowBisector).girth,
     forearmCircumference: round("leftLowerArm", "leftHand", forearm).girth,
-    forearmBreadth: calipers(calliper)[1],
-    forearmDepth: calipers(calliper)[0],
-    wristCircumference: round("leftLowerArm", "leftHand", 1).girth,
-    wristSkinBreadth: calipers(round("leftLowerArm", "leftHand", 1))[1],
-    wristDepth: calipers(round("leftLowerArm", "leftHand", 1))[0],
-    handCircumference: round("leftHand", "leftMiddleProximal", 1).girth,
+    forearmBreadth: hullSpan(calliper, "x"),
+    forearmDepth: hullSpan(calliper, "y"),
+    wristCircumference: wrist.girth,
+    wristSkinBreadth: calipers(wrist)[1],
+    wristDepth: calipers(wrist)[0],
+    handCircumference: tape(handCenter, handNormal).girth,
     thumbBreadth: calipers(round("leftThumbProximal", "leftThumbDistal", 1))[1],
     inseam: crotch - ankle!.y,
     thighCircumference: leg(thigh).girth,
@@ -176,8 +213,8 @@ export function readHumanSkinMeasures(input: {
     calfHeight: calf - low,
     ankleCircumference: leg(best(ankle!.y, mix(ankle!, knee!, 0.5).y, (y) => -leg(y).girth)).girth,
     bimalleolarBreadth: calipers(leg(ankle!.y))[0],
-    heelBreadth: span(tape({ ...V.subtract(ankle!, V.scale(foot, 0.2)), y: low + ankle!.y / 3 }, foot), "x"),
-    ballOfFootCircumference: tape(at("leftToes"), foot).girth,
+    heelBreadth: span(heelSection, "x"),
+    ballOfFootCircumference: tape(ballJoint, ballNormal).girth,
     ballOfFootLength: NO_BONE,
     heelAnkleCircumference: NO_MARK,
     instepLength: NO_MARK,
@@ -211,6 +248,7 @@ interface ISection {
   /** The taut tape in its own plane. */
   readonly hull: readonly IAutoMovieVector2[];
   readonly points: readonly IAutoMovieVector3[];
+  readonly chords?: readonly (readonly [number, number])[];
 }
 
 const LEFT: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
@@ -241,11 +279,22 @@ function span(section: ISection, axis: "x" | "z"): number {
   return reach(section, axis, 1) + reach(section, axis, -1);
 }
 
+/** Caliper extent of a section's taut hull along one anatomical section axis. */
+function hullSpan({ hull }: ISection, axis: "x" | "y"): number {
+  let [low, high]: [number, number] = [Infinity, -Infinity];
+  for (const point of hull) {
+    if (point[axis] < low) low = point[axis];
+    if (point[axis] > high) high = point[axis];
+  }
+  return high - low;
+}
+
 /** The least and the greatest width of a section between two parallel jaws. */
 function calipers({ hull }: ISection): readonly [least: number, greatest: number] {
   let [least, greatest]: [number, number] = [Infinity, 0];
   for (let degrees: number = 0; degrees < 180; ++degrees) {
-    const [c, s]: [number, number] = [Math.cos(degrees * Math.PI / 180), Math.sin(degrees * Math.PI / 180)];
+    const angle: number = degrees * Math.PI / 180;
+    const [c, s]: [number, number] = [AutoMovieGeometryMath.cos(angle), AutoMovieGeometryMath.sin(angle)];
     const along: number[] = hull.map(({ x, y }) => c * x + s * y);
     const width: number = Math.max(...along) - Math.min(...along);
     [least, greatest] = [Math.min(least, width), Math.max(greatest, width)];

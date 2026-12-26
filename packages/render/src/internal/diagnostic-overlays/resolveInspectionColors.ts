@@ -25,8 +25,10 @@ export function resolveInspectionColors(
     string,
     { label: string; color: number }
   >();
+  const plain: Set<string> = new Set<string>();
   const others: Map<string, Set<string>> = new Map<string, Set<string>>();
   for (const mark of props.marks) {
+    if (!mark.flagged) plain.add(mark.kind);
     const known: IAutoMovieInspectionKindStyle | undefined = kinds.get(
       mark.kind,
     );
@@ -60,6 +62,8 @@ export function resolveInspectionColors(
     ),
   );
   for (const [kind, entry] of kinds) {
+    // A fully flagged kind never draws its default or requested colour.
+    if (!plain.has(kind)) continue;
     const owner: string | undefined = owners.get(entry.color);
     if (owner === undefined) owners.set(entry.color, names.get(kind)!);
     else entry.label += ` (same colour as ${owner})`;

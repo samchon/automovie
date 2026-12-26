@@ -41,7 +41,9 @@ test("a bicycle is staged without its chain, and a drawn frame has every link of
     assert.deepEqual(rig.links.filter(({ id }) => id.startsWith("chain")), []);
     assert.ok(rig.coordinates.length < 20, `${rig.coordinates.length} coordinates`);
 
-    const chain: readonly string[] = publication.model.parts.map(({ id }) => id).filter((id) => id.startsWith("chain-link"));
+    const chain: readonly string[] = publication.model.parts
+      .filter(({ name }) => name?.startsWith("chain-link"))
+      .map(({ id }) => id);
     assert.ok(chain.length > 60);
     const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["extent"], sites: [] }));
     const instance = AutoMovieRenderPreparedModel.prepare({

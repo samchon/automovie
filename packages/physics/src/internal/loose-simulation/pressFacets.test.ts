@@ -1,0 +1,392 @@
+import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieRigSolidMesh,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { createFindingReport } from "../findings/createFindingReport";
+import type { ILooseRun } from "./ILooseRun";
+import { createState } from "./createState";
+import { layStart } from "./layStart";
+import { prepareLoose } from "./prepareLoose";
+import { prepareSpan } from "./prepareSpan";
+import { pressFacets } from "./pressFacets";
+
+function stillCurve(
+  kind: IAutoMovieStagedCurve["kind"],
+  values: readonly number[],
+): IAutoMovieStagedCurve {
+  return {
+    kind,
+    width: values.length as 3 | 4,
+    times: Float64Array.of(0, 10),
+    coefficients: Float64Array.from(values.flatMap((v) => [v, 0, 0, 0])),
+  };
+}
+
+function closedCylinder(radius: number, halfHeight: number, sides: number): IAutoMovieRigSolidMesh {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (let row: number = 0; row <= 1; ++row) {
+    const y: number = row === 0 ? -halfHeight : halfHeight;
+    for (let col: number = 0; col < sides; ++col) {
+      const angle: number = (2 * Math.PI * col) / sides;
+      positions.push(radius * Math3.cos(angle), y, radius * Math3.sin(angle));
+    }
+  }
+  const bottomCenter: number = 2 * sides;
+  const topCenter: number = bottomCenter + 1;
+  positions.push(0, -halfHeight, 0, 0, halfHeight, 0);
+  for (let col: number = 0; col < sides; ++col) {
+    const next: number = (col + 1) % sides;
+    const b0: number = col;
+    const b1: number = next;
+    const t0: number = sides + col;
+    const t1: number = sides + next;
+    indices.push(b0, t0, b1, b1, t0, t1);
+    indices.push(bottomCenter, b0, b1);
+    indices.push(topCenter, t1, t0);
+  }
+  return {
+    kind: "mesh",
+    id: "cylinder",
+    material: "skin",
+    closed: true,
+    transform: {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    },
+    positions: Float64Array.from(positions),
+    indices: Uint32Array.from(indices),
+  };
+}
+
+function closedUnitBoxTopAtZero(): IAutoMovieRigSolidMesh {
+  return {
+    kind: "mesh",
+    id: "unitBox",
+    material: "stone",
+    closed: true,
+    transform: {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    },
+    positions: Float64Array.of(
+      -0.5, -0.5, -1,
+      0.5, -0.5, -1,
+      0.5, 0.5, -1,
+      -0.5, 0.5, -1,
+      -0.5, -0.5, 0,
+      0.5, -0.5, 0,
+      0.5, 0.5, 0,
+      -0.5, 0.5, 0,
+    ),
+    indices: Uint32Array.of(
+      4, 5, 6, 4, 6, 7,
+      0, 2, 1, 0, 3, 2,
+      1, 2, 6, 1, 6, 5,
+      0, 4, 7, 0, 7, 3,
+      3, 7, 6, 3, 6, 2,
+      0, 1, 5, 0, 5, 4,
+    ),
+  };
+}
+
+describe("pressFacets bridging and grazing closed-surface triangles", (): void => {
+  test("pushes a grazing cloth triangle strictly outward by bounded witnessed depth", (): void => {
+    const cylRadius: number = 0.11;
+    const thickness: number = 0.001;
+    const cylinder: IAutoMovieRigSolidMesh = closedCylinder(cylRadius, 0.25, 20);
+    const stands = {
+      place: stillCurve("place", [0, 0, 0]),
+      attitude: stillCurve("attitude", [0, 0, 0, 1]),
+    };
+
+    for (const flip of [false, true] as const) {
+      for (let step: number = 0; step < 8; ++step) {
+        const theta: number = (2 * Math.PI * (step + 0.2)) / 8;
+        const nx: number = Math3.cos(theta);
+        const nz: number = Math3.sin(theta);
+        const tx: number = -nz;
+        const tz: number = nx;
+        const apothem: number = cylRadius * Math3.cos(Math.PI / 20);
+        const rCut: number = apothem - 0.001;
+        const halfSpan: number = 0.045;
+        const p0x: number = rCut * nx - halfSpan * tx;
+        const p0z: number = rCut * nz - halfSpan * tz;
+        const p1x: number = rCut * nx + halfSpan * tx;
+        const p1z: number = rCut * nz + halfSpan * tz;
+        const p2x: number = (cylRadius + 0.015) * nx;
+        const p2z: number = (cylRadius + 0.015) * nz;
+        const rest: Float64Array = flip
+          ? Float64Array.of(p0x, -0.02, p0z, p2x, 0.04, p2z, p1x, -0.02, p1z)
+          : Float64Array.of(p0x, -0.02, p0z, p1x, -0.02, p1z, p2x, 0.04, p2z);
+
+        const clothRig: IAutoMovieResolvedRig = {
+          rig: {
+            type: "rig",
+            id: "cloth",
+            links: [{ id: "root", mass: null, solids: [] }],
+            materials: [{ id: "knit" }],
+            loose: [
+              {
+                type: "sheet",
+                id: "patch",
+                triangles: Uint32Array.of(0, 1, 2),
+                thickness,
+                density: 0.2,
+                stretch: 100,
+                shear: 10,
+                bend: 1e-4,
+                material: "knit",
+                damping: 0,
+                rest,
+                fixed: [],
+              },
+            ],
+          },
+          digest: "cloth",
+          links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+          coordinates: [],
+          sites: [],
+          shares: [],
+          couplings: [],
+          ends: [],
+          carriers: [],
+          symmetries: [],
+          mass: null,
+        };
+
+        const one = prepareLoose(createFindingReport("pressFacets-grazing"), {
+          bodies: [
+            {
+              body: 0,
+              rig: clothRig,
+              loose: [0],
+              shape: [],
+              pieces: {
+                body: 0,
+                interval: { start: 0, end: 1 },
+                holder: -1,
+                ...stands,
+                coordinates: [],
+                still: new Float64Array(0),
+              },
+            },
+          ],
+          led: [
+            {
+              body: 1,
+              link: 0,
+              solid: cylinder,
+              material: null,
+              move: stands,
+            },
+          ],
+          holds: [],
+          contacts: [],
+          changes: [],
+          laws: [],
+          gravity: { x: 0, y: 0, z: 0 },
+          tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+          interval: { start: 0, end: 1 / 60 },
+          start: [],
+          most: 1e9,
+        });
+
+        const state = createState(one, layStart(one, 0), 0, one.rest);
+        const span = prepareSpan(one, 0, 1, state);
+        const before: Float64Array = state.places.slice();
+        const places: Float64Array = state.places.slice();
+        const stillFrame: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1);
+        const lightness: Float64Array = Float64Array.from(one.masses, (m) =>
+          m > 0 ? 1 / m : 0,
+        );
+        const gaps: Float64Array = new Float64Array(3 * one.solids.length);
+        gaps.fill(-Infinity);
+        const run: ILooseRun = {
+          one,
+          meshes: span.meshes!,
+          sweep: {
+            length: 1 / 960,
+            places,
+            before,
+            lightness,
+            forces: new Float64Array(places.length),
+            states: state.rigids,
+            inerts: new Float64Array(7 * one.rigids.length),
+            thrusts: new Float64Array(6 * one.rigids.length),
+            moved: new Float64Array(6 * one.rigids.length),
+          },
+          from: state,
+          kept: state,
+          frames: [[stillFrame, stillFrame]],
+          radii: Float64Array.of(thickness / 2, thickness / 2, thickness / 2),
+          room: {
+            gaps,
+            spots: new Float64Array(9 * one.solids.length),
+            facets: new Map(),
+          },
+          left: new Map(),
+          glues: [],
+          touches: new Map(),
+          laps: new Map(),
+          bounces: [],
+          loosened: [],
+          unlapped: [],
+          end: 1 / 960,
+        };
+
+        assert.equal(one.solids.length, 1, "expected 1 solid");
+        assert.equal(span.meshes!.walls.size, 1, "expected 1 wall");
+        assert.ok(span.meshes!.solids[0] !== null, "expected prepared clearance solid");
+        pressFacets(run);
+        assert.ok(run.touches.size > 0, `expected touch, room.facets=${run.room.facets.size}`);
+
+        let maxRadialMove: number = -Infinity;
+        for (let i: number = 0; i < 3; ++i) {
+          const dx: number = places[3 * i]! - before[3 * i]!;
+          const dy: number = places[3 * i + 1]! - before[3 * i + 1]!;
+          const dz: number = places[3 * i + 2]! - before[3 * i + 2]!;
+          const radialDelta: number = dx * nx + dz * nz;
+          const totalMove: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
+          assert.ok(
+            radialDelta >= -1e-12,
+            `flip=${flip} step=${step} v${i}: pulled inward by ${radialDelta}`,
+          );
+          assert.ok(
+            totalMove < 0.005,
+            `flip=${flip} step=${step} v${i}: over-pushed by ${totalMove} m`,
+          );
+          maxRadialMove = Math.max(maxRadialMove, radialDelta);
+        }
+        assert.ok(
+          maxRadialMove > 0.0002,
+          `flip=${flip} step=${step}: expected outward facet push, got maxRadialMove=${maxRadialMove}`,
+        );
+      }
+    }
+  });
+
+  test("applies no false push to a parallel triangle at z = 2^-31 in the touch band above a closed unit box", (): void => {
+    const gap: number = 1 / 2_147_483_648;
+    const box: IAutoMovieRigSolidMesh = closedUnitBoxTopAtZero();
+    const stands = {
+      place: stillCurve("place", [0, 0, 0]),
+      attitude: stillCurve("attitude", [0, 0, 0, 1]),
+    };
+    const rest: Float64Array = Float64Array.of(-0.1, -0.1, gap, 0.1, -0.1, gap, -0.1, 0.1, gap);
+    const clothRig: IAutoMovieResolvedRig = {
+      rig: {
+        type: "rig",
+        id: "cloth",
+        links: [{ id: "root", mass: null, solids: [] }],
+        materials: [{ id: "knit" }],
+        loose: [
+          {
+            type: "sheet",
+            id: "patch",
+            triangles: Uint32Array.of(0, 1, 2),
+            thickness: 0.001,
+            density: 0.2,
+            stretch: 100,
+            shear: 10,
+            bend: 1e-4,
+            material: "knit",
+            damping: 0,
+            rest,
+            fixed: [],
+          },
+        ],
+      },
+      digest: "cloth-touch-band",
+      links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+      coordinates: [],
+      sites: [],
+      shares: [],
+      couplings: [],
+      ends: [],
+      carriers: [],
+      symmetries: [],
+      mass: null,
+    };
+    const one = prepareLoose(createFindingReport("pressFacets-touch-band"), {
+      bodies: [
+        {
+          body: 0,
+          rig: clothRig,
+          loose: [0],
+          shape: [],
+          pieces: {
+            body: 0,
+            interval: { start: 0, end: 1 },
+            holder: -1,
+            ...stands,
+            coordinates: [],
+            still: new Float64Array(0),
+          },
+        },
+      ],
+      led: [{ body: 1, link: 0, solid: box, material: null, move: stands }],
+      holds: [],
+      contacts: [],
+      changes: [],
+      laws: [],
+      gravity: { x: 0, y: 0, z: 0 },
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      interval: { start: 0, end: 1 / 60 },
+      start: [],
+      most: 1e9,
+    });
+
+    const state = createState(one, layStart(one, 0), 0, one.rest);
+    const span = prepareSpan(one, 0, 1, state);
+    const before: Float64Array = state.places.slice();
+    const places: Float64Array = state.places.slice();
+    const stillFrame: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1);
+    const lightness: Float64Array = Float64Array.from(one.masses, (m) => (m > 0 ? 1 / m : 0));
+    const gaps: Float64Array = new Float64Array(3 * one.solids.length);
+    gaps.fill(-Infinity);
+    const run: ILooseRun = {
+      one,
+      meshes: span.meshes!,
+      sweep: {
+        length: 1 / 960,
+        places,
+        before,
+        lightness,
+        forces: new Float64Array(places.length),
+        states: state.rigids,
+        inerts: new Float64Array(7 * one.rigids.length),
+        thrusts: new Float64Array(6 * one.rigids.length),
+        moved: new Float64Array(6 * one.rigids.length),
+      },
+      from: state,
+      kept: state,
+      frames: [[stillFrame, stillFrame]],
+      // Zero facet radius tests that witnessed = +2^-31 > 0 yields depth <= 0 (no fabricated push).
+      radii: Float64Array.of(0, 0, 0),
+      room: {
+        gaps,
+        spots: new Float64Array(9 * one.solids.length),
+        facets: new Map(),
+      },
+      left: new Map(),
+      glues: [],
+      touches: new Map(),
+      laps: new Map(),
+      bounces: [],
+      loosened: [],
+      unlapped: [],
+      end: 1 / 960,
+    };
+
+    pressFacets(run);
+    assert.equal(run.touches.size, 0, "touch-band parallel triangle with positive gap must not register a contact push");
+    for (let i: number = 0; i < places.length; ++i)
+      assert.equal(places[i], before[i], `coordinate ${i} must remain untouched`);
+  });
+});

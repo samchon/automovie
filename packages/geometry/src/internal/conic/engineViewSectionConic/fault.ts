@@ -14,7 +14,7 @@ export function fault(
 
   // A measured girth is a positive length, and Infinity where the quadrature
   // admitted no finite one.
-  if (section.girth === Infinity || section.girth <= 0)
+  if (!Number.isFinite(section.girth) || !(section.girth > 0))
     return "the actual native arclength has no admitted finite quadrature";
   return geometryFault(section);
 }

@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath,
   AutoMovieGeometryVector3 as Vector,
 } from "@automovie/geometry";
 import type { IAutoMovieVector3, IAutoMovieWind } from "@automovie/interface";
@@ -60,7 +61,7 @@ export function prepareLeafSway(
         shear === null
           ? 1
           : powBinary64(Math.max(0, top) / shear.height, shear.exponent);
-      return (Math.atan(turn * scale * scale) * 180) / Math.PI;
+      return (AutoMovieGeometryMath.atan2(turn * scale * scale, 1) * 180) / Math.PI;
     },
   };
 }

@@ -62,17 +62,17 @@ export namespace AutoMovieArchetypeBasketballHoop {
    *   board and halfway up it. Its `+Y` points out of the face along `+Z` and
    *   its `+X` along the model's `+X`; the contact is the board's `width`
    *   across and its height (`board`) deep.
-   * - `rim`: the ring's front, the point farthest from the backboard, a bar a
+   * - `rimGrip`: the ring's front, the point farthest from the backboard, a bar a
    *   hand hangs from in a hook grip. Its frame sits on the metal's axis with
    *   `+X` along the tangent there and `+Y` along `+Z`, away from the board.
    *   The bar is one of the ring's 16 straight rods long, and the hand wraps
    *   the metal's diameter (`bar`).
-   * - `rimLeft`, `rimRight`: two more places on the ring, `hold` degrees round
+   * - `leftRimGrip`, `rightRimGrip`: two more places on the ring, `hold` degrees round
    *   from the front on `+X` and `-X`; a performer facing the board has
-   *   `rimLeft` at the right hand. Each frame sits on the
+   *   `leftRimGrip` at the right hand. Each frame sits on the
    *   metal's axis with `+Y` out from the ring's centre and `+X` along the
-   *   tangent, and each bar is a rod long, as `rim`.
-   * - `rimOpening`: the ring's circular opening a ball scores through, its frame
+   *   tangent, and each bar is a rod long, as `rimGrip`.
+   * - `rimMouth`: the ring's circular opening a ball scores through, its frame
    *   at the ring's centre on the metal's axis with `+Y` up and its radius the
    *   ring's inside radius.
    * - `Hem`, with a measured `mesh` only: where the net hangs from the ring, `loop0`
@@ -80,10 +80,10 @@ export namespace AutoMovieArchetypeBasketballHoop {
    */
   export type Affordance =
     | "board"
-    | "rim"
-    | "rimLeft"
-    | "rimRight"
-    | "rimOpening"
+    | "rimGrip"
+    | "leftRimGrip"
+    | "rightRimGrip"
+    | "rimMouth"
     | Hem;
 
   /** Where one loop of the net hangs from the ring. */
@@ -125,7 +125,7 @@ export namespace AutoMovieArchetypeBasketballHoop {
   /** What the author states beside the sizes. */
   export interface IOwn {
     /**
-     * How far round the ring from its front `rimLeft` and `rimRight` lie,
+     * How far round the ring from its front `leftRimGrip` and `rightRimGrip` lie,
      * degrees; 45 when absent. The ring is sixteen straight rods, so a multiple of 22.5
      * takes one at its middle.
      */
@@ -172,4 +172,7 @@ export namespace AutoMovieArchetypeBasketballHoop {
   /** The sizes the rules give. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> =
     BASKETBALL_HOOP_BANDS;
+
+  /** Reference mass in kilograms. */
+  export const REFERENCE = { mass: 40 } as const;
 }

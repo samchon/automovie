@@ -351,6 +351,20 @@ export function createHandcuffsArchetype(
         from: [box, double, under],
       }),
     ),
+    fits: CUFFS.flatMap(({ box, double, under, single, pin }) => [
+      {
+        parts: [pin, double, under, single],
+        depth: { operator: "max" as const, left: strand, right: cheek },
+      },
+      {
+        parts: [box, double, under],
+        depth: {
+          operator: "min" as const,
+          left: sum(strand, cheek),
+          right: scaled(2, cheek),
+        },
+      },
+    ]),
     lines: [
       {
         id: "chain",

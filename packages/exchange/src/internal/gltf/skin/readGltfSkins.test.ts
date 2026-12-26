@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { IAutoMovieGltfInspection } from "../../../model/IAutoMovieGltfInspection";
-import { packAccessors, type IAccessorFixture } from "../../test/ingest/packAccessors";
+import { packAccessors } from "../../test/ingest/packAccessors";
 import { readGltfSkins } from "./readGltfSkins";
 
 /** Joint places and weights of every influence set, four for each vertex. */
@@ -10,7 +10,7 @@ interface ITail {
   joints: number[][];
   weights: number[][];
   change?: (attributes: Record<string, number>, node: Record<string, number>) => void;
-  storage?: Partial<IAccessorFixture>;
+  storage?: Partial<packAccessors.IAccessorFixture>;
 }
 
 interface IRead {
@@ -22,7 +22,7 @@ interface IRead {
 function read({ joints, weights, change, storage }: ITail): IRead {
   const vertices: number = weights[0]!.length / 4;
   const attributes: Record<string, number> = { POSITION: 0 };
-  const fixtures: IAccessorFixture[] = [
+  const fixtures: packAccessors.IAccessorFixture[] = [
     { type: "VEC3", componentType: 5126, values: new Array<number>(vertices * 3).fill(0) },
   ];
   for (const [set, places] of joints.entries()) {

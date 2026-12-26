@@ -1,8 +1,9 @@
 import {
   IAutoMovieImage,
   type IAutoMovieTextureImageFacts,
-  type IAutoMovieViolationAppendRangeSink,
 } from "@automovie/interface";
+
+import type { IViolationAppendRangeSink } from "../validation-diagnostics/IViolationAppendRangeSink";
 
 import * as AutoMovieGeometryPictureEncodingOperations from "../../operations/AutoMovieGeometryPictureEncodingOperations";
 import { COLOUR_TYPES } from "../texture-admission/COLOUR_TYPES";
@@ -28,7 +29,7 @@ const isPaddedBase64 = AutoMovieGeometryPictureEncodingOperations.isPaddedBase64
 export function validateModelImages(
   images: readonly IAutoMovieImage[] | undefined,
   path: string,
-  collector: IAutoMovieViolationAppendRangeSink,
+  collector: IViolationAppendRangeSink,
 ): void {
   if (images === undefined) return;
   const ids: [string, string][] = [];

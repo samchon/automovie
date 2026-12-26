@@ -216,15 +216,15 @@ export namespace AutoMovieArchetypeCar {
    * - `driverDoor`, `passengerDoor`, and on a sedan, a hatchback and a pickup
    *   `rearLeftDoor`, `rearRightDoor`: the side doors' hinges at their front
    *   edges; a positive travel swings a door outward.
-   * - `driverDoorHandle`, `passengerDoorHandle`, `rearLeftDoorHandle`,
-   *   `rearRightDoorHandle`: the outside handles, each riding its door.
+   * - `driverDoorGrip`, `passengerDoorGrip`, `rearLeftDoorGrip`,
+   *   `rearRightDoorGrip`: the outside handles, each riding its door.
    * - `driverAperture`, `passengerAperture`, `rearLeftAperture`,
    *   `rearRightAperture`: the door openings, passed through into the car.
-   * - `rearLeftSill`, `rearRightSill`: the bounded floor strip at each rear
+   * - `rearLeftSillEdge`, `rearRightSillEdge`: the bounded floor strip at each rear
    *   opening.
    * - `driverWindow`, `passengerWindow`, `rearLeftWindow`, `rearRightWindow`:
    *   each door's glass, sliding down into it, riding the door; and
-   *   `driverWindowOpening` and the rest, the opening above the glass, its
+   *   `driverWindowMouth` and the rest, the opening above the glass, its
    *   threshold riding the glass's top edge, clear to `height` with the glass
    *   fully down.
    * - `driverSeat`, `passengerSeat`, and except in a van `rearSeat`: the seats,
@@ -265,7 +265,7 @@ export namespace AutoMovieArchetypeCar {
    * - `cargoLeftDoor`, `cargoRightDoor`: a van's two rear doors, meeting at the
    *   middle. Each pivots at the outer edge of its inner face and swings
    *   outward through 180 degrees.
-   * - `cargoLeftDoorHandle`, `cargoRightDoorHandle`: their outside handles near
+   * - `cargoLeftDoorGrip`, `cargoRightDoorGrip`: their outside handles near
    *   the middle, each riding its door.
    * - `tailgate`, `bed`: a pickup's tailgate, a positive travel lowering it, and
    *   the bed's floor.
@@ -312,7 +312,7 @@ export namespace AutoMovieArchetypeCar {
    *   the door, which it lets go.
    * - Per seat `...SeatbeltAnchor`, the guide on the body beside it,
    *   `...SeatbeltLowerAnchor`, the webbing's fixed end by the floor,
-   *   `...SeatbeltTongue`, the place below the guide where the `slot` of an
+   *   `...SeatbeltTongue`, the place below the guide where the `mouth` of an
    *   `AutoMovieArchetypeSeatbeltTongue` rests, `...SeatbeltBuckle`, the mouth
    *   at the seat's other edge that takes its `tip`, and `...SeatbeltRelease`,
    *   the button beside the mouth; the rear bench has a left and a right belt,
@@ -609,4 +609,90 @@ export namespace AutoMovieArchetypeCar {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Reference installation measurements for each kind, in metres, degrees and kilograms. */
+  export const REFERENCE = {
+    sedan: {
+      drive: "left",
+      steeringDiameter: 0.37,
+      steeringAngle: 22,
+      pedalTravel: 0.05,
+      bonnetSwing: 52,
+      recline: 28,
+      bumpTravel: 0.075,
+      droopTravel: 0.08,
+      seatHeight: 0.28,
+      pedalPlane: 60,
+      seatAft: 0.85,
+      hipAboveSeat: 0.0975,
+      frontOverhang: 0.9,
+      steeringRatio: 16,
+      lockTurns: 2.4,
+      bootSwing: 90,
+      wheelDiameter: 0.632,
+      measurements: {
+        corolla: { height: 1.445, mass: 1360 },
+        camry: { length: 4.9, mass: 1580 },
+      },
+    },
+    hatchback: {
+      drive: "left",
+      steeringDiameter: 0.37,
+      steeringAngle: 22,
+      pedalTravel: 0.05,
+      bonnetSwing: 52,
+      recline: 28,
+      bumpTravel: 0.075,
+      droopTravel: 0.08,
+      seatHeight: 0.28,
+      pedalPlane: 60,
+      seatAft: 0.85,
+      hipAboveSeat: 0.0975,
+      frontOverhang: 0.84,
+      steeringRatio: 16,
+      bootSwing: 90,
+    },
+    van: {
+      drive: "left",
+      steeringDiameter: 0.37,
+      steeringAngle: 22,
+      pedalTravel: 0.05,
+      bonnetSwing: 52,
+      recline: 28,
+      bumpTravel: 0.075,
+      droopTravel: 0.08,
+      seatHeight: 0.28,
+      pedalPlane: 60,
+      seatAft: 0.85,
+      hipAboveSeat: 0.0975,
+      lockTurns: 2.4,
+      measurements: {
+        transitL2: {
+          mass: 2100,
+          sideDoorHeight: 1.3,
+          sideStep: 0.41,
+          cargoFloor: 0.58,
+          loadLength: 2.79,
+        },
+      },
+    },
+    pickup: {
+      drive: "left",
+      steeringDiameter: 0.37,
+      steeringAngle: 22,
+      pedalTravel: 0.05,
+      bonnetSwing: 52,
+      recline: 28,
+      bumpTravel: 0.075,
+      droopTravel: 0.08,
+      seatHeight: 0.28,
+      pedalPlane: 60,
+      seatAft: 0.85,
+      hipAboveSeat: 0.0975,
+      lockTurns: 2.4,
+      steeringRatio: 16,
+      bedDepth: 0.53,
+      frontOverhang: 0.9,
+    },
+  } as const;
 }

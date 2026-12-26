@@ -3,11 +3,11 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypePetBowl } from "../../models/props/household/AutoMovieArchetypePetBowl";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
-import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { contentsOf } from "../vessel-contents/contentsOf";
 import { streamOf } from "../vessel-contents/streamOf";
+import { sheetOf } from "../yielding-parts/sheetOf";
 import { PET_BOWL_COLORS } from "./PET_BOWL_COLORS";
 import { PET_BOWL_OPTIONS } from "./PET_BOWL_OPTIONS";
 import { PET_BOWL_UNITS } from "./PET_BOWL_UNITS";
@@ -21,7 +21,8 @@ const FOOD: number = 400;
 const REPOSE: number = 35;
 
 /**
- * An open bag of four stiff walls on a floor, filled to a level with food. The food
+ * An open bag of four walls on a floor, filled to a level with food. Walls of a
+ * measured `sheet` yield between the floor and the bag's grip and mouth. The food
  * slides level as the bag tilts, and the channel `filling` pours it out with its
  * weight. A stated `stream` falls over the front. Food whose `squeeze` was measured gives
  * way in place.
@@ -30,9 +31,10 @@ export function createFoodBagArchetype(
   params: AutoMovieArchetypePetBowl.IFoodBagParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePetBowl.Affordance, Dimension> {
-  const { kind: _kind, location, id, colors, foodDensity = FOOD, repose = REPOSE, squeeze, stream, ...fixed } = params;
+  const { kind: _kind, location, id, colors, foodDensity = FOOD, repose = REPOSE, squeeze, stream, sheet, ...fixed } = params;
   const { bag, food } = { ...PET_BOWL_COLORS.foodBag, ...colors };
   const film = { color: bag };
+  const walls = sheetOf(sheet, "y", ["bagGrip", "mouth", "foodTop"]);
   const width = { dimension: "bagWidth" } as const;
   const depth = { dimension: "bagDepth" } as const;
   const height = { dimension: "bagHeight" } as const;
@@ -41,18 +43,13 @@ export function createFoodBagArchetype(
     difference<Dimension>(size, scaled(2, wall));
   const rise = difference<Dimension>(height, wall);
   const fill = { dimension: "fill" } as const;
-  /** What the food weighs in the bag. */
-  const heap = scaled<Dimension>(foodDensity, {
-    operator: "*",
-    left: fill,
-    right: { operator: "*", left: within(width), right: within(depth) },
-  });
   const side = (name: string, x: "min" | "max") => ({
     id: name,
     size: [wall, rise, depth] as const,
     on: { part: "floor", align: { x, y: "max" as const } },
     by: { x, y: "min" as const },
     ...film,
+    ...walls,
   });
   const face = (name: string, z: "min" | "max") => ({
     id: name,
@@ -60,6 +57,7 @@ export function createFoodBagArchetype(
     on: { part: "floor", align: { y: "max" as const, z } },
     by: { y: "min" as const, z },
     ...film,
+    ...walls,
   });
   const boxes = declareBoxes<Dimension>([
     {
@@ -81,7 +79,7 @@ export function createFoodBagArchetype(
             size: [within(width), fill, within(depth)] as const,
             on: { part: "floor", align: { y: "max" as const } },
             by: { y: "min" as const },
-            mass: heap,
+            density: foodDensity,
             color: food,
             yields: squeeze,
           },
@@ -179,10 +177,7 @@ export function createFoodBagArchetype(
     ]),
     stands: true,
     physics: {
-      mass:
-        squeeze === undefined
-          ? { dimension: "mass" }
-          : sum<Dimension>({ dimension: "mass" }, heap),
+      mass: { dimension: "mass" },
       material: "plastic",
     },
   };

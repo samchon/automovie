@@ -14,8 +14,8 @@ export function evaluate(
   ray: IAutoMovieViewConic.IRay,
 ): IAutoMovieViewSectionField.IRead {
   if (
-    ray.quarter < 0 ||
-    ray.quarter >= 4 ||
+    !(ray.quarter >= 0 && ray.quarter < 4) ||
+    !Number.isInteger(ray.quarter) ||
     (ray.kind === "conic" && ray.native === null) ||
     (ray.kind !== "conic" &&
       ray.position === "interior" &&

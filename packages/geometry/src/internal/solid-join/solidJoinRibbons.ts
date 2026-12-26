@@ -14,6 +14,7 @@ import type { ISolidRailExplainJets } from "../solid-rail/ISolidRailExplainJets"
 import { SOLID_JOIN_CONTINUITY } from "./SOLID_JOIN_CONTINUITY";
 import { settleSolidBlendColumn } from "./settleSolidBlendColumn";
 import { solidRibbonFromJet } from "./solidRibbonFromJet";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Build host-first and part-last ribbons scaled to their chord.
@@ -29,7 +30,7 @@ export function solidJoinRibbons(
   jets?: Readonly<ISolidRailExplainJets>,
   continuity: IAutoMovieSolidJoin.IContinuity = SOLID_JOIN_CONTINUITY,
 ): IAutoMovieResult<IAutoMovieSolidJoin.IColumn, IAutoMovieGeometryError, null> {
-  const chord: number = Math.hypot(
+  const chord: number = hypotBinary64(
     rail.partPoint[0] - rail.hostPoint[0],
     rail.partPoint[1] - rail.hostPoint[1],
     rail.partPoint[2] - rail.hostPoint[2],
@@ -103,7 +104,7 @@ export function solidJoinRibbons(
 
 /** Length of the chart tangent in the supplied direction. */
 function speed(j: IAutoMovieSolidSurface.IJet, u: number, v: number): number {
-  return Math.hypot(
+  return hypotBinary64(
     u * j.u[0] + v * j.v[0],
     u * j.u[1] + v * j.v[1],
     u * j.u[2] + v * j.v[2],

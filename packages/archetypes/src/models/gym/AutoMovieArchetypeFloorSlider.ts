@@ -88,4 +88,14 @@ export namespace AutoMovieArchetypeFloorSlider {
     /** Measured friction of the underside on the floors it is used on. */
     friction?: readonly IAutoMovieModelFriction[];
   }
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = {
+    diameter: 0.1778,
+    thickness: 0.012,
+    base: 0.004,
+    mass: 0.159,
+    underside: "plastic",
+    topside: "foam",
+  } as const;
 }

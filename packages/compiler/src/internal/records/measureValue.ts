@@ -13,11 +13,16 @@ import { ownBinary } from "./ownBinary";
  * shared one is copied, and a map stands in the order of its keys. Nothing else is
  * copied.
  */
-export function measureValue(store: IStore, value: unknown): {
+export function measureValue(
+  store: IStore,
+  value: unknown,
+  options?: { readonly detach?: boolean },
+): {
   readonly value: unknown;
   readonly bytes: number;
   readonly owners: ReadonlyMap<object, number>;
 } {
+  const detach: boolean = options?.detach === true;
   const owners: Map<object, number> = new Map();
   const active: Set<object> = new Set();
   let bytes: number = 0;
@@ -50,9 +55,11 @@ export function measureValue(store: IStore, value: unknown): {
   }
 
   function visitBinary(item: ArrayBuffer | ArrayBufferView): unknown {
-    const whole: boolean = !ArrayBuffer.isView(item)
-      || (item.buffer instanceof ArrayBuffer &&
-        item.byteLength === item.buffer.byteLength);
+    const whole: boolean =
+      !detach &&
+      (!ArrayBuffer.isView(item) ||
+        (item.buffer instanceof ArrayBuffer &&
+          item.byteLength === item.buffer.byteLength));
     const own: unknown = whole ? item : ownBinary(item);
     const buffer: ArrayBufferLike = ArrayBuffer.isView(own)
       ? own.buffer
@@ -62,13 +69,17 @@ export function measureValue(store: IStore, value: unknown): {
   }
 
   function visitList(item: readonly unknown[]): readonly unknown[] {
-    let own: unknown[] | undefined;
+    let own: unknown[] | undefined = detach ? new Array(item.length) : undefined;
     for (let i: number = 0; i < item.length; ++i) {
       const part: unknown = item[i];
       if (part === undefined && !Object.hasOwn(item, i)) continue;
       const next: unknown = visit(part);
+      if (own !== undefined) {
+        own[i] = next;
+        continue;
+      }
       if (Object.is(next, part)) continue;
-      own ??= item.slice();
+      own = item.slice();
       own[i] = next;
     }
     return own ?? item;
@@ -79,13 +90,16 @@ export function measureValue(store: IStore, value: unknown): {
   ): ReadonlyMap<unknown, unknown> {
     const keys: unknown[] = [...item.keys()];
     const own: Map<unknown, unknown> = new Map();
-    let same: boolean = true;
+    let same: boolean = !detach;
     for (const [i, key] of keys.slice().sort(Plain.comparePlainKeys).entries()) {
       const part: unknown = item.get(key);
       const next: unknown = visit(part);
-      visit(key);
-      same &&= Object.is(key, keys[i]) && Object.is(next, part);
-      own.set(key, next);
+      const nextKey: unknown = visit(key);
+      same &&=
+        Object.is(nextKey, keys[i]) &&
+        Object.is(nextKey, key) &&
+        Object.is(next, part);
+      own.set(nextKey, next);
     }
     return same ? item : own;
   }
@@ -94,12 +108,30 @@ export function measureValue(store: IStore, value: unknown): {
     const prototype: unknown = Object.getPrototypeOf(item);
     if (prototype !== null && prototype !== Object.prototype)
       throw new TypeError("Expected plain compiler data");
-    let own: Record<string, unknown> | undefined;
+    let own: Record<string, unknown> | undefined = detach ? {} : undefined;
     for (const [name, part] of Object.entries(item)) {
       const next: unknown = visit(part);
+      if (own !== undefined) {
+        if (name === "__proto__")
+          Object.defineProperty(own, name, {
+            value: next,
+            enumerable: true,
+            writable: true,
+            configurable: true,
+          });
+        else own[name] = next;
+        continue;
+      }
       if (Object.is(next, part)) continue;
-      own ??= { ...item };
-      own[name] = next;
+      own = { ...item };
+      if (name === "__proto__")
+        Object.defineProperty(own, name, {
+          value: next,
+          enumerable: true,
+          writable: true,
+          configurable: true,
+        });
+      else own[name] = next;
     }
     return own ?? item;
   }

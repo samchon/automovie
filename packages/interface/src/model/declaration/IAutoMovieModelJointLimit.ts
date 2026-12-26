@@ -10,9 +10,6 @@ import type { IAutoMovieRigRange } from "../../rig/IAutoMovieRigRange";
  * `lateral`. The compiler turns the range into offsets from the model's rest. A rest
  * outside the range contradicts it: the joint is then free about this axis, and a
  * finding gives both numbers.
- *
- * @reference sdformat (Apache-2.0), `JointAxis`: a joint axis whose zero is stated
- *   apart from the pose the joint is placed in.
  */
 export interface IAutoMovieModelJointLimit extends IAutoMovieRigRange {
   /**

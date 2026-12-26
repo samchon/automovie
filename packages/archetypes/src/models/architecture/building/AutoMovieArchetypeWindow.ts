@@ -24,10 +24,10 @@ export namespace AutoMovieArchetypeWindow {
   export type Kind = "casement" | "hung" | "sliding";
 
   /**
-   * Movable `sash`, its riding `grip`, fixed `sill` ledge and fixed frame
+   * Movable `sash`, its riding `grip`, fixed `sillEdge` ledge and fixed frame
    * `aperture`, the whole opening with every sash in it.
    */
-  export type Affordance = "sash" | "grip" | "sill" | "aperture";
+  export type Affordance = "sash" | "grip" | "sillEdge" | "aperture";
 
   /**
    * Opening width and height, sill height, applicable handle height and linear
@@ -151,7 +151,7 @@ export namespace AutoMovieArchetypeWindow {
    * A casement turns about its right edge on the `-Y` hinge axis. A hung sash
    * slides along `+Y`, and a sliding sash moves along `-X`, each on a track
    * before the fixed sash's and at most until the two lie one over the other. The
-   * `grip` travels with the sash. The `sill` and `aperture` stay fixed.
+   * `grip` travels with the sash. The `sillEdge` and `aperture` stay fixed.
    *
    * @param params Required kind, optional scene ID, applicable measurements and
    *   optional simulated pane fracture calibration.
@@ -191,4 +191,29 @@ export namespace AutoMovieArchetypeWindow {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Reference measurements for each kind, in metres, kilograms and degrees. */
+  export const REFERENCE = {
+    casement: {
+      width: 0.9,
+      height: 1.05,
+      sillHeight: 0.914,
+      mass: 40,
+      swing: 90,
+    },
+    hung: {
+      width: 0.9,
+      height: 1.05,
+      sillHeight: 0.914,
+      mass: 40,
+      travel: 0.4,
+    },
+    sliding: {
+      width: 0.9,
+      height: 1.05,
+      sillHeight: 0.914,
+      mass: 40,
+      travel: 0.25,
+    },
+  } as const;
 }

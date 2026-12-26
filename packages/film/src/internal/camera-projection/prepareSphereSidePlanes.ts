@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieDeliveryCrop,
   IAutoMovieVector3,
@@ -22,10 +23,10 @@ export function prepareSphereSidePlanes(
     };
   }
   const scales: ISphereSideScales = {
-    right: Math.hypot(1, halfX * crop.right),
-    left: Math.hypot(1, halfX * crop.left),
-    top: Math.hypot(1, halfY * crop.top),
-    bottom: Math.hypot(1, halfY * crop.bottom),
+    right: AutoMovieGeometryMath.hypot(1, halfX * crop.right),
+    left: AutoMovieGeometryMath.hypot(1, halfX * crop.left),
+    top: AutoMovieGeometryMath.hypot(1, halfY * crop.top),
+    bottom: AutoMovieGeometryMath.hypot(1, halfY * crop.bottom),
   };
   return (local, depth, radius): boolean =>
     sphereMeetsSidePlanes(local, depth, radius, halfX, halfY, crop, scales);

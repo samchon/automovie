@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { test } from "vitest";
 
+import { DUAL_QUATERNION_DEFORMATION } from "../skeletal-pose/DUAL_QUATERNION_DEFORMATION";
+import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
+import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
 import { bindVertexDeformations } from "../vertex-deformation/bindVertexDeformations";
 import type { IVertexDeformation } from "../vertex-deformation/IVertexDeformation";
 import { explainUnreadMesh } from "./explainUnreadMesh";
@@ -55,4 +58,27 @@ test("does not read a mesh that something bends on the GPU", (): void => {
   bindVertexDeformations(mesh, [bend]);
   assert.equal(explainUnreadMesh(mesh), "gpu-deformation");
   assert.equal(explainUnreadMesh(mesh, 1), undefined);
+});
+
+test("checks the skin shader again after a material swap", (): void => {
+  const patched: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial();
+  const plain: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial();
+  applyDualQuaternionSkinning(patched);
+  const skin: PosedSkinnedMesh = new PosedSkinnedMesh(
+    new THREE.BufferGeometry(), patched, "dual-quaternion",
+  );
+  bindVertexDeformations(skin, [DUAL_QUATERNION_DEFORMATION]);
+  try {
+    assert.equal(explainUnreadMesh(skin), undefined);
+    skin.material = plain;
+    assert.equal(explainUnreadMesh(skin), "gpu-deformation");
+    skin.material = [patched, plain];
+    assert.equal(explainUnreadMesh(skin), "gpu-deformation");
+    skin.material = patched;
+    assert.equal(explainUnreadMesh(skin), undefined);
+  } finally {
+    skin.geometry.dispose();
+    patched.dispose();
+    plain.dispose();
+  }
 });

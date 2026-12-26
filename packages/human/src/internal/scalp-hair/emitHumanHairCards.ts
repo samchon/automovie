@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieMesh } from "@automovie/interface";
 
 import { HUMAN_HAIR_BRIGHTEST } from "../hair-material/HUMAN_HAIR_BRIGHTEST";
@@ -38,7 +39,7 @@ export function emitHumanHairCards(
   for (const i of order.sort((a: number, b: number): number => depths[a]! - depths[b]! || a - b)) {
     const { rows, rails, columns, along }: IHumanHairLockCard = cards[i]!;
     const { x, y, width, height }: IHumanHairTile = atlas.tiles[i]!;
-    const own: number = 1.18 * 1.14 * (1 + 0.065 * Math.sin(27.81 * i)) / HUMAN_HAIR_BRIGHTEST;
+    const own: number = 1.18 * 1.14 * (1 + 0.02 * AutoMovieGeometryMath.sin(27.81 * i)) / HUMAN_HAIR_BRIGHTEST;
     rows.forEach((row: number, r: number): void => {
       const light: number = own * toneHumanHair(along[row]!);
       for (let column: number = 0; column < columns; ++column) {

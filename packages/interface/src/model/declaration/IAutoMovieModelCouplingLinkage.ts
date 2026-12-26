@@ -33,9 +33,6 @@ import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
  *     point: { part: "crank", align: { y: "max" } },
  *     against: { part: "piston" },
  *   };
- *
- * @reference MuJoCo da8449a12f, `mjEQ_CONNECT`, and Drake a09e1934c7,
- *   `AddDistanceConstraint`: the constraint that is solved here ahead of time.
  */
 export interface IAutoMovieModelCouplingLinkage {
   /** The variant. */

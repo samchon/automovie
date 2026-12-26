@@ -3,9 +3,10 @@ import type {
   IAutoMovieMaterial,
   IAutoMovieModel,
   IAutoMovieModelPart,
-  IAutoMovieValidateTextureScale,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
+
+import type { IValidateTextureScaleProps } from "./IValidateTextureScaleProps";
 
 import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 import type { ISurfaceSpan } from "./ISurfaceSpan";
@@ -18,7 +19,7 @@ import { surfaceSpan } from "./surfaceSpan";
  * when repeating surface-metre tile size exceeds the span.
  */
 export function validateTextureScale(
-  props: IAutoMovieValidateTextureScale.IProps,
+  props: IValidateTextureScaleProps,
 ): IAutoMovieConstraintValidation {
   const out: IAutoMovieViolationCollector =
     new AutoMovieGeometryViolationCollector();

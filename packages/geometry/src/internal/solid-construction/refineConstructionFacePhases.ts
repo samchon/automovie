@@ -21,9 +21,9 @@ const CONSTRUCTION_VIEWS_SCALE = AutoMovieGeometryConstructionViews.SCALE;
 
 /**
  * Split each draw chord at its worst omitted source meridian over all
- * stations. Recheck both child chords, including the closing arc. The
- * linear deflection test follows OCCT GCPnts_TangentialDeflection. A
- * shallow ridge can violate it even when the angular change is small.
+ * stations. Recheck both child chords, including the closing arc. A
+ * linear deflection test catches a shallow ridge even when the angular
+ * change is small.
  */
 export function refineConstructionFacePhases(
   surface: IAutoMovieSolidSurface,

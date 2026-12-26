@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
 import type { IHumanoidSurfaceFrame } from "./IHumanoidSurfaceFrame";
 
 export function resolveHumanoidSurfaceMirrored(
@@ -14,11 +15,7 @@ export function resolveHumanoidSurfaceMirrored(
   }
   return {
     ...frame,
-    bone: frame.bone.startsWith("left")
-      ? `right${frame.bone.slice(4)}`
-      : frame.bone.startsWith("right")
-        ? `left${frame.bone.slice(5)}`
-        : frame.bone,
+    bone: HUMAN_JOINT_TABLE.get(frame.bone)?.mirror ?? frame.bone,
     point: flip(frame.point),
     normal: flip(frame.normal),
   };

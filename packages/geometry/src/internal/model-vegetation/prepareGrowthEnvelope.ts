@@ -4,6 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { createMeshRayCaster } from "../mesh-ray-query/createMeshRayCaster";
 import { createMeshWindingQuery } from "../mesh-winding/createMeshWindingQuery";
 import type { IGrowthEnvelope } from "./IGrowthEnvelope";
@@ -22,8 +23,8 @@ export function prepareGrowthEnvelope(mesh: IAutoMovieMesh): IGrowthEnvelope {
   return {
     contains,
     exit(from, to) {
-      const along: readonly number[] = [to.x - from.x, to.y - from.y, to.z - from.z];
-      const length: number = Math.hypot(...along);
+      const along: readonly [number, number, number] = [to.x - from.x, to.y - from.y, to.z - from.z];
+      const length: number = hypotBinary64(along[0], along[1], along[2]);
       if (length === 0) return contains(from) ? null : 0;
       const hits: readonly number[] = caster
         .allHits([from.x, from.y, from.z], along, length)

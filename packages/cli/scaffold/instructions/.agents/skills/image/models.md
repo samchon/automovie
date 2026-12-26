@@ -1,8 +1,8 @@
 # Image models
 
-<!-- @reference Every linked page was opened on 2026-12-23 except the Seedream page, whose text needs a browser. -->
+<!-- @reference Every linked page was opened on 2026-12-23 except the Seedream page, whose text needs a browser; OpenAI Images 2.6 animated GIF limits were checked on 2026-12-26. -->
 
-Follow [model choice](../production/model-choice.md). These facts were checked on 2026-12-23, except those on Seedream. Before planning requests, check input roles, reference limits, masks, controls, output sizes, alpha support, rewriting and seed behavior. A hosted endpoint and its downloadable weights can differ in controls and licensing.
+Follow [model choice](../production/model-choice.md). These facts were checked on 2026-12-23, except Seedream (browser-gated) and OpenAI Images 2.6 GIF limits (2026-12-26). Check input roles, reference limits, masks, controls, output sizes, alpha support, rewriting and seed behavior before planning requests; hosted endpoints and downloadable weights can differ in controls and licensing.
 
 ## Reference generation and instruction edits
 
@@ -14,7 +14,7 @@ Follow [model choice](../production/model-choice.md). These facts were checked o
 | A related set | A mode that generates the set in one request |
 | Transparency | An alpha output |
 
-- [OpenAI GPT Image](https://developers.openai.com/api/docs/guides/image-generation) has generation and edit routes. Supported Image API edits apply a mask or markup to the first input, and a mask only guides generation. See its [prompting guide](https://developers.openai.com/api/docs/guides/image-prompting).
+- [OpenAI GPT Image](https://developers.openai.com/api/docs/guides/image-generation) has generation and edit routes. Supported Image API edits apply a mask or markup to the first input, and a mask only guides generation. See its [prompting guide](https://developers.openai.com/api/docs/guides/image-prompting). Images 2.6 also produces tiled animated GIFs (2 to 16 frames at 20 to 2000 ms per frame), suited only to short loops, stylized micro-animations or animated look-dev and storyboard tests rather than full-rate video delivery.
 - [Gemini image generation](https://aistudio.google.com/docs/image-generation), also called Nano Banana, combines references and edits over conversational turns. Generated images carry SynthID.
 - [FLUX 3 Image](https://docs.bfl.ml/flux_3/flux3_image_overview.md) combines references, instruction edits and [bounding boxes](https://docs.bfl.ml/flux_3/flux3_image_bounding_boxes.md), each of which places or edits an element. [Klein](https://docs.bfl.ml/flux_3/flux3_image_klein.md) has downloadable weights under the FLUX Kommunity License and its own prompt upsampling guidance.
 - [Seedream](https://docs.byteplus.com/en/docs/modelark/image-generation-api) supports reference generation, instruction edits and, where supported, a related-image set through its sequential generation mode.

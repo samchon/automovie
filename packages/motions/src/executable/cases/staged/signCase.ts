@@ -16,9 +16,13 @@ export function signCase(name: string, sign: AutoMovieMotionSign.Name | AutoMovi
   // Without a wish of their own both hands go along with a back that bends.
   const rides: boolean = near.lead === undefined && near.other === undefined && Object.keys(near.bends ?? {}).some((key) => /^(chest|spine)|Shoulder/.test(key));
   const moves = (one: AutoMovieBodySide): boolean => rides || (one === side ? near.lead !== undefined : (both ?? paired) || near.other !== undefined);
-  return standingCase(name, BEGIN + AutoMovieMotionSign.lasts(sign, times) + 0.3, () => [
+  const given: AutoMovieMotionSign.ISign = typeof sign === "string" ? SIGNS[sign] : sign;
+  const resolved: AutoMovieMotionSign.IResolvedTimes = { count: 0, cycle: 0.5, keep: 1, back: 0.5, ...given.times, ...times };
+  const { arrives, count, cycle, lasts: stays, back } = resolved;
+  const duration: number = (typeof arrives === "number" ? arrives : 0) + (given.far === undefined ? 0 : count * cycle) + (typeof stays === "number" ? stays : 0) + (back ?? 0);
+  return standingCase(name, BEGIN + duration + 0.3, () => [
     AutoMovieMotionSign.give({
-      id: "gesture", location: here(), from: at(STAGE_START.id, BEGIN), body: "a", sign, side, stood: STAGE_START, ...(both === undefined ? {} : { both }), ...(times === undefined ? {} : { times }), ...(face === undefined ? {} : { face }),
+      id: "gesture", location: here(), from: at(STAGE_START.id, BEGIN), body: "a", sign, side, stood: STAGE_START, ...(both === undefined ? {} : { both }), times: resolved, ...(face === undefined ? {} : { face }),
     }),
     ...SIDES.filter((one) => !moves(one)).map((one) =>
       seen.moved(`${one}Palm`, STAGE_START.id, "gesture/shown", { most: 0.05 })),
@@ -27,7 +31,8 @@ export function signCase(name: string, sign: AutoMovieMotionSign.Name | AutoMovi
 }
 export namespace signCase {
   /** How the sign is given, with further acts and promises. */
-  export interface IGiven extends Partial<Pick<AutoMovieMotionSign.IGive, "side" | "both" | "times" | "face">> {
+  export interface IGiven extends Partial<Pick<AutoMovieMotionSign.IGive, "side" | "both" | "face">> {
+    readonly times?: Partial<AutoMovieMotionSign.ISign.ITimes>;
     readonly also?: readonly IAutoMovieStagingStatement[];
   }
 }

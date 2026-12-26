@@ -31,12 +31,12 @@ export function createStairsArchetype(
       riser,
       tread,
       width,
-      railHeight,
-      railDiameter,
+      ...(rail === "none" ? {} : { railHeight, railDiameter }),
       landing,
       mass,
     },
-    bands: STAIRS_BANDS,
+    bands:
+      rail === "none" ? { riser: STAIRS_BANDS.riser } : STAIRS_BANDS,
     limits: {
       steps: countLimit(2, "A flight has a step below its landing."),
       tread: authoredLimit("m", "A tread has a depth."),

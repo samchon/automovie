@@ -45,7 +45,7 @@ export const deskBoomMicCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => boom(),
     promises: [
       facingPromise("deskClamp", "y", 180),
-      facingPromise("micClip", "z", 0),
+      facingPromise("micMount", "z", 0),
       facingPromise("popFilterFace", "z", 0),
       {
         name: "a hand has the lower arm up to its springs",
@@ -70,12 +70,12 @@ export const deskBoomMicCases: Readonly<Record<string, IArchetypeCase>> = {
   "deskBoomMic-turned": {
     create: () => boom(),
     state: travelEndState("baseYaw"),
-    promises: [facingPromise("micClip", "z", R.yawTravel)],
+    promises: [facingPromise("micMount", "z", R.yawTravel)],
   },
   "deskBoomMic-turned-back": {
     create: () => boom(),
     state: travelEndState("baseYaw", "reverse"),
-    promises: [facingPromise("micClip", "z", R.yawTravel)],
+    promises: [facingPromise("micMount", "z", R.yawTravel)],
   },
   "deskBoomMic-lowered": {
     create: () => boom(),
@@ -90,18 +90,18 @@ export const deskBoomMicCases: Readonly<Record<string, IArchetypeCase>> = {
   "deskBoomMic-elbow-folded": {
     create: () => boom(),
     state: travelEndState("upperPitch"),
-    promises: [facingPromise("micClip", "y", 90 + R.upperTravel)],
+    promises: [facingPromise("micMount", "y", 90 + R.upperTravel)],
   },
   "deskBoomMic-elbow-raised": {
     create: () => boom(),
     state: travelEndState("upperPitch", "reverse"),
-    promises: [facingPromise("micClip", "y", 90 - R.upperTravel)],
+    promises: [facingPromise("micMount", "y", 90 - R.upperTravel)],
   },
   "deskBoomMic-head-tipped-down": {
     create: () => boom(),
     state: travelEndState("headTilt"),
     promises: [
-      facingPromise("micClip", "y", 90 + R.headDown),
+      facingPromise("micMount", "y", 90 + R.headDown),
       {
         name: "the tipped microphone clears the arm",
         read: { type: "gap", from: ["microphone"], to: ["upperArm"] },
@@ -112,7 +112,7 @@ export const deskBoomMicCases: Readonly<Record<string, IArchetypeCase>> = {
   "deskBoomMic-head-tipped-up": {
     create: () => boom(),
     state: travelEndState("headTilt", "reverse"),
-    promises: [facingPromise("micClip", "y", 90 - R.headUp)],
+    promises: [facingPromise("micMount", "y", 90 - R.headUp)],
   },
   "deskBoomMic-pop-filter-off": {
     create: () => boom(),
@@ -137,7 +137,7 @@ export const deskBoomMicCases: Readonly<Record<string, IArchetypeCase>> = {
         build: { ring: { radius: 1.2, tube: 0.1, cord: 0.02 } },
       }),
     promises: [
-      facingPromise("micClip", "z", 0),
+      facingPromise("micMount", "z", 0),
       partReaches("popFilter", "z", "max", 0.756),
       {
         name: "the shock ring is as wide as its author drew it",

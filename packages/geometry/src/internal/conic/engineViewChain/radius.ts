@@ -1,4 +1,5 @@
 import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 import { read } from "./read";
 
 /**
@@ -19,6 +20,6 @@ export function radius(
           ? `View chain faulted (${section.fault}) and has no radius at phase ${phi}`
           : `View chain has no admitted arc point at phase ${phi}`,
       );
-    return Math.hypot(...at.point);
+    return hypotBinary64(...at.point);
   };
 }

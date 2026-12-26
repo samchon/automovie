@@ -49,7 +49,7 @@ export namespace AutoMovieArchetypeRailCarriage {
    *   foremost is `FrontAxle`, the rearmost `RearAxle`, and those between them
    *   are `MiddleAxle1` and on from the rear.
    * - With `standingFittings`: `overheadRail`, a rail along the car gripped
-   *   from below, `strapHandle1` and on from `-Z`, each strap's grip bar,
+   *   from below, `strapGrip1` and on from `-Z`, each strap's grip bar,
    *   `strapPendulum1` and on, each strap's swing about the rail, and the
    *   `stopButton`, pressed toward the platform.
    *

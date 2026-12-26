@@ -43,7 +43,7 @@ import { showHumanHairDesign } from "./showHumanHairDesign";
 export function dressHumanHair(
   design: IAutoMovieHumanHairDesign,
   skin: Pick<IAutoMovieHumanPreparedSkin, "bodyMesh">,
-  cranium: IHumanHairCranium,
+  cranium: Pick<IHumanHairCranium, "centre" | "height" | "neck">,
   shell: IHumanHairShell,
   roots: IHumanHairRoots,
   vertices: number,
@@ -51,15 +51,18 @@ export function dressHumanHair(
   helix: IHumanHairHelix | null,
   share: number,
   fibre: number = HUMAN_HAIR_RADIUS,
+  preparedBody?: IHumanHairBody,
 ): IHumanHairStrands {
   const centre: AutoMovieVector3Tuple = cranium.centre;
-  const body: IHumanHairBody = prepareHumanHairBody(skin, centre, cranium.neck);
+  const body: IHumanHairBody = preparedBody ?? prepareHumanHairBody(skin, centre, cranium.neck);
   const points: number = countHumanHairDesignPoints(design, length, helix);
-  const budget: number = Math.floor(vertices / (2 * points));
-  const grow = (picked: IHumanPickedHairRoots): IHumanHairStrands =>
-    growHumanHairDesign(design, { centre, height: cranium.height }, shell, body, picked, points, length, helix, fibre);
   const full: boolean = design.locks.every((lock: IAutoMovieHumanHairLock): boolean =>
     lock.weight === 1 && lock.rope === null && lock.length * length >= SHEET && lock.hold < HUMAN_HAIR_STANDING);
+  const winds: boolean = helix !== null && helix.pitch <= STRIP;
+  const cap: number = full ? (winds ? Math.min(vertices, COIL_VERTICES) : vertices) : Math.min(vertices, RIBBON_VERTICES);
+  const budget: number = Math.min(MAX_GUIDES, Math.floor(cap / (2 * points)));
+  const grow = (picked: IHumanPickedHairRoots, prior?: IHumanHairStrands): IHumanHairStrands =>
+    growHumanHairDesign(design, { centre, height: cranium.height }, shell, body, picked, points, length, helix, fibre, prior);
   return full
     ? fillHumanHair(roots, Math.min(Math.round(roots.count / Math.min(1, share)), budget), showHumanHairDesign(design, roots, centre), centre, Math.min(1, share), grow)
     : grow(gatherHumanHairRoots(roots, pickHumanHairRoots(roots, Math.min(roots.count, budget), (): number => 0)));
@@ -67,3 +70,21 @@ export function dressHumanHair(
 
 /** Shortest hair that lies over other hair as a sheet, metres. */
 const SHEET: number = 0.03;
+
+/** Shortest wave that a flat strip of hair can follow, metres. */
+const STRIP: number = 0.06;
+
+/** Most guides for one head, matching the source's cap of 20,000 hairs. */
+const MAX_GUIDES: number = 20_000;
+
+/**
+ * ESTIMATE: vertex cap for short, standing and sparse ribbon-only cuts, keeping them in the
+ * same triangle range as card-covered cuts while widening each strand to preserve coverage.
+ */
+const RIBBON_VERTICES: number = 360_000;
+
+/**
+ * ESTIMATE: vertex cap for full-head coiled and curly styles rendered directly as ribbons,
+ * keeping enough guides for dense coverage on long curls while cutting triangle count nearly in half.
+ */
+const COIL_VERTICES: number = 560_000;

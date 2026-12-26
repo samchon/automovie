@@ -5,6 +5,7 @@ import { of } from "../rigid-transforms/transform/of";
 import { shortestArcBetween } from "../rotation/shortestArcBetween";
 import type { IModelForm } from "./IModelForm";
 import { primitiveForm } from "./primitiveForm";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 export function betweenForm(
   a: IAutoMovieVector3, b: IAutoMovieVector3,
@@ -24,7 +25,7 @@ export function betweenForm(
       ? 0
       : max > 1e-150 && max < 1e150
         ? Math.sqrt(dx * dx + dy * dy + dz * dz)
-        : Math.hypot(dx, dy, dz);
+        : hypotBinary64(dx, dy, dz);
   if (height <= 0) throw new RangeError("A bar needs distinct endpoints");
   const direction: IAutoMovieVector3 = { x: dx, y: dy, z: dz };
   const midpoint: IAutoMovieVector3 = {

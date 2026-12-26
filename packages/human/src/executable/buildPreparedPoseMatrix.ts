@@ -14,6 +14,7 @@ import {
   type IAutoMovieRenderPreparedModel,
 } from "@automovie/render";
 
+import { humanBodyAnatomyResolve } from "../internal/body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import type { IHumanTexturedSkin } from "../internal/skin-appearance/IHumanTexturedSkin";
 import type { IHumanMatrixStage } from "./IHumanMatrixStage";
 import { HUMAN_CAPTURE_CARTOON } from "./capture/HUMAN_CAPTURE_CARTOON";
@@ -114,7 +115,7 @@ export function buildPreparedPoseMatrix(
       build: () => buildHumanUnderwearMatrix(figure, shots(name), prepareHumanUnderwearMount, underwear, { mannequin: true }),
     });
     const outfit = (worn: HumanOutfit): IMatrix =>
-      ({ build: () => buildHumanOutfitMatrix(figure, shots("outfit"), author.body.anatomy, worn) });
+      ({ build: () => buildHumanOutfitMatrix(figure, shots("outfit"), humanBodyAnatomyResolve(author), worn) });
     const contact: IMatrix = { build: () => buildHumanCaptureContactMatrix(figure) };
     const layered: Readonly<Partial<Record<HumanCaptureMatrixName, IMatrix>>> = {
       underwear: mannequin("underwear"),

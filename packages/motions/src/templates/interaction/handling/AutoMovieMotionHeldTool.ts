@@ -14,6 +14,7 @@ import { at } from "../../../internal/statement/at";
 import { borne } from "../../../internal/statement/borne";
 import { brought } from "../../../internal/statement/brought";
 import { comes } from "../../../internal/statement/comes";
+import { during } from "../../../internal/statement/during";
 import { standing } from "../../../internal/statement/standing";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
@@ -173,7 +174,15 @@ export namespace AutoMovieMotionHeldTool {
         ],
         lasting: borne(stance, at("end")),
         way: [
-          ...(position === null ? [] : [brought("places", location, at("begin"), position, at("works/end"))]),
+          ...(position === null ? [] : [
+            brought("places", location, at("begin"), position, at("works/end")),
+            {
+              type: "lock" as const,
+              id: "waits",
+              during: during(at("begin"), at("placed")),
+              coordinates: [coordinate],
+            },
+          ]),
           AutoMovieMotionContact.drive({
             ...by,
             id: "works",

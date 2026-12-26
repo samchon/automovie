@@ -39,7 +39,10 @@ function tube(offset: number = 0): { positions: number[]; normals: number[]; ind
 
 /** The shift of every vertex that a target moves. */
 function shifts({ indices, positions }: IAutoMovieMeshMorphTarget): Map<number, number[]> {
-  return new Map(Array.from(indices!, (v, i): [number, number[]] => [v, [0, 1, 2].map((k) => positions[3 * i + k]!)]));
+  return new Map(
+    Array.from(indices!, (v, i): [number, number[]] => [v, [0, 1, 2].map((k) => positions[3 * i + k]!)])
+      .filter(([, shift]) => shift.some((d) => d !== 0)),
+  );
 }
 
 test("the open side of a bent hinge fills the corners of its drum and keeps breadth and depth", (): void => {

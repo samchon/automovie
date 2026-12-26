@@ -36,8 +36,7 @@ import type { IAutoMovieModelSubstance } from "./declaration/IAutoMovieModelSubs
 /**
  * Result types indexed by independent product query.
  *
- * Requesting one never implies computing the others. See Drake's AnchorFrames and Newton's
- * MeshAdjacencyData in newton/_src/geometry/mesh.py.
+ * Requesting one product never implies computing the others.
  */
 export interface IAutoMovieModelProducts extends IAutoMovieHumanProducts {
   /** Lossless mapping from authored features to published part and cell ids. */
@@ -285,7 +284,7 @@ export namespace IAutoMovieModelProducts {
     readonly normal: IAutoMovieVector3;
   }
 
-  /** A forest joint, following Drake multibody/topology/spanning_forest.cc. */
+  /** One joint in the model's spanning-forest kinematics tree. */
   export interface IJoint {
     /** Qualified joint id. */
     readonly id: string;
@@ -306,7 +305,7 @@ export namespace IAutoMovieModelProducts {
     readonly parts: readonly string[];
   }
 
-  /** Keep whole turns as in build123d src/build123d/joints.py:848–878. */
+  /** One motion axis of a joint, preserving multi-turn angular ranges. */
   export interface IAxis {
     /** Coordinate name within this joint. */
     readonly channel: string;

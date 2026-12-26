@@ -19,7 +19,7 @@ import { isLight } from "../three-kinds/isLight";
  * another fails. No light holds one afterwards.
  *
  * @throws When the renderer draws into one of them, before anything changes.
- * @reference three.js r187, src/renderers/webgl/WebGLShadowMap.js: the maps of a light are remade when the renderer's filter changes; https://github.com/mrdoob/three.js
+ * @reference [three.js](https://github.com/mrdoob/three.js): the maps of a light are remade when the renderer's filter changes
  */
 export function resetSceneShadowTargets(
   scene: THREE.Scene,

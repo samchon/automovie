@@ -30,7 +30,7 @@ export namespace AutoMovieArchetypeHandgun {
    * `grip` from behind; the `trigger` is a part on its articulation, its face
    * `triggerReach` ahead of the backstrap, as makers measure it; the `slide`
    * runs back on its slider. `sight` and `frontSight` give the line of aim,
-   * `muzzle` the end of the barrel and `magazine` the well under the grip.
+   * `mouth` the end of the barrel and `magazine` the well under the grip.
    *
    * @param params The frame size, the model and a GLOCK's sights, whether it is
    *   loaded and any dimension the author fixes.
@@ -193,7 +193,7 @@ export namespace AutoMovieArchetypeHandgun {
    *   at 1 keeps it there once it is all the way back, as after the last round.
    * - `sight`, `frontSight`: the tops of the rear and front sights, which ride
    *   the slide.
-   * - `muzzle`: the end of the barrel, facing forward.
+   * - `mouth`: the end of the barrel, facing forward.
    * - `magazine`: the magazine well under the grip, a socket facing down.
    * - `chamber`: the rear end of a pistol's barrel, a socket facing back along `-Z`
    *   with its `+Z` up, where the slide leaves the round that it takes from the
@@ -228,7 +228,7 @@ export namespace AutoMovieArchetypeHandgun {
     | "slide"
     | "sight"
     | "frontSight"
-    | "muzzle"
+    | "mouth"
     | "magazine"
     | "chamber"
     | "magazineDrop"
@@ -439,4 +439,19 @@ export namespace AutoMovieArchetypeHandgun {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { frame: FRAMES } as const;
+
+  /** Reference measurements for each frame, in metres and kilograms. */
+  export const REFERENCE = {
+    fullSize: { model: "g17", triggerTravel: 0.0125, gripDepth: 0.052 },
+    compact: { model: "g19", triggerTravel: 0.0125, gripDepth: 0.05 },
+    revolver: { model: "saa75", triggerTravel: 0.0125, gripDepth: 0.05 },
+    flintlock: {
+      model: "lightDragoon",
+      triggerReach: 0.072,
+      triggerTravel: 0.0125,
+      gripDepth: 0.05,
+      mass: 1.16,
+      ball: 0.0135,
+    },
+  } as const;
 }

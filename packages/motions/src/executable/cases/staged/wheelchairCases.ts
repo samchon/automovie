@@ -123,7 +123,7 @@ function turned(): IStagedCase {
       }),
       propAct.passes("right hand rests", at("turns/released"), [propAct.comes(onPart("a", "rightPalm"), shifted(onPart("a"), { x: -0.17, y: 0.08, z: 0.28 }), 0.6)]),
       // It goes round the wheel that is held.
-      seen.moved(onPart("chair", "leftRim"), "turns/caught", "turns/released", { most: 0.02 }),
+      seen.moved(onPart("chair", "leftRimGrip"), "turns/caught", "turns/released", { most: 0.02 }),
     ],
   });
 }
@@ -235,7 +235,7 @@ function sits(): IAutoMovieStagingGroup {
   return AutoMovieMotionContact.bear({
     id: "a sits", location: here(), from: STAGE_START, lasts: null, balanced: [], pose: UNSTATED,
     ends: [
-      { a: CHAIR.seat, b: onPart("a", "seat"), hold: placeOnSeat.LEANS }, ...placeOnSeat.soles({ left: onPart("chair", "leftFootplate#contact"), right: onPart("chair", "rightFootplate#contact") }),
+      { a: CHAIR.seat, b: onPart("a", "seat"), hold: placeOnSeat.LEANS }, ...placeOnSeat.soles({ left: onPart("chair", "leftFootplate"), right: onPart("chair", "rightFootplate") }),
     ],
   });
 }
@@ -244,7 +244,7 @@ function sits(): IAutoMovieStagingGroup {
 function rim(side: AutoMovieBodySide, degrees: number, span: Parameters<typeof barGrip.touch>[2], hoop: number = AutoMovieArchetypeWheelchair.RIM): IContact {
   // The rim of the left wheel has its +Z down and that of the right one up.
   const about: number = side === "left" ? 90 - degrees : degrees - 90;
-  const on: IAutoMovieFrameReference = shifted(shifted(onPart("chair", `${side}Rim`), undefined, turnedBy("y", about)), { x: hoop / 2 }, OUTWARD);
+  const on: IAutoMovieFrameReference = shifted(shifted(onPart("chair", `${side}RimGrip`), undefined, turnedBy("y", about)), { x: hoop / 2 }, OUTWARD);
   return barGrip.touch(side, { on, radius: 0.0095, turn: 180, hold: "firm" }, span);
 }
 

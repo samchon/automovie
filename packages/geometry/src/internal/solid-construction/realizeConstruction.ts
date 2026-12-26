@@ -85,6 +85,7 @@ import { resampleConstructionFacePhases } from "./resampleConstructionFacePhases
 import { resolveConstructionLoft } from "./resolveConstructionLoft";
 import { thinConstructionFaceStations } from "./thinConstructionFaceStations";
 import { tracedConstructionWidths } from "./tracedConstructionWidths";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
@@ -1328,7 +1329,7 @@ export function realizeConstruction(
             distance = Infinity;
             for (let v: number = 0; v < vertexCount; ++v) {
               const off: number = 3 * v;
-              const d: number = Math.hypot(
+              const d: number = hypotBinary64(
                 positions[off]! - p0,
                 positions[off + 1]! - p1,
                 positions[off + 2]! - p2,

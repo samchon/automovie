@@ -7,10 +7,8 @@ import type {
 
 import { adult, MAN, WOMAN } from "./adult";
 import { frame, moment } from "./frame";
-import { both, lives, looks, passing, shows } from "./shows";
-import type { IWears } from "./shows";
-import { endOf, SAMPLE_RATE, speaks } from "./speaks";
-import type { ILine } from "./speaks";
+import { both, type IWears, lives, looks, passing, shows } from "./shows";
+import { endOf, type ILine, SAMPLE_RATE, speaks } from "./speaks";
 import { stage, START } from "./stage";
 import { stands } from "./walks";
 

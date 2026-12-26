@@ -8,8 +8,8 @@ import { CLUB_BUILD_MODELS } from "../../../internal/stage-prop-geometry/CLUB_BU
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { CLUB_BUILD_UNITS } from "../../../internal/stage-prop-geometry/CLUB_BUILD_UNITS";
 import { CLUB_REFERENCE } from "../../../internal/stage-prop-geometry/CLUB_REFERENCE";
+import type { ClubDimension } from "../../../internal/stage-prop-geometry/ClubDimension";
 import { createBaseballBatArchetype } from "../../../internal/stage-prop-geometry/createBaseballBatArchetype";
-import type { AutoMovieArchetypeClub } from "../../weapons/AutoMovieArchetypeClub";
 import { BASEBALL_BAT_COLORS } from "../../../internal/stage-prop-geometry/BASEBALL_BAT_COLORS";
 
 /** Declares a wooden baseball bat. */
@@ -30,7 +30,7 @@ export namespace AutoMovieArchetypeBaseballBat {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeBaseballBat.Affordance,
-    AutoMovieArchetypeClub.Dimension
+    ClubDimension
   > {
     return createBaseballBatArchetype(params, seed);
   }
@@ -79,7 +79,11 @@ export namespace AutoMovieArchetypeBaseballBat {
     CLUB_BUILD_UNITS;
 
   /** What a size is where the author states none. */
-  export const REFERENCE: Readonly<Record<Shape, number>> = CLUB_REFERENCE.bat;
+  export const REFERENCE = {
+    ...CLUB_REFERENCE.bat,
+    diameter: 0.065,
+    handleDiameter: 0.024,
+  } as const;
 
   /**
    * The affordance ids:
@@ -107,6 +111,15 @@ export namespace AutoMovieArchetypeBaseballBat {
    * - `t156`: 35.1 in, 34.5 oz.
    */
   export type Model = keyof typeof CLUB_BUILD_MODELS.bat;
+
+  /**
+   * The measured maple bats whole, their length and weight from Nathan, Smith
+   * and Russell, Studies of the Torpedo Bat, ISEA 2026, Table 1
+   * (https://baseball.physics.illinois.edu/ISEA2026-Torpedo-v7.pdf).
+   */
+  export const MODELS: Readonly<
+    Record<Model, Readonly<Partial<Record<Dimension, number>>>>
+  > = CLUB_BUILD_MODELS.bat;
 
   /** The bat's sizes and identity. */
   export interface IParams extends Partial<Record<Shape | Followed, number>> {

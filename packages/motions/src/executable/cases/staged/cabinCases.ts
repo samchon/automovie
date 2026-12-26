@@ -69,7 +69,7 @@ function webbing(): IPlacedModel {
 function runs(from: ILaid, to: ILaid): readonly IAutoMovieStagingGroup[] {
   const stays = (site: string, place: IAutoMovieFrameReference): IAutoMovieStagingGroup => propAct.joins(`webbing has its ${site}`, STAGE_START, { a: onPart("webbing", site), b: place, hold: propAct.ANYHOW }, null);
   return [
-    stays("low", LOW), stays("slot", onPart("tongue", "slot")), stays("guide", GUIDE),
+    stays("low", LOW), stays("slot", onPart("tongue", "mouth")), stays("guide", GUIDE),
     ...Object.entries(PLACES).flatMap(([site, places]) => [
       propAct.joins(`webbing lies at the ${site}`, STAGE_START, { a: onPart("webbing", site), b: places[from], hold: propAct.ANYHOW }, at("takes/end")),
       AutoMovieMotionContact.hold({ id: `webbing comes to the ${site}`, location: here(), from: at("takes/end"), a: onPart("webbing", site), b: places[to], hold: propAct.ANYHOW, lead: 0, arrives: at("puts/contact"), lasts: null, stance: UNSTATED }),
@@ -80,7 +80,7 @@ function runs(from: ILaid, to: ILaid): readonly IAutoMovieStagingGroup[] {
 /** The tongue goes from the guide across the chest into the buckle, and back. */
 function belts(): readonly IStagedCase[] {
   const [guide, buckle] = [HANGS, BUCKLE];
-  const [slot, tip] = [onPart("tongue", "slot"), onPart("tongue", "tip")];
+  const [slot, tip] = [onPart("tongue", "mouth"), onPart("tongue", "tip")];
   // The frames of the tongue agree with those of the guide and of the buckle, so nothing is turned.
   const held = (id: string, a: IAutoMovieFrameReference, b: IAutoMovieFrameReference, lasts: IAutoMovieInstantReference): IAutoMovieStagingGroup =>
     AutoMovieMotionContact.hold({ id, location: here(), from: STAGE_START, a, b, lead: 1, lasts, stance: UNSTATED });

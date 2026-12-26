@@ -55,10 +55,10 @@ export function declareTrampoline(
   ] as const;
   const half = { x: { operator: "*", left: 0.5, right: width }, z: { operator: "*", left: 0.5, right: length } } as const;
   const edges = [
-    { id: "hemLeft", side: { x: 1, z: 0 }, along: { x: 0, y: 0, z: 1 }, run: length },
-    { id: "hemRight", side: { x: -1, z: 0 }, along: { x: 0, y: 0, z: 1 }, run: length },
-    { id: "hemFront", side: { x: 0, z: 1 }, along: { x: 1, y: 0, z: 0 }, run: width },
-    { id: "hemBack", side: { x: 0, z: -1 }, along: { x: 1, y: 0, z: 0 }, run: width },
+    { id: "leftHemEdge", side: { x: 1, z: 0 }, along: { x: 0, y: 0, z: 1 }, run: length },
+    { id: "rightHemEdge", side: { x: -1, z: 0 }, along: { x: 0, y: 0, z: 1 }, run: length },
+    { id: "frontHemEdge", side: { x: 0, z: 1 }, along: { x: 1, y: 0, z: 0 }, run: width },
+    { id: "backHemEdge", side: { x: 0, z: -1 }, along: { x: 1, y: 0, z: 0 }, run: width },
   ] as const;
   const { cloth } = params;
   const { radius } = params.springs;
@@ -166,6 +166,12 @@ export function declareTrampoline(
         child: { part: "bed", align: { y: "max" } },
       },
     ],
+    fits: [
+      { parts: ["leg-1", "rail-left", "rail-front"], depth: railRadius },
+      { parts: ["leg-2", "rail-right", "rail-front"], depth: railRadius },
+      { parts: ["leg-3", "rail-left", "rail-back"], depth: railRadius },
+      { parts: ["leg-4", "rail-right", "rail-back"], depth: railRadius },
+    ],
     lines: springs,
     joints:
       cloth === undefined
@@ -185,7 +191,7 @@ export function declareTrampoline(
         : [],
     sites: touching([
       {
-        id: "bed",
+        id: "top",
         at: { part: "bed", align: { y: "max" } },
         width,
         depth: length,

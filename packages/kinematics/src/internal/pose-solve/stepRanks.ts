@@ -1,20 +1,24 @@
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
-import { AutoMovieKinematicsRankedProgram } from "../../services/AutoMovieKinematicsRankedProgram";
+import type { AutoMovieKinematicsRankedProgram } from "../../services/AutoMovieKinematicsRankedProgram";
+import type { IStructuredRank } from "../ranked-program/IStructuredRank";
+import { checkStructuredRanks } from "../ranked-program/checkStructuredRanks";
+import { solveStructuredRanks } from "../ranked-program/solveStructuredRanks";
+import type { IPoseBox } from "./IPoseBox";
 import type { IPoseMiss } from "./IPoseMiss";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
 import { MET } from "./MET";
 import { linesToward } from "./linesToward";
-import { roomRank } from "./roomRank";
 
 /**
  * Ask the ranked program for one step from a pose.
  *
- * The first rank is the room around the pose, which can always be kept. The last one is the
- * cost of the answer and not the shortness of the step, so the unknowns of the program are
- * counted from where that cost is least.
+ * The first rank is the room around the pose, passed as implicit diagonal bounds plus sparse
+ * linear limits (avoiding O(D^2) diagonal materialization). The last rank is the cost of the
+ * answer rather than the shortness of the step, so unknowns are counted from where that cost
+ * is least.
  *
  * @param radius Greatest change, as a part of the longest step of each unknown.
  * @param keep Place of the first rank that only keeps what the pose has. Then the shortest
@@ -27,55 +31,131 @@ export function stepRanks(
   keep: number | null,
 ): IAutoMovieStagingResult<IRankedStep> {
   const size: number = freedoms.length;
-  const weights: Float64Array = keep === null
-    ? ease.weights
-    : Float64Array.from(freedoms, ({ cost }): number => cost);
-  const offsets: Float64Array = keep === null
-    ? ease.offsets
-    : new Float64Array(size);
-  const about = (row: Float64Array): number => row.reduce(
-    (sum: number, change: number, unknown: number): number => sum + change * offsets[unknown]!,
-    0,
-  );
+  const weights: Float64Array =
+    keep === null
+      ? ease.weights
+      : Float64Array.from(freedoms, ({ cost }): number => cost);
+  const offsets: Float64Array =
+    keep === null ? ease.offsets : new Float64Array(size);
+  const hasOffsets: boolean = keep === null;
+  const about = (row: Float64Array): number => {
+    if (!hasOffsets) return 0;
+    let sum: number = 0;
+    for (let unknown: number = 0; unknown < size; ++unknown) {
+      const val: number = row[unknown]!;
+      if (val !== 0) sum += val * offsets[unknown]!;
+    }
+    return sum;
+  };
+  let totalRows: number = 0;
+  for (let r: number = 0; r < rows.length; ++r) totalRows += rows[r]!.length;
+
+  /** Build the implicit-diagonal room rank for one sense without allocating a D x D matrix. */
+  const buildRoom = (lines: readonly IPoseBox.ILine[]): IStructuredRank => {
+    const count: number = size + lines.length;
+    const lower: Float64Array = new Float64Array(count).fill(-Infinity);
+    const upper: Float64Array = new Float64Array(count);
+    for (let unknown: number = 0; unknown < size; ++unknown) {
+      const way: number = radius * freedoms[unknown]!.step;
+      const off: number = offsets[unknown]!;
+      lower[unknown] = Math.max(box.least[unknown]!, -way) + off;
+      upper[unknown] = Math.min(box.most[unknown]!, way) + off;
+    }
+    const sparseLines: (readonly (readonly [number, number])[])[] = new Array(
+      lines.length,
+    );
+    for (let index: number = 0; index < lines.length; ++index) {
+      const { terms, room } = lines[index]!;
+      sparseLines[index] = terms;
+      let bound: number = room;
+      if (hasOffsets) {
+        for (let t: number = 0; t < terms.length; ++t) {
+          const [unknown, share] = terms[t]!;
+          bound += share * offsets[unknown]!;
+        }
+      }
+      upper[size + index] = bound;
+    }
+    return { kind: "room", lower, upper, lines: sparseLines };
+  };
 
   /** With a direction every slope and side is taken that holds along it. */
   const ask = (
     sense: Float64Array | null,
-  ): IAutoMovieStagingResult<AutoMovieKinematicsRankedProgram.IStep> =>
-    AutoMovieKinematicsRankedProgram.solve({
-      size, weights, start: null, rounds: Math.max(200, 10 * (size + rows.flat().length)),
-      ranks: [roomRank(freedoms, { ...box, lines: linesToward(box, sense) }, radius, offsets), ...rows.map((
-        own: readonly IPoseRow[],
-        rank: number,
-      ): AutoMovieKinematicsRankedProgram.IRank => {
-        const matrix: Float64Array = new Float64Array(size * own.length);
-        const [lower, upper] = [new Float64Array(own.length), new Float64Array(own.length)];
-        own.forEach((row: IPoseRow, index: number): void => {
-          const change: Float64Array = (sense === null ? null : row.along?.(sense)) ?? row.change;
-          matrix.set(change, size * index);
-          const kept: boolean = keep !== null && rank >= keep;
-          lower[index] = (kept ? Math.min(row.lower, 0) : row.lower) + about(change);
-          upper[index] = (kept ? Math.max(row.upper, 0) : row.upper) + about(change);
-        });
-        return { matrix, lower, upper, weights: Float64Array.from(own, (
-          { weight },
-        ): number => weight) };
-      })],
+  ): IAutoMovieStagingResult<AutoMovieKinematicsRankedProgram.IStep> => {
+    const structuredRanks: IStructuredRank[] = [
+      buildRoom(linesToward(box, sense)),
+      ...rows.map((own: readonly IPoseRow[], rank: number): IStructuredRank => {
+        const count: number = own.length;
+        const changes: Float64Array[] = new Array<Float64Array>(count);
+        const lower: Float64Array = new Float64Array(count);
+        const upper: Float64Array = new Float64Array(count);
+        const rowWeights: Float64Array = new Float64Array(count);
+        const kept: boolean = keep !== null && rank >= keep;
+        for (let index: number = 0; index < count; ++index) {
+          const row: IPoseRow = own[index]!;
+          const change: Float64Array =
+            (sense === null ? null : row.along?.(sense)) ?? row.change;
+          changes[index] = change;
+          const shift: number = about(change);
+          lower[index] = (kept ? Math.min(row.lower, 0) : row.lower) + shift;
+          upper[index] = (kept ? Math.max(row.upper, 0) : row.upper) + shift;
+          rowWeights[index] = row.weight;
+        }
+        return { kind: "rows", rows: changes, lower, upper, weights: rowWeights };
+      }),
+    ];
+    const invalid = checkStructuredRanks({
+      size,
+      ranks: structuredRanks,
+      weights,
     });
+    if (invalid !== null) return invalid;
+    return {
+      success: true,
+      value: solveStructuredRanks({
+        size,
+        weights,
+        rounds: Math.max(200, 10 * (size + totalRows)),
+        // Dimensionless scaled-row tolerance (1e-4 of row unit) for one Gauss-Newton linearization step; outer pose loop tightens to declared tolerance.
+        tolerance: 1e-4,
+        ranks: structuredRanks,
+      }),
+    };
+  };
 
-  let answer: IAutoMovieStagingResult<AutoMovieKinematicsRankedProgram.IStep> = ask(
-    null,
-  );
+  let answer: IAutoMovieStagingResult<AutoMovieKinematicsRankedProgram.IStep> =
+    ask(null);
   if (!answer.success) return answer;
   const stepOf = (
     { step }: AutoMovieKinematicsRankedProgram.IStep,
-  ): Float64Array => step.map(
-    (value: number, unknown: number): number => value - offsets[unknown]!,
-  );
+  ): Float64Array =>
+    step.map(
+      (value: number, unknown: number): number => value - offsets[unknown]!,
+    );
   const sense: Float64Array = stepOf(answer.value);
+  // Only re-solve when the chosen step violates an active dent side or activates a directional slope.
+  const dentViolated: boolean = box.dents.some(
+    ({ sides: [lower, higher], across }) => {
+      const grows: boolean =
+        across.reduce(
+          (sum: number, [unknown, factor]) => sum + factor * sense[unknown]!,
+          0,
+        ) > 0;
+      const kept = box.lines[grows ? higher : lower]!;
+      const value: number = kept.terms.reduce(
+        (sum: number, [unknown, factor]) => sum + factor * sense[unknown]!,
+        0,
+      );
+      // Dimensionless 1e-9 slack on normalized box-dent inequality guards floating-point rounding of `kept.room`.
+      return value > kept.room + 1e-9;
+    },
+  );
   if (
-    box.dents.length > 0 ||
-    rows.some((own) => own.some(({ along }) => along !== null && along(sense) !== null))
+    dentViolated ||
+    rows.some((own) =>
+      own.some(({ along }) => along !== null && along(sense) !== null),
+    )
   ) {
     answer = ask(sense);
     if (!answer.success) return answer;
@@ -95,12 +175,14 @@ export function stepRanks(
         );
         return {
           most,
-          sum: most <= MET
-            ? 0
-            : missed.reduce(
-                (sum: number, miss: number, index: number): number => sum + rows[rank]![index]!.weight * miss * miss,
-                0,
-              ),
+          sum:
+            most <= MET
+              ? 0
+              : missed.reduce(
+                  (sum: number, miss: number, index: number): number =>
+                    sum + rows[rank]![index]!.weight * miss * miss,
+                  0,
+                ),
         };
       }),
     },

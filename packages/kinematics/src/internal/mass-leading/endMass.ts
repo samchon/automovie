@@ -4,6 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
+import { holdsPlace } from "../contact-resting/holdsPlace";
+import { placeOfHold } from "../contact-resting/placeOfHold";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IRootSection } from "../root-carrying/IRootSection";
 import { rootSections } from "../root-carrying/rootSections";
@@ -63,9 +65,44 @@ export function endMass(
   const next: IRootSection | undefined = rootSections(timed, true).find(
     (one) => one.body === body && one.interval.start === end,
   );
-  // A thing that comes to rest on something stays where its flight has left it.
-  if (next === undefined || next.by === "rest")
-    return { success: true, value: OPEN };
+  // A thing that comes to rest on something stays where its flight has left it, unless the
+  // catching relation fixes its three translations (even with open turns).
+  if (next === undefined) return { success: true, value: OPEN };
+  if (next.by === "rest") {
+    if (
+      contacts.length > 0 ||
+      burdens.length > 0 ||
+      isHeld ||
+      next.holder < 0 ||
+      !holdsPlace(staging, body, next.holder)
+    )
+      return { success: true, value: OPEN };
+    const place = placeOfHold(
+      timed,
+      pieces,
+      body,
+      next.holder,
+      end,
+      interval.start,
+    );
+    if (!place.success) return place;
+    if (place.value === null) return { success: true, value: OPEN };
+    return {
+      success: true,
+      value: {
+        state: null,
+        wishes: [
+          {
+            second: end,
+            along: massAlong(place.value),
+            statement: next.holder,
+            rank: staging.statements[next.holder]!.rank,
+            weight: 1,
+          },
+        ],
+      },
+    };
+  }
 
   const state: ReturnType<typeof stateAt> = stateAt("right");
   if (!state.success) return state;

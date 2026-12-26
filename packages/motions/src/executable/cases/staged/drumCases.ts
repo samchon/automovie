@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeCymbal, AutoMovieArchetypeDrumKit, AutoMovieArchetypeInstrument, AutoMovieArchetypeSideDrum } from "@automovie/archetypes";
+import { AutoMovieArchetypeCymbal, AutoMovieArchetypeDrumKit, AutoMovieArchetypeDrumstick, AutoMovieArchetypeSideDrum } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
@@ -108,5 +108,5 @@ function held(side: AutoMovieBodySide): readonly IAutoMovieStagingGroup[] {
 
 /** A stick whose id is the side of the hand that has it. */
 function stick(side: AutoMovieBodySide): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeInstrument.createDrumstick({ location: here(), id: side, bead: 0.009, grip: 0.105, shaftFraction: 0.8, neckRatio: 0.55, mass: 0.05 }));
+  return inHand.loose(AutoMovieArchetypeDrumstick.create({ location: here(), id: side, bead: 0.009, grip: 0.105, shaftFraction: 0.8, neckRatio: 0.55, mass: 0.05 }));
 }

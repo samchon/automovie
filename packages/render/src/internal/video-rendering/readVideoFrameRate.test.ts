@@ -18,9 +18,9 @@ void test("refuses numeric clocks outside a positive representable encoder rate"
   assert.equal(excessive.success, false);
   assert.equal(excessive.value, null);
   assert.equal(excessive.errors[0]?.kind, "frame-rate");
-  assert.match(excessive.errors[0]?.reason ?? "", /exceeds FFmpeg's range/u);
+  assert.equal(excessive.errors[0]?.reason, "The rate exceeds the supported encoder range.");
   assert.equal(zero.success, false);
   assert.equal(zero.value, null);
   assert.equal(zero.errors[0]?.kind, "frame-rate");
-  assert.match(zero.errors[0]?.reason ?? "", /no positive FFmpeg representation/u);
+  assert.equal(zero.errors[0]?.reason, "The rate has no positive rational representation.");
 });

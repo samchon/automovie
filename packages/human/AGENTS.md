@@ -8,6 +8,7 @@
 | Write a law or measure, join parts, place joints, bind, color or store the skin, or grow hair | [Construction](.agents/skills/construction/SKILL.md) |
 | Draw the figure and find what is wrong with it. Start a repair here | [Inspection](.agents/skills/inspection/SKILL.md) |
 | Test, profile or accept a change | [Verification](.agents/skills/verification/SKILL.md) |
+| Check public contracts and evidence clauses | [Contracts](.agents/skills/contracts/clauses.md) |
 
 ## One law for every person
 
@@ -36,9 +37,9 @@ Never write a substitute here for the work of another owner. When you find one, 
 
 ## Contracts
 
-Solve a fit, infer a joint center or select a contact only in a registered query with every input explicit.
+Solve a fit, infer a joint center or select a contact only in a registered query with every input explicit. Keep assembled skin a closed manifold with consistent outward winding and zero open boundary edges.
 
-- In shipped source, import no workspace package other than `@automovie/geometry` and `@automovie/interface`, and no `node:` module or `three`.
+- In shipped source, import no workspace package other than the public roots of `@automovie/geometry` (never `src/internal/`) and `@automovie/interface`, and no `node:` module or `three`. Keep preparation stateless across requests, with [no module-level cache or `WeakMap`](../../.agents/skills/optimization/reuse.md#decide).
 
 ## Polygon man
 

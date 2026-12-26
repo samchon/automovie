@@ -1,4 +1,7 @@
-import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieMasterProductionSound,
@@ -16,8 +19,20 @@ import { TRUE_PEAK_LIMITER } from "./TRUE_PEAK_LIMITER";
 import { analyzeProductionSound } from "./analyzeProductionSound";
 import { completeTruePeakMeasurement } from "./completeTruePeakMeasurement";
 import { limitTruePeak } from "./limitTruePeak";
+import { measureTruePeakFrames } from "./measureTruePeakFrames";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
+
+/**
+ * Dimensionless multiplicative headroom factor (`1 + 1e-5`, `+0.000087 dB`)
+ * absorbing float64-to-float32 quantization error when checking whether a
+ * linearly scaled mix peak stays strictly under `ceiling` so the look-ahead
+ * true-peak limiter can be bypassed without overshooting `ceilingDbtp`.
+ */
+const LIMITER_BYPASS_MARGIN: number = 1 + 1e-5;
+
+/** Maximum gain-correction passes before returning the closest master. */
+const MAX_MASTER_ITERATIONS: number = 32;
 
 /**
  * Bring a mix to its integrated loudness under its true-peak ceiling.
@@ -48,52 +63,94 @@ export function masterProductionSound(
   let measured: Parameters<typeof analyzeProductionSound>[3];
   if (mixLufs !== null) {
     const target: number = loudness.intent.integratedLufs;
+    const lookAheadSeconds: number =
+      loudness.intent.limiter?.attackSeconds ?? TRUE_PEAK_LIMITER.lookAheadSeconds;
+    const releaseSeconds: number =
+      loudness.intent.limiter?.releaseSeconds ?? TRUE_PEAK_LIMITER.releaseSeconds;
+    const frames: number = mix.length / channels;
+    const lookAhead: number = Math.round(lookAheadSeconds * sampleRate);
+    const scratch: { required: Float32Array; held: Float32Array } = {
+      required: new Float32Array(frames),
+      held: new Float32Array(frames + lookAhead),
+    };
+    const ceiling: number = powBinary64(10, loudness.ceilingDbtp / 20);
     let peak: number = 0;
-    for (const sample of mix) peak = Math.max(peak, Math.abs(sample));
+    for (let index: number = 0; index < mix.length; ++index) {
+      const mag: number = Math.abs(mix[index]!);
+      if (mag > peak) peak = mag;
+    }
+    // Measure the mix true peak once; any linear gain keeping scaled peak well
+    // under the ceiling bypasses the limiter completely.
+    const mixTruePeak: number = measureTruePeakFrames(
+      mix,
+      scratch.required,
+      Number.POSITIVE_INFINITY,
+      channels,
+    );
+    let finalLufs: number | null = null;
+    let finalPeak: number = 0;
     function master(gain: number): number {
       gainDb = gain;
       const factor: number = powBinary64(10, gain / 20);
       for (let index: number = 0; index < mix.length; ++index)
         pcm[index] = mix[index]! * factor;
-      const limited: ReturnType<typeof limitTruePeak> = limitTruePeak({
-        pcm,
-        channels,
-        sampleRate,
-        ceilingDbtp: loudness.ceilingDbtp,
-        lookAheadSeconds:
-          loudness.intent.limiter?.attackSeconds ?? TRUE_PEAK_LIMITER.lookAheadSeconds,
-        releaseSeconds:
-          loudness.intent.limiter?.releaseSeconds ?? TRUE_PEAK_LIMITER.releaseSeconds,
-      });
-      limiterGainDb = limited.gainDb;
-      const integratedLufs: number | null = measureIntegratedLoudness(
-        pcm,
-        sampleRate,
-        speakers,
-      );
-      measured = {
-        integratedLufs,
-        truePeakDbtp: peakDecibels(
-          completeTruePeakMeasurement(pcm, limited.peak, channels),
-        ),
-      };
-      return target - (integratedLufs ?? -Infinity);
+      if (factor * mixTruePeak * LIMITER_BYPASS_MARGIN <= ceiling) {
+        limiterGainDb = 0;
+        finalPeak = factor * mixTruePeak;
+      } else {
+        const limited: ReturnType<typeof limitTruePeak> = limitTruePeak({
+          pcm,
+          channels,
+          sampleRate,
+          ceilingDbtp: loudness.ceilingDbtp,
+          lookAheadSeconds,
+          releaseSeconds,
+          scratch,
+        });
+        limiterGainDb = limited.gainDb;
+        finalPeak = limited.peak;
+      }
+      finalLufs = measureIntegratedLoudness(pcm, sampleRate, speakers);
+      return target - (finalLufs ?? -Infinity);
     }
     // What lies 70 LU under the loudest sample is silence to the absolute gate,
     // so no gain above the one that lifts it to the ceiling adds a sound.
-    const highest: number = loudness.ceilingDbtp - 20 * Math.log10(peak) + 70;
+    const highest: number =
+      loudness.ceilingDbtp -
+      (20 * AutoMovieGeometryMath.log(peak)) / Math.LN10 +
+      70;
     // Quiet blocks that begin to count can throw the loudness past the target.
     // Each such turn halves the largest step, so the corrections end.
     let step: number = target - mixLufs;
     let largest: number = Infinity;
     let miss: number = master(Math.min(step, highest));
-    while (Math.abs(miss) > loudness.intent.toleranceLu) {
+    let bestGainDb: number = gainDb;
+    let bestAbsMiss: number = Math.abs(miss);
+    let iterations: number = 1;
+    while (
+      Math.abs(miss) > loudness.intent.toleranceLu &&
+      iterations < MAX_MASTER_ITERATIONS
+    ) {
       if (miss * step < 0) largest = Math.abs(step) / 2;
       step = Math.max(-largest, Math.min(largest, miss));
       const next: number = Math.min(gainDb + step, highest);
       if (Math.abs(next - gainDb) < FINEST_STEP_DB) break;
       miss = master(next);
+      const absMiss: number = Math.abs(miss);
+      if (absMiss < bestAbsMiss) {
+        bestAbsMiss = absMiss;
+        bestGainDb = gainDb;
+      }
+      ++iterations;
     }
+    // If the iteration cap ended on a worse iterate, restore the best master found.
+    if (Math.abs(miss) > bestAbsMiss) master(bestGainDb);
+    measured = {
+      integratedLufs: finalLufs,
+      truePeakDbtp: peakDecibels(
+        completeTruePeakMeasurement(pcm, finalPeak, channels),
+      ),
+    };
   }
 
   const analysis: IAutoMovieProductionSoundAnalysis = analyzeProductionSound(

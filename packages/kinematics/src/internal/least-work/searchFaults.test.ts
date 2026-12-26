@@ -58,4 +58,15 @@ describe("Where something that is asked does not hold", (): void => {
     assert.equal(found.missing, "No place.");
     assert.deepEqual(found.faults.map(({ interval }) => interval), [{ start: 1, end: 2 }]);
   });
+
+  test("weighRows evaluates 3D positional axes by Euclidean distance", (): void => {
+    const sampled = weighRows(1.3, [
+      sizeRow("x", "m", 0.0008, [0, 0], 0.001),
+      sizeRow("y", "m", 0.0007, [0, 0], 0.001),
+      sizeRow("z", "m", 0, [0, 0], 0.001),
+    ]);
+    const expected: number = Math.sqrt(0.0008 * 0.0008 + 0.0007 * 0.0007);
+    assert.ok(sampled.weight > 1);
+    assert.ok(Math.abs(sampled.remains - expected) < 1e-12);
+  });
 });

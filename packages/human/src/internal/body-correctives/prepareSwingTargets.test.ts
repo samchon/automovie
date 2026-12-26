@@ -103,3 +103,70 @@ test("a joint that turns by axes has none", (): void => {
   const axis = { id: "flexion", motion: "turn" as const, direction: { x: 0, y: 0, z: 1 }, range: { least: -90, most: 90 }, rest: 0 };
   assert.deepEqual(prepareSwingTargets(sleeve(), rigOf({ type: "axes", axes: [axis] }), LINES, 1e-4), []);
 });
+
+test("ball range lookup handles asymmetric ranges and compacted active folds match full-mesh offsets", (): void => {
+  const base: IAutoMovieMesh = sleeve();
+  const moved: number[] = [];
+  for (let v: number = 0; v < base.positions.length / 3; ++v) {
+    const y: number = base.positions[3 * v + 1]!;
+    if (y >= 0.7 && y <= 1.3) moved.push(v);
+  }
+  const fold = {
+    swings: [{ bone: "boom", parent: "post", axis: at(1), toward: { x: -1, y: 0, z: 0 } }],
+    center: { x: -0.3, y: 1, z: 0 },
+    radius: { x: 0.35, y: 0.35, z: 0.35 },
+    plateau: 0.3,
+    share: 0.5,
+    from: 0.2,
+    to: 1.2,
+    passes: 4,
+  };
+  const mesh: IAutoMovieMesh = {
+    ...base,
+    skin: {
+      ...base.skin!,
+      correctives: { moved, folds: [fold] },
+    },
+  };
+  const motion: IAutoMovieRigJointMotion = {
+    type: "ball",
+    axis: at(1),
+    side: { x: 0, y: 0, z: 1 },
+    x: { range: { least: -60, most: 90 }, rest: 0 },
+    y: { range: { least: 0, most: 0 }, rest: 0 },
+    twist: { range: { least: 0, most: 0 }, rest: 0 },
+  };
+  const rig: IAutoMovieSkinRig = rigOf(motion);
+  const targets = prepareSwingTargets(mesh, rig, LINES, 1e-4);
+  assert.deepEqual(targets.map(({ name }) => name), [
+    "boom_swing_xLow1", "boom_swing_xLow2", "boom_swing_xLow3",
+    "boom_swing_xHigh1", "boom_swing_xHigh2", "boom_swing_xHigh3",
+  ]);
+  // Verify exact range endpoints (-60 and +90) and full-mesh fold parity at +90.
+  assert.ok(Math.abs(targets[2]!.weight!.factors[0]!.curve.points[0]!.source - (-60)) < 1e-9);
+  assert.ok(Math.abs(targets[5]!.weight!.factors[0]!.curve.points[1]!.source - 90) < 1e-9);
+  const { rest, place } = prepareHumanSkinPoser(rig);
+  const bones = place([{ coordinate: { of: "boom", axis: "x" }, value: 90 }]).bones;
+  const way: Float64Array = new Float64Array(mesh.positions.length);
+  AutoMovieGeometrySkinning.prepareSkinHold(mesh, LINES, rest)(bones, way);
+  const held: number[] = Array.from(way, (delta, i): number => mesh.positions[i]! + delta);
+  const wideFull: Float64Array = AutoMovieGeometrySkinning.prepareSkinOffsets(
+    {
+      ...mesh,
+      positions: held,
+      skin: {
+        ...mesh.skin!,
+        correctives: { moved, folds: [{ ...fold, passes: Math.round(fold.passes * 2.3) }] },
+      },
+    },
+    rest,
+  )(bones);
+  const usualFull: Float64Array = AutoMovieGeometrySkinning.prepareSkinOffsets(mesh, rest)(bones);
+  const expected: Float64Array = new Float64Array(way.length);
+  for (let i: number = 0; i < expected.length; ++i) expected[i] = way[i]! + wideFull[i]! - usualFull[i]!;
+  const high3 = targets[5]!;
+  Array.from(high3.indices!).forEach((v, n): void => {
+    for (let k: number = 0; k < 3; ++k)
+      assert.ok(Math.abs(high3.positions[3 * n + k]! - expected[3 * v + k]!) < 1e-12);
+  });
+});

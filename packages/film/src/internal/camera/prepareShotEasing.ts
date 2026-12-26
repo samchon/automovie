@@ -5,6 +5,9 @@ import type { IAutoMovieShotEasing } from "@automovie/interface";
  * Bind the curve of one key to the next. It maps the elapsed share of time to
  * the share of the way, both in `[0, 1]`. Null means that a control point lies
  * outside that square.
+ *
+ * @reference [W3C CSS Easing Functions Level 1](https://www.w3.org/TR/css-easing-1/#cubic-bezier-easing-functions):
+ *   cubic Bezier timing function solved by monotonic bisection on `[0, 1]`
  */
 export function prepareShotEasing(
   easing: IAutoMovieShotEasing = "linear",

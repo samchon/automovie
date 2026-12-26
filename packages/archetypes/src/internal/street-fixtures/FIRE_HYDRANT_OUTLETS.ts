@@ -14,12 +14,13 @@ export const FIRE_HYDRANT_OUTLETS: Readonly<
 > = {
   pumper: {
     part: "pumper",
+    site: "pumper",
     axis: "z",
     sign: 1,
     bore: "pumperBore",
     reach: "pumperReach",
     reason: "The pumper nozzle reaches out of the barrel.",
   },
-  hoseLeft: { ...hose, part: "hose-left", sign: 1 },
-  hoseRight: { ...hose, part: "hose-right", sign: -1 },
+  hoseLeft: { ...hose, part: "hose-left", site: "leftHoseMouth", sign: 1 },
+  hoseRight: { ...hose, part: "hose-right", site: "rightHoseMouth", sign: -1 },
 };

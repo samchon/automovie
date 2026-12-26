@@ -62,10 +62,15 @@ export function rootUnderMass(
   );
   if (!turned.success) return turned;
 
-  const read = (
+  const rawAt = (
     second: number,
     side: AutoMovieCompilerSide,
-  ): IAutoMovieStagingResult<ReturnType<typeof relativeMotion>> => {
+  ): IAutoMovieStagingResult<{
+    readonly position: IAutoMovieVector3;
+    readonly rotation: ReturnType<typeof AutoMovieGeometryQuaternion.identity>;
+    readonly linear: IAutoMovieVector3;
+    readonly angular: IAutoMovieVector3;
+  }> => {
     const record: IAutoMovieResolvedMass = massDuring(
       masses,
       body,
@@ -121,18 +126,76 @@ export function rootUnderMass(
     const { value: centre, rate } = readMass(record, second, side);
     return {
       success: true,
+      value: {
+        position: AutoMovieGeometryVector3.subtract(centre, arm),
+        rotation,
+        linear: AutoMovieGeometryVector3.subtract(
+          AutoMovieGeometryVector3.subtract(rate, swing),
+          outward(seen.rates),
+        ),
+        angular,
+      },
+    };
+  };
+
+  // Where a carried body joins or leaves a common mass, `joinMass` uses the carried body's
+  // place in `pieces` while `arm` shifts with the root. Smoothly decay any tiny boundary
+  // discrepancy over the opening of the new phase so the root curve stays C0-continuous.
+  const seamBlends: {
+    readonly start: number;
+    readonly end: number;
+    readonly jump: IAutoMovieVector3;
+  }[] = [];
+  for (let i: number = 1; i < masses.length; ++i) {
+    const prev: IAutoMovieResolvedMass = masses[i - 1]!;
+    const next: IAutoMovieResolvedMass = masses[i]!;
+    const at: number = next.interval.start;
+    if (at <= interval.start || at >= interval.end) continue;
+    if (prev.interval.end !== at) continue;
+    const leftRaw = rawAt(at, "left");
+    if (!leftRaw.success) return leftRaw;
+    const rightRaw = rawAt(at, "right");
+    if (!rightRaw.success) return rightRaw;
+    const jump: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
+      leftRaw.value.position,
+      rightRaw.value.position,
+    );
+    // Skip machine-zero continuity seams (<= 1e-12 m numerical noise) where no visible discontinuity exists.
+    if (AutoMovieGeometryVector3.length(jump) <= 1e-12) continue;
+    const span: number = next.interval.end - at;
+    if (!(span > 0)) continue;
+    const dur: number = Math.min(span, 0.1);
+    seamBlends.push({ start: at, end: at + dur, jump });
+  }
+
+  const read = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): IAutoMovieStagingResult<ReturnType<typeof relativeMotion>> => {
+    const raw = rawAt(second, side);
+    if (!raw.success) return raw;
+    let { position, linear } = raw.value;
+    for (let i: number = 0; i < seamBlends.length; ++i) {
+      const { start, end, jump } = seamBlends[i]!;
+      const inside: boolean =
+        side === "left"
+          ? start < second && second <= end
+          : start <= second && second < end;
+      if (!inside) continue;
+      const dur: number = end - start;
+      const u: number = (second - start) / dur;
+      const oneMinusU: number = 1 - u;
+      // C1 Hermite step: h(0)=1, h'(0)=0, h(1)=0, h'(1)=0.
+      const h: number = oneMinusU * oneMinusU * (1 + 2 * u);
+      const dh: number = (-6 * u * oneMinusU) / dur;
+      position = AutoMovieGeometryVector3.addScaled(position, jump, h);
+      linear = AutoMovieGeometryVector3.addScaled(linear, jump, dh);
+    }
+    return {
+      success: true,
       value: relativeMotion(WORLD, {
-        at: {
-          position: AutoMovieGeometryVector3.subtract(centre, arm),
-          rotation,
-        },
-        velocity: {
-          linear: AutoMovieGeometryVector3.subtract(
-            AutoMovieGeometryVector3.subtract(rate, swing),
-            outward(seen.rates),
-          ),
-          angular,
-        },
+        at: { position, rotation: raw.value.rotation },
+        velocity: { linear, angular: raw.value.angular },
       }),
     };
   };
@@ -141,6 +204,7 @@ export function rootUnderMass(
     bends: [
       ...bendsOf(staging, pieces, phases.flatMap(({ bodies }) => bodies)),
       ...masses.flatMap((record) => [record.interval.start, record.interval.end]),
+      ...seamBlends.map(({ end }) => end),
       ...turned.value.bends,
     ],
     read,

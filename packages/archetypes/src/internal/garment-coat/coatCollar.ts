@@ -93,11 +93,11 @@ export function coatCollar(params: Coat.IParams): IGarmentPart {
       ...(
         [
           // The chart of the collar walks its top from the right end.
-          ["collarRight", "collar", "top", 0, 1 / 4],
-          ["collarBack", "collar", "top", 1 / 4, 3 / 4],
-          ["collarLeft", "collar", "top", 3 / 4, 1],
-          ["lapelLeft", "left.lapel", "outer", 0, 1],
-          ["lapelRight", "right.lapel", "outer", 0, 1],
+          ["rightCollar", "collar", "top", 0, 1 / 4],
+          ["backCollar", "collar", "top", 1 / 4, 3 / 4],
+          ["leftCollar", "collar", "top", 3 / 4, 1],
+          ["leftLapel", "left.lapel", "outer", 0, 1],
+          ["rightLapel", "right.lapel", "outer", 0, 1],
         ] as const
       ).map(
         ([id, piece, run, from, to]): IAutoMovieGarmentSite => ({

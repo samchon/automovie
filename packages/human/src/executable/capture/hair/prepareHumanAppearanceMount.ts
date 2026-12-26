@@ -11,6 +11,7 @@ import type { IHumanAppearanceFinding } from "../../../internal/appearance-model
 import type { IHumanBrowProfile } from "../../../internal/brow-appearance/IHumanBrowProfile";
 import { prepareHumanBrowAppearance } from "../../../internal/brow-appearance/prepareHumanBrowAppearance";
 import { settleHumanScalpHair, type IHumanHairlineSkin } from "../../../internal/scalp-hair";
+import { deriveHumanSeed } from "../../../internal/skin-appearance/deriveHumanSeed";
 import type { IHumanDrawnSkin } from "../IHumanDrawnSkin";
 import { prepareHumanDrawSource } from "../prepareHumanDrawSource";
 import { prepareHumanDrawnSkin } from "../prepareHumanDrawnSkin";
@@ -77,6 +78,7 @@ export function prepareHumanAppearanceMount(
   const inverse: THREE.Matrix4 = body.skeleton.boneInverses[slot]!.clone();
   const bind: THREE.Matrix4 = body.bindMatrix.clone();
   const revision: string = skin.revision;
+  const defaultSeed: number = deriveHumanSeed(revision);
   const hair: IHumanHairMount = prepareHumanHairMount(
     skin,
     head,
@@ -145,7 +147,7 @@ export function prepareHumanAppearanceMount(
       // Stage everything that can fail before the first visible change.
       const changed: boolean = scalp === undefined ? shownHair !== undefined :
         shownHair === undefined || seed !== shownSeed || JSON.stringify(scalp) !== JSON.stringify(shownHair);
-      const draw: IHumanHairDraw | null | undefined = changed ? hair.stage(settled?.hair, seed) : undefined;
+      const draw: IHumanHairDraw | null | undefined = changed ? hair.stage(settled?.hair, seed ?? defaultSeed) : undefined;
       if (next?.left !== shownBrows?.left || next?.right !== shownBrows?.right || seed !== shownSeed) {
         const findings: IHumanAppearanceFinding[] = [];
         brows.apply(readBrows(next, findings, seed));

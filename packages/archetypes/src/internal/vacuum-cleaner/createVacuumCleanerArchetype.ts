@@ -266,18 +266,12 @@ export function createVacuumCleanerArchetype(
           minimum: 0,
           reason: "The canister hangs on the wand.",
         },
-        {
-          terms: {
-            handleReach: 1,
-            handleDiameter: -1,
-            triggerTravel: -1 - form.triggerHeight,
-          },
-          minimum: 0,
-          reason: "The trigger hangs clear of the loop's lower bar.",
-        },
       ],
     },
-    relations: [{ type: "above", things: ["handle"] }],
+    relations: [
+      { type: "above", things: ["handle"] },
+      { type: "apart", things: ["trigger"], from: ["handle"] },
+    ],
     parts: [
       {
         id: "floorHead",
@@ -437,6 +431,30 @@ export function createVacuumCleanerArchetype(
       {
         parent: { part: null, offset: { y: triggerFoot, z: triggerZ } },
         child: { part: "trigger", align: { y: "min" } },
+      },
+    ],
+    fits: [
+      // Each rear wheel axle is rooted inside the floor head.
+      {
+        parts: ["floorHead", "axleLeft", "axleRight"],
+        depth: scaled(1 - form.axleRoot, halfWidth),
+      },
+      // The wand starts on the knuckle axis and carries the canister mount.
+      { parts: ["knuckle", "wand", "canisterMount"], depth: wandRadius },
+      // The canister mount seats half a radius into the canister.
+      {
+        parts: ["canister", "canisterMount"],
+        depth: scaled(0.5, canisterRadius),
+      },
+      // The wand meets the closed loop handle at its corner.
+      {
+        parts: ["wand", "handle"],
+        depth: { operator: "max", left: wandRadius, right: radius },
+      },
+      // The trigger housings seat into the handle's upper bar.
+      {
+        parts: ["handle", "triggerHousingLeft", "triggerHousingRight"],
+        depth: scaled(0.5, radius),
       },
     ],
     joints: [

@@ -154,7 +154,7 @@ export function declareCue(
     ...(hasShaft
       ? ([
           {
-            id: "shaft",
+            id: "grip",
             symmetry: "round",
             at: {
               part: "shaft",

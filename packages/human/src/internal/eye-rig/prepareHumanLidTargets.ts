@@ -17,6 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
 import type { IHumanPlacedRig } from "../skin-rig/IHumanPlacedRig";
 import { leastHumanShift } from "../skin-rig/leastHumanShift";
 import { weighHumanExpression } from "../skin-rig/weighHumanExpression";
@@ -65,8 +66,6 @@ import { nameHumanLidGroup } from "./nameHumanLidGroup";
  * the lids: a vertex keeps its carried shift outside the bound port. On a point cloud,
  * the complement of radial conformity remains to be applied here.
  *
- * @reference [MPFB2](https://github.com/makehumancommunity/mpfb2): the least shift that
- * counts
  * @param input The lids' rig and the rig of the whole skin, the rest skin and its weights, the
  *   carried targets, the turns of the gaze and the target storer.
  * @returns Lid channels and their lid and gaze correctives.
@@ -140,7 +139,7 @@ export function prepareHumanLidTargets(
     const pair: Float64Array = shares[eye]!;
     const [cx, cy, cz] = side.centre;
     const [eyeLink, upperLink, lowerLink]: number[] = [side.eye, side.upper, side.lower].map(linkOf);
-    const suffix: string = side.eye === "leftEye" ? "Left" : "Right";
+    const suffix: string = HUMAN_JOINT_TABLE.get(side.eye)?.side === "left" ? "Left" : "Right";
 
     // Only a vertex in the deforming band needs its clearance at every key.
     // Store near vertices in flat typed arrays and deduplicate unique
@@ -496,15 +495,12 @@ export function prepareHumanLidTargets(
             back.z -= directShift[2];
           }
         }
-        // Keep both sides of the projected margin to a nanometre. The
-        // carried face outside the band uses MPFB2's sparse cutoff.
+        // Keep globe-conforming lid vertices to a nanometre so cornea clearance
+        // holds; orbital skin beyond that band uses the sparse shift cutoff
+        // (`leastHumanShift`).
         const far: number = Math.hypot(back.x, back.y, back.z);
         greatest = Math.max(greatest, far);
-        if (
-          far <=
-          (sample.conform === 1 || inSurfaceMask[v] === 1 ? 1e-9 : leastShift)
-        )
-          continue;
+        if (far <= (sample.conform === 1 ? 1e-9 : leastShift)) continue;
         const vOff: number = 3 * v;
         shift[vOff] = back.x;
         shift[vOff + 1] = back.y;

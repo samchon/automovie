@@ -21,6 +21,8 @@ const REST: ISpeed = { speed: 0, change: 0 };
  * A cubic with its values and speeds at both ends of `h` seconds differs from it by
  * `c₃/4 · u²(h − u)²`, at most `|c₃| h⁴ / 64`. That tells the number of parts beforehand, and
  * since every knot has the exact value the errors do not add up.
+ *
+ * @reference [R. L. Burden and J. D. Faires, Numerical Analysis (Brooks/Cole, 9th ed., 2011), Ch. 3.4, Theorem 3.9]: cubic Hermite interpolation remainder `f^(4)(ξ) h⁴ / 384`, which for quartic `c₃u⁴/4` (`f^(4) = 6c₃`) yields the exact bound `|c₃| h⁴ / 64`.
  */
 export function integrateRate({
   rate,

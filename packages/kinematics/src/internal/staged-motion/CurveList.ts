@@ -9,9 +9,7 @@ import { equalNumbers } from "./equalNumbers";
  * A few numbers of a curve find those that may equal it, and all numbers decide. So a
  * comparison is made only where it is likely to hold.
  *
- * @reference Cocos Engine `14bdffb9` (MIT), `cocos/core/curves/keys-shared-curves.ts`
- *   43-148: many values share one list of times. Its times of 32 bits and its tolerance
- *   between two times are not taken.
+ * @reference [Cocos Engine](https://github.com/cocos/cocos-engine): curves sharing a single sorted time array.
  */
 export class CurveList {
   /** The curves by their number. */

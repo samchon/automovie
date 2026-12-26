@@ -1,0 +1,222 @@
+import type {
+  IAutoMovieResolvedReads,
+  IAutoMovieStagedMotion,
+  IAutoMovieStagingReport,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
+import {
+  AutoMovieKinematicsFindingPlacing,
+  type AutoMovieKinematicsLooseStopping,
+  AutoMovieKinematicsMovementWriting,
+  AutoMovieKinematicsStagingReading,
+  type AutoMovieKinematicsStagingReporting,
+  AutoMovieKinematicsStepPlaying,
+} from "@automovie/kinematics";
+
+import type { IPlayedStaging } from "./IPlayedStaging";
+import { tellMissed } from "./tellMissed";
+
+/**
+ * Materialize the full staging report lazily from a played staging, skipping
+ * `writeLaid` unless requested by `staging.report` or a modified `path` body,
+ * and forwarding `reads` so `reportStaging` avoids recomputing statement reads.
+ */
+export function reportPlayed(
+  services: AutoMovieKinematicsStepPlaying.IPasses,
+  playedStaging: IPlayedStaging,
+): {
+  readonly report: IAutoMovieStagingReport;
+  readonly findings: readonly AutoMovieKinematicsStepPlaying.IFinding[];
+} {
+  const { motion, reportBasis } = playedStaging;
+  if (reportBasis.type === "standing") {
+    const { staging, schedule } = reportBasis;
+    const report: IAutoMovieStagingResult<IAutoMovieStagingReport> = services.reportStaging(
+      `${staging.staging.id}/standing`,
+      {
+        staging,
+        schedule,
+        motion,
+        masses: [],
+        laid: null,
+        held: [],
+        rounds: [],
+        untested: [],
+        assumed: [],
+      },
+    );
+    const located: readonly AutoMovieKinematicsStepPlaying.IFinding[] = report.success
+      ? []
+      : report.errors.map((finding) => ({
+          ...finding,
+          segments: AutoMovieKinematicsStagingReading.locate({
+            staging,
+            segments: finding.segments,
+          }),
+        }));
+    return {
+      report: report.success
+        ? report.value
+        : AutoMovieKinematicsStepPlaying.untested(staging, motion),
+      findings: located,
+    };
+  }
+
+  const findings: AutoMovieKinematicsStepPlaying.IFinding[] = [];
+  const passes: AutoMovieKinematicsStepPlaying.IPasses = {
+    ...services,
+    tell: (finding) => findings.push(finding),
+  };
+  const { played, measured, loose } = reportBasis;
+  const timed: AutoMovieKinematicsStepPlaying.ITimed = {
+    ...reportBasis.timed,
+    passes,
+  };
+  const { staging, schedule } = timed;
+
+  const hasPath: boolean = staging.statements.some(
+    ({ statement }) => statement.type === "path",
+  );
+  const isLaid: boolean =
+    loose.length === 0 &&
+    played.movement.corrections.length === 0 &&
+    played.movement.raised.length === 0;
+  const bare: ReturnType<typeof writeLaid> = isLaid
+    ? { success: true, value: motion }
+    : needsLaid(timed, played.movement, loose)
+      ? writeLaid(timed, played.movement)
+      : { success: true, value: hasPath ? motion : null };
+  findings.push(...AutoMovieKinematicsFindingPlacing.read(bare));
+
+  const reportProps: AutoMovieKinematicsStagingReporting.IProps & {
+    readonly reads: IAutoMovieResolvedReads;
+  } = {
+    staging,
+    schedule,
+    motion,
+    reads: timed.reads,
+    masses: played.movement.masses,
+    laid: bare.value,
+    tracks: played.tracks,
+    added: {
+      parts: played.movement.added.parts,
+      frames: listAddedFrames(played.movement),
+    },
+    wanted: played.movement.moved.flatMap(({ wanted }) => wanted),
+    held: played.held,
+    rounds: played.rounds,
+    measured,
+    untested: played.checked.untested,
+    violations: played.checked.violations,
+    assumed: [
+      ...timed.hurried.map((statement) => ({
+        statement,
+        what: { type: "duration" as const },
+      })),
+      ...played.assumed,
+    ],
+  };
+  const report: IAutoMovieStagingResult<IAutoMovieStagingReport> = passes.reportStaging(
+    staging.staging.id,
+    reportProps,
+  );
+  findings.push(
+    ...(report.success
+      ? tellMissed({ staging, report: report.value })
+      : report.errors),
+  );
+  return {
+    report: report.success
+      ? report.value
+      : AutoMovieKinematicsStepPlaying.untested(staging, motion),
+    findings: findings.map((finding) => ({
+      ...finding,
+      segments: AutoMovieKinematicsStagingReading.locate({
+        staging,
+        segments: finding.segments,
+      }),
+    })),
+  };
+}
+
+/** What the additions ask of frames, each with the speed in it by which its frame swings on. */
+function listAddedFrames(
+  { added, moved }: AutoMovieKinematicsStepPlaying.IMovement,
+): AutoMovieKinematicsStepPlaying.IMovement["added"]["frames"] {
+  return added.frames.flatMap((one) => {
+    if (one.moving === undefined) return [one];
+    const found = moved
+      .flatMap(({ targets }) => targets)
+      .find(
+        ({ statement, target }) =>
+          statement === one.addition && target === one.target,
+      );
+    const { addition, target } = one;
+    return found === undefined
+      ? []
+      : [{ addition, target, move: found.move, turn: found.turn }];
+  });
+}
+
+/**
+ * Whether the report reads the pre-correction motion: explicitly requested via
+ * `staging.report`, or a `path` statement whose referenced bodies were actually
+ * altered by loose runs, corrections, or raised lifts.
+ */
+function needsLaid(
+  { staging, reads }: AutoMovieKinematicsStepPlaying.ITimed,
+  movement: AutoMovieKinematicsStepPlaying.IMovement,
+  loose: readonly AutoMovieKinematicsLooseStopping.ILooseRun[],
+): boolean {
+  if (
+    (staging.staging.report ?? []).some(
+      (part) => part === "corrections" || part === "comfort" || part === "removed",
+    )
+  )
+    return true;
+  const altered: Set<number> = new Set([
+    ...movement.corrections.map(({ body }) => body),
+    ...movement.raised.map(({ body }) => body),
+    ...loose.flatMap((run) => [
+      ...run.pieces.map(({ body }) => body),
+      ...run.loose.map(({ body }) => body),
+    ]),
+  ]);
+  if (altered.size === 0) return false;
+  for (let index: number = 0; index < staging.statements.length; ++index) {
+    if (staging.statements[index]!.statement.type !== "path") continue;
+    const read = reads.statements[index];
+    if (read === undefined) return true;
+    for (const body of read.changes) if (altered.has(body)) return true;
+    for (const body of read.carried) if (altered.has(body)) return true;
+    for (const unknown of read.unknowns) if (altered.has(unknown.body)) return true;
+  }
+  return false;
+}
+
+/** The motion before anything was corrected, or `null` where nothing states one. */
+function writeLaid(
+  timed: AutoMovieKinematicsStepPlaying.ITimed,
+  movement: AutoMovieKinematicsStepPlaying.IMovement,
+): IAutoMovieStagingResult<IAutoMovieStagedMotion | null, IAutoMovieStagedMotion | null> {
+  const isStated: boolean =
+    movement.added.statements.length > 0 ||
+    timed.staging.statements.some(
+      ({ statement }) => statement.type === "base" || statement.type === "path",
+    );
+  if (!isStated) return { success: true, value: null };
+  const bare: IAutoMovieStagingResult<AutoMovieKinematicsStepPlaying.IMovement> = AutoMovieKinematicsStepPlaying.move(
+    timed,
+    {
+      ...movement,
+      corrections: [],
+      raised: [],
+    },
+  );
+  return bare.success
+    ? AutoMovieKinematicsMovementWriting.write(timed, bare.value, {
+        name: null,
+        loose: [],
+      })
+    : bare;
+}

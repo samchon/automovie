@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryMeshQueryHierarchyOperations,
   AutoMovieGeometryTriangleGeometryOperations,
 } from "@automovie/geometry";
@@ -112,7 +113,11 @@ export function prepareMetaballQueries(
   const rHi0: number = root.high[0]!;
   const rHi1: number = root.high[1]!;
   const rHi2: number = root.high[2]!;
-  const diameter: number = Math.hypot(rHi0 - rLo0, rHi1 - rLo1, rHi2 - rLo2);
+  const diameter: number = AutoMovieGeometryMath.hypot(
+    rHi0 - rLo0,
+    rHi1 - rLo1,
+    rHi2 - rLo2,
+  );
   const slack: number = 64 * Number.EPSILON * diameter * diameter;
 
   // Flatten BVH into preorder typed arrays once so distance/ray queries run
@@ -495,9 +500,9 @@ export function prepareMetaballQueries(
       const cx: number = f.cx - px;
       const cy: number = f.cy - py;
       const cz: number = f.cz - pz;
-      const x: number = Math.hypot(ax, ay, az);
-      const y: number = Math.hypot(bx, by, bz);
-      const z: number = Math.hypot(cx, cy, cz);
+      const x: number = AutoMovieGeometryMath.hypot(ax, ay, az);
+      const y: number = AutoMovieGeometryMath.hypot(bx, by, bz);
+      const z: number = AutoMovieGeometryMath.hypot(cx, cy, cz);
       const num: number =
         ax * (by * cz - bz * cy) +
         ay * (bz * cx - bx * cz) +
@@ -507,7 +512,7 @@ export function prepareMetaballQueries(
         (ax * bx + ay * by + az * bz) * z +
         (bx * cx + by * cy + bz * cz) * x +
         (cx * ax + cy * ay + cz * az) * y;
-      angle += 2 * Math.atan2(num, den);
+      angle += 2 * AutoMovieGeometryMath.atan2(num, den);
     }
     return angle > 2 * Math.PI;
   }

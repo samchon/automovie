@@ -1,6 +1,9 @@
+import { log1pRecovery } from "../least-squares/log1pRecovery";
+
 /**
  * Return the conditional RANSAC trial count for a uniform unique-index
  * sample. No confidence needs one trial, and no count of trials gives certainty.
+ * Impossible counts or confidence outside `[0, 1)` return `Infinity`.
  */
 export function requiredRecoveryCameraTrials(
   population: number,
@@ -8,16 +11,29 @@ export function requiredRecoveryCameraTrials(
   sampleSize: number,
   confidence: number,
 ): number {
-  if (population < sampleSize || inliers < sampleSize) return Infinity;
-  let success: number = 1;
-  for (let at: number = 0; at < sampleSize; at++)
-    success *= (inliers - at) / (population - at);
-  if (success >= 1 || confidence <= 0) return 1;
-  if (success <= 0) return Infinity;
-  const required: number = Math.ceil(
-    Math.log1p(-confidence) / Math.log1p(-success),
-  );
-  return required > 0 && required <= Number.MAX_SAFE_INTEGER
-    ? required
-    : Infinity;
+  if (
+    Number.isSafeInteger(population) &&
+    Number.isSafeInteger(inliers) &&
+    Number.isSafeInteger(sampleSize) &&
+    sampleSize >= 1 &&
+    inliers >= sampleSize &&
+    inliers <= population &&
+    confidence >= 0 &&
+    confidence < 1
+  ) {
+    if (inliers === population || confidence === 0) return 1;
+    let success: number = 1;
+    for (let at: number = 0; at < sampleSize; at++)
+      success *= (inliers - at) / (population - at);
+    if (success > 0 && success < 1) {
+      const required: number = Math.ceil(
+        log1pRecovery(-confidence) / log1pRecovery(-success),
+      );
+      return required > 0 && required <= Number.MAX_SAFE_INTEGER
+        ? required
+        : Infinity;
+    }
+    return Infinity;
+  }
+  return Infinity;
 }

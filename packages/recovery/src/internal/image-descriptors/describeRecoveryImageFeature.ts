@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import { RECOVERY_SCALE_SPACE_RULES } from "./RECOVERY_SCALE_SPACE_RULES";
 
 /**
@@ -32,8 +34,8 @@ export function describeRecoveryImageFeature(
   const cell: number = cellSigmas * sigma;
   // The turned window with the half cell beyond it that still adds to a cell.
   const reach: number = (cell * Math.SQRT2 * (cells + 1)) / 2;
-  const cosine: number = Math.cos(angle),
-    sine: number = Math.sin(angle);
+  const cosine: number = AutoMovieGeometryMath.cos(angle),
+    sine: number = AutoMovieGeometryMath.sin(angle);
   for (
     let row: number = Math.max(1, Math.ceil(y - reach));
     row <= Math.min(height - 2, y + reach);
@@ -54,13 +56,12 @@ export function describeRecoveryImageFeature(
       const gx: number = layer[at + 1]! - layer[at - 1]!,
         gy: number = layer[at + width]! - layer[at - width]!;
       // The Gaussian's deviation is half the width of the window.
-      const magnitude: number = Math.hypot(gx, gy) *
-        Math.exp((-2 * (u * u + v * v)) / cells ** 2);
-      const turn: number = ((Math.atan2(gy, gx) -
-        angle) *
-        directions) /
-        (2 *
-        Math.PI);
+      const magnitude: number =
+        AutoMovieGeometryMath.hypot(gx, gy) *
+        AutoMovieGeometryMath.exp((-2 * (u * u + v * v)) / cells ** 2);
+      const turn: number =
+        ((AutoMovieGeometryMath.atan2(gy, gx) - angle) * directions) /
+        (2 * Math.PI);
       const firstAcross: number = Math.floor(across),
         firstDown: number = Math.floor(down),
         firstTurn: number = Math.floor(turn);

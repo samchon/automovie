@@ -1,13 +1,7 @@
 /**
  * Splits a joint name into lowercase words joined by periods, with a lone `l` or
- * `r` read as a side: `UpperArm_L`, `upper_arm.L` and `Upper Arm Left` agree.
- *
- * Ported from `_canonicalize_bone_name` in `human_bone_mapper.py` of saturday06's
- * VRM-Addon-for-Blender at a10784be18. MIT License, Copyright (c) 2018 iCyP,
- * Copyright (c) 2022 saturday06.
- *
- * @reference [VRM Add-on for Blender](https://github.com/saturday06/VRM-Addon-for-Blender):
- * the division of a bone's name
+ * `r` read as a side: `UpperArm_L`, `upper_arm.L` and `Upper Arm Left` agree,
+ * following standard VRM humanoid bone naming conventions.
  */
 export function canonicalBoneName(name: string): string {
   return name

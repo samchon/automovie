@@ -193,4 +193,7 @@ export namespace AutoMovieArchetypeStairs {
   export const BANDS: Readonly<
     Record<"riser" |"railHeight" | "railDiameter", IAutoMovieModelBand>
   > = STAIRS_BANDS;
+
+  /** Reference step count, tread, mass and rail configuration in metres and kilograms. */
+  export const REFERENCE = { steps: 7, tread: 0.3, mass: 40, rail: "both" } as const;
 }

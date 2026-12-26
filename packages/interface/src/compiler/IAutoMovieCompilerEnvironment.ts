@@ -82,13 +82,13 @@ export interface IAutoMovieCompilerEnvironment {
     request: string | IAutoMovieEnvironmentDeclaration | IAutoMovieCompilerSelection<"environment">,
   ): IAutoMovieResult<IAutoMovieCompiledEnvironment, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IAutoMovieCompiledEnvironment | null>;
 
-  /** Named rest frame. SDFormat FrameSemantics.cc:1745–1783. */
+  /** Named rest frame resolved in world coordinates. */
   anchor(
     request: IAutoMovieCompilerEnvironment.INamed,
   ): IAutoMovieResult<IAutoMovieEnvironmentAnchor, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IAutoMovieEnvironmentAnchor | null>;
 
   /**
-   * The ground under one point. O3DE TerrainSystemTest.cpp:362–414.
+   * The ground under one point.
    *
    * A valid uncovered point returns null, also one with every surface above its
    * `below`. Where several surfaces at one height
@@ -98,14 +98,14 @@ export interface IAutoMovieCompilerEnvironment {
     request: IAutoMovieCompilerEnvironment.IGround,
   ): IAutoMovieResult<IAutoMovieEnvironmentGround | null, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IAutoMovieEnvironmentGround | null>;
 
-  /** Supporting faces in declaration order. OSM2World AttachmentConnector.java:86–105. */
+  /** Supporting faces in declaration order. */
   supports(
     request: IAutoMovieCompilerEnvironment.ISupports,
   ): IAutoMovieResult<readonly IAutoMovieEnvironmentSupport[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieEnvironmentSupport[] | null>;
 
   /**
    * One eroded layer and its clear portals for a round agent. {@link route} plans
-   * for a body that is longer than wide. RecastFilter.cpp:176–201.
+   * for a body that is longer than wide.
    *
    * A floor on which the way of the agent cannot be found is left out with a
    * finding, and the other floors of the layer are given.
@@ -114,7 +114,7 @@ export interface IAutoMovieCompilerEnvironment {
     request: IAutoMovieCompilerEnvironment.IWalkable,
   ): IAutoMovieResult<IAutoMovieEnvironmentWalkable, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IAutoMovieEnvironmentWalkable | null>;
 
-  /** Directed topology, independent of agent size. libOpenDRIVE OpenDriveMap.cpp:1233–1259. */
+  /** Directed topology, independent of agent size. */
   routeGraph(
     environment: IAutoMovieCompilerEnvironment.IKey,
   ): IAutoMovieResult<IAutoMovieEnvironmentRouteGraph, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IAutoMovieEnvironmentRouteGraph | null>;
@@ -139,7 +139,7 @@ export interface IAutoMovieCompilerEnvironment {
     IAutoMovieRoutePlan.IRoute | null
   >;
 
-  /** One shared rest index. Drake geometry_state.cc:435–468. */
+  /** One shared rest collision index. */
   collisionWorld(
     environment: IAutoMovieCompilerEnvironment.IKey,
   ): IAutoMovieResult<IAutoMovieEnvironmentCollisionWorld, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IAutoMovieEnvironmentCollisionWorld | null>;
@@ -148,18 +148,17 @@ export interface IAutoMovieCompilerEnvironment {
    * Stable candidate order including touching bounds.
    *
    * Compare complete shapes and frames when backdating. Physics performs the actual test.
-   * Jolt QuadTree.cpp:1137–1188 and AABox.h:164–168.
    */
   collisionWithin(
     request: IAutoMovieCompilerEnvironment.IWithin,
   ): IAutoMovieResult<readonly IAutoMovieEnvironmentCollisionShape[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieEnvironmentCollisionShape[] | null>;
 
-  /** Named rest mechanism. SDFormat FrameSemantics.cc:1745–1783. */
+  /** Named rest mechanism. */
   fixture(
     request: IAutoMovieCompilerEnvironment.INamed,
   ): IAutoMovieResult<IAutoMovieEnvironmentMechanism, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IAutoMovieEnvironmentMechanism | null>;
 
-  /** Track and stop distances. Godot curve.cpp:1927–1962. */
+  /** Track and stop distances. */
   track(
     request: IAutoMovieCompilerEnvironment.INamed,
   ): IAutoMovieResult<IAutoMovieEnvironmentTrack, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IAutoMovieEnvironmentTrack | null>;
@@ -177,7 +176,7 @@ export interface IAutoMovieCompilerEnvironment {
     Omit<IAutoMovieEnvironmentLightSet, "id"> | null
   >;
 
-  /** Named sets in declaration order. Blender sequencer render.cc:1429–1437. */
+  /** Named sets in declaration order. */
   lightSets(
     environment: IAutoMovieCompilerEnvironment.IKey,
   ): IAutoMovieResult<readonly IAutoMovieEnvironmentLightSet[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieEnvironmentLightSet[] | null>;
@@ -223,7 +222,7 @@ export interface IAutoMovieCompilerEnvironment {
     environment: IAutoMovieCompilerEnvironment.IKey,
   ): IAutoMovieResult<readonly IAutoMoviePropSpec[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMoviePropSpec[] | null>;
 
-  /** Wall attachments. OSM2World AttachmentConnector.java:86–105. */
+  /** Wall attachments. */
   mounts(
     environment: IAutoMovieCompilerEnvironment.IKey,
   ): IAutoMovieResult<readonly IAutoMovieWallMount[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, readonly IAutoMovieWallMount[] | null>;
@@ -388,7 +387,7 @@ export declare namespace IAutoMovieCompilerEnvironment {
     readonly kind?: IAutoMovieEnvironmentSupport["kind"];
   }
 
-  /** Recast.h:243–254 reads the agent dimensions separately from the mesh. */
+  /** Walkable-region query taking caller-supplied agent dimensions separately from the mesh. */
   export interface IWalkable {
     readonly environment: IAutoMovieCompilerEnvironment.IKey;
     /** Layer to erode. */
@@ -428,7 +427,7 @@ export declare namespace IAutoMovieCompilerEnvironment {
     readonly from?: number;
   }
 
-  /** Jolt AABox.h:164–168 includes touching faces. */
+  /** Bound query whose inclusive overlap check includes touching faces. */
   export interface IWithin {
     readonly environment: IAutoMovieCompilerEnvironment.IKey;
     /** Finite ordered world bounds of the whole query volume, in metres. */

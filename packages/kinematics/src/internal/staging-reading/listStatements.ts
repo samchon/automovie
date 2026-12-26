@@ -156,6 +156,20 @@ export function listStatements(
     const passes: number = node.until.type === "passes"
       ? node.until.count
       : (ran ?? decisions.needed(address) ?? 1);
+    if (!Number.isSafeInteger(passes) || passes > MAX_CYCLE_PASSES) {
+      Reading.addFinding(report, {
+        kind: "range",
+        segments:
+          node.until.type === "passes"
+            ? [...segments, "until", "count"]
+            : [...segments, "until"],
+        value: passes,
+        expected: `At most ${MAX_CYCLE_PASSES} passes`,
+        reason: `"${node.id}" asks for ${passes} passes, which exceeds the representable cycle limit.`,
+        fix: "State fewer passes, or a longer pass duration.",
+      });
+      return;
+    }
     const phase: number = Math.max(
       0,
       ...node.members.map((member): number => member.phase),
@@ -250,3 +264,6 @@ export function listStatements(
     });
   }
 }
+
+/** Maximum number of cycle passes that can be unrolled into explicit statement entries. */
+const MAX_CYCLE_PASSES: number = 100_000;

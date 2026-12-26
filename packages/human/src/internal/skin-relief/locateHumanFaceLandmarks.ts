@@ -6,6 +6,7 @@ import type {
 
 import { HUMAN_BROW_LANDMARKS } from "../brow-appearance/HUMAN_BROW_LANDMARKS";
 import { spanHumanBrow } from "../brow-appearance/spanHumanBrow";
+import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
 import { HUMAN_DEFAULT_HAIRLINES } from "../scalp-hair/HUMAN_DEFAULT_HAIRLINES";
 import { HUMAN_EYE_POCKET_OWNERS } from "../skin-rig/HUMAN_EYE_POCKET_OWNERS";
 import { traceHumanOpeningRim } from "../skin-rig/traceHumanOpeningRim";
@@ -45,7 +46,7 @@ export function locateHumanFaceLandmarks(
   const positions: ArrayLike<number> = skin.bodyMesh.positions;
   const indices: ArrayLike<number> | null = skin.bodyMesh.indices;
   const eyes: IAutoMovieResolvedBone[] = skin.restBones.filter(
-    (bone: IAutoMovieResolvedBone): boolean => bone.bone === "leftEye" || bone.bone === "rightEye",
+    (bone: IAutoMovieResolvedBone): boolean => HUMAN_JOINT_TABLE.get(bone.bone)?.part === "Eye",
   );
   if (indices === null || eyes.length !== 2) return null;
   const eyeZ: number = 500 *

@@ -1,4 +1,5 @@
 import { AutoMovieArchetypeHorse } from "@automovie/archetypes";
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { HORSE_INPUTS } from "./HORSE_INPUTS";
@@ -10,8 +11,9 @@ import { placeModel } from "./placeModel";
  *
  * @param props.horse Which of the two bare adults.
  * @param props.at The ground below the origin of its model.
+ * @param props.compiler Owned compiler session to reuse. Absent, uses the active scoped session or opens a standalone one.
  */
-export function placeHorse(props: { readonly id: string; readonly horse: "horse" | "cob"; readonly at: IAutoMovieVector3 }): IPlacedModel {
-  const { id, horse, at } = props;
-  return placeModel({ declaration: AutoMovieArchetypeHorse.create({ ...HORSE_INPUTS[horse], id }, 3), at });
+export function placeHorse(props: { readonly id: string; readonly horse: "horse" | "cob"; readonly at: IAutoMovieVector3; readonly compiler?: AutoMovieCompiler }): IPlacedModel {
+  const { id, horse, at, compiler } = props;
+  return placeModel({ declaration: AutoMovieArchetypeHorse.create({ ...HORSE_INPUTS[horse], id }, 3), at, ...(compiler === undefined ? {} : { compiler }) });
 }

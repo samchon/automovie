@@ -208,4 +208,17 @@ export namespace AutoMovieArchetypeLaptop {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { model: kindsOf<Model>(MODELS) } as const;
+
+  /**
+   * Reference lid and margin measurements in metres, degrees and kilograms,
+   * for display and for callers without a measured laptop lid.
+   */
+  export const REFERENCE: Readonly<
+    Pick<ICommonParams, "margin" | "opening" | "lidThickness" | "lidMass">
+  > = {
+    margin: 0.008,
+    opening: 110,
+    lidThickness: 0.006,
+    lidMass: 0.39,
+  };
 }

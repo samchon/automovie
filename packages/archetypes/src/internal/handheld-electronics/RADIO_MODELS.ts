@@ -3,8 +3,8 @@ import type { AutoMovieArchetypeRadio } from "../../models/props/instrument/Auto
 /**
  * A two-way radio with each of its four batteries.
  *
- * @reference Motorola, CP200d specification sheet,
- *   https://www.daywireless.com/downloads/motorola/motorola_cp200d_specsheet.pdf.
+ * @reference [Motorola CP200d specification sheet](https://www.daywireless.com/downloads/motorola/motorola_cp200d_specsheet.pdf):
+ *   handheld radio dimensions and mass.
  */
 export const RADIO_MODELS = {
   nimh1400: {

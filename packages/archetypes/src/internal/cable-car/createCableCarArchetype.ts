@@ -98,11 +98,6 @@ export function createCableCarArchetype(
       }),
       constraints: [
         {
-          terms: { cabinLength: 1, doorWidth: -2 },
-          minimum: 0,
-          reason: "The open leaves stay beside the cabin.",
-        },
-        {
           terms: { cabinLength: 1, wall: -2, doorWidth: -1 },
           minimum: 0,
           reason: "Walls stand beside the doorway.",
@@ -238,6 +233,16 @@ export function createCableCarArchetype(
         ),
       ),
     ],
+    // The hanger bar starts at the grip block's centre.
+    fits: [
+      {
+        parts: ["grip", "hangerBar"],
+        depth: scaled(
+          Math.max(0.5, 0.5 * Math.min(grip.width, grip.height, grip.depth)),
+          hangerDiameter,
+        ),
+      },
+    ],
     joints: [
       {
         id: "hanger",
@@ -285,10 +290,24 @@ export function createCableCarArchetype(
         from: ["roof", "deck", "besideFrontPanel", "besideFrontPane", "besideRearPanel", "besideRearPane"],
       },
       { type: "apart", things: ["roof"], from: ["grip"] },
+      {
+        type: "clear",
+        things: ["frontLeaf"],
+        of: "roof",
+        normal: { x: 0, y: 0, z: -1 },
+        offset: scaled(-1, halfLength),
+      },
+      {
+        type: "clear",
+        things: ["rearLeaf"],
+        of: "roof",
+        normal: { x: 0, y: 0, z: 1 },
+        offset: scaled(-1, halfLength),
+      },
     ],
     sites: touching([
       {
-        id: "floor",
+        id: "inside",
         at: { part: "deck", align: { y: "max" } },
         width: across,
         depth: difference<Dimension>(inside, scaled(2, seatDepth)),

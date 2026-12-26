@@ -265,4 +265,36 @@ describe("AutoMovieArchetypeSledgehammer", (): void => {
 
     );
   });
+
+  test("takes explicit tipWidth and tipHeight on a pickaxe", (): void => {
+    const narrow = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeSledgehammer.create({
+          kind: "pickaxe",
+          length: 0.9,
+          headMass: 3.2,
+          mass: 4.2,
+          tipWidth: 0.008,
+          tipHeight: 0.01,
+        }),
+      ),
+    ).model;
+    const wider = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeSledgehammer.create({
+          kind: "pickaxe",
+          length: 0.9,
+          headMass: 3.2,
+          mass: 4.2,
+          tipWidth: 0.016,
+          tipHeight: 0.01,
+        }),
+      ),
+    ).model;
+    assert.equal(narrow.dimensions.tipWidth, 0.008);
+    assert.equal(narrow.dimensions.tipHeight, 0.01);
+    const faceOf = (model: typeof narrow) =>
+      model.affordances.find(({ id }) => id === "face")!;
+    assert.ok(faceOf(narrow).width! < faceOf(wider).width!);
+  });
 });

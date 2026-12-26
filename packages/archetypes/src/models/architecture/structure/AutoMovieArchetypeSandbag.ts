@@ -1,10 +1,15 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import type { ObstacleDimension } from "../../../internal/mounted-fixtures/ObstacleDimension";
 import { createSandbagArchetype } from "../../../internal/mounted-fixtures/createSandbagArchetype";
-import type { AutoMovieArchetypeObstacle } from "./AutoMovieArchetypeObstacle";
+import { fixtureDrawObstacle } from "../../../internal/mounted-fixtures/fixtureDrawObstacle";
+import { OBSTACLE_BANDS } from "../../../internal/outdoor-structures/OBSTACLE_BANDS";
 
 /** Declares a filled sandbag, laid on the ground. */
 export namespace AutoMovieArchetypeSandbag {
@@ -27,7 +32,7 @@ export namespace AutoMovieArchetypeSandbag {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSandbag.Affordance,
-    AutoMovieArchetypeObstacle.Dimension
+    ObstacleDimension
   > {
     return createSandbagArchetype(params, seed);
   }
@@ -67,6 +72,15 @@ export namespace AutoMovieArchetypeSandbag {
     | "sag"
     | "width";
 
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    fixtureDrawObstacle;
+
+  /** The published figures of a laid sandbag. */
+  export const BANDS: Readonly<
+    Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
+  > = OBSTACLE_BANDS.sandbag;
+
   /** The numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     readonly location?: IAutoMovieCompilerLocation;
@@ -76,4 +90,7 @@ export namespace AutoMovieArchetypeSandbag {
     /** Colors in place of the authored ones, by part. */
     colors?: Readonly<Partial<Record<"bag", string>>>;
   }
+
+  /** Reference filled mass in kilograms. */
+  export const REFERENCE = { mass: 18 } as const;
 }

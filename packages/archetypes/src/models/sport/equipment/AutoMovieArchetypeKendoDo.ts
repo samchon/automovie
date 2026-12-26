@@ -35,10 +35,6 @@ export namespace AutoMovieArchetypeKendoDo {
    *
    * - `wear`: the inside centre, which lies on the solar plexus.
    * - `migiDo` and `hidariDo`: the struck right and left sides, facing out and forward.
-   *
-   * @reference FIK, The Regulations of Kendo Shiai and Shinpan, 26 July 2023, Article 14,
-   *   https://www.kendo.or.jp/wp/wp-content/uploads/2025/01/RevisionE-Regulations-of-Kendo-Shiai-and-Shinpan-20230726.pdf:
-   *   the struck regions
    */
   export type Affordance =
     | "wear"
@@ -71,7 +67,14 @@ export namespace AutoMovieArchetypeKendoDo {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = KENDO_DO_UNITS;
 
   /** What a size is that neither its author nor a share of the piece gives. */
-  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = KENDO_DO_REFERENCE;
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = {
+    ...KENDO_DO_REFERENCE,
+    width: 0.36,
+    height: 0.4,
+    depth: 0.06,
+    mass: 1.2,
+    padThickness: 0.02,
+  };
 
   /**
    * The parts that have a color of their own:

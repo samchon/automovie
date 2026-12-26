@@ -1,9 +1,13 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { fitCurve } from "./fitCurve";
+import { fitTurning } from "./fitTurning";
 
 /** A tremor of 1 mm at 40 rad/s, whose speed is up to 0.04 m/s. */
 const [WIDTH, FREQUENCY]: readonly [number, number] = [0.001, 40];
@@ -37,5 +41,325 @@ describe("A curve of a movement that is known at every second", (): void => {
     assert.ok(missedBy(loose) > rate);
     // A cubic is compared near the places at which its speed errs most, so little is missed between them.
     assert.ok(missedBy(fit(0.05, rate)) <= 1.1 * rate);
+  });
+
+  test("fitCurve and fitTurning stop on a kink stall or time floor without runaway halving", (): void => {
+    let curveReads: number = 0;
+    const curveFindings: number[] = [];
+    const jumped = fitCurve({
+      kind: "scalar",
+      seconds: [0, 1],
+      tolerance: 0.001,
+      shortest: 0.001,
+      name: "A jump",
+      tell: (finding) => curveFindings.push(Number(finding.value)),
+      read: (second) => {
+        ++curveReads;
+        return {
+          success: true,
+          value: { values: Float64Array.of(second < 0.5 ? 0 : 1), rates: Float64Array.of(0) },
+        };
+      },
+    });
+    assert.ok(jumped.success);
+    assert.equal(curveFindings.length, 1);
+    assert.ok(curveReads < 40, `expected bounded reads on kink, got ${curveReads}`);
+
+    let turningReads: number = 0;
+    const turningFindings: number[] = [];
+    const turning = fitTurning(
+      [0, 1],
+      (second) => {
+        ++turningReads;
+        const step: number = second < 0.5 ? 0 : 2;
+        return {
+          success: true,
+          value: {
+            mass: 10,
+            centre: { x: 0, y: 0, z: 0 },
+            velocity: { x: 0, y: 0, z: 0 },
+            turning: { x: step, y: 0, z: 0 },
+          },
+        };
+      },
+      9.81,
+      0.001,
+      (finding) => turningFindings.push(Number(finding.value)),
+      0.001,
+    );
+    assert.ok(turning.success);
+    assert.equal(turningFindings.length, 1);
+    assert.ok(turningReads < 120, `expected bounded reads on turning kink, got ${turningReads}`);
+  });
+
+  test("fitCurve and fitTurning accurately resolve localized smooth Gaussian pulses without stalling", (): void => {
+    const center: number = 0.5;
+    const sigma: number = 0.03;
+    const gaussian = (t: number): number =>
+      AutoMovieGeometryMath.exp(-(((t - center) / sigma) ** 2));
+    const gaussianRate = (t: number): number =>
+      (-2 * (t - center) / (sigma * sigma)) * gaussian(t);
+
+    const curve = fitCurve({
+      kind: "scalar",
+      seconds: [0, 1],
+      tolerance: 0.001,
+      shortest: 0.0005,
+      name: "A localized pulse",
+      tell: ({ reason }) => assert.fail(`unexpected stall finding: ${reason}`),
+      read: (second) => ({
+        success: true,
+        value: {
+          values: Float64Array.of(gaussian(second)),
+          rates: Float64Array.of(gaussianRate(second)),
+        },
+      }),
+    });
+    assert.ok(curve.success);
+    const sample: Float64Array = new Float64Array(1);
+    for (let i: number = 0; i <= 200; ++i) {
+      const t: number = i / 200;
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve.value, t, "right", sample);
+      assert.ok(
+        Math.abs(sample[0]! - gaussian(t)) <= 0.002,
+        `pulse miss at t=${t}: ${sample[0]} vs ${gaussian(t)}`,
+      );
+    }
+
+    const turning = fitTurning(
+      [0, 1],
+      (second) => ({
+        success: true,
+        value: {
+          mass: 10,
+          centre: { x: 0, y: 0, z: 0 },
+          velocity: { x: 0, y: 0, z: 0 },
+          turning: { x: 5 * gaussian(second), y: 0, z: 0 },
+        },
+      }),
+      9.81,
+      0.005,
+      ({ reason }) => assert.fail(`unexpected turning stall finding: ${reason}`),
+      0.0005,
+    );
+    assert.ok(turning.success);
+    const turnVal: Float64Array = new Float64Array(3);
+    for (let i: number = 0; i <= 200; ++i) {
+      const t: number = i / 200;
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(turning.value, t, "right", turnVal);
+      assert.ok(
+        Math.abs(turnVal[0]! - 5 * gaussian(t)) <= 0.05,
+        `localized turning miss at t=${t}: ${turnVal[0]} vs ${5 * gaussian(t)}`,
+      );
+    }
+  });
+
+  test("fitCurve uses exactly 4L + 1 reads on a single dyadic span (5 for exact cubic) and grows past 16 pieces", (): void => {
+    let cubicReads: number = 0;
+    const exactCubic = fitCurve({
+      kind: "scalar",
+      seconds: [0, 1],
+      tolerance: 1e-6,
+      name: "Exact cubic",
+      tell: ({ reason }) => assert.fail(reason),
+      read: (t) => {
+        ++cubicReads;
+        return {
+          success: true,
+          value: {
+            values: Float64Array.of(1 + 2 * t - 3 * t * t + 4 * t * t * t),
+            rates: Float64Array.of(2 - 6 * t + 12 * t * t),
+          },
+        };
+      },
+    });
+    assert.equal(exactCubic.success, true);
+    assert.equal(exactCubic.value.times.length - 1, 1);
+    assert.equal(cubicReads, 5);
+
+    let splitReads: number = 0;
+    const highFreq = fitCurve({
+      kind: "scalar",
+      seconds: [0, 1],
+      tolerance: 1e-4,
+      name: "High frequency wave",
+      tell: ({ reason }) => assert.fail(reason),
+      read: (t) => {
+        ++splitReads;
+        const w: number = 6 * Math.PI;
+        return {
+          success: true,
+          value: {
+            values: Float64Array.of(AutoMovieGeometryMath.sin(w * t)),
+            rates: Float64Array.of(w * AutoMovieGeometryMath.cos(w * t)),
+          },
+        };
+      },
+    });
+    assert.equal(highFreq.success, true);
+    const leaves: number = highFreq.value.times.length - 1;
+    assert.ok(leaves > 16, `expected > 16 leaves to exercise buffer growth, got ${leaves}`);
+    assert.equal(splitReads, 4 * leaves + 1, `expected exact 4L+1=${4 * leaves + 1} reads, got ${splitReads}`);
+    assert.equal(highFreq.value.coefficients.length, 4 * leaves);
+  });
+
+  test("fitTurning and fitCurve refine smooth spans shorter than shortest without false undecided, while stopping stalled jumps", (): void => {
+    // A smooth quartic turning transient over a 0.00018 s span (< shortest = 0.001 s)
+    // exceeds the cubic error bound at depth 0, then drops 8x per halving and converges
+    // cleanly without raising a false `undecided` finding.
+    const span: number = 0.00018;
+    const smoothTurning = fitTurning(
+      [0, span],
+      (second) => {
+        const s: number = second / span;
+        const s2: number = s * s;
+        return {
+          success: true,
+          value: {
+            mass: 10,
+            centre: { x: 0, y: 0, z: 0 },
+            velocity: { x: 0, y: 0, z: 0 },
+            turning: { x: 0.02 * s2 * s2, y: 0, z: 0 },
+          },
+        };
+      },
+      9.81,
+      0.001,
+      ({ reason }) => assert.fail(`unexpected turning finding on smooth short span: ${reason}`),
+      0.001,
+    );
+    assert.ok(smoothTurning.success);
+    assert.ok(smoothTurning.value.times.length > 2, "expected refinement below shortest on smooth span");
+
+    // Same for fitCurve on a smooth quartic span shorter than shortest.
+    const smoothCurve = fitCurve({
+      kind: "scalar",
+      seconds: [0, span],
+      tolerance: 1e-4,
+      shortest: 0.001,
+      name: "Smooth short span",
+      tell: ({ reason }) => assert.fail(`unexpected curve finding on smooth short span: ${reason}`),
+      read: (second) => {
+        const s: number = second / span;
+        const s2: number = s * s;
+        return {
+          success: true,
+          value: {
+            values: Float64Array.of(0.05 * s2 * s2),
+            rates: Float64Array.of((0.2 * s2 * s) / span),
+          },
+        };
+      },
+    });
+    assert.ok(smoothCurve.success);
+    assert.ok(smoothCurve.value.times.length > 2);
+
+    // A genuine jump discontinuity on a short span (< shortest) stalls immediately at depth 1.
+    let jumpReads: number = 0;
+    const jumpFindings: number[] = [];
+    const jumpedShort = fitTurning(
+      [0, span],
+      (second) => {
+        ++jumpReads;
+        const step: number = second < span / 2 ? 0 : 2;
+        return {
+          success: true,
+          value: {
+            mass: 10,
+            centre: { x: 0, y: 0, z: 0 },
+            velocity: { x: 0, y: 0, z: 0 },
+            turning: { x: step, y: 0, z: 0 },
+          },
+        };
+      },
+      9.81,
+      0.001,
+      (finding) => jumpFindings.push(Number(finding.value)),
+      0.001,
+    );
+    assert.ok(jumpedShort.success);
+    assert.equal(jumpFindings.length, 1);
+    assert.ok(jumpReads < 40, `expected bounded reads on short-span jump, got ${jumpReads}`);
+
+    // A C^1 kink (continuous value + rate, discontinuous 2nd derivative) inside a larger span
+    // drops raw miss 4x per halving (< STALL) but must stop within 3 halvings below `shortest`
+    // rather than exploding into sub-microsecond knots.
+    const kinkAt: number = 0.089903;
+    const c1Turning = fitTurning(
+      [0, 1],
+      (second) => {
+        const dt: number = second > kinkAt ? second - kinkAt : 0;
+        return {
+          success: true,
+          value: {
+            mass: 10,
+            centre: { x: 0, y: 0, z: 0 },
+            velocity: { x: 0, y: 0, z: 0 },
+            turning: { x: 2500 * dt * dt, y: 0, z: 0 },
+          },
+        };
+      },
+      9.81,
+      0.001,
+      () => undefined,
+      0.001,
+    );
+    assert.ok(c1Turning.success);
+    let minSpan: number = Infinity;
+    for (let i: number = 1; i < c1Turning.value.times.length; ++i)
+      minSpan = Math.min(minSpan, c1Turning.value.times[i]! - c1Turning.value.times[i - 1]!);
+    assert.ok(
+      minSpan >= 0.0005,
+      `expected C^1 kink to stop at shortest without sub-ms explosion, got ${(minSpan * 1e6).toFixed(3)} us`,
+    );
+    assert.ok(
+      c1Turning.value.times.length < 30,
+      `expected bounded knot count on C^1 kink, got ${c1Turning.value.times.length}`,
+    );
+  });
+
+  test("fitTurning handles ULP-scale linear spans without bogus undecided findings or cross-boundary reads", (): void => {
+    // Reproduces the exact 7-ULP span from Stance step (`[0.6970277652185105, 0.6970277652185113]`)
+    // where binary64 rounding of `start + share * length` previously caused `throughFour` and
+    // unrounded `u = share * length` to manufacture a ~614x rate-error finding on a linear curve.
+    const t0: number = 0.6970277652185105;
+    const t1: number = 0.6970277652185113;
+    const ulpLinear = fitTurning(
+      [t0, t1],
+      (second, side) => {
+        // Also place a genuine jump strictly AFTER t1 (on the right side of t1) to verify
+        // sub-ULP rounding never reads past `end` with side="right".
+        const past: boolean = second > t1 || (second === t1 && side === "right");
+        assert.equal(past, false, `unexpected cross-boundary read at ${second} (${side})`);
+        const dt: number = second - t0;
+        return {
+          success: true,
+          value: {
+            mass: 50,
+            centre: { x: 0, y: 0, z: 0 },
+            velocity: { x: 0, y: 0, z: 0 },
+            turning: {
+              x: -0.3274719538669982 - 327.6 * dt,
+              y: -0.41649359707595984 - 107.6 * dt,
+              z: 0.19356523340292503 - 375.9 * dt,
+            },
+          },
+        };
+      },
+      9.81,
+      0.001,
+      ({ reason }) => assert.fail(`unexpected undecided on 7-ULP linear span: ${reason}`),
+      0.001,
+    );
+    assert.ok(ulpLinear.success);
+    assert.deepEqual(Array.from(ulpLinear.value.times), [t0, t1]);
+    for (let i: number = 0; i < ulpLinear.value.coefficients.length; ++i)
+      assert.ok(
+        ulpLinear.value.coefficients[i]! > -Infinity && ulpLinear.value.coefficients[i]! < Infinity,
+        `coefficient ${i} must be finite, got ${ulpLinear.value.coefficients[i]}`,
+      );
+    // Cubic and quadratic coefficients must be 0 (exact linear interpolation, no 1/length^3 blowup).
+    assert.equal(ulpLinear.value.coefficients[2], 0);
+    assert.equal(ulpLinear.value.coefficients[3], 0);
   });
 });

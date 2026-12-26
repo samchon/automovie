@@ -8,7 +8,11 @@ export function scale(
   stationScale: number,
   valueScale: number,
 ): IAutoMovieViewPart.IOutline {
-  if (stationScale <= 0)
+  if (
+    !Number.isFinite(stationScale) ||
+    stationScale <= 0 ||
+    !Number.isFinite(valueScale)
+  )
     throw new Error("outline unit conversion needs a positive station scale");
   const p: IAutoMovieConstructionOutlineParameter | undefined =
     outline.parameter;

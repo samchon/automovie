@@ -3,6 +3,11 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
 import type { IAutoMovieSolidTraceLaw } from "../../geometry/solid/IAutoMovieSolidTraceLaw";
+import {
+  atan2Binary64,
+  cosBinary64,
+  sinBinary64,
+} from "../binary64/binary64Operations";
 
 export function solidTraceLawOf(
   parameter: IAutoMovieSolidIntersection.IParameter,
@@ -37,14 +42,14 @@ export function solidTraceLawOf(
   const c: AutoMovieVector3Tuple = parameter.centre;
   function d(t: number): AutoMovieVector3Tuple {
     return AutoMovieGeometrySolidVector.add(
-      AutoMovieGeometrySolidVector.scale(e1, Math.cos(t)),
-      AutoMovieGeometrySolidVector.scale(e2, Math.sin(t)),
+      AutoMovieGeometrySolidVector.scale(e1, cosBinary64(t)),
+      AutoMovieGeometrySolidVector.scale(e2, sinBinary64(t)),
     );
   }
   function m(t: number): AutoMovieVector3Tuple {
     return AutoMovieGeometrySolidVector.add(
-      AutoMovieGeometrySolidVector.scale(e1, -Math.sin(t)),
-      AutoMovieGeometrySolidVector.scale(e2, Math.cos(t)),
+      AutoMovieGeometrySolidVector.scale(e1, -sinBinary64(t)),
+      AutoMovieGeometrySolidVector.scale(e2, cosBinary64(t)),
     );
   }
   return {
@@ -59,6 +64,6 @@ export function solidTraceLawOf(
       t: number,
     ): number => -2 * AutoMovieGeometrySolidVector.dot(dp, d(t)) - AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(p, c), m(t)),
     angle: (p: AutoMovieVector3Tuple): number =>
-      Math.atan2(AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(p, c), e2), AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(p, c), e1)),
+      atan2Binary64(AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(p, c), e2), AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(p, c), e1)),
   };
 }

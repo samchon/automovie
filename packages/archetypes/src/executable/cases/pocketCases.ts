@@ -665,7 +665,7 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
       placed("tip", "z", "blade"),
       {
         name: "the shut edge lies half the overlap beyond the middle",
-        read: { type: "distance", from: { at: {} }, to: { site: "cut" }, along: "x" },
+        read: { type: "distance", from: { at: {} }, to: { site: "cutEdge" }, along: "x" },
         equals: { read: { type: "dimension", id: "overlap" }, times: 0.5 },
         within: 1e-9,
       },

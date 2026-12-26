@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieExportObservation } from "@automovie/interface";
 
 import type { ISurfaceMoment } from "./ISurfaceMoment";
@@ -77,8 +78,13 @@ export function simplifySurfaceMotion(
       const dz: number = x[i + 2]! - (1 - u) * a[i + 2]! - u * b[i + 2]!;
       const value: number =
         stream === "positions"
-          ? Math.hypot(dx, dy, dz)
+          ? AutoMovieGeometryMath.hypot(dx, dy, dz)
           : Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz));
+      if (!Number.isFinite(value)) {
+        result.value = Number.POSITIVE_INFINITY;
+        result.entry = i / 3;
+        return result;
+      }
       if (value > result.value) {
         result.value = value;
         result.entry = i / 3;

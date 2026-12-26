@@ -1,6 +1,6 @@
 # Listening
 
-<!-- @reference [Raea's sound review](https://github.com/shinyobjectz/raea-skills/blob/a2481c23efbc1726c4da63816d149c420746b5fa/skills/video-decompiler/EYES.md#sound-vd-sound) separates measured cues from those the listener must hear. -->
+<!-- @reference [raea-skills](https://github.com/shinyobjectz/raea-skills): sound review separates measured cues from those the listener must hear. -->
 
 Check the model's input modalities and audio tools before claiming to have heard a take. Measure duration, silence, clipping and loudness from decoded audio. Decoding, playback commands, transcripts and measurements are tool operations, not listening. For a transcript, report the recognizer and its uncertainty.
 

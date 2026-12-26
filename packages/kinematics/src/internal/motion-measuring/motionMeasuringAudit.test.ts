@@ -1,0 +1,519 @@
+import type {
+  IAutoMovieResolvedFrame,
+  IAutoMovieResolvedFrameDerived,
+  IAutoMovieRig,
+  IAutoMovieStagingStatement,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test, vi } from "vitest";
+
+import { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
+import { AutoMovieKinematicsLinkTravel } from "../../services/AutoMovieKinematicsLinkTravel";
+import { playStated } from "../test/playStated";
+import { createContext } from "./createContext";
+import { findLoadOver } from "./findLoadOver";
+import { frameParts } from "./frameParts";
+import { instantRange } from "./instantRange";
+import { measureBearing } from "./measureBearing";
+import { prepareFramePlayer } from "./prepareFramePlayer";
+import { prepareTrack } from "./prepareTrack";
+import { prepareWay } from "./prepareWay";
+import { sampleSeen } from "./sampleSeen";
+import { sourceEffort } from "./sourceEffort";
+import { sourceLoad } from "./sourceLoad";
+import { sourcePower } from "./sourcePower";
+import { sourceWay } from "./sourceWay";
+import { viewPieces } from "./viewPieces";
+
+const BLOCK: IAutoMovieRig = {
+  type: "rig",
+  id: "block",
+  materials: [],
+  sites: [],
+  links: [{ id: "body", mass: null, solids: [] }],
+};
+
+describe("Round 2 P1 #11-#12 motion-measuring cycle, dead-preparation, and bounded-retention guards", (): void => {
+  test("P1 #11: frameParts and prepareFramePlayer handle cyclic held references without stack overflow while keeping shared acyclic DAG children legal", (): void => {
+    const fixed: IAutoMovieResolvedFrame = {
+      type: "fixed",
+      body: 0,
+      link: 0,
+      site: -1,
+      transform: {
+        position: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+    };
+    // Shared acyclic DAG child: both slots point to `fixed`.
+    const sharedParent: IAutoMovieResolvedFrameDerived = {
+      type: "derived",
+      rule: {
+        type: "between",
+        members: [
+          { frame: { type: "body", body: "mover" }, weight: 1 },
+          { frame: { type: "body", body: "mover" }, weight: 1 },
+        ],
+      },
+      of: [fixed, fixed],
+      bodies: Int32Array.of(0),
+      statements: new Int32Array(0),
+      moment: -1,
+    };
+    assert.deepEqual(frameParts(sharedParent), [fixed, fixed, sharedParent]);
+
+    // Self-referential and mutually-cyclic malformed held frames must not overflow the stack.
+    const selfHeld: {
+      type: "derived";
+      rule: IAutoMovieResolvedFrameDerived["rule"];
+      of: IAutoMovieResolvedFrame[];
+      bodies: Int32Array;
+      statements: Int32Array;
+      moment: number;
+    } = {
+      type: "derived",
+      rule: {
+        type: "held",
+        frame: { type: "body", body: "mover" },
+        at: { type: "instant", id: "start" },
+      },
+      of: [],
+      bodies: Int32Array.of(0),
+      statements: new Int32Array(0),
+      moment: 0,
+    };
+    selfHeld.of.push(selfHeld);
+    assert.deepEqual(frameParts(selfHeld), [selfHeld]);
+
+    const mutualA: typeof selfHeld = { ...selfHeld, of: [] };
+    const mutualB: typeof selfHeld = { ...selfHeld, of: [] };
+    mutualA.of.push(mutualB);
+    mutualB.of.push(mutualA);
+    assert.equal(frameParts(mutualA).length, 2);
+
+    const played = playStated({
+      end: 1,
+      bodies: [{ id: "mover", rig: BLOCK, place: [[0, 1], 0, 0] }],
+      statements: [],
+    });
+    const context = {
+      staging: played.staging,
+      schedule: played.schedule,
+      pieces: viewPieces(played.staging, played.motion),
+      motion: played.motion,
+      laid: null,
+      tracks: [],
+    };
+    const playerSelf = prepareFramePlayer(context, [selfHeld]);
+    const resSelf = playerSelf.place([selfHeld], 0.5, "right");
+    assert.ok(!Array.isArray(resSelf) && "type" in resSelf && resSelf.type === "open");
+
+    const playerMutual = prepareFramePlayer(context, [mutualA]);
+    const resMutual = playerMutual.place([mutualA], 0.5, "right");
+    assert.ok(!Array.isArray(resMutual) && "type" in resMutual && resMutual.type === "open");
+  });
+
+  test("P1 #12: sourceWay order=1 performs 0 speed reads at construction and reads directly without an ad-hoc LRU", (): void => {
+    let speedCalls: number = 0;
+    const edges: number[] = Array.from({ length: 16 }, (_, i) => (i + 1) * 0.25);
+    const source = sourceWay({
+      speed: (second) => {
+        ++speedCalls;
+        return 2 * second + 1;
+      },
+      absent: () => null,
+      order: 1,
+      unit: "m/s",
+      begun: 0,
+      ended: 4,
+      edges,
+      resolution: 1e-4,
+      shortest: 1e-3,
+    });
+    assert.equal(speedCalls, 0, "order=1 must perform 0 speed reads at construction");
+
+    const first = source.read(1.25, "right");
+    assert.equal(speedCalls, 1);
+    assert.ok(first.type === "range" && first.first === 3.5);
+    // Direct reads do not rely on a fixed-slot LRU and give identical answers.
+    const repeat = source.read(1.25, "right");
+    assert.equal(speedCalls, 2);
+    assert.deepEqual(repeat, first);
+    const left = source.read(1.25, "left");
+    assert.equal(speedCalls, 3);
+    assert.ok(left.type === "range" && left.first === 3.5);
+  });
+
+  test("P1 #12: prepareWay evaluates off-knot antiderivatives with zero read-time quadrature and sampleSeen/prepareTrack run without ad-hoc LRUs", (): void => {
+    // 1. prepareWay builds error-controlled Legendre antiderivative segments during preparation:
+    //    512 off-knot queries perform ZERO `speeds` calls and match exact integrals to within resolution.
+    let waySpeedCalls: number = 0;
+    const way = prepareWay({
+      speeds: (second) => {
+        ++waySpeedCalls;
+        // Smooth nonlinear speed `f(t) = t^4 + 2*t^2 + 3` whose exact integral is `t^5/5 + 2*t^3/3 + 3*t`.
+        const t2: number = second * second;
+        return [t2 * t2 + 2 * t2 + 3];
+      },
+      begun: 0,
+      cuts: [0, 1, 2],
+      whole: 2,
+      resolution: 1e-4,
+      shortest: 1e-3,
+    });
+    const callsAfterPrep: number = waySpeedCalls;
+    assert.ok(callsAfterPrep > 0, "prepareWay must sample speeds during preparation");
+    const exactIntegral = (t: number): number => {
+      const t2: number = t * t;
+      const t3: number = t2 * t;
+      return (t3 * t2) / 5 + (2 * t3) / 3 + 3 * t;
+    };
+    const probeA: number = 0.123456;
+    const ansA1 = way(probeA);
+    assert.ok(Array.isArray(ansA1));
+    assert.ok(
+      Math.abs(ansA1[0]! - exactIntegral(probeA)) <= 1e-4,
+      `expected exact antiderivative near ${exactIntegral(probeA)}, got ${ansA1[0]!}`,
+    );
+    // Flood with 512 off-knot queries across both cut intervals: ZERO read-time quadrature calls!
+    for (let i: number = 1; i <= 256; ++i) {
+      const t: number = (i * 0.99) / 257;
+      const val = way(t);
+      assert.ok(Array.isArray(val));
+      assert.ok(Math.abs(val[0]! - exactIntegral(t)) <= 1e-4);
+    }
+    for (let i: number = 1; i <= 256; ++i) {
+      const t: number = 1 + (i * 0.99) / 257;
+      const val = way(t);
+      assert.ok(Array.isArray(val));
+      assert.ok(Math.abs(val[0]! - exactIntegral(t)) <= 1e-4);
+    }
+    const ansA2 = way(probeA);
+    assert.equal(
+      waySpeedCalls,
+      callsAfterPrep,
+      `prepareWay must perform 0 read-time quadrature calls across 512 off-knot queries (got ${waySpeedCalls - callsAfterPrep})`,
+    );
+    assert.deepEqual(ansA2, ansA1, "A/B/A answers must match bit-for-bit");
+
+    // 2. sampleSeen runs directly without an ad-hoc LRU and gives identical A/B/A answers.
+    let seenCalls: number = 0;
+    const sampler = sampleSeen((second) => {
+      ++seenCalls;
+      return instantRange(second * 5);
+    });
+    const sA1 = sampler.read(0.111, "right");
+    for (let i: number = 1; i <= 256; ++i)
+      sampler.read(0.2 + i * 0.001, "right");
+    const callsBeforeSA2: number = seenCalls;
+    const sA2 = sampler.read(0.111, "right");
+    assert.equal(seenCalls, callsBeforeSA2 + 1, "sampleSeen must read directly without retaining an LRU");
+    assert.deepEqual(sA2, sA1);
+
+    // 3. prepareTrack reuses default table (same pair identity) across 256 reads without an ad-hoc LRU.
+    const played = playStated({
+      end: 2,
+      bodies: [{ id: "mover", rig: BLOCK, place: [[0, 2], 0, 0] }],
+      statements: [],
+    });
+    let ofReads: number = 0;
+    const fixed: IAutoMovieResolvedFrame = {
+      type: "fixed",
+      body: 0,
+      link: 0,
+      site: -1,
+      transform: {
+        position: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+    };
+    const wrapped: IAutoMovieResolvedFrameDerived = {
+      type: "derived",
+      rule: {
+        type: "offset",
+        from: { type: "body", body: "mover" },
+        by: {
+          position: { x: 0.1, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+      },
+      get of(): readonly IAutoMovieResolvedFrame[] {
+        ++ofReads;
+        return [fixed];
+      },
+      bodies: Int32Array.of(0),
+      statements: new Int32Array(0),
+      moment: -1,
+    };
+    const world: IAutoMovieResolvedFrame = {
+      type: "fixed",
+      body: -1,
+      link: -1,
+      site: -1,
+      transform: {
+        position: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+    };
+    const track = prepareTrack(
+      {
+        staging: played.staging,
+        schedule: played.schedule,
+        pieces: viewPieces(played.staging, played.motion),
+        motion: played.motion,
+        laid: null,
+        tracks: [],
+      },
+      world,
+      wrapped,
+      { start: 0, end: 2 },
+    );
+    const ofReadsAfterPrep: number = ofReads;
+    const tA1 = track.read(0.01, "right");
+    for (let i: number = 1; i <= 256; ++i)
+      track.read(0.05 + (i * 1.9) / 257, "right");
+    const tA2 = track.read(0.01, "right");
+    assert.deepEqual(tA2, tA1);
+    // `ofReads` must NOT grow by 256*3 from rebuilding `buildAskedTable` on every call;
+    // only FrameReading.place reads `of` once per placement (no extra buildAskedTable walk!).
+    assert.ok(
+      ofReads - ofReadsAfterPrep <= 260,
+      `prepareTrack must reuse defaultTable across 256 reads (got ${ofReads - ofReadsAfterPrep} .of accesses)`,
+    );
+  });
+
+  test("hoists prepareBearingMeasure and preparePhaseContacts out of per-second loops in findLoadOver, sourceLoad, sourcePower, and sourceEffort", (): void => {
+    const patchOutline = [
+      { x: -0.5, z: -0.5 },
+      { x: 0.5, z: -0.5 },
+      { x: 0.5, z: 0.5 },
+      { x: -0.5, z: 0.5 },
+    ] as const;
+    const floorRig: IAutoMovieRig = {
+      type: "rig",
+      id: "floor",
+      materials: [{ id: "steel", friction: 0.6 }],
+      sites: [
+        {
+          id: "face",
+          on: {
+            type: "link",
+            id: "body",
+            frame: {
+              position: { x: 0, y: 0, z: 0 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+            },
+          },
+          material: "steel",
+          surface: { type: "patch", outline: [...patchOutline] },
+        },
+      ],
+      links: [{ id: "body", mass: null, solids: [] }],
+    };
+    const crateRig: IAutoMovieRig = {
+      type: "rig",
+      id: "crate",
+      materials: [{ id: "steel", friction: 0.6 }],
+      sites: [
+        {
+          id: "face",
+          on: {
+            type: "link",
+            id: "body",
+            frame: {
+              position: { x: 0, y: 0, z: 0 },
+              rotation: { x: 1, y: 0, z: 0, w: 0 },
+            },
+          },
+          material: "steel",
+          surface: { type: "patch", outline: [...patchOutline] },
+        },
+      ],
+      links: [
+        {
+          id: "body",
+          mass: {
+            mass: 8,
+            centre: { x: 0, y: 0.1, z: 0 },
+            moments: { x: 0.1, y: 0.1, z: 0.1 },
+            products: { x: 0, y: 0, z: 0 },
+          },
+          solids: [],
+        },
+        {
+          id: "tray",
+          mass: {
+            mass: 2,
+            centre: { x: 0, y: 0.2, z: 0 },
+            moments: { x: 0.05, y: 0.05, z: 0.05 },
+            products: { x: 0, y: 0, z: 0 },
+          },
+          solids: [],
+        },
+      ],
+      joints: [
+        {
+          id: "lift",
+          parent: "body",
+          child: "tray",
+          frame: {
+            position: { x: 0, y: 0, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+          },
+          motion: {
+            type: "axes",
+            axes: [
+              {
+                id: "slide",
+                motion: "slide",
+                direction: { x: 0, y: 1, z: 0 },
+                range: null,
+                rest: 0,
+                strength: { raising: { most: 200 }, lowering: { most: 200 } },
+              },
+            ],
+          },
+        },
+      ],
+    };
+    const rel: IAutoMovieStagingStatement = {
+      type: "relation",
+      id: "on-floor",
+      during: {
+        type: "interval",
+        from: { type: "instant", id: "start" },
+        to: null,
+      },
+      meet: "surfaces",
+      a: { type: "body", body: "floor", frame: "face" },
+      b: { type: "body", body: "crate", frame: "face" },
+    };
+    // Crate (8 kg body + 2 kg tray = 10 kg) rests on the floor while its internal tray rises with
+    // y_tray(t) = t^3 (v = 3 t^2, a = 6 t), so normal load grows linearly: 98.1 + 12 t N (104.1 N at t = 0.5).
+    const played = playStated({
+      end: 1,
+      bodies: [
+        { id: "floor", rig: floorRig, fixed: true },
+        {
+          id: "crate",
+          rig: crateRig,
+          place: [0, 0, 0],
+          values: { lift: [0, 0, 0, 1] },
+        },
+      ],
+      statements: [rel],
+    });
+    const context = createContext(
+      { staging: played.staging, schedule: played.schedule, motion: played.motion },
+      null,
+    );
+    const statementIdx: number = played.staging.statements.findIndex(
+      ({ statement }) => statement.type === "relation",
+    );
+    assert.ok(statementIdx >= 0);
+
+    let travelPrepCalls: number = 0;
+    const origTravelPrep = AutoMovieKinematicsLinkTravel.prepare.bind(
+      AutoMovieKinematicsLinkTravel,
+    );
+    const travelSpy = vi
+      .spyOn(AutoMovieKinematicsLinkTravel, "prepare")
+      .mockImplementation((args) => {
+        ++travelPrepCalls;
+        return origTravelPrep(args);
+      });
+    let contactReadCalls: number = 0;
+    const origContactRead = AutoMovieKinematicsContactReading.read.bind(
+      AutoMovieKinematicsContactReading,
+    );
+    const contactSpy = vi
+      .spyOn(AutoMovieKinematicsContactReading, "read")
+      .mockImplementation((args) => {
+        ++contactReadCalls;
+        return origContactRead(args);
+      });
+
+    try {
+      // 1. findLoadOver scans 30+ film frames AND bisects around t = 0.5 (104.1 N);
+      // preparePhaseContacts (LinkTravel.prepare) must run at most twice (not 40+ times).
+      travelPrepCalls = 0;
+      const over = findLoadOver({
+        staging: played.staging,
+        schedule: played.schedule,
+        motion: played.motion,
+        relation: 0,
+        interval: { start: 0, end: 1 },
+        most: 104.1,
+      });
+      assert.equal(over.missing, null);
+      assert.ok(
+        over.second !== null && Math.abs(over.second - 0.5) <= 0.01,
+        `expected crossing near 0.5 s, got ${String(over.second)}`,
+      );
+      assert.ok(
+        travelPrepCalls <= 2,
+        `findLoadOver must hoist prepareBearingMeasure out of per-second scan + bisection (got ${travelPrepCalls} LinkTravel.prepare calls)`,
+      );
+
+      // 2. sourceLoad samples 15 timestamps with exact parity against 98.1 + 12*t N and <= 2 LinkTravel.prepare calls.
+      travelPrepCalls = 0;
+      const loadSrc = sourceLoad(context, statementIdx, "normal", { start: 0, end: 1 });
+      const sampleTimes: number[] = Array.from({ length: 15 }, (_, i) => (i + 1) / 16);
+      for (const s of sampleTimes) {
+        const res = loadSrc.read(s, "right");
+        assert.equal(res.type, "range");
+        if (res.type === "range") {
+          const wanted: number = 98.1 + 12 * s;
+          assert.ok(Math.abs(res.first - wanted) <= 1e-2, `expected ~${wanted} N at t=${s}, got ${res.first}`);
+        }
+      }
+      assert.ok(
+        travelPrepCalls <= 2,
+        `sourceLoad must not re-prepare phase contacts per second (got ${travelPrepCalls})`,
+      );
+      const refBearing = measureBearing(context, [1], 0.5, "right", 1e-4, true);
+      assert.ok(!("type" in refBearing) && refBearing.support.loads !== null);
+
+      // 3. sourcePower samples 15 timestamps without re-preparing phase contacts per second.
+      travelPrepCalls = 0;
+      const powerSrc = sourcePower(context, 1, { start: 0, end: 1 });
+      for (const s of sampleTimes) {
+        const res = powerSrc.read(s, "right");
+        assert.equal(res.type, "range");
+      }
+      assert.ok(
+        travelPrepCalls <= 2,
+        `sourcePower must hoist prepareBearingMeasure out of per-second loop (got ${travelPrepCalls})`,
+      );
+
+      // 4. sourceEffort samples 15 timestamps on an active actuated coordinate without re-invoking AutoMovieKinematicsContactReading.read per second.
+      travelPrepCalls = 0;
+      contactReadCalls = 0;
+      const effortSrc = sourceEffort(
+        context,
+        { body: 1, coordinates: Int32Array.of(0), shares: Float64Array.of(1) },
+        { start: 0, end: 1 },
+      );
+      for (const s of sampleTimes) {
+        const res = effortSrc.read(s, "right");
+        assert.equal(res.type, "range");
+        if (res.type === "range") {
+          const wanted: number = (2 * (9.81 + 6 * s)) / 200;
+          assert.ok(Math.abs(res.first - wanted) <= 1e-3, `expected ~${wanted} effort at t=${s}, got ${res.first}`);
+        }
+      }
+      assert.equal(
+        contactReadCalls,
+        0,
+        `sourceEffort must use hoisted measure.contactsAt instead of per-second ContactReading.read (got ${contactReadCalls})`,
+      );
+      assert.ok(
+        travelPrepCalls <= 2,
+        `sourceEffort must hoist prepareBearingMeasure out of per-second loop (got ${travelPrepCalls})`,
+      );
+    } finally {
+      travelSpy.mockRestore();
+      contactSpy.mockRestore();
+    }
+  });
+});

@@ -26,8 +26,9 @@ export interface IAutoMovieRenderBuildPopulationProps {
   cycles?: ReadonlyMap<string, readonly IAutoMovieRenderFormationMotion[]>;
 
   /**
-   * Objects that the host has already loaded, by the id of the runtime model. A
-   * skin or a morph of one stands at rest.
+   * Objects that the host has already loaded, by the id of the runtime model.
+   * When `cycles` names motions for the model, those periods are baked from the
+   * loaded object's links while leaving the object at rest.
    */
   prototypeObjects?: ReadonlyMap<string, IAutoMovieRenderModelObject>;
 

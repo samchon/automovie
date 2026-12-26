@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLampPost } from "../../models/architecture/structure/AutoMovieArchetypeLampPost";
-import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
+import type { StreetFixtureDimension } from "./StreetFixtureDimension";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { STREET_FIXTURE_BANDS } from "./STREET_FIXTURE_BANDS";
@@ -10,7 +10,7 @@ import { declareLampPost } from "./declareLampPost";
 
 /** Declare a lamp post. */
 export function createLampPostArchetype(
-  params: Omit<AutoMovieArchetypeStreetFixture.IKindParams<"lampPost">, "kind">,
+  params: AutoMovieArchetypeLampPost.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeLampPost.Affordance, Dimension> {
   return declareLampPost(
@@ -38,4 +38,4 @@ export function createLampPostArchetype(
     params,
   );
 }
-type Dimension = AutoMovieArchetypeStreetFixture.Dimension;
+type Dimension = StreetFixtureDimension;

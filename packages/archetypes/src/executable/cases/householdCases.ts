@@ -80,10 +80,10 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { parts: ["body"], align: { y: "max" } },
-          to: { parts: ["handle"], align: { y: "min" } },
+          to: { parts: ["handle"], align: { y: "max" } },
           along: "y",
         },
-        equals: BAG_HANDLE.clearance,
+        equals: BAG_HANDLE.clearance + CONTAINER_INPUTS.bag.suitcase.handleDiameter,
         within: 1e-9,
       },
       {

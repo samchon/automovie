@@ -17,8 +17,9 @@ export async function drawCallToEndpoint(
   loaded: ILoaded,
   call: IAutoMovieDrawCall,
   endpoint: string,
+  deep?: "srgb" | "pq" | "hlg",
 ): Promise<IAutoMovieDrawResult> {
-  const parts: IReadDrawResultParts = await drawCallParts(loaded, call);
+  const parts: IReadDrawResultParts = await drawCallParts(loaded, call, deep);
   const sent: Promise<void> = postDrawBytes(endpoint, parts.rawPixels);
   loaded.packedBuffers.push(parts.rawPixels);
   await sent;

@@ -74,4 +74,81 @@ describe("What lies in a vessel", (): void => {
     for (const [{ radius }, speed] of [[first, 0.5], [last, Math.hypot(0.5, 9.81 * lasts)]] as const) near(Math.PI * radius * radius * speed, 5e-5, 1e-15);
     assert.deepEqual(AutoMovieGeometryVesselContents.stream({ from: vector(), velocity: vector(), gravity: vector(0, -9.81), flow: 0, falls: 1 }), []);
   });
+
+  test("early-returns exact bounds for share 0 and 1 and solves exact cubic volume for a pyramid", (): void => {
+    near(room.surface({ up: vector(0, 1), share: 0 }).height, 0, 0);
+    near(room.surface({ up: vector(0, 1), share: -0.5 }).height, 0, 0);
+    near(room.surface({ up: vector(0, 1), share: 1 }).height, 1, 0);
+    near(room.surface({ up: vector(0, 1), share: 1.5 }).height, 1, 0);
+
+    // Inverted square pyramid with apex at (0, 0, 0) and unit square base at y = 1:
+    // V(h) = (1/3) h^3, so height at share s is strictly s^(1/3).
+    const pyrPos: number[] = [
+      0, 0, 0,
+      -0.5, 1, -0.5,
+      0.5, 1, -0.5,
+      0.5, 1, 0.5,
+      -0.5, 1, 0.5,
+    ];
+    const pyrIdx: number[] = [
+      0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1,
+      1, 4, 3, 1, 3, 2,
+    ];
+    const pyramid = AutoMovieGeometryVesselContents.prepare({ positions: pyrPos, indices: pyrIdx });
+    near(pyramid.volume, 1 / 3, 1e-12);
+    for (const share of [0.001, 0.125, 0.5, 0.729]) {
+      near(pyramid.surface({ up: vector(0, 1), share }).height, Math.cbrt(share), 1e-12);
+    }
+  });
+
+  test("stream derives sample count from chordError, caps stagnation radius via maxRadius, and returns empty on zero gravity or non-positive falls", (): void => {
+    const coarse = AutoMovieGeometryVesselContents.stream({
+      from: vector(0, 2, 0),
+      velocity: vector(0, 0, 0),
+      gravity: vector(0, -9.81, 0),
+      flow: 1e-4,
+      falls: 1,
+      chordError: 1 / 64,
+    });
+    const fine = AutoMovieGeometryVesselContents.stream({
+      from: vector(0, 2, 0),
+      velocity: vector(0, 0, 0),
+      gravity: vector(0, -9.81, 0),
+      flow: 1e-4,
+      falls: 1,
+      chordError: 1 / 1024,
+    });
+    // Parabolic sagitta scales as 1 / N^2: 16x tighter tolerance needs 4x as many segments.
+    assert.equal(coarse.length, 5);
+    assert.equal(fine.length, 17);
+    const capped = AutoMovieGeometryVesselContents.stream({
+      from: vector(0, 1, 0),
+      velocity: vector(0, 0, 0),
+      gravity: vector(0, -9.81, 0),
+      flow: 1e-4,
+      falls: 0.5,
+      maxRadius: 0.01,
+    });
+    near(capped[0]!.radius, 0.01, 1e-12);
+    assert.deepEqual(
+      AutoMovieGeometryVesselContents.stream({
+        from: vector(),
+        velocity: vector(1, 0, 0),
+        gravity: vector(0, 0, 0),
+        flow: 1e-4,
+        falls: 1,
+      }),
+      [],
+    );
+    assert.deepEqual(
+      AutoMovieGeometryVesselContents.stream({
+        from: vector(),
+        velocity: vector(1, 0, 0),
+        gravity: vector(0, -9.81, 0),
+        flow: 1e-4,
+        falls: 0,
+      }),
+      [],
+    );
+  });
 });

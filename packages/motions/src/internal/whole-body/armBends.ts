@@ -1,7 +1,7 @@
 import type { AutoMovieBodySide } from "@automovie/interface";
 
 import type { IAutoMovieMotionBend } from "../../primitives/act/IAutoMovieMotionBend";
-import type { IAutoMovieMotionBody } from "../../primitives/act/IAutoMovieMotionBody";
+import type { IAutoMovieMotionBody } from "../../templates/IAutoMovieMotionBody";
 import { bodyOf } from "../statement/bodyOf";
 import type { IArm } from "./IArm";
 import { WITHIN } from "./WITHIN";

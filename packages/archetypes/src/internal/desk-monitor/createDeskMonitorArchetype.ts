@@ -65,7 +65,7 @@ const FIRST: IPanelNames = {
   frame: "frame",
   glass: "glass",
   cap: "powerCap",
-  screen: "screen",
+  screen: "face",
   bezelGrip: "bezelGrip",
   powerButton: "powerButton",
   inlet: "powerInlet",
@@ -75,7 +75,7 @@ const SECOND: IPanelNames = {
   frame: "secondFrame",
   glass: "secondGlass",
   cap: "secondPowerCap",
-  screen: "secondScreen",
+  screen: "secondFace",
   bezelGrip: "secondBezelGrip",
   powerButton: "secondPowerButton",
   inlet: "secondPowerInlet",
@@ -91,7 +91,7 @@ function panelNames(index: number): IPanelNames {
     frame: `frame${count}`,
     glass: `glass${count}`,
     cap: `powerCap${count}`,
-    screen: `screen${count}`,
+    screen: `face${count}`,
     bezelGrip: `bezelGrip${count}`,
     powerButton: `powerButton${count}`,
     inlet: `powerInlet${count}`,
@@ -200,6 +200,15 @@ export function createDeskMonitorArchetype(
         things: screens.flatMap(({ ids }) => [ids.panel, ids.frame, ids.cap]),
         from: ["base", "sleeve"],
       },
+    ],
+    fits: [
+      {
+        parts: ["column", "tiltHead"],
+        depth: scaled(Math.min(build.column, build.head.height) / 2, columnWidth),
+      },
+      ...(barred
+        ? [{ parts: ["tiltHead", "crossbar"], depth: scaled(build.bar.depth, columnWidth) }]
+        : []),
     ],
     parts: [
       bevelledBlock(

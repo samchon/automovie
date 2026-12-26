@@ -33,7 +33,6 @@ interface ISources {
 /** Test folders of the benchmark's checkout that an older one reads as its own. */
 const SHARED: readonly string[] = [
   "test/src/benchmarks/motion",
-  "test/src/fixtures/e2e-template-sdk/internal",
 ];
 
 /**

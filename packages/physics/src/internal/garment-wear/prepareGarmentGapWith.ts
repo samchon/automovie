@@ -1,0 +1,595 @@
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMeshCrossingQuery,
+  AutoMovieGeometryMeshInspectionOperations,
+  AutoMovieGeometryMeshSeparationOperations,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieGarmentSolver,
+  IAutoMovieMesh,
+  IAutoMovieMeshCrossing,
+} from "@automovie/interface";
+
+import type { IGarmentGapFactories } from "./IGarmentGapFactories";
+import { prepareGarmentDistance } from "./prepareGarmentDistance";
+
+const {
+  createPointMeshGapProbe,
+  locateMeshGap,
+  locatePointMeshGap,
+  prepareMeshGapSurface,
+} = AutoMovieGeometryMeshSeparationOperations;
+
+const DEFAULT_FACTORIES: IGarmentGapFactories = {
+  prepareCrossing: (mesh) => AutoMovieGeometryMeshCrossingQuery.prepare(mesh),
+  prepareSurface: prepareMeshGapSurface,
+  createSignedMeshQuery: AutoMovieGeometryMeshInspectionOperations.createSignedMeshQuery,
+  createMeshWindingQuery: AutoMovieGeometryMeshInspectionOperations.createMeshWindingQuery,
+  locatePointGap: locatePointMeshGap,
+};
+
+/** Share by which a rim may lie farther than the nearest place and still be that place. */
+const ROUNDING: number = 1e-9;
+
+/** Internal implementation accepting injectable call-through query factories for deterministic guard tests. */
+export function prepareGarmentGapWith(
+  { inner, solid }: Parameters<IAutoMovieGarmentSolver["prepareGap"]>[0],
+  factories: IGarmentGapFactories = DEFAULT_FACTORIES,
+): ReturnType<IAutoMovieGarmentSolver["prepareGap"]> {
+  const beneath: IAutoMovieMesh = meshOf(inner);
+  const query: AutoMovieGeometryMeshCrossingQuery = factories.prepareCrossing(
+    beneath,
+  );
+  const buildSurface = (mesh: IAutoMovieMesh): ReturnType<typeof prepareMeshGapSurface> =>
+    factories.prepareSurface(mesh, "A garment's surface");
+  const locatePoint = factories.locatePointGap ?? locatePointMeshGap;
+  const pointProbe: AutoMovieGeometryMeshSeparationOperations.IPointMeshGapProbe =
+    createPointMeshGapProbe();
+  let surface: ReturnType<typeof prepareMeshGapSurface> | undefined;
+  let borderSurface: ReturnType<typeof prepareMeshGapSurface> | null | undefined;
+  let nearest: ReturnType<typeof prepareGarmentDistance> | undefined;
+  let topology: ITopology | undefined;
+  const readTopology = (): ITopology => (topology ??= inspectTopology(beneath));
+  const readBeneathSurface = (): ReturnType<typeof prepareMeshGapSurface> =>
+    (surface ??= buildSurface(beneath));
+  const readBeneathBorder = (): ReturnType<typeof prepareMeshGapSurface> | null => {
+    if (borderSurface !== undefined) return borderSurface;
+    const rim: IAutoMovieMesh = readTopology().rim;
+    borderSurface = rim.indices!.length ? buildSurface(rim) : null;
+    return borderSurface;
+  };
+  /** Return vertices belonging to buried components among `candidates` when `beneath` encloses a volume. */
+  function buriedVertices(
+    { positions }: IAutoMovieMesh,
+    components: readonly (readonly number[])[],
+  ): number[] {
+    if (!solid || components.length === 0 || !readTopology().closed) return [];
+    nearest ??= prepareGarmentDistance(
+      { positions: beneath.positions, indices: beneath.indices! },
+      false,
+      factories,
+    );
+    const buried: number[] = [];
+    for (const component of components) {
+      for (const vertex of component) {
+        const at: number = 3 * vertex;
+        if (nearest([positions[at]!, positions[at + 1]!, positions[at + 2]!]).gap < 0) {
+          buried.push(vertex);
+          break;
+        }
+      }
+    }
+    return buried;
+  }
+  return (outer) => {
+    const cloth: IAutoMovieMesh = meshOf(outer);
+    let touched: readonly number[] = [];
+    const crossings: readonly IAutoMovieMeshCrossing[] = query
+      .measure(cloth, {
+        allPairs: true,
+        acceptTransversePoint: (point): boolean => {
+          touched = [...point];
+          return true;
+        },
+      })
+      .filter(({ coplanar }) => !coplanar);
+    if (!crossings.length) {
+      const buried: number[] = solid
+        ? buriedVertices(cloth, componentsOf(cloth))
+        : [];
+      if (buried.length === 0) {
+        const { distance, first } = locateMeshGap(
+          buildSurface(cloth),
+          readBeneathSurface(),
+        );
+        return { distance, at: { x: first[0]!, y: first[1]!, z: first[2]! } };
+      }
+      let depth: number = 0;
+      let at: readonly number[] = touched;
+      reach(
+        cloth,
+        { ends: buried, edges: new Set() },
+        beneath,
+        (distance, point) => {
+          if (distance <= depth) return;
+          depth = distance;
+          at = point;
+        },
+        buildSurface,
+        locatePoint,
+        pointProbe,
+        readBeneathSurface(),
+        readBeneathBorder(),
+      );
+      return {
+        distance: depth > 0 ? -depth : 0,
+        at: { x: at[0]!, y: at[1]!, z: at[2]! },
+      };
+    }
+
+    let depth: number = 0;
+    let at: readonly number[] = touched;
+    const under = pierce(
+      cloth,
+      beneath,
+      crossings.map(({ triangle, other }) => [triangle, other]),
+      -1,
+    );
+    const buried: number[] = solid
+      ? buriedVertices(
+          cloth,
+          uncrossedComponents(cloth, crossings),
+        )
+      : [];
+    reach(
+      cloth,
+      buried.length > 0
+        ? { ends: [...under.ends, ...buried], edges: under.edges }
+        : under,
+      beneath,
+      (distance, point) => {
+        if (distance <= depth) return;
+        depth = distance;
+        at = point;
+      },
+      buildSurface,
+      locatePoint,
+      pointProbe,
+      readBeneathSurface(),
+      readBeneathBorder(),
+    );
+    const over = pierce(
+      beneath,
+      cloth,
+      crossings.map(({ triangle, other }) => [other, triangle]),
+      1,
+    );
+    reach(
+      beneath,
+      over,
+      cloth,
+      (distance, _, nearest) => {
+        if (distance <= depth) return;
+        depth = distance;
+        at = nearest;
+      },
+      buildSurface,
+      locatePoint,
+      pointProbe,
+    );
+    return {
+      distance: depth > 0 ? -depth : 0,
+      at: { x: at[0]!, y: at[1]!, z: at[2]! },
+    };
+  };
+}
+
+function meshOf(
+  { positions, indices }: IAutoMovieGarmentSolver.ISurface,
+): IAutoMovieMesh {
+  return {
+    positions: Array.from(positions),
+    indices: Array.from(indices),
+    normals: null,
+    uvs: null,
+    skin: null,
+  };
+}
+
+/** Edges of one surface that pierce the other, and the ends of them that lie on one side of it. */
+interface IPiercing {
+  readonly ends: Iterable<number>;
+  readonly edges: ReadonlySet<string>;
+}
+
+const keyOf = (a: number, b: number): string => (a < b
+  ? `${a} ${b}`
+  : `${b} ${a}`);
+
+/** Find the edges of the first surface's faces that pierce the paired faces of the second. */
+function pierce(
+  mesh: IAutoMovieMesh,
+  other: IAutoMovieMesh,
+  pairs: readonly (readonly [number, number])[],
+  side: 1 | -1,
+): IPiercing {
+  const ends: Set<number> = new Set();
+  const edges: Set<string> = new Set();
+  for (const [face, facing] of pairs) {
+    const [a, b, c] = [0, 1, 2].map((k) =>
+      pointOf(other, other.indices![3 * facing + k]!),
+    ) as [
+      number[], number[], number[],
+    ];
+    for (let k: number = 0; k < 3; ++k) {
+      const from: number = mesh.indices![3 * face + k]!;
+      const to: number = mesh.indices![3 * face + ((k + 1) % 3)]!;
+      const [p, q] = [pointOf(mesh, from), pointOf(mesh, to)];
+      const [low, high] = [volume(a, b, c, p), volume(a, b, c, q)];
+      if (low * high >= 0) continue;
+      const turns: number[] = [
+        volume(p, q, a, b),
+        volume(p, q, b, c),
+        volume(p, q, c, a),
+      ];
+      if (
+        !turns.every((turn) => turn >= 0) &&
+        !turns.every((turn) => turn <= 0)
+      )
+        continue;
+      edges.add(keyOf(from, to));
+      ends.add(low * side > 0 ? from : to);
+    }
+  }
+  return { ends, edges };
+}
+
+/** Visit every vertex beyond the other surface with its distance and the nearest place there. */
+function reach(
+  { positions, indices }: IAutoMovieMesh,
+  { ends, edges }: IPiercing,
+  other: IAutoMovieMesh,
+  visit: (
+    distance: number,
+    point: readonly number[],
+    nearest: readonly number[],
+  ) => void,
+  buildSurface: (mesh: IAutoMovieMesh) => ReturnType<typeof prepareMeshGapSurface>,
+  locatePoint: typeof locatePointMeshGap,
+  pointProbe: AutoMovieGeometryMeshSeparationOperations.IPointMeshGapProbe,
+  knownSurface?: ReturnType<typeof prepareMeshGapSurface>,
+  knownBorder?: ReturnType<typeof prepareMeshGapSurface> | null,
+): void {
+  const seen: Set<number> = new Set(ends);
+  if (!seen.size) return;
+  const joined: Map<number, number[]> = new Map();
+  for (let i: number = 0; i < indices!.length; ++i) {
+    const face: number = i - (i % 3);
+    const from: number = indices![i]!;
+    const row: number[] = joined.get(from) ?? [];
+    joined.set(from, row);
+    row.push(indices![face + ((i + 1) % 3)]!, indices![face + ((i + 2) % 3)]!);
+  }
+  const surface = knownSurface ?? buildSurface(other);
+  let border: ReturnType<typeof prepareMeshGapSurface> | null;
+  if (knownBorder !== undefined) {
+    border = knownBorder;
+  } else {
+    const rim: IAutoMovieMesh = inspectTopology(other).rim;
+    border = rim.indices!.length ? buildSurface(rim) : null;
+  }
+  for (const vertex of seen) {
+    const point: [number, number, number] = [
+      positions[3 * vertex]!,
+      positions[3 * vertex + 1]!,
+      positions[3 * vertex + 2]!,
+    ];
+    const { distance, second } = locatePoint(point, surface, pointProbe);
+    if (
+      border &&
+      locatePoint(point, border, pointProbe).distance <= distance * (1 +
+      ROUNDING)
+    )
+      continue;
+    visit(distance, point, second);
+    for (const next of joined.get(vertex)!)
+      if (!edges.has(keyOf(vertex, next))) seen.add(next);
+  }
+}
+
+interface ITopology {
+  readonly closed: boolean;
+  readonly rim: IAutoMovieMesh;
+}
+
+/**
+ * Inspect exact-coordinate-welded edge incidence, orientation balance, normal
+ * non-cancellation and signed enclosed volume to identify boundary rims and
+ * verify whether a surface genuinely encloses a solid 3D volume.
+ */
+function inspectTopology(mesh: IAutoMovieMesh): ITopology {
+  const { positions } = mesh;
+  const indices = mesh.indices!;
+  const vertCount: number = Math.floor(positions.length / 3);
+  const weld: Int32Array = new Int32Array(vertCount);
+  const byCoord: Map<string, number> = new Map();
+  let unique: number = 0;
+  for (let v: number = 0; v < vertCount; ++v) {
+    const at: number = 3 * v;
+    const x: number = positions[at]!;
+    const y: number = positions[at + 1]!;
+    const z: number = positions[at + 2]!;
+    const key: string = `${x === 0 ? 0 : x},${y === 0 ? 0 : y},${z === 0 ? 0 : z}`;
+    const known: number | undefined = byCoord.get(key);
+    if (known !== undefined) {
+      weld[v] = known;
+    } else {
+      weld[v] = unique;
+      byCoord.set(key, unique++);
+    }
+  }
+  interface IEdge {
+    deg: number;
+    bal: number;
+    from: number;
+    to: number;
+    nx: number;
+    ny: number;
+    nz: number;
+  }
+  const edges: Map<string, IEdge> = new Map();
+  const compParent: Int32Array = new Int32Array(unique);
+  for (let i: number = 0; i < unique; ++i) compParent[i] = i;
+  const findComp = (x: number): number => {
+    let r: number = x;
+    let p: number = compParent[r]!;
+    while (p !== r) {
+      r = p;
+      p = compParent[r]!;
+    }
+    let c: number = x;
+    let cp: number = compParent[c]!;
+    while (cp !== r) {
+      compParent[c] = r;
+      c = cp;
+      cp = compParent[c]!;
+    }
+    return r;
+  };
+  const uniteComp = (u: number, v: number): void => {
+    const ru: number = findComp(u);
+    const rv: number = findComp(v);
+    if (ru !== rv) compParent[rv] = ru;
+  };
+  const validTris: number[] = [];
+  let positiveArea: number = 0;
+  for (let t: number = 0; t + 2 < indices.length; t += 3) {
+    const r0: number = indices[t]!;
+    const r1: number = indices[t + 1]!;
+    const r2: number = indices[t + 2]!;
+    const a: number = weld[r0]!;
+    const b: number = weld[r1]!;
+    const c: number = weld[r2]!;
+    if (a === b || b === c || c === a) continue;
+    validTris.push(t);
+    uniteComp(a, b);
+    uniteComp(b, c);
+    const ax: number = positions[3 * r0]!;
+    const ay: number = positions[3 * r0 + 1]!;
+    const az: number = positions[3 * r0 + 2]!;
+    const bx: number = positions[3 * r1]!;
+    const by: number = positions[3 * r1 + 1]!;
+    const bz: number = positions[3 * r1 + 2]!;
+    const cx: number = positions[3 * r2]!;
+    const cy: number = positions[3 * r2 + 1]!;
+    const cz: number = positions[3 * r2 + 2]!;
+    const abx: number = bx - ax;
+    const aby: number = by - ay;
+    const abz: number = bz - az;
+    const acx: number = cx - ax;
+    const acy: number = cy - ay;
+    const acz: number = cz - az;
+    const nx: number = aby * acz - abz * acy;
+    const ny: number = abz * acx - abx * acz;
+    const nz: number = abx * acy - aby * acx;
+    const nLen: number = AutoMovieGeometryMath.hypot(nx, ny, nz);
+    const invN: number = nLen > 0 ? 1 / nLen : 0;
+    if (nLen > 0) ++positiveArea;
+    const unx: number = nx * invN;
+    const uny: number = ny * invN;
+    const unz: number = nz * invN;
+    const triEdges: readonly (readonly [number, number, number, number])[] = [
+      [a, b, r0, r1],
+      [b, c, r1, r2],
+      [c, a, r2, r0],
+    ];
+    for (const [u, v, rawU, rawV] of triEdges) {
+      const key: string = keyOf(u, v);
+      const dir: number = u < v ? 1 : -1;
+      const entry: IEdge | undefined = edges.get(key);
+      if (entry === undefined) {
+        edges.set(key, {
+          deg: 1,
+          bal: dir,
+          from: rawU,
+          to: rawV,
+          nx: unx,
+          ny: uny,
+          nz: unz,
+        });
+      } else {
+        ++entry.deg;
+        entry.bal += dir;
+        entry.nx += unx;
+        entry.ny += uny;
+        entry.nz += unz;
+      }
+    }
+  }
+  const rimIndices: number[] = [];
+  let manifoldClosed: boolean = positiveArea > 0 && edges.size > 0;
+  for (const edge of edges.values()) {
+    if (edge.deg === 1) rimIndices.push(edge.from, edge.to, edge.to);
+    if (
+      edge.deg !== 2 ||
+      edge.bal !== 0 ||
+      AutoMovieGeometryMath.hypot(edge.nx, edge.ny, edge.nz) <= 1e-12
+    )
+      manifoldClosed = false;
+  }
+  let closed: boolean = manifoldClosed;
+  if (closed) {
+    interface ICompVol {
+      readonly ox: number;
+      readonly oy: number;
+      readonly oz: number;
+      extent: number;
+      signedVol6: number;
+    }
+    const compVols: Map<number, ICompVol> = new Map();
+    for (let i: number = 0; i < validTris.length; ++i) {
+      const t: number = validTris[i]!;
+      const r0: number = indices[t]!;
+      const r1: number = indices[t + 1]!;
+      const r2: number = indices[t + 2]!;
+      const root: number = findComp(weld[r0]!);
+      const ax: number = positions[3 * r0]!;
+      const ay: number = positions[3 * r0 + 1]!;
+      const az: number = positions[3 * r0 + 2]!;
+      const bx: number = positions[3 * r1]!;
+      const by: number = positions[3 * r1 + 1]!;
+      const bz: number = positions[3 * r1 + 2]!;
+      const cx: number = positions[3 * r2]!;
+      const cy: number = positions[3 * r2 + 1]!;
+      const cz: number = positions[3 * r2 + 2]!;
+      let comp: ICompVol | undefined = compVols.get(root);
+      if (comp === undefined) {
+        comp = { ox: ax, oy: ay, oz: az, extent: 0, signedVol6: 0 };
+        compVols.set(root, comp);
+      }
+      const px: number = ax - comp.ox;
+      const py: number = ay - comp.oy;
+      const pz: number = az - comp.oz;
+      const qx: number = bx - comp.ox;
+      const qy: number = by - comp.oy;
+      const qz: number = bz - comp.oz;
+      const rx: number = cx - comp.ox;
+      const ry: number = cy - comp.oy;
+      const rz: number = cz - comp.oz;
+      comp.extent = Math.max(
+        comp.extent,
+        Math.abs(px), Math.abs(py), Math.abs(pz),
+        Math.abs(qx), Math.abs(qy), Math.abs(qz),
+        Math.abs(rx), Math.abs(ry), Math.abs(rz),
+      );
+      comp.signedVol6 +=
+        px * (qy * rz - qz * ry) +
+        py * (qz * rx - qx * rz) +
+        pz * (qx * ry - qy * rx);
+    }
+    closed = compVols.size > 0;
+    for (const comp of compVols.values()) {
+      const minVol: number = 1e-12 * comp.extent * comp.extent * comp.extent;
+      if (!(Math.abs(comp.signedVol6) > minVol)) {
+        closed = false;
+        break;
+      }
+    }
+  }
+  return {
+    closed,
+    rim: { ...mesh, indices: rimIndices },
+  };
+}
+
+/** Connected vertex components of a surface's indexed triangles. */
+function componentsOf(mesh: IAutoMovieMesh): readonly (readonly number[])[] {
+  const indices = mesh.indices!;
+  const vertCount: number = Math.floor(mesh.positions.length / 3);
+  const parent: Int32Array = new Int32Array(vertCount).fill(-1);
+  const find = (x: number): number => {
+    let root: number = x;
+    let p: number = parent[root]!;
+    while (p !== root) {
+      root = p;
+      p = parent[root]!;
+    }
+    let cur: number = x;
+    let cp: number = parent[cur]!;
+    while (cp !== root) {
+      parent[cur] = root;
+      cur = cp;
+      cp = parent[cur]!;
+    }
+    return root;
+  };
+  const unite = (a: number, b: number): void => {
+    const ra: number = find(a);
+    const rb: number = find(b);
+    if (ra !== rb) parent[rb] = ra;
+  };
+  for (let t: number = 0; t + 2 < indices.length; t += 3) {
+    const a: number = indices[t]!;
+    const b: number = indices[t + 1]!;
+    const c: number = indices[t + 2]!;
+    if (parent[a] === -1) parent[a] = a;
+    if (parent[b] === -1) parent[b] = b;
+    if (parent[c] === -1) parent[c] = c;
+    unite(a, b);
+    unite(b, c);
+  }
+  const groups: Map<number, number[]> = new Map();
+  for (let v: number = 0; v < vertCount; ++v) {
+    if (parent[v] === -1) continue;
+    const root: number = find(v);
+    let list: number[] | undefined = groups.get(root);
+    if (list === undefined) {
+      list = [];
+      groups.set(root, list);
+    }
+    list.push(v);
+  }
+  return [...groups.values()];
+}
+
+/** Connected components of `cloth` that contain no crossing triangle. */
+function uncrossedComponents(
+  cloth: IAutoMovieMesh,
+  crossings: readonly IAutoMovieMeshCrossing[],
+): readonly (readonly number[])[] {
+  const components: readonly (readonly number[])[] = componentsOf(cloth);
+  if (components.length <= 1) return [];
+  const crossedVerts: Set<number> = new Set();
+  const indices = cloth.indices!;
+  for (const { triangle } of crossings) {
+    const base: number = 3 * triangle;
+    crossedVerts.add(indices[base]!);
+    crossedVerts.add(indices[base + 1]!);
+    crossedVerts.add(indices[base + 2]!);
+  }
+  return components.filter(
+    (component) => !component.some((vertex) => crossedVerts.has(vertex)),
+  );
+}
+
+function pointOf({ positions }: IAutoMovieMesh, vertex: number): number[] {
+  return Array.from(positions.slice(3 * vertex, 3 * vertex + 3));
+}
+
+/** Six times the volume of a tetrahedron, positive where `d` lies on the outer side of `a b c`. */
+function volume(
+  a: readonly number[],
+  b: readonly number[],
+  c: readonly number[],
+  d: readonly number[],
+): number {
+  const [ux, uy, uz] = [b[0]! - a[0]!, b[1]! - a[1]!, b[2]! - a[2]!];
+  const [vx, vy, vz] = [c[0]! - a[0]!, c[1]! - a[1]!, c[2]! - a[2]!];
+  const [wx, wy, wz] = [d[0]! - a[0]!, d[1]! - a[1]!, d[2]! - a[2]!];
+  return (uy * vz -
+    uz * vy) * wx +
+    (uz * vx -
+    ux * vz) * wy +
+    (ux * vy -
+    uy * vx) * wz;
+}

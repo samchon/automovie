@@ -7,6 +7,7 @@ import type {
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import * as AutoMovieGeometryConstructionPortOperations from "../../operations/AutoMovieGeometryConstructionPortOperations";
 import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
+import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const constructionPortAddress = AutoMovieGeometryConstructionPortOperations.constructionPortAddress;
@@ -116,9 +117,9 @@ export function constructionPortRadialRange(
     }
   }
 
-  const stationBound = bound(y0, a, Math.cos(clock), station, "station");
+  const stationBound = bound(y0, a, cosBinary64(clock), station, "station");
   if (!stationBound.success) return stationBound;
-  const phaseBound = bound(p0, b, loop.sense * Math.sin(clock), phase, "phase");
+  const phaseBound = bound(p0, b, loop.sense * sinBinary64(clock), phase, "phase");
   if (!phaseBound.success) return phaseBound;
   const stationLimit = stationBound.value;
   const phaseLimit = phaseBound.value;

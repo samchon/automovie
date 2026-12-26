@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -33,5 +34,5 @@ export function sphereMeetsSidePlanes(
 function planeScale(slope: number): number {
   return slope >= -1e150 && slope <= 1e150
     ? Math.sqrt(1 + slope * slope)
-    : Math.hypot(1, slope);
+    : AutoMovieGeometryMath.hypot(1, slope);
 }

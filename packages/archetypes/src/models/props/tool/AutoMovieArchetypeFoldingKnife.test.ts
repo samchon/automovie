@@ -214,4 +214,16 @@ describe("AutoMovieArchetypeFoldingKnife", (): void => {
     ] as const)
       assertArchetypeFault(AutoMovieArchetypeFoldingKnife.create({ ...OWN, ...change }), reason);
   });
+
+  test("shapes the blade profile from custom shape parameters", (): void => {
+    const stock = knife(OWN).built;
+    const custom = knife({
+      ...OWN,
+      shape: { shoulder: 0.5, spine: 0.9, edge: -0.9, tip: 0.1, blunt: 0.08, grind: 0.8 },
+    }).built;
+    const bladeOf = (model: typeof stock) =>
+      model.parts.filter(({ name }) => name === "blade");
+    assert.ok(bladeOf(custom).length > 0);
+    assert.notDeepEqual(bladeOf(custom), bladeOf(stock));
+  });
 });

@@ -52,12 +52,12 @@ test("seats an arrow's nock at the origin, centres the shaft grip and puts the t
       ): number => site(id).frame.translation.y;
       const label: string = `${params.model}@${seed}`;
       assert.ok(Math.abs(height("nock")) <= 1e-9, label);
-      assert.ok(Math.abs(height("shaft") - length / 2) <= 1e-9, label);
+      assert.ok(Math.abs(height("shaftGrip") - length / 2) <= 1e-9, label);
       assert.ok(Math.abs(height("tip") - length) <= 1e-9, label);
       assert.ok(Math.abs(height("nockGrip") - 0.03) <= 1e-9, label);
       // The shaft grip closes round the shaft's measured diameter.
       const across: number = archetypeExtent(built.reader, "x").size;
-      assert.ok(Math.abs(site("shaft").aperture! - across) <= 1e-9, label);
+      assert.ok(Math.abs(site("shaftGrip").aperture! - across) <= 1e-9, label);
       assert.deepEqual(inspectArchetypeModel(compiler, built.publication), []);
     }
 });

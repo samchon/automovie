@@ -11,13 +11,14 @@ import assert from "node:assert/strict";
 import { inflateSync } from "node:zlib";
 import { beforeAll, describe, test } from "vitest";
 
-import { AutoMovieHumanPreparedSkin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
+import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
+import { prepareHumanMasterSkin } from "../test/skin-rig/prepareHumanMasterSkin";
+import { useHumanTestSharedStore } from "../test/skin-rig/useHumanTestSharedStore";
 import type { IHumanFaceLandmarks } from "../skin-relief/IHumanFaceLandmarks";
 import { locateHumanFaceLandmarks } from "../skin-relief/locateHumanFaceLandmarks";
-import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
-import { prepareHumanMasterSurface } from "../test/skin-rig/prepareHumanMasterSurface";
 import type { IHumanSkinSites } from "./IHumanSkinSites";
 import type { IHumanTexturedSkin } from "./IHumanTexturedSkin";
+import { creaseHumanHands } from "./creaseHumanHands";
 import { findHumanConjunctiva } from "./findHumanConjunctiva";
 import { paintHumanIris } from "./paintHumanIris";
 import { prepareHumanLipTexels } from "./prepareHumanLipTexels";
@@ -41,6 +42,8 @@ const AUTHOR: Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation"> = {
   } as IAutoMovieHumanParameters["appearance"],
 };
 
+useHumanTestSharedStore();
+
 /** The delivered master of one generated person, dressed in its own skin. */
 describe.each([
   ["averageWoman", HUMAN_TEST_PEOPLE.averageWoman],
@@ -49,18 +52,14 @@ describe.each([
 ] as const)("%s", (_name, person) => {
   let skin: IAutoMovieHumanPreparedSkin;
   let drawn: IHumanTexturedSkin;
+  let regions: ReturnType<typeof prepareHumanSkinRegions>;
   let sites: IHumanSkinSites;
   let corners: ArrayLike<number>;
   let areas: Float64Array;
   let wall: Uint8Array;
 
   beforeAll((): void => {
-    const surface: ReturnType<typeof prepareHumanMasterSurface> = prepareHumanMasterSurface(person);
-    const identity: string = AutoMovieHumanPreparedSkin.identity(surface);
-    const bytes: Uint8Array = AutoMovieHumanPreparedSkin.encode(
-      AutoMovieHumanPreparedSkin.prepare(surface), identity, 15 * 1024 ** 2,
-    );
-    skin = AutoMovieHumanPreparedSkin.decode(bytes, identity, bytes.length);
+    skin = prepareHumanMasterSkin(person);
     corners = skin.bodyMesh.indices!;
     const at: ArrayLike<number> = skin.bodyMesh.positions;
     areas = Float64Array.from({ length: corners.length / 3 }, (_: unknown, t: number): number => {
@@ -74,7 +73,8 @@ describe.each([
     wall = findHumanConjunctiva(skin, Array.from(at), corners);
     const face: IHumanFaceLandmarks | null = locateHumanFaceLandmarks(skin);
     assert.ok(face !== null);
-    sites = weighHumanSkinSites(skin, prepareHumanSkinRegions(skin), face);
+    regions = prepareHumanSkinRegions(skin);
+    sites = weighHumanSkinSites(skin, regions, face);
   }, 900_000);
 
   // Its reported duration is the cost of one commissioned skin.
@@ -119,22 +119,41 @@ describe.each([
     assert.ok(finest > 0.99, `the finest facial triangle keeps ${finest} of the texel density`);
   });
 
-  test("keeps relief on the face and the lips, and marks off the mouth", (): void => {
+  test("keeps relief on the face, lips and hand creases, and marks off the mouth", (): void => {
     const relief: Uint8Array = read(drawn, bodyMaterial(drawn).normalTexture);
     const uvs: Float64Array = layout(drawn);
-    const { lining, vermilion }: ReturnType<typeof prepareHumanSkinRegions> = prepareHumanSkinRegions(skin);
+    const { lining, vermilion } = regions;
+    const positions: ArrayLike<number> = skin.bodyMesh.positions;
+    const normals: ArrayLike<number> = skin.bodyMesh.normals!;
     // The lips have furrows of their own, also where they turn into the mouth.
     const lips: Uint8Array = prepareHumanLipTexels(
-      vermilion!, skin.bodyMesh.positions, corners, skin.coordinates,
+      vermilion!, positions, corners, skin.coordinates,
     ).triangles;
+    // The hands carry finger-joint and palm creases baked alongside facial relief.
+    const creases: ReturnType<typeof creaseHumanHands> = creaseHumanHands(skin.restBones);
+    const folding: Uint8Array = new Uint8Array(positions.length / 3);
+    for (let v: number = 0; v < folding.length; ++v) {
+      const o: number = 3 * v;
+      folding[v] = Number(creases.near(
+        { x: positions[o]!, y: positions[o + 1]!, z: positions[o + 2]! },
+        { x: normals[o]!, y: normals[o + 1]!, z: normals[o + 2]! },
+      ));
+    }
+    const creased = (t: number): boolean =>
+      (folding[corners[3 * t]!]! | folding[corners[3 * t + 1]!]! | folding[corners[3 * t + 2]!]!) === 1;
     let faces: number = 0;
     let tilted: number = 0;
+    let hands: number = 0;
+    let handTilted: number = 0;
     for (let t: number = 0; t < areas.length; ++t) {
       const at: number = texel(uvs, t);
       const flat: boolean = Math.abs(relief[at]! - 127.5) < 1 && Math.abs(relief[at + 1]! - 127.5) < 1;
       if (facial(sites.face, t)) {
         ++faces;
         if (!flat) ++tilted;
+      } else if (creased(t)) {
+        ++hands;
+        if (!flat) ++handTilted;
       } else if (lips[t] === 0 && (wall[t] === 1 || [0, 1, 2].every((k: number): boolean => sites.face[corners[3 * t + k]!] === 0)))
         // A triangle that holds no centre has no texel, and the one under it is its neighbour's.
         for (const own of centres(uvs, t))
@@ -144,6 +163,7 @@ describe.each([
           );
     }
     assert.ok(faces > 0 && tilted > 0, `${tilted} of ${faces} facial triangles carry relief`);
+    assert.ok(hands > 0 && handTilted > 0, `${handTilted} of ${hands} hand-crease triangles carry relief`);
     for (const v of lining)
       assert.ok(sites.bare[v] === 0);
   }, 300_000);

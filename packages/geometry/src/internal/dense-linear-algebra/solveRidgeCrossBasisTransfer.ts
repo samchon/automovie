@@ -10,9 +10,7 @@ import { prepareDenseCholesky } from "./prepareDenseCholesky";
  * rectangular `eye(rows, cols)`).
  *
  * @reference [GNM](https://github.com/google/GNM): the regularized transfer between two
- * bases,
- * `gnm/shape/conversion/openxr/openxr_to_pca/expression_basis_conversion.py:24-47` at
- * 786bc242b0c3 (Apache-2.0)
+ * bases
  */
 export function solveRidgeCrossBasisTransfer(
   source: Float64Array,

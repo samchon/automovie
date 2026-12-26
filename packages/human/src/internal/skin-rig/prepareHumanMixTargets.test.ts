@@ -107,4 +107,71 @@ describe("prepareHumanMixTargets", (): void => {
   test("asks nothing of two ways of one jaw", (): void => {
     assert.deepEqual(correct({ jawForward: [1, 0.7], jawLeft: [-1, 0.6] }).correctives, []);
   });
+
+  test("keeps raiseTogether on empty moved-face intersections and produces identical corrective arrays", (): void => {
+    // Two disjoint base expressions (moving opposite outer edges) plus a combination target driven by both.
+    const leftEdge: IAutoMovieMeshMorphTarget = {
+      name: "browDownLeft",
+      indices: [0],
+      positions: [0.0005, 0, 0],
+      normals: null,
+    };
+    const rightEdge: IAutoMovieMeshMorphTarget = {
+      name: "noseSneerLeft",
+      indices: [30],
+      positions: [-0.0005, 0, 0],
+      normals: null,
+    };
+    const combined: IAutoMovieMeshMorphTarget = {
+      name: "browDownLeft_noseSneerLeft",
+      ...SHEET.press(1, 0.9),
+      weight: { factors: ["browDownLeft", "noseSneerLeft"].map(weighHumanExpression) },
+    };
+    const posedCalls: string[][] = [];
+    const baseRig = prepareHumanSkinPoser({
+      rig: {
+        type: "rig",
+        id: "head",
+        links: [{ id: "head", mass: null, solids: [] }],
+        channels: ["browDownLeft", "noseSneerLeft"].map((id) => ({
+          id, unit: "share", range: { least: 0, most: 1 }, rest: 0,
+        })),
+      },
+      root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    });
+    const weights: number[] = new Array<number>(4 * COUNT).fill(0);
+    for (let v: number = 0; v < COUNT; ++v) weights[4 * v] = 1;
+    prepareHumanMixTargets({
+      accuracy: HUMAN_SKIN_ACCURACY,
+      mesh: {
+        positions: SHEET.positions,
+        normals: SHEET.normals,
+        indices: SHEET.indices,
+        uvs: null,
+        targets: [leftEdge, rightEdge, combined],
+        skin: { joints: ["head"], method: "linear", boneIndices: new Array<number>(4 * COUNT).fill(0), weights },
+      },
+      rig: {
+        ...baseRig,
+        place: (values) => {
+          posedCalls.push(values.map(({ coordinate }) => coordinate.of));
+          return baseRig.place(values);
+        },
+      },
+      channels: [],
+      vertices: SHEET.indices,
+      seen: new Uint8Array(COUNT).fill(1),
+      held: new Uint8Array(COUNT),
+      shape: AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape(SHEET),
+    });
+    // Even though browDownLeft and noseSneerLeft have an empty face intersection, raiseTogether still triggers posing the pair.
+    assert.ok(
+      posedCalls.some((names) => names.length === 2 && names.includes("browDownLeft") && names.includes("noseSneerLeft")),
+    );
+
+    // Deterministic repeatability of corrective arrays across identical runs.
+    const first = correct({ browDownLeft: [1, 0.7], noseSneerLeft: [-1, 0.6] }).correctives;
+    const second = correct({ browDownLeft: [1, 0.7], noseSneerLeft: [-1, 0.6] }).correctives;
+    assert.deepEqual(first, second);
+  });
 });

@@ -26,7 +26,7 @@ type RoundSection = IAutoMovieModelDeclaration.IBind<
 >;
 type Body = Pick<
   IAutoMovieModelDeclaration<Affordance, Dimension>,
-  "parts" | "connections" | "joints" | "relations" | "sites" | "stands"
+  "parts" | "connections" | "joints" | "relations" | "sites" | "stands" | "rig"
 >;
 
 /** Sides of the coil basket, enough to look round. */
@@ -41,12 +41,14 @@ export function createScenicBasketArchetype(
   const depth = { dimension: "depth" } as const;
   const height = { dimension: "height" } as const;
   const mass = { dimension: "mass" } as const;
+  const { piece: _piece, ...drawParams } =
+    params.kind === "coilBasket" ? params : { ...params, piece: undefined };
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "scenicContainer",
     name: SCENIC_CONTAINER_NAMES[params.kind],
-    draw: drawScenicContainer(params.kind, params, seed),
+    draw: drawScenicContainer(params.kind, drawParams, seed),
     ...(params.kind === "coilBasket"
       ? declareCoilBasket(
           width,
@@ -171,6 +173,16 @@ function declareCoilBasket(
         travel: scaled(build.lift, height),
       },
     ],
+    ...(piece !== "whole"
+      ? {}
+      : {
+          rig: {
+            coordinates: [
+              { coordinate: { of: "lid" }, stiffness: 0, damping: 0, friction: 0 },
+            ],
+            loose: [{ type: "joints" as const, id: "lidLoose", joints: ["lid"] }],
+          },
+        }),
     sites: touching([
       ...(hollow ? [declareScenicSupport("inside", "foot", ["foot-wall"])] : []),
       ...(lidded

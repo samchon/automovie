@@ -31,7 +31,7 @@ describe("AutoMovieArchetypeFloorHazardPatch", (): void => {
       }),
     );
     assert.deepEqual([...water].sort(), ["center", "perimeter"]);
-    assert.deepEqual(sign, ["signGrip"]);
+    assert.deepEqual([...sign].sort(), ["backFold", "frontFold", "signGrip"]);
   });
 
   test("publishes the stated friction and reports an unstated one", (): void => {
@@ -52,7 +52,7 @@ describe("AutoMovieArchetypeFloorHazardPatch", (): void => {
         ),
       );
       for (const part of publishedParts({ compiler, publication: model }, "water")) {
-        const read = (against: "rubber" | "leather" | "wood") =>
+        const read = (against: "rubber" | "leather" | "wood" | "felt") =>
           compiler.model.product(model, { type: "friction", part, against });
         const rubber = requireArchetypeFixture(read("rubber"));
         assert.equal(rubber.static, WET_FLOOR_FRICTION[0]!.static);
@@ -60,7 +60,12 @@ describe("AutoMovieArchetypeFloorHazardPatch", (): void => {
         const leather = requireArchetypeFixture(read("leather"));
         assert.equal(leather.static, friction.static);
         assert.equal(leather.kinetic, friction.kinetic);
-        assert.ok(!read("wood").success);
+        const wood = read("wood");
+        assert.ok(
+          wood.success && wood.warnings?.some(({ kind }) => kind === "missing"),
+          JSON.stringify(wood),
+        );
+        assert.ok(!read("felt").success);
       }
     }
   });
@@ -77,5 +82,22 @@ describe("AutoMovieArchetypeFloorHazardPatch", (): void => {
     assert.ok(
       faults.some(({ segments }) => segments.includes("thickness")),
     );
+  });
+
+  test("applies the stated water look to the water part", (): void => {
+    const look = { color: "#123456", opacity: 0.4, roughness: 0.2 } as const;
+    for (const kind of ["puddle", "wetFloorPatch"] as const) {
+      const declaration = AutoMovieArchetypeFloorHazardPatch.create({
+        kind,
+        ...REFERENCE[kind],
+        look,
+      });
+      requireArchetypeFixture(compiler.model.compile(declaration));
+      const water = declaration.parts.find(({ id }) => id === "water");
+      assert.ok(water);
+      assert.equal(water.color, look.color);
+      assert.equal(water.opacity, look.opacity);
+      assert.equal(water.roughness, look.roughness);
+    }
   });
 });

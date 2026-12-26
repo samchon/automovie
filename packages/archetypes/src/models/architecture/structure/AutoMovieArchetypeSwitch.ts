@@ -122,4 +122,26 @@ export namespace AutoMovieArchetypeSwitch {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Reference measurements for each kind, in metres, degrees and kilograms. */
+  export const REFERENCE = {
+    rocker: {
+      size: 0.105,
+      width: 0.04,
+      tilt: 4,
+      faceDepth: 0.006,
+      plateDepth: 0.004,
+      margin: 0.015,
+      mass: 0.075,
+    },
+    button: {
+      size: 0.025,
+      width: 0.025,
+      travel: 0.002,
+      faceDepth: 0.006,
+      plateDepth: 0.004,
+      margin: 0.015,
+      mass: 0.075,
+    },
+  } as const;
 }

@@ -312,6 +312,44 @@ ${note("B", 4, 1, "<technical><string>2</string><fingering>3</fingering></techni
     assert.deepEqual(keys.findings!.map(({ path }) => path), ["part[0]"]);
   });
 
+  test("caps extreme repeat counts, ignores prototype beat units, and refuses unsafe division LCMs", () => {
+    const repeated: IAutoMovieScore = AutoMovieIngestMusicXml.decode(
+      document(
+        `<measure number="1"><attributes><divisions>1</divisions></attributes><sound tempo="60"/>${note("C", 4, 1, "")}<barline location="right"><repeat direction="backward" times="200000"/></barline></measure>`,
+      ),
+    );
+    assert.equal(repeated.played.length, 100_000);
+    assert.ok(
+      repeated.unsupported.some(
+        ({ kind, reason }): boolean =>
+          kind === "repeat" && reason.includes("100000"),
+      ),
+      JSON.stringify(repeated.unsupported),
+    );
+
+    const protoUnit: AutoMovieIngestMusicXml.IKeyedScore = AutoMovieIngestMusicXml.read(
+      document(
+        `<measure number="1"><attributes><divisions>1</divisions></attributes><direction><direction-type><metronome><beat-unit>constructor</beat-unit><per-minute>120</per-minute></metronome></direction-type></direction>${note("C", 4, 1, "")}</measure>`,
+      ),
+    );
+    assert.deepEqual(protoUnit.tempos, []);
+    assert.deepEqual(
+      protoUnit.findings!.map(({ path }): string => path),
+      ["part[0].measure[0]"],
+    );
+
+    const overflowXml: string = document(
+      `<measure number="1"><attributes><divisions>100003</divisions></attributes>${note("C", 4, 1, "")}</measure>
+<measure number="2"><attributes><divisions>100019</divisions></attributes>${note("D", 4, 1, "")}</measure>
+<measure number="3"><attributes><divisions>100043</divisions></attributes>${note("E", 4, 1, "")}</measure>
+<measure number="4"><attributes><divisions>100049</divisions></attributes>${note("F", 4, 1, "")}</measure>`,
+    );
+    assert.throws(
+      (): unknown => AutoMovieIngestMusicXml.decode(overflowXml),
+      /safe integer range/u,
+    );
+  });
+
   test("refuses a root that is no score and malformed XML", () => {
     const cases: readonly (readonly [string, RegExp])[] = [
       [`<?xml version="1.0"?><opus></opus>`, /score-timewise/],

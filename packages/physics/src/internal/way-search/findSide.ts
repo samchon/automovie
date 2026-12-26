@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IClearanceReadout } from "../clearance/IClearanceReadout";
 import { boundPairWidth } from "../clearance/boundPairWidth";
 import type { IWayRun } from "./IWayRun";
@@ -88,7 +90,7 @@ export function findSide(
     const change: Float64Array = slope.map((value, k) => (ease[k]! * value * shift) / whole);
     // A turn follows its tangent no further than about the shift that is asked.
     const carried: number = change.reduce((most, value, k) =>
-      Math.max(most, Math.abs(value) * Math.hypot(moves[3 * k]!, moves[3 * k + 1]!, moves[3 * k + 2]!)), 0);
+      Math.max(most, Math.abs(value) * AutoMovieGeometryMath.hypot(moves[3 * k]!, moves[3 * k + 1]!, moves[3 * k + 2]!)), 0);
     const share: number = Math.min(1, (ASIDE * shift) / carried);
     return from.map((value, k) =>
       Math.min(Math.max(value + share * change[k]!, room[2 * k]!), room[2 * k + 1]!),
@@ -116,10 +118,21 @@ interface ISide {
   readonly cost: number;
 }
 
-/** Metres that one freedom may carry a point for each metre along the side. Beyond it the freedom moves it past the side and not along. */
+/**
+ * Dimensionless trust-region cap on how far a single degree of freedom may
+ * carry a contact point per unit shift along the chosen search direction
+ * (Kolda, Lewis and Torczon, SIAM Review 45(3), 2003); scale-invariant across
+ * length units. When no sampled direction reduces clearance miss, `findSide`
+ * returns `null` and `findWay` keeps the declared trajectory with `left` naming
+ * the remaining miss.
+ */
 const ASIDE: number = 2;
 
-/** Share by which a later side must be better. Mirrored sides are equal but for rounding. */
+/**
+ * Dimensionless relative improvement floor (`1e-9`) breaking floating-point
+ * ties between symmetric search directions; scale-invariant across length and
+ * cost units.
+ */
 const BETTER: number = 1e-9;
 
 function isBetter(one: ISide, other: ISide): boolean {

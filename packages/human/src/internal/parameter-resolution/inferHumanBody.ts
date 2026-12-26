@@ -1,5 +1,7 @@
 import type {
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanBodyAnatomy,
+  IAutoMovieHumanError,
   IAutoMovieHumanSurveyPrior,
 } from "@automovie/interface";
 
@@ -12,6 +14,7 @@ import { HUMAN_INFERENCE_POLICY_VERSION } from "./HUMAN_INFERENCE_POLICY_VERSION
 import { HUMAN_PARAMETER_FIELDS } from "./HUMAN_PARAMETER_FIELDS";
 import { HUMAN_PARAMETER_SCHEMA_VERSION } from "./HUMAN_PARAMETER_SCHEMA_VERSION";
 import { humanBodyParameterConstraints } from "./humanBodyParameterConstraints";
+import { humanParameterError } from "./humanParameterError";
 
 /**
  * Infer missing sites from all admitted observations and the mass together. Without a sex or
@@ -22,16 +25,36 @@ export function inferHumanBody(
   covariates: IAutoMovieHumanSurveyPrior | null,
   path: string,
   selected?: keyof IAutoMovieHumanBodyAnatomy,
+  notes?: IAutoMovieHumanError[],
 ): AutoMovieHumanParameters.IBodyEstimate {
   const group: typeof HUMAN_PARAMETER_FIELDS.body.fields.anatomy =
     HUMAN_PARAMETER_FIELDS.body.fields.anatomy;
   const { sex }: IAutoMovieHumanBodyAnatomy = observed;
-  const known: Partial<Record<HumanMeasureName, number>> = readHumanMeasures({ body: { anatomy: observed } });
+  const shoulderNotes: IAutoMovieConstructionDiagnostic[] = [];
+  let known: Partial<Record<HumanMeasureName, number>>;
   if (covariates !== null && sex !== undefined) {
-    const stature: number = estimateHumanMeasures(known, sex).stature.value;
-    known.mass = covariates.type === "mass"
+    const initial: Partial<Record<HumanMeasureName, number>> = readHumanMeasures({ body: { anatomy: observed } });
+    const stature: number = estimateHumanMeasures(initial, sex).stature.value;
+    const mass: number = covariates.type === "mass"
       ? covariates.massKg
       : (covariates.bmi * stature * stature) / 1e6;
+    known = readHumanMeasures({ body: { anatomy: observed } }, { extra: { mass }, notes: shoulderNotes });
+  } else {
+    known = readHumanMeasures({ body: { anatomy: observed } }, { notes: shoulderNotes });
+  }
+  if (notes !== undefined) {
+    for (const diagnostic of shoulderNotes) {
+      notes.push({
+        ...humanParameterError(
+          "measurement",
+          `${path}.${diagnostic.contract}`,
+          "an across-back shoulder width reachable by the stated shoulder heights",
+          diagnostic.detail,
+          observed.acrossBackShoulderWidth,
+        ),
+        severity: "warning",
+      });
+    }
   }
   const estimates: ReturnType<typeof estimateHumanMeasures> | null =
     covariates === null || sex === undefined ? null : estimateHumanMeasures(known, sex);
@@ -45,6 +68,10 @@ export function inferHumanBody(
       : [selected]
   ) {
     if (observed[key] !== undefined) continue;
+    if (covariates === null) {
+      missing.push({ key, reason: "covariates" });
+      continue;
+    }
     if (!Object.hasOwn(HUMAN_MEASURE_TABLE.female, key)) {
       missing.push({ key, reason: "unmodelled" });
       continue;
@@ -54,6 +81,10 @@ export function inferHumanBody(
       continue;
     }
     const { value, deviation } = estimates[key as Site & HumanMeasureName];
+    if (!(0 < value && value < Infinity)) {
+      missing.push({ key: key as Site, reason: "conflict" });
+      continue;
+    }
     anatomy[key as Site] = value;
     inferred.push(Object.freeze({ key: key as Site, value, deviationMm: deviation }));
   }

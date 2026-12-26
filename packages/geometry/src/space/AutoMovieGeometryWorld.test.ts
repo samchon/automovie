@@ -562,4 +562,92 @@ describe("AutoMovieGeometryWorld prepared surface heights", (): void => {
     > = AutoMovieGeometryWorld.prepareGroundSample(stepOnly);
     assert.deepEqual(stepSample(uncovered), null, "an uncovered point has no height or normal");
   });
+
+  test("prepareGroundSurfaceIndex selects stacked surfaces across axes and returns -1 off-surface; ramp and heightfield reject NaN", (): void => {
+    const poly = [
+      { x: -10, z: -10 },
+      { x: 10, z: -10 },
+      { x: 10, z: 10 },
+      { x: -10, z: 10 },
+    ];
+    const low: IAutoMovieWorldSurface = AutoMovieGeometryWorld.terrain({
+      id: "low",
+      polygon: poly,
+      height: 0,
+      walkable: true,
+    });
+    poly[0]!.x = -999;
+    assert.equal(low.polygon[0]!.x, -10);
+    const high: IAutoMovieWorldSurface = AutoMovieGeometryWorld.terrain({
+      id: "high",
+      polygon: [
+        { x: -1, z: -1 },
+        { x: 1, z: -1 },
+        { x: 1, z: 1 },
+        { x: -1, z: 1 },
+      ],
+      height: 4.5,
+      walkable: false,
+    });
+    assert.deepEqual(high.height, { kind: "constant", value: 4.5 });
+    assert.equal(high.walkable, false);
+    const obliqueRamp: IAutoMovieWorldSurface = AutoMovieGeometryWorld.ramp({
+      id: "oblique",
+      from: { x: 0, z: 0 },
+      to: { x: 3, z: 4 },
+      width: 2,
+      baseHeight: 1,
+      rise: 2,
+      walkable: true,
+    });
+    const indexOf = AutoMovieGeometryWorld.prepareGroundSurfaceIndex([low, obliqueRamp]);
+    assert.equal(indexOf({ x: 1.5, z: 2 }), 1);
+    assert.equal(indexOf({ x: 1.5, z: 2, below: 0.5 }), 0);
+    assert.equal(indexOf({ x: 25, z: 25 }), -1);
+
+    for (const badRamp of [
+      { id: "nan-from", from: { x: Number.NaN, z: 0 }, to: { x: 1, z: 0 }, width: 1, baseHeight: 0, rise: 0, walkable: true },
+      { id: "nan-width", from: { x: 0, z: 0 }, to: { x: 1, z: 0 }, width: Number.NaN, baseHeight: 0, rise: 0, walkable: true },
+      { id: "nan-base", from: { x: 0, z: 0 }, to: { x: 1, z: 0 }, width: 1, baseHeight: Number.NaN, rise: 0, walkable: true },
+      { id: "nan-rise", from: { x: 0, z: 0 }, to: { x: 1, z: 0 }, width: 1, baseHeight: 0, rise: Number.NaN, walkable: true },
+    ] as const) {
+      assert.throws(() => AutoMovieGeometryWorld.ramp(badRamp));
+    }
+
+    const nanOrigin = AutoMovieGeometryWorld.prepareHeightfield({
+      id: "nan-origin",
+      polygon: [
+        { x: 0, z: 0 },
+        { x: 2, z: 0 },
+        { x: 2, z: 2 },
+        { x: 0, z: 2 },
+      ],
+      origin: { x: Number.NaN, z: 0 },
+      spacing: { x: 1, z: 1 },
+      columns: 2,
+      rows: 2,
+      height: (): number => 0,
+      walkable: true,
+    });
+    assert.equal(nanOrigin.success, false);
+    assert.equal(nanOrigin.value, null);
+
+    const nanSample = AutoMovieGeometryWorld.prepareHeightfield({
+      id: "nan-sample",
+      polygon: [
+        { x: 0, z: 0 },
+        { x: 2, z: 0 },
+        { x: 2, z: 2 },
+        { x: 0, z: 2 },
+      ],
+      origin: { x: 0, z: 0 },
+      spacing: { x: 1, z: 1 },
+      columns: 2,
+      rows: 2,
+      height: (): number => Number.NaN,
+      walkable: true,
+    });
+    assert.equal(nanSample.success, false);
+    assert.equal(nanSample.value, null);
+  });
 });

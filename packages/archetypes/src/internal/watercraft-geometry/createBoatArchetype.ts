@@ -70,7 +70,7 @@ export function createBoatArchetype(
           value: params.kind,
           options: {
             rowboat: optionOf(BOAT_FORMS.rowboat, BOAT_BANDS.rowboat, params, {
-              model: hulls(BOAT_MODELS.rowboat, params),
+              model: rowboats(params),
               ...lacking("layup", params.layup),
             }),
             canoe: optionOf(BOAT_FORMS.canoe, BOAT_BANDS.canoe, params, {
@@ -160,6 +160,18 @@ function hulls(
         },
       ]),
     ),
+  );
+}
+
+/** The read rowboats; their standard blades are already supplied by `BOAT_BANDS.rowboat`. */
+function rowboats(params: AutoMovieArchetypeBoat.IParams): IAutoMovieModelChoice<Dimension> {
+  return hulls(
+    Object.fromEntries(
+      Object.entries(BOAT_MODELS.rowboat).map(
+        ([hull, { bladeLength: _l, bladeWidth: _w, ...figures }]) => [hull, figures],
+      ),
+    ),
+    params,
   );
 }
 

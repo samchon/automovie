@@ -1,4 +1,5 @@
-import type { AutoMovieArchetypeLongTool } from "../../../models/props/tool/AutoMovieArchetypeLongTool";
+import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
+import type { LongImplementDrawKind } from "../../../internal/hand-tool-geometry/LongImplementDrawKind";
 
 /** Independent specimen measurements in metres and kilograms. */
 export const LONG_TOOL_INPUTS = {
@@ -13,5 +14,5 @@ export const LONG_TOOL_INPUTS = {
   spongeRammer: { kind: "spongeRammer" },
   trailHandspike: { kind: "trailHandspike" },
 } as const satisfies {
-  [K in AutoMovieArchetypeLongTool.Kind]: Extract<AutoMovieArchetypeLongTool.IParams, { kind: K }>;
+  [K in LongImplementDrawKind]: Extract<ILongImplementDrawParams, { kind: K }>;
 };

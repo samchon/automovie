@@ -60,14 +60,14 @@ export namespace AutoMovieArchetypeCableMachine {
    * With a `seat`:
    *
    * - `seat`: the seat, its sitter facing the column.
-   * - `kneeHold`: the roller over the thighs.
+   * - `kneeRest`: the roller over the thighs.
    * - `leftFoot`, `rightFoot`: the plates the soles press on.
    */
   export type Affordance =
     | "carriage" | "swing" | "aim" | "twist" | "draw" | "stack" | "grip"
     | "leftCarriage" | "leftSwing" | "leftAim" | "leftTwist" | "leftDraw" | "leftStack" | "leftGrip"
     | "rightCarriage" | "rightSwing" | "rightAim" | "rightTwist" | "rightDraw" | "rightStack" | "rightGrip"
-    | "seat" | "kneeHold" | "leftFoot" | "rightFoot";
+    | "seat" | "kneeRest" | "leftFoot" | "rightFoot";
 
   /**
    * Every dimension, described at the parameters. Those of a seat, its roller and
@@ -279,4 +279,29 @@ export namespace AutoMovieArchetypeCableMachine {
     /** Angle a plate leans back from upright, degrees. */
     tilt: number;
   }
+
+  /** Reference single-column measurements in metres and kilograms. */
+  export const REFERENCE = {
+    height: 2.2,
+    width: 0.7,
+    depth: 0.75,
+    tube: 0.06,
+    mass: 180,
+    stackMass: 90,
+    selected: 20,
+    stackWidth: 0.3,
+    stackDepth: 0.15,
+    stackHeight: 0.9,
+    ratio: 2,
+    low: 0.25,
+    high: 1.95,
+    reach: 0.18,
+    pulley: 0.12,
+    cable: 0.006,
+    hang: 0.2,
+    draw: 2,
+    handleLength: 0.13,
+    handleDiameter: 0.032,
+    yoke: 0.09,
+  } as const;
 }

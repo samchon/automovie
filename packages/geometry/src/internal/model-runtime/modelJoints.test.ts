@@ -126,29 +126,60 @@ describe("modelJoints", (): void => {
     }
   });
 
-  test("a stiff link lies on a path with both of its ends", (): void => {
+  test("a stiff link lies on a path with both of its ends at exact chord length", (): void => {
     const [radius, link] = [0.25, 0.4];
+    const pieces = [{ length: 1 }, { radius, turn: 180 }, { length: 1 }, { radius, turn: 180 }] as const;
     const path: ICoursePath = coursePath({
-      type: "path", closed: true, link,
-      pieces: [{ length: 1 }, { radius, turn: 180 }, { length: 1 }, { radius, turn: 180 }],
+      type: "path", closed: true, link, pieces,
     });
-    for (const way of [0.1, 0.9, 1.3, path.length - 0.05]) {
+    const barePath: ICoursePath = coursePath({
+      type: "path", closed: true, pieces,
+    });
+    const distanceToOval = (x: number, z: number): number => {
+      if (z >= 0 && z <= 1) return Math.min(Math.abs(x), Math.abs(x - 2 * radius));
+      const zc: number = z > 1 ? 1 : 0;
+      return Math.abs(Math.hypot(x - radius, z - zc) - radius);
+    };
+    for (const way of [0.1, 0.5, 0.9, 1.0, 1.15, 1.3, 1 + Math.PI * radius / 2, path.length - 0.05]) {
       const { translation, rotation } = path.at(way);
-      for (const side of [-1, 1]) {
-        const end = rotateVector(rotation, { x: 0, y: 0, z: 1 });
-        const bare = coursePath({
-          type: "path", closed: true,
-          pieces: [{ length: 1 }, { radius, turn: 180 }, { length: 1 }, { radius, turn: 180 }],
-        }).at((way + side * link / 2 + path.length) % path.length).translation;
-        const [dx, dz] = [bare.x - translation.x, bare.z - translation.z];
-        // Each end of the path's chord lies on the line of the link, to its own side.
-        assert.ok(Math.abs(dx * end.z - dz * end.x) < 1e-9);
-        assert.ok(side * (dx * end.x + dz * end.z) > 0);
+      const axis = rotateVector(rotation, { x: 0, y: 0, z: 1 });
+      const ends = ([-1, 1] as const).map((side) => ({
+        x: translation.x + side * (link / 2) * axis.x,
+        z: translation.z + side * (link / 2) * axis.z,
+      }));
+      // Both physical ends of the stiff link lie directly on the path with no overhang.
+      for (const end of ends) {
+        assert.ok(distanceToOval(end.x, end.z) < 1e-9, `way=${way} end=(${end.x},${end.z})`);
+        assert.ok(end.x >= -1e-9 && end.x <= 2 * radius + 1e-9, `way=${way} x=${end.x}`);
+      }
+      assert.ok(Math.abs(Math.hypot(ends[1]!.x - ends[0]!.x, ends[1]!.z - ends[0]!.z) - link) < 1e-9);
+    }
+    // On a flat straight, the link midpoint matches the bare path exactly.
+    const flat = path.at(0.5).translation;
+    const bareFlat = barePath.at(0.5).translation;
+    assert.ok(Math.hypot(flat.x - bareFlat.x, flat.z - bareFlat.z) < 1e-12);
+    // In the middle of a turn the chord lies nearer to its centre by the chord sagitta.
+    const { translation } = path.at(1 + Math.PI * radius / 2);
+    assert.ok(Math.abs(translation.z - 1 - Math.sqrt(radius * radius - (link / 2) * (link / 2))) < 1e-9);
+
+    // MovingWalkway-sized ovals keep every turning pallet corner strictly inside [-radius, +radius].
+    for (const { length, pitch, turn } of [
+      { length: 8, pitch: 0.4, turn: 0.25 },
+      { length: 6, pitch: 0.5, turn: 0.3 },
+    ]) {
+      const lap: number = 2 * length + 2 * Math.PI * turn;
+      const oval: ICoursePath = coursePath({ type: "oval", lap, radius: turn, link: pitch });
+      const count: number = Math.ceil(lap / pitch);
+      const step: number = lap / count;
+      for (let k: number = 0; k < count; ++k) {
+        const { translation: mid, rotation } = oval.at((k * step) % lap);
+        const dir = rotateVector(rotation, { x: 0, y: 0, z: 1 });
+        for (const side of [-1, 1] as const) {
+          const x: number = mid.x + side * (pitch / 2) * dir.x;
+          assert.ok(x >= -turn - 1e-9 && x <= turn + 1e-9, `k=${k} x=${x} turn=${turn}`);
+        }
       }
     }
-    // In the middle of a turn the chord lies nearer to its centre by the sagitta.
-    const { translation } = path.at(1 + Math.PI * radius / 2);
-    assert.ok(Math.abs(translation.z - 1 - radius * Math.cos(link / 2 / radius)) < 1e-9);
   });
 
   test("a formed part has one target for each other shape, and its site goes along", (): void => {

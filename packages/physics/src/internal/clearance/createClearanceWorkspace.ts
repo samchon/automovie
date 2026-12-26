@@ -22,6 +22,8 @@ export function createClearanceWorkspace(
       ...solids.flatMap((solid) => solid.type === "convex" ? [solid.corners] : []),
     ]),
     triangles,
+    surfaceTriangles: new Map(),
+    facetAxes: new Float64Array(20),
     found: Separation.createSeparation(),
     trial: createClearanceReadout(),
     best: createClearanceReadout(),

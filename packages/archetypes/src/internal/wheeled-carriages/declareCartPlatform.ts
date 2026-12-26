@@ -64,10 +64,24 @@ export function declareCartPlatform(axle: string): ICartBody {
           },
         ]),
       ],
+      fits: [
+        {
+          parts: [axle, "floor"],
+          depth: scaled(0.5, quantity<Dimension>("axleDiameter")),
+        },
+        {
+          parts: ["siding-front", "siding-left", "siding-right"],
+          depth: scaled(0.5, thick),
+        },
+        {
+          parts: ["rim", "siding-front", "siding-left", "siding-right"],
+          depth: scaled(0.5, rail),
+        },
+      ],
       connections,
       sites: [
         {
-          id: "floor",
+          id: "inside",
           at: { part: "floor", align: { y: "max" } },
           width,
           depth,

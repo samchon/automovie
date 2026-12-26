@@ -52,7 +52,7 @@ describe("approximateRecoveryCompactCurve", (): void => {
   test("fits with an assumed budget where the stated one has no meaning", (): void => {
     const { diagnostics, ...sound } = approximateRecoveryCompactCurve(cubic, options);
     assert.equal(sound.status, "complete");
-    for (const [name, stated] of [["maximumQueries", 0], ["maximumQueries", 1.5], ["maximumPieces", 0], ["maximumDepth", 53]] as const) {
+    for (const [name, stated] of [["maximumQueries", -1], ["maximumQueries", 0], ["maximumQueries", 1.5], ["maximumPieces", 0], ["maximumDepth", 53]] as const) {
       const { diagnostics: told, ...settled } = approximateRecoveryCompactCurve(cubic, { ...options, [name]: stated });
       assert.deepEqual(settled, sound, name);
       assert.ok(told[0]!.startsWith(`$options.${name} is ${stated}.`), told[0]);
@@ -170,15 +170,9 @@ describe("approximateRecoveryCompactCurve", (): void => {
     }
   });
 
-  test("refuses invalid query budgets and boundary knots before sampling", (): void => {
-    for (const maximumQueries of [0, -1]) {
-      const refusal: IAutoMovieCompactCurveApproximation.IResult = approximateRecoveryCompactCurve(cubic, { ...options, maximumQueries });
-      assert.equal(refusal.status, "refused");
-      assert.equal(refusal.queries, 0);
-      assert.ok(refusal.diagnostics.includes("A query budget of at least one is required."));
-    }
+  test("reports the boundary knot before sampling even with a replaced query budget", (): void => {
     for (const boundary of [cubic.domain.start, cubic.domain.end]) {
-      const refusal: IAutoMovieCompactCurveApproximation.IResult = approximateRecoveryCompactCurve({ ...cubic, knots: [boundary] }, options);
+      const refusal: IAutoMovieCompactCurveApproximation.IResult = approximateRecoveryCompactCurve({ ...cubic, knots: [boundary] }, { ...options, maximumQueries: 0 });
       assert.equal(refusal.status, "refused");
       assert.equal(refusal.queries, 0);
       assert.ok(refusal.diagnostics.includes("Source observation knots must lie strictly inside the domain."));

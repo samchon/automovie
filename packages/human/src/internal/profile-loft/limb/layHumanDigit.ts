@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { readHumanJoint } from "../readHumanJoint";
@@ -13,8 +13,8 @@ export function layHumanDigit(
   const { along: first, front: level } = frameHumanLimb(bones, back)(0);
   const angle: number = roll * Math.PI / 180;
   const front: AutoMovieVector3Tuple = V.combine([
-    [Math.cos(angle), level],
-    [Math.sin(angle), V.cross(first, level)],
+    [AutoMovieGeometryMath.cos(angle), level],
+    [AutoMovieGeometryMath.sin(angle), V.cross(first, level)],
   ]);
   const { along, side, front: up } = frameHumanLimb(bones, front)(
     bones.length - 1,

@@ -7,7 +7,7 @@ import { facing } from "../statement/facing";
 import { onPart } from "../statement/onPart";
 import { at } from "../statement/at";
 import { ZERO } from "../statement/ZERO";
-import { SPREADS } from "./SPREADS";
+import { spreadsOf } from "./spreadsOf";
 import type { floorWays } from "./floorWays";
 import { foothold } from "./foothold";
 import { limbsBent } from "./limbsBent";
@@ -31,10 +31,11 @@ type IPose = floorWays.IPose;
 export function kneelWays({ body, stood, ground, act }: kneelWays.IWho) {
   const { legs } = limbsOf(body);
   const { footing, footRaised } = standsOn({ body, stood });
+  const spreads = spreadsOf(body);
 
   /** Palms on the front of their thighs, as far along them as the arms reach. */
   const laid = (sides: readonly AutoMovieBodySide[]): Pick<IPose, "feet"> => ({
-    feet: sides.map((side) => ({ frame: onPart(body, `${side}Palm`), in: facing(onPart(body, `${side}ThighFront`)), place: { x: 0, y: 0 }, spread: SPREADS.laid })),
+    feet: sides.map((side) => ({ frame: onPart(body, `${side}Palm`), in: facing(onPart(body, `${side}ThighFront`)), place: { x: 0, y: 0 }, spread: spreads.laid })),
   });
   const kept = (from: string) => ({ type: "kept", at: at(`${act}/${from}`) }) as const;
   const foot = (side: AutoMovieBodySide, span: Pick<IContact, "from" | "to" | "sets">): readonly IContact[] => [footing(`${side}Heel`, {}, span), footing(`${side}ToePads`, {}, span)];

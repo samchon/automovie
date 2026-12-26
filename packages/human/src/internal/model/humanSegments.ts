@@ -6,8 +6,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanMassGroups } from "../canonical-body/canonical-profile/humanMassGroups";
-import { HUMAN_PHALANGES } from "./HUMAN_PHALANGES";
 import type { IHumanSegment } from "./IHumanSegment";
 import type { IHumanSegments } from "./IHumanSegments";
 import { humanFinding } from "./humanFinding";
@@ -16,19 +14,46 @@ import type { humanSegmentProperties } from "./humanSegmentProperties";
 import { overlappingParts } from "./overlappingParts";
 
 /**
- * Give every part of a person its mass, its centre and its inertia. A weighed
- * part keeps its mass. The others divide what is left of the weight by the
- * prior of Dempster, or follow the weighed parts where no weight is left.
+ * Give every part of a body its mass, its centre and its inertia. A weighed
+ * part keeps its mass. The others divide what is left of the weight in
+ * proportion to their own collider volumes (uniform tissue density), or follow
+ * the density implied by the weighed parts where no weight is left.
  *
- * Centres and inertias assume one density within each part, over the hulls of its polygon rings or
- * the capsule of its phalanx.
+ * Centres and inertias assume uniform density within each part, over the hulls
+ * of its polygon rings or the capsule of its phalanx.
+ *
+ * @reference [MuJoCo](https://github.com/google-deepmind/mujoco): scaling
+ *   segment masses by part volume to match a stated total body mass
  */
 export function humanSegments(
   geometry: Geometry,
   { total: stated, parts }: Measured,
 ): IAutoMovieResult<IHumanSegments, Finding, null> {
-  const shares: ReadonlyMap<string, number> = distribute(
-    geometry,
+  const volumes: Map<string, number> = new Map();
+  for (const { carrier: { bone }, properties } of geometry) {
+    if (!(properties.mass > 0 && Number.isFinite(properties.mass)))
+      return {
+        success: false,
+        value: null,
+        errors: [
+          humanFinding(
+            "human.segments",
+            "range",
+            ["observations"],
+            "a positive solid volume for every carrier",
+            `Part ${bone} has non-positive volume.`,
+            bone,
+          ),
+        ],
+      };
+    volumes.set(bone, properties.mass);
+  }
+  const wholeVolume: number = add([...volumes.values()]);
+  const shares: ReadonlyMap<string, number> = new Map(
+    [...volumes].map(([bone, volume]): [string, number] => [
+      bone,
+      volume / wholeVolume,
+    ]),
   );
   const weighed: number = add([...parts.values()].map(({ massKg }) => massKg));
   const rest: string[] = [...shares.keys()].filter(
@@ -61,7 +86,7 @@ export function humanSegments(
     });
   };
   if (parts.size && rest.length) warn("segmentMasses", "a mass for every physical carrier",
-    `${rest.length} parts were not weighed. A prior gives their masses.`, rest.join(", "));
+    `${rest.length} parts were not weighed. Part volumes give their masses.`, rest.join(", "));
   if (stated !== null && total !== stated) warn("massKg", "a weight that agrees with the weighed parts",
     `The weighed parts sum to ${weighed} kg, which the stated ${stated} kg do not fit. The parts keep their masses, and the person weighs ${total} kg.`);
   const segments: IHumanSegment[] = [];
@@ -110,24 +135,6 @@ type Geometry = Extract<ReturnType<typeof humanSegmentProperties>, { success: tr
 type Measured = Extract<ReturnType<typeof humanSegmentMasses>, { success: true }>["value"];
 
 type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
-
-// The property kernels integrated each carrier at unit density. Preserve
-// each group's fraction when splitting a hand or foot across its carriers.
-function distribute(geometry: Geometry): Map<string, number> {
-  const volume = new Map(
-    geometry.map(({ carrier, properties }) => [carrier.bone, properties.mass]),
-  );
-  const hands = (["left", "right"] as const).map((side) =>
-    [...volume.keys()].filter((bone) =>
-      bone === `${side}Hand` || HUMAN_PHALANGES.get(bone)?.side === side));
-  const masses = new Map<string, number>();
-  for (const { share, bones } of humanMassGroups(hands)) {
-    const own = bones.filter((bone) => volume.has(bone));
-    const sum = own.reduce((v, bone) => v + volume.get(bone)!, 0);
-    for (const bone of own) masses.set(bone, share * (volume.get(bone)! / sum));
-  }
-  return masses;
-}
 
 /**
  * Neumaier summation for positive terms, as in `dsumkbn` of stdlib.

@@ -22,8 +22,8 @@ import { writeGlslFloat } from "./writeGlslFloat";
  * `cartoonOpen` as the share of the key that arrives, `cartoonKey` as its
  * direction in view space and `cartoonRim` as a cosine.
  *
- * @reference three.js r187 (MIT), src/renderers/shaders/ShaderChunk/lights_fragment_begin.glsl.js: the light loops, their unrolling and the shadow reads; https://github.com/mrdoob/three.js
- * @reference MToon 42b0316 (MIT), MToon/Resources/Shaders/MToonCore.cginc: ambient light as the mean of up and down; https://github.com/Santarh/MToon
+ * @reference [three.js](https://github.com/mrdoob/three.js): the light loops, their unrolling and the shadow reads
+ * @reference [MToon](https://github.com/Santarh/MToon): ambient light as the mean of up and down
  * @param normal Expression of the unit normal in view space.
  */
 export function cartoonLightGlsl(normal: string): string {

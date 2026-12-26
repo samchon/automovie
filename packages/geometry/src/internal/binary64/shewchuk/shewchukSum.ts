@@ -3,7 +3,7 @@
  * (Shewchuk `fast_expansion_sum_zeroelim`).
  *
  * @reference [robust-predicates](https://github.com/mourner/robust-predicates): the
- * operation, `src/util.js:6-64` at 4b3c7422fd (Unlicense / Public Domain)
+ * expansion sum
  */
 export function shewchukSum(
   elen: number,

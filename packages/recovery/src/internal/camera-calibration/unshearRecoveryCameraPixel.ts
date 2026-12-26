@@ -8,9 +8,6 @@ import type { AutoMovieVector2Tuple } from "@automovie/interface";
  * `u' = u - (s / fy) * (v - cy) = fx * x + cx`, leaving `v` unchanged while
  * mapping onto the zero-skew pinhole chart `[[fx, 0, cx], [0, fy, cy], [0, 0, 1]]`.
  *
- * Adapted from `google/GNM` commit `786bc242b0c37c40009c585baf5de4a3ee1c4539`
- * (`gnm/prediction/fitter/initialization/pnp.py:424-432`, Apache-2.0).
- *
  * @reference [GNM](https://github.com/google/GNM): the pixel without skew
  * @param pixel Observed pixel `[u, v]` in the skewed pinhole chart.
  * @param matrix Row-major 3x3 pinhole calibration matrix `K` with `fy > 0`.

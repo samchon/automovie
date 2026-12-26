@@ -1,4 +1,5 @@
 import { nclose } from "@automovie/config";
+import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
 import type { IAutoMovieGarmentWearer, IAutoMovieHumanPreparedSkin, IAutoMovieHumanSkinInstance } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { beforeAll, it, onTestFinished } from "vitest";
@@ -6,9 +7,11 @@ import { beforeAll, it, onTestFinished } from "vitest";
 import { AutoMovieHumanGarmentWearer as Wearer } from "../../generation/body/measurement/AutoMovieHumanGarmentWearer";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { prepareHumanMasterSkin } from "../test/skin-rig/prepareHumanMasterSkin";
+import { useHumanTestSharedStore } from "../test/skin-rig/useHumanTestSharedStore";
 import { bindHumanTube } from "../test/skin-rig/bindHumanTube";
 import { poseGarmentWearer } from "./poseGarmentWearer";
 
+useHumanTestSharedStore();
 let skin: IAutoMovieHumanPreparedSkin;
 beforeAll((): void => {
   skin = prepareHumanMasterSkin(HUMAN_TEST_PEOPLE.averageWoman);
@@ -168,7 +171,13 @@ it("keeps a prior posed snapshot and rejects stale pose and skin generations", (
   const first = bound.value.pose(instance,0);
   assert.ok(first.success);
   const x: number = first.value.positions[0]!;
-  instance.patch({root:{position:{x:1,y:0,z:0},rotation:{x:0,y:0,z:0,w:1}}});
+  const restRoot = skin.model.rig!.root;
+  instance.patch({
+    root: {
+      position: { x: restRoot.position.x + 1, y: restRoot.position.y, z: restRoot.position.z },
+      rotation: restRoot.rotation,
+    },
+  });
   assert.ok(!bound.value.pose(instance,0).success);
   const next = bound.value.pose(instance,instance.poseRevision);
   assert.ok(next.success);
@@ -201,8 +210,11 @@ it("carries the transverse cut with the prepared skin even when the hips stack v
     const [middle, level] = [bound.value.section(waist), bound.value.section(center)];
     assert.ok(middle.success && level.success);
     assert.ok(level.value.frontLeft < middle.value.frontLeft && level.value.backLeft > middle.value.backLeft);
+    const restRoot = skin.model.rig!.root;
+    const tilt = { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 };
     instance.patch({ root: {
-      position: { x: 0, y: 0, z: 0 }, rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+      position: Q.rotateVector(tilt, restRoot.position),
+      rotation: Q.multiply(tilt, restRoot.rotation),
     } });
     const pose = bound.value.pose(instance, instance.poseRevision);
     assert.ok(pose.success);

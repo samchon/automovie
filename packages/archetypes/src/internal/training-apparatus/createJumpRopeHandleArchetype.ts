@@ -17,7 +17,7 @@ export function createJumpRopeHandleArchetype(
     "handle" | "handleLength" | "id" | "gripDiameter" | "location" | "mass" | "colors"
   >,
   seed?: number,
-): IAutoMovieModelDeclaration<"grip" | "cordSocket", JumpRopeHandleDimension> {
+): IAutoMovieModelDeclaration<"grip" | "cordMount", JumpRopeHandleDimension> {
   const { gripDiameter, handleLength, mass } = params;
   return declareJumpRopeHandle(withReference<JumpRopeHandleDimension>({
     family: "jumpRopeHandle",

@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 
-/** Regions after erosion and headroom checks. RecastFilter.cpp:176–201, Clipper2 clipper.offset.cpp:455–478. */
+/** Walkable regions remaining after horizontal agent erosion and headroom checks. */
 export interface IAutoMovieEnvironmentWalkable {
   /** One addressed layer. Overlapping storeys stay independent. */
   readonly spaceId: string;
@@ -9,7 +9,7 @@ export interface IAutoMovieEnvironmentWalkable {
   readonly regions: readonly IAutoMovieEnvironmentWalkable.IRegion[];
 }
 
-/** Recast.h:243–254 takes the agent dimensions from its caller. */
+/** Agent dimensions and connected walkable regions supplied per caller. */
 export namespace IAutoMovieEnvironmentWalkable {
   /**
    * A round body, which turns wherever it stands.
@@ -33,7 +33,7 @@ export namespace IAutoMovieEnvironmentWalkable {
     readonly height: number;
   }
 
-  /** One connected region in world metres. DetourNavMesh.cpp:391–426. */
+  /** One connected walkable region in world metres. */
   export interface IRegion {
     /**
      * Region identity within this agent's layer: the first surface of the floor. Where the floor falls

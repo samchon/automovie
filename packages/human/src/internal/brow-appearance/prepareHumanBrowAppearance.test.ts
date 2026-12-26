@@ -7,11 +7,14 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAppearanceFinding } from "../appearance-model/IHumanAppearanceFinding";
+import { deriveHumanLidMargins } from "../eye-rig/deriveHumanLidMargins";
 import type { IHumanBrowCards } from "./IHumanBrowCards";
 import type { IHumanBrowDraw } from "./IHumanBrowDraw";
+import type { IHumanBrowLine } from "./IHumanBrowLine";
 import type { IHumanBrowProfile } from "./IHumanBrowProfile";
 import type { IHumanBrowSet } from "./IHumanBrowSet";
 import type { IHumanBrowSkin } from "./IHumanBrowSkin";
+import { fitHumanBrowLine } from "./fitHumanBrowLine";
 import { prepareHumanBrowAppearance } from "./prepareHumanBrowAppearance";
 import { shadeHumanBrowHairs } from "./shadeHumanBrowHairs";
 
@@ -35,11 +38,11 @@ function ridge(rise: number): number {
 const CANTHI: readonly (readonly [number, number])[] = [[1.856432, 2.585245], [4.445859, 2.663991]];
 
 /**
- * The middle of its landmark pairs 55 and 107, 52 and 105, and 46 and 70, the
- * ends and the middle of the brow.
+ * The medial head, lateral-third arch peak (75% across eye), and uplifted tail
+ * of the canonical female brow in `HUMAN_BROW_LANDMARKS`, centimetres.
  */
 const MIDDLE: readonly (readonly [number, number])[] =
-  [[1.3082875, 4.577064], [3.860763, 4.8088585], [5.4871375, 4.0680830]];
+  [[1.50, 4.18], [3.80, 4.58], [5.30, 4.28]];
 
 /** Height in the average face that lies on the fixture's eye line, centimetres. */
 const BASE: number = 2.624618;
@@ -233,16 +236,16 @@ test("a brow that does not stand over its eye is drawn and named", (): void => {
       })),
     };
   }
-  // The brow spans 42 mm, so its mean may lie 14.6 mm from the eye's centre,
-  // and its tail, 14.4 mm above the eye corners, must clear the centre by 3.6.
+  // The brow spans 38 mm, so its mean may lie 13.3 mm from the eye's centre,
+  // and its lowest station, 15.55 mm above the eye corners, must clear the centre by 3.23.
   function judge(y: number, z: number): readonly string[] {
     const findings: IHumanAppearanceFinding[] = [];
     assert.equal(prepareHumanBrowAppearance(moved(y, z))(pair(), findings).length, 2);
     return findings.map(({ path }): string => path);
   }
   const both: readonly string[] = ["browPair.left", "browPair.right"];
-  assert.deepEqual(judge(0.01, 0), []);
-  assert.deepEqual(judge(0.0115, 0), both);
+  assert.deepEqual(judge(0.011, 0), []);
+  assert.deepEqual(judge(0.013, 0), both);
   assert.deepEqual(judge(0, 0.02), both);
 });
 
@@ -433,4 +436,62 @@ test.each(SCALES)("cards lie on the skin's own faces and hold as much hair as th
     cards.sample(raised).positions.forEach((value: number, i: number): void =>
       assert.ok(Math.abs(value - positions[i]! - (i % 3 === 1 ? 0.004 : 0)) < 1e-8));
   }
+});
+
+test("brow arch peaks in the lateral third, tail stays above head, and male brows sit lower and fuller", (): void => {
+  const femaleSkin: IHumanBrowSkin = { ...fixture(10), sex: "female" };
+  const maleSkin: IHumanBrowSkin = { ...fixture(10), sex: "male" };
+  const female: IHumanBrowSet = prepareHumanBrowAppearance(femaleSkin)(pair())[1]!;
+  const male: IHumanBrowSet = prepareHumanBrowAppearance(maleSkin)(pair())[1]!;
+  const measureBrow = (skin: IHumanBrowSkin, set: IHumanBrowSet): {
+    headY: number; peakY: number; peakEyePct: number; tailY: number; bandWidth: number; midStrandW: number;
+  } => {
+    const surface = {
+      positions: skin.bodyMesh.positions,
+      indices: skin.bodyMesh.indices!,
+      coordinates: skin.coordinates,
+      owners: skin.owners,
+    };
+    const line: IHumanBrowLine = fitHumanBrowLine(skin, surface, deriveHumanLidMargins(surface), "right")!;
+    let peakIdx: number = 0;
+    for (let i: number = 1; i < line.stations.length; ++i)
+      if (line.stations[i]![1] > line.stations[peakIdx]![1]) peakIdx = i;
+    const eyeIn: number = 10 * CANTHI[0]![0];
+    const eyeOut: number = 10 * CANTHI[1]![0];
+    const peakEyePct: number = (100 * (1000 * line.stations[peakIdx]![0] - eyeIn)) / (eyeOut - eyeIn);
+    const pos: Float32Array = set.sample(skin.bodyMesh.positions).positions;
+    const hairs: number = countOf(set);
+    const roots: [number, number][] = Array.from({ length: hairs }, (_: unknown, h: number): [number, number] => [
+      1000 * pos[3 * CORNERS * h + 2]!,
+      1000 * pos[3 * CORNERS * h + 1]!,
+    ]);
+    const bodyYs: number[] = roots.filter(([rz]): boolean => Math.abs(rz - 27) < 4).map(([, y]): number => y);
+    const bandWidth: number = Math.max(...bodyYs) - Math.min(...bodyYs);
+    let midW: number = 0;
+    for (let h: number = 0; h < hairs; ++h) {
+      const a: number = 3 * (CORNERS * h + 4);
+      midW += 1000 * Math.hypot(pos[a + 4]! - pos[a + 1]!, pos[a + 5]! - pos[a + 2]!);
+    }
+    return {
+      headY: 1000 * line.stations[0]![1],
+      peakY: 1000 * line.stations[peakIdx]![1],
+      peakEyePct,
+      tailY: 1000 * line.stations.at(-1)![1],
+      bandWidth,
+      midStrandW: midW / hairs,
+    };
+  };
+  const f = measureBrow(femaleSkin, female);
+  const m = measureBrow(maleSkin, male);
+  // Westmore lateral-third arch (70-80% across eye) and non-drooping tail on both sexes.
+  assert.ok(f.peakEyePct >= 70 && f.peakEyePct <= 80, `female peak ${f.peakEyePct}%`);
+  assert.ok(m.peakEyePct >= 70 && m.peakEyePct <= 80, `male peak ${m.peakEyePct}%`);
+  assert.ok(f.tailY > f.headY, `female tail ${f.tailY} vs head ${f.headY}`);
+  assert.ok(m.tailY > m.headY, `male tail ${m.tailY} vs head ${m.headY}`);
+  // Male brow sits ~3 mm lower at head, flatter in arch, fuller in band and strand width.
+  assert.ok(f.headY - m.headY > 2.5 && f.headY - m.headY < 4.2, `drop ${f.headY - m.headY}`);
+  assert.ok(m.peakY - m.headY < f.peakY - f.headY - 1.5, `arch ${m.peakY - m.headY} vs ${f.peakY - f.headY}`);
+  assert.ok(m.bandWidth > f.bandWidth + 1.5, `band ${m.bandWidth} vs ${f.bandWidth}`);
+  // Realistic terminal brow hair caliber (~0.08-0.14 mm, not vanishing 0.02 mm).
+  assert.ok(f.midStrandW > 0.08 && m.midStrandW > f.midStrandW, `strandW f=${f.midStrandW} m=${m.midStrandW}`);
 });

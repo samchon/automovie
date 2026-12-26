@@ -11,9 +11,10 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { AutoMoviePhysicsLinkInertia } from "@automovie/physics";
+
 import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
-import { linkMass } from "./linkMass";
 import { linkParts } from "./linkParts";
 
 /**
@@ -47,7 +48,9 @@ export function modelLinks(
   return [...tree.frames.keys()].map(
     (id): IAutoMovieRigLink => ({
       id,
-      mass: unknown.has(id) ? null : linkMass(masses.get(id) ?? []),
+      mass: unknown.has(id)
+        ? null
+        : AutoMoviePhysicsLinkInertia.combine({ parts: masses.get(id) ?? [] }),
       solids: solids.get(id) ?? [],
       ...(contents.has(id) && { contents: contents.get(id)! }),
     }),
@@ -140,7 +143,9 @@ export function modelLinks(
           channels,
           rows: rows.map((row) => ({
             share: row.share,
-            mass: linkMass([seenFrom(toLink, row.mass)]),
+            mass: AutoMoviePhysicsLinkInertia.combine({
+              parts: [seenFrom(toLink, row.mass)],
+            }),
           })),
         },
       ]);

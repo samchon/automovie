@@ -144,17 +144,6 @@ export function createSelfieStickArchetype(
           reason: "The pressed button stays proud of the grip.",
         },
         {
-          terms: {
-            gripDiameter: 0.5,
-            shaftDiameter: -0.5,
-            tubePlay: -1,
-            buttonSeat: -1,
-            buttonTravel: -1,
-          },
-          minimum: 0,
-          reason: "The pressed button stays clear of the tubes.",
-        },
-        {
           terms: { jawThickness: 1, headSeat: -1 },
           minimum: 0,
           reason: "The head ends inside the lower jaw.",
@@ -341,13 +330,23 @@ export function createSelfieStickArchetype(
         },
       },
     ]),
-    // The clamp tips over beside the tubes, not into them.
+    // The clamp tips over beside the tubes, and the pressed button clears the tubes.
     relations: [
       {
         type: "apart",
         things: ["lowerJaw", "upperJaw", "clampBack"],
         from: ["section0", "gripBody"],
       },
+      {
+        type: "apart",
+        things: ["shutterCap"],
+        from: ["section0"],
+      },
+    ],
+    fits: [
+      { parts: ["head", "lowerJaw"], depth: quantity<Dimension>("headSeat") },
+      { parts: ["gripBody", "shutterCap"], depth: buttonSeat },
+      { parts: ["wristStrap", "gripEnd", "gripBody"], depth: halfStrap },
     ],
     physics: {
       mass: quantity<Dimension>("mass"),

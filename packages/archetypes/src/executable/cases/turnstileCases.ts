@@ -288,11 +288,11 @@ export const turnstileCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "turnstile-arm-into-the-floor": [
       { armHeight: 0.4 },
-      "An arm hanging straight down clears the floor.",
+      "arm-",
     ],
     "turnstile-arm-through-the-cabinet": [
       { hubReach: 0.046, armDiameter: 0.1 },
-      "An arm hanging straight down clears the cabinet.",
+      "arm-",
     ],
     "turnstile-head-in-the-cabinet": [{ hubReach: 0.03 }, "head"],
     "turnstile-hub-rooted-above-its-cabinet": [{ armHeight: 0.93 }, "hub"],

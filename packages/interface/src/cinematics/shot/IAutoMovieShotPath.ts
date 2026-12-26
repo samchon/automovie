@@ -4,7 +4,7 @@ import type { IAutoMovieMotionSpatialPath } from "../../motion";
 import type { IAutoMovieShotEasing } from "./IAutoMovieShotEasing";
 
 /**
- * Dolly path. Blender a9adc6870907 constraint.cc:1525–1651.
+ * Dolly path.
  *
  * With no rotation, camera −Z follows the tangent and +Y the path up axis.
  */
@@ -32,7 +32,7 @@ export interface IAutoMovieShotPath {
 
 /** Path coordinates on the shot clock. */
 export namespace IAutoMovieShotPath {
-  /** Godot 7c97c297793c curve.cpp:1927–1962. */
+  /** Keyed arc-length position along the path. */
   export interface IKey {
     readonly location?: IAutoMovieCompilerLocation;
     /**

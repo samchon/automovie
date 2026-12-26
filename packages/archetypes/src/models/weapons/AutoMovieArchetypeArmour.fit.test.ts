@@ -165,12 +165,17 @@ describe("AutoMovieArchetypeArmour fit", (): void => {
         }, 4),
       );
       requireArchetypeFixture(local.replace([human, ...guards]));
+      const survey = requireArchetypeFixture(
+        local.model.product(source, { type: "anthropometry" }),
+      );
+      assert.equal(survey.forearmCircumference.type, "estimated");
       for (const guard of guards) {
-        const result = local.model.compile(guard.id);
-        const faults = requireDrawnFaults(result);
-        assert.ok(faults.some(({ segments }) =>
-          segments.slice(-4).join(".") === "parameters.body.anatomy.forearmCircumference",
-        ), JSON.stringify(faults));
+        const built = requireArchetypeFixture(local.model.compile(guard.id));
+        near(
+          built.model.dimensions.forearmRadius!,
+          survey.forearmCircumference.value / 2000 / Math.PI,
+          "estimated forearm radius",
+        );
         near(requireArchetypeFixture(local.model.product(source, {
           type: "bodyMeasure", name: "shankRadius",
         })), 0.36 / (2 * Math.PI), "measured calf radius");

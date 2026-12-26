@@ -90,7 +90,12 @@ export async function keepResult<
   const saved: Map<string, IArchiveRow[]> = new Map();
   for (const row of rows) {
     const key: string = archiveKey(row.name, row.version);
-    saved.set(key, [...(saved.get(key) ?? []), row]);
+    let bucket: IArchiveRow[] | undefined = saved.get(key);
+    if (!bucket) {
+      bucket = [];
+      saved.set(key, bucket);
+    }
+    bucket.push(row);
   }
   const archive: IArchive = {
     saved,
@@ -108,8 +113,11 @@ export async function keepResult<
   if (!made.success && (made.value === null || made.value === undefined))
     return { ...made, value: null };
 
-  const known: ReadonlySet<string> = new Set(rows.map(rowKey));
-  const isRestored: boolean = archive.asked.size > 0 &&
+  const surviving: readonly IArchiveRow[] = [...saved.values()].flat();
+  const known: ReadonlySet<string> = new Set(surviving.map(rowKey));
+  const isRestored: boolean =
+    surviving.length === rows.length &&
+    archive.asked.size > 0 &&
     [...archive.asked.keys()].every((key) => known.has(key));
   let size: number = isRestored ? stored!.bytes.length : 0;
   if (archive.asked.size === 0)

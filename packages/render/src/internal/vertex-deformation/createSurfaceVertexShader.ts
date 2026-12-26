@@ -8,7 +8,7 @@
  * @param declarations Uniforms and varyings of the picture.
  * @param offset Statements on `transformed` in model space, before projection.
  * @param result Statements that may read `mvPosition`.
- * @reference three.js r187, src/renderers/shaders/ShaderLib/meshnormal.glsl.js; https://github.com/mrdoob/three.js
+ * @reference [three.js](https://github.com/mrdoob/three.js): built-in vertex shader stage order
  */
 export function createSurfaceVertexShader(
   declarations: string,

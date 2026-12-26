@@ -4,30 +4,28 @@
 
 <!-- @reference `IAutoMovieStagedMotion` in `@automovie/interface`. Installed playback readers. -->
 
-Inspect the compiler's warnings and resolve its errors before using the published readers. Read the actor and prop at the same displayed instant through the compiled timeline, including when seeking across a cut.
+Inspect compiler warnings and resolve errors before reading playback. Sample actors and props at the same displayed instant through the compiled timeline, including across cuts.
 
-Take the second of a cue from the `instants` or `events` of the compiled motion, by the address of its statement, and measure only while that statement lasts. That second is on the clock of the staging. An action that is cut short lacks its later events, and an edit can leave an event out of the film. An attempt cannot witness success.
+Read each cue second from the compiled motion's `instants` or `events` by statement address, and measure only while that statement lasts. That second is on the staging clock. A cut-short action lacks later events, an edit can omit an event, and an attempt does not witness success.
 
 ## Before capture
 
-<!-- @reference CLI doctor command and production src/subjects.ts. -->
+<!-- @reference CLI doctor command and production src/subjects.ts. The notes of `automovie render --help` on the directive "use prepared", and the forms of `automovie motion-take`. -->
 
-Run `pnpm exec automovie doctor --subject <name>` on the registered film. The checks it lists as not run, and the frames it left out, prove nothing. For a missed reach, use the reported range to move a free mark or add a step toward a fixed one, then recheck the affected joins.
+Run `pnpm exec automovie doctor --subject <name>` on the registered film. Unrun checks and omitted frames prove nothing. For a missed reach, use the reported range to move a free mark or add a step toward a fixed one, then recheck affected joins.
 
-<!-- @reference The notes of `automovie render --help` on the directive "use prepared", and the forms of `automovie motion-take`. -->
-
-When a page is slow because it compiles a long staging, prepare that staging under the `"use prepared"` notes of `pnpm exec automovie render --help`. To reopen one second of the edit exactly, or to try another continuation from it, save it as a take with `pnpm run motion:take`. A take opens only while its source and packages are the saved ones.
+When a long staging slows a page, prepare it under the `"use prepared"` notes of `pnpm exec automovie render --help`. Save an exact edit instant or branch a continuation with `pnpm run motion:take`; a take opens only while its source and packages match what saved it.
 
 ## Passage review
 
 <!-- @reference Installed playback and contact readers. Production motion audit. -->
 
-Seek to the outcome first. Scrub back through contact and replay at delivery speed. Compare the same instant after each seek. Check slip at each support, grip drift and penetration throughout contact, and each object's hold events against the holder carrying it.
+Seek to the outcome first, scrub back through contact, then replay at delivery speed and compare identical instants after seeking. Check support slip, grip drift, penetration throughout contact and hold events against the carrier.
 
-Watch the cut without overlays. Check that the viewer can tell what caused the change and who reacted. Compare anticipation, effort and recovery with the studied performance. Correct what the passage shows in [correction rounds](../visual-debugging/correction-rounds.md). Recheck the lead-in and aftermath after adding the ensemble.
+Watch the cut without overlays to confirm clear cause and reaction, and compare anticipation, effort and recovery with the studied performance. Fix defects in [correction rounds](../visual-debugging/correction-rounds.md), and recheck lead-in and aftermath after adding the ensemble.
 
 ## Separate cases
 
 <!-- @reference Production director and standalone asset route. -->
 
-For a standalone motion, show entry, action and recovery in its commissioned use. For a catalog case, identify the scene action, inputs and interval it exercises. Record what the case demonstrates and what still needs the full shot.
+For a standalone motion, show entry, action and recovery in commissioned use. For a catalog case, state the scene action, inputs and interval exercised, what it demonstrates and what still requires the full shot.

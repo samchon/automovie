@@ -55,14 +55,39 @@ export function projectMember(
       get value(): unknown {
         check();
         if (edge && frame.edges) {
-          const read: IInputEdge = edgeOf(next, "value", next.length === 1 ? field!.digest : Plain.digestPlainContent(item), field);
+          let read: IInputEdge;
+          if (next.length === 1 && field !== undefined) {
+            let origin: IField | undefined = field;
+            let cachedDigest: string | undefined;
+            read = {
+              type: "input",
+              collection,
+              id: node.id,
+              path: next,
+              mode: "value",
+              get digest(): string {
+                if (cachedDigest === undefined) {
+                  cachedDigest = origin!.digest;
+                  origin = undefined;
+                }
+                return cachedDigest;
+              },
+              root,
+              inner: frame.inner,
+              field,
+            };
+          } else {
+            read = edgeOf(next, "value", Plain.digestPlainContent(item), field);
+          }
           // A value also proves presence. Reads in between keep their order.
           if (frame.edges.at(-1) === edge)
             frame.edges[frame.edges.length - 1] = read;
           else frame.edges.push(read);
           edge = undefined;
         }
-        return item === null || typeof item !== "object" ? item : structuredClone(item);
+        return item === null || typeof item !== "object" || node.immutable?.has(item)
+          ? item
+          : structuredClone(item);
       },
       child: (step: string | number): object | undefined => project(item, next, step),
       named: (id: string): object | undefined => project(item, next, { id }),

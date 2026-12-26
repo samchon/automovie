@@ -1,35 +1,31 @@
 # Direct film look
 
-Finish the scene after coarse-form [approval](../../development/entities.md#detail), and verify the look in the decisive passage before detailing the rest. Choose forms for the nearest required view, [source, generate or build](../../3d-modeling/SKILL.md) the detail it needs, and finish [materials](../../3d-modeling/parts.md#materials) under scene lighting.
+Finish scenes after coarse-form [approval](../../development/entities.md#detail), verifying the look in the decisive passage before detailing the rest. Choose forms for the nearest required view, [source, generate or build](../../3d-modeling/SKILL.md) needed detail and finish [materials](../../3d-modeling/parts.md#materials) under scene light.
 
 ## Moving parts
 
-Keep the performer's accepted rig and proportions. Use the detail its model offers, such as Human detail for a person, or [bind](../../3d-modeling/rigging.md#binding) the new skin to the commissioned controls. After a change of skin or build, recheck the grips, gaze and support contacts on the deformed skin at the poses the film uses.
+Keep each performer's accepted rig and proportions, using the model's detail option (such as Human detail) or [binding](../../3d-modeling/rigging.md#binding) a new skin to commissioned controls. After changing skin or build, recheck grips, gaze and support contacts on the deformed skin across film poses.
 
-Give an adopted model its contact surfaces and moving nodes under [import](../../3d-modeling/conditioning.md#import), and play each moving part to check its pivot and contact.
+Give adopted models contact surfaces and moving nodes under [import](../../3d-modeling/conditioning.md#import), and exercise every moving part to check pivots and contacts.
 
 ## Clothing and hair
 
-<!-- @reference `AutoMovieArchetypeShirt`, `AutoMovieArchetypeSkirt`, `AutoMovieArchetypeTrousers` and `AutoMovieArchetypeUnderwear` in `@automovie/archetypes`, with its garments skill, and `AutoMovieRenderSurface` in `@automovie/render` fit and draw clothing. -->
+<!-- @reference Published garments skill and AutoMovieArchetypeDressing.draft in @automovie/archetypes. -->
 
-Dress a person under the garment instructions of the model guide, or [write a garment](../../3d-modeling/archetypes.md#write-a-model) when none fits the costume. Give loose cloth or hair that the action depends on the simplest [response](../../motion/passage.md#physical-response) that shows it, and report any required effect the representation cannot provide.
+[Combine clothing and other coverings](../../3d-modeling/archetypes.md#combine-coverings) for each change of costume. Give loose cloth or hair the simplest [physical response](../../motion/passage.md#physical-response) that shows the action. Report any effect the representation cannot supply.
 
 ## Set dressing
 
-Keep walkable surfaces, openings and handholds where the staging uses them. Replay affected reveals and cuts in delivery cameras, and check whether a foreground piece, reflection or shadow exposes or hides a cue.
+Keep walkable surfaces, openings and handholds where staging expects them. Replay affected reveals and cuts in delivery cameras to confirm no foreground piece, reflection or shadow hides or prematurely exposes a cue.
 
 ## Light
 
-Take key light from a source the set explains. Stage a light if a [flame or screen](../../development/entities.md#flames-screens-and-lettering) must cast direct light. Find environment maps in [asset sources](../../3d-modeling/sources.md). Light a representative shot first and match its neighbors in cut order, checking where a viewer looks first and how faces, materials and backgrounds read. Trace unclear losses by comparing [clay and beauty](../../visual-debugging/capture.md#conditions) from one camera. Adjust contrast for competing areas before overall exposure.
+<!-- @reference `IAutoMovieLightBase.castShadow`, `IAutoMovieLightShadow`, `IAutoMovieFilmShading`, `IAutoMovieIrradianceProbe` and `IAutoMovieMedium` in `@automovie/interface`. -->
 
-<!-- @reference `IAutoMovieLightBase.castShadow` and `IAutoMovieLightShadow` in `@automovie/interface` specify supported lights, the environment switch and shadow bounds. -->
+Motivate key light from the set, staging a light whenever a [flame or screen](../../development/entities.md#flames-screens-and-lettering) must cast direct light; source environment maps under [asset sources](../../3d-modeling/sources.md). Light one representative shot first, match neighbors in cut order and adjust competing contrast before overall exposure, comparing [clay and beauty](../../visual-debugging/capture.md#conditions) from one camera to diagnose losses.
 
-For missing shadows, check `environment.shadows.enabled`, `castShadow` on a directional, point or spot light, and whether the caster lies within shadow bounds.
+For missing shadows, verify `environment.shadows.enabled`, `castShadow` on directional, point or spot lights and shadow bounds around the caster.
 
-<!-- @reference `IAutoMovieFilmShading` and `IAutoMovieIrradianceProbe` in `@automovie/interface` define the occlusion, layer, revision and probe grid contracts. -->
+Set `shading.occlusion` with a radius at the gap's scale when indirect light washes out contacts. For diffuse bounce, put static geometry and lights on the probes' layer, exclude moving actors, place probes in lit open space, bump the revision on changes and check for leaks or halos.
 
-Use `occlusion` in the film's `shading`, with a radius of the gap's scale, when indirect light leaves gaps or contacts too bright. For diffuse bounce, put static geometry and lights on the probes' layer, exclude actors so their motion is not baked, and place probes in lit space outside solids. Update the revision when included geometry, materials or lights change. Check surfaces for leaks and halos.
-
-<!-- @reference `IAutoMovieMedium` in `@automovie/interface` fills the scene's air or a place in it. -->
-
-Add a medium to the scene's `media` when haze, smoke or steam should reveal a light or attenuate distant shapes, and check through the camera move what it hides.
+Add a medium to the scene's `media` when haze, smoke or steam should catch light or attenuate depth, checking through the camera move what it obscures.

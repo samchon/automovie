@@ -7,6 +7,7 @@ import type { AutoMovieGeometrySolidClip } from "../../geometry/solid/AutoMovieG
 import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
 import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
 import * as AutoMovieGeometrySolidCycleOperations from "../../operations/AutoMovieGeometrySolidCycleOperations";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 import type { ISolidClipSeamBest } from "./ISolidClipSeamBest";
 import type { ISolidClipStandoff } from "./ISolidClipStandoff";
@@ -51,10 +52,10 @@ export function solidClipSeam(
         solidCycleShift(raw[1], a[1], period),
       ];
       const w: number = solidCycleShift(at[1], a[1], period);
-      const distance: number = Math.hypot(
-        ...solidClipNearest(a, b, [at[0], w]).map(
-          (x: number, i: number): number => x - [at[0], w][i]!,
-        ),
+      const nearest: number[] = solidClipNearest(a, b, [at[0], w]);
+      const distance: number = hypotBinary64(
+        nearest[0]! - at[0],
+        nearest[1]! - w,
       );
       if (best === null || distance < best.distance)
         best = { a, b, neighbour, distance };
@@ -102,10 +103,11 @@ export function solidClipSeam(
   ];
   /** Measure a point's distance from the chord. */
   function off(x: readonly number[]): number {
-    return Math.hypot(
-      ...solidClipNearest(chord[0], chord[1], x).map(
-        (y: number, i: number): number => y - x[i]!,
-      ),
+    const nearest: number[] = solidClipNearest(chord[0], chord[1], x);
+    return hypotBinary64(
+      nearest[0]! - x[0]!,
+      nearest[1]! - x[1]!,
+      nearest[2]! - x[2]!,
     );
   }
   return {

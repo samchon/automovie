@@ -31,6 +31,7 @@ import type { IGltfDrawn } from "./IGltfDrawn";
 import type { IGltfEvaluation } from "./IGltfEvaluation";
 import type { IGltfGeometry } from "./IGltfGeometry";
 import type { IGltfLevers } from "./IGltfLevers";
+import type { IGltfNode } from "./IGltfNode";
 import type { IGltfReduction } from "./IGltfReduction";
 import type { IGltfRig } from "./IGltfRig";
 import type { IGltfSurface } from "./IGltfSurface";
@@ -269,7 +270,11 @@ export function prepareGltfAsset(
     }
     // The request check has told a placement without a named part.
     if (parts?.length === 0) return;
-    if (!model.rig && model.parts.length === 0)
+    const effectiveRig: IAutoMovieSkinRig | null =
+      appearance.externalRig ?? model.rig ?? null;
+    const effectiveParts: readonly IAutoMovieModelPart[] =
+      appearance.selectedParts ?? model.parts;
+    if (!effectiveRig && effectiveParts.length === 0)
       return tell(placed, "The model contains no geometry. The placement is left out.");
     const transform: IAutoMovieTransform | null = level(staged, placed);
     const placement: number[] | undefined = transform === null
@@ -285,14 +290,14 @@ export function prepareGltfAsset(
     asset.nodes.push({
       name: asset.name("node", name),
       children,
-      matrix: placement,
+      ...nodeTransform(transform, placement),
     });
     preserve(path, "hierarchy", `/nodes/${root}`, noted(transform));
     const file: string = `scene.${request.target.format}`;
     let skin: IAutoMovieSkinRig | null | undefined = rigs.get(model);
     if (skin === undefined) {
-      skin = model.rig
-        ? settleGltfRig(model.rig, (link: string, reason: string): void =>
+      skin = effectiveRig
+        ? settleGltfRig(effectiveRig, (link: string, reason: string): void =>
             tell(JSON.stringify(["model", model.id, "joint", link]), reason))
         : null;
       rigs.set(model, skin);
@@ -355,7 +360,7 @@ export function prepareGltfAsset(
       (asset.nodes[parent]!.children ??= []).push(index);
       asset.nodes.push({
         name: asset.name("node", scope + part.id),
-        matrix,
+        ...nodeTransform(t, matrix),
       });
       rig.parts.set(part.id, index);
       preserve(
@@ -581,10 +586,16 @@ export function prepareGltfAsset(
       let index: number;
       if (streams.morphs) {
         const targets: NonNullable<IAutoMovieMesh["targets"]> = streams.source.targets!;
-        if (source.morphWeights) evaluation.defaults.push((): void => {
-          const defaults: ArrayLike<number> | null = source.morphWeights!(model.id, part.id, path[3] ?? null);
+        const fallbackWeights: readonly number[] | undefined =
+          appearance.partMorphWeights?.get(part.id);
+        if (source.morphWeights || fallbackWeights !== undefined) evaluation.defaults.push((): void => {
+          const explicit: ArrayLike<number> | null = source.morphWeights
+            ? source.morphWeights(model.id, part.id, path[3] ?? null)
+            : null;
           const stopped: IAutoMovieExportError | null = evaluation.interruption();
           if (stopped) return;
+          const defaults: ArrayLike<number> | null =
+            explicit ?? fallbackWeights ?? null;
           if (!defaults) return;
           if (defaults.length !== targets.length)
             tell(address, "The morph defaults have another length than the targets. A target without one rests at zero.");
@@ -653,7 +664,7 @@ export function prepareGltfAsset(
             scope + part.id + (joint === undefined ? "" : ".surface"),
           ),
           mesh,
-          matrix: local,
+          ...nodeTransform(part.transform, local),
         });
         drawn.push({ node: index, geometry: form });
       }
@@ -872,6 +883,22 @@ export function prepareGltfAsset(
     return transform === null ||
       (transform.scale.x === transform.scale.y &&
       transform.scale.y === transform.scale.z);
+  }
+
+  /** A collapsed matrix cannot convey its rotation. Keep the authored axes in TRS. */
+  function nodeTransform(
+    transform: IAutoMovieTransform | null,
+    matrix: number[] | undefined,
+  ): IGltfNode {
+    if (!matrix || !transform) return {};
+    const { translation: t, rotation: q, scale: s } = transform;
+    if (Math.fround(s.x) !== 0 && Math.fround(s.y) !== 0 && Math.fround(s.z) !== 0)
+      return { matrix };
+    return {
+      translation: [t.x, t.y, t.z],
+      rotation: [q.x, q.y, q.z, q.w],
+      scale: [s.x, s.y, s.z],
+    };
   }
 
   /** Whether every element of a matrix is a binary32 number. */

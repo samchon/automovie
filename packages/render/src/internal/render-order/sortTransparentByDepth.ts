@@ -11,9 +11,7 @@ import { readDepthOffset } from "./readDepthOffset";
  * element of the camera's projection for each metre, so the offset is measured
  * in that unit.
  *
- * @reference Godot Engine, `scene/3d/visual_instance_3d.cpp` at `7c97c297`,
- * `set_sorting_offset`: an offset in metres to the sorting depth. MIT; the idea
- * is taken, no code.
+ * @reference [Godot](https://github.com/godotengine/godot): per-object sorting depth offset in metres
  */
 export function sortTransparentByDepth(
   renderer: Pick<THREE.WebGLRenderer, "render" | "setTransparentSort">,

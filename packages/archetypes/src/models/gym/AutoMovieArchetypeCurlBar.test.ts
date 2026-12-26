@@ -42,9 +42,9 @@ describe("AutoMovieArchetypeCurlBar", (): void => {
   test("seats the next plate against the collar or the discs and turns it with its sleeve", (): void => {
     const bare = prepareArchetype(AutoMovieArchetypeCurlBar.create({ ...bar }));
     const loaded = prepareArchetype(AutoMovieArchetypeCurlBar.create({ ...bar, discs }));
-    assertNear(bare.site("sleeveLeft").x, bar.between / 2 + bar.collar, "bare");
-    assertNear(loaded.site("sleeveRight").x, -(bar.between / 2 + bar.collar + discs.stack), "loaded");
-    assert.equal(bare.affordance("sleeveLeft").rides, "spinLeft");
+    assertNear(bare.site("leftSleeveMount").x, bar.between / 2 + bar.collar, "bare");
+    assertNear(loaded.site("rightSleeveMount").x, -(bar.between / 2 + bar.collar + discs.stack), "loaded");
+    assert.equal(bare.affordance("leftSleeveMount").rides, "spinLeft");
     const turning = loaded.affordance("spinLeft").parts;
     const named = loaded.model.parts.filter(({ id }) => turning?.includes(id)).map(({ name }) => name);
     assert.deepEqual([...new Set(named)].sort(), ["discs-left", "sleeve-left"]);

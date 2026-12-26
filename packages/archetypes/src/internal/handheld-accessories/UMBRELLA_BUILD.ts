@@ -4,9 +4,8 @@ import type { AutoMovieArchetypeUmbrella } from "../../models/props/household/Au
  * The build of an umbrella. All but the handle's length is estimated: no maker
  * read publishes it.
  *
- * @reference CCOHS, Hand Tool Ergonomics: Tool Design,
- *   https://www.ccohs.ca/oshanswers/ergonomics/handtools/tooldesign.html: the
- *   length it recommends for a tool's handle, about 120 mm, used here for an
+ * @reference [CCOHS, Hand Tool Ergonomics: Tool Design](https://www.ccohs.ca/oshanswers/ergonomics/handtools/tooldesign.html):
+ *   the length it recommends for a tool's handle, about 120 mm, used here for an
  *   umbrella.
  */
 export const UMBRELLA_BUILD: Readonly<AutoMovieArchetypeUmbrella.IBuild> = {

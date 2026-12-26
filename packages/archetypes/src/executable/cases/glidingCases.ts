@@ -277,7 +277,28 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["ankle-shell"], align: { z: "max" } },
           along: "z",
         },
-        equals: -0.005 + 0.15 * Math.sin((20 * Math.PI) / 180),
+        least: 0.015,
+      },
+      {
+        name: "the shell's heel stays seated on the quarter without lifting",
+        read: {
+          type: "distance",
+          from: { parts: ["quarter"], align: { y: "max" } },
+          to: { parts: ["ankle-shell"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the shell's base stays flush with the back of the sole",
+        read: {
+          type: "distance",
+          from: { parts: ["boot"], align: { z: "min" } },
+          to: { parts: ["ankle-shell"], align: { z: "min" } },
+          along: "z",
+        },
+        equals: 0,
         within: 1e-9,
       },
     ],
@@ -397,7 +418,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "gliding-runner-sled-without-knees": [
       { height: 0.03 },
-      "A box needs three positive dimensions",
+      "Expected a positive height.",
     ],
     "gliding-runner-sled-runners-that-meet": [
       { inset: 0.2 },
@@ -483,7 +504,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { parts: ["deck"], align: { y: "min" } },
-          to: { site: "tailStrike" },
+          to: { site: "tailFace" },
           along: "y",
         },
         equals: 0.14 * Math.sin((25 * Math.PI) / 180),
@@ -512,8 +533,8 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the front axle's left end runs ahead, so the board steers right",
         read: {
           type: "distance",
-          from: { site: "wheel-front-right" },
-          to: { site: "wheel-front-left" },
+          from: { site: "frontRightWheelRest" },
+          to: { site: "frontLeftWheelRest" },
           along: "z",
         },
         most: -0.04,
@@ -522,8 +543,8 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the back axle's right end runs ahead",
         read: {
           type: "distance",
-          from: { site: "wheel-back-left" },
-          to: { site: "wheel-back-right" },
+          from: { site: "rearLeftWheelRest" },
+          to: { site: "rearRightWheelRest" },
           along: "z",
         },
         most: -0.04,
@@ -532,8 +553,8 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the deck lies lower over its right wheels",
         read: {
           type: "distance",
-          from: { site: "wheel-front-left" },
-          to: { site: "wheel-front-right" },
+          from: { site: "frontLeftWheelRest" },
+          to: { site: "frontRightWheelRest" },
           along: "y",
         },
         least: 0.04,
@@ -707,10 +728,10 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
       ...([
         ["frontStance", "z", -SPORT_INPUTS.surfboard.frontFoot],
         ["rearStance", "z", SPORT_INPUTS.surfboard.rearFoot],
-        ["leftPalm", "z", -SPORT_INPUTS.surfboard.palmAhead],
-        ["rightPalm", "z", -SPORT_INPUTS.surfboard.palmAhead],
-        ["leftPalm", "x", -SPORT_INPUTS.surfboard.palmSpacing / 2],
-        ["rightPalm", "x", SPORT_INPUTS.surfboard.palmSpacing / 2],
+        ["leftPush", "z", -SPORT_INPUTS.surfboard.palmAhead],
+        ["rightPush", "z", -SPORT_INPUTS.surfboard.palmAhead],
+        ["leftPush", "x", -SPORT_INPUTS.surfboard.palmSpacing / 2],
+        ["rightPush", "x", SPORT_INPUTS.surfboard.palmSpacing / 2],
         ["prone", "z", SPORT_INPUTS.surfboard.proneBehind],
       ] as const).map(([site, along, equals]) => ({
         name: `${site} stands where the author puts it along ${along}`,

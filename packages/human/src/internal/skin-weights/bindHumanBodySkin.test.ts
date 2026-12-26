@@ -25,14 +25,14 @@ describe("bindHumanBodySkin", (): void => {
           positions.push(r / (RINGS - 1), beside + 0.05 * Math.cos(angle), 0.05 * Math.sin(angle));
           if (r === 0) continue;
           const [a, b]: [number, number] = [base + AROUND * r + k, base + AROUND * r + ((k + 1) % AROUND)];
-          indices.push(a - AROUND, a, b - AROUND, a, b, b - AROUND);
+          indices.push(a - AROUND, b - AROUND, a, a, b - AROUND, b);
         }
       const [near, far]: [number, number] = [base + AROUND * RINGS, base + AROUND * RINGS + 1];
       positions.push(0, beside, 0, 1, beside, 0);
       for (let k: number = 0; k < AROUND; ++k) {
         const next: number = (k + 1) % AROUND;
         const last: number = base + AROUND * (RINGS - 1);
-        indices.push(near, base + k, base + next, far, last + next, last + k);
+        indices.push(near, base + next, base + k, far, last + k, last + next);
       }
     }
     const count: number = positions.length / 3;

@@ -208,7 +208,7 @@ function declareBread(colors: Colors): Form {
         aperture: height,
       },
       {
-        id: "hold",
+        id: "supportGrip",
         symmetry: "half",
         at: { part: "half", facing: from },
         aperture: height,

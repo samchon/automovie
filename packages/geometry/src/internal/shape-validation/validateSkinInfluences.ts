@@ -1,4 +1,4 @@
-import type { IAutoMovieViolationAppendRangeSink } from "@automovie/interface";
+import type { IViolationAppendRangeSink } from "../validation-diagnostics/IViolationAppendRangeSink";
 
 import { SKIN_WEIGHT_STEP } from "./SKIN_WEIGHT_STEP";
 import { validateBufferLength } from "./validateBufferLength";
@@ -23,7 +23,7 @@ export function validateSkinInfluences(
   jointCount: number,
   vertexCount: number,
   path: string,
-  collector: IAutoMovieViolationAppendRangeSink,
+  collector: IViolationAppendRangeSink,
   slotCount: number = 4,
 ): void {
   const expected: number = vertexCount * slotCount;

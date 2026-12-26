@@ -29,7 +29,12 @@ export function solveBoundedDisplacement(
   IAutoMovieGeometryError,
   IAutoMovieSolveBoundedDisplacement.IResult | null
 > {
-  if (input.tolerance <= 0 || input.maximumRounds <= 0)
+  if (
+    !Number.isFinite(input.tolerance) ||
+    input.tolerance <= 0 ||
+    !Number.isSafeInteger(input.maximumRounds) ||
+    input.maximumRounds <= 0
+  )
     return refuseGeometry(
       "construction",
       "Displacement needs positive tolerance and integer round budget.",
@@ -37,7 +42,7 @@ export function solveBoundedDisplacement(
     );
   if (
     input.upper.length !== input.mass.length ||
-    input.mass.some((value: number): boolean => value <= 0)
+    input.mass.some((value: number): boolean => !Number.isFinite(value) || value <= 0)
   )
     return refuseGeometry(
       "construction",

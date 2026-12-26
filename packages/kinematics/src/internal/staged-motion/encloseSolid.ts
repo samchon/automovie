@@ -30,67 +30,132 @@ const CUBIC_CHANGE: number = 1 / 12;
  *
  * @param rates Bounds of the derivatives of the link's frame over the section, or `null`
  *   when it has no length.
- * @reference Drake `a09e1934` (BSD-3-Clause), `common/trajectories/bezier_curve.cc`,
- *   `CalcDerivativePoints` 183-195: a polynomial and its derivatives lie in the hull of
- *   their control values. Only the method is taken.
- * @reference HPP, hpp-core `bc815168` (BSD-2-Clause),
- *   `src/continuous-validation/solid-solid-collision.cc`: the greatest speed of a point
- *   from the rates of the joints and the lengths behind them. Only the method is taken,
- *   with derivatives up to the fourth.
+ * @param boxesOnly When true, update only `box.least` and `box.most` and skip speed, turn,
+ *   acceleration and spin bounds.
+ * @reference [Drake](https://github.com/RobotLocomotion/drake): bounding polynomial derivatives by their Bezier control hull.
+ * @reference [hpp-core](https://github.com/humanoid-path-planner/hpp-core): upper speed bound on solid points from joint rates and lever arms.
  */
 export function encloseSolid(
   size: ISolidSize,
   maps: ILinkMaps,
   rates: ILinkRates | null,
   box: MotionBox,
+  boxesOnly: boolean = false,
 ): void {
   const { seconds, places, rates: speeds, spins, changes } = maps;
-  const along = (
-    lever: number,
-  ): readonly [first: number, second: number, fourth: number] => {
-    const [first, second, fourth] = [1, 2, 4].map((order) => (rates
-      ? rates.place[order]! + lever * rates.turn[order]!
-      : 0));
-    return [first!, second!, fourth!];
-  };
-  const [first, second, fourth] = along(size.lever);
-  const way = along(size.arm);
+  const { points, radius, disc, lever, arm } = size;
+  const first: number = rates ? rates.place[1]! + lever * rates.turn[1]! : 0;
+  const second: number = rates ? rates.place[2]! + lever * rates.turn[2]! : 0;
+  const fourth: number = rates ? rates.place[4]! + lever * rates.turn[4]! : 0;
+  const way0: number = rates ? rates.place[1]! + arm * rates.turn[1]! : 0;
+  const way1: number = rates ? rates.place[2]! + arm * rates.turn[2]! : 0;
+  const way2: number = rates ? rates.place[4]! + arm * rates.turn[4]! : 0;
   const squared: number = seconds * seconds;
-  let far: number = size.lever;
+  const cubicTerm: number = CUBIC * squared * squared * way2;
+  const quadTerm: number = (squared / 8) * way1;
+  const linearTerm: number = (seconds / 2) * way0;
+  const roundBias: number = seconds * first;
+  const nPlaces: number = places.length;
+  const lastPlace: number = nPlaces - 1;
+  const nCoords: number = points.length;
+  const discAx: number = disc ? disc.axis.x : 0;
+  const discAy: number = disc ? disc.axis.y : 0;
+  const discAz: number = disc ? disc.axis.z : 0;
+  const discR: number = disc ? disc.radius : 0;
+  const isOriginPoint: boolean =
+    nCoords === 3 &&
+    points[0] === 0 &&
+    points[1] === 0 &&
+    points[2] === 0 &&
+    disc === null &&
+    radius === 0;
+  let far: number = lever;
+
   for (let axis: number = 0; axis < 3; ++axis) {
-    for (const sign of [-1, 1] as const) {
-      const reached: readonly number[] = places.map((map) =>
-        reach(size, map, axis, sign),
-      );
-      const ends: number = Math.max(reached[0]!, reached[reached.length - 1]!);
-      const most: number = rates
-        ? Math.min(
-            Math.max(...reached) + CUBIC * squared * squared * way[2],
-            ends + (squared / 8) * way[1],
-            ends + (seconds / 2) * way[0],
-          )
-        : ends;
-      const wide: number = most +
-        BOUND_ROUNDING * (Math.abs(most) +
-        seconds * first);
-      if (sign > 0) box.most[axis] = Math.max(box.most[axis]!, wide);
-      else box.least[axis] = Math.min(box.least[axis]!, -wide);
-      far = Math.max(far, Math.abs(most));
+    const rowOff: number = 4 * axis;
+    let posAll: number = -Infinity;
+    let posEnds: number = -Infinity;
+    let negAll: number = -Infinity;
+    let negEnds: number = -Infinity;
+    if (isOriginPoint) {
+      for (let k: number = 0; k < nPlaces; ++k) {
+        const shift: number = places[k]![rowOff + 3]!;
+        const neg: number = -shift;
+        if (shift > posAll) posAll = shift;
+        if (neg > negAll) negAll = neg;
+        if (k === 0 || k === lastPlace) {
+          if (shift > posEnds) posEnds = shift;
+          if (neg > negEnds) negEnds = neg;
+        }
+      }
+    } else {
+      for (let k: number = 0; k < nPlaces; ++k) {
+        const map: Float64Array = places[k]!;
+        const x: number = map[rowOff]!;
+        const y: number = map[rowOff + 1]!;
+        const z: number = map[rowOff + 2]!;
+        const shift: number = map[rowOff + 3]!;
+        let maxDot: number = -Infinity;
+        let minDot: number = Infinity;
+        for (let at: number = 0; at < nCoords; at += 3) {
+          const d: number = x * points[at]! + y * points[at + 1]! + z * points[at + 2]!;
+          if (d > maxDot) maxDot = d;
+          if (d < minDot) minDot = d;
+        }
+        let extra: number = radius;
+        if (disc !== null) {
+          const normSq: number = x * x + y * y + z * z;
+          const along: number = x * discAx + y * discAy + z * discAz;
+          const perpSq: number = normSq - along * along;
+          if (perpSq > 0) extra += discR * Math.sqrt(perpSq);
+        }
+        const pos: number = shift + maxDot + extra;
+        const neg: number = -shift - minDot + extra;
+        if (pos > posAll) posAll = pos;
+        if (neg > negAll) negAll = neg;
+        if (k === 0 || k === lastPlace) {
+          if (pos > posEnds) posEnds = pos;
+          if (neg > negEnds) negEnds = neg;
+        }
+      }
     }
+    const negMost: number = rates !== null
+      ? Math.min(negAll + cubicTerm, negEnds + quadTerm, negEnds + linearTerm)
+      : negEnds;
+    const absNeg: number = Math.abs(negMost);
+    const negWide: number = negMost + BOUND_ROUNDING * (absNeg + roundBias);
+    if (-negWide < box.least[axis]!) box.least[axis] = -negWide;
+    if (absNeg > far) far = absNeg;
+
+    const posMost: number = rates !== null
+      ? Math.min(posAll + cubicTerm, posEnds + quadTerm, posEnds + linearTerm)
+      : posEnds;
+    const absPos: number = Math.abs(posMost);
+    const posWide: number = posMost + BOUND_ROUNDING * (absPos + roundBias);
+    if (posWide > box.most[axis]!) box.most[axis] = posWide;
+    if (absPos > far) far = absPos;
   }
 
-  const lengths: readonly number[] = speeds.map((map, index) =>
-    longestImage(size, map, spins[index]!),
-  );
-  const ends: number = Math.max(lengths[0]!, lengths[lengths.length - 1]!);
+  if (boxesOnly) return;
+
+  let maxLen: number = -Infinity;
+  let endLen: number = -Infinity;
+  const lastSpeed: number = speeds.length - 1;
+  for (let i: number = 0; i < speeds.length; ++i) {
+    const len: number = longestImage(size, speeds[i]!, spins[i]!);
+    if (len > maxLen) maxLen = len;
+    if (i === 0 || i === lastSpeed) {
+      if (len > endLen) endLen = len;
+    }
+  }
   // The rate of the cubic divides a difference of two places by the length of the section.
   const speed: number = rates
     ? Math.min(
         first,
-        ends + (seconds / 2) * second,
-        Math.max(...lengths) + CUBIC_RATE * squared * seconds * fourth + (BOUND_ROUNDING * far) / seconds,
+        endLen + (seconds / 2) * second,
+        maxLen + CUBIC_RATE * squared * seconds * fourth + (BOUND_ROUNDING * far) / seconds,
       )
-    : ends;
+    : endLen;
   const spin: number = Math.max(spins[0]!, spins[spins.length - 1]!);
   const turn: number = rates
     ? Math.min(rates.turn[1]!, spin + (seconds / 2) * rates.turn[2]!)
@@ -99,40 +164,17 @@ export function encloseSolid(
   box.turn = Math.max(box.turn, (1 + BOUND_ROUNDING) * turn);
   if (!rates) return;
   // The second rate of the cubic divides the same difference by the square of the length.
-  const bent: number = Math.max(
-    ...changes.map((map) => longestImage(size, map, matrixSize(map))),
-  );
+  let bent: number = -Infinity;
+  for (let i: number = 0; i < changes.length; ++i) {
+    const map: Float64Array = changes[i]!;
+    const len: number = longestImage(size, map, matrixSize(map));
+    if (len > bent) bent = len;
+  }
   const acceleration: number = Math.min(
     second,
-    bent + CUBIC_CHANGE * squared * fourth + (BOUND_ROUNDING * (far + seconds * first)) / squared,
+    bent + CUBIC_CHANGE * squared * fourth + (BOUND_ROUNDING * (far + roundBias)) / squared,
   );
   box.acceleration =
     Math.max(box.acceleration, (1 + BOUND_ROUNDING) * acceleration);
   box.spin = Math.max(box.spin, (1 + BOUND_ROUNDING) * rates.spin);
-}
-
-/** How far a mapped solid reaches along an axis of the world, forward or back. A map of a control point is no rotation, and the ball is added to what it gives. */
-function reach(
-  { points, radius, disc }: ISolidSize,
-  map: Float64Array,
-  axis: number,
-  sign: 1 | -1,
-): number {
-  const [x, y, z, shift] = [
-    map[4 * axis]!,
-    map[4 * axis + 1]!,
-    map[4 * axis + 2]!,
-    map[4 * axis + 3]!,
-  ];
-  let most: number = -Infinity;
-  for (let at: number = 0; at < points.length; at += 3)
-    most =
-      Math.max(most, sign * (x * points[at]! + y * points[at + 1]! + z * points[at + 2]!));
-  if (!disc) return sign * shift + most + radius;
-  const squared: number = x * x + y * y + z * z;
-  const along: number = x * disc.axis.x + y * disc.axis.y + z * disc.axis.z;
-  return sign * shift +
-    most +
-    radius +
-    disc.radius * Math.sqrt(Math.max(0, squared - along * along));
 }

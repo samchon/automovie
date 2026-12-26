@@ -1,12 +1,17 @@
 import type {
   AutoMovieCompilerSide,
+  AutoMovieStagingRank,
   IAutoMovieResolvedPart,
   IAutoMovieResolvedPieces,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
+import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import type { IKeptGap } from "../edge-passing/IKeptGap";
+import { needsSolids } from "../edge-passing/needsSolids";
 import { prepareSolids } from "../edge-passing/prepareSolids";
+import { activeAt } from "../frame-moving/activeAt";
+import { linksOfPart } from "../frame-owners/linksOfPart";
 import type { ITimed } from "../leg-solving/ITimed";
 import { laterStretches } from "../leg-solving/laterStretches";
 import { stretchesOf } from "../leg-solving/stretchesOf";
@@ -27,14 +32,46 @@ export function solidsAt(
   gaps: readonly IKeptGap[],
 ): SolidsAt {
   const { passes, staging, schedule, steps } = timed;
-  let bound: { readonly first: Int32Array; readonly reader: AutoMovieKinematicsClearanceMeasuring.IReader | null } | null = null;
+  const skipSolids: boolean = gaps.length === 0 && !needsSolids(staging);
+  let bound: {
+    readonly first: Int32Array;
+    readonly bodies: AutoMovieKinematicsClearanceMeasuring.IPrepared["bodies"];
+    readonly reader: AutoMovieKinematicsClearanceMeasuring.IReader | null;
+    readonly explicitPairs: ReadonlyMap<
+      number,
+      readonly AutoMovieKinematicsStatementMeasuring.ISolidPair[]
+    >;
+  } | null = null;
+  const explicitStatements: Set<number> = new Set();
+  for (let number: number = 0; number < staging.statements.length; ++number) {
+    const { statement, sets } = staging.statements[number]!;
+    if (
+      statement.type === "goal" &&
+      statement.aim.type === "measure" &&
+      (statement.aim.measure.type === "clearance" ||
+        statement.aim.measure.type === "inside") &&
+      sets.length >= 2
+    )
+      explicitStatements.add(number);
+  }
   return (second, side, open) => {
+    if (skipSolids) return null;
     const moves: ReadonlySet<number> = new Set(
       open.filter(({ root, coordinates }) => root || coordinates.length > 0).map(
         ({ body }) => body,
       ),
     );
-    if (moves.size === 0) return null;
+    const active: Int32Array = activeAt(staging, schedule.seconds, second);
+    let hasExplicit: boolean = false;
+    if (explicitStatements.size > 0) {
+      for (let i: number = 0; i < active.length; ++i) {
+        if (explicitStatements.has(active[i]!)) {
+          hasExplicit = true;
+          break;
+        }
+      }
+    }
+    if (moves.size === 0 && !hasExplicit) return null;
     bound ??= bind();
     if (bound.reader === null) return null;
     const isNow = (
@@ -53,13 +90,26 @@ export function solidsAt(
             ({ body }) => body,
           ),
     );
-    const { first, reader } = bound;
-    const solids = solidsOf(
-      reader.at({ second, side, named: gaps.filter(isNow) }),
-      first,
-      moves,
-      later,
-    );
+    const { first, reader, explicitPairs } = bound;
+    const base: AutoMovieKinematicsStatementMeasuring.ISolids = reader.at({
+      second,
+      side,
+      named: gaps.filter(isNow),
+    });
+    const extra: AutoMovieKinematicsStatementMeasuring.ISolidPair[] = [];
+    const required: Set<number> = new Set();
+    if (hasExplicit) {
+      for (let i: number = 0; i < active.length; ++i) {
+        const number: number = active[i]!;
+        const list = explicitPairs.get(number);
+        if (list === undefined || list.length === 0) continue;
+        for (let k: number = 0; k < list.length; ++k) extra.push(list[k]!);
+        required.add(number);
+      }
+    }
+    const merged: AutoMovieKinematicsStatementMeasuring.ISolids =
+      extra.length === 0 ? base : { ...base, pairs: [...base.pairs, ...extra] };
+    const solids = solidsOf(merged, first, moves, later, required);
     return solids === null ? null : { solids, first };
   };
 
@@ -68,8 +118,69 @@ export function solidsAt(
     const isBare: boolean = prepared.bodies.links.every(
       ({ solids }) => solids.length === 0,
     );
+    const explicitPairs: Map<
+      number,
+      readonly AutoMovieKinematicsStatementMeasuring.ISolidPair[]
+    > = new Map();
+    if (!isBare && explicitStatements.size > 0) {
+      const { first, bodies } = prepared;
+      // Deduplicate link expansion per distinct `(body, links, solids)` set part once at bind time.
+      const setLinksCache: Map<string, readonly number[]> = new Map();
+      const expandSet = (
+        parts: readonly {
+          readonly body: number;
+          readonly links: Int32Array;
+          readonly solids: Int32Array;
+        }[],
+      ): readonly number[] => {
+        const key: string = parts
+          .map(
+            (p) =>
+              `${p.body}:${Array.from(p.links).join(",")}:${Array.from(p.solids).join(",")}`,
+          )
+          .join("|");
+        const cached: readonly number[] | undefined = setLinksCache.get(key);
+        if (cached !== undefined) return cached;
+        const expanded: number[] = [];
+        for (let i: number = 0; i < parts.length; ++i) {
+          const part = parts[i]!;
+          const baseLink: number = first[part.body]!;
+          const links = linksOfPart(staging.bodies[part.body]!.rig, part);
+          for (let j: number = 0; j < links.length; ++j) {
+            const globalLink: number = baseLink + links[j]!;
+            if (bodies.links[globalLink]!.solids.length > 0)
+              expanded.push(globalLink);
+          }
+        }
+        setLinksCache.set(key, expanded);
+        return expanded;
+      };
+      for (const number of explicitStatements) {
+        const resolved = staging.statements[number]!;
+        const { statement, sets } = resolved;
+        if (statement.type !== "goal" || statement.aim.type !== "measure")
+          continue;
+        const type: "apart" | "inside" =
+          statement.aim.measure.type === "inside" ? "inside" : "apart";
+        const rank: AutoMovieStagingRank = resolved.rank ?? 0;
+        const ones: readonly number[] = expandSet(sets[0]!.parts);
+        const others: readonly number[] = expandSet(sets[1]!.parts);
+        const list: AutoMovieKinematicsStatementMeasuring.ISolidPair[] = [];
+        for (let i: number = 0; i < ones.length; ++i) {
+          const a: number = ones[i]!;
+          for (let j: number = 0; j < others.length; ++j) {
+            const b: number = others[j]!;
+            if (a !== b)
+              list.push({ pair: { type, a, b, gap: 0 }, statement: number, rank });
+          }
+        }
+        explicitPairs.set(number, list);
+      }
+    }
     return {
       first: prepared.first,
+      bodies: prepared.bodies,
+      explicitPairs,
       reader: isBare
         ? null
         : passes.readClearances({ staging, schedule, pieces, prepared }),

@@ -17,7 +17,7 @@ interface IDrawnActs {
 /** Compile acts as {@link compileActs} does and read what is drawn, also when something is wrong with it. */
 export function drawActs(props: Parameters<typeof compileActs>[0]): IDrawnActs {
   const compiled = compileActs(props);
-  assert.ok(compiled.value !== null, JSON.stringify(compiled));
+  if (compiled.value === null) assert.fail(JSON.stringify(compiled));
   const { motion, report }: { readonly motion: IAutoMovieStagedMotion; readonly report: IPlayedActs["report"] } = compiled.value;
   const player = AutoMovieKinematicsMotionPlaying.prepare({ motion });
   assert.ok(player.success);
@@ -41,13 +41,13 @@ export function drawActs(props: Parameters<typeof compileActs>[0]): IDrawnActs {
       assert.ok(typeof found === "number", `${name} has no second`);
       return found;
     },
-    value: (id, joint, second, axis) => {
+    value: (id, joint, second, axis, side = "right") => {
       const index: number = motion.bodies.findIndex((body) => body.id === id);
       const all = motion.bodies[index]?.rig.coordinates ?? [];
       const named = all.filter((coordinate) => coordinate.of === joint && (axis === undefined || coordinate.axis === axis));
       assert.equal(named.length, 1, `${id} has ${named.length} coordinates ${joint} ${axis ?? ""}`);
       const place: number = all.indexOf(named[0]!);
-      const sample = player.value.read({ second }).bodies[index];
+      const sample = player.value.read({ second, side }).bodies[index];
       assert.ok(sample?.type === "present", `${id} is absent at ${second}`);
       return sample.values[place] ?? assert.fail(joint);
     },

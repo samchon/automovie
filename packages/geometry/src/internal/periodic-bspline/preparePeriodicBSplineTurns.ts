@@ -1,4 +1,5 @@
 import type { IPeriodicBSplineTurns } from "./IPeriodicBSplineTurns";
+import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Compute the two N-by-N turn arrays for a control count, once per fit.
@@ -13,8 +14,8 @@ export function preparePeriodicBSplineTurns(
   for (let q: number = 0; q < count; q++)
     for (let k: number = 0; k < count; k++) {
       const angle: number = (2 * Math.PI * q * k) / count;
-      cos[q * count + k] = Math.cos(angle);
-      sin[q * count + k] = Math.sin(angle);
+      cos[q * count + k] = cosBinary64(angle);
+      sin[q * count + k] = sinBinary64(angle);
     }
   return { cos, sin };
 }

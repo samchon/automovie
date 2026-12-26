@@ -1,0 +1,19 @@
+# src/models/props/household/AutoMovieArchetypePetBowl.ts#AutoMovieArchetypePetBowl.create
+
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
+
+In `src/internal/pet-bowl/createFoodBagArchetype.ts`, `foodBag` accepts an optional measured `sheet` and declares all four film walls (`leftWall`, `rightWall`, `frontWall`, `backWall`) as yielding sheets via `sheetOf`.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
+
+No expression in the 22 source files it reaches was found to compute mass, support, clearance, fit or placement. Their arithmetic composes authored sizes. The 8 hand-written constraint rows in those files bound the order and containment of those sizes for the compiler to check.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+Called by `src/executable/cases/fillingProps.test.ts` (including `repose` and `squeeze` on `foodBag`), `src/executable/cases/petBowlCases.ts` and `src/executable/cases/accessoryColors.test.ts`. Type-checked via shared type watch (0 errors); awaits CI execution.
+
+- satisfied: true

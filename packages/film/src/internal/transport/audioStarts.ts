@@ -22,20 +22,30 @@ export function audioStarts(
   return { success: true, value: cues.map((cue: IAutoMovieCompilerFilm.ICue, index: number):
     IAutoMovieResult<IAutoMovieCompilerFilm.IStart | null, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null> => {
     const source: IAutoMovieCompilerFilm.IAsset | null | undefined = decoded.get(cue.asset);
-    if (!source || source.digest !== cue.digest || source.duration <= 0)
+    const validSource: boolean =
+      source !== undefined &&
+      source !== null &&
+      source.digest === cue.digest &&
+      source.duration > 0 &&
+      source.duration < Infinity;
+    if (!validSource)
       return { success: false, value: null, errors: [{
         ...filmFinding("film.audio", "audio", ["cues", index, "asset"], cue.asset,
           "One decoded asset with matching digest", "Missing, ambiguous or changed audio.", "Decode the referenced revision."),
         location: { subject: cue.id, ...(cue.clock === "film" ? { filmTime: cue.start } : {}) },
       }] };
+    const assetSource: IAutoMovieCompilerFilm.IAsset = source!;
     const playbackRate: number = cue.rate * clock.rate;
-    if (
-      cue.clock !== clock.clock ||
-      cue.offset < 0 ||
-      cue.offset > source.duration ||
-      (cue.duration !== null && cue.duration < 0) ||
-      playbackRate <= 0
-    )
+    const validTiming: boolean =
+      cue.clock === clock.clock &&
+      Math.abs(cue.start) < Infinity &&
+      cue.offset >= 0 &&
+      cue.offset <= assetSource.duration &&
+      (cue.duration === null ||
+        (cue.duration >= 0 && cue.duration < Infinity)) &&
+      playbackRate > 0 &&
+      playbackRate < Infinity;
+    if (!validTiming)
       return refuse("film.audio", "audio", ["cues", index], cue.id, "A playable cue on this transport",
         "The cue has invalid timing.", "Check clock, offset, duration and rate.");
     const gain: number = Math.max(0, cue.gain);
@@ -49,7 +59,7 @@ export function audioStarts(
     const at: number = Math.max(clock.second, cue.start);
     const offset: number = cue.offset + (at - cue.start) * cue.rate;
     const end: number = Math.min(clock.interval[1], cue.duration === null ? Infinity : cue.start + cue.duration);
-    const duration: number = Math.min(source.duration - offset, (end - at) * cue.rate);
+    const duration: number = Math.min(assetSource.duration - offset, (end - at) * cue.rate);
     if (!clock.playing || duration <= 0) return { success: true, value: null, ...advice };
     const delay: number = (at - clock.second) / clock.rate;
     // Detect overflow of the wall-clock delay division.

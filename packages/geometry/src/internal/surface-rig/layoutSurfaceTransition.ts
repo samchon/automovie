@@ -16,7 +16,7 @@ export function layoutSurfaceTransition(
   ]
 > {
   for (const n of [start, end, rows])
-    if (n < 1)
+    if (!Number.isSafeInteger(n) || n < 1)
       throw new Error(`transition counts must be positive integers, not ${n}`);
   const fine: number = Math.max(start, end);
   const coarse: number = Math.min(start, end);

@@ -187,15 +187,32 @@ export async function captureProduction(
         env: props.env,
         ...(observe === undefined ? {} : { observe }),
       });
-    const seal: IWorldRootSeal | null =
-      options.worldRoot === null
-        ? null
-        : await sealWorldRoot(
-            root,
-            [module, ...(options.props === null ? [] : [options.props])],
-            options.worldRoot,
-          );
+    let seal: IWorldRootSeal | null = null;
+    let drawnResult: typeof result | undefined;
+    let drawnRecord: IAutoMovieCaptureCompleteRecord | undefined;
+    let earlyFailure:
+      | IAutoMovieResult<
+          AutoMovieHostCapture.IOutput,
+          | IAutoMovieCaptureAdmissionError
+          | IAutoMovieConstraintError
+          | IAutoMovieInspectionViewError
+          | IAutoMovieVideoEncodingError,
+          AutoMovieHostCapture.IOutput | null
+        >
+      | undefined;
+    let primary: unknown;
+    let hasPrimary: boolean = false;
+    let closeError: unknown;
+    let hasCloseError: boolean = false;
     try {
+      seal =
+        options.worldRoot === null
+          ? null
+          : await sealWorldRoot(
+              root,
+              [module, ...(options.props === null ? [] : [options.props])],
+              options.worldRoot,
+            );
       // Every drawn capture journals its stills, so one interrupted without
       // --resume can still be resumed; only a provable source journals.
       const digested: (() => void) | undefined = beginCaptureStage(
@@ -210,7 +227,7 @@ export async function captureProduction(
         sdkIdentity,
       });
       digested?.();
-      result = await host.capture({
+      drawnResult = await host.capture({
         request,
         resume: {
           source,
@@ -233,12 +250,33 @@ export async function captureProduction(
           ? {}
           : { section: { worldRoot: seal.section.worldRoot } }),
       });
-      if (!result.success && result.value === null)
-        return { ...result, value: null };
-      record = result.value!;
+      if (!drawnResult.success && drawnResult.value === null)
+        earlyFailure = { ...drawnResult, value: null };
+      else drawnRecord = drawnResult.value!;
+    } catch (error) {
+      primary = error;
+      hasPrimary = true;
     } finally {
-      await host.close();
+      try {
+        await host.close();
+      } catch (error) {
+        closeError = error;
+        hasCloseError = true;
+      }
     }
+    if (hasPrimary) {
+      if (hasCloseError)
+        throw new AggregateError(
+          [primary, closeError],
+          "Capture and host cleanup failed.",
+          { cause: primary },
+        );
+      throw primary;
+    }
+    if (hasCloseError) throw closeError;
+    if (earlyFailure !== undefined) return earlyFailure;
+    result = drawnResult!;
+    record = drawnRecord!;
 
     folder = resolveCaptureFolder(root, options.out, record.subject.name);
     if (seal !== null) {

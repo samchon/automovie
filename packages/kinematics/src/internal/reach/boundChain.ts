@@ -13,6 +13,8 @@ import { boundPair } from "./boundPair";
  * Any three of its points obey the triangle inequality in every pose. So the distance of the
  * first point to the next one is bounded over the length between them, and once more over the
  * two lengths around the centre before, which read the range of the joint there.
+ *
+ * @reference [R. E. Moore, R. B. Kearfott and M. J. Cloud, Introduction to Interval Analysis (SIAM, 2009), Ch. 3](https://doi.org/10.1137/1.9780898717716): interval enclosure propagation across kinematic chain segments via triangle inequalities.
  */
 export function boundChain(
   { from, to, steps, turn }: IReachChain,

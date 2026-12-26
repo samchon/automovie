@@ -2,6 +2,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import { MINIMUM_NORMAL_BINARY64 } from "../binary64/MINIMUM_NORMAL_BINARY64";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * A unit direction of `vector` with norm `norm`, scaling by the largest
@@ -26,5 +27,8 @@ export function unitAxisDirection(
   const scaled: AutoMovieVector3Tuple = vector.map(
     (value: number): number => value / magnitude,
   ) as AutoMovieVector3Tuple;
-  return AutoMovieGeometrySolidVector.scale(scaled, 1 / Math.hypot(...scaled));
+  return AutoMovieGeometrySolidVector.scale(
+    scaled,
+    1 / hypotBinary64(scaled[0], scaled[1], scaled[2]),
+  );
 }

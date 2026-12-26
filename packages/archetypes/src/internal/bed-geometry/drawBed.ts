@@ -63,7 +63,7 @@ export function drawBed(
   });
   // A home bed has no height of its own: its author states any, and the range
   // of ordinary beds is for a seed alone.
-  const chosen = params.height !== undefined && params.sizes !== "specimen";
+  const chosen = params.height !== undefined;
   const platform = (of: "single" | "double"): Option => {
     const { height: ordinary, ...others } = BED_BANDS[of];
     return {

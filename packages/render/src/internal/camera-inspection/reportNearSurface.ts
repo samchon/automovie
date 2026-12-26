@@ -33,6 +33,8 @@ export function reportNearSurface(
     subjectDepth,
     limit,
     triangleBudget,
+    lease,
+    drawnPictures,
   }: IReportNearSurfaceProps = props;
   const row: IRow = {
     check: "camera-near-surface",
@@ -82,15 +84,19 @@ export function reportNearSurface(
     drawable
       ? {
           success: true,
-          value: measureDrawnNearSurface({
-            renderer: raster!.renderer,
-            scene: sample.scene,
-            camera: sample.camera,
-            subjects,
-            distance,
-            width: sample.width,
-            height: sample.height,
-          }),
+          value: measureDrawnNearSurface(
+            {
+              renderer: raster!.renderer,
+              scene: sample.scene,
+              camera: sample.camera,
+              subjects,
+              distance,
+              width: sample.width,
+              height: sample.height,
+            },
+            lease,
+            drawnPictures,
+          ),
         }
       : measureInspectionNearSurface({
           scene: sample.scene,

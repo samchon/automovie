@@ -1,6 +1,7 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
+import { cosBinary64, sinBinary64 } from "../../binary64/binary64Operations";
 
 /**
  * Compose the first-order bearing direction frame `(e, e_s, e_t)` and its
@@ -22,10 +23,10 @@ export function composeReliefBearing1(
   readonly es: AutoMovieVector3Tuple;
   readonly et: AutoMovieVector3Tuple;
 } {
-  const cf: number = Math.cos(phi[0]!);
-  const sf: number = Math.sin(phi[0]!);
-  const cp: number = Math.cos(psi[0]!);
-  const sp: number = Math.sin(psi[0]!);
+  const cf: number = cosBinary64(phi[0]!);
+  const sf: number = sinBinary64(phi[0]!);
+  const cp: number = cosBinary64(psi[0]!);
+  const sp: number = sinBinary64(psi[0]!);
   const g: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
     [cf, a],
     [sf, b],

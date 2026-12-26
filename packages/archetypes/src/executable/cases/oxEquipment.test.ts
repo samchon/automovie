@@ -135,4 +135,33 @@ describe("an ox's yoke and pack", (): void => {
       );
     }
   });
+
+  test("moves the head forward when rig.neck is longer", (): void => {
+    const base = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeOx.create({
+          ...AutoMovieArchetypeOx.REFERENCE,
+          mass: 450,
+        }),
+      ),
+    ).model;
+    const longer = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeOx.create({
+          ...AutoMovieArchetypeOx.REFERENCE,
+          mass: 450,
+          rig: {
+            ...AutoMovieArchetypeOx.REFERENCE.rig,
+            neck: AutoMovieArchetypeOx.REFERENCE.rig.neck + 0.05,
+          },
+        }),
+      ),
+    ).model;
+    const pollOf = (model: typeof base) => {
+      const site = model.affordances.find(({ id }) => id === "poll");
+      assert.ok(site);
+      return site.frame.translation;
+    };
+    assert.ok(pollOf(longer).z > pollOf(base).z + 0.02);
+  });
 });

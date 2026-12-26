@@ -99,7 +99,10 @@ export namespace AutoMoviePhysicsWind {
     /** The tip's displacement, world metres. */
     tip: IAutoMovieVector3;
 
-    /** The turn at a ratio of the length, 0 base to 1 tip, degrees. */
+    /**
+     * The turn at a ratio of the length, 0 base to 1 tip, degrees.
+     * Throws `RangeError` if `ratio` is non-finite or outside `[0, 1]`.
+     */
     angle: (ratio: number) => number;
 
     /** The unit axis it turns about, world. */

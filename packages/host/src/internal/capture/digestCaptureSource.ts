@@ -1,5 +1,5 @@
 import { AutoMovieGeometryText } from "@automovie/geometry";
-import { execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
@@ -32,9 +32,9 @@ export async function digestCaptureSource(
   const { root }: IDigestCaptureSourceProps = props;
   let changed: string[];
   try {
-    changed = [
-      ...new Set([
-        ...git(root, [
+    const [diffFiles, otherFiles]: readonly [string[], string[]] =
+      await Promise.all([
+        git(root, [
           "diff",
           "--name-only",
           "--relative",
@@ -43,9 +43,11 @@ export async function digestCaptureSource(
           "--",
           ".",
         ]),
-        ...git(root, ["ls-files", "-z", "--others", "--exclude-standard"]),
-      ]),
-    ].sort(AutoMovieGeometryText.compareCodeUnits);
+        git(root, ["ls-files", "-z", "--others", "--exclude-standard"]),
+      ]);
+    changed = [...new Set([...diffFiles, ...otherFiles])].sort(
+      AutoMovieGeometryText.compareCodeUnits,
+    );
   } catch {
     return null;
   }
@@ -74,12 +76,25 @@ export async function digestCaptureSource(
 }
 
 /** The paths git prints, NUL-separated and relative to `root`. */
-function git(root: string, args: string[]): string[] {
-  return execFileSync("git", ["-C", root, ...args], {
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "ignore"],
-    windowsHide: true,
-  })
-    .split("\0")
-    .filter((name: string): boolean => name !== "");
+function git(root: string, args: string[]): Promise<string[]> {
+  return new Promise<string[]>((resolve, reject): void => {
+    execFile(
+      "git",
+      ["-C", root, ...args],
+      {
+        encoding: "utf8",
+        maxBuffer: Number.POSITIVE_INFINITY,
+        windowsHide: true,
+      },
+      (error, stdout): void => {
+        if (error !== null) reject(error);
+        else
+          resolve(
+            stdout
+              .split("\0")
+              .filter((name: string): boolean => name !== ""),
+          );
+      },
+    );
+  });
 }

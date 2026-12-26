@@ -1,3 +1,5 @@
+import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
+
 import type { IHumanMuscleBelly } from "./IHumanMuscleBelly";
 
 /**
@@ -36,7 +38,7 @@ export function readHumanBellySection(
     const right: number = (after[key] - a[key]) / (after.at - a.at);
     return (
       a[key] +
-      (b[key] - a[key]) * u * u * (3 - 2 * u) +
+      (b[key] - a[key]) * AutoMovieGeometryUnitStepOperations.smoothstep(u) +
       span * u * (1 - u) * ((1 - u) * left - u * right)
     );
   }

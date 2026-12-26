@@ -10,12 +10,11 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
  * length across the front, `depth` its depth at the lid and `baseDepth` at the base,
  * `height` its height at the front and `top` at the back.
  *
- * @reference SULO, 240 litre container,
- *   https://sulo.com.au/product/240-litre-container/: `240L`.
- * @reference SULO, 360 litre container,
- *   https://sulo.com.au/product/360-litre-container/: `360L`.
- * @reference Wastequip, Steel Front-Load Containers brochure,
- *   https://www.Wastequip.com/sites/default/files/2023-06/Steel_FEL_Containers_Brochure_032017_DIGITAL_0.pdf:
+ * @reference [SULO, 240 litre container](https://sulo.com.au/product/240-litre-container/):
+ *   `240L`.
+ * @reference [SULO, 360 litre container](https://sulo.com.au/product/360-litre-container/):
+ *   `360L`.
+ * @reference [Wastequip, Steel Front-Load Containers brochure](https://www.Wastequip.com/sites/default/files/2023-06/Steel_FEL_Containers_Brochure_032017_DIGITAL_0.pdf):
  *   the 2 and the 3 yd flat nestable container.
  */
 export const BIN_MODELS = {

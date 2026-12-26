@@ -12,9 +12,24 @@ import type { ICameraOcclusionScratch } from "./ICameraOcclusionScratch";
 export function withCameraOcclusionScratch<Result>(
   run: (scratch: ICameraOcclusionScratch) => Result,
 ): Result {
+  let isolatedBuffer: Float32Array = new Float32Array(0);
+  let wholeBuffer: Float32Array = new Float32Array(0);
   const scratch: ICameraOcclusionScratch = {
     isolated: picture(),
     whole: picture(),
+    pixels: (kind: "isolated" | "whole", length: number): Float32Array => {
+      if (kind === "isolated") {
+        if (isolatedBuffer.length < length)
+          isolatedBuffer = new Float32Array(length);
+        return isolatedBuffer.length === length
+          ? isolatedBuffer
+          : isolatedBuffer.subarray(0, length);
+      }
+      if (wholeBuffer.length < length) wholeBuffer = new Float32Array(length);
+      return wholeBuffer.length === length
+        ? wholeBuffer
+        : wholeBuffer.subarray(0, length);
+    },
   };
   const retire: readonly (() => void)[] = [
     (): void => scratch.isolated.dispose(),

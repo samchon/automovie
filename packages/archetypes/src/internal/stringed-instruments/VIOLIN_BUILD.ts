@@ -5,7 +5,8 @@ import { BOWED_FORM } from "./BOWED_FORM";
  * The build of a violin whose author states none. Shares taken from the 4/4
  * column of Hans Johannsson's table are marked; the rest is estimated.
  *
- * @reference http://www.hansjohannsson.com/page25/rapidweaver%20export/mesv.html
+ * @reference [Hans Johannsson, Violin Measurements](http://www.hansjohannsson.com/page25/rapidweaver%20export/mesv.html):
+ *   4/4 violin body, neck, bridge and pegbox shares.
  */
 export const VIOLIN_BUILD: AutoMovieArchetypeViolin.IBuild = {
   ...BOWED_FORM,

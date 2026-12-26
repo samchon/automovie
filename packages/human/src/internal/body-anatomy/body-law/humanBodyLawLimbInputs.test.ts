@@ -22,6 +22,7 @@ test("keeps unobserved hands and feet independent within and across preparations
 
 test("a left arm that is 20 mm longer lengthens its own bones alone", (): void => {
   const input: IAutoMovieHumanParameters = createHumanParameterExample();
+  input.body.anatomy = { ...input.body.anatomy, upperArmLength: 310, forearmLength: 245 };
   const equal: IHumanBodySources.IOriginal = humanBodyLawPrepareSources(input);
   const { upper, lower } = equal.limbs.arms;
   const unequal: IHumanBodySources.IOriginal = humanBodyLawPrepareSources({

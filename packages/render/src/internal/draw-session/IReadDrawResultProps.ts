@@ -102,6 +102,12 @@ export interface IReadDrawResultProps extends IInstanceInspection {
   readBuffer?: Uint8Array;
 
   /**
+   * Optional reusable half-float `gl.readPixels` scratch buffer for synchronous
+   * deep fallback (`width * height * 4`).
+   */
+  deepReadBuffer?: Uint16Array;
+
+  /**
    * Optional reusable downsampled RGBA scratch buffer (`call.width * call.height * 4`).
    */
   packedBuffer?: Uint8Array;
@@ -110,4 +116,16 @@ export interface IReadDrawResultProps extends IInstanceInspection {
    * Optional lazy WebGL2 GPU area-filter downsampler.
    */
   downsampler?: IDrawDownsampler;
+
+  /**
+   * When set, return top-down 16-bit RGBA (`rgba64le`, 8 bytes per pixel) in
+   * the stated transfer encoding.
+   */
+  deep?: "srgb" | "pq" | "hlg";
+
+  /**
+   * True when the currently bound render target holds RGBA16F half-floats
+   * ready to read back with `HALF_FLOAT`.
+   */
+  halfFloatBound?: boolean;
 }

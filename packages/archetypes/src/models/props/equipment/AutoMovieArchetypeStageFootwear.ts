@@ -89,10 +89,29 @@ export namespace AutoMovieArchetypeStageFootwear {
     | "pullDiameter"
     | "stayDiameter";
 
-  /** The sizes each form has where its author says nothing, metres. */
+  /**
+   * One complete layout for each form, for display and for callers without
+   * measured stage footwear. Its sizes are estimates that an author can state
+   * over.
+   */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  > = STAGE_FOOTWEAR_REFERENCE;
+  > = {
+    shoe: {
+      ...STAGE_FOOTWEAR_REFERENCE.shoe,
+      length: 0.285,
+      width: 0.135,
+      height: 0.06,
+      mass: 0.24,
+    },
+    sock: {
+      ...STAGE_FOOTWEAR_REFERENCE.sock,
+      length: 0.285,
+      width: 0.135,
+      height: 0.06,
+      mass: 0.06,
+    },
+  };
 
   /**
    * The parts that have a color of their own:

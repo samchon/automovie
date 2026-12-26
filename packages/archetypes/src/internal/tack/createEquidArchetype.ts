@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMov
 import { touching } from "../contact-surfaces/touching";
 import { stateLeggedRig } from "../entity-rigs/stateLeggedRig";
 import { HORSE_COLORS } from "../quadruped-anatomy/HORSE_COLORS";
+import { QUADRUPED_MATERIALS } from "../quadruped-anatomy/QUADRUPED_MATERIALS";
 import { QUADRUPED_RESTS } from "../quadruped-anatomy/QUADRUPED_RESTS";
 import { EQUID_JOINTS } from "../equid-body/EQUID_JOINTS";
 import { QUADRUPED_PAIRS } from "../quadruped-anatomy/QUADRUPED_PAIRS";
@@ -125,6 +126,7 @@ export function createEquidArchetype(
       ...animal.connections,
       ...forms.flatMap(({ connections }) => connections ?? []),
     ],
+    fits: [...animal.fits, ...forms.flatMap(({ fits }) => fits ?? [])],
     unknowns: animal.unknowns,
     equations: animal.equations,
     joints,
@@ -136,6 +138,7 @@ export function createEquidArchetype(
       own: {
         sites: QUADRUPED_RESTS,
         couplings: forms.flatMap(({ couplings }) => couplings ?? []),
+        materials: QUADRUPED_MATERIALS,
       },
       joints,
       sites,

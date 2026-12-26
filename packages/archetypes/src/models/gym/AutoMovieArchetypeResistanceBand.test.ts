@@ -125,4 +125,15 @@ describe("AutoMovieArchetypeResistanceBand", (): void => {
     ).model;
     assert.ok(dimensions.thickness! > dimensions.width!);
   });
+
+  test("takes a stated strapDiameter on a tube and defaults to half the handle diameter", (): void => {
+    const compileTube = (strapDiameter?: number) =>
+      requireArchetypeFixture(
+        compiler.model.compile(
+          AutoMovieArchetypeResistanceBand.create({ ...tube, strapDiameter }),
+        ),
+      ).model;
+    near(compileTube().dimensions.strapDiameter!, tube.handleDiameter / 2, "default strapDiameter");
+    near(compileTube(0.012).dimensions.strapDiameter!, 0.012, "stated strapDiameter");
+  });
 });

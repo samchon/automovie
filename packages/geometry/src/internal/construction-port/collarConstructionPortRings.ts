@@ -13,6 +13,7 @@ import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath"
 import * as AutoMovieGeometryNumericSearchOperations from "../../operations/AutoMovieGeometryNumericSearchOperations";
 import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 import * as AutoMovieGeometrySolidTraceOperations from "../../operations/AutoMovieGeometrySolidTraceOperations";
+import { expBinary64 } from "../binary64/binary64Operations";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
@@ -160,7 +161,7 @@ export function collarConstructionPortRings(
     const share: number =
       crease === undefined
         ? 1
-        : Math.tanh(
+        : tanhBinary64(
             (Math.min(...ends.map((end: AutoMovieVector3Tuple): number => V.distance(end, jet.p))) +
               widths[0]!) /
               outer,
@@ -522,3 +523,23 @@ const HOST: number = 48;
  * lines run nearly parallel.
  */
 const HOLD: number = 0.03;
+
+function tanhBinary64(x: number): number {
+  const a: number = Math.abs(x);
+  if (a < 0.05) {
+    const x2: number = x * x;
+    return (
+      x *
+      (1 -
+        x2 *
+          (1 / 3 -
+            x2 *
+              (2 / 15 -
+                x2 * (17 / 315 - x2 * (62 / 2835 - x2 * (1382 / 155925))))))
+    );
+  }
+  if (a > 20) return x < 0 ? -1 : 1;
+  const e: number = expBinary64(-2 * a);
+  const value: number = (1 - e) / (1 + e);
+  return x < 0 ? -value : value;
+}

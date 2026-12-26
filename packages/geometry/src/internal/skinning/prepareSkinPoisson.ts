@@ -99,6 +99,9 @@ export function prepareSkinPoisson(
       if (norm === 0) return 0;
       let left: number = norm;
       let previous: number = 0;
+      // Preconditioned conjugate gradient relative squared-residual target
+      // (`||r||^2 <= 1e-6 * ||r_0||^2`, i.e., `1e-3` relative L2 norm, dimensionless,
+      // Shewchuk 1994), capped at `floor(1.3 * n) + 2` iterations across any mesh size.
       const threshold: number = norm * 1e-6;
       for (let pass: number = 0; pass < iterations; ++pass) {
         cycle.apply();

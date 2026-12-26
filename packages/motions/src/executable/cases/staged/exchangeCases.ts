@@ -105,6 +105,7 @@ function handed(name: string, { one, other, answer = "takes", bows = false }: {
   };
   return companyCase(`exchange-handover-${name}`, {
     seconds: 3.4, persons: facingEachOther(one, other), tables: [tableAt(place, { x: 0.12, z: 0.08, kind: "counter" })],
+    ...(one !== undefined && other !== undefined ? { invariant: true } : {}),
     things: () => [placeModel({ declaration: vesselOf("waterBottle", "bottle", 0.42), at: place })],
     does: () => [
       takes(),

@@ -23,7 +23,7 @@ const ICC_ERR_BOUND_C: number =
  * mutable scratch arrays.
  *
  * @reference [robust-predicates](https://github.com/mourner/robust-predicates): the
- * adaptive test, `src/incircle.js:1-340` at 4b3c7422fd (Unlicense / Public Domain)
+ * adaptive incircle test
  */
 export function incircle(
   ax: number,

@@ -51,16 +51,22 @@ export function humanOralCavity(
     const half: number = (roof - floor) / 2;
     return { x, y: floor + half, width, up: half, down: half, sweep: 0 };
   };
-  const cavity: IAutoMovieHumanOralCavitySection[] = [
-    upper[corner]!, upper[Math.min(corner + 1, back)]!, molar, last,
-  ].map(({ neck, out, crown }): IAutoMovieHumanOralCavitySection => {
-    const t: number = Math.max(0, Math.min(1, (ridge[0] - neck[0]) / (ridge[0] - palate[0])));
-    return section(
-      neck[0],
-      neck[2] + (out[2] * crown.depth) / 2 + mucosa,
-      ridge[1] + (palate[1] - ridge[1]) * AutoMovieGeometryUnitStepOperations.smootherstepClamped(t),
-    );
-  });
+  const stations: IAutoMovieHumanToothPlacement[] = [
+    upper[corner]!,
+    ...(corner + 1 < back ? [upper[corner + 1]!] : []),
+    molar,
+    ...(molar === last ? [] : [last]),
+  ];
+  const cavity: IAutoMovieHumanOralCavitySection[] = stations.map(
+    ({ neck, out, crown }): IAutoMovieHumanOralCavitySection => {
+      const t: number = Math.max(0, Math.min(1, (ridge[0] - neck[0]) / (ridge[0] - palate[0])));
+      return section(
+        neck[0],
+        neck[2] + (out[2] * crown.depth) / 2 + mucosa,
+        ridge[1] + (palate[1] - ridge[1]) * AutoMovieGeometryUnitStepOperations.smootherstepClamped(t),
+      );
+    },
+  );
   cavity.push(
     section(
       tongue.back,

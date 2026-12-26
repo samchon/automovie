@@ -21,10 +21,21 @@ export function keyedAt(
   for (const key of listKeys(resolved)) {
     if (Number.isNaN(seconds[key.moment]!)) continue;
     const name: string = key.use.coordinates.join();
-    rows.set(name, [...(rows.get(name) ?? []), key]);
+    let row = rows.get(name);
+    if (row === undefined) {
+      row = [];
+      rows.set(name, row);
+    }
+    row.push(key);
   }
   for (const row of rows.values()) {
-    const own = row.filter(({ moment }) => seconds[moment] === second).at(-1);
+    let own: ReturnType<typeof listKeys>[number] | undefined;
+    for (let i: number = row.length - 1; i >= 0; --i) {
+      if (seconds[row[i]!.moment] === second) {
+        own = row[i]!;
+        break;
+      }
+    }
     const { coordinates } = row[0]!.use;
     const isAlone: boolean = coordinates.length === 1;
     let one: IWanted;
@@ -33,9 +44,13 @@ export function keyedAt(
         { value: isAlone ? own.value : null, rate: isAlone ? own.rate : null };
     else {
       if (statement.pace.type !== "keyed") continue;
-      const next: number = row.findIndex(
-        ({ moment }) => seconds[moment]! > second,
-      );
+      let next: number = -1;
+      for (let i: number = 0; i < row.length; ++i) {
+        if (seconds[row[i]!.moment]! > second) {
+          next = i;
+          break;
+        }
+      }
       if (next < 1) continue;
       const [before, after] = [row[next - 1]!, row[next]!];
       const [from, to] = [seconds[before.moment]!, seconds[after.moment]!];
@@ -43,7 +58,8 @@ export function keyedAt(
       one =
         { value: isAlone ? before.value + share * (after.value - before.value) : null, rate: null };
     }
-    for (const coordinate of coordinates) wanted.set(coordinate, one);
+    for (let i: number = 0; i < coordinates.length; ++i)
+      wanted.set(coordinates[i]!, one);
   }
   return wanted;
 }

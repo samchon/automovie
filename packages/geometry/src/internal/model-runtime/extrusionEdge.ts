@@ -8,6 +8,7 @@ import type {
 import { ellipsePoints } from "../model-form/ellipsePoints";
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
 import { facing } from "../rigid-transforms/transform/facing";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /** Use the declared edge order even when triangulation reverses the ring or partitions its interior. */
 export function extrusionEdge(
@@ -30,7 +31,7 @@ export function extrusionEdge(
     throw new RangeError("An edge needs two straight outline vertices");
   const dx: number = b.x - a.x;
   const dy: number = b.y - a.y;
-  if (Math.hypot(dx, dy) <= 0) throw new RangeError("Zero length outline edge");
+  if (hypotBinary64(dx, dy) <= 0) throw new RangeError("Zero length outline edge");
   const sign: number = Math.sign(
     measurePlanarArea(
       ring.flatMap((p): IAutoMovieVector2[] => {

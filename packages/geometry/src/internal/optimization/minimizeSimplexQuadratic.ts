@@ -7,6 +7,7 @@ import {
 } from "@automovie/interface";
 
 import type { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Minimize `½‖Σ λᵢaᵢ‖² + Σ λᵢbᵢ` over the simplex of atom weights.
@@ -28,11 +29,13 @@ export function minimizeSimplexQuadratic<ErrorT extends IAutoMovieError = IAutoM
   charge?: ((work: number) => void) | AutoMovieGeometryMath.ISimplexCharge<ErrorT>,
 ): IAutoMovieResult<IAutoMovieSimplexMinimum, ErrorT, null> {
   if (
+    !Number.isSafeInteger(width) ||
     width < 1 ||
     atoms.length < 1 ||
+    !Number.isFinite(tolerance) ||
     tolerance <= 0 ||
     ![budget?.maxIterations, budget?.maxEntries, budget?.maxWork].every(
-      (value: number): boolean => value > 0,
+      (value: number): boolean => Number.isFinite(value) && value > 0,
     ) ||
     atoms.length > budget.maxWork
   )
@@ -239,7 +242,7 @@ export function minimizeSimplexQuadratic<ErrorT extends IAutoMovieError = IAutoM
             : ai < bi
               ? firstVal[a++]!
               : -secondVal[b++]!;
-        norm = Math.hypot(norm, difference);
+        norm = hypotBinary64(norm, difference);
       }
     }
     const slope: number = prices[leaving]! - minPrice;

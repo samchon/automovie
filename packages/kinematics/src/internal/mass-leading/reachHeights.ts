@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
@@ -13,6 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsReach } from "../../services/AutoMovieKinematicsReach";
+import { holdOf } from "../contact-resting/holdOf";
 import { fitCurve } from "../curve-writing/fitCurve";
 import type { IMoving } from "../frame-moving/IMoving";
 import { frameMotion } from "../frame-moving/frameMotion";
@@ -46,14 +48,19 @@ export function reachHeights(
 ): IAutoMovieStagingResult<readonly [number, number] | null> {
   const { passes, staging } = timed;
   const { rig } = staging.bodies[body]!;
-  const frames: readonly IAutoMovieResolvedFrameFixed[] = contacts.flatMap((
-    { at: { relation } },
-  ) =>
-    staging.statements[relation]!.frames
-      .slice(0, 2)
-      .flatMap((frame) => (frame.type === "fixed" && frame.body === body && frame.link !== -1 ? [frame] : [])),
-  );
-  if (!isLed || frames.length === 0) return { success: true, value: null };
+  if (!isLed) return { success: true, value: null };
+  const frames: IAutoMovieResolvedFrameFixed[] = [];
+  for (const { at: { relation } } of contacts) {
+    const openAlongUp: IAutoMovieStagingResult<boolean> = isOpenAlongUp(
+      relation,
+    );
+    if (!openAlongUp.success) return openAlongUp;
+    if (openAlongUp.value) continue;
+    for (const frame of staging.statements[relation]!.frames.slice(0, 2))
+      if (frame.type === "fixed" && frame.body === body && frame.link !== -1)
+        frames.push(frame);
+  }
+  if (frames.length === 0) return { success: true, value: null };
   const seconds: readonly number[] = secondsWithin(
     interval,
     bendsOf(staging, pieces, bodies),
@@ -102,6 +109,45 @@ export function reachHeights(
     most = Math.min(most, high + reach.value.most);
   }
   return { success: true, value: most < Infinity ? [least, most] : null };
+
+  /** Whether a relation leaves a translation axis open with a non-zero component along `up`. */
+  function isOpenAlongUp(relation: number): IAutoMovieStagingResult<boolean> {
+    const hold = holdOf(staging, relation);
+    const openAxes: readonly IAutoMovieVector3[] = (
+      [
+        ["x", { x: 1, y: 0, z: 0 }],
+        ["y", { x: 0, y: 1, z: 0 }],
+        ["z", { x: 0, y: 0, z: 1 }],
+      ] as const
+    )
+      .filter(([name]) => hold[name]?.type === "open")
+      .map(([, axis]) => axis);
+    if (openAxes.length === 0) return { success: true, value: false };
+    const anchor = staging.statements[relation]!.frames[0];
+    if (anchor === undefined) return { success: true, value: false };
+    const placed: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
+      timed,
+      pieces,
+      [anchor],
+      interval.start,
+      "right",
+    );
+    if (!placed.success) return placed;
+    const rotation = placed.value[0]!.at.rotation;
+    return {
+      success: true,
+      value: openAxes.some(
+        (axis) =>
+          Math.abs(
+            AutoMovieGeometryVector3.dot(
+              AutoMovieGeometryQuaternion.rotateVector(rotation, axis),
+              up,
+            ),
+            // Dimensionless direction-cosine floor (1e-6) testing whether an open unit axis has nonzero projection along unit `up`.
+          ) > 1e-6,
+      ),
+    };
+  }
 
   /** The height that the mass has when the root lies as high as a frame. */
   function readHeight(

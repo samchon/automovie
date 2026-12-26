@@ -46,8 +46,15 @@ export function prepareStretchLimit(
   const anchors: Map<number, ISkinFreeCorner> = new Map();
   const first: Int32Array = new Int32Array(step.length).fill(-1);
   const next: Int32Array = new Int32Array(faces.length);
+  let activeFaceCount: number = 0;
+  for (let f: number = 0; f < area.length; ++f)
+    if (area[f]) ++activeFaceCount;
+  const activeFaces: Int32Array = new Int32Array(activeFaceCount);
+  let activeFaceWrite: number = 0;
   for (let t: number = 0; t < faces.length; t += 3) {
-    if (!area[t / 3]) continue;
+    const faceIndex: number = t / 3;
+    if (!area[faceIndex]) continue;
+    activeFaces[activeFaceWrite++] = faceIndex;
     let free: number = -1;
     for (let k: number = t; k < t + 3; ++k) {
       const i: number = faces[k]!;
@@ -65,7 +72,7 @@ export function prepareStretchLimit(
       const x: number = free === t ? -h : free === t + 1 ? h : 0;
       const y: number = free === t ? -q - r : free === t + 1 ? q : r;
       const length: number = hypotBinary64(x, y);
-      anchors.set(t / 3, {
+      anchors.set(faceIndex, {
         vertex: faces[free]!,
         x: x / length,
         y: y / length,
@@ -103,8 +110,8 @@ export function prepareStretchLimit(
       fixed.clear();
       // A fixed edge longer than the limit stays so wherever the free corner goes.
       let apart: boolean = false;
-      for (let f: number = 0; f < area.length; ++f) {
-        if (!area[f]) continue;
+      for (let af: number = 0; af < activeFaceCount; ++af) {
+        const f: number = activeFaces[af]!;
         const a: number = 3 * faces[3 * f]!;
         const b: number = 3 * faces[3 * f + 1]!;
         const c: number = 3 * faces[3 * f + 2]!;
@@ -142,8 +149,8 @@ export function prepareStretchLimit(
           energy = 0;
           const end: number = count;
           if (pass === 0) {
-            for (let f: number = 0; f < area.length; ++f)
-              if (area[f]) project(f);
+            for (let af: number = 0; af < activeFaceCount; ++af)
+              project(activeFaces[af]!);
           } else {
             // Activation appends to the queue. Freeze the current end and
             // preserve accumulation order, including the uncached tail.

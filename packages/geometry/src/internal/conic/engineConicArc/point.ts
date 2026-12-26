@@ -1,4 +1,5 @@
 import { half } from "./half";
+import { cosBinary64, sinBinary64 } from "../../binary64/binary64Operations";
 
 /** Read the point at a phase, without tangent or polar derivatives. */
 export function point(
@@ -7,9 +8,9 @@ export function point(
   r: number,
   phi: number,
 ): readonly [number, number] | null {
-  if (phi < 0 || phi > Math.PI / 2) return null;
-  const A: number = a * Math.sin(phi);
-  const B: number = b * Math.cos(phi);
+  if (!(phi >= 0 && phi <= Math.PI / 2)) return null;
+  const A: number = a * sinBinary64(phi);
+  const B: number = b * cosBinary64(phi);
   const w: number = r / (1 - r);
   const reverse: boolean = phi === Math.PI / 2 || A > B;
   const t: number =

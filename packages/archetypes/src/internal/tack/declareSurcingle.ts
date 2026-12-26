@@ -116,11 +116,18 @@ export function declareSurcingle(
         child: { part: "pad", align: { y: "min", z: "max" } },
       },
     ],
+    fits: HARNESS_SIDES.flatMap(([side]) => [
+      {
+        parts: [`handle-${side}`, `handle-${side}-fore`, `handle-${side}-aft`],
+        depth: Math.max(own.grip, own.post),
+      },
+      { parts: ["surcingle", `surcingle-${side}`], depth: radius },
+    ]),
     sites: [
       ...HARNESS_SIDES.map(
         ([side]) =>
           ({
-            id: `${side}Handle`,
+            id: `${side}Grip`,
             symmetry: "none",
             at: {
               part: `handle-${side}`,

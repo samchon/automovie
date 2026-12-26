@@ -45,7 +45,24 @@ export function prepareRouteRoom(
           },
         ],
   );
-  const within = collisionIndex(solids);
+  const solidCount: number = solids.length;
+  const flatSolids: boolean = solidCount <= FLAT_SOLID_LIMIT;
+  const solidMinX: Float64Array = new Float64Array(solidCount);
+  const solidMinY: Float64Array = new Float64Array(solidCount);
+  const solidMinZ: Float64Array = new Float64Array(solidCount);
+  const solidMaxX: Float64Array = new Float64Array(solidCount);
+  const solidMaxY: Float64Array = new Float64Array(solidCount);
+  const solidMaxZ: Float64Array = new Float64Array(solidCount);
+  for (let i: number = 0; i < solidCount; ++i) {
+    const b = solids[i]!.bounds;
+    solidMinX[i] = b.min.x;
+    solidMinY[i] = b.min.y;
+    solidMinZ[i] = b.min.z;
+    solidMaxX[i] = b.max.x;
+    solidMaxY[i] = b.max.y;
+    solidMaxZ[i] = b.max.z;
+  }
+  const within = flatSolids ? null : collisionIndex(solids);
   const work: ISeparationWorkspace = createSeparationWorkspace([
     ...body.cores,
     ...solids.map(({ core }) => core),
@@ -66,32 +83,85 @@ export function prepareRouteRoom(
     found: (solid: string) => void,
     under?: () => void,
   ): void {
+    if (solidCount === 0) return;
     const { placed, up, pose, y } = stand;
-    for (const core of body.cores) {
+    const level: boolean = up.y === 1;
+    for (let c: number = 0; c < body.cores.length; ++c) {
+      const core = body.cores[c]!;
       placeSeparationPart(placed, 0, core.centre, centre, 0);
-      const around: number = core.reach + least();
       const x: number = centre[0]!, height: number = centre[1]!, z: number = centre[2]!;
-      for (const { id, bounds, core: solid } of within({
-        min: { x: x - around, y: height - around, z: z - around },
-        max: { x: x + around, y: height + around, z: z + around },
+      if (flatSolids) {
+        for (let i: number = 0; i < solidCount; ++i) {
+          if (level && solidMaxY[i]! - y <= step) continue;
+          const limit: number = least();
+          const around: number = core.reach + limit;
+          if (
+            solidMaxX[i]! < x - around ||
+            solidMinX[i]! > x + around ||
+            solidMaxY[i]! < height - around ||
+            solidMinY[i]! > height + around ||
+            solidMaxZ[i]! < z - around ||
+            solidMinZ[i]! > z + around
+          )
+            continue;
+          const entry = solids[i]!;
+          if (
+            !separateCores(core, placed, 0, entry.core, WORLD, 0, limit, work, out)
+          )
+            continue;
+          const { pointB, normal } = out;
+          // Heights of the point and of the solid's top over the plane of the contacts.
+          const plane: number = level
+            ? y
+            : y - ((pointB.x - pose.x) * up.x + (pointB.z - pose.z) * up.z) / up.y;
+          const down: number = -(normal.x * up.x +
+            normal.y * up.y +
+            normal.z * up.z);
+          if (entry.bounds.max.y - plane <= step) {
+            // Only on a level plane does it stay low.
+            if (!level) under?.();
+            continue;
+          }
+          if (down >= upright && pointB.y - plane <= step) {
+            under?.();
+            continue;
+          }
+          found(entry.id);
+        }
+        continue;
+      }
+      const initialAround: number = core.reach + least();
+      for (const { id, bounds, core: solid } of within!({
+        min: { x: x - initialAround, y: height - initialAround, z: z - initialAround },
+        max: { x: x + initialAround, y: height + initialAround, z: z + initialAround },
       })) {
+        if (level && bounds.max.y - y <= step) continue;
+        const limit: number = least();
+        const around: number = core.reach + limit;
         if (
-          !separateCores(core, placed, 0, solid, WORLD, 0, least(), work, out)
+          bounds.max.x < x - around ||
+          bounds.min.x > x + around ||
+          bounds.max.y < height - around ||
+          bounds.min.y > height + around ||
+          bounds.max.z < z - around ||
+          bounds.min.z > z + around
+        )
+          continue;
+        if (
+          !separateCores(core, placed, 0, solid, WORLD, 0, limit, work, out)
         )
           continue;
         const { pointB, normal } = out;
         // Heights of the point and of the solid's top over the plane of the contacts.
-        const plane: number = y -
-          ((pointB.x -
-          pose.x) * up.x +
-          (pointB.z -
-          pose.z) * up.z) / up.y;
+        const plane: number = level
+          ? y
+          : y - ((pointB.x - pose.x) * up.x + (pointB.z - pose.z) * up.z) / up.y;
         const down: number = -(normal.x * up.x +
           normal.y * up.y +
           normal.z * up.z);
         if (bounds.max.y - plane <= step) {
           // Only on a level plane does it stay low.
-          if (up.y < 1) under?.();
+          if (!level) under?.();
           continue;
         }
         if (down >= upright && pointB.y - plane <= step) {
@@ -110,24 +180,28 @@ export function prepareRouteRoom(
       return { room, free: Math.min(free, room) };
     },
     miss(stand, clearance) {
-      const nearest: { distance: number; solid: string | null } = { distance: clearance, solid: null };
-      const side: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-      each(stand, () => nearest.distance, (solid) => {
-        Object.assign(nearest, { distance: out.distance, solid });
-        Object.assign(side, out.normal);
+      let nearestDistance: number = clearance;
+      let nearestSolid: string | null = null;
+      let sideX: number = 0, sideY: number = 0, sideZ: number = 0;
+      each(stand, () => nearestDistance, (solid) => {
+        nearestDistance = out.distance;
+        nearestSolid = solid;
+        sideX = out.normal.x;
+        sideY = out.normal.y;
+        sideZ = out.normal.z;
       });
-      const { distance, solid } = nearest;
-      if (solid === null) return null;
+      if (nearestSolid === null) return null;
+      const side: IAutoMovieVector3 = { x: sideX, y: sideY, z: sideZ };
       const taken: number = extent(stand, side);
       let opposite: number = Infinity;
       each(stand, () => Math.min(opposite, taken), () => {
         const { normal } = out;
-        if (normal.x * side.x + normal.y * side.y + normal.z * side.z < 0)
+        if (normal.x * sideX + normal.y * sideY + normal.z * sideZ < 0)
           opposite = Math.min(opposite, out.distance);
       });
       return {
-        limit: "room", excess: clearance - distance, solid, pose: stand.pose,
-        measured: taken + distance + (opposite === Infinity ? 0 : opposite),
+        limit: "room", excess: clearance - nearestDistance, solid: nearestSolid, pose: stand.pose,
+        measured: taken + nearestDistance + (opposite === Infinity ? 0 : opposite),
         bound: taken + clearance * (opposite === Infinity ? 1 : 2),
       };
     },
@@ -148,3 +222,6 @@ export function prepareRouteRoom(
     return high - low;
   }
 }
+
+/** Solid count below which a flat typed AABB scan avoids index allocations. */
+const FLAT_SOLID_LIMIT: number = 24;

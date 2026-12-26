@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
 import type {
   IAutoMovieEffectParticle,
   IAutoMovieEffectRecipe,
@@ -14,7 +17,11 @@ import type {
  * A particle with a rotation of its own keeps it. One that stands along its way
  * has its Y axis on its velocity and its face turned about that axis toward the
  * camera, and is longer by the way of `stretch` seconds. Any other faces the
- * camera, and so does one that stands still or flies along the sight line.
+ * camera, and so does one that stands still or flies along the sight line
+ * (`side === 0`, falling back to the unstretched camera-facing basis).
+ *
+ * @reference [Akenine-Möller, Haines and Hoffman, "Real-Time Rendering"](https://www.realtimerendering.com/):
+ *   screen-aligned and velocity-aligned axial billboarding
  */
 export function prepareParticlePlacement(
   camera: IAutoMovieResolvedCamera,
@@ -32,14 +39,18 @@ export function prepareParticlePlacement(
     let length: number = size;
     if (rotation !== undefined) ({ x, y, z } = axes(rotation));
     else if (stretch !== null) {
-      const speed: number = Math.hypot(velocity.x, velocity.y, velocity.z);
+      const speed: number = AutoMovieGeometryMath.hypot(
+        velocity.x,
+        velocity.y,
+        velocity.z,
+      );
       const eyeX: number = camera.position.x - position.x;
       const eyeY: number = camera.position.y - position.y;
       const eyeZ: number = camera.position.z - position.z;
       const sideX: number = velocity.y * eyeZ - velocity.z * eyeY;
       const sideY: number = velocity.z * eyeX - velocity.x * eyeZ;
       const sideZ: number = velocity.x * eyeY - velocity.y * eyeX;
-      const side: number = Math.hypot(sideX, sideY, sideZ);
+      const side: number = AutoMovieGeometryMath.hypot(sideX, sideY, sideZ);
       if (side > 0) {
         x = { x: sideX / side, y: sideY / side, z: sideZ / side };
         y = { x: velocity.x / speed, y: velocity.y / speed, z: velocity.z / speed };
@@ -77,9 +88,15 @@ interface IAxes {
 }
 
 function axes(rotation: IAutoMovieQuaternion): IAxes {
+  // The disc is edge-on when the normal is perpendicular to the sight line.
+  // In q Z q*, equal quaternion components cancel exactly at a quarter turn.
+  const normal: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
+    AutoMovieGeometryQuaternion.multiply(rotation, { x: 0, y: 0, z: 1, w: 0 }),
+    { x: -rotation.x, y: -rotation.y, z: -rotation.z, w: rotation.w },
+  );
   return {
     x: AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 }),
     y: AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 }),
-    z: AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 }),
+    z: normal,
   };
 }

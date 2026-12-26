@@ -61,4 +61,57 @@ describe("What the links weigh with their contents", (): void => {
     const rig = { rig: { links: [{ id: "stone", mass: rested[0], solids: [] }] }, links: [{ id: "stone" }], coordinates: [] };
     assert.equal(fillMasses(rig as unknown as IAutoMovieResolvedRig, rested, () => 0), rested);
   });
+
+  test("rescales masses, centres, moments, and products on a multi-link tilted rig", (): void => {
+    const makeRig = (sL: number, sM: number): { readonly rig: IAutoMovieResolvedRig; readonly masses: readonly IAutoMovieRigMass[] } => {
+      const m = (kg: number, cx: number, cy: number, cz: number, ix: number, iy: number, iz: number, px: number): IAutoMovieRigMass => ({
+        mass: kg * sM,
+        centre: { x: cx * sL, y: cy * sL, z: cz * sL },
+        moments: { x: ix * sM * sL * sL, y: iy * sM * sL * sL, z: iz * sM * sL * sL },
+        products: { x: px * sM * sL * sL, y: 0, z: 0 },
+      });
+      const tankMass = m(4, 0.1, 0.2, -0.05, 0.2, 0.3, 0.25, 0.02);
+      const ballastMass = m(2, -0.2, 0, 0.1, 0.1, 0.1, 0.1, 0);
+      const rig = {
+        rig: {
+          links: [
+            { id: "frame", mass: ballastMass, solids: [] },
+            {
+              id: "tank",
+              mass: tankMass,
+              solids: [],
+              contents: [
+                {
+                  share: 0.25,
+                  channels: [{ id: "level", factor: 1 }],
+                  rows: [
+                    { share: 0, mass: m(0, 0, 0, 0, 0, 0, 0, 0) },
+                    { share: 1, mass: m(6, 0.3, -0.1, 0.2, 0.5, 0.4, 0.6, -0.03) },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        links: [{ id: "frame" }, { id: "tank" }],
+        coordinates: [{ of: "level", axis: null, rest: 0 }],
+      } as unknown as IAutoMovieResolvedRig;
+      return { rig, masses: [ballastMass, tankMass] };
+    };
+
+    const sL: number = 2.5;
+    const sM: number = 1.8;
+    const base = makeRig(1, 1);
+    const scaled = makeRig(sL, sM);
+    const [baseFrame, baseTank] = fillMasses(base.rig, base.masses, () => 0.5);
+    const [scaledFrame, scaledTank] = fillMasses(scaled.rig, scaled.masses, () => 0.5);
+    assert.equal(baseFrame, base.masses[0]);
+    assert.equal(scaledFrame, scaled.masses[0]);
+    assert.ok(nclose(scaledTank!.mass / baseTank!.mass, sM, 1e-12));
+    assert.ok(nclose(scaledTank!.centre.x / baseTank!.centre.x, sL, 1e-12));
+    assert.ok(nclose(scaledTank!.centre.z / baseTank!.centre.z, sL, 1e-12));
+    assert.ok(nclose(scaledTank!.moments.x / baseTank!.moments.x, sM * sL * sL, 1e-9));
+    assert.ok(nclose(scaledTank!.moments.y / baseTank!.moments.y, sM * sL * sL, 1e-9));
+    assert.ok(nclose(scaledTank!.products.x / baseTank!.products.x, sM * sL * sL, 1e-9));
+  });
 });

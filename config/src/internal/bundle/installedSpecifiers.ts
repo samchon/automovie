@@ -17,6 +17,7 @@ export function installedSpecifiers(root: string): RegExp {
   );
   // Every suite imports Vitest, which Node resolves from the bundle's folder.
   names.delete("vitest");
+  if (names.size === 0) return /^#/;
   return new RegExp(
     `^(?:#|(?:${[...names].map(escapePattern).join("|")})(?:/|$))`,
   );

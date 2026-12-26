@@ -5,7 +5,11 @@ import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlig
 import type { IFindingReport } from "../findings/IFindingReport";
 import type { IFlightTime } from "./IFlightTime";
 
-/** Seconds of a flight that nothing pulls and whose speed nobody stated. A guess, which the finding names. */
+/**
+ * Fixed film-second fallback (`1 s`) used only when neither gravity nor an
+ * initial speed sets a physical time scale; always reported via a `"missing"`
+ * finding in `report.tell`.
+ */
 const ASSUMED: number = 1;
 
 /**
@@ -48,6 +52,7 @@ export function timeShot(
   const share: number = pass && !plumb && long > 0
     ? Math.min(1, Math.max(0, Vector.dot(flat(pass), level) / long))
     : 0;
+  let projected: number | null = null;
   const only = (seconds: number): IShot => answer({
     least: seconds,
     most: seconds,
@@ -59,6 +64,7 @@ export function timeShot(
     const top: number = pass ? Vector.dot(pass, up) : 0;
     return {
       ...time,
+      projected: projected === null ? null : [projected, share * projected],
       passes: plumb
         ? Math.max(0, rise - Math.sqrt(Math.max(0, rise * rise - 2 * weight * top))) / weight
         : share * time.prefers,
@@ -99,7 +105,11 @@ export function timeShot(
     const seconds: number = Math.sqrt(
       (2 * above) / (weight * share * (1 - share)),
     );
-    return holds(wish, seconds) ? seconds : null;
+    if (holds(wish, seconds)) return seconds;
+    // A moving waypoint can cross the flight plane before arrival. Its
+    // projection supplies trial times, never an accepted pass.
+    projected = seconds;
+    return null;
   }
   /** Whether a flight of this time does what is stated. */
   function holds(wish: Exact, seconds: number): boolean {
@@ -168,6 +178,7 @@ export function timeShot(
   );
   let open: readonly Exact[] = exact;
   if (leads) {
+    projected = null;
     const seconds: number = leads.seconds!;
     const speed: number = Vector.length(leave(seconds));
     const same: number = tolerance / seconds;
@@ -261,6 +272,9 @@ export function timeShot(
 
 /** The time of a flight, and that at which it is at the place on its way. */
 interface IShot extends IFlightTime {
+  /** Trial arrival and pass times for leading a waypoint off the flight plane. */
+  readonly projected: readonly [number, number] | null;
+
   /** Seconds after the begin. */
   readonly passes: number;
 }

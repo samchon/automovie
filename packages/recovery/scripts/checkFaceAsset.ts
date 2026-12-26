@@ -19,7 +19,7 @@ import { samplePhotoControls } from "../src/internal/photo-training/samplePhotoC
 /** Replay the full synthetic design without publishing or replacing the shipped file. */
 async function main(): Promise<void> {
   const root: string | undefined = process.argv[2];
-  assert.ok(root, "Supply the pinned MPFB2 checkout.");
+  assert.ok(root, "Supply the pinned CC0 HM08 asset directory.");
   const source = faceModelSource(path.resolve("src/internal/photo-install"));
   assert.ok(source.read);
   const bytes: ArrayBuffer = source.read();

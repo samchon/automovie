@@ -7,6 +7,7 @@ import type {
 
 import { familyFinding } from "../family/familyFinding";
 import { cross, dot, length, scale, subtract } from "../vectors/vector3";
+import { atan2Binary64, hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Tangents of a mapped mesh by the method that tools bake normal maps with, one
@@ -41,7 +42,7 @@ export function modelTangents(
   if (!corners || corners % 3)
     return refuse("indices", 0, "Specify complete triangles.");
   for (let v: number = 0; v < count; ++v) {
-    const len: number = Math.hypot(
+    const len: number = hypotBinary64(
       normals[3 * v]!,
       normals[3 * v + 1]!,
       normals[3 * v + 2]!,
@@ -154,7 +155,7 @@ export function modelTangents(
           normal,
         );
         if (one === null || two === null) continue;
-        const angle: number = Math.atan2(
+        const angle: number = atan2Binary64(
           length(cross(one, two)),
           dot(one, two),
         );

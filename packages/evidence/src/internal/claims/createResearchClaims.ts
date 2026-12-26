@@ -1,6 +1,7 @@
 import type { IEvidenceClaim } from "@wrtnlabs/evidence";
 
-import { STORY_CONTRACTS } from "../STORY_CONTRACTS";
+import type { IContractLocation } from "../IContractLocation";
+import { createContractRoot } from "../contracts/createContractRoot";
 import { createEvidenceFiles } from "../manuscript/createEvidenceFiles";
 import { RESEARCH_FILES } from "./RESEARCH_FILES";
 import { createChecklistReference } from "./createChecklistReference";
@@ -16,20 +17,25 @@ import { createChecklistReference } from "./createChecklistReference";
  * `docs/evidence/construction/files/research/`, under an H1 naming the study's
  * path, so the study stays a plain synthesis its readers use.
  *
- * @param root Reference root of the checklists, relative to the directory of
- *   `evidence.config.ts` with `/` separators.
+ * @param contracts The production location and optional shared contract tree.
  */
-export function createResearchClaims(root: string): IEvidenceClaim[] {
+export function createResearchClaims(
+  contracts: IContractLocation,
+): IEvidenceClaim[] {
   return [
     {
       name: "research studies",
       type: "markdown",
       files: [...RESEARCH_FILES],
-      evidenceFiles: createEvidenceFiles("file", ["research/**/*.md"]),
-      symbol: "file",
-      reference: createChecklistReference(`${root}/${STORY_CONTRACTS}`, [
-        "principles/research.md",
+      evidenceFiles: createEvidenceFiles("file", [
+        "research/**/*.md",
+        "!research/index.md",
       ]),
+      symbol: "file",
+      reference: createChecklistReference(
+        createContractRoot(contracts, "shared"),
+        ["principles/research.md"],
+      ),
     },
   ];
 }

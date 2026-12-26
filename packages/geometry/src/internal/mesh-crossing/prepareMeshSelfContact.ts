@@ -97,11 +97,11 @@ export function prepareMeshSelfContact(
         "Mesh self contact needs the vertex count of its prepared mesh.",
       );
     const tolerance: number = options?.interiorTolerance ?? 0;
-    if (tolerance < 0 || tolerance >= 0.5)
+    if (!(tolerance >= 0 && tolerance < 0.5))
       throw new Error("Mesh self contact interior tolerance needs a [0, 0.5) value.");
     const margin: number = options?.margin ?? 0;
     const onFacing: IAutoMovieMeshSelfCrossingOptions["onFacing"] = options?.onFacing;
-    if (margin < 0)
+    if (!Number.isFinite(margin) || margin < 0)
       throw new Error("Mesh self contact needs a nonnegative margin.");
     const margin2: number = margin * margin;
 

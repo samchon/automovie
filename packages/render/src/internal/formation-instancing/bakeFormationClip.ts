@@ -11,7 +11,9 @@ import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
 import { FORMATION_CYCLE_SAMPLES } from "./FORMATION_CYCLE_SAMPLES";
 import type { ICycleRow } from "./ICycleRow";
+import type { IFormationClipBone } from "./IFormationClipBone";
 import type { IFormationClipSource } from "./IFormationClipSource";
+import { listCycleBones } from "./listCycleBones";
 import { listCycleRows } from "./listCycleRows";
 import { prepareFormationMotion } from "./prepareFormationMotion";
 
@@ -46,7 +48,8 @@ export function bakeFormationClip({
   const sources: IFormationClipSource[] = [];
   const names: Set<string> = new Set();
   const repeated: Set<string> = new Set();
-  const { rows }: { readonly rows: readonly ICycleRow[] } = listCycleRows(parts);
+  const { rows, joints }: { readonly rows: readonly ICycleRow[]; readonly joints: readonly (number | null)[] } = listCycleRows(parts);
+  const bones: readonly IFormationClipBone[] = listCycleBones(built.object, parts, joints);
   // Each motion is bound to the model at rest, so all of them before any is written.
   const nodes: THREE.Object3D[] = [];
   built.object.traverse((node): void => void nodes.push(node));
@@ -194,6 +197,21 @@ export function bakeFormationClip({
       automovieCycleAdvance: { value: 0 },
       automovieCycleTurn: { value: 0 },
     },
+    ...(bones.length > 0
+      ? {
+          bones: Object.freeze(
+            bones.map(
+              (bone: IFormationClipBone): IFormationClipBone =>
+                Object.freeze({
+                  parent: bone.parent,
+                  child: bone.child,
+                  from: Object.freeze([bone.from[0], bone.from[1], bone.from[2]] as const),
+                  to: Object.freeze([bone.to[0], bone.to[1], bone.to[2]] as const),
+                }),
+            ),
+          ),
+        }
+      : {}),
   };
   return errors.length === 0
     ? { success: true, value }

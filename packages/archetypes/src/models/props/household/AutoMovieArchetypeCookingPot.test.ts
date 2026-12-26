@@ -17,4 +17,19 @@ describe("AutoMovieArchetypeCookingPot", () => {
     assert.equal(lid.joints, undefined);
     assert.deepEqual(names(lid.sites), ["lidGrip", "seat"]);
   });
+
+  test("marks a pot's attached lid joint in rig.loose", () => {
+    const pot = AutoMovieArchetypeCookingPot.create({
+      kind: "stockpot",
+      sizes: "specimen",
+      diameter: 0.24,
+      height: 0.16,
+      mass: 2,
+      lid: true,
+    });
+    assert.ok(compiles(pot));
+    assert.deepEqual(pot.rig?.loose, [
+      { type: "joints", id: "lidLoose", joints: ["lid"] },
+    ]);
+  });
 });

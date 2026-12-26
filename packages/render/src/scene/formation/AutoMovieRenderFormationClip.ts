@@ -17,7 +17,7 @@ import type { IAutoMovieRenderFormationCadence } from "./IAutoMovieRenderFormati
 import type { IAutoMovieRenderFormationClip } from "./IAutoMovieRenderFormationClip";
 import type { IAutoMovieRenderFormationClipTake } from "./IAutoMovieRenderFormationClipTake";
 
-/** Public operations for Auto Movie Render Formation Cycle. */
+/** Public operations for Auto Movie Render Formation Clip. */
 export namespace AutoMovieRenderFormationClip {
   /** Owned depth and distance projections for one cycle tier and its palette. */
   export type IShadowMaterials = {

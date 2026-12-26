@@ -15,7 +15,7 @@ import type { ICover } from "./ICover";
  *   greatest one.
  * @returns The distance in metres. Negative infinity when the speed at the begin cannot
  *   become that at the end in so short a time.
- * @reference Ruckig 14c9814f, src/ruckig/position_second_step1.cpp, `time_acc0` and `time_none`: full gain, the greatest speed, full braking. Departure: solved for the distance in a given time.
+ * @reference [Ruckig](https://github.com/pantor/ruckig): trapezoidal acceleration, cruise, and braking distance profile.
  */
 export function coverDistance(
   { start, speed, acceleration, braking, detour, wants }: AutoMovieKinematicsMeetingTime.IGoer,

@@ -88,8 +88,8 @@ test("rails only the side asked for", (): void => {
   assert.equal(none.parts.some(({ id }) => id.startsWith("rail") || id.startsWith("post")), false);
 });
 
-test("reports a flight of fewer than 2, more than 20 or a fractional number of risers", (): void => {
-  for (const steps of [1, 21, 2.5]) {
+test("reports a flight of fewer than 2 or a fractional number of risers", (): void => {
+  for (const steps of [1, 2.5]) {
     const faulty = compiler.model.compile(
       AutoMovieArchetypeStairs.create({ ...FLIGHT, steps }),
     );

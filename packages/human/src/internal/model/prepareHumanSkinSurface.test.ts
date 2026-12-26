@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelProducts,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { beforeAll, describe, test } from "vitest";
 
 import { F1_PARAMETERS } from "../../executable/F1_PARAMETERS";
 import { humanBodyAnatomyResolve } from "../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
@@ -13,14 +13,26 @@ import { humanCanonicalJointsOf } from "../canonical-body/canonical-bind/humanCa
 import { readHumanMouthRimSides } from "../skin-rig/readHumanMouthRimSides";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
+import { prepareHumanMasterPackedSurface } from "../test/skin-rig/prepareHumanMasterPackedSurface";
+import { readHumanShoulderWidth } from "../test/skin-rig/readHumanShoulderWidth";
 import { readHumanSkinMeasures } from "../test/skin-rig/readHumanSkinMeasures";
+import { useHumanTestSharedStore } from "../test/skin-rig/useHumanTestSharedStore";
+import { windHumanOralCavity } from "../test/skin-rig/windHumanOralCavity";
 import { windHumanSurface } from "../test/skin-rig/windHumanSurface";
 import { prepareHumanSkinSurface } from "./prepareHumanSkinSurface";
 
 type IPreparation = IAutoMovieModelProducts.ISkinPreparation;
 
+useHumanTestSharedStore();
+
+let defaultSurvey: IPreparation | undefined;
+let defaultSurface: ReturnType<typeof prepareHumanMasterPackedSurface> | undefined;
+const getDefaultSurvey = (): IPreparation => (defaultSurvey ??= createRegisteredHumanSurvey());
+const getDefaultSurface = (): ReturnType<typeof prepareHumanMasterPackedSurface> =>
+  (defaultSurface ??= prepareHumanMasterPackedSurface(HUMAN_TEST_PEOPLE.averageMan));
+
 test("a preparation without a needed bind station is refused", (): void => {
-  const input: IPreparation = createRegisteredHumanSurvey();
+  const input: IPreparation = getDefaultSurvey();
   const kinds = (result: ReturnType<typeof prepareHumanSkinSurface>): unknown[] =>
     result.success ? [] : result.errors.map(({ kind, segments, value }) => [kind, segments, value]);
 
@@ -33,15 +45,13 @@ test("a preparation without a needed bind station is refused", (): void => {
 });
 
 test("the measures of a person close one skin round the bind", (): void => {
-  const input: IPreparation = createRegisteredHumanSurvey();
-  const result: ReturnType<typeof prepareHumanSkinSurface> = prepareHumanSkinSurface(input);
-  assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
-  const { mesh: { positions, indices, coordinates, owners }, options } = result.value;
+  const input: IPreparation = getDefaultSurvey();
+  const { mesh: { positions, indices, coordinates, owners }, options } = getDefaultSurface();
   assertClosed(indices);
 
   // The skin holds every joint of the bind and spreads no further than twice their height.
   const joints: AutoMovieVector3Tuple[] = input.bind!.flatMap(({ stations }) => stations)
-    .map(({ position: { x, y, z } }) => [z, y, x]);
+    .map(({ position: { x, y, z } }) => [z, y, -x]);
   const heights: number[] = joints.map((joint) => joint[1]);
   const tall: number = Math.max(...heights) - Math.min(...heights);
   for (const axis of [0, 1, 2] as const) {
@@ -75,7 +85,7 @@ test.each([
   ["the child", HUMAN_TEST_PEOPLE.child.params],
   ["the average woman", HUMAN_TEST_PEOPLE.averageWoman.params],
   ["the large man", HUMAN_TEST_PEOPLE.largeMan.params],
-] satisfies [string, IAutoMovieHumanParameters][])("the skin of %s has the measures that were asked for and holds every joint", (_, person): void => {
+] satisfies [string, IAutoMovieHumanParameters][])("the skin of %s has the measures that were asked for and holds every joint", (label, person): void => {
   // Every other measure is asked for a little beside the one that the others predict,
   // so a measure that the skin does not follow cannot hide behind the prediction.
   const known: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(person);
@@ -91,12 +101,35 @@ test.each([
   const parameters: IAutoMovieHumanParameters = { ...person, body: { ...person.body, anatomy: stated } };
   const result: ReturnType<typeof prepareHumanSkinSurface> = prepareHumanSkinSurface(createRegisteredHumanSurvey({ params: parameters }));
   assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
-  const { positions, indices } = result.value.mesh;
+  const { positions, indices, coordinates, owners } = result.value.mesh;
   const joints: ReturnType<typeof humanCanonicalJointsOf> = humanCanonicalJointsOf(parameters);
-  // An eyeball lies in its socket, before the skin.
-  for (const [name, [x, y, z]] of Object.entries(joints)) if (!name.endsWith("Eye"))
-    assert.ok(Math.abs(windHumanSurface(positions, indices, [x / 1000, y / 1000, z / 1000])) > 0.5, `${name} lies outside the skin`);
+  // An eyeball lies in its socket, before the skin. Canonical joints are
+  // [left, up, forward] in mm; the skin mesh is [forward, up, right] in m.
+  for (const [name, [x, y, z]] of Object.entries(joints)) if (!name.endsWith("Eye")) {
+    const point: AutoMovieVector3Tuple = [z / 1000, y / 1000, -x / 1000];
+    if (Math.abs(windHumanSurface(positions, indices, point)) > 0.5) continue;
+    // The midline mandibular opening centre (Mehl et al. 2025) can lie inside
+    // the subtracted oral cavity air space; verify true volumetric enclosure
+    // against the closed oral lining + rim cap via solid-angle winding.
+    if (name === "jaw") {
+      const oral = windHumanOralCavity({ positions, indices, coordinates, owners, point });
+      assert.ok(
+        oral.closed && oral.inside,
+        `jaw lies outside both solid skin and closed oral cavity (${oral.reason ?? `winding=${oral.winding.toFixed(3)}`})`,
+      );
+      continue;
+    }
+    assert.fail(`${name} lies outside the skin`);
+  }
   const read: ReturnType<typeof readHumanSkinMeasures> = readHumanSkinMeasures({ positions, indices, joints, stated });
+  // Known female adult mound fixture must produce a numeric bust-point width rather than skipping.
+  if (label === "the average woman") {
+    assert.equal(
+      typeof read.bustPointWidth,
+      "number",
+      `${label}: expected numeric bustPointWidth, got ${String(read.bustPointWidth)}`,
+    );
+  }
   const wrong: string[] = [];
   for (const [name, value] of Object.entries(read)) {
     if (typeof value === "string" || name === "acrossBackShoulderWidth") continue;
@@ -108,34 +141,53 @@ test.each([
   assert.deepEqual(wrong, []);
 });
 
-test.each([
+describe.each([
   ["the average woman", HUMAN_TEST_PEOPLE.averageWoman.params],
   ["the large man", HUMAN_TEST_PEOPLE.largeMan.params],
 ] satisfies [string, IAutoMovieHumanParameters][])("the skin of %s follows the width over the shoulders where the bones are not stated", (_, person): void => {
+  const readSurface = (
+    params: IAutoMovieHumanParameters,
+    packed: ReturnType<typeof prepareHumanMasterPackedSurface>,
+  ): number => {
+    const { positions, indices } = packed.mesh;
+    return readHumanShoulderWidth({
+      positions, indices, joints: humanCanonicalJointsOf(params), stated: humanBodyAnatomyResolve(params),
+    });
+  };
   const read = (anatomy: IAutoMovieHumanParameters["body"]["anatomy"]): number => {
     const params: IAutoMovieHumanParameters = { ...person, body: { ...person.body, anatomy } };
     const result: ReturnType<typeof prepareHumanSkinSurface> = prepareHumanSkinSurface(createRegisteredHumanSurvey({ params }));
     assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
-    const { positions, indices } = result.value.mesh;
-    const width: number | string = readHumanSkinMeasures({
-      positions, indices, joints: humanCanonicalJointsOf(params), stated: humanBodyAnatomyResolve(params),
-    }).acrossBackShoulderWidth;
-    assert.ok(typeof width === "number");
-    return width;
+    return readSurface(params, result.value);
   };
   const { acrossBackShoulderWidth: _none, biacromialBreadth: _bones, ...anatomy } = person.body.anatomy;
-  assert.equal(humanBodyAnatomyResolve({ ...person, body: { ...person.body, anatomy } }).acrossBackShoulderWidth, undefined);
-  const usual: number = read(anatomy);
-  // How the breadth of the bones follows the width is an estimate, so two widths are compared.
-  const [narrow, wide]: number[] = [usual - 20, usual + 20].map((asked) => read({ ...anatomy, acrossBackShoulderWidth: asked }));
-  assert.ok(Math.abs(wide! - narrow! - 40) <= Math.max(2, 0.005 * usual), `40 mm asked, ${wide! - narrow!} read`);
+  const unstatedParams: IAutoMovieHumanParameters = { ...person, body: { ...person.body, anatomy } };
+  let usual: number;
+  let narrow: number;
+
+  // Stage each full skin build in its own hook/test so no single step exceeds HANG_LIMIT_MS (120 s).
+  beforeAll((): void => {
+    assert.equal(humanBodyAnatomyResolve(unstatedParams).acrossBackShoulderWidth, undefined);
+    usual = readSurface(unstatedParams, prepareHumanMasterPackedSurface({ params: unstatedParams }));
+  }, 120_000);
+
+  beforeAll((): void => {
+    narrow = read({ ...anatomy, acrossBackShoulderWidth: usual - 20 });
+  }, 120_000);
+
+  test("the narrower and wider asked shoulder widths separate by the 40 mm span", (): void => {
+    // How the breadth of the bones follows the width is an estimate, so two widths are compared.
+    const wide: number = read({ ...anatomy, acrossBackShoulderWidth: usual + 20 });
+    assert.ok(Math.abs(wide - narrow - 40) <= Math.max(2, 0.005 * usual), `40 mm asked, ${wide - narrow} read`);
+  });
 });
 
 test("the mouth of every person opens in one rim between lips that touch", (): void => {
   for (const params of [undefined, F1_PARAMETERS]) {
-    const result: ReturnType<typeof prepareHumanSkinSurface> = prepareHumanSkinSurface(createRegisteredHumanSurvey(params && { params }));
-    assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
-    const { mesh: { positions, indices, coordinates, owners } } = result.value;
+    const packed = params === undefined
+      ? getDefaultSurface()
+      : prepareHumanMasterPackedSurface({ params });
+    const { mesh: { positions, indices, coordinates, owners } } = packed;
     // The reader refuses a rim of several loops.
     const sides: Int8Array = readHumanMouthRimSides(Array.from(indices), coordinates, owners, positions);
     const [upper, lower]: (readonly [across: number, up: number])[][] = [1, -1].map((side) => Array.from(sides.keys())

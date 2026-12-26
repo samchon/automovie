@@ -6,10 +6,12 @@ import type { IAutoMovieRigCoordinate } from "../../rig/IAutoMovieRigCoordinate"
  * end and the upper hand, a fishing rod, the limb of a bow, a rail under a gymnast or a belt
  * that closes.
  *
- * The part has a course: a `strut`, a `path`, a `bar`, a `plate`, an `oval` with flat ends, a
- * solid `loft`, a `box` along its longest side or a `cylinder` along its axis. Each cell of
- * it is cut into links of equal length. It bends from `start` over `length`, and what lies
- * before and beyond keeps its form and goes with the first and the last link.
+ * The part has a course: a `strut`, a `path`, a `bar`, a `plate`, an `oval` with flat ends,
+ * an `extrusion` with `depth` (solid, holed or walled), a solid `loft`, a `box` along its
+ * longest side or a `cylinder` along its axis. Each cell of it is cut into links of equal
+ * length, with parallel cells of a flat-depth extrusion sliced together so every slice moves
+ * as one rigid ring. It bends from `start` over `length`, and what lies before and beyond
+ * keeps its form and goes with the first and the last link.
  *
  * The links are numbered from zero in the part's feature order from the first end. The
  * hinge `<id>1` joins the first two; each hinge carries the link on the side away from what
@@ -50,7 +52,7 @@ export interface IAutoMovieModelBend {
   /**
    * Least distance between the two ends of what bends, as a share of `length`,
    * when its ends are pressed together. The curvature that a straight even bar then has at
-   * its middle limits every hinge, either way from rest. State this, `turn` or `sag`.
+   * its middle limits every hinge, either way from rest. State this, `turn`, `sag` or `wrap`.
    *
    * @exclusiveMinimum 0
    * @exclusiveMaximum 1
@@ -60,7 +62,7 @@ export interface IAutoMovieModelBend {
   /**
    * The angles of all hinges at the greatest bend, added up without their signs, degrees: 90
    * for a bar whose free end then stands square to the held one, 360 for a straight belt that
-   * closes. State this, `shortest` or `sag`.
+   * closes. State this, `shortest`, `sag` or `wrap`.
    *
    * @exclusiveMinimum 0
    */
@@ -70,11 +72,22 @@ export interface IAutoMovieModelBend {
    * How far the place of it that moves the most goes from where it is at rest at the greatest
    * bend, metres. With both ends held, only the way across the line between them counts, as
    * the sag of a loaded rail is measured. Otherwise it is the whole way, as of the tip of a
-   * branch. State this, `shortest` or `turn`.
+   * branch. State this, `shortest`, `turn` or `wrap`.
    *
    * @exclusiveMinimum 0
    */
   sag?: number;
+
+  /**
+   * Closed oval contour that the bending length wraps round from the held end, curving toward
+   * the side of positive bend.
+   *
+   * The compiler computes the contour's arc lengths, rounds, total turning angle and curvature
+   * profile along the bending length, with each round after the first stepping outward by
+   * `thickness`. State this, `shortest`, `turn` or `sag`, and omit `form`. Not valid with
+   * `held: "both"`.
+   */
+  wrap?: IAutoMovieModelBend.IWrap;
 
   /**
    * Longest link, metres: what bends is halved while its links are longer.
@@ -140,6 +153,40 @@ export namespace IAutoMovieModelBend {
 
     /** Its curvature there, against that of the other rows. */
     bend: number;
+  }
+
+  /**
+   * A closed oval contour that a slender part wraps round.
+   *
+   * Its `along` diameter runs parallel to the part's resting course at the held end and its
+   * `across` diameter runs perpendicular to both that course and `about`. The inner face of
+   * the first round lies on this contour, and each further round steps outward by `thickness`.
+   */
+  export interface IWrap {
+    /**
+     * Full diameter of the inner contour along the resting course direction, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    along: number;
+
+    /**
+     * Full diameter of the inner contour perpendicular to the resting course and to `about`,
+     * metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    across: number;
+
+    /**
+     * Radial thickness of the wrapped part, metres. The first round's centerline lies half
+     * this thickness outside the inner contour, and each further round lies one full thickness
+     * outside the last. Absent or 0, every round lies on the contour.
+     *
+     * @default 0
+     * @minimum 0
+     */
+    thickness?: number;
   }
 
   /** What bends it. */

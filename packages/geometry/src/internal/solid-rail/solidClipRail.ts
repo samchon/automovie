@@ -14,6 +14,7 @@ import * as AutoMovieGeometrySolidTraceOperations from "../../operations/AutoMov
 import { SOLID_CLIP_BISECTIONS } from "./SOLID_CLIP_BISECTIONS";
 import { SOLID_CLIP_CROSSING } from "./SOLID_CLIP_CROSSING";
 import { solidClipSeam } from "./solidClipSeam";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const solidMeshWriteOwner = AutoMovieGeometrySolidMeshOperations.solidMeshWriteOwner;
@@ -191,7 +192,7 @@ export function solidClipRail(
           } else if (index[rb.hostFace] !== face) return split(b, rb);
           else break;
         }
-        const gap: number = Math.hypot(
+        const gap: number = hypotBinary64(
           high!.hostPoint[0] - low!.hostPoint[0],
           high!.hostPoint[1] - low!.hostPoint[1],
           high!.hostPoint[2] - low!.hostPoint[2],

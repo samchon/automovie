@@ -5,6 +5,7 @@ import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { roundPart } from "../device-parts/roundPart";
@@ -22,8 +23,15 @@ export function createPotteryWheelArchetype(
   const colors = { ...POTTERY_WHEEL_COLORS, ...params.colors };
   const clay = quantity<Dimension>("clay");
   const headThickness = quantity<Dimension>("headThickness");
+  const rise = quantity<Dimension>("rise");
   const rising = difference<Dimension>(quantity("start"), quantity("floor"));
+  const drawn = sum<Dimension>(rising, rise);
   const bore = difference<Dimension>(clay, quantity("wall"));
+  const thinBore = difference<Dimension>(clay, {
+    operator: "/",
+    left: { operator: "*", left: quantity("wall"), right: rising },
+    right: drawn,
+  });
   const stand = { part: "stand", align: { y: "max" } } as const;
   const lump = { part: "lump", align: { y: "max" } } as const;
   const rim = { part: "wall", align: { y: "max" } } as const;
@@ -109,18 +117,45 @@ export function createPotteryWheelArchetype(
         at: { ...stand, offset: { y: headThickness } },
         carries: ["head"],
       },
-      // The wall is drawn at its full height and rises whole out of the floor
-      // on this slide.
-      {
-        id: "raise",
-        kind: "slider",
-        at: {
-          ...lump,
-          offset: { y: rising },
-          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
+    ],
+    rig: {
+      channels: [
+        {
+          id: "raise",
+          unit: "m",
+          range: { least: 0, most: rise },
+          rest: 0,
         },
-        travel: quantity("rise"),
-        carries: ["wall"],
+      ],
+    },
+    formings: [
+      {
+        id: "throw",
+        part: "wall",
+        by: { of: "raise" },
+        rows: [
+          { at: 0 },
+          {
+            at: rise,
+            shape: {
+              type: "tube",
+              stations: [
+                { y: 0, outer: clay, inner: thinBore },
+                { y: drawn, outer: clay, inner: thinBore },
+              ],
+            },
+            sites: [
+              {
+                site: "outside",
+                at: { ...lump, offset: { y: drawn, z: clay } },
+              },
+              {
+                site: "inside",
+                at: { ...lump, offset: { y: drawn, z: thinBore } },
+              },
+            ],
+          },
+        ],
       },
     ],
     sites: touching([

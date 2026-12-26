@@ -1,5 +1,6 @@
 import type { ILoftCell } from "./ILoftCell";
 import type { ILoftCrossing } from "./ILoftCrossing";
+import { atan2Binary64 } from "../binary64/binary64Operations";
 
 /**
  * Tell apart the sheets of the surface that pass through one cell. Every
@@ -133,7 +134,7 @@ function order(
   const [u, v] = [(across + 1) % 3, (across + 2) % 3];
   const angle = (crossing: number): number => {
     const { from, axis, size } = crossings[crossing]!;
-    return Math.atan2(
+    return atan2Binary64(
       from[v]! + (axis === v ? size / 2 : 0) - middle[v]!,
       from[u]! + (axis === u ? size / 2 : 0) - middle[u]!,
     );

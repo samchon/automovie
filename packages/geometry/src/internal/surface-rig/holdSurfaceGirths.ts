@@ -102,7 +102,7 @@ export function holdSurfaceGirths(
   }
   const girths: IGirth[] = declared.flatMap(
     ([ring, perimeter]: [IAutoMovieSurfaceNetwork.IRing, number]): IGirth[] => {
-      if (!(perimeter > 0)) {
+      if (!Number.isFinite(perimeter) || perimeter <= 0) {
         miss(ring.name, perimeter, `ring ${ring.name} perimeter must be positive`);
         return [];
       }

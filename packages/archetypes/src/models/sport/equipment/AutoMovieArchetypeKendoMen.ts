@@ -39,10 +39,6 @@ export namespace AutoMovieArchetypeKendoMen {
    * - `tsuki`: the throat flap, the thrust region, facing forward.
    * - `liftLeft` and `liftRight`: the hinges of the shoulder flaps, which lift outward.
    * - `throat`: the hinge of the throat flap, which gives way backward.
-   *
-   * @reference FIK, The Regulations of Kendo Shiai and Shinpan, 26 July 2023, Article 14,
-   *   https://www.kendo.or.jp/wp/wp-content/uploads/2025/01/RevisionE-Regulations-of-Kendo-Shiai-and-Shinpan-20230726.pdf:
-   *   the struck regions
    */
   export type Affordance =
     | "wear"
@@ -92,7 +88,14 @@ export namespace AutoMovieArchetypeKendoMen {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = KENDO_MEN_UNITS;
 
   /** What a size is that neither its author nor a share of the piece gives. */
-  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = KENDO_MEN_REFERENCE;
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = {
+    ...KENDO_MEN_REFERENCE,
+    width: 0.24,
+    height: 0.3,
+    depth: 0.26,
+    mass: 1.2,
+    padThickness: 0.02,
+  };
 
   /**
    * The parts that have a color of their own:

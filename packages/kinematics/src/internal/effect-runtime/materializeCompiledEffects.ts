@@ -15,6 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionFinding } from "../motion/motionFinding";
+import { ASSUMED_TOLERANCE } from "../staged-answers/ASSUMED_TOLERANCE";
 import { admitEffectTransport } from "./admitEffectTransport";
 
 /** Bind each cue on its own, so that one without a stream leaves the others theirs. */
@@ -32,15 +33,16 @@ export function materializeCompiledEffects(
     return null;
   }
   const { fixedStepSeconds } = props;
-  if (!(fixedStepSeconds > 0 && fixedStepSeconds < Infinity)) {
+  const stepSeconds: number = fixedStepSeconds > 0 && fixedStepSeconds < Infinity
+    ? fixedStepSeconds
+    : ASSUMED_TOLERANCE.time;
+  if (stepSeconds !== fixedStepSeconds)
     tell(
       ["fixedStepSeconds"],
       Number.isFinite(fixedStepSeconds) ? fixedStepSeconds : null,
       "a finite step above zero",
-      "Every stream runs by this step, so none is given.",
+      `Fixed step ${fixedStepSeconds} is out of range; using ${ASSUMED_TOLERANCE.time} s.`,
     );
-    return { success: false, value: [], errors };
-  }
   const zones = index(props.world.effectZones);
   const recipes = index(props.world.effectRecipes);
   const seen = new Set<string>();
@@ -63,11 +65,9 @@ export function materializeCompiledEffects(
       return tell(["cues", i, "zone"], cue.zone, "a zone with the id of one effect recipe", `${recipe === null ? "Several effect recipes are" : "No effect recipe is"} named "${zone.recipe}", which zone "${zone.id}" of cue "${cue.id}" asks for.`);
     if (!(cue.start > -Infinity && cue.end < Infinity && cue.end > cue.start))
       return tell(["cues", i, "end"], Number.isFinite(cue.end) ? cue.end : null, "a finite end after a finite start", `Cue "${cue.id}" runs from ${cue.start} to ${cue.end}, which holds no time.`);
-    try {
-      return streamOf(props, cue, zone, recipe);
-    } catch (error) {
-      return tell(["cues", i], cue.id, "a recipe, a zone and an intensity that can be drawn", `Cue "${cue.id}" with recipe "${recipe.id}": ${error instanceof Error ? error.message : String(error)}.`);
-    }
+    const admitted: admitEffectTransport.IResult = admitEffectTransport(recipe, "motion.effects", ["cues", i, "recipe"]);
+    errors.push(...admitted.findings);
+    return streamOf(props, cue, zone, admitted.recipe, stepSeconds);
   }
 }
 
@@ -83,8 +83,8 @@ function streamOf(
   cue: IAutoMovieShotEffectCue,
   zone: IAutoMovieWorldEffectZone,
   recipe: IAutoMovieEffectRecipe,
+  fixedStepDuration: number,
 ): IAutoMovieCompiledEffect {
-  admitEffectTransport(recipe);
   const seedDigest: string = AutoMovieGeometryTextDigest.sha256(
     AutoMovieGeometryCanonicalJson.canonicalize(
       props.type === "shot"
@@ -116,7 +116,7 @@ function streamOf(
     end: cue.end,
     intensity: structuredClone(cue.intensity),
     ...(cue.event === undefined ? {} : { event: cue.event }),
-    fixedStepDuration: props.fixedStepSeconds,
+    fixedStepDuration,
   };
   return {
     ...core,

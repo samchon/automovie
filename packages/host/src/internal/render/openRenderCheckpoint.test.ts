@@ -256,6 +256,121 @@ describe("openRenderCheckpoint", () => {
     });
   });
 
+  test("retains and replays deep 16-bit beauty passes alongside 8-bit control passes", async () => {
+    await withRoot(async (root: string): Promise<void> => {
+      const deepBytes: Uint8ClampedArray = new Uint8ClampedArray(2 * 2 * 8);
+      for (let i: number = 0; i < deepBytes.length; ++i) deepBytes[i] = i + 1;
+      const depthBytes: Uint8ClampedArray = new Uint8ClampedArray(2 * 2 * 4).fill(
+        77,
+      );
+      const makeSession = (
+        counter: { opens: number; draws: number },
+      ): (() => Promise<AutoMovieHostRender.IRenderVideoSession>) => async () => {
+        counter.opens++;
+        return {
+          backend: "fixture",
+          subject: {
+            name: "deep-test",
+            durationSeconds: 1,
+            fps: 4,
+            width: 2,
+            height: 2,
+            views: [],
+            marks: [],
+            drawables: [],
+          },
+          frame: async (): Promise<IAutoMovieDrawnPass[]> => {
+            counter.draws++;
+            return [
+              {
+                pass: "beauty",
+                picture: { width: 2, height: 2, pixels: deepBytes },
+              },
+              {
+                pass: "depth",
+                picture: { width: 2, height: 2, pixels: depthBytes },
+              },
+            ];
+          },
+          flow: async (call: IAutoMovieDrawFlowCall): Promise<Float32Array> =>
+            new Float32Array(call.width * call.height * 2),
+          close: async (): Promise<void> => {},
+        } as AutoMovieHostRender.IRenderVideoSession;
+      };
+
+      const first = { opens: 0, draws: 0 };
+      const opened = await open(root, "2", makeSession(first));
+      const drawn: IAutoMovieDrawnPass[] = await opened.session.frame(
+        0.25,
+        ["beauty", "depth"],
+        undefined,
+        undefined,
+        undefined,
+        { deep: "pq" },
+      );
+      await opened.session.close();
+      assert.deepEqual([first.opens, first.draws], [1, 1]);
+      assert.equal(drawn[0]!.picture.pixels.byteLength, 32);
+      assert.equal(drawn[1]!.picture.pixels.byteLength, 16);
+
+      const second = { opens: 0, draws: 0 };
+      const reopened = await open(root, "2", makeSession(second));
+      const replayed: IAutoMovieDrawnPass[] = await reopened.session.frame(
+        0.25,
+        ["beauty", "depth"],
+        undefined,
+        undefined,
+        undefined,
+        { deep: "pq" },
+      );
+      await reopened.session.close();
+      assert.deepEqual([second.opens, second.draws], [0, 0]);
+      assert.deepEqual(replayed, drawn);
+    });
+  });
+
+  test("omits depth on the checkpoint session when the wrapped session has none, both initially and on resume", async () => {
+    await withRoot(async (root: string): Promise<void> => {
+      const first = drawSession();
+      const opened = await open(root, "3", first.open);
+      assert.equal(opened.session.depth, undefined);
+      await opened.session.frame(0, ["beauty"], undefined, undefined, undefined);
+      await opened.session.close();
+
+      const second = drawSession();
+      const reopened = await open(root, "3", second.open);
+      assert.equal(reopened.session.depth, undefined);
+      await reopened.session.close();
+      assert.equal(second.opens, 0);
+    });
+
+    // A session that defines depth keeps it across checkpoint creation and resume.
+    await withRoot(async (root: string): Promise<void> => {
+      const depthCalls: number[] = [];
+      const withDepth = (): Promise<AutoMovieHostRender.IRenderVideoSession> =>
+        drawSession()
+          .open()
+          .then((session) => ({
+            ...session,
+            depth: async (call) => {
+              depthCalls.push(call.seconds);
+              return { shot: null, extent: { near: 1, far: 10 } };
+            },
+          }));
+      const openedDepth = await open(root, "4", withDepth);
+      assert.equal(typeof openedDepth.session.depth, "function");
+      assert.deepEqual(
+        await openedDepth.session.depth!(
+          { seconds: 0.5, width: 2, height: 2 },
+          "depth",
+        ),
+        { shot: null, extent: { near: 1, far: 10 } },
+      );
+      await openedDepth.session.close();
+      assert.deepEqual(depthCalls, [0.5]);
+    });
+  });
+
   function open(
     root: string,
     digit: string,

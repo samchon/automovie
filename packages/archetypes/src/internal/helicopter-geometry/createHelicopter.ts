@@ -321,6 +321,35 @@ export function createHelicopter(
       ...blades.parts,
       ...tailBlades.parts,
     ],
+    fits: [
+      ...(cabin.fits ?? []),
+      {
+        parts: ["mast", "rotor-hub", ...blades.parts.map(({ id: blade }) => blade)],
+        depth: {
+          operator: "max",
+          left: { operator: "max", left: hubRadius, right: quantity<Dimension>("mastRadius") },
+          right: scaled(0.5, thickness),
+        },
+      },
+      {
+        parts: ["tail-shaft", ...tailBlades.parts.map(({ id: blade }) => blade)],
+        depth: { operator: "max", left: rear.shaft, right: scaled(0.5, thickness) },
+      },
+      {
+        parts: ["fin", "tailboom"],
+        depth: scaled(0.5, quantity<Dimension>("finThickness")),
+      },
+      ...SIDES.map(([side]) => ({
+        parts: [
+          `${side}-skid`,
+          `${side}-front-cross-tube`,
+          `${side}-rear-cross-tube`,
+          `cabin-${side}`,
+          "cabin-floor",
+        ],
+        depth: skidRadius,
+      })),
+    ],
     connections: [
       { parent: hub, child: { part: "rotor-hub" } },
       {

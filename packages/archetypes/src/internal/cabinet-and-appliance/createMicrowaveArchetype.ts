@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeAppliance } from "../../models/architecture/interior/AutoMovieArchetypeAppliance";
+import type { ApplianceDimension } from "./ApplianceDimension";
 import type { AutoMovieArchetypeMicrowave } from "../../models/architecture/interior/AutoMovieArchetypeMicrowave";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -175,6 +175,13 @@ export function createMicrowaveArchetype(
         child: { part: `${id}-cap`, align: { z: "min" as const } },
       })),
     ],
+    // Each handle post ends in the handle bar's axis.
+    fits: [
+      {
+        parts: ["handle", ...posts.map(({ id }) => id)],
+        depth: handle.radius,
+      },
+    ],
     joints: [
       {
         id: "door",
@@ -205,7 +212,7 @@ export function createMicrowaveArchetype(
     ],
     sites: touching([
       {
-        id: "doorHandle",
+        id: "doorGrip",
         symmetry: "round",
         at: {
           part: "handle",
@@ -216,7 +223,7 @@ export function createMicrowaveArchetype(
         aperture: 2 * handle.radius,
       },
       {
-        id: "floor",
+        id: "inside",
         at: {
           part: "bottom",
           align: { x: "max", y: "max", z: "max" },
@@ -248,6 +255,6 @@ export function createMicrowaveArchetype(
   };
 }
 
-type Dimension = AutoMovieArchetypeAppliance.Dimension;
+type Dimension = ApplianceDimension;
 
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

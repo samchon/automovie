@@ -1,4 +1,7 @@
-import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 
 import type { ILimitTruePeakProps } from "./ILimitTruePeakProps";
 import type { ILimitTruePeakResult } from "./ILimitTruePeakResult";
@@ -49,29 +52,44 @@ export function limitTruePeak(
     props.lookAheadSeconds * props.sampleRate,
   );
   const release: number =
-    1 - Math.exp(-1 / (props.releaseSeconds * props.sampleRate));
+    1 - AutoMovieGeometryMath.exp(-1 / (props.releaseSeconds * props.sampleRate));
   const frames: number = pcm.length / channels;
 
   // One array holds each frame's peak, then its required gain.
-  const required: Float32Array = new Float32Array(frames);
+  const required: Float32Array =
+    props.scratch && props.scratch.required.length >= frames
+      ? props.scratch.required.subarray(0, frames)
+      : new Float32Array(frames);
   const before: number = measureTruePeakFrames(pcm, required, aim, channels);
   if (before <= ceiling) return { gainDb: 0, peak: before };
   for (let frame: number = 0; frame < frames; ++frame)
     required[frame] = Math.min(1, aim / required[frame]!);
+  const heldLength: number = frames + lookAhead;
+  const held: Float32Array =
+    props.scratch && props.scratch.held.length >= heldLength
+      ? props.scratch.held.subarray(0, heldLength)
+      : new Float32Array(heldLength);
   const deepest: number = applyTruePeakGain(
     pcm,
     required,
-    new Float32Array(frames + lookAhead),
+    held,
     lookAhead,
     release,
     channels,
   );
   const after: number = measureTruePeakFrames(pcm, required, aim, channels);
-  if (after <= ceiling) return { gainDb: 20 * Math.log10(deepest), peak: after };
+  if (after <= ceiling)
+    return {
+      gainDb: (20 * AutoMovieGeometryMath.log(deepest)) / Math.LN10,
+      peak: after,
+    };
   const rest: number = aim / after;
   for (let index: number = 0; index < pcm.length; ++index)
     pcm[index] = pcm[index]! * rest;
-  return { gainDb: 20 * Math.log10(deepest * rest), peak: aim };
+  return {
+    gainDb: (20 * AutoMovieGeometryMath.log(deepest * rest)) / Math.LN10,
+    peak: aim,
+  };
 }
 
 /** The step that a peak meter shows, kept free under the ceiling. */

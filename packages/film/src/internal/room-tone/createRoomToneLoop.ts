@@ -1,4 +1,7 @@
-import { AutoMovieGeometryRandom } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRandom,
+} from "@automovie/geometry";
 import type { IAutoMovieRandom } from "@automovie/interface";
 
 import { AUTOMOVIE_ROOM_TONE } from "./AUTOMOVIE_ROOM_TONE";
@@ -45,28 +48,134 @@ export function createRoomToneLoop(props: {
   const noise: IAutoMovieRandom = AutoMovieGeometryRandom.createRandom(
     AutoMovieGeometryRandom.deriveSeed(String(props.seed), "room-tone"),
   );
-  const samples: Float64Array = Float64Array.from(
-    { length: runIn + size + fade },
-    (_: unknown, index: number): number => 2 * noise.float(index) - 1,
-  );
-  for (const { b0, b1, a1 } of slope) {
-    let x1: number = 0;
-    let y1: number = 0;
-    for (let index: number = 0; index < samples.length; ++index) {
-      const x: number = samples[index]!;
-      y1 = b0 * x + b1 * x1 - a1 * y1;
-      x1 = x;
-      samples[index] = y1;
+  const total: number = runIn + size + fade;
+  const samples: Float64Array = new Float64Array(total);
+  const sectionCount: number = slope.length;
+  let sectionIndex: number = 0;
+
+  // Fuse noise generation into the first register-held IIR pass (up to 4
+  // first-order sections per pass) so the 4 MB buffer is streamed 2-3 times
+  // instead of 10-11 times, with bit-for-bit identical recurrence order.
+  if (sectionCount >= 4) {
+    const s0: IRoomToneSlope = slope[0]!;
+    const s1: IRoomToneSlope = slope[1]!;
+    const s2: IRoomToneSlope = slope[2]!;
+    const s3: IRoomToneSlope = slope[3]!;
+    const b00: number = s0.b0, b10: number = s0.b1, a10: number = s0.a1;
+    const b01: number = s1.b0, b11: number = s1.b1, a11: number = s1.a1;
+    const b02: number = s2.b0, b12: number = s2.b1, a12: number = s2.a1;
+    const b03: number = s3.b0, b13: number = s3.b1, a13: number = s3.a1;
+    let x0: number = 0, y0: number = 0;
+    let x1: number = 0, y1: number = 0;
+    let x2: number = 0, y2: number = 0;
+    let x3: number = 0, y3: number = 0;
+    for (let index: number = 0; index < total; ++index) {
+      const n: number = 2 * noise.float(index) - 1;
+      y0 = b00 * n + b10 * x0 - a10 * y0;
+      x0 = n;
+      y1 = b01 * y0 + b11 * x1 - a11 * y1;
+      x1 = y0;
+      y2 = b02 * y1 + b12 * x2 - a12 * y2;
+      x2 = y1;
+      y3 = b03 * y2 + b13 * x3 - a13 * y3;
+      x3 = y2;
+      samples[index] = y3;
+    }
+    sectionIndex = 4;
+  } else {
+    for (let index: number = 0; index < total; ++index)
+      samples[index] = 2 * noise.float(index) - 1;
+  }
+
+  for (; sectionIndex + 4 <= sectionCount; sectionIndex += 4) {
+    const s0: IRoomToneSlope = slope[sectionIndex]!;
+    const s1: IRoomToneSlope = slope[sectionIndex + 1]!;
+    const s2: IRoomToneSlope = slope[sectionIndex + 2]!;
+    const s3: IRoomToneSlope = slope[sectionIndex + 3]!;
+    const b00: number = s0.b0, b10: number = s0.b1, a10: number = s0.a1;
+    const b01: number = s1.b0, b11: number = s1.b1, a11: number = s1.a1;
+    const b02: number = s2.b0, b12: number = s2.b1, a12: number = s2.a1;
+    const b03: number = s3.b0, b13: number = s3.b1, a13: number = s3.a1;
+    let x0: number = 0, y0: number = 0;
+    let x1: number = 0, y1: number = 0;
+    let x2: number = 0, y2: number = 0;
+    let x3: number = 0, y3: number = 0;
+    for (let index: number = 0; index < total; ++index) {
+      const n: number = samples[index]!;
+      y0 = b00 * n + b10 * x0 - a10 * y0;
+      x0 = n;
+      y1 = b01 * y0 + b11 * x1 - a11 * y1;
+      x1 = y0;
+      y2 = b02 * y1 + b12 * x2 - a12 * y2;
+      x2 = y1;
+      y3 = b03 * y2 + b13 * x3 - a13 * y3;
+      x3 = y2;
+      samples[index] = y3;
     }
   }
+
+  const remaining: number = sectionCount - sectionIndex;
+  if (remaining === 3) {
+    const s0: IRoomToneSlope = slope[sectionIndex]!;
+    const s1: IRoomToneSlope = slope[sectionIndex + 1]!;
+    const s2: IRoomToneSlope = slope[sectionIndex + 2]!;
+    const b00: number = s0.b0, b10: number = s0.b1, a10: number = s0.a1;
+    const b01: number = s1.b0, b11: number = s1.b1, a11: number = s1.a1;
+    const b02: number = s2.b0, b12: number = s2.b1, a12: number = s2.a1;
+    let x0: number = 0, y0: number = 0;
+    let x1: number = 0, y1: number = 0;
+    let x2: number = 0, y2: number = 0;
+    for (let index: number = 0; index < total; ++index) {
+      const n: number = samples[index]!;
+      y0 = b00 * n + b10 * x0 - a10 * y0;
+      x0 = n;
+      y1 = b01 * y0 + b11 * x1 - a11 * y1;
+      x1 = y0;
+      y2 = b02 * y1 + b12 * x2 - a12 * y2;
+      x2 = y1;
+      samples[index] = y2;
+    }
+  } else if (remaining === 2) {
+    const s0: IRoomToneSlope = slope[sectionIndex]!;
+    const s1: IRoomToneSlope = slope[sectionIndex + 1]!;
+    const b00: number = s0.b0, b10: number = s0.b1, a10: number = s0.a1;
+    const b01: number = s1.b0, b11: number = s1.b1, a11: number = s1.a1;
+    let x0: number = 0, y0: number = 0;
+    let x1: number = 0, y1: number = 0;
+    for (let index: number = 0; index < total; ++index) {
+      const n: number = samples[index]!;
+      y0 = b00 * n + b10 * x0 - a10 * y0;
+      x0 = n;
+      y1 = b01 * y0 + b11 * x1 - a11 * y1;
+      x1 = y0;
+      samples[index] = y1;
+    }
+  } else if (remaining === 1) {
+    const s0: IRoomToneSlope = slope[sectionIndex]!;
+    const b00: number = s0.b0, b10: number = s0.b1, a10: number = s0.a1;
+    let x0: number = 0, y0: number = 0;
+    for (let index: number = 0; index < total; ++index) {
+      const n: number = samples[index]!;
+      y0 = b00 * n + b10 * x0 - a10 * y0;
+      x0 = n;
+      samples[index] = y0;
+    }
+  }
+
   const loop: Float64Array = samples.slice(runIn, runIn + size);
   for (let index: number = 0; index < fade; ++index) {
     const angle: number = (Math.PI / 2) * ((index + 0.5) / fade);
-    loop[index] = loop[index]! * Math.sin(angle) +
-      samples[runIn + size + index]! * Math.cos(angle);
+    loop[index] =
+      loop[index]! * AutoMovieGeometryMath.sin(angle) +
+      samples[runIn + size + index]! * AutoMovieGeometryMath.cos(angle);
   }
   let energy: number = 0;
-  for (const sample of loop) energy += sample * sample;
+  for (let index: number = 0; index < size; ++index) {
+    const sample: number = loop[index]!;
+    energy += sample * sample;
+  }
   const scale: number = energy > 0 ? Math.sqrt(size / energy) : 0;
-  return loop.map((sample: number): number => sample * scale);
+  for (let index: number = 0; index < size; ++index)
+    loop[index] = loop[index]! * scale;
+  return loop;
 }

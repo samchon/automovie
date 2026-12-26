@@ -1,14 +1,13 @@
 import type { IAutoMovieCaptureVideoSource } from "@automovie/interface";
 
 /**
- * Read the source ticks of the extracted stills from FFmpeg's `framecrc` list:
- * the line `#tb 0: numerator/denominator`, and for each frame in PNG order a row
- * `stream, dts, pts, duration, size, checksum`.
+ * Read the source ticks of the extracted stills from the decoded `framecrc`
+ * list: the line `#tb 0: numerator/denominator`, and for each frame in PNG
+ * order a row `stream, dts, pts, duration, size, checksum`.
  *
  * @param clock The whole list.
  * @param streamIndex The absolute stream index the extraction mapped.
  * @param selected The source index of each still.
- * @reference FFmpeg documentation, the `framecrc` muxer.
  */
 export function readVideoPresentation(
   clock: string,

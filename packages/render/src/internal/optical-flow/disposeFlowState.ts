@@ -11,4 +11,8 @@ export function disposeFlowState(state: IFlowState): void {
   state.places.clear();
   state.pair.single.dispose();
   state.pair.double.dispose();
+  state.table?.dispose();
+  state.table = undefined;
+  state.tableData = undefined;
+  state.read = undefined;
 }

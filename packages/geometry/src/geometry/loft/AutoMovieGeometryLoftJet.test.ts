@@ -55,6 +55,71 @@ function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
   return scale(a, 1 / norm(a));
 }
 
+describe("AutoMovieGeometryLoftJet.carries and normal", (): void => {
+  test("carries checks solid or regular frame-jet layers and normal normalizes finite non-degenerate jets", (): void => {
+    const unitJet: IAutoMovieLoftSurfaceJet = {
+      p: [0, 0, 0],
+      s: [0, 1, 0],
+      t: [0, 0, 1],
+      ss: [0, 0, 0],
+      st: [0, 0, 0],
+      tt: [0, 0, 0],
+    };
+    assert.deepEqual(AutoMovieGeometryLoftJet.normal(unitJet), [-1, 0, 0]);
+
+    for (const scale of [1e-3, 1, 1e3]) {
+      const scaled: IAutoMovieLoftSurfaceJet = {
+        ...unitJet,
+        s: [3 * scale, 0, 0],
+        t: [0, 4 * scale, 0],
+      };
+      const n = AutoMovieGeometryLoftJet.normal(scaled);
+      assert.ok(n !== null);
+      assert.ok(Math.abs(n[0]) <= 1e-12);
+      assert.ok(Math.abs(n[1]) <= 1e-12);
+      assert.ok(Math.abs(n[2] + 1) <= 1e-12);
+    }
+
+    assert.equal(
+      AutoMovieGeometryLoftJet.normal({
+        ...unitJet,
+        s: [1, 2, 3],
+        t: [2, 4, 6],
+      }),
+      null,
+    );
+    assert.equal(
+      AutoMovieGeometryLoftJet.normal({
+        ...unitJet,
+        s: [1e-7, 0, 0],
+        t: [0, 1e-7, 0],
+      }),
+      null,
+    );
+    assert.equal(
+      AutoMovieGeometryLoftJet.normal({
+        ...unitJet,
+        s: [Infinity, 0, 0],
+        t: [0, 1, 0],
+      }),
+      null,
+    );
+
+    const source: IAutoMovieViewPart = Made.source("circle", 16, 16, 0);
+    const fullChain: IAutoMovieLoftChain = Made.chain(source);
+    assert.equal(AutoMovieGeometryLoftJet.carries(fullChain), true);
+    const withoutFrameCurvatures: IAutoMovieLoftChain = {
+      ...fullChain,
+      solid: undefined,
+      layers: fullChain.layers.map((layer) => ({
+        ...layer,
+        frameCurvatures: undefined,
+      })),
+    };
+    assert.equal(AutoMovieGeometryLoftJet.carries(withoutFrameCurvatures), false);
+  });
+});
+
 describe("AutoMovieGeometryLoftJet.at", (): void => {
   /**
    * A loft chain of the polynomial circle r(y) = 3 + y + y^2 (a circle about the

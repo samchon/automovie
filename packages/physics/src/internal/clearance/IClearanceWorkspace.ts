@@ -4,6 +4,7 @@ import type {
 } from "@automovie/geometry";
 
 import type { IClearanceReadout } from "./IClearanceReadout";
+import type { IClearanceSurfaceCache } from "./IClearanceSurfaceCache";
 
 /** Buffers that readings of distances share one after another. */
 export interface IClearanceWorkspace {
@@ -13,6 +14,10 @@ export interface IClearanceWorkspace {
     AutoMovieGeometrySurfaceGapOperations.ISurfaceGapTriangle,
     AutoMovieGeometrySurfaceGapOperations.ISurfaceGapTriangle,
   ];
+  /** Request-scoped lazy cache of filled immutable triangles per static surface tree. */
+  readonly surfaceTriangles: Map<Float64Array, IClearanceSurfaceCache>;
+  /** Four separating directions of a query triangle and its projected intervals. */
+  readonly facetAxes: Float64Array;
   readonly found: AutoMovieGeometrySeparationOperations.ISeparation;
   /** The reading of one solid against one other. */
   readonly trial: IClearanceReadout;

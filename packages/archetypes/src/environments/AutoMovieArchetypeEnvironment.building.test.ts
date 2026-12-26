@@ -10,7 +10,9 @@ import type {
   IAutoMovieEnvironmentContent,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
+
+afterAll(() => environmentCompiler.close());
 
 import { requireArchetypeFixture } from "../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeSaloonDoor } from "../models/architecture/building/AutoMovieArchetypeSaloonDoor";
@@ -338,8 +340,13 @@ describe("AutoMovieArchetypeEnvironment.building faults", (): void => {
         },
       ],
     });
+  test("leans a mildly tilted building with its place", (): void => {
+    const result = compose([{ id: "house", place: { turn: tilt(5) }, type: "place", content: house }]);
+    assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+  });
+
   for (const [name, entry] of [
-    ["a tilted placement", { place: { turn: tilt(5) }, type: "place", content: house }],
+    ["an overturned placement", { place: { turn: tilt(180) }, type: "place", content: house }],
     ["a window through the storey's clear height", { type: "place", content: windowed(2, 1) }],
     ["a window wider than its wall", { type: "place", content: windowed(1, 4.1) }],
     [

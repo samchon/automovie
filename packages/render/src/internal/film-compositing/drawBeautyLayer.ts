@@ -58,12 +58,15 @@ export function drawBeautyLayer(
         ? {}
         : { supersample: props.supersample }),
       ...(props.alpha === undefined ? {} : { alpha: props.alpha }),
+      ...(props.uncut === undefined ? {} : { uncut: props.uncut }),
+      ...(props.deep === undefined ? {} : { deep: props.deep }),
     });
   }
 
   // An accumulated frame was drawn sample by sample already, each inside the
   // indirect stage; a single sample measures the film's indirect shading
   // around its one draw.
+  const deepOutput: boolean = props.deep === true || props.uncut === true;
   renderWithoutBackdrop(scene.scene, props.alpha, (): void => {
     if (sampled !== undefined) respond();
     else
@@ -74,13 +77,13 @@ export function drawBeautyLayer(
           scene: scene.scene,
           camera: props.camera,
           shading: scene.shading?.(props.seconds),
-          optics: optics !== undefined,
+          optics: optics !== undefined || deepOutput,
           seconds: props.seconds,
           width: props.width,
           height: props.height,
           sample: 0,
         },
-        optics === undefined
+        optics === undefined && !deepOutput
           ? (): void =>
               drawBeautyDisplay(
                 beauty.display,

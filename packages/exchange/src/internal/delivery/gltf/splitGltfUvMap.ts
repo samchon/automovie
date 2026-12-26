@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IGltfTextureTransform } from "./IGltfTextureTransform";
 import type { IGltfUvMap } from "./IGltfUvMap";
 
@@ -11,14 +13,14 @@ import type { IGltfUvMap } from "./IGltfUvMap";
  * the opposite sign of `s`, against its own example and text. The Khronos sample
  * renderer and Three.js r187 follow the example, and so does this function.
  *
- * @reference KHR_texture_transform, https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_texture_transform
- * @reference glTF Sample Renderer, updateTextureTransforms, https://github.com/KhronosGroup/glTF-Sample-Renderer/blob/main/source/gltf/material.js
+ * @reference [glTF KHR_texture_transform](https://github.com/KhronosGroup/glTF): texture UV transform matrix
+ * @reference [glTF Sample Renderer](https://github.com/KhronosGroup/glTF-Sample-Renderer): texture transform matrix sign convention
  */
 export function splitGltfUvMap(map: IGltfUvMap): IGltfTextureTransform | null {
   const { uu, uv, vu, vv, u0, v0 } = map;
   const straight: boolean = uv === 0 && vu === 0;
-  const first: number = Math.hypot(uu, vu);
-  const second: number = Math.hypot(uv, vv);
+  const first: number = AutoMovieGeometryMath.hypot(uu, vu);
+  const second: number = AutoMovieGeometryMath.hypot(uv, vv);
   // An angle below the last place of a binary32 number is not a shear.
   if (Math.abs(uu * uv + vu * vv) > 2 ** -24 * first * second) return null;
   const scale: [number, number] = straight
@@ -34,5 +36,5 @@ export function splitGltfUvMap(map: IGltfUvMap): IGltfTextureTransform | null {
   if (!readable) return null;
   return straight
     ? { offset: [u0, v0], scale }
-    : { offset: [u0, v0], rotation: Math.atan2(-vu, uu), scale };
+    : { offset: [u0, v0], rotation: AutoMovieGeometryMath.atan2(-vu, uu), scale };
 }

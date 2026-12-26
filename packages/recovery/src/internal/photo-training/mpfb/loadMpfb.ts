@@ -8,7 +8,8 @@ import type { IMpfbTarget } from "./IMpfbTarget";
 import { buildMpfb } from "./buildMpfb";
 
 /**
- * Load the body and macro targets a design names from an MPFB2 checkout.
+ * Load the CC0 HM08 body and macro targets a design names from a local asset
+ * directory.
  *
  * The caller verifies the source archive. The generator retains only the
  * prepared body, faces and displacements after the last file is decoded.
@@ -44,7 +45,7 @@ async function* targets(
       .filter((file: string): boolean => file.endsWith(".target.gz"))
       .sort((a: string, b: string): number => a < b ? -1 : a > b ? 1 : 0);
     if (files.length !== folder.files)
-      throw new Error(`Expected ${folder.files} MPFB2 displacements in ${dir}.`);
+      throw new Error(`Expected ${folder.files} HM08 displacements in ${dir}.`);
     for (const file of files)
       yield {
         name: file.slice(0, -".target.gz".length),

@@ -55,15 +55,27 @@ export function correctionTime(
     if (second > violated.end) end = Math.min(end, second);
   };
   for (const number of open.statements)
-    for (const second of targetSeconds(props, staging.statements[number]!))
+    for (const second of targetSeconds(props, staging.statements[number]!, number))
       if (
         !findings.some(({ statement, interval }): boolean => statement === number && interval.start <= second && second <= interval.end)
       )
         cut(second);
+  const blockedAtStart: Set<number> = new Set();
+  const blockedAtEnd: Set<number> = new Set();
   for (const { unknown, interval } of placed) {
     if (!open.unknowns.has(unknown)) continue;
-    if (interval.end <= violated.start) start = Math.max(start, interval.end);
-    if (interval.start >= violated.end) end = Math.min(end, interval.start);
+    if (interval.end === violated.start) blockedAtStart.add(unknown);
+    if (interval.start === violated.end) blockedAtEnd.add(unknown);
+  }
+  const allBlockedAtStart: boolean = blockedAtStart.size >= open.unknowns.size;
+  const allBlockedAtEnd: boolean = blockedAtEnd.size >= open.unknowns.size;
+  for (const { unknown, interval } of placed) {
+    if (!open.unknowns.has(unknown)) continue;
+    // Do not collapse growth room to zero when another open unknown (e.g. a bearer) is still free before/after the violation.
+    if (interval.end <= violated.start && (interval.end < violated.start || allBlockedAtStart))
+      start = Math.max(start, interval.end);
+    if (interval.start >= violated.end && (interval.start > violated.end || allBlockedAtEnd))
+      end = Math.min(end, interval.start);
   }
   start = Math.max(start, schedule.seconds[0]!);
   end = Math.min(end, schedule.seconds[1]!);

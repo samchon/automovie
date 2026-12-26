@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import * as THREE from "three";
 import { describe, test } from "vitest";
 
 import type { ILooseSurface } from "./ILooseSurface";
@@ -92,5 +93,79 @@ describe("surfaces of loose matter", (): void => {
     assert.deepEqual(cordChains([0, 1, 1, 2, 2, 0]), [{ points: [0, 1, 2, 0], closed: true }]);
     // Three pieces meet in point 1, and each is a chain.
     assert.deepEqual(cordChains([0, 1, 1, 2, 1, 3]).map(({ points }) => points), [[0, 1], [1, 2], [1, 3]]);
+  });
+
+  test("draws a flat cord as a ring of its thickness and width, turned by flat.out and carried as it bends", (): void => {
+    const rest: readonly number[] = [0, 0, 0, 0, 1, 0, 0, 2, 0];
+    const halfThickness: number = 0.01;
+    const halfWidth: number = 0.09;
+    const surface: ILooseSurface = looseCord(
+      [0, 1, 1, 2],
+      (): number => 0.03,
+      rest,
+      "flat",
+      {
+        halfThickness,
+        halfWidth,
+        outOf: (): THREE.Vector3 => new THREE.Vector3(0, 0, 1),
+      },
+    );
+    const area: number = SECTION * halfThickness * halfWidth;
+    assert.ok(Math.abs(volumeOf(surface, rest) - 2 * area) < 1e-6);
+
+    const positions: Float32Array = new Float32Array(3 * surface.points.length);
+    const normals: Float32Array = new Float32Array(positions.length);
+    surface.place(Float32Array.from(rest), positions, normals);
+    let maxX: number = 0;
+    let maxZ: number = 0;
+    for (let v: number = 0; v < surface.points.length; ++v) {
+      maxX = Math.max(maxX, Math.abs(positions[3 * v]!));
+      maxZ = Math.max(maxZ, Math.abs(positions[3 * v + 2]!));
+    }
+    // Tangent is +Y and flat.out is +Z, so thickness lies along Z and width along X.
+    assert.ok(Math.abs(maxZ - halfThickness) < 1e-6, `${maxZ}`);
+    assert.ok(Math.abs(maxX - halfWidth) < 1e-6, `${maxX}`);
+
+    // Swing the whole strap onto +Z (where the rest flat.out pointed): out carries to -Y without collapsing.
+    const swung: readonly number[] = [0, 0, 0, 0, 0, 1, 0, 0, 2];
+    assert.ok(Math.abs(volumeOf(surface, swung) - 2 * area) < 1e-6);
+    surface.place(Float32Array.from(swung), positions, normals);
+    let swungX: number = 0;
+    let swungY: number = 0;
+    for (let v: number = 0; v < surface.points.length; ++v) {
+      swungX = Math.max(swungX, Math.abs(positions[3 * v]!));
+      swungY = Math.max(swungY, Math.abs(positions[3 * v + 1]!));
+    }
+    assert.ok(Math.abs(swungY - halfThickness) < 1e-6, `${swungY}`);
+    assert.ok(Math.abs(swungX - halfWidth) < 1e-6, `${swungX}`);
+
+    // Round ends on a flat cord stay closed and outward-facing.
+    const rounded: ILooseSurface = looseCord(
+      [0, 1, 1, 2],
+      (): number => 0.03,
+      rest,
+      "round",
+      {
+        halfThickness,
+        halfWidth,
+        outOf: (): THREE.Vector3 => new THREE.Vector3(0, 0, 1),
+      },
+    );
+    assert.ok(volumeOf(rounded, rest) > 2 * area);
+
+    // A twisted strap carries the piece-to-piece twist from flat.out.
+    const twisted: ILooseSurface = looseCord(
+      [0, 1, 1, 2],
+      (): number => 0.03,
+      rest,
+      "flat",
+      {
+        halfThickness,
+        halfWidth,
+        outOf: (from): THREE.Vector3 =>
+          from === 0 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0),
+      },
+    );
+    assert.ok(volumeOf(twisted, rest) > 0);
   });
 });

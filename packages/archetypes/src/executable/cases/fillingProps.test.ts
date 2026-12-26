@@ -5,6 +5,9 @@ import { describe, test } from "vitest";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeBarrel } from "../../models/furniture/AutoMovieArchetypeBarrel";
 import { AutoMovieArchetypeFloorCushion } from "../../models/furniture/AutoMovieArchetypeFloorCushion";
+import { AutoMovieArchetypeKitchenSink } from "../../models/architecture/interior/AutoMovieArchetypeKitchenSink";
+import { AutoMovieArchetypeShower } from "../../models/architecture/interior/AutoMovieArchetypeShower";
+import { AutoMovieArchetypeWashbasin } from "../../models/architecture/interior/AutoMovieArchetypeWashbasin";
 import { AutoMovieArchetypeBeverageSingleUse } from "../../models/props/container/AutoMovieArchetypeBeverageSingleUse";
 import { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
 import { AutoMovieArchetypeFeedingBottle } from "../../models/props/container/AutoMovieArchetypeFeedingBottle";
@@ -12,6 +15,7 @@ import { AutoMovieArchetypeWateringCan } from "../../models/props/container/Auto
 import { AutoMovieArchetypeBarHospitality } from "../../models/props/household/AutoMovieArchetypeBarHospitality";
 import { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
 import { AutoMovieArchetypePetBowl } from "../../models/props/household/AutoMovieArchetypePetBowl";
+import { SANITARY_INPUTS } from "./internal/SANITARY_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
 
 /** What the channels of a compiled model move in its picture. */
@@ -34,6 +38,13 @@ const dense = (declaration: IAutoMovieModelDeclaration): number | undefined => {
   return one.to.density;
 };
 
+/** Resting mass of what lies in the one room of a model. */
+const weighed = (declaration: IAutoMovieModelDeclaration): number | undefined => {
+  const [one] = outputs(declaration);
+  assert.ok(one?.to.type === "fill");
+  return one.to.mass;
+};
+
 const near = (value: number, expected: number): void =>
   assert.ok(Math.abs(value - expected) < 1e-9, `${value} is not ${expected}`);
 
@@ -46,8 +57,7 @@ describe("what vessels hold", () => {
       });
     near(full(glass(0.5)), 0.5);
     // Half of the full 0.4 kg stands half as high as the inside.
-    const weight = dense(glass(0.5))! * Math.PI * 0.038 ** 2 * 0.5 * 0.148;
-    near(weight, 0.2);
+    near(weighed(glass(0.5))!, 0.2);
     assert.equal(outputs(glass(0)).length, 0);
   });
 
@@ -91,6 +101,28 @@ describe("what vessels hold", () => {
       dense(AutoMovieArchetypePetBowl.create({ kind: "foodBag", ...bag, foodDensity: 550 })),
       550,
     );
+    const sloped = outputs(
+      AutoMovieArchetypePetBowl.create({ kind: "foodBag", ...bag, repose: 25 }),
+    )[0];
+    assert.ok(sloped?.to.type === "fill" && sloped.to.repose === 25);
+    const squeeze = {
+      type: "squeeze",
+      area: 0.02,
+      readings: [{ load: 50, depth: 0.01 }],
+      greatest: 0.02,
+      source: "Authored for this test.",
+    } as const;
+    const yieldingBag = AutoMovieArchetypePetBowl.create({
+      kind: "foodBag",
+      ...bag,
+      squeeze,
+    });
+    assert.deepEqual(outputs(yieldingBag), []);
+    const builtBag = requireArchetypeFixture(compiler.model.compile(yieldingBag));
+    assert.deepEqual(
+      requireArchetypeFixture(compiler.model.product(builtBag, { type: "yields" })),
+      { food: squeeze },
+    );
     near(
       full(
         AutoMovieArchetypeMakeupItem.create({
@@ -122,6 +154,14 @@ describe("what runs out", () => {
       AutoMovieArchetypePetBowl.create({
         kind: "foodBag", ...AutoMovieArchetypePetBowl.REFERENCE.foodBag, stream: falling,
       })],
+    ["the spout of a kitchen sink", 1,
+      AutoMovieArchetypeKitchenSink.create({ ...SANITARY_INPUTS.kitchenSink, stream }, 6)],
+    ["the spout of a washbasin", 1,
+      AutoMovieArchetypeWashbasin.create({ ...SANITARY_INPUTS.washbasin, stream }, 6)],
+    ["the holes of a shower head", 6,
+      AutoMovieArchetypeShower.create({
+        ...SANITARY_INPUTS.shower, build: { threads: 6, ring: 0.65 }, stream,
+      }, 6)],
   ] as const)
     test(`${name} share the whole flow of one channel`, () => {
       const out = outputs(declaration).filter(({ to }) => to.type === "stream");

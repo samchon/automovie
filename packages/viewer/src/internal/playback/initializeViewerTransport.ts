@@ -20,6 +20,18 @@ export function initializeViewerTransport(
     start: options.available.start,
     end: options.available.end,
   });
+  const interval: readonly [number, number] | undefined =
+    options.settings?.interval;
+  if (
+    interval !== undefined &&
+    (!Number.isFinite(interval[0]) ||
+      !Number.isFinite(interval[1]) ||
+      interval[0] < available.start ||
+      interval[1] > available.end)
+  )
+    throw new Error(
+      `Review interval must remain inside [${available.start},${available.end}]`,
+    );
   const clock: IViewerClock = createViewerClock(
     [available.start, available.end],
     { rate: options.frameRate, origin: 0 },

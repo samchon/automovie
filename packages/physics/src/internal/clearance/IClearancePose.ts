@@ -6,4 +6,6 @@ export interface IClearancePose {
   readonly places: Float64Array;
   /** Whether the pose is admitted. A breach at another one says nothing. */
   readonly counts: boolean;
+  /** Cached closed-loop readings evaluated once at this pose (`NaN` if unevaluated). */
+  readonly loops?: Float64Array;
 }

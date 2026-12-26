@@ -20,7 +20,7 @@ export function skirtPocket(
   const plus: boolean = (face === "front") === (side === "left");
   const around: readonly string[] = plus ? corners : [...corners].reverse();
   return {
-    id: `pocket${face === "front" ? "Front" : "Back"}${side === "left" ? "Left" : "Right"}`,
+    id: `${face}${side === "left" ? "Left" : "Right"}Pocket`,
     mouth: plus ? [outer!, inner!] : [inner!, outer!],
     corners: around,
     sewn: around.map((corner) => corner.replace(/Low$/, "Sewn")),

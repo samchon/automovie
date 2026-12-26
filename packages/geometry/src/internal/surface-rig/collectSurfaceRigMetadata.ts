@@ -45,7 +45,10 @@ export function collectSurfaceRigMetadata(props: {
     return `${Math.min(a, b)},${Math.max(a, b)}`;
   }
   function addCrease(a: number, b: number, sharpness: number): void {
-    if (sharpness !== Infinity && (sharpness < 0 || sharpness > 10))
+    if (
+      sharpness !== Infinity &&
+      (!Number.isFinite(sharpness) || sharpness < 0 || sharpness > 10)
+    )
       throw new Error(
         `surface crease sharpness must lie from 0 to 10 or Infinity, not ${sharpness}`,
       );

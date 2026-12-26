@@ -6,6 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_EYE_GLOBE_MEAN } from "../../head/eye-globe/HUMAN_EYE_GLOBE_MEAN";
+import { HUMAN_JOINT_TABLE } from "../../model/HUMAN_JOINT_TABLE";
+import type { IHumanJointRecord } from "../../model/IHumanJointRecord";
 import type { IHumanRigPlacement } from "../../model/IHumanRigPlacement";
 import { humanCanonicalBodyDigitRadii } from "./humanCanonicalBodyDigitRadii";
 import { humanCanonicalBodyVector } from "./humanCanonicalBodyVector";
@@ -42,8 +44,14 @@ export function humanCanonicalBodyDimensions(
       depth: measures.buttockDepth / 1000,
     },
   };
-  function radius(bone: string): number {
-    const part: string = bone.replace(/^(left|right)/u, "");
+  function recordOf(bone: string): IHumanJointRecord {
+    const record: IHumanJointRecord | undefined = HUMAN_JOINT_TABLE.get(bone);
+    if (record === undefined)
+      throw new Error(`The joint table has no row for ${bone}.`);
+    return record;
+  }
+  function radius(record: IHumanJointRecord): number {
+    const { bone, part, side, toeIndex } = record;
     if (bone === "hips") return girth(measures.hipCircumference);
     if (bone === "spine") return girth(measures.waistCircumference);
     if (bone === "chest") return girth(measures.chestCircumference);
@@ -69,51 +77,45 @@ export function humanCanonicalBodyDimensions(
     // breadth is the measured ball's.
     if (part === "Midfoot")
       return 0.8 * girth(measures.ballOfFootCircumference);
-    const toe: RegExpExecArray | null = /^(left|right)(?:Hallux|Toe(\d))/u.exec(
-      bone,
-    );
-    if (toe !== null)
-      return anatomy.toeRadii[toe[1] as "left" | "right"][toe[2] === undefined ? 0 : Number(toe[2]) - 1]! *
-        scale;
-    return digits[bone.startsWith("right") ? "right" : "left"][part]!;
+    if (toeIndex !== null && side !== null)
+      return anatomy.toeRadii[side][toeIndex]! * scale;
+    return digits[side ?? "left"][part]!;
   }
   return anatomy.bones.map(
-    (b): IBind => ({
-      bone: b.bone,
-      parent: b.parent,
-      position: AutoMovieGeometryVector3.scale(humanCanonicalBodyVector(b.position), scale),
-      tip:
-        b.tip === null
-          ? null
-          : AutoMovieGeometryVector3.scale(humanCanonicalBodyVector(b.tip), scale),
-      radius: radius(b.bone),
-      ...(b.bone.endsWith("Hand") ? { wristRadius } : {}),
-      ...(Object.hasOwn(sections, b.bone) ? { section: sections[b.bone]! } : {}),
-      ...(b.bone === "leftFoot" || b.bone === "rightFoot"
-        ? {
-            heel: AutoMovieGeometryVector3.scale(
-              humanCanonicalBodyVector(
-                anatomy.heels[b.bone === "leftFoot" ? "left" : "right"],
+    (b): IBind => {
+      const record: IHumanJointRecord = recordOf(b.bone);
+      const footSide: "left" | "right" | null = record.part === "Foot" ? record.side : null;
+      return {
+        bone: b.bone,
+        parent: b.parent,
+        position: AutoMovieGeometryVector3.scale(humanCanonicalBodyVector(b.position), scale),
+        tip:
+          b.tip === null
+            ? null
+            : AutoMovieGeometryVector3.scale(humanCanonicalBodyVector(b.tip), scale),
+        radius: radius(record),
+        ...(record.part === "Hand" ? { wristRadius } : {}),
+        ...(Object.hasOwn(sections, b.bone) ? { section: sections[b.bone]! } : {}),
+        ...(footSide !== null
+          ? {
+              heel: AutoMovieGeometryVector3.scale(
+                humanCanonicalBodyVector(anatomy.heels[footSide]),
+                scale,
               ),
-              scale,
-            ),
-            heelMiddle: AutoMovieGeometryVector3.scale(
-              humanCanonicalBodyVector(
-                anatomy.heelMiddles[b.bone === "leftFoot" ? "left" : "right"],
+              heelMiddle: AutoMovieGeometryVector3.scale(
+                humanCanonicalBodyVector(anatomy.heelMiddles[footSide]),
+                scale,
               ),
-              scale,
-            ),
-            heelBreadth: measures.heelBreadth / 1000,
-            ballMiddle: AutoMovieGeometryVector3.scale(
-              humanCanonicalBodyVector(
-                anatomy.ballMiddles[b.bone === "leftFoot" ? "left" : "right"],
+              heelBreadth: measures.heelBreadth / 1000,
+              ballMiddle: AutoMovieGeometryVector3.scale(
+                humanCanonicalBodyVector(anatomy.ballMiddles[footSide]),
+                scale,
               ),
-              scale,
-            ),
-            ballBreadth: anatomy.ballBreadths[b.bone === "leftFoot" ? "left" : "right"] * scale,
-          }
-        : {}),
-    }),
+              ballBreadth: anatomy.ballBreadths[footSide] * scale,
+            }
+          : {}),
+      };
+    },
   );
 }
 

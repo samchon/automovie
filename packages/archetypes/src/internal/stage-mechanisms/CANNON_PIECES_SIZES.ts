@@ -6,7 +6,7 @@ import { FIELD_GUN_TUBE } from "../firearm-geometry/FIELD_GUN_TUBE";
  * 32-pounder of 56 cwt on a four-truck carriage, a mortar on its bed at its
  * fixed 45 degrees, and a swivel gun on its yoke.
  *
- * Each stands on level ground or deck, its muzzle toward `+Z`. `muzzle` is the
+ * Each stands on level ground or deck, its muzzle toward `+Z`. `mouth` is the
  * muzzle's face and `vent` the vent's orifice, sockets, `+Y` out; a naval gun's
  * tube turns on `elevation`, a hinge on its trunnions' axis, and its trucks
  * stand under the carriage's cheeks; a mortar's tube is fixed on its bed at 45

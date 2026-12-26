@@ -15,6 +15,7 @@ import type { IMassCourse } from "./IMassCourse";
 import type { IMassLaid } from "./IMassLaid";
 import type { IMassWorld } from "./IMassWorld";
 import { layMassCourse } from "./layMassCourse";
+import { prepareBoundedSupportSolver } from "./prepareBoundedSupportSolver";
 import { prepareLevelFrame } from "./prepareLevelFrame";
 import { prepareMassBearers } from "./prepareMassBearers";
 import { readMassCourses } from "./readMassCourses";
@@ -72,6 +73,7 @@ export function moveCommonMasses(
     )),
   );
   const world: IMassWorld = {
+    search: prepareBoundedSupportSolver().search,
     frame: prepareLevelFrame(
       fall > 0 ? V.scale(gravity, -1 / fall) : { x: 0, y: 1, z: 0 },
     ),
@@ -89,9 +91,26 @@ export function moveCommonMasses(
     findings,
   );
   const bearersOf = prepareMassBearers(courses);
-  const burdensOf = (group: number, second: number): readonly number[] => holds.length
-    ? courses.flatMap((_, other) => (bearersOf(other, second).includes(group) ? [other] : []))
-    : [];
+  const EMPTY_NUMBERS: readonly number[] = [];
+  const potentialBurdens: readonly (readonly number[])[] = groups.map((_, group) => {
+    if (holds.length === 0) return EMPTY_NUMBERS;
+    const found: number[] = [];
+    for (let other: number = 0; other < courses.length; ++other) {
+      const course = courses[other];
+      if (!course) continue;
+      if (course.stretches.some((stretch) => stretch.holders.includes(group)))
+        found.push(other);
+    }
+    return found;
+  });
+  const burdensOf = (group: number, second: number): readonly number[] => {
+    const candidates: readonly number[] = potentialBurdens[group]!;
+    if (candidates.length === 0) return EMPTY_NUMBERS;
+    const result: number[] = [];
+    for (const other of candidates)
+      if (bearersOf(other, second).includes(group)) result.push(other);
+    return result;
+  };
 
   // One that is carried at any second comes behind all that bear it.
   const order: number[] = [];
@@ -143,7 +162,10 @@ export function moveCommonMasses(
     const missed: readonly number[] = wants.map(({ second, along }) => {
       const at: Vector = way.read(second, "left").place;
       return Math.sqrt(along.reduce(
-        (sum, { direction, place: wanted }) => sum + (wanted - V.dot(direction, at)) ** 2,
+        (sum, { direction, place: wanted }) => {
+          const difference: number = wanted - V.dot(direction, at);
+          return sum + difference * difference;
+        },
         0,
       ));
     });

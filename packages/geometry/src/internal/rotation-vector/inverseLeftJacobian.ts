@@ -8,8 +8,7 @@ import { rotationJacobianInverseCoefficient } from "../rotation/rotationJacobian
  * `a` in radians. It is exact below a full turn, half a turn included. At a full turn
  * no vector follows the turning speed, and the entries are not finite.
  *
- * @reference mink b47eee4e5b30c3d0c692553b99bc1b2b8417f3ed (Apache-2.0),
- * `src/mink/lie/so3.py`, `SO3.ljacinv`: the form.
+ * @reference [mink](https://github.com/kevinzakka/mink): the inverse left Jacobian on SO(3)
  *
  * @param out Receives nine numbers from `at` on, by rows.
  */

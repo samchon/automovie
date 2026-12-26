@@ -11,7 +11,6 @@ import { AutoMovieArchetypeHammer } from "../../models/props/tool/AutoMovieArche
 import { AutoMovieArchetypeShuttlecock } from "../../models/sport/ball/AutoMovieArchetypeShuttlecock";
 import { AutoMovieArchetypeBaseballBat } from "../../models/sport/equipment/AutoMovieArchetypeBaseballBat";
 import { AutoMovieArchetypeRacket } from "../../models/sport/equipment/AutoMovieArchetypeRacket";
-import { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeClub";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { faultyCases } from "./internal/faultyCases";
@@ -374,6 +373,26 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
       MASS_PROMISE,
     ],
   },
+  "swung-padel-racket-two-hole-rings": {
+    create: () =>
+      AutoMovieArchetypeRacket.create(
+        { kind: "padel", ...SPORT_INPUTS.padel, holeRings: 2 },
+        7,
+      ),
+    promises: [
+      ...upright("length"),
+      {
+        name: "a hole still runs through the middle of the face",
+        read: {
+          type: "crossings",
+          from: { site: "face", offset: { y: 0.05 } },
+          to: { site: "face", offset: { y: -0.1 } },
+        },
+        equals: 0,
+      },
+      MASS_PROMISE,
+    ],
+  },
   ...faultyCases(racketOf, {
     "racket-longer-than-the-rules": [{ length: 0.75 }, "at most 73.7 cm long"],
     "racket-wider-than-the-rules": [
@@ -446,7 +465,7 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: null, align: { y: "max" } },
           along: "y",
         },
-        equals: AutoMovieArchetypeClub.SWEET,
+        equals: AutoMovieArchetypeBaseballBat.REFERENCE.sweet,
         within: 1e-9,
       },
     ],

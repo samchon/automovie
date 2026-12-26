@@ -142,8 +142,8 @@ export const dishCases: Readonly<Record<string, IArchetypeCase>> = {
       AutoMovieArchetypeCleaning.create({
         kind: "cloth",
         width: 0,
-      }),
-    faults: "Value outside The object has a width.",
+      }, 1),
+    faults: "Expected a positive width.",
   },
   "dish-cleaning-sponge": wiper({
     ...ACCESSORY_INPUTS.cleaning.sponge,
@@ -158,16 +158,28 @@ export const dishCases: Readonly<Record<string, IArchetypeCase>> = {
   "dish-portion-steak": portion("steak"),
   "dish-portion-piece": portion("piece"),
   "dish-portion-morsel": portion("morsel"),
+  "dish-portion-zero-width-faulty": {
+    create: () => AutoMovieArchetypeFoodPortion.create({ kind: "steak", fixed: { width: 0 } }),
+    faults: true,
+  },
   "dish-vessel-ashtray": dish(
     () => AutoMovieArchetypeAshtray.create({ model: "harris" }),
     AutoMovieArchetypeAshtray.MODELS.harris,
     AutoMovieArchetypeAshtray.BUILD.floor,
   ),
+  "dish-vessel-ashtray-zero-diameter-faulty": {
+    create: () => AutoMovieArchetypeAshtray.create({ model: "harris", diameter: 0 }),
+    faults: true,
+  },
   "dish-vessel-bowl": dish(
     () => AutoMovieArchetypeBowl.create({ model: "sunnyDay18" }),
     AutoMovieArchetypeBowl.MODELS.sunnyDay18,
     AutoMovieArchetypeBowl.BUILD.floor,
   ),
+  "dish-vessel-bowl-zero-diameter-faulty": {
+    create: () => AutoMovieArchetypeBowl.create({ model: "sunnyDay18", diameter: 0 }),
+    faults: true,
+  },
   "dish-stationery-paper": {
     create: () => AutoMovieArchetypePaper.create({ ...STATIONERY_INPUTS.paper, format: "sheet" }),
     promises: [RESTING, measures("x", "width"), measures("z", "length")],

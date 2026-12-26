@@ -18,6 +18,6 @@ To decide when a target, a joint limit or balance is met, read [Pose tolerances]
 ## Paths
 
 - Add a waypoint only when a span cannot clear an obstacle. Separate incoming and outgoing rates at impact.
-- Check each declared clearance and contact on the [drawn frames](../../../../../.agents/skills/optimization/accuracy.md#check-an-interval), premature contact on the approach included.
+- Delegate shape, clearance and contact probes to `@automovie/physics` and `@automovie/geometry`, check each declared clearance and contact on the [drawn frames](../../../../../.agents/skills/optimization/accuracy.md#check-an-interval) including premature approach contact, split a span only where certified bounds remain undecided, and bound per-pair grazing bisection.
 - Check a collider that appears or changes shape at its first instant, also against a pose at rest.
 - To infer a planted interval of a fitted clip, check both height and speed relative to the support, because a sliding contact can stay at the height of its support.

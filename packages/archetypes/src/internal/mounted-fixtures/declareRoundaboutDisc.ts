@@ -79,6 +79,7 @@ export function declareRoundaboutDisc(
             },
             length: grip,
             aperture: quantity<Dimension>("barDiameter"),
+            rides: "disc",
           },
         ]),
       },

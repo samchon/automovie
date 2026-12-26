@@ -5,6 +5,8 @@ import {
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import type { IFrameRule } from "./IFrameRule";
+import { placeAlignedFrame } from "./placeAlignedFrame";
+import { placeCarriedFrame } from "./placeCarriedFrame";
 
 /**
  * Prepare the rule by which a frame is placed from others, for links and for ends of holds alike.
@@ -17,6 +19,18 @@ export function prepareFrameRule(
   weights: readonly number[],
 ): IFrameRule {
   const all: readonly number[] = [...weights.keys()];
+  if (rule?.type === "carried")
+    return {
+      members: all,
+      axes: "always",
+      place: ([carried, from, to]) => placeCarriedFrame(carried, from, to),
+    };
+  if (rule?.type === "aligned")
+    return {
+      members: all,
+      axes: "second",
+      place: ([place, attitude]) => placeAlignedFrame(place, attitude),
+    };
   if (rule?.type === "aimed")
     return {
       members: all,

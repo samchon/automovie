@@ -8,9 +8,10 @@ import type { IHumanLashLaw } from "./IHumanLashLaw";
  * woman, and an inner end of 6 mm instead of 3, for no lash stands beside the
  * caruncle. The source counts the lashes of its one lid, and here a longer lid has more.
  *
- * @reference [HumanGenProc](https://github.com/SamG-Coder/HumanGenProc): the numbers of
- *   both rows, with lengths of 8.15 mm above and 4.65 mm below, and the bare ends of the
- *   lid
+ * @reference [HumanGenProc](https://github.com/SamG-Coder/HumanGenProc): upper row proportions
+ *   (8.15 mm) and bare ends of the lid
+ * @reference Thibaut et al. (2010); Na et al. (2006): lower-lid lash density, calibre,
+ *   length ratio (~0.44x upper, 3.6 mm vs 8.15 mm), and gentler downward emergence
  */
 export const HUMAN_LASH_LAW: IHumanLashLaw = {
   upper: {
@@ -24,12 +25,12 @@ export const HUMAN_LASH_LAW: IHumanLashLaw = {
     curl: 1.1,
   },
   lower: {
-    ranks: 3,
-    perMm: 2.33,
+    ranks: 2,
+    perMm: 1.6,
     active: 78 / 117,
-    length: 4.65 / 8.15,
-    diameter: 0.000065,
-    angle: 0.29,
+    length: 3.6 / 8.15,
+    diameter: 0.000048,
+    angle: 0.42,
     angleSpread: 0.12,
     curl: 0.73,
   },

@@ -198,6 +198,25 @@ export function declareGate(
             ],
           )),
     ],
+    fits: armed
+      ? [
+          // The leaning hub enters the cabinet face so its rim leaves no gap.
+          { parts: ["cabinet-right", "hub"], depth: 2 * rim },
+          // The hub and its three arms meet at the round head's centre.
+          {
+            parts: ["hub", "hub-head", ...arms.map((arm) => arm.id)],
+            depth: {
+              operator: "max",
+              left: hub.radius,
+              right: scaled(0.5, quantity("arm")),
+            },
+          },
+        ]
+      : sides.map(({ name }) => ({
+          // Each wing is mounted on its post's axis.
+          parts: [`post-${name}`, `wing-${name}`],
+          depth: wing.post / 2,
+        })),
     joints: armed
       ? [
           {

@@ -28,7 +28,13 @@ export function admitWaveMetadata(
   IAutoMovieDecodedProductionAudioAsset,
   "sourceFormat" | "processing"
 > | null {
-  if (sourceRate <= 0 || outputRate <= 0) return null;
+  if (
+    !Number.isSafeInteger(sourceRate) ||
+    sourceRate <= 0 ||
+    !Number.isSafeInteger(outputRate) ||
+    outputRate <= 0
+  )
+    return null;
   const {
     type,
     containerBits,

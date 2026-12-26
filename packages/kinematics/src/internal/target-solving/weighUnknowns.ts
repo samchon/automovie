@@ -26,6 +26,8 @@ export function weighUnknowns(props: {
   readonly staging: IAutoMovieResolvedStaging;
   readonly part: Pick<IAutoMovieResolvedPart, "unknowns">;
   readonly stated: IStated;
+  /** Bodies whose roots are carried rigidly by a holding relation and have no departure cost of their own. */
+  readonly carried?: ReadonlySet<number>;
   /** Numbers of the bases that hold at this second. */
   readonly bases: readonly number[];
 }): IWeighed {
@@ -37,10 +39,14 @@ export function weighUnknowns(props: {
     const turn: number = meanComfort(rig);
     const shift: number = turn / reachOf(rig) ** 2;
     if (root) {
-      if (!props.stated(body, "root"))
-        habits.push(...[0, 1, 2, 3, 4, 5].map((
-        freedom,
-      ) => costs.length + freedom));
+      const isCarried: boolean = props.carried?.has(body) === true;
+      if (isCarried || !props.stated(body, "root")) {
+        const range: readonly number[] = [0, 1, 2, 3, 4, 5].map(
+          (freedom) => costs.length + freedom,
+        );
+        habits.push(...range);
+        if (isCarried) eased.push(...range);
+      }
       costs.push(shift, shift, shift, turn, turn, turn);
     }
     const asked: ReadonlyMap<number, number> = statedCosts(

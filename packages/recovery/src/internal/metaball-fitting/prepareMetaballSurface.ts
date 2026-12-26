@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMeshCrossingQuery } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMeshCrossingQuery,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
   IAutoMovieRecoveryMeshIncidencePreparation,
@@ -97,7 +100,7 @@ export function prepareMetaballSurface(
     const crx: number = aby * acz - abz * acy;
     const cry: number = abz * acx - abx * acz;
     const crz: number = abx * acy - aby * acx;
-    const cNorm: number = Math.hypot(crx, cry, crz);
+    const cNorm: number = AutoMovieGeometryMath.hypot(crx, cry, crz);
     const weight: number = cNorm / 2;
     // A triangle without area still closes the edges around it.
     if (weight > 0) {
@@ -150,13 +153,15 @@ export function prepareMetaballSurface(
   const stamp: Int32Array = new Int32Array(triCount);
   const stack: Int32Array = new Int32Array(triCount);
   let mark: number = 0;
-  function countSubset(set: Iterable<number>): number {
+  /** A vertex fan, or all faces when counting shells. */
+  function countSubset(set?: ReadonlySet<number>): number {
     mark += 2;
     const present: number = mark - 1;
     const visited: number = mark;
-    for (const f of set) stamp[f] = present;
+    if (set === undefined) stamp.fill(present);
+    else for (const f of set) stamp[f] = present;
     let groups: number = 0;
-    for (const first of set) {
+    for (const first of set ?? kept.keys()) {
       if (stamp[first] !== present) continue;
       ++groups;
       stamp[first] = visited;
@@ -186,7 +191,7 @@ export function prepareMetaballSurface(
     else if (size > 2) ++crowded;
   let torn: number = 0;
   for (const ring of vertexFaces.values()) if (countSubset(ring) !== 1) ++torn;
-  const shells: number = countSubset(kept.keys());
+  const shells: number = countSubset();
   count(
     "Triangles left out for a missing or repeated corner",
     triangles.length - triCount,

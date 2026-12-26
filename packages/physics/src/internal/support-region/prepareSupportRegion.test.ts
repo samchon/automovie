@@ -73,8 +73,10 @@ function witness(
     moment = V.add(moment, V.cross(V.subtract(point, center), f));
     const along: number = V.dot(f, normal);
     const slide: number = V.length(V.addScaled(f, normal, -along));
-    if (pull < Infinity) assert.ok(slide <= friction * (along + pull) + CLOSE * WEIGHT);
-    else if (friction === 0) assert.ok(slide <= CLOSE * WEIGHT);
+    if (pull < Infinity) {
+      assert.ok(along >= -pull - CLOSE * WEIGHT, `normal lower bound violated: f·n=${along} < -pull=${-pull}`);
+      assert.ok(slide <= friction * (along + pull) + CLOSE * WEIGHT);
+    } else if (friction === 0) assert.ok(slide <= CLOSE * WEIGHT);
   }
   const report: string = JSON.stringify({ force, moment, forces, center });
   assert.ok(vclose(force, demanded(acceleration), CLOSE * WEIGHT), report);
@@ -106,6 +108,10 @@ function separates(
 
 /** Check every claim of a region against forces and planes. */
 function verify(contacts: readonly Contact[], region: Region, acceleration: Vector = REST): void {
+  if (region.open.length === 0) {
+    assert.ok(region.corners.length > 0, "bounded region must have corners");
+    assert.ok(region.edges.length > 0, "bounded region must have edges");
+  }
   for (const { point, forces } of region.corners) {
     witness(contacts, forces(), point, acceleration);
     assert.ok(beyond(region, point) <= CLOSE);
@@ -448,4 +454,31 @@ describe("prepareSupportRegion", () => {
         for (const [e, { offset }] of warm.edges.entries()) assert.equal(offset, cold.edges[e]!.offset);
       }
     });
+
+  test("warm A -> infeasible B -> A matches cold A on edges, limits, open, load, corners, and evaluated forces", () => {
+    const reader = Balance.prepareSupportRegion({ contacts: LEANING, tolerance: TOLERANCE });
+    const forceA: Vector = demanded(REST);
+    const forceInfeasible: Vector = demanded(V.create(100, 0, 0)); // +X lateral demand exceeding floor friction cone while wall pushes only -X
+    const warmFirst = reader(forceA);
+    const infeasible = reader(forceInfeasible);
+    const warmAfter = reader(forceA);
+    const coldA = Balance.prepareSupportRegion({ contacts: LEANING, tolerance: TOLERANCE })(forceA);
+    assert.ok(warmFirst.success && !infeasible.success && warmAfter.success && coldA.success);
+    assert.equal(warmAfter.edges.length, coldA.edges.length);
+    assert.equal(warmAfter.corners.length, coldA.corners.length);
+    assert.deepEqual(warmAfter.open, coldA.open);
+    assert.equal(warmAfter.load, coldA.load);
+    for (let e: number = 0; e < coldA.edges.length; ++e) {
+      assert.deepEqual(warmAfter.edges[e]!.normal, coldA.edges[e]!.normal);
+      assert.equal(warmAfter.edges[e]!.offset, coldA.edges[e]!.offset);
+      assert.deepEqual(warmAfter.edges[e]!.limit, coldA.edges[e]!.limit);
+    }
+    for (let c: number = 0; c < coldA.corners.length; ++c) {
+      assert.deepEqual(warmAfter.corners[c]!.point, coldA.corners[c]!.point);
+      assert.deepEqual(warmAfter.corners[c]!.forces(), coldA.corners[c]!.forces());
+    }
+    // Retained first-call corner force closures still produce valid witnesses after the intervening infeasible call.
+    verify(LEANING, warmFirst, REST);
+    verify(LEANING, warmAfter, REST);
+  });
 });

@@ -14,8 +14,7 @@ import type { ISinglePlacement } from "./ISinglePlacement";
  * Place a camera of fixed rotation so that the points touch the gate's upper
  * and lower edges and are centred on its column in the picture.
  *
- * Gaffer 1ed7cca1bb0f src/GafferScene/FramingConstraint.cpp:265–332,503–562:
- * each edge is a plane, moved to its limiting point. The two planes meet at the
+ * Each edge is a plane moved to its limiting point. The two planes meet at the
  * camera's height and depth, whatever the depths of the points are. The outer
  * points in the picture then depend on the sideways place, so that place is the
  * root of a function which falls strictly and is linear while the same two

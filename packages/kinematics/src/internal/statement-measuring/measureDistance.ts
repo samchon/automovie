@@ -14,6 +14,8 @@ import { compareFrames } from "./compareFrames";
  *
  * Where both origins are one, the distance grows whatever way they part. The `+X` of the
  * first frame stands for all of these ways.
+ *
+ * @reference [R. M. Murray, Z. Li and S. S. Sastry, A Mathematical Introduction to Robotic Manipulation (CRC Press, 1994), Ch. 2](https://www.cds.caltech.edu/~murray/mlswiki/): Euclidean separation and directional projection Jacobians on `SE(3)`.
  */
 export function measureDistance(
   a: IMovedFrame,
@@ -25,15 +27,18 @@ export function measureDistance(
   const change: Float64Array = new Float64Array(count);
   if (along !== null) {
     const seen: IComparison = compareFrames(a, b, null);
-    const sum = (of: (axis: number) => number): number => along.x * of(0) +
-      along.y * of(1) +
-      along.z * of(2);
+    const ax: number = along.x;
+    const ay: number = along.y;
+    const az: number = along.z;
+    const c0: Float64Array = seen.change[0]!;
+    const c1: Float64Array = seen.change[1]!;
+    const c2: Float64Array = seen.change[2]!;
     for (let column: number = 0; column < count; ++column)
-      change[column] = sum((
-      axis: number,
-    ): number => seen.change[axis]![column]!);
+      change[column] = ax * c0[column]! + ay * c1[column]! + az * c2[column]!;
     return {
-      value: Float64Array.of(sum((axis: number): number => seen.value[axis]!)),
+      value: Float64Array.of(
+        ax * seen.value[0]! + ay * seen.value[1]! + az * seen.value[2]!,
+      ),
       change: [change],
       drifts,
     };
@@ -50,12 +55,19 @@ export function measureDistance(
         z: 0,
       })
     : AutoMovieGeometryVector3.scale(apart, 1 / length);
+  const wx: number = way.x;
+  const wy: number = way.y;
+  const wz: number = way.z;
+  const aCols: Float64Array = a.columns;
+  const bCols: Float64Array = b.columns;
+  const r1: number = count;
+  const r2: number = 2 * count;
   for (let column: number = 0; column < count; ++column) {
-    const parts = (row: number): number => b.columns[count * row +
-      column]! -
-      a.columns[count * row +
-      column]!;
-    change[column] = way.x * parts(0) + way.y * parts(1) + way.z * parts(2);
+    const dx: number = bCols[column]! - aCols[column]!;
+    const dy: number = bCols[r1 + column]! - aCols[r1 + column]!;
+    const dz: number = bCols[r2 + column]! - aCols[r2 + column]!;
+    if (dx !== 0 || dy !== 0 || dz !== 0)
+      change[column] = wx * dx + wy * dy + wz * dz;
   }
   return { value: Float64Array.of(length), change: [change], drifts };
 }

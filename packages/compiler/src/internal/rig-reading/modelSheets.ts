@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryGravity,
-  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform,
+  AutoMovieGeometrySheetMeshOperations,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
@@ -20,17 +20,11 @@ import type { ILimpParts } from "./ILimpParts";
 import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
 import type { IRigFinding } from "./IRigFinding";
-import type { ISheetForm } from "./ISheetForm";
 import { carriedParts } from "./carriedParts";
-import { carryingPoints } from "./carryingPoints";
-import { heldPoints } from "./heldPoints";
-import { joinSheets } from "./joinSheets";
 import { limpParts } from "./limpParts";
 import { linkParts } from "./linkParts";
 import { looseId } from "./looseId";
 import { rigLosses } from "./rigLosses";
-import { sheetForm } from "./sheetForm";
-import { sheetMesh } from "./sheetMesh";
 import { siteId } from "./siteId";
 
 /** The frame of a link in itself. */
@@ -43,7 +37,7 @@ const STILL: IAutoMovieRigidTransform = {
  * Make a loose sheet of each limp part of a model.
  *
  * The part has one thin convex solid, or several that stand edge on edge as the pieces of a wall
- * or a dome do (`joinSheets`). Each of these solids is a part of its own in the model. Their middle planes are laid out in cells of half the length
+ * or a dome do (`AutoMovieGeometrySheetMeshOperations.joinSheets`). Each of these solids is a part of its own in the model. Their middle planes are laid out in cells of half the length
  * `(B / (ρ g))^(1/3)`, at which a sheet of the stiffness `B` and the mass `ρ` for each area
  * bends under its own weight. A fold has two cells then, and the shape of the part is free of
  * strain. A part that is thicker than one cell is no sheet. It stays rigid and is named in a
@@ -120,7 +114,11 @@ export function modelSheets(
         on: {
           type: "loose",
           id: sheet.id,
-          points: carryingPoints(sheet.points, sheet.triangles, position),
+          points: AutoMovieGeometrySheetMeshOperations.carryingPoints(
+            sheet.points,
+            sheet.triangles,
+            position,
+          ),
           rotation,
         },
       };
@@ -128,7 +126,11 @@ export function modelSheets(
     loose: sheets.map((sheet): IAutoMovieRigLooseSheet => {
       const { fabric, open } = sheet.give;
       const { carries, spread } = carriedParts(source, carriedBy(sheet), (place) =>
-        carryingPoints(sheet.points, sheet.triangles, pointToRoot(place)));
+        AutoMovieGeometrySheetMeshOperations.carryingPoints(
+          sheet.points,
+          sheet.triangles,
+          pointToRoot(place),
+        ));
       return {
         type: "sheet",
         id: sheet.id,
@@ -141,7 +143,11 @@ export function modelSheets(
         ...(carries.length === 0 ? {} : { carries }),
         triangles: sheet.triangles,
         thickness: Math.max(...sheet.pieces.map(({ form }) => form.thickness)),
-        density: (sheet.mass + spread) / areaOf(sheet),
+        density: (sheet.mass + spread) /
+          AutoMovieGeometrySheetMeshOperations.measureSheetArea(
+            sheet.points,
+            sheet.triangles,
+          ),
         stretch: fabric.warp ?? null,
         across: fabric.weft ?? null,
         shear: fabric.shear ?? null,
@@ -163,30 +169,37 @@ export function modelSheets(
     const threads: readonly ("x" | "y" | "z")[] = solids.length === 1
       ? [give.along]
       : [give.along, ...(["x", "y", "z"] as const).filter((axis) => axis !== give.along)];
-    const forms: readonly ISheetForm[] = solids.flatMap((one): readonly ISheetForm[] => {
-      const transform: IAutoMovieRigidTransform = toRoot(one.transform);
-      for (const thread of threads) {
-        const form: ISheetForm | null = sheetForm({ ...one, transform }, AutoMovieGeometryQuaternion.rotateVector(
-          transform.rotation,
-          { x: Number(thread === "x"), y: Number(thread === "y"), z: Number(thread === "z") },
-        ));
-        if (form !== null) return [form];
-      }
-      return [];
-    });
+    const forms: readonly AutoMovieGeometrySheetMeshOperations.ISheetForm[] = solids.flatMap(
+      (one): readonly AutoMovieGeometrySheetMeshOperations.ISheetForm[] => {
+        const transform: IAutoMovieRigidTransform = toRoot(one.transform);
+        for (const thread of threads) {
+          const form = AutoMovieGeometrySheetMeshOperations.sheetForm(
+            { ...one, transform },
+            AutoMovieGeometryQuaternion.rotateVector(transform.rotation, {
+              x: Number(thread === "x"),
+              y: Number(thread === "y"),
+              z: Number(thread === "z"),
+            }),
+          );
+          if (form !== null) return [form];
+        }
+        return [];
+      },
+    );
     const [form] = forms;
     if (form === undefined || forms.length < solids.length)
       return "A limp part without a plane in which its first thread runs stays rigid.";
     const area: number = forms.reduce((sum, one) => sum + one.area, 0);
     // It bends under all that hangs on it, so what it carries makes its cells shorter too.
-    const weight: number = ((bare + weigh(carriedBy({ parts: own, give }))) / area) * AutoMovieGeometryGravity.STANDARD;
-    const cell: number = AutoMovieGeometryMath.pow(give.fabric.bending / weight, 1 / 3) /
-      2;
+    const cell: number = AutoMovieGeometrySheetMeshOperations.bendingCellLength(
+      give.fabric.bending,
+      (bare + weigh(carriedBy({ parts: own, give }))) / area,
+      AutoMovieGeometryGravity.STANDARD,
+    );
     if (forms.some((one) => one.thickness > cell))
       return "A limp part that is thicker than half the length at which it bends under its own weight stays rigid.";
-    const laid: Pick<ILaidSheet, "points" | "pieces"> | null = forms.length === 1
-      ? layFlat(form, cell)
-      : joinSheets(forms, cell);
+    const laid: Pick<ILaidSheet, "points" | "pieces"> | null =
+      AutoMovieGeometrySheetMeshOperations.laySheetSurface(forms, cell);
     if (laid === null)
       return "A limp part whose solids do not stand edge on edge as one sheet stays rigid.";
     return {
@@ -223,7 +236,7 @@ export function modelSheets(
         placeOf(link, site?.on.type === "link" ? site.on.frame : STILL),
       );
       const own: number[] = fixed.get(link) ?? [];
-      for (const point of heldPoints(sheet, cornersOf(site).map(toSheet))) {
+      for (const point of AutoMovieGeometrySheetMeshOperations.heldPoints(sheet, cornersOf(site).map(toSheet))) {
         if (seen.has(point)) continue;
         seen.add(point);
         own.push(point);
@@ -262,29 +275,4 @@ function cornersOf(
     { x, z },
   ) => ({ x, y: 0, z }));
   return [{ x: 0, y: 0, z: 0 }];
-}
-
-/** Lay one flat piece out in the frame of the root. */
-function layFlat(form: ISheetForm, cell: number): Pick<ILaidSheet, "points" | "pieces"> {
-  const { points, triangles } = sheetMesh(form, cell);
-  return {
-    points: points.map(({ x, z }) => AutoMovieGeometryVector3.addScaled(
-      AutoMovieGeometryVector3.addScaled(form.origin, form.along, x),
-      form.across,
-      z,
-    )),
-    pieces: [{ form, triangles }],
-  };
-}
-
-/** The area that the triangles cover. The rows of a round sheet cut its corners off, and its mass is kept. */
-function areaOf({ points, triangles }: ILaidSheet): number {
-  let twice: number = 0;
-  for (let first: number = 0; first < triangles.length; first += 3) {
-    const a: IAutoMovieVector3 = points[triangles[first]!]!;
-    const [b, c] = [1, 2].map((corner) =>
-      AutoMovieGeometryVector3.subtract(points[triangles[first + corner]!]!, a));
-    twice += AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.cross(b!, c!));
-  }
-  return twice / 2;
 }

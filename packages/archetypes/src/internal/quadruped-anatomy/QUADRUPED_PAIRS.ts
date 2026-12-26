@@ -8,7 +8,7 @@ const SIDED = [
   // Where it rests its weight.
   "Flank", "Carpus", "Stifle", "Hock",
   // The tack.
-  "Bit", "Cuff", "Draft", "Handhold", "Handle", "Load", "Rein", "Ring", "Stirrup",
+  "Bit", "Cuff", "Draft", "Grip", "Groom", "Handhold", "Load", "Rein", "Ring", "Stirrup",
   "StirrupLeather", "StirrupLevel", "StirrupSwing", "Strap", "Terret",
 ] as const;
 
@@ -19,5 +19,4 @@ const SIDED = [
 export const QUADRUPED_PAIRS: readonly (readonly [left: string, right: string])[] =
   [
     ...SIDED.map((part) => [`left${part}`, `right${part}`] as const),
-    ["groomLeft", "groomRight"],
   ];

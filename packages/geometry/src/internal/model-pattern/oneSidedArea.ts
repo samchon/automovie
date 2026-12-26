@@ -13,10 +13,13 @@ import { cross, length, subtract } from "../vectors/vector3";
  * Follows Chen and Black, "Defining leaf area index for non-flat leaves", Plant,
  * Cell and Environment 15 (1992), who take half the total surface of any leaf form.
  */
-export function oneSidedArea(forms: readonly IModelForm[]): number {
+export function oneSidedArea(
+  forms: readonly IModelForm[],
+  tell?: (reason: string) => void,
+): number {
   let area: number = 0;
   if (forms.every((form: IModelForm): boolean => form.cell !== undefined)) {
-    for (const { loop } of exposedFaces(forms))
+    for (const { loop } of exposedFaces(forms, undefined, tell))
       for (let k: number = 2; k < loop.length; ++k)
         area += triangle(loop[0]!, loop[k - 1]!, loop[k]!) / 2;
     return area;

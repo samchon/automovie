@@ -4,34 +4,24 @@
 
 <!-- @reference [Seedance task creation](https://docs.byteplus.com/en/docs/ModelArk/create-video-generation-task-api) and [Veo 3.1 capabilities](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/veo/3-1-generate) distinguish native sound output from the ability to take audio as an input. -->
 
-For a generated film, request the commissioned lines, effects and ambience the endpoint can supply under [video prompts](../video/diffusion/prompts.md#sound). Native sound output and audio input are separate abilities. If sound is outside scope, use the endpoint's mute option.
+For generated films, request commissioned lines, effects and ambience the endpoint supports under [video prompts](../video/diffusion/prompts.md#sound) (native sound output and audio input are separate capabilities); mute the endpoint if sound is out of scope.
 
-When the model generates speech, leave time for the words, pauses and reaction. A description and seed can yield different voices across requests, so define each voice once in the [shared description](../video/diffusion/prompts.md#shared-description), supply the user's accepted reference where speaker binding is supported, and listen for drift across cuts.
-
-Keep usable native sound. For a failed cue, record whether to retake, repair locally or [source](acquisition.md) separate audio, and [sync any repair](../video/diffusion/finishing.md#partial-repair).
+When the model generates speech, allow time for words, pauses and reactions. Define each voice once in the [shared description](../video/diffusion/prompts.md#shared-description), supply the accepted speaker reference where supported and listen for drift across cuts. Keep usable native sound; for failed cues, record whether to retake, repair locally or [source](acquisition.md) separate audio, and [sync any repair](../video/diffusion/finishing.md#partial-repair).
 
 ## Effects
 
-Match the event, material, action, intensity, distance and space with recorded sound, Foley or generation. Record Foley when the required material or movement is missing. For generation, choose an [effects model](models.md#effects-and-ambience) and audition a short result before expanding. Use dry takes when the mix builds the acoustic space. Keep close effects, ambience, dialogue and music on separate tracks, and lower what masks a required cue.
+Match event, material, action, intensity, distance and space via recordings, Foley or an [effects model](models.md#effects-and-ambience) (auditioning short results first). Use dry takes when mixing acoustic space, keep close effects, ambience, dialogue and music on separate tracks and lower tracks masking required cues.
 
 ## Across cuts
 
-When sound drives a reveal or response, check in the delivered cut the order in which the character hears it, the audience hears it and its source appears. For a continuous space, carry its ambience across cuts.
+Where sound drives a reveal or reaction, verify in the delivered cut when the character hears it, when the audience hears it and when its source appears. Carry room ambience across cuts within one continuous space.
 
 ## Separation
 
 <!-- @reference [Sound Demixing Challenge 2023](https://arxiv.org/html/2308.06981v4) evaluates film stems. [AudioShake](https://www.audioshake.ai/products/dialogue-music-effects-separation) is a commercial implementation. -->
 
-If a mixed take needs separate tracks or a replacement line, choose a separator that:
-
-- preserves dialogue, music and effects as separate stems, because voice-only extraction loses the bed
-- handles effects reliably on real film mixes, beyond tests on synthetic ones
-- gives stems that sum to the original mix at the original level
-- has code and weights that permit commercial use
-- supports the film's sample rate and channels
-
-Test it on the affected take, and listen for lost expression, residual sound and damage to the bed.
+When a mixed take needs separate tracks or replacement dialogue, choose a commercially licensed separator matching film sample rate and channels that separates dialogue, music and effects (not voice alone), handles real film effects and sums cleanly back to the original mix. Test it on the take for lost expression, bleed and bed damage.
 
 ## Loudness
 
-Use the agreed release specification, such as [EBU R 128](https://tech.ebu.ch/publications/r128), ask the user if it is unsettled, and record it in the [delivery profile](../production/project-context.md#the-delivery-profile). Measure loudness and true peak on the decoded mix under [ITU-R BS.1770](https://www.itu.int/rec/R-REC-BS.1770), gated on dialogue when required.
+Follow the agreed release spec (such as [EBU R 128](https://tech.ebu.ch/publications/r128)), ask the user if open and record it in the [delivery profile](../production/project-context.md#the-delivery-profile). Measure decoded-mix loudness and true peak under [ITU-R BS.1770](https://www.itu.int/rec/R-REC-BS.1770), dialogue-gated when required.

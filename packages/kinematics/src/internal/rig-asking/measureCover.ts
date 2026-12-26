@@ -35,6 +35,8 @@ const FINE: number = 1 / 64;
  * no more than their points move. The side that misses least counts.
  *
  * @returns The measure, or what is missing for one, as a sentence.
+ *
+ * @reference [R. E. Moore, R. B. Kearfott and M. J. Cloud, Introduction to Interval Analysis (SIAM, 2009), Ch. 5 & 8](https://doi.org/10.1137/1.9780898717716): Lipschitz bounding-ball enclosure of rigid surface-cover distance over joint boxes.
  */
 export function measureCover(
   rig: IAutoMovieResolvedRig,

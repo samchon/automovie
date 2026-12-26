@@ -661,12 +661,15 @@ describe("Admission of a rig", (): void => {
     const [thigh, ...others] = TWO_LEGGED_RIG.joints ?? [];
     assert.ok(thigh?.motion.type === "ball");
     const motion: IAutoMovieRigJointBall = { ...thigh.motion, axis: { x: 0, y: -1, z: 0 }, side: { x: 1, y: 0, z: 0 } };
-    const faults = (border: IAutoMovieRigJointBall.IBorder, x: number, y: number) => refuseStaged(AutoMovieKinematicsRigAdmission.admit({
-      rig: {
-        ...TWO_LEGGED_RIG,
-        joints: [{ ...thigh, motion: { ...motion, border, x: { rest: x, range: null }, y: { rest: y, range: null } } }, ...others],
-      },
-    })).map(({ segments }) => segments.slice(3).join("."));
+    const faults = (border: IAutoMovieRigJointBall.IBorder, x: number, y: number): readonly string[] => {
+      const answer = AutoMovieKinematicsRigAdmission.admit({
+        rig: {
+          ...TWO_LEGGED_RIG,
+          joints: [{ ...thigh, motion: { ...motion, border, x: { rest: x, range: null }, y: { rest: y, range: null } } }, ...others],
+        },
+      });
+      return answer.success ? [] : answer.errors.map(({ segments }) => segments.slice(3).join("."));
+    };
     // About the hanging axis: 60 degrees toward a greater x, 30 the other way, so 45 to both sides.
     const around: IAutoMovieRigJointBall.IBorder = {
       pole: motion.axis, from: { x: 0, y: 0, z: 1 }, rows: [{ at: 0, most: 30 }, { at: 180, most: 60 }],

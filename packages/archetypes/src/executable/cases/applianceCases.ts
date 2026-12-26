@@ -83,8 +83,8 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "nothing stands before the open cavity",
         read: {
           type: "crossings",
-          from: { site: "floor", offset: { y: 0.09 } },
-          to: { site: "floor", offset: { y: 0.09, z: 0.4 } },
+          from: { site: "inside", offset: { y: 0.09 } },
+          to: { site: "inside", offset: { y: 0.09, z: 0.4 } },
         },
         most: 0,
       },
@@ -221,6 +221,12 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "appliance-refrigerator-specimen-without-height": {
+    create: () => AutoMovieArchetypeRefrigerator.create({
+      sizes: "specimen", width: 0.55, depth: 0.6, pullHeight: 0.9, mass: 40,
+    }),
+    faults: true,
+  },
   "appliance-refrigerator-door": {
     create: () => AutoMovieArchetypeRefrigerator.create({}, 6),
     state: { fridgeDoor: 90 },
@@ -271,7 +277,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
       meets(
         `the ${room} handle's mounts stand on its door`,
         { parts: [`${room}Door-leaf`], align: { z: "max" } },
-        { parts: [`${room}Handle-mount-min`], align: { z: "min" } },
+        { parts: [`${room}Grip-mount-min`], align: { z: "min" } },
         "z",
       ),
     ),
@@ -818,7 +824,7 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "its handle is as long as its author says",
-        read: { type: "size", site: "ovenHandle", of: "length" },
+        read: { type: "size", site: "ovenGrip", of: "length" },
         equals: 0.35,
       },
     ],
@@ -956,5 +962,11 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-3,
       },
     ],
+  },
+  "appliance-washing-machine-specimen-without-height": {
+    create: () => AutoMovieArchetypeWashingMachine.create({
+      sizes: "specimen", width: 0.6, depth: 0.45, door: 0.42, mass: 60,
+    }),
+    faults: true,
   },
 };

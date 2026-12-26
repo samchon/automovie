@@ -11,9 +11,10 @@ import type {
 
 import { railTrack } from "./railTrack";
 
-// Godot 7c97c297793c curve.cpp:1927–1962. Resolve distance on the film
-// clock before looking up the spatial frame. Never clamp authored travel.
 /**
+ * Prepare a spatial rail sampler that resolves distance on the film clock
+ * before looking up the spatial frame without clamping authored travel.
+ *
  * @reference [Godot](https://github.com/godotengine/godot): the distance resolved
  * before the frame of a curve
  */

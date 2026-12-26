@@ -14,7 +14,7 @@ export function value(
   outline: IAutoMovieViewOutline.IOutline,
   station: number,
 ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
-  if (!containsViewParameter(outline.parameter, station))
+  if (!Number.isFinite(station) || !containsViewParameter(outline.parameter, station))
     return refuseGeometry("measurement", `station ${station} overflows inside the source parameter domain`);
   const x: number = atViewParameter(outline.parameter, station);
   return { success: true, value: valueAt(outline, station, x) };

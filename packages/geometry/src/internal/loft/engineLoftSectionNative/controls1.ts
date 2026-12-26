@@ -7,6 +7,7 @@ import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMov
 import * as AutoMovieGeometryResultOperations from "../../../operations/AutoMovieGeometryResultOperations";
 import type { ChainScalarJet1 } from "../../conic/engineViewChain/ChainScalarJet1";
 import type { IChainFieldInput1 } from "../../conic/engineViewChain/IChainFieldInput1";
+import { cosBinary64, sinBinary64 } from "../../binary64/binary64Operations";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
@@ -96,8 +97,8 @@ export function controls1(
         const shoulder: IAutoMovieViewSectionField.IStationJet = split[3]!;
         const a: number = angle[0];
         const a1: number = angle[1];
-        const c: number = Math.cos(a);
-        const s: number = Math.sin(a);
+        const c: number = cosBinary64(a);
+        const s: number = sinBinary64(a);
         points.push([u, v]);
         tangents.push([
           [c, -s * a1],

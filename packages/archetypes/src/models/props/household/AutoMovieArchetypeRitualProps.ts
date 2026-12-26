@@ -59,7 +59,7 @@ export namespace AutoMovieArchetypeRitualProps {
    *   measured from its `-Z` end, each present where its distance is stated.
    * - `grip`: the stick's bare end, a round precision grip.
    * - `tip`: the glowing end of the stick, facing `+Y`.
-   * - `ashSocket`: the top of the burner's ash, where a stick is planted up to
+   * - `ashMount`: the top of the burner's ash, where a stick is planted up to
    *   the ash's depth.
    */
   export type Affordance =
@@ -70,7 +70,7 @@ export namespace AutoMovieArchetypeRitualProps {
     | "foreheadZone"
     | "grip"
     | "tip"
-    | "ashSocket";
+    | "ashMount";
 
   /** Measurements of the cushion. */
   export type MeditationCushionDimension = "diameter" | "height" | "mass";

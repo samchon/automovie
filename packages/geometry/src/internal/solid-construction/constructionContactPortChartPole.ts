@@ -3,6 +3,7 @@ import type { IAutoMovieQuadraticRow } from "@automovie/interface";
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import type { ConstructionContactPortVec2 } from "./ConstructionContactPortVec2";
 import { constructionContactPortCross } from "./constructionContactPortCross";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /** The largest common inward offset of the chart polygon's edge half-planes. */
 export function constructionContactPortChartPole(
@@ -30,7 +31,7 @@ export function constructionContactPortChartPole(
     const [nextX, nextY]: ConstructionContactPortVec2 = ring[(i +
       1) %
       ring.length]!;
-    const length: number = Math.hypot(nextX - x, nextY - y);
+    const length: number = hypotBinary64(nextX - x, nextY - y);
     if (length === 0) continue;
     const nx: number = (y - nextY) / length;
     const ny: number = (nextX - x) / length;

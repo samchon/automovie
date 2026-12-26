@@ -7,7 +7,6 @@ import type { IRecoveryPhotoLensModel } from "./IRecoveryPhotoLensModel";
  * Creates the radial and tangential polynomial with two or three radial terms.
  *
  * Coefficients follow OpenCV's order k1, k2, p1, p2, k3.
- * https://github.com/opencv/opencv/blob/0d7b24b1762e8aab85fc750e668dede0e7625003/modules/geometry/src/calibration_base.cpp
  *
  * @reference [OpenCV](https://github.com/opencv/opencv): the order of the coefficients
  */

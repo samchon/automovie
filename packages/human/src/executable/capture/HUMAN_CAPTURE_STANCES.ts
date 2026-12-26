@@ -9,6 +9,9 @@ const LITTLE: HumanCaptureStance = { rightLittleProximal: [1], rightLittleInterm
 const THUMB: HumanCaptureStance = {
   rightThumbMetacarpal: [1, 0.5, 0.5], rightThumbProximal: [1], rightThumbDistal: [0.8],
 };
+const FIST_THUMB: HumanCaptureStance = {
+  rightThumbMetacarpal: [1, -0.75, 0.85], rightThumbProximal: [1], rightThumbDistal: [0.8],
+};
 
 /** The forearm held forward, so that the trunk does not hide the hand. */
 const HELD: HumanCaptureStance = { rightLowerArm: [0.6] };
@@ -58,7 +61,7 @@ export const HUMAN_CAPTURE_STANCES = {
   "fist-and-spread": {
     UpperArm: [0.25, 0.09, 0.11], leftLowerArm: [0.63, null, -0.28], rightLowerArm: [0.63, null, 0.22],
     leftHand: [0.36, 0], rightHand: [-0.25, 0],
-    leftThumbMetacarpal: [1, 0.5, 0.5], leftThumbProximal: [1], leftThumbDistal: [0.67],
+    leftThumbMetacarpal: [1, -0.75, 0.85], leftThumbProximal: [1], leftThumbDistal: [0.67],
     leftIndexProximal: [0.94], leftIndexIntermediate: [0.83], leftIndexDistal: [0.72],
     leftMiddleProximal: [0.94], leftMiddleIntermediate: [0.83], leftMiddleDistal: [0.72],
     leftRingProximal: [0.94], leftRingIntermediate: [0.83], leftRingDistal: [0.72],
@@ -92,7 +95,7 @@ export const HUMAN_CAPTURE_STANCES = {
   "wrist-extension": { ...HELD, rightHand: [-0.88, 0] },
   "wrist-radial": { ...HELD, rightHand: [0, 1] },
   "wrist-ulnar": { ...HELD, rightHand: [0, -1] },
-  fist: { ...HELD, ...INDEX, ...MIDDLE, ...RING, ...LITTLE, ...THUMB },
+  fist: { ...HELD, ...INDEX, ...MIDDLE, ...RING, ...LITTLE, ...FIST_THUMB },
   "hand-spread": {
     ...HELD, rightThumbMetacarpal: [-0.4, 1, -0.35], rightIndexProximal: [-0.33, 0.67],
     rightMiddleProximal: [-0.33, 0.1], rightRingProximal: [-0.33, -0.5], rightLittleProximal: [-0.33, -0.83],

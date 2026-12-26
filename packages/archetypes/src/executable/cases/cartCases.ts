@@ -94,17 +94,17 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
         handleHeight: 0.62,
       }),
     promises: [
-      stands("the left grip is half the spacing out", "leftHandle", "x", 0.295),
+      stands("the left grip is half the spacing out", "leftGrip", "x", 0.295),
       stands(
         "the right grip is half the spacing out",
-        "rightHandle",
+        "rightGrip",
         "x",
         -0.295,
       ),
-      stands("the grips are at the handle height", "leftHandle", "y", 0.62),
+      stands("the grips are at the handle height", "leftGrip", "y", 0.62),
       {
         name: "a grip is 38 mm across",
-        read: { type: "size", site: "leftHandle", of: "aperture" },
+        read: { type: "size", site: "leftGrip", of: "aperture" },
         equals: 0.038,
       },
       {
@@ -217,16 +217,16 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
   "cart-wagon-army-1882": {
     create: () => AutoMovieArchetypeCart.create({ kind: "wagon", ...WAGON_BODY }),
     promises: [
-      stands("the bed is centred across the wagon", "bed", "x", 0),
+      stands("the bed is centred across the wagon", "inside", "x", 0),
       {
         name: "the bed is 3 ft 6 in wide inside",
-        read: { type: "size", site: "bed", of: "width" },
+        read: { type: "size", site: "inside", of: "width" },
         equals: 42 * IN,
         within: 1e-9,
       },
       {
         name: "the bed is 10 ft long inside",
-        read: { type: "size", site: "bed", of: "depth" },
+        read: { type: "size", site: "inside", of: "depth" },
         equals: 120 * IN,
         within: 1e-9,
       },
@@ -235,7 +235,7 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "bed" },
+          to: { site: "inside" },
           along: "y",
         },
         least: 29 * IN,
@@ -387,7 +387,7 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
     ]),
   ),
   "cart-carriage-of-thicker-walls": {
-    create: () => carriage({ wall: 0.06, benchDepth: 0.45, poleHitch: 0.15 }),
+    create: () => carriage({ wall: 0.06, benchDepth: 0.45, axleGap: 0.08, poleHitch: 0.15 }),
     promises: [
       {
         name: "a wall is as thick as its author states",
@@ -410,7 +410,7 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "cart-carriage-without-room-for-its-door": {
     create: () => carriage({ doorWidth: 1 }),
-    faults: "The bench and the door fit between the hind axle and the turning front wheels.",
+    faults: true,
   },
   "cart-limber-chest-open": {
     create: () => AutoMovieArchetypeCart.create({ kind: "limber" }),

@@ -14,6 +14,6 @@ Declare what the object or space permits: rest frames, axes, limits, coupling re
 
 ## Missing capabilities
 
-Never calculate in a declaration what the compiler cannot do yet, not even for a time, and never substitute a provisional value for a missing law or coefficient.
+Never calculate in a declaration what the compiler cannot do yet, not even for a time, never substitute a provisional value for a missing law or coefficient, and never distort a declaration to work around a geometry or physics defect. Fix engine defects at their owning layer.
 
-Report the gap to the compiler owner as one general capability that takes the family's data as input and names no family, body part or action. Accept it only when another family, written after it, compiles from its declaration alone.
+Report a missing law to the compiler owner as one general capability that takes the family's data as input and names no family, body part or action. Accept it only when another family, written after it, compiles from its declaration alone.

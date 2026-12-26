@@ -137,10 +137,25 @@ export const vaultingCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("top", { x: 0, y: 0.6, z: 0 }),
     ],
   },
+  "vaulting-landing-mat-foam": {
+    create: () =>
+      highJumpMat({
+        foam: {
+          area: 0.5,
+          readings: [
+            { load: 500, depth: 0.1 },
+            { load: 2000, depth: 0.3 },
+          ],
+          greatest: 0.45,
+          source: "Authored for this test.",
+        },
+      }),
+    promises: [RESTING_PROMISE, partReaches("bed", "z", "max", 2)],
+  },
   ...faultyCases(paddedMat, {
     "vaulting-landing-mat-gap-too-wide": [
       { boxGap: 6.5 },
-      "A box needs three positive dimensions",
+      "Expected a positive width.",
     ],
   }),
   "vaulting-pole-235-own-bend": {

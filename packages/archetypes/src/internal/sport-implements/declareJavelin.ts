@@ -146,7 +146,7 @@ type Dimension = AutoMovieArchetypeJavelin.Dimension;
  * How far from either end the rule gauges the taper, metres. The author states the
  * diameters there.
  *
- * @reference World Athletics Competition and Technical Rules, 2020 edition,
- *   https://athletics.lv/file/download/61151, Technical Rule 38.7 to 38.13.
+ * @reference [World Athletics Competition and Technical Rules (2020)](https://athletics.lv/file/download/61151):
+ *   Technical Rules 38.7 to 38.13 javelin specifications.
  */
 const GAUGE: number = 0.15;

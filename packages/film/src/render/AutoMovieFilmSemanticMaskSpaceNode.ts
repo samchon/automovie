@@ -1,9 +1,8 @@
 /**
  * Name of the viewer group holding a scene's standable ground.
  *
- * Mirrors `AutoMovieRenderSpaceGroupName` in the viewer. The engine cannot import the
- * viewer, and the mask has to be derivable without a renderer, so the one
- * constant both sides agree on is asserted by the test suite rather than shared
- * through a dependency that would invert the package layering.
+ * Mirrors `SPACE_GROUP_NAME` in `@automovie/render`. `@automovie/film` cannot
+ * import `@automovie/render`, and the mask has to be derivable without a
+ * renderer, so both packages share this wire identifier `"__automovie_space"`.
  */
 export const AutoMovieFilmSemanticMaskSpaceNode = "__automovie_space" as const;

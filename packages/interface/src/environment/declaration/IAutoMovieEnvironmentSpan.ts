@@ -2,16 +2,14 @@
  * Where something lies along a wall or a side.
  *
  * A wall runs from left to right for a person who stands in the room and faces
- * it, as Holodeck `362b8ed` sides pieces (`floor_objects.py`,
- * `place_alignment_center`, `place_edge`).
+ * it, aligning pieces by edge or centre along that run.
  */
 export interface IAutoMovieEnvironmentSpan {
   /** The point of the run that it lies at; the middle when absent. */
   align?: "start" | "center" | "end";
 
   /**
-   * Its own point that lies there, as `to_align_offset` of build123d `1b696a9`
-   * (`geometry.py`) reads `Align`; the one `align` names when absent.
+   * Its own point along the run that lies there; the one `align` names when absent.
    */
   own?: "start" | "center" | "end";
 

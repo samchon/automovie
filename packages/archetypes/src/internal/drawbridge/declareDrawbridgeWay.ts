@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeDrawbridge } from "../../models/architecture/str
 
 /** The middle line of the lowered leaf, which its joint opens and closes. */
 export function declareDrawbridgeWay(
-  { id = "deck", ...ends }: AutoMovieArchetypeDrawbridge.IWayProps,
+  { id = "top", ...ends }: AutoMovieArchetypeDrawbridge.IWayProps,
 ): IAutoMovieEnvironmentWay {
-  return { id, ...ends, points: ["heel", "deck", "toe"], joints: ["leaf"] };
+  return { id, ...ends, points: ["heel", "top", "toe"], joints: ["leaf"] };
 }

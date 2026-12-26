@@ -11,6 +11,7 @@ import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { SCARF_LOOK } from "./SCARF_LOOK";
 import { SCARF_UNITS } from "./SCARF_UNITS";
+import type { ITextilePanel } from "../yielding-parts/ITextilePanel";
 import { sheetOf } from "../yielding-parts/sheetOf";
 
 type Dimension = AutoMovieArchetypeScarf.Dimension;
@@ -40,6 +41,13 @@ export function createFlatScarf(
   const length = quantity("length");
   const width = quantity("width");
   const thickness = quantity("thickness");
+  const panel: ITextilePanel<Dimension>["part"] = {
+    id: "panel",
+    shape: { type: "box", width, height: thickness, depth: length },
+    ...SCARF_LOOK,
+    color,
+    ...sheetOf(sheet, "z", ["wear"]),
+  };
   return {
     type: "model",
     location,
@@ -57,17 +65,7 @@ export function createFlatScarf(
         arealMass: "The cloth has a weight.",
       }),
     },
-    parts: [
-      {
-        // One solid, since the law that drapes a textile reads the frame of the
-        // single part called panel.
-        id: "panel",
-        shape: { type: "box", width, height: thickness, depth: length },
-        ...SCARF_LOOK,
-        color,
-        ...sheetOf(sheet, "z", ["wear"]),
-      },
-    ],
+    parts: [panel],
     connections: [
       { parent: { part: null }, child: { part: "panel", align: { y: "min" } } },
     ],

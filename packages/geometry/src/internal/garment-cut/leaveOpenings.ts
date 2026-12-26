@@ -83,28 +83,44 @@ export function leaveOpenings(
   const hung: Map<string, { sewn: string[]; edges: string[] }> = new Map(
     lost.map(({ name }) => [name, { sewn: [], edges: [] }]),
   );
-  const follow = (
-    kind: string, id: string, spans: readonly IAutoMovieGarmentSpan[], out: Set<string>,
+  /** Panels whose hanging seam to an opening on `piece` was lost (`panel\0piece -> opening`). */
+  const hungPanels: Map<string, string> = new Map();
+  const pieceOfOpening: Map<string, string> = new Map(
+    lost.map(({ name }) => [name, name.slice(0, name.indexOf("."))]),
+  );
+  const drop = (
+    kind: string, id: string, opening: string, present: readonly IAutoMovieGarmentSpan[], out: Set<string>,
   ): void => {
-    const present = spans.filter(({ when }) => cutPresent(values, when));
-    const opening: string | undefined = present.map(({ panel, edge }) => runs.get(`${panel}.${edge}`))
-      .find((name) => name !== undefined);
-    if (opening === undefined) return;
     out.add(id);
     const { sewn, edges } = hung.get(opening)!;
     sewn.push(`the ${kind} ${id}`);
+    const hostPiece: string = pieceOfOpening.get(opening)!;
     for (const { panel, edge, from, to } of present) {
       const key: string = `${panel}.${edge}`;
       if (runs.has(key)) continue;
+      if (kind === "seam" && panel !== hostPiece)
+        hungPanels.set(`${panel}\0${hostPiece}`, opening);
       const stretches = loose.get(key) ?? [];
       loose.set(key, stretches);
       stretches.push({ from: Math.min(from, to), to: Math.max(from, to), opening });
       if (!edges.includes(key)) edges.push(key);
     }
   };
-  for (const { id, a, b } of garment.seams) follow("seam", id, [...a, ...b], seams);
-  for (const { id, when, runs: spans } of garment.overlays ?? [])
-    if (cutPresent(values, when)) follow("overlay", id, spans, overlays);
+  for (const { id, a, b } of garment.seams) {
+    const present = [...a, ...b].filter(({ when }) => cutPresent(values, when));
+    const opening: string | undefined = present
+      .map(({ panel, edge }) => runs.get(`${panel}.${edge}`))
+      .find((name) => name !== undefined);
+    if (opening !== undefined) drop("seam", id, opening, present, seams);
+  }
+  for (const { id, when, runs: spans, onto } of garment.overlays ?? []) {
+    if (!cutPresent(values, when)) continue;
+    const present = spans.filter(({ when: spanWhen }) => cutPresent(values, spanWhen));
+    const opening: string | undefined =
+      present.map(({ panel, edge }) => runs.get(`${panel}.${edge}`)).find((name) => name !== undefined) ??
+      present.map(({ panel }) => hungPanels.get(`${panel}\0${onto.piece}`)).find((name) => name !== undefined);
+    if (opening !== undefined) drop("overlay", id, opening, present, overlays);
+  }
 
   const open = (panel: string) => (edge: IAutoMovieGarmentEdge): IAutoMovieGarmentEdge => {
     const stretches = loose.get(`${panel}.${edge.id}`);

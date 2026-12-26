@@ -72,4 +72,12 @@ export namespace AutoMovieArchetypeDie {
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /**
+   * Reference die mass in kilograms, for display and for callers without a
+   * weighed die.
+   */
+  export const REFERENCE: Readonly<Pick<IParams, "mass">> = {
+    mass: 0.005,
+  };
 }

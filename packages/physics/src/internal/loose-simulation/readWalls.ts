@@ -1,15 +1,25 @@
 import type { AutoMoviePhysicsClearanceReading } from "../../services/AutoMoviePhysicsClearanceReading";
+import type { IBoxTree } from "./IBoxTree";
 import type { ILooseCase } from "./ILooseCase";
+import type { ILooseMeshSpan } from "./ILooseMeshSpan";
 import type { ILoosePair } from "./ILoosePair";
 import type { ILooseRoom } from "./ILooseRoom";
+import type { ILooseWall } from "./ILooseWall";
+import { boundLooseLinks } from "./boundLooseLinks";
+import { buildBoxTree } from "./buildBoxTree";
+import { findBoxes } from "./findBoxes";
 import { placeLooseLinks } from "./placeLooseLinks";
 import { readPairs } from "./readPairs";
 import { readRoom } from "./readRoom";
+import { refitBoxTree } from "./refitBoxTree";
+import { wallOf } from "./wallOf";
 
 /**
  * Read how far points of sheets and volumes are from solids, only where they may be nearer than some metres.
  *
- * What was read at an earlier step tells of most of them that they are not, by the way that they have gone since.
+ * Uses a persistent refitted solid AABB tree to skip far solids in O(log S)
+ * per mesh point, and updates sparse or dense per-slot clearance memory using
+ * the shared substep link poses.
  *
  * @param states Thirteen numbers for each rigid body.
  * @param near Metres beyond which nobody asks for a distance.
@@ -17,23 +27,84 @@ import { readRoom } from "./readRoom";
  */
 export function readWalls(
   one: ILooseCase,
-  pairs: readonly ILoosePair[],
+  own: Pick<ILooseMeshSpan, "activePoints" | "walls" | "solidTreeCache">,
   places: Float64Array,
   states: Float64Array,
   second: number,
   near: number,
   room: ILooseRoom,
+  sharedPoses?: Float64Array,
+  sharedSolidBoxes?: Float64Array,
+  sharedSolidTree?: IBoxTree | null,
 ): IWalls {
-  if (!one.links || pairs.length === 0) return { pairs: [], readings: [] };
-  const poses: Float64Array = placeLooseLinks(one, places, states, second);
+  const { links, solids, owners, radii, meshes } = one;
+  if (!links || !meshes || solids.length === 0 || own.activePoints.length === 0)
+    return { pairs: [], readings: [] };
+  const poses: Float64Array = sharedPoses ?? placeLooseLinks(one, places, states, second);
+  const solidBoxes: Float64Array =
+    sharedSolidBoxes ??
+    boundLooseLinks(one, places, states, second).subarray(0, 6 * solids.length);
+  let solidTree: IBoxTree | null = sharedSolidTree ?? own.solidTreeCache.tree;
+  if (solidTree === null) {
+    solidTree = buildBoxTree(solidBoxes);
+    own.solidTreeCache.tree = solidTree;
+  } else if (sharedSolidTree === undefined) {
+    refitBoxTree(solidTree, solidBoxes);
+  }
   const here: Float64Array = new Float64Array(3);
+  const box: Float64Array = new Float64Array(6);
   const close: ILoosePair[] = [];
-  for (const pair of pairs) {
-    const { item, solid, slot } = pair;
-    if (readRoom(room, slot, poses, solid, places, item, here) >= near)
-      continue;
-    room.spots.set(here, 3 * slot);
-    close.push(pair);
+  const solidCount: number = solids.length;
+  const activePoints: Uint32Array = own.activePoints;
+  const walls = own.walls;
+  const kinds = meshes.kinds;
+  const sparse = room.points;
+  for (let i: number = 0; i < activePoints.length; ++i) {
+    const point: number = activePoints[i]!;
+    const px: number = places[3 * point]!;
+    const py: number = places[3 * point + 1]!;
+    const pz: number = places[3 * point + 2]!;
+    const reach: number = radii[point]! + near;
+    box[0] = px - reach;
+    box[1] = py - reach;
+    box[2] = pz - reach;
+    box[3] = px + reach;
+    box[4] = py + reach;
+    box[5] = pz + reach;
+    const matter: number = owners[point]!;
+    const matterBase: number = matter * solidCount;
+    const pointBase: number = point * solidCount;
+    const kind: number = kinds[point]!;
+    for (const solid of findBoxes(solidTree, solidBoxes, box, 0)) {
+      const whole: ILooseWall | undefined = walls.get(matterBase + solid);
+      if (whole === undefined) continue;
+      const slot: number = pointBase + solid;
+      if (readRoom(room, slot, poses, solid, places, point, here) >= near)
+        continue;
+      if (sparse !== undefined) {
+        let entry: Float64Array | undefined = sparse.get(slot);
+        if (entry === undefined) {
+          entry = new Float64Array(4);
+          entry[0] = -Infinity;
+          sparse.set(slot, entry);
+        }
+        entry[1] = here[0]!;
+        entry[2] = here[1]!;
+        entry[3] = here[2]!;
+      } else {
+        room.spots.set(here, 3 * slot);
+      }
+      const wall: ILooseWall = whole.runs ? wallOf(one, whole, point) : whole;
+      close.push({
+        item: point,
+        points: [point],
+        solid,
+        cord: matter,
+        rule: wall.rule,
+        kind,
+        slot,
+      });
+    }
   }
   const readings: IWalls["readings"] = readPairs(
     one,
@@ -42,11 +113,19 @@ export function readWalls(
     states,
     second,
     near,
+    poses,
   );
-  for (const [index, { slot }] of close.entries()) {
-    const { distance, exact } = readings[index];
+  for (let index: number = 0; index < close.length; ++index) {
+    const slot: number = close[index]!.slot;
+    const { distance, exact } = readings[index]!;
     // One that is only bounded may be nearer than it says.
-    room.gaps[slot] = exact || distance >= near ? distance : -Infinity;
+    const nextGap: number = exact || distance >= near ? distance : -Infinity;
+    if (sparse !== undefined) {
+      const entry: Float64Array | undefined = sparse.get(slot);
+      if (entry !== undefined) entry[0] = nextGap;
+    } else {
+      room.gaps[slot] = nextGap;
+    }
   }
   return { pairs: close, readings };
 }

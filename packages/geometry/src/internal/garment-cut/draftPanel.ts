@@ -20,6 +20,11 @@ import { cutPoint } from "./cutPoint";
 import { cutPresent } from "./cutPresent";
 import { cutStation } from "./cutStation";
 import { cutTangent } from "./cutTangent";
+import {
+  cosBinary64,
+  hypotBinary64,
+  sinBinary64,
+} from "../binary64/binary64Operations";
 
 /**
  * Draft a panel from its landmarks. Y of the chart points up.
@@ -110,7 +115,7 @@ export function draftPanel(
         throw new RangeError(`Dart mouth or depth outside run ${run.id}`);
       const p: IAutoMovieVector2 = cutStation(points, left);
       const q: IAutoMovieVector2 = cutStation(points, right);
-      const mouth: number = Math.hypot(q.x - p.x, q.y - p.y);
+      const mouth: number = hypotBinary64(q.x - p.x, q.y - p.y);
       if (mouth === 0) throw new RangeError("Collapsed dart mouth");
       let apex: IAutoMovieVector2;
       if (depth === undefined) apex = point(dart.tip!);
@@ -201,7 +206,7 @@ export function draftPanel(
     ...(place.around === undefined ? {} : { around: place.around }),
     ...(place.layer === undefined ? {} : { layer: place.layer }),
   };
-  if (!piece.id || Math.hypot(piece.grain.x, piece.grain.y) <= 0)
+  if (!piece.id || hypotBinary64(piece.grain.x, piece.grain.y) <= 0)
     throw new RangeError("Each piece needs a name and a nonzero grain");
   return {
     panel: {
@@ -284,7 +289,7 @@ export function draftPanel(
     for (let i: number = 2; i < control.length; ++i) {
       const [a, b, c] = [control[i - 2]!, control[i - 1]!, control[i]!];
       bend =
-        Math.max(bend, Math.hypot(a.x - 2 * b.x + c.x, a.y - 2 * b.y + c.y));
+        Math.max(bend, hypotBinary64(a.x - 2 * b.x + c.x, a.y - 2 * b.y + c.y));
     }
     return degree * (degree - 1) * bend * step * step / 8;
   }
@@ -344,8 +349,8 @@ export function draftPanel(
         const y: number = b.y - a.y;
         const t: number = read(p.degrees) * Math.PI / 180;
         return {
-          x: a.x + x * Math.cos(t) - y * Math.sin(t),
-          y: a.y + x * Math.sin(t) + y * Math.cos(t),
+          x: a.x + x * cosBinary64(t) - y * sinBinary64(t),
+          y: a.y + x * sinBinary64(t) + y * cosBinary64(t),
         };
       }
       case "toward": {
@@ -355,7 +360,7 @@ export function draftPanel(
         if (p.fraction !== undefined && p.length === undefined) {
           t = read(p.fraction);
         } else if (p.length !== undefined && p.fraction === undefined) {
-          const span: number = Math.hypot(b.x - a.x, b.y - a.y);
+          const span: number = hypotBinary64(b.x - a.x, b.y - a.y);
           if (span === 0) throw new RangeError(`Unrepresentable point ${p.id}`);
           t = read(p.length) / span;
           // Own ratio division can overflow binary64 on tiny spans.

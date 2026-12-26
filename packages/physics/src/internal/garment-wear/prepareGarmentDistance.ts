@@ -1,6 +1,9 @@
 import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
+import type { IAutoMovieMesh } from "@automovie/interface";
 
 import type { GarmentPoint } from "./GarmentPoint";
+import type { IGarmentDistance } from "./IGarmentDistance";
+import { garmentProbe } from "./garmentProbe";
 
 /**
  * Prepare one surface for repeated queries of its nearest place.
@@ -14,20 +17,34 @@ import type { GarmentPoint } from "./GarmentPoint";
 export function prepareGarmentDistance(
   { positions, indices }: { positions: ArrayLike<number>; indices: ArrayLike<number> },
   open: boolean,
-): (point: GarmentPoint) => IGarmentNearest {
-  const mesh = {
-    positions: Array.from(positions),
-    indices: Array.from(indices),
+  ops: Pick<
+    typeof AutoMovieGeometryMeshInspectionOperations,
+    "createMeshWindingQuery" | "createSignedMeshQuery"
+  > = AutoMovieGeometryMeshInspectionOperations,
+): IGarmentDistance {
+  const mesh: IAutoMovieMesh = {
+    positions:
+      positions instanceof Float32Array
+        ? positions
+        : Array.isArray(positions)
+          ? (positions as number[])
+          : Array.from(positions),
+    indices:
+      indices instanceof Uint32Array || indices instanceof Uint16Array
+        ? indices
+        : Array.isArray(indices)
+          ? (indices as number[])
+          : Uint32Array.from(indices),
     normals: null,
     uvs: null,
     skin: null,
   };
-  const { createMeshWindingQuery, createSignedMeshQuery } = AutoMovieGeometryMeshInspectionOperations;
+  const { createMeshWindingQuery, createSignedMeshQuery } = ops;
   const nearest = createSignedMeshQuery(mesh, {
     boundary: open ? "open" : "closed",
   });
   const winding = createMeshWindingQuery(mesh);
-  return (point) => {
+  const read = ((point: GarmentPoint): IGarmentDistance.INearest => {
     const { point: at, normal, distance, signedDistance } = nearest(point);
     const inside: boolean = signedDistance < 0 && winding(point).inside;
     const gap: number = inside ? -distance : distance;
@@ -37,7 +54,32 @@ export function prepareGarmentDistance(
       normal: normal as unknown as GarmentPoint,
       out: (distance > TOUCH ? point.map((v, k) => (v - at[k]!) / gap) : normal) as unknown as GarmentPoint,
     };
+  }) as IGarmentDistance & { [garmentProbe]: (point: GarmentPoint) => IGarmentDistance.IProbe };
+  read[garmentProbe] = (point: GarmentPoint): IGarmentDistance.IProbe => {
+    const { point: at, normal, distance, signedDistance } = nearest(point);
+    let resolved: boolean = signedDistance >= 0;
+    let resolvedGap: number = distance;
+    let resolvedOut: GarmentPoint | undefined;
+    const resolveGap = (): number => {
+      if (!resolved) {
+        resolved = true;
+        resolvedGap = winding(point).inside ? -distance : distance;
+      }
+      return resolvedGap;
+    };
+    const resolveOut = (): GarmentPoint => {
+      if (resolvedOut === undefined) {
+        const g: number = resolveGap();
+        resolvedOut =
+          distance > TOUCH
+            ? [(point[0] - at[0]!) / g, (point[1] - at[1]!) / g, (point[2] - at[2]!) / g]
+            : [normal[0]!, normal[1]!, normal[2]!];
+      }
+      return resolvedOut;
+    };
+    return { distance, signedDistance, resolveGap, resolveOut };
   };
+  return read;
 }
 
 /**
@@ -45,14 +87,3 @@ export function prepareGarmentDistance(
  * shorter way the difference of both places has too few digits left for a direction. A guess.
  */
 const TOUCH: number = 1e-6;
-
-/** The nearest place of a surface to a point. */
-interface IGarmentNearest {
-  /** Metres to it, negative from inside. */
-  readonly gap: number;
-  readonly at: GarmentPoint;
-  /** Unit normal of the surface there. */
-  readonly normal: GarmentPoint;
-  /** Unit way that leads out from the surface through the point. */
-  readonly out: GarmentPoint;
-}

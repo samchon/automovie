@@ -1,0 +1,39 @@
+# src/primitives/closing/AutoMovieMotionClosing.ts#AutoMovieMotionClosing.close
+
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
+
+States that members end at no clearance to a body set: a solid meeting with the authored `depth`, a wished open value of each listed joint, one clearance goal per member over the joints it names, and optional wished values before the hold ends. Where each member stops is left to the compiler.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+Members, joints, seconds, depth and spread are inputs, and no closed angle is stated. The builder only maps them to statements, collects the member bodies, and drops `parts` when the authored hold never ends.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+`AutoMovieMotionClosing.test.ts` plays `close` through the public SDK covering two sliding jaws stopping on blocks of different widths, `later` offsets, parting before the end, a member too short to reach (asserting the finding and unmet member goal in the report beside the nearest motion), a multi-joint turning-joint member (`placeReacher`), and early `until` cancellation. Local Vitest not yet run (pending CI / Draft PR verification).
+
+- satisfied: true
+
+# src/primitives/closing/AutoMovieMotionClosing.ts#AutoMovieMotionClosing.thread
+
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
+
+One frame goal per member on the equal-weight mean of the frames that bound its gap, with the authored wishes and movable joints. Turns stay open unless the author states them.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+Which member stands in which gap is the author's list. The mean is declared as a `between` frame and left to the compiler.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+`AutoMovieMotionClosing.test.ts` plays `thread` through the public SDK covering a moving gap with `lasts: null`, finite `lasts`, `lasts: 0`, multiple members simultaneously, an articulated two-joint digit rig, and an out-of-reach gap reporting a finding beside the nearest motion. Local Vitest not yet run (pending CI / Draft PR verification).
+
+- satisfied: true

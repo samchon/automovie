@@ -72,8 +72,10 @@ export namespace AutoMovieArchetypeSquashCourt {
     SQUASH_COURT_UNITS;
 
   /** What a size is where the author states none. */
-  export const REFERENCE: Readonly<Record<Shape, number>> =
-    SQUASH_COURT_REFERENCE;
+  export const REFERENCE = {
+    ...SQUASH_COURT_REFERENCE,
+    mass: 20000,
+  } as const;
 
   /**
    * The parts that have a color of their own:

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieArchetypeLoad } from "../../models/furniture/AutoMovieArchetypeLoad";
+import { AutoMovieArchetypeTightrope } from "../../models/gym/AutoMovieArchetypeTightrope";
 import { AutoMovieArchetypeHammock } from "../../models/props/household/AutoMovieArchetypeHammock";
 import { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
 import { AutoMovieArchetypeCraftTool } from "../../models/props/tool/AutoMovieArchetypeCraftTool";
@@ -22,6 +23,14 @@ const GIVING: Readonly<
       }),
     way: 0.1,
     by: "sackSag",
+  },
+  tightrope: {
+    create: (sag) =>
+      AutoMovieArchetypeTightrope.create({
+        ...AutoMovieArchetypeTightrope.REFERENCE, sag,
+      }),
+    way: 0.12,
+    by: "wireSag",
   },
   hammock: {
     create: (laden) =>
@@ -56,7 +65,7 @@ describe("things that give", () => {
   for (const [name, { create, way, by }] of Object.entries(GIVING))
     test(`a ${name} gives by its channel only when its way is stated`, () => {
       const stiff = create();
-      assert.deepEqual([stiff.bends, stiff.formings, stiff.rig], [undefined, undefined, undefined]);
+      assert.deepEqual([stiff.bends, stiff.formings, stiff.rig?.channels], [undefined, undefined, undefined]);
       const giving = create(way);
       assert.deepEqual(giving.rig?.channels?.map(({ id }) => id), [by]);
       assert.equal([...(giving.bends ?? []), ...(giving.formings ?? [])].length, 1);

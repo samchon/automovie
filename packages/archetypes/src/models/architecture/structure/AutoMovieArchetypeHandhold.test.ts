@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { afterAll, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { BUILDING_INPUTS } from "../../../executable/cases/internal/BUILDING_INPUTS";
@@ -12,12 +12,33 @@ import { requireDrawnFaults } from "../../../executable/cases/internal/requireDr
 
 const INCH: number = AutoMovieArchetypeUnits.INCH;
 
+afterAll(() => compiler.close());
+
 test("draws the pole across 49 CFR 38.29's diameters of 1.25 to 1.5 in", (): void => {
   assert.deepEqual(
-    archetypeBandSweep([
+    archetypeBandSweep.verify(
+      [
+        {
+          name: "pole diameter",
+          minimum: 1.25 * INCH,
+          maximum: 1.5 * INCH,
+          source: "49 CFR 38.29",
+          drawn: (d): number => d.diameter!,
+          measure: (diameter: number): number => diameter,
+        },
+      ],
       {
-        name: "pole diameter",
-        measure: (seed: number): number => {
+        draw: (seed: number) =>
+          requireArchetypeFixture(
+            compiler.model.product(
+              AutoMovieArchetypeHandhold.create(
+                { ...BUILDING_INPUTS.pole },
+                seed,
+              ),
+              { type: "dimensions" },
+            ),
+          ),
+        produce: (seed: number): number => {
           const publication = requireArchetypeFixture(
             compiler.model.compile(
               AutoMovieArchetypeHandhold.create(
@@ -31,11 +52,8 @@ test("draws the pole across 49 CFR 38.29's diameters of 1.25 to 1.5 in", (): voi
           );
           return archetypeExtent(reader, "x").size;
         },
-        minimum: 1.25 * INCH,
-        maximum: 1.5 * INCH,
-        source: "49 CFR 38.29",
       },
-    ]),
+    ),
     [],
   );
 });

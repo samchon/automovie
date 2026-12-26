@@ -22,7 +22,9 @@ export interface IHumanSkinRegion {
     | IHumanSkinRegionPigment
     | ((eumelaninShare: number) => (
         person: Pick<IAutoMovieHumanPigmentation, "haemoglobin" | "melanin">,
-      ) => Pick<IAutoMovieHumanPigmentation, "haemoglobin" | "melanin">);
+      ) => Pick<IAutoMovieHumanPigmentation, "haemoglobin" | "melanin"> & {
+        readonly epidermis?: number;
+      });
 
   /** Linear RGB that scales the colour of these pigments. Omitted, one. */
   readonly reflectance?: readonly [number, number, number];

@@ -4,10 +4,10 @@ import { CYMBAL_INPUTS } from "./internal/CYMBAL_INPUTS";
 import { DRUMSTICK_INPUTS } from "./internal/DRUMSTICK_INPUTS";
 import { INSTRUMENT_INPUTS } from "./internal/INSTRUMENT_INPUTS";
 import { VIOLIN_BOW_INPUTS } from "./internal/VIOLIN_BOW_INPUTS";
+import { AutoMovieArchetypeBugle } from "../../models/music/AutoMovieArchetypeBugle";
 import { AutoMovieArchetypeCymbal } from "../../models/music/AutoMovieArchetypeCymbal";
 import { AutoMovieArchetypeDrumstick } from "../../models/music/AutoMovieArchetypeDrumstick";
 import { AutoMovieArchetypeGuitar } from "../../models/music/AutoMovieArchetypeGuitar";
-import { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import { AutoMovieArchetypeSideDrum } from "../../models/music/AutoMovieArchetypeSideDrum";
 import { AutoMovieArchetypeUprightPiano } from "../../models/music/AutoMovieArchetypeUprightPiano";
 import { AutoMovieArchetypeViolin } from "../../models/music/AutoMovieArchetypeViolin";
@@ -36,7 +36,7 @@ const violinStrings: readonly IArchetypePromise[] = [1, 2, 3, 4].flatMap((n) => 
 /** The instruments played with the hands. */
 export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   "instrument-dispatch-violin": {
-    create: () => AutoMovieArchetypeInstrument.create({ ...INSTRUMENT_INPUTS.violin }, 1),
+    create: () => AutoMovieArchetypeViolin.create({ ...INSTRUMENT_INPUTS.violin }, 1),
     promises: [
       {
         name: "the violin weighs its mass dimension",
@@ -102,6 +102,22 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "y",
         },
         least: { read: { type: "extent", parts: ["plate"], along: "y" } },
+      },
+    ],
+  },
+  "instrument-cymbal-felt-radius": {
+    create: () =>
+      AutoMovieArchetypeCymbal.create({
+        ...CYMBAL_INPUTS,
+        id: "cymbal",
+        feltRadius: 0.03,
+      }),
+    promises: [
+      {
+        name: "the felt spans twice the authored feltRadius",
+        read: { type: "extent", parts: ["felt"], along: "x" },
+        equals: 0.06,
+        within: 1e-6,
       },
     ],
   },
@@ -403,7 +419,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-cymbal-struck-down": {
-    create: () => AutoMovieArchetypeInstrument.createCymbal({ ...CYMBAL_INPUTS, diameter: 0.51, tilt: 9, felt: 0.012 }),
+    create: () => AutoMovieArchetypeCymbal.create({ ...CYMBAL_INPUTS, diameter: 0.51, tilt: 9, felt: 0.012 }),
     state: travelEndState("tilt"),
     promises: [
       travelPromise("tilt"),
@@ -420,11 +436,11 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-cymbal-on-its-mast": {
-    create: () => AutoMovieArchetypeInstrument.createCymbal({ ...CYMBAL_INPUTS, tilt: 40, felt: 0.002 }),
+    create: () => AutoMovieArchetypeCymbal.create({ ...CYMBAL_INPUTS, tilt: 40, felt: 0.002 }),
     faults: "enters",
   },
   "instrument-drumstick-of-its-author": {
-    create: () => AutoMovieArchetypeInstrument.createDrumstick({ ...DRUMSTICK_INPUTS, length: 0.43, diameter: 0.016, mass: 0.062 }),
+    create: () => AutoMovieArchetypeDrumstick.create({ ...DRUMSTICK_INPUTS, length: 0.43, diameter: 0.016, mass: 0.062 }),
     promises: [
       {
         name: "the stick is as long as its author states",
@@ -447,7 +463,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-violin-bow-half": {
-    create: () => AutoMovieArchetypeInstrument.createViolinBow({ ...VIOLIN_BOW_INPUTS, length: 0.62, hair: 0.53, head: 0.021, mass: 0.05 }),
+    create: () => AutoMovieArchetypeViolinBow.create({ ...VIOLIN_BOW_INPUTS, length: 0.62, hair: 0.53, head: 0.021, mass: 0.05 }),
     promises: [
       {
         name: "the bow is as long as its author states",
@@ -592,7 +608,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     faults: "enters",
   },
   "instrument-bugle-of-its-author": {
-    create: () => AutoMovieArchetypeInstrument.create({ kind: "bugle", length: 0.45, bell: 0.15, mass: 0.8, tube: 0.012, flare: 0.09 }),
+    create: () => AutoMovieArchetypeBugle.create({ length: 0.45, bell: 0.15, mass: 0.8, tube: 0.012, flare: 0.09 }),
     promises: [
       {
         name: "the bugle is as long from rim to rim as its author states",
@@ -620,7 +636,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-bugle-shut-fold": {
-    create: () => AutoMovieArchetypeInstrument.create({ ...INSTRUMENT_INPUTS.bugle, build: { fold: 0.08 } }),
+    create: () => AutoMovieArchetypeBugle.create({ ...INSTRUMENT_INPUTS.bugle, build: { fold: 0.08 } }),
     faults: "The folded run lies beside the bell's.",
   },
   "instrument-guitar-of-its-author": {
@@ -676,5 +692,13 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
       build: { strings: { ...AutoMovieArchetypeGuitar.BUILD.strings, saddle: 0.01 } },
     }, 1),
     faults: "enters",
+  },
+  "instrument-drumstick-zero-length-faulty": {
+    create: () => AutoMovieArchetypeDrumstick.create({ ...DRUMSTICK_INPUTS, length: 0 }),
+    faults: true,
+  },
+  "instrument-violin-bow-zero-length-faulty": {
+    create: () => AutoMovieArchetypeViolinBow.create({ ...VIOLIN_BOW_INPUTS, length: 0 }),
+    faults: true,
   },
 };

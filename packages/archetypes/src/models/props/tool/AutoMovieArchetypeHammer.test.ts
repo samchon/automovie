@@ -6,10 +6,8 @@ import { TOOL_INPUTS } from "../../../executable/cases/internal/TOOL_INPUTS";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
 import { partMass } from "../../../internal/test/archetypes/partMass";
-import {
-  prepareStationery,
-  stationerySite,
-} from "../../../internal/test/archetypes/prepareStationery";
+import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
+import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
 import { AutoMovieArchetypeHammer } from "./AutoMovieArchetypeHammer";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 

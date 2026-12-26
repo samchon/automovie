@@ -149,6 +149,12 @@ export function declareSki(
       ),
       child: { part: id, align: { y: "min" as const } },
     })),
+    fits: [
+      {
+        parts: ["ski", "toe-piece", "heel-piece"],
+        depth: scaled(0.5, sum(camber, thickness)),
+      },
+    ],
     joints: [
       {
         id: "heelLift",
@@ -160,6 +166,7 @@ export function declareSki(
         },
         travel: quantity<Dimension>("heelLift"),
         carries: ["heel-piece"],
+        rides: null,
       },
     ],
     // Its spring holds the boot down until it is stepped open or thrown off.

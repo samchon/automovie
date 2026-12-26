@@ -2,6 +2,7 @@ import type {
   IAutoMovieModelChoice,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
+  IAutoMovieModelLimit,
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
@@ -14,9 +15,7 @@ import { DOOR_MOTIONS } from "./DOOR_MOTIONS";
 import { DOOR_SIZES } from "./DOOR_SIZES";
 import { DOOR_UNITS } from "./DOOR_UNITS";
 import type { DoorDrawDimension } from "./DoorDrawDimension";
-import { constrainDoorDeadbolt } from "./constrainDoorDeadbolt";
 import { declareDoor } from "./declareDoor";
-import { doorClearance } from "./doorClearance";
 
 /**
  * Declare a framed door with a moving leaf and its hardware.
@@ -116,6 +115,18 @@ export function createDoorArchetype(
       source: "The thumbturn turns less than one whole circle.",
     },
   };
+  const hardwareHeightLimit: IAutoMovieModelLimit<DoorDrawDimension> = {
+    minimum: 0,
+    maximum: "height",
+    open: "both",
+    unit: "m",
+    source: "The hardware stands on the leaf.",
+  };
+  const leverLatchTurnLimit: IAutoMovieModelLimit<DoorDrawDimension> =
+    authoredLimit<DoorDrawDimension>(
+      "degrees",
+      "The lever turns to draw the latch.",
+    );
   const draw: IAutoMovieModelDraw<DoorDrawDimension> = {
     family: "door",
     units: DOOR_DRAW_UNITS,
@@ -142,39 +153,12 @@ export function createDoorArchetype(
             deadboltTurn: deadbolt.turn,
           }),
     },
-    ...(!motion.locks || hardware === undefined || deadbolt === undefined
-      ? {}
-      : {
-          constraints: constrainDoorDeadbolt(hardware, build),
-        }),
-    ...(motion.runs
-      ? {}
-      : {
-          laws: {
-            opening: doorClearance(),
-          },
-        }),
     limits: {
-      ...(params.hardware === "knob" ? {
-        grip: { minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Positive knob diameter" },
-        projection: { minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Positive knob centre projection" },
-        latchTurn: { minimum: 0, maximum: null, open: "minimum", unit: "degrees", source: "Positive spindle travel" },
-      } : {}),
-      ...(params.hardware === "plate" ? {
-        backset: { minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Positive plate centre inset" },
-      } : {}),
       ...(mass === undefined ? {} : {
         mass: { minimum: 0, open: "minimum", maximum: null, unit: "kg", source: "A positive mass of the framed assembly" },
       }),
       ...(force === undefined ? {} : {
         force: { minimum: 0, maximum: null, unit: "N", source: "A door opens freely or under a force." },
-      }),
-      // A plate has a height of its own and no latch, so either is reported there.
-      ...(hardwareHeight === undefined || params.hardware === "plate" ? {} : {
-        hardwareHeight: { minimum: 0, maximum: "height", open: "both", unit: "m", source: "The hardware stands on the leaf." },
-      }),
-      ...(latchTurn === undefined || params.hardware !== "lever" ? {} : {
-        latchTurn: authoredLimit<DoorDrawDimension>("degrees", "The lever turns to draw the latch."),
       }),
     },
     choices: {
@@ -208,9 +192,20 @@ export function createDoorArchetype(
               hardware: {
                 value: hardware,
                 options: {
+                  // Hardware-specific limits live on their own options so
+                  // plate and sliding reject dimensions belonging only to
+                  // other hardware kinds even when authored.
                   lever: {
                     bands: bands("lever"),
-                    limits: deadboltLimits,
+                    limits: {
+                      ...deadboltLimits,
+                      ...(hardwareHeight === undefined
+                        ? {}
+                        : { hardwareHeight: hardwareHeightLimit }),
+                      ...(latchTurn === undefined
+                        ? {}
+                        : { latchTurn: leverLatchTurnLimit }),
+                    },
                     choices: {
                       latchBackset,
                       lever: sized("lever", params.lever, DOOR_SIZES.lever, {
@@ -219,13 +214,37 @@ export function createDoorArchetype(
                       }),
                     },
                   },
-                  knob: { bands: bands("knob"), limits: deadboltLimits, choices: { latchBackset } },
-                  plate: { bands: bands("plate"), limits: deadboltLimits },
+                  knob: {
+                    bands: bands("knob"),
+                    limits: {
+                      ...deadboltLimits,
+                      grip: { minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Positive knob diameter" },
+                      projection: { minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Positive knob centre projection" },
+                      latchTurn: { minimum: 0, maximum: null, open: "minimum", unit: "degrees", source: "Positive spindle travel" },
+                      ...(hardwareHeight === undefined
+                        ? {}
+                        : { hardwareHeight: hardwareHeightLimit }),
+                    },
+                    choices: { latchBackset },
+                  },
+                  plate: {
+                    bands: bands("plate"),
+                    limits: {
+                      ...deadboltLimits,
+                      backset: { minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Positive plate centre inset" },
+                    },
+                  },
                 },
               },
             },
           },
-          sliding: { bands: bands("sliding"), choices: { latchBackset } },
+          sliding: {
+            bands: bands("sliding"),
+            ...(hardwareHeight === undefined
+              ? {}
+              : { limits: { hardwareHeight: hardwareHeightLimit } }),
+            choices: { latchBackset },
+          },
         },
       },
     },

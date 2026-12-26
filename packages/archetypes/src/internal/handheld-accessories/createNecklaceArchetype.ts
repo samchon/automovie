@@ -247,6 +247,18 @@ export function createNecklaceArchetype(
         child: { part: "pendant", turn: { x: 90 } },
       },
     ],
+    fits: [
+      { parts: ["loop", "pendant"], depth: thread },
+      ...(closing === null
+        ? []
+        : [
+            { parts: ["loop", "claspBody"], depth: thread },
+            {
+              parts: ["claspBody", "claspGate"],
+              depth: scaled<NecklaceDimension>(closing.gate, clasp),
+            },
+          ]),
+    ],
     sites: touching([
       {
         id: "wear",
@@ -271,13 +283,13 @@ export function createNecklaceArchetype(
         height: openingHeight,
       },
       {
-        id: "holdLeft",
+        id: "leftGrip",
         symmetry: "round",
         at: round(difference<NecklaceDimension>(hold, 90)),
         aperture,
       },
       {
-        id: "holdRight",
+        id: "rightGrip",
         symmetry: "round",
         at: round(difference<NecklaceDimension>(scaled(-1, hold), 90)),
         aperture,
@@ -285,7 +297,7 @@ export function createNecklaceArchetype(
     ]),
     // A clasp opens to one side only.
     ...(closing === null
-      ? { rig: { symmetries: sidesAlike([["holdLeft", "holdRight"]]) } }
+      ? { rig: { symmetries: sidesAlike([["leftGrip", "rightGrip"]]) } }
       : {}),
     physics: {
       mass: { dimension: "mass" },

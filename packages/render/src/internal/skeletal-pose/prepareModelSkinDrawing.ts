@@ -46,6 +46,8 @@ export function prepareModelSkinDrawing(
       kept: [],
     }]),
   );
+  let lastTracks: readonly IAutoMovieSkinTrack[] | null = null;
+  let tracksByPart: Map<string, IAutoMovieSkinTrack> | null = null;
   return {
     pose: (posed, onContact): void => {
       for (const { part, reach, draw } of solversOf().skins) {
@@ -65,8 +67,16 @@ export function prepareModelSkinDrawing(
       }
     },
     play: (tracks, second, side): void => {
+      if (tracks !== lastTracks) {
+        lastTracks = tracks;
+        tracksByPart = new Map();
+        for (let i: number = 0; i < tracks.length; ++i) {
+          const one: IAutoMovieSkinTrack = tracks[i]!;
+          if (!tracksByPart.has(one.part)) tracksByPart.set(one.part, one);
+        }
+      }
       for (const [id, { mesh, rest, write }] of skins) {
-        const track: IAutoMovieSkinTrack | undefined = tracks.find(({ part }) => part === id);
+        const track: IAutoMovieSkinTrack | undefined = tracksByPart!.get(id);
         const shares: readonly ISkinWriter.IShare[] = track ? readSkinTrack(track, second, side) : [];
         write(rest, track?.reach ?? NO_VERTICES, shares);
         nameSkinMiss(mesh, shares.find(({ surface, weight }) => weight !== 0 && surface.missed)?.surface.missed);

@@ -118,6 +118,18 @@ export const necktieCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => necktie({ bladeWidth: 0.04 }),
     promises: [RESTING_PROMISE, MASS_PROMISE],
   },
+  "necktie-bulged-knot": {
+    create: () => necktie({ bulge: 4 }),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      {
+        name: "the knot swells at its top to the stated multiple of the cloth's thickness",
+        read: { type: "extent", along: "z", parts: ["knot"] },
+        equals: { read: { type: "dimension", id: "thickness" }, times: 4 },
+      },
+    ],
+  },
   ...faultyCases(necktie, {
     "necktie-shorter-than-its-point": [{ length: 0.08 }, "The pointed blade ends below the knot."],
     "necktie-tail-inside-its-knot": [{ tailRise: 0.51 }, "The tail ends below the knot."],

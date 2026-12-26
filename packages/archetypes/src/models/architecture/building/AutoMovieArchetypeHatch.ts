@@ -94,4 +94,7 @@ export namespace AutoMovieArchetypeHatch {
   /** The admitted 50 to 83 kilogram range for the maker's hatch. */
   export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     HATCH_BANDS;
+
+  /** Reference mass in kilograms. */
+  export const REFERENCE = { mass: 66.5 } as const;
 }

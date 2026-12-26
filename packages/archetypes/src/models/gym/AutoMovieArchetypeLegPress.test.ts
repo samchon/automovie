@@ -34,7 +34,7 @@ describe("AutoMovieArchetypeLegPress", (): void => {
       const turn = incline * Math.PI / 180;
       assertNear(far.y - rest.y, machine.travel * Math.sin(turn), `${incline} up`);
       assertNear(far.z - rest.z, machine.travel * Math.cos(turn), `${incline} away`);
-      for (const id of ["seat", "leftHold", "backRest"] as const) assert.deepEqual(site(id, state), site(id));
+      for (const id of ["seat", "leftSeatGrip", "backRest"] as const) assert.deepEqual(site(id, state), site(id));
       assert.ok(archetypeExtent(reader, "y", ["runner-left"], state).high <= archetypeExtent(reader, "y", ["rail-left"]).high + machine.tube * 1.5);
     }
   });
@@ -43,11 +43,11 @@ describe("AutoMovieArchetypeLegPress", (): void => {
     const bare = prepareArchetype(AutoMovieArchetypeLegPress.create({ ...machine }));
     const loaded = prepareArchetype(AutoMovieArchetypeLegPress.create({ ...machine, discs }));
     assertNear(loaded.model.properties!.mass, machine.mass + 2 * discs.load, "loaded");
-    assertNear(bare.site("pegLeft").x, machine.plate.width / 2, "bare");
-    assertNear(loaded.site("pegRight").x, -(machine.plate.width / 2 + discs.stack), "loaded");
+    assertNear(bare.site("leftPegMount").x, machine.plate.width / 2, "bare");
+    assertNear(loaded.site("rightPegMount").x, -(machine.plate.width / 2 + discs.stack), "loaded");
     const state = { press: [0.3] };
-    const move = (id: "pegLeft" | "leftFoot") => loaded.site(id, state).y - loaded.site(id).y;
-    assertNear(move("pegLeft"), move("leftFoot"), "the pegs go with the plate");
+    const move = (id: "leftPegMount" | "leftFoot") => loaded.site(id, state).y - loaded.site(id).y;
+    assertNear(move("leftPegMount"), move("leftFoot"), "the pegs go with the plate");
   });
 
   test("reports a sled that leaves its rails, a stack longer than its peg and handles in the seat", (): void => {
@@ -55,7 +55,7 @@ describe("AutoMovieArchetypeLegPress", (): void => {
       [{ travel: 2 }, /runner-left .* rail-left/],
       [{ discs: { ...discs, stack: 1 } }, /fits on its peg/],
       [{ holds: { ...machine.holds, spacing: 0.2 } }, /hold-post-left enters/],
-      [{ gauge: 1.2 }, /the y-min end of runner-left reaches/],
+      [{ gauge: 1.2 }, /the y-min end of runner-left (?:reaches|stands)/],
     ] as const)
       assertArchetypeFault(AutoMovieArchetypeLegPress.create({ ...machine, ...change }), reason);
   });

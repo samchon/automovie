@@ -31,6 +31,8 @@ const DEGREE: number = 180 / Math.PI;
  * Such a number is a polynomial between two corners, so its change with the place and the
  * turn of a part is the difference over a small step to both sides. How these change with
  * each unknown is exact.
+ *
+ * @reference [J. Nocedal and S. J. Wright, Numerical Optimization (Springer, 2nd ed., 2006), Ch. 8.1](https://doi.org/10.1007/978-0-387-40065-5): central finite-difference derivative chained with exact analytical frame Jacobians.
  */
 export function measureSeen(
   scene: IMeasuringScene,

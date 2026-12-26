@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypeCoat as Coat } from "../../models/garment/AutoMovieArchetypeCoat";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
+import { defaultBeltBuckle } from "../garment-pattern/defaultBeltBuckle";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
 import { solidAt } from "../garment-pattern/solidAt";
@@ -24,8 +25,13 @@ const SIDES = [
  *
  * It reads the figure `<side>.hem.back` that `declareShirt` states.
  */
-export function coatBelt(belt: Coat.IBelt, allowance: number): IGarmentPart {
+export function coatBelt(
+  belt: Coat.IBelt,
+  allowance: number,
+  hemDepth: number = 0,
+): IGarmentPart {
   const { level, width, girth, loop = 1 / 2, buckle } = belt;
+  const solid = buckle === null ? undefined : buckle ?? (width > 0 ? defaultBeltBuckle(width) : undefined);
   const open = { allowance, opening: "belt" };
   const back = (side: string, share: number, at: number = 0): Coordinate => ({
     at,
@@ -44,7 +50,7 @@ export function coatBelt(belt: Coat.IBelt, allowance: number): IGarmentPart {
       },
     })),
     pieces: [
-      // Its right end lies at positive `X`, as behind the neck in `collarBack`.
+      // Its right end lies at positive `X`, as behind the neck in `backCollar`.
       {
         id: "belt",
         grain: { x: 1, y: 0 },
@@ -108,13 +114,13 @@ export function coatBelt(belt: Coat.IBelt, allowance: number): IGarmentPart {
       right: { panel: "right.belt", point: { x: 0, y } },
     })),
     sites: SIDES.map(
-      ([side, word]): IAutoMovieGarmentSite => ({
+      ([side]): IAutoMovieGarmentSite => ({
         type: "ledge",
-        id: `belt${word}`,
+        id: `${side}Belt`,
         at: { type: "run", piece: `${side}.belt`, run: "end" },
       }),
     ),
-    ...(buckle && { solids: [solidAt("beltLeft", buckle)] }),
+    ...(solid && { solids: [solidAt("leftBelt", solid)] }),
     limits: [
       ...garmentLimits("belt", belt, ["width"], {
         above: 0,
@@ -123,7 +129,7 @@ export function coatBelt(belt: Coat.IBelt, allowance: number): IGarmentPart {
       {
         path: "belt.level",
         value: level,
-        above: 0,
+        above: hemDepth,
         below: "underarm",
         reason: "the belt lies between the hem and the armhole",
       },

@@ -7,8 +7,8 @@ import { atan2Binary64 } from "../binary64/binary64Operations";
  * Only at exactly half a turn, where two opposite vectors are equally short, the
  * signs of `x`, `y` and `z` decide.
  *
- * @reference mink b47eee4e5b30c3d0c692553b99bc1b2b8417f3ed (Apache-2.0),
- * `src/mink/lie/so3.py`, `SO3.log`, over plain numbers and with the scalar last.
+ * @reference [mink](https://github.com/kevinzakka/mink): SO(3) logarithm map over
+ * scalar-last quaternions
  *
  * @param out Receives three numbers from `at` on.
  */

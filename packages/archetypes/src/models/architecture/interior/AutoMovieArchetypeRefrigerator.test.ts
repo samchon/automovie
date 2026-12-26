@@ -45,7 +45,7 @@ test("swings the fridge door on its +X hinge with its handle, the freezer door s
   );
   const leaf: number =
     archetypeExtent(reader, "z", ["fridgeDoor-leaf"], state).high - face;
-  const handle = opened.affordances.find(({ id }) => id === "fridgeHandle");
+  const handle = opened.affordances.find(({ id }) => id === "fridgeGrip");
   assert.ok(handle !== undefined);
   assert.ok(
     handle.frame.translation.z - face > leaf / 2,

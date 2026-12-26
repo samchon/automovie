@@ -132,7 +132,7 @@ type IDigit = keyof fingerBends.IFingers;
 /**
  * The keys of a line with the fingers that own them.
  *
- * @reference Feit, Weir and Oulasvirta, How We Type, CHI 2016
+ * @reference [Feit, Weir and Oulasvirta 2016](https://doi.org/10.1145/2858036.2858233): How We Type (CHI 2016), key-to-finger ownership.
  */
 const LINE: readonly (readonly [key: string, press: string, side: AutoMovieBodySide, digit: IDigit])[] = [
   ["h", "hPress", "right", "Index"], ["e", "ePress", "left", "Middle"], ["l", "lPress", "right", "Ring"], ["l", "lPress", "right", "Ring"], ["o", "oPress", "right", "Ring"], [" ", "spacePress", "right", "Thumb"],

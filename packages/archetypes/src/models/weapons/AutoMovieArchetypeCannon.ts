@@ -23,7 +23,7 @@ export namespace AutoMovieArchetypeCannon {
    * Ordnance Manual gives them.
    *
    * The gun stands on level ground, its axle across `X` at the origin's `Z`,
-   * its muzzle toward `+Z`. `muzzle` is the muzzle's face, `+Y` along the bore;
+   * its muzzle toward `+Z`. `mouth` is the muzzle's face, `+Y` along the bore;
    * `vent` is the vent's outer orifice on the breech, `+Y` out along the vent,
    * which leans to the rear; both ride `elevation`, a hinge on the trunnions'
    * axis whose positive travel raises the muzzle up to the manual's 12 degrees
@@ -123,7 +123,7 @@ export namespace AutoMovieArchetypeCannon {
   /**
    * The affordance ids:
    *
-   * - `muzzle`: the muzzle's face, a socket the sponge, the cartridge, the ball
+   * - `mouth`: the muzzle's face, a socket the sponge, the cartridge, the ball
    *   and the rammer enter, `+Y` out along the bore, its `depth` the bore's
    *   length; it rides `elevation`.
    * - `vent`: the vent's outer orifice, a socket the priming wire and the primer
@@ -159,7 +159,7 @@ export namespace AutoMovieArchetypeCannon {
    *   back; they follow the `recoil`.
    */
   export type Affordance =
-    | "muzzle"
+    | "mouth"
     | "vent"
     | "elevation"
     | "screwRise"
@@ -507,4 +507,16 @@ export namespace AutoMovieArchetypeCannon {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Reference measurements for each kind, in metres and kilograms. */
+  export const REFERENCE = {
+    fieldGun: { recoil: 1.6 },
+    navalGun: {
+      frontWheelDiameter: 0.4826,
+      wheelDiameter: 0.4064,
+      recoil: 2.7432,
+    },
+    mortar: {},
+    swivelGun: { length: 1, mass: 45 },
+  } as const;
 }

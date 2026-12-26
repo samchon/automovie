@@ -1,61 +1,59 @@
 # Story routes
 
-Each document cites the decisions of the layer before it that it realizes, from settings or brief through the screenplay to the code. With no narrative pass, the instructions take the place of settings or brief.
+Each layer cites the upstream decisions it realizes, from settings or brief through screenplay to code (or from instructions when no narrative pass runs).
 
 ## Who writes the screenplay
 
-At intake, ask the user unless they already chose, and record the answer in `PROJECT.md`. Changing or skipping a chosen stage requires explicit user direction, even when the user delegates creative choices.
+Ask the user at intake unless already settled, and record the choice in `PROJECT.md`. Changing or skipping a chosen stage requires explicit user direction even when creative choices are delegated.
 
 | User choice | Writer's task |
 | --- | --- |
-| Original with narrative passes (recommended) | Develop through all layers of the [short or long route](#choosing-the-route) |
-| Refine supplied material | [Record the source and limits](#intake-of-existing-work), then develop through all layers |
+| Original with narrative passes (recommended) | Develop all layers of the [short or long route](#choosing-the-route) |
+| Refine supplied material | [Record source and limits](#intake-of-existing-work), then develop all layers |
 | Original without narrative passes | [Write directly](#direct-writing) |
-| Fixed screenplay | [Use the supplied text verbatim](#fixed-screenplay) |
+| Fixed screenplay | [Use supplied text verbatim](#fixed-screenplay) |
 
-A standalone asset needs no narrative. Choose its form and scale through [direction](planning.md#direction), and make the complete asset unless the user authorizes a slice.
+Standalone assets need no narrative; settle form and scale under [direction](planning.md#direction) and build the complete asset unless a slice is authorized.
 
 ### Choosing the route
 
-Use the long route for causes, setups and payoffs that span many scenes or releases. Use the short route for films of a few minutes whose events fit in one screenplay, including shorts that share a world. Record the route in `PROJECT.md`.
+Use the long route when causes, setups and payoffs span many scenes or releases, and the short route for few-minute films whose events fit one screenplay (including shared-world shorts). Record the route in `PROJECT.md`.
 
 ### Direct writing
 
-Settle [undelegated choices](planning.md#asking-the-user), record the [requirements](planning.md#requirements) and write the [screenplay](screenplay.md) from them.
+Settle [undelegated choices](planning.md#asking-the-user), record [requirements](planning.md#requirements) and write the [screenplay](screenplay.md) directly from them.
 
 ### Fixed screenplay
 
-Preserve the [supplied revision](#intake-of-existing-work) verbatim. Resolve missing or unperformable decisions under [narrative repair](repair.md#where-a-decision-belongs).
+Preserve the [supplied revision](#intake-of-existing-work) verbatim, resolving missing or unperformable decisions under [narrative repair](repair.md#where-a-decision-belongs).
 
 ## Short route
 
-Accept the brief and the screenplay before programming the whole film.
+Accept brief and screenplay before programming the whole film:
 
-1. Run [discovery](planning.md#discovery) once on the user's recorded answers.
+1. Run [discovery](planning.md#discovery) once on recorded user answers.
 2. Write the [brief](settings.md#brief).
-3. Write the complete [screenplay](screenplay.md) and check it against the brief and studies. If the commission includes performance, test each essential cue whose feasibility is uncertain with the shortest passage that can show whether the picture or sound carries it. Test again if a repair changes the cue.
-4. One reviewer [reads the whole screenplay](../review/narrative.md#reading-as-the-recipient) and then compares it with the brief. [Classification](../review/narrative.md#classification) is not needed.
-5. The author decides the [findings](../review/narrative.md#findings-and-decisions) and repairs both manuscripts. The same reviewer rereads the changed and affected passages, or the whole screenplay if a repair changes causal sequence or overall rhythm.
+3. Write the complete [screenplay](screenplay.md) against brief and studies; where performance is commissioned, test uncertain essential cues with the shortest feasible passage (and retest after repairs).
+4. One reviewer [reads the full screenplay](../review/narrative.md#reading-as-the-recipient) and compares it with the brief ([classification](../review/narrative.md#classification) is omitted).
+5. The author resolves [findings](../review/narrative.md#findings-and-decisions) and repairs both manuscripts; the same reviewer rereads changed and affected passages (or the whole screenplay if causal sequence or rhythm changed).
 6. The director reads the revised screenplay in order and records [completion](#completion).
 
 ## Long route
 
-Run [discovery](planning.md#discovery) on the user's recorded answers. Then write [settings](settings.md), [treatments](treatments.md), [scripts](treatments.md#scripts) and the [screenplay](screenplay.md), each from the completed layers before it. Close each layer's pass before starting the next:
+Run [discovery](planning.md#discovery) on recorded answers, then complete [settings](settings.md), [treatments](treatments.md), [scripts](treatments.md#scripts) and [screenplay](screenplay.md) sequentially, closing each layer's pass before starting the next:
 
-1. The author completes and inspects the entire layer.
-2. An independent classifier checks it under [classification](../review/narrative.md#classification), and the author repairs what it finds.
-3. An independent reviewer reads every file and transition under [narrative review](../review/narrative.md).
-4. The author decides each finding and repairs the accepted ones [together](repair.md#cause-rounds).
-5. If the author accepted none, close the pass. Otherwise a fresh reviewer reads the entire repaired layer in a second and final round, and the pass closes after the author has decided and repaired its findings.
+1. Author completes and self-inspects the entire layer.
+2. Independent classifier checks [classification](../review/narrative.md#classification); author repairs all findings.
+3. Independent reviewer reads every file and transition under [narrative review](../review/narrative.md).
+4. Author decides findings and repairs accepted ones [together](repair.md#cause-rounds).
+5. Close if none were accepted; otherwise a fresh reviewer reads the repaired layer in a second and final round, closing after the author decides and repairs its findings.
 
-Record the revision that closes the layer.
+Record the closing revision of each layer.
 
 ## Completion
 
-The director checks each required review and verdict against the revision read, and records the accepted revision, review coverage, open findings and [changes since the review](repair.md#closed-passes) in the output's acceptance record.
+The director verifies every required review and verdict against the inspected revision and logs accepted revision, coverage, open findings and [post-review changes](repair.md#closed-passes) in the acceptance record.
 
 ## Intake of existing work
 
-Keep the supplied revision and identify it. Record its requirements, fixed quotations and reinterpretation limits in the instructions.
-
-Copy a fixed text verbatim, one scene per screenplay file, and record each scene's source span. Refer unclear boundaries or missing text to the user.
+Retain and identify the supplied revision, recording requirements, fixed quotations and reinterpretation limits in instructions. Copy fixed text verbatim (one scene per screenplay file with source span) and refer unclear boundaries or missing text to the user.

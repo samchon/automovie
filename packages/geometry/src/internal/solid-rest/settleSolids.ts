@@ -56,8 +56,9 @@ export function settleSolids({
   const tolerance: number = weldDistance(reach);
 
   const warnings: IAutoMovieConstraintError[] = [];
+  const maxSteps: number = Math.max(64, 4 * own.length);
   let last: number = Infinity;
-  for (;;) {
+  for (let step: number = 0; step < maxSteps; ++step) {
     const corners: readonly IRestCorner[] = own.map((corner) => ({
       ...rotateVector(rotation, corner),
       radius: corner.radius,
@@ -70,8 +71,8 @@ export function settleSolids({
       corners.filter(({ y, radius }) => radius - y >= height - tolerance),
     );
     const tip: IRestTip | null = findRestTip(support, tolerance);
-    // Below the rounding of its height the thing cannot be told from one that lies.
-    const stalled: boolean = tip !== null && !(height < last);
+    // Below the rounding of its height, or at the deterministic step budget, stop cleanly.
+    const stalled: boolean = tip !== null && (!(height < last) || step === maxSteps - 1);
     if (stalled)
       warnings.push(
         finding("warning", "physics", "$input.solids", height, "A support under the centre of mass.",
@@ -93,6 +94,7 @@ export function settleSolids({
       ),
     );
   }
+  return rest(last, []);
 
   function rest(
     height: number,

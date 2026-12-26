@@ -14,10 +14,10 @@ export const beverageSingleUseCases: Readonly<Record<string, IArchetypeCase>> = 
   "beverage-single-use-cup": {
     create: () => AutoMovieArchetypeBeverageSingleUse.create({ kind: "takeawayCup", ...R.takeawayCup }, 1),
     promises: [
-      RESTING_PROMISE, MASS_PROMISE, facingPromise("lip", "y", 0), facingPromise("lidRim", "y", 0),
+      RESTING_PROMISE, MASS_PROMISE, facingPromise("lip", "y", 0), facingPromise("lidEdge", "y", 0),
       { name: "the drink runs from the cup through the spout", read: { type: "crossings", from: { site: "lip", offset: { y: -0.03 } }, to: { site: "lip", offset: { y: 0.01 } } }, equals: 0 },
       { name: "the cup is closed at its foot", read: { type: "crossings", from: { site: "body" }, to: { at: { y: -0.01 } } }, least: 1 },
-      { name: "the lid is closed without a straw", read: { type: "crossings", from: { site: "body" }, to: { site: "lidRim", offset: { y: 0.01 } } }, least: 1 },
+      { name: "the lid is closed without a straw", read: { type: "crossings", from: { site: "body" }, to: { site: "lidEdge", offset: { y: 0.01 } } }, least: 1 },
       { name: "the lid grips over the rim", read: { type: "distance", from: { parts: ["lidSkirt"], align: { y: "min" } }, to: { parts: ["wall"], align: { y: "max" } }, along: "y" }, least: 0.002 },
     ],
   },
@@ -65,7 +65,7 @@ export const beverageSingleUseCases: Readonly<Record<string, IArchetypeCase>> = 
       RESTING_PROMISE, MASS_PROMISE, facingPromise("lip", "y", 0),
       { name: "the skirt covers the author's share of the lid's height", read: { type: "extent", parts: ["lidSkirt"], along: "y" }, equals: 0.006, within: 1e-9 },
       { name: "the skirt fits round the rim of its cup", read: { type: "size", site: "body", of: "aperture" }, equals: R.takeawayLid.rimDiameter + 2 * R.takeawayLid.wallThickness, within: 1e-9 },
-      { name: "a straw goes through the middle", read: { type: "crossings", from: { site: "lidRim", offset: { y: 0.02 } }, to: { site: "lidRim", offset: { y: -0.02 } } }, equals: 0 },
+      { name: "a straw goes through the middle", read: { type: "crossings", from: { site: "lidEdge", offset: { y: 0.02 } }, to: { site: "lidEdge", offset: { y: -0.02 } } }, equals: 0 },
     ],
   },
   "beverage-single-use-tall-cup": {
@@ -73,7 +73,7 @@ export const beverageSingleUseCases: Readonly<Record<string, IArchetypeCase>> = 
     promises: [
       RESTING_PROMISE, MASS_PROMISE,
       { name: "the rim stands at the author's height", read: { type: "distance", from: { at: {} }, to: { parts: ["wall"], align: { y: "max" } }, along: "y" }, equals: 0.16, within: 1e-9 },
-      { name: "the spout rises the author's share above the lid", read: { type: "distance", from: { site: "lidRim" }, to: { site: "lip" }, along: "y" }, equals: 0.6 * 0.016, within: 1e-9 },
+      { name: "the spout rises the author's share above the lid", read: { type: "distance", from: { site: "lidEdge" }, to: { site: "lip" }, along: "y" }, equals: 0.6 * 0.016, within: 1e-9 },
     ],
   },
   "beverage-single-use-slim-can-open": {
@@ -133,7 +133,7 @@ export const beverageSingleUseCases: Readonly<Record<string, IArchetypeCase>> = 
     "beverage-single-use-cup-sleeve-in-floor": [{ sleeveBase: 0.0001 }, "The sleeve starts above the cup's floor."],
     "beverage-single-use-cup-all-wall": [{ wallThickness: 0.03 }, "The base is wider than its two walls."],
     "beverage-single-use-cup-lid-plate-in-rim": [{ wallThickness: 0.03 }, "The lid's plate lies above the rim."],
-    "beverage-single-use-cup-spout-past-lid": [{ sipDiameter: 0.045 }, " over the edge of a face of lid"],
+    "beverage-single-use-cup-spout-past-lid": [{ sipDiameter: 0.045 }, "enters 0.006 m into lid"],
   }),
   ...faultyCases((change: Partial<typeof R.beverageCan>) =>
     AutoMovieArchetypeBeverageSingleUse.create({ kind: "beverageCan", ...R.beverageCan, ...change }, 1), {

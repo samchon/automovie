@@ -75,8 +75,9 @@ function write(file: string, bytes: Buffer): void {
   mkdirSync(path.dirname(file), { recursive: true });
   const staged: string = path.join(path.dirname(file), randomUUID());
   try {
-    writeFileSync(staged, digest(bytes), { flag: "wx" });
-    writeFileSync(staged, bytes, { flag: "a" });
+    writeFileSync(staged, Buffer.concat([digest(bytes), bytes]), {
+      flag: "wx",
+    });
     renameSync(staged, file);
   } finally {
     rmSync(staged, { force: true });

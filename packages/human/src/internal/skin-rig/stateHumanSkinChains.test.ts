@@ -135,13 +135,13 @@ describe("a part of a chain, a surface and its actions", (): void => {
       name: "wing",
       links: [
         { bone: "wingRoot", parent: "chest", rest: under("chest", root), constraint: FIXED },
-        { bone: "wingFore", parent: "wingRoot", rest: onward(fore!), constraint: { ...FIXED, abduction: { min: -60, max: 60 } } },
-        { bone: "wingHind", parent: "wingRoot", rest: onward(hind!), constraint: { ...FIXED, abduction: { min: -60, max: 60 } } },
+        { bone: "wingFore", parent: "wingRoot", rest: onward(fore!), constraint: HINGE },
+        { bone: "wingHind", parent: "wingRoot", rest: onward(hind!), constraint: HINGE },
       ],
       ends: { wingFore: V.add(root, V.scale(fore!, span)), wingHind: V.add(root, V.scale(hind!, span)) },
       motions: [
-        { channel: "wingForeBeat", joint: "wingFore", flexion: 0, abduction: 50, twist: 0 },
-        { channel: "wingHindBeat", joint: "wingHind", flexion: 0, abduction: 50, twist: 0 },
+        { channel: "wingForeBeat", joint: "wingFore", flexion: 50, abduction: 0, twist: 0 },
+        { channel: "wingHindBeat", joint: "wingHind", flexion: 50, abduction: 0, twist: 0 },
       ],
       thickness: 0.02,
     };

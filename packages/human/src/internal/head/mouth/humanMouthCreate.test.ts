@@ -7,13 +7,14 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { sketchHumanMouthSac } from "../mouth-construction/sketchHumanMouthSac";
 import { humanMouthCreate } from "./humanMouthCreate";
 
 function mouth(
   dentition?: IAutoMovieHumanDentition, gonion: number = 0, notes?: IAutoMovieConstructionDiagnostic[],
 ): IAutoMovieHumanOralAnatomy {
   return humanMouthCreate({
-    stomion: 1508, width: 25, upper: 8, lower: 10, gap: 0, subnasale: 1528, menton: [85, 1453], cervical: [55, 1453],
+    stomion: 1508, width: 25, upper: 8, lower: 10, subnasale: 1528, menton: [85, 1453], cervical: [55, 1453],
     sex: 1, accuracy: 1e-4, gonion, jaw: [10, 1528], contact: () => 1508, front: (y) => (y === 1508 ? 100 : 101),
     ...(dentition && { dentition }),
   }, notes).mouth;
@@ -79,4 +80,34 @@ test("a side has its own crowns and a lost tooth keeps the places of the others"
   assert.deepEqual(tooth(own, "upper.right.canine"), tooth(usual, "upper.right.canine"));
   assert.equal(tooth(own, "lower.left.canine").crown.missing, true);
   assert.deepEqual(tooth(own, "lower.left.firstPremolar").neck, tooth(usual, "lower.left.firstPremolar").neck);
+});
+
+test("a deciduous dentition builds 20 primary teeth, monotonic cavity sections, a valid sac, and premolar findings", (): void => {
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  const primary: IAutoMovieHumanOralAnatomy = mouth({
+    set: "deciduous",
+    upper: { firstPremolar: { width: 7 } },
+    missing: ["lower.left.secondPremolar"],
+  }, 0, notes);
+  assert.equal(primary.teeth.length, 20);
+  assert.equal(primary.teeth.some(({ crown }) => crown.kind === "premolar"), false);
+  assert.ok(Math.abs(tooth(primary, "upper.left.firstMolar").neck[2]) < Math.abs(tooth(mouth(), "upper.left.firstMolar").neck[2]));
+  assert.equal(primary.cavity.length, 4);
+  for (let i: number = 1; i < primary.cavity.length; ++i)
+    assert.ok(primary.cavity[i]!.x < primary.cavity[i - 1]!.x, `cavity[${i}].x must be strictly behind cavity[${i - 1}].x`);
+  const sac = sketchHumanMouthSac(primary, 0.1);
+  assert.ok(sac.rows.length > 0 && sac.rows.every((row) => row.length > 0));
+  assert.deepEqual(
+    notes.map(({ node }) => node),
+    ["mouth.dentition.upper.firstPremolar", "mouth.dentition.missing"],
+  );
+});
+
+test("a stated upper lip thickness sets the upper incisors that far behind the labrale", (): void => {
+  const thin: IAutoMovieHumanOralAnatomy = mouth({ upperLipThickness: 8 });
+  const thick: IAutoMovieHumanOralAnatomy = mouth({ upperLipThickness: 16 });
+  const shift: number =
+    tooth(thin, "upper.right.centralIncisor").neck[0] -
+    tooth(thick, "upper.right.centralIncisor").neck[0];
+  assert.ok(Math.abs(shift - 8) < 0.05, String(shift));
 });

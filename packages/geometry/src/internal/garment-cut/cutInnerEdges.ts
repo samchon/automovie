@@ -2,6 +2,7 @@ import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import { placeInRing } from "../planar-outline/placeInRing";
 import { cutCross } from "./cutCross";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Lay drawn lines out as edges of the cloth between a cut ring and its holes. Lines share a
@@ -51,7 +52,7 @@ export function cutInnerEdges(
       const b: IAutoMovieVector2 = line[i]!;
       const x: number = b.x - a.x;
       const y: number = b.y - a.y;
-      const length: number = Math.hypot(x, y);
+      const length: number = hypotBinary64(x, y);
       if (length <= meet) continue;
       const at = (t: number): IAutoMovieVector2 =>
         t === 0 ? a : t === 1 ? b : { x: a.x + x * t, y: a.y + y * t };
@@ -59,7 +60,7 @@ export function cutInnerEdges(
       for (const p of [...points, ...corners]) {
         const t: number = ((p.x - a.x) * x + (p.y - a.y) * y) / (length * length);
         if (
-          t > 0 && t < 1 && Math.hypot(p.x - a.x - x * t, p.y - a.y - y * t) <= meet
+          t > 0 && t < 1 && hypotBinary64(p.x - a.x - x * t, p.y - a.y - y * t) <= meet
         )
           stops.push(t);
       }
@@ -105,7 +106,7 @@ export function cutInnerEdges(
   }
 
   function find(p: IAutoMovieVector2): number {
-    return points.findIndex((q) => Math.hypot(p.x - q.x, p.y - q.y) <= meet);
+    return points.findIndex((q) => hypotBinary64(p.x - q.x, p.y - q.y) <= meet);
   }
 
   function vertex(p: IAutoMovieVector2): number {

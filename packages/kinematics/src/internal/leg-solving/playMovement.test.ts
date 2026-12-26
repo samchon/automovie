@@ -8,6 +8,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { standCurve } from "../curve-writing/standCurve";
 import { readPose } from "../frame-moving/readPose";
 import { layBase } from "../root-carrying/layBase";
 import { leadTargets } from "../target-solving/leadTargets";
@@ -76,7 +77,9 @@ describe("The movement as it is played", (): void => {
       for (const movement of [laid, again, valueOf(playMovement(timed, again))])
         for (const second of [1, 2, 3]) {
           const [turn, way] = cartAt(timed, movement, second);
-          near(turn, degrees(way), slack, `the turn at ${second} s`);
+          // After release the wheel keeps the middle speed of the eased 2 m path.
+          const distance: number = second <= 2 ? way : 1 + (second - 2) * (1.5 * 2 / 4);
+          near(turn, degrees(distance), slack, `the turn at ${second} s`);
         }
       assert.deepEqual(again.slips, []);
     });
@@ -94,6 +97,39 @@ describe("The movement as it is played", (): void => {
       near(cartAt(timed, movement, 2)[0], degrees(way), slack, "the turn at the last touch");
       near(cartAt(timed, movement, 4)[0], wanted, slack, "the turn that is wanted");
       assert.deepEqual(movement.slips, []);
+    });
+  });
+
+  test("resumed post-correction pieces do not fold prior root corrections a second time", (): void => {
+    withTimed(stage([]), (timed) => {
+      const start: IMovement = begin(timed);
+      const halfMoment: number = timed.schedule.seconds.findIndex((s) => s === 2);
+      const resumedTimed: ITimed = { ...timed, begin: halfMoment };
+      const firstHolder: number = start.pieces.find(
+        ({ body, interval }) => body === CART && interval.start === 0,
+      )!.holder;
+      const priorCorrection = {
+        body: CART,
+        interval: { start: 0, end: 2 },
+        holder: firstHolder,
+        place: standCurve("place", [0, 0, 0.25], { start: 0, end: 2 }),
+        attitude: standCurve("attitude", [0, 0, 0, 0], { start: 0, end: 2 }),
+        coordinates: [null],
+        still: start.stated[CART]!.still,
+      };
+      const firstLeg: IMovement = valueOf(
+        playMovement(timed, { ...start, corrections: [priorCorrection] }),
+      );
+      const beforeResumed: number = cartAt(timed, firstLeg, 2)[1];
+      const secondLeg: IMovement = valueOf(
+        playMovement(resumedTimed, {
+          ...firstLeg,
+          made: undefined,
+          resumed: firstLeg.pieces,
+        }),
+      );
+      const afterResumed: number = cartAt(resumedTimed, secondLeg, 2)[1];
+      near(afterResumed, beforeResumed, 1e-6, "prior root correction counted once at resumed boundary");
     });
   });
 });

@@ -3,9 +3,8 @@ import type { AutoMovieArchetypeRange } from "../../models/architecture/interior
 /**
  * The build of a range. Everything but the zones' diameters is an estimate.
  *
- * @reference Bosch, PKF675FP2E hob,
- *   https://bosch-home.com/za/en/mkt-product/PKF675FP2E: the four diameters.
- *   Where each stands and its knob are estimates.
+ * @reference [Bosch, PKF675FP2E hob](https://bosch-home.com/za/en/mkt-product/PKF675FP2E):
+ *   the four diameters. Where each stands and its knob are estimates.
  */
 export const RANGE_BUILD: AutoMovieArchetypeRange.IBuild = {
   plinth: 0.1,

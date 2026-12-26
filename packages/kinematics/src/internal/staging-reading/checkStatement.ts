@@ -249,15 +249,14 @@ export function checkStatement(
       const part: IAutoMovieRigLoose | undefined = loose.find(
         ({ id }): boolean => id === statement.loose,
       );
-      if (part === undefined || part.type === "joints") {
+      if (part === undefined || (part.type === "joints" && statement.type === "shape")) {
         Reading.refuseName(
           report,
           [...segments, "loose"],
           statement.loose,
-          `a loose part of "${statement.body}" made of points`,
-          loose.flatMap(({ type, id }): readonly string[] => (type === "joints"
-            ? []
-            : [id])),
+          `a loose part of "${statement.body}"${statement.type === "shape" ? " made of points" : ""}`,
+          loose.flatMap(({ type, id }): readonly string[] =>
+            type === "joints" && statement.type === "shape" ? [] : [id]),
         );
         break;
       }
@@ -269,7 +268,7 @@ export function checkStatement(
           missing(["along", "places"], "Two places at least", "The cut leads nowhere.");
         break;
       }
-      if (statement.rest.length !== part.rest.length)
+      if (part.type !== "joints" && statement.rest.length !== part.rest.length)
         Reading.addFinding(report, {
           kind: "range", segments: [...segments, "rest"], value: statement.rest.length, expected: `${part.rest.length} numbers`,
           reason: `"${part.id}" has ${part.rest.length / 3} points.`, fix: "State a new place for each point of the part, in the same order.",

@@ -1,9 +1,6 @@
 import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieRigidTransform";
 
-/**
- * A model with joints that a performance moves, at rest in its place. SDFormat
- * FrameSemantics.cc:1745–1783 resolves the parent frame.
- */
+/** A model with joints that a performance moves, at rest in its resolved parent frame. */
 export interface IAutoMovieEnvironmentMechanism {
   /** Environment-relative occurrence, also used by route links. */
   readonly id: string;

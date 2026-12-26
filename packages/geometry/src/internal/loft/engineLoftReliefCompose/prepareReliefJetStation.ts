@@ -16,6 +16,7 @@ import { composeReliefBearing1 } from "./composeReliefBearing1";
 import { evalPreparedReliefNet } from "./evalPreparedReliefNet";
 import { fillReliefStationBasis } from "./fillReliefStationBasis";
 import { prepareReliefStationEntries } from "./prepareReliefStationEntries";
+import { cosBinary64, sinBinary64 } from "../../binary64/binary64Operations";
 
 const positiveModulo = AutoMovieGeometryMath.positiveModulo;
 const bearing = AutoMovieGeometryLoftReliefOperations.bearing;
@@ -236,8 +237,8 @@ export function prepareReliefJetStation(
         } else {
           const b: AutoMovieVector3Tuple = relief.turn;
           const x: number = t - preparedEntry.phaseCenter;
-          const c: number = Math.cos(x);
-          const sn: number = Math.sin(x);
+          const c: number = cosBinary64(x);
+          const sn: number = sinBinary64(x);
           e = [
             c * a[0] + sn * b[0],
             c * a[1] + sn * b[1],

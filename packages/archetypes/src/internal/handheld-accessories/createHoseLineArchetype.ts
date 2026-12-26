@@ -237,6 +237,17 @@ export function createHoseLineArchetype(
     ],
     // Checked with the bail shut and swung fully back.
     relations: [{ type: "apart", things: ["bailBar"], from: ["nozzle"] }],
+    fits: [
+      ...(limp ? [] : [{ parts: ["knuckle", "hose", "lead"], depth: radius }]),
+      {
+        parts: ["bailAxle", "nozzle", "bailArm-left", "bailArm-right"],
+        depth: scaled(0.5, thickness),
+      },
+      {
+        parts: ["bailBar", "bailArm-left", "bailArm-right"],
+        depth: scaled(0.5, thickness),
+      },
+    ],
     joints: [
       ...(limp
         ? []

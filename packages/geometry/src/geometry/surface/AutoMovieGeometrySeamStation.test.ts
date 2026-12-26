@@ -149,5 +149,42 @@ describe("AutoMovieGeometrySeamStation", (): void => {
     assert.deepEqual(AutoMovieGeometryStationHermite.unflat(
         AutoMovieGeometryStationHermite.flat(frame),
       ), frame, "flat");
+
+    // 5. Multi-scale invariance for curvatures, slopes, and copy plus < 3 station zero-curvature case.
+    for (const scale of [1e-2, 1, 1e2]) {
+      const ts: number[] = [0, 1 * scale, 3 * scale, 4 * scale];
+      const vs: number[][] = [
+        [0, 1 * scale],
+        [2 * scale, 1 * scale],
+        [1 * scale, 1 * scale],
+        [3 * scale, 1 * scale],
+      ];
+      const ms = AutoMovieGeometrySeamStation.curvatures(ts, vs);
+      const ss = AutoMovieGeometrySeamStation.slopes(ts, vs);
+      assert.equal(ms.length, 4);
+      assert.equal(ss.length, 4);
+      assert.ok(Math.abs(ms[1]![0]! - -3.75 / scale) <= 1e-11 / scale);
+      assert.ok(Math.abs(ss[0]![1]!) <= 1e-12);
+
+      // Two stations -> zero curvatures, exact secant slopes.
+      const m2 = AutoMovieGeometrySeamStation.curvatures([0, 2 * scale], [[1 * scale], [5 * scale]]);
+      assert.deepEqual(m2, [[0], [0]]);
+      const s2 = AutoMovieGeometrySeamStation.slopes([0, 2 * scale], [[1 * scale], [5 * scale]], m2);
+      assert.deepEqual(s2, [[2], [2]]);
+
+      const scaledCopy = AutoMovieGeometrySeamStation.copy(
+        {
+          y: 2 * scale,
+          coefficients: [1 * scale],
+          slopes: [2],
+          curvatures: [3 / scale],
+          frameSlopes: frame,
+          frameCurvatures: frame,
+        },
+        1,
+      );
+      assert.deepEqual(scaledCopy.slopes, [2]);
+      assert.deepEqual(scaledCopy.curvatures, [3 / scale]);
+    }
   });
 });

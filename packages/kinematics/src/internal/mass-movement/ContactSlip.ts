@@ -13,4 +13,6 @@ import type {
 export type ContactSlip = (
   stretch: IAutoMovieMotionInterval,
   second: number,
+  /** Index on the prepared slip grid, absent during adaptive subdivision. */
+  sample?: number,
 ) => IAutoMovieVector3 | null;

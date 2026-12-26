@@ -31,7 +31,8 @@ import { createDrawInspection } from "./createDrawInspection";
  * Scenarios:
  *
  * 1. Two views at each of two exact instants bind four fresh inspections and
- *    seek all four pictures. The delivery-camera reader runs twice. Moving to
+ *    seek all four pictures. Motion inspection visits the preceding frame.
+ *    The delivery-camera reader runs twice. Moving to
  *    the earlier instant again evaluates it again.
  * 2. A mutation of one returned packet leaves the next packet intact.
  * 3. A changed mode, delivery raster, delivery projection, camera layers,
@@ -223,6 +224,8 @@ test("reuses the stock inspection across draws of one subject", async (): Promis
             false,
             placed,
             forget,
+            undefined,
+            "motion",
           );
       },
     );

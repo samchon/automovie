@@ -41,7 +41,7 @@ export namespace weightHeld {
 
   /** Where a hand holds the bar. */
   export function gripAt(side: AutoMovieBodySide): ReturnType<typeof onPart> {
-    return onPart("bar", side === "left" ? "gripLeft" : "gripRight");
+    return onPart("bar", side === "left" ? "leftGrip" : "rightGrip");
   }
 
   /** One hand round the bar, as a contact of a course, turned on it by some degrees. */
@@ -51,7 +51,7 @@ export namespace weightHeld {
 
   /** The middle of the bar at a height and so far ahead, in metres of the scene or in lengths of a body. */
   export function barAt(grip: number, y: sized.ILength, z: sized.ILength): IAutoMovieMotionPlacing {
-    return { frame: shifted(onPart("bar", "gripLeft"), { x: -grip / 2 }), in: { type: "world" }, place: { x: 0, y, z }, spread: { distance: 0.03, angle: 10 } };
+    return { frame: shifted(onPart("bar", "leftGrip"), { x: -grip / 2 }), in: { type: "world" }, place: { x: 0, y, z }, spread: { distance: 0.03, angle: 10 } };
   }
 
   /**
@@ -64,7 +64,7 @@ export namespace weightHeld {
    */
   export function onSkin(part: string, grip: number, from: IAutoMovieInstantReference, arrives: IAutoMovieInstantReference, lasts: IAutoMovieInstantReference | null, shaft: number = SHAFT): IAutoMovieStagingGroup {
     return AutoMovieMotionContact.hold({
-      id: `bar on ${part}`, location: here(), from, arrives, a: onPart("a", part), b: shifted(onPart("bar", "gripLeft"), { x: -grip / 2 }), lasts, stance: UNSTATED,
+      id: `bar on ${part}`, location: here(), from, arrives, a: onPart("a", part), b: shifted(onPart("bar", "leftGrip"), { x: -grip / 2 }), lasts, stance: UNSTATED,
       hold: { x: bounded(0.05), y: { type: "held", value: shaft / 2 }, z: bounded(0.1), ...OPEN_TURNS },
     });
   }

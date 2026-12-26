@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanParameterError } from "../parameter-resolution/humanParameterError";
+import { HUMAN_JOINT_TABLE } from "./HUMAN_JOINT_TABLE";
 import { humanBranches } from "./humanBranches";
 import { humanCenterline } from "./humanCenterline";
 import { humanObservationFrame } from "./humanObservationFrame";
@@ -104,7 +105,7 @@ export function registeredPaths(
         const origin: IAutoMovieVector3 | undefined = previous === null
           ? { x: 0, y: 0, z: 0 } : landmarks.get(previous)?.center;
         if (!origin) return;
-        const target: IAutoMovieVector3 = bone === "leftFoot" || bone === "rightFoot"
+        const target: IAutoMovieVector3 = HUMAN_JOINT_TABLE.get(bone)?.part === "Foot"
           ? tip : stations[i + 1]!.position;
         const delta: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(target, position);
         const translation: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(position, origin);

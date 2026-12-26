@@ -1,19 +1,19 @@
 import type { AutoMovieBodySide, IAutoMovieFrameOffset } from "@automovie/interface";
 
 import type { sized } from "../../../internal/whole-body/sized";
-import { AutoMovieMotionGrip } from "../../../templates/interaction/handling/AutoMovieMotionGrip";
+import { grip } from "../../../internal/handling/grip";
 import { AXES } from "./AXES";
 import { limbs } from "./limbs";
 
-/** `AutoMovieMotionGrip.placeFor` for one hand of the person `a`, who faces +Z in the world. */
+/** `grip.placeFor` for one hand of the person `a`, who faces +Z in the world. */
 export function handAt(side: AutoMovieBodySide, { from = "chest", ...place }: handAt.IPlace): IAutoMovieFrameOffset {
-  return AutoMovieMotionGrip.placeFor({ ...place, body: "a", side, from: from === "world" ? { type: "world" } : from });
+  return grip.placeFor({ ...place, body: "a", side, from: from === "world" ? { type: "world" } : from });
 }
 export namespace handAt {
   /**
    * @template Length What it is stated in: metres of the scene or lengths of the body, or one of them alone where a case counts on with it.
    */
-  export interface IPlace<Length extends sized.ILength = sized.ILength> extends Omit<AutoMovieMotionGrip.IPlace, "body" | "side" | "from" | "out" | "up" | "ahead"> {
+  export interface IPlace<Length extends sized.ILength = sized.ILength> extends Omit<grip.IPlace, "body" | "side" | "from" | "out" | "up" | "ahead"> {
     /** Link whose joint and axes the place is measured in. The chest when absent. */
     readonly from?: "chest" | "neck" | "head" | "world";
     readonly out: Length;

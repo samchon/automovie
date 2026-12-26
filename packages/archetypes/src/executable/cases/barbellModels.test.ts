@@ -26,8 +26,8 @@ describe("a barbell", (): void => {
       assert.ok(Math.abs(low + half) < 1e-9, `right end ${low} at ${grip}`);
       assert.ok(Math.abs(high - half) < 1e-9, `left end ${high} at ${grip}`);
       for (const [id, x] of [
-        ["gripLeft", grip / 2],
-        ["gripRight", -grip / 2],
+        ["leftGrip", grip / 2],
+        ["rightGrip", -grip / 2],
       ] as const)
         assert.ok(
           Math.abs(barbell.affordances.find((site) => site.id === id)!.frame.translation.x - x) < 1e-9,

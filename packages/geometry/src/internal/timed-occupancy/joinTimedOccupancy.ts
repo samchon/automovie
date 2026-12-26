@@ -69,7 +69,7 @@ export function joinTimedOccupancy(
     ): number =>
       compareCodeUnits(x.a, y.a) || compareCodeUnits(x.b, y.b),
   );
-  const all: number = (sorted.length * (sorted.length - 1)) / 2;
+  const all: number = sorted.length < 2 ? 0 : (sorted.length * (sorted.length - 1)) / 2;
   const value: IAutoMovieTimedOccupancy.IResult = {
     pairs,
     counts: { tested, skipped: all - tested },
@@ -114,14 +114,14 @@ function readItems(items: readonly IAutoMovieTimedOccupancy.IItem[]): {
         violation("type", `${path}.id`, `Item id "${id}" must be unique; the later item is left out`, id),
       );
     ids.add(id);
-    if (start > end)
+    if (!(Number.isFinite(start) && Number.isFinite(end) && start <= end))
       violations.push(
         violation("range", `${path}.end`, `Item "${id}" must end at ${start} s or later, not at ${end} s; it is left out`, end),
       );
     const { min, max }: { min: IAutoMovieVector3; max: IAutoMovieVector3 } =
       bounds;
     for (const axis of ["x", "y", "z"] as const)
-      if (min[axis] > max[axis])
+      if (!(Number.isFinite(min[axis]) && Number.isFinite(max[axis]) && min[axis] <= max[axis]))
         violations.push(
           violation(
             "range",

@@ -25,6 +25,7 @@ export function createHorseCartArchetype(
   AutoMovieArchetypeCart.Dimension
 > {
   const body: ICartBody = declareCartBench({
+    axle: "axle",
     half: CART_BETWEEN_HUBS,
     cushion: addCartTerms([1, CART_BETWEEN_HUBS], [-1, { cushionInset: 1 }]),
     front: { singleTreeAhead: 1 },

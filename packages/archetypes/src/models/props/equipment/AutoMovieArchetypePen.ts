@@ -94,4 +94,14 @@ export namespace AutoMovieArchetypePen {
   /** The unit of each dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     STATIONERY_DRAW_UNITS;
+
+  /**
+   * Reference specimen measurements in metres and kilograms, for display and
+   * for callers without a measured pen.
+   */
+  export const REFERENCE: Readonly<Record<Dimension, number>> = {
+    length: 0.147,
+    thickness: 0.009,
+    mass: 0.007,
+  };
 }

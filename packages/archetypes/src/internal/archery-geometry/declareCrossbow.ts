@@ -213,6 +213,19 @@ export function declareCrossbow(
           ] as const)
         : []),
     ],
+    fits: [
+      { parts: ["foreStock", "upperLimb", "lowerLimb"], depth: thickness },
+      { parts: ["foreStock", "nockingPoint"], depth: build.string },
+      { parts: ["stock", "trigger"], depth: trigger },
+      ...(cranked
+        ? [
+            {
+              parts: ["crankArm", "crankGrip"],
+              depth: Math.max(thickness, build.crankGripRadius),
+            },
+          ]
+        : []),
+    ],
     connections: [
       {
         parent: { part: null },

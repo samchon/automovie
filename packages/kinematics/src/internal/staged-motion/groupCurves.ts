@@ -28,7 +28,6 @@ export function groupCurves(
     const place: number = places[number]!;
     if (place < 0) continue;
     if (
-      times.length === 2 &&
       isStill(coefficients, width) &&
       (!repeats ||
       repeats.rise.every((
@@ -82,8 +81,37 @@ function layGroup(
       coefficients.set(own.coefficients.subarray(4 * own.width * piece, 4 * own.width * (piece + 1)), 4 * (width * piece + column));
     column += own.width;
   }
-  return { times, passes: passesOf(first), width, coefficients, rises, slots };
+  const pieceCount: number = times.length - 1;
+  const passLength: number = times[pieceCount]! - times[0]!;
+  let bucketStart: Int32Array = EMPTY_BUCKETS;
+  let invBucketWidth: number = 0;
+  if (pieceCount >= 4 && passLength > 0) {
+    const bucketCount: number = pieceCount;
+    invBucketWidth = bucketCount / passLength;
+    bucketStart = new Int32Array(bucketCount + 1);
+    const t0: number = times[0]!;
+    let piece: number = 0;
+    for (let b: number = 0; b < bucketCount; ++b) {
+      const bStart: number = t0 + (b * passLength) / bucketCount;
+      while (piece + 1 < pieceCount && times[piece + 1]! <= bStart) ++piece;
+      bucketStart[b] = piece;
+    }
+    bucketStart[bucketCount] = pieceCount - 1;
+  }
+  return {
+    times,
+    passes: passesOf(first),
+    passLength,
+    width,
+    coefficients,
+    rises,
+    slots,
+    bucketStart,
+    invBucketWidth,
+  };
 }
+
+const EMPTY_BUCKETS: Int32Array = new Int32Array(0);
 
 function passesOf({ repeats }: IAutoMovieStagedCurve): number {
   return repeats?.count ?? 1;

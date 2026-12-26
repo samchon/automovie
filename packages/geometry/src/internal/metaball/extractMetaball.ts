@@ -7,6 +7,7 @@ import type {
 
 import type { AutoMovieGeometryMetaball } from "../../geometry/surface/AutoMovieGeometryMetaball";
 import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import type { IMetaballCorner } from "./IMetaballCorner";
 import type { IMetaballSupport } from "./IMetaballSupport";
 import { boundMetaball } from "./boundMetaball";
@@ -141,13 +142,16 @@ export function extractMetaball(
     // difference bits distinguish the seven outgoing edges from the point.
     const lo: IMetaballCorner = a.id < b.id ? a : b;
     const hi: IMetaballCorner = a.id < b.id ? b : a;
-    const exact: IMetaballCorner | null = !lo.level
-      ? lo
-      : !hi.level
-        ? hi
-        : null;
-    const key: number = exact
-      ? exact.id * 8
+    // A crossing can be distinct in density but coincide with a grid corner
+    // under the mesh weld. Give all such edges that corner's identity before
+    // triangulation, so a section reduced to a line emits no collapsed face.
+    const fraction: number = lo.level / (lo.level - hi.level);
+    const near: IMetaballCorner = fraction <= 0.5 ? lo : hi;
+    const [x, y, z]: AutoMovieVector3Tuple = near.point;
+    const atCorner: boolean = Math.min(fraction, 1 - fraction) * spacing <=
+      weldDistance(Math.max(Math.abs(x), Math.abs(y), Math.abs(z)));
+    const key: number = atCorner
+      ? near.id * 8
       : lo.id * 8 +
         Number(lo.point[0] !== hi.point[0]) +
         2 * Number(lo.point[1] !== hi.point[1]) +
@@ -158,9 +162,8 @@ export function extractMetaball(
     if (id >= maxVertices || positions.length > 0xffff_ffff - 3)
       abort("budget", `The surface needs more vertices than maxVertices, ${maxVertices}, or one position buffer holds.`);
     reserve(512);
-    const p: AutoMovieVector3Tuple = [...(exact ?? lo).point];
-    if (!exact) {
-      const fraction: number = lo.level / (lo.level - hi.level);
+    const p: AutoMovieVector3Tuple = [...(atCorner ? near : lo).point];
+    if (!atCorner) {
       for (let axis: number = 0; axis < 3; ++axis)
         p[axis] =
           lo.point[axis]! + fraction * (hi.point[axis]! -

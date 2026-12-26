@@ -11,6 +11,7 @@ export const PREDICATE_FIELDS: Readonly<Record<string, StatementFields>> = {
     tolerance: { type: "number", bounds: { above: 0 } },
   },
   active: { statement: { type: "statement" } },
+  after: { moment: { type: "moment" } },
   taken: { frame: { type: "frame" } },
   all: { of: parts },
   any: { of: parts },

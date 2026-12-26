@@ -314,7 +314,6 @@ export namespace AutoMovieMotionStrike {
   export function outcomes(
     { id, location, after: from, latest, cases, otherwise }: IOutcomes,
   ): IAutoMovieStagingGroup {
-    const [first] = cases;
     // An answer stands in a case of the choice of this group, so what it names outside itself lies two further out.
     const answer = (
       statements: readonly IAutoMovieStagingStatement[],
@@ -322,19 +321,21 @@ export namespace AutoMovieMotionStrike {
       const own: ReadonlySet<string> = idsOf(statements);
       return outward.statements(outward.statements(statements, [own]), [own]);
     };
-    return {
-      type: "group", id, location,
+    return stated({
+      type: "group" as const, id, location,
       statements: located(location, [
         after("begin", outward(from), 0),
-        // It only marks that the latest moment has come. What it asks is never needed.
-        { type: "condition", id: "late", when: during(outward(latest), null), that: touching(first.a, first.b) },
         {
           type: "instant", id: "met",
           at: {
             type: "event", after: at("begin"),
-            that: { type: "any", of: [...cases.map((
-              { a, b }: IOutcomes.ICase,
-            ) => touching(a, b)), { type: "active", statement: "late" }] },
+            that: {
+              type: "any",
+              of: [
+                ...cases.map(({ a, b }: IOutcomes.ICase) => touching(a, b)),
+                { type: "after", moment: outward(latest) },
+              ],
+            },
           },
         },
         {
@@ -346,7 +347,7 @@ export namespace AutoMovieMotionStrike {
         },
         after("end", edge("outcome", "end"), 0),
       ]),
-    };
+    });
   }
 
   function times(

@@ -10,6 +10,7 @@ import { slitLimits } from "../garment-pattern/slitLimits";
 import { solidAt } from "../garment-pattern/solidAt";
 import type { IShirtStyle } from "../garment-shirt/IShirtStyle";
 import { cuffSites } from "../garment-shirt/cuffSites";
+import { hemBandDepth } from "../garment-shirt/hemBandDepth";
 import { placketButtons } from "../garment-shirt/placketButtons";
 import { sideLevels } from "../garment-shirt/sideLevels";
 import { wearSite } from "../garment-shirt/wearSite";
@@ -30,6 +31,8 @@ export function coatStyle(params: Coat.IParams): IShirtStyle {
   const {
     pocket, zip, stations, button = GARMENT_FASTENERS.coatButton, slider = GARMENT_FASTENERS.slider,
   } = params;
+  const hemDepth: number = hemBandDepth(params);
+  const hemSuffix: string = hemDepth > 0 ? ".hem" : "";
   const pull = zip ? zipSite("zipPull", stations) : [];
   const front = zip
     ? { sites: pull, solids: pull.map(({ id }) => solidAt(id, slider)) }
@@ -48,7 +51,7 @@ export function coatStyle(params: Coat.IParams): IShirtStyle {
     ...(zip ? {} : { lapped: neck.type === "stand" ? "stand" : "lapel" } as const),
     ...(neck.type === "stand" ? {} : { lapel: neck.type === "shawl" ? {} : { gorge: neck.params.collar.gorge } }),
     parts: [
-      ...(params.belt ? [coatBelt(params.belt, params.allowance.seam)] : []),
+      ...(params.belt ? [coatBelt(params.belt, params.allowance.seam, hemDepth)] : []),
       left.part,
       right.part,
     ],
@@ -59,26 +62,26 @@ export function coatStyle(params: Coat.IParams): IShirtStyle {
       ...SIDES.flatMap(([side, word]): IAutoMovieGarmentSite[] => [
         {
           type: "socket",
-          id: `${side}SleeveOpening`,
+          id: `${side}SleeveMouth`,
           depth: (params[side] ?? params.left).length,
           at: { type: "opening", opening: `${side}.cuff` },
         },
         {
           type: "ledge",
-          id: `frontEdge${word}`,
+          id: `front${word}Edge`,
           at: { type: "run", piece: `${side}.placket`, run: "front" },
         },
         {
           type: "ledge",
-          id: `hem${word}`,
-          at: { type: "run", piece: `${side}.front`, run: "hem" },
+          id: `${side}Hem`,
+          at: { type: "run", piece: `${side}.front${hemSuffix}`, run: "hem" },
         },
       ]),
       // The hem starts at the centre back, beside the seam of both backs.
       {
         type: "ledge",
-        id: "hemCenterBack",
-        at: { type: "run", piece: "left.back", run: "hem", to: 1 / 4 },
+        id: "backHem",
+        at: { type: "run", piece: `left.back${hemSuffix}`, run: "hem", to: 1 / 4 },
       },
       ...front.sites,
     ],
@@ -92,7 +95,7 @@ export function coatStyle(params: Coat.IParams): IShirtStyle {
       {
         path: "pocket.level",
         value: pocket.level,
-        above: pocket.depth,
+        above: hemDepth + pocket.depth,
         below: "underarm",
         reason: "the pocket lies between the hem and the armhole",
       },

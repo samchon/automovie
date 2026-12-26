@@ -1,4 +1,5 @@
 import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
+import { atan2Binary64 } from "../../binary64/binary64Operations";
 
 /**
  * Read a point jet's atan2 as a jet.
@@ -25,7 +26,7 @@ export function phaseJet(
     );
   }
   return [
-    Math.atan2(y[0], x[0]),
+    atan2Binary64(y[0], x[0]),
     first(1),
     first(2),
     second(1, 1, 3),

@@ -443,7 +443,49 @@ export function createEspressoMachine(
       ...(tamped ? tamper.connections : []),
       ...(coffee?.connections ?? []),
     ],
-    ...(coffee && { outputs: coffee.outputs, rig: { channels: coffee.channels } }),
+    fits: [
+      // Each spout meets the round spout bar on its axis.
+      { parts: ["spoutBar", "spoutLeft", "spoutRight"], depth: pipe },
+      // The portafilter neck is seated inside the basket wall.
+      ...(made.cupOuter > neck.from
+        ? [
+            {
+              parts: ["basketWall", "portafilterNeck"],
+              depth: scaled(made.cupOuter - neck.from, group),
+            },
+          ]
+        : []),
+      // The wand mount and steam wand meet inside the ball joint.
+      {
+        parts: ["wandMount", "wandBall", "wand"],
+        depth: scaled(Math.max(1, made.wandBall), wandRadius),
+      },
+    ],
+    ...(coffee && { outputs: coffee.outputs }),
+    ...(coffee || tamped
+      ? {
+          rig: {
+            ...(coffee && { channels: coffee.channels }),
+            ...(tamped && {
+              coordinates: [
+                {
+                  coordinate: { of: "tamperLift" },
+                  stiffness: 0,
+                  damping: 0,
+                  friction: 0,
+                },
+              ],
+              loose: [
+                {
+                  type: "joints" as const,
+                  id: "tamperLoose",
+                  joints: ["tamperLift"],
+                },
+              ],
+            }),
+          },
+        }
+      : {}),
     relations: [
       // A cup fits under the spouts, locked in and turned out.
       {
@@ -553,7 +595,7 @@ export function createEspressoMachine(
         rides: "portafilter",
       },
       {
-        id: "cupTray",
+        id: "cupTop",
         at: {
           part: null,
           offset: { y: trayTop, z: difference(halfDepth, halfTray) },

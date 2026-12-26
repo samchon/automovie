@@ -72,26 +72,41 @@ export function relaxHumanSkinShift(
       }
     }
   apply(shift, image);
+  let size: number = 0;
   for (let i: number = 0; i < length; ++i) {
-    first += residual[i]! ** 2 / diagonal[i]!;
-    residual[i]! -= image[i]!;
+    const d: number = diagonal[i]!;
+    const rhs: number = residual[i]!;
+    first += (rhs * rhs) / d;
+    const r: number = rhs - image[i]!;
+    residual[i] = r;
+    size += (r * r) / d;
   }
   let last: number = Infinity;
   for (let turn: number = 0; turn < TURNS; ++turn) {
-    let size: number = 0;
-    for (let i: number = 0; i < length; ++i)
-      size += residual[i]! ** 2 / diagonal[i]!;
     if (size <= PRECISION * first) return;
+    const beta: number = size / last;
     for (let i: number = 0; i < length; ++i)
-      step[i] = residual[i]! / diagonal[i]! + size / last * step[i]!;
+      step[i] = residual[i]! / diagonal[i]! + beta * step[i]!;
     apply(step, image);
     let along: number = 0;
     for (let i: number = 0; i < length; ++i) along += step[i]! * image[i]!;
+    const alpha: number = size / along;
+    if (turn + 1 === TURNS) {
+      for (let i: number = 0; i < length; ++i) {
+        shift[i]! += alpha * step[i]!;
+        residual[i]! -= alpha * image[i]!;
+      }
+      return;
+    }
+    let nextSize: number = 0;
     for (let i: number = 0; i < length; ++i) {
-      shift[i]! += size / along * step[i]!;
-      residual[i]! -= size / along * image[i]!;
+      shift[i]! += alpha * step[i]!;
+      const r: number = residual[i]! - alpha * image[i]!;
+      residual[i] = r;
+      nextSize += (r * r) / diagonal[i]!;
     }
     last = size;
+    size = nextSize;
   }
 }
 

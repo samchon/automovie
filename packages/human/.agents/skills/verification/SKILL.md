@@ -9,8 +9,9 @@ description: Tests the laws and the skin of the figure, measures its cost and de
 
 - Change each authored measure and require the drawn skin to follow it, also on one side alone.
 - Use synthetic or analytic bodies, and require bilateral symmetry only under symmetric inputs.
+- Assert closed-manifold invariants on assembled skin: zero open boundary edges, consistent outward winding and no self-intersections.
 - Compare the drawn skin with the collision solids and contact sites at the same landmarks, for people of different builds.
-- Require that a polygon-only request leaves skin preparation unused.
+- Guard bounded-scope, single-pass preparation with deterministic [work-count guards](../../../../../.agents/skills/development/testing/unit.md#work-count-guards) rather than wall-clock timers, including confirming that a polygon-only request skips skin preparation.
 - For body, skeleton, placement or contact changes, also run the affected motion compiler and declaration suites under the [local run rules](../../../../../.agents/skills/development/testing/running.md#local-runs).
 - The `capture` and `inspect` scripts and their variants skip the type check, so check a changed tool under [type checking](../../../../../.agents/skills/development/testing/running.md#type-checking) before trusting its output.
 

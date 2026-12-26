@@ -35,7 +35,7 @@
   },
   "scripts": {
     "test": "vitest run",
-    "test:cases": "vitest run src/executable/cases/staged/listStagedCases.test.ts",
+    "test:cases": "vitest run src/executable/cases/staged/listStagedCases.test.ts src/executable/cases/staged/stagedCases.01.test.ts src/executable/cases/staged/stagedCases.02.test.ts src/executable/cases/staged/stagedCases.03.test.ts src/executable/cases/staged/stagedCases.04.test.ts src/executable/cases/staged/stagedCases.05.test.ts src/executable/cases/staged/stagedCases.06.test.ts src/executable/cases/staged/stagedCases.07.test.ts src/executable/cases/staged/stagedCases.08.test.ts src/executable/cases/staged/stagedCases.09.test.ts src/executable/cases/staged/stagedCases.10.test.ts src/executable/cases/staged/stagedCases.11.test.ts src/executable/cases/staged/stagedCases.12.test.ts",
     "build": "rimraf lib && ttsc -p tsconfig.build.json && rolldown -c ../../config/rolldown.config.ts",
     "prepack": "node ../../scripts/copy-package-files.ts",
     "evidence": "evidence check && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/satisfied.ts"

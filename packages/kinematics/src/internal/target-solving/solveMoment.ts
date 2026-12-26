@@ -64,7 +64,13 @@ export function solveMoment(
       side: props.side,
       seconds: props.seconds,
       near: pose,
-      ...weighUnknowns({ staging, part, stated: props.stated, bases: props.bases }),
+      ...weighUnknowns({
+        staging,
+        part,
+        stated: props.stated,
+        bases: props.bases,
+        ...(props.carried === undefined ? {} : { carried: props.carried }),
+      }),
       guess: props.guess,
       kept,
       ways: props.ways.filter((way) => part.statements.includes(way.statement)),
@@ -79,7 +85,14 @@ export function solveMoment(
       moved: [],
       solids: props.solids === null
         ? null
-        : solidsOf(props.solids.solids, props.solids.first, new Set(bodies)),
+        : solidsOf(
+            props.solids.solids,
+            props.solids.first,
+            new Set(bodies),
+            new Set(),
+            new Set(part.statements),
+            { staging, unknowns: part.unknowns },
+          ),
       bases: null,
       masses: props.masses.filter((mass) =>
         mass.bodies.some((body) => bodies.includes(body)),
@@ -89,6 +102,7 @@ export function solveMoment(
         ? null
         : boundRates(part.unknowns, props.rates),
       rounds: ROUNDS,
+      ...(passes.boundReach === undefined ? {} : { boundReach: passes.boundReach }),
     });
     const solved = locateFindings(
       staging,
@@ -120,7 +134,8 @@ const ROUNDS: number = 20;
 
 /** What one moment is solved from. */
 interface IMomentRequest {
-  readonly passes: Pick<IPasses, "sweepTree" | "placeFrames" | "solvePose" | "tell">;
+  readonly passes: Pick<IPasses, "sweepTree" | "placeFrames" | "solvePose" | "tell"> &
+    Partial<Pick<IPasses, "boundReach">>;
   readonly staging: IAutoMovieResolvedStaging;
   readonly reads: IAutoMovieResolvedReads;
   /** Name of the moment, which its records are kept under. */
@@ -146,6 +161,8 @@ interface IMomentRequest {
   readonly rates?: IRateBound;
   /** Which freedoms have a value from a base there, and the numbers of these bases. */
   readonly stated: IStated;
+  /** Bodies whose roots are carried rigidly by a holding relation included in `order.parts`. */
+  readonly carried?: ReadonlySet<number>;
   readonly bases: readonly number[];
   /** Frames that belong to another movement than this one. */
   readonly tracks: NonNullable<AutoMovieKinematicsPoseSolve.IProps["tracks"]>;

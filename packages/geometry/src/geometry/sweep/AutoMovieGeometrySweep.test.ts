@@ -13,6 +13,7 @@ import type {
   IAutoMovieSurfaceCage,
   IAutoMovieSurfaceConstruction,
   IAutoMovieSurfaceCoordinate,
+  IAutoMovieSurfaceCurveRig,
   IAutoMovieSurfaceLocation,
   IAutoMovieSurfaceNetwork,
   IAutoMovieSurfaceRig,
@@ -37,6 +38,7 @@ import {
   sweepTransitionTube,
 } from "../../internal/test/engine/sweepTransitionTube";
 import type { IAutoMovieSurfaceRegistry } from "../surface/IAutoMovieSurfaceRegistry";
+import type { IAutoMovieSurfaceSample } from "../surface/IAutoMovieSurfaceSample";
 import type { IAutoMovieSweepTransport } from "./IAutoMovieSweepTransport";
 import type { IAutoMovieSweepRig } from "./IAutoMovieSweepRig";
 
@@ -1856,5 +1858,641 @@ describe("AutoMovieGeometrySweep.layoutSurfaceTransition", (): void => {
             AutoMovieGeometrySweep.layoutSurfaceTransition(start, end, rows),
           message,
         ), label);
+  });
+
+  test("verifies mesh-sweep, sweep-volume and subdivision-limit public operations across scales and refusals", (): void => {
+    const still: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+    const circleSection = (r: number): IAutoMovieSweep.IStation["section"] => ({
+      type: "superellipse",
+      right: r,
+      left: r,
+      up: r,
+      down: r,
+      exponents: { upperRight: 2, upperLeft: 2, lowerLeft: 2, lowerRight: 2 },
+    });
+
+    for (const scale of [0.1, 1, 10]) {
+      const r: number = 0.25 * scale;
+      const len: number = 2 * scale;
+      const sweepSpec: IAutoMovieSweep = {
+        spine: {
+          points: [
+            { x: 0, y: 0, z: 0 },
+            { x: 0, y: len, z: 0 },
+          ],
+          normal: { x: 0, y: 0, z: 1 },
+        },
+        stations: [
+          { at: 0, section: circleSection(r) },
+          { at: 1, section: circleSection(r) },
+        ],
+      };
+
+      // interpolateMonotone, compileSweepProfile, compileSweepGuide, checkSweepFeature, compileSweepFeature
+      const mono = AutoMovieGeometrySweep.interpolateMonotone({
+        knots: [0, 0.5, 1],
+        values: [scale, 2 * scale, 3 * scale],
+      });
+      assert.ok(Math.abs(mono(0.5) - 2 * scale) <= 1e-12 * scale);
+      const prof = AutoMovieGeometrySweep.compileSweepProfile(
+        [{ at: 0, value: scale }, { at: 1, value: 2 * scale }],
+        "test-profile",
+      );
+      assert.ok(Math.abs(prof(0.5) - 1.5 * scale) <= 1e-12 * scale);
+      const guide = AutoMovieGeometrySweep.compileSweepGuide(
+        { angle: -Math.PI / 2, radii: [{ at: 0, value: r }, { at: 1, value: r }] },
+        0,
+      );
+      assert.ok(Math.abs(guide.angle - 1.5 * Math.PI) <= 1e-12);
+      assert.ok(Math.abs(guide.radius(0.5) - r) <= 1e-12 * scale);
+
+      const feat: IAutoMovieSweep.IFeature = {
+        type: "offset",
+        width: 0.1 * scale,
+        points: [
+          { at: 0.2, angle: 0, offset: 0.05 * scale },
+          { at: 0.8, angle: 0, offset: 0.05 * scale },
+        ],
+      };
+      AutoMovieGeometrySweep.checkSweepFeature(feat, 0);
+      const compFeat = AutoMovieGeometrySweep.compileSweepFeature(feat, {
+        length: len,
+        radius: r,
+      });
+      assert.ok(Number.isFinite(compFeat.displacement(0.5, 0, r, len, (): number => r)));
+
+      // parameterizeSweepSection, sampleSketchSection, sampleSweepSection
+      const sketchSec = {
+        type: "sketch" as const,
+        segments: [
+          { kind: "conic" as const, p0: { x: r, y: 0 }, p1: { x: r, y: r }, p2: { x: 0, y: r }, weight: Math.SQRT1_2 },
+          { kind: "conic" as const, p0: { x: 0, y: r }, p1: { x: -r, y: r }, p2: { x: -r, y: 0 }, weight: Math.SQRT1_2 },
+          { kind: "conic" as const, p0: { x: -r, y: 0 }, p1: { x: -r, y: -r }, p2: { x: 0, y: -r }, weight: Math.SQRT1_2 },
+          { kind: "conic" as const, p0: { x: 0, y: -r }, p1: { x: r, y: -r }, p2: { x: r, y: 0 }, weight: Math.SQRT1_2 },
+        ],
+      };
+      const paramSec = AutoMovieGeometrySweep.parameterizeSweepSection(sketchSec);
+      assert.equal(paramSec.segments, 4);
+      const skSample = AutoMovieGeometrySweep.sampleSketchSection(sketchSec, 0.25);
+      assert.ok(Math.abs(skSample.y - r) <= 1e-11 * scale);
+      const radii = AutoMovieGeometrySweep.sampleSweepSection({
+        section: circleSection(r),
+        count: 8,
+      });
+      assert.equal(radii.length, 8);
+      assert.ok(radii.every((v: number): boolean => Math.abs(v - r) <= 1e-11 * scale));
+
+      // transportSweepSpine, loadSweepSpine, pathSweepTransport, frameSweepSpine, orientSweep
+      const tr = AutoMovieGeometrySweep.transportSweepSpine(2, true);
+      tr.points.set([0, 0, 0, 0, len, 0]);
+      tr.normal.set([0, 0, 1]);
+      tr.update();
+      const loaded = AutoMovieGeometrySweep.loadSweepSpine(sweepSpec.spine, true);
+      assert.equal(loaded.success, true);
+      if (loaded.success) {
+        const path = AutoMovieGeometrySweep.pathSweepTransport(loaded.value);
+        assert.ok(Math.abs(path.length - len) <= 1e-11 * scale);
+        const ori = AutoMovieGeometrySweep.orientSweep({
+          transport: loaded.value,
+          knots: new Float64Array([0, 1]),
+          fixed: false,
+        });
+        ori.update();
+        const frameBuf: Float64Array = new Float64Array(12);
+        ori.frame(0.5, frameBuf, 0);
+        assert.ok(Math.abs(frameBuf[1]! - 0.5 * len) <= 1e-11 * scale);
+      }
+      const framed = AutoMovieGeometrySweep.frameSweepSpine(sweepSpec.spine);
+      assert.equal(framed.success, true);
+
+      // compileSweep, locateSweepPoint, meshSweep, sampleParameterSweep
+      const compiled: IAutoMovieSweepSurface = AutoMovieGeometrySweep.compileSweep(sweepSpec);
+      const loc = AutoMovieGeometrySweep.locateSweepPoint({
+        surface: compiled,
+        point: { x: 2 * r, y: 0.5 * len, z: 0 },
+        separation: 0.2 * scale,
+      });
+      assert.ok(Math.abs(loc.u - 0.5) <= 1e-6 && Math.abs(loc.offset - r) <= 1e-6 * scale);
+      const meshed = AutoMovieGeometrySweep.meshSweep({
+        sweep: sweepSpec,
+        rows: [0, 0.5, 1],
+        columns: 8,
+      });
+      assert.equal(meshed.success, true);
+
+      const paramSweep: IAutoMovieSweep = {
+        spine: sweepSpec.spine,
+        stations: sweepSpec.stations,
+        correspondence: "parameter",
+      };
+      const compiledParam = AutoMovieGeometrySweep.compileSweep(paramSweep);
+      const paramFrame: Float64Array = new Float64Array([0, 0.5 * len, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0]);
+      const writeParam = AutoMovieGeometrySweep.sampleParameterSweep({
+        surface: compiledParam,
+        u: 0.5,
+        v: 0,
+        cell: [0, 0, 0, 0],
+        frame: 0,
+        scale: (): number => 0,
+        readScale: (): number => 1,
+        frames: (): Float64Array => paramFrame,
+      });
+      const outPt: Float64Array = new Float64Array(3);
+      writeParam(outPt, 0);
+      assert.ok(Math.abs(outPt[0]! - r) <= 1e-11 * scale);
+
+      // bufferBones, rigSweep, poseSweep
+      const restBones: IAutoMovieResolvedBone[] = [
+        { bone: "b0", localRotation: still, worldPosition: { x: 0, y: 0, z: 0 }, worldRotation: still },
+        { bone: "b1", localRotation: still, worldPosition: { x: 0, y: len, z: 0 }, worldRotation: still },
+      ];
+      const posedBones: IAutoMovieResolvedBone[] = [
+        restBones[0]!,
+        { bone: "b1", localRotation: still, worldPosition: { x: 0, y: 1.2 * len, z: 0 }, worldRotation: still },
+      ];
+      const boneBuf = AutoMovieGeometrySweep.bufferBones(restBones);
+      const ptIn: Float64Array = new Float64Array([0, len, 0]);
+      const ptOut: Float64Array = new Float64Array(3);
+      boneBuf.apply(1, ptIn, 0, ptOut, 0);
+      assert.deepEqual(Array.from(ptOut), [0, len, 0]);
+      boneBuf.update(posedBones);
+      boneBuf.apply(1, ptIn, 0, ptOut, 0);
+      assert.ok(Math.abs(ptOut[1]! - 1.2 * len) <= 1e-12 * scale);
+      boneBuf.reset();
+
+      const riggedSweep = AutoMovieGeometrySweep.rigSweep({ sweep: sweepSpec });
+      const riggedWriter = riggedSweep.sample(0.5, 0, [0, 0, 0, 0]);
+      riggedSweep.seal();
+      const rigPt: Float64Array = new Float64Array(3);
+      riggedWriter(rigPt, 0);
+      assert.ok(
+        Math.abs(rigPt[1]! - 0.5 * len) <= 1e-11 * scale &&
+          Math.abs(Math.sqrt(rigPt[0]! ** 2 + rigPt[2]! ** 2) - r) <= 1e-11 * scale,
+      );
+
+      const posedSweep = AutoMovieGeometrySweep.poseSweep({
+        sweep: sweepSpec,
+        binding: {
+          points: ["b0", "b1"],
+          stations: [[{ joint: "b0", weight: 1 }], [{ joint: "b1", weight: 1 }]],
+        },
+        rest: restBones,
+        posed: posedBones,
+        volumeDeviation: 1e-3,
+      });
+      assert.equal(posedSweep.success, true);
+
+      // momentSweepSections, integrateSweepVolume, measureSweepVolume, settleSweepVolume, preserveSweepVolume
+      const expectedVol: number = Math.PI * r * r * len;
+      const volRes = AutoMovieGeometrySweep.measureSweepVolume(compiled, 1e-3);
+      assert.ok(Math.abs(volRes.volume - expectedVol) <= 1e-2 * expectedVol);
+      const moments = AutoMovieGeometrySweep.momentSweepSections(compiled, 4, 16);
+      assert.equal(moments.length, 12);
+      const framesArr: Float64Array = new Float64Array(12 * 9);
+      for (let j: number = 0; j <= 8; ++j) {
+        const yVal: number = (len * j) / 8;
+        framesArr.set([0, yVal, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0], 12 * j);
+      }
+      const intVol: number = AutoMovieGeometrySweep.integrateSweepVolume(
+        moments,
+        new Float64Array([1, 1, 1, 1]),
+        framesArr,
+      );
+      assert.ok(Math.abs(intVol - expectedVol) <= 1e-2 * expectedVol);
+      const settled = AutoMovieGeometrySweep.settleSweepVolume(
+        expectedVol,
+        (f: number): number => expectedVol * 0.5 * f * f,
+        1e-6,
+      );
+      assert.equal(settled.success, true);
+      assert.ok(Math.abs(settled.value - Math.SQRT2) <= 1e-4);
+
+      if (loaded.success) {
+        const ori = AutoMovieGeometrySweep.orientSweep({
+          transport: loaded.value,
+          knots: new Float64Array([0, 1]),
+          fixed: false,
+        });
+        ori.update();
+        const scalesOut: Float64Array = new Float64Array(2);
+        const preserve = AutoMovieGeometrySweep.preserveSweepVolume({
+          surface: compiled,
+          orientation: ori,
+          joints: [true, true],
+          scaleU: [0, 1],
+          girth: new Float64Array([1, 1]),
+          scales: scalesOut,
+          deviation: 1e-3,
+        });
+        assert.equal(preserve(), 1);
+        assert.ok(Math.abs(scalesOut[0]! - 1) <= 1e-4);
+      }
+
+      // stencilSubdivisionLimit, solveSubdivisionLimit, fitSubdivisionLimit on a scaled cube
+      const cubeFaces: readonly (readonly number[])[] = [
+        [0, 3, 2, 1],
+        [4, 5, 6, 7],
+        [0, 1, 5, 4],
+        [1, 2, 6, 5],
+        [2, 3, 7, 6],
+        [3, 0, 4, 7],
+      ];
+      const cubeTargets: number[] = [
+        0, 0, 0, scale, 0, 0, scale, scale, 0, 0, scale, 0,
+        0, 0, scale, scale, 0, scale, scale, scale, scale, 0, scale, scale,
+      ];
+      const stencil = AutoMovieGeometrySweep.stencilSubdivisionLimit(cubeFaces, 8);
+      assert.equal(stencil.count, 8);
+      const solvedPos: Float64Array = new Float64Array(24);
+      const resSolved: number = AutoMovieGeometrySweep.solveSubdivisionLimit({
+        stencil,
+        targets: cubeTargets,
+        free: new Uint8Array(8).fill(1),
+        positions: solvedPos,
+        scratch: new Float64Array(24),
+      });
+      assert.ok(resSolved <= 1e-8 * scale);
+      const fitted = AutoMovieGeometrySweep.fitSubdivisionLimit({
+        faces: cubeFaces,
+        targets: cubeTargets,
+      });
+      assert.ok(fitted.residual <= 1e-8 * scale);
+    }
+
+    // Refusals & NaN guards across Wave 19 functions
+    assert.throws(() =>
+      AutoMovieGeometrySweep.checkSweepFeature(
+        { type: "offset", width: Number.NaN, points: [{ at: 0, angle: 0, offset: 0 }, { at: 1, angle: 0, offset: 0 }] },
+        0,
+      ),
+    );
+    assert.throws(() =>
+      AutoMovieGeometrySweep.compileSweepProfile([{ at: 0, value: Number.NaN }, { at: 1, value: 1 }], "p"),
+    );
+    assert.throws(() =>
+      AutoMovieGeometrySweep.interpolateMonotone({ knots: [0, Number.NaN], values: [1, 2] }),
+    );
+    assert.throws(() =>
+      AutoMovieGeometrySweep.parameterizeSweepSection({
+        type: "superellipse",
+        right: Number.NaN,
+        left: 1,
+        up: 1,
+        down: 1,
+        exponents: { upperRight: 2, upperLeft: 2, lowerLeft: 2, lowerRight: 2 },
+      }),
+    );
+    assert.throws(() =>
+      AutoMovieGeometrySweep.sampleSweepSection({ section: circleSection(1), count: Number.NaN }),
+    );
+    assert.throws(() => AutoMovieGeometrySweep.transportSweepSpine(Number.NaN, true));
+    const unitCompiled = AutoMovieGeometrySweep.compileSweep({
+      spine: { points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }], normal: { x: 0, y: 0, z: 1 } },
+      stations: [{ at: 0, section: circleSection(0.5) }],
+    });
+    assert.throws(() =>
+      AutoMovieGeometrySweep.locateSweepPoint({
+        surface: unitCompiled,
+        point: { x: 1, y: 0.5, z: 0 },
+        separation: Number.NaN,
+      }),
+    );
+    assert.throws(() =>
+      AutoMovieGeometrySweep.measureSweepVolume(unitCompiled, Number.POSITIVE_INFINITY),
+      RangeError,
+    );
+    assert.throws(() => AutoMovieGeometrySweep.stencilSubdivisionLimit([[0, 1, 2]], 3));
+    assert.throws(() =>
+      AutoMovieGeometrySweep.fitSubdivisionLimit({ faces: [[0, 1, 2, 3]], targets: [0, 0] }),
+    );
+  });
+
+  test("verifies all surface-rig public operations across scales, axes and refusals", (): void => {
+    const still: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+    function circleSection(radius: number): IAutoMovieSweep.IStation["section"] {
+      return {
+        type: "radial",
+        radii: [radius, radius, radius, radius, radius, radius, radius, radius],
+      };
+    }
+
+    // reachSurfaceCell across positive, negative, zero and boundary steps
+    assert.deepEqual(AutoMovieGeometrySweep.reachSurfaceCell(0.25, false, false), [0.25, 0.25]);
+    assert.deepEqual(AutoMovieGeometrySweep.reachSurfaceCell(0.25, true, false), [Infinity, 0.25]);
+    assert.deepEqual(AutoMovieGeometrySweep.reachSurfaceCell(-0.25, true, false), [0.25, Infinity]);
+    assert.deepEqual(AutoMovieGeometrySweep.reachSurfaceCell(0, false, false), [Infinity, Infinity]);
+
+    // layoutSurfaceTransition across growing/shrinking bands and invalid counts
+    const growQuads = AutoMovieGeometrySweep.layoutSurfaceTransition(4, 8, 3);
+    const shrinkQuads = AutoMovieGeometrySweep.layoutSurfaceTransition(8, 4, 3);
+    assert.ok(growQuads.length > 0 && shrinkQuads.length === growQuads.length);
+    assert.throws(() => AutoMovieGeometrySweep.layoutSurfaceTransition(1.5, 4, 2));
+    assert.throws(() => AutoMovieGeometrySweep.layoutSurfaceTransition(Number.NaN, 4, 2));
+
+    for (const scale of [0.1, 1, 10]) {
+      const r: number = 0.25 * scale;
+      const len: number = 2 * scale;
+      const baseSweep: IAutoMovieSweep = {
+        spine: {
+          points: [
+            { x: 0, y: 0, z: 0 },
+            { x: 0, y: len, z: 0 },
+          ],
+          normal: { x: 0, y: 0, z: 1 },
+        },
+        stations: [
+          { at: 0, section: circleSection(r) },
+          { at: 1, section: circleSection(r) },
+        ],
+      };
+
+      // rigSurfaceCoons on a 3x3 scaled planar grid
+      const coonsGrid: number[][] = [
+        [0, 1, 2],
+        [3, 4, 5],
+        [6, 7, 8],
+      ];
+      const coonsPos: Float64Array = new Float64Array([
+        0, 0, 0, scale, 0, 0, 2 * scale, 0, 0,
+        0, scale, 0, -99, -99, -99, 2 * scale, scale, 0,
+        0, 2 * scale, 0, scale, 2 * scale, 0, 2 * scale, 2 * scale, 0,
+      ]);
+      AutoMovieGeometrySweep.rigSurfaceCoons(coonsGrid)(coonsPos);
+      assert.ok(Math.abs(coonsPos[12]! - scale) <= 1e-12 * scale);
+      assert.ok(Math.abs(coonsPos[13]! - scale) <= 1e-12 * scale);
+
+      // rigSurfaceCurve (plain, across, along)
+      const ptA = {
+        write: (out: Float64Array, at: number): void => {
+          out[at] = 0;
+          out[at + 1] = 0;
+          out[at + 2] = 0;
+        },
+        probe: null,
+      };
+      const ptB = {
+        write: (out: Float64Array, at: number): void => {
+          out[at] = scale;
+          out[at + 1] = 0;
+          out[at + 2] = 0;
+        },
+        probe: null,
+      };
+      const acrossCurve: IAutoMovieSurfaceCurveRig = AutoMovieGeometrySweep.rigSurfaceCurve({
+        name: "ac",
+        curve: {
+          type: "across",
+          from: "a",
+          to: "b",
+          through: [{ x: 0.5 * scale, y: 0.25 * scale, z: 0 }],
+          segments: { lowest: 2, low: 2, medium: 2, high: 2 },
+          normal: { x: 0, y: 0, z: 1 },
+        },
+        from: ptA,
+        to: ptB,
+        bone: -1,
+        bones: null,
+      });
+      acrossCurve.update();
+      const curveOut: Float64Array = new Float64Array(3);
+      acrossCurve.point(0.5, curveOut, 0);
+      assert.ok(Math.abs(curveOut[0]! - 0.5 * scale) <= 1e-10 * scale);
+      acrossCurve.normal(0.5, curveOut, 0);
+      assert.ok(Math.abs(curveOut[2]! - 1) <= 1e-12);
+      assert.throws(() => acrossCurve.direction(curveOut, 0));
+
+      const alongCurve: IAutoMovieSurfaceCurveRig = AutoMovieGeometrySweep.rigSurfaceCurve({
+        name: "al",
+        curve: {
+          type: "along",
+          from: "a",
+          to: "b",
+          through: [],
+          segments: { lowest: 2, low: 2, medium: 2, high: 2 },
+          direction: { x: 0, y: 1, z: 0 },
+        },
+        from: ptA,
+        to: ptB,
+        bone: -1,
+        bones: null,
+      });
+      alongCurve.update();
+      alongCurve.direction(curveOut, 0);
+      assert.ok(Math.abs(curveOut[1]! - 1) <= 1e-12);
+      assert.throws(() => alongCurve.normal(0.5, curveOut, 0));
+
+      // rigSurfaceBridge with along-curve loop tangent
+      const bridgeTargets: Float64Array = new Float64Array(3 * 6);
+      bridgeTargets.set([
+        0, 0, 0, scale, 0, 0,
+        0, scale, 0, scale, scale, 0,
+        0, 0, 0, 0, 0, 0,
+      ]);
+      const mkBridgeSample = (key: string, t: number): IAutoMovieSurfaceSample => ({
+        key,
+        writer: (): ((out: Float64Array, at: number) => void) => (): void => undefined,
+        point: null,
+        sweep: null,
+        curve: { rig: alongCurve, t },
+      });
+      AutoMovieGeometrySweep.rigSurfaceBridge({
+        from: [mkBridgeSample("a0", 0), mkBridgeSample("a1", 1)],
+        to: [mkBridgeSample("b0", 0), mkBridgeSample("b1", 1)],
+        fromIndex: [0, 1],
+        toIndex: [2, 3],
+        fromRule: "forward",
+        toRule: "forward",
+        probes: [-1, -1, -1, -1],
+        rows: 2,
+        tension: 1,
+        interior: [4, 5],
+      })(bridgeTargets);
+      assert.ok(Math.abs(bridgeTargets[13]! - 0.5 * scale) <= 1e-11 * scale);
+
+      // registerSurfaceVertices, layoutSurfacePatches, planSurfaceRigPatches, prepareSurfaceConstruction
+      const tubeSweepRig: IAutoMovieSweepRig = AutoMovieGeometrySweep.rigSweep({ sweep: baseSweep });
+      const registry: IAutoMovieSurfaceRegistry = AutoMovieGeometrySweep.registerSurfaceVertices(
+        (): IAutoMovieSweepRig => tubeSweepRig,
+      );
+      const counts: IAutoMovieSurfaceNetwork.ICounts = { lowest: 4, low: 8, medium: 8, high: 8 };
+      const tubeNet: IAutoMovieSurfaceNetwork = {
+        sweeps: { main: baseSweep },
+        patches: [
+          {
+            type: "sweep",
+            name: "s0",
+            sweep: "main",
+            u: { start: 0, end: 1 },
+            v: { start: 0, end: 0.5 },
+            columns: counts,
+            rows: { lowest: 4, low: 4, medium: 4, high: 4 },
+          },
+          {
+            type: "sweep",
+            name: "s1",
+            sweep: "main",
+            u: { start: 0, end: 1 },
+            v: { start: 0.5, end: 1 },
+            columns: counts,
+            rows: { lowest: 4, low: 4, medium: 4, high: 4 },
+          },
+        ],
+        rings: [
+          {
+            name: "mid",
+            edges: [
+              { type: "sweep", sweep: "main", from: { u: 0.5, v: 0 }, to: { u: 0.5, v: 0.5 }, segments: counts },
+              { type: "sweep", sweep: "main", from: { u: 0.5, v: 0.5 }, to: { u: 0.5, v: 1 }, segments: counts },
+            ],
+            hold: { type: "perimeter", perimeter: 2 * Math.PI * r * 1.1 },
+          },
+        ],
+      };
+      const planned = AutoMovieGeometrySweep.planSurfaceRigPatches({
+        network: tubeNet,
+        registry,
+        sweepRig: (): IAutoMovieSweepRig => tubeSweepRig,
+        count: (c: IAutoMovieSurfaceNetwork.ICounts): number => c.lowest,
+        sweepKey: (name: string, u: number, v: number): string =>
+          `${name}|${Math.round(u * 1e6)}|${Math.round((((v % 1) + 1) % 1) * 1e6)}`,
+        sample: (): IAutoMovieSurfaceSample[] => [],
+        loop: (): IAutoMovieSurfaceSample[] => [],
+      });
+      assert.equal(planned.layout.grids.length, 2);
+      const readCons = AutoMovieGeometrySweep.prepareSurfaceConstruction({
+        network: tubeNet,
+        sweepRig: (): IAutoMovieSweepRig => tubeSweepRig,
+        curveRig: (): IAutoMovieSurfaceCurveRig => alongCurve,
+        samples: { station: 4, line: 2, feature: 2, curve: 2 },
+      });
+      registry.finalize();
+      tubeSweepRig.seal();
+      const consEntries = readCons();
+      assert.ok(consEntries.length >= 3);
+      assert.throws(() => registry.reserve("after-finalize"));
+
+      // Direct layoutSurfacePatches emit + emitFaces + check + NaN refusals
+      const manualLayout = AutoMovieGeometrySweep.layoutSurfacePatches(tubeNet);
+      manualLayout.emit(0, [[0, 1], [3, 2]], 1, 1, false);
+      manualLayout.emitFaces(1, [[[0, 0, 0], [1, 1, 0], [2, 1, 1], [3, 0, 1]]], 1, 1);
+      assert.throws(() => manualLayout.emit(0, [[0, 1], [3, 2]], Number.NaN, 1, false));
+      assert.throws(() =>
+        manualLayout.emitFaces(1, [[[0, Number.NaN, 0], [1, 1, 0], [2, 1, 1], [3, 0, 1]]], 1, 1),
+      );
+
+      // rigSurfaceNetwork, sampleSurfaceNetwork, holdSurfaceGirths, poseSurfaceNetwork,
+      // locateSurfaceCoordinate, locateSurfaceVertices, mapSurfaceTier
+      const restBones: IAutoMovieResolvedBone[] = [
+        { bone: "b0", localRotation: still, worldPosition: { x: 0, y: 0, z: 0 }, worldRotation: still },
+        { bone: "b1", localRotation: still, worldPosition: { x: 0, y: len, z: 0 }, worldRotation: still },
+      ];
+      const posedBones: IAutoMovieResolvedBone[] = [
+        restBones[0]!,
+        { bone: "b1", localRotation: still, worldPosition: { x: 0, y: 1.15 * len, z: 0 }, worldRotation: still },
+      ];
+      const posedNet = AutoMovieGeometrySweep.poseSurfaceNetwork({
+        network: tubeNet,
+        bindings: {
+          sweeps: {
+            main: {
+              points: ["b0", "b1"],
+              stations: [[{ joint: "b0", weight: 1 }], [{ joint: "b1", weight: 1 }]],
+            },
+          },
+        },
+        rest: restBones,
+        posed: posedBones,
+        volumeDeviation: 1e-3,
+      });
+      assert.equal(posedNet.success, true);
+
+      const riggedNet: IAutoMovieSurfaceRig = AutoMovieGeometrySweep.rigSurfaceNetwork({
+        network: tubeNet,
+        tier: "lowest",
+        fit: false,
+      });
+      assert.equal(riggedNet.cage.findings, undefined);
+      const sampledLow: IAutoMovieSurfaceCage = AutoMovieGeometrySweep.sampleSurfaceNetwork({
+        network: tubeNet,
+        tier: "low",
+        fit: false,
+      });
+
+      // holdSurfaceGirths directly with Infinity perimeter finding
+      const badGirthNet: IAutoMovieSurfaceNetwork = {
+        ...tubeNet,
+        rings: [
+          {
+            ...tubeNet.rings![0]!,
+            hold: { type: "perimeter", perimeter: Number.POSITIVE_INFINITY },
+          },
+        ],
+      };
+      const girthFindings = AutoMovieGeometrySweep.holdSurfaceGirths({
+        network: badGirthNet,
+        rings: riggedNet.cage.rings,
+        faces: riggedNet.cage.cage.faces,
+        vertices: riggedNet.cage.cage.positions.length / 3,
+        sweepRig: (): IAutoMovieSweepRig => tubeSweepRig,
+        rest: (): void => undefined,
+        positions: new Float64Array(riggedNet.cage.cage.positions),
+      });
+      assert.equal(girthFindings.length, 1);
+
+      const coordParam = AutoMovieGeometrySweep.locateSurfaceCoordinate({
+        cage: riggedNet.cage,
+        coordinate: { patch: 0, s: 0.5, t: 0.5 },
+      });
+      const locatedVerts = AutoMovieGeometrySweep.locateSurfaceVertices({
+        network: tubeNet,
+        cage: riggedNet.cage,
+        parameters: [coordParam],
+      });
+      assert.equal(locatedVerts.length, 1);
+      assert.ok(Math.abs(locatedVerts[0]!.coordinate.s - 0.5) <= 1e-9);
+      const mapped = AutoMovieGeometrySweep.mapSurfaceTier({
+        from: riggedNet.cage,
+        to: sampledLow,
+        at: coordParam,
+      });
+      assert.ok(Math.abs(mapped.coordinate.s - 0.5) <= 1e-9);
+
+      // Refusals for NaN/Infinity/fractional inputs on Wave 20 guards
+      assert.throws(() =>
+        AutoMovieGeometrySweep.locateSurfaceCoordinate({
+          cage: riggedNet.cage,
+          coordinate: { patch: 0, s: Number.NaN, t: 0.5 },
+        }),
+      );
+      assert.throws(() =>
+        AutoMovieGeometrySweep.locateSurfaceVertices({
+          network: tubeNet,
+          cage: riggedNet.cage,
+          parameters: [{ face: 0, corner: null, u: Number.NaN, v: 0.5 }],
+        }),
+      );
+      assert.throws(() =>
+        AutoMovieGeometrySweep.mapSurfaceTier({
+          from: riggedNet.cage,
+          to: sampledLow,
+          at: { face: 0, corner: null, u: Number.NaN, v: 0.5 },
+        }),
+      );
+      assert.throws(() =>
+        AutoMovieGeometrySweep.prepareSurfaceConstruction({
+          network: tubeNet,
+          sweepRig: (): IAutoMovieSweepRig => tubeSweepRig,
+          curveRig: (): IAutoMovieSurfaceCurveRig => alongCurve,
+          samples: { station: 3.5, line: 2, feature: 2, curve: 2 },
+        }),
+      );
+      assert.throws(() =>
+        AutoMovieGeometrySweep.rigSurfaceNetwork({
+          network: tubeNet,
+          tier: "lowest",
+          deviation: Number.POSITIVE_INFINITY,
+        }),
+      );
+    }
   });
 });

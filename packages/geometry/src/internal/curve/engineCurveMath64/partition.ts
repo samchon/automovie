@@ -16,7 +16,7 @@ export function partition(
   widths: readonly number[],
   affine: boolean = false,
 ): IAutoMovieCurveMath64.Span[] {
-  if (widths.some((w: number): boolean => w <= 0))
+  if (widths.some((w: number): boolean => !Number.isFinite(w) || w <= 0))
     throw new Error("Positive actual phase widths required");
   let remaining: number = widths.reduce(
     (s: number, w: number): number => s + w,

@@ -8,6 +8,7 @@ import { activeAt } from "../frame-moving/activeAt";
 import { freedBy } from "../joint-keeping/freedBy";
 import { isRated } from "../joint-keeping/isRated";
 import { openTied } from "../joint-keeping/openTied";
+import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IRootSection } from "../root-carrying/IRootSection";
 import { basesAt } from "../root-carrying/basesAt";
@@ -25,6 +26,7 @@ export function openForLift(
   pieces: readonly IAutoMovieResolvedPieces[],
   relation: number,
   second: number,
+  led: readonly IMovement.ILed[] = [],
 ): IOpened {
   const { staging, reads, schedule: { seconds } } = timed;
   const freed: ReturnType<typeof freedBy> = freedBy(
@@ -56,11 +58,19 @@ export function openForLift(
       )?.by;
       const holder: number = pieces.find(({ body: other, interval }) => other === body && interval.start <= second && second <= interval.end)?.holder ??
         -1;
+      const isLedRoot: boolean =
+        by === "rest" &&
+        led.some(
+          ({ body: other, interval: { start, end } }) =>
+            other === body && start <= second && second <= end,
+        );
+      // A body whose root is led in world space is rebased by carryRoots when its bearer moves,
+      // so lifting the bearer alone does not carry it and its root must stay in moved.
       const isHeld: boolean = typeof by === "number" || holder !== -1;
       if (!isHeld && by !== "rest") continue;
       found.set(body, { body, root: true, coordinates: free });
       if (!isHeld) continue;
-      carried.add(body);
+      if (typeof by === "number" || !isLedRoot) carried.add(body);
       for (const other of active)
         if (
           staging.statements[other]!.statement.type === "relation" &&

@@ -52,10 +52,10 @@ export const celloCases: Readonly<Record<string, IArchetypeCase>> = {
       facingPromise("endpin", "y", 180),
       facingPromise("fingerboard", "z", 0),
       facingPromise("bridge", "z", 0),
-      facingPromise("upperBoutLeft", "x", 0),
-      facingPromise("upperBoutRight", "x", 180),
+      facingPromise("leftUpperBout", "x", 0),
+      facingPromise("rightUpperBout", "x", 180),
       facingPromise("chestContact", "z", 180),
-      ...placedAt("upperBoutLeft", {
+      ...placedAt("leftUpperBout", {
         x: C.upperBout / 2,
         y: C.endpinLength + (1 - BUILD.outline.upper) * C.bodyLength,
       }),

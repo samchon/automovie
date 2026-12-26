@@ -336,7 +336,7 @@ export function createBeverageCan(
         rides: null,
       },
       {
-        id: "lidRim",
+        id: "lidEdge",
         at: { part: null, offset: { y: height } },
         width: scaled(2, neckRadius),
         depth: scaled(2, neckRadius),

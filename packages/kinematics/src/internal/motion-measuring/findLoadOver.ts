@@ -3,10 +3,13 @@ import type { IAutoMovieStagedRelation } from "@automovie/interface";
 
 import type { AutoMovieKinematicsLoadReading } from "../../services/AutoMovieKinematicsLoadReading";
 import { frameBodies } from "../solve-order/frameBodies";
+import type { IBearing } from "./IBearing";
 import type { IMeasureContext } from "./IMeasureContext";
+import type { IMeasureOpen } from "./IMeasureOpen";
 import { createContext } from "./createContext";
 import { cutBodies } from "./cutBodies";
-import { prepareLoads } from "./prepareLoads";
+import { nameStatement } from "./nameStatement";
+import { prepareBearingMeasure } from "./prepareBearingMeasure";
 import { sameAddress } from "./sameAddress";
 import { seenSeconds } from "./seenSeconds";
 
@@ -29,14 +32,49 @@ export function findLoadOver(
   const start: number = Math.max(props.interval.start, relation.interval.start);
   const end: number = Math.min(props.interval.end, relation.interval.end);
   if (!(start < end)) return { second: null, missing: null };
+
+  // Precompute the non-fixed body sets of both frames once outside the scan & bisection loops.
+  const resolved = staging.statements[statement]!;
+  const [aBodies, bBodies]: readonly [readonly number[], readonly number[]] = [
+    frameBodies(resolved.frames[0]!).filter((body) => !staging.bodies[body]!.fixed),
+    frameBodies(resolved.frames[1]!).filter((body) => !staging.bodies[body]!.fixed),
+  ];
+  const distance: number = staging.staging.tolerance.distance;
+  const measure = prepareBearingMeasure(context);
+  const sides: readonly (readonly [own: readonly number[], other: readonly number[]])[] = [
+    [bBodies, aBodies],
+    [aBodies, bBodies],
+  ];
   const sizeAt = (second: number): number | string => {
-    const load = prepareLoads(context, second, second < end ? "right" : "left")(
-      statement,
-    );
-    if (load === null) return 0;
-    return "type" in load
-      ? load.missing
-      : AutoMovieGeometryVector3.length(load.force);
+    const side = second < end ? "right" : "left";
+    let missing: string | null = null;
+    for (const [own, other] of sides) {
+      if (own.length === 0) continue;
+      const found: IBearing | IMeasureOpen = measure.bearing(
+        own,
+        second,
+        side,
+        distance,
+        true,
+      );
+      if ("type" in found) {
+        missing ??= found.missing;
+        continue;
+      }
+      const contactIndex: number = found.contacts.findIndex(
+        ({ relation: rel }) => rel === statement,
+      );
+      if (contactIndex < 0) {
+        if (!other.some((body) => found.bodies.includes(body))) return 0;
+        continue;
+      }
+      if (!found.support.loads)
+        return `contacts that can bear what relation ${nameStatement(resolved.address)} holds`;
+      return AutoMovieGeometryVector3.length(
+        found.support.loads[contactIndex]!.force,
+      );
+    }
+    return missing ?? `force of relation ${nameStatement(resolved.address)}`;
   };
   let below: number = start;
   for (const second of seenSeconds(

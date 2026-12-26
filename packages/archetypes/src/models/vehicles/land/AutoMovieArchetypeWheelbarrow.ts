@@ -58,7 +58,7 @@ export namespace AutoMovieArchetypeWheelbarrow {
   /**
    * The carts' shared affordance ids, documented on
    * `AutoMovieArchetypeCart.Affordance`. A wheelbarrow has the handgrips
-   * `leftHandle` and `rightHandle`, the tray's `load` and the wheel's
+   * `leftGrip` and `rightGrip`, the tray's `load` and the wheel's
    * `wheelSpin`.
    */
   export type Affordance = AutoMovieArchetypeCart.Affordance;
@@ -71,4 +71,11 @@ export namespace AutoMovieArchetypeWheelbarrow {
     AutoMovieArchetypeCart.IParams,
     "location" | "id" | "colors" | Dimension
   >;
+
+  /** Reference handle measurements in metres. */
+  export const REFERENCE = {
+    handleHeight: 0.62,
+    handleSpacing: 0.59,
+    gripDiameter: 0.038,
+  } as const;
 }

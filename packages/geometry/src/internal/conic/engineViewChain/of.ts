@@ -9,6 +9,7 @@ import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type { ICompiledChainSection } from "./ICompiledChainSection";
 import { chainEndpointCurvature } from "./chainEndpointCurvature";
 import { cross } from "./cross";
+import { atan2Binary64 } from "../../binary64/binary64Operations";
 
 /** Prepare a chain's arcs, or return its fault naming the arc and premise. */
 export function of(
@@ -39,12 +40,20 @@ export function of(
     );
   for (let j: number = 0; j < K; ++j) {
     const pt: AutoMovieVector2Tuple = input.points[j]!;
+    if (!Number.isFinite(pt[0]) || !Number.isFinite(pt[1]))
+      return fail(`point ${j} is not finite`);
     if (pt[0] === 0 && pt[1] === 0)
       return fail(`point ${j} stands on the path point`);
     const tg: AutoMovieVector2Tuple = input.tangents[j]!;
+    if (!Number.isFinite(tg[0]) || !Number.isFinite(tg[1]))
+      return fail(`point ${j}: its tangent is not finite`);
     if (tg[0] === 0 && tg[1] === 0)
       return fail(`point ${j}: its tangent is zero`);
-    if (input.shoulders[j]! <= 0 || input.shoulders[j]! >= 1)
+    if (
+      !Number.isFinite(input.shoulders[j]!) ||
+      input.shoulders[j]! <= 0 ||
+      input.shoulders[j]! >= 1
+    )
       return fail(`arc ${j}: shoulder ${input.shoulders[j]} outside (0, 1)`);
   }
 
@@ -55,9 +64,9 @@ export function of(
   const phases: Float64Array = data === undefined
     ? new Float64Array(K)
     : data.subarray(-K);
-  phases[0] = Math.atan2(input.points[0]![1], input.points[0]![0]);
+  phases[0] = atan2Binary64(input.points[0]![1], input.points[0]![0]);
   for (let j: number = 1; j < K; ++j) {
-    let phi: number = Math.atan2(input.points[j]![1], input.points[j]![0]);
+    let phi: number = atan2Binary64(input.points[j]![1], input.points[j]![0]);
     while (phi <= phases[j - 1]!) phi += 2 * Math.PI;
     phases[j] = phi;
   }

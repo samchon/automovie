@@ -50,18 +50,38 @@ export function planApproaches(
           ]
         : [],
     );
+  const targetsBySecond: Map<number, IPosedTarget[]> = new Map();
+  for (let i: number = 0; i < targets.length; ++i) {
+    const t: IPosedTarget = targets[i]!;
+    let list: IPosedTarget[] | undefined = targetsBySecond.get(t.second);
+    if (list === undefined) {
+      list = [];
+      targetsBySecond.set(t.second, list);
+    }
+    list.push(t);
+  }
   const plans: IApproachPlan[] = [];
   for (const [body, freedom] of freedomsOf(targets)) {
     const life: IAutoMovieMotionInterval = {
       start: seconds[staging.bodies[body]!.from]!,
       end: seconds[staging.bodies[body]!.to]!,
     };
-    const own: readonly number[] = [...targets.keys()].filter((index) =>
-      isLaid(targets[index]!, body, freedom),
-    );
-    const kept: readonly number[] = own.map((index) => targets[index]!.second).filter(
-      (second) => isKept(second, body, freedom),
-    );
+    const own: number[] = [];
+    for (let i: number = 0; i < targets.length; ++i)
+      if (isLaid(targets[i]!, body, freedom)) own.push(i);
+    const keptSet: Set<number> = new Set();
+    const keptBehindSet: Set<number> = new Set();
+    const kept: number[] = [];
+    for (let i: number = 0; i < own.length; ++i) {
+      const sec: number = targets[own[i]!]!.second;
+      if (keptSet.has(sec)) continue;
+      const lasting: readonly IAutoMovieMotionInterval[] = lastsAt(sec, body, freedom);
+      if (lasting.length > 0) {
+        keptSet.add(sec);
+        kept.push(sec);
+        if (lasting.some(({ start }) => start === sec)) keptBehindSet.add(sec);
+      }
+    }
     const stated: readonly IAutoMovieMotionInterval[] = [
       ...bases.flatMap((base) => (base.stated(body, freedom) ? [base.interval] : [])),
       ...timed.rates.flatMap((run) => (run.body === body && run.coordinate === freedom ? [run.interval] : [])),
@@ -83,27 +103,51 @@ export function planApproaches(
       ...runs.flatMap(({ interval }) => [interval.start, interval.end]),
     ];
     const lists: Map<number, number[]> = new Map();
-    for (const index of own) {
+    for (let i: number = 0; i < own.length; ++i) {
+      const index: number = own[i]!;
       const { second } = targets[index]!;
-      const start: number = Math.max(
-        life.start,
-        ...starts.filter((one) => one < second),
-      );
-      lists.set(start, [...(lists.get(start) ?? []), index]);
+      const restSection: IRootSection | undefined =
+        freedom === "root"
+          ? open.find(
+              ({ interval }) =>
+                interval.start <= second &&
+                (second < interval.end ||
+                  (second === interval.end &&
+                    !open.some(({ interval: other }) => other.start === second))),
+            )
+          : undefined;
+      let start: number =
+        restSection === undefined
+          ? life.start
+          : Math.max(life.start, restSection.interval.start);
+      for (let s: number = 0; s < starts.length; ++s) {
+        const one: number = starts[s]!;
+        if (one < second && one > start) start = one;
+      }
+      let bucket: number[] | undefined = lists.get(start);
+      if (bucket === undefined) {
+        bucket = [];
+        lists.set(start, bucket);
+      }
+      bucket.push(index);
     }
+    const untils: readonly number[] = [
+      ...stated.map((one) => one.start),
+      ...(freedom === "root" ? open.map(({ interval }) => interval.end) : []),
+    ];
     for (const [start, list] of lists) {
-      const untils: readonly number[] = [
-        ...stated.map((one) => one.start),
-        ...(freedom === "root" ? open.map(({ interval }) => interval.end) : []),
-      ];
-      const last: number = targets[list.at(-1)!]!.second;
-      const stands: boolean = kept.includes(start) &&
-        isKeptBehind(start, body, freedom);
+      const last: number = targets[list[list.length - 1]!]!.second;
+      const stands: boolean = keptBehindSet.has(start);
+      let until: number = life.end;
+      for (let u: number = 0; u < untils.length; ++u) {
+        const one: number = untils[u]!;
+        if (one >= last && one > start && one < until) until = one;
+      }
       plans.push({
         body,
         freedom,
         start,
-        until: Math.min(life.end, ...untils.filter((one) => one >= last && one > start)),
+        until,
         stands,
         paced: stands ? null : (runs.find(({ interval }) => interval.start <= start && start < interval.end) ?? null),
         meets: list
@@ -120,10 +164,16 @@ export function planApproaches(
     body: number,
     freedom: "root" | number,
   ): readonly number[] {
-    return knot.asked
-      .filter((part) => part.unknowns.some((one) => holds(one, body, freedom)))
-      .flatMap((part) => [...part.statements])
-      .filter((statement) => statements.includes(statement));
+    const out: number[] = [];
+    for (let i: number = 0; i < knot.asked.length; ++i) {
+      const part = knot.asked[i]!;
+      if (!part.unknowns.some((one) => holds(one, body, freedom))) continue;
+      for (let j: number = 0; j < part.statements.length; ++j) {
+        const st: number = part.statements[j]!;
+        if (statements.includes(st)) out.push(st);
+      }
+    }
+    return out;
   }
 
   function lastsAt(
@@ -131,30 +181,19 @@ export function planApproaches(
     body: number,
     freedom: "root" | number,
   ): readonly IAutoMovieMotionInterval[] {
-    return targets
-      .filter((one) => one.second === second)
-      .flatMap((one) => decidersOf(one, body, freedom))
-      // Keys want a value at their seconds and keep nothing between them.
-      .filter((statement) => staging.statements[statement]!.statement.type !== "keys")
-      .map((statement) => statementInterval(staging, seconds, statement))
-      .filter(({ start, end }) => start < end);
-  }
-
-  /** Whether a statement that lasts begins or ends at a target. */
-  function isKept(
-    second: number,
-    body: number,
-    freedom: "root" | number,
-  ): boolean {
-    return lastsAt(second, body, freedom).length > 0;
-  }
-
-  function isKeptBehind(
-    second: number,
-    body: number,
-    freedom: "root" | number,
-  ): boolean {
-    return lastsAt(second, body, freedom).some(({ start }) => start === second);
+    const atSecond: readonly IPosedTarget[] = targetsBySecond.get(second) ?? [];
+    const out: IAutoMovieMotionInterval[] = [];
+    for (let i: number = 0; i < atSecond.length; ++i) {
+      const deciders = decidersOf(atSecond[i]!, body, freedom);
+      for (let j: number = 0; j < deciders.length; ++j) {
+        const statement: number = deciders[j]!;
+        // Keys want a value at their seconds and keep nothing between them.
+        if (staging.statements[statement]!.statement.type === "keys") continue;
+        const span: IAutoMovieMotionInterval = statementInterval(staging, seconds, statement);
+        if (span.start < span.end) out.push(span);
+      }
+    }
+    return out;
   }
 
   function meetOf(
@@ -194,7 +233,11 @@ export function planApproaches(
     const own: IApproach.IPace = mine?.pace ?? pace;
     // A way that has set off before this leg goes on from where it is at the begin of the leg.
     const now: number = seconds[timed.begin]!;
-    const begin: number = origin + (mine?.later ?? 0);
+    const rawBegin: number = origin + (mine?.later ?? 0);
+    // When an earlier lasting or kept boundary starts this plan after an earlier valid `from`,
+    // keep the approach inside the plan while leaving invalid `rawBegin >= target.second` to be reported.
+    const clampedToStart: boolean = rawBegin < start && rawBegin < target.second;
+    const begin: number = clampedToStart ? start : rawBegin;
     return {
       target: index,
       statement,
@@ -204,7 +247,10 @@ export function planApproaches(
         share: own.passes,
         stop: null,
       },
-      isBeginStated: from !== null || (mine !== undefined && (mine.from !== null || mine.later !== 0)),
+      isBeginStated:
+        !clampedToStart &&
+        (from !== null ||
+          (mine !== undefined && (mine.from !== null || mine.later !== 0))),
       beside: (mine?.beside ?? []).map((one) => ({
         begin: seconds[one.from]!,
         end: seconds[one.to]!,

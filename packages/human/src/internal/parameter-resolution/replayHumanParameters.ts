@@ -9,7 +9,13 @@ import { humanParameterError } from "./humanParameterError";
 import { restoreHumanBodyEstimate } from "./restoreHumanBodyEstimate";
 import { restoreHumanParameters } from "./restoreHumanParameters";
 
-/** Compare observations after both readers have restored schema order. */
+/**
+ * Compare observations after both readers have restored schema order.
+ *
+ * Requires the current schema and inference policy so a replay proves the saved
+ * estimate still reproduces verbatim. Older saved persons open through
+ * `decodeHumanParameters(text, "auto")` and re-estimate under the current policy.
+ */
 export function replayHumanParameters(
   authorIdentity: string,
   estimateIdentity: string,

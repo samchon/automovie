@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
 import { fitRecoveryHomography } from "../image-calibration/fitRecoveryHomography";
@@ -31,7 +32,7 @@ export function fitRecoveryPhotoChart(
     // Rays up to 89.9 degrees from the axis.
     const correct: ReturnType<typeof prepareRecoveryPhotoCorrection> = prepareRecoveryPhotoCorrection(
       lens,
-      Math.tan((89.9 * Math.PI) / 180),
+      AutoMovieGeometryMath.tan((89.9 * Math.PI) / 180),
       policy.supportPx,
       budget.maxRefinementIterations,
     );
@@ -77,7 +78,10 @@ export function fitRecoveryPhotoChart(
           const image: AutoMovieVector2Tuple | null = predict(homography, site);
           return image === null
             ? Infinity
-            : Math.hypot(image[0] - pixel[0], image[1] - pixel[1]);
+            : AutoMovieGeometryMath.hypot(
+                image[0] - pixel[0],
+                image[1] - pixel[1],
+              );
         }),
       };
     },

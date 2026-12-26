@@ -64,4 +64,17 @@ export namespace AutoMovieArchetypeTissue {
   /** Metres for lengths, kilograms for the mass and degrees for a turn. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     GROOMING_PROP_DRAW_UNITS;
+
+  /**
+   * Reference specimen measurements in metres and kilograms, for display and
+   * for callers without a measured tissue.
+   */
+  export const REFERENCE: Readonly<
+    Pick<IParams, "length" | "width" | "thickness" | "mass">
+  > = {
+    length: 0.203,
+    width: 0.213,
+    thickness: 0.0005,
+    mass: 0.0016,
+  };
 }

@@ -88,7 +88,7 @@ export function prepareFirstContaining<T extends IInterval>(
   for (let node: number = 2; node < owners.length; ++node)
     owners[node] = Math.min(owners[node]!, owners[Math.floor(node / 2)]!);
   return (t: number): T | undefined => {
-    if (t < times[0]! || t > times[times.length - 1]!) return undefined;
+    if (!(t >= times[0]! && t <= times[times.length - 1]!)) return undefined;
     const upper: number = reached(t);
     const slot: number = 2 * upper - (times[upper] === t ? 0 : 1);
     return admitted[owners[size + slot]!];

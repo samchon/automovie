@@ -12,17 +12,30 @@ export function neededSteps(
   end: number,
 ): ReadonlySet<number> {
   const needed: Set<number> = new Set();
-  // A step waits only for those with a smaller number, so one way back finds them all.
+  // A step waits only for those with a smaller number, so propagating predecessor marks in one
+  // backward pass visits each edge at most once in O(V + E).
   for (let step: number = steps.length - 1; step >= 0; --step) {
-    const { stretches, runs } = steps[step]!;
-    const isBefore: boolean = [...stretches, ...runs].some(
-      ({ from }) => seconds[from]! < end,
-    );
-    if (
-      isBefore ||
-      [...needed].some((later) => steps[later]!.after.includes(step))
-    )
-      needed.add(step);
+    const { stretches, runs, after } = steps[step]!;
+    let isNeeded: boolean = needed.has(step);
+    if (!isNeeded) {
+      for (let i: number = 0; i < stretches.length; ++i) {
+        if (seconds[stretches[i]!.from]! < end) {
+          isNeeded = true;
+          break;
+        }
+      }
+    }
+    if (!isNeeded) {
+      for (let i: number = 0; i < runs.length; ++i) {
+        if (seconds[runs[i]!.from]! < end) {
+          isNeeded = true;
+          break;
+        }
+      }
+    }
+    if (!isNeeded) continue;
+    needed.add(step);
+    for (let i: number = 0; i < after.length; ++i) needed.add(after[i]!);
   }
   return needed;
 }

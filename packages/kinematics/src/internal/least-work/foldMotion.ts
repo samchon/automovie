@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
@@ -11,6 +12,7 @@ import { foldCurve } from "./foldCurve";
 import { refuseLeastWork } from "./refuseLeastWork";
 import { repeatCurve } from "./repeatCurve";
 import { shareKnots } from "./shareKnots";
+import { unitAttitude } from "./unitAttitude";
 import { standCurve } from "../curve-writing/standCurve";
 
 /**
@@ -120,13 +122,37 @@ function foldBody(
   const root = (name: "place" | "attitude"): IAutoMovieStagedCurve | null => {
     const curve: IAutoMovieStagedCurve | null = piece[name];
     if (curve === null || !read.root) return null;
+    const hasCorrection: boolean = own.some(
+      ({ correction }) => correction[name] !== null,
+    );
     const folded: IAutoMovieStagedCurve | Float64Array = fold(
       curve,
       (one: IAutoMovieResolvedPieces) => one[name],
     );
-    return folded instanceof Float64Array
-      ? standCurve(name, folded, interval)
-      : once(folded);
+    if (folded instanceof Float64Array) {
+      if (name === "attitude" && hasCorrection) {
+        const norm: number = AutoMovieGeometryMath.hypot(
+          folded[0]!,
+          folded[1]!,
+          folded[2]!,
+          folded[3]!,
+        );
+        // Dimensionless unit-quaternion drift threshold (1e-6) above which summed constant attitudes are re-normalized; 1e-12 (~4,000 binary64 ULPs) guards division by a degenerate near-zero quaternion.
+        if (Math.abs(norm - 1) > 1e-6) {
+          const unit: Float64Array = norm > 1e-12
+            ? Float64Array.of(
+                folded[0]! / norm,
+                folded[1]! / norm,
+                folded[2]! / norm,
+                folded[3]! / norm,
+              )
+            : Float64Array.of(0, 0, 0, 1);
+          return standCurve(name, unit, interval);
+        }
+      }
+      return standCurve(name, folded, interval);
+    }
+    return once(name === "attitude" && hasCorrection ? unitAttitude(folded) : folded);
   };
   const [place, attitude, ...shared]: (IAutoMovieStagedCurve | null)[] = shareKnots(
     [root("place"), root("attitude"), ...coordinates],

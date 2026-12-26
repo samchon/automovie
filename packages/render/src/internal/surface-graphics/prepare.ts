@@ -315,13 +315,28 @@ export async function prepare(
           "Give the part a scale that is not 0.");
       parent.add(root);
       roots.push(root);
+      const unread: Set<string> = new Set();
+      const batches: (readonly ISurfaceOutlineCell[])[] = [];
       const relief: readonly ISurfaceOutlineCell[] | undefined = readSurfaceRelief(
         parent,
         root,
         surface.width!,
         surface.depth!,
         surface.outline,
+        {
+          unread: (reason: string): void => void unread.add(reason),
+          batches,
+        },
       );
+      if (relief === undefined && unread.size > 0)
+        setDrawFault(root, {
+          code: "graphic-flat",
+          category: "warning",
+          message: `The graphic "${label}" stays a flat plane because the surface underneath could not be read (${[...unread].join(", ")}).`,
+        });
+      const rootWorld: THREE.Matrix4 = root.matrixWorld.clone();
+      const extraReliefs: readonly (readonly ISurfaceOutlineCell[])[] =
+        batches.slice(1);
       const sheets: ISurfaceGraphicSheet[] = [];
       const groups: THREE.Group[] = track.keys.map(
         (
@@ -329,7 +344,7 @@ export async function prepare(
           keyIndex: number,
         ): THREE.Group => {
           const made: ISurfaceGraphicFeed[] = [];
-          const meshes: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[] = [];
+          const meshes: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[][] = [];
           const built: ReturnType<typeof buildSurfaceGraphicKey> = buildSurfaceGraphicKey({
             graphic: key.graphic,
             path: `${path}.keys[${keyIndex}].graphic`,
@@ -355,7 +370,7 @@ export async function prepare(
                 target,
                 standIn,
                 camera: layer.camera,
-                mesh: null!,
+                meshes: [],
                 group: null!,
                 stage: null,
               });
@@ -368,7 +383,14 @@ export async function prepare(
             ...(surface.outline === undefined
               ? {}
               : { outline: surface.outline }),
-            ...(relief === undefined ? {} : { relief, sheets }),
+            ...(relief === undefined
+              ? {}
+              : {
+                  relief,
+                  rootWorld,
+                  sheets,
+                  ...(extraReliefs.length === 0 ? {} : { extraReliefs }),
+                }),
             image: (asset: string): THREE.Texture | undefined =>
               textures.get(surfaceGraphicImageKey(model, asset)),
             font: (id: string): IAutoMovieFont | undefined => fonts.get(id),
@@ -379,12 +401,15 @@ export async function prepare(
           warnings.push(...(built.warnings ?? []));
           const group: THREE.Group = built.value;
           made.forEach((feed: ISurfaceGraphicFeed, index: number): void => {
-            feed.mesh = meshes[index]!;
+            feed.meshes = meshes[index]!;
             feed.group = group;
-            addReadableVertexPatch(
-              feed.mesh.material,
-              decodeSurfaceFeedPatch(encoded),
-            );
+            for (const material of new Set(
+              feed.meshes.map(
+                (mesh: THREE.Mesh<THREE.BufferGeometry, THREE.Material>): THREE.Material =>
+                  mesh.material,
+              ),
+            ))
+              addReadableVertexPatch(material, decodeSurfaceFeedPatch(encoded));
           });
           group.visible = false;
           root.add(group);
@@ -433,21 +458,28 @@ export async function prepare(
 
       // Every feed draws as its background inside a feed, so no screen shows
       // a view of itself and the feed stays one level deep.
-      const materials: THREE.Material[] = feeds.map(
-        (feed: ISurfaceGraphicFeed): THREE.Material => feed.mesh.material,
-      );
-      for (const feed of feeds) feed.mesh.material = feed.standIn;
+      const saved: [
+        THREE.Mesh<THREE.BufferGeometry, THREE.Material>,
+        THREE.Material,
+      ][] = [];
+      for (const feed of feeds)
+        for (const mesh of feed.meshes) {
+          saved.push([mesh, mesh.material]);
+          mesh.material = feed.standIn;
+        }
       const previous: THREE.WebGLRenderTarget | null =
         renderer.getRenderTarget();
       try {
         for (const feed of shown) {
           const view: THREE.Camera | undefined = camera(feed.camera);
-          clearDrawFaults(feed.mesh, "feed-camera-missing");
+          for (const mesh of feed.meshes)
+            clearDrawFaults(mesh, "feed-camera-missing");
           if (view === undefined) {
-            setDrawFault(feed.mesh, {
-              code: "feed-camera-missing",
-              message: `The screen keeps its last picture, because the camera "${feed.camera}" that feeds it is not built.`,
-            });
+            if (feed.meshes[0] !== undefined)
+              setDrawFault(feed.meshes[0], {
+                code: "feed-camera-missing",
+                message: `The screen keeps its last picture, because the camera "${feed.camera}" that feeds it is not built.`,
+              });
             continue;
           }
           const perspective: THREE.PerspectiveCamera | null =
@@ -485,9 +517,7 @@ export async function prepare(
         }
       } finally {
         renderer.setRenderTarget(previous);
-        feeds.forEach((feed: ISurfaceGraphicFeed, index: number): void => {
-          feed.mesh.material = materials[index]!;
-        });
+        for (const [mesh, material] of saved) mesh.material = material;
       }
     },
     dispose: (): void => {

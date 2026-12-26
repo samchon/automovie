@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
+import type { ObstacleDimension } from "./ObstacleDimension";
 import type { AutoMovieArchetypeRopeStanchions } from "../../models/architecture/structure/AutoMovieArchetypeRopeStanchions";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -228,7 +228,7 @@ export function declareRopeStanchions(
   };
 }
 
-type Dimension = AutoMovieArchetypeObstacle.Dimension;
+type Dimension = ObstacleDimension;
 
 /** Straight pieces of a hanging rope; an odd count, so that the middle one lies level. */
 const PIECES: number = 9;

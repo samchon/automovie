@@ -5,18 +5,19 @@ import { bodyOf } from "../../../internal/statement/bodyOf";
 import { bounded } from "../../../internal/statement/bounded";
 import { held } from "../../../internal/statement/held";
 import { onPart } from "../../../internal/statement/onPart";
-import { shifted } from "../../../internal/statement/shifted";
 import { FEET } from "../../../internal/whole-body/FEET";
-import { SPREADS } from "../../../internal/whole-body/SPREADS";
+import { spreadsOf } from "../../../internal/whole-body/spreadsOf";
 import { beat } from "../../../internal/whole-body/beat";
+import { bendsOf } from "../../../internal/whole-body/bendsOf";
+import { limbsBent } from "../../../internal/whole-body/limbsBent";
 import { limbsOf } from "../../../internal/whole-body/limbsOf";
 import { standsOn } from "../../../internal/whole-body/standsOn";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { underFeet } from "../../../internal/whole-body/underFeet";
-import type { IAutoMovieMotionBody } from "../../../primitives/act/IAutoMovieMotionBody";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 
 /**
  * A person sits down on a seat behind them and rises from it, with both feet where they stand.
@@ -48,11 +49,12 @@ export namespace AutoMovieMotionSeat {
   export function sit({ body, on, seconds = 1.4, leans = 0, ...start }: ISeat): IAutoMovieStagingGroup {
     const { chestAt } = standsOn({ body, stood: start.from });
     const { leg, legs } = limbsOf(body);
+    const spreads = spreadsOf(body);
     return AutoMovieMotionPassage.course({
       ...start, balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: "lowers" }],
       beats: [
-        beat("lowers", 0.55 * seconds, { root: halfWay(body, on, start.from), named: [chestAt(legs({ z: 0.13 }))], sets: "begin" }),
-        beat("sits", 0.45 * seconds, { root: over(body, on), named: [{ frame: onPart(body, "chest"), in: on, place: { x: 0, z: leg(leans) }, spread: SPREADS.chest }] }),
+        beat("lowers", 0.55 * seconds, { root: { frame: onPart(body), in: on, facing: 0, spread: spreads.hips }, named: [halfWay(body, on, start.from), chestAt(legs({ z: 0.13 }))], sets: "begin" }),
+        beat("sits", 0.45 * seconds, { root: over(body, on), named: [{ frame: onPart(body, "chest"), in: on, place: { x: 0, z: leg(leans) }, spread: spreads.chest }] }),
       ],
       contacts: [{ a: on, b: onPart(body, "seat"), hold: SEATED, from: "sits", to: null, sets: "lowers" }, ...feet(body, start.from)],
     });
@@ -66,14 +68,15 @@ export namespace AutoMovieMotionSeat {
   export function rise({ body, on, seconds = 1.4, leans = 0, ...start }: ISeat): IAutoMovieStagingGroup {
     const { from } = start;
     const { leg } = limbsOf(body);
+    const spreads = spreadsOf(body);
     const feetUnder: IAutoMovieFrameReference = underFeet(body, from);
-    const trunk = (z: number): IAutoMovieMotionPlacing => ({ frame: onPart(body, "chest"), in: feetUnder, place: { x: 0, z: leg(z) }, spread: SPREADS.chest });
+    const trunk = (z: number): IAutoMovieMotionPlacing => ({ frame: onPart(body, "chest"), in: feetUnder, place: { x: 0, z: leg(z) }, spread: spreads.chest });
     return AutoMovieMotionPassage.course({
       ...start, balanced: [{ bodies: [bodyOf.id(body)], from: "gathers", to: null }],
       beats: [
-        beat("gathers", 0.35 * seconds, { named: [{ frame: onPart(body, "chest"), in: on, place: { x: 0, z: leg(leans + 0.35) }, spread: SPREADS.chest }], sets: "begin" }),
+        beat("gathers", 0.35 * seconds, { named: [{ frame: onPart(body, "chest"), in: on, place: { x: 0, z: leg(leans + 0.35) }, spread: spreads.chest }], sets: "begin" }),
         beat("rises", 0.3 * seconds, { named: [trunk(0.1)] }),
-        beat("stands", 0.35 * seconds, { root: { frame: onPart(body), in: feetUnder, place: { x: 0, y: leg(0.98), z: leg(-0.04) }, facing: 0, spread: SPREADS.hips }, named: [trunk(-0.04)] }),
+        beat("stands", 0.35 * seconds, { root: { frame: onPart(body), in: feetUnder, place: { x: 0, z: 0 }, facing: 0, spread: spreads.hips }, named: [trunk(0)], bends: bendsOf(body, limbsBent({ knee: 0 })) }),
       ],
       contacts: [{ a: on, b: onPart(body, "seat"), hold: SEATED, from: "begin", to: "gathers", sets: null }, ...feet(body, from)],
     });
@@ -82,16 +85,15 @@ export namespace AutoMovieMotionSeat {
 
 /** The hips over the seat, as far down as it lets them come. */
 function over(body: IAutoMovieMotionBody, on: IAutoMovieFrameReference): IAutoMovieMotionPlacing {
-  return { frame: onPart(body), in: on, place: { x: 0, z: 0 }, facing: 0, spread: SPREADS.hips };
+  return { frame: onPart(body), in: on, place: { x: 0, z: 0 }, facing: 0, spread: spreadsOf(body).hips };
 }
 
-/** The hips on their way down, two thirds of the way back to the seat. */
+/** The seat skin on its way down, two thirds of the way to the seat. */
 function halfWay(body: IAutoMovieMotionBody, on: IAutoMovieFrameReference, stood: IAutoMovieInstantReference): IAutoMovieMotionPlacing {
-  const { leg } = limbsOf(body);
+  const seat = onPart(body, "seat");
   return {
-    // The place over the seat has the height of the hips there: about a tenth of a leg over the skin that rests.
-    frame: onPart(body), in: { type: "between", members: [{ frame: held(onPart(body), stood), weight: 0.35 }, { frame: shifted(on, { y: leg(0.1) }), weight: 0.65 }] },
-    place: { x: 0, y: leg(0.1), z: 0 }, spread: SPREADS.going,
+    frame: seat, in: { type: "between", members: [{ frame: held(seat, stood), weight: 0.35 }, { frame: on, weight: 0.65 }] },
+    place: { x: 0, y: 0, z: 0 }, spread: spreadsOf(body).going,
   };
 }
 

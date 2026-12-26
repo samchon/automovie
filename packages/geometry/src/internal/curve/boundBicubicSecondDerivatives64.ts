@@ -1,4 +1,9 @@
-import type { AutoMovieBernsteinGrid64 } from "@automovie/interface";
+import type {
+  AutoMovieBernsteinGrid64,
+  AutoMovieVector3Tuple,
+} from "@automovie/interface";
+
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 import { add as add64 } from "./engineCurveMath64/add";
 import { scale as scale64 } from "./engineCurveMath64/scale";
@@ -11,6 +16,9 @@ export function boundBicubicSecondDerivatives64(
   let uu: number = 0;
   let uv: number = 0;
   let vv: number = 0;
+  function norm3(v: AutoMovieVector3Tuple): number {
+    return hypotBinary64(v[0], v[1], v[2]);
+  }
   // Bernstein differentiation gives the pure factors 3 × 2 and mixed 3 × 3.
   // Each derivative lies in the convex hull of its difference coefficients.
   for (let row: number = 0; row < 4; ++row)
@@ -18,8 +26,8 @@ export function boundBicubicSecondDerivatives64(
       uu = Math.max(
         uu,
         6 *
-          Math.hypot(
-            ...add64(
+          norm3(
+            add64(
               sub64(
                 grid[row]![column + 2]!,
                 scale64(grid[row]![column + 1]!, 2),
@@ -33,8 +41,8 @@ export function boundBicubicSecondDerivatives64(
       vv = Math.max(
         vv,
         6 *
-          Math.hypot(
-            ...add64(
+          norm3(
+            add64(
               sub64(
                 grid[row + 2]![column]!,
                 scale64(grid[row + 1]![column]!, 2),
@@ -48,8 +56,8 @@ export function boundBicubicSecondDerivatives64(
       uv = Math.max(
         uv,
         9 *
-          Math.hypot(
-            ...sub64(
+          norm3(
+            sub64(
               sub64(grid[row + 1]![column + 1]!, grid[row + 1]![column]!),
               sub64(grid[row]![column + 1]!, grid[row]![column]!),
             ),

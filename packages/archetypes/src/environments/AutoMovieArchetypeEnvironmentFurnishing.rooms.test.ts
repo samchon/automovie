@@ -18,7 +18,9 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
+
+afterAll(() => environmentCompiler.close());
 
 import { AutoMovieArchetypeTable } from "../models/furniture/AutoMovieArchetypeTable";
 import { ROOM_CLEARANCES } from "../internal/room-furnishing/ROOM_CLEARANCES";

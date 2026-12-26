@@ -17,8 +17,8 @@ export namespace AutoMovieArchetypeDinghy {
   /**
    * Build a two-person sailing dinghy with an open footwell.
    *
-   * The bow points along local `+Z` and the waterline is `Y = 0`. `helmDeck`
-   * lies aft of `crewDeck`. `boom` moves the sail and its `clew`. The sheet
+   * The bow points along local `+Z` and the waterline is `Y = 0`. `helmTop`
+   * lies aft of `crewTop`. `boom` moves the sail and its `clew`. The sheet
    * runs via `sheetBlock` to the `mainSheet` hand site, which rides the sheet
    * swing and lift. `rudder` moves the blade and tiller, and the `tiller` hand
    * site rides the extension's swing and lift. `daggerboard` raises the board
@@ -47,7 +47,7 @@ export namespace AutoMovieArchetypeDinghy {
   /**
    * The affordance ids. The bow points along `+Z` and the waterline is `Y = 0`:
    *
-   * - `helmDeck`, `crewDeck`: the cockpit floor's two stands, the helm's 0.3 m
+   * - `helmTop`, `crewTop`: the cockpit floor's two stands, the helm's 0.3 m
    *   aft of the middle and the crew's 0.34 m forward, so the crew's ends at the
    *   cockpit's fore edge, 0.18 m aft of the mast, each an unrotated surface
    *   frame with `+Y` up, 0.76 m long along `Z` and most of the beam wide. The
@@ -82,8 +82,8 @@ export namespace AutoMovieArchetypeDinghy {
    *   `extensionLift`.
    */
   export type Affordance =
-    | "helmDeck"
-    | "crewDeck"
+    | "helmTop"
+    | "crewTop"
     | "boom"
     | "jib"
     | "daggerboard"
@@ -193,8 +193,10 @@ export namespace AutoMovieArchetypeDinghy {
   }
 
   /** The estimated size of each part whose maker publishes none. */
-  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
-    DINGHY_REFERENCE;
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = {
+    ...DINGHY_REFERENCE,
+    mass: 82,
+  };
   /** Units of fixed reference, authored and derived dimensions. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     DINGHY_UNITS;

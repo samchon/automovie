@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { Document, type Node, type Skin } from "@gltf-transform/core";
 import { describe, test } from "vitest";
 
+import { AutoMovieIngestDocument } from "../../document/AutoMovieIngestDocument";
 import type { IAutoMovieDocumentSkeleton } from "../../document/IAutoMovieDocumentSkeleton";
-import { readGltfSkeletons } from "./readGltfSkeletons";
 
 describe("readGltfSkeletons", (): void => {
   test("returns all sixty joints of a horse, equal names included", (): void => {
@@ -17,7 +17,7 @@ describe("readGltfSkeletons", (): void => {
       skin.addJoint(joint);
       above = joint;
     }
-    const [skeleton]: IAutoMovieDocumentSkeleton[] = readGltfSkeletons(document);
+    const [skeleton]: IAutoMovieDocumentSkeleton[] = AutoMovieIngestDocument.skeletons(document);
     assert.equal(skeleton!.name, "horse");
     assert.deepEqual(skeleton!.joints.map(({ node }): number => node), Array.from({ length: 60 }, (_, i): number => i));
     assert.deepEqual(skeleton!.joints.slice(-3).map(({ name, parent }): unknown[] => [name, parent]), [
@@ -38,7 +38,7 @@ describe("readGltfSkeletons", (): void => {
     wagon.addChild(hinge);
     hinge.addChild(door);
     document.createSkin().addJoint(door).addJoint(wagon).addJoint(trailer);
-    const { joints }: IAutoMovieDocumentSkeleton = readGltfSkeletons(document)[0]!;
+    const { joints }: IAutoMovieDocumentSkeleton = AutoMovieIngestDocument.skeletons(document)[0]!;
     assert.deepEqual(joints.map(({ parent }): number | null => parent), [1, null, null]);
     for (const [slot, node] of [door, wagon, trailer].entries()) {
       let world: number[] = Matrix4.identity();
@@ -65,7 +65,7 @@ describe("readGltfSkeletons", (): void => {
       .addJoint(root)
       .addJoint(tip)
       .setInverseBindMatrices(document.createAccessor().setType("MAT4").setArray(new Float32Array(binds)));
-    const { joints }: IAutoMovieDocumentSkeleton = readGltfSkeletons(document)[0]!;
+    const { joints }: IAutoMovieDocumentSkeleton = AutoMovieIngestDocument.skeletons(document)[0]!;
     assert.equal(joints[0]!.matrix, null);
     assert.ok(joints[1]!.matrix !== null);
     // The X axis of the joint, 60 degrees up, is stretched along the Y axis of its parent.
@@ -83,9 +83,9 @@ describe("readGltfSkeletons", (): void => {
       .addJoint(second)
       .setInverseBindMatrices(document.createAccessor().setType("MAT4").setArray(new Float32Array(Matrix4.identity())));
     function told(): string[] {
-      return (readGltfSkeletons(document)[0]!.findings ?? []).map(({ path }): string => path);
+      return (AutoMovieIngestDocument.skeletons(document)[0]!.findings ?? []).map(({ path }): string => path);
     }
-    assert.deepEqual(readGltfSkeletons(document)[0]!.joints[1]!.inverseBind, Matrix4.identity());
+    assert.deepEqual(AutoMovieIngestDocument.skeletons(document)[0]!.joints[1]!.inverseBind, Matrix4.identity());
     assert.deepEqual(told(), ["skins[0].inverseBindMatrices"]);
     const three: number[] = [1, 2, 3].flatMap((): number[] => Matrix4.identity());
     skin.setInverseBindMatrices(document.createAccessor().setType("MAT4").setArray(new Float32Array(three)));
@@ -94,7 +94,36 @@ describe("readGltfSkeletons", (): void => {
     assert.deepEqual(told(), []);
     first.addChild(second);
     second.addChild(first);
-    assert.deepEqual(readGltfSkeletons(document)[0]!.joints.map(({ parent }): number | null => parent), [null, 0]);
+    assert.deepEqual(AutoMovieIngestDocument.skeletons(document)[0]!.joints.map(({ parent }): number | null => parent), [null, 0]);
     assert.deepEqual(told(), ["nodes[0]"]);
+  });
+
+  test("replaces non-finite inverse bind matrices and rest transforms with identity through AutoMovieIngestDocument.skeletons", (): void => {
+    const document: Document = new Document();
+    const root: Node = document
+      .createNode("root")
+      .setTranslation([Number.NaN, 0, 0]);
+    const tip: Node = document.createNode("tip").setTranslation([0, 1, 0]);
+    root.addChild(tip);
+    const badBind: number[] = [...Matrix4.identity(), ...Matrix4.identity()];
+    badBind[12] = Number.POSITIVE_INFINITY;
+    document
+      .createSkin("crane")
+      .addJoint(root)
+      .addJoint(tip)
+      .setInverseBindMatrices(
+        document.createAccessor().setType("MAT4").setArray(new Float32Array(badBind)),
+      );
+
+    const [skeleton]: IAutoMovieDocumentSkeleton[] =
+      AutoMovieIngestDocument.skeletons(document);
+    assert.ok(skeleton);
+    assert.deepEqual(skeleton.joints[0]!.inverseBind, Matrix4.identity());
+    assert.deepEqual(skeleton.joints[0]!.rest.translation, { x: 0, y: 0, z: 0 });
+    assert.deepEqual(skeleton.joints[1]!.rest.translation, { x: 0, y: 1, z: 0 });
+    assert.deepEqual(
+      (skeleton.findings ?? []).map(({ path }): string => path),
+      ["skins[0].inverseBindMatrices[0]", "nodes[0].translation"],
+    );
   });
 });

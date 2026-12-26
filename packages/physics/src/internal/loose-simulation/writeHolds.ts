@@ -48,9 +48,10 @@ export function writeHolds(
   pulls: Float64Array,
   begin: number,
   second: number,
-): { readonly loads: readonly ILooseLoad[]; readonly depth: number } {
+): { readonly loads: readonly ILooseLoad[]; readonly depth: number; readonly pushed: readonly number[] } {
   const { holds, lengths } = one;
   const loads: ILooseLoad[] = [];
+  const pushed: number[] = [];
   let depth: number = 0;
   for (
     const [hold, { statement, a, b, over, directions, turns, rows: more }] of
@@ -97,7 +98,8 @@ export function writeHolds(
     const gap: readonly number[] = met.map(
       (value, axis) => value - far.place[axis],
     );
-    const give: number = bare ? 0 : from.give;
+    // Point holds can duplicate the length row of an already taut cord.
+    const give: number = bare ? Math.sqrt(Number.EPSILON) * from.give : from.give;
     const force: [number, number, number] = [0, 0, 0];
     const moment: [number, number, number] = [0, 0, 0];
     const rows: number = directions.length / 3;
@@ -148,7 +150,8 @@ export function writeHolds(
       readRows(more, { ...near, place: met }, far, second).entries()
     ) {
       const row: number = rows + (turns ? 3 : 0) + k;
-      const pull: number = pulls[lengths.length + HELD * hold + row];
+      const pullIndex: number = lengths.length + HELD * hold + row;
+      const pull: number = pulls[pullIndex]!;
       if (state === "free") {
         // What is within its bounds is pushed by nothing.
         const size: number = system.elimination.sizes[node];
@@ -165,6 +168,7 @@ export function writeHolds(
         );
         continue;
       }
+      if (state === "pushed") pushed.push(pullIndex);
       const isTurn: boolean = more[k].axis > 2;
       const reach: number = isTurn ? lever : 1;
       const yields: number = (state === "pushed" || isTurn ? from.give : give) /
@@ -195,5 +199,5 @@ export function writeHolds(
         statement, point: near.place, force: [sign * force[0], sign * force[1], sign * force[2]], moment: [sign * moment[0], sign * moment[1], sign * moment[2]],
       }, places, states, second));
   }
-  return { loads, depth };
+  return { loads, depth, pushed };
 }

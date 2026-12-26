@@ -8,8 +8,6 @@ import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
  * A joint without `travel` takes the range that a coupling of the model's rig gives it. Without one it
  * stays at rest, unless it is `endless`.
  *
- * Follows `RevoluteJoint` and `LinearJoint` of build123d's `joints.py`.
- *
  * @template Id The model's joint and site ids.
  */
 export interface IAutoMovieModelJointTravel<

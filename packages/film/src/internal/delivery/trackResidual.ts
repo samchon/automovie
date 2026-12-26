@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
 import type { IAutoMovieExportSource } from "@automovie/interface";
 
 import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
@@ -14,7 +17,9 @@ export function trackResidual(
     const dz: number = a[2]! - b[2]!;
     if (dx === 0 && dy === 0 && dz === 0) return 0;
     const sq: number = dx * dx + dy * dy + dz * dz;
-    return sq >= 1e-300 && sq <= 1e300 ? Math.sqrt(sq) : Math.hypot(dx, dy, dz);
+    return sq >= 1e-300 && sq <= 1e300
+      ? Math.sqrt(sq)
+      : AutoMovieGeometryMath.hypot(dx, dy, dz);
   }
   if (measure === "turn") {
     // An exact sign flip preserves orientation, even when the stored

@@ -24,7 +24,9 @@ import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { placeStand } from "../test/trial/placeStand";
 import { compileStaging } from "./compileStaging";
+import { compileStagingMotion } from "./compileStagingMotion";
 import { registerPasses } from "./registerPasses";
+import { reportPlayed } from "./reportPlayed";
 
 const BLOCK: IAutoMovieRig = createBlockRig({ id: "block", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 2, sites: [] });
 
@@ -67,6 +69,98 @@ describe("A staging of which no movement comes out", (): void => {
     for (const reason of ["no frames", "no report"]) assert.ok(reasons.includes(reason), reason);
     assert.ok(compilation.report.statements.every(({ answers }) => answers.every(({ outcome }) => outcome.type === "untested")));
     assert.equal(compilation.report.statements.length, STAGING.statements.length);
+  });
+
+  test("compileStagingMotion handles null opening, failed leg with one standing write and no replay, secondary standing fault, report failure, and warning preservation (Item 14)", (): void => {
+    const db = createDatabase();
+    try {
+      const register = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
+
+      // 1. Null opening (`readStaging` returns value: null): zero standing writes, returns null with finding.
+      let writes: number = 0;
+      const nullOpen = read(db, (context) => {
+        const passes = register(context);
+        return compileStagingMotion({
+          passes: {
+            ...passes,
+            readStaging: refuse("null opening"),
+            writeMotion: (unit, props) => {
+              ++writes;
+              return passes.writeMotion(unit, props);
+            },
+          },
+          staging: STAGING,
+          continues: null,
+          rig: () => { throw new Error("inline rigs only"); },
+        });
+      });
+      assert.equal(nullOpen.success, false);
+      assert.equal(nullOpen.value, null);
+      assert.equal(writes, 0);
+      assert.ok(nullOpen.errors.some((e) => e.reason === "null opening"));
+
+      // 2. Failed leg + secondary standing fault + warning preservation + exactly 1 standing write + 0 replays + report failure fallback.
+      const writtenUnits: string[] = [];
+      let orderCalls: number = 0;
+      const standingRes = read(db, (context) => {
+        const passes = register(context);
+        const brokenPasses: AutoMovieKinematicsStepPlaying.IPasses = {
+          ...passes,
+          orderStretches: () => {
+            ++orderCalls;
+            return {
+              success: false as const,
+              value: null,
+              errors: [AutoMovieKinematicsFindingPlacing.write({ kind: "unsupported", segments: [], value: null, expected: "", reason: "failed leg order", fix: "" })],
+              warnings: [AutoMovieKinematicsFindingPlacing.write({ kind: "range", severity: "warning", segments: [], value: null, expected: "", reason: "leg advisory warning", fix: "" })],
+            };
+          },
+          cutPhases: (props) => {
+            const real = passes.cutPhases(props);
+            return {
+              success: false,
+              value: real.value,
+              errors: [AutoMovieKinematicsFindingPlacing.write({ kind: "unsupported", segments: [], value: null, expected: "", reason: "secondary standing cut fault", fix: "" })],
+            };
+          },
+          writeMotion: (unit, props) => {
+            writtenUnits.push(unit);
+            return passes.writeMotion(unit, props);
+          },
+          reportStaging: refuse("standing report failed"),
+        };
+        const played = compileStagingMotion({
+          passes: brokenPasses,
+          staging: STAGING,
+          continues: null,
+          rig: () => { throw new Error("inline rigs only"); },
+        });
+        assert.equal(played.success, false);
+        assert.ok(played.value !== null);
+        const reported = reportPlayed(brokenPasses, played.value);
+        return { played, reported };
+      });
+
+      // Exactly one standing write (`stands/standing`) and no leg replay (`orderCalls === 1`).
+      assert.deepEqual(writtenUnits, ["stands/standing"]);
+      assert.equal(orderCalls, 1);
+      // Preserves best standing motion, original leg fault, secondary standing fault, and advisory warning.
+      assert.equal(standingRes.played.value!.reportBasis.type, "standing");
+      const errorReasons = standingRes.played.errors.map((e) => e.reason);
+      assert.ok(errorReasons.includes("failed leg order"));
+      assert.ok(errorReasons.includes("secondary standing cut fault"));
+      assert.ok((standingRes.played.warnings ?? []).some((w) => w.reason === "leg advisory warning"));
+      // Report failure preserves untested fallback report alongside the report error.
+      assert.ok(standingRes.reported.findings.some((f) => f.reason === "standing report failed"));
+      assert.equal(standingRes.reported.report.motion, standingRes.played.value!.motion.digest);
+      assert.ok(
+        standingRes.reported.report.statements.every(({ answers }) =>
+          answers.every(({ outcome }) => outcome.type === "untested"),
+        ),
+      );
+    } finally {
+      db.close();
+    }
   });
 });
 

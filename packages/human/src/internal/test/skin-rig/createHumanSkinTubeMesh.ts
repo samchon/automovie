@@ -1,4 +1,7 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector as V,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionRealization,
@@ -106,7 +109,25 @@ export function createHumanSkinTubeMesh(scale: number = 1): Pick<
     return vertex(rings - 1, 0);
   }
 
-  tube("trunk", [0, 0.86, 0], [0, 1.64, 0], (t: number): number => 0.11 + 0.03 * Math.sin(Math.PI * t), 40, null, false);
+  // Narrow the trunk smoothly through the neck (y ≈ 1.455 m, r ≈ 64 mm) so the
+  // cervical segment owns its own bone-heat skin band between chest and head.
+  tube(
+    "trunk",
+    [0, 0.86, 0],
+    [0, 1.64, 0],
+    (t: number): number => {
+      const y: number = 0.86 + t * (1.64 - 0.86);
+      const u: number = (y - 1.455) / 0.045;
+      return (
+        0.11 +
+        0.03 * AutoMovieGeometryMath.sin(Math.PI * t) -
+        0.065 * AutoMovieGeometryMath.exp(-u * u)
+      );
+    },
+    40,
+    null,
+    false,
+  );
   for (const mirror of [false, true]) {
     const suffix: string = mirror ? ".mirror" : "";
     const armRoot: number = tube(`root.arm${suffix}`, [0, 1.36, 0.1], [0, 1.34, 0.15], (): number => 0.045, 18, null, mirror);

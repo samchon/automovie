@@ -5,7 +5,12 @@ import type {
   IAutoMovieRigMass,
 } from "@automovie/interface";
 
-/** What a rounded sum may leave of a mass that went away whole, as a share of it. */
+/**
+ * Share of the rest link mass below which a residual after removing rest contents is
+ * floating-point cancellation noise. Removing and re-adding one room's two linearly
+ * interpolated rows accumulates up to ~8 binary64 multiply-add roundings, bounded
+ * conservatively by 16 ulps.
+ */
 const ROUNDING: number = 16 * Number.EPSILON;
 
 /**
@@ -13,9 +18,12 @@ const ROUNDING: number = 16 * Number.EPSILON;
  *
  * The mass of a link holds the contents of rest. What they weigh now less what they weigh
  * then is added to it. A link whose mass is assumed lacks them, so all of them are added.
- * Masses, first moments and inertias about one point add up, so no
- * order of the rooms matters.
+ * Masses, first moments and inertias about one point add up by the parallel-axis theorem,
+ * so no order of the rooms matters.
  *
+ * @reference Goldstein, Poole and Safko, Classical Mechanics, 3rd ed., Addison-Wesley,
+ *   2002, Ch. 5: additivity of mass, first moment, and inertia tensor via the parallel-axis
+ *   theorem.
  * @param link The link as its rig declares it.
  * @param whole Its mass at rest, stated or assumed.
  * @param read The value of a coordinate by its number.
@@ -28,27 +36,30 @@ export function fillLink(
   read: (coordinate: number) => number,
 ): IAutoMovieRigMass {
   if (!contents?.length) return whole;
+  const channelsById: Map<string, number> = new Map();
+  for (let i: number = 0; i < rig.coordinates.length; ++i) {
+    const { of, axis } = rig.coordinates[i]!;
+    if (axis === null && !channelsById.has(of)) channelsById.set(of, i);
+  }
   const load: Float64Array = new Float64Array(10);
   addMass(load, whole, 1);
   for (const room of contents) {
     if (mass !== null)
-      addRoom(load, room, shareOf(rig, room, (coordinate) => rig.coordinates[coordinate].rest), -1);
-    addRoom(load, room, shareOf(rig, room, read), 1);
+      addRoom(load, room, shareOf(channelsById, room, (coordinate) => rig.coordinates[coordinate].rest), -1);
+    addRoom(load, room, shareOf(channelsById, room, read), 1);
   }
   return massOf(load, whole.mass);
 }
 
 /** The share of a room that is full. A channel that the rig does not have adds nothing. */
 function shareOf(
-  { coordinates }: Pick<IAutoMovieResolvedRig, "coordinates">,
+  channelsById: ReadonlyMap<string, number>,
   { share, channels }: IAutoMovieRigContents,
   read: (coordinate: number) => number,
 ): number {
   return channels.reduce((sum, { id, factor }) => {
-    const coordinate: number = coordinates.findIndex(
-      ({ of, axis }) => axis === null && of === id,
-    );
-    return coordinate < 0 ? sum : sum + factor * read(coordinate);
+    const coordinate: number | undefined = channelsById.get(id);
+    return coordinate === undefined ? sum : sum + factor * read(coordinate);
   }, share);
 }
 

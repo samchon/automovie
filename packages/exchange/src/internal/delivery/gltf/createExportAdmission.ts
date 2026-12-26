@@ -25,6 +25,7 @@ import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfBatch } from "./IGltfBatch";
 import type { IGltfLayout } from "./IGltfLayout";
 import { deliveryContent } from "./deliveryContent";
+import { decodeExternalAppearance } from "./decodeExternalAppearance";
 import { planGltfLayout } from "./planGltfLayout";
 import { prepareGltfBatch } from "./prepareGltfBatch";
 import { writeGltf } from "./writeGltf";
@@ -93,6 +94,111 @@ export function createExportAdmission(
       const pending: Map<string, ((
         bytes: Uint8Array<ArrayBuffer> | null,
       ) => void)[]> = new Map();
+      const resolvedBytes: Map<string, Uint8Array<ArrayBuffer> | null> =
+        new Map();
+      const resourceById: Map<string, IAutoMovieExportResource> = new Map(
+        report.resources.map((resource): [string, IAutoMovieExportResource] => [
+          resource.id,
+          resource,
+        ]),
+      );
+      async function readResource(
+        resource: IAutoMovieExportResource,
+      ): Promise<Uint8Array<ArrayBuffer> | null> {
+        if (resolvedBytes.has(resource.id))
+          return resolvedBytes.get(resource.id)!;
+        let bytes: Uint8Array | null;
+        try {
+          bytes =
+            resolve === undefined
+              ? null
+              : await resolve(structuredClone(resource));
+        } catch {
+          bytes = null;
+        }
+        if (interrupted()) return null;
+        const copy: Uint8Array<ArrayBuffer> | null =
+          bytes !== null && bytes.length === resource.bytes
+            ? new Uint8Array(bytes)
+            : null;
+        const owned: Uint8Array<ArrayBuffer> | null =
+          copy !== null &&
+          AutoMovieGeometryPicture.digestAutoMovieBytes(copy) ===
+            resource.digest
+            ? copy
+            : null;
+        if (owned === null)
+          errors.push(
+            exportError(
+              "resource",
+              "resources",
+              resource.id,
+              "The captured bytes",
+              "The resource is unavailable or its length or digest changed. The delivery goes without it.",
+              "Resolve the admitted resource revision.",
+            ),
+          );
+        resolvedBytes.set(resource.id, owned);
+        return owned;
+      }
+      // Decode external glTF/GLB appearances from their bytes before planning.
+      for (const [model, appearance] of catalog.appearances) {
+        if (typeof appearance.externalAsset !== "string") continue;
+        if (interrupted()) return failure(errors);
+        const primary: IAutoMovieExportResource | undefined = resourceById.get(
+          appearance.externalAsset,
+        );
+        if (!primary) continue;
+        const bytes: Uint8Array<ArrayBuffer> | null =
+          await readResource(primary);
+        if (interrupted()) return failure(errors);
+        if (bytes === null) continue;
+        // Pre-resolve only declared imported assets and relative URIs referenced by the glTF buffers/images.
+        const companionIds: Set<string> = new Set();
+        for (const member of model.imported?.assets ?? [])
+          if (member.path !== appearance.externalAsset)
+            companionIds.add(member.path);
+        const baseDir: string = appearance.externalAsset.includes("/")
+          ? appearance.externalAsset.slice(
+              0,
+              appearance.externalAsset.lastIndexOf("/") + 1,
+            )
+          : "";
+        for (const uri of referencedGltfUris(bytes)) {
+          const direct: string = uri;
+          const nested: string = baseDir + uri;
+          if (
+            baseDir.length > 0 &&
+            resourceById.has(nested) &&
+            nested !== appearance.externalAsset
+          )
+            companionIds.add(nested);
+          else if (
+            resourceById.has(direct) &&
+            direct !== appearance.externalAsset
+          )
+            companionIds.add(direct);
+        }
+        for (const cid of companionIds) {
+          const companion: IAutoMovieExportResource | undefined =
+            resourceById.get(cid);
+          if (!companion) continue;
+          await readResource(companion);
+          if (interrupted()) return failure(errors);
+        }
+        const decoded = decodeExternalAppearance(
+          model,
+          appearance.externalAsset,
+          bytes,
+          (uri: string): Uint8Array<ArrayBuffer> | null =>
+            (baseDir ? resolvedBytes.get(baseDir + uri) : undefined) ??
+            resolvedBytes.get(uri) ??
+            null,
+          errors,
+          JSON.stringify(["model", model.id]),
+        );
+        if (decoded !== null) catalog.appearances.set(model, decoded);
+      }
       if (interrupted()) return failure(errors);
       const outcomes: IAutoMovieExportOutcome[] = [];
       let capture: (() => boolean) | undefined;
@@ -122,25 +228,9 @@ export function createExportAdmission(
         );
         if (bindings === undefined) continue;
         if (interrupted()) return failure(errors);
-        let bytes: Uint8Array | null;
-        try {
-          bytes =
-            resolve === undefined ? null : await resolve(structuredClone(resource));
-        } catch {
-          bytes = null;
-        }
-        if (interrupted()) return failure(errors);
-        const copy: Uint8Array<ArrayBuffer> | null = bytes !== null && bytes.length === resource.bytes
-          ? new Uint8Array(bytes)
-          : null;
         const owned: Uint8Array<ArrayBuffer> | null =
-          copy !== null && AutoMovieGeometryPicture.digestAutoMovieBytes(copy) === resource.digest
-            ? copy
-            : null;
-        if (owned === null)
-          errors.push(exportError("resource", "resources", resource.id, "The captured bytes",
-            "The resource is unavailable or its length or digest changed. The delivery goes without it.",
-            "Resolve the admitted resource revision."));
+          await readResource(resource);
+        if (interrupted()) return failure(errors);
         for (const bind of bindings) bind(owned);
         pending.delete(resource.id);
       }
@@ -458,4 +548,52 @@ export function createExportAdmission(
     }
     throw cause;
   }
+}
+
+/**
+ * Extract relative non-data URIs referenced by `buffers` and `images` of a
+ * glTF JSON or GLB container without loading unrelated repository resources.
+ */
+function referencedGltfUris(bytes: Uint8Array): string[] {
+  let jsonBytes: Uint8Array = bytes;
+  if (bytes.byteLength >= 20) {
+    const view: DataView = new DataView(
+      bytes.buffer,
+      bytes.byteOffset,
+      bytes.byteLength,
+    );
+    // GLB header: magic "glTF" (0x46546c67), chunk 0 type "JSON" (0x4e4f534a).
+    if (
+      view.getUint32(0, true) === 0x46546c67 &&
+      view.getUint32(16, true) === 0x4e4f534a
+    ) {
+      const length: number = view.getUint32(12, true);
+      if (20 + length > bytes.byteLength) return [];
+      jsonBytes = bytes.subarray(20, 20 + length);
+    }
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(new TextDecoder().decode(jsonBytes));
+  } catch {
+    return [];
+  }
+  if (typeof parsed !== "object" || parsed === null) return [];
+  const doc: Record<string, unknown> = parsed as Record<string, unknown>;
+  const uris: string[] = [];
+  for (const field of ["buffers", "images"] as const) {
+    const entries: unknown = doc[field];
+    if (!Array.isArray(entries)) continue;
+    for (const entry of entries) {
+      if (typeof entry !== "object" || entry === null) continue;
+      const uri: unknown = (entry as Record<string, unknown>).uri;
+      if (
+        typeof uri === "string" &&
+        uri.length > 0 &&
+        !uri.startsWith("data:")
+      )
+        uris.push(uri);
+    }
+  }
+  return uris;
 }

@@ -84,7 +84,7 @@ export function layPatch(
       "a patch needs at least one boundary, each of at least three segments",
       boundaries.map((b) => b.length),
     );
-  if (!(deviation > 0))
+  if (!(deviation > 0) || !Number.isFinite(deviation))
     return refuseGeometry("surface", "the deviation of a patch is positive", {
       path: "$input.deviation",
       value: deviation,

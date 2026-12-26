@@ -1,9 +1,10 @@
 import {
   IAutoMovieModelPart,
   type IAutoMovieProceduralSurface,
-  type IAutoMovieValidateMaterialProcedural,
-  type IAutoMovieViolationAppendSurfaceItemsSink,
 } from "@automovie/interface";
+
+import type { IViolationAppendSurfaceItemsSink } from "../validation-diagnostics/IViolationAppendSurfaceItemsSink";
+import type { IValidateMaterialProceduralProps } from "./IValidateMaterialProceduralProps";
 
 /**
  * Admit a pattern piece and require UV0 on every part citing its material.
@@ -11,9 +12,9 @@ import {
 export function validatePiece(
   piece: IAutoMovieProceduralSurface.IPiece,
   path: string,
-  props: IAutoMovieValidateMaterialProcedural.IProps,
+  props: IValidateMaterialProceduralProps,
 ): void {
-  const collector: IAutoMovieViolationAppendSurfaceItemsSink = props.collector;
+  const collector: IViolationAppendSurfaceItemsSink = props.collector;
   const at: string = `${path}.piece`;
   collector.positive(`${at}.tile.u`, piece.tile.u, "piece tile u");
   collector.positive(`${at}.tile.v`, piece.tile.v, "piece tile v");

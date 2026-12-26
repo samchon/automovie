@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
@@ -7,6 +8,7 @@ import type {
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { AutoMovieKinematicsHolderReading } from "../../services/AutoMovieKinematicsHolderReading";
+import { holdOf } from "../contact-resting/holdOf";
 import type { IPlacedUnknown } from "./IPlacedUnknown";
 import { statementInterval } from "./statementInterval";
 
@@ -28,8 +30,12 @@ export function placedUnknowns(
 ): IAutoMovieStagingResult<readonly IPlacedUnknown[]> {
   const always: IAutoMovieMotionInterval = { start: -Infinity, end: Infinity };
   const placed: IPlacedUnknown[] = [];
-  const add = (unknown: number, interval: IAutoMovieMotionInterval): void => {
-    placed.push({ unknown, interval });
+  const add = (
+    unknown: number,
+    interval: IAutoMovieMotionInterval,
+    holder?: number,
+  ): void => {
+    placed.push(holder === undefined ? { unknown, interval } : { unknown, interval, holder });
   };
   const coordinate = (body: number, number: number): number => roots[body]! +
     1 +
@@ -64,7 +70,13 @@ export function placedUnknowns(
         add(coordinate(use.body, part), interval);
     else if (statement.type === "path") {
       const led: IAutoMovieResolvedFrame = one.frames[0]!;
-      if (led.type === "fixed" && led.body >= 0 && led.link === 0)
+      if (
+        led.type === "fixed" &&
+        led.body >= 0 &&
+        led.link === 0 &&
+        statement.course.type !== "rate" &&
+        statement.course.attitude.type !== "free"
+      )
         add(roots[led.body]!, interval);
     } else if (statement.type === "base") {
       const base: IBaseRights = readRights(number, one, interval);
@@ -92,7 +104,7 @@ export function placedUnknowns(
   const held = AutoMovieKinematicsHolderReading.read({ staging, schedule });
   if (!held.success) return held;
   for (const { body, phase, holder } of held.value) {
-    if (holder < 0) continue;
+    if (holder < 0 || !holdsWholePlace(staging, holder)) continue;
     const own: IAutoMovieResolvedFrame | undefined = staging.statements[holder]!.frames
       .slice(0, 2)
       .find((frame: IAutoMovieResolvedFrame): boolean => frame.type === "fixed" && frame.body === body);
@@ -101,9 +113,31 @@ export function placedUnknowns(
     );
     if (stiff || (own?.type === "fixed" &&
       own.link === 0))
-      add(roots[body]!, schedule.phases[phase]!.interval);
+      add(roots[body]!, schedule.phases[phase]!.interval, holder);
   }
   return { success: true, value: placed };
+}
+
+/** Whether a relation holds all six directions so it decides a root's whole place. */
+function holdsWholePlace(
+  staging: AutoMovieKinematicsBaseChecking.IProps["staging"],
+  relation: number,
+): boolean {
+  const { statement } = staging.statements[relation]!;
+  if (
+    statement.type !== "relation" ||
+    (statement.meet !== "frames" && statement.meet !== "surfaces")
+  )
+    return false;
+  const hold: ReturnType<typeof holdOf> = holdOf(staging, relation);
+  return Reading.DIRECTION_NAMES.every((name) => {
+    const direction = hold[name];
+    return (
+      direction === undefined ||
+      direction.type === "held" ||
+      direction.type === "kept"
+    );
+  });
 }
 
 /** A base that counts, with the coordinates that it states and those that it lets go. */

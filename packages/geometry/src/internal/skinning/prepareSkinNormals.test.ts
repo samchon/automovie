@@ -176,7 +176,10 @@ describe("what the folds add to the normals of a skin", (): void => {
     const out: Float64Array = new Float64Array(3 * COUNT);
     prepareSkinNormals(mesh, all, bones(0))(bones(1.2), offsets, out);
     const added = (v: number): number => Math.hypot(...out.subarray(3 * v, 3 * v + 3));
-    assert.ok(added(4 * SIDES) > 0.1);
+    // At the centre of a complete fan the face cross products sum to the
+    // boundary area vector. Only the neighbours' boundaries moved.
+    assert.ok(added(4 * SIDES) < 1e-12);
+    assert.ok(added(4 * SIDES + 1) > 0.1);
     for (let v: number = 0; v < COUNT; ++v)
       if (v < 3 * SIDES || v >= 6 * SIDES) assert.equal(added(v), 0, `vertex ${v}`);
   });

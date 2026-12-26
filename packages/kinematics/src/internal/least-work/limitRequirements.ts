@@ -36,6 +36,12 @@ export function limitRequirements(
   interval: IAutoMovieMotionInterval,
 ): IRequirement[] {
   const { id, rig } = staging.bodies[body]!;
+  // Keep rate-limit faults separate across phase and scheduled-moment boundaries so a
+  // certain excess in a short handoff phase never bleeds into an adjacent movement phase.
+  const rateCuts: ReadonlySet<number> = new Set([
+    ...schedule.phases.flatMap(({ interval: { start, end } }) => [start, end]),
+    ...Array.from(schedule.seconds).filter(Number.isFinite),
+  ]);
   return rig.coordinates.flatMap((
     { least, most, unit, of, link, by },
     number,
@@ -75,6 +81,7 @@ export function limitRequirements(
               const certain: number = certainExcess(own, seconds, order, high);
               return faults.map((fault: IFault): IFault => ({ ...fault, certain: certain > allowed ? certain : 0 }));
             }),
+            order === 0 ? undefined : rateCuts,
           ),
         }),
       });

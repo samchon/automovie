@@ -121,4 +121,17 @@ export namespace AutoMovieArchetypeBattleRope {
      */
     matter?: IAutoMovieModelLine.IMatter;
   }
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = {
+    length: 15.24,
+    diameter: 0.0381,
+    mass: 11.34,
+    height: 0.1,
+    post: 0.12,
+    spread: 0.5,
+    slack: 0.8,
+    hand: 0.19,
+    handleDiameter: 0.042,
+  } as const;
 }

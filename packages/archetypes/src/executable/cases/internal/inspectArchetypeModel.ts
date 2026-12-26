@@ -4,6 +4,7 @@ import type {
   IAutoMovieError,
   IAutoMovieModelPlace,
   IAutoMovieModelPublication,
+  IAutoMovieModelReader,
 } from "@automovie/interface";
 
 /**
@@ -14,16 +15,22 @@ import type {
 export function inspectArchetypeModel(
   compiler: Pick<AutoMovieCompiler, "model">,
   publication: IAutoMovieModelPublication,
+  preparedReader?: IAutoMovieModelReader,
 ): string[] {
   const { model } = publication;
   const findings = inspectMass(model);
-  const sites = model.affordances.map(({ id }) => id);
-  const prepared = compiler.model.prepare(publication, {
-    tables: ["site", "pose"],
-    sites,
-  });
-  findings.push(...explain(prepared));
-  const reader = prepared.value;
+  let reader: IAutoMovieModelReader | null;
+  if (preparedReader !== undefined) {
+    reader = preparedReader;
+  } else {
+    const sites = model.affordances.map(({ id }) => id);
+    const prepared = compiler.model.prepare(publication, {
+      tables: ["site", "pose"],
+      sites,
+    });
+    findings.push(...explain(prepared));
+    reader = prepared.value;
+  }
   if (reader === null) return findings;
   const freedoms = compiler.model.product(publication, { type: "freedoms" });
   findings.push(...explain(freedoms));

@@ -65,9 +65,10 @@ export namespace AutoMovieArchetypeJavelin {
     | "end";
 
   /** What such a figure is, by category, where the author states none. */
-  export const REFERENCE: Readonly<
-    Record<Kind, Readonly<Record<Shape, number>>>
-  > = JAVELIN_REFERENCE;
+  export const REFERENCE = {
+    men: { ...JAVELIN_REFERENCE.men, cordThickness: 0.003 },
+    women: { ...JAVELIN_REFERENCE.women, cordThickness: 0.003 },
+  } as const;
 
   /**
    * The parts that have a color of their own:

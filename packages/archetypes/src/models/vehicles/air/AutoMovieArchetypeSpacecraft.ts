@@ -42,15 +42,15 @@ export namespace AutoMovieArchetypeSpacecraft {
    * - `boardingWalkway`: the walkway behind the rear hatch, an unrotated surface
    *   with `+Y` up, the hatch's width across and `walkwayLength` long. Absent
    *   with `walkway: false`.
-   * - `boardingOpening`: the rear hatch's opening in the rear wall, an unrotated
+   * - `boardingMouth`: the rear hatch's opening in the rear wall, an unrotated
    *   aperture `hatchWidth` wide and `hatchHeight` tall.
    * - `boardingHatch`: the hatch leaf's hinge on the opening's `-X` jamb, an
    *   unrotated frame halfway up the hatch, whose travel swings the leaf out
    *   toward `-Z` by up to 90 degrees; it carries the leaf and its grip.
-   * - `boardingHandle`: the hatch leaf's outside grip, a 0.18 m upright handle
+   * - `boardingGrip`: the hatch leaf's outside grip, a 0.18 m upright handle
    *   held in a power grip round its 32 mm at 1.03 m up, riding
    *   `boardingHatch`; the grasp exists at one turn only.
-   * - `cabinFloor`: the cabin's floor from the rear wall to the nose's shoulder,
+   * - `cabinTop`: the cabin's floor from the rear wall to the nose's shoulder,
    *   an unrotated surface the hatch's width across.
    * - `aftHandrail`, `forwardHandrail`: the two handrails on the starboard (`-X`)
    *   wall, 1.2 m and 3.6 m forward of the rear wall at 1.63 m up, each a 0.32
@@ -70,10 +70,10 @@ export namespace AutoMovieArchetypeSpacecraft {
    */
   export type Affordance =
     | "boardingWalkway"
-    | "boardingOpening"
+    | "boardingMouth"
     | "boardingHatch"
-    | "boardingHandle"
-    | "cabinFloor"
+    | "boardingGrip"
+    | "cabinTop"
     | "aftHandrail"
     | "forwardHandrail"
     | "crewSeat"

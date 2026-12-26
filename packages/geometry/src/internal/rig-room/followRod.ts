@@ -15,6 +15,9 @@ import type { IRigFollow } from "./IRigFollow";
  * `crank cos t + sqrt(rod² - (crank sin t - offset)²)`. It is farthest where crank and rod lie
  * in one line, at `sin t = offset / (crank + rod)`, and there the leader has the value `dead`.
  * The rod is longer than crank and offset together, so the root never vanishes.
+ *
+ * @reference Norton (2020), "Design of Machinery", 6th ed., §§4.6–4.7 (offset
+ *   slider-crank loop-closure position and analytic velocity derivative).
  */
 export function followRod(
   { leader, crank, rod, offset, dead }: IAutoMovieResolvedRig.IRod,

@@ -3,11 +3,12 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelJoint,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSanitary } from "../../models/architecture/interior/AutoMovieArchetypeSanitary";
+import type { SanitaryDimension } from "./SanitaryDimension";
 import type { AutoMovieArchetypeWashbasin } from "../../models/architecture/interior/AutoMovieArchetypeWashbasin";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -15,7 +16,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { streamOf } from "../vessel-contents/streamOf";
 
-type Dimension = AutoMovieArchetypeSanitary.Dimension;
+type Dimension = SanitaryDimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
 
@@ -34,6 +35,7 @@ export function declareBasinMixer(
 ): {
   parts: readonly Node<IAutoMovieModelElement>[];
   connections: readonly Node<IAutoMovieModelConnection>[];
+  fits: readonly Node<IAutoMovieModelFit>[];
   joints: readonly Node<IAutoMovieModelJoint<"tap" | "lift">>[];
   sites: readonly Node<IAutoMovieModelSite<"mouth">>[];
   pours: Pick<IAutoMovieModelDeclaration<never, Dimension>, "outputs" | "rig">;
@@ -106,6 +108,8 @@ export function declareBasinMixer(
       },
       ...(water?.connections ?? []),
     ],
+    // The spout starts on the round body's axis.
+    fits: [{ parts: ["tap-body", "tap-spout"], depth: mixerRadius }],
     joints: [
       {
         id: "tap",

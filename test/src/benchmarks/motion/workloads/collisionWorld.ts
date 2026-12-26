@@ -1,5 +1,4 @@
 import type * as Archetypes from "@automovie/archetypes";
-import type { AutoMovieCompiler } from "@automovie/compiler";
 import type * as Compiler from "@automovie/compiler";
 import type * as Human from "@automovie/human";
 import type {
@@ -43,7 +42,7 @@ const SWAY = 0.3;
 const STAMPS: Readonly<Record<string, (source: ISource, observe: IMotionWorkload.ITrial["observe"]) => Stamp>> = {
   /** A closed carton, one rigid part without a skeleton. */
   box: ({ archetypes, compiler: source, render }: ISource, observe): Stamp => {
-    const model = withCompiler(source, (compiler: AutoMovieCompiler) => compiler.model.product(
+    const model = withCompiler(source, (compiler: Compiler.AutoMovieCompiler) => compiler.model.product(
       archetypes.AutoMovieArchetypeBox.create({
         id: "carton", width: 0.4, height: 0.3, depth: 0.3, mass: 0.6,
       }, 1),
@@ -59,7 +58,7 @@ const STAMPS: Readonly<Record<string, (source: ISource, observe: IMotionWorkload
   /** A person of rigid parts, whose rig tells which of them may touch. */
   person: ({ compiler: source, human, person, render }: ISource, observe): Stamp => {
     const { model, contacts } = withCompiler(source, (
-      compiler: AutoMovieCompiler,
+      compiler: Compiler.AutoMovieCompiler,
     ) => {
       const polygon = compiler.model.product(person, { type: "polygon" });
       if (!polygon.success) throw new Error(JSON.stringify(polygon.errors));
@@ -97,7 +96,7 @@ export const collisionWorld: IMotionWorkload<ISource> = {
     render: read<typeof Render>("@automovie/render"),
     three: read<typeof THREE>("three"),
     person: read<{ sdkBody(id: string): IAutoMovieHumanInput }>(
-      "../../fixtures/e2e-template-sdk/internal/sdkBody.ts",
+      "./internal/sdkBody.ts",
     ).sdkBody("person"),
   }),
   async run(

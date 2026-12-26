@@ -7,7 +7,12 @@ import type { IWayRun } from "./IWayRun";
 import type { IWaySearch } from "./IWaySearch";
 import { squareDirection } from "./squareDirection";
 
-/** Directions around the motion, at equal angles. */
+/**
+ * Octant azimuth stencil (8 directions at 45° intervals, dimensionless) around
+ * the relative motion plane, forming a positive-spanning pattern-search set
+ * (Kolda, Lewis and Torczon, *Optimization by Direct Search*, SIAM Review
+ * 45(3), 2003).
+ */
 const SIDES: number = 8;
 
 /**
@@ -51,7 +56,7 @@ export function listSides(
   );
   const [up, side] = squareDirection(
     normal,
-    Math.hypot(...motion) < deepest.missing ? new Float64Array(3) : motion,
+    AutoMovieGeometryMath.hypot(motion[0]!, motion[1]!, motion[2]!) < deepest.missing ? new Float64Array(3) : motion,
     axes,
   );
   return Array.from({ length: SIDES }, (_, number) => {

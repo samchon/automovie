@@ -13,6 +13,7 @@ import { keepRests } from "../contact-resting/keepRests";
 import { listRests } from "../contact-resting/listRests";
 import { frameMotion } from "../frame-moving/frameMotion";
 import { groundMovement } from "../root-carrying/groundMovement";
+import { layBase } from "../root-carrying/layBase";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createDrive } from "../test/trial/createDrive";
@@ -55,7 +56,7 @@ const FIRST: number = 4;
 const frameOf = ({ timed }: Pick<IWorld, "timed">, number: number): IAutoMovieResolvedFrame => timed.staging.statements[number]!.frames[1]!;
 
 /** Degrees between the attitude of the crate at a second and a turn about the vertical. */
-const offAt = ({ timed, movement }: IWorld, second: number, degrees: number): number => {
+const offAt = ({ timed, movement }: { timed: ITimed; movement: Pick<IWorld["movement"], "pieces"> }, second: number, degrees: number): number => {
   const [crate] = valueOf(frameMotion(timed, movement.pieces, [{
     type: "fixed", body: 1, link: 0, site: -1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   }], second, "right"));
@@ -63,6 +64,10 @@ const offAt = ({ timed, movement }: IWorld, second: number, degrees: number): nu
   const b: IAutoMovieQuaternion = turnBy("y", degrees);
   return (360 / Math.PI) * Math.acos(Math.min(1, Math.abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w)));
 };
+
+/** The selected hold before continuity preserves any offset at a missed meeting. */
+const chosen = ({ timed }: IWorld, degrees: number): number =>
+  offAt({ timed, movement: valueOf(layBase(timed)) }, 3, degrees);
 
 const play = <Value>(staging: IAutoMovieStaging, work: (world: IWorld, timed: ITimed) => Value): Value =>
   withTimed(staging, (timed) => work(valueOf(groundMovement(timed)), timed));
@@ -74,12 +79,16 @@ describe("A site that fits at several turns", (): void => {
     for (const from of ["begin", "half"])
       for (const [degrees, count, met] of [[20, 2, 0], [160, 2, 180], [-160, 2, 180], [100, 4, 90], [-100, 4, -90], [130, 3, 120]] as const)
         play(drive(degrees, count, [stands("stands", from, "end")]), (world) => {
-          near(offAt(world, 3, met), 0, angle, `${degrees} degrees from ${from}, ${count} places`);
+          near(chosen(world, met), 0, angle, `${degrees} degrees from ${from}, ${count} places`);
+          near(offAt(world, 3, from === "begin" ? met : degrees), 0, angle, "a missed meeting does not snap the crate into place");
         });
   });
 
   test("of two that lie alike it takes the one with the lower number", (): void => {
-    play(drive(90, 2, [stands("stands", "half", "end")]), (world) => near(offAt(world, 3, 0), 0, angle, "half way between both"));
+    play(drive(90, 2, [stands("stands", "half", "end")]), (world) => {
+      near(chosen(world, 0), 0, angle, "half way between both");
+      near(offAt(world, 3, 90), 0, angle, "the crate keeps its turn after a missed meeting");
+    });
   });
 
   test("stays as it is drawn where the turn is open", (): void => {

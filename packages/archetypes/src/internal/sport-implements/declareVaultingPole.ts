@@ -150,7 +150,7 @@ export function declareVaultingPole(
         }),
       ),
       {
-        id: "shaft",
+        id: "shaftGrip",
         symmetry: "round",
         at: { part: "link", facing: taken, axes: "model" },
         aperture: diameter,

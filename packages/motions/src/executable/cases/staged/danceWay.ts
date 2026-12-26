@@ -2,6 +2,7 @@ import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGr
 
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { roundOf as turnedPlace } from "../../../internal/whole-body/roundOf";
 import { AutoMovieMotionDance } from "../../../templates/performance/music/AutoMovieMotionDance";
 import { outOf } from "../../../internal/whole-body/outOf";
 
@@ -10,15 +11,17 @@ export namespace danceWay {
   export type IPlace = AutoMovieMotionDance.IPlace;
   export type IStep = AutoMovieMotionDance.IStep;
 
-  export interface ISteps extends Pick<AutoMovieMotionDance.ISteps, "steps" | "lift" | "closes"> {
+  export interface ISteps extends Pick<AutoMovieMotionDance.ISteps, "steps" | "closes"> {
+    readonly lift?: number;
+    readonly air?: number;
     readonly person?: string;
     readonly id?: string;
     readonly from?: IAutoMovieInstantReference;
   }
 
   /** The act `dances` from the begin of the staging where nothing else is stated. */
-  export function steps({ person = "a", id = "dances", from = STAGE_START, ...dance }: ISteps): IAutoMovieStagingGroup {
-    return AutoMovieMotionDance.steps({ ...dance, id, location: here(), from, body: person, by: "scene", stood: STAGE_START });
+  export function steps({ person = "a", id = "dances", from = STAGE_START, lift = 0.03, air = 0.25, ...dance }: ISteps): IAutoMovieStagingGroup {
+    return AutoMovieMotionDance.steps({ ...dance, lift, air, id, location: here(), from, body: person, by: "scene", stood: STAGE_START });
   }
 
   /** Where a foot is when the body has gone to a place and stands there as at the begin. */
@@ -28,7 +31,7 @@ export namespace danceWay {
     return { x: x + turned.x - rests.x, z: z + turned.z - rests.z, turn };
   }
 
-  export const { roundOf } = AutoMovieMotionDance;
+  export const roundOf = turnedPlace;
 
   export type ISway = Omit<AutoMovieMotionDance.ISway, "id" | "location" | "from" | "until" | "body" | "stood">;
 

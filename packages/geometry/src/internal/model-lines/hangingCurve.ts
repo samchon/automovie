@@ -1,3 +1,5 @@
+import { expBinary64, logBinary64 } from "../binary64/binary64Operations";
+
 /**
  * Solve `sinh(x) / x = ratio`, of which half the opening of a hanging line follows.
  *
@@ -11,11 +13,15 @@ export function hangingCurve(ratio: number): number {
   if (!(ratio > 1)) return 0;
   // The series misses the root here by a smaller share than rounding takes off the quotient.
   if (ratio - 1 < Math.sqrt(Number.EPSILON)) return Math.sqrt(6 * (ratio - 1));
-  const log: number = Math.log(2 * ratio);
-  let x: number = ratio < 3 ? Math.sqrt(6 * (ratio - 1)) : log + Math.log(log);
+  const log: number = logBinary64(2 * ratio);
+  let x: number = ratio < 3 ? Math.sqrt(6 * (ratio - 1)) : log + logBinary64(log);
   for (let step: number = 0; step < STEPS; ++step) {
-    const now: number = Math.sinh(x) / x;
-    const change: number = (now - ratio) * x / (Math.cosh(x) - now);
+    const pos: number = expBinary64(x);
+    const neg: number = expBinary64(-x);
+    const sinh: number = Math.abs(x) < 1e-4 ? x * (1 + (x * x) / 6 * (1 + (x * x) / 20)) : (pos - neg) / 2;
+    const cosh: number = (pos + neg) / 2;
+    const now: number = sinh / x;
+    const change: number = (now - ratio) * x / (cosh - now);
     if (!(Math.abs(change) > Number.EPSILON * x)) break;
     x -= change;
   }

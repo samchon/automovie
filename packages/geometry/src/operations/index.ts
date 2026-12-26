@@ -10,6 +10,7 @@ export * as AutoMovieGeometryConstructionProfileOperations from "./AutoMovieGeom
 export * as AutoMovieGeometryConstructionSkinOperations from "./AutoMovieGeometryConstructionSkinOperations";
 export * as AutoMovieGeometryConstructionSplitOperations from "./AutoMovieGeometryConstructionSplitOperations";
 export * as AutoMovieGeometryConvexHullOperations from "./AutoMovieGeometryConvexHullOperations";
+export * as AutoMovieGeometryCordCourseOperations from "./AutoMovieGeometryCordCourseOperations";
 export * as AutoMovieGeometryCounterRandomOperations from "./AutoMovieGeometryCounterRandomOperations";
 export * as AutoMovieGeometryCubicPieceOperations from "./AutoMovieGeometryCubicPieceOperations";
 export * as AutoMovieGeometryCurveInterpolationOperations from "./AutoMovieGeometryCurveInterpolationOperations";
@@ -74,6 +75,7 @@ export * as AutoMovieGeometryResultOperations from "./AutoMovieGeometryResultOpe
 export * as AutoMovieGeometryRigPoseOperations from "./AutoMovieGeometryRigPoseOperations";
 export * as AutoMovieGeometryRigReadingOperations from "./AutoMovieGeometryRigReadingOperations";
 export * as AutoMovieGeometryRigRoomOperations from "./AutoMovieGeometryRigRoomOperations";
+export * as AutoMovieGeometryRollingTreadOperations from "./AutoMovieGeometryRollingTreadOperations";
 export * as AutoMovieGeometryRotationOperations from "./AutoMovieGeometryRotationOperations";
 export * as AutoMovieGeometryRotationVectorOperations from "./AutoMovieGeometryRotationVectorOperations";
 export * as AutoMovieGeometryScalarArithmeticOperations from "./AutoMovieGeometryScalarArithmeticOperations";
@@ -84,6 +86,7 @@ export * as AutoMovieGeometrySemanticMaskOperations from "./AutoMovieGeometrySem
 export * as AutoMovieGeometrySeparationOperations from "./AutoMovieGeometrySeparationOperations";
 export * as AutoMovieGeometryShadowAdmissionOperations from "./AutoMovieGeometryShadowAdmissionOperations";
 export * as AutoMovieGeometryShapeValidationOperations from "./AutoMovieGeometryShapeValidationOperations";
+export * as AutoMovieGeometrySheetMeshOperations from "./AutoMovieGeometrySheetMeshOperations";
 export * as AutoMovieGeometryShortestPathOperations from "./AutoMovieGeometryShortestPathOperations";
 export * as AutoMovieGeometrySolidChartMeshOperations from "./AutoMovieGeometrySolidChartMeshOperations";
 export * as AutoMovieGeometrySolidConstructionOperations from "./AutoMovieGeometrySolidConstructionOperations";
@@ -100,6 +103,7 @@ export * as AutoMovieGeometrySubdivisionLimitOperations from "./AutoMovieGeometr
 export * as AutoMovieGeometrySubdivisionRefinementOperations from "./AutoMovieGeometrySubdivisionRefinementOperations";
 export * as AutoMovieGeometrySubdivisionRingOperations from "./AutoMovieGeometrySubdivisionRingOperations";
 export * as AutoMovieGeometrySupportSectionOperations from "./AutoMovieGeometrySupportSectionOperations";
+export * as AutoMovieGeometrySurfaceClearanceOperations from "./AutoMovieGeometrySurfaceClearanceOperations";
 export * as AutoMovieGeometrySurfaceFrameOperations from "./AutoMovieGeometrySurfaceFrameOperations";
 export * as AutoMovieGeometrySurfaceGapOperations from "./AutoMovieGeometrySurfaceGapOperations";
 export * as AutoMovieGeometrySurfaceGroundOperations from "./AutoMovieGeometrySurfaceGroundOperations";

@@ -20,6 +20,8 @@ const DEGREE: number = 180 / Math.PI;
  * is its part square to `N` and `L` the length of that.
  *
  * @returns `null` when an axis lies along `about`, because the angle has no value there.
+ *
+ * @reference [R. M. Murray, Z. Li and S. S. Sastry, A Mathematical Introduction to Robotic Manipulation (CRC Press, 1994), Ch. 2](https://www.cds.caltech.edu/~murray/mlswiki/): two-axis angle `atan2(|X x Y|, X . Y)`, signed dihedral angle about an axis `N`, and angular-velocity Jacobian.
  */
 export function measureAngle(
   a: IMovedFrame,
@@ -52,15 +54,20 @@ export function measureAngle(
 
   const count: number = a.columns.length / 6;
   const change: Float64Array = new Float64Array(count);
+  const wx: number = way.x;
+  const wy: number = way.y;
+  const wz: number = way.z;
+  const aCols: Float64Array = a.columns;
+  const bCols: Float64Array = b.columns;
+  const r3: number = 3 * count;
+  const r4: number = 4 * count;
+  const r5: number = 5 * count;
   for (let column: number = 0; column < count; ++column) {
-    const spin = (row: number): number => b.columns[count * row +
-      column]! -
-      a.columns[count * row +
-      column]!;
-    change[column] =
-      DEGREE * (way.x * spin(3) +
-      way.y * spin(4) +
-      way.z * spin(5));
+    const sx: number = bCols[r3 + column]! - aCols[r3 + column]!;
+    const sy: number = bCols[r4 + column]! - aCols[r4 + column]!;
+    const sz: number = bCols[r5 + column]! - aCols[r5 + column]!;
+    if (sx !== 0 || sy !== 0 || sz !== 0)
+      change[column] = DEGREE * (wx * sx + wy * sy + wz * sz);
   }
   return {
     value: Float64Array.of(value * DEGREE),

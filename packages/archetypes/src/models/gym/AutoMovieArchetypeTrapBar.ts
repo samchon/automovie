@@ -40,7 +40,7 @@ export namespace AutoMovieArchetypeTrapBar {
    *
    * - `leftGrip`, `rightGrip`: the handles in the plane of the sleeves.
    * - `leftHighGrip`, `rightHighGrip`: the raised handles, with `raise`.
-   * - `sleeveLeft`, `sleeveRight`: where the `bore` of the next loose plate is set.
+   * - `leftSleeveMount`, `rightSleeveMount`: where the `bore` of the next loose plate is set.
    * - `spinLeft`, `spinRight`: the bearing each sleeve turns on, without limit.
    */
   export type Affordance =
@@ -105,4 +105,19 @@ export namespace AutoMovieArchetypeTrapBar {
     /** Height of the raised handles over the low ones; absent without them. */
     raise?: number;
   }
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = {
+    between: 1.3843,
+    collar: 0.0254,
+    loadable: 0.4064,
+    sleeve: 0.0485,
+    mass: 27.2,
+    width: 0.7239,
+    flat: 0.5,
+    tube: 0.038,
+    spacing: 0.635,
+    handleDiameter: 0.034,
+    raise: 0.1,
+  } as const;
 }

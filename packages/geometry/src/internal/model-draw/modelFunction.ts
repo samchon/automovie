@@ -6,6 +6,7 @@ import { atanBinary64 } from "../binary64/binary64Operations/atanBinary64";
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { expBinary64 } from "../binary64/binary64Operations/expBinary64";
 import { logBinary64 } from "../binary64/binary64Operations/logBinary64";
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
 import { tanBinary64 } from "../binary64/binary64Operations/tanBinary64";
 import type { IModelMeasure } from "./IModelMeasure";
@@ -21,7 +22,10 @@ export function modelFunction(
       within(value >= 0);
       return root(Math.sqrt(value), 1 / 2);
     case "cbrt":
-      return root(Math.cbrt(value), 1 / 3);
+      return root(
+        value === 0 ? value : (value < 0 ? -1 : 1) * powBinary64(Math.abs(value), 1 / 3),
+        1 / 3,
+      );
     case "exp":
       return plain(expBinary64(value));
     case "ln":

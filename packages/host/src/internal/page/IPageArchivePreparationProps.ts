@@ -33,6 +33,17 @@ export interface IPageArchivePreparationProps {
   bundleCache?: Map<string, string>;
 
   /**
+   * Optional host-owned bundle producer (for example backed by an SDK-scoped
+   * bounded cache inside the plugin) replacing direct `bundlePageArchivePreparation`.
+   */
+  bundle?: (
+    esbuild: typeof Esbuild,
+    root: string,
+    entry: string,
+    report: string,
+  ) => Promise<string>;
+
+  /**
    * Each stderr chunk of the child, forwarded live. Defaults to the CLI
    * host's own stderr, where capture callers already watch.
    */

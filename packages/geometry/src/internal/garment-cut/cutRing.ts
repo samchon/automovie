@@ -10,6 +10,7 @@ import { cutLegShares } from "./cutLegShares";
 import { cutLegs } from "./cutLegs";
 import { cutLength } from "./cutLength";
 import { cutStation } from "./cutStation";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /** @param corners Receives each vertex at a corner of the piece's drawn outline. */
 export function cutRing(
@@ -60,7 +61,7 @@ export function cutRing(
       append(p, run.panel);
       if (
         t === 0 ||
-        bends.some((bend) => Math.hypot(bend.x - p.x, bend.y - p.y) <= near)
+        bends.some((bend) => hypotBinary64(bend.x - p.x, bend.y - p.y) <= near)
       )
         corners.push(station.index);
       const dart: IAutoMovieGarmentDart | undefined = darts.find(

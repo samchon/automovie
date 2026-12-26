@@ -12,11 +12,9 @@ import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
  * It publishes `segments` boxes of equal run from feature zero, with `+X` along
  * the run and `+Y` out of the part.
  *
- * Sample equal distances along the cut as in trimesh b185452cfbb1,
- * `trimesh/path/traversal.py` lines 250–307 and 353–410. A chord across a
- * corner can be shorter than its run. Centre a box on each chord, using the
- * box convention in `trimesh/creation.py` lines 777–839. The outward face
- * and the choice of local axes belong to this pad.
+ * Sample equal arc-length distances along the cut; a chord across a corner can
+ * be shorter than its run. Centre one oriented box on each chord, with the
+ * outward face and local axes defined by this pad.
  */
 export interface IAutoMovieModelShapeDrape {
   /** Discriminator. */

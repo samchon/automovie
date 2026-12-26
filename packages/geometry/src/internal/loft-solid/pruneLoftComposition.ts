@@ -1,7 +1,35 @@
 import type { ILoftComposition } from "./ILoftComposition";
-import { boundLoftSolid } from "./boundLoftSolid";
-import { enterLoftFrame } from "./enterLoftFrame";
+import type { ILoftWindingEvidence } from "./ILoftWindingEvidence";
 import { windLoftSolid } from "./windLoftSolid";
+
+/**
+ * Maximum number of overlapping BVH leaves materialized as a flat leaf list.
+ * Upper and mid-level octree cells touching more leaves store only the compact
+ * lowest-common-ancestor `root` index and use O(log N) BVH traversal.
+ */
+const LEAF_LIST_CAP: number = 16;
+const gatherStack: Int32Array = new Int32Array(128);
+const gatherKept: Int32Array = new Int32Array(LEAF_LIST_CAP);
+
+function boxDistSq(
+  bounds: Float64Array,
+  node: number,
+  x: number,
+  y: number,
+  z: number,
+): number {
+  const k: number = 6 * node;
+  const lx: number = bounds[k]!;
+  const hx: number = bounds[k + 3]!;
+  const dx: number = x < lx ? lx - x : x > hx ? x - hx : 0;
+  const ly: number = bounds[k + 1]!;
+  const hy: number = bounds[k + 4]!;
+  const dy: number = y < ly ? ly - y : y > hy ? y - hy : 0;
+  const lz: number = bounds[k + 2]!;
+  const hz: number = bounds[k + 5]!;
+  const dz: number = z < lz ? lz - z : z > hz ? z - hz : 0;
+  return dx * dx + dy * dy + dz * dz;
+}
 
 /**
  * Leave out of a composition what cannot shape it at one place. Null means that
@@ -12,38 +40,169 @@ import { windLoftSolid } from "./windLoftSolid";
  * the limit on the same side.
  *
  * Each cell of an octree then works with its own shortened composition. The
- * triangles of a part shorten in the same way as the operations.
- *
- * @reference libfive 918387a, `include/libfive/render/brep/dc/dc_tree.inl:94-128`,
- *   `intervalAndPush`: every cell passes a shortened expression to its children. */
+ * triangles of a part shorten in the same way as the operations; small leaf
+ * sets (`<= LEAF_LIST_CAP`) materialize a compact flat leaf list while larger
+ * subtrees keep only their compact LCA root.
+ */
 export function pruneLoftComposition(
-  tree: ILoftComposition, x: number, y: number, z: number, spread: number, limit: number,
+  tree: ILoftComposition,
+  x: number,
+  y: number,
+  z: number,
+  spread: number,
+  limit: number,
+  windingEvidence?: ReadonlyMap<ILoftComposition.IPart, ILoftWindingEvidence>,
 ): ILoftComposition | null {
   if (tree.type === "part") {
     if (tree.root === null) return tree;
     const { solid } = tree;
-    const [px, py, pz] = enterLoftFrame(tree.frame, x, y, z);
-    const reach: number = spread + limit + solid.rise;
-    /** Whether triangles under a node may lie in reach. */
-    const touches = (node: number): boolean => {
-      if (boundLoftSolid(solid, node, px, py, pz) >= reach * reach) return false;
-      const second: number = solid.nodes[2 * node + 1]!;
-      return second < 0 || touches(solid.nodes[2 * node]!) || touches(second);
-    };
-    let root: number | null = touches(tree.root) ? tree.root : null;
-    while (root !== null && solid.nodes[2 * root + 1]! > 0) {
-      const [first, second]: [number, number] = [
-        solid.nodes[2 * root]!,
-        solid.nodes[2 * root + 1]!,
-      ];
-      const one: boolean = touches(first);
-      if (one && touches(second)) break;
-      root = one ? first : second;
+    let px: number = x;
+    let py: number = y;
+    let pz: number = z;
+    const frame = tree.frame;
+    if (frame !== null) {
+      const { axes: [p, q, r], origin } = frame;
+      const a: number = x - origin[0];
+      const b: number = y - origin[1];
+      const c: number = z - origin[2];
+      px = p[0] * a + p[1] * b + p[2] * c;
+      py = q[0] * a + q[1] * b + q[2] * c;
+      pz = r[0] * a + r[1] * b + r[2] * c;
     }
-    const turns: number = windLoftSolid(tree, px, py, pz);
-    return root !== null || turns > 0
-      ? { ...tree, root, middle: { x: px, y: py, z: pz, turns } }
-      : null;
+    const reach: number = spread + limit + solid.rise;
+    const reach2: number = reach * reach;
+    const bounds: Float64Array = solid.bounds;
+    let canFilterLeaves: boolean = false;
+    if (
+      tree.leaves !== undefined &&
+      tree.middle !== undefined &&
+      tree.reach !== undefined &&
+      tree.reach >= reach
+    ) {
+      const mx: number = px - tree.middle.x;
+      const my: number = py - tree.middle.y;
+      const mz: number = pz - tree.middle.z;
+      const margin: number = tree.reach - reach;
+      canFilterLeaves = mx * mx + my * my + mz * mz <= margin * margin;
+    }
+    let root: number | null = null;
+    let leaves: Int32Array | undefined;
+    if (canFilterLeaves) {
+      const parentLeaves: Int32Array = tree.leaves!;
+      let keptCount: number = 0;
+      for (let i: number = 0; i < parentLeaves.length; ++i) {
+        const leaf: number = parentLeaves[i]!;
+        if (boxDistSq(bounds, leaf, px, py, pz) < reach2)
+          gatherKept[keptCount++] = leaf;
+      }
+      if (keptCount > 0) {
+        root = keptCount === 1 ? gatherKept[0]! : tree.root;
+        leaves = gatherKept.slice(0, keptCount);
+      }
+    } else {
+      const { nodes } = solid;
+      // O(depth) descent to the lowest common ancestor overlapping `reach2`.
+      let node: number = tree.root;
+      for (;;) {
+        if (boxDistSq(bounds, node, px, py, pz) >= reach2) break;
+        const first: number = nodes[2 * node]!;
+        const second: number = nodes[2 * node + 1]!;
+        if (second < 0) {
+          root = node;
+          break;
+        }
+        const hitFirst: boolean = boxDistSq(bounds, first, px, py, pz) < reach2;
+        const hitSecond: boolean = boxDistSq(bounds, second, px, py, pz) < reach2;
+        if (hitFirst && hitSecond) {
+          root = node;
+          break;
+        }
+        if (hitFirst) node = first;
+        else if (hitSecond) node = second;
+        else break;
+      }
+      if (root !== null) {
+        if (nodes[2 * root + 1]! < 0) {
+          leaves = Int32Array.of(root);
+        } else {
+          // Bounded leaf gather: abort immediately if > LEAF_LIST_CAP leaves
+          // overlap, avoiding large allocations and linear scans on upper cells.
+          let stackTop: number = 1;
+          gatherStack[0] = root;
+          let keptCount: number = 0;
+          let overflow: boolean = false;
+          let steps: number = 0;
+          const maxSteps: number = 4 * LEAF_LIST_CAP;
+          while (stackTop > 0) {
+            if (++steps > maxSteps) {
+              overflow = true;
+              break;
+            }
+            const cur: number = gatherStack[--stackTop]!;
+            if (boxDistSq(bounds, cur, px, py, pz) >= reach2) continue;
+            const first: number = nodes[2 * cur]!;
+            const second: number = nodes[2 * cur + 1]!;
+            if (second < 0) {
+              if (keptCount === LEAF_LIST_CAP) {
+                overflow = true;
+                break;
+              }
+              gatherKept[keptCount++] = cur;
+            } else {
+              // Visit `first` before `second` in canonical ascending leaf/triangle order.
+              gatherStack[stackTop++] = second;
+              gatherStack[stackTop++] = first;
+            }
+          }
+          if (!overflow) {
+            if (keptCount === 0) {
+              root = null;
+            } else {
+              if (keptCount === 1) root = gatherKept[0]!;
+              leaves = gatherKept.slice(0, keptCount);
+            }
+          }
+        }
+      }
+    }
+    const evidence: ILoftWindingEvidence | undefined = windingEvidence?.get(tree);
+    const evidenceMatch: boolean =
+      evidence !== undefined &&
+      evidence.x === px &&
+      evidence.y === py &&
+      evidence.z === pz &&
+      evidence.solid === tree.solid &&
+      evidence.root === tree.root &&
+      evidence.middle === tree.middle &&
+      evidence.leaves === tree.leaves &&
+      evidence.reach === tree.reach;
+    const turns: number = evidenceMatch
+      ? evidence!.turns
+      : windLoftSolid(tree, px, py, pz);
+    const hint: number | undefined =
+      evidenceMatch && evidence!.nearest >= 0 ? evidence!.nearest : tree.hint;
+    if (root === null && turns <= 0) return null;
+    if (root === null) {
+      const { leaves: _leaves, reach: _reach, hint: _hint, ...rest } = tree;
+      return { ...rest, root: null, middle: { x: px, y: py, z: pz, turns } };
+    }
+    if (leaves !== undefined) {
+      return {
+        ...tree,
+        root,
+        leaves,
+        reach,
+        ...(hint !== undefined ? { hint } : {}),
+        middle: { x: px, y: py, z: pz, turns },
+      };
+    }
+    const { leaves: _leaves, reach: _reach, ...rest } = tree;
+    return {
+      ...rest,
+      root,
+      ...(hint !== undefined ? { hint } : {}),
+      middle: { x: px, y: py, z: pz, turns },
+    };
   }
   // Two readings farther apart than the radius do not blend.
   const children: ILoftComposition[] = [];
@@ -56,6 +215,7 @@ export function pruneLoftComposition(
       z,
       spread,
       limit + radius,
+      windingEvidence,
     );
     const full: boolean = kept?.type === "part" && kept.root === null;
     if (tree.type === "union") {

@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMANOID_SURFACE_REGION_LIST } from "../humanoid-rom/HUMANOID_SURFACE_REGION_LIST";
+import { HUMAN_SURFACE_REGION_LIST } from "../humanoid-rom/HUMAN_SURFACE_REGION_LIST";
 import type { IHumanoidSurfaceFrame } from "./IHumanoidSurfaceFrame";
 import type { IHumanoidSurfaceProfile } from "./IHumanoidSurfaceProfile";
 import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
@@ -33,7 +33,7 @@ export function resolveHumanoidSurfaces(
   const { at, bounds, local, station, exit, surface }: IHumanoidSurfaceRayTools =
     prepareHumanoidSurfaceRayTools(rest, profile);
   const regions: Record<string, IHumanoidSurfaceFrame> = {};
-  for (const { region, definition } of HUMANOID_SURFACE_REGION_LIST) {
+  for (const { region, definition } of HUMAN_SURFACE_REGION_LIST) {
     const { bone } = definition.station;
     const ray = regionSurfaceRay(definition, station(definition.station), (o, d) => exit(bone, o, d));
     const hit: IHumanoidSurfaceRayTools.ISurfacePoint = surface(bone, ray.origin, ray.direction);

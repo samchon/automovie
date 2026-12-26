@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 /**
  * Measures one stored quaternion.
  *
@@ -8,7 +10,7 @@ export function quaternionLength(
   values: readonly number[],
   at: number,
 ): number | null {
-  const length: number = Math.hypot(
+  const length: number = AutoMovieGeometryMath.hypot(
     values[at]!,
     values[at + 1]!,
     values[at + 2]!,

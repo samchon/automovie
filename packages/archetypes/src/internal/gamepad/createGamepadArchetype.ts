@@ -156,6 +156,18 @@ export function createGamepadArchetype(
       },
       { type: "above", things: ["leftTriggerLever", "rightTriggerLever"] },
     ],
+    fits: [
+      {
+        parts: ["body", "leftHandle", "rightHandle"],
+        depth: { operator: "min", left: gripDiameter, right: bodyHeight },
+      },
+      { parts: ["body", "leftGimbal", "leftShaft"], depth: gimbalRadius },
+      { parts: ["body", "rightGimbal", "rightShaft"], depth: gimbalRadius },
+      {
+        parts: ["body", "leftTriggerLever", "rightTriggerLever"],
+        depth: scaled(0.5 - form.triggerRoot, bodyDepth),
+      },
+    ],
     parts: [
       {
         id: "body",

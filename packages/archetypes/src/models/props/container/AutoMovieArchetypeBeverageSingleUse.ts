@@ -66,7 +66,7 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
    * - `body`: the grip round the sleeve, the can or the lid's skirt.
    * - `lip`: where the mouth drinks, facing up: the lid's spout, an open cup's
    *   rim or the can's rim beside its opening.
-   * - `lidRim`: the top of the lid or the can's rim, facing up.
+   * - `lidEdge`: the top of the lid or the can's rim, facing up.
    * - `mouth`: an open cup's mouth, level with its rim, where a drink is poured
    *   in and the lid goes on.
    * - `strawTip`: a cup's straw end, present with a straw.
@@ -77,7 +77,7 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
   export type Affordance =
     | "body"
     | "lip"
-    | "lidRim"
+    | "lidEdge"
     | "mouth"
     | "strawTip"
     | "pullTab"

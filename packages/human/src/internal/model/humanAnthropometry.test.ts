@@ -29,7 +29,7 @@ test("survey predictions retain their source and obey population limits", (): vo
   assert.ok(result.success);
   assert.deepEqual(result.value.wristCircumference, { type: "observed", value: 171 });
   assert.equal(result.value.chestCircumference.type, "estimated");
-  assert.equal(result.value.chestCircumference.source, "ANSUR 1988 CHEST_CIRC");
+  assert.equal(result.value.chestCircumference.source, "ANSUR 1988, joint distribution of the measures");
   const measures: ReturnType<typeof humanSkinMeasurements> = humanSkinMeasurements(result.value);
   assert.equal(measures.chestCircumference, result.value.chestCircumference.value);
   assert.equal(measures.wristCircumference, 171);
@@ -39,21 +39,23 @@ test("survey predictions retain their source and obey population limits", (): vo
     { ...prior, ageYears: 2 },
   );
   assert.ok(outside.success);
-  assert.deepEqual(outside.value.chestCircumference, { type: "missing", reason: "age" });
+  assert.equal(outside.value.chestCircumference.type, "estimated");
+  assert.ok(outside.warnings?.some((warning: IAutoMovieHumanError): boolean => warning.path === "$.prior.ageYears"));
 });
 
 test("a tape that cannot enclose its calipers is reported at the nearest length that can", (): void => {
-  // A 300 by 400 mm box admits tapes from 1000 to 1400 mm.
+  // A 300 by 225 mm box admits tapes from 750 to 1050 mm, and both calipers lie
+  // within normal adult male variation so only the tape itself is reported.
   for (const survey of [undefined, prior]) {
     const result: ReturnType<typeof humanAnthropometry> = humanAnthropometry(
-      { sex: "male", stature: 1750, waistCircumference: 900, waistBreadth: 300, waistDepth: 400 }, survey,
+      { sex: "male", stature: 1750, waistCircumference: 700, waistBreadth: 300, waistDepth: 225 }, survey,
     );
     assert.ok(result.success);
     assert.ok(result.value.waistCircumference.type === "observed");
-    assert.ok(Math.abs(result.value.waistCircumference.value - 1000) < 0.01);
-    assert.deepEqual(result.value.waistDepth, { type: "observed", value: 400 });
+    assert.ok(Math.abs(result.value.waistCircumference.value - 750) < 0.01);
+    assert.deepEqual(result.value.waistDepth, { type: "observed", value: 225 });
     assert.deepEqual(result.warnings?.map(({ path, severity, value }) => [path, severity, value]),
-      [["$.body.anatomy.waistCircumference", "warning", 900]]);
+      [["$.body.anatomy.waistCircumference", "warning", 700]]);
   }
 });
 

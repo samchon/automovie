@@ -47,6 +47,12 @@ export namespace IAutoMovieRenderDrawPageRequest {
      * supplied and supported by the page, avoids Base64-over-CDP transfer.
      */
     endpoint?: string;
+
+    /**
+     * When set, draw into a half-float target and return top-down 16-bit RGBA
+     * (`rgba64le`, 8 bytes per pixel) in the stated transfer encoding.
+     */
+    deep?: "srgb" | "pq" | "hlg";
   }
 
   /** Measure the visible depth of one second. */

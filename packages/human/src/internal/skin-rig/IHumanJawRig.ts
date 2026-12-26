@@ -6,6 +6,9 @@ import type {
 
 /** A Human's jaw joint and the motions its ARKit jaw channels give it. */
 export interface IHumanJawRig {
+  /** The jaw bone's name in the skeleton. */
+  bone: string;
+
   /** The jaw joint, the centre about which the jaw opens, metres. */
   pivot: AutoMovieVector3Tuple;
 

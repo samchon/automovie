@@ -112,8 +112,12 @@ describe("A round surface that rolls", (): void => {
               return there;
             });
           },
-          turnOf: (of: string, second: number, side: "left" | "right" = "left"): number =>
-            at(({ coordinates: curves }) => curves[coordinates.findIndex((one) => one.of === of)]!, 1, second, side)[0]!,
+          turnOf: (of: string, second: number, side: "left" | "right" = "left"): number => {
+            const index: number = coordinates.findIndex((one) => one.of === of);
+            const base: IAutoMovieResolvedPieces = pieces.find(({ body }) => body === 1)!;
+            const still: number = base.coordinates[index] === null ? base.still[index]! : 0;
+            return still + at(({ coordinates: curves }) => curves[index]!, 1, second, side)[0]!;
+          },
           placeAt: (second: number): IAutoMovieVector3 => {
             const [x, y, z] = at(({ place: curve }) => curve, 3, second);
             return { x: x!, y: y!, z: z! };
@@ -511,5 +515,114 @@ describe("A round surface that rolls", (): void => {
     const turned: number = corrections.reduce((sum, { coordinates, interval }) =>
       (coordinates[0] && interval.start < 2 && interval.end >= 2 ? sum + readKnot(coordinates[0], 2, "left").value[0]! : sum), 0);
     near(turned, -80 / 0.2, (SUMMED / 0.2) * DEGREE);
+  });
+
+  test("read, roll, follow, and place stay scale-invariant across small and large wheel radii and orientations", (): void => {
+    for (const radius of [0.02, 2.5]) {
+      const distance = 2 * Math.PI * radius;
+      const driven = drive({ rig: drawWheel({ kind: "cylinder", radius }), place: [[0, distance / 2], radius, 0] });
+      const statement = driven.staging.statements.findIndex((s) => s.statement.type === "relation");
+      assert.ok(statement >= 0);
+      const asked = acceptStaged(AutoMovieKinematicsSurfaceRolling.read({
+        staging: driven.staging,
+        statement,
+        stated: [],
+      }));
+      assert.ok(asked !== null && asked.body === 1);
+      // Direct AutoMovieKinematicsSurfaceRolling.place returns the round side frame relative to ground.
+      const placed = AutoMovieKinematicsSurfaceRolling.place({
+        staging: driven.staging,
+        pieces: driven.pieces,
+        statement,
+        second: 1,
+        side: "right",
+      });
+      assert.ok(placed !== null);
+      near(placed.position.x, distance / 2, 1e-6 * radius);
+      near(placed.position.y, radius, 1e-6 * radius);
+      // Missing pieces returns null cleanly.
+      assert.equal(AutoMovieKinematicsSurfaceRolling.place({
+        staging: driven.staging,
+        pieces: [],
+        statement,
+        second: 1,
+        side: "right",
+      }), null);
+      // Rolling turns the wheel by one full turn (-360 deg) over 2 s regardless of radius scale.
+      const { corrections } = acceptStaged(AutoMovieKinematicsSurfaceRolling.roll({
+        staging: driven.staging,
+        pieces: driven.pieces,
+        body: 1,
+        taken: [],
+        leads: [{ statement, interval: { start: 0, end: 2 }, coordinates: asked.coordinates, shifts: false, turns: false, pivot: null }],
+      }));
+      const folded = acceptStaged(AutoMovieKinematicsMotionFolding.fold({
+        pieces: driven.pieces,
+        corrections,
+        demand: null,
+        tolerance: driven.staging.staging.tolerance,
+      }));
+      const [followed] = acceptStaged(AutoMovieKinematicsSurfaceRolling.follow({
+        staging: driven.staging,
+        seconds: driven.schedule.seconds,
+        pieces: folded,
+        statement,
+        at: Float64Array.of(2),
+        side: "left",
+      }));
+      assert.ok(followed !== null);
+      near(followed.slip[0], 0, 2e-3 * Math.max(1, radius));
+      near(followed.slip[1], 0, 2e-3 * Math.max(1, radius));
+    }
+  });
+
+  test("rolling along a C1-smooth piecewise cubic keeps a continuous attitude rate across interior knots", (): void => {
+    const radius: number = 0.25;
+    // C1-smooth 3-piece cubic along X over [0, 2]: quadratic ease-in [0, 0.4], constant speed [0.4, 1.6], quadratic ease-out [1.6, 2.0].
+    // Position and velocity match at t = 0.4 and t = 1.6, while acceleration jumps there.
+    const smooth: IAutoMovieStagedCurve = {
+      kind: "place",
+      width: 3,
+      times: Float64Array.of(0, 0.4, 1.6, 2),
+      coefficients: Float64Array.of(
+        // [0, 0.4]: x(u) = 1.25 u^2 (x(0.4) = 0.2, x'(0.4) = 1.0)
+        0, 0, 1.25, 0, radius, 0, 0, 0, 0, 0, 0, 0,
+        // [0.4, 1.6]: x(u) = 0.2 + 1.0 u (x(1.2) = 1.4, x'(1.2) = 1.0)
+        0.2, 1, 0, 0, radius, 0, 0, 0, 0, 0, 0, 0,
+        // [1.6, 2.0]: x(u) = 1.4 + 1.0 u - 1.25 u^2 (x(0.4) = 1.6, x'(0.4) = 0)
+        1.4, 1, -1.25, 0, radius, 0, 0, 0, 0, 0, 0, 0,
+      ),
+    };
+    const driven = drive({
+      rig: alone(drawWheel({ kind: "sphere", radius, rolls: false })),
+      place: smooth,
+    });
+    const { corrections } = acceptStaged(
+      AutoMovieKinematicsSurfaceRolling.roll({
+        staging: driven.staging,
+        pieces: driven.pieces,
+        body: 1,
+        taken: [],
+        leads: driven.lead({ turns: true }),
+      }),
+    );
+    const folded = acceptStaged(
+      AutoMovieKinematicsMotionFolding.fold({
+        pieces: driven.pieces,
+        corrections,
+        demand: null,
+        tolerance: driven.staging.staging.tolerance,
+      }),
+    );
+    const attitude = folded.find((one) => one.body === 1)?.attitude ?? null;
+    assert.ok(attitude !== null);
+    for (const knot of [0.4, 1.6]) {
+      const left = readKnot(attitude, knot, "left");
+      const right = readKnot(attitude, knot, "right");
+      for (let i: number = 0; i < 4; ++i) {
+        near(left.value[i]!, right.value[i]!, 1e-6, `value[${i}] at ${knot}`);
+        near(left.rate[i]!, right.rate[i]!, 1e-4, `rate[${i}] at ${knot}`);
+      }
+    }
   });
 });

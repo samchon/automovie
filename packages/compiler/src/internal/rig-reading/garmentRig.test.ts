@@ -1,11 +1,13 @@
 import { nclose } from "@automovie/config";
+import { AutoMovieGeometrySheetMeshOperations } from "@automovie/geometry";
 import type { IAutoMovieGarmentCut, IAutoMovieGarmentDeclaration, IAutoMovieGarmentFabric, IAutoMovieGarmentTopology } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import { garmentRig } from "./garmentRig";
-import { layPieces } from "./layPieces";
+
+const layPieces = AutoMovieGeometrySheetMeshOperations.layPieces;
 
 /** A bag 0.3 m wide and 0.2 m deep, open at one side, sewn from two alike panels. */
 const bag: IAutoMovieGarmentDeclaration = {
@@ -72,8 +74,8 @@ describe("The rig of a garment that nobody wears", (): void => {
     const span = (axis: number): number => Math.max(...along(axis)) - Math.min(...along(axis));
     assert.ok(nclose(span(0), 0.3, 1e-9) && nclose(span(2), 0.2, 1e-9) && span(1) <= sheet.thickness + 1e-12);
     assert.ok(nclose(sheet.density, 0.3, 0.000001));
-    // Only the cloth is assumed. No seam is open.
-    assert.deepEqual(warnings!.map(({ kind }) => kind), ["missing"]);
+    // Only the omitted cloth thickness and bending are warned. No seam is open.
+    assert.deepEqual(warnings!.map(({ kind }) => kind), ["missing", "missing"]);
   });
 
   test("gives a piece of another cloth the weight and the stiffness of that", (): void => {
@@ -82,14 +84,18 @@ describe("The rig of a garment that nobody wears", (): void => {
     assert.ok(sheet?.type === "sheet");
     assert.ok(nclose(sheet.density, 0.3, 0.000001));
     assert.deepEqual(rig!.materials!.map(({ id }) => id), [sheet.material, "hide"]);
-    const [run, ...others] = sheet.panels!;
-    assert.ok(run !== undefined && others.length === 0);
-    // Both panels are alike, so each is half of the triangles.
-    assert.equal(run.count, sheet.triangles.length / 6);
-    assert.deepEqual(
-      [run.material, run.density, run.thickness, run.stretch, run.across, run.shear, run.bend, run.retardation],
-      ["hide", 0.8, 0.001, 20000, 15000, 5000, 0.001, 0.05],
-    );
+    // Splitting chords shared by the sewn panels appends triangles after both pieces.
+    const { indices, panels } = mixed.topology!;
+    const back: number[] = [];
+    for (let first: number = 0; first < indices.length; first += 3)
+      if (panels[indices[first]!] === "back") back.push(first / 3);
+    assert.equal(back.length, sheet.triangles.length / 6);
+    assert.deepEqual(sheet.panels!.flatMap(({ from, count }) => Array.from({ length: count }, (_, k) => from + k)), back);
+    for (const run of sheet.panels!)
+      assert.deepEqual(
+        [run.material, run.density, run.thickness, run.stretch, run.across, run.shear, run.bend, run.retardation],
+        ["hide", 0.8, 0.001, 20000, 15000, 5000, 0.001, 0.05],
+      );
   });
 
   test("rests a pressed fold at its angle, on the edges that no seam has joined to a point", (): void => {
@@ -134,6 +140,16 @@ describe("The rig of a garment that nobody wears", (): void => {
   test("is refused where its pieces are not sewn", (): void => {
     const { success, value } = garmentRig("bag", { ...cut, density: null, topology: null });
     assert.deepEqual([success, value], [false, null]);
+  });
+
+  test("forwards range errors when areal density is not positive while still returning the rig", (): void => {
+    const result = garmentRig("bag", { ...cut, density: -0.3 });
+    assert.equal(result.success, false);
+    assert.ok(result.value !== null);
+    assert.deepEqual(
+      result.errors.map(({ kind, severity, segments }) => [kind, severity, segments]),
+      [["range", "error", ["density"]]],
+    );
   });
 });
 

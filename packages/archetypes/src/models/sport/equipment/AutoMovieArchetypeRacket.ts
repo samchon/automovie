@@ -191,7 +191,44 @@ export namespace AutoMovieArchetypeRacket {
   /** What a racket measures where neither its author nor a maker says, by kind. */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  > = RACKET_REFERENCE;
+  > = {
+    tennis: {
+      ...RACKET_REFERENCE.tennis,
+      thickness: 0.024,
+      handleLength: 0.185,
+      neckRadius: 0.009,
+      rimWidth: 0.011,
+    },
+    badminton: {
+      ...RACKET_REFERENCE.badminton,
+      thickness: 0.008,
+      handleLength: 0.2,
+    },
+    squash: {
+      ...RACKET_REFERENCE.squash,
+      thickness: 0.02,
+      handleLength: 0.19,
+      length: 0.68,
+      headWidth: 0.205,
+      headLength: 0.265,
+      mass: 0.165,
+      gripDiameter: 0.032,
+    },
+    tableTennis: {
+      ...RACKET_REFERENCE.tableTennis,
+      thickness: 0.012,
+      handleLength: 0.1,
+      mass: 0.18,
+    },
+    padel: {
+      ...RACKET_REFERENCE.padel,
+      thickness: 0.038,
+      handleLength: 0.15,
+      headWidth: 0.215,
+      headLength: 0.265,
+      gripDiameter: 0.032,
+    },
+  };
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = {

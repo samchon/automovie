@@ -46,4 +46,39 @@ describe("How deep a load presses matter", (): void => {
     assert.equal(read.success, false);
     near(read.value.depths, [0.05, 0]);
   });
+
+  test("refuses negative or non-finite load and rescales depths and stays by force and length units", (): void => {
+    for (const bad of [-50, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const read = press(bad, 0.01, rubber);
+      assert.equal(read.success, false);
+      assert.equal(read.errors[0]?.kind, "range");
+      near(read.value.depths, [0, 0]);
+      near(read.value.stays, [0, 0]);
+    }
+    const sF: number = 3.2;
+    const sL: number = 2.5;
+    const scaledSand: IAutoMovieRigMaterial = {
+      id: "sand-scaled",
+      pressed: {
+        area: sand.pressed!.area * sL * sL,
+        rows: sand.pressed!.rows.map(({ force, depth }) => ({ force: force * sF, depth: depth * sL })),
+        greatest: sand.pressed!.greatest * sL,
+        keeps: sand.pressed!.keeps,
+      },
+    };
+    const scaledRubber: IAutoMovieRigMaterial = {
+      id: "rubber-scaled",
+      compliance: rubber.compliance! * (sL / sF),
+      maximumCompression: rubber.maximumCompression! * sL,
+    };
+    const base = AutoMoviePhysicsPressing.press({ materials: [sand, rubber], force: 200, area: 0.01 });
+    const scaled = AutoMoviePhysicsPressing.press({
+      materials: [scaledSand, scaledRubber],
+      force: 200 * sF,
+      area: 0.01 * sL * sL,
+    });
+    assert.ok(base.success && scaled.success);
+    near(scaled.value.depths, [base.value.depths[0] * sL, base.value.depths[1] * sL]);
+    near(scaled.value.stays, [base.value.stays[0] * sL, base.value.stays[1] * sL]);
+  });
 });

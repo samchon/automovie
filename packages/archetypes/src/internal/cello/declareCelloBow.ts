@@ -106,6 +106,12 @@ export function declareCelloBow(
       placeAt("frog", { x: frogX }, { x: "min", y: "min" }),
       placeAt("tipHead", { x: front }, { x: "max", y: "min" }),
     ],
+    fits: [
+      ...(build.windingBore < 1
+        ? [{ parts: ["stick", "winding"], depth: scaled((1 - build.windingBore) / 2, stickDiameter) }]
+        : []),
+      { parts: ["stick", "tipHead"], depth: scaled(build.tipOver, stickDiameter) },
+    ],
     joints: [
       {
         // The screw turns alone. The hair is drawn tight, as it is played.

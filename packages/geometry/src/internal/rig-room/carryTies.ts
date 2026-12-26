@@ -16,6 +16,9 @@ import { slackOf } from "./slackOf";
  *   first one, where whatever is met engages.
  * @param allowance By how much each coordinate may miss a range and still count as in it.
  *   Absent, by nothing.
+ * @reference Pfeiffer & Glocker (1996), "Multibody Dynamics with Unilateral
+ *   Contacts", §2 (piecewise-active unilateral kinematic constraints and ratchet
+ *   latch state transitions).
  */
 export function carryTies(
   rig: IAutoMovieResolvedRig,
@@ -23,43 +26,63 @@ export function carryTies(
   values: ArrayLike<number>,
   allowance: ArrayLike<number> | null = null,
 ): readonly ITieState[] {
-  return rig.couplings.map((coupling, index): ITieState => {
-    const tie: RigTie | null = changingTie(coupling);
-    if (tie === null) return ALWAYS;
-    const { while: conditions = [], engaged = false, oneWay } = tie;
-    if (!conditions.every(isMet)) return NEVER;
+  const { couplings } = rig;
+  const count: number = couplings.length;
+  const out: ITieState[] = new Array<ITieState>(count);
+  for (let index: number = 0; index < count; ++index) {
+    const tie: RigTie | null = changingTie(couplings[index]!);
+    if (tie === null) {
+      out[index] = ALWAYS;
+      continue;
+    }
+    const conditions = tie.while;
+    if (conditions !== undefined) {
+      let met: boolean = true;
+      for (let c: number = 0; c < conditions.length; ++c) {
+        const { coordinate, least, most, outside } = conditions[c]!;
+        const value: number = values[coordinate]!;
+        const near: number = allowance !== null ? (allowance[coordinate] ?? 0) : 0;
+        const within: boolean = value >= least - near && value <= most + near;
+        if (within === (outside === true)) {
+          met = false;
+          break;
+        }
+      }
+      if (!met) {
+        out[index] = NEVER;
+        continue;
+      }
+    }
     const last: ITieState | undefined = before?.[index];
     const held: ITieState | null = last?.engaged ? last : null;
     const slack: number = slackOf(rig, tie, values).value;
-    const at: number = held?.at ?? (engaged ? slack : 0);
-    if (oneWay === undefined) return { engaged: true, at, caught: null };
+    const at: number = held?.at ?? (tie.engaged === true ? slack : 0);
+    const { oneWay } = tie;
+    if (oneWay === undefined) {
+      out[index] = { engaged: true, at, caught: null };
+      continue;
+    }
     const { sign, pitch } = oneWay;
     const way: number = sign * (slack - at);
     /** The last place behind the slack at which it is caught. */
-    const come: number = sign *
-      (pitch === 0 ? way : Math.floor(way / pitch + ROUNDING) * pitch);
+    const come: number =
+      sign * (pitch === 0 ? way : Math.floor(way / pitch + ROUNDING) * pitch);
     const passed: number = held?.caught ?? come;
-    return {
+    out[index] = {
       engaged: true,
       at,
       caught: sign > 0 ? Math.max(passed, come) : Math.min(passed, come),
     };
-  });
-
-  function isMet(
-    { coordinate, least, most, outside }: IAutoMovieResolvedRig.ICondition,
-  ): boolean {
-    const [value, near]: readonly [number, number] = [
-      values[coordinate]!,
-      allowance?.[coordinate] ?? 0,
-    ];
-    const within: boolean = value >= least - near && value <= most + near;
-    return within !== (outside === true);
   }
+  return out;
 }
 
 const ALWAYS: ITieState = { engaged: true, at: 0, caught: null };
 const NEVER: ITieState = { engaged: false, at: 0, caught: null };
 
-/** Share of a pitch by which a slack may miss a tooth and still stand on it, as rounding. */
+/**
+ * Dimensionless tooth-pitch rounding slack (`1e-9` share of one pitch, binary64)
+ * so a slack lying on an integer pitch boundary is not stepped back by floating-point
+ * rounding across any positive pitch scale.
+ */
 const ROUNDING: number = 1e-9;

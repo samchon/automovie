@@ -18,8 +18,9 @@ import { witness } from "./witness";
  * them is open and has no inside.
  *
  * Its depth is how far the smaller side of the cut reaches beyond the other
- * surface, taken on the surface where that is less: a ball that sinks a
- * centimetre through a sheet is a centimetre deep, however wide the sheet is.
+ * surface. Measure a closed body against the sheet it crosses, since the
+ * sheet may have no vertex at the deepest point inside the body. Between
+ * two sheets take the lesser depth.
  * Surfaces that only touch have a side of no depth and are clear.
  */
 export function searchCrossing(
@@ -89,7 +90,9 @@ export function searchCrossing(
   }
   // A surface that the cut parts tells more than one it only slits.
   known.sort((a, b): number =>
-    Number(b.parted) - Number(a.parted) || a.sides[0]!.depth - b.sides[0]!.depth);
+    Number(b.parted) - Number(a.parted) ||
+    Number(b.mover.surface.closed) - Number(a.mover.surface.closed) ||
+    a.sides[0]!.depth - b.sides[0]!.depth);
   const chosen: (typeof known)[number] | undefined = known[0];
   if (chosen === undefined) return { success: true, type: "clear" };
   const { mover, holder, sides }: typeof chosen = chosen;

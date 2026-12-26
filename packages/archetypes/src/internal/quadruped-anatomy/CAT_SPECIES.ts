@@ -30,8 +30,10 @@ const NECK: number = 0.07;
  * head's radius from its tape circumference, as if it were round. Distal bars,
  * stance, ears, the other radii, the tail's carriage and the colours are estimates.
  *
- * @reference Poradowski et al. 2024, https://doi.org/10.3390/vetsci11110522
- * @reference Madrigal-Valverde et al. 2025, https://doi.org/10.3390/ani15152191
+ * @reference [Poradowski et al. 2024](https://doi.org/10.3390/vetsci11110522):
+ *   domestic cat cohort body measurements.
+ * @reference [Madrigal-Valverde et al. 2025](https://doi.org/10.3390/ani15152191):
+ *   domestic cat cohort body measurements.
  */
 export const CAT_SPECIES: IQuadrupedSpecies<"adult"> = {
   family: "cat",

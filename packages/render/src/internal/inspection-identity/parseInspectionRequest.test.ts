@@ -51,32 +51,39 @@ describe("parseInspectionRequest", (): void => {
   test("reads the depth and pose presets and round-trips the non-defaults", (): void => {
     const request: IAutoMovieInspectionRequest = read([
       ["shade", "depth"],
-      ["depth", "relative"],
+      ["depth", "linear:0,20"],
       ["pose", "neck-4"],
     ]);
     assert.deepEqual(request.settings, {
-      depth: "relative",
+      depth: "linear:0,20",
       pose: "neck-4",
     });
     assert.deepEqual(formatInspectionRequest(request), [
       ["shade", "depth"],
-      ["depth", "relative"],
+      ["depth", "linear:0,20"],
       ["pose", "neck-4"],
     ]);
     assert.deepEqual(again(request).settings, request.settings);
     // The defaults are never written.
-    assert.deepEqual(read([["depth", "linear:0,20"], ["pose", "bone-segments"]]).settings, {});
+    const defaults: IAutoMovieInspectionRequest = read([["shade", "depth"], ["depth", "relative"], ["pose", "bone-segments"]]);
+    assert.deepEqual(defaults.settings, {});
+    assert.deepEqual(formatInspectionRequest(defaults), [["shade", "depth"]]);
+    assert.equal(settleRequestPass(again(defaults)).values.range, "relative");
     assert.deepEqual(formatInspectionRequest(read([])), []);
   });
 
   test("reads a depth range in metres, writes it back and refuses one no law draws", (): void => {
-    for (const text of ["linear:0,0.35", "inverse:0.2,5000"]) {
+    for (const text of ["linear:0,0.35", "inverse:0.2,5000", "inverse:0,5"]) {
       const request: IAutoMovieInspectionRequest = read([["depth", text]]);
       assert.deepEqual(request.settings, { depth: text });
       assert.deepEqual(formatInspectionRequest(request), [["depth", text]]);
     }
-    for (const text of ["inverse:0,5", "linear:5,1"])
+    for (const text of ["inverse:5,1", "linear:5,1"])
       assert.throws((): unknown => read([["depth", text]]), /depth range needs/u, text);
+    assert.throws(
+      (): unknown => read([["depth", "inverse:-1,5"]]),
+      /^Error: Inspection depth near "-1" is not a number in m of at least 0$/u,
+    );
     assert.throws(
       (): unknown => read([["depth", "linear:a,1"]]),
       /^Error: Inspection depth near "a" is not a number in m of at least 0$/u,
@@ -173,10 +180,10 @@ describe("parseInspectionRequest", (): void => {
     assert.throws((): unknown => read([["xray", "maybe"]]), /xray/u);
     assert.throws((): unknown => read([["depth", "metric"]]), /Inspection depth range "metric" is not one of .*\brelative\b/u);
     // A subject may have a keypoint set of that name, so it decides.
-    assert.deepEqual(read([["pose", "openpose"]]).settings, { pose: "openpose" });
+    assert.deepEqual(read([["pose", "coco18"]]).settings, { pose: "coco18" });
     assert.equal(
-      settleRequestPass({ shade: "pose", settings: { pose: "openpose" } }).values.keypoints,
-      "openpose",
+      settleRequestPass({ shade: "pose", settings: { pose: "coco18" } }).values.keypoints,
+      "coco18",
     );
   });
 });

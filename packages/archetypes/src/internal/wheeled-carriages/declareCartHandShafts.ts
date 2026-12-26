@@ -37,7 +37,7 @@ export function declareCartHandShafts(
     fits: joinCartShafts(body.floor),
     sites: [
       ...CART_SIDES.map(({ side, sign }) => ({
-        id: `${side}Shaft` as const,
+        id: `${side}Grip` as const,
         symmetry: "round" as const,
         at: {
           ...placeCart(scaled(sign, half), height, hold),

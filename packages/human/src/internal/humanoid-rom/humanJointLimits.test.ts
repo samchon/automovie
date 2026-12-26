@@ -1,25 +1,25 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { DEFAULT_HUMANOID_ROM } from "./DEFAULT_HUMANOID_ROM";
+import { HUMAN_JOINT_LIMITS } from "./HUMAN_JOINT_LIMITS";
 import { humanJointLimits } from "./humanJointLimits";
 
 describe("the ranges of the joints of one person", (): void => {
   test("are the usual ones where nothing is stated", (): void => {
-    assert.equal(humanJointLimits(), DEFAULT_HUMANOID_ROM);
-    assert.equal(humanJointLimits([]), DEFAULT_HUMANOID_ROM);
+    assert.equal(humanJointLimits(), HUMAN_JOINT_LIMITS);
+    assert.equal(humanJointLimits([]), HUMAN_JOINT_LIMITS);
   });
 
   test("change on the stated side and axis alone", (): void => {
     const limits = humanJointLimits([{ joint: "leftLowerLeg", flexion: { min: 0, max: 90 } }]);
-    const usual = DEFAULT_HUMANOID_ROM.leftLowerLeg!;
+    const usual = HUMAN_JOINT_LIMITS.leftLowerLeg!;
     assert.deepEqual(limits.leftLowerLeg!.flexion, { min: 0, max: 90 });
     assert.deepEqual(limits.leftLowerLeg!.twist, usual.twist);
-    assert.equal(limits.rightLowerLeg, DEFAULT_HUMANOID_ROM.rightLowerLeg);
+    assert.equal(limits.rightLowerLeg, HUMAN_JOINT_LIMITS.rightLowerLeg);
   });
 
   test("take a stated range as the widest over all bends", (): void => {
-    const usual = DEFAULT_HUMANOID_ROM.leftUpperLeg!;
+    const usual = HUMAN_JOINT_LIMITS.leftUpperLeg!;
     const [straight, bent] = [usual.abduction!.max, usual.abductionFlexed!.max];
     const greatest: number = Math.max(straight, bent);
     const least: number = Math.min(straight, bent);

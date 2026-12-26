@@ -85,8 +85,11 @@ describe("The begin of bodies that take the place of another one, within the mov
   });
 
   test("a thing that lies on the new body lies where that has begun", (): void => {
-    const lies: IAutoMovieStagingStatement = meetAt("lies", spanOf(atMoment("half"), atMoment("end")), onBody("wreck", "top"), onBody("crate", "under"));
-    play(breaks([lies]), (timed, { pieces }) => {
+    const during = spanOf(atMoment("half"), atMoment("end"));
+    const lies: IAutoMovieStagingStatement = meetAt("lies", during, onBody("wreck", "top"), onBody("crate", "under"));
+    const staging: IAutoMovieStaging = breaks([lies]);
+    // The crate begins on the wreck. A crate left unsupported before the change would already have fallen.
+    play({ ...staging, bodies: staging.bodies.map((body) => body.id === "crate" ? { ...body, exists: during } : body) }, (timed, { pieces }) => {
       const [x, y, z] = placeOf(timed, pieces, WRECK!, 3);
       const [ownX, ownY, ownZ] = placeOf(timed, pieces, CRATE!, 3);
       near(ownY!, y! + 0.2, 2 * distance, "one half height on the other");

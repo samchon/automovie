@@ -254,6 +254,7 @@ export function createPackingTapeDispenser(
         from: ["roller", "roll"],
       },
     ],
+    fits: [{ parts: ["plate", "cutterBar"], depth: frame }],
     parts: [
       {
         id: "handle",

@@ -9,6 +9,7 @@ import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import { inverse } from "./inverse";
 import { outside } from "./outside";
 import type { Inverse } from "./types/Inverse";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 
 /** Read the radius at a phase by the same inverse as `locate`. */
 export function value(
@@ -23,7 +24,7 @@ export function value(
   const value: number =
     selected.t === 0
       ? selected.first
-      : Math.hypot(
+      : hypotBinary64(
           ...fieldPoint(
             NUMBER,
             selected.x,

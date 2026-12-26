@@ -5,6 +5,7 @@ import type {
 
 import { validateColor } from "../validation-diagnostics/validateColor";
 import { validateFractal } from "./validateFractal";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Admit one material's wear record: a safe-integer seed within [0, 2³² − 1],
@@ -47,7 +48,7 @@ export function validateMaterialWear(
   for (const [index, layer] of wear.layers.entries()) {
     const at: string = `${path}.layers[${index}]`;
     const { toward } = layer;
-    if (toward && !(Math.hypot(toward.x, toward.y, toward.z) > 0))
+    if (toward && !(hypotBinary64(toward.x, toward.y, toward.z) > 0))
       collector.push(
         "range",
         `${at}.toward`,

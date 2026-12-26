@@ -1,13 +1,10 @@
 import type { IFaceSiteTable } from "../photo-runtime/face-fit/IFaceSiteTable";
 
 /**
- * The sites of the face chords on the HM08 mesh, by vertex.
+ * The sites of the face chords on the CC0 HM08 base mesh, by vertex.
  *
- * The numbers count the vertices of MakeHuman's base mesh, and each side holds the mirror vertices
- * of the other. No HD triangle indices are involved.
- *
- * @reference [MakeHuman](https://github.com/makehumancommunity/makehuman): the vertices
- * of its base mesh
+ * The numbers count the vertices of the HM08 base mesh, and each side holds the
+ * mirror vertices of the other. No HD triangle indices are involved.
  */
 export const HM08_FACE_SITES: IFaceSiteTable = {
   outerLeft: [6807],

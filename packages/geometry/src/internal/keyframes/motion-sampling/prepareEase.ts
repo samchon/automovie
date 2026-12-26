@@ -7,10 +7,14 @@ import { clampUnitInterval } from "../../scalar-arithmetic/scalarArithmetic/clam
  * Prepare a normalized easing curve: maps a linear ratio in `[0, 1]` between
  * two keyframes to an eased ratio in `[0, 1]`.
  *
- * Covers the named {@link AutoMovieEasing} curves. `cubicBezier` is handled
- * separately by {@link prepareCubicBezierEasing} since it needs the
- * keyframe's control points; passing `"cubicBezier"` here falls back to
- * linear.
+ * Implements the standard quadratic Penner easing curves (`easeIn`: `x^2`,
+ * `easeOut`: `1 - (1 - x)^2`, `easeInOut`: symmetric quadratic halves split at
+ * midpoint `0.5`), `linear`, and `step` (`0` for `x < 1`, `1` at `x = 1`).
+ * `cubicBezier` is handled separately by {@link prepareCubicBezierEasing} since
+ * it needs the keyframe's control points; passing `"cubicBezier"` here falls
+ * back to linear.
+ *
+ * @reference Robert Penner, *Programming Macromedia Flash MX* (McGraw-Hill, 2002), Ch. 7 (quadratic easing equations)
  */
 export function prepareEase(
   curve: AutoMovieEasing,

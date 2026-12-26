@@ -1,0 +1,128 @@
+import type {
+  IAutoMovieRig,
+  IAutoMovieStaging,
+  IAutoMovieStagingPace,
+  IAutoMovieStagingResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import type { IPassState } from "../leg-solving/IPassState";
+import type { IPasses } from "../leg-solving/IPasses";
+import { layBase } from "../root-carrying/layBase";
+import { readDeclaration } from "../staging-opening/readDeclaration";
+import { leadTargets } from "../target-solving/leadTargets";
+import { bindPasses } from "../test/bindPasses";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { atMoment } from "../test/trial/atMoment";
+import { createBarLink } from "../test/trial/createBarLink";
+import { goalOnValue } from "../test/trial/goalOnValue";
+import { momentAt } from "../test/trial/momentAt";
+import { near } from "../test/trial/near";
+import { onBody } from "../test/trial/onBody";
+import { placeBody } from "../test/trial/placeBody";
+import { spanOf } from "../test/trial/spanOf";
+import { layWays } from "../way-playing/layWays";
+import type { IAskedDuration } from "./IAskedDuration";
+import { boundApproaches } from "./boundApproaches";
+import { setTimes } from "./setTimes";
+
+const valueOf = <Value>(result: IAutoMovieStagingResult<Value, unknown>): Value => {
+  assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors.map(({ segments, reason }) => ({ segments, reason }))));
+  return result.value;
+};
+
+/** A single-hinge crane arm turning an end along a circular arc from 0 to `degrees` under a stated pace. */
+function arcStaging(degrees: number, pace: IAutoMovieStagingPace, endSecond?: number): IAutoMovieStaging {
+  const radius: number = 1;
+  const point = (angle: number): IAutoMovieVector3 => {
+    const rad: number = (angle * Math.PI) / 180;
+    return { x: radius * Math.sin(rad), y: 0, z: radius * Math.cos(rad) };
+  };
+  const rig: IAutoMovieRig = {
+    type: "rig", id: "crane",
+    materials: [{ id: "steel", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
+    links: [
+      createBarLink({ id: "base", from: TRIAL_ORIGIN.position, to: { x: 0, y: 0.1, z: 0 }, radius: 0.05, material: "steel", mass: null, centre: 0.5, gyration: 0.3 }),
+      createBarLink({ id: "arm", from: TRIAL_ORIGIN.position, to: { x: 0, y: 0, z: radius }, radius: 0.05, material: "steel", mass: null, centre: 0.5, gyration: 0.3 }),
+    ],
+    joints: [{
+      id: "swing", parent: "base", child: "arm", frame: TRIAL_ORIGIN,
+      motion: {
+        type: "axes",
+        axes: [{ id: "swing", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: null, rest: 0, speed: 59.4, acceleration: 29.7 }],
+      },
+    }],
+    sites: [{ id: "tip", material: "steel", surface: { type: "point" }, on: { type: "link", id: "arm", frame: { position: { x: 0, y: 0, z: radius }, rotation: TRIAL_ORIGIN.rotation } } }],
+  };
+  const steps: number = Math.max(2, Math.round(degrees / 15));
+  const points = Array.from({ length: steps + 1 }, (_, index) => ({
+    place: point((degrees * index) / steps),
+  }));
+  return {
+    ...TRIAL_SETTING, id: "crane-arc", end: atMoment("over"),
+    bodies: [placeBody("crane", rig, {}, true)],
+    statements: [
+      momentAt("begin", 0),
+      endSecond === undefined
+        ? { type: "instant", id: "over", bounds: [{ after: atMoment("begin"), least: 0 }] }
+        : momentAt("over", endSecond),
+      {
+        type: "path", id: "swing-arc", during: spanOf(atMoment("begin"), atMoment("over")), pace,
+        course: { type: "points", frame: onBody("crane", "tip"), in: onBody("crane", "base"), attitude: { type: "free" }, points },
+      },
+    ],
+  };
+}
+
+function runBounds(staging: IAutoMovieStaging): readonly IAskedDuration[] {
+  const passes: IPasses = bindPasses();
+  const declared = valueOf(readDeclaration({ passes, staging, rig: () => { throw new Error("Inline rig."); } }));
+  const ways = valueOf(layWays({ passes, ...declared }));
+  const state: IPassState = { durations: [], limits: new Map(), wanted: [], counts: new Map() };
+  const timed = valueOf(setTimes({ passes, ...declared, ways, state }));
+  const base = { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] };
+  const { movement, targets, plans } = leadTargets(timed, base, 0);
+  return valueOf(boundApproaches(timed, movement, targets, plans));
+}
+
+describe("Approach time bounds for path paces", (): void => {
+  test("a fastest-pace path uses triangular acceleration time when peak speed is not reached", (): void => {
+    const bounds = runBounds(arcStaging(90, { type: "fastest" }));
+    assert.equal(bounds.length, 1);
+    const [{ bound }] = bounds;
+    assert.equal(bound.limit?.field, "acceleration");
+    near(bound.least, 2 * Math.sqrt(90 / 29.7), 1e-4, "triangular fastest bound");
+  });
+
+  test("a fastest-pace path uses trapezoidal speed+acceleration time when peak speed is reached", (): void => {
+    const bounds = runBounds(arcStaging(150, { type: "fastest" }));
+    assert.equal(bounds.length, 1);
+    const [{ bound }] = bounds;
+    assert.equal(bound.limit?.field, "speed");
+    near(bound.least, 150 / 59.4 + 59.4 / 29.7, 1e-4, "trapezoidal fastest bound");
+  });
+
+  test("an eased-pace approach keeps the eased three-cubic acceleration bound", (): void => {
+    const staging: IAutoMovieStaging = {
+      ...arcStaging(90, { type: "eased" }, 2),
+      statements: [
+        momentAt("begin", 0),
+        { type: "instant", id: "over", bounds: [{ after: atMoment("begin"), least: 0 }] },
+        {
+          ...goalOnValue({ id: "reach", at: atMoment("over"), body: "crane", of: "swing", axis: "swing", value: 90, spread: 0 }),
+          approach: { from: atMoment("begin"), pace: { type: "eased" } },
+        },
+      ],
+    };
+    const bounds = runBounds(staging);
+    assert.equal(bounds.length, 1);
+    const [{ bound }] = bounds;
+    const rest: number = 1 - (3.5 - Math.sqrt(4.25)) / 8;
+    const expected: number = Math.sqrt((6 * 90) / (rest * 29.7));
+    assert.equal(bound.limit?.field, "acceleration");
+    near(bound.least, expected, 1e-3, "eased bound");
+  });
+});

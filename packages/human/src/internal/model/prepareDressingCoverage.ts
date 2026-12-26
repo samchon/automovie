@@ -1,0 +1,449 @@
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMeshQueryHierarchyOperations,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieGarmentCoverage,
+  IAutoMovieGarmentStretchFit,
+  IAutoMovieMeshQueryHierarchy,
+  IAutoMovieModelProducts,
+} from "@automovie/interface";
+
+import { GarmentCoverageMask } from "./GarmentCoverageMask";
+import { garmentProjection } from "./garmentProjection";
+import { garmentRegionPlanes } from "./garmentRegionPlanes";
+import { prepareHollowDepth } from "./prepareHollowDepth";
+
+/**
+ * Prepare a binding-owned coverage reader that clips neutral triangles into
+ * ordered rational patch templates once per region and clones those mutable
+ * masks for each posed evaluation.
+ *
+ * Invalid-bound findings remain positioned at the exact triangle where they
+ * occur so earlier posed failures still report in original order, and every
+ * posed projection and hollow-depth check runs fresh against the posed skin
+ * and draw buffers.
+ */
+export function prepareDressingCoverage(
+  wearer: IAutoMovieModelProducts["wearer"],
+  layers: readonly IAutoMovieGarmentStretchFit.ILayer[],
+  coverage: IAutoMovieGarmentCoverage,
+  selected?: ReadonlySet<number>,
+  regionPlanes: typeof garmentRegionPlanes = garmentRegionPlanes,
+): (
+  skin: ArrayLike<number>,
+  buffers: readonly ArrayLike<number>[],
+  covered?: (triangle: number, layer: string) => void,
+) => IAutoMovieGarmentStretchFit.IReport {
+  const { minimum, maximum } = coverage.standoff;
+  const indices: ArrayLike<number> = wearer.indices;
+  const templates: (readonly NeutralEntry[] | undefined)[] = new Array(
+    coverage.regions.length,
+  );
+  // Hoist invariant garment triangle BVH topology once per layer so posed
+  // coverage evaluations only refit node bounds in O(N) instead of rebuilding.
+  const baseHierarchies: (IAutoMovieMeshQueryHierarchy<IBaseClothFace> | undefined)[] =
+    layers.map((layer): IAutoMovieMeshQueryHierarchy<IBaseClothFace> | undefined =>
+      buildBaseHierarchy(layer.positions, layer.indices),
+    );
+
+  function neutralEntries(
+    regionIndex: number,
+    region: IAutoMovieGarmentCoverage.IRegion,
+  ): readonly NeutralEntry[] {
+    const existing: readonly NeutralEntry[] | undefined = templates[regionIndex];
+    if (existing !== undefined) return existing;
+    const built: NeutralEntry[] = [];
+    for (let i: number = 0; i < indices.length; i += 3) {
+      if (
+        selected &&
+        !selected.has(indices[i]!) &&
+        !selected.has(indices[i + 1]!) &&
+        !selected.has(indices[i + 2]!)
+      )
+        continue;
+      const neutral: number[] = triangle(wearer.positions, indices, i);
+      const remaining: GarmentCoverageMask = new GarmentCoverageMask();
+      const patches: GarmentCoverageMask[] = [];
+      let invalidReason: string | undefined;
+      for (const part of region.parts) {
+        const planes: ReturnType<typeof garmentRegionPlanes> = regionPlanes(
+          wearer.joints,
+          neutral,
+          part,
+        );
+        if (!planes) {
+          invalidReason =
+            "The wearer has no way between the joints " +
+            part.bounds
+              .map(({ from, to }) => `${from.join(" + ")} and ${to.join(" + ")}`)
+              .join(", ") +
+            ".";
+          break;
+        }
+        const patch: GarmentCoverageMask = remaining.take(planes);
+        if (!patch.empty()) patches.push(patch);
+      }
+      if (invalidReason !== undefined) {
+        built.push({ type: "invalid", reason: invalidReason });
+        break;
+      }
+      if (patches.length > 0) built.push({ type: "patches", offset: i, patches });
+    }
+    templates[regionIndex] = built;
+    return built;
+  }
+
+  return (
+    skin: ArrayLike<number>,
+    buffers: readonly ArrayLike<number>[],
+    covered?: (triangle: number, layer: string) => void,
+  ): IAutoMovieGarmentStretchFit.IReport => {
+    const prepared = new Map<number, IAutoMovieMeshQueryHierarchy<IClothFace>>();
+    /** The depth of a hollow in the skin on which these layers rest. */
+    function hollow(
+      roots: readonly IAutoMovieMeshQueryHierarchy<IClothFace>[],
+    ): (face: readonly number[]) => number {
+      const worn: number[] = [];
+      for (let i: number = 0; i < skin.length; i += 3) {
+        const at: number[] = [skin[i]!, skin[i + 1]!, skin[i + 2]!];
+        if (roots.some((root): boolean => touches(root, { low: at, high: at }, maximum)))
+          worn.push(...at);
+      }
+      return prepareHollowDepth(worn);
+    }
+    function panel(
+      layer: number,
+    ): IAutoMovieMeshQueryHierarchy<IClothFace> | null {
+      const known = prepared.get(layer);
+      if (known) return known;
+      const triangles = layers[layer]!.indices;
+      if (triangles.length === 0) {
+        const empty = AutoMovieGeometryMeshQueryHierarchyOperations.buildMeshQueryHierarchy<IClothFace>([]);
+        prepared.set(layer, empty);
+        return empty;
+      }
+      const buf = buffers[layer]!;
+      let base: IAutoMovieMeshQueryHierarchy<IBaseClothFace> | undefined = baseHierarchies[layer];
+      if (base === undefined) {
+        base = buildBaseHierarchy(buf, triangles, true);
+        if (base === undefined) return null;
+        baseHierarchies[layer] = base;
+      }
+      let invalid: boolean = false;
+      const hierarchy: IAutoMovieMeshQueryHierarchy<IClothFace> =
+        AutoMovieGeometryMeshQueryHierarchyOperations.refitMeshQueryHierarchy(
+          base,
+          ({ ordinal }): IClothFace => {
+            const cloth: number[] = triangle(buf, triangles, ordinal);
+            // Detects nonfinite or float32-overflow coordinates in the garment draw buffer.
+            for (let k: number = 0; k < 9; ++k)
+              if (!Number.isFinite(cloth[k]!)) invalid = true;
+            const { low, high } = box(cloth);
+            return {
+              cloth,
+              low,
+              high,
+              ordinal,
+              centre: low.map((lo, k) => lo / 2 + high[k]! / 2),
+            };
+          },
+        );
+      if (invalid) return null;
+      prepared.set(layer, hierarchy);
+      return hierarchy;
+    }
+    function measure(
+      region: IAutoMovieGarmentCoverage.IRegion,
+      regionIndex: number,
+    ): IAutoMovieGarmentStretchFit.IRegion {
+      const name: string = region.name;
+      function refuse(reason: string): IAutoMovieGarmentStretchFit.IRegion {
+        return {
+          name,
+          success: false,
+          required: 0,
+          uncovered: 0,
+          unresolved: 0,
+          reason,
+        };
+      }
+      if (minimum < 0 || maximum < minimum || maximum === Infinity)
+        return refuse("Invalid standoff.");
+      if (
+        skin.length !== wearer.positions.length ||
+        layers.length !== buffers.length
+      )
+        return refuse("Incompatible draw buffers.");
+      const eligible: number[] = [];
+      for (const [i, layer] of layers.entries())
+        if (region.by.includes(layer.name))
+          eligible.push(i);
+      if (!eligible.length)
+        return refuse("No layer covers the requested region.");
+      let depth: ReturnType<typeof prepareHollowDepth> | undefined;
+      let required: number = 0;
+      let uncovered: number = 0;
+      let unresolved: number = 0;
+      const entries: readonly NeutralEntry[] = neutralEntries(regionIndex, region);
+      for (const entry of entries) {
+        if (entry.type === "invalid") return refuse(entry.reason);
+        const i: number = entry.offset;
+        const patches: GarmentCoverageMask[] = entry.patches.map(
+          (patch: GarmentCoverageMask): GarmentCoverageMask => patch.clone(),
+        );
+        const face: number[] = triangle(skin, indices, i);
+        const x: number = face[3]! - face[0]!;
+        const y: number = face[4]! - face[1]!;
+        const z: number = face[5]! - face[2]!;
+        const u: number = face[6]! - face[0]!;
+        const v: number = face[7]! - face[1]!;
+        const w: number = face[8]! - face[2]!;
+        const area: number =
+          AutoMovieGeometryMath.hypot(y * w - z * v, z * u - x * w, x * v - y * u) / 2;
+        // Detects arithmetic overflow in the posed triangle area.
+        if (area <= 0 || area === Infinity)
+          return refuse("Degenerate posed skin face.");
+        for (const patch of patches) required += area * patch.fraction();
+        const pending: NonNullable<ReturnType<typeof garmentProjection>>[] = [];
+        const bounds = box(face);
+        for (const layer of eligible) {
+          const root = panel(layer);
+          if (!root) return refuse("Nonfinite garment triangle.");
+          for (const { cloth } of candidates(root, bounds, maximum)) {
+            if (
+              patches.every((patch: GarmentCoverageMask): boolean => patch.empty())
+            )
+              break;
+            const projection: ReturnType<typeof garmentProjection> = garmentProjection(
+              face,
+              cloth,
+              coverage.standoff,
+            );
+            if (projection === null) continue;
+            if (projection.possible) pending.push(projection);
+            for (const patch of patches)
+              if (!patch.take(projection.planes).empty())
+                covered?.(i / 3, layers[layer]!.name);
+          }
+        }
+        if (patches.some(
+          (patch: GarmentCoverageMask): boolean => !patch.empty(),
+        )) {
+          const roots: IAutoMovieMeshQueryHierarchy<IClothFace>[] = [];
+          for (const layer of eligible) {
+            const root = panel(layer);
+            if (!root) return refuse("Nonfinite garment triangle.");
+            roots.push(root);
+          }
+          depth ??= hollow(roots);
+          const extra: number = depth(face);
+          if (extra > 0) {
+            const range: IAutoMovieGarmentCoverage["standoff"] = {
+              minimum,
+              maximum: maximum + extra,
+            };
+            for (const [at, layer] of eligible.entries())
+              for (const { cloth } of candidates(roots[at]!, bounds, range.maximum)) {
+                if (
+                  patches.every((patch: GarmentCoverageMask): boolean => patch.empty())
+                )
+                  break;
+                // Across a hollow, cloth that shows its inside covers another
+                // limb.
+                if (facing(face, cloth) <= 0) continue;
+                const projection: ReturnType<typeof garmentProjection> = garmentProjection(
+                  face,
+                  cloth,
+                  range,
+                );
+                if (projection === null) continue;
+                if (projection.possible) pending.push(projection);
+                for (const patch of patches)
+                  if (!patch.take(projection.planes).empty())
+                    covered?.(i / 3, layers[layer]!.name);
+              }
+          }
+        }
+        for (const patch of patches) {
+          for (const projection of pending) {
+            const uncertain: GarmentCoverageMask = patch.take(
+              projection.possible!,
+            );
+            if (!uncertain.empty()) {
+              const amount: number = area * uncertain.fraction();
+              if (!(amount > 0))
+                return refuse("Unrepresentable unresolved area.");
+              unresolved += amount;
+            }
+          }
+          if (!patch.empty()) {
+            const amount: number = area * patch.fraction();
+            if (!(amount > 0)) return refuse("Unrepresentable uncovered area.");
+            uncovered += amount;
+          }
+        }
+      }
+      // Detects arithmetic overflow in the integrated required area.
+      if (required <= 0 || required === Infinity)
+        return refuse("No measurable required area.");
+      return {
+        name,
+        success: uncovered === 0 && unresolved === 0,
+        required,
+        uncovered,
+        unresolved,
+        reason: null,
+      };
+    }
+    const regions: IAutoMovieGarmentStretchFit.IRegion[] = coverage.regions.map(
+      measure,
+    );
+    return {
+      regions,
+      success: regions.every(
+        (region: IAutoMovieGarmentStretchFit.IRegion): boolean => region.success,
+      ),
+    };
+  };
+}
+
+type NeutralEntry =
+  | {
+      readonly type: "patches";
+      readonly offset: number;
+      readonly patches: readonly GarmentCoverageMask[];
+    }
+  | {
+      readonly type: "invalid";
+      readonly reason: string;
+    };
+
+interface IBaseClothFace extends IAutoMovieMeshQueryHierarchy.IEntry {
+  readonly ordinal: number;
+}
+
+interface IClothFace extends IBaseClothFace {
+  cloth: number[];
+}
+
+function buildBaseHierarchy(
+  positions: ArrayLike<number>,
+  triangles: readonly number[],
+  allowCollapsed: boolean = false,
+): IAutoMovieMeshQueryHierarchy<IBaseClothFace> | undefined {
+  if (triangles.length === 0) return undefined;
+  const entries: IBaseClothFace[] = [];
+  let minX: number = Infinity;
+  let minY: number = Infinity;
+  let minZ: number = Infinity;
+  let maxX: number = -Infinity;
+  let maxY: number = -Infinity;
+  let maxZ: number = -Infinity;
+  for (let j: number = 0; j < triangles.length; j += 3) {
+    const i0: number = 3 * triangles[j]!;
+    const i1: number = 3 * triangles[j + 1]!;
+    const i2: number = 3 * triangles[j + 2]!;
+    if (
+      i0 + 2 >= positions.length ||
+      i1 + 2 >= positions.length ||
+      i2 + 2 >= positions.length
+    )
+      return undefined;
+    const cloth: number[] = triangle(positions, triangles, j);
+    for (let k: number = 0; k < 9; ++k)
+      if (!Number.isFinite(cloth[k]!)) return undefined;
+    const { low, high } = box(cloth);
+    if (low[0]! < minX) minX = low[0]!;
+    if (low[1]! < minY) minY = low[1]!;
+    if (low[2]! < minZ) minZ = low[2]!;
+    if (high[0]! > maxX) maxX = high[0]!;
+    if (high[1]! > maxY) maxY = high[1]!;
+    if (high[2]! > maxZ) maxZ = high[2]!;
+    entries.push({
+      ordinal: j,
+      low,
+      high,
+      centre: low.map((lo, k) => lo / 2 + high[k]! / 2),
+    });
+  }
+  if (!allowCollapsed && maxX <= minX && maxY <= minY && maxZ <= minZ)
+    return undefined;
+  return AutoMovieGeometryMeshQueryHierarchyOperations.buildMeshQueryHierarchy(entries);
+}
+
+type Box = Pick<IClothFace, "low" | "high">;
+
+function triangle(
+  positions: ArrayLike<number>,
+  indices: ArrayLike<number>,
+  at: number,
+): number[] {
+  const values: number[] = [];
+  for (let j: number = 0; j < 3; ++j) {
+    const offset: number = 3 * indices[at + j]!;
+    values.push(
+      positions[offset]!,
+      positions[offset + 1]!,
+      positions[offset + 2]!,
+    );
+  }
+  return values;
+}
+
+function box(xyz: number[]): Box {
+  return {
+    low: [0, 1, 2].map((i) => Math.min(xyz[i]!, xyz[i + 3]!, xyz[i + 6]!)),
+    high: [0, 1, 2].map((i) => Math.max(xyz[i]!, xyz[i + 3]!, xyz[i + 6]!)),
+  };
+}
+
+/** Whether two boxes come within a distance along every axis. */
+function near(a: Box, b: Box, maximum: number): boolean {
+  for (let i: number = 0; i < 3; ++i)
+    if (a.low[i]! - b.high[i]! > maximum || b.low[i]! - a.high[i]! > maximum)
+      return false;
+  return true;
+}
+
+/** Whether any cloth face comes within the standoff of a box. */
+function touches(
+  root: IAutoMovieMeshQueryHierarchy<IClothFace>, skin: Box, maximum: number,
+): boolean {
+  if (!near(root, skin, maximum)) return false;
+  return root.type === "branch"
+    ? touches(root.left, skin, maximum) || touches(root.right, skin, maximum)
+    : root.triangles.some((face): boolean => near(face, skin, maximum));
+}
+
+/** Positive where two faces look the same way. */
+function facing(a: readonly number[], b: readonly number[]): number {
+  const [m, n] = [a, b].map((face): number[] => {
+    const u: number[] = [0, 1, 2].map((k) => face[3 + k]! - face[k]!);
+    const v: number[] = [0, 1, 2].map((k) => face[6 + k]! - face[k]!);
+    return [
+      u[1]! * v[2]! - u[2]! * v[1]!,
+      u[2]! * v[0]! - u[0]! * v[2]!,
+      u[0]! * v[1]! - u[1]! * v[0]!,
+    ];
+  }) as [number[], number[]];
+  return m[0]! * n[0]! + m[1]! * n[1]! + m[2]! * n[2]!;
+}
+
+/** Cull a whole branch by the same closed standoff as one face, then
+ * preserve declaration order for the first layer claiming a patch. */
+function candidates(
+  root: IAutoMovieMeshQueryHierarchy<IClothFace>, skin: Box, maximum: number,
+): IClothFace[] {
+  const found: IClothFace[] = [];
+  const pending = [root];
+  while (pending.length) {
+    const node = pending.pop()!;
+    if (!near(node, skin, maximum)) continue;
+    if (node.type === "branch") pending.push(node.left, node.right);
+    else
+      for (const face of node.triangles)
+        if (near(face, skin, maximum)) found.push(face);
+  }
+  return found.sort((a, b) => a.ordinal - b.ordinal);
+}

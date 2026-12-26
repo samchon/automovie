@@ -34,7 +34,8 @@ export function prepareLocalHermiteField(
     count < 2 ||
     stations.length !== count ||
     stations.some(
-      (s: number, i: number): boolean => i > 0 && s <= stations[i - 1]!,
+      (s: number, i: number): boolean =>
+        !Number.isFinite(s) || (i > 0 && s <= stations[i - 1]!),
     )
   )
     throw new Error(
@@ -81,7 +82,7 @@ export function prepareLocalHermiteField(
   }
   return {
     interval: (index: number): IAutoMovieLocalHermiteField64.ICell[] => {
-      if (index < 0 || index >= count - 1)
+      if (!Number.isInteger(index) || index < 0 || index >= count - 1)
         throw new Error("Station interval index outside field");
       const support: number[] =
         interpolation === "ruled"

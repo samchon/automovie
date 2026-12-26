@@ -12,6 +12,12 @@ import type { IReadSolidFoldContactChordsChordsWall } from "./IReadSolidFoldCont
 import type { ISolidFoldContactChords } from "./ISolidFoldContactChords";
 import { READ_SOLID_FOLD_CONTACT_CHORDS_ROUNDING } from "./READ_SOLID_FOLD_CONTACT_CHORDS_ROUNDING";
 import { READ_SOLID_FOLD_CONTACT_CHORDS_STEPS } from "./READ_SOLID_FOLD_CONTACT_CHORDS_STEPS";
+import {
+  acosBinary64,
+  cosBinary64,
+  sinBinary64,
+  tanBinary64,
+} from "../binary64/binary64Operations";
 
 /**
  * Read the chords from a fold point to a rolling ball's two wall contacts.
@@ -150,10 +156,10 @@ export function readSolidFoldContactChords(
   ): IChordsSection {
       const x: number = w.k * u;
       const small: boolean = Math.abs(x) < 1e-4;
-      const sine: number = small ? u * (1 - (x * x) / 6) : Math.sin(x) / w.k;
+      const sine: number = small ? u * (1 - (x * x) / 6) : sinBinary64(x) / w.k;
       const versine: number = small
         ? ((w.k * u * u) / 2) * (1 - (x * x) / 12)
-        : (1 - Math.cos(x)) / w.k;
+        : (1 - cosBinary64(x)) / w.k;
       const point: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine(
         [
           [sine, w.e],
@@ -162,14 +168,14 @@ export function readSolidFoldContactChords(
       );
       const normal: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine(
         [
-          [Math.cos(x), w.n],
-          [-Math.sin(x), w.e],
+          [cosBinary64(x), w.n],
+          [-sinBinary64(x), w.e],
         ],
       );
       const tangent: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine(
         [
-          [Math.cos(x), w.e],
-          [Math.sin(x), w.n],
+          [cosBinary64(x), w.e],
+          [sinBinary64(x), w.n],
         ],
       );
       return {
@@ -183,10 +189,10 @@ export function readSolidFoldContactChords(
     }
 
   // From the wedge's tangent length, bring the two centres together.
-    const beta: number = Math.acos(
+    const beta: number = acosBinary64(
       Math.max(-1, Math.min(1, AutoMovieGeometrySolidVector.dot(nA, nB))),
     );
-    let uh: number = radius * Math.tan(beta / 2);
+    let uh: number = radius * tanBinary64(beta / 2);
     let up: number = uh;
     for (
       let step: number = 0;

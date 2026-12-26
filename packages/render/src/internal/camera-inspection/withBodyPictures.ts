@@ -30,12 +30,13 @@ export function withBodyPictures<Result>(
 ): Result {
   const { renderer, scene, camera, solid }: typeof props = props;
   const meshes: readonly THREE.Mesh[] = collectSceneMeshes(scene);
-  const shares: ReadonlyMap<THREE.Mesh, readonly number[]> = new Map(
-    meshes.map((mesh: THREE.Mesh): [THREE.Mesh, number[]] => [
-      mesh,
-      [mesh.material].flat().map(readHidingShare),
-    ]),
-  );
+  const translucent: { readonly mesh: THREE.Mesh; readonly slots: readonly number[] }[] = [];
+  for (let i: number = 0; i < meshes.length; ++i) {
+    const mesh: THREE.Mesh = meshes[i]!;
+    const slots: number[] = [mesh.material].flat().map(readHidingShare);
+    if (slots.some((share: number): boolean => share < 1))
+      translucent.push({ mesh, slots });
+  }
   const masks: ReadonlyMap<THREE.Mesh, number> = new Map(
     meshes.map((mesh: THREE.Mesh): [THREE.Mesh, number] => [
       mesh,
@@ -66,21 +67,33 @@ export function withBodyPictures<Result>(
     operations.unshift(setPlainRendererState(renderer, 0));
     scene.overrideMaterial = null;
     renderer.shadowMap.autoUpdate = false;
-    for (const mesh of meshes)
-      if (!solid.has(mesh))
-        for (const [slot, material] of [mesh.material].flat().entries())
-          (material as THREE.ShaderMaterial).uniforms.uCover!.value =
-            shares.get(mesh)![slot] ?? 1;
+    function setSolid(nextSolid: ReadonlySet<THREE.Object3D>): void {
+      for (let i: number = 0; i < translucent.length; ++i) {
+        const { mesh, slots } = translucent[i]!;
+        const forced: boolean = nextSolid.has(mesh);
+        const materials: readonly THREE.Material[] = [mesh.material].flat();
+        for (let slot: number = 0; slot < materials.length; ++slot)
+          (materials[slot] as THREE.ShaderMaterial).uniforms.uCover!.value =
+            forced ? 1 : (slots[slot] ?? 1);
+      }
+    }
+    setSolid(solid);
     result = {
       value: use({
         bodies: listOutlineBodies(scene),
-        draw: (target, window, shown): Float32Array => {
+        hasTranslucent: translucent.length > 0,
+        setSolid,
+        draw: (target, window, shown, into): Float32Array => {
           for (const [mesh, mask] of masks)
             mesh.layers.mask = shown === undefined || shown.has(mesh) ? mask : 0;
           target.setSize(window.width, window.height);
           // The whole raster's viewport, moved until the window's corner is its origin.
           target.viewport.set(-window.x, -window.y, window.rasterWidth, window.rasterHeight);
-          const read: Float32Array = new Float32Array(4 * window.width * window.height);
+          const length: number = 4 * window.width * window.height;
+          const read: Float32Array =
+            into !== undefined && into.length === length
+              ? into
+              : new Float32Array(length);
           renderer.setRenderTarget(target);
           renderer.render(scene, camera);
           renderer.readRenderTargetPixels(target, 0, 0, window.width, window.height, read);

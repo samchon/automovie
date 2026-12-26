@@ -34,7 +34,11 @@ export function flexingDeck<D extends string>(deck: {
   const { part, length, flex, middle, stiff } = deck;
   /** A place along Z as a share of the deck from its first end. */
   const share = (z: IAutoMovieModelDeclaration.IBind<number, D>) =>
-    sum<D>(0.5, { operator: "/", left: z, right: length });
+    sum<D>(0.5, {
+      operator: "/",
+      left: sum<D>(z, scaled<D>(0, length)),
+      right: length,
+    });
   const front = share(difference<D>(middle, scaled<D>(0.5, stiff)));
   const rear = share(sum<D>(middle, scaled<D>(0.5, stiff)));
   return {

@@ -37,3 +37,15 @@ export interface IAutoMovieModelOutput {
     | IAutoMovieModelOutputFill
     | IAutoMovieModelOutputStream;
 }
+
+export namespace IAutoMovieModelOutput {
+  /**
+   * An output as authored on a model declaration, where a `fill` may state its
+   * resting level either by volume `share` or by `depth` above the room's bottom.
+   * The compiled model always publishes the resolved volume `share`.
+   */
+  export interface IDeclared extends Omit<IAutoMovieModelOutput, "to"> {
+    /** What it moves. */
+    to: IAutoMovieModelOutput["to"] | IAutoMovieModelOutputFill.IByDepth;
+  }
+}

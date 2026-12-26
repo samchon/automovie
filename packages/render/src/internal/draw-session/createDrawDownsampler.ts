@@ -37,6 +37,10 @@ export function createDrawDownsampler(
     camera: undefined,
     packs: [],
     packBytes: 0,
+    deepPacks: [],
+    deepPackBytes: 0,
+    deepReadBuffers: [],
+    deepReadLength: 0,
     disposed: false,
   };
 }

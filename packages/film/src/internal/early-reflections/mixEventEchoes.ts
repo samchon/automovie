@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -55,7 +56,10 @@ export function mixEventEchoes(
   const start: number = eventStartSample(event, sampleRate, sampleAtFrame);
   const frames: number = Math.floor(pcm.length / stage.channels);
   // Every distance is that to the members of the source, as for the direct sound.
-  const direct: number = Math.hypot(event.distanceMeters, spread);
+  const direct: number = AutoMovieGeometryMath.hypot(
+    event.distanceMeters,
+    spread,
+  );
   function level(metres: number): number {
     return levelAtDistance(law, metres, event.sound?.referenceMeters);
   }
@@ -70,7 +74,7 @@ export function mixEventEchoes(
   const gains: Float64Array = new Float64Array(stage.channels);
   for (const { image, losses } of echoes.paths) {
     const way: IAutoMovieVector3 = subtract(image, event.listener);
-    const metres: number = Math.hypot(length(way), spread);
+    const metres: number = AutoMovieGeometryMath.hypot(length(way), spread);
     // What the air took on the direct way, it takes again for each such length.
     const ways: number = metres / Math.max(direct, 1e-6);
     function decibels(hz: number): number {

@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeClub";
+import type { ClubDimension } from "./ClubDimension";
 
 /**
  * What a club measures where its author says nothing.
@@ -31,7 +31,7 @@ export const CLUB_REFERENCE = {
   },
 } as const satisfies Readonly<
   Record<
-    AutoMovieArchetypeClub.Kind,
-    Readonly<Partial<Record<AutoMovieArchetypeClub.Dimension, number>>>
+    "bat" | "baton",
+    Readonly<Partial<Record<ClubDimension, number>>>
   >
 >;

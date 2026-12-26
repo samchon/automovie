@@ -69,4 +69,12 @@ export namespace AutoMovieArchetypeClimbingHold {
   /** Units recorded in the model's draw provenance. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     CLIMBING_HOLD_UNITS;
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = {
+    width: 0.14,
+    rise: 0.045,
+    depth: 0.11,
+    mass: 0.6,
+  } as const;
 }

@@ -1,6 +1,7 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import { weldDistance } from "../mesh-topology/weldDistance";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Move every edge of an outline to its left by one distance, and join neighbours
@@ -24,7 +25,7 @@ export function offsetOutline(
   for (const [i, at] of points.entries()) {
     if (open && i === points.length - 1) break;
     const to: IAutoMovieVector2 = points[(i + 1) % points.length]!;
-    const length: number = Math.hypot(to.x - at.x, to.y - at.y);
+    const length: number = hypotBinary64(to.x - at.x, to.y - at.y);
     if (length > 0)
       edges.push({ at, to, along: { x: (to.x - at.x) / length, y: (to.y - at.y) / length } });
   }

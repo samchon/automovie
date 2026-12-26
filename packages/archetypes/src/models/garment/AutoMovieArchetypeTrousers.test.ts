@@ -135,10 +135,14 @@ describe("AutoMovieArchetypeTrousers", (): void => {
     assert.ok(heights[0]! < heights[1]! && heights[1]! < heights[2]!, `${heights}`);
     assert.deepEqual(seams.find(({ id }) => id === "FrontRise")!.a.map(({ edge }) => edge), ["crotch"]);
     // The fly and the waist bound one opening, and each hem its own.
-    assert.deepEqual(topology!.rims.map(({ names }) => [...new Set(names)].sort()).filter(([name]) => !name!.startsWith("pocket")).sort(),
+    assert.deepEqual(topology!.rims.map(({ names }) => [...new Set(names)].sort()).filter(([name]) => !name!.endsWith("Pocket")).sort(),
       [["fly", "waist"], ["left.cuff"], ["right.cuff"]]);
     // A button on the band and a slider under the teeth, or a button in place of each tooth.
     assert.deepEqual([sewn.value.solids, cut.value.solids!.map(({ id }) => id)], [undefined, ["waistButton", "zipPull"]]);
+    assert.deepEqual(
+      cut.value.sites.find(({ id }) => id === "zipPull")!.stops!.map(({ closure }) => closure),
+      ["fly.0", "fly.1"],
+    );
     const buttoned = cutGarment(AutoMovieArchetypeTrousers.draft(undefined, { ...params, fly: [0.3, 0.65], slider: null }));
     assert.ok(buttoned.success, JSON.stringify(buttoned));
     assert.deepEqual(buttoned.value.solids!.map(({ id }) => id), ["waistButton", "flyButton0", "flyButton1"]);
@@ -150,14 +154,14 @@ describe("AutoMovieArchetypeTrousers", (): void => {
   });
 
   it("names where hands take the waistband, the hems and the pockets it has", (): void => {
-    const plain: string[] = ["hemLeft", "hemRight", "waistbandFront"];
+    const plain: string[] = ["frontWaistband", "leftHem", "rightHem"];
     const sites = (pockets: AutoMovieArchetypeTrousers.IPockets): string[] => {
       const cut = cutGarment(AutoMovieArchetypeTrousers.draft(undefined, { ...params, pockets }));
       assert.ok(cut.success, JSON.stringify(cut));
       return cut.value.sites.map(({ id }) => id).sort();
     };
-    assert.deepEqual(sites({ front: true, back: true }), [...plain, "pocketBackLeft", "pocketBackRight", "pocketFrontLeft", "pocketFrontRight"].sort());
-    assert.deepEqual(sites({ front: false, back: true }), [...plain, "pocketBackLeft", "pocketBackRight"].sort());
+    assert.deepEqual(sites({ front: true, back: true }), [...plain, "backLeftPocket", "backRightPocket", "frontLeftPocket", "frontRightPocket"].sort());
+    assert.deepEqual(sites({ front: false, back: true }), [...plain, "backLeftPocket", "backRightPocket"].sort());
     assert.deepEqual(sites({ front: false, back: false }), plain);
   });
 
@@ -165,7 +169,7 @@ describe("AutoMovieArchetypeTrousers", (): void => {
     const depths = (pockets: AutoMovieArchetypeTrousers.IPockets): (number | null)[] => {
       const cut = cutGarment(AutoMovieArchetypeTrousers.draft(undefined, { ...params, pockets }));
       assert.ok(cut.success, JSON.stringify(cut));
-      return ["pocketFrontLeft", "pocketBackLeft"].map((id) => cut.value.sites.find((site) => site.id === id)!.depth);
+      return ["frontLeftPocket", "backLeftPocket"].map((id) => cut.value.sites.find((site) => site.id === id)!.depth);
     };
     assert.deepEqual(depths({ front: 0.15, back: 0.12 }), [0.15, 0.12]);
     // From half the way between the waistband and the seat down to the fork, and from the waistband to the seat.
@@ -207,8 +211,41 @@ describe("AutoMovieArchetypeTrousers", (): void => {
 
   it("turns the waist, the fly and the hems over as many cloths as the author states", (): void => {
     const plies = (own?: Partial<AutoMovieArchetypeTrousers.IPlies>) =>
-      AutoMovieArchetypeTrousers.draft(undefined, { ...params, fly: [0.5], plies: own }).finishes!.filter(({ opening }) => !opening.startsWith("pocket")).map(({ plies: count }) => count);
+      AutoMovieArchetypeTrousers.draft(undefined, { ...params, fly: [0.5], plies: own }).finishes!.filter(({ opening }) => !opening.endsWith("Pocket")).map(({ plies: count }) => count);
     assert.deepEqual(plies(), [2, 2, 3, 3]);
     assert.deepEqual(plies({ waist: 3, hem: 2 }), [3, 2, 2, 2]);
+  });
+
+  it("carries the author's fabric and custom fly buttons onto the cut", (): void => {
+    const fabric: NonNullable<AutoMovieArchetypeTrousers.IParams["fabric"]> = {
+      id: "cotton-twill",
+      thickness: 0.0009,
+      warp: 650,
+      weft: 480,
+      shear: 85,
+      bending: 0.00005,
+      damping: 0.015,
+    };
+    const button = { shape: { type: "sphere", radius: 0.008 }, mass: 0.005 } as const;
+    const plain = cutGarment(AutoMovieArchetypeTrousers.draft(undefined, params));
+    const zipped = cutGarment(
+      AutoMovieArchetypeTrousers.draft(undefined, { ...params, fabric, fly: [0.3, 0.65], button }),
+    );
+    const buttoned = cutGarment(
+      AutoMovieArchetypeTrousers.draft(undefined, {
+        ...params,
+        fly: [0.3, 0.65],
+        slider: null,
+        button,
+      }),
+    );
+    assert.ok(plain.success && zipped.success && buttoned.success, JSON.stringify([plain, zipped, buttoned]));
+    assert.equal(plain.value.fabric, undefined);
+    assert.deepEqual(zipped.value.fabric, fabric);
+    assert.equal(zipped.value.solids!.find(({ id }) => id === "waistButton")!.mass, 0.005);
+    assert.deepEqual(
+      buttoned.value.solids!.map(({ id, mass }) => [id, mass]),
+      [["waistButton", 0.005], ["flyButton0", 0.005], ["flyButton1", 0.005]],
+    );
   });
 });

@@ -1,9 +1,5 @@
-import type {
-  IAutoMovieRigJointBall,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieRigJointBall } from "@automovie/interface";
 
-import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
 import {
   cosBinary64,
   hypotBinary64,
@@ -30,7 +26,8 @@ export function swingAxis(
   x: number,
   y: number,
 ): ISwungAxis {
-  const [a, b]: readonly [number, number] = [x * DEG2RAD, y * DEG2RAD];
+  const a: number = x * DEG2RAD;
+  const b: number = y * DEG2RAD;
   const size: number = hypotBinary64(a, b);
   const square: number = size * size;
   const cosine: number = cosBinary64(size);
@@ -39,18 +36,38 @@ export function swingAxis(
   const bend: number = size < SMALL
     ? -1 / 3 + square * (1 / 30 + square * (-1 / 840 + square / 45360))
     : (cosine - sine) / size / size;
-  const across: IAutoMovieVector3 = V.cross(axis, side);
+  const ax: number = axis.x;
+  const ay: number = axis.y;
+  const az: number = axis.z;
+  const sx: number = side.x;
+  const sy: number = side.y;
+  const sz: number = side.z;
+  const cx: number = ay * sz - az * sy;
+  const cy: number = az * sx - ax * sz;
+  const cz: number = ax * sy - ay * sx;
   /** Direction square to the axis in which the swing leads, as long as the swing. */
-  const way: IAutoMovieVector3 = V.addScaled(V.scale(side, b), across, -a);
-  const change = (value: number, own: IAutoMovieVector3): IAutoMovieVector3 =>
-    V.addScaled(
-      V.addScaled(V.scale(axis, -value * sine), own, sine),
-      way,
-      value * bend,
-    );
+  const wx: number = sx * b + cx * -a;
+  const wy: number = sy * b + cy * -a;
+  const wz: number = sz * b + cz * -a;
+  const aNegSine: number = -a * sine;
+  const aBend: number = a * bend;
+  const bNegSine: number = -b * sine;
+  const bBend: number = b * bend;
   return {
-    direction: V.addScaled(V.scale(axis, cosine), way, sine),
-    byX: change(a, V.scale(across, -1)),
-    byY: change(b, side),
+    direction: {
+      x: ax * cosine + wx * sine,
+      y: ay * cosine + wy * sine,
+      z: az * cosine + wz * sine,
+    },
+    byX: {
+      x: ax * aNegSine + -cx * sine + wx * aBend,
+      y: ay * aNegSine + -cy * sine + wy * aBend,
+      z: az * aNegSine + -cz * sine + wz * aBend,
+    },
+    byY: {
+      x: ax * bNegSine + sx * sine + wx * bBend,
+      y: ay * bNegSine + sy * sine + wy * bBend,
+      z: az * bNegSine + sz * sine + wz * bBend,
+    },
   };
 }

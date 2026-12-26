@@ -25,12 +25,12 @@ import { wayCase } from "./wayCase";
  */
 export function gaitCases(): readonly IStagedCase[] {
   return [
-    walked("tiptoe", { step: 0.43, seconds: 0.7, on: "ToePads", lowers: 0.065, lifts: 0.11, arms: { swings: 0.035, out: 0.59 } }, (last) => SIDES.map((side) =>
+    walked("tiptoe", { count: 10, seconds: 0.7, on: "ToePads", lowers: 0.065, lifts: 0.11, arms: { swings: 0.035, out: 0.59 } }, (last) => SIDES.map((side) =>
       seen.past(`${side}Heel`, GROUND_TOP, AXES.up, ["goes/mid1", `goes/land${last}`], { least: limbs.leg(0.02) }))),
-    walked("stroll", { step: 0.59, seconds: 0.67, arms: { swings: 0.2 } }),
-    walked("hurry", { step: 0.84, seconds: 0.45, leans: 0.055, arms: { swings: 0.45 } }),
-    walked("trudge", { step: 0.52, seconds: 0.75, lowers: -0.075, leans: 0.13, lifts: 0.03, arms: { swings: 0.09 } }, () => [seen.past("chest", onPart("a"), AXES.ahead, "goes/land4", { least: limbs.leg(0.055) })]),
-    walked("swagger", { step: 0.71, seconds: 0.6, leans: -0.03, arms: { swings: 0.34, out: 0.59 } }, () => SIDES.map((side) =>
+    walked("stroll", { count: 7, seconds: 0.67, arms: { swings: 0.2 } }),
+    walked("hurry", { count: 5, seconds: 0.45, leans: 0.055, arms: { swings: 0.45 } }),
+    walked("trudge", { count: 8, seconds: 0.75, lowers: -0.075, leans: 0.13, lifts: 0.03, arms: { swings: 0.09 } }, () => [seen.past("chest", onPart("a"), AXES.ahead, "goes/land4", { least: limbs.leg(0.055) })]),
+    walked("swagger", { count: 6, seconds: 0.6, leans: -0.03, arms: { swings: 0.34, out: 0.59 } }, () => SIDES.map((side) =>
       seen.apart(`${side}Palm`, onPart("a"), ["goes/land2", "goes/land4"], { least: limbs.arm(0.5) }))),
     walked("walk-slow", PACES.slow), walked("walk-normal", PACES.normal), walked("walk-fast", PACES.fast),
     wayCase("gait-walk-path", {
@@ -48,25 +48,25 @@ export function gaitCases(): readonly IStagedCase[] {
       also: () => [playRows.once("frets", 0.1, FRETS, [0.4, 0.5 * PACED.length - 0.8, 0.4]), seen.moved(onPart("a"), "goes/land1", "goes/land3", { least: limbs.leg(0.9) }, AXES.ahead)],
     }),
     // The chest of each is a tenth of a metre ahead of the hips.
-    meets("approach", { points: [{ z: 1.8 }], step: 0.6 }, 1, FACING),
-    meets("confront", { points: [{ z: 2.2 }], step: 0.6 }, 0.6, FACING), meets("confront-farther", { points: [{ z: 1.8 }], step: 0.6 }, 1, FACING),
+    meets("approach", { legs: [{ z: 1.8, steps: 3 }] }, 1, FACING),
+    meets("confront", { legs: [{ z: 2.2, steps: 4 }] }, 0.6, FACING), meets("confront-farther", { legs: [{ z: 1.8, steps: 3 }] }, 1, FACING),
     // Round the other person, to their back and to their left.
-    meets("follow", { points: [{ x: 0.85, z: 2.2 }, { x: 0.85, z: 3.8 }, { z: 4.6 }], step: 0.6, ends: 180 }, 1.7, AXES.ahead),
-    meets("escort", { points: [{ x: -1, z: 3 }], step: 0.6, ends: 180 }, 1, AXES.right),
+    meets("follow", { legs: [{ x: 0.85, z: 2.2, steps: 4 }, { x: 0.85, z: 3.8, steps: 3 }, { z: 4.6, steps: 2 }], ends: { degrees: 180, steps: 3 } }, 1.7, AXES.ahead),
+    meets("escort", { legs: [{ x: -1, z: 3, steps: 5 }], ends: { degrees: 180, steps: 4 } }, 1, AXES.right),
     together("follow-walker", { x: 0, z: -1.6 }), together("follow-walker-close", { x: 0, z: -1 }), together("escort-walker", { x: 1, z: 0 }), together("escort-walker-right", { x: -0.8, z: 0 }),
   ];
 }
 
 /** Some legs ahead, in the middle of which the person has the speed of the steps. */
-function walked(name: string, { step, ...style }: IStyle, also: (last: number) => readonly IAutoMovieStagingStatement[] = () => []): IStagedCase {
-  const steps = walkWay.along({ points: [{ z: AHEAD }], step });
-  const length: number = AHEAD / (steps.length - 1);
+function walked(name: string, { count, ...style }: IStyle, also: (last: number) => readonly IAutoMovieStagingStatement[] = () => []): IStagedCase {
+  const steps = walkWay.along({ legs: [{ z: AHEAD, steps: count }] });
+  const length: number = AHEAD / count;
   return wayCase(`gait-${name}`, {
     goes: wayCase.walks({ steps, by: "leg", ...style }),
     also: () => [seen.moved(onPart("a"), "goes/land2", "goes/land4", { least: limbs.leg(1.9 * length), most: limbs.leg(2.1 * length) }, AXES.ahead), ...also(steps.length)],
   });
 }
-type IStyle = Omit<walkWay.IWalk, "steps" | "by"> & { readonly step: number };
+type IStyle = Omit<walkWay.IWalk, "steps" | "by"> & { readonly count: number };
 
 /** Ahead with a flight in every step, and a stop. */
 function ran(name: string, rows: Parameters<typeof runWay.paced>[0], heels: boolean = true, plays: readonly IAutoMovieStagingStatement[] = []): IStagedCase {
@@ -93,7 +93,7 @@ function meets(name: string, way: walkWay.IWay, gap: number, side: Parameters<ty
 /** Along with somebody who walks as fast, at a place that is counted from them. */
 function together(name: string, place: { readonly x: number; readonly z: number }): IStagedCase {
   const gap: number = Math.hypot(place.x, place.z);
-  const walk = { steps: walkWay.along({ points: [{ z: 5.4 }], step: 0.6 }), by: "leg", seconds: 0.67 } as const;
+  const walk = { steps: walkWay.along({ legs: [{ z: 5.4, steps: 9 }] }), by: "leg", seconds: 0.67 } as const;
   const [goes, leads] = [wayCase.walks(walk), wayCase.walks({ ...walk, id: "leads", person: "b" })];
   return companyCase(`gait-${name}`, {
     seconds: goes.lasts + 0.6, persons: [{ id: "a", moves: true }, { id: "b", at: { x: 0 - place.x, y: 0, z: 0 - place.z }, moves: true }],
@@ -108,14 +108,14 @@ const FACING = AXES.back;
 
 /** Legs of a way ahead, and a way round a corner that ends turned to the left. */
 const AHEAD: number = 4.3;
-const CORNER: readonly walkWay.IStep[] = walkWay.along({ points: [{ x: 1.6, z: 1.6 }, { x: 1.6, z: 4.3 }], step: 0.7, ends: 90 });
+const CORNER: readonly walkWay.IStep[] = walkWay.along({ legs: [{ x: 1.6, z: 1.6, steps: 3 }, { x: 1.6, z: 4.3, steps: 4 }], ends: { degrees: 90, steps: 2 } });
 
 /** There, a step aside and back again, turned to where the person came from. */
-const PACED: readonly walkWay.IStep[] = walkWay.along({ points: [{ z: 2.8 }, { x: 0.4, z: 2.8 }, { x: 0.4, z: 0 }], step: 0.7, ends: 180 });
+const PACED: readonly walkWay.IStep[] = walkWay.along({ legs: [{ z: 2.8, steps: 4 }, { x: 0.4, z: 2.8, steps: 1 }, { x: 0.4, z: 0, steps: 4 }] });
 const FRETS: playRows.IShown = { ...FACES.worried, "neck.flexion": 8, "head.flexion": 6 };
 
 const PACES = {
-  slow: { step: 0.6, seconds: 0.68, arms: { swings: 0.17 } }, normal: { step: 0.84, seconds: 0.52, arms: { swings: 0.31 } }, fast: { step: 0.9, seconds: 0.48, leans: 0.03, arms: { swings: 0.41 } },
+  slow: { count: 7, seconds: 0.68, arms: { swings: 0.17 } }, normal: { count: 5, seconds: 0.52, arms: { swings: 0.31 } }, fast: { count: 5, seconds: 0.48, leans: 0.03, arms: { swings: 0.41 } },
 } as const satisfies Record<string, IStyle>;
 
 /** Legs of each step, seconds on the ground before it and in the air. */

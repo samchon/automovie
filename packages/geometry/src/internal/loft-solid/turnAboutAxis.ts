@@ -10,6 +10,8 @@ import type { ILoftFrame } from "./ILoftFrame";
 export function turnAboutAxis(
   axis: { readonly point: AutoMovieVector3Tuple; readonly direction: AutoMovieVector3Tuple }, count: number,
 ): ILoftFrame[] {
+  if (!Number.isSafeInteger(count) || count < 1)
+    throw new RangeError("An axis turn count must be a positive integer.");
   const d: AutoMovieVector3Tuple | null = V.unit(axis.direction);
   if (!d) throw new RangeError("An axis needs a direction with a length.");
   return Array.from({ length: count }, (_, k): ILoftFrame => {

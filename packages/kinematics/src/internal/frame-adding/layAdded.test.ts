@@ -139,4 +139,25 @@ describe("The layer of the additions", (): void => {
     assert.deepEqual(both.findings.map(({ segments }) => segments), [["statements", NEXT + 1]]);
     assert.deepEqual(both.parts[0], alone.parts[0]);
   });
+
+  test("wave additions stay tightly discretized without lowering jump-warning thresholds", (): void => {
+    const stated = state(0, 0);
+    const smallJump = addOver("small", "mast", "high", spanOf(atMoment("half"), atMoment("end")), {
+      type: "wave",
+      period: 1,
+      sines: [{ amplitude: 0.4 * angle, phase: 0.25 }],
+    });
+    const layer = layAdded(time([addOver("sways", "mast", "low", whole, WAVE), smallJump]), stated, null);
+    // A 0.4 * angle jump is still below full staging tolerance, so no jump warning is emitted.
+    assert.deepEqual(layer.findings, []);
+    const played = overlayAdded(stated, layer);
+    for (const [second, expected] of [
+      [0.125, 5 * Math.SQRT1_2],
+      [0.375, 5 * Math.SQRT1_2],
+      [0.625, -5 * Math.SQRT1_2],
+      [0.875, -5 * Math.SQRT1_2],
+      [1.75, -5],
+    ] as const)
+      near(readAt(played[0]!.coordinates[0], second), expected, 0.1 * angle, `tight wave at ${second} s`);
+  });
 });

@@ -146,4 +146,29 @@ describe("prepareSegment", () => {
     // Bisection reads about log2(239) keys per read; the hint reads two.
     assert.ok(hinted * 2 < bisected, `hinted ${hinted} vs bisected ${bisected}`);
   });
+
+  test("ignores fractional and non-finite hints without indexing non-integer keys", () => {
+    const length = 64;
+    const keys = Array.from({ length }, (_, i) => i * 2);
+    let reads = 0;
+    const read = prepareSegment(
+      length,
+      (index): number => {
+        assert.ok(Number.isInteger(index), `non-integer index ${index}`);
+        assert.ok(index >= 0 && index < length, `out-of-range index ${index}`);
+        ++reads;
+        return keys[index]!;
+      },
+      "next",
+    );
+    const maxReads = Math.ceil(Math.log2(length)) + 5;
+    for (const hint of [0.5, 12.75, NaN, Infinity, -Infinity]) {
+      for (const time of [-1, 0, 1, 63, 125, 200]) {
+        reads = 0;
+        const actual = read(time, hint);
+        assert.ok(reads <= maxReads, `hint ${hint} at ${time} did ${reads} reads`);
+        assert.equal(actual, read(time));
+      }
+    }
+  });
 });

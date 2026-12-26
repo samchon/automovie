@@ -52,9 +52,11 @@ export function roundHumanHair(
       stepHumanHair(path, at, step);
       for (let turn: number = 0; turn < TURNS; ++turn) {
         shell.clear(path, at, margin);
-        // Hair that stays in the body after some turns slides to its side.
-        if (body.clear(path, at, margin, side) && turn >= TURNS / 2)
-          path[at]! += 0.5 * step * side;
+        const yBefore: number = path[at + 1]!;
+        // Hair that stays on top of the shoulder after some turns glides to its side;
+        // once clearing the front or back wall, do not push it away from the body.
+        if (body.clear(path, at, margin, side) && path[at + 1]! > yBefore && turn >= TURNS / 2)
+          path[at]! += 0.22 * step * side;
         stepHumanHair(path, at, step);
       }
       holdHumanHair(path, at, step, shell, body, margin, side);

@@ -13,6 +13,9 @@ import { playActs } from "../../../internal/test/staging/playActs";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionHeldTool } from "./AutoMovieMotionHeldTool";
+import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+
+useStageCompiler();
 
 const STILL = turnedBy("y", 0);
 const OPEN = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } as const;
@@ -77,5 +80,39 @@ describe("Work with a tool that is held", (): void => {
     for (const [second, value] of [[1.4, 0], [1.7, 30], [1.9, 30], [2.1, 30], [2.6, 0]] as const) assertNear(played.value("tool", "trigger", second), value, `joint at ${second}`, 0.5);
     for (const second of [0.8, 1.4, 1.9, 2.6]) assertNear(played.value("tool", "goes", second), 0.2, `the tool stays at ${second}`);
     for (const second of [1.4, 1.6, 1.9, 2.3, 2.6]) assertNear(distanceOf(played.frame("arm", "tip", second, "left").position, played.frame("tool", "pad", second, "left").position), 0, `the member is there at ${second}`);
+  });
+
+  test("write covers lifts: null and held turns", (): void => {
+    const held = { turnX: { type: "open" as const }, turnY: { type: "held" as const, value: 0 }, turnZ: { type: "open" as const } };
+    const played = playActs({
+      seconds: 2, bodies: [arm, table],
+      statements: [AutoMovieMotionHeldTool.write({
+        id: "draws", from: STAGE_START, tip, surface: onPart("table", "top"), hold: held, stance: UNSTATED,
+        first: { x: 0, z: 0, when: 0.6 }, further: [{ x: 0, z: -0.08, when: 0.6 }], lifts: null,
+      })],
+    });
+    assertNear(played.second("draws/vertex1"), 1.2, "vertex1");
+    assertNear(played.second("draws/end"), 1.2, "lifts: null ends at last vertex");
+    assertNear(played.value("arm", "turn", 1.2), 0, "held turnY kept at 0", 0.6);
+    assertNear(distanceOf(played.frame("arm", "tip", 1.2, "left").position, { x: 0, y: 0.6, z: 0.57 }), 0, "ended on surface");
+  });
+
+  test("workHeld covers position: null and stated stance", (): void => {
+    const played = playActs({
+      seconds: 2.5,
+      bodies: [arm, {
+        id: "tool", rig: TOOL, fixed: true,
+        start: { in: { type: "world" }, place: { position: { x: 0, y: 0.8, z: 0.5 }, rotation: STILL }, values: [{ of: "goes", value: 0 }, { of: "trigger", value: 0 }] },
+      }],
+      statements: [AutoMovieMotionHeldTool.workHeld({
+        id: "works", from: STAGE_START, position: null,
+        by: { a: tip, b: onPart("tool", "pad"), hold: OPEN, lead: 0 }, coordinate: { body: "tool", of: "trigger" },
+        worked: 25, released: 0, pace: { type: "eased" }, meets: 0.5, squeezes: 0.3, dwell: 0.3, releases: 0.4,
+        stance: { ...UNSTATED, bearings: [{ type: "stays", end: onPart("arm"), on: worldAt(ORIGIN) }] },
+      })],
+    });
+    assertNear(played.second("works/worked"), 0.8, "worked");
+    assertNear(played.second("works/end"), 1.5, "end");
+    assertNear(played.value("tool", "trigger", 0.9), 25, "trigger worked without position", 0.5);
   });
 });

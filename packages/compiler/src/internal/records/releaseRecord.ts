@@ -33,6 +33,7 @@ export function releaseRecord(store: IStore, record: IRecord): void {
       )
         left.push(edge.record);
     next.edges = [];
+    next.inputObjects = undefined;
     charge(store, next, "input", new Map());
     charge(store, next, "edges", new Map());
   }

@@ -13,7 +13,7 @@ import type { IPlacedDeformation } from "./IPlacedDeformation";
  * The declarations go just before `main`, after every declaration of three.js,
  * so they may call the batching functions as well as read the instance matrix.
  *
- * @reference Godot Engine, scene_forward_clustered.glsl, one user vertex function compiled into the colour and depth variants; https://github.com/godotengine/godot
+ * @reference [Godot](https://github.com/godotengine/godot): one user vertex function compiled into the colour and depth variants
  */
 export function createPlacedDeformation(
   props: ICreatePlacedDeformationProps,
@@ -35,6 +35,7 @@ export function createPlacedDeformation(
     patch,
     uniforms: props.uniforms,
     bounded: props.bounded,
+    ...(props.kind === undefined ? {} : { kind: props.kind }),
     install: (material: THREE.Material): void =>
       addRenderShaderPatch(material, patch),
   };

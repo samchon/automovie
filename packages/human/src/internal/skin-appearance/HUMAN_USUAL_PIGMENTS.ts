@@ -8,7 +8,7 @@ import type { HumanSkinPigments } from "./HumanSkinPigments";
  * - Eumelanin share and haemoglobin: ESTIMATE.
  */
 export const HUMAN_USUAL_PIGMENTS: HumanSkinPigments = {
-  melanin: 0.05,
+  melanin: 0.025,
   eumelaninShare: 0.6,
   haemoglobin: 0.02,
 };

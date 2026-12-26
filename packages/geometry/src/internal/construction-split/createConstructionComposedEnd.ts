@@ -17,6 +17,7 @@ import type { CreateConstructionComposedEndV2 } from "./CreateConstructionCompos
 import type { ICreateConstructionComposedEndCut } from "./ICreateConstructionComposedEndCut";
 import type { ICreateConstructionComposedEndNearestItem } from "./ICreateConstructionComposedEndNearestItem";
 import type { ICreateConstructionComposedEndNext } from "./ICreateConstructionComposedEndNext";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 export function createConstructionComposedEnd(
   input: IAutoMovieConstructionComposedEnd.IInput,
@@ -420,7 +421,7 @@ export function createConstructionComposedEnd(
                 p: CreateConstructionComposedEndV2,
                 k: number,
               ): void => {
-                const d: number = Math.hypot(p[0] - q[0], p[1] - q[1]);
+                const d: number = hypotBinary64(p[0] - q[0], p[1] - q[1]);
                 if (d < least) [least, share] = [d, k / m];
               });
               return { piece: i, share, d: least };
@@ -441,7 +442,7 @@ export function createConstructionComposedEnd(
             }
             const p = flat(point.value.point);
             const d = lean(point.value.first);
-            best = Math.min(best, Math.hypot(p[0] - q[0], p[1] - q[1]));
+            best = Math.min(best, hypotBinary64(p[0] - q[0], p[1] - q[1]));
             return (q[0] - p[0]) * d[0] + (q[1] - p[1]) * d[1];
           };
           const here: number | null = along(start.share);

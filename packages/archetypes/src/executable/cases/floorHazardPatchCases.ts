@@ -4,6 +4,7 @@ import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { partReaches } from "./internal/partReaches";
+import { travelEndState } from "./internal/travelEndState";
 
 const REFERENCE = AutoMovieArchetypeFloorHazardPatch.REFERENCE;
 
@@ -104,8 +105,7 @@ export const floorHazardPatchCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "floorHazardPatch-sign-folded": {
     create: () => sign(),
-    // The inner edges of the feet stand 154 mm out, 552 mm below the hinges.
-    state: { frontFold: (Math.atan2(0.154, 0.552) * 180) / Math.PI },
+    state: travelEndState("frontFold"),
     promises: [
       { name: "the folded panels lie on each other", read: { type: "extent", parts: ["panel-front", "panel-back"], along: "z" }, equals: 0.024, within: 2e-3 },
     ],

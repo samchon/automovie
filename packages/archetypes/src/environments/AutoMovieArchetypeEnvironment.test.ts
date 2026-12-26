@@ -12,7 +12,9 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieRenderInspectionCamera, AutoMovieRenderInspectionRequest, type IAutoMovieRenderDrawView } from "@automovie/render";
 import * as THREE from "three";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
+
+afterAll(() => environmentCompiler.close());
 
 import { FURNITURE_INPUTS } from "../executable/cases/internal/FURNITURE_INPUTS";
 import { AutoMovieArchetypeStorage } from "../models/furniture/AutoMovieArchetypeStorage";
@@ -134,6 +136,7 @@ describe("AutoMovieArchetypeEnvironment doors", (): void => {
     const met = (blocks: IAutoMovieEnvironmentDeclaration["entries"]) => requireArchetypeFixture(
       environmentCompiler.environment.clearances(requireArchetypeFixture(compileEnvironment({
         id: "set",
+        seed: 5,
         entries: [
           { id: "house", type: "place", content: AutoMovieArchetypeEnvironment.building(undefined, {
             color: "#c1b7a5",

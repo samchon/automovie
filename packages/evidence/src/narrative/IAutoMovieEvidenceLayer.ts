@@ -53,8 +53,10 @@ export interface IAutoMovieEvidenceLayer {
 
   /**
    * An outline inside `root`, such as `outline/index.md`, whose entries must
-   * match the layer's files one to one. It is no unit of the layer, so leave
-   * it out of `files`.
+   * match the layer's files one to one when both `principles/index.md` and
+   * `obligations/index.md` are installed under the story contracts; without
+   * that pair, an existing outline only requires each file to belong to one
+   * outline H2 part. It is no unit of the layer, so leave it out of `files`.
    */
   outline?: string;
 }
@@ -65,7 +67,8 @@ export namespace IAutoMovieEvidenceLayer {
   export interface ICitation extends IAutoMovieEvidenceCitation {
     /**
      * Whether whole files or their H2 sections carry the citation. Omission
-     * accepts a citation under any heading of a file.
+     * defaults to `"file"` when `single` is `true`, and otherwise accepts a
+     * citation under any heading of a file.
      */
     hosts?: "file" | "h2";
   }

@@ -24,10 +24,10 @@ import { humanSegments } from "./humanSegments";
 type Mass = IAutoMovieHumanInput.ISegmentMass;
 type Module = IAutoMovieRingModule;
 
-function cube(bone: string, left: number): Module {
+function cube(bone: string, left: number, height: number = 1): Module {
   return {
     bone, axis: { x: 0, y: 1, z: 0 }, breadth: null, pole: null,
-    rings: [0, 0.5, 1].map((y) => ({
+    rings: [0, height / 2, height].map((y) => ({
       centre: { x: left, y, z: 0 }, depth: 0.5, breadth: 0.5,
       points: [
         { x: left + 0.5, y, z: 0.5 }, { x: left + 0.5, y, z: -0.5 },
@@ -197,15 +197,21 @@ test("a stated weight counts before a prior, and without any weight the masses a
   assert.deepEqual(unknown.errors.map(({ segments }) => segments), [["massKg"]]);
 });
 
-test("weighed parts keep their masses, and the others share the rest by the prior", (): void => {
+test("weighed parts keep their masses, and the others share the rest by volume", (): void => {
   const carriers = ["hips", "spine", "head"] as const;
+  const heights: readonly number[] = [1, 2, 1];
   const body: IAutoMovieModelProducts.IHumanoid["joints"] = carriers.map((bone, i) => ({
-    bone, parent: i ? carriers[i - 1]! : null, carrier: bone, position: [0, i, 0], tip: null,
+    bone, parent: i ? carriers[i - 1]! : null, carrier: bone, position: [0, i * 2, 0], tip: null,
   }));
   const layout: ReturnType<typeof humanSegmentLayout> = carriers.map((bone, i) => ({
-    bone, parent: i ? carriers[i - 1]! : null, origin: { x: 0, y: i, z: 0 },
+    bone, parent: i ? carriers[i - 1]! : null, origin: { x: 0, y: i * 2, z: 0 },
   }));
-  const geometry = humanSegmentGeometry({ layout, joints: body, bones: [], modules: carriers.map((bone) => cube(bone, 0)) });
+  const geometry = humanSegmentGeometry({
+    layout,
+    joints: body,
+    bones: [],
+    modules: carriers.map((bone, i) => cube(bone, 0, heights[i])),
+  });
   assert.ok(geometry.success);
   const properties = humanSegmentProperties(geometry.value);
   assert.ok(properties.success);
@@ -220,19 +226,34 @@ test("weighed parts keep their masses, and the others share the rest by the prio
   };
   const near = (actual: readonly number[], expected: readonly number[]): void =>
     assert.ok(actual.length === expected.length && actual.every((mass, i) => nclose(mass, expected[i]!, 1e-12)), JSON.stringify(actual));
-  // Dempster gives the three parts 0.142, 0.139 and 0.0694 of the whole body.
-  const rest: number = 0.139 + 0.0694;
-  const kept = divide(30, { hips: 10 });
-  near(kept.masses, [10, 20 * 0.139 / rest, 20 * 0.0694 / rest]);
-  assert.deepEqual([kept.total, kept.told], [30, ["segmentMasses"]]);
-  // Without a weight, or with one that leaves nothing, the weighed part decides.
+  // Volumes are 1, 2 and 1 m^3, so unweighed parts split the remainder 2:1.
+  const kept = divide(34, { hips: 10 });
+  near(kept.masses, [10, 16, 8]);
+  assert.deepEqual([kept.total, kept.told], [34, ["segmentMasses"]]);
+  // Without a weight, or with one that leaves nothing, the weighed part's implied density decides.
   for (const [total, told] of [[null, ["segmentMasses"]], [8, ["segmentMasses", "massKg"]]] as const) {
-    const led = divide(total, { hips: 14.2 });
-    near(led.masses, [14.2, 13.9, 6.94]);
+    const led = divide(total, { hips: 10 });
+    near(led.masses, [10, 20, 10]);
     assert.deepEqual(led.told, told);
   }
   assert.deepEqual(divide(17, { hips: 10, spine: 5, head: 2 }), { masses: [10, 5, 2], total: 17, told: [] });
   assert.deepEqual(divide(20, { hips: 10, spine: 5, head: 2 }), { masses: [10, 5, 2], total: 17, told: ["massKg"] });
   // A sum that differs by rounding only is the stated weight.
   assert.deepEqual(divide(0.6, { hips: 0.1, spine: 0.2, head: 0.3 }), { masses: [0.1, 0.2, 0.3], total: 0.6, told: [] });
+  // Any non-human carrier names receive masses in proportion to volume.
+  const dogBones: readonly string[] = ["barrel", "chest", "tail"];
+  const quadruped = properties.value.map((entry, i) => ({
+    ...entry,
+    carrier: { ...entry.carrier, bone: dogBones[i]!, parent: i === 0 ? null : dogBones[i - 1]! },
+  }));
+  const dog = humanSegments(quadruped, { total: 20, parts: new Map() });
+  assert.ok(dog.success);
+  near(dog.value.segments.map(({ mass }) => mass), [5, 10, 5]);
+  // A part with zero volume is refused with its name.
+  const zero = humanSegments(
+    properties.value.map((entry, i) => (i === 1 ? { ...entry, properties: { ...entry.properties, mass: 0 } } : entry)),
+    { total: 20, parts: new Map() },
+  );
+  assert.equal(zero.success, false);
+  assert.equal(zero.errors[0]!.value, "spine");
 });

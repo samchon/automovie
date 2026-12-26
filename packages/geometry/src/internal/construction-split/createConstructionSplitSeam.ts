@@ -18,6 +18,7 @@ import type { ICreateConstructionSplitSeamSpanResult } from "./ICreateConstructi
 import { endpointBasis } from "./endpointBasis";
 import { endpointCorrection } from "./endpointCorrection";
 import { endpointSlope } from "./endpointSlope";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 export function createConstructionSplitSeam(
   input: IAutoMovieConstructionSplitSeam.ICreateInput,
@@ -119,7 +120,7 @@ export function createConstructionSplitSeam(
   const h: number[] = Array.from(
     { length: K - 1 },
     (_: unknown, i: number): number =>
-      Math.hypot(
+      hypotBinary64(
         points[i + 1]![0] - points[i]![0],
         points[i + 1]![1] - points[i]![1],
       ),
@@ -241,7 +242,7 @@ export function createConstructionSplitSeam(
         i,
         (s * (1 + nodes[q]!)) / 2 / h[i]!,
       );
-      total += weights[q]! * Math.hypot(d[0], d[1]);
+      total += weights[q]! * hypotBinary64(d[0], d[1]);
     }
     return (total * s) / 2;
   }

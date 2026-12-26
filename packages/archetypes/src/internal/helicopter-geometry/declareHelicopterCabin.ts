@@ -292,7 +292,7 @@ export function declareHelicopterCabin(props: {
         rides: null,
       });
       for (const [site, part, out] of [
-        [`${side}${row}DoorHandle`, `${name}-handle`, sign],
+        [`${side}${row}DoorGrip`, `${name}-handle`, sign],
         [`${side}${row}DoorPull`, `${name}-pull`, -sign],
       ] as const)
         sites.push({
@@ -307,7 +307,7 @@ export function declareHelicopterCabin(props: {
           length: handle.length,
         });
       sites.push({
-        id: `${side}${row}Sill`,
+        id: `${side}${row}SillEdge`,
         at: {
           part: null,
           offset: { x, y: low, z: scaled(0.5, sum<Dimension>(end, hinge)) },
@@ -528,6 +528,12 @@ export function declareHelicopterCabin(props: {
   );
   return {
     parts,
+    fits: [
+      {
+        parts: ["cyclic", "cyclic-bar", "left-cyclic-grip", "right-cyclic-grip"],
+        depth: cyclic.radius,
+      },
+    ],
     connections,
     joints,
     couplings: [

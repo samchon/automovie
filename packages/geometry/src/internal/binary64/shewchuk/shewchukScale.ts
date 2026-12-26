@@ -5,7 +5,7 @@ import { SHEWCHUK_SPLITTER } from "./SHEWCHUK_SPLITTER";
  * (Shewchuk `scale_expansion_zeroelim`).
  *
  * @reference [robust-predicates](https://github.com/mourner/robust-predicates): the
- * operation, `src/util.js:71-101` at 4b3c7422fd (Unlicense / Public Domain)
+ * expansion scaling
  */
 export function shewchukScale(
   elen: number,

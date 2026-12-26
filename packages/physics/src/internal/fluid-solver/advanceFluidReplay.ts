@@ -65,13 +65,18 @@ export function advanceFluidReplay(
     drainCell.fill(0);
     for (const source of domain.sources) {
       if (active(source.start, source.end, time) === false) continue;
-      sourceCell[source.row * columns + source.column] += source.flowRate * dt;
+      const idx: number = source.row * columns + source.column;
+      const next: number = sourceCell[idx]! + source.flowRate * dt;
+      if (!Number.isFinite(next)) return index;
+      sourceCell[idx] = next;
     }
     for (const drain of domain.drains) {
       if (active(drain.start, drain.end, time) === false) continue;
       const cell: number = drain.row * columns + drain.column;
-      if (bed[cell] + depth[cell] <= drain.sillLevel) continue;
-      drainCell[cell] += drain.flowRate * dt;
+      if (bed[cell]! + depth[cell]! <= drain.sillLevel) continue;
+      const next: number = drainCell[cell]! + drain.flowRate * dt;
+      if (!Number.isFinite(next)) return index;
+      drainCell[cell] = next;
     }
 
     // ---- positivity limiter ----------------------------------------------
@@ -82,46 +87,60 @@ export function advanceFluidReplay(
         const cell: number = rowCell + column;
         const westFace: number = rowFace + column;
         const southFace: number = cell;
-        let outgoing: number = drainCell[cell];
-        const fxW: number = fluxX[westFace];
-        const fxE: number = fluxX[westFace + 1];
-        const fzS: number = fluxZ[southFace];
-        const fzN: number = fluxZ[southFace + columns];
+        let outgoing: number = drainCell[cell]!;
+        const fxW: number = fluxX[westFace]!;
+        const fxE: number = fluxX[westFace + 1]!;
+        const fzS: number = fluxZ[southFace]!;
+        const fzN: number = fluxZ[southFace + columns]!;
         if (fxW < 0) outgoing -= fxW;
         if (fxE > 0) outgoing += fxE;
         if (fzS < 0) outgoing -= fzS;
         if (fzN > 0) outgoing += fzN;
-        const held: number = depth[cell] * area;
-        scale[cell] = outgoing > held ? held / outgoing : 1;
+        const held: number = depth[cell]! * area;
+        if (!Number.isFinite(outgoing) || !Number.isFinite(held)) return index;
+        const factor: number = outgoing > held ? held / outgoing : 1;
+        if (!Number.isFinite(factor)) return index;
+        scale[cell] = factor;
       }
     }
     for (let face: number = 0; face < fluxX.length; ++face) {
-      const donor: number = donorX[face];
-      if (donor >= 0) fluxX[face] *= scale[donor];
+      const donor: number = donorX[face]!;
+      if (donor >= 0) fluxX[face]! *= scale[donor]!;
     }
     for (let face: number = 0; face < fluxZ.length; ++face) {
-      const donor: number = donorZ[face];
-      if (donor >= 0) fluxZ[face] *= scale[donor];
+      const donor: number = donorZ[face]!;
+      if (donor >= 0) fluxZ[face]! *= scale[donor]!;
     }
 
     // ---- the volume ledger ------------------------------------------------
+    let nextDrainVolume: number = replay.drainVolume;
+    let nextSourceVolume: number = replay.sourceVolume;
+    let nextOutflowVolume: number = replay.outflowVolume;
     for (let cell: number = 0; cell < cells; ++cell) {
-      drainCell[cell] *= scale[cell];
-      replay.drainVolume += drainCell[cell];
-      replay.sourceVolume += sourceCell[cell];
+      drainCell[cell]! *= scale[cell]!;
+      nextDrainVolume += drainCell[cell]!;
+      nextSourceVolume += sourceCell[cell]!;
+      if (!Number.isFinite(nextDrainVolume) || !Number.isFinite(nextSourceVolume))
+        return index;
     }
     for (let row: number = 0; row < rows; ++row) {
       // A boundary face's donor is the ghost whenever the flow points inward,
       // and a ghost is dry, so a boundary flux is either zero or outward.
-      replay.outflowVolume -= fluxX[row * strideX];
-      replay.outflowVolume += fluxX[row * strideX + columns];
+      nextOutflowVolume -= fluxX[row * strideX]!;
+      nextOutflowVolume += fluxX[row * strideX + columns]!;
+      if (!Number.isFinite(nextOutflowVolume)) return index;
     }
     for (let column: number = 0; column < columns; ++column) {
-      replay.outflowVolume -= fluxZ[column];
-      replay.outflowVolume += fluxZ[rows * columns + column];
+      nextOutflowVolume -= fluxZ[column]!;
+      nextOutflowVolume += fluxZ[rows * columns + column]!;
+      if (!Number.isFinite(nextOutflowVolume)) return index;
     }
+    replay.drainVolume = nextDrainVolume;
+    replay.sourceVolume = nextSourceVolume;
+    replay.outflowVolume = nextOutflowVolume;
 
     // ---- continuity --------------------------------------------------------
+    let totalVolume: number = 0;
     for (let row: number = 0; row < rows; ++row) {
       const rowCell: number = row * columns;
       const rowFace: number = row * strideX;
@@ -132,13 +151,15 @@ export function advanceFluidReplay(
         // Pair opposing fluxes per axis before combining them. This preserves
         // the same grouping under a mirrored face pair; it is not a guarantee
         // that arbitrary rounded inputs or the whole solve remain symmetric.
-        const netX: number = fluxX[westFace] - fluxX[westFace + 1];
-        const netZ: number = fluxZ[southFace] - fluxZ[southFace + columns];
-        const net: number = netX + netZ + (sourceCell[cell] - drainCell[cell]);
-        const updated: number = (depth[cell] * area + net) / area;
-        if (Math.abs(updated) === Infinity)
-          return index;
-        depth[cell] = updated > 0 ? updated : 0;
+        const netX: number = fluxX[westFace]! - fluxX[westFace + 1]!;
+        const netZ: number = fluxZ[southFace]! - fluxZ[southFace + columns]!;
+        const net: number = netX + netZ + (sourceCell[cell]! - drainCell[cell]!);
+        const updated: number = (depth[cell]! * area + net) / area;
+        if (!Number.isFinite(updated)) return index;
+        const nextDepth: number = updated > 0 ? updated : 0;
+        totalVolume += nextDepth * area;
+        if (!Number.isFinite(totalVolume)) return index;
+        depth[cell] = nextDepth;
       }
     }
   }

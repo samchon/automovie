@@ -12,7 +12,7 @@ import { TRIAL_WORLD } from "./TRIAL_WORLD";
 import { turnBy } from "./turnBy";
 
 /**
- * A cart that drives 4 m along Z in 4 seconds, with a crate on it and a box 1 m beside it, and what a
+ * A cart that drives 4 m along Z in 4 seconds, with a crate fixed to it and a box 1 m beside it, and what a
  * case adds. The moment `half` comes after 2 seconds.
  *
  * The numbers of the statements are 0 to 2 for the moments, 3 for the way `drives` and 4 on for those
@@ -27,7 +27,7 @@ export function createDrive(added: readonly IAutoMovieStagingStatement[]): IAuto
     ...TRIAL_SETTING, id: "drive", end: atMoment("end"),
     bodies: [
       placeBody("cart", block("cart", [{ id: "top", frame: { position: { x: 0, y: 0.1, z: 0 }, rotation: TRIAL_ORIGIN.rotation }, patch }]), {}, true),
-      placeBody("crate", block("crate", [{ id: "under", frame: { position: { x: 0, y: -0.1, z: 0 }, rotation: turnBy("z", 180) }, patch }]), at(0.02, 0.2)),
+      placeBody("crate", block("crate", [{ id: "under", frame: { position: { x: 0, y: -0.1, z: 0 }, rotation: turnBy("z", 180) }, patch }]), { ...at(0.02, 0.2), in: onBody("cart") }, true),
       placeBody("box", block("box"), at(1, 0), true),
     ],
     statements: [

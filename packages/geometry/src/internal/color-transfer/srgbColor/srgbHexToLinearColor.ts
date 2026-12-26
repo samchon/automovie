@@ -55,11 +55,13 @@ const SRGB_HEX_SWATCH: RegExp = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i;
 /**
  * The sRGB electro-optical transfer function of IEC 61966-2-1.
  *
- * Written with the standard's own constants rather than three.js's pre-divided
+ * Written with the standard's own constants (`0.04045`, `12.92`, `0.055`,
+ * `1.055`, `2.4`, dimensionless on `[0, 1]`) rather than pre-divided
  * approximations, so the repository's decode is answerable to the specification
- * instead of to a renderer's rounding. The two agree to every bit a 32-bit
- * instance color attribute can hold across all 256 channel values, which is why
- * adopting this one changes no frame the viewer already drew.
+ * instead of to a renderer's rounding.
+ *
+ * @reference IEC 61966-2-1:1999, "Multimedia systems and equipment — Colour
+ *   measurement and management — Part 2-1: Default RGB colour space — sRGB".
  */
 function srgbChannelToLinear(component: number): number {
   return component <= 0.04045

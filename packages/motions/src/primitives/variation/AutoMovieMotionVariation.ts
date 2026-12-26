@@ -23,17 +23,13 @@ export namespace AutoMovieMotionVariation {
 
     /** Tells the draws from others of the body. Equal where it misses by the same habit. */
     readonly key: string;
-  }
 
-  /**
-   * The numbers of an act between two sets of its author, such as those of a beginner and of a master,
-   * each as far on its way as the others.
-   *
-   * @param share 0 for the first set and 1 for the second one.
-   */
-  export function between<Name extends string>(first: Readonly<Record<Name, number>>, second: Readonly<Record<Name, number>>, share: number): Readonly<Record<Name, number>> {
-    const names = Object.keys(first) as Name[];
-    return Object.fromEntries(names.map((name) => [name, (1 - share) * first[name] + share * second[name]])) as Record<Name, number>;
+    /**
+     * Standard deviations at which each draw is cut off.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly cut: number;
   }
 
   /** A place that is missed. */
@@ -46,9 +42,9 @@ export namespace AutoMovieMotionVariation {
   }
 
   /** The place that is met instead of the one that is meant. */
-  export function offPlace({ target, by, habit, key }: IOffPlace): IAutoMovieFrameReference {
+  export function offPlace({ target, by, habit, key, cut }: IOffPlace): IAutoMovieFrameReference {
     const axes = (["x", "y", "z"] as const).flatMap((axis) => (by[axis] === undefined ? [] : [[axis, by[axis]] as const]));
-    const drawn = (per: "body" | "occurrence", share: number) => Object.fromEntries(axes.map(([axis, deviation]) => [axis, drawnOff(deviation, share, per, `${key} ${axis}`)]));
+    const drawn = (per: "body" | "occurrence", share: number) => Object.fromEntries(axes.map(([axis, deviation]) => [axis, drawnOff(deviation, share, per, `${key} ${axis}`, cut)]));
     return shifted(shifted(target, drawn("body", habit)), drawn("occurrence", 1 - habit));
   }
 
@@ -72,9 +68,10 @@ export namespace AutoMovieMotionVariation {
    *
    * What comes later counts from its own plan, so chance does not add up.
    */
-  export function offMoment({ id, location, planned, by, habit, key }: IOffMoment): readonly [habit: IAutoMovieStagingInstant, moment: IAutoMovieStagingInstant] {
+  export function offMoment({ id, location, planned, by, habit, key, cut }: IOffMoment): readonly [habit: IAutoMovieStagingInstant, moment: IAutoMovieStagingInstant] {
     const first: string = `${id} by habit`;
-    return [{ ...after(first, planned, drawnOff(by, habit, "body", key)), location }, { ...after(id, at(first), drawnOff(by, 1 - habit, "occurrence", key)), location }];
+    const atLocation = location === undefined ? {} : { location };
+    return [{ ...after(first, planned, drawnOff(by, habit, "body", key, cut)), ...atLocation }, { ...after(id, at(first), drawnOff(by, 1 - habit, "occurrence", key, cut)), ...atLocation }];
   }
 
   /** Whose misses are drawn. */

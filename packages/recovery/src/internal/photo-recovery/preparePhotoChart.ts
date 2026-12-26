@@ -31,7 +31,11 @@ export function preparePhotoChart(
     view,
     "$input.view.camera",
   );
-  if (camera.uncertaintyPx === null || camera.uncertaintyPx >= 0) return chart;
+  if (
+    camera.uncertaintyPx === null ||
+    (camera.uncertaintyPx >= 0 && camera.uncertaintyPx < Infinity)
+  )
+    return chart;
   return {
     success: false,
     value: chart.value,

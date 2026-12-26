@@ -11,10 +11,8 @@ import { inspectArchetypeKindFaults } from "../../../executable/cases/internal/i
 import { inspectArchetypeKindSelection } from "../../../executable/cases/internal/inspectArchetypeKindSelection";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
-import {
-  prepareStationery,
-  stationerySite,
-} from "../../../internal/test/archetypes/prepareStationery";
+import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
+import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
 import { AutoMovieArchetypeFireTorch } from "../equipment/AutoMovieArchetypeFireTorch";
 import { AutoMovieArchetypeLantern } from "../equipment/AutoMovieArchetypeLantern";
 import { AutoMovieArchetypeCandle } from "./AutoMovieArchetypeCandle";
@@ -478,7 +476,7 @@ test("swings the pendant as one piece under the ceiling, and folds the lantern's
     );
   }
   for (const [sway, reason] of [
-    [85, "leaves the shade under the ceiling"],
+    [85, "past the plane"],
     [90, "swings below the ceiling"],
     [0, "swings below the ceiling"],
   ] as const) {
@@ -637,4 +635,22 @@ test("keeps sourced floor-lamp shade mass and authored table-lamp and pendant ma
     ) <= 1e-12,
     "pendant light points downward",
   );
+});
+
+test("sets a lantern globe's opacity from the stated opacity parameter", (): void => {
+  const stock = AutoMovieArchetypeLantern.create({ ...LIGHT_INPUTS.lantern }, 1);
+  const frosted = AutoMovieArchetypeLantern.create(
+    { ...LIGHT_INPUTS.lantern, opacity: 0.4 },
+    1,
+  );
+  const viaProducer = AutoMovieArchetypeLight.PRODUCERS.lantern(
+    { ...LIGHT_INPUTS.lantern, opacity: 0.4 },
+    1,
+  );
+  requireArchetypeFixture(compiler.model.compile(stock));
+  requireArchetypeFixture(compiler.model.compile(frosted));
+  requireArchetypeFixture(compiler.model.compile(viaProducer));
+  assert.equal(stock.parts.find(({ id }) => id === "globe")?.opacity, 0.15);
+  assert.equal(frosted.parts.find(({ id }) => id === "globe")?.opacity, 0.4);
+  assert.equal(viaProducer.parts.find(({ id }) => id === "globe")?.opacity, 0.4);
 });

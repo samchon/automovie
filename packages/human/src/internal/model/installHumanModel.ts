@@ -35,10 +35,11 @@ import { figureWarnings } from "../figure-rig/figureWarnings";
 import { skinHuman } from "../figure-rig/skinHuman";
 import { measureGarmentWearer } from "../garment-wearer/measureGarmentWearer";
 import type { IHumanJointAxes } from "../humanoid-rom/IHumanJointAxes";
-import { DEFAULT_HUMANOID_FOLLOWS } from "../humanoid-rom/DEFAULT_HUMANOID_FOLLOWS";
+import { HUMAN_JOINT_FOLLOWS } from "../humanoid-rom/HUMAN_JOINT_FOLLOWS";
 import { humanJointLimits } from "../humanoid-rom/humanJointLimits";
 import { settleHumanFollows } from "../humanoid-rom/settleHumanFollows";
 import { HUMAN_SKIN_ACCURACY } from "../skin-rig/HUMAN_SKIN_ACCURACY";
+import { HUMAN_FOOT_SITES } from "./HUMAN_FOOT_SITES";
 import { HUMAN_MEASURES } from "./HUMAN_MEASURES";
 import type { IHumanFaceMarks } from "./IHumanFaceMarks";
 import type { IHumanHumanoid } from "./IHumanHumanoid";
@@ -275,7 +276,7 @@ export function installHumanModel(
           joints, solids: geometry.value, palms: palms.regions, jaw: hinge, face, eyeTurn, segments: masses.value?.segments ?? null,
           axes,
           limits: humanJointLimits(jointRanges),
-          follows: settleHumanFollows(DEFAULT_HUMANOID_FOLLOWS, (bone) => {
+          follows: settleHumanFollows(HUMAN_JOINT_FOLLOWS, (bone) => {
             const [x, y, z] = joints.find((joint) => joint.bone === bone)?.position ?? [];
             return x === undefined || y === undefined || z === undefined ? undefined : { x, y, z };
           }),
@@ -705,10 +706,17 @@ export function installHumanModel(
               const placed: IProjection<"layers"> = results.layers!();
               const neutral: IProjection<"wearer"> = results.wearer!();
               if (!neutral.success) return neutral;
-              if (!placed.value) return passHumanFindings<IAutoMovieModelProducts["fit"]>(placed, null);
               const member: ReturnType<typeof dressing> = dressing()!;
-              const fit = bindDressingFit(neutral.value, member.field("layers")!.value, placed.value,
+              const declared = member.field("layers")!.value;
+              if (
+                !placed.value ||
+                (declared.length > 0 && !placed.success && placed.value.length === 0)
+              )
+                return passHumanFindings<IAutoMovieModelProducts["fit"]>(placed, null);
+              const fit = bindDressingFit(neutral.value, declared, placed.value,
                 member.field("coverage")?.value, vertices, undefined, solver);
+              if (declared.length > 0 && !fit.success && fit.value.layers.length === 0)
+                return passHumanFindings<IAutoMovieModelProducts["fit"]>(placed, null, fit);
               return passHumanFindings(placed, fit.value, fit);
             },
             scene: (): IProjection<"scene"> => {
@@ -744,14 +752,9 @@ export function installHumanModel(
               const member = find(context, source);
               if (!member)
                 return unavailable("site", "a registered Human");
-              const foot = /(Foot|Toes)$/.test(bone);
-              const side = demand.site.endsWith("Left") ? "left" : "right";
-              const surface: Surface | null = foot ? null : materialSiteInput(demand.site, []);
-              const names: readonly string[] = surface?.names ??
-                [side + "Foot", side + "HalluxDistal", ...(/^(instep|footTop)/.test(demand.site)
-                  ? ["Subtalar", "Midfoot", "HalluxProximal", "Toe2Proximal", "Toe3Proximal", "Toe4Proximal", "Toe5Proximal"]
-                    .map((name) => side + name)
-                  : demand.site.startsWith("toe") ? [side + "HalluxProximal"] : [])];
+              const footSpec = HUMAN_FOOT_SITES[demand.site];
+              const surface: Surface | null = footSpec ? null : materialSiteInput(demand.site, []);
+              const names: readonly string[] = surface?.names ?? footSpec!.joints;
               const rows = member.child("observations");
               const observations: IAutoMovieHumanInput.IObservation[] = [];
               if (member.child("bones")) {
@@ -1138,7 +1141,7 @@ function unavailable(
   };
 }
 
-/** Tell that the masses of a person whose joints were measured come from a prior, where no part was weighed. */
+/** Tell that the masses of a person whose joints were measured come from part volumes, where no part was weighed. */
 function unweighedParts(
   member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput>,
 ): readonly IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] {
@@ -1151,7 +1154,7 @@ function unweighedParts(
   return [{
     ...humanFinding("human.segments", "unsupported", ["segmentMasses"],
       "measured masses for every physical carrier, including the fingers",
-      "The joints of this person were measured, but no part was weighed. A prior gives the masses."),
+      "The joints of this person were measured, but no part was weighed. Part volumes distribute the masses."),
     severity: "warning",
   }];
 }

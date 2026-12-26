@@ -13,8 +13,7 @@ import { DRUMSTICK_COLOR } from "./DRUMSTICK_COLOR";
  * 5A. The shoulder tapers from the shaft to the bead. `face` is the bead's
  * tangent point on +Z. The hand closes round the shaft itself.
  *
- * @reference Vic Firth, American Classic 5A,
- *   https://vicfirth.com/products/american-classicr-5a-doubleglaze-double-coat-of-lacquer-finish:
+ * @reference [Vic Firth, American Classic 5A](https://vicfirth.com/products/american-classicr-5a-doubleglaze-double-coat-of-lacquer-finish):
  *   the overall length, 16 in, and the shaft's diameter, 0.565 in.
  */
 export function createDrumstick(

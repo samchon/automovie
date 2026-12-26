@@ -1,12 +1,17 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelOption,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import { STREET_FIXTURE_MODELS } from "../../../internal/street-fixtures/STREET_FIXTURE_MODELS";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { STREET_FIXTURE_BANDS } from "../../../internal/street-fixtures/STREET_FIXTURE_BANDS";
+import { STREET_FIXTURE_MODELS } from "../../../internal/street-fixtures/STREET_FIXTURE_MODELS";
+import { STREET_FIXTURE_UNITS } from "../../../internal/street-fixtures/STREET_FIXTURE_UNITS";
+import type { StreetFixtureDimension } from "../../../internal/street-fixtures/StreetFixtureDimension";
 import { createSignPostArchetype } from "../../../internal/street-fixtures/createSignPostArchetype";
-import type { AutoMovieArchetypeStreetFixture } from "./AutoMovieArchetypeStreetFixture";
 
 /** Declares an upright post with a sign on it. */
 export namespace AutoMovieArchetypeSignPost {
@@ -33,7 +38,7 @@ export namespace AutoMovieArchetypeSignPost {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSignPost.Affordance,
-    AutoMovieArchetypeStreetFixture.Dimension
+    StreetFixtureDimension
   > {
     return createSignPostArchetype(params, seed);
   }
@@ -84,6 +89,19 @@ export namespace AutoMovieArchetypeSignPost {
    */
   export type Dimension = "blankThickness" | "diameter" | "head" | "height" | "mass";
 
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    STREET_FIXTURE_UNITS;
+
+  /** The read STOP sign sizes with the figures each fixes. */
+  export const MODELS: Readonly<
+    Record<Model, IAutoMovieModelOption<StreetFixtureDimension>>
+  > = STREET_FIXTURE_MODELS.signPost;
+
+  /** The published figures of a sign post. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =
+    STREET_FIXTURE_BANDS.signPost;
+
   /**
    * The numeric overrides and optional scene identifier. The model fixes the
    * size of the sign blank.
@@ -115,4 +133,7 @@ export namespace AutoMovieArchetypeSignPost {
   export const CHOICES = {
     model: kindsOf<Model>(STREET_FIXTURE_MODELS.signPost),
   } as const;
+
+  /** Reference sign blank thickness and mass in metres and kilograms. */
+  export const REFERENCE = { blankThickness: 0.003, mass: 12 } as const;
 }

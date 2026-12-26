@@ -1,4 +1,7 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type { IAutoMovieGarmentCut, IAutoMovieGarmentTopology, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IGarmentRing } from "./IGarmentRing";
@@ -52,7 +55,7 @@ export function wrapGarment(props: {
   /** Mean length of the cloth's edges. Sections closer than that show nothing more. */
   const edge: number = indices.reduce((sum, a, k) => {
     const b: number = indices[k % 3 === 2 ? k - 2 : k + 1]!;
-    return sum + Math.hypot(flat[a]!.x - flat[b]!.x, flat[a]!.y - flat[b]!.y);
+    return sum + AutoMovieGeometryMath.hypot(flat[a]!.x - flat[b]!.x, flat[a]!.y - flat[b]!.y);
   }, 0) / indices.length;
 
   for (const [owner, name] of names.entries()) {

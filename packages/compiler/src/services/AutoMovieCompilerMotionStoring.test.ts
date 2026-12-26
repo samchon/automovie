@@ -4,7 +4,9 @@ import { createHash } from "node:crypto";
 import { describe, test } from "vitest";
 
 import { SLIDING_COMPILATION } from "../internal/test/SLIDING_COMPILATION";
+import { createCutCordCompilation } from "../internal/test/createCutCordCompilation";
 import { slidingUntil } from "../internal/test/slidingUntil";
+import { AutoMovieCompilerMotionLoading } from "./AutoMovieCompilerMotionLoading";
 import { AutoMovieCompilerMotionStoring } from "./AutoMovieCompilerMotionStoring";
 
 describe("Storing a motion", (): void => {
@@ -79,5 +81,169 @@ describe("Storing a motion", (): void => {
 
   test("the length of a motion costs no bytes", (): void => {
     assert.equal(write(slidingUntil(1000)).length, write(slidingUntil(10)).length);
+  });
+
+  test("counts zero payload encodes on budget pre-rejection and preserves exact bytes for offset views and cut cords (Item 17)", (): void => {
+    // Structural encode-read counter: `measureArrays` walks enumerable properties once,
+    // while `Plain.encodePlainContent` reads them a second time.
+    let probeReads: number = 0;
+    const makeProbed = (value: unknown): IAutoMovieStagingCompilation => {
+      const report = { ...SLIDING_COMPILATION.report };
+      Object.defineProperty(report, "probe", {
+        enumerable: true,
+        configurable: true,
+        get() {
+          ++probeReads;
+          return value;
+        },
+      });
+      return { motion: SLIDING_COMPILATION.motion, report };
+    };
+
+    // Budget pre-rejection (`maximumBytes: 200`): only `measureArrays` runs (1 read), 0 payload encodes!
+    probeReads = 0;
+    const preRejected = refuse(makeProbed(() => {}), 200);
+    assert.equal(preRejected[0]?.kind, "budget");
+    assert.equal(probeReads, 1);
+
+    // Post-encode budget rejection (`maximumBytes: exactSize - 1`): both `measureArrays` and `encodePlainContent` run (2 reads).
+    const plainProbed = makeProbed(42);
+    const fullSize: number = write(plainProbed).length;
+    probeReads = 0;
+    const postRejected = refuse(plainProbed, fullSize - 1);
+    assert.deepEqual(postRejected, [{ kind: "budget", path: "maximumBytes", value: fullSize }]);
+    assert.equal(probeReads, 2);
+
+    // Unlimited plain value skips `measureArrays` and runs `encodePlainContent` once (1 read -> succeeds).
+    probeReads = 0;
+    assert.equal(write(plainProbed).length, fullSize);
+    assert.equal(probeReads, 1);
+
+    // Unlimited non-plain value enters `encodePlainContent` (not pre-rejected) and fails as `unsupported`.
+    probeReads = 0;
+    assert.deepEqual(refuse(makeProbed(() => {})), [{ kind: "unsupported", path: "", value: null }]);
+    assert.ok(probeReads >= 1);
+
+    // Exact store->load->store byte parity for offset views and cut cords.
+    const cut: IAutoMovieStagingCompilation = createCutCordCompilation();
+    const cutBytes: Uint8Array = write(cut);
+    const slab = new Uint8Array(cutBytes.length + 17);
+    slab.set(cutBytes, 9);
+    const reloaded = AutoMovieCompilerMotionLoading.load({
+      bytes: slab.subarray(9, 9 + cutBytes.length),
+      identity: "one",
+    });
+    assert.ok(reloaded.success);
+    assert.deepEqual(write(reloaded.value), cutBytes);
+  });
+
+  test("refuses non-integer, negative or NaN maximumBytes and missing report or motion without throwing", (): void => {
+    for (const badLimit of [Number.NaN, -1, 1.5, -Infinity]) {
+      const refused = AutoMovieCompilerMotionStoring.store({
+        compilation: SLIDING_COMPILATION,
+        identity: "one",
+        maximumBytes: badLimit,
+      });
+      assert.ok(!refused.success);
+      assert.equal(refused.value, null);
+      assert.equal(refused.errors[0]?.kind, "range");
+      assert.deepEqual(refused.errors[0]?.segments, ["maximumBytes"]);
+    }
+
+    const noReport = AutoMovieCompilerMotionStoring.store({
+      compilation: { motion: SLIDING_COMPILATION.motion } as unknown as IAutoMovieStagingCompilation,
+      identity: "one",
+    });
+    assert.ok(!noReport.success);
+    assert.equal(noReport.value, null);
+    assert.equal(noReport.errors[0]?.kind, "damaged");
+    assert.deepEqual(noReport.errors[0]?.segments, ["report"]);
+
+    const noMotion = AutoMovieCompilerMotionStoring.store({
+      compilation: { report: SLIDING_COMPILATION.report } as unknown as IAutoMovieStagingCompilation,
+      identity: "one",
+    });
+    assert.ok(!noMotion.success);
+    assert.equal(noMotion.value, null);
+    assert.equal(noMotion.errors[0]?.kind, "damaged");
+    assert.deepEqual(noMotion.errors[0]?.segments, ["motion"]);
+
+    // Empty motion object (missing interval) must be refused cleanly without throwing.
+    const emptyMotion = AutoMovieCompilerMotionStoring.store({
+      compilation: {
+        motion: {},
+        report: SLIDING_COMPILATION.report,
+      } as unknown as IAutoMovieStagingCompilation,
+      identity: "one",
+    });
+    assert.ok(!emptyMotion.success);
+    assert.equal(emptyMotion.value, null);
+    assert.ok(
+      emptyMotion.errors.some(
+        (error) =>
+          error.kind === "damaged" &&
+          error.segments.join(".") === "motion.interval",
+      ),
+    );
+
+    // Truncated report containing only matching motion and staging ids is refused on store.
+    const truncatedReport = AutoMovieCompilerMotionStoring.store({
+      compilation: {
+        motion: SLIDING_COMPILATION.motion,
+        report: {
+          motion: SLIDING_COMPILATION.motion.digest,
+          staging: SLIDING_COMPILATION.motion.staging,
+        },
+      } as unknown as IAutoMovieStagingCompilation,
+      identity: "one",
+    });
+    assert.ok(!truncatedReport.success);
+    assert.equal(truncatedReport.value, null);
+    assert.ok(
+      truncatedReport.errors.some(
+        (error) => error.kind === "damaged" && error.segments.join(".") === "report.type",
+      ),
+    );
+    assert.ok(
+      truncatedReport.errors.some(
+        (error) => error.kind === "damaged" && error.segments.join(".") === "report.statements",
+      ),
+    );
+
+    // Unknown outcome tag is refused cleanly at the offending segment.
+    const unknownOutcome = AutoMovieCompilerMotionStoring.store({
+      compilation: {
+        motion: SLIDING_COMPILATION.motion,
+        report: {
+          ...SLIDING_COMPILATION.report,
+          statements: [
+            {
+              statement: { path: ["step"], passes: [] },
+              answers: [
+                {
+                  interval: { start: 0, end: 1 },
+                  part: null,
+                  outcome: { type: "mystery" },
+                  worst: null,
+                },
+              ],
+              unread: [],
+              assumed: [],
+              removed: null,
+            },
+          ],
+        },
+      } as unknown as IAutoMovieStagingCompilation,
+      identity: "one",
+    });
+    assert.ok(!unknownOutcome.success);
+    assert.equal(unknownOutcome.value, null);
+    assert.ok(
+      unknownOutcome.errors.some(
+        (error) =>
+          error.kind === "damaged" &&
+          error.segments.join(".") === "report.statements.0.answers.0.outcome.type",
+      ),
+    );
   });
 });

@@ -344,7 +344,7 @@ export namespace AutoMovieArchetypeBag {
    *   closed bag or over the front pocket of a tote.
    * - `wear`, `leftShoulderLoop`, `rightShoulderLoop`: with a backpack's
    *   `wear`, its back panel and the loop at the top of each strap.
-   * - `leftStrapOpening`, `rightStrapOpening`: with `wear`, the opening between
+   * - `leftStrapMouth`, `rightStrapMouth`: with `wear`, the opening between
    *   each strap and the back panel, an aperture whose `+Y` points toward the
    *   strap along `-Z` and whose `+Z` points sideways away from the bag's
    *   middle, the way an arm goes through; its width runs along the strap and
@@ -370,8 +370,8 @@ export namespace AutoMovieArchetypeBag {
     | "wear"
     | "leftShoulderLoop"
     | "rightShoulderLoop"
-    | "leftStrapOpening"
-    | "rightStrapOpening";
+    | "leftStrapMouth"
+    | "rightStrapMouth";
 
   /**
    * The free dimensions, metres unless stated:
@@ -717,4 +717,57 @@ export namespace AutoMovieArchetypeBag {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /**
+   * Reference specimen measurements for each kind, metres and kilograms, for
+   * callers without a measured bag. Pass required dimensions explicitly to
+   * `create`; they remain required inputs, not defaults.
+   */
+  export const REFERENCE: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
+  > = {
+    tote: {
+      width: 0.34,
+      height: 0.32,
+      depth: 0.16,
+      handleDrop: 0.18,
+      strapDrop: 0.58,
+      handleDiameter: 0.025,
+      mass: 0.6,
+    },
+    backpack: {
+      width: 0.3,
+      height: 0.42,
+      depth: 0.18,
+      handleDiameter: 0.025,
+      mass: 0.45,
+    },
+    suitcase: {
+      handleDiameter: 0.028,
+      mass: 3.6,
+    },
+    briefcase: {
+      width: 0.43,
+      height: 0.37,
+      depth: 0.11,
+      handleDiameter: 0.028,
+      mass: 2.6,
+    },
+    toolbox: {
+      handleDiameter: 0.028,
+      mass: 1.5,
+    },
+    handbag: {
+      handleDrop: 0.115,
+      handleDiameter: 0.024,
+      mass: 0.3,
+    },
+    duffel: {
+      width: 0.635,
+      height: 0.355,
+      depth: 0.355,
+      handleDiameter: 0.028,
+      mass: 1.62,
+    },
+  };
 }

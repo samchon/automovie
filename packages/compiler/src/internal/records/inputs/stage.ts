@@ -11,6 +11,7 @@ import { finding } from "../../diagnostics/finding";
 import type { IForest } from "./IForest";
 import type { IRoot } from "./IRoot";
 import { indexForest } from "./indexForest";
+import { matchesRoot } from "./matchesRoot";
 import { rootKey } from "./rootKey";
 import { snapshotRoot } from "./snapshotRoot";
 
@@ -45,16 +46,23 @@ export function stage(
       const existing: IRoot | undefined = prior.roots.get(key);
       const path: (string | number)[] = replace ? [index] : [op, index];
       const before: number = errors.length;
-      const next: IRoot | undefined = op === "remove"
+      const candidate: IAutoMovieDeclaration | undefined = op === "remove"
         ? undefined
-        : snapshotRoot(
-            prior.kinds,
-            prior.collections,
-            batch[op]![index]!,
-            path,
-            errors,
-            told,
-          );
+        : batch[op]![index]!;
+      const next: IRoot | undefined = candidate === undefined
+        ? undefined
+        : existing !== undefined &&
+            existing.clean &&
+            matchesRoot(existing, candidate)
+          ? existing
+          : snapshotRoot(
+              prior.kinds,
+              prior.collections,
+              candidate,
+              path,
+              errors,
+              told,
+            );
       const sound: boolean = errors.length === before;
       errors.push(...told.splice(0));
       const sources: readonly IAutoMovieCompilerLocation[] = next?.node.sources ??

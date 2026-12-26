@@ -24,8 +24,14 @@ import { triangleDistance } from "./triangleDistance";
  * BSD-3-Clause): projects `B`'s local BVH nodes into `A`'s local frame via
  * `M_rel = worldA^-1 * worldB` using Arvo's affine AABB transform (JoltPhysics
  * `AABox::Transformed`, `7f019b736a52`, MIT), prunes subtrees separated beyond
- * `worldMargin`, and evaluates surviving leaf pairs in world space with FCL's
- * exact `TriangleDistance::triDistance`.
+ * `targetMargin` (or beyond the best exact leaf distance found so far), and
+ * evaluates surviving leaf pairs in world space with FCL's exact
+ * `TriangleDistance::triDistance`.
+ *
+ * When `targetMargin > worldMargin`:
+ * - returns `null` if any triangle pair lies within `worldMargin`,
+ * - returns the exact minimum Euclidean distance when `worldMargin < d <= targetMargin`,
+ * - returns a proven lower bound strictly greater than `targetMargin` when `d > targetMargin`.
  *
  * @reference [FCL](https://github.com/flexible-collision-library/fcl): the traversal of
  * two rigid hierarchies
@@ -40,6 +46,7 @@ export function areLocalRigidSurfacesSeparated(
   topologyB: ICollisionTopology,
   worldB: THREE.Matrix4,
   worldMargin: number,
+  targetMargin: number = worldMargin,
 ): number | null {
   const ea: readonly number[] = worldA.elements;
   const eb: readonly number[] = worldB.elements;
@@ -69,9 +76,8 @@ export function areLocalRigidSurfacesSeparated(
   const rowX: number = Math.hypot(ie[0]!, ie[4]!, ie[8]!);
   const rowY: number = Math.hypot(ie[1]!, ie[5]!, ie[9]!);
   const rowZ: number = Math.hypot(ie[2]!, ie[6]!, ie[10]!);
-  const padX: number = worldMargin * rowX;
-  const padY: number = worldMargin * rowY;
-  const padZ: number = worldMargin * rowZ;
+  const pruneLimit: number =
+    targetMargin > worldMargin ? targetMargin : worldMargin;
 
   // With orthogonal columns the squared gaps of the three axes add up to the
   // Euclidean lower bound `(dx*sx)^2 + (dy*sy)^2 + (dz*sz)^2`. A cosine within
@@ -86,7 +92,6 @@ export function areLocalRigidSurfacesSeparated(
       DRAWN_ROUNDOFF * sxA * szA &&
     Math.abs(ea[4]! * ea[8]! + ea[5]! * ea[9]! + ea[6]! * ea[10]!) <=
       DRAWN_ROUNDOFF * syA * szA;
-  const marginSq: number = worldMargin * worldMargin;
   const scaleB: number = Math.max(
     Math.hypot(eb[0]!, eb[1]!, eb[2]!),
     Math.hypot(eb[4]!, eb[5]!, eb[6]!),
@@ -146,9 +151,9 @@ export function areLocalRigidSurfacesSeparated(
   const r23: number = re[14]!;
 
   /**
-   * Lower bound on world distance between A-local box `a` and B-local box `b`,
-   * returning a value strictly greater than `worldMargin` when pruned, or `-1`
-   * when the boxes may lie within `worldMargin`.
+   * Tight lower bound on world distance between A-local box `a` and B-local
+   * box `b` (0 when boxes overlap). Uses the full 3-axis Euclidean lower bound
+   * for orthogonal `worldA` and the max-axis slab lower bound otherwise.
    */
   function boxSeparationLowerBound(
     a: Pick<IHierarchy, "low" | "high">,
@@ -180,7 +185,6 @@ export function areLocalRigidSurfacesSeparated(
     const dxL: number = a.low[0]! - bMaxX;
     const dxR: number = bMinX - a.high[0]!;
     const dx: number = dxL > 0 ? dxL : dxR > 0 ? dxR : 0;
-    if (dx > padX) return dx / rowX;
 
     const y00: number = r10 * bx0;
     const y01: number = r10 * bx1;
@@ -201,7 +205,6 @@ export function areLocalRigidSurfacesSeparated(
     const dyL: number = a.low[1]! - bMaxY;
     const dyR: number = bMinY - a.high[1]!;
     const dy: number = dyL > 0 ? dyL : dyR > 0 ? dyR : 0;
-    if (dy > padY) return dy / rowY;
 
     const z00: number = r20 * bx0;
     const z01: number = r20 * bx1;
@@ -222,23 +225,24 @@ export function areLocalRigidSurfacesSeparated(
     const dzL: number = a.low[2]! - bMaxZ;
     const dzR: number = bMinZ - a.high[2]!;
     const dz: number = dzL > 0 ? dzL : dzR > 0 ? dzR : 0;
-    if (dz > padZ) return dz / rowZ;
 
+    if (dx === 0 && dy === 0 && dz === 0) return 0;
     if (orthA) {
       const wx: number = dx * sxA;
       const wy: number = dy * syA;
       const wz: number = dz * szA;
-      const dSq: number = wx * wx + wy * wy + wz * wz;
-      if (dSq > marginSq) return Math.sqrt(dSq);
+      return Math.sqrt(wx * wx + wy * wy + wz * wz);
     }
-    return -1;
+    const gx: number = dx > 0 ? dx / rowX : 0;
+    const gy: number = dy > 0 ? dy / rowY : 0;
+    const gz: number = dz > 0 ? dz / rowZ : 0;
+    return gx > gy ? (gx > gz ? gx : gz) : gy > gz ? gy : gz;
   }
 
   let bestProvenGap: number = Number.MAX_VALUE;
 
-  function recurse(a: IHierarchy, b: IHierarchy): boolean {
-    const lb: number = boxSeparationLowerBound(a, b);
-    if (lb > worldMargin) {
+  function recurse(a: IHierarchy, b: IHierarchy, lb: number): boolean {
+    if (lb > pruneLimit || lb >= bestProvenGap) {
       if (lb < bestProvenGap) bestProvenGap = lb;
       return true;
     }
@@ -251,7 +255,7 @@ export function areLocalRigidSurfacesSeparated(
         for (let bi: number = 0; bi < bTris.length; ++bi) {
           const entryB = bTris[bi]!;
           const leafLb: number = boxSeparationLowerBound(entryA, entryB);
-          if (leafLb > worldMargin) {
+          if (leafLb > pruneLimit || leafLb >= bestProvenGap) {
             if (leafLb < bestProvenGap) bestProvenGap = leafLb;
             continue;
           }
@@ -296,6 +300,11 @@ export function areLocalRigidSurfacesSeparated(
             eb1 * vb2.x + eb5 * vb2.y + eb9 * vb2.z + eb13,
             eb2 * vb2.x + eb6 * vb2.y + eb10 * vb2.z + eb14,
           );
+          // Cull triangle separating-plane checks only against `bestProvenGap` so
+          // a leaf pair separated by `d > worldMargin` never returns `Infinity`
+          // and leaves `bestProvenGap` overstated (`Number.MAX_VALUE` or `> d`).
+          const triCull: number =
+            bestProvenGap < Number.MAX_VALUE ? bestProvenGap : -1;
           const dist: number = triangleDistance(
             scratchSa0,
             scratchSa1,
@@ -304,7 +313,7 @@ export function areLocalRigidSurfacesSeparated(
             scratchTb1,
             scratchTb2,
             scratchTri,
-            worldMargin,
+            triCull,
           );
           if (dist <= worldMargin) return false;
           if (dist < bestProvenGap) bestProvenGap = dist;
@@ -316,11 +325,25 @@ export function areLocalRigidSurfacesSeparated(
       b.type === "leaf" ||
       (a.type === "branch" && boxSize(a) * scaleA > boxSize(b) * scaleB)
     ) {
-      if (a.type === "branch") return recurse(a.left, b) && recurse(a.right, b);
+      if (a.type === "branch") {
+        const lbL: number = boxSeparationLowerBound(a.left, b);
+        const lbR: number = boxSeparationLowerBound(a.right, b);
+        if (lbL <= lbR)
+          return recurse(a.left, b, lbL) && recurse(a.right, b, lbR);
+        return recurse(a.right, b, lbR) && recurse(a.left, b, lbL);
+      }
     }
-    if (b.type === "branch") return recurse(a, b.left) && recurse(a, b.right);
+    if (b.type === "branch") {
+      const lbL: number = boxSeparationLowerBound(a, b.left);
+      const lbR: number = boxSeparationLowerBound(a, b.right);
+      if (lbL <= lbR)
+        return recurse(a, b.left, lbL) && recurse(a, b.right, lbR);
+      return recurse(a, b.right, lbR) && recurse(a, b.left, lbL);
+    }
     return true;
   }
 
-  return recurse(treeA, treeB) ? bestProvenGap : null;
+  return recurse(treeA, treeB, boxSeparationLowerBound(treeA, treeB))
+    ? bestProvenGap
+    : null;
 }

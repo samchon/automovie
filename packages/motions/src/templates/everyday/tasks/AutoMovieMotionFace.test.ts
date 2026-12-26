@@ -1,7 +1,8 @@
-import type { IAutoMovieDirections, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieDirections, IAutoMovieRig, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
@@ -13,6 +14,9 @@ import { playActs } from "../../../internal/test/staging/playActs";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionFace } from "./AutoMovieMotionFace";
+import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+
+useStageCompiler();
 
 const OPEN: IAutoMovieDirections = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } };
 const SLIDES: IAutoMovieDirections = { ...OPEN, x: { type: "open" }, z: { type: "open" } };
@@ -101,5 +105,73 @@ describe("Things that are brought before a face and worked there", (): void => {
     // Two quarters of a wave apart the shake turns.
     assertNear(played.frame("arm", "tip", 2.65).position.x - played.frame("arm", "tip", 2.75).position.x, -0.04, "shake", 0.01);
     assertNear(distanceOf(played.frame("arm", "tip", 3.5).position, back), 0, "back");
+  });
+
+  test("present covers drives, repeats works, and stated stance", (): void => {
+    const still = turnedBy("y", 0);
+    const dialRig: IAutoMovieRig = {
+      type: "rig", id: "dial",
+      links: [{ id: "case", mass: null, solids: [] }, { id: "wheel", mass: { mass: 0.1, centre: ORIGIN, moments: { x: 1e-4, y: 1e-4, z: 1e-4 }, products: ORIGIN }, solids: [] }],
+      joints: [{
+        id: "knob", parent: "case", child: "wheel", frame: { position: ORIGIN, rotation: still },
+        motion: { type: "axes", axes: [{ id: "slide", motion: "slide", direction: { x: 1, y: 0, z: 0 }, range: { least: 0, most: 0.2 }, rest: 0 }] },
+      }],
+      sites: [{ id: "pin", surface: { type: "point" }, on: { type: "link", id: "wheel", frame: { position: ORIGIN, rotation: still } } }],
+    };
+    const place: IAutoMovieVector3 = { x: -0.3, y: 0.9, z: 0.5 };
+    const played = playActs({
+      seconds: 4, gravity: 0,
+      bodies: [
+        arm("shows", -0.3),
+        arm("works", 0.3),
+        table,
+        { id: "dial", rig: dialRig, fixed: true, start: { in: { type: "world" }, place: { position: { x: 0.2, y: 0.7, z: 0.6 }, rotation: still } } },
+      ],
+      statements: [AutoMovieMotionFace.present({
+        id: "operates", from: STAGE_START, arrives: 0.5, lasts: 0.3,
+        stance: { ...UNSTATED, bearings: [{ type: "stays", end: onPart("shows"), on: worldAt({ x: -0.3, y: 0, z: 0 }) }] },
+        shows: { type: "placed", end: onPart("shows", "tip"), target: worldAt(place) },
+        helps: [], aims: [], returns: [],
+        works: [
+          {
+            type: "drives", waits: 0.1,
+            drives: {
+              a: onPart("works", "tip"), b: onPart("dial", "pin"), hold: OPEN, arrives: 0.4, lasts: 0.1,
+              coordinate: { body: "dial", of: "knob" }, values: [{ value: 0.12, when: 0.4 }], pace: { type: "eased" },
+            },
+          },
+          {
+            type: "repeats", waits: 0.1,
+            repeats: {
+              period: { least: 0.6, most: 0.6 }, count: 2,
+              places: [{ end: onPart("works", "tip"), target: worldAt({ x: 0.3, y: 0.85, z: 0.55 }), share: 0.5, sets: null }],
+              touches: [],
+            },
+          },
+        ],
+      })],
+    });
+    assertNear(played.second("operates/shown"), 0.5, "shown");
+    assertNear(played.value("dial", "knob", 1.4), 0.12, "drives work moved slider", 0.005);
+    assertNear(distanceOf(played.frame("works", "tip", 1.9).position, { x: 0.3, y: 0.85, z: 0.55 }), 0, "repeats work pass 0");
+    assertNear(distanceOf(played.frame("works", "tip", 2.5).position, { x: 0.3, y: 0.85, z: 0.55 }), 0, "repeats work pass 1");
+  });
+
+  test("strikeMatch covers shakes: null and stated stance", (): void => {
+    const lit: IAutoMovieVector3 = { x: 0, y: 0.9, z: 0.5 };
+    const played = playActs({
+      seconds: 3, bodies: [arm("arm", 0), table],
+      statements: [AutoMovieMotionFace.strikeMatch({
+        id: "strikes", from: STAGE_START, arrives: 0.6, takes: 0.3, burns: 0.5,
+        stance: { ...UNSTATED, bearings: [{ type: "stays", end: onPart("arm"), on: worldAt(ORIGIN) }] },
+        strikes: { a: onPart("table", "top"), b: onPart("arm", "tip"), hold: SLIDES, way: along(-0.1) },
+        holds: [],
+        carries: { end: onPart("arm", "tip"), target: worldAt(lit), arrives: 0.5, stance: UNSTATED },
+        shakes: null, returns: [],
+      })],
+    });
+    assertNear(played.second("strikes/leaves"), 1.9, "leaves");
+    assertNear(played.second("strikes/out"), 1.9, "shakes: null adds zero shake duration");
+    assertNear(played.second("strikes/end"), 1.9, "end equals out without returns");
   });
 });

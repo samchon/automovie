@@ -45,6 +45,7 @@ const TEETH: readonly string[] = [
 
 /** Fields of the teeth. */
 export const HUMAN_PARAMETER_DENTITION: IHumanParameterLayout<IAutoMovieHumanDentition> = {
+  set: { type: "choice", values: { permanent: true, deciduous: true }, optional: true },
   incisorDisplay: { type: "measure", sign: "signed", optional: true },
   overbite: { type: "measure", sign: "signed", optional: true },
   overjet: { type: "measure", sign: "signed", optional: true },

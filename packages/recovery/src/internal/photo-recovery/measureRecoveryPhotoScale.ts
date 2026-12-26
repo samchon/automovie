@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryError,
   IAutoMovieResult,
@@ -61,7 +62,7 @@ export function measureRecoveryPhotoScale(
       );
       continue;
     }
-    logarithms.push(Math.log(distanceM / span));
+    logarithms.push(AutoMovieGeometryMath.log(distanceM / span));
     if (uncertaintyM === null) continue;
     const least: number = (distanceM - uncertaintyM) / span,
       most: number = (distanceM + uncertaintyM) / span;
@@ -98,7 +99,13 @@ export function measureRecoveryPhotoScale(
       ? (lower.value + upper.value) / 2
       : logarithms.length === 0
         ? null
-        : Math.exp(logarithms.reduce((sum: number, value: number): number => sum + value / logarithms.length, 0)));
+        : AutoMovieGeometryMath.exp(
+            logarithms.reduce(
+              (sum: number, value: number): number =>
+                sum + value / logarithms.length,
+              0,
+            ),
+          ));
   const value: Calibration.IScale | null = metresPerUnit === null
     ? null
     : {

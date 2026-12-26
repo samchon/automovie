@@ -64,4 +64,40 @@ describe("evaluateRecoveryScenePoint", (): void => {
     );
     assert.ok(repeated.reasons.includes("insufficient-distinct-observations"), repeated.reasons.join());
   });
+
+  test("refuses NaN points, observation pixels, and policies without publishing 0 px error", (): void => {
+    const nanPoint: IAutoMovieRecoveryScenePointEvaluation = evaluateRecoveryScenePoint(
+      [Number.NaN, 2, 4],
+      observations(),
+      poses,
+      charts,
+      policy,
+    );
+    assert.equal(nanPoint.accepted, false);
+    assert.ok(nanPoint.reasons.includes("nonpositive-depth"));
+    assert.equal(nanPoint.maximumReprojectionPx, null);
+    assert.equal(nanPoint.minimumDepth, null);
+    assert.equal(nanPoint.acuteParallaxRadians, null);
+
+    const nanObs: IAutoMovieRecoveryScenePointEvaluation = evaluateRecoveryScenePoint(
+      point,
+      observations([Number.NaN, 5]),
+      poses,
+      charts,
+      policy,
+    );
+    assert.equal(nanObs.accepted, false);
+    assert.ok(nanObs.reasons.includes("reprojection-error"));
+    assert.equal(nanObs.maximumReprojectionPx, null);
+
+    const nanPolicy: IAutoMovieRecoveryScenePointEvaluation = evaluateRecoveryScenePoint(
+      point,
+      observations(),
+      poses,
+      charts,
+      { ...policy, maximumReprojectionErrorPx: Number.NaN },
+    );
+    assert.equal(nanPolicy.accepted, false);
+    assert.ok(nanPolicy.reasons.includes("reprojection-error"));
+  });
 });

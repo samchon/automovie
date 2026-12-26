@@ -19,9 +19,15 @@ describe("requiredRecoveryCameraTrials", (): void => {
     assert.equal(requiredRecoveryCameraTrials(10, 1, 2, 0.99), Infinity);
   });
 
-  test("follows the count to the ends of confidence and of the population", (): void => {
-    assert.equal(requiredRecoveryCameraTrials(4, 5, 2, 0.5), 1);
+  test("follows the count to the ends of confidence and refuses impossible support", (): void => {
     assert.equal(requiredRecoveryCameraTrials(4, 2, 2, 0), 1);
     assert.equal(requiredRecoveryCameraTrials(4, 2, 2, 1), Infinity);
+    assert.equal(requiredRecoveryCameraTrials(4, 5, 2, 0.5), Infinity);
+    assert.equal(requiredRecoveryCameraTrials(4, 2, 0, 0.5), Infinity);
+    assert.equal(requiredRecoveryCameraTrials(4, 2, 2, -0.1), Infinity);
+    assert.equal(requiredRecoveryCameraTrials(Number.NaN, 2, 2, 0.5), Infinity);
+    assert.equal(requiredRecoveryCameraTrials(4, Number.NaN, 2, 0.5), Infinity);
+    assert.equal(requiredRecoveryCameraTrials(4, 2, Number.NaN, 0.5), Infinity);
+    assert.equal(requiredRecoveryCameraTrials(4, 2, 2, Number.NaN), Infinity);
   });
 });

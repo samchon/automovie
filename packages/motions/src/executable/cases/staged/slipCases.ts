@@ -69,7 +69,7 @@ interface ISlip {
 }
 
 function slip(name: string, { side, walks, slides, sinks, back, behind, beats, contacts, leaves, balanced, after, seen: also }: ISlip): IStagedCase {
-  const walk = { steps: walks ? walkWay.along({ points: [{ z: WAY }], step: 0.65, first: otherOf(side) }) : [], by: "leg", seconds: 0.6 } as const;
+  const walk = { steps: walks ? walkWay.along({ legs: [{ z: WAY, steps: 2 }], first: otherOf(side) }) : [], by: "leg", seconds: 0.6 } as const;
   const stood: number = walks ? WAY : 0;
   const before = walkWay.parts(walk);
   const [first, ...others] = before.beats;

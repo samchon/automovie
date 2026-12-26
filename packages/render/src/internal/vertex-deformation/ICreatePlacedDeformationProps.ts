@@ -1,4 +1,5 @@
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
+import type { IVertexDeformation } from "./IVertexDeformation";
 
 /** The GLSL and live cells of one deformation of the rest vertex. */
 export interface ICreatePlacedDeformationProps {
@@ -26,4 +27,7 @@ export interface ICreatePlacedDeformationProps {
 
   /** See `IVertexDeformation.bounded`. */
   readonly bounded: boolean;
+
+  /** Optional explicit deformation kind carried on the produced descriptor. */
+  readonly kind?: IVertexDeformation["kind"];
 }

@@ -34,9 +34,9 @@ import { tellJoin } from "./tellJoin";
  * that turns by 90 meanwhile is by at most 1.09 times as fast as the product of both
  * turns would be, one by 120 on 360 degrees by 3.1 times.
  *
- * @reference J. Lee, S. Y. Shin, "A Hierarchical Approach to Interactive Motion Editing for Human-like Figures", SIGGRAPH 1999, https://doi.org/10.1145/311535.311539, sections 3.1 and 4.2 to 4.5: solves at single moments, nearest to the movement below, whose differences are joined. Departure: the knots stand where the caller needs them and not at even steps, and the curve takes the solved rates.
- * @reference Klampt 371bb984 (BSD-3-Clause), `Cpp/Planning/ConstrainedInterpolator.cpp`, `SmoothConstrainedInterpolator::Make`: cubics whose slopes satisfy the constraint at their ends. Departure: the caller chooses the knots and tests between them.
- * @reference L. Kovar, J. Schreiner, M. Gleicher, "Footskate Cleanup for Motion Capture Editing", SCA 2002, https://doi.org/10.1145/545261.545277, sections 4.2 to 4.5: a correction that fades to nothing with rate 0. Departure: the time of the fade is the caller's.
+ * @reference [Lee and Shin, SIGGRAPH 1999](https://doi.org/10.1145/311535.311539): hierarchical displacement curves joined over solved poses.
+ * @reference [Klampt](https://github.com/krishauser/Klampt): cubic interpolation whose endpoint slopes satisfy constraints.
+ * @reference [Kovar, Schreiner, and Gleicher, SCA 2002](https://doi.org/10.1145/545261.545277): zero-rate correction fade over a finite span.
  */
 export function joinPoses(
   props: AutoMovieKinematicsPoseJoining.IProps,

@@ -89,6 +89,22 @@ export function declareTripodBarrier(
       ),
     ],
     connections: [{ parent: hubEnd, child: { part: "head" } }],
+    fits: [
+      // The leaning hub enters the cabinet so its end leaves no gap.
+      {
+        parts: ["cabinet-right", "hub"],
+        depth: scaled(1 + Math.SQRT1_2, hubRadius),
+      },
+      // The hub and its three arms meet at the round head's centre.
+      {
+        parts: ["hub", "head", ...ARMS],
+        depth: {
+          operator: "max",
+          left: hubRadius,
+          right: scaled(0.5, armDiameter),
+        },
+      },
+    ],
     joints: [
       {
         id: "barrierArm",
@@ -126,18 +142,6 @@ export function declareTripodBarrier(
         terms: { passageWidth: 1, hubReach: -1, armLength: -1, armDiameter: -0.5 },
         minimum: 0,
         reason: "The level arm stops short of the passage's far side.",
-      },
-      // A full turn ends where it starts, so these two rows keep the turning
-      // arms off the floor and the cabinet.
-      {
-        terms: { armHeight: 1, armLength: -1, armDiameter: -0.5 },
-        minimum: 0,
-        reason: "An arm hanging straight down clears the floor.",
-      },
-      {
-        terms: { hubReach: 1, armDiameter: -0.5 },
-        minimum: 0,
-        reason: "An arm hanging straight down clears the cabinet.",
       },
     ],
     relations: [

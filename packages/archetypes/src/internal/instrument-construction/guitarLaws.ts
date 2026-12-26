@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGuitar } from "../../models/music/AutoMovieArchetypeGuitar";
-import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
+import type { InstrumentDimension } from "./InstrumentDimension";
 
 /**
  * The guitar's sizes that follow from its scale, nut and saddle.
@@ -24,7 +24,7 @@ export function guitarLaws({
   frets,
   strings,
 }: Pick<AutoMovieArchetypeGuitar.IBuild, "joint" | "frets" | "strings">): NonNullable<
-  IAutoMovieModelOption<AutoMovieArchetypeInstrument.Dimension>["laws"]
+  IAutoMovieModelOption<InstrumentDimension>["laws"]
 > {
   return {
     guitarNeckReach: fretted(joint),
@@ -76,7 +76,7 @@ export function guitarLaws({
 /** Distance from the nut to a fret: each octave of twelve frets halves what is left of the string. */
 function fretted(
   fret: number,
-): IAutoMovieModelDeclaration.IArithmetic<AutoMovieArchetypeInstrument.Dimension> {
+): IAutoMovieModelDeclaration.IArithmetic<InstrumentDimension> {
   return {
     operator: "*",
     left: { dimension: "scale" },

@@ -8,7 +8,7 @@ import type { AutoMovieModelUnit } from "@automovie/interface";
  *   4: the base units, and the newton and joule in them.
  */
 export const MODEL_UNIT_EXPONENTS: Readonly<
-  Record<AutoMovieModelUnit, readonly [number, number, number, number]>
+  Record<AutoMovieModelUnit | "kg/s2", readonly [number, number, number, number]>
 > = {
   "": [0, 0, 0, 0],
   m: [0, 1, 0, 0],
@@ -18,6 +18,7 @@ export const MODEL_UNIT_EXPONENTS: Readonly<
   "kg/m": [1, -1, 0, 0],
   "kg/m2": [1, -2, 0, 0],
   "kg/m3": [1, -3, 0, 0],
+  "kg/s2": [1, 0, -2, 0],
   degrees: [0, 0, 0, 1],
   N: [1, 1, -2, 0],
   J: [1, 2, -2, 0],

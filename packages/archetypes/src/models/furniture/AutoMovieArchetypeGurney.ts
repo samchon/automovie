@@ -125,4 +125,7 @@ export namespace AutoMovieArchetypeGurney {
   /** The published sizes. The author states every size that has none here. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> =
     BED_BANDS.gurney;
+
+  /** Reference empty mass in kilograms. */
+  export const REFERENCE = { mass: 100 } as const;
 }

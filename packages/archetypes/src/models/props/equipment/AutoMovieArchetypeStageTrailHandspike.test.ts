@@ -5,10 +5,8 @@ import { describe, test } from "vitest";
 
 import { OWN_LONG_TOOL_INPUTS } from "../../../executable/cases/internal/OWN_LONG_TOOL_INPUTS";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
-import {
-  prepareStationery,
-  stationerySite,
-} from "../../../internal/test/archetypes/prepareStationery";
+import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
+import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
 import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeStageTrailHandspike } from "./AutoMovieArchetypeStageTrailHandspike";
@@ -64,5 +62,19 @@ describe("AutoMovieArchetypeStageTrailHandspike", (): void => {
         AutoMovieArchetypeStageTrailHandspike.create({ ...OWN_LONG_TOOL_INPUTS.trailHandspike, ...change }),
         reason,
       );
+  });
+
+  test("sizes the stop, strap and ring from a custom build", (): void => {
+    const { reader } = prepareStationery(
+      AutoMovieArchetypeStageTrailHandspike.create(
+        {
+          ...OWN_LONG_TOOL_INPUTS.trailHandspike,
+          build: { stop: 0.016, strap: 0.05, ring: 0.035, bar: 0.006 },
+        },
+        1,
+      ),
+    );
+    assert.ok(Math.abs(archetypeExtent(reader, "y", ["stop"]).size - 0.016) <= 1e-9);
+    assert.ok(Math.abs(archetypeExtent(reader, "y", ["strap"]).size - 0.05) <= 1e-9);
   });
 });

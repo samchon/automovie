@@ -226,8 +226,8 @@ export namespace AutoMovieArchetypeShield {
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   > = {
     buckler: SHIELD_REFERENCE.buckler,
-    round: { ...SHIELD_REFERENCE.round, ...BINDING },
-    strapped: SHIELD_REFERENCE.strapped,
+    round: { ...SHIELD_REFERENCE.round, ...BINDING, diameter: 0.82, mass: 4.2 },
+    strapped: { ...SHIELD_REFERENCE.strapped, diameter: 0.82, mass: 0.45 },
   };
 
   /**

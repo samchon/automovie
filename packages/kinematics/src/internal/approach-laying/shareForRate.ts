@@ -1,7 +1,6 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
-
 import { FINEST } from "./FINEST";
 import type { IUnitStep } from "./IUnitStep";
+import { solveBracket } from "./solveBracket";
 import { stepProduct } from "./stepProduct";
 
 /**
@@ -16,8 +15,8 @@ import { stepProduct } from "./stepProduct";
 export function shareForRate(step: IUnitStep, rate: number): number {
   if (rate < 0) return AGAINST;
   if (rate >= stepProduct(step, step.low)) return step.low;
-  return AutoMovieGeometryMath.bracketedBisection(
-    (share) => stepProduct(step, share) > rate,
+  return solveBracket(
+    (share) => stepProduct(step, share) - rate,
     step.low,
     1,
     FINEST,

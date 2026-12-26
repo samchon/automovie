@@ -80,6 +80,9 @@ export function writeFrameContent(
       content.place(mapDirection(hand, side, rule.by.position));
       content.attitude(conjugate(rule.by.rotation));
       break;
+    case "carried":
+    case "aligned":
+      break;
     case "between":
       content.ratios(...rule.members.map(({ weight }): number => weight));
       break;

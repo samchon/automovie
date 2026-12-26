@@ -1,31 +1,54 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
+import { unrollCurve } from "../staged-motion/unrollCurve";
+import { standCurve } from "./standCurve";
+
 /**
  * Take the part of a curve between two seconds inside it. No value changes.
  *
  * A piece that is cut keeps its cubic, and the one that begins at the cut has it written
- * from there.
+ * from there. A curve that repeats is unrolled over the cut first, and a cut outside the
+ * curve's times holds the nearer end value over the asked interval.
  */
 export function cutCurve(
-  curve: IAutoMovieStagedCurve,
+  written: IAutoMovieStagedCurve,
   start: number,
   end: number,
 ): IAutoMovieStagedCurve {
+  const curve: IAutoMovieStagedCurve =
+    written.repeats === undefined
+      ? written
+      : unrollCurve(written, { start: Math.min(start, end), end: Math.max(start, end) });
   const { times, width } = curve;
   const last: number = times.length - 1;
   if (start <= times[0]! && times[last]! <= end) return curve;
+  const from: number = Math.max(start, times[0]!);
+  const to: number = Math.min(end, times[last]!);
+  if (from >= to) {
+    const value: Float64Array = new Float64Array(width);
+    const before: boolean = start < end && end <= times[0]!;
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+      curve,
+      before ? end : start,
+      before ? "left" : "right",
+      value,
+    );
+    return standCurve(curve.kind, value, {
+      start: Math.min(start, end),
+      end: Math.max(start, end),
+    });
+  }
   const first: number = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(
     times,
-    start,
+    from,
     "right",
   ).piece;
   const final: number = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(
     times,
-    end,
+    to,
     "left",
   ).piece;
-  const from: number = Math.max(start, times[0]!);
   const coefficients: Float64Array = curve.coefficients.slice(
     4 * width * first,
     4 * width * (final + 1),
@@ -38,14 +61,16 @@ export function cutCurve(
       4 * component,
       from - times[first]!,
     );
+  const innerCount: number = Math.max(0, final - first);
+  const outTimes: Float64Array = new Float64Array(innerCount + 2);
+  outTimes[0] = from;
+  if (innerCount > 0)
+    outTimes.set(times.subarray(first + 1, final + 1), 1);
+  outTimes[innerCount + 1] = to;
   return {
     kind: curve.kind,
     width,
-    times: Float64Array.of(
-      from,
-      ...times.subarray(first + 1, final + 1),
-      Math.min(end, times[last]!),
-    ),
+    times: outTimes,
     coefficients,
   };
 }

@@ -171,4 +171,25 @@ describe("prepareIncrementalLdl", (): void => {
     assert.equal(factor.singularIndex, -1);
     assert.equal(factor.addRow([2, 0]).pivot, 4);
   });
+
+  test("partitions one contiguous backing buffer across factor views without overlap and guards size overflow", (): void => {
+    const n: number = 6;
+    const maxActive: number = 8;
+    const factor = prepareIncrementalLdl({ maxDimension: n, maxActive });
+    const lLen: number = (maxActive * (maxActive + 1)) / 2;
+    const expectedTotalBytes: number =
+      (lLen + maxActive * n + 4 * maxActive + Math.max(maxActive, n)) *
+      Float64Array.BYTES_PER_ELEMENT;
+    // L and D share the exact same single backing ArrayBuffer with disjoint byte spans.
+    assert.equal(factor.L.buffer, factor.D.buffer);
+    assert.equal(factor.L.buffer.byteLength, expectedTotalBytes);
+    assert.equal(factor.L.length, lLen);
+    assert.equal(factor.D.length, maxActive);
+    assert.equal(factor.L.byteOffset, 0);
+    assert.equal(factor.D.byteOffset, lLen * Float64Array.BYTES_PER_ELEMENT);
+    assert.throws(
+      (): unknown => prepareIncrementalLdl({ maxDimension: 1, maxActive: 1e9 }),
+      RangeError,
+    );
+  });
 });

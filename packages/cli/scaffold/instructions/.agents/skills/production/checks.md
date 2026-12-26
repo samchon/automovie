@@ -1,35 +1,33 @@
 # Production checks
 
-Encode the commission's acceptance criteria, and nothing else, as required checks. In `src/executable/check.ts`, export typed `IAutoMovieProductionCheck` targets from `@automovie/interface` as the default, each with its expectation, its scope of participant, effector, prop and interval, and its measured result. List the required IDs under `required[stage]`.
+<!-- @reference `IAutoMovieProductionCheck` in `@automovie/interface`; `AutoMovieHostProduction.ICheckKind` in `@automovie/host`. -->
 
-Import the measuring code statically from the check module and name that module as the check's `source`. List every other file the result depends on in `inputs`, one by one.
+Encode only the commission's acceptance criteria as required checks. In `src/executable/check.ts`, default-export typed `IAutoMovieProductionCheck` targets from `@automovie/interface`, each stating its expectation, scope (participant, effector, prop, interval) and measured result, and list required IDs under `required[stage]`.
 
-<!-- @reference `AutoMovieHostProduction.ICheckKind` in `@automovie/host`. -->
-
-When no installed kind can judge a result, such as a printed schedule, export `kinds` from the check module with a list of `AutoMovieHostProduction.ICheckKind`.
+Import measuring code statically from the check module, name that module as `source` and list every other file dependency in `inputs`. When no built-in kind fits (such as a printed schedule), export `kinds` with `AutoMovieHostProduction.ICheckKind` entries.
 
 ## First witness
 
-As soon as the first staged passage provides a check's witness, run that check with `pnpm run check --subject <name> --only <check> --run`.
+Run `pnpm run check --subject <name> --only <check> --run` as soon as the first staged passage supplies a witness.
 
-When the witness is missing, throw an error that names it instead of returning a number, and keep the criterion pending. When several conditions form one criterion, require them on the same effector at the same played occurrence. Locate an interrupted action from what played, not from its planned time. Use a [bounded capture](../visual-debugging/capture.md#times) for a picture question.
+Throw naming the missing witness instead of returning a number, leaving the criterion pending. Require compound conditions on the same effector at the same played occurrence, locate interrupted actions from what played and use a [bounded capture](../visual-debugging/capture.md#times) for picture questions.
 
 ## Headless camera checks
 
 <!-- @reference `IAutoMovieProductionCheckValidation` and `IAutoMovieResult` in `@automovie/interface`; `AutoMovieRenderInspectionCamera.precheckFilm` and `IAutoMovieRenderFilmProduction.inspectionCamera` in `@automovie/render`. -->
 
-Sample the delivery camera before opening the renderer: declare the subjects it must show in the film's `inspectionCamera` reader, and call `AutoMovieRenderInspectionCamera.precheckFilm(name, film)` from a `kind: "validate"` check. If the film and renderer load separate copies of Three.js, pass the film's namespace as `{ three: THREE }` and include the lockfile in the check's `inputs`.
+Sample the delivery camera before rendering: declare required subjects in the film's `inspectionCamera` reader and call `AutoMovieRenderInspectionCamera.precheckFilm(name, film)` from a `kind: "validate"` check. If film and renderer load separate Three.js instances, pass `{ three: THREE }` and add the lockfile to `inputs`.
 
-Confirm unmeasured subjects in the rendered view. Inspect the named problem interval in a draft preview, then verify the final view on the delivery pixels.
+Verify unmeasured subjects in the rendered view, inspect flagged intervals in a draft preview and confirm on delivery pixels.
 
 ## Motion audit
 
 <!-- @reference `AutoMovieCompiler.audit` in `@automovie/compiler`; `IAutoMovieStagingAudit` and `IAutoMovieCompilerFilm.attention` in `@automovie/interface`. -->
 
-Judge the whole film with one call of `AutoMovieCompiler.audit(results)` over the results of `compiler.staging.compile` from a `kind: "validate"` check. Require the state `passed`, and read every failed or unverified entry of `items`. Request `film.attention` with `holds` for the stationary beats the scene calls for. Inspect each finding's performer and film span in a draft preview.
+Audit the whole film with one `AutoMovieCompiler.audit(results)` call over `compiler.staging.compile` outputs in a `kind: "validate"` check. Require `passed` and inspect every failed or unverified entry of `items`. Request `film.attention` with `holds` for intentional stationary beats, and inspect each finding in a draft preview.
 
 ## Handoff
 
-At handoff, run `pnpm run check --subject <name> --require <stage> --run`. The stage requires every listed check to pass, whatever `--only` selects. Record the result and keep a failing stage open. Rerun stale checks after a change to loaded source, inputs or the installed SDK.
+At handoff, run `pnpm run check --subject <name> --require <stage> --run`; the stage requires every listed check regardless of `--only`. Record results, keep failing stages open and rerun stale checks after source, input or SDK changes.
 
-Use `kind: "delivery"` for an AutoMovie render with its published report. For an externally assembled cut, bind the check to the delivered file and measure its decoded streams against the profile.
+Use `kind: "delivery"` for AutoMovie renders with published reports; for external assembly, bind the check to the delivered file and measure decoded streams against the profile.

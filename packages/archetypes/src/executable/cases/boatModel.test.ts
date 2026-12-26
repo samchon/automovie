@@ -7,6 +7,7 @@ import { requireArchetypeFixture } from "../../internal/test/archetypes/requireA
 import { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
 import { WATERCRAFT_INPUTS } from "./internal/WATERCRAFT_INPUTS";
+import { listArchetypeFaults } from "./internal/listArchetypeFaults";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 import { requireStatedFaults } from "./internal/requireStatedFaults";
 
@@ -84,7 +85,7 @@ describe("a boat's catalogue hulls", (): void => {
       assert.ok(Math.abs(dimensions.draft! - draft) < 1e-12);
       // The floorboards lie on the bottom board, whose underside is the keel.
       const { bottom, floor } = AutoMovieArchetypeBoat.SIZES;
-      const top = affordances.find(({ id }) => id === "floor")!.frame.translation.y;
+      const top = affordances.find(({ id }) => id === "inside")!.frame.translation.y;
       assert.ok(
         Math.abs(top - (bottom + floor.thickness - draft)) < 1e-9,
         `floor top ${top}`,
@@ -99,9 +100,11 @@ describe("a boat's catalogue hulls", (): void => {
       const loaded = compiler.model.compile(
         AutoMovieArchetypeBoat.create({ ...params, draft: 0.2 }),
       );
-      assert.equal(loaded.success, kind !== "rowboat");
-      if (loaded.success) assert.equal(loaded.value.model.dimensions.draft, 0.2);
-      else assert.ok(loaded.errors.every(({ segments }) => segments.includes("draft")));
+      assert.equal(loaded.success, true);
+      assert.equal(loaded.value.model.dimensions.draft, 0.2);
+      if (kind === "rowboat")
+        assert.ok(requireDrawnFaults(loaded).every(({ segments }) => segments.includes("draft")));
+      else assert.deepEqual(listArchetypeFaults(loaded), []);
     });
 
   test("builds the author's own hull and reports one with a size left out", (): void => {

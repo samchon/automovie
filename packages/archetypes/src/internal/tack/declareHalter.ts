@@ -6,14 +6,14 @@ import type { AutoMovieArchetypeHalter } from "../../models/animals/equid/AutoMo
 import { touching } from "../contact-surfaces/touching";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import { sheetOf } from "../yielding-parts/sheetOf";
 import { HALTER_BUILD } from "./HALTER_BUILD";
 import { HALTER_COLORS } from "./HALTER_COLORS";
 
 /**
- * Two square strap loops round the head and a cheek strap down each side. The
- * crown's top strap unbuckles on the left and turns back about its right end.
- *
- * The straps are stiff, as they lie on a head.
+ * Two strap loops round the head and a cheek strap down each side. The crown's
+ * top strap unbuckles on the left and turns back about its right end. Straps of
+ * a measured `sheet` yield as limp leather webbing.
  */
 export function declareHalter(
   { length, radius }: AutoMovieArchetypeHalter.IHead,
@@ -51,20 +51,30 @@ export function declareHalter(
       ] as const
     ).flatMap(([loop, y]) =>
       ([1, -1] as const).flatMap(
-        (sign): IBoxRow[] => [
-          {
-            id: `${loop}-${sign > 0 ? "ventral" : "dorsal"}`,
-            color,
-            size: [across(2), width, thickness],
-            ...face(sign, "z", y),
-          },
-          {
-            id: `${loop}-${sign > 0 ? "left" : "right"}`,
-            color,
-            size: [thickness, width, across(0)],
-            ...face(sign, "x", y),
-          },
-        ],
+        (sign): IBoxRow[] => {
+          const top: boolean = loop === "crown" && sign < 0;
+          return [
+            {
+              id: `${loop}-${sign > 0 ? "ventral" : "dorsal"}`,
+              color,
+              size: [across(2), width, thickness],
+              ...face(sign, "z", y),
+              ...sheetOf(
+                params.sheet,
+                "x",
+                [top ? "grip" : "seat"],
+                top ? { carries: ["buckle"] } : undefined,
+              ),
+            },
+            {
+              id: `${loop}-${sign > 0 ? "left" : "right"}`,
+              color,
+              size: [thickness, width, across(0)],
+              ...face(sign, "x", y),
+              ...sheetOf(params.sheet, "z", ["seat"]),
+            },
+          ];
+        },
       ),
     ),
     ...([1, -1] as const).map(
@@ -74,6 +84,7 @@ export function declareHalter(
         size: [thickness, nose - width, width],
         on: { part: null, offset: { x: out(sign), y: width / 2 } },
         by: { x: sign > 0 ? "min" : "max", y: "min" },
+        ...sheetOf(params.sheet, "y", ["seat"]),
       }),
     ),
     {

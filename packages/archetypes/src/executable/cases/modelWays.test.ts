@@ -6,15 +6,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { compileEnvironment } from "../../internal/test/archetypes/compileEnvironment";
+import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
 import { environmentCompiler } from "../../internal/test/archetypes/environmentCompiler";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeEscalator } from "../../models/architecture/building/AutoMovieArchetypeEscalator";
 import { AutoMovieArchetypeDrawbridge } from "../../models/architecture/structure/AutoMovieArchetypeDrawbridge";
+
+afterAll((): void => {
+  archetypeFamilyCompiler.close();
+  environmentCompiler.close();
+});
 
 /** What rounding leaves of a placed part, metres. */
 const PLACED = 1e-6;
@@ -79,12 +85,23 @@ const climbed = (runs: "up" | "down") => {
 
 describe("a way over a model", () => {
   test("joins both sides of a drawbridge at any size, and its leaf opens it", () => {
-    for (const size of [{}, { length: 6, width: 3.4, pin: 0.2 }]) {
+    for (const size of [
+      {},
+      { length: 6, width: 3.4, pin: 0.2 },
+      {
+        build: {
+          planks: 8,
+          joint: 0.01,
+          sill: { height: 0.3, depth: 0.35 },
+          rest: { height: 0.25, depth: 0.3 },
+        },
+      },
+    ]) {
       const { length, width } = { ...AutoMovieArchetypeDrawbridge.REFERENCE, ...size };
       const { links, portals } = graph(bridged(size));
       assert.deepEqual(portals.map(({ spaceId }) => spaceId), ["yard/near", "yard/far"]);
       for (const portal of portals) assert.ok(Math.abs(portal.width - width) < PLACED, String(portal.width));
-      assert.deepEqual(links.map(({ fixtureId }) => fixtureId), ["yard/model/deck", "yard/model/deck"]);
+      assert.deepEqual(links.map(({ fixtureId }) => fixtureId), ["yard/model/top", "yard/model/top"]);
       for (const link of links) assert.ok(Math.abs(link.length - length) < PLACED, String(link.length));
     }
   });

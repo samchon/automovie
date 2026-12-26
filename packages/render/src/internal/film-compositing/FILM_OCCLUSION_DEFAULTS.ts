@@ -12,9 +12,7 @@ import type { IAutoMovieFilmShading } from "@automovie/interface";
  * its traced rays. A film that needs such a floor, or each pixel within two of 255
  * levels, states 64.
  *
- * @reference XeGTAO, https://github.com/GameTechDev/XeGTAO at a5b1686c,
- *   `XeGTAO.h`, `XE_GTAO_DEFAULT_FALLOFF_RANGE` and
- *   `XE_GTAO_DEFAULT_THIN_OCCLUDER_COMPENSATION`
+ * @reference [XeGTAO](https://github.com/GameTechDev/XeGTAO): default falloff range and thin-occluder compensation
  */
 export const FILM_OCCLUSION_DEFAULTS: Required<
   Omit<IAutoMovieFilmShading.IOcclusion, "radius">

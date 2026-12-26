@@ -134,6 +134,24 @@ export function declareCarCabin(
         },
       ]),
     ],
+    fits: [
+      {
+        parts: ["mirror-stem", "roof"],
+        depth: 0.5 * l.build.sheet.roof,
+      },
+      ...(lever
+        ? [
+            {
+              parts: ["parking-lever", "parking-grip"],
+              depth: Math.max(parking.radius, parking.sleeve),
+            },
+            {
+              parts: ["parking-lever", "console"],
+              depth: parking.radius,
+            },
+          ]
+        : []),
+    ],
     connections: boxes.connections,
     joints: [
       {

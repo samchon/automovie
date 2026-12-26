@@ -58,7 +58,11 @@ const DETAIL: number = HUMAN_DIGIT_DETAIL / 2;
 const ACROSS: readonly number[] = [0.2, 0.4, 0.52, 0.62, 0.71, 0.8, 0.9, 1];
 
 /** Draw the plate of a nail. What shows of it is the nail alone; the bank round it belongs to the digit. */
-export function drawHumanNail(nail: IHumanNail, tube: IHumanLimbTube): AutoMovieGeometryLoftAssembly.ISketch {
+export function drawHumanNail(
+  nail: IHumanNail,
+  tube: IHumanLimbTube,
+  detail: number = DETAIL,
+): AutoMovieGeometryLoftAssembly.ISketch {
   const { wide, span, placeAt, distance, out, far, free } = nail;
   const skin = (share: number, x: number): AutoMovieVector3Tuple => tube.at(placeAt(share), 90 - x * span);
   const way: AutoMovieVector3Tuple = V.scale(V.sub(skin(STIFF.to, 0), skin(STIFF.from, 0)), 1 / (STIFF.to - STIFF.from));
@@ -94,5 +98,5 @@ export function drawHumanNail(nail: IHumanNail, tube: IHumanLimbTube): AutoMovie
   rows.push(...FRONT.map((share) => edge.map((point) => V.add(V.scale(point, 1 - share), V.scale(inside, share)))));
   // The root closes in the middle of its sketch.
   const start: AutoMovieVector3Tuple = V.scale(V.add(rows[0]![1 + ACROSS.length]!, rows[0]!.at(-1)!), 1 / 2);
-  return { detail: DETAIL, rows, corners: [0, edge.length - 2], start, end: inside };
+  return { detail, rows, corners: [0, edge.length - 2], start, end: inside };
 }

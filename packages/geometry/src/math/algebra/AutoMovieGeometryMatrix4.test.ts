@@ -116,6 +116,46 @@ describe("AutoMovieGeometryMatrix4", (): void => {
       "T · S scales the basis and keeps the translation",
     );
   });
+
+  test("preserves affine laws for position, transformPoint, transformDirection, multiply, and identity across scales and axes", (): void => {
+    const idA: number[] = AutoMovieGeometryMatrix4.identity();
+    const idB: number[] = AutoMovieGeometryMatrix4.identity();
+    assert.notEqual(idA, idB);
+    for (const scale of [1e-3, 1, 1e3]) {
+      const qx: IAutoMovieQuaternion = { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 };
+      const qz: IAutoMovieQuaternion = { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 };
+      const t1: IAutoMovieVector3 = { x: 2 * scale, y: -3 * scale, z: 5 * scale };
+      const s1: IAutoMovieVector3 = { x: 2, y: 3, z: 4 };
+      const m1: number[] = AutoMovieGeometryMatrix4.compose(t1, qx, s1);
+      const m2: number[] = AutoMovieGeometryMatrix4.compose(
+        { x: -1 * scale, y: 4 * scale, z: -2 * scale },
+        qz,
+        { x: 0.5, y: 2, z: 1.5 },
+      );
+      // position reads the exact translation column as a fresh record.
+      const pos: IAutoMovieVector3 = AutoMovieGeometryMatrix4.position(m1);
+      assert.deepEqual(pos, t1);
+      // transformPoint(m1 * m2, p) === transformPoint(m1, transformPoint(m2, p))
+      const prod: number[] = AutoMovieGeometryMatrix4.multiply(m1, m2);
+      const p: IAutoMovieVector3 = { x: 1 * scale, y: -2 * scale, z: 3 * scale };
+      const lhsP: IAutoMovieVector3 = AutoMovieGeometryMatrix4.transformPoint(prod, p);
+      const rhsP: IAutoMovieVector3 = AutoMovieGeometryMatrix4.transformPoint(
+        m1,
+        AutoMovieGeometryMatrix4.transformPoint(m2, p),
+      );
+      assert.ok(vclose(lhsP, rhsP, 1e-10 * scale));
+      // transformDirection ignores translation and matches transformPoint(p) - position(m).
+      const dir: IAutoMovieVector3 = AutoMovieGeometryMatrix4.transformDirection(m1, p);
+      const pt: IAutoMovieVector3 = AutoMovieGeometryMatrix4.transformPoint(m1, p);
+      assert.ok(
+        vclose(
+          dir,
+          { x: pt.x - pos.x, y: pt.y - pos.y, z: pt.z - pos.z },
+          1e-10 * scale,
+        ),
+      );
+    }
+  });
 });
 
 describe("AutoMovieGeometryMatrix4.decompose", (): void => {

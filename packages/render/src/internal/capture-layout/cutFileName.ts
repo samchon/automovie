@@ -2,8 +2,8 @@
  * The longest start of a name within a number of UTF-8 bytes that divides no
  * grapheme, so no letter loses its accent and no emoji falls apart.
  *
- * @reference Sindre Sorhus, filenamify 7.0.0 (MIT), `truncateByGraphemeBudget`:
- *   https://github.com/sindresorhus/filenamify/blob/v7.0.0/filenamify.js
+ * @reference [filenamify](https://github.com/sindresorhus/filenamify):
+ *   truncation by UTF-8 byte budget without splitting graphemes
  */
 export function cutFileName(name: string, bytes: number): string {
   const encoder: TextEncoder = new TextEncoder();

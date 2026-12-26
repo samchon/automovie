@@ -239,6 +239,26 @@ export function createDeskBoomMicArchetype(
       placeAt("microphone", { y: micY, z: micBack }, undefined, { x: 90 }),
       placeAt("popFilter", { y: micY, z: popZ }, undefined, { x: 90 }),
     ],
+    fits: [
+      { parts: ["post", "lowerArm"], depth: armRadius },
+      { parts: ["lowerArm", "upperArm"], depth: armRadius },
+      { parts: ["lowerArm", "lowerSpringLeft", "lowerSpringRight"], depth: springRadius },
+      { parts: ["upperArm", "upperSpringLeft", "upperSpringRight"], depth: springRadius },
+      {
+        parts: ["upperArm", "shockRing"],
+        depth: sum(armRadius, scaled(ring.tube, micDiameter)),
+      },
+      { parts: ["upperArm", "popArm"], depth: armRadius },
+      {
+        parts: ["shockRing", "popArm"],
+        depth: sum(scaled(popArm / 2, armDiameter), scaled(ring.tube, micDiameter)),
+      },
+      { parts: ["popFilter", "popArm"], depth: scaled(popArm / 2, armDiameter) },
+      {
+        parts: ["shockRing", ...CORDS.map(({ id }) => id)],
+        depth: scaled(ring.tube, micDiameter),
+      },
+    ],
     joints: [
       {
         id: "baseYaw",
@@ -318,7 +338,7 @@ export function createDeskBoomMicArchetype(
         length: scaled(springs.lower.from, lowerArm),
       },
       {
-        id: "micClip",
+        id: "micMount",
         at: { part: "shockRing", axes: "model", facing: forward },
         rides: "headTilt",
       },

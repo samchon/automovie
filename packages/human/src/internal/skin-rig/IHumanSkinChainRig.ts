@@ -1,5 +1,6 @@
 import type {
   IAutoMovieHumanTongueMotion,
+  IAutoMovieMeshMorphTarget,
   IAutoMovieSkinFloor,
 } from "@automovie/interface";
 
@@ -32,4 +33,9 @@ export interface IHumanSkinChainRig {
   readonly weigh: (
     surface: Pick<IHumanSkinPiece, "name" | "positions" | "indices">,
   ) => (vertex: number) => Iterable<readonly [string, number]>;
+
+  /** Optional driven morph targets built for a surface bound to this chain. */
+  readonly targets?: (
+    surface: Pick<IHumanSkinPiece, "name" | "positions" | "indices">,
+  ) => readonly IAutoMovieMeshMorphTarget[];
 }

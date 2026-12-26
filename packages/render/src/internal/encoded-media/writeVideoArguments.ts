@@ -10,6 +10,8 @@ import { writeFrameRate } from "../encoded-timing/writeFrameRate";
 import { COLOR_NAMES } from "./COLOR_NAMES";
 import type { IVideoArguments } from "./IVideoArguments";
 import { VIDEO_CONTAINERS } from "./VIDEO_CONTAINERS";
+import { hasAlphaPixelFormat } from "./hasAlphaPixelFormat";
+import { isDeepPixelFormat } from "./isDeepPixelFormat";
 import { readDeliveryFormat } from "./readDeliveryFormat";
 import { writeColorFilter } from "./writeColorFilter";
 
@@ -47,12 +49,13 @@ export function writeVideoArguments({
   const sound: IAutoMovieDeliveryFormat.IAudio | null =
     tracks.length === 0 ? null : audio;
   const ticks: boolean = VIDEO_CONTAINERS[container].ticks;
+  const deep: boolean = isDeepPixelFormat(video.pixelFormat);
 
   const inputs: string[] = [
     ...(frames.type === "files"
       ? ["-framerate", rate, "-i", frames.pattern]
       : [
-          ...["-f", "rawvideo", "-pix_fmt", "rgba"],
+          ...["-f", "rawvideo", "-pix_fmt", deep ? "rgba64le" : "rgba"],
           ...["-video_size", `${width}x${height}`],
           ...["-framerate", rate, "-i", "pipe:0"],
         ]),
@@ -82,7 +85,7 @@ export function writeVideoArguments({
     ...writeRate(video),
     ...(video.keyFrames === undefined ? [] : ["-g", `${video.keyFrames}`]),
     ...writeOptions(writeLight(video)),
-    ...["-vf", writeColorFilter(spec.frameFormat, video.color)],
+    ...["-vf", writeColorFilter(spec.frameFormat, video.color, deep, hasAlphaPixelFormat(video.pixelFormat))],
     ...["-color_primaries", COLOR_NAMES.primaries[video.color.primaries]!],
     ...["-color_trc", COLOR_NAMES.transfer[video.color.transfer]!],
     ...["-colorspace", COLOR_NAMES.matrix[video.color.matrix]!],

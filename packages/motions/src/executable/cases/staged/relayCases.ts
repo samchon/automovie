@@ -10,6 +10,7 @@ import { facing } from "../../../internal/statement/facing";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
+import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionExchange } from "../../../templates/interaction/handling/AutoMovieMotionExchange";
 import { AXES } from "./AXES";
@@ -74,12 +75,15 @@ function relay(name: string, things: ReturnType<NonNullable<companyCase.ICompany
 
 /** One runner, who begins some steps later and whose near hand does not swing while it reaches for the other one. */
 function runner(person: "a" | "b", later: number): readonly IAutoMovieStagingStatement[] {
-  const [id, busy] = [`${person} goes`, person === "a" ? "right" : "left"];
+  const [id, busy] = [`${person} goes`, person === "a" ? "right" : "left"] as const;
   const from = at(STAGE_START.id, START + later * (CRUISES[1] + CRUISES[2]));
-  const [first, ...others] = STEPS.slice(0, STEPS.length - later);
+  const free = [otherOf(busy)] as const;
+  const [first, ...others] = STEPS.slice(0, STEPS.length - later).map((step, index) =>
+    index + 1 + later >= 9 && index + 1 + later <= 13 ? { ...step, swings: free } : step,
+  );
   return [
     standsUntil(person, from),
-    runWay.runs({ person, id, from, steps: [first!, ...others], by: "scene", heels: false, swings: (side, step) => side !== busy || step + later < 9 || step + later > 13 }),
+    runWay.runs({ person, id, from, steps: [first!, ...others], by: "scene", heels: false }),
   ];
 }
 

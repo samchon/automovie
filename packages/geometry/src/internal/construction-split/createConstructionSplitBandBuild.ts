@@ -21,6 +21,7 @@ import * as AutoMovieGeometryUnitStepOperations from "../../operations/AutoMovie
 import type { IPreparedConstructionSkinCut } from "../construction-skin/IPreparedConstructionSkinCut";
 import { solidRibbonFromJet } from "../solid-join/solidRibbonFromJet";
 import { stripConstructionSplitBand } from "./stripConstructionSplitBand";
+import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const smootherstep = AutoMovieGeometryUnitStepOperations.smootherstep;
@@ -171,8 +172,8 @@ export function createConstructionSplitBandBuild(
           point: loop[k]!,
           first: AutoMovieGeometrySolidVector.scale(
             AutoMovieGeometrySolidVector.add(
-              AutoMovieGeometrySolidVector.scale(ruling, Math.cos(angle)),
-              AutoMovieGeometrySolidVector.scale(away, Math.sin(angle)),
+              AutoMovieGeometrySolidVector.scale(ruling, cosBinary64(angle)),
+              AutoMovieGeometrySolidVector.scale(away, sinBinary64(angle)),
             ),
             L,
           ),
@@ -223,7 +224,7 @@ export function createConstructionSplitBandBuild(
     const angle: number = (Math.PI / 4) * w;
     const V = AutoMovieGeometrySolidVector;
     const first: AutoMovieVector3Tuple = V.scale(
-      V.add(V.scale(ahead, Math.cos(angle)), V.scale(side, Math.sin(angle))),
+      V.add(V.scale(ahead, cosBinary64(angle)), V.scale(side, sinBinary64(angle))),
       L,
     );
     const { u, v, uu, uv, vv } = ring[k]!;

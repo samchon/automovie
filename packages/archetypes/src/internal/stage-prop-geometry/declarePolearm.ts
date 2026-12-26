@@ -134,7 +134,7 @@ export function declarePolearm(
   const top = { part: headed ? "head" : "shaft", align: { y: "max" } } as const;
   const sites: Node<IAutoMovieModelSite<Affordance>>[] = [
     {
-      id: "shaft",
+      id: "shaftGrip",
       symmetry: "round",
       at: { part: "shaft", facing: behind },
       aperture: diameter,

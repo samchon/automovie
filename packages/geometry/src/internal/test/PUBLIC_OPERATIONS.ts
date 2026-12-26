@@ -83,6 +83,8 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
   ],
   AutoMovieGeometryCubicPieceOperations: [
     "cubicAcceleration",
+    "cubicArcLength3",
+    "cubicHullBounds",
     "cubicRange",
     "cubicRate",
     "cubicTravel",

@@ -177,7 +177,7 @@ export namespace AutoMovieArchetypeProjectile {
    * The affordance ids:
    *
    * - `body`: a ball, a shot, a grenade's body or a stone, taken from `-X`.
-   * - `shaft`: an arrow's or a bolt's shaft, taken from `-Z` anywhere along it.
+   * - `shaftGrip`: an arrow's or a bolt's shaft, taken from `-Z` anywhere along it.
    * - `nock`: an arrow's or a bolt's butt, facing down along it.
    * - `nockGrip`: an arrow's or a bolt's shaft just ahead of its nock, pinched
    *   there to set the nock on a string.
@@ -188,7 +188,7 @@ export namespace AutoMovieArchetypeProjectile {
    */
   export type Affordance =
     | "body"
-    | "shaft"
+    | "shaftGrip"
     | "nock"
     | "nockGrip"
     | "tip"
@@ -373,4 +373,15 @@ export namespace AutoMovieArchetypeProjectile {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Reference measurements for each kind, in metres and kilograms. */
+  export const REFERENCE = {
+    ball: { diameter: 0.0176, mass: 0.0324 },
+    arrow: { model: "westminster", pinch: 0.03, dragCoefficient: 1.5 },
+    bolt: { model: "nmm11461", headWidth: 0.014, mass: 0.068, pinch: 0.03 },
+    roundShot: { model: "sixPounder" },
+    grenade: { fuzeRadius: 0.015 },
+    cartridge: { diameter: 0.0165 },
+    stone: {},
+  } as const;
 }

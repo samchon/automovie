@@ -2,8 +2,13 @@ import type { IQuadraticData } from "./IQuadraticData";
 import type { IQuadraticEdge } from "./IQuadraticEdge";
 
 /**
- * Apply the engine's bounded Ruiz rounds to owned data. The optional row
- * scales allow a new right-hand side to replay the same rounded operations.
+ * Apply bounded Ruiz L-infinity equilibration rounds to owned data. The
+ * optional row scales allow a new right-hand side to replay the same rounded
+ * operations.
+ *
+ * @reference Ruiz (2001), "A Scaling Algorithm to Equilibrate Both Rows and
+ *   Columns Norms in Matrices", RAL-TR-2001-034; Clarabel (Goulart & Chen 2024)
+ *   default 10 passes with cumulative scale bounds `[1e-4, 1e4]` (dimensionless).
  */
 export function equilibrateQuadraticCoefficients(
   program: IQuadraticData,
@@ -33,6 +38,9 @@ export function equilibrateQuadraticCoefficients(
   const en: Float64Array = new Float64Array(m);
   const edgeCount: number = edges !== undefined ? edges.length : 0;
 
+  // Clarabel/OSQP default: 10 Ruiz passes (dimensionless) with cumulative
+  // diagonal scaling factors clamped to [1e-4, 1e4] (dimensionless) across all
+  // coefficient magnitudes to prevent extreme rescaling.
   for (let pass: number = 0; pass < 10; pass++) {
     dn.set(p);
     if (edgeCount > 0) {
@@ -55,11 +63,13 @@ export function equilibrateQuadraticCoefficients(
       }
       dn[column] = colMax;
     }
+    // Clamp per-column cumulative scale `d[column] * dn[column]` into [1e-4, 1e4] (dimensionless).
     for (let column: number = 0; column < n; column++)
       dn[column] = Math.max(
         1e-4 / d[column]!,
         Math.min(1e4 / d[column]!, 1 / Math.sqrt(dn[column] || 1)),
       );
+    // Clamp per-row cumulative scale `e[row] * en[row]` into [1e-4, 1e4] (dimensionless).
     for (let row: number = 0; row < m; row++)
       en[row] = Math.max(
         1e-4 / e[row]!,

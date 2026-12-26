@@ -13,11 +13,12 @@ import { DINGHY_UNITS } from "./DINGHY_UNITS";
  * The dinghy's sizes: the published boat's or its author's, and the estimated
  * rest.
  *
- * @reference [RS Sailing Feva Mk2 rigging guide, 3.14 to 3.18](https://www.rssailing.com/wp-content/uploads/guides/RSFevaRiggingGuideMk2.pdf)
+ * @reference [RS Sailing Feva Mk2 rigging guide](https://www.rssailing.com/wp-content/uploads/guides/RSFevaRiggingGuideMk2.pdf):
+ *   sections 3.14 to 3.18 rigging dimensions.
  */
 export function drawDinghy(
   params: AutoMovieArchetypeDinghy.IParams,
-  { boardHead, flat, floor, slide }: AutoMovieArchetypeDinghy.IBuild,
+  { flat, floor, slide }: AutoMovieArchetypeDinghy.IBuild,
   seed?: number,
 ): IAutoMovieModelDraw<Dimension> {
   return withReference<Dimension>(
@@ -69,11 +70,6 @@ export function drawDinghy(
           terms: { mastAhead: 1, length: -floor.fore.along, mastDiameter: -0.5 },
           minimum: 0,
           reason: "The mast stands ahead of the cockpit.",
-        },
-        {
-          terms: { gooseneck: 1, trunkTop: -1, boardDepth: -1, boomDiameter: -0.5 },
-          minimum: boardHead,
-          reason: "The boom swings over the raised daggerboard.",
         },
         {
           terms: { trunkTop: 1, floorHeight: -1 },

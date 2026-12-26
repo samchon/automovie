@@ -20,6 +20,7 @@ import type { ISolidRailAtlasJet } from "./ISolidRailAtlasJet";
 import type { ISolidRailSolve } from "./ISolidRailSolve";
 import type { ISolidRailSolveAtlasSection } from "./ISolidRailSolveAtlasSection";
 import { solidRailSolveProject } from "./solidRailSolveProject";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 const searchBracketedCrossing = AutoMovieGeometryNumericSearchOperations.searchBracketedCrossing;
@@ -118,7 +119,7 @@ export function solidRailSolveAtlas(
   const m2: number = m[2];
   const widthSq: number = width * width;
   const twoWidth: number = 2 * width;
-  const scale: number = width + Math.hypot(from0, from1, from2);
+  const scale: number = width + hypotBinary64(from0, from1, from2);
   // A trial accepted from a kept point has already passed this face's trim.
   // An untrimmed chart step or a mapped foot still needs classification.
   let classifiedKept: boolean = false;
@@ -129,7 +130,7 @@ export function solidRailSolveAtlas(
     const q0: number = p[0] - from0;
     const q1: number = p[1] - from1;
     const q2: number = p[2] - from2;
-    return Math.hypot(
+    return hypotBinary64(
       q0 * m0 + q1 * m1 + q2 * m2,
       (q0 * q0 + q1 * q1 + q2 * q2 - widthSq) / twoWidth,
     );
@@ -324,7 +325,7 @@ export function solidRailSolveAtlas(
         snapshotAt(step, current, f1, f2),
       );
     const [dx0, dx1] = move;
-    const merit: number = Math.hypot(f1, f2 / twoWidth);
+    const merit: number = hypotBinary64(f1, f2 / twoWidth);
     const face0: number = current.face;
     let accepted: boolean = false;
     let k: number = 1;

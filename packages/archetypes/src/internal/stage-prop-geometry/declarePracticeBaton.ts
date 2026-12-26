@@ -3,11 +3,11 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeClub";
 import type { AutoMovieArchetypePracticeBaton } from "../../models/weapons/AutoMovieArchetypePracticeBaton";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import type { ClubDimension } from "./ClubDimension";
 import { PRACTICE_BATON_COLORS } from "./PRACTICE_BATON_COLORS";
 
 /** One straight round shaft on its butt, held near the butt by one hand. */
@@ -69,4 +69,4 @@ export function declarePracticeBaton(
   };
 }
 
-type Dimension = AutoMovieArchetypeClub.Dimension;
+type Dimension = ClubDimension;

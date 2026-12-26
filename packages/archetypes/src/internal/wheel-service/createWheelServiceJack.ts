@@ -209,6 +209,24 @@ export function createWheelServiceJack(
         surface: "rubber",
       },
     ],
+    fits: [
+      {
+        parts: ["pinion-shaft", "crank-arm"],
+        depth: {
+          operator: "max",
+          left: quantity("shaftRadius"),
+          right: quantity("crankArmRadius"),
+        },
+      },
+      {
+        parts: ["crank-arm", "crank-grip"],
+        depth: {
+          operator: "max",
+          left: quantity("crankArmRadius"),
+          right: crankGripRadius,
+        },
+      },
+    ],
     connections: [
       { parent: { part: null }, child: { part: "base", align: { y: "min" } } },
       ...guides.map(([, connection]) => connection),
@@ -218,7 +236,7 @@ export function createWheelServiceJack(
           part: null,
           cast: {
             from: { part: null },
-            stop: { plane: { part: "hub", contact: "liftPoint" } },
+            stop: { plane: { part: "hub", contact: "liftMount" } },
           },
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
@@ -272,7 +290,7 @@ export function createWheelServiceJack(
         length: crankGripLength,
       },
       {
-        id: "saddle",
+        id: "mount",
         at: { part: "saddle", align: { y: "max" } },
         width: saddleWidth,
         depth: saddleWidth,

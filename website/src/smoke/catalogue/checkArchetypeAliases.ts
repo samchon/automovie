@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 
 import { GalleryAddress } from "../../gallery/GalleryAddress";
@@ -40,30 +41,40 @@ export function checkArchetypeAliases(): void {
     }
   }
 
-  state("the catalogue", (): void => {
-    assert.deepEqual(
-      [...subjects, ...aliases].map(({ id }): string => id).sort(),
-      ArchetypeRegistry.rootIds().sort(),
-      "every producer is shown or replaced, once",
-    );
-  });
-  for (const subject of subjects) {
-    const variants: readonly string[] =
-      subject.variants.length === 0 ? [""] : subject.variants.map(({ id }): string => id);
-    for (const variant of variants)
-      state(`${subject.id} ${variant}`.trimEnd(), (): void => checkForm(catalogue, subject.id, variant));
+  const session: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    state("the catalogue", (): void => {
+      assert.deepEqual(
+        [...subjects, ...aliases].map(({ id }): string => id).sort(),
+        ArchetypeRegistry.rootIds().sort(),
+        "every producer is shown or replaced, once",
+      );
+    });
+    for (const subject of subjects) {
+      const variants: readonly string[] =
+        subject.variants.length === 0 ? [""] : subject.variants.map(({ id }): string => id);
+      for (const variant of variants)
+        state(`${subject.id} ${variant}`.trimEnd(), (): void => checkForm(catalogue, subject.id, variant, session));
+    }
+    for (const alias of aliases)
+      for (const replacement of alias.variants)
+        state(`${alias.id} ${replacement.id}`, (): void => checkAlias(catalogue, alias.id, replacement, session));
+  } finally {
+    session.close();
   }
-  for (const alias of aliases)
-    for (const replacement of alias.variants)
-      state(`${alias.id} ${replacement.id}`, (): void => checkAlias(catalogue, alias.id, replacement));
 
   if (findings.length !== 0) throw new Error(`The catalogue has faults:\n${findings.join("\n")}`);
 }
 
 /** Build one form as its page does, read its address back and move each axis it offers. */
-function checkForm(catalogue: IGalleryCatalogue, subject: string, variant: string): void {
+function checkForm(
+  catalogue: IGalleryCatalogue,
+  subject: string,
+  variant: string,
+  session: AutoMovieCompiler,
+): void {
   const request: IGalleryRequest = { subject, variant, seed: SEED, state: {}, affordances: true };
-  const { archetype, view }: GalleryArchetype.IBuilt = built(request);
+  const { archetype, view }: GalleryArchetype.IBuilt = built(request, session);
   const everything: IGalleryRequest = {
     ...request,
     affordances: false,
@@ -83,7 +94,6 @@ function checkForm(catalogue: IGalleryCatalogue, subject: string, variant: strin
       "its address reads back",
     );
 
-  const rest: string = JSON.stringify([archetype.parts, archetype.affordances]);
   for (const { id, axes } of view.joints)
     for (const [index, axis] of axes.entries()) {
       if (axis.minimum === axis.maximum) continue;
@@ -91,9 +101,9 @@ function checkForm(catalogue: IGalleryCatalogue, subject: string, variant: strin
         [id]: axes.map((each: IGalleryView.IAxis, k: number): number => (k === index ? end(each) : 0)),
       });
       if (moved.success)
-        assert.notEqual(
-          JSON.stringify([moved.value.parts, moved.value.affordances]),
-          rest,
+        assert(
+          !sameValue(moved.value.parts, archetype.parts) ||
+            !sameValue(moved.value.affordances, archetype.affordances),
           `the axis ${axis.key} moves nothing`,
         );
       else
@@ -102,6 +112,60 @@ function checkForm(catalogue: IGalleryCatalogue, subject: string, variant: strin
           `the axis ${axis.key} is refused without a reason`,
         );
     }
+}
+
+/** Exact structural comparison with identity short-circuit and early exit. */
+function sameValue(left: unknown, right: unknown): boolean {
+  if (left === right) return true;
+  if (typeof left === "number" && typeof right === "number")
+    return Number.isNaN(left) && Number.isNaN(right);
+  if (typeof left !== "object" || typeof right !== "object" || left === null || right === null)
+    return false;
+  if (Array.isArray(left) || Array.isArray(right)) {
+    if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length)
+      return false;
+    for (let i: number = 0; i < left.length; i += 1)
+      if (!sameValue(left[i], right[i])) return false;
+    return true;
+  }
+  if (ArrayBuffer.isView(left) || ArrayBuffer.isView(right)) {
+    if (
+      !ArrayBuffer.isView(left) ||
+      !ArrayBuffer.isView(right) ||
+      left.constructor !== right.constructor ||
+      left.byteLength !== right.byteLength
+    )
+      return false;
+    if (left instanceof Float32Array || left instanceof Float64Array) {
+      const b = right as Float32Array | Float64Array;
+      for (let i: number = 0; i < left.length; i += 1) {
+        const x: number = left[i]!;
+        const y: number = b[i]!;
+        if (x !== y && !(Number.isNaN(x) && Number.isNaN(y))) return false;
+      }
+      return true;
+    }
+    const a: Uint8Array = new Uint8Array(left.buffer, left.byteOffset, left.byteLength);
+    const b: Uint8Array = new Uint8Array(right.buffer, right.byteOffset, right.byteLength);
+    for (let i: number = 0; i < a.length; i += 1)
+      if (a[i] !== b[i]) return false;
+    return true;
+  }
+  const a: Record<string, unknown> = left as Record<string, unknown>;
+  const b: Record<string, unknown> = right as Record<string, unknown>;
+  const keysA: string[] = Object.keys(a);
+  for (let i: number = 0; i < keysA.length; i += 1) {
+    const key: string = keysA[i]!;
+    const valueA: unknown = a[key];
+    if (valueA === undefined) continue;
+    if (!Object.hasOwn(b, key) || !sameValue(valueA, b[key])) return false;
+  }
+  const keysB: string[] = Object.keys(b);
+  for (let i: number = 0; i < keysB.length; i += 1) {
+    const key: string = keysB[i]!;
+    if (b[key] !== undefined && a[key] === undefined) return false;
+  }
+  return true;
 }
 
 /** The end of an axis's travel away from rest. */
@@ -120,6 +184,7 @@ function checkAlias(
   catalogue: IGalleryCatalogue,
   subject: string,
   replacement: IGalleryCatalogue.IAliasVariant,
+  session: AutoMovieCompiler,
 ): void {
   const saved: IGalleryRequest = { subject, variant: replacement.id, seed: SEED, state: {}, affordances: false };
   const opened: IGalleryRequest = GalleryAddress.decode(GalleryAddress.encode(saved), catalogue);
@@ -129,8 +194,8 @@ function checkAlias(
     "it opens its replacement with the same seed",
   );
 
-  const former: GalleryCatalogue.Model = built(saved).archetype;
-  const named: GalleryCatalogue.Model = built(opened).archetype;
+  const former: GalleryCatalogue.Model = built(saved, session).archetype;
+  const named: GalleryCatalogue.Model = built(opened, session).archetype;
   assert.deepEqual(plain(named), plain(former), "it keeps the model");
   const jointed: ReadonlySet<string> = new Set(
     named.affordances
@@ -168,8 +233,8 @@ function checkAlias(
 }
 
 /** Build a request as the page does. */
-function built(request: IGalleryRequest): GalleryArchetype.IBuilt {
-  const result: ReturnType<typeof GalleryArchetype.build> = GalleryArchetype.build(request);
+function built(request: IGalleryRequest, session: AutoMovieCompiler): GalleryArchetype.IBuilt {
+  const result: ReturnType<typeof GalleryArchetype.build> = GalleryArchetype.build(request, session);
   assert(result.success, result.success ? undefined : result.errors.map(({ reason }): string => reason).join("; "));
   return result.value;
 }

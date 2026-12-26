@@ -54,6 +54,17 @@ export function findFirst(
   const before: readonly (ILeafPart | null)[] | null = windows[begin -
     1]?.parts ??
     null;
+  // Call-local memo keyed by exact (start, end) and preceding `known` reference so passes 2-3 reuse pass 1 enclosures.
+  const memo: Map<
+    number,
+    Map<
+      number,
+      {
+        readonly known: readonly (ILeafPart | null)[] | null;
+        readonly parts: readonly (ILeafPart | null)[];
+      }
+    >
+  > = new Map();
   const walk = (
     look: (
       miss: IEnclosed,
@@ -63,15 +74,26 @@ export function findFirst(
     walkMisses<readonly (ILeafPart | null)[]>(
       spans,
       before,
-      (start, end, known) =>
-        leaves.map((leaf, index) =>
+      (start, end, known) => {
+        let byEnd = memo.get(start);
+        const cached = byEnd?.get(end);
+        if (cached !== undefined && cached.known === known) return cached.parts;
+        const parts: readonly (ILeafPart | null)[] = leaves.map((leaf, index) =>
           leaf.enclose(start, end, known?.[index] ?? null),
-        ),
+        );
+        if (byEnd === undefined) {
+          byEnd = new Map();
+          memo.set(start, byEnd);
+        }
+        byEnd.set(end, { known, parts });
+        return parts;
+      },
       (parts, interval) => look(combine(parts), interval),
     );
 
   let least: number = Infinity;
   let found: number | null = null;
+  let firstInteriorZero: number | null = null;
   walk((miss, { start, end }) => {
     least = Math.min(least, miss.first, miss.last);
     if (miss.least > 0) return "go";
@@ -79,12 +101,22 @@ export function findFirst(
       found = start;
       return "stop";
     }
-    if (end - start > shortest || miss.first > 0.25) return "halve";
-    if (miss.last > 0) return "go";
+    const middle: number = start + (end - start) / 2;
+    const canHalve: boolean = middle > start && middle < end;
+    if (end - start > shortest && canHalve) return "halve";
+    if (miss.last > 0) {
+      if (firstInteriorZero === null) firstInteriorZero = start;
+      return "go";
+    }
+    if (miss.first > 0.25 && canHalve) return "halve";
     found = start;
     return "stop";
   });
-  if (found !== null) return found;
+  if (found !== null)
+    return firstInteriorZero !== null && firstInteriorZero < found
+      ? firstInteriorZero
+      : found;
+  if (firstInteriorZero !== null) return firstInteriorZero;
 
   walk((miss, { start, end }) => {
     least = Math.min(least, miss.first, miss.last);

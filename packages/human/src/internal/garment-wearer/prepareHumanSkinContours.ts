@@ -28,13 +28,13 @@ export function prepareHumanSkinContours(
   const highs: Float64Array = new Float64Array(lows.length);
   let axis: IAutoMovieVector3 | null = null;
 
-  // Its `_edge_z`, `_face_min_z` and `_face_max_z`, kept while the normal stays.
+  // Its `_edge_z`, `_face_min_z` and `_face_max_z`, kept while the exact normal (including signed zero) stays.
   function turn(normal: IAutoMovieVector3): void {
     if (
       axis &&
-      axis.x === normal.x &&
-      axis.y === normal.y &&
-      axis.z === normal.z
+      Object.is(axis.x, normal.x) &&
+      Object.is(axis.y, normal.y) &&
+      Object.is(axis.z, normal.z)
     )
       return;
     axis = { x: normal.x, y: normal.y, z: normal.z };

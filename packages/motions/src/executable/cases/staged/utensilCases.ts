@@ -206,7 +206,7 @@ function cranksJack(): IStagedCase {
       jointKept("jack", "turn", 0, { until: at("cranks/contact") }), propAct.shapes("grips", BEGIN, "right", FINGERS.gripped, 0.7, at("cranks/end")),
       propAct.drives({ id: "cranks", from: BEGIN, join: barGrip.join("right", { on: onPart("jack", "grip"), radius: REFERENCE.crankGripRadius, turn: 180 }), joint: ["jack", "turn"], arrives: 0.7, values: [[turned, 0.9]], lasts: 0.1 }),
       propAct.home(at("cranks/end"), "right", 0.6), jointKept("jack", "turn", turned, { from: at("cranks/end") }),
-      seen.moved(onPart("jack", "saddle"), "cranks/contact", "cranks/value0", { least: rises - 0.002, most: rises + 0.002 }, AXES.up),
+      seen.moved(onPart("jack", "mount"), "cranks/contact", "cranks/value0", { least: rises - 0.002, most: rises + 0.002 }, AXES.up),
     ],
   });
 }
@@ -223,8 +223,8 @@ function reseatsWheel(): IStagedCase {
     ],
     does: () => [
       // The fingers go ahead over the tread, whose upright is the length of the site.
-      ...propAct.steadies("left takes", "left", BEGIN, worked(gripOf({ side: "left", on: onPart("wheel", "gripLeft"), fingers: AXES.back, before: { y: 0.005 } })), 0.6, at("goes/arrival2", 0.2)),
-      ...propAct.steadies("right takes", "right", BEGIN, worked(gripOf({ side: "right", on: onPart("wheel", "gripRight"), before: { y: 0.005 } })), 0.6, at("goes/arrival2", 0.2)),
+      ...propAct.steadies("left takes", "left", BEGIN, worked(gripOf({ side: "left", on: onPart("wheel", "leftGrip"), fingers: AXES.back, before: { y: 0.005 } })), 0.6, at("goes/arrival2", 0.2)),
+      ...propAct.steadies("right takes", "right", BEGIN, worked(gripOf({ side: "right", on: onPart("wheel", "rightGrip"), before: { y: 0.005 } })), 0.6, at("goes/arrival2", 0.2)),
       propAct.joins("wheel sits", STAGE_START, { a: wheel, b: hub }, at("goes/begin")), propAct.joins("wheel sits again", at("goes/arrival2"), { a: wheel, b: hub }, null),
       propAct.leads("goes", at("right takes/contact", 0.2), wheel, [[off(out), 0.7], [off(out), 0.35], [off(0), 0.7]]),
     ],

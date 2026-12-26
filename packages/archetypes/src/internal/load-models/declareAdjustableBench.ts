@@ -114,8 +114,8 @@ export function declareAdjustableBench(
     name: "adjustable weight bench",
     draw,
     relations: [
-      // The lowered head end stays over the base and the floor.
-      { type: "apart", things: ["back-pad"], from: ["spine", ...feet.map(({ name }) => name)] },
+      // The lowered head end stays over the base and the floor, and the two pads pass clear.
+      { type: "apart", things: ["back-pad"], from: ["seat-pad", "spine", ...feet.map(({ name }) => name)] },
       { type: "above", things: ["back-pad", ...(held ? ["roller"] : [])] },
     ],
     parts: [
@@ -201,17 +201,13 @@ export function declareAdjustableBench(
           ]
         : []),
     ],
-    // The roller's post ends in the roller's axis, and each prop on what it holds up.
-    fits: [
-      ...(held
-        ? [
-            { parts: ["roller-post", "roller"], depth: { operator: "*" as const, left: 0.5, right: rollerDiameter } },
-            { parts: ["foot-front", "roller-post"], depth: thin },
-          ]
-        : []),
-      { parts: ["back-support", "spine", "back-pad"], depth: thin },
-      { parts: ["seat-support", "yoke", "seat-pad"], depth: thin },
-    ],
+    // The roller's post ends in the roller's axis.
+    fits: held
+      ? [
+          { parts: ["roller-post", "roller"], depth: { operator: "*" as const, left: 0.5, right: rollerDiameter } },
+          { parts: ["foot-front", "roller-post"], depth: thin },
+        ]
+      : [],
     connections: [
       {
         parent: { part: null, offset: { y: height, z: { operator: "*", left: -1, right: halfGap } } },
@@ -318,8 +314,8 @@ export function declareAdjustableBench(
       sitting({ id: "seat", at: { part: "seat-pad", align: { y: "max", z: "max" } }, width, depth: seat }),
       { id: "edge", at: { part: "back-pad", align: { x: "max", y: "max" } }, depth: back },
       ...([
-        { id: "headLeft", side: 1 },
-        { id: "headRight", side: -1 },
+        { id: "leftHeadGrip", side: 1 },
+        { id: "rightHeadGrip", side: -1 },
       ] as const).map(({ id, side }): Site => ({
         id,
         symmetry: "none",
@@ -335,7 +331,7 @@ export function declareAdjustableBench(
       ...(held
         ? [
             {
-              id: "legHold",
+              id: "legRest",
               symmetry: "round",
               materialPart: "roller",
               at: {

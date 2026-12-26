@@ -59,6 +59,12 @@ export function tryDirect(
   };
   join(start);
 
+  const worstMiss = ({ misses }: IPoseState): number =>
+    misses.reduce((most: number, { most: one }): number => Math.max(most, one), 0);
+  let bestMiss: number = worstMiss(start);
+  let stalled: number = 0;
+  let noProgress: number = 0;
+
   const last: number = Math.min(ROUNDS, limit);
   for (let round: number = 1; round <= last; ++round) {
     const { ease, box } = now;
@@ -143,8 +149,14 @@ export function tryDirect(
       change: number,
       unknown: number,
     ): boolean => {
-      const { kind, body } = freedoms[unknown]!;
-      return Math.abs(change) > (kind === "shift" || kind === "slide" ? SHIFT * bodies[body]!.reach : TURN);
+      const { kind, body, step: trustStep } = freedoms[unknown]!;
+      return Math.abs(change) > (
+        kind === "shift"
+          ? SHIFT_TO_STEP * trustStep
+          : kind === "slide"
+            ? SHIFT * bodies[body]!.reach
+            : TURN
+      );
     });
     const beyond: boolean = linesToward(box, step).some(
       ({ terms, room }) => terms.reduce((sum: number, [unknown, share]) => sum + share * step[unknown]!, 0) > room + SMALL,
@@ -155,12 +167,13 @@ export function tryDirect(
       problem,
       movePose(problem, now.pose, step),
       spared,
+      true,
     );
     if (join(next)) anew = true;
     const small: boolean = step.every(
       (change: number, unknown: number): boolean => Math.abs(change) <= SMALL * freedoms[unknown]!.width,
     );
-    if (within && small && !anew) {
+    if (small && !anew) {
       let wrong: boolean = false;
       pressed.forEach((side: number, unknown: number): void => {
         if (
@@ -179,6 +192,21 @@ export function tryDirect(
       if (!wrong) return { state: holds(next) ? next : null, rounds: round };
       series(null);
     }
+    const nextMiss: number = worstMiss(next);
+    if (nextMiss <= 1) {
+      bestMiss = Math.min(bestMiss, nextMiss);
+      stalled = 0;
+      noProgress = 0;
+    } else if (nextMiss < STALL_IMPROVE * bestMiss) {
+      bestMiss = nextMiss;
+      stalled = 0;
+      noProgress = 0;
+    } else {
+      ++noProgress;
+      if (!anew) ++stalled;
+      if (stalled >= STALL_ROUNDS || noProgress >= CYCLE_ROUNDS)
+        return { state: null, rounds: round };
+    }
     now = next;
   }
   return { state: null, rounds: Math.max(last, 0) };
@@ -189,10 +217,22 @@ const PASSED: number = 0.01;
 
 /** Greatest number of rounds. A near target takes 3 to 7. */
 const ROUNDS: number = 12;
+
+/** Minimum fractional reduction in worst miss per round to count as progress on an unmet pose. */
+const STALL_IMPROVE: number = 0.99;
+
+/** Consecutive stagnant rounds without active-set changes before handing off to the ranked solver. */
+const STALL_ROUNDS: number = 3;
+
+/** Consecutive rounds without miss reduction (even across active-set toggles) before handing off. */
+const CYCLE_ROUNDS: number = 5;
 /** Longest step for which one straight line is trusted: radians, and as a part of the reach. */
 const TURN: number = 1;
 
 const SHIFT: number = 0.7;
+
+/** Ratio of direct-try shift cap (`0.7 * reach`) to trust-region step (`0.5 * reach`). */
+const SHIFT_TO_STEP: number = SHIFT / 0.5;
 
 /** What the first try found. */
 interface IDirectTry {

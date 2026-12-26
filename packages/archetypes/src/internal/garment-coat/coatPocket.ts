@@ -17,7 +17,7 @@ export function coatPocket(
   const inner: number = centre - width / 2;
   const outer: number = centre + width / 2;
   const pocket: IGarmentPocket = {
-    id: side === "left" ? "pocketLeft" : "pocketRight",
+    id: side === "left" ? "leftPocket" : "rightPocket",
     mouth: [{ x: outer, y: level }, { x: inner, y: level }],
     corners: [{ x: inner, y: level - depth }, { x: outer, y: level - depth }],
     depth,

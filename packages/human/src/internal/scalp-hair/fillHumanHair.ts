@@ -47,7 +47,7 @@ export function fillHumanHair(
   shown: (root: number) => number,
   centre: AutoMovieVector3Tuple,
   part: number,
-  grow: (roots: IHumanPickedHairRoots) => IHumanHairStrands,
+  grow: (roots: IHumanPickedHairRoots, prior?: IHumanHairStrands) => IHumanHairStrands,
 ): IHumanHairStrands {
   const surfaced: number = Math.ceil(SURFACE * count);
   const main: number = Math.min(roots.count, surfaced);
@@ -118,7 +118,8 @@ export function fillHumanHair(
       for (let i: number = starts[hair]!; i < starts[hair + 1]!; ++i) cover[cells[i]!]! += weight * shares[i]! / part;
     }
   }
-  return grow(join(first, chosen.subarray(0, at), weights.subarray(0, at), random));
+  if (at === 0) return surface;
+  return grow(join(first, chosen.subarray(0, at), weights.subarray(0, at), random), surface);
 }
 
 /** Index of the first rung over a value. */

@@ -129,4 +129,145 @@ describe("AutoMovieGeometryPlanarGeometry containment", (): void => {
     assert.ok(AutoMovieGeometryPlanarGeometry.placeInRing({ x: 0, y: 1 }, circleHull) >= 0 &&
         AutoMovieGeometryPlanarGeometry.placeInRing({ x: 0, y: -1 }, circleHull) >= 0, "two half-turn arcs retain both radius-one extrema");
   });
+
+  test("varies unrelated planar polygons, scales and degenerate rings across all public operations", (): void => {
+    for (const scale of [1e-2, 1, 1e2]) {
+      const rect: readonly IAutoMovieVector2[] = [
+        { x: 1 * scale, y: 2 * scale },
+        { x: 5 * scale, y: 2 * scale },
+        { x: 5 * scale, y: 8 * scale },
+        { x: 1 * scale, y: 8 * scale },
+      ];
+      const tol: number = 1e-11 * scale;
+
+      // outlineCentroid (CCW, CW, zero-area collinear fallback, empty -> NaN)
+      const cCcw: IAutoMovieVector2 =
+        AutoMovieGeometryPlanarGeometry.outlineCentroid(rect);
+      const cCw: IAutoMovieVector2 =
+        AutoMovieGeometryPlanarGeometry.outlineCentroid([...rect].reverse());
+      assert.ok(Math.abs(cCcw.x - 3 * scale) <= tol && Math.abs(cCcw.y - 5 * scale) <= tol);
+      assert.ok(Math.abs(cCw.x - 3 * scale) <= tol && Math.abs(cCw.y - 5 * scale) <= tol);
+
+      // planarRounding scales linearly with coordinate reach
+      const rounding: number = AutoMovieGeometryPlanarGeometry.planarRounding(rect);
+      assert.ok(rounding > 0 && rounding < 1e-12 * scale);
+
+      // planarSide, pointOnSegment, segmentsMeet
+      assert.equal(
+        AutoMovieGeometryPlanarGeometry.planarSide(rect[0]!, rect[1]!, rect[2]!),
+        1,
+      );
+      assert.equal(
+        AutoMovieGeometryPlanarGeometry.planarSide(rect[1]!, rect[0]!, rect[2]!),
+        -1,
+      );
+      assert.equal(
+        AutoMovieGeometryPlanarGeometry.planarSide(rect[0]!, rect[1]!, {
+          x: 3 * scale,
+          y: 2 * scale,
+        }),
+        0,
+      );
+      assert.equal(
+        AutoMovieGeometryPlanarGeometry.pointOnSegment(
+          { x: 3 * scale, y: 2 * scale },
+          rect[0]!,
+          rect[1]!,
+        ),
+        true,
+      );
+      assert.equal(
+        AutoMovieGeometryPlanarGeometry.pointOnSegment(
+          { x: 6 * scale, y: 2 * scale },
+          rect[0]!,
+          rect[1]!,
+        ),
+        false,
+      );
+      assert.equal(
+        AutoMovieGeometryPlanarGeometry.segmentsMeet(
+          { x: 0, y: 0 },
+          { x: 2 * scale, y: 2 * scale },
+          { x: 0, y: 2 * scale },
+          { x: 2 * scale, y: 0 },
+        ),
+        "cross",
+      );
+      assert.equal(
+        AutoMovieGeometryPlanarGeometry.segmentsMeet(
+          { x: 0, y: 0 },
+          { x: 2 * scale, y: 0 },
+          { x: 2 * scale, y: 0 },
+          { x: 2 * scale, y: 2 * scale },
+        ),
+        "touch",
+      );
+      assert.equal(
+        AutoMovieGeometryPlanarGeometry.segmentsMeet(
+          { x: 0, y: 0 },
+          { x: 1 * scale, y: 0 },
+          { x: 2 * scale, y: 0 },
+          { x: 3 * scale, y: 0 },
+        ),
+        null,
+      );
+
+      // polygonBounds & polygonShortestEdge
+      const bounds = AutoMovieGeometryPlanarGeometry.polygonBounds(rect);
+      assert.deepEqual(bounds, {
+        min: { x: 1 * scale, y: 2 * scale },
+        max: { x: 5 * scale, y: 8 * scale },
+      });
+      assert.ok(
+        Math.abs(
+          AutoMovieGeometryPlanarGeometry.polygonShortestEdge(rect) - 4 * scale,
+        ) <= tol,
+      );
+
+      // polygonIsSimple & polygonsOverlap
+      assert.equal(AutoMovieGeometryPlanarGeometry.polygonIsSimple(rect), true);
+      const bowtie: readonly IAutoMovieVector2[] = [
+        { x: 0, y: 0 },
+        { x: 2 * scale, y: 2 * scale },
+        { x: 2 * scale, y: 0 },
+        { x: 0, y: 2 * scale },
+      ];
+      assert.equal(AutoMovieGeometryPlanarGeometry.polygonIsSimple(bowtie), false);
+
+      const shifted: readonly IAutoMovieVector2[] = rect.map(
+        (p: IAutoMovieVector2): IAutoMovieVector2 => ({
+          x: p.x + 10 * scale,
+          y: p.y,
+        }),
+      );
+      const touching: readonly IAutoMovieVector2[] = rect.map(
+        (p: IAutoMovieVector2): IAutoMovieVector2 => ({
+          x: p.x + 4 * scale,
+          y: p.y,
+        }),
+      );
+      assert.equal(AutoMovieGeometryPlanarGeometry.polygonsOverlap(rect, shifted), false);
+      assert.equal(AutoMovieGeometryPlanarGeometry.polygonsOverlap(rect, touching), true);
+      assert.equal(AutoMovieGeometryPlanarGeometry.polygonsOverlap(rect, rect), true);
+    }
+
+    // Degenerate / empty ring no-value behavior
+    const emptyCentroid: IAutoMovieVector2 =
+      AutoMovieGeometryPlanarGeometry.outlineCentroid([]);
+    assert.ok(Number.isNaN(emptyCentroid.x) && Number.isNaN(emptyCentroid.y));
+    assert.deepEqual(
+      AutoMovieGeometryPlanarGeometry.outlineCentroid([
+        { x: 0, y: 0 },
+        { x: 4, y: 0 },
+      ]),
+      { x: 2, y: 0 },
+    );
+    assert.equal(AutoMovieGeometryPlanarGeometry.planarRounding([]), 0);
+    assert.equal(AutoMovieGeometryPlanarGeometry.polygonShortestEdge([]), Infinity);
+    assert.deepEqual(AutoMovieGeometryPlanarGeometry.polygonBounds([]), {
+      min: { x: Infinity, y: Infinity },
+      max: { x: -Infinity, y: -Infinity },
+    });
+    assert.equal(AutoMovieGeometryPlanarGeometry.placeInRing({ x: 0, y: 0 }, []), -1);
+  });
 });

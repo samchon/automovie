@@ -17,7 +17,7 @@ import { SUN_SHADOW_PARTS } from "./SUN_SHADOW_PARTS";
  * down to the lowest receiver.
  *
  * @reference F. Zhang et al., "Parallel-Split Shadow Maps for Large-scale Virtual Environments", VRCIA 2006
- * @reference three.js r187, examples/jsm/lights/SunLightShadow.js (`updateMatrices`); https://github.com/mrdoob/three.js
+ * @reference [three.js](https://github.com/mrdoob/three.js): cascaded sun-shadow frustum matrix updates
  */
 export function planSunShadow(props: IPlanSunShadowProps): ISunShadowPart[] {
   const { nearCorners, farCorners, casters, receivers, resolution } = props;

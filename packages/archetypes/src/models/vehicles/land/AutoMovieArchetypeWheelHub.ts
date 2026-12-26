@@ -11,7 +11,7 @@ export namespace AutoMovieArchetypeWheelHub {
    * - `spin`: the flange's turn about the axle, degrees, forward positive.
    * - `mount`: the wheel's seat on the flange, +Y out along the axle.
    * - `fastenerMount`: the pilot's outer face, which takes the fastener.
-   * - `liftPoint`: the carrier's underside, where a jack bears.
+   * - `liftMount`: the carrier's underside, where a jack bears.
    */
   export type Affordance = AutoMovieArchetypeWheelService.HubAffordance;
 
@@ -36,4 +36,7 @@ export namespace AutoMovieArchetypeWheelHub {
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     return createWheelServiceHub(params);
   }
+
+  /** Reference hub mass in kilograms. */
+  export const REFERENCE = { mass: 12 } as const;
 }

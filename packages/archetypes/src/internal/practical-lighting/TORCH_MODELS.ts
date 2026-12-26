@@ -3,11 +3,9 @@ import type { AutoMovieArchetypeTorch } from "../../models/props/equipment/AutoM
 /**
  * Torches by length, barrel diameter, head diameter and mass with batteries.
  *
- * @reference Maglite, 2-Cell D LED specifications,
- *   https://maglite.com/pages/specifications-maglite-2-cell-d-led-flashlight:
+ * @reference [Maglite, 2-Cell D LED specifications](https://maglite.com/pages/specifications-maglite-2-cell-d-led-flashlight):
  *   `twoCellD`.
- * @reference Maglite, 3-Cell D LED specifications,
- *   https://maglite.com/pages/specifications-maglite-3-cell-d-led-flashlight:
+ * @reference [Maglite, 3-Cell D LED specifications](https://maglite.com/pages/specifications-maglite-3-cell-d-led-flashlight):
  *   `threeCellD`.
  */
 export const TORCH_MODELS = {

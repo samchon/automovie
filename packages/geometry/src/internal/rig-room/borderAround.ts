@@ -15,11 +15,15 @@ import { swingAxis } from "./swingAxis";
  * The map from a swing to the direction of its axis makes no way longer. So the direction stays
  * in a cap around the one in the middle, as wide as the swings are away. Seen from the pole, a
  * cap that holds neither the pole nor the direction opposite to it spreads over
- * `asin(sin reach / sin angle)` of azimuth to each side. Any other one can have every azimuth.
+ * `asin(sin reach / sin angle)` of azimuth to each side (spherical law of sines for a right
+ * spherical triangle tangent to the cap). Any other one can have every azimuth (`180` degrees to
+ * each side, wrapped modulo `360` degrees per full turn).
  *
  * All swings lie within the border when `angle.most` is no more than `most.least`, and none does
  * when `angle.least` is more than `most.most`.
  *
+ * @reference Todhunter (1886), *Spherical Trigonometry*, Ch. IV (spherical law of sines for
+ *   the tangent azimuth half-width of a spherical cap; `180`° half-turn, `360`° full turn).
  * @param reach Length to which another swing differs, degrees.
  * @returns `null` for a ball without a measured border.
  */
@@ -38,17 +42,28 @@ export function borderAround(
   const turned: number = reach < angle && angle + reach < 180
     ? asinBinary64(Math.min(1, sinBinary64(reach * DEG2RAD) / out)) / DEG2RAD
     : 180;
-  const seen: readonly number[] = [
-    ...[azimuth - turned, azimuth + turned].map((at) => readBorderRow(rows, positiveModulo(at, 360)).most),
-    ...rows.filter(({ at }) => Math.abs(positiveModulo(at - azimuth + 180, 360) - 180) <= turned).map((
-      { most },
-    ) => most),
-  ];
+  const lowEnd: number = readBorderRow(
+    rows,
+    positiveModulo(azimuth - turned, 360),
+  ).most;
+  const highEnd: number = readBorderRow(
+    rows,
+    positiveModulo(azimuth + turned, 360),
+  ).most;
+  let leastMost: number = Math.min(lowEnd, highEnd);
+  let greatestMost: number = Math.max(lowEnd, highEnd);
+  for (let i: number = 0; i < rows.length; ++i) {
+    const row = rows[i]!;
+    if (Math.abs(positiveModulo(row.at - azimuth + 180, 360) - 180) <= turned) {
+      if (row.most < leastMost) leastMost = row.most;
+      if (row.most > greatestMost) greatestMost = row.most;
+    }
+  }
   return {
     angle: {
       least: Math.max(0, angle - reach),
       most: Math.min(180, angle + reach),
     },
-    most: { least: Math.min(...seen), most: Math.max(...seen) },
+    most: { least: leastMost, most: greatestMost },
   };
 }

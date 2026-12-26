@@ -1,0 +1,19 @@
+# src/models/animals/wildlife/AutoMovieArchetypeInsect.ts#AutoMovieArchetypeInsect.create
+
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
+
+The family declares its model and variants through the SDK from `sizes`, `build` and `colors`. A review of the springs, cords, cloth, bends and formings in the source it reaches found no computed or stiff stand-in that breaks this clause.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
+
+In `src/internal/jointed-legs/declareJointedBuild.ts`, the AABB bounding-box overlap loop (`rodBounds` / `bounds`) is removed; structurally joined attachment pairs declare authored seating depths directly from their part sizes for the compiler to admit.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+`src/executable/cases/animalAndAircraftModels.test.ts` and `src/executable/cases/wildlifeCases.ts` call it and passed in CI run 51805852049 at `5800ea4073`; the archetypes source it reaches is unchanged since. The case harness reads the model's mass, the ends of its finite joint travels and its sites. A faulty case or test expects the finding for an input it cannot honour, and each parameter is named by a test, case, input table or band. Engine packages changed after that run and were not run again.
+
+- satisfied: true

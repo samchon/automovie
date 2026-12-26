@@ -20,25 +20,22 @@ import type { IAutoMovieLoftParameter } from "./IAutoMovieLoftParameter";
  *
  * - `polar`: phase is the polar angle about the chain axis, unwrapped to increase
  *   monotonically. It requires a section that is star-shaped about the axis
- *   point, which holds for limb shafts.
- * - `sagittal`: phase 0 is the front crossing of the plane `z = axis z`, phase pi
- *   is the back crossing, and each half is parameterized by its arclength. It
- *   accepts non-star sections such as the shoulder girdle, where an arm lobe
- *   leaves the torso, provided the most forward and most rearward crossings of
- *   that plane are the anatomical front and back.
- * - `arclength`: phase 0 is the same front crossing and the whole outline is
- *   parameterized by its arclength. It is the rule of chains whose bottom
- *   section is a contact of several children, such as a palm whose fingers
- *   touch: the contact point is passed twice, and a polar angle would give both
- *   passes the same phase while arclength separates them.
+ *   point.
+ * - `halves`: phase 0 is the extreme `+X` crossing of the plane `z = axis z`,
+ *   phase pi is the extreme `-X` crossing, and each half is parameterized by
+ *   its arclength. It accepts non-star sections with lateral lobes, provided
+ *   the plane `z = axis z` crosses the outline at least twice.
+ * - `arclength`: phase 0 is the same `+X` crossing and the whole outline is
+ *   parameterized by its arclength. It handles outlines that revisit a contact
+ *   point where polar angles would collide.
  */
 export namespace AutoMovieGeometryLoftParameter {
   /**
    * Phase of every polygon vertex under a rule.
    *
-   * Polar phases are unwrapped and monotone. Sagittal phases lie in `[0, 2pi)`
-   * and wrap once at the front anchor. Evaluation of a harmonic curve is
-   * periodic, so both forms address the same points.
+   * Polar phases are unwrapped and monotone. Split-half and arclength phases
+   * lie in `[0, 2pi)` and wrap once at the `+X` anchor. Evaluation of a
+   * harmonic curve is periodic, so both forms address the same points.
    *
    * The rule's reference point is the polygon's area centroid, computed here
    * rather than supplied. A vertex mean would depend on how densely each

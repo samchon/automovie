@@ -5,6 +5,9 @@ import { clampNumber } from "./clampNumber";
 const OPTIONAL: Readonly<Record<string, ReadonlySet<string>>> = {
   links: new Set(["contents", "drawn", "flow", "round", "sides"]),
   joints: new Set([
+    "breaks",
+    "force",
+    "moment",
     "rangeBy",
     "comfort",
     "stiffness",
@@ -20,7 +23,7 @@ const OPTIONAL: Readonly<Record<string, ReadonlySet<string>>> = {
     "twistBySwing",
   ]),
   channels: new Set(["speed", "tolerance"]),
-  couplings: new Set(["holds"]),
+  couplings: new Set(["holds", "breaks", "force", "moment"]),
   sites: new Set(["material", "rolls", "turns", "holds", "load", "pull"]),
   ends: new Set(["bend", "cadence", "push", "hangs"]),
   carriers: new Set([
@@ -130,7 +133,7 @@ export function listRigRemedies(
   return [exchangeBounds(segments, holders[segments.length - 1]) ?? nearest ?? [], found.reverse()].flat();
 }
 
-/** Whether an entry can go alone. A loose part of joints needs one of them. */
+/** Whether an entry can go alone. A group of joints or weighted points needs at least one. */
 function isLoneEntry(
   part: string,
   segments: Reading.ReadingPath,
@@ -139,9 +142,8 @@ function isLoneEntry(
 ): boolean {
   if (part === "landmarks" && segments[index - 2] === "layers") return true;
   const name: string = `${segments[index - 1]}`;
-  if (part === "loose" && name === "joints")
-    return Array.isArray(list) &&
-    list.length > 1;
+  if (part === "loose" && (name === "joints" || name === "points"))
+    return Array.isArray(list) && list.length > 1;
   return LISTS[part]?.has(name) === true && Array.isArray(list);
 }
 

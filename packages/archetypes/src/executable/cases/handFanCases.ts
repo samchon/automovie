@@ -140,6 +140,24 @@ export const handFanCases: Readonly<Record<string, IArchetypeCase>> = {
       facingPromise("face", "z", 0),
     ],
   },
+  "handFan-paddle-custom-build": {
+    create: () =>
+      AutoMovieArchetypeHandFan.create({
+        kind: "paddle",
+        ...REFERENCE.paddle,
+        build: { spine: { length: 0.5, width: 0.6, depth: 1.5 } },
+      }),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      {
+        name: "the spine runs its authored share of the blade radius",
+        read: { type: "extent", along: "y", parts: ["spine"] },
+        equals: 0.5 * REFERENCE.paddle.bladeRadius,
+        within: 1e-6,
+      },
+    ],
+  },
   "handFan-folding-spread-past-its-stop": {
     create: () => folding(),
     state: { spread: 170 },

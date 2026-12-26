@@ -57,6 +57,8 @@ describe("preparePhysicalShapeNormal", () => {
     assert.deepEqual(normal({ x: 0.5, y: 0.499, z: 0 }, fallback), { x: 1, y: 0, z: 0 });
     for (const off of [-1e-12, 0, 1e-12])
       assert.deepEqual(normal({ x: 0.5, y: 0.5 + off, z: 0 }, fallback), { x: 1, y: 0, z: 0 });
+    // A depth difference above sqrt(2) times the weld distance leaves the bisector.
+    assert.deepEqual(normal({ x: 0.5, y: 0.5 + 1.2e-12, z: 0 }, fallback), { x: 0, y: 1, z: 0 });
   });
 
   it("borrows the fallback on a hull whose points span no volume", () => {

@@ -98,7 +98,7 @@ export const dinghyCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "dinghy-boom-under-the-raised-board": [
       { gooseneck: 0.7 },
-      "The boom swings over the raised daggerboard.",
+      "boom-beam",
     ],
   }),
 };

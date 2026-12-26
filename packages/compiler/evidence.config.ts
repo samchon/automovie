@@ -3,19 +3,27 @@ import type { IEvidenceConfig } from "@wrtnlabs/evidence";
 const config = {
   claims: [
     {
-      name: "engine services",
+      name: "compiler sdk",
       type: "typescript",
       root: "src",
-      files: [
-        "services/AutoMovieCompilerMotionLayout.ts",
-        "services/AutoMovieCompilerMotionLoading.ts",
-        "services/AutoMovieCompilerMotionStoring.ts",
-        "services/AutoMovieCompilerRecording.ts",
-        "services/AutoMovieCompilerRigReading.ts",
-        "services/AutoMovieCompilerStagingCompilation.ts",
-      ],
+      files: ["*.ts", "!**/*.test.ts", "!index.ts"],
       symbol: "function",
-      evidenceFiles: ["predicate/**/*.md"],
+      evidenceFiles: ["predicate/sdk/**/*.md"],
+      reference: {
+        type: "markdown",
+        files: [".agents/skills/contracts/clauses.md"],
+        symbol: "h2",
+        checklist: true,
+        noEvidenceExclude: true,
+      },
+    },
+    {
+      name: "compiler services",
+      type: "typescript",
+      root: "src",
+      files: ["services/**/*.ts", "!**/*.test.ts", "!**/index.ts"],
+      symbol: "function",
+      evidenceFiles: ["predicate/services/**/*.md"],
       reference: {
         type: "markdown",
         files: [".agents/skills/contracts/clauses.md"],

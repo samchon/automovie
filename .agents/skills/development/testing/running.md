@@ -10,7 +10,7 @@ Check separately what the [test program](../../../../test/tsconfig.json) does no
 
 ## Local runs
 
-Run only the affected tests, always with a path or a `-t` filter. Reserve for CI every unfiltered run, every workspace host scenario and every installed SDK check. Pass `--maxWorkers=1` to Vitest. Run at most one Vitest process per package across all agents in the checkout, and check for a running one before starting.
+Run only the affected tests, always with a path or a `-t` filter. Reserve every unfiltered run for CI. Pass `--maxWorkers=1` to Vitest. Run at most one Vitest process per package across all agents in the checkout, and check for a running one before starting.
 
 Record the selected cases, the behavior they exercise and the results in the change's pull request or commit message, never as checklists or proof notes in code, tests or documentation. Claim preserved behavior only for those cases.
 
@@ -23,5 +23,3 @@ Bundle the [harness](../tooling.md#tooling) with esbuild and the plugins of [wor
 ## CI
 
 Before relying on a CI result, check that it ran on the candidate revision, that no path filter skipped it and that every job of the workflow passed. Dispatch a missing check only with authorization. Never dispatch `website.yml` for verification: its successful manual runs from any branch replace `gh-pages`. Verify the site through a pull request.
-
-For a host regression, compare the same scenario in CI before and after repair. For a new scenario, use an authorized revision containing the test before the fix. Record both runs.

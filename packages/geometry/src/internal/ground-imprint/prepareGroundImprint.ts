@@ -19,7 +19,11 @@ import { readLowerSide } from "./readLowerSide";
 import { slideImprint } from "./slideImprint";
 import { spreadImprint } from "./spreadImprint";
 
-/** Press every contact into the ground in the order of time. */
+/**
+ * Press every contact into the ground in the order of time.
+ *
+ * @reference [Sumner, O'Brien & Hodgins, Animating Sand, Mud, and Snow](https://doi.org/10.1111/1467-8659.00301): column-lattice ground displacement and repose sliding
+ */
 export function prepareGroundImprint(
   props: AutoMovieGeometryGroundImprint.IProps,
 ): IAutoMovieResult<

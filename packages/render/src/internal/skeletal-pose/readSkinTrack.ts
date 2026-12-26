@@ -16,11 +16,25 @@ export function readSkinTrack(
   second: number,
   side: AutoMovieCompilerSide,
 ): readonly ISkinWriter.IShare[] {
-  const behind: number = keys.findIndex((key) =>
-    side === "left" ? key.second >= second : key.second > second,
-  );
-  const to: IAutoMovieSkinTrack.IKey = keys.at(behind)!;
-  const from: IAutoMovieSkinTrack.IKey = behind > 0 ? keys[behind - 1]! : to;
+  let low: number = 0;
+  let high: number = keys.length;
+  if (side === "left") {
+    while (low < high) {
+      const mid: number = (low + high) >>> 1;
+      if (keys[mid]!.second >= second) high = mid;
+      else low = mid + 1;
+    }
+  } else {
+    while (low < high) {
+      const mid: number = (low + high) >>> 1;
+      if (keys[mid]!.second > second) high = mid;
+      else low = mid + 1;
+    }
+  }
+  const to: IAutoMovieSkinTrack.IKey =
+    low < keys.length ? keys[low]! : keys[keys.length - 1]!;
+  const from: IAutoMovieSkinTrack.IKey =
+    low > 0 && low < keys.length ? keys[low - 1]! : to;
   const share: number = from === to ? 1 : (second - from.second) / (to.second - from.second);
   return [
     { surface: from.surface, weight: 1 - share },

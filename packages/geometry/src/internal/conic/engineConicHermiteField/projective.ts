@@ -2,6 +2,7 @@ import type { IAutoMovieAlgebra } from "../../../geometry/construction/IAutoMovi
 import type { IAutoMovieConicHermite } from "../../../geometry/curve/IAutoMovieConicHermite";
 import type { IAutoMovieConicHermiteField } from "../../../geometry/curve/IAutoMovieConicHermiteField";
 import { sumAtMaximum } from "./sumAtMaximum";
+import { logBinary64 } from "../../binary64/binary64Operations";
 
 /**
  * Read the rational cubic point at a log-odds clock or an endpoint.
@@ -29,7 +30,7 @@ export function projective<T>(
   const raw: T[] = weights.map((weight: T, i: number): T =>
     ops.add(
       weight,
-      ops.constant((i === 1 || i === 2 ? Math.log(3) : 0) + i * clock),
+      ops.constant((i === 1 || i === 2 ? logBinary64(3) : 0) + i * clock),
     ),
   );
   const primals: number[] = raw.map((value: T): number => ops.value(value));

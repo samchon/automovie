@@ -1,10 +1,10 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import type { AutoMovieArchetypeUprightPiano } from "../../models/music/AutoMovieArchetypeUprightPiano";
 import { declareUprightPiano } from "../keyboard-mechanisms/declareUprightPiano";
 import { INSTRUMENT_BUILD_UNITS } from "./INSTRUMENT_BUILD_UNITS";
 import { INSTRUMENT_OPTIONS } from "./INSTRUMENT_OPTIONS";
+import type { InstrumentDimension } from "./InstrumentDimension";
 
 /** An upright piano with articulating keys, fallboard, lid and pedals. */
 export function createUprightPianoArchetype(
@@ -12,7 +12,7 @@ export function createUprightPianoArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeUprightPiano.Affordance,
-  AutoMovieArchetypeInstrument.Dimension
+  InstrumentDimension
 > {
   return declareUprightPiano(params, {
     family: "instrument",

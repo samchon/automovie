@@ -24,6 +24,7 @@ export function seekViewerTransport(
   const { start, end }: Readonly<AutoMovieViewerTransport.IRange> =
     state.available;
   const second: number = clampViewerSecond([start, end], seconds);
+  if (state.held !== null) state.held.playing = false;
   stopViewerTransport(state);
   const moved: boolean = second !== state.requested.second;
   try {

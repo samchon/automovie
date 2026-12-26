@@ -4,6 +4,10 @@ import { resolvePchipEndSlope } from "./resolvePchipEndSlope";
  * Resolve Fritsch–Butland slopes from corresponding positive finite interval
  * widths and finite secants. The result has one more entry than the interval
  * arrays.
+ *
+ * @reference Fritsch & Butland (1984), "A Method for Constructing Local
+ *   Monotone Piecewise Cubic Interpolants", SIAM J. Sci. Stat. Comput.
+ *   5(2):300-304
  */
 export function resolvePchipSlopes(
   h: readonly number[],
@@ -12,7 +16,8 @@ export function resolvePchipSlopes(
   if (
     h.length === 0 ||
     h.length !== m.length ||
-    h.some((width: number): boolean => width <= 0)
+    h.some((width: number): boolean => !Number.isFinite(width) || width <= 0) ||
+    m.some((secant: number): boolean => !Number.isFinite(secant))
   )
     throw new Error("Positive widths and matching secants required");
   if (h.length === 1) return [m[0]!, m[0]!];

@@ -1,7 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
-import { powBinary64 } from "../../binary64/binary64Operations";
+import {
+  decomposeFiniteBinary64,
+  hypotBinary64,
+  powBinary64,
+} from "../../binary64/binary64Operations";
 import type { IPhysicalShapePenetration } from "./IPhysicalShapePenetration";
 
 const LOW_SCALE: number = powBinary64(2, -511);
@@ -80,8 +83,14 @@ export function physicalShapePenetration(
       const { p } = support(axis);
       span = Math.max(span, Math.abs(p.x), Math.abs(p.y), Math.abs(p.z));
     }
-    unit =
-      powBinary64(2, Math.max(-1022, Math.min(1023, Math.floor(Math.log2(span)))));
+    const { significand, exponent } = decomposeFiniteBinary64(span);
+    unit = powBinary64(
+      2,
+      Math.max(
+        -1022,
+        Math.min(1023, exponent + significand.toString(2).length - 1),
+      ),
+    );
     first.p.x /= unit;
     first.p.y /= unit;
     first.p.z /= unit;

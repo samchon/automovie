@@ -3,6 +3,7 @@ import { AutoMovieMotionAttention } from "../../../templates/interaction/social/
 import { AutoMovieArchetypeBox, AutoMovieArchetypeFloorHazardPatch, AutoMovieArchetypePhone } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
+import { SIGNS } from "../../../internal/sign/SIGNS";
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
@@ -81,7 +82,10 @@ interface IRetreat {
 /** Both hands fly up before the chest, and the face is shocked. */
 function flinches(from: IAutoMovieInstantReference): readonly IAutoMovieStagingStatement[] {
   return [
-    AutoMovieMotionSign.give({ id: "wards", location: here(), from, body: "a", side: "left", sign: "wardOff", stood: STAGE_START }),
+    AutoMovieMotionSign.give({
+      id: "wards", location: here(), from, body: "a", side: "left", sign: "wardOff",
+      times: { count: 0, cycle: 0.5, keep: 1, back: 0.5, ...SIGNS.wardOff.times }, stood: STAGE_START,
+    }),
     ...SIDES.map((side) => seen.past(`${side}Palm`, "abdomen", AXES.up, "wards/shown", { least: limbs.arm(0.09) })),
   ];
 }
@@ -177,7 +181,7 @@ function strides(lead: AutoMovieBodySide, walks: boolean): IStagedCase {
 /** Round the water on one side. The way is the author's. */
 function sidesteps(side: AutoMovieBodySide): IStagedCase {
   const out: number = 0.55 * outOf(side);
-  const steps = walkWay.along({ points: [{ x: out, z: 1.2 }, { x: out, z: 2.4 }, { z: 3.6 }], step: 0.5, first: side, ends: 0 });
+  const steps = walkWay.along({ legs: [{ x: out, z: 1.2, steps: 3 }, { x: out, z: 2.4, steps: 2 }, { z: 3.6, steps: 3 }], first: side, ends: { degrees: 0, steps: 1 } });
   const water: IAutoMovieFrameReference = onPart("puddle", "center");
   return wayCase(`hazard-sidestep-${side}`, {
     goes: wayCase.walks({ steps, by: "scene", seconds: 0.6 }), things: () => [puddle(1.8, 0.3, 0.3)],

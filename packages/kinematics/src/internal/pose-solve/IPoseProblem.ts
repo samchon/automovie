@@ -32,6 +32,9 @@ export interface IPoseProblem {
   /** The bodies that have unknowns. */
   readonly bodies: readonly IPoseProblem.IBody[];
 
+  /** Optional O(1) map from staging body number to its unknown-body entry. */
+  readonly bodyIndex?: ReadonlyMap<number, IPoseProblem.IBody>;
+
   /** The ranks behind the limits of the rigs, the strongest first. */
   readonly ranks: readonly IPoseProblem.IRank[];
 

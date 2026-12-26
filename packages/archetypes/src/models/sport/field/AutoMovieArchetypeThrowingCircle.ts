@@ -187,4 +187,7 @@ export namespace AutoMovieArchetypeThrowingCircle {
       javelin: true,
     }),
   } as const;
+
+  /** Reference mass and line height in kilograms and metres. */
+  export const REFERENCE = { mass: 5, lineHeight: 0.005 } as const;
 }

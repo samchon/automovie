@@ -3,6 +3,13 @@ import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { assertScalarString } from "./assertScalarString";
 import { enterCanonicalContainer } from "./enterCanonicalContainer";
 
+/**
+ * Deterministic canonical JSON serialization with UTF-16 code-unit key order,
+ * scalar Unicode string validation, and cycle rejection.
+ *
+ * @reference RFC 8785 (JSON Canonicalization Scheme, JCS) §§3.2.3–3.2.4;
+ *   RFC 8259 (JSON).
+ */
 export function canonicalize(value: unknown): string {
   const active: Set<object> = new Set<object>();
   function encode(current: unknown, arrayItem: boolean): string | undefined {

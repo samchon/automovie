@@ -113,13 +113,13 @@ export function preparePhysicalShapeNormal(
       );
       const top: number = Math.max(...heights);
       if (blend === 0) {
-        // Faces whose depths part by the rounding of the places alone lie equally deep.
+        // The depth difference changes with the difference of the normals.
+        // Tie only within one weld distance of the equal-depth plane.
         const near: number = weldDistance(lengthVector3(point) + lengthVector3(centre));
-        return rotateVectorQuaternion(
-          rotation,
-          planes[heights.findIndex((height: number): boolean => height >= top - near)]!
-            .normal,
-        );
+        const first: IPlane = planes[heights.indexOf(top)]!;
+        const face: IPlane = planes.find(({ normal }, i) =>
+          top - heights[i]! <= near * lengthVector3(subtractVector3(normal, first.normal)))!;
+        return rotateVectorQuaternion(rotation, face.normal);
       }
       let x: number = 0;
       let y: number = 0;

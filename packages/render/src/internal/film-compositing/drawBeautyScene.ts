@@ -3,6 +3,7 @@ import type * as THREE from "three";
 
 import { SCENE_CARTOONS } from "../cartoon-drawing/SCENE_CARTOONS";
 import { drawCartoonScene } from "../cartoon-drawing/drawCartoonScene";
+import { withSceneLightPatterns } from "../light-kinds/withSceneLightPatterns";
 import { drawWithMaskEdges } from "../mask-coverage/drawWithMaskEdges";
 import { drawWithStrands } from "../strand-coverage/drawWithStrands";
 import { drawWithSubsurface } from "../subsurface-scattering/drawWithSubsurface";
@@ -24,19 +25,21 @@ export function drawBeautyScene(
   camera: THREE.Camera,
   march?: () => IFilmHaze | null,
 ): void {
-  const cartoon: IAutoMovieRenderStyleCartoon | undefined =
-    SCENE_CARTOONS.get(scene);
-  if (cartoon !== undefined && scene.overrideMaterial === null) {
-    drawCartoonScene(renderer as THREE.WebGLRenderer, scene, camera, cartoon);
-    march?.();
-    return;
-  }
-  drawWithStrands(scene, (): void =>
-    drawWithMaskEdges(renderer, scene, (): void =>
-      drawWithSubsurface(renderer, scene, camera, (): void => {
-        if (march === undefined) renderer.render(scene, camera);
-        else drawThroughMedium(renderer, scene, camera, march);
-      }),
-    ),
-  );
+  withSceneLightPatterns(scene, (): void => {
+    const cartoon: IAutoMovieRenderStyleCartoon | undefined =
+      SCENE_CARTOONS.get(scene);
+    if (cartoon !== undefined && scene.overrideMaterial === null) {
+      drawCartoonScene(renderer as THREE.WebGLRenderer, scene, camera, cartoon);
+      march?.();
+      return;
+    }
+    drawWithStrands(scene, (): void =>
+      drawWithMaskEdges(renderer, scene, (): void =>
+        drawWithSubsurface(renderer, scene, camera, (): void => {
+          if (march === undefined) renderer.render(scene, camera);
+          else drawThroughMedium(renderer, scene, camera, march);
+        }),
+      ),
+    );
+  });
 }

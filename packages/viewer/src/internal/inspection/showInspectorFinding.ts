@@ -14,8 +14,8 @@ export function showInspectorFinding(
   const { observation, paths, playhead, dispatch }: AutoMovieViewerInspector.IShowFindingRequest = props;
   const { patterns, undrawn }: ReturnType<typeof selectFindingSubjects> =
     selectFindingSubjects(observation.finding, paths);
-  playhead.seek(observation.time.filmTime);
   playhead.pause();
+  playhead.seek(observation.time.filmTime);
   dispatch({
     type: "locate",
     seconds: playhead.getSnapshot().seconds,

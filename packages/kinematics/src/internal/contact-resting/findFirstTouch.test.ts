@@ -27,7 +27,20 @@ describe("The first touch before an overlap", (): void => {
   });
 
   test("a jump into an overlap is no touch, and neither is a distance that nobody knows", (): void => {
-    assert.equal(findFirstTouch({ gapAt: (second) => (second < 2 ? 1 : -1), from: 3, low: 0, tolerance }), null);
+    let jumpCalls: number = 0;
+    assert.equal(
+      findFirstTouch({
+        gapAt: (second) => {
+          ++jumpCalls;
+          return second < 2 ? 1 : -1;
+        },
+        from: 3,
+        low: 0,
+        tolerance,
+      }),
+      null,
+    );
+    assert.ok(jumpCalls < 30, `expected bounded evaluations on jump, got ${jumpCalls}`);
     assert.equal(findFirstTouch({ gapAt: () => null, from: 3, low: 0, tolerance }), null);
   });
 });

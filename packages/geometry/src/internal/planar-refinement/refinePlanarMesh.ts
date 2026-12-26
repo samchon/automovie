@@ -4,6 +4,7 @@ import type { IPlanarMesh } from "../planar-triangulation/IPlanarMesh";
 import { createPlanarMesh } from "../planar-triangulation/createPlanarMesh";
 import { planarEdgeEnds } from "../planar-triangulation/planarEdgeEnds";
 import { planarEdgeKey } from "../planar-triangulation/planarEdgeKey";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Fill a constrained Delaunay triangulation with a triangular lattice, so that
@@ -125,5 +126,5 @@ function gap(
     (x * x + y * y ||
     1);
   const t: number = Math.min(1, Math.max(0, along));
-  return Math.hypot(a[0] + t * x - p[0], a[1] + t * y - p[1]);
+  return hypotBinary64(a[0] + t * x - p[0], a[1] + t * y - p[1]);
 }

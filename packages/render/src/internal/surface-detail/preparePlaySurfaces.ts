@@ -33,8 +33,11 @@ export function preparePlaySurfaces(
   const { entryId, activeStart, activeEnd } = entry;
   /** What holds for the whole play, by kind and surface. */
   const lasting: Map<string, IDrawFault> = new Map();
+  let lastingValues: readonly IDrawFault[] = NO_FAULTS;
   function tell(fault: IDrawFault): void {
-    lasting.set(JSON.stringify([fault.code, fault.about]), fault);
+    const key: string = `${fault.code}\0${fault.about ?? ""}`;
+    lasting.set(key, fault);
+    lastingValues = [...lasting.values()];
   }
   const { lookahead } = surfaces.detail;
   const interval: number = surfaces.interval > 0
@@ -61,7 +64,8 @@ export function preparePlaySurfaces(
     });
   }
   if (shown.size === 0)
-    return (): ISurfaceFrames => ({ frames: [], faults: [...lasting.values()] });
+    return (): ISurfaceFrames => ({ frames: [], faults: lastingValues });
+  const shownList: readonly IShown[] = [...shown.values()];
 
   /** Level index of each source at each choice, zero where nothing else is said. */
   const chosen: IAutoMovieSurfaceDetail.IState["items"][] = [];
@@ -91,14 +95,15 @@ export function preparePlaySurfaces(
       return;
     }
     const second: number = clock.value.filmSecond;
+    const items: IAutoMovieSurfaceDetail.IItem[] = [];
+    for (let i: number = 0; i < shownList.length; ++i) {
+      const { source: { id, levels, bounds }, drift }: IShown = shownList[i]!;
+      const box: IAutoMovieSubjectBox | null = bounds(second, tell);
+      if (box !== null) items.push({ id, levels, sphere: enclose(box, drift) });
+    }
     const { state }: IAutoMovieSurfaceDetail.IPlan = AutoMovieFilmSurfaceDetailOperations.plan(surfaces.detail, {
       camera: readDetailCamera(placed.value, crop, height),
-      items: [...shown.values()].flatMap((
-        { source: { id, levels, bounds }, drift },
-      ): IAutoMovieSurfaceDetail.IItem[] => {
-        const box: IAutoMovieSubjectBox | null = bounds(second, tell);
-        return box === null ? [] : [{ id, levels, sphere: enclose(box, drift) }];
-      }),
+      items,
       previous,
       elapsed: previous === null ? 0 : interval,
     });
@@ -107,14 +112,14 @@ export function preparePlaySurfaces(
   }
 
   /** The two latest readings, because a check of the motion goes back one frame and returns. */
-  let latest: { readonly seconds: number; readonly drawn: ISurfaceFrames }[] = [];
+  let prev0: { readonly seconds: number; readonly drawn: ISurfaceFrames } | undefined;
+  let prev1: { readonly seconds: number; readonly drawn: ISurfaceFrames } | undefined;
   return (seconds: number): ISurfaceFrames => {
-    const known: (typeof latest)[number] | undefined = latest.find(
-      (one): boolean => one.seconds === seconds,
-    );
-    if (known !== undefined) return known.drawn;
+    if (prev0 !== undefined && prev0.seconds === seconds) return prev0.drawn;
+    if (prev1 !== undefined && prev1.seconds === seconds) return prev1.drawn;
     const drawn: ISurfaceFrames = read(seconds);
-    latest = [{ seconds, drawn }, ...latest.slice(0, 1)];
+    prev1 = prev0;
+    prev0 = { seconds, drawn };
     return drawn;
   };
 
@@ -132,15 +137,17 @@ export function preparePlaySurfaces(
     );
     if (!clock.success) return {
       frames: [],
-      faults: [...lasting.values(), {
+      faults: [...lastingValues, {
         code: "surface-undrawn", about: entryId,
         message: `The surfaces of the play "${entryId}" are not drawn at ${seconds} s: ${clock.errors[0]!.reason}`,
       }],
     };
     const frames: IAutoMovieRenderSoftPropFrame[] = [];
     const faults: IDrawFault[] = [];
-    for (const [id, { source, opened }] of shown) {
-      const level: number = chosen[step]![id]?.level ?? 0;
+    const stepChosen: IAutoMovieSurfaceDetail.IState["items"] = chosen[step]!;
+    for (let i: number = 0; i < shownList.length; ++i) {
+      const { source, opened }: IShown = shownList[i]!;
+      const level: number = stepChosen[source.id]?.level ?? 0;
       let surface: IAutoMovieRenderSurfaces.IRead | undefined = opened.get(level);
       if (surface === undefined) {
         surface = source.levels[level]!.open(tell);
@@ -148,9 +155,14 @@ export function preparePlaySurfaces(
       }
       frames.push(...surface(clock.value.filmSecond, (fault): void => void faults.push(fault)));
     }
-    return { frames, faults: [...lasting.values(), ...faults] };
+    return {
+      frames,
+      faults: faults.length === 0 ? lastingValues : [...lastingValues, ...faults],
+    };
   }
 }
+
+const NO_FAULTS: readonly IDrawFault[] = [];
 
 /** One source of the play with the readers of the levels shown so far. */
 interface IShown {

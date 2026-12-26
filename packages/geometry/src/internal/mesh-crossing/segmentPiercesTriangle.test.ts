@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
 import { segmentPiercesTriangle } from "./segmentPiercesTriangle";
 
 // The unit right triangle on the z = 0 plane.
@@ -52,5 +53,36 @@ describe("segmentPiercesTriangle", () => {
     // u = 0.05 lies inside, but within a 0.1 margin of the edge.
     assert.equal(segmentPiercesTriangle([0.05, 0.3, -1], [0.05, 0.3, 1], FLOOR, 0), true);
     assert.equal(segmentPiercesTriangle([0.05, 0.3, -1], [0.05, 0.3, 1], FLOOR, 0.1), false);
+  });
+
+  test("preserves exact common-scale volume ratios and contact interpolation at extreme exponents", () => {
+    for (const s of [powerOfTwo(-400), powerOfTwo(350)]) {
+      const scaled = (point: readonly number[]): number[] => point.map((v) => v * s);
+      const tri: number[][] = FLOOR.map(scaled);
+      const hits: number[][] = [];
+      // Segment from z = -1*s to z = +3*s crosses z = 0 at exact share = 0.25.
+      assert.equal(
+        segmentPiercesTriangle(
+          scaled([0.25, 0.25, -1]),
+          scaled([0.25, 0.25, 3]),
+          tri,
+          0.1,
+          (pt) => {
+            hits.push([...pt]);
+            return true;
+          },
+        ),
+        true,
+      );
+      assert.equal(hits.length, 1);
+      assert.ok(Math.abs(hits[0]![0]! - 0.25 * s) <= 1e-12 * s);
+      assert.ok(Math.abs(hits[0]![1]! - 0.25 * s) <= 1e-12 * s);
+      assert.ok(Math.abs(hits[0]![2]!) <= 1e-12 * s);
+      // Barycentric tolerance narrows consistently at extreme scale (0.05 < 0.1 rejected).
+      assert.equal(
+        segmentPiercesTriangle(scaled([0.05, 0.3, -1]), scaled([0.05, 0.3, 1]), tri, 0.1),
+        false,
+      );
+    }
   });
 });

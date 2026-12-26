@@ -138,3 +138,14 @@ test("stands from the last step on that it can reach", () => {
   assert.equal(last.state.step, dam.solver.maxSteps);
   assert.equal(AutoMoviePhysicsFluid.stepAt(dam, 7), 70);
 });
+
+test("static feature preparation skips PDE baking even when maxSteps is huge", () => {
+  const largeHorizon: IAutoMovieFluidDomain = {
+    ...dam,
+    solver: { ...dam.solver, maxSteps: 100_000 },
+  };
+  const read = prepareFluidFeature({ feature: feature("static"), domain: largeHorizon });
+  const frame = read(500);
+  assert.equal(frame.state.step, 0);
+  assert.deepEqual(frame.state.depth, [1, 0]);
+});

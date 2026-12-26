@@ -1,4 +1,7 @@
-import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryResultOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGarmentSolver,
   IAutoMovieGeometryError,
@@ -179,7 +182,7 @@ export function prepareGarmentFollow(
   function joined(face: number, home: Vector, place: IGarmentPlace): boolean {
     if (face === place.face) return true;
     const [x, y, z] = placeOf(place);
-    const radius: number = Math.hypot(x - home[0], y - home[1], z - home[2]) +
+    const radius: number = AutoMovieGeometryMath.hypot(x - home[0], y - home[1], z - home[2]) +
       DETOUR;
     return spreadGarmentSheet(
       sheet,

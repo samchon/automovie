@@ -1,7 +1,6 @@
 import type {
   IAutoMovieJudgement,
   IAutoMovieResolvedStaging,
-  IAutoMovieResolvedStatement,
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
 import {
@@ -55,27 +54,25 @@ export function nextLocks({ staging, timed, motion, leg, finished }: {
     if (!(start < end)) continue;
     const measured: IAutoMovieStagedMotion | null = motion();
     if (measured === null) continue;
-    const asked: IAutoMovieResolvedStatement = holds
-      ? {
-          ...resolved,
-          statement: {
-            ...statement,
-            while: { type: "not", of: statement.while },
-          },
-        }
-      : resolved;
-    const { first, windows }: IAutoMovieJudgement = AutoMovieKinematicsConditionJudging.judge(
+    // Evaluate the condition directly rather than negating into `not(...)`:
+    // both `P` and `not(P)` carry tolerance around the threshold, so `not(P)`
+    // would fire immediately at the entry boundary where `P` just became met.
+    // While holding, release only once `P` is proven missed (`outcome.type === "nearest"`).
+    const { first: foundFirst, windows }: IAutoMovieJudgement = AutoMovieKinematicsConditionJudging.judge(
       {
         staging: timed.staging,
         schedule: timed.schedule,
         motion: measured,
         tracks: timed.tracks ?? [],
-        statement: asked,
+        statement: resolved,
         interval: { start, end },
         side: "right",
-        first: true,
+        first: !holds,
       },
     ).value;
+    const first: number | null = holds
+      ? (windows.find(({ outcome }) => outcome.type === "nearest")?.interval.start ?? null)
+      : foundFirst;
 
     const place: readonly (string | number)[] = [
       ...AutoMovieKinematicsFindingPlacing.locateStatement(staging.staging.statements, address),

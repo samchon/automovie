@@ -13,7 +13,7 @@ export function writeWorldHeightfieldAxis(
   for (let index: number = 0; index < coordinates.length; ++index) {
     const point: number = origin + index * spacing;
     if (
-      Math.abs(point) >= Infinity ||
+      !Number.isFinite(point) ||
       (index > 0 && point <= coordinates[index - 1]!)
     )
       return worldHeightfieldFinding(

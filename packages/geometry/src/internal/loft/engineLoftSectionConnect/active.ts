@@ -21,7 +21,7 @@ export function active(
 ): IAutoMovieResult<IAutoMovieLoftSectionConnect.ISpan | null, IAutoMovieGeometryError, null> {
   for (const [index, span] of (chain.sectionSpans ?? []).entries()) {
     const [first, last]: readonly [number, number] = bounds(span);
-    if (last <= first)
+    if (!Number.isFinite(first) || !Number.isFinite(last) || last <= first)
       return refuseGeometry("surface", "A present native span has invalid physical bounds.", {
         path: `$input.sectionSpans[${index}]`,
         value: [first, last],

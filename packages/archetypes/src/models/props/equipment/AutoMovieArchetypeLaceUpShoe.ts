@@ -110,8 +110,18 @@ export namespace AutoMovieArchetypeLaceUpShoe {
     >
   >;
 
-  /** The estimated heights, thicknesses and eyelets of a shoe that states none. */
-  export const REFERENCE: IReference = LACE_UP_SHOE_REFERENCE;
+  /**
+   * One complete layout for display and for callers without a measured lace-up
+   * shoe. Its sizes are estimates that an author can state over.
+   */
+  export const REFERENCE: Readonly<
+    Record<FootprintDimension | keyof IReference, number>
+  > = {
+    ...LACE_UP_SHOE_REFERENCE,
+    length: 0.27,
+    width: 0.115,
+    mass: 0.24,
+  };
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

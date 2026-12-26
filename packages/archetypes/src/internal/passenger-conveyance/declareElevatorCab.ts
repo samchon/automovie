@@ -24,7 +24,7 @@ export function declareElevatorCab(
 ): {
   rows: Row[];
   joints: IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<Door>, Dimension>[];
-  sites: IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<"entrance" | "rearEntrance" | "floor">, Dimension>[];
+  sites: IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<"entrance" | "rearEntrance" | "inside">, Dimension>[];
 } {
   const { wall, aside = 0, rear = false } = params;
   const [width, depth, height] = [quantity<Dimension>("width"), quantity<Dimension>("depth"), quantity<Dimension>("height")];
@@ -105,7 +105,7 @@ export function declareElevatorCab(
           }]
         : []),
       {
-        id: "floor",
+        id: "inside",
         at: { part: "floor", align: { y: "max" } },
         width,
         depth,

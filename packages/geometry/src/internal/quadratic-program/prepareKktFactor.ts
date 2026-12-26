@@ -552,14 +552,7 @@ export function prepareKktFactor(
       );
     }
 
-    /** Solve and refine against the unregularized matrix. */
-    function solveFactor(
-      factor: IKktNumericFactor,
-      rhs: Float64Array,
-      destination?: Float64Array,
-      panel?: Float64Array,
-    ): Float64Array | undefined {
-      if (rhs.length !== size) return undefined;
+    function ensureSolveWorkspace(): IKktSolveWorkspace {
       if (solveWorkspace === undefined) {
         const slab: Float64Array = new Float64Array(6 * size + 2);
         solveWorkspace = {
@@ -572,43 +565,61 @@ export function prepareKktFactor(
           pair: slab.subarray(6 * size, 6 * size + 2),
         };
       }
-      const { permuted, error, sumsHigh, sumsLow, pair, first, second } =
-        solveWorkspace;
-      let normb: number = 0;
-      for (let at: number = 0; at < size; at++) {
-        const value: number = rhs[order[at]!]!;
-        permuted[at] = value;
-        normb = Math.max(normb, Math.abs(value));
+      return solveWorkspace;
+    }
+
+    let pairWorkspace:
+      | {
+          permutedB: Float64Array;
+          solutionB: Float64Array;
+          errorB: Float64Array;
+          trialB: Float64Array;
+        }
+      | undefined;
+
+    function ensurePairWorkspace(): {
+      permutedB: Float64Array;
+      solutionB: Float64Array;
+      errorB: Float64Array;
+      trialB: Float64Array;
+    } {
+      if (pairWorkspace === undefined) {
+        const slab: Float64Array = new Float64Array(4 * size);
+        pairWorkspace = {
+          permutedB: slab.subarray(0, size),
+          solutionB: slab.subarray(size, 2 * size),
+          errorB: slab.subarray(2 * size, 3 * size),
+          trialB: slab.subarray(3 * size, 4 * size),
+        };
       }
-      let solution: Float64Array = first;
-      let trial: Float64Array = second;
-      substituteSupernodal(
-        superStarts,
-        superCount,
-        lp,
-        li,
-        factor.lx,
-        factor.pivots,
-        permuted,
-        solution,
-        sumsHigh,
-        panel,
-        panelBlockOffsets,
-      );
-      let norm: number = residualFastTop(
-        size,
-        strictUpper,
-        ap,
-        diagonal,
-        ai,
-        factor.av,
-        permuted,
-        solution,
-        error,
-      );
+      return pairWorkspace;
+    }
+
+    /** Refine one already-substituted permuted solution independently. */
+    function refinePermuted(
+      factor: IKktNumericFactor,
+      permutedRhs: Float64Array,
+      normb: number,
+      initialSolution: Float64Array,
+      initialNorm: number,
+      errorBuf: Float64Array,
+      trialBuf: Float64Array,
+      sumsHigh: Float64Array,
+      sumsLow: Float64Array,
+      pair: Float64Array,
+      panel: Float64Array | undefined = undefined,
+      startPass: number = 0,
+      skipFast: boolean = false,
+    ): Float64Array | undefined {
+      let solution: Float64Array = initialSolution;
+      let trial: Float64Array = trialBuf;
+      let norm: number = initialNorm;
       if (norm === Infinity || norm === -Infinity) return undefined;
+      // Clarabel/Higham (2002 §12) iterative refinement tolerance: mixed absolute
+      // (`1e-12`) + relative (`1e-13 * ||b||_inf`) infinity-norm bound (units of RHS);
+      // up to 10 fast sweeps stopping when residual reduction ratio < 5 (dimensionless).
       const tolerance: number = 1e-12 + 1e-13 * normb;
-      for (let pass: number = 0; pass < 10 && norm > tolerance; pass++) {
+      for (let pass: number = startPass; !skipFast && pass < 10 && norm > tolerance; pass++) {
         substituteSupernodal(
           superStarts,
           superCount,
@@ -616,7 +627,7 @@ export function prepareKktFactor(
           li,
           factor.lx,
           factor.pivots,
-          error,
+          errorBuf,
           trial,
           sumsHigh,
           panel,
@@ -631,9 +642,9 @@ export function prepareKktFactor(
           diagonal,
           ai,
           factor.av,
-          permuted,
+          permutedRhs,
           trial,
-          error,
+          errorBuf,
         );
         if (nextNorm === Infinity || nextNorm === -Infinity) return undefined;
         if (nextNorm < norm) {
@@ -645,12 +656,14 @@ export function prepareKktFactor(
         norm = nextNorm;
         if (ratio < 5) break;
       }
+      // Fall back to compensated-residual refinement (up to 4 passes) when fast
+      // sweeps leave residual > `1e-8 * (1 + ||b||_inf)` (Clarabel KKT accuracy floor).
       if (norm > 1e-8 * (1 + normb)) {
         norm = residualCompensated(
           factor,
-          permuted,
+          permutedRhs,
           solution,
-          error,
+          errorBuf,
           sumsHigh,
           sumsLow,
           pair,
@@ -664,7 +677,7 @@ export function prepareKktFactor(
             li,
             factor.lx,
             factor.pivots,
-            error,
+            errorBuf,
             trial,
             sumsHigh,
             panel,
@@ -674,9 +687,9 @@ export function prepareKktFactor(
             trial[at] = solution[at]! + trial[at]!;
           const nextNorm: number = residualCompensated(
             factor,
-            permuted,
+            permutedRhs,
             trial,
-            error,
+            errorBuf,
             sumsHigh,
             sumsLow,
             pair,
@@ -692,10 +705,283 @@ export function prepareKktFactor(
           if (ratio < 5) break;
         }
       }
+      return solution;
+    }
+
+    /** Solve and refine against the unregularized matrix. */
+    function solveFactor(
+      factor: IKktNumericFactor,
+      rhs: Float64Array,
+      destination?: Float64Array,
+      panel?: Float64Array,
+    ): Float64Array | undefined {
+      if (rhs.length !== size) return undefined;
+      const { permuted, error, sumsHigh, sumsLow, pair, first, second } =
+        ensureSolveWorkspace();
+      let normb: number = 0;
+      for (let at: number = 0; at < size; at++) {
+        const value: number = rhs[order[at]!]!;
+        permuted[at] = value;
+        normb = Math.max(normb, Math.abs(value));
+      }
+      substituteSupernodal(
+        superStarts,
+        superCount,
+        lp,
+        li,
+        factor.lx,
+        factor.pivots,
+        permuted,
+        first,
+        sumsHigh,
+        panel,
+        panelBlockOffsets,
+      );
+      const norm: number = residualFastTop(
+        size,
+        strictUpper,
+        ap,
+        diagonal,
+        ai,
+        factor.av,
+        permuted,
+        first,
+        error,
+      );
+      const solution: Float64Array | undefined = refinePermuted(
+        factor,
+        permuted,
+        normb,
+        first,
+        norm,
+        error,
+        second,
+        sumsHigh,
+        sumsLow,
+        pair,
+        panel,
+      );
+      if (solution === undefined) return undefined;
       const result: Float64Array = destination ?? new Float64Array(size);
       for (let at: number = 0; at < size; at++)
         result[order[at]!] = solution[at]!;
       return result;
+    }
+
+    /**
+     * Solve two right-hand sides in a single fused forward/backward sweep over
+     * `L` and `D` and a single fused fast residual sweep over `A`, then refine
+     * each RHS independently with exact single-RHS arithmetic.
+     */
+    function solveFactorPair(
+      factor: IKktNumericFactor,
+      rhsA: Float64Array,
+      rhsB: Float64Array,
+      destA: Float64Array,
+      destB: Float64Array,
+      pairOut: readonly [Float64Array, Float64Array],
+    ): readonly [Float64Array, Float64Array] | undefined {
+      if (rhsA.length !== size || rhsB.length !== size) return undefined;
+      const { permuted, error, sumsHigh, sumsLow, pair, first, second } =
+        ensureSolveWorkspace();
+      const { permutedB, solutionB, errorB, trialB } = ensurePairWorkspace();
+      let normA: number = 0;
+      let normB: number = 0;
+      for (let at: number = 0; at < size; at++) {
+        const orig: number = order[at]!;
+        const va: number = rhsA[orig]!;
+        const vb: number = rhsB[orig]!;
+        permuted[at] = va;
+        permutedB[at] = vb;
+        const absA: number = Math.abs(va);
+        const absB: number = Math.abs(vb);
+        if (absA > normA) normA = absA;
+        if (absB > normB) normB = absB;
+      }
+      first.set(permuted);
+      solutionB.set(permutedB);
+      substituteForwardPair(
+        superStarts,
+        superCount,
+        lp,
+        li,
+        factor.lx,
+        first,
+        solutionB,
+        sumsHigh,
+        sumsLow,
+      );
+      substituteBackwardPair(
+        superStarts,
+        superCount,
+        lp,
+        li,
+        factor.lx,
+        factor.pivots,
+        first,
+        solutionB,
+        sumsHigh,
+        sumsLow,
+      );
+      residualFastPairTop(
+        size,
+        strictUpper,
+        ap,
+        diagonal,
+        ai,
+        factor.av,
+        permuted,
+        permutedB,
+        first,
+        solutionB,
+        error,
+        errorB,
+        pair,
+      );
+      let resNormA: number = pair[0]!;
+      let resNormB: number = pair[1]!;
+      if (
+        resNormA === Infinity ||
+        resNormA === -Infinity ||
+        resNormB === Infinity ||
+        resNormB === -Infinity
+      )
+        return undefined;
+      // Clarabel/Higham (2002 §12) mixed absolute (`1e-12`) + relative (`1e-13 * ||b||_inf`)
+      // iterative refinement bounds (units of each RHS), up to 10 paired fast sweeps.
+      const tolA: number = 1e-12 + 1e-13 * normA;
+      const tolB: number = 1e-12 + 1e-13 * normB;
+
+      // Pair fast iterative-refinement sweeps while both RHS actively refine;
+      // switch to scalar `refinePermuted` as soon as either finishes or diverges.
+      let solA: Float64Array = first;
+      let triA: Float64Array = second;
+      let solB: Float64Array = solutionB;
+      let triB: Float64Array = trialB;
+      let fastDoneA: boolean = !(resNormA > tolA);
+      let fastDoneB: boolean = !(resNormB > tolB);
+      let pairedPasses: number = 0;
+      while (pairedPasses < 10 && !fastDoneA && !fastDoneB) {
+        triA.set(error);
+        triB.set(errorB);
+        substituteForwardPair(
+          superStarts,
+          superCount,
+          lp,
+          li,
+          factor.lx,
+          triA,
+          triB,
+          sumsHigh,
+          sumsLow,
+        );
+        substituteBackwardPair(
+          superStarts,
+          superCount,
+          lp,
+          li,
+          factor.lx,
+          factor.pivots,
+          triA,
+          triB,
+          sumsHigh,
+          sumsLow,
+        );
+        for (let at: number = 0; at < size; at++) {
+          triA[at] = solA[at]! + triA[at]!;
+          triB[at] = solB[at]! + triB[at]!;
+        }
+        residualFastPairTop(
+          size,
+          strictUpper,
+          ap,
+          diagonal,
+          ai,
+          factor.av,
+          permuted,
+          permutedB,
+          triA,
+          triB,
+          error,
+          errorB,
+          pair,
+        );
+        const nextNormA: number = pair[0]!;
+        const nextNormB: number = pair[1]!;
+        if (
+          nextNormA === Infinity ||
+          nextNormA === -Infinity ||
+          nextNormB === Infinity ||
+          nextNormB === -Infinity
+        )
+          return undefined;
+        if (nextNormA < resNormA) {
+          const prev: Float64Array = solA;
+          solA = triA;
+          triA = prev;
+        }
+        const ratioA: number = resNormA / nextNormA;
+        resNormA = nextNormA;
+        if (ratioA < 5 || !(resNormA > tolA)) fastDoneA = true;
+
+        if (nextNormB < resNormB) {
+          const prev: Float64Array = solB;
+          solB = triB;
+          triB = prev;
+        }
+        const ratioB: number = resNormB / nextNormB;
+        resNormB = nextNormB;
+        if (ratioB < 5 || !(resNormB > tolB)) fastDoneB = true;
+
+        ++pairedPasses;
+      }
+
+      // Escalate to scalar compensated refinement if residual exceeds `1e-8 * (1 + ||b||_inf)`
+      // (Clarabel KKT accuracy floor, units of RHS).
+      let finalA: Float64Array | undefined = solA;
+      if (!fastDoneA || resNormA > 1e-8 * (1 + normA)) {
+        finalA = refinePermuted(
+          factor,
+          permuted,
+          normA,
+          solA,
+          resNormA,
+          error,
+          triA,
+          sumsHigh,
+          sumsLow,
+          pair,
+          undefined,
+          pairedPasses,
+          fastDoneA,
+        );
+        if (finalA === undefined) return undefined;
+      }
+      for (let at: number = 0; at < size; at++)
+        destA[order[at]!] = finalA[at]!;
+      // Escalate RHS B to scalar compensated refinement under the same `1e-8 * (1 + ||b||_inf)` floor.
+      let finalB: Float64Array | undefined = solB;
+      if (!fastDoneB || resNormB > 1e-8 * (1 + normB)) {
+        finalB = refinePermuted(
+          factor,
+          permutedB,
+          normB,
+          solB,
+          resNormB,
+          errorB,
+          triB,
+          sumsHigh,
+          sumsLow,
+          pair,
+          undefined,
+          pairedPasses,
+          fastDoneB,
+        );
+        if (finalB === undefined) return undefined;
+      }
+      for (let at: number = 0; at < size; at++)
+        destB[order[at]!] = finalB[at]!;
+      return pairOut;
     }
 
     // One-slot reusable iteration factor for non-reentrant sequential solves.
@@ -718,6 +1004,10 @@ export function prepareKktFactor(
       const buf: Float64Array = slab.subarray(at, (at += size));
       const constant: Float64Array = slab.subarray(at, (at += size));
       const direction: Float64Array = slab.subarray(at, at + size);
+      const pairResult: readonly [Float64Array, Float64Array] = [
+        constant,
+        direction,
+      ];
       const factor: IKktNumericFactor = {
         av,
         lx,
@@ -732,6 +1022,18 @@ export function prepareKktFactor(
           solveFactor(factor, rhs, constant),
         solve: (rhs: Float64Array): Float64Array | undefined =>
           solveFactor(factor, rhs, direction),
+        solvePair: (
+          firstRhs: Float64Array,
+          secondRhs: Float64Array,
+        ): readonly [Float64Array, Float64Array] | undefined =>
+          solveFactorPair(
+            factor,
+            firstRhs,
+            secondRhs,
+            constant,
+            direction,
+            pairResult,
+          ),
         release: (): void => {
           if (pooled) cachedIterationInUse = false;
         },
@@ -1874,6 +2176,655 @@ function subDot4(
   target[col + 1] = s1;
   target[col + 2] = s2;
   target[col + 3] = s3;
+}
+
+/**
+ * Fused dual-RHS forward substitution `L [yA, yB] = [bA, bB]` reading `lx` and
+ * `li` once per supernode with exact per-RHS IEEE-754 operation order matching
+ * `substituteForward`.
+ */
+function substituteForwardPair(
+  superStarts: Int32Array,
+  superCount: number,
+  lp: Int32Array,
+  li: Int32Array,
+  lx: Float64Array,
+  targetA: Float64Array,
+  targetB: Float64Array,
+  bufA: Float64Array,
+  bufB: Float64Array,
+): void {
+  for (let s: number = 0; s < superCount; s++) {
+    const c0: number = superStarts[s]!;
+    const cEnd: number = superStarts[s + 1]!;
+    const w: number = cEnd - c0;
+    if (w === 1) {
+      const va: number = targetA[c0]!;
+      const vb: number = targetB[c0]!;
+      if (va === 0 && vb === 0) continue;
+      const start: number = lp[c0]!;
+      const end: number = lp[cEnd]!;
+      if (va !== 0 && vb !== 0) {
+        for (let at: number = start; at < end; at++) {
+          const row: number = li[at]!;
+          const l: number = lx[at]!;
+          targetA[row] = targetA[row]! - l * va;
+          targetB[row] = targetB[row]! - l * vb;
+        }
+      } else if (va !== 0) {
+        for (let at: number = start; at < end; at++) {
+          const row: number = li[at]!;
+          targetA[row] = targetA[row]! - lx[at]! * va;
+        }
+      } else {
+        for (let at: number = start; at < end; at++) {
+          const row: number = li[at]!;
+          targetB[row] = targetB[row]! - lx[at]! * vb;
+        }
+      }
+      continue;
+    }
+    // 1. Dense w x w unit-lower triangle on both vectors simultaneously.
+    let c: number = c0;
+    while (c + 4 <= cEnd) {
+      const lp0: number = lp[c]!;
+      const lp1: number = lp[c + 1]!;
+      const lp2: number = lp[c + 2]!;
+      const lp3: number = lp[c + 3]!;
+      const l01: number = lx[lp0]!;
+      const l02: number = lx[lp0 + 1]!;
+      const l03: number = lx[lp0 + 2]!;
+      const l12: number = lx[lp1]!;
+      const l13: number = lx[lp1 + 1]!;
+      const l23: number = lx[lp2]!;
+
+      const va0: number = targetA[c]!;
+      if (va0 !== 0) {
+        targetA[c + 1] = targetA[c + 1]! - l01 * va0;
+        targetA[c + 2] = targetA[c + 2]! - l02 * va0;
+        targetA[c + 3] = targetA[c + 3]! - l03 * va0;
+      }
+      const va1: number = targetA[c + 1]!;
+      if (va1 !== 0) {
+        targetA[c + 2] = targetA[c + 2]! - l12 * va1;
+        targetA[c + 3] = targetA[c + 3]! - l13 * va1;
+      }
+      const va2: number = targetA[c + 2]!;
+      if (va2 !== 0) targetA[c + 3] = targetA[c + 3]! - l23 * va2;
+      const va3: number = targetA[c + 3]!;
+
+      const vb0: number = targetB[c]!;
+      if (vb0 !== 0) {
+        targetB[c + 1] = targetB[c + 1]! - l01 * vb0;
+        targetB[c + 2] = targetB[c + 2]! - l02 * vb0;
+        targetB[c + 3] = targetB[c + 3]! - l03 * vb0;
+      }
+      const vb1: number = targetB[c + 1]!;
+      if (vb1 !== 0) {
+        targetB[c + 2] = targetB[c + 2]! - l12 * vb1;
+        targetB[c + 3] = targetB[c + 3]! - l13 * vb1;
+      }
+      const vb2: number = targetB[c + 2]!;
+      if (vb2 !== 0) targetB[c + 3] = targetB[c + 3]! - l23 * vb2;
+      const vb3: number = targetB[c + 3]!;
+
+      const innerLen: number = cEnd - (c + 4);
+      if (innerLen > 0) {
+        const hasA: boolean = va0 !== 0 || va1 !== 0 || va2 !== 0 || va3 !== 0;
+        const hasB: boolean = vb0 !== 0 || vb1 !== 0 || vb2 !== 0 || vb3 !== 0;
+        if (hasA && hasB) {
+          subAxpy4Pair(
+            targetA,
+            targetB,
+            c + 4,
+            lx,
+            lp0 + 3,
+            lp1 + 2,
+            lp2 + 1,
+            lp3,
+            va0,
+            va1,
+            va2,
+            va3,
+            vb0,
+            vb1,
+            vb2,
+            vb3,
+            innerLen,
+          );
+        } else if (hasA) {
+          subAxpy4(
+            targetA,
+            c + 4,
+            lx,
+            lp0 + 3,
+            lp1 + 2,
+            lp2 + 1,
+            lp3,
+            va0,
+            va1,
+            va2,
+            va3,
+            innerLen,
+          );
+        } else if (hasB) {
+          subAxpy4(
+            targetB,
+            c + 4,
+            lx,
+            lp0 + 3,
+            lp1 + 2,
+            lp2 + 1,
+            lp3,
+            vb0,
+            vb1,
+            vb2,
+            vb3,
+            innerLen,
+          );
+        }
+      }
+      c += 4;
+    }
+    for (; c < cEnd; c++) {
+      const va: number = targetA[c]!;
+      const vb: number = targetB[c]!;
+      if (va === 0 && vb === 0) continue;
+      const lpC: number = lp[c]!;
+      const innerLen: number = cEnd - (c + 1);
+      if (va !== 0 && vb !== 0) {
+        for (let k: number = 0; k < innerLen; k++) {
+          const l: number = lx[lpC + k]!;
+          const dstIdx: number = c + 1 + k;
+          targetA[dstIdx] = targetA[dstIdx]! - l * va;
+          targetB[dstIdx] = targetB[dstIdx]! - l * vb;
+        }
+      } else if (va !== 0) {
+        for (let k: number = 0; k < innerLen; k++) {
+          targetA[c + 1 + k] = targetA[c + 1 + k]! - lx[lpC + k]! * va;
+        }
+      } else {
+        for (let k: number = 0; k < innerLen; k++) {
+          targetB[c + 1 + k] = targetB[c + 1 + k]! - lx[lpC + k]! * vb;
+        }
+      }
+    }
+    // 2. External tail: accumulate into `bufA`/`bufB`, scatter once reading `li` once.
+    const extBase: number = lp[cEnd - 1]!;
+    const extLen: number = lp[cEnd]! - extBase;
+    if (extLen === 0) continue;
+    if (w >= 4) {
+      bufA.fill(0, 0, extLen);
+      bufB.fill(0, 0, extLen);
+      let col: number = c0;
+      while (col + 4 <= cEnd) {
+        const va0: number = targetA[col]!;
+        const va1: number = targetA[col + 1]!;
+        const va2: number = targetA[col + 2]!;
+        const va3: number = targetA[col + 3]!;
+        const vb0: number = targetB[col]!;
+        const vb1: number = targetB[col + 1]!;
+        const vb2: number = targetB[col + 2]!;
+        const vb3: number = targetB[col + 3]!;
+        const hasA: boolean = va0 !== 0 || va1 !== 0 || va2 !== 0 || va3 !== 0;
+        const hasB: boolean = vb0 !== 0 || vb1 !== 0 || vb2 !== 0 || vb3 !== 0;
+        if (hasA && hasB) {
+          addAxpy4Pair(
+            bufA,
+            bufB,
+            lx,
+            lp[col + 1]! - extLen,
+            lp[col + 2]! - extLen,
+            lp[col + 3]! - extLen,
+            lp[col + 4]! - extLen,
+            va0,
+            va1,
+            va2,
+            va3,
+            vb0,
+            vb1,
+            vb2,
+            vb3,
+            extLen,
+          );
+        } else if (hasA) {
+          addAxpy4(
+            bufA,
+            lx,
+            lp[col + 1]! - extLen,
+            lp[col + 2]! - extLen,
+            lp[col + 3]! - extLen,
+            lp[col + 4]! - extLen,
+            va0,
+            va1,
+            va2,
+            va3,
+            extLen,
+          );
+        } else if (hasB) {
+          addAxpy4(
+            bufB,
+            lx,
+            lp[col + 1]! - extLen,
+            lp[col + 2]! - extLen,
+            lp[col + 3]! - extLen,
+            lp[col + 4]! - extLen,
+            vb0,
+            vb1,
+            vb2,
+            vb3,
+            extLen,
+          );
+        }
+        col += 4;
+      }
+      for (; col < cEnd; col++) {
+        const va: number = targetA[col]!;
+        const vb: number = targetB[col]!;
+        if (va === 0 && vb === 0) continue;
+        const eC: number = lp[col + 1]! - extLen;
+        if (va !== 0 && vb !== 0) {
+          for (let k: number = 0; k < extLen; k++) {
+            const l: number = lx[eC + k]!;
+            bufA[k] = bufA[k]! + l * va;
+            bufB[k] = bufB[k]! + l * vb;
+          }
+        } else if (va !== 0) {
+          for (let k: number = 0; k < extLen; k++) {
+            bufA[k] = bufA[k]! + lx[eC + k]! * va;
+          }
+        } else {
+          for (let k: number = 0; k < extLen; k++) {
+            bufB[k] = bufB[k]! + lx[eC + k]! * vb;
+          }
+        }
+      }
+      for (let k: number = 0; k < extLen; k++) {
+        const row: number = li[extBase + k]!;
+        targetA[row] = targetA[row]! - bufA[k]!;
+        targetB[row] = targetB[row]! - bufB[k]!;
+      }
+    } else {
+      for (let col: number = c0; col < cEnd; col++) {
+        const va: number = targetA[col]!;
+        const vb: number = targetB[col]!;
+        if (va === 0 && vb === 0) continue;
+        const eC: number = lp[col + 1]! - extLen;
+        if (va !== 0 && vb !== 0) {
+          for (let k: number = 0; k < extLen; k++) {
+            const row: number = li[extBase + k]!;
+            const l: number = lx[eC + k]!;
+            targetA[row] = targetA[row]! - l * va;
+            targetB[row] = targetB[row]! - l * vb;
+          }
+        } else if (va !== 0) {
+          for (let k: number = 0; k < extLen; k++) {
+            const row: number = li[extBase + k]!;
+            targetA[row] = targetA[row]! - lx[eC + k]! * va;
+          }
+        } else {
+          for (let k: number = 0; k < extLen; k++) {
+            const row: number = li[extBase + k]!;
+            targetB[row] = targetB[row]! - lx[eC + k]! * vb;
+          }
+        }
+      }
+    }
+  }
+}
+
+/**
+ * Fused dual-RHS diagonal scaling and backward substitution
+ * `L^T [xA, xB] = D^{-1} [yA, yB]` reading `lx`, `li`, and `pivots` once per
+ * supernode with exact per-RHS IEEE-754 operation order matching `substituteBackward`.
+ */
+function substituteBackwardPair(
+  superStarts: Int32Array,
+  superCount: number,
+  lp: Int32Array,
+  li: Int32Array,
+  lx: Float64Array,
+  pivots: Float64Array,
+  targetA: Float64Array,
+  targetB: Float64Array,
+  bufA: Float64Array,
+  bufB: Float64Array,
+): void {
+  for (let s: number = superCount - 1; s >= 0; s--) {
+    const c0: number = superStarts[s]!;
+    const cEnd: number = superStarts[s + 1]!;
+    const w: number = cEnd - c0;
+    if (w === 1) {
+      const piv: number = pivots[c0]!;
+      let sumA: number = targetA[c0]! / piv;
+      let sumB: number = targetB[c0]! / piv;
+      const start: number = lp[c0]!;
+      const end: number = lp[cEnd]!;
+      for (let at: number = start; at < end; at++) {
+        const row: number = li[at]!;
+        const l: number = lx[at]!;
+        sumA -= l * targetA[row]!;
+        sumB -= l * targetB[row]!;
+      }
+      targetA[c0] = sumA;
+      targetB[c0] = sumB;
+      continue;
+    }
+    for (let col: number = c0; col < cEnd; col++) {
+      const piv: number = pivots[col]!;
+      targetA[col] = targetA[col]! / piv;
+      targetB[col] = targetB[col]! / piv;
+    }
+    const extBase: number = lp[cEnd - 1]!;
+    const extLen: number = lp[cEnd]! - extBase;
+    if (extLen > 0) {
+      if (w >= 4) {
+        for (let k: number = 0; k < extLen; k++) {
+          const row: number = li[extBase + k]!;
+          bufA[k] = targetA[row]!;
+          bufB[k] = targetB[row]!;
+        }
+        let col: number = c0;
+        while (col + 4 <= cEnd) {
+          subDot4Pair(
+            targetA,
+            targetB,
+            col,
+            bufA,
+            bufB,
+            0,
+            lx,
+            lp[col + 1]! - extLen,
+            lp[col + 2]! - extLen,
+            lp[col + 3]! - extLen,
+            lp[col + 4]! - extLen,
+            extLen,
+          );
+          col += 4;
+        }
+        for (; col < cEnd; col++) {
+          let sumA: number = targetA[col]!;
+          let sumB: number = targetB[col]!;
+          const eC: number = lp[col + 1]! - extLen;
+          for (let k: number = 0; k < extLen; k++) {
+            const l: number = lx[eC + k]!;
+            sumA -= l * bufA[k]!;
+            sumB -= l * bufB[k]!;
+          }
+          targetA[col] = sumA;
+          targetB[col] = sumB;
+        }
+      } else {
+        for (let col: number = c0; col < cEnd; col++) {
+          let sumA: number = targetA[col]!;
+          let sumB: number = targetB[col]!;
+          const eC: number = lp[col + 1]! - extLen;
+          for (let k: number = 0; k < extLen; k++) {
+            const row: number = li[extBase + k]!;
+            const l: number = lx[eC + k]!;
+            sumA -= l * targetA[row]!;
+            sumB -= l * targetB[row]!;
+          }
+          targetA[col] = sumA;
+          targetB[col] = sumB;
+        }
+      }
+    }
+    const cRem: number = c0 + ((w >> 2) << 2);
+    for (let column: number = cEnd - 1; column >= cRem; column--) {
+      let sumA: number = targetA[column]!;
+      let sumB: number = targetB[column]!;
+      const lpC: number = lp[column]!;
+      const innerLen: number = cEnd - (column + 1);
+      for (let k: number = 0; k < innerLen; k++) {
+        const l: number = lx[lpC + k]!;
+        const idx: number = column + 1 + k;
+        sumA -= l * targetA[idx]!;
+        sumB -= l * targetB[idx]!;
+      }
+      targetA[column] = sumA;
+      targetB[column] = sumB;
+    }
+    for (let c: number = cRem - 4; c >= c0; c -= 4) {
+      const lp0: number = lp[c]!;
+      const lp1: number = lp[c + 1]!;
+      const lp2: number = lp[c + 2]!;
+      const lp3: number = lp[c + 3]!;
+      const innerLen: number = cEnd - (c + 4);
+      if (innerLen > 0) {
+        subDot4Pair(
+          targetA,
+          targetB,
+          c,
+          targetA,
+          targetB,
+          c + 4,
+          lx,
+          lp0 + 3,
+          lp1 + 2,
+          lp2 + 1,
+          lp3,
+          innerLen,
+        );
+      }
+      const l23: number = lx[lp2]!;
+      const l12: number = lx[lp1]!;
+      const l13: number = lx[lp1 + 1]!;
+      const l01: number = lx[lp0]!;
+      const l02: number = lx[lp0 + 1]!;
+      const l03: number = lx[lp0 + 2]!;
+
+      const sa3: number = targetA[c + 3]!;
+      const sa2: number = targetA[c + 2]! - l23 * sa3;
+      targetA[c + 2] = sa2;
+      const sa1: number = targetA[c + 1]! - l12 * sa2 - l13 * sa3;
+      targetA[c + 1] = sa1;
+      targetA[c] = targetA[c]! - l01 * sa1 - l02 * sa2 - l03 * sa3;
+
+      const sb3: number = targetB[c + 3]!;
+      const sb2: number = targetB[c + 2]! - l23 * sb3;
+      targetB[c + 2] = sb2;
+      const sb1: number = targetB[c + 1]! - l12 * sb2 - l13 * sb3;
+      targetB[c + 1] = sb1;
+      targetB[c] = targetB[c]! - l01 * sb1 - l02 * sb2 - l03 * sb3;
+    }
+  }
+}
+
+/** Dual-RHS 4-column contiguous subtract-AXPY reading `lx` once. */
+function subAxpy4Pair(
+  dstA: Float64Array,
+  dstB: Float64Array,
+  dstOff: number,
+  lx: Float64Array,
+  p0: number,
+  p1: number,
+  p2: number,
+  p3: number,
+  va0: number,
+  va1: number,
+  va2: number,
+  va3: number,
+  vb0: number,
+  vb1: number,
+  vb2: number,
+  vb3: number,
+  len: number,
+): void {
+  for (let k: number = 0; k < len; k++) {
+    const l0: number = lx[p0 + k]!;
+    const l1: number = lx[p1 + k]!;
+    const l2: number = lx[p2 + k]!;
+    const l3: number = lx[p3 + k]!;
+    const idx: number = dstOff + k;
+    dstA[idx] = dstA[idx]! - l0 * va0 - l1 * va1 - l2 * va2 - l3 * va3;
+    dstB[idx] = dstB[idx]! - l0 * vb0 - l1 * vb1 - l2 * vb2 - l3 * vb3;
+  }
+}
+
+/** Dual-RHS 4-column contiguous add-AXPY reading `lx` once. */
+function addAxpy4Pair(
+  dstA: Float64Array,
+  dstB: Float64Array,
+  lx: Float64Array,
+  p0: number,
+  p1: number,
+  p2: number,
+  p3: number,
+  va0: number,
+  va1: number,
+  va2: number,
+  va3: number,
+  vb0: number,
+  vb1: number,
+  vb2: number,
+  vb3: number,
+  len: number,
+): void {
+  for (let k: number = 0; k < len; k++) {
+    const l0: number = lx[p0 + k]!;
+    const l1: number = lx[p1 + k]!;
+    const l2: number = lx[p2 + k]!;
+    const l3: number = lx[p3 + k]!;
+    dstA[k] = dstA[k]! + l0 * va0 + l1 * va1 + l2 * va2 + l3 * va3;
+    dstB[k] = dstB[k]! + l0 * vb0 + l1 * vb1 + l2 * vb2 + l3 * vb3;
+  }
+}
+
+/** Dual-RHS 4-column contiguous dot-product subtract reading `lx` once. */
+function subDot4Pair(
+  targetA: Float64Array,
+  targetB: Float64Array,
+  col: number,
+  srcA: Float64Array,
+  srcB: Float64Array,
+  srcOff: number,
+  lx: Float64Array,
+  p0: number,
+  p1: number,
+  p2: number,
+  p3: number,
+  len: number,
+): void {
+  let sa0: number = targetA[col]!;
+  let sa1: number = targetA[col + 1]!;
+  let sa2: number = targetA[col + 2]!;
+  let sa3: number = targetA[col + 3]!;
+  let sb0: number = targetB[col]!;
+  let sb1: number = targetB[col + 1]!;
+  let sb2: number = targetB[col + 2]!;
+  let sb3: number = targetB[col + 3]!;
+  for (let k: number = 0; k < len; k++) {
+    const va: number = srcA[srcOff + k]!;
+    const vb: number = srcB[srcOff + k]!;
+    const l0: number = lx[p0 + k]!;
+    const l1: number = lx[p1 + k]!;
+    const l2: number = lx[p2 + k]!;
+    const l3: number = lx[p3 + k]!;
+    sa0 -= l0 * va;
+    sa1 -= l1 * va;
+    sa2 -= l2 * va;
+    sa3 -= l3 * va;
+    sb0 -= l0 * vb;
+    sb1 -= l1 * vb;
+    sb2 -= l2 * vb;
+    sb3 -= l3 * vb;
+  }
+  targetA[col] = sa0;
+  targetA[col + 1] = sa1;
+  targetA[col + 2] = sa2;
+  targetA[col + 3] = sa3;
+  targetB[col] = sb0;
+  targetB[col + 1] = sb1;
+  targetB[col + 2] = sb2;
+  targetB[col + 3] = sb3;
+}
+
+/**
+ * Fused dual-RHS fast binary64 residual against the unregularized KKT matrix,
+ * reading `ap`, `diagonal`, `ai`, and `av` once and writing `[normA, normB]`
+ * into `normsOut[0..1]` with exact per-RHS IEEE-754 operation order matching
+ * `residualFastTop`.
+ */
+function residualFastPairTop(
+  size: number,
+  strictUpper: boolean,
+  ap: Int32Array,
+  diagonal: Int32Array,
+  ai: Int32Array,
+  av: Float64Array,
+  rhsA: Float64Array,
+  rhsB: Float64Array,
+  xA: Float64Array,
+  xB: Float64Array,
+  errorA: Float64Array,
+  errorB: Float64Array,
+  normsOut: Float64Array,
+): void {
+  errorA.set(rhsA);
+  errorB.set(rhsB);
+  if (strictUpper) {
+    for (let column: number = 0; column < size; column++) {
+      const va: number = xA[column]!;
+      const vb: number = xB[column]!;
+      if (
+        va === Infinity ||
+        va === -Infinity ||
+        vb === Infinity ||
+        vb === -Infinity
+      ) {
+        normsOut[0] = Infinity;
+        normsOut[1] = Infinity;
+        return;
+      }
+      const start: number = ap[column]!;
+      const diag: number = diagonal[column]!;
+      const diagCoeff: number = av[diag]!;
+      let colSumA: number = errorA[column]! - diagCoeff * va;
+      let colSumB: number = errorB[column]! - diagCoeff * vb;
+      for (let at: number = start; at < diag; at++) {
+        const row: number = ai[at]!;
+        const coeff: number = av[at]!;
+        errorA[row] = errorA[row]! - coeff * va;
+        errorB[row] = errorB[row]! - coeff * vb;
+        colSumA -= coeff * xA[row]!;
+        colSumB -= coeff * xB[row]!;
+      }
+      errorA[column] = colSumA;
+      errorB[column] = colSumB;
+    }
+  } else {
+    for (let column: number = 0; column < size; column++) {
+      const va: number = xA[column]!;
+      const vb: number = xB[column]!;
+      if (overflowsBinary64(va) || overflowsBinary64(vb)) {
+        normsOut[0] = Infinity;
+        normsOut[1] = Infinity;
+        return;
+      }
+      const end: number = ap[column + 1]!;
+      for (let at: number = ap[column]!; at < end; at++) {
+        const row: number = ai[at]!;
+        const coeff: number = av[at]!;
+        errorA[row] = errorA[row]! - coeff * va;
+        errorB[row] = errorB[row]! - coeff * vb;
+        if (row !== column) {
+          errorA[column] = errorA[column]! - coeff * xA[row]!;
+          errorB[column] = errorB[column]! - coeff * xB[row]!;
+        }
+      }
+    }
+  }
+  let normA: number = 0;
+  let normB: number = 0;
+  for (let at: number = 0; at < size; at++) {
+    const a: number = Math.abs(errorA[at]!);
+    const b: number = Math.abs(errorB[at]!);
+    if (a > normA) normA = a;
+    if (b > normB) normB = b;
+  }
+  normsOut[0] = normA;
+  normsOut[1] = normB;
 }
 
 /**

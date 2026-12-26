@@ -8,7 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGuitar } from "../../models/music/AutoMovieArchetypeGuitar";
-import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -21,11 +20,12 @@ import { circleOutline } from "../device-parts/circleOutline";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
+import type { InstrumentDimension } from "../instrument-construction/InstrumentDimension";
 import { GUITAR_COLORS } from "./GUITAR_COLORS";
 import { bowedOutline } from "./bowedOutline";
 import { declareStrings } from "./declareStrings";
 
-type Dimension = AutoMovieArchetypeInstrument.Dimension;
+type Dimension = InstrumentDimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
 
@@ -354,6 +354,27 @@ export function declareGuitar(
       { type: "apart", things: ["bridge"], from: ["fingerboard"] },
       { type: "on", things: ["bridge"], of: "belly" },
       { type: "above", things: ["headstock", ...STRINGS.map(({ id }) => `${id}PegHead`)] },
+    ],
+    fits: [
+      { parts: ["neckHeel", "body", "back", "belly"], depth: scaled(build.heelFoot, bodyLength) },
+      { parts: ["neckHeel", "neck"], depth: neckHalf },
+      {
+        parts: ["bridge", "saddle"],
+        depth: scaled(0.5 * build.saddleSize[0] * build.bridge.broad, bodyLength),
+      },
+      { parts: ["fingerboard", "fretWire"], depth: fret },
+      ...strings.flatMap(({ id, radius }) => [
+        { parts: [`${id}Post`, "headstock", `${id}Gear`], depth: scaled(build.postRadius, nut) },
+        { parts: [`${id}Peg`, `${id}Gear`, `${id}PegHead`], depth: scaled(build.pegRadius, nut) },
+        {
+          parts: [`${id}Peg`, `${id}Post`],
+          depth: scaled(Math.min(build.pegRadius, build.postRadius), nut),
+        },
+        { parts: [`${id}Tail`, "bridge"], depth: radius },
+        { parts: [id, `${id}Tail`, "saddle"], depth: radius },
+        { parts: [id, `${id}End`, "nut"], depth: radius },
+        { parts: [`${id}End`, `${id}Post`], depth: radius },
+      ]),
     ],
     joints: STRINGS.map(({ id }) => ({
       // A peg turns alone. Its post stands still and its string stays drawn tight.

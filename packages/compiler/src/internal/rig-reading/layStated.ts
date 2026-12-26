@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySurfaceClearanceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieModelProducts,
   IAutoMovieRigAxis,
@@ -12,7 +13,6 @@ import type {
 
 import type { IOpenRig } from "./IOpenRig";
 import type { IRigFinding } from "./IRigFinding";
-import { faceAt } from "./faceAt";
 import { rigFinding } from "./rigFinding";
 
 /**
@@ -127,7 +127,7 @@ export function layStated(
     return {
       ...(solids.length === 0 ? {} : { material: solids[0]!.material }),
       ...site,
-      surface: faceAt(on.frame, solids),
+      surface: AutoMovieGeometrySurfaceClearanceOperations.contactFacePatch(on.frame, solids),
     };
   }
 

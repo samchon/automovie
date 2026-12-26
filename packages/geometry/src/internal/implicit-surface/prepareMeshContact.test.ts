@@ -10,11 +10,7 @@ import type {
 import type { AutoMovieGeometryImplicitSkinning } from "../../skinning/AutoMovieGeometryImplicitSkinning";
 import { prepareMeshSelfContact } from "../mesh-crossing/prepareMeshSelfContact";
 import { prepareSkinMeshInto } from "../skinning/prepareSkinMeshInto";
-import {
-  TEST_CAPSULE_HALF,
-  TEST_CAPSULE_RADIUS,
-  buildTestCapsules,
-} from "../test/implicit-surface/buildTestCapsules";
+import { buildTestCapsules } from "../test/implicit-surface/buildTestCapsules";
 import { fitImplicitRegion } from "./fitImplicitRegion";
 import { prepareImplicitContact } from "./prepareImplicitContact";
 import { prepareMeshContact } from "./prepareMeshContact";
@@ -78,7 +74,7 @@ function mesh(method: "linear" | "dual-quaternion"): IAutoMovieMesh {
         capsules.positions,
         capsules.normals,
         Array.from({ length: count }, (_, v: number): number => r * count + v),
-        [-TEST_CAPSULE_HALF, 0, z, TEST_CAPSULE_HALF, 0, z],
+        [-buildTestCapsules.HALF, 0, z, buildTestCapsules.HALF, 0, z],
         [false, false],
         50,
       );
@@ -105,10 +101,10 @@ function mesh(method: "linear" | "dual-quaternion"): IAutoMovieMesh {
 // B lowered 8 mm into A and turned; the boom turns a little further.
 const posed: IAutoMovieResolvedBone[] = [
   rest[0]!,
-  bone("mast", [0, 0, 2 * TEST_CAPSULE_RADIUS - 0.008], turn([0, 0, 1], 0.2)),
+  bone("mast", [0, 0, 2 * buildTestCapsules.RADIUS - 0.008], turn([0, 0, 1], 0.2)),
   bone(
     "boom",
-    [0.05, 0, 2 * TEST_CAPSULE_RADIUS - 0.008],
+    [0.05, 0, 2 * buildTestCapsules.RADIUS - 0.008],
     turn([0, 0.6, 0.8], 0.25),
   ),
 ];
@@ -149,7 +145,7 @@ describe("prepareMeshContact", () => {
       source.skin!.weights[4 * v] = 0.5;
       source.skin!.weights[4 * v + 1] = 0.5;
     }
-    const spacing: number = 2 * TEST_CAPSULE_RADIUS - 0.008;
+    const spacing: number = 2 * buildTestCapsules.RADIUS - 0.008;
     const press: IAutoMovieResolvedBone[] = [
       rest[0]!,
       bone("mast", [0, 0, spacing], rest[1]!.worldRotation),
@@ -212,7 +208,7 @@ describe("prepareMeshContact", () => {
   for (const method of ["linear", "dual-quaternion"] as const)
     test(`uses resolved morph weights for ${method} contact`, (): void => {
       const source: IAutoMovieMesh = mesh(method);
-      const spacing: number = 2 * TEST_CAPSULE_RADIUS - 0.008;
+      const spacing: number = 2 * buildTestCapsules.RADIUS - 0.008;
       const press: IAutoMovieResolvedBone[] = [
         rest[0]!,
         bone("mast", [0, 0, spacing], rest[1]!.worldRotation),
@@ -791,7 +787,7 @@ describe("prepareMeshContact", () => {
 
   test("resolves expression-induced overlap at rest bones when resolved morph weights close the gap", (): void => {
     const source: IAutoMovieMesh = mesh("linear");
-    const pressOffset: number = 2 * TEST_CAPSULE_RADIUS - 0.008 - LIFT;
+    const pressOffset: number = 2 * buildTestCapsules.RADIUS - 0.008 - LIFT;
     const offsets: number[] = Array.from(
       { length: 3 * count },
       (_: unknown, i: number): number => (i % 3 === 2 ? pressOffset : 0),

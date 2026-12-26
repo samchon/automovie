@@ -46,7 +46,10 @@ export namespace AutoMovieViewerAudio {
     /** The playing device, resumed at each start. The caller closes it. */
     readonly context: AudioContext;
 
-    /** Hear which cues a start could not play. */
+    /** Clock domain to play on; defaults to the first cue's clock domain. */
+    readonly clock?: IAutoMovieViewerAudioCue["clock"] | undefined;
+
+    /** Hear which cues a start could not play or warned about. */
     readonly report?: ((findings: readonly IFinding[]) => void) | undefined;
   }
 

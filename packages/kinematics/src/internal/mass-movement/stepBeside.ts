@@ -4,7 +4,7 @@ import type { IAutoMovieMotionInterval } from "@automovie/interface";
 /**
  * Take a short step beside a second, within a smooth part, over which a rate is read from two values.
  *
- * It is the step behind the second, or the one before it where the part has more room there.
+ * Prefer the next step wherever it fits, then the longer side at a clipped boundary.
  * It ends on a multiple of the step, so that the readings of neighbouring steps are shared, and
  * is at least half a step long where the part is.
  */
@@ -13,9 +13,10 @@ export function stepBeside(
   second: number,
 ): IAutoMovieMotionInterval {
   const step: number = second / STEP;
-  const behind: number = Math.min(end, Math.ceil(step + 0.5) * STEP);
+  const next: number = Math.ceil(step + 0.5) * STEP;
+  const behind: number = Math.min(end, next);
   const before: number = Math.max(start, Math.floor(step - 0.5) * STEP);
-  return behind - second >= second - before
+  return next <= end || behind - second >= second - before
     ? { start: second, end: behind }
     : { start: before, end: second };
 }

@@ -13,8 +13,6 @@ import type { IAutoMovieModelCourseLine } from "./IAutoMovieModelCourseLine";
  * }`; the third of five spokes is `{ part: "hub", turn: { y: 144 }, reach: {
  * x: 0.03 } }`.
  *
- * Follows `joint_location` of build123d's `joints.py` (`RigidJoint`), with the
- * starting point of `to_align_offset` in its `geometry.py`.
  */
 export interface IAutoMovieModelAnchor {
   /**

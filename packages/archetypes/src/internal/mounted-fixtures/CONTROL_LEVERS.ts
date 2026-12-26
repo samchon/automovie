@@ -4,9 +4,9 @@ import { controlLeverRow } from "./controlLeverRow";
 /**
  * Ball levers by length, millimetres and grams as `controlLeverRow` takes them.
  *
- * @reference Elesa+Ganter, DIN 6337 ball levers, type L,
- *   https://www.elesa-ganter.com/siteassets/PDF/EN/DIN%206337.pdf: the length
- *   l1, the knob d5, the arm d6, the hub d3 and b, and the weight of each row.
+ * @reference [Elesa+Ganter, DIN 6337 ball levers, type L](https://www.elesa-ganter.com/siteassets/PDF/EN/DIN%206337.pdf):
+ *   the length l1, the knob d5, the arm d6, the hub d3 and b, and the weight of
+ *   each row.
  */
 export const CONTROL_LEVERS = {
   "63": controlLeverRow(63, 20, 8, 16, 12, 32),

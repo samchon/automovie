@@ -104,4 +104,7 @@ export namespace AutoMovieArchetypeUnevenBars {
   /** The standard-height competition setup. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
     UNEVEN_BARS_BANDS;
+
+  /** Reference mass in kilograms. */
+  export const REFERENCE = { mass: 110 } as const;
 }

@@ -5,9 +5,6 @@ import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVe
  *
  * The compiler measures arc distance in metres independently of the spline
  * parameter and transports the starting frame along the tangent.
- *
- * @see three.js 7817146 src/extras/curves/CatmullRomCurve3.js:145–241
- * @see TinySpline bb3b02cd src/tinyspline.c:1537–1653
  */
 export interface IAutoMovieMotionSpatialPath {
   /**

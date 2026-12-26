@@ -20,20 +20,26 @@ export function placementKeys(
   /** Film seconds. */
   readonly seconds: number;
   readonly easing?: IAutoMovieShotEasing;
+  readonly around?: string;
+  readonly aroundPath?: readonly (string | number)[];
   readonly goal: ReturnType<typeof placementStations>[number];
   /** Place of the station in the shot. */
-  readonly path: readonly string[];
+  readonly path: readonly (string | number)[];
 }[] {
   if (placement.type === "move") return [
     { declared: placement.start, seconds: origin + placement.start, goal: placement.from, path: ["placement", "from"],
-      ...(placement.easing === undefined ? {} : { easing: placement.easing }) },
+      ...(placement.easing === undefined ? {} : { easing: placement.easing }),
+      ...(placement.around === undefined ? {} : { around: placement.around, aroundPath: ["placement", "around"] }) },
     { declared: placement.end, seconds: origin + placement.end, goal: placement.to, path: ["placement", "to"] },
   ];
-  return placement.keys.map(({ placement: goal, seconds, easing }, i) => ({
+  return placement.keys.map(({ placement: goal, seconds, easing, around }, i) => ({
     declared: seconds,
     seconds: origin + seconds,
     goal,
-    path: ["placement", "keys", String(i), "placement"],
+    path: ["placement", "keys", i, "placement"],
     ...(easing === undefined ? {} : { easing }),
+    ...(around === undefined || i === placement.keys.length - 1
+      ? {}
+      : { around, aroundPath: ["placement", "keys", i, "around"] }),
   }));
 }

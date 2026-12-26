@@ -17,7 +17,7 @@ export function extrusionRings(
 ): Omit<IAutoMovieModelShapeExtrusion, "wall"> {
   const { wall, ...solid } = shape;
   if (wall === undefined) return solid;
-  if (shape.holes)
+  if (shape.holes?.length)
     throw new RangeError("An extrusion has either a wall or holes");
   if (wall.thickness <= 0)
     throw new RangeError("A wall needs a positive thickness");

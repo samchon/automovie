@@ -174,12 +174,11 @@ export function createPruningShears(
         kind: { value: "pruningShears", options: GARDEN_TOOLS_OPTIONS },
       },
       constraints: [
-        // A grip comes nearest the other half's blade on its way, so this row
-        // holds the sizes in place of a relation read at the ends.
         {
-          terms: { handleLength: 1, gripLength: -1, bladeWidth: -1 },
+          terms: { handleLength: 1, gripLength: -1 },
           minimum: 0,
-          reason: "The thick grips stay behind the blades' sweep.",
+          open: "minimum",
+          reason: "The grip leaves a tang behind the pivot.",
         },
         {
           terms: { handleWidth: 0.5, handleThickness: -form.gripCut },
@@ -233,7 +232,7 @@ export function createPruningShears(
         },
       },
       {
-        id: "cut",
+        id: "cutEdge",
         at: {
           part: null,
           offset: { y: middle, z: scaled(form.throat, bladeLength) },

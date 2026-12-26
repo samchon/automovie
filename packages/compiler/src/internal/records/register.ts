@@ -19,6 +19,7 @@ import { findRecord } from "./findRecord";
 import { noteAsked } from "./noteAsked";
 import { placeOf } from "./placeOf";
 import { readInput } from "./readInput";
+import { refreshInputCharge } from "./refreshInputCharge";
 import { runRecord } from "./runRecord";
 import { testRecord } from "./testRecord";
 import { workOf } from "./workOf";
@@ -47,7 +48,7 @@ export function register<Key, Value, Kind extends string, Fallback>(
     noteAsked(request, record);
     if (frame.edges && record.edges.length)
       note(frame, record);
-    return (frame.edges || query.opaque ? answer : structuredClone(answer)) as
+    return (frame.edges || query.opaque || record.frozen ? answer : structuredClone(answer)) as
       IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>;
   };
 }
@@ -64,6 +65,9 @@ function enter<Key, Value, Kind extends string, Fallback>(
     name: definition.name,
     definition,
     opaque: definition.opaque ?? false,
+    frozen: definition.frozen ?? false,
+    shareable: definition.shareable ?? false,
+    ...(definition.key && { key: definition.key as IQuery["key"] }),
     ...(definition.identity && { identity: definition.identity as IQuery["identity"] }),
     ...(definition.equals && { equals: definition.equals as IQuery["equals"] }),
     execute: definition.execute as IQuery["execute"],
@@ -82,8 +86,10 @@ function find(request: IRequest, frame: IFrame, query: IQuery, asked: IAsked): {
   const known: IRecord | undefined = findRecord(store, query, frame, asked);
   if (known?.version !== asked.version) {
     const other: IRecord | undefined = findBeside(request, frame, query, asked);
-    if (other?.answer)
+    if (other?.answer) {
+      refreshInputCharge(store, other);
       return { record: other, answer: reuse(store, other, other.answer, frame) };
+    }
   }
   if (!known) {
     const { record, input } = begin(query, frame, asked);
@@ -135,26 +141,28 @@ function findAside(
   asked: IAsked,
 ): ReturnType<typeof find> {
   const unit: string = placeOf(query, frame.view, asked);
-  const place: string = `${unit}|${frame.forest.stamp}|${asked.version}`;
+  const place: string = `${unit.length}:${unit}|${frame.forest.stamp}|${asked.version}`;
   const known: IRecord | undefined = request.aside.get(place)?.record;
-  if (known?.answer)
+  if (known?.answer) {
+    refreshInputCharge(request.store, known);
     return { record: known, answer: reuse(request.store, known, known.answer, frame) };
+  }
   const { record, input } = begin(query, frame, asked);
   const answer: IAnswer = runRecord(request, record, frame, input);
   request.aside.set(place, { unit, record });
   return { record, answer };
 }
 
-/** Make a record and own its input once. `runRecord` measures what stands in it. */
+/** Make a record and own its input once, carrying its measured bytes and owners. */
 function begin(
   query: IQuery,
   frame: IFrame,
   asked: IAsked,
 ): { readonly record: IRecord; readonly input: IAsked } {
-  const key: IRecord["key"] = asked.own();
+  const owned = asked.own();
   return {
-    record: createRecord(query, frame.entry, asked.version, key),
-    input: { ...asked, own: () => key },
+    record: createRecord(query, frame.entry, asked.version, owned.key),
+    input: { ...asked, own: () => owned },
   };
 }
 
@@ -165,7 +173,7 @@ function reuse(
   frame: IFrame,
 ): IAnswer {
   record.visited = true;
-  store.observe?.(workOf(record, "reuse", frame.forest.revision));
+  store.observe?.(workOf(record, "reuse", frame.forest.revision, frame.entry));
   return answer;
 }
 

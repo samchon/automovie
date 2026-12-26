@@ -9,6 +9,7 @@ import type { IAutoMovieViewAxis } from "../../../geometry/loft/IAutoMovieViewAx
 import { AutoMovieGeometryAxisDirection } from "../../../geometry/primitive/AutoMovieGeometryAxisDirection";
 import type { IAutoMovieViewJointedPath } from "../../../geometry/solid/IAutoMovieViewJointedPath";
 import { AutoMovieGeometryViewJointedPath } from "../../../geometry/surface/AutoMovieGeometryViewJointedPath";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 
 /**
@@ -25,12 +26,15 @@ export function jointed(
     AutoMovieGeometryViewJointedPath.prepare(centres, halves);
   if (!path.success) return path;
   const { directions, turns }: IAutoMovieViewJointedPath.IPath = path.value;
-  const upNorm: number = Math.hypot(...up);
-  if (upNorm <= 0)
+  const upNorm: number = hypotBinary64(up[0], up[1], up[2]);
+  if (!Number.isFinite(upNorm) || upNorm <= 0)
     return refuseGeometry("surface", "up is not a nonzero direction");
   const projected: IAutoMovieAxisDirection.IProjection =
     AutoMovieGeometryAxisDirection.project(up, directions[0]!, upNorm);
-  if (projected.normalNorm <= 1e-9 * projected.targetNorm)
+  if (
+    !Number.isFinite(projected.normalNorm) ||
+    projected.normalNorm <= 1e-9 * projected.targetNorm
+  )
     return refuseGeometry("surface", `up relative normal projection ${projected.normalNorm / projected.targetNorm} must exceed 1e-9 for direction conditioning`);
   const first: AutoMovieVector3Tuple = AutoMovieGeometryAxisDirection.unit(
     projected.vector,

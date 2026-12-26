@@ -52,11 +52,11 @@ function trousers(
   });
 }
 
-const PAIRS: readonly string[] = ["pocketFrontLeft", "pocketFrontRight", "pocketBackLeft", "pocketBackRight"];
+const PAIRS: readonly string[] = ["frontLeftPocket", "frontRightPocket", "backLeftPocket", "backRightPocket"];
 
 describe("the pockets of a coat, a skirt and trousers", (): void => {
   it.each([
-    ["a coat", coat(), ["pocketLeft", "pocketRight"]],
+    ["a coat", coat(), ["leftPocket", "rightPocket"]],
     ["a skirt with darts", skirt(0.24), PAIRS],
     ["a skirt without darts", skirt(0.2), PAIRS],
     ["trousers with darts behind", trousers(["backLeft", "backRight"]), PAIRS],
@@ -86,7 +86,7 @@ describe("the pockets of a coat, a skirt and trousers", (): void => {
       // It is as long as a hand goes in.
       const site = sites.find((one) => one.id === id)!;
       const middle: number = (upper[0]!.y + upper.at(-1)!.y) / 2;
-      const depth: number = id.startsWith("pocketBack")
+      const depth: number = id.startsWith("back")
         ? far(...(bag.edges.find((edge) => edge.id === "edge.0")!.points as [IAutoMovieVector2, IAutoMovieVector2]))
         : middle - Math.min(...bag.edges.flatMap(({ points }) => points.map(({ y }) => y)));
       assert.ok(Math.abs(depth - site.depth!) < 1e-9, `${id}: ${depth} for ${site.depth}`);
@@ -103,7 +103,7 @@ describe("the pockets of a coat, a skirt and trousers", (): void => {
   ] as const)("leaves the slanted mouths out of %s where the darts leave them no cloth, with a warning", (_name, declaration): void => {
     const result = cutGarment(declaration);
     assert.ok(result.success, JSON.stringify(result));
-    for (const id of ["pocketFrontLeft", "pocketFrontRight"]) {
+    for (const id of ["frontLeftPocket", "frontRightPocket"]) {
       assert.ok(result.warnings?.some((one) => JSON.stringify(one).includes(`Opening ${id} of piece`)), JSON.stringify(result.warnings));
       assert.ok(!result.value.pattern.panels.some(({ openings }) => openings?.some((one) => one.id === id)), id);
       assert.ok(!result.value.overlays.some((one) => one.id === `${id}.bag`), id);
@@ -115,7 +115,7 @@ describe("the pockets of a coat, a skirt and trousers", (): void => {
     assert.ok(result.success, JSON.stringify(result));
     const { edges, openings } = result.value.pattern.panels.find(({ id }) => id === "front")!;
     const seat: IAutoMovieVector2 = edges.find(({ id }) => id === "left.hip")!.points[0]!;
-    const ends = openings!.find(({ id }) => id === "pocketFrontLeft")!.lips[0].points;
+    const ends = openings!.find(({ id }) => id === "frontLeftPocket")!.lips[0].points;
     assert.ok(Math.abs(Math.min(...ends.map((point) => far(point, seat))) - 0.01) < 1e-9);
   });
 

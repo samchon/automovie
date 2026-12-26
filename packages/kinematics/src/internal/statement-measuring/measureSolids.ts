@@ -26,12 +26,15 @@ export function measureSolids(
     );
     return [];
   }
-  const numbers: readonly number[] = solids.pairs.flatMap(
-    (one, number: number): readonly number[] => (one.statement === statement
-      ? [number]
-      : []),
-  );
-  const read = readSolids(scene, solids, numbers, null, findings).filter(
+  const numbers: number[] = [];
+  for (let number: number = 0; number < solids.pairs.length; ++number)
+    if (solids.pairs[number]!.statement === statement) numbers.push(number);
+  // Public statement measuring returns full derivatives for every reported row.
+  const fullScene: IMeasuringScene =
+    scene.upperOnlySolids === undefined
+      ? scene
+      : { ...scene, upperOnlySolids: undefined };
+  const read = readSolids(fullScene, solids, numbers, null, findings).filter(
     ({ exact }) => exact,
   );
   return boundSolids(

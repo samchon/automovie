@@ -26,21 +26,48 @@ export function bowLimbCurve<Dimension extends string>(
 ): Record<"braced" | "drawn", readonly IBowLimbPlace<Dimension>[]> {
   const reach = root === undefined ? half : difference<Dimension>(half, root);
   const bracing = times(brace, over(brace, drawn));
-  // How far back the tip has come, for a limb that turns about the middle.
+  // How far back the tip comes when the limb turns about its root while the
+  // string keeps its half-length, and the parabola parameter matching that turn.
   const level = scaled<Dimension>(0.5, sum<Dimension>(drawn, bracing));
-  const pulled =
+  const y1 =
     root === undefined
       ? level
       : difference<Dimension>(
           level,
-          times(
-            scaled<Dimension>(
-              0.5,
-              difference<Dimension>(times(level, over(level, drawn)), bracing),
+          over(
+            times(
+              root,
+              scaled<Dimension>(
+                0.5,
+                over(
+                  difference<Dimension>(times(level, level), times(brace, brace)),
+                  reach,
+                ),
+              ),
             ),
-            over(root, reach),
+            sum<Dimension>(drawn, times(root, over(level, reach))),
           ),
         );
+  const x1 = difference<Dimension>(
+    reach,
+    scaled<Dimension>(
+      0.5,
+      over(
+        difference<Dimension>(times(y1, y1), times(brace, brace)),
+        reach,
+      ),
+    ),
+  );
+  const pulled = sum<Dimension>(
+    brace,
+    times(
+      reach,
+      over(
+        difference<Dimension>(times(y1, reach), times(x1, brace)),
+        sum<Dimension>(times(x1, reach), times(y1, brace)),
+      ),
+    ),
+  );
   const curve = (tip: Measure<Dimension>) =>
     SHARES.map((share) => ({
       out: scaled<Dimension>(share, reach),

@@ -80,6 +80,34 @@ describe("Layers, pairs that are drawn shut and cords that are given out", (): v
     const both: ISimulated = simulate({ bodies: [body(level("shirt", 0, edge), level("coat", 0.01, { over: ["shirt"] }))] });
     assert.deepEqual([...both.end[0].places], [...alone.end[0].places]);
     near(placeOf(both, 1, 12)[1] - placeOf(both, 0, 12)[1], 0.002, 0.002, "distance of both");
+    // Minimum vertex separation across the entire patch preserves signed layer ordering and thickness clearance minus tolerance.
+    const minSep: number = Math.min(
+      ...Array.from({ length: 25 }, (_, pt) => placeOf(both, 1, pt)[1]! - placeOf(both, 0, pt)[1]!),
+    );
+    assert.ok(minSep >= 0.002 - TOLERANCE, `signed minimum clearance ${minSep} fell below thickness - tolerance`);
+
+    // Three one-way layers leave each lower layer identical to its isolated prefix, regardless of declaration order.
+    const trio: ISimulated = simulate({
+      bodies: [body(
+        level("shirt", 0, edge),
+        level("coat", 0.01, { over: ["shirt"] }),
+        level("cape", 0.02, { over: ["coat"] }),
+      )],
+    });
+    assert.deepEqual([...trio.end[0].places], [...alone.end[0].places]);
+    assert.deepEqual([...trio.end[1].places], [...both.end[1].places]);
+    const reversed: ISimulated = simulate({
+      bodies: [body(
+        level("cape", 0.02, { over: ["coat"] }),
+        level("coat", 0.01, { over: ["shirt"] }),
+        level("shirt", 0, edge),
+      )],
+    });
+    assert.deepEqual([...reversed.end[2]!.places], [...alone.end[0]!.places]);
+    for (let k: number = 0; k < both.end[1]!.places.length; ++k) {
+      near(reversed.end[1]!.places[k]!, both.end[1]!.places[k]!, 1e-4, `reversed coat coord ${k}`);
+      near(reversed.end[0]!.places[k]!, trio.end[2]!.places[k]!, 1e-4, `reversed cape coord ${k}`);
+    }
   });
 
   test("two sheets that a statement lets meet push each other, although one lies on the other", (): void => {
@@ -123,9 +151,9 @@ describe("Layers, pairs that are drawn shut and cords that are given out", (): v
       holds: [{ statement: 3, during: always, a: { type: "along", body: 0, part: 0, at: curve("scalar", [1.5]) }, b: linkAt(0, -1, 0), directions: EVERY, turns: false, breaks: null }],
       tolerance: { distance: TOLERANCE, angle: 0.1, time: 0.001 }, interval: { start: 0, end: 0.1 }, start: "settled", most: 1e12,
     });
-    assert.ok(read.success);
+    assert.ok(!read.success);
     near(placeOf(read.value, 0, 10)[1], -1, TOLERANCE, "its end is held");
-    assert.ok(read.warnings?.some(({ kind, reason }) => kind === "range" && reason.includes("1.5 metres")));
+    assert.ok(read.errors.some(({ kind, reason }) => kind === "range" && reason.includes("1.5 metres")));
   });
 
   test("a net lets the open share of a stream pass", (): void => {

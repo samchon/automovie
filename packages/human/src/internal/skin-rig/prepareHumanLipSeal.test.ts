@@ -117,6 +117,120 @@ describe("prepareHumanLipSeal", (): void => {
       assert.ok(Math.abs(forward(-1, corner)) < forward(-1, 10) / 4, `${forward(-1, corner)} in a corner`);
   });
 
+  test("brings lips with a resting sagittal overjet into 3D contact from corner to corner", (): void => {
+    const sheets: Sheets = createHumanLipSheets();
+    // Give the upper lip a realistic 2 mm forward overjet tapering smoothly to the corners.
+    const overjet: number[] = sheets.positions.map((value: number, i: number): number => {
+      if (i % 3 !== 0 || i >= 3 * sheets.lower) return value;
+      const z: number = sheets.positions[i + 2]!;
+      const u: number = z / 0.025;
+      return value + 0.002 * (1 - u * u);
+    });
+    const seal: IHumanLipSeal = sealOf({ ...sheets, positions: overjet });
+    assert.ok(seal.separation(overjet) > 0.002);
+    const { skin } = moved(seal, overjet, "close");
+    assert.ok(seal.separation(skin) < 1e-12, `residual separation ${seal.separation(skin)}`);
+  });
+
+  test("scales dense seam smoothing proportionally with mouth size and leaves coarse sheets untouched", (): void => {
+    /** Build a flat lip sheet pair with configurable column count and uniform scale. */
+    function denseSheets(columns: number, scale: number): {
+      positions: number[];
+      indices: number[];
+      rimSides: Int8Array;
+      lining: Uint8Array;
+      at: (side: 1 | -1, row: number, col: number) => number;
+    } {
+      const rows: number = 6;
+      const lower: number = rows * columns;
+      const isCorner = (row: number, col: number): boolean => row === 0 && col % (columns - 1) === 0;
+      const at = (side: 1 | -1, row: number, col: number): number =>
+        side > 0 || isCorner(row, col)
+          ? row * columns + col
+          : lower + row * columns + col - (row === 0 ? 1 : 2);
+      const positions: number[] = [];
+      const indices: number[] = [];
+      const halfSpan: number = 0.025 * scale;
+      const stepZ: number = (2 * halfSpan) / (columns - 1);
+      const stepY: number = 0.002 * scale;
+      const midCol: number = (columns - 1) >> 1;
+      for (const side of [1, -1] as const)
+        for (let row: number = 0; row < rows; ++row)
+          for (let col: number = 0; col < columns; ++col) {
+            const z: number = -halfSpan + stepZ * col;
+            const u: number = z / halfSpan;
+            const arch: number = col === 0 || col === columns - 1 ? 0 : 0.001 * scale * (1 - u * u);
+            // Add a single-vertex sawtooth spike at the midline on the upper rim.
+            const spike: number = side > 0 && row === 0 && col === midCol ? 0.0005 * scale : 0;
+            if (side > 0 || !isCorner(row, col))
+              positions.push(0, side * (arch + stepY * row) + spike, z);
+            if (row === 0 || col === 0) continue;
+            const [a, b, c, d]: number[] = [
+              at(side, row - 1, col - 1), at(side, row - 1, col), at(side, row, col), at(side, row, col - 1),
+            ];
+            indices.push(a!, b!, c!, a!, c!, d!);
+          }
+      const count: number = positions.length / 3;
+      const rimSides: Int8Array = new Int8Array(count);
+      for (let col: number = 0; col < columns; ++col) {
+        rimSides[at(-1, 0, col)] = -1;
+        rimSides[at(1, 0, col)] = 1;
+      }
+      return { positions, indices, rimSides, lining: new Uint8Array(count), at };
+    }
+
+    const scale: number = 0.6;
+    const adult = denseSheets(121, 1);
+    const child = denseSheets(121, scale);
+    const adultSeal: IHumanLipSeal | null = prepareHumanLipSeal({
+      ...adult,
+      upper: LIP,
+      lower: LIP,
+    });
+    const childSeal: IHumanLipSeal | null = prepareHumanLipSeal({
+      ...child,
+      upper: { red: LIP.red * scale, reach: LIP.reach * scale },
+      lower: { red: LIP.red * scale, reach: LIP.reach * scale },
+    });
+    assert.ok(adultSeal && childSeal);
+    const adultClosed = moved(adultSeal, adult.positions, "close").skin;
+    const childClosed = moved(childSeal, child.positions, "close").skin;
+    // Scale invariance: child seam matches 0.6 * adult seam across every vertex.
+    for (let i: number = 0; i < adultClosed.length; ++i)
+      assert.ok(
+        Math.abs(childClosed[i]! - scale * adultClosed[i]!) < 1e-12,
+        `scale mismatch at coord ${i}: ${childClosed[i]} vs ${scale * adultClosed[i]!}`,
+      );
+    // Single-vertex sawtooth is actually smoothed (attenuated below half its raw seam jump).
+    const mid: number = 60;
+    const rawMidY: number =
+      (1 - HUMAN_LIP_CLOSURE.upper) * adult.positions[3 * adult.at(1, 0, mid) + 1]! +
+      HUMAN_LIP_CLOSURE.upper * adult.positions[3 * adult.at(-1, 0, mid) + 1]!;
+    const smoothMidY: number = adultClosed[3 * adult.at(1, 0, mid) + 1]!;
+    const baselineY: number =
+      (1 - HUMAN_LIP_CLOSURE.upper) * 0.001 + HUMAN_LIP_CLOSURE.upper * -0.001;
+    assert.ok(
+      Math.abs(smoothMidY - baselineY) < 0.5 * Math.abs(rawMidY - baselineY),
+      `expected sawtooth smoothing: smooth=${smoothMidY}, raw=${rawMidY}, base=${baselineY}`,
+    );
+    // Coarse sheet (21 columns) at child scale stays exact (LOESS skipped).
+    const coarseChild = denseSheets(21, scale);
+    const coarseSeal: IHumanLipSeal | null = prepareHumanLipSeal({
+      ...coarseChild,
+      upper: { red: LIP.red * scale, reach: LIP.reach * scale },
+      lower: { red: LIP.red * scale, reach: LIP.reach * scale },
+    });
+    assert.ok(coarseSeal);
+    const coarseClosed = moved(coarseSeal, coarseChild.positions, "close").skin;
+    const coarseMid: number = 10;
+    const expectedCoarseY: number =
+      (1 - HUMAN_LIP_CLOSURE.upper) * coarseChild.positions[3 * coarseChild.at(1, 0, coarseMid) + 1]! +
+      HUMAN_LIP_CLOSURE.upper * coarseChild.positions[3 * coarseChild.at(-1, 0, coarseMid) + 1]!;
+    assert.ok(
+      Math.abs(coarseClosed[3 * coarseChild.at(1, 0, coarseMid) + 1]! - expectedCoarseY) < 1e-12,
+    );
+  });
+
   test("is absent from a skin without two edges", (): void => {
     const sheets: Sheets = createHumanLipSheets();
     assert.equal(

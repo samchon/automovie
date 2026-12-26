@@ -40,6 +40,80 @@ describe("station Hermite interpolation", () => {
     // At half of a two-unit cubic interval the slope weights are +1/4 and -1/4.
     assert.equal(Hermite.component(first, last, [0.5, 0.25, 0, 0, -0.25, 0.5], 1), 3);
   });
+
+  test("prepares reusable weights across widths and extracts framed loft layer ends", () => {
+    for (const width of [0.25, 2, 10]) {
+      for (const order of [0, 1, 2] as const) {
+        for (const quintic of [false, true]) {
+          const reader = Hermite.prepareWeights(width, order, quintic);
+          const prepared = reader(0.4);
+          assert.deepEqual(
+            prepared,
+            Hermite.weights(0.4, width, order, quintic),
+          );
+          const firstEnd: IAutoMovieStationHermite.IEnd = {
+            value: [1 * width, -2 * width],
+            slope: [3, -1],
+            curvature: [0.5, 1.5],
+          };
+          const lastEnd: IAutoMovieStationHermite.IEnd = {
+            value: [4 * width, 5 * width],
+            slope: [-2, 4],
+            curvature: [-0.5, 0.25],
+          };
+          const combined = Hermite.combine(firstEnd, lastEnd, prepared);
+          assert.equal(
+            combined[1],
+            Hermite.component(firstEnd, lastEnd, prepared, 1),
+          );
+        }
+      }
+    }
+
+    for (const scale of [1e-2, 1, 1e2]) {
+      const baseFrame: IAutoMovieLoftSectionFrame = {
+        origin: [1 * scale, -2 * scale, 3 * scale],
+        u: [0, 0, 1],
+        v: [-1, 0, 0],
+      };
+      const dFrame: IAutoMovieLoftSectionFrame = {
+        origin: [0, 1 * scale, 0],
+        u: [0, 0, 0],
+        v: [0, 0, 0],
+      };
+      const ddFrame: IAutoMovieLoftSectionFrame = {
+        origin: [0, 0, -0.5 * scale],
+        u: [0, 0, 0],
+        v: [0, 0, 0],
+      };
+      assert.deepEqual(Hermite.unflat(Hermite.flat(baseFrame)), baseFrame);
+      assert.equal(
+        Hermite.framed({ y: 0, coefficients: [], slopes: [], frame: baseFrame }),
+        false,
+      );
+      assert.equal(
+        Hermite.framed({
+          y: 0,
+          coefficients: [],
+          slopes: [],
+          frame: baseFrame,
+          frameSlopes: dFrame,
+        }),
+        true,
+      );
+      const layerEnd: IAutoMovieStationHermite.IEnd = Hermite.frameEnd({
+        y: 0,
+        coefficients: [],
+        slopes: [],
+        frame: baseFrame,
+        frameSlopes: dFrame,
+        frameCurvatures: ddFrame,
+      });
+      assert.deepEqual(layerEnd.value, Hermite.flat(baseFrame));
+      assert.deepEqual(layerEnd.slope, Hermite.flat(dFrame));
+      assert.deepEqual(layerEnd.curvature, Hermite.flat(ddFrame));
+    }
+  });
 });
 
 function end([value, slope, curvature]: readonly number[]): IAutoMovieStationHermite.IEnd {

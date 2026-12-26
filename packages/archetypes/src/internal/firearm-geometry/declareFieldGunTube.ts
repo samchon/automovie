@@ -28,9 +28,7 @@ export function declareFieldGunTube(
   const across: number =
     0.5 * tube.rimbases + tube.trunnionLength;
   const breech: number = 0.5 * tube.breech;
-  // Inside the wall, which nowhere is thinner than the muzzle, above and below a trunnion's axis.
-  const wall: number =
-    0.5 * Math.sqrt(tube.swell ** 2 - tube.trunnion ** 2);
+  const trunnionRadius: number = 0.5 * tube.trunnion;
   const forward = {
     facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
   } as const;
@@ -74,20 +72,25 @@ export function declareFieldGunTube(
           ],
         },
       },
-      // One on each side, from the tube's wall out.
+      // One on each side, anchored on the barrel's outer surface and seated by its radius.
       ...([1, -1] as const).map((side): IAutoMovieModelElement => ({
         id: side === 1 ? "trunnion-left" : "trunnion-right",
         color,
         shape: {
           type: "strut",
-          radius: 0.5 * tube.trunnion,
-          from: { part: null, offset: { x: side * wall } },
+          radius: trunnionRadius,
+          from: {
+            part: "breech",
+            align: { x: side > 0 ? "max" : "min", z: "max" },
+            axes: "model",
+            offset: { x: -side * trunnionRadius },
+          },
           to: { part: null, offset: { x: side * across } },
         },
       })),
     ],
-    // Each trunnion starts inside the wall, where the breech meets the chase.
-    fits: [{ parts: ["breech", "chase", "trunnion-left", "trunnion-right"], depth: breech - wall }],
+    // Each trunnion seats by its radius into the barrel where the breech meets the chase.
+    fits: [{ parts: ["breech", "chase", "trunnion-left", "trunnion-right"], depth: trunnionRadius }],
     connections: [
       {
         parent: { part: null, offset: { z: -ring }, ...forward },

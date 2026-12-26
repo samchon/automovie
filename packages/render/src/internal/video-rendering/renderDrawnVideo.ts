@@ -42,6 +42,9 @@ import { admitDrawControlPasses } from "../draw-session/admitDrawControlPasses";
 import { createDrawAhead } from "../draw-session/createDrawAhead";
 import { observeDrawActivity } from "../draw-session/observeDrawActivity";
 import { buildEncodedFrameTimes } from "../encoded-timing/buildEncodedFrameTimes";
+import { isDeepPixelFormat } from "../encoded-media/isDeepPixelFormat";
+import { readDeliveryFormat } from "../encoded-media/readDeliveryFormat";
+import { encodeDeepPng } from "../raster-processing/encodeDeepPng";
 import { encodeRasterPng } from "../raster-processing/encodeRasterPng";
 import { hashRasterImage } from "../raster-processing/hashRasterImage";
 import { BEAUTY_PASS } from "../render-passes/BEAUTY_PASS";
@@ -172,6 +175,16 @@ export async function renderDrawnVideo(
 
   if (!planned.success) return planned;
   const plan: IAutoMovieVideoEncodingPlan = planned.value;
+  const deliveryFormat = readDeliveryFormat(spec);
+  const deep: "srgb" | "pq" | "hlg" | undefined = isDeepPixelFormat(
+    deliveryFormat.video.pixelFormat,
+  )
+    ? deliveryFormat.video.color.transfer === 16
+      ? "pq"
+      : deliveryFormat.video.color.transfer === 18
+        ? "hlg"
+        : "srgb"
+    : undefined;
   const admittedPasses: ReturnType<typeof admitDrawControlPasses> =
     admitDrawControlPasses(props.controls?.passes ?? [], subject.passes);
   if (!admittedPasses.success) return admittedPasses;
@@ -404,14 +417,19 @@ export async function renderDrawnVideo(
           "delivery",
           transparent ? "transparent" : undefined,
           BEAUTY_PASS.id,
-          props.controls === undefined
+          props.controls === undefined && deep === undefined
             ? undefined
             : {
-                settings: {
-                  ...settings,
-                  ...(range === null ? {} : { [DEPTH_PASS.id]: range }),
-                },
-                ...(surfaces.length === 0 ? {} : { track: surfaces }),
+                ...(props.controls === undefined
+                  ? {}
+                  : {
+                      settings: {
+                        ...settings,
+                        ...(range === null ? {} : { [DEPTH_PASS.id]: range }),
+                      },
+                      ...(surfaces.length === 0 ? {} : { track: surfaces }),
+                    }),
+                ...(deep === undefined ? {} : { deep }),
               },
         ),
     );
@@ -447,7 +465,10 @@ export async function renderDrawnVideo(
   // while the page draws the next ones.
   const texels: number = subject.width * subject.height;
   const ahead: IDrawAhead = createDrawAhead(
-    texels * (4 * (1 + passes.length) + (flows === undefined ? 0 : 8)),
+    texels *
+      ((deep === undefined ? 4 : 8) +
+        4 * passes.length +
+        (flows === undefined ? 0 : 8)),
     props.aheadBytes ?? DRAW_AHEAD_BYTES,
     (): number => performance.now(),
   );
@@ -530,6 +551,9 @@ export async function renderDrawnVideo(
               subject.width,
               subject.height,
             );
+          const isDeepFrame: boolean =
+            deep !== undefined &&
+            picture.pixels.length === picture.width * picture.height * 8;
           if (stream !== undefined) {
             const rgba: Uint8Array = new Uint8Array(
               picture.pixels.buffer,
@@ -537,7 +561,9 @@ export async function renderDrawnVideo(
               picture.pixels.byteLength,
             );
             const png: Uint8Array | undefined = transparent
-              ? await encodeRasterPng(picture, { alpha: true })
+              ? isDeepFrame
+                ? await encodeDeepPng(picture, deep!, { alpha: true })
+                : await encodeRasterPng(picture, { alpha: true })
               : undefined;
             await stream.writeFrame(
               png === undefined ? { rgba } : { rgba, png },
@@ -545,7 +571,9 @@ export async function renderDrawnVideo(
           } else {
             await props.write(
               file,
-              await encodeRasterPng(picture, { alpha: transparent }),
+              isDeepFrame
+                ? await encodeDeepPng(picture, deep!, { alpha: transparent })
+                : await encodeRasterPng(picture, { alpha: transparent }),
             );
           }
         },

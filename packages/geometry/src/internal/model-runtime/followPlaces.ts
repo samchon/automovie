@@ -12,6 +12,7 @@ import { dot, length, normalize, scale, subtract } from "../vectors/vector3";
 import type { IBentPart } from "./IBentPart";
 import type { IMadeJoint } from "./IMadeJoint";
 import { fewerRows } from "./fewerRows";
+import { atan2Binary64, hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Make the joints that carry a thing through stated places, straight from one to the next
@@ -82,8 +83,8 @@ export function followPlaces(
       inverse(places[i - 1]!.frame.rotation),
       places[i]!.frame.rotation,
     );
-    const sine: number = Math.hypot(x, y, z);
-    const degrees: number = 2 * Math.atan2(sine, Math.abs(w)) * (180 / Math.PI) * (w < 0 ? -1 : 1);
+    const sine: number = hypotBinary64(x, y, z);
+    const degrees: number = 2 * atan2Binary64(sine, Math.abs(w)) * (180 / Math.PI) * (w < 0 ? -1 : 1);
     turns.push(sine === 0 ? { x: 0, y: 0, z: 0 } : scale({ x, y, z }, degrees / sine));
   }
   const widest: IAutoMovieVector3 = turns.reduce(

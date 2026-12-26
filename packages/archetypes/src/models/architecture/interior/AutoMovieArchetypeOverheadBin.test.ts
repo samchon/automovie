@@ -48,4 +48,24 @@ describe("AutoMovieArchetypeOverheadBin", (): void => {
     const faults = requireDrawnFaults(built);
     assert.ok(faults.some(({ segments }) => segments.includes("wall")));
   });
+
+  test("sets the latch catch release share from build", (): void => {
+    const release = 0.4;
+    const declaration = AutoMovieArchetypeOverheadBin.create({
+      ...REFERENCE,
+      build: { release },
+    });
+    requireArchetypeFixture(compiler.model.compile(declaration));
+    const coupling = declaration.rig?.couplings?.find(({ id }) => id === "latchCatch");
+    assert.ok(coupling && coupling.type === "sum" && coupling.while);
+    const latchRule = coupling.while.find(
+      ({ coordinate }) => "of" in coordinate && coordinate.of === "latch",
+    );
+    assert.ok(latchRule);
+    assert.deepEqual(latchRule.range.most, {
+      operator: "*",
+      left: release,
+      right: { dimension: "latchTravel" },
+    });
+  });
 });

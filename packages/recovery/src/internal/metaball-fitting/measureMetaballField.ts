@@ -5,6 +5,7 @@ import type { IMetaballDistance } from "./IMetaballDistance";
 import type { IMetaballEvaluation } from "./IMetaballEvaluation";
 import type { IMetaballObjective } from "./IMetaballObjective";
 import type { IMetaballProbe } from "./IMetaballProbe";
+import { METABALL_HARDNESS_PRIOR_WEIGHT } from "./METABALL_HARDNESS_PRIOR_WEIGHT";
 import { readMetaballDistance } from "./readMetaballDistance";
 import { shiftMetaballHardness } from "./shiftMetaballHardness";
 
@@ -12,9 +13,10 @@ import { shiftMetaballHardness } from "./shiftMetaballHardness";
  * Measure a field against the samples of a surface.
  *
  * Every sample counts by its area, and all of them together as often as there
- * are samples. A fitted hardness adds the weight of a single observation, half
- * the square of its {@link shiftMetaballHardness}. It decides only where the
- * samples say nothing, as for a lone ball.
+ * are samples. A fitted hardness adds a weak tie-breaking prior weighted by
+ * {@link METABALL_HARDNESS_PRIOR_WEIGHT}, half the weighted square of its
+ * {@link shiftMetaballHardness}. It decides only where the samples say nothing,
+ * as for a lone ball.
  *
  * @returns `null` where the field leaves the range of the numbers.
  */
@@ -48,6 +50,7 @@ export function measureMetaballField(
   if (hardness === null)
     for (const { strength } of balls)
       cost +=
-      shiftMetaballHardness(strength) ** 2 / 2;
+        (METABALL_HARDNESS_PRIOR_WEIGHT * shiftMetaballHardness(strength) ** 2) /
+        2;
   return cost < Infinity ? { cost, distances } : null;
 }

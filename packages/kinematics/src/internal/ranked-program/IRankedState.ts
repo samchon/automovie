@@ -6,16 +6,58 @@ import type { AutoMovieGeometryDenseLinearAlgebraOperations } from "@automovie/g
  * Rows and the unknown vector are held in coordinates that are reflected as
  * rows are settled. The first `settled` of them are fixed for good, and a row
  * that was settled has no entry behind them.
+ *
+ * Single-column (diagonal) rows stay implicit (`rows[row] === null`, stored in `diagCol` and
+ * `diagVal`) until first touched by active-set entry or an overlapping Householder reflection.
  */
 export interface IRankedState {
   /** Number of unknowns. */
   readonly size: number;
 
+  /** Inverse square roots of the unknown weights, precomputed once per solve. */
+  readonly invSqrtWeights: Float64Array;
+
   /** First row of each rank, and the number of all rows at the end. */
   readonly ends: Int32Array;
 
-  /** The rows, scaled and in the reflected coordinates. */
-  readonly rows: Float64Array[];
+  /** The rows, scaled and in the reflected coordinates, or `null` while still an implicit single-column row. */
+  readonly rows: (Float64Array | null)[];
+
+  /** Column index of an implicit single-column row (`-1` for an all-zero row). */
+  readonly diagCol: Int32Array;
+
+  /** Scaled non-zero value of an implicit single-column row. */
+  readonly diagVal: Float64Array;
+
+  /** Unmaterialized, unsettled implicit single-column rows grouped by column in ascending row order. */
+  readonly diagByCol: number[][];
+
+  /** Materialized, unsettled row indices in ascending row order. */
+  readonly denseRows: number[];
+
+  /** First non-zero column of each row in reflected coordinates (`size` when all zero). */
+  readonly rowFirst: Int32Array;
+
+  /** Last non-zero column of each row in reflected coordinates (`-1` when all zero). */
+  readonly rowLast: Int32Array;
+
+  /** First non-zero column of each row in original coordinates (`size` when all zero). */
+  readonly origFirst: Int32Array;
+
+  /** Last non-zero column of each row in original coordinates (`-1` when all zero). */
+  readonly origLast: Int32Array;
+
+  /** Reusable right-hand side scratch buffer for active-set LDL solves. */
+  readonly boundsScratch: Float64Array;
+
+  /** Reusable sparse mirror column index scratch buffer for Householder settling. */
+  readonly mirrorCols: Int32Array;
+
+  /** Reusable sparse mirror value scratch buffer for Householder settling. */
+  readonly mirrorVals: Float64Array;
+
+  /** Largest row count of any rank that may become soft, bounding active LDL capacity. */
+  readonly maxSoftRankRows: number;
 
   /** Least value of each scaled row, without the part that is settled. */
   readonly least: Float64Array;
@@ -62,8 +104,22 @@ export interface IRankedState {
   /** Row that fixed each of them. */
   readonly columns: number[];
 
-  /** The reflections in their order. */
-  readonly reflections: { readonly at: number; readonly vector: Float64Array; readonly factor: number }[];
+  /** The orthogonal reflections and swaps in their order. */
+  readonly reflections: (
+    | { readonly kind: "flip"; readonly at: number }
+    | {
+        readonly kind: "swap";
+        readonly at: number;
+        readonly col: number;
+        readonly sign: number;
+      }
+    | {
+        readonly kind: "householder";
+        readonly cols: Int32Array;
+        readonly values: Float64Array;
+        readonly factor: number;
+      }
+  )[];
 
   /** By how much each scaled row is missed. */
   readonly misses: Float64Array;
@@ -75,5 +131,17 @@ export interface IRankedState {
   changes: number;
 
   /** Greatest number of such changes. */
-  readonly limit: number;
+  limit: number;
+
+  /** Greatest number of proximal softening-removal rounds for one rank. */
+  readonly exactRounds: number;
+
+  /** Relative squared step below which proximal rounds stop. */
+  readonly exactStep: number;
+
+  /** Scaled softening residual below which proximal rounds stop. */
+  readonly exact: number;
+
+  /** Least squared-distance progress in least-distance programming. */
+  readonly progress: number;
 }

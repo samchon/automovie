@@ -7,13 +7,12 @@ import { resolveStepStride } from "./resolveStepStride";
  * Prepare the kept states of one fixed-step cursor.
  *
  * A state is copied when the cursor leaves it, so a run that only goes forward
- * costs the same advances with or without the store. As in MuJoCo
- * `da8449a12f4c`, `src/engine/engine_support.c` (`mj_getState` and
- * `mj_setState`, l.213-255), a kept state is the complete integration state, so
- * continuing from it repeats the operations of a replay from step zero.
+ * costs the same advances with or without the store. A kept state is the
+ * complete integration state, so continuing from it repeats the operations of a
+ * replay from step zero.
  *
  * @reference [MuJoCo](https://github.com/google-deepmind/mujoco): the complete state of
- * an integration
+ *   an integration
  * @param subject Names the simulation in a refusal.
  * @param steps The interval's last step unless `history` declares one.
  * @param stateBytes The bytes of one saved state.

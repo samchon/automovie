@@ -22,6 +22,7 @@ import { countBars } from "./countBars";
 import { runLength } from "./runLength";
 import { sampleRun } from "./sampleRun";
 import { wrapSection } from "./wrapSection";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 export function drapeForms(
   shape: IAutoMovieModelShapeDrape,
@@ -117,7 +118,7 @@ export function drapeForms(
         ? 0
         : max > 1e-150 && max < 1e150
           ? Math.sqrt(dx * dx + dz * dz)
-          : Math.hypot(dx, dz);
+          : hypotBinary64(dx, dz);
     const nx: number = span === 0 ? 0 : (sign * dz) / span;
     const nz: number = span === 0 ? 0 : (-sign * dx) / span;
     if (nx !== prevNx || nz !== prevNz) {

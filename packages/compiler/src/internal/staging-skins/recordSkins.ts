@@ -9,20 +9,24 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieKinematicsSkinKeys } from "@automovie/kinematics";
 
-import type { recordCompilation } from "../motion-archive/recordCompilation";
+import type { ICompilationInput } from "../motion-archive/ICompilationInput";
 import { queryFindings } from "../rig-reading/queryFindings";
 import type { ISkinInput } from "./ISkinInput";
 
 /**
  * Make the solved skins of a body over an interval one computation of the session.
  *
- * What the skins follow in the interval is a computation of its own before it. An edit that
- * leaves it equal, such as one of another body or of a later second, solves no skin again. What
- * the skins of a model are solved by is another one, which all intervals and bodies share.
+ * Reads only the compiled motion (never triggering staging report generation), and
+ * projects each body's motion through a backdated per-body record so an edit that
+ * leaves one body's motion equal solves no skin of that body again. What the skins
+ * of a model are solved by is another record shared across all intervals and bodies.
  */
 export function recordSkins(
   records: IAutoMovieCompilerRecords,
-  compile: ReturnType<typeof recordCompilation>,
+  readMotion: (
+    context: IAutoMovieCompilerQueryContext,
+    input: ICompilationInput,
+  ) => IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion | null>,
 ): (
   context: IAutoMovieCompilerQueryContext,
   input: ISkinInput,
@@ -31,10 +35,10 @@ export function recordSkins(
     name: `${NAME}.motion`,
     identity: identify,
     compute(context, { staging, body, interval }) {
-      const compiled: ReturnType<typeof compile> = compile(context, staging);
+      const compiled = readMotion(context, staging);
       if (compiled.value === null)
         return { success: false, value: null, errors: compiled.success ? [] : compiled.errors };
-      const { motion } = compiled.value;
+      const motion: IAutoMovieStagedMotion = compiled.value;
       const number: number = motion.bodies.findIndex(({ id }) => id === body);
       if (number >= 0)
         return {

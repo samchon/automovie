@@ -9,6 +9,8 @@ import { buildTriangleHierarchy } from "./buildTriangleHierarchy";
 import { crossLoftOutline } from "./crossLoftOutline";
 import { listOppositeLoftPoints } from "./listOppositeLoftPoints";
 import { measureLoftOutline } from "./measureLoftOutline";
+import { prepareLoftNodeSlabs } from "./prepareLoftNodeSlabs";
+import { prepareLoftTriangleCoeffs } from "./prepareLoftTriangleCoeffs";
 import { sumTriangleDipoles } from "./sumTriangleDipoles";
 import { weighCubicKnots } from "./weighCubicKnots";
 
@@ -230,16 +232,24 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
 
   const triangles: number[] = [];
   /** Points that meet span no triangle. */
-  const span = (...ids: [number, number, number]): void => {
-    if (ids.some((a, i) => gap(place(a), place(ids[(i + 1) % 3]!)) === 0))
+  const span = (i0: number, i1: number, i2: number): void => {
+    const a: number = 3 * i0;
+    const b: number = 3 * i1;
+    const c: number = 3 * i2;
+    if (
+      (positions[a] === positions[b] &&
+        positions[a + 1] === positions[b + 1] &&
+        positions[a + 2] === positions[b + 2]) ||
+      (positions[b] === positions[c] &&
+        positions[b + 1] === positions[c + 1] &&
+        positions[b + 2] === positions[c + 2]) ||
+      (positions[c] === positions[a] &&
+        positions[c + 1] === positions[a + 1] &&
+        positions[c + 2] === positions[a + 2])
+    )
       return;
-    triangles.push(...ids);
+    triangles.push(i0, i1, i2);
   };
-  const place = (id: number): AutoMovieVector3Tuple => [
-    positions[3 * id]!,
-    positions[3 * id + 1]!,
-    positions[3 * id + 2]!,
-  ];
   const at = (r: number, c: number): number => first +
     (r %
     us.length) * wide +
@@ -274,11 +284,9 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
   // Sketches may turn either way about their line. Normals point outwards.
   let volume: number = 0;
   for (let k = 0; k < triangles.length; k += 3) {
-    const [a, b, c] = [
-      3 * triangles[k]!,
-      3 * triangles[k + 1]!,
-      3 * triangles[k + 2]!,
-    ];
+    const a: number = 3 * triangles[k]!;
+    const b: number = 3 * triangles[k + 1]!;
+    const c: number = 3 * triangles[k + 2]!;
     volume += positions[a]! * (positions[b +
       1]! * positions[c +
       2]! -
@@ -298,8 +306,11 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
   }
   if (volume < 0) {
     for (let i = 0; i < normals.length; ++i) normals[i]! *= -1;
-    for (let k = 0; k < triangles.length; k += 3)
-      [triangles[k + 1], triangles[k + 2]] = [triangles[k + 2]!, triangles[k + 1]!];
+    for (let k = 0; k < triangles.length; k += 3) {
+      const tmp: number = triangles[k + 1]!;
+      triangles[k + 1] = triangles[k + 2]!;
+      triangles[k + 2] = tmp;
+    }
   }
   // The curved surface stands off a triangle by half the sum, over its edges, of
   // the products of two corner shares with the turn of the normal along that
@@ -307,22 +318,30 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
   let rise: number = 0;
   for (let k = 0; k < triangles.length; k += 3)
     for (let i = 0; i < 3; ++i) {
-      const [a, b] = [3 * triangles[k + i]!, 3 * triangles[k + (i + 1) % 3]!];
-      let turn: number = 0;
-      for (let axis = 0; axis < 3; ++axis)
-        turn +=
-          (normals[a +
-          axis]! -
-          normals[b +
-          axis]!) * (positions[a +
-          axis]! -
-          positions[b +
-          axis]!);
-      rise = Math.max(rise, Math.abs(turn) / 6);
+      const a: number = 3 * triangles[k + i]!;
+      const b: number = 3 * triangles[k + (i + 1) % 3]!;
+      const turn: number =
+        (normals[a]! - normals[b]!) * (positions[a]! - positions[b]!) +
+        (normals[a + 1]! - normals[b + 1]!) * (positions[a + 1]! - positions[b + 1]!) +
+        (normals[a + 2]! - normals[b + 2]!) * (positions[a + 2]! - positions[b + 2]!);
+      const absTurn: number = (turn < 0 ? -turn : turn) / 6;
+      if (absTurn > rise) rise = absTurn;
     }
   const hierarchy: ReturnType<typeof buildTriangleHierarchy> = buildTriangleHierarchy(
     positions,
     triangles,
+  );
+  const dipoles: Float64Array = sumTriangleDipoles(
+    positions,
+    hierarchy.triangles,
+    hierarchy.nodes,
+  );
+  const nodeSlabs: Float64Array | undefined = prepareLoftNodeSlabs(
+    positions,
+    hierarchy.triangles,
+    hierarchy.nodes,
+    hierarchy.bounds,
+    dipoles,
   );
   return {
     detail: sketch.detail,
@@ -332,6 +351,8 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
     period: tips ? 0 : n,
     rise,
     ...hierarchy,
-    dipoles: sumTriangleDipoles(positions, hierarchy.triangles, hierarchy.nodes),
+    dipoles,
+    triangleCoeffs: prepareLoftTriangleCoeffs(positions, hierarchy.triangles),
+    ...(nodeSlabs !== undefined ? { nodeSlabs } : {}),
   };
 }

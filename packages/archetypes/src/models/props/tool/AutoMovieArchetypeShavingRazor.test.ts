@@ -24,4 +24,18 @@ describe("AutoMovieArchetypeShavingRazor", (): void => {
       assert.ok(Math.abs(archetypeExtent(razor.reader, "z", ["head"]).high - archetypeExtent(razor.reader, "z").high) <= 1e-12, `${model} the head at the end`);
     }
   });
+
+  test("sets bladeRise from the stated measurement", (): void => {
+    const stock = prepareStationery(
+      AutoMovieArchetypeShavingRazor.create({ ...CARE_INPUTS.razor, model: "gilletteMach3" }, 1),
+    ).model;
+    const raised = prepareStationery(
+      AutoMovieArchetypeShavingRazor.create(
+        { ...CARE_INPUTS.razor, model: "gilletteMach3", bladeRise: 0.0005 },
+        1,
+      ),
+    ).model;
+    assert.equal(stock.dimensions.bladeRise, 0.0003);
+    assert.equal(raised.dimensions.bladeRise, 0.0005);
+  });
 });

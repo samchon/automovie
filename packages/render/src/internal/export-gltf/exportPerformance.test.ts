@@ -171,7 +171,8 @@ describe("AutoMovieRenderExport.performance", (): void => {
       // The stand grows from its middle to both sides.
       close(stand!, new THREE.Vector3(0.2, 0, 0), 0.2 * (1 + down), 0, 0);
       if (second < 1) close(spare!, new THREE.Vector3(), 5, 3 - down, 0);
-      else assert.ok(spare!.getWorldScale(new THREE.Vector3()).length() < 1e-6, "The spare press is gone.");
+      // Three's matrix decomposition substitutes unit scale for a singular transform.
+      else assert.ok(new THREE.Vector3().setFromMatrixScale(spare!.matrixWorld).length() < 1e-6, "The spare press is gone.");
       const { bodies } = performance.read(second, second === 2 ? "left" : "right");
       const tube: IAutoMovieStagedSampleBody = bodies[2]!;
       assert.ok(tube.type === "present");

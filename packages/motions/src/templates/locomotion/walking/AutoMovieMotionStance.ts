@@ -12,14 +12,13 @@ import { limbsOf } from "../../../internal/whole-body/limbsOf";
 import { stanceWays } from "../../../internal/whole-body/stanceWays";
 import { standsOn } from "../../../internal/whole-body/standsOn";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
-import type { IAutoMovieMotionBody } from "../../../primitives/act/IAutoMovieMotionBody";
+import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { otherOf } from "../../../internal/whole-body/otherOf";
-import { outOf } from "../../../internal/whole-body/outOf";
 import type { AutoMovieMotionWalk } from "./AutoMovieMotionWalk";
 
 /**
@@ -130,24 +129,24 @@ export namespace AutoMovieMotionStance {
    */
   export function tap({ body, side, with: by, count, cycle, rests = 0.12, still: waits = 0.3, loads = 0.3, settles = 0.5, lifts, stood: stoodAt, ...start }: ITap): IAutoMovieStagingGroup {
     const stood = stoodAt ?? start.from;
-    const { hipsAt, footRaised, footing } = standsOn({ body, stood });
-    const { legs } = limbsOf(body);
+    const { hipsAt, massOver, footRaised, footing } = standsOn({ body, stood });
+    const { leg, legs } = limbsOf(body);
     const toes: boolean = by === "toes";
     const other: AutoMovieBodySide = otherOf(side);
-    const over = hipsAt(legs({ x: outOf(other) * (toes ? 0.05 : 0.1) }));
+    const over = { root: hipsAt({ x: null, y: null, z: null }), named: [massOver(toes ? { [`${other}Sole`]: 0.75, [`${side}Heel`]: 0.25 } : { [`${other}Sole`]: 1 })] };
     const each: readonly number[] = Array.from({ length: count }, (_, index) => index);
     const last: string = `${toes ? "tap" : "rested"}${count - 1}`;
     // The joint between foot and toes rises with the whole foot. The toes alone cannot lift it.
     const ball = onPart(body, `${side}Toes`);
-    const raised = (y: number) => ({ frame: ball, in: held(ball, stood), place: legs({ y }), spread: { distance: 0.01, angle: 10 } });
+    const raised = (y: number) => ({ frame: ball, in: held(ball, stood), place: legs({ y }), spread: { distance: leg(0.011), angle: 10 } });
     return AutoMovieMotionPassage.course({
       ...start, balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: null }],
       beats: [
-        beat("still", waits), beat("over", loads, { root: over, sets: "still" }),
+        beat("still", waits), beat("over", loads, { ...over, sets: "still" }),
         ...each.flatMap((index) => {
           const sets: string = index === 0 ? "over" : `${toes ? "tap" : "rested"}${index - 1}`;
           return toes ? [beat(`up${index}`, cycle / 2, { named: [raised(lifts ?? 0.038)], sets }), beat(`tap${index}`, cycle / 2, { named: [raised(0)] })]
-            : [beat(`up${index}`, cycle / 2, { named: [footRaised(side, legs({ x: 0, y: lifts ?? 0.19, z: 0 }))], sets }), beat(`tap${index}`, cycle / 2), beat(`rested${index}`, rests, { root: over })];
+            : [beat(`up${index}`, cycle / 2, { named: [footRaised(side, legs({ x: 0, y: lifts ?? 0.19, z: 0 }))], sets }), beat(`tap${index}`, cycle / 2), beat(`rested${index}`, rests, over)];
         }),
         beat("home", settles, { root: hipsAt({}), sets: last }),
       ],

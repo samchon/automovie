@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMatrix3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraPointTriangulation,
@@ -95,11 +98,11 @@ export function triangulateRecoveryCameraPoint(
     [s0 / s2, s1 / s2, 1],
   );
   if (projection1 === null || projection2 === null) return null;
-  const firstReprojectionPx: number = Math.hypot(
+  const firstReprojectionPx: number = AutoMovieGeometryMath.hypot(
     projection1[0] - firstPoint[0],
     projection1[1] - firstPoint[1],
   );
-  const secondReprojectionPx: number = Math.hypot(
+  const secondReprojectionPx: number = AutoMovieGeometryMath.hypot(
     projection2[0] - secondPoint[0],
     projection2[1] - secondPoint[1],
   );
@@ -158,8 +161,12 @@ function measureParallax(
     rotation[2]! * second[0] +
       rotation[5]! * second[1] +
       rotation[8]! * second[2];
-  const norm1: number = Math.hypot(first[0], first[1], first[2]);
-  const norm2: number = Math.hypot(bx, by, bz);
+  const norm1: number = AutoMovieGeometryMath.hypot(
+    first[0],
+    first[1],
+    first[2],
+  );
+  const norm2: number = AutoMovieGeometryMath.hypot(bx, by, bz);
   // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
   if (norm1 <= 0 || norm2 <= 0 || norm1 === Infinity || norm2 === Infinity)
     return null;
@@ -172,7 +179,7 @@ function measureParallax(
   const cx: number = u1y * u2z - u1z * u2y;
   const cy: number = u1z * u2x - u1x * u2z;
   const cz: number = u1x * u2y - u1y * u2x;
-  const sine: number = Math.hypot(cx, cy, cz);
+  const sine: number = AutoMovieGeometryMath.hypot(cx, cy, cz);
   if (sine <= PARALLEL_RAY_RESOLUTION) return null;
-  return Math.atan2(sine, u1x * u2x + u1y * u2y + u1z * u2z);
+  return AutoMovieGeometryMath.atan2(sine, u1x * u2x + u1y * u2y + u1z * u2z);
 }

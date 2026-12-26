@@ -68,6 +68,13 @@ export function declareSideSaddle(
           child: { part: "saddle", align: { y: "min" } },
         },
       ],
+      fits: [
+        { parts: ["saddle", "fixed-head"], depth: fixed },
+        {
+          parts: ["saddle", "leaping-head"],
+          depth: bow + Math.max(0, -leapingFrom.y, -leapingTo.y),
+        },
+      ],
       sites: [
         sitting({
           id: "seat",

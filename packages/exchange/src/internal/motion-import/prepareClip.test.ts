@@ -3,24 +3,24 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieIngestMotion } from "../../motion/AutoMovieIngestMotion";
-import type { IMotionFixtureNode, IMotionFixtureTrack } from "../test/ingest/createMotionFixture";
+import type { createMotionFixture } from "../test/ingest/createMotionFixture";
 import { encodeMotionFixture } from "../test/ingest/encodeMotionFixture";
 
 /** A rider and a horse, each below a static node, in numbers that a 32-bit file holds exactly. */
-const NODES: readonly IMotionFixtureNode[] = [
+const NODES: readonly createMotionFixture.INode[] = [
   { name: "Set", translation: [0, 0, 1], rotation: [0, 1, 0, 0], children: [1] },
   { name: "Horse", translation: [0, 1.5, 0], rotation: [0, 0, 0, 1], children: [2] },
   { name: "Neck", translation: [0, 0.5, 0.75], rotation: [0, 0, 0, 1], children: [] },
   { name: "Rider", translation: [0, 2.5, 1], rotation: [0, 0, 0, 1], children: [4] },
   { name: "Arm", translation: [0.25, 0.5, 0], rotation: [0, 0, 1, 0], children: [] },
 ];
-const TRACKS: readonly IMotionFixtureTrack[] = [
+const TRACKS: readonly createMotionFixture.ITrack[] = [
   { node: 1, path: "translation", times: [0, 0.5], values: [0, 1.5, 0, 0, 1.75, 2], interpolation: "LINEAR" },
   { node: 2, path: "rotation", times: [0, 1], values: [0, 0, 0, 1, 1, 0, 0, 0], interpolation: "STEP" },
   { node: 4, path: "scale", times: [0, 0.25, 1], values: [1, 1, 1, 2, 1, 1, 1, 1, 0.5] },
   { node: 3, path: "translation", times: [0, 1], values: [0, 0, 0, 0, 2.5, 1, 0, 1, 0, 0, 1, 0, 0, 3, 1, 0, 0, 0], interpolation: "CUBICSPLINE" },
 ];
-const encode = (nodes: readonly IMotionFixtureNode[] = NODES, tracks: readonly IMotionFixtureTrack[] = TRACKS): Uint8Array =>
+const encode = (nodes: readonly createMotionFixture.INode[] = NODES, tracks: readonly createMotionFixture.ITrack[] = TRACKS): Uint8Array =>
   encodeMotionFixture({ nodes: [...nodes], tracks: [...tracks] });
 const prepare = (bytes: Uint8Array, change: Partial<IAutoMovieMotionImport.ISelection> = {}): IAutoMovieMotionImport.IPrepared =>
   AutoMovieIngestMotion.prepare({ source: AutoMovieIngestMotion.readGltf(bytes), take: "clip_0", ...change });
@@ -57,7 +57,7 @@ describe("prepareClip", (): void => {
     const { digest, byteLength } = AutoMovieIngestMotion.readGltf(pinned).reading;
     const file: IAutoMovieExternalMotionSource = { path: "motion/ride.glb", digest, byteLength };
     assert.deepEqual(prepare(pinned, { file }).findings, []);
-    const moved: IMotionFixtureTrack = { ...TRACKS[0]!, values: [0, 1.5, 0, 0, 1.75, 4] };
+    const moved: createMotionFixture.ITrack = { ...TRACKS[0]!, values: [0, 1.5, 0, 0, 1.75, 4] };
     const bytes: Uint8Array = encode(NODES, [moved, ...TRACKS.slice(1)]);
     const prepared: IAutoMovieMotionImport.IPrepared = prepare(bytes, { file });
     assert.deepEqual(prepared.clip.tracks[0]!.values, moved.values);

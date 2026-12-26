@@ -62,6 +62,13 @@ export function toTrack(
     : accessorValues(output);
   if (values === null || values.length === 0)
     return fail("Its sampler has no values.");
+  const nonFinite: number = values.findIndex(
+    (value: number): boolean => !Number.isFinite(value),
+  );
+  if (nonFinite !== -1)
+    return fail(
+      `Output value ${nonFinite} is not finite (${values[nonFinite]}).`,
+    );
 
   const unordered: number = findUnorderedGltfKeyframe(times);
   if (unordered !== -1)

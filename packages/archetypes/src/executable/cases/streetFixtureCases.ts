@@ -132,6 +132,14 @@ export const streetFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "crowd-barrier-zero-length-faulty": {
+    create: () =>
+      AutoMovieArchetypeCrowdBarrier.create({
+        ...OBSTACLE_INPUTS.crowdBarrier,
+        length: 0,
+      }),
+    faults: true,
+  },
   "bollard-of-its-author": {
     create: () =>
       AutoMovieArchetypeBollard.create({

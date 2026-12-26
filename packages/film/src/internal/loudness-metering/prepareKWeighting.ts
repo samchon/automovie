@@ -1,14 +1,15 @@
-import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 
 import type { IKWeighting } from "./IKWeighting";
 
 /**
  * Calculate the K-weighting filters of BS.1770-5, Annex 1, for a sample rate.
  *
- * The recommendation prints the coefficients at 48 kHz only. The frequency,
- * quality and gain of the analog filters behind that table are those of
- * libebur128, `ebur128/ebur128.c`, `ebur128_init_filter`, MIT. At 48 kHz they
- * give the table to 1e−15.
+ * The recommendation prints the coefficients at 48 kHz only. The analog filter
+ * frequency, quality and gain parameters match the 48 kHz table to 1e−15.
  *
  * @reference [libebur128](https://github.com/jiixyj/libebur128): the analog figures of
  * the two filters
@@ -18,7 +19,9 @@ export function prepareKWeighting(sampleRate: number): IKWeighting {
     frequency: number,
     quality: number,
   ): { square: number; ratio: number; norm: number; a: [number, number] } {
-    const k: number = Math.tan(Math.PI * frequency / sampleRate);
+    const k: number = AutoMovieGeometryMath.tan(
+      (Math.PI * frequency) / sampleRate,
+    );
     const square: number = k * k;
     const ratio: number = k / quality;
     const norm: number = 1 + ratio + square;

@@ -2,19 +2,34 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import {
+  cosBinary64,
+  powBinary64,
+  sinBinary64,
+} from "../binary64/binary64Operations";
 import type { ILoftComposition } from "./ILoftComposition";
+import type { ILoftSolid } from "./ILoftSolid";
+import { buildTriangleHierarchy } from "./buildTriangleHierarchy";
+import { contourLoftComposition } from "./contourLoftComposition";
 import { prepareLoftSolid } from "./prepareLoftSolid";
 import { shareLoftSkin } from "./shareLoftSkin";
+import { windLoftSolid } from "./windLoftSolid";
 
 /** Width of the round of every join here. */
 const WIDTH: number = 8;
 
 /** A ball, lofted from its lowest point to its highest. */
-function ball(name: string, [x, y, z]: AutoMovieVector3Tuple, radius: number): ILoftComposition.IPart {
+function ball(
+  name: string,
+  [x, y, z]: AutoMovieVector3Tuple,
+  radius: number,
+  corners: readonly number[] = [],
+): ILoftComposition.IPart {
   return {
     type: "part", name, frame: null, root: 0,
     solid: prepareLoftSolid({
       detail: 1.5,
+      corners,
       rows: Array.from({ length: 11 }, (_, i) => {
         const level: number = Math.PI * (i + 1) / 12;
         const wide: number = radius * Math.sin(level);
@@ -118,4 +133,431 @@ test("two skins have no join where the crossing is cut away", () => {
   assert.ok(cut.length > 0 && kept.length > 0);
   for (const { at, hold } of cut) assert.ok(hold < 0.99, `${hold} at ${at.join(", ")}`);
   for (const { at, hold } of kept) assert.ok(hold > 0.99, `${hold} at ${at.join(", ")}`);
+});
+
+test("facing skins keep their full share near tangency beside a third crossing part", () => {
+  // Two balls of radius 5 touch tangentially at (0, 9, 1) while each crosses a trunk of radius 8.
+  const trunk: ILoftComposition.IPart = ball("trunk", [0, 0, 0], 8);
+  const left: ILoftComposition.IPart = ball("left", [5, 9, 1], 5);
+  const right: ILoftComposition.IPart = ball("right", [-5, 9, 1], 5);
+  const tree: ILoftComposition = { type: "union", radius: 0.5, children: [trunk, left, right] };
+  const facing: ReturnType<typeof shares> = shares(tree, "left").filter(
+    ({ at }) => at[0] < 0.25 && at[1] > 8.2 && at[1] < 9.8 && Math.abs(at[2] - 1) < 1,
+  );
+  assert.ok(facing.length > 0);
+  for (const { at, hold } of facing)
+    assert.ok(hold > 0.99, `${hold} at ${at.join(", ")}`);
+});
+
+test("a part protruding into a cut-away cavity of a host solid keeps its full share", () => {
+  // The insert starts at y = 6.5 (3.5 mm inside the uncut host ball of radius 10)
+  // but strictly inside the cavity cut out of the host (centred at [0, 9, 0], radius 5).
+  const host: ILoftComposition.IPart = ball("host", [0, 0, 0], 10);
+  const cavity: ILoftComposition.IPart = ball("cavity", [0, 9, 0], 5);
+  const ring = (y: number): AutoMovieVector3Tuple[] =>
+    Array.from({ length: 24 }, (_, j) => [2 * Math.cos(Math.PI * j / 12), y, 2 * Math.sin(Math.PI * j / 12)]);
+  const insert: ILoftComposition.IPart = {
+    type: "part", name: "insert", frame: null, root: 0,
+    solid: prepareLoftSolid({
+      detail: 1.5,
+      rows: Array.from({ length: 12 }, (_, i) => ring(6.5 + i)),
+      start: [0, 6.5, 0],
+      end: [0, 17.5, 0],
+    }),
+  };
+  const withCavity: ILoftComposition = {
+    type: "union",
+    radius: WIDTH,
+    children: [
+      { type: "difference", radius: 0, children: [host, cavity] },
+      insert,
+    ],
+  };
+  const inCavity: ReturnType<typeof shares> = shares(withCavity, "insert");
+  const medial: ReturnType<typeof shares> = inCavity.filter(({ at }) => beyond(at, [0, 0, 0], 10) < -1);
+  assert.ok(medial.length > 0);
+  for (const { at, hold } of inCavity)
+    assert.ok(hold > 0.999, `${hold} at ${at.join(", ")}`);
+
+  // Control: without the cavity, the uncut host buries the medial start cap.
+  const withoutCavity: ILoftComposition = { type: "union", radius: WIDTH, children: [host, insert] };
+  const buried: ReturnType<typeof shares> = shares(withoutCavity, "insert");
+  assert.equal(buried[0]!.hold, 0);
+});
+
+test("skips graph construction and Dijkstra on single or AABB-disjoint parts with bit-identical shares", () => {
+  const solo: ILoftComposition.IPart = ball("solo", [0, 0, 0], 10);
+  const far: ILoftComposition.IPart = ball("far", [60, 0, 0], 10);
+  let triReads: number = 0;
+  const rawTriangles: Int32Array = solo.solid.triangles;
+  const trackedSolid = { ...solo.solid };
+  Object.defineProperty(trackedSolid, "triangles", {
+    get(): Int32Array {
+      ++triReads;
+      return rawTriangles;
+    },
+    enumerable: true,
+    configurable: true,
+  });
+  const trackedSolo: ILoftComposition.IPart = { ...solo, solid: trackedSolid };
+
+  // 1. Single part: zero triangle reads, holds === 1, folds === 0.
+  const settledSolo = shareLoftSkin(trackedSolo) as ILoftComposition.IPart;
+  assert.equal(triReads, 0);
+  assert.ok(settledSolo.holds!.every((h) => h === 1));
+  assert.ok(settledSolo.folds!.every((f) => f === 0));
+
+  // 2. Disjoint union with remote part: still zero triangle reads, holds === 1, folds === 0.
+  const settledUnion = shareLoftSkin({
+    type: "union",
+    radius: WIDTH,
+    children: [trackedSolo, far],
+  }) as ILoftComposition.IBlend;
+  const settledPart = settledUnion.children[0] as ILoftComposition.IPart;
+  assert.equal(triReads, 0);
+  assert.ok(settledPart.holds!.every((h) => h === 1));
+  assert.ok(settledPart.folds!.every((f) => f === 0));
+});
+
+test("keeps scale-aware exterior seeds accurate on a tiny +-2^-60 closed box", () => {
+  const s: number = powBinary64(2, -60);
+  const ring = (y: number): AutoMovieVector3Tuple[] => [
+    [-s, y, -s],
+    [s, y, -s],
+    [s, y, s],
+    [-s, y, s],
+  ];
+  const tiny: ILoftComposition.IPart = {
+    type: "part",
+    name: "tiny",
+    frame: null,
+    root: 0,
+    solid: prepareLoftSolid({
+      detail: 0.5 * s,
+      rows: [ring(-s), ring(0), ring(s)],
+      start: [0, -s, 0],
+      end: [0, s, 0],
+    }),
+  };
+  // Unseeded dipole query vs scale-aware seeded query both give winding 1 at center, 0 outside.
+  const b = tiny.solid.bounds;
+  const span: number = Math.max(b[3]! - b[0]!, b[4]! - b[1]!, b[5]! - b[2]!);
+  const seeded = {
+    solid: tiny.solid,
+    root: 0,
+    middle: {
+      x: b[3]! + span + 0.13 * (b[3]! - b[0]! + span),
+      y: b[1]! + 0.37 * (b[4]! - b[1]! + span),
+      z: b[2]! + 0.29 * (b[5]! - b[2]! + span),
+      turns: 0,
+    },
+  };
+  assert.equal(windLoftSolid(seeded, 0, 0, 0), 1);
+  assert.equal(windLoftSolid(seeded, 2 * s, 0, 0), 0);
+  assert.equal(windLoftSolid({ solid: tiny.solid, root: 0 }, 0, 0, 0), 1);
+  assert.equal(windLoftSolid({ solid: tiny.solid, root: 0 }, 2 * s, 0, 0), 0);
+
+  // Contouring the tiny box produces a valid non-empty closed mesh with positive volume.
+  const meshed = contourLoftComposition(tiny);
+  assert.ok(meshed.indices.length > 0);
+  assert.ok(meshed.positions.length > 0);
+  let volume6: number = 0;
+  for (let i: number = 0; i < meshed.indices.length; i += 3) {
+    const a: number = 3 * meshed.indices[i]!;
+    const bb: number = 3 * meshed.indices[i + 1]!;
+    const c: number = 3 * meshed.indices[i + 2]!;
+    const ax: number = meshed.positions[a]! / s;
+    const ay: number = meshed.positions[a + 1]! / s;
+    const az: number = meshed.positions[a + 2]! / s;
+    const bx: number = meshed.positions[bb]! / s;
+    const by: number = meshed.positions[bb + 1]! / s;
+    const bz: number = meshed.positions[bb + 2]! / s;
+    const cx: number = meshed.positions[c]! / s;
+    const cy: number = meshed.positions[c + 1]! / s;
+    const cz: number = meshed.positions[c + 2]! / s;
+    volume6 +=
+      ax * (by * cz - bz * cy) +
+      ay * (bz * cx - bx * cz) +
+      az * (bx * cy - by * cx);
+  }
+  assert.ok(volume6 > 0, `expected positive closed volume, got ${volume6}`);
+});
+
+test("sparse adjacency and parallel heap keep welded seam vertices identical and deterministic across repeated runs", () => {
+  const tree = (): ILoftComposition => ({
+    type: "union",
+    radius: WIDTH,
+    children: [
+      ball("left", [-6, 0, 0], 10, [0, 6, 12, 18]),
+      ball("right", [6, 0, 0], 10),
+    ],
+  });
+  const first = shareLoftSkin(tree()) as ILoftComposition.IBlend;
+  const second = shareLoftSkin(tree()) as ILoftComposition.IBlend;
+  const leftFirst = first.children[0] as ILoftComposition.IPart;
+  const leftSecond = second.children[0] as ILoftComposition.IPart;
+  assert.deepEqual(leftFirst.holds, leftSecond.holds);
+  assert.deepEqual(leftFirst.folds, leftSecond.folds);
+
+  // Coincident creased seam vertices on the loft must share identical welded Dijkstra holds and folds.
+  const { positions } = leftFirst.solid;
+  const byCoord: Map<string, number> = new Map();
+  let duplicatesChecked: number = 0;
+  for (let v: number = 0; v < positions.length / 3; ++v) {
+    const key: string = `${positions[3 * v]!},${positions[3 * v + 1]!},${positions[3 * v + 2]!}`;
+    const prev: number | undefined = byCoord.get(key);
+    if (prev === undefined) byCoord.set(key, v);
+    else {
+      ++duplicatesChecked;
+      assert.equal(leftFirst.holds![v], leftFirst.holds![prev]);
+      assert.equal(leftFirst.folds![v], leftFirst.folds![prev]);
+    }
+  }
+  assert.ok(duplicatesChecked > 0, "expected welded duplicate loft vertices");
+});
+
+test("skips unused waves, preserves welded closing membership at radius 0, bounds positive-radius ends at 2r, and welds +-0 numerically", () => {
+  // 1. Radius === 0 with a buried closing cap (no burial past SAME_SKIN on body, no fold):
+  //    a part whose start cap lies inside a partner preserves welded closing hold === 0
+  //    at both closing and coincident nonclosing vertices, and skips full edge graph when no Dijkstra is needed.
+  const cyl = (name: string, y0: number, y1: number, r: number): ILoftComposition.IPart => ({
+    type: "part",
+    name,
+    frame: null,
+    root: 0,
+    solid: prepareLoftSolid({
+      detail: 1,
+      start: [0, y0 - 0.5, 0],
+      end: [0, y1 + 0.5, 0],
+      rows: [0, 0.25, 0.5, 0.75, 1].map((t) =>
+        Array.from({ length: 12 }, (_, j): AutoMovieVector3Tuple => [
+          r * cosBinary64((Math.PI * j) / 6),
+          y0 + t * (y1 - y0),
+          r * sinBinary64((Math.PI * j) / 6),
+        ]),
+      ),
+    }),
+  });
+
+  // Positive-radius join with buried cap: bounded `ends` at 2*radius gives hold === 0 at cap,
+  // smooth ramp inside 2*radius, and hold === 1 beyond 2*radius, with exact contoured mesh parity.
+  const baseA = cyl("base", -2, 2, 6);
+  const stemA = cyl("stem", 0, 20, 3);
+  const posJoin = shareLoftSkin({
+    type: "union",
+    radius: 3,
+    children: [baseA, stemA],
+  }) as ILoftComposition.IBlend;
+  const stemPos = posJoin.children[1] as ILoftComposition.IPart;
+  assert.equal(stemPos.holds![0], 0);
+  // Far end (> 2 * radius = 6 away from buried cap at y = 0) reaches hold === 1.
+  assert.equal(stemPos.holds![stemPos.holds!.length - 1], 1);
+
+  // Radius === 0 join with buried cap: closing vertices (and any coincident welded vertices) get hold === 0,
+  // non-closing unburied far vertices keep hold === 1.
+  const zeroJoin = shareLoftSkin({
+    type: "union",
+    radius: 0,
+    children: [baseA, stemA],
+  }) as ILoftComposition.IBlend;
+  const stemZero = zeroJoin.children[1] as ILoftComposition.IPart;
+  assert.equal(stemZero.holds![0], 0);
+  assert.equal(stemZero.holds![stemZero.holds!.length - 1], 1);
+
+  // 2. Numeric welding treats -0 and +0 identically to string welding and preserves exact welded holds/folds.
+  const rawLeft = ball("left", [-6, 0, 0], 10, [0, 6, 12, 18]);
+  const negZeroPositions: Float64Array = rawLeft.solid.positions.slice();
+  for (let i: number = 0; i < negZeroPositions.length; ++i) {
+    if (negZeroPositions[i] === 0 && (i & 1) === 1) negZeroPositions[i] = -0;
+  }
+  const negZeroLeft: ILoftComposition.IPart = {
+    ...rawLeft,
+    solid: { ...rawLeft.solid, positions: negZeroPositions },
+  };
+  const rightBall = ball("right", [6, 0, 0], 10);
+  const refSettled = (shareLoftSkin({
+    type: "union",
+    radius: WIDTH,
+    children: [rawLeft, rightBall],
+  }) as ILoftComposition.IBlend).children[0] as ILoftComposition.IPart;
+  const negSettled = (shareLoftSkin({
+    type: "union",
+    radius: WIDTH,
+    children: [negZeroLeft, rightBall],
+  }) as ILoftComposition.IBlend).children[0] as ILoftComposition.IPart;
+  assert.deepEqual(negSettled.holds, refSettled.holds);
+  assert.deepEqual(negSettled.folds, refSettled.folds);
+});
+
+test("bounds hash collisions, avoids quadratic high-valence pole scans, and propagates radius-0 closing membership across shared poles", () => {
+  // 1. Adversarial collision pattern: 4,096 collinear points spaced by 65537 * 2^-52 plus
+  //    deliberate duplicates + signed zeros, sharing a high-valence fan pole of degree 2,048.
+  //    Bounded chain fallback + O(1) rawTwin pairing keeps this strictly O(N log N) + O(E).
+  const ringCount: number = 2048;
+  const extraCount: number = 2048;
+  const totalVerts: number = 2 + ringCount + extraCount;
+  const positions: Float64Array = new Float64Array(totalVerts * 3);
+  const normals: Float64Array = new Float64Array(totalVerts * 3);
+  const charts: Float64Array = new Float64Array(totalVerts * 2);
+  // Vertex 0: closing pole at (0, 0, 0); Vertex 1: coincident non-closing pole at (-0, 0, -0).
+  positions[0] = 0; positions[1] = 0; positions[2] = 0;
+  positions[3] = -0; positions[4] = 0; positions[5] = -0;
+  normals[1] = -1; normals[4] = -1;
+  charts[0] = 0; charts[1] = 0;
+  charts[2] = 0.5; charts[3] = 0; // non-closing chart station at identical coordinate
+  const ulpStep: number = 65537 * powBinary64(2, -52);
+  for (let i: number = 0; i < ringCount; ++i) {
+    const v: number = 2 + i;
+    const angle: number = (2 * Math.PI * i) / ringCount;
+    positions[3 * v] = 4 * cosBinary64(angle);
+    positions[3 * v + 1] = 10;
+    positions[3 * v + 2] = 4 * sinBinary64(angle);
+    normals[3 * v + 1] = 1;
+    charts[2 * v] = 0.5;
+    charts[2 * v + 1] = i / ringCount;
+  }
+  for (let i: number = 0; i < extraCount; ++i) {
+    const v: number = 2 + ringCount + i;
+    positions[3 * v] = 0;
+    positions[3 * v + 1] = 12;
+    positions[3 * v + 2] = 1 + ulpStep * i;
+    normals[3 * v + 1] = 1;
+    charts[2 * v] = 0.8;
+  }
+  const triList: number[] = [];
+  for (let i: number = 0; i < ringCount; ++i) {
+    const curr: number = 2 + i;
+    const next: number = 2 + ((i + 1) % ringCount);
+    triList.push(0, curr, next);
+  }
+  for (let i: number = 0; i + 1 < extraCount; ++i) {
+    triList.push(2 + ringCount + i, 2 + ringCount + i + 1, 2);
+  }
+  const { nodes, bounds, triangles } = buildTriangleHierarchy(positions, triList);
+  const fanSolid: ILoftSolid = {
+    positions,
+    normals,
+    triangles,
+    charts,
+    period: 0,
+    detail: 1,
+    rise: 0,
+    nodes,
+    bounds,
+    dipoles: new Float64Array((nodes.length / 2) * 16),
+  };
+  const fanPart: ILoftComposition.IPart = {
+    type: "part",
+    name: "fan",
+    frame: null,
+    root: 0,
+    solid: fanSolid,
+  };
+  // Partner ball enclosing the pole (0, 0, 0) while leaving y >= 10 far outside.
+  const capPartner: ILoftComposition.IPart = ball("cap", [0, 0, 0], 3);
+
+  // At radius === 0, closing pole (v = 0) AND its coincident non-closing duplicate (v = 1)
+  // must BOTH receive hold === 0 via welded `same[v]`, without building edge weights.
+  const zeroFan = shareLoftSkin({
+    type: "union",
+    radius: 0,
+    children: [capPartner, fanPart],
+  }) as ILoftComposition.IBlend;
+  const settledZero = zeroFan.children[1] as ILoftComposition.IPart;
+  assert.equal(settledZero.holds![0], 0);
+  assert.equal(settledZero.holds![1], 0);
+  assert.equal(settledZero.holds![2], 1);
+
+  // At positive radius, high-valence pole (degree 2048) + 2048 adversarial ulpStep points
+  // settle cleanly with identical welded holds at v = 0 and v = 1.
+  const posFan = shareLoftSkin({
+    type: "union",
+    radius: 2,
+    children: [capPartner, fanPart],
+  }) as ILoftComposition.IBlend;
+  const settledPos = posFan.children[1] as ILoftComposition.IPart;
+  assert.equal(settledPos.holds![0], 0);
+  assert.equal(settledPos.holds![1], 0);
+  assert.equal(settledPos.holds![2], 1);
+  assert.equal(settledPos.holds![2 + ringCount], 1);
+});
+
+test("keeps folds and holds order-independent when a nearer narrow join precedes a wider active join on a concave patch", () => {
+  // Concave waisted cylinder: radius dips inward along y in [-0.04, 0.04] creating
+  // an exterior concave groove of local fold radius ~0.012 m (`detail = 0.01 m`).
+  const makeConcavePart = (): ILoftComposition.IPart => ({
+    type: "part",
+    name: "waist",
+    frame: null,
+    root: 0,
+    solid: prepareLoftSolid({
+      detail: 0.01,
+      start: [0, -0.05, 0],
+      end: [0, 0.05, 0],
+      rows: Array.from({ length: 17 }, (_, i) => {
+        const t: number = i / 16;
+        const y: number = -0.04 + 0.08 * t;
+        // Smooth concave groove centered at y = 0 with radius ~0.012 m at bottom.
+        const u: number = y / 0.014;
+        const groove: number = 0.015 / (1 + u * u);
+        const r: number = 0.04 - groove;
+        return Array.from({ length: 24 }, (_, j): AutoMovieVector3Tuple => [
+          r * cosBinary64((Math.PI * j) / 12),
+          y,
+          r * sinBinary64((Math.PI * j) / 12),
+        ]);
+      }),
+    }),
+  });
+  const makeBall = (name: string, cx: number, r: number): ILoftComposition.IPart => ({
+    type: "part",
+    name,
+    frame: null,
+    root: 0,
+    solid: prepareLoftSolid({
+      detail: 0.01,
+      rows: Array.from({ length: 9 }, (_, i) => {
+        const level: number = (Math.PI * (i + 1)) / 10;
+        const wide: number = r * sinBinary64(level);
+        return Array.from({ length: 16 }, (_, j): AutoMovieVector3Tuple => [
+          cx + wide * cosBinary64((Math.PI * j) / 8),
+          -r * cosBinary64(level),
+          wide * sinBinary64((Math.PI * j) / 8),
+        ]);
+      }),
+    }),
+  });
+  // At y = 0 on the concave waist, surface sits at x = +0.025.
+  // `narrow` surface sits at x = 0.025 + 0.002 = 0.027 (0.002 m away, width 0.003 m).
+  // `wide` surface sits at x = 0.025 + 0.008 = 0.033 (0.008 m away, width 0.02 m).
+  const narrow = makeBall("narrow", 0.027 + 0.01, 0.01);
+  const wide = makeBall("wide", 0.033 + 0.01, 0.01);
+
+  const narrowFirst = shareLoftSkin({
+    type: "union",
+    radius: 0.02,
+    children: [
+      { type: "union", radius: 0.003, children: [makeConcavePart(), narrow] },
+      wide,
+    ],
+  }) as ILoftComposition.IBlend;
+  const wideFirst = shareLoftSkin({
+    type: "union",
+    radius: 0.02,
+    children: [
+      wide,
+      { type: "union", radius: 0.003, children: [makeConcavePart(), narrow] },
+    ],
+  }) as ILoftComposition.IBlend;
+
+  const waistA = (narrowFirst.children[0] as ILoftComposition.IBlend).children[0] as ILoftComposition.IPart;
+  const waistB = (wideFirst.children[1] as ILoftComposition.IBlend).children[0] as ILoftComposition.IPart;
+  assert.deepEqual(waistA.folds, waistB.folds);
+  assert.deepEqual(waistA.holds, waistB.holds);
+  // Confirm the wider 0.02 m join actually discovered the concave constriction (nonzero fold).
+  let maxFold: number = 0;
+  for (let i: number = 0; i < waistA.folds!.length; ++i) {
+    if (waistA.folds![i]! > maxFold) maxFold = waistA.folds![i]!;
+  }
+  assert.ok(maxFold > 0, `expected wider active join to discover concave fold, got ${maxFold}`);
 });

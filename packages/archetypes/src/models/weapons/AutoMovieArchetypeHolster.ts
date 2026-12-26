@@ -531,4 +531,49 @@ export namespace AutoMovieArchetypeHolster {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Reference measurements for each kind, in metres, kilograms and degrees. */
+  export const REFERENCE = {
+    holster: {
+      depth: 0.14,
+      width: 0.07,
+      thickness: 0.04,
+      wall: 0.003,
+      exposed: 0.05,
+      loopThickness: 0.01,
+      loopHeight: 0.06,
+      loopWidth: 0.06,
+      mass: 0.22,
+    },
+    scabbard: {
+      thickness: 0.02,
+      wall: 0.004,
+      throat: 0.05,
+      throatLip: 0.006,
+      mass: 0.45,
+    },
+    sheath: {
+      length: 0.34,
+      width: 0.045,
+      thickness: 0.016,
+      wall: 0.004,
+      throat: 0.04,
+      throatLip: 0.006,
+      mass: 0.1,
+    },
+    quiver: {
+      length: 0.5,
+      diameter: 0.09,
+      wall: 0.003,
+      slots: 12,
+      mass: 0.65,
+    },
+    pouch: {
+      slots: 20,
+      wall: 0.003,
+      flapThickness: 0.004,
+      flapOpen: 150,
+      mass: 0.45,
+    },
+  } as const;
 }

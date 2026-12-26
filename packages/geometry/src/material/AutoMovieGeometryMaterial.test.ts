@@ -430,4 +430,52 @@ describe("AutoMovieGeometryMaterial procedural statistics", (): void => {
     }
     assert.ok(at(2.5, 4.5) >= 0.8 && at(3.5, 4.5) >= 0.8 && nclose(at(3, 4), 0, 1e-12), "the top thread alternates by crossing parity and both vanish between threads");
   });
+
+  test("proceduralHash, proceduralFrame, proceduralPieceOffset, and wearWeight hold across unrelated axes, coordinates, and scales", (): void => {
+    const hA = AutoMovieGeometryMaterial.proceduralHash(1, 7, -4, 9, 12);
+    const hB = AutoMovieGeometryMaterial.proceduralHash(1, 7, -4, 9, 12);
+    const hC = AutoMovieGeometryMaterial.proceduralHash(2, 7, -4, 9, 12);
+    assert.deepEqual(hA, hB);
+    assert.notDeepEqual(hA, hC);
+
+    for (const axis of [
+      { x: 1, y: 0, z: 0 },
+      { x: 0, y: 0, z: 1 },
+      { x: 0, y: 0, z: -5 },
+      { x: 3, y: -4, z: 12 },
+    ]) {
+      const f = AutoMovieGeometryMaterial.proceduralFrame(axis);
+      const len = (v: [number, number, number]): number =>
+        Math.hypot(v[0], v[1], v[2]);
+      const dot = (
+        u: [number, number, number],
+        v: [number, number, number],
+      ): number => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+      assert.ok(nclose(len(f.along), 1, 1e-12));
+      assert.ok(nclose(len(f.across), 1, 1e-12));
+      assert.ok(nclose(len(f.normal), 1, 1e-12));
+      assert.ok(nclose(dot(f.along, f.across), 0, 1e-12));
+      assert.ok(nclose(dot(f.along, f.normal), 0, 1e-12));
+      assert.ok(nclose(dot(f.across, f.normal), 0, 1e-12));
+    }
+
+    const offA = AutoMovieGeometryMaterial.proceduralPieceOffset(5, "piece-a", 0.1);
+    const offB = AutoMovieGeometryMaterial.proceduralPieceOffset(5, "piece-b", 0.1);
+    assert.deepEqual(offA, AutoMovieGeometryMaterial.proceduralPieceOffset(5, "piece-a", 0.1));
+    assert.notDeepEqual(offA, offB);
+
+    const edgeLayer = {
+      at: "convex" as const,
+      color: { r: 0.6, g: 0.5, b: 0.4, a: 1, hex: null },
+      roughness: 0.8,
+      width: 0.05,
+      amount: 1,
+    };
+    assert.equal(
+      AutoMovieGeometryMaterial.wearWeight(edgeLayer, 0.06, 1, { x: 0.1, y: 0.2, z: 0.3 }),
+      0,
+    );
+    const onEdge: number = AutoMovieGeometryMaterial.wearWeight(edgeLayer, 0, 1, { x: 0.1, y: 0.2, z: 0.3 });
+    assert.ok(onEdge >= 0 && onEdge <= 1);
+  });
 });

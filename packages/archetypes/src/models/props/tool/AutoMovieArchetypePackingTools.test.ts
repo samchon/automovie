@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypePackingTools } from "./AutoMovieArchetypePackingTools";
 
 const { boxCutter, packingTapeDispenser } =
@@ -41,5 +42,27 @@ describe("AutoMovieArchetypePackingTools", (): void => {
 
   test("reports a blade wider than its body", (): void => {
     assert.ok(!cutter({ bladeWidth: boxCutter.bodyWidth * 2 }));
+  });
+
+  test("honors custom build density on a box cutter", (): void => {
+    const light = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypePackingTools.create({
+          kind: "boxCutter",
+          ...boxCutter,
+          build: { density: 2, slant: 0.7 },
+        }),
+      ),
+    ).model;
+    const heavy = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypePackingTools.create({
+          kind: "boxCutter",
+          ...boxCutter,
+          build: { density: 10, slant: 0.7 },
+        }),
+      ),
+    ).model;
+    assert.ok(heavy.masses.blade! > light.masses.blade!);
   });
 });

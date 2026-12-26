@@ -17,6 +17,7 @@ import {
   subtract,
 } from "../vectors/vector3";
 import type { IModelPlacement } from "./IModelPlacement";
+import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
 
 /** Cut the actual convex cell, including when adjacent sections have different support vertices. */
 export function loftStation(
@@ -50,8 +51,8 @@ export function loftStation(
   if (angle === undefined) return compose(frame, facing(centre, x, d));
   const radians = (angle % 360) * Math.PI / 180;
   const direction = add(
-    scale(x, Math.abs(angle % 180) === 90 ? 0 : Math.cos(radians)),
-    scale(z, angle % 180 === 0 ? 0 : Math.sin(radians)),
+    scale(x, Math.abs(angle % 180) === 90 ? 0 : cosBinary64(radians)),
+    scale(z, angle % 180 === 0 ? 0 : sinBinary64(radians)),
   );
   let exit = Infinity;
   let normal: IAutoMovieVector3 | undefined;

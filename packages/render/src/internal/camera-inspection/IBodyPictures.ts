@@ -7,17 +7,28 @@ export interface IBodyPictures {
   /** The bodies in the order of their numbers. */
   readonly bodies: readonly IOutlineBody[];
 
+  /** Whether any mesh in the scene has a hiding share strictly below `1`. */
+  readonly hasTranslucent?: boolean;
+
+  /**
+   * Update which meshes draw as fully opaque (`uCover = 1`) instead of their
+   * own hiding share, touching only semi-transparent meshes.
+   */
+  readonly setSolid?: (solid: ReadonlySet<THREE.Object3D>) => void;
+
   /**
    * Draw a window of the picture and read it back from the bottom row up, four
    * numbers for a sample: the distance from the camera, zero for nothing and
    * negative for a facet turned away, the body's number and two unused here.
    *
    * @param shown The meshes to draw, all without it.
+   * @param into Optional preallocated readback buffer of length `4 * width * height`.
    */
   readonly draw: (
     target: THREE.WebGLRenderTarget,
     window: IBodyPictures.IWindow,
     shown?: ReadonlySet<THREE.Object3D>,
+    into?: Float32Array,
   ) => Float32Array;
 }
 

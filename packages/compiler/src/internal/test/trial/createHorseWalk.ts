@@ -122,7 +122,10 @@ export function createHorseWalk(withers: number, variant: TrialVariant): IAutoMo
         type: "path", id: "travels", during: spanOf(atMoment("begin"), atMoment("end")), pace: { type: "even", ramp: 0 },
         course: {
           type: "points", frame: onBody("horse"), in: TRIAL_WORLD,
-          points: [{ place: { x: 0, y: HEIGHT * w, z: 0 } }, { place: { x: 0, y: HEIGHT * w, z: last * period * speed } }],
+          points: [
+            { place: { x: 0, y: HEIGHT * w, z: 0 }, velocity: { x: 0, y: 0, z: speed } },
+            { place: { x: 0, y: HEIGHT * w, z: last * period * speed }, velocity: { x: 0, y: 0, z: speed } },
+          ],
           attitude: { type: "keyed", keys: [{ at: atMoment("begin"), rotation: TRIAL_ORIGIN.rotation }] },
         },
       },

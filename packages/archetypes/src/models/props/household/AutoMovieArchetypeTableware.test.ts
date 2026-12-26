@@ -5,10 +5,8 @@ import { test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
-import {
-  prepareStationery,
-  stationerySite,
-} from "../../../internal/test/archetypes/prepareStationery";
+import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
+import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
 import { AutoMovieArchetypeTableware } from "./AutoMovieArchetypeTableware";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
@@ -32,19 +30,19 @@ test("declares catalogued plates, platters and the recorded saucer with stacking
   near(sidePlate.model.properties!.mass, TABLEWARE_MODELS.plate.sidePlate.mass, "sidePlate mass");
   const plateTop = stationerySite(sidePlate.model, "top");
   near(plateTop.frame.translation.y, TABLEWARE_REFERENCE.plate.thickness, "sidePlate floor height");
-  assert.ok((plateTop.extent?.length ?? 0) >= 3, "sidePlate top extent");
+  assert.ok((plateTop.outline?.length ?? 0) >= 3, "sidePlate top outline");
   near(
-    Math.max(...plateTop.extent!.map(({ x }) => x)),
+    Math.max(...plateTop.outline!.map(({ x }) => x)),
     0.06,
     "sidePlate floor reaches as far as its foot",
   );
   near(
-    stationerySite(sidePlate.model, "leftRim").frame.translation.x,
+    stationerySite(sidePlate.model, "leftEdge").frame.translation.x,
     TABLEWARE_MODELS.plate.sidePlate.diameter / 2,
     "sidePlate leftRim x",
   );
   near(
-    stationerySite(sidePlate.model, "rightRim").frame.translation.x,
+    stationerySite(sidePlate.model, "rightEdge").frame.translation.x,
     -TABLEWARE_MODELS.plate.sidePlate.diameter / 2,
     "sidePlate rightRim x",
   );

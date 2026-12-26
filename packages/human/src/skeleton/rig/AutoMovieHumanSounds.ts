@@ -12,14 +12,13 @@ import type { AutoMovieHumanFaceChannel } from "./AutoMovieHumanFaceChannel";
  * the person's own, because each channel moves the lips, the jaw and the tongue of that
  * person by its share.
  *
- * The lips and the jaw are the nonnegative least-squares fit of the viseme targets of
- * MakeHuman by its own face units on one head. It leaves 0.2 to 1.3 mm in the mean, and
- * shares below 0.05 are left out. The closed lips of PP are stated whole, because
- * `mouthClose` of this face seals the lips at any opening of the jaw. The tongue is an estimate from the place at which
- * phonetics puts its tip: between the teeth, at the ridge behind them, or short of it.
- * What the back of the tongue does stays hidden behind the teeth and is not stated.
- *
- * @reference [mpfb2](https://github.com/makehumancommunity/mpfb2): the viseme and face unit targets, released as CC0
+ * The lips and the jaw are a nonnegative least-squares fit of published viseme shapes
+ * onto the face channels on one head. It leaves 0.2 to 1.3 mm in the mean, and shares
+ * below 0.05 are left out. The closed lips of PP are stated whole, because `mouthClose`
+ * of this face seals the lips at any opening of the jaw. The tongue is an estimate from
+ * the place at which phonetics puts its tip: between the teeth, at the ridge behind
+ * them, or short of it. What the back of the tongue does stays hidden behind the teeth
+ * and is not stated.
  */
 export const AutoMovieHumanSounds: Readonly<
   Record<AutoMovieViseme, readonly IAutoMovieRigSoundValue[]>

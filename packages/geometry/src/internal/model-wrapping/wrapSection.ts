@@ -27,8 +27,6 @@ import { sectionSlab } from "./sectionSlab";
  * outline of all their corners within `half` of the plane, across whose hollows the shape is spanned.
  * So does a flat strap, which needs its room over its whole width.
  *
- * @reference [CGAL](https://github.com/CGAL/cgal): the dual points of halfplanes, their
- * principle alone
  * @param size The room that the shape keeps from the part, half of what it covers across the plane,
  *   and whether it is flat there.
  */
@@ -56,9 +54,6 @@ export function wrapSection(
     ? []
     : placed.forms.flatMap((form, i) => sectionSlab(form, frames[i]!, half));
   const { origin, flanks } = hull ? cutHull(hull, frames[0]!) : cutOutline();
-  // Planar dual of CGAL 172aae39f218 Convex_hull_3/include/CGAL/Convex_hull_3/dual/
-  // halfspace_intersection_with_constructions_3.h:113-132 and
-  // Convex_hull_3/test/Convex_hull_3/test_halfspace_intersections.cpp:31-71.
   // Each translated face n.p <= h contributes the dual point n/h.
   const dual: IWrapPlane[] = [];
   for (const { normal: n, offset } of flanks) {

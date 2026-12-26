@@ -12,14 +12,22 @@ export const woodStockOptions: Readonly<
   Record<AutoMovieArchetypeWoodStock.Kind, IAutoMovieModelOption<Dimension>>
 > = {
   board: {
-    limits: authoredLimits<Dimension>(WOOD_STOCK_UNITS, {
-      length: "The tape runs along the board.",
-      width: "The saw crosses the board.",
-      thickness: "The board is a plank.",
-      mass: "The board weighs something.",
-      cut: "The line lies in from the measured end.",
-      hold: "The hand holds the board in from the measured end.",
-    }),
+    limits: {
+      ...authoredLimits<Dimension>(WOOD_STOCK_UNITS, {
+        length: "The tape runs along the board.",
+        width: "The saw crosses the board.",
+        thickness: "The board is a plank.",
+        mass: "The board weighs something.",
+      }),
+      ...Object.fromEntries(
+        Object.entries(
+          authoredLimits<Dimension>(WOOD_STOCK_UNITS, {
+            cut: "The line lies in from the measured end.",
+            hold: "The hand holds the board in from the measured end.",
+          }),
+        ).map(([key, limit]) => [key, { ...limit, required: false }]),
+      ),
+    },
   },
   sawhorse: {
     limits: authoredLimits<Dimension>(WOOD_STOCK_UNITS, {

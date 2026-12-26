@@ -46,18 +46,14 @@ const TALL: number = 0.095;
 /**
  * Seconds of the act.
  *
- * @reference Murphy, Sunnerhagen, Johnels and Willén 2006, J NeuroEng Rehabil 3:18,
- *   table 2 (CC BY 2.0): reach 1.21, the way to the mouth 1.15, the way back 1.77
- *   and the return of the hand 1.00. The time between `meet` and `give` is test data.
+ * @reference [Murphy et al. (2006)](https://doi.org/10.1186/1743-0003-3-18): Table 2 phase durations for reaching and drinking; the pause between `meet` and `give` is test data.
  */
 const SECONDS = { begin: 0, grasp: 1.21, meet: 2.36, give: 2.66, down: 4.43, home: 5.43 } as const;
 
 /**
  * Degrees of the arm that holds or rests, by the side of the body.
  *
- * @reference The same study, table 2: 5.5 and 105.0 at the begin, 48.9 with a
- *   deviation of 5.1 and 42.5 with one of 7.3 at the grasp. Its outward angle lies
- *   between marks on the skin, so that of the joint is test data here.
+ * @reference [Murphy et al. (2006)](https://doi.org/10.1186/1743-0003-3-18): Table 2 arm flexion and elbow angles at rest and grasp; the outward joint angle is test data.
  */
 const ARM = {
   rest: { forward: 5.5, outward: 5, elbow: 105 },

@@ -109,7 +109,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       kind: "iceHockeyGoal",
       bar: 0,
     }, 1),
-    faults: "Value outside Measure the goal's posts and crossbar.",
+    faults: "Value outside The posts and the crossbar have a thickness.",
   },
   "field-basketball-hoop": {
     create: () => AutoMovieArchetypeBasketballHoop.create({ ...SPORT_INPUTS.basketballHoop }, 1),
@@ -118,7 +118,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the ring's clear opening faces up",
         read: {
           type: "angle",
-          from: { site: "rimOpening", axis: "y" },
+          from: { site: "rimMouth", axis: "y" },
           to: "y",
         },
         equals: 0,
@@ -132,7 +132,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       `field-basketball-hoop-held-at-${hold}`,
       {
         create: () => AutoMovieArchetypeBasketballHoop.create({ ...SPORT_INPUTS.basketballHoop, hold }, 1),
-        promises: (["rimLeft", "rimRight"] as const).map((site) => ({
+        promises: (["leftRimGrip", "rightRimGrip"] as const).map((site) => ({
           name: `${site} lies ${hold} degrees round from the ring's front`,
           read: { type: "angle", from: { site, axis: "y" }, to: "z" },
           equals: hold,
@@ -450,7 +450,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the front plate's face leans back by the set angle",
         read: {
           type: "angle",
-          from: { site: "face", axis: "y" },
+          from: { site: "front", axis: "y" },
           to: "z",
         },
         equals: { read: { type: "dimension", id: "angle" } },
@@ -470,7 +470,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the two plate faces are parallel",
         read: {
           type: "angle",
-          from: { site: "face", axis: "y" },
+          from: { site: "front", axis: "y" },
           to: { site: "rear", axis: "y" },
         },
         equals: 0,
@@ -488,7 +488,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("z", "clampLength", ["rearClamp"]),
       spanPromise("y", "clampHeight", ["rearClamp"]),
       spanPromise("x", "plateWidth", ["frontCover"]),
-      facingPromise("face", "z", 30),
+      facingPromise("front", "z", 30),
       facingPromise("rear", "z", 20),
       partReaches("spike-1", "y", "min", -0.012),
       partReaches("spike-3", "y", "max", 0),
@@ -504,7 +504,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("frontPlate", "x", "min", 0.03, 1e-6),
       partReaches("rearPlate", "x", "max", -0.03, 1e-6),
       partReaches("frontClamp", "z", "max", -0.15),
-      facingPromise("face", "z", 30),
+      facingPromise("front", "z", 30),
     ],
   },
   "field-starting-block-plates-apart": {
@@ -569,6 +569,14 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
     ],
+  },
+  "field-ice-patch-zero-width-faulty": {
+    create: () => AutoMovieArchetypeIcePatch.create({ width: 0, length: 4, thickness: 0.025 }, 1),
+    faults: true,
+  },
+  "field-putting-green-zero-side-faulty": {
+    create: () => AutoMovieArchetypePuttingGreen.create({ ...SPORT_INPUTS.puttingGreen, side: 0 }, 4),
+    faults: true,
   },
   "field-throwing-circle-shot": {
     create: () => AutoMovieArchetypeThrowingCircle.create({ ...SPORT_INPUTS.throwingCircle, event: "shot" }, 1),
@@ -646,7 +654,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "field-throwing-circle-board-thinner-than-the-rim": [
       { stopWidth: 0.009 },
-      "A box needs three positive dimensions",
+      "Expected a positive depth.",
     ],
     "field-throwing-circle-sector-through-the-board": [
       { sectorNear: 1.3 },
@@ -685,7 +693,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases(javelinRunway, {
     "field-throwing-runway-with-a-sector-of-its-own": [
       { sector: 40 },
-      "Only an object with the part it measures has it.",
+      "Only an option that is not chosen has this measurement.",
     ],
   }),
   "field-throwing-circle-javelin": {

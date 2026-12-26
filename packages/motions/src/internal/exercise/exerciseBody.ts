@@ -8,7 +8,7 @@ import { FINGERS } from "../whole-body/FINGERS";
 import { FOOT_PARTS } from "../whole-body/FOOT_PARTS";
 import type { IArm } from "../whole-body/IArm";
 import { SIDES } from "../whole-body/SIDES";
-import { SPREADS } from "../whole-body/SPREADS";
+import { spreadsOf } from "../whole-body/spreadsOf";
 import { floorWays } from "../whole-body/floorWays";
 import { limbsOf } from "../whole-body/limbsOf";
 import { otherOf } from "../whole-body/otherOf";
@@ -25,6 +25,7 @@ export function exerciseBody({ side, count, alternates, on, ...who }: exerciseBo
   const { body, stood, ground } = who;
   const { leg, arm, arms, legs } = limbsOf(body);
   const { footing, footRaised } = standsOn(who);
+  const spreads = spreadsOf(body);
   const other: AutoMovieBodySide = otherOf(side);
   const part = (name: string): IAutoMovieFrameReference => onPart(body, name);
   const times = (usual: number): readonly number[] => Array.from({ length: count ?? usual }, (_, index) => index + 1);
@@ -41,7 +42,7 @@ export function exerciseBody({ side, count, alternates, on, ...who }: exerciseBo
   return {
     /** The side that works or begins, the other one, and the sign of the first one along `+X`. */
     side, other, out: outOf(side), on, ground,
-    leg, arm, legs, reach, both, armed, part, times, footing, footRaised,
+    leg, arm, legs, reach, both, armed, part, times, footing, footRaised, spreads,
 
     /** The side that works in each repetition. */
     turns: (usual: number): readonly AutoMovieBodySide[] => times(usual).map((n) => (alternates && n % 2 === 0 ? other : side)),
@@ -57,7 +58,7 @@ export function exerciseBody({ side, count, alternates, on, ...who }: exerciseBo
     sunk: (legs: number): sized.IOpenShift => ({ x: null, y: leg(-legs), z: null }),
 
     /** A part so far from where it was as the body stood. An axis that is not stated is open. */
-    gone: (name: string, place: sized.IShift): IAutoMovieMotionPlacing => ({ frame: part(name), in: held(part(name), stood), place, spread: SPREADS.chest }),
+    gone: (name: string, place: sized.IShift): IAutoMovieMotionPlacing => ({ frame: part(name), in: held(part(name), stood), place, spread: spreads.chest }),
 
     /** Both ends of a foot at a place, where it stood when none is stated. */
     stands: (foot: AutoMovieBodySide, from: string, to: string | null, place: sized.IShift = {}): readonly IContact[] => FOOT_PARTS.map((end) => footing(`${foot}${end}`, place, { from, to, sets: null })),
@@ -66,10 +67,10 @@ export function exerciseBody({ side, count, alternates, on, ...who }: exerciseBo
     planted: (): readonly IContact[] => SIDES.flatMap((foot) => FOOT_PARTS.map((end) => footing(`${foot}${end}`, {}, { from: "begin", to: null, sets: null }))),
 
     /** A part at a place that the chest carries, in arms to its own side, up and ahead. */
-    onChest: (name: string, own: AutoMovieBodySide, x: number, y: number, z: number): IAutoMovieMotionPlacing => ({ frame: part(name), in: part("chest"), place: arms({ x: x * outOf(own), y, z }), spread: { distance: 0.04, angle: 15 } }),
+    onChest: (name: string, own: AutoMovieBodySide, x: number, y: number, z: number): IAutoMovieMotionPlacing => ({ frame: part(name), in: part("chest"), place: arms({ x: x * outOf(own), y, z }), spread: spreads.chest }),
 
     /** The chest turned to the left by degrees while the hips face ahead. */
-    twisted: (degrees: number, angle: number = 6): IAutoMovieMotionPlacing => ({ frame: part("chest"), in: held(part("chest"), stood), facing: degrees, spread: { distance: 0.04, angle } }),
+    twisted: (degrees: number, angle: number = 6): IAutoMovieMotionPlacing => ({ frame: part("chest"), in: held(part("chest"), stood), facing: degrees, spread: { ...spreads.chest, angle } }),
   };
 }
 export namespace exerciseBody {
@@ -90,12 +91,6 @@ export namespace exerciseBody {
   export interface IOn {
     /** The place that bears the body, with `+Y` out of the thing and `+Z` ahead of the body. */
     readonly site: IAutoMovieFrameReference;
-
-    /** Metres of that place over the ground. */
-    readonly height: number;
-
-    /** Metres from where the body stands ahead to where it stands on the thing. */
-    readonly ahead: number;
   }
 
   /** The body as the exercises take it. */

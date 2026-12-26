@@ -9,6 +9,7 @@ import { openHumanLids } from "../profile-loft/face/openHumanLids";
 import { HUMAN_LID_RING } from "./HUMAN_LID_RING";
 import type { IHumanLidPoint } from "./IHumanLidPoint";
 import { meetHumanLidMargins } from "./meetHumanLidMargins";
+import { prepareHumanLidMarginMatcher } from "./prepareHumanLidMarginMatcher";
 
 const GLOBE: number = 0.012;
 
@@ -104,4 +105,67 @@ test("the ring's chart is that of the drawn lids", (): void => {
   const nearest: number = shares.reduce((best: number, value: number, j: number): number =>
     Math.abs(value - HUMAN_LID_RING.front) < Math.abs(shares[best]! - HUMAN_LID_RING.front) ? j : best, 0);
   assert.equal(nearest, 2);
+});
+
+test("compiled margin matchers build once per eye and replay bit-identically across 120 posed applications", (): void => {
+  const left: ReturnType<typeof openLids> = openLids("eyelid.left");
+  const right: ReturnType<typeof openLids> = openLids("eyelid.right");
+  // Add duplicate equal-distance tie triangles at the head of the triangle list so tie order is exercised.
+  left.triangles.unshift(...left.triangles.slice(0, 6));
+  right.triangles.unshift(...right.triangles.slice(0, 6));
+
+  let builds: number = 0;
+  let applications: number = 0;
+  const eyes: readonly {
+    readonly lids: ReturnType<typeof openLids>;
+    readonly match: ReturnType<typeof prepareHumanLidMarginMatcher>;
+  }[] = [left, right].map((lids: ReturnType<typeof openLids>) => {
+    ++builds;
+    return {
+      lids,
+      match: prepareHumanLidMarginMatcher(lids.mesh, lids.triangles, lids.points),
+    };
+  });
+
+  // 60 posed applications per eye = 120 total applications from 2 partner builds.
+  for (const { lids, match } of eyes) {
+    for (let step: number = 0; step < 60; ++step) {
+      const pitch: number = (step - 30) * 0.004;
+      const blink: number = 0.5 + 0.5 * ((step % 5) / 4);
+      const c: number = Math.cos(pitch);
+      const s: number = Math.sin(pitch);
+      const posed: Map<number, IHumanLidPoint> = new Map();
+      const closed: Map<number, AutoMovieVector3Tuple> = new Map();
+      for (const [v, point] of lids.points) {
+        const [rx, ry, rz]: AutoMovieVector3Tuple = point.rest;
+        const px: number = c * rx - s * ry;
+        const py: number = s * rx + c * ry;
+        const pz: number = rz + (step % 3) * 0.0001;
+        posed.set(v, { ...point, rest: [px, py, pz] });
+        closed.set(v, [px + 0.0005, py / 2, pz]);
+      }
+      const radius = (x: number, y: number, z: number): number =>
+        GLOBE + 0.0002 * x + 0.0001 * (y - z);
+      const fast: Map<number, AutoMovieVector3Tuple> = match(posed, closed, radius, blink);
+      ++applications;
+      if (step < 4 || step === 59) {
+        const direct: Map<number, AutoMovieVector3Tuple> = meetHumanLidMargins(
+          lids.mesh,
+          lids.triangles,
+          posed,
+          closed,
+          radius,
+          blink,
+        );
+        assert.deepEqual([...fast.keys()], [...direct.keys()]);
+        for (const [v, vec] of fast) {
+          const ref: AutoMovieVector3Tuple = direct.get(v)!;
+          for (let k: number = 0; k < 3; ++k)
+            assert.ok(Object.is(vec[k], ref[k]), `step ${step} vertex ${v} axis ${k}`);
+        }
+      }
+    }
+  }
+  assert.equal(builds, 2);
+  assert.equal(applications, 120);
 });

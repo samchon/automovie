@@ -149,7 +149,7 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "a hand may take the shaft anywhere from the ferrule to the blade",
-        read: { type: "size", site: "leftShaft", of: "length" },
+        read: { type: "size", site: "leftShaftGrip", of: "length" },
         equals: {
           read: { type: "extent", parts: ["left-shaft"], along: "x" },
           plus: { read: { type: "dimension", id: "ferruleLength" }, times: -0.5 },
@@ -303,7 +303,11 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases((change) => AutoMovieArchetypeDoubleScull.create({ ...SCULL, ...change }), {
     "double-scull-handles-through-each-other": [
       { handleStep: 0.03 },
-      "The crossing handles pass clear of each other.",
+      "Left-",
+    ],
+    "double-scull-shaft-into-gunwale-when-raised": [
+      { oarRaise: 22 },
+      "bowRightDip",
     ],
     "double-scull-seats-sliding-into-the-next-feet": [
       { strokeAstern: 0.3 },

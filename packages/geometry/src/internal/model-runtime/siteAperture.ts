@@ -11,6 +11,7 @@ import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { prepareRelative } from "../rigid-transforms/rigidTransform/prepareRelative";
 import { rotateVector } from "../rotation/quaternion";
 import { add, scale, subtract } from "../vectors/vector3";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /** Radius of the open disc in the site's XZ plane, measured against every rest solid. */
 export function siteAperture(
@@ -60,7 +61,7 @@ export function siteAperture(
       if (a.x * b.z < a.z * b.x) inside = false;
       const d = x * x + z * z;
       const t = d ? Math.max(0, Math.min(1, -(a.x * x + a.z * z) / d)) : 0;
-      radius = Math.min(radius, Math.hypot(a.x + t * x, a.z + t * z));
+      radius = Math.min(radius, hypotBinary64(a.x + t * x, a.z + t * z));
     }
     if (inside)
       throw new RangeError("A solid covers the centre of the opening");
@@ -99,7 +100,7 @@ export function siteAperture(
       const t = (low + high) / 2;
       if (t === low || t === high) break;
       const c = add(p, scale(v, t));
-      const d = Math.hypot(c.x, c.z);
+      const d = hypotBinary64(c.x, c.z);
       const width = Math.sqrt(Math.max(0, (r - c.y) * (r + c.y)));
       if (!d) return 0;
       best = Math.min(best, d - width);
@@ -112,7 +113,7 @@ export function siteAperture(
 
     function read(t: number): number {
       const c = add(p, scale(v, t));
-      return Math.hypot(c.x, c.z) -
+      return hypotBinary64(c.x, c.z) -
         Math.sqrt(Math.max(0, (r - c.y) * (r + c.y)));
     }
   }

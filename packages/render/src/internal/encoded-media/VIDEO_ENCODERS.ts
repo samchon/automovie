@@ -1,10 +1,8 @@
 import type { IVideoEncoder } from "./IVideoEncoder";
 
 /**
- * The encoders whose limits are known here. A format may name another one; then
- * FFmpeg alone judges it.
- *
- * @reference `ffmpeg -h encoder=<name>` of FFmpeg 6.1.1.
+ * The encoders whose pixel-format and quality-scale limits are checked here.
+ * A format may name another encoder; then the external encoder validates it.
  */
 export const VIDEO_ENCODERS: Readonly<Record<string, IVideoEncoder>> = {
   libx264: {

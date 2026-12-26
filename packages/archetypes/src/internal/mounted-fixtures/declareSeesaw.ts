@@ -88,6 +88,7 @@ export function declareSeesaw(
       { parent: { part: null }, child: { part: "post", align: { y: "min" } } },
       ...beam.connections,
     ],
+    fits: beam.fits,
     joints: beam.joints,
     sites: touching(beam.sites),
     physics: {

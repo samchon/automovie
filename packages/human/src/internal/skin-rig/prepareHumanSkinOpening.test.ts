@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -46,6 +47,29 @@ describe("prepareHumanSkinOpening", (): void => {
     return prepareHumanSkinOpening({ ...SHEET, seen: EVERY, held: NONE, ...input });
   }
 
+  test("normal fans retain hidden and sliver faces in mesh order without rereading topology", (): void => {
+    const indices: number[] = [3, 0, 3, 0, 1, 2, 1, 4, 2, 0, 2, 5];
+    let reads: number = 0;
+    const opening: IHumanSkinOpening = prepareHumanSkinOpening({
+      positions: [0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0, 0, 1, 1, 0, -1, 0, 0],
+      indices: new Proxy(indices, {
+        get(target, key, receiver) {
+          if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+          return Reflect.get(target, key, receiver);
+        },
+      }),
+      seen: new Uint8Array([1, 1, 1, 1, 0, 1]),
+      held: new Uint8Array(6),
+    });
+    assert.equal(opening.faceCount, 3);
+    for (const moved of [[2, 0, 2], [], [3], [1], [0, 2]]) {
+      assert.deepEqual(opening.surround(moved), AutoMovieGeometryMeshInspectionOperations.spreadMeshVertices(indices, moved));
+      assert.deepEqual([...opening.facesOf(moved)], [0, 2].filter((face) =>
+        indices.slice(3 * (face + 1), 3 * (face + 2)).some((v) => moved.includes(v))));
+    }
+    assert.equal(reads, indices.length);
+  });
+
   test("reads the area that two presses turn over and neither does alone", (): void => {
     const opening: IHumanSkinOpening = prepare();
     const faces: Int32Array = opening.faces(EVERY);
@@ -80,5 +104,86 @@ describe("prepareHumanSkinOpening", (): void => {
     for (const v of shifts.keys()) assert.notEqual(v % 31, 15);
     assert.equal(prepare({ seen: NONE }).faces(EVERY).length, 0);
     assert.equal(opening.faces(NONE).length, 0);
+  });
+
+  test("honors the explicit iteration budget and returns the best iterate cleanly", (): void => {
+    const opening: IHumanSkinOpening = prepare();
+    const faces: Int32Array = opening.faces(EVERY);
+    const zeroRounds: Map<number, AutoMovieVector3Tuple> = opening.open(mixed, parts, faces, 0);
+    for (const shift of zeroRounds.values())
+      assert.deepEqual(shift, [0, 0, 0]);
+    const oneRound: Map<number, AutoMovieVector3Tuple> = opening.open(mixed, parts, faces, 1);
+    const afterOne: number[] = [...mixed];
+    for (const [v, shift] of oneRound)
+      for (let axis: number = 0; axis < 3; ++axis) afterOne[3 * v + axis]! += shift[axis]!;
+    assert.ok(least(afterOne) > least(mixed), "a single bounded round should improve the worst triangle");
+    // Locking every vertex except one forces remaining defect, yet still exits within budget.
+    const almostAllHeld: Uint8Array = Uint8Array.from(EVERY, (_: number, v: number): number => v === 15 ? 0 : 1);
+    const bounded: Map<number, AutoMovieVector3Tuple> = prepare({ held: almostAllHeld }).open(mixed, parts, faces);
+    assert.equal(bounded.size, 1);
+    assert.ok(bounded.has(15));
+  });
+
+  test("walks topology once, emits ascending moved faces from fans without full scans, and reuses one turned enumeration in open", (): void => {
+    let indexReads: number = 0;
+    const countedIndices: ArrayLike<number> = new Proxy(SHEET.indices, {
+      get(target, prop, receiver) {
+        if (typeof prop === "string" && /^\d+$/u.test(prop)) ++indexReads;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const opening: IHumanSkinOpening = prepareHumanSkinOpening({
+      positions: SHEET.positions,
+      indices: countedIndices,
+      seen: EVERY,
+      held: NONE,
+    });
+    // Exactly one topology walk across indices during preparation.
+    assert.equal(indexReads, SHEET.indices.length);
+
+    // Fan-based moved-face emission matches ascending brute force with zero extra topology reads.
+    const movedVertices: number[] = [0, 15, 31];
+    const movedMask: Uint8Array = new Uint8Array(COUNT);
+    for (const v of movedVertices) movedMask[v] = 1;
+    const expectedFaces: number[] = [];
+    for (let t: number = 0; t < SHEET.indices.length; t += 3) {
+      const a: number = SHEET.indices[t]!;
+      const b: number = SHEET.indices[t + 1]!;
+      const c: number = SHEET.indices[t + 2]!;
+      if (movedMask[a] || movedMask[b] || movedMask[c]) expectedFaces.push(t / 3);
+    }
+    const viaVertices: Int32Array = opening.facesOf(movedVertices);
+    const viaMask: Int32Array = opening.faces(movedMask);
+    assert.deepEqual([...viaVertices], expectedFaces);
+    assert.deepEqual([...viaMask], expectedFaces);
+    assert.equal(indexReads, SHEET.indices.length);
+
+    // Reusing inspectTurned's ordered turned list in open avoids a second turned scan over distant faces.
+    const allFaces: Int32Array = opening.faces(EVERY);
+    let corner0Reads: number = 0;
+    const countedMixed: ArrayLike<number> = new Proxy(mixed, {
+      get(target, prop, receiver) {
+        if (prop === "0") ++corner0Reads;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const inspected = opening.inspectTurned(countedMixed, parts, allFaces);
+    assert.ok(inspected.area > 0 && inspected.triangles.length > 0);
+    // Ascending order strictly preserved.
+    for (let i: number = 1; i < inspected.triangles.length; ++i)
+      assert.ok(inspected.triangles[i]! > inspected.triangles[i - 1]!);
+    const readsAfterInspect: number = corner0Reads;
+    assert.ok(readsAfterInspect > 0);
+    const reusedShifts = opening.open(
+      countedMixed,
+      parts,
+      allFaces,
+      undefined,
+      inspected.triangles,
+    );
+    // Vertex 0 lies >15 mm from the fold column (outside REACH), so open() never re-reads it when turnedTriangles is reused.
+    assert.equal(corner0Reads, readsAfterInspect);
+    const coldShifts = opening.open(mixed, parts, allFaces);
+    assert.deepEqual([...reusedShifts.entries()], [...coldShifts.entries()]);
   });
 });

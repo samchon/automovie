@@ -82,9 +82,16 @@ export function createCookingPotArchetype(
       ...(lid?.relations ?? []),
     ],
     sites: touching([...well.sites, ...handles.flatMap((each) => each.sites), ...(lid?.sites ?? [])]),
-    ...(sides === undefined
+    ...(sides === undefined && lid === undefined
       ? {}
-      : { rig: { symmetries: sidesAlike([["leftGrip", "rightGrip"]]) } }),
+      : {
+          rig: {
+            ...lid?.rig,
+            ...(sides === undefined
+              ? {}
+              : { symmetries: sidesAlike([["leftGrip", "rightGrip"]]) }),
+          },
+        }),
     physics: { mass: { dimension: "mass" }, material: "steel" },
   };
 }

@@ -5,11 +5,22 @@ import type {
   IAutoMovieCompiledInstancePrototype,
   IAutoMovieCompiledPopulation,
   IAutoMovieModel,
+  IAutoMovieModelOutput,
+  IAutoMovieResolvedRig,
+  IAutoMovieStagedMotion,
+  IAutoMovieStagedSampleBody,
 } from "@automovie/interface";
+import {
+  AutoMovieKinematicsMotionPlaying,
+  AutoMovieKinematicsRigAdmission,
+} from "@automovie/kinematics";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
+import { buildSceneModel } from "../scene-assembly/buildSceneModel";
 import { createModel } from "../test/engine/createModel";
+import { createSkinnedTubeModel } from "../test/render/createSkinnedTubeModel";
+import { foldStagedTube } from "../test/render/foldStagedTube";
 import { vertexColourMesh } from "../test/render/vertexColourMesh";
 import { vertexColourModel } from "../test/render/vertexColourModel";
 import type { IRigidPrototype } from "./IRigidPrototype";
@@ -166,5 +177,251 @@ describe("preparePopulationRepresentation", (): void => {
     assert.deepEqual(built.errors.map((error): string => error.path), ["$input.population.prototypes[1].lod[1].runtimeModel"]);
     assert.equal(disposals, 0);
     assert.deepEqual([...prepared.entries()], [[model, shared]]);
+  });
+
+  test("bakes cycles from a loaded model object with the same rows and matrices as a built model and leaves it at rest", (): void => {
+    const tube: IAutoMovieModel = { ...createSkinnedTubeModel(), id: runtimeModel };
+    const loaded: IAutoMovieRenderModelObject = buildSceneModel(tube);
+    loaded.object.updateMatrixWorld(true);
+    const restPos: number[] = loaded.object.position.toArray();
+    const restQuat: number[] = loaded.object.quaternion.toArray();
+    const restBones: Map<string, [number[], number[]]> = new Map(
+      [...loaded.bones.entries()].map(([id, bone]): [string, [number[], number[]]] => [
+        id,
+        [bone.position.toArray(), bone.quaternion.toArray()],
+      ]),
+    );
+    const { staged, motion } = foldStagedTube();
+    const cycles = new Map([
+      [runtimeModel, [{ ...motion, name: "fold", shown: staged, samples: 4 }]],
+    ]);
+    const fromBuilt = preparePopulationRepresentation(
+      { population, models: new Map([[runtimeModel, tube]]), cycles },
+      base,
+      0,
+      new Map(),
+    );
+    const fromLoaded = preparePopulationRepresentation(
+      {
+        population,
+        models: new Map([[runtimeModel, tube]]),
+        prototypeObjects: new Map([[runtimeModel, loaded]]),
+        cycles,
+      },
+      base,
+      0,
+      new Map(),
+    );
+    assert.ok(fromBuilt.success);
+    assert.ok(fromLoaded.success);
+    const builtTier: IFormationTierRepresentation = fromBuilt.value.get("full")!;
+    const loadedTier: IFormationTierRepresentation = fromLoaded.value.get("full")!;
+    try {
+      assert.ok(builtTier.cycle !== null && loadedTier.cycle !== null);
+      assert.deepEqual(loadedTier.cycle.names, builtTier.cycle.names);
+      assert.equal(
+        loadedTier.cycle.fallback.matrices.length,
+        builtTier.cycle.fallback.matrices.length,
+      );
+      for (let i: number = 0; i < builtTier.cycle.fallback.matrices.length; ++i)
+        assert.ok(
+          Math.abs(
+            loadedTier.cycle.fallback.matrices[i]! -
+              builtTier.cycle.fallback.matrices[i]!,
+          ) <= 1e-5,
+        );
+      assert.deepEqual(loaded.object.position.toArray(), restPos);
+      assert.deepEqual(loaded.object.quaternion.toArray(), restQuat);
+      for (const [id, [pos, quat]] of restBones) {
+        const bone: THREE.Object3D = loaded.bones.get(id)!;
+        assert.deepEqual(bone.position.toArray(), pos);
+        assert.deepEqual(bone.quaternion.toArray(), quat);
+      }
+    } finally {
+      for (const tier of [builtTier, loadedTier]) {
+        tier.geometry.dispose();
+        for (const material of tier.materials) material.dispose();
+        for (const { texture } of tier.cycle?.takes.values() ?? []) texture.dispose();
+        tier.shadows?.dispose();
+      }
+    }
+  });
+
+  test("baking a loaded model with loose parts and driven materials leaks no children and mutates no borrowed state", (): void => {
+    const tube: IAutoMovieModel = { ...createSkinnedTubeModel(), id: runtimeModel };
+    const loaded: IAutoMovieRenderModelObject = buildSceneModel(tube);
+    loaded.object.updateMatrixWorld(true);
+    const drivenMat: THREE.MeshPhysicalMaterial = new THREE.MeshPhysicalMaterial({
+      color: 0x336699,
+      opacity: 0.85,
+      transparent: true,
+    });
+    const priorColorHex: number = drivenMat.color.getHex();
+    const priorOpacity: number = drivenMat.opacity;
+    const partId: string = tube.parts[0]!.id;
+    const partObj: THREE.Object3D = loaded.parts.get(partId)!;
+    const admitted: ReturnType<typeof AutoMovieKinematicsRigAdmission.admit> =
+      AutoMovieKinematicsRigAdmission.admit({
+        rig: {
+          type: "rig",
+          id: "tube-with-loose-and-channel",
+          links: [
+            { id: "hips", mass: null, solids: [] },
+            { id: "spine", mass: null, solids: [] },
+          ],
+          joints: [
+            {
+              id: "spine",
+              parent: "hips",
+              child: "spine",
+              frame: {
+                position: { x: 0, y: 1, z: 0 },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
+              motion: {
+                type: "axes",
+                axes: [
+                  {
+                    id: "flexion",
+                    motion: "turn",
+                    direction: { x: 1, y: 0, z: 0 },
+                    range: null,
+                    rest: 0,
+                  },
+                ],
+              },
+            },
+          ],
+          channels: [{ id: "fade", unit: "share", range: null, rest: 0 }],
+          materials: [{ id: "cord-mat" }],
+          loose: [
+            {
+              type: "cord",
+              id: partId,
+              parts: [partId],
+              rest: Float64Array.of(0, 0, 0, 0, 1, 0),
+              fixed: [],
+              material: "cord-mat",
+              closed: false,
+              radius: 0.05,
+              density: 0.1,
+              stretch: null,
+              bend: 0,
+              twist: 0,
+            },
+          ],
+        },
+      });
+    assert.ok(admitted.success);
+    const looseRig: IAutoMovieResolvedRig = admitted.value;
+    const interval = { start: 0, end: 1 };
+    const whole: Float64Array = Float64Array.of(0, 1);
+    const stagedMotion: IAutoMovieStagedMotion = {
+      type: "staged-motion",
+      staging: "test",
+      digest: "",
+      interval,
+      relations: [],
+      events: [],
+      instants: [],
+      curves: [
+        { kind: "scalar", width: 1, times: whole, coefficients: Float64Array.of(0, 0, 0, 0) },
+        { kind: "scalar", width: 1, times: whole, coefficients: Float64Array.of(0.8, 0, 0, 0) },
+        { kind: "place", width: 3, times: whole, coefficients: new Float64Array(12) },
+        {
+          kind: "attitude",
+          width: 4,
+          times: whole,
+          coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0),
+        },
+      ],
+      orders: [{ interval, bodies: Int32Array.of(0) }],
+      bodies: [
+        {
+          id: "tube",
+          rig: looseRig,
+          exists: [interval],
+          loose: [],
+          coordinates: Int32Array.of(0, 1),
+          still: new Float64Array(2),
+          placements: [{ type: "free", interval, place: 2, attitude: 3 }],
+        },
+      ],
+    };
+    const player: ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare> =
+      AutoMovieKinematicsMotionPlaying.prepare({ motion: stagedMotion });
+    assert.ok(player.success);
+    const output: IAutoMovieModelOutput = {
+      channel: "fade",
+      factor: -0.5,
+      to: { type: "material", material: "paint", property: "opacity" },
+    };
+    const borrowed: IAutoMovieRenderModelObject = {
+      ...loaded,
+      rig: { ...loaded.rig!, rig: looseRig.rig },
+      outputs: [output],
+      materials: new Map([
+        [
+          "paint",
+          {
+            stated: { ...tube.materials[0]!, opacity: 0.85 },
+            drawn: [drivenMat],
+          },
+        ],
+      ]),
+    };
+    const priorChildCount: number = borrowed.object.children.length;
+    const cordPoints: Float32Array = Float32Array.of(0, 0, 0, 0, 1, 0);
+    const cycles = new Map([
+      [
+        runtimeModel,
+        [
+          {
+            name: "fold",
+            shown: { rig: looseRig },
+            motion: stagedMotion,
+            body: 0,
+            interval,
+            samples: 4,
+            read: (second: number, side: "left" | "right"): IAutoMovieStagedSampleBody => {
+              const sample: IAutoMovieStagedSampleBody = player.value.read({ second, side }).bodies[0]!;
+              return sample.type === "present"
+                ? { ...sample, loose: [cordPoints], cells: [null] }
+                : sample;
+            },
+          },
+        ],
+      ],
+    ]);
+    const built = preparePopulationRepresentation(
+      {
+        population,
+        models: new Map([[runtimeModel, tube]]),
+        prototypeObjects: new Map([[runtimeModel, borrowed]]),
+        cycles,
+      },
+      base,
+      0,
+      new Map(),
+    );
+    assert.ok(built.success);
+    try {
+      assert.equal(borrowed.object.children.length, priorChildCount);
+      assert.equal(
+        borrowed.object.children.some((child): boolean => child.name.endsWith("#loose")),
+        false,
+      );
+      assert.equal(partObj.visible, true);
+      assert.equal(partObj.userData.automovieLooseHidden, undefined);
+      assert.equal(drivenMat.color.getHex(), priorColorHex);
+      assert.equal(drivenMat.opacity, priorOpacity);
+    } finally {
+      const tier: IFormationTierRepresentation = built.value.get("full")!;
+      tier.geometry.dispose();
+      for (const material of tier.materials) material.dispose();
+      for (const { texture } of tier.cycle?.takes.values() ?? []) texture.dispose();
+      tier.shadows?.dispose();
+      drivenMat.dispose();
+    }
   });
 });

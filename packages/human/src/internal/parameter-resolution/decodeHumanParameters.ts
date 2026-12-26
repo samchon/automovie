@@ -7,11 +7,14 @@ import type { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovi
 import { HUMAN_PARAMETER_SCHEMA_VERSION } from "./HUMAN_PARAMETER_SCHEMA_VERSION";
 import { admitHumanParameters } from "./admitHumanParameters";
 import { humanParameterError } from "./humanParameterError";
+import { migrateHumanParametersV1 } from "./migrateHumanParametersV1";
 import { parseHumanDocument } from "./parseHumanDocument";
 
 /**
  * Decode external JSON without attaching the source document to failures. A
- * saved identity of another schema is read by the present one, beside its error.
+ * saved identity of another schema is read by the present one, beside its error;
+ * version 1 skin marks and flat eyeball records are mapped to their version 2
+ * equivalents before admission.
  */
 export function decodeHumanParameters(
   text: string,
@@ -26,8 +29,12 @@ export function decodeHumanParameters(
     (!Object.hasOwn(input, "schema") && !Object.hasOwn(input, "parameters")))
     return admitHumanParameters(input, true);
   const envelope: Record<string, unknown> = input as Record<string, unknown>;
+  const migrationErrors: IAutoMovieHumanError[] = [];
+  const parameters: unknown = envelope.schema === 1
+    ? migrateHumanParametersV1(envelope.parameters, migrationErrors)
+    : envelope.parameters;
   const admission: ReturnType<typeof admitHumanParameters> = admitHumanParameters(
-    envelope.parameters,
+    parameters,
     true,
     envelope,
   );
@@ -43,6 +50,7 @@ export function decodeHumanParameters(
         `schema ${HUMAN_PARAMETER_SCHEMA_VERSION}`,
         "The measurement schema is missing or incompatible.",
       ),
+      ...migrationErrors,
       ...(admission.success ? [] : admission.errors),
     ],
   };

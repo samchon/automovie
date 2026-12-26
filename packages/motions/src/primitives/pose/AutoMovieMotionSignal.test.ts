@@ -3,11 +3,15 @@ import { describe, test } from "vitest";
 
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
+import { drawActs } from "../../internal/test/staging/drawActs";
 import { excavatorPose } from "../../internal/test/staging/excavatorPose";
 import { placeExcavator } from "../../internal/test/staging/placeExcavator";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { playActs } from "../../internal/test/staging/playActs";
 import { AutoMovieMotionSignal } from "./AutoMovieMotionSignal";
+import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
+
+useStageCompiler();
 
 /** Degrees by which a joint may miss its value: the tolerance of the staging. */
 const ANGLE: number = 0.51;
@@ -84,7 +88,118 @@ describe("Coordinates that follow a signal", (): void => {
     assertNear(played.second("follows/end"), 6, "end");
     for (const [second, share] of [[0, 0], [3, 0.5], [6, 1]] as const) {
       assertNear(played.value("machine", "stick", second), stick - 8 * share, `stick at ${second}`, ANGLE);
+    }
+    for (const [second, share] of [[0, 0], [3, 0.5]] as const) {
       assertNear(played.value("machine", "swing", second), 12 * share, `swing at ${second}`, ANGLE);
     }
+    // An unowned addition with `ramp: 0` ends at `follows/end` (6 s of a 7 s staging), so its value is 12 from the left and 0 from the right.
+    assertNear(played.value("machine", "swing", 6, undefined, "left"), 12, "swing at 6 (left)", ANGLE);
+    assertNear(played.value("machine", "swing", 6, undefined, "right"), 0, "swing at 6 (right)", ANGLE);
+  });
+
+  test("speak obeys rank, runs on a second body kind, handles early cues, and reports out-of-range values", (): void => {
+    const ranked = playActs({
+      seconds: 1.5,
+      bodies: [placeReacher({ id: "arm", length: 0.4, at: { x: 0, y: 0, z: 0 } })],
+      statements: [
+        AutoMovieMotionSignal.speak({
+          id: "low", from: STAGE_START, body: "arm", rank: 1200,
+          shapes: { a: [{ of: "turn", value: 40 }] }, owns: [{ of: "turn", value: 0 }],
+          cues: [{ shape: "a", begin: 0.3, end: 1 }], change: 0.2,
+        }),
+        AutoMovieMotionSignal.speak({
+          id: "high", from: STAGE_START, body: "arm", rank: 900,
+          shapes: { b: [{ of: "turn", value: -25 }] }, owns: [{ of: "turn", value: 0 }],
+          cues: [{ shape: "b", begin: 0.3, end: 1 }], change: 0.2,
+        }),
+      ],
+    });
+    assertNear(ranked.value("arm", "turn", 0.65), -25, "stronger rank wins", ANGLE);
+
+    const start = [6, 1, -60] as const;
+    const { stick } = excavatorPose(...start);
+    const secondBody = playActs({
+      seconds: 1.2,
+      bodies: [placeExcavator({ id: "machine", at: { x: 0, y: 0, z: 0 }, start })],
+      statements: [AutoMovieMotionSignal.speak({
+        id: "early", from: STAGE_START, body: "machine",
+        shapes: { open: [{ of: "stick", value: -6 }, { of: "swing", value: 10 }] },
+        owns: [{ of: "stick", value: stick }],
+        // Begins at 0.05 s < change / 2 (0.1 s).
+        cues: [{ shape: "open", begin: 0.05, end: 0.6 }],
+        change: 0.2,
+      })],
+    });
+    assertNear(secondBody.value("machine", "stick", 0.35), stick - 6, "early cue on excavator stick", ANGLE);
+    assertNear(secondBody.value("machine", "swing", 0.35), 10, "early cue on excavator swing", ANGLE);
+
+    const outOfRange = drawActs({
+      seconds: 1.2,
+      bodies: [placeReacher({ id: "arm", length: 0.4, at: { x: 0, y: 0, z: 0 } })],
+      statements: [AutoMovieMotionSignal.speak({
+        id: "tooHigh", from: STAGE_START, body: "arm",
+        shapes: { bad: [{ of: "bend", value: 120 }] }, owns: [{ of: "bend", value: -80 }],
+        cues: [{ shape: "bad", begin: 0.3, end: 0.8 }], change: 0.2,
+      })],
+    });
+    assert.ok(
+      outOfRange.errors.length > 0 || outOfRange.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")),
+      "out-of-range speak target must report a finding",
+    );
+    assertNear(outOfRange.played.value("arm", "bend", 0.55), -5, "bend clamps at limit", ANGLE);
+  });
+
+  test("measure hits table rows between samples, obeys rank and nonzero ramp, and reports out-of-range values", (): void => {
+    // Between samples (0 -> 100 over 0..2 s), row 50 is crossed at t = 1 s where value plateaus at 20.
+    const crossed = playActs({
+      seconds: 2.5,
+      bodies: [placeReacher({ id: "arm", length: 0.4, at: { x: 0, y: 0, z: 0 } })],
+      statements: [AutoMovieMotionSignal.measure({
+        id: "knee", from: STAGE_START, body: "arm", ramp: 0.4,
+        samples: [{ second: 0, number: 0 }, { second: 2, number: 100 }],
+        reads: [
+          { of: "turn", owned: true, rows: [{ number: 0, value: 0 }, { number: 50, value: 20 }, { number: 100, value: 20 }] },
+          { of: "lift", owned: false, rows: [{ number: 0, value: 10 }, { number: 100, value: 10 }] },
+        ],
+      })],
+    });
+    assertNear(crossed.value("arm", "turn", 1), 20, "table row crossing at mid-sample second", ANGLE);
+    assertNear(crossed.value("arm", "turn", 1.5), 20, "stays on plateau after crossing", ANGLE);
+    assertNear(crossed.value("arm", "lift", 0), 40, "nonzero ramp starts at 0 addition", ANGLE);
+    assertNear(crossed.value("arm", "lift", 1), 50, "nonzero ramp reaches full addition inside interval", ANGLE);
+    assertNear(crossed.value("arm", "lift", 2), 40, "nonzero ramp fades to 0 at end", ANGLE);
+
+    const ranked = playActs({
+      seconds: 1.5,
+      bodies: [placeReacher({ id: "arm", length: 0.4, at: { x: 0, y: 0, z: 0 } })],
+      statements: [
+        AutoMovieMotionSignal.measure({
+          id: "low", from: STAGE_START, body: "arm", rank: 1200, ramp: 0,
+          samples: [{ second: 0, number: 0 }, { second: 1, number: 10 }],
+          reads: [{ of: "turn", owned: true, rows: [{ number: 0, value: 30 }, { number: 10, value: 30 }] }],
+        }),
+        AutoMovieMotionSignal.measure({
+          id: "high", from: STAGE_START, body: "arm", rank: 900, ramp: 0,
+          samples: [{ second: 0, number: 0 }, { second: 1, number: 10 }],
+          reads: [{ of: "turn", owned: true, rows: [{ number: 0, value: -15 }, { number: 10, value: -15 }] }],
+        }),
+      ],
+    });
+    assertNear(ranked.value("arm", "turn", 0.5), -15, "stronger rank measure wins", ANGLE);
+
+    const outOfRange = drawActs({
+      seconds: 1.2,
+      bodies: [placeReacher({ id: "arm", length: 0.4, at: { x: 0, y: 0, z: 0 } })],
+      statements: [AutoMovieMotionSignal.measure({
+        id: "tooHigh", from: STAGE_START, body: "arm", ramp: 0,
+        samples: [{ second: 0, number: 0 }, { second: 1, number: 10 }],
+        reads: [{ of: "bend", owned: true, rows: [{ number: 0, value: -80 }, { number: 10, value: 40 }] }],
+      })],
+    });
+    assert.ok(
+      outOfRange.errors.length > 0 || outOfRange.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")),
+      "out-of-range measure target must report a finding",
+    );
+    assertNear(outOfRange.played.value("arm", "bend", 1), -5, "bend clamps at limit", ANGLE);
   });
 });

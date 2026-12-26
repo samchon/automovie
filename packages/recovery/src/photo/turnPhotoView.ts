@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryMatrix3,
   AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
@@ -49,8 +50,9 @@ function turn(
   degrees: number,
 ): number[] {
   const angle: number = (degrees * Math.PI) / 180;
-  const c: number = Math.cos(angle), s: number = Math.sin(angle), v: number = 1 -
-    c;
+  const c: number = AutoMovieGeometryMath.cos(angle),
+    s: number = AutoMovieGeometryMath.sin(angle),
+    v: number = 1 - c;
   return [
     c + x * x * v,
     x * y * v - z * s,
@@ -65,7 +67,11 @@ function turn(
 }
 
 function unit(vector: readonly number[]): AutoMovieVector3Tuple {
-  const length: number = Math.hypot(...vector);
+  const length: number = AutoMovieGeometryMath.hypot(
+    vector[0]!,
+    vector[1]!,
+    vector[2]!,
+  );
   return vector.map(
     (value: number): number => value / length,
   ) as AutoMovieVector3Tuple;

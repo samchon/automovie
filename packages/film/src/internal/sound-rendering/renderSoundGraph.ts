@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieSoundNode,
   IAutoMovieEventSoundGraph,
@@ -50,8 +51,8 @@ export function renderSoundGraph(
             ++order
           )
             value +=
-              harmonics[order -
-              1]! * Math.sin(2 * Math.PI * order * turns);
+              harmonics[order - 1]! *
+              AutoMovieGeometryMath.sin(2 * Math.PI * order * turns);
           samples[index] = value;
           const next: number = hz(index + 1);
           turns = (turns + (now + next) / 2 / sampleRate) % 1;

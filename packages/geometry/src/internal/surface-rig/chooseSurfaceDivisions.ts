@@ -27,10 +27,21 @@ export function chooseSurfaceDivisions(
   deviation: number,
   sample: (divisions: number) => IAutoMovieSurfaceCage,
 ): ISurfaceDivisions {
-  if (!(deviation > 0))
+  if (!Number.isFinite(deviation) || deviation <= 0)
     throw new Error("a surface network needs a positive deviation");
+  // Cache cages by division count within one search so doubled steps (2, 4, ...)
+  // are never built twice.
+  const sampled: Map<number, IAutoMovieSurfaceCage> = new Map();
+  function cageAt(count: number): IAutoMovieSurfaceCage {
+    let cage: IAutoMovieSurfaceCage | undefined = sampled.get(count);
+    if (cage === undefined) {
+      cage = sample(count);
+      sampled.set(count, cage);
+    }
+    return cage;
+  }
   let divisions: number = 1;
-  let distance: number = measure(sample(1), sample(2));
+  let distance: number = measure(cageAt(1), cageAt(2));
   while (distance > deviation) {
     const next: number = Math.max(
       divisions + 1,
@@ -39,7 +50,7 @@ export function chooseSurfaceDivisions(
         Math.ceil(divisions * Math.sqrt(distance / deviation)),
       ),
     );
-    const found: number = measure(sample(next), sample(2 * next));
+    const found: number = measure(cageAt(next), cageAt(2 * next));
     // A smooth part comes four times as near and a crease beside the grid twice.
     if (next === 2 * divisions && found >= distance)
       return { divisions, missed: distance };
@@ -55,18 +66,52 @@ function measure(
   fine: IAutoMovieSurfaceCage,
 ): number {
   let largest: number = 0;
-  fine.cage.faces.forEach((vertices, face) => {
-    vertices.forEach((vertex, k) => {
+  const fineFaces: readonly (readonly number[])[] = fine.cage.faces;
+  const coarseFaces: readonly (readonly number[])[] = coarse.cage.faces;
+  const coarseTargets: readonly number[] = coarse.targets;
+  const fineTargets: readonly number[] = fine.targets;
+  for (let face: number = 0; face < fineFaces.length; ++face) {
+    const vertices: readonly number[] = fineFaces[face]!;
+    const corners = fine.corners[face]!;
+    for (let k: number = 0; k < vertices.length; ++k) {
+      const vertex: number = vertices[k]!;
       const { face: at, u, v }: IAutoMovieSubdivisionParameter =
-        locateSurfaceCoordinate({ cage: coarse, coordinate: fine.corners[face]![k]! });
-      const weights: number[] = [(1 - u) * (1 - v), u * (1 - v), u * v, (1 - u) * v];
-      const gap = (axis: number): number =>
-        coarse.cage.faces[at]!.reduce(
-          (sum, corner, i) => sum + weights[i]! * coarse.targets[3 * corner + axis]!,
-          -fine.targets[3 * vertex + axis]!,
-        );
-      largest = Math.max(largest, hypotBinary64(gap(0), gap(1), gap(2)));
-    });
-  });
+        locateSurfaceCoordinate({ cage: coarse, coordinate: corners[k]! });
+      const w0: number = (1 - u) * (1 - v);
+      const w1: number = u * (1 - v);
+      const w2: number = u * v;
+      const w3: number = (1 - u) * v;
+      const cf: readonly number[] = coarseFaces[at]!;
+      const fv: number = 3 * vertex;
+      let gx: number = -fineTargets[fv]!;
+      let gy: number = -fineTargets[fv + 1]!;
+      let gz: number = -fineTargets[fv + 2]!;
+      if (cf.length === 4) {
+        const c0: number = 3 * cf[0]!, c1: number = 3 * cf[1]!, c2: number = 3 * cf[2]!, c3: number = 3 * cf[3]!;
+        gx += w0 * coarseTargets[c0]!;
+        gx += w1 * coarseTargets[c1]!;
+        gx += w2 * coarseTargets[c2]!;
+        gx += w3 * coarseTargets[c3]!;
+        gy += w0 * coarseTargets[c0 + 1]!;
+        gy += w1 * coarseTargets[c1 + 1]!;
+        gy += w2 * coarseTargets[c2 + 1]!;
+        gy += w3 * coarseTargets[c3 + 1]!;
+        gz += w0 * coarseTargets[c0 + 2]!;
+        gz += w1 * coarseTargets[c1 + 2]!;
+        gz += w2 * coarseTargets[c2 + 2]!;
+        gz += w3 * coarseTargets[c3 + 2]!;
+      } else {
+        for (let i: number = 0; i < cf.length; ++i) {
+          const wi: number = i === 0 ? w0 : i === 1 ? w1 : i === 2 ? w2 : w3;
+          const ci: number = 3 * cf[i]!;
+          gx += wi * coarseTargets[ci]!;
+          gy += wi * coarseTargets[ci + 1]!;
+          gz += wi * coarseTargets[ci + 2]!;
+        }
+      }
+      const d: number = hypotBinary64(gx, gy, gz);
+      if (d > largest) largest = d;
+    }
+  }
   return (4 / 3) * largest;
 }

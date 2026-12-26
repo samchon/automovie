@@ -1,11 +1,17 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { SANITARY_BANDS } from "../../../internal/plumbing-fixtures/SANITARY_BANDS";
+import { SANITARY_COLORS } from "../../../internal/plumbing-fixtures/SANITARY_COLORS";
+import { SANITARY_UNITS } from "../../../internal/plumbing-fixtures/SANITARY_UNITS";
+import type { SanitaryDimension } from "../../../internal/plumbing-fixtures/SanitaryDimension";
 import { TOILET_FLUSH } from "../../../internal/plumbing-fixtures/TOILET_FLUSH";
 import { createToiletArchetype } from "../../../internal/plumbing-fixtures/createToiletArchetype";
-import type { AutoMovieArchetypeSanitary } from "./AutoMovieArchetypeSanitary";
 
 /** A close-coupled toilet against a wall, whose lid and seat ring turn up. */
 export namespace AutoMovieArchetypeToilet {
@@ -27,7 +33,7 @@ export namespace AutoMovieArchetypeToilet {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeToilet.Affordance,
-    AutoMovieArchetypeSanitary.Dimension
+    SanitaryDimension
   > {
     return createToiletArchetype(params, seed);
   }
@@ -97,8 +103,28 @@ export namespace AutoMovieArchetypeToilet {
     | "wellDepth"
     | "width";
 
-  /** The dimensions, as `AutoMovieArchetypeSanitary.Dimension` explains them. */
+  /** The dimensions, metres and kilograms. */
   export type Dimension = Published | Authored;
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    SANITARY_UNITS;
+
+  /** The published figures and ranges of a close-coupled toilet. */
+  export const BANDS: Readonly<
+    Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
+  > = SANITARY_BANDS.toilet;
+
+  /** What has a color of its own. */
+  export type Colored = "body" | "ring" | "lid" | "flush";
+
+  /** The authored colors where the author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = {
+    body: SANITARY_COLORS.body,
+    ring: SANITARY_COLORS.ring,
+    lid: SANITARY_COLORS.lid,
+    flush: SANITARY_COLORS.flush,
+  };
 
   /** The author's measures and an optional scene identifier. */
   export interface IParams
@@ -116,10 +142,25 @@ export namespace AutoMovieArchetypeToilet {
     open?: number;
     /** What differs from {@link FLUSH}. */
     flush?: Readonly<Partial<IFlush>>;
-    /** What differs from `AutoMovieArchetypeSanitary.COLORS`, as `#rrggbb`. */
-    colors?: Readonly<Partial<Record<"body" | "ring" | "lid" | "flush", string>>>;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
   }
+
+  /** Reference installation measurements in metres and kilograms. */
+  export const REFERENCE = {
+    width: 0.37,
+    mass: 38,
+    ring: 0.025,
+    lid: 0.02,
+    openingWidth: 0.22,
+    openingDepth: 0.29,
+    wellDepth: 0.2,
+    floorWidth: 0.12,
+    floorDepth: 0.16,
+    footWidth: 0.24,
+    footDepth: 0.34,
+  } as const;
 }

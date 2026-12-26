@@ -181,7 +181,8 @@ export namespace AutoMovieGeometryMath {
    * design, `β √(1 − r²)` with `β ≥ 0`. Callers keep their own window, cutoff
    * and normalization.
    *
-   * @param x Finite argument.
+   * @param x Finite argument (`|x| <= 700` yields finite binary64 values; larger
+   *   magnitudes overflow to `Infinity`).
    * @returns `I₀(x)`.
    */
   export function kaiserBesselI0(x: number): number {

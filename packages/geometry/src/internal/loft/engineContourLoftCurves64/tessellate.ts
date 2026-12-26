@@ -24,7 +24,7 @@ export function tessellate(
   toleranceMm: number,
 ): IAutoMovieContourLoftCurves64.IKnot[] {
   assertCurve64(primitive);
-  if (!primitive.closed || toleranceMm <= 0)
+  if (!primitive.closed || !Number.isFinite(toleranceMm) || toleranceMm <= 0)
     throw new Error(
       "Closed cubic and positive physical chord tolerance required",
     );

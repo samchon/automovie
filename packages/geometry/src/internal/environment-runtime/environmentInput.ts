@@ -31,7 +31,8 @@ import { placedModelPath } from "./placedModelPath";
  * is placed, and they are handed on, each once.
  */
 export function environmentInput(
-  request: IAutoMovieCompilerRequest, selection: IAutoMovieCompilerSelection<"environment">,
+  request: IAutoMovieCompilerRequest,
+  selection: IAutoMovieCompilerSelection<"environment">,
 ): IAutoMovieResult<IEnvironmentInput, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IEnvironmentInput | null> {
   type Reference = IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentModelSource>;
   type Binding = IAutoMovieCompilerModel & {
@@ -235,10 +236,7 @@ export function environmentInput(
           : model.product(publication.value, { type: "statedRig" });
         const solids = model.product(publication.value, { type: "solids" });
         for (const result of [scene, fixed, joints, rig, solids])
-          if (
-          !result.success
-        )
-          hand(result.errors);
+          if (!result.success) hand(result.errors);
         if (
           scene.value === null ||
           fixed.value === null ||
@@ -251,6 +249,10 @@ export function environmentInput(
         base = { publication: publication.value, scene: scene.value, fixed: fixed.value,
           joints: joints.value, laws: statedLaws(joints.value, rig.value), solids: solids.value };
         if (common) common.value = base;
+      }
+      if (!base) {
+        missing = true;
+        continue;
       }
       const poses = new Map<string, IEnvironmentInput.IModel>();
       const drives = new Map<string, Record<string, readonly number[]>>();

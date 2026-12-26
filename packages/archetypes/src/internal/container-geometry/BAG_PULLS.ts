@@ -3,9 +3,8 @@ import type { AutoMovieArchetypeBag } from "../../models/props/container/AutoMov
 /**
  * A wheeled suitcase's pull heights above the floor, metres.
  *
- * @reference Industrial Health 45(6):756-765, 2007,
- *   https://www.jstage.jst.go.jp/article/indhealth/45/6/45_6_756/_article: the
- *   100 and 110 cm handle heights its pulling trials compare.
+ * @reference [Industrial Health 45(6):756-765, 2007](https://www.jstage.jst.go.jp/article/indhealth/45/6/45_6_756/_article):
+ *   the 100 and 110 cm handle heights its pulling trials compare.
  */
 export const BAG_PULLS = {
   suitcase: {

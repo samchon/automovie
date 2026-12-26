@@ -80,8 +80,18 @@ export function checkSlopeVariance(
   const far: THREE.DataTexture = relief(true, 8);
   const near: THREE.DataTexture = relief(false, 1 / texels);
   const flat: THREE.DataTexture = relief(false, 8);
+  // An 8-bit tangent-space normal map encodes 0 as 128 (+1/255 in x and y).
+  // Comparing `far` against a flat 8-bit normal map of [128, 128, 255]
+  // (slopeVariance = 0) isolates roughness widening from that +0.23 deg bias
+  // toward the +Y light without weakening STEPS.
+  const zeroNormal: THREE.DataTexture = new THREE.DataTexture(
+    new Uint8Array([128, 128, 255, 255]),
+    1,
+    1,
+  );
+  zeroNormal.needsUpdate = true;
   try {
-    const [seen, expected, smooth]: readonly number[] = [draw(roughness, far), draw(widened(), null), draw(roughness, null)];
+    const [seen, expected, smooth]: readonly number[] = [draw(roughness, far), draw(widened(), zeroNormal), draw(roughness, zeroNormal)];
     const [large, small]: readonly number[] = [draw(roughness, near), draw(roughness, flat)];
     report?.(`slope variance ${[seen, expected, smooth, large, small].join(",")}`);
     if (Math.abs(seen! - expected!) > STEPS)
@@ -92,6 +102,6 @@ export function checkSlopeVariance(
       errors.push(`a relief of one slope has ${large} seen large and ${small} seen small`);
   } finally {
     renderer.setRenderTarget(before);
-    for (const owned of [far, near, flat, plane, light, target]) owned.dispose();
+    for (const owned of [far, near, flat, zeroNormal, plane, light, target]) owned.dispose();
   }
 }

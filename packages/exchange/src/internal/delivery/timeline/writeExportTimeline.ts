@@ -22,8 +22,7 @@ import { settleOtioSchemas } from "./settleOtioSchemas";
  *
  * The delivered film becomes a video and an audio track over the one file.
  * Per-shot takes become one video track whose clips keep their media, blends
- * and retimes. Each layer of the cut becomes a video track above. Schema names, versions and fields follow the writers of
- * AcademySoftwareFoundation/OpenTimelineIO 363d71e8a9 (Apache-2.0).
+ * and retimes. Each layer of the cut becomes a video track above.
  * `options.schemas` states older versions; the release that `props.schema` names
  * decides nothing.
  *
@@ -172,7 +171,8 @@ function frameOf(seconds: number, rate: IAutoMovieProductionFrameRate): number {
  * Write a retained marker play on its clip's clock. A reader gives a marker without a
  * color its own default.
  *
- * @reference OpenTimelineIO 363d71e8a9 `src/opentimelineio/marker.cpp`, `Marker::read_from`
+ * @reference [OpenTimelineIO](https://github.com/AcademySoftwareFoundation/OpenTimelineIO):
+ * marker fields and optional color
  */
 function markerOf(
   marker: IAutoMoviePlaybackEditorialMarker,

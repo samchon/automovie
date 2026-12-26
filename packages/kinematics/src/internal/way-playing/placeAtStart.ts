@@ -4,12 +4,15 @@ import type {
   IAutoMovieResolvedStaging,
   IAutoMovieRigidTransform,
   IAutoMovieStagingResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import { stagingFinding } from "../finding-placing/stagingFinding";
+import { WORLD } from "../frame-moving/WORLD";
 import { placeFramesIn } from "../frame-moving/placeFramesIn";
 import { placeStarts } from "../frame-moving/placeStarts";
+import { relativeMotion } from "../frame-moving/relativeMotion";
 import { relativeTo } from "../frame-moving/relativeTo";
 import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import type { IPasses } from "../leg-solving/IPasses";
@@ -25,7 +28,10 @@ export function placeAtStart(props: {
   readonly staging: IAutoMovieResolvedStaging;
   readonly frame: IAutoMovieResolvedFrame;
   readonly within: IAutoMovieResolvedFrame;
-}): IAutoMovieStagingResult<IAutoMovieRigidTransform> {
+}): IAutoMovieStagingResult<{
+  readonly at: IAutoMovieRigidTransform;
+  readonly rate: IAutoMovieVector3 | null;
+}> {
   const starts: IAutoMovieStagingResult<IAutoMovieResolvedPose> = placeStarts(
     props,
   );
@@ -67,8 +73,19 @@ export function placeAtStart(props: {
     relations: [],
   });
   if (!placed.success) return placed;
+  const framePlaced = placed.value[0]!;
+  const withinPlaced = placed.value[1]!;
+  const rel = relativeMotion(
+    { at: withinPlaced.at, velocity: withinPlaced.velocity ?? WORLD.velocity },
+    { at: framePlaced.at, velocity: framePlaced.velocity ?? WORLD.velocity },
+  );
+  const [rx, ry, rz] = rel.place.rates;
+  const hasRate: boolean = rx !== 0 || ry !== 0 || rz !== 0;
   return {
     success: true,
-    value: relativeTo(placed.value[1]!.at, placed.value[0]!.at),
+    value: {
+      at: relativeTo(withinPlaced.at, framePlaced.at),
+      rate: hasRate ? { x: rx!, y: ry!, z: rz! } : null,
+    },
   };
 }

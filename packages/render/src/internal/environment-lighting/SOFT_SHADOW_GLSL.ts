@@ -28,7 +28,7 @@ const STEEPEST: number = 5.67;
  *
  * @reference R. Fernando, "Percentage-Closer Soft Shadows", ACM SIGGRAPH 2005 Sketches: the search, the estimate and the filter
  * @reference J. R. Isidoro, "Shadow Mapping: GPU-based Tips and Techniques", GDC 2006: depths on the receiver's plane
- * @reference three.js r187 (MIT), src/renderers/shaders/ShaderChunk/shadowmap_pars_fragment.glsl.js: the reads these replace, their noise and spiral; https://github.com/mrdoob/three.js
+ * @reference [three.js](https://github.com/mrdoob/three.js): the shadow reads these replace, their noise and spiral
  */
 export const SOFT_SHADOW_GLSL: {
   /** State of the light being read, and what sets it. */

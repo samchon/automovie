@@ -68,7 +68,7 @@ function partnerCoat(): IStagedCase {
 
 /** Both hands hold it up by the seams of the shoulders, lay it on, let go and pat the shoulders twice. */
 function drapes(): IStagedCase {
-  const seam = (side: AutoMovieBodySide): gripOf.IHand => ({ side, on: onPart("jacket", side === "left" ? "shoulderSeamLeft" : "shoulderSeamRight"), fingers: AXES[side === "left" ? "ahead" : "back"] });
+  const seam = (side: AutoMovieBodySide): gripOf.IHand => ({ side, on: onPart("jacket", side === "left" ? "leftShoulderSeam" : "rightShoulderSeam"), fingers: AXES[side === "left" ? "ahead" : "back"] });
   const { on: _, side: __, ...right } = seam("right");
   const joins: number = 0.7;
   const pats = (side: AutoMovieBodySide): IAutoMovieStagingStatement => {
@@ -78,7 +78,7 @@ function drapes(): IStagedCase {
   return companyCase("wardrobe-drape-coat", {
     seconds: 5.8, persons: [{ id: "a" }, TURNED], things: () => [inHand.loose(stageJacket({ width: 0.42, depth: 0.32, sleeveWidth: 0.2, length: 0.55 }))],
     does: () => [
-      inHand.pinched("jacket", { ...right, site: "shoulderSeamRight" }, at("puts/leaves")), propAct.shapes("right pinches", STAGE_START, "right", FINGERS.pinched, 0.2, at("puts/leaves")),
+      inHand.pinched("jacket", { ...right, site: "rightShoulderSeam" }, at("puts/leaves")), propAct.shapes("right pinches", STAGE_START, "right", FINGERS.pinched, 0.2, at("puts/leaves")),
       ...propAct.steadies("left joins", "left", BEGIN, propAct.worked(gripOf(seam("left"))), joins, "puts/leaves", null), propAct.shapes("left pinches", BEGIN, "left", FINGERS.pinched, joins, at("puts/leaves")),
       propAct.puts({
         id: "puts", from: at("left joins/contact"), thing: "jacket", on: collar("b"), arrives: 0.9, clear: 0.05, releases: 0.4, returns: null,
@@ -99,7 +99,7 @@ function zips(way: "close" | "open"): IStagedCase {
       worn(), propAct.shapes("pinches", BEGIN, "right", FINGERS.pinched, 0.8, at("draws/end")), propAct.shapes("left pinches", BEGIN, "left", FINGERS.pinched, 0.8, at("draws/end")),
       // The length of both places runs up, and their last axis to the left.
       propAct.drives({ id: "draws", from: BEGIN, join: propAct.worked(gripOf({ on: onPart("jacket", "zip"), fingers: { x: 0.6, y: 0, z: 0.8 } })), joint: ["jacket", "zip"], arrives: 0.8, values: [[to, 0.9]], lasts: 0.1 }),
-      ...propAct.steadies("holds the edge", "left", BEGIN, propAct.worked(gripOf({ side: "left", on: onPart("jacket", "frontEdgeLeft"), at: { x: -0.12, y: 0, z: 0 }, fingers: { x: 0.6, y: 0, z: -0.8 } })), 0.8, "draws/end"), propAct.home(at("draws/end"), "right", 0.6),
+      ...propAct.steadies("holds the edge", "left", BEGIN, propAct.worked(gripOf({ side: "left", on: onPart("jacket", "frontLeftEdge"), at: { x: -0.12, y: 0, z: 0 }, fingers: { x: 0.6, y: 0, z: -0.8 } })), 0.8, "draws/end"), propAct.home(at("draws/end"), "right", 0.6),
       seen.moved(onPart("jacket", "zip"), "draws/contact", "draws/value0", way === "close" ? { least: 0.9 * ZIP } : { most: -0.9 * ZIP }, AXES.up),
     ],
   });
@@ -112,9 +112,9 @@ function pinched(name: string, left: number): IStagedCase {
     does: () => [
       propAct.joins("jacket worn", STAGE_START, { a: onPart("jacket"), b: collar("a") }, at("takes/lifts")),
       // The place at the collar looks ahead, so the fingers point to the left across it.
-      propAct.takes({ id: "takes", from: BEGIN, thing: "jacket", grip: gripOf({ on: onPart("jacket", "hold"), fingers: AXES.left }), lies: null, arrives: 0.4, loads: 0.4 }),
+      propAct.takes({ id: "takes", from: BEGIN, thing: "jacket", grip: gripOf({ on: onPart("jacket", "grip"), fingers: AXES.left }), lies: null, arrives: 0.4, loads: 0.4 }),
       propAct.keeps("draws", at("takes/lifts"), propAct.comes(onPart("jacket"), collar("a", { x: left }), 0.5, propAct.SQUARE)),
-      seen.moved(onPart("jacket", "hold"), "takes/contact", "draws/arrival", left > 0 ? { least: 0.01 } : { most: -0.01 }, AXES.left),
+      seen.moved(onPart("jacket", "grip"), "takes/contact", "draws/arrival", left > 0 ? { least: 0.01 } : { most: -0.01 }, AXES.left),
     ],
   });
 }
@@ -122,7 +122,7 @@ function pinched(name: string, left: number): IStagedCase {
 /** The hand goes from above its opening down through the sleeve, or back out of it, with the fingers down the sleeve. */
 function threads(id: string, from: IAutoMovieInstantReference, side: AutoMovieBodySide, way: "in" | "out"): IAutoMovieStagingGroup {
   // The last axis of the opening runs down the sleeve.
-  const along = (metres: number): IAutoMovieFrameOffset => shifted(onPart("jacket", `${side}SleeveOpening`), { z: metres });
+  const along = (metres: number): IAutoMovieFrameOffset => shifted(onPart("jacket", `${side}SleeveMouth`), { z: metres });
   const [above, below] = [along(-0.12), along(0.3)];
   return propAct.leads(id, from, onPart("a", `${side}Palm`), way === "in" ? [[above, 0.4], [below, 0.6]] : [[below, 0.4], [above, 0.6]], SLEEVED);
 }
@@ -135,7 +135,7 @@ function sleevesIn(): IStagedCase {
   return companyCase("handling-jacket-sleeves-in", {
     seconds: 6.2, things: () => [inHand.loose(stageJacket())],
     does: () => [
-      ...inHand.grips("left", "jacket", "hold", 0.018, {}, at("puts/leaves")),
+      ...inHand.grips("left", "jacket", "grip", 0.018, {}, at("puts/leaves")),
       propAct.puts({
         id: "puts", from: BEGIN, thing: "jacket", on: collar("a"), arrives: 0.5, clear: 0.04, releases: 0.2, returns: { side: "left", arrives: 0.45 },
         through: [propAct.comes(onPart("jacket"), collar("a", { y: 0.12, z: -0.04 }), 0.8, propAct.within(25))],

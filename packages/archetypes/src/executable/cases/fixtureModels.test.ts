@@ -210,7 +210,7 @@ describe("a wall", (): void => {
 
   const reports = (
     params: AutoMovieArchetypeWall.IParams,
-    ...axes: string[]
+    ...axes: (string | number)[]
   ): void => {
     const faulty = obstacleCompiler.model.compile(AutoMovieArchetypeWall.create(params));
     const faults = requireDrawnFaults(faulty, JSON.stringify(params));
@@ -254,9 +254,10 @@ describe("a wall", (): void => {
       // Below the first course's middle, so no block's centre lies inside.
       { ...breach, bottom: 0, height: 0.05 },
     ])
-      reports({ ...BREACHING, breach: off }, "loose");
-    // Both upper corners of its outline.
-    reports({ ...BREACHING, breach: { ...breach, height: NaN } }, "y", "y");
+      // Both fragments[0] (no loose solids) and parts[0].shape.rule are reported.
+      reports({ ...BREACHING, breach: off }, 0, "rule");
+    // Both upper corners of its outline, plus the empty breach and fragment.
+    reports({ ...BREACHING, breach: { ...breach, height: NaN } }, 0, 0, "y", "y");
   });
 });
 
@@ -296,6 +297,29 @@ describe("a crosstie", (): void => {
       near(edge.frame.translation.z, width!, "ledge at the front", 1e-12);
       assert.equal(edge.length, length);
     }
+  });
+
+  test("builds a named section and tieLength and reports a nonpositive mass", (): void => {
+    const tie = requireArchetypeFixture(
+      obstacleCompiler.model.compile(
+        AutoMovieArchetypeCrosstie.create({
+          ...OBSTACLE_INPUTS.crosstie,
+          section: "6x8in",
+          tieLength: "9ft",
+        }),
+      ),
+    );
+    const [left, right] = obstacleSpan(tie, "x");
+    const [, high] = obstacleSpan(tie, "y");
+    const [, front] = obstacleSpan(tie, "z");
+    near(right - left, 9 * 12 * INCH, "9ft length", 1e-12);
+    near(high, 6 * INCH, "6in height", 1e-12);
+    near(front, 8 * INCH, "8in width", 1e-12);
+    requireDrawnFaults(
+      obstacleCompiler.model.compile(
+        AutoMovieArchetypeCrosstie.create({ ...OBSTACLE_INPUTS.crosstie, mass: 0 }, 1),
+      ),
+    );
   });
 });
 

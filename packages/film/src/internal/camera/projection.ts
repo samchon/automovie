@@ -1,7 +1,8 @@
 import type { IAutoMovieFilmView } from "@automovie/interface";
 
-// OpenUSD ab07024aeea8 pxr/base/gf/camera.cpp:309–337.
 /**
+ * Derive the near-plane frustum bounds from a lens and sensor window.
+ *
  * @reference [OpenUSD](https://github.com/PixarAnimationStudios/OpenUSD): the window of
  * a lens and its film
  */

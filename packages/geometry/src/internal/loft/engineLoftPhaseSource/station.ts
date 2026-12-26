@@ -16,7 +16,13 @@ export function station(
 ): IAutoMovieLoftPhaseSource.IStation {
   const t: readonly number[] = source.coordinates;
   const n: number = t.length;
-  if (n < 2 || source.curves.length !== n || q < t[0]! || q > t[n - 1]!)
+  if (
+    n < 2 ||
+    source.curves.length !== n ||
+    !Number.isFinite(q) ||
+    q < t[0]! ||
+    q > t[n - 1]!
+  )
     throw new Error("native phase station has no in-domain coordinate 2-jet");
   const lo: number = locateSpan(t, q);
   const hi: number = lo + 1;

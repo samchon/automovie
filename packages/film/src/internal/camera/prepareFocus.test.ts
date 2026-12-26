@@ -28,6 +28,35 @@ test("focus goes from a distance to a point as a depth, by the easing of the key
   assert.deepEqual(one?.(still, camera, 5), { depth: 2, point: null });
 });
 
+test("lens blend interpolates the reciprocal of depth between focus marks", (): void => {
+  const read = prepareFocus({
+    type: "keys",
+    blend: "lens",
+    keys: [
+      { seconds: 1, focus: { type: "distance", metres: 2 } },
+      { seconds: 3, focus: { type: "distance", metres: 6 } },
+    ],
+  }, inputs);
+  assert.ok(read);
+  // Halfway between 1/2 and 1/6 is 1/3, so depth is 3 m.
+  const middle = read(still, camera, 2);
+  assert.ok(middle && Math.abs(middle.depth - 3) < 1e-12 && middle.point === null);
+  assert.deepEqual(read(still, camera, 1), { depth: 2, point: null });
+  assert.deepEqual(read(still, camera, 3), { depth: 6, point: null });
+
+  // A mark behind the camera cannot be blended by its reciprocal.
+  const behind = prepareFocus({
+    type: "keys",
+    blend: "lens",
+    keys: [
+      { seconds: 1, focus: { type: "distance", metres: 2 } },
+      { seconds: 3, focus: { type: "point", point: { x: 0, y: 0, z: 6 } } },
+    ],
+  }, inputs);
+  assert.ok(behind);
+  assert.equal(behind(still, camera, 2), null);
+});
+
 test("focus keys that do not increase in time are refused", (): void => {
   const focus = { type: "distance", metres: 2 } as const;
   assert.equal(prepareFocus({ type: "keys", keys: [{ seconds: 1, focus }, { seconds: 1, focus }] }, inputs), null);

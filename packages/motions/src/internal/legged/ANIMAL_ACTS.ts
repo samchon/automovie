@@ -1,8 +1,8 @@
 import type { IAnimalAct } from "./IAnimalAct";
 
-/** Share by which the hind and the fore feet are behind and ahead of the root. */
-const HIND: number = -0.45;
-const FORE: number = 0.45;
+/** Pivot sites between both hind or both fore feet. */
+const HIND: readonly [string, ...string[]] = ["leftHind", "rightHind"];
+const FORE: readonly [string, ...string[]] = ["leftFore", "rightFore"];
 
 /** Both feet of an end at one place, a little apart in height. */
 function both(end: "Fore" | "Hind", place: IAnimalAct.IPlace): Readonly<Record<string, IAnimalAct.IPlace>> {
@@ -21,6 +21,26 @@ function one(foot: string, to: string, from: string, at: IAnimalAct.IPlace = {})
 }
 
 const STAND: IAnimalAct.ITrunk = {};
+
+/** Joint angles of folded fore and hind limbs, and straight limbs back at rest. */
+const FORE_FOLDED: Readonly<Record<string, number>> = {
+  "leftForeRadius.x": -55, "rightForeRadius.x": -55, "leftForeCannon.x": 120, "rightForeCannon.x": 120,
+};
+const FORE_HALF: Readonly<Record<string, number>> = {
+  "leftForeRadius.x": -30, "rightForeRadius.x": -30, "leftForeCannon.x": 60, "rightForeCannon.x": 60,
+};
+const FORE_STRAIGHT: Readonly<Record<string, number>> = {
+  "leftForeRadius.x": 0, "rightForeRadius.x": 0, "leftForeCannon.x": 0, "rightForeCannon.x": 0,
+};
+const HIND_FOLDED: Readonly<Record<string, number>> = {
+  "leftHindTibia.x": 85, "rightHindTibia.x": 85, "leftHindCannon.x": -95, "rightHindCannon.x": -95,
+};
+const HIND_STRAIGHT: Readonly<Record<string, number>> = {
+  "leftHindTibia.x": 0, "rightHindTibia.x": 0, "leftHindCannon.x": 0, "rightHindCannon.x": 0,
+};
+const LIMBS_SLACK: Readonly<Record<string, number>> = {
+  "leftForeCannon.x": 35, "rightForeCannon.x": 25, "leftHindTibia.x": 35, "rightHindTibia.x": 25, "leftHindCannon.x": -30, "rightHindCannon.x": -20,
+};
 
 /** The hind legs carry the trunk, whose fore part is raised by some degrees. */
 function raised(degrees: number, sinks: number, stays: number): IAnimalAct {
@@ -63,27 +83,26 @@ function lifts(foot: string, place: IAnimalAct.IPlace, seconds: { readonly up: n
   };
 }
 
-/** A leap: all feet are in the air between `leaves` and `lands`. */
-function leaps({ far, high, flies, strikes = {} }: { readonly far: number; readonly high: number; readonly flies: number; readonly strikes?: IAnimalAct.IBeat["raised"] }): IAnimalAct {
+/** A leap: all feet are in the air between `leaves` and `lands`, stated against the trunk. */
+function leaps({ far, high, flies, strikes = {} }: { readonly far: number; readonly high: number; readonly flies: number; readonly strikes?: IAnimalAct.IBeat["tucked"] }): IAnimalAct {
   return {
     stands: {
       ...between("Fore", "gathers", "lands", { z: far }), ...between("Hind", "leaves", "settles", { z: far }),
     },
     beats: [
       { name: "gathers", arrives: 0.4, trunk: { y: -0.12, z: -0.05, pitch: 8 }, bends: { "neck.x": -5 } },
-      { name: "leaves", arrives: 0.25, trunk: { y: 0.1, z: 0.25, pitch: 20 }, raised: both("Fore", { y: 0.5, z: 0.35 }) },
-      { name: "peaks", arrives: flies / 2, trunk: { y: high, z: far / 2 + 0.1, pitch: 0 }, raised: { ...both("Fore", { y: high + 0.35, z: far / 2 + 0.2 }), ...both("Hind", { y: high + 0.3, z: far / 2 - 0.1 }), ...strikes }, bends: { "neck.x": 15 } },
-      { name: "lands", arrives: flies / 2, trunk: { y: 0, z: far - 0.1, pitch: -14 }, raised: both("Hind", { y: high * 0.7 + 0.2, z: far - 0.3 }) },
+      { name: "leaves", arrives: 0.25, trunk: { y: 0.1, z: 0.25, pitch: 20 }, tucked: both("Fore", { y: 0.35, z: 0.1 }) },
+      { name: "peaks", arrives: flies / 2, trunk: { y: high, z: far / 2 + 0.1, pitch: 0 }, tucked: { ...both("Fore", { y: 0.35, z: 0.1 }), ...both("Hind", { y: 0.3, z: -0.2 }), ...strikes }, bends: { "neck.x": 15 } },
+      { name: "lands", arrives: flies / 2, trunk: { y: 0, z: far - 0.1, pitch: -14 }, tucked: both("Hind", { y: 0.35, z: -0.2 }) },
       { name: "settles", arrives: 0.3, trunk: { z: far }, bends: { "neck.x": 0 } },
     ],
   };
 }
 
 /** The trunk goes over the standing feet and back. */
-function shifts(to: IAnimalAct.ITrunk, seconds: { readonly goes: number; readonly stays: number; readonly back: number }, bends: Readonly<Record<string, number>> = {}, over: number = 0): IAnimalAct {
+function shifts(to: IAnimalAct.ITrunk, seconds: { readonly goes: number; readonly stays: number; readonly back: number }, bends: Readonly<Record<string, number>> = {}): IAnimalAct {
   const shown = Object.keys(bends).length > 0;
   return {
-    over,
     beats: [
       { name: "goes", arrives: seconds.goes, trunk: to, ...(shown ? { bends } : {}) },
       { name: "holds", arrives: seconds.stays, trunk: to },
@@ -113,15 +132,20 @@ const LIES: IAnimalAct = {
   stands: {
     ...between("Fore", "kneels", "props", {}), ...between("Hind", "sinks", "pushes", {}),
   },
-  rests: [{ site: "haunches", from: "lies", to: "props", sets: "sinks" }],
+  rests: [
+    { site: "leftCarpus", from: "sinks", to: "props", sets: "kneels" },
+    { site: "rightCarpus", from: "sinks", to: "props", sets: "kneels" },
+    { site: "sternum", from: "lies", to: "props", sets: "sinks" },
+    { site: "haunches", from: "lies", to: "props", sets: "sinks" },
+  ],
   beats: [
-    { name: "kneels", arrives: 0.9, trunk: { y: -0.3, pitch: -14 }, bends: { "neck.x": 15 } },
-    { name: "sinks", arrives: 0.8, trunk: { y: -0.45, z: -0.05, pitch: -6 }, raised: both("Fore", { y: 0.12, z: -0.15 }) },
-    { name: "lies", arrives: 0.8, trunk: { y: -0.72, z: -0.1 }, raised: { ...both("Fore", { y: 0.08, z: -0.2 }), ...both("Hind", { y: 0.08, z: 0.25 }) }, bends: { "neck.x": 5 } },
-    { name: "rests", arrives: 1.5, trunk: { y: -0.72, z: -0.1 }, raised: { ...both("Fore", { y: 0.08, z: -0.2 }), ...both("Hind", { y: 0.08, z: 0.25 }) } },
+    { name: "kneels", arrives: 0.9, trunk: { y: null, pitch: -14 }, bends: { "neck.x": 15, ...FORE_HALF } },
+    { name: "sinks", arrives: 0.8, trunk: { y: null, z: -0.05, pitch: -6 }, bends: FORE_FOLDED },
+    { name: "lies", arrives: 0.8, trunk: { y: null, z: -0.1, pitch: 0 }, bends: { "neck.x": 5, ...FORE_FOLDED, ...HIND_FOLDED } },
+    { name: "rests", arrives: 1.5, trunk: { y: null, z: -0.1, pitch: 0 }, bends: { ...FORE_FOLDED, ...HIND_FOLDED } },
     // The fore feet go out first, and the hind legs push the croup up.
-    { name: "props", arrives: 0.7, trunk: { y: -0.45, pitch: 14 }, raised: both("Hind", { y: 0.05, z: 0.1 }) },
-    { name: "pushes", arrives: 0.5, trunk: { y: -0.2, pitch: 4 } },
+    { name: "props", arrives: 0.7, trunk: { y: null, pitch: 14 }, bends: { ...FORE_STRAIGHT, ...HIND_FOLDED } },
+    { name: "pushes", arrives: 0.5, trunk: { y: null, pitch: 4 }, bends: HIND_STRAIGHT },
     { name: "stands", arrives: 0.6, trunk: STAND, bends: { "neck.x": 0 } },
   ],
 };
@@ -129,30 +153,31 @@ const LIES: IAnimalAct = {
 /** The hind legs fold until the haunches rest, and the fore legs stay. */
 const SITS: IAnimalAct = {
   over: FORE,
-  stands: { leftHind: [{}, { from: "sits", at: { z: 0.2 }, sets: "folds" }], rightHind: [{}, { from: "sits", at: { z: 0.2 }, sets: "folds" }] },
+  stands: { leftHind: [{ to: "folds" }, { from: "sits", at: { z: 0.2 }, sets: "folds" }], rightHind: [{ to: "folds" }, { from: "sits", at: { z: 0.2 }, sets: "folds" }] },
   rests: [{ site: "haunches", from: "sits", sets: "folds" }],
   beats: [
-    { name: "folds", arrives: 0.4, trunk: { y: -0.03, pitch: 12 } },
-    { name: "sits", arrives: 0.6, trunk: { y: -0.05, pitch: 45 }, bends: { "neck.x": -20, "tail.x": 20 } },
-    { name: "stays", arrives: 1.5, trunk: { y: -0.05, pitch: 45 } },
+    { name: "folds", arrives: 0.4, trunk: { y: null, pitch: 12 } },
+    { name: "sits", arrives: 0.6, trunk: { y: null, pitch: 45 }, bends: { "neck.x": -20, "tail.x": 20 } },
+    { name: "stays", arrives: 1.5, trunk: { y: null, pitch: 45 } },
   ],
 };
 
 /** It sinks to one side and lies there. */
 const FALLS: IAnimalAct = {
   stands: { leftFore: [{ to: "tips" }], rightFore: [{ to: "slips" }], leftHind: [{ to: "tips" }], rightHind: [{ to: "slips" }] },
+  rests: [{ site: "leftFlank", from: "falls", sets: "tips" }],
   beats: [
-    { name: "slips", arrives: 0.25, trunk: { y: -0.1, x: 0.1, roll: -15 } },
-    { name: "tips", arrives: 0.3, trunk: { y: -0.4, x: 0.35, roll: -50 }, raised: { rightFore: { y: 0.4, x: 0.3 }, rightHind: { y: 0.4, x: 0.3 } } },
-    { name: "falls", arrives: 0.3, trunk: { y: -0.72, x: 0.55, roll: -85 }, raised: { leftFore: { y: 0.15, x: -0.2 }, rightFore: { y: 0.45, x: -0.1 }, leftHind: { y: 0.15, x: -0.2 }, rightHind: { y: 0.45, x: -0.1 } }, bends: { "neck.x": 15 } },
-    { name: "lies", arrives: 0.8, trunk: { y: -0.72, x: 0.55, roll: -85 } },
+    { name: "slips", arrives: 0.25, trunk: { y: null, x: 0.1, roll: -15 } },
+    { name: "tips", arrives: 0.3, trunk: { y: null, x: 0.35, roll: -50 }, bends: LIMBS_SLACK },
+    { name: "falls", arrives: 0.3, trunk: { y: null, x: 0.55, roll: -85 }, bends: { "neck.x": 15, ...LIMBS_SLACK } },
+    { name: "lies", arrives: 0.8, trunk: { y: null, x: 0.55, roll: -85 } },
   ],
 };
 
 /** Fore quarters down, as before a play or a rider: one fore leg goes ahead and the other one kneels. */
 const BOWS: IAnimalAct = {
   over: HIND,
-  stands: { leftFore: [{ to: "gathers" }, { from: "bows", at: { z: 0.25 } }, { from: "rises", at: {} }], rightFore: [{ to: "gathers" }, { from: "rises", at: {} }] },
+  stands: { leftFore: [{ to: "gathers" }, { from: "bows", to: "holds", at: { z: 0.25 } }, { from: "rises", at: {} }], rightFore: [{ to: "gathers" }, { from: "rises", at: {} }] },
   beats: [
     { name: "gathers", arrives: 0.4, trunk: { y: -0.03, z: -0.05 } },
     { name: "bows", arrives: 0.8, trunk: { y: -0.1, z: -0.1, pitch: -28 }, raised: { rightFore: { y: 0.05, z: -0.35 } }, bends: { "neck.x": 35 } },
@@ -161,20 +186,28 @@ const BOWS: IAnimalAct = {
   ],
 };
 
-/** It turns about its hind feet, the fore feet stepping round. */
+/** It turns about its hind feet, alternating diagonal pairs and closing square at the final heading. */
 function spins(degrees: number, steps: number, seconds: number): IAnimalAct {
-  const turn = (degrees * Math.PI) / 180;
-  const reach: number = FORE - HIND;
-  const place = (share: number): IAnimalAct.IPlace => ({ x: reach * Math.sin(turn * share), z: reach * (Math.cos(turn * share) - 1) });
-  const feet = ["leftFore", "rightFore"] as const;
+  const pairs: readonly (readonly [string, 0 | 1])[] = [["leftFore", 0], ["rightHind", 0], ["rightFore", 1], ["leftHind", 1]];
   const name = (step: number): string => (step === 0 ? "begin" : `step${step}`);
+  const landings = (side: 0 | 1): readonly number[] => {
+    const own: number[] = Array.from({ length: steps }, (_, index) => index + 1).filter((step) => step % 2 === side);
+    return [...(side === 0 ? [0] : []), ...own, ...(steps % 2 === side ? [] : [steps + 1])];
+  };
   return {
     over: HIND,
-    // Each step crosses with one fore foot, while the other one bears.
-    stands: Object.fromEntries(feet.map((foot, side) => [foot, Array.from({ length: steps + 1 }, (_, step) => step).filter((step) => step === 0 || step % 2 === side).map((step, index, all) => ({
-      from: name(step), at: place(step / steps), ...(index === 0 ? {} : { sets: name(step - 1) }), to: all[index + 1] === undefined ? null : name(all[index + 1]! - 1),
+    // Each beat shifts one diagonal pair round the pivot while the other pair bears, then closes square.
+    stands: Object.fromEntries(pairs.map(([foot, side]) => [foot, landings(side).map((step, index, all) => ({
+      from: name(step),
+      turn: (degrees * Math.min(step, steps)) / steps,
+      ...(step === 0 ? {} : { sets: name(step - 1) }),
+      to: all[index + 1] === undefined ? null : name(all[index + 1]! - 1),
     }))])),
-    beats: Array.from({ length: steps }, (_, index) => ({ name: name(index + 1), arrives: seconds, trunk: { yaw: (degrees * (index + 1)) / steps, y: -0.04 } })),
+    beats: Array.from({ length: steps + 1 }, (_, index) => ({
+      name: name(index + 1),
+      arrives: seconds,
+      trunk: { yaw: (degrees * Math.min(index + 1, steps)) / steps, y: -0.04 },
+    })),
   };
 }
 
@@ -198,7 +231,7 @@ export const ANIMAL_ACTS = {
   hop: leaps({ far: 0.6, high: 0.15, flies: 0.3 }),
   courbette: leaps({ far: 0.5, high: 0.2, flies: 0.4 }),
   // The hind feet strike out at the highest point.
-  capriole: leaps({ far: 0.3, high: 0.55, flies: 0.7, strikes: both("Hind", { y: 1, z: -0.6 }) }),
+  capriole: leaps({ far: 0.3, high: 0.55, flies: 0.7, strikes: both("Hind", { y: 0.45, z: -0.6 }) }),
   startle: leaps({ far: -0.4, high: 0.08, flies: 0.25 }),
   bow: BOWS,
   sit: SITS,

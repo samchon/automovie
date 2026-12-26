@@ -5,6 +5,7 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 import type { IBernsteinSample } from "./IBernsteinSample";
 
 /**
@@ -18,7 +19,7 @@ export function evaluateBernstein64(
   piece: IAutoMovieBernsteinCurvePiece64,
   t: number,
 ): IAutoMovieEvaluateBernstein64.IResult {
-  if (t < 0 || t > 1 || piece.degree < 0)
+  if (!(t >= 0 && t <= 1) || !(piece.degree >= 0) || !Number.isInteger(piece.degree))
     throw new Error("Invalid Bernstein degree or local parameter");
   const controls: readonly Readonly<AutoMovieVector3Tuple>[] =
     piece.primitive === "polynomialBezier"
@@ -38,7 +39,7 @@ export function evaluateBernstein64(
     if (weights.length !== controls.length)
       throw new Error("Complete positive Bernstein denominator required");
     for (const weight of weights)
-      if (weight <= 0)
+      if (!(weight > 0))
         throw new Error("Complete positive Bernstein denominator required");
     if (piece.controls !== undefined) {
       const cache: readonly Readonly<AutoMovieVector3Tuple>[] = piece.controls;
@@ -71,7 +72,10 @@ export function evaluateBernstein64(
   if (piece.primitive === "rationalPlanePolynomialAxisBezier") {
     if (piece.axisControls.length === 0)
       throw new Error("Complete scalar coefficients required");
-    if (Math.abs(Math.hypot(...piece.axis) - 1) > 64 * Number.EPSILON)
+    if (
+      Math.abs(hypotBinary64(piece.axis[0], piece.axis[1], piece.axis[2]) - 1) >
+      64 * Number.EPSILON
+    )
       throw new Error("A unit axis required");
   }
   /**

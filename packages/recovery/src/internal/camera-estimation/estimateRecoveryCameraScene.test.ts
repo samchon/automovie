@@ -99,9 +99,6 @@ describe("estimateRecoveryCameraScene", (): void => {
       ["aggregate pixel exhaustion", (value) => (value.budget.maxPixels = 4)],
       ["seed pixel exhaustion", (value) => (value.seedBudget.maxPixels = 1)],
       ["one usable view", (value) => value.views.slice(1).forEach((view) => (view.rgb8 = new Uint8Array(2)))],
-      ["zero view cap", (value) => (value.budget.maxViews = 0)],
-      ["zero seed pairs", (value) => (value.budget.maxSeedPairs = 0)],
-      ["invalid inherited policy", (value) => (value.policy.maximumDltNullRatio = 1)],
     ];
     for (const [label, mutate] of malformed) {
       const input: IAutoMovieRecoveryCameraSceneInput = createInput();
@@ -115,6 +112,29 @@ describe("estimateRecoveryCameraScene", (): void => {
       assert.deepEqual([outcome.success, outcome.type, outcome.value, observed], [false, "refused", null, false], label);
       assert.ok(!outcome.success, label);
       assert.equal(outcome.errors[0]!.kind, "admission", label);
+    }
+  });
+
+  test("reports each assumed limit or policy alongside the unregistered views", (): void => {
+    const variants: [string, (value: IAutoMovieRecoveryCameraSceneInput) => void][] = [
+      ["$input.budget.maxViews", (value) => (value.budget.maxViews = 0)],
+      ["$input.budget.maxSeedPairs", (value) => (value.budget.maxSeedPairs = 0)],
+      ["$input.policy.maximumDltNullRatio", (value) => (value.policy.maximumDltNullRatio = 1)],
+    ];
+    for (const [path, mutate] of variants) {
+      const input: IAutoMovieRecoveryCameraSceneInput = createInput();
+      mutate(input);
+      const phases: string[] = [];
+      const outcome = estimateRecoveryCameraScene(input, {
+        onProgress: (phase: string): void => {
+          phases.push(phase);
+        },
+      });
+      assert.ok(!outcome.success && outcome.type === "partial" && outcome.value !== null, path);
+      assert.deepEqual(outcome.errors.map((error) => [error.kind, error.path]), [["admission", path]]);
+      assert.equal(phases.at(-1), "camera-scene-ready");
+      assert.equal(outcome.value.stopReason, "seed-refused");
+      assert.deepEqual(outcome.value.unregisteredViews, [0, 1, 2, 3, 4]);
     }
   });
 

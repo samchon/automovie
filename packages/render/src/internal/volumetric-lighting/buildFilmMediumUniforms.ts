@@ -1,6 +1,7 @@
 import type { IAutoMovieMedium } from "@automovie/interface";
 import * as THREE from "three";
 
+import type { ILightPatternStore } from "../light-kinds/ILightPatternStore";
 import { isOrthographicCamera } from "../three-kinds/isOrthographicCamera";
 import { FILM_MEDIUM_DITHER_STEP } from "./FILM_MEDIUM_DITHER_STEP";
 import type { IFilmMediumPassProps } from "./IFilmMediumPassProps";
@@ -20,6 +21,7 @@ export function buildFilmMediumUniforms(
   props: Pick<IFilmMediumPassProps, "camera" | "linear" | "index" | "alpha">,
   media: readonly IAutoMovieMedium[],
   lights: readonly IMediumLight[],
+  patterns?: ILightPatternStore,
 ): Record<string, THREE.IUniform> {
   const { camera, linear } = props;
   const uniforms: Record<string, THREE.IUniform> = {
@@ -46,6 +48,10 @@ export function buildFilmMediumUniforms(
   lights.forEach(({ kind, values, shadow }: IMediumLight, i: number): void => {
     for (const [name, value] of Object.entries(kind.medium.shared ?? {}))
       uniforms[name] = { value };
+    if (patterns !== undefined && "uLightMaps" in uniforms) {
+      uniforms.uLightMaps = { value: patterns.texture };
+      uniforms.uLightPlaces = { value: patterns.places };
+    }
     const bound: Record<string, unknown> = {
       ...values,
       ...(shadow === null ? {} : {

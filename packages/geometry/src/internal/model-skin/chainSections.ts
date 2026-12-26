@@ -19,8 +19,6 @@ import { skinBar } from "./skinBar";
 /**
  * The sections of a skin along a chain of bars. Two bars meet at a joint in equal steps, and
  * each has half of the weight in the middle.
- *
- * @reference [Blender](https://github.com/blender/blender): radii and weights blended at one station, the method alone
  */
 export function chainSections(
   chain: IAutoMovieModelShapeSkin.IChain,

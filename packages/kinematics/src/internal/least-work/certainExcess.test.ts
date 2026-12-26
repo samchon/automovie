@@ -4,6 +4,8 @@ import { describe, test } from "vitest";
 
 import { certainExcess } from "./certainExcess";
 import { cubicDerivative } from "./cubicDerivative";
+import type { IFault } from "./IFault";
+import { joinFaults } from "./joinFaults";
 
 /** Numbers from 0 to 1 that follow from a seed. */
 function drawing(seed: number): () => number {
@@ -50,5 +52,36 @@ describe("What every way between two poses passes for certain", (): void => {
         assert.ok(Math.max(greatest(halves[0], middle, order), greatest(halves[1], h - middle, order)) >= certain * (1 - 1e-9));
       }
     }
+  });
+
+  test("joinFaults keeps certain excesses separate across phase/moment cuts and from zero-certain faults", (): void => {
+    const fault = (start: number, end: number, certain: number): IFault => ({
+      interval: { start, end },
+      worst: (start + end) / 2,
+      remains: { value: certain || 1, unit: "deg/s2" },
+      weight: certain || 1,
+      cells: { first: 0, weights: Float64Array.of(1) },
+      certain,
+    });
+    // Touching faults across a cut boundary (9.075) must not merge or smear high `certain` backward.
+    const splitByCut = joinFaults(
+      [fault(8.9, 9.075, 2), fault(9.075, 9.125, 200)],
+      new Set([9.075]),
+    );
+    assert.equal(splitByCut.length, 2);
+    assert.deepEqual(splitByCut.map((one) => [one.interval.start, one.interval.end, one.certain]), [
+      [8.9, 9.075, 2],
+      [9.075, 9.125, 200],
+    ]);
+    // Touching zero-certain and positive-certain faults must stay separate so span refinement still sees the zero-certain side.
+    const splitByCertain = joinFaults([fault(1, 2, 0), fault(2, 3, 5)]);
+    assert.equal(splitByCertain.length, 2);
+    assert.equal(splitByCertain[0]!.certain, 0);
+    assert.equal(splitByCertain[1]!.certain, 5);
+    // Touching faults on the same side of every cut with positive `certain` still merge.
+    const merged = joinFaults([fault(1, 2, 3), fault(2, 3, 5)], new Set([9.075]));
+    assert.equal(merged.length, 1);
+    assert.deepEqual(merged[0]!.interval, { start: 1, end: 3 });
+    assert.equal(merged[0]!.certain, 5);
   });
 });

@@ -79,8 +79,8 @@ export const earbudsCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "nothing closes the pocket between its mouth and its floor",
         read: {
           type: "crossings",
-          from: { site: "leftSlot", offset: { y: 0.001 } },
-          to: { site: "leftSlot", offset: { y: -0.02 } },
+          from: { site: "leftMouth", offset: { y: 0.001 } },
+          to: { site: "leftMouth", offset: { y: -0.02 } },
           parts: ["floor", "baseWall", "deck"],
         },
         most: 0,
@@ -97,7 +97,7 @@ export const earbudsCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the open lid stands behind the pockets",
         read: {
           type: "distance",
-          from: { site: "leftSlot" },
+          from: { site: "leftMouth" },
           to: { parts: ["lidWall", "lidTop"], align: { z: "max" } },
           along: "z",
         },

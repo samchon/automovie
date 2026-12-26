@@ -30,17 +30,20 @@ export function rateOfPose(
   hold: IPoseHold,
   rests: boolean,
 ): IRatedPose {
-  const { props, bodies, freedoms, findings } = problem;
+  const { props, bodies, bodyIndex, freedoms, findings } = problem;
   const { bends } = state.ease;
+  const nearByBody: Map<number, IAutoMovieResolvedPose.IBody> = new Map(
+    props.near.bodies.map((one) => [one.body, one]),
+  );
   const moves: boolean = bodies.every(({ body }): boolean => {
-    const { velocity, rates } = props.near.bodies.find((one) => one.body === body)!;
+    const { velocity, rates } = nearByBody.get(body)!;
     return velocity !== null && rates !== null;
   });
   if (!moves) {
+    const byBody: ReadonlyMap<number, IPoseProblem.IBody> =
+      bodyIndex ?? new Map(bodies.map((one) => [one.body, one]));
     const still = state.pose.bodies.map(
-      (one): IAutoMovieResolvedPose.IBody => (bodies.some(
-        ({ body }) => body === one.body,
-      )
+      (one): IAutoMovieResolvedPose.IBody => (byBody.has(one.body)
         ? { ...one, velocity: null, rates: null }
         : one),
     );
@@ -50,7 +53,7 @@ export function rateOfPose(
   const near: Float64Array = Float64Array.from(
     freedoms,
     ({ body, kind, axis, coordinate, scale }): number => {
-      const { velocity, rates } = props.near.bodies.find((one) => one.body === bodies[body]!.body)!;
+      const { velocity, rates } = nearByBody.get(bodies[body]!.body)!;
       if (coordinate >= 0) return rates![coordinate]! / scale;
       const { x, y, z } = kind === "shift"
         ? velocity!.linear

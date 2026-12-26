@@ -7,7 +7,7 @@ import { SIGNATURE } from "../raster-processing/SIGNATURE";
 import { decodePng } from "../raster-processing/decodePng";
 import { decodeLinearImage } from "./decodeLinearImage";
 import { decodePlatformImage } from "./decodePlatformImage";
-import { namePngProfile } from "./namePngProfile";
+import { nameImageProfile } from "./nameImageProfile";
 
 /**
  * Decode an image a model carries into an RGBA texture the shot cache owns like
@@ -19,8 +19,9 @@ import { namePngProfile } from "./namePngProfile";
  * it. Rows keep file order and `flipY` stays
  * false, so the first row samples at `v = 0` as glTF specifies. Pixels are not
  * colour-managed or premultiplied; the binding later chooses sRGB or linear
- * decoding. A PNG that states other colours than those of sRGB is drawn as if it
- * did not, and its texture has the fault `texture-profile`. A file of 16 bits a sample becomes a half-float texture, which a
+ * decoding. A PNG, JPEG or WebP that states other colours than those of sRGB is
+ * drawn as if it did not, and its texture has the fault `texture-profile`. A file
+ * of 16 bits a sample becomes a half-float texture, which a
  * linear binding filters at that depth and an sRGB binding turns to bytes.
  * Sampling defaults match a loaded image texture: linear magnification,
  * trilinear minification and generated mipmaps. PNG checksums are not
@@ -53,7 +54,7 @@ export async function decodeImage(
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   texture.generateMipmaps = true;
   texture.needsUpdate = true;
-  const profile: string | null = png ? namePngProfile(bytes) : null;
+  const profile: string | null = nameImageProfile(bytes);
   if (profile !== null) setDrawFault(texture, {
     code: "texture-profile",
     about: image.id,

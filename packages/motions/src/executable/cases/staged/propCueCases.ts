@@ -144,7 +144,7 @@ function astride(name: string, from: number): IStagedCase {
       placeOnSeat({ person, seat, back: 0.18, sole: 0.445, values: legs }), vessel(),
     ],
     does: () => [
-      ...sitsOn(seat, (side) => ({ a: onPart("bike", `${side}Footrest#contact`), b: onPart("a", `${side}ToePads`), hold: propAct.nearly(35) }), barGrip.join("left", { on: onPart("bike", "leftGrip"), radius: diameter / 2 })),
+      ...sitsOn(seat, (side) => ({ a: onPart("bike", `${side}Footrest`), b: onPart("a", `${side}ToePads`), hold: propAct.nearly(35) }), barGrip.join("left", { on: onPart("bike", "leftGrip"), radius: diameter / 2 })),
       propAct.shapes("left closes", STAGE_START, "left", FINGERS.gripped, 0.3, null), ...shows("a", from, BEFORE),
     ],
   });
@@ -160,7 +160,7 @@ function inWheelchair(): IStagedCase {
       placeOnSeat({ person, seat, back: 0.2, sole: 0.4, ahead: 20 }), vessel(),
     ],
     does: () => [
-      ...sitsOn(seat, (side) => ({ a: onPart("chair", `${side}Footplate#contact`), b: onPart("a", `${side}Sole`), hold: propAct.nearly(20) }), { a: shifted(onPart("chair", "leftArm"), undefined, turnedBy("z", 180)), b: onPart("a", "leftPalm"), hold: propAct.nearly(30) }), ...shows("a", BEGIN, BEFORE),
+      ...sitsOn(seat, (side) => ({ a: onPart("chair", `${side}Footplate`), b: onPart("a", `${side}Sole`), hold: propAct.nearly(20) }), { a: shifted(onPart("chair", "leftArm"), undefined, turnedBy("z", 180)), b: onPart("a", "leftPalm"), hold: propAct.nearly(30) }), ...shows("a", BEGIN, BEFORE),
     ],
   });
 }

@@ -1,3 +1,4 @@
+import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
 import type { IHumanChannelMotion } from "../skin-rig/IHumanChannelMotion";
 import type { HumanLidMotion } from "./HumanLidMotion";
 import { listHumanLidKeyRows } from "./listHumanLidKeyRows";
@@ -13,7 +14,7 @@ export function listHumanLidMotions(
   eye: "leftEye" | "rightEye",
   joints: readonly IHumanChannelMotion[],
 ): readonly HumanLidMotion[] {
-  const suffix: string = eye === "leftEye" ? "Left" : "Right";
+  const suffix: string = HUMAN_JOINT_TABLE.get(eye)?.side === "left" ? "Left" : "Right";
   const motions: Map<string, HumanLidMotion> = new Map();
   for (const { channel, lid } of listHumanLidKeyRows()) {
     const name: string = `${channel}${suffix}`;

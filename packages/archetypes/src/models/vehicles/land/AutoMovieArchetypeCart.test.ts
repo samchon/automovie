@@ -98,6 +98,39 @@ describe("AutoMovieArchetypeCart forms", (): void => {
       const placed = requireArchetypeFixture(wrapped).model;
       assert.ok(placed.masses !== null || placed.properties !== null);
     });
+
+  test("omits rear swivel joints on a shopping trolley when rearCastors is fixed", (): void => {
+    const swivel = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeCart.create({
+          kind: "trolley",
+          ...CART_INPUTS.trolley,
+          rearCastors: "swivel",
+        }, 7),
+      ),
+    ).model;
+    const fixed = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeCart.create({
+          kind: "trolley",
+          ...CART_INPUTS.trolley,
+          rearCastors: "fixed",
+        }, 7),
+      ),
+    ).model;
+    const swivels = (model: IAutoMovieModelPublication.IRest): string[] =>
+      model.affordances
+        .filter(({ id }) => id.endsWith("Swivel"))
+        .map(({ id }) => id)
+        .sort();
+    assert.deepEqual(swivels(swivel), [
+      "frontLeftSwivel",
+      "frontRightSwivel",
+      "rearLeftSwivel",
+      "rearRightSwivel",
+    ]);
+    assert.deepEqual(swivels(fixed), ["frontLeftSwivel", "frontRightSwivel"]);
+  });
 });
 
 describe("AutoMovieArchetypeCart of an author's own parts", (): void => {
@@ -121,10 +154,10 @@ describe("AutoMovieArchetypeCart of an author's own parts", (): void => {
     const { model } = requireArchetypeFixture(
       compiler.model.compile(AutoMovieArchetypeCart.create(handcart)),
     );
-    for (const id of ["bed", "leftShaft", "rightShaft", "leftSpin", "rightSpin", "coupling"])
+    for (const id of ["inside", "leftGrip", "rightGrip", "leftSpin", "rightSpin", "coupling"])
       siteOf(model, id);
-    near(siteOf(model, "leftShaft").frame.translation.x, 0.275, "left shaft");
-    near(siteOf(model, "leftShaft").frame.translation.y, 0.9, "grip height");
+    near(siteOf(model, "leftGrip").frame.translation.x, 0.275, "left shaft");
+    near(siteOf(model, "leftGrip").frame.translation.y, 0.9, "grip height");
   });
 
   test("a wagonette has a bench on two axles, the front one turning", (): void => {

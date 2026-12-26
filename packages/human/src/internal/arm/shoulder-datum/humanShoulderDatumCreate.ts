@@ -13,7 +13,7 @@ import { HUMAN_SHOULDER_DATUM_FORWARD } from "./HUMAN_SHOULDER_DATUM_FORWARD";
  * tape radius out from there and turns the joint's offset.
  *
  * ESTIMATE: the joint's offset was published for adults in millimetres. It grows with
- * the breadth of the shoulders over the mean one, which a child does not have.
+ * stature over the mean one, which a child does not have.
  */
 export function humanShoulderDatumCreate(
   measures: IAutoMovieHumanBodyMeasures,
@@ -29,7 +29,7 @@ export function humanShoulderDatumCreate(
     glenohumeral: humanShoulderJointOf(
       shoulder,
       [neck[0], neck[1], measures.neckCircumference / (2 * Math.PI)],
-      measures.biacromialBreadth / HUMAN_MEASURE_TABLE[measures.sex].biacromialBreadth[0]!,
+      measures.stature / HUMAN_MEASURE_TABLE[measures.sex].stature[0]!,
     ),
   };
 }

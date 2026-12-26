@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations as Plain, AutoMovieGeometryPicture } from "@automovie/geometry";
 
 import type { IKept } from "./IKept";
 import type { IStore } from "./IStore";
@@ -9,12 +9,39 @@ export function keepValue(
   value: object,
   owners: ReadonlyMap<object, number>,
 ): IKept {
+  const id: number = ++store.keptIds;
   let digest: string | null | undefined;
+  let version: string | undefined;
+  let contentDigest: string | undefined;
+  let encodedSize: number | undefined;
+  function materialize(): void {
+    const encoded: Uint8Array = Plain.encodePlainContent(value).bytes;
+    encodedSize = encoded.length;
+    contentDigest = AutoMovieGeometryPicture.digestAutoMovieBytes(encoded);
+  }
   const kept: IKept = {
+    id,
     owners,
     get digest(): string | null {
       if (digest === undefined) digest = Plain.digestPlainPart(value, store.kept);
       return digest;
+    },
+    get version(): string {
+      if (version === undefined) {
+        const part: string | null = kept.digest;
+        version = `content:${part ?? AutoMovieGeometryPicture.digestAutoMovieBytes(
+          Plain.encodePlainContent(value, undefined, store.kept).bytes,
+        )}`;
+      }
+      return version;
+    },
+    get contentDigest(): string {
+      if (contentDigest === undefined) materialize();
+      return contentDigest!;
+    },
+    get encodedSize(): number {
+      if (encodedSize === undefined) materialize();
+      return encodedSize!;
     },
   };
   store.kept.set(value, kept);

@@ -12,8 +12,13 @@ import type {
   IAutoMovieStagedSampleBody,
 } from "@automovie/interface";
 
+import { rigidFrame } from "../frame-moving/rigidFrame";
+import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
+import { movesLink } from "../frame-owners/movesLink";
 import { coordinateTolerance } from "../least-work/coordinateTolerance";
+import { couplingCoordinates } from "../least-work/couplingCoordinates";
 import { lengthOf } from "../least-work/lengthOf";
+import { addressKey } from "../staging-reading/addressKey";
 import type { ISeam } from "./ISeam";
 import type { ReadMotion } from "./ReadMotion";
 import type { ReportFinding } from "./ReportFinding";
@@ -34,12 +39,130 @@ import { unrollCurve } from "./unrollCurve";
  * middle of a smooth piece would have no effect.
  */
 export function checkSeams(
-  { bodies, staging: { tolerance } }: Pick<IAutoMovieResolvedStaging, "bodies" | "staging">,
+  { bodies, staging: { tolerance }, statements = [] }: Pick<IAutoMovieResolvedStaging, "bodies" | "staging"> & Partial<Pick<IAutoMovieResolvedStaging, "statements">>,
   motion: IAutoMovieStagedMotion,
   events: readonly IAutoMovieStagedEvent[],
   read: ReadMotion,
   report: ReportFinding,
 ): void {
+  const abruptAdditions: Map<
+    string,
+    { readonly roots: Set<number>; readonly coordinates: Map<number, Set<number>> }
+  > = new Map();
+  for (const resolved of statements) {
+    if (resolved.statement.type !== "addition" || resolved.statement.ramp !== 0)
+      continue;
+    const key: string = addressKey(resolved.address);
+    const roots: Set<number> = new Set();
+    const coordinates: Map<number, Set<number>> = new Map();
+    const addCoord = (bodyNumber: number, index: number): void => {
+      let set: Set<number> | undefined = coordinates.get(bodyNumber);
+      if (set === undefined) {
+        set = new Set();
+        coordinates.set(bodyNumber, set);
+      }
+      set.add(index);
+    };
+    let coordIndex: number = 0;
+    let frameIndex: number = 0;
+    for (const on of resolved.statement.on) {
+      if (on.type === "coordinate") {
+        const use = resolved.coordinates[coordIndex++];
+        if (use !== undefined)
+          for (const index of use.coordinates) addCoord(use.body, index);
+        continue;
+      }
+      const target = resolved.frames[2 * frameIndex];
+      ++frameIndex;
+      if (target === undefined) continue;
+      const rigid = rigidFrame(target);
+      if (rigid !== null && rigid.body >= 0) {
+        const bodyEntry = bodies[rigid.body];
+        if (bodyEntry === undefined) continue;
+        if (!bodyEntry.fixed) roots.add(rigid.body);
+        const moved: Set<number> = new Set();
+        for (let c: number = 0; c < bodyEntry.rig.coordinates.length; ++c) {
+          if (!movesLink(bodyEntry.rig, c, rigid.link)) continue;
+          moved.add(c);
+          addCoord(rigid.body, c);
+        }
+        // Include coordinates coupled to any moved coordinate on the target chain.
+        let grew: boolean = moved.size > 0;
+        while (grew) {
+          grew = false;
+          for (const coupling of bodyEntry.rig.couplings) {
+            const tied: readonly number[] = couplingCoordinates(
+              bodyEntry.rig,
+              coupling,
+            );
+            if (!tied.some((c) => moved.has(c))) continue;
+            for (const c of tied) {
+              if (!moved.has(c)) {
+                moved.add(c);
+                addCoord(rigid.body, c);
+                grew = true;
+              }
+            }
+          }
+        }
+      } else {
+        for (const b of bodiesOfFrame(target)) {
+          const bodyEntry = bodies[b];
+          if (bodyEntry === undefined) continue;
+          if (!bodyEntry.fixed) roots.add(b);
+          for (let c: number = 0; c < bodyEntry.rig.coordinates.length; ++c)
+            addCoord(b, c);
+        }
+      }
+    }
+    abruptAdditions.set(key, { roots, coordinates });
+  }
+  const abruptAllows = (
+    event: IAutoMovieStagedEvent,
+    bodyNumber: number,
+    channel: IChannel,
+  ): boolean => {
+    if (event.kind !== "begin" && event.kind !== "end") return false;
+    const entry = abruptAdditions.get(addressKey(event.statement));
+    if (entry === undefined) return false;
+    return channel.kind === "root"
+      ? entry.roots.has(bodyNumber)
+      : entry.coordinates.get(bodyNumber)?.has(channel.index) === true;
+  };
+  const curveHasRateJump = (
+    written: IAutoMovieStagedCurve,
+    second: number,
+  ): boolean => {
+    const curve: IAutoMovieStagedCurve = unrollCurve(written);
+    const knot: number = curve.times.indexOf(second);
+    if (knot <= 0 || knot >= curve.times.length - 1) return false;
+    const left: compareSides.IPiece = {
+      coefficients: curve.coefficients,
+      first: 4 * curve.width * (knot - 1),
+      seconds: curve.times[knot]! - curve.times[knot - 1]!,
+    };
+    const right: compareSides.IPiece = {
+      coefficients: curve.coefficients,
+      first: 4 * curve.width * knot,
+      seconds: curve.times[knot + 1]! - curve.times[knot]!,
+    };
+    const apart = compareSides(curve.width, left, right);
+    return apart.rate > apart.rateSpan;
+  };
+  const rootHasImpactKnot = (bodyNumber: number, second: number): boolean => {
+    const body = motion.bodies[bodyNumber];
+    if (body === undefined) return false;
+    for (const placement of body.placements) {
+      if (second < placement.interval.start || second > placement.interval.end)
+        continue;
+      if (
+        curveHasRateJump(motion.curves[placement.place]!, second) ||
+        curveHasRateJump(motion.curves[placement.attitude]!, second)
+      )
+        return true;
+    }
+    return false;
+  };
   for (
     const [number, { id, rig, exists, coordinates, placements, parted = [] }] of
     motion.bodies.entries()
@@ -51,12 +174,16 @@ export function checkSeams(
     const judge = (
       { second, what, value, rate, valueSpan, rateSpan, sides }: ISeam,
       near: number,
+      channel: IChannel,
     ): void => {
       const here: readonly IAutoMovieStagedEvent[] = own.filter(
         (event) => event.second === second,
       );
       const stays: boolean = value <= valueSpan ||
-        here.some((event) => event.kind === "change");
+        here.some(
+          (event) =>
+            event.kind === "change" || abruptAllows(event, number, channel),
+        );
       const flows: boolean = rate <= Math.max(rateSpan, near) ||
         here.some((
         event,
@@ -70,31 +197,55 @@ export function checkSeams(
         fix: stays ? "State what stops, strikes or lets go of the body there, or join both movements smoothly." : "Begin the later movement where the earlier one ends.",
       });
     };
-    const impacts: readonly number[] = own.flatMap(
-      (event) => (event.kind === "impact" ? [event.second] : []),
+    const impactEvents: readonly IAutoMovieStagedEvent[] = own.filter(
+      (event) => event.kind === "impact",
     );
+    const bodyFixed: boolean = bodies[number]?.fixed === true;
     // In a curve that comes again each pass has knots of its own, where a player changes the piece.
     const walk = (
       written: IAutoMovieStagedCurve,
       what: string,
       span: IAutoMovieMotionInterval,
       near: number,
+      channel: IChannel,
     ): void => {
       const curve: IAutoMovieStagedCurve = unrollCurve(written);
-      for (const seam of listSeams(curve, what, span)) judge(seam, near);
+      for (const seam of listSeams(curve, what, span))
+        judge(seam, near, channel);
       const { times, coefficients, width } = curve;
       if (isStill(coefficients, width)) return;
-      for (const second of impacts)
+      for (const event of impactEvents) {
+        const { second } = event;
         if (
-          second > Math.max(times[0]!, span.start) &&
-          second < Math.min(times[times.length - 1]!, span.end) &&
-          !times.includes(second)
+          second <= Math.max(times[0]!, span.start) ||
+          second >= Math.min(times[times.length - 1]!, span.end) ||
+          times.includes(second)
         )
-          report({
-            kind: "conflict", segments: ["bodies", number], value: second, expected: `A knot of ${what} of ${id} at ${second} s`,
-            reason: `An impact of ${id} at ${second} s lies inside a piece of ${what}, so it changes nothing there.`,
-            fix: "Cut the movement at the second of the impact.",
-          });
+          continue;
+        if (isPieceStill(times, coefficients, width, second)) continue;
+        // An unplanned loose rigid-body impact cuts the loose body's root curves; non-loose kinematic joints keep smooth pieces.
+        const isLooseRigidImpact: boolean =
+          event.relation === -1 && event.statement.path.length === 0;
+        if (
+          isLooseRigidImpact &&
+          channel.kind === "coordinate" &&
+          rootHasImpactKnot(number, second)
+        )
+          continue;
+        // A fixed kinematic obstacle hit by a simulated loose rigid body does not split its prescribed joints.
+        if (
+          isLooseRigidImpact &&
+          channel.kind === "coordinate" &&
+          bodyFixed &&
+          event.bodies.some((other) => other !== number && rootHasImpactKnot(other, second))
+        )
+          continue;
+        report({
+          kind: "conflict", segments: ["bodies", number], value: second, expected: `A knot of ${what} of ${id} at ${second} s`,
+          reason: `An impact of ${id} at ${second} s lies inside a piece of ${what}, so it changes nothing there.`,
+          fix: "Cut the movement at the second of the impact.",
+        });
+      }
     };
     coordinates.forEach((curve, index) => {
       const { of, axis } = rig.coordinates[index]!;
@@ -105,14 +256,20 @@ export function checkSeams(
       );
       if (curve >= 0)
         for (const span of exists)
-        walk(motion.curves[curve]!, `the coordinate ${axis === null ? of : `${of}.${axis}`}`, span, near);
+        walk(
+          motion.curves[curve]!,
+          `the coordinate ${axis === null ? of : `${of}.${axis}`}`,
+          span,
+          near,
+          { kind: "coordinate", index },
+        );
     });
     const walkFrame = (
       { interval, place, attitude }: Pick<IAutoMovieStagedParted, "interval" | "place" | "attitude">,
       of: string,
     ): void => {
-      walk(motion.curves[place]!, `the place of ${of}`, interval, tolerance.distance);
-      walk(motion.curves[attitude]!, `the attitude of ${of}`, interval, AutoMovieGeometryMath.radians(tolerance.angle));
+      walk(motion.curves[place]!, `the place of ${of}`, interval, tolerance.distance, { kind: "root" });
+      walk(motion.curves[attitude]!, `the attitude of ${of}`, interval, AutoMovieGeometryMath.radians(tolerance.angle), { kind: "root" });
     };
     const readSides = (second: number): readonly IAutoMovieStagedSampleBody[] =>
       (["left", "right"] as const).map((side) => read({ second, side, rates: true }).bodies[number]!);
@@ -122,11 +279,11 @@ export function checkSeams(
       const { start } = placement.interval;
       const [left, right] = readSides(start);
       for (const seam of comparePlaces(start, left!, right!, 0, "the root"))
-        judge(seam, 0);
+        judge(seam, 0, { kind: "root" });
       // The player tells turning speeds in degrees.
       const [moves, turns] = compareRates(start, left!, right!, "the root");
-      if (moves) judge(moves, tolerance.distance);
-      if (turns) judge(turns, tolerance.angle);
+      if (moves) judge(moves, tolerance.distance, { kind: "root" });
+      if (turns) judge(turns, tolerance.angle, { kind: "root" });
     });
     for (const part of parted) {
       const { link, interval: { start } } = part;
@@ -134,10 +291,15 @@ export function checkSeams(
       walkFrame(part, of);
       const [left, right] = readSides(start);
       for (const seam of comparePlaces(start, left!, right!, link, of))
-        judge(seam, 0);
+        judge(seam, 0, { kind: "root" });
     }
   }
 }
+
+/** Which degree of freedom a seam belongs to. */
+type IChannel =
+  | { readonly kind: "root" }
+  | { readonly kind: "coordinate"; readonly index: number };
 
 /**
  * List the knots of a curve inside a span of time at which its sides differ by more than
@@ -257,4 +419,31 @@ function compareRates(
 
 function apartOf(one: Float64Array, other: Float64Array): number {
   return lengthOf(Array.from(one, (number, index) => other[index]! - number));
+}
+
+/** Whether the single cubic piece containing `second` is constant (zero linear, quadratic, and cubic terms). */
+function isPieceStill(
+  times: Float64Array,
+  coefficients: Float64Array,
+  width: number,
+  second: number,
+): boolean {
+  let lo: number = 0;
+  let hi: number = times.length - 2;
+  while (lo < hi) {
+    const mid: number = (lo + hi + 1) >> 1;
+    if (times[mid]! <= second) lo = mid;
+    else hi = mid - 1;
+  }
+  const base: number = 4 * width * lo;
+  for (let component: number = 0; component < width; ++component) {
+    const at: number = base + 4 * component;
+    if (
+      coefficients[at + 1] !== 0 ||
+      coefficients[at + 2] !== 0 ||
+      coefficients[at + 3] !== 0
+    )
+      return false;
+  }
+  return true;
 }

@@ -64,4 +64,13 @@ export namespace AutoMovieArchetypeDrumstick {
   ): IAutoMovieModelDeclaration<Affordance, never> {
     return createDrumstick(params);
   }
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = {
+    bead: 0.009,
+    grip: 0.105,
+    shaftFraction: 0.8,
+    neckRatio: 0.55,
+    mass: 0.05,
+  } as const;
 }

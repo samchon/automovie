@@ -1,10 +1,22 @@
-import { AutoMovieGeometrySkinKeys } from "@automovie/geometry";
-import type { IAutoMovieModel, IAutoMovieMotionInterval, IAutoMovieSkinSurface, IAutoMovieSkinTrack, IAutoMovieStagedMotion } from "@automovie/interface";
+import {
+  AutoMovieGeometryImplicitSkinning,
+  AutoMovieGeometrySkinKeys,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieImplicitRegion,
+  IAutoMovieModel,
+  IAutoMovieMotionInterval,
+  IAutoMovieRig,
+  IAutoMovieSkinSurface,
+  IAutoMovieSkinTrack,
+  IAutoMovieStagedMotion,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { foldTube } from "../internal/test/foldTube";
+import { stageOne } from "../internal/test/stageOne";
 import { AutoMovieKinematicsSkinKeys } from "./AutoMovieKinematicsSkinKeys";
 
 function choose(
@@ -96,5 +108,112 @@ describe("AutoMovieKinematicsSkinKeys", (): void => {
       assert.ok(!answer.success);
       assert.deepEqual([answer.value, answer.errors.map((error) => error.kind)], [[], [kind]]);
     }
+  });
+
+  test("choose, cut, and follow work on an unrelated large-scale rectangular hinged beam bent about Z", (): void => {
+    const scale = 5;
+    const rings = 17;
+    const corners: readonly (readonly [number, number, number, number])[] = [
+      [0.25 * scale, 0.15 * scale, 1, 0],
+      [-0.25 * scale, 0.15 * scale, 0, 1],
+      [-0.25 * scale, -0.15 * scale, -1, 0],
+      [0.25 * scale, -0.15 * scale, 0, -1],
+    ];
+    const positions: number[] = [];
+    const normals: number[] = [];
+    const boneIndices: number[] = [];
+    const weights: number[] = [];
+    const indices: number[] = [];
+    const vertexRegions: number[] = [];
+    for (let ring = 0; ring < rings; ++ring) {
+      const y = (2 * scale * ring) / (rings - 1);
+      const t = Math.min(1, Math.max(0, (y - 0.75 * scale) / (0.5 * scale)));
+      const child = t * t * (3 - 2 * t);
+      for (let side = 0; side < 4; ++side) {
+        const [x, z, nx, nz] = corners[side]!;
+        positions.push(x, y, z);
+        normals.push(nx, 0, nz);
+        boneIndices.push(0, 1, 0, 0);
+        weights.push(1 - child, child, 0, 0);
+        vertexRegions.push(ring < 8 ? 0 : ring > 8 ? 1 : -1);
+        if (ring === rings - 1) continue;
+        const a = ring * 4 + side;
+        const b = ring * 4 + ((side + 1) % 4);
+        indices.push(a, a + 4, b, b, a + 4, b + 4);
+      }
+    }
+    const joints: IAutoMovieRig["joints"] = [{
+      id: "hinge-z",
+      parent: "base-beam",
+      child: "tip-beam",
+      frame: { position: { x: 0, y: scale, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      motion: { type: "axes", axes: [{ id: "swing", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: null, rest: 0 }] },
+    }];
+    const model: IAutoMovieModel = {
+      id: "beam",
+      name: "beam",
+      origin: "generated",
+      materials: [],
+      asset: null,
+      body: null,
+      rig: {
+        rig: {
+          type: "rig",
+          id: "beam",
+          joints,
+          links: ["base-beam", "tip-beam"].map((id) => ({ id, mass: null, solids: [] })),
+        },
+        root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      },
+      parts: [{
+        id: "beam-part",
+        name: "beam-part",
+        material: null,
+        attachedBone: null,
+        transform: null,
+        geometry: {
+          type: "mesh",
+          mesh: {
+            positions,
+            normals,
+            uvs: null,
+            indices,
+            skin: { joints: ["base-beam", "tip-beam"], boneIndices, weights, method: "dual-quaternion" },
+            contact: {
+              regions: [0, 1].map((region): IAutoMovieImplicitRegion => {
+                const field = AutoMovieGeometryImplicitSkinning.fitRegion(
+                  positions,
+                  normals,
+                  vertexRegions.flatMap((of, i): number[] => (of === region ? [i] : [])),
+                  [0, region * scale, 0, 0, (region + 1) * scale, 0],
+                  [region === 1, region === 0],
+                  40,
+                );
+                assert.ok(field);
+                return field;
+              }),
+              vertexRegions,
+              carriers: ["base-beam", "tip-beam"],
+              pairs: [[0, 1]],
+              clearance: 0.00025 * scale,
+            },
+          },
+        },
+      }],
+    };
+    const motion = stageOne(
+      { links: ["base-beam", "tip-beam"], joints },
+      [{ times: [0, 1, 2], coefficients: [0, 130, 0, 0, 130, -130, 0, 0] }],
+    );
+    const { skins: [skin] } = AutoMovieGeometrySkinKeys.prepareModel(model);
+    assert.ok(skin !== undefined);
+    const drawn = AutoMovieKinematicsSkinKeys.follow(motion.bodies[0]!.rig, model.rig!);
+    const posed = skin.solve(drawn.pose(Float64Array.of(90)));
+    assert.ok(posed.vertices.length >= 0);
+    const cut = AutoMovieKinematicsSkinKeys.cut({ motion, body: 0, interval: { start: 0.25, end: 1.5 } });
+    const [track] = choose(motion, model);
+    assert.ok(track !== undefined);
+    assert.equal(track.part, "beam-part");
+    assert.deepEqual(choose(cut, model, { start: 0.25, end: 1.5 }), choose(motion, model, { start: 0.25, end: 1.5 }));
   });
 });

@@ -48,6 +48,7 @@ const ORIGIN: ISolidSize = {
  */
 export function boundMotion(
   { motion, interval: stated, bodies, links }: AutoMovieKinematicsMotionBounding.IProps,
+  boxesOnly: boolean = false,
 ): IAutoMovieStagingResult<readonly IAutoMovieStagedBound[], readonly IAutoMovieStagedBound[]> {
   const errors: StagedFinding[] = [];
   const report: ReportFinding = (finding) => {
@@ -89,23 +90,35 @@ export function boundMotion(
     // The section before, whose end is compared with the next begin. A body that was away begins anew.
     let last: { readonly end: number; readonly rates: IEnclosedSection["rates"] } | null = null;
     const jumps: IMotionJump[] = [];
-    for (const span of spans) {
+    for (let s: number = 0; s < spans.length; ++s) {
+      const span = spans[s]!;
       const chain: readonly IBoundChain[] = chainBodies(motion, span);
       const cuts: readonly number[] = cutChain(chain, span.interval);
-      for (const [index, begin] of cuts.slice(0, -1).entries()) {
+      const sectionCount: number = cuts.length - 1;
+      for (let index: number = 0; index < sectionCount; ++index) {
+        const begin: number = cuts[index]!;
+        const nextEnd: number = cuts[index + 1]!;
         const { failed, rates }: IEnclosedSection = encloseSection(
-          chain, loose, sizes, { start: begin, end: cuts[index + 1]! },
+          chain, loose, sizes, { start: begin, end: nextEnd },
           // Between two sections a knot is read from inside on both of its sides.
-          [index === 0 ? span.sides[0] : "right", index === cuts.length - 2 ? span.sides[1] : "left"], boxes, free,
+          [index === 0 ? span.sides[0] : "right", index === sectionCount - 1 ? span.sides[1] : "left"], boxes, free,
+          undefined, boxesOnly,
         );
-        if (!failed && last?.end === begin && interval.start < interval.end) {
+        if (!boxesOnly && !failed && last?.end === begin && interval.start < interval.end) {
           const { rates: before } = last;
-          jumps.push({ second: begin, changes: rates.map(([next], link) => next.map((
-            one,
-            at,
-          ) => one - before[link]![1][at]!)) });
+          const nRates: number = rates.length;
+          const changes: Float64Array[] = new Array<Float64Array>(nRates);
+          for (let link: number = 0; link < nRates; ++link) {
+            const next: Float64Array = rates[link]![0];
+            const prev: Float64Array = before[link]![1];
+            const diff: Float64Array = new Float64Array(next.length);
+            for (let at: number = 0; at < next.length; ++at)
+              diff[at] = next[at]! - prev[at]!;
+            changes[link] = diff;
+          }
+          jumps.push({ second: begin, changes });
         }
-        last = failed ? null : { end: cuts[index + 1]!, rates };
+        last = boxesOnly || failed ? null : { end: nextEnd, rates };
         if (failed) {
           isBounded = false;
           report({
@@ -116,15 +129,25 @@ export function boundMotion(
       }
     }
     if (!isBounded) return [];
-    for (const [link, box] of boxes.entries()) {
-      const leap: number = jumps.reduce((sum, { changes }) => {
-        const change: Float64Array = changes[link]!;
-        const size: number = matrixSize(change);
-        return sum + Math.max(...sizes[link]!.map((solid) => longestImage(solid, change, size)));
-      }, 0);
-      box.leap = (1 + BOUND_ROUNDING) * leap;
+    if (!boxesOnly) {
+      for (let link: number = 0; link < boxes.length; ++link) {
+        const box: MotionBox = boxes[link]!;
+        const linkSizes: readonly ISolidSize[] = sizes[link]!;
+        let leap: number = 0;
+        for (let j: number = 0; j < jumps.length; ++j) {
+          const change: Float64Array = jumps[j]!.changes[link]!;
+          const size: number = matrixSize(change);
+          let best: number = -Infinity;
+          for (let k: number = 0; k < linkSizes.length; ++k) {
+            const img: number = longestImage(linkSizes[k]!, change, size);
+            if (img > best) best = img;
+          }
+          leap += best;
+        }
+        box.leap = (1 + BOUND_ROUNDING) * leap;
+      }
+      free.leap = (1 + BOUND_ROUNDING) * leapLoose(loose, jumps, interval, free.speed);
     }
-    free.leap = (1 + BOUND_ROUNDING) * leapLoose(loose, jumps, interval, free.speed);
     const whole: MotionBox = new MotionBox();
     for (const box of [...boxes, free]) whole.join(box);
     const write = (link: number, box: MotionBox): IAutoMovieStagedBound => ({
@@ -162,20 +185,36 @@ function cutChain(
   { start, end }: IAutoMovieMotionInterval,
 ): readonly number[] {
   if (start === end) return [start, end];
-  const inside: Set<number> = new Set();
-  for (const { rig, curves: { place, attitude, coordinates }, links } of chain) {
-    const joints = links.flatMap((link) => {
-      const { first, count } = rig.links[link]!;
-      return first < 0 ? [] : coordinates.slice(first, first + count);
-    });
-    for (const curve of [place, attitude, ...joints])
-      if (curve)
-        for (const second of curve.times)
-        if (
-        second > start &&
-        second < end
-      )
-        inside.add(second);
+  const raw: number[] = [];
+  const collectTimes = (times: Float64Array | undefined): void => {
+    if (times === undefined) return;
+    for (let i: number = 0; i < times.length; ++i) {
+      const second: number = times[i]!;
+      if (second > start && second < end) raw.push(second);
+    }
+  };
+  for (let c: number = 0; c < chain.length; ++c) {
+    const { rig, curves: { place, attitude, coordinates }, links } = chain[c]!;
+    collectTimes(place?.times);
+    collectTimes(attitude?.times);
+    for (let i: number = 0; i < links.length; ++i) {
+      const { first, count } = rig.links[links[i]!]!;
+      if (first < 0) continue;
+      for (let j: number = first; j < first + count; ++j)
+        collectTimes(coordinates[j]?.times);
+    }
   }
-  return [start, ...Array.from(inside).sort((a, b) => a - b), end];
+  if (raw.length === 0) return [start, end];
+  raw.sort((a: number, b: number): number => a - b);
+  const out: number[] = [start];
+  let prev: number = start;
+  for (let i: number = 0; i < raw.length; ++i) {
+    const second: number = raw[i]!;
+    if (second !== prev) {
+      out.push(second);
+      prev = second;
+    }
+  }
+  out.push(end);
+  return out;
 }

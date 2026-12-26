@@ -130,4 +130,7 @@ export namespace AutoMovieArchetypeTennisNet {
   /** The sizes the rules give. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =
     TENNIS_NET_BANDS;
+
+  /** Reference net density and mass in kg/m2 and kilograms. */
+  export const REFERENCE = { netDensity: 0.05, mass: 30 } as const;
 }

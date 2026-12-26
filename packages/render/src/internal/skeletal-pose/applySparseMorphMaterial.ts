@@ -17,7 +17,7 @@ import { releaseSparseMorphInfluences } from "./releaseSparseMorphInfluences";
  *
  * Multiple morph regions and model instances share one material and one
  * program; each draw binds its own geometry's tables. Uniform holders
- * live in a WeakMap rather than `material.userData` so `Material.clone()` and
+ * live in a non-enumerable symbol slot rather than `material.userData` so `Material.clone()` and
  * `Material.toJSON()` never serialize live textures or block re-patching a
  * cloned material. Idempotent per material.
  */

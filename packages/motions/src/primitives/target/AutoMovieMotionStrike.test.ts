@@ -7,8 +7,10 @@ import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
+import { drawActs } from "../../internal/test/staging/drawActs";
 import { onPart } from "../../internal/statement/onPart";
 import { placeBox } from "../../internal/test/staging/placeBox";
+import { placeExcavator } from "../../internal/test/staging/placeExcavator";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { playActs } from "../../internal/test/staging/playActs";
 import { reacherTip } from "../../internal/test/staging/reacherTip";
@@ -17,6 +19,9 @@ import { AutoMovieMotionContact } from "../contact/AutoMovieMotionContact";
 import { AutoMovieMotionPosture } from "../pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "./AutoMovieMotionReach";
 import { AutoMovieMotionStrike } from "./AutoMovieMotionStrike";
+import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
+
+useStageCompiler();
 
 const tip = onPart("arm", "tip");
 const ARM = { bodies: ["arm"], only: [{ body: "arm", part: "far" }] };
@@ -197,6 +202,309 @@ describe("Something that is met with speed", (): void => {
     assertNear(touched.value("flag", "bend", 3), -20, "the answer to the touch", 0.5);
     for (const second of [0.2 * met, 0.6 * met, 0.99 * met]) {
       assertNear(distanceOf(touched.frame("arm", "tip", second).position, missed.frame("arm", "tip", second).position), 0, `before the touch at ${second}`);
+    }
+    for (const [label, run] of [["touched", touched], ["missed", missed]] as const) {
+      assert.deepEqual(
+        run.report.statements
+          .filter(({ statement: { path } }) => path[0] === "hit" && path[1] !== "outcome")
+          .map(({ statement: { path } }) => path),
+        [["hit", "begin"], ["hit", "met"], ["hit", "end"]],
+        `${label}: outcomes reports only its promised moments outside the taken branch`,
+      );
+      const unmet = run.report.statements.filter(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met"));
+      assert.deepEqual(
+        unmet.map(({ statement: { path } }) => path),
+        [["goes", "way", "arrives"]],
+        `${label}: exact unmet statement paths across whole staging`,
+      );
+      for (const entry of unmet) {
+        assert.ok(entry.answers.every(({ outcome }) => outcome.type === "untested"), `${label}: cut approach is untested, not missed`);
+      }
+    }
+    // An uninterrupted miss (no until cutting goes at latest) leaves zero unmet statements across the whole staging.
+    const cleanMiss = playActs({
+      seconds: 3, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), away("pad"), placeReacher({ id: "flag", length: 0.3, at: { x: 3, y: 0, z: 0 } })],
+      statements: [
+        AutoMovieMotionReach.bring({ id: "goes", from: STAGE_START, end: tip, target: worldAt(end), arrives: 1.5, stance: UNSTATED }),
+        AutoMovieMotionStrike.outcomes({
+          id: "hit", after: STAGE_START, latest: { type: "instant", id: "goes/arrival" },
+          cases: [{ id: "touched", a: ARM, b: { bodies: ["pad"] }, statements: flag("up", -20) }], otherwise: flag("down", -140),
+        }),
+      ],
+    });
+    assert.deepEqual(
+      cleanMiss.report.statements
+        .filter(({ statement: { path } }) => path[0] === "hit" && path[1] !== "outcome")
+        .map(({ statement: { path } }) => path),
+      [["hit", "begin"], ["hit", "met"], ["hit", "end"]],
+      "uninterrupted miss: outcomes reports only its promised moments",
+    );
+    assert.deepEqual(
+      cleanMiss.report.statements.filter(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")),
+      [],
+      "uninterrupted miss: zero unmet statements across whole staging",
+    );
+  });
+
+  test("strike covers hold and approach", (): void => {
+    const target: IAutoMovieVector3 = { x: 0, y: 0.7, z: 0.7 };
+    const early = playActs({
+      seconds: 1.8, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), away("pad")],
+      statements: [AutoMovieMotionStrike.strike({
+        id: "blow", from: STAGE_START, end: tip, target: worldAt(target),
+        hold: { turnY: { type: "held", value: 0 } },
+        approach: { pace: { type: "eased", peak: 0.35 } },
+        speed: null, windup: { type: "place", turn: { x: 0, y: 0.05, z: -0.25 } },
+        between: { a: ARM, b: { bodies: ["pad"] } }, law: { type: "pass" },
+        preparation: 0.5, delivery: 0.5, finish: 0.3, ...alone,
+      })],
+    });
+    const late = playActs({
+      seconds: 1.8, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), away("pad")],
+      statements: [AutoMovieMotionStrike.strike({
+        id: "blow", from: STAGE_START, end: tip, target: worldAt(target),
+        hold: { turnY: { type: "held", value: 0 } },
+        approach: { pace: { type: "eased", peak: 0.65 } },
+        speed: null, windup: { type: "place", turn: { x: 0, y: 0.05, z: -0.25 } },
+        between: { a: ARM, b: { bodies: ["pad"] } }, law: { type: "pass" },
+        preparation: 0.5, delivery: 0.5, finish: 0.3, ...alone,
+      })],
+    });
+    assertNear(distanceOf(early.frame("arm", "tip", 1).position, target), 0, "target met with hold");
+    assertNear(early.value("arm", "turn", 1), 0, "hold keeps turnY at 0", 0.5);
+    assert.ok(early.frame("arm", "tip", 0.75).position.z > late.frame("arm", "tip", 0.75).position.z + 0.01, "approach peak shifts mid-delivery progress");
+  });
+
+  test("swing covers finite holds, hold, approach, speed, second body, and unkept grip finding", (): void => {
+    const start: IAutoMovieVector3 = reacherTip(0.5, { turn: 0, lift: 40, bend: -80 });
+    const clubStart: IAutoMovieVector3 = { x: start.x, y: start.y - 0.05, z: start.z };
+    const topClear = { type: "offset" as const, from: onPart("club", "top"), by: { position: { x: 0, y: 0.02, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
+    const target: IAutoMovieVector3 = { x: 0, y: 0.7, z: 0.7 };
+    const played = playActs({
+      seconds: 2,
+      bodies: [
+        placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), away("pad"),
+        placeBox({ id: "club", half: small, mass: 0.5, at: clubStart }),
+      ],
+      statements: [AutoMovieMotionStrike.swing({
+        id: "blow", from: STAGE_START, end: onPart("club", "middle"), target: worldAt(target),
+        hold: { turnY: { type: "held", value: 0 } },
+        approach: { pace: { type: "eased", peak: 0.4 } },
+        speed: { along: { x: 0, y: 0, z: 1 }, value: 0.8, tolerance: 0.08 },
+        windup: { type: "place", turn: { x: 0, y: 0.05, z: -0.2 } },
+        between: { a: { bodies: ["club"] }, b: { bodies: ["pad"] } }, law: { type: "pass" },
+        preparation: 0.5, delivery: 0.4, finish: 0.3, ...alone,
+        holds: { type: "instant", id: "blow/contact" },
+        grips: [{ a: tip, b: topClear, hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } }],
+      })],
+    });
+    assertNear(distanceOf(played.frame("club", "middle", 0.9).position, target), 0, "club meets target");
+    // After finite holds ends at contact (0.9 s), gravity separates the club from the tip.
+    assert.ok(distanceOf(played.frame("club", "middle", 1.5).position, played.frame("arm", "tip", 1.5).position) > 0.05, "finite holds releases club after contact");
+
+    // Second body kind: excavator swinging a held bucket weight.
+    const machine = placeExcavator({ id: "machine", at: ORIGIN, start: [6, 2.5, -40] });
+    const restHook = playActs({ seconds: 0.1, gravity: 0, bodies: [machine], statements: [] }).frame("machine", "hook", 0).position;
+    const swung = playActs({
+      seconds: 4,
+      bodies: [machine, away("pad"), placeBox({ id: "wrecking", half: { x: 0.2, y: 0.2, z: 0.2 }, mass: 50, at: restHook })],
+      statements: [AutoMovieMotionStrike.swing({
+        id: "dig", from: STAGE_START, end: onPart("wrecking", "middle"), target: worldAt({ x: 0, y: 2.5, z: 7 }),
+        speed: null, windup: { type: "place", turn: { x: 0, y: 0, z: -0.5 } },
+        between: { a: { bodies: ["wrecking"] }, b: { bodies: ["pad"] } }, law: { type: "pass" },
+        preparation: 1.5, delivery: 1.5, finish: 0.5, ...alone, holds: null,
+        grips: [{ a: onPart("machine", "hook"), b: onPart("wrecking", "middle"), hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } }],
+      })],
+    });
+    assertNear(distanceOf(swung.frame("wrecking", "middle", 3).position, { x: 0, y: 2.5, z: 7 }), 0, "second body swung held thing", 0.02);
+
+    const missed = drawActs({
+      seconds: 1.5,
+      bodies: [placeReacher({ id: "arm", length: 0.4, at: ORIGIN }), away("pad"), placeBox({ id: "club", half: small, mass: 0.5, at: { x: 0, y: 0.7, z: 3 } })],
+      statements: [AutoMovieMotionStrike.swing({
+        id: "badGrip", from: STAGE_START, end: onPart("club", "middle"), target: worldAt({ x: 0, y: 0.7, z: 0.6 }), speed: null,
+        windup: { type: "place", turn: { x: 0, y: 0, z: -0.1 } },
+        between: { a: { bodies: ["club"] }, b: { bodies: ["pad"] } }, law: { type: "pass" },
+        preparation: 0.4, delivery: 0.4, finish: 0.3, ...alone, holds: null,
+        grips: [{ a: tip, b: onPart("club", "middle"), hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } }],
+      })],
+    });
+    assert.ok(missed.errors.length > 0 || missed.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "unkept grip must report a finding");
+  });
+
+  test("launch covers speed leaves with tolerances, place windup, release, empty grips, place hold, and impossible throw finding", (): void => {
+    const start: IAutoMovieVector3 = reacherTip(0.5, { turn: 0, lift: 40, bend: -80 });
+    const releasePlace: IAutoMovieVector3 = { x: 0, y: 0.75, z: 0.65 };
+    const speedPlayed = playActs({
+      seconds: 1.6,
+      bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), placeBox({ id: "ball", half: small, mass: 0.2, at: start })],
+      statements: [
+        AutoMovieMotionContact.hold({
+          id: "externalGrip", from: STAGE_START, a: tip, b: onPart("ball", "middle"),
+          hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+          lasts: { type: "instant", id: "throws/release" }, stance: UNSTATED,
+        }),
+        AutoMovieMotionStrike.launch({
+          id: "throws", from: STAGE_START, thrown: onPart("ball", "middle"),
+          grips: [],
+          windup: { type: "place", turn: { x: 0, y: 0, z: -0.15 }, release: worldAt(releasePlace) },
+          leaves: { type: "speed", in: { type: "world" }, velocity: { linear: { x: 0, y: 0.5, z: 1.5 }, angular: { x: 0, y: 90, z: 0 } }, speedTolerance: 0.1, turnTolerance: 10 },
+          preparation: 0.5, delivery: 0.4, finish: 0.3, ...alone,
+        }),
+      ],
+    });
+    assertNear(distanceOf(speedPlayed.frame("ball", "middle", 0.9).position, releasePlace), 0, "release place met");
+    assertNear(speedPlayed.frame("ball", "middle", 1.1).position.z, releasePlace.z + 1.5 * 0.2, "ball travels at release linear speed", 0.03);
+
+    // Place leaves with explicit hold attitude and explicit release on joints windup.
+    const target: IAutoMovieVector3 = { x: 0, y: 0.6, z: 1.8 };
+    const placePlayed = playActs({
+      seconds: 2,
+      bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), placeBox({ id: "ball", half: small, mass: 0.2, at: start })],
+      statements: [AutoMovieMotionStrike.launch({
+        id: "tosses", from: STAGE_START, thrown: onPart("ball", "middle"),
+        windup: { type: "joints", joints: JOINTS, release: worldAt(reacherTip(0.5, AT)) },
+        grips: [{ a: tip, b: onPart("ball", "middle"), hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } }],
+        leaves: { type: "place", target: worldAt(target), hold: { turnX: { type: "open" }, turnY: { type: "held", value: 0 }, turnZ: { type: "open" } }, arrives: 0.5 },
+        preparation: 0.5, delivery: 0.4, finish: 0.3, ...alone,
+      })],
+    });
+    assertNear(distanceOf(placePlayed.frame("ball", "middle", 1.4).position, target), 0, "place arrival with hold met");
+
+    const missed = drawActs({
+      seconds: 1.6,
+      bodies: [placeReacher({ id: "arm", length: 0.4, at: ORIGIN }), placeBox({ id: "ball", half: small, mass: 0.2, at: reacherTip(0.4, { turn: 0, lift: 40, bend: -80 }) })],
+      statements: [AutoMovieMotionStrike.launch({
+        id: "impossible", from: STAGE_START, thrown: onPart("ball", "middle"),
+        windup: { type: "place", turn: { x: 0, y: 0, z: -0.1 }, release: worldAt({ x: 0, y: 0.7, z: 3 }) },
+        grips: [{ a: tip, b: onPart("ball", "middle"), hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } }],
+        leaves: { type: "speed", in: { type: "world" }, velocity: { linear: { x: 0, y: 0, z: 2 } }, speedTolerance: 0.1 },
+        preparation: 0.4, delivery: 0.4, finish: 0.3, ...alone,
+      })],
+    });
+    assert.ok(missed.errors.length > 0 || missed.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "impossible throw must report a finding");
+  });
+
+  test("send covers place leaves with hold/arrives, turnTolerance, and impossible speed finding", (): void => {
+    const middle: IAutoMovieVector3 = { x: 0, y: 0.7, z: 0.7 };
+    const landAt: IAutoMovieVector3 = { x: 0, y: 0.5, z: 1.5 };
+    const placeSent = playActs({
+      seconds: 2,
+      bodies: [
+        placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), placeBox({ id: "ball", half: small, mass: 0.2, at: middle }),
+        placeBox({ id: "tee", half: { x: 0.02, y: 0.335, z: 0.02 }, mass: null, at: { ...middle, y: 0.335 } }),
+      ],
+      statements: [
+        AutoMovieMotionContact.rest({ id: "lies", from: STAGE_START, a: onPart("tee", "top"), b: onPart("ball", "bottom"), lasts: { type: "instant", id: "blow/contact" }, stance: UNSTATED }),
+        AutoMovieMotionStrike.strike({
+          id: "blow", from: STAGE_START, end: tip, target: worldAt({ ...middle, z: middle.z - small.z }), speed: null, windup: { type: "place", turn: { x: 0, y: 0.05, z: -0.25 } },
+          between: { a: ARM, b: { bodies: ["ball"] } }, law: { type: "solid", depth: 0 }, preparation: 0.5, delivery: 0.4, finish: 0.3, ...alone,
+        }),
+        AutoMovieMotionStrike.send({
+          id: "flies", from: { type: "instant", id: "blow/contact" }, thing: onPart("ball", "middle"),
+          leaves: { type: "place", target: worldAt(landAt), hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } }, arrives: 0.5 },
+        }),
+      ],
+    });
+    assertNear(placeSent.second("flies/end"), 1.4, "place send ends at arrival");
+    assertNear(distanceOf(placeSent.frame("ball", "middle", 1.4).position, landAt), 0, "sent thing reached target place", 0.02);
+
+    // Speed with angular velocity & turnTolerance after a strike off the tee.
+    const spinSent = playActs({
+      seconds: 2, gravity: 0,
+      bodies: [
+        placeReacher({ id: "arm", length: 0.5, at: ORIGIN }),
+        placeBox({ id: "ball", half: small, mass: 0.2, at: middle }),
+        placeBox({ id: "tee", half: { x: 0.02, y: 0.335, z: 0.02 }, mass: null, at: { ...middle, y: 0.335 } }),
+      ],
+      statements: [
+        AutoMovieMotionContact.rest({ id: "lies", from: STAGE_START, a: onPart("tee", "top"), b: onPart("ball", "bottom"), lasts: { type: "instant", id: "blow/contact" }, stance: UNSTATED }),
+        AutoMovieMotionStrike.strike({
+          id: "blow", from: STAGE_START, end: tip, target: worldAt({ ...middle, z: middle.z - small.z }), speed: null, windup: { type: "place", turn: { x: 0, y: 0.05, z: -0.25 } },
+          between: { a: ARM, b: { bodies: ["ball"] } }, law: { type: "solid", depth: 0 }, preparation: 0.5, delivery: 0.4, finish: 0.3, ...alone,
+        }),
+        AutoMovieMotionStrike.send({
+          id: "spins", from: { type: "instant", id: "blow/contact" }, thing: onPart("ball", "middle"),
+          leaves: { type: "speed", in: { type: "world" }, velocity: { linear: { x: 0, y: 0, z: 1 }, angular: { x: 0, y: 120, z: 0 } }, speedTolerance: 0.05, turnTolerance: 5 },
+        }),
+      ],
+    });
+    assertNear(spinSent.frame("ball", "middle", 1.4).position.z, middle.z + 0.5, "linear speed met", 0.03);
+    const { rotation: spinRot } = spinSent.frame("ball", "middle", 1.4);
+    assertNear((2 * Math.acos(Math.min(1, Math.abs(spinRot.w))) * 180) / Math.PI, 60, "angular speed met", 5);
+
+    // A ball held pinned to world cannot leave at 5 m/s -> reports an unmet leavesWith finding.
+    const missed = drawActs({
+      seconds: 1, gravity: 0,
+      bodies: [placeBox({ id: "ball", half: small, mass: 0.2, at: middle })],
+      statements: [
+        AutoMovieMotionContact.hold({ id: "pinned", from: STAGE_START, a: worldAt(middle), b: onPart("ball", "middle"), lasts: null, stance: UNSTATED }),
+        AutoMovieMotionStrike.send({
+          id: "stuck", from: { ...STAGE_START, offset: 0.3 }, thing: onPart("ball", "middle"),
+          leaves: { type: "speed", in: { type: "world" }, velocity: { linear: { x: 0, y: 0, z: 5 } }, speedTolerance: 0.05 },
+        }),
+      ],
+    });
+    assert.ok(missed.errors.length > 0 || missed.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "impossible send speed must report a finding");
+  });
+
+  test("outcomes covers multiple cases, tie-breaking order, and after later than start", (): void => {
+    const end: IAutoMovieVector3 = { x: 0, y: 0.7, z: 0.85 };
+    const sharedPad = (id: string, z: number) => placeBox({ id, half: { x: 0.2, y: 0.2, z: 0.08 }, mass: null, at: { x: 0, y: 0.7, z } });
+
+    // Two pads at the same z: first listed case wins when both touch at once.
+    const tie = playActs({
+      seconds: 3,
+      bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), sharedPad("padA", 0.78), sharedPad("padB", 0.78), placeReacher({ id: "flag", length: 0.3, at: { x: 3, y: 0, z: 0 } })],
+      statements: [
+        AutoMovieMotionReach.bring({ id: "goes", from: STAGE_START, until: { type: "instant", id: "hit/met" }, end: tip, target: worldAt(end), arrives: 1.5, stance: UNSTATED }),
+        AutoMovieMotionStrike.outcomes({
+          id: "hit", after: STAGE_START, latest: { type: "instant", id: "goes/arrival" },
+          cases: [
+            { id: "first", a: ARM, b: { bodies: ["padA"] }, statements: flag("upFirst", -25) },
+            { id: "second", a: ARM, b: { bodies: ["padB"] }, statements: flag("upSecond", -110) },
+          ],
+          otherwise: flag("down", -140),
+        }),
+      ],
+    });
+    assertNear(tie.value("flag", "bend", 3), -25, "first listed case wins simultaneous touch", 0.5);
+
+    // Second case wins when first pad is away, and `after` later than start ignores earlier touch.
+    const secondWins = playActs({
+      seconds: 3,
+      bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), away("padA"), sharedPad("padB", 0.82), placeReacher({ id: "flag", length: 0.3, at: { x: 3, y: 0, z: 0 } })],
+      statements: [
+        AutoMovieMotionReach.bring({ id: "goes", from: STAGE_START, until: { type: "instant", id: "hit/met" }, end: tip, target: worldAt(end), arrives: 1.5, stance: UNSTATED }),
+        AutoMovieMotionStrike.outcomes({
+          id: "hit", after: { ...STAGE_START, offset: 0.5 }, latest: { type: "instant", id: "goes/arrival" },
+          cases: [
+            { id: "first", a: ARM, b: { bodies: ["padA"] }, statements: flag("upFirst", -25) },
+            { id: "second", a: ARM, b: { bodies: ["padB"] }, statements: flag("upSecond", -110) },
+          ],
+          otherwise: flag("down", -140),
+        }),
+      ],
+    });
+    assert.ok(secondWins.second("hit/met") >= 0.5, "hit/met cannot precede after");
+    assertNear(secondWins.value("flag", "bend", 3), -110, "second case wins when first does not touch", 0.5);
+    for (const [label, run] of [["tie", tie], ["secondWins", secondWins]] as const) {
+      assert.deepEqual(
+        run.report.statements
+          .filter(({ statement: { path } }) => path[0] === "hit" && path[1] !== "outcome")
+          .map(({ statement: { path } }) => path),
+        [["hit", "begin"], ["hit", "met"], ["hit", "end"]],
+        `${label}: outcomes reports only its promised moments outside the taken branch`,
+      );
+      const unmet = run.report.statements.filter(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met"));
+      assert.deepEqual(
+        unmet.map(({ statement: { path } }) => path),
+        [["goes", "way", "arrives"]],
+        `${label}: exact unmet statement paths across whole staging`,
+      );
+      for (const entry of unmet) {
+        assert.ok(entry.answers.every(({ outcome }) => outcome.type === "untested"), `${label}: interrupted approach is untested, not missed`);
+      }
     }
   });
 });

@@ -14,6 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
+import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import type { IMovementPart } from "../least-work/IMovementPart";
 import type { IBearingReader } from "./IBearingReader";
 import type { IMassPart } from "./IMassPart";
@@ -25,10 +26,12 @@ import { listMovementParts } from "./listMovementParts";
 import { placeContactAt } from "./placeContactAt";
 import { prepareBearingReader } from "./prepareBearingReader";
 import { prepareBodyPlacing } from "./prepareBodyPlacing";
+import { prepareBoundedSupportSolver } from "./prepareBoundedSupportSolver";
 import { readMassLoad } from "./readMassLoad";
 import { readBodyValues } from "./readBodyValues";
 import { readMassParts } from "./readMassParts";
 import { refuseMass } from "./refuseMass";
+import { sameSupportContacts } from "./sameSupportContacts";
 import { stepBeside } from "./stepBeside";
 
 /**
@@ -66,11 +69,16 @@ export function prepareReserveReader(
     more.filter((curve) => !!curve),
     schedule.phases[phase]!.interval,
   );
+  const supportSolver = prepareBoundedSupportSolver();
   const resting: IBearingReader | null = contacts.every(
     ({ moves, load, slides, passes }) => !moves && !load && !slides?.length && !passes,
   )
-    ? prepareBearingReader(contacts.map(({ at }) => at), gravity, tolerance)
+    ? prepareBearingReader(contacts.map(({ at }) => at), gravity, tolerance, supportSolver)
     : null;
+  let lastPlaced: {
+    readonly contacts: readonly AutoMovieKinematicsMassSupport.IContact[];
+    readonly reader: IBearingReader;
+  } | null = null;
 
   let part: IMovementPart = parts[0]!;
   const weighAt = (
@@ -107,13 +115,29 @@ export function prepareReserveReader(
   const read = (
     second: number,
     side: AutoMovieCompilerSide,
+    exact: boolean = true,
   ): IAutoMovieStagingResult<number> => {
     const holds = ({ start, end }: IAutoMovieMotionInterval): boolean =>
       side === "right"
         ? start <= second && second < end
         : start < second && second <= end;
     if (!holds(part)) {
-      part = (parts.find(holds) ?? parts.at(side === "right" ? -1 : 0))!;
+      // Binary search sorted non-overlapping `parts` for the interval holding `(second, side)`.
+      let low: number = 0;
+      let high: number = parts.length - 1;
+      let found: IMovementPart | undefined;
+      while (low <= high) {
+        const mid: number = (low + high) >> 1;
+        const candidate: IMovementPart = parts[mid]!;
+        if (holds(candidate)) {
+          found = candidate;
+          break;
+        }
+        if (side === "right" ? second < candidate.start : second <= candidate.start)
+          high = mid - 1;
+        else low = mid + 1;
+      }
+      part = (found ?? parts.at(side === "right" ? -1 : 0))!;
       known = [];
     }
     const now: IAutoMovieStagingResult<readonly IMassPart[]> = fills
@@ -149,13 +173,21 @@ export function prepareReserveReader(
           V.subtract(moment, V.cross(V.subtract(vectorOf(at), centre), pushes));
       if (twist) moment = V.subtract(moment, vectorOf(twist));
     }
-    const bearing: IBearingReader = resting ??
-      prepareBearingReader(
-        contacts.map((contact) => placeContactAt(contact, part, second, from)),
-        gravity,
-        tolerance,
+    let bearing: IBearingReader;
+    if (resting !== null) {
+      bearing = resting;
+    } else {
+      const placed: readonly AutoMovieKinematicsMassSupport.IContact[] = contacts.map(
+        (contact) => placeContactAt(contact, part, second, from),
       );
-    return bearing.read({ force, moment }, centre);
+      if (lastPlaced !== null && sameSupportContacts(lastPlaced.contacts, placed)) {
+        bearing = lastPlaced.reader;
+      } else {
+        bearing = prepareBearingReader(placed, gravity, tolerance, supportSolver);
+        lastPlaced = { contacts: placed, reader: bearing };
+      }
+    }
+    return bearing.read({ force, moment }, centre, exact);
   };
   return { success: true, value: { parts, read } };
 }

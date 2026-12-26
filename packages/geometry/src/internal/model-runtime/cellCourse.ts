@@ -1,12 +1,14 @@
 import type {
   IAutoMovieModelShape,
   IAutoMoviePrimitiveShape,
+  IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IModelForm } from "../model-form/IModelForm";
 import { convexForm } from "../model-form/convexForm";
 import { primitiveForm } from "../model-form/primitiveForm";
+import { prismCell } from "../model-form/prismCell";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
@@ -26,21 +28,46 @@ export function cellCourse(
       throw new RangeError("A part bends along sections that lie apart");
     const between = (p: IAutoMovieVector3, q: IAutoMovieVector3, way: number): IAutoMovieVector3 =>
       way === 0 ? p : way === size ? q : add(p, scale(subtract(q, p), way / size));
+    const isAxisPrism: boolean =
+      type === "extrusion" &&
+      a.points.length === b.points.length &&
+      b.centre.z > a.centre.z &&
+      a.points.every(
+        (point, i) =>
+          point.x === b.points[i]!.x &&
+          point.y === b.points[i]!.y &&
+          point.z === a.centre.z &&
+          b.points[i]!.z === b.centre.z,
+      );
+    const loop: readonly IAutoMovieVector2[] | null = isAxisPrism
+      ? a.points.map(({ x, y }) => ({ x, y }))
+      : null;
     return {
       from: a.centre,
       to: b.centre,
       length: size,
       at: (way) => between(a.centre, b.centre, way),
-      cut: (near, far) => near === 0 && far === size
-        ? form
-        : convexForm([near, far].flatMap((way) =>
-            a.points.map((point, i) => between(point, b.points[i]!, way)),
-          )),
+      cut: (near, far) => {
+        if (near === 0 && far === size) return form;
+        if (loop !== null) {
+          const zNear: number = a.centre.z + (b.centre.z - a.centre.z) * (near / size);
+          const zFar: number = a.centre.z + (b.centre.z - a.centre.z) * (far / size);
+          const sliced: IModelForm | null = prismCell(
+            loop,
+            zFar - zNear,
+            (zNear + zFar) / 2,
+          );
+          if (sliced !== null) return sliced;
+        }
+        return convexForm([near, far].flatMap((way) =>
+          a.points.map((point, i) => between(point, b.points[i]!, way)),
+        ));
+      },
     };
   }
   const { geometry, frame } = form;
   if (geometry.type !== "primitive" || !slender(geometry.shape))
-    throw new RangeError("Only a part with a course bends: a strut, path, bar, plate, box, cylinder, oval with flat ends or solid loft");
+    throw new RangeError("Only a part with a course bends: a strut, path, bar, plate, box, cylinder, oval with flat ends, extrusion or solid loft");
   const { shape } = geometry;
   // A bar has its length as the height, a plate as the depth, and a box wherever it is longest.
   const sizes: { width: number; height: number; depth: number } = shape.type === "box"

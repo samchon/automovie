@@ -59,14 +59,16 @@ export function prepareMeshSpan(
     for (const point of points) held.add(point);
   }
 
-  const pairs: ILoosePair[] = [];
   const walls: Map<number, ILooseWall> = new Map();
-  const led: ReadonlySet<number> = new Set([
+  const ledSet: ReadonlySet<number> = new Set([
     ...ties.map(({ point }) => point),
     ...pins.map(({ point }) => point),
   ]);
+  const activePointList: number[] = [];
+  let pairCount: number = 0;
   for (const [matter, { part, materials, first, count }] of matters.entries()) {
     if (matter < cords.length) continue;
+    let activeSolidsForMatter: number = 0;
     for (
       const [solid, { part: side, solid: { id }, material: other, rigid }] of
       solids.entries()
@@ -90,11 +92,25 @@ export function prepareMeshSpan(
         matter * solids.length + solid,
         runs.length > 1 ? { ...runs[0], runs } : runs[0],
       );
-      for (let point: number = first; point < first + count; ++point)
-        if (!led.has(point))
-          pairs.push({ item: point, points: [point], solid, cord: matter, rule: runs[meshes.kinds[point]].rule, kind: meshes.kinds[point], slot: point * solids.length + solid });
+      ++activeSolidsForMatter;
+    }
+    if (activeSolidsForMatter > 0) {
+      for (let point: number = first; point < first + count; ++point) {
+        if (!ledSet.has(point)) {
+          activePointList.push(point);
+          pairCount += activeSolidsForMatter;
+        }
+      }
     }
   }
+  const activePoints: Uint32Array = Uint32Array.from(activePointList);
+  const lightness: Float64Array = one.masses.map((mass) => (mass > 0 ? 1 / mass : 0));
+  for (const { point } of ties) lightness[point] = 0;
+  for (const { point } of pins) lightness[point] = 0;
+  const ledFlags: readonly boolean[] = Array.from(lightness, (value) => value === 0);
+  let maxRadius: number = 0;
+  for (let i: number = 0; i < radii.length; ++i)
+    if (radii[i]! > maxRadius) maxRadius = radii[i]!;
 
   const [crosses, passes]: readonly Map<number, ILooseCross>[] = [
     new Map(),
@@ -160,8 +176,58 @@ export function prepareMeshSpan(
     // Of an even ground no part of a triangle is nearer than a corner.
     return own.type === "ground" ? null : own;
   });
+  const orders = matters.map((matter, number) => {
+    if (number < cords.length)
+      return { cells: [], threads: [], branches: [] };
+    const own: ReadonlySet<number> = new Set(
+      [...held].filter((point) => point >= matter.first && point < matter.first + matter.count).map(
+        (point) => point - matter.first,
+      ),
+    );
+    return orderMesh(
+      matter,
+      own,
+      meshes.sheets.find((sheet) => sheet.matter === number)?.sheet.threads ?? [],
+    );
+  });
+  const reversedOrders = orders.map((order) => ({
+    cells: [...order.cells].reverse(),
+    threads: [...order.threads].reverse(),
+    branches: order.branches,
+  }));
+  let cachedPairs: readonly ILoosePair[] | null = null;
   return {
-    pairs,
+    get pairs(): readonly ILoosePair[] {
+      if (cachedPairs !== null) return cachedPairs;
+      const built: ILoosePair[] = [];
+      const solidCount: number = solids.length;
+      for (let i: number = 0; i < activePoints.length; ++i) {
+        const point: number = activePoints[i]!;
+        const matter: number = one.owners[point]!;
+        const kind: number = meshes.kinds[point]!;
+        for (let solid: number = 0; solid < solidCount; ++solid) {
+          const whole: ILooseWall | undefined = walls.get(matter * solidCount + solid);
+          if (whole === undefined) continue;
+          const rule: ILooseRule = whole.runs ? whole.runs[kind]!.rule : whole.rule;
+          built.push({
+            item: point,
+            points: [point],
+            solid,
+            cord: matter,
+            rule,
+            kind,
+            slot: point * solidCount + solid,
+          });
+        }
+      }
+      cachedPairs = built;
+      return built;
+    },
+    activePoints,
+    pairCount,
+    lightness,
+    led: ledFlags,
+    maxRadius,
     walls,
     crosses,
     passes,
@@ -169,20 +235,17 @@ export function prepareMeshSpan(
     holds: others,
     solids: walled,
     work: createClearanceWorkspace(walled.flatMap((own) => (own ? [own] : []))),
-    orders: matters.map((matter, number) => {
-      if (number < cords.length)
-        return { cells: [], threads: [], branches: [] };
-      const own: ReadonlySet<number> = new Set(
-        [...held].filter((point) => point >= matter.first && point < matter.first + matter.count).map(
-          (point) => point - matter.first,
-        ),
-      );
-      return orderMesh(
-        matter,
-        own,
-        meshes.sheets.find((sheet) => sheet.matter === number)?.sheet.threads ?? [],
-      );
-    }),
+    orders,
+    reversedOrders,
     shape: shapeMeshes(one, base),
+    solidTreeCache: { tree: null },
+    searchCache: {
+      facetTree: null,
+      edgeTree: null,
+      facetBoxes: new Float64Array(2 * meshes.facets.length),
+      edgeBoxes: new Float64Array(3 * meshes.edges.length),
+      pointBoxes: new Float64Array(6 * meshes.points.length),
+    },
+    sheetMatterCache: meshes.sheets.map(() => null),
   };
 }

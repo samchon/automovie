@@ -152,11 +152,8 @@ function readSuffix(at: string, value: unknown): string {
 }
 
 /**
- * x264 takes a constant rate factor up to 51 for eight-bit samples. At 0 it
- * encodes losslessly, in the High 4:4:4 Predictive profile instead of High.
- *
- * @reference x264, `encoder/encoder.c` and `encoder/set.c`,
- *   https://github.com/mirror/x264
+ * Eight-bit H.264 constant rate factor ranges above 0 up to 51; 0 selects
+ * lossless encoding outside the High profile.
  */
 function readCrf(
   at: string,

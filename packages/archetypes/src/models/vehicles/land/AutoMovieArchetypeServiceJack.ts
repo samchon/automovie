@@ -11,7 +11,7 @@ export namespace AutoMovieArchetypeServiceJack {
    * - `turn`: the crank's turn about +Z, degrees, `jackRise` of lift each turn.
    * - `handle`: the crank's round grip, carried by `turn`.
    * - `lift`: the rack's rise, which follows `turn` up to `jackLift`.
-   * - `saddle`: the top that bears on the hub's `liftPoint`.
+   * - `mount`: the top that bears on the hub's `liftMount`.
    */
   export type Affordance = AutoMovieArchetypeWheelService.JackAffordance;
 
@@ -35,4 +35,7 @@ export namespace AutoMovieArchetypeServiceJack {
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     return createWheelServiceJack(params);
   }
+
+  /** Reference jack mass in kilograms. */
+  export const REFERENCE = { mass: 3 } as const;
 }

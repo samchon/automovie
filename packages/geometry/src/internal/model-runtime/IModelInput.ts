@@ -81,7 +81,7 @@ export interface IModelInput extends IModelDraw {
   readonly origin?: IAutoMovieModelAnchor;
   readonly rig?: IAutoMovieModelRig;
   readonly lights?: readonly IAutoMovieModelLight[];
-  readonly outputs?: readonly IAutoMovieModelOutput[];
+  readonly outputs?: readonly IAutoMovieModelOutput.IDeclared[];
   readonly correction?: IAutoMovieModelDeclaration.IMassBound;
 }
 

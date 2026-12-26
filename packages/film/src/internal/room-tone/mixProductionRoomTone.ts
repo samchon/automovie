@@ -1,4 +1,7 @@
-import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieProductionFrameRate,
@@ -163,16 +166,68 @@ export function mixProductionRoomTone(
       length: last - first,
     });
     const level: number = powBinary64(10, bed.levelDbfs / 20);
-    for (let at: number = first; at < last; ++at) {
-      let value: number = level * loop[(at - first) % loop.length]!;
-      if (at < fadeIn + rise)
-        value *= Math.sin((Math.PI / 2) * ((at - fadeIn + 0.5) / rise));
+    const loopLength: number = loop.length;
+    const fadeInEnd: number = fadeIn + rise;
+    const steadyStart: number = Math.min(last, Math.max(first, fadeInEnd));
+    const steadyEnd: number = Math.max(steadyStart, Math.min(last, fadeOut));
+    const halfPi: number = Math.PI / 2;
+    let loopIndex: number = 0;
+
+    // Fade-in (and any overlapping fade-out on very short beds).
+    for (let at: number = first; at < steadyStart; ++at) {
+      let value: number = level * loop[loopIndex]!;
+      if (++loopIndex === loopLength) loopIndex = 0;
+      if (at < fadeInEnd)
+        value *= AutoMovieGeometryMath.sin(
+          halfPi * ((at - fadeIn + 0.5) / rise),
+        );
       if (at >= fadeOut)
-        value *= Math.cos((Math.PI / 2) * ((at - fadeOut + 0.5) / fall));
-      for (let channel: number = 0; channel < channels; ++channel) {
-        const out: number = at * channels + channel;
-        pcm[out] = pcm[out]! + value * everywhere[channel]!;
+        value *= AutoMovieGeometryMath.cos(
+          halfPi * ((at - fadeOut + 0.5) / fall),
+        );
+      const base: number = at * channels;
+      for (let channel: number = 0; channel < channels; ++channel)
+        pcm[base + channel] = pcm[base + channel]! + value * everywhere[channel]!;
+    }
+
+    // Branchless steady-state interior (no trig or modulo per sample).
+    if (channels === 2) {
+      const w0: number = everywhere[0]!;
+      const w1: number = everywhere[1]!;
+      let out: number = steadyStart * 2;
+      for (let at: number = steadyStart; at < steadyEnd; ++at) {
+        const value: number = level * loop[loopIndex]!;
+        if (++loopIndex === loopLength) loopIndex = 0;
+        pcm[out] = pcm[out]! + value * w0;
+        pcm[out + 1] = pcm[out + 1]! + value * w1;
+        out += 2;
       }
+    } else {
+      let base: number = steadyStart * channels;
+      for (let at: number = steadyStart; at < steadyEnd; ++at) {
+        const value: number = level * loop[loopIndex]!;
+        if (++loopIndex === loopLength) loopIndex = 0;
+        for (let channel: number = 0; channel < channels; ++channel)
+          pcm[base + channel] = pcm[base + channel]! + value * everywhere[channel]!;
+        base += channels;
+      }
+    }
+
+    // Fade-out tail.
+    for (let at: number = steadyEnd; at < last; ++at) {
+      let value: number = level * loop[loopIndex]!;
+      if (++loopIndex === loopLength) loopIndex = 0;
+      if (at < fadeInEnd)
+        value *= AutoMovieGeometryMath.sin(
+          halfPi * ((at - fadeIn + 0.5) / rise),
+        );
+      if (at >= fadeOut)
+        value *= AutoMovieGeometryMath.cos(
+          halfPi * ((at - fadeOut + 0.5) / fall),
+        );
+      const base: number = at * channels;
+      for (let channel: number = 0; channel < channels; ++channel)
+        pcm[base + channel] = pcm[base + channel]! + value * everywhere[channel]!;
     }
   }
   return warnings;

@@ -48,7 +48,7 @@ describe("AutoMovieArchetypeLeverMachine", (): void => {
   test("offers a roller to a leg, handles to the hands and a roller over the thighs", (): void => {
     const legs = prepareArchetype(AutoMovieArchetypeLeverMachine.create({ ...seatedCurl }));
     assertNear(legs.affordance("roller").radius!, seatedCurl.end.diameter / 2, "roller");
-    assertNear(legs.site("lapHold").y, seatedCurl.seat.height + seatedCurl.lap.rise, "lap");
+    assertNear(legs.site("lapRest").y, seatedCurl.seat.height + seatedCurl.lap.rise, "lap");
     const hands = prepareArchetype(AutoMovieArchetypeLeverMachine.create({ ...chestPress }));
     assertNear(
       hands.site("leftGrip").x - hands.site("rightGrip").x, chestPress.lever.spacing - chestPress.end.length, "grips",
@@ -77,7 +77,7 @@ describe("AutoMovieArchetypeLeverMachine", (): void => {
   test("reports arms in the seat, a stack through its beam and more plates than it has", (): void => {
     for (const [change, reason] of [
       [{ pivot: { ...extension.pivot, ahead: -0.1 }, lever: { ...extension.lever, spacing: 0.3 } }, /arm-left enters .* seat/],
-      [{ stack: { ...extension.stack, rise: 1.5 } }, /under its beam/],
+      [{ stack: { ...extension.stack, rise: 1.5 } }, /stack-lifted enters .* into top/],
       [{ stack: { ...extension.stack, selected: extension.stack.mass + 1 } }, /selected|pin stands/],
       [{ end: { type: "handles", length: 0.5, diameter: 0.03 } }, /handle-left enters/],
       [{ stack: { ...extension.stack, rodSpacing: extension.stack.width } }, /rods run through the plates/],

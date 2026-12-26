@@ -41,9 +41,31 @@ export function matchRecoveryImageFeatures(
       "camera-matches: features of two extractors cannot be compared",
       "Observe both pictures with one extractor.",
     );
+  if (ratio > 0 && ratio <= 1) {
+    // Valid first-to-second distance ratio in (0, 1].
+  } else
+    return refuseRecoveryAdmission(
+      "$input.ratio",
+      ratio,
+      "A finite distance ratio in (0, 1].",
+      "camera-matches: distance ratio must lie in (0, 1]",
+      "Supply a finite ratio in (0, 1].",
+    );
+  if (Number.isSafeInteger(maxPairs) && maxPairs >= 0) {
+    // Valid nonnegative integer comparison budget.
+  } else
+    return refuseRecoveryAdmission(
+      path,
+      maxPairs,
+      "A finite nonnegative integer descriptor comparison budget.",
+      "camera-matches: nonnegative integer pair budget required",
+      "Supply a finite nonnegative integer maxPairs.",
+    );
   const first: typeof one.points = one.points,
     second: typeof other.points = other.points;
-  if (pairs > maxPairs)
+  if (pairs >= 0 && pairs <= maxPairs) {
+    // Comparison workload fits the declared budget.
+  } else
     return undecidedRecoveryFinding(
       path,
       { termination: "exhausted", required: pairs, limit: maxPairs, unit: "pairs" },
@@ -93,20 +115,20 @@ export function matchRecoveryImageFeatures(
   for (let i: number = 0; i < first.length; i++) {
     const j: number = forwardIndex[i]!;
     if (
-      j < 0 ||
-      reverseIndex[j] !== i ||
-      reverse[j]! >= reverseSecond[j]! ||
-      forward[i]! >= ratio * ratio * forwardSecond[i]!
-    )
-      continue;
-    matches.push({
-      firstIndex: i,
-      secondIndex: j,
-      first: [first[i]!.point[0], first[i]!.point[1]],
-      second: [second[j]!.point[0], second[j]!.point[1]],
-      squaredDescriptorDistance: forward[i]!,
-      descriptorDistanceRatio: Math.sqrt(forward[i]! / forwardSecond[i]!),
-    });
+      j >= 0 &&
+      reverseIndex[j] === i &&
+      reverse[j]! < reverseSecond[j]! &&
+      forward[i]! < ratio * ratio * forwardSecond[i]!
+    ) {
+      matches.push({
+        firstIndex: i,
+        secondIndex: j,
+        first: [first[i]!.point[0], first[i]!.point[1]],
+        second: [second[j]!.point[0], second[j]!.point[1]],
+        squaredDescriptorDistance: forward[i]!,
+        descriptorDistanceRatio: Math.sqrt(forward[i]! / forwardSecond[i]!),
+      });
+    }
   }
   return { success: true, value: matches };
 }

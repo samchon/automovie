@@ -6,7 +6,7 @@ export function selectPiece(
   curve: IAutoMovieViewConic.ICurve,
   phi: number,
 ): Selection | null {
-  if (curve.failure !== null) return null;
+  if (curve.failure !== null || !Number.isFinite(phi)) return null;
   const turn: number = 2 * Math.PI;
   const quarter: number = Math.PI / 2;
   const remainder: number = phi % turn;

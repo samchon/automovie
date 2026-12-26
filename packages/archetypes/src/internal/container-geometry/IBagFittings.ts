@@ -2,6 +2,7 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelJoint,
   IAutoMovieModelSite,
 } from "@automovie/interface";
@@ -18,6 +19,9 @@ export interface IBagFittings {
 
   /** What turns or slides. */
   joints: readonly Node<IAutoMovieModelJoint<Affordance>>[];
+
+  /** Overlapping joins declared by the fittings. */
+  fits?: readonly Node<IAutoMovieModelFit>[];
 
   /** The places a hand, a wearer or a load takes. */
   sites: readonly Node<IAutoMovieModelSite<Affordance>>[];

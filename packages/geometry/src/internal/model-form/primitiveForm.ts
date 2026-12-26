@@ -6,11 +6,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { buildPhysicalHullFaces } from "../convex-hull/physical-hull/buildPhysicalHullFaces";
 import { capsuleMass } from "../physical-mass-properties/capsuleMass";
-import { tessellate } from "../primitive-meshing/tessellate";
+import { roundCounts } from "../primitive-meshing/roundCounts";
 import { identity } from "../rigid-transforms/transform/identity";
 import type { IModelForm } from "./IModelForm";
+import { roundPrimitiveHull } from "./roundPrimitiveHull";
 
 /**
  * The form of a primitive about the Y axis. The base of a cone is at half its height, so its
@@ -59,22 +59,13 @@ export function primitiveForm(
         : { ...base, kind: "capsule", radius: r, halfLength };
       ({ volume, inertia: unit } = capsuleMass(r, halfLength));
     } else {
+      const halfHeight: number = h / 2;
+      if (!(halfHeight > 0))
+        throw new RangeError("Unrepresentable primitive half-height");
       const rr: number = r * r;
       const cylinder: number = Math.PI * rr * h;
       let radial: number;
       let axial: number;
-      const positions: number[] = tessellate(shape).positions;
-      const pointCount: number = positions.length / 3;
-      const points: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(
-        pointCount,
-      );
-      for (let j: number = 0; j < pointCount; ++j) {
-        const i: number = 3 * j;
-        points[j] =
-          { x: positions[i]!, y: positions[i + 1]!, z: positions[i + 2]! };
-      }
-      const hull = buildPhysicalHullFaces(points);
-      solid = { ...base, kind: "hull", points: hull.vertices, hull };
       if (shape.type === "cone") {
         volume = cylinder / 3;
         centroid.y = h / 4;
@@ -86,14 +77,25 @@ export function primitiveForm(
         axial = rr / 2;
       }
       unit = { x: radial, y: axial, z: radial };
+      // Check moments before tessellating so huge radii cannot overflow segment counts or OOM.
+      if (
+        !(volume > 0) ||
+        !Number.isFinite(volume) ||
+        !(Math.min(unit.x, unit.y, unit.z) > 0) ||
+        !Number.isFinite(Math.max(unit.x, unit.y, unit.z))
+      )
+        throw new RangeError("Primitive moments out of range");
+      const { sides }: ReturnType<typeof roundCounts> = roundCounts(shape);
+      const hull = roundPrimitiveHull(shape.type, r, h, sides);
+      solid = { ...base, kind: "hull", points: hull.vertices, hull };
     }
   }
   // Own volume and inertia products can overflow binary64 on huge primitives.
   if (
-    volume <= 0 ||
-    volume === Infinity ||
-    Math.min(unit.x, unit.y, unit.z) <= 0 ||
-    Math.max(unit.x, unit.y, unit.z) === Infinity
+    !(volume > 0) ||
+    !Number.isFinite(volume) ||
+    !(Math.min(unit.x, unit.y, unit.z) > 0) ||
+    !Number.isFinite(Math.max(unit.x, unit.y, unit.z))
   )
     throw new RangeError("Primitive moments out of range");
   return {

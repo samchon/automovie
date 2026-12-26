@@ -7,9 +7,10 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { TISSUE_BOX_COLORS } from "../../../internal/tissue-box/TISSUE_BOX_COLORS";
+import { TISSUE_BOX_REFERENCE } from "../../../internal/tissue-box/TISSUE_BOX_REFERENCE";
 import { TISSUE_BOX_UNITS } from "../../../internal/tissue-box/TISSUE_BOX_UNITS";
 import { createTissueBoxArchetype } from "../../../internal/tissue-box/createTissueBoxArchetype";
-import { TISSUE_BOX_COLORS } from "../../../internal/tissue-box/TISSUE_BOX_COLORS";
 
 /** Declares a tissue dispenser box with a slot and a protruding tissue. */
 export namespace AutoMovieArchetypeTissueBox {
@@ -138,40 +139,11 @@ export namespace AutoMovieArchetypeTissueBox {
    * One carton of each kind for a hundred tissues. The outside and the mass of
    * the full box are a maker's; the board, the slot and the tissue's tip are
    * estimates.
-   *
-   * @reference Tork, Soft Facial Tissues White 140280,
-   *   https://www.torkglobal.com/gb/en/product/140280: the flat box 225 x 115 x
-   *   52 mm and 162.58 g gross.
-   * @reference Tork, Soft Facial Tissue Cube Box White 140278,
-   *   https://www.torkglobal.com/gb/en/product/140278: the cube 111 x 111 x 124
-   *   mm and 161.58 g gross.
    */
   export const REFERENCE: Readonly<{
     rectangular: Readonly<Record<SharedDimension | "length" | "width", number>>;
     cube: Readonly<Record<SharedDimension | "side", number>>;
-  }> = {
-    rectangular: {
-      length: 0.225,
-      width: 0.115,
-      height: 0.052,
-      wallThickness: 0.002,
-      slotLength: 0.13,
-      slotWidth: 0.025,
-      tipHeight: 0.04,
-      tipThickness: 0.001,
-      mass: 0.16258,
-    },
-    cube: {
-      side: 0.111,
-      height: 0.124,
-      wallThickness: 0.002,
-      slotLength: 0.06,
-      slotWidth: 0.03,
-      tipHeight: 0.04,
-      tipThickness: 0.001,
-      mass: 0.16158,
-    },
-  };
+  }> = TISSUE_BOX_REFERENCE;
 
   /** Source position and optional scene ID of any kind. */
   export interface IShared

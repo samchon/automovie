@@ -27,6 +27,7 @@ export function scatterCopies(
   part: (name: string) => IModelPlacement, anchor: (
     a: IAutoMovieModelAnchor,
   ) => IAutoMovieTransform,
+  tell?: (reason: string) => void,
 ): {
   frame: IAutoMovieTransform; count: number; unit: number;
   read: (index: number) => {
@@ -38,6 +39,7 @@ export function scatterCopies(
     area,
     part,
     anchor,
+    tell,
   );
   if (!Number.isInteger(count) || !Number.isInteger(seed) || seed < 0 || seed > 0xffffffff ||
     (vary?.tone ??

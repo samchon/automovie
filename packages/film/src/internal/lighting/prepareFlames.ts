@@ -1,6 +1,6 @@
 import {
   AutoMovieGeometryQuaternion,
-  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
@@ -10,6 +10,7 @@ import type {
   IAutoMovieFilmView,
   IAutoMovieFlameCue,
   IAutoMovieModelPlace,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -60,18 +61,31 @@ export function prepareFlames(
         cue.on.start < second && second <= cue.on.end : cue.on.start <= second && second < cue.on.end);
       if (light)
         intensities.set(light.id, visible ? light.intensity * area / surface.mean : 0);
-      const body: ISceneReader.IMoved | undefined = placement &&
-        moved.find((item): boolean => placementMatches(placement, item.placement));
+      const body: ISceneReader.IMoved | undefined =
+        placement && moved.length > 0
+          ? moved.find((item): boolean => placementMatches(placement, item.placement))
+          : undefined;
       const root: IAutoMovieRigidTransform | undefined = body?.root ?? placement?.frame;
+      const rootInv: IAutoMovieQuaternion | null = root
+        ? AutoMovieGeometryQuaternion.inverse(root.rotation)
+        : null;
       const carried: IAutoMovieRigidTransform | null = body?.carried(site) ?? null;
       // A flame is drawn in the axes of its prop.
-      const held: IAutoMovieRigidTransform = carried
-        ? AutoMovieGeometryRigidTransform.prepareRelative(body!.root)(carried)
+      const held: IAutoMovieRigidTransform = carried && root && rootInv
+        ? {
+            position: AutoMovieGeometryQuaternion.rotateVector(
+              rootInv,
+              AutoMovieGeometryVector3.subtract(carried.position, root.position),
+            ),
+            rotation: AutoMovieGeometryQuaternion.normalize(
+              AutoMovieGeometryQuaternion.multiply(rootInv, carried.rotation),
+            ),
+          }
         : { position: site.frame.translation, rotation: site.frame.rotation };
       return {
         id: cue.id, node: cue.node, visible, mesh,
-        frame: { position: held.position, rotation: surface.rise && root ?
-          AutoMovieGeometryQuaternion.multiply(AutoMovieGeometryQuaternion.inverse(root.rotation), surface.rise) : held.rotation },
+        frame: { position: held.position, rotation: surface.rise && rootInv ?
+          AutoMovieGeometryQuaternion.multiply(rootInv, surface.rise) : held.rotation },
         emission: { color: emission.color, luminance: emission.luminance },
         translucent: surface.rise !== null,
       };

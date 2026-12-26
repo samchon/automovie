@@ -189,10 +189,10 @@ test("measured section and height drive a coupled length fitting", (): void => {
       { runs: [{ piece: "p", run: "right" }], equals: "level" },
     ] }],
     pieces: [{ id: "p", grain: { x: 1, y: 0 }, runs: [
-      { id: "base", from: { x: 0, y: 0 }, allowance: 0 },
-      { id: "right", from: { x, y: 0 }, allowance: 0 },
-      { id: "top", from: { x, y }, allowance: 0 },
-      { id: "left", from: { x: 0, y }, allowance: 0 },
+      { id: "base", from: { x: 0, y: 0 }, allowance: 0, opening: "rim" },
+      { id: "right", from: { x, y: 0 }, allowance: 0, opening: "rim" },
+      { id: "top", from: { x, y }, allowance: 0, opening: "rim" },
+      { id: "left", from: { x: 0, y }, allowance: 0, opening: "rim" },
     ] }] },
   });
   assert.ok(result.success, JSON.stringify(result));
@@ -208,10 +208,10 @@ test("a fitting that its condition leaves out keeps the starting value of its un
       ...base, density: null, figures: [{ id: "wide", value: wide }], unknowns: [{ id: "width", from: 0.75, below: 2 }],
       solve: [{ when: { figure: "wide", positive: true }, unknowns: ["width"], lengths: [{ runs: [{ piece: "p", run: "base" }], equals: 0.25 }] }],
       pieces: [{ id: "p", grain: { x: 1, y: 0 }, runs: [
-        { id: "base", from: { x: 0, y: 0 }, allowance: 0 },
-        { id: "right", from: { x, y: 0 }, allowance: 0 },
-        { id: "top", from: { x, y: 1 }, allowance: 0 },
-        { id: "left", from: { x: 0, y: 1 }, allowance: 0 },
+        { id: "base", from: { x: 0, y: 0 }, allowance: 0, opening: "rim" },
+        { id: "right", from: { x, y: 0 }, allowance: 0, opening: "rim" },
+        { id: "top", from: { x, y: 1 }, allowance: 0, opening: "rim" },
+        { id: "left", from: { x: 0, y: 1 }, allowance: 0, opening: "rim" },
       ] }],
     } });
     assert.ok(result.success, JSON.stringify(result));
@@ -356,6 +356,80 @@ test("a solid that cannot be had is told and left out, and the rest is cut", ():
     ["reference", ["solids", 3, "id"]],
   ]);
   assert.deepEqual(result.value!.solids!.map(({ id, mass }) => [id, mass]), [["light", 0]]);
+});
+
+test("a solid derives its mass from bulk density and built shape volume, and reports missing or dual weight inputs", (): void => {
+  const cube = { type: "box", width: 0.02, height: 0.01, depth: 0.05 } as const;
+  const result: ReturnType<typeof cutGarment> = cutGarment({ sections: {}, garment: {
+    ...base,
+    sites: [{ type: "ledge", id: "edge", at: { type: "run", piece: "front", run: "right" } }],
+    solids: [
+      { id: "brass", site: "edge", shape: cube, density: 8500 },
+      { id: "neither", site: "edge", shape: cube },
+      { id: "both", site: "edge", shape: cube, mass: 0.05, density: 8500 },
+      { id: "bothInvalidDensity", site: "edge", shape: cube, mass: 0.05, density: 0 },
+      { id: "zeroDensity", site: "edge", shape: cube, density: 0 },
+    ],
+  } });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map(({ kind, segments }) => [kind, segments]), [
+    ["range", ["solids", 1, "mass"]],
+    ["range", ["solids", 2, "density"]],
+    ["range", ["solids", 3, "density"]],
+    ["range", ["solids", 4, "density"]],
+  ]);
+  const bothInvalidFinding = result.errors.find(
+    ({ segments }) => segments[0] === "solids" && segments[1] === 3,
+  );
+  assert.match(bothInvalidFinding!.reason, /not both/);
+  const byId = new Map(result.value!.solids!.map((solid) => [solid.id, solid.mass]));
+  assert.ok(Math.abs(byId.get("brass")! - 0.02 * 0.01 * 0.05 * 8500) < 1e-12);
+  assert.equal(byId.get("neither"), 0);
+  assert.equal(byId.get("both"), 0.05);
+  assert.equal(byId.get("bothInvalidDensity"), 0.05);
+  assert.equal(byId.get("zeroDensity"), 0);
+});
+
+test("a site with stops moves with its solid to the last shut closure, and unknown stop closures are left out", (): void => {
+  const result: ReturnType<typeof cutGarment> = cutGarment({ sections: {}, garment: {
+    ...base,
+    pieces: [rectangle("a"), rectangle("b")],
+    closures: [
+      { id: "low", left: { panel: "a", point: { x: 0, y: 0.4 } }, right: { panel: "b", point: { x: 2, y: 0.4 } } },
+      { id: "high", left: { panel: "a", point: { x: 0, y: 0.8 } }, right: { panel: "b", point: { x: 2, y: 0.8 } } },
+    ],
+    sites: [{
+      type: "ledge",
+      id: "pull",
+      at: { type: "line", piece: "a", points: [{ x: 0, y: 0.2 }, { x: 0, y: 0.1 }] },
+      stops: [
+        { closure: "low", at: { type: "line", piece: "a", points: [{ x: 0, y: 0.45 }, { x: 0, y: 0.35 }] } },
+        { closure: "high", at: { type: "line", piece: "a", points: [{ x: 0, y: 0.85 }, { x: 0, y: 0.75 }] } },
+      ],
+    }],
+    solids: [{ id: "pull", site: "pull", shape: { type: "sphere", radius: 0.01 }, mass: 0.004 }],
+  } });
+  assert.ok(result.success, JSON.stringify(result));
+  const { flat } = result.value.topology!;
+  const positions: number[] = flat.flatMap(({ x, y }) => [x, y, 0]);
+  const yAt = (fastened?: readonly string[]): number =>
+    AutoMovieGeometryGarment.placeSolids("coat", result.value, positions, fastened).parts[0]!.transform!.translation.y;
+  assert.ok(Math.abs(yAt() - 0.15) < 1e-9);
+  assert.ok(Math.abs(yAt([]) - 0.15) < 1e-9);
+  assert.ok(Math.abs(yAt(["low"]) - 0.4) < 1e-9);
+  assert.ok(Math.abs(yAt(["low", "high"]) - 0.8) < 1e-9);
+  const bad = cutGarment({ sections: {}, garment: {
+    ...base,
+    sites: [{
+      type: "ledge",
+      id: "pull",
+      at: { type: "run", piece: "front", run: "right" },
+      stops: [{ closure: "missing", at: { type: "run", piece: "front", run: "right" } }],
+    }],
+  } });
+  assert.ok(!bad.success);
+  assert.deepEqual(bad.errors.map(({ kind, segments }) => [kind, segments]), [["reference", ["sites", 0, "stops", 0, "closure"]]]);
+  assert.equal(bad.value!.sites[0]!.stops, undefined);
 });
 
 test("each site keeps to its place and axes on cloth that is turned, moved and bent", (): void => {
@@ -879,8 +953,8 @@ describe("openings inside a piece", (): void => {
     assert.equal(result.value.topology!.rims.find(({ names }) => names[0] === "eye")!.particles.length, 16);
   });
 
-  it("hangs a bag from the upper lip, and a line across the opening ends at the lips", () => {
-    const result = cut([hanging], {
+  it.each([0, 0.01])("hangs a bag from the upper lip with %s m allowance, and a line across the opening ends at the lips", (allowance) => {
+    const result = cut([{ ...hanging, legs: [{ ...hanging.legs[0], allowance }, hanging.legs[1]] }], {
       pieces: [bag],
       seams: [{ id: "hang", a: [{ panel: "front", edge: "upper", from: 0, to: 1 }], b: [{ panel: "bag", edge: "top", from: 1, to: 0 }] }],
       overlays: [{ id: "sides", side: "inner", runs: ["left", "base", "right"].map((edge) => ({ panel: "bag", edge, from: 0, to: 1 })),
@@ -890,8 +964,23 @@ describe("openings inside a piece", (): void => {
     });
     assert.ok(result.success, JSON.stringify(result));
     const topology = result.value.topology!;
-    assert.ok(Math.abs(weigh(topology) - (2 - 0.006 + 0.18)) < 1e-9);
     const { a, b } = topology.seams.find(({ id }) => id === "hang")!;
+    // Only the upper lip has a seam allowance. Each adjacent triangle gives
+    // one third of its area to each corner under the pressed seam.
+    let turned: number = 0;
+    if (allowance > 0) {
+      const lip = new Set(a);
+      for (const [i, count] of topology.plies!.entries())
+        assert.equal(count, lip.has(i) ? 2 : 1);
+      for (let i: number = 0; i < topology.indices.length; i += 3) {
+        const triangle = topology.indices.slice(i, i + 3);
+        const [p, q, r] = triangle.map((v) => topology.flat[v]!);
+        const area = Math.abs(p!.x * (q!.y - r!.y) + q!.x * (r!.y - p!.y) + r!.x * (p!.y - q!.y)) / 2;
+        turned += area * triangle.filter((v) => lip.has(v)).length / 3;
+      }
+      assert.ok(turned > 0);
+    }
+    assert.ok(Math.abs(weigh(topology) - (2 - 0.006 + 0.18 + turned)) < 1e-9);
     // The line across the piece gives the upper lip a station, and the bag receives it.
     assert.deepEqual(b.map((v) => Math.round(topology.flat[v]!.x * 1e6) / 1e6), [0, 0.3, 0.6]);
     for (const [i, v] of a.entries()) assert.equal(topology.particles[v], topology.particles[b[i]!]);
@@ -935,6 +1024,28 @@ describe("openings inside a piece", (): void => {
       assert.equal(result.value.topology!.seams.length, 0);
       assert.equal(result.value.topology!.sites, undefined);
     }
+  });
+
+  it("cascades a dropped opening seam to the attached bag overlay onto the same piece", () => {
+    const result = cut([{ ...hanging, to: { x: 2.1, y: 0.6 } }], {
+      pieces: [bag],
+      seams: [{ id: "hang", a: [{ panel: "front", edge: "upper", from: 0, to: 1 }], b: [{ panel: "bag", edge: "top", from: 1, to: 0 }] }],
+      overlays: [{
+        id: "sides",
+        side: "inner",
+        runs: ["left", "base", "right"].map((edge) => ({ panel: "bag", edge, from: 0, to: 1 })),
+        // Deliberately extends past the piece edge alongside the invalid opening: must be dropped with the opening.
+        onto: { piece: "front", points: [{ x: 0.7, y: 0.6 }, { x: 0.7, y: 0.3 }, { x: 2.1, y: 0.3 }, { x: 2.1, y: 0.6 }] },
+      }],
+    });
+    assert.ok(result.success, JSON.stringify(result));
+    assert.deepEqual(result.value.overlays, []);
+    assert.equal(result.value.topology!.seams.length, 0);
+    assert.equal(result.value.topology!.overlays, undefined);
+    assert.match(result.warnings![0]!.reason, /with the seam hang, with the overlay sides/);
+    const pouch = result.value.pattern.panels.find(({ id }) => id === "bag")!;
+    for (const edge of ["top", "left", "base", "right"])
+      assert.deepEqual(pouch.edges.find(({ id }) => id === edge)!.loose, [{ from: 0, to: 1, opening: "front.mouth" }]);
   });
 
   it("leaves only the stretch open that the lost seam held, and keeps the seam beside it", () => {
@@ -1017,4 +1128,72 @@ describe("darts of any outline", (): void => {
     }
     assert.ok(cut({ innerDarts: [{ ...lens, legs: [{}, lens.legs[1]], ease: "spread" }] }).success);
   });
+});
+
+test("fitted nonlinear seam converges within cutStitch near tolerance without ease mismatch", (): void => {
+  const height: IAutoMovieGarmentDeclaration.Coordinate = { at: 0, plus: { rise: 1 } };
+  const result = cutGarment({
+    sections: {},
+    garment: {
+      ...base,
+      unknowns: [{ id: "rise", from: 0.4, above: 0.05, below: 3 }],
+      solve: [
+        {
+          unknowns: ["rise"],
+          lengths: [
+            {
+              runs: [{ piece: "front", run: "side" }],
+              equals: { runs: [{ piece: "back", run: "side" }] },
+            },
+          ],
+        },
+      ],
+      pieces: [
+        {
+          id: "front",
+          grain: { x: 0, y: 1 },
+          runs: [
+            { id: "hem", from: { x: 0, y: 0 }, allowance: 0.01, opening: "hem" },
+            {
+              id: "side",
+              from: { x: 0.5, y: 0 },
+              segments: 12,
+              bend: [{ x: 0.72, y: 0.35 }, { x: 0.58, y: height }],
+              allowance: 0.01,
+            },
+            { id: "waist", from: { x: 0.5, y: height }, allowance: 0.01, opening: "waist" },
+            { id: "centre", from: { x: 0, y: height }, allowance: 0.01, opening: "centre" },
+          ],
+        },
+        {
+          id: "back",
+          grain: { x: 0, y: 1 },
+          runs: [
+            { id: "hem", from: { x: 0, y: 0 }, allowance: 0.01, opening: "hem" },
+            { id: "centre", from: { x: 0.5, y: 0 }, allowance: 0.01, opening: "centre" },
+            { id: "waist", from: { x: 0.5, y: 1.1 }, allowance: 0.01, opening: "waist" },
+            { id: "side", from: { x: 0, y: 1.1 }, allowance: 0.01 },
+          ],
+        },
+      ],
+      seams: [
+        {
+          id: "outseam",
+          a: [{ panel: "front", edge: "side", from: 0, to: 1 }],
+          b: [{ panel: "back", edge: "side", from: 1, to: 0 }],
+        },
+      ],
+    },
+  });
+  assert.ok(result.success, JSON.stringify(result));
+  assert.equal(result.value.topology!.seams.length, 1);
+  // Residual between fitted curved front side and straight back side stays at weld rounding.
+  const frontSide = result.value.pattern.panels[0]!.edges.find(({ id }) => id === "side")!.points;
+  let frontLength: number = 0;
+  for (let i: number = 1; i < frontSide.length; ++i)
+    frontLength += Math.hypot(
+      frontSide[i]!.x - frontSide[i - 1]!.x,
+      frontSide[i]!.y - frontSide[i - 1]!.y,
+    );
+  assert.ok(Math.abs(frontLength - 1.1) <= 1e-11, `${frontLength}`);
 });

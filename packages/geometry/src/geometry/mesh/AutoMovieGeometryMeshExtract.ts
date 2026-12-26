@@ -26,6 +26,7 @@ import type {
 import { AutoMovieGeometryNaturalSpline } from "../curve/AutoMovieGeometryNaturalSpline";
 import { AutoMovieGeometrySolidVector } from "../solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieMeshSectionFrame } from "./IAutoMovieMeshSectionFrame";
+import { hypotBinary64 } from "../../internal/binary64/binary64Operations";
 
 /**
  * Reverse extraction of sparse 2D lines from a dense triangle mesh: exact plane
@@ -375,14 +376,14 @@ export namespace AutoMovieGeometryMeshExtract {
     for (let i: number = 1; i < n; ++i)
       t.push(
         t[i - 1]! +
-          Math.hypot(
+          hypotBinary64(
             points[i]![0] - points[i - 1]![0],
             points[i]![1] - points[i - 1]![1],
           ),
       );
     const length: number =
       t[n - 1]! +
-      Math.hypot(
+      hypotBinary64(
         points[0]![0] - points[n - 1]![0],
         points[0]![1] - points[n - 1]![1],
       );
@@ -440,14 +441,14 @@ export namespace AutoMovieGeometryMeshExtract {
     function sagitta(first: number, last: number, sign: number): number {
       const a: readonly [number, number] = pt(first - 1);
       const b: readonly [number, number] = pt(last + 1);
-      const d: number = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const d: number = hypotBinary64(b[0] - a[0], b[1] - a[1]);
       let out: number = -Infinity;
       for (let k: number = first; k <= last; ++k) {
         const p: readonly [number, number] = pt(k);
         out = Math.max(
           out,
           d === 0
-            ? Math.hypot(p[0] - a[0], p[1] - a[1])
+            ? hypotBinary64(p[0] - a[0], p[1] - a[1])
             : (sign *
                 ((b[1] - a[1]) * (p[0] - a[0]) -
                   (b[0] - a[0]) * (p[1] - a[1]))) /
@@ -514,7 +515,7 @@ export namespace AutoMovieGeometryMeshExtract {
     if (stations.length < 2)
       throw new Error("A profile curve needs loops at two stations at least");
     for (let i: number = 1; i < stations.length; ++i)
-      if (stations[i]!.station <= stations[i - 1]!.station)
+      if (!(stations[i]!.station > stations[i - 1]!.station))
         throw new Error(
           "Profile loops must be in strictly increasing station order",
         );
@@ -924,14 +925,14 @@ export namespace AutoMovieGeometryMeshExtract {
         const last: [number, number] | undefined = points.at(-1);
         if (
           last === undefined ||
-          Math.hypot(p[0] - last[0], p[1] - last[1]) > near
+          hypotBinary64(p[0] - last[0], p[1] - last[1]) > near
         )
           points.push(p);
       }
       if (
         closed &&
         points.length > 1 &&
-        Math.hypot(
+        hypotBinary64(
           points[0]![0] - points.at(-1)![0],
           points[0]![1] - points.at(-1)![1],
         ) <= near
@@ -978,7 +979,7 @@ export namespace AutoMovieGeometryMeshExtract {
       p: readonly [number, number],
       q: readonly [number, number],
     ): number {
-      return Math.hypot(p[0] - q[0], p[1] - q[1]);
+      return hypotBinary64(p[0] - q[0], p[1] - q[1]);
     }
     for (const reversible of [false, true]) {
       for (;;) {

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSanitary } from "../../models/architecture/interior/AutoMovieArchetypeSanitary";
+import type { SanitaryDimension } from "./SanitaryDimension";
 import type { AutoMovieArchetypeToilet } from "../../models/architecture/interior/AutoMovieArchetypeToilet";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
@@ -176,6 +176,15 @@ export function createToiletArchetype(
         child: { part: "tank", align: { y: "min", z: "min" } },
       },
     ],
+    fits: [
+      // The rear block runs into the bowl's wall and foot to close the gap.
+      {
+        parts: ["rear", "bowl", "foot"],
+        depth: scaled(0.5, difference(seatDepth, openingDepth)),
+      },
+      // The flush stem ends in the flush lever's axis.
+      { parts: ["flush-stem", "flush-lever"], depth: flush.thick / 2 },
+    ],
     joints: [
       {
         id: "lid",
@@ -254,7 +263,7 @@ export function createToiletArchetype(
     },
   };
 }
-type Dimension = AutoMovieArchetypeSanitary.Dimension;
+type Dimension = SanitaryDimension;
 
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 

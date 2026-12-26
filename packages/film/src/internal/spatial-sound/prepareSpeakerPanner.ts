@@ -1,4 +1,7 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 const add = AutoMovieGeometryVector3.add;
@@ -16,7 +19,7 @@ const COPLANAR: number = 1e-9;
  * the listener inside the hull, because no direction is more than 54.8 degrees
  * from an axis.
  */
-const NEAR: number = Math.cos((35 * Math.PI) / 180);
+const NEAR: number = AutoMovieGeometryMath.cos((35 * Math.PI) / 180);
 
 const AXES: readonly IAutoMovieVector3[] = [
   { x: 1, y: 0, z: 0 },
@@ -38,9 +41,7 @@ const AXES: readonly IAutoMovieVector3[] = [
  * loudspeakers next to it. A facet of more than three corners is split around
  * an imagined one in its middle, which keeps its symmetry.
  *
- * @reference EBU ADM Renderer, `ear/core/point_source.py`, classes `Triplet`,
- *   `VirtualNgon` and `PointSourcePannerDownmix`,
- *   https://github.com/ebu/ebu_adm_renderer/blob/master/ear/core/point_source.py
+ * @reference [EBU ADM Renderer](https://github.com/ebu/ebu_adm_renderer): point-source triplet and virtual n-gon panning
  * @param speakers Unit vectors to one or more loudspeakers.
  */
 export function prepareSpeakerPanner(
@@ -169,7 +170,7 @@ function hullFacets(
           subtract(points[members[0]!]!, scale(normal, height)),
         );
         const second: IAutoMovieVector3 = cross(normal, first);
-        const angle = (n: number): number => Math.atan2(
+        const angle = (n: number): number => AutoMovieGeometryMath.atan2(
           dot(points[n]!, second),
           dot(points[n]!, first),
         );

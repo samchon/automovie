@@ -4,7 +4,6 @@ import {
   AutoMovieGeometryRec709Xyz,
 } from "@automovie/geometry";
 import type {
-  AutoMovieToneMapping,
   IAutoMovieCameraIntent,
   IAutoMovieFilmLook,
   IAutoMovieFilmOptics,
@@ -14,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { applyFilmLook } from "../internal/render/applyFilmLook";
+import { applyToneCurve } from "../internal/render/applyToneCurve";
 import { filmLensFromView } from "../internal/render/filmLensFromView";
 import { resolveFilmLens } from "../internal/render/resolveFilmLens";
 
@@ -201,8 +201,9 @@ export namespace AutoMovieFilmResponse {
    * @param props The frame's second, the frame rate, the optics and the field
    *   of view.
    * @returns `samples` samples in drawing order.
-   * @throws Error when the optics has no `samples`, or `fps` or `fovY` is out
-   *   of range.
+   * @throws Error when the optics has no `samples`, `samples` is not an integer
+   *   in `[2, 2^32 - 1]`, `fps` is not in `(0, Infinity)`, or `fovY` is not in
+   *   `(0, 180)`.
    */
   export function planAutoMovieFilmSamples(
     props: IAutoMoviePlanFilmSamples.IProps,
@@ -210,9 +211,15 @@ export namespace AutoMovieFilmResponse {
     const count: number | undefined = props.optics.samples;
     if (count === undefined)
       throw new Error("planAutoMovieFilmSamples: the optics set no samples.");
-    if (props.fps <= 0)
-      throw new Error("planAutoMovieFilmSamples: fps must be above zero.");
-    if (props.fovY <= 0 || props.fovY >= 180)
+    if (!Number.isInteger(count) || count < 2 || count > MAX_SAMPLES)
+      throw new Error(
+        "planAutoMovieFilmSamples: samples must be an integer within [2, 4294967295].",
+      );
+    if (!(0 < props.fps && props.fps < Infinity))
+      throw new Error(
+        "planAutoMovieFilmSamples: fps must be within (0, Infinity).",
+      );
+    if (!(0 < props.fovY && props.fovY < 180))
       throw new Error("planAutoMovieFilmSamples: fovY must be within (0, 180).");
 
     const interval: number =
@@ -225,10 +232,11 @@ export namespace AutoMovieFilmResponse {
         ? 0
         : GATE_HEIGHT /
           2 /
-          Math.tan((props.fovY * Math.PI) / 360) /
+          AutoMovieGeometryMath.tan((props.fovY * Math.PI) / 360) /
           lens.fNumber /
           2;
     const stride: number = coprimeNear(count, count * GOLDEN);
+    let currentPoint: number = Math.floor(count / 2);
     return Array.from(
       { length: count },
       (_: unknown, k: number): IAutoMoviePlanFilmSamples.ISample => {
@@ -237,10 +245,14 @@ export namespace AutoMovieFilmResponse {
             ? props.seconds
             : props.seconds - (interval * (count - k - 0.5)) / count;
         if (lens === undefined) return { seconds, point: null, eye: null };
-        const point: number =
-          props.optics.shutter === undefined
-            ? k
-            : (stride * k + Math.floor(count / 2)) % count;
+        let point: number;
+        if (props.optics.shutter === undefined) {
+          point = k;
+        } else {
+          point = currentPoint;
+          const next: number = currentPoint + stride;
+          currentPoint = next >= count ? next - count : next;
+        }
         const [x, y]: [number, number] = concentricDisk(
           point / count,
           radicalInverse(point),
@@ -295,7 +307,7 @@ export namespace AutoMovieFilmResponse {
     ];
     const look: IAutoMovieFilmLook | undefined = props.optics.look;
     if (look === undefined || look.input === "picture") {
-      c = toneCurve(props.optics.toneMapping, c);
+      c = applyToneCurve(props.optics.toneMapping, c);
       c = [
         encode(AutoMovieGeometryMath.clampUnitInterval(c[0])),
         encode(AutoMovieGeometryMath.clampUnitInterval(c[1])),
@@ -436,19 +448,38 @@ export namespace AutoMovieFilmResponse {
       Math.abs(a) > Math.abs(b)
         ? [a, (Math.PI / 4) * (b / a)]
         : [b, Math.PI / 2 - (Math.PI / 4) * (a / b)];
-    return [r * Math.cos(phi), r * Math.sin(phi)];
+    return [
+      r * AutoMovieGeometryMath.cos(phi),
+      r * AutoMovieGeometryMath.sin(phi),
+    ];
   }
+
+  /*
+   * Maximum representable JavaScript array length (`2^32 - 1`), bounding
+   * `planAutoMovieFilmSamples` so `Array.from({ length: count })` cannot fail
+   * on safe integers `>= 2^32` and modular addition `currentPoint + stride`
+   * stays exact in binary64.
+   */
+  const MAX_SAMPLES: number = 0xffff_ffff;
 
   /*
    * The integer nearest `target` within `[1, count]` that is coprime to
    * `count`, the lower one on a tie, so `k → a × k mod count` is a permutation.
    */
   function coprimeNear(count: number, target: number): number {
-    const centre: number = Math.min(count, Math.max(1, Math.round(target)));
-    for (let offset: number = 0;; ++offset)
-      for (const candidate of [centre - offset, centre + offset])
-        if (candidate >= 1 && candidate <= count && gcd(candidate, count) === 1)
-          return candidate;
+    if (!Number.isInteger(count) || count < 1 || count > MAX_SAMPLES)
+      throw new RangeError(
+        "coprimeNear: count must be an integer within [1, 4294967295].",
+      );
+    let lo: number = Math.min(count, Math.floor(target));
+    let hi: number = Math.max(1, Math.floor(target) + 1);
+    while (lo >= 1 || hi <= count) {
+      const pickLo: boolean =
+        lo >= 1 && (hi > count || target - lo <= hi - target);
+      const candidate: number = pickLo ? lo-- : hi++;
+      if (gcd(candidate, count) === 1) return candidate;
+    }
+    return 1;
   }
 
   /*
@@ -456,157 +487,6 @@ export namespace AutoMovieFilmResponse {
    */
   function gcd(a: number, b: number): number {
     return b === 0 ? a : gcd(b, a % b);
-  }
-
-  /*
-   * The formulas below transcribe three.js r187
-   * `src/renderers/shaders/ShaderChunk/tonemapping_pars_fragment.glsl.js`
-   * (MIT), the chunk both the compiled-scene pass and the film's final pass
-   * compile, at `toneMappingExposure` 1. Its GLSL `mat3` constants are
-   * column-major; each is written here transposed, row by row, for `transform`.
-   * A change of the pinned three.js version must re-transcribe them, or the CPU
-   * reference and the GPU picture part.
-   */
-
-  /*
-   * The selected curve, applied to the exposed linear colour.
-   */
-  function toneCurve(
-    curve: AutoMovieToneMapping,
-    color: readonly [number, number, number],
-  ): [number, number, number] {
-    switch (curve) {
-      case "none":
-        return [color[0], color[1], color[2]];
-      case "acesFilmic":
-        return acesFilmic(color);
-      case "agx":
-        return agx(color);
-      case "neutral":
-        return neutral(color);
-    }
-  }
-
-  /*
-   * `ACESFilmicToneMapping`: the fit of the ACES reference rendering and output
-   * transforms, `saturate(Out · RRTAndODTFit(In · c / 0.6))`, whose 1 / 0.6 is
-   * three.js's brightening for a brighter viewing environment.
-   */
-  function acesFilmic(
-    color: readonly [number, number, number],
-  ): [number, number, number] {
-    const fitted: [number, number, number] = map(
-      transform(
-        ACES_INPUT,
-        map(color, (value: number): number => value / 0.6),
-      ),
-      (x: number): number =>
-        (x * (x + 0.0245786) - 0.000090537) /
-        (x * (0.983729 * x + 0.432951) + 0.238081),
-    );
-    return map(
-      transform(ACES_OUTPUT, fitted),
-      AutoMovieGeometryMath.clampUnitInterval,
-    );
-  }
-
-  /*
-   * `AgXToneMapping`, three.js's port of Filament's AgX, which follows
-   * Blender's in Rec. 2020 primaries: inset, log2 encoding over [AGX_MIN_EV,
-   * AGX_MAX_EV], the sixth-order fit of the default contrast sigmoid, outset,
-   * the 2.2 power back to linear and a clamp as its gamut mapping.
-   */
-  function agx(
-    color: readonly [number, number, number],
-  ): [number, number, number] {
-    const inset: [number, number, number] = transform(
-      AGX_INSET,
-      transform(REC709_TO_REC2020, color),
-    );
-    // The floor keeps log2 off zero and negative values, as the shader does.
-    const encoded: [number, number, number] = map(inset, (x: number): number =>
-      AutoMovieGeometryMath.clampUnitInterval(
-        (Math.log2(Math.max(x, 1e-10)) - AGX_MIN_EV) / (AGX_MAX_EV - AGX_MIN_EV),
-      ),
-    );
-    const contrasted: [number, number, number] = map(
-      encoded,
-      (x: number): number => {
-        const x2: number = x * x;
-        const x4: number = x2 * x2;
-        return (
-          15.5 * x4 * x2 -
-          40.14 * x4 * x +
-          31.96 * x4 -
-          6.868 * x2 * x +
-          0.4298 * x2 +
-          0.1191 * x -
-          0.00232
-        );
-      },
-    );
-    const linear: [number, number, number] = map(
-      transform(AGX_OUTSET, contrasted),
-      (x: number): number => powBinary64(Math.max(0, x), 2.2),
-    );
-    return map(
-      transform(REC2020_TO_REC709, linear),
-      AutoMovieGeometryMath.clampUnitInterval,
-    );
-  }
-
-  /*
-   * `NeutralToneMapping`, Khronos PBR Neutral: a toe that lifts the darkest
-   * channel by a common offset, then, above a peak of 0.76, a compression of
-   * the peak toward one and a desaturation toward the new peak growing with the
-   * compression. Both move all three channels by a common scale and offset, so
-   * the result keeps the input's hue. Its result is not clamped; step 3 clamps.
-   */
-  function neutral(
-    color: readonly [number, number, number],
-  ): [number, number, number] {
-    const start: number = 0.8 - 0.04;
-    const desaturation: number = 0.15;
-    const x: number = Math.min(color[0], color[1], color[2]);
-    const offset: number = x < 0.08 ? x - 6.25 * x * x : 0.04;
-    const lifted: [number, number, number] = map(
-      color,
-      (value: number): number => value - offset,
-    );
-    const peak: number = Math.max(lifted[0], lifted[1], lifted[2]);
-    if (peak < start) return lifted;
-    const d: number = 1 - start;
-    const newPeak: number = 1 - (d * d) / (peak + d - start);
-    const g: number = 1 - 1 / (desaturation * (peak - newPeak) + 1);
-    const scale: number = newPeak / peak;
-    return map(
-      lifted,
-      (value: number): number => value * scale * (1 - g) + newPeak * g,
-    );
-  }
-
-  /*
-   * The 3 × 3 row-major `matrix` times `v`.
-   */
-  function transform(
-    matrix: readonly number[],
-    v: readonly [number, number, number],
-  ): [number, number, number] {
-    return [
-      matrix[0]! * v[0] + matrix[1]! * v[1] + matrix[2]! * v[2],
-      matrix[3]! * v[0] + matrix[4]! * v[1] + matrix[5]! * v[2],
-      matrix[6]! * v[0] + matrix[7]! * v[1] + matrix[8]! * v[2],
-    ];
-  }
-
-  /*
-   * `f` applied to each channel.
-   */
-  function map(
-    v: readonly [number, number, number],
-    f: (value: number) => number,
-  ): [number, number, number] {
-    return [f(v[0]), f(v[1]), f(v[2])];
   }
 
   /*
@@ -627,59 +507,4 @@ export namespace AutoMovieFilmResponse {
       ? 12.92 * value
       : 1.055 * powBinary64(value, 1 / 2.4) - 0.055;
   }
-
-  /*
-   * `ACESInputMat`: sRGB to XYZ, D65 to D60, AP1 and the RRT saturation.
-   */
-  const ACES_INPUT: readonly number[] = [
-    0.59719, 0.35458, 0.04823, 0.076, 0.90834, 0.01566, 0.0284, 0.13383, 0.83777,
-  ];
-
-  /*
-   * `ACESOutputMat`: the ODT saturation, XYZ, D60 to D65 and sRGB.
-   */
-  const ACES_OUTPUT: readonly number[] = [
-    1.60475, -0.53108, -0.07367, -0.10208, 1.10813, -0.00605, -0.00327,
-    -0.07276, 1.07602,
-  ];
-
-  /*
-   * `LINEAR_SRGB_TO_LINEAR_REC2020`, after ITU-R BT.2407-2017.
-   */
-  const REC709_TO_REC2020: readonly number[] = [
-    0.6274, 0.3293, 0.0433, 0.0691, 0.9195, 0.0113, 0.0164, 0.088, 0.8956,
-  ];
-
-  /*
-   * `LINEAR_REC2020_TO_LINEAR_SRGB`, after ITU-R BT.2407-2017.
-   */
-  const REC2020_TO_REC709: readonly number[] = [
-    1.6605, -0.5876, -0.0728, -0.1246, 1.1329, -0.0083, -0.0182, -0.1006, 1.1187,
-  ];
-
-  /*
-   * `AgXInsetMatrix`.
-   */
-  const AGX_INSET: readonly number[] = [
-    0.856627153315983, 0.0951212405381588, 0.0482516061458583,
-    0.137318972929847, 0.761241990602591, 0.101439036467562, 0.11189821299995,
-    0.0767994186031903, 0.811302368396859,
-  ];
-
-  /*
-   * `AgXOutsetMatrix`, which three.js generated from Filament's inverse.
-   */
-  const AGX_OUTSET: readonly number[] = [
-    1.1271005818144368, -0.11060664309660323, -0.016493938717834573,
-    -0.1413297634984383, 1.157823702216272, -0.016493938717834257,
-    -0.14132976349843826, -0.11060664309660294, 1.2519364065950405,
-  ];
-
-  /*
-   * `AgxMinEv` and `AgxMaxEv`: log2 of 2^−10 and 2^6.5 times middle grey 0.18,
-   * the range the log encoding maps onto [0, 1].
-   */
-  const AGX_MIN_EV: number = -12.47393;
-
-  const AGX_MAX_EV: number = 4.026069;
 }

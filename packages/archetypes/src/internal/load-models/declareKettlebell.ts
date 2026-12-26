@@ -49,11 +49,11 @@ export function declareKettlebell(
     AutoMovieArchetypeKettlebell.Dimension
   >;
   const hands = [
-    { name: "left", grip: "gripLeft", horn: "hornLeft", edge: "max", side: 1 },
+    { name: "left", grip: "leftGrip", horn: "leftHornGrip", edge: "max", side: 1 },
     {
       name: "right",
-      grip: "gripRight",
-      horn: "hornRight",
+      grip: "rightGrip",
+      horn: "rightHornGrip",
       edge: "min",
       side: -1,
     },

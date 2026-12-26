@@ -56,7 +56,8 @@ export function modelSolve(
     (x: number): number => Math.abs(station(x)?.miss ?? Infinity),
     Math.max(low, nearest.at - step),
     Math.min(high, nearest.at + step),
-    width(low, high),
+    minimumWidth(low, high),
+    MAX_MINIMUM_ITERATIONS,
   );
   return result(closer(nearest, station(at) ?? nearest));
 
@@ -130,7 +131,8 @@ export function modelSolve(
       (x: number): number | null => station(x)?.miss ?? null,
       a.at,
       b.at,
-      width(a.at, b.at),
+      rootWidth(a.at, b.at),
+      MAX_ROOT_ITERATIONS,
     );
     return station(search.success ? search.value : search.value.at);
   }
@@ -170,7 +172,21 @@ const STATIONS: number = 16;
 /** Share of the greatest measure met by which the value may be missed, as the declared law states. */
 const ACCURACY: number = 1e-9;
 
-/** The least width that a search between two sizes can still halve. */
-function width(a: number, b: number): number {
-  return Math.max(Number.EPSILON * Math.max(Math.abs(a), Math.abs(b)), Number.MIN_VALUE);
+/** Relative argument width for root closing, leaving margin beyond `ACCURACY`. */
+const ROOT_WIDTH_SHARE: number = 1e-13;
+
+/** Deterministic iteration cap for Brent root closing. */
+const MAX_ROOT_ITERATIONS: number = 64;
+
+/** Deterministic iteration cap for Brent minimum search. */
+const MAX_MINIMUM_ITERATIONS: number = 100;
+
+/** Argument tolerance for root closing derived from `ACCURACY` instead of machine epsilon. */
+function rootWidth(a: number, b: number): number {
+  return Math.max(ROOT_WIDTH_SHARE * Math.max(1, Math.abs(a), Math.abs(b)), Number.MIN_VALUE);
+}
+
+/** Argument tolerance for minimum search derived from `ACCURACY`. */
+function minimumWidth(a: number, b: number): number {
+  return Math.max(ACCURACY * Math.max(1, Math.abs(a), Math.abs(b)), Number.MIN_VALUE);
 }

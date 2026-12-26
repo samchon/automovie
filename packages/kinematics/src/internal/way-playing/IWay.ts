@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematicsPathLaying";
 import type { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKinematicsPathTiming";
+import type { IWayJoint } from "./IWayJoint";
 
 /** A declared path between the moment at which it is laid and the one at which it is played. */
 export interface IWay {
@@ -37,6 +38,9 @@ export interface IWay {
 
   /** What moves along it with its limits, in the order in which its timing numbers them. */
   readonly along: readonly AutoMovieKinematicsPathTiming.ITrack[];
+
+  /** Joint curves fitted to a path in the body's own frame, over its parameter. */
+  readonly joints?: readonly IWayJoint[];
 
   /** Its timing without a stated duration, or `null` when no limit gives one. */
   readonly shortest: AutoMovieKinematicsPathTiming.ITiming | null;

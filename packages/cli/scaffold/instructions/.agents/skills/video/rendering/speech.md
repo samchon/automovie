@@ -8,6 +8,6 @@ Take what each sound does to the body from the `sounds` of its rig, which are `A
 
 Bind each speaker to its staged body in `sound.speakers`.
 
-A measured lip-sync failure blocks publication. Compare phoneme times and start frame with the displayed mouth, and act on the reasons `IAutoMovieDialogueLipSync` reports for unmeasured lines.
+A measured lip-sync failure is recorded in `render-report.json`'s `findings`. Compare phoneme times and start frame with the displayed mouth, and act on the reasons `IAutoMovieDialogueLipSync` reports for unmeasured lines.
 
 Watch and [listen](../../audio/listening.md) for visible closures and openings, speaker and synchronization, even on unmeasured lines.

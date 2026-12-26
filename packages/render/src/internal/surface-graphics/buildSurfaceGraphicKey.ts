@@ -14,6 +14,7 @@ import { SURFACE_GRAPHIC_FULL_BOX } from "./SURFACE_GRAPHIC_FULL_BOX";
 import { SURFACE_GRAPHIC_OFFSET } from "./SURFACE_GRAPHIC_OFFSET";
 import { SURFACE_GRAPHIC_ORDER } from "./SURFACE_GRAPHIC_ORDER";
 import { SURFACE_GRAPHIC_SEAL_ALPHA } from "./SURFACE_GRAPHIC_SEAL_ALPHA";
+import { buildCarriedSurfaceMeshes } from "./buildCarriedSurfaceMeshes";
 import { clipSurfaceGraphicGeometry } from "./clipSurfaceGraphicGeometry";
 import { createSurfaceGraphicMaterial } from "./createSurfaceGraphicMaterial";
 import { createSurfaceGraphicQuad } from "./createSurfaceGraphicQuad";
@@ -60,7 +61,9 @@ import { surfaceGraphicTextMesh } from "./surfaceGraphicTextMesh";
  * `clipSurfaceGraphicGeometry`, so neither the face the mask paints
  * nor any layer reaches past the surface, whatever pass draws them. With a
  * `relief`, every mesh is laid on the triangles of the drawn surface, so it
- * bends as the surface does and keeps no distance from it.
+ * bends as the surface does and keeps no distance from it. When the carrier is
+ * a GPU-deformed skin, a wind-bent leaf or an instanced crowd member, each
+ * layer and its seal inherit the carrier's weights and vertex program.
  *
  * Every geometry, material and text picture is pushed to `owned` as it
  * is made, so the caller releases them even when a later layer throws.
@@ -71,6 +74,10 @@ export function buildSurfaceGraphicKey(
   const { graphic, width, depth, owned }: typeof props = props;
   const group: THREE.Group = new THREE.Group();
   const fed: Set<THREE.Mesh> = new Set();
+  const feedLists: Map<
+    ISurfaceGraphicMesh,
+    THREE.Mesh<THREE.BufferGeometry, THREE.Material>[]
+  > = new Map();
 
   const face: ISurfaceGraphicMesh = surfaceGraphicMesh(
     createSurfaceGraphicQuad(width, depth, SURFACE_GRAPHIC_FULL_BOX),
@@ -94,11 +101,11 @@ export function buildSurfaceGraphicKey(
     let drawn: ISurfaceGraphicMesh;
     if (layer.kind === "text") {
       const text: ReturnType<typeof surfaceGraphicTextMesh> =
-          surfaceGraphicTextMesh(
-            layer,
-            props,
-            `${props.path}.layers[${index}]`,
-          );
+        surfaceGraphicTextMesh(
+          layer,
+          props,
+          `${props.path}.layers[${index}]`,
+        );
       if (!text.success) errors.push(...text.errors);
       warnings.push(...(text.warnings ?? []));
       if (text.value === null) continue;
@@ -110,7 +117,8 @@ export function buildSurfaceGraphicKey(
       );
       if (image === null) continue;
       drawn = image;
-    } else drawn =
+    } else
+      drawn =
         layer.kind === "rect"
           ? surfaceGraphicMesh(
               createSurfaceGraphicQuad(width, depth, layer),
@@ -134,7 +142,9 @@ export function buildSurfaceGraphicKey(
               owned,
             );
     if (layer.kind === "feed") {
-      props.feeds?.push(drawn);
+      const list: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[] = [drawn];
+      props.feeds?.push(list);
+      feedLists.set(drawn, list);
       fed.add(drawn);
     }
     drawn.renderOrder = SURFACE_GRAPHIC_ORDER + 1 + index;
@@ -142,26 +152,95 @@ export function buildSurfaceGraphicKey(
     layered.push(drawn);
   }
 
-  // Nothing paints past the surface's outline or off the surface, in any pass.
-  const cuts: (readonly ISurfaceOutlineCell[])[] = [];
-  if (props.outline !== undefined) cuts.push(cutSurfaceOutline(props.outline));
-  if (props.relief !== undefined) cuts.push(props.relief);
-  for (const cells of cuts)
+  const sealOrder: number = SURFACE_GRAPHIC_ORDER + 1 + graphic.layers.length;
+  // Clip to the declared outline first, before laying on relief triangles.
+  if (props.outline !== undefined) {
+    const outlineCells: readonly ISurfaceOutlineCell[] = cutSurfaceOutline(
+      props.outline,
+    );
     for (const child of layered) {
-      const anchors: ISurfaceGraphicAnchor[] = [];
       const clipped: THREE.BufferGeometry = clipSurfaceGraphicGeometry(
         child.geometry,
-        cells,
-        anchors,
+        outlineCells,
       );
-      if (cells === props.relief)
-        props.sheets?.push({ geometry: clipped, anchors });
       owned.push(clipped);
       child.geometry = clipped;
     }
+  }
+
+  const carriedSeals: THREE.Mesh<
+    THREE.BufferGeometry,
+    THREE.MeshBasicMaterial
+  >[] = [];
+  const plainLayered: ISurfaceGraphicMesh[] = [];
+  if (props.relief !== undefined) {
+    const reliefs: readonly (readonly ISurfaceOutlineCell[])[] = [
+      props.relief,
+      ...(props.extraReliefs ?? []),
+    ];
+    const rootWorld: THREE.Matrix4 = props.rootWorld ?? new THREE.Matrix4();
+    for (const child of layered) {
+      const baseGeometry: THREE.BufferGeometry = child.geometry;
+      const isFeed: boolean = fed.has(child);
+      let replaced: boolean = false;
+      for (const [reliefIndex, cells] of reliefs.entries()) {
+        const sourceGeometry: THREE.BufferGeometry =
+          reliefIndex + 1 < reliefs.length
+            ? baseGeometry.clone()
+            : baseGeometry;
+        const anchors: ISurfaceGraphicAnchor[] = [];
+        const clipped: THREE.BufferGeometry = clipSurfaceGraphicGeometry(
+          sourceGeometry,
+          cells,
+          anchors,
+        );
+        const carried: ReturnType<typeof buildCarriedSurfaceMeshes> =
+          buildCarriedSurfaceMeshes({
+            clipped,
+            anchors,
+            material: child.material,
+            renderOrder: child.renderOrder,
+            sealOrder,
+            isFeed,
+            rootWorld,
+            owned,
+            ...(props.sheets === undefined ? {} : { sheets: props.sheets }),
+            reuseMaterial: reliefIndex === 0,
+          });
+        if (carried !== null) {
+          if (!replaced) {
+            group.remove(child);
+            if (isFeed) {
+              const list:
+                | THREE.Mesh<THREE.BufferGeometry, THREE.Material>[]
+                | undefined = feedLists.get(child);
+              if (list !== undefined) list.length = 0;
+            }
+            replaced = true;
+          }
+          if (owned.indexOf(clipped) < 0 && carried.layers.some((m) => m.geometry === clipped))
+            owned.push(clipped);
+          for (const layerMesh of carried.layers) {
+            group.add(layerMesh);
+            if (isFeed) feedLists.get(child)?.push(layerMesh);
+          }
+          carriedSeals.push(...carried.seals);
+        } else if (reliefIndex === 0) {
+          props.sheets?.push({ geometry: clipped, anchors });
+          owned.push(clipped);
+          child.geometry = clipped;
+          plainLayered.push(child);
+        } else {
+          clipped.dispose();
+        }
+      }
+    }
+  } else {
+    plainLayered.push(...layered);
+  }
 
   // The seals, on the clipped geometry, after every layer.
-  for (const child of layered) {
+  for (const child of plainLayered) {
     const material: THREE.MeshBasicMaterial | THREE.MeshLambertMaterial =
       child.material;
     if (!material.colorWrite) continue;
@@ -183,12 +262,14 @@ export function buildSurfaceGraphicKey(
     // A layer may change its picture with the view; its seal covers the same.
     if (!fed.has(child))
       seal.onBeforeRender = (): void => {
-      seal.material.map = material.map;
-    };
+        seal.material.map = material.map;
+      };
     fixShadowRole(seal, { cast: false, receive: false });
-    seal.renderOrder = SURFACE_GRAPHIC_ORDER + 1 + graphic.layers.length;
+    seal.renderOrder = sealOrder;
     group.add(seal);
   }
+  for (const seal of carriedSeals) group.add(seal);
+
   return errors.length === 0
     ? { success: true, value: group, warnings }
     : { success: false, value: group, errors, warnings };

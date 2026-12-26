@@ -1,4 +1,9 @@
+import type { IAutoMovieMotionInterval } from "@automovie/interface";
+
+import { statementInterval } from "../least-work/statementInterval";
 import type { IMeasureContext } from "./IMeasureContext";
+import { frameParts } from "./frameParts";
+import { nameStatement } from "./nameStatement";
 import { viewPieces } from "./viewPieces";
 
 /**
@@ -10,6 +15,23 @@ export function createContext(
   { staging, schedule, motion, tracks = [] }: Pick<IMeasureContext, "staging" | "schedule" | "motion"> & Partial<Pick<IMeasureContext, "tracks">>,
   laid: IMeasureContext["laid"],
 ): IMeasureContext {
+  const influences: NonNullable<IMeasureContext["influences"]>[number][] = [];
+  for (const one of staging.statements) {
+    if (one.statement.type !== "influence") continue;
+    const during: IAutoMovieMotionInterval | null = statementInterval(one, schedule);
+    if (!during || during.start === during.end) continue;
+    const bodies: Set<number> = new Set(one.bodies);
+    for (const set of one.sets)
+      for (const part of set.parts) bodies.add(part.body);
+    for (const frame of one.frames)
+      for (const part of frameParts(frame))
+        if (part.type !== "derived") bodies.add(part.body);
+    influences.push({
+      name: `force of ${nameStatement(one.address)}`,
+      during,
+      bodies,
+    });
+  }
   return {
     staging,
     schedule,
@@ -17,5 +39,6 @@ export function createContext(
     pieces: viewPieces(staging, motion),
     tracks,
     laid,
+    influences,
   };
 }

@@ -38,6 +38,7 @@ export function encloseSection(
   boxes: readonly MotionBox[],
   free: MotionBox,
   halvings: number = HALVINGS,
+  boxesOnly: boolean = false,
 ): IEnclosedSection {
   const { start, end } = interval;
   const seconds: number = end - start;
@@ -57,6 +58,7 @@ export function encloseSection(
       boxes,
       free,
       halvings - 1,
+      boxesOnly,
     );
     if (early.failed) return early;
     const late: IEnclosedSection = encloseSection(
@@ -68,29 +70,36 @@ export function encloseSection(
       boxes,
       free,
       halvings - 1,
+      boxesOnly,
     );
     return late.failed
       ? late
       : {
           failed: null,
-          rates: early.rates.map(([begin], link) => [
-            begin,
-            late.rates[link]![1],
-          ]),
+          rates: boxesOnly
+            ? []
+            : early.rates.map(([begin], link) => [
+                begin,
+                late.rates[link]![1],
+              ]),
         };
   }
-  const [begins, ends] = [
-    placeLast(chain, start, sides[0]),
-    placeLast(chain, end, sides[1]),
-  ];
-  const maps: readonly ILinkMaps[] = sizes.map((_, link) =>
-    mapLink(begins, ends, link, seconds),
-  );
-  for (const [link, solids] of sizes.entries())
-    for (const size of solids)
-      encloseSolid(size, maps[link]!, rows && rows[link]!, boxes[link]!);
+  const begins: AutoMovieKinematicsTreeSweep.ISweep = placeLast(chain, start, sides[0]);
+  const ends: AutoMovieKinematicsTreeSweep.ISweep = placeLast(chain, end, sides[1]);
+  const nLinks: number = sizes.length;
+  const maps: ILinkMaps[] = new Array<ILinkMaps>(nLinks);
+  for (let link: number = 0; link < nLinks; ++link) {
+    const map: ILinkMaps = mapLink(begins, ends, link, seconds, boxesOnly);
+    maps[link] = map;
+    const solids: readonly ISolidSize[] = sizes[link]!;
+    const linkRates: ILinkRates | null = rows ? rows[link]! : null;
+    const box: MotionBox = boxes[link]!;
+    for (let s: number = 0; s < solids.length; ++s)
+      encloseSolid(solids[s]!, map, linkRates, box, boxesOnly);
+  }
 
-  for (const block of loose) {
+  for (let i: number = 0; i < loose.length; ++i) {
+    const block: IAutoMovieStagedLoose = loose[i]!;
     if (
       seconds > 0 ? block.interval.start >= end || block.interval.end <= start : !holdsAt(block.interval, start, sides[0])
     )
@@ -102,28 +111,40 @@ export function encloseSection(
     }
     const points: Float64Array = boxCorners(own.least, own.most);
     let squared: number = 0;
-    for (let at: number = 0; at < points.length; at += 3)
-      squared =
-        Math.max(squared, points[at]! ** 2 + points[at + 1]! ** 2 + points[at + 2]! ** 2);
+    for (let at: number = 0; at < points.length; at += 3) {
+      const px: number = points[at]!;
+      const py: number = points[at + 1]!;
+      const pz: number = points[at + 2]!;
+      const sq: number = px * px + py * py + pz * pz;
+      if (sq > squared) squared = sq;
+    }
     const lever: number = Math.sqrt(squared);
     const carried: MotionBox = new MotionBox();
     encloseSolid(
       { points, radius: 0, disc: null, lever, arm: lever },
       maps[block.link]!,
-      rows && rows[block.link]!,
+      rows ? rows[block.link]! : null,
       carried,
+      boxesOnly,
     );
-    free.join({
-      least: carried.least,
-      most: carried.most,
-      speed: carried.speed + own.speed,
-      acceleration: carried.acceleration + own.acceleration + 2 * carried.turn * own.speed,
-    });
+    free.join(
+      boxesOnly
+        ? { least: carried.least, most: carried.most }
+        : {
+            least: carried.least,
+            most: carried.most,
+            speed: carried.speed + own.speed,
+            acceleration: carried.acceleration + own.acceleration + 2 * carried.turn * own.speed,
+          },
+    );
   }
-  return {
-    failed: null,
-    rates: maps.map(({ rates }) => [rates[0]!, rates[rates.length - 1]!]),
-  };
+  if (boxesOnly) return { failed: null, rates: [] };
+  const outRates: (readonly [Float64Array, Float64Array])[] = new Array(nLinks);
+  for (let link: number = 0; link < nLinks; ++link) {
+    const r = maps[link]!.rates;
+    outRates[link] = [r[0]!, r[r.length - 1]!];
+  }
+  return { failed: null, rates: outRates };
 }
 
 /**

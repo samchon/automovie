@@ -370,7 +370,7 @@ export function prepareGltfMaterial(
      * Attenuation color without a channel of zero, for which the extension's law
      * has no value at zero depth.
      *
-     * @reference KHR_materials_volume, "Attenuation", https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_materials_volume
+     * @reference [glTF](https://github.com/KhronosGroup/glTF): KHR_materials_volume attenuation law
      */
     function absorb(color: IAutoMovieMaterial["baseColor"]): number[] {
       // The smallest normal binary32 number survives every reader.
@@ -526,9 +526,24 @@ export function prepareGltfMaterial(
   }
 
   function bindImage(model: IAutoMovieModel, id: string): number {
-    const embedded: IAutoMovieImage | undefined = table.get(model)!.images.get(
-      id,
-    );
+    const appearance: IExportAppearance = table.get(model)!;
+    const raw = appearance.imageBytes?.get(id);
+    if (raw) {
+      const previous: number | undefined = byId.get(raw as unknown as IAutoMovieImage);
+      if (previous !== undefined) return previous;
+      const index: number =
+        raw.mimeType !== "image/png" && raw.mimeType !== "image/jpeg"
+          ? refuse(id, "The image encoding is not supported by core glTF.")
+          : storeImage(
+              id,
+              raw.mimeType,
+              raw.bytes,
+              AutoMovieGeometryPicture.digestAutoMovieBytes(raw.bytes),
+            );
+      byId.set(raw as unknown as IAutoMovieImage, index);
+      return index;
+    }
+    const embedded: IAutoMovieImage | undefined = appearance.images.get(id);
     const key: string | IAutoMovieImage = embedded ?? id;
     const previous: number | undefined = byId.get(key);
     if (previous !== undefined) return previous;

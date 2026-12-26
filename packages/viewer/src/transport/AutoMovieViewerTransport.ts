@@ -275,6 +275,9 @@ export namespace AutoMovieViewerTransport {
      * sounds.
      */
     elapsed?(): number;
+
+    /** Release any compiler session or cached audio buffers held by the source. */
+    dispose?(): void;
   }
 
   /** Transport settings and collaborators. */

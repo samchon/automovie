@@ -8,6 +8,7 @@ import type { IAutoMovieHumanEar } from "@automovie/interface";
 
 import { HUMAN_EAR_FORM } from "./HUMAN_EAR_FORM";
 import type { IHumanEar } from "./IHumanEar";
+import type { IHumanEarForm } from "./IHumanEarForm";
 import type { IHumanHead } from "./IHumanHead";
 
 /** A closed line round the ear. */
@@ -46,8 +47,8 @@ const BACK: number = 0.25;
 export function shapeHumanEar(
   { tragion, side }: Pick<IHumanHead, "tragion" | "side">,
   { length, breadth, protrusion, plateThickness, helixWidth, lobuleLength, conchaLength, conchaBreadth, conchaDepth, scaphaWidth, antihelixWidth, attachmentDrop }: IAutoMovieHumanEar,
+  form: IHumanEarForm = HUMAN_EAR_FORM,
 ): IHumanEar {
-  const form = HUMAN_EAR_FORM;
   const lines = ({ reach, height }: Readonly<Record<keyof ILines, IRing>>): ILines =>
     ({ reach: prepareRing(reach), height: prepareRing(height) });
   const line = {

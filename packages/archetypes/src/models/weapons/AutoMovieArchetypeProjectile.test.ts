@@ -13,7 +13,6 @@ import { requireArchetypeFixture } from "../../internal/test/archetypes/requireA
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
-import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
 function build(declaration: IAutoMovieModelDeclaration) {
   const publication = requireArchetypeFixture(compiler.model.compile(declaration));
@@ -52,8 +51,8 @@ describe("stage stone and projectile declarations", (): void => {
       assert.equal(built.model.drag, null);
       assert.deepEqual(inspectArchetypeModel(compiler, built.publication), []);
     }
-    // The diameter follows from the mass and gravity, and no option takes one beside them.
-    const faulty = compiler.model.compile(
+    // A stated diameter overrides the stone's gravity law.
+    const stated = build(
       AutoMovieArchetypeProjectile.create({
         kind: "stone",
         mass: 0.75,
@@ -61,7 +60,8 @@ describe("stage stone and projectile declarations", (): void => {
         diameter: 0.08,
       }),
     );
-    requireDrawnFaults(faulty);
+    assert.equal(stated.model.dimensions.diameter, 0.08);
+    assert.ok(Math.abs(archetypeExtent(stated.reader, "y").size - 0.08) <= 1e-9);
   });
 
   test("NMM 11461 bolt requires explicit headWidth and mass and Met 33754 requires explicit diameter", (): void => {
@@ -169,7 +169,7 @@ describe("stage stone and projectile declarations", (): void => {
         kind: "grenade",
         sizes: "specimen", diameter: 0.057, length: 0.05, mass: 0.35, fuzeRadius: 0.012,
       }),
-      /holds its body and the fuze on it/,
+      /holds (?:its|the) body and the fuze on it/,
     );
   });
 

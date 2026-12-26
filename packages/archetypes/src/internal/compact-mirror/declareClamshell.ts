@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelConstraint,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelJoint,
   IAutoMovieModelSite,
 } from "@automovie/interface";
@@ -310,7 +311,19 @@ export function declareClamshell<Id extends string>(
         ]
       : []),
   ];
-  return { constraints, parts, connections, joints, sites };
+  const fits: Node<IAutoMovieModelFit>[] = [
+    ...knuckles.map<Node<IAutoMovieModelFit>>(({ id }) => ({
+      parts: [id, `${id}Leaf`],
+      depth: chamfer,
+    })),
+    {
+      parts: ["baseRim", "hingeLeftLeaf", "hingeRightLeaf"],
+      depth: scaled(knuckle.leaf, radius),
+    },
+    { parts: ["lidRim", "hingeLidLeaf"], depth: scaled(knuckle.leaf, radius) },
+    { parts: ["lidRim", "tab"], depth: scaled(build.tabRoot, radius) },
+  ];
+  return { constraints, parts, connections, joints, fits, sites };
 }
 type Dimension = "diameter" | "thickness";
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;

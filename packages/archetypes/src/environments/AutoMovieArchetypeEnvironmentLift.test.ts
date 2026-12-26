@@ -9,7 +9,9 @@ import type {
   IAutoMovieEnvironmentMechanism,
   IAutoMovieError,
 } from "@automovie/interface";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
+
+afterAll(() => environmentCompiler.close());
 
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 import { requireArchetypeFixture } from "../internal/test/archetypes/requireArchetypeFixture";
@@ -112,6 +114,32 @@ describe("a lift of the stock elevator", (): void => {
     assert.deepEqual(pairs(rear)?.map(([, joint, , by]) => [joint, by]), [["rightDoor2", "rearLeftDoor2"], ["rightDoor", "rearLeftDoor"]]);
   });
 
+  test("scales each landing door coupling's unlocking zone by unlocking", (): void => {
+    const zones = (content: IAutoMovieEnvironmentCarrier): readonly number[][] =>
+      (content.couplings ?? []).map((coupling) => {
+        assert.ok(coupling.type === "sum");
+        const table = coupling.terms[1]?.table;
+        assert.ok(table && "rows" in table);
+        return table.rows.map(({ at }) => at);
+      });
+    assert.deepEqual(
+      zones(lift({ stops: { lobby: 0 }, rest: { stop: "lobby", doors: "open" } })),
+      [
+        [-0.35, -0.175, 0.175, 0.35],
+        [-0.35, -0.175, 0.175, 0.35],
+      ],
+    );
+    const custom = lift({ stops: { lobby: 0 }, rest: { stop: "lobby", doors: "open" }, unlocking: 0.2 });
+    assert.deepEqual(
+      zones(custom),
+      [
+        [-0.2, -0.1, 0.1, 0.2],
+        [-0.2, -0.1, 0.1, 0.2],
+      ],
+    );
+    compile(custom);
+  });
+
   test("opens one door set at each stop", (): void => {
     const place = compile(lift());
     const openings = mechanism(place).stops.map(({ doorId }) => doorId);
@@ -125,20 +153,20 @@ describe("a lift of the stock elevator", (): void => {
   test("stands the car and each landing with floor and sill surfaces at the rest stop", (): void => {
     const place = compile(lift());
     const display = requireArchetypeFixture(environmentCompiler.environment.display(place));
-    for (const part of [
-      "cab",
-      "stops/lobby/landing",
-      "stops/deck/landing",
-      "stops/roof/landing",
-    ])
+    for (const [part, expected] of [
+      ["cab", ["inside", "sillEdge"]],
+      ["stops/lobby/landing", ["floor", "sill"]],
+      ["stops/deck/landing", ["floor", "sill"]],
+      ["stops/roof/landing", ["floor", "sill"]],
+    ] as const)
       assert.deepEqual(
-        ["floor", "sill"].map(
+        expected.map(
           (site) =>
             display
               .find(({ placement }) => placement === `yard/lift/${part}`)
               ?.model.affordances?.find(({ id }) => id === site)?.id,
         ),
-        ["floor", "sill"],
+        expected,
         part,
       );
     const deck = environmentAnchor(place, "lift", "stops", "deck");

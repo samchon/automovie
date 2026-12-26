@@ -88,7 +88,7 @@ test("planFilmSamples gives each frame's samples a lens point and eye offset whe
     );
   }
 
-  for (const count of [7, 16]) {
+  for (const count of [2, 4, 7, 16]) {
     const identity: number[] = Array.from(
       { length: count },
       (_: unknown, index: number): number => index,
@@ -108,12 +108,78 @@ test("planFilmSamples gives each frame's samples a lens point and eye offset whe
         both.join() ===
           points(plan(count, { shutter: { angle: 180 }, lens })).join(), `${count} samples of both take a permutation`);
   }
+  // For N = 4, target = 4 * GOLDEN ~= 2.4721 is nearer to 3 than 1, so stride = 3 -> [2, 1, 0, 3].
+  assert.deepEqual(
+    points(plan(4, { shutter: { angle: 180 }, lens })),
+    [2, 1, 0, 3],
+    "4 samples pick nearest coprime stride 3",
+  );
+  // Subnormal positive fps (lens-only) and subnormal positive fovY (shutter-only) are admitted.
+  assert.equal(
+    AutoMovieFilmResponse.planAutoMovieFilmSamples({
+      seconds: 2,
+      fps: Number.MIN_VALUE,
+      fovY: 40,
+      optics: { ev100: 10, toneMapping: "none", samples: 2, lens },
+    }).length,
+    2,
+  );
+  assert.equal(
+    AutoMovieFilmResponse.planAutoMovieFilmSamples({
+      seconds: 2,
+      fps: 24,
+      fovY: Number.MIN_VALUE,
+      optics: { ev100: 10, toneMapping: "none", samples: 2, shutter: { angle: 180 } },
+    }).length,
+    2,
+  );
   const radius: number = 0.012 / Math.tan((20 * Math.PI) / 180) / 2.8 / 2;
   assert.ok(plan(64, { lens }).every(
       (sample: IAutoMoviePlanFilmSamples.ISample): boolean =>
         sample.eye !== null &&
         Math.hypot(sample.eye.x, sample.eye.y) <= radius * (1 + 1e-12),
     ), "every eye lies on the aperture");
+
+  assert.throws(
+    (): unknown =>
+      AutoMovieFilmResponse.planAutoMovieFilmSamples({
+        seconds: 2,
+        fps: 24,
+        fovY: 40,
+        optics: { ev100: 10, toneMapping: "none" },
+      }),
+    /no samples/,
+  );
+  for (const badSamples of [0, -1, Number.NaN, 1, 1.5, 4_294_967_296, Number.POSITIVE_INFINITY])
+    assert.throws(
+      (): unknown => plan(badSamples, { lens }),
+      /integer within \[2, 4294967295\]/,
+      `refuses samples=${String(badSamples)}`,
+    );
+  for (const badFps of [0, -24, Number.NaN, Number.POSITIVE_INFINITY])
+    assert.throws(
+      (): unknown =>
+        AutoMovieFilmResponse.planAutoMovieFilmSamples({
+          seconds: 2,
+          fps: badFps,
+          fovY: 40,
+          optics: { ev100: 10, toneMapping: "none", samples: 4, lens },
+        }),
+      /fps/,
+      `refuses fps=${String(badFps)}`,
+    );
+  for (const badFov of [0, 180, -10, Number.NaN, Number.POSITIVE_INFINITY])
+    assert.throws(
+      (): unknown =>
+        AutoMovieFilmResponse.planAutoMovieFilmSamples({
+          seconds: 2,
+          fps: 24,
+          fovY: badFov,
+          optics: { ev100: 10, toneMapping: "none", samples: 4, lens },
+        }),
+      /fovY/,
+      `refuses fovY=${String(badFov)}`,
+    );
 });
 
 type Rgb = [number, number, number];
@@ -250,4 +316,119 @@ test("resolveAutoMovieFilmLens resolves static focus, linear focusPull, behind-c
     }),
     { fNumber: 4, focusDistance: 3.5 },
   );
+  // Zero pupil diameter draws everything sharp (greatest finite stop).
+  assert.deepEqual(
+    AutoMovieFilmResponse.autoMovieFilmLensFromView({
+      focus: 8,
+      pupilDiameter: 0,
+      settings: { aperture: 2, shutter: 1 / 50, iso: 400, circleOfConfusion: 0.025 },
+    }),
+    { fNumber: Number.MAX_VALUE, focusDistance: 8 },
+  );
+
+  // Unrelated camera position and forward axis (+X / +Y diagonal) plus null refusals.
+  const sidePos = { x: -3, y: 2, z: 5 };
+  const sideFwd = { x: 3, y: 4, z: 0 };
+  // Target 10 m along unit forward (0.6, 0.8, 0) from sidePos -> (-3 + 6, 2 + 8, 5) = (3, 10, 5).
+  assert.deepEqual(
+    AutoMovieFilmResponse.resolveAutoMovieFilmLens({
+      intent: { fNumber: 5.6, focus: { x: 3, y: 10, z: 5 } },
+      cameraPosition: sidePos,
+      cameraForward: sideFwd,
+      shotSecond: 0,
+    }),
+    { fNumber: 5.6, focusDistance: 10 },
+  );
+  // Missing fNumber, zero forward vector, and out-of-square cubic Bezier easing all return null.
+  assert.equal(
+    AutoMovieFilmResponse.resolveAutoMovieFilmLens({
+      intent: { focus: { x: 3, y: 10, z: 5 } },
+      cameraPosition: sidePos,
+      cameraForward: sideFwd,
+      shotSecond: 0,
+    }),
+    null,
+  );
+  assert.equal(
+    AutoMovieFilmResponse.resolveAutoMovieFilmLens({
+      intent: { fNumber: 2.8, focus: { x: 3, y: 10, z: 5 } },
+      cameraPosition: sidePos,
+      cameraForward: { x: 0, y: 0, z: 0 },
+      shotSecond: 0,
+    }),
+    null,
+  );
+  assert.equal(
+    AutoMovieFilmResponse.resolveAutoMovieFilmLens({
+      intent: {
+        ...intent,
+        focusPull: {
+          ...intent.focusPull,
+          easing: { x1: -0.2, y1: 0, x2: 1, y2: 1 },
+        },
+      },
+      cameraPosition,
+      cameraForward,
+      shotSecond: 2,
+    }),
+    null,
+  );
+});
+
+test("respondAutoMovieFilmColor applies picture looks, stops-indexed looks and ASC CDL grades", (): void => {
+  const pictureLook: IAutoMovieFilmOptics = {
+    ev100: -Math.log2(1.2),
+    toneMapping: "none",
+    look: {
+      input: "picture",
+      curves: { size: 2, values: [0, 0, 0, 0.5, 0.5, 0.5] },
+    },
+  };
+  const plain = AutoMovieFilmResponse.respondAutoMovieFilmColor({
+    color: [0.5, 0.5, 0.5],
+    optics: { ev100: -Math.log2(1.2), toneMapping: "none" },
+  });
+  const halved = AutoMovieFilmResponse.respondAutoMovieFilmColor({
+    color: [0.5, 0.5, 0.5],
+    optics: pictureLook,
+  });
+  for (const ch of [0, 1, 2] as const)
+    assert.ok(Math.abs(halved[ch] - plain[ch] * 0.5) < 1e-12);
+
+  // Stops-indexed look reads exposed linear light directly in place of tone curve + sRGB.
+  const stopsOptics: IAutoMovieFilmOptics = {
+    ev100: -Math.log2(1.2),
+    toneMapping: "acesFilmic",
+    look: {
+      input: { minimum: -2, maximum: 2 },
+      curves: { size: 5, values: Array.from({ length: 15 }, (_, i) => Math.floor(i / 3) / 4) },
+    },
+  };
+  const stopsOut = AutoMovieFilmResponse.respondAutoMovieFilmColor({
+    color: [1, 2, 0.5],
+    optics: stopsOptics,
+  });
+  assert.ok(
+    Math.abs(stopsOut[0] - 0.5) < 1e-12 &&
+      Math.abs(stopsOut[1] - 0.75) < 1e-12 &&
+      Math.abs(stopsOut[2] - 0.25) < 1e-12,
+  );
+
+  // ASC CDL v1.2 grade: slope, offset, power and zero saturation collapse colour to Rec. 709 luma.
+  const graded = AutoMovieFilmResponse.respondAutoMovieFilmColor({
+    color: [1, 0, 0],
+    optics: {
+      ev100: -Math.log2(1.2),
+      toneMapping: "none",
+      grade: {
+        slope: { r: 0.5, g: 1, b: 1 },
+        offset: { r: 0.1, g: 0, b: 0 },
+        power: { r: 2, g: 1, b: 1 },
+        saturation: 0,
+      },
+    },
+  });
+  const expectedLuma = 0.2126 * 0.6 ** 2;
+  for (const ch of [0, 1, 2] as const)
+    assert.ok(Math.abs(graded[ch] - expectedLuma) < 1e-12);
 });

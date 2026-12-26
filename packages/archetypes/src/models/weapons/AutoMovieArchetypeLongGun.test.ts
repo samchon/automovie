@@ -2,14 +2,15 @@ import { LONG_GUN_MODELS } from "../../internal/firearm-geometry/LONG_GUN_MODELS
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { afterAll, test } from "vitest";
 
 import { FIREARM_SIEGE_INPUTS } from "../../executable/cases/internal/FIREARM_SIEGE_INPUTS";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeLongGun } from "./AutoMovieArchetypeLongGun";
 
-const compiler = new AutoMovieCompiler();
+const compiler = new AutoMovieCompiler({ capacity: 64 * 1024 * 1024 });
+afterAll(() => compiler.close());
 test("takes the Kar 98k's printed length and barrel whole", (): void => {
   const publication = requireArchetypeFixture(
     compiler.model.compile(
@@ -20,7 +21,7 @@ test("takes the Kar 98k's printed length and barrel whole", (): void => {
     ),
   );
   const muzzle = publication.model.affordances.find(
-    (site) => site.id === "muzzle",
+    (site) => site.id === "mouth",
   )!.frame.translation;
   const sight = publication.model.affordances.find(
     (site) => site.id === "sight",
@@ -45,7 +46,7 @@ test("ends every receiver where the barrel starts, the barrel its drawn length t
     const receiver = archetypeExtent(reader, "z", ["receiver"]);
     const barrel = archetypeExtent(reader, "z", ["barrel"]);
     const muzzle = publication.model.affordances.find(
-      (site) => site.id === "muzzle",
+      (site) => site.id === "mouth",
     )!.frame.translation;
     assert.ok(nclose(receiver.high, barrel.low, 1e-9), `${kind} receiver`);
     assert.ok(

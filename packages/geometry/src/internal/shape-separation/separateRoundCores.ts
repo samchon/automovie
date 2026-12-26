@@ -48,20 +48,31 @@ export function separateRoundCores(
     limit = Math.max(limit, ways[i]!);
   let best: number = -Infinity, x: number = 0, y: number = 0, z: number = 0;
   let several: boolean = false;
-  for (
-    const axis of
-    [a.disc === null ? null : a.disc.axis, b.disc === null ? null : tilt]
-  ) {
-    if (axis === null) continue;
+  if (a.disc !== null) {
+    const axis: Float64Array = a.disc.axis;
     for (let sign: number = -1; sign < 2; sign += 2) {
-      for (let k: number = 0; k < 3; ++k) found[k] = sign * axis[k]!;
+      found[0] = sign * axis[0]!;
+      found[1] = sign * axis[1]!;
+      found[2] = sign * axis[2]!;
       found[3] = readGapAlong(a, b, work, found[0]!, found[1]!, found[2]!);
       compare();
     }
   }
+  if (b.disc !== null) {
+    for (let sign: number = -1; sign < 2; sign += 2) {
+      found[0] = sign * tilt[0]!;
+      found[1] = sign * tilt[1]!;
+      found[2] = sign * tilt[2]!;
+      found[3] = readGapAlong(a, b, work, found[0]!, found[1]!, found[2]!);
+      compare();
+    }
+  }
+  const cutoff: number = limit - margin;
   for (let i: number = 0; i < ways.length; i += 4) {
-    if (ways[i]! < limit - margin) continue;
-    for (let k: number = 0; k < 3; ++k) found[k] = ways[i + 1 + k]!;
+    if (ways[i]! < cutoff) continue;
+    found[0] = ways[i + 1]!;
+    found[1] = ways[i + 2]!;
+    found[2] = ways[i + 3]!;
     climbSeparation(a, b, work);
     compare();
   }

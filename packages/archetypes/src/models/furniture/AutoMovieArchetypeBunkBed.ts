@@ -135,4 +135,7 @@ export namespace AutoMovieArchetypeBunkBed {
   /** The published sizes. The author states every size that has none here. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> =
     BED_BANDS.bunk;
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = { mass: 55, thickness: 0.15 } as const;
 }

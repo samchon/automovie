@@ -65,11 +65,38 @@ export function readResponse(
     );
   });
   const [layer, second] = rule.layers;
+  const allTold: IFinding[] = [...told];
+  if (layer !== undefined && second !== undefined)
+    allTold.push(
+      createFinding(
+        "AutoMoviePhysicsImpact.respond",
+        "missing",
+        null,
+        "at most one material with measured press rows in a single-layer response",
+        `Both ${names} define layered press tables; a single-layer press table cannot represent two layers in series, so pressed is returned as null.`,
+        "Use AutoMoviePhysicsPressing.press to evaluate both layered materials together.",
+      ),
+    );
+  const usesDashpot: boolean =
+    (rule.give !== null || rule.layers.length > 0) &&
+    (rule.sides === null ||
+      (rule.sides[0].damping === null && rule.sides[1].damping === null));
+  if (usesDashpot && rule.restitution < 1 / 32)
+    allTold.push(
+      createFinding(
+        "AutoMoviePhysicsImpact.respond",
+        "missing",
+        rule.restitution,
+        "a restitution at or above 1/32 for linear-dashpot compliant contact",
+        `Between ${names} the compliant restitution ${rule.restitution} lies below the linear-dashpot floor 1/32 (where ζ → ∞ as e → 0); the damping ratio is solved at the floor 1/32 (< 0.1% rebound height).`,
+        "State a material damping relaxation time or a restitution >= 1/32.",
+      ),
+    );
   return answerWith({
     friction: rule.friction, sliding: rule.sliding, restitution: rule.restitution, stated: rule.stated, compliance: rule.give,
     // The rows of two layers over each other are those of neither.
     pressed: layer !== undefined && second === undefined ? layer.pressed : null,
-  }, told);
+  }, allTold);
 }
 
 type IPart = AutoMoviePhysicsLooseSimulation.IPart;

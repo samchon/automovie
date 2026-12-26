@@ -2,6 +2,7 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { leastRows } from "./leastRows";
 import { solveUnknowns } from "./solveUnknowns";
 
 type Values = ReadonlyMap<string, number>;
@@ -58,4 +59,18 @@ test("where rows contradict one another the first ones are held", (): void => {
   ]);
   assert.ok(nclose(values.get("x")!, 1, 1e-9));
   assert.ok(nclose(values.get("y")!, 2, 1e-9));
+});
+
+test("leastRows stops early once all residuals fall within the requested tolerance", (): void => {
+  let evals: number = 0;
+  const at = leastRows(
+    ([x]) => {
+      ++evals;
+      return [x! * x! - 0.25];
+    },
+    [0.2],
+    1e-4,
+  );
+  assert.ok(Math.abs(at[0]! * at[0]! - 0.25) <= 1e-4);
+  assert.ok(evals < 25, `expected early exit, got ${evals} evaluations`);
 });

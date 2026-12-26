@@ -18,16 +18,27 @@ const DEGREE: number = 180 / Math.PI;
 /** What the unknowns of a part are, body by body and in the order of the costs. */
 export function listFreedoms(
   { staging, part, near, costs, habits }: AutoMovieKinematicsPoseSolve.IProps,
-): Pick<IPoseProblem, "bodies" | "freedoms"> {
+): Pick<IPoseProblem, "bodies" | "bodyIndex" | "freedoms"> {
   const open: ReadonlySet<number> = new Set(habits);
   const bodies: IPoseProblem.IBody[] = [];
   const freedoms: IPoseProblem.IFreedom[] = [];
-  for (const { body, root, coordinates } of part.unknowns) {
+  const reaches: readonly number[] = part.unknowns.map(({ body }) =>
+    reachOfRig(staging.bodies[body]!.rig),
+  );
+  const partReach: number = reaches.reduce(
+    (most: number, one: number): number => Math.max(most, one),
+    0,
+  );
+  for (const [index, { body, root, coordinates }] of part.unknowns.entries()) {
     const { rig } = staging.bodies[body]!;
     const start: IAutoMovieResolvedPose.IBody = near.bodies.find(
       (one) => one.body === body,
     )!;
-    const reach: number = reachOfRig(rig);
+    const reach: number = reaches[index]!;
+    // A rigid body's world translation is linear; when coupled with a larger bearer in one part,
+    // scale its trust-region shift step to the part's reach so it does not throttle its bearer.
+    const shiftReach: number =
+      coordinates.length === 0 ? Math.max(reach, partReach) : reach;
     const first: number = freedoms.length;
     const place: number = bodies.length;
     const add = (
@@ -43,7 +54,7 @@ export function listFreedoms(
     if (root)
       for (let axis: number = 0; axis < 6; ++axis)
         add(axis < 3
-          ? { kind: "shift", axis, coordinate: -1, scale: 1, width: 2 * reach, step: SHIFT * reach, comfort: null }
+          ? { kind: "shift", axis, coordinate: -1, scale: 1, width: 2 * reach, step: SHIFT * shiftReach, comfort: null }
           : { kind: "spin", axis: axis - 3, coordinate: -1, scale: DEGREE, width: 2 * Math.PI, step: TURN, comfort: null });
     const columns: Int32Array = new Int32Array(rig.coordinates.length).fill(-1);
     for (const coordinate of coordinates) {
@@ -75,5 +86,8 @@ export function listFreedoms(
     }
     bodies.push({ body, rig, root, first, columns, reach, near: inside });
   }
-  return { bodies, freedoms };
+  const bodyIndex: Map<number, IPoseProblem.IBody> = new Map(
+    bodies.map((one) => [one.body, one]),
+  );
+  return { bodies, bodyIndex, freedoms };
 }

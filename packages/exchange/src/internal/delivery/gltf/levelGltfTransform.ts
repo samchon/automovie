@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieExportObservation,
   IAutoMovieQuaternion,
@@ -17,7 +18,7 @@ export function levelGltfTransform(
   transform: IAutoMovieTransform,
 ): { transform: IAutoMovieTransform; notes: IAutoMovieExportObservation[] } | null {
   const { x, y, z, w }: IAutoMovieQuaternion = transform.rotation;
-  const length: number = Math.hypot(x, y, z, w);
+  const length: number = AutoMovieGeometryMath.hypot(x, y, z, w);
   const directed: boolean = length > 0 && length < Infinity;
   if (!directed) return null;
   if (length === 1) return { transform, notes: [] };

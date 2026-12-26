@@ -4,7 +4,6 @@ import type { AutoMovieArchetypePendantLamp } from "../../models/props/household
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
 import { foreignSizes } from "../authored-measures/foreignSizes";
-import { projected } from "../authored-measures/projected";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
@@ -55,16 +54,6 @@ export function createPendantLampArchetype(
           source: "The lamp swings below the ceiling it hangs from.",
         },
       },
-      laws: {
-        // How far below the hook a swing leaves the shade's upper end, and how far
-        // it lifts the shade's width across it.
-        swayDrop: projected("cord", "sway"),
-        swayRise: {
-          operator: "*",
-          left: quantity("shade"),
-          right: { function: "sin", of: sway },
-        },
-      },
       constraints: [
         {
           terms: { shade: 1, wall: -2, wire: -1 },
@@ -76,12 +65,6 @@ export function createPendantLampArchetype(
           minimum: 0,
           reason: "The shade is deeper than its closed top.",
         },
-        {
-          // The rim stands half the shade's width out from the cord.
-          terms: { swayDrop: 2, swayRise: -1 },
-          minimum: 0,
-          reason: "The farthest swing leaves the shade under the ceiling.",
-        },
       ],
       choices: {
         size: specimenChoice<Dimension>(
@@ -90,8 +73,7 @@ export function createPendantLampArchetype(
           LIGHT_UNITS,
         ),
         parts: foreignSizes(LIGHT_UNITS, [
-          "height", "shade", "cord", "wire", "wall", "sway", "swayDrop",
-          "swayRise", "mass",
+          "height", "shade", "cord", "wire", "wall", "sway", "mass",
         ]),
       },
     },
@@ -124,6 +106,19 @@ export function createPendantLampArchetype(
     connections: [
       placeAt("shade", { y: drop }, { y: "max" }),
       placeAt("lid", { y: drop }, { y: "max" }),
+    ],
+    relations: [
+      {
+        type: "clear",
+        things: ["shade", "lid"],
+        normal: { x: 0, y: -1, z: 0 },
+        poses: [
+          [{ joint: "swayX", at: [sway] }],
+          [{ joint: "swayX", at: [scaled(-1, sway)] }],
+          [{ joint: "swayZ", at: [sway] }],
+          [{ joint: "swayZ", at: [scaled(-1, sway)] }],
+        ],
+      },
     ],
     joints: [
       {

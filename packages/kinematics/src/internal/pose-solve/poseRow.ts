@@ -10,11 +10,15 @@ export function poseRow(
   { part, pair, value, unit, asked, tolerance, change, along, drifts }: IComparedRow,
   { statement, weight = 1, limit, spared = 0 }: IRowSource,
 ): IPoseRow {
-  const [least, most] = [asked.least + spared, asked.most + spared];
-  const scaled = (of: Float64Array): Float64Array => Float64Array.from(
-    freedoms,
-    ({ scale }, unknown: number): number => (of[unknown]! * scale) / tolerance,
-  );
+  const least: number = asked.least + spared;
+  const most: number = asked.most + spared;
+  const count: number = freedoms.length;
+  const scaled = (of: Float64Array): Float64Array => {
+    const out: Float64Array = new Float64Array(count);
+    for (let unknown: number = 0; unknown < count; ++unknown)
+      out[unknown] = (of[unknown]! * freedoms[unknown]!.scale) / tolerance;
+    return out;
+  };
   return {
     statement,
     pair,
@@ -30,18 +34,21 @@ export function poseRow(
     along: along === undefined
       ? null
       : (step: Float64Array): Float64Array | null => {
-          const other: Float64Array = along(
-            Float64Array.from(
-              freedoms,
-              ({ scale }, unknown: number): number => step[unknown]! * scale,
-            ),
-          );
-          return freedoms.every((_, unknown: number): boolean => other[unknown] === change[unknown])
-            ? null
-            : scaled(other);
+          const unscaled: Float64Array = new Float64Array(count);
+          for (let unknown: number = 0; unknown < count; ++unknown)
+            unscaled[unknown] = step[unknown]! * freedoms[unknown]!.scale;
+          const other: Float64Array = along(unscaled);
+          let same: boolean = true;
+          for (let unknown: number = 0; unknown < count; ++unknown) {
+            if (other[unknown] !== change[unknown]) {
+              same = false;
+              break;
+            }
+          }
+          return same ? null : scaled(other);
         },
     rate: (value - least <= most - value ? asked.leastRate : asked.mostRate) / tolerance,
-    drift: drifts ? change[freedoms.length]! / tolerance : null,
+    drift: drifts ? change[count]! / tolerance : null,
   };
 }
 

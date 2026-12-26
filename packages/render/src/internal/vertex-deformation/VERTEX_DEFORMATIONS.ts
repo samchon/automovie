@@ -1,5 +1,7 @@
 import type * as THREE from "three";
 
+import type { ISymbolSlot } from "../scene-assembly/ISymbolSlot";
+import { createSymbolSlot } from "../scene-assembly/createSymbolSlot";
 import type { IVertexDeformation } from "./IVertexDeformation";
 
 /**
@@ -8,7 +10,7 @@ import type { IVertexDeformation } from "./IVertexDeformation";
  * They are kept outside `userData`, because three.js copies that through JSON
  * and would strip the functions.
  */
-export const VERTEX_DEFORMATIONS: WeakMap<
+export const VERTEX_DEFORMATIONS: ISymbolSlot<
   THREE.Object3D,
   readonly IVertexDeformation[]
-> = new WeakMap();
+> = createSymbolSlot("automovieVertexDeformations");

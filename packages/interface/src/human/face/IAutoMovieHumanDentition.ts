@@ -5,6 +5,13 @@
  */
 export interface IAutoMovieHumanDentition {
   /**
+   * Tooth set carried in each jaw: `"permanent"` (28 teeth, seven per quadrant)
+   * or `"deciduous"` (20 primary teeth, five per quadrant without premolars).
+   * Absent: `"permanent"`.
+   */
+  set?: "permanent" | "deciduous";
+
+  /**
    * Edge of the upper central incisors below the contact of the resting lips.
    */
   incisorDisplay?: number;

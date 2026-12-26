@@ -126,4 +126,16 @@ export namespace AutoMovieArchetypeStilt {
 
   /** This apparatus has no measured sampling bands. */
   export const BANDS = {} as const;
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = {
+    height: 0.65,
+    width: 0.1,
+    length: 0.27,
+    poleDiameter: 0.05,
+    platform: 0.03,
+    mass: 2.5,
+    strap: { width: 0.04, rise: 0.09, thickness: 0.004 },
+    brace: { height: 0.32, diameter: 0.014, cuff: 0.13, cuffHeight: 0.06, wall: 0.004 },
+  } as const;
 }

@@ -6,8 +6,11 @@ import type { ILooseStep } from "./ILooseStep";
 import { readMeets } from "./readMeets";
 import { stepLoose } from "./stepLoose";
 
-/** Least share of a step that goes by before an impact, so that a stretch ends after a known number of them. */
-const LEAST: number = 1 / 8;
+/** Least share of a step that goes by before an impact, guaranteeing forward clock progress while honoring tight distance tolerances. */
+const LEAST: number = 1 / 1_048_576;
+
+/** Maximum refinement attempts after the initial secant estimate if curved motion misses or overshoots distance tolerance. */
+const MAX_REFINE: number = 10;
 
 /**
  * Make the step that ends where two solids first strike each other.
@@ -51,19 +54,65 @@ export function findStrike(
   );
   const share: number = near.reduce((least, { meet, gap }) => {
     const depth: number = depths.get(meet)!;
-    return gap > 0
+    return gap >= 0 && gap + depth > 0
       ? Math.min(least, (gap + one.distance / 2) / (gap + depth))
       : least;
   }, 1);
-  if (share >= 1) return whole;
-  const read: ILooseStep | null = stepLoose(
-    one,
-    span,
-    from,
-    second,
-    second + Math.max(LEAST, share) * (end - second),
-    true,
-    budget,
-  );
-  return read?.hits.some(({ strikes }) => strikes) ? read : whole;
+  const maxSinks = (step: ILooseStep): number => {
+    let most: number = 0;
+    for (const { strikes, sinks } of step.hits)
+      if (strikes && sinks > most) most = sinks;
+    return most;
+  };
+  const wholeSinks: number = maxSinks(whole);
+  if (share >= 1 && wholeSinks <= one.distance) return whole;
+  const duration: number = end - second;
+  let low: number = 0;
+  let high: number = 1;
+  let best: ILooseStep = whole;
+  let bestSinks: number = wholeSinks;
+  let trialShare: number = share < 1 ? Math.max(LEAST, share) : 0.5;
+  for (let attempt: number = 0; attempt < MAX_REFINE; ++attempt) {
+    const stop: number = second + trialShare * duration;
+    if (!(stop > second && stop < end)) break;
+    const read: ILooseStep | null = stepLoose(
+      one,
+      span,
+      from,
+      second,
+      stop,
+      true,
+      budget,
+    );
+    if (budget.left < 0) return null;
+    if (read && read.hits.some(({ strikes }) => strikes)) {
+      const readSinks: number = maxSinks(read);
+      if (readSinks <= one.distance) return read;
+      // Linearly extrapolate penetration back to t = second (`low === 0`): if the
+      // implied initial overlap already exceeds `one.distance`, no smaller step can
+      // localize the impact within tolerance, so stop without shrinking `best`.
+      if (
+        low === 0 &&
+        trialShare < high &&
+        (high * readSinks - trialShare * bestSinks) / (high - trialShare) > one.distance
+      )
+        break;
+      if (readSinks < bestSinks) {
+        best = read;
+        bestSinks = readSinks;
+      }
+      high = trialShare;
+      const next: number = Math.max(LEAST, 0.5 * (low + high));
+      if (next >= high || high - low <= LEAST) break;
+      trialShare = next;
+    } else if (read === null) {
+      break;
+    } else {
+      low = trialShare;
+      const next: number = 0.5 * (low + high);
+      if (next <= low || next >= high || high - low <= LEAST) break;
+      trialShare = next;
+    }
+  }
+  return best;
 }

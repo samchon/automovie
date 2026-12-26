@@ -64,9 +64,9 @@ export function hoodString(
       ],
       degrees: 180,
     })),
-    sites: SIDES.map(([side, word]) => ({
+    sites: SIDES.map(([side]) => ({
       type: "ledge",
-      id: `drawstring${word}`,
+      id: `${side}Drawstring`,
       side: "inner",
       at: { type: "run", piece: `${side}.string`, run: "end" },
     })),

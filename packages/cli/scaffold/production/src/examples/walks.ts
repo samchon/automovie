@@ -10,8 +10,7 @@ import {
 } from "@automovie/motions";
 
 import { frame } from "./frame";
-import { FLOOR, START, UNSTATED } from "./stage";
-import type { ISpot } from "./stage";
+import { FLOOR, type ISpot, START, UNSTATED } from "./stage";
 
 /**
  * A person walks through stated places and stands again.
@@ -22,7 +21,7 @@ import type { ISpot } from "./stage";
  * end of the staging, or until `until`.
  */
 export function walks(props: IWalk): IAutoMovieStagingGroup {
-  const { person, places, first, ...walk } = props;
+  const { person, places, first, arms, ...walk } = props;
   const [stands, ...others] = places;
   const landings: readonly ISpot[] = [...others, others.at(-1)!];
   return AutoMovieMotionWalk.walk({
@@ -35,12 +34,18 @@ export function walks(props: IWalk): IAutoMovieStagingGroup {
     })),
     // The weight leaves the first foot at once, and at the end the person rises.
     still: 0,
+    loads: 0.35,
     settles: 0.3,
+    shared: 0.22,
+    lifts: 0.055,
+    on: AutoMovieMotionWalk.ROLLS,
+    arms:
+      arms === null ? null : { swings: arms.swings, out: arms.out ?? 0.41 },
   });
 }
 
 /** Who walks where. */
-export interface IWalk extends Pick<AutoMovieMotionWalk.IWalk, "arms"> {
+export interface IWalk {
   readonly id: string;
   readonly person: string;
 
@@ -61,6 +66,9 @@ export interface IWalk extends Pick<AutoMovieMotionWalk.IWalk, "arms"> {
 
   /** The foot that goes first. */
   readonly first: AutoMovieBodySide;
+
+  /** Arms by which the hands swing ahead and back, and to the side of the hips. `null`, another act says what they do. */
+  readonly arms: { readonly swings: number; readonly out?: number } | null;
 }
 
 /** Even places on a straight way ahead along `+Z`. */

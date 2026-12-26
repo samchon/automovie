@@ -24,11 +24,18 @@ export function shareTied(
     ...strengths.map(({ coordinate }) => Math.abs(loads[coordinate]!)),
   );
   if (size === 0) return 0;
+  // reachTied includes the whole connected group. If the independent rows span it,
+  // no coordinate can move, and the ties alone bear every load.
+  const group: ReadonlySet<number> = new Set(strengths.map(({ coordinate }) => coordinate));
+  const active: readonly IGearTie[] = ties.filter(({ coordinates }) =>
+    coordinates.some((coordinate) => group.has(coordinate)),
+  );
+  if (active.length === group.size) return 0;
   const rows: IAutoMovieQuadraticRow[] = [
     { indices: [0], weights: [1], lower: 0, upper: null },
   ];
   for (const { coordinate, raising, lowering } of strengths) {
-    const passed: readonly (readonly [index: number, factor: number])[] = ties.flatMap(
+    const passed: readonly (readonly [index: number, factor: number])[] = active.flatMap(
       ({ coordinates, factors }, tie) =>
         coordinates.flatMap((one, term) => (one === coordinate
           ? [[1 + tie, factors[term]!] as const]
@@ -51,7 +58,7 @@ export function shareTied(
       },
     );
   }
-  const count: number = 1 + ties.length;
+  const count: number = 1 + active.length;
   const { primal, status } = AutoMovieGeometryMath.solveQuadraticProgram({
     diagonal: Array.from({ length: count }, (_, index) => (index === 0 ? 2 : 0)),
     linear: new Array<number>(count).fill(0),

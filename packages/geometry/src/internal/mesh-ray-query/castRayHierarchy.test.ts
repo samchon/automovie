@@ -101,4 +101,74 @@ describe("castRayHierarchy", (): void => {
       /original triangles/,
     );
   });
+
+  test("fast nonparallel blocked matches nearestDetailed across signs, grazing, and exclusions, does 1 root test + 0 probes on miss, and stops on first admissible hit", (): void => {
+    // Two separated triangles in one leaf (ordinals 0 and 1) plus a second leaf (ordinal 2).
+    const twoLeaf: IRayHierarchy = {
+      box: Float64Array.from([
+        0, 0, 0, 3, 1, 1,
+        0, 0, 0, 1, 1, 0,
+        2, 0, 1, 3, 1, 1,
+      ]),
+      leftChild: Int32Array.from([1, -1, -1]),
+      rightChild: Int32Array.from([2, -1, -1]),
+      first: Int32Array.from([0, 0, 2]),
+      span: Int32Array.from([0, 2, 1]),
+      order: Int32Array.from([0, 1, 2]),
+      corner: Float64Array.from([
+        // Tri 0 & Tri 1 overlapping at z = 0
+        0, 0, 0, 1, 0, 0, 0, 1, 0,
+        0, 0, 0, 1, 0, 0, 0, 1, 0,
+        // Tri 2 at z = 1
+        2, 0, 1, 3, 0, 1, 2, 1, 1,
+      ]),
+    };
+    const ray = castRayHierarchy(twoLeaf);
+
+    // Parity across all sign octants, parallel/zero components, grazing edge/vertex, and exclusions.
+    const cases: readonly (readonly [readonly [number, number, number], readonly [number, number, number], number, Set<number> | undefined])[] = [
+      [[0.1, 0.1, 1], [0.2, 0.1, -1], 5, undefined],
+      [[0.4, 0.4, -1], [-0.15, -0.15, 1], 5, undefined],
+      [[0.5, 0.5, 1], [-0.25, -0.25, -1], 5, undefined], // grazing hypotenuse
+      [[0.2, 0.2, 1], [0, 0, -1], 5, undefined], // parallel axes
+      [[0.1, 0.1, 1], [0.2, 0.1, -1], 5, new Set([0])],
+      [[0.1, 0.1, 1], [0.2, 0.1, -1], 5, new Set([0, 1])],
+      [[2.1, 0.1, 3], [0.05, 0.05, -1], 5, undefined],
+    ];
+    for (const [origin, dir, max, excludedTriangles] of cases) {
+      const opts = excludedTriangles ? { excludedTriangles } : undefined;
+      const detailed = ray.nearestDetailed(origin, dir, max, 0, opts);
+      assert.equal(ray.blocked(origin, dir, max, 0, opts), detailed !== null);
+    }
+
+    // Count box reads and triangle corner probes via Proxy.
+    let boxReads: number = 0;
+    let cornerProbes: number = 0;
+    const tracked = castRayHierarchy({
+      ...twoLeaf,
+      box: new Proxy(twoLeaf.box, {
+        get(target: Float64Array, prop: string | symbol, receiver: unknown): unknown {
+          if (typeof prop === "string" && Number.isInteger(Number(prop))) ++boxReads;
+          return Reflect.get(target, prop, receiver);
+        },
+      }),
+      corner: new Proxy(twoLeaf.corner, {
+        get(target: Float64Array, prop: string | symbol, receiver: unknown): unknown {
+          if (typeof prop === "string" && Number.isInteger(Number(prop))) ++cornerProbes;
+          return Reflect.get(target, prop, receiver);
+        },
+      }),
+    });
+
+    // 1. Root miss -> 1 root box test (6 box scalar reads) + 0 primitive probes.
+    assert.equal(tracked.blocked([-5, -5, 5], [-1, -1, 1], 10), false);
+    assert.equal(boxReads, 6);
+    assert.equal(cornerProbes, 0);
+
+    // 2. First-admissible-hit stop: hits tri 0 immediately and never probes tri 1 or tri 2.
+    cornerProbes = 0;
+    assert.equal(tracked.blocked([0.1, 0.1, 1], [0.1, 0.1, -1], 5), true);
+    // One triangle reads 9 corner coordinates (3 z + 3 x + 3 y).
+    assert.equal(cornerProbes, 9);
+  });
 });

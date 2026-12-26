@@ -1,4 +1,4 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanHairCard } from "../scalp-hair/IHumanHairCard";
@@ -19,7 +19,7 @@ import type { IHumanLashRoot } from "./IHumanLashRoot";
  * width of the lash. Both show one picture. The strips keep as few stations as hold the
  * lashes within a quarter of their own width of their curve on average, so that a near
  * picture shows no corner: a piece of length `s` that turns by `a` leaves its arc by
- * `s a / 8`.
+ * `s a / 8`, and the chosen stride is checked against the actual chords of the shafts.
  *
  * @param lashes Lashes of one side, each in the axes of the rest skin.
  * @returns For each lash the card with its first strip, and the rails of the
@@ -47,16 +47,18 @@ export function layHumanLashCards(
     (sum: number, { radius }: IHumanLashRoot): number => sum + 2 * radius,
     0,
   );
-  const stride: number = Math.max(
+  let stride: number = Math.max(
     1,
     Math.min(
       stations - 1,
       Math.floor((stations - 1) * Math.sqrt(2 * wide / Math.max(1e-9, bent))),
     ),
   );
-  const rows: number[] = [];
-  for (let k: number = 0; k < stations - 1; k += stride) rows.push(k);
-  rows.push(stations - 1);
+  let rows: number[] = selectRows(stations, stride);
+  while (stride > 1 && chordGap(lines, rows) > wide / 4) {
+    --stride;
+    rows = selectRows(stations, stride);
+  }
   const along: Float64Array = Float64Array.from(
     { length: stations },
     (_: unknown, k: number): number => k / (stations - 1),
@@ -73,7 +75,7 @@ export function layHumanLashCards(
     ): { card: IHumanHairCard; crossed: Float64Array } => {
       const line: readonly AutoMovieVector3Tuple[] = lines[index]!;
       const bend: AutoMovieVector3Tuple = square(line);
-      const half: number = radius + PAD;
+      const half: number = radius * (1 + PAD_SHARE);
       const rails: Float64Array = new Float64Array(6 * stations);
       const crossed: Float64Array = new Float64Array(6 * stations);
       line.forEach((at: AutoMovieVector3Tuple, k: number): void => {
@@ -106,6 +108,50 @@ export function layHumanLashCards(
   );
 }
 
+/** Kept station indices along a shaft for one stride, always ending at the tip. */
+function selectRows(stations: number, stride: number): number[] {
+  const rows: number[] = [];
+  for (let k: number = 0; k < stations - 1; k += stride) rows.push(k);
+  rows.push(stations - 1);
+  return rows;
+}
+
+/** Sum over all shafts of each shaft's greatest distance to its kept chords. */
+function chordGap(
+  lines: readonly (readonly AutoMovieVector3Tuple[])[],
+  rows: readonly number[],
+): number {
+  let total: number = 0;
+  for (const line of lines) {
+    let far: number = 0;
+    for (let piece: number = 1; piece < rows.length; ++piece) {
+      const from: number = rows[piece - 1]!;
+      const to: number = rows[piece]!;
+      if (to - from <= 1) continue;
+      const a: AutoMovieVector3Tuple = line[from]!;
+      const b: AutoMovieVector3Tuple = line[to]!;
+      const wx: number = b[0] - a[0];
+      const wy: number = b[1] - a[1];
+      const wz: number = b[2] - a[2];
+      const span: number = wx * wx + wy * wy + wz * wz;
+      for (let k: number = from + 1; k < to; ++k) {
+        const p: AutoMovieVector3Tuple = line[k]!;
+        const t: number = span > 0
+          ? AutoMovieGeometryMath.clamp((wx * (p[0] - a[0]) + wy * (p[1] - a[1]) + wz * (p[2] - a[2])) / span, 0, 1)
+          : 0;
+        const d: number = AutoMovieGeometryMath.hypot(
+          p[0] - (a[0] + t * wx),
+          p[1] - (a[1] + t * wy),
+          p[2] - (a[2] + t * wz),
+        );
+        if (d > far) far = d;
+      }
+    }
+    total += far;
+  }
+  return total;
+}
+
 /**
  * Angle a lash turns by from its root to its tip, radians.
  *
@@ -115,7 +161,7 @@ export function layHumanLashCards(
 function turn(line: readonly AutoMovieVector3Tuple[]): number {
   const first: AutoMovieVector3Tuple = V.sub(line[1]!, line[0]!);
   const last: AutoMovieVector3Tuple = V.sub(line.at(-1)!, line.at(-2)!);
-  const between: number = Math.atan2(
+  const between: number = AutoMovieGeometryMath.atan2(
     V.norm(V.cross(first, last)),
     V.dot(first, last),
   );
@@ -138,5 +184,5 @@ function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
   return V.unit(a) ?? a;
 }
 
-/** Free space beside a lash, about one radius over it, metres. */
-const PAD: number = 0.0001;
+/** Proportional free space beside a lash in multiples of its radius. */
+const PAD_SHARE: number = 0.3;

@@ -1,12 +1,12 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeClub";
+import type { ClubDimension } from "./ClubDimension";
 
 /**
  * The unit of every dimension of either club.
  */
 export const CLUB_BUILD_UNITS: Readonly<
-  Record<AutoMovieArchetypeClub.Dimension, AutoMovieModelUnit>
+  Record<ClubDimension, AutoMovieModelUnit>
 > = {
   length: "m",
   diameter: "m",

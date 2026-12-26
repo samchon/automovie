@@ -53,7 +53,7 @@ export function modelEntity(
   const { joints, frames, owners, affordances } = assembly;
   const stem: string | undefined = input.rig?.root;
   let root: string = stem ?? "root";
-  if (frames.has(root) || (stem !== undefined && owners.has(root)))
+  if (stem !== undefined && (frames.has(root) || owners.has(root)))
     issues.tell("model.entity", "unsupported", ["rig", "root"],
       `The root ${root} must be fixed and distinct from joint ids`, root);
   while (frames.has(root)) root = "#" + root;

@@ -72,9 +72,6 @@ const LICK: number = 0.5;
  *   it over the upper lip to the right corner and takes it in again, so it rests at 0 and at 1.
  *   It stands out by `LICK` all the way, which brings the tip of the measured tongue 21 mm to
  *   the side, near the corner of an adult mouth. Bounds: 0 and 1, the whole way out.
- *
- * @reference [mpfb2](https://github.com/makehumancommunity/mpfb2): the joints and
- *   the measured poses of its tongue, public domain.
  */
 export const HUMAN_TONGUE_LAW: IHumanTongueLaw = {
   length: LENGTH,

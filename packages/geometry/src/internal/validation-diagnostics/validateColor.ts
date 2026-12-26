@@ -1,7 +1,6 @@
-import type {
-  IAutoMovieColor,
-  IAutoMovieViolationAppendRangeItemsSink,
-} from "@automovie/interface";
+import type { IAutoMovieColor } from "@automovie/interface";
+
+import type { IViolationAppendRangeItemsSink } from "./IViolationAppendRangeItemsSink";
 
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { HEX_COLOR_PATTERN } from "./HEX_COLOR_PATTERN";
@@ -26,7 +25,7 @@ const linearColorToSrgbHex = AutoMovieGeometryMath.linearColorToSrgbHex;
 export function validateColor(
   color: IAutoMovieColor,
   path: string,
-  collector: IAutoMovieViolationAppendRangeItemsSink,
+  collector: IViolationAppendRangeItemsSink,
 ): void {
   const beforeRgb: number = collector.items.length;
   for (const channel of ["r", "g", "b"] as const)

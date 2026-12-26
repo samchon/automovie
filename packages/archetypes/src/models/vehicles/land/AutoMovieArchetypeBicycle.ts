@@ -55,7 +55,7 @@ export namespace AutoMovieArchetypeBicycle {
   /**
    * The affordance ids:
    *
-   * - `saddle`: the seat, facing forward.
+   * - `seat`: the seat, facing forward.
    * - `leftGrip`, `rightGrip`: the handlebar's grips on `+X` and `-X`, taken from
    *   above.
    * - `crank`: the crank's axle, out of the left side; its travel turns both
@@ -68,7 +68,7 @@ export namespace AutoMovieArchetypeBicycle {
    *   forward.
    */
   export type Affordance =
-    | "saddle"
+    | "seat"
     | "leftGrip"
     | "rightGrip"
     | "crank"
@@ -344,4 +344,27 @@ export namespace AutoMovieArchetypeBicycle {
 
   /** The build of a bicycle whose author states none. */
   export const BUILD: Readonly<IBuild> = BICYCLE_BUILD;
+
+  /** Reference frame measurements in metres, degrees and kilograms. */
+  export const REFERENCE = {
+    wheelDiameter: 0.687,
+    headAngle: 72.5,
+    forkOffset: 0.0475,
+    bottomBracket: 0.275,
+    crank: 0.1725,
+    stance: 0.16,
+    saddleHeight: 0.71,
+    seatAngle: 73,
+    saddleWidth: 0.145,
+    reach: 0.52,
+    handlebarWidth: 0.42,
+    gripDiameter: 0.023,
+    mass: 11,
+    chainstay: 0.42,
+    saddleLength: 0.27,
+    pedalWidth: 0.09,
+    pedalDepth: 0.08,
+    lean: 35,
+    gears: [{ chainring: 34, sprocket: 17 }],
+  } as const;
 }

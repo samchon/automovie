@@ -1,3 +1,6 @@
+import { powerOfTwo } from "./binary64Operations/powerOfTwo";
+import { dyadicDeterminantToBinary64 } from "./dyadicDeterminantToBinary64";
+import { exactInsphereBigInt } from "./exactInsphereBigInt";
 import { SHEWCHUK_EPSILON } from "./shewchuk/SHEWCHUK_EPSILON";
 import { SHEWCHUK_RESULT_ERR_BOUND } from "./shewchuk/SHEWCHUK_RESULT_ERR_BOUND";
 import { shewchukCrossProduct } from "./shewchuk/shewchukCrossProduct";
@@ -13,6 +16,16 @@ const ISP_ERR_BOUND_A: number = (16 +
 const ISP_ERR_BOUND_B: number = (5 + 72 * SHEWCHUK_EPSILON) * SHEWCHUK_EPSILON;
 const ISP_ERR_BOUND_C: number =
   (71 + 1408 * SHEWCHUK_EPSILON) * SHEWCHUK_EPSILON * SHEWCHUK_EPSILON;
+// Degree-5 lifted determinant: nonzero inputs and differences in [2^-150, 2^180]
+// keep every Stage A-D intermediate, error tail, and permanent normal and finite.
+const ISP_SAFE_MIN: number = powerOfTwo(-150);
+const ISP_SAFE_MAX: number = powerOfTwo(180);
+
+function unsafeInsphereScalar(value: number): boolean {
+  if (value === 0) return false;
+  const mag: number = value < 0 ? -value : value;
+  return !(mag >= ISP_SAFE_MIN && mag <= ISP_SAFE_MAX);
+}
 
 /**
  * Exact adaptive-precision 3D insphere predicate (Shewchuk 1997).
@@ -26,7 +39,7 @@ const ISP_ERR_BOUND_C: number =
  * scratch arrays.
  *
  * @reference [robust-predicates](https://github.com/mourner/robust-predicates): the
- * adaptive test, `src/insphere.js:1-270` at 4b3c7422fd (Unlicense / Public Domain)
+ * adaptive insphere test
  */
 export function insphere(
   ax: number,
@@ -57,6 +70,28 @@ export function insphere(
   const bez: number = bz - ez;
   const cez: number = cz - ez;
   const dez: number = dz - ez;
+
+  if (
+    unsafeInsphereScalar(ax) || unsafeInsphereScalar(ay) || unsafeInsphereScalar(az) ||
+    unsafeInsphereScalar(bx) || unsafeInsphereScalar(by) || unsafeInsphereScalar(bz) ||
+    unsafeInsphereScalar(cx) || unsafeInsphereScalar(cy) || unsafeInsphereScalar(cz) ||
+    unsafeInsphereScalar(dx) || unsafeInsphereScalar(dy) || unsafeInsphereScalar(dz) ||
+    unsafeInsphereScalar(ex) || unsafeInsphereScalar(ey) || unsafeInsphereScalar(ez) ||
+    unsafeInsphereScalar(aex) || unsafeInsphereScalar(bex) || unsafeInsphereScalar(cex) || unsafeInsphereScalar(dex) ||
+    unsafeInsphereScalar(aey) || unsafeInsphereScalar(bey) || unsafeInsphereScalar(cey) || unsafeInsphereScalar(dey) ||
+    unsafeInsphereScalar(aez) || unsafeInsphereScalar(bez) || unsafeInsphereScalar(cez) || unsafeInsphereScalar(dez)
+  ) {
+    if (
+      !Number.isFinite(ax) || !Number.isFinite(ay) || !Number.isFinite(az) ||
+      !Number.isFinite(bx) || !Number.isFinite(by) || !Number.isFinite(bz) ||
+      !Number.isFinite(cx) || !Number.isFinite(cy) || !Number.isFinite(cz) ||
+      !Number.isFinite(dx) || !Number.isFinite(dy) || !Number.isFinite(dz) ||
+      !Number.isFinite(ex) || !Number.isFinite(ey) || !Number.isFinite(ez)
+    )
+      return NaN;
+    const exact = exactInsphereBigInt(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, ex, ey, ez);
+    return dyadicDeterminantToBinary64(exact.det, exact.exponent);
+  }
 
   const aexbey: number = aex * bey;
   const bexaey: number = bex * aey;
@@ -588,6 +623,28 @@ function insphereAdapt(
   const bez: number = bz - ez;
   const cez: number = cz - ez;
   const dez: number = dz - ez;
+
+  if (
+    unsafeInsphereScalar(ax) || unsafeInsphereScalar(ay) || unsafeInsphereScalar(az) ||
+    unsafeInsphereScalar(bx) || unsafeInsphereScalar(by) || unsafeInsphereScalar(bz) ||
+    unsafeInsphereScalar(cx) || unsafeInsphereScalar(cy) || unsafeInsphereScalar(cz) ||
+    unsafeInsphereScalar(dx) || unsafeInsphereScalar(dy) || unsafeInsphereScalar(dz) ||
+    unsafeInsphereScalar(ex) || unsafeInsphereScalar(ey) || unsafeInsphereScalar(ez) ||
+    unsafeInsphereScalar(aex) || unsafeInsphereScalar(bex) || unsafeInsphereScalar(cex) || unsafeInsphereScalar(dex) ||
+    unsafeInsphereScalar(aey) || unsafeInsphereScalar(bey) || unsafeInsphereScalar(cey) || unsafeInsphereScalar(dey) ||
+    unsafeInsphereScalar(aez) || unsafeInsphereScalar(bez) || unsafeInsphereScalar(cez) || unsafeInsphereScalar(dez)
+  ) {
+    if (
+      !Number.isFinite(ax) || !Number.isFinite(ay) || !Number.isFinite(az) ||
+      !Number.isFinite(bx) || !Number.isFinite(by) || !Number.isFinite(bz) ||
+      !Number.isFinite(cx) || !Number.isFinite(cy) || !Number.isFinite(cz) ||
+      !Number.isFinite(dx) || !Number.isFinite(dy) || !Number.isFinite(dz) ||
+      !Number.isFinite(ex) || !Number.isFinite(ey) || !Number.isFinite(ez)
+    )
+      return NaN;
+    const exact = exactInsphereBigInt(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, ex, ey, ez);
+    return dyadicDeterminantToBinary64(exact.det, exact.exponent);
+  }
 
   const ab3: number = shewchukCrossProduct(aex, aey, bex, bey, ab);
   const bc3: number = shewchukCrossProduct(bex, bey, cex, cey, bc);

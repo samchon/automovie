@@ -5,7 +5,7 @@ import type { IRecord } from "./IRecord";
 /** The answers of an earlier process, and those that are asked for while a result is kept. */
 export interface IArchive {
   /** What was stored, by `archiveKey`. Two entries can ask one input with other declarations. */
-  readonly saved: ReadonlyMap<string, readonly IArchiveRow[]>;
+  readonly saved: ReadonlyMap<string, IArchiveRow[]>;
 
   /** What the result was made from, each answer once by `rowKey`. */
   readonly asked: Map<string, Omit<IArchiveRow, "answer"> & { readonly answer: IAnswer }>;

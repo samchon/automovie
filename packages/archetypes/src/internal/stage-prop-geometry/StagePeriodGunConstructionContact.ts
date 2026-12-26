@@ -6,6 +6,6 @@ export type StagePeriodGunConstructionContact =
   | "trigger"
   | "foreEnd"
   | "butt"
-  | "muzzle"
+  | "mouth"
   | "slingFront"
   | "slingRear";

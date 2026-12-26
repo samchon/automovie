@@ -12,7 +12,7 @@ import { AutoMovieArchetypeClimbingRope } from "../../models/gym/AutoMovieArchet
 import { AutoMovieArchetypeStillRings } from "../../models/gym/AutoMovieArchetypeStillRings";
 import type { IAutoMovieModelDeclaration, IAutoMovieModelReader } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { afterAll, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
@@ -26,10 +26,17 @@ import { GYM_INPUTS } from "./internal/GYM_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
-function prepare(declaration: IAutoMovieModelDeclaration) {
+afterAll(() => compiler.close());
+
+function prepare(
+  declaration: IAutoMovieModelDeclaration,
+  tables: IAutoMovieModelReader.IPreparation["tables"] = ["pose", "extent"],
+  includeSites: boolean = tables.includes("pose"),
+) {
   const publication = requireArchetypeFixture(compiler.model.compile(declaration));
   const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
-    tables: ["pose", "extent"], sites: publication.model.affordances.map(({ id }) => id),
+    tables,
+    sites: includeSites ? publication.model.affordances.map(({ id }) => id) : [],
   }));
   return { reader, dimensions: publication.model.dimensions };
 }
@@ -52,7 +59,7 @@ test("both pedal plates remain level as the crank turns through the four quadran
     [AutoMovieArchetypeExerciseBike.create({ ...GYM_INPUTS.bike }, 1), 0.3, 0.17],
     [AutoMovieArchetypeBicycle.create({ ...BICYCLE_INPUTS }, 1), 0.275, 0.1725],
   ] as const) {
-    const { reader } = prepare(declaration);
+    const { reader } = prepare(declaration, ["pose"]);
     for (const [angle, sign] of [[0, 1], [90, 0], [180, -1], [270, 0], [360, 1]] as const) {
       const site = contacts(reader, { crank: [angle] });
       near(site("leftPedal").translation.y, centre + sign * radius);
@@ -66,7 +73,7 @@ test("seat and handle travel independently while both stretchers stay fixed", ()
   for (const legs of ["standard", "tall"] as const) {
     const { reader } = prepare(AutoMovieArchetypeRowingMachine.create({
       ...GYM_INPUTS.rower, legs,
-    }, 1));
+    }, 1), ["pose"]);
     const rest = contacts(reader, {});
     for (const [seat, handle] of [[0.8, 0], [0, 1.1], [0.8, 1.1]] as const) {
       const end = contacts(reader, { seatTravel: [seat], handleTravel: [handle] });
@@ -82,7 +89,7 @@ test("loop rotation carries the outer cable edge and leaves the handles fixed", 
   const inputs = { ...GYM_INPUTS.rope };
   const { reader, dimensions } = prepare(AutoMovieArchetypeJumpRope.create({
     ...inputs, swing: { separation: 0.6, reach: 0.9 },
-  }, 1));
+  }, 1), ["pose"]);
   near(dimensions.stock!, 3.048);
   near(dimensions.length!, 1.2 + 0.3 * Math.PI);
   const rest = contacts(reader, {});
@@ -94,14 +101,16 @@ test("loop rotation carries the outer cable edge and leaves the handles fixed", 
   assert.ok(!compiler.model.compile(AutoMovieArchetypeJumpRope.create({
     ...inputs, swing: { separation: 0.6, reach: 1.5 },
   }, 1)).success);
-  const half = prepare(AutoMovieArchetypeJumpRope.create({ ...inputs, swing: { separation: 0.6 } }, 1));
-  near(half.dimensions.length!, 0.3 * Math.PI);
+  const half = requireArchetypeFixture(compiler.model.compile(
+    AutoMovieArchetypeJumpRope.create({ ...inputs, swing: { separation: 0.6 } }, 1),
+  ));
+  near(half.model.dimensions.length!, 0.3 * Math.PI);
 });
 
 test("FIG rail height refers to the upper edge and the oval section clears both supports", () => {
   const { reader, dimensions } = prepare(AutoMovieArchetypeParallelBars.create({
     ...GYM_INPUTS.parallel.parallelBars,
-  }, 1));
+  }, 1), ["extent"], false);
   for (const side of ["left", "right"]) {
     const rail = [`bar-${side}`];
     const vertical = archetypeExtent(reader, "y", rail);
@@ -148,9 +157,9 @@ test("the left suspension swings without carrying the other ring or the beam", (
 
 test("a rope may touch the floor and lays what is longer on it, but cannot lack a length", () => {
   const input = GYM_INPUTS.climbingRope;
-  const { reader } = prepare(AutoMovieArchetypeClimbingRope.create({ ...input, length: input.anchor }));
+  const { reader } = prepare(AutoMovieArchetypeClimbingRope.create({ ...input, length: input.anchor }), ["extent"], false);
   near(archetypeExtent(reader, "y", ["rope"]).low, 0);
-  const longer = prepare(AutoMovieArchetypeClimbingRope.create({ ...input, length: 5.01 })).reader;
+  const longer = prepare(AutoMovieArchetypeClimbingRope.create({ ...input, length: 5.01 }), ["extent"], false).reader;
   near(archetypeExtent(longer, "y", ["tail"]).low, 0);
   near(archetypeExtent(longer, "y", ["rope"]).size + archetypeExtent(longer, "z", ["tail"]).size, 5.01);
   const result = compiler.model.compile(AutoMovieArchetypeClimbingRope.create({ ...input, length: 0 }));
@@ -163,14 +172,34 @@ test("handholds and physical supports must fit the measured apparatus", () => {
     AutoMovieArchetypeBalancePole.create({ ...GYM_INPUTS.balancePole, length: 0.71 }),
     AutoMovieArchetypeBalancePole.create({ ...GYM_INPUTS.balancePole, grip: 0.1 }),
     AutoMovieArchetypeTightrope.create({ ...GYM_INPUTS.tightrope, overhang: 0.01 }),
+    AutoMovieArchetypeTightrope.create({ ...GYM_INPUTS.tightrope, overhang: 0.01, sag: 0.12 }),
+    AutoMovieArchetypeTightrope.create({ ...GYM_INPUTS.tightrope, diameter: 0.14 }),
+    AutoMovieArchetypeTightrope.create({ ...GYM_INPUTS.tightrope, diameter: 0.14, sag: 0.12 }),
     AutoMovieArchetypeStilt.create({ ...GYM_INPUTS.stilt, platform: 0.65 }),
     AutoMovieArchetypeStilt.create({ ...GYM_INPUTS.stilt, width: 0.04 }),
   ]) requireDrawnFaults(compiler.model.compile(declaration), declaration.name);
+
+  // Modest span-relative sag (6.25% of 8 m span) passes when above floor, fails when it reaches below floor.
+  requireArchetypeFixture(
+    compiler.model.compile(
+      AutoMovieArchetypeTightrope.create({ ...GYM_INPUTS.tightrope, height: 0.4, sag: 0.3 }),
+    ),
+  );
+  const grounded = requireDrawnFaults(
+    compiler.model.compile(
+      AutoMovieArchetypeTightrope.create({ ...GYM_INPUTS.tightrope, height: 0.4, sag: 0.5 }),
+    ),
+    "tightrope sagged into floor",
+  );
+  assert.ok(
+    grounded.some(({ reason }) => reason.includes("below") && reason.includes("wireSag at 0.5")),
+    grounded.map(({ reason }) => reason).join("; "),
+  );
 });
 
 test("the mat sizes preserve the manufacturer's paired measurements", () => {
   for (const [size, length, width] of [["74in", 74, 24], ["73.2in", 73.2, 24.3]] as const) {
-    const { reader } = prepare(AutoMovieArchetypeExerciseMat.create({ kind: "gym", size }, 1));
+    const { reader } = prepare(AutoMovieArchetypeExerciseMat.create({ kind: "gym", size }, 1), ["extent"], false);
     near(archetypeExtent(reader, "x").size, width * AutoMovieArchetypeUnits.INCH);
     near(archetypeExtent(reader, "z").size, length * AutoMovieArchetypeUnits.INCH);
   }
@@ -184,7 +213,7 @@ test("the mat sizes preserve the manufacturer's paired measurements", () => {
 
 test("the regulation frame includes the rail diameter outside the bed", () => {
   for (const railRadius of [0.025, 0.035]) {
-    const { reader } = prepare(AutoMovieArchetypeTrampoline.create({ ...GYM_INPUTS.trampoline, railRadius }, 1));
+    const { reader } = prepare(AutoMovieArchetypeTrampoline.create({ ...GYM_INPUTS.trampoline, railRadius }, 1), ["extent"], false);
     near(archetypeExtent(reader, "x").size, 2.91);
     near(archetypeExtent(reader, "z").size, 5.05);
     near(archetypeExtent(reader, "y", ["bed"]).high, TRAMPOLINE_BANDS.height!.value);
@@ -198,6 +227,17 @@ test("every spring of a trampoline runs from the bed to its rail", () => {
     const { low, high } = archetypeExtent(reader, axis, [part]);
     return (low + high) / 2;
   };
+  const lineExtent = (axis: "x" | "y" | "z", id: string) =>
+    requireArchetypeFixture(reader.read({
+      type: "extent",
+      state: {},
+      parts: [id],
+      along: { x: 0, y: 0, z: 0, [axis]: 1 },
+    }));
+  const lineMiddle = (axis: "x" | "y" | "z", id: string): number => {
+    const { min, max } = lineExtent(axis, id);
+    return (min + max) / 2;
+  };
   for (const [side, count, out, sign] of [
     ["left", 5, "x", 1], ["right", 5, "x", -1], ["front", 3, "z", 1], ["back", 3, "z", -1],
   ] as const) {
@@ -206,12 +246,12 @@ test("every spring of a trampoline runs from the bed to its rail", () => {
     const edge = archetypeExtent(reader, along, ["bed"]);
     for (let index = 1; index <= count; ++index) {
       const id = `spring-${side}-${index}`;
-      const spring = archetypeExtent(reader, out, [id]);
-      const inner = sign > 0 ? spring.low : spring.high;
+      const spring = lineExtent(out, id);
+      const inner = sign > 0 ? spring.min : spring.max;
       assert.ok(inner > bed.low - 1e-9 && inner < bed.high + 1e-9, `${id} holds the bed`);
-      near(sign > 0 ? spring.high : spring.low, middle(out, `rail-${side}`));
-      near(middle("y", id), middle("y", `rail-${side}`));
-      assert.ok(middle(along, id) > edge.low - 1e-9 && middle(along, id) < edge.high + 1e-9, id);
+      near(sign > 0 ? spring.max : spring.min, middle(out, `rail-${side}`));
+      near(lineMiddle("y", id), middle("y", `rail-${side}`));
+      assert.ok(lineMiddle(along, id) > edge.low - 1e-9 && lineMiddle(along, id) < edge.high + 1e-9, id);
     }
   }
   assert.equal(Object.keys(publication.model.masses).filter((id) => id.startsWith("spring-")).length, 16);
@@ -231,9 +271,13 @@ test("each wooden arm contact follows the mounted specimen's top rim", () => {
   for (const shoulder of [1.2, 1.4]) {
     const { reader } = prepare(AutoMovieArchetypeWoodenDummy.create({ ...GYM_INPUTS.woodenDummy, shoulder }));
     const at = contacts(reader, {});
-    for (const id of ["armLeft", "armRight", "armMiddle"]) {
-      near(at(id).translation.y, archetypeExtent(reader, "y", [id]).high);
-      near(at(id).translation.y, shoulder + GYM_INPUTS.woodenDummy.armRadius - (id === "armMiddle" ? GYM_INPUTS.woodenDummy.upperDrop : 0));
+    for (const [site, part] of [
+      ["leftArm", "armLeft"],
+      ["rightArm", "armRight"],
+      ["armMiddle", "armMiddle"],
+    ] as const) {
+      near(at(site).translation.y, archetypeExtent(reader, "y", [part]).high);
+      near(at(site).translation.y, shoulder + GYM_INPUTS.woodenDummy.armRadius - (site === "armMiddle" ? GYM_INPUTS.woodenDummy.upperDrop : 0));
     }
   }
 });

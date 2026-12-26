@@ -39,9 +39,10 @@ export namespace AutoMovieArchetypeRack {
   /**
    * The affordance ids: `rest`, where a bar laid on both hooks has its middle,
    * on the bar's axis, `+Y` up; `safety`, the top of the two safety arms, midway
-   * along them, `+Y` up, on a rack that has them.
+   * along them, `+Y` up, on a rack that has them; `pin`, the vertical slider
+   * carrying both hooks between the lowest and highest pins on a multi-pin rack.
    */
-  export type Affordance = "rest" | "safety";
+  export type Affordance = "rest" | "safety" | "pin";
 
   /**
    * The free dimensions, metres unless stated:
@@ -139,4 +140,15 @@ export namespace AutoMovieArchetypeRack {
 
   /** The band of the pin that a bar rests on. */
   export const BANDS: Readonly<Record<"pin", IAutoMovieModelBand>> = RACK_BANDS;
+
+  /** Reference measurements in metres and kilograms. */
+  export const REFERENCE = {
+    width: 1.1,
+    height: 2,
+    post: 0.06,
+    hook: 0.08,
+    lip: 0.02,
+    barDiameter: 0.028,
+    mass: 54,
+  } as const;
 }

@@ -151,6 +151,6 @@ const CLOSED: Values = [
  * A natural blink takes about a quarter of a second and closes in clearly less time than it
  * opens. The numbers are chosen within that.
  *
- * @see https://pubmed.ncbi.nlm.nih.gov/18565090/
+ * @reference [Sforza et al. (2008), Spontaneous blinking in healthy persons](https://pubmed.ncbi.nlm.nih.gov/18565090/): natural blink duration and closing/opening asymmetry
  */
 const NATURAL: IBlink = { close: 0.075, dwell: 0.02, open: 0.155, count: 1, gap: 0, shut: CLOSED };

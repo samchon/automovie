@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import type { IGarmentFaceLimit } from "./IGarmentFaceLimit";
@@ -174,6 +175,11 @@ export function prepareGarmentSettle(props: {
       hold(positions, carried, positions);
       for (const face of faces) limitGarmentFace(positions, face);
       push(positions, count);
+      let maxDelta: number = 0;
+      for (let i: number = 0; i < positions.length; ++i) {
+        const delta: number = Math.abs(positions[i]! - last[i]!);
+        if (delta > maxDelta) maxDelta = delta;
+      }
       weight =
         since < WARM ? 1 : since === WARM ? 2 / (2 - PACE ** 2) : 4 / (4 - PACE ** 2 * weight);
       for (let i: number = 0; i < positions.length; ++i) {
@@ -183,15 +189,26 @@ export function prepareGarmentSettle(props: {
         before[i] = last[i]!;
         last[i] = positions[i]!;
       }
+      // Exit early once constraints and contact planes have converged within tolerance:
+      // immediately at round 0 if already in equilibrium, or after at least one patch pass.
+      if (maxDelta <= CONVERGED && (round === 0 || (round >= EVERY && since === 0)))
+        break;
     }
     for (let round: number = 0; round < FINISH; ++round) {
       look(positions, total);
+      let maxDelta: number = 0;
+      for (let i: number = 0; i < positions.length; ++i) last[i] = positions[i]!;
       for (let i: number = 0; i < 4; ++i) {
         if (round + 1 < FINISH)
           draw(positions, sides, lengths, least, PULL, PRESS);
         for (const face of faces) limitGarmentFace(positions, face);
         push(positions, total);
       }
+      for (let i: number = 0; i < positions.length; ++i) {
+        const delta: number = Math.abs(positions[i]! - last[i]!);
+        if (delta > maxDelta) maxDelta = delta;
+      }
+      if (maxDelta <= CONVERGED) break;
     }
   }
 
@@ -214,7 +231,7 @@ export function prepareGarmentSettle(props: {
         // Another limb may come nearer than the skin that the point belongs to.
         const { seen, clear } = aside;
         if (
-          Math.hypot(x - seen[3 * i]!, y - seen[3 * i + 1]!, z - seen[3 * i + 2]!) <
+          AutoMovieGeometryMath.hypot(x - seen[3 * i]!, y - seen[3 * i + 1]!, z - seen[3 * i + 2]!) <
           clear[i]!
         )
           continue;
@@ -225,7 +242,7 @@ export function prepareGarmentSettle(props: {
         seen.set(spot, 3 * i);
         clear[i] = nearest - 2 * reach;
         if (clear[i]! >= 0) continue;
-        if (Math.hypot(place[0]! - u, place[1]! - v, place[2]! - w) <= ASIDE)
+        if (AutoMovieGeometryMath.hypot(place[0]! - u, place[1]! - v, place[2]! - w) <= ASIDE)
           continue;
         aside.on[i] = 1;
         keep(aside.planes, i);
@@ -338,6 +355,9 @@ export function prepareGarmentSettle(props: {
 /** Rounds of the settling. */
 const ROUNDS: number = 240;
 
+/** Displacement threshold in metres below which a settling pass is considered converged. */
+const CONVERGED: number = 1e-6;
+
 /**
  * Rounds between two moves of whole patches, after each of which the surfaces
  * below are looked at again.
@@ -426,7 +446,7 @@ function measureLeast(
     const row: number = rows.get(side(indices[i]!, indices[next]!))!;
     const [from, to] = [flat[i]!, flat[next]!];
     least[row] =
-      Math.min(least[row]!, Math.hypot(to.x - from.x, to.y - from.y));
+      Math.min(least[row]!, AutoMovieGeometryMath.hypot(to.x - from.x, to.y - from.y));
   }
   return least;
 }

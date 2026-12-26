@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IHumanBodyBox } from "../IHumanBodyBox";
 
 /**
@@ -12,5 +14,5 @@ export function humanBodyBoxRange(
   breadth: number,
   depth: number,
 ): IHumanBodyBox.RangeResult {
-  return [2 * Math.hypot(breadth, depth), 2 * (breadth + depth)];
+  return [2 * AutoMovieGeometryMath.hypot(breadth, depth), 2 * (breadth + depth)];
 }

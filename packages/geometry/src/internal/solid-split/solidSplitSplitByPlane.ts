@@ -39,6 +39,18 @@ export function solidSplitSplitByPlane(
     return refuseGeometry("mesh", "Solid splitting needs rigid geometry with positional seams.", {
       path: "$input.mesh",
     });
+  if (
+    !Number.isFinite(plane.origin.x) ||
+    !Number.isFinite(plane.origin.y) ||
+    !Number.isFinite(plane.origin.z) ||
+    !Number.isFinite(plane.normal.x) ||
+    !Number.isFinite(plane.normal.y) ||
+    !Number.isFinite(plane.normal.z)
+  )
+    return refuseGeometry("construction", "A solid split plane needs finite origin and normal.", {
+      path: "$input.plane",
+      value: plane,
+    });
   const normal: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(
     plane.normal,
   );

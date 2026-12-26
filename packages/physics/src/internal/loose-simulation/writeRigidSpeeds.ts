@@ -19,34 +19,75 @@ export function writeRigidSpeeds(
   near: number,
   far: number,
   reach: number,
+  trapezoidal: boolean = false,
 ): void {
+  if (trapezoidal) {
+    for (let at: number = 0; at < states.length; at += STATE) {
+      for (let axis: number = 0; axis < 3; ++axis)
+        states[at + 7 + axis] =
+          (states[at + axis]! - rigids[at + axis]!) / reach - rigids[at + 7 + axis]!;
+      const q0x: number = rigids[at + 3]!;
+      const q0y: number = rigids[at + 4]!;
+      const q0z: number = rigids[at + 5]!;
+      const q0w: number = rigids[at + 6]!;
+      const q1x: number = states[at + 3]!;
+      const q1y: number = states[at + 4]!;
+      const q1z: number = states[at + 5]!;
+      const q1w: number = states[at + 6]!;
+      const side: number =
+        q1x * q0x + q1y * q0y + q1z * q0z + q1w * q0w < 0 ? -1 : 1;
+      const qdot0: readonly [number, number, number, number] = multiplyTurns(
+        [rigids[at + 10]!, rigids[at + 11]!, rigids[at + 12]!, 0],
+        [q0x, q0y, q0z, q0w],
+      );
+      const rate: readonly [number, number, number, number] = [
+        (q1x - side * q0x) / reach - 0.5 * side * qdot0[0],
+        (q1y - side * q0y) / reach - 0.5 * side * qdot0[1],
+        (q1z - side * q0z) / reach - 0.5 * side * qdot0[2],
+        (q1w - side * q0w) / reach - 0.5 * side * qdot0[3],
+      ];
+      const turning: readonly [number, number, number, number] = multiplyTurns(
+        rate,
+        [-q1x, -q1y, -q1z, q1w],
+      );
+      states[at + 10] = 2 * turning[0];
+      states[at + 11] = 2 * turning[1];
+      states[at + 12] = 2 * turning[2];
+    }
+    return;
+  }
   for (let at: number = 0; at < states.length; at += STATE) {
     for (let axis: number = 0; axis < 3; ++axis)
       states[at +
         7 +
         axis] =
         (states[at +
-        axis] -
+        axis]! -
         near * rigids[at +
-        axis] -
+        axis]! -
         far * rigidsBefore[at +
-        axis]) / reach;
+        axis]!) / reach;
     // Both signs of a quaternion are one attitude.
-    const side: number = [3, 4, 5, 6].reduce((sum, k) => sum + rigids[at + k] * rigidsBefore[at + k], 0) < 0
-      ? -1
-      : 1;
-    const rate: readonly number[] = [3, 4, 5, 6].map(
-      (k) => (states[at + k] - near * rigids[at + k] - side * far * rigidsBefore[at + k]) / reach,
-    );
-    const turning: readonly number[] = multiplyTurns(rate, [
-      -states[at + 3],
-      -states[at + 4],
-      -states[at + 5],
-      states[at + 6],
+    const dot: number =
+      rigids[at + 3]! * rigidsBefore[at + 3]! +
+      rigids[at + 4]! * rigidsBefore[at + 4]! +
+      rigids[at + 5]! * rigidsBefore[at + 5]! +
+      rigids[at + 6]! * rigidsBefore[at + 6]!;
+    const side: number = dot < 0 ? -1 : 1;
+    const rate: readonly [number, number, number, number] = [
+      (states[at + 3]! - near * rigids[at + 3]! - side * far * rigidsBefore[at + 3]!) / reach,
+      (states[at + 4]! - near * rigids[at + 4]! - side * far * rigidsBefore[at + 4]!) / reach,
+      (states[at + 5]! - near * rigids[at + 5]! - side * far * rigidsBefore[at + 5]!) / reach,
+      (states[at + 6]! - near * rigids[at + 6]! - side * far * rigidsBefore[at + 6]!) / reach,
+    ];
+    const turning: readonly [number, number, number, number] = multiplyTurns(rate, [
+      -states[at + 3]!,
+      -states[at + 4]!,
+      -states[at + 5]!,
+      states[at + 6]!,
     ]);
-    for (let axis: number = 0; axis < 3; ++axis)
-      states[at +
-      10 +
-      axis] = 2 * turning[axis];
+    states[at + 10] = 2 * turning[0];
+    states[at + 11] = 2 * turning[1];
+    states[at + 12] = 2 * turning[2];
   }
 }

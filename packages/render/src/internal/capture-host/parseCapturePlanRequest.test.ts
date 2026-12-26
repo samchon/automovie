@@ -161,9 +161,10 @@ describe("parseCapturePlanRequest", (): void => {
   test("refuses keys that exclude or require one another", (): void => {
     const cases: [query: string, message: string][] = [
       ["passes=depth&shade=depth", "Capture passes and shade name one thing; give only one"],
-      ["at=1&rate=2", "Capture at excludes from, to and rate"],
+      ["at=1&rate=2", "Capture at excludes from, to, rate and movement"],
       ["entry=1", "Capture entry requires cue"],
-      ["cue=door&events=1", "Capture cue excludes at, from, to, rate and events"],
+      ["cue=door&events=1", "Capture cue excludes at, from, to, rate, movement and events"],
+      ["cue=door&movement", "Capture cue excludes at, from, to, rate, movement and events"],
       ["margin=1", "Capture margin applies only with sweep"],
       ["tolerance=1&round=a", "Capture tolerance applies only with compare"],
       ["round=a&compare=a", 'Capture round "a" cannot be compared against itself'],
@@ -204,9 +205,10 @@ describe("parseCapturePlanRequest", (): void => {
   });
 
   test("reads the settings of every pass it draws, a subject's own among them", (): void => {
-    const request: IAutoMovieCapturePlanRequest = parse("passes=speed,depth&speed=12&depth=relative");
+    const request: IAutoMovieCapturePlanRequest = parse("passes=speed,depth&speed=12&depth=linear:0,20");
     assert.deepEqual(request.passes, ["speed", "depth"]);
-    assert.deepEqual(request.inspection.settings, { speed: "12", depth: "relative" });
+    assert.deepEqual(request.inspection.settings, { speed: "12", depth: "linear:0,20" });
+    assert.deepEqual(parse("passes=speed,depth&speed=12&depth=relative").inspection.settings, { speed: "12" });
     // Without the pass its key is no key at all.
     assert.throws((): unknown => parse("passes=depth&speed=12"), /^Error: Capture key "speed" is not one of /);
   });

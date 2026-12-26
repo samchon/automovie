@@ -126,6 +126,15 @@ export const instrumentAccessoryCases: Readonly<
       },
     ],
   },
+  "instrument-accessory-plectrum-zero-mass-faulty": {
+    create: () =>
+      AutoMovieArchetypeInstrumentAccessory.create({
+        kind: "plectrum",
+        ...REFERENCE.plectrum,
+        mass: 0,
+      }),
+    faults: true,
+  },
   "instrument-accessory-saxophone-hook-nearly-shut": {
     create: () =>
       AutoMovieArchetypeInstrumentAccessory.create({

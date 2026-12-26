@@ -55,3 +55,61 @@ test("describes six channels by their weights or their mean and any encoding wit
   assert.equal(subFormatGuid, "00000001-0000-0010-8000-00aa00389b71");
   assert.deepEqual(metadata.processing, { kind: "downmix", outputChannels: 1, outputSampleRate: 48000, matrix: [weights] });
 });
+
+test("describes unrelated layouts through AutoMovieIngestAudio and refuses non-integer or non-finite rates", (): void => {
+  const mono = AutoMovieIngestAudio.describeWaveMetadata(
+    22_050,
+    1,
+    "wave-format-ex",
+    "pcm-s16le",
+    48_000,
+  );
+  assert.ok(mono);
+  assert.equal(mono.sourceFormat.layout.kind, "mono");
+  assert.equal(mono.processing.kind, "resample");
+
+  const surround = AutoMovieIngestAudio.describeWaveMetadata(
+    96_000,
+    6,
+    "wave-format-extensible",
+    "float-f32le",
+    96_000,
+    { mask: 0x3f, matrix: [[0.2, 0.2, 0.2, 0, 0.2, 0.2]] },
+  );
+  assert.ok(surround);
+  assert.equal(surround.sourceFormat.layout.kind, "multichannel");
+  assert.equal(surround.processing.kind, "downmix");
+
+  for (const badRate of [
+    0,
+    -48_000,
+    Number.NaN,
+    Number.POSITIVE_INFINITY,
+    Number.NEGATIVE_INFINITY,
+    44_100.5,
+    Number.MAX_SAFE_INTEGER + 1,
+  ]) {
+    assert.equal(
+      AutoMovieIngestAudio.describeWaveMetadata(
+        badRate,
+        1,
+        "wave-format-ex",
+        "pcm-s16le",
+        48_000,
+      ),
+      null,
+      `sourceRate=${badRate}`,
+    );
+    assert.equal(
+      AutoMovieIngestAudio.describeWaveMetadata(
+        48_000,
+        1,
+        "wave-format-ex",
+        "pcm-s16le",
+        badRate,
+      ),
+      null,
+      `outputRate=${badRate}`,
+    );
+  }
+});

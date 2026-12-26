@@ -1,5 +1,6 @@
 import { minimatch } from "minimatch";
 
+import { SOURCE_ENDINGS } from "../workspace/SOURCE_ENDINGS.ts";
 import type { ExportTarget } from "./ExportTarget";
 import type { ISdkManifest } from "./ISdkManifest";
 import { exportTargets } from "./exportTargets.ts";
@@ -27,17 +28,40 @@ export function compareSdkArchive(
   );
   const shipped: (file: string) => boolean = prepareSdkShipped(files);
   const expected: Set<string> = new Set(disk.filter(shipped));
-  const compiled: boolean = promised.some((file: string): boolean =>
-    file.endsWith(".js"),
+  // Per-file module emission runs when the manifest promises a CommonJS target
+  // (`.js` or `.cjs`), or when an `.mjs`-only package emits sibling `.mjs`
+  // modules under `lib/` beyond its bundled entrypoint(s) in `promised`.
+  const emitsCommonJs: boolean = promised.some(
+    (file: string): boolean => file.endsWith(".js") || file.endsWith(".cjs"),
   );
+  const emitsPerFileEsm: boolean =
+    !emitsCommonJs &&
+    promised.some((file: string): boolean => file.endsWith(".mjs")) &&
+    disk.some(
+      (file: string): boolean =>
+        file.startsWith("lib/") &&
+        file.endsWith(".mjs") &&
+        !promised.includes(file),
+    );
+  const compiled: boolean = emitsCommonJs || emitsPerFileEsm;
   for (const file of disk) {
-    if (!expected.has(file) || !file.startsWith("src/") ||
-        !file.endsWith(".ts") || file.endsWith(".d.ts")) continue;
-    const stem: string = "lib/" + file.slice(4, -3);
-    for (
-      const output of
-      compiled ? [stem + ".js", stem + ".d.ts"] : [stem + ".d.ts"]
+    if (
+      !expected.has(file) ||
+      !file.startsWith("src/") ||
+      /\.d\.[cm]?ts$/u.test(file)
     )
+      continue;
+    const ending: (typeof SOURCE_ENDINGS)[number] | undefined =
+      SOURCE_ENDINGS.find((suffix: (typeof SOURCE_ENDINGS)[number]): boolean =>
+        file.endsWith(`.${suffix}`),
+      );
+    if (ending === undefined) continue;
+    const [declaration, moduleFile]: readonly [string, string] =
+      EMITTED_ENDINGS[ending];
+    const stem: string = "lib/" + file.slice(4, -(ending.length + 1));
+    for (const output of compiled
+      ? [stem + moduleFile, stem + declaration]
+      : [stem + declaration])
       if (shipped(output)) expected.add(output);
   }
   const actual: Set<string> = new Set();
@@ -67,3 +91,15 @@ export function compareSdkArchive(
     a < b ? -1 : a > b ? 1 : 0,
   );
 }
+
+const EMITTED_ENDINGS: Readonly<
+  Record<
+    (typeof SOURCE_ENDINGS)[number],
+    readonly [declaration: string, module: string]
+  >
+> = {
+  ts: [".d.ts", ".js"],
+  tsx: [".d.ts", ".js"],
+  mts: [".d.mts", ".mjs"],
+  cts: [".d.cts", ".cjs"],
+};

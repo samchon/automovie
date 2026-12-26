@@ -77,8 +77,19 @@ function verify(a: IPlaced, b: IPlaced, read: ISeparation): void {
   nearPoint(read.pointB, V.add(read.pointA, V.scale(read.normal, read.distance)));
   for (const way of DIRECTIONS) {
     assert.ok(gap(way) <= read.distance + 1e-9, `${gap(way)} is more than ${read.distance}`);
-    assert.ok(V.dot(read.pointA, way) <= reachOf(a, way) + 1e-9);
-    assert.ok(V.dot(read.pointB, way) <= reachOf(b, way) + 1e-9);
+    inside(a, read.pointA, way);
+    inside(b, read.pointB, way);
+  }
+
+  function inside(placed: IPlaced, point: IAutoMovieVector3, way: IAutoMovieVector3): void {
+    const projection: number = V.dot(point, way);
+    const limit: number = reachOf(placed, way);
+    if (projection <= limit + 1e-9) return;
+    const { position, rotation, solid: { core } } = placed;
+    assert.fail(JSON.stringify({
+      projection, limit, way, point, position, rotation, normal: read.normal,
+      vertices: Array.from(core.vertices), disc: core.disc?.radius,
+    }));
   }
 }
 

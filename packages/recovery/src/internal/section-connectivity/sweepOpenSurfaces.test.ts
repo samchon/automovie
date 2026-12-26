@@ -146,7 +146,7 @@ describe("sweeping open surfaces", (): void => {
       triangles: [[0, 1, 5], [0, 5, 4], [2, 3, 6], [2, 6, 5], [4, 5, 8], [4, 8, 7], [5, 6, 9], [5, 9, 8]],
     }],
     ["a box without a lid", without(cube, ([, , z]: Point): boolean => z === 40)],
-    ["a tube", without(cube, ([, , z]: Point): boolean => z === 0 || z === 40)],
+    ["a tube", without(without(cube, ([, , z]: Point): boolean => z === 0), ([, , z]: Point): boolean => z === 40)],
     ["stairs without a side", without(stairs, ([, y]: Point): boolean => y === 0)],
     ["a cube with a flap on a level line", solids.flapped([40, 10, 10], [40, 30, 10], [60, 20, 25])],
     ["a cube with a flap that hangs from a level line", solids.flapped([40, 10, 30], [40, 30, 30], [60, 20, 15])],

@@ -96,7 +96,7 @@ export function createScenicShipArchetype(
         depth: own("walkway"),
       },
       {
-        id: "aftDeck",
+        id: "aftTop",
         at: { part: null, offset: { y: deck, z: scaled<Dimension>(-build.aftDeck.behind, own("length")) } },
         width: scaled<Dimension>(build.aftDeck.width, own("beam")),
         depth: scaled<Dimension>(build.aftDeck.depth, own("length")),

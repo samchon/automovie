@@ -41,6 +41,9 @@ export namespace AutoMovieCompilerRecording {
     const fetch = registry.register<Input, Output, Kind, Fallback>({
       name: definition.name,
       ...(definition.opaque === undefined ? {} : { opaque: definition.opaque }),
+      ...(definition.frozen === undefined ? {} : { frozen: definition.frozen }),
+      ...(definition.shareable === undefined ? {} : { shareable: definition.shareable }),
+      ...(definition.key === undefined ? {} : { key: definition.key }),
       ...(definition.identity === undefined ? {} : { identity: definition.identity }),
       ...(definition.equals === undefined ? {} : { equals: definition.equals }),
       execute: (context, key) => definition.compute(context, key.input),

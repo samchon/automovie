@@ -66,15 +66,15 @@ export namespace AutoMovieArchetypeDoubleScull {
    *   the oar's grip, shaft and feather joint.
    * - `bowLeftFeather` and the like: a quarter turn about the loom from
    *   the upright drive blade to the flat recovery blade.
-   * - `bowLeftHandle` and the like: each oar's handle, a handle one hand holds in
+   * - `bowLeftGrip` and the like: each oar's handle, a handle one hand holds in
    *   a power grip round its 34 mm, riding its dip; any turn about it is the
    *   same grasp.
-   * - `bowLeftBladeTip` and the like: each blade's outer end, a surface 0.22 m
+   * - `bowLeftTip` and the like: each blade's outer end, a surface 0.22 m
    *   deep whose `+Y` points out along the oar, riding its feather joint.
    */
   export type Affordance =
     | `${Station}${"Seat" | "Slide"}`
-    | `${Station}${Side}${"Foot" | "Handle" | "Sweep" | "Dip" | "Feather" | "BladeTip"}`;
+    | `${Station}${Side}${"Foot" | "Grip" | "Sweep" | "Dip" | "Feather" | "Tip"}`;
   /**
    * The dimensions, metres unless stated:
    *

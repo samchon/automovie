@@ -2,7 +2,6 @@ import { AutoMovieArchetypeJellyfish } from "../../models/animals/aquatic/AutoMo
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { spanPromise } from "./internal/spanPromise";
-import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
 const REFERENCE = AutoMovieArchetypeJellyfish.REFERENCE;
@@ -73,18 +72,22 @@ export const jellyfishCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "jellyfish-first-tentacle-drawn-in": {
     create: () => jellyfish({ build: { pulse: 0.5 } }),
-    state: travelEndState("margin1"),
+    state: { contraction: 1 },
     promises: [
       travelPromise("margin1"),
       {
-        name: "a margin closed by half brings the root of its tentacle half way to the middle",
+        name: "a margin closed by half brings the first link of its tentacle inward by half the margin",
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "tentacle1" },
+          to: { parts: ["thread1"] },
           along: "x",
         },
-        equals: 0.25 * (REFERENCE.bellDiameter - REFERENCE.bellWall),
+        equals:
+          0.375 * 0.5 * (REFERENCE.bellDiameter - REFERENCE.bellWall) +
+          0.125 *
+            AutoMovieArchetypeJellyfish.BUILD.tentacleSpread *
+            (0.5 * REFERENCE.bellDiameter),
       },
     ],
   },

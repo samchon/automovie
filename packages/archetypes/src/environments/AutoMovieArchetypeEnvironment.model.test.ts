@@ -10,7 +10,9 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
+
+afterAll(() => environmentCompiler.close());
 
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 import { requireArchetypeFixture } from "../internal/test/archetypes/requireArchetypeFixture";
@@ -160,10 +162,18 @@ describe("AutoMovieArchetypeEnvironment.model", (): void => {
     assert.ok(ground);
     assert.ok(vclose({ x: 3, y: ground.height, z: 4 }, world({ x: 0, y: 1, z: 0 }), 1e-9));
 
-    const leaning = compileEnvironment({
+    const tilted = compileEnvironment({
       id: "site",
       entries: [
         { id: "deck", place: { turn: about({ x: 1, y: 0, z: 0 }, 10) }, type: "place", content },
+      ],
+    });
+    assert.ok(tilted.success, tilted.success ? "" : JSON.stringify(tilted.errors));
+
+    const leaning = compileEnvironment({
+      id: "site",
+      entries: [
+        { id: "deck", place: { turn: about({ x: 1, y: 0, z: 0 }, 100) }, type: "place", content },
       ],
     });
     const faults = requireDrawnFaults(leaning);

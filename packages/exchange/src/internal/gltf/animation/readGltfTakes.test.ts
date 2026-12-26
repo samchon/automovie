@@ -4,7 +4,7 @@ import { describe, test } from "vitest";
 
 import type { IAutoMovieGltfInspection } from "../../../model/IAutoMovieGltfInspection";
 import type { IGltfStructure } from "../IGltfStructure";
-import { packAccessors, type IAccessorFixture } from "../../test/ingest/packAccessors";
+import { packAccessors } from "../../test/ingest/packAccessors";
 import { readGltfTakes } from "./readGltfTakes";
 
 const CUBIC: readonly number[] = [
@@ -28,7 +28,7 @@ interface ITakeFixture {
 }
 
 /** Two nodes turned and moved by one clock, and accessors beside it. */
-function fixture(extra: readonly IAccessorFixture[] = []): ITakeFixture {
+function fixture(extra: readonly packAccessors.IAccessorFixture[] = []): ITakeFixture {
   const source: IGltfStructure["source"] = packAccessors([
     { type: "SCALAR", componentType: 5126, values: [0, 1] },
     { type: "VEC4", componentType: 5126, values: CUBIC },
@@ -71,7 +71,7 @@ function fixture(extra: readonly IAccessorFixture[] = []): ITakeFixture {
 
 /** The only track of a clip that moves node 1 by one extra output. */
 function single(
-  output: IAccessorFixture,
+  output: packAccessors.IAccessorFixture,
   path: string,
   interpolation?: string,
 ): { track: IAutoMovieTrack; findings: IAutoMovieGltfInspection.IFinding[] } {

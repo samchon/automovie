@@ -1,13 +1,12 @@
-import type {
-  IAutoMovieConstraintViolation,
-  IAutoMovieValidateUniqueBy,
-} from "@automovie/interface";
+import type { IAutoMovieConstraintViolation } from "@automovie/interface";
+
+import type { IUniqueByEntry } from "./IUniqueByEntry";
 
 import { pushViolation } from "../validation-shared/pushViolation";
 
 /** Scan ids with a seen set, reporting later occurrences at supplied paths. */
 export function validateUniqueBy(
-  entries: IAutoMovieValidateUniqueBy.IEntries,
+  entries: IUniqueByEntry[],
   label: string,
   violations: IAutoMovieConstraintViolation[],
 ): void {

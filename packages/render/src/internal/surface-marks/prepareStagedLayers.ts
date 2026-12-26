@@ -15,9 +15,16 @@ import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
 import { buildRenderMaterial } from "../material-textures/buildRenderMaterial";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
+import type { ISurfaceCarrierAnchor } from "../surface-overlay/ISurfaceCarrierAnchor";
+import { bindOverlayToCarrier } from "../surface-overlay/bindOverlayToCarrier";
+import { transferCarrierAttributes } from "../surface-overlay/transferCarrierAttributes";
+import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isMesh } from "../three-kinds/isMesh";
+import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
+import type { ILinkSurfaceTriangle } from "./ILinkSurfaceTriangle";
 import type { IPassingSolid } from "./IPassingSolid";
 import { SURFACE_LAYER } from "./SURFACE_LAYER";
+import { anchorLayerVertices } from "./anchorLayerVertices";
 import { frameOfLink } from "./frameOfLink";
 import { leastHalfOf } from "./leastHalfOf";
 import { listPassingSolids } from "./listPassingSolids";
@@ -37,10 +44,11 @@ const UNEVEN: number = 0.1;
  * Prepare a body to show the matter that lies over its links, such as foam on a head or snow
  * on the ground.
  *
- * Each layer is a mesh of its own over the surface of its link and rides that link. It is as
- * deep as the declared matter less what the solids that passed since the begin of the motion
- * took off, so a picture of a late second shows every earlier stroke. On a skin it covers what
- * the bone of its link holds most of, and it does not bend with the skin there.
+ * Each layer is drawn over the surface of its link. It is as deep as the declared matter less
+ * what the solids that passed since the begin of the motion took off, so a picture of a late
+ * second shows every earlier stroke. Over a rigid part it rides that link; over a skin each
+ * vertex inherits the skin weights of the carrier triangle below it and draws by the skin's
+ * own skeleton and vertex program, so matter bends smoothly across joints.
  *
  * The model has to be at rest now.
  *
@@ -67,7 +75,11 @@ export function prepareStagedLayers(
   return ({ motion, body, interval }): ((second: number, frames: Float64Array) => void) | null => {
     for (const code of ["layer-coarse", "layer-bare", "layer-part-unknown", "layer-uneven"])
       clearDrawFaults(object, code);
-    for (const child of [...object.children]) if (isMesh(child) && child.userData[SURFACE_LAYER] === true) {
+    const stale: THREE.Mesh[] = [];
+    object.traverse((node): void => {
+      if (isMesh(node) && node.userData[SURFACE_LAYER] === true) stale.push(node);
+    });
+    for (const child of stale) {
       child.removeFromParent();
       child.geometry.dispose();
     }
@@ -94,14 +106,27 @@ export function prepareStagedLayers(
     // A body that is prepared for another motion has moved since it was bound.
     const surfaces: readonly ReturnType<typeof surfaceOfLink>[] = atRest(() => layers.map((layer) =>
       surfaceOfLink(object, links, layer.link, matrixOfLink(still, layer.link).invert(), partsOf(layer))));
-    const drawn: readonly IDrawn[] = layers.map((layer, number): IDrawn =>
+    const drawn: readonly IDrawn[] = layers.flatMap((layer, number): readonly IDrawn[] =>
       drawLayer(layer, surfaces[number]!, passing[number]!, rows));
+    const toObject: THREE.Matrix4 = new THREE.Matrix4();
+    const linkMatrix: THREE.Matrix4 = new THREE.Matrix4();
+    const linkPos: THREE.Vector3 = new THREE.Vector3();
+    const linkRot: THREE.Quaternion = new THREE.Quaternion();
+    const linkScale: THREE.Vector3 = new THREE.Vector3(1, 1, 1);
     return (second, now): void => {
       if (object.matrixAutoUpdate) object.updateMatrix();
-      const toObject: THREE.Matrix4 = object.matrix.clone().invert();
-      for (const { link, mesh, draw } of drawn) {
-        mesh.matrix.copy(toObject).multiply(matrixOfLink(now, link));
-        mesh.matrixWorldNeedsUpdate = true;
+      toObject.copy(object.matrix).invert();
+      for (const { link, mesh, rigid, draw } of drawn) {
+        if (rigid) {
+          const offset: number = 7 * link;
+          linkMatrix.compose(
+            linkPos.fromArray(now, offset),
+            linkRot.fromArray(now, offset + 3),
+            linkScale,
+          );
+          mesh.matrix.copy(toObject).multiply(linkMatrix);
+          mesh.matrixWorldNeedsUpdate = true;
+        }
         draw(second);
       }
     };
@@ -112,7 +137,7 @@ export function prepareStagedLayers(
     surface: ReturnType<typeof surfaceOfLink>,
     passing: readonly IPassingSolid[],
     rows: readonly IAutoMovieStagedSample[],
-  ): IDrawn {
+  ): readonly IDrawn[] {
     const seconds: readonly number[] = rows.map(({ second }): number => second);
     const back: readonly (THREE.Matrix4 | null)[] = rows.map((row): THREE.Matrix4 | null =>
       frameOfLink(row, body, link)?.invert() ?? null);
@@ -124,6 +149,10 @@ export function prepareStagedLayers(
       about: id,
       message: `The matter "${id}" is not drawn, because its link has no drawn surface.`,
     });
+    const givenVolumes: readonly (readonly number[])[] | null =
+      by?.length === 0 && given.length > 0
+        ? given.map((one): readonly number[] => volumesOf(one, seconds))
+        : null;
     const made: ReturnType<typeof AutoMovieGeometrySurfaceLayer.prepare> = AutoMovieGeometrySurfaceLayer.prepare({
       ...surface,
       up: { x: up.x, y: up.y, z: up.z },
@@ -131,9 +160,15 @@ export function prepareStagedLayers(
       seconds,
       patches,
       // Matter that no solid takes off leaves by itself.
-      ...(by?.length === 0 && given.length > 0
-        ? { leaves: seconds.map((_, row): number =>
-            given.reduce((sum, one): number => sum + volumesOf(one, seconds)[row]!, 0)) }
+      ...(givenVolumes !== null
+        ? {
+            leaves: seconds.map((_, row): number => {
+              let sum: number = 0;
+              for (let g: number = 0; g < givenVolumes.length; ++g)
+                sum += givenVolumes[g]![row]!;
+              return sum;
+            }),
+          }
         : {}),
       lays: lays.map((lay): AutoMovieGeometrySurfaceLayer.ILay => ({
         radius: lay.radius,
@@ -182,6 +217,195 @@ export function prepareStagedLayers(
       message: `${taken.toPrecision(3)} m³ go from the matter "${id}" and ${asked.toPrecision(3)} m³ are stated as taken from it. State the volume that goes, or an empty "by" where no solid takes it off.`,
     });
 
+    const hasSkin: boolean =
+      indices.length > 0 &&
+      surface.triangles.some(({ mesh }): boolean => isSkinnedMesh(mesh));
+    if (!hasSkin) return [buildRigidLayer(id, link, material, positions, normals, indices, read)];
+
+    // Assign each output triangle to its carrier using its interior centroid so
+    // welded seam vertices shared by two meshes never misassign a triangle.
+    const triCount: number = Math.floor(indices.length / 3);
+    const centroids: Float64Array = new Float64Array(triCount * 3);
+    for (let t: number = 0; t < triCount; ++t) {
+      const i0: number = indices[3 * t]! * 3;
+      const i1: number = indices[3 * t + 1]! * 3;
+      const i2: number = indices[3 * t + 2]! * 3;
+      centroids[3 * t] = (positions[i0]! + positions[i1]! + positions[i2]!) / 3;
+      centroids[3 * t + 1] = (positions[i0 + 1]! + positions[i1 + 1]! + positions[i2 + 1]!) / 3;
+      centroids[3 * t + 2] = (positions[i0 + 2]! + positions[i1 + 2]! + positions[i2 + 2]!) / 3;
+    }
+    const triAnchors: ReturnType<typeof anchorLayerVertices> = anchorLayerVertices(
+      surface.positions,
+      surface.indices,
+      surface.triangles,
+      centroids,
+    );
+    const rigidTriangles: number[] = [];
+    const skinnedGroups: Map<THREE.SkinnedMesh, { toMesh: THREE.Matrix4; tris: number[] }> = new Map();
+    for (let t: number = 0; t < triCount; ++t) {
+      const hit: { readonly triangle: ILinkSurfaceTriangle } = triAnchors[t]!;
+      if (isSkinnedMesh(hit.triangle.mesh)) {
+        const entry = skinnedGroups.get(hit.triangle.mesh);
+        if (entry === undefined)
+          skinnedGroups.set(hit.triangle.mesh, { toMesh: hit.triangle.toMesh, tris: [3 * t] });
+        else entry.tris.push(3 * t);
+      } else {
+        rigidTriangles.push(3 * t);
+      }
+    }
+
+    const result: IDrawn[] = [];
+    if (rigidTriangles.length > 0) {
+      const compact = compactLayerSlice(positions, normals, indices, rigidTriangles);
+      const rigidCount: number = compact.sourceVertices.length;
+      const rigidDepths: Float32Array = new Float32Array(rigidCount);
+      result.push(
+        buildRigidLayer(
+          id,
+          link,
+          material,
+          compact.positions,
+          compact.normals,
+          compact.indices,
+          (second: number): Float32Array => {
+            const full: Float32Array = read(second);
+            for (let v: number = 0; v < rigidCount; ++v)
+              rigidDepths[v] = full[compact.sourceVertices[v]!]!;
+            return rigidDepths;
+          },
+        ),
+      );
+    }
+    for (const [carrier, { toMesh, tris }] of skinnedGroups) {
+      const compact = compactLayerSlice(positions, normals, indices, tris);
+      const count: number = compact.sourceVertices.length;
+      // Anchor every vertex of this carrier slice against ONLY this carrier's
+      // triangles so welded boundary vertices always index this carrier's skin.
+      const carrierTriangles: ILinkSurfaceTriangle[] = [];
+      const carrierIndices: number[] = [];
+      for (let st: number = 0; st < surface.triangles.length; ++st) {
+        const tri: ILinkSurfaceTriangle = surface.triangles[st]!;
+        if (tri.mesh !== carrier) continue;
+        carrierTriangles.push(tri);
+        carrierIndices.push(
+          surface.indices[3 * st]!,
+          surface.indices[3 * st + 1]!,
+          surface.indices[3 * st + 2]!,
+        );
+      }
+      const sliceAnchored: ReturnType<typeof anchorLayerVertices> =
+        anchorLayerVertices(
+          surface.positions,
+          carrierIndices,
+          carrierTriangles,
+          compact.positions,
+        );
+      const basePos: Float32Array<ArrayBuffer> = new Float32Array(count * 3);
+      const baseOffset: Float32Array<ArrayBuffer> = new Float32Array(count * 3);
+      const point: THREE.Vector3 = new THREE.Vector3();
+      const offset: THREE.Vector3 = new THREE.Vector3();
+      const linear: THREE.Matrix3 = new THREE.Matrix3().setFromMatrix4(toMesh);
+      const carrierAnchors: ISurfaceCarrierAnchor[] = new Array(count);
+      for (let i: number = 0; i < count; ++i) {
+        const src: number = compact.sourceVertices[i]!;
+        point
+          .set(positions[3 * src]!, positions[3 * src + 1]!, positions[3 * src + 2]!)
+          .applyMatrix4(toMesh);
+        basePos[3 * i] = point.x;
+        basePos[3 * i + 1] = point.y;
+        basePos[3 * i + 2] = point.z;
+        offset
+          .set(normals[3 * src]!, normals[3 * src + 1]!, normals[3 * src + 2]!)
+          .applyMatrix3(linear);
+        baseOffset[3 * i] = offset.x;
+        baseOffset[3 * i + 1] = offset.y;
+        baseOffset[3 * i + 2] = offset.z;
+        const hit = sliceAnchored[i]!;
+        carrierAnchors[i] = {
+          corners: hit.triangle.corners,
+          shares: hit.shares,
+        };
+      }
+      const sliceIndices: number[] = [...compact.indices];
+      if (toMesh.determinant() < 0) {
+        for (let t: number = 0; t + 2 < sliceIndices.length; t += 3) {
+          const swap: number = sliceIndices[t + 1]!;
+          sliceIndices[t + 1] = sliceIndices[t + 2]!;
+          sliceIndices[t + 2] = swap;
+        }
+      }
+      const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
+      const position: THREE.BufferAttribute = new THREE.BufferAttribute(
+        new Float32Array(basePos),
+        3,
+      );
+      position.setUsage(THREE.DynamicDrawUsage);
+      geometry.setAttribute("position", position);
+      geometry.setIndex(sliceIndices);
+      geometry.computeVertexNormals();
+      transferCarrierAttributes(carrier, geometry, carrierAnchors, own);
+      const layerMaterial: THREE.Material = buildRenderMaterial(material);
+      own(geometry);
+      own(layerMaterial);
+      const mesh: THREE.Mesh = bindOverlayToCarrier(
+        carrier,
+        geometry,
+        layerMaterial,
+        { castShadow: true, receiveShadow: true },
+        own,
+      );
+      mesh.name = `${id}#layer`;
+      mesh.userData[SURFACE_LAYER] = true;
+      object.add(mesh);
+      const shown: Float32Array = new Float32Array(count);
+      let hasShown: boolean = false;
+      const places: Float32Array = position.array as Float32Array;
+      const sourceVertices: readonly number[] = compact.sourceVertices;
+      result.push({
+        link,
+        mesh,
+        rigid: false,
+        draw: (second): void => {
+          const full: Float32Array = read(second);
+          let changed: boolean = !hasShown;
+          let visible: boolean = false;
+          for (let v: number = 0; v < count; ++v) {
+            const depth: number = full[sourceVertices[v]!]!;
+            if (depth > 0) visible = true;
+            if (!changed && depth !== shown[v]) changed = true;
+          }
+          if (!changed) return;
+          hasShown = true;
+          mesh.visible = visible;
+          for (let v: number = 0; v < count; ++v) {
+            const depth: number = full[sourceVertices[v]!]!;
+            shown[v] = depth;
+            const lift: number = depth > 0 ? depth : -SUNK;
+            const at: number = v * 3;
+            places[at] = basePos[at]! + lift * baseOffset[at]!;
+            places[at + 1] = basePos[at + 1]! + lift * baseOffset[at + 1]!;
+            places[at + 2] = basePos[at + 2]! + lift * baseOffset[at + 2]!;
+          }
+          position.needsUpdate = true;
+          geometry.computeVertexNormals();
+          geometry.boundingBox = null;
+          geometry.computeBoundingSphere();
+          if (isAutoMovieSkinnedMesh(mesh)) mesh.invalidatePose();
+        },
+      });
+    }
+    return result;
+  }
+
+  function buildRigidLayer(
+    id: string,
+    link: number,
+    material: IAutoMovieStagedLayer["material"],
+    positions: Float64Array,
+    normals: Float64Array,
+    indices: Uint32Array,
+    read: (second: number) => Float32Array,
+  ): IDrawn {
     const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
     const position: THREE.BufferAttribute = new THREE.BufferAttribute(new Float32Array(positions.length), 3);
     position.setUsage(THREE.DynamicDrawUsage);
@@ -196,19 +420,34 @@ export function prepareStagedLayers(
     own(geometry);
     own(mesh.material as THREE.Material);
     object.add(mesh);
-    let shown: Float32Array | null = null;
+    const vertexCount: number = positions.length / 3;
+    const shown: Float32Array = new Float32Array(vertexCount);
+    let hasShown: boolean = false;
+    const places: Float32Array = position.array as Float32Array;
     return {
       link,
       mesh,
+      rigid: true,
       draw: (second): void => {
         const depths: Float32Array = read(second);
-        if (shown && depths.every((depth, corner): boolean => depth === shown![corner])) return;
-        shown = depths;
-        mesh.visible = depths.some((depth): boolean => depth > 0);
-        const places: Float32Array = position.array as Float32Array;
-        for (let at: number = 0; at < places.length; ++at) {
-          const depth: number = depths[Math.floor(at / 3)]!;
-          places[at] = positions[at]! + (depth > 0 ? depth : -SUNK) * normals[at]!;
+        let changed: boolean = !hasShown;
+        let visible: boolean = false;
+        for (let v: number = 0; v < vertexCount; ++v) {
+          const depth: number = depths[v]!;
+          if (depth > 0) visible = true;
+          if (!changed && depth !== shown[v]) changed = true;
+        }
+        if (!changed) return;
+        hasShown = true;
+        mesh.visible = visible;
+        for (let v: number = 0; v < vertexCount; ++v) {
+          const depth: number = depths[v]!;
+          shown[v] = depth;
+          const lift: number = depth > 0 ? depth : -SUNK;
+          const at: number = v * 3;
+          places[at] = positions[at]! + lift * normals[at]!;
+          places[at + 1] = positions[at + 1]! + lift * normals[at + 1]!;
+          places[at + 2] = positions[at + 2]! + lift * normals[at + 2]!;
         }
         position.needsUpdate = true;
         geometry.computeVertexNormals();
@@ -234,10 +473,56 @@ export function prepareStagedLayers(
   }
 }
 
+/** Compact one carrier's triangles into a dense vertex subset. */
+function compactLayerSlice(
+  positions: Float64Array,
+  normals: Float64Array,
+  indices: Uint32Array,
+  tris: readonly number[],
+): {
+  readonly positions: Float64Array;
+  readonly normals: Float64Array;
+  readonly indices: Uint32Array;
+  readonly sourceVertices: readonly number[];
+} {
+  const remap: Map<number, number> = new Map();
+  const sourceVertices: number[] = [];
+  const compactIndices: number[] = [];
+  for (const t of tris)
+    for (let k: number = 0; k < 3; ++k) {
+      const v: number = indices[t + k]!;
+      let next: number | undefined = remap.get(v);
+      if (next === undefined) {
+        next = sourceVertices.length;
+        remap.set(v, next);
+        sourceVertices.push(v);
+      }
+      compactIndices.push(next);
+    }
+  const outPositions: Float64Array = new Float64Array(sourceVertices.length * 3);
+  const outNormals: Float64Array = new Float64Array(sourceVertices.length * 3);
+  for (let i: number = 0; i < sourceVertices.length; ++i) {
+    const src: number = sourceVertices[i]!;
+    outPositions[3 * i] = positions[3 * src]!;
+    outPositions[3 * i + 1] = positions[3 * src + 1]!;
+    outPositions[3 * i + 2] = positions[3 * src + 2]!;
+    outNormals[3 * i] = normals[3 * src]!;
+    outNormals[3 * i + 1] = normals[3 * src + 1]!;
+    outNormals[3 * i + 2] = normals[3 * src + 2]!;
+  }
+  return {
+    positions: outPositions,
+    normals: outNormals,
+    indices: Uint32Array.from(compactIndices),
+    sourceVertices,
+  };
+}
+
 /** The mesh of one layer. */
 interface IDrawn {
   readonly link: number;
   readonly mesh: THREE.Mesh;
+  readonly rigid: boolean;
   readonly draw: (second: number) => void;
 }
 

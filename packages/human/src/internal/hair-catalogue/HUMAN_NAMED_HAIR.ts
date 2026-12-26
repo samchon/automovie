@@ -30,11 +30,11 @@ export const HUMAN_NAMED_HAIR = {
   // The contract gives 0.77 of the length to the sides and 0.52 to the back.
   short: designHumanHair({
     parts: {
-      side: [[-24, 30], [-38, 58], [-115, 72]],
+      side: [[-28, 38], [-42, 62], [-115, 74]],
     },
     locks: [
-      ["sweep", [0, 38], [[50, 45, 16], [85, 22, 9], [105, 5, 4]], { side: "one", rise: 50 }],
-      ["sweep back", [-60, 80], [[80, 62, 13], [115, 28, 7], [125, 8, 4]], { side: "one", rise: 40 }],
+      ["sweep", [0, 38], [[50, 45, 14], [85, 22, 8], [105, 5, 4]], { side: "one", rise: 32 }],
+      ["sweep back", [-60, 80], [[80, 62, 11], [115, 28, 6], [125, 8, 4]], { side: "one", rise: 30 }],
       ["far side", [80, 40], [[100, 18, 5], [115, 0, 3]], { side: "one", length: 0.77, rise: 25 }],
       ["part side", [-55, 42], [[-85, 25, 4], [-105, 5, 3]], { side: "one", length: 0.77, rise: 25 }],
       ["sideburn", [90, 8], [[102, -8, 3]], { length: 0.52, rise: 20, width: 8 }],

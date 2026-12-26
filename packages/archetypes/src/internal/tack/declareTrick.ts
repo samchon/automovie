@@ -69,6 +69,12 @@ export function declareTrick(
         to: place(half, hippodromeTop, 0),
       },
     ]),
+    fits: [
+      {
+        parts: ["horn", "pommel", "saddle-pommel"],
+        depth: Math.max(own.horn, gripRadius),
+      },
+    ],
     sites: [
       {
         id: "horn",

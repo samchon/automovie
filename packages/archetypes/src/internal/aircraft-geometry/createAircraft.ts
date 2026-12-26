@@ -409,6 +409,36 @@ export function createAircraft(
       },
     },
     parts: [...hulls, ...cabin.parts, ...surfaces.parts, ...placed.parts, ...declareBars<AutoMovieArchetypeAircraft.Dimension>(bars)],
+    fits: [
+      ...(cabin.fits ?? []),
+      ...(surfaces.fits ?? []),
+      {
+        parts: ["spinner", "upper-blade", "lower-blade"],
+        depth: form.spinnerRadius,
+      },
+      ...SIDES.flatMap(([side]) => [
+        {
+          parts: [`${side}-strut`, `cabin-${side}`, "wing"],
+          depth: form.strutRadius,
+        },
+        {
+          parts: [`${side}-gear-leg`, "cabin-floor", `cabin-${side}`, `${side}-wheel`],
+          depth: form.gearLegRadius,
+        },
+      ]),
+      {
+        parts: ["nose-gear-leg", "cowling"],
+        depth: form.gearLegRadius,
+      },
+      {
+        parts: ["nose-gear-leg", "nose-wheel"],
+        depth: {
+          operator: "max",
+          left: form.noseTyreRadius,
+          right: form.gearLegRadius,
+        },
+      },
+    ],
     connections: [
       { parent: hub, child: { part: "spinner" } },
       ...placed.connections,

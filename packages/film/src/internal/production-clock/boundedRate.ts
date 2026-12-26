@@ -1,8 +1,12 @@
 import type { IAutoMovieProductionFrameRate } from "@automovie/interface";
 
 /**
- * Finds the nearest rational under simultaneous numerator and denominator
- * bounds.
+ * Find the best rational approximation to `numerator / denominator` whose
+ * numerator and denominator both stay within `[0, limit]`, using continued-
+ * fraction convergents and the admissible semiconvergent at the bound.
+ *
+ * @reference [Khinchin, "Continued Fractions"](https://archive.org/details/continuedfractio00khin):
+ *   best rational approximation by convergents and semiconvergents under bounded terms
  */
 export function boundedRate(
   numerator: bigint,

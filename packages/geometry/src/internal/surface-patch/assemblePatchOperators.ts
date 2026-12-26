@@ -1,3 +1,4 @@
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import type { IPatchMesh } from "./IPatchMesh";
 import type { IPatchOperators } from "./IPatchOperators";
 import { patchTriangleNormal } from "./patchTriangleNormal";
@@ -25,9 +26,13 @@ export function assemblePatchOperators(mesh: IPatchMesh): IPatchOperators {
   };
   for (let t: number = 0; t < triangles.length; t += 3) {
     const corners: number[] = triangles.slice(t, t + 3);
-    const twice: number = Math.hypot(
-      ...patchTriangleNormal(positions, corners[0]!, corners[1]!, corners[2]!),
+    const normal = patchTriangleNormal(
+      positions,
+      corners[0]!,
+      corners[1]!,
+      corners[2]!,
     );
+    const twice: number = hypotBinary64(normal[0], normal[1], normal[2]);
     if (twice === 0) continue;
     // Cotangent of each corner and squared length of the side opposite it.
     const dots: number[] = [];

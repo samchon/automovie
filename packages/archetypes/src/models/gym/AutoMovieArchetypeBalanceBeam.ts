@@ -90,4 +90,7 @@ export namespace AutoMovieArchetypeBalanceBeam {
   /** Competition tolerances. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
     BALANCE_BEAM_BANDS;
+
+  /** Reference mass in kilograms. */
+  export const REFERENCE = { mass: 85 } as const;
 }

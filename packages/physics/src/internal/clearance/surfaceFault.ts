@@ -12,6 +12,13 @@ import { placeSurfaceCorners } from "./placeSurfaceCorners";
  */
 export function surfaceFault(solid: IAutoMovieRigSolidMesh): string | null {
   const { positions, indices, closed } = solid;
+  if (positions.length % 3 !== 0)
+    return `has ${positions.length} corner coordinates, which is not a multiple of three.`;
+  for (let at: number = 0; at < positions.length; ++at) {
+    const coordinate: number = positions[at]!;
+    if (!Number.isFinite(coordinate))
+      return `has a non-finite coordinate at corner ${Math.floor(at / 3)}.`;
+  }
   if (indices.length === 0 || indices.length % 3 !== 0)
     return `has ${indices.length} corner numbers, which make no list of triangles.`;
   const count: number = positions.length / 3;

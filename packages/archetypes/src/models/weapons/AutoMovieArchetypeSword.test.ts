@@ -1,19 +1,21 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
+  IAutoMovieModelPublication,
+  IAutoMovieModelReader,
   IAutoMovieTransform,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { afterAll, test } from "vitest";
 
 import { BLADE_PROP_INPUTS } from "../../executable/cases/internal/BLADE_PROP_INPUTS";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeBandSweep } from "../../internal/test/archetypes/archetypeBandSweep";
-import { archetypeDrawOnce } from "../../internal/test/archetypes/archetypeDrawOnce";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeSword } from "./AutoMovieArchetypeSword";
 
-const compiler = new AutoMovieCompiler();
+const compiler = new AutoMovieCompiler({ capacity: 32 * 1024 * 1024 });
+afterAll(() => compiler.close());
 const IDENTITY: IAutoMovieTransform = {
   translation: { x: 0, y: 0, z: 0 },
   rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -69,85 +71,138 @@ const BLADE: string[] = ["blade"];
 const HILT: string[] = ["guard", "grip", "pommel"];
 
 test("keeps catalogued swords inside their cited dimensions over 200 seeds", (): void => {
+  type Drawn = Record<"longsword" | "armingSword" | "sabre", Readonly<Partial<Record<string, number>>>>;
+  type BuiltSword = {
+    readonly publication: IAutoMovieModelPublication;
+    readonly reader: IAutoMovieModelReader;
+  };
+  type Produced = Record<"longsword" | "armingSword" | "sabre", () => BuiltSword>;
+  const compileKind = (kind: "longsword" | "armingSword" | "sabre", seed: number): BuiltSword => {
+    const publication = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeSword.create(
+          { ...BLADE_PROP_INPUTS.sword[kind] },
+          seed,
+        ),
+      ),
+    );
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
+    return { publication, reader };
+  };
+  const drawKind = (kind: "longsword" | "armingSword" | "sabre", seed: number) =>
+    requireArchetypeFixture(
+      compiler.model.product(
+        AutoMovieArchetypeSword.create(
+          { ...BLADE_PROP_INPUTS.sword[kind] },
+          seed,
+        ),
+        { type: "dimensions" },
+      ),
+    );
   const row = (
     name: string,
     minimum: number,
     maximum: number,
     source: string,
-    measure: (seed: number) => number,
-  ): archetypeBandSweep.IRow => ({
+    drawn: (d: Drawn) => number,
+    measure: (p: Produced) => number,
+  ): archetypeBandSweep.IVerifyRow<Drawn, Produced> => ({
     name,
     minimum,
     maximum,
     source,
+    drawn,
     measure,
     tolerance: 1e-6,
   });
-  const sword = archetypeDrawOnce(
-    (kind: AutoMovieArchetypeSword.Kind, seed: number) => {
-      const publication = requireArchetypeFixture(
-        compiler.model.compile(
-          AutoMovieArchetypeSword.create(
-            { ...BLADE_PROP_INPUTS.sword[kind] },
-            seed,
-          ),
-        ),
-      );
-      const reader = requireArchetypeFixture(
-        compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
-      );
-      return { publication, reader };
-    },
-  );
   assert.deepEqual(
-    archetypeBandSweep([
-      row("longsword length", 1.137, 1.22, ALBION, (s) =>
-        archetypeExtent(sword("longsword", s).reader, "y").size,
-      ),
-      row(
-        "longsword mass",
-        1.39,
-        1.59,
-        ALBION,
-        (s) => sword("longsword", s).publication.model.properties!.mass,
-      ),
-      row(
-        "longsword balance",
-        0.1016,
-        0.13,
-        ALBION,
-        (s) =>
-          sword("longsword", s).publication.model.properties!.centerOfMass.y,
-      ),
-      row("arming sword blade", 0.7779, 0.8, ALBION, (s) =>
-        archetypeExtent(sword("armingSword", s).reader, "y", BLADE).size,
-      ),
-      row("arming sword hilt", 0.168, 0.1698, ALBION, (s) =>
-        archetypeExtent(sword("armingSword", s).reader, "y", HILT).size,
-      ),
-      row(
-        "arming sword mass",
-        1.19,
-        1.2,
-        ALBION,
-        (s) => sword("armingSword", s).publication.model.properties!.mass,
-      ),
-      row(
-        "arming sword balance",
-        0.0857,
-        0.1143,
-        ALBION,
-        (s) =>
-          sword("armingSword", s).publication.model.properties!.centerOfMass.y,
-      ),
-      row(
-        "sabre mass",
-        0.83,
-        0.96,
-        "Pattern 1796 light cavalry sabre",
-        (s) => sword("sabre", s).publication.model.properties!.mass,
-      ),
-    ]),
+    archetypeBandSweep.verify(
+      [
+        row(
+          "longsword length",
+          1.137,
+          1.22,
+          ALBION,
+          (d) => d.longsword.bladeLength! + d.longsword.hiltLength!,
+          (p) => archetypeExtent(p.longsword().reader, "y").size,
+        ),
+        row(
+          "longsword mass",
+          1.39,
+          1.59,
+          ALBION,
+          (d) => d.longsword.mass!,
+          (p) => p.longsword().publication.model.properties!.mass,
+        ),
+        row(
+          "longsword balance",
+          0.1016,
+          0.13,
+          ALBION,
+          (d) => d.longsword.balance!,
+          (p) => p.longsword().publication.model.properties!.centerOfMass.y,
+        ),
+        row(
+          "arming sword blade",
+          0.7779,
+          0.8,
+          ALBION,
+          (d) => d.armingSword.bladeLength!,
+          (p) => archetypeExtent(p.armingSword().reader, "y", BLADE).size,
+        ),
+        row(
+          "arming sword hilt",
+          0.168,
+          0.1698,
+          ALBION,
+          (d) => d.armingSword.hiltLength!,
+          (p) => archetypeExtent(p.armingSword().reader, "y", HILT).size,
+        ),
+        row(
+          "arming sword mass",
+          1.19,
+          1.2,
+          ALBION,
+          (d) => d.armingSword.mass!,
+          (p) => p.armingSword().publication.model.properties!.mass,
+        ),
+        row(
+          "arming sword balance",
+          0.0857,
+          0.1143,
+          ALBION,
+          (d) => d.armingSword.balance!,
+          (p) => p.armingSword().publication.model.properties!.centerOfMass.y,
+        ),
+        row(
+          "sabre mass",
+          0.83,
+          0.96,
+          "Pattern 1796 light cavalry sabre",
+          (d) => d.sabre.mass!,
+          (p) => p.sabre().publication.model.properties!.mass,
+        ),
+      ],
+      {
+        draw: (seed: number): Drawn => ({
+          longsword: drawKind("longsword", seed),
+          armingSword: drawKind("armingSword", seed),
+          sabre: drawKind("sabre", seed),
+        }),
+        produce: (seed: number): Produced => {
+          const cache: Partial<Record<"longsword" | "armingSword" | "sabre", BuiltSword>> = {};
+          const get = (kind: "longsword" | "armingSword" | "sabre"): BuiltSword =>
+            (cache[kind] ??= compileKind(kind, seed));
+          return {
+            longsword: () => get("longsword"),
+            armingSword: () => get("armingSword"),
+            sabre: () => get("sabre"),
+          };
+        },
+      },
+    ),
     [],
   );
 });

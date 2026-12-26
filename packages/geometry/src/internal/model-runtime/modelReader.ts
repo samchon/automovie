@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompilerFinding,
   IAutoMovieMesh,
   IAutoMovieModelPart,
+  IAutoMovieModelPlace,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
   IAutoMovieResult,
@@ -55,26 +56,62 @@ export function modelReader(
   type Request = IAutoMovieModelReader.IRequest;
   type Sample = IAutoMovieModelReader.ISample;
   type Result<T> = IAutoMovieResult<T, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>, T | null>;
+  const affordanceIndex: Map<string, number> = new Map();
+  for (let i: number = 0; i < record.model.affordances.length; ++i) {
+    const id: string = record.model.affordances[i]!.id;
+    if (!affordanceIndex.has(id)) affordanceIndex.set(id, i);
+  }
+  const partIndex: Map<string, number> = new Map();
+  for (let i: number = 0; i < record.model.parts.length; ++i) {
+    const id: string = record.model.parts[i]!.id;
+    if (!partIndex.has(id)) partIndex.set(id, i);
+  }
+  const spanIndex: Map<string, number> = new Map();
+  for (let i: number = 0; i < record.model.spans.length; ++i) {
+    const id: string = record.model.spans[i]!.id;
+    if (!spanIndex.has(id)) spanIndex.set(id, i);
+  }
   const tables: Set<Request["type"]> = new Set(preparation.tables);
-  const sites: Set<string> = new Set(preparation.sites);
+  const sites: Set<string> = new Set();
+  const siteFirstIndex: Map<string, number> = new Map();
+  for (let i: number = 0; i < preparation.sites.length; ++i) {
+    const id: string = preparation.sites[i]!;
+    if (!sites.has(id)) {
+      sites.add(id);
+      siteFirstIndex.set(id, i);
+    }
+  }
   if (
     tables.size !== preparation.tables.length ||
     sites.size !== preparation.sites.length
   )
     miss(["sites"], "Duplicate table or site in model preparation", null);
-  for (const id of sites) if (
-    !record.model.affordances.some((a) => a.id === id)
-  ) {
+  let availableSites: string | undefined;
+  for (const id of sites) if (!affordanceIndex.has(id)) {
+    availableSites ??=
+      record.model.affordances.map((a) => a.id).join(", ") || "none";
     miss(
-      ["sites", preparation.sites.indexOf(id)],
-      `Missing site ${id}. Available sites include ${record.model.affordances.map((a) => a.id).join(", ") || "none"}.`,
+      ["sites", siteFirstIndex.get(id)!],
+      `Missing site ${id}. Available sites include ${availableSites}.`,
       id,
     );
     sites.delete(id);
   }
   const state: ReturnType<typeof modelState> = modelState(record);
   const pose: ReturnType<typeof poseModel> = poseModel(record);
-  const meshes: WeakMap<IAutoMovieModelPart["geometry"], IAutoMovieMesh> = new WeakMap();
+  type RestFinding = readonly [
+    readonly (string | number)[],
+    string,
+    string | number | null,
+  ];
+  let restState:
+    | {
+        readonly resolved: IAutoMovieModelReader.IState;
+        readonly findings: readonly RestFinding[];
+      }
+    | undefined;
+  let restPose: ReturnType<typeof pose> | undefined;
+  const meshes: Map<IAutoMovieModelPart["geometry"], IAutoMovieMesh> = new Map();
   function mesh(part: IAutoMovieModelPart): IAutoMovieMesh {
     const known = meshes.get(part.geometry);
     if (known) return known;
@@ -96,6 +133,52 @@ export function modelReader(
   );
   freeze(joints);
   return { read, batch, joints };
+
+  function readRestState(
+    tell: (
+      segments: readonly (string | number)[],
+      reason: string,
+      value: string | number | null,
+    ) => void,
+  ): IAutoMovieModelReader.IState {
+    if (!restState) {
+      const findings: RestFinding[] = [];
+      const resolved: IAutoMovieModelReader.IState = state(
+        {},
+        (segments, reason, value) => {
+          findings.push([segments, reason, value]);
+        },
+      );
+      restState = { resolved, findings };
+    }
+    for (const [segments, reason, value] of restState.findings)
+      tell(["state", ...segments], reason, value);
+    return restState.resolved;
+  }
+
+  function posedPart(
+    posed: ReturnType<typeof pose>,
+    id: string,
+  ): IAutoMovieModelPart | undefined {
+    const index: number | undefined = partIndex.get(id);
+    if (index !== undefined) {
+      const candidate: IAutoMovieModelPart | undefined = posed.parts[index];
+      if (candidate?.id === id) return candidate;
+    }
+    return posed.parts.find((candidate) => candidate.id === id);
+  }
+
+  function posedAffordance(
+    posed: ReturnType<typeof pose>,
+    id: string,
+  ): IAutoMovieModelPlace | undefined {
+    const index: number | undefined = affordanceIndex.get(id);
+    if (index !== undefined) {
+      const candidate: IAutoMovieModelPlace | undefined = posed.affordances[index];
+      if (candidate?.id === id) return candidate;
+    }
+    return posed.affordances.find((candidate) => candidate.id === id);
+  }
 
   function miss(
     segments: readonly (string | number)[],
@@ -197,16 +280,22 @@ export function modelReader(
           );
         }
       }
-      const resolved = state(request.state, (segments, reason, value) =>
-        tell(["state", ...segments], reason, value),
-      );
+      const atRest: boolean = Object.keys(request.state).length === 0;
+      const resolved: IAutoMovieModelReader.IState = atRest
+        ? readRestState(tell)
+        : state(request.state, (segments, reason, value) =>
+            tell(["state", ...segments], reason, value),
+          );
       if (request.type === "state") return { type: "state", state: resolved };
-      const posed = pathNode(poses, Object.values(resolved).flat()).value ??=
-        pose(resolved);
+      const posed: ReturnType<typeof pose> = atRest
+        ? (restPose ??= pose(resolved))
+        : (pathNode(poses, Object.values(resolved).flat()).value ??=
+            pose(resolved));
       switch (request.type) {
         case "mesh": {
-          const part = posed.parts.find(
-            (candidate) => candidate.id === request.part,
+          const part: IAutoMovieModelPart | undefined = posedPart(
+            posed,
+            request.part,
           );
           if (!part) throw new RangeError(`Missing part ${request.part}`);
           return { type: "mesh", mesh: posedMesh(part, mesh(part)) };
@@ -225,8 +314,9 @@ export function modelReader(
         case "siteExtent": {
           if (!sites.has(request.site))
             throw new RangeError(`Unprepared site ${request.site}`);
-          const site = posed.affordances.find(
-            (item) => item.id === request.site,
+          const site: IAutoMovieModelPlace = posedAffordance(
+            posed,
+            request.site,
           )!;
           const area = supportArea(site);
           if (!area) throw new RangeError(`Missing area at ${request.site}`);
@@ -287,7 +377,10 @@ export function modelReader(
         case "site": {
           if (!sites.has(request.id))
             throw new RangeError(`Unprepared site ${request.id}`);
-          const site = posed.affordances.find((a) => a.id === request.id)!;
+          const site: IAutoMovieModelPlace = posedAffordance(
+            posed,
+            request.id,
+          )!;
           const frame = compose(request.placement, siteFrame(site, request));
           // Composing placement with site frame can overflow translation to Infinity.
           if (Math.abs(frame.translation.x) === Infinity || Math.abs(frame.translation.y) === Infinity ||
@@ -346,7 +439,9 @@ export function modelReader(
           return { type: "extent", min, max };
         }
         case "span": {
-          const line = record.model.spans.find((s) => s.id === request.line);
+          const lineIndex: number | undefined = spanIndex.get(request.line);
+          const line =
+            lineIndex !== undefined ? record.model.spans[lineIndex] : undefined;
           if (!line) throw new RangeError(`Missing line ${request.line}`);
           return { type: "span", span: modelSpan(line, posed) };
         }

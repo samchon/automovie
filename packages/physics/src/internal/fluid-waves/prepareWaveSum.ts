@@ -10,8 +10,10 @@ import { checkedWavePhase } from "./checkedWavePhase";
 /**
  * Bind admitted waves into the Eulerian, Lagrangian and ground readers.
  *
- * The inverse finds a rest coordinate within `PLACE` metres and the phase of
- * the highest wavenumber within `PHASE` radians, scaled by the Jacobian's lower eigenvalue bound `1 - steepness`.
+ * The inverse finds a rest coordinate within `PLACE_RATIO * seaScale` and the
+ * phase of the highest wavenumber within `PHASE` radians, scaled by the
+ * Jacobian's lower eigenvalue bound `1 - steepness`. All tolerances scale
+ * linearly with the sea's length scale `seaScale`.
  */
 export function prepareWaveSum(
   level: number,
@@ -19,30 +21,82 @@ export function prepareWaveSum(
   steepness: number,
   maximumWavenumber: number,
   waves: readonly IFluidWave[],
+  reach: number = waves.reduce(
+    (sum, wave) => sum + AutoMovieGeometryMath.hypot(wave.shiftX, wave.shiftZ),
+    0,
+  ),
 ): AutoMoviePhysicsFluidWaves.IPrepared {
+  const count: number = waves.length;
+  const ampArr = new Float64Array(count);
+  const kxArr = new Float64Array(count);
+  const kzArr = new Float64Array(count);
+  const shiftXArr = new Float64Array(count);
+  const shiftZArr = new Float64Array(count);
+  const slopeXArr = new Float64Array(count);
+  const slopeZArr = new Float64Array(count);
+  const xxArr = new Float64Array(count);
+  const xzArr = new Float64Array(count);
+  const zzArr = new Float64Array(count);
+  for (let i: number = 0; i < count; ++i) {
+    const wave: IFluidWave = waves[i]!;
+    ampArr[i] = wave.amplitude;
+    kxArr[i] = wave.kx;
+    kzArr[i] = wave.kz;
+    shiftXArr[i] = wave.shiftX;
+    shiftZArr[i] = wave.shiftZ;
+    slopeXArr[i] = wave.slopeX;
+    slopeZArr[i] = wave.slopeZ;
+    xxArr[i] = wave.xx;
+    xzArr[i] = wave.xz;
+    zzArr[i] = wave.zz;
+  }
   // Tessendorf, eqs. 29–30. A rest-position error d changes each phase
   // by at most |k| d, which can move the normal even for sub-millimetre d.
-  const tolerance: number =
-    (1 - steepness) *
-    Math.min(PLACE, PHASE / maximumWavenumber);
+  // Scale position and height tolerances with the sea's vertical crest height
+  // (`crest`, always > 0 for admitted waves) so all tolerances rescale linearly
+  // with length units without being inflated by flat ultra-long wavelengths.
+  const least: number = 1 - steepness;
+  const seaScale: number = crest > 0
+    ? crest
+    : maximumWavenumber > 0
+      ? 1 / maximumWavenumber
+      : 1;
+  const tolerance: number = least *
+    Math.min(PLACE_RATIO * seaScale, PHASE / maximumWavenumber);
+  // A rest-coordinate error d moves height by at most slope*d. The unit
+  // normal changes by at most k*(slope + steepness)*d / least, from the
+  // changes to the vertical gradient and the horizontal Jacobian.
+  const slope: number = waves.reduce(
+    (sum, wave) => sum + AutoMovieGeometryMath.hypot(wave.slopeX, wave.slopeZ),
+    0,
+  );
+  const target: number = Math.min(
+    tolerance,
+    (least * (SURFACE_RATIO * seaScale)) / slope,
+    (least * least * SURFACE_RATIO) / (slope + steepness) / maximumWavenumber,
+  );
   const displaced: readonly number[] = waves.flatMap((wave, i) =>
     wave.shiftX === 0 && wave.shiftZ === 0 ? [] : [i],
   );
   // Each synchronous inversion ends at its last horizontal evaluation,
   // including when the initial residual already passes. Only displaced
-  // waves write sineAt/cosineAt, and anglesAt holds the synchronous phase
-  // buffer for the active read. No result retains these scratch arrays.
+  // waves write sineAt/cosineAt, anglesAt holds the synchronous phase
+  // buffer for the active read, and timePhasesAt avoids allocating a
+  // time-phase buffer on synchronous at()/particle() calls. No result
+  // retains these scratch arrays.
   const sineAt = new Float64Array(displaced.length === 0 ? 0 : waves.length);
   const cosineAt = new Float64Array(sineAt.length);
   const anglesAt = new Float64Array(waves.length);
-  const phasesAt = (t: number): Float64Array => {
-    const out = new Float64Array(waves.length);
+  const timePhasesAt = new Float64Array(waves.length);
+  const fillPhasesAt = (t: number, out: Float64Array): Float64Array => {
     for (let i: number = 0; i < waves.length; ++i) {
       const wave: IFluidWave = waves[i]!;
       out[i] = checkedWavePhase(wave.phase - wave.frequency * t);
     }
     return out;
   };
+  const phasesAt = (t: number): Float64Array =>
+    fillPhasesAt(t, new Float64Array(waves.length));
   const phasesOver = (
     x: number,
     z: number,
@@ -68,8 +122,8 @@ export function prepareWaveSum(
       const wave: IFluidWave = waves[i]!;
       const angle: number =
         phases[i]! + wave.kx * offset.x + wave.kz * offset.z;
-      const sine: number = Math.sin(angle);
-      const cosine: number = Math.cos(angle);
+      const sine: number = AutoMovieGeometryMath.sin(angle);
+      const cosine: number = AutoMovieGeometryMath.cos(angle);
       sineAt[i] = sine;
       cosineAt[i] = cosine;
       x += wave.shiftX * sine;
@@ -88,13 +142,13 @@ export function prepareWaveSum(
     let offset: IFluidWavesPlanPoint = { x: 0, z: 0 };
     if (displaced.length === 0) return offset;
     let state: IFluidWavesHorizontal = horizontal(offset, phases);
-    let residual: number = Math.hypot(state.x, state.z);
+    let residual: number = AutoMovieGeometryMath.hypot(state.x, state.z);
     // Guard own Newton iterates against binary64 overflow or NaN from 0/0.
     search: while (
       residual >= 0 &&
       !AutoMovieGeometryMath.overflowsBinary64(residual)
     ) {
-      if (residual <= tolerance) return offset;
+      if (residual <= target) return offset;
       const determinant: number = state.xx * state.zz - state.xz * state.xz;
       if (determinant > 0) {
         const stepX: number =
@@ -115,8 +169,8 @@ export function prepareWaveSum(
             };
             if (next.x === offset.x && next.z === offset.z) break;
             const candidate: IFluidWavesHorizontal = horizontal(next, phases);
-            const error: number = Math.hypot(candidate.x, candidate.z);
-            if (error <= tolerance || error < (1 - scale / 4) * residual) {
+            const error: number = AutoMovieGeometryMath.hypot(candidate.x, candidate.z);
+            if (error <= target || error < (1 - scale / 4) * residual) {
               offset = next;
               state = candidate;
               residual = error;
@@ -132,11 +186,52 @@ export function prepareWaveSum(
     );
   }
 
+  function sampleFlat(
+    x: number,
+    z: number,
+    timePhases: Float64Array,
+  ): AutoMoviePhysicsFluidWaves.ISample {
+    let height: number = level;
+    let nx: number = 0;
+    let nz: number = 0;
+    let vx: number = 0;
+    let vy: number = 0;
+    let vz: number = 0;
+    for (let i: number = 0; i < waves.length; ++i) {
+      const wave: IFluidWave = waves[i]!;
+      const angle: number = checkedWavePhase(
+        wave.kx * x + wave.kz * z + timePhases[i]!,
+      );
+      const sine: number = AutoMovieGeometryMath.sin(angle);
+      const cosine: number = AutoMovieGeometryMath.cos(angle);
+      height += wave.amplitude * cosine;
+      nx += wave.slopeX * sine;
+      nz += wave.slopeZ * sine;
+      vx += wave.travelX * cosine;
+      vy += wave.riseRate * sine;
+      vz += wave.travelZ * cosine;
+    }
+    const scale: number = Math.max(1, Math.abs(nx), Math.abs(nz));
+    nx /= scale;
+    const ny: number = 1 / scale;
+    nz /= scale;
+    const norm: number = AutoMovieGeometryMath.hypot(nx, ny, nz);
+    const up: number = ny / norm;
+    if (up > 0)
+      return {
+        height,
+        normal: { x: nx / norm, y: up, z: nz / norm },
+        velocity: { x: vx, y: vy, z: vz },
+      };
+    throw new RangeError("The upward fluid surface normal is unrepresentable.");
+  }
+
   function sample(
     x: number,
     z: number,
     timePhases: Float64Array,
   ): AutoMoviePhysicsFluidWaves.ISample {
+    if (displaced.length === 0) return sampleFlat(x, z, timePhases);
     const phases: Float64Array = phasesOver(x, z, timePhases);
     const offset: IFluidWavesPlanPoint = invert(phases);
     let height: number = level;
@@ -146,15 +241,16 @@ export function prepareWaveSum(
     let xz: number = 0;
     let zz: number = 1;
     const velocity: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    for (const [i, wave] of waves.entries()) {
+    for (let i: number = 0; i < waves.length; ++i) {
+      const wave: IFluidWave = waves[i]!;
       let sine: number;
       let cosine: number;
       if (wave.shiftX === 0 && wave.shiftZ === 0) {
         const angle: number = checkedWavePhase(
           phases[i]! + wave.kx * offset.x + wave.kz * offset.z,
         );
-        sine = Math.sin(angle);
-        cosine = Math.cos(angle);
+        sine = AutoMovieGeometryMath.sin(angle);
+        cosine = AutoMovieGeometryMath.cos(angle);
       } else {
         sine = sineAt[i]!;
         cosine = cosineAt[i]!;
@@ -177,7 +273,7 @@ export function prepareWaveSum(
     const nx: number = xz * scaledHz - zz * scaledHx;
     const ny: number = (xx * zz - xz * xz) / scale;
     const nz: number = xz * scaledHx - xx * scaledHz;
-    const norm: number = Math.hypot(nx, ny, nz);
+    const norm: number = AutoMovieGeometryMath.hypot(nx, ny, nz);
     const up: number = ny / norm;
     if (up > 0)
       return {
@@ -190,20 +286,109 @@ export function prepareWaveSum(
 
   return {
     crest,
-    at: (x, z, t) => sample(x, z, phasesAt(t)),
+    reach,
+    at: (x, z, t) => sample(x, z, fillPhasesAt(t, timePhasesAt)),
     frame: (t) => {
       const phases = phasesAt(t);
       return (x, z) => sample(x, z, phases);
     },
+    lagrangian: (t) => {
+      const phases = phasesAt(t);
+      return {
+        sampleInto: (
+          x: number,
+          z: number,
+          position: Float64Array | Float32Array,
+          positionOffset: number = 0,
+          normal: Float64Array | Float32Array | null = null,
+          normalOffset: number = 0,
+        ): void => {
+          let px: number = x;
+          let py: number = level;
+          let pz: number = z;
+          if (normal === null) {
+            for (let i: number = 0; i < count; ++i) {
+              const angle: number = checkedWavePhase(
+                kxArr[i]! * x + kzArr[i]! * z + phases[i]!,
+              );
+              const sine: number = AutoMovieGeometryMath.sin(angle);
+              px -= shiftXArr[i]! * sine;
+              py += ampArr[i]! * AutoMovieGeometryMath.cos(angle);
+              pz -= shiftZArr[i]! * sine;
+            }
+            if (
+              AutoMovieGeometryMath.overflowsBinary64(px) ||
+              AutoMovieGeometryMath.overflowsBinary64(pz)
+            )
+              throw new RangeError(
+                "The fluid particle position is unrepresentable.",
+              );
+            position[positionOffset] = px;
+            position[positionOffset + 1] = py;
+            position[positionOffset + 2] = pz;
+            return;
+          }
+          let hx: number = 0;
+          let hz: number = 0;
+          let xx: number = 1;
+          let xz: number = 0;
+          let zz: number = 1;
+          for (let i: number = 0; i < count; ++i) {
+            const angle: number = checkedWavePhase(
+              kxArr[i]! * x + kzArr[i]! * z + phases[i]!,
+            );
+            const sine: number = AutoMovieGeometryMath.sin(angle);
+            const cosine: number = AutoMovieGeometryMath.cos(angle);
+            px -= shiftXArr[i]! * sine;
+            py += ampArr[i]! * cosine;
+            pz -= shiftZArr[i]! * sine;
+            hx -= slopeXArr[i]! * sine;
+            hz -= slopeZArr[i]! * sine;
+            xx -= xxArr[i]! * cosine;
+            xz -= xzArr[i]! * cosine;
+            zz -= zzArr[i]! * cosine;
+          }
+          if (
+            AutoMovieGeometryMath.overflowsBinary64(px) ||
+            AutoMovieGeometryMath.overflowsBinary64(pz)
+          )
+            throw new RangeError(
+              "The fluid particle position is unrepresentable.",
+            );
+          position[positionOffset] = px;
+          position[positionOffset + 1] = py;
+          position[positionOffset + 2] = pz;
+          const scale: number = Math.max(1, Math.abs(hx), Math.abs(hz));
+          const scaledHx: number = hx / scale;
+          const scaledHz: number = hz / scale;
+          const nx: number = xz * scaledHz - zz * scaledHx;
+          const ny: number = (xx * zz - xz * xz) / scale;
+          const nz: number = xz * scaledHx - xx * scaledHz;
+          const norm: number = AutoMovieGeometryMath.hypot(nx, ny, nz);
+          const up: number = ny / norm;
+          if (!(up > 0))
+            throw new RangeError(
+              "The upward fluid surface normal is unrepresentable.",
+            );
+          normal[normalOffset] = nx / norm;
+          normal[normalOffset + 1] = up;
+          normal[normalOffset + 2] = nz / norm;
+        },
+      };
+    },
     particle: (x, z, t) => {
-      const phases: Float64Array = phasesOver(x, z, phasesAt(t));
+      const phases: Float64Array = phasesOver(
+        x,
+        z,
+        fillPhasesAt(t, timePhasesAt),
+      );
       const point: IAutoMovieVector3 = { x, y: level, z };
       for (let i: number = 0; i < waves.length; ++i) {
         const wave: IFluidWave = waves[i]!;
         const angle: number = phases[i]!;
-        const sine: number = Math.sin(angle);
+        const sine: number = AutoMovieGeometryMath.sin(angle);
         point.x -= wave.shiftX * sine;
-        point.y += wave.amplitude * Math.cos(angle);
+        point.y += wave.amplitude * AutoMovieGeometryMath.cos(angle);
         point.z -= wave.shiftZ * sine;
       }
       // Summed horizontal shifts can overflow far from the origin.
@@ -218,12 +403,23 @@ export function prepareWaveSum(
       const phases: Float64Array = phasesAt(t);
       return {
         height: (x, z) => {
+          if (displaced.length === 0) {
+            let height: number = level;
+            for (let i: number = 0; i < waves.length; ++i) {
+              const wave: IFluidWave = waves[i]!;
+              height += wave.amplitude * AutoMovieGeometryMath.cos(
+                checkedWavePhase(wave.kx * x + wave.kz * z + phases[i]!),
+              );
+            }
+            return height;
+          }
           const angles: Float64Array = phasesOver(x, z, phases);
           const offset: IFluidWavesPlanPoint = invert(angles);
           let height: number = level;
-          for (const [i, wave] of waves.entries()) {
+          for (let i: number = 0; i < waves.length; ++i) {
+            const wave: IFluidWave = waves[i]!;
             const cosine = wave.shiftX === 0 && wave.shiftZ === 0
-              ? Math.cos(checkedWavePhase(angles[i]! + wave.kx * offset.x + wave.kz * offset.z))
+              ? AutoMovieGeometryMath.cos(checkedWavePhase(angles[i]! + wave.kx * offset.x + wave.kz * offset.z))
               : cosineAt[i]!;
             height += wave.amplitude * cosine;
           }
@@ -239,8 +435,23 @@ export function prepareWaveSum(
   };
 }
 
-/** Metres that a rest coordinate may miss. */
-const PLACE: number = 0.001;
+/**
+ * Dimensionless rest-coordinate tolerance ratio (`1e-3`) multiplied by the
+ * sea's characteristic crest height `seaScale = crest`, rescaling linearly
+ * with length units.
+ */
+const PLACE_RATIO: number = 1e-3;
 
-/** Radians that the phase of the shortest wave may miss: half a degree. */
+/**
+ * Dimensionless phase tolerance (`π / 360` rad = 0.5°) for the shortest wave,
+ * rescaling the coordinate bound as `PHASE / k_max` linearly with length units.
+ */
 const PHASE: number = Math.PI / 360;
+
+/**
+ * Dimensionless half of the `1e-4` binary32-staged surface error budget
+ * (leaving the other half for single-precision mesh export): height error is
+ * bounded by `SURFACE_RATIO * seaScale` and unit-normal error by `SURFACE_RATIO`.
+ * Rescales linearly in height and invariantly in unit normal under length-unit changes.
+ */
+const SURFACE_RATIO: number = 5e-5;

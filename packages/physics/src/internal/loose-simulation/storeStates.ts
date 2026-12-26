@@ -52,7 +52,7 @@ export function storeStates(
         point,
       ) => point - old), weights: growth.weights.slice(3 * first, 3 * (first + count)) }, cells: mesh.cells,
     };
-    return layTracks(tracks, SHARE * one.distance, SETTLED * one.distance).map((
+    return layTracks(tracks, SHARE * one.distance, SETTLED * one.distance, mover >= 0).map((
       { tracks: own, pieces, error },
       block,
     ): IAutoMovieStagedLoose => {
@@ -62,7 +62,7 @@ export function storeStates(
       const places: Float32Array = new Float32Array(width * (pieces + 1));
       const speeds: Float32Array = new Float32Array(width * (pieces + 1));
       for (let knot: number = 0; knot <= pieces; ++knot) {
-        const read: IKnot = readKnot(own, pieces, knot);
+        const read: IKnot = readKnot(own, pieces, knot, mover >= 0);
         places.set(read.places, width * knot);
         if (pieces > 0) speeds.set(read.speeds, width * knot);
       }
@@ -103,6 +103,7 @@ function layTracks(
   tracks: readonly ILooseTrack[],
   most: number,
   still: number,
+  carried: boolean,
 ): readonly ILaid[] {
   const out: ILaid[] = [];
   for (let from: number = 0; from < tracks.length;) {
@@ -111,11 +112,12 @@ function layTracks(
     while (to < tracks.length && rests(tracks[to], first, still)) ++to;
     if (to > from) {
       const own: readonly ILooseTrack[] = tracks.slice(from, to);
+      const standing: IKnot = readKnot(own, 0, 0, carried);
       out.push({
         tracks: own,
         pieces: 0,
         error: Math.max(
-          ...own.flatMap(({ states }) => states.map(({ places }) => measureMost(places, first.places))),
+          ...own.flatMap(({ states }) => states.map(({ places }) => measureMost(places, standing.places))),
         ),
       });
       from = to;
@@ -210,12 +212,16 @@ function readKnot(
   tracks: readonly ILooseTrack[],
   pieces: number,
   knot: number,
+  carried: boolean = false,
 ): IKnot {
-  if (knot === pieces && pieces > 0) {
+  // Preserve a resting world placement. In moving axes use the terminal transform
+  // so a resumed request stores the same local coordinates.
+  if (pieces === 0 && !carried) return tracks[0].states[0];
+  if (knot === pieces) {
     const { states } = tracks[tracks.length - 1];
     return states[states.length - 1];
   }
-  const share: number = pieces === 0 ? 0 : (tracks.length * knot) / pieces;
+  const share: number = (tracks.length * knot) / pieces;
   const track: ILooseTrack = tracks[Math.floor(share)];
   const { states, start, end } = track;
   if (share === Math.floor(share)) return states[0];

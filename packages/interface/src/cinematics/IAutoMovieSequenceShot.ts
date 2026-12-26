@@ -7,7 +7,7 @@ import type { IAutoMovieShot } from "./IAutoMovieShot";
 import type { IAutoMovieTransition } from "./IAutoMovieTransition";
 import type { IAutoMovieTrim } from "./IAutoMovieTrim";
 
-/** One use of a shot. OpenTimelineIO 363d71e8a986 item.cpp:60–84. */
+/** One use of a shot on a sequence track. */
 export interface IAutoMovieSequenceShot extends IAutoMovieCompilerNode {
   readonly type: "play";
   readonly shot: IAutoMovieCompilerUse<IAutoMovieShot>;
@@ -15,7 +15,7 @@ export interface IAutoMovieSequenceShot extends IAutoMovieCompilerNode {
   readonly trim: IAutoMovieTrim | IAutoMovieEventTrim | null;
 
   /**
-   * Film seconds per production second. Olive 7e0e94abf661 clip.cpp:155–224.
+   * Film seconds per production second.
    *
    * @exclusiveMinimum 0
    */

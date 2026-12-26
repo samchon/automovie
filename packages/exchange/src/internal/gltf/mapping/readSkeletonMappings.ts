@@ -15,8 +15,7 @@ import { optionalObject } from "../properties/optionalObject";
  * list. Two joints may name one node. An entry without a name or a node is left out
  * with a finding.
  *
- * @reference The draft extension in pull request 2512 of KhronosGroup/glTF at
- *   d854c22fd66fab9140190823277fe36c91b4573f.
+ * @reference [glTF](https://github.com/KhronosGroup/glTF): KHR_character_skeleton_mapping joint mapping extension
  */
 export function readSkeletonMappings(
   document: Record<string, unknown>,

@@ -5,11 +5,32 @@ import type {
 
 import { irradianceOf } from "./irradianceOf";
 
+/**
+ * Trilinear interpolation of valid band-2 spherical harmonic irradiance probes
+ * at `point` clamped to the volume bounds. Returns `[0, 0, 0]` when no valid
+ * neighbouring probe contributes or volume/query inputs are invalid.
+ *
+ * @reference Ramamoorthi & Hanrahan (2001), "An Efficient Representation for
+ *   Irradiance Environment Maps", SIGGRAPH 2001.
+ */
 export function sampleIrradianceVolume(
   props: IAutoMovieSampleIrradianceVolume.IProps,
 ): [number, number, number] {
   const { volume, point, normal }: IAutoMovieSampleIrradianceVolume.IProps =
     props;
+  if (
+    !(volume.spacing > 0 && Number.isFinite(volume.spacing)) ||
+    volume.counts.x < 1 ||
+    volume.counts.y < 1 ||
+    volume.counts.z < 1 ||
+    !Number.isFinite(point.x) ||
+    !Number.isFinite(point.y) ||
+    !Number.isFinite(point.z) ||
+    !Number.isFinite(volume.min.x) ||
+    !Number.isFinite(volume.min.y) ||
+    !Number.isFinite(volume.min.z)
+  )
+    return [0, 0, 0];
   function axis(
     value: number,
     origin: number,

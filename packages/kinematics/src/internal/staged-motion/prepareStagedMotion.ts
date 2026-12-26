@@ -97,6 +97,7 @@ export function prepareStagedMotion(
       ? spanLoose(body)
       : [])),
     ...cutSections(motion, computed),
+    scratch: { depth: 0, values: [], rates: [] },
   };
 }
 

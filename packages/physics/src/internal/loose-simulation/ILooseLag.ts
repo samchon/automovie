@@ -1,5 +1,10 @@
+import type { ILooseMover } from "./ILooseMover";
+
 /** How loose parts follow what carries them, each point later the farther it is from there. */
 export interface ILooseLag {
+  /** The original movers followed by any free roots that only the lag reads. */
+  readonly movers: readonly ILooseMover[];
+
   /** The links that hold a point of some part. */
   readonly links: readonly ILooseLag.ILink[];
 

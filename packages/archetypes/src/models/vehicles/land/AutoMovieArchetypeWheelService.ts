@@ -71,10 +71,10 @@ export namespace AutoMovieArchetypeWheelService {
    * The turning flange and its pilot, the fastener seat and the underside
    * support contact.
    */
-  export type HubAffordance = "spin" | "mount" | "fastenerMount" | "liftPoint";
+  export type HubAffordance = "spin" | "mount" | "fastenerMount" | "liftMount";
 
   /** The bore axis and two opposed grips on the outward tyre shoulder. */
-  export type WheelAffordance = "mount" | "gripLeft" | "gripRight";
+  export type WheelAffordance = "mount" | "leftGrip" | "rightGrip";
 
   /** Hub coupling, axial turn in degrees and the turning hex drive. */
   export type FastenerAffordance = "mount" | "turn" | "drive";
@@ -83,7 +83,7 @@ export namespace AutoMovieArchetypeWheelService {
   export type WrenchAffordance = "drive" | "grip";
 
   /** Crank travel, its carried grip, the linked rack and upward saddle. */
-  export type JackAffordance = "turn" | "grip" | "lift" | "saddle";
+  export type JackAffordance = "turn" | "grip" | "lift" | "mount";
 
   /**
    * Build a hub with an outward pilot and an underside lift point.
@@ -92,7 +92,7 @@ export namespace AutoMovieArchetypeWheelService {
    * is its wheel seating plane at X = 0. `fastenerMount` is the pilot's
    * exterior face. Both frames point their +Y along the axle and turn with
    * `spin`, the flange's turn about the axle in degrees, forward positive.
-   * `liftPoint` lies on the inboard carrier's underside, faces down and stays.
+   * `liftMount` lies on the inboard carrier's underside, faces down and stays.
    *
    * @param params Location, component mass and optional scene id, defaulting to `wheelHub`.
    * @returns The carrier with its turning flange and pilot.
@@ -107,7 +107,7 @@ export namespace AutoMovieArchetypeWheelService {
    * Build an upright wheel whose bore fits the hub pilot.
    *
    * Its rest tyre touches the floor at Y = 0. Its `mount` coincides with the
-   * hub's `mount` at equal root poses. `gripLeft` and `gripRight` give mirrored
+   * hub's `mount` at equal root poses. `leftGrip` and `rightGrip` give mirrored
    * hook contacts at Z = +`radius` and -`radius` as viewed from +X, with their
    * local +X along the tyre's tangent and +Y facing radially outward.
    *
@@ -162,7 +162,7 @@ export namespace AutoMovieArchetypeWheelService {
    * `turn` winds from 0 about model +Z, `jackRise` for each full turn, until the
    * saddle has risen by `jackLift`. `grip` travels around that pivot as a
    * carried grip. The rack's `lift` follows from 0 to `jackLift` and raises
-   * `saddle`. At rest the saddle is level with the hub's underside when
+   * `mount`. At rest the saddle is level with the hub's underside when
    * the two floor origins have equal height.
    *
    * @param params Location, component mass and optional scene id, defaulting to `serviceJack`.

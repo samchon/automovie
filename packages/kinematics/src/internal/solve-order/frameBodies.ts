@@ -14,6 +14,8 @@ export function frameBodies(frame: IAutoMovieResolvedFrame): readonly number[] {
       return Array.from(new Set(frame.bodies)).sort(
         (a: number, b: number): number => a - b,
       );
+    case "carried":
+    case "aligned":
     case "between":
       return Array.from(new Set(frame.of.flatMap(frameBodies))).sort(
         (a: number, b: number): number => a - b,

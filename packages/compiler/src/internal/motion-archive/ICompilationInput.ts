@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerOwner,
   IAutoMovieStagedState,
+  IAutoMovieStagingDemand,
 } from "@automovie/interface";
 
 /** Which declared staging is compiled, and from what it goes on. */
@@ -15,4 +16,7 @@ export interface ICompilationInput {
    * stands in place of the earlier motion, so a change behind the join compiles nothing.
    */
   readonly continues: IAutoMovieStagedState | null;
+
+  /** Optional consumer demand narrowing horizon, tolerance, outputs or report. */
+  readonly demand?: IAutoMovieStagingDemand;
 }

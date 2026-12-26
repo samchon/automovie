@@ -1,59 +1,45 @@
 # `@automovie/motions`
 
-[![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/samchon/automovie/blob/master/LICENSE) [![NPM Version](https://img.shields.io/npm/v/@automovie/motions.svg)](https://www.npmjs.com/package/@automovie/motions) [![NPM Downloads](https://img.shields.io/npm/dm/@automovie/motions.svg)](https://www.npmjs.com/package/@automovie/motions) [![Build Status](https://github.com/samchon/automovie/actions/workflows/build.yml/badge.svg)](https://github.com/samchon/automovie/actions/workflows/build.yml) [![Guide Documents](https://img.shields.io/badge/Guide-Documents-forestgreen)](https://automovie.dev/docs/)
+Compose actions as statements for a staging. A statement can name a target, a contact, a path or a time relative to another action. The [compiler](../compiler/README.md) resolves those statements for the bodies in the scene.
 
-Declares acts of people, animals, vehicles and things, such as a walk, a grip or a push. An act states contacts, places, ways and moments. [`@automovie/compiler`](https://www.npmjs.com/package/@automovie/compiler) finds a motion for the bodies of the staging and reports what it could not reach.
+The package root exports [primitives](src/primitives/index.ts) for individual requirements and [templates](src/templates/index.ts) for actions such as walking or directing attention. A template can depend on particular sites and joints. `IAutoMovieMotionBody` lets you map those names to the parts of another rig.
 
-A production made by `npx automovie create` already depends on both packages. Install them yourself to declare acts in your own program.
+## Time an action to a footfall
 
-## Example
-
-Walk two metres, then point at something for two seconds.
+In this example Ana walks toward Ben. Ben starts to look at her when her first foot lands. The staging supplies the bodies `ana` and `ben` and an instant named `start`.
 
 ```ts
-import type {
-  IAutoMovieCompilerLocation,
-  IAutoMovieInstantReference,
-  IAutoMovieStagingStatement,
-} from "@automovie/interface";
-import { AutoMovieMotionSign, AutoMovieMotionWalk } from "@automovie/motions";
+import { AutoMovieMotionAttention, AutoMovieMotionWalk } from "@automovie/motions";
 
-/** `ana` is the id of a person who stands on a level floor at `start`. */
-export function arrives(
-  location: IAutoMovieCompilerLocation, // where findings point
-  start: IAutoMovieInstantReference,
-): readonly IAutoMovieStagingStatement[] {
-  const there: IAutoMovieInstantReference = { type: "instant", id: "ana walks/end" };
-  return [
-    AutoMovieMotionWalk.walk({
-      id: "ana walks",
-      location,
-      from: start,
-      body: "ana",
-      steps: AutoMovieMotionWalk.along({ points: [{ z: 2 }], step: 0.6 }), // metres
-      by: "scene",
-      seconds: 0.55, // from one landing to the next
-    }),
-    AutoMovieMotionSign.point({
-      id: "ana points",
-      location,
-      from: there,
-      body: "ana",
-      side: "right",
-      toward: {
-        type: "offset",
-        from: { type: "world" },
-        by: { position: { x: 0, y: 1.5, z: 5 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-      },
-      lasts: 2,
-      back: null, // the arm stays up
-    }),
-  ];
-}
+export const approach = AutoMovieMotionWalk.walk({
+  id: "approach",
+  from: { type: "instant", id: "start" },
+  body: "ana",
+  by: "scene",
+  steps: [
+    { side: "left", z: 0.4 },
+    { side: "right", z: 0.8 },
+    { side: "left", z: 0.8 },
+  ],
+  seconds: 0.6,
+  loads: 0.35,
+  shared: 0.22,
+  lifts: 0.055,
+  on: AutoMovieMotionWalk.ROLLS,
+  arms: { swings: 0.25, out: 0.41 },
+});
+
+export const notice = AutoMovieMotionAttention.attend({
+  id: "notice",
+  from: { type: "instant", id: "approach/land1" },
+  body: "ben",
+  toward: { type: "body", body: "ana", frame: "head" },
+  arrives: 0.25,
+  follows: 0.2,
+  lasts: null,
+});
 ```
 
-Each act returns a group of statements with named moments, such as `ana walks/end`, from which the next act can count. Put the groups into the `statements` of an `IAutoMovieStaging` beside its bodies, and give the staging to `AutoMovieCompilerStaging.compile`. In a production made by `npx automovie create`, `src/examples/stage.ts` builds such a staging.
+Put both groups in `staging.statements`. The landing positions are in metres from Ana's starting stance. Changing the step duration moves the start of Ben's action with the landing.
 
-## Learn more
-
-The [API documents](https://automovie.dev/api/modules/_automovie_motions.html) list every act and its parameters.
+The [complete greeting](../cli/scaffold/production/src/examples/greetingBeat.ts) also uses the end of the walk to start a nod. [Kinematics](../kinematics/README.md) computes the timing and poses.

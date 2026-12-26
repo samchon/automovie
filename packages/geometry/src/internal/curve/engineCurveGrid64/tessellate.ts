@@ -23,6 +23,7 @@ import { scale as scale64 } from "../engineCurveMath64/scale";
 import { sub as sub64 } from "../engineCurveMath64/sub";
 import type { CurveGrid64Row } from "./CurveGrid64Row";
 import type { CurveGrid64SpanFamily } from "./CurveGrid64SpanFamily";
+import { hypotBinary64 } from "../../binary64/binary64Operations";
 
 /** Tessellate one admitted curve grid. */
 export function tessellate(
@@ -43,14 +44,26 @@ export function tessellate(
       path: "$input.paths",
       value: count,
     });
-  if (input.resolutionMm <= 0 || input.maxVertices < 4)
+  if (
+    !Number.isFinite(input.resolutionMm) ||
+    input.resolutionMm <= 0 ||
+    !Number.isInteger(input.maxVertices) ||
+    input.maxVertices < 4
+  )
     return refuseGeometry("surface", "Positive spacing and vertex budget required", {
-      path: input.resolutionMm <= 0 ? "$input.resolutionMm" : "$input.maxVertices",
-      value: input.resolutionMm <= 0 ? input.resolutionMm : input.maxVertices,
+      path:
+        !Number.isFinite(input.resolutionMm) || input.resolutionMm <= 0
+          ? "$input.resolutionMm"
+          : "$input.maxVertices",
+      value:
+        !Number.isFinite(input.resolutionMm) || input.resolutionMm <= 0
+          ? input.resolutionMm
+          : input.maxVertices,
     });
   if (
     stations.some(
-      (x: number, i: number): boolean => i > 0 && x <= stations[i - 1]!,
+      (x: number, i: number): boolean =>
+        !Number.isFinite(x) || (i > 0 && x <= stations[i - 1]!),
     )
   )
     return refuseGeometry("surface", "Increasing station coordinates required", {
@@ -60,13 +73,19 @@ export function tessellate(
   const period: number = input.period ?? 0;
   if (
     periodic &&
-    (period <= 0 || period <= stations[count - 1]! - stations[0]!)
+    (!Number.isFinite(period) ||
+      period <= 0 ||
+      period <= stations[count - 1]! - stations[0]!)
   )
     return refuseGeometry("surface", "Explicit complete station period required", {
       path: "$input.period",
       value: period,
     });
-  if (input.guides.some((u: number): boolean => u < 0 || u > 1))
+  if (
+    input.guides.some(
+      (u: number): boolean => !Number.isFinite(u) || u < 0 || u > 1,
+    )
+  )
     return refuseGeometry("surface", "Normalized guide coordinates required", {
       path: "$input.guides",
       value: input.guides,
@@ -76,7 +95,8 @@ export function tessellate(
     : stations.at(-1)!;
   if (
     input.stationSamples?.some(
-      (x: number): boolean => x < stations[0]! || x > stationEnd,
+      (x: number): boolean =>
+        !Number.isFinite(x) || x < stations[0]! || x > stationEnd,
     )
   )
     return refuseGeometry("surface",
@@ -122,7 +142,7 @@ export function tessellate(
       ),
   );
   function norm(p: readonly number[]): number {
-    return Math.hypot(p[0]!, p[1]!, p[2]!);
+    return hypotBinary64(p[0]!, p[1]!, p[2]!);
   }
   /**
    * Cross two generated edges, or null once an edge or product overflows.

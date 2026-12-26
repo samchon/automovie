@@ -37,7 +37,7 @@ export const hammockCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       MASS_PROMISE,
       RESTING_PROMISE,
-      facingPromise("bed", "y", 0),
+      facingPromise("top", "y", 0),
       facingPromise("hanger", "x", 0),
       {
         name: "the swing's axis runs at the anchors' height",
@@ -81,7 +81,7 @@ export const hammockCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "bed" },
+          to: { site: "top" },
           along: "z",
         },
         most: -0.1,
@@ -98,7 +98,7 @@ export const hammockCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "bed" },
+          to: { site: "top" },
           along: "z",
         },
         equals:
@@ -123,5 +123,21 @@ export const hammockCases: Readonly<Record<string, IArchetypeCase>> = {
   "hammock-swung-over": {
     create: () => hammock({ swing: 95 }),
     faults: "The bed hangs below its anchors all the way.",
+  },
+  "hammock-custom-build": {
+    create: () =>
+      AutoMovieArchetypeHammock.create({
+        ...REFERENCE,
+        build: { ropes: [-0.8, 0, 0.8], cloth: 0.4 },
+      }),
+    promises: [
+      MASS_PROMISE,
+      RESTING_PROMISE,
+      {
+        name: "the third rope per end meets its spreader bar",
+        read: { type: "gap", from: ["leftRope3"], to: ["leftBar"] },
+        most: 1e-3,
+      },
+    ],
   },
 };

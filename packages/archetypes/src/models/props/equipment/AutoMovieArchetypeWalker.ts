@@ -326,6 +326,18 @@ export namespace AutoMovieArchetypeWalker {
   } as const;
 
   /**
+   * Reference specimen measurements for each variant, for display and for
+   * callers without a measured walker or rollator.
+   */
+  export const REFERENCE: Readonly<{
+    standard: Readonly<Pick<IFrameParams, "diameter" | "depth" | "wheelWidth">>;
+    rollator: Readonly<Record<RollatorDimension, number>>;
+  }> = {
+    standard: { diameter: 0.027, depth: 0.4572, wheelWidth: 0.024 },
+    rollator: ROLLATOR_REFERENCE,
+  };
+
+  /**
    * The frames read: Drive Medical's deluxe two-button folding walker, `adult`
    * (10210-1, 10210-4ASM) and `junior` (10211-4ASM).
    */

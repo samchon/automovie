@@ -1,0 +1,119 @@
+# src/primitives/passage/AutoMovieMotionPassage.ts#AutoMovieMotionPassage.steps
+
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
+
+States ends that take turns in one cycle: each contact with its shares of the pass, optional limb bases, contacts beside the passes, a carrier way and balanced bodies. Order, phases, places and period are the author's, and the motion between contacts is the compiler's.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+Shares of a pass become instants through `shareOf`, which only places the authored share between the edges of the cycle. No step length, swing path or timing is derived.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+`AutoMovieMotionPassage.test.ts` observes two to six ends, a stand past a pass, a hanging end, a limb ramp, `symmetries` of an end, and a missed statement for a place out of reach (`AutoMovieMotionPassage.ts:193`), alongside staged walks with `shift`, `beside` and `carrier`. Local Vitest was not yet run per PR #7530 rules.
+
+- satisfied: true
+
+# src/primitives/passage/AutoMovieMotionPassage.ts#AutoMovieMotionPassage.repeat
+
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
+
+States parts that pass through authored positions, touches and joint bases in every pass of one cycle. Each position sets out where the one before it is left, which the statements declare.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+The only repetition is one naming instant per authored pass. Shares, values and periods are inputs.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+`AutoMovieMotionPassage.test.ts` and `AutoMovieMotionPassage.bodies.test.ts:28` observe touches, bends, joint bases, push-ups of two people, `symmetries` of a part, `named` frames of a position, and a missed position finding (`AutoMovieMotionPassage.ts:310`). Local Vitest was not yet run per PR #7530 rules.
+
+- satisfied: true
+
+# src/primitives/passage/AutoMovieMotionPassage.ts#AutoMovieMotionPassage.jump
+
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
+
+States the contacts that bear before and after, the low pose, the pose in the air, the times and optional turns. Flight height and take-off speed are left to weight and the compiler.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+The moment of the air pose is declared as a share `between` `leave` and `land`. No ballistic value is computed.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+`AutoMovieMotionPassage.test.ts` observes a four-legged walker's parabola, its stand before the act, `turns`, finite `lasts`, empty `leaves` and `lands`, `named`, `joints`, and `free` of the poses, a person jumping, and the finding for a landing that cannot be met (`AutoMovieMotionPassage.ts:398`). Local Vitest was not yet run per PR #7530 rules.
+
+- satisfied: true
+
+# src/primitives/passage/AutoMovieMotionPassage.ts#AutoMovieMotionPassage.course
+
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
+
+States named beats with their poses, bends and turns, the contacts between beats and the spans of balance. Every time is authored and every path between the beats is the compiler's.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+Each beat counts from the one before by name. The builder maps beats, contacts and balances to statements and derives no value.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+`AutoMovieMotionPassage.test.ts` and staged cases observe courses of people and walkers as well as the finding for beats or contacts that cannot be met (`AutoMovieMotionPassage.ts:513`). Local Vitest was not yet run per PR #7530 rules.
+
+- satisfied: true
+
+# src/primitives/passage/AutoMovieMotionPassage.ts#AutoMovieMotionPassage.turn
+
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
+
+States pivot contacts with the turn about their normal open, balanced bodies and one facing at an arrival. How the body turns is solved by the compiler.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+The facing and times are inputs; the only fixed value opens `turnY` of a pivot, which is the meaning of turning on it and depends on no body.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+`AutoMovieMotionPassage.test.ts` and `cases/staged/pivotsTo.ts:27` observe a walker and people turning with and without a stated hold, an authored `approach`, empty `balanced`, and the finding for a facing that cannot be reached (`AutoMovieMotionPassage.ts:578`). Local Vitest was not yet run per PR #7530 rules.
+
+- satisfied: true
+
+# src/primitives/passage/AutoMovieMotionPassage.ts#AutoMovieMotionPassage.ride
+
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
+
+States the joins to a carrier, the carrier's way, balanced bodies and the pose when seated. Following the carrier follows from the joins.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+The carrier path is passed into one path statement unchanged and no seat or offset is computed.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+`AutoMovieMotionPassage.test.ts` and `cases/staged/ridingCases.ts` observe riders on carts, mounts and vehicles, non-empty `balanced`, a seated `pose`, and the finding for a missed seat (`AutoMovieMotionPassage.ts:624`). Local Vitest was not yet run per PR #7530 rules.
+
+- satisfied: true

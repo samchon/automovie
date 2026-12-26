@@ -1,4 +1,7 @@
-import type { IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import type { IMovement } from "../leg-solving/IMovement";
@@ -33,6 +36,10 @@ export function weighTargets(
   movement: IMovement,
   step: number,
   seconds: readonly number[],
+  onMoved?: (
+    changed: ReadonlyMap<number, readonly number[]>,
+    pieces: readonly IAutoMovieResolvedPieces[],
+  ) => void,
 ): IAutoMovieStagingResult<ReadonlyMap<number, readonly IPlace[]>> {
   const { staging, schedule } = timed;
   const places: Map<number, readonly IPlace[]> = new Map();
@@ -117,6 +124,7 @@ export function weighTargets(
     "/before",
   );
   if (!moved.success) return moved;
+  onMoved?.(changed, moved.value.movement.pieces);
   for (const [second, bodies] of changed) {
     const there: ReturnType<typeof placeMasses> = placeMasses(
       silent,

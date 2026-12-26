@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IFourier } from "./IFourier";
 import { prepareFourier } from "./prepareFourier";
 
@@ -46,9 +48,9 @@ export function filterMinimumPhase(
   re.set(samples);
   fourier.forward(re, im);
   for (let k: number = 0; k < size; ++k) {
-    const gain: number = Math.exp(filterRe[k]!);
-    const a: number = gain * Math.cos(filterIm[k]!);
-    const b: number = gain * Math.sin(filterIm[k]!);
+    const gain: number = AutoMovieGeometryMath.exp(filterRe[k]!);
+    const a: number = gain * AutoMovieGeometryMath.cos(filterIm[k]!);
+    const b: number = gain * AutoMovieGeometryMath.sin(filterIm[k]!);
     const x: number = re[k]!;
     const y: number = im[k]!;
     re[k] = x * a - y * b;
@@ -59,7 +61,10 @@ export function filterMinimumPhase(
 }
 
 /**
- * Samples that the filter may ring on after the signal. The levels change
- * smoothly over the frequency, so the ring of the lowest octave has died away.
+ * Zero-padded impulse-response ring tail in samples (`8192` samples: `170.7 ms`
+ * at 48 kHz / `185.8 ms` at 44.1 kHz, giving `<= 5.86 Hz` FFT bin spacing and
+ * spanning over 8 cycles of the lowest audible octave at ~47 Hz). Holds for
+ * smooth octave-band attenuation curves across standard audio sample rates
+ * (22.05-96 kHz); the returned array is truncated at `samples.length + RING`.
  */
 const RING: number = 8192;

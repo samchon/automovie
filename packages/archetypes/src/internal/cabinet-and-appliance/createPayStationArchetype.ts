@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMachine } from "../../models/architecture/interior/AutoMovieArchetypeMachine";
+import type { MachineDimension } from "./MachineDimension";
 import type { AutoMovieArchetypePayStation } from "../../models/architecture/structure/AutoMovieArchetypePayStation";
 import { quantity } from "../authored-measures/quantity";
 import { sum } from "../authored-measures/sum";
@@ -20,7 +20,7 @@ import { declareServiceSides } from "./declareServiceSides";
 import { drawMachine } from "./drawMachine";
 import { ofDensity } from "./ofDensity";
 
-type Dimension = AutoMovieArchetypeMachine.Dimension;
+type Dimension = MachineDimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
 const BUTTONS = ["keyPlus", "keyMinus", "keyCancel", "keyOk"] as const;

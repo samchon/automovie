@@ -20,8 +20,7 @@ import { yieldStrand } from "./yieldStrand";
  * Write the pull of a hold that keeps a way through several places from becoming longer than its length.
  *
  * The pull is one number along the whole way, so each place between both ends lets it slide through without
- * friction. While the way is shorter it is none. Like every bound it gives way as little as a touch does, unless it is
- * stated how it stretches.
+ * friction. A firm way stops the motion along it without storing elastic energy.
  *
  * A taut way also resists a movement across itself, by its pull over the length of each straight part.
  *
@@ -48,7 +47,7 @@ export function writeStrand(
   const read = readStrand(one, { ...own, over }, places, states, second);
   const { stops, legs } = read;
   const { miss, give } = yieldStrand(one, { ...own, over }, read, from.give, from, begin, second);
-  if (miss <= 0) {
+  if (miss <= 0 && (own.yields || pull <= 0)) {
     system.right[system.elimination.starts[node]] -= pull;
     addBlock(system, node, node, [1], 1);
     return { loads: [], depth: 0 };
@@ -61,7 +60,7 @@ export function writeStrand(
     stops.flatMap(({ way }, stop) => readGrips(grips[stop], [...way, 0, 0, 0])),
     pull,
     0,
-    { node, row: 0, miss, give },
+    { node, row: 0, miss, give: own.yields ? give : 0 },
   );
   if (pull > 0) {
     for (const [leg, { along, long }] of legs.entries()) {
@@ -90,7 +89,7 @@ export function writeStrand(
       ) => -share * pull * value));
   }
   return {
-    depth: own.yields ? 0 : give * Math.abs(pull),
+    depth: own.yields ? 0 : Math.abs(miss),
     loads: stops.flatMap(({ end, place, way: [x, y, z] }) =>
       loadEnd(
         one,

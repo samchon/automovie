@@ -11,7 +11,6 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { PRESSED } from "../contact-surfaces/PRESSED";
 import { touching } from "../contact-surfaces/touching";
 import { sitting } from "../contact-surfaces/sitting";
 import { TRAINING_COLORS } from "./TRAINING_COLORS";
@@ -246,6 +245,22 @@ export function declareRowingMachine(
         },
       })),
     ],
+    fits: [
+      { parts: ["rail", "leftFootPlate", "rightFootPlate"], depth: scaled(0.5, plateThickness) },
+      ...(fan === undefined
+        ? []
+        : [
+            { parts: ["fanAxle", "fanStay-left", "fanStay-right"], depth: stayRadius },
+            {
+              parts: ["fan", "fanAxle"],
+              depth: {
+                operator: "min" as const,
+                left: sum(stayAt, scaled(0.5, fanThickness)),
+                right: sum(fanRadius, stayRadius),
+              },
+            },
+          ]),
+    ],
     // The chain runs from the handle into the housing, level with the handle at rest.
     lines: [
       {
@@ -284,21 +299,6 @@ export function declareRowingMachine(
         carries: ["handle"],
         rides: null,
       },
-      // Both stretcher plates are fixed: pedals without travel.
-      ...plates.map(
-        ({
-          name,
-        }): Joint => ({
-          id: name,
-          kind: "slider",
-          axis: PRESSED,
-          at: { part: `${name}Plate`, align: { z: "min" }, facing: heldFrame },
-          width: plateWidth,
-          depth: plateHeight,
-          carries: [`${name}Plate`],
-          rides: null,
-        }),
-      ),
     ]),
     sites: touching([
       sitting({
@@ -308,6 +308,14 @@ export function declareRowingMachine(
         width: seatWidth,
         // The rower's feet rest on the two stretcher plates.
       }),
+      ...plates.map(
+        ({ name }): Site => ({
+          id: name,
+          at: { part: `${name}Plate`, align: { z: "min" }, facing: heldFrame },
+          width: plateWidth,
+          depth: plateHeight,
+        }),
+      ),
       ...grips.map(
         (
           held,

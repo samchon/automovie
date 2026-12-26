@@ -48,6 +48,7 @@ import { assembleModel } from "./assembleModel";
 import { bindModel } from "./bindModel";
 import { contentProduct } from "./contentProduct";
 import { detachModelData } from "./detachModelData";
+import { formDigests } from "./formDigests";
 import { indexProviders } from "./indexProviders";
 import { isContentDemand } from "./isContentDemand";
 import { modelAttempt } from "./modelAttempt";
@@ -75,8 +76,8 @@ export function installModel(
   type Result<Value> = IAutoMovieResult<Value, Told, Value | null>;
   type Relative<Value> = IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Finding>, Value | null>;
   type Asset = { scene: IAutoMovieModel; asset?: boolean };
-  type Published = { readonly record: IModelRecord; readonly contents: IModelContents };
-  const publications: WeakMap<IAutoMovieModelPublication, Published> = new WeakMap();
+  type Published = { readonly record: IModelRecord };
+  const publicationSlot: symbol = Symbol("model.publication");
   const { kinds, archives } = indexProviders(registry, [
     GARMENT_PROVIDER,
     ...providers,
@@ -88,9 +89,11 @@ export function installModel(
   type Target = Published | { lookup: Lookup } | { supplied: Asset };
   // A computed product takes what it reads as input and nothing else, so models that are
   // alike in that share one answer, whether they are asked by name or by publication.
-  const computed = registry.register<IContentAsk, ReturnType<typeof contentProduct>, Finding>(
+  type Computation = IContentAsk & { readonly digest: string };
+  const computed = registry.register<Computation, ReturnType<typeof contentProduct>, Finding>(
     {
       name: "model.contentProduct",
+      key: ({ digest, demand }) => ({ digest, demand }),
       execute: (context, { input }) =>
         modelAttempt("model.product", (issues) =>
           context.service("model." + input.type, (ask: IContentAsk) => contentProduct(ask, issues), input),
@@ -170,8 +173,18 @@ export function installModel(
     Parameters<typeof modelForms>[0], readonly IModelForm[], Finding, readonly IModelForm[] | null
   >({
     name: "model.form",
-    execute: (context, key) =>
-      context.service("model.form", modelForms, key.input),
+    execute: (context, key) => {
+      const result = context.service("model.form", modelForms, key.input);
+      if (result.value === null) return result;
+      const hash = (value: unknown): string => context.digest(value);
+      const value: readonly IModelForm[] = result.value.map(
+        (item: IModelForm): IModelForm => ({
+          ...item,
+          digests: formDigests(item, hash),
+        }),
+      );
+      return result.success ? { ...result, value } : { ...result, value };
+    },
   });
   const tangents = registry.register<IAutoMovieCompilerModel.ITangents, Float32Array, Finding>(
     {
@@ -205,16 +218,30 @@ export function installModel(
           shape,
           physical,
           index,
-        ) =>
-          issues.take(form(context, { input: { shape, physical } }),
-            ["parts", index, "shape"]), (value: unknown): string => context.digest(value), issues);
-        // A relation is measured over the states of the joints, so the rest has to be one of them.
-        const rests = issues.attempt("model.assembly", ["joints"], () => modelState(record)({}));
-        // A repeat whose parts are all left out has no copies to name.
-        const repeats = (input.repeats ?? []).filter(({ parts }) =>
-          !parts?.length || parts.some((part) => !issues.blocked.has(part)));
-        if (rests) issues.attempt("model.relation", ["relations"], () =>
-          checkModelRelations(record, input.relations ?? [], repeats, issues, input.indices?.relations));
+        ) => {
+          const usesPhysical: boolean =
+            physical &&
+            (shape.type === "mesh" ||
+              shape.type === "sheet" ||
+              shape.type === "revolution" ||
+              shape.type === "pattern");
+          return issues.take(
+            form(context, { input: { shape, physical: usesPhysical } }),
+            ["parts", index, "shape"],
+          );
+        }, (value: unknown): string => context.digest(value), issues);
+        const hasRelations: boolean = (input.relations?.length ?? 0) > 0;
+        if (record.joints.length > 0 || hasRelations) {
+          // A relation is measured over the states of the joints, so the rest has to be one of them.
+          const rests = issues.attempt("model.assembly", ["joints"], () => modelState(record)({}));
+          if (rests && hasRelations) {
+            // A repeat whose parts are all left out has no copies to name.
+            const repeats = (input.repeats ?? []).filter(({ parts }) =>
+              !parts?.length || parts.some((part) => !issues.blocked.has(part)));
+            issues.attempt("model.relation", ["relations"], () =>
+              checkModelRelations(record, input.relations ?? [], repeats, issues, input.indices?.relations));
+          }
+        }
         return record;
       });
     },
@@ -347,25 +374,19 @@ export function installModel(
   ): Relative<ReturnType<typeof contentProduct>> {
     // The table of contents pairs each type with what it reads.
     return computed(context, {
-      input: { type: demand.type, content, demand } as IContentAsk,
+      input: { type: demand.type, content, demand, digest: context.digest(content) } as Computation,
     });
   }
-  // A publication holds the kept record and contents themselves, so a product that names
-  // them copies nothing. None is ever changed or handed out.
-  const published = registry.register<Target, Published, Finding, Published | null>({
+  // A publication holds the kept record itself, so content projections compute
+  // lazily on demand without duplicating the full record in the cache.
+  const published = registry.register<{ readonly target: Target }, Published, Finding, Published | null>({
     name: "model.publication", opaque: true,
-    // The contents follow from the record, and the database keeps the object of an equal record.
+    // The database keeps the object of an equal record.
     equals: (before, after) => before.record === after.record,
-    execute(context, { input }) {
-      const result: Relative<IModelRecord> = load(context, input);
+    execute(context, { input: { target } }) {
+      const result: Relative<IModelRecord> = load(context, target);
       if (result.value === null) return unanswered(result);
-      const taken: Partial<Record<ContentDemand["type"], IModelContents[ContentDemand["type"]]>> = {};
-      for (const type of Object.keys(MODEL_CONTENTS) as ContentDemand["type"][]) {
-        const content = contents(context, { input: { record: result.value, type } });
-        if (!content.success) return content;
-        taken[type] = content.value;
-      }
-      const value: Published = { record: result.value, contents: taken as IModelContents };
+      const value: Published = { record: result.value };
       return result.success ? { ...result, value } : { ...result, value };
     },
   });
@@ -381,15 +402,24 @@ export function installModel(
         source: Source,
         seed?: number,
       ): Result<IAutoMovieModelPublication> {
-        const result = read(source, (context, target) => published(context, { input: target }), seed);
-        // An opaque answer comes back uncopied, its findings too.
-        if (result.value === null) return structuredClone(unanswered(result));
+        const result = read(source, (context, target) => published(context, { input: { target } }), seed);
+        // An opaque answer comes back uncopied; detach the public model so caller mutations
+        // cannot corrupt the cached compiler record.
+        if (result.value === null) return unanswered(result);
         const { record }: Published = result.value;
-        const publication: IAutoMovieModelPublication = { key: record.key, model: structuredClone(record.model) };
-        publications.set(publication, result.value);
-        const warnings = result.warnings && { warnings: structuredClone(result.warnings) };
+        const publication: IAutoMovieModelPublication = {
+          key: record.key,
+          model: structuredClone(record.model),
+        };
+        Object.defineProperty(publication, publicationSlot, {
+          value: result.value,
+          enumerable: false,
+          configurable: false,
+          writable: false,
+        });
+        const warnings = result.warnings && { warnings: [...result.warnings] };
         return result.success ? { success: true, value: publication, ...warnings }
-          : { success: false, value: publication, errors: structuredClone(result.errors), ...warnings };
+          : { success: false, value: publication, errors: [...result.errors], ...warnings };
       },
       prepare(source, preparation): Result<IAutoMovieModelReader> {
         const result = resolve(source);
@@ -432,13 +462,15 @@ export function installModel(
             `Ask it for ${offers.join(", ")}.`),
         ] };
         // Project a live selector before crossing the database's copy boundary.
-        // A publication already names its record, so copy its plain tables directly and
-        // keep only what is computed.
+        // A publication already names its record, so compute content projections on demand
+        // and return a detached copy so caller mutation cannot corrupt the cached record.
         if (!("record" in target))
           return projection(context, { input: { target, demand } });
         if (isContentDemand(demand))
-          return compute(context, target.contents[demand.type], demand);
-        return modelAttempt("model.product", (issues) => structuredClone(modelProduct(target.record, demand, issues)));
+          return compute(context, MODEL_CONTENTS[demand.type](target.record), demand);
+        return modelAttempt("model.product", (issues) =>
+          structuredClone(modelProduct(target.record, demand, issues)),
+        );
       });
     }
 
@@ -457,7 +489,12 @@ export function installModel(
       seed?: number, mounts: readonly (readonly string[])[] = [],
     ): Result<Value> {
       if (typeof source !== "string" && "key" in source) {
-        const published = publications.get(source);
+        const published: Published | undefined = Object.hasOwn(
+          source,
+          publicationSlot,
+        )
+          ? (Reflect.get(source, publicationSlot) as Published)
+          : undefined;
         if (!published || published.record.key !== source.key) return { success: false, value: null, errors: [
           familyFinding("model.publication", "reference", [], source.key,
             "Unknown model publication.", "Use the publication returned by this compiler."),
@@ -524,10 +561,10 @@ export function installModel(
       }
       const plan = initial.value;
       const own: readonly string[] = [id, ...ownerPath(scope)];
-      const cyclic: boolean = mounts.some(
+      const cycleAt: number = mounts.findIndex(
         (mount) => mount.length === own.length && mount.every((step, i) => step === own[i]),
       );
-      const mounted: Result<IModelMount> = cyclic
+      const mounted: Result<IModelMount> = cycleAt !== -1
         ? request.run<IModelMount, Finding>(site, () => ({
             success: false,
             value: null,
@@ -537,7 +574,7 @@ export function installModel(
                 "cycle",
                 ["attachment"],
                 id,
-                "Cyclic wearer reference.",
+                `Cyclic wearer reference through ${[...mounts.slice(cycleAt).map((mount) => mount[0]!), id].join(", ")}.`,
                 "Remove the recursive attachment.",
               ),
             ],

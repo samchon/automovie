@@ -139,15 +139,15 @@ export const bagLuggageCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeBag.create({ ...BAG.backpack, wear: { strapClearance: 0.12 } }),
     promises: [
       RESTING_PROMISE, facingPromise("wear", "z", 180), facingPromise("leftShoulderLoop", "z", 180), facingPromise("rightShoulderLoop", "z", 180),
-      facingPromise("leftStrapOpening", "z", 180), facingPromise("rightStrapOpening", "z", 180),
+      facingPromise("leftStrapMouth", "z", 180), facingPromise("rightStrapMouth", "z", 180),
       ...["left", "right"].map((side): IArchetypePromise => (
         { name: `the ${side} strap leaves its clearance before the panel`, read: { type: "gap", from: [`strap-${side}`], to: ["body", "back"] }, equals: { read: { type: "dimension", id: "strapClearance" } } }
       )),
       ...["left", "right"].map((side): IArchetypePromise => (
-        { name: `the ${side} opening runs along its strap`, read: { type: "size", site: `${side}StrapOpening`, of: "width" }, most: { read: { type: "size", site: `${side}StrapGrip`, of: "length" } }, least: { read: { type: "dimension", id: "height" }, times: 0.7 } }
+        { name: `the ${side} opening runs along its strap`, read: { type: "size", site: `${side}StrapMouth`, of: "width" }, most: { read: { type: "size", site: `${side}StrapGrip`, of: "length" } }, least: { read: { type: "dimension", id: "height" }, times: 0.7 } }
       )),
-      { name: "the left strap is on the wearer's left", read: { type: "distance", from: { at: {} }, to: { site: "leftStrapOpening" }, along: "x" }, equals: { read: { type: "dimension", id: "width" }, times: -0.25 } },
-      { name: "the right strap is on the wearer's right", read: { type: "distance", from: { at: {} }, to: { site: "rightStrapOpening" }, along: "x" }, equals: { read: { type: "dimension", id: "width" }, times: 0.25 } },
+      { name: "the left strap is on the wearer's left", read: { type: "distance", from: { at: {} }, to: { site: "leftStrapMouth" }, along: "x" }, equals: { read: { type: "dimension", id: "width" }, times: -0.25 } },
+      { name: "the right strap is on the wearer's right", read: { type: "distance", from: { at: {} }, to: { site: "rightStrapMouth" }, along: "x" }, equals: { read: { type: "dimension", id: "width" }, times: 0.25 } },
     ],
   },
   "bag-luggage-tote-zipped": {

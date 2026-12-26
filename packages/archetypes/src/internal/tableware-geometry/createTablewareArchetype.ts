@@ -22,8 +22,8 @@ interface IHalf {
 }
 
 const RIMS = [
-  { id: "leftRim", edge: "max", along: 1 },
-  { id: "rightRim", edge: "min", along: -1 },
+  { id: "leftEdge", edge: "max", along: 1 },
+  { id: "rightEdge", edge: "min", along: -1 },
 ] as const;
 
 const dim = quantity<Dimension>;
@@ -158,7 +158,7 @@ export function createTablewareArchetype(
     ]),
     rig: {
       symmetries: sidesAlike([
-        ["leftRim", "rightRim"],
+        ["leftEdge", "rightEdge"],
       ]),
     },
     physics: {

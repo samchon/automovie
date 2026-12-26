@@ -142,6 +142,18 @@ export function declareCarControls(
         ...l.looks.dark,
       })),
     ],
+    fits: [
+      {
+        parts: ["steering-rim", "steering-spoke"],
+        depth: Math.max(0.5 * steering.rim, steering.spoke),
+      },
+      {
+        parts: ["steering-column", "steering-spoke"],
+        depth: Math.max(steering.column, steering.spoke),
+      },
+      ...(fittings?.fits ?? []),
+      ...(stems?.fits ?? []),
+    ],
     connections: [
       {
         // The wheel's plane leans from upright, its face toward the driver.

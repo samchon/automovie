@@ -114,6 +114,9 @@ export namespace AutoMovieArchetypeCricketBat {
     CRICKET_BAT_UNITS;
 
   /** What a size is where the author states none. */
-  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
-    CRICKET_BAT_REFERENCE;
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = {
+    ...CRICKET_BAT_REFERENCE,
+    mass: 1.1,
+    handleDiameter: 0.035,
+  };
 }

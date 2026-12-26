@@ -26,13 +26,13 @@ export function buildTestCapsules(lift: number): {
       for (let j: number = 0; j < AROUND; ++j) {
         const angle: number = (2 * Math.PI * j) / AROUND;
         positions.push(
-          -TEST_CAPSULE_HALF + (2 * TEST_CAPSULE_HALF * i) / (RINGS - 1),
-          TEST_CAPSULE_RADIUS * Math.cos(angle),
-          z + TEST_CAPSULE_RADIUS * Math.sin(angle),
+          -buildTestCapsules.HALF + (2 * buildTestCapsules.HALF * i) / (RINGS - 1),
+          buildTestCapsules.RADIUS * Math.cos(angle),
+          z + buildTestCapsules.RADIUS * Math.sin(angle),
         );
         normals.push(0, Math.cos(angle), Math.sin(angle));
       }
-    positions.push(-TEST_CAPSULE_HALF, 0, z, TEST_CAPSULE_HALF, 0, z);
+    positions.push(-buildTestCapsules.HALF, 0, z, buildTestCapsules.HALF, 0, z);
     normals.push(-1, 0, 0, 1, 0, 0);
     for (let i: number = 0; i + 1 < RINGS; ++i)
       for (let j: number = 0; j < AROUND; ++j) {
@@ -51,7 +51,10 @@ export function buildTestCapsules(lift: number): {
   return { positions, normals, indices, count };
 }
 
-export const TEST_CAPSULE_RADIUS: number = 0.03;
-export const TEST_CAPSULE_HALF: number = 0.1;
+export namespace buildTestCapsules {
+  export const RADIUS: number = 0.03;
+  export const HALF: number = 0.1;
+}
+
 const RINGS: number = 41;
 const AROUND: number = 32;

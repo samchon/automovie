@@ -2,6 +2,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import { MINIMUM_NORMAL_BINARY64 } from "../binary64/MINIMUM_NORMAL_BINARY64";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { unitAxisDirection } from "./unitAxisDirection";
 
 /**
@@ -30,7 +31,7 @@ export function reflectAxisDirection(
   if (direction.every((value: number): boolean => value === 0)) return vector;
   const normal: AutoMovieVector3Tuple = unitAxisDirection(
     direction,
-    Math.hypot(...direction),
+    hypotBinary64(direction[0], direction[1], direction[2]),
   );
   return AutoMovieGeometrySolidVector.sub(
     vector,

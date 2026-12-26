@@ -113,18 +113,38 @@ describe("An end that is made of others", (): void => {
 
   test("turns with what carries it as its rule says, however unlike that turns", (): void => {
     for (let number: number = 0; number < 100; ++number)
-      for (const kind of ["mean", "aimed", "mass"] as const) {
+      for (const kind of ["mean", "aimed", "mass", "carried", "aligned"] as const) {
         const target: Float64Array = still(V.add({ x: 5, y: 0, z: 0 }, vector()), turn());
-        const one = { movers: [{ body: 9, link: 0, move: createStillMove(target, 0) }], shifts: [], rigids, distance: 0.001, report: createFindingReport("loadEnd") };
+        const origin: Float64Array = still(V.add({ x: -3, y: 2, z: 1 }, vector()), turn());
+        const one = {
+          movers: [
+            { body: 9, link: 0, move: createStillMove(target, 0) },
+            { body: 10, link: 0, move: createStillMove(origin, 0) },
+          ],
+          shifts: [], rigids, distance: 0.001, report: createFindingReport("loadEnd"),
+        };
         const on = (rigid: number): ILooseEnd => ({ ...NONE, rigid, own: still(vector(), turn()) });
-        const aimed: boolean = kind === "aimed";
-        const weights: readonly number[] = aimed ? [1, 0] : [0.3, 0.7];
-        const ends: readonly ILooseEnd[] = aimed ? [on(0), { ...NONE, mover: 0, own: still(vector(0), { x: 0, y: 0, z: 0, w: 1 }) }] : [on(0), on(1)];
+        const led = (mover: number): ILooseEnd => ({ ...NONE, mover, own: still(vector(0), { x: 0, y: 0, z: 0, w: 1 }) });
+        const weights: readonly number[] = kind === "carried"
+          ? [0, 0, 1]
+          : kind === "aimed" || kind === "aligned"
+            ? [1, 0]
+            : [0.3, 0.7];
+        const ends: readonly ILooseEnd[] = kind === "carried"
+          ? [led(0), led(1), on(0)]
+          : kind === "aimed" || kind === "aligned"
+            ? [on(0), led(0)]
+            : [on(0), on(1)];
+        const rule = kind === "mean"
+          ? undefined
+          : kind === "aimed"
+            ? ({ type: "aimed", axis: { x: 1, y: 0, z: 0 }, upright: null } as const)
+            : ({ type: kind } as const);
         const end: ILooseEnd = {
           ...NONE, own: still(vector(), turn()),
           made: {
             statement: 1, members: ends.map((member, k) => ({ end: member, weight: weights[k] })),
-            rule: prepareFrameRule(kind === "mean" ? undefined : aimed ? { type: "aimed", axis: { x: 1, y: 0, z: 0 }, upright: null } : { type: "mass" }, weights),
+            rule: prepareFrameRule(rule, weights),
           },
         };
         const draft: IDraft = { places: rigids.map(() => vector()), turns: rigids.map(() => turn()), speeds: rigids.map(() => vector()), spins: rigids.map(() => vector()) };
@@ -148,5 +168,69 @@ describe("An end that is made of others", (): void => {
           }, 0);
         assert.ok(Math.abs(work - wanted) < 1e-5, `loads of ${kind} ${number}: ${work} instead of ${wanted}`);
       }
+  });
+
+  test("carried and aligned virtual work holds at offset points and aligned ignores pure moments", (): void => {
+    for (let number: number = 0; number < 50; ++number) {
+      const target: Float64Array = still(V.add({ x: 4, y: -1, z: 2 }, vector()), turn());
+      const origin: Float64Array = still(V.add({ x: -2, y: 3, z: -1 }, vector()), turn());
+      const one = {
+        movers: [
+          { body: 9, link: 0, move: createStillMove(target, 0) },
+          { body: 10, link: 0, move: createStillMove(origin, 0) },
+        ],
+        shifts: [], rigids, distance: 0.001, report: createFindingReport("loadEnd"),
+      };
+      const on = (rigid: number): ILooseEnd => ({ ...NONE, rigid, own: still(vector(), turn()) });
+      const led = (mover: number): ILooseEnd => ({ ...NONE, mover, own: still(vector(0), { x: 0, y: 0, z: 0, w: 1 }) });
+      const draft: IDraft = { places: rigids.map(() => vector()), turns: rigids.map(() => turn()), speeds: rigids.map(() => vector()), spins: rigids.map(() => vector()) };
+      const [step, now]: [number, Float64Array] = [1e-4, statesAt(draft, 0)];
+      const system = { points: [], rigids: [0, 1, 2] };
+
+      for (const kind of ["carried", "aligned"] as const) {
+        const weights: readonly number[] = kind === "carried" ? [0, 0, 1] : [1, 0];
+        const members: readonly { readonly end: ILooseEnd; readonly weight: number }[] = kind === "carried"
+          ? [{ end: led(0), weight: 0 }, { end: led(1), weight: 0 }, { end: on(0), weight: 1 }]
+          : [{ end: on(0), weight: 1 }, { end: led(0), weight: 0 }];
+        const end: ILooseEnd = {
+          ...NONE, own: still(vector(), turn()),
+          made: { statement: 1, members, rule: prepareFrameRule({ type: kind }, weights) },
+        };
+        const [before, after]: readonly ILooseEndReading[] = [-step, step].map((at) => readEnd(one, end, empty, statesAt(draft, at), 0));
+        const { place } = readEnd(one, end, empty, now, 0);
+        const goes: number[] = place.map((_, axis) => (after.place[axis] - before.place[axis]) / (2 * step));
+        const [[a, b, c, d], [x, y, z, w]] = [readFrameTurn(before.frame!), readFrameTurn(after.frame!)];
+        const change: IAutoMovieQuaternion = Q.multiply({ x, y, z, w }, { x: -a, y: -b, z: -c, w: d });
+        const spin: IAutoMovieVector3 = V.scale({ x: change.x, y: change.y, z: change.z }, 1 / (change.w * step));
+        const spot: [number, number, number] = [place[0] + draw(), place[1] + draw(), place[2] + draw()];
+        const lever: IAutoMovieVector3 = { x: spot[0] - place[0], y: spot[1] - place[1], z: spot[2] - place[2] };
+        const [force, moment]: readonly IAutoMovieVector3[] = [vector(), vector()];
+        const wanted: number = dot(list(force), list(V.add({ x: goes[0], y: goes[1], z: goes[2] }, V.cross(spin, lever)))) + dot(list(moment), list(spin));
+
+        const grips: number = readGrips(gripEnd(one, system, end, 1, spot, empty, now, 0).grips, [...list(force), ...list(moment)])
+          .reduce((sum, { node, numbers }) => sum + dot(numbers, [...list(draft.speeds[node]), ...list(draft.spins[node])]), 0);
+        assert.ok(Math.abs(grips - wanted) < 1e-5, `offset grips ${kind} ${number}: ${grips} instead of ${wanted}`);
+
+        const loads = loadEnd(one, end, { statement: 1, force: list(force), moment: list(moment), point: spot }, empty, now, 0);
+        assert.ok(loads.every((load) => load.rigid === 0 && load.mover === -1), `only active carrier receives load for ${kind}`);
+        const work: number = loads.reduce((sum, { rigid, force: push, moment: turns = [0, 0, 0], point }) => {
+          const arm: IAutoMovieVector3 = V.subtract({ x: point[0], y: point[1], z: point[2] }, draft.places[rigid]);
+          return sum + dot(push, list(V.add(draft.speeds[rigid], V.cross(draft.spins[rigid], arm)))) + dot(turns, list(draft.spins[rigid]));
+        }, 0);
+        assert.ok(Math.abs(work - wanted) < 1e-5, `offset loads ${kind} ${number}: ${work} instead of ${wanted}`);
+
+        if (kind === "aligned") {
+          const pureMomentGrips = readGrips(gripEnd(one, system, end, 1, spot, empty, now, 0).grips, [0, 0, 0, ...list(moment)]);
+          for (const entry of pureMomentGrips)
+            assert.ok(entry.numbers.every((value) => Math.abs(value) < 1e-12), `aligned rotational grip must vanish`);
+          const pureMomentLoads = loadEnd(one, end, { statement: 1, force: [0, 0, 0], moment: list(moment), point: spot }, empty, now, 0);
+          for (const load of pureMomentLoads) {
+            assert.ok(load.force.every((value) => Math.abs(value) < 1e-12), `aligned pure-moment force must vanish`);
+            assert.ok((load.moment ?? [0, 0, 0]).every((value) => Math.abs(value) < 1e-12), `aligned pure-moment torque must vanish`);
+          }
+        }
+      }
+      assert.deepEqual(one.report.findings, []);
+    }
   });
 });

@@ -15,4 +15,21 @@ export interface IPlacedUnits {
 
   /** Seconds of the interval at which a curve has a knot, rising. */
   readonly knots: Float64Array;
+
+  /**
+   * Optional conservative upper bound on world-space surface speed (m/s) of a unit
+   * over `[from, to]`, enabling conservative-advancement stepping in `samplePlaced`.
+   */
+  readonly maxSpeed?: (unit: number, from: number, to: number) => number;
+
+  /**
+   * Optional call-scoped speed reader for one active `[from, to]` span, sharing per-span
+   * link travel bounds (and already-evaluated `places` at `from`) across all units queried
+   * in that step without cross-call caching.
+   */
+  readonly prepareSpeedSpan?: (
+    from: number,
+    to: number,
+    placesAtFrom?: Float64Array,
+  ) => (unit: number) => number;
 }

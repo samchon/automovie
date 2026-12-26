@@ -1,4 +1,7 @@
-import { AutoMovieGeometrySegmentGeometryOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySegmentGeometryOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGarmentCut,
   IAutoMovieGarmentTopology,
@@ -15,8 +18,8 @@ const { segmentShare } = AutoMovieGeometrySegmentGeometryOperations;
  * The vertices of a waist stay at the waist's level and are free to slide along
  * it. A held band hangs below its rim by its flat distance.
  *
- * @reference GarmentCode d449629979 (MIT), `pygarment/meshgen/garment.py`,
- *   `_add_attachment_labels`.
+ * @reference [GarmentCode](https://github.com/maria-korosteleva/GarmentCode):
+ *   labelling garment rim particles for support height holds
  */
 export function levelGarment(
   cut: Pick<IAutoMovieGarmentCut, "holds" | "pattern">,
@@ -63,5 +66,5 @@ function measureOff(
     (x - from.x) * along.x + (y - from.y) * along.y,
     along.x * along.x + along.y * along.y,
   );
-  return Math.hypot(x - from.x - share * along.x, y - from.y - share * along.y);
+  return AutoMovieGeometryMath.hypot(x - from.x - share * along.x, y - from.y - share * along.y);
 }

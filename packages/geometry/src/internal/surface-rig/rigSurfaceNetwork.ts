@@ -455,11 +455,12 @@ export function rigSurfaceNetwork(
         expected: `Faces within ${props.deviation} m of the surface.`,
         fix: "Let an edge of a patch run along the crease of the surface, or state a greater deviation.",
       }));
+  const restPositionList: number[] = Array.from(restPositions);
   const cage: IAutoMovieSurfaceCage = {
     tier,
     ...(props.deviation === undefined ? {} : { divisions }),
     cage: {
-      positions: Array.from(restPositions),
+      positions: restPositionList,
       faces,
       uvs: layout.uvs,
       uvFaces: layout.uvFaces,
@@ -485,7 +486,7 @@ export function rigSurfaceNetwork(
       ? undefined
       : refineSubdivisionCage({
           cage: {
-            positions: Array.from(restPositions),
+            positions: restPositionList,
             faces,
             uvs: layout.uvs,
             uvFaces: layout.uvFaces,

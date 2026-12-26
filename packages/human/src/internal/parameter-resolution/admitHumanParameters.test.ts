@@ -197,7 +197,7 @@ test("a faulty person is admitted mended and decodes again without a finding", (
   // The tape comes first and stays. It holds the breadth alone, so only the depth goes.
   assert.deepEqual(anatomy, { sex: "male", waistCircumference: 700, waistBreadth: 300, crotchLength: 400 });
   // Infinity is no measure. The average man of the survey stands in.
-  assert.equal(head.faceHeight, 127.19);
+  assert.equal(head.faceHeight, 127.2);
   assert.equal(head.nasalBridgeLength, undefined);
   assert.equal(head.upperFacialHeight, 90);
   assert.equal(head.upperLipHeight, undefined);

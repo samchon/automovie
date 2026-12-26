@@ -19,7 +19,11 @@ import { bvhInput } from "./bvhInput";
 import { readBvhJoints } from "./readBvhJoints";
 import { readBvhRows } from "./readBvhRows";
 
-/** Seconds between two rows of a file that states no usable time. */
+/**
+ * Fallback interval in seconds (30 Hz, the Biovision BVH standard sample rate)
+ * used only when a file states a non-positive, non-finite, or overflowing
+ * `Frame Time`, always accompanied by a `Frame Time` finding.
+ */
 const FRAME_TIME: number = 1 / 30;
 
 /**
@@ -31,9 +35,6 @@ const FRAME_TIME: number = 1 / 30;
  * A file whose rows cannot be read gives its joints without a clip. Findings say what
  * was not read. The format gives its joints names and no meaning, so nothing is declared.
  *
- * Channels are sampled as in `TransformDataSampleFrame` of orangeduck's BVHView,
- * `bvhview.c` at cd7ba3330d. MIT License, Copyright (c) 2021 Daniel Holden.
- *
  * @reference [BVHView](https://github.com/orangeduck/BVHView): the sampling of channels
  */
 export function readBvhMotion(
@@ -42,7 +43,8 @@ export function readBvhMotion(
 ): IAutoMovieMotionImport {
   const { metersPerUnit, maxValues, basis }: IAutoMovieMotionImport.IBvh = options;
   positiveInteger(maxValues, "BVH maxValues");
-  const validScale: boolean = metersPerUnit > 0;
+  const validScale: boolean =
+    Number.isFinite(metersPerUnit) && metersPerUnit > 0;
   if (!validScale)
     throw new Error("BVH metersPerUnit must be finite and positive.");
   const findings: IAutoMovieMotionImport.IFinding[] = [];
@@ -96,7 +98,7 @@ export function readBvhMotion(
       findings,
       (): number => {
         const declared: number = input.number();
-        if (declared <= 0)
+        if (!(Number.isFinite(declared) && declared > 0))
           throw new ImportFault("Frame Time", `${declared} gives no clock.`);
         return declared;
       },

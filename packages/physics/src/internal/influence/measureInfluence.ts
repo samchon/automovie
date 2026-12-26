@@ -32,8 +32,22 @@ import { writeForceCurves } from "./writeForceCurves";
 export function measureInfluence(
   props: AutoMoviePhysicsInfluenceMeasuring.IProps,
 ): IAutoMovieStagingResult<AutoMoviePhysicsInfluenceMeasuring.IMeasured, AutoMoviePhysicsInfluenceMeasuring.IMeasured> {
-  const { roots, laws, gravity, tolerance } = props;
+  const { roots, laws, gravity } = props;
   const told: IFinding[] = [];
+  const toleranceValid: boolean =
+    props.tolerance > 0 && Number.isFinite(props.tolerance);
+  const tolerance: number = toleranceValid ? props.tolerance : FALLBACK_TOLERANCE;
+  if (!toleranceValid)
+    told.push(
+      createFinding(
+        PRODUCER,
+        "range",
+        props.tolerance,
+        "a finite tolerance above 0",
+        `The tolerance is ${props.tolerance}. ${FALLBACK_TOLERANCE} is taken instead.`,
+        "Give a finite tolerance above 0.",
+      ),
+    );
   const interval: IAutoMovieMotionInterval = orderInterval(
     PRODUCER,
     props.interval,
@@ -254,7 +268,7 @@ export function measureInfluence(
         return [{
           second, statement,
           push: {
-            on: { body, link: law.at.link, answers: true }, point: { x: at[0], y: at[1], z: at[2] },
+            on: { body: bodies[body].body, link: law.at.link, answers: true }, point: { x: at[0], y: at[1], z: at[2] },
             impulse: { x, y, z }, moment: moment ? { x: mx, y: my, z: mz } : null,
           },
         }];
@@ -266,7 +280,7 @@ export function measureInfluence(
         return {
           second, statement,
           push: {
-            on: { body, link, answers: true }, point: { x: origin[0], y: origin[1], z: origin[2] },
+            on: { body: bodies[body].body, link, answers: true }, point: { x: origin[0], y: origin[1], z: origin[2] },
             impulse: { x: own[0], y: own[1], z: own[2] }, moment: { x: own[3], y: own[4], z: own[5] },
           },
         };
@@ -276,6 +290,9 @@ export function measureInfluence(
 }
 
 const PRODUCER: string = "AutoMoviePhysicsInfluenceMeasuring.measure";
+
+/** Producer name for findings reported by {@link measureInfluence}. */
+const FALLBACK_TOLERANCE: number = 1 / 1000;
 
 /**
  * Read how far from the origin of a link something acts at most: at its solids, at its centre

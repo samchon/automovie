@@ -1,6 +1,16 @@
-import type { AutoMovieHumanSex } from "@automovie/interface";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type {
+  AutoMovieHumanSex,
+  IAutoMovieConstructionDiagnostic,
+} from "@automovie/interface";
 
 import { HUMAN_BODY_FAT_MEN_NATURAL_WAIST } from "./HUMAN_BODY_FAT_MEN_NATURAL_WAIST";
+
+const LN10: number = AutoMovieGeometryMath.log(10);
+
+function log10(value: number): number {
+  return AutoMovieGeometryMath.log(value) / LN10;
+}
 
 /**
  * The US Navy circumference estimate of body fat percentage, in its
@@ -13,6 +23,7 @@ import { HUMAN_BODY_FAT_MEN_NATURAL_WAIST } from "./HUMAN_BODY_FAT_MEN_NATURAL_W
  * @param neckGirth Neck girth below the larynx, mm.
  * @param waist Natural waist girth, mm.
  * @param hip Hip (buttock) girth, mm.
+ * @param notes Optional diagnostic sink recording when the estimate is clamped to `[3, 70]` percent.
  * @returns Body fat percentage, held inside the typed field's bounds, 3 to 70.
  */
 export function humanBodyFatNavy(
@@ -21,33 +32,49 @@ export function humanBodyFatNavy(
   neckGirth: number,
   waist: number,
   hip: number,
+  notes?: IAutoMovieConstructionDiagnostic[],
 ): number {
   function cm(mm: number): number {
     return mm / 10;
   }
   const neck: number = cm(neckGirth);
-  const percent: number =
+  const spread: number =
     sex === "female"
-      ? 495 /
-          (1.29579 -
-            0.35004 * Math.log10(cm(waist + hip) - neck) +
-            0.221 * Math.log10(cm(stature))) -
-        450
-      : 495 /
-          (1.0324 -
-            0.19077 *
-              Math.log10(
-                cm(
-                  (waist -
-                    HUMAN_BODY_FAT_MEN_NATURAL_WAIST.a -
-                    HUMAN_BODY_FAT_MEN_NATURAL_WAIST.buttock * hip) /
-                    HUMAN_BODY_FAT_MEN_NATURAL_WAIST.omphalion,
-                ) - neck,
-              ) +
-            0.15456 * Math.log10(cm(stature))) -
-        450;
+      ? cm(waist + hip) - neck
+      : cm(
+          (waist -
+            HUMAN_BODY_FAT_MEN_NATURAL_WAIST.a -
+            HUMAN_BODY_FAT_MEN_NATURAL_WAIST.buttock * hip) /
+            HUMAN_BODY_FAT_MEN_NATURAL_WAIST.omphalion,
+        ) - neck;
+  const percent: number =
+    !(0 < spread && spread < Infinity) || !(0 < stature && stature < Infinity)
+      ? 3
+      : sex === "female"
+        ? 495 /
+            (1.29579 -
+              0.35004 * log10(spread) +
+              0.221 * log10(cm(stature))) -
+          450
+        : 495 /
+            (1.0324 -
+              0.19077 * log10(spread) +
+              0.15456 * log10(cm(stature))) -
+          450;
 
   // The typed field's bounds hold the estimate: a tape set no adult shows
   // would otherwise leave them.
-  return Math.min(70, Math.max(3, percent));
+  const clamped: number = Math.min(70, Math.max(3, percent));
+  if (
+    !(0 < spread && spread < Infinity)
+    || !(0 < stature && stature < Infinity)
+    || !(3 <= percent && percent <= 70)
+  ) {
+    notes?.push({
+      node: "body",
+      contract: "bodyFatPercentage",
+      detail: `US Navy body-fat estimate (${Number.isFinite(percent) ? percent.toFixed(1) : String(percent)}%) fell outside the admitted [3, 70]% range and was clamped to ${clamped.toFixed(1)}%.`,
+    });
+  }
+  return clamped;
 }

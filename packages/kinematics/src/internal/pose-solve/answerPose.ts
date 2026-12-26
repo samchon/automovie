@@ -49,53 +49,108 @@ export function answerPose(
   const nameOf = ({ statement, pair, limit }: IPoseRow): string => [statement, pair, statement < 0 && pair < 0 ? limit?.body : ""].join(
     "/",
   );
+  const prunedByRank: Map<number, IPoseState.IPrunedPair[]> | null =
+    state.pruned !== undefined && state.pruned.length > 0 ? new Map() : null;
+  if (prunedByRank !== null && state.pruned !== undefined) {
+    for (const one of state.pruned) {
+      const rankIndex: number = ranks.findIndex(
+        (r) => r.phase === 1 && r.rank === one.rank,
+      );
+      if (rankIndex < 0) continue;
+      let bucket: IPoseState.IPrunedPair[] | undefined = prunedByRank.get(rankIndex);
+      if (bucket === undefined) {
+        bucket = [];
+        prunedByRank.set(rankIndex, bucket);
+      }
+      bucket.push(one);
+    }
+  }
   const opposed: Map<string, readonly IAutoMovieStagingOpponent[]> = new Map();
   const answers: AutoMovieKinematicsPoseSolve.IAnswer[] = [];
-  for (const { row, rank, error } of wishes) {
-    const { statement, pair, part, tolerance, unit } = row;
-    const remains: IAutoMovieQuantity = { value: error * tolerance, unit };
-    const add = (
-      outcome: AutoMovieKinematicsPoseSolve.IAnswer["outcome"],
-    ): void => {
-      answers.push({ statement, pair, part, outcome });
-    };
-    if (error <= 1) {
-      add({ type: "met", remains, by: "samples" });
-      continue;
+  const emitPruned = ({ statement, pair }: IPoseState.IPrunedPair): void => {
+    answers.push({
+      statement,
+      pair,
+      part: null,
+      outcome: { type: "met", remains: { value: 0, unit: "m" }, by: "samples" },
+    });
+  };
+  let wishCursor: number = 0;
+  for (let rank: number = 0; rank < state.rows.length; ++rank) {
+    const { phase } = ranks[rank]!;
+    if (phase !== 1 && phase !== 2) continue;
+    const prunedList: readonly IPoseState.IPrunedPair[] | undefined =
+      prunedByRank?.get(rank);
+    let prunedCursor: number = 0;
+    const rankCount: number = state.rows[rank]!.length;
+    for (let i: number = 0; i < rankCount; ++i) {
+      const { row, error } = wishes[wishCursor++]!;
+      const { statement, pair, part, tolerance, unit } = row;
+      if (prunedList !== undefined && prunedCursor < prunedList.length) {
+        if (statement >= 0 && pair >= 0) {
+          while (
+            prunedCursor < prunedList.length &&
+            (prunedList[prunedCursor]!.statement < statement ||
+              (prunedList[prunedCursor]!.statement === statement &&
+                prunedList[prunedCursor]!.pair < pair))
+          ) {
+            emitPruned(prunedList[prunedCursor++]!);
+          }
+        } else if (statement < 0) {
+          while (prunedCursor < prunedList.length) {
+            emitPruned(prunedList[prunedCursor++]!);
+          }
+        }
+      }
+      const remains: IAutoMovieQuantity = { value: error * tolerance, unit };
+      const add = (
+        outcome: AutoMovieKinematicsPoseSolve.IAnswer["outcome"],
+      ): void => {
+        answers.push({ statement, pair, part, outcome });
+      };
+      if (error <= 1) {
+        add({ type: "met", remains, by: "samples" });
+        continue;
+      }
+      const proof = pair < 0 && statement >= 0
+        ? proven.find(
+            (one) => one.statement === statement && one.parts.includes(part),
+          )
+        : undefined;
+      if (proof !== undefined) {
+        add({
+          type: "impossible",
+          remains: proof.remains,
+          against: proof.against,
+          reason: proof.reason,
+        });
+        continue;
+      }
+      if (!settled) {
+        add({
+          type: "undecided",
+          reason: "The rounds were used up while a further step could still improve a wish.",
+          termination: "exhausted",
+        });
+        continue;
+      }
+      const name: string = `${rank}/${nameOf(row)}`;
+      if (!opposed.has(name)) {
+        const wish: readonly IPoseRow[] = wishes.filter((one) => one.rank === rank && nameOf(one.row) === nameOf(row)).map(
+          (one) => one.row,
+        );
+        opposed.set(
+          name,
+          takeStaged(opposeWish(problem, state, rank, wish), findings) ?? [],
+        );
+      }
+      add({ type: "nearest", remains, against: opposed.get(name)! });
     }
-    const proof = pair < 0 && statement >= 0
-      ? proven.find(
-          (one) => one.statement === statement && one.parts.includes(part),
-        )
-      : undefined;
-    if (proof !== undefined) {
-      add({
-        type: "impossible",
-        remains: proof.remains,
-        against: proof.against,
-        reason: proof.reason,
-      });
-      continue;
+    if (prunedList !== undefined) {
+      while (prunedCursor < prunedList.length) {
+        emitPruned(prunedList[prunedCursor++]!);
+      }
     }
-    if (!settled) {
-      add({
-        type: "undecided",
-        reason: "The rounds were used up while a further step could still improve a wish.",
-        termination: "exhausted",
-      });
-      continue;
-    }
-    const name: string = `${rank}/${nameOf(row)}`;
-    if (!opposed.has(name)) {
-      const wish: readonly IPoseRow[] = wishes.filter((one) => one.rank === rank && nameOf(one.row) === nameOf(row)).map(
-        (one) => one.row,
-      );
-      opposed.set(
-        name,
-        takeStaged(opposeWish(problem, state, rank, wish), findings) ?? [],
-      );
-    }
-    add({ type: "nearest", remains, against: opposed.get(name)! });
   }
   return answers;
 }

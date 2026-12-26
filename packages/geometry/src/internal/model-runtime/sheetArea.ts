@@ -2,6 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IModelForm } from "../model-form/IModelForm";
 import { inverse, rotateVector } from "../rotation/quaternion";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Area of a sheet's outline seen along one of its part's axes.
@@ -57,7 +58,7 @@ export function sheetArea(
     ) {
       const { radius, height } = geometry.shape;
       area +=
-        Math.abs(axis.y) * Math.PI * radius * radius + Math.hypot(axis.x, axis.z) * 2 * radius * height;
+        Math.abs(axis.y) * Math.PI * radius * radius + hypotBinary64(axis.x, axis.z) * 2 * radius * height;
     } else throw new RangeError("A mass per square metre needs a sheet, a box or a disc");
   }
   return area;

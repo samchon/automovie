@@ -58,7 +58,8 @@ describe("Forces along a known movement", (): void => {
     for (const tolerance of [0.01, 0.0001]) {
       const measured = AutoMoviePhysicsInfluenceMeasuring.measure({ ...given, bodies: [{ body: 0, links: [link] }], roots: [fall], tolerance });
       const reader = AutoMoviePhysicsInfluencePreparing.prepare({ ...given, ...depth, body: { body: 0, links: [link] } });
-      assert.ok(measured.success && reader.success);
+      assert.ok(measured.success, measured.success ? "" : measured.errors[0].reason);
+      assert.ok(reader.success, reader.success ? "" : reader.errors[0].reason);
       const { applied: [{ force }], entered, assumed } = measured.value;
       for (let k: number = 0; k < 500; ++k) {
         const second = (k + 0.5) / 250;
@@ -193,5 +194,54 @@ describe("Forces along a known movement", (): void => {
     assert.equal(applied.length, 0);
     assert.equal(pushes[0]?.second, 0.5);
     assert.equal(pushes[0]?.push.impulse.x, 3);
+  });
+
+  test("refuses non-positive or NaN tolerance with a range finding and rescales force/moment by units", (): void => {
+    for (const badTol of [0, -0.01, Number.NaN]) {
+      const measured = AutoMoviePhysicsInfluenceMeasuring.measure({
+        bodies: [{ body: 0, links: [{ mass: 4, centre: zero, solids: [], flow: null, moves: null }] }],
+        roots: [{ place: curve("place", [0, 0, 0]), attitude }],
+        laws: [{ ...base, type: "force", at: end, in: world, force: { x: 0, y: 10, z: 0 }, moment: null }],
+        gravity: { x: 0, y: -9.81, z: 0 },
+        interval,
+        tolerance: badTol,
+      });
+      assert.equal(measured.success, false);
+      assert.ok(measured.errors.some(({ kind }) => kind === "range"));
+      assert.ok(Math.abs((measured.value.applied[0]?.force.coefficients[4] ?? 0) - 10) < 1e-9);
+    }
+
+    const sL: number = 2.5;
+    const sM: number = 1.6;
+    const sT: number = 1.25;
+    const sF: number = (sM * sL) / (sT * sT);
+    const scaledEnd: AutoMoviePhysicsInfluencePreparing.IFrame = {
+      type: "link",
+      body: 0,
+      link: 0,
+      at: { position: { x: 0.5 * sL, y: 0, z: 0 }, rotation: still },
+    };
+    const scaledInterval = { start: 0, end: 2 * sT };
+    const scaledCurve = (kind: IAutoMovieStagedCurve["kind"], values: readonly number[]): IAutoMovieStagedCurve => ({
+      kind,
+      width: values.length as 1 | 3 | 4,
+      times: Float64Array.of(0, 2 * sT),
+      coefficients: Float64Array.from(values.flatMap((value) => [value, 0, 0, 0])),
+    });
+    const scaledWorld: AutoMoviePhysicsInfluencePreparing.IFrame = {
+      type: "moves",
+      move: { place: scaledCurve("place", [0, 0, 0]), attitude: scaledCurve("attitude", [0, 0, 0, 1]) },
+    };
+    const scaled = AutoMoviePhysicsInfluenceMeasuring.measure({
+      bodies: [{ body: 0, links: [{ mass: 4 * sM, centre: zero, solids: [], flow: null, moves: null }] }],
+      roots: [{ place: scaledCurve("place", [0, 0, 0]), attitude: scaledCurve("attitude", [0, 0, 0, 1]) }],
+      laws: [{ statement: 7, during: scaledInterval, size: null, type: "force", at: scaledEnd, in: scaledWorld, force: { x: 0, y: 10 * sF, z: 0 }, moment: null }],
+      gravity: { x: 0, y: -9.81 * (sL / (sT * sT)), z: 0 },
+      interval: scaledInterval,
+      tolerance: 0.001,
+    });
+    assert.equal(scaled.success, true);
+    assert.ok(Math.abs((scaled.value.applied[0]?.force.coefficients[4] ?? 0) / 10 - sF) < 1e-9);
+    assert.ok(Math.abs((scaled.value.applied[0]?.moment.coefficients[8] ?? 0) / 5 - sF * sL) < 1e-9);
   });
 });

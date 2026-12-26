@@ -23,6 +23,7 @@ import type { ISectionSpan } from "./ISectionSpan";
 import { incidenceRepresentative } from "./incidenceRepresentative";
 import { placeSectionPoint } from "./placeSectionPoint";
 import { straightSectionSpan } from "./straightSectionSpan";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 
 /**
  * Tessellate planned ruled support faces with their analytic normals.
@@ -161,7 +162,7 @@ export function emitSupportLoft64(
         sine;
       const previous: IEmittedSupportLoftVertex | undefined = points.get(key);
       if (previous) {
-        const defect: number = Math.hypot(
+        const defect: number = hypotBinary64(
           own[0] - previous.point[0],
           own[1] - previous.point[1],
           own[2] - previous.point[2],

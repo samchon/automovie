@@ -22,7 +22,7 @@ export namespace AutoMovieArchetypePolearm {
    * A weapon on a long shaft: a staff or a spear held in two hands, or a
    * cavalry lance couched in one.
    *
-   * It stands along `+Y` from its butt at the origin. The `shaft` is one bar
+   * It stands along `+Y` from its butt at the origin. The `shaftGrip` is one bar
    * the two hands share, so the hands' spacing and their sliding along it are
    * the wielding act's choice of sites. A spear and a lance carry a head above
    * the shaft: a `socket` that narrows to the blade's root, and the blade
@@ -144,13 +144,13 @@ export namespace AutoMovieArchetypePolearm {
   /**
    * The affordance ids:
    *
-   * - `shaft`: the shaft as one bar for both hands, taken from the `-Z` side, its
+   * - `shaftGrip`: the shaft as one bar for both hands, taken from the `-Z` side, its
    *   length along `+Y`.
    * - `tip`, `point`: the upper end for prop flight and held animation respectively.
    * - `butt`: the lower end, facing down.
    * - `grip`: a lance's place for the one hand, taken from the `-Z` side.
    */
-  export type Affordance = "shaft" | "tip" | "point" | "butt" | "grip";
+  export type Affordance = "shaftGrip" | "tip" | "point" | "butt" | "grip";
 
   /**
    * The free dimensions, metres unless stated:
@@ -205,8 +205,18 @@ export namespace AutoMovieArchetypePolearm {
   > = POLEARM_UNITS;
 
   /** What the head's shape measures when the author is silent. */
-  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
-    POLEARM_REFERENCE;
+  export const REFERENCE = {
+    ...POLEARM_REFERENCE,
+    staff: { length: 2.25, diameter: 0.032, mass: 1.4 },
+    spear: { ...POLEARM_REFERENCE, length: 2.5, diameter: 0.02 },
+    lance: {
+      ...POLEARM_REFERENCE,
+      headLength: 0.24,
+      headWidth: 0.015,
+      headMass: 0.18,
+      diameter: 0.035,
+    },
+  } as const;
 
   /**
    * The parameters: the kind, a spear's head, and any free dimension fixed to a

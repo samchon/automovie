@@ -17,8 +17,7 @@ import { accessorElementByteLength } from "./accessorElementByteLength";
  * count must be admitted already. Sparse indices are checked here, because they
  * lie in the payload.
  *
- * @reference Khronos glTF 2.0 specification, sections 3.6.2.2 "Accessor Data
- *   Types", 3.6.2.3 "Sparse Accessors" and 3.6.2.4 "Data Alignment".
+ * @reference [glTF 2.0](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html): accessor data types, sparse accessors and alignment
  */
 export function readAccessor(
   source: IAccessorSource,
@@ -46,7 +45,8 @@ export function readAccessor(
     accessor.normalized === true ? component.maximum : null;
   const width: number = rows * columns;
   const count: number = accessor.count as number;
-  const values: Float64Array = new Float64Array(count * width);
+  const totalComponents: number = count * width;
+  const values: Float64Array = new Float64Array(totalComponents);
 
   function decode(view: DataView, from: number, element: number): void {
     let to: number = element * width;
@@ -67,8 +67,29 @@ export function readAccessor(
       accessor.bufferView as number,
       (accessor.byteOffset as number | undefined) ?? 0,
     );
-    for (let element: number = 0; element < count; ++element)
-      decode(view, element * (stride ?? elementBytes), element);
+    // Fast path: tightly packed, non-normalized, little-endian aligned typed-array copy.
+    const tightlyPacked: boolean =
+      IS_LITTLE_ENDIAN &&
+      maximum === null &&
+      (stride === undefined || stride === elementBytes) &&
+      columnBytes === rows * component.bytes &&
+      view.byteLength >= totalComponents * component.bytes;
+    if (tightlyPacked && type === 5126 && view.byteOffset % 4 === 0) {
+      values.set(new Float32Array(view.buffer, view.byteOffset, totalComponents));
+    } else if (tightlyPacked && type === 5121) {
+      values.set(new Uint8Array(view.buffer, view.byteOffset, totalComponents));
+    } else if (tightlyPacked && type === 5123 && view.byteOffset % 2 === 0) {
+      values.set(new Uint16Array(view.buffer, view.byteOffset, totalComponents));
+    } else if (tightlyPacked && type === 5125 && view.byteOffset % 4 === 0) {
+      values.set(new Uint32Array(view.buffer, view.byteOffset, totalComponents));
+    } else if (tightlyPacked && type === 5120) {
+      values.set(new Int8Array(view.buffer, view.byteOffset, totalComponents));
+    } else if (tightlyPacked && type === 5122 && view.byteOffset % 2 === 0) {
+      values.set(new Int16Array(view.buffer, view.byteOffset, totalComponents));
+    } else {
+      for (let element: number = 0; element < count; ++element)
+        decode(view, element * (stride ?? elementBytes), element);
+    }
   }
   if (accessor.sparse !== undefined) {
     const sparse: Record<string, unknown> = object(
@@ -140,3 +161,6 @@ function openView(
     stride: bufferView.byteStride as number | undefined,
   };
 }
+
+const IS_LITTLE_ENDIAN: boolean =
+  new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;

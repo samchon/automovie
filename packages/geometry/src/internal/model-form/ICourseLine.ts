@@ -1,9 +1,15 @@
-import type { IAutoMovieVector2, IAutoMovieVector3 } from "@automovie/interface";
-
-import type { IModelForm } from "./IModelForm";
+import type {
+  IAutoMovieRigidTransform,
+  IAutoMovieVector2,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** The line an outline runs along, piece by piece. */
-export interface ICourseLine extends IModelForm.ITrack {
+export interface ICourseLine {
+  readonly length: number;
+
+  readonly at: (distance: number) => IAutoMovieRigidTransform;
+
   /** Whether it ends where it starts. */
   readonly closed: boolean;
 

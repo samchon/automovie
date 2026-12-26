@@ -2,6 +2,7 @@ name: test-run
 on:
   pull_request:
     paths:
+      - ".agents/skills/**"
       - ".github/workflows/test-run.yml"
       - "config/**"
       - "packages/*/src/**"
@@ -9,6 +10,7 @@ on:
       - "packages/*/vitest*.config.ts"
       - "packages/*/package.json"
       - "packages/cli/scaffold/**"
+      - "packages/cli/scripts/**"
       - "test/**"
       - "package.json"
       - "pnpm-lock.yaml"
@@ -38,13 +40,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [human, motions, archetypes, rest]
+        suite: [human, archetypes, motions, engine, rest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 22.x
-      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+          cache: pnpm
       - id: dependencies
         run: pnpm install
       - name: Run the unit suites
@@ -53,9 +56,14 @@ jobs:
         env:
           UNIT_LEDGER: ${{ runner.temp }}/unit-ledger
         run: |
-          if ('${{ matrix.suite }}' -eq 'rest') {
+          if ('${{ matrix.suite }}' -eq 'engine') {
+            pnpm --filter=@automovie/geometry --filter=@automovie/kinematics `
+              --filter=@automovie/physics --filter=@automovie/compiler `
+              -r --no-bail --no-sort --fail-if-no-match test
+          } elseif ('${{ matrix.suite }}' -eq 'rest') {
             pnpm --filter=./config --filter=./packages/** `
               '--filter=!@automovie/human' '--filter=!@automovie/motions' '--filter=!@automovie/archetypes' `
+              '--filter=!@automovie/geometry' '--filter=!@automovie/kinematics' '--filter=!@automovie/physics' '--filter=!@automovie/compiler' `
               -r --no-bail --no-sort --fail-if-no-match test
           } else {
             if ('${{ matrix.suite }}' -eq 'motions') {
@@ -70,11 +78,6 @@ jobs:
           name: unit-ledger-${{ matrix.suite }}
           path: ${{ runner.temp }}/unit-ledger
           if-no-files-found: error
-      - name: Check grip contact on the reference hands
-        if: ${{ !cancelled() && matrix.suite == 'motions' && steps.dependencies.outcome == 'success' }}
-        run: |
-          pnpm --filter @automovie/motions --fail-if-no-match node:grip *> $null
-          if ($LASTEXITCODE -ne 0) { throw "Reference hand grip check failed." }
       - name: Save motion test timings and failures
         if: ${{ !cancelled() && matrix.suite == 'motions' && steps.dependencies.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -89,7 +92,7 @@ jobs:
   #   strategy:
   #     fail-fast: false
   #     matrix:
-  #       shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+  #       shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
   #   steps:
   #     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
   #     - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0

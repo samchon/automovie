@@ -105,4 +105,17 @@ describe("The heights that the joints to the contacts allow a mass", (): void =>
       near(most, 0.185 + 0.8 * rise + 0.1, 1e-3, "The greatest height");
     }
   });
+
+  test("a contact whose translation along up is open does not bound mass height", (): void => {
+    const base: IAutoMovieStaging = lift(0);
+    const openUp: IAutoMovieStaging = {
+      ...base,
+      statements: base.statements.map((one) =>
+        one.type === "relation"
+          ? { ...one, hold: { y: { type: "open" as const } } }
+          : one,
+      ),
+    };
+    assert.equal(heightsOf(openUp), null);
+  });
 });

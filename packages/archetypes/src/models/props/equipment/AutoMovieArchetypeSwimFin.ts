@@ -84,8 +84,18 @@ export namespace AutoMovieArchetypeSwimFin {
     >
   >;
 
-  /** The estimated foot pocket and blade thickness of a fin that states none. */
-  export const REFERENCE: IReference = SWIM_FIN_REFERENCE;
+  /**
+   * One complete layout for display and for callers without a measured
+   * swimming fin. Its sizes are estimates that an author can state over.
+   */
+  export const REFERENCE: Readonly<
+    Record<BladeDimension | keyof IReference, number>
+  > = {
+    ...SWIM_FIN_REFERENCE,
+    length: 0.375,
+    width: 0.2,
+    mass: 0.8,
+  };
 
   /**
    * The parts that have a color of their own:

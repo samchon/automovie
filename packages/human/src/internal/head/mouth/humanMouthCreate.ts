@@ -1,33 +1,26 @@
 import type {
   IAutoMovieConstructionDiagnostic,
-  IAutoMovieHumanMouthPrior,
   IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanOralCavitySection,
   IAutoMovieHumanTongueRest,
   IAutoMovieHumanToothPlacement,
 } from "@automovie/interface";
 
-import type { IHumanMouthArch } from "../IHumanMouthArch";
 import type { IHumanMouthConstruction } from "../IHumanMouthConstruction";
-import { humanMouthArch } from "../mouth-arch/humanMouthArch";
-import { humanMouthArchPlace } from "../mouth-arch/humanMouthArchPlace";
 import type { IHumanTongueSupportQuery } from "../mouth-construction/IHumanTongueSupportQuery";
 import { findHumanArchTurns } from "../mouth-construction/findHumanArchTurns";
 import { foldHumanArch } from "../mouth-construction/foldHumanArch";
-import { humanBiteClearance } from "../mouth-construction/humanBiteClearance";
 import { humanCrownReach } from "../mouth-construction/humanCrownReach";
 import { humanMouthCrownLabialSupport } from "../mouth-construction/humanMouthCrownLabialSupport";
 import { humanMouthCrownLingualBounds } from "../mouth-construction/humanMouthCrownLingualBounds";
 import { humanMouthLingualCurve } from "../mouth-construction/humanMouthLingualCurve";
 import { humanOralCavity } from "../mouth-construction/humanOralCavity";
-import { humanToothLabialProfile } from "../mouth-construction/humanToothLabialProfile";
 import { HUMAN_MOUTH_PRIOR_GINGIVA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_GINGIVA";
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
 import { HUMAN_MOUTH_PRIOR_TONGUE } from "../mouth-prior/HUMAN_MOUTH_PRIOR_TONGUE";
-import type { IHumanDentition } from "../mouth-prior/IHumanDentition";
 import type { IHumanMouthTongueLaw } from "../mouth-prior/IHumanMouthTongueLaw";
-import { resolveHumanDentition } from "../mouth-prior/resolveHumanDentition";
 import { humanMouthAccuracy } from "./humanMouthAccuracy";
+import { placeHumanMouthTeeth } from "./placeHumanMouthTeeth";
 import { sampleHumanMouthContact } from "./sampleHumanMouthContact";
 
 /** The smallest way that two decimals of a millimetre show. */
@@ -52,89 +45,17 @@ export function humanMouthCreate(
   // the labrale, the vermilion border's front (Holdaway), read on their
   // crowns as built (`humanToothLabialProfile`) at its height within them,
   // and their edges the rest display below the stomion.
-  const dentition: IHumanDentition = resolveHumanDentition(
-    inputs.dentition,
-    inputs.sex,
-  );
-  const cant: number = Math.tan((dentition.occlusalCant * Math.PI) / 180);
-  const labial: number = labrale - dentition.upperLipThickness;
-  const tip: number = inputs.stomion - dentition.incisorDisplay;
-
-  // One arch carries both sides, so it is as long as the mean of their crowns.
-  const usual: IAutoMovieHumanMouthPrior.ITooth[] = dentition.upper.right.map(
-    ({ name, kind, ...own }, i): IAutoMovieHumanMouthPrior.ITooth => {
-      const other: IAutoMovieHumanMouthPrior.ITooth = dentition.upper.left[i]!;
-      return {
-        name, kind,
-        width: (own.width + other.width) / 2,
-        depth: (own.depth + other.depth) / 2,
-        height: (own.height + other.height) / 2,
-        neck: (own.neck + other.neck) / 2,
-      };
+  const { dentition, cant, edge, teeth, drop, profile, start } = placeHumanMouthTeeth(
+    {
+      ...(inputs.dentition ? { dentition: inputs.dentition } : {}),
+      sex: inputs.sex,
+      accuracy,
+      stomion: inputs.stomion,
+      labrale,
+      upper: inputs.upper,
     },
+    notes,
   );
-
-  // The arch runs through the crowns' contacts, and the occlusal plane through
-  // the upper central incisors' edges. Placed with the arch's front at zero and
-  // the plane through their own edge, they give their edge's and face's places
-  // on it; the face at the labrale's height fixes the arch's front.
-  const upperArch: IHumanMouthArch.IArch =
-    humanMouthArch(usual, dentition.intermolarWidth, accuracy);
-  function central(at: number): IAutoMovieHumanToothPlacement {
-    return humanMouthArchPlace(
-      { right: usual.slice(0, 1), left: [] },
-      upperArch,
-      0,
-      0,
-      [at, tip],
-      cant,
-      0,
-      "upper",
-      accuracy,
-    )[0]!;
-  }
-  const probe: IAutoMovieHumanToothPlacement = central(0);
-  const offset: number = probe.neck[0] + probe.axis[0] * probe.crown.height;
-  const profile: [number, number][] = humanToothLabialProfile(central(offset));
-  const height: number = Math.max(
-    profile.at(-1)![1],
-    Math.min(profile[0]![1], inputs.stomion + inputs.upper),
-  );
-  let k: number = 0;
-  while (k + 2 < profile.length && profile[k + 1]![1] > height) ++k;
-  const [x0, y0]: [number, number] = profile[k]!;
-  const [x1, y1]: [number, number] = profile[k + 1]!;
-  const start: number = labial - (x0 + ((x1 - x0) * (height - y0)) / (y1 - y0));
-  const edge: [number, number] = [start + offset, tip];
-  const teeth: IAutoMovieHumanToothPlacement[] = [
-    ...humanMouthArchPlace(
-      dentition.upper,
-      upperArch,
-      0,
-      start,
-      edge,
-      cant,
-      0,
-      "upper",
-      accuracy,
-      notes,
-    ),
-    ...humanMouthArchPlace(
-      dentition.lower,
-      upperArch,
-      dentition.overjet,
-      start,
-      edge,
-      cant,
-      dentition.overbite,
-      "lower",
-      accuracy,
-      notes,
-    ),
-  ];
-
-  const drop: number = humanBiteClearance(teeth);
-  for (const tooth of teeth) if (tooth.jaw === "lower") tooth.neck[1] -= drop;
   const overlap: number = dentition.overbite - drop;
   if (inputs.dentition?.overbite !== undefined && drop >= SHOWN) notes.push({
     node: "mouth.teeth",
@@ -178,7 +99,7 @@ export function humanMouthCreate(
   const [labialGum, shareSquared] = gum(upperIncisor);
   const reach: number = Math.max(
     labialGum,
-    ...profile.map(([x]: [number, number]): number => start + x),
+    ...profile.map(([x]: readonly [number, number]): number => start + x),
   ) + HUMAN_MOUTH_PRIOR_MUCOSA;
   let sweep: number = Infinity;
   for (const tooth of upperRow.slice(1, corner + 1)) {

@@ -66,3 +66,29 @@ test("names every link, coordinate and loose part of a body, and keeps an absent
     },
   });
 });
+
+test("encloses an empty loose point buffer with finite zero bounds", (): void => {
+  const staged: IAutoMovieFilmView.IStaged = {
+    motion: {
+      type: "staged-motion", staging: "room", digest: "", interval: { start: 0, end: 1 },
+      curves: [], orders: [], relations: [], events: [], instants: [],
+      bodies: [body("lamp")],
+    },
+    sample: {
+      second: 0, side: "right", relations: new Int32Array(),
+      bodies: [
+        {
+          type: "present", velocities: null, rates: null, looseSpeeds: null, cells: [null, null],
+          frames: Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1),
+          values: Float64Array.of(0, 0),
+          loose: [new Float32Array(), new Float32Array()],
+        },
+      ],
+    },
+  };
+  assert.deepEqual(describeStagedBodies(staged).lamp?.loose.cable, {
+    points: 0,
+    min: { x: 0, y: 0, z: 0 },
+    max: { x: 0, y: 0, z: 0 },
+  });
+});

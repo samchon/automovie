@@ -26,8 +26,8 @@ import { massAt } from "./massAt";
  * List the places that are wanted of the common mass of a group, in order of time.
  *
  * A wish for the mass says so itself. A pose that was solved because a wish needs the root
- * says where the mass has to be then. When both ask at one second, the one for the mass
- * counts alone.
+ * says where the mass has to be then. When both ask at one second, the explicit mass wish
+ * decides its stated directions. A contact alone gives no pose for the directions left open.
  *
  * Behind what is finished now no pose was solved yet. A wish for the root there tells where the way
  * leads that the body has so far, so the mass sets off towards it.
@@ -51,6 +51,10 @@ export function wishMass(
   )!.bodies;
   const isInside = (second: number): boolean => start < second && second <= end;
   const wishes: IWish[] = [];
+  const coveredAt = (second: number): readonly IAutoMovieVector3[] =>
+    wishes
+      .filter((one) => one.second === second)
+      .flatMap(({ along }) => along.map(({ direction }) => direction));
 
   for (const [number, wish] of staging.statements.entries()) {
     const { statement, frames, rank } = wish;
@@ -77,6 +81,7 @@ export function wishMass(
         centre.value,
       );
       if (!along.success) return along;
+      if (along.value.length === 0) continue;
       wishes.push({
         second,
         along: along.value,
@@ -89,7 +94,20 @@ export function wishMass(
   for (const { second, statements, laid, knot } of targets) {
     if (!isInside(second) || !laid.some((one) => one.body === body && one.root))
       continue;
-    if (wishes.some((one) => one.second === second)) continue;
+    const covered: readonly IAutoMovieVector3[] = coveredAt(second);
+    if (covered.length > 0) {
+      // The contact solve also places the root when a mass goal opens it. Only a
+      // separate pose request can make that placement a target for the free axes.
+      const other: readonly number[] = statements.filter((number) =>
+        !wishes.some((wish) => wish.second === second && wish.statement === number) &&
+        timed.reads.statements[number]!.may.some((one) => one.body === body),
+      );
+      if (other.length > 0 && other.every((number) =>
+        staging.statements[number]!.statement.type === "relation",
+      )) continue;
+    }
+    const open: readonly IAutoMovieVector3[] = openDirections(covered);
+    if (open.length === 0) continue;
     const mass: IAutoMovieStagingResult<IMassState> = massAt(
       passes,
       staging,
@@ -104,7 +122,10 @@ export function wishMass(
     );
     wishes.push({
       second,
-      along: massAlong(mass.value.centre),
+      along: open.map((direction) => ({
+        direction,
+        place: AutoMovieGeometryVector3.dot(direction, mass.value.centre),
+      })),
       statement,
       rank: staging.statements[statement]!.rank,
       weight: 1,
@@ -126,12 +147,9 @@ export function wishMass(
       schedule.seconds,
       number,
     ).start;
-    if (
-      second <= until ||
-      !isInside(second) ||
-      wishes.some((one) => one.second === second)
-    )
-      continue;
+    if (second <= until || !isInside(second)) continue;
+    const basis: IAutoMovieVector3[] = [...basisOf(coveredAt(second))];
+    if (basis.length >= 3) continue;
     const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
       passes,
       staging,
@@ -154,9 +172,19 @@ export function wishMass(
       mass.value.centre,
     );
     if (!along.success) return along;
-    // One that states an attitude alone wants no place.
-    if (along.value.length > 0)
-      wishes.push({ second, along: along.value, statement: number, rank, weight: 1 });
+    const fresh: IWish["along"][number][] = [];
+    for (const { direction } of along.value) {
+      const unit: IAutoMovieVector3 | null = orthogonalUnit(direction, basis);
+      if (unit === null) continue;
+      basis.push(unit);
+      fresh.push({
+        direction: unit,
+        place: AutoMovieGeometryVector3.dot(unit, mass.value.centre),
+      });
+    }
+    // One that states an attitude alone or only repeats covered directions wants nothing new.
+    if (fresh.length > 0)
+      wishes.push({ second, along: fresh, statement: number, rank, weight: 1 });
   }
   return {
     success: true,
@@ -247,3 +275,77 @@ export function wishMass(
 }
 
 type IWish = AutoMovieKinematicsMassMovement.IWish;
+
+const WORLD_AXES: readonly IAutoMovieVector3[] = [
+  { x: 1, y: 0, z: 0 },
+  { x: 0, y: 1, z: 0 },
+  { x: 0, y: 0, z: 1 },
+];
+
+/** Norm below which a unit direction is linearly dependent on already-wished directions. */
+const DEPENDENT: number = 1e-6;
+
+/** Orthonormal basis of directions already constrained by earlier wishes at one second. */
+function basisOf(
+  directions: readonly IAutoMovieVector3[],
+): readonly IAutoMovieVector3[] {
+  const basis: IAutoMovieVector3[] = [];
+  for (const direction of directions) {
+    const unit: IAutoMovieVector3 | null = orthogonalUnit(direction, basis);
+    if (unit !== null) {
+      basis.push(unit);
+      if (basis.length === 3) break;
+    }
+  }
+  return basis;
+}
+
+/** Unit component of `vector` orthogonal to `basis`, or `null` when it lies in their span. */
+function orthogonalUnit(
+  vector: IAutoMovieVector3,
+  basis: readonly IAutoMovieVector3[],
+): IAutoMovieVector3 | null {
+  let rest: IAutoMovieVector3 = vector;
+  for (const axis of basis) {
+    rest = AutoMovieGeometryVector3.addScaled(
+      rest,
+      axis,
+      -AutoMovieGeometryVector3.dot(rest, axis),
+    );
+  }
+  const size: number = AutoMovieGeometryVector3.length(rest);
+  return size > DEPENDENT ? AutoMovieGeometryVector3.scale(rest, 1 / size) : null;
+}
+
+/** Orthonormal complement of `covered` in 3D, selecting the best-conditioned world axes first. */
+function openDirections(
+  covered: readonly IAutoMovieVector3[],
+): readonly IAutoMovieVector3[] {
+  if (covered.length === 0) return WORLD_AXES;
+  const basis: IAutoMovieVector3[] = [...basisOf(covered)];
+  if (basis.length >= 3) return [];
+  const open: IAutoMovieVector3[] = [];
+  while (basis.length < 3) {
+    let best: IAutoMovieVector3 | null = null;
+    let bestSize: number = DEPENDENT;
+    for (const axis of WORLD_AXES) {
+      let rest: IAutoMovieVector3 = axis;
+      for (const unit of basis) {
+        rest = AutoMovieGeometryVector3.addScaled(
+          rest,
+          unit,
+          -AutoMovieGeometryVector3.dot(rest, unit),
+        );
+      }
+      const size: number = AutoMovieGeometryVector3.length(rest);
+      if (size > bestSize) {
+        bestSize = size;
+        best = AutoMovieGeometryVector3.scale(rest, 1 / size);
+      }
+    }
+    if (best === null) break;
+    basis.push(best);
+    open.push(best);
+  }
+  return open;
+}

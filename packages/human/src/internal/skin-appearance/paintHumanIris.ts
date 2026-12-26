@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import { resolveHumanEyeGlobe } from "../head/eye-globe/resolveHumanEyeGlobe";
 import type { IHumanEyeGlobe } from "./IHumanEyeGlobe";
 import type { IHumanEyeLook } from "./IHumanEyeLook";
@@ -25,10 +27,11 @@ export function paintHumanIris(
   { palette, pattern, seed }: IHumanEyeLook,
   globe: IHumanEyeGlobe.IDimensions = resolveHumanEyeGlobe(),
 ): Float32Array {
+  const { hypot }: typeof AutoMovieGeometryMath = AutoMovieGeometryMath;
   let equator: number = 0;
   for (let v: number = 0; v < positions.length; v += 3)
     equator =
-      Math.max(equator, Math.hypot(positions[v + 1]!, positions[v + 2]!));
+      Math.max(equator, hypot(positions[v + 1]!, positions[v + 2]!));
   if (equator <= 0)
     throw new RangeError("An iris needs a globe with a positive radius.");
   const limbus: number =
@@ -41,7 +44,7 @@ export function paintHumanIris(
   for (let v: number = 0; v < positions.length; v += 3)
     if (
       positions[v]! > 0 &&
-      Math.hypot(positions[v + 1]!, positions[v + 2]!) < limbus
+      hypot(positions[v + 1]!, positions[v + 2]!) < limbus
     )
       ++inside;
   // Each vertex stands for an equal share of the unit iris disc.
@@ -61,7 +64,7 @@ export function paintHumanIris(
       sample,
     );
     for (let k: number = 0; k < 3; ++k)
-      factors[v + k] = 1 + (sample[k]! - 1) * sample[3];
+      factors[v + k] = 1 + (Math.min(1, sample[k]!) - 1) * sample[3];
   }
   return factors;
 }

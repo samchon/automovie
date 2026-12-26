@@ -99,13 +99,13 @@ export function declareStagePoleBladeHead(
       ...(sided
         ? ([
             {
-              id: "side-edge",
+              id: "sideEdge",
               at: { part: "sideBlade", station: { edge: 0, at: 0.5 } },
             },
           ] as const)
         : []),
       {
-        id: "shaft",
+        id: "shaftGrip",
         symmetry: "round",
         at: { part: "shaft", facing: behind },
         aperture: dim("shaftDiameter"),
@@ -113,8 +113,8 @@ export function declareStagePoleBladeHead(
       },
       ...(
         [
-          ["grip-lower", "gripLower"],
-          ["grip-upper", "gripUpper"],
+          ["lowerGrip", "gripLower"],
+          ["upperGrip", "gripUpper"],
         ] as const
       ).map(
         ([id, at]) =>

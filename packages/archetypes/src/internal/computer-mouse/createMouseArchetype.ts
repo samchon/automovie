@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeComputerMouse } from "../../models/props/instrument/AutoMovieArchetypeComputerMouse";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -109,7 +110,7 @@ export function createMouseArchetype(
       ],
       sites: touching([
         {
-          id: "padSurface",
+          id: "padTop",
           at: {
             part: "pad",
             align: { z: "min" },
@@ -168,6 +169,19 @@ export function createMouseArchetype(
     // The wheel turns clear of the desk. The shell starts on it, at height zero:
     // `stands` would lift the mouse onto a wheel that reaches lower.
     relations: [{ type: "above", things: ["wheelRim"] }],
+    fits: [
+      {
+        parts: ["body", "wheelRim"],
+        depth: {
+          operator: "max",
+          left: 0,
+          right: difference(
+            scaled(2 - wheel.proud, wheelRadius),
+            sum(scaled(thickness, height), clickTravel),
+          ),
+        },
+      },
+    ],
     parts: [
       {
         id: "body",

@@ -14,13 +14,14 @@ export function roundPart<D extends string>(
   color: string,
   inner?: Bind<D>,
 ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D> {
+  const bore = inner === undefined ? {} : { inner };
   return {
     id,
     shape: {
       type: "tube",
       stations: [
-        { y: 0, outer: radius, inner },
-        { y: height, outer: radius, inner },
+        { y: 0, outer: radius, ...bore },
+        { y: height, outer: radius, ...bore },
       ],
     },
     color,

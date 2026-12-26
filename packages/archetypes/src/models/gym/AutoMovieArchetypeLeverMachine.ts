@@ -41,16 +41,16 @@ export namespace AutoMovieArchetypeLeverMachine {
    * - `lever`: the swing of the arms, degrees from where the stack rests.
    * - `stack`: the rise of the selected plates, which follows `lever`.
    * - `seat`, `backRest`: the seat and the pad behind the back.
-   * - `leftHold`, `rightHold`: the handles beside the seat.
+   * - `leftSeatGrip`, `rightSeatGrip`: the handles beside the seat.
    * - `roller`: the padded roller between the arms, `+Y` toward the limb that moves
    *   it.
    * - `leftGrip`, `rightGrip`: the handles at the ends of the arms, `+Y` toward the
    *   palm that moves them.
-   * - `lapHold`: the roller over the thighs, `+Y` down on them.
+   * - `lapRest`: the roller over the thighs, `+Y` down on them.
    */
   export type Affordance =
     | MachineSeatAffordance
-    | "lever" | "stack" | "roller" | "leftGrip" | "rightGrip" | "lapHold";
+    | "lever" | "stack" | "roller" | "leftGrip" | "rightGrip" | "lapRest";
 
   /**
    * Every dimension, described at the parameters. `backRise` follows from the
@@ -272,4 +272,26 @@ export namespace AutoMovieArchetypeLeverMachine {
     /** Diameter of the cable; 3/16 inch when absent. */
     cable?: number;
   }
+
+  /** Reference leg-extension measurements in metres, degrees and kilograms. */
+  export const REFERENCE = {
+    tube: 0.06,
+    mass: 160,
+    seat: { height: 0.55, width: 0.4318, depth: 0.5588, thickness: 0.0508 },
+    back: { length: 0.381, thickness: 0.0508, lean: 15 },
+    holds: { spacing: 0.5, height: 0.58, length: 0.12, diameter: 0.032 },
+    pivot: { height: 0.5, ahead: 0.05 },
+    lever: { arm: 0.35, spacing: 0.52, start: 15, travel: 75, way: "raise" },
+    end: { type: "roller", diameter: 0.11 },
+    stack: {
+      mass: 90,
+      selected: 40,
+      width: 0.3,
+      depth: 0.12,
+      height: 0.5,
+      rise: 0.3,
+      behind: 0.95,
+      top: 0.9906,
+    },
+  } as const;
 }

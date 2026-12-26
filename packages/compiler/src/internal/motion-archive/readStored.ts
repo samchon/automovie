@@ -19,9 +19,7 @@ import { refuseStored } from "./refuseStored";
  * the header stands before layout and identity, so another program is never taken
  * for a damage.
  *
- * @reference google-deepmind/mujoco da8449a12f4ced1b41fbb8418b863ef437037957 (Apache-2.0),
- *   `src/engine/engine_io.c`, `mj_loadModelBuffer` and `mj_validateReferences`. The
- *   method is taken: the header field by field, then every number that points somewhere.
+ * @reference [MuJoCo](https://github.com/google-deepmind/mujoco): field-by-field header validation followed by payload reference checks.
  */
 export function readStored(
   bytes: Uint8Array,

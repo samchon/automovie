@@ -7,7 +7,7 @@ import { requireArchetypeFixture } from "../../../internal/test/archetypes/requi
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { stationerySite } from "../../../internal/test/archetypes/prepareStationery";
+import { stationerySite } from "../../../internal/test/archetypes/stationerySite";
 import { AutoMovieArchetypeLugWrench } from "./AutoMovieArchetypeLugWrench";
 import { AutoMovieArchetypeServiceJack } from "./AutoMovieArchetypeServiceJack";
 import { AutoMovieArchetypeServiceWheel } from "./AutoMovieArchetypeServiceWheel";
@@ -68,15 +68,15 @@ describe("AutoMovieArchetypeWheelService", (): void => {
     assert.ok(vclose(axis(hub, "mount", "x"), { x: 0, y: 1, z: 0 }, 1e-9));
     assert.ok(vclose(ahead, { x: 0, y: 0, z: 1 }, 1e-9));
     assert.ok(vclose(stationerySite(turned, "mount").frame.translation, stationerySite(hub.model, "mount").frame.translation, 1e-9));
-    assert.deepEqual(stationerySite(turned, "liftPoint").frame, stationerySite(hub.model, "liftPoint").frame);
+    assert.deepEqual(stationerySite(turned, "liftMount").frame, stationerySite(hub.model, "liftMount").frame);
   });
 
   test("winds a jack of three turns to its whole lift", (): void => {
     const sizes = { jackRise: 0.03, jackLift: 0.09 };
     const jack = build(AutoMovieArchetypeWheelService.createJack({ mass: 4.8, sizes }));
-    const low = stationerySite(jack.model, "saddle").frame.translation.y;
+    const low = stationerySite(jack.model, "mount").frame.translation.y;
     for (const [turn, rise] of [[360, 0.03], [1080, 0.09]] as const) {
-      const high = stationerySite(posed(jack, { turn: [turn] }), "saddle").frame.translation.y;
+      const high = stationerySite(posed(jack, { turn: [turn] }), "mount").frame.translation.y;
       assert.ok(Math.abs(high - low - rise) <= 1e-9, `${turn}: ${high - low}`);
     }
     requireDrawnFaults(jack.reader.read({ type: "pose", state: { turn: [1081] } }));
@@ -90,14 +90,14 @@ describe("AutoMovieArchetypeWheelService", (): void => {
     assert.equal(hub.model.id, "wheelHub");
     const mount = stationerySite(hub.model, "mount");
     const pilot = stationerySite(hub.model, "fastenerMount");
-    const lift = stationerySite(hub.model, "liftPoint");
+    const lift = stationerySite(hub.model, "liftMount");
     assert.ok(Math.abs(mount.frame.translation.x) <= 1e-9);
     assert.ok(Math.abs(mount.frame.translation.y - WHEEL_SERVICE_SIZE.radius) <= 1e-9);
     assert.ok(pilot.frame.translation.x > mount.frame.translation.x);
     assert.ok(lift.frame.translation.y < mount.frame.translation.y);
     assert.ok(vclose(axis(hub, "mount", "y"), { x: 1, y: 0, z: 0 }, 1e-9));
     assert.ok(vclose(axis(hub, "fastenerMount", "y"), { x: 1, y: 0, z: 0 }, 1e-9));
-    assert.ok(vclose(axis(hub, "liftPoint", "y"), { x: 0, y: -1, z: 0 }, 1e-9));
+    assert.ok(vclose(axis(hub, "liftMount", "y"), { x: 0, y: -1, z: 0 }, 1e-9));
     // The pilot runs out of the flange's face on the axle to the fastener mount.
     const flange = archetypeExtent(hub.reader, "x", ["flange"]);
     const along = archetypeExtent(hub.reader, "x", ["pilot"]);
@@ -123,12 +123,12 @@ describe("AutoMovieArchetypeWheelService", (): void => {
       ),
     );
     assert.ok(vclose(axis(wheel, "mount", "y"), { x: 1, y: 0, z: 0 }, 1e-9));
-    const left = stationerySite(wheel.model, "gripLeft");
-    const right = stationerySite(wheel.model, "gripRight");
+    const left = stationerySite(wheel.model, "leftGrip");
+    const right = stationerySite(wheel.model, "rightGrip");
     assert.ok(Math.abs(left.frame.translation.z + right.frame.translation.z) <= 1e-9);
     assert.ok(left.frame.translation.z > 0);
-    assert.ok(vclose(axis(wheel, "gripLeft", "y"), { x: 0, y: 0, z: 1 }, 1e-9));
-    assert.ok(vclose(axis(wheel, "gripRight", "y"), { x: 0, y: 0, z: -1 }, 1e-9));
+    assert.ok(vclose(axis(wheel, "leftGrip", "y"), { x: 0, y: 0, z: 1 }, 1e-9));
+    assert.ok(vclose(axis(wheel, "rightGrip", "y"), { x: 0, y: 0, z: -1 }, 1e-9));
   });
 
   test("turns a fastener's head and carried drive together about the axle", (): void => {
@@ -206,8 +206,8 @@ describe("AutoMovieArchetypeWheelService", (): void => {
     assert.ok(stationerySite(wrench.model, "grip").frame.translation.x > 0);
     assert.ok(
       Math.abs(
-        stationerySite(jack.model, "saddle").frame.translation.y -
-          stationerySite(hub.model, "liftPoint").frame.translation.y,
+        stationerySite(jack.model, "mount").frame.translation.y -
+          stationerySite(hub.model, "liftMount").frame.translation.y,
       ) <= 1e-9,
     );
   });
@@ -215,8 +215,8 @@ describe("AutoMovieArchetypeWheelService", (): void => {
   test("lifts a jack saddle from the hub underside through one crank turn", (): void => {
     const jack = build(AutoMovieArchetypeWheelService.createJack({ mass: 4.8 }));
     const hub = build(AutoMovieArchetypeWheelService.createHub({ mass: 5 }));
-    const saddle = stationerySite(jack.model, "saddle");
-    const lift = stationerySite(hub.model, "liftPoint");
+    const saddle = stationerySite(jack.model, "mount");
+    const lift = stationerySite(hub.model, "liftMount");
     assert.ok(
       Math.abs(saddle.frame.translation.y - lift.frame.translation.y) <= 1e-9,
       `${saddle.frame.translation.y} against ${lift.frame.translation.y}`,
@@ -224,7 +224,7 @@ describe("AutoMovieArchetypeWheelService", (): void => {
     const raised = posed(jack, { turn: [360] });
     assert.ok(
       Math.abs(
-        stationerySite(raised, "saddle").frame.translation.y -
+        stationerySite(raised, "mount").frame.translation.y -
           saddle.frame.translation.y -
           AutoMovieArchetypeWheelService.REFERENCE.jackRise,
       ) <= 1e-9,

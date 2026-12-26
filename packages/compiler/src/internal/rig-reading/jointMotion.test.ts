@@ -1,8 +1,9 @@
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieModelProducts } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { jointMotion } from "./jointMotion";
+const jointMotion = AutoMovieGeometryRigReadingOperations.resolveJointMotion;
 
 const side = { channel: "flexion", direction: { x: 1, y: 0, z: 0 }, unit: "deg", range: [-20, 60] } as const;
 const swing = (range: readonly [number, number] | null, z: number = -1): IAutoMovieModelProducts.IAxis =>

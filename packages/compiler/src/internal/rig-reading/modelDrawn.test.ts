@@ -52,11 +52,44 @@ describe("How far a link is drawn outside its solids", (): void => {
     assert.deepEqual(layDrawn([link("root"), link("arm")], { arm: 2 }).map((one) => one.drawn), [undefined, 2]);
   });
 
-  test("is unknown without a solid, for a part of no link and for a surface that bends", (): void => {
+  test("is unknown without a solid, for a part of no link and for an unknown attached bone", (): void => {
     const drawing = [triangle("skin", [1, 0, 0, 0, 1, 0, 0, 0, 1])];
     assert.deepEqual(modelDrawn(modelSource({ fixedParts: ["skin"] }), [link("root")], drawing), {});
     assert.deepEqual(modelDrawn(modelSource({}), [link("root", ball("skin", 0))], drawing), {});
     const bent = [triangle("skin", [1, 0, 0, 0, 1, 0, 0, 0, 1], { attachedBone: "head" })];
     assert.deepEqual(modelDrawn(modelSource({ fixedParts: ["skin"] }), [link("root", ball("skin", 0))], bent), {});
+  });
+
+  test("measures bone-attached and skinned parts against their carrying links", (): void => {
+    const source = modelSource({ joints: [{
+      id: "arm", kind: "hinge", parent: null, parts: [],
+      rest: { translation: { x: 0, y: 7, z: 0 }, rotation: upright, scale: { x: 1, y: 1, z: 1 } },
+      axes: [{ channel: "travel", direction: { x: 0, y: 1, z: 0 }, unit: "deg", range: [0, 90] }],
+    }] });
+    const attached = [triangle("sleeve", [1.4, 0, 0, 0, 0.5, 0, 0, 0, 0.5], { attachedBone: "arm" })];
+    const farAttached = modelDrawn(source, [link("root", ball("root", 0)), link("arm", ball("arm", 0))], attached);
+    assert.ok(nclose(farAttached.arm!, 0.4, 0.001));
+    assert.equal(farAttached.root, 0);
+
+    const skinned: IAutoMovieModelPart = {
+      id: "cover", name: null, material: null, attachedBone: null, transform: null,
+      geometry: {
+        type: "mesh",
+        mesh: {
+          // One triangle on root (0.3 m outside unit sphere) and one on arm at y = 7 (0.6 m outside unit sphere).
+          positions: [1.3, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 1.6, 7, 0, 0, 7.5, 0, 0, 7, 0.5],
+          normals: null, uvs: null, indices: [0, 1, 2, 3, 4, 5],
+          skin: {
+            influences: 2,
+            joints: ["root", "arm"],
+            boneIndices: [0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0],
+            weights: [1, 0, 1, 0, 1, 0, 0.9, 0.1, 1, 0, 1, 0],
+          },
+        },
+      },
+    };
+    const farSkinned = modelDrawn(source, [link("root", ball("root", 0)), link("arm", ball("arm", 0))], [skinned]);
+    assert.ok(nclose(farSkinned.root!, 0.3, 0.001));
+    assert.ok(nclose(farSkinned.arm!, 0.6, 0.001));
   });
 });

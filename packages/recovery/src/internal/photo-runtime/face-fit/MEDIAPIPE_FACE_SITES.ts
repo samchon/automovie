@@ -4,12 +4,11 @@ import type { IFaceSiteTable } from "./IFaceSiteTable";
  * The named sites of a face in the points of MediaPipe's Face Mesh. Another
  * detector needs a table of its own and nothing else.
  *
- * Eye corners, lids, lip margins, nose wings and the face outline follow the
- * `FACEMESH_*` sets of mediapipe/python/solutions/face_mesh_connections.py at
- * google-ai-edge/mediapipe c2dfc22bda174386a193cb22a4db8145df602454. The lip
- * margins pair the points at the same place along the mouth; the shared corners
- * are left out. The outline turns most between cheek and chin at the gonia. The
- * zygia lie 19 mm below the eye corners on the canonical face.
+ * Eye corners, lids, lip margins, nose wings and the face outline follow
+ * MediaPipe's `FACEMESH_*` contour sets. The lip margins pair the points at
+ * the same place along the mouth; the shared corners are left out. The outline
+ * turns most between cheek and chin at the gonia. The zygia lie 19 mm below
+ * the eye corners on the canonical face.
  *
  * Nasion (8) and subnasale (2) follow the landmark list in
  * [3D Facial Normotypes](https://pmc.ncbi.nlm.nih.gov/articles/PMC13666107/).

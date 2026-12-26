@@ -1,10 +1,14 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { MACHINE_UNITS } from "../../../internal/cabinet-and-appliance/MACHINE_UNITS";
 import { PAY_STATION_BUILD } from "../../../internal/cabinet-and-appliance/PAY_STATION_BUILD";
 import { PAY_STATION_COLORS } from "../../../internal/cabinet-and-appliance/PAY_STATION_COLORS";
+import { SERVICE_CABINET_BANDS } from "../../../internal/cabinet-and-appliance/SERVICE_CABINET_BANDS";
 import { createPayStationArchetype } from "../../../internal/cabinet-and-appliance/createPayStationArchetype";
 
 /** A parking pay station with its screen, buttons and slots. */
@@ -61,6 +65,14 @@ export namespace AutoMovieArchetypePayStation {
 
   /** The dimensions the author may fix inside the producer's bands. */
   export type Dimension = "depth" | "height" | "mass" | "width";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    MACHINE_UNITS;
+
+  /** The published figures of a parking pay station. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =
+    SERVICE_CABINET_BANDS.payStation;
 
   /** Source location, required mass, optional numeric overrides and optional scene identifier. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -156,4 +168,7 @@ export namespace AutoMovieArchetypePayStation {
 
   /** The colors where the author states none; all of them are authored. */
   export const COLORS: Readonly<Record<Colored, string>> = PAY_STATION_COLORS;
+
+  /** Reference empty mass in kilograms. */
+  export const REFERENCE = { mass: 75 } as const;
 }

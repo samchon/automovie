@@ -1,5 +1,10 @@
 import type { IAutoMoviePolarSector } from "../../../geometry/curve/IAutoMoviePolarSector";
-import { powBinary64 } from "../../binary64/binary64Operations";
+import {
+  expBinary64,
+  hypotBinary64,
+  logBinary64,
+  powBinary64,
+} from "../../binary64/binary64Operations";
 
 /**
  * Read polar slope and second derivative from direction and log curvature.
@@ -11,7 +16,7 @@ export function polarGeometry(
   tangent: readonly [number, number],
   curvature: number,
 ): IAutoMoviePolarSector.Jet | null {
-  const rho: number = Math.hypot(...point);
+  const rho: number = hypotBinary64(...point);
   const dot: number =
     (point[0] / rho) * tangent[0] + (point[1] / rho) * tangent[1];
   const cross: number =
@@ -24,6 +29,6 @@ export function polarGeometry(
     rho *
       (1 +
         2 * ratio * ratio -
-        Math.exp(curvature + Math.log(rho)) * powBinary64(1 + ratio * ratio, 1.5)),
+        expBinary64(curvature + logBinary64(rho)) * powBinary64(1 + ratio * ratio, 1.5)),
   ];
 }

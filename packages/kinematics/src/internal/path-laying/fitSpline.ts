@@ -16,7 +16,7 @@ import { solveSplineRows } from "./solveSplineRows";
  * at both ends is already determined, so it takes none, and the second derivative may jump
  * at such a point.
  *
- * @reference SciPy v1.14.1 (BSD-3-Clause), `scipy/interpolate/_cubic.py`, `CubicSpline.__init__`, lines 750 to 906: the rows of the inner points and of both ends. Departure: values of added knots are unknown too, and the elimination chooses its pivots.
+ * @reference [SciPy](https://github.com/scipy/scipy): cubic spline linear system for interior continuity and endpoint conditions.
  */
 export function fitSpline(points: readonly ISplinePoint[]): IWayPart {
   const width: number = points[0]!.value.length;

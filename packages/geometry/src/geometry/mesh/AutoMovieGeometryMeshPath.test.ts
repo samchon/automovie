@@ -95,6 +95,30 @@ test("AutoMovieGeometryMeshPath locates oriented section paths and computes inde
   assert(nclose(section.reach!, 5 * Math.SQRT2, 1e-12), "reach");
   assert.deepStrictEqual(section.flags, [], "flags");
   assert.deepStrictEqual(section.checks, [], "checks");
+
+  const missed: IAutoMovieMeshPath.ISection = AutoMovieGeometryMeshPath.cut(
+    { positions, indices },
+    [{ station: 20, origin: [0, 0, 20], u: [1, 0, 0], v: [0, 1, 0] }],
+    { directions: axes, persistence: 0.5 },
+  )[0]!;
+  assert.equal(missed.loop, null);
+  assert.equal(missed.reading, null);
+  assert.equal(missed.normal, null);
+  assert.equal(missed.centroid, null);
+  assert.equal(missed.area, null);
+  assert.equal(missed.reach, null);
+
+  const tilted: IAutoMovieMeshPath.ISection[] = AutoMovieGeometryMeshPath.cut(
+    { positions, indices },
+    [
+      { station: -2, origin: [-2, 0, 0], u: [0, 1, 0], v: [0, 0, 1] },
+      { station: 0, origin: [0, 0, 0], u: [0, 1, 0], v: [0, 0, 1] },
+      { station: 2, origin: [2, 0, 0], u: [0, 1, 0], v: [0, 0, 1] },
+    ],
+    { directions: axes, persistence: 0.5, jump: 0.1 },
+  );
+  assert.equal(tilted.length, 3);
+  assert.ok(tilted.every((s): boolean => s.area === 100 && s.checks.length === 0));
 });
 
 test("AutoMovieGeometryMeshPath reads a loop along any number of support directions", (): void => {
@@ -144,4 +168,74 @@ test("AutoMovieGeometryMeshPath reads a loop along any number of support directi
     ],
     "no corner",
   );
+});
+
+test("AutoMovieGeometryMeshPath ascends hills and reads shoulders and sector pieces across scales", (): void => {
+  for (const scale of [1e-2, 1, 1e2]) {
+    // Octagonal loop around origin.
+    const s: number = scale;
+    const d: number = 0.75 * scale;
+    const loop: [number, number][] = [
+      [s, 0],
+      [d, d],
+      [0, s],
+      [-d, d],
+      [-s, 0],
+      [-d, -d],
+      [0, -s],
+      [d, -d],
+    ];
+    // ascend() climbs to index 0 along [1, 0].
+    assert.strictEqual(
+      AutoMovieGeometryMeshPath.ascend(loop, [1, 0], 1, 0.01 * scale),
+      0,
+    );
+
+    // pieces() over 4 cardinal directions.
+    const dirs: [number, number][] = [
+      [1, 0],
+      [0, 1],
+      [-1, 0],
+      [0, -1],
+    ];
+    const pcs = AutoMovieGeometryMeshPath.pieces(loop, dirs, [0, 2, 4, 6]);
+    assert.strictEqual(pcs.length, 4);
+    assert.notStrictEqual(pcs[0]!.split, null);
+    assert.notStrictEqual(pcs[0]!.angle, null);
+
+    // Opposite directions -> no corner -> null split/angle/shoulders.
+    const opp = AutoMovieGeometryMeshPath.pieces(loop, [[1, 0], [-1, 0]], [0, 4]);
+    assert.strictEqual(opp[0]!.split, null);
+
+    // shoulder() on a quarter arc and on degenerate < 2 points / parallel tangents.
+    const [rho, reach] = AutoMovieGeometryMeshPath.shoulder(
+      [[s, 0], [d, d], [0, s]],
+      [0, 1],
+      [-1, 0],
+    );
+    assert.notStrictEqual(rho, null);
+    assert.notStrictEqual(reach, null);
+    assert.deepStrictEqual(
+      AutoMovieGeometryMeshPath.shoulder([[0, 0]], [1, 0], [0, 1]),
+      [null, null],
+    );
+    assert.deepStrictEqual(
+      AutoMovieGeometryMeshPath.shoulder([[0, 0], [s, 0]], [1, 0], [1, 0]),
+      [null, null],
+    );
+
+    // Scale invariance of newell & centroid on rotated 3D plane (YZ plane).
+    const yzSquare: [number, number, number][] = [
+      [0, 0, 0],
+      [0, 2 * s, 0],
+      [0, 2 * s, 2 * s],
+      [0, 0, 2 * s],
+    ];
+    const nw = AutoMovieGeometryMeshPath.newell(yzSquare);
+    assert.ok(Math.abs(nw[0] - 8 * s * s) <= 1e-10 * s * s);
+    const ct = AutoMovieGeometryMeshPath.centroid(yzSquare);
+    assert.notStrictEqual(ct, null);
+    assert.ok(Math.abs(ct![1] - s) <= 1e-11 * s);
+    assert.ok(Math.abs(ct![2] - s) <= 1e-11 * s);
+  }
 });

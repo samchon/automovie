@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
@@ -199,6 +200,9 @@ export namespace AutoMovieArchetypePetBowl {
 
     /** How the food falls over the `mouth`. Absent, none falls. */
     stream?: AutoMovieArchetypePourVessel.IStream;
+
+    /** The measured film of the bag's walls; rigid when absent. */
+    sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
 
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored<"foodBag">, string>>>;

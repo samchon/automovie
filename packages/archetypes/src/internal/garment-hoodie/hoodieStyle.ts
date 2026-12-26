@@ -9,6 +9,7 @@ import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { solidAt } from "../garment-pattern/solidAt";
 import type { IShirtStyle } from "../garment-shirt/IShirtStyle";
 import { cuffSites } from "../garment-shirt/cuffSites";
+import { hemBandDepth } from "../garment-shirt/hemBandDepth";
 import { sideLevels } from "../garment-shirt/sideLevels";
 import { wearSite } from "../garment-shirt/wearSite";
 import { zipLimit } from "../garment-shirt/zipLimit";
@@ -24,7 +25,13 @@ const SIDES = [
 /** The hood, the kangaroo pocket and the places of a hoodie on the shirt's cut. */
 export function hoodieStyle(params: Hoodie.IParams): IShirtStyle {
   const { pocket, stations, slider = GARMENT_FASTENERS.slider } = params;
-  const pull = stations === undefined ? [] : zipSite("zip", stations);
+  const hemDepth: number = hemBandDepth(params);
+  const pull = stations === undefined
+    ? []
+    : zipSite("zip", stations, {
+        closure: "hood",
+        at: { type: "run", piece: "left.placket", run: "front", from: 0, to: 0.01 },
+      });
   const top: number = pocket.level + pocket.height;
   return {
     name: "hoodie",
@@ -41,9 +48,9 @@ export function hoodieStyle(params: Hoodie.IParams): IShirtStyle {
       // Each mouth leans in from the bottom to the top. Both hands meet in the
       // middle of the pocket.
       ...SIDES.map(
-        ([side, word]): IAutoMovieGarmentSite => ({
+        ([side]): IAutoMovieGarmentSite => ({
           type: "socket",
-          id: `kangarooPocket${word}`,
+          id: `${side}KangarooPocket`,
           depth: pocket.top / 2,
           at: {
             type: "line",
@@ -73,7 +80,7 @@ export function hoodieStyle(params: Hoodie.IParams): IShirtStyle {
       {
         path: "pocket.level",
         value: pocket.level,
-        minimum: 0,
+        minimum: hemDepth,
         reason: "the pocket lies between the hem and the armhole",
       },
       {

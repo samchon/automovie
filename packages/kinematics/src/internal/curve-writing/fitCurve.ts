@@ -22,8 +22,20 @@ const HALVINGS: number = 16;
 /** Pieces that cannot follow their movement, after which every other one is taken as it is. */
 const UNMET: number = 16;
 
-/** Where a piece is compared, as shares of it. An error that is even or odd about the middle shows at one of them. */
-const LOOKS: readonly number[] = [1 / 2, 1 / 4];
+/** The midpoint and both half-piece midpoints, so a rate error on either side is visible. */
+const LOOKS: readonly number[] = [1 / 2, 1 / 4, 3 / 4];
+
+/** Share of parent miss above which a split counts as non-improving. */
+const STALL: number = 0.95;
+
+/** Consecutive non-improving halvings required before declaring a jump discontinuity stall. */
+const STALL_STREAK: number = 6;
+
+/** Minimum halving depth before a jump stall may stop refinement, protecting localized smooth pulses. */
+const STALL_DEPTH: number = 8;
+
+/** Maximum halvings allowed for an input knot span that starts at or below `shortest`. */
+const SHORTEST_HALVINGS: number = 4;
 
 /**
  * Write a movement that is known at every second as one curve.
@@ -36,6 +48,7 @@ const LOOKS: readonly number[] = [1 / 2, 1 / 4];
  * @param props.read Reads it. At a second at which it bends both sides are asked.
  * @param props.tolerance Greatest error of each component.
  * @param props.rate Greatest error of the change of each component per second. Absent, only the values are compared.
+ * @param props.shortest Seconds below which a piece is no longer halved.
  * @param props.name What moves, for a finding.
  * @param props.tell Takes a finding without a place.
  */
@@ -48,19 +61,26 @@ export function fitCurve(props: {
   ) => IAutoMovieStagingResult<INumbers>;
   readonly tolerance: number;
   readonly rate?: number;
+  readonly shortest?: number;
   readonly name: string;
   readonly tell: IPasses["tell"];
 }): IAutoMovieStagingResult<IAutoMovieStagedCurve> {
-  const { kind, seconds, read, tolerance, rate = Infinity, name } = props;
+  const { kind, seconds, read, tolerance, rate = Infinity, shortest = 0, name } = props;
   const width: IAutoMovieStagedCurve["width"] = kind === "scalar"
     ? 1
     : kind === "place"
       ? 3
       : 4;
-  const times: number[] = [seconds[0]!];
-  const coefficients: number[] = [];
-  const ends: Float64Array[] = [];
+  const stride: number = 4 * width;
+  let capPieces: number = Math.max(16, seconds.length - 1);
+  let outTimes: Float64Array = new Float64Array(capPieces + 1);
+  let outCoeffs: Float64Array = new Float64Array(stride * capPieces);
+  outTimes[0] = seconds[0]!;
+  let writtenPieces: number = 0;
+  let lastEnd: Float64Array | null = null;
   let unmet: number = 0;
+  // Single scratch buffer: fully consumed before recursive child calls.
+  const piece: Float64Array = new Float64Array(stride);
 
   const lay = (
     start: number,
@@ -68,53 +88,118 @@ export function fitCurve(props: {
     from: INumbers,
     to: INumbers,
     depth: number,
+    parentMiss: number,
+    stallStreak: number,
+    preMid: INumbers | null,
   ): IAutoMovieStagingResult<null> => {
-    const piece: Float64Array = new Float64Array(4 * width);
+    const length: number = end - start;
     for (let c: number = 0; c < width; ++c)
       AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
-        piece, 4 * c, end - start, from.values[c]!, from.rates[c]!, to.values[c]!, to.rates[c]!,
+        piece, 4 * c, length, from.values[c]!, from.rates[c]!, to.values[c]!, to.rates[c]!,
       );
     const looks: INumbers[] = [];
-    for (const share of LOOKS) {
-      const one: IAutoMovieStagingResult<INumbers> = read(
-        start + share * (end - start),
-        "right",
-      );
+    const lookOffsets: number[] = [];
+    for (let look: number = 0; look < LOOKS.length; ++look) {
+      const sampleTime: number = start + LOOKS[look]! * length;
+      if (look === 0 && preMid !== null) {
+        looks.push(nearSide(kind, preMid, from.values));
+        lookOffsets.push(sampleTime <= start ? 0 : sampleTime >= end ? length : sampleTime - start);
+        continue;
+      }
+      if (sampleTime <= start) {
+        looks.push(from);
+        lookOffsets.push(0);
+        continue;
+      }
+      if (sampleTime >= end) {
+        looks.push(to);
+        lookOffsets.push(length);
+        continue;
+      }
+      const one: IAutoMovieStagingResult<INumbers> = read(sampleTime, "right");
       if (!one.success) return one;
       looks.push(nearSide(kind, one.value, from.values));
+      lookOffsets.push(sampleTime - start);
     }
-    const isMet: boolean = looks.every(({ values, rates }, look) => {
-      const second: number = LOOKS[look]! * (end - start);
-      return values.every(
-        (value, c) =>
-          Math.abs(AutoMovieGeometryCubicPieceOperations.cubicValue(piece, 4 * c, second) - value) <= tolerance &&
-          (rate === Infinity || Math.abs(AutoMovieGeometryCubicPieceOperations.cubicRate(piece, 4 * c, second) - rates[c]!) <= rate),
-      );
-    });
-    if (isMet || depth === HALVINGS || unmet === UNMET) {
+    let worst: number = 0;
+    for (let look: number = 0; look < looks.length; ++look) {
+      const { values, rates } = looks[look]!;
+      const second: number = lookOffsets[look]!;
+      for (let c: number = 0; c < width; ++c) {
+        const valueMiss: number = Math.abs(
+          AutoMovieGeometryCubicPieceOperations.cubicValue(piece, 4 * c, second) - values[c]!,
+        );
+        const valueRatio: number = tolerance > 0 ? valueMiss / tolerance : valueMiss > 0 ? Infinity : 0;
+        if (valueRatio > worst) worst = valueRatio;
+        if (rate !== Infinity) {
+          const rateMiss: number = Math.abs(
+            AutoMovieGeometryCubicPieceOperations.cubicRate(piece, 4 * c, second) - rates[c]!,
+          );
+          const rateRatio: number = rate > 0 ? rateMiss / rate : rateMiss > 0 ? Infinity : 0;
+          if (rateRatio > worst) worst = rateRatio;
+        }
+      }
+    }
+    const middle: number = start + (end - start) / 2;
+    const canHalve: boolean = middle > start && middle < end;
+    if (!canHalve) {
+      // No strictly interior binary64 time exists to sample; treat a genuine endpoint jump
+      // exceeding `tolerance` as unmet while allowing smooth ULP-width spans.
+      for (let c: number = 0; c < width; ++c) {
+        const jump: number = Math.abs(to.values[c]! - from.values[c]!);
+        const jumpRatio: number =
+          tolerance > 0 ? jump / tolerance : jump > 0 ? Infinity : 0;
+        if (jumpRatio > worst) worst = jumpRatio;
+      }
+    }
+    const isMet: boolean = worst <= 1;
+    const nextStreak: number =
+      depth > 0 && worst >= STALL * parentMiss ? stallStreak + 1 : 0;
+    // Stop at `shortest` once at least `SHORTEST_HALVINGS` halvings have run (or earlier if
+    // halving stops reducing the miss), so smooth short input spans (< tolerance.time) converge
+    // without letting longer spans subdivide C^1 kinks past `shortest`.
+    const stalled: boolean =
+      (depth >= STALL_DEPTH && nextStreak >= STALL_STREAK) ||
+      (length <= shortest &&
+        (depth >= SHORTEST_HALVINGS ||
+          (depth > 0 && worst >= STALL * parentMiss)));
+    if (isMet || !canHalve || depth === HALVINGS || unmet === UNMET || stalled) {
       if (!isMet && unmet < UNMET && ++unmet === 1)
         props.tell(
           stagingFinding({
             kind: "undecided",
             segments: [],
-            value: (start + end) / 2,
+            value: middle,
             expected: "A movement without a jump",
-            reason: `${name} could not be followed by a curve near ${(start + end) / 2} s. The nearest curve is played.`,
+            reason: `${name} could not be followed by a curve near ${middle} s. The nearest curve is played.`,
             fix: "Begin or end a statement at the second at which it changes its course.",
           }),
         );
-      times.push(end);
-      coefficients.push(...piece);
-      ends.push(to.values);
+      if (writtenPieces === capPieces) {
+        capPieces *= 2;
+        const nextTimes: Float64Array = new Float64Array(capPieces + 1);
+        const nextCoeffs: Float64Array = new Float64Array(stride * capPieces);
+        nextTimes.set(outTimes.subarray(0, writtenPieces + 1));
+        nextCoeffs.set(outCoeffs.subarray(0, stride * writtenPieces));
+        outTimes = nextTimes;
+        outCoeffs = nextCoeffs;
+      }
+      outCoeffs.set(piece, stride * writtenPieces);
+      ++writtenPieces;
+      outTimes[writtenPieces] = end;
+      lastEnd = to.values;
       return { success: true, value: null };
     }
-    const middle: number = (start + end) / 2;
+    // Each quarter point supplies the midpoint of its half.
     const first: IAutoMovieStagingResult<null> = lay(
       start,
       middle,
       from,
       looks[0]!,
       depth + 1,
+      worst,
+      nextStreak,
+      looks[1]!,
     );
     return first.success
       ? lay(
@@ -123,15 +208,17 @@ export function fitCurve(props: {
           looks[0]!,
           nearSide(kind, to, looks[0]!.values),
           depth + 1,
+          worst,
+          nextStreak,
+          looks[2]!,
         )
       : first;
   };
 
   for (let index: number = 1; index < seconds.length; ++index) {
-    const [start, end]: readonly [number, number] = [
-      seconds[index - 1]!,
-      seconds[index]!,
-    ];
+    const start: number = seconds[index - 1]!;
+    const end: number = seconds[index]!;
+    if (end <= start) continue;
     const from: IAutoMovieStagingResult<INumbers> = read(start, "right");
     if (!from.success) return from;
     const to: IAutoMovieStagingResult<INumbers> = read(end, "left");
@@ -139,7 +226,7 @@ export function fitCurve(props: {
     const begin: INumbers = nearSide(
       kind,
       from.value,
-      ends.at(-1) ?? from.value.values,
+      lastEnd ?? from.value.values,
     );
     const laid: IAutoMovieStagingResult<null> = lay(
       start,
@@ -147,6 +234,9 @@ export function fitCurve(props: {
       begin,
       nearSide(kind, to.value, begin.values),
       0,
+      Infinity,
+      0,
+      null,
     );
     if (!laid.success) return laid;
   }
@@ -155,8 +245,8 @@ export function fitCurve(props: {
     value: {
       kind,
       width,
-      times: Float64Array.from(times),
-      coefficients: Float64Array.from(coefficients),
+      times: writtenPieces === capPieces ? outTimes : outTimes.slice(0, writtenPieces + 1),
+      coefficients: writtenPieces === capPieces ? outCoeffs : outCoeffs.slice(0, stride * writtenPieces),
     },
   };
 }

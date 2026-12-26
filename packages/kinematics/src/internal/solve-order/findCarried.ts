@@ -15,7 +15,7 @@ import { holdOf } from "./holdOf";
  * @param leaders The relation that leads each body whole, by `wholeLeaders`.
  * @param open Numbers of the unknowns that may move.
  * @param kept Relations that may not carry, and those of bodies with a base for their root.
- * @reference humanoid-path-planner/hpp-constraints 04a7055d `src/explicit/input-configurations.hh` lines 49-75 (BSD-2-Clause), method: a relation that fixes a whole relative place is a formula for the body that follows.
+ * @reference [hpp-constraints](https://github.com/humanoid-path-planner/hpp-constraints): explicit relative-pose reduction for carried bodies.
  */
 export function findCarried(
   staging: IAutoMovieResolvedStaging,

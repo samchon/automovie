@@ -392,6 +392,13 @@ export function createLaceUpShoeArchetype(
         }),
       ),
     ],
+    fits: eyelets.flatMap(({ id: name, sign }) => [
+      { parts: [name, `${name}-tab`], depth: scaled(1.5, wire) },
+      {
+        parts: [`${sign === 1 ? "left" : "right"}-lace-rail`, `${name}-tab`],
+        depth: scaled(0.5, quantity<Dimension>("railWidth")),
+      },
+    ]),
     rig: {
       symmetries: sidesAlike([["leftLaceMouth", "rightLaceMouth"]]),
     },

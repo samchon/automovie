@@ -1,10 +1,14 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
 } from "@automovie/interface";
 
+import { STREET_FIXTURE_BANDS } from "../../../internal/street-fixtures/STREET_FIXTURE_BANDS";
+import { STREET_FIXTURE_UNITS } from "../../../internal/street-fixtures/STREET_FIXTURE_UNITS";
+import type { StreetFixtureDimension } from "../../../internal/street-fixtures/StreetFixtureDimension";
 import { createFireHydrantArchetype } from "../../../internal/street-fixtures/createFireHydrantArchetype";
-import type { AutoMovieArchetypeStreetFixture } from "./AutoMovieArchetypeStreetFixture";
 
 /** Declares a fire hydrant with its operating nut and its outlets. */
 export namespace AutoMovieArchetypeFireHydrant {
@@ -26,7 +30,7 @@ export namespace AutoMovieArchetypeFireHydrant {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeFireHydrant.Affordance,
-    AutoMovieArchetypeStreetFixture.Dimension
+    StreetFixtureDimension
   > {
     return createFireHydrantArchetype(params, seed);
   }
@@ -38,19 +42,18 @@ export namespace AutoMovieArchetypeFireHydrant {
    *
    * - `pumper`: the large pumper outlet's mouth on `+Z`, `pumperReach` out from
    *   the barrel's axis.
-   * - `hoseLeft`, `hoseRight`: the two hose outlets' mouths on `+X` and `-X`,
+   * - `leftHoseMouth`, `rightHoseMouth`: the two hose outlets' mouths on `+X` and `-X`,
    *   `hoseReach` out from the axis.
    * - `nut`: the operating nut's top at `height`, an unrotated knob frame with
    *   `+Y` up that a hydrant wrench turns, the nut with it, to open the valve.
    */
-  export type Affordance = "hoseLeft" | "hoseRight" | "nut" | "pumper";
+  export type Affordance = "leftHoseMouth" | "rightHoseMouth" | "nut" | "pumper";
 
   /**
-   * The dimensions, as `AutoMovieArchetypeStreetFixture.Dimension` explains
-   * them. The heights and reaches an author leaves out are those of one maker's
-   * drawing, and the bores and the nut's width those of another's. A nut whose
-   * height is absent is as high as it is wide, and one whose turn is absent has
-   * no stated stop.
+   * The dimensions, metres, degrees and kilograms. The heights and reaches an
+   * author leaves out are those of one maker's drawing, and the bores and the
+   * nut's width those of another's. A nut whose height is absent is as high as
+   * it is wide, and one whose turn is absent has no stated stop.
    */
   export type Dimension =
     | "diameter"
@@ -64,6 +67,14 @@ export namespace AutoMovieArchetypeFireHydrant {
     | "nutTurn"
     | "pumperBore"
     | "pumperReach";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    STREET_FIXTURE_UNITS;
+
+  /** The published figures of a fire hydrant. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =
+    STREET_FIXTURE_BANDS.hydrant;
 
   /** An outlet a hydrant may have: its pumper nozzle, or a hose nozzle to a side. */
   export type Outlet = "pumper" | "hoseLeft" | "hoseRight";
@@ -85,4 +96,7 @@ export namespace AutoMovieArchetypeFireHydrant {
     /** Colors in place of the authored ones, by part. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+
+  /** Reference barrel diameter and mass in metres and kilograms. */
+  export const REFERENCE = { diameter: 0.22, mass: 120 } as const;
 }

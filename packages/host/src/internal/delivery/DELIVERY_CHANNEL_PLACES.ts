@@ -1,15 +1,14 @@
 import type { IAutoMovieSoundLayout } from "@automovie/interface";
 
 /**
- * Where a loudspeaker of each FFmpeg channel stands, in the order in which FFmpeg
- * interleaves the channels.
+ * Loudspeaker position of each named audio channel, in interleaved channel
+ * order.
  *
- * The angles are those of ITU-R BS.2051. The pair behind the listener stands at 110
- * degrees where a layout has a centre and no side pair, as ITU-R BS.775 places the
- * surround of five channels: `readDeliverySpeakers` moves it. Signals for headphones and
- * downmixed stereo count as the front pair, since each ear hears one of them.
- *
- * @reference https://github.com/FFmpeg/FFmpeg/blob/140fd653aed8cad774f991ba083e2d01e86420c7/libavutil/channel_layout.h
+ * Angles follow ITU-R BS.2051. The pair behind the listener stands at 110
+ * degrees where a layout has a centre and no side pair, as ITU-R BS.775 places
+ * the surround of five channels: `readDeliverySpeakers` moves it. Signals for
+ * headphones and downmixed stereo count as the front pair, since each ear hears
+ * one of them.
  */
 export const DELIVERY_CHANNEL_PLACES: Readonly<
   Record<string, Omit<IAutoMovieSoundLayout.ISpeaker, "label">>

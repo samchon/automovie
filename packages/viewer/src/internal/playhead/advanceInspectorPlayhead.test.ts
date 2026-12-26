@@ -25,7 +25,14 @@ test("advances a running playhead by its rate and stops at its exact end", (): v
   assert.equal(state.snapshot.seconds, 2);
 
   const moving: typeof state.snapshot = state.snapshot;
-  advanceInspectorPlayhead(state, -2);
+  assert.throws(
+    (): void => advanceInspectorPlayhead(state, -2),
+    RangeError,
+  );
+  assert.throws(
+    (): void => advanceInspectorPlayhead(state, Number.NaN),
+    RangeError,
+  );
   assert.equal(state.snapshot, moving);
   advanceInspectorPlayhead(state, 10);
   assert.equal(state.snapshot.seconds, 3);

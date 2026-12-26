@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieSoundLayout,
   IAutoMovieVector3,
@@ -10,8 +11,12 @@ export function speakerDirection(
   const azimuth: number = (speaker.azimuthDegrees * Math.PI) / 180;
   const elevation: number = ((speaker.elevationDegrees ?? 0) * Math.PI) / 180;
   return {
-    x: -Math.sin(azimuth) * Math.cos(elevation),
-    y: Math.sin(elevation),
-    z: -Math.cos(azimuth) * Math.cos(elevation),
+    x:
+      -AutoMovieGeometryMath.sin(azimuth) *
+      AutoMovieGeometryMath.cos(elevation),
+    y: AutoMovieGeometryMath.sin(elevation),
+    z:
+      -AutoMovieGeometryMath.cos(azimuth) *
+      AutoMovieGeometryMath.cos(elevation),
   };
 }

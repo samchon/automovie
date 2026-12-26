@@ -8,8 +8,8 @@ import { declarePlyoBox } from "./declarePlyoBox";
 /**
  * Estimated thickness of the boards whose author states none, metres.
  *
- * @reference https://www.roguefitness.com/rogue-flat-pack-games-box, plywood of
- *   3/4 inch as a buyer's review on the page gives it, read 2026-12-23.
+ * @reference [Rogue Flat Pack Games Box](https://www.roguefitness.com/rogue-flat-pack-games-box):
+ *   3/4 inch plywood wall thickness as given by a buyer's review on the page.
  */
 const BOARD: number = 0.75 * 0.0254;
 

@@ -12,6 +12,11 @@ import { convexForm } from "./convexForm";
 import { ovalSection } from "./ovalSection";
 import { radialDirections } from "./radialDirections";
 import { roundSegments } from "./roundSegments";
+import {
+  cosBinary64,
+  hypotBinary64,
+  sinBinary64,
+} from "../binary64/binary64Operations";
 
 /** Keep both equators in the single convex body. Each non-flat end terminates at one pole. */
 export function ovalForm(shape: IAutoMovieModelShapeOval): IModelForm {
@@ -32,7 +37,7 @@ export function ovalForm(shape: IAutoMovieModelShapeOval): IModelForm {
     roundSegments(Math.max(across, along), 360, { within });
   const latitudes: number = shape.latitudes ??
     roundSegments(Math.max(across, along, ...depths), 90, { within });
-  if (from.part !== null || to.part !== null || !Math.hypot(direction.y, direction.z) ||
+  if (from.part !== null || to.part !== null || !hypotBinary64(direction.y, direction.z) ||
     sides < 3 || !Number.isSafeInteger(latitudes) || latitudes < 1 || sides * latitudes * 6 > 0xffffffff)
     throw new RangeError("An oval needs resolved ends, a transverse X axis and a representable angular resolution");
   const ring = radialDirections(sides);
@@ -44,8 +49,8 @@ export function ovalForm(shape: IAutoMovieModelShapeOval): IModelForm {
       throw new RangeError("Invalid dome length");
     for (let k: number = 0; k < (depth ? latitudes : 1); ++k) {
       const angle = (Math.PI / 2) * (k / latitudes);
-      const factor = Math.cos(angle);
-      const y = sign * (span / 2 + depth * Math.sin(angle));
+      const factor = cosBinary64(angle);
+      const y = sign * (span / 2 + depth * sinBinary64(angle));
       for (const d of ring)
         points.push({ x: across * factor * d.x, y, z: along * factor * d.y });
     }

@@ -1,6 +1,8 @@
 import type { IAutoMovieGarmentTopology } from "@automovie/interface";
 
 import type { GarmentPoint } from "./GarmentPoint";
+import type { IGarmentStartIncident } from "./IGarmentStartIncident";
+import { buildGarmentStartIncident } from "./buildGarmentStartIncident";
 import { clearGarmentStart } from "./clearGarmentStart";
 import type { prepareGarmentDistance } from "./prepareGarmentDistance";
 import { untangleGarmentStart } from "./untangleGarmentStart";
@@ -24,23 +26,32 @@ export function freeGarmentStart(
 ): boolean {
   const faces: readonly number[] = topology.indices.map((draw) => topology.particles[draw]!);
   const spots: (GarmentPoint | null)[] = topology.masses.map((_, i) => read(i));
-  clearGarmentStart(spots, faces, surfaces, gap);
+  const incident: IGarmentStartIncident = buildGarmentStartIncident(faces, spots.length);
+  clearGarmentStart(spots, faces, surfaces, gap, undefined, incident);
   write();
   return untangleGarmentStart({
     points,
     faces,
     thickness,
     clear: (moved): void => {
+      if (moved.size === 0) return;
       for (const i of moved) spots[i] = read(i);
-      clearGarmentStart(spots, faces, surfaces, gap, moved);
+      clearGarmentStart(spots, faces, surfaces, gap, moved, incident);
       write();
     },
   });
 
   function read(i: number): GarmentPoint {
-    return [points[3 * i]!, points[3 * i + 1]!, points[3 * i + 2]!];
+    const base: number = 3 * i;
+    return [points[base]!, points[base + 1]!, points[base + 2]!];
   }
   function write(): void {
-    for (const [i, spot] of spots.entries()) points.set(spot!, 3 * i);
+    for (let i: number = 0; i < spots.length; ++i) {
+      const spot: GarmentPoint = spots[i]!;
+      const base: number = 3 * i;
+      points[base] = spot[0];
+      points[base + 1] = spot[1];
+      points[base + 2] = spot[2];
+    }
   }
 }

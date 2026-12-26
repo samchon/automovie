@@ -25,7 +25,10 @@ export interface IAutoMovieRenderDrawFunction {
   describe(): Promise<IAutoMovieDrawDescription>;
 
   /** Draw one picture. */
-  draw(call: IAutoMovieDrawCall): Promise<IAutoMovieDrawResult>;
+  draw(
+    call: IAutoMovieDrawCall,
+    deep?: "srgb" | "pq" | "hlg",
+  ): Promise<IAutoMovieDrawResult>;
 
   /**
    * Draw one picture, upload its raw top-down RGBA bytes to `endpoint` via
@@ -34,6 +37,7 @@ export interface IAutoMovieRenderDrawFunction {
   drawToEndpoint?(
     call: IAutoMovieDrawCall,
     endpoint: string,
+    deep?: "srgb" | "pq" | "hlg",
   ): Promise<IAutoMovieDrawResult>;
 
   /**

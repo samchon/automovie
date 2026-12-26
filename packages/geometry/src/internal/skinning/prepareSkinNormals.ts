@@ -28,8 +28,8 @@ import { subtractUnitNormals } from "./subtractUnitNormals";
  * @returns The evaluator. It writes the additions at the listed vertices' source
  *   places in `out`. `offsets` are the pose's displacements
  *   (`prepareSkinOffsets`).
- * @reference mrdoob three.js r187 (MIT), `src/core/BufferGeometry.js`,
- *   `computeVertexNormals`: the sum of the faces' cross products.
+ * @reference [three.js](https://github.com/mrdoob/three.js): vertex normals from the
+ *   sum of incident face cross products
  */
 export function prepareSkinNormals(
   mesh: IAutoMovieMesh,

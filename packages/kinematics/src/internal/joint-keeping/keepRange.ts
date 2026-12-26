@@ -84,13 +84,18 @@ export function keepRange(
       upper ? bound - to : to - bound,
       upper ? -toRate : toRate,
     );
-    // An end that stands at the bound and still moves toward it leaves no time to stop.
+    // An end that stands at the bound (or within sub-ULP rounding of it) and still moves
+    // toward it leaves no representable time to stop without introducing a rate jump.
+    const hasRoom: boolean =
+      ahead > 0 &&
+      behind > 0 &&
+      start + ahead > start &&
+      start + (length - behind) < end;
     if (
       (!below &&
       !above) ||
       !inside ||
-      ahead <= 0 ||
-      behind <= 0 ||
+      !hasRoom ||
       isRead(start + furthest)
     ) {
       coefficients.push(...piece);
@@ -100,10 +105,13 @@ export function keepRange(
     changed = true;
     const first: number = Math.min(furthest, ahead);
     const last: number = Math.max(furthest, length - behind);
-    if (first > 0) write(start, start + first, [from, fromRate], [bound, 0]);
-    if (last > first)
-      write(start + first, last < length ? start + last : end, [bound, 0], [bound, 0]);
-    if (last < length) write(start + last, end, [bound, 0], [to, toRate]);
+    // Clamp sub-ULP offsets to [start, end] so binary64 rounding of `start + first` or
+    // `start + last` onto an endpoint never emits a zero-length piece or duplicate knot.
+    const tFirst: number = first > 0 ? Math.min(end, Math.max(start, start + first)) : start;
+    const tLast: number = last < length ? Math.min(end, Math.max(tFirst, start + last)) : end;
+    if (tFirst > start) write(start, tFirst, [from, fromRate], [bound, 0]);
+    if (tLast > tFirst) write(tFirst, tLast, [bound, 0], [bound, 0]);
+    if (end > tLast) write(tLast, end, [bound, 0], [to, toRate]);
   };
 
   const pieces: number = seconds.length - 1;

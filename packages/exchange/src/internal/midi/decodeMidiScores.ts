@@ -8,6 +8,7 @@ import type { IScoreBar } from "../score/IScoreBar";
 import type { IScoreMeter } from "../score/IScoreMeter";
 import type { IScoreReading } from "../score/IScoreReading";
 import type { IScoreTempoMap } from "../score/IScoreTempoMap";
+import { MAX_SCORE_BARS } from "../score/MAX_SCORE_BARS";
 import { finishScore } from "../score/finishScore";
 import { partitionScoreBeats } from "../score/partitionScoreBeats";
 import { placeClockBars } from "../score/placeClockBars";
@@ -23,18 +24,11 @@ import { readMidiTrack } from "./readMidiTrack";
 /**
  * Read each piece of a Standard MIDI File into a score on the file's ticks.
  *
- * The parsing ports music21 (BSD-3-Clause; github.com/cuthbertLab/music21,
- * commit 40e95ae567fe8b8e35317447dc74d5cdbb2fb83d) `music21/midi/base.py`:
- * `MidiFile.readstr` reads the `MThd` header; `MidiTrack.read` and
- * `processDataToEvents` read each `MTrk` chunk as delta times and events;
- * `MidiEvent.read` reads channel voice messages, `0xF0`/`0xF7` system
- * exclusive events and `0xFF` meta events, with running status;
- * `getVariableLengthNumber` reads delta times and lengths. From
- * `music21/midi/translate.py`, `getTimeForEvents` accumulates delta ticks into
- * absolute ticks, and `getNotesFromEvents` pairs each note-on with the next
- * note-off of its pitch and channel by walking the events backwards, a
- * note-on of velocity 0 counting as a note-off (`MidiEvent.isNoteOff`).
- * Seconds follow the tempo map of `prepareScoreTempoMap`.
+ * Reads `MThd` and `MTrk` chunks, delta times, channel voice messages,
+ * `0xF0`/`0xF7` system exclusive events and `0xFF` meta events with running
+ * status, accumulates delta ticks into absolute ticks, and pairs each note-on
+ * with the next note-off of its pitch and channel (treating velocity-0 note-on
+ * as note-off). Seconds follow the tempo map of `prepareScoreTempoMap`.
  *
  * The tracks of format 2 are pieces of their own, and formats 0 and 1 hold one.
  * An unknown format is read as 1. Chunks of another type are skipped and a longer
@@ -167,8 +161,23 @@ export function decodeMidiScores(
           report(tick, `a bar of ${numerator}/${denominator} is not a whole number of ${ticks} ticks per quarter note`);
           return;
         }
-        for (let at: number = tick; at < until; at += length)
-          bars.push({ tick: at, length: Math.min(length, until - at), name: null, beats: counts, denominator, padding: 0 });
+        for (let at: number = tick; at < until; at += length) {
+          if (bars.length >= MAX_SCORE_BARS) {
+            report(
+              at,
+              `bar count exceeded the limit of ${MAX_SCORE_BARS} bars; later bars were left out`,
+            );
+            return;
+          }
+          bars.push({
+            tick: at,
+            length: Math.min(length, until - at),
+            name: null,
+            beats: counts,
+            denominator,
+            padding: 0,
+          });
+        }
       });
       beats =
         placeScoreBeats(ticks, bars, map.seconds, (

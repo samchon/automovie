@@ -11,6 +11,7 @@ import type { IAutoMovieLoftCoefficientSource } from "../../../geometry/loft/IAu
 import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
 import * as AutoMovieGeometryLoftChainSamplingOperations from "../../../operations/AutoMovieGeometryLoftChainSamplingOperations";
 import * as AutoMovieGeometryLoftCoefficientSourceOperations from "../../../operations/AutoMovieGeometryLoftCoefficientSourceOperations";
+import * as AutoMovieGeometryResultOperations from "../../../operations/AutoMovieGeometryResultOperations";
 import * as AutoMovieGeometryStationHermiteOperations from "../../../operations/AutoMovieGeometryStationHermiteOperations";
 import * as AutoMovieGeometrySurfaceFrameOperations from "../../../operations/AutoMovieGeometrySurfaceFrameOperations";
 import { jet as readCapJet } from "../../loft/engineLoftCapRead/jet";
@@ -26,6 +27,7 @@ const admitLayerStation = AutoMovieGeometryLoftChainSamplingOperations.admitLaye
 const locateLayerBracket = AutoMovieGeometryLoftChainSamplingOperations.locateLayerBracket;
 const flattenSectionFrame = AutoMovieGeometryStationHermiteOperations.flattenSectionFrame;
 const readActualFrame = AutoMovieGeometrySurfaceFrameOperations.actual;
+const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 /** Prepare a station's part of a jet up to `maxOrder`: section, plane and lift controls. */
 export function stationOf(
@@ -141,6 +143,19 @@ export function stationOf(
     f = [flattenSectionFrame(actual.value), flattenSectionFrame(actual.first)];
     if (maxOrder === 2) f.push(flattenSectionFrame(actual.second));
   } else {
+    if (
+      a.frame === undefined ||
+      a.frameSlopes === undefined ||
+      a.frameCurvatures === undefined ||
+      b.frame === undefined ||
+      b.frameSlopes === undefined ||
+      b.frameCurvatures === undefined
+    )
+      return refuseGeometry(
+        "surface",
+        "The loft layer does not carry its frame jets.",
+        { path: "$input.chain", value: chain.name },
+      );
     const fa: IAutoMovieStationHermite.IEnd =
       AutoMovieGeometryStationHermite.frameEnd(a);
     const fb: IAutoMovieStationHermite.IEnd =

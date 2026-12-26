@@ -12,12 +12,11 @@ import { prepareImplicitGridLookup } from "./prepareImplicitGridLookup";
  * each axis follow from the permitted deviation. The bounding planes pass
  * through the outer sample nodes.
  *
- * Trilinear sampling follows PBRT v4's SampledGrid::Lookup. The eight nodes
- * share weights across channels. A point outside the field's box has zero
- * value and gradient, also when reached during a projection step.
- * https://github.com/mmp/pbrt-v4/blob/20e41fd83789f12550e2c31b2047898c9e20e46c/src/pbrt/util/containers.h#L784-L800
+ * Trilinear sampling shares weights across value and gradient channels. A point
+ * outside the field's box has zero value and gradient, also when reached during
+ * a projection step.
  *
- * @reference [pbrt-v4](https://github.com/mmp/pbrt-v4): the trilinear lookup of a
+ * @reference [pbrt-v4](https://github.com/mmp/pbrt-v4): trilinear lookup of a
  * sampled grid
  * @param deviation Farthest that the surface of the field may stand off between
  *   the samples, metres.
@@ -36,7 +35,7 @@ export function prepareImplicitGrid(
   const slope: Float64Array = new Float64Array(1);
   return prepareImplicitGridLookup(
     field.bounds,
-    countImplicitSamples(field, deviation),
+    countImplicitSamples({ ...coefficients, radius, bounds: field.bounds }, deviation),
     (x: number, y: number, z: number, normal: Float64Array): number => {
       const distance: number = evaluateHermiteField(
         coefficients,

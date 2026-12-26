@@ -124,9 +124,6 @@ export namespace AutoMovieArchetypeTorch {
   /**
    * Whole flashlight dimensions and masses with batteries. The models share the
    * same barrel diameter.
-   *
-   * @see https://maglite.com/pages/specifications-maglite-2-cell-d-led-flashlight
-   * @see https://maglite.com/pages/specifications-maglite-3-cell-d-led-flashlight
    */
   export const MODELS: Readonly<Record<Model, Figures>> = TORCH_MODELS;
 
@@ -134,4 +131,16 @@ export namespace AutoMovieArchetypeTorch {
   export const CHOICES = {
     model: kindsOf<Model>(TORCH_MODELS),
   } as const;
+
+  /**
+   * Reference head and switch measurements in metres, for display and for
+   * callers without a measured flashlight.
+   */
+  export const REFERENCE: Readonly<
+    Pick<IParams, "headLength" | "switchOffset" | "switchTravel">
+  > = {
+    headLength: 0.04,
+    switchOffset: 0.02,
+    switchTravel: 0.002,
+  };
 }

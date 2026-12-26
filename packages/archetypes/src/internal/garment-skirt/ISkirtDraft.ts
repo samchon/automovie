@@ -11,11 +11,12 @@ import type { ISkirtQuarter } from "./ISkirtQuarter";
 export interface ISkirtDraft
   extends Omit<
     Skirt.IDraft,
-    "frontLeft" | "frontRight" | "backLeft" | "backRight" | "hipDrop"
+    "frontLeft" | "frontRight" | "backLeft" | "backRight" | "hipDrop" | "spacing"
   > {
   readonly frontLeft: ISkirtQuarter;
   readonly frontRight: ISkirtQuarter;
   readonly backLeft: ISkirtQuarter;
   readonly backRight: ISkirtQuarter;
   readonly hipDrop: IAutoMovieGarmentDeclaration.Formula;
+  readonly spacing?: number;
 }

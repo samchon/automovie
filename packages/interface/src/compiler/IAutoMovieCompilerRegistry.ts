@@ -55,12 +55,7 @@ export namespace IAutoMovieCompilerRegistry {
     readonly iteration?: number;
   }
 
-  /**
-   * Backdate equal values separately from diagnostic provenance.
-   *
-   * Salsa 72657530fc98 src/function/execute.rs lines 81–99 and
-   * tests/accumulated_backdate.rs lines 39–83.
-   */
+  /** Backdate equal values separately from diagnostic provenance. */
   export interface IDefinition<
     Key,
     Value,
@@ -79,6 +74,26 @@ export namespace IAutoMovieCompilerRegistry {
      * runtime object differs from every other. Plain answers are always compared as data.
      */
     readonly equals?: (before: Value, after: Value) => boolean;
+    /**
+     * Project the input of an invariant query (`edges.length === 0`) to a canonical
+     * cache key, excluding pure optimization hints or substituting compact digests.
+     * Queries that supply `key` must read no declarations (throws if any declaration
+     * or non-invariant query is read during execution). Absent, the whole input is the key.
+     */
+    readonly key?: (key: Key) => unknown;
+    /**
+     * Freeze plain answers in place and return them directly to outermost callers
+     * without cloning when the entire answer is deeply immutable (contains no
+     * `Map`, `ArrayBuffer`, or `ArrayBufferView`). Answers holding mutable binary
+     * views or maps are still cloned at the outermost boundary.
+     */
+    readonly frozen?: boolean;
+    /**
+     * Allow a pure invariant `opaque` answer (one that reads no declarations and
+     * retains no session handle) to be shared across sessions through a caller-owned
+     * `IAutoMovieCompilerSharedStore`. Ignored for non-invariant queries.
+     */
+    readonly shareable?: boolean;
     /**
      * Retain compiled in-memory runtime objects (e.g. closures or prepared track tables)
      * inside the session database without structural encoding, cloning, or disk archiving.

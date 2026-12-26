@@ -122,6 +122,7 @@ export function sourceMeasure(
             inner.bodies,
             interval,
             resolution,
+            question,
           )
         : sourceOpen(unit, "a rate of the support");
     case "load":

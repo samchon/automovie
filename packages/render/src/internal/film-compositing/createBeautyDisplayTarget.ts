@@ -12,7 +12,7 @@ import { BEAUTY_SAMPLES } from "./BEAUTY_SAMPLES";
  * eight-bit while the colour space makes its texture sRGB-decoding, and WebGL
  * resolves only between equal formats, so the format is stated for both.
  *
- * @reference Humanoit, src/studio/quality-pipeline.js at ab8ca9cf (MIT), display-referred target; https://github.com/azakhary/humanoit
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): display-referred multisampled render target
  */
 export function createBeautyDisplayTarget(
   width: number,

@@ -32,25 +32,25 @@ export namespace AutoMovieArchetypeDeskMonitor {
   export type Kind = "single" | "dualStand";
 
   /**
-   * - `screen`, `secondScreen`: the display planes a gaze reads.
+   * - `face`, `secondFace`: the display planes a gaze reads.
    * - `bezelGrip`, `secondBezelGrip`: the top edge of a panel.
    * - `powerButton`, `secondPowerButton`: buttons under a panel, pressed up.
    * - `powerInlet`, `secondPowerInlet`: the sockets at the back that take a cord.
-   * - `screen3`, `bezelGrip3`, `powerButton3`, `powerInlet3` and on: the same of the
+   * - `face3`, `bezelGrip3`, `powerButton3`, `powerInlet3` and on: the same of the
    *   third panel and of each further one. The panels are counted from `+X`.
    * - `baseSupport`: the underside of the base.
    * - `height`, `tilt`: the column's draw and the panels' nod, positive forward.
    */
   export type Affordance =
-    | "screen"
-    | "secondScreen"
+    | "face"
+    | "secondFace"
     | "bezelGrip"
     | "secondBezelGrip"
     | "powerButton"
     | "secondPowerButton"
     | "powerInlet"
     | "secondPowerInlet"
-    | `${"screen" | "bezelGrip" | "powerButton" | "powerInlet"}${number}`
+    | `${"face" | "bezelGrip" | "powerButton" | "powerInlet"}${number}`
     | "baseSupport"
     | "height"
     | "tilt";
@@ -174,7 +174,7 @@ export namespace AutoMovieArchetypeDeskMonitor {
    * - `sleeve`: the sleeve.
    * - `column`: the column and the crossbar.
    * - `panel`: the panel and its bezel.
-   * - `screen`: the screen.
+   * - `face`: the screen.
    * - `button`: the power button.
    */
   export type Colored =

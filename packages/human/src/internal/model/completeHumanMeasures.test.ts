@@ -28,7 +28,13 @@ test("keeps every stated measure on its own side and lets it move the absent one
   assert.equal(measured.extremities.feet!.right.footLength, 262);
   assert.ok(measured.extremities.feet!.left.footBreadth > plain.extremities.feet!.left.footBreadth);
   assert.equal(measured.head.face.nose.width, 40);
-  assert.equal(measured.head.face.nose.height, plain.head.face.nose.height);
+  assert.ok(measured.head.face.nose.height > plain.head.face.nose.height);
+  const noseOnly: ReturnType<typeof completeHumanMeasures> = completeHumanMeasures({
+    body,
+    head: { face: { nose: { width: 40 } } },
+  });
+  assert.equal(noseOnly.head.face.nose.width, 40);
+  assert.equal(noseOnly.head.face.nose.height, plain.head.face.nose.height);
 });
 
 test("completes a leg that is stated on one side and leaves unstated legs absent", (): void => {

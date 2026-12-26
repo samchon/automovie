@@ -4,8 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-// Godot 7c97c297793c spring_arm_3d.cpp:185–205, Jolt 7f019b736a52 ShapeCast.h:55–59.
 /**
+ * Shorten the camera arm from `safe` toward `desired` by the sweep's safe fraction.
+ *
  * @reference [Godot](https://github.com/godotengine/godot): the camera's arm that
  * shortens at a hit
  * @reference [Jolt Physics](https://github.com/jrouwe/JoltPhysics): the cast of a shape

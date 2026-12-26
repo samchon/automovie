@@ -4,6 +4,7 @@ import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { takeStaged } from "../staged-answers/takeStaged";
 import type { IMeasuringScene } from "../statement-measuring/IMeasuringScene";
 import { measureAsk } from "../statement-measuring/measureAsk";
+import { readSolids } from "../statement-measuring/readSolids";
 import { sweepScene } from "../statement-measuring/sweepScene";
 import type { IPoseMiss } from "./IPoseMiss";
 import type { IPoseProblem } from "./IPoseProblem";
@@ -31,11 +32,15 @@ import { weightOf } from "./weightOf";
  *
  * @param spared What an equation does not ask yet, in the unit of its value, by statement,
  *   and by the order of its rows. Absent, everything is asked.
+ * @param prune Whether to skip exact narrowphase on bounded solid pairs proven slack and
+ *   strictly non-nearest for one step (used during inner pose search; `answerPose` restores
+ *   every pruned pair as `met` in original order).
  */
 export function readState(
   problem: IPoseProblem,
   pose: IAutoMovieResolvedPose,
   spared?: ReadonlyMap<number, readonly number[]>,
+  prune: boolean = false,
 ): IPoseState {
   const { props, ground, statements, ties, additions, freedoms, bodies, ranks, bends } = problem;
   const { staging, part, near, solids } = props;
@@ -70,7 +75,8 @@ export function readState(
     }
   }
 
-  for (const { rank, row } of pairRows(problem, scene, findings))
+  const pruned: IPoseState.IPrunedPair[] | undefined = prune ? [] : undefined;
+  for (const { rank, row } of pairRows(problem, scene, findings, readSolids, pruned))
     rankOf(1, rank).push(row);
   for (const { rank, row } of massRows(problem, scene, findings))
     (rank === null ? rankOf(4, 0) : rankOf(1, rank)).push(row);
@@ -97,13 +103,15 @@ export function readState(
     },
   );
   const departure: Float64Array = departPose(problem, pose, near);
-  const values: Float64Array = Float64Array.from(
-    freedoms,
-    ({ body, coordinate }): number =>
-      coordinate < 0
-        ? 0
-        : pose.bodies.find((one) => one.body === bodies[body]!.body)!.values[coordinate]!,
+  const poseByBody: Map<number, IAutoMovieResolvedPose.IBody> = new Map(
+    pose.bodies.map((one) => [one.body, one]),
   );
+  const values: Float64Array = new Float64Array(freedoms.length);
+  for (let i: number = 0; i < freedoms.length; ++i) {
+    const { body, coordinate } = freedoms[i]!;
+    if (coordinate >= 0)
+      values[i] = poseByBody.get(bodies[body]!.body)!.values[coordinate]!;
+  }
   return {
     pose,
     rows,
@@ -112,5 +120,6 @@ export function readState(
     ease: easeWeights(freedoms, values, departure),
     box: readBox(problem, pose),
     findings,
+    ...(pruned !== undefined && pruned.length > 0 ? { pruned } : {}),
   };
 }

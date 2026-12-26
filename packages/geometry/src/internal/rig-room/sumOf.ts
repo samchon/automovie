@@ -14,19 +14,65 @@ export function sumOf(
   without: number = -1,
 ): IRigFollow {
   let value: number = 0;
-  const slopes: Map<number, IRigFollow.ISlope> = new Map();
-  for (const [slot, factor] of sum.factors.entries()) {
+  const factors: Float64Array = sum.factors;
+  const count: number = factors.length;
+  if (count <= 4) {
+    const slopes: {
+      leader: number;
+      falling: number;
+      growing: number;
+    }[] = [];
+    for (let slot: number = 0; slot < count; ++slot) {
+      if (slot === without) continue;
+      const factor: number = factors[slot]!;
+      const read: IRigFollow = readTerm(sum, slot, values);
+      // A term without a share counts for nothing, also where its coordinate has no end.
+      if (factor !== 0) value += factor * read.value;
+      for (let i: number = 0; i < read.slopes.length; ++i) {
+        const { leader, falling, growing } = read.slopes[i]!;
+        let existing:
+          | { leader: number; falling: number; growing: number }
+          | undefined;
+        for (let j: number = 0; j < slopes.length; ++j) {
+          if (slopes[j]!.leader === leader) {
+            existing = slopes[j];
+            break;
+          }
+        }
+        if (existing === undefined) {
+          slopes.push({
+            leader,
+            falling: factor * falling,
+            growing: factor * growing,
+          });
+        } else {
+          existing.falling += factor * falling;
+          existing.growing += factor * growing;
+        }
+      }
+    }
+    return { value, slopes };
+  }
+  const slopes: Map<number, { leader: number; falling: number; growing: number }> =
+    new Map();
+  for (let slot: number = 0; slot < count; ++slot) {
     if (slot === without) continue;
+    const factor: number = factors[slot]!;
     const read: IRigFollow = readTerm(sum, slot, values);
-    // A term without a share counts for nothing, also where its coordinate has no end.
     if (factor !== 0) value += factor * read.value;
-    for (const { leader, falling, growing } of read.slopes) {
-      const before: IRigFollow.ISlope | undefined = slopes.get(leader);
-      slopes.set(leader, {
-        leader,
-        falling: (before?.falling ?? 0) + factor * falling,
-        growing: (before?.growing ?? 0) + factor * growing,
-      });
+    for (let i: number = 0; i < read.slopes.length; ++i) {
+      const { leader, falling, growing } = read.slopes[i]!;
+      const before = slopes.get(leader);
+      if (before === undefined) {
+        slopes.set(leader, {
+          leader,
+          falling: factor * falling,
+          growing: factor * growing,
+        });
+      } else {
+        before.falling += factor * falling;
+        before.growing += factor * growing;
+      }
     }
   }
   return { value, slopes: [...slopes.values()] };

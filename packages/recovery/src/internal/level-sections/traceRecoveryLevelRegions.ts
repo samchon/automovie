@@ -1,4 +1,7 @@
-import { AutoMovieGeometryPlanarArea } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryPlanarArea,
+} from "@automovie/geometry";
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
 import type { IRecoveryLevelRegion } from "./IRecoveryLevelRegion";
@@ -27,7 +30,8 @@ export function traceRecoveryLevelRegions(
     const [ax, ay]: Readonly<AutoMovieVector2Tuple> = at(previous),
       [bx, by]: Readonly<AutoMovieVector2Tuple> = at(next);
     const angle: number =
-      Math.atan2(by - y, bx - x) - Math.atan2(ay - y, ax - x);
+      AutoMovieGeometryMath.atan2(by - y, bx - x) -
+      AutoMovieGeometryMath.atan2(ay - y, ax - x);
     return angle <= 0 ? angle + 2 * Math.PI : angle;
   }
   const cycles: ICycle[] = [];

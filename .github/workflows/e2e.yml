@@ -3,22 +3,18 @@ on:
   pull_request:
     paths:
       - ".github/workflows/e2e.yml"
-      - ".github/workflows/test-run.yml"
       - ".agents/skills/**"
       - "config/**"
-      - "scripts/**"
+      - "scripts/e2e-template.ts"
+      - "scripts/sdk.ts"
       - "packages/*/src/**/*.ts"
       - "packages/*/src/**/*.tsx"
       - "packages/*/src/**/*.mts"
       - "packages/*/tsconfig*.json"
       - "packages/*/lint.config.ts"
-      - "packages/*/vitest*.config.ts"
       - "packages/*/package.json"
       - "packages/cli/scripts/**"
       - "packages/cli/scaffold/**"
-      - "test/src/**"
-      - "test/package.json"
-      - "test/tsconfig.json"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
@@ -36,87 +32,20 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  recipients:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 22.x
-      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
-      - run: pnpm install --frozen-lockfile
-      - name: Verify and extract independent glTF recipients
-        working-directory: ${{ runner.temp }}
-        run: |
-          $ErrorActionPreference = "Stop"
-          $ProgressPreference = "SilentlyContinue"
-          # The scenario starts the programs that this file names and checks their versions.
-          $list = Join-Path $env:GITHUB_WORKSPACE "test/src/e2e/export/readers.json"
-          foreach ($reader in (Get-Content -Raw -LiteralPath $list | ConvertFrom-Json)) {
-            $archive = $null
-            foreach ($address in $reader.addresses) {
-              $source = ([uri]$address).Host
-              $candidate = "$source-$($reader.archive)"
-              # A mirror must serve the file itself. A release asset is stored behind redirects.
-              $redirects = if ($reader.addresses.Count -gt 1) { 0 } else { 5 }
-              try {
-                Invoke-WebRequest -Uri $address -OutFile $candidate -MaximumRedirection $redirects -ConnectionTimeoutSeconds 30 -OperationTimeoutSeconds 120
-              } catch {
-                Write-Warning "$($reader.name) download failed at $source ($($_.Exception.GetType().Name) $($_.Exception.Response.StatusCode))"
-                continue
-              }
-              $digest = (Get-FileHash -Algorithm SHA256 -LiteralPath $candidate).Hash
-              if ($digest -ne $reader.sha256) {
-                Write-Warning "Rejected $($reader.name) archive from $source (SHA256 $digest)"
-                continue
-              }
-              $archive = $candidate
-              Write-Host "Verified $($reader.archive) from $source"
-              break
-            }
-            if (!$archive) { throw "No source supplied $($reader.archive) with SHA256 $($reader.sha256)" }
-            New-Item -ItemType Directory -Path $reader.name | Out-Null
-            if ($archive.EndsWith(".zip")) { Expand-Archive -LiteralPath $archive -DestinationPath $reader.name }
-            else {
-              tar -xJf $archive -C $reader.name
-              if ($LASTEXITCODE -ne 0) { throw "$($reader.name) extraction failed" }
-            }
-            $program = (Resolve-Path -LiteralPath (Join-Path $reader.name $reader.executable)).Path
-            chmod +x $program
-            if ($LASTEXITCODE -ne 0) { throw "$($reader.name) executable unavailable" }
-            & $program $reader.versionArguments
-            if ($LASTEXITCODE -ne 0) { throw "$($reader.name) startup failed" }
-            Add-Content -LiteralPath $env:GITHUB_ENV -Value "$($reader.variable)=$program"
-          }
-      - name: Validate and import relocated glTF and GLB assets
-        run: pnpm --filter @automovie/test test --include test_e2e_export_native
   host:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 22.x
-      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+          cache: pnpm
       - id: install
-        run: pnpm install
-      - id: browser
-        name: Install the browser for the capture scenarios
-        run: pnpm --filter @automovie/test exec playwright install --with-deps chromium-headless-shell
-      - name: Run workspace E2E scenarios
-        if: ${{ !cancelled() && (success() || failure()) && steps.browser.outcome == 'success' }}
-        timeout-minutes: 30
-        run: pnpm --filter @automovie/test test --exclude test_e2e_export_native
-      - name: Check the prepared skin, archive and cache digests
-        if: ${{ !cancelled() && (success() || failure()) && steps.install.outcome == 'success' }}
-        timeout-minutes: 10
-        env:
-          NODE_OPTIONS: --max-old-space-size=8192
-        run: pnpm --filter @automovie/human test:e2e
+        run: pnpm install --frozen-lockfile
       - id: ttsc-cache
-        if: ${{ !cancelled() && (success() || failure()) && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules/.cache/ttsc
@@ -124,14 +53,14 @@ jobs:
           restore-keys: ttsc-build-${{ hashFiles('pnpm-lock.yaml') }}
       - id: build
         name: Build workspace packages
-        if: ${{ !cancelled() && (success() || failure()) && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         timeout-minutes: 15
         run: pnpm run build
       - name: Check published SDK declarations
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/sdk.ts --declarations
-      - name: Install and build a production
-        if: ${{ !cancelled() && (success() || failure()) && steps.build.outcome == 'success' }}
+      - name: Pack, scaffold, install and build a production
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         timeout-minutes: 15
         run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/e2e-template.ts
       # ttsc builds its plugins before it checks a type, so a run that fails

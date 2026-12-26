@@ -70,7 +70,29 @@ export namespace AutoMovieArchetypeScenicShip {
    */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  > = SCENIC_SHIP_REFERENCE;
+  > = {
+    oared: {
+      ...SCENIC_SHIP_REFERENCE.oared,
+      length: 20,
+      beam: 4.4,
+      draft: 0.8,
+      freeboard: 0.65,
+    },
+    squareSail: {
+      ...SCENIC_SHIP_REFERENCE.squareSail,
+      length: 44,
+      beam: 9,
+      draft: 2.4,
+      freeboard: 2.5,
+    },
+    wheelhouse: {
+      ...SCENIC_SHIP_REFERENCE.wheelhouse,
+      length: 19,
+      beam: 5.4,
+      draft: 1.1,
+      freeboard: 1,
+    },
+  };
 
   /**
    * The ship's sizes, metres, but for masses in kilograms, densities in kilograms
@@ -193,8 +215,8 @@ export namespace AutoMovieArchetypeScenicShip {
    *   between the benches.
    * - `boarding`: the entry through the port rail amidships, a surface as long as
    *   the clear gap and `walkway` across, crossed inward to board.
-   * - `aftDeck`: the clear work area on the centreline aft of the middle, whose
-   *   shares of the ship `aftDeck` of {@link IBuild} states.
+   * - `aftTop`: the clear work area on the centreline aft of the middle, whose
+   *   shares of the ship `aftTop` of {@link IBuild} states.
    * - `helm`: the helmsman's standing area, `stand` of {@link IBuild}, behind the
    *   wheel or, on the oared profile, at the tiller's end.
    * - `helmWheel`: the steering wheel, a joint one turns by its rim. Toward port
@@ -212,7 +234,7 @@ export namespace AutoMovieArchetypeScenicShip {
   export type Affordance =
     | "top"
     | "boarding"
-    | "aftDeck"
+    | "aftTop"
     | "helm"
     | "helmWheel"
     | "rudder"

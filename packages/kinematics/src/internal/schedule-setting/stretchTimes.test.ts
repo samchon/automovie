@@ -17,7 +17,9 @@ import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { momentAt } from "../test/trial/momentAt";
 import { placeBody } from "../test/trial/placeBody";
+import { spanOf } from "../test/trial/spanOf";
 import { setTimes } from "./setTimes";
+import { stretchPhases } from "./stretchPhases";
 import { stretchTimes } from "./stretchTimes";
 
 const EMPTY: IPassState = { durations: [], limits: new Map(), wanted: [], counts: new Map() };
@@ -115,5 +117,37 @@ describe("More time for a step that exceeds a limit of its rig", (): void => {
 
   test("where the seconds stand nothing is asked", (): void => {
     assert.deepEqual(stretchTimes(timed, EMPTY, stepOf(0), [tooFast(0, 1, 1.5)], null), { next: null, rounds: [] });
+  });
+
+  test("stretchPhases scopes a violation to its body-owned moment sub-span inside a longer phase", (): void => {
+    const block = (id: string) => createBlockRig({ id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 2, sites: [] });
+    const staging: IAutoMovieStaging = {
+      ...TRIAL_SETTING, id: "multi-leg", end: atMoment("end"),
+      bodies: [placeBody("a", block("a"), {}, true)],
+      statements: [
+        momentAt("begin", 0),
+        momentAt("mid", 2),
+        momentAt("end", 6),
+        {
+          type: "path", id: "leg1", during: spanOf(atMoment("begin"), atMoment("mid")), pace: { type: "eased" },
+          course: { type: "points", frame: { type: "body", body: "a", frame: "aBody" }, in: { type: "world" }, attitude: { type: "free" }, points: [{ place: { x: 0, y: 0, z: 0 } }, { place: { x: 1, y: 0, z: 0 } }] },
+        },
+        {
+          type: "path", id: "leg2", during: spanOf(atMoment("mid"), atMoment("end")), pace: { type: "eased" },
+          course: { type: "points", frame: { type: "body", body: "a", frame: "aBody" }, in: { type: "world" }, attitude: { type: "free" }, points: [{ place: { x: 1, y: 0, z: 0 } }, { place: { x: 2, y: 0, z: 0 } }] },
+        },
+      ],
+    };
+    const passes: IPasses = bindPasses();
+    const declared = valueOf(readDeclaration({ passes, staging, rig: () => { throw new Error("Inline."); } }));
+    const multi: ITimed = valueOf(setTimes({ passes, ...declared, ways: [], state: EMPTY }));
+    // One contact phase spans [0, 6], with body-owned moment `mid` at 2 s splitting [0, 2] and [2, 6].
+    assert.equal(multi.schedule.phases.length, 1);
+    const bounds = stretchPhases(multi, [tooFast(0, 1, 1.5)], 0.001);
+    assert.equal(bounds.length, 1);
+    const [{ bound }] = bounds;
+    assert.equal(multi.schedule.seconds[bound.from], 0);
+    assert.equal(multi.schedule.seconds[bound.to], 2);
+    assert.equal(bound.least, 3);
   });
 });

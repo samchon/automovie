@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieExportObservation } from "@automovie/interface";
 
 import { measureLength3 } from "./measureLength3";
@@ -103,7 +104,7 @@ function dot(p: Vector, q: Vector): number {
 
 /** Angle between two directions, exact near zero as well. */
 function turn(p: Vector, q: Vector): number {
-  return Math.atan2(measureLength3(...cross(p, q)), dot(p, q));
+  return AutoMovieGeometryMath.atan2(measureLength3(...cross(p, q)), dot(p, q));
 }
 
 function scaled(p: Vector, factor: number): Vector {

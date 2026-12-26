@@ -6,6 +6,7 @@ import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChai
 import type { IAutoMovieLoftSurfaceJet } from "../../geometry/loft/IAutoMovieLoftSurfaceJet";
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieSolidBlendChain } from "../../geometry/solid/IAutoMovieSolidBlendChain";
+import { hypotBinary64 } from "../binary64/binary64Operations";
 import { SOLID_BLEND_CHAIN_LEVEL } from "./SOLID_BLEND_CHAIN_LEVEL";
 import { SOLID_BLEND_CHAIN_STILL } from "./SOLID_BLEND_CHAIN_STILL";
 
@@ -16,17 +17,18 @@ export function solidBlendChainStrip(
   inner: IAutoMovieSolidBlendChain.IStripInner = [],
 ): IAutoMovieSolidBlendChain.IStripResult {
   const count: number = columns.length;
+  if (count < 8 || count % 4 !== 0) return null;
 
   // The station span: the mean chord between the rails.
   let chord: number = 0;
   for (const c of columns)
-    chord += Math.hypot(
-      ...[0, 1, 2].map(
-        (i: number): number => c.end.point[i]! - c.start.point[i]!,
-      ),
+    chord += hypotBinary64(
+      c.end.point[0] - c.start.point[0],
+      c.end.point[1] - c.start.point[1],
+      c.end.point[2] - c.start.point[2],
     );
   const L: number = chord / count;
-  if (L <= 0) return null;
+  if (!(L > 0) || !Number.isFinite(L)) return null;
 
   /**
    * Build one layer on the shared physical chord clock.
@@ -139,7 +141,7 @@ export function solidBlendChainStrip(
     AutoMovieGeometrySolidVector.cross(edge.s, edge.t),
     outward,
   );
-  if (Math.abs(facing) <= 0) return null;
+  if (!Number.isFinite(facing) || Math.abs(facing) <= 0) return null;
   chain.orientation = facing > 0 ? 1 : -1;
   return { chain, length: L };
 }

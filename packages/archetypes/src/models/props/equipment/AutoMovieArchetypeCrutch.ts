@@ -98,4 +98,21 @@ export namespace AutoMovieArchetypeCrutch {
 
   /** Manufacturer envelope. */
   export const BANDS: Readonly<Record<"height", IAutoMovieModelBand>> = CRUTCH_BANDS;
+
+  /**
+   * Reference hardware measurements in metres, for display and for callers
+   * without a measured crutch.
+   */
+  export const REFERENCE: Readonly<
+    Record<
+      "shaft" | "baseHeight" | "baseRadius" | "cuffSection" | "topSetback",
+      number
+    >
+  > = {
+    shaft: 0.011,
+    baseRadius: 0.023,
+    baseHeight: 0.037,
+    cuffSection: 0.007,
+    topSetback: 0.06,
+  };
 }

@@ -24,9 +24,9 @@ const FORWARD = { x: 90 } as const;
  * at `-X`, joined to it by a shoulder. The shutter key sits in the bar's top,
  * the lens glass lies back in the open barrel and the display is on the rear.
  *
- * @reference Canon India, article 8000009200,
- *   https://in.canon/en/support/8000009200: the left thumb on the camera's side
- *   and the index finger under it, which place `support`.
+ * @reference [Canon India, article 8000009200](https://in.canon/en/support/8000009200):
+ *   the left thumb on the camera's side and the index finger under it, which place
+ *   `support`.
  */
 export function declareCamera(
   header: Pick<
@@ -141,6 +141,9 @@ export function declareCamera(
       placeAt("lens", lensAt, undefined, FORWARD),
       placeAt("lensGlass", lensAt, undefined, FORWARD),
       ...marks.map(({ connection }) => connection),
+    ],
+    fits: [
+      { parts: ["grip", "shoulder"], depth: scaled(build.shoulderWidth, thickness) },
     ],
     joints: [
       {

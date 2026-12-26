@@ -9,9 +9,11 @@ import type { ILooseState } from "./ILooseState";
 import { boundLooseLinks } from "./boundLooseLinks";
 import { buildBoxTree } from "./buildBoxTree";
 import { findBoxes } from "./findBoxes";
+import { placeLooseLinks } from "./placeLooseLinks";
 import { readMeets } from "./readMeets";
 import { readPairs } from "./readPairs";
 import { readSpeed } from "./readSpeed";
+import { refitBoxTree } from "./refitBoxTree";
 
 /** Share by which the boxes are wider than they have to be, so that no rounding leaves a pair out. */
 const WIDER: number = 1 / 1_048_576;
@@ -19,103 +21,218 @@ const WIDER: number = 1 / 1_048_576;
 /**
  * List the pairs that can meet within a step, with their distance at its begin.
  *
- * Nothing goes farther in a step than twice its present speed against the solid, plus what
- * the weight gives. A step that goes farther is seen by its way. A tree of boxes
- * around the solids leaves out what is surely farther before any distance is read.
+ * Uses an O(S + P + R) centroid-shifted triangle-inequality upper bound on
+ * relative speeds across points, rigid bodies, and solids, and refits a
+ * persistent solid AABB tree across substeps.
  *
  * @param frames The link of each solid at the begin of the step.
  */
 export function listNearPairs(
   one: ILooseCase,
-  { pairs, meets }: Pick<ILooseSpan, "pairs" | "meets">,
+  { pairs, meets, solidTreeCache }: Pick<ILooseSpan, "pairs" | "meets" | "solidTreeCache">,
   { places, speeds, rigids: states, spots }: ILooseState,
   frames: readonly Float64Array[],
   second: number,
   length: number,
+  options?: {
+    readonly pointStart?: number;
+    readonly pointEnd?: number;
+    readonly includeRigids?: boolean;
+  },
 ): INears {
   const { rigids, solids, links, distance, props: { gravity } } = one;
+  const totalPoints: number = places.length / 3;
+  const pointStart: number = options?.pointStart ?? 0;
+  const pointEnd: number = options?.pointEnd ?? totalPoints;
+  const includeRigids: boolean = options?.includeRigids ?? true;
   let fast: number = 0;
-  for (const [solid, frame] of frames.entries()) {
-    for (let point: number = 0; 3 * point < places.length; ++point) {
-      const [u, v, w] = readSpeed(
-        frame,
-        places.subarray(3 * point, 3 * point + 3),
-      );
-      fast =
-        Math.max(fast, Math.sqrt((speeds[3 * point] - u) ** 2 + (speeds[3 * point + 1] - v) ** 2 + (speeds[3 * point + 2] - w) ** 2));
+
+  if (frames.length > 0) {
+    // Compute a shared centroid so origin offsets never inflate |omega x (p - o)|.
+    let cx: number = 0;
+    let cy: number = 0;
+    let cz: number = 0;
+    let count: number = 0;
+    for (let point: number = pointStart; point < pointEnd; ++point) {
+      cx += places[3 * point]!;
+      cy += places[3 * point + 1]!;
+      cz += places[3 * point + 2]!;
+      ++count;
     }
-    for (const [number, { reach }] of rigids.entries()) {
-      if (solids[solid].rigid === number) continue;
-      const state: Float64Array = states.subarray(
-        STATE * number,
-        STATE * (number + 1),
-      );
-      const [u, v, w] = readSpeed(frame, state);
-      const turning: number = Math.sqrt(
-        (state[10] - frame[15]) ** 2 + (state[11] - frame[16]) ** 2 + (state[12] - frame[17]) ** 2,
-      );
-      fast =
-        Math.max(fast, Math.sqrt((state[7] - u) ** 2 + (state[8] - v) ** 2 + (state[9] - w) ** 2) + reach * turning);
+    if (includeRigids) {
+      for (let number: number = 0; number < rigids.length; ++number) {
+        const at: number = STATE * number;
+        cx += states[at]!;
+        cy += states[at + 1]!;
+        cz += states[at + 2]!;
+        ++count;
+      }
     }
-    // A solid that moves inside its body has a speed of its own.
-    for (const [number, { rigid }] of solids.entries()) {
-      if (
-        rigid < 0 ||
-        rigid === solids[solid].rigid ||
-        rigids[rigid].shape.firm
-      )
-        continue;
-      const own: Float64Array = frames[number];
-      const [x, y, z, radius] = links!.balls.subarray(
-        4 * number,
-        4 * number + 4,
+    if (count > 0) {
+      cx /= count;
+      cy /= count;
+      cz /= count;
+    }
+    const center: readonly [number, number, number] = [cx, cy, cz];
+
+    let maxPointSpeed: number = 0;
+    let maxPointDist: number = 0;
+    for (let point: number = pointStart; point < pointEnd; ++point) {
+      const idx: number = 3 * point;
+      const vx: number = speeds[idx]!;
+      const vy: number = speeds[idx + 1]!;
+      const vz: number = speeds[idx + 2]!;
+      const spd: number = Math.sqrt(vx * vx + vy * vy + vz * vz);
+      if (spd > maxPointSpeed) maxPointSpeed = spd;
+      const dx: number = places[idx]! - cx;
+      const dy: number = places[idx + 1]! - cy;
+      const dz: number = places[idx + 2]! - cz;
+      const dist: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (dist > maxPointDist) maxPointDist = dist;
+    }
+
+    let maxRigidSpeed: number = 0;
+    let maxRigidReachDist: number = 0;
+    let hasRigidCandidate: boolean = false;
+    let maxMovedSpeed: number = 0;
+    let maxMovedReachDist: number = 0;
+    let hasMovedSolid: boolean = false;
+
+    if (includeRigids && rigids.length > 0) {
+      const skipOnlySelf: boolean =
+        frames.length === 1 && rigids.length === 1 && solids[0]!.rigid === 0;
+      if (!skipOnlySelf) {
+        hasRigidCandidate = true;
+        for (let number: number = 0; number < rigids.length; ++number) {
+          const at: number = STATE * number;
+          const reach: number = rigids[number]!.reach;
+          const vx: number = states[at + 7]!;
+          const vy: number = states[at + 8]!;
+          const vz: number = states[at + 9]!;
+          const wx: number = states[at + 10]!;
+          const wy: number = states[at + 11]!;
+          const wz: number = states[at + 12]!;
+          const spd: number =
+            Math.sqrt(vx * vx + vy * vy + vz * vz) +
+            reach * Math.sqrt(wx * wx + wy * wy + wz * wz);
+          if (spd > maxRigidSpeed) maxRigidSpeed = spd;
+          const dx: number = states[at]! - cx;
+          const dy: number = states[at + 1]! - cy;
+          const dz: number = states[at + 2]! - cz;
+          const rd: number = Math.sqrt(dx * dx + dy * dy + dz * dz) + reach;
+          if (rd > maxRigidReachDist) maxRigidReachDist = rd;
+        }
+        for (let number: number = 0; number < solids.length; ++number) {
+          const rigid: number = solids[number]!.rigid;
+          if (rigid < 0 || rigids[rigid]!.shape.firm) continue;
+          hasMovedSolid = true;
+          const own: Float64Array = frames[number]!;
+          const x: number = links!.balls[4 * number]!;
+          const y: number = links!.balls[4 * number + 1]!;
+          const z: number = links!.balls[4 * number + 2]!;
+          const radius: number = links!.balls[4 * number + 3]!;
+          const middle: readonly number[] = readPoint(own, 0, { x, y, z });
+          const to: readonly number[] = readSpeed(own, middle);
+          const wx: number = own[15]!;
+          const wy: number = own[16]!;
+          const wz: number = own[17]!;
+          const spd: number =
+            Math.sqrt(to[0]! * to[0]! + to[1]! * to[1]! + to[2]! * to[2]!) +
+            radius * Math.sqrt(wx * wx + wy * wy + wz * wz);
+          if (spd > maxMovedSpeed) maxMovedSpeed = spd;
+          const dx: number = middle[0]! - cx;
+          const dy: number = middle[1]! - cy;
+          const dz: number = middle[2]! - cz;
+          const rd: number = Math.sqrt(dx * dx + dy * dy + dz * dz) + radius;
+          if (rd > maxMovedReachDist) maxMovedReachDist = rd;
+        }
+      }
+    }
+
+    const hasPoints: boolean = pointEnd > pointStart;
+    for (let solid: number = 0; solid < frames.length; ++solid) {
+      const frame: Float64Array = frames[solid]!;
+      const vc: readonly number[] = readSpeed(frame, center);
+      const vFrame: number = Math.sqrt(
+        vc[0]! * vc[0]! + vc[1]! * vc[1]! + vc[2]! * vc[2]!,
       );
-      const middle: readonly number[] = readPoint(own, 0, { x, y, z });
-      const [to, by]: readonly (readonly number[])[] = [
-        readSpeed(own, middle),
-        readSpeed(frame, middle),
-      ];
-      const turning: number = Math.sqrt(
-        (own[15] - frame[15]) ** 2 + (own[16] - frame[16]) ** 2 + (own[17] - frame[17]) ** 2,
-      );
-      fast =
-        Math.max(fast, Math.sqrt((to[0] - by[0]) ** 2 + (to[1] - by[1]) ** 2 + (to[2] - by[2]) ** 2) + radius * turning);
+      const wx: number = frame[15]!;
+      const wy: number = frame[16]!;
+      const wz: number = frame[17]!;
+      const wFrame: number = Math.sqrt(wx * wx + wy * wy + wz * wz);
+      if (hasPoints) {
+        const bound: number = maxPointSpeed + vFrame + wFrame * maxPointDist;
+        if (bound > fast) fast = bound;
+      }
+      if (hasRigidCandidate) {
+        const bound: number =
+          maxRigidSpeed + vFrame + wFrame * maxRigidReachDist;
+        if (bound > fast) fast = bound;
+      }
+      if (hasMovedSolid) {
+        const bound: number =
+          maxMovedSpeed + vFrame + wFrame * maxMovedReachDist;
+        if (bound > fast) fast = bound;
+      }
     }
   }
+
   const near: number = 2 * length * fast +
     length * length * Math.sqrt(gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2) +
     distance;
   if (pairs.length + meets.length === 0) return { pairs: [], meets: [], near };
   const boxes: Float64Array = boundLooseLinks(one, places, states, second);
-  const wide: Float64Array = boxes.map(
-    (value, k) => value + (k % 6 < 3 ? -1 : 1) * near * (1 + WIDER),
-  );
+  const wide: Float64Array = new Float64Array(boxes.length);
+  const pad: number = near * (1 + WIDER);
+  for (let k: number = 0; k < boxes.length; k += 6) {
+    wide[k] = boxes[k]! - pad;
+    wide[k + 1] = boxes[k + 1]! - pad;
+    wide[k + 2] = boxes[k + 2]! - pad;
+    wide[k + 3] = boxes[k + 3]! + pad;
+    wide[k + 4] = boxes[k + 4]! + pad;
+    wide[k + 5] = boxes[k + 5]! + pad;
+  }
   const around: Float64Array = boxes.subarray(0, 6 * solids.length);
-  const tree: IBoxTree = buildBoxTree(around);
+  let tree: IBoxTree;
+  if (solidTreeCache?.tree) {
+    tree = solidTreeCache.tree;
+    refitBoxTree(tree, around);
+  } else {
+    tree = buildBoxTree(around);
+    if (solidTreeCache) solidTreeCache.tree = tree;
+  }
   const found: Map<number, ReadonlySet<number>> = new Map();
   /** Whether a box is near that of a solid. All solids near one box are looked up once. */
   function isNear(box: number, solid: number): boolean {
-    const own: ReadonlySet<number> = found.get(box) ??
-      new Set(findBoxes(tree, around, wide, box));
-    found.set(box, own);
+    let own: ReadonlySet<number> | undefined = found.get(box);
+    if (own === undefined) {
+      own = new Set(findBoxes(tree, around, wide, box));
+      found.set(box, own);
+    }
     return own.has(solid);
   }
   const close: readonly ILoosePair[] = pairs.filter(({ item, solid }) =>
     isNear(solids.length + item, solid),
   );
-  const read = readPairs(one, close, places, states, second, near);
+  const nearMeets = meets.filter(({ a, b }) => isNear(a, b));
+  const poses: Float64Array | undefined =
+    close.length + nearMeets.length > 0
+      ? placeLooseLinks(one, places, states, second)
+      : undefined;
+  const read = readPairs(one, close, places, states, second, near, poses);
   return {
-    pairs: close.flatMap((pair, index) => (read[index].distance < near
-      ? [{ pair, gap: read[index].distance }]
+    pairs: close.flatMap((pair, index) => (read[index]!.distance < near
+      ? [{ pair, gap: read[index]!.distance }]
       : [])),
     meets: readMeets(
       one,
-      meets.filter(({ a, b }) => isNear(a, b)),
+      nearMeets,
       places,
       states,
       second,
       spots,
       near,
+      poses,
     ),
     near,
   };

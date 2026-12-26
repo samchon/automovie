@@ -69,6 +69,23 @@ describe("AutoMovieArchetypeBoat forms", (): void => {
     requireDrawnFaults(faulty);
   });
 
+  test("a canoe selects its mass from the stated layup", (): void => {
+    const glass = compiler.model.compile(
+      AutoMovieArchetypeCanoe.create(
+        { model: "prospector16", layup: "fiberglass" },
+        7,
+      ),
+    );
+    const light = compiler.model.compile(
+      AutoMovieArchetypeCanoe.create(
+        { model: "prospector16", layup: "aramidLite" },
+        7,
+      ),
+    );
+    assert.ok(glass.success && light.success);
+    assert.ok(light.value.model.properties!.mass < glass.value.model.properties!.mass);
+  });
+
   test("a pulling boat selects the launch kind and reports a nonpositive length", (): void => {
     const direct = compiler.model.compile(
       AutoMovieArchetypeBoat.create(

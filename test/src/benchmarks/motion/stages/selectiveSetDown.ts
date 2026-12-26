@@ -15,11 +15,11 @@ import {
   AutoMovieMotionSelectiveSetDown,
 } from "@automovie/motions";
 
-import { sdkBody } from "../../../fixtures/e2e-template-sdk/internal/sdkBody";
-import { sdkFrames } from "../../../fixtures/e2e-template-sdk/internal/sdkFrames";
-import { sdkGrasp } from "../../../fixtures/e2e-template-sdk/internal/sdkGrasp";
-import { sdkStage } from "../../../fixtures/e2e-template-sdk/internal/sdkStage";
-import { sdkStand } from "../../../fixtures/e2e-template-sdk/internal/sdkStand";
+import { sdkBody } from "../internal/sdkBody";
+import { sdkFrames } from "../internal/sdkFrames";
+import { sdkGrasp } from "../internal/sdkGrasp";
+import { sdkStage } from "../internal/sdkStage";
+import { sdkStand } from "../internal/sdkStand";
 import type { IMotionStage } from "./IMotionStage";
 
 /**
@@ -44,6 +44,9 @@ export function selectiveSetDown(compiler: AutoMovieCompiler): IMotionStage {
     id: "die",
     mass: 0.005,
   });
+  const extent = compiler.model.product(cube, { type: "restExtent" });
+  if (!extent.success) throw new Error(JSON.stringify(extent.errors));
+  const half: number = (extent.value.max.y - extent.value.min.y) / 2;
   const lies = (id: string, { x, z }: ISpot): sdkStage.IThing => ({
     id,
     model: cube,
@@ -65,7 +68,7 @@ export function selectiveSetDown(compiler: AutoMovieCompiler): IMotionStage {
         sdkStand(human.id, null),
 
         AutoMovieMotionHandling.pickUp({
-          ...takes("left", "other", OTHER, 0.06),
+          ...takes("left", "other", OTHER, 0.06, half),
           id: "takes other",
           from: moment("start", 0.3),
           holds: null,
@@ -75,12 +78,12 @@ export function selectiveSetDown(compiler: AutoMovieCompiler): IMotionStage {
           id: "sorts",
           from: moment("takes other/end"),
           stowed: 0.5,
-          takes: takes("right", "keeper", KEEPER, 0.06),
-          selects: takes("right", "chosen", CHOSEN, 0.05),
+          takes: takes("right", "keeper", KEEPER, 0.06, half),
+          selects: takes("right", "chosen", CHOSEN, 0.05, half),
           stows: {
             to: {
               a: beside(on(human.id, "rightPalm"), { y: 0.01, z: 0.04 }),
-              b: facing(middle("keeper")),
+              b: facing(middle("keeper", half)),
               hold: near(30),
             },
             overlap: 0.1,
@@ -156,9 +159,6 @@ const OTHER: ISpot = { x: 0.26, z: 0.47 };
 const MARK: ISpot = { x: -0.29, z: 0.6 };
 const LAST: ISpot = { x: -0.06, z: 0.61 };
 
-/** Metres from the bottom of a die to its middle. */
-const HALF: number = 0.008;
-
 /** The outer fingers of the right hand folded over what lies in the palm. */
 const STOWED = ((): readonly [IBend, ...IBend[]] => {
   const [first, ...others] = ["Ring", "Little"].flatMap((digit) => [["Proximal", 80], ["Intermediate", 90], ["Distal", 50]].map((
@@ -179,8 +179,8 @@ function over(spot: ISpot, up: number): IAutoMovieFrameReference {
   return facing(beside(onBench(spot), { y: up }));
 }
 
-function middle(die: string): IAutoMovieFrameReference {
-  return beside(on(die), { y: HALF });
+function middle(die: string, half: number): IAutoMovieFrameReference {
+  return beside(on(die), { y: half });
 }
 
 /** The thumb and two fingers take a die from above and lift it. */
@@ -189,14 +189,15 @@ function takes(
   die: string,
   from: ISpot,
   lift: number,
+  half: number,
 ): AutoMovieMotionSelectiveSetDown.IStage["takes"] {
   return {
     support: { a: onBench(from), b: facing(on(die)), clear: 0.03 },
     // Between the pads of a grown man's hand.
-    grip: { a: beside(on("worker", `${side}Palm`), { y: 0.045, z: 0.08 }), b: facing(middle(die)), hold: near(10) },
+    grip: { a: beside(on("worker", `${side}Palm`), { y: 0.045, z: 0.08 }), b: facing(middle(die, half)), hold: near(10) },
     arrives: 0.7, loads: 0.15, stance: UNSTATED,
     closes: sdkGrasp({ person: "worker", side, on: die, digits: ["Thumb", "Index", "Middle"], open: "pinched" }),
-    carry: { end: middle(die), target: beside(onBench(from), { y: HALF + lift }), arrives: 0.4, hold: near(30), stance: UNSTATED },
+    carry: { end: middle(die, half), target: beside(onBench(from), { y: half + lift }), arrives: 0.4, hold: near(30), stance: UNSTATED },
   };
 }
 

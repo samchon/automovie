@@ -15,6 +15,8 @@ export function solidMeshAuthoritiesCollect(
   chart: Map<number, Readonly<AutoMovieVector2Tuple>>,
   period: number | undefined,
 ): IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment[], IAutoMovieGeometryError, null> {
+  if (period !== undefined && (!Number.isFinite(period) || period <= 0))
+    return refuseGeometry("mesh", "face trim period must be positive and finite");
   const result: IAutoMovieSolidMeshConstraints.ISegment[] = [];
   for (const loop of loops) {
     if (
@@ -28,8 +30,14 @@ export function solidMeshAuthoritiesCollect(
     for (let k: number = 0; k < loop.vertices.length; k++) {
       const id: number = loop.vertices[k]!;
       const point: Readonly<AutoMovieVector2Tuple> = loop.chart[k]!;
-      if (id < 0 || 3 * id + 2 >= mesh.positions.length)
+      if (
+        !Number.isInteger(id) ||
+        id < 0 ||
+        3 * id + 2 >= mesh.positions.length
+      )
         return refuseGeometry("mesh", "face trim has an unavailable authoritative vertex");
+      if (!Number.isFinite(point[0]) || !Number.isFinite(point[1]))
+        return refuseGeometry("mesh", "face trim chart coordinates must be finite");
       const known: Readonly<AutoMovieVector2Tuple> | undefined =
         chart.get(id);
       if (known === undefined) chart.set(id, [point[0], point[1]]);

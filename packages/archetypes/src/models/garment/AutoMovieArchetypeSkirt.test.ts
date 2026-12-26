@@ -93,7 +93,7 @@ describe("AutoMovieArchetypeSkirt refusals", (): void => {
   });
 
   it("names where hands take the waistband, the hem and the pockets it has", (): void => {
-    const plain: string[] = ["hemLeft", "hemRight", "waistbandFront"];
+    const plain: string[] = ["frontWaistband", "leftHem", "rightHem"];
     const sites = (pockets?: AutoMovieArchetypeSkirt.IPockets): string[] => {
       const cut = cutGarment(AutoMovieArchetypeSkirt.draft(undefined, draft({ pockets, allowances: { seam: 0.01, hem: 0, waist: 0.01 } })));
       assert.ok(cut.success, JSON.stringify(cut));
@@ -102,7 +102,7 @@ describe("AutoMovieArchetypeSkirt refusals", (): void => {
     assert.deepEqual(sites(), plain);
     assert.deepEqual(
       sites({ front: 0.15, back: 0.12 }),
-      [...plain, "pocketBackLeft", "pocketBackRight", "pocketFrontLeft", "pocketFrontRight"].sort(),
+      [...plain, "backLeftPocket", "backRightPocket", "frontLeftPocket", "frontRightPocket"].sort(),
     );
   });
 
@@ -120,6 +120,10 @@ describe("AutoMovieArchetypeSkirt refusals", (): void => {
     // The zip and the waist bound one opening, and the hem the other.
     assert.deepEqual(topology!.rims.map(({ names }) => [...new Set(names)].sort()).sort(), [["hem"], ["waist", "zip"]]);
     assert.ok(sites.some(({ id }) => id === "zipPull"));
+    assert.deepEqual(
+      sites.find(({ id }) => id === "zipPull")!.stops!.map(({ closure }) => closure),
+      ["zip.0", "zip.1", "zip.2", "zip.waist"],
+    );
     assert.deepEqual(cut.value.solids!.map(({ id }) => id), ["zipPull"]);
     for (const [zip, path] of [[[0.5, 0.4], "$.zip[1]"], [[1], "$.zip[0]"]] as const)
       assert.deepEqual(fields(refused(cutGarment(AutoMovieArchetypeSkirt.draft(undefined, draft({ zip }))))), [path]);

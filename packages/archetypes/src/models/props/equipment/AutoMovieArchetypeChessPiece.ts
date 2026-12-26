@@ -229,4 +229,19 @@ export namespace AutoMovieArchetypeChessPiece {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /**
+   * Reference specimen inputs for each piece kind, for display and for callers
+   * without weighed pieces.
+   */
+  export const REFERENCE: Readonly<
+    Record<Kind, Readonly<Pick<IParams, "side" | "mass">>>
+  > = {
+    king: { side: "white", mass: 0.048 },
+    queen: { side: "white", mass: 0.043 },
+    bishop: { side: "white", mass: 0.035 },
+    knight: { side: "white", mass: 0.031 },
+    rook: { side: "white", mass: 0.028 },
+    pawn: { side: "white", mass: 0.025 },
+  };
 }

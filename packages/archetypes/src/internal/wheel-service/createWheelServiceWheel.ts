@@ -129,8 +129,8 @@ export function createWheelServiceWheel(
       },
       ...(
         [
-          ["gripLeft", 1],
-          ["gripRight", -1],
+          ["leftGrip", 1],
+          ["rightGrip", -1],
         ] as const
       ).map(
         ([grip, side]): IAutoMovieModelDeclaration.INode<

@@ -18,8 +18,11 @@ import { readSpeed } from "./readSpeed";
 import { turnVector } from "./turnVector";
 
 /**
- * Share of critical damping with which a thing settles on a surface when nobody states it. It is a
- * choice: a fifth of a swing is left at the next one.
+ * Dimensionless default surface-heave damping ratio (`ζ = 0.25`, Rao,
+ * *Mechanical Vibrations*, 6th ed., ch. 2): logarithmic decrement
+ * `δ = 2π ζ / sqrt(1 - ζ²) ≈ 1.62`, leaving `exp(-δ) ≈ 0.20` (a fifth) of
+ * oscillation amplitude after one cycle. Invariant under length, mass, and
+ * time unit rescaling.
  */
 const SETTLES: number = 1 / 4;
 
@@ -126,14 +129,14 @@ export function prepareFluidLaw(
   const surfaces: readonly IFluidSurface[] = bounded
     ? [own]
     : rivals.flatMap(({ bounded: ends, surface }) => (ends ? [surface] : []));
-  /** The least height of each solid above each surface and the greatest one. */
+  /** Entry, the boundary between the two layers of cells, and exit. */
   const depths = surfaces.flatMap((surface) =>
     solids.map(
       (solid) =>
         (
           second: number,
           links: readonly Float64Array[],
-        ): readonly [number, number] => {
+        ): readonly [number, number, number] => {
           const points: readonly IFlowPoint[] = lies(
             surface,
             solid,
@@ -142,6 +145,7 @@ export function prepareFluidLaw(
           );
           return [
             Math.min(...points.map(({ height, span }) => height - span)),
+            readShare(points) - 0.5,
             Math.max(...points.map(({ height, span }) => height + span)),
           ];
         },
@@ -166,7 +170,7 @@ export function prepareFluidLaw(
       ...rivals.flatMap(({ during: { start, end } }) => [start, end]),
     ],
     signs: depths.flatMap((read) =>
-      [0, 1].map(
+      [0, 1, 2].map(
         (end) =>
           (second: number, links: readonly Float64Array[]): number =>
             read(second, links)[end],

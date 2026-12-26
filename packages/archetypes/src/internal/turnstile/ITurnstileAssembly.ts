@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelConstraint,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelFit,
   IAutoMovieModelJoint,
   IAutoMovieModelRelation,
   IAutoMovieModelSite,
@@ -14,6 +15,7 @@ import type { AutoMovieArchetypeTurnstile } from "../../models/architecture/inte
 export interface ITurnstileAssembly {
   parts: readonly Node<IAutoMovieModelElement>[];
   connections: readonly Node<IAutoMovieModelConnection>[];
+  fits: readonly Node<IAutoMovieModelFit>[];
   joints: readonly Node<IAutoMovieModelJoint<Affordance>>[];
   sites: readonly Node<IAutoMovieModelSite<Affordance>>[];
   constraints: readonly IAutoMovieModelConstraint<Dimension>[];

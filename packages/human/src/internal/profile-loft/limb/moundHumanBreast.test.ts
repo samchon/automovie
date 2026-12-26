@@ -12,10 +12,13 @@ test("a breast is whole at its foremost point and gone at its edge", (): void =>
     assert.equal(moundHumanBreast(BASE, across, up), 0);
 });
 
-test("the fold is an edge and the upper half runs out flat", (): void => {
-  const slope = (up: number, step: number): number => moundHumanBreast(BASE, 0, up + step) / Math.abs(step);
-  assert.ok(slope(-64, 0.01) > 0.03);
-  assert.ok(slope(100, -0.01) < 0.001);
+test("the fold is an edge while the upper, medial and lateral margins run out flat (C1)", (): void => {
+  const slopeUp = (up: number, step: number): number => moundHumanBreast(BASE, 0, up + step) / Math.abs(step);
+  const slopeSide = (across: number, step: number): number => moundHumanBreast(BASE, across + step, 0) / Math.abs(step);
+  assert.ok(slopeUp(-64, 0.01) > 0.03);
+  assert.ok(slopeUp(100, -0.01) < 0.001);
+  assert.ok(slopeSide(66, -0.01) < 0.001);
+  assert.ok(slopeSide(-66, 0.01) < 0.001);
 });
 
 test("the two halves meet without a step", (): void => {

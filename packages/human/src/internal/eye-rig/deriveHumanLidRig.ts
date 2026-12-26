@@ -6,6 +6,7 @@ import type {
 
 import type { IHumanFaceMotion } from "../face-motion/IHumanFaceMotion";
 import type { IHumanJointAxes } from "../humanoid-rom/IHumanJointAxes";
+import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
 import type { IHumanChannelMotion } from "../skin-rig/IHumanChannelMotion";
 import type { IHumanHelper } from "../skin-rig/IHumanHelper";
 import { readHumanGain } from "../skin-rig/readHumanGain";
@@ -66,7 +67,7 @@ export function deriveHumanLidRig(input: {
   const expressionJoints: IHumanChannelMotion[] = [];
   const sides: IHumanLidRig.ISide[] = [];
   for (const eye of input.eyes) {
-    const left: boolean = eye.bone === "leftEye";
+    const left: boolean = HUMAN_JOINT_TABLE.get(eye.bone)?.side === "left";
     const [cx, cy, cz]: typeof eye.centre = eye.centre;
     const radius: IHumanLidRig.ISide["radius"] = prepareHumanGlobeRadius(
       eye.globe,

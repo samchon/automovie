@@ -4,9 +4,8 @@ import type { AutoMovieArchetypeFood } from "../../models/props/household/AutoMo
 /**
  * Foods, each with its own width and mass.
  *
- * @reference USDA FoodData Central 171688, Apples, raw, with skin,
- *   https://api.nal.usda.gov/fdc/v1/food/171688: the width and the weight of
- *   its four whole-apple portions.
+ * @reference [USDA FoodData Central 171688, Apples, raw, with skin](https://api.nal.usda.gov/fdc/v1/food/171688):
+ *   the width and the weight of its four whole-apple portions.
  */
 export const FOOD_MODELS = {
   apple: {

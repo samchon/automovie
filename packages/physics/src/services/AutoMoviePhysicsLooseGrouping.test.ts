@@ -64,4 +64,55 @@ describe("Loose things that belong to one request", (): void => {
     assert.ok(!read.success);
     assert.deepEqual([read.errors[0].kind, read.value], ["reference", [{ members: [0], leaders: [] }]]);
   });
+
+  test("intersects equal-reach holds regardless of join order and scales across axes and units", (): void => {
+    // Member 0 (reach 1) is held by leader 0 at x=0 ([-0.5,0.5] -> expanded [-1.5,1.5])
+    // and leader 1 at x=1.5 ([1.0,2.0] -> expanded [0.0,3.0]).
+    // Their intersection is [0.0, 1.5], so member 1 (reach 0.2) at x=-1.4 (expanded [-2.1,-0.7])
+    // CANNOT meet member 0 in EITHER join order!
+    const members = [cord(0, 1), cord(1, 0.2)];
+    const leaders = [leader(0, 0), leader(1, 1.5), leader(2, -1.4)];
+    const joinA = hangs(0, 0, 0);
+    const joinB = hangs(0, 1, 1.5);
+    const joinC = hangs(1, 2, -1.4);
+    const forward = ask({ members, leaders, joins: [joinA, joinB, joinC] });
+    const reversed = ask({ members, leaders, joins: [joinB, joinA, joinC] });
+    assert.deepEqual(forward, reversed);
+    assert.deepEqual(forward, [[[0], [0, 1]], [[1], [2]]]);
+
+    // Rescale length by sL=3.5 and time by sT=2.0 along Y and Z axes.
+    const sL: number = 3.5;
+    const sT: number = 2.0;
+    const scaledDuring = { start: 0, end: 4 * sT };
+    const box3 = (x: number, y: number, z: number): AutoMoviePhysicsLooseGrouping.IBoxes => ({
+      times: Float64Array.of(0, 4 * sT),
+      boxes: Float64Array.of(
+        (x - 0.5) * sL, (y - 0.5) * sL, (z - 0.5) * sL,
+        (x + 0.5) * sL, (y + 0.5) * sL, (z + 0.5) * sL,
+      ),
+    });
+    const yzMembers: AutoMoviePhysicsLooseGrouping.IMember[] = [
+      { part: { body: 0, link: null, loose: 0 }, during: scaledDuring, reach: 1 * sL },
+      { part: { body: 1, link: null, loose: 0 }, during: scaledDuring, reach: 0.2 * sL },
+    ];
+    const yzLeaders: AutoMoviePhysicsLooseGrouping.ILeader[] = [
+      { part: { body: 0, link: 0, loose: null }, boxes: box3(0, 0, 0) },
+      { part: { body: 1, link: 0, loose: null }, boxes: box3(0, 1.5, 0) },
+      { part: { body: 2, link: 0, loose: null }, boxes: box3(0, -1.4, 0) },
+    ];
+    const yzJoinsA: AutoMoviePhysicsLooseGrouping.IJoin[] = [
+      { member: 0, to: { type: "leader", leader: 0, place: box3(0, 0, 0) }, during: scaledDuring },
+      { member: 0, to: { type: "leader", leader: 1, place: box3(0, 1.5, 0) }, during: scaledDuring },
+      { member: 1, to: { type: "leader", leader: 2, place: box3(0, -1.4, 0) }, during: scaledDuring },
+    ];
+    const yzJoinsB: AutoMoviePhysicsLooseGrouping.IJoin[] = [yzJoinsA[1]!, yzJoinsA[0]!, yzJoinsA[2]!];
+    assert.deepEqual(
+      ask({ members: yzMembers, leaders: yzLeaders, joins: yzJoinsA }),
+      ask({ members: yzMembers, leaders: yzLeaders, joins: yzJoinsB }),
+    );
+    assert.deepEqual(
+      ask({ members: yzMembers, leaders: yzLeaders, joins: yzJoinsA }),
+      [[[0], [0, 1]], [[1], [2]]],
+    );
+  });
 });

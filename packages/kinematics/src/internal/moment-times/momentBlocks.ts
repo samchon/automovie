@@ -7,7 +7,7 @@ import type { IMomentEdge } from "./IMomentEdge";
  * Two blocks share one set at most. A ring passes each set once, so it lies in one
  * block, and each block is solved alone.
  *
- * @reference NetworkX networkx-3.4.2, networkx/algorithms/components/biconnected.py:339-396, `_biconnected_dfs`, after J. Hopcroft and R. Tarjan, Communications of the ACM 16, 1973, 372-378: the edges that are open when no way leads back above a set are one block. Departure: parallel edges stay apart, and the blocks come in the order from the first set outward.
+ * @reference [NetworkX](https://github.com/networkx/networkx): depth-first biconnected component decomposition into blocks.
  */
 export function momentBlocks(
   count: number,

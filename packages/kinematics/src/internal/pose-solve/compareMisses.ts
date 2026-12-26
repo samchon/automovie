@@ -32,7 +32,8 @@ export function compareMisses(
   }
   return 0;
 }
-/** Squared tolerances that count as no difference, and the same as a part of what is missed. */
+/** Dimensionless squared-residual floor below which two normalized misses count as equal. */
 const EQUAL: number = 1e-4;
 
+/** Dimensionless relative squared-residual share (0.1%) below which two normalized misses tie. */
 const EQUAL_PART: number = 1e-3;

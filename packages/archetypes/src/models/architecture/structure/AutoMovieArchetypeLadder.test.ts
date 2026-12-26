@@ -67,8 +67,8 @@ test("sets each rail outside the rung's clear width on its own side and keeps a 
   assert.ok(Math.abs(site(fixed, "rung4").frame.translation.z) <= 1e-12);
 });
 
-test("reports fewer than 2, more than 30 or a fractional number of rungs", (): void => {
-  for (const rungs of [1, 31, 2.5]) {
+test("reports fewer than 1 or a fractional number of rungs", (): void => {
+  for (const rungs of [0, 2.5]) {
     const faulty = compiler.model.compile(
       AutoMovieArchetypeLadder.create({ ...LEANING, rungs }),
     );

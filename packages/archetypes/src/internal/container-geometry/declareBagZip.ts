@@ -73,6 +73,7 @@ export function declareBagZip(
         rides: null,
       },
     ],
+    fits: [{ parts: ["zip-track", "body", "lid"], depth: radius }],
     sites: [
       {
         id: "zipTrack",

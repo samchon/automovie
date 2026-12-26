@@ -50,15 +50,15 @@ export namespace AutoMovieArchetypeBench {
    *
    * On an adjustable bench only:
    *
-   * - `headLeft`, `headRight`: each half of the back pad's head end, held behind
+   * - `leftHeadGrip`, `rightHeadGrip`: each half of the back pad's head end, held behind
    *   the head. The left one lies on `+X`.
-   * - `legHold`: the padded roller ahead of the seat, which the shins hook behind.
+   * - `legRest`: the padded roller ahead of the seat, which the shins hook behind.
    * - `backAngle`: the back pad's hinge, degrees, positive with the head end up.
    * - `seatAngle`: the seat pad's hinge, degrees, positive with the front edge up.
    */
   export type Affordance =
     | "top" | "seat" | "edge"
-    | "headLeft" | "headRight" | "legHold"
+    | "leftHeadGrip" | "rightHeadGrip" | "legRest"
     | "backAngle" | "seatAngle";
 
   /**
@@ -214,4 +214,14 @@ export namespace AutoMovieArchetypeBench {
   export const BANDS: Readonly<
     Record<"flat" | "adjustable", Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = BENCH_BANDS;
+
+  /** Reference flat bench measurements in metres and kilograms. */
+  export const REFERENCE = {
+    length: 1.25,
+    mass: 30,
+    pad: 0.05,
+    leg: 0.03,
+    inset: 0.15,
+    seat: 0.3,
+  } as const;
 }

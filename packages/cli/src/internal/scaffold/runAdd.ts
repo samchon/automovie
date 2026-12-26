@@ -18,14 +18,40 @@ import { writeScaffold } from "./writeScaffold";
  */
 export function runAdd(command: IAutoMovieAddCommand, root: string): string {
   const file: string = path.join(root, "pnpm-workspace.yaml");
-  if (!fs.existsSync(file))
+  if (!fs.existsSync(file) || !fs.statSync(file).isFile())
     throw new Error(
       `add runs at an AutoMovie workspace root, and ${root} has no pnpm-workspace.yaml; create one with automovie create <directory> --workspace.`,
     );
   const { parse }: typeof import("yaml") = require("yaml");
-  const settings: { packages?: unknown } | null = parse(
-    fs.readFileSync(file, "utf8"),
-  );
+  let parsed: unknown;
+  try {
+    parsed = parse(fs.readFileSync(file, "utf8"));
+  } catch (error: unknown) {
+    throw new Error(
+      `Invalid ${file}: ${error instanceof Error ? error.message : String(error)}`,
+      { cause: error },
+    );
+  }
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed))
+    throw new Error(`Invalid ${file}: expected a YAML mapping.`);
+  const settings: Record<string, unknown> = parsed as Record<string, unknown>;
+  if (
+    !Object.hasOwn(settings, "packages") ||
+    settings.packages === undefined ||
+    settings.packages === null
+  )
+    throw new Error(
+      `add runs at an AutoMovie workspace root, and ${file} declares no packages list; create a workspace with automovie create <directory> --workspace.`,
+    );
+  let patterns: readonly string[];
+  try {
+    patterns = readWorkspacePatterns(settings.packages);
+  } catch (error: unknown) {
+    throw new Error(
+      `Invalid ${file}: ${error instanceof Error ? error.message : String(error)}`,
+      { cause: error },
+    );
+  }
   const member: string = readMemberPath(root, command.directory);
   const directory: string = path.join(root, member);
   return writeScaffold(
@@ -35,11 +61,7 @@ export function runAdd(command: IAutoMovieAddCommand, root: string): string {
       name: choosePackageName(
         directory,
         command.name,
-        readMemberNames(
-          root,
-          readWorkspacePatterns(settings?.packages),
-          member,
-        ),
+        readMemberNames(root, patterns, member),
       ),
       title: path.basename(directory),
       member,

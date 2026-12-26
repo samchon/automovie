@@ -91,4 +91,12 @@ export namespace AutoMovieArchetypeExerciseBall {
     /** Height it comes back to, metres. */
     rise: number;
   }
+
+  /** Reference stability ball measurements in metres and kilograms. */
+  export const REFERENCE = {
+    fill: "air",
+    diameter: 0.65,
+    mass: 1.2,
+    material: "plastic",
+  } as const;
 }

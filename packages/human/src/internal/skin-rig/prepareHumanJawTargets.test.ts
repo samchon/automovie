@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 
 import { describe, test } from "vitest";
-import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import {
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryUnitStepOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieQuaternionTuple,
   IAutoMovieDrivenCurvePoint,
@@ -570,7 +573,10 @@ describe("prepareHumanJawTargets", (): void => {
     // influence fades out by the menton.
     const [retreat, fall]: readonly number[] = JAW.channels[0]!.incisorShift;
     const extent: number = 12 / (mouth.stomion - mouth.menton[1] - mouth.lower);
-    const sink: number = 1000 * Math.hypot(retreat!, fall!) * (1 - extent * extent * (3 - 2 * extent));
+    const sink: number =
+      1000 *
+      Math.hypot(retreat!, fall!) *
+      (1 - AutoMovieGeometryUnitStepOperations.smoothstep(extent));
     const [forward, up] = HUMAN_LIP_OPENING.border;
     const bulgeMm: number = (chinPosed[0]! - chinRigid[0]!) * 1000;
     const liftMm: number = (chinPosed[1]! - chinRigid[1]!) * 1000;
@@ -618,7 +624,9 @@ describe("prepareHumanJawTargets", (): void => {
     const lowerY: number = about(OPEN, [0, 0, 0], lowerMoved)[1]!;
     const gapMm: number = (upperY - lowerY) * 1000;
     const s: number = zTest / width;
-    const corner: number = s * s * (3 - 2 * s) + HUMAN_LIP_OPENING.slope * (s ** 3 - s * s);
+    const corner: number =
+      AutoMovieGeometryUnitStepOperations.smoothstep(s) +
+      HUMAN_LIP_OPENING.slope * (s ** 3 - s * s);
     const expectedGapMm: number = -(1 - corner) * lipFall(front, height) * 1000;
     assert.ok(
       Math.abs(gapMm - expectedGapMm) < 0.05,

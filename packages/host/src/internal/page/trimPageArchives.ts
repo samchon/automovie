@@ -34,10 +34,12 @@ export async function trimPageArchives(
     archives,
     limit,
     now,
-    async (archive: IStoredPageArchive): Promise<boolean> =>
-      // Read for each archive: a server may have begun to use it meanwhile.
-      !(await readHeldPageArchives(root)).has(archive.file) &&
-      (await drop(archive)),
+    async (archive: IStoredPageArchive): Promise<boolean> => {
+      // Read holds fresh right before each unlink candidate because in-place
+      // appends to an existing hold record do not update the parent directory mtime.
+      const held: ReadonlySet<string> = await readHeldPageArchives(root);
+      return !held.has(archive.file) && (await drop(archive));
+    },
   );
   for (const { file } of leftovers)
     await rm(file, { recursive: true, force: true });
