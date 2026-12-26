@@ -15,7 +15,7 @@ export interface IPairLaw extends AutoMovieKinematicsClearanceMeasuring.IDuty {
   /** Metres, negative for a depth that is let through. */
   readonly gap: number;
 
-  /** Metres by which they may fall short of it. */
+  /** Metres by which they may fall short of it and still keep it: all of the declared tolerance that `gap` leaves. */
   readonly slack: number;
 
   /** Number of the statement that decided it, or -1 for the shared clearance and for a rig. */
