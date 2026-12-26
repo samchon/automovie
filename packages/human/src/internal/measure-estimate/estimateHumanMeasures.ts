@@ -1,9 +1,11 @@
 import { AutoMovieGeometryDenseLinearAlgebraOperations } from "@automovie/geometry";
 import type { AutoMovieHumanSex } from "@automovie/interface";
 
+import { HUMAN_BONE_MEASURES } from "./HUMAN_BONE_MEASURES";
 import { HUMAN_MEASURE_TABLE } from "./HUMAN_MEASURE_TABLE";
 import type { HumanMeasureName } from "./HumanMeasureName";
 import type { IHumanMeasureEstimate } from "./IHumanMeasureEstimate";
+import { holdHumanMeasure } from "./holdHumanMeasure";
 
 /**
  * Every measure of a person, from those that are known.
@@ -11,11 +13,12 @@ import type { IHumanMeasureEstimate } from "./IHumanMeasureEstimate";
  * The measures of a sex are normal and vary together. The known ones give the hidden
  * traits of the person, and these give the rest: the conditional mean of the joint
  * distribution. Any set of known measures serves, also an empty one, which gives the
- * averages. A measure far from its mean is taken as it is, and what depends on it is
- * carried along the same straight lines.
+ * averages. A measure far from its mean is taken as it is, and the flesh that depends on it
+ * is carried along the same straight lines. The bones learn of flesh only as far as the
+ * survey reaches.
  *
  * The traits are one symmetric system of twelve equations, about 20,000 products in all
- * for one person.
+ * for one person. A person whose flesh lies beyond the survey has it solved for two right sides.
  *
  * @param given Known measures, mm, and the mass in kg.
  */
@@ -33,11 +36,14 @@ export function estimateHumanMeasures(
   const rows: number[][] = Array.from({ length: size }, (_, i): number[] =>
     Array.from({ length: size }, (__, j): number => (i === j ? 1 : 0)));
   const right: number[] = new Array<number>(size).fill(0);
+  const held: number[] = new Array<number>(size).fill(0);
   for (const [name, { mean, spread, loadings, own }] of measures) {
     const value: number | undefined = given[name];
     if (value === undefined) continue;
+    const hold: number = holdHumanMeasure(name, value, sex, given.stature);
     loadings.forEach((loading, i): void => {
       right[i]! += (loading * (value - mean)) / spread / own;
+      held[i]! += (loading * (hold - mean)) / spread / own;
       loadings.forEach((other, j): void => {
         rows[i]![j]! += (loading * other) / own;
       });
@@ -46,7 +52,9 @@ export function estimateHumanMeasures(
   // One on the diagonal and a sum of squares have no smaller pivot than one.
   const solve: (right: readonly number[]) => number[] =
     AutoMovieGeometryDenseLinearAlgebraOperations.prepareDenseCholesky(rows)!;
-  const traits: readonly number[] = solve(right);
+  const flesh: readonly number[] = solve(right);
+  // Within the survey nothing is held, and one solution serves both.
+  const bones: readonly number[] = held.every((value, i) => value === right[i]) ? flesh : solve(held);
   return Object.fromEntries(
     measures.map(([name, { mean, spread, loadings, own }]): [HumanMeasureName, IHumanMeasureEstimate] => {
       const value: number | undefined = given[name];
@@ -54,7 +62,7 @@ export function estimateHumanMeasures(
         name,
         value === undefined
           ? {
-              value: mean + spread * dot(loadings, traits),
+              value: mean + spread * dot(loadings, HUMAN_BONE_MEASURES.has(name) ? bones : flesh),
               deviation: spread * Math.sqrt(own + dot(loadings, solve(loadings))),
             }
           : { value, deviation: 0 },
