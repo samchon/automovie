@@ -21,6 +21,7 @@ import type { IMassPart } from "./IMassPart";
 import type { IMassReading } from "./IMassReading";
 import type { IReserveReader } from "./IReserveReader";
 import { MASS_READING } from "./MASS_READING";
+import { bearWeight } from "./bearWeight";
 import { listMassParts } from "./listMassParts";
 import { listMovementParts } from "./listMovementParts";
 import { placeContactAt } from "./placeContactAt";
@@ -48,7 +49,7 @@ import { stepBeside } from "./stepBeside";
  * Something without a mass, and a contact without a friction, are `missing`.
  */
 export function prepareReserveReader(
-  { staging, schedule, pieces, bodies, phase, contacts, applied, tolerance }: IProps,
+  { staging, schedule, pieces, bodies, phase, contacts, applied, tolerance, moved = false }: IProps,
 ): IAutoMovieStagingResult<IReserveReader> {
   const { gravity } = staging.staging;
   const unknown: AutoMovieKinematicsMassMovement.IContact | undefined = contacts.find(
@@ -168,7 +169,13 @@ export function prepareReserveReader(
       second === step.end,
       interior,
     );
-    let { force, moment } = own;
+    const isMoved: boolean = moved && !part.still && V.length(gravity) > 0;
+    let { force, moment }: Pick<typeof own, "force" | "moment"> = isMoved
+      ? {
+          force: V.scale(gravity, -masses.reduce((sum, { mass }) => sum + mass, 0)),
+          moment: { x: 0, y: 0, z: 0 },
+        }
+      : own;
     const from: AutoMovieCompilerSide = second < part.end ? "right" : "left";
     const vectorOf = (curve: IAutoMovieStagedCurve): Vector => {
       const values: Float64Array = new Float64Array(3);
@@ -184,7 +191,17 @@ export function prepareReserveReader(
       if (twist) moment = V.subtract(moment, vectorOf(twist));
     }
     let bearing: IBearingReader;
-    if (resting !== null) {
+    if (isMoved) {
+      const borne: readonly AutoMovieKinematicsMassSupport.IContact[] = bearWeight(
+        contacts.map((contact) => placeContactAt(contact, part, second, from)),
+        V.scale(gravity, -1 / V.length(gravity)),
+      );
+      // Whoever moves it bears it too where nothing lies under it.
+      if (borne.length === 0) return { success: true, value: Infinity };
+      if (lastPlaced === null || !sameSupportContacts(lastPlaced.contacts, borne))
+        lastPlaced = { contacts: borne, reader: prepareBearingReader(borne, gravity, tolerance, supportSolver) };
+      bearing = lastPlaced.reader;
+    } else if (resting !== null) {
       bearing = resting;
     } else {
       const placed: readonly AutoMovieKinematicsMassSupport.IContact[] = contacts.map(
@@ -224,6 +241,13 @@ interface IProps {
 
   /** Greatest error of a reading, metres. */
   readonly tolerance: number;
+
+  /**
+   * Whether something that nobody states moves the bodies, instead of what bears them. It then
+   * gives what speeds them up and what friction takes, and the contacts bear their weight alone.
+   * Absent, all that they ask for comes from the contacts and from what is applied.
+   */
+  readonly moved?: boolean;
 }
 
 /** The parts of the mass as they were read at a second. */

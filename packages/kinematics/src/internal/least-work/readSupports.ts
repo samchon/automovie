@@ -46,6 +46,11 @@ import { wholeBody } from "./wholeBody";
  *
  * All joints of the bodies shift their mass, so a fault opens all of them.
  *
+ * A thing without joints that only fixed bodies bear cannot move itself, and they do not move it
+ * either. So whatever its statements let it do is done to it from outside, by a force that follows
+ * from its movement and is no demand on its contacts. It has to lie on them with its weight alone,
+ * unless the forces from outside are given.
+ *
  * @param keep Gives the answers of the last look that still stand.
  * @returns One answer for each group in each phase. Their order does not depend on the movement.
  */
@@ -208,6 +213,7 @@ function testGroup(
         contacts: contacts.value,
         applied,
         tolerance: RESOLUTION * near,
+        moved: applied.length === 0 && !rig.links.some(({ count }): boolean => count > 0),
       })
     : contacts;
   if (!reader.success)

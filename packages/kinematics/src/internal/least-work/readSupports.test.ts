@@ -65,6 +65,43 @@ test("support answers distinguish an unknown force from a known zero in either e
     }
 });
 
+test("a thing without joints is moved from outside and only has to lie on what bears it", (): void => {
+  const rigs: readonly IAutoMovieResolvedBody[] = partedLoad().staging.bodies;
+  const jointed: IAutoMovieRig = rigs[1]!.rig.rig;
+  const thing: IAutoMovieRig = { ...jointed, joints: [], links: [jointed.links[0]!] };
+  /** What is missing over a second in which the thing goes along +X on a floor of 1 m, from a place and with an even acceleration. */
+  function missing(rig: IAutoMovieRig, from: number, acceleration: number): readonly number[] {
+    const { staging, schedule, motion }: playStated.IPlayed = playStated({
+      end: 0.2,
+      bodies: [{ id: "floor", rig: rigs[0]!.rig.rig, fixed: true }, { id: "load", rig, place: [[from, 0, acceleration / 2], 0, 0] }],
+      statements: [{
+        type: "relation", id: "touch", meet: "surfaces", during: spanOf(atMoment("start")),
+        a: onBody("floor", "face"), b: onBody("load", "face"), hold: { x: { type: "open" }, z: { type: "open" } },
+      }],
+    });
+    const props: Checking.IProps = {
+      staging, schedule, pieces: viewPieces(staging, motion),
+      reads: acceptStaged(AutoMovieKinematicsStatementReads.find({ staging })),
+      clearances: [], masses: [], wanted: [], interval: motion.interval, last: null,
+    };
+    const [found, ...rest] = acceptStaged(readSupports(props, keepAnswers(props)));
+    assert.deepEqual([rest, found!.untested], [[], []]);
+    return found!.violations.map(({ remains }): number => remains.value);
+  }
+  // The friction of 0.6 gives 5.9 m/s2 at most, so whoever moves the thing gives the 8 m/s2.
+  assert.deepEqual(missing(thing, 0, 0), []);
+  assert.deepEqual(missing(thing, 0, 8), []);
+  // Its middle lies 0.4 m beyond the edge at the begin and goes on by a t^2 / 2 in 0.2 s, which no push from the side makes up for.
+  for (const [acceleration, beyond] of [[0, 0.4], [8, 0.56]] as const) {
+    const [amount, ...rest] = missing(thing, 0.9, acceleration);
+    assert.ok(amount !== undefined && Math.abs(Math.abs(amount) - beyond) <= 1e-6, `${amount} m at ${acceleration} m/s2`);
+    assert.deepEqual(rest, []);
+  }
+  // What has joints moves itself, by its contacts alone.
+  assert.deepEqual(missing(jointed, -0.2, 0), []);
+  assert.equal(missing(jointed, -0.2, 8).length, 1);
+});
+
 test("support answers retain empty slots without reading joint coordinates for unborne bodies", (): void => {
   let visits: number = 0;
   function observe(input: Checking.IProps): readonly IFindings[] {
