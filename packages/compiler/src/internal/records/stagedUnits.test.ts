@@ -30,6 +30,12 @@ const CHAIN: Asked = [[0, 0], [0.8, 15], [1.7, -20], [2.6, 5], [3.5, 30], [4.4, 
 /** Both ends and one moment between them, which is all that the count of the solves needs. */
 const FEW: readonly [lever: Asked, chain: Asked] = [[[0, 0], [4, 30], [7, 0]], [[0, 0], [3.5, 30], [7, 0]]];
 
+/**
+ * How many different angles each body is asked for. A pose that is asked again takes the answer that the
+ * same hinge got before, so both ends of a body are one solve.
+ */
+const [LEVER_POSES, CHAIN_POSES]: readonly number[] = FEW.map((asked) => new Set(asked.map(([, angle]) => angle)).size);
+
 /** Degrees by which two solutions of the same equations may differ, some thousand roundings of an angle. */
 const ROUNDING: number = 1e-10;
 
@@ -200,16 +206,16 @@ describe("An edit of one angle in a staging of two bodies that share nothing", (
     const session: ReturnType<typeof open> = open();
     try {
       session.compile(createFew(30));
-      const moments: number = FEW[0].length + FEW[1].length;
+      const poses: number = LEVER_POSES! + CHAIN_POSES!;
       const cold: readonly string[] = session.take().computed(POSE);
-      assert.equal(cold.length, moments);
-      assert.equal(new Set(cold).size, moments);
+      assert.equal(cold.length, poses);
+      assert.equal(new Set(cold).size, poses);
 
       session.compile(createFew(35));
       const edited: IWork = session.take();
       assert.equal(edited.computed(POSE).length, 1);
       assert.match(edited.computed(POSE)[0]!, /lever-4\b.*\/lever$/);
-      assert.equal(edited.reused(POSE), moments - 1);
+      assert.equal(edited.reused(POSE), poses - 1);
       assert.ok(edited.computed("stagingCompilation.approach").every((unit) => !unit.endsWith("/chain")));
       for (const rig of ["canonicalRig", "rig", "rigClearance"]) assert.deepEqual(edited.computed(`stagingCompilation.${rig}`), [], rig);
     } finally {
@@ -235,7 +241,7 @@ describe("A lever in a staging that is edited around it", (): void => {
       const [session, fresh]: readonly ReturnType<typeof open>[] = [open(), open()];
       try {
         session!.compile(alone);
-        assert.equal(ofLever(session!.take()).length, FEW[0].length);
+        assert.equal(ofLever(session!.take()).length, LEVER_POSES);
         const kept: IAutoMovieStagedMotion = session!.compile(after);
         assert.deepEqual(ofLever(session!.take()), []);
         assert.deepEqual(kept, fresh!.compile(after));
@@ -255,7 +261,7 @@ describe("A lever in a staging that is edited around it", (): void => {
         return motion;
       });
       // A session keeps the last two answers to each question, so the way back finds the one before the edit.
-      assert.deepEqual(solved, [FEW[0].length + FEW[1].length, 1, 0]);
+      assert.deepEqual(solved, [LEVER_POSES! + CHAIN_POSES!, 1, 0]);
       assert.deepEqual(back, first);
     } finally {
       session.close();
