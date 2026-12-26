@@ -39,6 +39,23 @@ test("it changes nothing before the bones, beside them or at the other stations"
   for (const place of [0, 2]) assert.ok(Math.abs(back(plain, place) - back(flat, place)) < 1e-9);
 });
 
+test.each([["front", 90, 1], ["behind", 270, -1]] as const)("a corner %s bends the median alone and is round beside it", (corner, median, way): void => {
+  const stations: IHumanLimbForm.IStation[] = [0.5, 0.3, 0.1, 0.1, 0.1].map((front, place) => ({
+    place, girth: {}, ratio: 1.2, square: 0, side: 0, front: way * front, median: { middle: 0 }, ...(place === 2 && { corner }),
+  }));
+  const skin: IHumanLimbSkin = shapeHumanLimb({ stations, swellings: {}, reach: { from: 0, root: 0, to: 4, depth: 0 } }, stations.map(() => RADIUS), {});
+  const STEP: number = 1e-3;
+  const height = (place: number, direction: number): number =>
+    skin.middle(place)[1] + skin.radius(place, direction) * Math.sin(direction * Math.PI / 180);
+  /** How much the slope of the skin changes at the corner, in millimetres a bone. */
+  const bend = (direction: number): number =>
+    Math.abs(height(2 + STEP, direction) - 2 * height(2, direction) + height(2 - STEP, direction)) / STEP;
+  // The front has fallen by a fifth of the radius in each bone and stays there.
+  assert.ok(bend(median) > 0.1 * RADIUS, `${bend(median)}`);
+  for (const aside of [45, 60]) for (const direction of [median - aside, median + aside])
+    assert.ok(bend(direction) < 0.02 * bend(median), `${bend(direction)} at ${direction}`);
+});
+
 test("a limb that is even at its first station is greatest there and runs alike on both sides", (): void => {
   const stations: IHumanLimbForm.IStation[] = [0, 1, 2].map((place) => ({ place, girth: {}, ratio: 1.2, square: 0, side: 0, front: 0.1 }));
   const skin: IHumanLimbSkin = shapeHumanLimb(
