@@ -1,10 +1,14 @@
 import { AutoMovieGeometryMotionSampling } from "@automovie/geometry";
+import type { AutoMovieCompilerSide } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { IMeasureRange } from "./IMeasureRange";
+import type { IMeasureSource } from "./IMeasureSource";
 import { boundNumber } from "./boundNumber";
 import { halveMeasure } from "./halveMeasure";
 import { instantRange } from "./instantRange";
+import { sampleMeasure } from "./sampleMeasure";
 import { sampleSeen } from "./sampleSeen";
 import { seenSeconds } from "./seenSeconds";
 import { traceSource } from "./traceSource";
@@ -28,8 +32,8 @@ describe("seenSeconds", (): void => {
         least: boundNumber(-1), most: boundNumber(upper), tolerance: 0,
       }, 1 / 16, cut / 4);
       assert.equal(parts.length, 2);
-      // Both parents and their four children take at most three readings each.
-      assert.ok(reads <= 18);
+      // A parent reads its ends and its middle, and its children only their own middles and the middle from the left.
+      assert.equal(reads, 2 * 6);
       for (const [index, { interval, value, keeps, above, below }] of parts.entries()) {
         assert.deepEqual(interval, { start: index * cut, end: (index + 1) * cut });
         assert.equal(keeps, upper === 3);
@@ -61,6 +65,25 @@ describe("seenSeconds", (): void => {
     const coarse = halveMeasure(source, interval, null, 1, 0.0001);
     assert.equal(coarse.length, 1);
     assert.ok(halveMeasure(source, interval, null, 0.001, 0.0001).length > coarse.length);
+  });
+
+  test("a picture is measured once from each side, however often its part is halved", (): void => {
+    const asked: string[] = [];
+    const measure = (second: number, side: AutoMovieCompilerSide): IMeasureRange => {
+      asked.push(`${side} ${second}`);
+      return instantRange(8 * second * second);
+    };
+    const ask = (sampler: Pick<IMeasureSource, "enclose" | "read">) => {
+      asked.length = 0;
+      const parts = halveMeasure({ unit: "m", cuts: [], ...sampler }, { start: 0, end: 1 }, null, 0.0002, 0.001);
+      return { parts, asked: asked.length, seconds: new Set(asked).size };
+    };
+    const once = ask(sampleSeen(measure));
+    const again = ask({ read: measure, enclose: (start, end) => sampleMeasure(measure, start, end, null) });
+    assert.deepEqual(once.parts, again.parts);
+    assert.equal(once.asked, once.seconds);
+    assert.equal(once.seconds, again.seconds);
+    assert.ok(again.asked > 2 * once.asked,`${again.asked} readings of ${once.asked} seconds`);
   });
 
   test("a trace cannot discard a measured peak between its quarter points", (): void => {

@@ -23,7 +23,7 @@ import { nearestPairs } from "./nearestPairs";
 import { openMeasure } from "./openMeasure";
 import { prepareFramePlayer } from "./prepareFramePlayer";
 import { rangeOf } from "./rangeOf";
-import { sampleMeasure } from "./sampleMeasure";
+import { sampleSeen } from "./sampleSeen";
 import { setLinks } from "./setLinks";
 
 /**
@@ -123,17 +123,7 @@ export function sourceSolids(
       !sampled && read.value.every(({ exact }) => exact) ? "proof" : "samples",
     );
   };
-  // The bound, its subdivisions and the least distance ask for many of the
-  // same observations. The two sides of a knot need separate readings.
-  const samples = new Map<string, IMeasureRange | IMeasureOpen>();
-  const sample = (second: number, side: AutoMovieCompilerSide): IMeasureRange | IMeasureOpen => {
-    const key = `${side}:${Object.is(second, -0) ? "-0" : second}`;
-    const prior = samples.get(key);
-    if (prior) return prior;
-    const found = measure(second, side, true);
-    samples.set(key, found);
-    return found;
-  };
+  const { enclose } = sampleSeen((second, side) => measure(second, side, true));
   const knots = new Set<number>();
   if (!("type" in first)) {
     const covered = new Set<number>();
@@ -157,7 +147,7 @@ export function sourceSolids(
       ...motion.relations.flatMap((relation) => [relation.interval.start, relation.interval.end]),
     ],
     read: (second, side) => measure(second, side, false),
-    enclose: (start, end) => sampleMeasure(sample, start, end, null),
+    enclose,
   };
 }
 
