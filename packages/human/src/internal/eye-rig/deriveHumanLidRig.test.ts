@@ -1624,6 +1624,22 @@ describe("deriveHumanLidRig", (): void => {
               }
   });
 
+  test.each(Object.entries(EYES))("a widened eye gives way as it blinks, %s eye", (_size, eye): void => {
+    const { rig, lids } = syntheticLids(eye);
+    const skin: IHumanSkinPoser = skinOf(rig, lids);
+    const { eyeBlink, eyeWide } = HUMAN_FACE_MOTIONS;
+    for (const { upper, contact } of lids.sides)
+      for (const blink of [0, 0.5, 1])
+        for (const wide of [0, 0.5, 1]) {
+          const suffix: string = upper.startsWith("left") ? "Left" : "Right";
+          const stood: number = lidAngle(skin, skin.place([
+            { coordinate: { of: `eyeBlink${suffix}` }, value: blink }, { coordinate: { of: `eyeWide${suffix}` }, value: wide },
+          ]), upper);
+          const asked: number = contact * (eyeBlink!.lids!.upper * blink + eyeWide!.lids!.upper * wide * (1 - blink));
+          assert.ok(nclose(stood, asked, 1e-9), `${upper} at ${stood} for ${asked}, blink ${blink}, wide ${wide}`);
+        }
+  });
+
   test.each(Object.entries(EYES))("vertices far from the eye change nothing in its lids, %s eye", (_size, { radius }): void => {
     const centre: AutoMovieVector3Tuple = [0.08, 1.58, 0.032];
     const globe: number[] = Array.from({ length: 17 }, (_, i): number[] => {

@@ -23,7 +23,8 @@ export function readHumanLidChannels(
       if (!follower || !moved.has(follower.coordinate.of) || follower.factor !== -1) return [];
       const { of: joint, axis } = follower.coordinate;
       return given
-        .filter(({ coordinate }) => names.has(coordinate.of))
+        // A term times another channel is what the first one gives way before that one.
+        .filter(({ coordinate, times }) => names.has(coordinate.of) && times === undefined)
         .map(({ coordinate, factor }) => ({
           channel: coordinate.of,
           joint,

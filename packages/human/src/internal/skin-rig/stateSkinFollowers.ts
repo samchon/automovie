@@ -35,13 +35,13 @@ export function stateSkinFollowers({ joints, expressionJoints, helpers }: {
     terms.set(key, [...(terms.get(key) ?? []), term]);
   };
   for (const motion of expressionJoints) {
-    const { channel, joint, way = [] } = motion;
+    const { channel, joint, way = [], yields } = motion;
     const coordinate = { of: channel };
     const move = (axis: string, read: (stage: Omit<IHumanChannelMotion.IStage, "at">) => number): void => {
       const full: number = read(motion);
       const passed: readonly number[] = way.map(read);
       // A straight way is one factor.
-      give(joint, axis, passed.every((value, i) => value === full * way[i]!.at)
+      const term: ITerm = passed.every((value, i) => value === full * way[i]!.at)
         ? { coordinate, factor: full }
         : {
             coordinate,
@@ -53,7 +53,9 @@ export function stateSkinFollowers({ joints, expressionJoints, helpers }: {
                 { at: 1, value: full },
               ],
             },
-          });
+          };
+      give(joint, axis, term);
+      if (yields !== undefined) give(joint, axis, { ...term, factor: 0 - term.factor, times: { of: yields } });
     };
     move("flexion", ({ flexion }) => flexion);
     move("abduction", ({ abduction }) => abduction);

@@ -22,3 +22,16 @@ test("the motions of an eye that can act together are grouped once, smaller grou
     assert.ok(names.includes(name), name);
   assert.ok(names.every((name): boolean => !(name.includes("eyeLookDown") && name.includes("eyeLookUp"))));
 });
+
+test("a channel that gives way before another one is in no group with it", (): void => {
+  const names: string[] = listHumanLidGroups([
+    { name: "eyeBlinkLeft", lid: "upper" },
+    { name: "eyeWideLeft", lid: "upper", yields: "eyeBlinkLeft" },
+    { name: "eyeSquintLeft", lid: "lower" },
+    { name: "eyeLookUpLeft", axis: "flexion", angle: -25 },
+  ]).map(nameHumanLidGroup);
+  assert.deepEqual(names, [
+    "eyeBlinkLeft_eyeSquintLeft", "eyeBlinkLeft_eyeLookUpLeft", "eyeWideLeft_eyeSquintLeft", "eyeWideLeft_eyeLookUpLeft", "eyeSquintLeft_eyeLookUpLeft",
+    "eyeBlinkLeft_eyeSquintLeft_eyeLookUpLeft", "eyeWideLeft_eyeSquintLeft_eyeLookUpLeft",
+  ]);
+});

@@ -18,8 +18,8 @@ export function listHumanLidMotions(
   const motions: Map<string, HumanLidMotion> = new Map();
   for (const { channel, lid } of listHumanLidKeyRows()) {
     const name: string = `${channel}${suffix}`;
-    if (!motions.has(name) && joints.some((row): boolean => row.channel === name))
-      motions.set(name, { name, lid });
+    const own: IHumanChannelMotion | undefined = joints.find((row): boolean => row.channel === name);
+    if (own && !motions.has(name)) motions.set(name, { name, lid, ...(own.yields !== undefined && { yields: own.yields }) });
   }
   for (const { channel, joint, flexion, twist } of joints)
     if (joint === eye && (flexion !== 0 || twist !== 0))

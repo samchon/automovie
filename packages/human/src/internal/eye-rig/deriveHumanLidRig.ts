@@ -276,12 +276,16 @@ export function deriveHumanLidRig(input: {
         max: contact,
       }),
     );
-    for (const [name, shares] of listHumanLidShares()) {
-      const channel: string = `${name}${left ? "Left" : "Right"}`;
+    const suffix: string = left ? "Left" : "Right";
+    for (const [name, shares, before] of listHumanLidShares()) {
+      const channel: string = `${name}${suffix}`;
       const way: number = readHumanGain(input.gains, channel) * contact;
       for (const [joint, share] of [[upper, shares.upper], [lower, -shares.lower]] as const)
         if (share * way !== 0)
-          expressionJoints.push({ channel, joint, flexion: share * way, abduction: 0, twist: 0 });
+          expressionJoints.push({
+            channel, joint, flexion: share * way, abduction: 0, twist: 0,
+            ...(before !== undefined && { yields: `${before}${suffix}` }),
+          });
     }
     sides.push({
       eye: eye.bone,

@@ -7,4 +7,7 @@ export interface IHumanLidChannel {
 
   /** The lid that it carries farther than every other channel does. */
   readonly lid: keyof IHumanFaceMotion.ILids;
+
+  /** The channel of the same eye before which it gives way. */
+  readonly yields?: string;
 }

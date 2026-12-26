@@ -25,6 +25,9 @@ export interface IHumanChannelMotion {
    * channel that does not go there in a straight line. It goes in a straight line between them.
    */
   way?: readonly IHumanChannelMotion.IStage[];
+
+  /** The channel before which this motion gives way: its weight takes as great a share of the motion away. */
+  yields?: string;
 }
 export namespace IHumanChannelMotion {
   /** The joint at one weight of the channel. */
