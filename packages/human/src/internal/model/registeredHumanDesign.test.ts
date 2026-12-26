@@ -44,7 +44,8 @@ describe("an asymmetric design through the public wearer, posed skin and detache
     });
     const { parameters, massKg } = Human.fromRecord({ sex: "male", measures: { stature: 1790 } });
     skin = {
-      type: "skin", id: "surface", detail: "coordinates",
+      // Whose weights and vertices these are shows on few vertices as well as on many.
+      type: "skin", id: "surface", detail: "coordinates", accuracy: 0.001,
       human: { type: "human", id: "subject", massKg, parameters: {
         ...parameters, design: { targets: [
           { name: "headHeight", reference: "stature", ratio: 0.14 },
