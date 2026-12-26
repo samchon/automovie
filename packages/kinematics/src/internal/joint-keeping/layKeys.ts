@@ -14,6 +14,7 @@ import type { ITimed } from "../leg-solving/ITimed";
 import { nameSecond } from "../staging-opening/nameSecond";
 import { unitOf } from "../staging-opening/unitOf";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
+import { keyedAt } from "./keyedAt";
 import { listKeys } from "./listKeys";
 import { sharePace } from "./sharePace";
 
@@ -21,7 +22,8 @@ import { sharePace } from "./sharePace";
  * Lay coordinates from key to key by the pace that their row of keys states.
  *
  * What the solve found at the seconds of the keys is given as a base of the body alone, so a
- * pace runs between wanted values as it runs between stated ones. Behind the last key a
+ * pace runs between wanted values as it runs between stated ones. A target between two keys takes
+ * the rate that the row has there, so it does not change the way. Behind the last key a
  * coordinate that still moves runs on as its pace leads it.
  *
  * Keys that cannot follow each other by their pace in the time between them are told, and are
@@ -52,9 +54,7 @@ export function layKeys(
   const { pace } = resolved.statement as Extract<IAutoMovieResolvedStatement["statement"], { readonly type: "keys" }>;
   const keys: ReturnType<typeof listKeys> = listKeys(resolved);
   const rateAt = (second: number, coordinate: number): number | null => {
-    const rate: number | null = keys
-      .filter(({ moment, use }) => schedule.seconds[moment] === second && use.coordinates.length === 1 && use.coordinates[0] === coordinate)
-      .at(-1)?.rate ?? null;
+    const rate: number | null = keyedAt(resolved, schedule.seconds, second).get(coordinate)?.rate ?? null;
     return rate === null
       ? null
       : rate - (sumAdded(props.added, now.body, second, "left")?.rates[coordinate] ?? 0);

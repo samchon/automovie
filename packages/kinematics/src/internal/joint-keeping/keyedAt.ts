@@ -1,5 +1,7 @@
-import type { IAutoMovieResolvedStatement } from "@automovie/interface";
+import type { IAutoMovieResolvedStatement, IAutoMovieStagedCurve } from "@automovie/interface";
 
+import { curveOfKeys } from "../motion-addition/curveOfKeys";
+import { cutCurve } from "../motion-measuring/cutCurve";
 import { listKeys } from "./listKeys";
 
 /**
@@ -7,7 +9,7 @@ import { listKeys } from "./listKeys";
  *
  * It is a key's own second, or any second between two keys of a keyed pace. Between the keys
  * of another pace nothing is wanted, because the pace alone leads there. Between keyed ones
- * the value lies on the straight line, which is where a solve may start and no demand.
+ * the value and its rate are those of the way by which the row is measured. A solve may start there.
  */
 export function keyedAt(
   resolved: IAutoMovieResolvedStatement,
@@ -44,19 +46,13 @@ export function keyedAt(
         { value: isAlone ? own.value : null, rate: isAlone ? own.rate : null };
     else {
       if (statement.pace.type !== "keyed") continue;
-      let next: number = -1;
-      for (let i: number = 0; i < row.length; ++i) {
-        if (seconds[row[i]!.moment]! > second) {
-          next = i;
-          break;
-        }
-      }
-      if (next < 1) continue;
-      const [before, after] = [row[next - 1]!, row[next]!];
-      const [from, to] = [seconds[before.moment]!, seconds[after.moment]!];
-      const share: number = (second - from) / (to - from);
-      one =
-        { value: isAlone ? before.value + share * (after.value - before.value) : null, rate: null };
+      const way: IAutoMovieStagedCurve | number | null = curveOfKeys(
+        row.map(({ moment, value, rate }) => ({ second: seconds[moment]!, value, rate })),
+      );
+      if (way === null || typeof way === "number") continue;
+      if (second < way.times[0]! || way.times.at(-1)! < second) continue;
+      const [value, rate] = cutCurve(way, 0, second);
+      one = { value: isAlone ? value! : null, rate: isAlone ? rate! : null };
     }
     for (let i: number = 0; i < coordinates.length; ++i)
       wanted.set(coordinates[i]!, one);
@@ -69,6 +65,6 @@ interface IWanted {
   /** Its value, or `null` when it is one of several that share a value. */
   readonly value: number | null;
 
-  /** Its rate where a key states one alone for it, or `null`. */
+  /** Its rate alone, or `null` when it shares one and at a key that states none. */
   readonly rate: number | null;
 }

@@ -6,8 +6,8 @@ import type {
 import { rollingEnds } from "../contact-resting/rollingEnds";
 import type { IKeyedRun } from "../joint-keeping/IKeyedRun";
 import type { IStated } from "../joint-keeping/IStated";
+import { keyedAt } from "../joint-keeping/keyedAt";
 import { keyedRuns } from "../joint-keeping/keyedRuns";
-import { listKeys } from "../joint-keeping/listKeys";
 import { statedBy } from "../joint-keeping/statedBy";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IRootSection } from "../root-carrying/IRootSection";
@@ -158,14 +158,11 @@ export function planApproaches(
     for (const [start, list] of lists) {
       const last: number = targets[list[list.length - 1]!]!.second;
       const run = runs.find(({ interval }) => interval.start <= start && start < interval.end);
-      // A lasting constraint splits the plan, but a key on this very axis
-      // can explicitly carry its pace through the cut. An unstated speed
+      // A lasting constraint splits the plan, but a row that states the speed of this
+      // very axis there carries its pace through the cut. An unstated speed
       // still leaves the next approach to the constraint.
       const stands: boolean = keptBehindSet.has(start) && (run === undefined ||
-        freedom === "root" || !listKeys(staging.statements[run.statement]!).some(
-          ({ moment, use, rate }) => rate !== null && seconds[moment] === start &&
-            use.coordinates.length === 1 && use.coordinates[0] === freedom,
-        ));
+        freedom === "root" || (keyedAt(staging.statements[run.statement]!, seconds, start).get(freedom)?.rate ?? null) === null);
       // A continuing base takes the coordinate back at the wish.
       let until: number = freedom !== "root" && stated.some((one) => one.start <= last && last < one.end)
         ? last
