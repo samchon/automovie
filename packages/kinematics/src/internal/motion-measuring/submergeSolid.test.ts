@@ -41,6 +41,21 @@ describe("The volume of a solid below a plane", (): void => {
     assert.ok(least <= 2 * Math.PI && most >= 2 * Math.PI && most - least < 0.02 * Math.PI);
   });
 
+  test("a round solid that the plane does not cut has none or all of its volume", (): void => {
+    const tin: ISubmergible = submerge({ ...PLAIN, kind: "cylinder", radius: 1, halfLength: 2 });
+    const pill: ISubmergible = submerge({ ...PLAIN, kind: "capsule", radius: 1, halfLength: 2 });
+    // Leaning by 3 to 4, the tin reaches 0.6 * 1 + 0.8 * 2 from its middle and the pill 1 + 0.8 * 2.
+    for (const [solid, reach, whole] of [[tin, 2.2, 4 * Math.PI], [pill, 2.6, (16 * Math.PI) / 3]] as const) {
+      for (const [least, most] of [solid.below(-reach - 1e-9, 0.6, 0.8, 0), solid.below(-reach - 1e-9, 0, -0.8, 0.6)]) {
+        near(least, whole);
+        near(most, whole);
+      }
+      assert.deepEqual(solid.below(reach + 1e-9, 0.6, 0.8, 0), [0, 0]);
+      const [least, most] = solid.below(0.1 - reach, 0.6, 0.8, 0);
+      assert.ok(least < whole && most > least);
+    }
+  });
+
   test("a capsule lies between two solids of flat faces", (): void => {
     const pill: ISubmergible = submerge({ ...PLAIN, kind: "capsule", radius: 1, halfLength: 2 });
     const whole: number = 4 * Math.PI + (4 * Math.PI) / 3;
