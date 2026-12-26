@@ -13,30 +13,43 @@ const LEVEL: number = 1e-3;
 const ROUNDS: number = 40;
 
 /**
- * The median of the back from the waist up to cervicale, as one arc.
+ * How far below cervicale the back stands farthest out, against the height between cervicale and the waist. It lies 145 mm
+ * down on women and 184 on men, whose hollow of the waist is 370 and 420 down.
+ */
+const FARTHEST: Readonly<Record<IAutoMovieHumanBodyMeasures["sex"], number>> = { female: 0.39, male: 0.44 };
+
+/**
+ * The median of the back from the waist up to cervicale.
  *
- * It leaves the hollow of the waist upright and runs forward to cervicale over its farthest
- * point, two thirds of the way up at the middle thoracic vertebrae where both ends lie one over
- * the other. The person's tape over the back says how far it stands out. With the mean tapes
- * of 2,208 women and 1,774 men the steepest parts of the arc lie 55 and 57 degrees apart.
- * Surface topography has 50.1 (8.2) and 49.6 (8.6) for that angle.
+ * From cervicale it turns evenly to its farthest point, where it is upright. From there it runs
+ * into the hollow of the waist, which it leaves upright too, and is steepest halfway between the two.
+ * Laid through the mean vertebral angles of 132 women and 69 men, the upper part is off by 1.5 mm at most. The
+ * person's tape over the back says how far it stands out. With the mean tapes of 2,208 women
+ * and 1,774 men the steepest parts lie 51 and 53 degrees apart, as on the backs of two other groups.
  *
- * ESTIMATE: one cubic stands for the row of the vertebrae.
+ * ESTIMATE: a parabola and a cubic stand for the row of the vertebrae.
  *
  * @param waist Back of the waist on the median, in millimetres.
  * @param nape Back neck point, in millimetres.
- * @returns Where the arc meets the section of a place, before the bones in millimetres. A place below the waist or
+ * @returns Where the back meets the section of a place, before the bones in millimetres. A place below the waist or
  *   above the nape has none.
- * @reference ANSUR 1988 (NATICK/TR-89/044) waist back length, natural indentation; Bioengineering 2022 (PMC9774435) table 4.
+ * @reference ANSUR 1988 (NATICK/TR-89/044) waist back length, natural indentation; Bioengineering 2022 (PMC9774435) table 4;
+ *   Frontiers in Rehabilitation Sciences 2026 (10.3389/fresc.2026.1930857); PMC8557038 and PMC6078251 for the angle.
  */
 export function layHumanBack(
   frame: ReturnType<typeof frameHumanLimb>, waist: AutoMovieVector3Tuple, nape: AutoMovieVector3Tuple,
-  body: Partial<Pick<IAutoMovieHumanBodyMeasures, "backNeckToWaist" | "waistHeight">>,
+  body: Pick<IAutoMovieHumanBodyMeasures, "sex"> & Partial<Pick<IAutoMovieHumanBodyMeasures, "backNeckToWaist" | "waistHeight">>,
 ): (place: number) => number | undefined {
   const rise: number = nape[1] - waist[1];
-  // Along the straight line to a nape before the waist, the back would leave the hollow forwards and turn twice.
-  const arc = (deep: number) => (share: number): AutoMovieVector3Tuple =>
-    [0, waist[1] + rise * share, waist[2] + share * share * (nape[2] - waist[2] - deep * 27 / 4 * (1 - share))];
+  const high: number = 1 - FARTHEST[body.sex];
+  /** How far a nape before the waist lies before it. A farthest point before the waist would turn the back once more. */
+  const least: number = Math.max(0, nape[2] - waist[2]);
+  /** @param deep How much farther behind the nape than that the back stands. */
+  const arc = (deep: number) => (share: number): AutoMovieVector3Tuple => {
+    const far: number = nape[2] - least - deep;
+    const [low, up]: [number, number] = [Math.min(1, share / high), Math.max(0, (share - high) / (1 - high))];
+    return [0, waist[1] + rise * share, waist[2] + (far - waist[2]) * low * low * (3 - 2 * low) + (nape[2] - far) * up * up];
+  };
   const long = (deep: number): number => {
     const at: (share: number) => AutoMovieVector3Tuple = arc(deep);
     return Array.from({ length: PIECES }, (_, i) => V.norm(V.sub(at((i + 1) / PIECES), at(i / PIECES)))).reduce((sum, one) => sum + one, 0);
