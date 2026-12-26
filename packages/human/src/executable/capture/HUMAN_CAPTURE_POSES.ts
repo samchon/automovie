@@ -32,5 +32,5 @@ export const HUMAN_CAPTURE_POSES = [
   "report-dressed",
 ] as const;
 
-/** A named matrix, a commissioned survey or the separate clothed comparison. */
-export type HumanCaptureMatrixName = (typeof HUMAN_CAPTURE_POSES)[number] | "survey" | "portrait";
+/** A named matrix, a commissioned survey, the separate clothed comparison or the head down to the neck. */
+export type HumanCaptureMatrixName = (typeof HUMAN_CAPTURE_POSES)[number] | "survey" | "portrait" | "head";

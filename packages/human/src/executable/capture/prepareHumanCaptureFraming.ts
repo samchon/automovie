@@ -64,12 +64,13 @@ export function prepareHumanCaptureFraming(
 
   const { mouth }: { mouth: IAutoMovieHumanOralAnatomy } = prepared;
   // The mouth is as wide as half of its picture, whose middle lies halfway down the widest opening.
-  const near: number = 2 * mouth.width / (1000 * AutoMovieGeometryMath.tan(camera.fov * Math.PI / 360));
+  const lens: number = AutoMovieGeometryMath.tan(camera.fov * Math.PI / 360);
+  const near: number = 2 * mouth.width / (1000 * lens);
   const lips: THREE.Vector3 = new THREE.Vector3(
     mouth.front / 1000, (mouth.stomion - AutoMovieHumanJawPose.opening(prepared, prepared.jaw.flexionLimit) / 2) / 1000, 0,
   );
 
-  function regionOf({ bones: own = [], joints = [], fixed }: IHumanCaptureRegion, pose: IAutoMovieRigPose): IHumanCaptureFraming {
+  function regionOf({ bones: own = [], joints = [], fixed, heights }: IHumanCaptureRegion, pose: IAutoMovieRigPose): IHumanCaptureFraming {
     const motions: ReadonlyMap<string, THREE.Matrix4> = motionsOf(pose);
     const shown: { readonly point: THREE.Vector3; readonly radius: number }[] = [
       ...own.flatMap((bone) => find(bones, bone).corners.map((corner) =>
@@ -83,6 +84,15 @@ export function prepareHumanCaptureFraming(
     for (const { point, radius: r } of shown)
       box.union(new THREE.Box3(point.clone().subScalar(r), point.clone().addScalar(r)));
     const aim: THREE.Vector3 = box.getCenter(new THREE.Vector3());
+    if (heights !== undefined) {
+      const [bottom, top]: readonly [number, number] = heights;
+      if (top <= bottom) throw new Error("A picture must end above the height at which it begins.");
+      return {
+        centre: model.object.localToWorld(aim).setY((bottom + top) / 2),
+        distance: (top - bottom) / (2 * lens),
+        overview,
+      };
+    }
     return {
       centre: model.object.localToWorld(aim.clone()),
       distance: humanCaptureSphereDistance(Math.max(...shown.map(({ point, radius: r }) => point.distanceTo(aim) + r))),

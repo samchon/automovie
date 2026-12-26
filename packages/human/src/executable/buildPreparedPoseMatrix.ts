@@ -36,6 +36,7 @@ import { buildHumanCaptureLashMatrix } from "./capture/eyelashes/buildHumanCaptu
 import { prepareHumanLashMount } from "./capture/eyelashes/prepareHumanLashMount";
 import { buildHumanCaptureHairMatrix } from "./capture/hair/buildHumanCaptureHairMatrix";
 import { prepareHumanAppearanceMount } from "./capture/hair/prepareHumanAppearanceMount";
+import { listHumanHeadShots } from "./capture/head/listHumanHeadShots";
 import { listHumanCaptureShots } from "./capture/listHumanCaptureShots";
 import { mountHumanCaptureFinish } from "./capture/mountHumanCaptureFinish";
 import { buildHumanOutfitMatrix } from "./capture/outfit/buildHumanOutfitMatrix";
@@ -179,6 +180,13 @@ export function buildPreparedPoseMatrix(
       "viseme-matrix": { build: () => buildHumanCaptureVisemeMatrix(figure) },
       "contact-matrix": contact,
       "contact-matrix-before": contact,
+      head: {
+        build: () => buildHumanCaptureSurvey(
+          figure,
+          listHumanHeadShots(humanBodyAnatomyResolve(author), surveyedOf(figure).pose),
+          { onPoseFaults: (found): void => console.error("The head follows an adjusted pose:", found) },
+        ),
+      },
       survey: {
         build: () => {
           const { pose: poseOf }: IHumanCaptureSurveyed = surveyedOf(figure);

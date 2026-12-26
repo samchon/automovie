@@ -9,7 +9,8 @@ import { subjects } from "./portraitSubjects";
 test("the portrait host offers the original adults separately from the numerical child", (): void => {
   const offered: Readonly<Record<string, IAutoMovieRenderDrawSubject>> = subjects();
   for (const name of Object.keys(HUMAN_TEST_PEOPLE))
-    assert.equal(Object.hasOwn(offered, name), name !== "child", name);
+    for (const subject of [name, `${name}@head`, `${name}.shape@head`])
+      assert.equal(Object.hasOwn(offered, subject), name !== "child", subject);
   assert.equal(Object.hasOwn(offered, "human.shape"), false);
 });
 
@@ -17,6 +18,8 @@ test("the cast portraits exclude measurement-only records", (): void => {
   const offered: Readonly<Record<string, IAutoMovieRenderDrawSubject>> = subjects();
   for (const [name, { parameters }] of Object.entries(HUMAN_CAST)) {
     const age: number | undefined = parameters.body.ageYears;
+    for (const subject of [`${name}@head`, `${name}.shape@head`])
+      assert.equal(Object.hasOwn(offered, subject), Object.hasOwn(offered, name), subject);
     if (Object.hasOwn(offered, name)) assert.ok(age !== undefined && age >= 18, name);
     else assert.ok(age === undefined || age < 18, name);
   }
