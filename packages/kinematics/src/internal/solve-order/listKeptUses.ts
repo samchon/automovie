@@ -7,6 +7,7 @@ import type { AutoMovieKinematicsValueOrder } from "../../services/AutoMovieKine
 import { numberUnknowns } from "../staging-reading/numberUnknowns";
 import type { IKeptUse } from "./IKeptUse";
 import { decidingStatements } from "./decidingStatements";
+import { holdsWhatItHas } from "./holdsWhatItHas";
 import { keptUnknowns } from "./keptUnknowns";
 import { listTimes } from "./listTimes";
 
@@ -15,7 +16,8 @@ import { listTimes } from "./listTimes";
  *
  * A frame that stays where it is at the begin or the end of its own statement is what this
  * statement would hold, so the statement does not decide it. One that keeps a direction
- * still holds the others at that moment, and decides with them.
+ * still holds the others at that moment, and decides with them. A relation that every pose
+ * of the moment meets decides no value of it, neither its own nor one of another statement.
  */
 export function listKeptUses(
   { staging, schedule, reads }: AutoMovieKinematicsValueOrder.IProps,
@@ -36,11 +38,9 @@ export function listKeptUses(
           const active: readonly number[] = Array.from(intervals.keys()).filter(
             (one: number): boolean => {
               const interval: IAutoMovieMotionInterval | null = intervals[one]!;
-              if (
-                interval === null || second < interval.start || second > interval.end
-              )
-                return false;
-              return one !== statement || value.of.type === "direction" || (second !== own.start && second !== own.end);
+              if (interval === null || second < interval.start || second > interval.end) return false;
+              if (one === statement && value.of.type !== "direction" && (second === own.start || second === own.end)) return false;
+              return !holdsWhatItHas(staging.statements[one]!, staging.staging.tolerance, seconds, second);
             },
           );
           return {

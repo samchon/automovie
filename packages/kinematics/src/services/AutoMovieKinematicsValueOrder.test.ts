@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieFrameReference,
   IAutoMovieResolvedStaging,
   IAutoMovieStaging,
   IAutoMovieStagingStatement,
@@ -6,6 +7,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { ITimed } from "../internal/leg-solving/ITimed";
 import { EXCAVATOR_DIGS_STAGING } from "../internal/test/EXCAVATOR_DIGS_STAGING";
 import { PERSON_LIFTS_STAGING } from "../internal/test/PERSON_LIFTS_STAGING";
 import { acceptStaged } from "../internal/test/acceptStaged";
@@ -51,6 +53,23 @@ describe("Order of kept values", (): void => {
       assert.deepEqual(refuseStaged(answer).map(({ kind }) => kind), ["conflict"]);
       assert.equal(answer.value.flatMap((one) => one.for).length, 2);
     }
+  });
+
+  test("a contact that has kept its site since before decides where a later one begins", (): void => {
+    const keeps = (index: number, begin: string): IAutoMovieStagingStatement => {
+      const tip: IAutoMovieFrameReference = onBody("walker", `tip-${index}`);
+      return meetAt(`touch${index}`, spanOf(atMoment(begin), atMoment("end")), facingInto({ type: "held", frame: tip, at: atMoment(begin) }), tip);
+    };
+    withTimed(stageSixLegged([
+      momentAt("begin", 0), momentAt("later", 0.5), momentAt("end", 1), keeps(0, "begin"), keeps(1, "later"),
+    ]), ({ staging, schedule, reads }: ITimed): void => {
+      const nameOf = (number: number): string | undefined => staging.statements[number]?.address.path.at(-1);
+      const steps = acceptStaged(AutoMovieKinematicsValueOrder.order({ staging, schedule, reads }));
+      // At its own begin each touch holds what is there. Half a second later the first one still binds the body.
+      assert.deepEqual(steps.map((step) => ({ keeps: step.for.map(({ statement }) => nameOf(statement)), counts: Array.from(step.statements, nameOf) })), [
+        { keeps: ["touch0"], counts: [] }, { keeps: ["touch1"], counts: ["touch0"] },
+      ]);
+    });
   });
 
   const order = (declared: IAutoMovieStaging): ReturnType<typeof AutoMovieKinematicsValueOrder.order> => {
