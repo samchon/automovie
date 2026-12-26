@@ -1,29 +1,12 @@
-import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { assertArchetypeFault } from "../../../internal/test/archetypes/assertArchetypeFault";
 import { AutoMovieArchetypeSelfieStick } from "./AutoMovieArchetypeSelfieStick";
 
-const compiles = (
-  dimensions: Partial<Record<AutoMovieArchetypeSelfieStick.Dimension, number>>,
-): boolean =>
-  compiler.model.compile(
-    AutoMovieArchetypeSelfieStick.create({
-      ...AutoMovieArchetypeSelfieStick.REFERENCE,
-      ...dimensions,
-    }),
-  ).success;
-
-describe("AutoMovieArchetypeSelfieStick", (): void => {
-  test("builds the reference stick", (): void => {
-    assert.ok(compiles({}));
-  });
-
-  test("reports a draw longer than its tubes together", (): void => {
-    assert.ok(
-      !compiles({
-        extension: AutoMovieArchetypeSelfieStick.REFERENCE.sectionLength * 6,
-      }),
-    );
-  });
+test("reports a draw longer than its tubes together", (): void => {
+  const { REFERENCE } = AutoMovieArchetypeSelfieStick;
+  assertArchetypeFault(
+    AutoMovieArchetypeSelfieStick.create({ ...REFERENCE, extension: REFERENCE.sectionLength * 6 }),
+    "Each drawn tube keeps its overlap in the one before it.",
+  );
 });

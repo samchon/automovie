@@ -32,5 +32,5 @@ test("the short chain needs a measurement and cannot exceed the complete span", 
   const missing = compiler.model.compile(AutoMovieArchetypeHandcuffs.create({ ...hardware }));
   assert.ok(requireDrawnFaults(missing).some(({ segments }) => segments.includes("chain")));
   const tooLong = compiler.model.compile(AutoMovieArchetypeHandcuffs.create({ ...hardware, chain: 0.2 }));
-  requireDrawnFaults(tooLong);
+  assert.ok(requireDrawnFaults(tooLong).some(({ reason }) => reason.includes("The pair fits the measured overall length.")));
 });
