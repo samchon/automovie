@@ -45,7 +45,8 @@ export function boneHeat(
     throw new RangeError("A surface needs a bone to follow");
 
   const areas: Float64Array = new Float64Array(count);
-  const diagonal: Float64Array = new Float64Array(count);
+  /** What each vertex gives away beside its open edges. */
+  const heats: Float64Array = new Float64Array(count);
   const edges: Map<number, IQuadraticEdge> = new Map();
   /** A vertex nearer to the first one of the same connected piece, or itself. */
   const joined: Int32Array = new Int32Array(count);
@@ -78,8 +79,6 @@ export function boneHeat(
       if (!(twice > 16 * Number.EPSILON * Math.sqrt(aa * bb))) continue;
       areas[corner]! += twice / 6;
       const flow: number = (ax * bx + ay * by + az * bz) / twice / 2;
-      diagonal[a]! += flow;
-      diagonal[b]! += flow;
       const row: number = a < b ? a : b;
       const column: number = a < b ? b : a;
       const edgeKey: number = row * count + column;
@@ -265,7 +264,7 @@ export function boneHeat(
       for (let s: number = 0; s < seenCount; ++s) {
         const bone: number = seenList[s]!;
         loads[bone]![i]! += heat;
-        diagonal[i]! += heat;
+        heats[i]! += heat;
       }
       continue;
     }
@@ -309,6 +308,7 @@ export function boneHeat(
     if (from === -1 && to === -1) continue;
     const known: number = from === -1 ? row : column;
     const unknown: number = from === -1 ? column : row;
+    heats[unknown]! -= value;
     for (const [bone, share] of held.get(known)!)
       loads[bone]![unknown]! -= value * share;
   }
@@ -328,8 +328,8 @@ export function boneHeat(
     }
   }
   const freeCount: number = free.length;
-  const freeDiag: Float64Array = new Float64Array(freeCount);
-  for (let at: number = 0; at < freeCount; ++at) freeDiag[at] = diagonal[free[at]!]!;
+  const freeHeats: Float64Array = new Float64Array(freeCount);
+  for (let at: number = 0; at < freeCount; ++at) freeHeats[at] = heats[free[at]!]!;
   const takingCount: number = taking.length;
   const freeLoads: Float64Array[] = new Array<Float64Array>(takingCount);
   for (let k: number = 0; k < takingCount; ++k) {
@@ -339,7 +339,7 @@ export function boneHeat(
     freeLoads[k] = dst;
   }
   const solved: readonly Float64Array[] = solveCoverHeat(
-    freeDiag,
+    freeHeats,
     open,
     freeLoads,
   );
@@ -383,7 +383,7 @@ export function boneHeat(
   function take(i: number, from: readonly number[], heat: number): void {
     for (const bone of from) {
       loads[bone]![i]! += heat;
-      diagonal[i]! += heat;
+      heats[i]! += heat;
     }
   }
 

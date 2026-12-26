@@ -10,6 +10,7 @@ function screenedPathSystem(
   m: number,
   seedShift: number = 0,
 ): {
+  heats: Float64Array;
   diagonal: Float64Array;
   edges: IQuadraticEdge[];
   loads: Float64Array[];
@@ -42,7 +43,7 @@ function screenedPathSystem(
     expected.push(x);
     loads.push(b);
   }
-  return { diagonal, edges, loads, expected };
+  return { heats: new Float64Array(n).fill(1), diagonal, edges, loads, expected };
 }
 
 describe("solveCoverHeat", (): void => {
@@ -50,27 +51,48 @@ describe("solveCoverHeat", (): void => {
     // (k + 1) x - k y = 1 and (k + 1) y - k x = 0 give x = (k + 1) / (2 k + 1) and y = k / (2 k + 1).
     for (const k of [0, 1, 1e3, 1e7]) {
       const [first, second] = solveCoverHeat(
-        Float64Array.of(k + 1, k + 1),
+        Float64Array.of(1, 1),
         k ? [{ row: 0, column: 1, value: -k }] : [],
         [Float64Array.of(1, 0), Float64Array.of(0, 1)],
       );
-      // The least eigenvalue is 1, so an answer errs by at most what its rows may miss, in both of them.
-      const near: number = 2 * (1.1e-12 + 4 * Number.EPSILON * (2 * k + 2));
+      // The last correction is at most 1e-12 of the greatest share, and each is at most half the one before.
+      const near: number = 2e-12;
       const [x, y]: [number, number] = [(k + 1) / (2 * k + 1), k / (2 * k + 1)];
       for (const [value, expected] of [[first![0]!, x], [first![1]!, y], [second![0]!, y], [second![1]!, x]] as const)
         assert.ok(Math.abs(value - expected) <= near, `${value} instead of ${expected} at ${k}`);
     }
   });
 
-  test("solves block-8 fast path and fallback across (n, m) thresholds with exact repeats and no input mutation", (): void => {
+  test("a sliver in a strip binds its two corners and neither refuses nor misleads the rest", (): void => {
+    // Unit edges and a heat of a quarter at each of 24 corners. Corners 11 and 12 are tied by a sliver,
+    // and agree in each answer, so the sliver carries nothing and the loads are exact in binary.
+    const n: number = 24;
+    const answers: Float64Array[] = Array.from({ length: 9 }, (_, k) =>
+      Float64Array.from({ length: n }, (_, i) => (i === 12 ? 11 : i) * (k + 1) % 8 / 8));
+    for (const tie of [1e6 / 3, 1e10 / 3, 1e13 / 3]) {
+      const edges: IQuadraticEdge[] = Array.from({ length: n - 1 }, (_, i) =>
+        ({ row: i, column: i + 1, value: i === 11 ? -tie : -1 }));
+      const loads: Float64Array[] = answers.map((x) => x.map((value, i) => {
+        const left: number = i === 0 || i === 12 ? 0 : value - x[i - 1]!;
+        const right: number = i === n - 1 || i === 11 ? 0 : value - x[i + 1]!;
+        return value / 4 + left + right;
+      }));
+      solveCoverHeat(new Float64Array(n).fill(0.25), edges, loads).forEach((x, k) => x.forEach((value, i) => {
+        // The last correction is at most 1e-12 of the greatest share, and each is at most half the one before.
+        assert.ok(Math.abs(value - answers[k]![i]!) <= 2e-12, `${value} at ${i} of ${k}, tied by ${tie}`);
+      }));
+    }
+  });
+
+  test("solves any count of loads, full blocks and rests, with exact repeats and no input mutation", (): void => {
     for (const [n, m] of [[15, 8], [16, 3], [16, 4], [16, 8], [17, 9], [17, 17]] as const) {
-      const { diagonal, edges, loads, expected } = screenedPathSystem(n, m);
-      const diagSnap: Float64Array = diagonal.slice();
+      const { heats, diagonal, edges, loads, expected } = screenedPathSystem(n, m);
+      const heatSnap: Float64Array = heats.slice();
       const loadSnaps: Float64Array[] = loads.map((b) => b.slice());
-      const out: Float64Array[] = solveCoverHeat(diagonal, edges, loads);
+      const out: Float64Array[] = solveCoverHeat(heats, edges, loads);
       assert.equal(out.length, m);
       // Inputs remain untouched and outputs are independent finite arrays.
-      assert.deepEqual(diagonal, diagSnap);
+      assert.deepEqual(heats, heatSnap);
       for (let k: number = 0; k < m; ++k) {
         assert.deepEqual(loads[k], loadSnaps[k]);
         assert.equal(out[k]!.length, n);
@@ -93,23 +115,22 @@ describe("solveCoverHeat", (): void => {
           assert.ok(Math.abs(res[i]!) <= 1e-11, `residual (${n},${m}) col ${k} row ${i}: ${res[i]}`);
       }
       // Exact bit-identical repeat.
-      const repeat: Float64Array[] = solveCoverHeat(diagonal, edges, loads);
+      const repeat: Float64Array[] = solveCoverHeat(heats, edges, loads);
       assert.deepEqual(repeat, out);
     }
 
     // Identical corresponding block and tail lanes on the same factor (n = 17, 9 vs 17 loads).
     const sys17 = screenedPathSystem(17, 17);
-    const out9 = solveCoverHeat(sys17.diagonal, sys17.edges, sys17.loads.slice(0, 9));
-    const out17 = solveCoverHeat(sys17.diagonal, sys17.edges, sys17.loads);
+    const out9 = solveCoverHeat(sys17.heats, sys17.edges, sys17.loads.slice(0, 9));
+    const out17 = solveCoverHeat(sys17.heats, sys17.edges, sys17.loads);
     for (let k: number = 0; k < 9; ++k) assert.deepEqual(out9[k], out17[k]);
   });
 
-  test("handles empty loads, tiny isolated pivot fallback, and singular inconsistent RHS", (): void => {
+  test("handles empty loads, one vertex held far harder than the rest, and a vertex that nothing holds", (): void => {
     const empty = screenedPathSystem(16, 0);
-    assert.deepEqual(solveCoverHeat(empty.diagonal, empty.edges, []), []);
+    assert.deepEqual(solveCoverHeat(empty.heats, empty.edges, []), []);
 
-    // Tiny relative pivot (diag[1..15] = 1 <= 1e-14 * 1e15 = 10) triggers fallback cleanly
-    // while keeping RHS norm O(1) so exact residual gate solves every row within 1e-9.
+    // One vertex on a bone gives away 1e15 times the heat of the others.
     const diag: Float64Array = new Float64Array(16).fill(1);
     diag[0] = 1e15;
     const rhsList: Float64Array[] = Array.from({ length: 4 }, (_, k) => {
@@ -117,10 +138,10 @@ describe("solveCoverHeat", (): void => {
       b[0] = 1;
       return b;
     });
-    const fallbackOut: Float64Array[] = solveCoverHeat(diag, [], rhsList);
+    const out: Float64Array[] = solveCoverHeat(diag, [], rhsList);
     for (let k: number = 0; k < 4; ++k) {
-      assert.ok(Math.abs(fallbackOut[k]![0]! - 1e-15) <= 1e-9);
-      assert.ok(Math.abs(fallbackOut[k]![15]! - (k + 1)) <= 1e-9);
+      assert.ok(Math.abs(out[k]![0]! - 1e-15) <= 1e-9);
+      assert.ok(Math.abs(out[k]![15]! - (k + 1)) <= 1e-9);
     }
 
     // Singular system with inconsistent RHS must throw.
@@ -145,7 +166,7 @@ describe("solveCoverHeat", (): void => {
         },
       }));
       const out: Float64Array[] = solveCoverHeat(
-        sys.diagonal,
+        sys.heats,
         trackedEdges,
         sys.loads.slice(0, loadCount),
       );
