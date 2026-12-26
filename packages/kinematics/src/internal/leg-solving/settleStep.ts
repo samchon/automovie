@@ -29,6 +29,7 @@ import type { IRetiming } from "./IRetiming";
 import type { IRound } from "./IRound";
 import type { ITimed } from "./ITimed";
 import { holdFindings } from "./holdFindings";
+import { retimeCorrections } from "./retimeCorrections";
 import { runRounds } from "./runRounds";
 import { scoreMovement } from "./scoreMovement";
 import { valueOrBefore } from "./valueOrBefore";
@@ -154,7 +155,9 @@ export function settleStep(
       movement,
       checked.violations,
     );
-    const stretched: IRetiming = stretch(below.violations);
+    const stretched: IRetiming = stretch(
+      retimeCorrections(timed, movement, below.violations),
+    );
     if (stretched.next !== null)
       return { success: true, value: stretched.next };
     below.findings.forEach((finding) => timed.passes.tell(finding));
