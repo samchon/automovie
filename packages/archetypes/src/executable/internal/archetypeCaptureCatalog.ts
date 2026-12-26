@@ -3,6 +3,7 @@ import type { IArchetypeFamily } from "../cases/internal/IArchetypeFamily";
 import { listArchetypeFamilies } from "../cases/internal/listArchetypeFamilies";
 import { listArchetypeCases } from "../cases/listArchetypeCases";
 import { archetypeCaptureBreakage } from "./archetypeCaptureBreakage";
+import { archetypeCaptureDetails } from "./archetypeCaptureDetails";
 import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/ArchetypeCaptureSubjectFactory";
 import { captureArchetypeCase } from "./capture-subjects/captureArchetypeCase";
 
@@ -12,6 +13,7 @@ import { captureArchetypeCase } from "./capture-subjects/captureArchetypeCase";
  * - each case of `listArchetypeCases` under its own name, in the state it poses
  * - each family of `listArchetypeFamilies` at rest, under its export name and,
  *   where it has kinds, `-<kind>`
+ * - a matching `-detail-high` subject for each specimen with a detailed surface
  * - the broken models of `archetypeCaptureBreakage`, whose blow no case states
  *
  * A new family or case is drawn without an entry here.
@@ -21,9 +23,10 @@ import { captureArchetypeCase } from "./capture-subjects/captureArchetypeCase";
 export function archetypeCaptureCatalog(): Readonly<
   Record<string, ArchetypeCaptureSubjectFactory>
 > {
-  return {
+  const families = listArchetypeFamilies();
+  const subjects: Record<string, ArchetypeCaptureSubjectFactory> = {
     ...Object.fromEntries(
-      Object.entries(listArchetypeFamilies()).map(
+      Object.entries(families).map(
         ([name, { create }]: [string, IArchetypeFamily]) => {
           const subject: string = name.replace("/", "-");
           return [
@@ -40,4 +43,10 @@ export function archetypeCaptureCatalog(): Readonly<
     ),
     ...archetypeCaptureBreakage(),
   };
+  for (const [name, { create, state }] of Object.entries(archetypeCaptureDetails(families))) {
+    const high: string = `${name}-detail-high`;
+    subjects[name] ??= captureArchetypeCase(name, { create: () => create({}), state });
+    subjects[high] = captureArchetypeCase(high, { create: () => create({ detail: "high" }), state });
+  }
+  return subjects;
 }
