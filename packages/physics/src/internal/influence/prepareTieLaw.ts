@@ -51,7 +51,7 @@ export function prepareTieLaw(
     inside: null,
     entry: null,
     seconds: [law.size, law.length, ...frames].flatMap(listFrameSeconds),
-    signs: [(second, links): number => read(second, links).excess],
+    signs: (second, links): readonly number[] => [read(second, links).excess],
     parts: law.breaks === null
       ? null
       : {
@@ -59,7 +59,7 @@ export function prepareTieLaw(
           pull: (second, links): number => read(second, links).pull,
         },
     act: (second, links, out): void => {
-      const { pull, points, directions } = read(second, links);
+      const { pull, points, shares, directions } = read(second, links);
       if (pull === 0) return;
       for (const [point, load] of own) {
         const force: readonly number[] = [0, 1, 2].map((axis) => {
@@ -69,7 +69,7 @@ export function prepareTieLaw(
           const last: number = point > 0 ? directions[3 * point - 3 + axis] : 0;
           return pull * (next - last);
         });
-        load.add(second, links, points[point], force, [0, 0, 0], out);
+        load.add(shares[point], links, points[point], force, [0, 0, 0], out);
       }
     },
   };

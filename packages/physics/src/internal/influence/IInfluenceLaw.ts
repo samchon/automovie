@@ -28,12 +28,14 @@ export interface IInfluenceLaw {
     out: Float64Array,
   ) => void;
 
-  /** Values whose change of sign bends its force, such as the slack of a tie. */
-  readonly signs: readonly ((
+  /**
+   * Values whose change of sign bends its force, such as the slack of a tie, all from one reading and
+   * always as many. `null` for none.
+   */
+  readonly signs: ((
     second: number,
     links: readonly Float64Array[],
-  ) => number)[];
-
+  ) => readonly number[]) | null;
 
   /**
    * Of the links whose solids bound no volume, the one within whose bounds the centre of a field is

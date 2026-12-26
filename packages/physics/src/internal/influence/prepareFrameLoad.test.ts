@@ -141,12 +141,14 @@ describe("A frame of a law that a rule places from others", (): void => {
       return out;
     });
   }
-  function read(frame: IFrame, links: readonly Float64Array[]): Float64Array {
+  const read = (frame: IFrame, links: readonly Float64Array[]): Float64Array => readWhole(frame, links)[0];
+  /** The place of a frame with the shares of what carries it. */
+  function readWhole(frame: IFrame, links: readonly Float64Array[]): readonly [Float64Array, ReturnType<IFrameReader>] {
     const reader: IFrameReader | number = prepareFrameReader(frame, bodies);
     assert.ok(typeof reader !== "number");
     const out: Float64Array = new Float64Array(FRAME);
-    reader(0, links, out);
-    return out;
+    const shares: ReturnType<IFrameReader> = reader(0, links, out);
+    return [out, shares];
   }
 
   test("goes as its place and its attitude do, and its shares add up to the push", (): void => {
@@ -154,7 +156,8 @@ describe("A frame of a law that a rule places from others", (): void => {
       const frame: IFrame = rule();
       const moved: readonly (readonly IMoved[])[] = bodies.map(({ links }) => links.map(() => ({ from: place(), speed: vector(), spin: vector() })));
       const [step, now]: [number, readonly Float64Array[]] = [1e-5, linksAt(moved, 0)];
-      const [before, after, own]: readonly Float64Array[] = [read(frame, linksAt(moved, -step)), read(frame, linksAt(moved, step)), read(frame, now)];
+      const [before, after]: readonly Float64Array[] = [read(frame, linksAt(moved, -step)), read(frame, linksAt(moved, step))];
+      const [own, shares] = readWhole(frame, now);
       const spin: IAutoMovieVector3 = at(own, 15);
       for (let axis: number = 0; axis < 3; ++axis) {
         near(own[12 + axis], (after[axis] - before[axis]) / (2 * step), 1e-6, `speed of ${name} ${number}/${axis}`);
@@ -171,7 +174,7 @@ describe("A frame of a law that a rule places from others", (): void => {
       for (const body of bodies.keys()) {
         const load: IFrameLoad = prepareFrameLoad(frame, bodies, body);
         const out: Float64Array = new Float64Array(6 * bodies[body].links.length);
-        load.add(0, now, list(spot), list(force), list(moment), out);
+        load.add(shares, now, list(spot), list(force), list(moment), out);
         for (const [index, { from }] of moved[body].entries()) {
           const [own, turning]: readonly IAutoMovieVector3[] = [at(out, 6 * index), at(out, 6 * index + 3)];
           push = V.add(push, own);

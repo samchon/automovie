@@ -8,6 +8,7 @@ import type { IFlowSolid } from "./IFlowSolid";
 import type { IFluidRival } from "./IFluidRival";
 import type { IFluidSurface } from "./IFluidSurface";
 import type { IInfluenceLaw } from "./IInfluenceLaw";
+import { SETTLES } from "./SETTLES";
 import { addWrench } from "./addWrench";
 import { listFrameSeconds } from "./listFrameSeconds";
 import { prepareStream } from "./prepareStream";
@@ -16,15 +17,6 @@ import { readPoint } from "./readPoint";
 import { readSize } from "./readSize";
 import { readSpeed } from "./readSpeed";
 import { turnVector } from "./turnVector";
-
-/**
- * Dimensionless default surface-heave damping ratio (`ζ = 0.25`, Rao,
- * *Mechanical Vibrations*, 6th ed., ch. 2): logarithmic decrement
- * `δ = 2π ζ / sqrt(1 - ζ²) ≈ 1.62`, leaving `exp(-δ) ≈ 0.20` (a fifth) of
- * oscillation amplitude after one cycle. Invariant under length, mass, and
- * time unit rescaling.
- */
-const SETTLES: number = 1 / 4;
 
 /**
  * Prepare a fluid around the solids of one body.
@@ -62,35 +54,37 @@ export function prepareFluidLaw(
   );
   const carrier: Float64Array = new Float64Array(FRAME);
   const other: Float64Array = new Float64Array(FRAME);
+  /** The frame of the surface of each fluid before this one. */
+  const borders: readonly Float64Array[] = rivals.map(() => new Float64Array(FRAME));
 
-  /** How a solid lies in one fluid with a surface. */
-  const lies = (
-    surface: IFluidSurface,
-    solid: IFlowSolid,
+  /** The fluids before this one that are there at a second, each with the frame of its surface. */
+  function readRivals(
     second: number,
     links: readonly Float64Array[],
-  ): readonly IFlowPoint[] => {
-    surface.read(second, links, other);
-    return readFlowPoints(solid, links[body], second, other, surface, width);
-  };
+  ): readonly (readonly [rival: IFluidRival, frame: Float64Array])[] {
+    return rivals.flatMap((rival, index) => {
+      const { during: { start, end }, surface } = rival;
+      if (second < start || (second >= end && !(second === end && end >= until)))
+        return [];
+      const frame: Float64Array = borders[index];
+      if (rival.bounded) surface.read(second, links, frame);
+      return [[rival, frame] as const];
+    });
+  }
 
   /** The share of a solid that the fluids before this one leave. */
   function leave(
     solid: IFlowSolid,
     second: number,
     links: readonly Float64Array[],
+    before: ReturnType<typeof readRivals>,
   ): number {
     let rest: number = 1;
-    for (const { during: { start, end }, bounded: ends, surface, solids: reached } of rivals) {
-      if (
-        rest === 0 ||
-        !reached.has(solid) ||
-        second < start ||
-        (second >= end && !(second === end && end >= until))
-      )
-        continue;
+    for (const [{ bounded: ends, surface, solids: reached }, frame] of before) {
+      if (rest === 0) break;
+      if (!reached.has(solid)) continue;
       rest -= ends
-        ? Math.min(rest, readShare(lies(surface, solid, second, links)))
+        ? Math.min(rest, readShare(readFlowPoints(solid, links[body], second, frame, surface, width)))
         : rest;
     }
     return rest;
@@ -129,28 +123,24 @@ export function prepareFluidLaw(
   const surfaces: readonly IFluidSurface[] = bounded
     ? [own]
     : rivals.flatMap(({ bounded: ends, surface }) => (ends ? [surface] : []));
-  /** Entry, the boundary between the two layers of cells, and exit. */
-  const depths = surfaces.flatMap((surface) =>
-    solids.map(
-      (solid) =>
-        (
-          second: number,
-          links: readonly Float64Array[],
-        ): readonly [number, number, number] => {
-          const points: readonly IFlowPoint[] = lies(
-            surface,
-            solid,
-            second,
-            links,
-          );
-          return [
-            Math.min(...points.map(({ height, span }) => height - span)),
-            readShare(points) - 0.5,
-            Math.max(...points.map(({ height, span }) => height + span)),
-          ];
-        },
-    ),
-  );
+  /** Entry, the boundary between the two layers of cells, and exit of each solid at each surface. */
+  const depths = (
+    second: number,
+    links: readonly Float64Array[],
+  ): readonly number[] => surfaces.flatMap((surface) => {
+    surface.read(second, links, other);
+    return solids.flatMap((solid) => {
+      const points: readonly IFlowPoint[] = readFlowPoints(solid, links[body], second, other, surface, width);
+      let lowest: number = Infinity;
+      let highest: number = -Infinity;
+      for (const { height, span } of points) {
+        lowest = Math.min(lowest, height - span);
+        highest = Math.max(highest, height + span);
+      }
+      return [lowest, readShare(points) - 0.5, highest];
+    });
+  });
+  const divided: boolean = surfaces.length > 0 && solids.length > 0;
   return {
     statement,
     during,
@@ -161,28 +151,23 @@ export function prepareFluidLaw(
     doubts: reached.map((link) =>
       stated[link].flow?.drag === undefined ? 1 : 0,
     ),
-    entry: bounded && depths.length > 0
+    entry: bounded && divided
       ? (second, links): number =>
-          Math.min(...depths.map((read) => read(second, links)[0]))
+          depths(second, links).reduce((least, one, index) => (index % 3 === 0 ? Math.min(least, one) : least), Infinity)
       : null,
     seconds: [
       ...[size, law.surface].flatMap(listFrameSeconds),
       ...rivals.flatMap(({ during: { start, end } }) => [start, end]),
     ],
-    signs: depths.flatMap((read) =>
-      [0, 1, 2].map(
-        (end) =>
-          (second: number, links: readonly Float64Array[]): number =>
-            read(second, links)[end],
-      ),
-    ),
+    signs: divided ? depths : null,
     act: (second, links, out): void => {
       const frames: Float64Array = links[body];
+      const before: ReturnType<typeof readRivals> = readRivals(second, links);
+      own.read(second, links, carrier);
       for (const solid of solids) {
         const { link, centre, volume } = solid;
-        const rest: number = leave(solid, second, links);
+        const rest: number = leave(solid, second, links, before);
         if (rest === 0) continue;
-        own.read(second, links, carrier);
         const frame: Float64Array = frames.subarray(
           FRAME * link,
           FRAME * (link + 1),

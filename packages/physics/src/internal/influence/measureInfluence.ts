@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryGravity as Gravity,
-  AutoMovieGeometryMath as Math3,
-} from "@automovie/geometry";
+import { AutoMovieGeometryGravity as Gravity } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedCurve,
@@ -15,6 +12,7 @@ import { answerWith } from "../findings/answerWith";
 import { createFinding } from "../findings/createFinding";
 import { FRAME } from "./FRAME";
 import type { IForceFit } from "./IForceFit";
+import type { IFrameShares } from "./IFrameShares";
 import { assumeMass } from "./assumeMass";
 import { findRise } from "./findRise";
 import { fitForces } from "./fitForces";
@@ -129,20 +127,24 @@ export function measureInfluence(
     /** The first reading at which the centre of a field was within a link without a volume. */
     const within: (readonly [link: number, second: number])[] = [];
     const wrench: Float64Array = new Float64Array(6 * links.length);
+    /** How far a tie is pulled beyond its limit, and how deep the body is in a fluid, by the seconds that were read. */
+    const [pulls, depths]: [Map<number, number>, Map<number, number>] = [new Map(), new Map()];
     const read = (second: number, out: Float64Array): void => {
       const placed: readonly Float64Array[] = place(second, reads);
       if (inside && within.length === 0) {
         const [link, depth] = inside(second, placed);
         if (depth > 0) within.push([link, second]);
       }
+      if (parts && known === undefined) pulls.set(second, parts.pull(second, placed) - parts.most);
+      if (entry) depths.set(second, -entry(second, placed));
       wrench.fill(0);
       law.act(second, placed, wrench);
       for (const [index, link] of law.links.entries())
         out.set(wrench.subarray(6 * link, 6 * link + 6), 6 * index);
     };
-    const signs: readonly ((second: number) => number)[] = law.signs.map(
-      (sign) => (second: number): number => sign(second, place(second, reads)),
-    );
+    const readSigns: typeof law.signs = law.signs;
+    const signs: ((second: number) => readonly number[]) | null = readSigns &&
+      ((second) => readSigns(second, place(second, reads)));
     const first: number = Math.max(start, law.during.start);
     const known: number | undefined = partings.get(source);
     // An interval without a length still has its forces, held for a second.
@@ -154,30 +156,25 @@ export function measureInfluence(
       ),
     );
 
-    const knots = (stop: number): readonly number[] => [
+    const knots: readonly number[] = [
       first,
-      ...[...new Set([...law.seconds, ...moved, ...edges])].filter((second) => second > first && second < stop).sort((
+      ...[...new Set([...law.seconds, ...moved, ...edges])].filter((second) => second > first && second < last).sort((
         a,
         b,
       ) => a - b),
-      stop,
+      last,
     ];
     const nothing: IForceFit = {
       times: [first, last > first ? last : until],
       coefficients: [new Float64Array(24 * law.links.length)],
+      marks: [],
       miss: null,
     };
     let fit: IForceFit = last > first
-      ? fitForces(read, 6 * law.links.length, knots(last), signs, limits)
+      ? fitForces(read, 6 * law.links.length, knots, signs, limits)
       : nothing;
 
-    // Every piece shows five places in time, close enough to have a cubic between them.
-    const { times } = fit;
-    const marks: readonly number[] = times.slice(1).flatMap((to, piece) =>
-      [0, 1, 2, 3].map((quarter) => times[piece] + ((to - times[piece]) * quarter) / 4).concat(
-        Math3.adjacentFloat64(to, false),
-      ),
-    );
+    const { marks } = fit;
     if (own.type === "fluid") {
       const volume: number = fill(body, source);
       borne.push({
@@ -189,20 +186,19 @@ export function measureInfluence(
       surrounded.set(source, (surrounded.get(source) ?? 0) + 1);
     }
     if (parts && known === undefined && last > first) {
-      const over = (second: number): number => parts.pull(second, place(second, reads)) -
-        parts.most;
+      const over = (second: number): number => pulls.get(second) ??
+        parts.pull(second, place(second, reads)) - parts.most;
       const second: number | null = over(first) > 0
         ? first
         : findRise(over, marks);
       if (second !== null) {
         partings.set(source, second);
-        fit =
-          second > first ? fitForces(read, 6 * law.links.length, knots(second), signs, limits) : nothing;
+        fit = second > first ? cutFit(fit, second) : nothing;
       }
     }
     if (entry) {
       const second: number | null = findRise(
-        (one) => -entry(one, place(one, reads)),
+        (one) => depths.get(one) ?? -entry(one, place(one, reads)),
         marks,
       );
       if (second !== null)
@@ -259,7 +255,7 @@ export function measureInfluence(
       const { during: { start: second }, size, impulse, moment, statement } = law;
       const placed: readonly Float64Array[] = place(second, reads);
       const [at, frame]: [Float64Array, Float64Array] = [new Float64Array(FRAME), new Float64Array(FRAME)];
-      readPlace(second, placed, at);
+      const shares: IFrameShares | null = readPlace(second, placed, at);
       axes(second, placed, frame);
       const share: number = readSize(size, second);
       const [x, y, z] = turnVector(frame, impulse, share);
@@ -274,7 +270,7 @@ export function measureInfluence(
         }];
       // What several links share is told at the origin of each of them.
       const wrench: Float64Array = new Float64Array(6 * bodies[body].links.length);
-      load.add(second, placed, at, [x, y, z], [mx, my, mz], wrench);
+      load.add(shares, placed, at, [x, y, z], [mx, my, mz], wrench);
       return load.links.map((link) => {
         const [origin, own]: readonly Float64Array[] = [placed[body].subarray(FRAME * link, FRAME * link + 3), wrench.subarray(6 * link, 6 * link + 6)];
         return {
@@ -293,6 +289,21 @@ const PRODUCER: string = "AutoMoviePhysicsInfluenceMeasuring.measure";
 
 /** Producer name for findings reported by {@link measureInfluence}. */
 const FALLBACK_TOLERANCE: number = 1 / 1000;
+
+/** Keep the pieces of a fit up to a second behind its begin. What was missed behind it is no fault any more. */
+function cutFit(
+  { times, coefficients, marks, miss }: IForceFit,
+  second: number,
+): IForceFit {
+  const count: number = times.findIndex((time) => time >= second);
+  if (count < 0) return { times, coefficients, marks, miss };
+  return {
+    times: [...times.slice(0, count), second],
+    coefficients: coefficients.slice(0, count),
+    marks: marks.filter((mark) => mark < second),
+    miss: miss !== null && miss.second < second ? miss : null,
+  };
+}
 
 /**
  * Read how far from the origin of a link something acts at most: at its solids, at its centre

@@ -1,5 +1,4 @@
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
-import { FRAME } from "./FRAME";
 import type { IFrameLoad } from "./IFrameLoad";
 import { addWrench } from "./addWrench";
 import { prepareMade } from "./prepareMade";
@@ -40,16 +39,14 @@ export function prepareFrameLoad(
     ({ frame: own, weight }) =>
       weight > 0 ? prepareFrameLoad(own, bodies, body) : NONE,
   );
-  const own: Float64Array = new Float64Array(FRAME);
   return {
     links: [...new Set(loads.flatMap(({ links }) => links))],
-    add: (second, links, place, force, moment, out): void => {
-      const shares: readonly number[] = made.read(second, links, own);
+    add: (read, links, place, force, moment, out): void => {
       for (const [member, { links: reached, add }] of loads.entries()) {
-        const share: number = shares[member];
+        const share: number = read!.shares[member];
         if (reached.length === 0 || share === 0) continue;
         add(
-          second,
+          read!.members[member],
           links,
           place,
           [share * force[0], share * force[1], share * force[2]],

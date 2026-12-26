@@ -4,6 +4,7 @@ import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMovi
 import { FRAME } from "./FRAME";
 import type { IFrameReader } from "./IFrameReader";
 import type { IFrameRule } from "./IFrameRule";
+import type { IFrameShares } from "./IFrameShares";
 import { placeFrame } from "./placeFrame";
 import { prepareFrameReader } from "./prepareFrameReader";
 import { prepareFrameRule } from "./prepareFrameRule";
@@ -34,9 +35,10 @@ export function prepareMade(
   return {
     members,
     read: (second, links, out) => {
+      const inner: (IFrameShares | null)[] = [];
       const { value, shares, doubt }: Rule.IRuledFrame = placing.place(
         readers.map((read) => {
-          read(second, links, own);
+          inner.push(read(second, links, own));
           return placeFrame(own);
         }),
       );
@@ -44,7 +46,7 @@ export function prepareMade(
       const laid: Rule.IFramePlace = Rule.fixFrame(value, at);
       writeStillFrame(laid.at, out, 0);
       out.set(laid.given!, 12);
-      return shares;
+      return { shares, members: inner };
     },
   };
 }
@@ -59,5 +61,5 @@ interface IMade {
     second: number,
     links: readonly Float64Array[],
     out: Float64Array,
-  ) => readonly number[];
+  ) => IFrameShares;
 }

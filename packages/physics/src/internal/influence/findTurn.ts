@@ -1,9 +1,11 @@
 import { findGreatest } from "./findGreatest";
 
+/** A second with the value that was read there. */
+type Reading = readonly [second: number, value: number];
+
 /**
- * Fixed film-second slope-probe ceiling (`1/8192 s`, clamped to `(to - from) / 4`),
- * matching the second-order finite-difference probe step in `fitForces.ts`
- * (Burden & Faires, *Numerical Analysis*, 9th ed., ch. 4.1).
+ * Seconds from each end at which it is asked whether a value comes nearer to 0, at most a quarter of
+ * the time between both. Over that time a value that turns changes by far more than its rounding.
  */
 const STEP: number = 1 / 8192;
 
@@ -16,21 +18,23 @@ const STEP: number = 1 / 8192;
  * parabolic extremum search (`findGreatest`, Brent, *Algorithms for Minimization
  * without Derivatives*, 1973, ch. 5).
  *
- * @returns The second, or `null` when it stays on its side.
+ * @returns The reading, or `null` when it stays on its side.
  */
 export function findTurn(
   value: (second: number) => number,
-  from: number,
-  to: number,
-): number | null {
-  const above: boolean = value(from) > 0;
+  from: Reading,
+  to: Reading,
+): Reading | null {
+  const above: boolean = from[1] > 0;
   const nearer = (second: number): number => (above
     ? -value(second)
     : value(second));
-  const step: number = Math.min(STEP, (to - from) / 4);
-  if (!(nearer(from + step) > nearer(from) &&
-    nearer(to - step) > nearer(to)))
+  const step: number = Math.min(STEP, (to[0] - from[0]) / 4);
+  if (!(nearer(from[0] + step) > (above ? -from[1] : from[1]) &&
+    nearer(to[0] - step) > (above ? -to[1] : to[1])))
     return null;
-  const found: number = findGreatest(nearer, from, to, 0);
-  return value(found) > 0 === above ? null : found;
+  // A value of exactly 0 is on the side that is not above it.
+  const [second, found]: Reading = findGreatest(nearer, from[0], to[0], 0);
+  if (above ? found < 0 : found <= 0) return null;
+  return [second, above ? -found : found];
 }
