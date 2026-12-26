@@ -169,7 +169,9 @@ export function prepareReserveReader(
       second === step.end,
       interior,
     );
-    const isMoved: boolean = moved && !part.still && V.length(gravity) > 0;
+    const isMoved: boolean = moved && !part.still;
+    // Whoever moves something without weight leaves nothing for its contacts to bear.
+    if (isMoved && V.length(gravity) === 0) return { success: true, value: Infinity };
     let { force, moment }: Pick<typeof own, "force" | "moment"> = isMoved
       ? {
           force: V.scale(gravity, -masses.reduce((sum, { mass }) => sum + mass, 0)),

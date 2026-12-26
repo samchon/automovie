@@ -441,18 +441,27 @@ describe("The support of a movement at single seconds", (): void => {
   });
 
   test("a sled stands on its friction in motion alone, and its reserve goes ahead with the slowing", (): void => {
-    const glide = (slowing: number, moved?: boolean): number => {
+    const glide = (slowing: number, moved?: boolean, weightless: boolean = false): number => {
       const still: IAsked = stand(chain([{ mass: point(20, { x: 0, y: 0.5, z: 0 }) }], 0.3, 0.2), [], 1, plate(100, 0.2));
       const place: IAutoMovieStagedCurve = curve("place", [[0, 2, -slowing / 2], [0], [0]], 1);
-      return leastOf({ ...still, pieces: still.pieces.map((one) => (one.body === 1 ? { ...one, place } : one)), ...(moved && { moved }) });
+      const staging: IAsked["staging"] = {
+        ...still.staging,
+        staging: weightless ? { ...still.staging.staging, gravity: ORIGIN.position } : still.staging.staging,
+        // It slides ahead, so what bears it leaves that direction open.
+        statements: still.staging.statements.map((one) => ({ ...one, statement: { ...one.statement, hold: { x: { type: "open" } } } as typeof one.statement })),
+      };
+      return leastOf({ ...still, staging, pieces: still.pieces.map((one) => (one.body === 1 ? { ...one, place } : one)), ...(moved && { moved }) });
     };
     // The load presses ahead of the centre by its height times the friction.
-    assert.ok(Math.abs(glide(0.2 * 9.81) - 0.2) < 8e-3);
+    assert.ok(Math.abs(glide(0.2 * 9.81) - 0.2) < 8e-3, `${glide(0.2 * 9.81)} m`);
     // Nothing slides on at the same speed, and no friction of 0.2 stops it sooner.
     assert.ok(glide(0) < 0 && glide(0.3 * 9.81) < 0);
     // Whoever pushes it gives what its way asks, and its weight lies 0.3 m inside its rim.
     for (const slowing of [0, 0.2 * 9.81, 0.3 * 9.81])
       assert.ok(Math.abs(glide(slowing, true) - 0.3) < 1e-3, `${glide(slowing, true)} m at ${slowing}`);
+    // Without a weight nothing is left to bear, and no friction holds what has to stop itself.
+    assert.equal(glide(0.2 * 9.81, true, true), Infinity);
+    assert.ok(glide(0.2 * 9.81, false, true) < 0);
   });
 
   test("a phase of a few microseconds is read like any other", (): void => {
