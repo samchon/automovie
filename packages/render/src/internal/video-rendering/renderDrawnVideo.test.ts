@@ -2,6 +2,7 @@ import { productionSchedule } from "../production-scheduling/productionSchedule"
 import { createTestProduction } from "../test/engine/createTestProduction";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { setImmediate } from "node:timers/promises";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieCaptureSubject,
@@ -336,6 +337,68 @@ describe("renderDrawnVideo", (): void => {
     assert.equal(result.errors[0]?.reason, "disk full");
     events.push("reported");
     assert.deepEqual(events.slice(-4), ["write frames/frame_0.png", "settled 0.25", "settled 0.5", "reported"]);
+  });
+
+  test("settles the picture and the flow of a frame before it reports that one refused", async (): Promise<void> => {
+    for (const refused of ["picture", "flow"]) {
+      const { events, props }: IHost = host(SUBJECT, {
+        controls: { passes: ["depth"], frameDir: "controls", flow: true },
+      });
+      let settle!: () => void;
+      const held: Promise<void> = new Promise((resolve: () => void): void => { settle = resolve; });
+      async function answer<T>(part: string, value: () => Promise<T>): Promise<T> {
+        if (part === refused) throw new Error(`${part} refused`);
+        await held;
+        const answered: T = await value();
+        events.push(`settled ${part}`);
+        return answered;
+      }
+      const { frame, flow }: IAutoMovieRenderDrawnVideoProps["session"] = props.session;
+      const rendering: Promise<void> = renderDrawnVideo({
+        ...props,
+        session: {
+          ...props.session,
+          frame: (...args): ReturnType<typeof frame> =>
+            args[0] === 0 ? answer("picture", () => frame(...args)) : frame(...args),
+          flow: (...args): Promise<Float32Array> => answer("flow", () => flow(...args)),
+        },
+      }).then((result): void => {
+        events.push(`reported ${result.success ? "success" : result.errors[0]?.reason}`);
+      });
+      // Every step that needs no more than the refusal runs before this returns.
+      await setImmediate();
+      settle();
+      await rendering;
+      assert.deepEqual(events.slice(-2), [
+        `settled ${refused === "flow" ? "picture" : "flow"}`,
+        `reported ${refused} refused`,
+      ], refused);
+    }
+  });
+
+  test("aborts the encoder when the session throws instead of refusing its first frame", async (): Promise<void> => {
+    for (const part of ["frame", "flow"] as const) {
+      const { events, props }: IHost = host(SUBJECT, {
+        controls: { passes: ["depth"], frameDir: "controls", flow: true },
+        streamEncode: {
+          begin: async (): Promise<IAutoMovieRenderDrawnVideoProps.IStreamEncoderSession> => ({
+            writeFrame: async (): Promise<void> => void events.push("stream-frame"),
+            end: async (): Promise<void> => void events.push("stream-end"),
+            abort: async (): Promise<void> => void events.push("stream-abort"),
+          }),
+        },
+      });
+      const result: Awaited<ReturnType<typeof renderDrawnVideo>> = await renderDrawnVideo({
+        ...props,
+        session: {
+          ...props.session,
+          [part]: (): never => { throw new Error(`${part} is closed`); },
+        },
+      });
+      assert.equal(result.success, false);
+      assert.equal(result.errors[0]?.reason, `${part} is closed`);
+      assert.deepEqual(events.filter((event: string): boolean => event.startsWith("stream")), ["stream-abort"]);
+    }
   });
 
   test("wraps a transparent layer's straight-alpha frames as they are", async (): Promise<void> => {

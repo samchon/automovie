@@ -401,7 +401,8 @@ export async function renderDrawnVideo(
    * Ask the session for one frame, and right after it for the frame's forward
    * flow when one is written. One frame request ties every pass to the same
    * seek and camera, and the flow starts from the placement those passes
-   * leave standing. A refusal is held until the loop reaches the frame.
+   * leave standing. A refusal, also one the session throws, is held until the
+   * loop reaches the frame and both parts of it have settled.
    */
   function draw(index: number): Promise<IDrawnFrame> {
     const seconds: number = times[index]!;
@@ -410,7 +411,7 @@ export async function renderDrawnVideo(
     const drawn: Promise<IAutoMovieDrawnPass[]> = observeDrawActivity(
       props.observe,
       { frame: index, seconds, frameCount: times.length, stage: "draw-frame" },
-      (): Promise<IAutoMovieDrawnPass[]> =>
+      async (): Promise<IAutoMovieDrawnPass[]> =>
         props.session.frame(
           seconds,
           [BEAUTY_PASS.id, ...passes],
@@ -434,31 +435,32 @@ export async function renderDrawnVideo(
         ),
     );
     const next: number | undefined = times[index + 1];
-    const flow: Promise<Float32Array> | undefined =
-      flows === undefined || next === undefined
-        ? undefined
-        : props.session.flow(
-            {
-              seconds,
-              next,
-              width: subject.width,
-              height: subject.height,
-            },
-            `Flow from ${seconds} s to ${next} s`,
-          );
-    void flow?.catch((): undefined => undefined);
-    const drawing: Promise<IDrawnFrame> = Promise.all([drawn, flow]).then(
-      ([pictures, measured]: [
-        IAutoMovieDrawnPass[],
-        Float32Array | undefined,
-      ]): IDrawnFrame =>
-        measured === undefined ? { pictures } : { pictures, flow: measured },
-    );
-    void drawing.catch((): undefined => {
+    const flow: Promise<Float32Array | undefined> = measureFlow(seconds, next);
+    function refuse(): void {
       refused = true;
-      return undefined;
-    });
+    }
+    void drawn.catch(refuse);
+    void flow.catch(refuse);
+    const drawing: Promise<IDrawnFrame> = Promise.allSettled([drawn, flow]).then(
+      async (): Promise<IDrawnFrame> => {
+        const pictures: IAutoMovieDrawnPass[] = await drawn;
+        const measured: Float32Array | undefined = await flow;
+        return measured === undefined ? { pictures } : { pictures, flow: measured };
+      },
+    );
+    void drawing.catch((): undefined => undefined);
     return drawing;
+  }
+  /** Ask for the flow from one frame to the next, when one is written. */
+  async function measureFlow(
+    seconds: number,
+    next: number | undefined,
+  ): Promise<Float32Array | undefined> {
+    if (flows === undefined || next === undefined) return undefined;
+    return props.session.flow(
+      { seconds, next, width: subject.width, height: subject.height },
+      `Flow from ${seconds} s to ${next} s`,
+    );
   }
   // The frames after the one being written are already asked for: the page
   // places the next while it reads this one back, and the host writes a frame
