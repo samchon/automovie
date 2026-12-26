@@ -57,11 +57,8 @@ export function untangleGarmentStart(props: {
   }
   /** Distance at which two features no longer ask for more. */
   const wide: number = 2 * thickness;
-  /** Metres that a crossing edge and face move apart in one round. */
-  const travel: number = TRAVEL * [...edges.values()].reduce((sum, { ends: [a, b] }) => {
-    const [p, q] = [read(a), read(b)];
-    return sum + AutoMovieGeometryMath.hypot(p[0]! - q[0]!, p[1]! - q[1]!, p[2]! - q[2]!);
-  }, 0) / edges.size;
+  /** Metres that a crossing edge and face move apart in one round, twice the distance they keep as in the source. */
+  const travel: number = 2 * wide;
   const zeroMargins: readonly number[] = triangles.map(() => 0);
   const wideMargins: readonly number[] = triangles.map(() => wide);
   const tree: IBoxTree = buildBoxTree(boundTriangles(zeroMargins));
@@ -263,8 +260,6 @@ export function untangleGarmentStart(props: {
     return [points[3 * i]!, points[3 * i + 1]!, points[3 * i + 2]!];
   }
 }
-/** Share of a mean edge that a crossing edge and face move apart in one round, twice the source's contact thickness at its mesh. */
-const TRAVEL: number = 1 / 2;
 /** How much a crossing counts in a vertex's mean, and features that come too close, the source's `stiff_ef`, `stiff_vf` and `stiff_ee`. */
 const CROSSING: number = 1;
 const CORNER: number = 0.5;

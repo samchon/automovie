@@ -55,6 +55,29 @@ test("a corner of a cloth that passes through another sheet comes back out, and 
   assert.equal(new Set(side()).size, 1);
 });
 
+test("a long edge that grazes thin triangles is taken out without tearing them apart", (): void => {
+  // A fan of eight triangles, 10 cm long and 2.5 mm wide at their ends. The edge of a wide triangle runs across it,
+  // 60 cm long, and passes through one of them. At the side of the fan it is 0.3 mm deep.
+  const [width, thickness] = [0.0025, 0.001];
+  const fan: GarmentPoint[] = [[0, 0, 0], ...Array.from({ length: 9 }, (_, i): GarmentPoint => [(i - 4) * width, 0, 0.1])];
+  const edge: GarmentPoint[] = [[-0.3, 0.01, 0.08], [0.3, -0.0099, 0.08], [0, 0.01, 0.5]];
+  const points: Float64Array = Float64Array.from([...fan, ...edge].flat());
+  const laid: Float64Array = points.slice();
+  const faces: number[] = [...Array.from({ length: 8 }, (_, i) => [0, i + 1, i + 2]).flat(), 10, 12, 11];
+  assert.equal(untangleGarmentStart({ points, faces, thickness, clear: () => {} }), false);
+  const apart = (from: Float64Array, a: number, to: Float64Array, b: number): number =>
+    Math.sqrt([0, 1, 2].reduce((sum, k) => sum + (from[3 * a + k]! - to[3 * b + k]!) * (from[3 * a + k]! - to[3 * b + k]!), 0));
+  for (let i: number = 1; i < 9; ++i) {
+    const wide: number = apart(points, i, points, i + 1);
+    assert.ok(wide < 2 * width, `${i}: ${wide}`);
+  }
+  // Apart they lie by leaving the depth and one thickness, so nothing has to go ten times as far.
+  for (let i: number = 0; i < 13; ++i) {
+    const gone: number = apart(laid, i, points, i);
+    assert.ok(gone < 10 * (0.0003 + thickness), `${i}: ${gone}`);
+  }
+});
+
 test("a cloth that is always put back where it crossed is told to cross still", (): void => {
   const lower = sheet((x, y) => [x, 0, y]);
   const upper = sheet((x, y) => [x + 0.003, 0.15 * (x + y) - 0.005, y + 0.004], lower.points.length);
