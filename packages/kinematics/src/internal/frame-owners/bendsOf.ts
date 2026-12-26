@@ -3,7 +3,7 @@ import type {
   IAutoMovieResolvedStaging,
 } from "@automovie/interface";
 
-import { holderLink } from "./holderLink";
+import { borneBodies } from "./borneBodies";
 
 /**
  * Seconds at which one of some bodies bends, or one that bears it. They stand in no order and
@@ -16,15 +16,7 @@ export function bendsOf(
   pieces: readonly IAutoMovieResolvedPieces[],
   named: Iterable<number>,
 ): readonly number[] {
-  const bodies: Set<number> = new Set(named);
-  // A set takes what is added while it is walked, so the walk ends at what nothing bears.
-  for (const body of bodies)
-    for (const { holder } of pieces.filter((entry) => entry.body === body)) {
-      const bearer: number = holder === -1
-        ? -1
-        : (holderLink(staging, body, holder)?.body ?? -1);
-      if (bearer !== -1) bodies.add(bearer);
-    }
+  const bodies: ReadonlySet<number> = borneBodies(staging, pieces, named);
   return pieces
     .filter((entry) => bodies.has(entry.body))
     .flatMap(({ interval, place, attitude, coordinates, parted = [] }) => [

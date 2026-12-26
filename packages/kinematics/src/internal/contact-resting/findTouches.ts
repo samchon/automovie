@@ -31,6 +31,7 @@ import { frameMotion } from "../frame-moving/frameMotion";
 import { relativeTo } from "../frame-moving/relativeTo";
 import { rigidFrame } from "../frame-moving/rigidFrame";
 import { speedOfPoint } from "../frame-moving/speedOfPoint";
+import { borneBodies } from "../frame-owners/borneBodies";
 import type { ITimed } from "../leg-solving/ITimed";
 import { isRunAt } from "../loose-running/isRunAt";
 import { statementInterval } from "../schedule-setting/statementInterval";
@@ -114,7 +115,7 @@ export function findTouches(timed: ITimed, props: {
     timed,
     pieces,
   );
-  let cuts: readonly number[] | undefined;
+  const turns: Map<number, readonly number[]> = new Map();
   const met: IMet[] = [...listArrivals(), ...listCrossings(), ...listStuck()]
     .filter(({ touch }) => touch.second < until)
     .sort((one, other) => one.touch.second - other.touch.second || compareText(one.touch.meeting, other.touch.meeting));
@@ -146,10 +147,20 @@ export function findTouches(timed: ITimed, props: {
     fresh: fresh.map(openOf),
   };
 
-  /** Every second at which a curve of the movement changes, in rising order. */
-  function allCuts(): readonly number[] {
-    cuts ??= [...new Set([...seconds, ...readerCuts(pieces, [])])].sort((one: number, other: number): number => one - other);
-    return cuts;
+  /**
+   * Every second at which a curve that moves one of two bodies changes or turns, in rising order. What
+   * another body does changes nothing between these two.
+   */
+  function cutsOf({ body: a }: IPart, { body: b }: IPart): readonly number[] {
+    const key: number = Math.min(a, b) * staging.bodies.length + Math.max(a, b);
+    let own: readonly number[] | undefined = turns.get(key);
+    if (own === undefined) {
+      const bodies: ReadonlySet<number> = borneBodies(staging, pieces, [a, b]);
+      own = [...readerCuts(pieces.filter(({ body }) => bodies.has(body)), [])]
+        .sort((one: number, other: number): number => one - other);
+      turns.set(key, own);
+    }
+    return own;
   }
 
   /** The seconds at which the links of a touch were measured to overlap most. */
@@ -170,7 +181,7 @@ export function findTouches(timed: ITimed, props: {
     const added: ReadonlySet<IFoundTouch> = new Set(
       fresh.map(({ touch }) => stayOutside(timed, pieces, touch, staging.statements.findIndex(
         ({ address }) => addressKey(address) === touch.meeting,
-      ), allCuts(), overlapsOf(touch))),
+      ), cutsOf(touch.a, touch.b), overlapsOf(touch))),
     );
     added.forEach((touch) => change(touch, touch.second));
     parted.forEach((touch) => change(touch, touch.until!));
@@ -337,7 +348,7 @@ export function findTouches(timed: ITimed, props: {
       const first: IFirstTouch | IOpenCrossing | null = low === from ? { second: low, isOpen: true }
         : findFirstTouch({
           gapAt, from, low, tolerance, gap: closed.distance,
-          cuts: allCuts(),
+          cuts: cutsOf(a, b),
         });
       if (first !== null && "gap" in first) {
         tellCrossing(a, b, statement, first);
@@ -351,24 +362,23 @@ export function findTouches(timed: ITimed, props: {
         if (second === prior.second) return [];
         let later: number = open.distance;
         let parted: boolean = false;
-        if (cuts !== undefined) {
-          let left: number = 0;
-          let right: number = cuts.length;
-          while (left < right) {
-            const middle: number = Math.floor((left + right) / 2);
-            if (cuts[middle]! < openAt) left = middle + 1;
-            else right = middle;
+        const cuts: readonly number[] = cutsOf(a, b);
+        let left: number = 0;
+        let right: number = cuts.length;
+        while (left < right) {
+          const middle: number = Math.floor((left + right) / 2);
+          if (cuts[middle]! < openAt) left = middle + 1;
+          else right = middle;
+        }
+        while (left > 0 && cuts[left - 1]! > prior.second) {
+          const cut: number = cuts[--left]!;
+          const before: number | undefined = (cut === interval.start ? entry : sample(cut))?.distance;
+          if (before === undefined) return [];
+          if (before < later) {
+            parted = true;
+            break;
           }
-          while (left > 0 && cuts[left - 1]! > prior.second) {
-            const cut: number = cuts[--left]!;
-            const before: number | undefined = (cut === interval.start ? entry : sample(cut))?.distance;
-            if (before === undefined) return [];
-            if (before < later) {
-              parted = true;
-              break;
-            }
-            later = before;
-          }
+          later = before;
         }
         if (!parted) {
           const at: AutoMoviePhysicsClearanceReading.IReading | null = read(a, b, prior.second, "right", statement);
@@ -435,7 +445,7 @@ export function findTouches(timed: ITimed, props: {
     const gap: number | null = gapAt(at);
     if (gap === null || gap >= -tolerance.distance) return [];
     const first: IFirstTouch | IOpenCrossing | null = findFirstTouch({
-      gapAt, from: at, low: touch.second, gap, tolerance, cuts: allCuts(),
+      gapAt, from: at, low: touch.second, gap, tolerance, cuts: cutsOf(a, b),
     });
     if (first === null) return [];
     if ("gap" in first) {

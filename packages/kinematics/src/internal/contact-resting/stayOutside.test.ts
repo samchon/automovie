@@ -195,6 +195,38 @@ test("a head that turns another corner into the block stays outside with both", 
     assert.ok(lowest(played, second) >= -distance, `${lowest(played, second)} m at ${second} s of ${played.detail}`);
 });
 
+test("a third body that moves far away costs the search for a touch nothing", (): void => {
+  const drive: IDrive = DRIVES[0]!;
+  const alone: IAutoMovieStaging = stageOf(drive);
+  const [{ rig }] = alone.bodies as readonly [IAutoMovieStaging["bodies"][number], ...IAutoMovieStaging["bodies"]];
+  assert.ok(rig?.type === "rig");
+  // It goes up and down twelve times while the drive goes down and up once.
+  const steps: readonly number[] = Array.from({ length: 11 }, (_, step) => step + 1);
+  const watched: IAutoMovieStaging = {
+    ...alone,
+    bodies: [...alone.bodies, placeBody("other", rig, { place: { ...TRIAL_ORIGIN, position: { x: 50, y: 5, z: 0 } } }, true)],
+    statements: [
+      ...alone.statements,
+      ...steps.map((step) => momentAt(`step${step}`, (END * step) / 12)),
+      {
+        type: "base", id: "shakes", body: "other", during: spanOf(atMoment("begin"), atMoment("back")), pace: { type: "keyed" },
+        keys: ["begin", ...steps.map((step) => `step${step}`), "back"].map((moment, step) => ({
+          at: atMoment(moment), values: [{ of: "joint", axis: "way", value: step % 2 === 0 ? 0 : 0.1, rate: 0 }],
+        })),
+      },
+    ],
+  };
+  const [one, three] = [alone, watched].map((staging) => {
+    const { look, touches } = play(staging, []);
+    let read: number = 0;
+    look((passes) => ({ ...passes, sweepTree: (props) => { ++read; return passes.sweepTree(props); } }));
+    return { read, touches };
+  });
+  assert.equal(one!.touches.length, 1);
+  assert.deepEqual(three!.touches, one!.touches);
+  assert.equal(three!.read, one!.read);
+});
+
 test("whatever keeps a touch from being read is told at its second", (): void => {
   const { look, touches: [found] } = play(stageOf(DRIVES[1]!), []);
   const finding: IPasses.IFinding = stagingFinding({ kind: "uncalculated", segments: [], value: null, expected: "A place", reason: "The frame has none.", fix: "None." });
