@@ -1,46 +1,38 @@
 # `@automovie/archetypes`
 
-[![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/samchon/automovie/blob/master/LICENSE) [![NPM Version](https://img.shields.io/npm/v/@automovie/archetypes.svg)](https://www.npmjs.com/package/@automovie/archetypes) [![NPM Downloads](https://img.shields.io/npm/dm/@automovie/archetypes.svg)](https://www.npmjs.com/package/@automovie/archetypes) [![Build Status](https://github.com/samchon/automovie/actions/workflows/build.yml/badge.svg)](https://github.com/samchon/automovie/actions/workflows/build.yml) [![Guide Documents](https://img.shields.io/badge/Guide-Documents-forestgreen)](https://automovie.dev/docs/)
+Declare a model, garment or environment in TypeScript. Just as [motions](../motions/README.md) let you compose new actions from simpler movements, archetypes let you describe new objects and garments by combining parts, dimensions, connections and contact sites.
 
-Makes the objects a scene uses, from props and furniture to buildings, vehicles, animals and the garments people wear. Each object names the places a person touches, such as a seat, a grip or a surface, so an action reaches the same geometry the picture draws.
+A chair can start with a furniture preset. For a different chair, supply its form and measurements. Both declarations can expose a site named `seat`, so the action of sitting can refer to the chair without copying a coordinate from its geometry.
 
-A production made by `npx automovie create` already depends on this package. Install it yourself to place these objects in your own three.js scene or program.
-
-## Example
-
-Make a dining chair and read where its seat is.
+## Compile a chair
 
 ```ts
 import { AutoMovieArchetypeSeat } from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
 
-const chair = AutoMovieArchetypeSeat.create(
-  {
-    kind: "dining",
-    mass: 5, // kilograms
-  },
-  31,
-);
-
+const chair = AutoMovieArchetypeSeat.create({ kind: "dining", mass: 5 });
 const compiler = new AutoMovieCompiler();
-const built = compiler.model.compile(chair);
-if (built.success) {
-  const seat = built.value.model.affordances.find(({ id }) => id === "seat");
-  console.log(seat);
-} else {
-  for (const error of built.errors) console.error(error.path, error.fix);
+try {
+  const result = compiler.model.compile(chair);
+  for (const warning of result.warnings ?? []) console.warn(warning);
+  if (result.success) {
+    console.log(result.value.model.affordances.find(site => site.id === "seat"));
+  } else {
+    console.error(result.errors);
+  }
+} finally {
+  compiler.close();
 }
-compiler.close();
 ```
 
-A producer returns a declaration, and the compiler builds the chair from it. The seed draws the dimensions the parameters leave free, so the same parameters and seed make the same chair.
+The mass is in kilograms. The [seat declaration](src/models/furniture/AutoMovieArchetypeSeat.ts) places the model origin on the floor and the seat frame at the top of the front edge. The example leaves wood roughness unspecified. The compiler reports the drawing default as a warning and still returns the seat.
 
-## Garments
+## Choose a declaration
 
-Garments are drafted from a wearer's measured arcs. `AutoMovieArchetypeSkirt.fromSections` takes waist and hip sections and a style. `AutoMovieArchetypeTrousers.draft` and `AutoMovieArchetypeShirt.draft` take the arcs of each level, with `closed: true` for a closed T-shirt and `sleeveless: true` for a sleeveless vest. `AutoMovieArchetypeDress.draft` sews a shirt torso to a skirt at the waist. `AutoMovieArchetypeCoat.draft` and `AutoMovieArchetypeHoodie.draft` take those of a shirt, and `AutoMovieArchetypeSock.draft` takes the finished girths of a sock. `AutoMovieArchetypePattern.draft` drafts an individual block. `AutoMovieArchetypeUnderwear.draft` declares a sports set from the wearer's measures and knitted cloth in the garments you choose.
+- [Models](src/models/index.ts) include furniture, props, architecture, vehicles, animals and plants. The [mug scene](../cli/scaffold/production/src/examples/mugBeat.ts) shows how a motion uses the sites on a prop.
+- [Garments](src/models/garment/index.ts) describe pieces, seams and closures. `AutoMovieArchetypeShirt.draft` takes the wearer's measurements and the allowance for fit. `AutoMovieArchetypeSkirt.fromSections` starts from waist and hip sections.
+- [Environments](src/environments/index.ts) combine buildings, passages, terrain and placed models. `AutoMovieArchetypeEnvironment` provides builders for those elements.
 
-These functions return garment declarations. The compiler cuts, places and fits them on the wearer and checks coverage. A skirt and trousers hang from the waist centre. A shirt hangs from the midpoint between the shoulder tips.
+Import builders from the package root. The published package also exposes the category entry points `./props`, `./furniture`, `./architecture`, `./vehicles`, `./animals`, `./weapons`, `./garment`, `./gym`, `./sport`, `./music`, `./nature` and `./environments`.
 
-## Learn more
-
-[Archetypes](https://automovie.dev/archetypes/) draws every object. The [API documents](https://automovie.dev/api/modules/_automovie_archetypes.html) list each producer and its parameters.
+The [compiler](../compiler/README.md) resolves these declarations. [Geometry](../geometry/README.md) constructs the shapes and garment cuts. [Physics](../physics/README.md) determines how cloth rests on a wearer.
