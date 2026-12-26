@@ -15,6 +15,7 @@ import type { IAutoMovieViewAxisJet } from "../../geometry/loft/IAutoMovieViewAx
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 import * as AutoMovieGeometryViewLoftInputsOperations from "../../operations/AutoMovieGeometryViewLoftInputsOperations";
+import type { prepareStationReaders } from "../loft/prepareStationReaders";
 import { readOriginalViewJetFrameRows } from "./readOriginalViewJetFrameRows";
 
 const mapGeometryFailureReason = AutoMovieGeometryResultOperations.mapGeometryFailureReason;
@@ -22,23 +23,17 @@ const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const loftWorldJet = AutoMovieGeometryViewLoftInputsOperations.loftWorldJet;
 
 /**
- * Bind an immutable original source and axis to a world jet reader that caches
- * station-level view reads, axis frames, and native section samplers across
- * phase queries at the same station.
+ * Bind the axis frame and native sampler to each admitted section.
  */
 export function prepareOriginalViewJet(
   source: IAutoMovieLoftViewSource.ISource,
   axis: IAutoMovieAxis,
+  bind: ReturnType<typeof prepareStationReaders>,
 ): (
   station: number,
   phase: number,
 ) => IAutoMovieResult<IAutoMovieSolidSurface.IJet, IAutoMovieGeometryError, null> {
-  const cachedStations: number[] = [];
-  const cachedEntries: IAutoMovieResult<
-    IPreparedOriginalViewStation,
-    IAutoMovieGeometryError,
-    null
-  >[] = [];
+  const lookupStation = bind(prepareStation, (entry) => entry.success);
 
   function prepareStation(
     station: number,
@@ -89,53 +84,6 @@ export function prepareOriginalViewJet(
     };
   }
 
-  function lookupStation(
-    station: number,
-  ): IAutoMovieResult<
-    IPreparedOriginalViewStation,
-    IAutoMovieGeometryError,
-    null
-  > {
-    const count: number = cachedStations.length;
-    if (count > 0 && Object.is(station, cachedStations[count - 1]))
-      return cachedEntries[count - 1]!;
-    for (let i: number = count - 2; i >= 0; --i) {
-      if (Object.is(station, cachedStations[i])) {
-        const hitStation: number = cachedStations[i]!;
-        const hitEntry: IAutoMovieResult<
-          IPreparedOriginalViewStation,
-          IAutoMovieGeometryError,
-          null
-        > = cachedEntries[i]!;
-        for (let j: number = i; j < count - 1; ++j) {
-          cachedStations[j] = cachedStations[j + 1]!;
-          cachedEntries[j] = cachedEntries[j + 1]!;
-        }
-        cachedStations[count - 1] = hitStation;
-        cachedEntries[count - 1] = hitEntry;
-        return hitEntry;
-      }
-    }
-    const created: IAutoMovieResult<
-      IPreparedOriginalViewStation,
-      IAutoMovieGeometryError,
-      null
-    > = prepareStation(station);
-    if (!created.success) return created;
-    if (count < STATION_CACHE_LIMIT) {
-      cachedStations.push(station);
-      cachedEntries.push(created);
-    } else {
-      for (let j: number = 0; j < STATION_CACHE_LIMIT - 1; ++j) {
-        cachedStations[j] = cachedStations[j + 1]!;
-        cachedEntries[j] = cachedEntries[j + 1]!;
-      }
-      cachedStations[STATION_CACHE_LIMIT - 1] = station;
-      cachedEntries[STATION_CACHE_LIMIT - 1] = created;
-    }
-    return created;
-  }
-
   return (
     station: number,
     phase: number,
@@ -180,5 +128,3 @@ interface IPreparedOriginalViewStation {
   readonly rows: number[][];
   readonly sampler: IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionJet>;
 }
-
-const STATION_CACHE_LIMIT: number = 8;

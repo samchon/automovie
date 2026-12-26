@@ -17,6 +17,7 @@ import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGe
 import * as AutoMovieGeometrySurfaceFrameOperations from "../../operations/AutoMovieGeometrySurfaceFrameOperations";
 import { hypotBinary64 } from "../binary64/binary64Operations";
 import { center } from "../loft/engineLoftChain/center";
+import { prepareStationReaders } from "../loft/prepareStationReaders";
 import type { ISurfaceJet1 } from "../surface-frame/engineLoftJet/ISurfaceJet1";
 import { prepareSampler1 } from "../surface-frame/engineLoftJet/prepareSampler1";
 import { sampler as loftJetSampler } from "../surface-frame/engineLoftJet/sampler";
@@ -24,6 +25,7 @@ import { sampler1 as loftJetSampler1 } from "../surface-frame/engineLoftJet/samp
 import type { ISolidSurfaceJet1 } from "./ISolidSurfaceJet1";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
+const locateLayerBracket = AutoMovieGeometryLoftChainSamplingOperations.locateLayerBracket;
 const readLoftChainCoefficients = AutoMovieGeometryLoftChainSamplingOperations.readLoftChainCoefficients;
 const readLoftChainLift = AutoMovieGeometryLoftChainSamplingOperations.readLoftChainLift;
 const frameNormal = AutoMovieGeometrySurfaceFrameOperations.normal;
@@ -62,7 +64,7 @@ export function solidChainSurface(
     j.t,
   );
   const size: number = hypotBinary64(normal[0], normal[1], normal[2]);
-  if (!(size > 0) || !Number.isFinite(size))
+  if (size <= 0 || !Number.isFinite(size))
     return refuseGeometry("surface", "The chain has no regular tangent plane at its middle station.");
   let sign: 1 | -1;
   if (chain.orientation !== undefined) {
@@ -98,71 +100,34 @@ export function solidChainSurface(
     sign = facing > 0 !== (chain.mirrored === true) ? 1 : -1;
   }
 
-  const STATION_CACHE_LIMIT: number = 8;
-  const pointStations: number[] = [];
-  const pointSamplers: IAutoMovieResult<
-    IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>,
-    IAutoMovieGeometryError,
-    null
-  >[] = [];
-  const jetStations: number[] = [];
-  const jetSamplers: ReturnType<typeof loftJetSampler>[] = [];
-  const jet1Stations: number[] = [middle];
-  const jet1Samplers: ReturnType<typeof loftJetSampler1>[] = [
-    { ...middlePrepared, value: middlePrepared.value.read },
-  ];
-
-  function lookupStation<T extends { readonly success: boolean }>(
-    stations: number[],
-    entries: T[],
-    u: number,
-    create: (station: number) => T,
-  ): T {
-    const count: number = stations.length;
-    if (count > 0 && Object.is(u, stations[count - 1]))
-      return entries[count - 1]!;
-    for (let i: number = count - 2; i >= 0; --i) {
-      if (Object.is(u, stations[i])) {
-        const hitStation: number = stations[i]!;
-        const hitEntry: T = entries[i]!;
-        for (let j: number = i; j < count - 1; ++j) {
-          stations[j] = stations[j + 1]!;
-          entries[j] = entries[j + 1]!;
-        }
-        stations[count - 1] = hitStation;
-        entries[count - 1] = hitEntry;
-        return hitEntry;
-      }
-    }
-    const created: T = create(u);
-    if (!created.success) return created;
-    if (count < STATION_CACHE_LIMIT) {
-      stations.push(u);
-      entries.push(created);
-    } else {
-      for (let j: number = 0; j < STATION_CACHE_LIMIT - 1; ++j) {
-        stations[j] = stations[j + 1]!;
-        entries[j] = entries[j + 1]!;
-      }
-      stations[STATION_CACHE_LIMIT - 1] = u;
-      entries[STATION_CACHE_LIMIT - 1] = created;
-    }
-    return created;
+  // Each layer has an incoming and an outgoing side. A free section belongs
+  // to the nearer end of its span, with midpoint ties going to the lower end.
+  // The two exterior sides serve the retained caps.
+  function spanEnd(station: number): number {
+    if (station < first) return 0;
+    if (station > last) return 2 * chain.layers.length - 1;
+    const [lo, hi] = locateLayerBracket(chain.layers, station);
+    return station - chain.layers[lo]!.y <= chain.layers[hi]!.y - station
+      ? 2 * lo + 1
+      : 2 * hi;
   }
-
-  const createPointSampler = (
-    station: number,
-  ): IAutoMovieResult<
-    IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>,
-    IAutoMovieGeometryError,
-    null
-  > => AutoMovieGeometryLoftPoint.sampler(chain, station);
-  const createJetSampler = (
-    station: number,
-  ): ReturnType<typeof loftJetSampler> => loftJetSampler(chain, station);
-  const createJet1Sampler = (
-    station: number,
-  ): ReturnType<typeof loftJetSampler1> => loftJetSampler1(chain, station);
+  const bind = prepareStationReaders(
+    [...chain.layers.map((layer: IAutoMovieLoftChain.ILayer): number => layer.y), middle, ...domain],
+    spanEnd,
+  );
+  const pointAt = bind(
+    (station: number) => AutoMovieGeometryLoftPoint.sampler(chain, station),
+    (entry) => entry.success,
+  );
+  const jetAt = bind(
+    (station: number) => loftJetSampler(chain, station),
+    (entry) => entry.success,
+  );
+  const jet1At = bind<ReturnType<typeof loftJetSampler1>>(
+    (station: number) => loftJetSampler1(chain, station),
+    (entry) => entry.success,
+    [middle, { ...middlePrepared, value: middlePrepared.value.read }],
+  );
 
   const value: IAutoMovieSolidSurface = {
     name: chain.name,
@@ -180,7 +145,7 @@ export function solidChainSurface(
         IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>,
         IAutoMovieGeometryError,
         null
-      > = lookupStation(pointStations, pointSamplers, u, createPointSampler);
+      > = pointAt(u);
       if (!cachedPointSampler.success) return cachedPointSampler;
       const next: IAutoMovieResult<
         AutoMovieVector3Tuple,
@@ -204,12 +169,7 @@ export function solidChainSurface(
           "The requested jet is outside the loft's owned original domain.",
           { path: "$input.u", value: u },
         );
-      const cachedJetSampler: ReturnType<typeof loftJetSampler> = lookupStation(
-        jetStations,
-        jetSamplers,
-        u,
-        createJetSampler,
-      );
+      const cachedJetSampler: ReturnType<typeof loftJetSampler> = jetAt(u);
       if (!cachedJetSampler.success) return cachedJetSampler;
       const result = cachedJetSampler.value(v);
       if (!result.success) return result;
@@ -230,7 +190,7 @@ export function solidChainSurface(
           { path: "$input.u", value: u },
         );
       const cachedJet1Sampler: ReturnType<typeof loftJetSampler1> =
-        lookupStation(jet1Stations, jet1Samplers, u, createJet1Sampler);
+        jet1At(u);
       if (!cachedJet1Sampler.success) return cachedJet1Sampler;
       const result = cachedJet1Sampler.value(v);
       if (!result.success) return result;

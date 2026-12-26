@@ -12,6 +12,8 @@ import { solidChainSurface } from "./solidChainSurface";
 import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
 import type { IAutoMovieLoftRelief } from "../../geometry/loft/IAutoMovieLoftRelief";
 import type { IAutoMovieViewAxis } from "../../geometry/loft/IAutoMovieViewAxis";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import type { IAutoMovieLoftSurfaceJet } from "../../geometry/loft/IAutoMovieLoftSurfaceJet";
 
 const retain = AutoMovieGeometrySurfaceFrameOperations.retain;
 
@@ -147,6 +149,84 @@ describe("solidChainSurface", () => {
     requireGeometryValue(surface.point(0.25, 0));
     requireGeometryValue(surface.jet(0.25, 0));
     assert.equal(reliefReads, beforeEvicted + 2);
+  });
+
+  test("interleaves both ends of unequal layer spans without repeating point, first or second jet work", (): void => {
+    const actual: number[][] = [];
+    const expected: number[][] = [];
+    for (const [layers, stations] of [
+      [[-20, 0, 20], [-12, -4, 4, 12]],
+      [[-20, -10, 0, 6, 20], [-19, -11, -9, -1, 1, 5, 7, 18]],
+    ] as const) {
+      const axis: IAutoMovieViewAxis.IAxis = AutoMovieGeometryViewAxis.straight(
+        [0, 0, 0], [1, 0, 0], [0, 0, 1],
+      );
+      const base: IAutoMovieLoftChain = tube(-20, 20);
+      const chain: IAutoMovieLoftChain = {
+        ...base,
+        layers: layers.map((y: number): IAutoMovieLoftChain.ILayer => ({
+          ...base.layers[0]!, y,
+        })),
+      };
+      const direct: IAutoMovieLoftChain = retain(chain, axis);
+      let order: 1 | 2 = 1;
+      const calls: [number, number, number] = [0, 0, 0];
+      const counted: IAutoMovieLoftChain = retain(chain, {
+        at(s) {
+          ++calls[0];
+          return axis.at(s);
+        },
+        jet(s, parameter) {
+          ++calls[order];
+          return s === -17 ? null : axis.jet!(s, parameter);
+        },
+      });
+      const first: IAutoMovieSolidSurface = requireGeometryValue(solidChainSurface(counted));
+      const second: IAutoMovieSolidSurface = requireGeometryValue(solidChainSurface(counted));
+      calls.fill(0);
+
+      function check(surface: IAutoMovieSolidSurface, s: number, t: number): void {
+        assert.deepEqual(surface.point!(s, t), AutoMovieGeometryLoftPoint.point(direct, s, t));
+        const j: IAutoMovieLoftSurfaceJet = requireGeometryValue(AutoMovieGeometryLoftJet.at(direct, s, t));
+        order = 1;
+        assert.deepEqual(requireGeometryValue(surface.jet1!(s, t)), { p: j.p, u: j.s, v: j.t });
+        order = 2;
+        assert.deepEqual(requireGeometryValue(surface.jet(s, t)), {
+          p: j.p, u: j.s, v: j.t, uu: j.ss, uv: j.st, vv: j.tt,
+        });
+      }
+      for (let k: number = 0; k < 8; ++k)
+        for (const s of stations)
+          for (const surface of [first, second]) check(surface, s, (2 * Math.PI * k) / 8);
+      actual.push([...calls]);
+      const n: number = 2 * stations.length;
+      expected.push([n, n, n]);
+
+      // A rejected frame must leave both derivative readers at the earlier station.
+      calls.fill(0);
+      order = 1;
+      assert.match(readMissingGeometryRefusal(first.jet1!(-17, 0)), /no analytic frame jet/);
+      order = 2;
+      assert.match(readMissingGeometryRefusal(first.jet(-17, 0)), /no analytic frame jet/);
+      check(first, stations[0], -1);
+      actual.push([...calls]);
+      expected.push([0, 1, 1]);
+
+      // Move the first approach only. The opposite approach and second reader stay live.
+      calls.fill(0);
+      check(first, -18, 0);
+      check(first, stations[1], 0);
+      check(second, stations[0], 0);
+      check(first, stations[0], 0);
+      actual.push([...calls]);
+      expected.push([2, 2, 2]);
+
+      calls.fill(0);
+      for (const s of [0, -0, 0, -0]) check(first, s, 0);
+      actual.push([...calls]);
+      expected.push([1, 1, 1]);
+    }
+    assert.deepEqual(actual, expected);
   });
 
   test("probes orientation once via axis.jet with zero axis.at calls and warms the middle D1 cache", (): void => {
