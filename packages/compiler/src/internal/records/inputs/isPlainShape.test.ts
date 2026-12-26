@@ -1,0 +1,70 @@
+import type { IAutoMovieSequence } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { DECLARATION_KINDS } from "../../session/DECLARATION_KINDS";
+import { emptyForest } from "./emptyForest";
+import { isArrayBuffer } from "./isArrayBuffer";
+import { isMap } from "./isMap";
+import { isSet } from "./isSet";
+import { matchesRoot } from "./matchesRoot";
+import { samePlainValue } from "./samePlainValue";
+import { stage } from "./stage";
+
+const declare = (fields: object): IAutoMovieSequence => ({
+  type: "sequence", id: "s", name: "s", rate: { numerator: 24, denominator: 1 }, entries: [], ...fields,
+});
+
+/** Count how often a value is asked for a brand that it does not have, which throws. */
+function countRefusals(work: () => void): number {
+  let count: number = 0;
+  const getters = ([[ArrayBuffer, "byteLength"], [Map, "size"], [Set, "size"]] as const).map(([{ prototype }, name]) =>
+    Object.getOwnPropertyDescriptor(prototype, name)!.get!);
+  for (const getter of getters)
+    Object.defineProperty(getter, "call", {
+      configurable: true,
+      value: (value: unknown): unknown => {
+        try {
+          return Reflect.apply(getter, value, []);
+        } catch (error) {
+          ++count;
+          throw error;
+        }
+      },
+    });
+  try {
+    work();
+  } finally {
+    for (const getter of getters) Reflect.deleteProperty(getter, "call");
+  }
+  return count;
+}
+
+test("a list or a record with fields is never asked whether it is a map, a set or a buffer", (): void => {
+  const plain = () => declare({ rows: Array.from({ length: 20 }, (_, id) => ({ id, at: [id, { x: id }] })) });
+  assert.equal(countRefusals(() => {
+    const staged = stage(emptyForest(DECLARATION_KINDS, 1), [plain()], 2);
+    assert.ok(staged.success);
+    const root = [...staged.value.roots.values()][0]!;
+    assert.equal(matchesRoot(root, plain()), true);
+    assert.equal(samePlainValue(root.node.data, structuredClone(root.node.data)), true);
+  }), 0);
+
+  // Another kind of object is asked, so the count does see it.
+  assert.ok(countRefusals(() => {
+    assert.equal(stage(emptyForest(DECLARATION_KINDS, 1), [declare({ when: new Date(0) })], 2).success, false);
+  }) > 0);
+});
+
+test("a buffer, a map and a set are known also under the prototype of a record", (): void => {
+  const known = [new ArrayBuffer(2), new Map([["a", 1]]), new Set([1])].flatMap((value): object[] => [
+    value, Object.setPrototypeOf(structuredClone(value), Object.prototype), Object.setPrototypeOf(structuredClone(value), null),
+  ]);
+  assert.deepEqual(known.map((one) => [isArrayBuffer(one), isMap(one), isSet(one)].indexOf(true)), [0, 0, 0, 1, 1, 1, 2, 2, 2]);
+
+  // Where a record without a field stood, a set in its guise is refused and not taken for the same.
+  const staged = stage(emptyForest(DECLARATION_KINDS, 1), [declare({ data: {} })], 2);
+  assert.ok(staged.success);
+  for (const guise of known.slice(7))
+    assert.equal(stage(staged.value, [declare({ data: guise })], 3).success, false);
+});

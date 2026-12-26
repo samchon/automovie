@@ -114,6 +114,35 @@ describe("matchesRoot fast-path, lazy field digests, and inputHolds leaf isolati
     assert.equal(samePlainValue(clones[0]!.rate, edited[0]!.rate), true);
   });
 
+  test("an object that stands at many places is compared once, and one that contains itself never matches", (): void => {
+    let reads: number = 0;
+    let shared: object = Object.defineProperty({}, "leaf", {
+      enumerable: true,
+      get: (): number => {
+        ++reads;
+        return 1;
+      },
+    });
+    // Ten levels that each hold the next one twice name the innermost object 1,024 times.
+    for (let level: number = 0; level < 10; ++level) shared = { left: shared, right: shared };
+    const declare = (first: unknown, second: unknown) =>
+      ({ ...seq("s1", "alpha", 1), first, second }) as unknown as IAutoMovieSequence;
+    const staged = stage(emptyForest(DECLARATION_KINDS, 1), [declare(shared, shared)], 2);
+    assert.ok(staged.success);
+    const root = [...staged.value.roots.values()][0]!;
+    reads = 0;
+    assert.equal(matchesRoot(root, declare(shared, shared)), true);
+    assert.equal(reads, 1);
+    const { first } = root.node.data as unknown as { readonly first: unknown };
+    reads = 0;
+    assert.equal(samePlainValue(shared, first), true);
+    assert.equal(reads, 1);
+
+    const loop: Record<string, unknown> = { left: shared };
+    loop.right = loop;
+    assert.equal(matchesRoot(root, declare(loop, shared)), false);
+  });
+
   test("unlocated inputs defer field hashing until field.digest or root.content is demanded, and cache once computed", (): void => {
     const unlocated: IAutoMovieSequence = {
       type: "sequence",

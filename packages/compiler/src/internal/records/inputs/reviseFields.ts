@@ -14,12 +14,14 @@ export function reviseFields(
   data: Readonly<Record<string, unknown>>,
 ): ReadonlyMap<string, IField> {
   const fields: Map<string, IField> = new Map();
+  // An object may stand in several fields.
+  const equal: Map<object, object> = new Map();
   for (const [name, value] of Object.entries(data)) {
     const prior: IField | undefined = previous?.fields.get(name);
     if (
       prior !== undefined &&
       Object.hasOwn(previous!.data, name) &&
-      samePlainValue(previous!.data[name], value)
+      samePlainValue(previous!.data[name], value, equal)
     ) {
       fields.set(name, prior);
       continue;
