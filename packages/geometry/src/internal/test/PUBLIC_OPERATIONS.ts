@@ -528,6 +528,7 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "createSeparation",
     "createSeparationWorkspace",
     "prepareSeparationCore",
+    "prepareSeparationHull",
     "prepareSeparationSet",
     "separateCores",
   ],
