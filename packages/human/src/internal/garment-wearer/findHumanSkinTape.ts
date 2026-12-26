@@ -32,18 +32,14 @@ export function findHumanSkinTape(
       const delta: IAutoMovieVector3 = V.subtract(one, point);
       return { x: V.dot(delta, plane.left), y: V.dot(delta, plane.front) };
     });
-    const hull: IAutoMovieVector2[] = dropCollinear(hullOf(flat));
+    const hull: IAutoMovieVector2[] = cornersOf(hullOf(flat));
     const mean = (axis: "x" | "y"): number =>
       hull.reduce((sum, one) => sum + one[axis], 0) / hull.length;
-    const turns: number[] = hull.map((a, i): number => {
-      const b: IAutoMovieVector2 = hull[(i + 1) % hull.length]!;
-      return a.x * b.y - a.y * b.x;
-    });
-    const around: boolean = turns.every((turn) => turn > 0) ||
-      turns.every((turn) => turn < 0);
     // Contours that lie one in another are told apart by the outer one's girth.
     const girth: number = lengthOf(hull);
-    const distance: number = around ? -girth : AutoMovieGeometryMath.hypot(mean("x"), mean("y"));
+    const distance: number = Planar.placeInRing({ x: 0, y: 0 }, hull) > 0
+      ? -girth
+      : AutoMovieGeometryMath.hypot(mean("x"), mean("y"));
     if (distance >= least) continue;
     least = distance;
     best = { contour, flat, hull, girth };
@@ -51,24 +47,26 @@ export function findHumanSkinTape(
   return best;
 }
 
-/** Drop hull vertices that lie on the straight segment between their neighbours up to planar rounding. */
-function dropCollinear(hull: IAutoMovieVector2[]): IAutoMovieVector2[] {
-  if (hull.length <= 3) return hull;
+/**
+ * The corners of a hull, without the points that lie on a side up to planar rounding.
+ *
+ * Each side runs from a kept corner over every point it passes, so of two points at one
+ * corner the last stays. An outline without area keeps its two ends, or its one place.
+ */
+function cornersOf(hull: readonly IAutoMovieVector2[]): IAutoMovieVector2[] {
   const rounding: number = Planar.planarRounding(hull);
-  let kept: IAutoMovieVector2[] = hull;
-  for (;;) {
-    const next: IAutoMovieVector2[] = [];
-    const n: number = kept.length;
-    for (let i: number = 0; i < n; ++i) {
-      const a: IAutoMovieVector2 = kept[(i - 1 + n) % n]!;
-      const b: IAutoMovieVector2 = kept[i]!;
-      const c: IAutoMovieVector2 = kept[(i + 1) % n]!;
-      const dx: number = c.x - a.x;
-      const dy: number = c.y - a.y;
-      const cross: number = dx * (b.y - a.y) - dy * (b.x - a.x);
-      if (Math.abs(cross) > rounding * AutoMovieGeometryMath.hypot(dx, dy)) next.push(b);
-    }
-    if (next.length === kept.length || next.length < 3) return next.length >= 3 ? next : kept;
-    kept = next;
-  }
+  // The point farthest from another one lies on no side.
+  const away: number[] = hull.map(({ x, y }) => AutoMovieGeometryMath.hypot(x - hull[0]!.x, y - hull[0]!.y));
+  const start: number = away.indexOf(Math.max(...away));
+  const at = (i: number): IAutoMovieVector2 => hull[(start + i) % hull.length]!;
+  const corners: IAutoMovieVector2[] = [at(0)];
+  let from: number = 0;
+  for (let to: number = 2; to <= hull.length; ++to)
+    for (let i: number = from + 1; i < to; ++i)
+      if (!Planar.pointOnSegment(at(i), at(from), at(to), rounding)) {
+        from = to - 1;
+        corners.push(at(from));
+        break;
+      }
+  return corners;
 }
