@@ -15,6 +15,7 @@ import { LIGHT_PATTERN_EDGE } from "./LIGHT_PATTERN_EDGE";
 import { LIGHT_PATTERN_OWNER_KEY } from "./LIGHT_PATTERN_OWNER_KEY";
 import { LIGHT_PATTERN_RETIRED_KEY } from "./LIGHT_PATTERN_RETIRED_KEY";
 import { LIGHT_PATTERN_SLOTS } from "./LIGHT_PATTERN_SLOTS";
+import { describeDistributionGap } from "./describeDistributionGap";
 import { fillLightPattern } from "./fillLightPattern";
 import { readLightPatternOwner } from "./readLightPatternOwner";
 import { readLightPatternSpec } from "./readLightPatternSpec";
@@ -173,6 +174,14 @@ export function createLightPatternStore(): ILightPatternStore {
       else releaseForeignOrClone(light);
       return;
     }
+    const gap: string | undefined =
+      distribution === undefined ? undefined : describeDistributionGap(distribution);
+    if (gap !== undefined)
+      setDrawFault(light, {
+        code: FAULT,
+        about: "distribution",
+        message: `The light "${light.name}" ${gap}.`,
+      });
     if (bound !== undefined && bound.filled !== undefined && matchesSnapshot(bound.filled, pattern, reach))
       return;
     if (bound === undefined && holders.indexOf(null) < 0) {
