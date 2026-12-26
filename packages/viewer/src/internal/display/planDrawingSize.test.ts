@@ -16,6 +16,29 @@ describe("planDrawingSize", (): void => {
     );
   });
 
+  test("gives the device a whole pixel only where the page's scale fills it", (): void => {
+    const sizes: readonly (readonly [side: number, pixelRatio: number, device: number])[] = [
+      [800, 1.25, 1_000],
+      [801, 1.25, 1_001], // 1001.25
+      [803, 1.25, 1_003], // 1003.75
+      [799, 1.1, 878], // 878.9
+      [1_001, 0.9, 900], // 900.9
+      [1, 1.99, 1],
+      [2, 0.5, 1],
+    ];
+    for (const [side, pixelRatio, device] of sizes)
+      assert.deepEqual(
+        planDrawingSize({ width: side, height: side, pixelRatio }, 4_096)?.device,
+        { width: device, height: device },
+        `${side} at ${pixelRatio}`,
+      );
+    // 1000 x 333 within 300 is 300 x 99.9.
+    assert.deepEqual(
+      planDrawingSize({ width: 1_000, height: 333, pixelRatio: 1 }, 300)?.device,
+      { width: 300, height: 99 },
+    );
+  });
+
   test("draws the whole picture with fewer pixels above the device's limit", (): void => {
     const size = planDrawingSize({ width: 40_000, height: 10_000, pixelRatio: 1 }, 16_384)!;
     assert.deepEqual(size.device, { width: 16_384, height: 4_096 });

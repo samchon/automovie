@@ -25,6 +25,28 @@ describe("addInspectorInterval", (): void => {
     assert.deepEqual(intervals, [[5, 20]]);
   });
 
+  test("makes one interval of all that a range reaches and leaves its neighbours", (): void => {
+    const held = (): [number, number][] => [[0, 1], [4, 5], [8, 9], [12, 13], [20, 21]];
+    const cases: readonly (readonly [
+      first: number, last: number, answer: string, intervals: readonly [number, number][],
+    ])[] = [
+      // One away from 5 and from 12 joins both, and with them what lies between.
+      [6, 11, "extended", [[0, 1], [4, 13], [20, 21]]],
+      // Two away from every neighbour joins none.
+      [15, 18, "new", [[0, 1], [4, 5], [8, 9], [12, 13], [15, 18], [20, 21]]],
+      [7, 7, "extended", [[0, 1], [4, 5], [7, 9], [12, 13], [20, 21]]],
+      [-3, -2, "new", [[-3, -2], [0, 1], [4, 5], [8, 9], [12, 13], [20, 21]]],
+      [23, 24, "new", [[0, 1], [4, 5], [8, 9], [12, 13], [20, 21], [23, 24]]],
+      [0, 21, "extended", [[0, 21]]],
+      [12, 13, "known", held()],
+    ];
+    for (const [first, last, answer, expected] of cases) {
+      const intervals: [number, number][] = held();
+      assert.equal(addInspectorInterval(intervals, first, last, 1), answer, `${first} to ${last}`);
+      assert.deepEqual(intervals, expected, `${first} to ${last}`);
+    }
+  });
+
   test("joins seconds only where they touch", (): void => {
     const intervals: [number, number][] = [];
     assert.equal(addInspectorInterval(intervals, 1, 1.5, 0), "new");

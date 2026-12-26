@@ -24,6 +24,21 @@ describe("formatQuantity", (): void => {
     assert.equal(formatQuantity(3, { unit: "bar", resolution: 1e-5 }), "3 bar");
   });
 
+  test("takes the fewest places whose step the resolution reaches", (): void => {
+    const cases: readonly (readonly [value: number, resolution: number, text: string])[] = [
+      [1.26, 0.1, "1.3"],
+      [1.26, 0.09, "1.26"],
+      // 0.3 - 0.2 is a rounding residue below a tenth.
+      [1.26, 0.3 - 0.2, "1.3"],
+      [1.26, 0.999, "1.3"],
+      [1.26, 1, "1"],
+      [-2.75, 0.1, "-2.8"],
+      [1_234_567.891, 1_000, "1234568"],
+    ];
+    for (const [value, resolution, text] of cases)
+      assert.equal(formatQuantity(value, { resolution }), text, `${value} at ${resolution}`);
+  });
+
   test("keeps the zeros of a readout and drops those of a sentence", (): void => {
     assert.equal(formatQuantity(2, { resolution: 0.01, steady: true }), "2.00");
     assert.equal(formatQuantity(2, { resolution: 0.01 }), "2");
