@@ -15,8 +15,9 @@ import { bindRegisteredHumanSkin } from "./bindRegisteredHumanSkin";
 
 const { averageWoman, heavyMan } = HUMAN_TEST_PEOPLE;
 
-/** Usual positions of one region each, inside the ranges of the joints. */
+/** Rest, and then usual positions of one region each, inside the ranges of the joints. */
 const POSES: Readonly<Record<string, Parameters<typeof stateHumanValues>[0]>> = {
+  rest: {},
   blink: { eyeBlinkLeft: 1, eyeBlinkRight: 1 },
   smile: { mouthSmileLeft: 1, mouthSmileRight: 1 },
   openJaw: { jawOpen: 1 },
@@ -47,7 +48,7 @@ describe.each(Object.entries({ averageWoman, heavyMan }))("the finished skin of 
     ).prepared;
   }, 900_000);
 
-  test("bends with no part deeper in another than its tissue gives way, and returns to rest", (): void => {
+  test("rests and bends with no part deeper in another than its tissue gives way, and returns to rest", (): void => {
     const instance: IAutoMovieHumanSkinInstance = skin.instantiate();
     try {
       const contact: IHumanSelfContact = prepareHumanSelfContact(skin);
@@ -59,14 +60,13 @@ describe.each(Object.entries({ averageWoman, heavyMan }))("the finished skin of 
           inspection.measurement.pairs, [], (pair) => contact.tissue(pair, inspection.positions),
         ).filter(({ verdict }) => verdict === "defect");
       };
-      // What is as deep at rest is a fault of the form and not of the pose.
-      const formed: ReadonlyMap<string, number | null> = new Map(
-        defectsOf().map(({ regions, pair }): [string, number | null] => [regions.join(), pair!.depth]),
-      );
+      // What is as deep at rest is a fault of the form, told there and not again by each pose.
+      const formed: Map<string, number | null> = new Map();
       const faults: unknown[] = [];
       for (const [pose, angles] of Object.entries(POSES)) {
         const { warnings = [] } = instance.applyPose({ root: null, values: stateHumanValues(angles) });
-        const defects = defectsOf().flatMap(({ regions, pair, places, limit }) => {
+        const found: readonly IHumanSelfContactVerdict[] = defectsOf();
+        const defects = found.flatMap(({ regions, pair, places, limit }) => {
           const { crossings, depth } = pair!;
           const before: number | null | undefined = formed.get(regions.join());
           if (typeof before === "number" && depth !== null && depth <= before + HUMAN_SKIN_ACCURACY) return [];
@@ -76,6 +76,7 @@ describe.each(Object.entries({ averageWoman, heavyMan }))("the finished skin of 
             at: vertex === undefined ? null : Array.from(rest.subarray(3 * vertex, 3 * vertex + 3)),
           }];
         });
+        if (pose === "rest") for (const { regions, pair } of found) formed.set(regions.join(), pair!.depth);
         const missed: ReturnType<IAutoMovieHumanSkinInstance["missed"]> = instance.missed();
         if (warnings.length || defects.length || missed.length) faults.push({ pose, warnings, missed, defects });
       }
