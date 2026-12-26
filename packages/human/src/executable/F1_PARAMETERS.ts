@@ -5,7 +5,7 @@ import type { IAutoMovieHumanParameters } from "@automovie/interface";
  * and the measures of the head were taken on her skin. So were the breadths and depths, each at the level of its girth, the breadth
  * of the chest just under the arms and the bust points where the breast stands farthest off the rib cage. Her share of fat follows
  * from her girths by the Navy's formula. The other lengths are those
- * that give the package's skeleton the lengths of her bones. Four measures were not taken and are
+ * that give the package's skeleton the lengths of her bones, and the height of the nape follows from them. Four measures were not taken and are
  * those of an average woman: the back from the neck to the waist, the side of the neck to the bust
  * point, and the opening and the sideways excursion of the jaw. The breadths of the bones cannot
  * be read on a skin. Her form was fitted with those that the girths of the same joints make likely.
@@ -19,7 +19,6 @@ export const F1_PARAMETERS: IAutoMovieHumanParameters = {
       inseam: 730.1,
       // The front of her knee bends in at 460 and at 504 mm over the floor, the ends of the kneecap.
       midpatellaHeight: 482,
-      cervicaleHeight: 1433.9,
       acromialHeight: 1393.9,
       biacromialBreadth: 327.5,
       upperArmLength: 323.8,
