@@ -9,6 +9,7 @@ import type { ILooseState } from "./ILooseState";
 import { boundLooseLinks } from "./boundLooseLinks";
 import { buildBoxTree } from "./buildBoxTree";
 import { findBoxes } from "./findBoxes";
+import { followGaps } from "./followGaps";
 import { placeLooseLinks } from "./placeLooseLinks";
 import { readMeetGaps } from "./readMeetGaps";
 import { readPairs } from "./readPairs";
@@ -29,7 +30,7 @@ const WIDER: number = 1 / 1_048_576;
  */
 export function listNearPairs(
   one: ILooseCase,
-  { pairs, meets, solidTreeCache }: Pick<ILooseSpan, "pairs" | "meets" | "solidTreeCache">,
+  { pairs, meets, solidTreeCache, searched }: Pick<ILooseSpan, "pairs" | "meets" | "solidTreeCache" | "searched">,
   { places, speeds, rigids: states }: ILooseState,
   frames: readonly Float64Array[],
   second: number,
@@ -224,7 +225,7 @@ export function listNearPairs(
     pairs: close.flatMap((pair, index) => (read[index]!.distance < near
       ? [{ pair, gap: read[index]!.distance }]
       : [])),
-    meets: readMeetGaps(one, nearMeets, poses, near),
+    meets: searched ? followGaps(one, searched, nearMeets, poses, near) : readMeetGaps(one, nearMeets, poses, near),
     near,
     poses,
   };

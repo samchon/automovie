@@ -4,6 +4,7 @@ import type { ILooseCoupling } from "./ILooseCoupling";
 import type { ILooseMeet } from "./ILooseMeet";
 import type { ILooseMeshSpan } from "./ILooseMeshSpan";
 import type { ILoosePair } from "./ILoosePair";
+import type { ILooseSearch } from "./ILooseSearch";
 import type { ILooseSystem } from "./ILooseSystem";
 import type { ILooseWeave } from "./ILooseWeave";
 
@@ -54,4 +55,7 @@ export interface ILooseSpan {
 
   /** Persistent refittable solid AABB tree reused by `listNearPairs` across substeps. */
   readonly solidTreeCache?: { tree: IBoxTree | null };
+
+  /** What was found of the solids that lie on each other. The steps of the span follow it and bring it up to date. */
+  readonly searched?: Map<ILooseMeet, ILooseSearch>;
 }

@@ -167,6 +167,7 @@ export function prepareSpan(
     system,
     arrange,
     solidTreeCache: { tree: null },
+    searched: new Map(),
   };
 }
 

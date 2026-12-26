@@ -9,6 +9,7 @@ import type { ILooseMeet } from "./ILooseMeet";
 import type { ILooseNear } from "./ILooseNear";
 import type { ILooseRoll } from "./ILooseRoll";
 import type { ILooseRule } from "./ILooseRule";
+import type { ILooseSearch } from "./ILooseSearch";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseSpot } from "./ILooseSpot";
 import type { ILooseState } from "./ILooseState";
@@ -19,6 +20,7 @@ import { ROUNDS } from "./ROUNDS";
 import { SETTLED } from "./SETTLED";
 import { dampPoints } from "./dampPoints";
 import { eliminateBlocks } from "./eliminateBlocks";
+import { followMeets } from "./followMeets";
 import { followTies } from "./followTies";
 import { isBorne } from "./isBorne";
 import { keepLaps } from "./keepLaps";
@@ -34,8 +36,6 @@ import { placeLooseLinks } from "./placeLooseLinks";
 import { pushPoints } from "./pushPoints";
 import { readClamps } from "./readClamps";
 import { readLate } from "./readLate";
-import { readMeetGaps } from "./readMeetGaps";
-import { readMeets } from "./readMeets";
 import { readMomenta } from "./readMomenta";
 import { readMover } from "./readMover";
 import { readPairs } from "./readPairs";
@@ -173,9 +173,11 @@ export function stepLoose(
     const begin: Float64Array = readRigidFrame(one, from.rigids, rigid, second, shift, "right", begun[rigid]);
     return [begin, begin];
   });
+  /** What was found of the solids that lie on each other, kept over the steps of the span. */
+  const searched: Map<ILooseMeet, ILooseSearch> = span.searched ?? new Map();
   const listed = listNearPairs(
     one,
-    span,
+    { ...span, searched },
     from,
     frames.map(([begin]) => begin),
     second,
@@ -339,7 +341,7 @@ export function stepLoose(
       writeTouches(one, system, pairs, places, states, from, frames, readPairs(one, pairs, places, states, end, undefined, roundPoses), length, old, reach, held, left, stop);
     lapped =
       writeLaps(one, span.weave, system, laps, places, from, length, old, reach, glued);
-    nears = roundPoses ? readMeets(one, readMeetGaps(one, meets, roundPoses), roundPoses, from.spots) : [];
+    nears = roundPoses ? followMeets(one, searched, meets, roundPoses, from.spots) : [];
     ({ hits, lying, rolls } = writeMeets(one, system, nears, states, from, frames, length, stop, reach, opens, stuck));
     const starts: readonly number[] = elimination.starts;
     const sizes: readonly number[] = elimination.sizes;
