@@ -1,5 +1,9 @@
-import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
-import type { IAutoMovieMeshMorphTarget } from "@automovie/interface";
+import {
+  AutoMovieGeometryMeshInspectionOperations,
+  AutoMovieGeometryRigPoseOperations,
+  AutoMovieGeometrySkinning,
+} from "@automovie/geometry";
+import type { IAutoMovieMesh, IAutoMovieMeshMorphTarget } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -18,9 +22,13 @@ const COUNT: number = SHEET.positions.length / 3;
 function correct(
   presses: Readonly<Record<string, readonly [side: 1 | -1, depth: number]>>,
   combined: readonly IAutoMovieMeshMorphTarget[] = [],
+  work?: { indices: number; weights: number; placed: [number, number][] },
+  channels = Object.keys(presses),
 ): {
   targets: IAutoMovieMeshMorphTarget[];
   correctives: IAutoMovieMeshMorphTarget[];
+  mesh: IAutoMovieMesh;
+  rig: ReturnType<typeof prepareHumanSkinPoser>;
 } {
   const targets: IAutoMovieMeshMorphTarget[] = Object.entries(presses).map(
     ([name, [side, depth]]): IAutoMovieMeshMorphTarget => ({ name, ...SHEET.press(side, depth) }),
@@ -28,30 +36,50 @@ function correct(
   targets.push(...combined);
   const weights: number[] = new Array<number>(4 * COUNT).fill(0);
   for (let v: number = 0; v < COUNT; ++v) weights[4 * v] = 1;
+  const boneIndices = new Array<number>(4 * COUNT).fill(0);
+  if (work) {
+    for (const key of ["weights", "indices"] as const) {
+      const array = key === "weights" ? weights : boneIndices;
+      Object.defineProperty(array, Symbol.iterator, {
+        value(): ArrayIterator<number> {
+          ++work[key];
+          return array.values();
+        },
+      });
+    }
+  }
+  const rig = prepareHumanSkinPoser({
+    rig: {
+      type: "rig",
+      id: "head",
+      links: [{ id: "head", mass: null, solids: [] }],
+      channels: channels.map((id) => ({
+        id, unit: "share", range: { least: 0, most: 1 }, rest: 0,
+      })),
+    },
+    root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  });
+  const mesh: IAutoMovieMesh = {
+    positions: SHEET.positions, normals: SHEET.normals, indices: SHEET.indices, uvs: null, targets,
+    skin: { joints: ["head"], method: "linear", boneIndices, weights },
+  };
   const correctives: IAutoMovieMeshMorphTarget[] = prepareHumanMixTargets({
     accuracy: HUMAN_SKIN_ACCURACY,
-    mesh: {
-      positions: SHEET.positions, normals: SHEET.normals, indices: SHEET.indices, uvs: null, targets,
-      skin: { joints: ["head"], method: "linear", boneIndices: new Array<number>(4 * COUNT).fill(0), weights },
-    },
-    rig: prepareHumanSkinPoser({
-      rig: {
-        type: "rig",
-        id: "head",
-        links: [{ id: "head", mass: null, solids: [] }],
-        channels: Object.keys(presses).map((id) => ({
-          id, unit: "share", range: { least: 0, most: 1 }, rest: 0,
-        })),
+    mesh,
+    rig: {
+      ...rig,
+      place(values) {
+        work?.placed.push([work.indices, work.weights]);
+        return rig.place(values);
       },
-      root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-    }),
+    },
     channels: [],
     vertices: SHEET.indices,
     seen: new Uint8Array(COUNT).fill(1),
     held: new Uint8Array(COUNT),
     shape: AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape(SHEET),
   });
-  return { targets, correctives };
+  return { targets, correctives, mesh, rig };
 }
 
 /** Width of the gap that the presses close, millimetres, in each row of the sheet. */
@@ -68,6 +96,73 @@ function drivers({ weight }: IAutoMovieMeshMorphTarget): string[] {
 }
 
 describe("prepareHumanMixTargets", (): void => {
+  test("channel order is independent of the declared order of overlapping displacements", (): void => {
+    const presses = { mouthPressLeft: [1, 0.6], mouthPressRight: [1, 0.3], mouthRollLower: [-1, 0.6] } as const;
+    const reverse = Object.fromEntries(Object.entries(presses).reverse());
+    const channels = Object.keys(presses);
+    const measurements = [presses, reverse].map((series) =>
+      [channels, channels.slice().reverse()].map((names) => {
+        const work = { indices: 0, weights: 0, placed: [] as [number, number][] };
+        const { targets, correctives, rig, mesh } = correct(series, [], work, names);
+        const after = [work.indices, work.weights];
+        const prior = correctives.filter((target) => drivers(target).length === 2);
+        const all = [...targets, ...prior];
+        const weigh = AutoMovieGeometryRigPoseOperations.prepareShapeWeights(all, rig.poser);
+        const place = AutoMovieGeometrySkinning.prepareSkinMeshInto({ ...mesh, targets: all }, rig.rest);
+        const surfaces = [
+          ["mouthPressLeft"], ["mouthPressRight"], ["mouthRollLower"],
+          ["mouthPressLeft", "mouthRollLower"], ["mouthPressLeft", "mouthPressRight"], channels,
+        ].map((members) => {
+          const { bones, posed } = rig.place(members.map((of) => ({ coordinate: { of }, value: 1 })));
+          const weights = weigh(posed);
+          const expected = Float64Array.from(SHEET.positions);
+          for (const [i, target] of all.entries()) {
+            const active = target.weight ? drivers(target).every((id) => members.includes(id)) : members.includes(target.name);
+            assert.equal(weights[i], active ? 1 : 0);
+            if (!active) continue;
+            target.indices!.forEach((v, j) => {
+              for (let k = 0; k < 3; ++k) expected[3 * v + k]! += target.positions[3 * j + k]!;
+            });
+          }
+          const actual = place(bones, new Float64Array(expected.length), weights);
+          assert.deepEqual(actual, expected);
+          return actual;
+        });
+        return { surfaces, correctives, after, last: work.placed.at(-1) };
+      }));
+    for (const pair of measurements) assert.deepEqual(pair[0], pair[1]);
+    const forward = measurements[0]![0]!;
+    const backward = measurements[1]![0]!;
+    const differs = forward.surfaces.map((values, i) =>
+      values.some((x, j) => !Object.is(x, backward.surfaces[i]![j])));
+    assert.deepEqual(differs, [false, false, false, false, true, true]);
+    assert.deepEqual(forward.correctives[0], backward.correctives[0]);
+    assert.notDeepEqual(forward.correctives[1]!.positions, backward.correctives[1]!.positions);
+    for (const row of measurements.flat()) assert.deepEqual(row.after, row.last);
+  });
+
+  for (const [name, presses, sizes] of [
+    ["empty", {}, []],
+    ["neither", { browDownLeft: [1, 0.5], noseSneerLeft: [-1, 0.4] }, []],
+    ["halves", { browDownLeft: [1, 0.7], noseSneerLeft: [-1, 0.6] }, [2]],
+    ["whole", { mouthPressLeft: [1, 0.35], mouthPressRight: [1, 0.35], mouthRollLower: [-1, 0.5] }, [3]],
+    ["both", { mouthPressLeft: [1, 0.6], mouthPressRight: [1, 0.3], mouthRollLower: [-1, 0.6] }, [2, 3]],
+  ] as const)
+    test(`a mixture prepares no unused influence rows after its last pose for ${name}`, (): void => {
+      const work = { indices: 0, weights: 0, placed: [] as [number, number][] };
+      const { targets, correctives } = correct(presses, [], work);
+      const reversed = Object.keys(presses).reverse();
+      assert.deepEqual(correctives, correct(presses, [], undefined, reversed).correctives);
+      assert.deepEqual(correctives.map((entry) => drivers(entry).length), sizes);
+      if (sizes.length) {
+        assert.ok(Math.max(...gaps(...targets)) < 0);
+        assert.ok(Math.min(...gaps(...targets, ...correctives)) > 0);
+      }
+      const last = work.placed.at(-1) ?? [0, 0];
+      if (Object.keys(presses).length) assert.ok(last[0]! > 0 && last[1]! > 0);
+      assert.deepEqual([work.indices, work.weights], last);
+    });
+
   test("opens what two expressions fold together, by the product of their weights", (): void => {
     const { targets, correctives } = correct({ browDownLeft: [1, 0.7], noseSneerLeft: [-1, 0.6] });
     assert.deepEqual(correctives.map(drivers), [["browDownLeft", "noseSneerLeft"]]);

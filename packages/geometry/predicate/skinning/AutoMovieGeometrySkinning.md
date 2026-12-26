@@ -148,13 +148,13 @@ The call closure (`prepareSkinMeshInto`, `prepareSkinEvaluation`, `prepareJointT
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call closure (`prepareSkinMeshInto`, `prepareSkinEvaluation`, `prepareJointTransforms`) was read in full. Method: zero-allocation LBS (`12`-float palette) or DQS (`8`-float dual-quaternion rows, `@reference` Kavan et al. 2008) evaluation writing into caller-owned `Float64Array` with optional subset and corrective offsets; throws `Error` for unskinned meshes and `RangeError` when `out.length < mesh.positions.length`.
+The call closure (`prepareSkinMeshInto`, `prepareSkinEvaluation`, `prepareJointTransforms`) uses LBS with a 12-entry palette row or DQS with an 8-entry row (Kavan et al. 2008). The same blend writes positions at source offsets and optionally the first k row-major 3 by 3 Jacobians in selection order. It accepts a subset and corrective offsets. It throws `Error` for an unskinned mesh and `RangeError` before writing to an undersized position buffer or a matrix buffer with partial or excess rows.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-src/skinning/AutoMovieGeometrySkinning.envelopeContact.test.ts verifies `prepareSkinMeshInto` through the public namespace across scales `0.1`, `1`, `10` and LBS/DQS methods plus unskinned and undersized-buffer refusals.
+src/skinning/AutoMovieGeometrySkinning.envelopeContact.test.ts covers the public writer across scales `0.1`, `1`, `10` and both skinning methods, including unskinned and undersized-buffer errors. src/internal/skinning/prepareSkinJacobians.test.ts compares the optional matrix prefix with the independent Jacobian reader and positions with the five-argument writer on a reordered selection. It checks guard entries, both methods, rest and reversed links, invalid row lengths and recovery after a missing link.
 
 - satisfied: true
 

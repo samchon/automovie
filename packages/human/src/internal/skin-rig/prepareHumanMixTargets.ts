@@ -50,6 +50,16 @@ export function prepareHumanMixTargets(
   const side: number = 10 * input.accuracy;
   const leastTurned: number = side * side;
   const targets: IAutoMovieMeshMorphTarget[] = [...(mesh.targets ?? [])];
+  const channels: ReadonlySet<string> = new Set([
+    ...targets.filter(({ weight }: IAutoMovieMeshMorphTarget): boolean => !weight)
+      .map(({ name }) => name),
+    ...input.channels,
+  ]);
+  const expressions: string[] = [...channels].filter(
+    (name: string): boolean => HUMAN_FACE_BASE_CHANNELS.has(name),
+  );
+  if (expressions.length < 2) return [];
+  expressions.sort((a: string, b: string): number => a < b ? -1 : a > b ? 1 : 0);
   const opening: IHumanSkinOpening = prepareHumanSkinOpening({
     positions: mesh.positions,
     indices: mesh.indices!,
@@ -77,7 +87,11 @@ export function prepareHumanMixTargets(
   const poseScratch: Float64Array = Float64Array.from(rest);
   const openedScratch: Float64Array = Float64Array.from(rest);
   const storedScratch: Float64Array = new Float64Array(rest.length);
-  let pose: (names: readonly string[]) => IPose = prepare();
+  let read: ((names: readonly string[]) => IPose) | undefined;
+
+  function pose(names: readonly string[]): IPose {
+    return (read ??= prepare())(names);
+  }
 
   /** The posing of the skin under every target there is so far. */
   function prepare(): (names: readonly string[]) => IPose {
@@ -110,21 +124,8 @@ export function prepareHumanMixTargets(
 
   // What each expression alone does to the skin.
   const drawn: IUnit[] = [];
-  const channels: ReadonlySet<string> = new Set([
-    ...targets.filter(({ weight }: IAutoMovieMeshMorphTarget): boolean => !weight).map((
-      { name },
-    ) => name),
-    ...input.channels,
-  ]);
-  for (
-    const name of
-    [...channels].sort((a: string, b: string): number =>
-      a < b ? -1 : a > b ? 1 : 0,
-    )
-  ) {
-    if (!HUMAN_FACE_BASE_CHANNELS.has(name)) continue;
+  for (const name of expressions)
     drawn.push(unite([name], pose([name])));
-  }
   function unite(names: readonly string[], posed: IPose): IUnit {
     const skin: Float32Array = restF32.slice();
     const movedVertices: number[] = [];
@@ -190,6 +191,7 @@ export function prepareHumanMixTargets(
   return correctives;
 
   function correct(pairs: readonly (readonly [IUnit, IUnit])[]): void {
+    if (pairs.length === 0) return;
     const added: IAutoMovieMeshMorphTarget[] = [];
     // Each factor drives a target of its own here, so an expression tells which factors it raises.
     const driven: IAutoMovieMeshMorphTarget[] = targets.filter((
@@ -318,7 +320,8 @@ export function prepareHumanMixTargets(
     if (added.length === 0) return;
     correctives.push(...added);
     targets.push(...added);
-    pose = prepare();
+    // Only a later pose needs the additional targets in its evaluator.
+    read = undefined;
   }
 }
 

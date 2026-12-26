@@ -6,6 +6,7 @@ import type {
 
 import type { INumberedRig } from "./INumberedRig";
 import type { IPosedRig } from "./IPosedRig";
+import type { IRigValueReader } from "./IRigValueReader";
 
 /** The rig of a drawn model, ready to take poses. */
 export interface IRigPoser {
@@ -30,5 +31,5 @@ export interface IRigPoser {
    * Prepare the reader of one named value: a coordinate, a channel or an axis of a reading. It is
    * `null` when the rig has none of that name.
    */
-  readonly valueOf: (coordinate: IAutoMovieRigCoordinate) => ((posed: IPosedRig) => number) | null;
+  readonly valueOf: (coordinate: IAutoMovieRigCoordinate) => IRigValueReader | null;
 }

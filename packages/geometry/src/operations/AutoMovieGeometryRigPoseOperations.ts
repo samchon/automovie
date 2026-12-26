@@ -7,6 +7,9 @@
  */
 export type { INumberedRig } from "../internal/rig-pose/INumberedRig";
 export type { IPosedRig } from "../internal/rig-pose/IPosedRig";
+export type { IPreparedRigPoser } from "../internal/rig-pose/IPreparedRigPoser";
+export type { IRigPoseInspection } from "../internal/rig-pose/IRigPoseInspection";
+export type { IRigValueReader } from "../internal/rig-pose/IRigValueReader";
 export type { IRigPoseFault } from "../internal/rig-pose/IRigPoseFault";
 export type { IRigFollowers } from "../internal/rig-pose/IRigFollowers";
 export type { IRigPoser } from "../internal/rig-pose/IRigPoser";

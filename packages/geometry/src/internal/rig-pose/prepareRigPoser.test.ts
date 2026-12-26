@@ -11,6 +11,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { prepareAxisAngle } from "../rotation/quaternion";
 import { prepareJointTransforms } from "../skinning/prepareJointTransforms";
 import type { IPosedRig } from "./IPosedRig";
@@ -20,6 +21,7 @@ import { linkBones } from "./linkBones";
 import { linkPlace } from "./linkPlace";
 import { prepareRigPoser } from "./prepareRigPoser";
 import { prepareShapeWeights } from "./prepareShapeWeights";
+import { settleRigValues } from "./settleRigValues";
 
 const X: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 const Y: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
@@ -51,7 +53,7 @@ function rowOf(
   };
 }
 
-const poserOf = (rig: IAutoMovieRig, more: Partial<IAutoMovieSkinRig> = {}): IRigPoser =>
+const poserOf = (rig: IAutoMovieRig, more: Partial<IAutoMovieSkinRig> = {}): ReturnType<typeof prepareRigPoser> =>
   prepareRigPoser({ rig, root: at(0, 0, 0), ...more });
 
 const ask = (...values: readonly (readonly [of: string, value: number, axis?: string])[]): IAutoMovieRigPose => ({
@@ -72,6 +74,144 @@ const nearPlace = (actual: IAutoMovieVector3, x: number, y: number, z: number): 
 };
 
 describe("A pose of any rig", (): void => {
+  test("an inspection preserves the request and every independent placement with or without held links", (): void => {
+    const poser = poserOf(rowOf({
+      pivot: axes(axis("angle", Z, { range: { least: -30, most: 60 } })),
+      pointer: axes(axis("angle", X)),
+    }));
+    const root = { position: { x: 3, y: 5, z: 1 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+    const request = { ...ask(["to-pivot", 80], ["missing", 1], ["to-pointer", -75]), root };
+    const held = new Map([["pivot", at(12, 11, 4)]]);
+    const direct = poser.pose(request);
+    const fixed = poser.pose(request, held);
+    const inspection = poser.inspect(request);
+    assert.deepEqual(inspection.faults, checkRigPose(poser.rig, request));
+    assert.deepEqual(inspection.values, direct.values);
+    assert.notDeepEqual(direct.frames, fixed.frames);
+    root.position.x = 100;
+    root.rotation.w = -1;
+    const first = inspection.place(held);
+    assert.deepEqual(first, fixed);
+    first.values.fill(0);
+    first.frames.fill(0);
+    assert.deepEqual(inspection.place(), direct);
+    assert.deepEqual(inspection.place(held), fixed);
+  });
+
+  test("reading names and axes remain independent even with an embedded separator", (): void => {
+    const readings = [
+      { id: "frame", joint: "to-first", axes: [axis("arm\0bend", X)] },
+      { id: "frame\0arm", joint: "to-second", axes: [axis("bend", Y)] },
+    ];
+    const rig = rowOf({ first: axes(axis("pitch", X)), second: axes(axis("yaw", Y)) });
+    for (const order of [readings, readings.slice().reverse()]) {
+      const poser = poserOf(rig, { readings: order });
+      const posed = poser.pose(ask(["to-first", 35], ["to-second", -20]));
+      const implicit = readings.map(({ id }) => poser.valueOf({ of: id })!(posed));
+      near(implicit[0]!, 35);
+      near(implicit[1]!, -20);
+      assert.deepEqual(
+        readings.map(({ id, axes }) => poser.valueOf({ of: id, axis: axes[0]!.id })!(posed)),
+        implicit,
+      );
+    }
+  });
+
+  test("a closed follower chain remains coupled until a declared value breaks it", (): void => {
+    const rig = rowOf({ cat: axes(axis("bend", Z)), dog: axes(axis("turn", X)), dial: axes(axis("spin", Y)) }, {
+      couplings: [
+        { type: "table", id: "forward", leader: { of: "to-cat" }, follower: { of: "to-dog" },
+          rows: [{ leader: 0, follower: 0 }, { leader: 45, follower: 90 }] },
+        { type: "table", id: "back", leader: { of: "to-dog" }, follower: { of: "to-cat" },
+          rows: [{ leader: 0, follower: 0 }, { leader: 90, follower: 45 }] },
+        { type: "table", id: "read", leader: { of: "to-dog" }, follower: { of: "to-dial" },
+          rows: [{ leader: 0, follower: 0 }, { leader: 90, follower: 30 }] },
+      ],
+    });
+    for (const couplings of [rig.couplings!, rig.couplings!.slice().reverse()]) {
+      const poser = poserOf({ ...rig, couplings });
+      for (const input of [ask(["to-cat", 45]), ask(["to-dog", 90]), ask(), ask(["to-cat", 45])]) {
+        const placed = poser.pose(input);
+        assert.deepEqual([...placed.values], input.values.length ? [45, 90, 30] : [0, 0, 0]);
+        assert.deepEqual(checkRigPose(poser.rig, input), []);
+      }
+    }
+  });
+
+  for (const [name, count] of [["stage", 3], ["assembly.node", 32]] as const)
+    test(`an ordered acyclic run reads each active table once in either declaration order for ${name}`, (): void => {
+      const ids = Array.from({ length: count + 1 }, (_, i) => `${name}.${i}`);
+      const tables = ids.slice(1).map((id, i) => ({
+        type: "table" as const, id: `carry.${i}`,
+        leader: { of: `to-${ids[i]}` }, follower: { of: `to-${id}` },
+        rows: [{ leader: 0, follower: 0 }, { leader: 64, follower: 64 }],
+      }));
+      const observed: number[] = [];
+      for (const ordered of [tables, tables.slice().reverse()]) {
+        const { rig } = poserOf(rowOf(
+          Object.fromEntries(ids.map((id) => [id, axes(axis("spin", Z))])),
+          { couplings: ordered },
+        ));
+        let visits = 0;
+        const counted = { ...rig, couplings: rig.couplings.map((law) => {
+          assert.equal(law.type, "table");
+          return { ...law, get rows() { ++visits; return law.rows; } };
+        }) };
+        for (const override of [false, true]) {
+          const pose = override
+            ? ask([`to-${ids[0]}`, 32], [`to-${ids[1]}`, 16])
+            : ask([`to-${ids[0]}`, 32]);
+          const before = visits;
+          const taken = settleRigValues(counted, pose);
+          observed.push(visits - before);
+          assert.deepEqual([...taken], [32, ...new Array<number>(count).fill(override ? 16 : 32)]);
+        }
+      }
+      assert.deepEqual(observed, [count, count - 1, count, count - 1]);
+    });
+
+  for (const [id, length] of [["dial", 1], ["frame.head", 9]] as const)
+    test(`the driven targets share one angle decomposition per reading of ${id}`, (): void => {
+      const meter = `${id}.turns`;
+      const joint = `to-${id}`;
+      const turns = [axis("up", X), axis("out", Y), axis("roll", Z)];
+      const rig = rowOf({
+        [id]: axes(...turns),
+        ...Object.fromEntries(Array.from({ length }, (_, i) => [`link${i}`, axes()])),
+      }, { channels: [{ id: "gate", unit: "share", range: null, rest: 0 }] });
+      let decompositions = 0;
+      const poser = poserOf(rig, { readings: [{
+        id: meter, joint,
+        axes: [{ ...turns[0]!, get direction() { ++decompositions; return X; } }, ...turns.slice(1)],
+      }] });
+      const plain = poserOf(rig, { readings: [{ id: meter, joint, axes: turns }] });
+      const gate = {
+        coordinate: { of: "gate" },
+        curve: { points: [{ source: 0, output: 0 }, { source: 1, output: 1 }] },
+      };
+      const selected = ["up", "out", "roll", "up"];
+      const targets = selected.map((name, i) => ({
+        name: String(i), weight: { factors: [gate, {
+          coordinate: { of: meter, axis: name },
+          curve: { points: [{ source: -90, output: -1 }, { source: 90, output: 1 }] },
+        }] },
+      }));
+      const weigh = prepareShapeWeights(targets, poser);
+      const independent = targets.map((target) => prepareShapeWeights([target], plain));
+      const work: number[] = [];
+      for (const [angle, active] of [[40, 1], [15, 0], [-35, 0.5], [40, 1], [-35, 0.5]] as const) {
+        const input = ask([joint, angle, "up"], [joint, angle / 2, "out"], [joint, -angle, "roll"], ["gate", active]);
+        const posed = poser.pose(input);
+        const before = decompositions;
+        const weights = weigh(posed);
+        work.push(decompositions - before);
+        assert.deepEqual(weights, independent.map((read) => read(plain.pose(input))[0]));
+        assert.equal(weights[0], weights[3]);
+        if (!active) assert.deepEqual(weights, [0, 0, 0, 0]);
+      }
+      assert.deepEqual(work, [1, 0, 1, 1, 1]);
+    });
+
   test("a slider, a wheel without limits, a hinge and a ball take one form of pose", (): void => {
     const poser: IRigPoser = poserOf(
       rowOf({
@@ -163,7 +303,7 @@ describe("A pose of any rig", (): void => {
       tip: axes(),
     }));
     const posed: IPosedRig = poser.pose(
-      ask(...hinges.map(([, cosine, sine], index) => [`to-h${index}`, (Math.atan2(sine, cosine) * 180) / Math.PI] as const)),
+      ask(...hinges.map(([, cosine, sine], index) => [`to-h${index}`, (AutoMovieGeometryMath.atan2(sine, cosine) * 180) / Math.PI] as const)),
     );
     // The columns of the turn so far, and the place that it has reached.
     let columns: readonly (readonly [number, number, number])[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
@@ -243,7 +383,7 @@ describe("A pose of any rig", (): void => {
     const posed: IPosedRig = poser.pose(ask(["to-crank", 80]));
     near(poser.valueOf({ of: "to-helper" })!(posed), 40);
     // The X axis turned by 40 degrees about the bisector of X and Y.
-    const [cosine, sine] = [Math.cos((40 * Math.PI) / 180), Math.sin((40 * Math.PI) / 180)];
+    const [cosine, sine] = [AutoMovieGeometryMath.cos((40 * Math.PI) / 180), AutoMovieGeometryMath.sin((40 * Math.PI) / 180)];
     nearPlace(placeOf(poser, posed, "tip"), 1 + (1 + cosine) / 2, (1 - cosine) / 2, -share * sine);
   });
 
@@ -344,7 +484,7 @@ describe("A pose of any rig", (): void => {
   });
 
   test("a link halfway along a segment takes half of the twist of its end", (): void => {
-    const poser: IRigPoser = poserOf(
+    const poser = poserOf(
       {
         ...rowOf({ bar: axes(), crank: axes(axis("roll", X)) }),
         links: ["ground", "bar", "crank", "sleeve"].map((id) => ({ id, mass: null, solids: [] })),
@@ -356,10 +496,15 @@ describe("A pose of any rig", (): void => {
       { twists: [{ follower: { of: "to-sleeve" }, segment: "bar", parent: "ground", end: "crank", fraction: 0.5 }] },
     );
     near(poser.valueOf({ of: "to-sleeve" })!(poser.pose(ask(["to-crank", 80]))), 40);
+    for (const pose of [ask(["to-crank", 80]), ask(["to-crank", 80], ["to-sleeve", 10])]) {
+      const inspection = poser.inspect(pose);
+      assert.deepEqual(inspection.place(), poser.pose(pose));
+      assert.deepEqual(inspection.place(), poser.pose(pose));
+    }
   });
 
   test("a chain lies down on its floor and keeps its length", (): void => {
-    const poser: IRigPoser = poserOf(
+    const poser = poserOf(
       rowOf({ root: axes(axis("bend", Z)), tip: axes(axis("bend", Z)) }),
       {
         floors: [{
@@ -371,8 +516,11 @@ describe("A pose of any rig", (): void => {
     );
     const { x, y } = placeOf(poser, poser.pose(ask(["to-root", -80])), "tip");
     near(y, -0.5);
-    near(Math.hypot(x - 1, y), 1);
+    near(AutoMovieGeometryMath.hypot(x - 1, y), 1);
+    const inspection = poser.inspect(ask(["to-root", -80]));
+    assert.deepEqual(inspection.place(), poser.pose(ask(["to-root", -80])));
     assert.deepEqual(poser.pose(ask()).frames, poser.rest.frames);
+    assert.deepEqual(inspection.place(), poser.pose(ask(["to-root", -80])));
   });
 
   test("a joint is read about its own axes, also where they are not square to each other", (): void => {

@@ -10,6 +10,7 @@ import type {
   IAutoMovieHumanSharedSkeleton,
   IAutoMovieHumanSkinInstance,
   IAutoMovieMesh,
+  IAutoMovieMeshMorphTarget,
   IAutoMovieMeshSkin,
   IAutoMovieModelProducts,
   IAutoMovieRigPose,
@@ -24,7 +25,9 @@ import { humanSkinIdentity } from "../model/humanSkinIdentity";
 import { prepareHumanSkinSurface } from "../model/prepareHumanSkinSurface";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
+import { createHumanTubeConstruction } from "../test/skin-rig/createHumanTubeConstruction";
 import { stateHumanValues } from "../test/skin-rig/stateHumanValues";
+import type { IHumanFaceSkin } from "./IHumanFaceSkin";
 import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
 import type { IRegisteredHumanSkin } from "./IRegisteredHumanSkin";
 import { HUMAN_SKIN_ARCHIVE_LIMIT } from "./archive/HUMAN_SKIN_ARCHIVE_LIMIT";
@@ -103,7 +106,7 @@ test("each toe is a pivot of its own beside the bone that moves them all", (): v
   const chart = ({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 => ({ x: z, y, z: -x });
   const stations = survey.bind!.flatMap((path) => path.stations);
   assert.deepEqual(
-    rig.pivots.map(({ bone }) => bone).sort(),
+    rig.pivots.map(({ bone }) => bone).sort((a, b) => a < b ? -1 : a > b ? 1 : 0),
     ["left", "right"].flatMap((side) => ["Hallux", "Toe2", "Toe3", "Toe4", "Toe5"].map((toe) => `${side}${toe}Proximal`)),
   );
   // The bone of the toes is no joint of the anatomy and stands at the first toe.
@@ -165,6 +168,90 @@ test("a registered palette shares the arrays of the mesh that it binds", (): voi
   assert.equal(bound.indices, indices);
 });
 
+/** Observe the raw face rows of one cold binding before compaction replaces their fields. */
+function bindAndCheckFace(
+  surface: IRegisteredHumanConstruction | IRegisteredHumanConstruction.IPacked,
+  identity: string,
+): IRegisteredHumanSkin {
+  const raw: IAutoMovieMeshMorphTarget[] = [];
+  const stages: string[] = [];
+  try {
+    const bound = bindRegisteredHumanSkin({
+      ...surface,
+      options: {
+        ...surface.options,
+        keep<I, O>(stage: string, run: (input: I) => O, input: I): O {
+          stages.push(stage);
+          const answer: O = run(input);
+          if (stage === "face") {
+            const face = answer as IHumanFaceSkin;
+            for (const target of face.targets) {
+              const copy: IAutoMovieMeshMorphTarget = { ...target };
+              if (target.weight) copy.weight = structuredClone(target.weight);
+              raw.push(copy);
+            }
+          }
+          return answer;
+        },
+      },
+    }, identity);
+    const mesh = bound.prepared.bodyMesh;
+    assert.deepEqual(stages, ["body", "face"]);
+    assert.ok(raw.length > 0);
+    const names = new Set<string>();
+    for (const [index, source] of raw.entries()) {
+      const stored = mesh.targets![index]!;
+      assert.equal(stored.name, source.name);
+      assert.deepEqual(stored.weight, source.weight);
+      names.add(stored.name);
+      const rows = source.indices?.length ?? mesh.positions.length / 3;
+      assert.equal(source.positions.length, 3 * rows);
+      if (source.indices) {
+        assert.deepEqual(stored.indices, Uint32Array.from(source.indices));
+        let previous = -1;
+        for (const vertex of source.indices) {
+          assert.ok(previous < vertex && vertex < mesh.positions.length / 3);
+          previous = vertex;
+        }
+      } else assert.equal(stored.indices, source.indices);
+      checkCells(source.positions, stored.positions, 1_048_576);
+      if (source.normals === null) assert.equal(stored.normals, null);
+      else {
+        assert.equal(source.normals.length, 3 * rows);
+        if (source.normals.some((x) => Math.abs(x) > 2))
+          assert.deepEqual(stored.normals, Float32Array.from(source.normals));
+        else checkCells(source.normals, stored.normals!, 16_383.5);
+      }
+    }
+    assert.equal(names.size, raw.length);
+    return bound;
+  } finally {
+    // Never keep the face's uncompressed rows through archive or playback.
+    raw.length = 0;
+  }
+}
+
+/** The stored grid cell contains the raw value, including its lower tie and excluding its upper tie. */
+function checkCells(raw: ArrayLike<number>, stored: ArrayLike<number>, steps: number): void {
+  assert.equal(stored.length, raw.length);
+  for (let i = 0; i < raw.length; ++i) {
+    const value = stored[i]!;
+    const cell = Math.round(value * steps);
+    const offset = raw[i]! * steps - cell;
+    assert.ok(offset >= -0.5 && offset < 0.5);
+    assert.equal(value, cell === 0 ? 0 : Math.fround(cell / steps));
+  }
+}
+
+test("the registered tube carries every raw face row to its own compact cell", (): void => {
+  const source = createHumanTubeConstruction(1, { contact: false });
+  const bound = bindAndCheckFace(source, "tube");
+  const fresh = bindRegisteredHumanSkin(source, "tube");
+  assert.deepEqual(bound.prepared.bodyMesh, fresh.prepared.bodyMesh);
+  assert.deepEqual(bound.prepared.constructionDiagnostics, fresh.prepared.constructionDiagnostics);
+  assert.deepEqual(bound.prepared.pieceDiagnostics, fresh.prepared.pieceDiagnostics);
+});
+
 describe("the registered average woman with material coordinates and no self-contact", () => {
   const counts: Skin.ISubStageProfile[] = [];
   let identity: string;
@@ -182,7 +269,7 @@ describe("the registered average woman with material coordinates and no self-con
   }, 120_000);
 
   beforeAll((): void => {
-    bound = bindRegisteredHumanSkin({
+    bound = bindAndCheckFace({
       ...surface,
       options: {
         ...surface.options,

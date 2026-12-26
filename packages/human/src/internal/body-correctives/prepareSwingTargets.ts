@@ -401,9 +401,8 @@ function prepareHoistedFoldPatch(
   for (let g: number = 0; g < groupCount; ++g)
     groupRep[g] = groupVertices[groupOffsets[g]!]!;
 
-  // Hoist bare skinning evaluator and 3x3 Jacobian evaluator once for the mesh.
-  const skinInto = AutoMovieGeometrySkinning.prepareSkinMeshInto(bareMesh, rest);
-  const jacobians = AutoMovieGeometrySkinning.prepareSkinJacobians(bareMesh, rest);
+  const skinInto: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> =
+    AutoMovieGeometrySkinning.prepareSkinMeshInto(bareMesh, rest);
 
   // Call-scoped scratch buffers reused across swing samples.
   const gains: Float64Array = new Float64Array(foldCount);
@@ -416,7 +415,6 @@ function prepareHoistedFoldPatch(
   const points: Float64Array = new Float64Array(3 * groupCount);
   const next: Float64Array = new Float64Array(3 * groupCount);
   const matrices: Float64Array = new Float64Array(9 * candidateGroups.length);
-  const activeRepsBuf: Int32Array = new Int32Array(candidateGroups.length);
   const subsetBuf: Int32Array = new Int32Array(groupCount);
   let stamp: number = 0;
 
@@ -495,7 +493,6 @@ function prepareHoistedFoldPatch(
       groupShares[g] = best;
       groupTurns[g] = passCount;
       activeGroups[activeCount] = g;
-      activeRepsBuf[activeCount] = v;
       ++activeCount;
       if (passCount > mostPasses) mostPasses = passCount;
       if (groupStamp[g] !== stamp) {
@@ -522,9 +519,8 @@ function prepareHoistedFoldPatch(
     }
 
     const subset: Int32Array = subsetBuf.subarray(0, includedCount);
-    const activeReps: Int32Array = activeRepsBuf.subarray(0, activeCount);
-    skinInto(posed, blendedFull, undefined, subset, shift);
-    jacobians(posed, activeReps, matrices);
+    // Active representatives precede their neighbours, which need positions alone.
+    skinInto(posed, blendedFull, undefined, subset, shift, matrices.subarray(0, 9 * activeCount));
 
     for (let ii: number = 0; ii < includedCount; ++ii) {
       const g: number = includedGroups[ii]!;

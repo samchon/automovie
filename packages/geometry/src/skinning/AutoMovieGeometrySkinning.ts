@@ -42,8 +42,13 @@ export namespace AutoMovieGeometrySkinning {
 
   /**
    * Prepare a zero-allocation skinning evaluator writing posed vertex
-   * positions `[x, y, z, ...]` into a caller-owned `Float64Array`. An optional subset writes only the listed source vertices at their
-   * original offsets. Pass the pose's corrective offsets when available.
+   * positions `[x, y, z, ...]` into a caller-owned `Float64Array`. An optional
+   * subset writes only the listed source vertices at their original offsets.
+   * Pass the pose's corrective offsets when available. To carry displacements
+   * in the same pass, supply a second output buffer of length `9 * k`. It
+   * receives the row-major 3 by 3 Jacobians of the first k selected vertices,
+   * in subset order or source order when no subset is given. Partial and
+   * excess rows raise `RangeError` before either output is written.
    */
   export function prepareSkinMeshInto(
     mesh: IAutoMovieMesh,
@@ -54,6 +59,7 @@ export namespace AutoMovieGeometrySkinning {
     morphWeights?: readonly (number | undefined)[],
     subset?: Int32Array,
     offsets?: Float64Array,
+    matrices?: Float64Array,
   ) => Float64Array {
     return prepareSkinMeshIntoOwner(mesh, rest);
   }

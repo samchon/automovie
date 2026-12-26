@@ -10,8 +10,11 @@ import type {
 import { inverse, multiply } from "../rotation/quaternion";
 import type { INumberedRig } from "./INumberedRig";
 import type { IPosedRig } from "./IPosedRig";
-import type { IRigPoser } from "./IRigPoser";
+import type { IPreparedRigPoser } from "./IPreparedRigPoser";
+import type { IRigPoseInspection } from "./IRigPoseInspection";
 import type { IRigTwist } from "./IRigTwist";
+import type { IRigValueReader } from "./IRigValueReader";
+import { inspectRigPose } from "./inspectRigPose";
 import { linkTurn } from "./linkTurn";
 import { numberRig } from "./numberRig";
 import { placeLinks } from "./placeLinks";
@@ -32,7 +35,7 @@ const STILL: IAutoMovieRigPose = { root: null, values: [] };
  */
 export function prepareRigPoser(
   { rig: declared, root, twists: spread = [], floors: stops = [], readings = [] }: IAutoMovieSkinRig,
-): IRigPoser {
+): IPreparedRigPoser {
   // Keep the same joint table for numbering, readings and every placement.
   const rig: INumberedRig = numberRig({ ...declared });
   const numberOf: (name: IAutoMovieRigCoordinate) => number = prepareRigNumbers(rig.coordinates);
@@ -51,7 +54,7 @@ export function prepareRigPoser(
     const id: string = rig.links[index]!.id;
     if (!linkIndexById.has(id)) linkIndexById.set(id, index);
   }
-  const readingReaders: Map<string, (posed: IPosedRig) => number> = new Map();
+  const readingReaders: Map<string, Map<string | undefined, IRigValueReader>> = new Map();
   const seenReadings: Set<string> = new Set();
   for (const reading of readings) {
     if (seenReadings.has(reading.id)) continue;
@@ -60,32 +63,34 @@ export function prepareRigPoser(
     const child: number | undefined = joint ? linkIndexById.get(joint.child) : undefined;
     if (!joint || child === undefined) continue;
     const { parent } = rig.links[child]!;
-    reading.axes.forEach(({ id: axisId }, axisIndex): void => {
-      const reader = ({ frames }: IPosedRig): number => {
-        const from: IAutoMovieQuaternion = multiply(linkTurn(frames, parent), joint.frame.rotation);
-        return readAxisTurns(reading.axes, multiply(inverse(from), linkTurn(frames, child)))[axisIndex]!;
-      };
-      const axisKey: string = `a:${reading.id}\0${axisId}`;
-      if (!readingReaders.has(axisKey)) readingReaders.set(axisKey, reader);
-      if (reading.axes.length === 1) {
-        const unnamedKey: string = `u:${reading.id}`;
-        if (!readingReaders.has(unnamedKey)) readingReaders.set(unnamedKey, reader);
-      }
+    const axes: Map<string | undefined, IRigValueReader> = new Map();
+    readingReaders.set(reading.id, axes);
+    const angles = ({ frames }: IPosedRig): readonly number[] => {
+      const from: IAutoMovieQuaternion = multiply(linkTurn(frames, parent), joint.frame.rotation);
+      return readAxisTurns(reading.axes, multiply(inverse(from), linkTurn(frames, child)));
+    };
+    reading.axes.forEach(({ id }, axis): void => {
+      if (axes.has(id)) return;
+      const reader: IRigValueReader = Object.assign(
+        (posed: IPosedRig): number => angles(posed)[axis]!,
+        { reading: { angles, axis } },
+      );
+      axes.set(id, reader);
+      if (reading.axes.length === 1) axes.set(undefined, reader);
     });
   }
 
   const lay = (
-    pose: IAutoMovieRigPose,
+    values: Float64Array,
+    { position, rotation }: IAutoMovieRigidTransform,
     held: ReadonlyMap<string, IAutoMovieRigidTransform> | null,
   ): IPosedRig => {
-    const values: Float64Array = settleRigValues(rig, pose, numberOf);
     const frames: Float64Array = new Float64Array(7 * rig.links.length);
-    const { position, rotation }: IAutoMovieRigidTransform = pose.root ?? root;
     frames.set([position.x, position.y, position.z, rotation.x, rotation.y, rotation.z, rotation.w]);
     placeLinks(rig, values, frames, 0, last, null, held);
     return { values, frames };
   };
-  const rest: IPosedRig = lay(STILL, null);
+  const rest: IPosedRig = lay(settleRigValues(rig, STILL, numberOf), root, null);
   const twists: readonly IRigTwist[] = spread.flatMap((one) => {
     const read: IRigTwist | null = prepareRigTwist(rig, rest.frames, one, numberOf);
     return read ? [read] : [];
@@ -94,36 +99,49 @@ export function prepareRigPoser(
   const floorLifts: Float64Array | null =
     floors.length > 0 ? new Float64Array(3 * rig.links.length) : null;
 
+  function place(
+    values: Float64Array,
+    origin: IAutoMovieRigidTransform,
+    stated: Pick<ReadonlySet<number>, "has"> | null,
+    held: ReadonlyMap<string, IAutoMovieRigidTransform> | null,
+  ): IPosedRig {
+    const posed: IPosedRig = lay(values, origin, held);
+    for (const { follower, link, read } of twists) {
+      if (stated?.has(follower)) continue;
+      const { least, most } = rig.coordinates[follower]!;
+      values[follower] = Math.min(most, Math.max(least, read(posed.frames)));
+      placeLinks(rig, values, posed.frames, link, rig.links[link]!.last, null, held);
+    }
+    if (floorLifts !== null) {
+      floorLifts.fill(0);
+      for (const stop of floors) stop(posed, floorLifts);
+    }
+    return posed;
+  }
+
   return {
-    rig,
-    rest,
-    pose: (pose, held = new Map()): IPosedRig => {
-      const posed: IPosedRig = lay(pose, held);
-      const { values, frames } = posed;
-      if (twists.length > 0) {
-        const stated: Set<number> = new Set();
-        for (const entry of pose.values) stated.add(numberOf(entry.coordinate));
-        for (const { follower, link, read } of twists) {
-          if (stated.has(follower)) continue;
-          const { least, most } = rig.coordinates[follower]!;
-          values[follower] = Math.min(most, Math.max(least, read(frames)));
-          placeLinks(rig, values, frames, link, rig.links[link]!.last, null, held);
-        }
-      }
-      if (floorLifts !== null) {
-        floorLifts.fill(0);
-        for (const stop of floors) stop(posed, floorLifts);
-      }
-      return posed;
+    rig, rest, numberOf,
+    pose: (pose, held): IPosedRig => {
+      const values: Float64Array = settleRigValues(rig, pose, numberOf);
+      const stated: Set<number> | null = twists.length ? new Set() : null;
+      if (stated) for (const entry of pose.values) stated.add(numberOf(entry.coordinate));
+      return place(values, pose.root ?? root, stated, held ?? null);
+    },
+    inspect: (pose): IRigPoseInspection => {
+      const { values, faults, last } = inspectRigPose(rig, pose, numberOf);
+      const { position, rotation } = pose.root ?? root;
+      const origin: IAutoMovieRigidTransform = { position: { ...position }, rotation: { ...rotation } };
+      return {
+        values, faults,
+        place: (held): IPosedRig => place(values.slice(), origin, last, held ?? null),
+      };
     },
     valueOf,
   };
 
-  function valueOf(name: IAutoMovieRigCoordinate): ((posed: IPosedRig) => number) | null {
+  function valueOf(name: IAutoMovieRigCoordinate): IRigValueReader | null {
     const number: number = numberOf(name);
     if (number >= 0) return coordinateReaders[number]!;
-    const key: string =
-      name.axis === undefined ? `u:${name.of}` : `a:${name.of}\0${name.axis}`;
-    return readingReaders.get(key) ?? null;
+    return readingReaders.get(name.of)?.get(name.axis) ?? null;
   }
 }

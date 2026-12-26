@@ -1,5 +1,6 @@
 import type { IAutoMovieDrivenCurve } from "@automovie/interface";
 
+import { overflowsBinary64 } from "../../binary64/overflowsBinary64";
 import { prepareFirstAtOrAfter } from "../../keyframes/keyframeSearch";
 import { deferPreparation } from "./deferPreparation";
 import { drivenCurveFindings } from "./drivenCurveFindings";
@@ -21,9 +22,18 @@ export function prepareEvaluateDrivenCurve(
       const change = output - before.output;
       const start = before.source;
       const value = before.output;
+      // Detect overflow of either difference between finite keys of opposite signs.
+      const half: boolean = overflowsBinary64(span);
+      const lower: number = half ? start / 2 : start;
+      const width: number = half ? source / 2 - lower : span;
+      const blend: boolean = overflowsBinary64(change);
       return {
         source,
-        read: (x: number) => value + change * ((x - start) / span),
+        read: (x: number): number => {
+          if (x === source) return output;
+          const t: number = ((half ? x / 2 : x) - lower) / width;
+          return blend ? value * (1 - t) + output * t : value + change * t;
+        },
       };
     });
     const next = prepareFirstAtOrAfter(spans.length, (i) => spans[i]!.source);
