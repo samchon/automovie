@@ -156,7 +156,8 @@ export function listStagedMarks({
         const { x, y, z } = load.force;
         size = AutoMovieGeometryMath.hypot(x, y, z);
         if (size === 0) continue;
-        if (!(size < Infinity)) {
+        // The length can overflow binary64 even when each component fits.
+        if (size === Infinity) {
           report?.({
             domain: "constraint", severity: "error", kind: "range", path: `$.loads[${i}].force`,
             value: load.force, expected: "A representable force magnitude in newtons.",
