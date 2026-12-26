@@ -1,7 +1,9 @@
-import { AutoMovieGeometryTriangleGeometryOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometrySurfaceGapOperations,
+  AutoMovieGeometryTriangleGeometryOperations,
+} from "@automovie/geometry";
 
 import type { IClearanceSolid } from "../clearance/IClearanceSolid";
-import { packTriangle } from "../clearance/packTriangle";
 import { readSolidDistance } from "../clearance/readSolidDistance";
 import { readPoint } from "../influence/readPoint";
 import { turnInto } from "../influence/turnInto";
@@ -29,6 +31,11 @@ import { wallOf } from "./wallOf";
 import { weighLever } from "./weighLever";
 
 const { closestPointOnTriangle } = AutoMovieGeometryTriangleGeometryOperations;
+const { fillSurfaceGapTriangle } = AutoMovieGeometrySurfaceGapOperations;
+
+const FACET_STARTS: Int32Array = Int32Array.of(0, 3, 6);
+const FACET_LOOPS: Int32Array = Int32Array.of(0, 1, 2, 0, 2, 1);
+const FACET_SIDES: Int32Array = Int32Array.of(0, 1, 0, 1, 0, 1);
 
 /** What a triangle is called where a solid has a name. Only its corners count. */
 const TRIANGLE = {
@@ -98,6 +105,34 @@ export function pressFacets(run: ILooseRun): void {
   const lies: Float64Array = new Float64Array(9);
   const box: Float64Array = new Float64Array(6);
   const weights: Float64Array = new Float64Array(3);
+  const triSlab: Float64Array = new Float64Array(71);
+  const triCore: AutoMovieGeometrySurfaceGapOperations.ISurfaceGapTriangle = {
+    count: 3,
+    vertices: triSlab.subarray(0, 9),
+    faces: triSlab.subarray(9, 17),
+    starts: FACET_STARTS,
+    loops: FACET_LOOPS,
+    edges: triSlab.subarray(17, 62),
+    sides: FACET_SIDES,
+    radius: 0,
+    disc: null,
+    centre: triSlab.subarray(62, 65),
+    reach: 0,
+    axis: triSlab.subarray(65, 71),
+    girth: 0,
+    tolerance: 0,
+  };
+  const triSolid: IClearanceSolid = {
+    type: "convex",
+    solid: TRIANGLE,
+    corners: triCore,
+    spread: 0,
+  };
+  const surfaceOptions = {
+    outsideProven: false,
+    refineNear: false,
+  };
+  let packedFacet: number = -1;
   for (let facet: number = 0; 3 * facet < facets.length; ++facet) {
     const points: Uint32Array = facets.subarray(3 * facet, 3 * facet + 3);
     const radius: number = Math.max(
@@ -154,10 +189,30 @@ export function pressFacets(run: ILooseRun): void {
       const area: number = Math.sqrt((uy * vz - uz * vy) ** 2 + (uz * vx - ux * vz) ** 2 + (ux * vy - uy * vx) ** 2) /
         2;
       if (!(area > 0)) continue;
-      // It is read as far as it may serve for the next steps too.
-      const within: number = radius + Math.min(reach, SERVES * way);
-      const nearer: boolean = readSolidDistance("apart", { type: "convex", solid: TRIANGLE, corners: packTriangle(corners, 0), spread: 0 }, 7 * solids.length, shape, 7 * solid, poses, within, work);
-      room.facets.set(own, Float64Array.of(nearer ? work.trial.near : within, ...lies));
+      // It is read as far as it may serve for the next steps too. When a triangle on a
+      // static solid already rested within `radius`, tightening `within` to the push threshold
+      // `radius - deepest` preserves exact pushes while pruning grazing surface triangles.
+      let facetEntry: Float64Array | undefined = room.facets.get(own);
+      const restingStatic: boolean =
+        rigid < 0 && facetEntry !== undefined && facetEntry[0]! <= radius;
+      const within: number = restingStatic
+        ? Math.max(0, radius - deepest)
+        : radius + Math.min(reach, SERVES * way);
+      if (packedFacet !== facet) {
+        fillSurfaceGapTriangle(triCore, corners, 0, null, 0);
+        packedFacet = facet;
+      }
+      // Only certify vertex-outside when rigid is stationary and room lower bound exceeds rounding.
+      surfaceOptions.outsideProven =
+        !goesOn(moved, rigid) &&
+        apart > 4 * Number.EPSILON * (1 + Math.abs(apart)) + 1e-9 * (1 + reach);
+      const nearer: boolean = readSolidDistance("apart", triSolid, 7 * solids.length, shape, 7 * solid, poses, within, work, surfaceOptions);
+      if (facetEntry === undefined) {
+        facetEntry = new Float64Array(10);
+        room.facets.set(own, facetEntry);
+      }
+      facetEntry[0] = nearer ? work.trial.near : within;
+      facetEntry.set(lies, 1);
       if (!nearer) continue;
       const { normal, pointA, pointB } = work.trial;
       const up: readonly number[] = [-normal.x, -normal.y, -normal.z];

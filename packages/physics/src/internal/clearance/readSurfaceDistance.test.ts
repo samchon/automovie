@@ -483,4 +483,86 @@ describe("readSurfaceDistance closed-surface face and edge cuts", (): void => {
     assert.ok(Math.abs(depthsAtoB[0]! - depthsAtoB[1]!) < 1e-12, `order mismatch A->B: ${depthsAtoB}`);
     assert.ok(Math.abs(depthsBtoA[0]! - depthsBtoA[1]!) < 1e-12, `order mismatch B->A: ${depthsBtoA}`);
   });
+
+  test("outsideProven skips ray-parity holds on non-cutting triangles and refineNear=false skips moveOut with bit-exact witness parity", (): void => {
+    const places: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1);
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [{ parent: -1, line: null, solids: [closedCylinder(0.1, 0.2, 24)] }],
+    });
+    assert.ok(prepared.success);
+    const baseSolids = gatherClearanceSolids(prepared.value, 0, 1e-4);
+    const baseSurface: IClearanceSurface = baseSolids[0] as IClearanceSurface;
+
+    let fullHoldsCalls: number = 0;
+    let fastHoldsCalls: number = 0;
+    const countedFull: IClearanceSurface = {
+      ...baseSurface,
+      holds: (tree, x, y, z): boolean => {
+        ++fullHoldsCalls;
+        return baseSurface.holds(tree, x, y, z);
+      },
+    };
+    const countedFast: IClearanceSurface = {
+      ...baseSurface,
+      holds: (tree, x, y, z): boolean => {
+        ++fastHoldsCalls;
+        return baseSurface.holds(tree, x, y, z);
+      },
+    };
+
+    // 1. Non-cutting triangle strictly outside the cylinder: outsideProven skips holds() completely with bit-exact parity.
+    const outsideTri: IClearanceConvex = {
+      type: "convex",
+      solid: TRIANGLE_SOLID,
+      corners: packTriangle(Float64Array.of(0.105, -0.02, -0.02, 0.105, 0.02, -0.02, 0.105, 0, 0.02), 0),
+      spread: 0,
+    };
+    const workFull = createClearanceWorkspace([countedFull]);
+    const workFast = createClearanceWorkspace([countedFast]);
+    const outFull = createClearanceReadout();
+    const outFast = createClearanceReadout();
+    const hitFull: boolean = readSurfaceDistance("apart", outsideTri, 0, countedFull, 7, places, 0.02, workFull, outFull);
+    const hitFast: boolean = readSurfaceDistance("apart", outsideTri, 0, countedFast, 7, places, 0.02, workFast, outFast, {
+      outsideProven: true,
+      refineNear: false,
+    });
+    assert.equal(hitFast, hitFull);
+    assert.ok(fullHoldsCalls > 0);
+    assert.equal(fastHoldsCalls, 0, "outsideProven must skip ray-parity holds() on non-cutting outside triangles");
+    assert.equal(Object.is(outFast.near, outFull.near), true);
+    assert.equal(Object.is(outFast.far, outFull.far), true);
+    assert.equal(Object.is(outFast.pointA.x, outFull.pointA.x), true);
+    assert.equal(Object.is(outFast.pointB.x, outFull.pointB.x), true);
+    assert.equal(Object.is(outFast.normal.x, outFull.normal.x), true);
+
+    // 2. Cutting triangle bridging across the cylinder: refineNear=false skips moveOut while keeping bit-exact witness.
+    fullHoldsCalls = 0;
+    fastHoldsCalls = 0;
+    const cuttingTri: IClearanceConvex = {
+      type: "convex",
+      solid: TRIANGLE_SOLID,
+      corners: packTriangle(Float64Array.of(0.095, -0.02, -0.06, 0.095, 0.02, -0.06, 0.095, 0, 0.06), 0),
+      spread: 0,
+    };
+    const cutFull: boolean = readSurfaceDistance("apart", cuttingTri, 0, countedFull, 7, places, 0.02, workFull, outFull);
+    const cutFast: boolean = readSurfaceDistance("apart", cuttingTri, 0, countedFast, 7, places, 0.02, workFast, outFast, {
+      outsideProven: true,
+      refineNear: false,
+    });
+    assert.equal(cutFast, cutFull);
+    assert.ok(cutFast);
+    assert.ok(fastHoldsCalls < fullHoldsCalls, `refineNear=false must skip moveOut holds (${fastHoldsCalls} < ${fullHoldsCalls})`);
+    assert.ok(outFast.near <= outFast.far, "refineNear=false must preserve conservative lower bound");
+    assert.equal(outFast.exhausted, true, "refineNear=false must mark unrefined lower bound as exhausted");
+    assert.equal(Object.is(outFast.far, outFull.far), true);
+    assert.equal(Object.is(outFast.pointA.x, outFull.pointA.x), true);
+    assert.equal(Object.is(outFast.pointA.y, outFull.pointA.y), true);
+    assert.equal(Object.is(outFast.pointA.z, outFull.pointA.z), true);
+    assert.equal(Object.is(outFast.pointB.x, outFull.pointB.x), true);
+    assert.equal(Object.is(outFast.pointB.y, outFull.pointB.y), true);
+    assert.equal(Object.is(outFast.pointB.z, outFull.pointB.z), true);
+    assert.equal(Object.is(outFast.normal.x, outFull.normal.x), true);
+    assert.equal(Object.is(outFast.normal.y, outFull.normal.y), true);
+    assert.equal(Object.is(outFast.normal.z, outFull.normal.z), true);
+  });
 });

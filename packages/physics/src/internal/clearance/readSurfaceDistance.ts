@@ -58,6 +58,10 @@ export function readSurfaceDistance(
   within: number,
   work: IClearanceWorkspace,
   out: IClearanceReadout,
+  options?: {
+    readonly outsideProven?: boolean;
+    readonly refineNear?: boolean;
+  },
 ): boolean {
   if (
     a.type === "convex" &&
@@ -90,7 +94,10 @@ export function readSurfaceDistance(
     Math.max(within, touch + edge),
   );
   const cut: boolean = least <= touch;
-  const wrong: boolean = cut || misplaced(places, atA, atB);
+  const wrong: boolean =
+    cut ||
+    (!(options?.outsideProven && type === "apart" && a.type === "convex" && corners.count <= 3) &&
+      misplaced(places, atA, atB));
   if (!wrong && least === Infinity) return false;
   out.near = Math.max(least, -radius);
   out.far = out.near + spread;
@@ -395,8 +402,10 @@ export function readSurfaceDistance(
   const depth: number = out.far - spread;
   out.near = Math.min(out.near, depth);
   // Where both numbers are one already, no way out tells more.
-  if (out.near < within && depth < Infinity && depth - out.near > edge)
-    moveOut();
+  if (out.near < within && depth < Infinity && depth - out.near > edge) {
+    if (options?.refineNear !== false) moveOut();
+    else out.exhausted = true;
+  }
   if (depth - out.near <= edge) out.near = depth;
   return out.near < within;
 

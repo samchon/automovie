@@ -212,4 +212,26 @@ describe("Lazy surface BVH search and prepared clearance pruning", (): void => {
     assert.ok(reached2 >= 1);
     assert.equal(fillCalls, reached1 + reached2);
   });
+
+  test("searchSurface rejects leaf triangles beyond bestLimit via AABB and separating planes before filling cores", (): void => {
+    // 4-triangle leaf: triangle 0 lies at z = 0 (distance 0.05 to query), triangles 1..3 lie behind at z = -0.2 (distance 0.25).
+    const obstacleCorners = Float64Array.of(
+      -0.2, -0.2, 0, 0.2, -0.2, 0, 0, 0.2, 0,
+      -0.2, -0.2, -0.2, 0.2, -0.2, -0.2, 0, 0.2, -0.2,
+      -0.2, -0.2, -0.25, 0.2, -0.2, -0.25, 0, 0.2, -0.25,
+      -0.2, -0.2, -0.3, 0.2, -0.2, -0.3, 0, 0.2, -0.3,
+    );
+    const tree = buildSurfaceTree(obstacleCorners);
+    const queryCorners = Float64Array.of(-0.05, -0.05, 0.05, 0.05, -0.05, 0.05, 0, 0.05, 0.05);
+    const queryCore = packTriangle(queryCorners, 0);
+    const places = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1);
+    const work = createClearanceWorkspace([]);
+    let fillCalls: number = 0;
+    const dist = searchSurface(queryCore, 0, tree, 7, places, 0.5, -Infinity, work, (out, corners, at, floor, deep) => {
+      ++fillCalls;
+      AutoMovieGeometrySurfaceGapOperations.fillSurfaceGapTriangle(out, corners, at, floor, deep);
+    });
+    assert.ok(Math.abs(dist - 0.05) < 1e-12, `expected exact distance 0.05, got ${dist}`);
+    assert.equal(fillCalls, 1, "triangles separated behind z = 0 must be rejected before fillSurfaceGapTriangle");
+  });
 });

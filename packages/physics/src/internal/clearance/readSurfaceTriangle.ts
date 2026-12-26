@@ -16,10 +16,6 @@ export function readSurfaceTriangle(
 ): AutoMovieGeometrySurfaceGapOperations.ISurfaceGapTriangle {
   let cache: IClearanceSurfaceCache | undefined = work.surfaceTriangles.get(tree);
   if (cache === undefined) {
-    if (work.surfaceTriangles.size >= MAX_CACHED_SURFACES) {
-      const oldest: Float64Array | undefined = work.surfaceTriangles.keys().next().value;
-      if (oldest !== undefined) work.surfaceTriangles.delete(oldest);
-    }
     const triCount: number = Math.floor((tree.length - corners) / 9);
     cache = {
       entries: new Array(triCount),
@@ -65,4 +61,3 @@ const TRIANGLE_LOOPS: Int32Array = Int32Array.of(0, 1, 2, 0, 2, 1);
 const TRIANGLE_SIDES: Int32Array = Int32Array.of(0, 1, 0, 1, 0, 1);
 const SLAB_TRIANGLES: number = 64;
 const TRIANGLE_DOUBLES: number = 71;
-const MAX_CACHED_SURFACES: number = 16;

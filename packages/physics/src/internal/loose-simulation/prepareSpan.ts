@@ -116,30 +116,17 @@ export function prepareSpan(
     })),
   };
   const system: ILooseSystem = prepareSystem(joined, strung, []);
-  const MAX_SYSTEM_CACHE: number = 16;
-  const cached: Map<string, ILooseSystem> = new Map();
+  let activeCouplings: readonly ILooseCoupling[] = [];
+  let activeSystem: ILooseSystem = system;
   function arrange(couplings: readonly ILooseCoupling[]): ILooseSystem {
     if (couplings.length === 0) return system;
-    const keys: readonly string[] = couplings.map(
-      ({ points, rigids }) => `${points.join(",")}/${rigids.join(",")}`,
-    );
-    const key: string = [...new Set(keys)].sort((a, b) => (a < b ? -1 : 1)).join(
-      ";",
-    );
-    if (key === "") return system;
-    const hit: ILooseSystem | undefined = cached.get(key);
-    if (hit !== undefined) {
-      cached.delete(key);
-      cached.set(key, hit);
-      return hit;
-    }
-    const built: ILooseSystem = prepareSystem(joined, strung, couplings);
-    if (cached.size >= MAX_SYSTEM_CACHE) {
-      const oldest: string | undefined = cached.keys().next().value;
-      if (oldest !== undefined) cached.delete(oldest);
-    }
-    cached.set(key, built);
-    return built;
+    if (sameCouplings(activeCouplings, couplings)) return activeSystem;
+    activeCouplings = couplings.map(({ points, rigids }) => ({
+      points: points.slice(),
+      rigids: rigids.slice(),
+    }));
+    activeSystem = prepareSystem(joined, strung, couplings);
+    return activeSystem;
   }
   const outside = rigids.map((rigid) =>
     gone.reduce(
@@ -180,4 +167,40 @@ export function prepareSpan(
     arrange,
     solidTreeCache: { tree: null },
   };
+}
+
+/** Check whether two coupling lists name the same set of couplings without stringification or sorting. */
+function sameCouplings(
+  a: readonly ILooseCoupling[],
+  b: readonly ILooseCoupling[],
+): boolean {
+  if (a.length === 0) return false;
+  for (let i: number = 0; i < b.length; ++i)
+    if (!hasCoupling(a, b[i]!)) return false;
+  for (let i: number = 0; i < a.length; ++i)
+    if (!hasCoupling(b, a[i]!)) return false;
+  return true;
+}
+
+function hasCoupling(
+  list: readonly ILooseCoupling[],
+  target: ILooseCoupling,
+): boolean {
+  for (let i: number = 0; i < list.length; ++i) {
+    const item: ILooseCoupling = list[i]!;
+    if (
+      item.points.length === target.points.length &&
+      item.rigids.length === target.rigids.length &&
+      sameNumbers(item.points, target.points) &&
+      sameNumbers(item.rigids, target.rigids)
+    )
+      return true;
+  }
+  return false;
+}
+
+function sameNumbers(a: readonly number[], b: readonly number[]): boolean {
+  for (let i: number = 0; i < a.length; ++i)
+    if (a[i] !== b[i]) return false;
+  return true;
 }

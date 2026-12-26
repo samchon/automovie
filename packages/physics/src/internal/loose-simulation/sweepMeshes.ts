@@ -328,19 +328,39 @@ export function sweepMeshes(
       missScratch,
       allSingleMasks,
     );
+    let savedPlaces: Float64Array | null = null;
+    let savedForces: Float64Array | null = null;
+    let savedStates: Float64Array | null = null;
+    let savedThrusts: Float64Array | null = null;
+    let savedTurned: Float64Array | null = null;
+    let savedHoldTotals: Float64Array | null = null;
+    let savedStrains: readonly { readonly cells: Float64Array; readonly threads: readonly Float64Array[] }[] | null = null;
     for (let pass: number = 1; miss > distance && pass < 8 && budget.left > 0; ++pass) {
-      const savedPlaces: Float64Array = places.slice();
-      const savedForces: Float64Array = sweep.forces.slice();
-      const savedStates: Float64Array = states.slice();
-      const savedThrusts: Float64Array = sweep.thrusts.slice();
-      const savedTurned: Float64Array = turned.slice();
-      const savedHoldTotals: Float64Array | undefined = holdTotals?.slice();
-      const savedHoldLoadsLen: number = holdLoads.length;
-      const savedStrains: readonly { readonly cells: Float64Array; readonly threads: readonly Float64Array[] }[] =
-        strains.map((s) => ({
+      if (savedPlaces === null) {
+        savedPlaces = places.slice();
+        savedForces = sweep.forces.slice();
+        savedStates = states.slice();
+        savedThrusts = sweep.thrusts.slice();
+        savedTurned = turned.slice();
+        savedHoldTotals = holdTotals ? holdTotals.slice() : null;
+        savedStrains = strains.map((s) => ({
           cells: s.cells.slice(),
           threads: s.threads.map((t) => t.slice()),
         }));
+      } else {
+        savedPlaces.set(places);
+        savedForces!.set(sweep.forces);
+        savedStates!.set(states);
+        savedThrusts!.set(sweep.thrusts);
+        savedTurned!.set(turned);
+        if (holdTotals && savedHoldTotals) savedHoldTotals.set(holdTotals);
+        for (let i: number = 0; i < strains.length; ++i) {
+          savedStrains![i]!.cells.set(strains[i]!.cells);
+          for (let j: number = 0; j < strains[i]!.threads.length; ++j)
+            savedStrains![i]!.threads[j]!.set(strains[i]!.threads[j]!);
+        }
+      }
+      const savedHoldLoadsLen: number = holdLoads.length;
       for (let number: number = 0; number < meshes!.sheets.length; ++number) {
         const sheet = meshes!.sheets[number]!;
         const now = shape.sheets[number]!;
@@ -388,16 +408,16 @@ export function sweepMeshes(
       );
       if (next > miss) {
         places.set(savedPlaces);
-        sweep.forces.set(savedForces);
-        states.set(savedStates);
-        sweep.thrusts.set(savedThrusts);
-        turned.set(savedTurned);
+        sweep.forces.set(savedForces!);
+        states.set(savedStates!);
+        sweep.thrusts.set(savedThrusts!);
+        turned.set(savedTurned!);
         if (holdTotals && savedHoldTotals) holdTotals.set(savedHoldTotals);
         holdLoads.length = savedHoldLoadsLen;
         for (let i: number = 0; i < strains.length; ++i) {
-          strains[i]!.cells.set(savedStrains[i]!.cells);
+          strains[i]!.cells.set(savedStrains![i]!.cells);
           for (let j: number = 0; j < strains[i]!.threads.length; ++j)
-            strains[i]!.threads[j]!.set(savedStrains[i]!.threads[j]!);
+            strains[i]!.threads[j]!.set(savedStrains![i]!.threads[j]!);
         }
         break;
       }

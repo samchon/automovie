@@ -10,7 +10,7 @@ import { layStart } from "./layStart";
 import { prepareLoose } from "./prepareLoose";
 import { prepareSpan } from "./prepareSpan";
 
-describe("prepareSpan arrange LRU cache regression guard E", (): void => {
+describe("prepareSpan active coupling binding regression guard E", (): void => {
   function curve(kind: IAutoMovieStagedCurve["kind"], values: readonly number[]): IAutoMovieStagedCurve {
     return {
       kind,
@@ -91,35 +91,27 @@ describe("prepareSpan arrange LRU cache regression guard E", (): void => {
     return { one, span };
   }
 
-  test("reuses one ILooseSystem for duplicate/reordered couplings, enforces 16-entry LRU eviction with hit refresh, and preserves numerical parity", (): void => {
+  test("binds current symbolic ILooseSystem for identical/reordered couplings, rebuilds when active couplings change, and preserves numerical parity", (): void => {
     const { span } = makeCordCase(20);
     // Empty couplings returns base system.
     assert.equal(span.arrange([]), span.system);
 
-    // Duplicate and reordered coupling lists reuse the exact same object.
+    // Duplicate and reordered active coupling lists reuse the exact bound system without rebuilding.
     const cA: ILooseCoupling = { points: [1, 3], rigids: [] };
     const cB: ILooseCoupling = { points: [2, 4], rigids: [] };
     const sys1 = span.arrange([cA, cB]);
     const sys2 = span.arrange([cB, cA, cA]);
-    assert.equal(sys1, sys2, "reordered/duplicate couplings must hit the same cached ILooseSystem");
+    assert.equal(sys1, sys2, "reordered/duplicate active couplings must reuse the bound ILooseSystem");
 
-    // Fill 16 distinct coupling patterns p[0..15] (starting fresh on a new span).
-    const { span: lruSpan } = makeCordCase(20);
-    const patterns: readonly (readonly ILooseCoupling[])[] = Array.from(
-      { length: 17 },
-      (_, i) => [{ points: [1, i + 2], rigids: [] }],
-    );
-    const cached = patterns.slice(0, 16).map((p) => lruSpan.arrange(p));
-    // Refresh pattern 0 so pattern 1 becomes the least-recently-used entry.
-    assert.equal(lruSpan.arrange(patterns[0]!), cached[0]);
-    // Insert 17th distinct pattern -> evicts pattern 1 (NOT refreshed pattern 0).
-    const sys16 = lruSpan.arrange(patterns[16]!);
-    assert.notEqual(sys16, cached[0]);
-    assert.equal(lruSpan.arrange(patterns[0]!), cached[0], "refreshed pattern 0 must survive eviction");
-    const rebuilt1 = lruSpan.arrange(patterns[1]!);
-    assert.notEqual(rebuilt1, cached[1], "evicted LRU pattern 1 must rebuild on miss");
+    // Switching active couplings rebuilds the bound system cleanly and solves identically when switched back.
+    const cC: ILooseCoupling = { points: [1, 5], rigids: [] };
+    const sysOther = span.arrange([cC]);
+    assert.notEqual(sysOther, sys1);
+    assert.equal(span.arrange([cC]), sysOther, "unchanged active couplings must stay bound");
+    const rebuilt1 = span.arrange([cA, cB]);
+    assert.notEqual(rebuilt1, sys1, "returning after a coupling change rebuilds the bound system");
 
-    // Evicted cold rebuild must solve identically to the original system.
+    // Cold rebuild must solve identically to the original bound system.
     const solveDiag = (sys: typeof rebuilt1): Float64Array => {
       sys.values.fill(0);
       for (let node: number = 0; node < sys.elimination.sizes.length; ++node) {
@@ -131,7 +123,7 @@ describe("prepareSpan arrange LRU cache regression guard E", (): void => {
       assert.equal(eliminateBlocks(sys.elimination, sys.values, rhs, sys.scratch), true);
       return rhs;
     };
-    const origSol = solveDiag(cached[1]!);
+    const origSol = solveDiag(sys1);
     const coldSol = solveDiag(rebuilt1);
     assert.deepEqual(coldSol, origSol);
   });

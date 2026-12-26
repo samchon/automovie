@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { simulateLoose } from "../loose-simulation/simulateLoose";
+import { settleLooseRest } from "../loose-simulation/settleLooseRest";
 import type { IGarmentLevel } from "./IGarmentLevel";
 import type { IGarmentObstacle } from "./IGarmentObstacle";
 import { raiseObstacles } from "./raiseObstacles";
@@ -47,7 +47,7 @@ export function settleGarment(
     topology.masses.map((_, particle) => particle),
     [],
   );
-  const answer = simulateLoose(
+  const answer = settleLooseRest(
     requestGarment(
       sheet,
       fabric.thickness,
@@ -58,6 +58,6 @@ export function settleGarment(
       seconds,
     ),
   );
-  const places: Float64Array = answer.value.end[0]?.places.slice() ?? start;
+  const places: Float64Array = answer.value.length > 0 ? answer.value : start;
   return { ...answer, value: places };
 }

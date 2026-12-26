@@ -11,6 +11,7 @@ import { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysics
 import { createFindingReport } from "../findings/createFindingReport";
 import { prepareLoose } from "./prepareLoose";
 import { settleLoose } from "./settleLoose";
+import { settleLooseRest } from "./settleLooseRest";
 
 describe("settleLoose rest layers, STAYS horizon, attitude alignment, and final fault reporting", (): void => {
   const zero = { x: 0, y: 0, z: 0 };
@@ -306,5 +307,85 @@ describe("settleLoose rest layers, STAYS horizon, attitude alignment, and final 
       const gap: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
       assert.ok(gap < 1e-4, `settled closing hold (${a}, ${b}) reopened to ${gap} m during runLoose`);
     }
+  });
+
+  test("settleLooseRest settles directly without running post-settle playback and matches direct settleLoose bit-for-bit", (): void => {
+    const sheet: IAutoMovieRigLooseSheet = {
+      type: "sheet",
+      id: "drape",
+      rest: Float64Array.of(0, 0, 0, 0.1, 0, 0, 0, -0.1, 0, 0.1, -0.1, 0),
+      triangles: Uint32Array.of(0, 1, 2, 1, 3, 2),
+      thickness: 0.001,
+      density: 0.2,
+      stretch: 80,
+      across: 40,
+      shear: 5,
+      bend: 0.002,
+      material: "knit",
+      damping: 0,
+      fixed: [{ link: "root", points: Uint32Array.of(0, 1) }],
+    };
+    const rig: IAutoMovieResolvedRig = {
+      rig: {
+        type: "rig",
+        id: "drape",
+        links: [{ id: "root", mass: null, solids: [] }],
+        materials: [{ id: "knit", friction: 0, restitution: 0 }],
+        loose: [sheet],
+      },
+      digest: "drape",
+      links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+      coordinates: [],
+      sites: [],
+      shares: [],
+      couplings: [],
+      ends: [],
+      carriers: [],
+      symmetries: [],
+      mass: null,
+    };
+    const baseProps: AutoMoviePhysicsLooseSimulation.IProps = {
+      bodies: [{
+        body: 0,
+        rig,
+        loose: [0],
+        shape: [],
+        pieces: {
+          body: 0,
+          interval: { start: 0, end: 1 / 60 },
+          holder: -1,
+          place: stillCurve("place", [0, 0, 0]),
+          attitude: stillCurve("attitude", [0, 0, 0, 1]),
+          coordinates: [],
+          still: new Float64Array(0),
+        },
+      }],
+      led: [],
+      holds: [],
+      contacts: [],
+      changes: [],
+      laws: [],
+      gravity: { x: 0, y: -9.81, z: 0 },
+      tolerance: { distance: 0.000125, angle: 1, time: 1 / 60 },
+      interval: { start: 0, end: 1 / 60 },
+      start: "settled",
+      settling: 0.5,
+      most: 1e9,
+    };
+
+    const restOnly = settleLooseRest(baseProps);
+    const settledDirect = settleLoose(prepareLoose(createFindingReport("direct"), baseProps), { left: 1e9 });
+    const fullSim = AutoMoviePhysicsLooseSimulation.simulate(baseProps);
+    assert.equal(restOnly.value.length, 12);
+    for (let i: number = 0; i < restOnly.value.length; ++i)
+      assert.equal(Object.is(restOnly.value[i], settledDirect.places[i]), true);
+    assert.equal(restOnly.success, fullSim.success);
+    assert.equal(restOnly.warnings?.length ?? 0, fullSim.warnings?.length ?? 0);
+    const simEnd: Float64Array = fullSim.value.end[0]!.places;
+    for (let i: number = 0; i < restOnly.value.length; ++i)
+      assert.ok(
+        Math.abs(restOnly.value[i]! - simEnd[i]!) < 1e-4,
+        `restOnly[${i}]=${restOnly.value[i]} vs simulate[${i}]=${simEnd[i]}`,
+      );
   });
 });
