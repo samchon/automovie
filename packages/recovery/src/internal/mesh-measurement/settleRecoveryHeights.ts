@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /**
@@ -17,7 +18,7 @@ export function settleRecoveryHeights(
   points: readonly Readonly<AutoMovieVector3Tuple>[],
 ): number[] {
   let reach: number = 0;
-  for (const p of points) reach = Math.max(reach, Math.hypot(p[0], p[1], p[2]));
+  for (const p of points) reach = Math.max(reach, AutoMovieGeometryMath.hypot(p[0], p[1], p[2]));
   const rounding: number = 8 * Number.EPSILON * reach;
   const order: number[] = heights
     .map((_: number, i: number): number => i)

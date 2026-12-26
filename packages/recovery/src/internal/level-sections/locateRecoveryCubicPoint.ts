@@ -1,4 +1,4 @@
-import { AutoMovieGeometryBernsteinAlgebra64 } from "@automovie/geometry";
+import { AutoMovieGeometryBernsteinAlgebra64, AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieCubicBezierControls3, AutoMovieVector3Tuple } from "@automovie/interface";
 
 /**
@@ -28,7 +28,7 @@ export function locateRecoveryCubicPoint(
   }
   function away(t: number): number {
     const at: AutoMovieVector3Tuple = AutoMovieGeometryBernsteinAlgebra64.value(polynomial, t);
-    return Math.hypot(at[0] - point[0], at[1] - point[1], at[2] - point[2]);
+    return AutoMovieGeometryMath.hypot(at[0] - point[0], at[1] - point[1], at[2] - point[2]);
   }
   const step: number = (1 - from) / SAMPLES;
   let nearest: number = 0,

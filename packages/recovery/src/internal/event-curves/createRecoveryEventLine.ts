@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCurveMath64 } from "@automovie/geometry";
+import { AutoMovieGeometryCurveMath64, AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryEventCurveArc,
@@ -13,7 +13,7 @@ export function createRecoveryEventLine(
   b: Readonly<AutoMovieVector3Tuple>,
   id: string,
 ): IAutoMovieRecoveryEventCurveArc {
-  const width: number = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  const width: number = AutoMovieGeometryMath.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
   if (width <= 0)
     throw new RecoveryRefusal(
       "collapsed",
