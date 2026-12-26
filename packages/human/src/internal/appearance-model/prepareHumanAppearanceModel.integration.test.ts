@@ -26,6 +26,8 @@ test("a shared appearance read depends only on the chosen attachment revision", 
   const sizes: {
     imageCharacters: number[];
     meshBytes: number;
+    /** Part, render vertices, morph targets, bytes not counted on an earlier part, physical sources. */
+    parts: [string, number, number, number, number][];
     warnings: string[];
   }[] = [];
   try {
@@ -43,7 +45,9 @@ test("a shared appearance read depends only on the chosen attachment revision", 
       const compiler: AutoMovieCompiler = new AutoMovieCompiler({
         shared, modelFactories: { human: { attachments } },
         observe: (event: IAutoMovieCompilerExecution): void => {
-          if (event.name === "human.appearance" || event.name === "human.boundSkin" || event.name === "human.skinSurface")
+          // An execution is told before its answer is stored, so the next
+          // event shows the charge of that answer and what it evicted.
+          if (["human.appearance", "human.appearanceSurface", "human.boundSkin", "human.skinSurface"].includes(event.name))
             work.push([event.name, event.type, shared.size, shared.bytes]);
           if (event.name === "human.appearance" && (event.type === "execute" || event.type === "reuse"))
             runs.push(event.type);
@@ -68,9 +72,11 @@ test("a shared appearance read depends only on the chosen attachment revision", 
           seen.add(owner);
           meshBytes += Array.isArray(owner) ? 8 * owner.length : owner.byteLength;
         }
-        for (const { geometry } of parts) {
+        const carried: typeof sizes[number]["parts"] = [];
+        for (const { id, geometry } of parts) {
           if (geometry.type !== "mesh") continue;
           const mesh: IAutoMovieMesh = geometry.mesh;
+          const before: number = meshBytes;
           for (const rows of [mesh.positions, mesh.indices, mesh.normals, mesh.uvs, mesh.colors,
             mesh.skin?.weights, mesh.skin?.boneIndices]) count(rows);
           for (const target of mesh.targets ?? []) {
@@ -78,10 +84,12 @@ test("a shared appearance read depends only on the chosen attachment revision", 
             count(target.positions);
             count(target.normals);
           }
+          carried.push([id, mesh.positions.length / 3, mesh.targets?.length ?? 0, meshBytes - before, mesh.physicalVertices?.sources.length ?? 0]);
         }
         sizes.push({
           imageCharacters: images?.map(({ data }: IAutoMovieImage): number => data.length) ?? [],
           meshBytes,
+          parts: carried,
           warnings: read.warnings?.map(({ reason }: NonNullable<typeof read.warnings>[number]): string => reason).filter((reason: string): boolean => reason.startsWith("size:")) ?? [],
         });
         work.push(["product", revision ?? "missing", shared.size, shared.bytes]);

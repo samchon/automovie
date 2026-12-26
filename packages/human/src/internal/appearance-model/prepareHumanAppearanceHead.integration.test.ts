@@ -88,8 +88,11 @@ describe.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman], ["averageMan", 
   let cranium: IHumanHairCranium;
 
   beforeAll((): void => {
+    const told: (stage: string) => void = tellStages(`${name} setup`);
     const surface: ReturnType<typeof prepareHumanMasterSurface> = prepareHumanMasterSurface(person);
+    told("surface");
     skin = prepareHumanMasterSkin(person);
+    told("binding");
     const identity: string = AutoMovieHumanPreparedSkin.identity(surface);
     const bytes: Uint8Array = AutoMovieHumanPreparedSkin.encode(
       skin,
@@ -97,7 +100,9 @@ describe.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman], ["averageMan", 
       HUMAN_SKIN_ARCHIVE_LIMIT,
     );
     decoded = AutoMovieHumanPreparedSkin.decode(bytes, identity, bytes.length);
+    told("archive");
     cranium = prepareHumanHairCranium(skin);
+    told("cranium");
   }, 900_000);
 
   test("a face at rest wakes none of its driven shapes", (): void => {
@@ -171,10 +176,14 @@ describe.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman], ["averageMan", 
 
     for (const edit of HAIR_CASES) {
       const spec: IAutoMovieHumanScalpHair = { ...CROP, ...edit };
+      const told: (stage: string) => void = tellStages(`${name} ${JSON.stringify(edit)}`);
       const hair: IHumanScalpHair = prepareHumanHeadHair(skin, spec)!;
+      told("cut");
       const { count, points, positions, radii }: IHumanScalpHair["strands"] = hair.strands;
       assert.deepEqual(prepareHumanHeadHair(decoded, spec)!.strands.positions, positions);
+      told("decoded cut");
       const { cards, strokes, ribbons }: IHumanHairCover = hair.create();
+      told("cover");
       // Hung hair keeps its single hairs as ribbons, plus stray hairs and thin locks (matching coverHumanHair.test.ts).
       const singles: number = hair.strands.locks === undefined
         ? count
@@ -209,6 +218,7 @@ describe.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman], ["averageMan", 
         inside, 0,
         `${name} ${JSON.stringify(edit)}: ${inside} of ${checked * (points - 1)} points lie inside the head, ${(1000 * deepest).toFixed(3)} mm at most.`,
       );
+      told("clearance check");
 
       // Verify hairline ear/sideburn/nape/forehead placement directly on the built hairline cuts
       // without regenerating each hairline a second time.
@@ -427,10 +437,13 @@ describe.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman], ["averageMan", 
       ],
     };
     const { attachments, ...base } = appearance;
+    const told: (stage: string) => void = tellStages(`${name} builders`);
     const draw = prepareHumanAppearanceModel(decoded, decoded, factories);
     const first = draw(base);
+    told("base draw");
     assert.deepEqual([...calls], []);
     const changed = draw(appearance);
+    told("selected draw");
     assert.deepEqual([...calls], ["scalp", "brow.right", "lash.left"]);
     const part = (result: IHumanAppearanceModel, name: string): IAutoMovieModelPart => {
       const own = result.model.parts.find(({ id }) => id === name);
@@ -442,9 +455,11 @@ describe.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman], ["averageMan", 
     for (const id of ["brow.right", "lash.left"])
       assert.notDeepEqual(part(changed, id).geometry, part(first, id).geometry);
     const dressed = AutoMovieHumanPreparedSkin.dress(decoded, { appearance }, DRESS_TEST_IMAGE_EDGE, factories);
+    told("selected dressing");
     assert.deepEqual(dressed.model.parts.slice(decoded.model.parts.length),
       changed.model.parts.slice(decoded.model.parts.length));
     const unavailable = AutoMovieHumanPreparedSkin.dress(decoded, { appearance }, DRESS_TEST_IMAGE_EDGE);
+    told("dressing without builders");
     assert.deepEqual(unavailable.findings.filter(({ path }) => path.startsWith("$.appearance.attachments")).map(({ path }) => path),
       attachments!.map((_, i) => "$.appearance.attachments." + i + ".factory"));
     assert.deepEqual(unavailable.model.parts.slice(decoded.model.parts.length),
@@ -477,6 +492,15 @@ describe.each([["averageWoman", HUMAN_TEST_PEOPLE.averageWoman], ["averageMan", 
     assert.equal(AutoMovieHumanPreparedSkin.dress(decoded, {}).model, decoded.model);
   }, 600_000);
 });
+
+/** Print how long each stage took since the one before, so that a stopped file still shows its work. */
+function tellStages(label: string): (stage: string) => void {
+  let since: number = performance.now();
+  return (stage: string): void => {
+    console.info(`${label}: ${stage} ${(performance.now() - since).toFixed(0)} ms`);
+    since = performance.now();
+  };
+}
 
 /** State the channels of the face with their shares. */
 function patchOf(shares: Readonly<Record<string, number>>): IAutoMovieHumanSkinInstancePatch {
