@@ -13,9 +13,8 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { humanCanonicalBindOf } from "../canonical-body/canonical-bind/humanCanonicalBindOf";
-import { humanCalibrationRig } from "../model/humanCalibrationRig";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
+import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
 import { createHumanTubeConstruction } from "../test/skin-rig/createHumanTubeConstruction";
 import { deriveHumanTubeRig } from "../test/skin-rig/deriveHumanTubeRig";
 import type { IHumanChannelMotion } from "./IHumanChannelMotion";
@@ -172,12 +171,10 @@ function prepare(expressionJoints: readonly IHumanChannelMotion[] = [
   return { derived, rig, place, rest: place({ root: null, values: [] }) };
 }
 
-/** The small body with the bones of a person. */
+/** The small body with the bones of a person, from the survey that the finished skins are built of. */
 function lay(name: keyof typeof HUMAN_TEST_PEOPLE): IRegisteredHumanConstruction {
-  const rig: ReturnType<typeof humanCalibrationRig> =
-    humanCalibrationRig(humanCanonicalBindOf(HUMAN_TEST_PEOPLE[name].params).bones, name);
-  if (!rig.success) assert.fail(rig.errors.map(({ reason }) => reason).join("\n"));
-  const { skeleton, bind } = rig.value;
+  const { skeleton, bind } = createRegisteredHumanSurvey(HUMAN_TEST_PEOPLE[name]);
+  assert.ok(bind);
   return { ...createHumanTubeConstruction(), skeleton, bind, ...registerHumanSkinFrames(bind, { left: [0, 1], right: [0, 1] }) };
 }
 

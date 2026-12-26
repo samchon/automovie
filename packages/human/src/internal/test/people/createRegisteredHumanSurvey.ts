@@ -1,49 +1,33 @@
 import assert from "node:assert/strict";
 
-import type {
-  AutoMovieHumanJointName,
-  IAutoMovieHumanInput,
-  IAutoMovieHumanParameters,
-  IAutoMovieModelProducts,
-} from "@automovie/interface";
+import type { IAutoMovieHumanParameters, IAutoMovieModelProducts } from "@automovie/interface";
 
 import { AutoMovieHumanBodyAnatomy } from "../../../generation/anatomy/AutoMovieHumanBodyAnatomy";
-import type { IAutoMovieHumanCalibrationBone } from "../../../typings/IAutoMovieHumanCalibrationBone";
 import { humanCanonicalBindOf } from "../../canonical-body/canonical-bind/humanCanonicalBindOf";
-import { humanBindPaths } from "../../model/humanBindPaths";
-import { humanObservedSkeleton } from "../../model/humanObservedSkeleton";
+import { humanCalibrationRig } from "../../model/humanCalibrationRig";
 import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
 import type { IHumanTestPerson } from "./IHumanTestPerson";
 import { HUMAN_TEST_PEOPLE } from "./HUMAN_TEST_PEOPLE";
 
-// Treat a generated survey mean as a synthetic scan. Supply a separate T
-// origin so using the display skeleton to seat the bind charts fails.
-// Publication tests compute the identity after applying their own edits.
+/**
+ * Take a generated person as a survey that a skin is prepared from.
+ *
+ * The skeleton and the bind come from the function that calibrates every generated person, so its
+ * arms hang in the bind and stand out straight in the T posture. The lines of the bind come in
+ * reverse, since their order means nothing. Tests of a publication compute the identity after their
+ * own edits.
+ */
 export function createRegisteredHumanSurvey(
   person: Pick<IHumanTestPerson, "params"> = HUMAN_TEST_PEOPLE.averageMan,
 ): IAutoMovieModelProducts.ISkinPreparation {
   const parameters: IAutoMovieHumanParameters = structuredClone(person.params);
   parameters.body.anatomy = AutoMovieHumanBodyAnatomy.resolve(parameters);
-  const native: IAutoMovieHumanInput.IObservation[] = humanCanonicalBindOf(parameters).bones.map(
-    ({ bone, position, toward }: IAutoMovieHumanCalibrationBone): IAutoMovieHumanInput.IObservation => ({
-      joint: bone as AutoMovieHumanJointName,
-      source: "survey mean", posture: "bind", frame: "forward-up-left-mm",
-      center: { x: position[0], y: position[1], z: position[2] },
-      toward: { x: toward[0], y: toward[1], z: toward[2] },
-      transverse: { x: 0, y: 0.6, z: 0.8 },
-    }),
-  );
-  const rig: ReturnType<typeof humanObservedSkeleton> = humanObservedSkeleton(native.map(
-    (item): IAutoMovieHumanInput.IObservation => ({
-      ...item, posture: "T",
-      center: { ...item.center, x: item.center.x + 100 },
-      toward: { ...item.toward!, x: item.toward!.x + 100 },
-    }),
-  ));
-  const bind: ReturnType<typeof humanBindPaths> = humanBindPaths(native);
-  assert.ok(rig.success && bind.success);
+  const rig: ReturnType<typeof humanCalibrationRig> =
+    humanCalibrationRig(humanCanonicalBindOf(parameters).bones, "survey mean");
+  if (!rig.success) assert.fail(rig.errors.map(({ reason }) => reason).join("\n"));
+  const { skeleton, bind } = rig.value;
   return {
-    identity: "synthetic", parameters, skeleton: rig.value, bind: [...bind.value].reverse(),
+    identity: "synthetic", parameters, skeleton, bind: [...bind].reverse(),
     construction: { detail: "coordinates", accuracy: HUMAN_SKIN_ACCURACY },
   };
 }
