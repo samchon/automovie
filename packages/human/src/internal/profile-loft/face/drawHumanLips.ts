@@ -22,10 +22,11 @@ const RED: readonly number[] = [0.16, 0.34, 0.52, 0.7, 0.86, 0.95];
  * The red of a lip follows a cubic Bezier curve from its border to the other
  * lip. Its two inner points lie at the first shares of the lip's height from the
  * border, and stand the second shares of it before the border and the contact.
- * ESTIMATE: read on one woman.
+ * ESTIMATE: no survey states the curve. The front lies as far ahead as surgeons read it, and both
+ * lips round into the line between them at about 50 degrees, so that neither ends in a shelf.
  */
-const UPPER = { over: [0.478, 0.98], stand: [0.22, 0.68] } as const;
-const LOWER = { over: [0.22, 0.932], stand: [0.4, 0.46] } as const;
+const UPPER = { over: [0.478, 0.85], stand: [0.22, 0.3] } as const;
+const LOWER = { over: [0.3, 0.8], stand: [0.5, 0.25] } as const;
 
 /** Places of the skin outside the red as shares of its breadth, and the lift of the border (white roll) as a share of the mouth's width. */
 const BESIDE: readonly number[] = [1, 0.8, 0.6, 0.4, 0.2];

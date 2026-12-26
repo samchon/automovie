@@ -5,6 +5,7 @@ import type { IHumanRigFrame } from "../IHumanRigFrame";
 import type { IHumanLimbForm } from "../limb/IHumanLimbForm";
 import type { IHumanNeck } from "../limb/IHumanNeck";
 import { frameHumanLimb } from "../limb/frameHumanLimb";
+import type { IHumanHeadBack } from "./IHumanHeadBack";
 
 /**
  * Quarter ellipse of the back of the head from the opisthocranion down, as shares of the head's length.
@@ -68,23 +69,22 @@ const FOREHEAD: { readonly slope: readonly [women: number, men: number]; readonl
  * @param glabella Foremost point of the vault's ellipse.
  * @param top Height of the vertex.
  * @param apex Deepest point of the nape, as far as it was measured.
- * @param tape Tape over the head, where it was measured.
- * @returns The form with the stations of the vault, whose skin the median sets, and the back of the person at a place of
- *   the form. The two differ only where the person's neck leaves no room behind the bones. `vault` takes a point of the
+ * @param tape Tape over the head.
+ * @returns The form with the stations of the vault, whose skin the median sets. `vault` takes a point of the
  *   skin over the glabella out of the middle of the vault onto its closed surface, which three sections alone do not hold.
+ *   `back` is the head behind the ears, where it is a surface over the height and not over the places of the bones.
  */
 export function layHumanSkull(
   form: IHumanLimbForm, joints: readonly AutoMovieVector3Tuple[], glabella: AutoMovieVector3Tuple, top: number,
   head: { readonly length: number; readonly cephalicIndex: number; readonly circumference: number }, neck: IHumanNeck,
-  sex: IAutoMovieHumanBodyMeasures["sex"], apex: IApex, tape: ITape | undefined,
+  sex: IAutoMovieHumanBodyMeasures["sex"], apex: IApex, tape: ITape,
 ): {
-  readonly laid: IHumanLimbForm; readonly back: (place: number) => AutoMovieVector3Tuple;
-  readonly vault: (point: AutoMovieVector3Tuple) => AutoMovieVector3Tuple;
+  readonly laid: IHumanLimbForm; readonly vault: (point: AutoMovieVector3Tuple) => AutoMovieVector3Tuple; readonly back: IHumanHeadBack;
 } {
   const frame: (place: number) => IHumanRigFrame = frameHumanLimb(joints, [0, 0, 1]);
   const [, up, ahead] = glabella;
   const vault: IOval = { up, ahead: ahead - head.length / 2, high: top - up, deep: head.length / 2 };
-  const behindAt: (frame: IHumanRigFrame) => number = runBack(
+  const { hollow, line, nape, behindAt }: ReturnType<typeof runBack> = runBack(
     { up, ahead: ahead + (OCCIPUT.deep - 1) * head.length, high: OCCIPUT.high * head.length, deep: OCCIPUT.deep * head.length }, neck, apex,
   );
   const { from, to }: IHumanLimbForm.IRound = form.reach.round![0]!;
@@ -116,32 +116,33 @@ export function layHumanSkull(
     const before: number = Math.max(0, z);
     return 1 + 4 * SQUARE * x * x * z * z + 4 * crown * x * x * y * y + forehead * y * y * before * before * before;
   };
-  const crown: number = tape ? fillCrown(tape, (y, z, share): AutoMovieVector3Tuple => {
+  const crown: number = fillCrown(tape, (y, z, share): AutoMovieVector3Tuple => {
     const x: number = Math.sqrt(Math.max(0, 1 - y * y - z * z));
     const far: number = stand(x, y, z, share);
     return [side * x * far, up + vault.high * y * far, 0];
-  }, (tape.ear[2] - vault.ahead) / vault.deep) : 0;
+  }, (tape.ear[2] - vault.ahead) / vault.deep);
+  /** A point of the skin on the closed surface of the vault, and its height on the unit sphere and direction there. */
+  const close = (point: AutoMovieVector3Tuple): { readonly on: AutoMovieVector3Tuple; readonly high: number; readonly before: number } => {
+    const off: AutoMovieVector3Tuple = V.sub(point, heart);
+    const own: AutoMovieVector3Tuple = [off[0] / side, off[1] / vault.high, off[2] / vault.deep];
+    const far: number = V.norm(own);
+    const [x, y, z]: AutoMovieVector3Tuple = V.scale(own, 1 / far);
+    return { on: V.add(heart, V.scale(off, stand(x, y, z, crown) / far)), high: own[1], before: Math.max(0, z) };
+  };
   return {
     vault: (point) => {
-      const off: AutoMovieVector3Tuple = V.sub(point, heart);
-      const own: AutoMovieVector3Tuple = [off[0] / side, off[1] / vault.high, off[2] / vault.deep];
-      if (own[1] <= RISE.from) return point;
-      const far: number = V.norm(own);
-      const [x, y, z]: AutoMovieVector3Tuple = V.scale(own, 1 / far);
-      const before: number = Math.max(0, z);
-      const share: number = U.smoothstepBetween(RISE.from, RISE.side + (RISE.brow - RISE.side) * before * before, own[1]);
-      return V.combine([[1 - share, point], [share, V.add(heart, V.scale(off, stand(x, y, z, crown) / far))]]);
+      if ((point[1] - up) / vault.high <= RISE.from) return point;
+      const { on, high, before } = close(point);
+      const share: number = U.smoothstepBetween(RISE.from, RISE.side + (RISE.brow - RISE.side) * before * before, high);
+      return V.combine([[1 - share, point], [share, on]]);
     },
+    back: { up, half: side, middle: vault.ahead, square: SQUARE, hollow, line, nape, close: (point) => close(point).on },
     laid: {
       ...form,
       stations: [
         ...form.stations.map((station) => ({ ...station, median: { behind: Math.min(-COVER * head.length, behindAt(frame(station.place))) } })),
         ...[0, 0.5, 1].map(over),
       ],
-    },
-    back: (place) => {
-      const at: IHumanRigFrame = frame(place);
-      return V.add(at.origin, V.scale(at.front, behindAt(at)));
     },
   };
 }
@@ -173,9 +174,10 @@ function fillCrown({ arc, ear }: ITape, skin: (y: number, z: number, share: numb
  * person and no step in the lean at either end.
  *
  * @param apex Deepest point of the nape, as far as it was measured. The neck leads up to it from under its middle.
- * @returns How far ahead of its bone a section meets that line.
+ * @returns How far ahead of its bone a section meets that line, the line itself by its height, the height of the hollow, and the
+ *   person's neck with that hollow in its back.
  */
-function runBack(oval: IOval, neck: IHumanNeck, apex: IApex): (frame: IHumanRigFrame) => number {
+function runBack(oval: IOval, neck: IHumanNeck, apex: IApex): Pick<IHumanHeadBack, "hollow" | "line" | "nape"> & { readonly behindAt: (frame: IHumanRigFrame) => number } {
   const { up, ahead, high, deep }: IOval = oval;
   const { hollow, lean, foot, faded }: typeof NAPE = NAPE;
   const [under, middle, over] = [hollow - lean, hollow, hollow + lean].map((place) => neck.at(place, -90)) as
@@ -194,16 +196,16 @@ function runBack(oval: IOval, neck: IHumanNeck, apex: IApex): (frame: IHumanRigF
   const leave: number = miss(0) >= 0 ? 0 : miss(most) <= 0 ? most : AutoMovieGeometryMath.bracketedRoot(miss, 0, most, EXACT);
   const [start, span]: [number, number] = [round(leave), fall - leave];
   const rise: number = slope(leave) * span;
-  /** The neck from below up to the hollow at 0, and from there up to the ellipse at 1. */
-  const at = (share: number): AutoMovieVector3Tuple => {
-    if (share <= 0) {
-      const place: number = hollow + share * (hollow - foot);
-      return V.add(neck.at(place, -90), V.scale(shift, U.smoothstepBetween(faded, hollow, place)));
-    }
-    const way: number = 1 - share;
-    return [0, up - leave - way * span, ahead - deep + start + way * rise + way * way * (wanted - start - rise)];
+  /** The skin of the neck beside its back follows a measured hollow by the square of the way behind. */
+  const nape: IHumanHeadBack["nape"] = (place, direction) => {
+    const behind: number = Math.max(0, -AutoMovieGeometryMath.sin(direction * Math.PI / 180));
+    return V.add(neck.at(place, direction), V.scale(shift, behind * behind * U.smoothstepBetween(faded, hollow, place)));
   };
-  return (frame) => {
+  const between = (way: number): number => ahead - deep + start + way * rise + way * way * (wanted - start - rise);
+  /** The neck from below up to the hollow at 0, and from there up to the ellipse at 1. */
+  const at = (share: number): AutoMovieVector3Tuple =>
+    share <= 0 ? nape(hollow + share * (hollow - foot), -90) : [0, up - leave - (1 - share) * span, between(1 - share)];
+  const behindAt = (frame: IHumanRigFrame): number => {
     const { origin, along, front }: IHumanRigFrame = frame;
     const beyond = (share: number): number => {
       const [, y, z]: AutoMovieVector3Tuple = V.sub(at(share), origin);
@@ -216,6 +218,10 @@ function runBack(oval: IOval, neck: IHumanNeck, apex: IApex): (frame: IHumanRigF
     const share: number = beyond(-1) >= 0 ? -1 : AutoMovieGeometryMath.bracketedRoot(beyond, -1, 1, EXACT);
     const [, y, z]: AutoMovieVector3Tuple = V.sub(at(share), origin);
     return front[1] * y + front[2] * z;
+  };
+  return {
+    hollow: { place: hollow, up: height }, nape, behindAt,
+    line: (y) => up - y <= leave ? ahead - deep + round(Math.max(0, up - y)) : between(Math.min(1, (up - leave - y) / span)),
   };
 }
 

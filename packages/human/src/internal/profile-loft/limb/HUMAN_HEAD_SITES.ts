@@ -40,6 +40,11 @@ export const HUMAN_HEAD_SITES = {
     cheekbone: { place: 1.945, direction: 61.5 },
     alarBase: { place: 1.88, direction: 75.5 },
     mouthSide: { place: 1.715, direction: 71.5 },
+    // The cheek beside the upper lip, over the hind teeth, over the ramus and beside the lower lip.
+    lipSide: { place: 1.83, direction: 75 },
+    buccal: { place: 1.745, direction: 57 },
+    masseter: { place: 1.75, direction: 47 },
+    jowl: { place: 1.61, direction: 66 },
     // The border of the jaw from the chin back to its angle.
     jawFront: { place: 1.34, direction: 70.5 },
     jawMiddle: { place: 1.375, direction: 52.5 },

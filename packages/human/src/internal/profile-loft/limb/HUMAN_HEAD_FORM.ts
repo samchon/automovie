@@ -29,12 +29,13 @@ export const HUMAN_HEAD_FORM: IHumanLimbForm = {
     { place: 1, girth: { neckCircumference: 0.95 }, ratio: 1.04, square: -0.05, side: 0, front: 0.18 },
     // The jaw stands before the bones, the more so the nearer to the chin.
     { place: 1.12, girth: { neckCircumference: 0.65, headCircumference: 0.26 }, ratio: 1.26, square: -0.05, side: 0, front: 0.315 },
-    { place: 1.25, girth: { headCircumference: 0.7 }, ratio: 1.56, square: -0.009, side: 0, front: 0.526 },
-    { place: 1.38, girth: { headCircumference: 0.753 }, ratio: 1.367, square: -0.137, side: 0, front: 0.436 },
-    { place: 1.52, girth: { headCircumference: 0.813 }, ratio: 1.33, square: -0.107, side: 0, front: 0.331 },
+    // The sections of the face are plain ellipses before the bones. A share that changed from one to the next would lie as a border across the cheek.
+    { place: 1.25, girth: { headCircumference: 0.7 }, ratio: 1.56, square: -0.009, squareAhead: 0, side: 0, front: 0.526 },
+    { place: 1.38, girth: { headCircumference: 0.753 }, ratio: 1.367, square: -0.137, squareAhead: 0, side: 0, front: 0.436 },
+    { place: 1.52, girth: { headCircumference: 0.813 }, ratio: 1.33, square: -0.107, squareAhead: 0, side: 0, front: 0.331 },
     // The bones turn from the neck into the skull here, so the back needs a section between its neighbours, whose shares lie on theirs.
-    { place: 1.6, girth: { headCircumference: 0.8695 }, ratio: 1.398, square: -0.049, side: 0, front: 0.285 },
-    { place: 1.68, girth: { headCircumference: 0.924 }, ratio: 1.484, square: 0.023, side: 0, front: 0.241 },
+    { place: 1.6, girth: { headCircumference: 0.8695 }, ratio: 1.398, square: -0.049, squareAhead: 0, side: 0, front: 0.285 },
+    { place: 1.68, girth: { headCircumference: 0.924 }, ratio: 1.484, square: 0.023, squareAhead: 0, side: 0, front: 0.241 },
     { place: 1.85, girth: { headCircumference: 0.965 }, ratio: 1.547, square: 0.17, squareAhead: 0, side: 0, front: 0.122 },
     { place: 2, girth: { headCircumference: 0.945 }, ratio: 1.35, square: 0.129, squareAhead: 0, side: 0, front: 0.083 },
     { place: 2.15, girth: { headCircumference: 0.973 }, ratio: 1.223, square: 0.072, squareAhead: 0.05, side: 0, front: 0.1025 },
@@ -49,8 +50,8 @@ export const HUMAN_HEAD_FORM: IHumanLimbForm = {
     lidFold: { place: 2.183, direction: 58.6, height: 0.025, above: 0.038, below: 0.059, width: 9.4, paired: true },
     // The base on which the nose stands. `drawHumanNose` draws the nose itself.
     noseBridge: { place: 2.002, direction: 90, height: 0.03, above: 0.103, below: 0.113, width: 6.9 },
-    // Two low ridges with a hollow of about a millimetre between them, from the columella to the peaks of the red.
-    philtralColumn: { place: 1.817, direction: 85.6, height: 0.01, above: 0.04, below: 0.04, width: 2, paired: true },
+    // Two low ridges with a hollow of about a millimetre between them, from the columella to the peaks of the red. They stand 10 mm apart.
+    philtralColumn: { place: 1.817, direction: 87, height: 0.01, above: 0.04, below: 0.04, width: 2, paired: true },
     philtralDimple: { place: 1.817, direction: 90, height: -0.01, above: 0.04, below: 0.04, width: 2.5 },
     // Vermilion red is sculpted as a separate part by `drawHumanLips` and sunk behind it by `drawHumanHead`;
     // keeping a base-tube vermilion mound between `labraleInferius` and `labraleSuperius` causes TPS overhang

@@ -28,8 +28,12 @@ export interface IHumanNose {
 }
 
 export namespace IHumanNose {
-  /** An ellipse round its middle. */
+  /** An ellipse round its middle, in a plane that rises less than the underside. */
   export interface INostril {
+    /** Way ahead of its rear end, where its plane meets the underside. */
+    readonly rear: number;
+    /** How far that plane falls out of the nose for each millimetre ahead. */
+    readonly tilt: number;
     readonly left: number;
     readonly ahead: number;
     /** Its two axes. */

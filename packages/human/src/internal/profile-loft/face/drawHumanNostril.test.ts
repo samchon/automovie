@@ -48,11 +48,20 @@ describe("drawHumanNostril", () => {
   });
 
   test("takes shares of the nose's width for a person who states nothing", () => {
-    const [own, large] = [rim(), rim({ width: 1.2 * WIDTH })];
+    const [own, large] = [rim({ width: 28 }), rim({ width: 1.2 * 28 })];
     for (const from of [0, own.length / 4]) {
       const [[length, angle], [longer, same]] = [axis(own, from), axis(large, from)];
       assert.ok(Math.abs(longer - 1.2 * length) < 1e-6, `${length} and ${longer}`);
       assert.ok(Math.abs(same - angle) < 1e-6, `${angle} and ${same}`);
+    }
+  });
+
+  test("keeps the wall before the nostril on a broad and flat nose", () => {
+    for (const width of [36, 44, 50]) {
+      const nose: IHumanNose = noseOf({ width });
+      const front: number = Math.max(...rim({ width }).map(([, ahead]) => ahead));
+      // The columella turns up into the tip at 0.62 of the way to it, and what stands before the opening is wall.
+      assert.ok(front < 0.54 * nose.long, `${width} mm wide: ${front} of ${nose.long}`);
     }
   });
 });

@@ -38,14 +38,25 @@ interface IBeside {
  * and 15.0. The way back to the tragion is 98.3 and 104.6 (Gordon et al. 1989).
  *
  * ESTIMATE: the analysis prints no heights. The cheekbone lies 20 to 25 mm under the outer corner of the eye by its own description,
- * the point under the pupil halfway between the orbit and the wing, and the base of the wing a little over the subnasale.
+ * the point under the pupil halfway between the orbit and the wing. The base of the wing is the hollow between the wing and the cheek,
+ * and that is deepest at its upper end, where the groove over the wing of `drawHumanNose` runs into it, 12 mm over the subnasale.
  */
 const BESIDE: Readonly<Record<"orbitale" | "subpupil" | "cheekbone" | "alarBase", IBeside>> = {
   orbitale: { rise: 0.708, back: [0.199, 0.217] },
   subpupil: { rise: 0.41, back: [0.14, 0.163] },
   cheekbone: { rise: 0.46, back: [0.198, 0.23] },
-  alarBase: { rise: 0.1, back: [0.13, 0.143] },
+  alarBase: { rise: 0.3, back: [0.13, 0.143] },
 };
+/**
+ * How far the skin stands out halfway between two held places of the cheek, as a share of the way between them.
+ *
+ * ESTIMATE: no survey prints a depth there. Over the teeth the soft parts are thicker than over the bones at both ends, so the skin is
+ * never hollow, and the bone behind them lies farther in than those ends. A share of 0.09 is a round with a radius of 100 mm over the
+ * 72 mm from the cheekbone to the border of the jaw, a little flatter than the forehead.
+ */
+const FULL: number = 0.09;
+/** The border of the jaw ends before the menton, this far behind the front of the chin as a share of the lower face: 2 mm of 63. */
+const FRONT: number = 0.032;
 /** The base of the wing lies this many times as far aside as the wing. */
 const WING: number = 1.12;
 /**
@@ -156,29 +167,42 @@ export function measureHumanHead(
   const cheekbone = (flat: number): AutoMovieVector3Tuple => cheek(intercanthalWidth / 2 + eyePair.left.palpebralFissureLength, BESIDE.cheekbone, flat);
   const alarBase = (flat: number): AutoMovieVector3Tuple => cheek(WING * nose.width / 2, BESIDE.alarBase, flat);
   /**
-   * The border runs straight from the angle to the menton when it is seen from the side. Seen from below it is a parabola where its
-   * power is a half, and the smaller the power, the broader the chin.
+   * The border runs straight from the angle to the height of the menton when it is seen from the side. The menton is the lowest place
+   * under the chin, and the border goes on to the front of it. Seen from below it is a parabola where its power is a half, and the
+   * smaller the power, the broader the chin.
    */
+  const end: number = pogonion[2] - FRONT * (subnasale[1] - menton[1]);
   const border = (share: number, power: number): AutoMovieVector3Tuple =>
-    [gonion[0] * AutoMovieGeometryMath.pow(1 - share, power), gonion[1] + share * (menton[1] - gonion[1]), gonion[2] + share * (menton[2] - gonion[2])];
-  // A tape from ear to ear says how full the skin is under it. Between its places it runs round the face, or straight where the skin is flat.
+    [gonion[0] * AutoMovieGeometryMath.pow(1 - share, power), gonion[1] + share * (menton[1] - gonion[1]), gonion[2] + share * (end - gonion[2])];
+  /** The skin halfway between two places of the cheek, level out from the middle between both ears. */
+  const between = (from: AutoMovieVector3Tuple, to: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
+    const middle: AutoMovieVector3Tuple = V.scale(V.add(from, to), 0.5);
+    return V.add(middle, V.scale(V.unit([middle[0], 0, middle[2] - forward])!, FULL * V.norm(V.sub(to, from))));
+  };
+  // A tape from ear to ear says how full the skin is under it. It is stretched, and beside its places the face is flat.
   const taped = (
-    arc: number | undefined, usual: number, [least, most]: readonly [number, number], radius: number, line: (part: number) => readonly AutoMovieVector3Tuple[],
+    arc: number | undefined, usual: number, [least, most]: readonly [number, number], line: (part: number) => readonly AutoMovieVector3Tuple[],
   ): number => {
     if (arc === undefined) return usual;
-    const over = (part: number): number => line(part).reduce(({ last, sum }, next) => {
-      const chord: number = V.norm(V.sub(next, last));
-      return { last: next, sum: sum + 2 * chord * (1 + chord * chord / (24 * radius * radius)) };
-    }, { last: tragion, sum: -arc }).sum;
+    const longer = (part: number): number =>
+      line(part).reduce(({ last, sum }, next) => ({ last: next, sum: sum + 2 * V.norm(V.sub(next, last)) }), { last: tragion, sum: -arc }).sum;
     // The tape is shorter over a flatter face.
-    return over(least) <= 0 ? least : over(most) >= 0 ? most : AutoMovieGeometryMath.bracketedRoot(over, least, most, TAPE.exact);
+    return longer(least) <= 0 ? least : longer(most) >= 0 ? most : AutoMovieGeometryMath.bracketedRoot(longer, least, most, TAPE.exact);
   };
   const [, zygionUp, zygionAhead] = put(landmarks.zygion);
   const zygion: AutoMovieVector3Tuple = [head.faceWidth / 2, zygionUp, zygionAhead];
-  // The tape lies on both cheekbones and is stretched over the hollow beside the wing.
-  const flat: number = taped(head.bitragionSubnasaleArc, 1, TAPE.cheek, head.faceWidth / 2, (part) => [zygion, cheekbone(part), subnasale]);
-  // From the ear to the chin the cheek is flat.
-  const power: number = taped(head.bitragionMentonArc, 0.5, TAPE.chin, Infinity, (part) => [border(BORDER[1], part), border(BORDER[2], part), menton]);
+  const power: number = taped(head.bitragionMentonArc, 0.5, TAPE.chin, (part) => [border(BORDER[1], part), border(BORDER[2], part), menton]);
+  const mouthSide: AutoMovieVector3Tuple = [mouth.width / 2, stomionPoint[1], stomionPoint[2] - ARCH * mouth.width / 2];
+  const [jawBack, jawMiddle, jawFront]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple] =
+    [border(BORDER[0], power), border(BORDER[1], power), border(BORDER[2], power)];
+  /** How high a place lies over the plane through the subnasale and both ears, in which the tape under the nose lies. */
+  const over = ([, y, z]: AutoMovieVector3Tuple): number => y - subnasale[1] - (up - subnasale[1]) * (subnasale[2] - z) / (subnasale[2] - forward);
+  // That tape is stretched over the hollow beside the wing and lies on the cheek where it passes under the cheekbone.
+  const flat: number = taped(head.bitragionSubnasaleArc, 1, TAPE.cheek, (part) => {
+    const [bone, low]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [cheekbone(part), between(cheekbone(part), jawMiddle)];
+    const share: number = AutoMovieGeometryMath.clamp(over(bone) / (over(bone) - over(low)), 0, 1);
+    return [[zygion[0], zygion[1] - over(zygion), zygion[2]], V.combine([[1 - share, bone], [share, low]]), subnasale];
+  });
   return { stomion: stomionPoint[1], pronasale, tragion, goals: {
     // The form's vault already has the length, the breadth and the height of the person's head.
     vertex: own.vertex, opisthocranion: own.opisthocranion, eurion: own.eurion,
@@ -188,7 +212,8 @@ export function measureHumanHead(
     zygion,
     frontotemporale: beside(head.minimumFrontalWidth / 2, own.frontotemporale),
     orbitale: cheek(eye[0], BESIDE.orbitale, 1), subpupil: cheek(eye[0], BESIDE.subpupil, flat), cheekbone: cheekbone(flat), alarBase: alarBase(flat),
-    mouthSide: [mouth.width / 2, stomionPoint[1], stomionPoint[2] - ARCH * mouth.width / 2],
-    jawFront: border(BORDER[2], power), jawMiddle: border(BORDER[1], power), jawBack: border(BORDER[0], power), gonion,
+    lipSide: between(alarBase(flat), mouthSide), jowl: between(mouthSide, jawMiddle),
+    buccal: between(cheekbone(flat), jawMiddle), masseter: between(cheekbone(flat), jawBack),
+    mouthSide, jawFront, jawMiddle, jawBack, gonion,
   } };
 }

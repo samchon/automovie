@@ -81,7 +81,8 @@ describe("openHumanLids", () => {
   });
 
   test("widens the lid for a crease that would lie under the skin of the head", () => {
-    assert.equal(open({ creaseHeight: 7 }).breadth(0, 1), open().breadth(0, 1));
+    // Women's creases spread by 1.2 mm about a mean of 3.4, and those within twice that lie on the lid.
+    assert.equal(open({ creaseHeight: 5.8 }).breadth(0, 1), open().breadth(0, 1));
     const high: IHumanLidOpening = open({ creaseHeight: 15 });
     assert.ok(high.lap * high.breadth(0, 1) > 15);
     assert.equal(high.breadth(0, -1), open().breadth(0, -1));

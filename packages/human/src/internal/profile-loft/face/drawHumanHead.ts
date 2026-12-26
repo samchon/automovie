@@ -61,7 +61,7 @@ export function drawHumanHead(
   });
   const middle = (row: readonly AutoMovieVector3Tuple[]): AutoMovieVector3Tuple =>
     [0, row.reduce((sum, [, y]) => sum + y, 0) / row.length, row.reduce((sum, [, , z]) => sum + z, 0) / row.length];
-  return { detail, rows, start: middle(rows[0]!), end: carry(tube.at(to, 0)) };
+  return { detail, rows, places, start: middle(rows[0]!), end: carry(tube.at(to, 0)) };
 }
 
 function sinkUnderLids(

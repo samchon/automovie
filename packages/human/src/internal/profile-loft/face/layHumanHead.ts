@@ -15,6 +15,8 @@ import type { IHumanSkeletonLaw } from "../../head/IHumanSkeletonLaw";
 import { humanHeadJointsOf } from "../../head/head-joints/humanHeadJointsOf";
 import { humanBitragionBreadth } from "../../head/head-landmarks/humanBitragionBreadth";
 import { humanHeadLandmarksOf } from "../../head/head-landmarks/humanHeadLandmarksOf";
+import { HUMAN_HEADBOARD_MEANS } from "../../head/head-prior/HUMAN_HEADBOARD_MEANS";
+import { HUMAN_MEASURE_TABLE } from "../../measure-estimate/HUMAN_MEASURE_TABLE";
 import { HUMAN_HEAD_FORM } from "../limb/HUMAN_HEAD_FORM";
 import { HUMAN_HEAD_SITES } from "../limb/HUMAN_HEAD_SITES";
 import type { IHumanLimbForm } from "../limb/IHumanLimbForm";
@@ -25,6 +27,7 @@ import { noteHumanGirths } from "../noteHumanGirths";
 import { readHumanJoint } from "../readHumanJoint";
 import type { IHumanHead } from "./IHumanHead";
 import type { IHumanNose } from "./IHumanNose";
+import { closeHumanHead } from "./closeHumanHead";
 import { layHumanNose } from "./layHumanNose";
 import { layHumanSkull } from "./layHumanSkull";
 import { measureHumanHead } from "./measureHumanHead";
@@ -42,37 +45,27 @@ type IPair = readonly [from: AutoMovieVector3Tuple, to: AutoMovieVector3Tuple, a
  * it was and bend it at both. No skin turns over while the longest way stays below 0.23 of the reach.
  */
 const REACH: number = 1.5;
-/** Where the skin follows the neck, as shares of the way from its joint up to the head. */
-const HELD: readonly number[] = [0, 0.35, 0.7];
-/** The same behind, up to the nape. The neck of a heavy person bends within a few millimetres there, and places farther apart would let the skin swing past the bend. */
-const BACK: readonly number[] = [0, 0.1, 0.2, 0.28, 0.35, 0.42, 0.5, 0.6, 0.7, 0.85, 1];
-/**
- * In which directions it does so before the nape. Under the jaw's angle it stays on the neck up to near the border of the jaw, and behind
- * it up to the height of the angle. The neck turns from its side to its back within a sixth of a turn, so the skin is held closer there,
- * and the form is hollow under the angle, so it is held closer over one another beside it. Before the angle the throat begins lower.
- */
-const ROUND: readonly (readonly [turn: number, shares: readonly number[]])[] = [
-  [-60, [...HELD, 0.52, 1]], ...[-40, -20].map((turn) => [turn, [...HELD, 0.52, 0.61, 0.78, 0.85, 1]] as const),
-  [0, [...HELD, 0.52, 0.61, 0.78, 0.85]], [30, [...HELD, 0.52, 0.61, 0.8]], [60, HELD], [90, HELD],
-];
-/** Direction from which on the skin leaves the neck at the throat and not at the angle of the jaw. */
-const BEFORE: number = 45;
 /** Place of the form between the pogonion and the menton, and the drop of a circle's 45-degree point under its foremost one, per radius. */
 const CHIN: { readonly place: number; readonly drop: number } = { place: 1.38, drop: 1 - Math.SQRT1_2 };
 /**
- * Places and directions in which the skin stays on the vault, which has the person's own length, breadth and height already: the forehead
- * up to halfway to the eurion, the side close over it, which the temple would draw in, and a ring halfway between the widest place and
- * the vertex. The opisthocranion closes it behind.
+ * Directions and places at which the form lies on the person's own skin already and stays there, so that the ways of the face do not
+ * reach it: the neck up to the throat, to the angle of the jaw and to the nape, the side from the tragion up, the head behind the ears,
+ * the forehead, and a ring halfway between the widest place and the vertex. The opisthocranion closes it behind.
  */
-const VAULT: readonly (readonly [place: number, turn: number])[] = [
-  [HUMAN_HEAD_SITES.landmarks.eurion.place, 90], [HUMAN_HEAD_SITES.landmarks.eurion.place, 45], [2.45, 90], [2.4, 0], ...[90, 45, 0, -45].map((turn) => [2.6, turn] as const),
+const STAY: readonly (readonly [turn: number, places: readonly number[]])[] = [
+  [90, [0, 0.35, 0.7, 2.306, 2.45, 2.6]], [60, [0, 0.35, 0.7]], [45, [2.306, 2.6]], [30, [0, 0.5, 1, 1.2]],
+  [0, [0, 0.5, 1, 1.2, 1.98, 2.1, 2.2, 2.26, 2.4, 2.6]],
+  ...[-30, -60].map((turn) => [turn, [0, 0.5, 1, 1.3, 1.6, 1.9, 2.2]] as const), [-45, [2.6]], [-90, [0, 0.3, 0.6, 0.9, 1.2, 1.52]],
 ];
-/** Places of the side from the height of the tragion up to the eurion. */
-const TEMPLE: readonly number[] = [1.98, 2.1, 2.2, 2.26];
+/**
+ * Mean tape from ear to ear over the top of the head, women then men (Gordon et al. 1989, NATICK/TR-89/044, measure 16). Over a half
+ * ellipse of the mean breadth and height it would be 11.6 and 11.5 mm shorter, so the parietal bones stand out of that.
+ */
+const CROWN: readonly [women: number, men: number] = [336.4, 353.3];
 /** Places of the neck above its middle, between which its front runs straight. */
 const THROAT: readonly [number, number] = [1, 1.5];
 /** Shares of the way from the menton to the throat at which the floor under the chin is held on its line. */
-const FLOOR: readonly number[] = [0.08, 0.25, 0.5, 0.75, 0.88];
+const FLOOR: readonly number[] = [0.08, 0.2, 0.35, 0.5, 0.62, 0.75, 0.88];
 
 /** Nets from which the skin before a point of the face and beside a point of the ear is looked for. */
 const NET: INet = { from: 1.1, to: 2.7, step: 0.04, turns: [0, 90], turn: 4 };
@@ -126,9 +119,9 @@ export function layHumanHead(
   const ear: AutoMovieVector3Tuple = [
     humanBitragionBreadth(measures.sex, head) / 2, brow[1] + points.tragion[1] - points.glabella[1], brow[2] + points.tragion[0] - points.glabella[0],
   ];
-  const { laid, back, vault }: ReturnType<typeof layHumanSkull> = layHumanSkull(form, bones, brow, eye[1] + above, head, neck, measures.sex, {
+  const { laid, vault, back }: ReturnType<typeof layHumanSkull> = layHumanSkull(form, bones, brow, eye[1] + above, head, neck, measures.sex, {
     ...(deepBelow !== undefined && { up: ear[1] - deepBelow }), ...(deepBehind !== undefined && { ahead: ear[2] - deepBehind }),
-  }, arc === undefined ? undefined : { arc, ear });
+  }, { arc: arc ?? crownArc(measures.sex, head.length * head.cephalicIndex / 100, eye[1] + above - ear[1]), ear });
   const sections: IHumanLimbTube = prepareHumanLimbTube(
     laid,
     bones,
@@ -136,12 +129,14 @@ export function layHumanHead(
     { ...measures, headCircumference: head.circumference },
     noteHumanGirths(notes, "head"),
   );
-  const tube: IHumanLimbTube = { ...sections, at: (place, turn) => vault(sections.at(place, turn)) };
-  const own: ISites = Object.fromEntries(Object.entries(HUMAN_HEAD_SITES.landmarks)
-    .map(([name, { place, direction }]) => [name, tube.at(place, direction)])) as ISites;
+  const skin: IHumanLimbTube["at"] = (place, turn) => vault(sections.at(place, turn));
+  const sitesOn = (at: IHumanLimbTube["at"]): ISites =>
+    Object.fromEntries(Object.entries(HUMAN_HEAD_SITES.landmarks).map(([name, { place, direction }]) => [name, at(place, direction)])) as ISites;
   const { goals, stomion, pronasale, tragion } = measureHumanHead(
-    own, eye, skeleton, points, [neck.at(THROAT[0], 90), neck.at(THROAT[1], 90)], measures, head, notes,
+    sitesOn(skin), eye, skeleton, points, [neck.at(THROAT[0], 90), neck.at(THROAT[1], 90)], measures, head, notes,
   );
+  const tube: IHumanLimbTube = { ...sections, at: closeHumanHead(skin, back, { tragion, gonion: goals.gonion!, cervical: goals.cervical! }) };
+  const own: ISites = sitesOn(tube.at);
   const along = (place: number, turn: number): number | undefined =>
     turn === 90 ? place : turn === -90 || turn === 270 ? 2 * tube.reach.to - place : undefined;
   const pairs: IPair[] = Object.entries(goals).map(([name, goal]) => {
@@ -149,21 +144,10 @@ export function layHumanHead(
     return [own[name as keyof ISites], goal, along(place, direction)];
   });
   pairs.push([inside(HUMAN_HEAD_SITES.eye), eye]);
-  // The nasion and the eyes lie close under the forehead, and a smooth map runs on with the slope between them and the
-  // brow. So does it over a neck that is far broader than the form's. The vault stands where the person has it already and stays there.
-  const { eurion }: typeof HUMAN_HEAD_SITES.landmarks = HUMAN_HEAD_SITES.landmarks;
-  for (const [place, turn] of VAULT) {
+  // A smooth map runs on with the slope between two places. The nasion and the eyes lie close under the forehead, and the jaw over the neck.
+  for (const [turn, places] of STAY) for (const place of places) {
     const at: AutoMovieVector3Tuple = median(tube.at(place, turn), turn);
-    pairs.push([at, at, place === eurion.place ? along(place, turn) : undefined]);
-  }
-  // From the widest place down to the tragion the side runs in one round, a quarter ellipse through both measured breadths. The
-  // sections between them follow the tape of the head, which knows neither, and would leave a ledge at the vault.
-  const [, crest]: AutoMovieVector3Tuple = own.eurion;
-  const narrow: number = Math.min(1, tragion[0] / own.eurion[0]);
-  for (const place of TEMPLE) {
-    const [, y, z]: AutoMovieVector3Tuple = tube.at(place, 0);
-    const down: number = (crest - y) / (crest - tragion[1]);
-    pairs.push([tube.at(place, 0), [own.eurion[0] * Math.sqrt(Math.max(0, 1 - (1 - narrow * narrow) * down * down)), y, z]]);
+    pairs.push([at, at, along(place, turn)]);
   }
   // The chin turns from the pogonion to the menton in a quarter circle.
   const [, chinUp, chinAhead] = goals.pogonion!;
@@ -179,26 +163,6 @@ export function layHumanHead(
     const share: number = ways[i]! / ways.at(-1)!;
     pairs.push([floor[i]!, V.combine([[1 - share, goals.menton!], [share, goals.cervical!]]), along(under[i]!, menton.direction)]);
   }
-
-  // The back of the form runs into the person's neck already, but rounds the bend at its foot.
-  for (const share of BACK) {
-    const place: number = share * HUMAN_HEAD_SITES.landmarks.nape.place;
-    pairs.push([median(tube.at(place, -90), -90), median(back(place), -90), along(place, -90)]);
-  }
-  // The skin follows the neck up to the point where the throat begins and up to the jaw's angle at the sides. Each held
-  // point of the form goes to the same share of the height up to that end on the person's neck, whose places rise evenly.
-  for (const [turn, shares] of ROUND) {
-    const end: "cervical" | "gonion" = turn > BEFORE ? "cervical" : "gonion";
-    const top: number = goals[end]![1];
-    const [[, foot], [, middle]] = [neck.at(0, turn), neck.at(1, turn)];
-    const [, low] = tube.at(0, turn);
-    for (const share of shares) {
-      const place: number = share * HUMAN_HEAD_SITES.landmarks[end].place;
-      const from: AutoMovieVector3Tuple = tube.at(place, turn);
-      const height: number = foot + (top - foot) * (from[1] - low) / (own[end][1] - low);
-      pairs.push([median(from, turn), median(neck.at((height - foot) / (middle - foot), turn), turn), along(place, turn)]);
-    }
-  }
   const carry: IHumanHead["carry"] = prepareCarry(pairs, REACH * widestGap(pairs), notes);
   const span: number = Math.max(SPAN_BOUNDS[0], Math.min(SPAN_BOUNDS[1], SPAN_SHARE * head.height));
   const front: IHumanHead["front"] = prepareLook(tube, carry, NET, [0, 1, 2]);
@@ -211,6 +175,14 @@ export function layHumanHead(
       (front(left, height + span) - front(left, height - span)) / (2 * span))),
     side: prepareLook(tube, carry, BESIDE, [1, 2, 0]),
   };
+}
+
+/** Tape over the head of a person who states none: that of the survey, as much longer as the breadth and the height over the ears are on average. */
+function crownArc(sex: IAutoMovieHumanBodyMeasures["sex"], breadth: number, height: number): number {
+  const own: 0 | 1 = sex === "female" ? 0 : 1;
+  const { headBreadth: [wide] } = HUMAN_MEASURE_TABLE[sex];
+  const { tragion: [, high] } = HUMAN_HEADBOARD_MEANS[own];
+  return CROWN[own] * (breadth / wide! + height / high) / 2;
 }
 
 /** A point before or behind the bones lies on the median plane, without what rounding leaves of its side. */
