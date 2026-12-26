@@ -237,7 +237,8 @@ export function solveSpan(
         return span.unknowns.flatMap((u) => {
           if (!u.root) return [u];
           const placedByMass: boolean = movement.masses.some(
-            ({ bodies, interval: mIv }) =>
+            ({ bodies, interval: mIv, leads }) =>
+              leads !== false &&
               bodies.includes(u.body) &&
               ((at < span.violated.start &&
                 mIv.end <= span.violated.start &&

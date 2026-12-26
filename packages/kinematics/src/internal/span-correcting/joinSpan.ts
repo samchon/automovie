@@ -161,7 +161,8 @@ export function joinSpan(
       let rootEnd: number = within.end;
       if (movement !== undefined) {
         for (const mass of movement.masses) {
-          if (!mass.bodies.includes(body)) continue;
+          // A mass that only shares the weight does not carry the root.
+          if (mass.leads === false || !mass.bodies.includes(body)) continue;
           if (mass.interval.end <= violated.start)
             rootStart = Math.max(rootStart, mass.interval.end);
           if (mass.interval.start >= violated.end)

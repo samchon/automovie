@@ -337,6 +337,18 @@ describe("joinSpan carried-root replay gating and correctSpans closure replay", 
     near(read({ start: 1, end: 2 }, [knot(0, 0, 24), knot(1, 24, 24), knot(2, 48, 24)], 0).rates![0]!, 24, 1e-9, "rate at the begin");
   });
 
+  test("a correction of a root ends where a mass begins to lead it, and goes on where that mass only shares the weight", (): void => {
+    const { timed, movement } = makeCarryScene("mid");
+    const endOf = (leads: boolean): number => {
+      const masses = [{ bodies: Int32Array.of(1), interval: { start: 2, end: 3 }, leads }] as unknown as IMovement["masses"];
+      const { corrections } = joinSpan(timed, {
+        interval: { start: 1, end: 3 }, violated: { start: 1.5, end: 2 }, unknowns: [{ body: 1, root: true, coordinates: new Int32Array(0) }],
+      }, movement.pieces, [makeKnot(1.5, 0, 0, 1.1), makeKnot(2, 0, 0, 1.1)], { ...movement, masses });
+      return Math.max(...corrections.map(({ interval }) => interval.end));
+    };
+    assert.deepEqual([endOf(true), endOf(false)], [2, 3]);
+  });
+
   test("a free base key between two holds keeps its value and rate without moving another axis", (): void => {
     const observed = [];
     for (const mode of ["free", "held", "fade", "within"] as const) {
