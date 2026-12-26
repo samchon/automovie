@@ -1,3 +1,4 @@
+import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRig,
   IAutoMovieStaging,
@@ -14,6 +15,7 @@ import { layBase } from "../root-carrying/layBase";
 import { readDeclaration } from "../staging-opening/readDeclaration";
 import { leadTargets } from "../target-solving/leadTargets";
 import { bindPasses } from "../test/bindPasses";
+import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
@@ -39,7 +41,7 @@ function arcStaging(degrees: number, pace: IAutoMovieStagingPace, endSecond?: nu
   const radius: number = 1;
   const point = (angle: number): IAutoMovieVector3 => {
     const rad: number = (angle * Math.PI) / 180;
-    return { x: radius * Math.sin(rad), y: 0, z: radius * Math.cos(rad) };
+    return { x: radius * AutoMovieGeometryMath.sin(rad), y: 0, z: radius * AutoMovieGeometryMath.cos(rad) };
   };
   const rig: IAutoMovieRig = {
     type: "rig", id: "crane",
@@ -77,7 +79,7 @@ function arcStaging(degrees: number, pace: IAutoMovieStagingPace, endSecond?: nu
   };
 }
 
-function runBounds(staging: IAutoMovieStaging): readonly IAskedDuration[] {
+function play(staging: IAutoMovieStaging) {
   const passes: IPasses = bindPasses();
   const declared = valueOf(readDeclaration({ passes, staging, rig: () => { throw new Error("Inline rig."); } }));
   const ways = valueOf(layWays({ passes, ...declared }));
@@ -85,10 +87,41 @@ function runBounds(staging: IAutoMovieStaging): readonly IAskedDuration[] {
   const timed = valueOf(setTimes({ passes, ...declared, ways, state }));
   const base = { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] };
   const { movement, targets, plans } = leadTargets(timed, base, 0);
-  return valueOf(boundApproaches(timed, movement, targets, plans));
+  return { timed, targets, bounds: valueOf(boundApproaches(timed, movement, targets, plans)) };
+}
+
+function runBounds(staging: IAutoMovieStaging): readonly IAskedDuration[] {
+  return play(staging).bounds;
 }
 
 describe("Approach time bounds for path paces", (): void => {
+  test("a played joint keeps the limits throughout each ramp and when stretched", (): void => {
+    for (const angle of [90, 150, -38]) {
+      const { timed, targets, bounds } = play(arcStaging(angle, { type: "fastest" }));
+      assert.equal(targets.length, 0);
+      const first = timed.ways[0]!;
+      const duration = first.interval.end - first.interval.start;
+      const slower = play(arcStaging(angle, { type: "fastest" }, 2 * duration));
+      const curve = first.joints![0]!.curve;
+      const slow = slower.timed.ways[0]!.joints![0]!.curve;
+      const { times, coefficients } = curve;
+      for (let i = 0; i + 1 < times.length; ++i) {
+        const span = times[i + 1]! - times[i]!;
+        const speed = Cubic.cubicRange(coefficients, 4 * i, 0, span, 1);
+        const gain = Cubic.cubicRange(coefficients, 4 * i, 0, span, 2);
+        assert.ok(Math.max(Math.abs(speed.least), Math.abs(speed.greatest)) <= 59.4);
+        assert.ok(Math.max(Math.abs(gain.least), Math.abs(gain.greatest)) <= 29.7);
+      }
+      near(evaluateStagedCurve(curve, duration)[0]!, angle, TRIAL_SETTING.tolerance.angle, "signed arrival");
+      for (const second of times) {
+        near(evaluateStagedCurve(slow, 2 * second)[0]!, evaluateStagedCurve(curve, second)[0]!, 1e-9, "stretched place");
+        near(2 * evaluateStagedCurve(slow, 2 * second, 1)[0]!, evaluateStagedCurve(curve, second, 1)[0]!, 1e-9, "stretched speed");
+      }
+      assert.ok(duration >= bounds[0]!.bound.least);
+      assert.equal(first.way.shortest!.tight!.by, angle === 150 ? "speed" : "acceleration");
+    }
+  });
+
   test("a fastest-pace path uses triangular acceleration time when peak speed is not reached", (): void => {
     const bounds = runBounds(arcStaging(90, { type: "fastest" }));
     assert.equal(bounds.length, 1);

@@ -14,18 +14,22 @@ const LEAST_SLOPE = 1 / 10;
  * Whether a fastest pace is laid over the length of its only limited curve.
  *
  * A place and an attitude have a length anyway. A number has one where it never turns
- * back: what it has gone. That way is straight, so a limit of the change of acceleration
- * is kept in the least time. Without that limit the two sweeps are cheaper for a number.
+ * back. The rig can state several limits of that same number on separate tracks.
  */
 export function isOneLength(
   tracks: readonly ITimingTrack[],
   from: number,
   to: number,
 ): boolean {
-  if (tracks.length !== 1) return false;
+  if (tracks.length === 0) return false;
   const [track]: readonly ITimingTrack[] = tracks;
-  if (track.along) return true;
-  if (track.jerk === Infinity) return false;
+  if (track.along) return tracks.length === 1;
+  // Separate copies of a curve describe the same motion after storage.
+  const same = (a: Float64Array, b: Float64Array): boolean =>
+    a === b || (a.length === b.length && a.every((value, i) => Object.is(value, b[i])));
+  if (tracks.some((other) =>
+    other.along || !same(track.knots, other.knots) || !same(track.cubics, other.cubics),
+  )) return false;
   const { least, greatest }: IPlainRange = slopeRange(track, from, to);
   return least > 0
     ? least >= LEAST_SLOPE * greatest

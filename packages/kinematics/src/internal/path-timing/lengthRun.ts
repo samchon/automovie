@@ -16,9 +16,9 @@ import { lengthPieces } from "./lengthPieces";
 import { lengthTable } from "./lengthTable";
 import { profilePieces } from "./profilePieces";
 import { slopeAt } from "./slopeAt";
-import { slopeRange } from "./slopeRange";
 import { straightLimits } from "./straightLimits";
 import { straightRun } from "./straightRun";
+import { trackPiece } from "./trackPiece";
 
 /**
  * The fastest pace of one length that alone has limits: a place, an attitude, or a number
@@ -31,12 +31,12 @@ import { straightRun } from "./straightRun";
  */
 export function lengthRun(
   along: readonly AutoMovieKinematicsPathTiming.ITrack[],
-  given: ITimingTrack,
+  tracks: readonly ITimingTrack[],
   { from, to, start, end }: ITimingStretch,
 ): IAutoMovieStagingResult<ITimingRun> {
   // A number that falls has the length of the one that rises as much.
-  const falls: boolean = !given.along &&
-    slopeRange(given, from, to).greatest < 0;
+  const given: ITimingTrack = tracks[0]!;
+  const falls: boolean = !given.along && slopeAt(given, trackPiece(given.knots, from), from)[0] < 0;
   const track: ITimingTrack = falls
     ? { ...given, cubics: given.cubics.map((one: number): number => -one) }
     : given;
@@ -44,7 +44,7 @@ export function lengthRun(
   const last: number = table.lengths.length - 1;
   const begins: number = start * slopeAt(track, table.pieces[0], from)[0];
   const ends: number = end * slopeAt(track, table.pieces[last - 1], to)[0];
-  const stated: IStraightLimits = straightLimits([track], [1]);
+  const stated: IStraightLimits = straightLimits(tracks, tracks.map(() => 1));
   const room: number = 1 + 2 * LENGTH_CLOSENESS;
   const limits: IStraightLimits = {
     ...stated,
@@ -80,8 +80,32 @@ export function lengthRun(
       : run;
   const write = (
     pieces: ITimingPieces,
-  ): ReturnType<typeof lengthPieces> =>
-    lengthPieces(track, table, stated, pieces);
+  ): ReturnType<typeof lengthPieces> => {
+    const drawn = lengthPieces(track, table, stated, pieces);
+    if (!drawn.success || given.along || from !== 0 || to !== 1 || start !== 0 || end !== 0)
+      return drawn;
+    // Composing the fitted parameter with the same coordinate a second time can
+    // amplify rounding into an acceleration spike on a short span. Keep its law.
+    const origin: number = given.cubics[0]!;
+    const direction: number = falls ? -1 : 1;
+    return {
+      success: true,
+      value: {
+        ...drawn.value,
+        scalar: {
+          track: given.index,
+          curve: {
+            kind: "scalar",
+            width: 1,
+            times: Float64Array.from(pieces.times),
+            coefficients: Float64Array.from(pieces.coefficients, (value, index) =>
+              (index % 4 === 0 ? origin : 0) + direction * value,
+            ),
+          },
+        },
+      },
+    };
+  };
   if (stated.jerk < Infinity)
     return bound(jerkRun(along, limits, stretch, write));
   return bound(

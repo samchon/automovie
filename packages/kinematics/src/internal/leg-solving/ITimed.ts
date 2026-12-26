@@ -14,6 +14,7 @@ import type { IRollingPlan } from "../contact-resting/IRollingPlan";
 import type { ITouch } from "../contact-resting/ITouch";
 import type { IRateRun } from "../joint-keeping/IRateRun";
 import type { ILooseRequest } from "../loose-running/ILooseRequest";
+import type { IAskedDuration } from "../schedule-setting/IAskedDuration";
 import type { IFreeContact } from "../schedule-setting/IFreeContact";
 import type { IPlayedWay } from "../way-playing/IPlayedWay";
 import type { IPasses } from "./IPasses";
@@ -61,6 +62,9 @@ export interface ITimed {
 
   /** The declared ways over their time. */
   readonly ways: readonly IPlayedWay[];
+
+  /** Lower bounds from joints played by a way, by moment pair, when setting seconds. */
+  readonly approaches?: ReadonlyMap<string, IAskedDuration>;
 
   /** The coordinates that run at a stated rate, each over its time. Nothing else moves one then. */
   readonly rates: readonly IRateRun[];

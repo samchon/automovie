@@ -48,7 +48,7 @@ export function fastestRun(
         }));
   }
   if (isOneLength(tracks, stretch.from, stretch.to))
-    return lengthRun(along, tracks[0], stretch);
+    return lengthRun(along, tracks, stretch);
   if (tracks.every(({ jerk }: ITimingTrack): boolean => jerk === Infinity))
     return sweepRun(tracks, stretch);
   return stretch.start === 0 && stretch.end === 0

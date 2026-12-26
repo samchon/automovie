@@ -36,8 +36,9 @@ export function boundTracks(
     }).errors);
     return false;
   });
-  // The fastest pace of one length alone is laid over that length, where no bend counts.
-  if (props.pace.type === "fastest" && !keyed && isOneLength(moving, 0, 1))
+  // Only jerk needs a check for a jump in curvature. With one length its own law decides jerk.
+  if (moving.every(({ jerk }) => jerk === Infinity) ||
+    (props.pace.type === "fastest" && !keyed && isOneLength(moving, 0, 1)))
     return { tracks: moving, told };
   const tracks: readonly ITimingTrack[] = moving
     .map((track: ITimingTrack): ITimingTrack => {

@@ -53,6 +53,7 @@ export function playWay(props: {
 
   let laid: AutoMovieKinematicsPathLaying.ILaid;
   let progress: IAutoMovieStagedCurve;
+  let scalar: AutoMovieKinematicsPathTiming.IScalar | undefined;
   let slower: number = 0;
   if (way.laid === null) {
     // The parameter of a way that was laid over time is already the share of it.
@@ -84,6 +85,7 @@ export function playWay(props: {
     if (!timing.success)
       findingsOf(timing).forEach((finding) => passes.tell(finding));
     progress = timing.value.timing.progress;
+    scalar = timing.value.timing.scalar;
     slower = timing.value.slower;
   }
 
@@ -129,7 +131,7 @@ export function playWay(props: {
     value: {
       way,
       interval,
-      joints: playJoints(way, progress, interval.start),
+      joints: playJoints(way, progress, interval.start, scalar),
       place: played.place,
       attitude: played.attitude,
       bends: bendsOf(interval, progress),
@@ -144,10 +146,16 @@ function playJoints(
   way: IWay,
   progress: IAutoMovieStagedCurve,
   begin: number,
+  scalar: AutoMovieKinematicsPathTiming.IScalar | undefined,
 ): readonly IWayJoint[] {
   if (way.path.pace.type !== "fastest" || !way.joints) return [];
   const joints: IWayJoint[] = [];
   for (const joint of way.joints) {
+    if (scalar && way.along[scalar.track]!.curve === joint.curve) {
+      const { curve } = scalar;
+      joints.push({ ...joint, curve: { ...curve, times: curve.times.map((time) => begin + time) } });
+      continue;
+    }
     const played = composeWay(joint.curve, progress, begin, joint.tolerance);
     if (typeof played === "number") return [];
     joints.push({ ...joint, curve: played.curve });

@@ -1,6 +1,5 @@
 import type {
   IAutoMovieResolvedPose,
-  IAutoMovieStagingOpponentLimit,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -18,6 +17,7 @@ import { approachOf } from "../target-solving/approachOf";
 import { listArrivals } from "../target-solving/listArrivals";
 import { lengthOfWay } from "../way-playing/lengthOfWay";
 import type { IAskedDuration } from "./IAskedDuration";
+import { fastestNeed } from "./fastestNeed";
 
 /**
  * Bound the time to each target by what the joints on the way to it can do.
@@ -42,7 +42,7 @@ export function boundApproaches(
 ): IAutoMovieStagingResult<readonly IAskedDuration[]> {
   const { passes, staging, reads, schedule } = timed;
   const { seconds } = schedule;
-  const slowest: Map<string, IAskedDuration> = new Map();
+  const slowest: Map<string, IAskedDuration> = new Map(timed.approaches);
   for (const [index, target] of targets.entries()) {
     const arrivals: IAutoMovieStagingResult<readonly IArrival[]> = listArrivals(
       timed,
@@ -129,24 +129,7 @@ export function boundApproaches(
     );
     if (rate !== 0)
       return { success: true, value: speed === null ? null : { seconds: way / speed.limit.value, limit: speed } };
-    if (fastest) {
-      if (speed === null && acceleration === null)
-        return { success: true, value: null };
-      if (acceleration === null)
-        return { success: true, value: { seconds: way / speed!.limit.value, limit: speed! } };
-      const a: number = acceleration.limit.value;
-      if (speed === null)
-        return { success: true, value: { seconds: 2 * Math.sqrt(way / a), limit: acceleration } };
-      const v: number = speed.limit.value;
-      // Rest-to-rest triangular or trapezoidal minimum time under constant speed and acceleration limits.
-      return {
-        success: true,
-        value:
-          way <= (v * v) / a
-            ? { seconds: 2 * Math.sqrt(way / a), limit: acceleration }
-            : { seconds: way / v + v / a, limit: speed },
-      };
-    }
+    if (fastest) return { success: true, value: fastestNeed(way, speed, acceleration) };
     const step: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = passes.shapeStep(
       {
         peak,
@@ -229,8 +212,4 @@ export function boundApproaches(
   }
 }
 
-/** The least seconds of one movement, with the limit that asks for them. */
-interface INeed {
-  readonly seconds: number;
-  readonly limit: IAutoMovieStagingOpponentLimit;
-}
+type INeed = NonNullable<ReturnType<typeof fastestNeed>>;

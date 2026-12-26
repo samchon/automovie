@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The result is decided by the curve of a way, the pace, marks, rests and limits (declaration or rig) and the tolerance. The call path has 257 declarations in 158 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
+The curves, pace, marks, rests, rig limits and tolerance determine the timing. Limits on the same scalar use one signed distance law when its slope keeps one sign and stays away from zero. The test for a shared curve compares knots and coefficients independently of the body or joint names.
 
 - satisfied: true
 
@@ -20,7 +20,7 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsPathTiming.test.ts` (48 cases). It reads no rig; the cases vary sizes a thousand times, speeds, rests and curve shapes; a way without limit and time has no timing, which is told. Call path and tests are unchanged since d7d2963f66 at 89e1166bbc; its unit (engine) kinematics run passed 1,801 of 1,802, the one failure being an internal test of reportPairs.
+`AutoMovieKinematicsPathTiming.test.ts` varies scales a thousandfold, speeds, rests and curve shapes. It checks the finding when a path has neither a limit nor a duration. `boundApproaches.test.ts` follows the timed coordinate through playback in both directions, checks speed and acceleration across each ramp and doubles the allotted time.
 
 - satisfied: true
 

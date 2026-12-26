@@ -123,8 +123,20 @@ export namespace AutoMovieKinematicsPathTiming {
     /** The parameter over the seconds since the begin. It never falls. */
     readonly progress: IAutoMovieStagedCurve;
 
+    /** The original coordinate law when one scalar length sets a rest-to-rest pace. */
+    readonly scalar?: IScalar;
+
     /** The limit that forbids less time than `least`, or `null` when none does. */
     readonly tight: ITight | null;
+  }
+
+  /** A timed coordinate before fitting the inverse from its length to the path parameter. */
+  export interface IScalar {
+    /** Index of the coordinate's first limited track in `along`. */
+    readonly track: number;
+
+    /** Signed values in the track's own units over seconds since the begin. */
+    readonly curve: IAutoMovieStagedCurve;
   }
 
   /** The limit that makes a way slow. */

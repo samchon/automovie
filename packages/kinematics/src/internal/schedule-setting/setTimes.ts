@@ -1,3 +1,4 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedDuration,
   IAutoMovieResolvedReads,
@@ -11,6 +12,7 @@ import type { AutoMovieKinematicsStretchOrder } from "../../services/AutoMovieKi
 import { leadsOfRolling } from "../contact-resting/leadsOfRolling";
 import { placeFinding } from "../finding-placing/placeFinding";
 import { tellDelayRings } from "../finding-placing/tellDelayRings";
+import { coordinateLimits } from "../joint-keeping/coordinateLimits";
 import { listRates } from "../joint-keeping/listRates";
 import type { ILeg } from "../leg-solving/ILeg";
 import type { IPassState } from "../leg-solving/IPassState";
@@ -31,6 +33,7 @@ import { boundKeys } from "./boundKeys";
 import { boundRateKeys } from "./boundRateKeys";
 import { boundWays } from "./boundWays";
 import { cutSchedule } from "./cutSchedule";
+import { fastestNeed } from "./fastestNeed";
 import { findFree } from "./findFree";
 import { listFound } from "./listFound";
 import { openContact } from "./openContact";
@@ -165,6 +168,7 @@ export function setTimes(props: {
 
   const failed: Map<number, readonly IPasses.IFinding[]> = new Map();
   const played: IPlayedWay[] = [];
+  const approaches: Map<string, IAskedDuration> = new Map();
   for (const way of ways) {
     if (settled.statements[way.statement]!.statement.type !== "path") continue;
     const one: IAutoMovieStagingResult<IPlayedWay> = playWay({
@@ -179,8 +183,10 @@ export function setTimes(props: {
         : way,
       seconds: schedule.seconds,
     });
-    if (one.success) played.push(one.value);
-    else failed.set(way.statement, one.errors);
+    if (one.success) {
+      played.push(one.value);
+      if (one.value.joints?.length) boundPlayed(one.value);
+    } else failed.set(way.statement, one.errors);
   }
   if (failed.size > 0) {
     // Each turn leaves out one path at least, so there are no more turns than paths.
@@ -213,6 +219,7 @@ export function setTimes(props: {
     curved: plan.curved,
     opened: leg === undefined ? new Map() : openedLocks(staging, leg.locks),
     ways: played,
+    ...(approaches.size && { approaches }),
     rates: listRates(passes, settled, schedule.seconds),
     holders: holders.value,
     steps: [],
@@ -257,6 +264,37 @@ export function setTimes(props: {
         ...props,
         state: { ...state, wanted: [...state.wanted, ...lasting] },
       });
+
+  /**
+   * A joint played by a path needs no target solve. Its endpoint travel still
+   * bounds the approach. The fitted clock can take longer to keep the whole path.
+   */
+  function boundPlayed({ way, joints }: IPlayedWay): void {
+    if (way.path.pace.type !== "fastest" || way.marks.length > 0) return;
+    const { course, start } = way.course;
+    if (start.rate !== null) return;
+    const end = course.type === "points" ? course.points.at(-1)?.velocity : undefined;
+    if (end && (end.x !== 0 || end.y !== 0 || end.z !== 0)) return;
+    const { from, to } = settled.statements[way.statement]!;
+    if (!(schedule.seconds[to]! > schedule.seconds[from]!)) return;
+    const name: string = `${from}/${to}`;
+    for (const { body, coordinate, curve } of joints!) {
+      const { times, coefficients } = curve;
+      const last: number = times.length - 2;
+      const distance: number = Math.abs(AutoMovieGeometryCubicPieceOperations.cubicValue(
+        coefficients, 4 * last, times[last + 1]! - times[last]!,
+      ) - coefficients[0]!);
+      if (distance === 0) continue;
+      const { id, rig } = settled.bodies[body]!;
+      const { speed, acceleration } = coordinateLimits(id, rig, coordinate);
+      const need: ReturnType<typeof fastestNeed> = fastestNeed(distance, speed, acceleration);
+      if (!need || need.seconds <= (approaches.get(name)?.bound.least ?? 0)) continue;
+      approaches.set(name, {
+        statement: way.statement,
+        bound: { from, to, least: need.seconds, most: Infinity, prefers: null, statement: null, limit: need.limit },
+      });
+    }
+  }
 
   /** The plan that is played: the one that holds until something in force is called off. */
   function planOf({ value }: Times): AutoMovieKinematicsMomentTimes.IPlan {
