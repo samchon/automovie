@@ -426,7 +426,7 @@ function adaptTrunkForm(
   body: Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape | "highHipCircumference" | "hipBreadth" | "buttockDepth" | "cervicaleHeight" | "stature" | "lordoticAngle" | "kyphoticAngle">
     & Partial<Pick<IAutoMovieHumanBodyMeasures, "inseam" | "waistHeight" | "sideNeckPointHeight" | "suprasternaleHeight">>,
 ): IHumanLimbForm {
-  let stations: IHumanLimbForm.IStation[] = form.stations.map((s) => ({ ...s }));
+  const stations: IHumanLimbForm.IStation[] = form.stations.map((s) => ({ ...s }));
   let reach: IHumanLimbForm.IReach = { ...form.reach };
   let changed: boolean = false;
 
@@ -572,7 +572,7 @@ function adaptArmForm(
   body: Partial<Pick<IAutoMovieHumanBodyMeasures, "axillaHeight" | "wristSkinBreadth" | "wristDepth">>,
 ): IHumanLimbForm {
   let changed: boolean = false;
-  let stations: IHumanLimbForm.IStation[] = form.stations.map((st) => ({ ...st }));
+  const stations: IHumanLimbForm.IStation[] = form.stations.map((st) => ({ ...st }));
   const dy: number = lowerArm![1] - upperArm![1];
   if (body.axillaHeight !== undefined && Math.abs(dy) >= 1) {
     const idx: number = stations.findIndex(
