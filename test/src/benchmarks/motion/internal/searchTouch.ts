@@ -42,7 +42,8 @@ export function searchTouch(
     }));
     const read = physics.AutoMoviePhysicsClearanceReading.read({ bodies: prepared.value, pairs, places, near: margin });
     assert.ok(read.success, `The distances at ${second} s cannot be read`);
-    return read.value.some(({ distance }): boolean => distance <= margin);
+    // At the margin itself a distance that is only bounded says that the solids are not nearer.
+    return read.value.some(({ distance, exact }): boolean => distance < margin || (exact && distance <= margin));
   };
   const [start, end] = [movers[0]!.stops[0]!.time, Math.max(...movers.map(({ stops }: ITraveller): number => stops.at(-1)!.time))];
   if (isMet(start)) return start;
