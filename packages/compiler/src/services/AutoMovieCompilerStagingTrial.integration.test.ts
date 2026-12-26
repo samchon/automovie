@@ -379,7 +379,7 @@ describe("Trial of the core: the person", (): void => {
         const speeds: readonly number[] = reach.map((second) => speedOf(reader, "person", "rightPalm", second));
         const greatest: number = Math.max(...speeds);
         const peaks = speeds.filter((value, index) => index > 0 && value > (speeds[index - 1] ?? 0) && value >= (speeds[index + 1] ?? Infinity) && value > 0.1 * greatest);
-        assert.equal(peaks.length, 1, "the hand speeds up once");
+        assert.equal(peaks.length, 1, `the hand speeds up once, ${JSON.stringify(peaks.map((value) => [reach[speeds.indexOf(value)], value]))}`);
         near((reach[speeds.indexOf(greatest)] ?? 0) / 1.21, 0.343, 0.057, "share of the reach at the greatest speed");
         const shoulder = reader.frame("person", "rightUpperArm", 0).position;
         for (const second of within(0, reader.end, 200))
