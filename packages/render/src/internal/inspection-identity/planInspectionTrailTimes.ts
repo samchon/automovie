@@ -31,7 +31,7 @@ export function planInspectionTrailTimes(
     );
 
   // The small allowance keeps an end that lies on a tick.
-  const first: number = Math.ceil(Math.max(0, seconds - reach) * ticks - QUOTIENT_SLACK);
+  const first: number = Math.max(0, Math.ceil((seconds - reach) * ticks - QUOTIENT_SLACK));
   const last: number = Math.floor(Math.min(duration, seconds + reach) * ticks + QUOTIENT_SLACK);
   if (last - first + 2 > MOST)
     throw new RangeError(
