@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 
 import { vclose } from "@automovie/config";
 import {
+  AutoMovieGeometryModelValidationOperations as Validation,
   AutoMovieGeometryPlainContentOperations,
   AutoMovieGeometryRigidTransform as R,
 } from "@automovie/geometry";
@@ -252,7 +253,8 @@ test("the registered tube carries every raw face row to its own compact cell", (
   assert.deepEqual(bound.prepared.pieceDiagnostics, fresh.prepared.pieceDiagnostics);
 });
 
-describe("the registered average woman with material coordinates and no self-contact", () => {
+// Her sides are no reflections of each other, so both halves of her skin are drawn and meet in the middle.
+describe("a registered woman with unequal sides, with material coordinates and no self-contact", () => {
   const counts: Skin.ISubStageProfile[] = [];
   let identity: string;
   let surface: IRegisteredHumanConstruction.IPacked;
@@ -261,7 +263,7 @@ describe("the registered average woman with material coordinates and no self-con
   let bytes: Uint8Array;
 
   beforeAll((): void => {
-    const survey = createRegisteredHumanSurvey(HUMAN_TEST_PEOPLE.averageWoman);
+    const survey = createRegisteredHumanSurvey(HUMAN_TEST_PEOPLE.unequalWoman);
     identity = humanSkinIdentity({ digest: AutoMovieGeometryPlainContentOperations.digestPlainContent }, survey);
     const result = prepareHumanSkinSurface({ ...survey, identity });
     if (!result.success) assert.fail(JSON.stringify(result.errors));
@@ -308,6 +310,11 @@ describe("the registered average woman with material coordinates and no self-con
     const fans = counts.filter(({ subStage }) => subStage === "targetShapeFan");
     assert.deepEqual(fans.map((row) => row.counts?.fanVertices), [vertices]);
     assert.deepEqual(fans.map((row) => row.counts?.fanIndices), [bodyMesh.indices!.length]);
+  });
+
+  test("the skin and its rig make a valid model, whose edges have two triangles each", (): void => {
+    const report: ReturnType<typeof Validation.validateModel> = Validation.validateModel({ model: bound.prepared.model });
+    assert.deepEqual(report.success ? [] : report.errors.map(({ path, reason }) => `${path}: ${reason}`), []);
   });
 
   test("the archived skin preserves channel order, pivot weights, findings and every stored byte", (): void => {
