@@ -176,17 +176,6 @@ export namespace runHelpers {
       },
     };
   }
-
-  /** Even footfalls after some that gain speed. Each entry is the length of the step, seconds on the ground and seconds in the air. */
-  export function paced(rows: readonly (readonly [length: number, stands: number, flies: number])[]): readonly [AutoMovieMotionRun.IStep, ...AutoMovieMotionRun.IStep[]] {
-    const [first, ...others] = rows.map(([, stands, flies], index): AutoMovieMotionRun.IStep => ({ z: rows.slice(0, index + 1).reduce((sum, [length]) => sum + length, 0), stands, flies }));
-    return [first!, ...others];
-  }
-
-  /** Seconds from the begin to the last landing. */
-  export function lasts({ steps, leans = 0.35 }: Pick<AutoMovieMotionRun.IRun, "steps" | "leans">): number {
-    return steps.reduce((sum, { stands, flies }) => sum + stands + flies, leans);
-  }
 }
 
 const HALTS = { slows: 0.2, closes: 0.25, stands: 0.55 } as const;

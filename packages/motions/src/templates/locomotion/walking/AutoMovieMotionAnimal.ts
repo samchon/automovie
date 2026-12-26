@@ -18,7 +18,6 @@ import { held } from "../../../internal/statement/held";
 import { leaning } from "../../../internal/statement/leaning";
 import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
-import { turnedBy } from "../../../internal/statement/turnedBy";
 import { beat } from "../../../internal/whole-body/beat";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
@@ -101,7 +100,7 @@ export namespace AutoMovieMotionAnimal {
       const near = { distance: 0.02 * size, angle: 4 } as const;
       const foothold = (foot: string, goes?: IAnimalAct.IPlace, turn: number = 0): IAutoMovieFrameReference => {
         const stood: IAutoMovieFrameReference = legsHelpers.foothold({ body, foot, stood: at("begin"), ...(goes === undefined ? {} : { goes: scaled(goes, size) }) });
-        return turn === 0 ? stood : { type: "carried", frame: stood, from: pivotAtBegin, to: shifted(pivotAtBegin, undefined, turnedBy("y", turn)) };
+        return turn === 0 ? stood : { type: "carried", frame: stood, from: pivotAtBegin, to: shifted(pivotAtBegin, undefined, leaning({ yaw: turn })) };
       };
       const carriedFoot = (foot: string): IAutoMovieFrameReference => ({
         type: "carried", frame: facing(held(onPart(body, foot), at("begin"))), from: base, to: rides,

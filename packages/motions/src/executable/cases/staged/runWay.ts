@@ -31,6 +31,16 @@ export namespace runWay {
     return AutoMovieMotionRun.runAndStop({ ...run, id, location: here(), from, body: person, stood: STAGE_START });
   }
 
-  export const { paced, lasts } = runHelpers;
+  /** Even footfalls after some that gain speed. Each entry is the length of the step, seconds on the ground and seconds in the air. */
+  export function paced(rows: readonly (readonly [length: number, stands: number, flies: number])[]): readonly [IStep, ...IStep[]] {
+    const [first, ...others] = rows.map(([, stands, flies], index): IStep => ({ z: rows.slice(0, index + 1).reduce((sum, [length]) => sum + length, 0), stands, flies }));
+    return [first!, ...others];
+  }
+
+  /** Seconds from the begin to the last landing, which tell how long a case has to be. */
+  export function lasts({ steps, leans = 0.35 }: Pick<IRun, "steps" | "leans">): number {
+    return steps.reduce((sum, { stands, flies }) => sum + stands + flies, leans);
+  }
+
   export const { HALT } = AutoMovieMotionRun;
 }

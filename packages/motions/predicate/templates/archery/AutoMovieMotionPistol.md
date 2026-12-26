@@ -8,7 +8,7 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`side`, `how` (`"aim"` or authored `IReadyCarriage`), `reach`, `arrives`, `tolerance`, and `closing` timings are required authored inputs of `ICarry` (`AutoMovieMotionPistol.ts:78-126,204-236`); the builder chooses no default hand, carriage, reach, tolerance, or closing durations.
+`side`, `how` (`"aim"` or authored `IReadyCarriage`), `reach`, `arrives`, `tolerance`, and `closing` timings are required authored inputs of `ICarry` (`AutoMovieMotionPistol.ts:79-127,205-237`); the builder chooses no default hand, carriage, reach, tolerance, or closing durations.
 
 - satisfied: true
 
@@ -28,7 +28,7 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`breaks`, `recovers`, `stays`, `tolerance`, `shots`, and `trigger.{meets,releases}` are required authored inputs of `IFire` (`AutoMovieMotionPistol.ts:151-200`), alongside all required `IHeld` inputs; no hidden break, recovery, hold, or trigger timings remain.
+`breaks`, `recovers`, `stays`, `tolerance`, `shots`, and `trigger.{meets,releases}` are required authored inputs of `IFire` (`AutoMovieMotionPistol.ts:152-201`), alongside all required `IHeld` inputs; no hidden break, recovery, hold, or trigger timings remain.
 
 - satisfied: true
 

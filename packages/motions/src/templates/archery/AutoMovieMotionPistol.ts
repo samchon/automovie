@@ -13,9 +13,10 @@ import { after } from "../../internal/statement/after";
 import { at } from "../../internal/statement/at";
 import { bounded } from "../../internal/statement/bounded";
 import { held } from "../../internal/statement/held";
+import { leaning } from "../../internal/statement/leaning";
 import { onPart } from "../../internal/statement/onPart";
 import { shifted } from "../../internal/statement/shifted";
-import { turnedBy } from "../../internal/statement/turnedBy";
+import { sum } from "../../internal/statement/sum";
 import { FINGERS } from "../../internal/whole-body/FINGERS";
 import type { IFingers } from "../../internal/whole-body/IFingers";
 import { limbsOf } from "../../internal/whole-body/limbsOf";
@@ -256,7 +257,7 @@ function placeOf(given: IRaised, how: AutoMovieMotionPistol.Carriage): IAutoMovi
     return shifted(line, { z: reach });
   }
   const { out, up, ahead, rise } = how;
-  return shifted(held(onPart(body), stood), limbsOf(body).legs({ x: out * outOf(side), y: up, z: ahead }), turnedBy("x", 0 - rise));
+  return shifted(held(onPart(body), stood), limbsOf(body).legs({ x: sum({ value: out, factor: outOf(side) }), y: up, z: ahead }), leaning({ pitch: rise }));
 }
 
 /** Every turn within some degrees. */
