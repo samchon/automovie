@@ -15,6 +15,8 @@ import type { IMovement } from "../leg-solving/IMovement";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { playMovement } from "../leg-solving/playMovement";
+import { rootSections } from "../root-carrying/rootSections";
+import { sourcesOfSection } from "../root-carrying/sourcesOfSection";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ISwing } from "./ISwing";
 import { findSwings } from "./findSwings";
@@ -193,7 +195,8 @@ export function joinSpan(
 
 /**
  * Filter `coordCorrections` to those that can causally affect at least one held root section
- * (`holder >= 0`) of `rootEntries` through `carryRoots`, `keepHolders`, or `layRolling`.
+ * of `rootEntries` through `carryRoots`, `keepHolders`, or `layRolling`. A shared grip
+ * reads its bearer even when the movement is written in the world.
  */
 function dependentCoordCorrections(
   timed: ITimed,
@@ -209,12 +212,27 @@ function dependentCoordCorrections(
     one.coordinates.some((curve) => curve !== null),
   );
   if (activeCoords.length === 0) return [];
-  const heldSections: readonly (readonly [number, IAutoMovieMotionInterval, number])[] =
+  const heldSections: (readonly [number, IAutoMovieMotionInterval, number])[] =
     rootEntries.flatMap(({ body, within }) =>
       holdersOf(below, body, within)
         .filter(([, , holder]) => holder >= 0)
         .map(([, time, holder]) => [body, time, holder] as const),
     );
+  if (timed.holders.some(({ body, holder, relations }) =>
+    holder === -1 && relations.length > 1 && rootEntries.some((entry) => entry.body === body),
+  )) {
+    const sections = movement.made?.carried.sections.map(({ section }) => section) ?? rootSections(timed, true);
+    for (const section of sections) {
+      const { body, holder, by, interval } = section;
+      if (holder !== -1 || typeof by !== "number" || sourcesOfSection(timed.staging, section).length === 0)
+        continue;
+      const within = rootEntries.find((entry) => entry.body === body)?.within;
+      if (within === undefined) continue;
+      const start: number = Math.max(interval.start, within.start);
+      const end: number = Math.min(interval.end, within.end);
+      if (start < end) heldSections.push([body, { start, end }, by]);
+    }
+  }
   if (heldSections.length === 0) return [];
 
   const { staging, reads, holders, schedule, rolling } = timed;

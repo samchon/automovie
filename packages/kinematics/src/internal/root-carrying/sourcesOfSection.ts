@@ -7,7 +7,8 @@ import type { IRootSection } from "./IRootSection";
 
 /**
  * Bodies whose whole movement a section reads: what bears its body, and those in whose frame its way
- * is stated. A root that rests or that a relation holds reads none.
+ * is stated. A relation in its own holder's axes needs no movement of that holder.
+ * A shared grip written in the world does.
  *
  * When `seconds` is given, `held` sub-frames frozen at or before the section's start are excluded
  * because they read a past or starting snapshot rather than the body's movement over the section.
@@ -17,6 +18,10 @@ export function sourcesOfSection(
   { body, holder, by, interval }: Pick<IRootSection, "body" | "holder" | "by" | "interval">,
   seconds?: Float64Array,
 ): readonly number[] {
+  if (typeof by === "number" && holder === -1) {
+    const source: number = holderLink(staging, body, by)?.body ?? -1;
+    return source === -1 ? [] : [source];
+  }
   if (typeof by !== "object" && by !== "base") return [];
   const bearer: number = holder === -1
     ? -1

@@ -253,8 +253,8 @@ function listReads(
     start: interval.start,
     end: interval.start,
   };
-  if (typeof by === "number")
-    return reads.statements[by]!.values.flatMap(({ moment }) => {
+  if (typeof by === "number") {
+    const kept = reads.statements[by]!.values.flatMap(({ moment }) => {
       const second: number = schedule.seconds[moment]!;
       return staging.statements[by]!.frames.flatMap(bodiesOfFrame).map((one) => ({
         body: one,
@@ -262,6 +262,15 @@ function listReads(
         root: false,
       }));
     });
+    return [
+      ...kept,
+      ...sourcesOfSection(staging, section).map((source) => ({
+        body: source,
+        interval,
+        root: false,
+      })),
+    ];
+  }
   const bearer: number =
     holder === -1 ? -1 : (holderLink(staging, body, holder)?.body ?? -1);
   /** A way in a frame with a delay reads its leader before the section as well. */
@@ -411,6 +420,23 @@ function layRoot(
     const beside: IAutoMovieRigidTransform = inverse(
       prepareCompose(within.value)(own),
     );
+    const local = (held: IMoving): IMoving =>
+      carryMotion(
+        carryMotion(restMotion(bearer), isFirst ? invertMotion(held) : held),
+        restMotion(beside),
+      );
+    const source: IAutoMovieResolvedFrameFixed = isFirst ? b : a;
+    if (holder === -1 && source.body !== -1)
+      return fitRoot({
+        timed,
+        body,
+        interval,
+        holder: WORLD_FRAME,
+        within: linkFrame(source.body, source.link),
+        own: (second, side, _, frame) => carryMotion(frame, local(hold.at(second, side))),
+        bends: hold.bends,
+        done,
+      });
     if (hold.bends.length === 0) {
       const { at } = hold.at(interval.start, "right");
       return {
@@ -426,11 +452,7 @@ function layRoot(
       interval,
       bends: hold.bends,
       read: (second, side) => {
-        const held: IMoving = hold.at(second, side);
-        const root: IMoving = carryMotion(
-          carryMotion(restMotion(bearer), isFirst ? invertMotion(held) : held),
-          restMotion(beside),
-        );
+        const root: IMoving = local(hold.at(second, side));
         return {
           success: true,
           value: relativeMotion(restMotion(WORLD_FRAME.transform), root),
