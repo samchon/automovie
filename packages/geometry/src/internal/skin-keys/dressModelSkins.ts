@@ -1,4 +1,5 @@
 import type {
+  AutoMovieVector3Tuple,
   IAutoMovieGarmentStretchFit,
   IAutoMovieMesh,
   IAutoMovieMeshSkin,
@@ -17,6 +18,9 @@ import { prepareShapeWeights } from "../rig-pose/prepareShapeWeights";
 import { prepareSkinMeshInto } from "../skinning/prepareSkinMeshInto";
 import { prepareSkinNormals } from "../skinning/prepareSkinNormals";
 import { restoreSkinOffset } from "../skinning/restoreSkinOffset";
+import { cross } from "../vectors/tuple3/cross";
+import { sub } from "../vectors/tuple3/sub";
+import { unit } from "../vectors/tuple3/unit";
 import type { IModelSkin } from "./IModelSkin";
 import type { IModelSkins } from "./IModelSkins";
 import type { ISolvedSkin } from "./ISolvedSkin";
@@ -228,23 +232,14 @@ interface IFace {
 }
 
 function faceAt(positions: ArrayLike<number>, corners: readonly number[], shares: readonly number[]): IFace | null {
-  const [a, b, c] = corners.map((vertex) => [0, 1, 2].map((axis) => positions[3 * vertex + axis]!)) as [number[], number[], number[]];
-  const side: readonly number[] = unit(b.map((value, axis) => value - a[axis]!));
-  const normal: readonly number[] = unit(cross(side, c.map((value, axis) => value - a[axis]!)));
-  if (normal.every((value) => value === 0)) return null;
-  return {
+  const placeOf = (vertex: number): AutoMovieVector3Tuple => [positions[3 * vertex]!, positions[3 * vertex + 1]!, positions[3 * vertex + 2]!];
+  const [a, b, c] = [placeOf(corners[0]!), placeOf(corners[1]!), placeOf(corners[2]!)];
+  const side: AutoMovieVector3Tuple | null = unit(sub(b, a));
+  const normal: AutoMovieVector3Tuple | null = side && unit(cross(side, sub(c, a)));
+  return side && normal && {
     origin: [0, 1, 2].map((axis) => shares[0]! * a[axis]! + shares[1]! * b[axis]! + shares[2]! * c[axis]!),
     axes: [side, cross(normal, side), normal],
   };
-}
-
-function cross(a: readonly number[], b: readonly number[]): readonly number[] {
-  return [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!];
-}
-
-function unit(a: readonly number[]): readonly number[] {
-  const length: number = Math.sqrt(a.reduce((sum, value) => sum + value * value, 0));
-  return length > 0 ? a.map((value) => value / length) : [0, 0, 0];
 }
 
 /** Numbers of the coordinates between the links that carry a skin. Those above all of them move it as one piece. */
