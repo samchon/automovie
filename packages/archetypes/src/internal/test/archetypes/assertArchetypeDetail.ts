@@ -19,7 +19,10 @@ export function assertArchetypeDetail<Id extends string, D extends string>(
   low: IAutoMovieModelDeclaration<Id, D>,
   high: IAutoMovieModelDeclaration<Id, D>,
   states: readonly IAutoMovieModelReader.IState[] = [],
-): void {
+): {
+  base: readonly IAutoMovieModelPart[];
+  detailed: readonly IAutoMovieModelPart[];
+} {
   assert.deepEqual(high.draw, low.draw);
   const options = { tables: ["pose", "mesh", "solids"] } as const;
   const base = prepareArchetype(low, options);
@@ -80,6 +83,7 @@ export function assertArchetypeDetail<Id extends string, D extends string>(
       Math.abs(value - before[i]!) > 64 * Number.EPSILON * Math.max(1, Math.abs(value), Math.abs(before[i]!)));
   }
   assert.ok(changed, "At least one rigid silhouette must change");
+  return { base: original, detailed: parts };
 }
 
 /** Pair seams by position, including separate vertices for cap and wall normals. */
