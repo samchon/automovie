@@ -35,6 +35,9 @@ describe("microphones and decks in high detail", (): void => {
     assertDetailNear(
       (options: Options) => create({ ...REFERENCE.boomStand, kind: "boomStand", ...options } as AutoMovieArchetypeMicrophone.IParams, 1),
       ["leg", "boom", "tiltKnob", ...shared], 0.006, [{ height: [0.1], heightClutch: [90] }],
+      // The cradle narrows to the stem that carries it.
+      { clip: ({ x, y, z }) => [-1, 1].flatMap((side) => [-z, z].flatMap((face) =>
+        ([[0.25, -1], [1, -0.2], [1, 1]] as const).map(([wide, high]) => [side * wide * x, high * y, face] as const))) },
     );
     const base = assertDetailNear(
       (options: Options) => create({ ...REFERENCE.straightStand, kind: "straightStand", ...options } as AutoMovieArchetypeMicrophone.IParams, 1),
