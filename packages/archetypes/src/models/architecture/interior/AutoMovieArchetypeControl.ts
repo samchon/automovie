@@ -11,6 +11,9 @@ import { CONTROL_LEVERS } from "../../../internal/mounted-fixtures/CONTROL_LEVER
 import { CONTROL_SELECTOR } from "../../../internal/mounted-fixtures/CONTROL_SELECTOR";
 import { CONTROL_UNITS } from "../../../internal/mounted-fixtures/CONTROL_UNITS";
 import { DIAL_BUILD } from "../../../internal/mounted-fixtures/DIAL_BUILD";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { createControlArchetype } from "../../../internal/mounted-fixtures/createControlArchetype";
 
 /** Declares a control on a panel that a hand turns or tilts, a dial or a lever. */
@@ -45,7 +48,8 @@ export namespace AutoMovieArchetypeControl {
     AutoMovieArchetypeControl.Affordance,
     AutoMovieArchetypeControl.Dimension
   > {
-    return createControlArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createControlArchetype(own, seed), detail, FIXTURE_DETAILS.control);
   }
 
   /**
@@ -208,7 +212,7 @@ export namespace AutoMovieArchetypeControl {
    * control reports other sizes than its maker's.
    */
   interface ISharedParams
-    extends Partial<Record<Exclude<Dimension, "radius">, number>> {
+    extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Exclude<Dimension, "radius">, number>> {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

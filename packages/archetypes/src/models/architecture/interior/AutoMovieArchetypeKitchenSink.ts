@@ -10,6 +10,9 @@ import { SANITARY_BANDS } from "../../../internal/plumbing-fixtures/SANITARY_BAN
 import { SANITARY_COLORS } from "../../../internal/plumbing-fixtures/SANITARY_COLORS";
 import { SANITARY_UNITS } from "../../../internal/plumbing-fixtures/SANITARY_UNITS";
 import type { SanitaryDimension } from "../../../internal/plumbing-fixtures/SanitaryDimension";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { createKitchenSinkArchetype } from "../../../internal/plumbing-fixtures/createKitchenSinkArchetype";
 import type { AutoMovieArchetypeWashbasin } from "./AutoMovieArchetypeWashbasin";
 
@@ -34,7 +37,8 @@ export namespace AutoMovieArchetypeKitchenSink {
     AutoMovieArchetypeKitchenSink.Affordance,
     SanitaryDimension
   > {
-    return createKitchenSinkArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createKitchenSinkArchetype(own, seed), detail, FIXTURE_DETAILS.sanitary);
   }
 
   /**
@@ -85,7 +89,7 @@ export namespace AutoMovieArchetypeKitchenSink {
 
   /** The author's measures and an optional scene identifier. */
   export interface IParams
-    extends Partial<Record<Published, number>>, Record<Authored, number> {
+    extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Published, number>>, Record<Authored, number> {
     location?: IAutoMovieCompilerLocation;
     /**
      * `published`, when absent, is the sink, the worktop and the mixer of the read

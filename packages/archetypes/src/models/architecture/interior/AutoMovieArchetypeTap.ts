@@ -5,10 +5,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
 import { TAP_BANDS } from "../../../internal/plumbing-fixtures/TAP_BANDS";
 import { TAP_COLORS } from "../../../internal/plumbing-fixtures/TAP_COLORS";
 import { TAP_UNITS } from "../../../internal/plumbing-fixtures/TAP_UNITS";
 import { createTapArchetype } from "../../../internal/plumbing-fixtures/createTapArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A single-lever mixer tap, which turns for heat and lifts for flow. */
 export namespace AutoMovieArchetypeTap {
@@ -27,13 +30,13 @@ export namespace AutoMovieArchetypeTap {
    * @returns The fixture declaration.
    */
   export function create(
-    params: AutoMovieArchetypeTap.IParams,
+    { detail, ...params }: AutoMovieArchetypeTap.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeTap.Affordance,
     AutoMovieArchetypeTap.Dimension
   > {
-    return createTapArchetype(params, seed);
+    return dressModel(createTapArchetype(params, seed), detail, FIXTURE_DETAILS.sanitary);
   }
 
   /**
@@ -93,6 +96,7 @@ export namespace AutoMovieArchetypeTap {
   /** The parameters: the author's measures and any published one to fix. */
   export interface IParams
     extends
+      AutoMovieArchetypeDetail.IOptions,
       Partial<Record<Published, number>>,
       Record<Exclude<Dimension, Published>, number> {
     /** The model's id, unique in a scene; `tap` when absent. */

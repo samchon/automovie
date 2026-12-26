@@ -13,6 +13,9 @@ import { SERVICE_CABINET_BANDS } from "../../../internal/cabinet-and-appliance/S
 import { SERVICE_CABINET_MODELS } from "../../../internal/cabinet-and-appliance/SERVICE_CABINET_MODELS";
 import { VENDING_MACHINE_BUILD } from "../../../internal/cabinet-and-appliance/VENDING_MACHINE_BUILD";
 import { VENDING_MACHINE_COLORS } from "../../../internal/cabinet-and-appliance/VENDING_MACHINE_COLORS";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { createVendingMachineArchetype } from "../../../internal/cabinet-and-appliance/createVendingMachineArchetype";
 
 /** A snack vending machine with trays behind glass, keys, slots and a bin. */
@@ -37,7 +40,8 @@ export namespace AutoMovieArchetypeVendingMachine {
     AutoMovieArchetypeVendingMachine.Affordance,
     AutoMovieArchetypeVendingMachine.Dimension
   > {
-    return createVendingMachineArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createVendingMachineArchetype(own, seed), detail, FIXTURE_DETAILS.serviceCabinet);
   }
 
   /**
@@ -114,7 +118,7 @@ export namespace AutoMovieArchetypeVendingMachine {
    * Source location, required mass, optional numeric overrides and optional
    * scene identifier. The model selects the manufacturer's fixed width.
    */
-  export interface IParams extends Partial<Record<Fixed, number>> {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Fixed, number>> {
     /** Where the production declares this model. */
     readonly location?: IAutoMovieCompilerLocation;
 

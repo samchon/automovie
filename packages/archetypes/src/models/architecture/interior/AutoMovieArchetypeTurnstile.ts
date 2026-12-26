@@ -10,6 +10,9 @@ import { TURNSTILE_BUILD } from "../../../internal/turnstile/TURNSTILE_BUILD";
 import { TURNSTILE_COLORS } from "../../../internal/turnstile/TURNSTILE_COLORS";
 import { TURNSTILE_REFERENCE } from "../../../internal/turnstile/TURNSTILE_REFERENCE";
 import { TURNSTILE_UNITS } from "../../../internal/turnstile/TURNSTILE_UNITS";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { createTurnstileArchetype } from "../../../internal/turnstile/createTurnstileArchetype";
 
 /** Declares a fare gate: a turning tripod or a pair of paddle leaves. */
@@ -42,7 +45,8 @@ export namespace AutoMovieArchetypeTurnstile {
     AutoMovieArchetypeTurnstile.Affordance,
     AutoMovieArchetypeTurnstile.Dimension
   > {
-    return createTurnstileArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createTurnstileArchetype(own, seed), detail, FIXTURE_DETAILS.gate);
   }
 
   /** `tripod` turns three arms on a hub, `flap` swings two paddle leaves. */
@@ -167,7 +171,7 @@ export namespace AutoMovieArchetypeTurnstile {
 
   /** Source location, optional scene ID and every dimension of one kind. */
   export type IParams = {
-    [K in Kind]: IReference<K> & {
+    [K in Kind]: IReference<K> & AutoMovieArchetypeDetail.IOptions & {
       /** Which gate. */
       kind: K;
 

@@ -11,6 +11,9 @@ import { APPLIANCE_UNITS } from "../../../internal/cabinet-and-appliance/APPLIAN
 import type { ApplianceDimension } from "../../../internal/cabinet-and-appliance/ApplianceDimension";
 import { RANGE_BUILD } from "../../../internal/cabinet-and-appliance/RANGE_BUILD";
 import { RANGE_COLORS } from "../../../internal/cabinet-and-appliance/RANGE_COLORS";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { createRangeArchetype } from "../../../internal/cabinet-and-appliance/createRangeArchetype";
 
 /** A freestanding range: a hob with its knobs over an oven with a drop-down door. */
@@ -34,7 +37,8 @@ export namespace AutoMovieArchetypeRange {
     AutoMovieArchetypeRange.Affordance,
     ApplianceDimension
   > {
-    return createRangeArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createRangeArchetype(own, seed), detail, FIXTURE_DETAILS.appliance);
   }
 
   /**
@@ -81,7 +85,7 @@ export namespace AutoMovieArchetypeRange {
   > = APPLIANCE_BANDS.cooker;
 
   /** The numeric overrides and optional scene identifier. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Dimension, number>> {
     readonly location?: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;

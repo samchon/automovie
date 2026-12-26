@@ -11,6 +11,9 @@ import { SANITARY_COLORS } from "../../../internal/plumbing-fixtures/SANITARY_CO
 import { SANITARY_UNITS } from "../../../internal/plumbing-fixtures/SANITARY_UNITS";
 import { SHOWER_BUILD } from "../../../internal/plumbing-fixtures/SHOWER_BUILD";
 import type { SanitaryDimension } from "../../../internal/plumbing-fixtures/SanitaryDimension";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { createShowerArchetype } from "../../../internal/plumbing-fixtures/createShowerArchetype";
 import type { AutoMovieArchetypePourVessel } from "../../props/container/AutoMovieArchetypePourVessel";
 
@@ -40,7 +43,8 @@ export namespace AutoMovieArchetypeShower {
     AutoMovieArchetypeShower.Affordance,
     SanitaryDimension
   > {
-    return createShowerArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createShowerArchetype(own, seed), detail, FIXTURE_DETAILS.shower);
   }
 
   /**
@@ -144,7 +148,7 @@ export namespace AutoMovieArchetypeShower {
 
   /** The author's measures and an optional scene identifier. */
   export interface IParams
-    extends Partial<Record<Published, number>>, Record<Authored, number> {
+    extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Published, number>>, Record<Authored, number> {
     location?: IAutoMovieCompilerLocation;
     /**
      * `published`, when absent, is a stall that keeps the read standard.
