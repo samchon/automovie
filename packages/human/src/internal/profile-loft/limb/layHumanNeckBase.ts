@@ -1,7 +1,7 @@
 import { AutoMovieGeometryIllinois, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 
-import { HUMAN_SHOULDER_DATUM_FORWARD } from "../../arm/shoulder-datum/HUMAN_SHOULDER_DATUM_FORWARD";
+import { humanAcromionForward } from "../../arm/shoulder-datum/humanAcromionForward";
 import { humanSuprasternaleForward } from "../../head/head-joints/humanSuprasternaleForward";
 import { HUMAN_HEAD_REACH } from "./HUMAN_HEAD_REACH";
 import type { HumanGirthMiss } from "./HumanGirthMiss";
@@ -162,7 +162,7 @@ export function layHumanNeckBase(
    */
   const middleOf = (place: number): number => {
     const share: number = Math.min(1, Math.max(0, down(place)));
-    return share * cross([0, body.suprasternaleHeight, HUMAN_SHOULDER_DATUM_FORWARD * body.stature], [0, 1, 0], place)
+    return share * cross([0, body.suprasternaleHeight, humanAcromionForward(body)], [0, 1, 0], place)
       + (1 - share) * (ahead(place) + behind(place)) / 2;
   };
 

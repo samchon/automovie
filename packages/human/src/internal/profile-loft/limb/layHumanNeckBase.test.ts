@@ -68,8 +68,8 @@ describe("layHumanNeckBase", (): void => {
     ["a lower front point", { suprasternaleHeight: 1320 }],
   ])("draws the back and the front through %s", (_, change): void => {
     const { tube, body } = lay(change);
-    // Both points end on bones of the upper chest: Robbins 1983 has them 0.318 of a woman's breadth over the acromia apart.
-    const [way, down]: [number, number] = [0.318 * body.biacromialBreadth, body.cervicaleHeight - body.suprasternaleHeight];
+    // Both points end on bones of the upper chest: Young 1983 has them 0.344 of a standing woman's breadth over the acromia apart.
+    const [way, down]: [number, number] = [0.344 * body.biacromialBreadth, body.cervicaleHeight - body.suprasternaleHeight];
     const front: number = body.cervicaleForward + Math.sqrt(way * way - down * down);
     const [back, before]: [number, number] = [median(tube, body.cervicaleHeight, -90), median(tube, body.suprasternaleHeight, 90)];
     assert.ok(Math.abs(back - body.cervicaleForward) < CALLIPER, `${back} for ${body.cervicaleForward}`);

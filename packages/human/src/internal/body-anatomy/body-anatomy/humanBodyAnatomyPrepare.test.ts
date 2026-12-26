@@ -9,10 +9,9 @@ import assert from "node:assert/strict";
 import { expect, test } from "vitest";
 
 import { AutoMovieHumanBodyAnatomy } from "../../../generation/anatomy/AutoMovieHumanBodyAnatomy";
-import { HUMAN_SHOULDER_DATUM_FORWARD } from "../../arm/shoulder-datum/HUMAN_SHOULDER_DATUM_FORWARD";
+import { humanAcromionForward } from "../../arm/shoulder-datum/humanAcromionForward";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { HUMAN_BODY_ANATOMY_MEAN_AGE } from "./HUMAN_BODY_ANATOMY_MEAN_AGE";
-import { HUMAN_BODY_RELATIONS } from "./HUMAN_BODY_RELATIONS";
 import type { IHumanBodyDefinition } from "./IHumanBodyDefinition";
 import { humanBodyAnatomyPrepare } from "./humanBodyAnatomyPrepare";
 
@@ -61,9 +60,8 @@ test("closes acrossBackShoulderWidth against final fat-derived mass when waist a
     { sex: "male", stature: STATURE, bodyFatPercentage: fat(110, 40, "male"), acrossBackShoulderWidth: asked },
     40,
   );
-  const { biacromialBreadth, cervicaleHeight, acromialHeight, stature } = def.measures;
-  const dz: number =
-    (HUMAN_SHOULDER_DATUM_FORWARD - HUMAN_BODY_RELATIONS.cervicaleForward.value[1]) * stature;
+  const { biacromialBreadth, cervicaleHeight, acromialHeight, cervicaleForward } = def.measures;
+  const dz: number = humanAcromionForward(def.measures) - cervicaleForward;
   const chord: number = 2 * AutoMovieGeometryMath.hypot(
     biacromialBreadth / 2,
     AutoMovieGeometryMath.hypot(cervicaleHeight - acromialHeight, dz),

@@ -10,8 +10,7 @@ import type {
   IAutoMovieHumanInput,
 } from "@automovie/interface";
 
-import { HUMAN_SHOULDER_DATUM_FORWARD } from "../arm/shoulder-datum/HUMAN_SHOULDER_DATUM_FORWARD";
-import { HUMAN_BODY_RELATIONS } from "../body-anatomy/body-anatomy/HUMAN_BODY_RELATIONS";
+import { humanAcromionForward } from "../arm/shoulder-datum/humanAcromionForward";
 import { HUMAN_MEASURE_TABLE } from "./HUMAN_MEASURE_TABLE";
 import type { HumanMeasureName } from "./HumanMeasureName";
 import { holdHumanMeasure } from "./holdHumanMeasure";
@@ -81,7 +80,6 @@ export function readHumanMeasures(
       known,
       anatomy.sex ?? "female",
       anatomy.acrossBackShoulderWidth,
-      anatomy.cervicaleForward,
       options?.notes,
     );
     if (solved !== null) state("biacromialBreadth", solved);
@@ -100,11 +98,11 @@ function dot(a: readonly number[], b: readonly number[]): number {
 
 /**
  * Invert the ISO 8559-1 5.4.3 shoulder-back triangle chord
- * `2 * hypot(biacromial / 2, cervicaleHeight - acromialHeight, shoulderForward - cervicaleForward)`
+ * `2 * hypot(biacromial / 2, cervicaleHeight - acromialHeight, acromionForward - cervicaleForward)`
  * for `biacromialBreadth` using one shared Cholesky factorization.
  *
- * For fixed known measures, the conditional estimates of `stature`, `cervicaleHeight`,
- * and `acromialHeight` are affine in `biacromialBreadth`, so the squared half-chord is
+ * For fixed known measures, the conditional estimates of `cervicaleHeight` and `acromialHeight`
+ * are affine in `biacromialBreadth`, and `humanAcromionForward` is a share of it, so the squared half-chord is
  * an exact convex quadratic. When no positive `biacromialBreadth` can achieve the asked
  * chord within tolerance, records a measured finding and returns `null` so the caller
  * preserves the conditional estimate rather than pinning a clamped breadth.
@@ -113,11 +111,8 @@ function solveBiacromialFromBackWidth(
   known: Readonly<Partial<Record<HumanMeasureName, number>>>,
   sex: AutoMovieHumanSex,
   askedBackWidth: number,
-  statedCervicaleForward: number | undefined,
   notes?: IAutoMovieConstructionDiagnostic[],
 ): number | null {
-  const sexIndex: 0 | 1 = sex === "female" ? 0 : 1;
-  const cervicaleShare: number = HUMAN_BODY_RELATIONS.cervicaleForward.value[sexIndex];
   const table = HUMAN_MEASURE_TABLE[sex];
   const entries: readonly [HumanMeasureName, { readonly mean: number; readonly spread: number; readonly loadings: readonly number[]; readonly own: number }][] =
     Object.entries(table).map(([name, [mean, spread, ...loadings]]) => [
@@ -165,29 +160,23 @@ function solveBiacromialFromBackWidth(
     const { mean, spread, loadings } = byName[name];
     return [mean + spread * dot(loadings, traits0), spread * dot(loadings, traits1)];
   };
-  const [stature0, stature1] = affine("stature");
   const [cervicale0, cervicale1] = affine("cervicaleHeight");
   const [acromial0, acromial1] = affine("acromialHeight");
   const dy0: number = cervicale0 - acromial0;
   const dy1: number = cervicale1 - acromial1;
-  const [dz0, dz1]: readonly [number, number] =
-    statedCervicaleForward !== undefined && Number.isFinite(statedCervicaleForward)
-      ? [HUMAN_SHOULDER_DATUM_FORWARD * stature0 - statedCervicaleForward, HUMAN_SHOULDER_DATUM_FORWARD * stature1]
-      : [
-          (HUMAN_SHOULDER_DATUM_FORWARD - cervicaleShare) * stature0,
-          (HUMAN_SHOULDER_DATUM_FORWARD - cervicaleShare) * stature1,
-        ];
+  // The acromia lie before cervicale by a share of the breadth, wherever cervicale is.
+  const dz1: number = humanAcromionForward({ cervicaleForward: 0, biacromialBreadth: 1 });
   // Q(b) = (chord(b) / 2)^2 = aq * b^2 + bq * b + cq.
   const aq: number = 0.25 + dy1 * dy1 + dz1 * dz1;
-  const bq: number = 2 * (dy0 * dy1 + dz0 * dz1);
-  const cq: number = dy0 * dy0 + dz0 * dz0;
+  const bq: number = 2 * dy0 * dy1;
+  const cq: number = dy0 * dy0;
   const halfTarget: number = askedBackWidth / 2;
   const disc: number = bq * bq - 4 * aq * (cq - halfTarget * halfTarget);
   const bMin: number = Math.max(0, -bq / (2 * aq));
   const minChord: number = 2 * Math.sqrt(Math.max(0, aq * bMin * bMin + bq * bMin + cq));
 
   const chordAt = (b: number): number =>
-    2 * AutoMovieGeometryMath.hypot(b / 2, AutoMovieGeometryMath.hypot(dy0 + dy1 * b, dz0 + dz1 * b));
+    2 * AutoMovieGeometryMath.hypot(b / 2, AutoMovieGeometryMath.hypot(dy0 + dy1 * b, dz1 * b));
 
   if (disc >= 0) {
     const root: number = (-bq + Math.sqrt(disc)) / (2 * aq);

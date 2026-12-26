@@ -2,7 +2,7 @@ import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures, IAutoMovieHuma
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { HUMAN_SHOULDER_DATUM_FORWARD } from "../../arm/shoulder-datum/HUMAN_SHOULDER_DATUM_FORWARD";
+import { humanAcromionForward } from "../../arm/shoulder-datum/humanAcromionForward";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
@@ -28,7 +28,7 @@ test("two widths of the shoulders over the back are as far apart on the skin as 
     const person: IAutoMovieHumanParameters = { ...params, body: { ...params.body, anatomy: { ...anatomy, acrossBackShoulderWidth } } };
     const body: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(person);
     const { trunk, arm } = sketchHumanSkin(humanCanonicalJointsOf(person), body, humanHeadAnatomyResolve(person, body)).sketches;
-    return tapeHumanShoulders(trunk!.rows, arm!.rows, [body.biacromialBreadth / 2, HUMAN_SHOULDER_DATUM_FORWARD * body.stature], body.cervicaleHeight);
+    return tapeHumanShoulders(trunk!.rows, arm!.rows, [body.biacromialBreadth / 2, humanAcromionForward(body)], body.cervicaleHeight);
   };
   const [narrow, broad]: number[] = [430, 470].map(read);
   // The budget of the final skin for a length.

@@ -322,9 +322,9 @@ describe.each(PEOPLE)("the neck of %s", (_, stated): void => {
   test("passes through the back and the front neck point", (): void => {
     const neck: INeck = drawOnce();
     const { body } = neck;
-    // Both points end on bones of the upper chest: Robbins 1983 (UMTRI-83-53-2) has them
-    // 0.318 of the breadth over the acromia apart on a woman and 0.353 on men.
-    const [way, down]: [number, number] = [(body.sex === "female" ? 0.318 : 0.353) * body.biacromialBreadth, body.cervicaleHeight - body.suprasternaleHeight];
+    // Both points end on bones of the upper chest: Young 1983 (FAA-AM-83-16) has them 0.344 of the breadth over
+    // the acromia apart on a standing woman, and Robbins 1983 (UMTRI-83-53-2) 0.353 on men.
+    const [way, down]: [number, number] = [(body.sex === "female" ? 0.344 : 0.353) * body.biacromialBreadth, body.cervicaleHeight - body.suprasternaleHeight];
     const ahead: number = body.cervicaleForward + Math.sqrt(way * way - down * down);
     const errors: [string, number][] = [
       ["cervicale", around(neck, body.cervicaleHeight).back - body.cervicaleForward],

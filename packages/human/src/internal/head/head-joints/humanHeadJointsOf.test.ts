@@ -46,7 +46,7 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanHeadJointsOf %s", (_name,
   const cervicale: AutoMovieVector3Tuple = [measures.cervicaleForward, measures.cervicaleHeight, 0];
 
   test("reaches the neck's joint 0.55 of the way to the breastbone's notch, turned up 8 degrees", () => {
-    const [apart, down]: [number, number] = [(measures.sex === "female" ? 0.318 : 0.353) * measures.biacromialBreadth, measures.cervicaleHeight - measures.suprasternaleHeight];
+    const [apart, down]: [number, number] = [(measures.sex === "female" ? 0.344 : 0.353) * measures.biacromialBreadth, measures.cervicaleHeight - measures.suprasternaleHeight];
     const notch: AutoMovieVector3Tuple = [
       cervicale[0] + Math.sqrt(apart * apart - down * down), measures.suprasternaleHeight, 0,
     ];

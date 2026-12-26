@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_SHOULDER_DATUM_FORWARD } from "../../arm/shoulder-datum/HUMAN_SHOULDER_DATUM_FORWARD";
+import { humanAcromionForward } from "../../arm/shoulder-datum/humanAcromionForward";
 import type { IHumanSkinContour } from "../../garment-wearer/IHumanSkinContour";
 import { findHumanSkinTape } from "../../garment-wearer/findHumanSkinTape";
 import { prepareHumanSkinContours } from "../../garment-wearer/prepareHumanSkinContours";
@@ -22,7 +22,7 @@ export function readHumanShoulderWidth(input: {
   readonly positions: ArrayLike<number>;
   readonly indices: ArrayLike<number>;
   readonly joints: Readonly<Record<string, AutoMovieVector3Tuple>>;
-  readonly stated: Pick<IAutoMovieHumanBodyMeasures, "biacromialBreadth" | "stature" | "cervicaleHeight">;
+  readonly stated: Pick<IAutoMovieHumanBodyMeasures, "biacromialBreadth" | "cervicaleForward" | "cervicaleHeight">;
   readonly cut?: (point: IAutoMovieVector3, normal: IAutoMovieVector3) => IHumanSkinContour[];
   readonly neckBack?: IAutoMovieVector3;
 }): number {
@@ -48,7 +48,7 @@ export function readHumanShoulderWidth(input: {
     return crossed.reduce((far, one) => (-one.z > -far.z ? one : far));
   })();
   const side: number = stated.biacromialBreadth / 2;
-  const forward: number = HUMAN_SHOULDER_DATUM_FORWARD * stated.stature;
+  const forward: number = humanAcromionForward(stated);
   const over: number = Math.max(...cut({ x: side, y: neckBack.y, z: forward }, LEFT).flatMap(({ points, chords }) => chords
     .map(([a, b]) => [points[a]!, points[b]!] as const).filter(([a, b]) => (a.z < forward) !== (b.z < forward))
     .map(([a, b]) => mix(a, b, (forward - a.z) / (b.z - a.z)).y)));

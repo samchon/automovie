@@ -38,7 +38,7 @@ test("readHumanShoulderWidth performs exactly three planar cuts and matches the 
     return rawCut(point, normal);
   };
   const joints: Readonly<Record<string, AutoMovieVector3Tuple>> = { hips: [0, 900, 0] };
-  const stated = { biacromialBreadth: 360, stature: 1650, cervicaleHeight: 1400 };
+  const stated = { biacromialBreadth: 360, cervicaleForward: -50, cervicaleHeight: 1400 };
   const counted: number = readHumanShoulderWidth({ positions, indices, joints, stated, cut: countingCut });
   const direct: number = readHumanShoulderWidth({ positions, indices, joints, stated });
   assert.equal(cuts, 3);
