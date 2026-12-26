@@ -2,6 +2,7 @@ import type { IAutoMovieHumanPreparedSkin, IAutoMovieRigPose } from "@automovie/
 import type { IAutoMovieRenderModelInstance } from "@automovie/render";
 import type * as THREE from "three";
 
+import type { IHumanCaptureStand } from "./IHumanCaptureStand";
 import type { IHumanCaptureTouch } from "./IHumanCaptureTouch";
 import type { IHumanCaptureStudio } from "./portrait/IHumanCaptureStudio";
 
@@ -34,8 +35,8 @@ export interface IHumanCaptureFigure {
   /** Gives the pose in which one place of this person lies on another. */
   readonly touch: (touch: IHumanCaptureTouch) => readonly IAutoMovieRigPose.IValue[];
 
-  /** Degrees from the plumb line at which the arms hang beside the trunk. */
-  readonly hang: number;
+  /** How the person stands relaxed. */
+  readonly relaxed: IHumanCaptureStand;
 
   /** Let the lamps cast shadows within a sphere about the centre, metres. */
   readonly light?: (radius: number) => void;

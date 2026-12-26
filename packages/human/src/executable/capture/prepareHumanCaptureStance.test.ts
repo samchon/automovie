@@ -1,18 +1,26 @@
 import type {
+  IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinInstance,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
   IAutoMovieSkinRig,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { test } from "vitest";
 
+import { humanBodyAnatomyResolve } from "../../internal/body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { HUMAN_TEST_PEOPLE } from "../../internal/test/people/HUMAN_TEST_PEOPLE";
 import { createHumanClinicalRig } from "../../internal/test/skin-rig/createHumanClinicalRig";
 import { bindHumanTube } from "../../internal/test/skin-rig/bindHumanTube";
 import { HUMAN_CAPTURE_STANCES } from "./HUMAN_CAPTURE_STANCES";
 import type { HumanCaptureStance } from "./HumanCaptureStance";
 import type { IHumanCapturePoseEntry } from "./IHumanCapturePoseEntry";
+import type { IHumanCaptureStand } from "./IHumanCaptureStand";
 import { listHumanClinicalJoints } from "./listHumanClinicalJoints";
+import { prepareHumanCaptureStand } from "./prepareHumanCaptureStand";
 import { prepareHumanCaptureStance } from "./prepareHumanCaptureStance";
 import { sweepHumanCaptureJoints } from "./sweepHumanCaptureJoints";
 
@@ -49,12 +57,39 @@ test("a share of a stance is a share of the range of each person and side", (): 
   assert.deepEqual(read({ spine: [1], rightHand: [1] }), []);
 });
 
-test("a hanging arm stands at the angle of the person inside of its range", (): void => {
-  const skin: IAutoMovieSkinRig = createHumanClinicalRig({ leftUpperArm: { abduction: [-30, 180] }, rightUpperArm: { abduction: [10, 180] } });
-  const read = (degrees: number): number[] =>
-    prepareHumanCaptureStance(skin, degrees)({ UpperArm: [null, "hanging"] }).map(({ value }) => value);
-  assert.deepEqual(read(32), [32, 32]);
-  assert.deepEqual(read(3), [3, 10]);
+test("a relaxed limb stands at the angle of the person inside of its range", (): void => {
+  const skin: IAutoMovieSkinRig = createHumanClinicalRig({
+    leftUpperArm: { abduction: [-30, 180] }, rightUpperArm: { abduction: [10, 180] }, leftFoot: { abduction: [-25, 25] },
+  });
+  const read = (UpperArm: number): number[] =>
+    prepareHumanCaptureStance(skin, { UpperArm, UpperLeg: 0, Foot: -2 })({ UpperArm: [null, "relaxed"], leftFoot: [null, "relaxed"] }).map(({ value }) => value);
+  assert.deepEqual(read(32), [32, 32, -2]);
+  assert.deepEqual(read(3), [3, 10, -2]);
+});
+
+test("the ankles of a relaxed person stand under the hips on level soles", (): void => {
+  const instance: IAutoMovieHumanSkinInstance = prepared.instantiate();
+  const measures: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(HUMAN_TEST_PEOPLE.averageMan.params);
+  const read = (): Readonly<Record<string, IAutoMovieResolvedBone>> =>
+    Object.fromEntries(instance.resolvedBones().map((bone) => [bone.bone, bone]));
+  try {
+    const before: ReturnType<typeof read> = read();
+    // The tube is thin, so only its bones say how far the legs close.
+    const relaxed: IHumanCaptureStand = prepareHumanCaptureStand({ ...measures, thighCircumference: 60, kneeCircumference: 60, calfCircumference: 60 }, prepared.restBones);
+    const { UpperLeg, Foot } = HUMAN_CAPTURE_STANCES.standing;
+    assert.ok(instance.applyPose({ root: null, values: prepareHumanCaptureStance(rig, relaxed)({ UpperLeg, Foot }) }).success);
+    const after: ReturnType<typeof read> = read();
+    for (const side of ["left", "right"] as const) {
+      const [hip, ankle]: IAutoMovieVector3[] = ["UpperLeg", "Foot"].map((name) => after[`${side}${name}`]!.worldPosition);
+      assert.ok(Math.abs(before[`${side}Foot`]!.worldPosition.z - hip!.z) > 0.02);
+      assert.ok(Math.abs(ankle!.z - hip!.z) < 1e-4, `${side} ankle at ${ankle!.z} under ${hip!.z}`);
+      const [from, to]: IAutoMovieQuaternion[] = [before, after].map((bones) => bones[`${side}Foot`]!.worldRotation);
+      const same: number = Math.abs(from!.x * to!.x + from!.y * to!.y + from!.z * to!.z + from!.w * to!.w);
+      assert.ok(same > 1 - 1e-7, `${side} foot turns by ${2 * Math.acos(same) * 180 / Math.PI} degrees`);
+    }
+  } finally {
+    instance.dispose();
+  }
 });
 
 test("the names of the bent ankles say how the toes turn", (): void => {

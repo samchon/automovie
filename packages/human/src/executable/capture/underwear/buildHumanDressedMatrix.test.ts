@@ -144,7 +144,7 @@ function scene(subject: IFigure, release: () => void): IHumanCaptureFigure {
     scene: new THREE.Scene().add(subject.root),
     camera: new THREE.PerspectiveCamera(35, 1, 0.05, 20),
     raster: 128, centre: subject.centre, size: subject.size,
-    touch: prepareHumanCaptureTouch(HUMAN_TEST_PEOPLE.averageMan.params), hang: 0,
+    touch: prepareHumanCaptureTouch(HUMAN_TEST_PEOPLE.averageMan.params), relaxed: { UpperArm: 0, UpperLeg: 0, Foot: 0 },
     dispose: release,
   };
 }
