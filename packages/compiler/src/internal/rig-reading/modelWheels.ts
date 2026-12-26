@@ -1,7 +1,10 @@
 import { AutoMovieGeometryRollingTreadOperations } from "@automovie/geometry";
 import type {
+  IAutoMovieRigAxis,
+  IAutoMovieRigJoint,
   IAutoMovieRigLink,
   IAutoMovieRigSite,
+  IAutoMovieRigSolid,
   IAutoMovieRigSolidCylinder,
 } from "@automovie/interface";
 
@@ -14,7 +17,8 @@ import { rigFinding } from "./rigFinding";
  * Give each joint that rolls its round tread.
  *
  * Delegates cylindrical rolling-tread synthesis and axial span measurement to
- * `@automovie/geometry`. The site `<wheel>#tread` rolls about that axis.
+ * `@automovie/geometry`. The rolling constraint takes the final joint axis
+ * as the spin of the link. The site `<wheel>#tread` rolls about that axis.
  */
 export function modelWheels(
   source: Pick<IModelSource, "affordances">,
@@ -26,25 +30,38 @@ export function modelWheels(
   const sites: IAutoMovieRigSite[] = [];
   for (const { id: spin, rollingRadius: radius } of source.affordances) {
     if (radius === undefined) continue;
-    const joint = tree.joints.find((one) => one.child === spin);
-    const axis = joint?.motion.type === "axes"
-      ? joint.motion.axes[0]?.direction
-      : undefined;
-    const own: IAutoMovieRigLink | undefined = links.find(
-      (link) => link.id === spin,
+    if (radius <= 0) {
+      report.push(rigFinding({
+        kind: "range",
+        segments: [],
+        value: radius,
+        expected: "A positive rolling radius in metres",
+        reason: `"${spin}" has a nonpositive rolling radius, so it has no tread.`,
+        fix: "Give the turning joint a positive rolling radius or omit it.",
+      }));
+      continue;
+    }
+    const joint: IAutoMovieRigJoint | undefined = tree.joints.find(
+      (one: IAutoMovieRigJoint): boolean => one.child === spin,
     );
+    const axis: IAutoMovieRigAxis | undefined = joint?.motion.type === "axes"
+      ? joint.motion.axes.at(-1)
+      : undefined;
+    const solids: readonly IAutoMovieRigSolid[] | undefined = axis?.motion === "turn"
+      ? links.find((link: IAutoMovieRigLink): boolean => link.id === spin)?.solids
+      : undefined;
     const id: string = `${spin}#tread`;
-    const synthesized =
-      axis !== undefined && own !== undefined && own.solids.length > 0
+    const synthesized: AutoMovieGeometryRollingTreadOperations.IRollingTread | null =
+      axis !== undefined && solids?.length
         ? AutoMovieGeometryRollingTreadOperations.synthesizeRollingTread({
             id,
-            material: own.solids[0]!.material,
-            solids: own.solids,
-            axis,
+            material: solids[0]!.material,
+            solids,
+            axis: axis.direction,
             radius,
           })
         : null;
-    if (synthesized === null || own === undefined) {
+    if (synthesized === null) {
       report.push(
         rigFinding({
           kind: "missing",
@@ -52,7 +69,7 @@ export function modelWheels(
           segments: [],
           value: spin,
           expected: "A wheel that turns and has a solid",
-          reason: `"${spin}" has ${axis === undefined ? "no axis" : "no solid that gives its width"}, so it has no tread.`,
+          reason: `"${spin}" has ${axis?.motion !== "turn" ? "no final turning axis" : "no solid that gives its width"}, so it has no tread.`,
           fix: "State the solid of the wheel and the joint that it turns on.",
         }),
       );
@@ -67,7 +84,7 @@ export function modelWheels(
         frame: { position: { x: 0, y: 0, z: 0 }, rotation: synthesized.siteRotation },
       },
       surface: { type: "solid", solid: id },
-      material: own.solids[0]!.material,
+      material: synthesized.solid.material,
       rolls: { x: 1, y: 0, z: 0 },
     });
   }

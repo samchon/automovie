@@ -15,6 +15,24 @@ const STILL: IAutoMovieRigidTransform = {
 };
 
 describe("AutoMovieGeometryRollingTreadOperations", (): void => {
+  test("a nonpositive radius cannot produce a tread or justify a span measurement", (): void => {
+    let measured: number = 0;
+    const solid: IAutoMovieRigSolid = {
+      kind: "box", id: "hub", material: "rubber", transform: STILL,
+      get halfExtents(): IAutoMovieVector3 {
+        ++measured;
+        return { x: 0.1, y: 0.2, z: 0.2 };
+      },
+    };
+    const results: (RollingTread.IRollingTread | null)[] = [0, -0.1].map(
+      (radius: number): RollingTread.IRollingTread | null => RollingTread.synthesizeRollingTread({
+        id: "hub#tread", material: solid.material, solids: [solid], axis: { x: 1, y: 0, z: 0 }, radius,
+      }),
+    );
+    assert.deepEqual(results, [null, null]);
+    assert.equal(measured, 0);
+  });
+
   test("synthesizeRollingTread builds an axis-aligned cylinder spanning the wheel solids", (): void => {
     const solids: readonly IAutoMovieRigSolid[] = [
       {
