@@ -78,6 +78,117 @@ describe("The rates on both sides of a second", (): void => {
   const speed: number = 180 / Math.PI / HEIGHT;
   const exact: number = 1e-3 * speed;
 
+  test.each([1, -1])("a translating holder releases an aligned load at %d m/s with or without free turns", (speed) => {
+    const half = { x: 0.1, y: 0.2, z: 0.3 };
+    const load = createBlockRig({ id: "load", half, mass: 2, sites: [] });
+    const failures: string[] = [];
+    for (const hold of [{}, { turnX: OPEN, turnY: OPEN, turnZ: OPEN }])
+      withTimed({
+        ...TRIAL_SETTING, id: "translating", end: atMoment("end"),
+        bodies: [placeBody("bar", load, {}, true), placeBody("weight", load)],
+        statements: [
+          momentAt("begin", 0), momentAt("release", HALF), momentAt("end", 1),
+          {
+            type: "relation", id: "ride", meet: "frames", during: spanOf(atMoment("begin"), atMoment("release")),
+            a: onBody("bar"), b: onBody("weight"), hold, lead: 1,
+          },
+        ],
+      }, (timed) => {
+        const holder = timed.staging.statements.findIndex(({ statement }) => statement.type === "relation");
+        const piece = (body: number, start: number, end: number, by: number): IAutoMovieResolvedPieces => ({
+          body, holder: by, interval: { start, end },
+          place: standCurve("place", [0, 0, 0], { start, end }),
+          attitude: standCurve("attitude", [0, 0, 0, 1], { start, end }),
+          coordinates: [], still: new Float64Array(0),
+        });
+        const pieces = [
+          { ...piece(0, 0, 1, -1), place: lineCurve("place", 0, 1, [-HALF * speed, 0, 0], [HALF * speed, 0, 0]) },
+          piece(1, 0, HALF, holder), piece(1, HALF, 1, -1),
+        ];
+        const asked = {
+          unit: "load/release", pieces, solved: [],
+          open: [{ body: 1, root: true, coordinates: new Int32Array() }],
+        };
+        for (const side of ["left", "right"] as const) {
+          const pose = valueOf(readPose({ passes: timed.passes, staging: timed.staging, pieces, bodies: [0, 1], second: HALF, side }));
+          near(pose.bodies[1]!.velocity!.linear.x, side === "left" ? speed : 0, 1e-9, "uncorrected motion");
+          const common = valueOf(solveSecond(timed, { ...asked, second: HALF, near: pose, stated: () => true }));
+          const sided = valueOf(rateSides(timed, asked, common));
+          for (const [name, state] of [
+            ["common", common.pose], ["before", sided.before ?? sided.pose], ["after", sided.pose],
+          ] as const) {
+            const velocity = state.bodies.find(({ body }) => body === 1)!.velocity!;
+            if (!(Math.abs(velocity.linear.x - speed) <= 1e-9))
+              failures.push(`${JSON.stringify(hold)} ${side} ${name} got ${velocity.linear.x}`);
+            for (const rate of Object.values(velocity.angular)) near(rate, 0, 1e-9, "no angular impulse");
+          }
+        }
+      });
+    assert.deepEqual(failures, []);
+  });
+
+  test.each([30, -10, 0])("a rigid release into free space inherits the carrier rate once at %d degrees per second", (rate) => {
+    const box = createBlockRig({ id: "load", half: { x: 0.1, y: 0.2, z: 0.3 }, mass: 1, sites: [] });
+    const missed: string[] = [];
+    for (const axis of ["x", "y"] as const)
+      withTimed({
+        ...TRIAL_SETTING, id: "release", end: atMoment("end"),
+        bodies: [placeBody("carrier", createReachRig("link", [axis], 1, 0), {}, true), placeBody("item", box)],
+        statements: [
+          momentAt("begin", 0), momentAt("release", HALF), momentAt("end", 1),
+          {
+            type: "relation", id: "ride", meet: "frames", during: spanOf(atMoment("begin"), atMoment("release")),
+            a: onBody("carrier", "tip"), b: onBody("item"),
+          },
+        ],
+      }, (timed) => {
+        const holder = timed.staging.statements.findIndex(({ statement }) => statement.type === "relation");
+        assert.ok(holder >= 0);
+        const carried = (start: number, end: number, by: number): IAutoMovieResolvedPieces => ({
+          body: 1, holder: by, interval: { start, end },
+          place: standCurve("place", [0, 0, 1], { start, end }),
+          attitude: standCurve("attitude", [0, 0, 0, 1], { start, end }),
+          coordinates: [], still: new Float64Array(0),
+        });
+        // The following rest is the uncorrected world pose. It specifies no impact or departure speed.
+        const pieces: readonly IAutoMovieResolvedPieces[] = [
+          {
+            body: 0, holder: -1, interval: LIFE,
+            place: standCurve("place", [0, 0, 0], LIFE),
+            attitude: standCurve("attitude", [0, 0, 0, 1], LIFE),
+            coordinates: [lineCurve("scalar", 0, 1, [-HALF * rate], [HALF * rate])], still: Float64Array.of(0),
+          },
+          carried(0, HALF, holder), carried(HALF, 1, -1),
+        ];
+        const sideAt = (side: "left" | "right") => valueOf(readPose({
+          passes: timed.passes, staging: timed.staging, pieces, bodies: [0, 1], second: HALF, side,
+        }));
+        const left = sideAt("left");
+        const right = sideAt("right");
+        const tangent = axis === "x" ? "y" : "x";
+        const linear = (axis === "x" ? -1 : 1) * rate * Math.PI / 180;
+        near(left.bodies[1]!.velocity!.angular[axis], rate, 1e-9, "arriving rotation");
+        near(left.bodies[1]!.velocity!.linear[tangent], linear, 1e-9, "arriving translation");
+        near(right.bodies[1]!.velocity!.angular[axis], 0, 1e-9, "the uncorrected rest");
+        const asked = {
+          unit: "ride/release", pieces, solved: [],
+          open: [{ body: 1, root: true, coordinates: new Int32Array() }],
+        };
+        for (const nearPose of [left, right]) {
+          const common = valueOf(solveSecond(timed, { ...asked, second: HALF, near: nearPose, stated: () => true }));
+          const sided = valueOf(rateSides(timed, asked, common));
+          for (const [side, pose] of [
+            ["solved", common.pose], ["before", sided.before ?? sided.pose], ["after", sided.pose],
+          ] as const) {
+            const velocity = pose.bodies.find(({ body }) => body === 1)!.velocity!;
+            if (!(Math.abs(velocity.angular[axis] - rate) <= 1e-9 && Math.abs(velocity.linear[tangent] - linear) <= 1e-9))
+              missed.push(`${axis} ${nearPose === left ? "left" : "right"} ${side} got ${velocity.angular[axis]} and ${velocity.linear[tangent]}`);
+          }
+        }
+      });
+    assert.deepEqual(missed, []);
+  });
+
   test("a release to an overlapping rigid holder keeps the solved velocity on the entering side", (): void => {
     const box = createBlockRig({ id: "box", half: { x: 0.1, y: 0.2, z: 0.3 }, mass: 1, sites: [] });
     for (const axis of ["x", "y"] as const)

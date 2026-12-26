@@ -19,6 +19,7 @@ import { statementInterval } from "../schedule-setting/statementInterval";
 import { holdsRootWhole } from "../solve-order/holdsRootWhole";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import { strikeBodies } from "../strike-resolving/strikeBodies";
+import { waysOfRoot } from "../way-playing/waysOfRoot";
 import { solveSecond } from "./solveSecond";
 
 /**
@@ -33,6 +34,7 @@ import { solveSecond } from "./solveSecond";
  * A rate that jumps in the movement below jumps by as much here, so a correction smooths no blow
  * that was played already. Where a second rigid holder has already taken hold, its uncorrected
  * velocity cannot give a jump to the body that the two holders have just brought to one rate.
+ * Likewise, a release into free space changes the reference frame, not the solved world rate.
  *
  * A base that starts or ends at the contact supplies the rate on its free side.
  * Within one base a correction that still displaces a freedom keeps its rate
@@ -94,13 +96,36 @@ export function rateSides(
     (body: number): boolean => {
       if (isMet || ending.length === 0 || starting.length !== 0) return false;
       const holder: number = findPieces(props.pieces, body, second, "right")?.holder ?? -1;
-      if (holder < 0 || !left!.includes(holder) ||
-        findPieces(props.pieces, body, second, "left")?.holder === holder ||
-        !holdsRootWhole(staging, staging.statements[holder]!, body)) return false;
+      const prior = findPieces(props.pieces, body, second, "left")?.holder ?? -1;
+      if (prior === holder) return false;
+      if (holder >= 0 && (!left!.includes(holder) ||
+        !holdsRootWhole(staging, staging.statements[holder]!, body))) return false;
       if (basesAt(staging, seconds, second).some((index) => {
         const { statement, bodies } = staging.statements[index]!;
         return statement.type === "base" && statement.root !== undefined && bodies[0] === body;
       })) return false;
+      if (holder < 0) {
+        if (!ending.includes(prior)) return false;
+        const released = staging.statements[prior]!;
+        const { statement } = released;
+        if (statement.type !== "relation" || statement.meet !== "frames" ||
+          statement.end?.speed !== undefined) return false;
+        // strikeBodies includes every relation boundary, even a release with
+        // no impulse. Only a resolved strike can supply a separate jump here.
+        if (timed.struck && active.some((number) =>
+          timed.struck!.has(number) && staging.statements[number]!.bodies.includes(body),
+        )) return false;
+        // A frame can carry the origin even if a bearing permits the body
+        // to turn. Its release changes the basis of both world rates.
+        for (const axis of ["x", "y", "z"] as const) {
+          const held = statement.hold?.[axis];
+          if (held !== undefined && held.type !== "held" && held.type !== "kept") return false;
+        }
+        // An authored path can supply its own jump. Only the unheld rest
+        // loses the carrier's velocity solely by changing to the world frame.
+        return !waysOfRoot(timed, body).some(({ interval }) =>
+          interval.start <= second && second <= interval.end);
+      }
       return ending.some((index) => {
         const resolved = staging.statements[index]!;
         return resolved.frames.some((frame) => frame.type === "fixed" && frame.body === body) &&
