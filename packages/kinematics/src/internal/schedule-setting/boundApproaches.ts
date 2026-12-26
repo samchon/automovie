@@ -60,7 +60,8 @@ export function boundApproaches(
     for (const one of arrivals.value) {
       const { body, freedom } = one;
       const way: number = lengthOfWay(one);
-      if (freedom === "root" || way === 0) continue;
+      // The pace of its keys leads one that is paced, and has no step of its own here.
+      if (freedom === "root" || way === 0 || one.paced !== null) continue;
       const plan: IApproachPlan = plans.find(
         (other) => other.body === body && other.freedom === freedom && other.meets.some((
           meet,

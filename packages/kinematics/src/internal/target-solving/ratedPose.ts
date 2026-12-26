@@ -15,7 +15,7 @@ import type { IPosedTarget } from "./IPosedTarget";
  *
  * Each freedom that comes to the target goes its own way in its own time, and all arrive at
  * the same place in their movement. What is added to one adds its own rate. Everything else moves
- * as it does.
+ * as it does, and what a pace leads from key to key as that pace says.
  *
  * @param product Rate at the target times the seconds, over the way.
  */
@@ -48,8 +48,8 @@ export function ratedPose(
         };
         const sum: ReturnType<typeof sumAdded> = sumAdded(added, body.body, second, "left");
         const rates: Float64Array = now?.rates?.slice() ?? new Float64Array(body.values.length);
-        for (const { body: number, freedom, way, seconds } of arrivals) {
-          if (number !== body.body) continue;
+        for (const { body: number, freedom, way, seconds, paced } of arrivals) {
+          if (number !== body.body || paced !== null) continue;
           const rate = (component: number): number => (product * way[component]!) / seconds;
           if (freedom === "root")
             velocity = {

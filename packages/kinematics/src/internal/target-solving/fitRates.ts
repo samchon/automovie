@@ -45,7 +45,8 @@ import { speedAsked } from "./speedAsked";
  * The pose is never bent for a speed. A freedom that arrives faster than its movement allows
  * sets off later when nobody states its begin. Where the begin is stated it keeps it: the
  * others take over what they can, and what is then still too fast lowers the speed of the
- * whole target by one share, so everything that is held stays held.
+ * whole target by one share, so everything that is held stays held. The keys of a pace state its begin as well, so
+ * a freedom that a pace leads takes over its part, and the share at which it passes its key follows from that.
  *
  * A frame that moves on does not wait for what meets it. So where a hold or a goal lasts on such a
  * frame the target has the rate of the frame, and an approach that is too short for it tells its miss.
@@ -211,7 +212,8 @@ export function fitRates(
       one === undefined ||
       meet === undefined ||
       meet.isBeginStated ||
-      plan.stands
+      plan.stands ||
+      plan.paced !== null
     ) {
       later.push(plan);
       continue;
@@ -289,7 +291,8 @@ function roomBehind(
  *
  * Along its way a freedom may have the most that its range allows. On either side it may have what its
  * greatest acceleration allows. A cubic that starts at rest and goes the way `w` in the time `T` ends with the
- * acceleration `(4 v T - 6 w) / T²` for a rate `v`. Its other end asks for less within these bounds. A way
+ * acceleration `(4 v T - 6 w) / T²` for a rate `v`. Its other end asks for less within these bounds. One that
+ * starts with a rate `r` goes as one from rest whose way is shorter by `r T / 3`. A way
  * that breaks the limit already from rest to rest has no such rate, so it is not bounded by it.
  *
  * @param addedAt The rate of what is added to a freedom there.
@@ -299,16 +302,17 @@ function boundOf(
   arrivals: readonly IArrival[],
   addedAt: (body: number, freedom: number) => number,
 ): IRateBound | null {
-  const bounds = arrivals.flatMap(({ body, freedom, way: [way], seconds, most }) => {
+  const bounds = arrivals.flatMap(({ body, freedom, way: [whole], seconds, most, paced }) => {
     if (freedom === "root") return [];
+    const way: number = whole! - ((paced ?? 0) * seconds) / 3;
     const ends: [least: number, most: number] = [-Infinity, Infinity];
-    if (most !== null) ends[way! > 0 ? 1 : 0] = way! > 0 ? most : -most;
+    if (most !== null) ends[whole! > 0 ? 1 : 0] = whole! > 0 ? most : -most;
     const { id, rig } = staging.bodies[body]!;
     const change: number = (coordinateLimits(id, rig, freedom).acceleration?.limit.value ?? Infinity) * seconds * seconds;
-    if (change < Infinity && 6 * Math.abs(way!) <= change) {
+    if (change < Infinity && 6 * Math.abs(way) <= change) {
       const added: number = addedAt(body, freedom);
-      ends[0] = Math.max(ends[0], added + (6 * way! - change) / (4 * seconds));
-      ends[1] = Math.min(ends[1], added + (6 * way! + change) / (4 * seconds));
+      ends[0] = Math.max(ends[0], added + (6 * way - change) / (4 * seconds));
+      ends[1] = Math.min(ends[1], added + (6 * way + change) / (4 * seconds));
     }
     return ends[0] === -Infinity && ends[1] === Infinity ? [] : [{ body, freedom, ends }];
   });

@@ -26,6 +26,9 @@ import { sharePace } from "./sharePace";
  * the rate that the row has there, so it does not change the way. Behind the last key a
  * coordinate that still moves runs on as its pace leads it.
  *
+ * Where a target gives a key its rate, because the end that the coordinate moves has a stated speed there, the
+ * share at which the pace passes that key follows from the rate. Every other key keeps the stated share.
+ *
  * Keys that cannot follow each other by their pace in the time between them are told, and are
  * met in that time all the same.
  *
@@ -60,6 +63,17 @@ export function layKeys(
       : rate - (sumAdded(props.added, now.body, second, "left")?.rates[coordinate] ?? 0);
   };
 
+  /** The rate with which an eased pace passes a key at its own share. The rate at the key before runs out evenly beside the way. */
+  const sharedRate = (
+    { peak = 0.5, passes: share = 1 }: { readonly peak?: number; readonly passes?: number },
+    way: number,
+    left: number,
+    time: number,
+  ): number | null => {
+    const step: ReturnType<typeof passes.shapeStep> = passes.shapeStep({ peak, meets: { type: "share", share } });
+    return step.success ? (step.value.product * (way - (left * time) / 2)) / time : null;
+  };
+
   const body = staging.bodies[now.body]!;
   const { start: _start, ...declared } = staging.staging.bodies[now.body]!;
   const at = { type: "instant", id: "" } as const;
@@ -67,15 +81,22 @@ export function layKeys(
     coordinate,
   ) => {
     const { of, axis } = body.rig.coordinates[coordinate]!;
-    const states: readonly (readonly [value: number, rate: number | null])[] = [
+    const own: typeof pace = sharePace(pace, keys.find(({ use }) => use.coordinates.includes(coordinate))!.use, coordinate);
+    const posedAt = ({ knot }: IPosedTarget): IAutoMovieResolvedPose.IBody => (knot.before ?? knot.pose).bodies.find((one) => one.body === now.body)!;
+    // Where a target states a rate, each key gets the one of its share, because the pace states one share for all of them.
+    const asked = own.type === "eased" && own.passes !== undefined && targets.some((one) => posedAt(one).rates !== null) ? own : null;
+    const states: (readonly [value: number, rate: number | null])[] = [
       [now.values[coordinate]!, rateAt(start, coordinate)],
-      ...targets.map(({ second, knot }) => {
-        const posed: IAutoMovieResolvedPose.IBody = knot.pose.bodies.find((
-          one,
-        ) => one.body === now.body)!;
-        return [posed.values[coordinate]!, posed.rates?.[coordinate] ?? rateAt(second, coordinate)] as const;
-      }),
     ];
+    for (const [index, target] of targets.entries()) {
+      const { values, rates } = posedAt(target);
+      const value: number = values[coordinate]!;
+      const stated: number | null = rates?.[coordinate] ?? rateAt(target.second, coordinate);
+      const [last, left] = states[index]!;
+      states.push([value, stated ?? (asked === null
+        ? null
+        : sharedRate(asked, value - last, left ?? now.rates?.[coordinate] ?? 0, target.second - (index === 0 ? start : targets[index - 1]!.second)))]);
+    }
     return {
       address,
       location,
@@ -85,7 +106,7 @@ export function layKeys(
         location,
         body: body.id,
         during: { type: "interval", from: at, to: at },
-        pace: sharePace(pace, keys.find(({ use }) => use.coordinates.includes(coordinate))!.use, coordinate),
+        pace: asked === null ? own : { type: "eased", ...(asked.peak === undefined ? {} : { peak: asked.peak }) },
         keys: states.map(([value, rate]) => ({
           at,
           values: [{ of, ...(axis === null ? {} : { axis }), value, ...(rate === null ? {} : { rate }) }],

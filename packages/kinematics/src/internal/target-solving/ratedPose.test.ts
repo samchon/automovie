@@ -53,7 +53,7 @@ describe("The rates from which those of a target are found", (): void => {
         pose: { bodies: [{ body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(20, 20), velocity: null, rates: null }] },
       },
     };
-    const arrivals = [{ body: 0, freedom: 0, way: Float64Array.of(20), seconds: 2, most: null }];
+    const arrivals = [{ body: 0, freedom: 0, way: Float64Array.of(20), seconds: 2, most: null, paced: null }];
     const [low, high] = valueOf(ratedPose(timed, { pieces: overlayAdded(stated, added), added }, target, arrivals, 1.5)).bodies[0]!.rates!;
     near(low!, (1.5 * 20) / 2 + 2 * Math.PI, 0.5, "the hinge on its way");
     near(high!, 10 + 2 * Math.PI, 0.5, "the other one");

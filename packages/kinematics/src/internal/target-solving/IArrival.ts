@@ -17,4 +17,7 @@ export interface IArrival {
 
   /** The greatest rate along the way that its movement can end with, or `null` where it may set off later. */
   readonly most: number | null;
+
+  /** Rate with which it leaves the target before where a pace leads it from key to key, or `null` where it sets off by itself. */
+  readonly paced: number | null;
 }
