@@ -69,14 +69,15 @@ export function writeFlightPieces(
   let side: Float64Array | null = null;
   for (const way of ways) {
     const cuts: readonly number[] = cutWay(body, way, distance, angle);
+    let next: Float64Array | null = null;
     for (const [index, to] of cuts.entries()) {
       if (index === 0) continue;
       const from: number = cuts[index - 1];
-      const [first, last]: [Float64Array, Float64Array] = [
-        take(way, from),
-        // At a knot the rates of the piece before it count.
-        take(way, way.knots.includes(to) ? Math3.adjacentFloat64(to, false) : to),
-      ];
+      const first: Float64Array = next ?? take(way, from);
+      // At a knot the rates of the piece before it count, and the piece behind it reads its own.
+      const jumps: boolean = way.knots.includes(to);
+      const last: Float64Array = take(way, jumps ? Math3.adjacentFloat64(to, false) : to);
+      next = jumps ? null : last;
       if (side) flip(first, side);
       flip(last, first);
       const written: Float64Array = new Float64Array(28);

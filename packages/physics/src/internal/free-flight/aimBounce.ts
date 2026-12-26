@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryCurve,
   AutoMovieGeometryVector3 as Vector,
 } from "@automovie/geometry";
 import type {
@@ -13,29 +14,13 @@ import type { IFlown } from "./IFlown";
 import { STATE } from "./STATE";
 import { fallFreely } from "./fallFreely";
 import { holdRoot } from "./holdRoot";
+import { prepareAiming } from "./prepareAiming";
 import { readGap } from "./readGap";
 import { readWays } from "./readWays";
 import { walkFlight } from "./walkFlight";
 import { writeRoot } from "./writeRoot";
 
-/**
- * Dimensionless uniform bracket partition count (`16`) across the flight
- * duration to isolate roots of the bounce-time cubic. Rescales with flight
- * duration under time-unit changes.
- */
-const PARTS: number = 16;
-
-/**
- * Dimensionless bisection limit (`53`), matching the 53-bit significand of
- * IEEE 754 binary64 so bracket endpoints meet to machine precision.
- */
-const HALVINGS: number = 53;
-
-/**
- * Dimensionless shooting-correction cap (`16`, Keller 1968). When exhausted
- * without meeting the target tolerance, the closest flight is returned and the
- * miss is reported as a finding.
- */
+/** Greatest number of shots at one touch, dimensionless. Used up, the closest flight counts and its miss is told. */
 const ROUNDS: number = 16;
 
 /**
@@ -47,8 +32,8 @@ const ROUNDS: number = 16;
  *
  * `e (a + g t² / 2) (T - t) - g t (T - t)² / 2 - b t = 0`.
  *
- * Friction, spin, other forces and the end of the face carry the flight off that way. What it then misses is
- * added to the place at which it is aimed.
+ * Friction, spin, other forces and the end of the face carry the flight off that way. What it then misses
+ * corrects the place at which it is aimed.
  *
  * The flight of a body that is no ball, or that meets something which answers too, ends at the touch, and
  * what follows is found with both sides together. It is sent to the touch from which a ball as wide
@@ -156,6 +141,7 @@ export function aimBounce(
       (seconds * seconds) / 2,
     );
     const own: Float64Array = new Float64Array(STATE);
+    const correct = prepareAiming([1, 1, 1]);
     let speed: IAutoMovieVector3 = first;
     let [least, best]: [number, IAutoMovieVector3] = [Infinity, first];
     for (let round: number = 0; round < ROUNDS && least > distance; ++round) {
@@ -167,7 +153,10 @@ export function aimBounce(
       const miss: IAutoMovieVector3 = Vector.subtract(wanted, vector(own, 0));
       if (Vector.length(miss) < least)
         [least, best] = [Vector.length(miss), speed];
-      speed = Vector.addScaled(speed, miss, 1 / seconds);
+      speed = vector(
+        correct([speed.x, speed.y, speed.z], [miss.x / seconds, miss.y / seconds, miss.z / seconds]),
+        0,
+      );
     }
     if (least > distance)
       report.tell("undecided", [...statements, least], `a miss of at most ${distance} metres`, `No begin was found that brings the body to solid ${solid} under the forces that act on it. The best one misses the touch by ${least} metres.`, "Name a solid that is nearer, or change the time.");
@@ -221,30 +210,22 @@ export function aimBounce(
     end: IAutoMovieVector3,
   ): readonly { readonly second: number; readonly speed: IAutoMovieVector3 }[] => {
     const below: number = rise(end);
-    const off = (second: number): number => {
-      const rest: number = time - second;
-      return restitution * (above + (pull * second * second) / 2) * rest
-        - (pull * second * rest * rest) / 2 - below * second;
-    };
+    /** Metres that the pull alone moves it in the whole time. */
+    const fall: number = (pull * time * time) / 2;
     const level: IAutoMovieVector3 = Vector.addScaled(
       Vector.scale(Vector.subtract(end, from), 1 / time),
       gravity,
       -time / 2,
     );
-    return Array.from({ length: PARTS }, (_, part) => part).flatMap((part) => {
-      let [low, high]: [number, number] = [
-        (time * part) / PARTS,
-        (time * (part + 1)) / PARTS,
-      ];
-      const side: boolean = off(low) > 0;
-      if (off(high) > 0 === side || (part === 0 && off(0) === 0)) return [];
-      for (let count: number = 0; count < HALVINGS; ++count) {
-        const second: number = (low + high) / 2;
-        if (off(second) > 0 === side) low = second;
-        else high = second;
-      }
-      const second: number = (low + high) / 2;
-      if (!(second > 0 && second < time * (1 - 1 / 1_048_576))) return [];
+    // The cubic over the time and in parts of it, in the basis of Bernstein.
+    return AutoMovieGeometryCurve.rootsCubicBernstein64([
+      restitution * above,
+      (2 * restitution * above - fall - below) / 3,
+      (restitution * (above + fall) - 2 * below) / 3,
+      -below,
+    ]).flatMap((part) => {
+      const second: number = time * part;
+      if (!(part > 0 && part < 1 - 1 / 1_048_576)) return [];
       return [{
         second,
         speed: Vector.addScaled(level, normal, (pull * second) / 2 - above / second - Vector.dot(level, normal)),
@@ -278,6 +259,7 @@ export function aimBounce(
   }
   let [least, nearest]: [number, Float64Array | null] = [Infinity, null];
   for (const guess of guesses) {
+    const correct = prepareAiming([1, 1, 1]);
     let aim: IAutoMovieVector3 = to;
     let shot: (typeof guesses)[number] | undefined = guess;
     for (let round: number = 0; round < ROUNDS && shot; ++round) {
@@ -298,7 +280,7 @@ export function aimBounce(
       const far: number = Vector.length(miss);
       if (far < least) [least, nearest] = [far, state];
       if (far <= distance) return { state, several };
-      aim = Vector.add(aim, miss);
+      aim = vector(correct([aim.x, aim.y, aim.z], [miss.x, miss.y, miss.z]), 0);
       const before: number = shot.second;
       shot = [...list(aim)].sort(
         (a, b) => Math.abs(a.second - before) - Math.abs(b.second - before),
