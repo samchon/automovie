@@ -35,12 +35,16 @@ const EXACT: number = 1e-6;
 /** How far the skin between the axes of a vault's section stands out of its ellipse. */
 const SQUARE: number = 0.07;
 /**
- * How far the vault may stand in and out of its ellipse halfway between a side and the vertex, the steps in which a tape over it is
- * read, and the share to which it is met, a hundredth of a millimetre.
+ * How far the vault stands out of its ellipse halfway between a side and the vertex, how far a tape may bring it in and out, the steps in
+ * which that tape is read, and the share to which it is met, a hundredth of a millimetre.
+ *
+ * Seen from the front the head forms of helmets follow an oval of the power 2.1 over their widest place (IS 7692:1993, table 2), and 106
+ * living men one of 2.03 (Claus, McManus and Durand 1974, AD-787277). Halfway a power of 2.1 stands 1.7 % out of the ellipse.
  *
  * ESTIMATE: a corner flatter than the lower bound or fuller than the upper one is no skull.
  */
-const CROWN: { readonly least: number; readonly most: number; readonly steps: number; readonly exact: number } = { least: -0.15, most: 0.2, steps: 24, exact: 1e-4 };
+const CROWN: { readonly usual: number; readonly least: number; readonly most: number; readonly steps: number; readonly exact: number } =
+  { usual: 0.017, least: -0.15, most: 0.2, steps: 24, exact: 1e-4 };
 /**
  * Shares of the vault's height over the glabella from which the skin passes from the brow onto the closed vault, and at which it lies on
  * it, before the face and beside it. The sides have no brow and lie on it sooner.
@@ -69,7 +73,7 @@ const FOREHEAD: { readonly slope: readonly [women: number, men: number]; readonl
  * @param glabella Foremost point of the vault's ellipse.
  * @param top Height of the vertex.
  * @param apex Deepest point of the nape, as far as it was measured.
- * @param tape Tape over the head.
+ * @param tape Tape over the skin of the head, if one was measured.
  * @returns The form with the stations of the vault, whose skin the median sets. `vault` takes a point of the
  *   skin over the glabella out of the middle of the vault onto its closed surface, which three sections alone do not hold.
  *   `back` is the head behind the ears, where it is a surface over the height and not over the places of the bones.
@@ -77,7 +81,7 @@ const FOREHEAD: { readonly slope: readonly [women: number, men: number]; readonl
 export function layHumanSkull(
   form: IHumanLimbForm, joints: readonly AutoMovieVector3Tuple[], glabella: AutoMovieVector3Tuple, top: number,
   head: { readonly length: number; readonly cephalicIndex: number; readonly circumference: number }, neck: IHumanNeck,
-  sex: IAutoMovieHumanBodyMeasures["sex"], apex: IApex, tape: ITape,
+  sex: IAutoMovieHumanBodyMeasures["sex"], apex: IApex, tape: ITape | undefined,
 ): {
   readonly laid: IHumanLimbForm; readonly vault: (point: AutoMovieVector3Tuple) => AutoMovieVector3Tuple; readonly back: IHumanHeadBack;
 } {
@@ -116,7 +120,7 @@ export function layHumanSkull(
     const before: number = Math.max(0, z);
     return 1 + 4 * SQUARE * x * x * z * z + 4 * crown * x * x * y * y + forehead * y * y * before * before * before;
   };
-  const crown: number = fillCrown(tape, (y, z, share): AutoMovieVector3Tuple => {
+  const crown: number = tape === undefined ? CROWN.usual : fillCrown(tape, (y, z, share): AutoMovieVector3Tuple => {
     const x: number = Math.sqrt(Math.max(0, 1 - y * y - z * z));
     const far: number = stand(x, y, z, share);
     return [side * x * far, up + vault.high * y * far, 0];

@@ -15,8 +15,6 @@ import type { IHumanSkeletonLaw } from "../../head/IHumanSkeletonLaw";
 import { humanHeadJointsOf } from "../../head/head-joints/humanHeadJointsOf";
 import { humanBitragionBreadth } from "../../head/head-landmarks/humanBitragionBreadth";
 import { humanHeadLandmarksOf } from "../../head/head-landmarks/humanHeadLandmarksOf";
-import { HUMAN_HEADBOARD_MEANS } from "../../head/head-prior/HUMAN_HEADBOARD_MEANS";
-import { HUMAN_MEASURE_TABLE } from "../../measure-estimate/HUMAN_MEASURE_TABLE";
 import { HUMAN_HEAD_FORM } from "../limb/HUMAN_HEAD_FORM";
 import { HUMAN_HEAD_SITES } from "../limb/HUMAN_HEAD_SITES";
 import type { IHumanLimbForm } from "../limb/IHumanLimbForm";
@@ -58,10 +56,13 @@ const STAY: readonly (readonly [turn: number, places: readonly number[]])[] = [
   ...[-30, -60].map((turn) => [turn, [0, 0.5, 1, 1.3, 1.6, 1.9, 2.2]] as const), [-45, [2.6]], [-90, [0, 0.3, 0.6, 0.9, 1.2, 1.52]],
 ];
 /**
- * Mean tape from ear to ear over the top of the head, women then men (Gordon et al. 1989, NATICK/TR-89/044, measure 16). Over a half
- * ellipse of the mean breadth and height it would be 11.6 and 11.5 mm shorter, so the parietal bones stand out of that.
+ * How much longer than the skin a tape over the top of the head is, women then men. It is drawn over the pressed hair and the roots of the
+ * ears (NATICK/TR-88/043).
+ *
+ * ESTIMATE: the mean tapes of 336.4 and 353.3 mm (Gordon et al. 1989) less the 331 and 350 of a skin with the mean breadth and height
+ * and the usual fullness of `layHumanSkull`. Nobody measured both on the same people.
  */
-const CROWN: readonly [women: number, men: number] = [336.4, 353.3];
+const HAIR: readonly [women: number, men: number] = [5.4, 3.3];
 /** Shares of the way from the menton to the throat at which the floor under the chin is held on its line. */
 const FLOOR: readonly number[] = [0.08, 0.2, 0.35, 0.5, 0.62, 0.75, 0.88];
 
@@ -119,7 +120,7 @@ export function layHumanHead(
   ];
   const { laid, vault, back }: ReturnType<typeof layHumanSkull> = layHumanSkull(form, bones, brow, eye[1] + above, head, neck, measures.sex, {
     ...(deepBelow !== undefined && { up: ear[1] - deepBelow }), ...(deepBehind !== undefined && { ahead: ear[2] - deepBehind }),
-  }, { arc: arc ?? crownArc(measures.sex, head.length * head.cephalicIndex / 100, eye[1] + above - ear[1]), ear });
+  }, arc === undefined ? undefined : { arc: arc - HAIR[measures.sex === "female" ? 0 : 1], ear });
   const sections: IHumanLimbTube = prepareHumanLimbTube(
     laid,
     bones,
@@ -173,14 +174,6 @@ export function layHumanHead(
       (front(left, height + span) - front(left, height - span)) / (2 * span))),
     side: prepareLook(tube, carry, BESIDE, [1, 2, 0]),
   };
-}
-
-/** Tape over the head of a person who states none: that of the survey, as much longer as the breadth and the height over the ears are on average. */
-function crownArc(sex: IAutoMovieHumanBodyMeasures["sex"], breadth: number, height: number): number {
-  const own: 0 | 1 = sex === "female" ? 0 : 1;
-  const { headBreadth: [wide] } = HUMAN_MEASURE_TABLE[sex];
-  const { tragion: [, high] } = HUMAN_HEADBOARD_MEANS[own];
-  return CROWN[own] * (breadth / wide! + height / high) / 2;
 }
 
 /** A point before or behind the bones lies on the median plane, without what rounding leaves of its side. */

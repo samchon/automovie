@@ -292,9 +292,9 @@ export interface IAutoMovieHumanHeadIdentity {
 
   /**
    * Bitragion coronal arc: the surface arc from tragion to tragion over the top
-   * of the head in the coronal plane, a taut tape (ANSUR 1988), millimetres.
-   * Absent: ANSUR 1988's women's or men's mean, as much longer or shorter as the
-   * breadth of the head and its height over the tragion are on average.
+   * of the head in the coronal plane, a taut tape over the pressed hair (ANSUR
+   * 1988), millimetres. Absent: the vault keeps its usual shape over the breadth
+   * and the height of the head.
    *
    * @exclusiveMinimum 0
    */
