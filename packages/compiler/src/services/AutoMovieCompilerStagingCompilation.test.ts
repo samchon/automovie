@@ -60,7 +60,7 @@ describe("Compilation of a staging", (): void => {
     const results = Array.from({ length: times }, () => read(db, (context) => run(context, { staging })));
     db.close();
     return results.map((result) => {
-      assert.ok(result.success, JSON.stringify(result.errors));
+      if (!result.success) assert.fail(JSON.stringify(result.errors));
       return result.value;
     });
   };
