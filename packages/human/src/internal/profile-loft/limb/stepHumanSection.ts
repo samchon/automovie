@@ -54,9 +54,9 @@ export function stepHumanSection(
   if (size[0] === undefined) return { ...lay([breadth + rest - (size[1]! - depth), size[1]!]), square, held };
   if (size[1] === undefined) return { ...lay([size[0], depth + rest - (size[0] - breadth)]), square, held };
   const [now, trial] = [square, square + TRIAL].map(roundHumanSection) as [ReturnType<typeof roundHumanSection>, ReturnType<typeof roundHumanSection>];
-  const more: number = tapeHumanSkin(Float64Array.from(HUMAN_TAPE_DIRECTIONS, ({ cos, sin, square: wave }, i) => {
+  const more: number = tapeHumanSkin(Float64Array.from(HUMAN_TAPE_DIRECTIONS, ({ cos, sin }, i) => {
     const [x, y]: [number, number] = [cos / across, sin / (sin < 0 ? half : ahead)];
-    return radii[i]! + trial(x, y, wave) - now(x, y, wave);
+    return radii[i]! + trial(x, y) - now(x, y);
   }));
   const wanted: number = square + (rest - (size[0] + size[1] - breadth - depth)) * Math.PI / 2 * TRIAL / (more - tapeHumanSkin(radii));
   const near: number = Math.min(SQUARE[1], Math.max(SQUARE[0], wanted));

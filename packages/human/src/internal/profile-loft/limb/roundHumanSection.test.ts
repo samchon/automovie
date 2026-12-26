@@ -7,7 +7,7 @@ const [ACROSS, AHEAD]: [number, number] = [140, 100];
 
 const draw = (square: number): [number, number][] => Array.from({ length: 360 }, (_, i) => {
   const turn: number = i * Math.PI / 180;
-  const radius: number = roundHumanSection(square)(Math.cos(turn) / ACROSS, Math.sin(turn) / AHEAD, 1 - Math.cos(4 * turn));
+  const radius: number = roundHumanSection(square)(Math.cos(turn) / ACROSS, Math.sin(turn) / AHEAD);
   return [radius * Math.cos(turn), radius * Math.sin(turn)];
 });
 const long = (points: readonly (readonly [number, number])[]): number =>
@@ -21,9 +21,17 @@ describe("the outline of a section", (): void => {
   });
 
   test("stands out by its share where both axes count alike", (): void => {
-    for (const square of [0.05, 0.2, 0.35])
-      assert.ok(Math.abs(roundHumanSection(square)(0.01, 0.01, 2) / roundHumanSection(0)(0.01, 0.01, 2) - 1 - square) < 1e-12);
-    assert.ok(Math.abs(roundHumanSection(-0.2)(0.01, 0.01, 2) / roundHumanSection(0)(0.01, 0.01, 2) - 0.8) < 1e-12);
+    for (const square of [-0.2, 0.05, 0.2, 0.35])
+      assert.ok(Math.abs(roundHumanSection(square)(0.01, 0.01) / roundHumanSection(0)(0.01, 0.01) - 1 - square) < 1e-12);
+  });
+
+  test("stands in the same way however broad the section is", (): void => {
+    const share = (across: number, ahead: number): number => roundHumanSection(-0.2)(across, ahead) / roundHumanSection(0)(across, ahead);
+    for (const [across, ahead] of [[3, 4], [4, 3], [1, 5]] as const)
+      assert.ok(Math.abs(share(across, ahead) - share(across / 7, ahead / 7)) < 1e-12 && share(across, ahead) > 0.8);
+    // Nowhere farther in than where both axes count alike, on a section twice as broad as deep too.
+    const least: number = Math.min(...Array.from({ length: 91 }, (_, i) => share(Math.cos(i * Math.PI / 180) / 2, Math.sin(i * Math.PI / 180))));
+    assert.ok(Math.abs(least - 0.8) < 1e-3, `${least}`);
   });
 
   test("grows with its corners all the way, and passes over an ellipse without a jump", (): void => {

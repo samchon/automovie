@@ -39,27 +39,33 @@ export function shapeHumanLimb(
 ): IHumanLimbSkin {
   /** Runs through the stations that have a value of their own. */
   const line = (
-    value: (station: IHumanLimbForm.IStation, radius: number) => number | null, on?: IHumanLimbForm.IStation["corner"],
+    value: (station: IHumanLimbForm.IStation, radius: number) => number | null, on?: IHumanLimbForm.IStation["corner"], leans?: boolean,
   ): (place: number) => number => {
     const [places, values]: [number[], number[]] = [[], []];
     let corner: number | undefined;
+    let lean: readonly [number, number] | undefined;
     stations.forEach((station, i) => {
       const own: number | null = value(station, radii[i]!);
       if (own === null) return;
       if (on && station.corner === on) corner = places.length;
+      if (leans && station.lean !== undefined) lean = [places.length, station.lean];
       places.push(station.place);
       values.push(own);
     });
-    if (!even) return lineHumanStations(places, values, corner);
+    if (!even) return lineHumanStations(places, values, corner, lean);
     // The same line in the mirror of its first point, which it therefore passes without a slope.
     const [first, ...rest]: number[] = places;
     return lineHumanStations(
       [...rest.map((place) => 2 * first! - place).reverse(), ...places], [...values.slice(1).reverse(), ...values],
-      corner === undefined ? undefined : corner + rest.length);
+      corner === undefined ? undefined : corner + rest.length, lean && [lean[0] + rest.length, lean[1]]);
   };
-  const breadth: (place: number) => number = line(({ ratio, alone }, radius) => (alone === "front" ? null : 2 * radius / (1 + ratio)));
+  // Each side runs as a line of its own from the bone. Lines of the breadth and of the middle would both be level at the narrowest
+  // station, and the outer side of a shoulder with them, wherever it falls there.
+  const [inner, outer]: ((place: number) => number)[] = [1, -1].map((way) =>
+    line(({ ratio, alone, side }, radius) => (alone && alone !== "side" ? null : (2 / (1 + ratio) + way * side) * radius), undefined, true));
+  const breadth = (place: number): number => (inner!(place) + outer!(place)) / 2;
   const before = ({ front, ratio, alone }: IHumanLimbForm.IStation, radius: number): number | null =>
-    (alone === "side" ? null : (front + 2 * ratio / (1 + ratio)) * radius);
+    (alone && alone !== "front" ? null : (front + 2 * ratio / (1 + ratio)) * radius);
   // The front half bends where the front does, so the middle runs on through the bend.
   const depth: (place: number) => number = line((station, radius) => {
     const skin: number | null = before(station, radius);
@@ -69,7 +75,7 @@ export function shapeHumanLimb(
   const square: (place: number) => number = line((station) => (station.alone ? null : station.square));
   // The quarters meet on the axes, where neither of the two shows.
   const squareAhead: (place: number) => number = line((station) => (station.alone ? null : station.squareAhead ?? station.square));
-  const side: (place: number) => number = line((station, radius) => (station.alone ? null : station.side * radius));
+  const side = (place: number): number => (inner!(place) - outer!(place)) / 2;
   // The front and the back run as lines of their own from the bone, so neither follows the other nor the middle between them.
   const ahead: (place: number) => number = line(before, "front");
   const behind: (place: number) => number = line((station, radius) =>
@@ -148,14 +154,13 @@ export function shapeHumanLimb(
       ? HUMAN_TAPE_DIRECTIONS[direction] : undefined;
     const sinTurn: number = grid?.sin ?? AutoMovieGeometryMath.sin(turn);
     const cosTurn: number = grid?.cos ?? AutoMovieGeometryMath.cos(turn);
-    const wave: number = grid?.square ?? 1 - AutoMovieGeometryMath.cos(4 * turn);
     let deep: number = sinTurn < 0 ? cachedBehind : cachedDepth;
     const filled: number = sinTurn < 0 ? cachedOverBehind : cachedOverFront;
     if (filled !== 0) {
       const aside: number = AutoMovieGeometryMath.shortestDegrees(direction - (sinTurn < 0 ? 270 : 90)) / HUMAN_MEDIAN_CORNER.width;
       deep += filled * (1 - AutoMovieGeometryMath.exp(-aside * aside));
     }
-    let radius: number = (sinTurn < 0 ? cachedRound : cachedRoundAhead)(cosTurn / cachedBreadth, sinTurn / deep, wave);
+    let radius: number = (sinTurn < 0 ? cachedRound : cachedRoundAhead)(cosTurn / cachedBreadth, sinTurn / deep);
     for (let i: number = 0; i < activeCount; ++i) {
       const roundOff: number = AutoMovieGeometryMath.shortestDegrees(direction - activeDir[i]!) / activeWidth[i]!;
       if (roundOff > SPANS || roundOff < -SPANS) continue;

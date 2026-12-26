@@ -14,7 +14,7 @@ test.each([-0.02, 0, 0.02, 0.05, 0.1])("the width between breasts is the same on
   for (const direction of [40, 46, 52]) {
     const radius = (degrees: number): number => {
       const turn: number = degrees * Math.PI / 180;
-      return raiseHumanBust(round(Math.cos(turn) / ACROSS, Math.sin(turn) / AHEAD, 1 - Math.cos(4 * turn)),
+      return raiseHumanBust(round(Math.cos(turn) / ACROSS, Math.sin(turn) / AHEAD),
         { place: 2, half: 34.5, fold: 0.24, upper: 0.48, height: OUT, direction }, degrees, 0);
     };
     const points: IAutoMovieVector3[] = Array.from({ length: 180 }, (_, i) => {

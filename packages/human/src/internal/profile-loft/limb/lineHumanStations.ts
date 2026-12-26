@@ -14,19 +14,24 @@ const STEEPEST: number = 3;
  *
  * @param places Places of the stations, upwards, at least two on each side of a corner.
  * @param corner The station at which two forms meet at an angle, as the breastbone and the throat do. One line ends there
- *   and another begins.
+ *   and another begins. At the first station only the other one is left.
+ * @param lean A station and the slope with which the line passes it instead, for a size that carries more on it than the line.
  * @reference Hyman (1983), "Accurate monotonicity preserving cubic interpolation", SIAM J Sci Stat Comput 4:645-654.
  */
-export function lineHumanStations(places: readonly number[], sizes: readonly number[], corner?: number): (place: number) => number {
-  if (corner !== undefined) {
-    const before: (place: number) => number = lineHumanStations(places.slice(0, corner + 1), sizes.slice(0, corner + 1));
-    const after: (place: number) => number = lineHumanStations(places.slice(corner), sizes.slice(corner));
+export function lineHumanStations(
+  places: readonly number[], sizes: readonly number[], corner?: number, lean?: readonly [station: number, slope: number],
+): (place: number) => number {
+  if (corner) {
+    const before: (place: number) => number = lineHumanStations(places.slice(0, corner + 1), sizes.slice(0, corner + 1), undefined, lean);
+    const after: (place: number) => number =
+      lineHumanStations(places.slice(corner), sizes.slice(corner), undefined, lean && [lean[0] - corner, lean[1]]);
     return (place: number): number => (place < places[corner]! ? before(place) : after(place));
   }
   const last: number = places.length - 1;
   const rises: number[] = places.slice(1).map((place, i) => (sizes[i + 1]! - sizes[i]!) / (place - places[i]!));
   const spline: IAutoMovieNaturalCubicSpline = AutoMovieGeometryNaturalSpline.create(places, sizes);
   const slopes: number[] = places.map((place, i) => {
+    if (lean?.[0] === i) return lean[1];
     const [below, above]: [number, number] = [rises[Math.max(0, i - 1)]!, rises[Math.min(last - 1, i)]!];
     if (below * above <= 0) return 0;
     const steepest: number = STEEPEST * Math.min(Math.abs(below), Math.abs(above));

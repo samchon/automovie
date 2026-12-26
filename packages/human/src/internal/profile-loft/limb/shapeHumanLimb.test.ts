@@ -32,6 +32,24 @@ test("a hollow before the bones alone leaves the sides, the front and the back",
     assert.ok(Math.abs(hollow.radius(1, direction) - 0.8 * plain.radius(1, direction)) < 1e-9, `${direction}`);
 });
 
+test("a station that gives its back alone leaves the front and the sides to its neighbours", (): void => {
+  const [plain, back270]: [IHumanLimbSkin, IHumanLimbSkin] = [shape(), shape({ alone: "behind", behind: 1.2, ratio: 0.5, front: 0.6 })];
+  for (const direction of [0, 90, 180])
+    assert.ok(Math.abs(back270.radius(1, direction) - plain.radius(1, direction)) < 1e-9, `${direction}`);
+  assert.ok(Math.abs(back(back270, 1) - 1.2 * RADIUS) < 1e-9);
+});
+
+test("an outer side that falls from station to station is level at none of them, though the section is narrowest there", (): void => {
+  // Half breadths of 50, 40 and 48 whose outer side lies 60, 52 and 44 from the bone, as from the shoulder to the upper arm.
+  const [halves, outer] = [[50, 40, 48], [60, 52, 44]] as const;
+  const stations: IHumanLimbForm.IStation[] = halves.map((half, place) => ({ place, girth: {}, ratio: 1, square: 0, side: (half - outer[place]!) / half, front: 0 }));
+  const skin: IHumanLimbSkin = shapeHumanLimb({ stations, swellings: {}, reach: { from: 0, root: 0, to: 2, depth: 0 } }, halves, {});
+  const out = (place: number): number => skin.radius(place, 180) - skin.middle(place)[0];
+  outer.forEach((own, place) => assert.ok(Math.abs(out(place) - own) < 1e-9, `${place}`));
+  // The straight way falls by 0.8 within a tenth of a bone.
+  for (let place: number = 0.1; place < 2; place += 0.1) assert.ok(out(place - 0.05) - out(place + 0.05) > 0.4, `at ${place}`);
+});
+
 test("it changes nothing before the bones, beside them or at the other stations", (): void => {
   const [plain, flat] = [shape(), shape({ behind: 0.9 })];
   for (const place of [0, 1, 2]) for (const direction of [0, 45, 90, 135, 180])

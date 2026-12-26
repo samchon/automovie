@@ -14,7 +14,7 @@ const draw = ({ radius, ratio, square }: Section, muscle: number, behind: number
     const turn: number = i * Math.PI / 180;
     const [across, ahead]: [number, number] = [2 * radius / (1 + ratio), 2 * radius * ratio / (1 + ratio)];
     const bump = (from: number): number => muscle * Math.exp(-(((i - from) / 32) ** 2));
-    return roundHumanSection(square)(Math.cos(turn) / across, Math.sin(turn) / (i > 180 ? behind ?? ahead : ahead), 1 - Math.cos(4 * turn)) + bump(58) + bump(122);
+    return roundHumanSection(square)(Math.cos(turn) / across, Math.sin(turn) / (i > 180 ? behind ?? ahead : ahead)) + bump(58) + bump(122);
   });
 const near = (actual: number, expected: number, tolerance: number): void =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is not ${expected}`);

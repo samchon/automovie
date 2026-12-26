@@ -16,6 +16,12 @@ describe("lineHumanStations", (): void => {
     for (let place: number = PLACES[0]!; place < PLACES[3]!; place += 0.01) assert.ok(line(place) >= 1000 - 1e-9, `${line(place)} at ${place}`);
   });
 
+  test("passes one station with a slope that is asked for, and all of them where they are", (): void => {
+    const line: (place: number) => number = lineHumanStations(PLACES, SIZES, undefined, [1, 40]);
+    PLACES.forEach((place, i) => assert.ok(Math.abs(line(place) - SIZES[i]!) < 1e-9));
+    assert.ok(Math.abs((line(PLACES[1]! + 1e-5) - line(PLACES[1]! - 1e-5)) / 2e-5 - 40) < 0.1);
+  });
+
   test("runs on beside a tube of one size without a pinch", (): void => {
     const line: (place: number) => number = lineHumanStations([0, 1, 1.4, 2], [90, 60, 50, 50]);
     let before: number = line(0);
@@ -31,6 +37,13 @@ describe("lineHumanStations", (): void => {
     for (let place: number = 2; place <= 3; place += 0.05) assert.ok(Math.abs(line(place) - (10 + 10 * (place - 2))) < 1e-9, `${line(place)} at ${place}`);
     assert.ok(line(1.9) > 11, "the chest still falls just before the notch");
     assert.equal(line(1), 30);
+  });
+
+  test("has the same line behind a corner when nothing before it is left", (): void => {
+    const [whole, rest]: ((place: number) => number)[] = [
+      lineHumanStations([0, 1, 2, 2.4, 3], [40, 30, 10, 14, 25], 2), lineHumanStations([2, 2.4, 3], [10, 14, 25], 0),
+    ] as ((place: number) => number)[];
+    for (let place: number = 2; place <= 3; place += 0.05) assert.ok(Math.abs(whole!(place) - rest!(place)) < 1e-9, `at ${place}`);
   });
 
   // A shank above its ankle, in millimetres. Its least station has one neighbour 34 below and one 38 above, and the next is far off.

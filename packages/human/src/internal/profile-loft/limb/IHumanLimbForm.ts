@@ -55,7 +55,7 @@ export namespace IHumanLimbForm {
     readonly front: number;
     /**
      * Skin of the outer side of a hanging limb from the bone, in millimetres, where the
-     * person's own points set it. It lies at 180 degrees, against the side axis. The section
+     * person's own points set it. It is the farthest point of the section against the side axis, as a calliper meets it. The section
      * moves sideways to it, and `side` only starts the search. Only a form that is laid on a
      * person has it.
      */
@@ -63,7 +63,9 @@ export namespace IHumanLimbForm {
     /** Skin at the end of the side axis from the bone, in millimetres, where the person's own points set the half breadth. Together with `outside` the two are the farthest points of the section to either side. Only a form that is laid on a person has it. */
     readonly beside?: number;
     /** The station gives this side of the skin and nothing else. The lines of the others run on past it. */
-    readonly alone?: "front" | "side";
+    readonly alone?: "front" | "side" | "behind";
+    /** Slope with which the line of the half breadths passes the station, in millimetres for a bone. The search for the tapes sets it where the section is the least one, for the marks beside it lean on it. */
+    readonly lean?: number;
     /**
      * The person's own breadth and depth, where they are stated, set the section
      * here. `ratio` and `square` then only start the search. Those of the chest are
