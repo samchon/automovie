@@ -7,11 +7,12 @@ import type {
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
 
+import { bindCouplings } from "./bindCouplings";
 import { checkTracks } from "./checkTracks";
 import { mapChanged } from "./mapChanged";
 import { writeTracks } from "./writeTracks";
 
-/** Bind each shared clock once, before ranking, unrolling or repairing its statements. */
+/** Bind group declarations once, before ranking, unrolling or repairing their statements. */
 export function coordinateTracks(staging: IAutoMovieStaging, report: Reading.IReadingReport): IAutoMovieStaging {
   const path: (string | number)[] = [];
   return visit(staging);
@@ -26,18 +27,23 @@ export function coordinateTracks(staging: IAutoMovieStaging, report: Reading.IRe
     path.push("statements", index);
     let result: IAutoMovieStagingStatement = node;
     if (node.type === "group") {
-      const group: IAutoMovieStagingGroup = visit(node);
+      const inside: IAutoMovieStagingGroup = visit(node);
+      const group: IAutoMovieStagingGroup = inside.bindings === undefined
+        ? inside
+        : bindCouplings(inside, inside.bindings, report, [...path, "bindings"]);
       if (group.tracks === undefined) result = group;
       else if (checkTracks(group, group.tracks, report, [...path, "tracks"])) result = writeTracks(group, group.tracks);
       else {
-        const { tracks: _, ...rest } = group;
+        const { tracks: _, ...rest }: IAutoMovieStagingGroup = group;
         result = rest;
       }
     } else if (node.type === "cycle") {
-      const members: IAutoMovieStagingCycle["members"] = mapChanged(node.members, (one, i) => nested(one, "members", i));
+      const members: IAutoMovieStagingCycle["members"] = mapChanged(node.members,
+        (one: IAutoMovieStagingCycle["members"][number], i: number): IAutoMovieStagingCycle["members"][number] => nested(one, "members", i));
       if (members !== node.members) result = { ...node, members };
     } else {
-      const groups: IAutoMovieStagingChoice["groups"] = mapChanged(node.groups, (one, i) => nested(one, "groups", i));
+      const groups: IAutoMovieStagingChoice["groups"] = mapChanged(node.groups,
+        (one: IAutoMovieStagingChoice["groups"][number], i: number): IAutoMovieStagingChoice["groups"][number] => nested(one, "groups", i));
       if (groups !== node.groups) result = { ...node, groups };
     }
     path.length -= 2;
