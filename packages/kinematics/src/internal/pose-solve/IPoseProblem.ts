@@ -1,6 +1,7 @@
 import type {
   AutoMovieStagingUnit,
   IAutoMovieResolvedRig,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
@@ -52,6 +53,13 @@ export interface IPoseProblem {
 
   /** Unknowns that stay where they are as far as wishes for joints that contradict stronger ones let them. */
   readonly posture?: IPoseProblem.IPosture;
+
+  /**
+   * The wishes for a place that no pose can meet, so what they miss stays, by their numbers. Each has the
+   * way in the world along which its chain ends stretched, or `null` where that place moves along. Absent,
+   * none is known.
+   */
+  readonly beyond?: ReadonlyMap<number, IAutoMovieVector3 | null>;
 
   /**
    * What was left out or assumed, whatever the pose is. The search adds what it could not

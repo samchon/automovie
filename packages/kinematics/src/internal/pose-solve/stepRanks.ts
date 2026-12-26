@@ -10,6 +10,7 @@ import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
 import { MET } from "./MET";
+import { curveRows } from "./curveRows";
 import { linesToward } from "./linesToward";
 
 /**
@@ -18,19 +19,23 @@ import { linesToward } from "./linesToward";
  * The first rank is the room around the pose, passed as implicit diagonal bounds plus sparse
  * linear limits (avoiding O(D^2) diagonal materialization). The last rank is the cost of the
  * answer rather than the shortness of the step, so unknowns are counted from where that cost
- * is least.
+ * is least. A rank with a wish that no pose can meet also has the curve of what that wish misses.
  *
  * @param radius Greatest change, as a part of the longest step of each unknown.
  * @param keep Tells the rows that only keep what the pose has. Then the shortest step is
  *   taken, which brings the other rows back.
  */
 export function stepRanks(
-  { freedoms, ranks }: IPoseProblem,
-  { rows, ease, box }: IPoseState,
+  problem: IPoseProblem,
+  state: IPoseState,
   radius: number,
   keep: ((row: IPoseRow, rank: number) => boolean) | null,
 ): IAutoMovieStagingResult<IRankedStep> {
+  const { freedoms, ranks, beyond } = problem;
+  const { rows, ease, box } = state;
   const size: number = freedoms.length;
+  const curves: readonly (readonly Float64Array[])[] = rows.map((_, rank) =>
+    beyond === undefined ? [] : curveRows(problem, state, rank));
   const weights: Float64Array =
     keep === null
       ? ease.weights
@@ -48,7 +53,7 @@ export function stepRanks(
     return sum;
   };
   let totalRows: number = 0;
-  for (let r: number = 0; r < rows.length; ++r) totalRows += rows[r]!.length;
+  for (let r: number = 0; r < rows.length; ++r) totalRows += rows[r]!.length + curves[r]!.length;
 
   /** Build the implicit-diagonal room rank for one sense without allocating a D x D matrix. */
   const buildRoom = (lines: readonly IPoseBox.ILine[]): IStructuredRank => {
@@ -86,12 +91,20 @@ export function stepRanks(
     const structuredRanks: IStructuredRank[] = [
       buildRoom(linesToward(box, sense)),
       ...rows.map((own: readonly IPoseRow[], rank: number): IStructuredRank => {
-        const count: number = own.length;
+        const curve: readonly Float64Array[] = curves[rank]!;
+        const count: number = own.length + curve.length;
         const changes: Float64Array[] = new Array<Float64Array>(count);
         const lower: Float64Array = new Float64Array(count);
         const upper: Float64Array = new Float64Array(count);
         const rowWeights: Float64Array = new Float64Array(count);
-        for (let index: number = 0; index < count; ++index) {
+        for (const [index, change] of curve.entries()) {
+          const place: number = own.length + index;
+          changes[place] = change;
+          lower[place] = about(change);
+          upper[place] = lower[place]!;
+          rowWeights[place] = 1;
+        }
+        for (let index: number = 0; index < own.length; ++index) {
           const row: IPoseRow = own[index]!;
           const kept: boolean = keep !== null && keep(row, rank);
           const change: Float64Array =
@@ -187,7 +200,8 @@ export function stepRanks(
     value: {
       step: stepOf(program),
       promised: ranks.map((_: IPoseProblem.IRank, rank: number): IPoseMiss => {
-        const missed: Float64Array = program.missed[rank + 1]!;
+        // A curve is no wish, so what is left of it is none.
+        const missed: Float64Array = program.missed[rank + 1]!.subarray(0, rows[rank]!.length);
         const most: number = missed.reduce(
           (greatest: number, miss: number): number =>
             Math.max(greatest, Math.abs(miss)),

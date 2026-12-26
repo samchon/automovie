@@ -1,19 +1,21 @@
 import { takeStaged } from "../staged-answers/takeStaged";
+import type { IAskedPlace } from "./IAskedPlace";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
 import type { IProvenMiss } from "./IProvenMiss";
+import { placeOfAsk } from "./placeOfAsk";
+import { provePlace } from "./provePlace";
 import { proveSpan } from "./proveSpan";
 import { proveValue } from "./proveValue";
-
-const PLACES: readonly string[] = ["x", "y", "z"];
 
 /**
  * Prove of missed wishes that no pose within the ranges can meet them.
  *
- * A place, or a distance of two frames, is compared with what the chains to both frames can
- * span at all. A value is compared with the ranges of its coordinates. Directions of a turn
- * and frames that a rule makes are not proven here, so their misses stay without a proof.
+ * A place, also that of a surface over a plane, or a distance of two frames, is compared with what
+ * the chains to both frames can span at all. A value is compared with the ranges of its coordinates.
+ * Directions of a turn and frames that a rule makes are not proven here, so their misses stay without
+ * a proof.
  */
 export function proveMisses(
   problem: IPoseProblem,
@@ -66,29 +68,11 @@ export function proveMisses(
         findings,
       );
       if (proof !== null) found.push({ statement, parts: [null], ...proof });
-    } else if (
-      ask.type === "place" ||
-      (ask.type === "hold" &&
-      ask.surfaces === null)
-    ) {
-      const places: readonly IPoseRow[] = own.filter(
-        ({ part }) => part !== null && PLACES.includes(part),
-      );
-      const lacking: IPoseRow | undefined = places.find(
-        (row: IPoseRow): boolean => missed.includes(row),
-      );
-      if (lacking === undefined) continue;
-      const [a, b] = ask.type === "place"
-        ? [ask.in, ask.frame]
-        : [ask.a, ask.b];
-      const proof = takeStaged(
-        proveSpan(problem, scene, a, b, places, lacking.tolerance),
-        findings,
-      );
-      if (proof !== null)
-        found.push({ statement, parts: places.map((
-        { part },
-      ) => part), ...proof });
+    } else {
+      const placed: IAskedPlace | null = placeOfAsk(ask);
+      if (placed === null) continue;
+      const proof = takeStaged(provePlace(problem, scene, placed, own), findings);
+      if (proof !== null) found.push({ statement, ...proof });
     }
   }
   return found;

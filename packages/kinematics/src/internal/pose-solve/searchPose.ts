@@ -15,6 +15,7 @@ import { followBase } from "./followBase";
 import { keepPosture } from "./keepPosture";
 import { leaveSaddle } from "./leaveSaddle";
 import { movePose } from "./movePose";
+import { placeOfAsk } from "./placeOfAsk";
 import { proveMisses } from "./proveMisses";
 import { readState } from "./readState";
 import { solveSteps } from "./solveSteps";
@@ -75,6 +76,10 @@ export function searchPose(problem: IPoseProblem): ISolvedSteps {
     }
   }
 
+  // What no pose can meet is known before the first step, so no round goes into a try to meet it.
+  const beyond: NonNullable<IPoseProblem["beyond"]> = findBeyond(problem, begun);
+  if (beyond.size > 0) return searchBeyond({ ...problem, beyond }, begun, restored);
+
   const { rounds, state, nearest } = tryDirect(problem, begun, limit - restored);
   const spent: number = restored + rounds;
   if (state !== null)
@@ -86,7 +91,37 @@ export function searchPose(problem: IPoseProblem): ISolvedSteps {
     : stated
       ? followBase(problem, begun, limit - spent)
       : solveSteps(problem, begun, limit - spent);
-  const found: ISolvedSteps = { ...solved, rounds: spent + solved.rounds };
+  return shareOut(problem, begun, { ...solved, rounds: spent + solved.rounds }, stated);
+}
+
+/** List the wishes for a place that no pose can meet, by what a pose misses. */
+function findBeyond(problem: IPoseProblem, state: IPoseState): NonNullable<IPoseProblem["beyond"]> {
+  const { ground, ranks } = problem;
+  const misses: boolean = state.misses.some(({ most }, rank: number): boolean =>
+    most > 1 && (ranks[rank]!.phase === 1 || ranks[rank]!.phase === 2),
+  );
+  return new Map(misses
+    ? proveMisses(problem, state).flatMap(({ statement, toward }) =>
+        placeOfAsk(ground.asks.get(statement)![0]!) === null ? [] : [[statement, toward ?? null] as const])
+    : []);
+}
+
+/** Search the nearest pose to places that no pose can meet. The ranks count from the first step. */
+function searchBeyond(problem: IPoseProblem, begun: IPoseState, spent: number): ISolvedSteps {
+  const { freedoms, props } = problem;
+  const solved: ISolvedSteps = solveSteps(problem, begun, props.rounds - spent, undefined, true);
+  return shareOut(problem, begun, { ...solved, rounds: spent + solved.rounds }, freedoms.some(({ habit }) => !habit));
+}
+
+/**
+ * Let the ranks share out what wishes that contradict each other leave, and go on from there.
+ *
+ * @param begun Where the whole search began.
+ * @param stated Whether the pose keeps to stated values.
+ */
+function shareOut(problem: IPoseProblem, begun: IPoseState, found: ISolvedSteps, stated: boolean): ISolvedSteps {
+  const limit: number = problem.props.rounds;
+  const solved: ISolvedSteps = found;
   // Wishes that contradict each other are no lost way. The ranks share out what is left from there.
   const shared: IPoseProblem = keepPosture(problem, solved.state);
   if (shared === problem && solved.contradicts !== true) return searchOn(problem, begun, found, stated);
