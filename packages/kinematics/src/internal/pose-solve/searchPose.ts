@@ -12,6 +12,7 @@ import { beginPose } from "./beginPose";
 import { comparePoses } from "./comparePoses";
 import { departPose } from "./departPose";
 import { followBase } from "./followBase";
+import { leaveSaddle } from "./leaveSaddle";
 import { movePose } from "./movePose";
 import { proveMisses } from "./proveMisses";
 import { readState } from "./readState";
@@ -24,8 +25,10 @@ import { warmPose } from "./warmPose";
  * Search the pose by the least work that finds it.
  *
  * One small matrix for each round serves as long as every wish can be met. Where it cannot,
- * the ranks decide, and from a stated pose the target is followed in parts. An unstated
- * pose can leave a stationary miss by bending inside the available joint ranges.
+ * the ranks decide, and from a stated pose the target is followed in parts. A search that ends
+ * without a slope at a miss that is not proven goes on where the miss still curves toward its
+ * goal. An unstated pose can also leave a stationary miss by bending inside the available joint
+ * ranges.
  */
 export function searchPose(problem: IPoseProblem): ISolvedSteps {
   const { props, freedoms, ranks } = problem;
@@ -80,11 +83,23 @@ export function searchPose(problem: IPoseProblem): ISolvedSteps {
     ? followBase(problem, begun, limit - spent)
     : solveSteps(problem, begun, limit - spent);
   let first: ISolvedSteps = { ...solved, rounds: spent + solved.rounds };
-  const misses: boolean = first.state.misses.some(
+  const misses = (): boolean => first.state.misses.some(
     ({ most }, rank: number): boolean => most > 1 && (ranks[rank]!.phase === 1 || ranks[rank]!.phase === 2),
   );
-  if (stated || !misses || first.rounds >= limit) return first;
+  if (!misses() || first.rounds >= limit) return first;
   if (proveMisses(problem, first.state).length > 0) return first;
+  // Steps follow slopes, so where these end a curve can still lead on.
+  while (first.stopped === "settled" && misses()) {
+    const left = leaveSaddle(problem, first.state, limit - first.rounds);
+    const rounds: number = first.rounds + left.rounds;
+    if (left.state === null) {
+      first = { ...first, rounds, stopped: left.promised ? "stalled" : "settled" };
+      break;
+    }
+    const next: ISolvedSteps = solveSteps(problem, left.state, limit - rounds);
+    first = { ...next, rounds: rounds + next.rounds };
+  }
+  if (stated || !misses() || first.rounds >= limit) return first;
   if (solids !== null && props.kept.length > 0) {
     const projected = projectContacts(problem, begun, first);
     if (projected.state !== first.state || projected.rounds >= limit)
