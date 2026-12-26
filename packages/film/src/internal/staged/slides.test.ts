@@ -1,4 +1,4 @@
-import type { AutoMovieSoundNode, IAutoMovieRigMaterial, IAutoMovieStagedMotion, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieRigMaterial, IAutoMovieStagedMotion, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieKinematicsMotionPlaying, AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { test, vi } from "vitest";
@@ -61,21 +61,12 @@ test("what rests, and matter that does not say how it scrapes, is silent", (): v
   assert.deepEqual(heard(pass(2, {})), []);
 });
 
-test("a rough and a smooth surface are equally loud, and the smooth one is duller", (): void => {
-  /** Amplitude and centre of each octave. */
-  function octaves(power: number): readonly (readonly [number, number])[] {
-    const { node } = scrapeSound(power, [{ at: 0, value: 1 }, { at: 2, value: 1 }]);
-    assert.ok(node.type === "gain" && node.input.type === "sum");
-    return node.input.inputs.map((input: AutoMovieSoundNode): readonly [number, number] => {
-      assert.ok(input.type === "gain" && input.input.type === "filter");
-      return [input.gain as number, input.input.hz as number];
-    });
-  }
-  function loudness(power: number): number {
-    return octaves(power).reduce((sum, [gain, hz]): number => sum + gain * gain * hz, 0);
-  }
-  for (const [gain] of octaves(0)) assert.ok(Math.abs(gain - 1) < 1e-12);
-  assert.ok(Math.abs(loudness(-2) / loudness(0) - 1) < 1e-12);
-  assert.ok(octaves(-2)[0]![0] > octaves(-1)[0]![0]);
-  assert.equal(scrapeSound(-1, [{ at: 0, value: 1 }, { at: 2, value: 1 }]).seconds, 2);
+test("a scrape is one noise of the surface that follows the speed and fades at its end", (): void => {
+  const { node, seconds } = scrapeSound(-1, [{ at: 0, value: 1 }, { at: 1, value: 3 }, { at: 2, value: 1 }]);
+  assert.equal(seconds, 2);
+  assert.ok(node.type === "gain" && typeof node.gain !== "number");
+  assert.deepEqual(node.input, { type: "noise", power: -1 });
+  const [slow, fast, end] = node.gain;
+  assert.ok(Math.abs(fast!.value / slow!.value - 3) < 1e-12);
+  assert.deepEqual(end, { at: 2, value: 0 });
 });
