@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieRig,
@@ -442,7 +442,7 @@ describe("Stagings of a session", (): void => {
     for (const second of [1.1, 1.3, 1.6]) {
       const { attitude, rate } = at(second);
       const cosine = Math.abs(attitude.reduce((sum, value, index) => sum + value * start[index]!, 0));
-      const degrees = (2 * Math.acos(Math.min(1, cosine)) * 180) / Math.PI;
+      const degrees = (2 * AutoMovieGeometryMath.acos(Math.min(1, cosine)) * 180) / Math.PI;
       assert.ok(degrees <= stage.tolerance.angle, `turned by ${degrees} degrees at ${second} s, at ${Array.from(rate).join(", ")} rad/s`);
     }
   });
