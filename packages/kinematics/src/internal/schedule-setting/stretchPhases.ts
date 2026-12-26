@@ -132,6 +132,9 @@ export function stretchPhases(
         : upperBound(owned, phaseStart, 0, owned.length);
     const hi: number =
       lo >= owned.length ? lo : lowerBound(owned, phaseEnd, lo, owned.length);
+    // Moments of one second share a phase border. The time belongs to those of the body's own statements.
+    const first: number = owned[lo - 1]?.second === phaseStart ? owned[lo - 1]!.moment : phase.from;
+    const last: number = owned[hi]?.second === phaseEnd ? owned[hi]!.moment : phase.to;
     if (interval.start === interval.end) {
       const point: number = interval.start;
       if (point === phaseEnd) {
@@ -139,9 +142,9 @@ export function stretchPhases(
         const left: IIndexedMoment | undefined =
           hi > lo ? owned[hi - 1] : undefined;
         recordSpan(
-          left !== undefined ? left.moment : phase.from,
+          left !== undefined ? left.moment : first,
           left !== undefined ? left.second : phaseStart,
-          phase.to,
+          last,
           phaseEnd,
           limit,
           certain,
@@ -150,10 +153,10 @@ export function stretchPhases(
       }
       const idx: number = upperBound(owned, point, lo, hi);
       const from: number =
-        idx > lo ? owned[idx - 1]!.moment : phase.from;
+        idx > lo ? owned[idx - 1]!.moment : first;
       const start: number =
         idx > lo ? owned[idx - 1]!.second : phaseStart;
-      const to: number = idx < hi ? owned[idx]!.moment : phase.to;
+      const to: number = idx < hi ? owned[idx]!.moment : last;
       const end: number = idx < hi ? owned[idx]!.second : phaseEnd;
       recordSpan(from, start, to, end, limit, certain);
       return;
@@ -161,10 +164,10 @@ export function stretchPhases(
 
     const firstIdx: number = upperBound(owned, interval.start, lo, hi);
     for (let k: number = firstIdx; k <= hi; ++k) {
-      const from: number = k === lo ? phase.from : owned[k - 1]!.moment;
+      const from: number = k === lo ? first : owned[k - 1]!.moment;
       const start: number = k === lo ? phaseStart : owned[k - 1]!.second;
       if (!(start < interval.end)) break;
-      const to: number = k === hi ? phase.to : owned[k]!.moment;
+      const to: number = k === hi ? last : owned[k]!.moment;
       const end: number = k === hi ? phaseEnd : owned[k]!.second;
       if (interval.start < end)
         recordSpan(from, start, to, end, limit, certain);

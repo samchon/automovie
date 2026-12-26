@@ -219,6 +219,18 @@ describe("stretchPhases indexing and disjoint phase pruning", (): void => {
     assert.deepEqual(fromUnsorted, fromSorted);
   });
 
+  test("the time belongs to the moments of the body's own statement, whatever other moments share their seconds", (): void => {
+    const timed: ITimed = buildTwoBodyTimed();
+    // The playback ends when the statement does, and its end gives the group of both moments its number.
+    const phase: IAutoMovieResolvedPhase = { ...timed.schedule.phases[0]!, from: momentOf(timed, "midA"), to: 1, interval: { start: 2, end: 4 } };
+    const at = { ...timed, schedule: { ...timed.schedule, phases: [phase] } };
+    for (const [start, end] of [[2, 4], [3, 3], [4, 4]] as const)
+      assert.deepEqual(
+        stretchPhases(at, [speedViolation(Int32Array.of(1), start, end, 1.5)], 0.001).map(({ bound: { from, to, least } }) => [from, to, least]),
+        [[momentOf(timed, "midB"), momentOf(timed, "late"), 3]],
+      );
+  });
+
   describe.each([
     { who: "a machine", rig: createExcavatorRig(1), moves: { of: "boom" }, part: "boom", other: "stick", still: { of: "bucket", value: -20 } },
     { who: "a person", rig: TWO_LEGGED_RIG, moves: { of: "left-shank" }, part: "left-shank", other: "forearm", still: { of: "right-shank", value: 20 } },
