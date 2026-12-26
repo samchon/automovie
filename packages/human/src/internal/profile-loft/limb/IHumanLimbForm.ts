@@ -34,10 +34,14 @@ export namespace IHumanLimbForm {
     readonly place: number;
     /** Girth at the level as a sum of shares of the person's girths. A girth that is taken here has the share 1. Towards a free end it is that of the skin before it closes. */
     readonly girth: Readonly<Partial<Record<HumanLimbTape | "headCircumference", number>>>;
+    /** The tape is the least one from the level on over this way, as that of the ankle is. */
+    readonly least?: number;
     /** The person's own girth at the level. Where it is stated, it takes the place of the sum. */
     readonly own?: "highHipCircumference";
     /** The girth of a person of the usual weight, as a share of the stature. With it `padHumanStation` lays any other flesh beside and behind the bones. */
     readonly usual?: number;
+    /** The girth is taped square to the bone, though the section still leans from the bend of a joint beside it. */
+    readonly across?: true;
     /** Depth against breadth of the skin without its swellings. */
     readonly ratio: number;
     /** Multiplies the ratio where the sexes differ. `layHumanNeckBase` applies that of the neck. */

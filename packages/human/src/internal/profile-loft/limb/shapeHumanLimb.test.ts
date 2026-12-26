@@ -75,9 +75,36 @@ test("a limb beside a wall lies flat before it and keeps its other side", (): vo
   const [plain, flat] = [shapeAt(), shapeAt([WALL, WALL, WALL])];
   assert.ok(plain.radius(1, 0) > WALL);
   for (const direction of [-60, -30, 0, 30, 60])
-    assert.ok(flat.radius(1, direction) * Math.cos(direction * Math.PI / 180) < WALL, `${direction}`);
+    assert.ok(flat.radius(1, direction) * Math.cos(direction * Math.PI / 180) <= WALL + 1e-9, `${direction}`);
   for (const direction of [120, 180, 240])
     assert.ok(Math.abs(flat.radius(1, direction) - plain.radius(1, direction)) < 1e-9, `${direction}`);
+});
+
+test("a limb that only touches a wall stays nearly round there", (): void => {
+  const stations: IHumanLimbForm.IStation[] = [0, 1, 2].map((place) => ({ place, girth: {}, ratio: 1.2, square: 0, side: 0, front: 0.1 }));
+  const shapeAt = (wall?: readonly number[]): IHumanLimbSkin => shapeHumanLimb(
+    { stations, swellings: {}, reach: { from: 0, root: 0, to: 2, depth: 0, ...(wall && { wall }) } }, stations.map(() => RADIUS), {});
+  const plain: IHumanLimbSkin = shapeAt();
+  const touch: number = plain.radius(1, 0);
+  const beside: IHumanLimbSkin = shapeAt([touch, touch, touch]);
+  // The skin comes to the wall over 0.06 of its mean radius of 50, and loses a quarter of that where both agree.
+  const most: number = 0.06 * RADIUS / 4;
+  for (const direction of [-60, -30, 0, 30, 60]) {
+    const less: number = plain.radius(1, direction) - beside.radius(1, direction);
+    assert.ok(less >= 0 && less <= most + 1e-9, `${less} at ${direction}`);
+  }
+});
+
+test("a limb comes to a wall and leaves it without an edge along it", (): void => {
+  // It grows by 40 mm in 100, which is one bone here, and passes the wall halfway. A bare cut would turn there by 0.4.
+  const stations: IHumanLimbForm.IStation[] = [0, 1, 2].map((place) => ({ place, girth: {}, ratio: 1, square: 0, side: 0, front: 0 }));
+  const skin: IHumanLimbSkin = shapeHumanLimb(
+    { stations, swellings: {}, reach: { from: 0, root: 0, to: 2, depth: 0, wall: [60, 60, 60] } }, [20, 60, 100], {});
+  // Over 10 mm to each side the slope of a skin with a radius of 30 mm changes by a third.
+  for (let place: number = 0.2; place < 1.8; place += 0.02) {
+    const change: number = (skin.radius(place - 0.1, 0) - 2 * skin.radius(place, 0) + skin.radius(place + 0.1, 0)) / 10;
+    assert.ok(Math.abs(change) < 1 / 3, `${change} at ${place}`);
+  }
 });
 
 test("a station that states none is an ellipse, as deep behind its middle as before it", (): void => {

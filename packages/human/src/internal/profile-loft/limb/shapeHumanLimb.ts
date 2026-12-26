@@ -10,6 +10,11 @@ import { raiseHumanBust } from "./raiseHumanBust";
 import { roundHumanLess } from "./roundHumanLess";
 import { roundHumanSection } from "./roundHumanSection";
 
+/**
+ * Own: share of the mean radius over which a skin comes to a wall and leaves it along the limb. It rounds the edge there to
+ * a radius of some 80 mm on a thigh of 90 mm that leaves it at 20 degrees, and takes 1.4 mm from one that only touches the wall.
+ */
+const EASE: number = 0.06;
 /** A swelling is nothing beyond this many of its spans: exp(-16) of a height is below a thousandth of a micrometre per millimetre. */
 const SPANS: number = 4;
 /**
@@ -102,6 +107,7 @@ export function shapeHumanLimb(
   let cachedClose: number = 1;
   let cachedMoundOff: number = 0;
   let cachedWall: number = 0;
+  let cachedCorner: number = 0;
   let activeCount: number = 0;
   const activeDir: Float64Array = new Float64Array(lifts.length);
   const activeWidth: Float64Array = new Float64Array(lifts.length);
@@ -135,33 +141,41 @@ export function shapeHumanLimb(
       ++count;
     }
     activeCount = count;
+    // The more of the skin goes past the wall, the rounder the corner at which it turns into it. A skin that only touches the wall stays nearly round.
+    const mean: number = (cachedBreadth + cachedDepth) / 2;
+    cachedCorner = wall ? Math.min(HUMAN_WALL_CORNER * mean, Math.max(EASE * mean, radiusAt(0, false) - cachedWall)) : 0;
+  };
+
+  /** Skin at the prepared place before a free end closes it, cut at the wall or whole. */
+  const radiusAt = (direction: number, walled: boolean): number => {
+    const turn: number = direction * Math.PI / 180;
+    const grid = Number.isInteger(direction) && direction >= 0 && direction < HUMAN_TAPE_DIRECTIONS.length && !Object.is(direction, -0)
+      ? HUMAN_TAPE_DIRECTIONS[direction] : undefined;
+    const sinTurn: number = grid?.sin ?? AutoMovieGeometryMath.sin(turn);
+    const cosTurn: number = grid?.cos ?? AutoMovieGeometryMath.cos(turn);
+    const wave: number = grid?.square ?? 1 - AutoMovieGeometryMath.cos(4 * turn);
+    let deep: number = sinTurn < 0 ? cachedBehind : cachedDepth;
+    const filled: number = sinTurn < 0 ? cachedOverBehind : cachedOverFront;
+    if (filled !== 0) {
+      const aside: number = AutoMovieGeometryMath.shortestDegrees(direction - (sinTurn < 0 ? 270 : 90)) / CORNER.width;
+      deep += filled * (1 - AutoMovieGeometryMath.exp(-aside * aside));
+    }
+    let radius: number = (sinTurn < 0 ? cachedRound : cachedRoundAhead)(cosTurn / cachedBreadth, sinTurn / deep, wave);
+    for (let i: number = 0; i < activeCount; ++i) {
+      const roundOff: number = AutoMovieGeometryMath.shortestDegrees(direction - activeDir[i]!) / activeWidth[i]!;
+      if (roundOff > SPANS || roundOff < -SPANS) continue;
+      radius += activeHeight[i]! * AutoMovieGeometryMath.exp(-activeAlong2[i]! - roundOff * roundOff);
+    }
+    if (mound) radius = raiseHumanBust(radius, mound, direction, cachedMoundOff);
+    if (!walled || cosTurn <= 0) return radius;
+    return roundHumanLess(radius, cachedWall / cosTurn, cachedCorner);
   };
 
   return {
     middle: (place) => [side(place), front(place)],
     radius: (place, direction) => {
       if (!Object.is(place, cachedPlace)) preparePlace(place);
-      const turn: number = direction * Math.PI / 180;
-      const grid = Number.isInteger(direction) && direction >= 0 && direction < HUMAN_TAPE_DIRECTIONS.length && !Object.is(direction, -0)
-        ? HUMAN_TAPE_DIRECTIONS[direction] : undefined;
-      const sinTurn: number = grid?.sin ?? AutoMovieGeometryMath.sin(turn);
-      const cosTurn: number = grid?.cos ?? AutoMovieGeometryMath.cos(turn);
-      const wave: number = grid?.square ?? 1 - AutoMovieGeometryMath.cos(4 * turn);
-      let deep: number = sinTurn < 0 ? cachedBehind : cachedDepth;
-      const filled: number = sinTurn < 0 ? cachedOverBehind : cachedOverFront;
-      if (filled !== 0) {
-        const aside: number = AutoMovieGeometryMath.shortestDegrees(direction - (sinTurn < 0 ? 270 : 90)) / CORNER.width;
-        deep += filled * (1 - AutoMovieGeometryMath.exp(-aside * aside));
-      }
-      let radius: number = (sinTurn < 0 ? cachedRound : cachedRoundAhead)(cosTurn / cachedBreadth, sinTurn / deep, wave);
-      for (let i: number = 0; i < activeCount; ++i) {
-        const roundOff: number = AutoMovieGeometryMath.shortestDegrees(direction - activeDir[i]!) / activeWidth[i]!;
-        if (roundOff > SPANS || roundOff < -SPANS) continue;
-        radius += activeHeight[i]! * AutoMovieGeometryMath.exp(-activeAlong2[i]! - roundOff * roundOff);
-      }
-      if (mound) radius = raiseHumanBust(radius, mound, direction, cachedMoundOff);
-      if (wall && cosTurn > 0) radius = roundHumanLess(radius, cachedWall / cosTurn, HUMAN_WALL_CORNER * (cachedBreadth + cachedDepth) / 2);
-      return radius * cachedClose;
+      return radiusAt(direction, wall !== undefined) * cachedClose;
     },
   };
 }

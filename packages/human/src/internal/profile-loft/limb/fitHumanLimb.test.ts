@@ -107,6 +107,38 @@ describe("the skin of a trunk", (): void => {
     }
   });
 
+  test("has both its sides and its front where they are stated, beside the tape, and only touches the wall", (): void => {
+    for (const [beside, outside, front] of [[90, 100, 95], [75, 105, 90], [100, 120, 110]] as const) {
+      const form: IHumanLimbForm = {
+        ...FORM, reach: { ...FORM.reach, wall: [beside, beside, beside] },
+        stations: [station(0, { beside: 60 }), station(1, { ratio: 1, beside, outside, median: { front } }), station(2, { beside: 60 })],
+      };
+      const { skin, told } = fit({ girths: [500, 640, 500], sections: undefined, breast: undefined }, form);
+      assert.deepEqual(told, []);
+      const [side, ahead]: readonly [number, number] = skin.middle(1);
+      // Where the skin only touches the wall, the ease along the limb takes a quarter of 0.06 of its mean radius of at most 110.
+      const less: number = beside - side - skin.radius(1, 0);
+      assert.ok(less > -0.1 && less < 0.06 * 110 / 4 + 0.1, `${less}`);
+      near(skin.radius(1, 180) - side, outside, 0.1);
+      near(ahead + skin.radius(1, 90), front, 0.1);
+      near(tapeHumanSkin(at(skin, 1)), 640, 0.01);
+      // Round to the wall: a chord across 20 degrees stands as far inside as that of a circle and not flat against it.
+      assert.ok(beside - side - skin.radius(1, 20) * Math.cos(20 * Math.PI / 180) > 3, `${skin.radius(1, 20)}`);
+    }
+  });
+
+  test("has a least tape where the limb is least and not at the level that starts it", (): void => {
+    // The back goes in all the way while the front turns at the middle station, so the limb is least beyond it.
+    const taped = (more: Partial<IHumanLimbForm.IStation>): number[] => {
+      const { skin, told } = fit({ girths: [900, 600, 640], swellings: { muscle: 0 }, sections: undefined, breast: undefined },
+        { ...FORM, stations: [station(0), station(1, more), station(2, { front: 0.35 })] });
+      assert.deepEqual(told, []);
+      return [1, 1.2, 1.4].map((place) => tapeHumanSkin(at(skin, place)));
+    };
+    assert.ok(Math.min(...taped({})) < 599);
+    near(Math.min(...taped({ least: 0.4 })), 600, 0.01);
+  });
+
   test("has breasts that fill the tape over the bust", (): void => {
     const { skin, told } = fit();
     assert.deepEqual(told, []);

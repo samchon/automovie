@@ -30,7 +30,8 @@ export const HUMAN_LEG_FORM: IHumanLimbForm = {
     { place: 1.261, girth: { calfCircumference: 0.983 }, usual: 0.2122, ratio: 1.095, square: 0.009, side: -0.2, front: -0.31 },
     { place: 1.311, girth: { calfCircumference: 1 }, usual: 0.2159, ratio: 1.085, square: 0.011, side: -0.25, front: -0.339 },
     { place: 1.361, girth: { calfCircumference: 0.987 }, usual: 0.2131, ratio: 1.1, square: 0.013, side: -0.26, front: -0.35 },
-    { place: 1.876, girth: { ankleCircumference: 1 }, ratio: 1.419, square: 0.045, side: -0.1, front: -0.135 },
+    // The back still goes in to the heel here while the front does not turn to the foot yet, so the leg is least a little below.
+    { place: 1.876, girth: { ankleCircumference: 1 }, least: 0.06, ratio: 1.419, square: 0.045, side: -0.1, front: -0.135 },
     // The joint has the height of the outer ankle bone, and the calliper is laid there.
     { place: 2, girth: { ankleCircumference: 1.1 }, ratio: 1.31, square: 0.051, side: 0, front: 0.12, calipers: ["bimalleolarBreadth"] },
     { place: 2.039, girth: { ankleCircumference: 1.154 }, ratio: 1.42, square: 0.042, side: 0, front: 0.088 },
