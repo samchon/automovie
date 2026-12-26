@@ -8,4 +8,7 @@ export interface IBearing {
 
   /** Newtons, or `null` where a body above states no mass. */
   readonly weight: number | null;
+
+  /** Force into this patch, in newtons. */
+  readonly normal: number | null;
 }
