@@ -8,6 +8,9 @@ import { framesOfAsk } from "./framesOfAsk";
 /**
  * Collect the links and masses once after the pose problem has added its own
  * constraints to the stated ones. Other collections of asks need their own sweep.
+ *
+ * A stated common mass takes along what its bodies carry. One that the solve adds, under a
+ * number below 0, names all of its bodies.
  */
 export function prepareSweepPlan(
   { staging, placing, solids }: IMeasuringGround,
@@ -24,7 +27,7 @@ export function prepareSweepPlan(
     }
     own.add(link);
   };
-  const visitSweepFrame = (frame: IAutoMovieResolvedFrame): void => {
+  const visitSweepFrame = (frame: IAutoMovieResolvedFrame, stated: boolean): void => {
     if (frame.type === "fixed" && frame.body >= 0)
       addSweepLink(frame.body, frame.link);
     if (
@@ -35,14 +38,14 @@ export function prepareSweepPlan(
     )
       return;
     if (frame.rule.type === "mass")
-      for (const body of massGroup(placing.relations, frame.bodies))
+      for (const body of stated ? massGroup(placing.relations, frame.bodies) : frame.bodies)
         sweepMasses.add(body);
     for (let i: number = 0; i < frame.of.length; ++i)
-      visitSweepFrame(frame.of[i]!);
+      visitSweepFrame(frame.of[i]!, stated);
   };
-  for (const group of asks.values())
+  for (const [number, group] of asks)
     for (const ask of group)
-      for (const frame of framesOfAsk(ask)) visitSweepFrame(frame);
+      for (const frame of framesOfAsk(ask)) visitSweepFrame(frame, number >= 0);
   if (solids !== null) {
     for (let body: number = 0; body < solids.first.length; ++body) {
       const first: number = solids.first[body]!;

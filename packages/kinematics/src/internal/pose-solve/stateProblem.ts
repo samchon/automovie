@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
-import { massGroup } from "../frame-reading/massGroup";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { StatementAsk } from "../statement-measuring/StatementAsk";
 import { prepareGround } from "../statement-measuring/prepareGround";
@@ -137,7 +136,7 @@ export function stateProblem(
     ground.masses ?? [],
   );
   for (const { bodies: group } of masses) {
-    for (const body of massGroup(ground.placing.relations, group)) {
+    for (const body of group) {
       if (!massMap.has(body)) {
         const weighed = weighLinks(staging.bodies[body]!.rig);
         massMap.set(body, weighed.masses);

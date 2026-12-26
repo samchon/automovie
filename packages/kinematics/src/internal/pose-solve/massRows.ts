@@ -18,12 +18,16 @@ import { poseRow } from "./poseRow";
  * Without edges each stated direction of the centre is wanted at the stated rank. With edges
  * only they and the height are, and where the mass is between them counts after every wish, so
  * a wish may use all of the ground that bears it.
+ *
+ * The bodies of a place are the whole group that its contacts bear. Another one that holds on
+ * to it stands on its own contacts, so no relation adds a body here.
  */
 export function massRows(
   { props, ground, masses, freedoms }: IPoseProblem,
-  scene: IMeasuringScene,
+  { placing, ...swept }: IMeasuringScene,
   findings: StagedFinding[],
 ): readonly IMassRow[] {
+  const scene: IMeasuringScene = { ...swept, placing: { ...placing, relations: [] } };
   const tolerance: number = props.staging.staging.tolerance.distance;
   const found: IMassRow[] = [];
   for (
