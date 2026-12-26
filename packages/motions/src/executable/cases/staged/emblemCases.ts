@@ -71,7 +71,7 @@ function pads(): readonly IStagedCase[] {
   // The pad of the middle finger lies on the back of the index, so both look the same way.
   const behind = (side: AutoMovieBodySide) => shifted(onPart("a", `${side}IndexPad`), { y: limbs.arm(-0.024) });
   const hidden = (name: string, side: AutoMovieBodySide, on: string): IStagedCase => touchCase(`gesture-cross-fingers-${name}`, {
-    touches: [{ arrives: 0.6, lasts: 1.5, ends: [[`${side}HandBack`, on, 45], [`${side}MiddlePad`, facing(behind(side)), 40]], fingers: { [side]: { Thumb, Index: [0, 0, 0, -6], Ring, Little } } }], wears: SMILE,
+    touches: [{ arrives: 0.6, lasts: 1.5, ends: [[`${side}HandBack`, on, 45], [`${side}MiddlePad`, facing(behind(side)), 40]], fingers: { [side]: { Thumb, Index: [0, 0, 0, -3], Ring, Little } } }], wears: SMILE,
   });
   return [
     signCase("gesture-heart-fingerHeart", "heartOfFingers"), signCase("gesture-cross-fingers-hopeful", "crossFingers"),
