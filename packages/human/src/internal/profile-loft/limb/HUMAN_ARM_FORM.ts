@@ -29,22 +29,30 @@ export const HUMAN_ARM_FORM: IHumanLimbForm = {
     { place: 0.548, girth: { axillaryArmCircumference: 1.201 }, ratio: 0.99, square: -0.048, side: 0.151, front: -0.435 },
     { place: 0.815, girth: { axillaryArmCircumference: 1.48 }, ratio: 0.78, square: 0.04, side: 0.26, front: -0.04 },
     { place: 1.004, girth: { axillaryArmCircumference: 1.32 }, ratio: 0.75, square: 0.06, side: 0.12, front: -0.01 },
-    { place: 1.18, girth: { axillaryArmCircumference: 1 }, ratio: 0.828, square: -0.028, side: -0.372, front: 0.047 },
+    // Where the deltoid stands out farthest. ESTIMATE: between the joint and the armpit, whose depth it keeps.
+    { place: 1.092, girth: { axillaryArmCircumference: 1.15 }, ratio: 1.1, square: 0.02, side: -0.11, front: 0.02 },
+    // At the armpit the arm is far deeper than broad, for its folds run into the chest and the back. Source: 113.6 of depth at a girth of
+    // 302.4 on 46 women (Young et al. 1983, FAA-AM-83-16) and 124.9 at 319.1 on 31 men (McConville et al. 1980, AFAMRL-TR-80-119).
+    // Derived: these depths, 0.376 and 0.391 of the girth, with what both folds of the armpit still add here to the corners.
+    { place: 1.18, girth: { axillaryArmCircumference: 1 }, ratio: 1.735, sex: { female: 1, male: 1.176 }, square: -0.028, side: -0.32, front: 0.047 },
     // From the armpit to the elbow, and below it, the tapes lie square to the bone. Farther up the plane of a tape runs through the trunk.
-    // ESTIMATE: half way to the middle of the upper arm a man's section has half of what sets it apart from a woman's there.
-    { place: 1.36, girth: { axillaryArmCircumference: 0.508, upperArmCircumference: 0.482 }, across: true, ratio: 0.901, sex: { female: 1, male: 1.118 }, square: -0.012, side: -0.06, front: 0 },
+    // ESTIMATE: half way to the middle of the upper arm the section lies half way between both.
+    { place: 1.36, girth: { axillaryArmCircumference: 0.508, upperArmCircumference: 0.482 }, across: true, ratio: 1.23, sex: { female: 1, male: 1.146 }, square: -0.012, side: -0.06, front: 0 },
     // A relaxed upper arm is deeper than broad, more so in men. Source: 92.6 of depth at a girth of 278 on 46 women (Young et al. 1983,
     // FAA-AM-83-16) and 108.3 at 301 on 31 men (McConville et al. 1980, AFAMRL-TR-80-119). Derived: the ratios draw these
     // depths, 0.333 and 0.36 of the girth, on the average woman and man.
     { place: 1.55, girth: { upperArmCircumference: 1 }, across: true, ratio: 0.965, sex: { female: 1, male: 1.235 }, square: -0.01, side: 0.105, front: -0.106 },
     // An elbow is deeper than broad. `broadenHumanElbow` gives the breadth, and the tape the depth.
-    { place: 1.998, girth: { elbowCircumference: 1 }, ratio: 1.11, square: 0.045, side: 0.15, front: -0.22, calipers: ["elbowSkinBreadth"] },
+    { place: 1.998, girth: { elbowCircumference: 1 }, ratio: 1.11, square: 0.045, side: 0.03, front: -0.22, calipers: ["elbowSkinBreadth"] },
+    // The middles of the sections below the elbow lie on the straight line between both joints to within 1 mm to the sides. Source:
+    // ellipses at 17 levels of six scanned forearms (PMC8079810). So the two sides are nearly mirror images, muscles included.
     // The forearm's tape is the greatest one below the elbow, so the fuller elbow of a slender arm has ended here.
-    // ESTIMATE: 3 cm below the joint, past the olecranon and the head of the radius. The breadth is that between its neighbours, so the
-    // outer line rises evenly into the forearm.
-    { place: 2.13, girth: { forearmCircumference: 0.99 }, across: true, ratio: 0.93, square: 0.013, side: 0.122, front: -0.261 },
+    // ESTIMATE: 3 cm below the joint, past the olecranon and the head of the radius. The breadth is that between its neighbours, so both
+    // sides rise evenly into the forearm.
+    { place: 2.13, girth: { forearmCircumference: 0.99 }, across: true, ratio: 1.03, square: 0.013, side: 0.05, front: -0.261 },
     // The greatest girth of the forearm lies where both of its muscles are fullest, between the marks of the flexors and the extensors.
-    { place: 2.21, girth: { forearmCircumference: 1 }, across: true, ratio: 0.851, square: -0.015, side: 0.097, front: -0.30, section: "forearm" },
+    // Derived: with them a third of the girth is breadth, seen with the palm to the thigh. The same scans have 0.345 with the palm turned back.
+    { place: 2.21, girth: { forearmCircumference: 1 }, across: true, ratio: 1.105, square: -0.015, side: 0.05, front: -0.30, section: "forearm" },
     // The tape and the calipers lie over the tip of the radius, 1.5 mm from the joint.
     { place: 2.98, ...WRIST },
     // The arm goes on past the wrist with the same section, and the palm runs out of it (`leadHumanPalm`).
@@ -53,15 +61,17 @@ export const HUMAN_ARM_FORM: IHumanLimbForm = {
   swellings: {
     deltoidFront: { place: 0.973, direction: 116.2, tissue: "muscle", height: 0.27, above: 0.24, below: 0.24, width: 40 },
     deltoidBack: { place: 1.141, direction: 213.1, tissue: "muscle", height: 0.303, above: 0.241, below: 0.4, width: 38.3 },
-    pectoralTendon: { place: 0.976, direction: 84.5, tissue: "muscle", height: 0.15, above: 0.18, below: 0.2, width: 34 },
-    teresMajor: { place: 0.9, direction: 265.7, tissue: "muscle", height: 0.365, above: 0.226, below: 0.256, width: 44.4 },
-    armpitHollow: { place: 1.084, direction: 2.4, tissue: "fold", height: 0.813, above: 0.129, below: 0.142, width: 26.6 },
+    // Both folds of the armpit, the front one of the great pectoral and the back one of teres major and latissimus. They run from the inner
+    // front and the inner back of the arm into the trunk. ESTIMATE: as high as half of the muscle, and gone below the armpit.
+    pectoralTendon: { place: 1.05, direction: 45, tissue: "muscle", height: 0.5, above: 0.3, below: 0.16, width: 26 },
+    teresMajor: { place: 1.05, direction: 315, tissue: "muscle", height: 0.5, above: 0.3, below: 0.18, width: 26 },
     triceps: { place: 1.57, direction: 255.7, tissue: "muscle", height: 0.311, above: 0.356, below: 0.459, width: 68 },
     biceps: { place: 1.72, direction: 86.7, tissue: "muscle", height: 0.45, above: 0.228, below: 0.172, width: 53.7 },
     brachialis: { place: 1.876, direction: 125, tissue: "muscle", height: 0.181, above: 0.234, below: 0.094, width: 31.7 },
     olecranon: { place: 2.019, direction: 261.3, tissue: "bone", bone: "elbowBreadth", height: 0.178, above: 0.16, below: 0.18, width: 34 },
     elbowHollow: { place: 2.005, direction: 85.3, tissue: "fold", height: 0.42, above: 0.16, below: 0.16, width: 43.8 },
-    brachioradialis: { place: 2.314, direction: 180, tissue: "muscle", height: 0.12, above: 0.202, below: 0.198, width: 58.3 },
+    // It arises on the humerus, a tenth to a quarter of the bone above the elbow (17 arms, PMC6578484), so it stands beside the joint already.
+    brachioradialis: { place: 2.16, direction: 180, tissue: "muscle", height: 0.12, above: 0.26, below: 0.35, width: 58.3 },
     extensors: { place: 2.222, direction: 180, tissue: "muscle", height: 0.14, above: 0.29, below: 0.6, width: 50.1 },
     flexors: { place: 2.198, direction: 0, tissue: "muscle", height: 0.16, above: 0.278, below: 0.434, width: 47.2 },
     ulnarCrest: { place: 2.18, direction: 270, tissue: "bone", bone: "elbowBreadth", height: 0.04, above: 0.16, below: 0.175, width: 26.4 },

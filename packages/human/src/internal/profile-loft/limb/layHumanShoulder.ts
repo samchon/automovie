@@ -16,6 +16,12 @@ const ARMPIT: readonly [number, number] = [1.06, 1.36];
  * ANSUR 1988, 397 mm broad. The average woman has 4.
  */
 const DELTOID: number = 0.023;
+/**
+ * The deltoid stands out farthest at this share of the way from the acromion down to the elbow. ESTIMATE: 65 mm down on a woman and
+ * 75 on a man, where the skin lies some 15 mm outside the acromion over the head of the humerus, 15 mm of muscle and 5 to 8 of fat
+ * (PMC8203697, PMC10239006). The muscle ends on its tuberosity, 134 to 141 mm down, before the girth of the upper arm is taken.
+ */
+const CAP: number = 0.22;
 /** A place is found to this distance of its section, in millimetres. */
 const LEVEL: number = 1e-3;
 const SEARCHES: number = 40;
@@ -27,30 +33,30 @@ type IMeasures = Partial<Pick<IAutoMovieHumanBodyMeasures,
 /**
  * Lay the root of the arm on the person's own shoulder.
  *
- * The outer line of the shoulder is one convex arc in the plane of the arm: from the acromion
- * over the deltoid to the middle of the upper arm, where the deltoid ends on its tuberosity.
- * Its farthest point stands out from the humerus as the breadth over the deltoids says. The
+ * The outer line of the shoulder rises in the plane of the arm from the acromion over the deltoid,
+ * is level where the muscle stands out farthest, and falls from there without a corner into the line of the upper arm.
+ * Its farthest point stands out from the humerus as the breadth over the deltoids says, and has a section of its own. The
  * axillary girth is taken as far down the humerus as the armpit lies under the joint of a
- * hanging arm. That is how the person's heights are measured, wherever the arm is drawn.
+ * hanging arm, square to the arm. That is how the person's heights are measured, wherever the arm is drawn.
  *
- * ESTIMATE: a parabola stands for the outline of the deltoid, and the skin lies on the acromion.
+ * ESTIMATE: a parabola rises to the farthest point, a cubic that is level at both ends falls from it, and the skin lies on the acromion.
  * The breadth over the deltoids is taken seated with relaxed upper arms. No source tells how it
  * changes with a raised arm, so the deltoid keeps its thickness over the humerus. A broad trunk
  * pushes the relaxed arms aside, and the breadth then holds that way as well. The arm's own
- * axillary girth therefore limits what the breadth may say.
+ * section under the deltoid therefore limits what the breadth may say.
  *
  * The sections have the proportions of the person's sex, where a station states them.
  *
  * Before the joint the arm lies under the shoulder, whose upper line falls straight from the side of
  * the neck to the acromion. A thick arm stands out over that line nowhere.
  *
- * @param form Arm whose stations are, in turn, that over the joint, that of the axillary girth, one between and that of the upper arm's girth.
+ * @param form Arm whose stations are, in turn, that over the joint, that of the deltoid, that of the axillary girth, one between and that of the upper arm's girth.
  * @param joints The clavicle's joint with the breastbone, the shoulder, the elbow and the wrist, in millimetres: left, up and forward.
  */
 export function layHumanShoulder(form: IHumanLimbForm, joints: readonly AutoMovieVector3Tuple[], body: IMeasures): IHumanLimbForm {
   const armpit: number = form.stations.findIndex(({ girth }) => girth.axillaryArmCircumference === 1);
   const middle: number = form.stations.findIndex(({ girth }) => girth.upperArmCircumference === 1);
-  if (armpit < 2 || middle !== armpit + 2) return form;
+  if (armpit < 3 || middle !== armpit + 2) return form;
   const [, shoulder, elbow] = joints as readonly [AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple];
   const frame: ReturnType<typeof frameHumanLimb> = frameHumanLimb(joints, AHEAD);
   // Half way down the bone the sections stand square to it. The side axis of a limb that runs down points to the body.
@@ -64,6 +70,7 @@ export function layHumanShoulder(form: IHumanLimbForm, joints: readonly AutoMovi
   const upper: IHumanLimbForm.IStation = stations[middle]!;
   if (body.axillaHeight !== undefined) {
     const place: number = placeOf(V.add(shoulder, V.scale(along, shoulder[1] - body.axillaHeight)), ARMPIT);
+    stations[armpit - 1] = { ...stations[armpit - 1]!, place: (stations[armpit - 2]!.place + place) / 2 };
     stations[armpit] = { ...stations[armpit]!, place };
     stations[armpit + 1] = { ...stations[armpit + 1]!, place: (place + upper.place) / 2 };
   }
@@ -72,16 +79,21 @@ export function layHumanShoulder(form: IHumanLimbForm, joints: readonly AutoMovi
     || axillaryArmCircumference === undefined || upperArmCircumference === undefined) return { ...form, stations };
 
   const acromion: AutoMovieVector3Tuple = V.sub([biacromialBreadth / 2, acromialHeight, shoulder[2]], shoulder);
-  /** Both ends of the arc, along the humerus from its joint and out from it. */
+  /** Where the line starts, along the humerus from its joint and out from it. */
   const [from, start]: [number, number] = [V.dot(acromion, along), V.dot(acromion, outer)];
-  const to: number = (upper.place - 1) * V.norm(V.sub(elbow, shoulder));
+  const humerus: number = V.norm(V.sub(elbow, shoulder));
+  const to: number = (upper.place - 1) * humerus;
   const end: number = upperArmCircumference / (2 * Math.PI) * (2 / (1 + upper.ratio) - upper.side);
-  const own: number = axillaryArmCircumference / (2 * Math.PI) * 2 / (1 + stations[armpit]!.ratio);
+  const { girth: { axillaryArmCircumference: share = 1 }, ratio: under }: IHumanLimbForm.IStation = stations[armpit - 1]!;
+  const own: number = share * axillaryArmCircumference / (2 * Math.PI) * 2 / (1 + under);
   const cap: number = Math.max(Math.min(bideltoidBreadth / 2 - shoulder[0], own + DELTOID * biacromialBreadth), start, end);
-  const [before, after]: [number, number] = [Math.sqrt(cap - start), Math.sqrt(cap - end)];
+  // Along a hanging arm, where the acromion lies over the joint. The muscle keeps its place on the humerus of a raised one.
+  const over: number = acromialHeight - shoulder[1];
+  const level: number = Math.max(from, CAP * (humerus + over) - over);
   const arc = (way: number): AutoMovieVector3Tuple => {
-    const off: number = (way - from) / (to - from) * (before + after) - before;
-    return V.add(shoulder, V.combine([[way, along], [cap - off * off, outer]]));
+    const up: number = way < level ? (level - way) / (level - from) : 0;
+    const down: number = Math.min(1, Math.max(0, (way - level) / (to - level)));
+    return V.add(shoulder, V.combine([[way, along], [cap - (cap - start) * up * up - (cap - end) * down * down * (3 - 2 * down), outer]]));
   };
   const outside = (place: number): number => {
     const way: number = AutoMovieGeometryIllinois.root((one) => frame.ahead(arc(one), place), from, to, LEVEL, SEARCHES)
@@ -89,14 +101,15 @@ export function layHumanShoulder(form: IHumanLimbForm, joints: readonly AutoMovi
     const { origin, side: inner } = frame(place);
     return V.dot(inner, V.sub(origin, arc(way)));
   };
-  const first: number = placeOf(arc(from), [stations[armpit - 2]!.place + APART, stations[armpit]!.place - APART]);
-  stations[armpit - 1] = { ...stations[armpit - 1]!, place: first };
-  for (let i: number = armpit - 1; i < middle; ++i) stations[i] = { ...stations[i]!, outside: outside(stations[i]!.place) };
+  const first: number = placeOf(arc(from), [stations[armpit - 3]!.place + APART, stations[armpit]!.place - 2 * APART]);
+  stations[armpit - 2] = { ...stations[armpit - 2]!, place: first };
+  stations[armpit - 1] = { ...stations[armpit - 1]!, place: placeOf(arc(level), [first + APART, stations[armpit]!.place - APART]) };
+  for (let i: number = armpit - 2; i < middle; ++i) stations[i] = { ...stations[i]!, outside: outside(stations[i]!.place) };
   if (sideNeckPointHeight === undefined || neckCircumference === undefined) return { ...form, stations };
 
   /** Upwards from the line between the acromion and the side of the neck. */
   const above: AutoMovieVector3Tuple = [sideNeckPointHeight - acromialHeight, biacromialBreadth / 2 - neckCircumference / (2 * Math.PI), 0];
-  for (let i: number = 0; i < armpit - 1; ++i) {
+  for (let i: number = 0; i < armpit - 2; ++i) {
     const { place, girth, ratio, side: aside }: IHumanLimbForm.IStation = stations[i]!;
     const { origin, side: inner } = frame(place);
     const line: number = V.dot(above, V.sub(V.add(shoulder, acromion), origin)) / -V.dot(above, inner);
