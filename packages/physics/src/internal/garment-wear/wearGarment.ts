@@ -259,7 +259,7 @@ export function wearGarment(
             open.copies[particle]!.map((copy): IGarmentLevel => ({ particle: copy, height })))
         : wrapped
           ? []
-          : suspendGarment(sewn, placed, open.copies),
+          : suspendGarment(sewn, placed, open.copies, surfaces, readGarmentNear(fabric.thickness)),
       open.stitches,
       { x: 0, y: 0, z: 0 },
       moves.stitches,

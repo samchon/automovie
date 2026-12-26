@@ -235,7 +235,7 @@ test("the material chart stays fixed across temporary and retained seam holds", 
     const placed: Float64Array = placeGarment(topology, cut.placements, given.at, left);
     const initial: Float64Array = placed.slice();
     const levels = levelGarment(cut, topology, given.at.y);
-    const pins = count === 2 ? suspendGarment(topology, placed, open.copies) :
+    const pins = count === 2 ? suspendGarment(topology, placed, open.copies, surfaces, readGarmentNear(fabric.thickness)) :
       levels.flatMap(({ particle, height }) => open.copies[particle]!.map((copy) => ({ particle: copy, height })));
     assert.equal(pins.filter(({ particle }) => particle % 3 === 0).length, count);
     assert.equal(levels.some(({ particle }) => particle === 0), count === 4);
