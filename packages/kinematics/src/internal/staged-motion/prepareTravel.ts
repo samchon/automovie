@@ -11,6 +11,7 @@ import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
 import type { IBodyCurves } from "./IBodyCurves";
 import type { ICurveTrack } from "./ICurveTrack";
+import type { ITrackJump } from "./ITrackJump";
 import type { ITravelBody } from "./ITravelBody";
 import type { ReportFinding } from "./ReportFinding";
 import { bendLinks } from "./bendLinks";
@@ -26,7 +27,11 @@ import { varyLinks } from "./varyLinks";
 
 type IPlacedBody = Pick<ITravelBody, "rig" | "curves" | "first">;
 type IUnitTravel = AutoMovieKinematicsLinkTravel.ITravel & {
-  readonly byLink: readonly ITravelBody[];
+  /** Seconds at which a place itself jumps, rising. The other ones in `jumps` are jumps of a rate. */
+  readonly breaks: Float64Array;
+
+  /** Write the frames of all links at one second, seen from one side of it. */
+  readonly placeAt: AutoMovieKinematicsLinkTravel.IPlaces["place"];
 };
 type IReading = AutoMovieKinematicsLinkTravel.ITravel | AutoMovieKinematicsLinkTravel.IPlaces;
 
@@ -156,6 +161,7 @@ export function prepareTravel(
     ],
   );
   const place = preparePlacing(bodies);
+  const jumps: readonly ITrackJump[] = tracks.flatMap(trackJumps);
   const travel: AutoMovieKinematicsLinkTravel.ITravel = {
     links: numberLinks(bodies, first),
     first,
@@ -164,7 +170,7 @@ export function prepareTravel(
         ? [start, end, ...tracks.flatMap((track) => [...track.knots])]
         : [start],
     ),
-    jumps: rising(tracks.flatMap(trackJumps)),
+    jumps: rising(jumps.map(({ second }) => second)),
     place: (at, out) => place(at[0]!, start < end && at[0]! >= end ? "left" : "right", out),
     vary: (from, to, out) => varyLinks(bodies, from[0]!, to[0]!, out),
     bend: (from, to, out) => bendLinks(bodies, from, to, out),
@@ -172,7 +178,8 @@ export function prepareTravel(
   if (need !== "units") return answerWith(travel, errors);
   return answerWith<IUnitTravel>({
     ...travel,
-    byLink: bodies.flatMap((body) => body.rig.links.map(() => body)),
+    breaks: rising(jumps.filter((one) => one.breaks).map(({ second }) => second)),
+    placeAt: place,
   }, errors);
 }
 

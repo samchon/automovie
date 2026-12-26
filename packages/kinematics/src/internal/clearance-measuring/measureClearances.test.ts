@@ -1,6 +1,5 @@
-import { AutoMovieGeometryMotionSampling } from "@automovie/geometry";
 import type { IAutoMovieRig, IAutoMovieStagingMeeting } from "@automovie/interface";
-import { AutoMoviePhysicsClearance, AutoMoviePhysicsClearanceReading, AutoMoviePhysicsImpact } from "@automovie/physics";
+import { AutoMoviePhysicsClearanceProof, AutoMoviePhysicsImpact } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { test, vi } from "vitest";
 
@@ -63,8 +62,7 @@ function countStrike(count: number, named: boolean, type: "solid" | "pass") {
   const pieces = viewPieces(staging, motion);
   const prepared = acceptStaged(AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: staging.bodies.map(({ rig }) => rig) }));
   let bounds = 0;
-  let reads = 0;
-  let selections = 0;
+  let poses = 0;
   // Each law reads the common clearance once. Exclude the reads to prepare the same goal.
   let decisions = 0;
   const observed = { ...staging, staging: { ...staging.staging, get clearance() {
@@ -74,17 +72,15 @@ function countStrike(count: number, named: boolean, type: "solid" | "pass") {
   preparePairTable(openContext({ staging: observed, schedule, pieces }), prepared.rules);
   const setup = decisions;
   decisions = 0;
-  const prepare = AutoMoviePhysicsClearance.prepare;
-  const reader = vi.spyOn(AutoMoviePhysicsClearance, "prepare").mockImplementation((props) => {
-    const read = prepare(props);
-    return (places, near, selection) => {
-      ++reads;
-      selections += selection?.length ?? props.pairs.length;
-      return read(places, near, selection);
-    };
-  });
+  const prove = AutoMoviePhysicsClearanceProof.prove;
+  const proof = vi.spyOn(AutoMoviePhysicsClearanceProof, "prove").mockImplementation((props) => prove({
+    ...props,
+    place: (at, out) => {
+      ++poses;
+      return props.place(at, out);
+    },
+  }));
   const impact = vi.spyOn(AutoMoviePhysicsImpact, "resolve");
-  const direct = vi.spyOn(AutoMoviePhysicsClearanceReading, "read");
   try {
     const measured = acceptStaged(measureClearances({
       staging: observed, schedule, pieces, prepared, moving: [{ body: 0, interval: motion.interval }], later: [], last: null,
@@ -96,40 +92,34 @@ function countStrike(count: number, named: boolean, type: "solid" | "pass") {
       };
     }));
     const candidates = decisions - setup;
-    assert.deepEqual(direct.mock.calls.map(([props]) => props.pairs.length), [1]);
-    const samples = reader.mock.calls.reduce((total, [{ pairs }]) => total + pairs.length, 0);
+    const proven = proof.mock.calls.reduce((total, [{ pairs }]) => total + pairs.length, 0);
     const hits = withTimed(staging.staging, (timed) => [...strikesAt(timed).values()].flatMap((at) =>
       acceptStaged(impactsAt(timed, pieces, at)).met));
     assert.equal(hits.length, Number(type === "solid"));
     assert.equal(measured.length, bounds);
-    return [candidates, bounds, samples, reads, selections, impact.mock.calls.length];
+    return [candidates, bounds, proven, poses, impact.mock.calls.length];
   } finally {
-    direct.mockRestore();
     impact.mockRestore();
-    reader.mockRestore();
+    proof.mockRestore();
   }
 }
 
-test("a named strike reads only the pair within reach, whether four or eight links pass by", (): void => {
-  const reads = [4, 8].flatMap((n) => [true, false].map((named) => {
-    const [candidates, bounds, samples, read, selections, impacts] = countStrike(n, named, "solid");
-    // One pair is sampled and struck. Only an unnamed strike has to bound the side links first.
+test("a named strike proves only the pair within reach, whether four or eight links pass by", (): void => {
+  const counts = [4, 8].flatMap((n) => [true, false].map((named) => {
+    const [candidates, bounds, proven, poses, impacts] = countStrike(n, named, "solid");
+    // One pair is proven and struck. Only an unnamed strike has to bound the side links first.
     const asked = named ? 1 : n + 1;
-    assert.deepEqual([candidates, bounds, samples, impacts], [asked, asked, 1, 1]);
-    // Every reading is of that pair alone.
-    assert.equal(selections, read);
-    assert.deepEqual(countStrike(n, named, "pass"), [0, 0, 0, 0, 0, 0]);
-    return read!;
+    assert.deepEqual([candidates, bounds, proven, impacts], [asked, asked, 1, 1]);
+    assert.deepEqual(countStrike(n, named, "pass"), [0, 0, 0, 0, 0]);
+    return poses!;
   }));
-  // The links that pass by add no reading.
-  assert.ok(reads[0]! > 0);
-  assert.deepEqual(reads, reads.map(() => reads[0]));
-  // The balls around both boxes of 0.1 m certify the way until they meet, from the begin and from half
-  // the way. From there on, at 1 m/s, halving stops within a factor of two of the 1 ms that the staging
-  // tells apart. Pictures and the end come on top.
-  const close = 2 * (Math.sqrt(3) - 1) * 0.1;
-  const most = 2 * close / 0.001 + close / AutoMovieGeometryMotionSampling.FRAME_STEP + 4;
-  assert.ok(reads[0]! <= most, `${reads[0]} readings, at most ${most}`);
+  // The links that pass by add no pose.
+  assert.ok(counts[0]! > 0);
+  assert.deepEqual(counts, counts.map(() => counts[0]));
+  // The boxes close in on a straight way, so of the second only the half with the touch stays open.
+  // It is halved down to the 1 ms that the staging tells apart, with a pose at each end of a half.
+  const most = 2 * Math.ceil(Math.log2(1 / 0.001)) + 2;
+  assert.ok(counts[0]! <= most, `${counts[0]} poses, at most ${most}`);
 });
 
 test("the meeting index and every pair agree on ordered laws, carried links and changes of scope", (): void => {

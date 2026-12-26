@@ -193,7 +193,7 @@ function exhaustiveReportPairs(
     return [
       ...missing,
       ...recalled,
-      ...readPairs(placed, asked, interval, near).map(
+      ...readPairs(placed, asked, interval, near, time).map(
         ({ pair, ...found }): IPairFinding => ({
           a: units[pair.a]!.body,
           b: units[pair.b]!.body,

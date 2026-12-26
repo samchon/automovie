@@ -1,37 +1,34 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
-import type { IPairLaw } from "../staging-reporting/IPairLaw";
+import type { IMeasured } from "./IMeasured";
+import type { IPairBreach } from "./IPairBreach";
 import { joinMeasured } from "./joinMeasured";
-import { spansBelow } from "./spansBelow";
 
-test("matching worst samples on both sides of a knot do not say whether it separates the breaches", (): void => {
-  function measure(shared: number): AutoMovieKinematicsClearanceMeasuring.IMeasured[] {
-    const law: IPairLaw = {
-      type: "solid" as const, statement: 13, gap: 0, slack: 0.001,
-      isFirstInside: false, away: false, yields: null,
-    };
-    const observations: readonly (readonly [number, number, number, number])[] = [[0, 0.5, -0.02, shared], [0.5, 1, shared, -0.05]] as const;
-    const result: AutoMovieKinematicsClearanceMeasuring.IMeasured[] = [];
-    for (const [start, end, before, after] of observations)
-      for (const found of spansBelow({
-        pair: { a: 0, b: 1, law }, seconds: [start, end], distances: Float64Array.of(before, after), missing: null,
-      }, law.gap - law.slack))
-        result.push({
-          away: false, yields: null, clearance: {
-            ...found, a: { body: 0, link: 0 }, b: { body: 1, link: 0 },
-            statement: law.statement, answer: "below", gap: law.gap, missing: null,
-          },
-        });
-    return result;
-  }
-  const one: AutoMovieKinematicsClearanceMeasuring.IMeasured[] = measure(-0.01);
-  const two: AutoMovieKinematicsClearanceMeasuring.IMeasured[] = measure(0.01);
-  function rows(list: readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[]): (number | null)[][] {
-    return list.map(({ clearance: { interval, worst, least } }: AutoMovieKinematicsClearanceMeasuring.IMeasured): (number | null)[] =>
-      [interval.start, interval.end, worst, least]);
-  }
+/** A breach of one pair, by its ends, whether they are breaches themselves, and its deepest place. */
+function breach(
+  [start, startsBelow]: readonly [number, boolean],
+  [end, endsBelow]: readonly [number, boolean],
+  worst: number,
+  least: number,
+): IMeasured {
+  const found: IPairBreach = { interval: { start, end }, startsBelow, endsBelow, worst, least };
+  return {
+    away: false, yields: null,
+    clearance: { ...found, a: { body: 0, link: 0 }, b: { body: 1, link: 0 }, statement: 13, gap: 0, answer: "below", missing: null },
+  };
+}
+
+function rows(list: readonly IMeasured[]): (number | null)[][] {
+  return list.map(({ clearance: { interval, worst, least } }) => [interval.start, interval.end, worst, least]);
+}
+
+test("matching worst seconds on both sides of a cut do not say whether it separates the breaches", (): void => {
+  const measure = (goesOn: boolean): readonly IMeasured[] => [
+    breach([0, true], [0.5, goesOn], 0, -0.02),
+    breach([0.5, goesOn], [1, true], 1, -0.05),
+  ];
+  const [one, two] = [measure(true), measure(false)];
   assert.deepEqual(rows(one), rows(two));
   for (const reverse of [false, true]) {
     assert.deepEqual(rows(joinMeasured(reverse ? [...one].reverse() : one)), [[0, 1, 1, -0.05]]);
@@ -39,34 +36,10 @@ test("matching worst samples on both sides of a knot do not say whether it separ
   }
 });
 
-test("two breach brackets sharing a clear observation retain both minima and their order", (): void => {
-  function measure(seconds: number[], depths: number[]): AutoMovieKinematicsClearanceMeasuring.IMeasured[] {
-    const law: IPairLaw = {
-      type: "solid" as const, statement: 4, gap: 0, slack: 0.001,
-      isFirstInside: false, away: false, yields: null,
-    };
-    const result: AutoMovieKinematicsClearanceMeasuring.IMeasured[] = [];
-    for (const entry of spansBelow({
-      pair: { a: 0, b: 1, law }, seconds, distances: Float64Array.from(depths), missing: null,
-    }, law.gap - law.slack))
-      result.push({
-        away: false, yields: null,
-        clearance: {
-          ...entry, a: { body: 0, link: 0 }, b: { body: 1, link: 0 },
-          statement: law.statement, answer: "below", gap: law.gap, missing: null,
-        },
-      });
-    return result;
+test("a breach at one side of a cut alone does not go on over it", (): void => {
+  // The place jumps at the cut, so only one of its two poses is too near.
+  for (const [left, right] of [[true, false], [false, true]] as const) {
+    const parts = [breach([0, false], [0.5, left], 0.25, -0.03), breach([0.5, right], [1, false], 0.75, -0.04)];
+    assert.deepEqual(rows(joinMeasured(parts)), rows(parts));
   }
-  const separate: AutoMovieKinematicsClearanceMeasuring.IMeasured[] = measure([0, 0.5, 1], [-0.02, 0.01, -0.05]);
-  const continuous: AutoMovieKinematicsClearanceMeasuring.IMeasured[] = [...measure([0, 0.5], [-0.02, -0.03]), ...measure([0.5, 1], [-0.03, -0.05])];
-  function rows(input: readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[]): (number | null)[][] {
-    return input.map(({ clearance: { interval: { start, end }, worst, least } }: AutoMovieKinematicsClearanceMeasuring.IMeasured): (number | null)[] =>
-      [start, end, worst, least]);
-  }
-  const expected: number[][] = [[0, 0.5, 0, -0.02], [0.5, 1, 1, -0.05]];
-  assert.deepEqual(rows(separate), expected);
-  assert.deepEqual(rows(joinMeasured(continuous)), [[0, 1, 1, -0.05]]);
-  assert.deepEqual(rows(joinMeasured(separate)), expected);
-  assert.deepEqual(rows(joinMeasured([...separate].reverse())), expected);
 });

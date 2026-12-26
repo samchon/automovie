@@ -231,14 +231,15 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
    * Read what every pair keeps over the time of the bodies that are looked at.
    *
    * What a pair has to keep changes with the statements, so the time is cut there and each part
-   * is read for itself. Two links that no box around their ways brings near each other are
-   * clear without a reading. For other pairs the two surface speeds bound how far the gap
-   * can close between readings. Without a bound, observations can show a breach but cannot
-   * establish clearance. A pair for which nobody states a distance has no entry.
+   * is proven for itself. Two links that no box around their ways brings near each other are
+   * clear without a pose. The way of every other pair is seen from the last link that carries
+   * both, so what moves them together costs nothing. A pair for which nobody states a distance
+   * has no entry.
    *
-   * A pair that keeps its gap has one entry for its whole time. One that does not has an entry
-   * for each time in which it was read too near, from the last reading before to the first one
-   * behind. The cost is one distance for each pair that comes near and each reading.
+   * A pair that keeps its gap has one entry for its whole time, with a distance that it never
+   * falls below. One that does not has an entry for each time in which it is too near, whose
+   * begin and end are known within the time of the staging's tolerance. A time that no proof
+   * covers is `untested` and says why.
    */
   export function measure(
     props: IProps,

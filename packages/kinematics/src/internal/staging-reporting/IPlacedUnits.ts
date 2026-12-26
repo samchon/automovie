@@ -1,6 +1,7 @@
-import type { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
+import type { AutoMovieCompilerSide } from "@automovie/interface";
+import type { AutoMoviePhysicsClearancePreparing, AutoMoviePhysicsClearanceProof } from "@automovie/physics";
 
-/** Units of solids with their movement, as a reading of distances takes them. */
+/** Units of solids with their movement, as a proof of distances takes them. */
 export interface IPlacedUnits {
   readonly bodies: AutoMoviePhysicsClearancePreparing.IPrepared;
 
@@ -10,26 +11,15 @@ export interface IPlacedUnits {
   /** Why a unit has no known way over the time, or `null`. */
   readonly missing: readonly (string | null)[];
 
-  /** Write the places of all links at one second. */
-  readonly place: (second: number, out: Float64Array) => void;
+  /** Seconds at which a place itself jumps, rising. Between two of them all bounds hold. */
+  readonly breaks: Float64Array;
 
-  /** Seconds of the interval at which a curve has a knot, rising. */
-  readonly knots: Float64Array;
+  /** Write the places of all links at one second, seen from one side of it. */
+  readonly place: (second: number, side: AutoMovieCompilerSide, out: Float64Array) => void;
 
-  /**
-   * Optional conservative upper bound on world-space surface speed (m/s) of a unit
-   * over `[from, to]`, enabling conservative-advancement stepping in `samplePlaced`.
-   */
-  readonly maxSpeed?: (unit: number, from: number, to: number) => number;
+  /** Bound how far each link moves against its carrier between two seconds. */
+  readonly vary: AutoMoviePhysicsClearanceProof.Vary;
 
-  /**
-   * Optional call-scoped speed reader for one active `[from, to]` span, sharing per-span
-   * link travel bounds (and already-evaluated `places` at `from`) across all units queried
-   * in that step without cross-call caching.
-   */
-  readonly prepareSpeedSpan?: (
-    from: number,
-    to: number,
-    placesAtFrom?: Float64Array,
-  ) => (unit: number) => number;
+  /** Bound how fast it does. Infinity where a rate jumps on the way. */
+  readonly bend: AutoMoviePhysicsClearanceProof.Bend;
 }

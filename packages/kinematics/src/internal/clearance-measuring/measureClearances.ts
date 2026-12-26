@@ -12,17 +12,16 @@ import type { IPlacedUnits } from "../staging-reporting/IPlacedUnits";
 import type { ISolidUnit } from "../staging-reporting/ISolidUnit";
 import { placeUnits } from "../staging-reporting/placeUnits";
 import type { IPairTable } from "./IPairTable";
-import type { ISampledPair } from "./ISampledPair";
+import type { IProvenPair } from "./IProvenPair";
 import { boundApartLinks } from "./boundApartLinks";
 import { joinMeasured } from "./joinMeasured";
 import { movedLinks } from "./movedLinks";
 import { openContext } from "./openContext";
 import { preparePairTable } from "./preparePairTable";
-import { samplePlaced } from "./samplePlaced";
-import { spansBelow } from "./spansBelow";
+import { provePlaced } from "./provePlaced";
 
 /**
- * Read each pair of the bodies that are looked at, over each time in which its gap stays the same.
+ * Prove each pair of the bodies that are looked at, over each time in which its gap stays the same.
  *
  * A pair of which neither link has moved since the last look takes its answer from there. One
  * whose boxes stay apart by more than its gap is clear by them.
@@ -247,12 +246,9 @@ export function measureClearances(
     const whole: readonly IAskedPair[] = pairs.filter(
       ({ a, b }) => (placed.missing[a] ?? placed.missing[b] ?? null) === null,
     );
-    for (
-      const sampled of
-      samplePlaced(placed, whole, ({ law }) => law.gap, interval, staging.staging.tolerance.time)
-    )
-      for (const one of answersOf(sampled, interval))
-        add(near[sampled.pair.a]!, near[sampled.pair.b]!, sampled.pair.law, one);
+    for (const proven of provePlaced(placed, whole, interval, staging.staging.tolerance.time))
+      for (const one of answersOf(proven, interval))
+        add(near[proven.pair.a]!, near[proven.pair.b]!, proven.pair.law, one);
   }
   return { success: true, value: joinMeasured(measured) };
 
@@ -343,17 +339,15 @@ function clip(
   ];
 }
 
-/** One entry for a pair that keeps its gap, else one for each time in which it does not. */
+/** One entry for a pair that keeps its gap, else one for each time in which it does not or may not. */
 function answersOf(
-  sampled: ISampledPair,
+  { breaches, least, open }: IProvenPair,
   interval: IAutoMovieMotionInterval,
 ): readonly IKnown[] {
-  const { distances, missing, pair: { law } } = sampled;
-  if (missing !== null)
-    return [{ interval, answer: "untested", least: null, worst: null, missing }];
-  const spans = spansBelow(sampled, law.gap - law.slack);
-  if (spans.length > 0)
-    return spans.map((span) => ({ ...span, answer: "below", missing: null }));
-  const least: number = distances.reduce((one, other) => Math.min(one, other));
-  return [{ interval, answer: "clear", least, worst: null, missing: null }];
+  if (breaches.length === 0 && open.length === 0)
+    return [{ interval, answer: "clear", least, worst: null, missing: null }];
+  return [
+    ...breaches.map((one): IKnown => ({ ...one, answer: "below", missing: null })),
+    ...open.map((one): IKnown => ({ ...one, answer: "untested", least: null, worst: null })),
+  ];
 }

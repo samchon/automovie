@@ -1,0 +1,96 @@
+import type { IAutoMovieMotionInterval } from "@automovie/interface";
+import { AutoMoviePhysicsClearanceProof } from "@automovie/physics";
+
+import type { IAskedPair } from "../staging-reporting/IAskedPair";
+import type { IPlacedUnits } from "../staging-reporting/IPlacedUnits";
+import type { IPairBreach } from "./IPairBreach";
+import type { IProvenPair } from "./IProvenPair";
+
+/**
+ * Prove over a time what placed units keep, seen from the last link that carries both.
+ *
+ * Every way is proven between the seconds at which a place jumps, and both sides of such a second
+ * are read. A pair that breaks its gap tells each time in which it does, with the deepest place of it.
+ *
+ * @param pairs Pairs whose units all have a known way.
+ * @param time Seconds within which the begin and the end of a breach are told.
+ * @returns One entry for each pair in their order.
+ */
+export function provePlaced(
+  { bodies, breaks, bend, place, slots, vary }: IPlacedUnits,
+  pairs: readonly IAskedPair[],
+  { start, end }: IAutoMovieMotionInterval,
+  time: number,
+): readonly IProvenPair[] {
+  const borders: readonly number[] = [
+    start,
+    ...breaks.filter((second) => second > start && second < end),
+    end,
+  ];
+  const proven = pairs.map((pair) => ({
+    pair,
+    least: Infinity,
+    breaches: [] as IPairBreach[],
+    open: [] as IProvenPair["open"][number][],
+  }));
+  // One proof has one slack for all of its pairs.
+  const slacks: ReadonlySet<number> = new Set(pairs.map(({ law }) => law.slack));
+  for (const slack of slacks) {
+    const own = proven.filter(({ pair }) => pair.law.slack === slack);
+    const asked: readonly AutoMoviePhysicsClearanceProof.IPair[] = own.map(
+      ({ pair: { a, b, law: { gap, isFirstInside, type } } }) => {
+        const [first, second] = type === "inside" && !isFirstInside ? [b, a] : [a, b];
+        return { type: type === "inside" ? "inside" : "apart", a: slots[first]!, b: slots[second]!, gap };
+      },
+    );
+    for (let part: number = 1; part < borders.length; ++part) {
+      const interval: IAutoMovieMotionInterval = { start: borders[part - 1]!, end: borders[part]! };
+      const answers = AutoMoviePhysicsClearanceProof.prove({
+        bodies,
+        pairs: asked,
+        domain: [{ from: interval.start, to: interval.end }],
+        place: (at, out) => place(at[0]!, at[0]! > interval.start && at[0]! >= interval.end ? "left" : "right", out),
+        vary,
+        bend,
+        slack,
+        resolution: Float64Array.of(time),
+        until: "each",
+        most: mostPoses(interval, time),
+      }).value;
+      for (const { pair: number, least, reason, spans, type } of answers) {
+        const one = own[number]!;
+        one.least = Math.min(one.least, least);
+        if (type === "untested" || (type === "undecided" && spans.length === 0)) {
+          one.open.push({ interval, missing: reason! });
+          continue;
+        }
+        for (const { from, to, missed, worst } of spans) {
+          const during: IAutoMovieMotionInterval = { start: from[0]!, end: to[0]! };
+          if (worst === null) {
+            one.open.push({ interval: during, missing: reason ?? SPENT });
+            continue;
+          }
+          // A flat minimum that lasts until the last pose cannot be avoided by an interior detour.
+          const { at, distance } = missed.to !== null && missed.to.distance <= worst.distance ? missed.to : worst;
+          one.breaches.push({
+            interval: during, startsBelow: missed.from !== null, endsBelow: missed.to !== null, least: distance, worst: at[0]!,
+          });
+        }
+      }
+    }
+  }
+  return proven;
+}
+
+const SPENT: string = "The distance was not proven within the poses that were allowed.";
+
+/**
+ * Greatest number of poses for one proof, against a pair whose distance never leaves its limit.
+ *
+ * Halving a time down to the resolution everywhere places at most twice as many poses as it has
+ * parts. The walk does so once, and once more when it looks for the deepest place of each breach.
+ * Finer than the resolution it halves only around single seconds, for which the rest is enough.
+ */
+function mostPoses({ start, end }: IAutoMovieMotionInterval, time: number): number {
+  return 4 * Math.ceil((end - start) / time) + 1024;
+}
