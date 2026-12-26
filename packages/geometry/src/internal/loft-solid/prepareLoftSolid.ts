@@ -19,7 +19,8 @@ import { sumTriangleDipoles } from "./sumTriangleDipoles";
 /**
  * Loft closed sketches into a closed solid.
  *
- * A periodic cubic closes every sketch and a cubic runs through the sketches.
+ * A periodic cubic closes every sketch and a cubic runs through the sketches, which
+ * leaves off and begins anew at the turns of a line.
  * At an end the curve of one side runs over the tip point into the curve of the
  * opposite side, half the length of the sketch round, so the end is round.
  * Without ends the sketches close into a ring. The sketches of a ring may share
@@ -39,13 +40,13 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
     ...Array.from({ length: spill }, (_, i) => ({ row: n - 1 - i, turned: true })),
   ];
   // Places opposite the points of the sketches that the curves over the tips run into.
-  const across: AutoMovieVector3Tuple[][] = rows.map((row, r) =>
-    r < spill || r >= n - spill ? listOppositeLoftPoints(row, corners).map(({ place }) => place) : []);
+  const across: ReturnType<typeof listOppositeLoftPoints>[] = rows.map((row, r) =>
+    r < spill || r >= n - spill ? listOppositeLoftPoints(row, corners) : []);
   const point = (e: number, j: number): AutoMovieVector3Tuple => {
     const { row, turned } = sequence[e % sequence.length]!;
     if (tips && row < 0) return tips[0];
     if (tips && row >= n) return tips[1];
-    return (turned ? across : rows)[row]![j % m]!;
+    return turned ? across[row]![j % m]!.place : rows[row]![j % m]!;
   };
   const gap = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number =>
     hypotBinary64(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -66,9 +67,18 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
     phases.push(phases[j]! + mean);
   }
 
-  const lines: ICubicKnots = tips
-    ? prepareCubicKnots(stations)
-    : prepareCubicKnots(stations.slice(0, n), stations[n]!);
+  // Points whose lines turn at the same places of the sequence share their curves.
+  const lines: { readonly turns: readonly number[]; readonly cubic: ICubicKnots }[] = [];
+  /** The curve along the loft through each point of the sketches, by its number in `lines`. */
+  const owned: readonly number[] = rows[0]!.map((_, j) => {
+    const turns: readonly number[] = sequence.flatMap(({ row, turned }, e) => sketch.turns?.some((turn) =>
+      turn.row === row && turn.points.includes(turned ? across[row]![j]!.nearest : j)) ? [e] : []);
+    const known: number = lines.findIndex((line) => line.turns.join() === turns.join());
+    if (known >= 0) return known;
+    return lines.push({ turns, cubic: tips
+      ? prepareCubicKnots(stations, undefined, [], turns)
+      : prepareCubicKnots(stations.slice(0, n), stations[n]!, [], turns) }) - 1;
+  });
   /** The curve round each sketch, or null where its points meet in one place. */
   const round: ({ readonly lengths: number[]; readonly cubic: ICubicKnots } | null)[] = rows.map((row) => {
     const lengths: number[] = measureLoftOutline(row);
@@ -76,7 +86,7 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
       : { lengths, cubic: prepareCubicKnots(lengths.slice(0, m), lengths[m]!, corners) };
   });
   const parts: ReturnType<typeof divideLoftIntervals> = divideLoftIntervals({
-    detail: sketch.detail, rows, sequence, point, stations, along: lines, round,
+    detail: sketch.detail, rows, sequence, point, stations, along: (j) => lines[owned[j]!]!.cubic, round,
   });
   const spread = (
     from: number, to: number, counts: readonly number[], breaks: readonly number[] = [],
@@ -84,16 +94,17 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
     const out: [number, number][] = [];
     for (let i = from; i < to; ++i) {
       for (let k = 0; k < counts[i]!; ++k) out.push([i, k / counts[i]!]);
-      // Both sides of a corner have their own normal there.
+      // Both sides of a corner or a turn have their own normal there.
       if (breaks.includes((i + 1) % to)) out.push([i, 1]);
     }
     return out;
   };
+  const bent: readonly number[] = lines.flatMap(({ turns }) => turns);
   const us: [number, number][] = tips
-    ? spread(spill, spill + n + 1, parts.stations).slice(1)
-    : spread(0, n, parts.stations);
+    ? spread(spill, spill + n + 1, parts.stations, bent).slice(1)
+    : spread(0, n, parts.stations, bent);
   const vs: [number, number][] = spread(0, m, parts.phases, corners);
-  const along: ICubicKnotWeights = lines.weigh(us);
+  const along: readonly ICubicKnotWeights[] = lines.map(({ cubic }) => cubic.weigh(us));
 
   const wide: number = vs.length;
   /** Places on one sketch and their slopes against the common phase. */
@@ -177,23 +188,43 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
   }
   for (let r = 0; r < us.length; ++r) {
     const station: number = sequence[us[r]![0]]!.row + us[r]![1];
-    // Along the ring, then around it, summed over the sketches.
-    const ring: Float64Array = positions.subarray(
-      3 * (first + r * wide),
-      3 * (first + (r + 1) * wide),
-    );
-    const pu: Float64Array = new Float64Array(3 * wide);
-    const pv: Float64Array = new Float64Array(3 * wide);
-    outlines.forEach(({ places, slopes }, e) => {
-      const w: number = along.value[r]![e]!;
-      const d: number = along.slope[r]![e]!;
-      if (w === 0 && d === 0) return;
-      for (let i = 0; i < ring.length; ++i) {
-        ring[i]! += w * places[i]!;
-        pu[i]! += d * places[i]!;
-        pv[i]! += w * slopes[i]!;
-      }
+    // Along the ring, then around it, summed over the sketches, on the curves of each point.
+    const rings = along.map(({ value, slope }) => {
+      const ring: Float64Array = new Float64Array(3 * wide);
+      const pu: Float64Array = new Float64Array(3 * wide);
+      const pv: Float64Array = new Float64Array(3 * wide);
+      outlines.forEach(({ places, slopes }, e) => {
+        const w: number = value[r]![e]!;
+        const d: number = slope[r]![e]!;
+        if (w === 0 && d === 0) return;
+        for (let i = 0; i < ring.length; ++i) {
+          ring[i]! += w * places[i]!;
+          pu[i]! += d * places[i]!;
+          pv[i]! += w * slopes[i]!;
+        }
+      });
+      return { ring, pu, pv };
     });
+    const { ring, pu, pv } = rings[0]!;
+    if (rings.length > 1) for (let c = 0; c < wide; ++c) {
+      const [j, share]: [number, number] = vs[c]!;
+      const [one, other] = [rings[owned[j]!]!, rings[owned[(j + 1) % m]!]!];
+      // Between two points the skin passes from the curves of one to those of the other, level at both.
+      const passed: number = share * share * (3 - 2 * share);
+      const rate: number = one === other ? 0 : 6 * share * (1 - share) / (phases[j + 1]! - phases[j]!);
+      for (let i = 3 * c; i < 3 * c + 3; ++i) {
+        const lead: number = other.ring[i]! - one.ring[i]!;
+        const [at, u, v] = [
+          one.ring[i]! + passed * lead,
+          one.pu[i]! + passed * (other.pu[i]! - one.pu[i]!),
+          one.pv[i]! + passed * (other.pv[i]! - one.pv[i]!) + rate * lead,
+        ];
+        ring[i] = at;
+        pu[i] = u;
+        pv[i] = v;
+      }
+    }
+    positions.set(ring, 3 * (first + r * wide));
     for (let c = 0; c < wide; ++c) {
       const id: number = first + r * wide + c;
       const [j, share]: [number, number] = vs[c]!;
@@ -284,13 +315,14 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
     );
   }
   for (let c = 0; c < wide; ++c) {
-    // Nothing lies between the two sides of a corner.
+    // Nothing lies between the two sides of a corner or a turn.
     if (vs[c]![1] === 1) continue;
     if (tips) {
       span(0, at(0, c + 1), at(0, c));
       span(count - 1, at(us.length - 1, c), at(us.length - 1, c + 1));
     }
     for (let r = 1; r < us.length + (tips ? 0 : 1); ++r) {
+      if (us[r - 1]![1] === 1) continue;
       span(at(r - 1, c), at(r - 1, c + 1), at(r, c + 1));
       span(at(r - 1, c), at(r, c + 1), at(r, c));
     }

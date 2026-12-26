@@ -2,8 +2,12 @@ import type { ICubicKnotWeights } from "./ICubicKnotWeights";
 
 /** Cubic through values at given knots, as weights of the values. */
 export interface ICubicKnots {
-  /** Weights of the second derivative at each knot. It runs straight from one knot to the next. */
-  readonly bend: readonly Float64Array[];
+  /**
+   * Weights of the second derivative at each knot, for the curve that leaves it and for the
+   * one that reaches it. They differ at a turn alone. Between two knots it runs straight.
+   */
+  readonly starts: readonly Float64Array[];
+  readonly ends: readonly Float64Array[];
 
   /**
    * Weigh the values for places on the cubic.

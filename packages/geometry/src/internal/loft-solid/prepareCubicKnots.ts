@@ -5,13 +5,15 @@ import type { ICubicKnotWeights } from "./ICubicKnotWeights";
  * Prepare the C2 cubic through values at increasing knots.
  *
  * Open ends are natural. A period closes the curve from the last knot to the
- * first. At a corner the curves of both sides end on their own, so each leaves
- * it with its own tangent.
+ * first. At a corner and at a turn the curves of both sides end on their own, so
+ * each leaves it with its own tangent. At a corner they end natural, without bend.
+ * At a turn each ends as a parabola, so a side that runs straight or bends evenly keeps on so.
  */
 export function prepareCubicKnots(
   knots: readonly number[],
   period?: number,
   corners: readonly number[] = [],
+  turns: readonly number[] = [],
 ): ICubicKnots {
   const n: number = knots.length;
   const at = (i: number): number =>
@@ -26,8 +28,10 @@ export function prepareCubicKnots(
   );
   for (let i = 0; i < n; ++i) {
     const row: Float64Array = system[i]!;
+    // A turn holds no bend of its own here. Between two of them the curve is straight.
     if (
       corners.includes(i) ||
+      turns.includes(i) ||
       (period === undefined &&
       (i === 0 ||
       i === n - 1))
@@ -37,9 +41,10 @@ export function prepareCubicKnots(
     }
     const before: number = at(i) - at(i - 1);
     const after: number = at(i + 1) - at(i);
-    row[wrap(i - 1)]! += before;
+    // A parabola bends at its turn as much as at the knot beside it.
+    row[turns.includes(wrap(i - 1)) ? i : wrap(i - 1)]! += before;
     row[i]! += 2 * (before + after);
-    row[wrap(i + 1)]! += after;
+    row[turns.includes(wrap(i + 1)) ? i : wrap(i + 1)]! += after;
     row[n + wrap(i - 1)]! += 6 / before;
     row[n + i]! -= 6 / before + 6 / after;
     row[n + wrap(i + 1)]! += 6 / after;
@@ -54,6 +59,10 @@ export function prepareCubicKnots(
     }
   }
   const bend: Float64Array[] = system.map((row) => row.subarray(n));
+  const beside = (side: 1 | -1): readonly Float64Array[] =>
+    turns.length === 0 ? bend : bend.map((own, i) => turns.includes(i) ? bend[wrap(i + side)]! : own);
+  const starts: readonly Float64Array[] = beside(1);
+  const ends: readonly Float64Array[] = beside(-1);
   const weigh = (places: readonly (readonly [interval: number, share: number])[]): ICubicKnotWeights => {
     const value: Float64Array[] = [];
     const slope: Float64Array[] = [];
@@ -68,8 +77,8 @@ export function prepareCubicKnots(
       d[i]! -= 1 / h;
       d[j]! += 1 / h;
       for (let c = 0; c < n; ++c) {
-        const left: number = bend[i]![c]!;
-        const right: number = bend[j]![c]!;
+        const left: number = starts[i]![c]!;
+        const right: number = ends[j]![c]!;
         v[c]! -= a * b * ((1 + a) * left + (1 + b) * right) * h * h / 6;
         d[c]! += ((3 * b * b - 1) * right - (3 * a * a - 1) * left) * h / 6;
       }
@@ -78,5 +87,5 @@ export function prepareCubicKnots(
     }
     return { value, slope };
   };
-  return { bend, weigh };
+  return { starts, ends, weigh };
 }

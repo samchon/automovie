@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import type { ICubicKnots } from "./ICubicKnots";
 import { divideLoftIntervals } from "./divideLoftIntervals";
 import { measureLoftOutline } from "./measureLoftOutline";
 import { prepareCubicKnots } from "./prepareCubicKnots";
@@ -10,11 +11,12 @@ import { prepareCubicKnots } from "./prepareCubicKnots";
 /** Divide the open loft through these sketches, whose places along it stand a unit apart. */
 function divide(rows: readonly (readonly AutoMovieVector3Tuple[])[], detail: number): ReturnType<typeof divideLoftIntervals> {
   const stations: number[] = rows.map((_, r) => r);
+  const along: ICubicKnots = prepareCubicKnots(stations);
   return divideLoftIntervals({
     detail, rows, stations,
     sequence: rows.map((_, row) => ({ row, turned: false })),
     point: (r, j) => rows[r]![j % rows[r]!.length]!,
-    along: prepareCubicKnots(stations),
+    along: () => along,
     round: rows.map((row) => {
       const lengths: number[] = measureLoftOutline(row);
       const whole: number = lengths.at(-1)!;

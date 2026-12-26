@@ -19,7 +19,8 @@ export function divideLoftIntervals({ detail, rows, sequence, point, stations, a
   readonly point: (place: number, j: number) => AutoMovieVector3Tuple;
   /** Knots of the curves along the loft, one more than places where they close. */
   readonly stations: readonly number[];
-  readonly along: ICubicKnots;
+  /** The curve along the loft through point `j` of the sketches. */
+  readonly along: (j: number) => ICubicKnots;
   /** Knots of each sketch at its own chords, or null where it is a single place. */
   readonly round: readonly ({ readonly lengths: readonly number[]; readonly cubic: ICubicKnots } | null)[];
 }): { readonly stations: number[]; readonly phases: number[] } {
@@ -35,20 +36,25 @@ export function divideLoftIntervals({ detail, rows, sequence, point, stations, a
     return sum;
   };
   const roundBends: (AutoMovieVector3Tuple[] | null)[] = rows.map((row, r) =>
-    round[r]?.cubic.bend.map((weights) => bendOf(weights, (j) => row[j]!)) ?? null);
+    round[r]?.cubic.starts.map((weights) => bendOf(weights, (j) => row[j]!)) ?? null);
   // Knots along the loft stand at the mean chords, so a line that is longer runs faster over them.
   const chords: number[][] = Array.from({ length: stations.length - 1 }, (_, e) => Array.from({ length: m }, (__, j) => {
     const [a, b]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [point(e, j), point(e + 1, j)];
     return hypotBinary64(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
   }));
   const speed = (e: number, j: number): number => chords[e]![j]! / (stations[e + 1]! - stations[e]!);
-  const alongBends: AutoMovieVector3Tuple[][] = along.bend.map((weights) =>
-    Array.from({ length: m }, (_, j) => bendOf(weights, (e) => point(e, j))));
+  const lines = Array.from({ length: m }, (_, j) => j);
+  // By the point of the sketches, then by the place of the sequence. Both are one but at a turn.
+  const starts: AutoMovieVector3Tuple[][] = lines.map((j) =>
+    along(j).starts.map((weights) => bendOf(weights, (e) => point(e, j))));
+  const ends: AutoMovieVector3Tuple[][] = lines.map((j) => along(j).starts === along(j).ends ? starts[j]!
+    : along(j).ends.map((weights) => bendOf(weights, (e) => point(e, j))));
   /** Curvature at a sketch point of the line along the loft, or null where that line does not run. */
   const alongCurvature = (e: number, j: number): number | null => {
     const before: number = e > 0 ? e - 1 : chords.length - 1;
     const mean: number = (speed(before, j) + speed(e % chords.length, j)) / 2;
-    return mean > 0 ? hypotBinary64(...alongBends[e]![j]!) / (mean * mean) : null;
+    const bend: number = Math.max(hypotBinary64(...starts[j]![e]!), hypotBinary64(...ends[j]![e]!));
+    return mean > 0 ? bend / (mean * mean) : null;
   };
   const roundCurvature = (r: number, j: number): number | null => {
     const bends: AutoMovieVector3Tuple[] | null | undefined = roundBends[r];
@@ -63,7 +69,6 @@ export function divideLoftIntervals({ detail, rows, sequence, point, stations, a
     const curve = (of: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [of[0] * scale, of[1] * scale, of[2] * scale];
     return { length, bends: [curve(start), curve(end)], across: [first, last] };
   };
-  const lines = Array.from({ length: m }, (_, j) => j);
   return {
     stations: chords.map((row, e) => {
       const [from, to]: [number, number] = [sequence[e]!.row, sequence[(e + 1) % size]!.row];
@@ -71,7 +76,7 @@ export function divideLoftIntervals({ detail, rows, sequence, point, stations, a
         const fast: number = speed(e, j);
         return line(
           row[j]!, fast > 0 ? 1 / (fast * fast) : 0,
-          [alongBends[e]![j], alongBends[(e + 1) % size]![j]],
+          [starts[j]![e], ends[j]![(e + 1) % size]],
           [roundCurvature(from, j), roundCurvature(to, j)],
         );
       }));

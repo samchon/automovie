@@ -2,7 +2,10 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { ILoftSolid } from "./ILoftSolid";
+import type { ILoftSolidSketch } from "./ILoftSolidSketch";
 import { prepareLoftSolid } from "./prepareLoftSolid";
 
 test("a straight length of a tube has two rings for each sketch, however fine the detail", () => {
@@ -17,6 +20,45 @@ test("a straight length of a tube has two rings for each sketch, however fine th
   };
   // The bend at the round ends falls to a quarter from sketch to sketch, so none is left in the middle.
   for (const detail of [0.5, 0.125]) assert.equal(rings(24, detail) - rings(14, detail), 2 * 10);
+});
+
+test("a line that turns at a sketch runs straight up to it on both sides, and the other lines stay as they were", () => {
+  // A tube that widens as a cone from its middle sketch on. The bend at the round ends falls to a quarter from sketch to sketch.
+  const radius = (y: number): number => 10 + Math.max(0, y) / 2;
+  const middle: number = 20;
+  const rows: AutoMovieVector3Tuple[][] = Array.from({ length: 2 * middle + 1 }, (_, i) => {
+    const y: number = 4 * (i - middle);
+    return Array.from({ length: 8 }, (__, j): AutoMovieVector3Tuple => {
+      const turn: number = Math.PI * j / 4;
+      return [radius(y) * AutoMovieGeometryMath.cos(turn), y, radius(y) * AutoMovieGeometryMath.sin(turn)];
+    });
+  });
+  const build = (turns: ILoftSolidSketch["turns"]): ILoftSolid =>
+    prepareLoftSolid({ rows, start: [0, -84, 0], end: [0, 84, 0], detail: 1, turns });
+  /** Samples of a point's line beside the middle sketch: height, distance from the axis, and the normal along both. */
+  const line = ({ charts, positions: p, normals: n }: ILoftSolid, j: number): [number, number, number, number][] =>
+    Array.from({ length: charts.length / 2 }, (_, v) => v)
+      .filter((v) => Math.abs(charts[2 * v]! - middle) <= 1 && Math.abs(charts[2 * v + 1]! - j / 8) < 1e-12)
+      .map((v): [number, number, number, number] => {
+        const far: number = hypotBinary64(p[3 * v]!, p[3 * v + 2]!);
+        return [p[3 * v + 1]!, far, n[3 * v + 1]!, (n[3 * v]! * p[3 * v]! + n[3 * v + 2]! * p[3 * v + 2]!) / far];
+      });
+  const [smooth, turned] = [build(undefined), build([{ row: middle, points: [0, 3] }])];
+  for (const j of [0, 3]) {
+    assert.ok(line(smooth, j).some(([y, far]) => Math.abs(far - radius(y)) > 0.05));
+    const samples: [number, number, number, number][] = line(turned, j);
+    for (const [y, far] of samples) assert.ok(Math.abs(far - radius(y)) < 1e-9, `${far} at ${y}`);
+    // The middle sketch has both normals: level on the tube, and leaning down by one half on the cone.
+    const leans: number[] = samples.filter(([y]) => Math.abs(y) < 1e-12).map(([, , down, out]) => down / out);
+    assert.equal(leans.length, 2);
+    [0, -0.5].forEach((lean, k) => assert.ok(Math.abs(leans[k]! - lean) < 1e-9, `${leans}`));
+  }
+  for (const j of [1, 6]) {
+    const known: Map<number, number> = new Map(line(smooth, j).map(([y, far]) => [Math.round(1e6 * y), far]));
+    const shared = line(turned, j).filter(([y]) => known.has(Math.round(1e6 * y)));
+    assert.ok(shared.length > 4);
+    for (const [y, far] of shared) assert.ok(Math.abs(known.get(Math.round(1e6 * y))! - far) < 1e-12);
+  }
 });
 
 test("refining a loft samples each outline without rereading its control points", () => {
