@@ -5,6 +5,8 @@ import { scaled } from "../authored-measures/scaled";
 import { bentByShare } from "../bending-parts/bentByShare";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
+import { dressModel } from "../detail-forms/dressModel";
+import { BED_DRESS } from "./BED_DRESS";
 import type { IBedInputs } from "./IBedInputs";
 import { MATTRESS_COLOR } from "./MATTRESS_COLOR";
 import { declareBedSites } from "./declareBedSites";
@@ -12,7 +14,7 @@ import { drawBed } from "./drawBed";
 
 /** A mattress resting directly on the floor. With a stated `footLift` its foot edge bends up. */
 export function createMattressArchetype(
-  params: AutoMovieArchetypeMattress.IParams,
+  { detail, ...params }: AutoMovieArchetypeMattress.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeMattress.Affordance,
@@ -32,7 +34,7 @@ export function createMattressArchetype(
     held: "first",
   });
 
-  return {
+  return dressModel<AutoMovieArchetypeMattress.Affordance, IBedInputs.Dimension>({
     type: "model",
     location: params.location,
     id: params.id ?? "bed",
@@ -73,7 +75,7 @@ export function createMattressArchetype(
       ]),
     },
     physics: { mass, material: "composite", acoustic: "soft" },
-  };
+  }, detail, BED_DRESS.mattress);
 }
 
 /** The share of the length that bends as the foot edge is lifted, an estimate. */

@@ -11,7 +11,9 @@ import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
 import { BED_BUILD } from "./BED_BUILD";
+import { dressModel } from "../detail-forms/dressModel";
 import { BED_COLORS } from "./BED_COLORS";
+import { BED_DRESS } from "./BED_DRESS";
 import type { IBedInputs } from "./IBedInputs";
 import { declareBedSites } from "./declareBedSites";
 import { drawBed } from "./drawBed";
@@ -28,7 +30,7 @@ const BOARDS = [
 
 /** A platform bed with a mattress, base and headboard at `-Z`. */
 export function createPlatformBedArchetype(
-  params: AutoMovieArchetypePlatformBed.IParams,
+  { detail, ...params }: AutoMovieArchetypePlatformBed.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypePlatformBed.Affordance,
@@ -51,7 +53,7 @@ export function createPlatformBedArchetype(
     : 0;
   const base = difference<Dimension>(difference(height, thickness), underside);
   const headboard: Value = sum(height, build.headboardRise);
-  return {
+  return dressModel<AutoMovieArchetypePlatformBed.Affordance, Dimension>({
     type: "model",
     location: params.location,
     id: params.id ?? "bed",
@@ -131,7 +133,7 @@ export function createPlatformBedArchetype(
       ]),
     },
     physics: { mass, material: "composite", acoustic: "soft" },
-  };
+  }, detail, raised ? BED_DRESS.raised : BED_DRESS.platform);
 }
 
 /** Four feet under the base and the two boards that hang along its sides. */

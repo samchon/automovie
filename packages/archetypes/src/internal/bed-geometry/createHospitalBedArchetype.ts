@@ -8,7 +8,9 @@ import { sum } from "../authored-measures/sum";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { BED_BUILD } from "./BED_BUILD";
+import { dressModel } from "../detail-forms/dressModel";
 import { BED_COLORS } from "./BED_COLORS";
+import { BED_DRESS } from "./BED_DRESS";
 import type { IBedInputs } from "./IBedInputs";
 import { declareCareRails } from "./declareCareRails";
 import { declareCareUndercarriage } from "./declareCareUndercarriage";
@@ -17,7 +19,7 @@ import { sitting } from "../contact-surfaces/sitting";
 
 /** A hospital bed whose litter lifts, whose backrest turns and whose rails drop. */
 export function createHospitalBedArchetype(
-  params: AutoMovieArchetypeHospitalBed.IParams,
+  { detail, ...params }: AutoMovieArchetypeHospitalBed.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHospitalBed.Affordance,
@@ -50,7 +52,7 @@ export function createHospitalBedArchetype(
       difference(quantity<Dimension>("overallWidth"), width),
     ),
   });
-  return {
+  return dressModel<AutoMovieArchetypeHospitalBed.Affordance, Dimension>({
     type: "model",
     location: params.location,
     id: params.id ?? "bed",
@@ -179,7 +181,7 @@ export function createHospitalBedArchetype(
       material: "composite",
       acoustic: "soft",
     },
-  };
+  }, detail, BED_DRESS.care);
 }
 type Dimension = IBedInputs.Dimension;
 

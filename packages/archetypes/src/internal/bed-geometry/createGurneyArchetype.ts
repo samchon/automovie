@@ -7,7 +7,9 @@ import { sum } from "../authored-measures/sum";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { BED_BUILD } from "./BED_BUILD";
+import { dressModel } from "../detail-forms/dressModel";
 import { BED_COLORS } from "./BED_COLORS";
+import { BED_DRESS } from "./BED_DRESS";
 import type { IBedInputs } from "./IBedInputs";
 import { declareBedSites } from "./declareBedSites";
 import { declareCareRails } from "./declareCareRails";
@@ -16,7 +18,7 @@ import { drawBed } from "./drawBed";
 
 /** A stretcher whose litter lifts, with siderails where its build has them. */
 export function createGurneyArchetype(
-  params: AutoMovieArchetypeGurney.IParams,
+  { detail, ...params }: AutoMovieArchetypeGurney.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeGurney.Affordance, Dimension> {
   const build: IBedInputs.IGurneyBuild = {
@@ -40,7 +42,7 @@ export function createGurneyArchetype(
     build.siderail === null
       ? undefined
       : declareCareRails({ ...build.siderail, color: colors.frame });
-  return {
+  return dressModel<AutoMovieArchetypeGurney.Affordance, Dimension>({
     type: "model",
     location: params.location,
     id: params.id ?? "bed",
@@ -103,7 +105,7 @@ export function createGurneyArchetype(
       material: "composite",
       acoustic: "soft",
     },
-  };
+  }, detail, BED_DRESS.care);
 }
 
 type Dimension = IBedInputs.Dimension;
