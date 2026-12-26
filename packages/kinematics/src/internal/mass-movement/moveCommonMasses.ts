@@ -162,7 +162,10 @@ export function moveCommonMasses(
     const missed: readonly number[] = wants.map(({ second, along }) => {
       const at: Vector = way.read(second, "left").place;
       return Math.sqrt(along.reduce(
-        (sum, { direction, place: wanted }) => sum + (wanted - V.dot(direction, at)) ** 2,
+        (sum, { direction, place: wanted }) => {
+          const difference: number = wanted - V.dot(direction, at);
+          return sum + difference * difference;
+        },
         0,
       ));
     });
