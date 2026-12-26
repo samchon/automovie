@@ -37,6 +37,8 @@ const LINES: number = 12;
 const ALONG: number = 0.2588;
 /** Blends beyond the join after which the neighbour no longer matters. */
 const FAR: number = 4;
+/** Rings of a joined end whose size is told. */
+const RINGS: number = 6;
 /** Pieces of the way between two sketches. */
 const PIECES: number = 8;
 
@@ -86,6 +88,10 @@ function tell({ part, into, width: { share, of }, last }: IJoin, sketches: IHuma
   const ring: number[] = rows[0]!.map(distance);
   return [
     `${part} in ${into}: blend ${blend.toFixed(1)}, last ring ${Math.min(...ring).toFixed(1)} to ${Math.max(...ring).toFixed(1)}, tip ${tip ? distance(tip).toFixed(1) : "-"}`,
+    `  last rings, height by right, left, back and front: ${rows.slice(0, RINGS).map((row) => {
+      const [left, ahead]: [number[], number[]] = [row.map(([x]) => x), row.map(([, , z]) => z)];
+      return `${middle(row)[1].toFixed(0)} by ${[Math.min(...left), Math.max(...left), Math.min(...ahead), Math.max(...ahead)].map((side) => side.toFixed(1)).join(" ")}`;
+    }).join(", ")}`,
     ...lines,
   ];
 }

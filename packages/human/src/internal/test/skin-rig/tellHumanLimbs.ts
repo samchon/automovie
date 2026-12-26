@@ -5,9 +5,10 @@
  * `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts src/internal/test/skin-rig/tellHumanLimbs.ts averageWoman averageMan`
  * from packages/human. A first word `sides` compares the leg with its mirrored forms instead. Every length is in millimetres and tells how far the skin lies from the straight line between the joints.
  */
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanParameters } from "@automovie/interface";
 
+import { closeHumanLegs } from "../../../executable/capture/closeHumanLegs";
 import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
 import { HUMAN_LEG_FORM } from "../../profile-loft/limb/HUMAN_LEG_FORM";
 import type { IHumanLimbForm } from "../../profile-loft/limb/IHumanLimbForm";
@@ -16,6 +17,7 @@ import { tapeHumanPoints } from "../../profile-loft/limb/tapeHumanPoints";
 import { HUMAN_TEST_PEOPLE } from "../people/HUMAN_TEST_PEOPLE";
 import type { IHumanTestBody } from "./IHumanTestBody";
 import { drawHumanTestBody } from "./drawHumanTestBody";
+import { readHumanSkinFlat } from "./readHumanSkinFlat";
 
 /** Places of the leg in bones, from below the fold of the buttock to the ankle. */
 const PLACES: readonly number[] = [0.26, 0.28, 0.3, 0.32, 0.34, 0.36, 0.38, 0.4, 0.45, 0.5, 0.55, 0.6, 0.7, 0.8, 0.85, 0.905, 0.95, 1, 1.015, 1.05, 1.084, 1.12, 1.2, 1.28, 1.29, 1.3, 1.311, 1.32, 1.33, 1.34, 1.4, 1.5, 1.7, 1.9, 2];
@@ -64,15 +66,22 @@ function tellSides(name: string, params: IAutoMovieHumanParameters): void {
   }
 }
 
-function tellLeg({ joints, sketches: { leg } }: IHumanTestBody): string[] {
+function tellLeg({ body, joints, sketches: { leg } }: IHumanTestBody): string[] {
   const bones: readonly AutoMovieVector3Tuple[] = [joints.leftUpperLeg!, joints.leftLowerLeg!, joints.leftFoot!];
-  return ["place, level: girth, breadth, depth; outside, inside, front, back", ...PLACES.map((place) => {
+  const [hip, knee, ankle]: { readonly height: number; readonly aside: number }[] = bones.map(([aside, height]) => ({ height, aside }));
+  /** How far the thigh turns inwards from its rest to the pose of the pictures. */
+  const turn: number = AutoMovieGeometryMath.atan2(knee!.aside - hip!.aside, hip!.height - knee!.height)
+    - closeHumanLegs(body, { hip: hip!, knee: knee!, ankle: ankle! }).UpperLeg! * Math.PI / 180;
+  const [cos, sin]: [number, number] = [AutoMovieGeometryMath.cos(turn), AutoMovieGeometryMath.sin(turn)];
+  return [`the thigh turns inwards by ${(turn * 180 / Math.PI).toFixed(2)} degrees`,
+    "place, level: girth, breadth, depth; outside, inside, front, back; from the middle at rest, in the picture; flat within 1", ...PLACES.map((place) => {
     const bone: number = Math.min(1, Math.floor(place));
     const [x, level, z]: AutoMovieVector3Tuple = V.add(bones[bone]!, V.scale(V.sub(bones[bone + 1]!, bones[bone]!), place - bone));
     const points = sliceHumanSkin(level, [leg!.rows], []);
     const [across, along]: [number[], number[]] = [points.map((point) => point[0] - x), points.map((point) => point[1] - z)];
     const [inside, outside, back, front]: number[] = [Math.min(...across), Math.max(...across), Math.min(...along), Math.max(...along)];
-    return `${place}, ${level.toFixed(0)}: ${[tapeHumanPoints(points), outside! - inside!, front! - back!].map((size) => size.toFixed(1)).join(", ")}; ${[outside, inside, front, back].map((size) => size!.toFixed(1)).join(", ")}`;
+    return `${place}, ${level.toFixed(0)}: ${[tapeHumanPoints(points), outside! - inside!, front! - back!].map((size) => size.toFixed(1)).join(", ")}; ${[outside, inside, front, back].map((size) => size!.toFixed(1)).join(", ")}; ${[
+      inside! + x, hip!.aside + (inside! + x - hip!.aside) * cos - (hip!.height - level) * sin, readHumanSkinFlat(points)].map((size) => size.toFixed(1)).join(", ")}`;
   })];
 }
 

@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import assert from "node:assert/strict";
 
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures, IAutoMovieVector3 } from "@automovie/interface";
@@ -103,14 +104,24 @@ export function readHumanSketchHip(
   return { ...seat, station, widest, fold };
 }
 
+/**
+ * Points of a closed sketch with one more between each two, on the cubic through the four around it. The loft of the skin
+ * runs round, and straight chords between the points of the trunk, 5 degrees apart, would take half a millimetre from its tape.
+ */
+function between(row: readonly AutoMovieVector3Tuple[]): AutoMovieVector3Tuple[] {
+  const at = (i: number): AutoMovieVector3Tuple => row[(i + row.length) % row.length]!;
+  return row.flatMap((point, i) => [point, V.combine([[-1 / 16, at(i - 1)], [9 / 16, point], [9 / 16, at(i + 1)], [-1 / 16, at(i + 2)]])]);
+}
+
 /** Triangulate the closed sketch, reversing the lateral coordinate for a right thigh. */
 function slice(
-  { start, end, rows }: IHumanSkinSketch,
+  { start, end, rows: sketched }: IHumanSkinSketch,
   sign: number,
   flip: boolean,
   paired: boolean = false,
 ): ReturnType<typeof prepareHumanSkinContours> {
   assert.ok(start && end);
+  const rows: readonly AutoMovieVector3Tuple[][] = sketched.map(between);
   const positions: number[] = [];
   const indices: number[] = [];
   const point = ([x, y, z]: AutoMovieVector3Tuple): number => positions.push(sign * x, y, z) / 3 - 1;

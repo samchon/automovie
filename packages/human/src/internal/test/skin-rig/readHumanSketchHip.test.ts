@@ -5,6 +5,7 @@ import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBo
 import { readHumanFingerGirths } from "../../digit/readHumanFingerGirths";
 import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
 import { readHumanSkinJoints } from "../../model/readHumanSkinJoints";
+import { clearHumanThigh } from "../../profile-loft/limb/clearHumanThigh";
 import { sliceHumanSkin } from "../../profile-loft/limb/sliceHumanSkin";
 import { tapeHumanPoints } from "../../profile-loft/limb/tapeHumanPoints";
 import { sketchHumanSkin } from "../../profile-loft/sketchHumanSkin";
@@ -16,7 +17,7 @@ import { readHumanSketchHip } from "./readHumanSketchHip";
 type Reading = ReturnType<typeof readHumanSketchHip>;
 
 /**
- * Greatest breadth over both thighs against the hip breadth, which is taken at the seat, as `sizeHumanThigh` states it.
+ * Greatest breadth over both thighs against the hip breadth, which is taken at the seat, as `broadenHumanThigh` states it.
  * DERIVED: 336.4 against 327.5 in 48 women who were measured at both levels (AIST/HQL 2003).
  */
 const WIDEST: number = 1.03;
@@ -53,7 +54,10 @@ function survey(person: "child" | "averageWoman" | "largeMan") {
     const y = middle + i * (top - middle) / 48;
     return { y, girth: tapeHumanPoints(sliceHumanSkin(y, [sketches.leg!.rows], [])) };
   }).reduce((a, b) => a.girth > b.girth ? a : b);
+  /** How much broader both thighs stand at a level than with the legs together. Closing them turns each about its hip until the two meet at the fold. */
+  const apart = (y: number): number => 2 * clearHumanThigh(stated.thighCircumference) * Math.max(0, leftUpperLeg![1] - y) / (leftUpperLeg![1] - top);
   return {
+    apart,
     girth: stated.hipCircumference, breadth: stated.hipBreadth, depth: stated.buttockDepth,
     thigh: [stated.thighCircumference, thigh.girth, thigh.y, top],
     survey: [stated.glutealFurrowHeight, spine![1]],
@@ -64,7 +68,7 @@ function survey(person: "child" | "averageWoman" | "largeMan") {
 test.each(["child", "averageWoman", "largeMan"] as const)(
   "both thighs contribute to the hip tape at one level and the hip has its measures on %s",
   (person): void => {
-    const { measurements, ...asked } = survey(person);
+    const { measurements, apart, ...asked } = survey(person);
     const { girth, breadth, depth, thigh } = asked;
     const within = (read: number, wanted: number): boolean => Math.abs(read - wanted) <= Math.max(2, 0.005 * wanted);
     const failures: string[] = [];
@@ -73,8 +77,10 @@ test.each(["child", "averageWoman", "largeMan"] as const)(
       // At the seat both thighs lie on the halves of the trunk, so either may be missing there. At the fold neither may.
       assert.ok(both.girth >= withoutLeft && both.girth >= withoutRight, JSON.stringify({ both, withoutLeft, withoutRight }));
       assert.ok(fold.both > fold.withoutLeft && fold.both > fold.withoutRight, JSON.stringify(fold));
-      if (widest.breadth > WIDEST * breadth && !within(widest.breadth, WIDEST * breadth))
-        failures.push(`widest ${widest.breadth - WIDEST * breadth} at ${widest.y}`);
+      // The breadths were measured with the legs together.
+      const closed: number = widest.breadth - apart(widest.y);
+      if (closed > WIDEST * breadth && !within(closed, WIDEST * breadth))
+        failures.push(`widest ${closed - WIDEST * breadth} at ${widest.y}`);
       if (Math.abs(station.girth - girth) >= 0.5) failures.push(`station ${station.girth - girth}`);
       if (!within(both.girth, girth)) failures.push(`girth ${both.girth - girth}`);
       if (!within(both.breadth, breadth)) failures.push(`breadth ${both.breadth - breadth}`);
