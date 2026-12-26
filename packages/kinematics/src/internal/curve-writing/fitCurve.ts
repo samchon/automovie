@@ -7,6 +7,7 @@ import type {
 
 import { stagingFinding } from "../finding-placing/stagingFinding";
 import type { IPasses } from "../leg-solving/IPasses";
+import type { IFittedBefore } from "./IFittedBefore";
 import { writeMotionPiece } from "./writeMotionPiece";
 
 /** Some numbers at one second. */
@@ -48,6 +49,10 @@ const SHORTEST_HALVINGS: number = 4;
  * movement between them is met within the tolerance, so a quiet movement costs few readings.
  * One that no curve can follow is written as near as the halvings bring it, and is told once.
  *
+ * Between two of the seconds nothing depends on what lies outside of them. So a time between
+ * neighbours that stood beside each other before, and in which the movement is still the same,
+ * keeps its pieces and is not read.
+ *
  * @param props.seconds Seconds at which the movement may bend, rising, with its begin and end.
  * @param props.read Reads it. At a second at which it bends both sides are asked.
  * @param props.tolerance Greatest error of each component.
@@ -55,6 +60,7 @@ const SHORTEST_HALVINGS: number = 4;
  * @param props.shortest Seconds below which a piece is no longer halved.
  * @param props.name What moves, for a finding.
  * @param props.tell Takes a finding without a place.
+ * @param props.before An earlier answer to the same props but for the movement and its seconds.
  */
 export function fitCurve(props: {
   readonly kind: IAutoMovieStagedCurve["kind"];
@@ -68,8 +74,9 @@ export function fitCurve(props: {
   readonly shortest?: number;
   readonly name: string;
   readonly tell: IPasses["tell"];
+  readonly before?: IFittedBefore<IAutoMovieStagedCurve>;
 }): IAutoMovieStagingResult<IAutoMovieStagedCurve> {
-  const { kind, seconds, read, tolerance, rate = Infinity, shortest = 0, name } = props;
+  const { kind, seconds, read, tolerance, rate = Infinity, shortest = 0, name, before } = props;
   const width: IAutoMovieStagedCurve["width"] = kind === "scalar"
     ? 1
     : kind === "place"
@@ -85,6 +92,48 @@ export function fitCurve(props: {
   let unmet: number = 0;
   // Single scratch buffer: fully consumed before recursive child calls.
   const piece: Float64Array = new Float64Array(stride);
+  const write = (coefficients: Float64Array, end: number): void => {
+    if (writtenPieces === capPieces) {
+      capPieces *= 2;
+      const nextTimes: Float64Array = new Float64Array(capPieces + 1);
+      const nextCoeffs: Float64Array = new Float64Array(stride * capPieces);
+      nextTimes.set(outTimes.subarray(0, writtenPieces + 1));
+      nextCoeffs.set(outCoeffs.subarray(0, stride * writtenPieces));
+      outTimes = nextTimes;
+      outCoeffs = nextCoeffs;
+    }
+    outCoeffs.set(coefficients, stride * writtenPieces);
+    ++writtenPieces;
+    outTimes[writtenPieces] = end;
+  };
+
+  /** Second that followed each one before. */
+  const next: ReadonlyMap<number, number> = new Map(
+    before?.seconds.slice(1).map((second, index) => [before.seconds[index]!, second]),
+  );
+  let old: number = 0;
+  /** Take over what was written from one second to its neighbour, if it still holds. */
+  const keep = (start: number, end: number): boolean => {
+    if (before === undefined || next.get(start) !== end || !before.isSame(start, end)) return false;
+    const { times, coefficients } = before.curves;
+    while (times[old]! < start) ++old;
+    let sign: number = 1;
+    if (lastEnd !== null && kind === "attitude") {
+      let along: number = 0;
+      for (let c: number = 0; c < width; ++c)
+        along += lastEnd[c]! * coefficients[stride * old + 4 * c]!;
+      if (along < 0) sign = -1;
+    }
+    for (; times[old]! < end; ++old) {
+      for (let index: number = 0; index < stride; ++index)
+        piece[index] = sign * coefficients[stride * old + index]!;
+      write(piece, times[old + 1]!);
+    }
+    const last: number = times[old]! - times[old - 1]!;
+    lastEnd = Float64Array.from({ length: width }, (_, c) =>
+      AutoMovieGeometryCubicPieceOperations.cubicValue(piece, 4 * c, last));
+    return true;
+  };
 
   const lay = (
     start: number,
@@ -190,18 +239,7 @@ export function fitCurve(props: {
             fix: "Begin or end a statement at the second at which it changes its course.",
           }),
         );
-      if (writtenPieces === capPieces) {
-        capPieces *= 2;
-        const nextTimes: Float64Array = new Float64Array(capPieces + 1);
-        const nextCoeffs: Float64Array = new Float64Array(stride * capPieces);
-        nextTimes.set(outTimes.subarray(0, writtenPieces + 1));
-        nextCoeffs.set(outCoeffs.subarray(0, stride * writtenPieces));
-        outTimes = nextTimes;
-        outCoeffs = nextCoeffs;
-      }
-      outCoeffs.set(piece, stride * writtenPieces);
-      ++writtenPieces;
-      outTimes[writtenPieces] = end;
+      write(piece, end);
       lastEnd = to.values;
       return { success: true, value: null };
     }
@@ -233,7 +271,7 @@ export function fitCurve(props: {
   for (let index: number = 1; index < seconds.length; ++index) {
     const start: number = seconds[index - 1]!;
     const end: number = seconds[index]!;
-    if (end <= start) continue;
+    if (end <= start || keep(start, end)) continue;
     const from: IAutoMovieStagingResult<INumbers> = read(start, "right");
     if (!from.success) return from;
     const to: IAutoMovieStagingResult<INumbers> = read(end, "left");

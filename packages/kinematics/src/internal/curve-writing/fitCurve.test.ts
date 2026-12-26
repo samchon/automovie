@@ -6,6 +6,7 @@ import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { IFittedBefore } from "./IFittedBefore";
 import { fitCurve } from "./fitCurve";
 import { fitTurning } from "./fitTurning";
 
@@ -41,6 +42,40 @@ function missedBy(curve: IAutoMovieStagedCurve): number {
 }
 
 describe("A curve of a movement that is known at every second", (): void => {
+  test("is read anew only between the seconds in which it moves otherwise than before", (): void => {
+    const reads: number[] = [];
+    // An attitude that turns slowly, and between the first and the second second `turns` whole times more.
+    const lay = (turns: number, seconds: readonly number[], before?: IFittedBefore<IAutoMovieStagedCurve>): IAutoMovieStagedCurve => {
+      reads.length = 0;
+      const curve = fitCurve({
+        kind: "attitude", seconds, tolerance: 1e-4, name: "A turn", tell: ({ reason }) => assert.fail(reason), ...(before === undefined ? {} : { before }),
+        read: (second) => {
+          reads.push(second);
+          const u: number = 1 < second && second <= 2 ? second - 1 : 0;
+          const half: number = 0.15 * second + (second === 2 ? 0 : Math.PI * turns * u * u * (3 - 2 * u));
+          const rate: number = 0.15 + Math.PI * turns * 6 * u * (1 - u);
+          return { success: true, value: { values: Float64Array.of(0, Math.sin(half), 0, Math.cos(half)), rates: Float64Array.of(0, rate * Math.cos(half), 0, -rate * Math.sin(half)) } };
+        },
+      });
+      assert.ok(curve.success);
+      return curve.value;
+    };
+    const plain = ({ times, coefficients }: IAutoMovieStagedCurve): readonly (readonly number[])[] => [[...times], Array.from(coefficients, (one) => one + 0)];
+    const seconds: readonly number[] = [0, 0.5, 1, 2, 3, 4];
+    const quiet: IAutoMovieStagedCurve = lay(0, seconds);
+    const isSame = (start: number, end: number): boolean => end <= 1 || 2 <= start;
+    // One whole turn brings the other form of every later attitude, two bring the same one.
+    for (const turns of [1, 2])
+      for (const next of [seconds, [0, 0.5, 1, 1.5, 2, 3, 4], [0, 1, 2, 3, 4]]) {
+        const fresh: IAutoMovieStagedCurve = lay(turns, next);
+        const again: IAutoMovieStagedCurve = lay(turns, next, { seconds, curves: quiet, isSame });
+        assert.deepEqual(plain(again), plain(fresh));
+        // Neighbours that did not stand beside each other before are written anew as well.
+        const [from, to]: readonly [number, number] = next.includes(0.5) ? [1, 2] : [0, 2];
+        assert.ok(reads.length > 0 && reads.every((second) => from <= second && second <= to), String(reads));
+      }
+  });
+
   test("rounding a tiny displacement cannot reverse or bend the fitted velocity", (): void => {
     const start = 1;
     const length = 4 * Number.EPSILON;

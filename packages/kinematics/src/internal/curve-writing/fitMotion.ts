@@ -10,6 +10,7 @@ import type {
 import { relativeMotion } from "../frame-moving/relativeMotion";
 import type { IPasses } from "../leg-solving/IPasses";
 import { secondsWithin } from "../schedule-setting/secondsWithin";
+import type { IFittedBefore } from "./IFittedBefore";
 import type { IRootCurves } from "./IRootCurves";
 import { fitCurve } from "./fitCurve";
 import { standCurve } from "./standCurve";
@@ -23,6 +24,7 @@ import { standCurve } from "./standCurve";
  * @param props.speeds Greatest errors of its speed and of its turning speed. One that is absent is not compared.
  * @param props.name What moves, for a finding.
  * @param props.tell Takes a finding without a place.
+ * @param props.before An earlier answer to the same props but for the movement and its bends.
  */
 export function fitMotion(props: {
   readonly interval: IAutoMovieMotionInterval;
@@ -35,8 +37,9 @@ export function fitMotion(props: {
   readonly speeds?: { readonly linear?: number; readonly angular?: number };
   readonly name: string;
   readonly tell: IPasses["tell"];
+  readonly before?: IFittedBefore<IRootCurves>;
 }): IAutoMovieStagingResult<IRootCurves> {
-  const { interval, read, tolerance, speeds = {}, name, tell } = props;
+  const { interval, read, tolerance, speeds = {}, name, tell, before } = props;
   // The four numbers of two attitudes are half of the angle between them apart.
   const halfOf = (degrees: number): number => AutoMovieGeometryMath.radians(degrees) /
     2;
@@ -85,6 +88,7 @@ export function fitMotion(props: {
       ...(kind === "place" ? { ...(rate === undefined ? {} : { rate }) } : { ...(turning === undefined ? {} : { rate: turning }) }),
       name,
       tell,
+      ...(before === undefined ? {} : { before: { ...before, curves: before.curves[kind] } }),
     });
   const place: IAutoMovieStagingResult<IAutoMovieStagedCurve> = fit("place");
   if (!place.success) return place;

@@ -278,6 +278,32 @@ describe("A movement that is laid on from another one", (): void => {
     });
   });
 
+  test("fits a root in the axes of a moving bearer anew only while that one moves otherwise", (): void => {
+    // The pipe goes along its own way in the world, and is written in the axes of the hook.
+    withTimed({ ...STAGING, statements: [...STAGING.statements, travels("pipe", 1)] }, (bare) => {
+      const seconds: number[] = [];
+      const timed: ITimed = {
+        ...bare,
+        passes: { ...bare.passes, sweepTree: (props) => {
+          if (props.pose.body === MACHINE) seconds.push(props.pose.values[1]!);
+          return bare.passes.sweepTree(props);
+        } },
+      };
+      const start: IMovement = begin(timed);
+      const moved: IMovement = compare(timed, start, [bent(start, MACHINE, 1, 1)]);
+      const read = (made: boolean): number => {
+        const { made: parts, ...rest } = moved;
+        seconds.length = 0;
+        valueOf(playMovement(timed, { ...rest, ...(made && parts !== undefined ? { made: parts } : {}), corrections: [bent(start, MACHINE, 1, 1), bent(start, MACHINE, 2, 3)] }));
+        return seconds.length;
+      };
+      compare(timed, moved, [bent(start, MACHINE, 1, 1), bent(start, MACHINE, 2, 3)]);
+      compare(timed, moved, [bent(start, MACHINE, 2, 1)]);
+      const [again, anew]: readonly [number, number] = [read(true), read(false)];
+      assert.ok(again < 0.6 * anew, `${again} and ${anew} sweeps`);
+    });
+  });
+
   test("takes a correction off again without a trace", (): void => {
     withTimed(STAGING, (timed) => {
       const start: IMovement = begin(timed);

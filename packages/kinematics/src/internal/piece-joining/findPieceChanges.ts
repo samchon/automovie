@@ -31,6 +31,14 @@ export function findPieceChanges(
   return changes;
 }
 
+/** A value that stays, written in the pieces of a curve. */
+function standAlong(curve: IAutoMovieStagedCurve, value: number): IAutoMovieStagedCurve {
+  return {
+    ...curve,
+    coefficients: Float64Array.from(curve.coefficients, (_, index) => (index % 4 === 0 ? value : 0)),
+  };
+}
+
 function compare(
   before: readonly IAutoMovieResolvedPieces[],
   after: readonly IAutoMovieResolvedPieces[],
@@ -84,7 +92,14 @@ function compare(
           return one.still[coordinate] === other.still[coordinate]
             ? []
             : [{ interval, root: false }];
-        return find(curve, next, false);
+        if (curve !== null && next !== null) return find(curve, next, false);
+        const changed: readonly IPieceChange[] = find(
+          curve ?? standAlong(next!, one.still[coordinate]!),
+          next ?? standAlong(curve!, other.still[coordinate]!),
+          false,
+        );
+        // A curve that stands all along is written otherwise, although it moves nothing.
+        return changed.length > 0 ? changed : [{ interval, root: false }];
       }),
     ];
   });
