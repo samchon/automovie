@@ -143,6 +143,8 @@ export function readRigCouplings(
     const before: number = report.errors.length;
     const counted: writeRigSum.ICounted[] = [];
     const found: Set<number> = new Set();
+    /** What stands by its own value already, with the coordinate that multiplies it. */
+    const plain: Set<string> = new Set();
     checkRange(report, [...segments, "range"], range);
     if (terms.length === 0)
       refuse("missing", [...segments, "terms"], null, "One term at least", "The sum has no term, so it says nothing.", "State its terms, or remove the coupling.");
@@ -167,8 +169,10 @@ export function readRigCouplings(
         const number of
         findRigCoordinates(layout, report, [...place, "coordinate"], coordinate) ?? []
       ) {
-        if (found.has(number))
-          refuse("duplicate", [...place, "coordinate"], coordinate.of, "Each coordinate once", `"${coordinate.of}" stands in the sum already.`, "Add up both factors.");
+        const product: string = by === undefined ? `${number}` : `${number}*${other}`;
+        if (table === undefined && plain.has(product))
+          refuse("duplicate", [...place, "coordinate"], coordinate.of, "One term for a coordinate and what multiplies it", `"${coordinate.of}" stands in the sum already.`, "Add up both factors.");
+        if (table === undefined) plain.add(product);
         found.add(number);
         counted.push({ number, term, times: other });
       }

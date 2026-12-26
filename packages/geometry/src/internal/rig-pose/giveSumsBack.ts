@@ -1,5 +1,6 @@
 import type { IAutoMovieResolvedRig } from "@automovie/interface";
 
+import { shareOf } from "../rig-room/shareOf";
 import { sumOf } from "../rig-room/sumOf";
 import type { INumberedRig } from "./INumberedRig";
 
@@ -20,7 +21,7 @@ interface IPush {
  *
  * All that push a sum past its bound give up the same share of their way from rest. What the
  * coordinates of one link push counts as one, so a turn that is written on two axes gives as much
- * as on one. Terms by a table or a second coordinate count in the sum and give nothing.
+ * as on one. A coordinate that stands in the sum by a table or times another one alone gives nothing.
  *
  * @returns The coordinates that gave.
  */
@@ -63,7 +64,10 @@ export function giveSumsBack(
     sum.coordinates.forEach((coordinate, slot): void => {
       if (sum.tables?.[slot] || (sum.times?.[slot] ?? -1) >= 0) return;
       const { link, rest } = all[coordinate]!;
-      const way: number = sum.factors[slot]! * (values[coordinate]! - rest);
+      // What other terms take back from the coordinate, it does not push.
+      const factor: number = sum.factors[slot]!;
+      const { share } = shareOf(sum, coordinate, values) ?? { share: factor };
+      const way: number = share * (values[coordinate]! - rest);
       const key: number = link < 0 ? -1 - coordinate : link;
       const push: IPush = pushes.get(key) ?? { whole: 0, past: 0, slots: [] };
       pushes.set(key, push);
