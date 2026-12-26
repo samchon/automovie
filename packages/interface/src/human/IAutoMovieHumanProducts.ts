@@ -8,6 +8,7 @@ import type { IAutoMovieModelEstimate } from "../model/IAutoMovieModelEstimate";
 import type { IAutoMovieModelMissingMeasure } from "../model/IAutoMovieModelMissingMeasure";
 import type { IAutoMovieModelObservation } from "../model/IAutoMovieModelObservation";
 import type { IAutoMovieFigureBone } from "../skeleton/IAutoMovieFigureBone";
+import type { IAutoMovieHumanBranch } from "./IAutoMovieHumanBranch";
 import type { IAutoMovieHumanConstructionInput } from "./IAutoMovieHumanConstructionInput";
 import type { IAutoMovieHumanSharedSkeleton } from "./IAutoMovieHumanSharedSkeleton";
 import type { IAutoMovieBodyMeasure } from "./anthropometry/IAutoMovieBodyMeasure";
@@ -140,6 +141,8 @@ export namespace IAutoMovieHumanProducts {
 
   /** Detached neutral inputs for constructing one skin in another process. */
   export interface ISkinPreparation {
+    /** Admitted separately bound parts in parent order. Absent on the original skin. */
+    readonly branches?: readonly IAutoMovieHumanBranch[];
     /**
      * Identity of the resolved subject, skeleton, bind stations, construction and producer version.
      *

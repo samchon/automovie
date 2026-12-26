@@ -1,0 +1,69 @@
+import {
+  AutoMovieGeometryMeshCrossingQuery as Crossing,
+  AutoMovieGeometryMeshInspectionOperations as Inspection,
+  AutoMovieGeometryMeshSeparationOperations as Separation,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieGarmentWearer,
+  IAutoMovieMesh,
+  IAutoMovieSoftBounds,
+} from "@automovie/interface";
+
+import { bounds } from "./bounds";
+import { separated } from "./separated";
+
+/**
+ * Check the actual posed surfaces at a fitting stance.
+ *
+ * A gap query alone misses an edge piercing the interior of a triangle.
+ * Check crossing first and test containment only on closed solids. Prepare
+ * each surface only when its bounds meet a layer, once per placement.
+ */
+export function branchClearance(
+  obstacles: readonly IAutoMovieGarmentWearer.IObstacle[],
+): (mesh: IAutoMovieMesh, box: IAutoMovieSoftBounds, clearance: number) => string[] {
+  const checks = obstacles.map(({ id, mesh, closed }) => {
+    const box: IAutoMovieSoftBounds = bounds(mesh.positions);
+    let crossing: Crossing | undefined;
+    let gap: Separation.IMeshGapSurface | undefined;
+    let winding: ReturnType<typeof Inspection.createMeshWindingQuery> | undefined;
+    return {
+      id, box,
+      crosses(other: IAutoMovieMesh): boolean {
+        crossing ??= Crossing.prepare(mesh);
+        return crossing.crosses(other);
+      },
+      inside(other: IAutoMovieMesh): boolean {
+        if (!closed) return false;
+        winding ??= Inspection.createMeshWindingQuery(mesh);
+        const p = other.positions;
+        for (let i = 0; i < p.length; i += 3) {
+          if (p[i]! < box.min.x || p[i]! > box.max.x ||
+              p[i + 1]! < box.min.y || p[i + 1]! > box.max.y ||
+              p[i + 2]! < box.min.z || p[i + 2]! > box.max.z) continue;
+          if (winding([p[i]!, p[i + 1]!, p[i + 2]!]).inside) return true;
+        }
+        return false;
+      },
+      surface(): Separation.IMeshGapSurface {
+        return gap ??= Separation.prepareMeshGapSurface(mesh, id);
+      },
+    };
+  });
+  return (mesh, box, clearance): string[] => {
+    const findings: string[] = [];
+    let garment: Separation.IMeshGapSurface | undefined;
+    for (const check of checks) {
+      if (separated(box, check.box, clearance)) continue;
+      if (check.crosses(mesh)) findings.push(`The layer crosses ${check.id}.`);
+      else if (check.inside(mesh)) findings.push(`The layer enters ${check.id}.`);
+      else if (clearance > 0) {
+        garment ??= Separation.prepareMeshGapSurface(mesh, "layer");
+        const { distance, first } = Separation.locateMeshGap(garment, check.surface());
+        if (distance < clearance)
+          findings.push(`The layer is ${distance} m from ${check.id} at [${first.join(", ")}] m. It needs ${clearance} m.`);
+      }
+    }
+    return findings;
+  };
+}

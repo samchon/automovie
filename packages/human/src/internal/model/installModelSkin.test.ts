@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 
+import { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryPlainContentOperations,
   AutoMovieGeometryQuaternion as Q,
@@ -10,6 +11,7 @@ import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieGeometry,
+  IAutoMovieHumanBranch,
   IAutoMovieHumanMaterialCoordinate,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSharedSkeleton,
@@ -78,6 +80,48 @@ function fixture(): IFixture {
 function identify(input: Omit<IPreparation, "identity">): IPreparation {
   return { ...input, identity: humanSkinIdentity(context, input) };
 }
+
+test("branch edits invalidate detached bindings and removal restores the original preparation", () => {
+  const compiler = new AutoMovieCompiler();
+  const branch: IAutoMovieHumanBranch = {
+    id: "crest", anchor: "head",
+    frame: { position: { x: 0, y: 0.08, z: 0 }, rotation: Q.identity() },
+    sections: [0, 0.1].map((at) => ({ at, outline: [
+      { x: 0, y: 0.01 }, { x: -0.01, y: 0 }, { x: 0.01, y: 0 },
+    ] })),
+  };
+  const read = (branches?: readonly IAutoMovieHumanBranch[]) => {
+    const result = compiler.model.product({
+      type: "skin", id: "drawing", detail: "draw",
+      human: { type: "human", id: "actor", parameters: HUMAN_TEST_PEOPLE.smallMan.params, ...(branches && { branches }) },
+    }, { type: "skinPreparation" });
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    return result;
+  };
+  try {
+    const plain = read().value;
+    const added = read([branch]).value;
+    const changed = read([{ ...branch, anchor: "chest" }]).value;
+    assert.deepEqual(added.branches, [branch]);
+    assert.notEqual(plain.identity, added.identity);
+    assert.notEqual(added.identity, changed.identity);
+    assert.deepEqual(read([]).value, plain);
+    assert.deepEqual(read().value, plain);
+    const stale = { ...changed, identity: added.identity };
+    assert.ok(!verifyHumanPreparation(stale, context.digest));
+    const queries = fixture();
+    const encoded = queries.encode(context, stale);
+    assert.ok(!encoded.success);
+    assert.deepEqual(encoded.errors.map(({ segments }) => segments), [["identity"]]);
+    assert.equal(queries.executions(), 0);
+    const bad = read([{ ...branch, anchor: "missing" }]);
+    assert.deepEqual(bad.value, plain);
+    assert.deepEqual(bad.warnings?.filter(({ segments }) => segments.includes("branches")).map(({ segments }) => segments),
+      [["human", "branches", 0, "anchor"]]);
+  } finally {
+    compiler.close();
+  }
+});
 
 test("paint revisions request one coordinate binding and separate appearance keys", (): void => {
   const queries: IFixture = fixture();

@@ -9,8 +9,10 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { admitFigureBranches } from "../figure-rig/admitFigureBranches";
 import { admitSkinConstruction } from "./admitSkinConstruction";
 import { humanBindPaths } from "./humanBindPaths";
+import { humanHumanoid } from "./humanHumanoid";
 import { humanResult } from "./humanResult";
 import { humanRigObservations } from "./humanRigObservations";
 import { humanSkinIdentity } from "./humanSkinIdentity";
@@ -29,6 +31,7 @@ export function prepareHumanSurface(
   readAppearance?: (
     parameters: IAutoMovieCompilerQueryContext.IProjection<IAutoMovieHumanInput["parameters"]>,
   ) => void,
+  path: readonly string[] = [],
 ): IAutoMovieResult<IAutoMovieModelProducts.ISkinPreparation, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
   const producer: string = "human.skinPreparation";
   const resolved = calibration.admit(context, human);
@@ -81,14 +84,23 @@ export function prepareHumanSurface(
       { skeleton: generated.value.skeleton, bind: generated.value.bind };
   }
   readAppearance?.(human.child("parameters")!);
+  const branches = human.field("branches")?.value;
+  const parts = branches?.length ? admitFigureBranches(
+    branches,
+    new Set(humanHumanoid(registration.skeleton).bones.map(({ bone }) => bone)),
+    producer,
+    path,
+  ) : undefined;
+  const warnings = [...resolved.warnings ?? [], ...parts?.warnings ?? []];
   const input: Omit<IAutoMovieModelProducts.ISkinPreparation, "identity"> = {
     construction,
     parameters,
     ...registration,
+    ...(parts?.value.length && { branches: parts.value }),
   };
   return {
     success: true,
     value: { ...input, identity: humanSkinIdentity(context, input) },
-    ...(resolved.warnings?.length ? { warnings: resolved.warnings } : {}),
+    ...(warnings.length ? { warnings } : {}),
   };
 }

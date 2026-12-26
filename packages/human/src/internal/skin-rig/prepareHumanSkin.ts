@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform as R,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
@@ -24,6 +25,9 @@ import { lineSkinBones } from "../body-correctives/lineSkinBones";
 import { prepareBoneEndTargets } from "../body-correctives/prepareBoneEndTargets";
 import { prepareSwingTargets } from "../body-correctives/prepareSwingTargets";
 import { deriveHumanBodyRig } from "../body-rig/deriveHumanBodyRig";
+import { admitFigureBranches } from "../figure-rig/admitFigureBranches";
+import { bindFigureBranches } from "../figure-rig/bindFigureBranches";
+import { extendFigureRig } from "../figure-rig/extendFigureRig";
 import type { IHumanBodySkin } from "../skin-weights/IHumanBodySkin";
 import type { IHumanBodySkinInput } from "../skin-weights/IHumanBodySkinInput";
 import { bindHumanBodySkin } from "../skin-weights/bindHumanBodySkin";
@@ -451,10 +455,24 @@ export function prepareHumanSkin(
   const tMouthPieces: number =
     emitSubStage === undefined ? 0 : performance.now();
   // The finished rig also has the lids, the chains and the twist joints.
-  const links: ReadonlySet<string> = new Set(skinRig.rig.links.map(({ id }) => id));
+  let extension: ReturnType<typeof extendFigureRig> | undefined;
+  if (options.branches?.length) {
+    // A caller may also supply a construction directly, without a compiler.
+    const anchors = new Map(restBones.map((bone) => [bone.bone, R.bone(bone)]));
+    const admitted = admitFigureBranches(options.branches, new Set(anchors.keys()), "human.skin");
+    for (const { segments, reason, expected } of admitted.warnings)
+      pieceNotes.push({ node: segments.join("."), contract: expected, detail: reason });
+    if (admitted.value.length)
+      extension = extendFigureRig(skinRig.rig, admitted.value, (parent) =>
+        R.prepareRelative(anchors.get(parent)!)(R.inverse(registered.bindings.get(parent)!.inverseBind)));
+  }
+  const drawing = extension ? { ...skinRig, rig: extension.rig } : skinRig;
+  const neutral = extension ? prepareHumanSkinPoser(drawing).rest : undefined;
+  const links: ReadonlySet<string> = new Set(drawing.rig.links.map(({ id }) => id));
   const mouthMeshes: IAutoMovieHumanPreparedSkinMouthPart[] = [
     ...options.mouthPieces ?? [],
     ...options.pieces ?? [],
+    ...extension && neutral ? bindFigureBranches(extension, new Map(neutral.map((bone) => [bone.bone, R.bone(bone)]))) : [],
   ].flatMap((piece): IAutoMovieHumanPreparedSkinMouthPart[] => {
     const part: IAutoMovieHumanPreparedSkinMouthPart | undefined = bindHumanSkinPiece(piece, { ...hung, links });
     return part ? [part] : [];
@@ -559,7 +577,7 @@ export function prepareHumanSkin(
     origin: "generated",
     asset: null,
     parts,
-    rig: skinRig,
+    rig: drawing,
     body: null,
     materials: [
       ...painted.materials,
@@ -584,7 +602,7 @@ export function prepareHumanSkin(
   > = {
     revision,
     stages,
-    restBones: prepareHumanSkinPoser(skinRig).rest,
+    restBones: neutral ?? prepareHumanSkinPoser(skinRig).rest,
     model,
     bodyMesh,
     eyeMeshes,

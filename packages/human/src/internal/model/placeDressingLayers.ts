@@ -24,6 +24,7 @@ import type {
 import { garmentLeftAxis } from "../garment-wearer/garmentLeftAxis";
 import { prepareGarmentSection } from "../garment-wearer/prepareGarmentSection";
 import { bounds } from "./bounds";
+import { branchClearance } from "./branchClearance";
 import { heldOpeningBudget } from "./heldOpeningBudget";
 import { humanFinding } from "./humanFinding";
 import { readWearerDeviation } from "./readWearerDeviation";
@@ -74,6 +75,7 @@ export function placeDressingLayers(
   warnings.push(...unread);
   const left: IAutoMovieVector3 = axis.value;
   const body: IAutoMovieSoftBounds = bounds(wearer.positions);
+  const inspect = wearer.obstacles?.length ? branchClearance(wearer.obstacles) : undefined;
   let section: ReturnType<typeof prepareGarmentSection> | undefined;
   let bearing: ReturnType<typeof bear> | undefined;
   for (const [index, layer] of layers.entries()) {
@@ -272,6 +274,11 @@ export function placeDressingLayers(
     }
     if (positions.length !== topology.flat.length * 3) continue;
     const box: IAutoMovieSoftBounds = bounds(positions);
+    if (inspect)
+      for (const reason of inspect({
+        positions, indices: [...topology.indices], normals: null, uvs: null, skin: null,
+      }, box, layer.clearance))
+        refuse("range", reason);
     if (!drape && (!separated(box, body, layer.clearance) || placed.some(
       (other: IAutoMovieModelProducts.ILayer): boolean =>
         !separated(box, other.surface.bounds!, (other.support.fabric.thickness + layer.fabric.thickness) / 2),

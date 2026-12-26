@@ -114,6 +114,7 @@ export function prepareHumanSkinSurface(
         feet: input.parameters.extremities?.feet,
         options: {
           revision: identity,
+          ...(input.branches?.length && { branches: input.branches }),
           contact: construction.detail === "contact",
           accuracy: construction.accuracy,
           jaw: head,

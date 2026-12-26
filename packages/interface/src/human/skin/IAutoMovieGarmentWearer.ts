@@ -2,10 +2,17 @@ import type { IAutoMovieGarmentRing } from "../../garment/IAutoMovieGarmentRing"
 import type { IAutoMovieQuaternion } from "../../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieRigidTransform } from "../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieMesh } from "../../model/IAutoMovieMesh";
 import type { IAutoMovieMeshPhysicalVertices } from "../../model/IAutoMovieMeshPhysicalVertices";
 
 /** Neutral wearer surface and landmarks from the same generation, in model metres, +Y up. */
 export interface IAutoMovieGarmentWearer {
+  /**
+   * Other physical surfaces in the same pose and metres as the skin.
+   * They must clear each garment but do not contribute to body measurements.
+   * Absent or empty when the skin alone is worn.
+   */
+  readonly obstacles?: readonly IAutoMovieGarmentWearer.IObstacle[];
   /** Finite XYZ triples in skin source order. */
   readonly positions: ArrayLike<number>;
 
@@ -60,4 +67,16 @@ export interface IAutoMovieGarmentWearer {
    * towards an excluded row without including that endpoint.
    */
   readonly accepts?: (vertex: number) => boolean;
+}
+
+export namespace IAutoMovieGarmentWearer {
+  /** A physical part in the frame of the wearer's skin. */
+  export interface IObstacle {
+    /** Stable part id reported beside a layer that meets it. */
+    readonly id: string;
+    /** Whether its surface encloses an interior. */
+    readonly closed: boolean;
+    /** Triangles of the current pose, in metres. */
+    readonly mesh: IAutoMovieMesh;
+  }
 }

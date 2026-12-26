@@ -30,6 +30,7 @@ export function prepareModelSkin(
   readAppearance?: (
     parameters: IAutoMovieCompilerQueryContext.IProjection<IAutoMovieHumanInput["parameters"]>,
   ) => void,
+  path: readonly string[] = [],
 ): IAutoMovieResult<IAutoMovieModelProducts.ISkinPreparation, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
   const producer: string = "human.skinPreparation";
   const scope: readonly IAutoMovieCompilerOwner[] = typeof source !== "string" && "target" in source
@@ -73,5 +74,6 @@ export function prepareModelSkin(
     calibration,
     skeleton,
     readAppearance,
+    [...path, "human"],
   );
 }

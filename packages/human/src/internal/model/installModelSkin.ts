@@ -18,6 +18,9 @@ import type {
 
 import type { IAutoMovieHumanPartFactories } from "../../model";
 import { dressHumanSkin } from "../appearance-model/dressHumanSkin";
+import { bindFigureBranches } from "../figure-rig/bindFigureBranches";
+import { extendFigureRig } from "../figure-rig/extendFigureRig";
+import { figureBranchObstacles } from "../figure-rig/figureBranchObstacles";
 import { HUMAN_GARMENT_PAIRS } from "../garment-wearer/HUMAN_GARMENT_PAIRS";
 import { garmentWearerOwners } from "../garment-wearer/garmentWearerOwners";
 import { poseGarmentWearer } from "../garment-wearer/poseGarmentWearer";
@@ -252,7 +255,15 @@ export function installModelSkin(
         for (let axis = 0; axis < 3; ++axis)
           positions[3 * row + axis] = mesh.positions[3 * from + axis]!;
       });
+      let obstacles: Pick<IRegisteredWearer["neutral"], "obstacles"> = {};
+      if (input.branches?.length) {
+        const extension = extendFigureRig({ type: "rig", id: input.identity, links: [] }, input.branches);
+        const anchors = new Map(rig.skeleton.bones.map(({ bone }) => [bone, frames[bone]!]));
+        const pieces = new Map(bindFigureBranches(extension, anchors).map((piece) => [piece.name, piece.positions]));
+        obstacles = figureBranchObstacles(extension.rig.links, (part) => pieces.get(part)!);
+      }
       const neutral: IRegisteredWearer["neutral"] = {
+        ...obstacles,
         positions, indices: Uint32Array.from(mesh.indices, (index) => rows[index]!),
         joints, pairs: HUMAN_GARMENT_PAIRS, frames, orientation,
       };

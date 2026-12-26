@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieHumanGarmentWearer as Wearer } from "../../generation/body/measurement/AutoMovieHumanGarmentWearer";
+import { figureBranchObstacles } from "../figure-rig/figureBranchObstacles";
 import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
 import { HUMAN_GARMENT_PAIRS } from "./HUMAN_GARMENT_PAIRS";
 import { HUMAN_SKIN_PLANE } from "./HUMAN_SKIN_PLANE";
@@ -42,6 +43,7 @@ export function garmentWearer(
       [bone.bone,{ ...bone.worldPosition }]));
   }
   const { physicalVertices } = skin.bodyMesh;
+  const physical = skin.model.rig?.rig.links.filter((link) => link.solids.length) ?? [];
   const landmarks: IAutoMovieGarmentWearer["joints"] = joints(skin.restBones);
   const { leftUpperLeg: left, rightUpperLeg: right } = landmarks;
   // Tapes go round the trunk, so its joints carry their cuts.
@@ -62,6 +64,8 @@ export function garmentWearer(
   };
   const neutral: IAutoMovieGarmentWearer = {
     ...bare,
+    ...(physical.length && figureBranchObstacles(physical,
+      (part) => skin.mouthMeshes.find(({ name }) => name === part)!.mesh.positions)),
     rings: stateGarmentRings(bare, () => FRONT),
   };
   return {success: true,value: {
@@ -87,7 +91,10 @@ export function garmentWearer(
           return refuseGarmentWearer("poseRevision", revision, `The pose has no joint ${bone}.`);
         orientation[bone] = Q.normalize(Q.multiply(now.worldRotation, Q.inverse(worldRotation)));
       }
-      const moved: IAutoMovieGarmentWearer = { ...bare, positions: posed, joints: joints(bones), orientation };
+      const moved: IAutoMovieGarmentWearer = {
+        ...bare, positions: posed, joints: joints(bones), orientation,
+        ...(physical.length && figureBranchObstacles(physical, (part) => instance.partPositions(part))),
+      };
       const front = (bone: string): IAutoMovieVector3 => {
         const before = skin.restBones.find((one) => one.bone === bone);
         const now = bones.find((one) => one.bone === bone);

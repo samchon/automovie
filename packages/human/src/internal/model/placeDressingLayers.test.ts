@@ -56,6 +56,39 @@ test("flat charts keep their material points and cannot overlap another layer", 
   assert.equal(overlap.errors[0]!.kind, "uncertain");
 });
 
+test("a head covering and both back layers name each branch crossing while remaining drawn", () => {
+  const obstacle = (id: string, z: number) => ({
+    id, closed: false,
+    mesh: {
+      positions: [0.2, 0.2, z - 0.25, 0.2, 0.2, z + 0.25, 0.6, 0.2, z],
+      indices: [0, 1, 2], skin: null, uvs: null, normals: null,
+    },
+  });
+  const wearer = {
+    ...surface,
+    joints: { head: { x: 0, y: 0, z: 2 }, chest: { x: 0, y: 0, z: 1 } },
+    obstacles: [obstacle("branch/horn", 2), obstacle("branch/wing/sheet", 1)],
+  };
+  const garments = [
+    { ...layer, id: "cap", at: { type: "joint", name: "head" } },
+    { ...layer, id: "shirt", at: { type: "joint", name: "chest" } },
+    { ...layer, id: "coat", at: { type: "joint", name: "chest", offset: { x: 0, y: 0, z: 0.1 } } },
+  ] as const;
+  const cuts = garments.map(() => cut);
+  const result = placeDressingLayers(wearer, garments, cuts, {});
+  assert.ok(!result.success);
+  assert.deepEqual(result.value.map(({ id }) => id), ["cap", "shirt", "coat"]);
+  assert.deepEqual(result.errors.map(({ segments, reason }) => [segments[1], reason]), [
+    [0, "The layer crosses branch/horn."],
+    [1, "The layer crosses branch/wing/sheet."],
+    [2, "The layer crosses branch/wing/sheet."],
+  ]);
+  assert.ok(placeDressingLayers({ ...wearer, obstacles: [obstacle("branch/clear", 3)] }, garments, cuts, {}).success);
+  const near = placeDressingLayers({ ...wearer, obstacles: [obstacle("branch/near", 2.255)] }, garments, cuts, {});
+  assert.ok(!near.success && near.errors.length === 1);
+  assert.match(near.errors[0]!.reason, /branch\/near.*needs 0\.01 m/);
+});
+
 test("a folded or closing piece goes to the shell solver", (): void => {
   const line = [{ x: 0, y: 0 }, { x: 0.5, y: 0.5 }];
   const folded: IAutoMovieGarmentCut = {

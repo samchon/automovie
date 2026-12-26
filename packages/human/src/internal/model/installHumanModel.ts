@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryGarment,
+  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
@@ -23,12 +24,17 @@ import type {
   IAutoMovieHumanSharedSkeleton,
   IAutoMovieHumanSurveyPrior,
   IAutoMovieModelProducts,
+  IAutoMovieModelPart,
   IAutoMovieModelReader,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieHumanBodyAnatomy } from "../../generation/anatomy/AutoMovieHumanBodyAnatomy";
+import { admitFigureBranches } from "../figure-rig/admitFigureBranches";
+import { bindFigureBranches } from "../figure-rig/bindFigureBranches";
+import { extendFigureRig } from "../figure-rig/extendFigureRig";
 import type { IAutoMovieHumanPartFactories } from "../../model";
 import { figurePalms } from "../figure-rig/figurePalms";
 import { figureRig } from "../figure-rig/figureRig";
@@ -500,7 +506,8 @@ export function installHumanModel(
             const owners = readHumanScope(local, scope, (path) =>
               context.member("skin", target.id, path) ? path : undefined);
             if (!owners) return unavailable("wearer", "a registered skin");
-            return hear(prepareModelSkin(context, { target: "skin", id: target.id, scope: owners }, calibration, skeleton));
+            return hear(prepareModelSkin(context, { target: "skin", id: target.id, scope: owners }, calibration, skeleton,
+              undefined, ["wearer"]));
           }
           function readSection(
             name: string, target?: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing["wearer"]>,
@@ -557,7 +564,10 @@ export function installHumanModel(
           }
           /** The surface of a Human without a skin of its own: one demand, so that dressing, sections and rig read one surface. */
           function prepareFigure(member: Member): ReturnType<typeof prepareHumanSurface> {
-            return prepareHumanSurface(context, member, { accuracy: HUMAN_SKIN_ACCURACY, detail: "coordinates" }, calibration, skeleton);
+            const type = typeof source === "string" ? "human" : "target" in source ? source.target :
+              "type" in source ? source.type : undefined;
+            return prepareHumanSurface(context, member, { accuracy: HUMAN_SKIN_ACCURACY, detail: "coordinates" },
+              calibration, skeleton, undefined, type === "dressing" ? ["wearer"] : type === "skin" ? ["human"] : []);
           }
           let cached: ReturnType<typeof calibration.generate> | undefined;
           function generated(
@@ -809,7 +819,28 @@ export function installHumanModel(
               if (!rig.success) return rig;
               const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput> = find(context, source)!;
               const draw = polygon(context, { input: drawing(member, rig.value) });
-              return draw.success ? { success: true, value: { ...draw.value, id: member.id, name: member.id } } : draw;
+              if (!draw.success) return draw;
+              const value = { ...draw.value, id: member.id, name: member.id };
+              const branches = member.field("branches")?.value;
+              if (!branches?.length) return { success: true, value };
+              const person = humanoid(context, { input: rig.value });
+              if (!person.success) return person;
+              const anchors: Map<string, IAutoMovieRigidTransform> = new Map();
+              for (const { carrier, position: [x, y, z] } of person.value.joints)
+                if (!anchors.has(carrier)) anchors.set(carrier, { position: { x, y, z }, rotation: Q.identity() });
+              const admitted = admitFigureBranches(branches, new Set(anchors.keys()), "human.polygon");
+              const extension = extendFigureRig({ type: "rig", id: member.id, links: [] }, admitted.value);
+              const pieces = bindFigureBranches(extension, anchors);
+              return {
+                success: true,
+                value: { ...value, parts: [...value.parts, ...pieces.map(({ name, positions, indices }): IAutoMovieModelPart => ({
+                  id: name, name, attachedBone: null, material: null, transform: null,
+                  geometry: { type: "mesh", mesh: {
+                    positions: Array.from(positions), indices: Array.from(indices), normals: null, uvs: null, skin: null,
+                  } },
+                }))] },
+                ...(admitted.warnings.length && { warnings: admitted.warnings }),
+              };
             },
             dressed: (): IProjection<"dressed"> => {
               const placed: IProjection<"layers"> = results.layers!();
@@ -1009,8 +1040,17 @@ export function installHumanModel(
                 sex: cached?.success ? cached.value.measures.sex : anatomy?.child("sex")?.value,
                 stature: cached?.success ? cached.value.measures.stature : anatomy?.child("stature")?.value,
               } });
-              return made.success
-                ? { ...made, value: { ...made.value, id: member.id }, warnings: [...reasons, ...(made.warnings ?? [])] } : made;
+              if (!made.success) return made;
+              const declared = face?.success ? undefined : member.field("branches")?.value;
+              const admitted = declared?.length ? admitFigureBranches(
+                declared, new Set(made.value.links.map(({ id }) => id)), "human.rig",
+              ) : undefined;
+              const branches = face?.success ? face.value.branches : admitted?.value;
+              const value = branches?.length ? extendFigureRig(made.value, branches).rig : made.value;
+              return {
+                ...made, value: { ...value, id: member.id },
+                warnings: [...reasons, ...(made.warnings ?? []), ...admitted?.warnings ?? []],
+              };
             },
           };
           function read<Name extends keyof IAutoMovieModelProducts>(
