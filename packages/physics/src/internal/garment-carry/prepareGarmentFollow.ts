@@ -77,6 +77,9 @@ export function prepareGarmentFollow(
     points: ArrayLike<number>,
   ): IAutoMovieResult<GarmentFollow, IAutoMovieGeometryError, null> {
     const corners: IGarmentBind[] = [];
+    /** Of each corner, the place of its face among those that carry any. */
+    const carriers: number[] = [];
+    const order: Map<number, number> = new Map();
     const free: Map<string, IGarmentPlace> = new Map();
     const known: Map<string, number> = new Map();
     const places: Uint32Array = new Uint32Array(8 * points.length / 3);
@@ -125,6 +128,8 @@ export function prepareGarmentFollow(
           id = corners.length;
           known.set(key, id);
           corners.push(bound);
+          if (!order.has(place.face)) order.set(place.face, order.size);
+          carriers.push(order.get(place.face)!);
         }
         places[8 * i / 3 + k] = id;
         weights[8 * i / 3 + k] = weight;
@@ -133,7 +138,7 @@ export function prepareGarmentFollow(
     return {
       success: true,
       value: (skin, out, report) =>
-        followGarment(corners, places, weights, skin, out, sheet, positions, report),
+        followGarment(corners, carriers, places, weights, skin, out, sheet, positions, report),
     };
   }
 
@@ -212,6 +217,7 @@ const HOME: number = 0.05;
 /** Carry the corners of the lattice with their faces, and every point with the corners of its cell. */
 function followGarment(
   corners: readonly IGarmentBind[],
+  carriers: readonly number[],
   places: Uint32Array,
   weights: Float64Array,
   skin: ArrayLike<number>,
@@ -221,16 +227,12 @@ function followGarment(
   report?: (face: number) => void,
 ): void {
   const posed: Float64Array = new Float64Array(3 * corners.length);
-  let missing: Set<number> | undefined;
+  /** The frame of each face that carries a corner, read once for all its corners. */
+  const frames: Frame[] = [];
   for (let i: number = 0; i < corners.length; ++i) {
     const { rows, shares, offset }: IGarmentBind = corners[i]!;
-    const axes: Frame = frameGarmentFace(skin, rows) ?? carryFrame(rows, sheet, rest, skin, (face: number): void => {
-      if (report && !missing?.has(face)) {
-        missing ??= new Set();
-        missing.add(face);
-        report(face);
-      }
-    });
+    const axes: Frame = frames[carriers[i]!] ??=
+      frameGarmentFace(skin, rows) ?? carryFrame(rows, sheet, rest, skin, (face: number): void => report?.(face));
     for (let axis: number = 0; axis < 3; ++axis) {
       let place: number = 0;
       for (let k: number = 0; k < 3; ++k)

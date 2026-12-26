@@ -14,26 +14,27 @@ export function limitGarmentFace(
   positions: Float64Array,
   face: IGarmentFaceLimit,
 ): void {
-  const { most, least, along: [x, y], first, second } = measureGarmentStretch(
-    positions,
-    face,
-  );
+  const { most, least, off, half, xy, px, py, pz, qx, qy, qz } = measureGarmentStretch(positions, face);
   const { corners, flat, limit } = face;
   if (most <= limit) return;
+  // The products of the longest direction on the pattern, by the double angle. A face that is drawn out alike has none.
+  const own: number = half > 0 ? (1 + off / half) / 2 : 1;
+  const both: number = half > 0 ? xy / (2 * half) : 0;
   // What each of the two directions gives back, on the axes of the pattern.
-  const [p, q] = [1 - limit / most, least > limit ? 1 - limit / least : 0];
-  const [xx, xy, yy] = [
-    p * x * x + q * y * y,
-    (p - q) * x * y,
-    p * y * y + q * x * x,
-  ];
-  for (let axis: number = 0; axis < 3; ++axis) {
-    const [u, v] = [first[axis]!, second[axis]!];
-    const [du, dv] = [u * xx + v * xy, u * xy + v * yy];
-    const [toB, toC] = [
-      du * flat[0] + dv * flat[2],
-      du * flat[1] + dv * flat[3],
-    ];
+  const first: number = 1 - limit / most;
+  const second: number = least > limit ? 1 - limit / least : 0;
+  const backX: number = first * own + second * (1 - own);
+  const backXY: number = (first - second) * both;
+  const backY: number = first * (1 - own) + second * own;
+  give(0, px, qx);
+  give(1, py, qy);
+  give(2, pz, qz);
+
+  function give(axis: number, u: number, v: number): void {
+    const du: number = u * backX + v * backXY;
+    const dv: number = u * backXY + v * backY;
+    const toB: number = du * flat[0] + dv * flat[2];
+    const toC: number = du * flat[1] + dv * flat[3];
     const middle: number = (toB + toC) / 3;
     positions[3 * corners[0] + axis]! += middle;
     positions[3 * corners[1] + axis]! += middle - toB;
