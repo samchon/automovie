@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { identifyInspectionPath } from "../inspection-identity/identifyInspectionPath";
-import { matchInspectionIdentity } from "../inspection-identity/matchInspectionIdentity";
 import { parseInspectionView } from "../inspection-identity/parseInspectionView";
+import { prepareInspectionPatterns } from "../inspection-identity/prepareInspectionPatterns";
 import { viewFocusPatterns } from "./viewFocusPatterns";
 
 /**
@@ -72,8 +72,10 @@ export function resolveCapturePatterns(
       IAutoMovieCaptureResolution["role"],
       string,
     ]): IAutoMovieCaptureResolution => {
+      const matches: ReturnType<typeof prepareInspectionPatterns> =
+        prepareInspectionPatterns([pattern]);
       const matched: string[] = paths.filter((path: string): boolean =>
-        matchInspectionIdentity(path, identities.get(path)!, pattern),
+        matches(path, identities.get(path)!),
       );
       const reached: Set<string> = new Set(matched);
 

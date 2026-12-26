@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { INSPECTION_PALETTE } from "../inspection-identity/INSPECTION_PALETTE";
-import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
+import { prepareInspectionPatterns } from "../inspection-identity/prepareInspectionPatterns";
 import type { ICaptureStage } from "./ICaptureStage";
 import { refuseCaptureAdmission } from "./refuseCaptureAdmission";
 
@@ -52,16 +52,15 @@ export function planCaptureStage(
     );
   const missing: string[] = buildup.parts
     .map((part: IAutoMovieBuildup.IPart): string => part.pattern)
-    .filter(
-      (pattern: string): boolean =>
-        !subject.drawables.some(
-          (drawable: IAutoMovieInspectionDrawable): boolean =>
-            matchInspectionPath(drawable.path, pattern) ||
-            (drawable.identities ?? []).some((identity: string): boolean =>
-              matchInspectionPath(identity, pattern),
-            ),
-        ),
-    );
+    .filter((pattern: string): boolean => {
+      const matches: ReturnType<typeof prepareInspectionPatterns> =
+        prepareInspectionPatterns([pattern]);
+      return !subject.drawables.some(
+        ({ path, identities }: IAutoMovieInspectionDrawable): boolean =>
+          matches(path) ||
+          (identities ?? []).some((identity: string): boolean => matches(identity)),
+      );
+    });
   if (missing.length !== 0)
     return refuseCaptureAdmission(
       "buildup", "subject.buildup.parts", missing, "Patterns matching drawn paths or identities.",

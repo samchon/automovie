@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseCaptureAdmission } from "../capture-host/refuseCaptureAdmission";
-import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
+import { prepareInspectionPatterns } from "../inspection-identity/prepareInspectionPatterns";
 import { COLLISION_AXES } from "./COLLISION_AXES";
 import { corner } from "./corner";
 
@@ -61,14 +61,16 @@ export function expandInspectionSweep(
         );
 
   // A unit is a matched path whose parents are not matched.
+  const matches: ReturnType<typeof prepareInspectionPatterns> =
+    prepareInspectionPatterns([props.pattern]);
   const units: string[] = [];
   for (const object of props.objects) {
-    if (!matchInspectionPath(object.path, props.pattern)) continue;
+    if (!matches(object.path)) continue;
     const names: string[] = object.path === "" ? [] : object.path.split("/");
     let unit: string = object.path;
     for (let depth: number = 0; depth < names.length; depth++) {
       const parent: string = names.slice(0, depth).join("/");
-      if (matchInspectionPath(parent, props.pattern)) {
+      if (matches(parent)) {
         unit = parent;
         break;
       }

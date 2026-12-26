@@ -1,7 +1,7 @@
 import type { IAutoMovieInspectionRequest } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
-import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
+import { prepareInspectionPatterns } from "../inspection-identity/prepareInspectionPatterns";
 
 /**
  * Bind a subject's marks to a picture request before reading the placed
@@ -23,11 +23,11 @@ export function prepareDrawInspectionMarks(
   // to each picture that actually reads it, even if no marks are produced.
   const bound: Parameters<IAutoMovieRenderDrawScene.MarkReporter>[] = [];
   let binding: boolean = true;
+  const asks: ReturnType<typeof prepareInspectionPatterns> = prepareInspectionPatterns(
+    request.marks.filter((pattern: string): boolean => pattern !== ""),
+  );
   const read: NonNullable<IAutoMovieRenderDrawScene["marks"]> = subject.prepareMarks(
-    (kind: string): boolean => request.marks.some(
-      (pattern: string): boolean =>
-        pattern !== "" && matchInspectionPath(kind, pattern),
-    ),
+    (kind: string): boolean => asks(kind),
     report === undefined ? undefined : (...args): void => {
       if (binding) bound.push(args);
       else report(...args);

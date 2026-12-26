@@ -8,7 +8,7 @@ import type * as THREE from "three";
 import type { IAutoMovieRenderInspectionMeasured } from "../../scene/inspection/IAutoMovieRenderInspectionMeasured";
 import type { IAutoMovieRenderInspectionPath } from "../../scene/inspection/IAutoMovieRenderInspectionPath";
 import { listKindOptions } from "./listKindOptions";
-import { matchInspectionPath } from "./matchInspectionPath";
+import { prepareInspectionPatterns } from "./prepareInspectionPatterns";
 
 /**
  * Check kind patterns before measuring scene geometry. Return the remaining
@@ -31,11 +31,13 @@ export function admitInspectionPatterns(
   const available: string[] = [
     ...listKindOptions({ request, marks: supplied }, declared).keys(),
   ];
+  function misses(paths: readonly string[], pattern: string): boolean {
+    const matches: ReturnType<typeof prepareInspectionPatterns> =
+      prepareInspectionPatterns([pattern]);
+    return !paths.some((path: string): boolean => matches(path));
+  }
   const unknown: string[] = request.marks.filter(
-    (pattern: string): boolean =>
-      !available.some((kind: string): boolean =>
-        matchInspectionPath(kind, pattern),
-      ),
+    (pattern: string): boolean => misses(available, pattern),
   );
   if (unknown.length !== 0)
     throw new Error(
@@ -68,9 +70,7 @@ export function admitInspectionPatterns(
       ]),
     ];
     function missesPath(pattern: string): boolean {
-      return !known.some((path: string): boolean =>
-        matchInspectionPath(path, pattern),
-      );
+      return misses(known, pattern);
     }
     const unmatched: string[] = [...request.parts, ...request.hide].filter(
       missesPath,
@@ -82,10 +82,7 @@ export function admitInspectionPatterns(
       )
       .filter(
         (pattern: string): boolean =>
-          missesPath(pattern) &&
-          !available.some((name: string): boolean =>
-            matchInspectionPath(name, pattern),
-          ),
+          missesPath(pattern) && misses(available, pattern),
       );
     if (unmatched.length + unlabelled.length + uncoloured.length !== 0)
       throw new Error(

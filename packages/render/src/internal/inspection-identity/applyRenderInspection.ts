@@ -69,9 +69,8 @@ import { createInspectionLedger } from "./createInspectionLedger";
 import { focusRenderInspection } from "./focusRenderInspection";
 import { identifyInspectionPath } from "./identifyInspectionPath";
 import { listRenderInspectionPaths } from "./listRenderInspectionPaths";
-import { matchInspectionIdentity } from "./matchInspectionIdentity";
-import { matchInspectionPath } from "./matchInspectionPath";
 import { placeInspectionLabels } from "./placeInspectionLabels";
+import { prepareInspectionPatterns } from "./prepareInspectionPatterns";
 import { readInspectionIdentities } from "./readInspectionIdentities";
 import { readRenderInspectionPath } from "./readRenderInspectionPath";
 import { surfaceLegend } from "./surfaceLegend";
@@ -202,10 +201,10 @@ export function applyRenderInspection(
             SECTION_CROSSING,
           ],
     );
+  const asked: ReturnType<typeof prepareInspectionPatterns> =
+    prepareInspectionPatterns(request.marks);
   function asks(kind: string): boolean {
-    return request.marks.some((pattern: string): boolean =>
-      matchInspectionPath(kind, pattern),
-    );
+    return asked(kind);
   }
 
   // An object is matched by its inspection path or by its identity path, and a
@@ -221,11 +220,8 @@ export function applyRenderInspection(
       identities.aliases.get(prefix),
     );
   }
-  function hiddenAt(path: string, identity: string): boolean {
-    return request.hide.some((pattern: string): boolean =>
-      matchInspectionIdentity(path, identity, pattern),
-    );
-  }
+  const hiddenAt: ReturnType<typeof prepareInspectionPatterns> =
+    prepareInspectionPatterns(request.hide);
   function hidden(path: string): boolean {
     return hiddenAt(path, identify(path));
   }
@@ -311,12 +307,11 @@ export function applyRenderInspection(
     identityOf,
     identify,
   );
+  const partAt: ReturnType<typeof prepareInspectionPatterns> =
+    prepareInspectionPatterns(request.parts);
   function selectsAt(path: string, identity: string): boolean {
     return (
-      (request.parts.length === 0 ||
-        request.parts.some((pattern: string): boolean =>
-          matchInspectionIdentity(path, identity, pattern),
-        )) &&
+      (request.parts.length === 0 || partAt(path, identity)) &&
       !hiddenAt(path, identity)
     );
   }
@@ -457,15 +452,15 @@ export function applyRenderInspection(
       });
 
     // Colours: the meshes the request colours take their colour over the shade.
+    const colours: ReturnType<typeof prepareInspectionPatterns> =
+      prepareInspectionPatterns(request.color.map(({ pattern }): string => pattern));
     const coloured: AutoMovieRenderInspectionGeometry.IMeasuredMesh[] =
       shownMeshes.filter(
         ({
           path,
           mesh,
         }: AutoMovieRenderInspectionGeometry.IMeasuredMesh): boolean =>
-          request.color.some(({ pattern }): boolean =>
-            matchInspectionIdentity(path, identityOf(mesh), pattern),
-          ),
+          colours(path, identityOf(mesh)),
       );
     if (coloured.length !== 0)
       ledger.change({
@@ -741,6 +736,8 @@ export function applyRenderInspection(
       ];
     }
 
+    const labelled: ReturnType<typeof prepareInspectionPatterns> =
+      prepareInspectionPatterns(request.label);
     return {
       get effects(): number {
         return ledger.effects();
@@ -759,10 +756,7 @@ export function applyRenderInspection(
           boxes: measureInspectionPaths({
             objects: shownObjects,
             marks: placed(),
-            choose: (path: string): boolean =>
-              request.label.some((pattern: string): boolean =>
-                matchInspectionIdentity(path, identify(path), pattern),
-              ),
+            choose: (path: string): boolean => labelled(path, identify(path)),
           }),
           camera,
           width,
