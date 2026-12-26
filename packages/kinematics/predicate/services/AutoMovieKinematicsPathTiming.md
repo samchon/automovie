@@ -28,26 +28,24 @@ No module-level mutable state and no `node:`, `three`, `@automovie/human` or dee
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The result is decided by the curve of a way, the pace, marks, rests and limits (declaration or rig) and the tolerance. The call path has 11 declarations in 8 files of kinematics, physics and geometry. A scan of their identifiers for action, body-part and object words found only mechanism and geometry terms (joint kinds, lever arm, queue head, wheel axle, tree walk).
+The authored rate, ramps and interval, the incoming value and speed, and the coordinate allowance determine the integral. The service reads no rig names, positions or axes.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The cubic Hermite approximation and exact quartic remainder bound `|c₃| h⁴ / 64` (`packages/kinematics/src/internal/path-timing/integrateRate.ts`) cite Burden & Faires (2011), Ch. 3.4, Theorem 3.9 via `@reference`.
+The cubic Hermite approximation and exact quartic remainder bound `|c₃| h⁴ / 64` in `src/internal/path-timing/integrateRate.ts` cite Burden and Faires (2011), Ch. 3.4, Theorem 3.9. The error is in the coordinate's units. Dividing the interval into equal parts reduces that error by the fourth power of their count. Binary64 relative spacing bounds the precision of the remainder and of the knot times in seconds. Exactly representable steps at both ends also qualify.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#statelessness-least-work-and-findings
 
-No module-level mutable state and no `node:`, `three`, `@automovie/human` or deep physics or geometry import was found in the call path.
+Integration visits each rate span once, before playback, using the public Geometry cubic operations and request-local arrays. Exact integrals need a single cubic per span even at zero allowance. A shortened ramp is reported first. A quartic without an allowance or without representable subdivisions retains its endpoint values and speeds and reports the largest remaining error. The final pass of `layRates` locates those warnings at the authored statement.
 
-A ramp of more than half the time is silently counted as half (packages/kinematics/src/internal/path-timing/integrateRate.ts, `ease`). Repair: return the clamp as a finding.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
-Tests: `packages/kinematics/src/services/AutoMovieKinematicsPathTiming.test.ts` (49 cases). Verifies exact knot values, ramp behavior, and Hermite error bounds across speed, value (`1e-3`, `1`, `1e3`), and time (`0.1`, `1`, `100`) scales; verified passing via `--maxWorkers=1` Vitest.
+`src/services/AutoMovieKinematicsPathTiming.test.ts` checks constant, quadratic, signed and cubic rates, incoming speed and the error on both sides of the representable clock spacing. It scales time by 0.1 and 100 and values by 0.001 and 1000. `packages/compiler/src/internal/staging-compilation/rateChannels.test.ts` plays an unbounded channel through the compiler with absent, subnormal and ordinary tolerances. It checks endpoints, rates, source paths and the order of the ramp and interpolation warnings.
 
 - satisfied: true

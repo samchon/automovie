@@ -129,7 +129,7 @@ function layStated(
       own = valueOrBefore(
         { tell: tell ?? (() => undefined) },
         ["bodies", entry.body],
-        layRates(timed, own, coordinate, -Infinity),
+        layRates(timed, own, coordinate, -Infinity, tell),
         own,
       );
     stated.push(own);
