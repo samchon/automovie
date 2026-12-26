@@ -29,6 +29,7 @@ import { beginMass } from "./beginMass";
 import { countSeen } from "./countSeen";
 import { endMass } from "./endMass";
 import { findMassGroups } from "./findMassGroups";
+import { leadInWorld } from "./leadInWorld";
 import { prepareMassReaders } from "./prepareMassReaders";
 import { wayOfMass } from "./wayOfMass";
 import { weighPhase } from "./weighPhase";
@@ -104,7 +105,7 @@ export function moveMasses(
   const massOf: ReturnType<typeof prepareMassReaders> = prepareMassReaders(timed, pieces);
 
   const stated: IAutoMovieResolvedPieces[] = [...movement.stated];
-  const led: IMovement.ILed[] = [...movement.led];
+  let { led } = movement;
   let masses: IMovement.IMass[] = [...movement.masses];
   const held: IAutoMovieStagingHeld[] = [];
   for (const members of joinGroups(groups.length, holds)) {
@@ -350,10 +351,7 @@ export function moveMasses(
       });
     stated[index] =
       { ...entry, place: write("place"), attitude: write("attitude") };
-    if (
-      !led.some((one) => one.body === body && one.interval.start <= time.start && time.end <= one.interval.end)
-    )
-      led.push({ body, interval: time });
+    led = leadInWorld(led, body, time);
   }
 
   /** A finding that names no body gets the one that it is about. */
