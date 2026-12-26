@@ -50,6 +50,15 @@ export interface IRankedState {
   /** Reusable right-hand side scratch buffer for active-set LDL solves. */
   readonly boundsScratch: Float64Array;
 
+  /** Reusable sparse mirror column index scratch buffer for Householder settling. */
+  readonly mirrorCols: Int32Array;
+
+  /** Reusable sparse mirror value scratch buffer for Householder settling. */
+  readonly mirrorVals: Float64Array;
+
+  /** Largest row count of any rank that may become soft, bounding active LDL capacity. */
+  readonly maxSoftRankRows: number;
+
   /** Least value of each scaled row, without the part that is settled. */
   readonly least: Float64Array;
 
@@ -95,12 +104,22 @@ export interface IRankedState {
   /** Row that fixed each of them. */
   readonly columns: number[];
 
-  /** The reflections in their order. */
-  readonly reflections: {
-    readonly at: number;
-    readonly vector: Float64Array;
-    readonly factor: number;
-  }[];
+  /** The orthogonal reflections and swaps in their order. */
+  readonly reflections: (
+    | { readonly kind: "flip"; readonly at: number }
+    | {
+        readonly kind: "swap";
+        readonly at: number;
+        readonly col: number;
+        readonly sign: number;
+      }
+    | {
+        readonly kind: "householder";
+        readonly cols: Int32Array;
+        readonly values: Float64Array;
+        readonly factor: number;
+      }
+  )[];
 
   /** By how much each scaled row is missed. */
   readonly misses: Float64Array;

@@ -242,6 +242,13 @@ export function loadStructuredRanks(
     else if (diagCol[row]! >= 0) diagByCol[diagCol[row]!]!.push(row);
   }
 
+  let maxSoftRankRows: number = 0;
+  for (let rank: number = apart ? 1 : 0; rank < ranks.length; ++rank) {
+    const rankRows: number = ends[rank + 1]! - ends[rank]!;
+    if (rankRows > maxSoftRankRows) maxSoftRankRows = rankRows;
+  }
+  const maxActive: number = Math.min(count, size + maxSoftRankRows) + 1;
+
   return {
     size,
     invSqrtWeights,
@@ -256,6 +263,9 @@ export function loadStructuredRanks(
     origFirst,
     origLast,
     boundsScratch: new Float64Array(count + 1),
+    mirrorCols: new Int32Array(size),
+    mirrorVals: new Float64Array(size),
+    maxSoftRankRows,
     least,
     most,
     given,
@@ -268,7 +278,7 @@ export function loadStructuredRanks(
     active: [],
     multipliers: [],
     factor: AutoMovieGeometryDenseLinearAlgebraOperations.prepareIncrementalLdl(
-      { maxDimension: Math.max(size, 1), maxActive: count + 1 },
+      { maxDimension: Math.max(size, 1), maxActive },
     ),
     vector: new Float64Array(size),
     settled: 0,

@@ -493,7 +493,8 @@ function lockAndSettle(
   hasMoreRanks: boolean,
 ): void {
   const { least, most, held, soft, side, misses, active, multipliers } = state;
-  active.forEach((row: number, position: number): void => {
+  for (let position: number = 0; position < active.length; ++position) {
+    const row: number = active[position]!;
     const miss: number = soft[row] ? misses[row]! : 0;
     const costs: number = Math.abs(
       soft[row] ? miss : RANKED_LIMITS.softness * multipliers[position]!,
@@ -511,7 +512,7 @@ function lockAndSettle(
     } else if (miss > RANKED_LIMITS.violation) {
       most[row] = most[row]! + miss;
     }
-  });
+  }
   soft.fill(0, start, end);
   if (hasMoreRanks && state.settled < state.size) settleRows(state);
 }
@@ -521,7 +522,7 @@ function finalizeComponentPressures(
   open: number,
   completedRanks: number,
 ): void {
-  const { rows, active, settled, size, vector, ends } = state;
+  const { rows, rowFirst, rowLast, active, settled, size, vector, ends } = state;
   const loads: Float64Array = new Float64Array(active.length);
   if (settled < size && active.length > 0) {
     const factor: AutoMovieGeometryDenseLinearAlgebraOperations.IIncrementalLdlFactor =
@@ -530,25 +531,26 @@ function finalizeComponentPressures(
         maxActive: active.length,
       });
     const free: number[] = [];
-    active.forEach((row: number, position: number): void => {
+    for (let position: number = 0; position < active.length; ++position) {
+      const row: number = active[position]!;
       factor.addRow(rows[row]!.subarray(settled));
       if (factor.singularIndex < 0) free.push(position);
       else factor.removeRow(factor.singularIndex);
-    });
-    const balance: Float64Array = Float64Array.from(
-      free,
-      (position: number): number => {
-        const entries: Float64Array = rows[active[position]!]!;
-        let sum: number = 0;
-        for (let column: number = settled; column < size; ++column)
-          sum += entries[column]! * vector[column]!;
-        return sum;
-      },
-    );
+    }
+    const balance: Float64Array = new Float64Array(free.length);
+    for (let i: number = 0; i < free.length; ++i) {
+      const row: number = active[free[i]!]!;
+      const entries: Float64Array = rows[row]!;
+      const lo: number = Math.max(settled, rowFirst[row]!);
+      const hi: number = rowLast[row]!;
+      let sum: number = 0;
+      for (let column: number = lo; column <= hi; ++column)
+        sum += entries[column]! * vector[column]!;
+      balance[i] = sum;
+    }
     factor.solve(balance, balance);
-    free.forEach((position: number, place: number): void => {
-      loads[position] = balance[place]!;
-    });
+    for (let place: number = 0; place < free.length; ++place)
+      loads[free[place]!] = balance[place]!;
   }
   const toRow: number = ends[completedRanks]!;
   if (ends[open]! < toRow)
@@ -559,13 +561,28 @@ function unreflectStep(state: IRankedState): Float64Array {
   const { vector, reflections, invSqrtWeights, size } = state;
   const step: Float64Array = vector.slice();
   for (let index: number = reflections.length - 1; index >= 0; --index) {
-    const { at, vector: mirror, factor } = reflections[index]!;
-    let sum: number = 0;
-    for (let entry: number = 0; entry < mirror.length; ++entry)
-      sum += mirror[entry]! * step[at + entry]!;
-    sum *= factor;
-    for (let entry: number = 0; entry < mirror.length; ++entry)
-      step[at + entry] = step[at + entry]! - sum * mirror[entry]!;
+    const reflection = reflections[index]!;
+    if (reflection.kind === "flip") {
+      step[reflection.at] = -step[reflection.at]!;
+    } else if (reflection.kind === "swap") {
+      const { at, col, sign } = reflection;
+      const a: number = step[at]!;
+      const b: number = step[col]!;
+      step[at] = sign * b;
+      step[col] = sign * a;
+    } else {
+      const { cols, values, factor } = reflection;
+      const k: number = cols.length;
+      let sum: number = 0;
+      for (let p: number = 0; p < k; ++p) sum += values[p]! * step[cols[p]!]!;
+      if (sum !== 0) {
+        sum *= factor;
+        for (let p: number = 0; p < k; ++p) {
+          const col: number = cols[p]!;
+          step[col] = step[col]! - sum * values[p]!;
+        }
+      }
+    }
   }
   for (let column: number = 0; column < size; ++column)
     step[column] = step[column]! * invSqrtWeights[column]!;

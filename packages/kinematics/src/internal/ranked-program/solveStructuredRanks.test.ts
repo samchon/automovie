@@ -526,4 +526,135 @@ describe("Rank #5 block-diagonal splitting, implicit diagonal rows, and Round 2 
     assert.deepEqual(checkState.diagByCol[3], []);
     assert.deepEqual(checkState.diagByCol[2], [2]);
   });
+
+  test("sparse settleRows preserves implicit diagonals and block sparsity on 100-DOF coupled two-body systems", (): void => {
+    const size: number = 100;
+    const lower: Float64Array = new Float64Array(size).fill(-1);
+    const upper: Float64Array = new Float64Array(size).fill(1);
+    // Body A (cols 0..49) + Body B (cols 50..99) coupled by one handshake row [48, 49, 98, 99].
+    const bodyARow: Float64Array = new Float64Array(size);
+    bodyARow[5] = 1;
+    bodyARow[6] = -1;
+    const bodyBRow: Float64Array = new Float64Array(size);
+    bodyBRow[88] = 1;
+    bodyBRow[89] = 0.5;
+    bodyBRow[90] = -0.5;
+    const handshakeRow: Float64Array = new Float64Array(size);
+    handshakeRow[48] = 1;
+    handshakeRow[49] = 1;
+    handshakeRow[98] = -1;
+    handshakeRow[99] = -1;
+
+    // 1) Settling a single-column row at col 90 (at=0) performs exact 2-column signed swap with 0 diagonal materializations.
+    const swapState = loadStructuredRanks(
+      {
+        size,
+        weights: new Float64Array(size).fill(1),
+        rounds: 400,
+        ranks: [
+          { kind: "room", lower, upper, lines: [] },
+          {
+            kind: "rows",
+            rows: [bodyARow, bodyBRow, handshakeRow],
+            lower: Float64Array.of(0.2, 0.3, 0),
+            upper: Float64Array.of(0.2, 0.3, 0),
+            weights: null,
+          },
+        ],
+      },
+      true,
+    );
+    swapState.side[90] = 1;
+    swapState.held[90] = 1;
+    enterRow(swapState, 90, 1);
+    swapState.vector[90] = 1;
+    settleRows(swapState);
+    assert.equal(swapState.settled, 1);
+    // Diagonal row 0 (swapped to col 90) and all other 98 diagonal rows stay unmaterialized (null)!
+    for (let r: number = 0; r < size; ++r) {
+      if (r === 90) continue;
+      assert.equal(swapState.rows[r], null, `diagonal row ${r} must remain implicit after 1-col swap`);
+    }
+    assert.equal(swapState.diagCol[0], 90);
+    // Body A row [5..6] was completely untouched and kept its exact narrow span [5..6].
+    assert.equal(swapState.rowFirst[size], 5);
+    assert.equal(swapState.rowLast[size], 6);
+
+    // 2) Settling a multi-column Body B row [88, 89, 90] at `at=0` pre-swaps 0<->88 without materializing Body A's col 0.
+    const multiState = loadStructuredRanks(
+      {
+        size,
+        weights: new Float64Array(size).fill(1),
+        rounds: 400,
+        ranks: [
+          { kind: "room", lower, upper, lines: [] },
+          {
+            kind: "rows",
+            rows: [bodyARow, bodyBRow, handshakeRow],
+            lower: Float64Array.of(0.2, 0.3, 0),
+            upper: Float64Array.of(0.2, 0.3, 0),
+            weights: null,
+          },
+        ],
+      },
+      true,
+    );
+    const bodyBRowIdx: number = size + 1;
+    multiState.side[bodyBRowIdx] = 1;
+    multiState.held[bodyBRowIdx] = 1;
+    enterRow(multiState, bodyBRowIdx, 1);
+    settleRows(multiState);
+    assert.equal(multiState.settled, 1);
+    // Body A diagonal row 0 (pre-swapped to col 88) and all Body A diagonal rows 1..49 stay implicit!
+    for (let r: number = 0; r < 50; ++r)
+      assert.equal(multiState.rows[r], null, `Body A diagonal row ${r} must stay implicit`);
+    assert.equal(multiState.diagCol[0], 88);
+    // Body A dense row [5..6] stays untouched at [5..6].
+    assert.equal(multiState.rowFirst[size], 5);
+    assert.equal(multiState.rowLast[size], 6);
+    // Only Body B diagonal rows 88, 89, 90 materialized (3 out of 100!).
+    let materializedDiag: number = 0;
+    for (let r: number = 0; r < size; ++r)
+      if (multiState.rows[r] !== null) ++materializedDiag;
+    assert.equal(materializedDiag, 3);
+
+    // 3) Full multi-rank solve matches exact analytic optimum and zero KKT miss across all ranks.
+    const r2Row: Float64Array = new Float64Array(size);
+    r2Row[0] = 1;
+    r2Row[5] = 1;
+    r2Row[88] = 1;
+    r2Row[90] = 1;
+    const lowerHit: Float64Array = new Float64Array(size).fill(-1);
+    const upperHit: Float64Array = new Float64Array(size).fill(1);
+    lowerHit[90] = 0.5;
+    upperHit[90] = 0.5;
+    const ans = solveStructuredRanks({
+      size,
+      weights: new Float64Array(size).fill(1),
+      rounds: 600,
+      ranks: [
+        { kind: "room", lower: lowerHit, upper: upperHit, lines: [] },
+        {
+          kind: "rows",
+          rows: [bodyARow, bodyBRow, handshakeRow],
+          lower: Float64Array.of(0.4, 0.3, 0.2),
+          upper: Float64Array.of(0.4, 0.3, 0.2),
+          weights: null,
+        },
+        {
+          kind: "rows",
+          rows: [r2Row],
+          lower: Float64Array.of(1.5),
+          upper: Float64Array.of(1.5),
+          weights: null,
+        },
+      ],
+    });
+    assert.equal(ans.stopped, "settled");
+    assert.ok(Math.abs(ans.step[90]! - 0.5) <= 1e-9);
+    assert.ok(Math.abs(ans.step[5]! - ans.step[6]! - 0.4) <= 1e-9);
+    assert.ok(Math.abs(ans.step[88]! + 0.5 * ans.step[89]! - 0.5 * ans.step[90]! - 0.3) <= 1e-9);
+    assert.ok(Math.abs(ans.step[48]! + ans.step[49]! - ans.step[98]! - ans.step[99]! - 0.2) <= 1e-9);
+    assert.ok(Math.abs(ans.step[0]! + ans.step[5]! + ans.step[88]! + ans.step[90]! - 1.5) <= 1e-9);
+  });
 });

@@ -67,22 +67,28 @@ export function serveRank(
       most[row] = most[row]! + sign * value;
     }
   };
-  const centre: Float64Array = new Float64Array(size);
+  let centre: Float64Array | null = null;
   let exact: boolean = false;
   for (
     let round: number = 0;
     round < state.exactRounds && !exact;
     ++round
   ) {
-    if (
-      !state.active.some(
-        (row: number, position: number): boolean =>
-          soft[row] === 1 &&
-          Math.abs(RANKED_LIMITS.softness * state.multipliers[position]!) >
-            state.exact,
-      )
-    )
-      break;
+    const activeRows: readonly number[] = state.active;
+    const activeMults: readonly number[] = state.multipliers;
+    let needsExact: boolean = false;
+    for (let position: number = 0; position < activeRows.length; ++position) {
+      const row: number = activeRows[position]!;
+      if (
+        soft[row] === 1 &&
+        Math.abs(RANKED_LIMITS.softness * activeMults[position]!) > state.exact
+      ) {
+        needsExact = true;
+        break;
+      }
+    }
+    if (!needsExact) break;
+    if (centre === null) centre = new Float64Array(size);
     move(vector, -1);
     let step: number = 0;
     let way: number = 0;
@@ -96,12 +102,17 @@ export function serveRank(
     exact = round > 0 && step <= state.exactStep * way;
     if (!exact && leastDistance(state, end) !== "met") return "rounds";
   }
-  move(centre, 1);
-  for (let column: number = settled; column < size; ++column)
-    vector[column] = vector[column]! + centre[column]!;
-  state.active.forEach((row: number, position: number): void => {
+  if (centre !== null) {
+    move(centre, 1);
+    for (let column: number = settled; column < size; ++column)
+      vector[column] = vector[column]! + centre[column]!;
+  }
+  const finalActive: readonly number[] = state.active;
+  const finalMults: readonly number[] = state.multipliers;
+  for (let position: number = 0; position < finalActive.length; ++position) {
+    const row: number = finalActive[position]!;
     if (soft[row])
-      misses[row] = RANKED_LIMITS.softness * state.multipliers[position]!;
-  });
+      misses[row] = RANKED_LIMITS.softness * finalMults[position]!;
+  }
   return exact ? "exact" : "met";
 }
