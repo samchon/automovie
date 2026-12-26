@@ -82,6 +82,21 @@ describe("What a solve hears of a common mass", (): void => {
     });
   });
 
+  test("where contacts only come or only go, those on the side that has them all give the borders", (): void => {
+    onFirstWay(standing(1.2, 60, false, true), (timed, first, step) => {
+      const { movement } = valueOf(moveMasses(timed, first, first.pieces, step, [], [], ""));
+      const [before, behind] = [massDuring(movement.masses, POST)(0.5, "left")!, massDuring(movement.masses, POST)(0.5, "right")!];
+      assert.ok(before.load !== null && behind.load !== null);
+      const both: Int32Array = Int32Array.of(...before.bearing, ...behind.bearing);
+      const bordersOf = (one: IMovement.IMass, other: IMovement.IMass): number =>
+        valueOf(placeMasses(timed, { ...movement, masses: [one, other] }, 0.5)).filter(({ edges }) => edges.length > 0).length;
+      // Each side bears by another relation, so both count. One that keeps the other's as well counts alone.
+      assert.equal(bordersOf(before, behind), 2);
+      assert.equal(bordersOf(before, { ...behind, bearing: both }), 1);
+      assert.equal(bordersOf({ ...before, bearing: both }, behind), 1);
+    });
+  });
+
   test("a carried load cannot enlarge the sole supporting its bearer", (): void => {
     for (const [height, mass] of [[0.6, 30], [2.5, 400]] as const) {
       const base: IAutoMovieStaging = standing(height, mass, false);
