@@ -45,7 +45,7 @@ export function strikeCases(): readonly IStagedCase[] {
 const KINDS = Object.keys(BLOWS) as readonly AutoMovieMotionFight.Kind[];
 const STRAIGHT = v(0, 0.05, 1);
 const FIGHT_STANCE: AutoMovieMotionFight.IStance = {
-  still: 0.3, loads: 0.3, passes: 0.12, guard: 0.18, length: 0.342, passLift: 0.053, hipsDrop: 0.064, handArrives: 0.4,
+  ...fightWay.STANCE, handArrives: 0.4,
   fist: { arrives: 0.35, out: 0.05, ahead: 0.28 },
 };
 const FIGHT_TIMING: AutoMovieMotionFight.ITiming = {
