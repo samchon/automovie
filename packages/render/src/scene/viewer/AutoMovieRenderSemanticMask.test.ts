@@ -63,11 +63,13 @@ test("keeps semantic owners across a reordered build and restores borrowed mater
         slot.addEventListener("dispose", () => { ++released; });
     direct.restore();
     direct.restore();
-    assert.equal(released, 3);
     const shade = AutoMovieRenderSceneRenderMode.apply(scene, "mask");
     assert.deepEqual(shade.semantic, { painted: 2, ...gap });
     check();
+    // The next mask is drawn while the one before still holds the shader programs.
+    assert.equal(released, 0);
     shade.restore();
+    assert.equal(released, 3);
     assert.equal(scene.fog, fog);
     meshes.forEach((mesh, index) => assert.equal(mesh.material, original[index]));
     root.add(stray);

@@ -69,7 +69,8 @@ export namespace AutoMovieRenderSceneRenderMode {
    *
    * A replacement keeps the original's cut-outs and sidedness and the mesh's
    * bound vertex deformations, so the pass shows the surfaces beauty shows. The
-   * handle disposes the replacements.
+   * replacements are disposed after the next picture of the same mode, or with
+   * an original, so that their shader programs last from picture to picture.
    */
   export function replaceMaterials(
     props: IReplaceMaterialsProps,

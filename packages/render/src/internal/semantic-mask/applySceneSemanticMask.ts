@@ -7,6 +7,7 @@ import type { IHiddenSceneHelpers } from "../render-modes/IHiddenSceneHelpers";
 import type { IMaterialSwap } from "../render-modes/IMaterialSwap";
 import { guardRenderModeRetirement } from "../render-modes/guardRenderModeRetirement";
 import { hideSceneHelpers } from "../render-modes/hideSceneHelpers";
+import { keepGuideMaterials } from "../render-modes/keepGuideMaterials";
 import { prepareGuideSlots } from "../render-modes/prepareGuideSlots";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
@@ -64,7 +65,7 @@ export function applySceneSemanticMask(
     }),
   );
 
-  function restoreState(): void {
+  function restoreState(retire: readonly (() => void)[]): void {
     restoreRenderModeState([
       ...swaps.map(
         (swap: IMaterialSwap): (() => void) =>
@@ -82,9 +83,7 @@ export function applySceneSemanticMask(
             }
           },
       ),
-      ...created.map((material: THREE.Material): (() => void) => (): void => {
-        material.dispose();
-      }),
+      ...retire,
       helpers.restore,
       (): void => {
         scene.background = background;
@@ -99,7 +98,7 @@ export function applySceneSemanticMask(
   }
   const restore: () => void = restoreSceneRenderModeOnce((): void =>
     guardRenderModeRetirement(scene, {
-      run: restoreState,
+      run: (): void => restoreState(keepGuideMaterials(scene, "mask", swaps, created)),
     }),
   );
   let painted: number = 0;
@@ -159,7 +158,9 @@ export function applySceneSemanticMask(
     };
   } catch (error) {
     guardRenderModeRetirement(scene, {
-      run: restoreState,
+      run: (): void => restoreState(created.map(
+        (material: THREE.Material): (() => void) => (): void => material.dispose(),
+      )),
       primary: { error },
     });
     throw error;

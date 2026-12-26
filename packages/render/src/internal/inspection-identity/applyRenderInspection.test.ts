@@ -1975,6 +1975,8 @@ describe("restore", (): void => {
       ],
       [2, true, true, 1, 1, true, null, false],
     );
+    // The shade's materials wait for its next picture, and go with the scene's own.
+    for (const material of own.flat()) material.dispose();
     assert.deepEqual(disposed.size,
       watched.size,
     );

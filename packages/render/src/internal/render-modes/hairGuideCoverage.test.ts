@@ -92,9 +92,10 @@ for (const mode of ["normal", "depth", "inverse", "mask", "semantic", "outline",
     restore();
     assert.equal(mesh.material, original);
     assert.deepEqual(scene.children, [mesh]);
-    assert.equal(retired, 3);
+    assert.equal(retired, 0);
     assert.equal(borrowed, 0);
     for (const material of original) material.dispose();
+    assert.equal(retired, 3);
     mesh.geometry.dispose();
     map.dispose();
     alphaMap.dispose();

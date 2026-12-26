@@ -4,10 +4,11 @@
  * same built scene can be captured pass after pass without rebuilding: the
  * deterministic engine result is never mutated, only its projection.
  *
- * `restore()` also attempts disposal of resources the override created
- * (override materials, the pose overlay's line geometries and material). A
- * guide-pass render applies and restores its override per frame per pass, so an
- * hour of film would otherwise leak tens of thousands of WebGL materials.
+ * `restore()` also attempts disposal of resources the override created, such as
+ * the pose overlay's line geometries and material. The materials that took the
+ * place of the scene's own stay until the pass has been drawn on the scene again
+ * or one of the scene's own is disposed, so a pass drawn frame after frame keeps
+ * its shader programs and holds the materials of one picture.
  * Borrowed originals are never disposed; they belong to the scene. Repeated
  * successful restore is a no-op; repeated failed restore preserves its original
  * cause without another disposal attempt.

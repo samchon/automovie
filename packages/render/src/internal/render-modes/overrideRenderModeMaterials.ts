@@ -9,12 +9,14 @@ import { installVertexDeformations } from "../vertex-deformation/installVertexDe
 import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
 import type { IMaterialSwap } from "./IMaterialSwap";
 import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
+import { keepGuideMaterials } from "./keepGuideMaterials";
 import { restoreRenderModeState } from "./restoreRenderModeState";
 import { restoreSceneRenderModeOnce } from "./restoreSceneRenderModeOnce";
 
 /**
- * Swap every mesh material for `make`'s, restoring the originals and disposing
- * the created overrides.
+ * Swap every mesh material for `make`'s, and put the originals back on restore.
+ * The replacements stay with `keepGuideMaterials`, so the next picture of the
+ * pass compiles no program again.
  *
  * Each slot owns a replacement before coverage or deformation is installed.
  * Preserve the original material grouping so Three keeps its draw ranges.
@@ -40,7 +42,7 @@ export function overrideRenderModeMaterials(
   guardRenderModeRetirement(scene);
   const swaps: IMaterialSwap[] = [];
   const overrides: Set<THREE.Material> = new Set();
-  function restore(): void {
+  function restore(retire: readonly (() => void)[]): void {
     restoreRenderModeState([
       ...swaps.map(
         ({ mesh, material }: IMaterialSwap): (() => void) =>
@@ -48,12 +50,7 @@ export function overrideRenderModeMaterials(
             mesh.material = material;
           },
       ),
-      ...[...overrides].map(
-        (override: THREE.Material): (() => void) =>
-          (): void => {
-            override.dispose();
-          },
-      ),
+      ...retire,
     ]);
   }
   try {
@@ -75,7 +72,9 @@ export function overrideRenderModeMaterials(
     }
   } catch (error) {
     guardRenderModeRetirement(scene, {
-      run: restore,
+      run: (): void => restore([...overrides].map(
+        (override: THREE.Material): (() => void) => (): void => override.dispose(),
+      )),
       primary: { error },
     });
     throw error;
@@ -85,7 +84,9 @@ export function overrideRenderModeMaterials(
     effects: AutoMovieRenderInspectionEffect.MATERIAL,
     semantic: null,
     restore: restoreSceneRenderModeOnce((): void =>
-      guardRenderModeRetirement(scene, { run: restore }),
+      guardRenderModeRetirement(scene, {
+        run: (): void => restore(keepGuideMaterials(scene, mode, swaps, overrides)),
+      }),
     ),
   };
 }
