@@ -18,7 +18,8 @@ export const HUMAN_HEAD_FACES: Readonly<Record<string, Readonly<Record<string, n
   smile: both("mouthSmile", 1),
   "jaw-half": { jawOpen: 0.5 },
   "jaw-full": { jawOpen: 1 },
-  "sealed-jaw": { jawOpen: 0.4, mouthClose: 0.4 },
+  // `mouthClose` closes its share of the gap that the jaw opens, so 1 brings the lips together.
+  "sealed-jaw": { jawOpen: 0.4, mouthClose: 1 },
   pucker: { mouthPucker: 1 },
   oh: { jawOpen: 0.6, mouthFunnel: 0.75 },
   ee: { ...both("mouthSmile", 0.75), ...both("mouthStretch", 0.4), jawOpen: 0.15 },
@@ -28,6 +29,8 @@ export const HUMAN_HEAD_FACES: Readonly<Record<string, Readonly<Record<string, n
   anger: { ...both("browDown", 1), ...both("noseSneer", 0.6), ...both("eyeSquint", 0.35) },
   surprise: { browInnerUp: 1, ...both("browOuterUp", 1), ...both("eyeWide", 0.8), jawOpen: 0.5 },
   puff: { cheekPuff: 1 },
+  // The jaw of `sealed-jaw` without its lips.
+  "jaw-part": { jawOpen: 0.4 },
 };
 
 function both(channel: string, weight: number): Readonly<Record<string, number>> {
