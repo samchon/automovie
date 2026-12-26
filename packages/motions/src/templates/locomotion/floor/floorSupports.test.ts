@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 
 import { at } from "../../../internal/statement/at";
 import { onPart } from "../../../internal/statement/onPart";
+import { sum } from "../../../internal/statement/sum";
 import { AutoMovieMotionFloor } from "./AutoMovieMotionFloor";
 import { AutoMovieMotionKneel } from "./AutoMovieMotionKneel";
 import { AutoMovieMotionSeat } from "./AutoMovieMotionSeat";
@@ -84,7 +85,7 @@ describe("Declared supports during changes of stance", (): void => {
     assert.deepEqual(rise.sites("gathers"), FEET);
     assert.deepEqual(rise.sites("rises"), FEET);
     assert.deepEqual(rise.sites("stands"), FEET);
-    assert.deepEqual(["gathers", "rises", "stands"].map(rise.delay), [0.35, 0.3, 0.35]);
+    assert.deepEqual(["gathers", "rises", "stands"].map(rise.delay), [0.35, 0.3, 0.35].map((factor) => sum({ value: 1, factor })));
     const bends = rise.way.statements.flatMap((goal) => {
       if (goal.type !== "goal" || goal.aim.type !== "measure" || goal.aim.measure.type !== "coordinate")
         return [];

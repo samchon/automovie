@@ -11,6 +11,7 @@ import { bounded } from "../../internal/statement/bounded";
 import { facing } from "../../internal/statement/facing";
 import { onPart } from "../../internal/statement/onPart";
 import { shifted } from "../../internal/statement/shifted";
+import { sum } from "../../internal/statement/sum";
 import { HORSE_INPUTS } from "../../internal/test/staging/HORSE_INPUTS";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
@@ -173,7 +174,7 @@ describe("Mounting and dismounting astride", (): void => {
   test("scales seated and landing foot bounds by leg length", (): void => {
     const legBound = {
       type: "bounded",
-      least: { type: "length", from: onPart("a"), to: onPart("a", "leftSole"), share: -0.054 },
+      least: { type: "length", from: onPart("a"), to: onPart("a", "leftSole"), share: sum({ value: 0.054, factor: -1 }) },
       most: { type: "length", from: onPart("a"), to: onPart("a", "leftSole"), share: 0.054 },
     } as const;
 

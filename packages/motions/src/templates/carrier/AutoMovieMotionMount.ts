@@ -6,6 +6,7 @@ import { at } from "../../internal/statement/at";
 import { bodyOf } from "../../internal/statement/bodyOf";
 import { onPart } from "../../internal/statement/onPart";
 import { shifted } from "../../internal/statement/shifted";
+import { sum } from "../../internal/statement/sum";
 import { FOOT_PARTS } from "../../internal/whole-body/FOOT_PARTS";
 import { spreadsOf } from "../../internal/whole-body/spreadsOf";
 import { beat } from "../../internal/whole-body/beat";
@@ -180,7 +181,7 @@ export namespace AutoMovieMotionMount {
       const { leg } = limbsOf(body);
       const other: AutoMovieBodySide = otherOf(side);
       /** The ground beside the seat, so many legs out and ahead of its middle. */
-      const beside = (out: number, ahead: number): IAutoMovieFrameReference => ({ type: "projected", from: shifted(on, { x: leg(outOf(side) * out), z: leg(ahead) }), onto });
+      const beside = (out: number, ahead: number): IAutoMovieFrameReference => ({ type: "projected", from: shifted(on, { x: leg(sum({ value: out, factor: outOf(side) })), z: leg(ahead) }), onto });
       const lands = (which: AutoMovieBodySide, ahead: number, from: string, sets: string | null): IContact => ({ a: beside(landing.out, ahead), b: onPart(body, `${which}Sole`), hold: footHold, from, to: null, sets });
       const last: string = step === null ? "down" : "lands";
       const names: readonly string[] = ["rises", "over", "behind", "down", ...(step === null ? [] : ["lands"]), "stands"];
