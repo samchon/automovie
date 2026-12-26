@@ -1,3 +1,4 @@
+import type { IAutoMovieSweepSpine } from "../../geometry/sweep/IAutoMovieSweepSpine";
 import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
 import type { IAutoMovieModelShapeTube } from "./IAutoMovieModelShapeTube";
 
@@ -32,8 +33,8 @@ export namespace IAutoMovieModelDrawingFinish {
 
   /**
    * Half the size of the cell along one axis or along its shortest one, or half the thickness
-   * of the part's own wall where that is thinnest. Only a tube and an extrusion with a `wall`
-   * have the last.
+   * of the part's own wall where that is thinnest. A solid part is all wall from its axis Y out
+   * to the nearer side.
    */
   export type Unit = Axis | "shortest" | "wall";
 
@@ -97,7 +98,7 @@ export namespace IAutoMovieModelDrawingFinish {
   }
 
   /** A finish within a finish takes the cell of its body for its own. */
-  export type IForm = ITurned | IDrawn | IBlock | ICoil | IEdge | IAutoMovieModelDrawingFinish;
+  export type IForm = ITurned | IDrawn | ISwept | IBlock | ICoil | IEdge | IAutoMovieModelDrawingFinish;
 
   /** What every single form states. */
   export interface IBase {
@@ -127,7 +128,8 @@ export namespace IAutoMovieModelDrawingFinish {
 
     /**
      * Counts the share of a radius within the part's own wall at that height, from its bore, 0,
-     * to its outside, 1, so that a flared vessel keeps its flare. Only about the axis of a tube.
+     * to its outside, 1, so that a flared vessel keeps its flare. A solid part has no bore, nor
+     * has a body that is turned or stands beside the axis: the share there is one of its radius.
      */
     readonly wall?: true;
 
@@ -160,6 +162,70 @@ export namespace IAutoMovieModelDrawingFinish {
      * has a body that is turned or stands beside the axis. Only for sections along Y.
      */
     readonly bored?: true;
+  }
+
+  /**
+   * Sections carried along a line in the cell, closed at both ends, as a handle, a hoop or a
+   * seam is. A share across the line counts as one unit, since a bent line has no side of the
+   * cell to fill.
+   */
+  export interface ISwept extends IBase {
+    readonly type: "swept";
+
+    readonly spine: ILine | IArc;
+
+    /**
+     * From the beginning of the line to its end. The second axis of a section is square to the
+     * line and to the first one.
+     *
+     * @minItems 1
+     */
+    readonly stations: readonly IStation[];
+  }
+
+  /** From point to point. */
+  export interface ILine {
+    readonly type: "line";
+
+    /** @minItems 2 */
+    readonly points: readonly (readonly [x: Measure, y: Measure, z: Measure])[];
+
+    /** The axis of the cell that the first axis of the sections leans to at the beginning. */
+    readonly first: Axis;
+
+    /**
+     * Radius of the turn at each point between two others, counted in the unit. Sharp when
+     * absent. Of a turn that does not fit between its neighbours, what fits is drawn.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly bend?: number;
+
+    /**
+     * Runs as one curve through the points in place of straight lengths, in the stated
+     * directions at its ends. Each one is the curve's own when absent.
+     */
+    readonly smooth?: IAutoMovieSweepSpine.IEndpointTangents;
+  }
+
+  /**
+   * Part of an ellipse about an axis through the middle of the cell. The first axis of its
+   * sections is that axis, and the second points away from the middle.
+   */
+  export interface IArc {
+    readonly type: "arc";
+
+    /** Local Y when absent. */
+    readonly axis?: Axis;
+
+    /** Degrees from the next axis in the order X, Y, Z, X toward the one after it. */
+    readonly from: number;
+
+    /** Greater than `from`, by at most a whole turn. */
+    readonly to: number;
+
+    /** Half axes of the ellipse, along those two axes. As wide as the cell when absent. */
+    readonly half?: readonly [first: Measure, second: Measure];
   }
 
   export interface IStation {
@@ -211,7 +277,8 @@ export namespace IAutoMovieModelDrawingFinish {
     readonly centre?: readonly [first: Measure, second: Measure];
 
     /**
-     * Radius of its corners, counted in the unit. Sharp when absent.
+     * Radius of its corners, counted in the unit, and at most half its shorter side. Sharp when
+     * absent.
      *
      * @minimum 0
      */
