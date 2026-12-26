@@ -16,6 +16,8 @@ import { placeRoot } from "./placeRoot";
  * @param rated Whether their velocities are computed too.
  * @param holder The links of the body that holds it, at the same second and side, or
  *   `null` in the world.
+ * @param links Numbers of the links that are read. Those above them are placed too, and no
+ *   other one. Absent, all links are placed.
  */
 export function placeBody(
   rig: IAutoMovieResolvedRig,
@@ -26,6 +28,7 @@ export function placeBody(
   holder: AutoMovieKinematicsTreeSweep.ISweep | null,
   scratchValues?: Float64Array,
   scratchRates?: Float64Array | null,
+  links?: Int32Array,
 ): AutoMovieKinematicsTreeSweep.ISweep {
   const width: number = rig.coordinates.length;
   // The root and each link that came off have a place and an attitude behind the coordinates.
@@ -74,7 +77,7 @@ export function placeBody(
   });
   const swept = AutoMovieKinematicsTreeSweep.sweep({
     rig,
-    want: { velocities: rated },
+    want: { velocities: rated, ...(links && { links }) },
     pose: {
       body: curves.body,
       ...root,
