@@ -45,10 +45,8 @@ export function primitiveMatter(
   }
   // Volume and inertia products can overflow binary64 on huge primitives.
   if (
-    !(volume > 0) ||
-    !Number.isFinite(volume) ||
-    !(Math.min(unit.x, unit.y, unit.z) > 0) ||
-    !Number.isFinite(Math.max(unit.x, unit.y, unit.z))
+    volume === 0 || volume === Infinity ||
+    Math.min(unit.x, unit.y, unit.z) === 0 || Math.max(unit.x, unit.y, unit.z) === Infinity
   )
     throw new RangeError("Primitive moments out of range");
   return { volume, centroid: { x: 0, y: rise, z: 0 }, unit };
