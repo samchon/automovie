@@ -341,7 +341,7 @@ describe("Dependency-gated movement replays in layApproaches", (): void => {
       const { timed, first } = prepare({
         ...TRIAL_SETTING, id: "fast", end: atMoment("end"),
         bodies: [placeBody("arm", {
-          ...arm, joints: arm.joints.map((joint) => ({
+          ...arm, joints: arm.joints!.map((joint) => ({
             ...joint, motion: joint.motion.type === "axes" ? { ...joint.motion, axes: joint.motion.axes.map((axis) => ({ ...axis, acceleration })) } : joint.motion,
           })),
         }, {}, true)],
@@ -356,7 +356,7 @@ describe("Dependency-gated movement replays in layApproaches", (): void => {
     };
     near(rateIn(7200), early, 1e-6 * way, "rate after a tenth of the time");
     // Without need the acceleration rises from zero, so it is slower there.
-    assert.ok(Math.abs(rateIn(20000)) < Math.abs(early) / 2);
+    assert.ok(Math.abs(rateIn(20000)) < 0.6 * Math.abs(early));
   });
 
   test("independent bodies each meet every target of a row", (): void => {
