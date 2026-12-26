@@ -7,6 +7,8 @@ import type { AutoMovieArchetypeHighChair } from "../../models/furniture/AutoMov
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { foreignLimits } from "../authored-measures/foreignLimits";
 import { withReference } from "../authored-measures/withReference";
+import { dressModel } from "../detail-forms/dressModel";
+import { HIGH_CHAIR_DRESS } from "./HIGH_CHAIR_DRESS";
 import { HIGH_CHAIR_REFERENCE } from "./HIGH_CHAIR_REFERENCE";
 import { HIGH_CHAIR_TRAY_REFERENCE } from "./HIGH_CHAIR_TRAY_REFERENCE";
 import { HIGH_CHAIR_UNITS } from "./HIGH_CHAIR_UNITS";
@@ -42,7 +44,7 @@ const TRAY_FITS: readonly IAutoMovieModelConstraint<Dimension>[] = [
 
 /** A high chair whose legs splay from the seat's corners to its footprint. */
 export function createHighChairArchetype(
-  params: AutoMovieArchetypeHighChair.IParams,
+  { detail, ...params }: AutoMovieArchetypeHighChair.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHighChair.Affordance,
@@ -50,7 +52,7 @@ export function createHighChairArchetype(
 > {
   const { colors: _colors, tray: trayed, ...fixed } = params;
   const tray: boolean = trayed === true;
-  return declareHighChair(
+  return dressModel(declareHighChair(
     params,
     withReference<Dimension>(
       {
@@ -85,5 +87,5 @@ export function createHighChairArchetype(
         ? { ...HIGH_CHAIR_REFERENCE, ...HIGH_CHAIR_TRAY_REFERENCE }
         : HIGH_CHAIR_REFERENCE,
     ),
-  );
+  ), detail, HIGH_CHAIR_DRESS);
 }
