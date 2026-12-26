@@ -1,4 +1,7 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieVector3 as Vector,
@@ -15,7 +18,6 @@ import { listCurveKnots } from "./listCurveKnots";
 import { measureRegionReserve } from "./measureRegionReserve";
 import { outlineMassRegion } from "./outlineMassRegion";
 import { pullMassPlace } from "./pullMassPlace";
-import { readInnerRate } from "./readInnerRate";
 import { solveMassLean } from "./solveMassLean";
 import { sortSeconds } from "./sortSeconds";
 
@@ -143,15 +145,48 @@ export function leanMass(
         const seconds: number = cuts[part + 1]! - begin;
         owners.push({ stretch: index, begin });
         const press: number = mass * speed * speed * heights[index]!;
-        /** The load at a second, with what the limbs ask for. */
-        const loadAt = (second: number, side: AutoMovieCompilerSide): Vector => {
-          const turn: Vector = frame.enter(readInnerRate(inner, second, side));
-          return V.add(readNode(nodes.get(index)!, second), { x: -turn.z / press, y: 0, z: turn.x / press });
-        };
+        /** Exact parabola `[place, rate, bend]` of the load over `[begin, begin + seconds]`. */
         const read = (): readonly [Vector, Vector, Vector] => {
-          const [a, b, c]: readonly Vector[] = [loadAt(begin, "right"), loadAt(begin + seconds / 2, "right"), loadAt(begin + seconds, "left")];
-          const bend: Vector = V.scale(V.addScaled(V.add(a!, c!), b!, -2), 2 / (seconds * seconds));
-          return [a!, V.addScaled(V.scale(V.subtract(c!, a!), 1 / seconds), bend, -seconds), bend];
+          const mid: number = begin + seconds / 2;
+          const [nodePlace, nodeRate] = readNodeSegment(
+            nodes.get(index)!,
+            begin,
+            mid,
+          );
+          if (!inner) return [nodePlace, nodeRate, NONE];
+          const spot = Cubic.locateCurvePiece(
+            inner.times,
+            mid,
+            "right",
+            inner.repeats?.count ?? 1,
+          );
+          if (spot.outside) return [nodePlace, nodeRate, NONE];
+          const u0: number =
+            begin - Cubic.curveKnotSecond(inner.times, spot.piece, spot.pass);
+          const { coefficients, width } = inner;
+          const at0: number = 4 * (width * spot.piece);
+          const at1: number = at0 + 4;
+          const at2: number = at0 + 8;
+          const toLoad = (raw: Vector): Vector => {
+            const turn: Vector = frame.enter(raw);
+            return { x: -turn.z / press, y: 0, z: turn.x / press };
+          };
+          const load0: Vector = toLoad({
+            x: Cubic.cubicRate(coefficients, at0, u0),
+            y: Cubic.cubicRate(coefficients, at1, u0),
+            z: Cubic.cubicRate(coefficients, at2, u0),
+          });
+          const load1: Vector = toLoad({
+            x: Cubic.cubicAcceleration(coefficients, at0, u0),
+            y: Cubic.cubicAcceleration(coefficients, at1, u0),
+            z: Cubic.cubicAcceleration(coefficients, at2, u0),
+          });
+          const load2: Vector = toLoad({
+            x: 3 * coefficients[at0 + 3]!,
+            y: 3 * coefficients[at1 + 3]!,
+            z: 3 * coefficients[at2 + 3]!,
+          });
+          return [V.add(nodePlace, load0), V.add(nodeRate, load1), load2];
         };
         pieces.push({
           seconds,
@@ -386,4 +421,20 @@ function readNode(
   const [since, before] = nodes[next - 1]!;
   const [until, after] = nodes[next]!;
   return V.addScaled(before, V.subtract(after, before), (second - since) / (until - since));
+}
+
+/** Value at `begin` and constant slope of the linear node segment spanning `mid`. */
+function readNodeSegment(
+  nodes: readonly (readonly [second: number, place: Vector])[],
+  begin: number,
+  mid: number,
+): readonly [place: Vector, rate: Vector] {
+  const found: number = nodes.findIndex(([one]) => one >= mid);
+  const next: number = found < 0 ? nodes.length - 1 : Math.max(1, found);
+  const [since, before] = nodes[next - 1]!;
+  const [until, after] = nodes[next]!;
+  const span: number = until - since;
+  if (!(span > 0)) return [before, NONE];
+  const rate: Vector = V.scale(V.subtract(after, before), 1 / span);
+  return [V.addScaled(before, rate, begin - since), rate];
 }
