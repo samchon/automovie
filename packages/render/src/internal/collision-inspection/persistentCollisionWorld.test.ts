@@ -404,10 +404,106 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
         observePlacedSceneCollisions(props),
       );
 
-      // Hinge one member relative to the assembly root: must request rebuild.
+      // A member that leaves its group changes the pairs: a new world.
       partB.position.set(0.25, 0.1, 0);
       scene.updateMatrixWorld(true);
       assert.equal(syncPersistentCollisionWorld(world), false);
+    } finally {
+      boxGeo.dispose();
+      material.dispose();
+    }
+  });
+
+  test("keeps the world and its still pairs while a door turns, and builds it when the door leaves and meets its frame", async (): Promise<void> => {
+    const native = await AutoMoviePhysicsPhysicalGeometry.prepare();
+    let contacts: number = 0;
+    const geometry: Pick<typeof native, "contact"> = {
+      contact: (...args: Parameters<typeof native.contact>): ReturnType<typeof native.contact> => {
+        ++contacts;
+        return native.contact(...args);
+      },
+    };
+    const scene: THREE.Scene = new THREE.Scene();
+    const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+    const post: THREE.BoxGeometry = new THREE.BoxGeometry(0.1, 2, 0.1);
+    const leaf: THREE.BoxGeometry = new THREE.BoxGeometry(0.8, 2, 0.04);
+    const cube: THREE.BoxGeometry = new THREE.BoxGeometry(0.5, 0.5, 0.5);
+    function add(parent: THREE.Object3D, name: string, geometry: THREE.BufferGeometry, x: number, z: number): THREE.Mesh {
+      const mesh: THREE.Mesh = new THREE.Mesh(geometry, material);
+      mesh.name = name;
+      mesh.position.set(x, 0, z);
+      parent.add(mesh);
+      return mesh;
+    }
+    const door: THREE.Group = new THREE.Group();
+    const hinge: THREE.Group = new THREE.Group();
+    door.name = "door";
+    hinge.name = "hinge";
+    door.add(hinge);
+    const frame: THREE.Mesh = add(door, "frame", post, -0.05, 0);
+    const wing: THREE.Mesh = add(hinge, "wing", leaf, 0.4, 0);
+    scene.add(door);
+    // Two pieces of furniture inside each other, and one in the way of the door.
+    add(scene, "chest", cube, 3, 0);
+    add(scene, "crate", cube, 3.4, 0);
+    add(scene, "stool", cube, 0.3, 1);
+    scene.updateMatrixWorld(true);
+    bindCollisionAssembly(door, [frame, wing]);
+    const kept: IFilmProductionCollisionCache = createFilmProductionCollisionCache();
+    const worlds: Set<IPersistentCollisionWorld> = new Set();
+    const found: boolean[] = [];
+    try {
+      for (let at: number = 0; at < 12; ++at) {
+        // Shut at both ends, turning between them.
+        hinge.rotation.y = at === 0 || at === 11 ? 0 : -at * 0.15;
+        scene.updateMatrixWorld(true);
+        const props: AutoMovieRenderInspection.IPlacedSceneCollisionProps = {
+          time: { filmTime: at }, layers: [{ id: "main", root: scene, localSeconds: at }],
+          geometry, limits: SETTLED_COLLISION_LIMITS,
+        };
+        contacts = 0;
+        const result = observePlacedSceneCollisions(props, undefined, undefined, kept);
+        const asked: number = contacts;
+        assert.deepEqual(result, observePlacedSceneCollisions(props), `frame ${at}`);
+        worlds.add(kept.worlds.get("main")!);
+        found.push(result.findings.some(({ paths }): boolean => paths.includes("stool")));
+        // Only what the door is near is asked again, never the furniture.
+        if (at > 1 && at < 11) assert.ok(asked <= 1, `frame ${at} asked ${asked} pairs`);
+      }
+      assert.equal(worlds.size, 3);
+      assert.ok(found.includes(true) && !found[1] && !found.at(-1));
+    } finally {
+      post.dispose();
+      leaf.dispose();
+      cube.dispose();
+      material.dispose();
+    }
+  });
+
+  test("keeps the world of a moving model whose record has lost its bound parts", (): void => {
+    const scene: THREE.Scene = new THREE.Scene();
+    const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+    const boxGeo: THREE.BoxGeometry = new THREE.BoxGeometry();
+    const parts: THREE.Mesh[] = [0, 3].map((x: number): THREE.Mesh => {
+      const mesh: THREE.Mesh = new THREE.Mesh(boxGeo, material);
+      mesh.position.x = x;
+      return mesh;
+    });
+    const model: THREE.Group = new THREE.Group();
+    model.add(...parts);
+    scene.add(model);
+    scene.updateMatrixWorld(true);
+    bindCollisionAssembly(model, parts);
+    // A record that was read back from a file has no bound objects.
+    model.userData = JSON.parse(JSON.stringify(model.userData));
+    try {
+      const world: IPersistentCollisionWorld = createPersistentCollisionWorld(scene, createVersionedGeometryReadings());
+      assert.equal(world.assemblies.length, 1);
+      for (const x of [1, 2]) {
+        model.position.x = x;
+        scene.updateMatrixWorld(true);
+        assert.equal(syncPersistentCollisionWorld(world), true);
+      }
     } finally {
       boxGeo.dispose();
       material.dispose();

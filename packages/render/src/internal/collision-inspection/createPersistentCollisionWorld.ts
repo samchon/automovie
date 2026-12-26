@@ -4,7 +4,6 @@ import * as THREE from "three";
 
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
 import { ASSEMBLY } from "./ASSEMBLY";
-import type { IBoundAssemblyPart } from "./IBoundAssemblyPart";
 import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
 import type { ICollisionPartLayer } from "./ICollisionPartLayer";
 import type { ICollisionSceneWalk } from "./ICollisionSceneWalk";
@@ -28,10 +27,10 @@ import { placeCollectedProxy } from "./placeCollectedProxy";
 import { placeMovingProxyLeaf } from "./placeMovingProxyLeaf";
 import { placePersistentProxyGeometry } from "./placePersistentProxyGeometry";
 import { queryDynamicAabbTree } from "./queryDynamicAabbTree";
-import { readBoundAssemblyParts } from "./readBoundAssemblyParts";
 import { readBoundCollisionCapsules } from "./readBoundCollisionCapsules";
 import { syncCollisionBatch } from "./syncCollisionBatch";
 import { walkCollisionScene } from "./walkCollisionScene";
+import { writeAssemblyPlacement } from "./writeAssemblyPlacement";
 
 /**
  * Build a persistent layered broadphase world from a placed scene root.
@@ -171,21 +170,17 @@ export function createPersistentCollisionWorld(
 
   const assemblies: IPersistentAssemblyEntry[] = walk.assemblies.map(
     ({ root: model, groups }): IPersistentAssemblyEntry => {
-      const bound: readonly IBoundAssemblyPart[] | undefined =
-        readBoundAssemblyParts(model, model.userData[ASSEMBLY]);
-      const memberElements: Float64Array = new Float64Array(
-        (bound?.length ?? 0) * 16,
+      const parts: readonly THREE.Object3D[] = groups.flatMap(
+        (group: ReadonlySet<THREE.Object3D>): THREE.Object3D[] => [...group],
       );
-      bound?.forEach(({ part }: IBoundAssemblyPart, i: number): void =>
-        memberElements.set(part.matrixWorld.elements, i * 16),
-      );
-      return {
+      const entry: IPersistentAssemblyEntry = {
         root: model,
-        bound,
-        rootElements: new Float64Array(model.matrixWorld.elements),
-        memberElements,
-        hinged: groups.length > 1,
+        groups,
+        parts,
+        elements: new Float64Array((parts.length + 1) * 16),
       };
+      writeAssemblyPlacement(entry);
+      return entry;
     },
   );
 

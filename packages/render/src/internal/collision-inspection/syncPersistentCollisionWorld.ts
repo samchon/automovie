@@ -1,9 +1,7 @@
 import * as THREE from "three";
 
 import { explainUnreadMesh } from "../displayed-geometry/explainUnreadMesh";
-import { isSingularTransform } from "../displayed-geometry/isSingularTransform";
 import { ASSEMBLY } from "./ASSEMBLY";
-import type { IBoundAssemblyPart } from "./IBoundAssemblyPart";
 import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
 import type { ICollisionPartLayer } from "./ICollisionPartLayer";
 import type { ICollisionPartRead } from "./ICollisionPartRead";
@@ -16,7 +14,6 @@ import type { IPersistentSceneNode } from "./IPersistentSceneNode";
 import { JOINTED } from "./JOINTED";
 import { areProxyBoxesOverlapping } from "./areProxyBoxesOverlapping";
 import { insertDynamicAabbLeaf } from "./insertDynamicAabbLeaf";
-import { isSameRigidMotion } from "./isSameRigidMotion";
 import { listProxyCoverage } from "./listProxyCoverage";
 import { pairCollisionProxies } from "./pairCollisionProxies";
 import { placeCollectedProxy } from "./placeCollectedProxy";
@@ -24,11 +21,13 @@ import { placeMovingProxyLeaf } from "./placeMovingProxyLeaf";
 import { placePersistentProxyGeometry } from "./placePersistentProxyGeometry";
 import { queryDynamicAabbTree } from "./queryDynamicAabbTree";
 import { readBoundCollisionCapsules } from "./readBoundCollisionCapsules";
+import { readCollisionAssemblyGroups } from "./readCollisionAssemblyGroups";
 import { readCollisionIntangible } from "./readCollisionIntangible";
 import { removeDynamicAabbLeaf } from "./removeDynamicAabbLeaf";
 import { renewSkinPlacement } from "./renewSkinPlacement";
 import { sameMatrix16 } from "./sameMatrix16";
 import { syncCollisionBatch } from "./syncCollisionBatch";
+import { writeAssemblyPlacement } from "./writeAssemblyPlacement";
 
 const STAGE_FIXED: number = 2;
 
@@ -86,25 +85,11 @@ export function syncPersistentCollisionWorld(
   for (const batch of world.batches)
     if (!syncCollisionBatch(batch, world.readings)) return false;
 
-  // 2. Check tracked rigid-assembly roots; if any moved internally, rebuild
-  // cleanly so group splits and hinged contacts remain exact.
-  const assemblies: readonly IPersistentAssemblyEntry[] = world.assemblies;
-  let assemblyScratch: IAssemblyMatrixScratch | undefined;
-  for (let i: number = 0; i < assemblies.length; ++i) {
-    const entry: IPersistentAssemblyEntry = assemblies[i]!;
-    if (!sameAssemblyMatrices(entry, assemblyScratch)) {
-      if (assemblyScratch === undefined && !entry.hinged) {
-        assemblyScratch = {
-          inv: new THREE.Matrix4(),
-          cur: new THREE.Matrix4(),
-          first: new THREE.Matrix4(),
-          motion: new THREE.Matrix4(),
-        };
-        if (sameAssemblyMatrices(entry, assemblyScratch)) continue;
-      }
-      return false;
-    }
-  }
+  // 2. A part that left its rigid group, or came back to one, changes which
+  // pairs are checked, so the world is built anew. A hinge that goes on turning
+  // keeps its groups and only moves its parts.
+  for (const entry of world.assemblies)
+    if (!keepsAssemblyGroups(entry)) return false;
 
   // 3. Detect dirty proxies and migrate between `DYNAMIC_SET` and `FIXED_SET`.
   const proxies: readonly IPersistentBodyProxy[] = world.proxies;
@@ -262,61 +247,34 @@ export function syncPersistentCollisionWorld(
   return true;
 }
 
-interface IAssemblyMatrixScratch {
-  readonly inv: THREE.Matrix4;
-  readonly cur: THREE.Matrix4;
-  readonly first: THREE.Matrix4;
-  readonly motion: THREE.Matrix4;
-}
-
-function sameAssemblyMatrices(
-  entry: IPersistentAssemblyEntry,
-  scratch: IAssemblyMatrixScratch | undefined,
-): boolean {
-  if (entry.bound === undefined) return false;
-  const cached: Float64Array = entry.memberElements;
-  if (sameMatrix16(entry.rootElements, entry.root.matrixWorld.elements)) {
-    let allSame: boolean = true;
-    for (let i: number = 0; i < entry.bound.length; ++i) {
-      const elements: readonly number[] =
-        entry.bound[i]!.part.matrixWorld.elements;
-      const base: number = i * 16;
-      for (let j: number = 0; j < 16; ++j)
-        if (cached[base + j] !== elements[j]) {
-          allSame = false;
-          break;
-        }
-      if (!allSame) break;
-    }
-    if (allSame) return true;
+/**
+ * Whether the parts of a built model form the groups that the world was built with.
+ * A model at rest costs the comparison of its matrices alone.
+ */
+function keepsAssemblyGroups(entry: IPersistentAssemblyEntry): boolean {
+  let same: boolean = true;
+  function compare(object: THREE.Object3D, base: number): void {
+    const elements: readonly number[] = object.matrixWorld.elements;
+    for (let j: number = 0; same && j < 16; ++j)
+      same = entry.elements[base + j] === elements[j];
   }
+  compare(entry.root, 0);
+  for (let i: number = 0; same && i < entry.parts.length; ++i)
+    compare(entry.parts[i]!, (i + 1) * 16);
+  if (same) return true;
 
-  // A rigid assembly that moves or spins as a single welded body keeps its
-  // exact group assignment as long as every member still shares the same
-  // root-relative motion (`root^-1 * part * inverseBuilt`, matching
-  // `readCollisionAssemblyGroups.ts` / MuJoCo `body_weldid`).
+  const groups: readonly ReadonlySet<THREE.Object3D>[] | undefined =
+    readCollisionAssemblyGroups(entry.root);
   if (
-    scratch === undefined ||
-    entry.hinged ||
-    isSingularTransform(entry.root.matrixWorld)
+    groups?.length !== entry.groups.length ||
+    !groups.every((group: ReadonlySet<THREE.Object3D>, k: number): boolean => {
+      const held: ReadonlySet<THREE.Object3D> = entry.groups[k]!;
+      if (group.size !== held.size) return false;
+      for (const part of group) if (!held.has(part)) return false;
+      return true;
+    })
   )
     return false;
-  const asmInv: THREE.Matrix4 = scratch.inv.copy(entry.root.matrixWorld).invert();
-  const asmCur: THREE.Matrix4 = scratch.cur;
-  const asmFirst: THREE.Matrix4 = scratch.first;
-  const asmMotion: THREE.Matrix4 = scratch.motion;
-  for (let i: number = 0; i < entry.bound.length; ++i) {
-    const member: IBoundAssemblyPart = entry.bound[i]!;
-    asmCur.multiplyMatrices(asmInv, member.part.matrixWorld);
-    if (i === 0) {
-      asmFirst.multiplyMatrices(asmCur, member.inverseBuilt);
-    } else {
-      asmMotion.multiplyMatrices(asmCur, member.inverseBuilt);
-      if (!isSameRigidMotion(asmFirst.elements, asmMotion.elements)) return false;
-    }
-  }
-  entry.rootElements.set(entry.root.matrixWorld.elements);
-  for (let i: number = 0; i < entry.bound.length; ++i)
-    cached.set(entry.bound[i]!.part.matrixWorld.elements, i * 16);
+  writeAssemblyPlacement(entry);
   return true;
 }
