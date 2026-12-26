@@ -107,20 +107,26 @@ export function prepareGarmentSection(
     if (!keep) continue;
     length += 3;
   }
-  // Every cut across one segment reads the same index of the skin's heights.
-  const ranges = new Map<string, ReturnType<typeof prepareGarmentSectionRanges>>();
+  // Every cut across the skin reads the same boxes.
+  const triangles: Uint32Array = selected.subarray(0, length);
+  let read: ReturnType<typeof prepareGarmentSectionRanges> | undefined;
   return (center) => {
     const frame = frameAt(center);
     if (!frame.success) return frame;
     const { up, left, front } = frame.value;
-    const key: string = `${up.x},${up.y},${up.z}`;
-    let read = ranges.get(key);
-    if (!read) {
-      read = prepareGarmentSectionRanges(positions, selected.subarray(0, length), up);
-      ranges.set(key, read);
-    }
-    return cut(positions, read(center), center, up, left, front);
+    read ??= prepareGarmentSectionRanges(positions, triangles);
+    const ranges: Uint32Array[] = read(up, heightOver(center, up), (low, high) => low <= 0 && high > 0)
+      .map(([start, stop]) => triangles.subarray(start, stop));
+    return cut(positions, ranges, center, up, left, front);
   };
+}
+
+/** The height of a place over a plane. The centre goes off first, so a plane through a seam keeps its sign. */
+function heightOver(
+  center: IAutoMovieVector3,
+  up: IAutoMovieVector3,
+): (x: number, y: number, z: number) => number {
+  return (x, y, z) => up.x * (x - center.x) + up.y * (y - center.y) + up.z * (z - center.z);
 }
 
 interface ISegment {
@@ -160,13 +166,11 @@ function cut(
   front: IAutoMovieVector3,
 ): Section {
   const heights = new Map<number, number>();
+  const over = heightOver(center, up);
   function height(i: number): number {
     const prior = heights.get(i);
     if (prior !== undefined) return prior;
-    const h: number = up.x * (positions[3 * i]! -
-      center.x) + up.y * (positions[3 * i + 1]! -
-      center.y) +
-      up.z * (positions[3 * i + 2]! - center.z);
+    const h: number = over(positions[3 * i]!, positions[3 * i + 1]!, positions[3 * i + 2]!);
     heights.set(i, h);
     return h;
   }

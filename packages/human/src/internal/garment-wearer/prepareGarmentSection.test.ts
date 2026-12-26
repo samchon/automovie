@@ -35,11 +35,12 @@ test("32 transverse cuts own one physical seam and use the upper band at a share
   const cut = prepareGarmentSection(wearer);
   const at = (y: number) => ({ x: 0, y, z: 0 });
   const candidates = prepareGarmentSectionRanges(
-    Float64Array.from(positions), Uint32Array.from(indices), at(1),
+    Float64Array.from(positions), Uint32Array.from(indices),
   );
   let inspected = 0;
   for (let row = 31; row >= 0; --row) {
-    for (const span of candidates(at(row))) inspected += span.length / 3;
+    for (const [start, stop] of candidates(at(1), (_, y) => y - row, (low, high) => low <= 0 && high > 0))
+      inspected += (stop - start) / 3;
     const result = cut(at(row));
     assert.ok(result.success);
     const { points, edges, frontLeft } = result.value;

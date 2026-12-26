@@ -103,14 +103,25 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
   const arms = limb("UpperArm", "LowerArm");
   const legs = limb("UpperLeg", "LowerLeg");
 
+  // The sweeps, the girths and the traces come back to the same levels.
+  const levels: Map<number, IHumanSkinContour[]> = new Map();
+  const tapes: Map<(y: number) => IAutoMovieVector3, Map<number, IHumanSkinTape>> =
+    new Map([trunk, ...arms, ...legs].map((axis) => [axis, new Map<number, IHumanSkinTape>()]));
+
   /** The contour nearest each axis, all at one level. */
   const level = (
     y: number,
     ...axes: readonly ((y: number) => IAutoMovieVector3)[]
-  ): IHumanSkinTape[] => {
-    const contours: IHumanSkinContour[] = cut({ x: 0, y, z: 0 }, HUMAN_SKIN_PLANE.up);
-    return axes.map((axis) => nearest(contours, axis(y), HUMAN_SKIN_PLANE));
-  };
+  ): IHumanSkinTape[] => axes.map((axis) => {
+    const known: Map<number, IHumanSkinTape> = tapes.get(axis)!;
+    const prior: IHumanSkinTape | undefined = known.get(y);
+    if (prior) return prior;
+    let contours: IHumanSkinContour[] | undefined = levels.get(y);
+    if (!contours) levels.set(y, contours = cut({ x: 0, y, z: 0 }, HUMAN_SKIN_PLANE.up));
+    const tape: IHumanSkinTape = nearest(contours, axis(y), HUMAN_SKIN_PLANE);
+    known.set(y, tape);
+    return tape;
+  });
 
   /**
    * Keep both sides of the highest transition. Thighs may touch below the crotch, so

@@ -5,6 +5,7 @@ import type {
 
 import type { IHumanSkinContour } from "./IHumanSkinContour";
 import { garmentWearerRows } from "./garmentWearerRows";
+import { prepareGarmentSectionRanges } from "./prepareGarmentSectionRanges";
 
 /**
  * Cut the whole skin with planes and separate the connected contours.
@@ -23,39 +24,11 @@ export function prepareHumanSkinContours(
   const count: number = positions.length / 3;
   const rows: Uint32Array | undefined = garmentWearerRows(wearer);
   const corners: Uint32Array = Uint32Array.from(indices, (i) => rows?.[i] ?? i);
-  const heights: Float64Array = new Float64Array(count);
-  const lows: Float64Array = new Float64Array(corners.length / 3);
-  const highs: Float64Array = new Float64Array(lows.length);
-  let axis: IAutoMovieVector3 | null = null;
-
-  // Its `_edge_z`, `_face_min_z` and `_face_max_z`, kept while the exact normal (including signed zero) stays.
-  function turn(normal: IAutoMovieVector3): void {
-    if (
-      axis &&
-      Object.is(axis.x, normal.x) &&
-      Object.is(axis.y, normal.y) &&
-      Object.is(axis.z, normal.z)
-    )
-      return;
-    axis = { x: normal.x, y: normal.y, z: normal.z };
-    for (let i: number = 0; i < count; ++i)
-      heights[i] = positions[3 *
-        i]! * normal.x + positions[3 * i +
-        1]! * normal.y +
-        positions[3 * i + 2]! * normal.z;
-    for (let face: number = 0; face < lows.length; ++face) {
-      const a: number = heights[corners[3 * face]!]!;
-      const b: number = heights[corners[3 * face + 1]!]!;
-      const c: number = heights[corners[3 * face + 2]!]!;
-      lows[face] = Math.min(a, b, c);
-      highs[face] = Math.max(a, b, c);
-    }
-  }
+  const near: ReturnType<typeof prepareGarmentSectionRanges> = prepareGarmentSectionRanges(positions, corners);
   return (point, normal) => {
-    turn(normal);
-    const base: number = point.x * normal.x +
-      point.y * normal.y +
-      point.z * normal.z;
+    const height = (x: number, y: number, z: number): number => x * normal.x + y * normal.y + z * normal.z;
+    const base: number = height(point.x, point.y, point.z);
+    const heightOf = (i: number): number => height(positions[3 * i]!, positions[3 * i + 1]!, positions[3 * i + 2]!);
     const points: IAutoMovieVector3[] = [];
     const parents: number[] = [];
     const chords: [number, number, number][] = [];
@@ -67,17 +40,15 @@ export function prepareHumanSkinContours(
     const cross = (a: number, b: number): number => {
       // A plane through a vertex has one source point across all incident
       // edges. Keep the half-open crossing convention along a coplanar edge.
-      const vertex: number | undefined = heights[a] === base
-        ? a
-        : heights[b] === base
-          ? b
-          : undefined;
+      const from: number = heightOf(a);
+      const to: number = heightOf(b);
+      const vertex: number | undefined = from === base ? a : to === base ? b : undefined;
       const key: number = vertex === undefined
         ? Math.min(a, b) * count + Math.max(a, b)
         : -1 - vertex;
       const prior: number | undefined = lookup.get(key);
       if (prior !== undefined) return prior;
-      const t: number = (heights[a]! - base) / (heights[a]! - heights[b]!);
+      const t: number = (from - base) / (from - to);
       const at = (axis: number): number => vertex === undefined
         ? positions[3 * a + axis]! + t * (positions[3 * b + axis]! - positions[3 * a + axis]!)
         : positions[3 * vertex + axis]!;
@@ -85,21 +56,24 @@ export function prepareHumanSkinContours(
       parents.push(points.length);
       return points.push({ x: at(0), y: at(1), z: at(2) }) - 1;
     };
-    for (let face: number = 0; face < lows.length; ++face) {
-      if (lows[face]! >= base || highs[face]! < base) continue;
-      const ends: number[] = [];
-      for (let j: number = 0; j < 3; ++j) {
-        const a: number = corners[3 * face + j]!;
-        const b: number = corners[3 * face + (j + 1) % 3]!;
-        if (heights[a]! < base !== heights[b]! < base) ends.push(cross(a, b));
+    for (const [start, stop] of near(normal, height, (low, high) => low < base && high >= base))
+      for (let at: number = start; at < stop; at += 3) {
+        const p: number = corners[at]!;
+        const q: number = corners[at + 1]!;
+        const r: number = corners[at + 2]!;
+        const [first, second, third]: [boolean, boolean, boolean] =
+          [heightOf(p) < base, heightOf(q) < base, heightOf(r) < base];
+        if (first === second && second === third) continue;
+        // One corner stands alone on its side, so two edges cross, in the order of the corners.
+        const ends: number[] = [];
+        if (first !== second) ends.push(cross(p, q));
+        if (second !== third) ends.push(cross(q, r));
+        if (third !== first) ends.push(cross(r, p));
+        const [a, b] = ends as [number, number];
+        if (a === b) continue;
+        chords.push([a, b, at / 3]);
+        parents[Math.max(root(a), root(b))] = Math.min(root(a), root(b));
       }
-      if (ends.length !== 2) continue;
-      const a: number = ends[0]!;
-      const b: number = ends[1]!;
-      if (a === b) continue;
-      chords.push([a, b, face]);
-      parents[Math.max(root(a), root(b))] = Math.min(root(a), root(b));
-    }
     const groups: Map<number, { points: IAutoMovieVector3[]; chords: [number, number][]; faces: number[] }> =
       new Map();
     const local: number[] = points.map((one, i) => {
