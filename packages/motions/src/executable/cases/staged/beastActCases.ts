@@ -1,8 +1,8 @@
-import { animalHelpers } from "../../../internal/legged/animalHelpers";
 import { AutoMovieMotionAnimal } from "../../../templates/locomotion/walking/AutoMovieMotionAnimal";
 import { onPart } from "../../../internal/statement/onPart";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { animalActLasts } from "../../../internal/test/staging/animalActLasts";
 import { AXES } from "./AXES";
 import { GROUND_TOP } from "./GROUND_TOP";
 import type { IStagedCase } from "./IStagedCase";
@@ -23,7 +23,7 @@ function acts(what: AutoMovieMotionAnimal.IActName, kind: placeBeast.Kind): ISta
   return beastCase(`beast-${what}-${kind}`, {
     beasts: () => ({ actor: placeBeast(kind) }),
     does: ({ actor: { animal, size } }) => ({
-      seconds: animalHelpers.lasts(what) + 0.4,
+      seconds: animalActLasts(what) + 0.4,
       statements: [
         AutoMovieMotionAnimal.does({ id: "acts", location: here(), from: STAGE_START, body: kind, trunk: levelOf(animal), ground: GROUND_TOP, size, feet: AutoMovieMotionAnimal.FEET, what }),
         ...(SEEN[what] ?? []).map(({ site, at: beat, least, most }) => seen.past(onPart(kind, site), GROUND_TOP, AXES.up, `acts/${beat}`, {

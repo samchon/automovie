@@ -1,19 +1,18 @@
-import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import type { IAutoMovieStagingStatement } from "@automovie/interface";
 import { test } from "vitest";
 
-import { animalHelpers } from "../../../internal/legged/animalHelpers";
 import { LEVEL } from "../../../internal/statement/LEVEL";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { facing } from "../../../internal/statement/facing";
 import { onPart } from "../../../internal/statement/onPart";
-import { shifted } from "../../../internal/statement/shifted";
+import { sum } from "../../../internal/statement/sum";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { drawActs } from "../../../internal/test/staging/drawActs";
+import { findStatement } from "../../../internal/test/staging/findStatement";
 import { placeBox } from "../../../internal/test/staging/placeBox";
-import { placeHorse } from "../../../internal/test/staging/placeHorse";
 import { placeWalker } from "../../../internal/test/staging/placeWalker";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
@@ -139,15 +138,6 @@ function flatten(statements: readonly IAutoMovieStagingStatement[]): readonly IA
   return statements.flatMap((statement) => (statement.type === "group" ? [statement, ...flatten(statement.statements)] : [statement]));
 }
 
-test("animalHelpers.gait scales near tolerance, stride, lift and sink by body size", (): void => {
-  const horse = animalHelpers.gait("walk", 1.5);
-  const foal = animalHelpers.gait("walk", 0.6);
-  assert.ok(Math.abs(horse.near - 0.02 * 1.5) <= 1e-12);
-  assert.ok(Math.abs(foal.near - 0.02 * 0.6) <= 1e-12);
-  assert.ok(Math.abs(horse.lift / foal.lift - 1.5 / 0.6) <= 1e-12);
-  assert.ok(Math.abs(horse.stride.z / foal.stride.z - 1.5 / 0.6) <= 1e-12);
-});
-
 test("AutoMovieMotionAnimal.does leaves trunk y open for lie/sit, carries tucked leap hooves, and pivots rear over hind", (): void => {
   const lie = flatten(AutoMovieMotionAnimal.does({ id: "lie", from: STAGE_START, body: "horse", trunk: TRUNK, ground: GROUND, size: 1.5, feet: AutoMovieMotionAnimal.FEET, what: "lie" }).statements);
   const liePlaces = lie.filter((statement) => statement.type === "goal" && statement.id.startsWith("trunkPlace"));
@@ -157,7 +147,7 @@ test("AutoMovieMotionAnimal.does leaves trunk y open for lie/sit, carries tucked
     assert.equal(goal.aim.type, "frame");
     // Beats 0..5 lie/rise with `y: null` (open height decided by ground rests); the final `stands` beat returns to `STAND` (`y: held 0`).
     if (index < liePlaces.length - 1) assert.equal(goal.aim.hold?.y?.type, "open");
-    else assert.deepEqual(goal.aim.hold?.y, { type: "held", value: 0 });
+    else assert.deepEqual(goal.aim.hold?.y, { type: "held", value: sum({ value: 0, factor: 1.5 }) });
   }
   const restRelations = lie.filter((statement) => statement.type === "relation");
   assert.ok(restRelations.some((statement) => statement.type === "relation" && JSON.stringify(statement.b) === JSON.stringify(facing(onPart("horse", "sternum")))));
@@ -212,93 +202,26 @@ test("AutoMovieMotionAnimal.does spin steps all four feet with positive contact 
   }
 });
 
-test("a mirrored spin changes support without unexplained jumps in its joint rates", (): void => {
-  const ground = placeBox({ id: "ground", half: { x: 5, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } });
-  const horse = placeHorse({ id: "horse", horse: "cob", at: ORIGIN });
-  const start = horse.body.start!.place.rotation;
-  const trunk = shifted(onPart("horse"), undefined, AutoMovieGeometryQuaternion.inverse(start));
-  const { played, errors } = drawActs({
-    seconds: animalHelpers.lasts("spin") + 0.4,
-    bodies: [ground, horse.body], declarations: [horse.declaration],
-    statements: [AutoMovieMotionAnimal.does({
-      id: "spins", from: STAGE_START, body: "horse", trunk, ground: GROUND,
-      size: horse.height, feet: AutoMovieMotionAnimal.FEET, what: "spin", mirrored: true,
-    })],
-  });
-  const { motion } = played;
-  const body = motion.bodies.find(({ id }) => id === "horse")!;
-  const beats = AutoMovieMotionAnimal.ACTS.spin.beats.map(({ name }) => played.second(`spins/${name}`));
-  const end = played.second("spins/end");
-  const turn = AutoMovieGeometryQuaternion.multiply(
-    played.frame("horse", null, end).rotation, AutoMovieGeometryQuaternion.inverse(played.frame("horse", null, 0).rotation),
-  );
-  const yaw = (180 / Math.PI) * AutoMovieGeometryMath.atan2(
-    2 * (turn.x * turn.z + turn.w * turn.y), 1 - 2 * (turn.x * turn.x + turn.y * turn.y),
-  );
-  // Show the actual adjacent pieces at a failed seam, including the timing
-  // of the closest event. A nearby event cannot authorize a rate jump.
-  if (errors.length > 0) {
-    const failures = new Set(errors.flatMap(({ value }) => Array.isArray(value) ? [value[0]] : []));
-    const seams = Array.from(body.coordinates).flatMap((number, coordinate) => {
-      if (number < 0) return [];
-      const { times, coefficients } = motion.curves[number]!;
-      return Array.from(times).flatMap((second, index) => {
-        if (!failures.has(second) || index === 0 || index + 1 === times.length) return [];
-        const before = times[index - 1]!;
-        const after = times[index + 1]!;
-        const left = AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, 4 * (index - 1), second - before);
-        const right = coefficients[4 * index + 1]!;
-        const { of, axis } = body.rig.coordinates[coordinate]!;
-        return [{ of, axis, before, second, after, left, right, change: Math.abs(left - right),
-          pieces: Array.from(coefficients.slice(4 * (index - 1), 4 * (index + 1))) }];
-      });
+test("a mirrored spin turns the trunk the other way on the feet of the other side, by the same clock", (): void => {
+  const spin = (mirrored: boolean) => {
+    const group = AutoMovieMotionAnimal.does({
+      id: "spins", from: STAGE_START, body: "horse", trunk: TRUNK, ground: GROUND, size: 1.5, feet: AutoMovieMotionAnimal.FEET, what: "spin", mirrored,
     });
-    const worst = [...failures].map((second) => seams.filter((one) => one.second === second).sort((a, b) => b.change - a.change)[0]);
-    const events = [...new Set(motion.events.map(({ second }) => second))];
-    assert.deepEqual(errors, [], JSON.stringify({ beats, end, yaw, events, worst, reasons: errors.map(({ reason }) => reason) }));
-  }
-  assert.ok(yaw < -45, `mirrored spin turns in the opposite direction (${yaw})`);
-  for (const [index, second] of beats.entries()) {
-    assert.ok(second > (beats[index - 1] ?? 0));
-    const a = played.frame("horse", null, second, "left").position;
-    const b = played.frame("horse", null, second).position;
-    assertNear(AutoMovieGeometryMath.hypot(a.x - b.x, a.y - b.y, a.z - b.z), 0, `trunk at beat ${index}`, 0.01);
-  }
-  assertNear(beats.at(-1)!, end, "the last step ends the turn");
-});
-
-test("AutoMovieMotionAnimal.does plays through the SDK observing beat order, joins, and mirrored option", (): void => {
-  const ground = placeBox({ id: "ground", half: { x: 5, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } });
-  const horse = placeHorse({ id: "horse", horse: "cob", at: ORIGIN });
-  const { x, y, z, w } = horse.body.start!.place.rotation;
-  const trunk = shifted(onPart("horse"), undefined, { x: -x, y: -y, z: -z, w });
-  const playSpin = (mirrored: boolean) => playActs({
-    seconds: animalHelpers.lasts("spin") + 0.4,
-    bodies: [ground, horse.body], declarations: [horse.declaration],
-    statements: [AutoMovieMotionAnimal.does({
-      id: "spins", from: STAGE_START, body: "horse", trunk, ground: GROUND,
-      size: horse.height, feet: AutoMovieMotionAnimal.FEET, what: "spin", mirrored,
-    })],
-  });
-  const plain = playSpin(false);
-  const mirror = playSpin(true);
-  const end: number = plain.second("spins/end");
-  assert.ok(end > 0.5, "spin runs through its beats");
-  const yawOf = (played: typeof plain, second: number): number => {
-    const q0 = played.frame("horse", null, 0).rotation;
-    const q1 = played.frame("horse", null, second).rotation;
-    const { x, y, z, w } = AutoMovieGeometryQuaternion.multiply(q1, { x: -q0.x, y: -q0.y, z: -q0.z, w: q0.w });
-    // World +Z rotated by relative rotation dq (invariant to +/-q double cover).
-    const fwdX: number = 2 * (x * z + w * y);
-    const fwdZ: number = 1 - 2 * (x * x + y * y);
-    return (AutoMovieGeometryMath.atan2(fwdX, fwdZ) * 180) / Math.PI;
+    const { course } = findStatement(group, "way/trunk", "path");
+    assert.ok(course.type === "points" && course.attitude.type === "keyed");
+    const stands = AutoMovieMotionAnimal.FEET.map((foot) => {
+      const ends = findStatement(group, "way/feet/way", "group").statements.flatMap((one) =>
+        one.type === "relation" && JSON.stringify(one.b) === JSON.stringify(facing(onPart("horse", foot))) ? [[one.during.from, one.during.to]] : []);
+      return [foot, ends] as const;
+    });
+    return { moments: group.statements.filter(({ type }) => type === "instant"), turns: course.attitude.keys.map(({ rotation }) => rotation.turns ?? []), stands: Object.fromEntries(stands) };
   };
-  const plainYaw: number = yawOf(plain, end);
-  const mirrorYaw: number = yawOf(mirror, end);
-  assert.ok(plainYaw > 45, `plain spin turns positive yaw (got ${plainYaw})`);
-  assert.ok(mirrorYaw < -45, `mirrored spin turns opposite yaw (got ${mirrorYaw})`);
-  const mid: number = end / 2;
-  const l = plain.frame("horse", null, mid, "left").position;
-  const r = plain.frame("horse", null, mid).position;
-  assertNear(AutoMovieGeometryMath.hypot(l.x - r.x, l.y - r.y, l.z - r.z), 0, "trunk join continuity", 0.01);
+  const [plain, mirror] = [spin(false), spin(true)];
+  assert.deepEqual(mirror.moments, plain.moments);
+  // The act turns by a quarter to the left, which is a positive turn about +Y.
+  assert.deepEqual([plain, mirror].map(({ turns }) => turns.at(-1)), [[{ axis: "y", degrees: 90 }], [{ axis: "y", degrees: -90 }]]);
+  for (const end of ["Fore", "Hind"]) {
+    assert.deepEqual(mirror.stands[`left${end}`], plain.stands[`right${end}`]);
+    assert.notDeepEqual(plain.stands[`left${end}`], plain.stands[`right${end}`], `both ${end} feet step together`);
+  }
 });

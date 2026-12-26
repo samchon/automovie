@@ -19,6 +19,7 @@ import { leaning } from "../../../internal/statement/leaning";
 import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
 import { beat } from "../../../internal/whole-body/beat";
+import { sized } from "../../../internal/whole-body/sized";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
@@ -97,7 +98,9 @@ export namespace AutoMovieMotionAnimal {
       const trunk: IAutoMovieFrameReference = over === undefined
         ? rides
         : { type: "carried", frame: pivotAtBegin, from: base, to: rides };
-      const near = { distance: 0.02 * size, angle: 4 } as const;
+      const near = { distance: sized.times(0.02, size), angle: 4 };
+      /** How far a foot in the air may lie from its place. */
+      const swung = { distance: sized.times(0.03, size), angle: 40 };
       const foothold = (foot: string, goes: IAnimalAct.IPlace, turn: number): IAutoMovieFrameReference => {
         const stood: IAutoMovieFrameReference = gone(facing(held(onPart(body, foot), at("begin"))), scaled(goes, size), rides, at("begin"));
         return turn === 0 ? stood : { type: "carried", frame: stood, from: pivotAtBegin, to: shifted(pivotAtBegin, undefined, leaning({ yaw: turn })) };
@@ -108,8 +111,8 @@ export namespace AutoMovieMotionAnimal {
       const [first, ...others] = beats.map(({ name, raised = {}, tucked = {}, sets = null }) => beat(name, at(name), {
         sets,
         named: [
-          ...Object.entries(raised).map(([foot, place]) => ({ frame: onPart(body, foot), in: levelFoot(foot), place: scaled(place, size), spread: { distance: 0.03 * size, angle: 40 } })),
-          ...Object.entries(tucked).map(([foot, place]) => ({ frame: onPart(body, foot), in: carriedFoot(foot), place: scaled(place, size), spread: { distance: 0.03 * size, angle: 40 } })),
+          ...Object.entries(raised).map(([foot, place]) => ({ frame: onPart(body, foot), in: levelFoot(foot), place: scaled(place, size), spread: swung })),
+          ...Object.entries(tucked).map(([foot, place]) => ({ frame: onPart(body, foot), in: carriedFoot(foot), place: scaled(place, size), spread: swung })),
         ],
       }));
       const marks = beats.flatMap(({ name, trunk: lies }) => (lies === undefined ? [] : [{ name, ...lies }]));
@@ -117,7 +120,7 @@ export namespace AutoMovieMotionAnimal {
       const bent = beats.flatMap(({ name, bends }) => (bends === undefined ? [] : [{ when: at(name), values: valuesOf(bends) }]));
       const last: string = beats[beats.length - 1]!.name;
       const axis = (value: number | null | undefined): IAutoMovieDirection =>
-        (value === null ? OPEN : { type: "held", value: (value ?? 0) * size });
+        (value === null ? OPEN : { type: "held", value: sized.times(value ?? 0, size) });
       const trunkWay: readonly StatementDraft[] = hasOpen
         ? marks.flatMap(({ name, x, y, z, pitch, yaw, roll }, index): readonly StatementDraft[] => {
             const from = at(index === 0 ? "begin" : marks[index - 1]!.name);
@@ -138,7 +141,7 @@ export namespace AutoMovieMotionAnimal {
               type: "points", frame: trunk, in: pivotAtBegin,
               points: marks.length === 0
                 ? [{ place: ORIGIN, at: at("begin") }, { place: ORIGIN, at: at(last) }]
-                : [{ place: ORIGIN, at: at("begin") }, ...marks.map(({ name, x, y, z }) => ({ place: { ...ORIGIN, ...scaled({ x: x ?? undefined, y: y ?? undefined, z: z ?? undefined }, size) }, at: at(name) }))],
+                : [{ place: ORIGIN, at: at("begin") }, ...marks.map(({ name, x, y, z }) => ({ place: ORIGIN, shift: scaled({ x, y, z }, size), at: at(name) }))],
               attitude: { type: "keyed", keys: [{ at: at("begin"), rotation: leaning({}) }, ...marks.map(({ name, ...lies }) => ({ at: at(name), rotation: leaning(lies) }))] },
             },
           }];
@@ -179,8 +182,10 @@ function rowOf(what: AutoMovieMotionAnimal.IActName | IAnimalAct): IAnimalAct {
   return typeof what === "string" ? ANIMAL_ACTS[what] : what;
 }
 
-function scaled({ x, y, z }: IAnimalAct.IPlace, size: number): IAnimalAct.IPlace {
-  return { ...(x === undefined ? {} : { x: x * size }), ...(y === undefined ? {} : { y: y * size }), ...(z === undefined ? {} : { z: z * size }) };
+/** Shares of the size of the body along each axis. An open one and one that is not stated stay out. */
+function scaled({ x, y, z }: { readonly [Axis in "x" | "y" | "z"]?: number | null }, size: number): sized.IShift {
+  const share = (axis: "x" | "y" | "z", value: number | null | undefined): sized.IShift => (value === undefined || value === null ? {} : { [axis]: sized.times(value, size) });
+  return { ...share("x", x), ...share("y", y), ...share("z", z) };
 }
 
 function valuesOf(bends: Readonly<Record<string, number>>): [IAutoMovieStagingValue, ...IAutoMovieStagingValue[]] {
