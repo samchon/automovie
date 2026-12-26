@@ -307,6 +307,7 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
   ],
   AutoMovieGeometryMeshTopologyOperations: [
     "admitTriangleIndicesOf",
+    "preparePhysicalSources",
     "selectTriangleRegion",
     "triangleIndicesFailure",
     "triangleIndicesOf",

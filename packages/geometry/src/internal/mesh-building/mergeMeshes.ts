@@ -1,10 +1,11 @@
 import type {
   IAutoMovieMesh,
-  IAutoMovieMeshPhysicalSource,
   IAutoMovieMeshPhysicalVertices,
 } from "@automovie/interface";
 
 import { resolveMeshPhysicalVertices } from "../mesh-topology/physicalMeshPartition";
+import type { IPhysicalSources } from "../mesh-topology/physicalMeshPartition/IPhysicalSources";
+import { preparePhysicalSources } from "../mesh-topology/physicalMeshPartition/preparePhysicalSources";
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import { allocateIndices } from "./allocateIndices";
 import { allocateStream } from "./allocateStream";
@@ -138,23 +139,19 @@ export function mergeMeshes(meshes: readonly IAutoMovieMesh[]): IAutoMovieMesh {
       const resolved = resolveMeshPhysicalVertices(mesh);
       const pvVerts: (number | null)[] | undefined =
         mesh.physicalVertices?.vertices;
-      const pvSources: IAutoMovieMeshPhysicalSource[] | undefined =
-        mesh.physicalVertices?.sources;
+      const pvSources: IPhysicalSources = preparePhysicalSources(mesh.physicalVertices?.sources ?? []);
       for (let vertex: number = 0; vertex < count; ++vertex) {
         const reference: number | null = pvVerts?.[vertex] ?? null;
         if (reference === null) {
           physicalVertices.vertices[vertexBase + vertex] = null;
           continue;
         }
-        const source: IAutoMovieMeshPhysicalSource = pvSources![reference]!;
-        const key: string =
-          resolved.labels[resolved.vertices[vertex]!] ??
-          `source:${source.domain.length}:${source.domain}:${source.id}`;
+        const key: string = resolved.labels[resolved.vertices[vertex]!]!;
         let target: number | undefined = sourceTable.get(key);
         if (target === undefined) {
           target = physicalVertices.sources.length;
           sourceTable.set(key, target);
-          physicalVertices.sources.push({ ...source });
+          physicalVertices.sources.push(pvSources.at(reference));
         }
         physicalVertices.vertices[vertexBase + vertex] = target;
       }

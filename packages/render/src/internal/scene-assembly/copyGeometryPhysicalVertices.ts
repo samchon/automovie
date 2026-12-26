@@ -15,7 +15,7 @@ export function copyGeometryPhysicalVertices(
       >["sources"][number] => {
         if (source.id < 0)
           throw new Error("Physical sources need nonnegative IDs.");
-        return { domain: source.domain, id: source.id };
+        return { domain: source.domain, id: source.id, ...(source.count !== undefined && { count: source.count }) };
       },
     );
   return { sources, vertices: input.vertices.slice() };

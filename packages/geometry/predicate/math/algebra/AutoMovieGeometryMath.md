@@ -1682,13 +1682,13 @@ Verified through the public namespace in src/math/algebra/AutoMovieGeometryMath.
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
 
-The call closure (`resolveMeshPhysicalVertices`, `weldMeshVertices`, `firstOccurrences`, `meshWeldDistance`, `weldPoints`, `pointLabel`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
+The call closure (`resolveMeshPhysicalVertices`, `weldMeshVertices`, `preparePhysicalSources`, `searchSorted`, `meshWeldDistance`, `weldPoints`, `pointLabel`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#named-method
 
-The call closure (`resolveMeshPhysicalVertices`, `weldMeshVertices`, `firstOccurrences`) was read in full. Method: deterministic source-alias interning verified against `weldMeshVertices` cell equivalence, refusing malformed metadata, non-integer/negative source IDs, out-of-range references or separated aliases. No tolerance beyond `weldDistance` and no iteration limit.
+The call closure (`resolveMeshPhysicalVertices`, `weldMeshVertices`, `preparePhysicalSources`, `searchSorted`) was read in full. Method: deterministic source-alias interning verified against `weldMeshVertices` cell equivalence, refusing malformed metadata, non-integer/negative source IDs, out-of-range references or separated aliases. No tolerance beyond `weldDistance` and no iteration limit.
 
 - satisfied: true
 

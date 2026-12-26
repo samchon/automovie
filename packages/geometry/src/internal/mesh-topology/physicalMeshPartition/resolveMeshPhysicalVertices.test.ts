@@ -29,6 +29,27 @@ describe("resolveMeshPhysicalVertices", () => {
     });
   });
 
+  test("reads a run of sources as the single points that it stands for", () => {
+    const positions: number[] = [0, 0, 0, 1, 0, 0, 2, 0, 0, 1, 0, 0, 0, 0, 0];
+    const vertices: (number | null)[] = [3, 1, 2, 4, null];
+    const run = resolveMeshPhysicalVertices({
+      positions,
+      physicalVertices: { sources: [{ domain: "a", id: 0 }, { domain: "b", id: 5, count: 3 }, { domain: "b", id: 5 }], vertices },
+    });
+    assert.deepEqual(run, resolveMeshPhysicalVertices({
+      positions,
+      physicalVertices: { sources: [["a", 0], ["b", 5], ["b", 6], ["b", 7], ["b", 5]].map(([domain, id]) => ({ domain: domain as string, id: id as number })), vertices },
+    }));
+    assert.deepEqual(run, {
+      labels: ['source:["b",7]', 'source:["b",5]', 'source:["b",6]', "position:0,0,0"],
+      vertices: [0, 1, 2, 1, 3],
+    });
+    assert.throws(
+      () => resolveMeshPhysicalVertices({ positions: [0, 0, 0], physicalVertices: { sources: [{ domain: "b", id: 0, count: 3 }], vertices: [3] } }),
+      /resident source reference/,
+    );
+  });
+
   test("welds signed zeros without sources and keeps each source domain apart", () => {
     const positions: number[] = [0, 0, 0, -0, 0, 0, 0, 0, 0, 1, 0, 0];
     assert.deepEqual(resolveMeshPhysicalVertices({ positions }), {
