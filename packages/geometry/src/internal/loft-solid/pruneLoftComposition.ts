@@ -1,5 +1,7 @@
 import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftWindingEvidence } from "./ILoftWindingEvidence";
+import { containsLoftReach } from "./containsLoftReach";
+import { needsLoftLength } from "./needsLoftLength";
 import { windLoftSolid } from "./windLoftSolid";
 
 /**
@@ -71,6 +73,8 @@ export function pruneLoftComposition(
     }
     const reach: number = spread + limit + solid.rise;
     const reach2: number = reach * reach;
+    // Leave boxes with indistinguishable squares for the search by length.
+    if (needsLoftLength(solid.bounds, px, py, pz, reach, reach2)) return tree;
     const bounds: Float64Array = solid.bounds;
     let canFilterLeaves: boolean = false;
     if (
@@ -79,11 +83,7 @@ export function pruneLoftComposition(
       tree.reach !== undefined &&
       tree.reach >= reach
     ) {
-      const mx: number = px - tree.middle.x;
-      const my: number = py - tree.middle.y;
-      const mz: number = pz - tree.middle.z;
-      const margin: number = tree.reach - reach;
-      canFilterLeaves = mx * mx + my * my + mz * mz <= margin * margin;
+      canFilterLeaves = containsLoftReach(tree.middle, px, py, pz, tree.reach - reach);
     }
     let root: number | null = null;
     let leaves: Int32Array | undefined;

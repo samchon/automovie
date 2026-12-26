@@ -2,6 +2,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
 import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftSolid } from "./ILoftSolid";
 import { buildTriangleHierarchy } from "./buildTriangleHierarchy";
@@ -9,7 +10,10 @@ import { finishLoftSolidReading } from "./finishLoftSolidReading";
 import { nearestLoftTriangle } from "./nearestLoftTriangle";
 import { nearestLoftTrianglePacket } from "./nearestLoftTrianglePacket";
 import { prepareLoftSolid } from "./prepareLoftSolid";
+import { prepareLoftTriangleCoeffs } from "./prepareLoftTriangleCoeffs";
+import { pruneLoftComposition } from "./pruneLoftComposition";
 import { readLoftSolid } from "./readLoftSolid";
+import { sumTriangleDipoles } from "./sumTriangleDipoles";
 
 function ball(center: AutoMovieVector3Tuple, radius: number, detail: number): ILoftSolid {
   const [x, y, z] = center;
@@ -239,6 +243,275 @@ function buildClusterSolid(remoteMultiplier: number): {
 }
 
 describe("nearestLoftTrianglePacket", (): void => {
+  test("preserves strict reach and signed distances across unnormalized squares", () => {
+    const positions: Float64Array = Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0);
+    const hierarchy = buildTriangleHierarchy(positions, [0, 1, 2]);
+    const prepared: Float64Array = prepareLoftTriangleCoeffs(positions, hierarchy.triangles);
+    for (const triangleCoeffs of [prepared, undefined]) {
+      const solid: ILoftSolid = {
+        ...hierarchy, positions, triangleCoeffs, rise: 0, period: 0, detail: 1,
+        normals: Float64Array.of(0, 0, 1, 0, 0, 1, 0, 0, 1),
+        charts: new Float64Array(6), dipoles: new Float64Array(7),
+      };
+      const part: ILoftComposition.IPart = { type: "part", name: "face", solid, root: 0, frame: null };
+      const side: Float64Array = new Float64Array(5).fill(0.25);
+      const ids: Int32Array = new Int32Array(5);
+      const best: Float64Array = new Float64Array(5);
+      const s1: Float64Array = new Float64Array(5);
+      const s2: Float64Array = new Float64Array(5);
+      for (const exponent of [-545, -540, -538, -537, -536, -533, -520, -512, -511, 0, 500, 512, 515, 530]) {
+        const r: number = powerOfTwo(exponent);
+        const zs: number[] = [r / 2, 0.875 * r, r, 1.25 * r, 2 * r];
+        const limits: number[] = [r, r, r, r, Infinity];
+        nearestLoftTrianglePacket(part, side, side, zs, limits, 5, ids, best, s1, s2);
+        assert.deepEqual(Array.from(ids), [0, 0, -2, -2, 0]);
+        for (const i of [0, 1, 4]) {
+          const z: number = zs[i]!;
+          const hit: Float64Array = new Float64Array(3);
+          assert.equal(nearestLoftTriangle(part, 0.25, 0.25, z, limits[i]!, hit), 0);
+          assert.deepEqual(Array.from(hit), [best[i], s1[i], s2[i]]);
+          for (const sign of [0, 1]) {
+            const reading = finishLoftSolidReading(
+              part, 0.25, 0.25, z, 0, hit[0]!, hit[1]!, hit[2]!, sign,
+            );
+            assert.equal(reading?.distance, sign ? -z : z);
+          }
+        }
+      }
+    }
+  });
+
+  test("leaves the saved leaf list when a nonzero displacement squares to zero", () => {
+    const reach: number = powerOfTwo(-500);
+    const step: number = powerOfTwo(-545);
+    const y: number = reach - step / 2;
+    // At the origin only the first leaf is in reach. Moving by one step
+    // toward the second makes that leaf closer than the first.
+    const positions: Float64Array = Float64Array.of(
+      0, y, 0, 0, y, step, 0, y + step, 0,
+      reach, 0, 0, reach, 0, step, reach, step, 0,
+    );
+    const triangles: Int32Array = Int32Array.of(0, 1, 2, 3, 4, 5);
+    const nodes: Int32Array = Int32Array.of(1, 2, 0, -1, 1, -1);
+    const bounds: Float64Array = Float64Array.of(
+      0, 0, 0, reach, y + step, step,
+      0, y, 0, 0, y + step, step,
+      reach, 0, 0, reach, step, step,
+    );
+    for (const triangleCoeffs of [prepareLoftTriangleCoeffs(positions, triangles), undefined]) {
+      const solid: ILoftSolid = {
+        positions, nodes, triangles, bounds, triangleCoeffs, rise: 0, period: 0, detail: step,
+        normals: new Float64Array(18), charts: new Float64Array(12), dipoles: new Float64Array(21),
+      };
+      const part: ILoftComposition.IPart = {
+        type: "part", name: "leaves", solid, root: 0, frame: null, leaves: Int32Array.of(1),
+        middle: { x: 0, y: 0, z: 0, turns: 0 }, reach,
+      };
+      const single: Float64Array = new Float64Array(3);
+      assert.equal(nearestLoftTriangle(part, step, 0, 0, reach, single), 1);
+      const ids: Int32Array = new Int32Array(2);
+      const best: Float64Array = new Float64Array(2);
+      nearestLoftTrianglePacket(
+        part, [0, step], [0, 0], [0, 0], [reach, reach], 2, ids, best,
+        new Float64Array(2), new Float64Array(2),
+      );
+      assert.deepEqual(Array.from(ids), [0, 1]);
+      assert.deepEqual(Array.from(best), [y * y, (reach - step) * (reach - step)]);
+      assert.equal(single[0], best[1]);
+    }
+  });
+
+  test("keeps an interior projection across unequal edge exponents", () => {
+    const u: number = powerOfTwo(-290);
+    const v: number = powerOfTwo(-248);
+    const positions: Float64Array = Float64Array.of(0, 0, 0, u, 0, 0, 0, v, 0);
+    const hierarchy = buildTriangleHierarchy(positions, [0, 1, 2]);
+    const prepared: Float64Array = prepareLoftTriangleCoeffs(positions, hierarchy.triangles);
+    for (const triangleCoeffs of [prepared, undefined]) {
+      const solid: ILoftSolid = {
+        ...hierarchy, positions, triangleCoeffs, rise: 0, period: 0, detail: u,
+        normals: Float64Array.of(0, 0, 1, 0, 0, 1, 0, 0, 1),
+        charts: new Float64Array(6), dipoles: new Float64Array(7),
+      };
+      const part: ILoftComposition.IPart = { type: "part", name: "face", solid, root: 0, frame: null };
+      const q: number = u / 4;
+      const single: Float64Array = new Float64Array(3);
+      assert.equal(nearestLoftTriangle(part, q, v / 4, q, 1.25 * q, single), 0);
+      assert.deepEqual(Array.from(single), [q * q, 0.25, 0.25]);
+      const ids: Int32Array = new Int32Array(1);
+      const best: Float64Array = new Float64Array(1);
+      const s1: Float64Array = new Float64Array(1);
+      const s2: Float64Array = new Float64Array(1);
+      nearestLoftTrianglePacket(part, [q], [v / 4], [q], [Infinity], 1, ids, best, s1, s2);
+      assert.deepEqual([ids[0], best[0], s1[0], s2[0]], [0, ...single]);
+    }
+  });
+
+  test("keeps the strict limit and inside retry when the squared reach vanishes", () => {
+    const positions: Float64Array = Float64Array.of(
+      0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1,
+      1, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1, 1,
+    );
+    const hierarchy = buildTriangleHierarchy(positions, [
+      0, 2, 1, 1, 2, 4, 3, 5, 6, 5, 7, 6, 0, 1, 3, 1, 5, 3,
+      2, 6, 4, 6, 7, 4, 0, 3, 2, 3, 6, 2, 1, 4, 5, 4, 7, 5,
+    ]);
+    const limit: number = powerOfTwo(-540);
+    const prepared: Float64Array = prepareLoftTriangleCoeffs(positions, hierarchy.triangles);
+    for (const triangleCoeffs of [prepared, undefined]) {
+      const solid: ILoftSolid = {
+        ...hierarchy, positions, triangleCoeffs, rise: 0, period: 0, detail: 1,
+        normals: new Float64Array(24), charts: new Float64Array(16),
+        dipoles: sumTriangleDipoles(positions, hierarchy.triangles, hierarchy.nodes),
+      };
+      const part: ILoftComposition.IPart = { type: "part", name: "cube", solid, root: 0, frame: null };
+      assert.equal(readLoftSolid(part, 0.5, 0.5, 0.5, limit)?.distance, -0.5);
+      const near: ILoftComposition | null = pruneLoftComposition(part, 0.25, 0.25, 0, 0, limit);
+      assert.ok(near?.type === "part" && near.root !== null);
+      const ids: Int32Array = new Int32Array(4);
+      const best: Float64Array = new Float64Array(4);
+      const s1: Float64Array = new Float64Array(4);
+      const s2: Float64Array = new Float64Array(4);
+      const side: Float64Array = new Float64Array(4).fill(0.25);
+      nearestLoftTrianglePacket(
+        part, side, side, [0, -limit / 2, -limit, -2 * limit], new Float64Array(4).fill(limit),
+        4, ids, best, s1, s2,
+      );
+      assert.ok(ids[0]! >= 0);
+      assert.equal(ids[1], ids[0]);
+      assert.deepEqual(Array.from(ids.slice(2)), [-2, -2]);
+      assert.equal(nearestLoftTriangle(near, 0.25, 0.25, 0, limit, new Float64Array(3)), ids[0]);
+    }
+  });
+
+  test("uses the scalar reach for mixed limits and discards unordered projections", () => {
+    const source: ILoftSolid = buildClusterSolid(1).solid;
+    const xs: number[] = [0, NaN, 0, 0, 0, 0, 0, 0];
+    const ys: Float64Array = new Float64Array(xs.length);
+    const zs: Float64Array = new Float64Array(xs.length).fill(0.125);
+    const limits: number[] = [1, Infinity, NaN, -Infinity, -1, -0, 0, Infinity];
+    const ids: Int32Array = new Int32Array(xs.length);
+    const best: Float64Array = new Float64Array(xs.length);
+    const s1: Float64Array = new Float64Array(xs.length);
+    const s2: Float64Array = new Float64Array(xs.length);
+    const single: Float64Array = new Float64Array(3);
+    for (const triangleCoeffs of [source.triangleCoeffs, undefined]) {
+      const solid: ILoftSolid = { ...source, triangleCoeffs, rise: 0.25 };
+      const part: ILoftComposition.IPart = { type: "part", name: "patch", solid, root: 0, frame: null };
+      for (const x of [0.025, 0.075]) {
+        xs[0] = x;
+        nearestLoftTrianglePacket(part, xs, ys, zs, limits, xs.length, ids, best, s1, s2);
+        for (let i: number = 0; i < xs.length; ++i) {
+          const id: number = nearestLoftTriangle(part, xs[i]!, 0, zs[i]!, limits[i]!, single);
+          assert.equal(id, i === 1 ? -1 : 0);
+          assert.equal(ids[i], id);
+          assert.deepEqual([best[i], s1[i], s2[i]], Array.from(single));
+        }
+        assert.deepEqual([best[1], s1[1], s2[1]], [Infinity, 0, 0]);
+      }
+    }
+  });
+
+  test("preserves representable projections when fourth powers leave the binary64 range", () => {
+    for (const scale of [1e-90, 1e80]) {
+      const positions: Float64Array = Float64Array.of(0, 0, 0, scale, 0, 0, 0, scale, 0);
+      const hierarchy = buildTriangleHierarchy(positions, [0, 1, 2]);
+      const prepared: Float64Array = prepareLoftTriangleCoeffs(positions, hierarchy.triangles);
+      for (const triangleCoeffs of [prepared, undefined]) {
+        const solid: ILoftSolid = {
+          ...hierarchy, positions, triangleCoeffs, rise: 0, period: 0, detail: scale,
+          normals: Float64Array.of(0, 0, 1, 0, 0, 1, 0, 0, 1),
+          charts: new Float64Array(6), dipoles: new Float64Array(7),
+        };
+        const part: ILoftComposition.IPart = { type: "part", name: "face", solid, root: 0, frame: null };
+        const q: number = scale / 4;
+        const single: Float64Array = new Float64Array(3);
+        assert.equal(nearestLoftTriangle(part, q, q, q, Infinity, single), 0);
+        // Dropping z lands strictly inside the right triangle.
+        assert.deepEqual(Array.from(single), [q * q, 0.25, 0.25]);
+        const ids: Int32Array = new Int32Array(2);
+        const best: Float64Array = new Float64Array(2);
+        const s1: Float64Array = new Float64Array(2);
+        const s2: Float64Array = new Float64Array(2);
+        nearestLoftTrianglePacket(part, [q, q], [q, q], [q, q], [scale, q], 2, ids, best, s1, s2);
+        assert.deepEqual(Array.from(ids), [0, -2]);
+        assert.deepEqual([best[0], s1[0], s2[0]], Array.from(single));
+        assert.deepEqual([best[1], s1[1], s2[1]], [q * q, 0, 0]);
+        assert.equal(nearestLoftTriangle(part, q, q, 1, Infinity, single), 0);
+        assert.deepEqual(Array.from(single), [1, 0.25, 0.25]);
+      }
+    }
+  });
+
+  test("prunes individual projections inside a leaf and keeps equal-distance candidates", (): void => {
+    const { solid } = buildClusterSolid(1);
+    let projections: number = 0;
+    const tracked: ILoftSolid = {
+      ...solid,
+      triangleCoeffs: new Proxy(solid.triangleCoeffs!, {
+        get(target, key): unknown {
+          if (typeof key === "string" && Number(key) % 16 === 12) ++projections;
+          return Reflect.get(target, key, target);
+        },
+      }),
+    };
+    const part: Pick<ILoftComposition.IPart, "solid" | "root"> = { solid: tracked, root: 0 };
+    const single: Float64Array = new Float64Array(3);
+    const first: number = nearestLoftTriangle(part, 0, 0, 0.125, 1, single);
+    assert.equal(first, 0);
+    assert.deepEqual(Array.from(single), [0.015625, 0, 0]);
+    assert.equal(projections, 1);
+    const ids: Int32Array = new Int32Array(2);
+    const distances: Float64Array = new Float64Array(2);
+    nearestLoftTrianglePacket(
+      part, [0, 0.15], [0, 0], [0.125, 0.125], [1, 1], 2, ids, distances,
+      new Float64Array(2), new Float64Array(2), [0, 1],
+    );
+    assert.deepEqual(Array.from(ids), [0, 1]);
+    assert.deepEqual(Array.from(distances), [0.015625, 0.015625]);
+    assert.equal(projections, 3);
+
+    // Coincident triangles in the same leaf. The higher hint must lose.
+    const duplicate: Float64Array = solid.triangleCoeffs!.slice();
+    duplicate.copyWithin(16, 0, 16);
+    const tied: ILoftSolid = { ...solid, triangleCoeffs: duplicate, triangles: solid.triangles.slice() };
+    tied.triangles.copyWithin(3, 0, 3);
+    nearestLoftTrianglePacket(
+      { solid: tied, root: 0, hint: 1 }, [0, -0], [0, 0], [0.125, 0.125], [1, 1], 2, ids, distances,
+      new Float64Array(2), new Float64Array(2),
+    );
+    assert.deepEqual(Array.from(ids), [0, 0]);
+    assert.deepEqual(Array.from(distances), [0.015625, 0.015625]);
+  });
+
+  test("shares the root across divergent unbounded queries and preserves each scalar witness", (): void => {
+    const { solid } = buildClusterSolid(8);
+    let rootVisits: number = 0;
+    const tracked: ILoftSolid = {
+      ...solid,
+      nodes: new Proxy(solid.nodes, {
+        get(target, key): unknown {
+          if (key === "0") ++rootVisits;
+          return Reflect.get(target, key, target);
+        },
+      }),
+    };
+    const n: number = 33;
+    const xs: number[] = Array.from({ length: n }, (_, i) => i % 2 ? 500 + i : 0.05 * i);
+    const ys: number[] = xs.map((_, i) => i % 2 ? 500 : 0);
+    const limits: number[] = xs.map(() => Infinity);
+    const ids: Int32Array = new Int32Array(n);
+    const best: Float64Array = new Float64Array(n);
+    const s1: Float64Array = new Float64Array(n);
+    const s2: Float64Array = new Float64Array(n);
+    nearestLoftTrianglePacket({ solid: tracked, root: 0 }, xs, ys, ys, limits, n, ids, best, s1, s2);
+    for (let q: number = 0; q < n; ++q) {
+      const expected = bruteForceNearest(solid, xs[q]!, ys[q]!, ys[q]!, Infinity);
+      assert.deepEqual({ nearest: ids[q], best: best[q], s1: s1[q], s2: s2[q] }, expected);
+    }
+    assert.equal(rootVisits, 2);
+  });
+
   test("matches brute-force and single-query IDs, shares, Object.is distance bits, misses, tangencies, and signed readings", (): void => {
     const solid: ILoftSolid = ball([0, 0, 0], 10, 1.5);
     const part: ILoftComposition.IPart = { type: "part", name: "sphere", solid, frame: null, root: 0 };
