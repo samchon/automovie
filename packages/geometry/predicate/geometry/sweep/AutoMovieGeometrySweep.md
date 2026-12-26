@@ -18,26 +18,6 @@ Tested through the public namespace in src/geometry/sweep/AutoMovieGeometrySweep
 
 - satisfied: true
 
-# src/geometry/sweep/AutoMovieGeometrySweep.ts#AutoMovieGeometrySweep.fitSubdivisionLimit
-
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
-
-The call closure (`fitSubdivisionLimit`, `stencilSubdivisionLimit`, `solveSubdivisionLimit`, `admitSubdivisionCage`, `limitSubdivisionTopologyRows`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The call closure (`fitSubdivisionLimit`, `stencilSubdivisionLimit`, `solveSubdivisionLimit`) was read in full. Method: builds Halstead, Kass & DeRose (1993) Catmull-Clark limit stencils (`4`-corner quads) and solves for control positions via diagonally preconditioned BiCGSTAB (`@reference` van der Vorst 1992, `SOLVE_SUBDIVISION_LIMIT_TOLERANCE = 1e-10`), throwing on non-multiple-of-3 targets or invalid manifold quad topology.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
-
-Tested through the public namespace in src/geometry/sweep/AutoMovieGeometrySweep.test.ts on scaled quad cubes (`0.1`, `1`, `10`) plus malformed target-length refusal.
-
-- satisfied: true
-
 # src/geometry/sweep/AutoMovieGeometrySweep.ts#AutoMovieGeometrySweep.frameSweepSpine
 
 ## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
@@ -195,46 +175,6 @@ The call closure (`sampleSketchSection`, `prepareSketchSection`) was read in ful
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
 
 Tested through the public namespace in src/geometry/sweep/AutoMovieGeometrySweep.test.ts across scales `0.1`, `1`, `10`.
-
-- satisfied: true
-
-# src/geometry/sweep/AutoMovieGeometrySweep.ts#AutoMovieGeometrySweep.solveSubdivisionLimit
-
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
-
-The call closure (`solveSubdivisionLimit`, `SOLVE_SUBDIVISION_LIMIT_TOLERANCE`, `hypotBinary64`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The call closure (`solveSubdivisionLimit`, `SOLVE_SUBDIVISION_LIMIT_TOLERANCE`, `hypotBinary64`) was read in full. Method: diagonally preconditioned BiCGSTAB (`@reference` van der Vorst 1992, SIAM J. Sci. Stat. Comput. 13(2)) per coordinate to extent-scaled `SOLVE_SUBDIVISION_LIMIT_TOLERANCE = 1e-10`, returning `0` when all targets are pinned or keeping nearest controls if unreachable.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
-
-Tested through the public namespace in src/geometry/sweep/AutoMovieGeometrySweep.test.ts across scaled cubes (`0.1`, `1`, `10`).
-
-- satisfied: true
-
-# src/geometry/sweep/AutoMovieGeometrySweep.ts#AutoMovieGeometrySweep.stencilSubdivisionLimit
-
-## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
-
-The call closure (`stencilSubdivisionLimit`, `identitySubdivisionStencils`, `admitSubdivisionCage`, `limitSubdivisionTopologyRows`) was read in full. Its names, constants, messages and branches carry no action, body, body part or kind of scene object.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#named-method
-
-The call closure (`stencilSubdivisionLimit`, `admitSubdivisionCage`, `limitSubdivisionTopologyRows`) was read in full. Method: builds Halstead, Kass & DeRose (1993) Catmull-Clark interior/boundary/crease limit stencil rows over `4`-corner consistently wound manifold quads; throws on non-quad faces, out-of-range indices, isolated vertices or invalid boundary valence.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs
-
-Tested through the public namespace in src/geometry/sweep/AutoMovieGeometrySweep.test.ts on scaled cubes (`0.1`, `1`, `10`) plus non-quad face refusal.
 
 - satisfied: true
 

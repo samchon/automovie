@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+
 import type { IAutoMovieSweep, IAutoMovieSweepSectionSketch } from "@automovie/interface";
 
 import { AutoMovieGeometrySweep } from "./AutoMovieGeometrySweep";
@@ -23,8 +24,6 @@ function circle(r: number): IAutoMovieSweepSectionSketch {
     return { kind: "conic", p0, p1: { x: p0.x + p2.x, y: p0.y + p2.y }, p2, weight: Math.SQRT1_2 };
   }) };
 }
-
-const CUBE = [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]];
 
 describe.each([0.1, 1, 10])("AutoMovieGeometrySweep at scale %d", (scale) => {
   const near = (a: number, b: number): void => assert.ok(Math.abs(a - b) <= 1e-11 * scale, `${a} against ${b}`);
@@ -65,20 +64,4 @@ describe.each([0.1, 1, 10])("AutoMovieGeometrySweep at scale %d", (scale) => {
     near(Math.min(...heights), 0);
     near(Math.max(...heights), 2 * scale);
   });
-
-  test("finds the cage whose limit surface passes through a cube's corners", () => {
-    const targets: number[] = [0, 1].flatMap((z) => [[0, 0, z], [1, 0, z], [1, 1, z], [0, 1, z]]).flat().map((n) => n * scale);
-    const stencil = AutoMovieGeometrySweep.stencilSubdivisionLimit(CUBE, 8);
-    assert.equal(stencil.count, 8);
-    const residual: number = AutoMovieGeometrySweep.solveSubdivisionLimit({
-      stencil, targets, free: new Uint8Array(8).fill(1), positions: new Float64Array(24), scratch: new Float64Array(24),
-    });
-    assert.ok(residual <= 1e-8 * scale);
-    assert.ok(AutoMovieGeometrySweep.fitSubdivisionLimit({ faces: CUBE, targets }).residual <= 1e-8 * scale);
-  });
-});
-
-test("the limit surface needs quads and one target per vertex", () => {
-  assert.throws(() => AutoMovieGeometrySweep.stencilSubdivisionLimit([[0, 1, 2]], 3));
-  assert.throws(() => AutoMovieGeometrySweep.fitSubdivisionLimit({ faces: [[0, 1, 2, 3]], targets: [0, 0] }));
 });

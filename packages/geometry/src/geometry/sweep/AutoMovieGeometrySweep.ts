@@ -1,12 +1,10 @@
 import type {
-  IAutoMovieFitSubdivisionLimit,
   IAutoMovieGeometryError,
   IAutoMovieInterpolateMonotone,
   IAutoMovieMesh,
   IAutoMovieMeshSweep,
   IAutoMovieParameterizeSweepSection,
   IAutoMovieResult,
-  IAutoMovieSubdivisionStencil,
   IAutoMovieSweep,
   IAutoMovieSweepPath,
   IAutoMovieSweepSection,
@@ -15,9 +13,6 @@ import type {
 } from "@automovie/interface";
 
 import { interpolateMonotone as interpolateMonotoneImplementation } from "../../internal/monotone-cubic/interpolateMonotone";
-import { fitSubdivisionLimit as fitSubdivisionLimitImplementation } from "../../internal/subdivision-limit/fitSubdivisionLimit";
-import { solveSubdivisionLimit as solveSubdivisionLimitImplementation } from "../../internal/subdivision-limit/solveSubdivisionLimit";
-import { stencilSubdivisionLimit as stencilSubdivisionLimitImplementation } from "../../internal/subdivision-limit/stencilSubdivisionLimit";
 import { compileSweepProfile as compileSweepProfileImplementation } from "../../internal/sweep-form/compileSweepProfile";
 import { frameSweepSpine as frameSweepSpineImplementation } from "../../internal/sweep-form/frameSweepSpine";
 import { loadSweepSpine as loadSweepSpineImplementation } from "../../internal/sweep-form/loadSweepSpine";
@@ -28,11 +23,10 @@ import { pathSweepTransport as pathSweepTransportImplementation } from "../../in
 import { sampleSketchSection as sampleSketchSectionImplementation } from "../../internal/sweep-form/sampleSketchSection";
 import { transportSweepSpine as transportSweepSpineImplementation } from "../../internal/sweep-form/transportSweepSpine";
 import type { IAutoMovieOrientSweep } from "./IAutoMovieOrientSweep";
-import type { IAutoMovieSolveSubdivisionLimit } from "./IAutoMovieSolveSubdivisionLimit";
 import type { IAutoMovieSweepOrientation } from "./IAutoMovieSweepOrientation";
 import type { IAutoMovieSweepTransport } from "./IAutoMovieSweepTransport";
 
-/** Sections carried along a path, and the limit surface of quad cages. */
+/** Sections carried along a path. */
 export namespace AutoMovieGeometrySweep {
   /**
    * Compile a positive scale over the full spine.
@@ -51,34 +45,6 @@ export namespace AutoMovieGeometrySweep {
     what: string,
   ): (u: number) => number {
     return compileSweepProfileImplementation(entries, what);
-  }
-
-  /**
-   * Fit quad controls to Catmull-Clark limit targets.
-   *
-   * Use consistent manifold quads and one packed target per vertex. Pinned
-   * controls keep their targets. Return the largest unpinned residual after
-   * the extent-scaled tolerance or iteration limit. Invalid indices, isolated
-   * vertices and invalid boundary valences throw.
-   *
-   * The limit stencil follows Halstead, Kass and DeRose (1993).
-   *
-   * @param props.faces Quads as four vertex indices, a manifold with consistent
-   *   winding; only read.
-   * @param props.targets Packed target points `[x, y, z, ...]`, one per vertex;
-   *   only read.
-   * @param props.pinned Whether each vertex keeps its target as its control
-   *   position; omitted, none.
-   * @returns The packed control positions and the largest remaining residual of
-   *   an unpinned vertex, in the targets' unit.
-   * @throws Error when a face is not a quad, an index is out of range, a vertex
-   *   belongs to no face, or a vertex has other than zero or two boundary
-   *   edges.
-   */
-  export function fitSubdivisionLimit(
-    props: IAutoMovieFitSubdivisionLimit.IProps,
-  ): IAutoMovieFitSubdivisionLimit.IResult {
-    return fitSubdivisionLimitImplementation(props);
   }
 
   /**
@@ -241,51 +207,6 @@ export namespace AutoMovieGeometrySweep {
     at: number,
   ): IAutoMovieSweepSectionSketch.ISample {
     return sampleSketchSectionImplementation(section, at);
-  }
-
-  /**
-   * Fit Catmull-Clark controls in place while keeping pinned targets.
-   *
-   * Overwrite the caller's scratch and positions. Return the largest free
-   * residual in target units, which lies within the extent-scaled tolerance where
-   * the targets can be met. Elsewhere the nearest controls found stay. Return zero
-   * when all targets are held.
-   *
-   * @param props.stencil Limit stencils of the cage; only read.
-   * @param props.targets Packed targets `[x, y, z, ...]`; only read.
-   * @param props.free 1 for each vertex to solve, 0 for one held at its target;
-   *   only read.
-   * @param props.positions Receives the controls, `3 * count` numbers.
-   * @param props.scratch A second buffer of the same length, overwritten.
-   * @returns The largest remaining residual of a free vertex, in the targets'
-   *   unit; 0 when none is free.
-   */
-  export function solveSubdivisionLimit(
-    props: IAutoMovieSolveSubdivisionLimit.IProps,
-  ): number {
-    return solveSubdivisionLimitImplementation(props);
-  }
-
-  /**
-   * Prepare Catmull-Clark limit stencils for a consistently wound quad cage.
-   *
-   * Use the interior rule of Halstead, Kass and DeRose (1993) and the boundary
-   * cubic B-spline rule. Invalid quad indices, isolated vertices and boundary
-   * valences other than zero or two throw.
-   *
-   * @param faces Quads as four vertex indices, a manifold with consistent
-   *   winding; only read.
-   * @param count Number of vertices.
-   * @returns The stencils.
-   * @throws Error when a face is not a quad, an index is out of range, a vertex
-   *   belongs to no face, or a vertex has other than zero or two boundary
-   *   edges.
-   */
-  export function stencilSubdivisionLimit(
-    faces: ReadonlyArray<readonly number[]>,
-    count: number,
-  ): IAutoMovieSubdivisionStencil {
-    return stencilSubdivisionLimitImplementation(faces, count);
   }
 
   /**

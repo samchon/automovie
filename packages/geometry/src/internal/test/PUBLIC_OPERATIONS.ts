@@ -257,9 +257,6 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "roundedRectangleProfile",
     "transformMesh",
   ],
-  AutoMovieGeometryMeshDeformationOperations: [
-    "createMeshDeformer",
-  ],
   AutoMovieGeometryMeshInspectionOperations: [
     "compactMeshVertices",
     "computeAngleWeightedVertexNormals",
@@ -380,22 +377,6 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "planarCross",
     "planarRingFailure",
   ],
-  AutoMovieGeometryPlantingGrowthOperations: [
-    "arrangePlantingCluster",
-    "growPlant",
-    "lowerPlantingInstallation",
-    "meshPlanting",
-    "modelPlanting",
-    "perpendicularFrame",
-    "plantingBudget",
-    "plantingCanopyBounds",
-    "plantingYaw",
-    "prepareGrowthEnvelope",
-    "preparePlantingMesh",
-    "validatePlantingCluster",
-    "validatePlantingDomain",
-    "validatePlantingInstallations",
-  ],
   AutoMovieGeometryPolynomialRootsOperations: [
     "interiorQuadraticRoots",
     "quadraticRoots",
@@ -430,9 +411,6 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
   ],
   AutoMovieGeometryQuadraticProgramOperations: [
     "addCompensatedProduct",
-  ],
-  AutoMovieGeometryRadialFieldOperations: [
-    "integrateRadialField",
   ],
   AutoMovieGeometryRefusalOperations: [
     "SolverRefusal",
@@ -627,39 +605,6 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
   AutoMovieGeometryStationHermiteOperations: [
     "flattenSectionFrame",
   ],
-  AutoMovieGeometrySubdivisionFittingOperations: [
-    "fitSubdivisionDomain",
-    "fitSubdivisionRegions",
-    "refineSubdivisionStencils",
-    "subdivisionBendingRows",
-  ],
-  AutoMovieGeometrySubdivisionLimitOperations: [
-    "evaluateSubdivisionStencilTable",
-    "refineSubdivisionCage",
-  ],
-  AutoMovieGeometrySubdivisionRefinementOperations: [
-    "admitSubdivisionCage",
-    "buildSubdivisionTopology",
-    "decaySubdivisionSharpness",
-    "evaluateSubdivisionLevel",
-    "refineSubdivisionLevel",
-    "refineSubdivisionPoints",
-    "refineSubdivisionUvs",
-    "subdivideSurface",
-    "subdivisionEdgeSmoothness",
-    "subdivisionVertexMask",
-  ],
-  AutoMovieGeometrySubdivisionRingOperations: [
-    "limitSubdivisionLevel",
-    "limitSubdivisionRing",
-    "limitSubdivisionRingCross",
-    "limitSubdivisionRingPoint",
-    "prepareSubdivisionRingEigenbasis",
-    "prepareSubdivisionRingStep",
-    "smoothLimit",
-    "stepSubdivisionRing",
-    "subdivisionRingEigenbasis",
-  ],
   AutoMovieGeometrySupportSectionOperations: [
     "createSupportSectionQuery",
   ],
@@ -689,9 +634,6 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
     "normalizeSurfaceFrame",
     "placeSurfaceFrame",
     "prepareSurfaceFrame",
-  ],
-  AutoMovieGeometryTetrahedronDivisionOperations: [
-    "divideCellsByEdge",
   ],
   AutoMovieGeometryTextureAdmissionOperations: [
     "PNG_SIGNATURE",

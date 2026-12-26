@@ -583,8 +583,7 @@ export namespace AutoMovieGeometryMath {
    * unchanged by that scalar. No inverse or absolute singularity epsilon is
    * used.
    *
-   * This is the arithmetic owner used by createMeshDeformer's normal and
-   * face-direction checks. It does not construct a deformation Jacobian, choose
+   * It does not construct a deformation Jacobian, choose
    * a surface's transverse extension, or establish emitted geometry. The
    * consumer still checks every used transported vector and actual cell:
    * cofactor entries can overflow even when the determinant remains finite.
