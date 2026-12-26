@@ -27,6 +27,13 @@ const UNMET: number = 16;
 /** The midpoint and both half-piece midpoints, so a rate error on either side is visible. */
 const LOOKS: readonly number[] = [1 / 2, 1 / 4, 3 / 4];
 
+/**
+ * The greatest error of the second change of a piece over that of its rate at a quarter, by the length of the piece.
+ *
+ * A cubic with both ends right errs as `s² (1 - s)²`. The rate of that is 3/16 at a quarter, and its change is 2 at both ends.
+ */
+const BENT: number = 32 / 3;
+
 /** Share of the tolerance below which two ends disagree with their rates by rounding alone. */
 const ROUNDING: number = Math.sqrt(Number.EPSILON);
 
@@ -57,6 +64,7 @@ const SHORTEST_HALVINGS: number = 4;
  * @param props.read Reads it. At a second at which it bends both sides are asked.
  * @param props.tolerance Greatest error of each component.
  * @param props.rate Greatest error of the change of each component per second. Absent, only the values are compared.
+ * @param props.change Greatest error of the change of that rate per second. Absent, it is not compared.
  * @param props.shortest Seconds below which a piece is no longer halved.
  * @param props.name What moves, for a finding.
  * @param props.tell Takes a finding without a place.
@@ -71,12 +79,13 @@ export function fitCurve(props: {
   ) => IAutoMovieStagingResult<INumbers>;
   readonly tolerance: number;
   readonly rate?: number;
+  readonly change?: number;
   readonly shortest?: number;
   readonly name: string;
   readonly tell: IPasses["tell"];
   readonly before?: IFittedBefore<IAutoMovieStagedCurve>;
 }): IAutoMovieStagingResult<IAutoMovieStagedCurve> {
-  const { kind, seconds, read, tolerance, rate = Infinity, shortest = 0, name, before } = props;
+  const { kind, seconds, read, tolerance, rate = Infinity, change = Infinity, shortest = 0, name, before } = props;
   const width: IAutoMovieStagedCurve["width"] = kind === "scalar"
     ? 1
     : kind === "place"
@@ -195,11 +204,13 @@ export function fitCurve(props: {
         );
         const valueRatio: number = tolerance > 0 ? valueMiss / tolerance : valueMiss > 0 ? Infinity : 0;
         if (valueRatio > worst) worst = valueRatio;
-        if (rate !== Infinity) {
+        // Nobody knows the change of the rate at one second, so its error is taken from that of the rate.
+        const most: number = Math.min(rate, change === Infinity ? Infinity : (change * length) / BENT);
+        if (most !== Infinity) {
           const rateMiss: number = Math.abs(
             AutoMovieGeometryCubicPieceOperations.cubicRate(piece, 4 * c, second) - rates[c]!,
           );
-          const rateRatio: number = rate > 0 ? rateMiss / rate : rateMiss > 0 ? Infinity : 0;
+          const rateRatio: number = most > 0 ? rateMiss / most : rateMiss > 0 ? Infinity : 0;
           if (rateRatio > worst) worst = rateRatio;
         }
       }

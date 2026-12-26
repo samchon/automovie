@@ -206,6 +206,14 @@ export function rootUnderMass(
     }
     return { success: true, value };
   };
+  // What its acceleration is wrong by moves the load on the contacts aside, by the height of the mass for each fall.
+  const { gravity, tolerance } = staging.staging;
+  const fall: number = AutoMovieGeometryVector3.length(gravity);
+  const heights: readonly number[] = masses.flatMap((record) => {
+    const { value }: { readonly value: IAutoMovieVector3 } = readMass(record, record.interval.start, "right");
+    return phases.filter(({ phase }) => phase === record.phase).flatMap(({ contacts }) => contacts.flatMap(({ at: { corners } }) =>
+      corners.map((corner) => Math.abs(AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.subtract(value, corner), gravity)) / fall)));
+  });
   const fitted: IAutoMovieStagingResult<IRootCurves> = fitMotion({
     interval,
     bends: [
@@ -215,7 +223,8 @@ export function rootUnderMass(
       ...turned.value.bends,
     ],
     read,
-    tolerance: staging.staging.tolerance,
+    tolerance,
+    ...(fall > 0 && heights.length > 0 ? { acceleration: (tolerance.distance * fall) / Math.max(...heights) } : {}),
     name: `The root of ${staging.bodies[body]!.id}`,
     tell: passes.tell,
   });

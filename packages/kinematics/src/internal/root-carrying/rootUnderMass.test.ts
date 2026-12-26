@@ -1,13 +1,15 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
-import type { IAutoMovieResolvedPieces, IAutoMovieStagedCurve } from "@automovie/interface";
+import type { IAutoMovieResolvedPieces, IAutoMovieRig, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { lineCurve } from "../curve-writing/lineCurve";
 import { standCurve } from "../curve-writing/standCurve";
 import type { ITimed } from "../leg-solving/ITimed";
+import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
+import { createBarLink } from "../test/trial/createBarLink";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
@@ -139,6 +141,64 @@ function carryBlock(bent: boolean, loaded: boolean = false): {
     return { place: result.value.place, reads, sweeps };
   });
 }
+
+test("a root under a mass that stands still answers the swing of a leg so exactly that the load stays under the mass", (): void => {
+  const [trunk, leg, half, height, seconds]: readonly number[] = [98, 2, 0.5, 1.2, 0.2];
+  const block = createBlockRig({ id: "trunk", mass: trunk!, half: { x: 0.2, y: 0.3, z: 0.4 }, sites: [] });
+  const rig: IAutoMovieRig = {
+    ...block,
+    links: [...block.links, createBarLink({
+      id: "leg", from: { x: 0, y: 0, z: 0 }, to: { x: 0, y: -2 * half!, z: 0 }, radius: 0.05, material: "surface", mass: leg!, centre: 0.5, gyration: 0.3,
+    })],
+    joints: [{
+      id: "hip", parent: "trunkBody", child: "leg", frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      motion: { type: "axes", axes: [{ id: "swing", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: -90, most: 90 }, rest: 0 }] },
+    }],
+  };
+  const interval = { start: 0, end: seconds! };
+  const centre = standCurve("place", [0, height!, 0], interval);
+  withTimed({
+    ...TRIAL_SETTING, tolerance: { ...TRIAL_SETTING.tolerance, distance: 0.001 }, id: "kick", end: atMoment("end"),
+    bodies: [placeBody("horse", rig)], statements: [momentAt("start", 0), momentAt("end", seconds!)],
+  }, (timed: ITimed): void => {
+    const swing = new Float64Array(4);
+    AutoMovieGeometryCubicPieceOperations.writeCubicPiece(swing, 0, seconds!, 0, 0, 60, 0);
+    const result = rootUnderMass(
+      timed,
+      [{
+        interval, holder: -1, body: 0, place: centre, attitude: standCurve("attitude", [0, 0, 0, 1], interval), still: Float64Array.of(0),
+        coordinates: [{ kind: "scalar", width: 1, times: Float64Array.of(0, seconds!), coefficients: swing }],
+      }],
+      {
+        body: 0, isLed: true, isAhead: false, until: seconds!,
+        phases: [{
+          phase: 0, interval, bodies: [0], burdens: [],
+          contacts: [{
+            moves: null,
+            at: {
+              relation: 0, normal: { x: 0, y: 1, z: 0 }, friction: 1, most: null, share: null, force: null, habit: null, pull: null,
+              corners: [{ x: 0, y: 0, z: 0 }],
+            },
+          }],
+        }],
+      },
+      [{ phase: 0, interval, bodies: Int32Array.of(0), centre, load: null, mass: trunk! + leg! }],
+      () => true,
+    );
+    assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+    const arm: number = (leg! * half!) / (trunk! + leg!);
+    for (let second: number = 0; second < seconds!; second += seconds! / 200) {
+      const [angle, rate, change]: readonly number[] = (["cubicValue", "cubicRate", "cubicAcceleration"] as const).map(
+        (read) => (AutoMovieGeometryCubicPieceOperations[read](swing, 0, second) * Math.PI) / 180);
+      const [at, bend]: readonly number[] = ([0, 2] as const).map((order) => evaluateStagedCurve(result.value.place, second, order)[2]!);
+      const wanted: number = arm * Math.sin(angle!);
+      near(Math.abs(at!), Math.abs(wanted), 0.001, `place at ${second} s`);
+      const own: number = arm * (change! * Math.cos(angle!) - rate! * rate! * Math.sin(angle!));
+      // The load goes aside by the height of the mass for each fall that its acceleration is wrong by.
+      near(((Math.sign(at! * wanted) || Math.sign(bend! * own)) * bend! - own) * (height! / 9.80665), 0, 0.001, `place of the load at ${second} s`);
+    }
+  });
+});
 
 test("resuming a spin carries both the length and tangent of the incoming quaternion", (): void => {
   for (const [x, y, z] of [[0, 1 / 64, 0], [-1 / 32, 0, 1 / 64]] as const) {
