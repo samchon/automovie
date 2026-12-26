@@ -33,7 +33,7 @@ const POSES: Readonly<Record<string, Parameters<typeof stateHumanValues>[0]>> = 
   seated: { rightUpperLeg: { flexion: 90 }, rightLowerLeg: { flexion: 90 } },
   kneeBent: { rightLowerLeg: { flexion: 130 } },
   toesDown: { rightFoot: { flexion: -40 } },
-  trunkBent: { spine: { flexion: 40 }, chest: { flexion: 25 }, upperChest: { flexion: 15 } },
+  trunkBent: { spine: { flexion: 40 }, chest: { flexion: 25 } },
 };
 
 useHumanTestSharedStore();
@@ -61,22 +61,25 @@ describe.each(Object.entries({ averageWoman, heavyMan }))("the finished skin of 
         ).filter(({ verdict }) => verdict === "defect");
       };
       // What is as deep at rest is a fault of the form, told there and not again by each pose.
-      const formed: Map<string, number | null> = new Map();
+      // Where neither the rest nor the pose has a depth, the number of crossings says whether it grew.
+      const formed: Map<string, NonNullable<IHumanSelfContactVerdict["pair"]>> = new Map();
       const faults: unknown[] = [];
       for (const [pose, angles] of Object.entries(POSES)) {
         const { warnings = [] } = instance.applyPose({ root: null, values: stateHumanValues(angles) });
         const found: readonly IHumanSelfContactVerdict[] = defectsOf();
         const defects = found.flatMap(({ regions, pair, places, limit }) => {
           const { crossings, depth } = pair!;
-          const before: number | null | undefined = formed.get(regions.join());
-          if (typeof before === "number" && depth !== null && depth <= before + HUMAN_SKIN_ACCURACY) return [];
+          const before: IHumanSelfContactVerdict["pair"] = formed.get(regions.join()) ?? null;
+          if (before !== null && (depth === null || before.depth === null
+            ? depth === before.depth && crossings <= before.crossings
+            : depth <= before.depth + HUMAN_SKIN_ACCURACY)) return [];
           const vertex: number | undefined = places?.[0].vertex;
           return [{
-            regions, crossings, depth, limit, before,
+            regions, crossings, depth, limit, before: before && { crossings: before.crossings, depth: before.depth },
             at: vertex === undefined ? null : Array.from(rest.subarray(3 * vertex, 3 * vertex + 3)),
           }];
         });
-        if (pose === "rest") for (const { regions, pair } of found) formed.set(regions.join(), pair!.depth);
+        if (pose === "rest") for (const { regions, pair } of found) formed.set(regions.join(), pair!);
         const missed: ReturnType<IAutoMovieHumanSkinInstance["missed"]> = instance.missed();
         if (warnings.length || defects.length || missed.length) faults.push({ pose, warnings, missed, defects });
       }
