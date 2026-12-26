@@ -52,8 +52,8 @@ test("facial builders carry a rejected brow profile into the rig findings", (): 
   }
 });
 
-test("facial profiles keep the nose and ears fixed when one eye moves", (): void => {
-  const { params, mass } = HUMAN_TEST_PEOPLE.largeMan;
+test.each(["smallWoman", "largeMan"] as const)("facial profiles keep the nose and ears of %s fixed when one eye moves", (name: "smallWoman" | "largeMan"): void => {
+  const { params, mass } = HUMAN_TEST_PEOPLE[name];
   const { interpupillaryDistance: _distance, ...head } = params.head;
   const { face } = head;
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
@@ -92,8 +92,8 @@ test("facial profiles keep the nose and ears fixed when one eye moves", (): void
   }
 });
 
-describe("facial builders on one measured head", (): void => {
-  const { params } = HUMAN_TEST_PEOPLE.smallWoman;
+describe.each(["smallWoman", "largeMan"] as const)("facial builders on the measured head of %s", (name: "smallWoman" | "largeMan"): void => {
+  const { params } = HUMAN_TEST_PEOPLE[name];
   const measures: ReturnType<typeof humanBodyAnatomyResolve> = humanBodyAnatomyResolve(params);
   const joints: ReturnType<typeof humanCanonicalJointsOf> = humanCanonicalJointsOf(params);
   const head: ReturnType<typeof humanHeadAnatomyResolve> = humanHeadAnatomyResolve(params, measures);
