@@ -53,7 +53,10 @@ const SPECIMEN: IAutoMovieModelLimit = {
 export function declareQuadrupedAnimal<Id extends string>(
   props: IDeclareQuadrupedAnimalProps<Id>,
 ): IAutoMovieModelDeclaration<Id | CreateCohortQuadrupedAffordance> {
-  const { lead, equipment, tack, rows, build } = props;
+  const { lead, equipment, tack, build } = props;
+  // A named cohort stands alone. One that no row has leaves every row, so that the draw names them.
+  const named = props.rows.filter(({ key }) => key === props.cohort);
+  const rows = named.length > 0 ? named : props.rows;
   const fitted = declareEquipmentDraw(lead, equipment);
   const bent = bendQuadrupedJoints(props.joints, build?.angles);
   // The cohort's measured weight is that of its own bare body only.

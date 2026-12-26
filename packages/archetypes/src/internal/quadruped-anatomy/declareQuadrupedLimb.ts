@@ -21,9 +21,9 @@ import { soleQuadrupedLimb } from "./soleQuadrupedLimb";
  * turns about halfway to the shoulder joint, so it stays inside the trunk in
  * any posture.
  *
- * One measure puts the sole on the floor: the height of the uppermost joint, or,
- * when the body states the limb as a source rig's chain below a joint of a stated
- * height, the one factor of its lengths.
+ * One measure puts the soles of a pair on the floor: the height of the uppermost
+ * joints, or, when the body states the limb as a source rig's chain below a joint of
+ * a stated height, the one factor of its lengths. The left limb states it.
  *
  * @param top How far that joint lies to the left and ahead, metres.
  */
@@ -33,7 +33,7 @@ export function declareQuadrupedLimb(
   withers: number,
   top: Readonly<Record<"x" | "z", IAutoMovieModelDeclaration.IBind<number, string>>>,
 ): Limb {
-  const { end: side, blade: scapulaId } = QUADRUPED_LIMB_PLACES[limb];
+  const { end: side, across, blade: scapulaId } = QUADRUPED_LIMB_PLACES[limb];
   const chain: Readonly<IQuadrupedProportionsChain> | undefined =
     body.chains?.[side];
   const lengths: QuadrupedProportionsLimbValues | undefined = body.lengths[side];
@@ -48,12 +48,13 @@ export function declareQuadrupedLimb(
   ] as const;
   const look = { color: body.colors.coat, opacity: 0 } as const;
   const ofHeight = (share: number): number => share * withers;
-  /** The measure that puts the sole on the floor. */
-  const by: string = `${limb}${chain === undefined ? "Height" : "Scale"}`;
+  /** The measure that puts the soles of both limbs of this end on the floor. */
+  const by: string = `${side}${chain === undefined ? "Height" : "Scale"}`;
   const slope: number = chain === undefined
     ? angles![3]
     : chain.offsets[3].ahead;
-  const floor: Pick<Limb, "unknowns" | "equations"> = {
+  // The right limb is the left one's mirror image, so the left one's sole decides for both.
+  const floor: Pick<Limb, "unknowns" | "equations"> = across < 0 ? { unknowns: [], equations: [] } : {
     unknowns: [chain === undefined
       ? { id: by, min: 0, max: 2 * withers, start: withers }
       : { id: by, min: 0.1, max: 10, start: 1 }],
