@@ -5,11 +5,14 @@ import type {
   IAutoMovieModelLimit,
 } from "@automovie/interface";
 
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { DECK_DRESS } from "../../../internal/vehicle-detail/DECK_DRESS";
 import { DECK_COLORS } from "../../../internal/vehicle-structures/DECK_COLORS";
 import { DECK_GUARD } from "../../../internal/vehicle-structures/DECK_GUARD";
 import { DECK_RULES } from "../../../internal/vehicle-structures/DECK_RULES";
 import { DECK_UNITS } from "../../../internal/vehicle-structures/DECK_UNITS";
 import { createDeckArchetype } from "../../../internal/vehicle-structures/createDeckArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 /** Declares a stretch of a ship's open deck between its guardrails. */
@@ -24,13 +27,13 @@ export namespace AutoMovieArchetypeDeck {
    * @returns The deck model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeDeck.IParams,
+    { detail, ...params }: AutoMovieArchetypeDeck.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeDeck.Affordance,
     AutoMovieArchetypeDeck.Dimension
   > {
-    return createDeckArchetype(params, seed);
+    return dressModel(createDeckArchetype(params, seed), detail, DECK_DRESS);
   }
 
   /**
@@ -68,9 +71,10 @@ export namespace AutoMovieArchetypeDeck {
     DECK_UNITS;
 
   /** Source location, deck length, beam, plate thickness and optional overrides. */
-  export interface IParams extends Partial<
-    Record<Exclude<Dimension, "minBeam" | "mass">, number>
-  > {
+  export interface IParams
+    extends
+      Partial<Record<Exclude<Dimension, "minBeam" | "mass">, number>>,
+      AutoMovieArchetypeDetail.IOptions {
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;
 

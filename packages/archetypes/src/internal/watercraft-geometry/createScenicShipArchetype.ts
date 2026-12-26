@@ -5,6 +5,8 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { dressModel } from "../detail-forms/dressModel";
+import { shipDress } from "../vehicle-detail/shipDress";
 import { SCENIC_SHIP_BUILD } from "./SCENIC_SHIP_BUILD";
 import { SCENIC_SHIP_COLORS } from "./SCENIC_SHIP_COLORS";
 import { SCENIC_SHIP_FORMS } from "./SCENIC_SHIP_FORMS";
@@ -23,7 +25,7 @@ type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 /** A fictional ship for people on deck, rowed, sailed or powered. */
 export function createScenicShipArchetype(
-  params: AutoMovieArchetypeScenicShip.IParams,
+  { detail, ...params }: AutoMovieArchetypeScenicShip.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { name, form } =
@@ -45,14 +47,14 @@ export function createScenicShipArchetype(
     ...(form.helm === "house" ? [declareShipHouse(colors)] : []),
     declareShipHelm(form.helm === "oar", colors, build),
   ];
-  const hull = declareShipHull(colors, oars?.posts);
+  const hull = declareShipHull(colors, oars?.posts, form.built);
   const deck: Expr = own("freeboard");
   // Inboard of the port rail; a rowed ship's passage runs down its middle.
   const beside: Expr = difference<Dimension>(
     scaled<Dimension>(0.5, difference<Dimension>(own("beam"), own("walkway"))),
     scaled<Dimension>(2, own("railRadius")),
   );
-  return {
+  return dressModel<Affordance, Dimension>({
     type: "model",
     location: params.location,
     id: params.id ?? "scenicShip",
@@ -104,5 +106,8 @@ export function createScenicShipArchetype(
       ...fittings.flatMap(({ sites }) => sites ?? []),
     ]),
     physics: { mass: own("mass"), material: form.built },
-  };
+  }, detail, shipDress(build.helm.spokes), () => [
+    ...hull.drawings(),
+    ...fittings.flatMap(({ drawings }) => drawings?.() ?? []),
+  ]);
 }

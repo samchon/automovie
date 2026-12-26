@@ -11,6 +11,7 @@ import { KAYAK_COLORS } from "../../../internal/watercraft-geometry/KAYAK_COLORS
 import { KAYAK_REFERENCE } from "../../../internal/watercraft-geometry/KAYAK_REFERENCE";
 import { KAYAK_UNITS } from "../../../internal/watercraft-geometry/KAYAK_UNITS";
 import { createKayakArchetype } from "../../../internal/watercraft-geometry/createKayakArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a kayak with an open cockpit. */
 export namespace AutoMovieArchetypeKayak {
@@ -93,7 +94,8 @@ export namespace AutoMovieArchetypeKayak {
     | "plateHeight"
     | "plateTilt";
   /** Source location, optional scene ID and any of the sizes. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     /** How it is made, over {@link BUILD}. */
     build?: Partial<IBuild>;
 

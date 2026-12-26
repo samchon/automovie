@@ -1,17 +1,20 @@
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelDrawing,
   IAutoMovieModelElement,
   IAutoMovieModelFit,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeDinghy } from "../../models/vehicles/water/AutoMovieArchetypeDinghy";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import { smoothHull } from "./smoothHull";
 
 /**
  * The hull's two sides with their halves of the bottom, the strip that joins them
@@ -32,6 +35,7 @@ export function declareDinghyHull({
   parts: Part[];
   fits: IAutoMovieModelDeclaration.INode<IAutoMovieModelFit, Dimension>[];
   connections: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, Dimension>[];
+  drawings: () => readonly Drawing[];
 } {
   const own = (name: Dimension): Expr => quantity<Dimension>(name);
   const length: Expr = own("length");
@@ -74,6 +78,7 @@ export function declareDinghyHull({
     scaled(front.half, beam),
     height(front.keel),
   );
+  const run: readonly ISection[] = [stern, quarter, shoulder, entry, bow];
   const slotAft: Expr = difference(
     own("boardAhead"),
     sum(scaled(0.5, own("boardChord")), slide),
@@ -174,20 +179,34 @@ export function declareDinghyHull({
     floorAt(scaled(floor.fore.along, length), floor.fore.half),
   ];
   const hole: Expr = sum(slot, fit);
+  /** Both sides run smoothly over the chine under a rubbing strake along the rim. */
+  const drawings = (): Drawing[] => ([1, -1] as const).map((sign) => ({
+    part: sign > 0 ? "shell-left" : "shell-right",
+    form: Sketch.group<Dimension>([
+      { form: smoothHull<Dimension>(run.map((at) => outer(sign, at)), run.map((at) => inner(sign, at))) },
+      {
+        form: Sketch.loft<Dimension>(
+          run.map(({ z, half }) => Sketch.section<Dimension>(z, STRAKE.map(([out, up]) => ({
+            point: [sum(own("rim"), scaled(up, own("plank"))), scaled(sign, sum(half, scaled(out, own("plank"))))],
+            corner: true,
+          })))),
+          { type: "straight", origin: { x: 0, y: 0, z: 0 }, u: { x: 0, y: 1, z: 0 }, v: { x: 1, y: 0, z: 0 } },
+        ),
+      },
+    ]),
+  }));
   return {
+    drawings,
     parts: [
-      ...([1, -1] as const).map((sign): Part => {
-        const run: readonly ISection[] = [stern, quarter, shoulder, entry, bow];
-        return {
-          id: sign > 0 ? "shell-left" : "shell-right",
-          shape: {
-            type: "loft",
-            outer: run.map((section) => outer(sign, section)),
-            inner: run.map((section) => inner(sign, section)),
-          },
-          ...paint,
-        };
-      }),
+      ...([1, -1] as const).map((sign): Part => ({
+        id: sign > 0 ? "shell-left" : "shell-right",
+        shape: {
+          type: "loft",
+          outer: run.map((section) => outer(sign, section)),
+          inner: run.map((section) => inner(sign, section)),
+        },
+        ...paint,
+      })),
       ...(
         [
           ["keel-aft", [stern, quarter, middle(slotAft)]],
@@ -279,6 +298,10 @@ type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Point = IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, Dimension>;
 
 type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
+type Drawing = IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, Dimension>;
+
+/** The rubbing strake round the rim's edge, out and up in thicknesses of the plank. A design choice. */
+const STRAKE = [[-1, -1], [1, -1], [1.4, -0.6], [1.4, 0.1], [1, 0.4], [-1, 0.4]] as const;
 
 /** One cross-section of the hull, stated for one side. */
 interface ISection {

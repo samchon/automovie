@@ -12,6 +12,7 @@ import { SCENIC_SHIP_BUILD } from "../../../internal/watercraft-geometry/SCENIC_
 import { SCENIC_SHIP_COLORS } from "../../../internal/watercraft-geometry/SCENIC_SHIP_COLORS";
 import { SCENIC_SHIP_HULL_COLORS } from "../../../internal/watercraft-geometry/SCENIC_SHIP_HULL_COLORS";
 import { createScenicShipArchetype } from "../../../internal/watercraft-geometry/createScenicShipArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a fictional ship with a deck for people. */
 export namespace AutoMovieArchetypeScenicShip {
@@ -405,6 +406,7 @@ export namespace AutoMovieArchetypeScenicShip {
   /** The hull's four chief sizes, and any other in place of the ship's own. */
   export interface ISharedParams
     extends
+      AutoMovieArchetypeDetail.IOptions,
       Partial<Record<Exclude<Dimension, ChiefDimension | "keelWidth">, number>>,
       Record<ChiefDimension, number> {
     /** Where the production declares this model. */

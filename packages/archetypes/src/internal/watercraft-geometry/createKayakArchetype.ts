@@ -6,23 +6,29 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeKayak } from "../../models/vehicles/water/AutoMovieArchetypeKayak";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { dressModel } from "../detail-forms/dressModel";
+import { BOAT_DRESS } from "../vehicle-detail/BOAT_DRESS";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import type { IHullSection } from "./IHullSection";
 import { KAYAK_BUILD } from "./KAYAK_BUILD";
 import { KAYAK_COLORS } from "./KAYAK_COLORS";
+import { around } from "./around";
 import { declareHullWall } from "./declareHullWall";
 import { drawKayak } from "./drawKayak";
+import { smoothHull } from "./smoothHull";
 import { sitting } from "../contact-surfaces/sitting";
 
 /** A sit-inside kayak with an open cockpit and footbraces that slide on rails. */
 export function createKayakArchetype(
-  params: AutoMovieArchetypeKayak.IParams,
+  { detail, ...params }: AutoMovieArchetypeKayak.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const colors = { ...KAYAK_COLORS, ...params.colors };
@@ -103,34 +109,56 @@ export function createKayakArchetype(
       toward: { x: sign, y: 0, z: 0 },
     },
   });
-  return {
+  const sections = stations.map(([z, half, keel]): HullSection => {
+    const inside: Expr = scaled(section.inner, half);
+    const chine: Expr = sum(scaled(section.chine, keel), scaled(section.chine, rim));
+    return {
+      z,
+      outer: [
+        [scaled(section.rim, half), rim],
+        [half, chine],
+        [scaled(section.flat, half), keel],
+      ],
+      inner: [
+        [scaled(section.rim, inside), rim],
+        [inside, sum(chine, wall)],
+        [scaled(section.flat, inside), sum(keel, wall)],
+      ],
+    };
+  });
+  /** A round hull, and decks that rise to a ridge before and behind the cockpit. */
+  const drawings = () => [
+    {
+      part: "side",
+      form: smoothHull<Dimension>(
+        sections.map(({ z, outer }) => around<Dimension>(z, outer)),
+        sections.map(({ z, inner }) => around<Dimension>(z, inner)),
+      ),
+    },
+    ...sides.map(([side, sign]) => ({
+      part: `deck-${side}`,
+      form: Sketch.loft<Dimension>(
+        stations.map(([z, half, , open], station) => {
+          const outer: Expr = scaled(sign * section.rim * section.inner, half);
+          const edge: Expr = scaled(sign, open);
+          const under: Expr = difference(rim, wall);
+          const ridge: Expr = sum(rim, RIDGE[station]!);
+          return Sketch.section<Dimension>(z, ([
+            [rim, outer], [ridge, edge], [difference(ridge, wall), edge], [under, outer],
+          ] as const).map((point) => ({ point, corner: true })));
+        }),
+        { type: "straight", origin: { x: 0, y: 0, z: 0 }, u: { x: 0, y: 1, z: 0 }, v: { x: 1, y: 0, z: 0 } },
+      ),
+    })),
+  ];
+  return dressModel<Affordance, Dimension>({
     type: "model",
     location: params.location,
     id: params.id ?? "kayak",
     name: "sit-inside kayak",
     draw: drawKayak(params, form, seed),
     parts: [
-      declareHullWall<Dimension>(
-        "side",
-        colors.hull,
-        stations.map(([z, half, keel]) => {
-          const inside: Expr = scaled(section.inner, half);
-          const chine: Expr = sum(scaled(section.chine, keel), scaled(section.chine, rim));
-          return {
-            z,
-            outer: [
-              [scaled(section.rim, half), rim],
-              [half, chine],
-              [scaled(section.flat, half), keel],
-            ],
-            inner: [
-              [scaled(section.rim, inside), rim],
-              [inside, sum(chine, wall)],
-              [scaled(section.flat, inside), sum(keel, wall)],
-            ],
-          };
-        }),
-      ),
+      declareHullWall<Dimension>("side", colors.hull, sections),
       // Each deck runs from the hull's inner side to the cockpit, level with the
       // rim.
       ...sides.map(
@@ -269,8 +297,13 @@ export function createKayakArchetype(
       ),
     ]),
     physics: { mass: own("mass"), material: "composite", acoustic: "plastic" },
-  };
+  }, detail, BOAT_DRESS.kayak, drawings);
 }
+
+/** How far the decks' middle stands over the rim at each station, metres. A design choice. */
+const RIDGE = [0, 0.035, 0, 0, 0, 0, 0.045, 0] as const;
+
+type HullSection = IAutoMovieModelDeclaration.IBind<IHullSection, Dimension>;
 type Affordance = AutoMovieArchetypeKayak.Affordance;
 type Dimension = AutoMovieArchetypeKayak.Dimension;
 type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;

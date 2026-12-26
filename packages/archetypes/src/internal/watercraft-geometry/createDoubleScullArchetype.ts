@@ -3,22 +3,28 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeDoubleScull } from "../../models/vehicles/water/AutoMovieArchetypeDoubleScull";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { dressModel } from "../detail-forms/dressModel";
+import { BOAT_DRESS } from "../vehicle-detail/BOAT_DRESS";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { DOUBLE_SCULL_BUILD } from "./DOUBLE_SCULL_BUILD";
 import { DOUBLE_SCULL_COLORS } from "./DOUBLE_SCULL_COLORS";
+import type { IHullSection } from "./IHullSection";
+import { around } from "./around";
 import { declareHullWall } from "./declareHullWall";
 import { declareSculler } from "./declareSculler";
 import { drawDoubleScull } from "./drawDoubleScull";
+import { smoothHull } from "./smoothHull";
 
 /** A two-station racing shell with four articulated sculls. */
 export function createDoubleScullArchetype(
-  params: AutoMovieArchetypeDoubleScull.IParams,
+  { detail, ...params }: AutoMovieArchetypeDoubleScull.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const colors = { ...DOUBLE_SCULL_COLORS, ...params.colors };
@@ -77,37 +83,58 @@ export function createDoubleScullArchetype(
       color: colors.carbon,
     },
   ]);
-  return {
+  const sections = [...aft, ...fore].map(
+    ({ z, half, keel, chine }): IAutoMovieModelDeclaration.IBind<IHullSection, Dimension> => ({
+      z,
+      outer: [
+        [scaled(section.rim, half), rim],
+        [half, chine],
+        [scaled(section.flat, half), keel],
+      ],
+      inner: [
+        [scaled(section.inner * section.rim, half), rim],
+        [scaled(section.inner, half), sum(chine, wall)],
+        [scaled(section.inner * section.flat, half), sum(keel, wall)],
+      ],
+    }),
+  );
+  const ends = [
+    ["aft", aft],
+    ["fore", fore],
+  ] as const;
+  /** A round shell, and decks that rise between the gunwales from the cockpit to the stem. */
+  const drawings = () => [
+    {
+      part: "shell",
+      form: smoothHull<Dimension>(
+        sections.map(({ z, outer }) => around<Dimension>(z, outer)),
+        sections.map(({ z, inner }) => around<Dimension>(z, inner)),
+      ),
+    },
+    ...ends.map(([end, list]) => ({
+      part: `deck-${end}`,
+      form: Sketch.loft<Dimension>(
+        list.map(({ z, half }) => Sketch.section<Dimension>(z, [
+          { point: [difference(rim, wall), scaled(-1, half)], corner: true },
+          { point: [difference(rim, wall), half], corner: true },
+          { point: [rim, half], corner: true },
+          { point: [sum(rim, scaled(CROWN, half)), 0] },
+          { point: [rim, scaled(-1, half)], corner: true },
+        ])),
+        { type: "straight", origin: { x: 0, y: 0, z: 0 }, u: { x: 0, y: 1, z: 0 }, v: { x: 1, y: 0, z: 0 } },
+      ),
+    })),
+  ];
+  return dressModel<Affordance, Dimension>({
     type: "model",
     location: params.location,
     id: params.id ?? "doubleScull",
     name: "double scull",
     draw: drawDoubleScull(params, form, seed),
     parts: [
-      declareHullWall<Dimension>(
-        "shell",
-        colors.hull,
-        [...aft, ...fore].map(({ z, half, keel, chine }) => ({
-          z,
-          outer: [
-            [scaled(section.rim, half), rim],
-            [half, chine],
-            [scaled(section.flat, half), keel],
-          ],
-          inner: [
-            [scaled(section.inner * section.rim, half), rim],
-            [scaled(section.inner, half), sum(chine, wall)],
-            [scaled(section.inner * section.flat, half), sum(keel, wall)],
-          ],
-        })),
-      ),
+      declareHullWall<Dimension>("shell", colors.hull, sections),
       // Each end's deck lies between the sides, level with the gunwales.
-      ...(
-        [
-          ["aft", aft],
-          ["fore", fore],
-        ] as const
-      ).map(
+      ...ends.map(
         ([end, sections]): IAutoMovieModelDeclaration.INode<
           IAutoMovieModelElement,
           Dimension
@@ -140,8 +167,12 @@ export function createDoubleScullArchetype(
     relations: stations.flatMap((station) => station.relations ?? []),
     sites: touching(stations.flatMap((station) => station.sites ?? [])),
     physics: { mass: own("mass"), material: "composite", acoustic: "plastic" },
-  };
+  }, detail, BOAT_DRESS.doubleScull, drawings);
 }
+
+/** How far a deck's middle stands over the gunwales, in shares of the half width there. A design choice. */
+const CROWN: number = 0.14;
+
 type Affordance = AutoMovieArchetypeDoubleScull.Affordance;
 type Dimension = AutoMovieArchetypeDoubleScull.Dimension;
 

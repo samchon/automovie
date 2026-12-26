@@ -11,6 +11,7 @@ import { DOUBLE_SCULL_COLORS } from "../../../internal/watercraft-geometry/DOUBL
 import { DOUBLE_SCULL_REFERENCE } from "../../../internal/watercraft-geometry/DOUBLE_SCULL_REFERENCE";
 import { DOUBLE_SCULL_UNITS } from "../../../internal/watercraft-geometry/DOUBLE_SCULL_UNITS";
 import { createDoubleScullArchetype } from "../../../internal/watercraft-geometry/createDoubleScullArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a racing shell for two rowers with two sculls each. */
 export namespace AutoMovieArchetypeDoubleScull {
@@ -140,7 +141,8 @@ export namespace AutoMovieArchetypeDoubleScull {
     | "oarRaise"
     | "oarLower";
   /** Source location, optional scene ID and any of the sizes. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     /** How it is made, over {@link BUILD}. */
     build?: Partial<IBuild>;
 

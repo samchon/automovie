@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeScenicShip } from "../../models/vehicles/water/AutoMovieArchetypeScenicShip";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
@@ -34,6 +35,18 @@ const CUTS = [
   [0.5, 1],
   [0.75, 0.75],
   [1, 0],
+] as const;
+
+/**
+ * Places across a filled sail in half widths, each with its share of the belly there and its
+ * thickness in canvases. A design choice.
+ */
+const FILL = [
+  [-1, 0.7, 3],
+  [-0.5, 0.94, 1],
+  [0, 1, 1],
+  [0.5, 0.94, 1],
+  [1, 0.7, 3],
 ] as const;
 
 /**
@@ -92,6 +105,26 @@ export function declareShipSails({
     });
   });
   return {
+    // Filled cloth, deepest in its middle, between the bolt ropes along both of its sides.
+    drawings: () => (sheet !== undefined ? [] : sails).map(({ id, z, yard, width, drop }) => ({
+      part: `sail-${id}`,
+      form: Sketch.loft<Dimension>([...CUTS].reverse().map(([down, filled]) => {
+        const face = (side: 1 | -1) => FILL.map(([across, share, thick]) => ({
+          point: [
+            scaled<Dimension>(0.5 * across, width),
+            sum<Dimension>(
+              sum<Dimension>(z, scaled<Dimension>(filled * share, own("sailBelly"))),
+              scaled<Dimension>(0.5 * side * thick, canvas),
+            ),
+          ] as const,
+          ...(across === 1 || across === -1 ? { corner: true } : {}),
+        }));
+        return Sketch.section<Dimension>(
+          difference<Dimension>(difference<Dimension>(yard, radius), scaled<Dimension>(down, drop)),
+          [...face(-1), ...face(1).reverse()],
+        );
+      })),
+    })),
     parts: [
       ...declareBars<Dimension>([
         ...rig.map(({ at, height }, mast) => ({
