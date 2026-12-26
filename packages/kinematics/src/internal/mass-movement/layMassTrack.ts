@@ -326,8 +326,9 @@ export function layMassTrack(
     const pulled: Vector = pull(key, place);
     const way: Vector | null = leadAt(key);
     if (!way) return bound(key, pulled, wished || base !== null);
-    // Only the way beside a base is laid without what is wanted.
-    if (!base && !isDriven(key - 1)) return place;
+    // Only the way beside a base is laid without what is wanted. A flight between two supports of a lean lands
+    // where they catch it, and not only where they lie under it.
+    if (!base && (leanOf(key - 1) || !isDriven(key - 1))) return place;
     if (!wished) return pulled;
     // On its way the mass may be beside its supports, so it is never held farther off than there.
     const borne: Vector = bound(key, pulled, true);
@@ -426,9 +427,10 @@ export function layMassTrack(
    *
    * That way comes as near to what is wanted as the supports bear, so no wish leads the mass beside it.
    * Where a landing or a contact at the root has left it there, a load that goes as far aside bears it on,
-   * and only the borders of the supports bring it back. A stated end takes it to its place, evenly in time, and so does a contact
-   * without a joint to the root that sets in. The next wish brings it back onto its way, unless what
-   * is wanted lies nearer to where the load beside that way bears it.
+   * and only the borders of the supports bring it back. A stated end takes it to its place, evenly in time as far as
+   * these borders allow, and so does a contact without a joint to the root that sets in. The next wish brings it
+   * back onto its way, unless what is wanted lies nearer to where the load beside that way bears it. Where no wish
+   * follows, the place that was wanted last does so by the end of the way.
    */
   function aimLeant(way: Vector, last: number, key: number): Vector {
     const before: IMassLean | null = leanOf(last);
@@ -441,23 +443,33 @@ export function layMassTrack(
       const there: Vector = leadAt(stop)!;
       const share: number = (seconds[key]! - seconds[last]!) / (seconds[stop]! - seconds[last]!);
       const met: Vector = stop === count && end ? only(end.place) : setsIn(stop) ? meetLeads(stop, there) : there;
-      return V.add(way, V.addScaled(V.scale(aside, 1 - share), V.subtract(met, there), share));
+      if (key === stop) return met;
+      const beside: Vector = V.addScaled(V.scale(aside, 1 - share), V.subtract(met, there), share);
+      return V.length(beside) > close ? bearAside(key, way, beside) : way;
     }
-    return isAside ? bearAside(key, way) : way;
+    return isAside ? bearAside(key, way, aside) : way;
 
     /** Where a load that goes as far aside bears the mass, or its way where the borders keep it farther off than that. */
-    function bearAside(at: number, own: Vector): Vector {
-      const led: Vector = V.add(own, aside);
+    function bearAside(at: number, own: Vector, by: Vector): Vector {
+      const led: Vector = V.add(own, by);
       const borne: Vector = bound(at, led, true, false);
       return V.distance(own, led) < V.distance(borne, led) ? own : borne;
     }
 
     /** Whether its way has the mass nearer to what is wanted at a key than a load beside it would. */
     function comesBack(at: number): boolean {
-      const own: Vector | null = wanted[at]!.length > 0 ? leadAt(at) : null;
+      let asked: number = at;
+      if (!wanted[at]!.length && (at === count || leanOf(at)?.run !== before!.run))
+        while (asked >= 0 && !wanted[asked]!.length) --asked;
+      const own: Vector | null = wanted[asked]?.length ? leadAt(at) : null;
       if (!own) return false;
-      const beside: Vector = bearAside(at, own);
-      return V.distance(own, pull(at, own)) < V.distance(beside, pull(at, beside));
+      // What was wanted before goes on with what carries the mass.
+      const gone: Vector = V.subtract(carriedBefore(at), carriedBefore(asked));
+      const missOf = (place: Vector): number => {
+        const then: Vector = V.subtract(place, gone);
+        return V.distance(then, pull(asked, then));
+      };
+      return missOf(own) < missOf(bearAside(at, own, aside));
     }
   }
 

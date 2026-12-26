@@ -370,8 +370,13 @@ export function leanMass(
         first, since, "right", V.addScaled(level(known.place), level(known.rate), 1 / pace),
       ));
     for (const [second, place] of lines.slice(1)) {
-      const index: number | undefined = own.find((one) => heights[one] && second <= stretches[one]!.end + near);
+      // Its supports before a flight decide where the mass is in it and where it lands.
+      const index: number | undefined = own.find((one) => second <= stretches[one]!.end + near);
       if (index === undefined || stretches[index]!.begin >= second) continue;
+      const next: number = index + 1;
+      const meets: boolean = next <= final && Math.abs(stretches[index]!.end - second) <= near;
+      // What joins at a landing moves the common centre, so its place says nothing before.
+      if (meets && !heights[index] && stretches[next]!.joins.length) continue;
       const there: Vector = readWay(way.filter(({ stretch }) => stretch === index), second, "left").place;
       if (stop && Math.abs(second - over) <= near) {
         ask(V.subtract(level(stop.place), there), second, LEVEL, true);
@@ -380,10 +385,12 @@ export function leanMass(
       const along: readonly Vector[] = directionsAt(second);
       const missing: Vector = V.subtract(place, there);
       const pulled: Vector = along.reduce((sum, one) => V.addScaled(sum, one, V.dot(missing, one)), there);
-      const next: number = index + 1;
-      const changes: boolean = next <= final && heights[next]! > 0 && !stretches[next]!.joins.length && Math.abs(stretches[index]!.end - second) <= near;
+      const changes: boolean = meets && heights[next]! > 0 && !stretches[next]!.joins.length;
       // Where contacts come or go it is enough that those on one side bear it. Its speed takes it over the others.
-      const regions: readonly (Region | null)[] = [regionOf(index, second, "left"), ...(changes ? [regionOf(next, second, "right")] : [])];
+      const regions: readonly (Region | null)[] = [
+        ...(heights[index] ? [regionOf(index, second, "left")] : changes ? [] : [null]),
+        ...(changes ? [regionOf(next, second, "right")] : []),
+      ];
       // Along one direction alone the supports may bear it anywhere aside of its way.
       const borne: Vector = nearestOf(pulled, regions.map((region) =>
         along.length > 1 ? clampBy(pulled, [region], "wished") : clampAlong(pulled, along[0]!, region)));

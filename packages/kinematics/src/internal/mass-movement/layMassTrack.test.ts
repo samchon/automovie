@@ -149,6 +149,31 @@ test.each([
     }
 });
 
+test("a mass that is wanted where it lands and nowhere later comes back there once it stands", (): void => {
+  const at = lead([1, -0.05], [9.81 * 0.15, 0.2], [
+    { interval: { start: 0, end: 0.3 }, contacts: [] },
+    { interval: { start: 0.3, end: 2.3 }, contacts: [SOLE] },
+  ], [0.3, 0.0375]);
+  assert.ok(Math.abs(at(2.3)[1] - 0.0375) <= 1e-3, `${at(2.3)[1]} m`);
+  for (let index: number = 1; index < 100; ++index) {
+    const press: number = at(0.3 + index / 50)[2]!;
+    assert.ok(press > -0.127 && press < 0.202, `the load at ${0.3 + index / 50} s: ${press}`);
+  }
+});
+
+test("a mass that is wanted near the edge of its sole after a flight lands where the sole catches it", (): void => {
+  const at = lead([0.52, 0], [0, 0], [
+    { interval: { start: 0, end: 0.65 }, contacts: [SOLE] },
+    { interval: { start: 0.65, end: 1.05 }, contacts: [] },
+    { interval: { start: 1.05, end: 1.55 }, contacts: [SOLE] },
+  ], [1.05, 0.19]);
+  assert.ok(at(1.05)[1] > 0.1, `${at(1.05)[1]} m`);
+  for (let index: number = 1; index < 155; ++index) {
+    const press: number | null = at(index / 100)[2];
+    assert.ok(press === null || (press > -0.127 && press < 0.202), `the load at ${index / 100} s: ${press}`);
+  }
+});
+
 test("an untargeted release integrates only the departing trajectory", (): void => {
   const zero = { x: 0, y: 0, z: 0 };
   const up = { x: 0, y: 1, z: 0 };
