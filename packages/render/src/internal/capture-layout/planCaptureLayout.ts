@@ -8,6 +8,7 @@ import type {
 import { refuseCaptureAdmission } from "../capture-host/refuseCaptureAdmission";
 import { countRasterSheetLines } from "../raster-processing/countRasterSheetLines";
 import { measureRasterSheetCaption } from "../raster-processing/measureRasterSheetCaption";
+import { readRasterSheetScale } from "../raster-processing/readRasterSheetScale";
 import type { ICaptureLayoutGrid } from "./ICaptureLayoutGrid";
 import type { ICaptureLayoutStrip } from "./ICaptureLayoutStrip";
 
@@ -158,13 +159,19 @@ export function planCaptureLayout(
     // Width still needs its own bound when rounding the short side to 1 px.
     let rasterWidth: number = Math.min(cellWidth(cell), columnWidth);
     let caption: ICaptureLayoutStrip = strip(cell, rasterWidth);
-    while (rasterWidth > 0 && (
+    let font: number = readRasterSheetScale(cell, props.labelFont);
+    const exceeds = (): boolean =>
       cell + caption.height > rowHeight ||
-      columns * rasterWidth * rows * (cell + caption.height) > budget.pixels
-    )) {
+      columns * rasterWidth * rows * (cell + caption.height) > budget.pixels;
+    while (rasterWidth > 0 && exceeds()) {
       if (cell > 1) {
         --cell;
         rasterWidth = Math.min(cellWidth(cell), columnWidth);
+        // Letters of one size never wrap to fewer lines in a narrower cell. A cell
+        // that exceeds the bounds with the lines of a wider one needs no count of its own.
+        const next: number = readRasterSheetScale(cell, props.labelFont);
+        if (next === font && exceeds()) continue;
+        font = next;
       } else if (cell + caption.height > rowHeight) rasterWidth = 0;
       else rasterWidth =
         Math.floor(budget.pixels / (columns * rows * (cell + caption.height)));
