@@ -281,11 +281,8 @@ test("no face lies turned over along a crease, whatever the cells beside it", ()
 });
 
 test("where three creases meet, one vertex stands in the corner and no face lies turned over", () => {
-  assert.deepEqual(CROSSINGS.filter(({ name }) => name !== OPEN).flatMap(judgeCorners), []);
+  assert.deepEqual(CROSSINGS.flatMap(judgeCorners), []);
 });
-
-/** This crossing with a third ball has the open fault of #7620, which has a case of its own below. */
-const OPEN: string = "union 9 3/0.8";
 
 /** What lies turned over, or cuts a corner off, where a third ball joins two that cross. */
 function judgeCorners({ name, type, apart, one, pair, centres }: (typeof CROSSINGS)[number]): unknown[] {
@@ -312,11 +309,8 @@ function judgeCorners({ name, type, apart, one, pair, centres }: (typeof CROSSIN
     : [];
 }
 
-test("no face lies turned over in a short crease between coarse cells or where two skins just touch without a blend", () => {
-  assert.deepEqual([
-    ...CROSSINGS.filter(({ name }) => name === OPEN).flatMap(judgeCorners),
-    ...TOUCHES.flatMap((apart) => judgePair(apart, 0)),
-  ], []);
+test("no face lies turned over where two skins just touch without a blend", () => {
+  assert.deepEqual(TOUCHES.flatMap((apart) => judgePair(apart, 0)), []);
 });
 
 test("no face lies turned over where two skins run almost along each other", () => {
