@@ -77,6 +77,7 @@ export function environmentLayout(
     patches: [],
     grounds: [],
     collisions: [],
+    worldKey: "",
     lights: [],
     sets: [],
     drawings: [],
@@ -161,8 +162,10 @@ export function environmentLayout(
   if (state.props.length)
     attempt(["entries"], () => environmentProps(state, report));
   environmentLights(source, state, report);
+  const worldKey: string = digest(state.collisions);
   return {
     ...state,
+    worldKey,
     layout: {
       ...state.layout,
       key: digest({
@@ -174,7 +177,7 @@ export function environmentLayout(
         })),
         spaces,
         anchors: state.anchors,
-        collisions: state.collisions,
+        collisions: worldKey,
         lights: state.lights,
         sets: state.sets,
         portals: state.portals,

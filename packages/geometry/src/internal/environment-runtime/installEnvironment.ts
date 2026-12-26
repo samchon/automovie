@@ -30,6 +30,7 @@ import type { IPathTree } from "../path-tree/IPathTree";
 import { pathNode } from "../path-tree/pathNode";
 import { pathValue } from "../path-tree/pathValue";
 import { pathValues } from "../path-tree/pathValues";
+import { copyPlainContent } from "../plain-content/copyPlainContent";
 import { askRoute } from "../route-plan/askRoute";
 import { firstTouch } from "../solid-travel/firstTouch";
 import { EnvironmentFault } from "./EnvironmentFault";
@@ -41,6 +42,7 @@ import { environmentFaults } from "./environmentFaults";
 import { environmentFinding } from "./environmentFinding";
 import { environmentGround } from "./environmentGround";
 import { environmentInput } from "./environmentInput";
+import { environmentKey } from "./environmentKey";
 import { environmentLayout } from "./environmentLayout";
 import { environmentLooks } from "./environmentLooks";
 import { environmentReader } from "./environmentReader";
@@ -65,18 +67,28 @@ export function installEnvironment(
   type Key = IAutoMovieCompilerEnvironment.IKey;
   type Told = IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">;
   type Result<T> = IAutoMovieResult<T, Told, T | null>;
-  interface IRetained {
+  /** A layout as the session keeps it, which every compiled snapshot of an equal place reads. */
+  interface IPlace {
     readonly state: IEnvironmentState;
+    readonly within: ReturnType<typeof collisionIndex<IEnvironmentState["collisions"][number]>>;
+  }
+  interface IRetained extends IPlace {
     readonly instances: readonly IAutoMovieCompilerEnvironment.IInstances[];
-    readonly query: ReturnType<typeof collisionIndex<IEnvironmentState["collisions"][number]>>;
-    readonly worldKey: string;
     readonly placements: IAutoMovieCompiledEnvironment["placements"];
   }
+  /** An input of a layout behind the digest of its key, so that no record holds the models. */
+  interface IAsked {
+    readonly input: IEnvironmentInput;
+    readonly key: string;
+  }
   const retainedSlot: symbol = Symbol("environment.snapshot");
-  const layout = registry.register<IEnvironmentInput, IEnvironmentState, AutoMovieEnvironmentFindingKind,
+  const layout = registry.register<IAsked, IEnvironmentState, AutoMovieEnvironmentFindingKind,
     IEnvironmentState | null>({
     name: "environment.layout",
-    execute(context, { input }) {
+    key: ({ key }) => key,
+    // Its readers see the kept one itself, so none of them may write into it.
+    frozen: true,
+    execute(context, { input: { input } }) {
       const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieEnvironmentFindingKind>[] =
         finiteInputs("environment.layout", input.source);
       // What holds a number that is none is left out: an entry, a coupling, a set of lights or the frame of the site.
@@ -101,6 +113,18 @@ export function installEnvironment(
         environmentFaults(error, []).forEach(tell);
         return { success: false, value: null, errors, ...heard };
       }
+    },
+  });
+  const place = registry.register<IAsked, IPlace, AutoMovieEnvironmentFindingKind, IPlace | null>({
+    name: "environment.place",
+    key: ({ key }) => key,
+    opaque: true,
+    equals: (before, after) => before.state === after.state,
+    execute(context, key) {
+      const laid = layout(context, key);
+      if (laid.value === null) return unanswered(laid);
+      const value: IPlace = { state: laid.value, within: collisionIndex(laid.value.collisions) };
+      return laid.success ? { ...laid, value } : { ...laid, value };
     },
   });
   const navigation = registry.register<Pick<IEnvironmentState, "patches" | "portals"> &
@@ -211,7 +235,7 @@ export function installEnvironment(
       spaceLayers: (key) => read(key, (state) => state.layers),
       instances: (key) => ask(key, ({ instances }) => environmentAttempt("environment.instances", () =>
         instances.map(({ prototypes, ...set }) =>
-          ({ ...structuredClone(set), prototypes: prototypes.map((
+          ({ ...copyPlainContent(set), prototypes: prototypes.map((
             { id, model },
           ) => ({ id, model })) })))),
       props: (key) => read(key, (state) => state.props),
@@ -227,7 +251,7 @@ export function installEnvironment(
           if (!draw.success) errors.push(...draw.errors);
         }
         // A ground that cannot be drawn is told, and everything else is drawn.
-        const value = structuredClone(state.layout.placements.flatMap((
+        const value = copyPlainContent(state.layout.placements.flatMap((
           { id },
         ) => drawings.get(id) ?? []));
         return errors.length ? { success: false, value, errors } : { success: true, value };
@@ -245,14 +269,14 @@ export function installEnvironment(
         return state.lights.length || images.length ? { lights: state.lights, image: images[0] ?? null } : null;
       }),
       lightSets: (key) => read(key, (state) => state.sets),
-      collisionWorld: (key) => read(key, (state, view) => ({
-        key: view.worldKey, anchored: state.collisions.filter((s) => s.anchored),
+      collisionWorld: (key) => read(key, (state) => ({
+        key: state.worldKey, anchored: state.collisions.filter((s) => s.anchored),
         movable: state.collisions.filter((s) => !s.anchored),
       })),
       collisionWithin: ({ environment, bound }) => read(environment, (
         _,
         view,
-      ) => view.query(bound)),
+      ) => view.within(bound)),
       ground: ({ environment, ...point }) => read(environment, (
         state,
         _,
@@ -334,7 +358,19 @@ export function installEnvironment(
         environmentAttempt("environment.prepare", (tell) => environmentReader(state, input, tell))),
     };
 
+    /** Compile within one request, so that the store gives up no model before the layout has read it. */
     function compile(
+      key: string | IAutoMovieEnvironmentDeclaration | IAutoMovieCompilerSelection<"environment">,
+    ): Result<IAutoMovieCompiledEnvironment> {
+      const compiled: { answer?: Result<IAutoMovieCompiledEnvironment> } = {};
+      const asked = request.run<null, AutoMovieEnvironmentFindingKind>({}, () => {
+        compiled.answer = assemble(key);
+        return { success: true, value: null };
+      });
+      return compiled.answer ?? unanswered(asked);
+    }
+
+    function assemble(
       key: string | IAutoMovieEnvironmentDeclaration | IAutoMovieCompilerSelection<"environment">,
     ): Result<IAutoMovieCompiledEnvironment> {
       const local = typeof key === "object" && "type" in key ? key : undefined;
@@ -349,19 +385,16 @@ export function installEnvironment(
         return { success: false, value: null, errors: data.success ? [] : data.errors };
       const input = data.value;
       const result = bound.run({ selection }, (context) =>
-        layout(context, { input }),
+        place(context, { input: { input, key: context.digest(environmentKey(input)) } }),
       );
       const errors = [
         ...data.success ? [] : data.errors,
         ...result.success ? [] : result.errors,
       ];
-      const state = result.value;
-      if (state === null) return { success: false, value: null, errors };
-      const world = bound.run<string, "range">({ selection }, (context) =>
-        ({ success: true, value: context.digest(state.collisions) }));
-      if (!world.success) return world;
-      // The data boundary clones buffers. Reattach the actual compiler-owned
-      // publication handles to the detached occurrence rows after that boundary.
+      if (result.value === null) return { success: false, value: null, errors };
+      const { state } = result.value;
+      // The kept layout holds copies of the publications. Put the compiler's own ones, which
+      // can be asked for more, into the rows that are handed out.
       const models: IPathTree<string, IAutoMovieModelPublication> = {
         next: new Map(),
       };
@@ -369,13 +402,13 @@ export function installEnvironment(
         pathNode(models, handleOf(publication)).value = publication;
       const snapshot: IAutoMovieCompiledEnvironment = {
         id: state.layout.id,
-        scope: structuredClone(state.layout.scope),
-        spaces: structuredClone(state.layout.spaces),
+        scope: copyPlainContent(state.layout.scope),
+        spaces: copyPlainContent(state.layout.spaces),
         key: state.layout.key,
         placements: state.layout.placements.map((placement) => {
           const { model, ...rest } = placement;
           return {
-            ...structuredClone(rest),
+            ...copyPlainContent(rest),
             model: model
               ? pathValue(models, handleOf(model))!
               : null,
@@ -388,10 +421,8 @@ export function installEnvironment(
         ({ id, model: pathValue(models, handleOf(model))! })) }));
       Object.defineProperty(snapshot, retainedSlot, {
         value: {
-          state,
+          ...result.value,
           instances,
-          query: collisionIndex(state.collisions),
-          worldKey: world.value,
           placements: snapshot.placements,
         } satisfies IRetained,
         enumerable: false,
@@ -503,7 +534,7 @@ export function installEnvironment(
     ): Result<Value> {
       return ask(key, (view) =>
         environmentAttempt("environment.read", (tell) =>
-          structuredClone(operation(view.state, view, tell)),
+          copyPlainContent(operation(view.state, view, tell)),
         ),
       );
     }

@@ -36,6 +36,8 @@ export interface IEnvironmentState {
   /** The grounds of the placed models, which move with them. */
   readonly grounds: IEnvironmentState.IGround[];
   readonly collisions: IAutoMovieEnvironmentCollisionShape[];
+  /** The name of the collision shapes by their content. */
+  readonly worldKey: string;
   readonly lights: IAutoMovieEnvironmentLightSet.IEmitter[];
   readonly sets: IAutoMovieEnvironmentLightSet[];
   readonly drawings: IAutoMovieCompilerEnvironment.IDraw[];

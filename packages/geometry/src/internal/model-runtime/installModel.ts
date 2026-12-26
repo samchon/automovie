@@ -43,6 +43,7 @@ import type { IModelInput } from "./IModelInput";
 import type { IModelMount } from "./IModelMount";
 import type { IModelRecord } from "./IModelRecord";
 import type { IModelSlot } from "./IModelSlot";
+import { LENT_PRODUCT } from "./LENT_PRODUCT";
 import { MODEL_CONTENTS } from "./MODEL_CONTENTS";
 import { admitModelAsset } from "./admitModelAsset";
 import { assembleModel } from "./assembleModel";
@@ -375,33 +376,49 @@ export function installModel(
     });
   }
   // A publication holds the kept record itself, so content projections compute
-  // lazily on demand without duplicating the full record in the cache.
-  const published = registry.register<{ readonly target: Target }, Published, Finding, Published | null>({
-    name: "model.publication", opaque: true,
-    // The database keeps the object of an equal record.
-    equals: (before, after) => before.record === after.record,
-    execute: (context, { input: { target } }) => publish(context, target),
+  // lazily on demand without duplicating the full record in the cache. It belongs to what
+  // was bound, so two seeds that give a model the same sizes share it with its key.
+  const drawn = registry.register<IModelInput | Asset, Published, Finding, Published | null>({
+    name: "model.drawing", opaque: true, equals: isSameRecord,
+    execute(context, { input }) {
+      const result: Relative<IModelRecord> = build(context, { success: true, value: input });
+      if (result.value === null) return unanswered(result);
+      const record: IModelRecord = result.value;
+      const frozen: ReturnType<typeof freezeDrawings> = freezeDrawings(record.model.parts);
+      let key: string | undefined;
+      const value: Published = {
+        record,
+        frozen: () => frozen,
+        key: () => {
+          key ??= modelKey(record);
+          return key;
+        },
+      };
+      return result.success ? { ...result, value } : { ...result, value };
+    },
+  });
+  const published = registry.register<{ readonly target: Exclude<Target, Published> }, Published, Finding, Published | null>({
+    name: "model.publication", opaque: true, equals: isSameRecord,
+    execute: (context, { input: { target } }) => {
+      const bound: Relative<IModelInput | Asset> = "supplied" in target
+        ? { success: true, value: target.supplied }
+        : binding(context, { input: target.lookup });
+      return modelResult("model.bind", (issues): Published =>
+        issues.take(drawn(context, { input: issues.take(bound) })));
+    },
   });
   /** Load a record together with the drawings of it that can be handed out as they are. */
   function publish(
     context: IAutoMovieCompilerQueryContext,
     target: Target,
   ): Relative<Published> {
-    if ("record" in target) return { success: true, value: target };
-    const result: Relative<IModelRecord> = load(context, target);
-    if (result.value === null) return unanswered(result);
-    const frozen: ReturnType<typeof freezeDrawings> = freezeDrawings(result.value.model.parts);
-    const record: IModelRecord = result.value;
-    let key: string | undefined;
-    const value: Published = {
-      record,
-      frozen: () => frozen,
-      key: () => {
-        key ??= modelKey(record);
-        return key;
-      },
-    };
-    return result.success ? { ...result, value } : { ...result, value };
+    return "record" in target
+      ? { success: true, value: target }
+      : published(context, { input: { target } });
+  }
+  /** The database keeps the object of an equal record. */
+  function isSameRecord(before: Published, after: Published): boolean {
+    return before.record === after.record;
   }
   return (request: IAutoMovieCompilerRequest): IAutoMovieCompilerModel => {
     const view: IAutoMovieCompilerModel & {
@@ -409,13 +426,14 @@ export function installModel(
         source: Source,
         seed?: number,
       ) => Result<IAutoMovieModelPublication>;
+      [LENT_PRODUCT]: typeof product;
     } = {
       compile: (source) => view[ENVIRONMENT_MODEL](source),
       [ENVIRONMENT_MODEL](
         source: Source,
         seed?: number,
       ): Result<IAutoMovieModelPublication> {
-        const result = read(source, (context, target) => published(context, { input: { target } }), seed);
+        const result = read(source, publish, seed);
         // An opaque answer comes back uncopied; detach the public model so caller mutations
         // cannot corrupt the cached compiler record.
         if (result.value === null) return unanswered(result);
@@ -442,6 +460,7 @@ export function installModel(
           (issues) => modelReader(record, preparation, issues, frozen())));
       },
       product,
+      [LENT_PRODUCT]: (...args) => project(args, (value) => value),
       checkForm(source, expectation) {
         // The input of a query is told apart by its content, which a function has none of.
         return read(source, (context, target) => formCheck(context, { input: {
@@ -465,6 +484,16 @@ export function installModel(
     function product(
       ...args: Product
     ): Result<IAutoMovieModelProducts[keyof IAutoMovieModelProducts]> {
+      return project(args, copyPlainContent);
+    }
+
+    /** Read one product, which `own` detaches from the record of a publication. */
+    function project<const T extends Product>(
+      args: T, own: <Value>(value: Value, frozen: ReturnType<typeof freezeDrawings>) => Value,
+    ): Result<IAutoMovieModelProducts[T[1]["type"]]>;
+    function project(
+      args: Product, own: <Value>(value: Value, frozen: ReturnType<typeof freezeDrawings>) => Value,
+    ): Result<IAutoMovieModelProducts[keyof IAutoMovieModelProducts]> {
       const [source, demand] = args;
       const slot: IModelSlot | undefined = typeof source === "object" && !("key" in source)
         ? kinds.get("target" in source ? source.target : source.type)
@@ -479,13 +508,13 @@ export function installModel(
         ] };
         // Project a live selector before crossing the database's copy boundary.
         // A publication already names its record, so compute content projections on demand
-        // and return a detached copy with the frozen drawings, so caller mutation cannot corrupt the cached record.
+        // and hand out a detached copy with the frozen drawings, so caller mutation cannot corrupt the cached record.
         if (!("record" in target))
           return projection(context, { input: { target, demand } });
         if (isContentDemand(demand))
           return compute(context, MODEL_CONTENTS[demand.type](target.record), demand);
         return modelAttempt("model.product", (issues) =>
-          copyPlainContent(modelProduct(target.record, demand, issues), target.frozen()),
+          own(modelProduct(target.record, demand, issues), target.frozen()),
         );
       });
     }

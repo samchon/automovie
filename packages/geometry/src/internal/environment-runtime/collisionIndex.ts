@@ -42,9 +42,8 @@ export function collisionIndex<T extends Pick<IAutoMovieEnvironmentCollisionShap
 
   function build(indices: number[]): IBranch {
     const index: number = indices[0]!;
-    const bounds: IAutoMovieWorldBounds = structuredClone(
-      shapes[index]!.bounds,
-    );
+    const { min, max }: IAutoMovieWorldBounds = shapes[index]!.bounds;
+    const bounds: IAutoMovieWorldBounds = { min: { ...min }, max: { ...max } };
     if (indices.length === 1) return { bounds, index, children: [] };
     for (const i of indices) {
       const b = shapes[i]!.bounds;

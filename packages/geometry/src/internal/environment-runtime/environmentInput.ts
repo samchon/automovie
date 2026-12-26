@@ -14,6 +14,7 @@ import { deriveSeed } from "../counter-random/deriveSeed";
 import { familyFinding } from "../family/familyFinding";
 import { holdsChoice } from "../family/holdsChoice";
 import { ENVIRONMENT_MODEL } from "../model-runtime/ENVIRONMENT_MODEL";
+import { LENT_PRODUCT } from "../model-runtime/LENT_PRODUCT";
 import { statedLaws } from "../model-runtime/statedLaws";
 import type { IPathTree } from "../path-tree/IPathTree";
 import { ownerPath } from "../path-tree/ownerPath";
@@ -40,6 +41,7 @@ export function environmentInput(
       selection: IAutoMovieCompilerModel.ISource,
       seed?: number,
     ) => ReturnType<IAutoMovieCompilerModel["compile"]>;
+    [LENT_PRODUCT]: IAutoMovieCompilerModel["product"];
   };
   const scope: readonly IAutoMovieCompilerOwner[] = selection.scope ?? [];
   const root = request.run<IEnvironmentInput["source"], "reference" | "unsupported" | "duplicate", IEnvironmentInput["source"] | null>({ selection }, (
@@ -226,15 +228,16 @@ export function environmentInput(
           missing = true;
           continue;
         }
-        const scene = model.product(publication.value, { type: "scene" });
-        const fixed = model.product(publication.value, { type: "fixedParts" });
+        // The layout only reads them, and what it answers is copied where it is kept.
+        const scene = model[LENT_PRODUCT](publication.value, { type: "scene" });
+        const fixed = model[LENT_PRODUCT](publication.value, { type: "fixedParts" });
         const joints = kind.still
           ? { success: true as const, value: [] }
-          : model.product(publication.value, { type: "joints" });
+          : model[LENT_PRODUCT](publication.value, { type: "joints" });
         const rig = kind.still
           ? { success: true as const, value: null }
-          : model.product(publication.value, { type: "statedRig" });
-        const solids = model.product(publication.value, { type: "solids" });
+          : model[LENT_PRODUCT](publication.value, { type: "statedRig" });
+        const solids = model[LENT_PRODUCT](publication.value, { type: "solids" });
         for (const result of [scene, fixed, joints, rig, solids])
           if (!result.success) hand(result.errors);
         if (

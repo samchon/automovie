@@ -1,196 +1,17 @@
-import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
 import type {
-  IAutoMovieCompilerModel,
-  IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
-  IAutoMovieCompilerRequest,
-  IAutoMovieDeclaration,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 
-import { installModel } from "./installModel";
-import { modelKey } from "./modelKey";
-
-vi.mock(import("./modelKey"), async (original) => ({ modelKey: vi.fn((await original()).modelKey) }));
-
-interface ICachedHarness {
-  readonly view: IAutoMovieCompilerModel;
-  readonly executions: Map<string, number>;
-  readonly services: Map<string, number>;
-  set(declaration: IAutoMovieModelDeclaration): void;
-  resetCounts(): void;
-}
-
-/**
- * Cache-capable harness with per-query dependency tracking and service counters.
- *
- * Pure queries (`model.form`, `model.draw`, `model.contentProduct`) depend only
- * on their input key, while declaration-reading queries (`model.bind`,
- * `model.product`, `model.publication`) record which declaration revision they
- * observed and reuse cached answers across unchanged reads.
- */
-function createCachedModelHarness(): ICachedHarness {
-  const store = new Map<string, { revision: number; value: IAutoMovieModelDeclaration }>();
-  const cache = new Map<
-    string,
-    {
-      readonly result: unknown;
-      readonly opaque: boolean;
-      readonly reads: ReadonlyMap<string, number>;
-    }
-  >();
-  const executions = new Map<string, number>();
-  const services = new Map<string, number>();
-  const activeReads: Map<string, number>[] = [];
-
-  const registry: IAutoMovieCompilerRegistry = {
-    register(definition) {
-      return (context, key) => {
-        const projected: unknown = definition.key
-          ? definition.key(key.input)
-          : key.input;
-        const cacheKey: string = `${definition.name}:${JSON.stringify(projected)}`;
-        const entry = cache.get(cacheKey);
-        if (entry) {
-          let valid: boolean = true;
-          for (const [id, rev] of entry.reads) {
-            if ((store.get(id)?.revision ?? -1) !== rev) {
-              valid = false;
-              break;
-            }
-          }
-          if (valid) {
-            const parent = activeReads[activeReads.length - 1];
-            if (parent) {
-              for (const [id, rev] of entry.reads) parent.set(id, rev);
-            }
-            return (
-              entry.opaque ? entry.result : structuredClone(entry.result)
-            ) as never;
-          }
-        }
-        executions.set(definition.name, (executions.get(definition.name) ?? 0) + 1);
-        const ownReads = new Map<string, number>();
-        activeReads.push(ownReads);
-        let result: unknown;
-        try {
-          result = definition.execute(context, key);
-        } finally {
-          activeReads.pop();
-        }
-        const parent = activeReads[activeReads.length - 1];
-        if (parent) {
-          for (const [id, rev] of ownReads) parent.set(id, rev);
-        }
-        const opaque: boolean = Boolean(definition.opaque);
-        cache.set(cacheKey, {
-          result: opaque ? result : structuredClone(result),
-          opaque,
-          reads: ownReads,
-        });
-        return (opaque ? result : structuredClone(result)) as never;
-      };
-    },
-  };
-
-  const bind = installModel(registry, []);
-  const request: IAutoMovieCompilerRequest = {
-    model: undefined as unknown as IAutoMovieCompilerModel,
-    environment: undefined as unknown as IAutoMovieCompilerRequest["environment"],
-    motion: undefined as unknown as IAutoMovieCompilerRequest["motion"],
-    staging: undefined as unknown as IAutoMovieCompilerRequest["staging"],
-    with() {
-      return request;
-    },
-    run(site, operation) {
-      const local: IAutoMovieDeclaration | undefined = site.local;
-      const context: IAutoMovieCompilerQueryContext = {
-        digest(value: unknown): string {
-          return JSON.stringify(value) ?? "";
-        },
-        size(value: unknown): number {
-          return (JSON.stringify(value) ?? "").length;
-        },
-        member(type, id) {
-          if (type !== "model") return undefined;
-          let decl: IAutoMovieModelDeclaration | undefined;
-          if (local && local.type === "model" && local.id === id) {
-            decl = local;
-            activeReads[activeReads.length - 1]?.set(`local:${id}`, -2);
-          } else {
-            const stored = store.get(id);
-            if (!stored) return undefined;
-            decl = stored.value;
-            activeReads[activeReads.length - 1]?.set(id, stored.revision);
-          }
-          const record: Record<string, unknown> = decl as unknown as Record<
-            string,
-            unknown
-          >;
-          return {
-            id: decl.id,
-            field(name: string) {
-              return Object.hasOwn(record, name)
-                ? { value: record[name] }
-                : undefined;
-            },
-            child() {
-              return undefined;
-            },
-          } as unknown as ReturnType<IAutoMovieCompilerQueryContext["member"]>;
-        },
-        index() {
-          return [];
-        },
-        service(name, fn, input) {
-          services.set(name, (services.get(name) ?? 0) + 1);
-          return fn(input);
-        },
-      };
-      return operation(context) as never;
-    },
-  };
-
-  return {
-    view: bind(request),
-    executions,
-    services,
-    set(declaration: IAutoMovieModelDeclaration): void {
-      const prev: number = store.get(declaration.id)?.revision ?? 0;
-      store.set(declaration.id, { revision: prev + 1, value: declaration });
-    },
-    resetCounts(): void {
-      executions.clear();
-      services.clear();
-    },
-  };
-}
-
-function baseModel(
-  overrides: Partial<IAutoMovieModelDeclaration> = {},
-): IAutoMovieModelDeclaration {
-  return {
-    type: "model",
-    id: "widget",
-    name: "Widget",
-    draw: { family: "widget", units: { width: "m" }, fixed: { width: 1 } },
-    physics: null,
-    parts: [
-      {
-        id: "shape",
-        color: "#111111",
-        shape: { type: "box", width: { dimension: "width" }, height: 1, depth: 1 },
-      },
-    ],
-    ...overrides,
-  };
-}
+import { createCachedModelHarness } from "../test/model/createCachedModelHarness";
+import { widgetModel } from "../test/model/widgetModel";
 
 describe("installModel products, findings, isolation, and caching", () => {
   test("reports all independent bind, assembly, and fit findings in deterministic order with retained partial values", () => {
     const { view } = createCachedModelHarness();
-    const multiFault: IAutoMovieModelDeclaration = baseModel({
+    const multiFault: IAutoMovieModelDeclaration = widgetModel({
       parts: [
         {
           id: "badDim",
@@ -238,7 +59,7 @@ describe("installModel products, findings, isolation, and caching", () => {
   test("preserves live/published/full-record parity, mutation isolation, and cache reuse across edits", () => {
     const harness = createCachedModelHarness();
     const { view, executions, services } = harness;
-    harness.set(baseModel());
+    harness.set(widgetModel());
 
     const compiled = view.compile("widget");
     assert.equal(compiled.success, true);
@@ -279,7 +100,7 @@ describe("installModel products, findings, isolation, and caching", () => {
     // Appearance-only edit (color change) reuses cached `model.form` builds.
     harness.resetCounts();
     harness.set(
-      baseModel({
+      widgetModel({
         parts: [
           {
             id: "shape",
@@ -297,7 +118,7 @@ describe("installModel products, findings, isolation, and caching", () => {
     // Dimension edit invalidates and recomputes both draw and form.
     harness.resetCounts();
     harness.set(
-      baseModel({
+      widgetModel({
         draw: { family: "widget", units: { width: "m" }, fixed: { width: 2 } },
       }),
     );
@@ -311,7 +132,7 @@ describe("installModel products, findings, isolation, and caching", () => {
   test("gives every use of one form and every publication the same drawing, which nobody can change", () => {
     const form = { type: "bevel", width: { dimension: "width" }, height: 1, depth: 1, inset: 0.1 } as const;
     const harness = createCachedModelHarness();
-    harness.set(baseModel({
+    harness.set(widgetModel({
       parts: ["left", "right"].map((id) => ({ id, shape: { type: "box", width: 1, height: 1, depth: 1 } })),
       drawings: ["left", "right"].map((part) => ({ part, form })),
     }));
@@ -331,17 +152,32 @@ describe("installModel products, findings, isolation, and caching", () => {
 
   test("names the content of a model when its key is first read, once for each publication", () => {
     const harness = createCachedModelHarness();
-    harness.set(baseModel());
-    vi.mocked(modelKey).mockClear();
+    harness.set(widgetModel());
     const first = harness.view.compile("widget");
     const again = harness.view.compile("widget");
-    assert.ok(harness.view.product(first.value!, { type: "restExtent" }).success);
-    assert.equal(vi.mocked(modelKey).mock.calls.length, 0);
-    assert.equal(first.value!.key, again.value!.key);
-    assert.equal(first.value!.key, first.value!.key);
-    assert.equal(vi.mocked(modelKey).mock.calls.length, 1);
+    // Naming a content looks up every part of it that is written already.
+    const { has } = Map.prototype;
+    let looked: number = 0;
+    Map.prototype.has = function (this: Map<unknown, unknown>, key: unknown): boolean {
+      ++looked;
+      return has.call(this, key);
+    };
+    try {
+      const { key } = first.value!;
+      assert.notEqual(looked, 0);
+      looked = 0;
+      assert.equal(first.value!.key, key);
+      assert.equal(again.value!.key, key);
+      assert.equal(looked, 0);
+    } finally {
+      Map.prototype.has = has;
+    }
+  });
 
-    // A copy is no publication, whatever key it states.
+  test("a copy of a compiled model is no publication, whatever key it states", () => {
+    const harness = createCachedModelHarness();
+    harness.set(widgetModel());
+    const first = harness.view.compile("widget");
     const copied = harness.view.product({ ...first.value! }, { type: "restExtent" });
     assert.ok(!copied.success);
     assert.deepEqual(copied.errors.map(({ producer, kind }) => [producer, kind]), [["model.publication", "reference"]]);

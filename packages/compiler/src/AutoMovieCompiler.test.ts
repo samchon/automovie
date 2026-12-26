@@ -226,6 +226,34 @@ test("inline placements share one source index across model demands and see edit
   }
 });
 
+test("a place borrows its models, so another seed draws none again and an equal place is not laid out again", async (): Promise<void> => {
+  const { AutoMovieCompiler } = await import("./index");
+  const [entry] = stage().entries;
+  const place = (seed: number): IAutoMovieEnvironmentDeclaration =>
+    ({ ...stage(), seed, entries: [entry!, { ...entry!, id: "second" }] });
+  const count = (capacity: number | undefined, seeds: readonly number[]): readonly number[] => {
+    const runs: string[] = [];
+    const compiler = new AutoMovieCompiler({
+      ...(capacity !== undefined && { capacity }),
+      observe({ type, name }) { if (type === "execute") runs.push(name); },
+    });
+    try {
+      assert.ok(compiler.add(box(3)).success);
+      for (const [i, seed] of seeds.entries()) {
+        if (i === seeds.length - 1) runs.length = 0;
+        assert.ok(compiler.environment.compile(place(seed)).success);
+      }
+    } finally {
+      compiler.close();
+    }
+    return ["model.assembly", "model.drawing", "environment.layout"].map((name) => runs.filter((run) => run === name).length);
+  };
+  assert.deepEqual(count(undefined, [1, 2]), [0, 0, 1]);
+  assert.deepEqual(count(undefined, [1, 1]), [0, 0, 0]);
+  // A full store gives up nothing while one place is compiled, so its second entry finds the model of the first.
+  assert.deepEqual(count(1, [1]), [1, 1, 1]);
+});
+
 test("edits refuse a changed bundle and a closed entry", async (): Promise<void> => {
   const sdk: typeof import("./index") = await import("./index");
   let compilerDigest: string = "initial";
