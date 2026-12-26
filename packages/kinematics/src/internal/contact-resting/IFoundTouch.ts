@@ -24,8 +24,8 @@ export interface IFoundTouch extends Pick<ITouch, "second" | "a" | "b"> {
    * The side that carries the plane of the touch, before which the point on the other side stays. Absent
    * for two that stick, and where no joint can give way.
    *
-   * It is one point of each side. Where a side turns another corner into the other one, that is reported
-   * as an overlap and not kept out.
+   * It is one point of each side. Where a side turns another corner into the other one, that corner is
+   * a further touch.
    */
   readonly outside?: "a" | "b";
 }

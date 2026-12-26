@@ -6,6 +6,7 @@ import {
 import type {
   AutoMovieCompilerSide,
   AutoMovieResolvedNumbers,
+  IAutoMovieResolvedBody,
   IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedStatement,
@@ -22,6 +23,8 @@ import type { AutoMoviePhysicsClearanceReading } from "@automovie/physics";
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import { readerCuts } from "../clearance-measuring/readerCuts";
 import { findingsOf } from "../finding-placing/findingsOf";
+import { locateStatement } from "../finding-placing/locateStatement";
+import { stagingFinding } from "../finding-placing/stagingFinding";
 import type { IMoving } from "../frame-moving/IMoving";
 import { WORLD } from "../frame-moving/WORLD";
 import { frameMotion } from "../frame-moving/frameMotion";
@@ -38,6 +41,7 @@ import { strikesOf } from "../strike-resolving/strikesOf";
 import { arrivesAt } from "../target-solving/arrivesAt";
 import type { IFirstTouch } from "./IFirstTouch";
 import type { IFoundTouch } from "./IFoundTouch";
+import type { IOpenCrossing } from "./IOpenCrossing";
 import { countTouches } from "./countTouches";
 import { findFirstTouch } from "./findFirstTouch";
 import { isTouchPair } from "./isTouchPair";
@@ -287,9 +291,10 @@ export function findTouches(timed: ITimed, props: {
       if (entry === null || (resting && entry.distance > 0)) return [];
       const from: number | null = resting || entry.distance < 0 ? interval.start : worst;
       if (from === null || isJoined(a, b, from)) return [];
-      // A touch that lasts already keeps both outside. What it leaves is a miss and no other touch.
-      if (known.some((touch) => touch.outside !== undefined && isTouchPair(touch, a, b) &&
-        touch.second <= from && (touch.until === null || from <= touch.until))) return [];
+      // A touch that lasts already keeps one point of both outside. Only another one can come in there.
+      const lasting: readonly IFoundTouch[] = known.filter((touch) => touch.outside !== undefined && isTouchPair(touch, a, b) &&
+        touch.second <= from && (touch.until === null || from <= touch.until));
+      if (lasting.length > 0) return listCorner(a, b, statement, lasting, worst ?? from);
       const closed: AutoMoviePhysicsClearanceReading.IReading | null = from === interval.start ? entry : sample(from);
       if (closed === null || (!resting && closed.distance >= 0)) return [];
       let low: number = Math.max(opens, begin);
@@ -329,11 +334,15 @@ export function findTouches(timed: ITimed, props: {
         }
         return one.distance;
       }
-      const first: IFirstTouch | null = low === from ? { second: low, isOpen: true }
+      const first: IFirstTouch | IOpenCrossing | null = low === from ? { second: low, isOpen: true }
         : findFirstTouch({
           gapAt, from, low, tolerance, gap: closed.distance,
           cuts: allCuts(),
         });
+      if (first !== null && "gap" in first) {
+        tellCrossing(a, b, statement, first);
+        return [];
+      }
       if (first === null || (first.isOpen && explained)) return [];
       const { second, isOpen, through }: IFirstTouch = first;
       // A response can delay closing beyond the old bracket. Check for
@@ -379,6 +388,87 @@ export function findTouches(timed: ITimed, props: {
         ({ speed }: IMet): boolean => law.type === "stick" || speed > 0,
       );
     });
+  }
+
+  /**
+   * Find where another point of two solids that are kept apart at some points comes through their plane.
+   *
+   * The deepest point of the overlap is the next one that has to be kept out, until enough of them
+   * bear the pair. One that is kept already leaves a miss and no other touch.
+   *
+   * @param lasting The touches that keep the pair apart then.
+   * @param at A second at which both overlap.
+   */
+  function listCorner(
+    a: IPart,
+    b: IPart,
+    statement: number,
+    lasting: readonly IFoundTouch[],
+    at: number,
+  ): readonly IMet[] {
+    const deepest: AutoMoviePhysicsClearanceReading.IReading | null = read(a, b, at, sideAt([a, b], at), statement);
+    if (deepest === null || lasting.length >= CORNERS) return [];
+    const touch: IFoundTouch = lasting[0]!;
+    const isOnA: boolean = touch.outside === "a";
+    const [plane, held]: readonly IAutoMovieResolvedFrameFixed[] = isOnA ? [touch.a, touch.b] : [touch.b, touch.a];
+    const isHeldA: boolean = held!.body === a.body && held!.link === a.link;
+    /** Both frames in the world, or nothing where that is told. */
+    const placesAt = (frames: readonly IAutoMovieResolvedFrameFixed[], second: number): readonly IMoving[] | null => {
+      const both: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, pieces, frames, second, sideAt([a, b], second));
+      findingsOf(both).forEach((finding) => timed.passes.tell(finding, second));
+      return both.success ? both.value : null;
+    };
+    const link: IMoving | undefined = placesAt([frameOn(held!, WORLD.at)], at)?.[0];
+    if (link === undefined) return [];
+    const corner: IAutoMovieResolvedFrameFixed = frameOn(held!, relativeTo(link.at, {
+      ...WORLD.at, position: isHeldA ? deepest.pointA : deepest.pointB,
+    }));
+    if (lasting.some((one: IFoundTouch): boolean => AutoMovieGeometryVector3.distance(
+      (isOnA ? one.b : one.a).transform.position, corner.transform.position,
+    ) <= tolerance.distance)) return [];
+    const gapAt = (second: number): number | null => {
+      const both: readonly IMoving[] | null = placesAt([plane!, corner], second);
+      if (both === null) return null;
+      const { y }: IAutoMovieVector3 = relativeTo(both[0]!.at, both[1]!.at).position;
+      return isOnA ? y : -y;
+    };
+    const gap: number | null = gapAt(at);
+    if (gap === null || gap >= -tolerance.distance) return [];
+    const first: IFirstTouch | IOpenCrossing | null = findFirstTouch({
+      gapAt, from: at, low: touch.second, gap, tolerance, cuts: allCuts(),
+    });
+    if (first === null) return [];
+    if ("gap" in first) {
+      tellCrossing(a, b, statement, first);
+      return [];
+    }
+    const { second }: IFirstTouch = first;
+    const both: readonly IMoving[] | null = placesAt([plane!, corner], second);
+    if (both === null) return [];
+    // The plane leads from the first side of its touch to the other one.
+    const isAlong: boolean = touch.a.body === a.body && touch.a.link === a.link;
+    return listMet({
+      a, b, second, side: sideAt([a, b], second), moment: null, position: both[1]!.at.position,
+      normal: AutoMovieGeometryQuaternion.rotateVector(both[0]!.at.rotation, { x: 0, y: isAlong ? 1 : -1, z: 0 }),
+      statement,
+    });
+  }
+
+  /** Tell a pair that overlaps without a second at which it touched, so that its law cannot answer. */
+  function tellCrossing(a: IPart, b: IPart, statement: number, { apart, overlaps, gap }: IOpenCrossing): void {
+    const [one, other]: readonly string[] = [a, b].map(({ body, link }: IPart): string => {
+      const { id, rig }: IAutoMovieResolvedBody = staging.bodies[body]!;
+      return `${rig.links[link]!.id} of ${id}`;
+    });
+    timed.passes.tell(stagingFinding({
+      kind: "undecided",
+      severity: "warning",
+      segments: locateStatement(staging.staging.statements, staging.statements[statement]!.address),
+      value: [apart, overlaps],
+      expected: "A second at which both touch",
+      reason: `The ${one} and the ${other} are ${gap} m apart at ${apart} s and overlap at ${overlaps} s. No touch lies between both, so the law of their meeting is not played.`,
+      fix: "Let the movement of both go on without a jump there.",
+    }), overlaps);
   }
 
   /** Pairs whose loose run caught a stick meeting as an impact. */
@@ -574,6 +664,13 @@ export function findTouches(timed: ITimed, props: {
     });
   }
 }
+
+/**
+ * Points at which two solids are kept apart at most. Four bear one flat side on another one.
+ *
+ * @reference [PhysX persistent contact manifold](https://github.com/NVIDIA-Omniverse/PhysX/blob/main/physx/source/geomutils/src/pcm/GuPersistentContactManifold.cpp): `addManifoldPoint`, one deepest point is added at a time, one near a kept point is the same, and at most `GU_MANIFOLD_CACHE_SIZE` stay.
+ */
+const CORNERS: number = 4;
 
 /** A link of a body. */
 type IPart = Pick<IStrike.IStruck, "body" | "link">;

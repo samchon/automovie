@@ -1,6 +1,7 @@
 import type { IAutoMovieTolerance } from "@automovie/interface";
 
 import type { IFirstTouch } from "./IFirstTouch";
+import type { IOpenCrossing } from "./IOpenCrossing";
 
 /**
  * Go back from a second at which two things overlap to the one at which they came together.
@@ -13,7 +14,8 @@ import type { IFirstTouch } from "./IFirstTouch";
  * @param props.gapAt Metres between both, negative for an overlap, or `null` where nobody can tell.
  * @param props.from A second at which they overlap.
  * @param props.low The least second that counts.
- * @returns `null` where a distance is unknown or jumps from apart to overlapping.
+ * @returns The two seconds around it where they jump from apart to overlapping, and `null` where a
+ *   distance is unknown.
  */
 export function findFirstTouch(props: {
   readonly gapAt: (second: number) => number | null;
@@ -24,7 +26,7 @@ export function findFirstTouch(props: {
   /** The measured distance at the overlapping end. */
   readonly gap?: number;
   readonly tolerance: Pick<IAutoMovieTolerance, "time" | "distance">;
-}): IFirstTouch | null {
+}): IFirstTouch | IOpenCrossing | null {
   const { gapAt, from, low, tolerance: { time, distance } } = props;
   const most: number = Math.max(time, (from - low) / PARTS);
   let at: number = from;
@@ -70,7 +72,7 @@ export function findFirstTouch(props: {
     together: number,
     gap: number,
     togetherGap: number | null,
-  ): IFirstTouch | null {
+  ): IFirstTouch | IOpenCrossing | null {
     let [left, right, open]: [number, number, number] = [apart, together, gap];
     let closed: number | null = togetherGap;
     // A positive gap at a turn belongs to the preceding velocity on the left.
@@ -109,10 +111,11 @@ export function findFirstTouch(props: {
         prevSpread = spread;
       }
     }
-    if (right - left > time || open > distance) return null;
+    const crossing: IOpenCrossing = { apart: left, overlaps: right, gap: open };
+    if (right - left > time || open > distance) return crossing;
     if (!atCut || left !== apart) return { second: left, isOpen: false, through: right };
     // The gap closes at the boundary itself. Only the end of the bracket lies on the closing piece.
-    return closed === null || -closed > distance ? null : { second: right, isOpen: false };
+    return closed === null || -closed > distance ? crossing : { second: right, isOpen: false };
   }
 }
 

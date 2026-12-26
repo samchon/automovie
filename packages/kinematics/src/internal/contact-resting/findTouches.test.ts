@@ -205,6 +205,49 @@ describe("findTouches stick-impact guards", (): void => {
     }
   });
 
+  test("a pair that jumps into an overlap touches nowhere, and that is told with both seconds", (): void => {
+    const rig: IAutoMovieRig = createBlockRig({ id: "body", half: { x: 0.125, y: 0.125, z: 0.125 }, mass: 1, sites: [] });
+    const life: IAutoMovieMotionInterval = { start: 0, end: 2 };
+    const { staging, schedule, ...timed }: ITimed = timeStaging({
+      ...TRIAL_SETTING, id: "jump", end: atMoment("end"),
+      bodies: [placeBody("driver", rig), { ...placeBody("wall", rig), fixed: true }],
+      statements: [
+        momentAt("begin", 0), momentAt("end", life.end),
+        { type: "meeting", id: "one", during: spanOf(atMoment("begin")), law: { type: "solid", rebound: 1 },
+          a: { bodies: ["driver"] }, b: { bodies: ["wall"] } },
+      ],
+    });
+    // It stands 0.25 m before the wall for a second and 0.125 m inside of it from then on.
+    const pieces: readonly IAutoMovieResolvedPieces[] = [0, 1].map((body: number): IAutoMovieResolvedPieces => ({
+      body, interval: life, holder: -1,
+      place: body === 0 ? {
+        kind: "place", width: 3, times: Float64Array.of(0, 1, 2),
+        coefficients: Float64Array.of(0, 0, 0, 0, -0.5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -0.125, 0, 0, 0, 0, 0, 0, 0),
+      } : standCurve("place", [0, 0, 0], life),
+      attitude: standCurve("attitude", [0, 0, 0, 1], life), coordinates: [], still: new Float64Array(0),
+    }));
+    const prepared: ReturnType<typeof AutoMovieKinematicsClearanceMeasuring.prepare> = AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: staging.bodies.map((one: IAutoMovieResolvedBody): IAutoMovieResolvedRig => one.rig) });
+    assert.ok(prepared.success);
+    const measured: ReturnType<typeof AutoMovieKinematicsClearanceMeasuring.measure> = AutoMovieKinematicsClearanceMeasuring.measure({
+      staging, schedule, pieces, moving: [{ body: 0, interval: life }], later: [], last: null, prepared: prepared.value,
+    });
+    assert.ok(measured.success);
+    const told: (readonly [kind: string, segments: readonly (string | number)[], value: unknown, second: number | undefined])[] = [];
+    const found: IReport = findTouches({ ...timed, staging, schedule, passes: {
+      ...timed.passes, tell: ({ kind, segments, value }, second) => void told.push([kind, segments, value, second]),
+    } }, {
+      pieces, begin: 0, counts: new Map(), touches: [], write: (): null => null, ends: (): Float64Array => Float64Array.of(life.end, life.end),
+      measured: measured.value,
+    });
+    assert.deepEqual([found.next, found.fresh.length, found.open.length], [null, 0, 0]);
+    assert.equal(told.length, 1, JSON.stringify(told));
+    const [kind, segments, value, second] = told[0]!;
+    assert.deepEqual([kind, segments], ["undecided", ["statements", 2]]);
+    const [apart, overlaps] = value as readonly [number, number];
+    assert.ok(apart <= 1 && overlaps >= 1 && overlaps - apart <= TRIAL_SETTING.tolerance.time, JSON.stringify(told));
+    assert.equal(second, overlaps);
+  });
+
   test("a crossing prepares its pair once and uses each measured pose once", (): void => {
     const rig: IAutoMovieRig = createBlockRig({ id: "piece", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
     function observe(count: number, pairs: number, together: boolean): ICount {

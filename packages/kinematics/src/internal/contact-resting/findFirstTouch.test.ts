@@ -10,7 +10,7 @@ const tolerance = { time: 0.001, distance: 0.005 };
 describe("The first touch before an overlap", (): void => {
   test("a positive gap inside the distance tolerance still precedes contact", (): void => {
     const first: ReturnType<typeof findFirstTouch> = findFirstTouch({ gapAt: (second: number): number => 0.004 - 0.01 * second, from: 1, low: 0, tolerance });
-    assert.ok(first && !first.isOpen);
+    assert.ok(first && "second" in first && !first.isOpen);
     near(first.second, 0.4, tolerance.time, "the first zero");
   });
 
@@ -25,7 +25,7 @@ describe("The first touch before an overlap", (): void => {
       low: 1, from: 1 + 4 * Number.EPSILON, cuts: [cut],
       tolerance: { ...tolerance, time: Number.EPSILON / 4 },
     });
-    assert.equal(first, null, "a jump over zero is not a touch");
+    assert.ok(first && "gap" in first && first.apart === cut && first.overlaps > cut, "a jump over zero is not a touch");
     assert.equal(seen[0], cut);
     assert.ok(seen.length <= 2);
   });
@@ -52,7 +52,7 @@ describe("The first touch before an overlap", (): void => {
     const fromBegin: ITrial = run(0);
     const report: string = JSON.stringify({ fromClear, fromBegin });
     for (const { first } of [fromClear, fromBegin]) {
-      assert.ok(first && !first.isOpen, report);
+      assert.ok(first && "second" in first && !first.isOpen, report);
       near(first.second, 0.91, tolerance.time, report);
     }
   });
@@ -60,7 +60,7 @@ describe("The first touch before an overlap", (): void => {
   test("two that come together are found where nothing lies between them any more", (): void => {
     for (const speed of [0.5, 40]) {
       const first: ReturnType<typeof findFirstTouch> = findFirstTouch({ gapAt: (second: number): number => speed * (2 - second), from: 3, low: 0, tolerance });
-      assert.equal(first?.isOpen, false);
+      assert.ok(first && "second" in first && !first.isOpen);
       assert.ok(first.second <= 2);
       near(speed * (2 - first.second), 0, tolerance.distance, "the gap that is left");
       near(first.second, 2, tolerance.time, "the second");
@@ -75,7 +75,7 @@ describe("The first touch before an overlap", (): void => {
         gapAt: (second: number): number => Number.EPSILON + (second < 2 ? before : 1) * (2 - second),
         from: 2.5, low: 0, cuts: [2], tolerance,
       });
-      assert.ok(first && !first.isOpen, `closing at ${before} m/s before the boundary`);
+      assert.ok(first && "second" in first && !first.isOpen, `closing at ${before} m/s before the boundary`);
       assert.ok(first.second > 2, "the piece before the boundary does not tell the closing speed");
       near(first.second, 2, tolerance.time, "the second");
     }
@@ -83,27 +83,28 @@ describe("The first touch before an overlap", (): void => {
 
   test("of two touches the later one belongs to the overlap", (): void => {
     const first: ReturnType<typeof findFirstTouch> = findFirstTouch({ gapAt: (second: number): number => AutoMovieGeometryMath.cos(Math.PI * second), from: 2.8, low: 0, tolerance });
-    near(first!.second, 2.5, tolerance.time, "the second");
+    assert.ok(first && "second" in first);
+    near(first.second, 2.5, tolerance.time, "the second");
   });
 
   test("what touches from the least second on has no first touch", (): void => {
     assert.deepEqual(findFirstTouch({ gapAt: () => -0.1, from: 3, low: 1, tolerance }), { second: 1, isOpen: true });
   });
 
-  test("a jump into an overlap is no touch, and neither is a distance that nobody knows", (): void => {
+  test("a jump into an overlap is no touch and gives the seconds around it, and a distance that nobody knows gives nothing", (): void => {
     let jumpCalls: number = 0;
-    assert.equal(
-      findFirstTouch({
-        gapAt: (second: number): number => {
-          ++jumpCalls;
-          return second < 2 ? 1 : -1;
-        },
-        from: 3,
-        low: 0,
-        tolerance,
-      }),
-      null,
-    );
+    const jump: ReturnType<typeof findFirstTouch> = findFirstTouch({
+      gapAt: (second: number): number => {
+        ++jumpCalls;
+        return second < 2 ? 1 : -1;
+      },
+      from: 3,
+      low: 0,
+      tolerance,
+    });
+    assert.ok(jump && "gap" in jump);
+    assert.equal(jump.gap, 1);
+    assert.ok(jump.apart < 2 && jump.overlaps >= 2 && jump.overlaps - jump.apart <= tolerance.time, JSON.stringify(jump));
     assert.ok(jumpCalls < 30, `expected bounded evaluations on jump, got ${jumpCalls}`);
     assert.equal(findFirstTouch({ gapAt: () => null, from: 3, low: 0, tolerance }), null);
   });

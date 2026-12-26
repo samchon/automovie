@@ -18,6 +18,7 @@ import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
+import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { supportRig } from "../test/support/supportRig";
 import { meetAt } from "../test/trial/meetAt";
 import { momentAt } from "../test/trial/momentAt";
@@ -133,6 +134,65 @@ describe("A head on two rails that dips into the block for a moment", (): void =
       near(y - drive.height, Math.max(drive.stops, wayAt(second)), TRIAL_SETTING.tolerance.distance, `the head at ${second} s of ${detail}`);
     }
   });
+});
+
+test("a head that a goal brings to the block stays on it where its keys lead on into it", (): void => {
+  const drive: IDrive = DRIVES[0]!;
+  const stage: IAutoMovieStaging = stageOf(drive);
+  // The keys alone are at -0.13 m by then. The low face of the head has to be on the top of the block.
+  const HITS: number = 0.5;
+  const face = { ...TRIAL_ORIGIN, position: { x: 0, y: drive.tip.y - drive.half.y, z: 0 } };
+  const staging: IAutoMovieStaging = {
+    ...stage,
+    bodies: stage.bodies.map((body) => body.id !== "drive" || body.rig?.type !== "rig" ? body : {
+      ...body, rig: { ...body.rig, sites: [{ id: "face", material: "surface", surface: { type: "point" }, on: { type: "link", id: "head", frame: face } }] },
+    }),
+    statements: [...stage.statements, momentAt("hits", HITS), goalOnPlace("strikes", atMoment("hits"), onBody("drive", "face"), { x: 0, y: 0, z: 0 })],
+  };
+  const { valueAt, detail } = play(staging, play(staging, []).touches);
+  const { distance } = TRIAL_SETTING.tolerance;
+  near(valueAt(HITS), drive.stops, distance, `the goal of ${detail}`);
+  for (let step: number = 0; step <= 60; ++step)
+    assert.ok(valueAt((END * step) / 60) >= drive.stops - distance, `${valueAt((END * step) / 60)} m at ${(END * step) / 60} s of ${detail}`);
+  near(valueAt(END), 0, distance, "it goes back with its keys");
+});
+
+test("a head that turns another corner into the block stays outside with both", (): void => {
+  // A head 0.2 m wide goes down on its rail until its middle is level with the top of the block and back,
+  // while it turns from 40 to -40 degrees. One of its low corners comes in first. Held at the top alone,
+  // it lets the other one in by 0.2 sin(a), which is 0.028 m where the way of the first is back.
+  const HALF: IAutoMovieVector3 = { x: 0.1, y: 0.05, z: 0.05 };
+  const drive: IDrive = { ...DRIVES[0]!, tip: { x: 0, y: 0, z: 0 }, half: HALF, far: -0.4 };
+  const stage: IAutoMovieStaging = stageOf(drive, ["sinks", "turns"]);
+  const staging: IAutoMovieStaging = {
+    ...stage,
+    bodies: stage.bodies.map((body) => body.id !== "drive" || body.rig?.type !== "rig" ? body : {
+      ...body, rig: { ...body.rig, joints: body.rig.joints!.map((joint) => joint.id !== "turns" ? joint : {
+        ...joint, motion: { type: "axes" as const, axes: [{ id: "way", motion: "turn" as const, rest: 0, direction: { x: 0, y: 0, z: 1 }, range: { least: -45, most: 45 } }] },
+      }) },
+    }),
+    statements: stage.statements.map((statement) => statement.type !== "base" ? statement : {
+      ...statement, keys: ([["begin", 0, 40], ["far", drive.far, 0], ["back", 0, -40]] as const).map(([moment, low, turn]) => ({
+        at: atMoment(moment), values: [{ of: "sinks", axis: "way", value: low, rate: 0 }, { of: "turns", axis: "way", value: turn, rate: -80 / END }],
+      })),
+    }),
+  };
+  const lowest = ({ placeOf }: IPlay, second: number): number =>
+    Math.min(...[-HALF.x, HALF.x].map((x) => placeOf("head", { x, y: -HALF.y, z: 0 }, second).y));
+  const seconds: readonly number[] = Array.from({ length: 61 }, (_, step) => (END * step) / 60);
+  let touches: readonly IFoundTouch[] = [];
+  let played: IPlay = play(staging, touches);
+  const { distance } = TRIAL_SETTING.tolerance;
+  assert.ok(Math.min(...seconds.map((second) => lowest(played, second))) < -2 * distance, "without a touch it goes into the block");
+  const rounds: number[] = [];
+  while (played.touches.length > 0 && rounds.length < 4) {
+    touches = played.touches;
+    rounds.push(touches.length);
+    played = play(staging, touches);
+  }
+  assert.deepEqual(rounds, [1, 2], played.detail);
+  for (const second of seconds)
+    assert.ok(lowest(played, second) >= -distance, `${lowest(played, second)} m at ${second} s of ${played.detail}`);
 });
 
 test("whatever keeps a touch from being read is told at its second", (): void => {
