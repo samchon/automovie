@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { isRolled } from "../contact-resting/isRolled";
+import { placesRootAlone } from "../contact-resting/placesRootAlone";
 import { activeAt } from "../frame-moving/activeAt";
 import type { IStated } from "../joint-keeping/IStated";
 import { freedBy } from "../joint-keeping/freedBy";
@@ -30,7 +31,8 @@ import { approachOf } from "./approachOf";
  * coupling or a path, when it reads a joint without a base there. An explicit approach
  * also needs a target for the joints a base lets it move. A wish asks for a pose also when it reads a
  * root that nothing places. A relation or a path does not do so by the root alone, because
- * the mass places that root and the joints follow. A coordinate that runs at a rate arrives
+ * the mass places that root and the joints follow. A relation that no joint can meet does, as a
+ * seat below a pelvis (`placesRootAlone`). A coordinate that runs at a rate arrives
  * nowhere, so its path asks for none.
  *
  * What opens for such a pose takes along what the couplings of its rig tie to it (`openTied`).
@@ -133,9 +135,13 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
             )
           );
         });
+      /** A body stands where it is declared at its own begin. */
+      const isSeated = (body: number): boolean =>
+        (staging.bodies[body]!.start === null || second !== seconds[staging.bodies[body]!.from]!) &&
+        active.some((number) => placesRootAlone(timed, body, number));
       const isFree = (body: number): boolean =>
         giver(body) === "rest" &&
-        ((!staging.bodies[body]!.fixed && (isWished(body) || isUnplaced(body))) ||
+        ((!staging.bodies[body]!.fixed && (isWished(body) || isUnplaced(body) || isSeated(body))) ||
           isStatedRoot(body));
 
       /** Whether rolling, a rate or a base that lets nothing go decides a coordinate. */

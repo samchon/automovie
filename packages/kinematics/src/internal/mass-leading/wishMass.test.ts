@@ -188,6 +188,16 @@ describe("How explicit mass wishes combine with solved target poses", (): void =
     near(wishes[0]!.along[0]!.direction.z, 1, 1e-12, "only the stated direction");
   });
 
+  test("a seat wants the mass over itself in the directions that it holds, and a sole beside it wants nothing", (): void => {
+    const hold: IAutoMovieDirections = { x: { type: "open" }, turnX: { type: "open" } };
+    const [seated, ...others] = collectWishes(null, 0, 0.06, true, undefined, hold);
+    assert.equal(others.length, 0);
+    assert.equal(seated!.along.length, 2, "x is open");
+    for (const { direction } of seated!.along) near(direction.x, 0, 1e-12, "held direction");
+    const up = seated!.along.find(({ direction }) => Math.abs(direction.y) > 0.5)!;
+    near(up.direction.y * up.place, loweredCentreY(0.06), 1e-6, "height of the seated mass");
+  });
+
   test("a horizontal mass wish with open height preserves the lowered vertical centre from the solved target pose", (): void => {
     const wishes = collectWishes(
       { x: { type: "held", value: 0 }, y: { type: "open" }, z: { type: "held", value: 0 } },
@@ -273,6 +283,7 @@ function collectWishes(
   drop: number,
   contact: boolean = false,
   terminalSpeed?: number,
+  seat?: IAutoMovieDirections,
 ): readonly AutoMovieKinematicsMassMovement.IWish[] {
   const at: string = terminalSpeed === undefined ? "middle" : "end";
   const weight = { type: "mass" as const, bodies: ["post"] };
@@ -286,6 +297,9 @@ function collectWishes(
     statements: [
       momentAt("begin", 0), momentAt("middle", 0.5), momentAt("end", 1),
       meetAt("stands", spanOf(atMoment("begin")), onBody("ground", "floor"), onBody("post", "sole")),
+      ...(seat === undefined
+        ? []
+        : [meetAt("rests", spanOf(atMoment(at)), onBody("ground", "floor"), onBody("post"), { hold: seat })]),
       ...(hold === null
         ? []
         : [{

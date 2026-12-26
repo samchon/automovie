@@ -1,0 +1,70 @@
+import type { IAutoMovieRig } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { ITimed } from "../leg-solving/ITimed";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { atMoment } from "../test/trial/atMoment";
+import { createBarLink } from "../test/trial/createBarLink";
+import { meetAt } from "../test/trial/meetAt";
+import { momentAt } from "../test/trial/momentAt";
+import { onBody } from "../test/trial/onBody";
+import { placeBody } from "../test/trial/placeBody";
+import { placeGround } from "../test/trial/placeGround";
+import { spanOf } from "../test/trial/spanOf";
+import { timeStaging } from "../test/trial/timeStaging";
+import { turnBy } from "../test/trial/turnBy";
+import { findTargets } from "./findTargets";
+
+/** A post on one hinged foot. */
+const createPostRig = (): IAutoMovieRig => {
+  const bar = (id: string, from: number, to: number, mass: number): ReturnType<typeof createBarLink> =>
+    createBarLink({
+      id, from: { x: 0, y: from, z: 0 }, to: { x: 0, y: to, z: 0 }, radius: 0.05, material: "surface", mass, centre: 0.5, gyration: 0.3,
+    });
+  const patch = (id: string, link: string, y: number): NonNullable<IAutoMovieRig["sites"]>[number] => ({
+    id, material: "surface",
+    surface: { type: "patch", outline: [{ x: -0.1, z: -0.1 }, { x: 0.1, z: -0.1 }, { x: 0.1, z: 0.1 }, { x: -0.1, z: 0.1 }] },
+    on: { type: "link", id: link, frame: { position: { x: 0, y, z: 0 }, rotation: turnBy("x", 180) } },
+  });
+  return {
+    type: "rig", id: "post",
+    materials: [{ id: "surface", friction: 0.6, restitution: 0, compliance: 0, damping: 0 }],
+    links: [bar("trunk", 0, 1, 9), bar("foot", -0.1, 0, 1)],
+    joints: [{
+      id: "ankle", parent: "trunk", child: "foot", frame: TRIAL_ORIGIN,
+      motion: { type: "axes", axes: [{ id: "bend", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: -40, most: 40 }, rest: 0 }] },
+    }],
+    sites: [patch("sole", "foot", -0.1), patch("seat", "trunk", 0)],
+  };
+};
+
+/** The seconds at which a pose of the post is solved with its root, while a second contact holds a part of it. */
+const rootedAt = (part: "sole" | "seat"): readonly number[] => {
+  const timed: ITimed = timeStaging({
+    ...TRIAL_SETTING, id: "seated", end: atMoment("end"),
+    bodies: [
+      placeGround(),
+      placeBody("post", createPostRig(), { place: { position: { x: 0, y: 0.1, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }),
+    ],
+    statements: [
+      momentAt("begin", 0), momentAt("sits", 1), momentAt("end", 2),
+      meetAt("stands", spanOf(atMoment("begin")), onBody("ground", "floor"), onBody("post", "sole")),
+      meetAt("rests", spanOf(atMoment("sits")), onBody("ground", "floor"), onBody("post", part), { hold: { turnX: { type: "open" } } }),
+    ],
+  });
+  const post: number = timed.staging.bodies.findIndex(({ id }) => id === "post");
+  return [
+    ...new Set(
+      timed.steps.flatMap((_, step) =>
+        findTargets(timed, step).flatMap(({ second, roots }) => (roots.includes(post) ? [second] : [])),
+      ),
+    ),
+  ];
+};
+
+test("a contact that no joint can meet asks for a pose with the root, and one below a joint leaves it to the mass", (): void => {
+  assert.deepEqual(rootedAt("seat"), [1, 2]);
+  assert.deepEqual(rootedAt("sole"), []);
+});

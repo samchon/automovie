@@ -11,16 +11,19 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
+import { holdOf } from "../contact-resting/holdOf";
 import { holdsPlace } from "../contact-resting/holdsPlace";
 import { meetByRoot } from "../contact-resting/meetByRoot";
+import { placesRootAlone } from "../contact-resting/placesRootAlone";
 import type { IMoving } from "../frame-moving/IMoving";
+import { activeAt } from "../frame-moving/activeAt";
 import { frameMotion } from "../frame-moving/frameMotion";
 import { readJointValues } from "../frame-moving/readJointValues";
 import { readPose } from "../frame-moving/readPose";
 import { speedOfPoint } from "../frame-moving/speedOfPoint";
 import { ownersOfFrame } from "../frame-owners/ownersOfFrame";
 import type { ITimed } from "../leg-solving/ITimed";
-import { findPieces } from "../piece-joining/findPieces";
+import { findPieces } from "../pose-joining/findPieces";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
 import { approachOf } from "../target-solving/approachOf";
@@ -38,6 +41,8 @@ import { supportFlights } from "./supportFlights";
  * A wish for the mass says so itself. A pose that was solved because a wish needs the root
  * says where the mass has to be then. When both ask at one second, the explicit mass wish
  * decides its stated directions. A contact alone gives no pose for the directions left open.
+ * One that no joint can meet, as a seat below a pelvis, gives the mass its place in the
+ * directions that it holds.
  *
  * Between supports the mass leads the pose. A reach or a turn in flight cannot change its
  * arc. Before solving those poses, the declared root goals already tell where to head.
@@ -119,7 +124,14 @@ export function wishMass(
     // about where the mass must go. Root goals below still supply their own axes.
     if (fliesAt(second)) continue;
     const covered: readonly IAutoMovieVector3[] = coveredAt(second);
-    if (covered.length > 0) {
+    const active: readonly number[] = [...activeAt(staging, schedule.seconds, second)];
+    // A seat gives its pelvis a place, and only in the directions that it holds. A wish for the root
+    // says where the rest of it goes.
+    const seats: readonly number[] = active.some((number) =>
+      staging.statements[number]!.statement.type === "goal" &&
+      timed.reads.statements[number]!.may.some((one) => one.body === body && one.root),
+    ) ? [] : active.filter((number) => placesRootAlone(timed, body, number));
+    if (covered.length > 0 && seats.length === 0) {
       // The contact solve also places the root when a mass goal opens it. Only a
       // separate pose request can make that placement a target for the free axes.
       const other: readonly number[] = statements.filter((number) =>
@@ -130,7 +142,15 @@ export function wishMass(
         staging.statements[number]!.statement.type === "relation",
       )) continue;
     }
-    const open: readonly IAutoMovieVector3[] = openDirections(covered);
+    const seated: IAutoMovieVector3[] = [];
+    for (const number of seats) {
+      const held: IAutoMovieStagingResult<readonly IAutoMovieVector3[]> = heldBy(number, second);
+      if (!held.success) return held;
+      seated.push(...held.value);
+    }
+    const open: readonly IAutoMovieVector3[] = seats.length === 0
+      ? openDirections(covered)
+      : basisOf([...covered, ...seated]).slice(basisOf(covered).length);
     if (open.length === 0) continue;
     // A contact or a goal can place the root independently of the joints.
     // Use the arm to the corrected centre on just those directions, so that
@@ -142,7 +162,7 @@ export function wishMass(
     )) {
       if (statements.some((number) => holdsPlace(staging, body, number))) fixed = WORLD_AXES;
       else {
-        const axes: IAutoMovieVector3[] = [];
+        const axes: IAutoMovieVector3[] = [...seated];
         for (const number of statements) {
           const goal = staging.statements[number]!;
           if (!placesRoot(goal)) continue;
@@ -177,7 +197,7 @@ export function wishMass(
       for (const axis of fixed)
         centre = AutoMovieGeometryVector3.addScaled(centre, axis, AutoMovieGeometryVector3.dot(change, axis));
     }
-    const statement: number = statements.reduce((best, one) =>
+    const statement: number = (seats.length === 0 ? statements : seats).reduce((best, one) =>
       (staging.statements[one]!.rank ?? Infinity) < (staging.statements[best]!.rank ?? Infinity)
         ? one
         : best,
@@ -422,6 +442,23 @@ export function wishMass(
     return {
       success: true,
       value: massAlong(centre, { rotation: at.rotation, isOpen }, rate),
+    };
+  }
+
+  /** Directions of the world in which a relation holds the places of its frames together. */
+  function heldBy(relation: number, second: number): IAutoMovieStagingResult<readonly IAutoMovieVector3[]> {
+    const hold = holdOf(staging, relation);
+    const frame = frameMotion(timed, pieces, [staging.statements[relation]!.frames[0]!], second, sideAt(second));
+    if (!frame.success) return frame;
+    const { rotation } = frame.value[0]!.at;
+    return {
+      success: true,
+      value: (["x", "y", "z"] as const).flatMap((name, axis) => {
+        const type = hold[name]?.type ?? "held";
+        return type === "held" || type === "kept"
+          ? [AutoMovieGeometryQuaternion.rotateVector(rotation, WORLD_AXES[axis]!)]
+          : [];
+      }),
     };
   }
 
