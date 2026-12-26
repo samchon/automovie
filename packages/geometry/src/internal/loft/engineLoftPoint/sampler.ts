@@ -8,12 +8,11 @@ import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftC
 import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
 import type { IAutoMovieSolidSurface } from "../../../geometry/solid/IAutoMovieSolidSurface";
 import * as AutoMovieGeometryLoftChainSamplingOperations from "../../../operations/AutoMovieGeometryLoftChainSamplingOperations";
-import * as AutoMovieGeometrySolidTraceOperations from "../../../operations/AutoMovieGeometrySolidTraceOperations";
+import { solidSurfacePoint } from "../../solid-trace/solidSurfacePoint";
 import { present } from "../engineLoftSection/present";
 import { lazy } from "./lazy";
 import { whole } from "./whole";
 
-const solidSurfacePoint = AutoMovieGeometrySolidTraceOperations.solidSurfacePoint;
 const admitLayerStation = AutoMovieGeometryLoftChainSamplingOperations.admitLayerStation;
 
 /**

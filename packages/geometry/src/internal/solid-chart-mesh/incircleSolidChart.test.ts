@@ -1,11 +1,9 @@
-import * as AutoMovieGeometrySolidChartMeshOperations from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
+import type { AutoMovieVector2Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
 import { incircleSolidChart } from "./incircleSolidChart";
-
-const orientSolidChart = AutoMovieGeometrySolidChartMeshOperations.orientSolidChart;
+import { orientSolidChart } from "./orientSolidChart";
 
 describe("incircleSolidChart", () => {
   test("distinguishes the centre and boundary of a circle at representable scales", () => {

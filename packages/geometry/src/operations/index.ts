@@ -5,10 +5,6 @@ export * as AutoMovieGeometryBicubicAtlasOperations from "./AutoMovieGeometryBic
 export * as AutoMovieGeometryBinary64Operations from "./AutoMovieGeometryBinary64Operations";
 export * as AutoMovieGeometryBuiltSpaceObservationOperations from "./AutoMovieGeometryBuiltSpaceObservationOperations";
 export * as AutoMovieGeometryConicOperations from "./AutoMovieGeometryConicOperations";
-export * as AutoMovieGeometryConstructionPortOperations from "./AutoMovieGeometryConstructionPortOperations";
-export * as AutoMovieGeometryConstructionProfileOperations from "./AutoMovieGeometryConstructionProfileOperations";
-export * as AutoMovieGeometryConstructionSkinOperations from "./AutoMovieGeometryConstructionSkinOperations";
-export * as AutoMovieGeometryConstructionSplitOperations from "./AutoMovieGeometryConstructionSplitOperations";
 export * as AutoMovieGeometryConvexHullOperations from "./AutoMovieGeometryConvexHullOperations";
 export * as AutoMovieGeometryCordCourseOperations from "./AutoMovieGeometryCordCourseOperations";
 export * as AutoMovieGeometryCounterRandomOperations from "./AutoMovieGeometryCounterRandomOperations";
@@ -86,12 +82,6 @@ export * as AutoMovieGeometryShadowAdmissionOperations from "./AutoMovieGeometry
 export * as AutoMovieGeometryShapeValidationOperations from "./AutoMovieGeometryShapeValidationOperations";
 export * as AutoMovieGeometrySheetMeshOperations from "./AutoMovieGeometrySheetMeshOperations";
 export * as AutoMovieGeometryShortestPathOperations from "./AutoMovieGeometryShortestPathOperations";
-export * as AutoMovieGeometrySolidChartMeshOperations from "./AutoMovieGeometrySolidChartMeshOperations";
-export * as AutoMovieGeometrySolidConstructionOperations from "./AutoMovieGeometrySolidConstructionOperations";
-export * as AutoMovieGeometrySolidCycleOperations from "./AutoMovieGeometrySolidCycleOperations";
-export * as AutoMovieGeometrySolidJoinOperations from "./AutoMovieGeometrySolidJoinOperations";
-export * as AutoMovieGeometrySolidMeshOperations from "./AutoMovieGeometrySolidMeshOperations";
-export * as AutoMovieGeometrySolidTraceOperations from "./AutoMovieGeometrySolidTraceOperations";
 export * as AutoMovieGeometrySortedSearchOperations from "./AutoMovieGeometrySortedSearchOperations";
 export * as AutoMovieGeometrySpatialSearchOperations from "./AutoMovieGeometrySpatialSearchOperations";
 export * as AutoMovieGeometrySpectralFieldOperations from "./AutoMovieGeometrySpectralFieldOperations";

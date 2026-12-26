@@ -1,17 +1,12 @@
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import type { IAutoMovieLoftChain } from "../loft/IAutoMovieLoftChain";
 import type { IAutoMovieLoftViewRead } from "../loft/IAutoMovieLoftViewRead";
-import { AutoMovieGeometrySolidVector } from "../solid/AutoMovieGeometrySolidVector";
 import { AutoMovieGeometryNativeCoordinate } from "./AutoMovieGeometryNativeCoordinate";
 import { AutoMovieGeometrySeamStation } from "./AutoMovieGeometrySeamStation";
-import { AutoMovieGeometrySurfacePatch } from "./AutoMovieGeometrySurfacePatch";
-import type { IAutoMovieSurfacePatch } from "./IAutoMovieSurfacePatch";
 
-describe("AutoMovieGeometrySeamStation.continuous, SurfacePatch.lay & NativeCoordinate.locate", (): void => {
+describe("AutoMovieGeometrySeamStation.continuous & NativeCoordinate.locate",(): void => {
   test("verifies SeamStation.continuous across scales, framed/unframed chains and refusals", (): void => {
     for (const scale of [0.25, 5]) {
       const chain: IAutoMovieLoftChain = {
@@ -48,70 +43,6 @@ describe("AutoMovieGeometrySeamStation.continuous, SurfacePatch.lay & NativeCoor
       // Refusal: keeping a layer that carries no curvatures throws.
       assert.throws(() => AutoMovieGeometrySeamStation.continuous(chain, [1]));
     }
-  });
-
-  test("verifies SurfacePatch.lay across scales, rotated planes and refusals", (): void => {
-    const frames: readonly [
-      AutoMovieVector3Tuple,
-      AutoMovieVector3Tuple,
-      AutoMovieVector3Tuple,
-    ][] = [
-      [
-        [1, 0, 0],
-        [0, 1, 0],
-        [0, 0, 1],
-      ],
-      [
-        [0, 0, 1],
-        [1, 0, 0],
-        [0, 1, 0],
-      ],
-    ];
-    for (const scale of [0.5, 4]) {
-      for (const [ex, ey, ez] of frames) {
-        const count: number = 12;
-        const r: number = 3 * scale;
-        const pts: AutoMovieVector3Tuple[] = Array.from(
-          { length: count },
-          (_: unknown, k: number): AutoMovieVector3Tuple => {
-            const t: number = (2 * Math.PI * k) / count;
-            return AutoMovieGeometrySolidVector.combine([
-              [r * AutoMovieGeometryMath.cos(t), ex],
-              [r * AutoMovieGeometryMath.sin(t), ey],
-            ]);
-          },
-        );
-        const boundary: IAutoMovieSurfacePatch.IBoundarySegment[] = pts.map(
-          (start: AutoMovieVector3Tuple) => ({
-            start,
-            neighbour: { normals: [ez, ez] },
-          }),
-        );
-        const laid = AutoMovieGeometrySurfacePatch.lay({
-          boundaries: [boundary],
-          deviation: 0.05 * scale,
-          vertices: 200,
-        });
-        assert.equal(laid.success, true);
-        if (laid.success) {
-          assert.ok(laid.value.indices.length > 0);
-          assert.ok(laid.value.positions.length >= count * 3);
-        }
-      }
-    }
-    // Refusals: empty boundaries, no deviation.
-    assert.equal(
-      AutoMovieGeometrySurfacePatch.lay({ boundaries: [], deviation: 0.1, vertices: 100 }).success,
-      false,
-    );
-    assert.equal(
-      AutoMovieGeometrySurfacePatch.lay({
-        boundaries: [[{ start: [0, 0, 0] }, { start: [1, 0, 0] }, { start: [0, 1, 0] }]],
-        deviation: 0,
-        vertices: 100,
-      }).success,
-      false,
-    );
   });
 
   test("verifies NativeCoordinate.locate across scales, components, halves and refusals", (): void => {

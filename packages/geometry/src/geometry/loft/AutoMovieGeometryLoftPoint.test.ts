@@ -1,17 +1,15 @@
 import { AutoMovieGeometryLoftChain } from "./AutoMovieGeometryLoftChain";
 import { AutoMovieGeometryLoftPoint } from "./AutoMovieGeometryLoftPoint";
 import { AutoMovieGeometryViewLoft } from "./AutoMovieGeometryViewLoft";
-import * as AutoMovieGeometrySolidConstructionOperations from "../../operations/AutoMovieGeometrySolidConstructionOperations";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { partConstructionViews } from "../../internal/solid-construction/partConstructionViews";
 import { ConstructionShapes } from "../../internal/test/engine/construction/ConstructionShapes";
 import { requireGeometryValue as admitted } from "../../internal/test/engine/geometry/requireGeometryValue";
 import type { IAutoMovieLoftChain } from "./IAutoMovieLoftChain";
 import type { IAutoMovieViewLoft } from "./IAutoMovieViewLoft";
 import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
-
-const partConstructionViews = AutoMovieGeometrySolidConstructionOperations.partConstructionViews;
 
 type V3 = [number, number, number];
 
