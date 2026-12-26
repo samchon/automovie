@@ -13,6 +13,7 @@ import { touching } from "../contact-surfaces/touching";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { declareCastors } from "../vehicle-structures/declareCastors";
+import { drawRunningGear } from "../vehicle-structures/drawRunningGear";
 import type { IWheelchairFittings } from "./IWheelchairFittings";
 import { WHEELCHAIR_ARM_STATIONS } from "./WHEELCHAIR_ARM_STATIONS";
 import { WHEELCHAIR_COLORS } from "./WHEELCHAIR_COLORS";
@@ -127,7 +128,7 @@ export function createWheelchairArchetype(
     ...(params.wheelLocks === true ? [declareWheelLocks(at)] : []),
     ...(mounted ? [declareArmMounts()] : []),
   ];
-  return {
+  const model: IAutoMovieModelDeclaration<Affordance, Dimension> = {
     type: "model",
     location: params.location,
     id: params.id ?? "wheelchair",
@@ -309,4 +310,5 @@ export function createWheelchairArchetype(
       rests: "rubber",
     },
   };
+  return drawRunningGear(model, params.detail);
 }

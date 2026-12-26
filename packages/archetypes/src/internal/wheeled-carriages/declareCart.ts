@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
+import { drawRunningGear } from "../vehicle-structures/drawRunningGear";
 import { CART_BANDS } from "./CART_BANDS";
 import { CART_COLORS } from "./CART_COLORS";
 import { CART_LIMITS } from "./CART_LIMITS";
@@ -26,7 +27,7 @@ export function declareCart(
 > {
   const { kind, build, limits, reference, catalogue } = design;
   const { forms, constraints, laws, figures } = build;
-  return {
+  const model: IAutoMovieModelDeclaration<AutoMovieArchetypeCart.Affordance, AutoMovieArchetypeCart.Dimension> = {
     type: "model",
     id: params.id ?? "cart",
     location: params.location,
@@ -84,4 +85,5 @@ export function declareCart(
       ...design.rests,
     },
   };
+  return drawRunningGear(model, params.detail, "handle", "handleSpacing");
 }

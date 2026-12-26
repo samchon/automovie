@@ -73,7 +73,7 @@ export namespace AutoMovieArchetypeHorseCart {
   /** The model's id, its animal, its free dimensions, which cart and which shafts. */
   export interface IParams extends Pick<
     AutoMovieArchetypeCart.IParams,
-    "location" | "measurements" | "animal" | "id" | "colors" | "spokes" | Dimension
+    "detail" | "location" | "measurements" | "animal" | "id" | "colors" | "spokes" | Dimension
   > {
     /**
      * Which read cart, whose own sizes stay, or a `specimen` of the author's

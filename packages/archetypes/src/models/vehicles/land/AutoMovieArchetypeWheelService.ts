@@ -3,6 +3,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+
 import type { IWheelServiceDimensions } from "../../../internal/wheel-service/IWheelServiceDimensions";
 import { WHEEL_SERVICE_COLORS } from "../../../internal/wheel-service/WHEEL_SERVICE_COLORS";
 import { WHEEL_SERVICE_SIZE } from "../../../internal/wheel-service/WHEEL_SERVICE_SIZE";
@@ -15,7 +17,7 @@ import { createWheelServiceWrench } from "../../../internal/wheel-service/create
 /** Builds mating stock parts for virtual wheel service. */
 export namespace AutoMovieArchetypeWheelService {
   /** Each part has an independent, authorable scene identity. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     /** Weighed component in kilograms. */
     mass: number;

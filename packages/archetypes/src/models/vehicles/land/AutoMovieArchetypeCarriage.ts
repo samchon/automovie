@@ -94,6 +94,7 @@ export namespace AutoMovieArchetypeCarriage {
   /** The model's id, its free dimensions and which brougham. */
   export interface IParams extends Pick<
     AutoMovieArchetypeCart.IParams,
+    | "detail"
     | "location"
     | "measurements"
     | "id"

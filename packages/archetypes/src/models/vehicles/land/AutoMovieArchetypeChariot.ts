@@ -57,6 +57,7 @@ export namespace AutoMovieArchetypeChariot {
   /** The model's id, its animal, its free dimensions and which chariot. */
   export interface IParams extends Pick<
     AutoMovieArchetypeCart.IParams,
+    | "detail"
     | "location"
     | "animal"
     | "id"

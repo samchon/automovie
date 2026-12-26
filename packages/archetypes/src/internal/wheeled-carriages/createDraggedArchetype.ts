@@ -17,6 +17,7 @@ import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import { drawRunningGear } from "../vehicle-structures/drawRunningGear";
 import { DRAGGED_COLORS } from "./DRAGGED_COLORS";
 import { DRAGGED_CONSTRAINTS } from "./DRAGGED_CONSTRAINTS";
 import { DRAGGED_LIMITS } from "./DRAGGED_LIMITS";
@@ -76,7 +77,7 @@ export function createDraggedArchetype(
 > {
   const { id, kind, location } = params;
   const form: IForm = declareForm(params);
-  return {
+  const model: IAutoMovieModelDeclaration<AutoMovieArchetypeDragged.Affordance, Dimension> = {
     type: "model",
     id: id ?? "dragged",
     location,
@@ -105,6 +106,7 @@ export function createDraggedArchetype(
     ]),
     physics: { mass: { dimension: "mass" }, material: "wood" },
   };
+  return drawRunningGear(model, params.detail, "log", "length");
 }
 
 function declareForm(params: AutoMovieArchetypeDragged.IParams): IForm {

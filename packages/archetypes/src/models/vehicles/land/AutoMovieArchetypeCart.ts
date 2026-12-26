@@ -10,6 +10,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+
 import { createCartArchetype } from "../../../internal/seeded-parameters/createCartArchetype";
 import { CART_BANDS } from "../../../internal/wheeled-carriages/CART_BANDS";
 import { CART_PART_REFERENCE } from "../../../internal/wheeled-carriages/CART_PART_REFERENCE";
@@ -771,7 +773,7 @@ export namespace AutoMovieArchetypeCart {
    * read model keeps its own figures, so a value for one of them is reported.
    */
   export interface IParams
-    extends Partial<Record<Exclude<Dimension, AnimalDimension>, number>> {
+    extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Exclude<Dimension, AnimalDimension>, number>> {
     readonly location?: IAutoMovieCompilerLocation;
 
     /**
