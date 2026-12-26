@@ -32,9 +32,16 @@ import { pruneCoveredHumanSkin } from "../internal/model/pruneCoveredHumanSkin";
 import { verifyHumanArchive } from "../internal/model/verifyHumanArchive";
 import { verifyHumanPreparation } from "../internal/model/verifyHumanPreparation";
 import type { IHumanPrunedMesh } from "../internal/skin-charts/IHumanPrunedMesh";
+import type { IAutoMovieHumanPartFactories } from "./IAutoMovieHumanPartFactories";
 
 /** Human projections installed by the model family in the shared database. */
 export namespace AutoMovieHumanModel {
+  /** Optional implementations contributed by this model provider. */
+  export interface IFactories {
+    /** Additional Human part builders for the current session. */
+    readonly human?: IAutoMovieHumanPartFactories;
+  }
+
   /** The measures of a person from which the parameter rig is placed. */
   export type IParameterRigInput = placeHumanRig.IInput;
 
@@ -168,8 +175,9 @@ export namespace AutoMovieHumanModel {
   export function verifyPreparation(
     preparation: IAutoMovieModelProducts.ISkinPreparation,
     digest: (input: unknown) => string,
+    factories?: IAutoMovieHumanPartFactories,
   ): boolean {
-    return verifyHumanPreparation(preparation, digest);
+    return verifyHumanPreparation(preparation, digest, factories);
   }
 
   /** Verify a size-admitted archive without allocating the prepared mesh. */
@@ -184,9 +192,11 @@ export namespace AutoMovieHumanModel {
    * Calculate persons, their skins and what they wear for the model service.
    *
    * @param solver Lays cloth that has no closed form. Absent, only stated fits are laid.
+   * @param factories The session's model implementations, including custom Human parts.
    */
   export function provider(
     solver?: IAutoMovieGarmentSolver,
+    factories?: IFactories,
   ): IAutoMovieCompilerModelProvider {
     return {
       products: {
@@ -195,7 +205,7 @@ export namespace AutoMovieHumanModel {
         dressing: HUMAN_PRODUCTS,
       },
       archives: ["skin"],
-      install: (registry) => installHumanModel(registry, solver),
+      install: (registry) => installHumanModel(registry, solver, factories?.human),
     };
   }
 }

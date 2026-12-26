@@ -6,6 +6,7 @@ import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 import type { IAutoMovieCompilerQueryContext, IAutoMovieModelProducts } from "@automovie/interface";
 import { test } from "vitest";
 
+import { AutoMovieHumanParameters, type IAutoMovieHumanPartFactories } from "../../index";
 import { AutoMovieHumanModel } from "../../model/AutoMovieHumanModel";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { createHumanParameterExample } from "../test/people/createHumanParameterExample";
@@ -13,6 +14,79 @@ import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHuma
 import { admitSkinConstruction } from "./admitSkinConstruction";
 import { humanSkinIdentity } from "./humanSkinIdentity";
 import { verifyHumanPreparation } from "./verifyHumanPreparation";
+
+test("supplied factories keep their revisions across shared admission, projection and replay", (): void => {
+  const shared = AutoMovieCompiler.createSharedStore({ version: "design" });
+  const prior = { type: "mass", ageYears: 34, massKg: 68 } as const;
+  const right = { factory: "studio", revision: "one" };
+  const left = { factory: "outline", revision: "1", reach: [1, 0.9, 1, 1] };
+  const design = {
+    parts: { ears: { left, right } },
+    targets: [{ name: "eyeOpening", side: "left", mm: 12 }],
+  } as const;
+  const implementation: IAutoMovieHumanPartFactories.IEar = {
+    revision: "one", outline: false,
+    prepare: () => assert.fail("A parameter read cannot request a surface."),
+  };
+  try {
+    for (const [sex, stature] of [["female", 1540], ["male", 1860]] as const) {
+      const person = AutoMovieHumanParameters.fromRecord({ sex, measures: { stature } });
+      const parameters = { ...person.parameters, design };
+      const human = { type: "human", id: "actor", parameters, prior } as const;
+      const skin = { type: "skin", id: "drawing", detail: "draw", human } as const;
+      const runs: string[] = [];
+      let saved: IAutoMovieModelProducts.ISkinPreparation | undefined;
+      for (const revision of [undefined, "one", "two", "one", undefined]) {
+        const factories = revision ? { ears: { studio: { ...implementation, revision } } } : undefined;
+        const compiler = new AutoMovieCompiler({
+          shared, modelFactories: { human: factories },
+          observe: (event) => {
+            if (event.name === "human.admittedParameters") runs.push(event.type);
+          },
+        });
+        try {
+          const prepared = compiler.model.product(skin, { type: "skinPreparation" });
+          if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+          const chosen = prepared.value.parameters.design?.parts?.ears;
+          assert.deepEqual(chosen?.left, left);
+          const admitted = AutoMovieHumanParameters.resolve(parameters, prior, factories);
+          if (revision === "one") {
+            assert.ok(admitted.success);
+            assert.deepEqual(chosen?.right, right);
+            assert.deepEqual(admitted.value.parameters.design?.parts, design.parts);
+            const { author, estimate } = admitted.value;
+            assert.deepEqual(AutoMovieHumanParameters.decode(author.identity, "auto", factories).value, author);
+            assert.deepEqual(AutoMovieHumanParameters.replay(author.identity, estimate.identity, factories).value, admitted.value);
+            assert.ok(!AutoMovieHumanParameters.restore(author.identity).success);
+            const copy = structuredClone(prepared.value);
+            assert.ok(AutoMovieHumanModel.verifyPreparation(copy, AutoMovieCompiler.digest, factories));
+            if (saved) assert.deepEqual(copy, saved);
+            saved = copy;
+          } else {
+            const field = revision ? "revision" : "factory";
+            assert.ok(!admitted.success);
+            assert.deepEqual(admitted.errors.map((entry) => entry.path), ["$.design.parts.ears.right." + field]);
+            assert.equal(chosen?.right, undefined);
+            assert.deepEqual(prepared.warnings?.filter((w) => w.segments.includes("ears")).map((w) => w.segments.slice(-2)),
+              [["right", field]]);
+            if (saved) {
+              assert.ok(!AutoMovieHumanModel.verifyPreparation(saved, AutoMovieCompiler.digest, factories));
+              const result = compiler.model.archive("skin", saved);
+              assert.ok(!result.success);
+              assert.deepEqual(result.errors.map((e) => e.segments.slice(-2)), [["right", field]]);
+            }
+          }
+        } finally {
+          compiler.close();
+        }
+      }
+      assert.deepEqual(runs.filter((kind) => kind === "execute" || kind === "reuse"),
+        ["execute", "execute", "execute", "reuse", "reuse"]);
+    }
+  } finally {
+    shared.close();
+  }
+});
 
 test("detached ear profiles reject stale and unavailable factory revisions before lookup", (): void => {
   const context = { digest: AutoMovieGeometryPlainContentOperations.digestPlainContent };

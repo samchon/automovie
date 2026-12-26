@@ -29,6 +29,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanBodyAnatomy } from "../../generation/anatomy/AutoMovieHumanBodyAnatomy";
+import type { IAutoMovieHumanPartFactories } from "../../model";
 import { figurePalms } from "../figure-rig/figurePalms";
 import { figureRig } from "../figure-rig/figureRig";
 import { figureWarnings } from "../figure-rig/figureWarnings";
@@ -96,12 +97,14 @@ import { withHumanWarnings } from "./withHumanWarnings";
 export function installHumanModel(
   registry: IAutoMovieCompilerRegistry,
   solver?: IAutoMovieGarmentSolver,
+  factories?: IAutoMovieHumanPartFactories,
 ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerModelProvider.IView {
   const cut: ReturnType<typeof AutoMovieGeometryGarment.install> = AutoMovieGeometryGarment.install(
     registry,
   );
   const registered: ReturnType<typeof installModelSkin> = installModelSkin(
     registry,
+    factories,
   );
   const body: IQuery<IBody, "anthropometry"> = registry.register<IBody, IAutoMovieModelProducts.IAnthropometry, IAutoMovieModelReader.Finding>(
     {
@@ -116,7 +119,7 @@ export function installHumanModel(
         ),
     },
   );
-  const calibration = installHumanParameters(registry, body);
+  const calibration = installHumanParameters(registry, body, factories);
   const skeleton: IQuery<readonly IAutoMovieHumanInput.IObservation[], "skeleton"> = registry.register<readonly IAutoMovieHumanInput.IObservation[], IAutoMovieHumanSharedSkeleton, IAutoMovieModelReader.Finding>(
     {
       name: "human.skeleton",

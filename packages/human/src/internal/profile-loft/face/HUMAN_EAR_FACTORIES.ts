@@ -1,19 +1,20 @@
 import type { IAutoMovieHumanParts } from "@automovie/interface";
 
-/** Produce the outer contour in the plate frame. The auricle and hollow share it. */
-interface IFactory {
-  readonly revision: string;
-  readonly outline: boolean;
-  prepare(selection: IAutoMovieHumanParts.IEar): ((turn: number) => number) | undefined;
-}
+import type { IAutoMovieHumanPartFactories } from "../../../model";
 
 /**
  * Each implementation owns its revision. Both processes construct the
  * profile locally from the same immutable selection.
  */
-export const HUMAN_EAR_FACTORIES: Readonly<Record<string, IFactory>> = Object.freeze({
-  anatomical: Object.freeze({ revision: "1", outline: false, prepare: (): undefined => undefined }),
-  outline: Object.freeze({ revision: "1", outline: true, prepare: outline }),
+export const HUMAN_EAR_FACTORIES: Readonly<Record<string, IAutoMovieHumanPartFactories.IEar>> = Object.freeze({
+  anatomical: Object.freeze({
+    revision: "1", outline: false,
+    prepare: ({ anatomical }: IAutoMovieHumanPartFactories.IEarInput) => anatomical(),
+  }),
+  outline: Object.freeze({
+    revision: "1", outline: true,
+    prepare: ({ anatomical, selection }: IAutoMovieHumanPartFactories.IEarInput) => anatomical(outline(selection)),
+  }),
 });
 
 /** Join consecutive radii linearly, including the last to the first, without overshoot. */

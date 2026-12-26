@@ -16,6 +16,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanPartFactories } from "../../model";
 import { dressHumanSkin } from "../appearance-model/dressHumanSkin";
 import { HUMAN_GARMENT_PAIRS } from "../garment-wearer/HUMAN_GARMENT_PAIRS";
 import { garmentWearerOwners } from "../garment-wearer/garmentWearerOwners";
@@ -38,11 +39,12 @@ import { readWearerDeviation } from "./readWearerDeviation";
 
 export function installModelSkin(
   registry: IAutoMovieCompilerRegistry,
+  factories?: IAutoMovieHumanPartFactories,
 ): IQueries {
   const surface = registry.register<IPreparation, IRegisteredHumanConstruction.IPacked, IAutoMovieModelReader.Finding>(
     {
       name: "human.skinSurface",
-      execute: (_current, key) => prepareHumanSkinSurface(key.input),
+      execute: (_current, key) => prepareHumanSkinSurface(key.input, factories),
     },
   );
   const bound = registry.register<IPreparation, IRegisteredBoundSkin, IAutoMovieModelReader.Finding>(
@@ -192,7 +194,7 @@ export function installModelSkin(
         errors: [humanFinding("human.encodeSkin", "reference", ["identity"],
           "the current preparation identity", "The resolved skin inputs have changed.")],
       };
-    const errors = checkHumanEarFactorySelections(input.parameters.design?.parts?.ears);
+    const errors = checkHumanEarFactorySelections(input.parameters.design?.parts?.ears, factories);
     if (errors.length)
       return humanResult<IAutoMovieModelProducts.ISkinArchive>(
         "human.encodeSkin", { success: false, value: null, errors },

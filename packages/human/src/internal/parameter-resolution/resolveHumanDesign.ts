@@ -34,12 +34,16 @@ export function resolveHumanDesign(
   let parameters: IAutoMovieHumanParameters = neutral;
   if (proportions.some(({ achievedMm, neutralMm }) => achievedMm !== neutralMm)) {
     const candidate = humanDesignShape(definition, original, lengths);
-    const projected = admitHumanParameters(candidate);
+    // Projection changes dimensions only. Keep the already admitted parts.
+    const { design: selected, ...dimensions } = candidate;
+    const projected = admitHumanParameters(dimensions);
     const problem = projected.success
       ? incompatibility(projected.value.parameters, lengths.left.trunkLength)
       : projected.errors.map((error) => error.path + " " + error.reason).join(" ");
     if (projected.success && problem === undefined)
-      parameters = projected.value.parameters;
+      parameters = selected
+        ? Object.freeze({ ...projected.value.parameters, design: selected })
+        : projected.value.parameters;
     else {
       for (const [i, row] of proportions.entries()) {
         if (row.achievedMm === row.neutralMm) continue;

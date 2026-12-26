@@ -78,6 +78,9 @@ export function traceHumanEar(
   readonly outward: AutoMovieVector3Tuple;
   readonly middleHeight: number;
   readonly low: number;
+  readonly base: AutoMovieVector3Tuple;
+  readonly rim: AutoMovieVector3Tuple;
+  readonly root: number;
 } {
   const { middle, wide, helix, narrow, crus } = ear;
   const [base, rim, furrow, edge, behind]: AutoMovieVector3Tuple[] =
@@ -121,13 +124,18 @@ export function traceHumanEar(
   const slope: AutoMovieVector3Tuple = [back, up, ear.head(back, up) + SLOPE * ridge];
   const grown: readonly AutoMovieVector3Tuple[] = [first!, second!, third!, slope, past, under, [under[0], under[1], low]];
   const flat: number = Math.max(BEFORE.least, 1 - BEFORE.ways * FOOT * wide / Math.max(FOOT * wide, V.norm(V.sub(start, [middle[0], middle[1], start[2]]))));
-  const bowl: readonly AutoMovieVector3Tuple[] = FLOOR.map((part) =>
-    floor(betweenHumanPoints(middle, start, flat * part), middle[2] + (flat * part) ** 2 * (base![2] - middle[2])));
+  const bowl: readonly AutoMovieVector3Tuple[] = FLOOR.map((part) => {
+    const share: number = flat * part;
+    return floor(betweenHumanPoints(middle, start, share), middle[2] + share * share * (base![2] - middle[2]));
+  });
   const course: readonly AutoMovieVector3Tuple[] = [bowl.at(-1)!, foot, rim!, ...free.map((point, k) =>
     betweenHumanPoints(point, grown[k]!, rootHumanEar(turn, root, k < UNDER ? "seen" : "head")))];
   return {
     outward,
     low,
+    base: base!,
+    rim: rim!,
+    root,
     middleHeight: keepUnderRim(wide, middle[2] + crus(middle[0], middle[1]), rim![2]),
     section: [
       ...bowl,

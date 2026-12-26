@@ -44,7 +44,10 @@ function complete(
   const sides = humanMeasuredLimbs(source.extremities);
   for (const name of Object.keys(sides) as (keyof typeof sides)[])
     if (observed[name] === undefined && sides[name] !== undefined) delete anatomy[name];
-  const input = { ...source, body: { ...source.body, anatomy } };
+  // The selected builders were checked at admission. Only newly inferred
+  // dimensions need reading again.
+  const { design, ...neutral } = source;
+  const input = { ...neutral, body: { ...source.body, anatomy } };
   const complete = admitHumanParameters({ ...input, ...completeHumanMeasures(input) });
-  return complete.value?.parameters ?? source;
+  return complete.value ? Object.freeze({ ...complete.value.parameters, design }) : source;
 }

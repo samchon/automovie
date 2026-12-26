@@ -12,11 +12,13 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanPartFactories } from "../../model";
 import { admitHumanParameters } from "../parameter-resolution/admitHumanParameters";
 import { humanMeasuredLimbs } from "../parameter-resolution/humanMeasuredLimbs";
 import { humanParameterError } from "../parameter-resolution/humanParameterError";
 import { noteHumanMassOfFat } from "../parameter-resolution/noteHumanMassOfFat";
 import { resolveHumanDesign } from "../parameter-resolution/resolveHumanDesign";
+import { humanEarFactory } from "../profile-loft/face/humanEarFactory";
 import { HUMAN_MEASURE_LAWS } from "./HUMAN_MEASURE_LAWS";
 import type { IHumanRigPlacement } from "./IHumanRigPlacement";
 import { completeHumanMeasures } from "./completeHumanMeasures";
@@ -35,6 +37,7 @@ export function installHumanParameters(
   body: (
     context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<IBody>,
   ) => IResult<IAutoMovieModelProducts.IAnthropometry>,
+  factories?: IAutoMovieHumanPartFactories,
 ): IQueries {
   const stations = registry.register<
     { rows: readonly IAutoMovieHumanInput.IBone[]; posture: "T" | "bind" },
@@ -77,7 +80,7 @@ export function installHumanParameters(
           "The person's sex is not stated. Every absent measure is that of a woman.")];
       // A measure that cannot be read is mended here. A contradiction among
       // readable measures is settled by the smallest change instead.
-      const read = admitHumanParameters(stated);
+      const read = admitHumanParameters(stated, false, undefined, factories);
       const unread: readonly IAutoMovieHumanError[] =
         read.success || read.errors.every(({ kind }) => kind === "constraint") ? [] : read.errors;
       const settledInput: IParameters =
@@ -89,7 +92,7 @@ export function installHumanParameters(
       const admitted =
         findings.length === 0 && measures === settledInput && read.value !== null && (read.success || unread.length === 0)
           ? read
-          : admitHumanParameters(measures);
+          : admitHumanParameters(measures, false, undefined, factories);
       if (admitted.value === null)
         return humanResult("human.skinPreparation", { success: false, value: null, errors: admitted.success ? [] : admitted.errors });
       const issues: IAutoMovieHumanError[] = [];
@@ -144,8 +147,18 @@ export function installHumanParameters(
       } });
       if (!anatomy.success) return anatomy;
       const design = parameters.child("design")?.value;
+      // A shared answer depends on the presence and revision of the named
+      // builders. Installing a builder nobody selected changes no read.
+      const ears = design?.parts?.ears;
+      const installed = ears && (["left", "right"] as const).flatMap((side) => {
+        const selection = ears[side];
+        if (!selection) return [];
+        const entry = humanEarFactory(selection.factory, factories);
+        return [entry ? [entry.revision, entry.outline] as const : null];
+      });
       const result = admittedParameters(context, { input: {
         ...(design && { design, fixed: Boolean(member.child("bones") || member.child("observations")?.child(0)) }),
+        ...(installed?.length && { installed }),
         body: parameters.child("body")!.value,
         anatomy: anatomy.value,
         head: parameters.child("head")?.value,
@@ -185,6 +198,7 @@ interface IBody {
 }
 
 interface IAdmitInput {
+  readonly installed?: readonly (readonly [string, boolean] | null)[];
   readonly design?: IAutoMovieHumanParameters["design"];
   readonly fixed?: boolean;
   readonly body: IAutoMovieHumanInput.IParameters["body"];

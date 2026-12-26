@@ -1,6 +1,7 @@
 import type { IAutoMovieHumanError, IAutoMovieHumanParts } from "@automovie/interface";
 
-import { HUMAN_EAR_FACTORIES } from "../profile-loft/face/HUMAN_EAR_FACTORIES";
+import type { IAutoMovieHumanPartFactories } from "../../model";
+import { humanEarFactory } from "../profile-loft/face/humanEarFactory";
 import { copyHumanParameterForm } from "./copyHumanParameterForm";
 import { humanParameterError } from "./humanParameterError";
 
@@ -9,6 +10,7 @@ export function readHumanEarSelection(
   input: unknown,
   path: string,
   errors: IAutoMovieHumanError[],
+  factories?: IAutoMovieHumanPartFactories,
 ): IAutoMovieHumanParts.IEar | undefined {
   const before: number = errors.length;
   const selection: unknown = copyHumanParameterForm(input, {
@@ -21,12 +23,12 @@ export function readHumanEarSelection(
   if (errors.length !== before) return undefined;
   const ear: IAutoMovieHumanParts.IEar = selection as IAutoMovieHumanParts.IEar;
   const { factory, revision, reach } = ear;
-  const entry = Object.hasOwn(HUMAN_EAR_FACTORIES, factory) ? HUMAN_EAR_FACTORIES[factory] : undefined;
+  const entry = humanEarFactory(factory, factories);
   if (!entry)
-    errors.push(humanParameterError("constraint", path + ".factory", Object.keys(HUMAN_EAR_FACTORIES).join(" or "),
+    errors.push(humanParameterError("constraint", path + ".factory", "an installed ear factory",
       `No ear factory named ${factory} is installed.`));
   else {
-    if (revision !== entry.revision)
+    if (!revision || revision !== entry.revision)
       errors.push(humanParameterError("constraint", path + ".revision", entry.revision,
         `The ${factory} ear factory does not provide revision ${revision}.`));
     if (!entry.outline && reach !== undefined)

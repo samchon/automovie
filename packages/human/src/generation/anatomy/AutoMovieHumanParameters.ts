@@ -20,6 +20,7 @@ import { replayHumanParameters } from "../../internal/parameter-resolution/repla
 import { resolveHumanParameters } from "../../internal/parameter-resolution/resolveHumanParameters";
 import { restoreHumanBodyEstimate } from "../../internal/parameter-resolution/restoreHumanBodyEstimate";
 import { restoreHumanParameters } from "../../internal/parameter-resolution/restoreHumanParameters";
+import type { IAutoMovieHumanPartFactories } from "../../model";
 
 /** Human observations, neutral identity and survey inference before surface generation. */
 export namespace AutoMovieHumanParameters {
@@ -214,8 +215,9 @@ export namespace AutoMovieHumanParameters {
   export function resolve(
     parameters: IAutoMovieHumanParameters,
     prior: IAutoMovieHumanSurveyPrior,
+    factories?: IAutoMovieHumanPartFactories,
   ): IAutoMovieResult<IResolution, IAutoMovieHumanError, IResolution | null> {
-    return resolveHumanParameters(parameters, prior);
+    return resolveHumanParameters(parameters, prior, factories);
   }
 
   /**
@@ -239,8 +241,9 @@ export namespace AutoMovieHumanParameters {
    */
   export function admit(
     parameters: IAutoMovieHumanParameters,
+    factories?: IAutoMovieHumanPartFactories,
   ): IAutoMovieResult<IAdmission, IAutoMovieHumanError, IAdmission | null> {
-    return admitHumanParameters(parameters);
+    return admitHumanParameters(parameters, false, undefined, factories);
   }
 
   /**
@@ -283,8 +286,9 @@ export namespace AutoMovieHumanParameters {
   export function decode(
     text: string,
     format: "raw" | "auto" = "raw",
+    factories?: IAutoMovieHumanPartFactories,
   ): IAutoMovieResult<IAdmission, IAutoMovieHumanError, IAdmission | null> {
-    return decodeHumanParameters(text, format);
+    return decodeHumanParameters(text, format, factories);
   }
 
   /**
@@ -296,8 +300,9 @@ export namespace AutoMovieHumanParameters {
   export function replay(
     authorIdentity: string,
     estimateIdentity: string,
+    factories?: IAutoMovieHumanPartFactories,
   ): IAutoMovieResult<IResolution, IAutoMovieHumanError, null> {
-    return replayHumanParameters(authorIdentity, estimateIdentity);
+    return replayHumanParameters(authorIdentity, estimateIdentity, factories);
   }
 
   /**
@@ -309,7 +314,8 @@ export namespace AutoMovieHumanParameters {
    */
   export function restore(
     identity: string,
+    factories?: IAutoMovieHumanPartFactories,
   ): IAutoMovieResult<IAdmission, IAutoMovieHumanError, null> {
-    return restoreHumanParameters(identity);
+    return restoreHumanParameters(identity, factories);
   }
 }

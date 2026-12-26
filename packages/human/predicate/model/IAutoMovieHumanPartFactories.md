@@ -1,0 +1,103 @@
+# src/model/IAutoMovieHumanPartFactories.ts#IAutoMovieHumanPartFactories.IEarInput.skull
+
+## @evidence .agents/skills/contracts/clauses.md#one-parametric-law-for-every-person
+
+`drawHumanFace` passes the side evaluator prepared by `layHumanHead` from this person’s joints, cranial tube and landmark map. Left and right profiles use the same left-facing frame until assembly.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+`layHumanHead.prepareLook` uses the carried surface and a search grid to read the left distance in millimetres. Its lateral search bounds, spacing and iteration limits lack a stated range of validated builds and ages.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
+
+The evaluator belongs to the prepared head and uses no registry. A query outside the covered skull patch has no separate finding on this scalar return path.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-people
+
+On smallWoman and largeMan, `external ear profiles draw` repeats the query at each person’s tragion and checks positive distance. It does not establish out-of-domain diagnostics.
+
+- satisfied: false
+
+# src/model/IAutoMovieHumanPartFactories.ts#IAutoMovieHumanPartFactories.IEarInput.anatomical
+
+## @evidence .agents/skills/contracts/clauses.md#one-parametric-law-for-every-person
+
+`drawHumanFace` binds this request’s tragion, skull, measurements and optional form to `shapeHumanEar`. A supplied builder may ask for the measured profile or replace just the outline.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+`shapeHumanEar` scales the concha, helix and plate with the person’s breadth, protrusion and length in millimetres. The fixed extrema sample count and the ten head iterations have no documented error guarantee over the supported builds.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
+
+The closure is local to each ear, but its current `shapeHumanEar` implementation still uses host trigonometry and exponential functions. The custom outline can also miss authored knots.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-people
+
+On smallWoman and largeMan, `external ear profiles draw` checks the measured profile against the unmodified sketch and changes just the opposite helix. It does not exercise a public surface build.
+
+- satisfied: false
+
+# src/model/IAutoMovieHumanPartFactories.ts#IAutoMovieHumanPartFactories.IEarInput.report
+
+## @evidence .agents/skills/contracts/clauses.md#one-parametric-law-for-every-person
+
+`drawHumanFace` appends the supplied diagnostic to this request’s notes. The side determines whether the node receives the right-hand suffix.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+The callback names a node and transfers the contract and detail verbatim. It introduces no length, conversion, threshold or anatomical coefficient.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
+
+Appending to the caller’s local notes preserves the order of synchronous reports. `prepareHumanSkinSurface` includes these notes with the other construction diagnostics. No registry or history is consulted.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-people
+
+On smallWoman and largeMan, `external ear profiles draw` checks the right-hand node and the reported contract. Public product propagation beyond the sketch still needs a test.
+
+- satisfied: false
+
+# src/model/IAutoMovieHumanPartFactories.ts#IAutoMovieHumanPartFactories.IEar.prepare
+
+## @evidence .agents/skills/contracts/clauses.md#one-parametric-law-for-every-person
+
+`drawHumanFace` asks the selected builder for one complete profile per side from its measurements, landmarks, requested accuracy and immutable controls. The built-in implementations use the same contract.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+The preparation converts requested accuracy from metres to millimetres and pairs it with the measured plate. The built-in profile still uses a fixed radial sampling count without a demonstrated bound at the requested accuracy.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#deterministic-stateless-and-honest
+
+The registry is supplied by the session. The default `shapeHumanEar` path still uses inexact host math, and there is no separate guarantee of a supplied implementation’s purity.
+
+- satisfied: false
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-people
+
+On smallWoman and largeMan, `supplied factories keep` checks registered selection, shared reads, projection, replay and detached revision checks on female and male inputs. `external ear profiles draw` checks actual calls and shared traces. A public product test must still demonstrate surface construction from an external implementation.
+
+- satisfied: false

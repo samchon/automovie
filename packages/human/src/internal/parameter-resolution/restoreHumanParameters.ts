@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
+import type { IAutoMovieHumanPartFactories } from "../../model";
 import { HUMAN_PARAMETER_SCHEMA_VERSION } from "./HUMAN_PARAMETER_SCHEMA_VERSION";
 import { admitHumanParameters } from "./admitHumanParameters";
 import { humanParameterError } from "./humanParameterError";
@@ -12,6 +13,7 @@ import { parseHumanDocument } from "./parseHumanDocument";
 /** Tell whether a saved author identity still says the same person, so nothing in it is mended. */
 export function restoreHumanParameters(
   identity: string,
+  factories?: IAutoMovieHumanPartFactories,
 ): IAutoMovieResult<AutoMovieHumanParameters.IAdmission, IAutoMovieHumanError, null> {
   const parsed: IAutoMovieResult<unknown, IAutoMovieHumanError, null> = parseHumanDocument(
     identity,
@@ -30,6 +32,7 @@ export function restoreHumanParameters(
     envelope.parameters,
     true,
     envelope,
+    factories,
   );
   return admission.success ? admission : refuse(...admission.errors);
 
