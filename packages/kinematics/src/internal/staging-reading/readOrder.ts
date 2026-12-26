@@ -5,7 +5,7 @@ import type { IReading } from "./IReading";
 import type { IReadingOrder } from "./IReadingOrder";
 import { addDuration } from "./addDuration";
 import { findMoment } from "./findMoment";
-import { isUnsurePass } from "./isUnsurePass";
+import { prepareUnsurePass } from "./prepareUnsurePass";
 
 /**
  * Tell the order of the moments as far as the text alone tells it.
@@ -84,9 +84,10 @@ function boundPlainly(reading: IReading): void {
   if (staging.end !== undefined)
     addDuration(reading, null, findMoment(reading, { scope: reading.top, phase: 0, address: { path: [], passes: [] } }, staging.end, ["end"]), 1, 0, 0);
   addDuration(reading, null, 0, 1, 0);
+  const isUnsure = prepareUnsurePass(entries);
   for (let moment: number = 2; moment < moments.length; ++moment) {
     addDuration(reading, null, 0, moment, 0);
-    if (isUnsurePass(entries, moments[moment]!.statement) === false)
+    if (isUnsure(moments[moment]!.statement) === false)
       addDuration(reading, null, moment, 1, 0);
   }
 }
