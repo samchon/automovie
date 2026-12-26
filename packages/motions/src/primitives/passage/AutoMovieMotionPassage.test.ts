@@ -99,6 +99,21 @@ describe("A body that goes from place to place", (): void => {
     });
   });
 
+  test("the trunk of a machine on four legs comes to rest at its stated moment, before the last leg has done its pass", (): void => {
+    const { steps: { carrier, ...steps }, seconds } = walkerSteps({ legs: 4, height: HEIGHT, stride: 0.08, passes: 2 });
+    const played = playActs({
+      bodies: [ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: 0 })],
+      statements: [AutoMovieMotionPassage.steps({
+        ...steps, id: "goes", from: STAGE_START, carrier: { ...carrier!, pace: { type: "even", ramp: 0.5 } }, arrives: { type: "instant", id: "goes/end", offset: -0.25 },
+      })],
+    });
+    const trunk = (second: number): number => played.frame("walker", null, second).position.z;
+    assertNear(played.second("goes/end"), seconds, "end");
+    // Equal ramps at both ends have it half way at half its time.
+    assertNear(trunk((seconds - 0.25) / 2), 0.04 * seconds, "half way", 0.003);
+    for (const second of [seconds - 0.25, seconds - 0.1, seconds]) assertNear(trunk(second), 0.08 * seconds, `at rest at ${second}`, 0.003);
+  });
+
   test("a stand that begins late in a pass lasts into the next one", (): void => {
     const place: IAutoMovieVector3 = { x: 0, y: 0.6, z: 0.65 };
     const table: IAutoMovieStagingBody = placeBox({ id: "table", half: { x: 0.4, y: 0.3, z: 0.2 }, mass: null, at: { ...place, y: 0.3 } });

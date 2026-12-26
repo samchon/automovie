@@ -97,6 +97,12 @@ export namespace AutoMovieMotionPassage {
     /** The way of what the ends carry. `null`, contacts, mass and further wishes place it. */
     readonly carrier: IAutoMovieMotionCarrier | null;
 
+    /**
+     * When the carrier has gone its way, where it comes to rest before the last end has done its
+     * last pass. The end of the act is named beside the act, such as `walks/end`. Absent, that end.
+     */
+    readonly arrives?: IAutoMovieInstantReference;
+
     /** Bodies whose common weight stays over what bears them. Empty where it may fall forward, as in a run. */
     readonly balanced: readonly string[];
   }
@@ -194,7 +200,7 @@ export namespace AutoMovieMotionPassage {
   export function steps(props: ISteps): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, (
-      { ends, period, count, shift, beside, carrier, balanced },
+      { ends, period, count, shift, beside, carrier, arrives = at("end"), balanced },
     ) => ({
       moments: [after("end", edge("way/pass", "end"), 0)],
       way: [
@@ -221,7 +227,7 @@ export namespace AutoMovieMotionPassage {
           { from, to, a, b, ...join }: IContact,
           index: number,
         ): StatementDraft => joined(`beside${index}`, during(from, to), a, facing(b), join)),
-        ...(carrier === null ? [] : [carried(carrier, at("begin"), at("end"))]),
+        ...(carrier === null ? [] : [carried(carrier, at("begin"), arrives)]),
         ...balancing(balanced, during(at("begin"), at("end"))),
       ],
     }));
