@@ -67,9 +67,12 @@ export function beginStates(props: {
         },
       ];
     }
-    const handed: IState | null = handedState(timed, part, second);
-    if (handed !== null) return [handed];
     const tell: IPasses["tell"] = tellAt(props, ["bodies", part.body]);
+    const handed: ReturnType<typeof handedState> = handedState(timed, part, second);
+    if (handed !== null) {
+      findingsOf(handed).forEach(tell);
+      return [handed.value];
+    }
     const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose.IBody | null> = poseBegun(timed, pieces, part.body, second);
     if (!pose.success) pose.errors.forEach(tell);
     // The simulation lays what comes without a state, and tells it.

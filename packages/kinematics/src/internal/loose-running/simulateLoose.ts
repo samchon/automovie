@@ -330,9 +330,13 @@ export function simulateLoose(
       // What follows by its lag hangs beside its carrier at once, which takes no search.
       start: settles || (lags && given.length === 0)
         ? "settled" as const
-        : given.map((state) => (goesOn || !known.includes(state)
-            ? state
-            : AutoMoviePhysicsLooseHanding.hand({ state, continues: true }))),
+        : given.map((state) => {
+            if (goesOn || !known.includes(state)) return state;
+            const handed: IAutoMovieStagingResult<IState, IState> = AutoMoviePhysicsLooseHanding.hand({ state, continues: true });
+            for (const finding of findingsOf(handed))
+              tell({ ...finding, segments: ["bodies", state.part.body] });
+            return handed.value;
+          }),
     };
     const answer: ReturnType<IPasses["simulateLoose"]> = lags
       ? heard.passes.followLoose(name, {
