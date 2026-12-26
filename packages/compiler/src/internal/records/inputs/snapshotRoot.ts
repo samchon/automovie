@@ -449,7 +449,7 @@ export function snapshotRoot(
     }
     seen.set(address, here);
     const immutable: Set<object> = new Set();
-    freezePlain(data, immutable);
+    freezePlain(data, { pure: immutable });
     const member: IMember = {
       type: owner.type,
       id: owner.id,

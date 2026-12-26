@@ -27,7 +27,7 @@ export function createRecord(
     durability: 0,
     used: 0,
     readers: 0,
-    frozen: false,
+    spine: null,
     busy: false,
     released: false,
     queued: false,

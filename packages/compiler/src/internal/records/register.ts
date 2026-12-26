@@ -16,6 +16,7 @@ import type { IStore } from "./IStore";
 import { besideOf } from "./besideOf";
 import { createRecord } from "./createRecord";
 import { findRecord } from "./findRecord";
+import { lendAnswer } from "./lendAnswer";
 import { noteAsked } from "./noteAsked";
 import { placeOf } from "./placeOf";
 import { readInput } from "./readInput";
@@ -48,7 +49,11 @@ export function register<Key, Value, Kind extends string, Fallback>(
     noteAsked(request, record);
     if (frame.edges && record.edges.length)
       note(frame, record);
-    return (frame.edges || query.opaque || record.frozen ? answer : structuredClone(answer)) as
+    return (frame.edges || query.opaque
+      ? answer
+      : record.spine
+        ? lendAnswer(answer, record.spine)
+        : structuredClone(answer)) as
       IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>;
   };
 }

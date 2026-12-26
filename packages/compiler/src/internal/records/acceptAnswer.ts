@@ -41,9 +41,11 @@ export function acceptAnswer(
     ? equalObjects(query, before, fresh.answer)
     : equalValues(before, fresh.answer)))
     return before;
-  record.frozen = !query.opaque && query.frozen
-    ? freezePlain(fresh.answer)
-    : false;
+  const spine: Set<object> | null = !query.opaque && query.frozen
+    ? new Set()
+    : null;
+  if (spine) freezePlain(fresh.answer, { spine });
+  record.spine = spine;
   if (!query.opaque && fresh.answer.value !== null && typeof fresh.answer.value === "object"
       && !store.kept.has(fresh.answer.value))
     keepValue(store, fresh.answer.value, fresh.valueOwners);
@@ -55,6 +57,7 @@ export function acceptAnswer(
   record.answer = fresh.answer;
   const charged: Map<object, number> = new Map(fresh.owners);
   if (!charged.has(fresh.answer)) charged.set(fresh.answer, 8);
+  if (spine?.size) charged.set(spine, 8 * spine.size);
   charge(store, record, "answer", charged);
   return fresh.answer;
 }
