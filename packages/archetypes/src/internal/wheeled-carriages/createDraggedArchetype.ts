@@ -1,6 +1,7 @@
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelDrawing,
   IAutoMovieModelElement,
   IAutoMovieModelFit,
   IAutoMovieModelRepeat,
@@ -15,9 +16,11 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
+import { dressModel } from "../detail-forms/dressModel";
+import { DRAGGED_DRESS } from "../vehicle-detail/DRAGGED_DRESS";
+import { TIMBER_DRESS } from "../vehicle-detail/TIMBER_DRESS";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
-import { drawRunningGear } from "../vehicle-structures/drawRunningGear";
 import { DRAGGED_COLORS } from "./DRAGGED_COLORS";
 import { DRAGGED_CONSTRAINTS } from "./DRAGGED_CONSTRAINTS";
 import { DRAGGED_LIMITS } from "./DRAGGED_LIMITS";
@@ -44,6 +47,9 @@ interface IForm {
     Dimension
   >[];
   sites?: Site[];
+
+  /** High detail of parts that stand by a spread, which no table can dress. */
+  drawings?: () => IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, Dimension>[];
 
   /** Height of the clevis, chain ring or bar at the front. */
   hitch: Value;
@@ -106,7 +112,7 @@ export function createDraggedArchetype(
     ]),
     physics: { mass: { dimension: "mass" }, material: "wood" },
   };
-  return drawRunningGear(model, params.detail, "log", "length");
+  return dressModel(model, params.detail, DRAGGED_DRESS, form.drawings);
 }
 
 function declareForm(params: AutoMovieArchetypeDragged.IParams): IForm {
@@ -260,6 +266,11 @@ function declareHarrow(tines: AutoMovieArchetypeDragged.ITines): IForm {
     } as const,
   }));
   return {
+    drawings: () => {
+      const thick = quantity<Dimension>("tineDiameter");
+      const form = TIMBER_DRESS.tine<Dimension>({ size: { x: thick, y: top, z: thick } });
+      return rows.map(({ id }) => ({ part: id, form }));
+    },
     // The tines go through the bars.
     fits: [
       { parts: ["frame-bar", ...rows.map(({ id }) => id)], depth: scaled(0.5, quantity<Dimension>("tineDiameter")) },

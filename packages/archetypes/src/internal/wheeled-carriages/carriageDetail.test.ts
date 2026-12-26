@@ -1,0 +1,140 @@
+import type { IAutoMovieModelDeclaration, IAutoMovieModelReader } from "@automovie/interface";
+import { test } from "vitest";
+
+import { CART_INPUTS } from "../../executable/cases/internal/CART_INPUTS";
+import { CART_SPECIMENS } from "../../executable/cases/internal/CART_SPECIMENS";
+import type { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeCarriage as Carriage } from "../../models/vehicles/land/AutoMovieArchetypeCarriage";
+import { AutoMovieArchetypeCart as Cart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { AutoMovieArchetypeChariot as Chariot } from "../../models/vehicles/land/AutoMovieArchetypeChariot";
+import { AutoMovieArchetypeDragged as Dragged } from "../../models/vehicles/land/AutoMovieArchetypeDragged";
+import { AutoMovieArchetypeLimber as Limber } from "../../models/vehicles/land/AutoMovieArchetypeLimber";
+import { AutoMovieArchetypeShoppingTrolley as ShoppingTrolley } from "../../models/vehicles/land/AutoMovieArchetypeShoppingTrolley";
+import { AutoMovieArchetypeWheelbarrow as Wheelbarrow } from "../../models/vehicles/land/AutoMovieArchetypeWheelbarrow";
+import { AutoMovieArchetypeWheelchair as Wheelchair } from "../../models/vehicles/land/AutoMovieArchetypeWheelchair";
+import { assertDetailNear } from "../test/archetypes/assertDetailNear";
+
+interface IDressed {
+  readonly create: (options: Detail.IOptions) => IAutoMovieModelDeclaration;
+  readonly parts: readonly string[];
+
+  /** The farthest that an extent of a part moves, metres. */
+  readonly limit: number;
+  readonly states?: readonly IAutoMovieModelReader.IState[];
+}
+
+const sides = (...names: readonly string[]): string[] =>
+  names.flatMap((name) => [`${name}-left`, `${name}-right`]);
+
+const wheels = (prefix: string = ""): string[] => [
+  ...sides(...["wheel", "hub", "spoke"].map((name) => prefix + name)),
+  `${prefix}wheel-left-rim`,
+  `${prefix}wheel-right-rim`,
+];
+
+/** One carrier for each distinct body, and what high detail draws of it. */
+const DRESSED: Readonly<Record<string, IDressed>> = {
+  handcart: {
+    create: (options) => Cart.create({
+      kind: "own", carrier: { axles: 1, body: "bed", draught: "hands" },
+      mass: 40, wheelDiameter: 0.7, track: 1.1, length: 1.2, width: 0.7,
+      bedDepth: 0.25, gripHeight: 0.9, gripLength: 0.3, shaftSpacing: 0.55, shaftLength: 0.9, ...options,
+    }),
+    parts: [
+      ...wheels(), "bed-floor", "bed-front", "bed-rear", "bolster-hind", ...sides("bed", "shaft"),
+    ],
+    limit: 0.05,
+    states: [{ leftSpin: [180] }],
+  },
+  wagonette: {
+    create: (options) => Cart.create({
+      kind: "own", carrier: { axles: 2, body: "bench", back: true, dash: true },
+      mass: 250, wheelDiameter: 1, frontWheelDiameter: 0.7, track: 1.4, wheelbase: 1.6,
+      poleLength: 2.5, seatHeight: 0.95, footRoom: 1.8, ...options,
+    }),
+    parts: [
+      ...wheels("front-"), ...wheels("rear-"),
+      "floor", "dash", "seat-box", "cushion", "backrest", "bolster-front", "pole",
+    ],
+    limit: 0.05,
+    states: [{ frontAxle: [10] }],
+  },
+  carriage: {
+    create: (options) =>
+      Carriage.create({ ...CART_INPUTS.carriage, measurements: CART_SPECIMENS, ...options }, 7),
+    parts: [
+      ...wheels("front-"), ...wheels("rear-"),
+      "body-floor", "body-roof", "body-back", "body-front",
+      ...["left", "right"].flatMap((side) => ["front", "back", "head"].map((end) => `body-${side}-${end}`)),
+      "seat", "box", "boot", "footboard", "king-post", "pole",
+    ],
+    limit: 0.05,
+    states: [{ leftDoor: [45], frontAxle: [20] }],
+  },
+  limber: {
+    create: (options) => Limber.create(options, 7),
+    parts: [
+      ...wheels(), "frame", "chest-front", "chest-back", ...sides("chest"), "chest-lid", "pole", "pintle",
+    ],
+    limit: 0.05,
+    states: [{ chest: [45] }],
+  },
+  chariot: {
+    create: (options) => Chariot.create({ ...CART_INPUTS.chariot, ...options }, 7),
+    parts: [...wheels(), "floor", "siding-front", ...sides("siding"), "pole"],
+    limit: 0.05,
+  },
+  trolley: {
+    create: (options) => ShoppingTrolley.create({ ...CART_INPUTS.trolley, ...options }, 7),
+    parts: ["handle", ...["castor", "crown"].flatMap((name) => sides(`${name}-front`, `${name}-rear`))],
+    limit: 0.02,
+    states: [{ frontLeftSwivel: [90], frontLeftSpin: [180] }],
+  },
+  wheelbarrow: {
+    create: (options) => Wheelbarrow.create({ ...CART_INPUTS.wheelbarrow, ...options }, 7),
+    parts: ["wheel", "wheelRim", ...sides("grip")],
+    limit: 0.05,
+    states: [{ wheelSpin: [180] }],
+  },
+  wheelchair: {
+    create: (options) => Wheelchair.create(
+      { kind: "selfPropelled", removableArmrests: true, wheelLocks: true, ...options }, 1),
+    parts: [
+      "seat", "back", "wheel-left-rim", "wheel-right-rim", "wheel-left-hub", "wheel-right-hub",
+      ...sides("wheel", "castor", "crown", "footplate", "handle", "arm", "lock-shoe", "lock-grip"),
+      ...["arm-socket", "arm-collar"].flatMap((name) =>
+        ["left", "right"].flatMap((side) => ["rear", "front"].map((end) => `${name}-${side}-${end}`))),
+    ],
+    limit: 0.05,
+    states: [{ leftSpin: [180], leftCasterSwivel: [90], leftArmRelease: [0.05] }],
+  },
+  plough: {
+    create: (options) => Dragged.create({ kind: "plough", ...Dragged.REFERENCE.plough, ...options }),
+    parts: ["share", "mouldboard", "standard", "beam", ...sides("handle")],
+    // The corner that the share's slanting edge leaves off.
+    limit: 0.17,
+  },
+  harrow: {
+    create: (options) => Dragged.create({
+      kind: "harrow", ...Dragged.REFERENCE.harrow, tines: { bars: 3, each: 4 }, ...options,
+    }),
+    parts: ["frame-front", "frame-rear", "frame-bar", "tine-0", "tine-1", "tine-2", "tine-3"],
+    limit: 0.03,
+  },
+  log: {
+    create: (options) => Dragged.create({ kind: "log", ...Dragged.REFERENCE.log, ...options }),
+    parts: ["log"],
+    limit: 0.05,
+  },
+  sledge: {
+    create: (options) => Dragged.create({ kind: "sledge", ...Dragged.REFERENCE.sledge, ...options }),
+    parts: ["bed", ...sides("support", "runner")],
+    // The sole of a runner turns up to its nose.
+    limit: 0.08,
+  },
+};
+
+for (const [name, { create, parts, limit, states }] of Object.entries(DRESSED))
+  test(`high detail dresses the ${name} within its cells`, (): void => {
+    assertDetailNear(create, parts, limit, states);
+  });

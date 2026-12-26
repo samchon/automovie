@@ -10,10 +10,12 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { dressModel } from "../detail-forms/dressModel";
+import { softPad } from "../detail-forms/softPad";
+import { WHEELCHAIR_DRESS } from "../vehicle-detail/WHEELCHAIR_DRESS";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { declareCastors } from "../vehicle-structures/declareCastors";
-import { drawRunningGear } from "../vehicle-structures/drawRunningGear";
 import type { IWheelchairFittings } from "./IWheelchairFittings";
 import { WHEELCHAIR_ARM_STATIONS } from "./WHEELCHAIR_ARM_STATIONS";
 import { WHEELCHAIR_COLORS } from "./WHEELCHAIR_COLORS";
@@ -310,5 +312,19 @@ export function createWheelchairArchetype(
       rests: "rubber",
     },
   };
-  return drawRunningGear(model, params.detail);
+  return dressModel(model, params.detail, WHEELCHAIR_DRESS, () => [{
+    part: "seat",
+    form: softPad("y")<Dimension>({
+      size: {
+        x: seatWidth,
+        y: thickness,
+        // Along its slope.
+        z: {
+          operator: "/",
+          left: seatDepth,
+          right: { function: "cos", of: quantity<Dimension>("seatTilt") },
+        },
+      },
+    }),
+  }]);
 }

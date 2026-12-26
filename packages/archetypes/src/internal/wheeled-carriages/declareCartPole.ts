@@ -8,6 +8,7 @@ import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
 import type { ICartForm } from "./ICartForm";
 import type { ICartGear } from "./ICartGear";
+import { drawCartPole } from "./drawCartPole";
 import { reachCartPole } from "./reachCartPole";
 
 /** The middle of the one axle, standing as the carrier does. */
@@ -34,6 +35,7 @@ export function declareCartPole(tip: ICartGear.Measure): ICartForm {
         density: MATERIAL_DENSITIES.ash,
       },
     ]),
+    drawings: drawCartPole(quantity<AutoMovieArchetypeCart.Dimension>("poleLength")),
     // It starts in the axle's middle.
     fits: [
       {
