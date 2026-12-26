@@ -99,6 +99,15 @@ describe("a horse cart's shafts and its gap behind the horse", (): void => {
     near(range.maximum!, 67 * AutoMovieArchetypeUnits.INCH);
   });
 
+  test("rule out a read cart that the stated horse or gap contradicts", (): void => {
+    const drawn = (params: Parameters<typeof build>[0]) =>
+      requireArchetypeFixture(build(params, 1)).model.provenance.models["model"];
+    assert.equal(drawn({}), "multiUse");
+    // Its read shafts leave their own gap, and it takes no horse of 1.75 m.
+    assert.equal(drawn({ clearance: 0.3 }), "dennettGig");
+    assert.equal(drawn({ animal: cartAnimal({}, 1.75) }), "dennettGig");
+  });
+
   test("cannot be stated for a cart whose shafts are read", (): void => {
     const faulty = build({ model: "multiUse", clearance: 0.3 });
     assert.deepEqual(
