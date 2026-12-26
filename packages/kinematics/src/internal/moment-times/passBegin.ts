@@ -25,7 +25,7 @@ export function passBegin(
   const isPassed = (moment: number): boolean => hasPassed(past, moment);
   const seconds: Float64Array = past.seconds.map(
     (second: number, moment: number): number =>
-      isPassed(moment) ? second : Number.NaN,
+      isPassed(moment) ? second : Infinity,
   );
   let plan: IMomentPlan = {
     ...first,
@@ -52,7 +52,7 @@ export function passBegin(
       .filter(({ moment, to }): boolean => moment === cut && !(seconds[to] < seconds[cut]))
       .map(({ to }): number => to));
     plan = callOff(props, plan, {
-      seconds: seconds.map((second: number, moment: number): number => ended.has(moment) ? Number.NaN : second),
+      seconds: seconds.map((second: number, moment: number): number => ended.has(moment) ? Infinity : second),
       rows: [], late: plan.late, wishes: plan.wishes, given: [], told: [],
     }, cut);
   }

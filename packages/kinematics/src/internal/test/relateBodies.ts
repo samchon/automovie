@@ -38,7 +38,7 @@ export function relateBodies(props: relateBodies.IProps): relateBodies.IRelated 
   });
   const relations: readonly IAutoMovieResolvedStatement[] = props.relations.map((one) => {
     const address: IAutoMovieStagingAddress = { path: [one.id], passes: [] };
-    const [from, to] = [add(address, "begin", one.from ?? start), add(address, "end", one.to ?? NaN)];
+    const [from, to] = [add(address, "begin", one.from ?? start), add(address, "end", one.to ?? Infinity)];
     return {
       ...plain(address), rank: 100, from, to, frames: [one.a, one.b],
       ...(one.leadSeconds ? { moments: Int32Array.from([from, to, ...one.leadSeconds.map((second) => add(null, "at", second))]) } : {}),
@@ -97,7 +97,7 @@ export namespace relateBodies {
     /** What holds between them. */
     readonly relations: readonly IRelation[];
 
-    /** The second of each named instant, not a number for one that never comes. */
+    /** The second of each named instant, `Infinity` for one that never comes. */
     readonly instants?: Readonly<Record<string, number>>;
 
     /** Moments at which bodies change, each with the numbers of these bodies. */
@@ -148,7 +148,7 @@ export namespace relateBodies {
     /** Who leads. Absent, the rules decide. */
     readonly lead?: AutoMovieResolvedNumbers<NonNullable<IAutoMovieStagingRelation["lead"]>>;
 
-    /** The second of each key of a stated curve of `lead`, not a number for one that never comes. */
+    /** The second of each key of a stated curve of `lead`, `Infinity` for one that never comes. */
     readonly leadSeconds?: readonly number[];
 
     /** What meets. Absent, the frames. */

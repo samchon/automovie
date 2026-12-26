@@ -403,7 +403,7 @@ function indexBodyMoments(
 
   const recordMoment = (moment: number): void => {
     const raw: number | undefined = seconds[moment];
-    if (raw === undefined || !Number.isFinite(raw)) return;
+    if (raw === undefined || raw === Infinity) return;
     const second: number = raw === 0 ? 0 : raw;
     const rank: number = order++;
     for (const body of touched) {

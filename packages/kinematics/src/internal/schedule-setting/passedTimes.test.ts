@@ -30,8 +30,7 @@ describe("What has passed, in the numbers of another reading", (): void => {
     const { past } = passedTimes(next, { by: "event", second: 2.5, passed, curved });
     assert.ok(past);
     assert.equal(past.seconds[numberOf(next, "last")], 2.5);
-    const come: readonly number[] = [...past.seconds.keys()].filter((moment) => past.seconds[moment]! >= 0);
-    assert.ok(!come.includes(numberOf(next, "first")));
+    assert.equal(past.seconds[numberOf(next, "first")], Infinity);
     assert.equal(passedTimes(next, { by: null, second: 0, passed, curved }).past, null);
   });
 });

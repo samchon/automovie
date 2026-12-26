@@ -64,8 +64,7 @@ export namespace AutoMovieKinematicsMomentTimes {
     readonly second: number;
 
     /**
-     * The second of each moment. One behind `second`, and one that is not a number, has
-     * not passed and is planned.
+     * The second of each moment. One behind `second` has not passed and is planned.
      */
     readonly seconds: Float64Array;
 
@@ -132,7 +131,7 @@ export namespace AutoMovieKinematicsMomentTimes {
 
   /** The seconds of one plan. */
   export interface IPlan {
-    /** The second of each moment. Not a number for one that never comes. */
+    /** The second of each moment, `Infinity` for one that never comes. */
     readonly seconds: Float64Array;
 
     /** Preferred durations that gave way, and those that an event left no time for. */

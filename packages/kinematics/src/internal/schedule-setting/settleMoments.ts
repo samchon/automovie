@@ -7,9 +7,9 @@ import { muteStatement } from "../staging-opening/muteStatement";
  *
  * What begins at a moment that never comes does not happen, and a body that would begin there
  * is never there. What waits for such a moment to end lasts to the end of the staging. So no
- * later part meets a moment without a second.
+ * later part meets a statement or a body whose begin or end never comes.
  *
- * @param seconds The second of each moment. Not a number for one that never comes.
+ * @param seconds The second of each moment, `Infinity` for one that never comes.
  * @param taken Which cuts already hold in a plan before the next decision. Absent, all hold.
  */
 export function settleMoments(
@@ -17,8 +17,7 @@ export function settleMoments(
   seconds: Float64Array,
   taken?: (moment: number) => boolean,
 ): IAutoMovieResolvedStaging {
-  const isNever = (moment: number): boolean => moment >= 0 &&
-    !(seconds[moment]! < Infinity);
+  const isNever = (moment: number): boolean => seconds[moment] === Infinity;
   return {
     ...staging,
     bodies: staging.bodies.map((body) => {

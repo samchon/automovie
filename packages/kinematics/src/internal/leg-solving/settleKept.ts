@@ -70,7 +70,7 @@ export function settleKept(
     );
   const startOf = (statement: number): number => {
     const { from } = staging.statements[statement]!;
-    return from === -1 ? Number.NaN : seconds[from]!;
+    return from === -1 ? Infinity : seconds[from]!;
   };
   const isSolved = ({ statement }: IAutoMovieResolvedStatement): boolean =>
     statement.type === "goal" ||
@@ -82,12 +82,9 @@ export function settleKept(
     staging.statements.flatMap(
       (resolved, number): readonly (readonly [number, readonly Value[]])[] => {
         const start: number = startOf(number);
-        if (!isSolved(resolved) || !(start < Infinity)) return [];
+        if (!isSolved(resolved) || start === Infinity) return [];
         const values: readonly Value[] = reads.statements[number]!.values.filter(
-          ({ moment }) => {
-            const second: number = seconds[moment]!;
-            return !(second <= start || second <= begin);
-          },
+          ({ moment }) => seconds[moment]! > start && seconds[moment]! > begin,
         );
         return values.length === 0 ? [] : [[number, values]];
       },
@@ -118,7 +115,7 @@ export function settleKept(
   const never: Map<number, IFound> = new Map();
   for (const [statement, values] of open) {
     const missing: readonly Value[] = values.filter(({ moment }) =>
-      !(seconds[moment]! < Infinity),
+      seconds[moment] === Infinity,
     );
     if (missing.length === 0) continue;
     const start: number = startOf(statement);

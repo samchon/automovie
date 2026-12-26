@@ -40,7 +40,7 @@ export function limitRequirements(
   // certain excess in a short handoff phase never bleeds into an adjacent movement phase.
   const rateCuts: ReadonlySet<number> = new Set([
     ...schedule.phases.flatMap(({ interval: { start, end } }) => [start, end]),
-    ...Array.from(schedule.seconds).filter(Number.isFinite),
+    ...schedule.seconds.filter((second) => second < Infinity),
   ]);
   return rig.coordinates.flatMap((
     { least, most, unit, of, link, by },

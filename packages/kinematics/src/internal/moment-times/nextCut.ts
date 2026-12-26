@@ -10,7 +10,7 @@ export function nextCut(
 ): number | null {
   let first: number | null = null;
   for (const { moment } of cuts) {
-    if (!(seconds[moment] < Infinity)) continue;
+    if (seconds[moment] === Infinity) continue;
     if (
       first === null ||
       seconds[moment] < seconds[first] ||

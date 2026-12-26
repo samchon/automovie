@@ -49,8 +49,7 @@ export function placeTold(
     if (spoken.length === 0) return { finding: placed, second, bodies: [] };
     const begins: readonly number[] = spoken.map((number) => {
       const { from } = played.statements[number]!;
-      const begin: number = from === -1 ? Number.NaN : seconds[from]!;
-      return Number.isNaN(begin) ? Infinity : begin;
+      return from === -1 ? Infinity : seconds[from]!;
     });
     const bodies: ReadonlySet<string> = new Set(
       spoken.flatMap((number) =>

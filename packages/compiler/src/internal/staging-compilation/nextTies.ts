@@ -43,7 +43,9 @@ export function nextTies({ staging, timed, motion, leg, finished }: {
     );
     if (own.at(-1)?.stays) continue;
     const start: number = Math.max(leg.second, seconds[from]!);
-    const end: number = Math.min(seconds[to]!, finished[number]!);
+    // A body whose end never comes is there up to the end of the staging.
+    const until: number = seconds[to]! < Infinity ? seconds[to]! : seconds[1]!;
+    const end: number = Math.min(until, finished[number]!);
     if (!(start < end)) continue;
     const written: IAutoMovieStagedMotion | null = motion();
     if (written === null) continue;
@@ -62,7 +64,7 @@ export function nextTies({ staging, timed, motion, leg, finished }: {
         AutoMovieKinematicsTieCarrying.missesOf(rig, tolerance),
         tolerance.time,
       );
-    if (next === null || next.second >= seconds[to]!) continue;
+    if (next === null || next.second >= until) continue;
 
     const [before, last]: readonly (AutoMovieKinematicsTieCarrying.ITieChange | undefined)[] = [
       own.at(-2),

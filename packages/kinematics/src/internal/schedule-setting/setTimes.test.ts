@@ -343,8 +343,7 @@ describe("The times of a leg that an event has begun", (): void => {
   test("an event that no leg has decided never comes, nor does what follows on it", (): void => {
     const first: ILeg = { second: -Infinity, by: null, decided: [], passed: new Map(), curved: new Map(), locks: [] };
     for (const { secondOf } of [settle(staging), settle(staging, () => first)]) {
-      assert.deepEqual(["arrives", "follows", "end"].filter((id) => secondOf(id) >= 0), ["end"]);
-      assert.equal(secondOf("end"), 60);
+      assert.deepEqual(["arrives", "follows", "end"].map(secondOf), [Infinity, Infinity, 60]);
     }
   });
 

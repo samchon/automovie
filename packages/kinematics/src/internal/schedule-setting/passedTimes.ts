@@ -27,7 +27,7 @@ export function passedTimes(
     events,
     past: {
       second,
-      seconds: Float64Array.from(keys, (key) => passed.get(key) ?? Number.NaN),
+      seconds: Float64Array.from(keys, (key) => passed.get(key) ?? Infinity),
       curved: durationKeys(staging, keys).flatMap((key, duration) => {
         const seconds: number | undefined = curved.get(key);
         return seconds === undefined ? [] : [{ duration, seconds }];

@@ -1,7 +1,7 @@
 /**
  * Whether two sets of times give every moment the same second.
  *
- * A moment that never comes has no second in either of them.
+ * A moment that never comes does so in both of them.
  *
  * @param tolerance Seconds within which two times are one.
  */
@@ -12,8 +12,6 @@ export function isSameSeconds(
 ): boolean {
   return a.every((second, moment) => {
     const other: number = b[moment]!;
-    return second < Infinity
-      ? Math.abs(second - other) <= tolerance
-      : !(other < Infinity);
+    return second === other || Math.abs(second - other) <= tolerance;
   });
 }

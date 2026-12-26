@@ -18,12 +18,10 @@ export function statementInterval(
   { from, to, cuts }: Pick<IAutoMovieResolvedStatement, "from" | "to" | "cuts">,
   { seconds }: Pick<IAutoMovieResolvedSchedule, "seconds">,
 ): IAutoMovieMotionInterval | null {
-  const start: number = seconds[from] ?? Number.NaN;
+  const start: number = seconds[from] ?? Infinity;
   const called: readonly number[] = Array.from(cuts, (cut) => seconds[cut]!);
   if (called.some((second) => second <= start)) return null;
-  const end: number = Math.min(
-    ...[seconds[to] ?? Number.NaN, seconds[1]!, ...called].filter((second) => second < Infinity),
-  );
+  const end: number = Math.min(seconds[to] ?? Infinity, seconds[1]!, ...called);
   const isInstant: boolean = from === to || seconds[0] === seconds[1];
   return start < end || (start === end && isInstant) ? { start, end } : null;
 }

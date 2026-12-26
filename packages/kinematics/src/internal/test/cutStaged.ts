@@ -11,18 +11,18 @@ import { acceptStaged } from "./acceptStaged";
  */
 export function cutStaged(staging: IAutoMovieResolvedStaging, last: number): IAutoMovieResolvedSchedule {
   const { moments, durations } = staging;
-  const seconds: Float64Array = Float64Array.from(moments, ({ second }, index) => (index === 0 ? 0 : (second ?? (index === 1 ? last : Number.NaN))));
-  const open: readonly number[] = [...seconds.keys()].filter((moment) => Number.isNaN(seconds[moment]!));
+  const seconds: Float64Array = Float64Array.from(moments, ({ second }, index) => (index === 0 ? 0 : (second ?? (index === 1 ? last : Infinity))));
+  const open: readonly number[] = [...seconds.keys()].filter((moment) => seconds[moment] === Infinity);
   open.forEach((moment, index) => {
     // The first and the last second of each moment that the settled ones allow.
-    const [first, final] = [0, last].map((border) => seconds.map((second) => (Number.isNaN(second) ? border : second))) as [Float64Array, Float64Array];
+    const [first, final] = [0, last].map((border) => seconds.map((second) => (second === Infinity ? border : second))) as [Float64Array, Float64Array];
     for (let round = 0; round < moments.length; round += 1)
       for (const { from, to, least, most } of durations) {
-        if (Number.isNaN(seconds[to]!)) {
+        if (seconds[to] === Infinity) {
           first[to] = Math.max(first[to]!, first[from]! + least);
           final[to] = Math.min(final[to]!, final[from]! + most);
         }
-        if (Number.isNaN(seconds[from]!)) {
+        if (seconds[from] === Infinity) {
           first[from] = Math.max(first[from]!, first[to]! - most);
           final[from] = Math.min(final[from]!, final[to]! - least);
         }

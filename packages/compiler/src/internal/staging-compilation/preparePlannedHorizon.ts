@@ -91,7 +91,8 @@ export function preparePlannedHorizon(props: {
 
       const capAt = (known: number): void => {
         const value: number = seconds[known]!;
-        if (Number.isNaN(value)) return;
+        // It waits for something that has not come.
+        if (value === Infinity) return;
         const at: number = Math.max(leg.second, value);
         if (at < second) second = at;
       };

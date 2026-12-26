@@ -123,7 +123,7 @@ export function solvePlan(
       );
       return {
         seconds: seconds.map((second: number, moment: number): number =>
-          never[moment] ? Number.NaN : second,
+          never[moment] ? Infinity : second,
         ),
         rows,
         late,

@@ -84,7 +84,8 @@ export function followFrames(
         kept.has(frame)
       )
         continue;
-      const second: number | null = seconds[frame.moment] ?? null;
+      const stated: number = seconds[frame.moment] ?? Infinity;
+      const second: number | null = stated === Infinity ? null : stated;
       const placed = second === null
         ? null
         : placeOf(frame, index)(second, "right")[0]!;

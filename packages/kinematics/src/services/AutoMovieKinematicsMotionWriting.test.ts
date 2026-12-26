@@ -381,9 +381,9 @@ describe("The written motion", (): void => {
       relations: [
         { id: "z-stands", a: on(0, 0, { position: { x: 1, y: 0.5, z: 0 }, rotation: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 } }), b: on(1), to: 2, meet: "surfaces" },
         { id: "a-stands", a: on(0), b: on(1), from: 2 },
-        { id: "never", a: on(0), b: on(1), from: NaN },
+        { id: "never", a: on(0), b: on(1), from: Infinity },
       ],
-      instants: { half: 2, open: NaN }, changes: [{ id: "swaps", second: 2.5, bodies: [1] }],
+      instants: { half: 2, open: Infinity }, changes: [{ id: "swaps", second: 2.5, bodies: [1] }],
     });
     const motion: IAutoMovieStagedMotion = acceptStaged(write(related, standBodies(related)));
     assert.deepEqual(motion.events.map((one) => [one.second, one.kind, one.statement.path[0], Array.from(one.bodies), one.relation]), [
@@ -562,7 +562,7 @@ describe("The written motion", (): void => {
           { id: "rides", a: on(0, 4), b: on(1), lead: 1 }, { id: "lies", a: on(2), b: on(4), to: 1.4 },
           { id: "moves", a: on(3), b: on(4), from: 1, to: 2.2 }, { id: "late", a: on(2), b: on(4), from: 2.5 },
         ],
-        instants: { half: 1.5, open: NaN },
+        instants: { half: 1.5, open: Infinity },
       });
       const times: readonly number[] = [0, 0.2 + 0.3 * draw(), 1.1, 1.3 + draw(), 3];
       const again: IAutoMovieStagedCurve = { ...curveOf("scalar", [0, 0.5], [[[0, 12, -12, 16]]]), repeats: { count: 6, rise: Float64Array.of(5) } };
@@ -675,7 +675,7 @@ describe("The written motion", (): void => {
       const u: number = Math.min(Math.max(index / 100 - 0.5, 0), 1);
       assert.ok(Math.abs(evaluateStagedCurve(lead, index / 100)[0]! - (3 - 2 * u) * u * u) < 1e-12);
     }
-    const never: relateBodies.IRelated = shared([NaN, NaN]);
+    const never: relateBodies.IRelated = shared([Infinity, Infinity]);
     const unkeyed = write(never, standBodies(never));
     assert.deepEqual(tell(unkeyed).map((one) => [one.kind, one.segments]), [["missing", ["statements", 0, "lead", "keys"]]]);
     assert.deepEqual(evaluateStagedCurve(unkeyed.value.curves[unkeyed.value.relations[0]!.lead], 2), [0]);

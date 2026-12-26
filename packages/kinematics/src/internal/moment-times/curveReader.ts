@@ -15,8 +15,8 @@ import type { IMomentPlan } from "./IMomentPlan";
  * that began before the present second keeps what was read then, because nothing that comes
  * later changes it. Each curve is written once, when it is first read.
  *
- * @param seconds Where the keys stand, by the number of their moment. Not a number for a
- *   moment that does not come.
+ * @param seconds Where the keys stand, by the number of their moment, `Infinity` for one
+ *   that does not come.
  */
 export function curveReader(
   { seconds: known, now, wishes }: IMomentPlan,

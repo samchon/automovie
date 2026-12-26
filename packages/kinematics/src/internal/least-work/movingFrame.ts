@@ -136,7 +136,7 @@ function keepFrames(
   const kept: AutoMovieKinematicsFrameReading.IKept[] = [];
   for (const one of innerFrames(frame, "held")) {
     const second: number | undefined = ground.schedule.seconds[one.moment];
-    if (second === undefined || !(second < Infinity))
+    if (second === undefined || second === Infinity)
       return "The frame stays where it was at a moment that never comes.";
     const before: IPlaceState | string = movingFrame(ground, one.of[0]!).read(
       second,

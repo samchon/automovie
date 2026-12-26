@@ -107,7 +107,7 @@ export function readBases(
 
     const seconds: readonly number[] = Array.from(one.moments, (
       moment: number,
-    ): number => schedule.seconds[moment] ?? Number.NaN).slice(
+    ): number => schedule.seconds[moment] ?? Infinity).slice(
       2,
     );
     // Keys of each coordinate and its part of the values that are stated for it.
@@ -116,7 +116,7 @@ export function readBases(
     for (const [index, key] of statement.keys.entries())
       for (const { value, rate } of key.values) {
         const use = one.coordinates[next++]!;
-        if (!(seconds[index]! < Infinity)) continue;
+        if (seconds[index] === Infinity) continue;
         const parted = divideValue(rig, use, value, rate ?? null);
         if (typeof parted === "string")
           tell({
@@ -168,7 +168,7 @@ export function readBases(
     const places: IBaseKey[] = [];
     for (const [index, key] of statement.root.keys.entries()) {
       const second: number = seconds[statement.keys.length + index]!;
-      if (!(second < Infinity)) continue;
+      if (second === Infinity) continue;
       const { position, rotation } = inAxes(key.place);
       places.push({
         second,

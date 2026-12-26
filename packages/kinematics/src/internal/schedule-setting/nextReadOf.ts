@@ -15,7 +15,7 @@ export function nextReadOf(
   ) {
     const { from, to, moments } = staging.statements[statement]!;
     for (const moment of [from, to, ...moments]) {
-      const at: number = moment < 0 ? Number.NaN : seconds[moment]!;
+      const at: number = moment < 0 ? Infinity : seconds[moment]!;
       if (second < at && at < next) next = at;
     }
   }

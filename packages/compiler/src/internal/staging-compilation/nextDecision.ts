@@ -133,7 +133,7 @@ export function nextDecision(props: {
     const at: number[] = [];
     const add = (type: AutoMovieKinematicsStepPlaying.DecisionKind, moment: number, known: number): void => {
       // One that waits for something that has not come is decided in a later leg.
-      if (Number.isNaN(seconds[known]!)) return;
+      if (seconds[known] === Infinity) return;
       all.push({ type, moment });
       at.push(Math.max(leg.second, seconds[known]!));
     };
@@ -176,8 +176,8 @@ export function nextDecision(props: {
       seconds[1]!,
       ...AutoMovieKinematicsStagingNaming.bodiesOfStatement(staging.statements, event).map((body) => boundedFinished[body]!),
     );
-    // The second of what it waits for is no number while that has not come, and then this is false too.
-    if (!(start <= end)) return [];
+    // This holds as well while what it waits for has not come.
+    if (start > end) return [];
     const measured: IAutoMovieStagedMotion | null = motion();
     if (measured === null) return [];
     const answer: IAutoMovieStagingResult<IAutoMovieJudgement, IAutoMovieJudgement> = AutoMovieKinematicsConditionJudging.judge(

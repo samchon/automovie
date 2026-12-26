@@ -21,7 +21,7 @@ import { settleSeconds } from "./settleSeconds";
  * No network is solved here. Where bounds press the times, or where the keys still miss, the
  * answer is a place to begin.
  *
- * @returns The second of each moment, not a number for one that does not come.
+ * @returns The second of each moment, `Infinity` for one that does not come.
  */
 export function relaxCurves(
   props: AutoMovieKinematicsMomentTimes.IProps,
@@ -46,7 +46,7 @@ export function relaxCurves(
   const start: Float64Array = Float64Array.from(
     moments,
     (_, moment: number): number =>
-      never[moment] ? Number.NaN : (plan.seconds[moment] ?? plan.now ?? 0),
+      never[moment] ? Infinity : (plan.seconds[moment] ?? plan.now ?? 0),
   );
   const keys: readonly number[] = [...new Set(curves.flatMap((
     { curve }: ICurveWish,

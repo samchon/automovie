@@ -250,7 +250,7 @@ describe("Phases between changes", (): void => {
       statements: [holds("opened", 2, 1, 0, 1), holds("shut", 0, 2, 0, 1), holds("late", 1, 2, 0, 1)],
     }));
     assert.deepEqual(relationsOf({ phases, seconds, missed: [] }), [[1]]);
-    assert.deepEqual([...seconds.keys()].filter((moment) => seconds[moment]! >= 0), [0, 1, 3]);
+    assert.deepEqual([...seconds.keys()].filter((moment) => seconds[moment] === Infinity), [2]);
   });
 
   test("a staging whose end is its begin has one phase with all that is stated there", (): void => {

@@ -146,14 +146,9 @@ export function changedBodies(props: {
     { schedule }: Plan,
     moments: readonly number[],
   ): readonly number[] {
-    return moments.map((moment) => {
-      const at: number | undefined = moment === -1
-        ? undefined
-        : schedule.seconds[moment];
-      return at === undefined || Number.isNaN(at)
-        ? Infinity
-        : Math.max(at, second);
-    });
+    return moments.map((moment) =>
+      moment === -1 ? Infinity : Math.max(schedule.seconds[moment]!, second),
+    );
   }
 
   function isNear(one: readonly number[], other: readonly number[]): boolean {
