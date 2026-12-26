@@ -12,6 +12,7 @@ import { AT_BOUND } from "./AT_BOUND";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
+import { MET } from "./MET";
 import { poseRow } from "./poseRow";
 import { weightOf } from "./weightOf";
 
@@ -79,7 +80,10 @@ export function pairRows(
         byBounded.set(statement, list);
       }
       list.push(pair);
-    } else {
+    } else if (
+      statement === null ||
+      staging.statements[statement]?.statement.type !== "goal"
+    ) {
       kept.push(pair);
     }
   }
@@ -247,7 +251,10 @@ export function pairRows(
     pair.type === "inside"
       ? `inside:${pair.a}:${pair.b}`
       : `apart:${pair.a <= pair.b ? `${pair.a}:${pair.b}` : `${pair.b}:${pair.a}`}`;
-  const boundedMost: Map<string, number> = new Map();
+  const boundedMost: Map<
+    string,
+    { readonly most: number; readonly tolerance: number }
+  > = new Map();
   const boundedEntries: {
     readonly own: readonly number[];
     readonly asked: IAskedRange;
@@ -260,9 +267,13 @@ export function pairRows(
     if (asked.most < Infinity) {
       for (let i: number = 0; i < rawOwn.length; ++i) {
         const key: string = pairKey(pairs[rawOwn[i]!]!.pair);
-        const prev: number | undefined = boundedMost.get(key);
-        if (prev === undefined || asked.most < prev)
-          boundedMost.set(key, asked.most);
+        const prev = boundedMost.get(key);
+        if (
+          prev === undefined ||
+          asked.most < prev.most ||
+          (asked.most === prev.most && tolerance < prev.tolerance)
+        )
+          boundedMost.set(key, { most: asked.most, tolerance });
       }
     }
     let own: readonly number[] = rawOwn;
@@ -409,21 +420,38 @@ export function pairRows(
       const close = read(scene, solids, keptQuery, near, findings).filter(
         ({ pair, distance, exact }): boolean => exact || distance <= gapOf(pair) + near,
       );
+      const distanceTolerance: number = staging.staging.tolerance.distance;
       if (boundedMost.size === 0) {
-        boundSolids(close, gapOf, null, slack, staging.staging.tolerance.distance).forEach(
+        boundSolids(close, gapOf, null, slack, distanceTolerance).forEach(
           add,
         );
       } else {
-        const keptLeast = (pair: number): number => {
-          const own = pairs[pair]!.pair;
-          const cap: number | undefined = boundedMost.get(pairKey(own));
-          return cap === undefined
-            ? own.gap + slack
-            : Math.min(own.gap + slack, Math.max(own.gap, cap));
-        };
-        boundSolids(close, keptLeast, null, 0, staging.staging.tolerance.distance).forEach(
-          add,
-        );
+        for (let i: number = 0; i < close.length; ++i) {
+          const one: ISolidGap = close[i]!;
+          const own = pairs[one.pair]!.pair;
+          const cap = boundedMost.get(pairKey(own));
+          if (
+            cap !== undefined &&
+            cap.most < own.gap + slack &&
+            cap.most + cap.tolerance > own.gap
+          ) {
+            // Keep the non-penetrating lower bound strictly above `own.gap` while staying inside
+            // `MET * cap.tolerance` of `cap.most` so both the solid meeting and closing goal can be met together,
+            // preserving the declared distance tolerance scale across all kept rows in the rank.
+            const room: number = Math.min(
+              slack,
+              Math.max(0, cap.most - own.gap) + 0.5 * MET * cap.tolerance,
+            );
+            const least: number = own.gap + room;
+            boundSolids([one], () => least, null, 0, distanceTolerance).forEach(
+              add,
+            );
+          } else {
+            boundSolids([one], gapOf, null, slack, distanceTolerance).forEach(
+              add,
+            );
+          }
+        }
       }
     }
   }

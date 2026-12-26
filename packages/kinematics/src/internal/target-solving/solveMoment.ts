@@ -91,6 +91,7 @@ export function solveMoment(
             new Set(bodies),
             new Set(),
             new Set(part.statements),
+            { staging, unknowns: part.unknowns },
           ),
       bases: null,
       masses: props.masses.filter((mass) =>

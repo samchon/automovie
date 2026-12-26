@@ -577,15 +577,24 @@ describe("pairRows bounded-statement ordering and soundness", (): void => {
     assert.equal(rowsKept[0]!.row.pair, 0);
   });
 
-  test("clamps kept solid slack against active bounded most on the same link pair while preserving uncapped kept slack", (): void => {
+  test("clamps kept solid slack against active bounded most on the same link pair, skips non-bounded goals, and preserves uncapped kept slack", (): void => {
     const scenario = buildScenario({ xsA: [0], xsB: [0.5, 0.8], least: -Infinity, most: 0 });
     const baseSolids = scenario.problem.props.solids!;
     const slack: number = 0.0005;
     const boundedPair = baseSolids.pairs[0]!;
     const uncappedPair = baseSolids.pairs[1]!;
-    // Pair 0: bounded statement (most = 0) on (a, b0).
-    // Pair 1: kept solid meeting (gap = 0) on the SAME (a, b0) pair -> must clamp least to 0 (no +slack wall).
+    // Pair 0: bounded goal statement (most = 0, tolerance = 0.001) on (a, b0).
+    // Pair 1: kept solid meeting (gap = 0) on the SAME (a, b0) pair -> must clamp least inside (0, 0.1 * tol] with matching tight tolerance.
     // Pair 2: kept solid meeting (gap = 0) on uncapped (a, b1) pair -> must keep least = 0 + slack.
+    // Pair 3: another goal statement NOT in `problem.statements` -> must NEVER leak into `kept`.
+    const extraGoalIndex: number = scenario.problem.props.staging.statements.length;
+    const stagingWithExtraGoal = {
+      ...scenario.problem.props.staging,
+      statements: [
+        ...scenario.problem.props.staging.statements,
+        scenario.problem.props.staging.statements[2]!,
+      ],
+    };
     const mixedSolids = {
       ...baseSolids,
       slack,
@@ -593,20 +602,37 @@ describe("pairRows bounded-statement ordering and soundness", (): void => {
         boundedPair,
         { pair: { ...boundedPair.pair, gap: 0 }, statement: null, rank: 200 },
         { pair: { ...uncappedPair.pair, gap: 0 }, statement: null, rank: 200 },
+        { pair: { ...uncappedPair.pair, gap: 0 }, statement: extraGoalIndex, rank: 1000 },
       ],
     };
     const mixedProblem = {
       ...scenario.problem,
-      props: { ...scenario.problem.props, solids: mixedSolids },
+      props: {
+        ...scenario.problem.props,
+        staging: stagingWithExtraGoal,
+        solids: mixedSolids,
+      },
     };
     const rows = pairRows(mixedProblem, scenario.scene, []);
     const cappedKept = rows.find(({ row }) => row.pair === 1)!;
     const uncappedKept = rows.find(({ row }) => row.pair === 2)!;
+    const leakedGoal = rows.find(({ row }) => row.pair === 3);
     assert.ok(cappedKept !== undefined && uncappedKept !== undefined);
+    assert.equal(leakedGoal, undefined, "non-bounded goal statement pair must never leak into kept rows");
     // lower = (least - value) / tolerance => least = value + lower * tolerance.
     const cappedLeast: number = cappedKept.row.value + cappedKept.row.lower * cappedKept.row.tolerance;
     const uncappedLeast: number = uncappedKept.row.value + uncappedKept.row.lower * uncappedKept.row.tolerance;
-    assert.ok(Math.abs(cappedLeast - 0) < 1e-12, `capped kept pair least must be 0, got ${cappedLeast}`);
+    const boundedRow = rows.find(({ row }) => row.pair === 0)!;
+    const boundedTol: number = boundedRow.row.tolerance;
+    assert.ok(
+      cappedLeast > 0 && cappedLeast <= 0.1 * boundedTol + 1e-12,
+      `capped kept pair least must stay strictly above 0 and within MET * boundedTol, got ${cappedLeast}`,
+    );
+    assert.equal(
+      cappedKept.row.tolerance,
+      uncappedKept.row.tolerance,
+      "capped kept row must preserve the staging distance tolerance scale",
+    );
     assert.ok(Math.abs(uncappedLeast - slack) < 1e-12, `uncapped kept pair least must remain +slack (${slack}), got ${uncappedLeast}`);
   });
 });
