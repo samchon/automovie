@@ -3,6 +3,7 @@ import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieSt
 import { expressionHelpers } from "../../../internal/expression/expressionHelpers";
 import type { IExpression as Expression } from "../../../internal/expression/IExpression";
 import type { IShown as Shown } from "../../../internal/expression/IShown";
+import type { IWorn } from "../../../internal/expression/IWorn";
 import { pair } from "../../../internal/expression/pair";
 import { still } from "../../../internal/expression/still";
 import { valuesOf } from "../../../internal/expression/valuesOf";
@@ -11,6 +12,7 @@ import { after } from "../../../internal/statement/after";
 import { at } from "../../../internal/statement/at";
 import { bodyOf } from "../../../internal/statement/bodyOf";
 import { comes } from "../../../internal/statement/comes";
+import { sum } from "../../../internal/statement/sum";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
@@ -72,8 +74,8 @@ export namespace AutoMovieMotionExpression {
       const worn: IExpression = typeof face === "string" ? expressionHelpers.named(face) : face;
       const { shows, turns = {}, follow } = worn;
       const { lag, linger } = follow ?? { lag: 0, linger: 0 };
-      const sized = (weights: IShown): IShown => Object.fromEntries(Object.entries(weights).map(([key, weight]) => [key, intensity * weight]));
-      const envelope = (id: string, waits: number, shown: IShown, there: AutoMovieMotionWhen, gone: AutoMovieMotionWhen): readonly IAutoMovieStagingGroup[] => Object.keys(shown).length === 0 ? [] : [AutoMovieMotionPosture.play({
+      const sized = (weights: IShown): IWorn => Object.fromEntries(Object.entries(weights).map(([key, weight]) => [key, sum({ value: weight, factor: intensity })]));
+      const envelope = (id: string, waits: number, shown: IWorn, there: AutoMovieMotionWhen, gone: AutoMovieMotionWhen): readonly IAutoMovieStagingGroup[] => Object.keys(shown).length === 0 ? [] : [AutoMovieMotionPosture.play({
         id, location, from: at("begin", waits), body: bodyOf.id(body), pace: { type: "keyed" },
         keys: [{ when: 0, values: valuesOf(body, still(shown)) }, { when: there, values: valuesOf(body, shown) }, { when: at("leaves"), values: valuesOf(body, shown) }, { when: gone, values: valuesOf(body, still(shown)) }],
       })];

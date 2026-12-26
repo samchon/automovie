@@ -1,3 +1,5 @@
+import type { IAutoMovieStagingStatement } from "@automovie/interface";
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
@@ -12,6 +14,21 @@ import { AutoMovieMotionExpression } from "./AutoMovieMotionExpression";
 useStageCompiler();
 
 describe("Faces and blinks", (): void => {
+  test("the share of a face that shows stays a declared factor, and joints are not scaled", (): void => {
+    const shown = AutoMovieMotionExpression.show({
+      id: "smiles", from: STAGE_START, body: "a", intensity: 0.5, rises: 0.3, holds: 0.8, falls: 0.3,
+      face: { intensity: 1, times: [0.3, 0.8, 0.3], shows: { mouthSmileLeft: 0.8 }, turns: { "head.flexion": 6 } },
+    });
+    let plays: IAutoMovieStagingStatement = shown;
+    for (const id of ["way", "face", "way", "plays"]) {
+      assert.ok(plays.type === "group");
+      plays = plays.statements.find((statement) => statement.id === id) ?? assert.fail(id);
+    }
+    assert.ok(plays.type === "keys");
+    const smile = { type: "sum", terms: [{ value: 0.8, factor: 0.5 }] };
+    assert.deepEqual(plays.keys.map(({ values }) => values.map(({ value }) => value)), [[0, 0], [smile, 6], [smile, 6], [0, 0]]);
+  });
+
   test("show observes rise/hold/fall envelope, trail lag/linger, blinks, and eye toward", (): void => {
     const { body, declaration } = placePerson({ id: "a", person: "f-average", at: ORIGIN });
     const face: AutoMovieMotionExpression.IExpression = {
