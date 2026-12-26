@@ -56,4 +56,6 @@ Filament's photographic exposure uses ISO 100 as the sensitivity reference, shut
 
 `src/services/AutoMovieFilmCamera.test.ts` checks translated and rotated parents, aim, reversed points, different scales, a right-triangle pair and groups on and beyond both clipping planes. `src/operations/AutoMovieFilmOperations.test.ts` exercises the registered function on a two-link post and a five-link quadruped. Single and keyed shots preserve the original service findings while retaining every available frame.
 
+The public group tests use vertical and horizontal extents at both exact clipping boundaries. Beyond either plane, a held shot has no reader. A tracking shot retains its reader with the original framing finding, and each unavailable frame identifies the clipping constraint at the placement field.
+
 - satisfied: true

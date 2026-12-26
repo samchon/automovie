@@ -328,14 +328,17 @@ export function prepareShot(
     opening?.camera ?? { filmSecond: openingSecond, ...NOBODY },
   );
   const rests: boolean = held !== null || placement.type === "fixed";
+  const unresolved = placement.type === "group"
+    ? "The group cannot be framed at this orientation. Check its extent and the near and far clipping planes."
+    : "The camera placement is unresolved at this time.";
   const unplaced: string = placement.type === "single"
     ? "The region has no height, or it reaches outside the clipping planes at the requested edges."
     : placement.type === "pair"
       ? "The regions have one centre, lie along the up guide or leave the clipping planes."
-      : "A target, path or orientation is degenerate.";
+      : placement.type === "group" ? unresolved : "A target, path or orientation is degenerate.";
   if (!opening) tell("source", `The scene has no pose at ${openingSecond} s.`);
   else if (!initial) tell("placement", `${through(openingSecond) ? unplaced : BLIND} The camera has no place at ${openingSecond} s, ${
-    rests ? "and it is held there" : "and the picture is black while that lasts"}.`);
+    rests ? "so there is no camera to hold" : "and the picture is black while that lasts"}.`);
   if (rests && !initial) return conclude<IShotReader | null>(null, found);
   const fixed: IAutoMovieResolvedCamera | null = rests ? initial : null;
 
@@ -437,7 +440,7 @@ export function prepareShot(
     if (!at) return nothing("lens", BLIND);
     const pose: IAutoMovieResolvedCamera | null = place(sample, at, second, side);
     return pose ? { success: true, value: { camera: pose, projection: at.projection } } :
-      nothing("placement", "The camera placement is unresolved at this time.");
+      nothing("placement", unresolved);
   }
   function read(
     second: number,
@@ -457,7 +460,7 @@ export function prepareShot(
       side,
     );
     if (!pose)
-      return nothing("placement", "The camera placement is unresolved at this time.");
+      return nothing("placement", unresolved);
     const focused: ReturnType<NonNullable<typeof focusAt>> = focusAt &&
       focusAt(sample.camera, pose, second - start);
     const sharp: boolean = !focused || !(focused.depth > 0);
@@ -492,7 +495,7 @@ export function prepareShot(
       side,
     );
     if (!pose)
-      return nothing("placement", "The camera placement is unresolved at this time.");
+      return nothing("placement", unresolved);
     const focused: ReturnType<NonNullable<typeof focusAt>> = focusAt &&
       focusAt(camSample, pose, second - start);
     const sharp: boolean = !focused || !(focused.depth > 0);

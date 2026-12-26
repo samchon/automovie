@@ -353,6 +353,64 @@ describe("AutoMovieFilmOperations.install", (): void => {
         assert.deepEqual(retained.map(({ segments }) => segments), [["placement"]]);
       });
 
+  for (const [actor, sites, depth] of [
+    ["post", ["top", "base"], 0.5],
+    ["horse", ["dock", "poll"], 0.925],
+  ] as const)
+    for (const solve of [{ type: "hold", seconds: 0.5 }, { type: "track" }] as const)
+      for (const clipped of [false, true])
+        test(`group framing reports ${clipped ? "clipped" : "visible"} ${actor} through ${solve.type} shots`, (): void => {
+          // A square gate of width twice its focal length covers twice
+          // its depth in each axis. The post spans 1 m in Y and the
+          // trunk marks span 1.85 m in X. Both pairs lie on z = 0.
+          const motion = actor === "post"
+            ? postMotion({ x: 0, y: 1, z: 0 }, { x: 0.5, y: 0, z: 0 })
+            : horseMotion([15, -15, -10, 10]);
+          const ranges = clipped
+            ? [[0.125, depth / 2], [depth * 2, 4]]
+            : [[0.125, 4], [0.125, depth], [depth, 4]];
+          const diagnostics = [];
+          for (const [near, far] of ranges) {
+            const film = makeFilm([
+              { type: "staging", id: "stage", tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+                bodies: [{ id: actor, rig: { type: "rig", id: actor } }] },
+              { type: "scene", id: "yard", name: null, environment: null,
+                staging: { type: "reference", target: "staging", id: "stage" } },
+              {
+                ...makeShot("s", "yard", actor, sites, { x: 0, y: 0, z: 1 }),
+                solve, lightSet: null,
+                lens: { near, far, focalLength: 16, sensorWidth: 32, sensorHeight: 32, shiftX: 0, shiftY: 0 },
+                placement: { type: "group", regions: ["focus"], orientation: { x: 0, y: 0, z: 0, w: 1 } },
+              },
+            ], new Map([["stage", motion]]));
+            const shot = film.display("s");
+            assert.equal(shot.success, !clipped || solve.type === "track");
+            const findings = shot.success ? shot.warnings ?? [] : shot.errors;
+            assert.deepEqual(findings.map(({ severity, kind, producer, segments }) =>
+              [severity, kind, producer, segments]), clipped ? [["error", "framing", "film.prepare", ["placement"]]] : []);
+            if (clipped) diagnostics.push(findings[0]!.reason);
+            if (!shot.success) {
+              assert.equal(shot.value, null);
+              continue;
+            }
+            for (const view of shot.value.batch([1, 0.5, 1])) {
+              if (clipped) {
+                assert.ok(!view.success);
+                assert.equal(view.value, null);
+                assert.deepEqual(view.errors.map(({ kind, segments }) => [kind, segments]), [["framing", ["placement"]]]);
+                diagnostics.push(view.errors[0]!.reason);
+              } else {
+                assert.ok(view.success);
+                assert.deepEqual(view.warnings ?? [], []);
+                assert.ok(Math.abs(view.value.camera.position.z - depth) <= Number.EPSILON);
+                assert.equal(view.value.projection.near, near);
+                assert.equal(view.value.projection.far, far);
+              }
+            }
+          }
+          for (const reason of diagnostics) assert.match(reason, /clip/iu);
+        });
+
   test("compiles films over two unrelated rigs and layouts and explains shots without a value", (): void => {
     const tolerance = { distance: 0.001, angle: 0.1, time: 0.001 };
     const post = postMotion({ x: 0, y: 1, z: 0 }, { x: 0.5, y: 0, z: 0 });
@@ -406,7 +464,8 @@ describe("AutoMovieFilmOperations.install", (): void => {
     assert.ok(broken.errors.length > 0);
 
     // The registered functions themselves must be the public service units.
-    assert.deepEqual([...services.keys()].sort(), ["film.exposure", "film.frame", "film.projection"]);
+    assert.deepEqual([...services.keys()].sort((a, b) => a < b ? -1 : a > b ? 1 : 0),
+      ["film.exposure", "film.frame", "film.projection"]);
     assert.ok(AutoMovieFilmCamera && AutoMovieFilmCamera.projection(postView.value.lens));
     for (const member of ["projection", "exposure", "frame"] as const)
       assert.equal(services.get(`film.${member}`), AutoMovieFilmCamera[member]);
