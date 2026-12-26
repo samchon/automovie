@@ -13,6 +13,7 @@ import type { IRatio } from "../edit-clock/IRatio";
 import type { ISourceEvent } from "../edit-clock/ISourceEvent";
 import { displayTime } from "../edit-clock/displayTime";
 import { exactSeconds } from "../edit-clock/exactSeconds";
+import { orderTime } from "../edit-clock/orderTime";
 import { subtractTime } from "../edit-clock/subtractTime";
 import { absentSpans } from "../staged/absentSpans";
 import { namedBodies } from "../staged/namedBodies";
@@ -193,7 +194,7 @@ export function bindShot(
       "The event is left out.",
     );
     if (!at) continue;
-    if (subtractTime(at, start).n < 0n || subtractTime(end, at).n <= 0n) {
+    if (orderTime(at, start) < 0n || orderTime(end, at) <= 0n) {
       fault(
         ["events", i, "at"],
         event.at,

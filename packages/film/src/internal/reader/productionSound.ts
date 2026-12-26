@@ -16,6 +16,7 @@ import type { ISpan } from "../edit-clock/ISpan";
 import { displayTime } from "../edit-clock/displayTime";
 import { exactSeconds } from "../edit-clock/exactSeconds";
 import { frameIndex } from "../edit-clock/frameIndex";
+import { orderTime } from "../edit-clock/orderTime";
 import { outputTime } from "../edit-clock/outputTime";
 import { subtractTime } from "../edit-clock/subtractTime";
 import type { ISoundOccurrenceSample } from "../sound-planning/ISoundOccurrenceSample";
@@ -23,6 +24,7 @@ import { clonePropagationProfile } from "../sound-planning/clonePropagationProfi
 import { prepareSoundPropagation } from "../sound-propagation/prepareSoundPropagation";
 import { soundPropagationProfileFindings } from "../sound-propagation/soundPropagationProfileFindings";
 import { addressText } from "../staged/addressText";
+import { prepareSolidSearch } from "../staged/prepareSolidSearch";
 import { slides } from "../staged/slides";
 import type { IShotReader } from "./IShotReader";
 import type { ProductionReader } from "./ProductionReader";
@@ -81,7 +83,7 @@ export function productionSound(
         frameIndex(span.activeEnd, edit.display.rate, "ceiling") ?? edit.count,
       );
       const boundary: IRatio | undefined = edit.boundaries.get(end - 1);
-      if (boundary && subtractTime(boundary, span.activeEnd).n === 0n) --end;
+      if (boundary && orderTime(boundary, span.activeEnd) === 0n) --end;
       const arrival: ReturnType<typeof prepareSoundPropagation> = prepareSoundPropagation(
         {
           distanceMeters: rmsDistanceMeters,
@@ -114,6 +116,7 @@ export function productionSound(
     byEvent.set(event.id, (byEvent.get(event.id) ?? 0) + 1);
   }
   const ordinals: Map<string, Map<number, Map<string, Map<string, number>>>> = new Map();
+  const search: ReturnType<typeof prepareSolidSearch> = prepareSolidSearch();
   for (const event of production.events) {
     if (event.frame === null || failures.length || !sounds(event)) continue;
     const { shotId: shot, id } = event;
@@ -125,6 +128,7 @@ export function productionSound(
       production.plays.get(event.entryId)!,
       event,
       path,
+      search,
     );
     for (const finding of result.warnings ?? [])
       warnings.push({ ...finding, location: { ...finding.location, filmTime: event.filmSecond } });

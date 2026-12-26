@@ -15,6 +15,7 @@ import { nearestSolid } from "./nearestSolid";
  * without a solid, that of the nearest loose part.
  *
  * @param site Number of the touched site, or -1 where the touch names none.
+ * @param search How the nearest solid is found, where a caller asks for many touches.
  * @returns Undefined when there is no matter, or its material is not declared.
  */
 export function matterAt(
@@ -22,13 +23,14 @@ export function matterAt(
   sample: Pick<IAutoMovieStagedSamplePresent, "frames" | "loose">,
   site: number,
   point: IAutoMovieVector3,
+  search: typeof nearestSolid = nearestSolid,
 ): IAutoMovieRigMaterial | undefined {
   function looseMaterial(part: number): string | undefined {
     const loose: IAutoMovieRigLoose | undefined = rig.rig.loose?.[part];
     return loose && "material" in loose ? loose.material : undefined;
   }
   let material: string | undefined = looseMaterial(rig.sites[site]?.loose ?? -1) ??
-    nearestSolid(rig)(sample, point)?.solid.material;
+    search(rig)(sample, point)?.solid.material;
   let least: number = Infinity;
   for (const [part, points] of material === undefined ? sample.loose.entries() : []) {
     const distance: number = nearestLoosePoint(points, point)?.distance ?? Infinity;

@@ -19,6 +19,7 @@ import { centralRange } from "./centralRange";
 import { clipKeys } from "./clipKeys";
 import { displayTime } from "./displayTime";
 import { exactSeconds } from "./exactSeconds";
+import { orderTime } from "./orderTime";
 import { scaleTime } from "./scaleTime";
 import { subtractTime } from "./subtractTime";
 
@@ -108,7 +109,7 @@ export function layoutLayers(
       const speed: IRatio = exactSeconds(playbackRate > 0 ? playbackRate : 1);
       let { offset, limit }: ReturnType<typeof centralRange> = range;
       let start: IRatio = editInstant(edit, Math.max(0, at));
-      if (previous && subtractTime(start, previous).n < 0n) {
+      if (previous && orderTime(start, previous) < 0n) {
         fault(
           [...segments, "start"],
           at,
@@ -123,7 +124,7 @@ export function layoutLayers(
         start,
         scaleTime(subtractTime(limit, offset), { n: speed.d, d: speed.n }),
       );
-      if (subtractTime(film, end).n < 0n) {
+      if (orderTime(film, end) < 0n) {
         fault(
           [...segments, "trim"],
           clip.trim,

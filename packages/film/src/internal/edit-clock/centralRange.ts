@@ -8,6 +8,7 @@ import type { ISourceEvent } from "./ISourceEvent";
 import type { ISourceRange } from "./ISourceRange";
 import { addTime } from "./addTime";
 import { exactSeconds } from "./exactSeconds";
+import { orderTime } from "./orderTime";
 import { subtractTime } from "./subtractTime";
 
 /**
@@ -44,10 +45,10 @@ export function centralRange(
         "Each boundary must name one event of the shot. The shot is taken from its begin, or to its end, where it does not.";
   }
   const early: boolean = offset.n < 0n;
-  const late: boolean = subtractTime(length, limit).n < 0n;
+  const late: boolean = orderTime(length, limit) < 0n;
   if (early) offset = zero;
   if (late) limit = length;
-  if (subtractTime(limit, offset).n <= 0n) return { offset: zero, limit: length,
+  if (orderTime(limit, offset) <= 0n) return { offset: zero, limit: length,
     reason: "The trim reverses time or selects nothing of the shot. The whole shot is taken." };
   if (early || late)
     reason = "The trim leaves the source. The part inside the shot is taken.";

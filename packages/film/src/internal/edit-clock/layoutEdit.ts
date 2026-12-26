@@ -28,6 +28,7 @@ import { exactSeconds } from "./exactSeconds";
 import { frameIndex } from "./frameIndex";
 import { frameTime } from "./frameTime";
 import { layoutLayers } from "./layoutLayers";
+import { orderTime } from "./orderTime";
 import { scaleTime } from "./scaleTime";
 import { subtractTime } from "./subtractTime";
 
@@ -253,7 +254,7 @@ export function layoutEdit(
       if (index === null) continue;
       const other: IRatio | undefined = boundaries.get(index);
       if (!other) boundaries.set(index, time);
-      else if (subtractTime(other, time).n !== 0n) fault(-1, "entries", displayed,
+      else if (orderTime(other, time) !== 0n) fault(-1, "entries", displayed,
         "Distinct cuts identify one encoded boundary. Its frame shows the edit at the first of them.", "Use distinct boundary times.");
     }
   const edit: IEdit = {

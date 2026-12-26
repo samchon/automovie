@@ -3,6 +3,7 @@ import type { IRatio } from "./IRatio";
 import { addTime } from "./addTime";
 import { exactSeconds } from "./exactSeconds";
 import { isTransitionCurve } from "./isTransitionCurve";
+import { orderTime } from "./orderTime";
 import { scaleTime } from "./scaleTime";
 import { subtractTime } from "./subtractTime";
 
@@ -55,8 +56,8 @@ export function admitTransitions(
       before.limit,
     );
     if (
-      subtractTime(rest, scaleTime(trail, before.speed)).n < 0n ||
-      subtractTime(after.offset, scaleTime(lead, after.speed)).n < 0n
+      orderTime(rest, scaleTime(trail, before.speed)) < 0n ||
+      orderTime(after.offset, scaleTime(lead, after.speed)) < 0n
     )
       return ["The transition uses unavailable source time. The plays are joined by a hard cut.",
         "Leave enough source before and after the trim at this speed."];
@@ -68,7 +69,7 @@ export function admitTransitions(
       after.played,
       exactSeconds(admitted[i + 1]?.outOffset ?? 0),
     );
-    return subtractTime(first, lead).n > 0n && subtractTime(second, trail).n > 0n
+    return orderTime(first, lead) > 0n && orderTime(second, trail) > 0n
       ? null
       : [
           "The blend consumes a whole active play. The plays are joined by a hard cut.",
