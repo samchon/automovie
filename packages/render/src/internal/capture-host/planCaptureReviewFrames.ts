@@ -71,14 +71,21 @@ export function planCaptureReviewFrames(
       if (last - frame <= step) break;
     }
   else {
-    const { most } = props.movement;
+    const { most, picture: read } = props.movement;
+    /** The pictures that were read. A budget asks for each of them again at another share. */
+    const pictures: Map<number, AutoMovieRenderCapture.IPicturePoints> = new Map();
+    const picture: typeof read = most === undefined ? read : (frame) => {
+      const points: AutoMovieRenderCapture.IPicturePoints = pictures.get(frame) ?? read(frame);
+      pictures.set(frame, points);
+      return points;
+    };
     for (let share: number = asked; ; ) {
       const chosen: ReturnType<typeof chooseMovingFrames> = chooseMovingFrames({
         first,
         last,
         stride: step,
         share,
-        picture: props.movement.picture,
+        picture,
       });
       frames = new Set<number>(chosen.frames);
       movement = { share, largestStep: chosen.largestStep };
