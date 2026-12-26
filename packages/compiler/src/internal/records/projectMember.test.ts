@@ -1,5 +1,5 @@
 import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
-import type { IAutoMovieCompilerQueryContext } from "@automovie/interface";
+import type { IAutoMovieCompilerQueryContext, IAutoMovieEnvironmentDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -30,7 +30,7 @@ test("a part that was read is encoded only when it is asked what it was, and the
     { collection: "5:model", root: "", node: {
       id: "box", data: { id: "box", parts: [part] }, fields: new Map([["parts", { digest: "parts" }]]), immutable: new Set([shape]),
     } as never },
-  ) as IAutoMovieCompilerQueryContext.IMember<{ readonly parts: readonly (typeof part)[] }>;
+  ) as IAutoMovieCompilerQueryContext.IMember<IAutoMovieEnvironmentDeclaration & { readonly parts: readonly (typeof part)[] }>;
   assert.equal(member.child("parts")!.named("shape")!.child("shape")!.value, shape);
   assert.equal(reads, 0);
   const seen: IEdge = edges.at(-1)!;
