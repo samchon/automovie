@@ -349,6 +349,55 @@ test("cells that break away one by one need a feature each and keep their siblin
   assert.notDeepEqual(result.value.model.parts[1]!.geometry, original.model.parts[1]!.geometry);
 });
 
+test("a finish follows every cell that breaks away by itself and hides none", (): void => {
+  // Two courses of blocks a metre long. The upper one is shifted by half a block and ends in two halves.
+  const [wide, high, deep] = [1, 0.5, 0.2];
+  const square = (left: number, low: number, right: number, top: number) =>
+    [{ x: left, y: low }, { x: right, y: low }, { x: right, y: top }, { x: left, y: top }];
+  const input: IModelInput = {
+    ...panel, joints: [], sites: [], connections: [],
+    parts: [{ id: "wall", shape: {
+      type: "pattern", element: { type: "extrusion", depth: deep, outer: square(0, 0, wide, high) },
+      rule: {
+        type: "lattice", step: { x: wide, y: 0, z: 0 }, row: { x: 0, y: high, z: 0 }, shifts: [0, -0.5],
+        fill: { outline: square(0, 0, 2 * wide, 2 * high) },
+        loose: [square(0, 0, 2 * wide, 2 * high)],
+      },
+    } }],
+    fragments: [{ id: "block", parts: ["wall"], each: "loose" }],
+  };
+  const form: IAutoMovieModelDrawingFinish = {
+    type: "finish", bodies: [{ form: { type: "block", edge: 0.01, cut: true } }],
+  };
+  const original: IModelRecord = assembleTestModel(input);
+  const detailed: IModelRecord = assembleTestModel({ ...input, drawings: [{ part: "wall", form }] });
+  const box = ({ geometry, transform }: IAutoMovieModelPart): { centre: number[]; size: number[]; count: number } => {
+    assert.ok(geometry.type === "mesh");
+    const values = [0, 1, 2].map((axis) => Array.from(geometry.mesh.positions)
+      .filter((_, i) => i % 3 === axis).map((value) => value + [transform!.translation.x, transform!.translation.y, transform!.translation.z][axis]!));
+    return {
+      centre: values.map((of) => (Math.min(...of) + Math.max(...of)) / 2),
+      size: values.map((of) => Math.max(...of) - Math.min(...of)),
+      count: new Set(Array.from({ length: values[0]!.length }, (_, i) => values.map((of) => of[i]!.toFixed(9)).join())).size,
+    };
+  };
+  assert.equal(detailed.model.parts.length, 5);
+  for (const [k, part] of detailed.model.parts.entries()) {
+    const [plain, drawn] = [box(original.model.parts[k]!), box(part)];
+    assert.equal(part.material, original.model.parts[k]!.material);
+    for (const axis of [0, 1, 2]) {
+      assert.ok(Math.abs(drawn.centre[axis]! - plain.centre[axis]!) < 1e-12);
+      assert.ok(Math.abs(drawn.size[axis]! - plain.size[axis]!) < 1e-12);
+    }
+    // Each corner of a block with cut edges has three points.
+    assert.deepEqual([plain.count, drawn.count], [8, 24]);
+  }
+  const widths: number[] = detailed.model.parts.map((part) => box(part).size[0]!).sort();
+  for (const [k, width] of [wide / 2, wide / 2, wide, wide, wide].entries()) assert.ok(Math.abs(widths[k]! - width) < 1e-12);
+  assert.deepEqual(detailed.model.cells, original.model.cells);
+  assert.deepEqual(detailed.solids, original.solids);
+});
+
 test("weighted surfaces keep their original skin and bind frames", (): void => {
   const input: IModelInput = { ...panel, connections: [], joints: [], sites: [], parts: [
     { id: "coat", shape: { type: "skin", tubes: [{ type: "chain", sides: 8,

@@ -17,8 +17,8 @@ import type { IAutoMovieModelShapeTube } from "./IAutoMovieModelShapeTube";
 export interface IAutoMovieModelDrawing {
   /**
    * Without a feature, any form but a cut is the surface of the whole part in the part's
-   * own frame, however many cells the part has. A part whose cells move or break away from
-   * each other needs a feature.
+   * own frame, however many cells the part has. Where the cells move or break away from each
+   * other, every cell takes a finish in its own size, and any other form needs a feature.
    */
   readonly part: string | IAutoMovieModelAnchor.IPart;
 

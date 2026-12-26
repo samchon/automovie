@@ -28,7 +28,8 @@ interface ISource {
  * selection is one fault even if several of its cells were already drawn.
  *
  * Any form but a cut, on a part of several cells, is the surface of the whole part. Its
- * first cell carries it, and the others stay as clear pieces with their solids.
+ * first cell carries it, and the others stay as clear pieces with their solids. Where the
+ * cells move or break apart, every cell carries a finish of its own size.
  */
 export function applyModelDrawings(
   drawings: readonly IAutoMovieModelDrawing[],
@@ -66,14 +67,18 @@ export function applyModelDrawings(
       const selected: IModelPiece | undefined = source?.features.get(feature);
       targets = selected ? [selected] : undefined;
     }
-    const whole: boolean = form.type !== "truncate" && (targets?.length ?? 0) > 1;
-    // One surface cannot follow cells that move or break away from each other.
-    const apart: boolean = whole && targets!.some(({ part: { id }, form: { loose } }): boolean =>
+    const several: boolean = form.type !== "truncate" && (targets?.length ?? 0) > 1;
+    // One surface cannot follow cells that move or break away from each other. A finish
+    // takes the size of what it covers, so each of them has its own.
+    const apart: boolean = several && targets!.some(({ part: { id }, form: { loose } }): boolean =>
       loose === true || link(id) !== link(targets![0]!.part.id));
+    const whole: boolean = several && !apart;
+    const refused: boolean = apart && form.type !== "finish";
     const before: number = issues.errors.length;
-    if (!targets?.length || apart)
-      issues.tell("model.drawing", apart ? "unsupported" : "reference", [...at, "part"],
-        apart ? "Select one rigid feature of this part." : "No such part or feature to draw.", JSON.stringify(part),
+    if (!targets?.length || refused)
+      issues.tell("model.drawing", refused ? "unsupported" : "reference", [...at, "part"],
+        refused ? "Select one rigid feature of this part, or draw a finish, which every cell takes in its own size."
+          : "No such part or feature to draw.", JSON.stringify(part),
         issues.blocked.get(names[0]!));
     else {
       let duplicate: boolean = false;
@@ -114,7 +119,7 @@ export function applyModelDrawings(
         const cell: IFinishCell = measureFinishCell(
           whole ? targets!.map((target) => ({ geometry: target.form.geometry, transform: target.form.frame }))
             : [{ geometry: original.geometry, transform: null }],
-          targets!.length === source!.group.length ? element.shape : undefined,
+          !apart && targets!.length === source!.group.length ? element.shape : undefined,
         );
         const { half, middle, shape } = cell;
         return shared(form, JSON.stringify([half, middle, readsPartShape(form) ? shape : null]), (): IAutoMovieMesh => {
