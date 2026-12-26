@@ -20,7 +20,6 @@ const NOSE = [
 export function drawPen(clicks: boolean): AutoMovieArchetypeDetail.ISelection<Dimension>["drawings"] {
   const barrel = scaled<Dimension>(0.5, quantity("thickness"));
   const ball = scaled<Dimension>(0.5, quantity("tipDiameter"));
-  const across = quantity<Dimension>("clickDiameter");
   return [
     {
       part: "point",
@@ -29,11 +28,6 @@ export function drawPen(clicks: boolean): AutoMovieArchetypeDetail.ISelection<Di
         y: scaled(up, quantity("pointLength")),
       }))),
     },
-    ...(clicks
-      ? [{
-          part: "clickButton",
-          form: PROP_DRESSES.button<Dimension>({ size: { x: across, y: quantity("clickLength"), z: across } }),
-        }]
-      : []),
+    ...(clicks ? [{ part: "clickButton", form: PROP_DRESSES.button }] : []),
   ];
 }

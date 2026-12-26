@@ -46,4 +46,6 @@ export const BOOM_MIC_DRESS: readonly IDetailForm.Row[] = [
     [0.93, 0.9], [0.92, 0.58], [0, 0.58],
   ])],
   [/^popArm$/, windings(70, 0.88)],
+  // The coils beside both arms.
+  [/^(lower|upper)Spring(Left|Right)$/, windings(16, 0.55)],
 ];

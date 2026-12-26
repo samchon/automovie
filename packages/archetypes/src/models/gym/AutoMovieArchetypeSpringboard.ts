@@ -8,8 +8,9 @@ import type {
 import { SPRINGBOARD_BANDS } from "../../internal/training-apparatus/SPRINGBOARD_BANDS";
 import { SPRINGBOARD_UNITS } from "../../internal/training-apparatus/SPRINGBOARD_UNITS";
 import { createSpringboardArchetype } from "../../internal/training-apparatus/createSpringboardArchetype";
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
-import { detailSpringboard } from "../../internal/training-apparatus/detailSpringboard";
+import { TRAINING_DRESSES } from "../../internal/training-apparatus/TRAINING_DRESSES";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** The springboard a gymnast takes off from at the vault. */
@@ -38,7 +39,7 @@ export namespace AutoMovieArchetypeSpringboard {
     AutoMovieArchetypeSpringboard.Dimension
   > {
     const { detail, ...board } = params;
-    return detailSpringboard(createSpringboardArchetype(board, seed), detail);
+    return dressModel(createSpringboardArchetype(board, seed), detail, TRAINING_DRESSES.springboard);
   }
 
   /**

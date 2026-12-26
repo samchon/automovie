@@ -11,7 +11,6 @@ import { CART_SIDES } from "./CART_SIDES";
 import type { ICartForm } from "./ICartForm";
 import type { ICartGear } from "./ICartGear";
 import { declareCartWheels } from "./declareCartWheels";
-import { drawCartPole } from "./drawCartPole";
 import { placeCart } from "./placeCart";
 import { reachCartPole } from "./reachCartPole";
 
@@ -87,7 +86,6 @@ export function declareCartGear(gear: ICartGear): ICartForm[] {
           density: MATERIAL_DENSITIES.wroughtIron,
         },
       ]),
-      drawings: drawCartPole(difference(gear.pole, hitch)),
       // Both hounds start in the axle, and one pin goes through their ends and the pole's.
       fits: [
         {

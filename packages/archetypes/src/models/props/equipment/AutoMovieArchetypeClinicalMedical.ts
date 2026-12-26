@@ -13,7 +13,6 @@ import { CLINICAL_UNITS } from "../../../internal/clinical-medical/CLINICAL_UNIT
 import { clinicalDress } from "../../../internal/clinical-medical/clinicalDress";
 import { createClinicalMedicalArchetype } from "../../../internal/clinical-medical/createClinicalMedicalArchetype";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { easedOutlines } from "../../../internal/prop-detail/easedOutlines";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares the equipment of a clinical examination and first aid. */
@@ -36,10 +35,7 @@ export namespace AutoMovieArchetypeClinicalMedical {
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     const { detail, ...own } = params;
-    const model = createClinicalMedicalArchetype(own, seed);
-    // The thermometer's cover looks out along its own -Z.
-    return dressModel(model, detail, clinicalDress(own), () =>
-      easedOutlines(model.parts, /^cover$/, [[0, 0.985], [0.3, 1], [1, 1]]));
+    return dressModel(createClinicalMedicalArchetype(own, seed), detail, clinicalDress(own));
   }
 
   /** The kind of equipment. A syringe comes without its needle cap. */

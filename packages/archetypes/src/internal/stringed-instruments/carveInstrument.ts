@@ -11,7 +11,6 @@ import { sum } from "../authored-measures/sum";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { dressModel } from "../detail-forms/dressModel";
 import { STRINGED_DRESS } from "./STRINGED_DRESS";
-import { blockCell } from "./blockCell";
 import { drawBridge } from "./drawBridge";
 import { drawPinnedBridge } from "./drawPinnedBridge";
 import { drawPlate } from "./drawPlate";
@@ -46,12 +45,11 @@ export function carveInstrument<Id extends string, D extends string>(
     model,
     detail,
     cast ? CELLS : [...CELLS, [/^string\dPeg$/, STRINGED_DRESS.peg]],
-    () => parts.flatMap((part): IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, D>[] => {
-      const { id, shape } = part;
-      const block = blocks.find(([name]) => name.test(id));
-      const cell = block && blockCell<D>(part);
-      if (cell) return [{ part: id, form: block[1]<D>(cell) }];
-      if (id === "bridge" && cast) return [{ part: id, form: drawPinnedBridge<D>(blockCell<D>(part)!, parts) }];
+    () => parts.flatMap(({ id, shape }): IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, D>[] => {
+      // What `bevelledBlock` declares has four sections.
+      const block = shape.type === "loft" && shape.outer.length === 4 && blocks.find(([name]) => name.test(id));
+      if (block) return [{ part: id, form: block[1] }];
+      if (id === "bridge" && cast) return [{ part: id, form: drawPinnedBridge<D>(parts) }];
       if (id === "back" || id === "belly")
         return shape.type === "extrusion" ? [{ part: id, form: drawPlate<D>(shape, id === "belly" && !cast) }] : [];
       if (shape.type === "loft") {

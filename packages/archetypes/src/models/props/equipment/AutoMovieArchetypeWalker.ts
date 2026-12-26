@@ -20,7 +20,6 @@ import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { MOBILITY_AID_DRESSES } from "../../../internal/mobility-aid-geometry/MOBILITY_AID_DRESSES";
 import { createRollatorArchetype } from "../../../internal/mobility-aid-geometry/createRollatorArchetype";
 import { createWalkerArchetype } from "../../../internal/mobility-aid-geometry/createWalkerArchetype";
-import { drawWalkerGrips } from "../../../internal/mobility-aid-geometry/drawWalkerGrips";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a walking frame that folds, or a four-wheeled rollator. */
@@ -65,8 +64,7 @@ export namespace AutoMovieArchetypeWalker {
     const { detail, ...own } = params;
     return own.variant === "rollator"
       ? dressModel(createRollatorArchetype(own, seed), detail, MOBILITY_AID_DRESSES.rollator)
-      : dressModel(
-          createWalkerArchetype(own, seed), detail, MOBILITY_AID_DRESSES.walker, () => drawWalkerGrips(own));
+      : dressModel(createWalkerArchetype(own, seed), detail, MOBILITY_AID_DRESSES.walker);
   }
 
   /**

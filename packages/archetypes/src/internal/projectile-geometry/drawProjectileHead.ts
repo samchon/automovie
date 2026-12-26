@@ -1,8 +1,6 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieModelDrawing } from "@automovie/interface";
 
 import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
-import { quantity } from "../authored-measures/quantity";
-import { scaled } from "../authored-measures/scaled";
 import { piecedForm } from "../detail-forms/piecedForm";
 import { turnedForm } from "../detail-forms/turnedForm";
 import { bladeForm } from "../stage-prop-geometry/bladeForm";
@@ -27,10 +25,5 @@ const POINT = piecedForm(
 
 /** The head of a bolt or of an arrow that has one. */
 export function drawProjectileHead(): IAutoMovieModelDeclaration.INode<IAutoMovieModelDrawing, Dimension> {
-  const height = quantity<Dimension>("head");
-  const width = quantity<Dimension>("headWidth");
-  return {
-    part: "head",
-    form: POINT<Dimension>({ size: { x: width, y: height, z: width }, middle: scaled(0.5, height) }),
-  };
+  return { part: "head", form: POINT };
 }

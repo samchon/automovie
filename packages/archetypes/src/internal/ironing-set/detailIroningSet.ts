@@ -1,5 +1,3 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-
 import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeIroningSet } from "../../models/props/household/AutoMovieArchetypeIroningSet";
@@ -8,7 +6,6 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
-import { extrudedForm } from "../detail-forms/extrudedForm";
 import { CLOTHES_IRON_BUILD } from "./CLOTHES_IRON_BUILD";
 
 type Dimension = AutoMovieArchetypeIroningSet.Dimension;
@@ -21,27 +18,10 @@ const dim = quantity<Dimension>;
 const VENTS: readonly (readonly [across: number, along: number])[] =
   [[0.62, 0.12], [0.62, 0.27], [0.6, 0.42], [0.5, 0.57], [0.36, 0.7], [0.18, 0.82]];
 
-/** The padded top of a board, or the sole and the water tank of an iron. */
-export function detailIroningSet(
-  { parts }: IAutoMovieModelDeclaration<AutoMovieArchetypeIroningSet.Affordance, Dimension>,
-  params: AutoMovieArchetypeIroningSet.IParams,
-): Drawings {
-  if (params.kind === "clothesIron") return iron({ ...CLOTHES_IRON_BUILD, ...params.build });
-  const form = extrudedForm<Dimension>(
-    parts.find(({ id }) => id === "top")!,
-    [[1, -1], [-1, -1], [-1, 0.3], [-0.6, 1], [0.6, 1], [1, 0.3]],
-    dim("boardThickness"),
-    // The cover is drawn under the board's edge.
-    [[0, 0.5], [0.1, 0.2], [0.3, 0], [0.6, 0], [0.8, 0.07], [0.93, 0.22], [1, 0.45]],
-    0.14,
-  );
-  return form === undefined ? [] : [{ part: "top", form }];
-}
-
 /** A sole with a worked edge and steam vents, and a tank that goes over in a curve to its top. */
-function iron(
-  { plan, back, foot, waist, top }: AutoMovieArchetypeIroningSet.IIronBuild,
-): Drawings {
+export function detailIroningSet(params: AutoMovieArchetypeIroningSet.IParams): Drawings {
+  if (params.kind !== "clothesIron") return [];
+  const { plan, back, foot, waist, top } = { ...CLOTHES_IRON_BUILD, ...params.build };
   const [length, sole, body] = [dim("soleLength"), dim("soleThickness"), dim("bodyHeight")];
   const half = scaled(0.5, dim("soleWidth"));
   const outline = [

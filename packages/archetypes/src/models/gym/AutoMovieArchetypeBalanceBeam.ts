@@ -8,8 +8,9 @@ import type {
 import { BALANCE_BEAM_BANDS } from "../../internal/balance-apparatus/BALANCE_BEAM_BANDS";
 import { BALANCE_BEAM_UNITS } from "../../internal/balance-apparatus/BALANCE_BEAM_UNITS";
 import { createBalanceBeamArchetype } from "../../internal/balance-apparatus/createBalanceBeamArchetype";
-import { detailBalanceBeam } from "../../internal/balance-apparatus/detailBalanceBeam";
 import { BALANCE_COLORS } from "../../internal/balance-apparatus/BALANCE_COLORS";
+import { BALANCE_DRESSES } from "../../internal/balance-apparatus/BALANCE_DRESSES";
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** The balance beam of women's gymnastics: a narrow padded beam on two legs. */
@@ -33,7 +34,7 @@ export namespace AutoMovieArchetypeBalanceBeam {
     AutoMovieArchetypeBalanceBeam.Dimension
   > {
     const { detail, ...beam } = params;
-    return detailBalanceBeam(createBalanceBeamArchetype(beam, seed), detail);
+    return dressModel(createBalanceBeamArchetype(beam, seed), detail, BALANCE_DRESSES.balanceBeam);
   }
 
   /* Companion dimensions and support for the competition balance beam. */

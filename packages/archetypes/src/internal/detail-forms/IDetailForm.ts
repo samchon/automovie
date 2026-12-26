@@ -1,4 +1,8 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelDrawing } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDrawing,
+  IAutoMovieModelDrawingFinish,
+} from "@automovie/interface";
 
 /** Names that the drawing helpers share. Profiles are shares of the replaced cell's sizes. */
 export namespace IDetailForm {
@@ -13,22 +17,10 @@ export namespace IDetailForm {
   >;
 
   /** Local axis along which a form runs. The section's axes are the next two in cyclic order. */
-  export type Axis = "x" | "y" | "z";
+  export type Axis = IAutoMovieModelDrawingFinish.Axis;
 
-  /** The cell a form takes the place of. */
-  export interface ICell<D extends string> {
-    /** Full sizes along the local axes, metres. */
-    readonly size: Readonly<Record<Axis, Length<D>>>;
-
-    /** Local height of its middle, for a cell that does not lie about its origin. */
-    readonly middle?: Length<D>;
-
-    /** Radius of its bore at the lower end. */
-    readonly bore?: Length<D>;
-  }
-
-  /** A form for a cell of any size. */
-  export type Dress = <D extends string>(cell: ICell<D>) => Form<D>;
+  /** A finish for a part of any size, which the compiler lays out in the part's own cell. */
+  export type Dress = IAutoMovieModelDrawingFinish;
 
   /** The first row whose name matches a part draws it. */
   export type Row = readonly [part: RegExp, dress: Dress];
@@ -66,7 +58,7 @@ export namespace IDetailForm {
     readonly at?: readonly [x: Measure, y: Measure, z: Measure];
     /** Degrees about X, then the turned Y, then the turned Z, about its own middle. */
     readonly turn?: Readonly<Partial<Record<Axis, number>>>;
-    /** How many of it stand round local Y, the first one turned by a share of the pitch. */
+    /** How many of it stand round local Y, the first one a share of the pitch beyond its place. */
     readonly round?: readonly [count: number, phase?: number];
   }
 }

@@ -11,7 +11,6 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { dressModel } from "../detail-forms/dressModel";
-import { softPad } from "../detail-forms/softPad";
 import { WHEELCHAIR_DRESS } from "../vehicle-detail/WHEELCHAIR_DRESS";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -312,19 +311,5 @@ export function createWheelchairArchetype(
       rests: "rubber",
     },
   };
-  return dressModel(model, params.detail, WHEELCHAIR_DRESS, () => [{
-    part: "seat",
-    form: softPad("y")<Dimension>({
-      size: {
-        x: seatWidth,
-        y: thickness,
-        // Along its slope.
-        z: {
-          operator: "/",
-          left: seatDepth,
-          right: { function: "cos", of: quantity<Dimension>("seatTilt") },
-        },
-      },
-    }),
-  }]);
+  return dressModel(model, params.detail, WHEELCHAIR_DRESS);
 }

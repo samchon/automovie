@@ -100,7 +100,7 @@ for (const params of [OWN_LONG_TOOL_INPUTS.rake, OWN_LONG_TOOL_INPUTS.hoe])
 for (const params of [LONG_TOOL_INPUTS.forestAxe, OWN_LONG_TOOL_INPUTS.forestAxe])
   test(`high detail forges the head of a forest axe${"edge" in params ? " of its author's sizes" : ""}`, () => {
     const points = assertDetailNear(
-      (options) => AutoMovieArchetypeForestAxe.create({ ...params, ...options }),
+      (options) => AutoMovieArchetypeForestAxe.create({ ...params, ...options }, 1),
       ["head"],
       0.02,
     )("head");

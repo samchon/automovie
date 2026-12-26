@@ -1,7 +1,5 @@
 import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
-import { quantity } from "../authored-measures/quantity";
-import { scaled } from "../authored-measures/scaled";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { turnedForm } from "../detail-forms/turnedForm";
 
@@ -27,9 +25,5 @@ export function detailMakeupItem(
   params: AutoMovieArchetypeMakeupItem.IParams,
 ): AutoMovieArchetypeDetail.ISelection<Dimension>["drawings"] {
   if (params.kind !== "mascaraWand" || params.build || params.mascara || params.give) return [];
-  const [width, length] = [quantity<Dimension>("brushDiameter"), quantity<Dimension>("brushLength")];
-  return [{
-    part: "brush",
-    form: BRUSH<Dimension>({ size: { x: width, y: length, z: width }, middle: scaled(0.5, length) }),
-  }];
+  return [{ part: "brush", form: BRUSH }];
 }

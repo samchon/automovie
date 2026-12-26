@@ -1,5 +1,4 @@
 import type { IDetailForm } from "./IDetailForm";
-import { piecedForm } from "./piecedForm";
 
 /**
  * Equal layers one on another along local Y, the first and the last flush with the ends,
@@ -13,9 +12,13 @@ export function layeredForm(
   gap: number = 0.08,
 ): IDetailForm.Dress {
   const height: number = 1 / (count + gap * (count - 1));
-  return piecedForm(...Array.from({ length: count }, (_, layer): IDetailForm.IPiece => ({
-    dress,
-    size: [1, height, 1],
-    at: [0, height * (0.5 + layer * (1 + gap)) - 0.5, 0],
-  })));
+  return {
+    type: "finish",
+    bodies: [{
+      form: dress,
+      size: { y: height },
+      at: { y: height - 1 },
+      repeat: { type: "row", count, step: { y: 2 * height * (1 + gap) } },
+    }],
+  };
 }

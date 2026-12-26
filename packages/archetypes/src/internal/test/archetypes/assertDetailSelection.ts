@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 
 import type { AutoMovieArchetypeDetail } from "../../../models/core/AutoMovieArchetypeDetail";
 import { assertArchetypeDetail } from "./assertArchetypeDetail";
+import { showsPart } from "./showsPart";
 
 /** Exercise a dynamically supplied option and inspect the selected rigid piece. */
 export function assertDetailSelection<Id extends string, D extends string>(
@@ -24,15 +25,15 @@ export function assertDetailSelection<Id extends string, D extends string>(
   assert.ok(drawings?.length, "high detail needs a drawing");
   const pair = assertArchetypeDetail(low, high, states);
   const { base, detailed } = pair;
-  assert.ok(detailed.some(({ name }) => name === target), target);
-  const names = new Set(drawings.map(({ part }) => part));
+  assert.ok(detailed.some(({ name }) => showsPart(low, target, name)), target);
+  const drawn = [target, ...drawings.map(({ part }) => typeof part === "string" ? part : part.path[0]!)];
   // A surface over several cells has no single cell to match end for end.
   const whole = new Set(detailed.filter((part, i) => part.material !== base[i]!.material).map(({ name }) => name));
   for (const [i, part] of detailed.entries()) {
     const source = base[i]!;
     assert.equal(source.id, part.id);
     if (whole.has(part.name)) continue;
-    if (part.name !== target && (part.name === null || !names.has(part.name))) continue;
+    if (!drawn.some((name) => showsPart(low, name, part.name))) continue;
     assert.ok(part.geometry.type === "mesh", part.id);
     assert.notDeepEqual(part.geometry, source.geometry, part.id);
     const before = ends(source.geometry);

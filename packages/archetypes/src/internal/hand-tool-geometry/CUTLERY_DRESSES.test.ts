@@ -103,7 +103,7 @@ test("high detail gives a saw's grip its horns and a rod's grip its cork swells"
   assert.ok(Math.abs(Math.max(...saw.map(({ x }) => x)) - 0.54 * gripDiameter) <= 1e-3 * gripDiameter);
   const { shaftDiameter } = LONG_TOOL_INPUTS.fishingRod;
   const cork = assertDetailNear(
-    (options) => AutoMovieArchetypeFishingRod.create({ ...LONG_TOOL_INPUTS.fishingRod, ...options }), ["handle"], 0.3 * shaftDiameter,
+    (options) => AutoMovieArchetypeFishingRod.create({ ...LONG_TOOL_INPUTS.fishingRod, ...options }, 1), ["handle"], 0.3 * shaftDiameter,
   )("handle");
   assert.ok(span(cork, "x", 0.49, 0.51) >= 0.99 * shaftDiameter);
   assert.ok(span(cork, "x", 0.17, 0.26) < 0.9 * shaftDiameter);

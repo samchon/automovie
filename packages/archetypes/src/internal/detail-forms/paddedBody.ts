@@ -5,7 +5,9 @@ import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { straightSpine } from "./straightSpine";
+
+/** The next two axes in cyclic order, so that a section seen against its axis runs counterclockwise. */
+const ACROSS = { x: ["y", "z"], y: ["z", "x"], z: ["x", "y"] } as const;
 
 /** Sine of 22.5 degrees and its cosine. */
 const LOW: number = Math.sqrt(2 - Math.SQRT2) / 2;
@@ -31,8 +33,9 @@ export function paddedBody<D extends string>(
   { width, height, depth, round, corner = round, crown = 0, along = "y" }: AutoMovieArchetypeSketch.IPadded<D>,
 ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawing.ISweep, D> {
   type Length = IAutoMovieModelDeclaration.IExpression<D>;
-  const { spine, across: [u, v] } = straightSpine<D>({ size: { x: width, y: height, z: depth } }, along);
-  const length: Length = { x: width, y: height, z: depth }[along];
+  const size: Readonly<Record<"x" | "y" | "z", Length>> = { x: width, y: height, z: depth };
+  const [first, second] = ACROSS[along];
+  const [u, v, length] = [size[first], size[second], size[along]];
   const wall = difference<D>(length, crown);
   const levels: (readonly [level: Length, inset: Length, size: number])[] = [
     ...ARC.map(([up, inset]) => [scaled<D>(up, round), scaled<D>(inset, round), 1] as const),
@@ -48,7 +51,13 @@ export function paddedBody<D extends string>(
     })));
   return { type: "sweep", sweep: {
     correspondence: "parameter",
-    spine,
+    spine: {
+      points: [
+        { x: 0, y: 0, z: 0, [along]: scaled<D>(-0.5, length) },
+        { x: 0, y: 0, z: 0, [along]: scaled<D>(0.5, length) },
+      ],
+      normal: { x: 0, y: 0, z: 0, [first]: 1 },
+    },
     stations: levels.map(([level, inset, size]) => ({ at: quotient(level, length), section: {
       type: "polygon",
       points: CORNERS.flatMap(([x, y, arc]) => arc.map(([a, b]) =>

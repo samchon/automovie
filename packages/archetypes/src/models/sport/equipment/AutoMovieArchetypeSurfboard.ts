@@ -4,9 +4,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { detailSurfboard } from "../../../internal/sport-implements/detailSurfboard";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
-import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { SURFBOARD_COLORS } from "../../../internal/wearable-geometry/SURFBOARD_COLORS";
 import { SURFBOARD_MODELS } from "../../../internal/wearable-geometry/SURFBOARD_MODELS";
 import { SURFBOARD_REFERENCE } from "../../../internal/wearable-geometry/SURFBOARD_REFERENCE";
@@ -45,7 +46,7 @@ export namespace AutoMovieArchetypeSurfboard {
     AutoMovieArchetypeSurfboard.Dimension
   > {
     const { detail, ...board } = params;
-    return detailSurfboard(createSurfboardArchetype(board, seed), detail);
+    return dressModel(createSurfboardArchetype(board, seed), detail, SPORT_DRESSES.surfboard);
   }
 
   /**

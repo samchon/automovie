@@ -1,41 +1,32 @@
-import { scaled } from "../authored-measures/scaled";
-import { sum } from "../authored-measures/sum";
+import type { IAutoMovieModelDrawingFinish } from "@automovie/interface";
+
 import type { IDetailForm } from "./IDetailForm";
 
-const ORIGIN: IDetailForm.IPiece["size"] = [0, 0, 0];
+type Axes = NonNullable<IAutoMovieModelDrawingFinish.IBody["size"]>;
 
 /** Several closed bodies that show one part together. */
 export function piecedForm(...pieces: readonly IDetailForm.IPiece[]): IDetailForm.Dress {
-  return <D extends string>(cell: IDetailForm.ICell<D>): IDetailForm.Form<D> => {
-    const measure = (value: IDetailForm.Measure, own: IDetailForm.Length<D>) =>
-      typeof value === "number"
-        ? scaled(value, own)
-        : sum(scaled(value[0], own), scaled(value[1], cell.size.x));
-    const triple = ([x, y, z]: IDetailForm.IPiece["size"]) => ({
-      x: measure(x, cell.size.x),
-      y: measure(y, cell.size.y),
-      z: measure(z, cell.size.z),
-    });
-    const { middle = 0 } = cell;
-    const bodies: IDetailForm.Body<D>[] = [];
-    for (const { dress, size, at = ORIGIN, turn, round } of pieces) {
-      // A piece as wide as the cell keeps its bore.
-      const bore = size[0] === 1 && cell.bore !== undefined ? { bore: cell.bore } : {};
-      const form = dress<D>({ size: triple(size), ...bore }) as IDetailForm.Body<D>["form"];
-      const place = triple(at);
-      if (round === undefined) {
-        bodies.push({ form, offset: { ...place, y: sum(middle, place.y) }, ...(turn && { turn }) });
-        continue;
-      }
-      const [count, phase = 0] = round;
-      for (let index = 0; index < count; ++index)
-        bodies.push({
-          form,
-          offset: { y: middle },
-          turn: { ...turn, y: (turn?.y ?? 0) + (360 * (index + phase)) / count },
-          reach: place,
-        });
-    }
-    return { type: "group", bodies };
+  return {
+    type: "finish",
+    unit: "x",
+    bodies: pieces.map(({ dress, size, at, turn, round }): IAutoMovieModelDrawingFinish.IBody => {
+      const [count, phase = 0] = round ?? [1];
+      return {
+        form: dress,
+        size: axes(size, 1),
+        // A place is told in whole sizes from the middle, and a finish counts half of them.
+        ...(at && { at: axes(at, 2) }),
+        ...(turn && { turn }),
+        ...(round && {
+          repeat: { type: "round", count, ...(phase !== 0 && { from: (360 * phase) / count }) },
+        }),
+      };
+    }),
   };
+}
+
+function axes([x, y, z]: IDetailForm.IPiece["size"], scale: number): Axes {
+  const measure = (value: IDetailForm.Measure): IAutoMovieModelDrawingFinish.Measure =>
+    typeof value === "number" ? scale * value : [scale * value[0], scale * value[1]];
+  return { x: measure(x), y: measure(y), z: measure(z) };
 }

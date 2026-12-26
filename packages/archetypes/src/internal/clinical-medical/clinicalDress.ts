@@ -4,6 +4,7 @@ import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { carvedForm } from "../detail-forms/carvedForm";
 import { ribbedForm } from "../detail-forms/ribbedForm";
 import { turnedForm } from "../detail-forms/turnedForm";
+import { workedEdge } from "../detail-forms/workedEdge";
 import { PROP_DRESSES } from "../prop-detail/PROP_DRESSES";
 import { CLINICAL_BUILDS } from "./CLINICAL_BUILDS";
 
@@ -46,6 +47,8 @@ const DRESSES = {
   medicalThermometer: [
     [/^probe$/, turnedForm([[1, 0], [1, 1, -1], [0.87, 1, -0.5], [0.5, 1, -0.134], [0, 1]])],
     [/^key$/, PROP_DRESSES.button],
+    // The cover looks out along its own -Z.
+    [/^cover$/, workedEdge("x", [[0, 0.0075], [0.3, 0], [1, 0]])],
   ],
   bandageRoll: [],
   stretcher: [

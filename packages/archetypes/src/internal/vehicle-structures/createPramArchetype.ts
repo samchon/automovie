@@ -492,5 +492,5 @@ export function createPramArchetype(
       ],
     },
     physics: { mass: quantity<Dim>("mass"), material: "composite", acoustic: "metal" },
-  }, detail, barLength);
+  }, detail);
 }

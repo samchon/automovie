@@ -6,11 +6,9 @@ import { edgedForm } from "../detail-forms/edgedForm";
 import { piecedForm } from "../detail-forms/piecedForm";
 import { ringForm } from "../detail-forms/ringForm";
 import { turnedForm } from "../detail-forms/turnedForm";
+import { workedEdge } from "../detail-forms/workedEdge";
 
 const { bar, easedRing } = ROUND_DRESSES;
-
-/** A tube that a pin slides in, or a plain bar where it is one. */
-const POST: IDetailForm.Dress = (cell) => (cell.bore === undefined ? bar : easedRing)(cell);
 
 /** A saddle seen from above: broad behind, narrow at the nose toward +Z. */
 const SADDLE: IDetailForm.Dress = carvedForm("z", [
@@ -27,29 +25,25 @@ const FAN: IDetailForm.Dress = piecedForm(
   { dress: A.sheetZ, size: [0.36, 0.84, 0.02], at: [0.3, 0, 0], round: [16] },
 );
 
+/** The layers of a rolled mat, shares of the way from its core to its side. */
+const LAYERS = [0.27, 0.42, 0.57, 0.72, 0.87] as const;
+
 /** A coil seen at both ends of a rolled mat, whose edge ends at its side. */
-const coil = (core: boolean): IDetailForm.Dress => {
-  const layers = [0.12, 0.27, 0.42, 0.57, 0.72, 0.87].filter((at) => !core || at > 0.15);
-  const [first, last]: readonly IDetailForm.Meridian[] = [
-    layers.flatMap((at): IDetailForm.Meridian => [[at - 0.05, 0], [at, 0, 0.05], [at + 0.02, 0]]),
-    [...layers].reverse().flatMap((at): IDetailForm.Meridian => [[at + 0.02, 1], [at, 1, -0.05], [at - 0.05, 1]]),
-  ];
-  const side: IDetailForm.Meridian = [[0.96, 0], [1, 0, 0.04], [1, 1, -0.04], [0.96, 1]];
-  return core
-    ? ringForm([[0, 0], ...first!, ...side, ...last!, [0, 1]])
-    : turnedForm([...first!, ...side, ...last!]);
-};
-const [ROLLED, ROLLED_ON_CORE] = [coil(false), coil(true)];
+const ROLLED: IDetailForm.Dress = ringForm([
+  [0, 0], ...LAYERS.flatMap((at): IDetailForm.Meridian => [[at - 0.05, 0], [at, 0, 0.05], [at + 0.02, 0]]),
+  [0.96, 0], [1, 0, 0.04], [1, 1, -0.04], [0.96, 1],
+  ...[...LAYERS].reverse().flatMap((at): IDetailForm.Meridian => [[at + 0.02, 1], [at, 1, -0.05], [at - 0.05, 1]]), [0, 1],
+]);
 
 /** Which form draws each part of the training apparatus. */
 export const TRAINING_DRESSES = {
   exerciseBike: [
-    [/^base$/, A.sheetY], [/^(seatPost|stem)$/, POST], [/^(saddlePin|barPin|barSlide|downTube|axle|stay-)/, bar],
+    [/^base$/, A.sheetY], [/^(seatPost|stem)$/, easedRing], [/^(saddlePin|barPin|barSlide|downTube|axle|stay-)/, bar],
     [/^crank-/, turnedForm([[0.8, 0], [1, 0, 0.3], [1, 0.12], [0.76, 0.2], [0.7, 0.8], [0.9, 0.88], [0.9, 1, -0.3], [0.7, 1]])],
     [/^flywheel$/, A.flywheel], [/^saddle$/, SADDLE], [/^handlebar$/, A.twoGrips], [/^pedal-/, A.treadY],
   ],
   exerciseMat: [[/^mat$/, A.matY]],
-  rolledMat: [[/^mat$/, (cell) => (cell.bore === undefined ? ROLLED : ROLLED_ON_CORE)(cell)]],
+  rolledMat: [[/^mat$/, ROLLED]],
   heavyBag: [
     [/^bag$/, turnedForm([
       [0.6, 0], [0.88, 0, 0.03], [0.98, 0, 0.12], [1, 0, 0.24], [1, 0.14], [0.985, 0.143], [0.985, 0.15], [1, 0.153],
@@ -69,6 +63,11 @@ export const TRAINING_DRESSES = {
   pullUpBar: [[/^bar$/, A.beadedBar], [/^upright-/, A.cappedPost], [/^plate-/, A.boltedY]],
   rowingMachine: [
     [/^rail$/, A.tubeZ], [/^(front|rear)Foot$/, A.sheetZ], [/^seat$/, A.cushionY], [/^flywheel$/, A.matX],
+    // An open housing: two moulded shells with round corners that meet in the middle.
+    [/^flywheel$/, workedEdge("z", [
+      [0, 0.02], [0.01, 0.008], [0.03, 0], [0.485, 0], [0.49, 0.008], [0.51, 0.008], [0.515, 0],
+      [0.97, 0], [0.99, 0.008], [1, 0.02],
+    ], 0.09)],
     [/^fan$/, FAN], [/^(fanAxle|fanStay-.*)$/, bar], [/FootPlate$/, A.treadBack], [/^handle$/, A.twoGrips],
   ],
   sled: [
@@ -79,7 +78,14 @@ export const TRAINING_DRESSES = {
     )],
     [/Pole$/, A.cappedPost],
   ],
-  springboard: [[/^base$/, A.sheetY]],
+  springboard: [
+    // The carpet rolls over the sides of the deck, in metres whatever the width of the board.
+    [/^board$/, { type: "finish", bodies: [{ form: { type: "edge", stations: [
+      [0, 0.006], [[0, 0.0025], 0.003], [[0, 0.007], 0.001], [[0, 0.014], 0],
+      [[1, -0.014], 0], [[1, -0.007], 0.001], [[1, -0.0025], 0.003], [1, 0.006],
+    ] } }] }],
+    [/^base$/, A.sheetY],
+  ],
   trampoline: [[/^bed$/, A.matY], [/^rail-/, bar], [/^leg-/, ROUND_DRESSES.legFromFoot]],
   woodenDummy: [
     [/^trunk$/, turnedForm([

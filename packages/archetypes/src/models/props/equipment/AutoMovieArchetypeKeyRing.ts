@@ -5,10 +5,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { KEY_RING_UNITS } from "../../../internal/key-ring/KEY_RING_UNITS";
-import { createKeyRingArchetype } from "../../../internal/key-ring/createKeyRingArchetype";
 import { KEY_RING_COLORS } from "../../../internal/key-ring/KEY_RING_COLORS";
-import { drawKeyRing } from "../../../internal/key-ring/drawKeyRing";
+import { KEY_RING_DRESS } from "../../../internal/key-ring/KEY_RING_DRESS";
+import { KEY_RING_UNITS } from "../../../internal/key-ring/KEY_RING_UNITS";
+import { SPLIT_RING } from "../../../internal/key-ring/SPLIT_RING";
+import { createKeyRingArchetype } from "../../../internal/key-ring/createKeyRingArchetype";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
@@ -30,8 +31,7 @@ export namespace AutoMovieArchetypeKeyRing {
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     const { detail, ...own } = params;
-    const model = createKeyRingArchetype(own, seed);
-    return dressModel(model, detail, [], () => drawKeyRing(model.parts));
+    return dressModel(createKeyRingArchetype(own, seed), detail, KEY_RING_DRESS, () => [{ part: "ring", form: SPLIT_RING }]);
   }
 
   /**

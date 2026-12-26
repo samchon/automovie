@@ -12,6 +12,7 @@ import type { GroomingPropDrawDimension } from "../../../internal/handheld-acces
 import { LIPSTICK_COLORS } from "../../../internal/handheld-accessories/LIPSTICK_COLORS";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { LIPSTICK_DRESS } from "../../../internal/handheld-accessories/LIPSTICK_DRESS";
+import { drawBullet } from "../../../internal/handheld-accessories/drawBullet";
 import { createLipstickArchetype } from "../../../internal/handheld-accessories/createLipstickArchetype";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
@@ -40,7 +41,7 @@ export namespace AutoMovieArchetypeLipstick {
     GroomingPropDrawDimension
   > {
     const { detail, ...lipstick } = params;
-    return dressModel(createLipstickArchetype(lipstick, seed), detail, LIPSTICK_DRESS);
+    return dressModel(createLipstickArchetype(lipstick, seed), detail, LIPSTICK_DRESS, drawBullet);
   }
 
   /**

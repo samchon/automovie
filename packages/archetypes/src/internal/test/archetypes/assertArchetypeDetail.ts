@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMesh,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelDrawingFinish,
   IAutoMovieModelPart,
   IAutoMovieModelPublication,
   IAutoMovieModelReader,
@@ -60,7 +61,8 @@ export function assertArchetypeDetail<Id extends string, D extends string>(
     };
     assert.deepEqual(pose(detail.reader), pose(base.reader));
   }
-  const grouped: boolean = !!high.drawings?.some(({ form }) => form.type === "group");
+  const grouped: boolean = !!high.drawings?.some(({ form }) =>
+    form.type === "group" || (form.type === "finish" && several(form)));
   let changed: boolean = false;
   for (const [i, { id, geometry }] of parts.entries()) {
     if (isDeepStrictEqual(geometry, original[i]!.geometry)) continue;
@@ -105,9 +107,15 @@ export function assertArchetypeDetail<Id extends string, D extends string>(
   return { base: original, detailed: parts, dimensions: base.model.dimensions, extent };
 }
 
+/** Whether a finish is made of more than one closed body. */
+function several({ bodies }: IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawingFinish, string>): boolean {
+  return bodies.length > 1 || bodies.some(({ form, repeat }) =>
+    repeat !== undefined || (form.type === "finish" && several(form)));
+}
+
 /**
  * Pair seams by position, including separate vertices for cap and wall normals. Bodies of
- * a group may share an edge, which then belongs to each of them.
+ * a group or a finish may share an edge, which then belongs to each of them.
  */
 function checkSurface(mesh: IAutoMovieMesh, id: string, grouped: boolean): void {
   const { positions: p, indices, normals } = mesh;

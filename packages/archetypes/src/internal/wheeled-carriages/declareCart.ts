@@ -86,5 +86,5 @@ export function declareCart(
       ...design.rests,
     },
   };
-  return dressModel(model, params.detail, CART_DRESS, () => forms.flatMap((form) => form.drawings?.() ?? []));
+  return dressModel(model, params.detail, CART_DRESS);
 }

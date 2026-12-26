@@ -8,8 +8,9 @@ import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { ROWING_MACHINE_LEGS } from "../../internal/training-apparatus/ROWING_MACHINE_LEGS";
 import { ROWING_MACHINE_UNITS } from "../../internal/training-apparatus/ROWING_MACHINE_UNITS";
 import { createRowingMachineArchetype } from "../../internal/training-apparatus/createRowingMachineArchetype";
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
-import { detailRowingMachine } from "../../internal/training-apparatus/detailRowingMachine";
+import { TRAINING_DRESSES } from "../../internal/training-apparatus/TRAINING_DRESSES";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A rowing machine or ergometer with a sliding seat and a handle on a chain. */
@@ -42,7 +43,7 @@ export namespace AutoMovieArchetypeRowingMachine {
     AutoMovieArchetypeRowingMachine.Dimension
   > {
     const { detail, ...machine } = params;
-    return detailRowingMachine(createRowingMachineArchetype(machine, seed), detail);
+    return dressModel(createRowingMachineArchetype(machine, seed), detail, TRAINING_DRESSES.rowingMachine);
   }
 
   /**

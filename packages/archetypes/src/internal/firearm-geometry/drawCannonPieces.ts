@@ -43,26 +43,29 @@ export function drawCannonPieces(
   };
   if (kind !== "navalGun") return [cast];
   const carriage = { ...CANNON_PIECES_SIZES.carriage, ...own?.carriage };
-  const { cheek, floor, height, length, width } = carriage;
+  const { floor, trucks } = carriage;
+  const cheek: number = 0.5 * carriage.cheek;
   const fore = scaled(0.5, quantity<Dimension>("frontWheelDiameter"));
   const hind = scaled(0.5, quantity<Dimension>("wheelDiameter"));
   /** The carriage's foot over the deck. */
   const foot = { operator: "max", left: fore, right: hind } as const;
-  const cheeks = CHEEK<Dimension>({ size: { x: cheek, y: height, z: length } });
-  const axletree = BEAM<Dimension>({ size: { x: width, y: 0.5 * cheek, z: 0.5 * cheek } });
-  const bodies = [
-    ...[1, -1].map((side) => ({
-      form: cheeks, offset: { x: 0.5 * side * (width - cheek), y: 0.5 * height },
-    })),
-    {
-      form: BEAM<Dimension>({ size: { x: width - 1.6 * cheek, y: floor, z: 0.94 * length } }),
-      offset: { y: 0.5 * floor },
+  return [cast, {
+    part: "carriage",
+    // Lengths beside the shares are metres.
+    form: {
+      type: "finish",
+      bodies: [
+        ...[1, -1].map((side) => ({
+          form: CHEEK, size: { x: [0, cheek] as const }, at: { x: [side, -side * cheek] as const },
+        })),
+        { form: BEAM, size: { x: [1, -1.6 * cheek], y: [0, 0.5 * floor], z: 0.94 }, at: { y: [-1, 0.5 * floor] } },
+        // Each axletree lies on the axis of its two trucks.
+        ...([[fore, trucks], [hind, -trucks]] as const).map(([hub, z]) => ({
+          form: BEAM,
+          size: { y: [0, 0.5 * cheek] as const, z: [0, 0.5 * cheek] as const },
+          at: { y: [-1, difference(hub, foot)] as const, z },
+        })),
+      ],
     },
-    // Each axletree lies on the axis of its two trucks.
-    ...([[fore, 1], [hind, -1]] as const).map(([hub, end]) => ({
-      form: axletree,
-      offset: { y: difference(hub, foot), z: 0.5 * end * carriage.trucks * length },
-    })),
-  ];
-  return [cast, { part: "carriage", form: { type: "group", bodies } } as Drawing];
+  }];
 }

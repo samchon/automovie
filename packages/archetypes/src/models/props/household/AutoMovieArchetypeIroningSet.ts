@@ -39,7 +39,7 @@ export namespace AutoMovieArchetypeIroningSet {
     const model = params.kind === "clothesIron"
       ? createClothesIron(params, seed)
       : createIroningBoard(params, seed);
-    return dressModel(model, detail, IRONING_SET_DRESSES[params.kind], () => detailIroningSet(model, params));
+    return dressModel(model, detail, IRONING_SET_DRESSES[params.kind], () => detailIroningSet(params));
   }
 
   /**

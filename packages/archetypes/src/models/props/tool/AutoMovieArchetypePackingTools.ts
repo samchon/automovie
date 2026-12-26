@@ -46,7 +46,7 @@ export namespace AutoMovieArchetypePackingTools {
     AutoMovieArchetypePackingTools.Dimension
   > {
     const model = createPackingToolsArchetype(params, seed);
-    return dressModel(model, detail, PACKING_TOOL_DRESS, () => detailPackingTool(model, params));
+    return dressModel(model, detail, PACKING_TOOL_DRESS, () => detailPackingTool(params));
   }
 
   /** The two packing-tool kinds. */

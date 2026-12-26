@@ -34,14 +34,13 @@ export function detailDeskTools(params: AutoMovieArchetypeDeskTools.IParams): Dr
     ];
   }
   if (params.kind !== "rubberStamp" || params.build?.handle) return [];
-  const [width, height] = [quantity<Dimension>("handleDiameter"), quantity<Dimension>("handleHeight")];
   return [{
     part: "handle",
     // A foot ring, a waist for two fingers and a round knob for the palm.
     form: turnedForm([
       [0.8, 0], [0.86, 0.02], [0.86, 0.06], [0.78, 0.09], [0.6, 0.2], [0.5, 0.35], [0.58, 0.47], [0.8, 0.58],
       [0.95, 0.68], [1, 0.78], [0.96, 0.87], [0.82, 0.94], [0.58, 0.985], [0.3, 1],
-    ])<Dimension>({ size: { x: width, y: height, z: width }, middle: scaled(0.5, height) }),
+    ]),
   }];
 }
 

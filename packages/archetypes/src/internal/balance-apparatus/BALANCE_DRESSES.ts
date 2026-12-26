@@ -2,10 +2,16 @@ import { APPARATUS_DRESSES as A } from "../detail-forms/APPARATUS_DRESSES";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { turnedForm } from "../detail-forms/turnedForm";
+import { workedEdge } from "../detail-forms/workedEdge";
 
 /** Which form draws each part of the balance apparatus. */
 export const BALANCE_DRESSES = {
-  balanceBeam: [[/^foot-/, A.sheetY], [/^stand-/, A.tubeY], [/^brace-/, ROUND_DRESSES.bar]],
+  balanceBeam: [
+    // Round along every edge, with a softer roll on the padded ends. The unit is the widest middle.
+    [/^beam$/, workedEdge("x", [[0, 0], [1, 0]], 0.12)],
+    [/^pad-/, workedEdge("x", [[0, 0.09], [0.06, 0.03], [0.16, 0], [0.84, 0], [0.94, 0.03], [1, 0.09]], 0.12)],
+    [/^foot-/, A.sheetY], [/^stand-/, A.tubeY], [/^brace-/, ROUND_DRESSES.bar],
+  ],
   /** Two joints in the pole, a wrapped length for each hand and a plug in either end. */
   balancePole: [[/^pole$/, turnedForm([
     [0.7, 0], [0.7, 0, 0.1], [0.92, 0, 0.1], [0.94, 0, 0.3], [0.94, 0.3], [0.99, 0.301], [0.99, 0.31], [0.94, 0.311],

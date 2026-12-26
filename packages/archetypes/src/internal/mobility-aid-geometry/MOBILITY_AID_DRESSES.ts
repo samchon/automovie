@@ -31,6 +31,7 @@ export const MOBILITY_AID_DRESSES = {
       [0.84, 0], [0.84, 0.36], [1.14, 0.36], [1.2, 0.364], [1.2, 0.392], [1.14, 0.396], [1, 0.396], [1, 1],
     ])],
     [/^legBack(Left|Right)$/, PROP_DRESSES.telescopicPole],
+    [/^(left|right)Grip$/, ROUND_DRESSES.contouredGrip],
     [/Wheel$/, PROP_DRESSES.wheel],
   ],
 

@@ -45,7 +45,7 @@ const DRESS = {
   pad: softPad("y"),
   sheet: ribbed("z", [[-0.4, 0.4]], [0]),
   roof: crowned("z", [0]),
-  block: roundedBox(0.2, { corner: 0.4, crown: 0.2 }),
+  block: roundedBox(0.2, { corner: 0.4 }),
 } as const satisfies Readonly<Record<string, IDetailForm.Dress>>;
 
 const ROUND = {
@@ -114,9 +114,9 @@ describe("shared drawing forms", (): void => {
       assert.ok(own("pad").some(({ y }) => Math.abs(y + 0.031) <= 1e-9));
       has("sheet", -0.5 * WIDE, 0.4 * long, 0.05);
       assert.ok(Math.abs(Math.max(...own("roof").map(({ y }) => y)) - 0.05) <= 1e-9);
-      // The rounded block narrows by the radius of its edges and rises to its crown by as much again.
-      const wall = own("block").filter(({ y }) => Math.abs(y - 0.03) <= 1e-9);
-      assert.ok(Math.abs(Math.max(...wall.map(({ x }) => x)) - (0.5 * WIDE - 0.2 * THICK)) <= 1e-9);
+      // The top of the rounded block stands in by the radius of its edges.
+      const top = own("block").filter(({ y }) => Math.abs(y - 0.05) <= 1e-9);
+      assert.ok(Math.abs(Math.max(...top.map(({ x }) => x)) - (0.5 * WIDE - 0.2 * THICK)) <= 1e-9);
       assert.ok(own("plate").some(({ x, y }) => Math.abs(Math.hypot(x + 0.15, y) - 0.02) <= 1e-9));
       const reach = (id: string, share: number): number => Math.max(...own(id)
         .filter(({ y }) => Math.abs(y - (share - 0.5) * long) <= 1e-9).map(({ x, z }) => Math.hypot(x, z)));

@@ -1,5 +1,3 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-
 import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeFoldingKnife } from "../../models/props/tool/AutoMovieArchetypeFoldingKnife";
 import { difference } from "../authored-measures/difference";
@@ -7,20 +5,14 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
-import { extrudedForm } from "../detail-forms/extrudedForm";
 import { sectionedForm } from "../detail-forms/sectionedForm";
 import { FOLDING_KNIFE_SHAPE } from "./FOLDING_KNIFE_SHAPE";
 
 type Dimension = AutoMovieArchetypeFoldingKnife.Dimension;
 type Length = IDetailForm.Length<Dimension>;
 
-/** The way in from each corner of a scale's outline. */
-const INWARD: readonly (readonly [x: number, y: number])[] =
-  [[1, 1], [-1, 1], [-1, -1], [0.4, -1], [-0.6, -1], [1, -1]];
-
-/** The rounded scales of a folding knife and its flat-ground blade. */
+/** The flat-ground blade of a folding knife. */
 export function detailFoldingKnife(
-  { parts }: IAutoMovieModelDeclaration<AutoMovieArchetypeFoldingKnife.Affordance, Dimension>,
   stated: AutoMovieArchetypeFoldingKnife.IParams["shape"],
 ): AutoMovieArchetypeDetail.ISelection<Dimension>["drawings"] {
   const { shoulder, spine, edge, tip, blunt, grind } = { ...FOLDING_KNIFE_SHAPE, ...stated };
@@ -42,18 +34,6 @@ export function detailFoldingKnife(
   };
   const nose = (share: number) => difference(blade, scaled(1 - share, point));
   return [
-    ...parts.flatMap((part) => {
-      const side = part.id === "scaleLeft" ? 1 : part.id === "scaleRight" ? -1 : 0;
-      if (side === 0) return [];
-      // The left scale's outer face lies at its lower end along the outline's own Z.
-      const worked = [[0, 0.3], [0.12, 0.14], [0.35, 0.03], [0.6, 0], [1, 0]] as const;
-      const form = extrudedForm<Dimension>(
-        part, INWARD, scaled(0.5, quantityOf("thickness")),
-        side === 1 ? worked : worked.map(([at, inset]) => [1 - at, inset] as const).reverse(),
-        0.12,
-      );
-      return form ? [{ part: part.id, form }] : [];
-    }),
     {
       part: "blade",
       form: sectionedForm<Dimension>([

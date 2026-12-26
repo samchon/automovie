@@ -7,10 +7,10 @@ import type {
 
 import { BOOM_MIC_BUILD } from "../../internal/desk-boom-mic/BOOM_MIC_BUILD";
 import { BOOM_MIC_COLORS } from "../../internal/desk-boom-mic/BOOM_MIC_COLORS";
+import { BOOM_MIC_DRAWINGS } from "../../internal/desk-boom-mic/BOOM_MIC_DRAWINGS";
 import { BOOM_MIC_DRESS } from "../../internal/desk-boom-mic/BOOM_MIC_DRESS";
 import { BOOM_MIC_UNITS } from "../../internal/desk-boom-mic/BOOM_MIC_UNITS";
 import { createDeskBoomMicArchetype } from "../../internal/desk-boom-mic/createDeskBoomMicArchetype";
-import { drawBoomMic } from "../../internal/desk-boom-mic/drawBoomMic";
 import { dressModel } from "../../internal/detail-forms/dressModel";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
@@ -29,8 +29,7 @@ export namespace AutoMovieArchetypeDeskBoomMic {
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     const { detail, ...boom } = params;
-    return dressModel(createDeskBoomMicArchetype(boom, seed), detail, BOOM_MIC_DRESS,
-      () => drawBoomMic(boom.build));
+    return dressModel(createDeskBoomMicArchetype(boom, seed), detail, BOOM_MIC_DRESS, () => BOOM_MIC_DRAWINGS);
   }
 
   /**

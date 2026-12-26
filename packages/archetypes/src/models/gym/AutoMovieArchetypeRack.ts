@@ -8,8 +8,9 @@ import type {
 import { RACK_BANDS } from "../../internal/load-models/RACK_BANDS";
 import { RACK_UNITS } from "../../internal/load-models/RACK_UNITS";
 import { createRack } from "../../internal/load-models/createRack";
-import { detailRack } from "../../internal/load-models/detailRack";
+import { dressModel } from "../../internal/detail-forms/dressModel";
 import { LOAD_COLORS } from "../../internal/load-models/LOAD_COLORS";
+import { LOAD_DRESSES } from "../../internal/load-models/LOAD_DRESSES";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** A squat rack: two uprights with hooks that hold a barbell. */
@@ -38,7 +39,7 @@ export namespace AutoMovieArchetypeRack {
     AutoMovieArchetypeRack.Dimension
   > {
     const { detail, ...rack } = params;
-    return detailRack(createRack(rack, seed), detail);
+    return dressModel(createRack(rack, seed), detail, LOAD_DRESSES.rack);
   }
 
   /**

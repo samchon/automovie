@@ -17,24 +17,34 @@ export namespace ICellDress {
   export interface ILofted {
     readonly axis: Axis;
 
-    /** Sections from one end of the body to the other. */
+    /**
+     * Sections from one end of the body to the other, all told in the same way. Two are joined
+     * straight, and more by smooth sides.
+     */
     readonly sections: readonly ISection[];
 
-    /** Each one runs between its first and its last section, open where it meets a face. */
+    /** Straight ones, each between its first and its last section, open where it meets a face. */
     readonly openings?: readonly (readonly ISection[])[];
   }
 
   /** The outline at one place along the axis. */
   export interface ISection {
     readonly station: Place;
-    readonly outline: readonly IKnot[];
+    readonly outline: Outline;
   }
 
-  /** One point of an outline, smooth unless it is a corner. */
-  export interface IKnot {
-    /** Along Z and Y in a section across X, along X and Z across Y, and along X and Y across Z. */
-    readonly at: readonly [Place, Place];
-    readonly corner?: boolean;
+  /**
+   * A rectangle, or corners round the outline. Places lie along Z and Y in a section across X,
+   * along X and Z across Y, and along X and Y across Z.
+   */
+  export type Outline = IRectangle | readonly (readonly [Place, Place])[];
+
+  export interface IRectangle {
+    readonly first: Span;
+    readonly second: Span;
+
+    /** Radius of its corners in shares of the cell's shortest side. Sharp when absent. */
+    readonly radius?: number;
   }
 
   /** A small turned fitting, such as a bolt, a cap or a fan's housing. */

@@ -10,7 +10,6 @@ import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { carvedForm } from "../detail-forms/carvedForm";
 import { lippedWall } from "../detail-forms/lippedWall";
 import { turnedForm } from "../detail-forms/turnedForm";
-import { HAIRBRUSH_PADDLE_BUILD } from "./HAIRBRUSH_PADDLE_BUILD";
 import { HAIRDRYER_BUILD } from "./HAIRDRYER_BUILD";
 
 type Affordance = AutoMovieArchetypeHairCare.Affordance;
@@ -40,28 +39,11 @@ export function detailHairCare(
   model: IAutoMovieModelDeclaration<Affordance, Dimension>,
   params: AutoMovieArchetypeHairCare.IParams,
 ): Drawings {
-  const quantityOf = quantity<Dimension>;
   if (params.kind === "hairdryer") return dryer(model, { ...HAIRDRYER_BUILD, ...params.build });
-  const [length, thickness] = [quantityOf("handleLength"), quantityOf("handleThickness")];
-  const [headWidth, headLength] = [quantityOf("headWidth"), quantityOf("headLength")];
-  const handle = (reach: IDetailForm.Length<Dimension>): Drawings[number] => ({
-    part: "handle",
-    // Its butt is half as long as it is thick and lies before the handle's own length.
-    form: HANDLE<Dimension>({
-      size: { x: quantityOf("handleWidth"), y: sum(reach, scaled(0.5, thickness)), z: thickness },
-      middle: scaled(-0.25, thickness),
-    }),
-  });
-  if (params.head === "round")
-    return [handle(length), {
-      part: "barrel",
-      form: BARREL<Dimension>({ size: { x: headWidth, y: headLength, z: headWidth } }),
-    }];
-  const { neck } = { ...HAIRBRUSH_PADDLE_BUILD, ...params.build };
-  return [handle(sum(length, scaled(neck, headLength))), {
-    part: "head",
-    form: PADDLE<Dimension>({ size: { x: headWidth, y: headLength, z: quantityOf("headThickness") } }),
-  }];
+  return [
+    { part: "handle", form: HANDLE },
+    params.head === "round" ? { part: "barrel", form: BARREL } : { part: "head", form: PADDLE },
+  ];
 }
 
 /** A dryer's housing with its seam and its rounded intake, its nozzle on a collar and its grip. */
@@ -70,7 +52,7 @@ function dryer(
   build: AutoMovieArchetypeHairCare.IDryerBuild,
 ): Drawings {
   const quantityOf = quantity<Dimension>;
-  const { intake, intakeBore, bore, shoulder, narrowing, nozzleBore, root } = build;
+  const { intake, intakeBore, bore, shoulder, narrowing, nozzleBore } = build;
   const body = scaled(0.5, quantityOf("bodyDiameter"));
   const outlet = scaled(0.5, quantityOf("nozzleDiameter"));
   const length = quantityOf("bodyLength");
@@ -83,7 +65,6 @@ function dryer(
   });
   const round = (share: number): number => intake + (1 - intake) * share;
   const lip = row((intake + intakeBore) / 2, 0);
-  const high = sum<Dimension>(quantityOf("handleLength"), scaled(root, body));
   return [
     {
       part: "housing",
@@ -96,16 +77,7 @@ function dryer(
       ]),
     },
     ...lippedWall(model, /^nozzle$/, { rows: [[0, 0], [0.05, 0], [0.06, -0.4], [0.16, -0.4], [0.17, 0.1]] }),
-    {
-      part: "handle",
-      form: Sketch.group<Dimension>([{
-        form: GRIP<Dimension>({
-          size: { x: quantityOf("handleWidth"), y: high, z: quantityOf("handleDepth") },
-          middle: scaled(0.5, high),
-        }) as IDetailForm.Body<Dimension>["form"],
-        offset: { z: quantityOf("handleSetback") },
-      }]),
-    },
+    { part: "handle", form: GRIP },
   ];
 }
 

@@ -11,6 +11,7 @@ import { ringForm } from "../detail-forms/ringForm";
 import { slabForm } from "../detail-forms/slabForm";
 import { turnedForm } from "../detail-forms/turnedForm";
 import { windings } from "../detail-forms/windings";
+import { workedEdge } from "../detail-forms/workedEdge";
 import { woundGrip } from "./woundGrip";
 
 const { bar, easedRing } = ROUND_DRESSES;
@@ -138,9 +139,9 @@ export const SPORT_DRESSES = {
     [/Spigot$/, bar],
   ],
   cue: [
-    [/^(butt|shaft)Collar$/, (cell) => (cell.bore === undefined
-      ? turnedForm([[0.97, 0], [1, 0.05], [1, 0.3], [0.96, 0.34], [0.96, 0.42], [1, 0.46], [1, 0.8], [0.96, 0.84], [0.96, 0.92], [1, 0.96], [1, 1]])
-      : ringForm([[1, 0], [1, 0.3], [0.9, 0.34], [0.9, 0.42], [1, 0.46], [1, 0.95], [0.9, 1], [0, 1], [0, 0]]))(cell)],
+    [/^(butt|shaft)Collar$/, ringForm([
+      [1, 0], [1, 0.3], [0.9, 0.34], [0.9, 0.42], [1, 0.46], [1, 0.95], [0.9, 1], [0, 1], [0, 0],
+    ])],
     [/^pin$/, turnedForm([
       [1, 0], ...Array.from({ length: 8 }, (_, turn): IDetailForm.Meridian =>
         [[1, (turn + 0.3) / 10], [0.8, (turn + 0.75) / 10]]).flat(), [1, 0.83], [1, 0.92], [0.7, 1],
@@ -223,6 +224,10 @@ export const SPORT_DRESSES = {
   ],
   // The top of the tin slopes toward the court, so that a ball on it cannot come back as from a wall.
   squashCourt: [[/^tin$/, slabForm("x", [[-1, -1], [0.9, -1], [1, 0.94], [1, 1], [-1, 1]], RUN)]],
+  // Foiled fins: thickest inside, thin all round. Their roots stay sunk in the board.
+  surfboard: [[/^fin/, workedEdge("z", [
+    [0, 2.4], [0.15, 1.4], [0.35, 0.5], [0.5, 0], [0.65, 0.5], [0.85, 1.4], [1, 2.4],
+  ])]],
   throwingCircle: [[/^rim$/, easedRing], [/^stopFoot$/, A.sheetY]],
   transitionRack: [[/^bar$/, A.beadedBar]],
   vaultingTable: [[/^base$/, A.sheetY]],

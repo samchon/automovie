@@ -2,6 +2,12 @@ import type { ICellDress } from "./ICellDress";
 import type { IDetailForm } from "./IDetailForm";
 import { block } from "./block";
 import { bodies } from "./bodies";
+import { cutOut } from "./cutOut";
+
+/** Cosine and sine of every fifteenth degree of a quarter circle. */
+const QUARTER = [
+  [1, 0], [0.965926, 0.258819], [0.866025, 0.5], [Math.SQRT1_2, Math.SQRT1_2], [0.5, 0.866025], [0.258819, 0.965926], [0, 1],
+] as const;
 
 /**
  * A roof that falls away to a gutter along both sides, with ribs over it. A design choice.
@@ -12,29 +18,22 @@ import { bodies } from "./bodies";
 export function crowned(axis: "x" | "z", ribs: readonly number[] = []): IDetailForm.Dress {
   const gutters = [[-0.5, [-0.5, 0.4]], [[0.5, -0.4], 0.5]] as const;
   return bodies(
-    { axis, sections: [-0.5, 0.5].map((station) => ({ station, outline: arch(0.2, -0.5, 0.46) })) },
-    ...ribs.map((at): ICellDress.IBody => ({
-      axis,
-      sections: [-0.15, 0.15].map((side) => ({ station: [at, side] as const, outline: arch(0.3, -0.4, 0.5) })),
-    })),
+    cutOut(axis, [-0.5, 0.5], arch(0.2, -0.5, 0.46)),
+    ...ribs.map((at): ICellDress.IBody => cutOut(axis, [[at, -0.15], [at, 0.15]], arch(0.3, -0.4, 0.5))),
     ...gutters.map((edge) => axis === "z"
       ? block([edge, [-0.35, 0], [-0.49, 0.49]], "z")
       : block([[-0.49, 0.49], [-0.35, 0], edge], "x")),
   );
 }
 
-/** The roof's section, from its foot over the shoulders to the crown. */
-function arch(inset: number, foot: number, top: number): readonly ICellDress.IKnot[] {
-  const rise = top - 0.05;
+/** The roof's section, from its foot over the shoulders to the crown: upright sides under half an ellipse. */
+function arch(inset: number, foot: number, top: number): Parameters<typeof cutOut>[2] {
+  const point = (side: 1 | -1, across: number, up: number) =>
+    [[0.5 * side * across, -inset * side * across], 0.05 + (top - 0.05) * up] as const;
   return [
-    { at: [[-0.5, inset], foot], corner: true },
-    { at: [[0.5, -inset], foot], corner: true },
-    { at: [[0.5, -inset], 0.05], corner: true },
-    { at: [0.42, 0.05 + 0.5 * rise] },
-    { at: [0.25, 0.05 + 0.85 * rise] },
-    { at: [0, top] },
-    { at: [-0.25, 0.05 + 0.85 * rise] },
-    { at: [-0.42, 0.05 + 0.5 * rise] },
-    { at: [[-0.5, inset], 0.05], corner: true },
+    [[-0.5, inset], foot],
+    [[0.5, -inset], foot],
+    ...QUARTER.map(([across, up]) => point(1, across, up)),
+    ...QUARTER.slice(0, -1).reverse().map(([across, up]) => point(-1, across, up)),
   ];
 }

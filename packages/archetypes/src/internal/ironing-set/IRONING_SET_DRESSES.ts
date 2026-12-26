@@ -4,6 +4,7 @@ import { flutedKnob } from "../detail-forms/flutedKnob";
 import { piecedForm } from "../detail-forms/piecedForm";
 import { roundedBox } from "../detail-forms/roundedBox";
 import { turnedForm } from "../detail-forms/turnedForm";
+import { workedEdge } from "../detail-forms/workedEdge";
 
 const strip = (size: IDetailForm.IPiece["size"], at: IDetailForm.IPiece["at"]): IDetailForm.IPiece =>
   ({ dress: roundedBox(0.3), size, at });
@@ -18,6 +19,8 @@ export const IRONING_SET_DRESSES: Readonly<
     [/^button$/, turnedForm([[1, 0], [1, 0.84], [0.96, 0.93], [0.86, 0.985], [0.7, 1]])],
   ],
   ironingBoard: [
+    // The cover is drawn under the board's edge.
+    [/^top$/, workedEdge("z", [[0, 0.5], [0.1, 0.2], [0.3, 0], [0.6, 0], [0.8, 0.07], [0.93, 0.22], [1, 0.45]], 1)],
     // A sheet with a rim round it and three strips on which the hot iron stands.
     [/^restPlate$/, piecedForm(
       strip([1, 0.5, 1], [0, -0.25, 0]),

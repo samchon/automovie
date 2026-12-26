@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration, IAutoMovieSweep } from "@automovie/int
 
 import { scaled } from "../authored-measures/scaled";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
+import { BLADE_CORNERS } from "./BLADE_CORNERS";
 
 /**
  * A four-edged section across local Y whose ground faces are hollow between the edges.
@@ -18,14 +19,9 @@ export function bladeSection<D extends string>(
 ): IAutoMovieModelDeclaration.IBind<IAutoMovieSweep.IStation["section"], D> {
   return {
     type: "polygon",
-    points: CORNERS.map(([z, x]) => {
+    points: BLADE_CORNERS.map(([z, x]) => {
       const share: number = 0.5 * (z !== 0 && x !== 0 ? hollow : 1);
       return { x: scaled(z * share, wide), y: scaled(x * share, thick) };
     }),
   };
 }
-
-/** The corners and the middles of the faces counterclockwise, along Z and X. */
-const CORNERS = [
-  [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1],
-] as const;

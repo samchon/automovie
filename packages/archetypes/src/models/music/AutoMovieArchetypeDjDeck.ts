@@ -8,10 +8,10 @@ import type {
 import { dressModel } from "../../internal/detail-forms/dressModel";
 import { DJ_BUILD } from "../../internal/dj-deck/DJ_BUILD";
 import { DJ_COLORS } from "../../internal/dj-deck/DJ_COLORS";
+import { DJ_DRAWINGS } from "../../internal/dj-deck/DJ_DRAWINGS";
 import { DJ_DRESS } from "../../internal/dj-deck/DJ_DRESS";
 import { DJ_UNITS } from "../../internal/dj-deck/DJ_UNITS";
 import { createDjDeckArchetype } from "../../internal/dj-deck/createDjDeckArchetype";
-import { drawDjDeck } from "../../internal/dj-deck/drawDjDeck";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Declares a two-platter DJ controller. */
@@ -28,8 +28,7 @@ export namespace AutoMovieArchetypeDjDeck {
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     const { detail, ...console } = params;
-    return dressModel(createDjDeckArchetype(console, seed), detail, DJ_DRESS,
-      () => drawDjDeck(console.build));
+    return dressModel(createDjDeckArchetype(console, seed), detail, DJ_DRESS, () => DJ_DRAWINGS);
   }
 
   /**

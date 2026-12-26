@@ -45,7 +45,7 @@ export namespace AutoMovieArchetypeWoodworkingTool {
     AutoMovieArchetypeWoodworkingTool.Dimension
   > {
     const model = createWoodworkingToolArchetype(params, seed);
-    return dressModel(model, detail, WOODWORKING_TOOL_DRESS, () => detailWoodworkingTool(model, params));
+    return dressModel(model, detail, WOODWORKING_TOOL_DRESS, () => detailWoodworkingTool(params));
   }
 
   /** The three woodworking-tool kinds. */

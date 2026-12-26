@@ -4,14 +4,14 @@ import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieA
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
-import { easedForm } from "../detail-forms/easedForm";
-import { turnedForm } from "../detail-forms/turnedForm";
 
-const FERRULE: IDetailForm.Dress = turnedForm([
-  [0.9, 0], [1, 0, 0.1], [1, 0.3], [0.92, 0.36], [0.92, 0.64], [1, 0.7], [1, 1, -0.1], [0.9, 1],
-]);
-const NIPPLE: IDetailForm.Dress = turnedForm([[1, 0], [1, 0.25], [0.7, 0.35], [0.7, 0.9], [0.55, 1]]);
-const LEVER: IDetailForm.Dress = easedForm(0.2);
+type Turned = readonly (readonly [radius: number, height: number])[];
+
+/** A ringed collar and a drain, from their middles in radii of the tube. */
+const FERRULE: Turned = [
+  [1.035, -0.8], [1.15, -0.685], [1.15, -0.32], [1.058, -0.224], [1.058, 0.224], [1.15, 0.32], [1.15, 0.685], [1.035, 0.8],
+];
+const NIPPLE: Turned = [[0.45, -0.45], [0.45, -0.225], [0.315, -0.135], [0.315, 0.36], [0.248, 0.45]];
 
 const FORWARD = { x: 0, y: 0, z: 1 } as const;
 const BACKWARD = { x: 0, y: 0, z: -1 } as const;
@@ -47,9 +47,9 @@ export function drawBow<D extends string>(bow: {
     radius: tube,
     setback: scaled(0.9, radius),
   });
-  const round = (across: number, along: number): IDetailForm.ICell<D> =>
-    ({ size: { x: scaled(across, tube), y: scaled(along, tube), z: scaled(across, tube) } });
-  const ferrule = FERRULE<D>(round(2.3, 1.6)) as IDetailForm.Body<D>["form"];
+  const turned = (meridian: Turned) =>
+    Sketch.revolve<D>(meridian.map(([across, along]) => ({ x: scaled(across, tube), y: scaled(along, tube) })));
+  const ferrule = turned(FERRULE);
   const low = (out: number): IDetailForm.Length<D> => sum(scaled(1.95, radius), scaled(out, tube));
   return {
     part: id,
@@ -60,14 +60,14 @@ export function drawBow<D extends string>(bow: {
       ...(drain
         ? [
             {
-              form: NIPPLE<D>(round(0.9, 0.9)) as IDetailForm.Body<D>["form"],
+              form: turned(NIPPLE),
               offset: { x: low(1.3), z: scaled(0.3, radius) },
               turn: { z: -90 },
             },
             {
-              form: LEVER<D>({
-                size: { x: scaled(0.2, tube), y: scaled(0.7, tube), z: scaled(1.6, radius) },
-              }) as IDetailForm.Body<D>["form"],
+              form: Sketch.bevel<D>({
+                width: scaled(0.2, tube), height: scaled(0.7, tube), depth: scaled(1.6, radius), inset: scaled(0.04, tube),
+              }),
               offset: { x: low(1.85), z: scaled(-0.3, radius) },
             },
           ]

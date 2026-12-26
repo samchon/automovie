@@ -25,14 +25,11 @@ export function drawFieldGun(
   build: AutoMovieArchetypeCannon.IFieldGunBuild,
   sizes: IFieldGunSizes,
 ): readonly Drawing[] {
-  const { tube, carriage } = build;
+  const { tube } = build;
   const breech: number = 0.5 * tube.breech;
   const bore: number = 0.5 * sizes.bore;
-  const knob: number = 2 * build.cascabel * breech;
   const ring: number = tube.baseRing - tube.trunnionToFace;
   const trunnions: number = ring / tube.baseRing;
-  /** From the ground up to the top of the axle, over which the stock leans. */
-  const rise: number = 0.5 * (sizes.wheelDiameter + carriage.arm);
   const within = (assembly: string, part: string, form: Drawing["form"]): Drawing =>
     ({ part: { path: [assembly, part] }, form });
   return [
@@ -42,17 +39,8 @@ export function drawFieldGun(
     within("tube", "chase", drawGunTube({
       span: [trunnions, 1], length: tube.trunnionToFace, breech, muzzle: 0.5 * tube.swell, bore,
     })),
-    within("tube", "cascabel", CASCABEL({ size: { x: knob, y: sizes.length - tube.baseRing, z: knob } })),
-    {
-      part: "stock",
-      form: STOCK({
-        size: {
-          x: carriage.plates,
-          y: build.stockDepth * carriage.plates,
-          z: Math.sqrt(carriage.trailContact * carriage.trailContact + rise * rise),
-        },
-      }),
-    },
+    within("tube", "cascabel", CASCABEL),
+    { part: "stock", form: STOCK },
     ...([1, -1] as const).flatMap((side) => {
       const wheel = declareFieldGunWheel(undefined, side, build, sizes, "");
       return dressModel(wheel, "high", gunWheelDress(side, build)).drawings!.map(({ part, form }) =>

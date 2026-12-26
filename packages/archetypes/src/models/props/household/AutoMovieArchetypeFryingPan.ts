@@ -5,8 +5,6 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { quantity } from "../../../internal/authored-measures/quantity";
-import { scaled } from "../../../internal/authored-measures/scaled";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { lippedWall } from "../../../internal/detail-forms/lippedWall";
 import { FRYING_PAN_DRESS } from "../../../internal/frying-pan/FRYING_PAN_DRESS";
@@ -46,7 +44,7 @@ export namespace AutoMovieArchetypeFryingPan {
     // A curved wall under a lip that rolls out.
     return dressModel(model, detail, FRYING_PAN_DRESS, () => lippedWall(model, /^wall$/, {
       rows: [[0, 0], [0.08, 0.2], [0.24, 0.42], [0.6, 0.74]],
-      bead: scaled(0.5, quantity<AutoMovieArchetypeFryingPan.Dimension>("wallThickness")),
+      bead: 0.5,
     }));
   }
 

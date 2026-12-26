@@ -11,6 +11,7 @@ export const WHEELCHAIR_DRESS: readonly IDetailForm.Row[] = [
   [/^wheel-(left|right)-hub$/, WHEEL_DRESS.flanged],
   [/^castor-/, WHEEL_DRESS.roller],
   [/^crown-/, ROUND_DRESSES.bar],
+  [/^seat$/, softPad("y")],
   [/^back$/, softPad("z")],
   [/^footplate-/, BODY_DRESS.treadle],
   [/^handle-/, WHEEL_DRESS.grip],

@@ -31,11 +31,6 @@ export function drawLantern(): AutoMovieArchetypeDetail.ISelection<Dimension>["d
   const outline = [...side, ...side.map(({ x, y }) => ({ x: difference<Dimension>(x, wall), y })).reverse()];
   return [
     { part: "globe", form: Sketch.revolve<Dimension>([...outline, outline[0]!]) },
-    {
-      part: "cap",
-      form: CAP<Dimension>({
-        size: { x: across, y: difference(quantity("overall"), sum(quantity("fount"), height)), z: across },
-      }),
-    },
+    { part: "cap", form: CAP },
   ];
 }

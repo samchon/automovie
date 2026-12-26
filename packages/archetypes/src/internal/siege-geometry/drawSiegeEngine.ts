@@ -20,6 +20,29 @@ const TIMBER = easedForm(0.05);
 /** Boards that floor the ground frame. */
 const FLOOR = 12;
 
+/** The ground frame, as high as its beams: two sills, three ties and the floor over them. */
+const FRAME: IDetailForm.Dress = {
+  type: "finish",
+  unit: "y",
+  bodies: [
+    ...([1, -1] as const).map((side) => ({
+      form: TIMBER, size: { x: [0, 1] as const }, at: { x: [side, -side] as const },
+    })),
+    // The ties lie under the floor at both ends and between the posts.
+    ...([1, 0, -1] as const).map((side) => ({
+      form: TIMBER,
+      size: { x: [1, -2] as const, y: 0.8, z: [0, 1] as const },
+      at: { y: -0.2, z: [side, -side] as const },
+    })),
+    {
+      form: TIMBER,
+      size: { x: [1, -2], y: 0.2, z: 0.97 / FLOOR },
+      at: { y: 0.8, z: 1 / FLOOR - 1 },
+      repeat: { type: "row", count: FLOOR, step: { z: 2 / FLOOR } },
+    },
+  ],
+};
+
 /** The lashings of the arm: shares of its long end, and the turns of each. */
 const LASHED = [0.12, 0.3, 0.5, 0.72, 0.94] as const;
 const TURNS = 4;
@@ -48,35 +71,10 @@ const HANDLE = turnedForm([
  * whose lengths several parts give.
  */
 export function drawSiegeEngine(boxed: boolean): readonly Drawing[] {
-  const width = quantity<Dimension>("frameWidth");
-  const beam = quantity<Dimension>("beam");
-  const post = quantity<Dimension>("post");
   const long = quantity<Dimension>("armLength");
   const short = quantity<Dimension>("shortArm");
-  const rod = quantity<Dimension>("pinDiameter");
   const butt: Length = scaled(0.5, quantity<Dimension>("buttDiameter"));
   const tip: Length = scaled(0.5, quantity<Dimension>("tipDiameter"));
-  const pinLength = quantity<Dimension>("pinLength");
-  const travel = quantity<Dimension>("pinTravel");
-  const bar = (part: string, dress: IDetailForm.Dress, across: Length, length: Length): Drawing =>
-    ({ part, form: dress<Dimension>({ size: { x: across, y: length, z: across } }) });
-  const across = difference(width, beam);
-  const inside = difference(width, scaled(2, beam));
-  const sill = TIMBER<Dimension>({ size: { x: beam, y: beam, z: long } });
-  const tie = TIMBER<Dimension>({ size: { x: inside, y: scaled(0.8, beam), z: beam } });
-  const board = TIMBER<Dimension>({
-    size: { x: inside, y: scaled(0.2, beam), z: scaled(0.97 / FLOOR, long) },
-  });
-  const frame = [
-    ...[0.5, -0.5].map((side) => ({ form: sill, offset: { x: scaled(side, across) } })),
-    // The ties lie under the floor at both ends and between the posts.
-    ...[0.5, 0, -0.5].map((side) => ({
-      form: tie, offset: { y: scaled(-0.1, beam), z: scaled(side, difference(long, beam)) },
-    })),
-    ...Array.from({ length: FLOOR }, (_, index) => ({
-      form: board, offset: { y: scaled(0.4, beam), z: scaled((index + 0.5) / FLOOR - 0.5, long) },
-    })),
-  ];
   const arm = Sketch.revolve<Dimension>([
     { x: 0, y: scaled(-1, short) },
     { x: scaled(0.9, butt), y: scaled(-1, short) },
@@ -95,21 +93,15 @@ export function drawSiegeEngine(boxed: boolean): readonly Drawing[] {
     { x: scaled(0.9, tip), y: long },
     { x: 0, y: long },
   ]);
-  const { bar: rounded } = ROUND_DRESSES;
-  const axle = quantity<Dimension>("axleDiameter");
   return [
-    { part: "base", form: { type: "group", bodies: frame } } as Drawing,
+    { part: "base", form: FRAME },
     { part: "arm", form: arm },
-    bar("axle", rounded, axle, width),
-    ...(boxed ? [bar("counterweight-axle", rounded, axle, quantity("boxSide"))] : []),
-    ...[1, -1].map((side) => bar(`release-guide-${side}`, rounded, rod, sum(pinLength, travel))),
-    // From the front of the frame to the far end of the guides.
-    ...["left", "right"].map((side) => bar(`release-rail-${side}`, rounded, difference(beam, rod),
-      sum(scaled(0.5, sum(long, pinLength)), travel))),
-    bar("release-crossbar", rounded, difference(beam, rod), beam),
-    bar("winch-shaft", rounded, rod, sum(width, post)),
-    bar("winch-drum", DRUM, quantity("drumDiameter"), difference(width, scaled(2, post))),
-    bar("winch-crank", CRANK, rod, quantity("winchRadius")),
-    bar("winch-grip", HANDLE, rod, quantity("crankGrip")),
+    ...[
+      "axle", ...(boxed ? ["counterweight-axle"] : []), "release-guide-1", "release-guide--1",
+      "release-rail-left", "release-rail-right", "release-crossbar", "winch-shaft",
+    ].map((part) => ({ part, form: ROUND_DRESSES.bar })),
+    { part: "winch-drum", form: DRUM },
+    { part: "winch-crank", form: CRANK },
+    { part: "winch-grip", form: HANDLE },
   ];
 }

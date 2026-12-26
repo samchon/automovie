@@ -36,7 +36,7 @@ export namespace AutoMovieArchetypeFoldingKnife {
     AutoMovieArchetypeFoldingKnife.Dimension
   > {
     const model = createFoldingKnifeArchetype(params);
-    return dressModel(model, detail, FOLDING_KNIFE_DRESS, () => detailFoldingKnife(model, params.shape));
+    return dressModel(model, detail, FOLDING_KNIFE_DRESS, () => detailFoldingKnife(params.shape));
   }
 
   /**

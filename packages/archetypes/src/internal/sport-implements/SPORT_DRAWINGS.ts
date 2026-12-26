@@ -144,13 +144,7 @@ const KENDO_DO = (() => {
   }] satisfies Drawings<D>;
 })();
 
-const POLO_MALLET = (() => {
-  type D = AutoMovieArchetypePoloMallet.Dimension;
-  const across = quantity<D>("gripDiameter");
-  return [{
-    part: "grip", form: woundGrip(12)<D>({ size: { x: across, y: quantity<D>("gripLength"), z: across } }),
-  }] satisfies Drawings<D>;
-})();
+const POLO_MALLET: Drawings<AutoMovieArchetypePoloMallet.Dimension> = [{ part: "grip", form: woundGrip(12) }];
 
 const VAULTING_TABLE = (() => {
   type D = AutoMovieArchetypeVaultingTable.Dimension;

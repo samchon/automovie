@@ -8,6 +8,7 @@ export const DRAGGED_DRESS: readonly IDetailForm.Row[] = [
   [/^mouldboard$/, TIMBER_DRESS.mouldboard],
   [/^beam$/, TIMBER_DRESS.poleFromTip],
   [/^handle-/, TIMBER_DRESS.handle],
+  [/^tine-/, TIMBER_DRESS.tine],
   [/^log$/, TIMBER_DRESS.trunk],
   [/^bed$/, BODY_DRESS.grooved],
   [/^runner-/, TIMBER_DRESS.runner],

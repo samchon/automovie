@@ -1,6 +1,5 @@
 import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeRake } from "../../models/props/tool/AutoMovieArchetypeRake";
-import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -22,7 +21,6 @@ export function detailRake(
   const reach = quantity<Dimension>("reach");
   const thickness = quantity<Dimension>("thickness");
   const bladeHeight = quantity<Dimension>("bladeHeight");
-  const across = quantity<Dimension>("handleDiameter");
   const root = scaled<Dimension>(RAKE_COMB.root, headSize);
   const blade = (up: number, wide: number, thick: number) => {
     const middle = sum(scaled(1 - up, reach), scaled(up - 0.5, thickness));
@@ -51,11 +49,6 @@ export function detailRake(
             tip: 0.45,
           }),
     },
-    {
-      part: "handle",
-      form: GROUND_TOOL_DRESSES.pole<Dimension>({
-        size: { x: across, y: difference(quantity("length"), bladed ? bladeHeight : headSize), z: across },
-      }),
-    },
+    { part: "handle", form: GROUND_TOOL_DRESSES.pole },
   ];
 }

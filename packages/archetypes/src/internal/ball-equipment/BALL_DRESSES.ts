@@ -1,10 +1,7 @@
 import type { AutoMovieArchetypeBall } from "../../models/sport/equipment/AutoMovieArchetypeBall";
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
-import { scaled } from "../authored-measures/scaled";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { piecedForm } from "../detail-forms/piecedForm";
 import { ribbedForm } from "../detail-forms/ribbedForm";
-import { straightSpine } from "../detail-forms/straightSpine";
 import { turnedForm } from "../detail-forms/turnedForm";
 import { halvedBall } from "./halvedBall";
 
@@ -52,16 +49,10 @@ const CHANNELS: IDetailForm.Dress = ribbedForm(2, GORE, channelled([
   [0.487, 0.9997], [0.496, 1, true],
 ]));
 
-/** Four panels that meet at both ends of an oval ball. */
+/** Four panels that meet at both ends of an oval ball, which lies along X. */
 const GORES: IDetailForm.Dress = ribbedForm(4, GORE, channelled([
   ...SPHERE, [0.1956, 0.7934], ...TOWARD_MIDDLE, [0.4999, 1],
-]));
-
-/** The same form along X in place of Y. */
-const lengthwise = (dress: IDetailForm.Dress): IDetailForm.Dress =>
-  <D extends string>({ size: { x, y, z } }: IDetailForm.ICell<D>) => Sketch.group<D>([
-    { form: dress<D>({ size: { x: y, y: x, z } }) as IDetailForm.Body<D>["form"], turn: { z: -90 } },
-  ]);
+]), "x");
 
 /**
  * A leather panel stitched to its neighbours: straight sides that lean toward the middle of
@@ -77,8 +68,13 @@ const panel = (
   pitch: readonly (readonly [turn: number, rib: number])[],
   stations: readonly (readonly [at: number, side: number, corner: number])[],
 ): IDetailForm.IPiece => ({
-  dress: ribbedForm(sides, pitch, stations), size: [1, 0.07, 1], at: [0, 0.465, 0], round: [1],
+  dress: ribbedForm(sides, pitch, stations), size: [1, 0.07, 1], at: [0, 0.465, 0],
 });
+
+/** A piece carried round the middle of the ball. */
+const tilted = (piece: IDetailForm.IPiece, turn: IDetailForm.IPiece["turn"]): IDetailForm.IPiece =>
+  ({ dress: piecedForm(piece), size: WHOLE, turn });
+
 const PENTAGON: IDetailForm.IPiece = panel(
   5,
   [[0, 1], [0.125, 0.52], [0.25, 0.22], [0.375, 0.05], [0.5, 0], [0.625, 0.05], [0.75, 0.22], [0.875, 0.52]],
@@ -99,12 +95,9 @@ const HEXAGON: IDetailForm.IPiece = panel(
 /** Half of the 32 panels, about a pentagon at the pole. */
 const HALF: IDetailForm.Dress = piecedForm(
   PENTAGON,
-  { dress: piecedForm({ ...PENTAGON, turn: { x: 63.43, y: 180 } }), size: WHOLE, round: [5] },
-  {
-    dress: piecedForm({ ...HEXAGON, turn: { x: 37.38, y: 30 } }, { ...HEXAGON, turn: { x: 79.19, y: 30 } }),
-    size: WHOLE,
-    round: [5, 0.5],
-  },
+  { ...tilted(PENTAGON, { x: 63.43, y: 180 }), round: [5] },
+  { ...tilted(HEXAGON, { x: 37.38, y: 30 }), round: [5, 0.5] },
+  { ...tilted(HEXAGON, { x: 79.19, y: 30 }), round: [5, 0.5] },
 );
 
 /** The bladder and lining that show at the bottom of a seam. */
@@ -118,20 +111,12 @@ const PANELS: IDetailForm.Dress = piecedForm(
 /** A strip of a ball's face from its outline at each height, along Z and along X. */
 const strip = (
   stations: readonly (readonly [at: number, outline: readonly (readonly [z: number, x: number])[]])[],
-): IDetailForm.Dress => <D extends string>(cell: IDetailForm.ICell<D>) => {
-  const { x: across } = cell.size;
-  return Sketch.sweep<D>({
-    correspondence: "parameter",
-    spine: straightSpine(cell, "y").spine,
-    stations: stations.map(([at, outline]) => ({
-      at,
-      section: {
-        type: "polygon",
-        points: outline.map(([z, x]) => ({ x: scaled(0.5 * z, across), y: scaled(0.5 * x, across) })),
-      },
-    })),
-  });
-};
+): IDetailForm.Dress => ({
+  type: "finish",
+  bodies: [{ form: {
+    type: "drawn", axis: "y", stations: stations.map(([at, points]) => ({ at, section: { type: "polygon", points } })),
+  } }],
+});
 
 /** One quarter of the outline of the middle strip, stated once for its four corners. */
 const middle = (
@@ -201,21 +186,20 @@ const SEAM: readonly (readonly [x: number, y: number, z: number])[] = [
 /** What stands along that seam, a section seen from outside for each station. */
 const seamed = (
   stations: readonly (readonly [at: number, section: readonly (readonly [across: number, up: number])[]])[],
-): IDetailForm.Dress => <D extends string>({ size: { x: across } }: IDetailForm.ICell<D>) => Sketch.sweep<D>({
-  correspondence: "parameter",
-  spine: {
-    points: SEAM.map(([x, y, z]) => ({ x: scaled(0.5 * x, across), y: scaled(0.5 * y, across), z: scaled(0.5 * z, across) })),
-    // The first axis lies along the ball and the second looks into it.
-    normal: { x: 0, y: 1, z: 0 },
-    tangents: { start: { x: 0, y: 0, z: 1 }, end: { x: 0, y: 0, z: -1 } },
-  },
-  stations: stations.map(([at, section]) => ({
-    at,
-    section: {
-      type: "polygon",
-      points: section.map(([along, up]) => ({ x: scaled(0.5 * along, across), y: scaled(-0.5 * up, across) })),
+): IDetailForm.Dress => ({
+  type: "finish",
+  unit: "x",
+  bodies: [{ form: {
+    type: "swept",
+    // The first axis of the sections lies along the ball and the second looks into it.
+    spine: {
+      type: "line", points: SEAM, first: "y",
+      smooth: { start: { x: 0, y: 0, z: 1 }, end: { x: 0, y: 0, z: -1 } },
     },
-  })),
+    stations: stations.map(([at, section]) => ({
+      at, section: { type: "polygon", points: section.map(([along, up]) => [along, -up] as const) },
+    })),
+  } }],
 });
 
 /** A ball in two pieces whose seam closes over four equal quarters, away from its top and bottom. */
@@ -248,7 +232,7 @@ const stitched = (stitches: number): IDetailForm.Dress => twoPieces(seamed(
 
 /** An oval ball at rest on the middle of a panel, its seams halfway up on either side. */
 const resting = (...pieces: readonly IDetailForm.IPiece[]): IDetailForm.Dress =>
-  piecedForm({ dress: piecedForm({ dress: lengthwise(GORES), size: WHOLE }, ...pieces), size: WHOLE, turn: { x: 45 } });
+  piecedForm({ dress: piecedForm({ dress: GORES, size: WHOLE }, ...pieces), size: WHOLE, turn: { x: 45 } });
 
 /** Laces over one of the four seams. */
 const LACES: readonly IDetailForm.IPiece[] = Array.from({ length: 8 }, (_, lace) => ({

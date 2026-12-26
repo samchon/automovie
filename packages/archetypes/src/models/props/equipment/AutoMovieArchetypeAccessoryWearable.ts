@@ -9,12 +9,12 @@ import type {
 import { ACCESSORY_UNITS } from "../../../internal/accessory-wearable/ACCESSORY_UNITS";
 import { BELT_BUCKLE } from "../../../internal/accessory-wearable/BELT_BUCKLE";
 import { BELT_COLORS } from "../../../internal/accessory-wearable/BELT_COLORS";
+import { BELT_DRESS } from "../../../internal/accessory-wearable/BELT_DRESS";
 import { BELT_LAP } from "../../../internal/accessory-wearable/BELT_LAP";
 import { BELT_LOOP } from "../../../internal/accessory-wearable/BELT_LOOP";
 import { BELT_TONGUE } from "../../../internal/accessory-wearable/BELT_TONGUE";
 import { createBelt } from "../../../internal/accessory-wearable/createBelt";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
-import { easedOutlines } from "../../../internal/prop-detail/easedOutlines";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
@@ -44,9 +44,7 @@ export namespace AutoMovieArchetypeAccessoryWearable {
     AutoMovieArchetypeAccessoryWearable.Dimension
   > {
     const { detail, ...own } = params;
-    const model = createBelt(own, seed);
-    return dressModel(model, detail, [], () =>
-      easedOutlines(model.parts, /^(buckle|keeper)$/, [[0, 0.975], [0.12, 0.992], [0.3, 1], [0.7, 1], [0.88, 0.992], [1, 0.975]]));
+    return dressModel(createBelt(own, seed), detail, BELT_DRESS);
   }
 
   /**

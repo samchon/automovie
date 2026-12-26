@@ -1,7 +1,4 @@
-import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
-import { scaled } from "../authored-measures/scaled";
 import type { IDetailForm } from "./IDetailForm";
-import { straightSpine } from "./straightSpine";
 
 /**
  * A board, case or key cut to its outline seen along an axis, whose edge is drawn from one
@@ -17,20 +14,19 @@ export function slabForm(
   edge: readonly (readonly [at: number, u: number, v?: number])[],
   holes: readonly IDetailForm.Outline[] = [],
 ): IDetailForm.Dress {
-  return <D extends string>(cell: IDetailForm.ICell<D>) => {
-    const { spine, across: [width, height] } = straightSpine(cell, axis);
-    const ring = (points: IDetailForm.Outline, u: number, v: number) => ({
-      type: "polygon" as const,
-      points: points.map(([x, y]) => ({ x: scaled(0.5 * u * x, width), y: scaled(0.5 * v * y, height) })),
-    });
-    return Sketch.sweep<D>({
-      correspondence: "parameter",
-      spine,
-      stations: edge.map(([at, u, v = u]) => ({
-        at,
-        section: ring(outline, u, v),
-        ...(holes.length ? { holes: holes.map((hole) => ring(hole, 1, 1)) } : {}),
-      })),
-    });
+  return {
+    type: "finish",
+    bodies: [{
+      form: {
+        type: "drawn",
+        axis,
+        stations: edge.map(([at, u, v = u], index) => ({
+          at,
+          ...(index === 0 && { section: { type: "polygon" as const, points: outline } }),
+          scale: [u, v],
+        })),
+        ...(holes.length && { hollows: holes.map((points) => ({ section: { type: "polygon" as const, points } })) }),
+      },
+    }],
   };
 }

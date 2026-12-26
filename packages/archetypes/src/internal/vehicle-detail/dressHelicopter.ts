@@ -54,24 +54,20 @@ interface IHull {
 
 /** Dress a helicopter: its hull, doors, rotor head, blades, skids and controls. */
 export function dressHelicopter(model: Model, detail: Detail.TMode | undefined, hull: IHull): Model {
-  return dressModel(model, detail, ROWS, () => {
-    const main = blade("mainChord", "rotor");
-    const rear = blade("tailChord", "tailRotor");
-    return [
-      ...hull.cabin(),
-      { part: "engine-bay", form: engineBay(hull) },
-      { part: "tailboom", form: tailboom(hull) },
-      { part: "fin", form: fin(hull.fin) },
-      { part: "mast", form: mast(hull.roof) },
-      { part: "rotor-hub", form: head(hull.blades.rotor) },
-      ...numbered("rotor-blade", hull.blades.rotor, main),
-      ...numbered("tail-blade", hull.blades.tail, rear),
-    ];
-  });
+  return dressModel(model, detail, ROWS, () => [
+    ...hull.cabin(),
+    { part: "engine-bay", form: engineBay(hull) },
+    { part: "tailboom", form: tailboom(hull) },
+    { part: "fin", form: fin(hull.fin) },
+    { part: "mast", form: mast(hull.roof) },
+    { part: "rotor-hub", form: head(hull.blades.rotor) },
+    ...blades("rotor-blade", hull.blades.rotor),
+    ...blades("tail-blade", hull.blades.tail),
+  ]);
 }
 
-const numbered = (name: string, count: number, form: Drawing["form"]): Drawing[] =>
-  Array.from({ length: count }, (_, order) => ({ part: `${name}-${order}`, form }));
+const blades = (name: string, count: number): Drawing[] =>
+  Array.from({ length: count }, (_, order) => ({ part: `${name}-${order}`, form: airfoil }));
 
 /** A pedal plate across Z with three ribs on both faces. */
 const pedal: IDetailForm.Dress = bodies(
@@ -89,22 +85,19 @@ const dials: IDetailForm.Dress = bodies(
   block([[-0.48, 0.48], [[0.5, -0.12], 0.5], [-0.5, 0]], "z", 0.05),
 );
 
-/** How far a skid's front end rises, in its radii. A design choice. */
-const BEND: number = 4;
-
-/** A skid's tube, whose front end is bent up. A least turn from upright leaves Z up along it. */
-const runner: IDetailForm.Dress = <D extends string>({ size: { x, y } }: IDetailForm.ICell<D>) => {
-  const radius = scaled(0.5, x);
-  const lip = Math.SQRT1_2;
-  return Sketch.tube<D>({
-    start: { x: 0, y: sum(scaled(-0.5, y), scaled(lip, radius)), z: scaled(BEND, radius) },
-    runs: [
-      { toward: { x: 0, y: lip, z: -lip }, length: scaled(BEND / lip, radius) },
-      { toward: { x: 0, y: 1, z: 0 }, length: difference(y, scaled(BEND + lip, radius)) },
-    ],
-    radius,
-    setback: scaled(1.5, radius),
-  });
+/**
+ * A skid's tube, whose front end is bent up by four of its radii. A least turn from upright
+ * leaves Z up along it. A design choice.
+ */
+const runner: IDetailForm.Dress = {
+  type: "finish",
+  unit: "x",
+  bodies: [{ form: {
+    type: "swept",
+    // The cut end, square to its slope, keeps to the length of the skid.
+    spine: { type: "line", points: [[0, [-1, 0.707], [0, 4]], [0, [-1, 4.707], 0], [0, 1, 0]], first: "x", bend: 3.6 },
+    stations: [{ at: 0, section: { type: "ellipse", half: [1, 1] } }],
+  } }],
 };
 
 const ROWS: readonly IDetailForm.Row[] = [
@@ -221,11 +214,3 @@ const airfoil: IDetailForm.Dress = slabForm(
   FOIL,
   [[0, 0.45, 1], [0.07, 0.45, 1], [0.13, 1, 1], [0.985, 1, 1], [1, 0.88, 0.6]],
 );
-
-/** One blade, which turns about a quarter of its chord behind its nose. */
-function blade(chord: "mainChord" | "tailChord", rotor: "rotor" | "tailRotor"): Drawing["form"] {
-  const form = airfoil<Dimension>({
-    size: { x: quantity(chord), y: quantity("bladeThickness"), z: scaled(0.5, quantity(rotor)) },
-  }) as IDetailForm.Body<Dimension>["form"];
-  return Sketch.group<Dimension>([{ form, offset: { x: scaled(-0.25, quantity(chord)) } }]);
-}

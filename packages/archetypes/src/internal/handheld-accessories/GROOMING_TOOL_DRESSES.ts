@@ -4,13 +4,19 @@ import { piecedForm } from "../detail-forms/piecedForm";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { roundedBox } from "../detail-forms/roundedBox";
 import { turnedForm } from "../detail-forms/turnedForm";
+import { workedEdge } from "../detail-forms/workedEdge";
 
 /** The visible forms of scissors, a razor and a rod with its reel. */
 export const GROOMING_TOOL_DRESSES = {
-  // A riveted pivot, hollow in the middle of both of its ends.
-  scissors: [[/^screw$/, turnedForm([
-    [0, 0.16], [0.45, 0.16], [0.62, 0], [0.88, 0], [1, 0.1], [1, 0.9], [0.88, 1], [0.62, 1], [0.45, 0.84], [0, 0.84],
-  ])]],
+  scissors: [
+    // A riveted pivot, hollow in the middle of both of its ends.
+    [/^screw$/, turnedForm([
+      [0, 0.16], [0.45, 0.16], [0.62, 0], [0.88, 0], [1, 0.1], [1, 0.9], [0.88, 1], [0.62, 1], [0.45, 0.84], [0, 0.84],
+    ])],
+    // Each half is flat on the side of the other one, and its outer side is ground.
+    [/^blade-lower$/, workedEdge("z", [[0, 0], [0.45, 0], [1, 0.6]])],
+    [/^blade-upper$/, workedEdge("z", [[0, 0.6], [0.55, 0], [1, 0]])],
+  ],
   razor: [
     // A round butt, rubber ribs under the fingers and a neck before the cartridge.
     [/^handle$/, turnedForm([

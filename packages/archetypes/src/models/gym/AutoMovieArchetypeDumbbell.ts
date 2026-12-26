@@ -36,10 +36,7 @@ export namespace AutoMovieArchetypeDumbbell {
     AutoMovieArchetypeDumbbell.Dimension
   > {
     const { detail, ...dumbbell } = params;
-    return dressModel(createDumbbellArchetype(dumbbell, seed), detail, LOAD_DRESSES.dumbbell, () => [
-      { part: "head-left", form: { type: "truncate", share: 0.12 } },
-      { part: "head-right", form: { type: "truncate", share: 0.12 } },
-    ]);
+    return dressModel(createDumbbellArchetype(dumbbell, seed), detail, LOAD_DRESSES.dumbbell);
   }
 
   /**

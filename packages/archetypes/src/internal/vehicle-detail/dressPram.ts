@@ -2,7 +2,6 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDetail as Detail } from "../../models/core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypePram as Pram } from "../../models/vehicles/land/AutoMovieArchetypePram";
-import { quantity } from "../authored-measures/quantity";
 import type { ICellDress } from "../detail-forms/ICellDress";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { block } from "../detail-forms/block";
@@ -11,21 +10,12 @@ import { dressModel } from "../detail-forms/dressModel";
 import { BODY_DRESS } from "./BODY_DRESS";
 import { WHEEL_DRESS } from "./WHEEL_DRESS";
 
-/**
- * Dress a pram. Its frame is of plain tubes and its hood of cloth, which show nothing more.
- *
- * @param bar The push bar's length between its two rods.
- */
+/** Dress a pram. Its frame is of plain tubes and its hood of cloth, which show nothing more. */
 export function dressPram(
   model: IAutoMovieModelDeclaration<Pram.Affordance, Pram.Dimension>,
   detail: Detail.TMode | undefined,
-  bar: IDetailForm.Length<Pram.Dimension>,
 ): IAutoMovieModelDeclaration<Pram.Affordance, Pram.Dimension> {
-  const grip = quantity<Pram.Dimension>("grip");
-  return dressModel(model, detail, ROWS, () => [{
-    part: "bar",
-    form: WHEEL_DRESS.foam<Pram.Dimension>({ size: { x: grip, y: bar, z: grip } }),
-  }]);
+  return dressModel(model, detail, ROWS);
 }
 
 /** A wall quilted in three rolls under a rolled rim. A design choice. */
@@ -50,5 +40,6 @@ const ROWS: readonly IDetailForm.Row[] = [
   [/^(front|back)(Left|Right)Wheel$/, WHEEL_DRESS.slick],
   [/^(front|back)(Left|Right)Wheel-rim$/, WHEEL_DRESS.rim],
   [/^(front|back)(Left|Right)Wheel-hub$/, WHEEL_DRESS.flanged],
+  [/^bar$/, WHEEL_DRESS.foam],
   [/^brakeLever$/, BODY_DRESS.treadle],
 ];

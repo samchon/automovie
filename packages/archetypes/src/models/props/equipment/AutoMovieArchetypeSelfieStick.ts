@@ -7,11 +7,11 @@ import type {
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { SPRUNG_CLAMP_DRAWINGS } from "../../../internal/prop-detail/SPRUNG_CLAMP_DRAWINGS";
 import { SELFIE_COLORS } from "../../../internal/selfie-stick/SELFIE_COLORS";
 import { SELFIE_STICK_DRESS } from "../../../internal/selfie-stick/SELFIE_STICK_DRESS";
 import { SELFIE_UNITS } from "../../../internal/selfie-stick/SELFIE_UNITS";
 import { createSelfieStickArchetype } from "../../../internal/selfie-stick/createSelfieStickArchetype";
-import { drawSelfieClamp } from "../../../internal/selfie-stick/drawSelfieClamp";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a telescoping handheld phone mount. */
@@ -31,7 +31,7 @@ export namespace AutoMovieArchetypeSelfieStick {
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     const { detail, ...own } = params;
-    return dressModel(createSelfieStickArchetype(own, seed), detail, SELFIE_STICK_DRESS, drawSelfieClamp);
+    return dressModel(createSelfieStickArchetype(own, seed), detail, SELFIE_STICK_DRESS, () => SPRUNG_CLAMP_DRAWINGS);
   }
 
   /**

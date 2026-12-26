@@ -13,7 +13,6 @@ import { INSTRUMENT_ACCESSORY_DRESS } from "../../internal/instrument-accessory/
 import { INSTRUMENT_ACCESSORY_REFERENCE } from "../../internal/instrument-accessory/INSTRUMENT_ACCESSORY_REFERENCE";
 import { INSTRUMENT_ACCESSORY_UNITS } from "../../internal/instrument-accessory/INSTRUMENT_ACCESSORY_UNITS";
 import { createInstrumentAccessoryArchetype } from "../../internal/instrument-accessory/createInstrumentAccessoryArchetype";
-import { drawAccessory } from "../../internal/instrument-accessory/drawAccessory";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Declares what a player wears or holds beside an instrument. */
@@ -42,8 +41,7 @@ export namespace AutoMovieArchetypeInstrumentAccessory {
     if (params.kind === "guitarStrap") return createInstrumentAccessoryArchetype(params, seed);
     const { detail, ...stated } = params;
     const own = stated as typeof params;
-    const model = createInstrumentAccessoryArchetype(own, seed);
-    return dressModel(model, detail, INSTRUMENT_ACCESSORY_DRESS, () => drawAccessory(model, own));
+    return dressModel(createInstrumentAccessoryArchetype(own, seed), detail, INSTRUMENT_ACCESSORY_DRESS);
   }
 
   /** The strap of a guitar, the neck strap of a saxophone or a plectrum. */

@@ -3,6 +3,7 @@ import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { piecedForm } from "../detail-forms/piecedForm";
 import { turnedForm } from "../detail-forms/turnedForm";
+import { workedEdge } from "../detail-forms/workedEdge";
 
 /**
  * The shaft of a weightlifting bar as shares of its 1.31 m between the sleeves: a knurl of
@@ -44,11 +45,18 @@ const DUMBBELL_GRIP: IDetailForm.Dress = turnedForm([
 /** Which form draws each part of a bar, a bell, a bench and a rack. */
 export const LOAD_DRESSES = {
   barbell: [[/^shaft$/, SHAFT],[/^sleeve-/, A.barSleeve], [/^discs-/, A.loadPlate]],
-  dumbbell: [[/^handle$/, DUMBBELL_GRIP]],
+  // The heads have cut edges.
+  dumbbell: [[/^handle$/, DUMBBELL_GRIP], [/^head-/, turnedForm([[0.88, 0], [1, 0, 0.12], [1, 1, -0.12], [0.88, 1]])]],
   kettlebell: [[/^body$/, BELL], [/^handle$/, ROUND_DRESSES.bar]],
   bench: [
     [/pad$/, A.cushionY], [/^(foot-front|foot-rear|yoke)$/, A.tubeX], [/^(spine|arm-)/, A.tubeZ],
     [/^(post|riser-)/, A.tubeY], [/^axle-/, A.beadedBar], [/^roller$/, A.foam], [/^roller-post$/, ROUND_DRESSES.bar],
   ],
-  rack: [[/^foot-/, A.tubeZ], [/^(hook|safety)-/, A.sheetY], [/^tie$/, A.tubeX]],
+  rack: [
+    // Bored uprights of square tube with rolled edges.
+    [/^upright-/, workedEdge("z", [
+      [0, 0.14], [0.03, 0.06], [0.07, 0.02], [0.14, 0], [0.86, 0], [0.93, 0.02], [0.97, 0.06], [1, 0.14],
+    ])],
+    [/^foot-/, A.tubeZ],[/^(hook|safety)-/, A.sheetY], [/^tie$/, A.tubeX],
+  ],
 } as const satisfies Readonly<Record<string, readonly IDetailForm.Row[]>>;

@@ -23,9 +23,9 @@ describe("microphones and decks in high detail", (): void => {
         ["grille", "handle"], 0.004,
       );
       const off = ({ y, z }: IAutoMovieVector3): number => Math.hypot(y - head / 2, z);
-      const handle = points("handle");
-      const plug = handle.filter(({ x }) => x < 0.02 * length);
-      assert.ok(greatest(plug, off) < 0.8 * greatest(handle, off));
+      // The tail is the width at the plug.
+      const plug = points("handle").filter(({ x }) => x < 0.02 * length);
+      assert.ok(Math.abs(greatest(plug, off) - tail / 2) <= 1e-9);
       assert.ok(Math.abs(greatest(points("grille"), ({ x }) => x) - length) <= 1e-9);
     }
   });

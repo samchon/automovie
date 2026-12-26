@@ -39,7 +39,8 @@ for (const share of [0.7, 1.3])
       const level = pick(...upper.map(({ y }) => y));
       return Math.max(...upper.filter(({ y }) => Math.abs(y - level) <= 1e-9).map(({ z }) => z));
     });
-    assert.ok(Math.abs(inner! - outer! - 0.2 * bladeThickness) <= 1e-9);
+    // Both sides of the edge draw in by half the thickness, so their meeting point draws in by more.
+    assert.ok(inner! - outer! >= 0.5 * bladeThickness - 1e-9);
     // A nut has flats, so it is narrower across them than from corner to corner.
     const nut = points("nut");
     const across = [reach(nut, "x"), reach(nut, "z")].sort((a, b) => a - b);

@@ -11,7 +11,6 @@ import { HARP_DRESS } from "../../internal/harp/HARP_DRESS";
 import { HARP_REFERENCE } from "../../internal/harp/HARP_REFERENCE";
 import { HARP_UNITS } from "../../internal/harp/HARP_UNITS";
 import { createHarpArchetype } from "../../internal/harp/createHarpArchetype";
-import { drawHarpNeck } from "../../internal/harp/drawHarpNeck";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Declares a floor harp. */
@@ -39,8 +38,7 @@ export namespace AutoMovieArchetypeHarp {
     AutoMovieArchetypeHarp.Dimension
   > {
     const { detail, ...harp } = params;
-    const model = createHarpArchetype(harp, seed);
-    return dressModel(model, detail, HARP_DRESS, () => drawHarpNeck(model));
+    return dressModel(createHarpArchetype(harp, seed), detail, HARP_DRESS);
   }
 
   /**

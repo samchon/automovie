@@ -45,8 +45,9 @@ export namespace AutoMovieArchetypeGardenTool {
     AutoMovieArchetypeGardenTool.Affordance,
     AutoMovieArchetypeGardenTool.Dimension
   > {
-    const model = createGardenToolArchetype(params, seed);
-    return dressModel(model, detail, GARDEN_TOOL_DRESS, () => detailGardenTool(model, params));
+    return dressModel(
+      createGardenToolArchetype(params, seed), detail, GARDEN_TOOL_DRESS, () => detailGardenTool(params),
+    );
   }
 
   /** The garden-tool kinds. */

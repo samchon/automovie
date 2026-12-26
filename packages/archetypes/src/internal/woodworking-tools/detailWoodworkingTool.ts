@@ -1,5 +1,3 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-
 import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeWoodworkingTool } from "../../models/props/tool/AutoMovieArchetypeWoodworkingTool";
@@ -9,23 +7,18 @@ import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
-import { extrudedForm } from "../detail-forms/extrudedForm";
 import { sectionedForm } from "../detail-forms/sectionedForm";
 import { WOODWORKING_TOOLS_BUILDS } from "./WOODWORKING_TOOLS_BUILDS";
 
 type Dimension = AutoMovieArchetypeWoodworkingTool.Dimension;
 type Drawings = AutoMovieArchetypeDetail.ISelection<Dimension>["drawings"];
-type Parts = IAutoMovieModelDeclaration<string, Dimension>["parts"];
 
 const quantityOf = quantity<Dimension>;
 
-/** The visible forms of a sanding block, a measuring tape or a chisel. */
-export function detailWoodworkingTool(
-  { parts }: IAutoMovieModelDeclaration<AutoMovieArchetypeWoodworkingTool.Affordance, Dimension>,
-  params: AutoMovieArchetypeWoodworkingTool.IParams,
-): Drawings {
+/** The visible forms of a sanding block or a chisel. */
+export function detailWoodworkingTool(params: AutoMovieArchetypeWoodworkingTool.IParams): Drawings {
   if (params.kind === "sandingBlock") return [{ part: "block", form: handBlock() }];
-  if (params.kind === "measuringTape") return tapeCase(parts);
+  if (params.kind !== "chisel") return [];
   return [
     { part: "handle", form: chiselHandle({ ...WOODWORKING_TOOLS_BUILDS.chisel, ...params.build }) },
     { part: "neck", form: bolster() },
@@ -63,35 +56,6 @@ function handBlock(): Drawings[number]["form"] {
       section(0, 0, 9), section(shoulder, 0, 9), above(0.12, 0.12, 8), above(0.5, 0.42, 7), above(0.78, 0.85, 6),
       above(0.92, 1.5, 5), above(1, 2.6, 4.5),
     ],
-  });
-}
-
-/** The two cheeks of the case with broken outer edges and a raised round badge. */
-function tapeCase(parts: Parts): Drawings {
-  const [length, height, wall] = [quantityOf("caseLength"), quantityOf("caseHeight"), quantityOf("caseWall")];
-  // Round the back from the flat bottom, over the top and down the front.
-  const inward = [[0.3, 1], [1, 0.7], [1, 0], [1, -0.7], [0.3, -1], [-0.4, -1], [-1, -0.4], [-1, 0.4], [-0.4, 1]] as const;
-  const badge = Sketch.revolve<Dimension>(([[0, 0.5], [0.34, 0.5], [0.36, 0.42], [0.36, -0.42], [0.34, -0.5], [0, -0.5]] as const)
-    .map(([radius, up]) => ({ x: scaled(radius, height), y: scaled(0.5 * up, wall) })).reverse());
-  return parts.flatMap((part) => {
-    // The case's side view has its own Z toward -X, so the left cheek shows its lower end.
-    const side = part.id === "caseLeft" ? -1 : part.id === "caseRight" ? 1 : 0;
-    if (side === 0) return [];
-    const edge = [[0, 0], [0.45, 0], [0.8, 0.14], [1, 0.5]] as const;
-    const cheek = extrudedForm<Dimension>(
-      part, inward, wall, side === 1 ? edge : edge.map(([at, inset]) => [1 - at, inset] as const).reverse(),
-    );
-    return cheek ? [{
-      part: part.id,
-      form: Sketch.group<Dimension>([
-        { form: cheek as IDetailForm.Body<Dimension>["form"] },
-        {
-          form: badge as IDetailForm.Body<Dimension>["form"],
-          offset: { x: scaled(0.46, length), y: scaled(0.52, height), z: scaled(0.4 * side, wall) },
-          turn: { x: 90 },
-        },
-      ]),
-    }] : [];
   });
 }
 
