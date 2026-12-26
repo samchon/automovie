@@ -34,6 +34,6 @@ The ports identify whole runs for length constraints and oriented spans for sewi
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The shirt suite fits a panel to each asymmetric quarter and checks its area and sewn particles. On two stands it checks separate fastenings on two uses of one vest, a gauze patch, the area each layer covers and the gaps between surfaces.
+The asymmetric quarter panels pass the area and sewn particle checks. The gauze patch fits each stand on its own. The layered cases failed in CI on both the 0.17 m and 0.18 m stands. Capture the failing assertions and verify separate fastenings on both vests, coverage of all three regions and every surface gap with all layers together.
 
-- satisfied: true
+- satisfied: false

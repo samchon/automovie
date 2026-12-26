@@ -14,9 +14,9 @@ The cut declares measures and seam constraints. The dressing compiler evaluates 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeUnderwear.test.ts` covers the SDK contract. The underwear suite checks opening geometry, dimensions, coverage requests and invalid supports. The layered cases require free rims and all six skin and cloth clearances for the same patch and sports set on two trunk widths. These synthetic trunks provide no evidence of anatomical coverage.
+`AutoMovieArchetypeUnderwear.test.ts` checks opening geometry, dimensions, coverage requests and invalid supports. The section and assembly checks pass independently. The local layered run reached its time limit without a verdict. Verify free rims and all six skin and cloth clearances in CI with the same patch and sports set on both 0.27 m and 0.25 m trunks. These synthetic trunks provide no evidence of anatomical coverage.
 
-- satisfied: true
+- satisfied: false
 
 # src/models/garment/AutoMovieArchetypeUnderwear.ts#AutoMovieArchetypeUnderwear.block
 
