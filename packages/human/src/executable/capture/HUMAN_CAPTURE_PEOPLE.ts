@@ -9,9 +9,9 @@ import { F_FINISHED_PARAMETERS } from "./skin-appearance/F_FINISHED_PARAMETERS";
  * adults, whose sources give no age that a parameter could state.
  */
 export const HUMAN_CAPTURE_PEOPLE: Readonly<Record<string, IHumanCapturePerson>> = {
-  f1: { shape: "f1", parameters: F1_PARAMETERS, adult: true },
+  f1: { shape: "f1", parameters: F1_PARAMETERS },
   "f1-finished": {
-    shape: "f1", adult: true,
+    shape: "f1",
     parameters: { ...F1_PARAMETERS, pigmentation: F_FINISHED_PARAMETERS.pigmentation, appearance: F_FINISHED_PARAMETERS.appearance },
   },
   "f-average": { shape: "f-average", parameters: F_AVERAGE_PARAMETERS },

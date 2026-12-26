@@ -47,7 +47,6 @@ export function subjects(): Readonly<Record<string, IAutoMovieRenderDrawSubject>
     const finish: IAutoMovieHumanParameters = parameters.body.anatomy.sex === "female"
       ? F_FINISHED_PARAMETERS : M_FINISHED_PARAMETERS;
     offer(name, {
-      adult: true,
       parameters: { ...parameters, appearance: finish.appearance!, pigmentation: finish.pigmentation! },
     });
   }
