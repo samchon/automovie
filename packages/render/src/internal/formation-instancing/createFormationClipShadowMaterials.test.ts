@@ -48,9 +48,11 @@ test("creates shadow materials that follow the formation cycle", (): void => {
     [second, first, version + 1],
   );
   shadows.depth.alphaTest = 0.5;
+  // Three itself raises the version when an alpha test begins.
+  const tested: number = shadows.depth.version;
   shadows.beforeDraw(shadows.depth, a);
   assert.deepEqual([...keys(), shadows.depth.version],
-    [first, first, version + 2],
+    [first, first, tested + 1],
   );
   shadows.dispose();
   a.dispose();
