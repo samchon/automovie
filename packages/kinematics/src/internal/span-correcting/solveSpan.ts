@@ -23,6 +23,7 @@ import { solidsAt } from "../target-solving/solidsAt";
 import { solveSecond } from "../target-solving/solveSecond";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ISpanWork } from "./ISpanWork";
+import { easeInteriorNear } from "./easeInteriorNear";
 import { joinSpan } from "./joinSpan";
 import { relevantCorrections } from "./relevantCorrections";
 
@@ -193,17 +194,28 @@ export function solveSpan(
             : [];
         });
       };
+      const openNow = openAtSecond(second);
+      let interiorNear: IAutoMovieResolvedPose | null = null;
+      if (firsts !== null && target === undefined) {
+        const eased = easeInteriorNear(timed, pieces, openNow, second);
+        if (!eased.success) return eased;
+        interiorNear = eased.value;
+      }
       const knot: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(timed, {
         unit,
         second,
         pieces,
-        open: openAtSecond(second),
+        open: openNow,
         stated: (body, freedom) => target === undefined || !isLaid(target, body, freedom) || target.stated(body, freedom),
         solved: firsts ?? [...before, ...knots],
         masses: masses.value,
         solids,
         locks: movementLocks,
-        ...(target === undefined || near === null ? {} : { guess: target.knot.pose, near }),
+        ...(target !== undefined && near !== null
+          ? { guess: target.knot.pose, near }
+          : interiorNear !== null
+            ? { near: interiorNear }
+            : {}),
       });
       if (!knot.success) return knot;
       const added: IAutoMovieStagingResult<ISolvedKnot> = add(unit, knot.value);
