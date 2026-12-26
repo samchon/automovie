@@ -15,6 +15,9 @@ export interface IPageArchiveRequest {
   /** Host shutdown cancels preparation for every coalesced client. */
   signal?: AbortSignal;
 
+  /** A named stage that this invocation has finished. */
+  onStage?: (stage: string) => void;
+
   /**
    * The staging file the archive is written to.
    *

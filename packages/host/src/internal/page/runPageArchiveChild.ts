@@ -63,6 +63,11 @@ export async function runPageArchiveChild(
       {
         digest: (payload: Uint8Array): Uint8Array =>
           createHash("sha256").update(payload).digest(),
+        ...(process.send && {
+          onStage(stage: string): void {
+            process.send!({ type: "stage", invocation: input.output, stage });
+          },
+        }),
         ...(threads && { divide: threads.divide }),
         ...(keep && { keep: keepNamed }),
       },
@@ -96,6 +101,7 @@ interface IPageArchiveEntry {
     spec: unknown,
     host: {
       readonly digest: (payload: Uint8Array) => Uint8Array;
+      readonly onStage?: (stage: string) => void;
       readonly divide?: IWorkThreads["divide"];
       readonly keep?: IStageKeeper;
     },

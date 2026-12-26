@@ -92,7 +92,10 @@ export async function loadHumanCaptureSkin(
       `${store}/prepare`,
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Accept: host.__automovieMotionProgress ? "application/json-seq" : "application/json",
+        },
         body: JSON.stringify({
           identity,
           subject: wire.revision,
@@ -103,10 +106,12 @@ export async function loadHumanCaptureSkin(
       },
     );
     if (asked.ok) {
-      const outcome: { source?: unknown } = (await asked.json()) as { source?: unknown };
+      const streamed: boolean = asked.headers.get("Content-Type") === "application/json-seq";
+      if (streamed) await readPreparationStages(asked, identity, phase);
+      const hit: boolean = !streamed && ((await asked.json()) as { source?: unknown }).source === "hit";
       const found: Uint8Array | "absent" | null = await download();
       if (found !== null && found !== "absent")
-        return restore(found, outcome.source === "hit" ? "hit" : "prepared: host");
+        return restore(found, hit ? "hit" : "prepared: host");
       status = "host prepared nothing readable";
     } else status = await readRefusal(asked);
   } catch (error) {
@@ -115,6 +120,63 @@ export async function loadHumanCaptureSkin(
   throw new Error(
     `Prepared human skin unavailable for ${wire.revision} (${identity}): ${status}`,
   );
+}
+
+/**
+ * Read complete stage records before requesting the next chunk. A failed
+ * preparation must never admit a previous archive for the same identity.
+ *
+ * @reference [RFC 7464](https://www.rfc-editor.org/rfc/rfc7464#section-2.2) frames each compact JSON text with RS and LF.
+ */
+async function readPreparationStages(
+  response: Response,
+  identity: string,
+  phase: (name: string) => void,
+): Promise<void> {
+  const invocation: string | null = response.headers.get("X-AutoMovie-Invocation");
+  if (!invocation || response.body === null) throw new Error("Missing preparation invocation.");
+  const reader: ReadableStreamDefaultReader<Uint8Array> = response.body.getReader();
+  const decoder: TextDecoder = new TextDecoder("utf-8", { fatal: true });
+  let pending: string = "";
+  let complete: boolean = false;
+  try {
+    for (;;) {
+      const next: ReadableStreamReadResult<Uint8Array> = await reader.read();
+      pending += decoder.decode(next.value, { stream: !next.done });
+      let end: number;
+      while ((end = pending.indexOf("\n")) >= 0) {
+        if (complete) throw new Error("Preparation reported after the result.");
+        if (!pending.startsWith("\x1e")) throw new Error("Invalid preparation record.");
+        const event: unknown = JSON.parse(pending.slice(1, end));
+        pending = pending.slice(end + 1);
+        if (typeof event !== "object" || event === null ||
+            !("invocation" in event) || event.invocation !== invocation)
+          throw new Error("Mismatched preparation invocation.");
+        if (!("type" in event)) throw new Error("Missing preparation record type.");
+        if (event.type === "stage" && "stage" in event && typeof event.stage === "string" && event.stage) {
+          phase(event.stage);
+          continue;
+        }
+        if (event.type !== "result" || !("success" in event))
+          throw new Error("Invalid preparation record.");
+        if (event.success === false && "status" in event && typeof event.status === "number" &&
+            "stage" in event && typeof event.stage === "string" &&
+            "error" in event && typeof event.error === "string")
+          throw new Error(`host refused: HTTP ${event.status}, its ${event.stage} failed: ${event.error}`);
+        if (event.success !== true || !("identity" in event) || event.identity !== identity ||
+            !("source" in event) || event.source !== "prepared")
+          throw new Error("Invalid preparation result.");
+        complete = true;
+      }
+      if (next.done) break;
+    }
+    if (pending || !complete) throw new Error("Preparation report is incomplete.");
+  } catch (error) {
+    await reader.cancel().catch((): void => undefined);
+    throw error;
+  } finally {
+    reader.releaseLock();
+  }
 }
 
 /** What the host says of a failed preparation: its stage and its message. */
