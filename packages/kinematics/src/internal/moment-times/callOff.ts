@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieKinematicsMomentTimes } from "../../services/AutoMovieKinematicsMomentTimes";
 import type { IMomentPlan } from "./IMomentPlan";
 import type { IMomentSolution } from "./IMomentSolution";
+import { idleMoments } from "./idleMoments";
 import { isSameStatement } from "./isSameStatement";
 import { keepPast } from "./keepPast";
 
@@ -14,14 +15,16 @@ import { keepPast } from "./keepPast";
  *
  * What is in force ends there, and what waits for that end follows the actual one. What
  * would begin there or later does not happen. The end of what is in force keeps none of
- * its other durations, and no limit of that movement asks for anything after it.
+ * its other durations, and no limit of that movement asks for anything after it. An instant
+ * that only such statements name still has its second, but the staging may end before it.
  */
 export function callOff(
-  { moments, durations, tolerance }: AutoMovieKinematicsMomentTimes.IProps,
+  props: AutoMovieKinematicsMomentTimes.IProps,
   plan: IMomentPlan,
   solution: IMomentSolution,
   cut: number,
 ): IMomentPlan {
+  const { moments, durations, tolerance }: AutoMovieKinematicsMomentTimes.IProps = props;
   const second: number = solution.seconds[cut];
   const kept: IMomentPlan = keepPast(plan, solution, second);
   const seconds: (number | null)[] = [...kept.seconds];
@@ -64,12 +67,11 @@ export function callOff(
       if (index !== to && isOf(moment) && !passed(index)) inner.add(index);
     });
   }
-  return {
-    ...kept,
-    seconds,
-    never,
-    left,
-    inner,
-    cuts: kept.cuts.filter(({ moment }): boolean => moment !== cut),
-  };
+  const cuts: readonly AutoMovieKinematicsMomentTimes.ICut[] = kept.cuts.filter(
+    ({ moment }): boolean => moment !== cut,
+  );
+  const open: ReadonlySet<number> = new Set(cuts.map(({ moment }): number => moment));
+  for (const moment of idleMoments(props, seconds, (one: number): boolean => !open.has(one)))
+    inner.add(moment);
+  return { ...kept, seconds, never, left, inner, cuts };
 }

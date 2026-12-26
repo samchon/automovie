@@ -77,7 +77,7 @@ export namespace AutoMovieKinematicsTimeSetting {
    */
   export function open(
     staging: IAutoMovieResolvedStaging,
-  ): Pick<AutoMovieKinematicsMomentTimes.IProps, "moments" | "events" | "cuts"> {
+  ): Pick<AutoMovieKinematicsMomentTimes.IProps, "moments" | "events" | "cuts" | "readers"> {
     return openMoments(staging);
   }
 
