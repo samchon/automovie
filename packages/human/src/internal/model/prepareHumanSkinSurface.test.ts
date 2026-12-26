@@ -1,6 +1,5 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanParameters,
   IAutoMovieModelProducts,
 } from "@automovie/interface";
@@ -13,6 +12,7 @@ import { humanCanonicalJointsOf } from "../canonical-body/canonical-bind/humanCa
 import { readHumanMouthRimSides } from "../skin-rig/readHumanMouthRimSides";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
+import { perturbHumanSurvey } from "../test/people/perturbHumanSurvey";
 import { prepareHumanMasterPackedSurface } from "../test/skin-rig/prepareHumanMasterPackedSurface";
 import { readHumanShoulderWidth } from "../test/skin-rig/readHumanShoulderWidth";
 import { readHumanSkinMeasures } from "../test/skin-rig/readHumanSkinMeasures";
@@ -86,18 +86,7 @@ test.each([
   ["the average woman", HUMAN_TEST_PEOPLE.averageWoman.params],
   ["the large man", HUMAN_TEST_PEOPLE.largeMan.params],
 ] satisfies [string, IAutoMovieHumanParameters][])("the skin of %s has the measures that were asked for and holds every joint", (label, person): void => {
-  // Every other measure is asked for a little beside the one that the others predict,
-  // so a measure that the skin does not follow cannot hide behind the prediction.
-  const known: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(person);
-  // Nothing predicts the calipers of the forearm. Perry et al. 2021 (Front. Robot. AI 8:576783, Table 3) give the half axes of six people.
-  // Nor does anything predict the top hip, whose level lies midway between the waist and the hip. The width over the shoulders has a test of its own.
-  const usual: Omit<Required<IAutoMovieHumanBodyMeasures>, "acrossBackShoulderWidth"> = {
-    ...known, highHipCircumference: (known.waistCircumference + known.hipCircumference) / 2, forearmBreadth: 2 * 0.1749 * known.forearmCircumference, forearmDepth: 2 * 0.1365 * known.forearmCircumference,
-  };
-  const stated: typeof usual = { ...usual };
-  (Object.keys(usual) as (keyof typeof usual)[]).forEach((name, i) => {
-    if (name !== "sex" && /Circumference|Breadth|Depth/u.test(name)) stated[name] = usual[name] * (i % 2 ? 1.03 : 0.97);
-  });
+  const stated: ReturnType<typeof perturbHumanSurvey> = perturbHumanSurvey(person);
   const parameters: IAutoMovieHumanParameters = { ...person, body: { ...person.body, anatomy: stated } };
   const result: ReturnType<typeof prepareHumanSkinSurface> = prepareHumanSkinSurface(createRegisteredHumanSurvey({ params: parameters }));
   assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
@@ -123,7 +112,7 @@ test.each([
   }
   const sections = new Map<string, string>();
   const read: ReturnType<typeof readHumanSkinMeasures> = readHumanSkinMeasures({
-    positions, indices, joints, stated, trace: { coordinates, owners, sections },
+    positions, indices, joints, stated, surface: { coordinates, owners }, sections,
   });
   // Known female adult mound fixture must produce a numeric bust-point width rather than skipping.
   if (label === "the average woman") {

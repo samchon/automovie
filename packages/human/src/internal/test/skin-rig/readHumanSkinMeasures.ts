@@ -12,6 +12,7 @@ import type { IHumanSkinContour } from "../../garment-wearer/IHumanSkinContour";
 import { findHumanSkinTape } from "../../garment-wearer/findHumanSkinTape";
 import { prepareHumanSkinContours } from "../../garment-wearer/prepareHumanSkinContours";
 import { readHumanBustPointWidth } from "./readHumanBustPointWidth";
+import { readHumanHipTape } from "./readHumanHipTape";
 import { readHumanNeckBaseGirth } from "./readHumanNeckBaseGirth";
 import { readHumanShoulderWidth } from "./readHumanShoulderWidth";
 
@@ -31,12 +32,13 @@ export function readHumanSkinMeasures(input: {
   readonly indices: ArrayLike<number>;
   readonly joints: Readonly<Record<string, AutoMovieVector3Tuple>>;
   readonly stated: IAutoMovieHumanBodyMeasures;
-  /** Retain the selected section heights and incident owner names for a failed survey. */
-  readonly trace?: {
+  /** Identify the trunk and thighs when another body part crosses a hip tape. */
+  readonly surface?: {
     readonly coordinates: ArrayLike<number>;
     readonly owners: readonly string[];
-    readonly sections: Map<string, string>;
   };
+  /** Retain the selected section heights and incident owner names for a failed survey. */
+  readonly sections?: Map<string, string>;
 }): Readonly<Record<Measure, number | string>> {
   const { indices, stated } = input;
   const positions: Float64Array = new Float64Array(input.positions.length);
@@ -57,8 +59,9 @@ export function readHumanSkinMeasures(input: {
   // The index of each crossed triangle stays with its chord. Read only the
   // final sections, never another cut or a second search for a maximum.
   function record(name: Measure, height: number, faces: readonly number[]): void {
-    if (!input.trace) return;
-    const { owners, coordinates, sections } = input.trace;
+    if (!input.surface || !input.sections) return;
+    const { owners, coordinates } = input.surface;
+    const { sections } = input;
     const names = new Set<string>();
     for (const face of faces)
       for (let corner = 0; corner < 3; ++corner)
@@ -97,13 +100,12 @@ export function readHumanSkinMeasures(input: {
   const spine: IAutoMovieVector3 = at("spine");
   const bust: number = best(spine.y, at("leftUpperArm").y, (y) => reach(trunk(y), "z", 1));
   const waist: number = best(mix(hips!, spine, 0.5).y, bust, (y) => -trunk(y).girth);
-  // At the hip the tape goes round the trunk or round both thighs.
+  const surface = input.surface && { ...input.surface, indices };
   const hipAt = (y: number, name?: Measure): ISection => {
-    const parts: ISection[] = [leg(y, name), trunk(y, name)];
-    const points: IAutoMovieVector3[] = parts.flatMap((part) => part.points.flatMap((p) => [p, { ...p, x: -p.x }]));
-    const seen: ReturnType<typeof findHumanSkinTape> = findHumanSkinTape(
-      [{ points, chords: [], faces: [] }], { x: 0, y, z: hips!.z }, { left: LEFT, front: FRONT, up: UP });
-    return { girth: seen!.girth, hull: seen!.hull, points };
+    const center: IAutoMovieVector3 = { x: 0, y, z: hips!.z };
+    const hip: ReturnType<typeof readHumanHipTape> = readHumanHipTape(cut(center, UP), center, surface);
+    if (name) for (const part of hip.parts) record(name, y, part.faces);
+    return hip;
   };
   const seat: number = best(stated.glutealFurrowHeight, spine.y, (y) => reach(hipAt(y), "z", -1));
   // The calf belly lies strictly below the infrapatellar narrowing below the knee (ANSUR II #22).
@@ -127,7 +129,7 @@ export function readHumanSkinMeasures(input: {
       const middle: IAutoMovieVector3 = mix(a, b, 0.5);
       const inside: number = mix(hips!, neck!, (middle.y - hips!.y) / (neck!.y - hips!.y)).z;
       if (middle.y > low && middle.y < high && middle.z < inside) {
-        if (input.trace) faces.push(face);
+        if (input.sections) faces.push(face);
         return sum + V.length(V.subtract(b, a));
       }
       return sum;
@@ -151,9 +153,9 @@ export function readHumanSkinMeasures(input: {
     neckBack,
   });
   const crotch: number = Math.min(...median.map(([a]) => a.y).filter((y) => y > knee!.y));
-  if (input.trace) {
+  if (input.sections) {
     record("inseam", crotch, median.filter(([a]) => a.y === crotch).map(([, , face]) => face));
-    input.trace.sections.set("neckBaseCircumference",
+    input.sections.set("neckBaseCircumference",
       `back y=${neckBack.y.toFixed(2)}, side y=${(low + stated.sideNeckPointHeight).toFixed(2)}, front y=${neckFront.y.toFixed(2)}`);
   }
   // Thigh girth is taken on one separated thigh strictly below the crotch (ANSUR II #88).
