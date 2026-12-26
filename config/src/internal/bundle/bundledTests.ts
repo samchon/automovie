@@ -47,7 +47,7 @@ export function bundledTests(): Vite.Plugin<IBundledTests> {
     vitest.onClose((): void => removeRunFolder(outdir));
     // Record the build before waiting, so a file loaded meanwhile shares it.
     const built: Promise<Map<string, string>> = removeAbandonedRuns(cacheDir).then(
-      (): Promise<Map<string, string>> => bundleTests(root, added, outdir),
+      (): Promise<Map<string, string>> => bundleTests(root, added, outdir, (line: string): void => console.log(line)),
     );
     for (const file of added)
       entries.set(file, built.then((all: Map<string, string>): string => all.get(file)!));
