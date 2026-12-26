@@ -108,7 +108,7 @@ export function fitHumanLimb(
     const bare: IHumanLimbSkin = shapeHumanLimb({ ...form, stations, reach: open }, radii, swellings);
     const misses: IMiss[] = [];
     const next = { radii: [...radii], stations: [...stations], height, held: [...held], before: state.before };
-    form.stations.forEach(({ place, girth, section }, i) => {
+    form.stations.forEach(({ place, girth, section, calipers }, i) => {
       // The breadth and the depth over the breasts size this one below.
       if (i === ribs && !held[i]) return;
       const own: readonly (number | undefined)[] | undefined = sections[i];
@@ -127,7 +127,7 @@ export function fitHumanLimb(
       const size: readonly [number, number] = [own[0] ?? breadth * depth / own[1]!, own[1] ?? breadth * depth / own[0]!];
       const both: boolean = own[0] !== undefined && own[1] !== undefined;
       [breadth, depth].forEach((span, k) => {
-        if (own[k] !== undefined) misses.push(weigh(`${section}${SPANS[k]}`, place, size[k]!, span, CALLIPER, both && held[i]));
+        if (own[k] !== undefined) misses.push(weigh(calipers?.[k] ?? `${section}${SPANS[k]}`, place, size[k]!, span, CALLIPER, both && held[i]));
       });
       const { ratio, square }: IHumanLimbForm.IStation = stations[i]!;
       const turned: number = ratio * (size[1] / size[0]) / (depth / breadth);

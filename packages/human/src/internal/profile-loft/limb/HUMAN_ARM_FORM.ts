@@ -22,7 +22,7 @@ export const HUMAN_ARM_FORM: IHumanLimbForm = {
     { place: 1.55, girth: { upperArmCircumference: 1 }, ratio: 0.858, square: -0.01, side: 0.105, front: -0.106 },
     { place: 1.998, girth: { elbowCircumference: 1 }, ratio: 0.744, square: 0.045, side: 0.15, front: -0.32 },
     { place: 2.248, girth: { forearmCircumference: 1 }, ratio: 0.851, square: -0.015, side: 0.097, front: -0.30, section: "forearm" },
-    { place: 2.95, girth: { wristCircumference: 1 }, ratio: 1.224, square: 0.081, side: 0.024, front: -0.199 },
+    { place: 2.95, girth: { wristCircumference: 1 }, ratio: 1.224, square: 0.081, side: 0.024, front: -0.199, calipers: ["wristDepth", "wristSkinBreadth"] },
   ],
   swellings: {
     deltoidFront: { place: 0.973, direction: 63.8, tissue: "muscle", height: 0.27, above: 0.24, below: 0.24, width: 40 },

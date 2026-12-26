@@ -10,7 +10,7 @@ import type { IHumanLimbForm } from "./IHumanLimbForm";
 export const HUMAN_FOOT_FORM: IHumanLimbForm = {
   stations: [
     { place: -0.261, girth: { ballOfFootCircumference: 0.802 }, ratio: 1.161, square: 0.143, side: -0.39, front: -0.354 },
-    { place: -0.043, girth: { ballOfFootCircumference: 0.905 }, ratio: 0.857, square: 0.143, side: -0.317, front: -0.193 },
+    { place: -0.043, girth: { ballOfFootCircumference: 0.905 }, ratio: 0.857, square: 0.143, side: -0.317, front: -0.193, calipers: ["heelBreadth"] },
     { place: 0.173, girth: { ballOfFootCircumference: 1.09 }, ratio: 0.741, square: 0.143, side: -0.228, front: -0.131 },
     { place: 0.413, girth: { ballOfFootCircumference: 1.027 }, ratio: 0.631, square: 0.143, side: -0.177, front: 0 },
     { place: 0.68, girth: { ballOfFootCircumference: 0.979 }, ratio: 0.576, square: 0.143, side: -0.204, front: 0.085 },

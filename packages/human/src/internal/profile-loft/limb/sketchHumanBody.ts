@@ -104,7 +104,7 @@ const AHEAD: AutoMovieVector3Tuple = [0, 0, 1];
 export function sketchHumanBody(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, body: Pick<IAutoMovieHumanBodyMeasures,
     HumanLimbTape | "highHipCircumference" | "hipBreadth" | "buttockDepth" | "acrossBackShoulderWidth" | "biacromialBreadth" | "cervicaleHeight" | "stature" | "lordoticAngle" | "kyphoticAngle">
-    & Partial<Pick<IAutoMovieHumanBodyMeasures, "calfHeight" | "inseam" | "midpatellaHeight" | "axillaHeight" | "waistHeight" | "glutealFurrowHeight" | "sideNeckPointHeight" | "suprasternaleHeight" | "wristSkinBreadth" | "wristDepth">>,
+    & Partial<Pick<IAutoMovieHumanBodyMeasures, "calfHeight" | "inseam" | "midpatellaHeight" | "axillaHeight" | "waistHeight" | "glutealFurrowHeight" | "sideNeckPointHeight" | "suprasternaleHeight" | "wristSkinBreadth" | "wristDepth" | "thumbBreadth" | "heelBreadth">>,
   head: ISketch, notes: IAutoMovieConstructionDiagnostic[] = [], fingers: IAutoMovieHumanPair<IAutoMovieHumanFingerGirths> = { left: {}, right: {} },
   forms?: Omit<IHumanSkinForms, "head" | "ear">,
   rightForms?: Omit<IHumanSkinForms, "head" | "ear">,
@@ -582,14 +582,11 @@ function adaptTrunkForm(
   return adapted;
 }
 
-/**
- * Adapt an arm form's axillary station to the person's stated `axillaHeight`
- * along the humerus and its wrist cross-section ratio to `wristSkinBreadth / wristDepth`.
- */
+/** Place the axillary station at the person's stated height along the humerus. */
 function adaptArmForm(
   form: IHumanLimbForm,
   [, upperArm, lowerArm]: readonly AutoMovieVector3Tuple[],
-  body: Partial<Pick<IAutoMovieHumanBodyMeasures, "axillaHeight" | "wristSkinBreadth" | "wristDepth">>,
+  body: Partial<Pick<IAutoMovieHumanBodyMeasures, "axillaHeight">>,
 ): IHumanLimbForm {
   let changed: boolean = false;
   const stations: IHumanLimbForm.IStation[] = form.stations.map((st) => ({ ...st }));
@@ -602,18 +599,6 @@ function adaptArmForm(
       const target: number = Math.min(1.32, Math.max(1.06, 1 + (body.axillaHeight - upperArm![1]) / dy));
       if (Math.abs(target - stations[idx]!.place) > 1e-3) {
         stations[idx] = { ...stations[idx]!, place: target };
-        changed = true;
-      }
-    }
-  }
-  if (body.wristSkinBreadth !== undefined && body.wristDepth !== undefined && body.wristDepth > 1) {
-    const wristIdx: number = stations.findIndex(
-      ({ girth }) => girth.wristCircumference === 1 && Object.keys(girth).length === 1,
-    );
-    if (wristIdx >= 0) {
-      const targetRatio: number = Math.min(1.85, Math.max(1.05, body.wristSkinBreadth / body.wristDepth));
-      if (Math.abs(targetRatio - stations[wristIdx]!.ratio) > 1e-3) {
-        stations[wristIdx] = { ...stations[wristIdx]!, ratio: targetRatio };
         changed = true;
       }
     }

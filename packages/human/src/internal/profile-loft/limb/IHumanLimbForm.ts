@@ -43,6 +43,9 @@ export namespace IHumanLimbForm {
      * thighs, which `fitHumanHip` sizes together.
      */
     readonly section?: "waist" | "chest" | "forearm" | "hip";
+    /** Independent calipers in local side, front order. The palm turns the wrist axes. */
+    readonly calipers?: readonly ["thumbBreadth" | "heelBreadth"] |
+      readonly ["wristSkinBreadth", "wristDepth"] | readonly ["wristDepth", "wristSkinBreadth"];
     /**
      * From the bone back to the skin without its swellings. The sections of a sharp
      * bend lie close together on its inner side, so what shapes the skin before the

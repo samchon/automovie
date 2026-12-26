@@ -46,7 +46,8 @@ const SOLE_TURNS: readonly number[] = [250, 270, 290];
  * @returns The skin of the foot, and the foot and the toes with their nails by name.
  */
 export function sketchHumanFoot(
-  joints: Readonly<Record<string, AutoMovieVector3Tuple>>, body: Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape>,
+  joints: Readonly<Record<string, AutoMovieVector3Tuple>>,
+  body: Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape> & Partial<Pick<IAutoMovieHumanBodyMeasures, "heelBreadth">>,
   ankle: Pick<IHumanLimbTube, "girdle">, notes: IAutoMovieConstructionDiagnostic[],
   forms?: Pick<IHumanSkinForms, "foot" | "toes">,
 ): { readonly sole: IHumanLimbTube; readonly parts: Readonly<Record<string, IHumanSkinSketch>> } {

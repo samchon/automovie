@@ -36,7 +36,7 @@ import { sizeHumanDigit } from "./sizeHumanDigit";
  */
 export function sketchHumanHand(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>,
-  body: Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape> & Partial<Pick<IAutoMovieHumanBodyMeasures, "wristSkinBreadth" | "wristDepth">>,
+  body: Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape> & Partial<Pick<IAutoMovieHumanBodyMeasures, "wristSkinBreadth" | "wristDepth" | "thumbBreadth">>,
   notes: IAutoMovieConstructionDiagnostic[], girths: IAutoMovieHumanFingerGirths = {},
   forms?: Pick<IHumanSkinForms, "palm" | "fingers">,
 ): { readonly palm: IHumanLimbTube; readonly digits: Readonly<Record<string, IHumanSkinSketch>> } {
@@ -45,18 +45,8 @@ export function sketchHumanHand(
   // The knuckles lie on a line, and the back of the hand holds it and the metacarpal.
   const line: AutoMovieVector3Tuple = V.sub(index!, little!);
   const back: AutoMovieVector3Tuple = V.cross(line, V.sub(middle!, wrist!));
-  const basePalm = forms?.palm ?? HUMAN_PALM_FORM;
-  const palmForm = body.wristSkinBreadth !== undefined && body.wristDepth !== undefined && body.wristSkinBreadth > 1
-    ? {
-      ...basePalm,
-      stations: basePalm.stations.map((st) =>
-        (st.place < 0 && st.girth.wristCircumference !== undefined
-          ? { ...st, ratio: Math.min(0.95, Math.max(0.50, body.wristDepth! / body.wristSkinBreadth!)) }
-          : st)),
-    }
-    : basePalm;
   const palm: IHumanLimbTube = prepareHumanLimbTube(
-    palmForm,
+    forms?.palm ?? HUMAN_PALM_FORM,
     [wrist!, middle!],
     back,
     body,
@@ -73,7 +63,7 @@ export function sketchHumanHand(
       form.skin,
       ...layHumanDigit(form, joints, back),
       body,
-      girths[field] === undefined ? note : (_, ...rest) => note(field, ...rest),
+      girths[field] === undefined ? note : (measure, ...rest) => note(measure === "thumbBreadth" ? measure : field, ...rest),
     );
     const tube: IHumanLimbTube = raiseHumanDigit(bare, palm);
     const { skin, nail } = drawHumanDigit(form, tube, digitDetail);

@@ -8,7 +8,10 @@ import { F_AVERAGE_PARAMETERS } from "../../../executable/F_AVERAGE_PARAMETERS";
 import { M_AVERAGE_PARAMETERS } from "../../../executable/M_AVERAGE_PARAMETERS";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { HUMAN_ARM_FORM } from "./HUMAN_ARM_FORM";
+import { HUMAN_FINGER_FORMS } from "./HUMAN_FINGER_FORMS";
+import { HUMAN_FOOT_FORM } from "./HUMAN_FOOT_FORM";
 import { HUMAN_LEG_FORM } from "./HUMAN_LEG_FORM";
+import { HUMAN_PALM_FORM } from "./HUMAN_PALM_FORM";
 import { HUMAN_TRUNK_FORM } from "./HUMAN_TRUNK_FORM";
 import type { HumanLimbTape } from "./HumanLimbTape";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
@@ -79,6 +82,47 @@ test("the forearm has the breadth and the depth that were measured on it, togeth
     near(read({ forearmBreadth: wide })[0], wide, 0.15, "breadth alone");
     near(read({ forearmDepth: deep })[1], deep, 0.15, "depth alone");
   }
+});
+
+test.each([
+  ["thumbBreadth", HUMAN_FINGER_FORMS.thumb!.skin, 2],
+  ["heelBreadth", HUMAN_FOOT_FORM, HUMAN_FOOT_FORM.reach.round![0]!.from],
+] as const)("the independent caliper %s sets the span over the marks", (key, form, place): void => {
+  const body = humanBodyAnatomyResolve(F_AVERAGE_PARAMETERS);
+  const read = (asked?: number): number => {
+    const told: string[] = [];
+    const tube = prepareHumanLimbTube(form, [[0, 0, 0], [0, 100, 0]], [0, 0, 1],
+      { ...body, [key]: asked }, (measure) => told.push(measure));
+    const side = Array.from({ length: 720 }, (_, i) => tube.at(place, i / 2)[0]);
+    assert.deepEqual(told, []);
+    return Math.max(...side) - Math.min(...side);
+  };
+  const usual = read();
+  for (const asked of [usual * 0.95, usual * 1.05]) near(read(asked), asked, 0.1, key);
+});
+
+test.each([
+  ["arm", HUMAN_ARM_FORM, true],
+  ["palm", HUMAN_PALM_FORM, false],
+] as const)("the independent calipers of the wrist in the %s frame", (_, form, turned): void => {
+  const body = humanBodyAnatomyResolve(F_AVERAGE_PARAMETERS);
+  const { place } = form.stations.find(({ girth }) => Object.keys(girth).length === 1 && girth.wristCircumference)!;
+  const read = (wristSkinBreadth?: number, wristDepth?: number) => {
+    const told: string[] = [];
+    const measures = { ...body, wristSkinBreadth, wristDepth };
+    const tube = prepareHumanLimbTube(form, [[0, 0, 0], [0, 100, 0]], [0, 0, 1],
+      measures, (measure) => told.push(measure));
+    const points = Array.from({ length: 720 }, (_, i) => tube.at(place, i / 2));
+    function span(axis: 0 | 2): number {
+      const values = points.map((point) => point[axis]);
+      return Math.max(...values) - Math.min(...values);
+    }
+    return { breadth: span(turned ? 2 : 0), depth: span(turned ? 0 : 2), told };
+  };
+  const { breadth, depth } = read();
+  near(read(1.04 * breadth).breadth, 1.04 * breadth, 0.1, "wristSkinBreadth");
+  near(read(undefined, 0.96 * depth).depth, 0.96 * depth, 0.1, "wristDepth");
+  assert.deepEqual(read(2 * breadth, 2 * depth).told.sort(), ["wristDepth", "wristSkinBreadth"]);
 });
 
 test("the trunk has the top hip girth that was measured, and that of the form where none was", (): void => {
