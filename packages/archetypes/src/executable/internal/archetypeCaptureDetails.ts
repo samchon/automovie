@@ -26,6 +26,7 @@ import type { IArchetypeFamily } from "../cases/internal/IArchetypeFamily";
 import { INSTRUMENT_INPUTS } from "../cases/internal/INSTRUMENT_INPUTS";
 import { QUADRUPED_INPUTS } from "../cases/internal/QUADRUPED_INPUTS";
 import { TOOL_INPUTS } from "../cases/internal/TOOL_INPUTS";
+import { landCaptureDetails } from "./landCaptureDetails";
 
 interface ISpecimen {
   create: (options: AutoMovieArchetypeDetail.IOptions) => IAutoMovieModelDeclaration;
@@ -50,6 +51,7 @@ export function archetypeCaptureDetails(
   families: Readonly<Record<string, IArchetypeFamily>>,
 ): Readonly<Record<string, ISpecimen>> {
   const paired: Record<string, ISpecimen> = {
+    ...landCaptureDetails(families),
     AutoMovieArchetypeEquid: {
       create: (options) => AutoMovieArchetypeEquid.equid("equid", {
         ...EQUID_INPUTS.horse, tack: EQUID_INPUTS.equipment.saddle, ...options,
