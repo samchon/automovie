@@ -27,7 +27,7 @@ import { massAt } from "./massAt";
  *
  * A wish for the mass says so itself. A pose that was solved because a wish needs the root
  * says where the mass has to be then. When both ask at one second, the explicit mass wish
- * decides its stated directions, and the solved pose fills only the directions it left open.
+ * decides its stated directions. A contact alone gives no pose for the directions left open.
  *
  * Behind what is finished now no pose was solved yet. A wish for the root there tells where the way
  * leads that the body has so far, so the mass sets off towards it.
@@ -94,7 +94,19 @@ export function wishMass(
   for (const { second, statements, laid, knot } of targets) {
     if (!isInside(second) || !laid.some((one) => one.body === body && one.root))
       continue;
-    const open: readonly IAutoMovieVector3[] = openDirections(coveredAt(second));
+    const covered: readonly IAutoMovieVector3[] = coveredAt(second);
+    if (covered.length > 0) {
+      // The contact solve also places the root when a mass goal opens it. Only a
+      // separate pose request can make that placement a target for the free axes.
+      const other: readonly number[] = statements.filter((number) =>
+        !wishes.some((wish) => wish.second === second && wish.statement === number) &&
+        timed.reads.statements[number]!.may.some((one) => one.body === body),
+      );
+      if (other.length > 0 && other.every((number) =>
+        staging.statements[number]!.statement.type === "relation",
+      )) continue;
+    }
+    const open: readonly IAutoMovieVector3[] = openDirections(covered);
     if (open.length === 0) continue;
     const mass: IAutoMovieStagingResult<IMassState> = massAt(
       passes,

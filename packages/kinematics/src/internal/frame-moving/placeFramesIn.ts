@@ -33,6 +33,10 @@ export function placeFramesIn(props: {
   const relations: AutoMovieKinematicsFrameReading.IRelation[] = [];
   const weighs: boolean = props.frames.some(readsMass);
   const named: Set<number> = new Set(props.frames.flatMap(bodiesOfFrame));
+  const stands = (frame: IAutoMovieResolvedFrame): boolean =>
+    frame.type === "derived"
+      ? frame.of.length > 0 && frame.of.every(stands)
+      : frame.body < 0 || props.staging.bodies[frame.body]!.fixed;
   for (const number of props.relations) {
     const resolved: IAutoMovieResolvedStatement = props.staging.statements[number]!;
     const [a, b] = resolved.frames;
@@ -42,8 +46,13 @@ export function placeFramesIn(props: {
       b === undefined
     )
       continue;
-    const lead: unknown = resolved.statement.lead;
-    relations.push({ a, b, lead: typeof lead === "number" ? lead : 0.5 });
+    const { lead } = resolved.statement;
+    relations.push({
+      a, b,
+      lead: typeof lead === "number" ? lead
+        : lead !== undefined ? 0.5
+        : stands(a) ? 1 : stands(b) ? 0 : 0.5,
+    });
     for (const body of [...bodiesOfFrame(a), ...bodiesOfFrame(b)])
       named.add(body);
   }

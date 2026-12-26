@@ -87,17 +87,24 @@ export function solveSecond(
   },
 ): IAutoMovieStagingResult<ISolvedKnot> {
   const { reads, schedule } = timed;
-  const { rated } = props;
-  // Without a round the pose that is given stays, and its rates are found all the same.
-  const passes: ITimed["passes"] = rated === undefined
-    ? timed.passes
-    : {
-        ...timed.passes,
-        solvePose: (unit, asked) =>
-          timed.passes.solvePose(unit, { ...asked, rounds: 0 }),
-      };
-  const { second, pieces } = props;
+  const { rated, second, pieces } = props;
   const { seconds } = schedule;
+  // A common rate has to serve both sides of an interior knot. At a body's
+  // endpoints and on the separate solves of a break, only one side counts.
+  const passes: ITimed["passes"] = {
+    ...timed.passes,
+    solvePose: (unit, asked) => {
+      if (rated !== undefined)
+        return timed.passes.solvePose(unit, { ...asked, rounds: 0 });
+      const passing: Int32Array = Int32Array.from(
+        asked.part.unknowns.flatMap(({ body }) => {
+          const { from, to } = timed.staging.bodies[body]!;
+          return seconds[from]! < second && second < seconds[to]! ? [body] : [];
+        }),
+      );
+      return timed.passes.solvePose(unit, { ...asked, passing });
+    },
+  };
   const bodies: readonly number[] = timed.staging.bodies.flatMap(
     ({ from, to }, body) =>
       seconds[from]! <= second && second <= seconds[to]! ? [body] : [],

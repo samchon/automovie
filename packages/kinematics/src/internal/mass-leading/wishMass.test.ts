@@ -40,6 +40,18 @@ import { wishMass } from "./wishMass";
 const POST: number = 1;
 
 describe("How explicit mass wishes combine with solved target poses", (): void => {
+  test("a contact beside a mass goal leaves its open directions free", (): void => {
+    const wishes = collectWishes(
+      { x: { type: "open" }, y: { type: "open" }, z: { type: "held", value: 0 } },
+      0,
+      -0.07,
+      true,
+    );
+    assert.equal(wishes.length, 1);
+    assert.equal(wishes[0]!.along.length, 1);
+    near(wishes[0]!.along[0]!.direction.z, 1, 1e-12, "only the stated direction");
+  });
+
   test("a horizontal mass wish with open height preserves the lowered vertical centre from the solved target pose", (): void => {
     const wishes = collectWishes(
       { x: { type: "held", value: 0 }, y: { type: "open" }, z: { type: "held", value: 0 } },
@@ -123,6 +135,7 @@ function collectWishes(
   hold: IAutoMovieDirections | null,
   yawDeg: number,
   drop: number,
+  contact: boolean = false,
 ) {
   const weight = { type: "mass" as const, bodies: ["post"] };
   const ref = offsetFrom({ type: "held", frame: weight, at: atMoment("begin") }, TRIAL_ORIGIN.position, turnBy("y", yawDeg));
@@ -165,7 +178,7 @@ function collectWishes(
   const laid = [{ body: POST, root: true, coordinates: Int32Array.of(0) }] as const;
   const target: IPosedTarget = {
     second: 0.5,
-    statements: [goalIndex >= 0 ? goalIndex : standIndex],
+    statements: contact ? [standIndex, goalIndex] : [goalIndex >= 0 ? goalIndex : standIndex],
     open: laid,
     roots: [POST],
     laid,

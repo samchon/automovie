@@ -11,9 +11,9 @@ import { keepRange } from "./keepRange";
 /**
  * Keep each coordinate inside its range between the seconds at which it was solved.
  *
- * What passes the range by no more than the allowance of the coordinate stays, as the check has it.
- * Where a relation or a goal reads a coordinate that goes further, a rest would break what they
- * ask. So nothing is set there and the check names the second for a solve.
+ * A frame reads the composed curve, so it must see the physical stop even where
+ * folding two curves introduced a new extremum. The next movement check measures
+ * that frame there. Leave directly prescribed coordinates to the solve.
  */
 export function keepRanges(
   timed: ITimed,
@@ -27,16 +27,21 @@ export function keepRanges(
         if (curve === null) return null;
         const { least, most } = rig.coordinates[coordinate]!;
         const reading: Int32Array = reads.bodies[one.body]!.coordinates[coordinate]!;
-        const isRead = (second: number): boolean =>
-          activeAt(staging, schedule.seconds, second).some((statement) =>
-            reading.includes(statement),
-          );
-        const slack: number = AutoMovieKinematicsCoordinateTolerance.allowance({
-          rig,
-          coordinate,
-          tolerance: staging.staging.tolerance,
+        const prescribed = (second: number): boolean =>
+          activeAt(staging, schedule.seconds, second).some((number) => {
+            if (!reading.includes(number)) return false;
+            const { statement, coordinates } = staging.statements[number]!;
+            // A relation may name a coordinate for approach timing alone.
+            return statement.type !== "relation" && coordinates.some((use) =>
+              use.body === one.body && use.coordinates.includes(coordinate),
+            );
+          });
+        // Playback resolves a millionth of a joint unit. Allow roundoff at a
+        // stop so the two sides of a shared knot come to rest together.
+        const allowance: number = AutoMovieKinematicsCoordinateTolerance.allowance({
+          rig, coordinate, tolerance: staging.staging.tolerance,
         });
-        return keepRange(curve, least, most, isRead, slack);
+        return keepRange(curve, least, most, prescribed, Math.min(1e-6, allowance));
       },
     );
     return { ...one, coordinates: kept };
