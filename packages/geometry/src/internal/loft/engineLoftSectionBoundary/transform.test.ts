@@ -18,7 +18,7 @@ describe("transform", () => {
       shoulders: [shoulder, shoulder, shoulder, shoulder],
     });
     for (let q: number = 0; q < 4; ++q) {
-      assert.equal(out.value[q], Math.log(2));
+      assert.equal(out.value[q], Math.LN2);
       assert.ok(Math.abs(out.slope[q]! - 0.1) < 1e-15);
       assert.ok(Math.abs(out.curvature[q]!) < 1e-15);
       assert.equal(out.value[q + 4], 0);
@@ -34,7 +34,7 @@ describe("transform", () => {
       extents: [[1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0]],
       shoulders: [shoulder, shoulder, shoulder, shoulder],
     });
-    assert.ok(Math.abs(out.value[4]! - Math.log(4)) < 1e-15);
+    assert.ok(Math.abs(out.value[4]! - 2 * Math.LN2) < 1e-15);
     assert.ok(Math.abs(out.slope[4]! - 1) < 1e-14);
     assert.ok(Math.abs(out.curvature[4]! - 0.6) < 1e-14);
   });

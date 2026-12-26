@@ -7,6 +7,7 @@ import type {
   IAutoMovieLoftSectionBoundaryControls,
 } from "../../../geometry/loft/IAutoMovieLoftSectionBoundaryControls";
 import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
+import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
 
 describe("inverse", () => {
   test("undoes the log and logit transform of station jets", () => {
@@ -39,8 +40,8 @@ describe("inverse", () => {
   test("keeps the logistic complement where subtraction would cancel", () => {
     // sigma(40) rounds to 1, but sigma'(40) = e^-40 / (1 + e^-40)^2 stays positive.
     const out: IAutoMovieViewSectionField.IStationJet = inverse([40, 1, 0], false);
-    const t: number = Math.exp(-40);
-    assert.equal(out[0], 1 / (1 + t));
-    assert.ok(Math.abs(out[1] / (t / (1 + t) ** 2) - 1) < 1e-12);
+    const t: number = AutoMovieGeometryMath.exp(-40);
+    assert.equal(out[0], 1);
+    assert.ok(Math.abs(out[1] / (t / ((1 + t) * (1 + t))) - 1) < 1e-12);
   });
 });

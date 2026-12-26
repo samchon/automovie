@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 
 import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 import type { IAutoMovieLoftSectionJet } from "../../../geometry/loft/IAutoMovieLoftSectionJet";
+import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
 import { listRoundLoftSections } from "../../test/engine/geometry/listRoundLoftSections";
 import { readGeometryRefusal } from "../../test/engine/geometry/readGeometryRefusal";
 import { requireLoftSample } from "../../test/engine/geometry/requireLoftSample";
@@ -14,7 +15,7 @@ describe("jet and jet1", () => {
   for (const { name, chain, station, centre, radius } of listRoundLoftSections())
     test(`read the circle of ${name} with its station derivatives`, () => {
       for (const phi of [0.3, 2.2, 4.4]) {
-        const [c, s] = [Math.cos(phi), Math.sin(phi)];
+        const [c, s] = [AutoMovieGeometryMath.cos(phi), AutoMovieGeometryMath.sin(phi)];
         // The centre and the radius move with the station, the bearing does not.
         const [p, first, second] = [0, 1, 2].map((order) =>
           [centre[order]![0] + radius[order]! * c, centre[order]![1] + radius[order]! * s]);

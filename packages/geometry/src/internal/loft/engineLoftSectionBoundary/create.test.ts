@@ -6,11 +6,12 @@ import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/inter
 
 import { CHAIN } from "./CHAIN";
 import { create } from "./create";
-import { transform } from "./transform";
 import type { IAutoMovieLoftSectionBoundary } from "../../../geometry/loft/IAutoMovieLoftSectionBoundary";
 import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
 import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
+import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
 
+const { log } = AutoMovieGeometryMath;
 const jets = (
   extent: IAutoMovieViewSectionField.IStationJet,
   shoulder: IAutoMovieViewSectionField.IStationJet,
@@ -33,7 +34,18 @@ describe("create", () => {
     assert.equal(out.value.kind, "native");
     assert.deepEqual(out.value.ends, [first, last]);
     assert.notEqual(out.value.ends[0].inputs.extents[0], first.inputs.extents[0]);
-    assert.deepEqual(out.value.controls, [transform(first.inputs), transform(last.inputs)]);
+    // log v has slope v' / v and curvature v'' / v - (v' / v)^2. The logit of v has slope
+    // v' / (v (1 - v)) and, without v'', curvature (2 v - 1) times the square of that slope.
+    const expected: readonly (readonly [number, number, number])[][] = [
+      [[log(2), 0.1, 0], [log(2 / 3), 0, 0]],
+      [[log(3), -1 / 30, -1 / 900], [log(3 / 2), 1 / 24, 1 / 2880]],
+    ];
+    out.value.controls.forEach((control, end: number): void => {
+      for (let q: number = 0; q < 8; q++)
+        [control.value[q]!, control.slope[q]!, control.curvature[q]!].forEach((v: number, order: number): void =>
+          assert.ok(Math.abs(v - expected[end]![q < 4 ? 0 : 1]![order]!) < 1e-15, `end ${end} control ${q} order ${order}: ${v}`),
+        );
+    });
   });
 
   test("refuses a chain endpoint by name", () => {

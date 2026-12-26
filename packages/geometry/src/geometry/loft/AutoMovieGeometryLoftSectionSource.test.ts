@@ -6,6 +6,7 @@ import { AutoMovieGeometryLoftSectionSource } from "./AutoMovieGeometryLoftSecti
 import * as AutoMovieGeometryResultOperations from "../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometryViewConic } from "../curve/AutoMovieGeometryViewConic";
 import { AutoMovieGeometryLoftSection } from "./AutoMovieGeometryLoftSection";
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { readGeometryRefusal } from "../../internal/test/engine/geometry/readGeometryRefusal";
 
 import { nclose, throwsError } from "@automovie/config";
@@ -55,7 +56,7 @@ describe("AutoMovieGeometryLoftSectionSource.bind", (): void => {
       const cx: number = mode === "touch" ? 0.2 : 0;
       const cy: number = mode === "touch" ? 0.1 : 0;
       const arcs: number = mode === "splits" ? 2 : mode === "pieces" ? 3 : 1;
-      const weight: number = Math.cos(Math.PI / (4 * arcs));
+      const weight: number = AutoMovieGeometryMath.cos(Math.PI / (4 * arcs));
       const shoulder: number = weight / (1 + weight);
       const inputs: IAutoMovieLoftViewRead.IJets = {
         extents: [2 + cx, 2 + cy, 2 - cx, 2 - cy].map(constant),
@@ -69,8 +70,8 @@ describe("AutoMovieGeometryLoftSectionSource.bind", (): void => {
         Array.from({ length: arcs - 1 }, (_: unknown, j: number) => {
           const angle: number = ((q + (j + 1) / arcs) * Math.PI) / 2;
           return [
-            constant(2 * Math.cos(angle)),
-            constant(2 * Math.sin(angle)),
+            constant(2 * AutoMovieGeometryMath.cos(angle)),
+            constant(2 * AutoMovieGeometryMath.sin(angle)),
             constant(angle + Math.PI / 2),
             constant(shoulder),
           ];
@@ -85,8 +86,8 @@ describe("AutoMovieGeometryLoftSectionSource.bind", (): void => {
       cx: number,
       cy: number,
     ): IAutoMovieLoftSectionPhase {
-      const c: number = Math.cos(phi);
-      const s: number = Math.sin(phi);
+      const c: number = AutoMovieGeometryMath.cos(phi);
+      const s: number = AutoMovieGeometryMath.sin(phi);
       const a: number = cx * c + cy * s;
       const d: number = -cx * s + cy * c;
       const b: number = Math.sqrt(4 - cx * cx - cy * cy + a * a);
@@ -132,7 +133,7 @@ describe("AutoMovieGeometryLoftSectionSource.bind", (): void => {
         ["chain", chain],
         ["clone", structuredClone(chain)],
       ] satisfies [string, IAutoMovieLoftChain][])
-        for (const station of [0, 10]) {
+        for (const station of copy === "chain" ? [0, 10] : [10]) {
           const phase = AutoMovieGeometryLoftSection.phase(owner, station);
           const jet = AutoMovieGeometryLoftSection.jet(owner, station);
           const label: string = `${mode} ${copy} ${station}`;

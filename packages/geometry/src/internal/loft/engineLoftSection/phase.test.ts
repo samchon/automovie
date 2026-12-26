@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 
 import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 import type { IAutoMovieLoftSectionPhase } from "../../../geometry/loft/IAutoMovieLoftSectionPhase";
+import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
 import { listRoundLoftSections } from "../../test/engine/geometry/listRoundLoftSections";
 import { readGeometryRefusal } from "../../test/engine/geometry/readGeometryRefusal";
 import { requireLoftSample } from "../../test/engine/geometry/requireLoftSample";
@@ -13,7 +14,7 @@ describe("phase and point", () => {
   for (const { name, chain, station, centre: [centre], radius: [radius] } of listRoundLoftSections())
     test(`read the circle of ${name}`, () => {
       for (const phi of [0.3, 2.2, 4.4]) {
-        const [c, s] = [radius * Math.cos(phi), radius * Math.sin(phi)];
+        const [c, s] = [radius * AutoMovieGeometryMath.cos(phi), radius * AutoMovieGeometryMath.sin(phi)];
         const read: IAutoMovieLoftSectionPhase = requireLoftSample(phase(chain, station), phi);
         near(read.p, [centre[0] + c, centre[1] + s]);
         near(read.t, [-s, c]);

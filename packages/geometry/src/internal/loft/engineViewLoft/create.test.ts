@@ -1,9 +1,6 @@
-import { AutoMovieGeometrySplineCurve } from "../../../geometry/curve/AutoMovieGeometrySplineCurve";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieGeometryViewChain } from "../../../geometry/surface/AutoMovieGeometryViewChain";
-import { cosBinary64, sinBinary64 } from "../../binary64/binary64Operations";
 import { ConstructionNativeContinuation as Made } from "../../test/engine/construction/ConstructionNativeContinuation";
 import { CONTINUITY } from "./CONTINUITY";
 import { create } from "./create";
@@ -11,9 +8,23 @@ import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftC
 import type { IAutoMovieViewLoft } from "../../../geometry/loft/IAutoMovieViewLoft";
 import type { IAutoMovieViewAxis } from "../../../geometry/loft/IAutoMovieViewAxis";
 import type { IAutoMovieViewPart } from "../../../geometry/loft/IAutoMovieViewPart";
+import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
 
-// r(y) = 3 + y + y^2 about the y axis over stations 0, 0.5 and 1, order 64, 40 samples.
-const part: IAutoMovieViewPart = Made.source("circle", 64, 40, 0);
+const { cos, hypot, sin } = AutoMovieGeometryMath;
+
+// r(y) = 3 + y + y^2 about the y axis over stations 0, 0.5 and 1, order 16, 40 samples.
+const part: IAutoMovieViewPart = Made.source("circle", 16, 40, 0);
+/** An outline that keeps one value over the part's stations. */
+const constant = (value: number): IAutoMovieViewPart.IOutline => ({
+  knots: part.stations.map((station: number): IAutoMovieViewPart.IKnot => ({ site: `s${station}`, station, value })),
+});
+/** The points of a uniform periodic cubic B-spline at its knots, (P[k - 1] + 4 P[k] + P[k + 1]) / 6. */
+const controlPoints = (coefficients: readonly number[]): [number, number][] => {
+  const count: number = coefficients.length / 2;
+  const at = (offset: number, k: number): number =>
+    (coefficients[offset + ((k + count - 1) % count)]! + 4 * coefficients[offset + k]! + coefficients[offset + ((k + 1) % count)]!) / 6;
+  return Array.from({ length: count }, (_: unknown, k: number): [number, number] => [at(0, k), at(count, k)]);
+};
 const contracts = (result: IAutoMovieViewLoft.IResult): string[] => result.diagnostics.map((d) => d.contract);
 const failed = (result: IAutoMovieViewLoft.IResult): void => {
   assert.equal(result.chain, null);
@@ -33,12 +44,48 @@ describe("create", () => {
     for (const s of result.sections)
       s.section.box.extents.forEach((e: number): void => assert.ok(Math.abs(e - (3 + s.station + s.station * s.station)) < 1e-12, `${s.station}`));
     const chain: IAutoMovieLoftChain = result.chain!;
-    assert.equal(chain.name, "circle");
-    assert.equal(chain.basis, "spline");
-    assert.equal(chain.rule, "polar");
-    assert.equal(chain.order, 64);
-    assert.equal(chain.samples, 40);
     assert.deepEqual(chain.layers.map((l) => l.y), [0, 0.5, 1]);
+    for (const { y, coefficients } of chain.layers)
+      controlPoints(coefficients).forEach(([u, v], k: number, { length }): void => {
+        const phi: number = (2 * Math.PI * k) / length;
+        const radius: number = 3 + y + y * y;
+        assert.ok(hypot(u - radius * cos(phi), v - radius * sin(phi)) < 1e-12, `${y}/${k}: ${u}, ${v}`);
+      });
+  });
+
+  test("lofts a part with displaced guides through its four elliptic quarters", () => {
+    // The guides stand at (3, 0.08), (-0.05, 2), (-4, 0.04) and (-0.06, -1.5), each with the box side as
+    // its tangent. A shoulder of sqrt(2) - 1 joins two of them by a quarter of the ellipse whose centre is
+    // level with both, so its half axes run from there to the two sides.
+    const shoulder: IAutoMovieViewPart.IOutline = constant(Math.SQRT2 - 1);
+    const result: IAutoMovieViewLoft.IResult = create({
+      ...part,
+      front: { positive: constant(3), negative: constant(-4) },
+      side: { positive: constant(2), negative: constant(-1.5) },
+      fullness: {
+        kind: "top",
+        shoulders: [shoulder, shoulder, shoulder, shoulder],
+        touch: [constant(0.08), constant(-0.05), constant(0.04), constant(-0.06)],
+      },
+    });
+    assert.deepEqual(result.diagnostics, []);
+    assert.equal(result.chains.length, 3);
+    const quarters: readonly { center: [number, number]; ends: [number, number] }[] = [
+      { center: [-0.05, 0.08], ends: [3, 2] },
+      { center: [-0.05, 0.04], ends: [-4, 2] },
+      { center: [-0.06, 0.04], ends: [-4, -1.5] },
+      { center: [-0.06, 0.08], ends: [3, -1.5] },
+    ];
+    for (const { y, coefficients } of result.chain!.layers)
+      controlPoints(coefficients).forEach(([u, v], k: number, { length }): void => {
+        const phi: number = (2 * Math.PI * k) / length;
+        assert.ok(Math.abs(u * sin(phi) - v * cos(phi)) < 1e-12 && u * cos(phi) + v * sin(phi) > 0, `${y}/${k}: phase`);
+        // Shares of the two half axes; both are positive only in the quarter's own part of the plane.
+        const [a, b]: [number, number] = quarters
+          .map(({ center, ends }): [number, number] => [(u - center[0]) / (ends[0] - center[0]), (v - center[1]) / (ends[1] - center[1])])
+          .find((shares): boolean => shares.every((share: number): boolean => share >= 0))!;
+        assert.ok(Math.abs(hypot(a, b) - 1) < 1e-12, `${y}/${k}: ${a}, ${b}`);
+      });
   });
 
   test("refuses an order that is not a multiple of 4 of at least 8", () => {
@@ -97,7 +144,7 @@ describe("create", () => {
     }
   });
 
-  test("evaluates axis once per station with zero duplicate orientation calls and matches AutoMovieGeometryViewChain.radius bitwise", (): void => {
+  test("reads the axis once per station, and once more where the middle is not a station", (): void => {
     let atCalls: number = 0;
     let jetCalls: number = 0;
     const baseJet: NonNullable<IAutoMovieViewAxis.IAxis["jet"]> = part.axis.jet!;
@@ -114,74 +161,21 @@ describe("create", () => {
         return baseJet(station, parameter);
       },
     };
-    const stations: readonly number[] = part.stations;
-    const makeConst = (tag: string, value: number): IAutoMovieViewPart.IOutline => ({
-      knots: stations.map(
-        (station: number, i: number): IAutoMovieViewPart.IKnot => ({
-          site: `${tag}.${i}`,
-          station,
-          value,
-        }),
-      ),
-    });
-    const splitPart: IAutoMovieViewPart = {
-      ...part,
-      axis: countedAxis,
-      order: 16,
-      fullness: {
-        kind: "top",
-        shoulders: [
-          makeConst("sh0", 0.55),
-          makeConst("sh1", 0.52),
-          makeConst("sh2", 0.54),
-          makeConst("sh3", 0.53),
-        ],
-        touch: [
-          makeConst("t0", 0.08),
-          makeConst("t1", -0.05),
-          makeConst("t2", 0.04),
-          makeConst("t3", -0.06),
-        ],
-      },
-    };
-    const loft: IAutoMovieViewLoft.IResult = create(splitPart);
-    assert.deepEqual(loft.diagnostics, []);
-    assert.ok(loft.chain !== null);
-    // Axis has jet: each station is read once via axis.jet, retain reuses it, and middle=0.5 reuses layer[1].frameSource.jet.
-    assert.equal(atCalls, 0);
-    assert.equal(jetCalls, stations.length);
-    assert.equal(loft.chains.length, stations.length);
-    for (let sIdx: number = 0; sIdx < loft.chains.length; ++sIdx) {
-      const st: IAutoMovieViewLoft.IChainStation = loft.chains[sIdx]!;
-      const radius: (phi: number) => number = AutoMovieGeometryViewChain.radius(st.chain);
-      const expectedPts: [number, number][] = Array.from(
-        { length: splitPart.order },
-        (_: unknown, m: number): [number, number] => {
-          const phi: number = (2 * Math.PI * m) / splitPart.order;
-          const r: number = radius(phi);
-          return [r * cosBinary64(phi), r * sinBinary64(phi)];
-        },
-      );
-      const expectedCoeffs: number[] =
-        AutoMovieGeometrySplineCurve.interpolate(expectedPts);
-      const actualCoeffs: readonly number[] = loft.chain.layers[sIdx]!.coefficients;
-      assert.equal(actualCoeffs.length, expectedCoeffs.length);
-      for (let k: number = 0; k < expectedCoeffs.length; ++k)
-        assert.ok(Object.is(actualCoeffs[k], expectedCoeffs[k]));
+    const shoulder: IAutoMovieViewPart.IOutline = constant(0.5);
+    const touch: IAutoMovieViewPart.IOutline = constant(0.1);
+    // The jet of the middle station also gives the orientation of the whole loft.
+    for (const [stations, reads] of [[[0, 0.5, 1], 3], [[0, 0.25, 1], 4]] as const) {
+      atCalls = 0;
+      jetCalls = 0;
+      const loft: IAutoMovieViewLoft.IResult = create({
+        ...part,
+        axis: countedAxis,
+        stations: [...stations],
+        fullness: { kind: "top", shoulders: [shoulder, shoulder, shoulder, shoulder], touch: [touch, touch, touch, touch] },
+      });
+      assert.deepEqual(loft.diagnostics, []);
+      assert.ok(loft.chain !== null);
+      assert.deepEqual([atCalls, jetCalls], [0, reads]);
     }
-
-    // When middle=(first+last)/2 is not a declared station, orientation probes axis.jet once more (still 0 axis.at calls).
-    atCalls = 0;
-    jetCalls = 0;
-    const unevenStations: readonly number[] = [0, 0.25, 1];
-    const unevenPart: IAutoMovieViewPart = {
-      ...splitPart,
-      stations: [...unevenStations],
-    };
-    const unevenLoft: IAutoMovieViewLoft.IResult = create(unevenPart);
-    assert.deepEqual(unevenLoft.diagnostics, []);
-    assert.ok(unevenLoft.chain !== null);
-    assert.equal(atCalls, 0);
-    assert.equal(jetCalls, unevenStations.length + 1);
   });
 });

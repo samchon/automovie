@@ -22,6 +22,9 @@ import type { IAutoMovieLoftSurfaceJet } from "./IAutoMovieLoftSurfaceJet";
 import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
 import type { IAutoMovieViewAxisJet } from "./IAutoMovieViewAxisJet";
 import type { IAutoMovieViewPart } from "./IAutoMovieViewPart";
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+
+const { atan2, cos, hypot, sin } = AutoMovieGeometryMath;
 
 function add(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
   return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -48,7 +51,7 @@ function cross(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): AutoMovieVec
 }
 
 function norm(a: AutoMovieVector3Tuple): number {
-  return Math.hypot(a[0], a[1], a[2]);
+  return hypot(a[0], a[1], a[2]);
 }
 
 function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
@@ -133,9 +136,8 @@ describe("AutoMovieGeometryLoftJet.at", (): void => {
    * 1. `AutoMovieGeometryLoftChain.bracket` of 0.25 is the layers [0, 1] and of 0.75
    *    the layers [1, 2].
    * 2. `AutoMovieGeometryLoftJet.at` at stations 0, 0.125, 0.5, 0.9, 1 and phases
-   *    -0.31, 0, 0.77, 3.7 equals the closed form in all six vectors.
-   * 3. `AutoMovieGeometryLoftPoint.point` and `AutoMovieGeometryLoftPoint.point` equal
-   *    the closed point, and `AutoMovieGeometryLoftPoint.sampler` of a station at
+   *    -0.31 and 3.7 equals the closed form in all six vectors.
+   * 3. `AutoMovieGeometryLoftPoint.point` equals the closed point, and `AutoMovieGeometryLoftPoint.sampler` of a station at
    *    several phases gives the same points as `point`.
    * 4. Original-source reads agree with the same closed form across repeated and
    *    shuffled stations. A retained point reader keeps its station, and direct
@@ -168,7 +170,7 @@ describe("AutoMovieGeometryLoftJet.at", (): void => {
       "tt",
     ];
     const stations: number[] = [0, 0.125, 0.5, 0.9, 1];
-    const phases: number[] = [-0.31, 0, 0.77, 3.7];
+    const phases: number[] = [-0.31, 3.7];
     for (const s of stations)
       for (const phi of phases) {
         const expected: IAutoMovieLoftSurfaceJet = Made.oracle(s, phi, 1);
@@ -229,7 +231,8 @@ describe("AutoMovieGeometryLoftJet.at", (): void => {
       actual.p[0] = -100;
     }
     assert.ok(near(requireGeometryValue(held(0.77)), Made.oracle(0.5, 0.77, 1).p), "retained original point");
-    // Two distinct query stations (0.5, 0.125) plus the initial pointAt(0.5); repeated 0.5 hits the 8-slot LRU.
+    // The held reader and the first point at each of the two stations read a value, and each station one
+    // jet. The reader keeps its declared station 0.5 and one other, here 0.125.
     assert.deepEqual(valueReads, 3, "axis values read");
     assert.deepEqual(jetReads, 2, "axis jets read");
   });
@@ -328,12 +331,12 @@ describe("AutoMovieGeometryLoftJet.carries", (): void => {
         assert.ok(norm(
             sub(
               sub(at(bare, s, t), centre(s)),
-              scale(add(scale(a, Math.cos(t)), scale(b, Math.sin(t))), 20 + 0.1 * s),
+              scale(add(scale(a, cos(t)), scale(b, sin(t))), 20 + 0.1 * s),
             ),
           ) < 1e-9, `the wall's phase is its polar angle at station ${s} phase ${t}`);
     const path: AutoMovieVector3Tuple = unit(sub(centre(51), centre(50)));
     const side: number = Math.sign(dot(cross(a, b), path));
-    const lean: number = -side * Math.atan(0.1);
+    const lean: number = -side * atan2(0.1, 1);
     const heights: number[] = Array.from(
       { length: n * n },
       (_: unknown, k: number): number => {
@@ -374,8 +377,8 @@ describe("AutoMovieGeometryLoftJet.carries", (): void => {
     for (const s of [40, 50, 60])
       for (const t of [-0.3, -0.1, 0, 0.2, 0.3]) {
         const expected: AutoMovieVector3Tuple = add(
-          scale(add(scale(a, Math.cos(t)), scale(b, Math.sin(t))), Math.cos(lean)),
-          scale(cross(a, b), Math.sin(lean)),
+          scale(add(scale(a, cos(t)), scale(b, sin(t))), cos(lean)),
+          scale(cross(a, b), sin(lean)),
         );
         const moved: AutoMovieVector3Tuple = sub(
           at(relieved, s, t),

@@ -6,6 +6,7 @@ import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftC
 import type { IAutoMovieLoftPhaseReading } from "../../../geometry/loft/IAutoMovieLoftPhaseReading";
 import type { IAutoMovieLoftSectionJet } from "../../../geometry/loft/IAutoMovieLoftSectionJet";
 import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
+import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
 import { create } from "../../curve/engineViewOutline/create";
 import { readGeometryRefusal } from "../../test/engine/geometry/readGeometryRefusal";
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
@@ -76,7 +77,7 @@ describe("point, phase, jet1 and jet of a cap", () => {
   test("read the circle of a cone between its last layer and its tip", () => {
     // At station 9 the radius is 0.5 and shrinks by 0.5, and the axis stands at (4.5, 9, 0).
     for (const phi of [0.3, 2.2, 4.4]) {
-      const [c, s] = [Math.cos(phi) / 2, Math.sin(phi) / 2];
+      const [c, s] = [AutoMovieGeometryMath.cos(phi) / 2, AutoMovieGeometryMath.sin(phi) / 2];
       near(requireLoftSample(point(cone(), 9), phi), [4.5 + c, 9, s]);
       const turning: IAutoMovieLoftPhaseReading = requireLoftSample(phase(cone(), 9), phi);
       near(turning.p, [4.5 + c, 9, s]);

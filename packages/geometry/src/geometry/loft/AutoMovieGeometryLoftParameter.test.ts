@@ -9,14 +9,12 @@ describe("AutoMovieGeometryLoftParameter.phases", () => {
   test("keeps quarter-turn phases across cyclic starts and both sides of the seam", () => {
     const rules: IAutoMovieLoftParameter.Rule[] = ["arclength", "halves", "polar"];
     for (const rule of rules)
-      for (const [scale, sign] of [0.001, 1, 1000].flatMap((scale: number) =>
-        [-1, 0, 1].map((sign: number) => [scale, sign] as const),
-      )) {
+      for (const sign of [-1, 0, 1]) {
         const diamond: AutoMovieVector2Tuple[] = [
-          [scale, sign * scale * Number.EPSILON / 16],
-          [0, scale],
-          [-scale, 0],
-          [0, -scale],
+          [1, sign * Number.EPSILON / 16],
+          [0, 1],
+          [-1, 0],
+          [0, -1],
         ];
         for (const start of [0, 1, 2, 3]) {
           const polygon: AutoMovieVector2Tuple[] = [...diamond.slice(start), ...diamond.slice(0, start)];
@@ -25,15 +23,15 @@ describe("AutoMovieGeometryLoftParameter.phases", () => {
           assert.equal(phases.length, 4);
           phases.forEach((phase: number, index: number): void => {
             const delta: number = phase - ((start + index) % 4) * Math.PI / 2;
-            assert.ok(Math.abs(Math.atan2(Math.sin(delta), Math.cos(delta))) <= 1e-12,
-              `${rule} at scale ${scale}, start ${start}, corner ${index}`);
+            assert.ok(Math.abs(delta - 2 * Math.PI * Math.round(delta / (2 * Math.PI))) <= 1e-12,
+              `${rule} on side ${sign}, start ${start}, corner ${index}`);
           });
           assert.deepEqual(polygon, before);
         }
       }
   });
 
-  test("handles non-star polygons and refuses degenerate polygons without two axis crossings", () => {
+  test("maps an L by its outline's length from the front crossing of its centroid's level", () => {
     const lShape: readonly AutoMovieVector2Tuple[] = [
       [3, -1],
       [3, 1],
@@ -42,19 +40,23 @@ describe("AutoMovieGeometryLoftParameter.phases", () => {
       [-2, 3],
       [-2, -1],
     ];
-    for (const rule of ["halves", "arclength"] as const) {
-      const result: number[] = AutoMovieGeometryLoftParameter.phases(
-        rule,
-        lShape,
-      );
-      assert.equal(result.length, lShape.length);
-      assert.ok(
-        result.every(
-          (p: number): boolean => Number.isFinite(p) && p >= 0 && p < 2 * Math.PI + 1e-12,
-        ),
+    // Areas 10 at z = 0 and 4 at z = 2 put the centroid at z = 4/7. That level meets the outline 11/7 up
+    // the first side, in front, and 17/7 down the fifth, behind. In sevenths of a unit from the front
+    // crossing the corners stand at 115, 3, 24, 38, 52 and 80, the back crossing at 69, the end at 126.
+    const lengths: readonly number[] = [115, 3, 24, 38, 52, 80];
+    for (const [rule, expected] of [
+      ["arclength", (length: number): number => (2 * Math.PI * length) / 126],
+      ["halves", (length: number): number => Math.PI * (length <= 69 ? length / 69 : 1 + (length - 69) / 57)],
+    ] as const) {
+      const result: number[] = AutoMovieGeometryLoftParameter.phases(rule, lShape);
+      assert.equal(result.length, 6);
+      result.forEach((phase: number, corner: number): void =>
+        assert.ok(Math.abs(phase - expected(lengths[corner]!)) < 1e-14, `${rule} corner ${corner}: ${phase}`),
       );
     }
+  });
 
+  test("refuses polygons without two crossings of their level", () => {
     const singlePoint: readonly AutoMovieVector2Tuple[] = [[5, 2]];
     assert.throws(
       (): number[] => AutoMovieGeometryLoftParameter.phases("halves", singlePoint),

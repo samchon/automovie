@@ -7,6 +7,7 @@ import type { IAutoMovieLoftViewRead } from "../../../../geometry/loft/IAutoMovi
 import type { IAutoMovieLoftViewSource } from "../../../../geometry/loft/IAutoMovieLoftViewSource";
 import type { IAutoMovieViewOutline } from "../../../../geometry/loft/IAutoMovieViewOutline";
 import type { IAutoMovieViewSectionField } from "../../../../geometry/loft/IAutoMovieViewSectionField";
+import { AutoMovieGeometryMath } from "../../../../math/algebra/AutoMovieGeometryMath";
 import { create as createOutline } from "../../../curve/engineViewOutline/create";
 import { create as createBridge } from "../../../loft/engineLoftSectionBoundary/create";
 import { bind } from "../../../loft/engineLoftSectionSource/bind";
@@ -65,7 +66,7 @@ export function listRoundLoftSections(): IRoundLoftSection[] {
 
   // The radius 2 exp(s / 10) has a straight logarithm, which a bridge keeps.
   const growing = (s: number): IAutoMovieViewSectionField.IStationJet => {
-    const radius: number = 2 * Math.exp(s / 10);
+    const radius: number = 2 * AutoMovieGeometryMath.exp(s / 10);
     return [radius, radius / 10, radius / 100];
   };
   return [
