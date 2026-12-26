@@ -2,7 +2,7 @@ import { STATE } from "../free-flight/STATE";
 import { readPoint } from "../influence/readPoint";
 import type { IBoxTree } from "./IBoxTree";
 import type { ILooseCase } from "./ILooseCase";
-import type { ILooseNear } from "./ILooseNear";
+import type { ILooseGap } from "./ILooseGap";
 import type { ILoosePair } from "./ILoosePair";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
@@ -10,7 +10,7 @@ import { boundLooseLinks } from "./boundLooseLinks";
 import { buildBoxTree } from "./buildBoxTree";
 import { findBoxes } from "./findBoxes";
 import { placeLooseLinks } from "./placeLooseLinks";
-import { readMeets } from "./readMeets";
+import { readMeetGaps } from "./readMeetGaps";
 import { readPairs } from "./readPairs";
 import { readSpeed } from "./readSpeed";
 import { refitBoxTree } from "./refitBoxTree";
@@ -30,7 +30,7 @@ const WIDER: number = 1 / 1_048_576;
 export function listNearPairs(
   one: ILooseCase,
   { pairs, meets, solidTreeCache }: Pick<ILooseSpan, "pairs" | "meets" | "solidTreeCache">,
-  { places, speeds, rigids: states, spots }: ILooseState,
+  { places, speeds, rigids: states }: ILooseState,
   frames: readonly Float64Array[],
   second: number,
   length: number,
@@ -38,6 +38,9 @@ export function listNearPairs(
     readonly pointStart?: number;
     readonly pointEnd?: number;
     readonly includeRigids?: boolean;
+
+    /** The root of each rigid body at the begin, from {@link writeRoots}. Absent, they are written here. */
+    readonly roots?: readonly Float64Array[];
   },
 ): INears {
   const { rigids, solids, links, distance, props: { gravity } } = one;
@@ -180,8 +183,9 @@ export function listNearPairs(
   const near: number = 2 * length * fast +
     length * length * Math.sqrt(gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2) +
     distance;
-  if (pairs.length + meets.length === 0) return { pairs: [], meets: [], near };
-  const boxes: Float64Array = boundLooseLinks(one, places, states, second);
+  if (pairs.length + meets.length === 0 || !links) return { pairs: [], meets: [], near, poses: null };
+  const poses: Float64Array = placeLooseLinks(one, places, states, second, options?.roots);
+  const boxes: Float64Array = boundLooseLinks(one, places, states, second, poses);
   const wide: Float64Array = new Float64Array(boxes.length);
   const pad: number = near * (1 + WIDER);
   for (let k: number = 0; k < boxes.length; k += 6) {
@@ -215,26 +219,14 @@ export function listNearPairs(
     isNear(solids.length + item, solid),
   );
   const nearMeets = meets.filter(({ a, b }) => isNear(a, b));
-  const poses: Float64Array | undefined =
-    close.length + nearMeets.length > 0
-      ? placeLooseLinks(one, places, states, second)
-      : undefined;
   const read = readPairs(one, close, places, states, second, near, poses);
   return {
     pairs: close.flatMap((pair, index) => (read[index]!.distance < near
       ? [{ pair, gap: read[index]!.distance }]
       : [])),
-    meets: readMeets(
-      one,
-      nearMeets,
-      places,
-      states,
-      second,
-      spots,
-      near,
-      poses,
-    ),
+    meets: readMeetGaps(one, nearMeets, poses, near),
     near,
+    poses,
   };
 }
 
@@ -244,8 +236,11 @@ interface INears {
   readonly pairs: readonly { readonly pair: ILoosePair; readonly gap: number }[];
 
   /** Solids of rigid bodies with others. */
-  readonly meets: readonly ILooseNear[];
+  readonly meets: readonly ILooseGap[];
 
   /** Metres within which they were looked for. */
   readonly near: number;
+
+  /** Where everything is that has a distance, or `null` where nothing was asked for. */
+  readonly poses: Float64Array | null;
 }

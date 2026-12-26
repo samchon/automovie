@@ -1,9 +1,11 @@
 import type { ILooseCase } from "./ILooseCase";
+import type { ILooseGap } from "./ILooseGap";
 import type { ILooseHit } from "./ILooseHit";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseStep } from "./ILooseStep";
-import { readMeets } from "./readMeets";
+import { placeLooseLinks } from "./placeLooseLinks";
+import { readMeetGaps } from "./readMeetGaps";
 import { stepLoose } from "./stepLoose";
 
 /** Least share of a step that goes by before an impact, guaranteeing forward clock progress while honoring tight distance tolerances. */
@@ -44,14 +46,9 @@ export function findStrike(
   const depths: Map<ILooseHit["meet"], number> = new Map();
   for (const { meet, sinks, strikes } of whole.hits)
     if (strikes) depths.set(meet, Math.max(depths.get(meet) ?? 0, sinks));
-  const near = readMeets(
-    one,
-    [...depths.keys()],
-    from.places,
-    from.rigids,
-    second,
-    from.spots,
-  );
+  const near: readonly ILooseGap[] = depths.size > 0
+    ? readMeetGaps(one, [...depths.keys()], placeLooseLinks(one, from.places, from.rigids, second))
+    : [];
   const share: number = near.reduce((least, { meet, gap }) => {
     const depth: number = depths.get(meet)!;
     return gap >= 0 && gap + depth > 0

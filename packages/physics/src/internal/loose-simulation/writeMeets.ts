@@ -52,9 +52,6 @@ interface IBlow {
   readonly stiffness: number;
 }
 
-/** Unit matrix. */
-const EVEN: readonly number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1];
-
 /**
  * Write what solids of rigid bodies and other solids do to each other.
  *
@@ -116,50 +113,59 @@ export function writeMeets(
     { a, b }: ILooseMeet,
     place: readonly number[],
   ): readonly ILooseGrip[] {
-    return [[a, 1], [b, -1]].flatMap(([solid, share]) => {
-      const { rigid } = solids[solid];
-      if (rigid < 0) return [];
+    const grips: ILooseGrip[] = [];
+    for (let share: number = 1; share >= -1; share -= 2) {
+      const { rigid } = solids[share > 0 ? a : b];
+      if (rigid < 0) continue;
       const at: number = STATE * rigid;
-      return [
-        {
-          node: system.rigids[rigid],
-          point: -1,
-          share,
-          arm: [
-            place[0] - states[at],
-            place[1] - states[at + 1],
-            place[2] - states[at + 2],
-          ],
-        },
-      ];
-    });
+      grips.push({
+        node: system.rigids[rigid],
+        point: -1,
+        share,
+        arm: [
+          place[0] - states[at],
+          place[1] - states[at + 1],
+          place[2] - states[at + 2],
+        ],
+      });
+    }
+    return grips;
   }
   /** Way of the first against the second at a place since the begin of the step. */
   function wayAt(
     { a, b }: ILooseMeet,
     place: readonly number[],
-  ): readonly number[] {
-    const [near, far]: readonly (readonly number[])[] = [a, b].map((solid) => {
-      const [before, after] = frames[solid];
-      const [x, y, z] = turnInto(
-        after,
-        0,
-        place[0] - after[0],
-        place[1] - after[1],
-        place[2] - after[2],
-      );
-      return readPoint(before, 0, { x, y, z });
-    });
-    return far.map((value, axis) => value - near[axis]);
+  ): readonly [number, number, number] {
+    const near: readonly [number, number, number] = beginOf(a, place);
+    const far: readonly [number, number, number] = beginOf(b, place);
+    return [far[0] - near[0], far[1] - near[1], far[2] - near[2]];
+  }
+  /** Where a place of a solid was at the begin of the step. */
+  function beginOf(solid: number, place: readonly number[]): readonly [number, number, number] {
+    const [before, after] = frames[solid];
+    const [x, y, z] = turnInto(
+      after,
+      0,
+      place[0] - after[0],
+      place[1] - after[1],
+      place[2] - after[2],
+    );
+    return readPoint(before, 0, { x, y, z });
+  }
+  /** What each pair keeps of the step before. */
+  const spotsOf: Map<number, ILooseSpot[]> = new Map();
+  for (const spot of from.spots) {
+    const pair: number = spot.a * solids.length + spot.b;
+    const known: ILooseSpot[] | undefined = spotsOf.get(pair);
+    if (known === undefined) spotsOf.set(pair, [spot]);
+    else known.push(spot);
   }
 
   for (const { meet, gap, contacts } of read) {
     const { a, b, rule } = meet;
     if (from.loosed.has(a * solids.length + b)) continue;
     const give: number = rule.give ?? from.give;
-    const own: readonly ILooseSpot[] = from.spots.filter(
-      (spot) => spot.a === a && spot.b === b,
-    );
+    const own: readonly ILooseSpot[] = spotsOf.get(a * solids.length + b) ?? [];
     const kept: readonly ILooseSpot[] = own.filter(isPoint);
     const after: Float64Array = frames[b][1];
 
@@ -428,14 +434,14 @@ export function writeMeets(
     const after: Float64Array = frames[b][1];
     // From the middle of the overlap to where both give way alike.
     const off: number = whole / 2 - pressed.first - sunk / 2;
-    const [px, py, pz]: readonly number[] = contact.place.map(
-      (value, axis) => value + off * normal[axis],
-    );
-    const place: readonly [number, number, number] = [px, py, pz];
-    const [u, v]: readonly (readonly number[])[] = [a, b].map((solid) =>
-      readSpeed(frames[solid][0], place),
-    );
-    const closes: number = [0, 1, 2].reduce((sum, axis) => sum + normal[axis] * (u[axis] - v[axis]), 0) +
+    const place: readonly [number, number, number] = [
+      contact.place[0] + off * normal[0],
+      contact.place[1] + off * normal[1],
+      contact.place[2] + off * normal[2],
+    ];
+    const u: readonly [number, number, number] = readSpeed(frames[a][0], place);
+    const v: readonly [number, number, number] = readSpeed(frames[b][0], place);
+    const closes: number = normal[0] * (u[0] - v[0]) + normal[1] * (u[1] - v[1]) + normal[2] * (u[2] - v[2]) +
       weight * length;
     // How deep a blow goes into an even spring. Nobody sees one that is less, so it is resolved at once.
     const taken: boolean = blow !== null &&
@@ -461,14 +467,10 @@ export function writeMeets(
     if (opens && strikes)
       return { meet, depth, sinks: depth, first: pressed.first, force: [0, 0, 0], place, normal, approach: slip, strikes, turns: false, spot: { a, b, id, kind: "touches", slip: [0, 0, 0], foot, sunk: whole, slides } };
 
-    const [q, r]: readonly (readonly number[])[] = [a, b].map((solid) =>
-      readSpeed(frames[solid][1], place),
-    );
-    const goes: readonly number[] = q.map((value, axis) => value - r[axis]);
-    const rate: number = [0, 1, 2].reduce(
-      (sum, axis) => sum + normal[axis] * goes[axis],
-      0,
-    );
+    const q: readonly [number, number, number] = readSpeed(frames[a][1], place);
+    const r: readonly [number, number, number] = readSpeed(after, place);
+    const goes: readonly [number, number, number] = [q[0] - r[0], q[1] - r[1], q[2] - r[2]];
+    const rate: number = normal[0] * goes[0] + normal[1] * goes[1] + normal[2] * goes[2];
     // Critically damp overdamped inelastic contacts during compression so static placement settles cleanly,
     // while retaining the full damping ratio during unloading to suppress rebound.
     const late: number = blow
@@ -492,17 +494,18 @@ export function writeMeets(
     );
     const friction: number = slides ? rule.sliding : rule.friction;
     const slid: readonly number[] = turnBy(after, old?.slip ?? [0, 0, 0]);
-    const way: readonly number[] = wayAt(meet, place).map(
-      (value, axis) => value + slid[axis],
-    );
-    const rise: number = way[0] * normal[0] +
-      way[1] * normal[1] +
-      way[2] * normal[2];
+    const way: readonly [number, number, number] = wayAt(meet, place);
+    const wx: number = way[0] + slid[0];
+    const wy: number = way[1] + slid[1];
+    const wz: number = way[2] + slid[2];
+    const rise: number = wx * normal[0] +
+      wy * normal[1] +
+      wz * normal[2];
     const spring = pushSpring(
       [
-        way[0] - rise * normal[0],
-        way[1] - rise * normal[1],
-        way[2] - rise * normal[2],
+        wx - rise * normal[0],
+        wy - rise * normal[1],
+        wz - rise * normal[2],
       ],
       give,
       friction * press,
@@ -517,7 +520,7 @@ export function writeMeets(
       2 * weight * RISES * distance,
     );
     const force: [number, number, number] = [0, 0, 0];
-    const stiffness: number[] = EVEN.map(() => 0);
+    const stiffness: number[] = [0, 0, 0, 0, 0, 0, 0, 0, 0];
     for (let row: number = 0; row < 3; ++row) {
       force[row] = spring.force[row] - press * normal[row];
       const own: number = spring.stiffness[3 *
@@ -536,9 +539,6 @@ export function writeMeets(
     }
     const grips: readonly ILooseGrip[] = gripsAt(meet, place);
     addGrips(system, grips, force, stiffness, listAnswering(grips, rule.still));
-    const [x, y, z]: readonly number[] = spring.force.map(
-      (value) => -give * value,
-    );
     return {
       meet,
       sinks: depth,
@@ -555,7 +555,7 @@ export function writeMeets(
         b,
         id,
         kind: "touches",
-        slip: turnInto(after, 0, x, y, z),
+        slip: turnInto(after, 0, -give * spring.force[0], -give * spring.force[1], -give * spring.force[2]),
         foot,
         sunk,
         slides: stays,

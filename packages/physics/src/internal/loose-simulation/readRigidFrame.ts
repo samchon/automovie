@@ -16,6 +16,7 @@ import type { ILooseRigid } from "./ILooseRigid";
  * @param number Number of the rigid body.
  * @param shift Number of the movement inside it, or -1 for its own link.
  * @param side Whose rates count where such a movement jumps.
+ * @param root Its root there, from {@link writeRoots}. Absent, it is written here.
  */
 export function readRigidFrame(
   { rigids, shifts }: Pick<ILooseCase, "shifts"> & { readonly rigids: readonly Pick<ILooseRigid, "shape">[] },
@@ -24,6 +25,7 @@ export function readRigidFrame(
   second: number,
   shift: number = -1,
   side: "left" | "right" = "right",
+  root?: Float64Array,
 ): Float64Array {
   const { shape } = rigids[number];
   const at: number = side === "left" && !shape.firm
@@ -31,7 +33,7 @@ export function readRigidFrame(
     : second;
   const out: Float64Array = new Float64Array(FRAME);
   writeRootFrame(
-    writeRoot(
+    root ?? writeRoot(
       shape,
       at,
       states.subarray(STATE * number, STATE * (number + 1)),

@@ -1,9 +1,8 @@
-import { STATE } from "../free-flight/STATE";
 import { placeMove } from "../free-flight/placeMove";
-import { writeRoot } from "../free-flight/writeRoot";
 import type { ILooseCase } from "./ILooseCase";
 import { readFrameTurn } from "./readFrameTurn";
 import { readRigidFrame } from "./readRigidFrame";
+import { writeRoots } from "./writeRoots";
 
 /**
  * Write place and attitude of everything that has a distance, seven numbers each: the
@@ -14,24 +13,18 @@ import { readRigidFrame } from "./readRigidFrame";
  * its two points.
  *
  * @param states Thirteen numbers for each rigid body, about its centre of mass.
+ * @param roots The root of each of them at this second. Absent, they are written here.
  */
 export function placeLooseLinks(
   one: ILooseCase,
   places: Float64Array,
   states: Float64Array,
   second: number,
+  roots: readonly Float64Array[] = writeRoots(one.rigids, states, second),
 ): Float64Array {
-  const { movers, carriers, solids, rigids, masses, pieces, links } = one;
+  const { movers, carriers, solids, masses, pieces, links } = one;
   const count: number = solids.length;
   const poses: Float64Array = new Float64Array(7 * links!.links.length);
-  const roots: readonly Float64Array[] = rigids.map(({ shape }, rigid) =>
-    writeRoot(
-      shape,
-      second,
-      states.subarray(STATE * rigid, STATE * (rigid + 1)),
-      1,
-    ),
-  );
   for (const [solid, { rigid, shift }] of solids.entries())
     if (rigid < 0)
       placeMove(movers[carriers[solid]].move, second, poses, 7 * solid);
@@ -43,6 +36,8 @@ export function placeLooseLinks(
         rigid,
         second,
         shift,
+        "right",
+        roots[rigid],
       );
       poses.set(
         [frame[0], frame[1], frame[2], ...readFrameTurn(frame)],

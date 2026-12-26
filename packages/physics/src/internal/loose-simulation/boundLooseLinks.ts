@@ -10,17 +10,19 @@ import { placeLooseLinks } from "./placeLooseLinks";
  * an end, so that a search over the boxes leaves none of them out.
  *
  * @param states Thirteen numbers for each rigid body.
+ * @param given Where all of them are at this second, from {@link placeLooseLinks}. Absent, it is read here.
  */
 export function boundLooseLinks(
   one: ILooseCase,
   places: Float64Array,
   states: Float64Array,
   second: number,
+  given?: Float64Array,
 ): Float64Array {
   const { links, solids, masses, lengths } = one;
   if (!links) return new Float64Array(0);
   const { balls, faults } = links;
-  const poses: Float64Array = placeLooseLinks(one, places, states, second);
+  const poses: Float64Array = given ?? placeLooseLinks(one, places, states, second);
   const boxes: Float64Array = new Float64Array(
     6 * (solids.length + masses.length + lengths.length),
   );

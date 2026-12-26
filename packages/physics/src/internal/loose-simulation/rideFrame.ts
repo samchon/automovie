@@ -15,6 +15,7 @@ import { rideSolid } from "../free-flight/rideSolid";
 import { prepareSupportRegion } from "../support-region/prepareSupportRegion";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFrame } from "./ILooseFrame";
+import type { ILooseGap } from "./ILooseGap";
 import type { ILooseHit } from "./ILooseHit";
 import type { ILooseLoad } from "./ILooseLoad";
 import type { ILooseNear } from "./ILooseNear";
@@ -27,6 +28,7 @@ import { countWayWork } from "./countWayWork";
 import { isSoft } from "./isSoft";
 import { listNearPairs } from "./listNearPairs";
 import { pressesWithin } from "./pressesWithin";
+import { readMeets } from "./readMeets";
 import { readMomenta } from "./readMomenta";
 import { readMomentum } from "./readMomentum";
 import { readMover } from "./readMover";
@@ -98,7 +100,7 @@ export function rideFrame(
   }
   if (rigids.some((_, rigid) => !movers.some((_, mover) => follows(rigid, mover)))) return null;
 
-  const { meets } = listNearPairs(
+  const { meets, poses } = listNearPairs(
     one,
     span,
     from,
@@ -107,11 +109,12 @@ export function rideFrame(
     start,
     end - start,
   );
-  const near: readonly ILooseNear[] = meets.filter(
+  const gaps: readonly ILooseGap[] = meets.filter(
     ({ meet: { rule } }) => rule.kind !== "passes" || rule.resists > 0,
   );
-  const cost: number = countWayWork(span.meets.length, rigids.length, near.length);
+  const cost: number = countWayWork(span.meets.length, rigids.length, gaps.length);
   if (budget.left < cost) return null;
+  const near: readonly ILooseNear[] = poses ? readMeets(one, gaps, poses, from.spots) : [];
   const seats: readonly (ISeat | null)[] = rigids.map((_, rigid) => {
     const own: readonly ITouch[] = near.flatMap(({ meet, contacts }) => {
       const kept = contacts.filter(({ depth }) => depth >= -SETTLED * distance);

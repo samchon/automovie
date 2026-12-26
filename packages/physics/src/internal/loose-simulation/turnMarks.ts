@@ -13,8 +13,10 @@ import { isPoint } from "./isPoint";
 import { leavesOf } from "./leavesOf";
 import { multiplyTurns } from "./multiplyTurns";
 import { namePart } from "./namePart";
+import { placeLooseLinks } from "./placeLooseLinks";
 import { readEnd } from "./readEnd";
 import { readFrameTurn } from "./readFrameTurn";
+import { readMeetGaps } from "./readMeetGaps";
 import { readMeets } from "./readMeets";
 import { readMover } from "./readMover";
 import { readPairs } from "./readPairs";
@@ -140,12 +142,17 @@ export function turnMarks(
     );
   }
 
+  const poses: Float64Array | undefined = one.links && pairs.length + meets.length > 0
+    ? placeLooseLinks(one, state.places, state.rigids, second)
+    : undefined;
   const read: readonly AutoMoviePhysicsClearanceReading.IReading[] = readPairs(
     one,
     pairs,
     state.places,
     state.rigids,
     second,
+    undefined,
+    poses,
   );
   const sunk: Float64Array = state.sunk.slice();
   const depths: Map<string, number> = new Map();
@@ -225,15 +232,7 @@ export function turnMarks(
   const laid: ILooseSpot[] = [];
   for (
     const { meet: { a, b, rule }, gap, contacts, side } of
-    readMeets(
-      one,
-      meets,
-      state.places,
-      state.rigids,
-      second,
-      state.spots,
-      distance,
-    )
+    poses ? readMeets(one, readMeetGaps(one, meets, poses, distance), poses, state.spots) : []
   ) {
     if (
       side &&

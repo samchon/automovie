@@ -1,7 +1,6 @@
 import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
 
 import { STATE } from "../free-flight/STATE";
-import { writeRoot } from "../free-flight/writeRoot";
 import { HELD } from "./HELD";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseHit } from "./ILooseHit";
@@ -35,6 +34,7 @@ import { placeLooseLinks } from "./placeLooseLinks";
 import { pushPoints } from "./pushPoints";
 import { readClamps } from "./readClamps";
 import { readLate } from "./readLate";
+import { readMeetGaps } from "./readMeetGaps";
 import { readMeets } from "./readMeets";
 import { readMomenta } from "./readMomenta";
 import { readMover } from "./readMover";
@@ -54,6 +54,7 @@ import { writeMeets } from "./writeMeets";
 import { writePulls } from "./writePulls";
 import { writeRigidSpeeds } from "./writeRigidSpeeds";
 import { writeRigids } from "./writeRigids";
+import { writeRoots } from "./writeRoots";
 import { writeTouches } from "./writeTouches";
 import { writeWeights } from "./writeWeights";
 
@@ -162,13 +163,14 @@ export function stepLoose(
   // A force that jumps at the end belongs to the next step.
   const stop: number = Math3.adjacentFloat64(end, false);
 
+  const begun: readonly Float64Array[] = writeRoots(rigids, from.rigids, second);
   const frames: [Float64Array, Float64Array][] = solids.map((
     { rigid, shift },
     solid,
   ) => {
     if (rigid < 0)
       return [readMover(movers[carriers[solid]], null, second, "right"), readMover(movers[carriers[solid]], null, end, "left")];
-    const begin: Float64Array = readRigidFrame(one, from.rigids, rigid, second, shift);
+    const begin: Float64Array = readRigidFrame(one, from.rigids, rigid, second, shift, "right", begun[rigid]);
     return [begin, begin];
   });
   const listed = listNearPairs(
@@ -178,7 +180,7 @@ export function stepLoose(
     frames.map(([begin]) => begin),
     second,
     length,
-    { pointStart: 0, pointEnd: strung, includeRigids: true },
+    { pointStart: 0, pointEnd: strung, includeRigids: true, roots: begun },
   );
   const pairs = listed.pairs.map(({ pair }) => pair);
   const meets: readonly ILooseMeet[] = listed.meets.map(({ meet }) => meet);
@@ -210,15 +212,7 @@ export function stepLoose(
   if (kicked)
     for (const { rigid, push } of span.pushes) {
       const own: Float64Array = new Float64Array(6);
-      push.read(
-        writeRoot(
-          rigids[rigid].shape,
-          second,
-          from.rigids.subarray(STATE * rigid, STATE * (rigid + 1)),
-          1,
-        ),
-        own,
-      );
+      push.read(begun[rigid]!, own);
       for (const [k, value] of own.entries()) kicks[6 * rigid + k] += value;
     }
   const held: Map<number, [number, number, number]> = new Map();
@@ -245,12 +239,15 @@ export function stepLoose(
   let change: number = Infinity;
   let round: number = 0;
   let share: number = 1;
+  /** Roots of the rigid bodies at their present places, just before the end. */
+  let roots: readonly Float64Array[] = begun;
   function follow(): void {
     writeRigidSpeeds(states, from, near, far, reach, trapezoidal);
+    roots = writeRoots(rigids, states, stop);
     for (let solid: number = 0; solid < solids.length; ++solid) {
       const { rigid, shift } = solids[solid]!;
       if (rigid >= 0)
-        frames[solid]![1] = readRigidFrame(one, states, rigid, stop, shift);
+        frames[solid]![1] = readRigidFrame(one, states, rigid, stop, shift, "right", roots[rigid]);
     }
     attitudes =
       turnPieces(one, base, from.attitudes, places, twisted, readClamps(one, states, end, "left"));
@@ -312,6 +309,7 @@ export function stepLoose(
       reach,
       kicks,
       stop,
+      roots,
       rateReach,
     );
     const kept = writeHolds(one, system, places, states, from, pulls, second, end);
@@ -335,13 +333,13 @@ export function stepLoose(
     depth = Math.max(kept.depth, joined.depth);
     const roundPoses: Float64Array | undefined =
       pairs.length + meets.length > 0 && one.links
-        ? placeLooseLinks(one, places, states, end)
+        ? placeLooseLinks(one, places, states, end, writeRoots(rigids, states, end, roots))
         : undefined;
     touches =
       writeTouches(one, system, pairs, places, states, from, frames, readPairs(one, pairs, places, states, end, undefined, roundPoses), length, old, reach, held, left, stop);
     lapped =
       writeLaps(one, span.weave, system, laps, places, from, length, old, reach, glued);
-    nears = readMeets(one, meets, places, states, end, from.spots, undefined, roundPoses);
+    nears = roundPoses ? readMeets(one, readMeetGaps(one, meets, roundPoses), roundPoses, from.spots) : [];
     ({ hits, lying, rolls } = writeMeets(one, system, nears, states, from, frames, length, stop, reach, opens, stuck));
     const starts: readonly number[] = elimination.starts;
     const sizes: readonly number[] = elimination.sizes;
@@ -540,7 +538,7 @@ export function stepLoose(
       )
         continue;
       if (
-        over(stop, writeRoot(rigids[rigid].shape, stop, states.subarray(STATE * rigid, STATE * (rigid + 1)), 1)) >
+        over(stop, roots[rigid]!) >
         0
       )
         snapped.push({ statement, rigid });

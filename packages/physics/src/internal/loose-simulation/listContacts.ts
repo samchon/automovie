@@ -181,21 +181,25 @@ function findFace(
   way: readonly number[],
   sign: number,
 ): IFaced {
-  let best: IFaced = { core, frame, face: 0, normal: [0, 0, 0], even: -1 };
-  for (let face: number = 0; face + 1 < core.starts.length; ++face) {
-    const normal: readonly [number, number, number] = turn(
-      frame,
-      core.faces[4 * face],
-      core.faces[4 * face + 1],
-      core.faces[4 * face + 2],
-    );
-    const even: number = sign *
-      (normal[0] * way[0] +
-      normal[1] * way[1] +
-      normal[2] * way[2]);
-    if (even > best.even) best = { core, frame, face, normal, even };
+  const { starts, faces } = core;
+  let best: number = -1;
+  let even: number = -1;
+  for (let face: number = 0; face + 1 < starts.length; ++face) {
+    const x: number = faces[4 * face];
+    const y: number = faces[4 * face + 1];
+    const z: number = faces[4 * face + 2];
+    const own: number = sign *
+      ((frame[3] * x + frame[4] * y + frame[5] * z) * way[0] +
+      (frame[6] * x + frame[7] * y + frame[8] * z) * way[1] +
+      (frame[9] * x + frame[10] * y + frame[11] * z) * way[2]);
+    if (own > even) {
+      best = face;
+      even = own;
+    }
   }
-  return best;
+  return best < 0
+    ? { core, frame, face: 0, normal: [0, 0, 0], even }
+    : { core, frame, face: best, normal: turn(frame, faces[4 * best], faces[4 * best + 1], faces[4 * best + 2]), even };
 }
 
 /** The corners of a face in the world, or all corners of a solid that has no faces. */
