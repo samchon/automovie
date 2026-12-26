@@ -7,6 +7,7 @@ import type { LaidAddition } from "./LaidAddition";
 import { constantPieces } from "./constantPieces";
 import { greatestSize } from "./greatestSize";
 import { lawSize } from "./lawSize";
+import { leaveHeld } from "./leaveHeld";
 import { multiplyPieces } from "./multiplyPieces";
 import { reachPieces } from "./reachPieces";
 import { shiftPieces } from "./shiftPieces";
@@ -21,8 +22,8 @@ import { writeWave } from "./writeWave";
  * Write an addition once for all its targets: its law, then that times all that scales it.
  *
  * A target follows the law alone by its delay. Until that has passed it takes the law's first
- * value. Size, measure and ramp count at the second itself, so every target begins and fades
- * within the interval.
+ * value, and with a ramp it leaves that value at rest. Size, measure and ramp count at the second
+ * itself, so every target begins and fades within the interval.
  *
  * The tolerance is divided evenly among the steps that leave an error. An error of the law
  * grows with the greatest scale, and one of the scale with the greatest law, so both are bounded
@@ -40,7 +41,7 @@ export function layAddition(
   ahead: IAutoMovieStagedCurve | null,
   findings: StagedFinding[],
 ): LaidAddition | null {
-  const { statement, addition: { law, on }, begin, end, given, scales, steps } = work;
+  const { statement, addition: { law, on, ramp }, begin, end, given, scales, steps } = work;
   const each: number = tolerance / steps;
   const most: number = scales.reduce(
     (product, scale) => product * greatestSize(scale),
@@ -89,14 +90,19 @@ export function layAddition(
   return (delay) => {
     const known: IAutoMovieStagedCurve | null | undefined = laid.get(delay);
     if (known !== undefined) return known;
-    const law: IAutoMovieStagedCurve = spanPieces(
+    const greatest: number = greatestSize(scale);
+    const held: IAutoMovieStagedCurve = spanPieces(
       shiftPieces(written, delay),
       begin,
       end,
     );
+    // An addition that grows from nothing also sets out gently where it is late. Half of the error serves that.
+    const law: IAutoMovieStagedCurve = ramp > 0
+      ? leaveHeld(held, written.times[0]! + delay, each / 2 / greatest)
+      : held;
     const product: IAutoMovieStagedCurve | null = reach(
-      size * greatestSize(scale),
-      each,
+      size * greatest,
+      law === held ? each : each / 2,
       (error) => multiplyPieces(law, scale, error),
     );
     laid.set(delay, product);
