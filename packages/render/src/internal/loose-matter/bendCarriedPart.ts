@@ -108,11 +108,12 @@ export function bendCarriedPart(
         if (block.from) last = originsOf(last, block.from, block.points);
         if (!holds.has(cells)) holds.set(cells, hold(cells, last));
       }
-      return (points: Float32Array | null, key: Uint32Array | null): boolean => write(points, holds.get(key) ?? null);
+      return (points: Float32Array | null, key: Uint32Array | null, across?: Float32Array): boolean =>
+        write(points, holds.get(key) ?? null, across);
     },
     dispose: (): void => bent?.dispose(),
   };
-  function write(points: Float32Array | null, held: IHold | null): boolean {
+  function write(points: Float32Array | null, held: IHold | null, across?: Float32Array): boolean {
     if (points === null) {
       mesh.geometry = straight;
       return true;
@@ -125,7 +126,7 @@ export function bendCarriedPart(
     const toMesh: THREE.Matrix4 = matrixIn(object, mesh);
     const back: THREE.Matrix3 = new THREE.Matrix3().setFromMatrix4(toMesh).transpose();
     toMesh.invert();
-    const read: ReturnType<typeof prepareRead> = prepareRead(loose.type, held, points);
+    const read: ReturnType<typeof prepareRead> = prepareRead(loose.type, held, points, across);
     const { position, normal, tangent }: THREE.BufferGeometry["attributes"] = bent.attributes;
     const at: THREE.Vector3 = new THREE.Vector3();
     const one: THREE.Vector3 = new THREE.Vector3();
@@ -177,15 +178,20 @@ interface IHold {
   readonly offsets: Float64Array;
 }
 
-/** Read the place on the matter that holds a vertex, and the attitude of the matter there. */
+/**
+ * Read the place on the matter that holds a vertex, and the attitude of the matter there.
+ *
+ * @param across The normal of the matter at each point, where its surface worked it out.
+ */
 function prepareRead(
   type: "sheet" | "cord" | "volume",
   { triangles, corners, shares }: IHold,
   points: Float32Array,
+  across?: Float32Array,
 ): (vertex: number, at: THREE.Vector3, turn: THREE.Quaternion) => void {
   // What leads the frame at each point: the normal of a surface, the direction of a cord.
   const leads: Float32Array =
-    type === "cord" ? directions(points, triangles) : pointNormals(points, Array.from(triangles));
+    type === "cord" ? directions(points, triangles) : across ?? pointNormals(points, triangles);
   const [lead, side, third, one]: readonly THREE.Vector3[] =
     Array.from({ length: 4 }, (): THREE.Vector3 => new THREE.Vector3());
   const basis: THREE.Matrix4 = new THREE.Matrix4();

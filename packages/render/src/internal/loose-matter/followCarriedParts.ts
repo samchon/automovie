@@ -54,12 +54,16 @@ export function followCarriedParts(
         ({ pieces }: IRider): readonly ReturnType<ICarriedPart["learn"]>[] =>
           pieces.map((piece: ICarriedPart): ReturnType<ICarriedPart["learn"]> => piece.learn(blocks)),
       );
-      return (points: Float32Array | null, cells: Uint32Array | null | undefined): void => {
+      return (
+        points: Float32Array | null,
+        cells: Uint32Array | null | undefined,
+        across?: Float32Array,
+      ): void => {
         for (const [i, { node, visible }] of riders.entries()) {
           const pieces: readonly ReturnType<ICarriedPart["learn"]>[] = writes[i]!;
           let left: boolean = pieces.length === 0;
           if (cells !== undefined)
-            for (const write of pieces) if (write(points, cells)) left = true;
+            for (const write of pieces) if (write(points, cells, across)) left = true;
           node.visible = visible && left;
           node.userData[GONE] = visible && !left;
         }

@@ -59,9 +59,15 @@ export function looseVolume(
     ),
     sides: new Uint8Array(places.length / 3),
     triangles,
-    place: (points, positions, normals): void => {
+    across: (points): Float32Array => pointNormals(points, triangles),
+    place: (
+      points,
+      positions,
+      normals,
+      across = pointNormals(points, triangles),
+    ): void => {
       positions.set(points);
-      normals.set(pointNormals(points, triangles));
+      normals.set(across);
     },
   };
 }

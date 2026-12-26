@@ -383,8 +383,9 @@ function prepareMatter(
       // Matter that rests is drawn already, and so is everything that lies on it.
       const rests: boolean = !movedOn && !cut && drawnBy === reader;
       drawnBy = reader;
-      if (!rests) reader.carry(here, state ? cells : undefined);
       if (cut) build(cells, here, state);
+      const across: Float32Array | undefined = rests ? undefined : surface.across?.(here);
+      if (!rests) reader.carry(here, state ? cells : undefined, across);
       if (model) {
         mesh.castShadow = model.castShadow;
         mesh.receiveShadow = model.receiveShadow;
@@ -401,7 +402,7 @@ function prepareMatter(
       }
       if (rests) return;
       const { position, normal }: THREE.NormalBufferAttributes = mesh.geometry.attributes;
-      surface.place(here, position!.array as Float32Array, normal!.array as Float32Array);
+      surface.place(here, position!.array as Float32Array, normal!.array as Float32Array, across);
       if (capsuleRecord !== null && loose.type === "cord") {
         let segments: ArrayLike<number>;
         if (cells !== null) {

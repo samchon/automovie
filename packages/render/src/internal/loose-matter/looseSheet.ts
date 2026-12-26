@@ -92,8 +92,13 @@ export function looseSheet(
       }
       return { name, size, values: expanded };
     }),
-    place: (positions: Float32Array, vertices: Float32Array, normals: Float32Array): void => {
-      const across: Float32Array = pointNormals(positions, physical);
+    across: (positions: Float32Array): Float32Array => pointNormals(positions, physical),
+    place: (
+      positions: Float32Array,
+      vertices: Float32Array,
+      normals: Float32Array,
+      across: Float32Array = pointNormals(positions, physical),
+    ): void => {
       for (let row: number = 0; row < rows; ++row) {
         const point: number = points[row]!;
         const radius: number = radii?.[point] ?? half;

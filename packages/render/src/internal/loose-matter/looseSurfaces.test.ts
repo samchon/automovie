@@ -63,6 +63,15 @@ describe("surfaces of loose matter", (): void => {
     }
   });
 
+  test("takes the normals of the matter that its parts were bent by", (): void => {
+    for (const surface of [looseSheet([0, 1, 2, 0, 2, 3], 0.1, 4), looseVolume([0, 1, 2, 3], SQUARE)]) {
+      const at: Float32Array = Float32Array.from(SQUARE);
+      const [positions, normals]: readonly Float32Array[] = [0, 1].map((): Float32Array => new Float32Array(3 * surface.points.length));
+      surface.place(at, positions!, normals!, Float32Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0));
+      assert.deepEqual([...normals!.subarray(0, 12)], [1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0]);
+    }
+  });
+
   test("draws an open cord with two ends and a closed one with none", (): void => {
     const area: number = SECTION * 0.01;
     assert.ok(Math.abs(volumeOf(looseCord([0, 1, 1, 2], (): number => 0.1, [0, 0, 0, 0, 1, 0, 0, 2, 0]), [0, 0, 0, 0, 1, 0, 0, 2, 0]) - 2 * area) < 1e-6);
