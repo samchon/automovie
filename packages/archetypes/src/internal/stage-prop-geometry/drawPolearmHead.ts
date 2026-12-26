@@ -48,7 +48,7 @@ export function drawPolearmHead(): readonly IAutoMovieModelDeclaration.INode<IAu
   const station = (at: Length, wide: Length) => ({
     at,
     section: bladeSection<Dimension>(
-      quotient({ operator: "*", left: wide, right: quantity<Dimension>("headThickness") }, width), wide, 0.36),
+      { operator: "*", left: quantity<Dimension>("headThickness"), right: quotient(wide, width) }, wide, 0.36),
   });
   return [
     {
