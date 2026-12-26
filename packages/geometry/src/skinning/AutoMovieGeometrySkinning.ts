@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMesh,
   IAutoMovieResolvedBone,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IBoneHeat as internalIBoneHeat } from "../internal/model-skin/IBoneHeat";
@@ -14,10 +15,12 @@ import type { ISkinEnvelopeResult as internalISkinEnvelopeResult } from "../inte
 import type { ISkinEnvelopeWorkspace as internalISkinEnvelopeWorkspace } from "../internal/skinning/ISkinEnvelopeWorkspace";
 import type { ISkinRestSphere as internalISkinRestSphere } from "../internal/skinning/ISkinRestSphere";
 import type { ISkinSlopeLayout as internalISkinSlopeLayout } from "../internal/skinning/ISkinSlopeLayout";
+import type { ISkinStance as internalISkinStance } from "../internal/skinning/ISkinStance";
 import { computePoseEnvelope as computePoseEnvelopeOwner } from "../internal/skinning/computePoseEnvelope";
 import { createSkinEnvelopeWorkspace as createSkinEnvelopeWorkspaceOwner } from "../internal/skinning/createSkinEnvelopeWorkspace";
 import { prepareRestSphere as prepareRestSphereOwner } from "../internal/skinning/prepareRestSphere";
 import { prepareSkinContact as prepareSkinContactOwner } from "../internal/skinning/prepareSkinContact";
+import { prepareSkinHanging as prepareSkinHangingOwner } from "../internal/skinning/prepareSkinHanging";
 import { prepareSkinHold as prepareSkinHoldOwner } from "../internal/skinning/prepareSkinHold";
 import { prepareSkinJacobians as prepareSkinJacobiansOwner } from "../internal/skinning/prepareSkinJacobians";
 import { prepareSkinMesh as prepareSkinMeshOwner } from "../internal/skinning/prepareSkinMesh";
@@ -148,6 +151,23 @@ export namespace AutoMovieGeometrySkinning {
   }
 
   /**
+   * Prepare to hang rigid meshes on a skin, such as clothes on a person, so that they follow its
+   * joints. Each vertex takes the weights of the nearest place of the skin and keeps its way from
+   * there. Targets, correctives, strain and contact of the skin do not reach what hangs on it.
+   *
+   * @param skin The skin at rest, with faces.
+   * @param stance How the skin stands while the meshes lie on it. Absent: at rest.
+   * @returns A copy of a mesh at rest with its weights. With `anchor` the whole mesh hangs on the
+   *   place of the skin that is nearest to that point, as a button does.
+   */
+  export function prepareHanging(
+    skin: IAutoMovieMesh,
+    stance?: ISkinStance,
+  ): (mesh: IAutoMovieMesh, anchor?: IAutoMovieVector3) => IAutoMovieMesh {
+    return prepareSkinHangingOwner(skin, stance);
+  }
+
+  /**
    * Prepare how the weights of a skin change along its surface at rest, which a
    * draw that blends the joints itself needs for the normals of the posed surface.
    *
@@ -180,6 +200,7 @@ export namespace AutoMovieGeometrySkinning {
     return prepareSkinHoldOwner(mesh, bones, rest);
   }
 
+  export type ISkinStance = internalISkinStance;
   export type ISkinBone = internalISkinBone;
   export type ISkinSlopeLayout = internalISkinSlopeLayout;
   export type ISkinRestSphere = internalISkinRestSphere;
