@@ -100,7 +100,10 @@ describe("A body that goes from place to place", (): void => {
         }
         const swing: number = period * (pass + phase + (1 + stance) / 2);
         const height: number = played.frame("walker", `foot${leg}`, swing).position.y;
-        if (swing < 2.4 * period) assert.ok(height > 0.005, `foot ${leg} drags at ${swing}: ${height}`);
+        // The knee and the hip through the swing tell whether one of its lifts is missing.
+        const joints = () => [-0.2, -0.1, 0, 0.1, 0.2].map((later) => swing + later).filter((second) => second <= seconds)
+          .map((second) => [second, played.value("walker", `knee${leg}`, second), played.value("walker", `hip${leg}`, second, "swing")]);
+        if (swing < 2.4 * period) assert.ok(height > 0.005, `foot ${leg} drags at ${swing}: ${height}, with its knee and hip at ${JSON.stringify(joints())}`);
       }
     });
   });
