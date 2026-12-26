@@ -18,6 +18,13 @@ useStageCompiler();
 /** Degrees by which a joint may miss its value: the tolerance of the staging. */
 const ANGLE: number = 0.51;
 
+/** The weaker act yields by the whole way between both values, and nothing else is wrong. */
+const assertYields = ({ errors }: Pick<ReturnType<typeof drawActs>, "errors">, degrees: number): void => {
+  assert.deepEqual(errors.map(({ kind }) => kind), ["missed"], JSON.stringify(errors.map(({ reason }) => reason)));
+  const missed = /^The keys low\/way\/signal0 is missed by (\S+) deg\..*Against it stands the statement high\/way\/signal0\.$/.exec(errors[0]!.reason);
+  assertNear(Number(missed?.[1]), degrees, errors[0]!.reason, ANGLE);
+};
+
 describe("Coordinates that follow a signal", (): void => {
   test("declaring the tracks leaves table crossings and interval values to the compiler", (): void => {
     let samples: number = 0;
@@ -137,7 +144,7 @@ describe("Coordinates that follow a signal", (): void => {
   });
 
   test("speak obeys rank, runs on a second body kind, handles early cues, and reports out-of-range values", (): void => {
-    const ranked = playActs({
+    const ranked = drawActs({
       seconds: 1.5,
       bodies: [placeReacher({ id: "arm", length: 0.4, at: { x: 0, y: 0, z: 0 } })],
       statements: [
@@ -153,24 +160,26 @@ describe("Coordinates that follow a signal", (): void => {
         }),
       ],
     });
-    assertNear(ranked.value("arm", "turn", 0.65), -25, "stronger rank wins", ANGLE);
+    assertNear(ranked.played.value("arm", "turn", 0.65), -25, "stronger rank wins", ANGLE);
+    assertYields(ranked, 40 + 25);
 
     const start = [6, 1, -60] as const;
     const { stick } = excavatorPose(...start);
     const secondBody = playActs({
-      seconds: 1.2,
+      seconds: 5,
       bodies: [placeExcavator({ id: "machine", at: { x: 0, y: 0, z: 0 }, start })],
       statements: [AutoMovieMotionSignal.speak({
         id: "early", from: STAGE_START, body: "machine",
         shapes: { open: [{ of: "stick", value: -6 }, { of: "swing", value: 10 }] },
         owns: [{ of: "stick", value: stick }],
-        // Begins at 0.05 s < change / 2 (0.1 s).
-        cues: [{ shape: "open", begin: 0.05, end: 0.6 }],
-        change: 0.2,
+        // It begins earlier than half of its change, which has the 1.9 s that this machine needs: 6 degrees
+        // of its stick take 6 * 6 / 1.9^2 = 10 degrees per second squared of the 11.5 it has.
+        cues: [{ shape: "open", begin: 0.9, end: 4 }],
+        change: 2,
       })],
     });
-    assertNear(secondBody.value("machine", "stick", 0.35), stick - 6, "early cue on excavator stick", ANGLE);
-    assertNear(secondBody.value("machine", "swing", 0.35), 10, "early cue on excavator swing", ANGLE);
+    assertNear(secondBody.value("machine", "stick", 2.5), stick - 6, "early cue on excavator stick", ANGLE);
+    assertNear(secondBody.value("machine", "swing", 2.5), 10, "early cue on excavator swing", ANGLE);
 
     const outOfRange = drawActs({
       seconds: 1.2,
@@ -208,7 +217,7 @@ describe("Coordinates that follow a signal", (): void => {
     assertNear(crossed.value("arm", "lift", 1), 50, "nonzero ramp reaches full addition inside interval", ANGLE);
     assertNear(crossed.value("arm", "lift", 2), 40, "nonzero ramp fades to 0 at end", ANGLE);
 
-    const ranked = playActs({
+    const ranked = drawActs({
       seconds: 1.5,
       bodies: [placeReacher({ id: "arm", length: 0.4, at: { x: 0, y: 0, z: 0 } })],
       statements: [
@@ -224,7 +233,8 @@ describe("Coordinates that follow a signal", (): void => {
         }),
       ],
     });
-    assertNear(ranked.value("arm", "turn", 0.5), -15, "stronger rank measure wins", ANGLE);
+    assertNear(ranked.played.value("arm", "turn", 0.5), -15, "stronger rank measure wins", ANGLE);
+    assertYields(ranked, 30 + 15);
 
     const outOfRange = drawActs({
       seconds: 1.2,
