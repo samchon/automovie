@@ -32,16 +32,18 @@ vec4 lookupInk( const in float slot, const in int field ) {
 }
 #endif
 vec4 rules( const in float slot ) {
+  vec4 value = vec4( slot, 1.0, 1.0, 1.0 );
   #ifdef MATERIAL_INK
-    if ( slot != 0.0 ) return lookupInk( slot, 0 );
+    if ( slot != 0.0 ) value = lookupInk( slot, 0 );
   #endif
-  return vec4( slot, 1.0, 1.0, 1.0 );
+  return value;
 }
 vec4 ink( const in float slot ) {
+  vec4 value = vec4( uColor, uWidth );
   #ifdef MATERIAL_INK
-    if ( slot != 0.0 ) return lookupInk( slot, 1 );
+    if ( slot != 0.0 ) value = lookupInk( slot, 1 );
   #endif
-  return vec4( uColor, uWidth );
+  return value;
 }
 vec2 body( const in ivec2 offset ) {
   return texelFetch( tBodies, address( offset ), 0 ).rg;
