@@ -24,11 +24,13 @@ export function weighRows(
     if (remains === 0 || rows.length === 1) continue;
     const { part, unit } = row;
     let vector: IVectorError;
-    if (unit === "m" && (part === "x" || part === "y" || part === "z"))
-      vector = place ??= { count: 0, squared: 0, weight: 0, worst: row, largest: -1, sign: 1 };
-    else if (unit === "deg" && (part === "turnX" || part === "turnY" || part === "turnZ"))
-      vector = turn ??= { count: 0, squared: 0, weight: 0, worst: row, largest: -1, sign: 1 };
-    else continue;
+    if (unit === "m" && (part === "x" || part === "y" || part === "z")) {
+      place ??= { count: 0, squared: 0, weight: 0, worst: row, largest: -1, sign: 1 };
+      vector = place;
+    } else if (unit === "deg" && (part === "turnX" || part === "turnY" || part === "turnZ")) {
+      turn ??= { count: 0, squared: 0, weight: 0, worst: row, largest: -1, sign: 1 };
+      vector = turn;
+    } else continue;
     ++vector.count;
     vector.squared += remains * remains;
     vector.weight += weight * weight;
