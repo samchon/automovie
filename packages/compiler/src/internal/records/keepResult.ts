@@ -43,7 +43,8 @@ export async function keepResult<
   Finding | IAutoMovieCompilerFinding<IAutoMovieCompilerKeepRequest.FindingKind>,
   IAutoMovieCompilerKeepRequest.IKept<NonNullable<Fallback>> | null
 >> {
-  type Failure = IAutoMovieResult.IFailure<null, IAutoMovieCompilerFinding<IAutoMovieCompilerKeepRequest.FindingKind>>;
+  type Problem = Finding | IAutoMovieCompilerFinding<IAutoMovieCompilerKeepRequest.FindingKind>;
+  type Failure = IAutoMovieResult.IFailure<null, Problem>;
   const { store, identity, entry, segments, look, request, storage }: typeof props = props;
   const tell = (
     kind: IAutoMovieCompilerKeepRequest.FindingKind,
@@ -55,11 +56,17 @@ export async function keepResult<
   const warn = (reason: string): void => {
     warnings.push({ ...tell("storage", reason), severity: "warning" });
   };
-  const stale = (reason: string): Failure => ({
-    success: false,
-    value: null,
-    errors: [tell("stale", reason)],
-  });
+  function beside(reported: readonly Finding[] = []): { readonly warnings?: readonly Problem[] } {
+    return reported.length || warnings.length ? { warnings: [...reported, ...warnings] } : {};
+  }
+  function stale(reason: string, prior?: IAutoMovieResult<Value, Finding, Fallback>): Failure {
+    return {
+      success: false,
+      value: null,
+      errors: [...(prior && !prior.success ? prior.errors : []), tell("stale", reason)],
+      ...beside(prior?.warnings),
+    };
+  }
 
   const base: object | null = look();
   if (base === null) return stale("The session closed or its compiler bundle changed.");
@@ -110,8 +117,10 @@ export async function keepResult<
   } finally {
     store.archive = before;
   }
+  if (!isCurrent())
+    return stale("The declarations changed while the request ran.", made);
   if (!made.success && (made.value === null || made.value === undefined))
-    return { ...made, value: null };
+    return { ...made, value: null, ...beside(made.warnings) };
 
   const surviving: readonly IArchiveRow[] = [...saved.values()].flat();
   const known: ReadonlySet<string> = new Set(surviving.map(rowKey));
@@ -126,31 +135,25 @@ export async function keepResult<
     const bytes: Uint8Array = writeArchive(
       [...archive.asked.values()].map((row) => ({ ...row, answer: Plain.encodePlainContent(row.answer).bytes })),
     );
-    size = bytes.length;
+    const length: number = bytes.length;
     try {
-      if (!(await storage.store({ address, expected: stored?.generation ?? null, bytes })))
-        warn("Another process wrote the stored result first.");
+      if (await storage.store({ address, expected: stored?.generation ?? null, bytes }))
+        size = length;
+      else warn("Another process wrote the stored result first.");
     } catch (error) {
       warn(`The result could not be stored: ${String(error)}.`);
     }
     if (!isCurrent())
-      return stale("The declarations changed while the result was stored.");
+      return stale("The declarations changed while the result was stored.", made);
   }
   const kept: Omit<IAutoMovieCompilerKeepRequest.IKept<never>, "value"> = {
     type: isRestored ? "restored" : "rebuilt",
     address,
     size,
   };
-  const told: readonly (Finding | (typeof warnings)[number])[] = [
-    ...(made.warnings ?? []),
-    ...warnings,
-  ];
-  const beside: { readonly warnings?: typeof told } = told.length > 0
-    ? { warnings: told }
-    : {};
   return made.success
-    ? { success: true, value: { ...kept, value: made.value }, ...beside }
-    : { success: false, value: { ...kept, value: made.value! }, errors: made.errors, ...beside };
+    ? { success: true, value: { ...kept, value: made.value }, ...beside(made.warnings) }
+    : { success: false, value: { ...kept, value: made.value! }, errors: made.errors, ...beside(made.warnings) };
 }
 
 /** Name the program and the machine that compile. Another one may compute another last bit. */

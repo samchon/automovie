@@ -78,6 +78,60 @@ async function keep({ name, run }: ICase, declared: readonly IAutoMovieDeclarati
   }
 }
 
+test("keepResult retains storage warnings beside an absent answer and reports only written bytes", async (): Promise<void> => {
+  using compiler: AutoMovieCompiler = new AutoMovieCompiler({
+    identity: () => ({
+      productionDigest: "source", compilerDigest: "one", runtime: "node", platform: "any", architecture: "any",
+    }),
+  });
+  const storage: ReturnType<typeof createStorage> = createStorage();
+  const missing = await compiler.keepResult(
+    { key: "absent", run: () => compiler.model.compile("absent") },
+    { ...storage, read: async (): Promise<never> => { throw new Error("Unavailable."); } },
+  );
+  assert.ok(!missing.success && missing.value === null);
+  assert.deepEqual(missing.errors.map(({ kind }) => kind), ["reference"]);
+  assert.deepEqual(missing.warnings?.map(({ kind }) => kind), ["storage"]);
+  assert.ok(compiler.add(box(2)).success);
+  for (const store of [
+    async (): Promise<boolean> => false,
+    async (): Promise<boolean> => { throw new Error("No space."); },
+  ]) {
+    const kept = await compiler.keepResult(
+      { key: "box", run: () => compiler.model.compile("box") },
+      { ...storage, store },
+    );
+    assert.ok(kept.success);
+    assert.equal(kept.value.size, 0);
+    assert.deepEqual(kept.warnings?.filter(({ kind }) => kind === "storage").map(({ severity }) => severity), ["warning"]);
+  }
+  assert.equal(storage.objects.size, 0);
+});
+
+test("keepResult detects an edit inside the callback before publishing any answer", async (): Promise<void> => {
+  using compiler: AutoMovieCompiler = new AutoMovieCompiler({
+    identity: () => ({
+      productionDigest: "source", compilerDigest: "one", runtime: "node", platform: "any", architecture: "any",
+    }),
+  });
+  const storage: ReturnType<typeof createStorage> = createStorage();
+  let calls: number = 0;
+  const result = await compiler.keepResult({
+    key: "changed",
+    run() {
+      ++calls;
+      const missing = compiler.model.compile("box");
+      assert.ok(compiler.add(box()).success);
+      return missing;
+    },
+  }, storage);
+  assert.ok(!result.success && result.value === null);
+  assert.deepEqual(result.errors.map(({ kind }) => kind), ["reference", "stale"]);
+  assert.equal(calls, 1);
+  assert.deepEqual(storage.calls, ["read"]);
+  assert.ok(compiler.model.compile("box").success);
+});
+
 describe("One way keeps the result of every family", (): void => {
   for (const one of CASES)
     test(one.name, async (): Promise<void> => {
