@@ -64,7 +64,8 @@ const SHORTEST_HALVINGS: number = 4;
  * @param props.read Reads it. At a second at which it bends both sides are asked.
  * @param props.tolerance Greatest error of each component.
  * @param props.rate Greatest error of the change of each component per second. Absent, only the values are compared.
- * @param props.change Greatest error of the change of that rate per second. Absent, it is not compared.
+ * @param props.change Greatest error of the change of that rate per second. Absent, it is not compared, and neither is
+ *   it in a piece so short that the digits of the values say more than that.
  * @param props.shortest Seconds below which a piece is no longer halved.
  * @param props.name What moves, for a finding.
  * @param props.tell Takes a finding without a place.
@@ -194,6 +195,11 @@ export function fitCurve(props: {
         piece, 4 * c, length, from.values[c]!, from.rates[c]!, to.values[c]!, to.rates[c]!,
         lookOffsets[0]!, looks[0]!.rates[c]!, precision,
       );
+    // Two values that err by a digit give a change of the rate that errs by 12 digits over the squared time.
+    // A piece in which that alone is more than what is allowed is judged by its values.
+    const isReadable: boolean = change * length * length >= 12 * Number.EPSILON * Math.max(1, scale);
+    // Nobody knows the change of the rate at one second, so its error is taken from that of the rate.
+    const most: number = Math.min(rate, change === Infinity || !isReadable ? Infinity : (change * length) / BENT);
     let worst: number = 0;
     for (let look: number = 0; look < looks.length; ++look) {
       const { values, rates } = looks[look]!;
@@ -204,8 +210,6 @@ export function fitCurve(props: {
         );
         const valueRatio: number = tolerance > 0 ? valueMiss / tolerance : valueMiss > 0 ? Infinity : 0;
         if (valueRatio > worst) worst = valueRatio;
-        // Nobody knows the change of the rate at one second, so its error is taken from that of the rate.
-        const most: number = Math.min(rate, change === Infinity ? Infinity : (change * length) / BENT);
         if (most !== Infinity) {
           const rateMiss: number = Math.abs(
             AutoMovieGeometryCubicPieceOperations.cubicRate(piece, 4 * c, second) - rates[c]!,

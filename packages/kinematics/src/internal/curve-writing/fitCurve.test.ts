@@ -166,6 +166,23 @@ describe("A curve of a movement that is known at every second", (): void => {
     assert.ok(missedBy(fit(0.05, rate)) <= 1.1 * rate);
   });
 
+  test("the change of a speed is compared only over a time in which the digits of the places show one", (): void => {
+    const [bent, start]: readonly [number, number] = [0.02, 0.96];
+    // What comes through a chain of links has lost the digits below those of its frames.
+    const chained = (value: number): number => value + 64 - 64;
+    for (const [length, isFollowed] of [[2e-12, false], [0.5, true]] as const) {
+      const curve = fitCurve({
+        kind: "scalar", seconds: [start, start + length], tolerance: 0.001, shortest: 0.001, change: bent, name: "A quartic", tell: ({ reason }) => assert.fail(reason),
+        read: (second) => ({
+          success: true,
+          value: { values: Float64Array.of(chained(0.3 * second + 0.1 * second ** 4)), rates: Float64Array.of(chained(0.3 + 0.4 * second ** 3)) },
+        }),
+      });
+      assert.ok(curve.success);
+      assert.equal(curve.value.times.length > 2, isFollowed, `${length} s`);
+    }
+  });
+
   test("fitCurve and fitTurning stop on a kink stall or time floor without runaway halving", (): void => {
     let curveReads: number = 0;
     const curveFindings: number[] = [];
