@@ -23,7 +23,7 @@ import { retimeCorrections } from "./retimeCorrections";
  * @param moved Frames that are tested against where additions want them. While they are left out,
  *   these additions count as untested.
  * @param until The second up to which it is played, when a leg ends before the staging does. The last look
- *   then has to be `null`, because its answers reach further.
+ *   may reach further, but never less far.
  * @returns The look with what it was asked of, so that the next one can begin at it.
  */
 export function checkMovement(

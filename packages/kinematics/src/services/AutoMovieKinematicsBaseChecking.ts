@@ -85,8 +85,9 @@ export namespace AutoMovieKinematicsBaseChecking {
     /**
      * The last look, or `null` for the first one. What reads nothing that moved since
      * then keeps its answer, so the result is the same as with `null`. The staging, the
-     * schedule, the reads, what is loose, the seconds of the locks and those that are looked at have to be
-     * those of that look.
+     * schedule, the reads, what is loose and the seconds of the locks have to be those of that look. The
+     * seconds that are looked at begin where they did there and may end earlier. What reaches
+     * behind the new end and had a miss is then tested again, because its numbers belong to its whole time.
      */
     readonly last: ILast | null;
   }

@@ -7,6 +7,7 @@ import type { IBodyChanges } from "./IBodyChanges";
 import type { IFindings } from "./IFindings";
 import type { IRequirement } from "./IRequirement";
 import { curveChanges } from "./curveChanges";
+import { cutAnswer } from "./cutAnswer";
 import { findChanges } from "./findChanges";
 import { readsChange } from "./readsChange";
 import { wantedPlace } from "./wantedPlace";
@@ -15,8 +16,8 @@ import { wantedPlace } from "./wantedPlace";
  * Prepare to give the answers of the last look that still stand.
  *
  * @returns Gives the answer to the requirement with a number in one of the two lists, or
- *   `null` where it has to be tested: on a first look, and where something that it reads is
- *   not what it was.
+ *   `null` where it has to be tested: on a first look, where something that it reads is
+ *   not what it was, and where an answer with a miss reaches behind the end of a look that ends earlier.
  */
 export function keepAnswers(
   props: AutoMovieKinematicsBaseChecking.IProps,
@@ -104,7 +105,7 @@ export function keepAnswers(
     )
       return null;
     return target === undefined || wantedAlike(statement, target)
-      ? known
+      ? cutAnswer(known, props.interval.end)
       : null;
   };
 }

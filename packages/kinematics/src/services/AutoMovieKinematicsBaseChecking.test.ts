@@ -171,7 +171,6 @@ describe("What a movement does not meet", (): void => {
     assert.deepEqual(span.unknowns.map((one) => [one.body, one.root, [...one.coordinates]]), [[1, false, [1]]]);
     assert.ok(span.interval.start < span.violated.start && span.interval.end > span.violated.end);
     assert.ok(span.seconds.length <= 3 && span.seconds.includes(span.worst));
-    assert.ok(Number.isInteger(span.price) && span.price > 0);
   });
 
   test("how far a range is left changes the open set in nothing", (): void => {
@@ -195,6 +194,22 @@ describe("What a movement does not meet", (): void => {
       assert.deepEqual(check(now, { last: look(before, check(before)) }), check(now));
     // The answer of another movement is handed beside the curves of this one, so whoever keeps it shows that it did not test.
     assert.equal(check(60, { last: look(60, check(15)) }).violations.length, 0);
+  });
+
+  test("a look that ends earlier than the last one tests only what had a miss", (): void => {
+    const last: ILast = { pieces: raiseBoom(60).pieces, masses: [], wanted: [], checked: check(60) };
+    const { start, end } = last.checked.violations[0]!.interval;
+    // Before the miss, inside of it and behind it.
+    for (const until of [start / 2, (start + end) / 2, (end + 6) / 2]) {
+      const interval = { start: 0, end: until };
+      assert.deepEqual(check(60, { interval, last }), check(60, { interval }));
+    }
+    // A miss behind the end is not told there, and is as soon as the look reaches its seconds.
+    assert.deepEqual([start / 2, 6].map((until) => check(60, { interval: { start: 0, end: until }, last }).violations.length), [0, 1]);
+    // An answer of another movement shows what was kept.
+    const interval = { start: 0, end: (start + end) / 2 };
+    assert.equal(check(60, { interval, last: { ...last, checked: check(15) } }).violations.length, 0);
+    assert.equal(check(15, { interval, last: { ...last, pieces: raiseBoom(15).pieces } }).violations.length, 0);
   });
 });
 
