@@ -23,7 +23,7 @@ Rejected:
 
 ## The frame
 
-Nextra draws the logo, Docs, Archetypes, search and the repository link in the navigation bar. Its theme switch sits above the footer. The guide at `/docs/` serves the person who makes a film. Its sidebar opens with the Introduction, Setup and How AutoMovie works, follows the making of a film under Making a film, and ends with Development, which links the SDK guides and TypeDoc API reference. The sidebar does not list the archetypes, whose catalogue has its own index.
+Nextra draws the logo, Docs, Archetypes, Motions, search and the repository link in the navigation bar. Its theme switch sits above the footer. The guide at `/docs/` serves the person who makes a film. Its sidebar opens with the Introduction, Setup and How AutoMovie works, follows the making of a film under Making a film, and ends with Development, which links the SDK guides and TypeDoc API reference. The archetype and motion catalogues have their own indexes.
 
 The footer holds the brand line and three columns of links: Learn, Tools and Project.
 
@@ -35,11 +35,15 @@ The page follows one scene, the kickboxing round, from its brief to its hint. Se
 2. Why. Two columns: the timing of the feint and how to check it in a generated take.
 3. The chain. Pair Decide, Write, Program and Render with the brief, the beat record, the scene modules with the beats they play, and the channels of a hint.
 4. The scene graph. Point at a node or press Tab to trace a choice from the brief to the screenplay, the module and the film. Toggle the final beat to inspect the gap in coverage.
-5. The library. How any action is composed from the engine's primitives, and a link to the archetypes. No page states how many motions or archetypes there are: the number changes with every release, and the claim is the composition, not the size.
+5. The library. Show how to compose an action from primitives and link to the archetypes and motion studies. Omit catalogue counts because the contents change with each release.
 6. Change the cast. Check the reach. What to verify after changing a performer or adding clothing. The landing page creates no WebGL context.
 7. Start. The commands, the kind of sentence to say to the agent, and links to Setup and Your first film.
 
 Below 960 px every pair of columns stacks and nothing sticks.
+
+## Motion studies
+
+The catalogue at `/motions/` offers search and a category filter beside a single stage. Selecting a scene loads the inspector and adds the scene id to the address. Keep the findings and the contacts with the picture. On narrow screens, put the open scene above the list. The player owns its local styles in `src/showcase/player/showcase.module.css`.
 
 ## Archetypes
 
@@ -89,7 +93,7 @@ Motion. One ease-out curve and 180 ms for interface responses; a block rises 14 
 ## Accessibility
 
 - Every region is a labelled landmark or a section with a heading; the catalogue's index is a navigation landmark.
-- Every control has a visible label, and focus is a 2 px ring in `--am-focus`.
+- Give each control a visible label and a 2 px focus ring in `--am-focus`. On the scene graph, use `--am-room-lit` so the ring stays visible against the dark band in both themes.
 - A card's view is decoration inside a link named by its title.
 - Describe the scene graph in words. Its toggle removes and restores a beat in the illustration. Announce the updated coverage in a polite live region.
 - A refusal and a load failure use `role="alert"`; progress and a copied command use `role="status"`.

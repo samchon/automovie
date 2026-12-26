@@ -8,8 +8,7 @@ import { SITE_ORIGIN } from "../SITE_ORIGIN";
 export const dynamic = "force-static";
 
 /**
- * Every page a search engine should index: the landing page, the guide and the
- * archetypes. Forwarding pages are left out, because they carry `noindex`.
+ * Index the landing page, guides and tools. Forwarding pages carry `noindex`.
  *
  * @returns The sitemap.
  */
@@ -23,6 +22,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       (p.mdxPath ?? []).join("/"),
     ),
     "archetypes",
+    "motions",
     "human/photo",
   ];
   return [...new Set(paths)].map(
