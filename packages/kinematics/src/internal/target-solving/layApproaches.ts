@@ -505,7 +505,7 @@ function layOnce(
             pieces: entry,
             freedom,
             second: plan.until,
-            ramp: rampAt(timed, body, plan.until),
+            ramp: rampAt(timed, body, freedom, plan.until),
           },
         );
         if (!over.success) return over;

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { readPose } from "../frame-moving/readPose";
+import type { IPasses } from "../leg-solving/IPasses";
 import { firstWay } from "../leg-solving/firstWay";
 import { layBase } from "../root-carrying/layBase";
 import { acceptStaged } from "../test/acceptStaged";
@@ -53,6 +54,54 @@ test("an explicit approach times a free base coordinate only up to the wish", ()
         }));
         near(pose.bodies[0]!.values[0]!, value, TRIAL_SETTING.tolerance.angle, `angle at ${second}`);
       }
+    });
+  }
+});
+
+test("only a new base of the approached coordinate can take it over by a ramp", (): void => {
+  const coordinate = { body: "arm", of: "h0", axis: "turn" };
+  const key = (at: string, value: number, of: string = "h0") => ({
+    at: atMoment(at), values: [{ of, axis: "turn", value, rate: 0 }],
+  });
+  for (const mode of ["continuing", "new", "ramped", "unrelated"]) {
+    const continues: boolean = mode === "continuing";
+    const ramped: boolean = mode === "ramped";
+    withTimed({
+      ...TRIAL_SETTING, id: "return-to-base", end: atMoment("end"),
+      bodies: [placeBody("arm", createReachRig("arm", ["x", "y"], 1, 0), {}, true)],
+      statements: [
+        momentAt("begin", 0), momentAt("reach", 1), momentAt("end", 2),
+        baseOf("bend", "arm", spanOf(atMoment(continues ? "begin" : "reach")), [
+          ...(continues ? [key("begin", 0)] : []), key("reach", 60), key("end", 0),
+        ], { ramp: ramped ? 0.25 : 0 }),
+        ...(mode === "unrelated" ? [
+          baseOf("turn", "arm", spanOf(atMoment("reach")), [
+            key("reach", 0, "h1"), key("end", 5, "h1"),
+          ], { ramp: 0.25 }),
+        ] : []),
+        {
+          ...goalOnValue({ id: "reachGoal", at: atMoment("reach"), ...coordinate, value: 40, spread: 0 }),
+          approach: { from: atMoment("begin"), own: [{ coordinate, later: 0.25 }] },
+        },
+      ],
+    }, (timed) => {
+      const first = acceptStaged(firstWay(timed, { ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [] }, 0));
+      const findings: IPasses.IFinding[] = [];
+      const passes: IPasses = { ...timed.passes, tell: (finding) => findings.push(finding) };
+      const { movement } = leadTargets({ ...timed, passes }, first, 0);
+      assert.equal(findings.length, continues || ramped ? 0 : 1, mode);
+      if (findings.length > 0) assert.match(findings[0]!.reason, /h0\.turn.*40 at 1 s.*60/);
+      const at = (second: number, side: "left" | "right") => acceptStaged(readPose({
+        passes, staging: timed.staging, pieces: movement.pieces, bodies: [0], second, side,
+      })).bodies[0]!;
+      for (const side of ["left", "right"] as const) {
+        const pose = at(1, side);
+        near(pose.values[0]!, 40, 1e-9, `${mode} value on the ${side}`);
+        near(pose.rates![0]!, 0, 1e-9, `${mode} rate on the ${side}`);
+      }
+      // Halfway back, half the correction remains unless its own ramp has ended.
+      near(at(1.5, "right").values[0]!, ramped ? 30 : 20, 1e-9, mode);
+      near(at(2, "left").values[0]!, 0, 1e-9, mode);
     });
   }
 });

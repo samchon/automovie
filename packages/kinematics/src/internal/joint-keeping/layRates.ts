@@ -97,7 +97,7 @@ export function layRates(
       },
       freedom: coordinate,
       second: until,
-      ramp: rampAt(timed, body, until),
+      ramp: rampAt(timed, body, coordinate, until),
     });
     if (!over.success) return over;
     entry = over.value;

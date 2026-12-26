@@ -19,10 +19,10 @@ import type { IPasses } from "../leg-solving/IPasses";
  *
  * What is left between both runs out over the ramp of the base, in value and in rate.
  * Without a ramp it runs out until the next bend of the base, because a played motion has no
- * jump. A difference above the tolerance is told then.
+ * jump. A difference above the tolerance is told only when a new base begins.
  *
  * @param pieces The curves of the body, with a break of the freedom at `second`.
- * @param ramp Seconds that the base states for it, or 0.
+ * @param ramp Seconds stated for a new base, or null when returning to the same base.
  */
 export function takeOver(props: {
   readonly passes: Pick<IPasses, "foldMotion" | "tell">;
@@ -30,7 +30,7 @@ export function takeOver(props: {
   readonly pieces: IAutoMovieResolvedPieces;
   readonly freedom: "root" | number;
   readonly second: number;
-  readonly ramp: number;
+  readonly ramp: number | null;
 }): IAutoMovieStagingResult<IAutoMovieResolvedPieces> {
   const { staging, pieces, freedom, second, ramp } = props;
   const { tolerance } = staging.staging;
@@ -47,9 +47,9 @@ export function takeOver(props: {
   ).flatMap(([curve, most]) => (curve === null ? [] : [[curve, most] as const]));
 
   const faded: IAutoMovieStagedCurve[] = [];
-  let isTold: boolean = ramp > 0;
+  let isTold: boolean = ramp !== 0;
   const until: number =
-    ramp > 0
+    ramp !== null && ramp > 0
       ? Math.min(end, second + ramp)
       : Math.min(
           end,
