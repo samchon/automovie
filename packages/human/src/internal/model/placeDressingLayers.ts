@@ -1,7 +1,6 @@
 import {
   AutoMovieGeometryGarment,
   AutoMovieGeometryMath,
-  AutoMovieGeometryMeshReduction,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -23,8 +22,8 @@ import type {
 } from "@automovie/interface";
 
 import { garmentLeftAxis } from "../garment-wearer/garmentLeftAxis";
-import { garmentWearerRows } from "../garment-wearer/garmentWearerRows";
 import { prepareGarmentSection } from "../garment-wearer/prepareGarmentSection";
+import { bearGarments } from "./bearGarments";
 import { bounds } from "./bounds";
 import { branchClearance } from "./branchClearance";
 import { garmentBranchMargins } from "./garmentBranchMargins";
@@ -51,6 +50,7 @@ import { separated } from "./separated";
  *   name. Absent: its place in this list.
  * @param deviation Largest metres by which the coarser skin that bears a sewn garment may leave the drawn one. A value
  *   that is no distance is told, and the usual one is taken.
+ * @param bear Reduces the wearer to that coarser skin. Absent: it is reduced anew.
  */
 export function placeDressingLayers(
   wearer: IAutoMovieModelProducts["wearer"],
@@ -62,6 +62,7 @@ export function placeDressingLayers(
   solver?: IAutoMovieGarmentSolver,
   stance: IAutoMovieModelProducts.ILayer["stance"] = [],
   deviation?: number,
+  bear: typeof bearGarments = bearGarments,
 ): IAutoMovieResult<
   IAutoMovieModelProducts["layers"],
   IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
@@ -371,29 +372,4 @@ export function placeDressingLayers(
   return errors.length
     ? { success: false, value: placed, errors, ...beside }
     : { success: true, value: placed, ...beside };
-}
-
-/** The part of the skin that bears cloth: the fewest of its vertices that keep its shape within the deviation. */
-function bear(
-  wearer: IAutoMovieModelProducts["wearer"],
-  deviation: number,
-): Pick<IAutoMovieModelProducts["wearer"], "positions" | "indices" | "joints" | "rings"> {
-  const { positions, indices, joints, rings } = wearer;
-  // Resolve seams before reduction so the edge fans survive compaction.
-  const shared: Uint32Array | undefined = garmentWearerRows(wearer);
-  const { vertices, indices: faces } = AutoMovieGeometryMeshReduction.reduce(
-    positions,
-    shared ? Uint32Array.from(indices, (row) => shared[row]!) : indices,
-    deviation,
-  );
-  return {
-    positions: vertices.flatMap((v) => [
-      positions[3 * v]!,
-      positions[3 * v + 1]!,
-      positions[3 * v + 2]!,
-    ]),
-    indices: faces,
-    joints,
-    ...(rings && { rings }),
-  };
 }

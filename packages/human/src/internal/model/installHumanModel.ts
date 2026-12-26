@@ -86,6 +86,7 @@ import { humanSegments } from "./humanSegments";
 import { humanSiteBone } from "./humanSiteBone";
 import { humanStandingPositions } from "./humanStandingPositions";
 import { humanTailorMeasurements } from "./humanTailorMeasurements";
+import { installGarmentWear } from "./installGarmentWear";
 import { installHumanParameters } from "./installHumanParameters";
 import { installModelSkin } from "./installModelSkin";
 import { materialSiteInput } from "./materialSiteInput";
@@ -413,25 +414,28 @@ export function installHumanModel(
       },
     },
   );
+  const wear = solver && installGarmentWear(registry, solver);
   const placement: IQuery<IPlacement, "layers"> = registry.register<
     IPlacement, IAutoMovieModelProducts["layers"], IAutoMovieModelReader.Finding, IAutoMovieModelProducts["layers"] | null
   >(
     {
       name: "human.layers",
       execute: (
-        _context: IAutoMovieCompilerQueryContext,
+        context: IAutoMovieCompilerQueryContext,
         key: IAutoMovieCompilerContentKey<IPlacement>,
       ): IProjection<"layers"> => {
         const { neutral, supports, cuts, centers, vertices, stance, deviation }: IPlacement = key.input;
+        const kept = wear?.(context);
         return placeDressingLayers(
           neutral,
           supports,
           cuts,
           centers,
           vertices,
-          solver,
+          kept?.solver,
           stance,
           deviation,
+          kept?.bear,
         );
       },
     },

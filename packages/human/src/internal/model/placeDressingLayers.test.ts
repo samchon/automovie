@@ -822,10 +822,12 @@ test("reuses immutable human.layers placement across equal inputs and recolor wh
     };
   });
   const layerExecutions: string[] = [];
+  let reductions: number = 0;
   const compiler: AutoMovieCompiler = new AutoMovieCompiler({
     observe: (event): void => {
-      if (event.type === "execute" && event.name === "human.layers")
-        layerExecutions.push(event.name);
+      if (event.type !== "execute") return;
+      if (event.name === "human.layers") layerExecutions.push(event.name);
+      if (event.name === "human.bearing") ++reductions;
     },
   });
   const baseWearer = {
@@ -839,6 +841,8 @@ test("reuses immutable human.layers placement across equal inputs and recolor wh
     readonly thickness?: number;
     readonly clearance?: number;
     readonly shiftZ?: number;
+    /** Slack of the outer layer alone. Absent: that of both. */
+    readonly outer?: number;
   }): IAutoMovieDressing => {
     const color: string = overrides?.color ?? "#124155";
     const thickness: number = overrides?.thickness ?? 0.001;
@@ -867,7 +871,7 @@ test("reuses immutable human.layers placement across equal inputs and recolor wh
           garment: sewnPanel("outer", 0.4),
           fabric: { ...layer.fabric, thickness },
           at: { x: 0, y: 0, z: 0.4 },
-          clearance,
+          clearance: overrides?.outer ?? clearance,
           stretch: 0.5,
           color,
         },
@@ -907,10 +911,21 @@ test("reuses immutable human.layers placement across equal inputs and recolor wh
     assert.equal(layerExecutions.length, 3);
     assert.equal(wearCalls, 6);
 
+    // An edit of the outer layer leaves the inner one as it is worn, with its warnings.
+    const outer = compiler.model.product(makeDressing({ outer: 0.004 }), { type: "fit" });
+    assert.ok(outer.success);
+    assert.ok((outer.warnings ?? []).some(({ reason, segments }) =>
+      reason.includes("synthetic-warning-inner") && segments.join(".") === "layers.0"));
+    assert.equal(layerExecutions.length, 4);
+    assert.equal(wearCalls, 7);
+    // One wearer is reduced once for all its dressings.
+    assert.equal(reductions, 1);
+
     // Geometry edit re-executes human.layers and wears both sewn layers once more.
     assert.ok(compiler.model.product(makeDressing({ shiftZ: 0.01 }), { type: "fit" }).success);
-    assert.equal(layerExecutions.length, 4);
-    assert.equal(wearCalls, 8);
+    assert.equal(layerExecutions.length, 5);
+    assert.equal(wearCalls, 9);
+    assert.equal(reductions, 2);
   } finally {
     wearSpy.mockRestore();
     compiler.close();
