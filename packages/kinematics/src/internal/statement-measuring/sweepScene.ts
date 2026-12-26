@@ -28,7 +28,7 @@ export function sweepScene(
     pose,
     [],
     solids,
-    false,
+    true,
     derivativeBodies,
     masses,
     matchingPlan,

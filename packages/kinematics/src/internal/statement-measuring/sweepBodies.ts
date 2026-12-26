@@ -21,8 +21,9 @@ import type { StatementAsk } from "./StatementAsk";
  * common mass is not known is swept without it, so that its frames still have their places.
  * Whoever reads the mass tells what is missing.
  *
- * @param velocities Whether links get the velocities of a pose that has rates.
- * @param derivativeBodies Bodies with unknowns. Known rates also need columns for drift.
+ * @param velocities Whether links get the velocities of a pose that has rates. Those of a body with
+ *   unknowns come from its columns, because only a part of its freedoms may be known.
+ * @param derivativeBodies Bodies with unknowns. Only their links need a column for each freedom.
  * @param knownMasses Optional read-only table of precomputed link masses per body index.
  * @param plan Optional precomputed per-body link lists and mass flags (must match current `asks`).
  * @param asks Optional statement asks to traverse directly without allocating intermediate frame arrays.
@@ -146,9 +147,7 @@ export function sweepBodies(
           if (mask[link] === 1) asked[pos++] = link;
       }
     }
-    const wantsDerivatives: boolean =
-      derivativeBodies?.has(one.body) === true ||
-      (!velocities && one.velocity !== null && one.rates !== null);
+    const wantsDerivatives: boolean = derivativeBodies?.has(one.body) === true;
     const rig = bodies[one.body]!.rig;
     const precomputed: readonly IAutoMovieRigMass[] | undefined =
       wantsMass ? knownMasses?.get(one.body) : undefined;
@@ -163,7 +162,7 @@ export function sweepBodies(
           links: asked,
           ...(wantsDerivatives ? { derivatives: asked } : {}),
           mass,
-          velocities: velocities && one.velocity !== null && one.rates !== null,
+          velocities: velocities && !wantsDerivatives && one.velocity !== null && one.rates !== null,
         },
       },
     );

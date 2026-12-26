@@ -18,7 +18,7 @@ export interface IMeasuringScene {
 
   /**
    * How each link that a frame reads moves with each freedom of its body, by the number of
-   * the body and then of the link.
+   * the body and then of the link. Only bodies with unknowns are in it.
    */
   readonly moves: ReadonlyMap<number, ReadonlyMap<number, Float64Array>>;
 

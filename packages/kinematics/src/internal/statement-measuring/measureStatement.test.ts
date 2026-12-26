@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { acceptStaged } from "../test/acceptStaged";
+import { drawChain } from "../test/drawChain";
 import { stateBodies } from "../test/stateBodies";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
@@ -79,6 +80,54 @@ describe("measureStatement prepares only the requested poses and relations", ():
     near(right.rows[0]!.value, 4, 1e-12, "carried at the beginning");
     near(left.rows[0]!.value, 2, 1e-12, "alone before the beginning");
     assert.deepEqual([right.work.relations, left.work.relations], [2, 2]);
+  });
+
+  test("what nobody may move drifts as fast as its columns tell, and gets none of them", (): void => {
+    const turned = { position: { x: 0.4, y: -0.2, z: 0.1 }, rotation: { x: 0, y: 0.6, z: 0, w: 0.8 } };
+    const { staging, seconds, pose: still, numbers, unknowns } = stateBodies({
+      bodies: [
+        { rig: drawChain("arm", [{ length: 0.5 }, { length: 0.3, direction: { x: 0, y: 0.6, z: 0.8 } }, {
+          length: 0.2,
+          motion: { type: "axes", axes: [{ id: "out", motion: "slide", direction: { x: 1, y: 0, z: 0 }, range: { least: -1, most: 1 }, rest: 0 }] },
+        }]) },
+        { rig: drawChain("crane", [{ length: 4, direction: { x: 0, y: 1, z: 0 } }, { length: 6 }]), place: turned },
+      ],
+      statements: [{ type: "relation", id: "meet", during: spanOf(atMoment("start"), atMoment("last")), a: onBody("crane", "tip"), b: onBody("arm", "tip"), meet: "frames" }],
+    });
+    const moved: IAutoMovieResolvedPose = {
+      bodies: still.bodies.map((one, body) => ({
+        ...one,
+        values: body === 0 ? Float64Array.of(30, -50, 0.1) : Float64Array.of(-20, 15),
+        rates: body === 0 ? Float64Array.of(40, -70, 0.6) : Float64Array.of(5, -9),
+        velocity: { linear: { x: 0.3 - body, y: 0.2, z: -0.1 }, angular: { x: 12, y: -7 * body, z: 25 } },
+      })),
+    };
+    const measured = (pose: IAutoMovieResolvedPose, asked: typeof unknowns) => acceptStaged(measureStatement({
+      staging, statement: numbers.get("meet")!, second: 0.5, side: "right", seconds, unknowns: asked, pose,
+      kept: [], ways: [], moved: [], solids: null, bases: null,
+    }));
+    const alone = measured(moved, []);
+    const free = measured(moved, unknowns);
+    const speeds: readonly number[] = moved.bodies.flatMap(({ velocity, rates }) => [
+      ...[velocity!.linear, velocity!.angular].flatMap(({ x, y, z }) => [x, y, z]), ...rates!,
+    ]);
+    assert.equal(alone.rows.length, 6);
+    for (let row: number = 0; row < 6; ++row)
+      near(alone.drift![row]!, speeds.reduce((sum, speed, column) => sum + free.derivative[speeds.length * row + column]! * speed, 0), 1e-11, `row ${row}`);
+    // One body that may move leaves the drift of the other one as it is.
+    const half = measured(moved, unknowns.slice(0, 1));
+    const own: number = 6 + moved.bodies[0]!.rates!.length;
+    for (let row: number = 0; row < 6; ++row)
+      near(half.drift![row]!, speeds.slice(own).reduce((sum, speed, column) => sum + free.derivative[speeds.length * row + own + column]! * speed, 0), 1e-11, `row ${row} beside an unknown`);
+
+    // A link that came off moves by itself, whatever carried it does.
+    const off = { linear: { x: 0, y: -3, z: 0 }, angular: { x: 0, y: 0, z: 0 } };
+    const base = { ...TRIAL_ORIGIN, position: { x: 1, y: 2, z: 3 } };
+    const parted = measured({ bodies: [
+      { ...moved.bodies[0]!, parted: [{ link: 3, frame: base, velocity: off }] },
+      { ...still.bodies[1]!, root: TRIAL_ORIGIN, values: Float64Array.of(0, 0), rates: Float64Array.of(0, 0), velocity: { linear: { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } } },
+    ] }, []);
+    near(parted.drift![1]!, -3, 1e-12, "a falling link");
   });
 
   test("a clock statement asks for no sweep", (): void => {

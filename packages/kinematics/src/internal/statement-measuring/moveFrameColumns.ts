@@ -16,7 +16,8 @@ const RADIAN: number = Math.PI / 180;
  *
  * The rule that gives a frame its velocity from its links gives each column as well, with
  * the column of the links in place of their velocity. The rates of everything that is no
- * unknown make the last column.
+ * unknown make the last column. A body without an unknown gives the velocity of its link there,
+ * which one sweep tells without the column of any freedom. At another moment nobody asks for one.
  */
 export function moveFrameColumns(
   scene: IMeasuringScene,
@@ -71,6 +72,20 @@ export function moveFrameColumns(
       if (own === undefined) continue;
     }
     const mass: boolean = link < 0;
+    if (own === undefined && !mass) {
+      const speeds: Float64Array | null = scene.placing.links[body]!.velocities;
+      if (speeds === null) {
+        drifts = false;
+        continue;
+      }
+      for (let inner: number = 0; inner < 6; ++inner) {
+        const moved: number = speeds[6 * link + inner]! * (inner < 3 ? 1 : RADIAN);
+        if (moved === 0) continue;
+        for (let row: number = 0; row < 6; ++row)
+          columns[count * row + scene.width] = columns[count * row + scene.width]! + matrix[6 * row + inner]! * moved;
+      }
+      continue;
+    }
     const moves: Float64Array = mass
       ? scene.placing.links[body]!.mass!.derivative
       : scene.moves.get(body)!.get(link)!;
