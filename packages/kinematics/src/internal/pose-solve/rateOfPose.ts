@@ -21,7 +21,8 @@ import { yieldRates } from "./yieldRates";
  *
  * The rows stay at what is asked of them, and of all such rates those are taken that are the
  * nearest to those of `near` by the cost of each unknown. So a joint that no row holds goes on
- * with its base. This is one linear solve. Where the program of the rates has no answer, those
+ * with its base. This is one linear solve, and a second one only where the rates pass the bounds
+ * that the caller has for them. Where the program of the rates has no answer, those
  * are taken that nothing holds, and the problem tells why.
  *
  * @param rests Whether the pose meets all its rows and is at rest. Without that the loads of
@@ -69,7 +70,7 @@ export function rateOfPose(
   const base: Float64Array = near.map(
     (rate: number, unknown: number): number => (freedoms[unknown]!.cost * rate) / bends[unknown]!,
   );
-  const speeds = speedRows(problem, state.pose);
+  const speeds = speedRows(problem, state);
 
   // A curve that passes the end of a range with one rate only touches it, so it has the rate 0 there.
   // What the greatest speed leaves from a neighbour is no end of a range and does not count.
@@ -101,16 +102,17 @@ export function rateOfPose(
     unknown: number,
   ): boolean => side !== hold.pressed[unknown] && !isLocked(unknown))
     || asked[0]!.slice(freedoms.length).some(({ least }) => least === 0);
-  const plain: boolean = rests &&
-    !touches &&
-    speeds.length === 0 &&
-    props.rates === null;
+  const plain: boolean = rests && !touches && speeds.length === 0;
   const along = (change: Float64Array, rates: Float64Array): number => change.reduce(
     (sum: number, share: number, unknown: number): number => sum + share * rates[unknown]!,
     0,
   );
-  const find = (centre: Float64Array): readonly [Float64Array, boolean] => {
-    if (plain) {
+  const find = (
+    centre: Float64Array,
+    wanted: readonly (readonly IRateRow[])[],
+    direct: boolean,
+  ): readonly [Float64Array, boolean] => {
+    if (direct) {
       const free: Uint8Array = Uint8Array.from(
         pressed,
         (side: number): number => (side === 0 ? 1 : 0),
@@ -160,14 +162,14 @@ export function rateOfPose(
     // Which rows hold the rates is known only behind the program, so what gives way is asked there.
     let softness: Float64Array | null = null;
     for (;;) {
-      const program = takeStaged(rankRates(asked, bends, centre, softness), findings);
+      const program = takeStaged(rankRates(wanted, bends, centre, softness), findings);
       if (program === null) return [centre, false];
       const { active } = program;
       const free: Uint8Array = new Uint8Array(count).fill(1);
       for (const row of active[0]!) if (row < count) free[row] = 0;
       const places: number[] = [];
       let first: number = 0;
-      const holding = asked.map((rows, rank): readonly IRateRow[] => {
+      const holding = wanted.map((rows, rank): readonly IRateRow[] => {
         // Of rows that say the same, the one that says it with the most leverage counts.
         const lengths: readonly number[] = rows.map(({ change }): number =>
           change.reduce((sum: number, share: number, unknown: number): number => sum + (free[unknown]! * share * share) / bends[unknown]!, 0));
@@ -192,7 +194,14 @@ export function rateOfPose(
     }
   };
 
-  const [rates, settled] = find(base);
+  // The bounds of the caller are the last rank. Rates that stay within them unasked are the answer.
+  const bounds: AutoMovieKinematicsPoseSolve.IRates | null = props.rates;
+  let [rates, settled] = find(base, bounds === null ? asked : asked.slice(0, -1), plain);
+  if (bounds !== null && rates.some((rate: number, unknown: number): boolean => {
+    const value: number = rate * freedoms[unknown]!.scale;
+    return value < bounds.least[unknown]! || value > bounds.most[unknown]!;
+  }))
+    [rates, settled] = find(base, asked, false);
   return {
     pose: ratePose(problem, state.pose, rates),
     answers: answerSpeeds(problem, asked, bends, rates),

@@ -1,16 +1,14 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import type { IAutoMovieResolvedPose } from "@automovie/interface";
 
 import { takeStaged } from "../staged-answers/takeStaged";
 import type { IAskedRange } from "../statement-measuring/IAskedRange";
-import type { IMeasuringScene } from "../statement-measuring/IMeasuringScene";
 import { compareFrames } from "../statement-measuring/compareFrames";
 import { measureAim } from "../statement-measuring/measureAim";
 import { moveFrameColumns } from "../statement-measuring/moveFrameColumns";
 import { offsetMoved } from "../statement-measuring/offsetMoved";
 import { relateHold } from "../statement-measuring/relateHold";
-import { sweepScene } from "../statement-measuring/sweepScene";
 import type { IPoseProblem } from "./IPoseProblem";
+import type { IPoseState } from "./IPoseState";
 import type { ISpeedRow } from "./ISpeedRow";
 
 const NOTHING: IAskedRange = { least: 0, most: 0, leastRate: 0, mostRate: 0 };
@@ -23,11 +21,9 @@ const NOTHING: IAskedRange = { least: 0, most: 0, leastRate: 0, mostRate: 0 };
  * Neither does one that cannot be read, and the problem tells it.
  */
 export function speedRows(
-  { props, ground, freedoms, speeds, findings }: IPoseProblem,
-  pose: IAutoMovieResolvedPose,
+  { props, freedoms, speeds, findings }: IPoseProblem,
+  { scene }: Pick<IPoseState, "scene">,
 ): readonly ISpeedRow[] {
-  if (speeds.length === 0) return [];
-  const scene: IMeasuringScene = sweepScene(ground, pose, props.part.unknowns);
   const found: ISpeedRow[] = [];
   for (const speed of speeds) {
     const { ask, rows } = speed;

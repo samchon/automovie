@@ -37,7 +37,7 @@ const DIRECTIONS: Readonly<Record<string, readonly string[]>> = {
  */
 export function rateRows(
   { props, ranks, freedoms, bodies }: IPoseProblem,
-  { rows, box }: IPoseState,
+  { rows, box }: Pick<IPoseState, "rows" | "box">,
   { rows: held, pressed, atLeast, atMost }: IPoseHold,
   speeds: readonly ISpeedRow[],
 ): readonly (readonly IRateRow[])[] {

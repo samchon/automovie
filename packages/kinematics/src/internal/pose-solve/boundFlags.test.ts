@@ -30,10 +30,7 @@ describe("boundFlags and missed-pose holdPose bypass", (): void => {
     const full = holdPose(
       { freedoms },
       {
-        pose: { bodies: [] },
         rows: [],
-        misses: [],
-        departure: new Float64Array(4),
         ease: {
           bends: Float64Array.of(1, 1, 1, 1),
           weights: Float64Array.of(1, 1, 1, 1),
@@ -41,7 +38,6 @@ describe("boundFlags and missed-pose holdPose bypass", (): void => {
           cost: 0,
         },
         box,
-        findings: [],
       },
     );
     assert.deepEqual([...fast.atLeast], [1, 0, 1, 0]);

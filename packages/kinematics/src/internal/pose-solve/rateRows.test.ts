@@ -29,7 +29,7 @@ describe("rateRows missed-row exclusion", (): void => {
         { phase: 3, rank: 0 },
       ],
     };
-    const state: IPoseState = {
+    const state: Omit<IPoseState, "scene"> = {
       pose: base.near,
       rows: [
         [

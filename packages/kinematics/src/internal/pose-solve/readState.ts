@@ -114,6 +114,7 @@ export function readState(
   }
   return {
     pose,
+    scene,
     rows,
     misses,
     departure,

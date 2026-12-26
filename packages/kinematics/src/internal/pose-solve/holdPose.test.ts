@@ -72,7 +72,7 @@ describe("Incremental Cholesky active-set holdPose", (): void => {
       along: null,
       limit: null,
     };
-    const state: IPoseState = {
+    const state: Omit<IPoseState, "scene"> = {
       pose: { bodies: [] },
       rows: [[row0, row1]],
       misses: [{ most: 0, sum: 0 }],
@@ -118,11 +118,9 @@ describe("Incremental Cholesky active-set holdPose", (): void => {
         rate: 0, drift: 0, weight: 1, change: Float64Array.of(1, share), along: null, limit: null,
       };
       return holdPose({ freedoms }, {
-        pose: { bodies: [] }, rows: [[row]], misses: [{ most: 0, sum: 0 }],
-        departure: Float64Array.of(slope0, slope1),
+        rows: [[row]],
         ease: { cost: 1, weights: Float64Array.of(1, 1), bends: Float64Array.of(1, 1), offsets: Float64Array.of(slope0, slope1) },
         box: { least: Float64Array.of(-1, 0), most: Float64Array.of(1, 0), limits: [null, null, null, null], lines: [], dents: [] },
-        findings: [],
       }).pressed[1]!;
     };
     // Nothing draws a lock in a branch that the row does not move.

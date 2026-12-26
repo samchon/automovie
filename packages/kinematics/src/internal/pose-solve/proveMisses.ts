@@ -1,6 +1,4 @@
 import { takeStaged } from "../staged-answers/takeStaged";
-import type { IMeasuringScene } from "../statement-measuring/IMeasuringScene";
-import { sweepScene } from "../statement-measuring/sweepScene";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
@@ -19,14 +17,10 @@ const PLACES: readonly string[] = ["x", "y", "z"];
  */
 export function proveMisses(
   problem: IPoseProblem,
-  state: Pick<IPoseState, "pose" | "rows">,
+  state: Pick<IPoseState, "pose" | "scene" | "rows">,
 ): readonly IProvenMiss[] {
-  const { props, ground, statements, additions, findings } = problem;
-  const scene: IMeasuringScene = sweepScene(
-    ground,
-    state.pose,
-    props.part.unknowns,
-  );
+  const { ground, statements, additions, findings } = problem;
+  const { scene } = state;
   const found: IProvenMiss[] = [];
   const all: readonly IPoseRow[] = state.rows.flat().filter(
     ({ pair }) => pair < 0,

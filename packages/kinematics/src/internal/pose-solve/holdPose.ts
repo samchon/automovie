@@ -17,7 +17,7 @@ import { boundFlags } from "./boundFlags";
  */
 export function holdPose(
   { freedoms }: Pick<IPoseProblem, "freedoms">,
-  { rows, ease, box }: IPoseState,
+  { rows, ease, box }: Pick<IPoseState, "rows" | "ease" | "box">,
 ): IPoseHold {
   const count: number = freedoms.length;
   const { bends, weights, offsets } = ease;
