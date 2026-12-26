@@ -46,7 +46,7 @@ export function prepareHumanMasterSkin(
       "coordinate" | "locate" | "instantiate"
     >;
     // The default master generator registers non-opaque, non-frozen compiler
-    // queries, so `compiler.model.product` already returns a fresh structuredClone.
+    // queries, so `compiler.model.product` already returns an answer of the caller's own.
     // Custom injected generators may bypass query registration and still need cloning.
     const isolated =
       generator === HUMAN_TEST_MASTER_GENERATOR ? data : structuredClone(data);
