@@ -1,4 +1,5 @@
 import { AutoMovieArchetypeChessBoard, AutoMovieArchetypeChessPiece, AutoMovieArchetypeDie, AutoMovieArchetypePlayingCard, AutoMovieArchetypeTabletopSocialProps as Tabletop } from "@automovie/archetypes";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingPath, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -106,13 +107,13 @@ function tumbles(id: string, out: IAutoMovieVector3, speed: IAutoMovieVector3, e
   const [eighths, slows] = [7, 0.4] as const;
   /** Metres of the middle of the die over the table, on an edge and flat. */
   const [edge, flat] = [DIE / Math.SQRT2, DIE / 2];
-  const falls: number = (speed.y + Math.sqrt(speed.y ** 2 + 2 * STAGE_GRAVITY * (out.y - TOP - edge))) / STAGE_GRAVITY;
-  const pace: number = Math.hypot(speed.x, speed.z);
+  const falls: number = (speed.y + Math.sqrt(speed.y * speed.y + 2 * STAGE_GRAVITY * (out.y - TOP - edge))) / STAGE_GRAVITY;
+  const pace: number = AutoMovieGeometryMath.hypot(speed.x, speed.z);
   const mark = (seconds: number, turned: number, velocity?: IAutoMovieVector3) => {
     const far: number = pace * falls + turned * flat;
     return {
       point: { place: { x: out.x + (speed.x / pace) * far, y: TOP + (turned % 2 === 0 ? edge : flat), z: out.z + (speed.z / pace) * far }, at: at("rolls/release", seconds), velocity },
-      key: { at: at("rolls/release", seconds), rotation: leaning({ yaw: (Math.atan2(speed.x, speed.z) * 180) / Math.PI, pitch: -45 * (turned + 1) }) },
+      key: { at: at("rolls/release", seconds), rotation: leaning({ yaw: (AutoMovieGeometryMath.atan2(speed.x, speed.z) * 180) / Math.PI, pitch: -45 * (turned + 1) }) },
     };
   };
   const rolling = Array.from({ length: eighths - 1 }, (_, index) => mark(falls + slows * (1 - Math.sqrt(1 - (index + 1) / eighths)), index + 1));

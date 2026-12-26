@@ -238,7 +238,7 @@ function chorus(): IStagedCase {
 function celebration(pivot: AutoMovieBodySide): IStagedCase {
   const [seconds, air] = [60 / 124, 0.5] as const;
   const [out, other]: readonly [number, AutoMovieBodySide] = pivot === "left" ? [1, "right"] : [-1, "left"];
-  const apex: number = (STAGE_GRAVITY * (air * seconds) ** 2) / 8;
+  const apex: number = (STAGE_GRAVITY * air * air * seconds * seconds) / 8;
   const hips = (y: number): IAutoMovieMotionPlacing => ({ frame: onPart("a"), in: held(onPart("a"), STAGE_START), place: limbs.legs({ x: 0, y, z: 0 }), facing: 0, spread: { distance: 0.04, angle: 8 } });
   /** Over the ball of the foot that turns, so many degrees toward its side. */
   const round = (degrees: number): IAutoMovieMotionPlacing => ({ ...hips(0.032), place: limbs.legs({ x: 0.097 * out, y: 0.032, z: 0.108 }), facing: degrees > 180 ? out * (degrees - 360) : out * degrees, spread: { distance: 0.05, angle: 12 } });

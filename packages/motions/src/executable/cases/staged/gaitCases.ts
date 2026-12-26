@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
@@ -91,7 +92,7 @@ function meets(name: string, way: walkWay.IWay, gap: number, side: Parameters<ty
 
 /** Along with somebody who walks as fast, at a place that is counted from them. */
 function together(name: string, place: { readonly x: number; readonly z: number }): IStagedCase {
-  const gap: number = Math.hypot(place.x, place.z);
+  const gap: number = AutoMovieGeometryMath.hypot(place.x, place.z);
   const walk = { steps: walkWay.along({ legs: [{ z: 5.4, steps: 9 }] }), by: "leg", seconds: 0.67 } as const;
   const [goes, leads] = [wayCase.walks(walk), wayCase.walks({ ...walk, id: "leads", person: "b" })];
   return companyCase(`gait-${name}`, {

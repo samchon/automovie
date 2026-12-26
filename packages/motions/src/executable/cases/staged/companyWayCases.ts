@@ -1,5 +1,6 @@
 import { attentionParts } from "../../../internal/social/attentionParts";
 import { AutoMovieArchetypeWall } from "@automovie/archetypes";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieFrameReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -111,7 +112,7 @@ function pushes(): IStagedCase {
 /** Eyes and head go to the speaker first, and then the hips on the balls of the feet or only the chest. */
 function attends(pivots: boolean): IStagedCase {
   const [x, z] = pivots ? [1.2, 0.2] : [0.9, 0.9];
-  const degrees: number = (Math.atan2(x, z) * 180) / Math.PI;
+  const degrees: number = (AutoMovieGeometryMath.atan2(x, z) * 180) / Math.PI;
   const [head, ...eyes] = attentionParts("a", onPart("b", "face"));
   const chest = { frame: onPart("a", "chest"), axis: AXES.ahead, toward: onPart("b", "chest"), within: 12, begins: 0.25, arrives: 0.7 } as const;
   const wears: playRows.IShown = pivots ? FACES.listening : FACES.smile;

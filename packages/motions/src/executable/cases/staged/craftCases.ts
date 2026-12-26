@@ -156,7 +156,7 @@ const RADIUS: number = cylinder.bellyDiameter / 2;
 
 /** Half the metres of a mark across the near face of the clay, and how far the clay stands out in its middle. */
 const HALF: number = 0.02;
-const CHORD: number = Math.sqrt(RADIUS ** 2 - HALF ** 2);
+const CHORD: number = Math.sqrt(RADIUS * RADIUS - HALF * HALF);
 
 /** A stand ahead of the sculptor with its edge at the left, and clay on its disc. */
 function stand(): readonly IPlacedModel[] {

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieBodySide, IAutoMovieModelDeclaration, IAutoMovieVector3 } from "@automovie/interface";
 
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
@@ -110,7 +111,7 @@ function canopy(): IAutoMovieModelDeclaration {
   const lines = LINES.map((line) => {
     const [low, rim]: readonly [IAutoMovieVector3, IAutoMovieVector3] = [{ x: SHOULDER * outOf(line.side), y: 0, z: 0 }, onRim(line)];
     const up: IAutoMovieVector3 = { x: rim.x - low.x, y: rim.y + middle, z: rim.z };
-    return { ...line, low, rim, up, length: Math.hypot(up.x, up.y, up.z) };
+    return { ...line, low, rim, up, length: AutoMovieGeometryMath.hypot(up.x, up.y, up.z) };
   });
   return {
     type: "model", location: here(), id: "canopy", name: "open canopy", draw: { family: "canopy", units: {} },
@@ -132,6 +133,6 @@ function canopy(): IAutoMovieModelDeclaration {
 /** Where a line is fast, metres from the middle of the ball. */
 function onRim({ side, ahead }: ILine): IAutoMovieVector3 {
   const [spread, turned] = [(SPREAD * Math.PI) / 180, (ahead * Math.PI) / 180];
-  const out: number = ROUND * Math.sin(spread);
-  return { x: outOf(side) * out * Math.cos(turned), y: ROUND * Math.cos(spread), z: out * Math.sin(turned) };
+  const out: number = ROUND * AutoMovieGeometryMath.sin(spread);
+  return { x: outOf(side) * out * AutoMovieGeometryMath.cos(turned), y: ROUND * AutoMovieGeometryMath.cos(spread), z: out * AutoMovieGeometryMath.sin(turned) };
 }

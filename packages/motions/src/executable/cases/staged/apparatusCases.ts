@@ -1,4 +1,5 @@
 import { AutoMovieArchetypeClimbingRope, AutoMovieArchetypeDoubleScull, AutoMovieArchetypePlyoBox, AutoMovieArchetypePullUpBar } from "@automovie/archetypes";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
@@ -115,7 +116,7 @@ function ropeSwing(): IStagedCase {
   const line = onPart("rope", "line");
   // Positive degrees are those on the side of the platform.
   const hangs = (degrees: number, along: number, back: number): { readonly y: number; readonly z: number } => {
-    const [sine, cosine] = [Math.sin((degrees * Math.PI) / 180), Math.cos((degrees * Math.PI) / 180)];
+    const [sine, cosine] = [AutoMovieGeometryMath.sin((degrees * Math.PI) / 180), AutoMovieGeometryMath.cos((degrees * Math.PI) / 180)];
     return { y: rope.anchor - along * cosine + back * sine, z: -along * sine - back * cosine };
   };
   /** The body on the rope, with both legs ahead. */

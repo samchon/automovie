@@ -1,4 +1,5 @@
 import { AutoMovieArchetypeBall, AutoMovieArchetypeCoin, AutoMovieArchetypeDiscus, AutoMovieArchetypeProjectile, AutoMovieArchetypeVase } from "@automovie/archetypes";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieModelDeclaration, IAutoMovieStagingBody } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
@@ -35,7 +36,7 @@ function thrown({ ahead, up, seconds, spins = 0, from = {} }: { readonly ahead: 
   const count: number = Math.max(2, Math.ceil(Math.abs(spins) * 5));
   return Array.from({ length: count + 1 }, (_, index) => {
     const share: number = index / count, second: number = seconds * share;
-    return { at: (from.at ?? 0) + second, y: (from.y ?? 0) + up * second - (STAGE_GRAVITY * second ** 2) / 2, z: (from.z ?? 0) + ahead * second, pitch: 360 * spins * share, velocity: { x: 0, y: up - STAGE_GRAVITY * second, z: ahead } };
+    return { at: (from.at ?? 0) + second, y: (from.y ?? 0) + up * second - (STAGE_GRAVITY * second * second) / 2, z: (from.z ?? 0) + ahead * second, pitch: 360 * spins * share, velocity: { x: 0, y: up - STAGE_GRAVITY * second, z: ahead } };
   });
 }
 
@@ -59,18 +60,18 @@ const FLIGHTS: Readonly<Record<string, movedCase.IRow>> = {
   // It settles in ever flatter and faster rounds.
   "coin-spins-down": {
     make: make(coin, 0.012),
-    marks: Array.from({ length: 49 }, (_, index) => { const share: number = index / 48; return { at: 3 * share, y: -0.011 * share ** 2, yaw: 90 * index, roll: 90 * share ** 2 }; }),
+    marks: Array.from({ length: 49 }, (_, index) => { const share: number = index / 48; return { at: 3 * share, y: -0.011 * share * share, yaw: 90 * index, roll: 90 * share * share }; }),
   },
   "ball-bounces": {
     make: make(ball, 1.4),
     marks: [...thrown({ ahead: 1.2, up: 0, seconds: 0.534, spins: 0.4 }), ...thrown({ ahead: 1.1, up: 4, seconds: 0.815, from: { at: 0.55, y: -1.4, z: 0.65 } }), ...thrown({ ahead: 1, up: 3, seconds: 0.612, from: { at: 1.38, y: -1.4, z: 1.56 } })],
   },
-  "ball-rolls-out": { make: make(ball, 0), marks: Array.from({ length: 13 }, (_, index) => { const share: number = 1 - (1 - index / 12) ** 2; return { at: index / 3, z: 2.4 * share, pitch: -((2.4 * share) / BALL) * (180 / Math.PI) }; }) },
+  "ball-rolls-out": { make: make(ball, 0), marks: Array.from({ length: 13 }, (_, index) => { const share: number = (index / 12) * (2 - index / 12); return { at: index / 3, z: 2.4 * share, pitch: -((2.4 * share) / BALL) * (180 / Math.PI) }; }) },
   "puck-slides": { make: make(puck, 0), marks: [{ at: 0 }, { at: 1, z: 9.4, yaw: 80 }, { at: 2, z: 17, yaw: 150 }, { at: 3, z: 22.4, yaw: 200 }] },
   "vase-topples": { make: make(vase, 0.8), marks: [{ at: 0, pitch: 0 }, { at: 0.4, z: 0.02, pitch: -20 }, { at: 0.65, y: -0.02, z: 0.1, pitch: -70 }, { at: 0.95, y: -0.55, z: 0.3, pitch: -140 }, { at: 1.02, y: -0.72, z: 0.35, pitch: -160 }] },
-  "discus-flies": { make: make(discus, 1.7), marks: Array.from({ length: 41 }, (_, index) => { const second: number = index / 20; return { at: second, y: 9 * second - (STAGE_GRAVITY * second ** 2) / 2, z: 18 * second, yaw: 80 * index, pitch: 12 }; }) },
+  "discus-flies": { make: make(discus, 1.7), marks: Array.from({ length: 41 }, (_, index) => { const second: number = index / 20; return { at: second, y: 9 * second - (STAGE_GRAVITY * second * second) / 2, z: 18 * second, yaw: 80 * index, pitch: 12 }; }) },
   // Something light sinks to and fro and tips with each turn.
-  "coin-sinks-in-water": { make: make(coin, 1), marks: Array.from({ length: 17 }, (_, index) => ({ at: index / 4, x: 0.05 * Math.sin((Math.PI * index) / 4), y: -0.06 * index, roll: 25 * Math.cos((Math.PI * index) / 4) })) },
+  "coin-sinks-in-water": { make: make(coin, 1), marks: Array.from({ length: 17 }, (_, index) => ({ at: index / 4, x: 0.05 * AutoMovieGeometryMath.sin((Math.PI * index) / 4), y: -0.06 * index, roll: 25 * AutoMovieGeometryMath.cos((Math.PI * index) / 4) })) },
 };
 
 /** Radius of a basketball, metres. */

@@ -1,4 +1,5 @@
 import { AutoMovieArchetypeHighJump, AutoMovieArchetypeLandingMat } from "@automovie/archetypes";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieDirections } from "@automovie/interface";
 
 import { valuesOf } from "../../../internal/expression/valuesOf";
@@ -127,7 +128,7 @@ const RUN: readonly [runWay.IStep, ...runWay.IStep[]] = curved([
 function curved(rows: readonly (readonly [length: number, turn: number, stands: number, flies: number])[]): readonly [runWay.IStep, ...runWay.IStep[]] {
   const [first, ...others] = rows.map(([, turn, stands, flies], index): runWay.IStep => {
     const gone = (part: (radians: number) => number): number => rows.slice(0, index + 1).reduce((sum, [length, degrees]) => sum + length * part((degrees * Math.PI) / 180), 0);
-    return { x: gone(Math.sin), z: gone(Math.cos), turn, stands, flies };
+    return { x: gone(AutoMovieGeometryMath.sin), z: gone(AutoMovieGeometryMath.cos), turn, stands, flies };
   });
   return [first!, ...others];
 }

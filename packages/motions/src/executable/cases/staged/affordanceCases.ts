@@ -1,4 +1,5 @@
 import { AutoMovieArchetypeControl, AutoMovieArchetypeDoor } from "@automovie/archetypes";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieDirections } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
@@ -50,7 +51,7 @@ function opened(): IStagedCase {
       }),
       propAct.home(at("presses/end"), "right", 0.6),
       // The hand is between half a metre and one metre from the hinges.
-      seen.moved("rightPalm", "presses/value0", "swings/end", { least: 0.5 * Math.sin(angle), most: Math.sin(angle) }, AXES.back),
+      seen.moved("rightPalm", "presses/value0", "swings/end", { least: 0.5 * AutoMovieGeometryMath.sin(angle), most: AutoMovieGeometryMath.sin(angle) }, AXES.back),
     ],
   });
 }

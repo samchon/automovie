@@ -1,4 +1,5 @@
 import { AutoMovieArchetypeParallelBars, AutoMovieArchetypePullUpBar, AutoMovieArchetypeStillRings } from "@automovie/archetypes";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieBodySide } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
@@ -88,7 +89,7 @@ function hangs(name: string, seconds: number, hold: IHold = gym(0.6)): IStagedCa
 /** The long body swings under the bar, ahead and back, farther each time, until it reaches some degrees. */
 function swing(amplitude: number, degrees: readonly number[]): IStagedCase {
   const outs: readonly setCase.IPosition[] = degrees.map((angle, index) => {
-    const [ahead, up] = [Math.sin((angle * Math.PI) / 180), 1 - Math.cos((angle * Math.PI) / 180)];
+    const [ahead, up] = [AutoMovieGeometryMath.sin((angle * Math.PI) / 180), 1 - AutoMovieGeometryMath.cos((angle * Math.PI) / 180)];
     return {
       ...HUNG, name: `out${index}`, arrives: index === 0 ? 0.8 : 1.13, hips: limbs.metres({ y: 0.05 + 1.09 * up, z: 0.1 + 1.09 * ahead }), chest: limbs.metres({ z: 0.1 + 0.78 * ahead }),
       feet: SIDES.map((side) => floorWay.raised(`${side}Foot`, limbs.metres({ y: 0.13 + 1.94 * up, z: 0.12 + 1.94 * ahead }))),
