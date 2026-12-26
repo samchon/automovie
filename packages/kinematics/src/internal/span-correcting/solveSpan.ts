@@ -253,7 +253,7 @@ export function solveSpan(
         pieces,
         plan,
         open: openNow,
-        stated: (body, freedom) => origin === undefined || !isLaid(origin, body, freedom) || origin.stated(body, freedom),
+        stated: (body, freedom) => origin === undefined || !isLaid(origin, body, freedom) || origin.starts(body, freedom) !== "rest",
         solved: firsts ?? [...before, ...knots],
         masses: masses.value,
         solids,
@@ -505,16 +505,15 @@ function takeJoints(
 
 /** The target with every coordinate at its rest that began where the movement stood. */
 function fromRest(staging: ITimed["staging"], target: IPosedTarget): IPosedTarget {
-  const { near, stated, stood } = target;
-  if (stood === undefined) return target;
+  const { near, starts } = target;
   return {
     ...target,
-    stated: (body, freedom) => stated(body, freedom) && !stood(body, freedom),
+    starts: (body, freedom) => (starts(body, freedom) === "given" ? "given" : "rest"),
     near: {
       bodies: near.bodies.map((one): IAutoMovieResolvedPose.IBody => ({
         ...one,
         values: one.values.map((value, coordinate) =>
-          stood(one.body, coordinate) ? restNear(staging.bodies[one.body]!.rig, coordinate, value) : value),
+          starts(one.body, coordinate) === "movement" ? restNear(staging.bodies[one.body]!.rig, coordinate, value) : value),
       })),
     },
   };

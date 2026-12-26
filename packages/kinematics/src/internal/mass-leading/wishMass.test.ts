@@ -126,7 +126,7 @@ describe("How explicit mass wishes combine with solved target poses", (): void =
         const laid = [{ body: POST, root: true, coordinates: Int32Array.of(0) }];
         const target: IPosedTarget = {
           second: 0.5, statements: [timed.staging.statements.findIndex(({ statement }) => statement.type === "goal")],
-          open: laid, roots: [POST], laid, knot: { second: 0.5, pose, asked: [], parts: [] }, near: pose, stated: () => false,
+          open: laid, roots: [POST], laid, knot: { second: 0.5, pose, asked: [], parts: [] }, near: pose, starts: () => "rest",
         };
         const wishes = valueOf(wishMass(timed, first.pieces, group, [target]));
         assert.deepEqual(wishes.map(({ second }) => second), [0.3, 0.7]);
@@ -328,7 +328,7 @@ function collectWishes(
     laid,
     knot: { second, pose, asked: [], parts: [] },
     near: pose,
-    stated: () => false,
+    starts: () => "rest",
   };
   return valueOf(wishMass(timed, first.pieces, group, [target]));
 }

@@ -92,7 +92,7 @@ describe("Fitting joint rates at a target without bending its pose", (): void =>
           roots: [],
           laid: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }],
           near: pose,
-          stated: () => false,
+          starts: () => "rest",
           knot: { second: 1, pose, asked: [], parts: [] },
         };
         const plans: readonly IApproachPlan[] = [0, 1].map((freedom) => ({
@@ -182,7 +182,7 @@ describe("Fitting joint rates at a target without bending its pose", (): void =>
           roots: [],
           laid: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }],
           near: pose,
-          stated: () => false,
+          starts: () => "rest",
           knot: { second: 1, pose, asked: [], parts: [] },
         };
         const plans: readonly IApproachPlan[] = [

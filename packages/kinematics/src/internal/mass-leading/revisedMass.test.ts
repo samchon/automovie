@@ -147,7 +147,7 @@ function centre(
     const relation = timed.staging.statements.findIndex(({ statement }) => statement.type === (goal === undefined ? "relation" : "goal"));
     const target: IPosedTarget = {
       second: 0.5, statements: [relation], open: laid, laid, roots: [body],
-      knot: { second: 0.5, pose, asked: [], parts: [] }, near: pose, stated: () => false,
+      knot: { second: 0.5, pose, asked: [], parts: [] }, near: pose, starts: () => "rest",
     };
     // Only the joint comes from the preceding round. Its displaced root must not become a new target.
     const curved = scenario === "curve" || scenario === "carried";

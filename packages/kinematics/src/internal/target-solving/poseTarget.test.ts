@@ -84,13 +84,13 @@ const FREE: IAutoMovieDirections = { x: OPEN, y: OPEN, z: OPEN, turnX: OPEN, tur
 const TURNERS: readonly ITurner[] = [
   {
     // The bar of 1 m turns about X, so its tip stays on x = 0 and is sin 40 degrees high at -40.
-    name: "a bar", rig: createReachRig("bar", ["x"], 1, 0), joint: "h0", site: "tip", shared: -40,
+    name: "a bar", rig: createReachRig("bar", ["x"], 1, 0), joint: "h0", axis: "turn", site: "tip", shared: -40,
     stays: { ...FREE, x: { type: "held", value: 0 } }, lifts: { ...FREE, y: { type: "held", value: 0.6427876096865393 } },
   },
   {
     // A swing keeps the height of the hook, 1.9 + 6.245 sin 30 - 3.113 sin 70 - 1.91 m. The hook is
     // 0.12 + 6.245 cos 30 + 3.113 cos 70 = 6.593 m away from the axis, and sin 40 of that aside at 40 degrees.
-    name: "a machine", rig: createExcavatorRig(1), joint: "swing", site: "hook", shared: 40,
+    name: "a machine", rig: createExcavatorRig(1), joint: "swing", axis: "swing", site: "hook", shared: 40,
     stays: { ...FREE, y: { type: "held", value: 0.187237 } }, lifts: { ...FREE, x: { type: "held", value: 4.237923 } },
   },
 ];
@@ -99,6 +99,7 @@ interface ITurner {
   readonly name: string;
   readonly rig: IAutoMovieRig;
   readonly joint: string;
+  readonly axis: string;
   readonly site: string;
   readonly shared: number;
   readonly stays: IAutoMovieDirections;
@@ -144,6 +145,138 @@ test.each(TURNERS)("a hold does not carry on an angle that a contact which has e
   // A contact of another chain decides nothing here, so the hold keeps its own opening.
   near(apart!.together, 30, TRIAL_SETTING.tolerance.angle, detail);
   near(apart!.alone, 30, TRIAL_SETTING.tolerance.angle, detail);
+});
+
+/** An addition of 20 degrees on the joint of a turner, as long as its staging lasts. */
+const LIFTED: number = 20;
+const lifting = (joint: string): IAutoMovieStagingStatement => ({
+  type: "addition", id: "lifting", during: spanOf(atMoment("begin"), atMoment("end")), ramp: 0,
+  law: { type: "keys", curve: { keys: [{ at: atMoment("begin"), value: LIFTED }] } },
+  on: [{ type: "coordinate", coordinate: { body: "held", of: joint }, factor: 1 }],
+});
+
+test.each(TURNERS)("an addition lies once on a start that already carries it, on $name", ({ rig, joint, site, stays }: ITurner): void => {
+  // The wish holds at every angle of the joint, so nothing takes back what is added too often.
+  const answers: number[] = [0, 10].map((start: number): number => {
+    const timed: ITimed = timeStaging({
+      ...TRIAL_SETTING, id: "wished", end: atMoment("end"),
+      bodies: [placeBody("held", rig, { values: [{ of: joint, value: start }] }, true)],
+      statements: [
+        momentAt("begin", 0), momentAt("middle", 1), momentAt("end", 2),
+        {
+          type: "goal", id: "wish", when: { type: "moment", at: atMoment("middle") }, by: [{ body: "held", of: joint }],
+          aim: { type: "frame", in: TRIAL_WORLD, frame: onBody("held", site), hold: stays },
+        },
+        lifting(joint),
+      ],
+    });
+    const base = acceptStaged(playMovement(timed, { ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [] }));
+    const wish: number = timed.staging.statements.findIndex(({ statement }: IAutoMovieResolvedStatement): boolean => statement.id === "wish");
+    const answer: IPosedTarget | null = acceptStaged(poseTarget(
+      timed, base, { second: 1, statements: [wish], open: [{ body: 0, root: false, coordinates: Int32Array.of(0) }], roots: [] }, [], [], [],
+    ));
+    assert.ok(answer);
+    return answer.knot.pose.bodies[0]!.values[0]!;
+  });
+  [LIFTED, 10 + LIFTED].forEach((expected, index) => near(answers[index]!, expected, TRIAL_SETTING.tolerance.angle, JSON.stringify(answers)));
+});
+
+test.each(["x", "y"] as const)("a joint still begins where the movement stands when the addition of another one is laid on, on hinges about %s", (axis): void => {
+  const timed: ITimed = timeStaging({
+    ...TRIAL_SETTING, id: "sources", end: atMoment("end"),
+    bodies: [placeBody("held", createReachRig("held", [axis, axis], 1, 0), { values: [{ of: "h0", value: 30 }] }, true)],
+    statements: [
+      momentAt("begin", 0), momentAt("middle", 1), momentAt("end", 2),
+      {
+        type: "goal", id: "wish", when: { type: "moment", at: atMoment("middle") }, by: [{ body: "held", of: "h0" }],
+        aim: { type: "frame", in: TRIAL_WORLD, frame: onBody("held", "tip"), hold: { ...FREE, [axis]: { type: "held", value: 0 } } },
+      },
+      lifting("h1"),
+    ],
+  });
+  const base = acceptStaged(playMovement(timed, { ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [] }));
+  const wish: number = timed.staging.statements.findIndex(({ statement }: IAutoMovieResolvedStatement): boolean => statement.id === "wish");
+  const answer: IPosedTarget | null = acceptStaged(poseTarget(
+    timed, base, { second: 1, statements: [wish], open: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }], roots: [] }, [], [], [],
+  ));
+  assert.ok(answer);
+  const [first, second] = answer.near.bodies[0]!.values;
+  near(first!, 30, TRIAL_SETTING.tolerance.angle, "where it stands");
+  near(second!, LIFTED, TRIAL_SETTING.tolerance.angle, "its rest with the addition");
+  assert.deepEqual([0, 1].map((coordinate) => answer.starts(0, coordinate)), ["movement", "given"]);
+});
+
+test.each(TURNERS)("an addition lies once on each posture that a hold carries on, on $name", ({ rig, joint, site, stays }: ITurner): void => {
+  const timed: ITimed = timeStaging({
+    ...TRIAL_SETTING, id: "carried", end: atMoment("end"),
+    bodies: [placeBody("held", rig, { values: [{ of: joint, value: 30 }] }, true)],
+    statements: [
+      momentAt("begin", 0), momentAt("take", 1), momentAt("release", 2), momentAt("end", 3),
+      { type: "relation", id: "stay", during: spanOf(atMoment("take"), atMoment("release")), a: TRIAL_WORLD, b: onBody("held", site), meet: "frames", hold: stays },
+      lifting(joint),
+    ],
+  });
+  const base = acceptStaged(playMovement(timed, { ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [] }));
+  const relation: number = timed.staging.statements.findIndex(({ statement }: IAutoMovieResolvedStatement): boolean => statement.id === "stay");
+  const solved: ISolvedKnot[] = [];
+  for (const second of [1, 1.5, 2]) {
+    const answer: IPosedTarget | null = acceptStaged(poseTarget(
+      timed, base, { second, statements: [relation], open: [{ body: 0, root: false, coordinates: Int32Array.of(0) }], roots: [] }, [], solved, [],
+    ));
+    assert.ok(answer);
+    solved.push(answer.knot);
+  }
+  const angles: number[] = solved.map(({ pose }): number => pose.bodies[0]!.values[0]!);
+  for (const one of angles) near(one, 30 + LIFTED, TRIAL_SETTING.tolerance.angle, JSON.stringify(angles));
+});
+
+test.each(TURNERS)("a wish at the end of a hold already contains the addition there, on $name", ({ rig, joint, axis, site, stays }: ITurner): void => {
+  const timed: ITimed = timeStaging({
+    ...TRIAL_SETTING, id: "closing", end: atMoment("end"),
+    bodies: [placeBody("held", rig, { values: [{ of: joint, value: 30 }] }, true)],
+    statements: [
+      momentAt("begin", 0), momentAt("middle", 0.5), momentAt("late", 1), momentAt("end", 2),
+      { type: "relation", id: "stay", during: spanOf(atMoment("begin"), atMoment("late")), a: TRIAL_WORLD, b: onBody("held", site), meet: "frames", hold: stays },
+      goalOnValue({ id: "closes", at: atMoment("late"), body: "held", of: joint, axis, value: -40, spread: 0 }),
+      lifting(joint),
+    ],
+  });
+  const base = acceptStaged(playMovement(timed, { ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [] }));
+  const relation: number = timed.staging.statements.findIndex(({ statement }: IAutoMovieResolvedStatement): boolean => statement.id === "stay");
+  const answer: IPosedTarget | null = acceptStaged(poseTarget(
+    timed, base, { second: 0.5, statements: [relation], open: [{ body: 0, root: false, coordinates: Int32Array.of(0) }], roots: [] }, [], [], [],
+  ));
+  assert.ok(answer);
+  near(answer.knot.pose.bodies[0]!.values[0]!, -40, TRIAL_SETTING.tolerance.angle, "the angle that the end wishes");
+});
+
+test.each(["x", "y"] as const)("an addition lies once on the posture of the moment beside it, on hinges about %s", (axis): void => {
+  // Two contacts at once decide the arm, so the second joint begins at its angle of the moment before.
+  const hold: IAutoMovieDirections = { ...FREE, [axis]: { type: "held", value: 0 } };
+  const timed: ITimed = timeStaging({
+    ...TRIAL_SETTING, id: "beside", end: atMoment("end"),
+    bodies: [placeBody("held", createReachRig("held", [axis, axis], 1, 0), {}, true)],
+    statements: [
+      momentAt("begin", 0), momentAt("middle", 0.5), momentAt("end", 1),
+      ...["stay", "also"].map((id): IAutoMovieStagingStatement => ({
+        type: "relation", id, during: spanOf(atMoment("begin"), atMoment("end")), a: TRIAL_WORLD, b: onBody("held", "tip"), meet: "frames", hold,
+      })),
+      goalOnValue({ id: "bends", at: atMoment("middle"), body: "held", of: "h0", axis: "turn", value: -45, spread: 0 }),
+      lifting("h1"),
+    ],
+  });
+  const base = acceptStaged(playMovement(timed, { ...acceptStaged(layBase(timed)), led: [], corrections: [], masses: [] }));
+  const relations: number[] = timed.staging.statements.flatMap(({ statement }, index) => (statement.type === "relation" ? [index] : []));
+  const solved: ISolvedKnot[] = [];
+  for (const second of [0.5, 1]) {
+    const answer: IPosedTarget | null = acceptStaged(poseTarget(
+      timed, base, { second, statements: relations, open: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }], roots: [] }, [], solved, [],
+    ));
+    assert.ok(answer);
+    solved.push(answer.knot);
+  }
+  const angles: number[] = solved.map(({ pose }): number => pose.bodies[0]!.values[1]!);
+  for (const one of angles) near(one, LIFTED, TRIAL_SETTING.tolerance.angle, JSON.stringify(angles));
 });
 
 /** A wish at the middle of a staging for the first joint of a body, which rests at 0, and a start that serves it. */
@@ -209,6 +342,9 @@ test.each(WISHERS)("$name that holds where the joint stands begins there, and on
   assert.deepEqual([stays, goes, led, left, rests].map((one) => one.near), [serves, 0, serves, 0, 0], detail);
   // A start that serves the wish is its answer too, whoever has led the joint there.
   for (const { answer } of [stays, led]) near(answer, serves, TRIAL_SETTING.tolerance.angle, detail);
+  // A joint that stands beside its rest by less than any tolerance gets the answer of one at its rest.
+  const beside = read(1e-9, null);
+  near(beside.answer, rests.answer, TRIAL_SETTING.tolerance.angle, JSON.stringify({ beside, rests }));
   // A wish is measured once more at most, and never for a joint that is at its rest.
   assert.deepEqual([stays, goes, led, left].map(({ measured }) => measured - rests.measured), [1, 1, 1, 1], detail);
 });

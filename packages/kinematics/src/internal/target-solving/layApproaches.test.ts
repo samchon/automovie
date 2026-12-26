@@ -435,7 +435,7 @@ describe("Dependency-gated movement replays in layApproaches", (): void => {
         laid: [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
         knot: { second: 0.5, pose: armPoseAt(-45, heldPos), asked: [], parts: [] },
         near: armPoseAt(0, { x: 0, y: 0.2, z: 1 }),
-        stated: () => false,
+        starts: () => "rest",
       },
       makeTarget(1.0, [stmt("propOut")], [1], armPoseAt(-45, { x: 0, y: 1.0, z: 1.5 })),
       {
@@ -452,7 +452,7 @@ describe("Dependency-gated movement replays in layApproaches", (): void => {
         ],
         knot: { second: 1.5, pose: armPoseAt(0, { x: 0, y: 1.2, z: 1.8 }), asked: [], parts: [] },
         near: armPoseAt(-45, { x: 0, y: 1.0, z: 1.5 }),
-        stated: () => false,
+        starts: () => "rest",
       },
     ];
     const plans: readonly IApproachPlan[] = planApproaches(timed, 0, targets);
@@ -491,7 +491,7 @@ function makeTarget(
     laid: open,
     knot: { second, pose, asked: [], parts: [] },
     near: pose,
-    stated: () => false,
+    starts: () => "rest",
   };
 }
 
