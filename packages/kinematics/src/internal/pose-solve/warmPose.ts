@@ -16,6 +16,7 @@ import type {
 import { AutoMovieKinematicsReach } from "../../services/AutoMovieKinematicsReach";
 import { frameOfLink } from "../frame-moving/frameOfLink";
 import { placeFrame } from "../frame-reading/placeFrame";
+import type { IMeasuringScene } from "../statement-measuring/IMeasuringScene";
 import { sweepScene } from "../statement-measuring/sweepScene";
 import type { IPoseProblem } from "./IPoseProblem";
 import { hingeTurn } from "./hingeTurn";
@@ -43,7 +44,9 @@ export function warmPose(
   const { ground, statements, bodies, freedoms } = problem;
   if (bodies.length === 0 || statements.length === 0) return null;
 
-  const scene = sweepScene(ground, pose, []);
+  let swept: IMeasuringScene | null = null;
+  /** The pose as it stands, swept once a place is asked. */
+  const standing = (): IMeasuringScene => (swept ??= sweepScene(ground, pose, []));
   const rootShifts: Map<number, Vector> = new Map();
   const targetsByBody: Map<number, IChainTarget[]> = new Map();
   const bodyByStaging: Map<number, number> = new Map(
@@ -78,7 +81,7 @@ export function warmPose(
       if (ask.type === "place" && ask.shift && ask.frame.type === "fixed") {
         if (!frameMoves(ask.frame)) continue;
         if (ask.in.type === "fixed" && frameMoves(ask.in)) continue;
-        const placedIn = placeFrame(scene.placing, ask.in);
+        const placedIn = placeFrame(standing().placing, ask.in);
         if (!placedIn.success) continue;
         frame = ask.frame;
         targetWorld = V.add(
@@ -95,8 +98,8 @@ export function warmPose(
         if (aMoves === bMoves) continue;
         const moving = bMoves ? ask.b : ask.a;
         if (moving.type !== "fixed") continue;
-        const first = placeFrame(scene.placing, ask.a);
-        const second = placeFrame(scene.placing, ask.b);
+        const first = placeFrame(standing().placing, ask.a);
+        const second = placeFrame(standing().placing, ask.b);
         if (!first.success || !second.success) continue;
         const a = first.value.at;
         const b = second.value.at;
@@ -122,7 +125,7 @@ export function warmPose(
       const bodyPlace: number = bodyByStaging.get(frame.body)!;
       const own: IPoseProblem.IBody = bodies[bodyPlace]!;
       if (frame.link === 0 && own.root) {
-        const placed = placeFrame(scene.placing, frame);
+        const placed = placeFrame(standing().placing, frame);
         if (placed.success && !rootShifts.has(bodyPlace))
           rootShifts.set(bodyPlace, V.subtract(targetWorld, placed.value.at.position));
         continue;
@@ -147,6 +150,7 @@ export function warmPose(
   }
   if (targetsByBody.size === 0) return null;
 
+  const scene: IMeasuringScene = standing();
   const step: Float64Array = new Float64Array(freedoms.length);
   let changed: boolean = false;
 
