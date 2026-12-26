@@ -19,6 +19,7 @@ import { AutoMovieHumanPreparedSkin as Skin } from "../../skeleton/skin/AutoMovi
 import { garmentWearer } from "../garment-wearer/garmentWearer";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { createHumanTubeConstruction } from "../test/skin-rig/createHumanTubeConstruction";
+import { admitFigureBranches } from "./admitFigureBranches";
 
 const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const root = { position: origin, rotation: Q.identity() };
@@ -154,6 +155,28 @@ test("branches preserve valid siblings and report every missing, duplicate and c
   } finally {
     compiler.close();
   }
+});
+
+test("branches require usable axes, masses, sections and membrane spans", () => {
+  const reversed = { at: 0, outline: [...horn.sections[0]!.outline].reverse() };
+  const long = Number.MAX_VALUE;
+  const result = admitFigureBranches([
+    { ...horn, id: "zero", frame: { position: origin, rotation: { ...origin, w: 0 } },
+      turns: [{ ...turn, direction: origin, range: { least: 1, most: 2 } }] },
+    { ...wing, mass: { ...wing.mass!, moments: { ...origin, z: -1 } },
+      membrane: { corner: 0, edge: [wing.sections[0]!.outline[0]!, { x: 1, y: 0 }] } },
+    { ...horn, id: "reversed", sections: [reversed, ring(0, 1)] },
+    { ...horn, id: "overflow", sections: [ring(0, long), ring(1, 1)],
+      membrane: { corner: 0, edge: [{ x: -long, y: 0 }, { x: 2, y: 0 }] } },
+    { ...horn, turns: [{ ...turn, direction: { x: long, y: long, z: 0 } }] },
+  ], new Set(["head", "chest"]), "human.rig");
+  assert.deepEqual(result.warnings.map(({ segments }) => segments.slice(1)), [
+    [0, "turns", 0, "range"], [0, "turns", 0, "direction"], [0, "frame"],
+    [1, "membrane", "edge", 0], [1, "mass"], [2, "sections", 0, "outline"],
+    [2, "sections", 1, "at"], [3, "sections", 0, "outline"], [3, "membrane", "edge", 0],
+  ]);
+  assert.deepEqual(result.value.map(({ id }) => id), ["crown"]);
+  assert.deepEqual(result.value[0]!.turns![0]!.direction, V.normalize({ x: 1, y: 1, z: 0 }));
 });
 
 test("branch poses, normalized bindings and shared membrane edges survive a reverse seek and archive", () => {
