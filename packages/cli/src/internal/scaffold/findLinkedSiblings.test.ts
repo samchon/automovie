@@ -34,6 +34,14 @@ test("finds siblings by manifest name for every local protocol, whatever their f
           "@studio/gear": `${protocol}:../sdk/장비`,
         },
       );
+    // Two links into one folder find each package once, in the protocol of the first link.
+    assert.deepEqual(
+      [...findLinkedSiblings(film, ["link:../sdk/cli", "file:../sdk/compiler", "file:../packages/shared"])].sort(),
+      [
+        ["@automovie/compiler", "link:../sdk/compiler"], ["@studio/gear", "link:../sdk/장비"],
+        ["automovie", "link:../sdk/cli"], ["shared", "file:../packages/shared"],
+      ],
+    );
     // Ranges, archives and folders without a package point to no siblings.
     assert.equal(
       findLinkedSiblings(film, [

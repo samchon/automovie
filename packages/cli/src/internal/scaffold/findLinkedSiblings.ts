@@ -20,13 +20,16 @@ export function findLinkedSiblings(
   specifiers: Iterable<string>,
 ): ReadonlyMap<string, string> {
   const siblings: Map<string, string> = new Map();
+  // The first specifier of a name counts, so a folder that was listed gives nothing new.
+  const listed: Set<string> = new Set();
   for (const specifier of specifiers) {
     const [, protocol, target]: readonly (string | undefined)[] =
       LOCAL.exec(specifier) ?? [];
     if (protocol === undefined || target === undefined) continue;
     const linked: string = path.resolve(directory, target);
-    if (readPackageName(linked) === null) continue;
     const parent: string = path.dirname(linked);
+    if (listed.has(parent) || readPackageName(linked) === null) continue;
+    listed.add(parent);
     for (const entry of fs.readdirSync(parent)) {
       const folder: string = path.join(parent, entry);
       const name: string | null = readPackageName(folder);
