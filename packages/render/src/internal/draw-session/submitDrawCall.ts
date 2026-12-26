@@ -51,7 +51,6 @@ import { readDrawResultParts } from "./readDrawResultParts";
 import { readDrawnFilmCameras } from "./readDrawnFilmCameras";
 import { readFramePicks } from "./readFramePicks";
 import { readPlacedSteps } from "./readPlacedSteps";
-import { refuseSceneRecomposition } from "./refuseSceneRecomposition";
 import { restoreDrawPlacement } from "./restoreDrawPlacement";
 import { updateInspectionTransforms } from "./updateInspectionTransforms";
 
@@ -60,22 +59,13 @@ import { updateInspectionTransforms } from "./updateInspectionTransforms";
  * resolving once the readback is queued. The submitted call's bytes and
  * metadata arrive through `parts`, into an output buffer taken from
  * `loaded.packedBuffers`. The page's scene and inspection belong to this call
- * until it resolves. A view or a selection that a scene drawn only as composed
- * does not allow rejects before anything is placed.
+ * until it resolves.
  */
 export async function submitDrawCall(
   loaded: ILoaded,
   call: IAutoMovieDrawCall,
   deep?: "srgb" | "pq" | "hlg",
 ): Promise<ISubmittedDrawCall> {
-  // The page is the last place before a picture, whatever host asked for it.
-  const refused: ReturnType<typeof refuseSceneRecomposition> =
-    refuseSceneRecomposition(loaded.name, loaded.scene, {
-      views: [call.view],
-      inspection: call.request,
-    });
-  if (refused.length !== 0)
-    throw new Error(refused.map(({ reason }): string => reason).join("\n"));
   const drawing: ReturnType<typeof openDrawing> = openDrawing(loaded.scene.scene);
   try {
     return await submit(loaded, call, drawing, deep);

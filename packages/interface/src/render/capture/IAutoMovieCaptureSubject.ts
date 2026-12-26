@@ -66,14 +66,6 @@ export interface IAutoMovieCaptureSubject
   views: string[];
 
   /**
-   * Whether the subject is drawn only as its author composed it: through `film`
-   * and its own views, which `views` then lists alone, with nothing left out, cut
-   * away or shown through what covers it. A request that asks for more is refused
-   * before a picture is drawn. Omission allows every view and selection.
-   */
-  asComposed?: boolean;
-
-  /**
    * Every drawn object with its identity path and its world-space box in
    * metres, which a sweep groups into units and neighbours.
    */

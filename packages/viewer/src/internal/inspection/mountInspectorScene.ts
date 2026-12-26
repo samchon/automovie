@@ -96,9 +96,7 @@ import { writeInspectorInspection } from "./writeInspectorInspection";
  * newest request's inspection, sets the playhead's duration and second,
  * reports `ready` and schedules the first frame. When the scene refuses the
  * inspection, the mount applies the inspection of the request that asks for
- * nothing and reports the refusal through `refused`. A subject drawn only as
- * composed has a request for another view or a selection refused in the same way,
- * before anything of it is drawn.
+ * nothing and reports the refusal through `refused`.
  *
  * Each frame advances a playing playhead by the wall time since the last
  * frame, or by what its sound has played while the sound is on, follows the
@@ -311,13 +309,6 @@ export function mountInspectorScene(
       let applied: IAutoMovieCapturePlanRequest = wanted;
       let inspection: IAutoMovieRenderInspectionHandle;
       let refusal: string | null = null;
-      const recomposed: readonly IAutoMovieCaptureAdmissionError[] =
-        AutoMovieRenderDraw.refuseRecomposition(props.name, instance, wanted);
-      if (recomposed.length !== 0) {
-        applied = { ...readInspectorAddress(""), subject: wanted.subject };
-        refusal = recomposed.map(({ reason }) => reason).join("\n");
-        wanted = applied;
-      }
       try {
         inspection = inspectInspectorRequest({
           ...{ instance, renderer, marks },
@@ -390,12 +381,7 @@ export function mountInspectorScene(
         sound.turn(audible);
       }
       report.ready(facts);
-      if (refusal !== null)
-        report.refused(
-          applied,
-          refusal,
-          recomposed.length === 0 ? undefined : recomposed,
-        );
+      if (refusal !== null) report.refused(applied, refusal);
       report.legend([...inspection.legend]);
       live.frame = host.requestFrame(frame);
     } catch (error) {
@@ -1484,13 +1470,6 @@ export function mountInspectorScene(
       const now: IInspectorLive | undefined = live;
       if (now === undefined) return;
 
-      const recomposed: readonly IAutoMovieCaptureAdmissionError[] =
-        AutoMovieRenderDraw.refuseRecomposition(props.name, now.instance, request);
-      if (recomposed.length !== 0) {
-        wanted = now.applied;
-        report.refused(now.applied, recomposed.map(({ reason }) => reason).join("\n"), recomposed);
-        return;
-      }
       const next: ReturnType<typeof firstSecond> = firstSecond(request, now.instance);
       if (!next.success) {
         wanted = now.applied;

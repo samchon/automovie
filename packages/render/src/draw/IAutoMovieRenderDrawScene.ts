@@ -100,17 +100,6 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
   >;
 
   /**
-   * Draw the scene only as composed: through `camera` and `views`, with nothing
-   * left out, cut away or shown through what covers it.
-   *
-   * A capture, a preview, the draw page and the inspector then refuse every other
-   * view, and `parts`, `hide`, `surface`, `section`, `xray`, `sweep` and `stages`,
-   * before a picture is drawn. Passes, marks, labels and colours stay. Omission
-   * allows every view and selection.
-   */
-  asComposed?: boolean;
-
-  /**
    * The font of the labels, legends and captions stamped on its captures, decoded
    * by `AutoMovieExchange` or `AutoMovieRenderTypography.decodeFontSources`.
    *

@@ -166,46 +166,6 @@ describe("scene mount lifecycle", () => {
     }
   });
 
-  test("draws a subject only as composed, whatever a request asks before or after it arrives", async (): Promise<void> => {
-    for (const asked of ["views=front", "views=0,1,4:0,1,0", "hide=prop", "parts=hero", "section=x:0", "xray", "surface=0", "sweep=*"]) {
-      const host = new InspectorMountRecording.Host();
-      const subject = new InspectorMountRecording.Subject(2);
-      const report = new InspectorMountRecording.Report();
-      const mounted = mountInspectorScene({
-        name: "recorded",
-        subject: { create: async () => Object.assign(await subject.create(), { asComposed: true }) },
-        request: readInspectorAddress(asked),
-        playhead: new AutoMovieViewerInspectorPlayhead(),
-        ...{ host, report },
-      });
-      try {
-        await subject.arrive();
-        // The first request is replaced by the one that asks for nothing.
-        assert.equal(report.refusals.length, 1, asked);
-        const [kept, reason] = report.refusals[0]!;
-        assert.match(reason, /recorded is drawn only as composed/u);
-        assert.deepEqual(kept.views, ["film"]);
-        const renderer = host.renderers[0]!;
-        await host.run(0);
-        assert.equal(renderer.renders, 1);
-
-        mounted.apply(readInspectorAddress(asked));
-        await host.run(16);
-        assert.equal(report.refusals.length, 2, asked);
-        assert.equal(report.refusals[1]![0], kept);
-        assert.equal(renderer.renders, 1);
-
-        // A pass of its own picture is drawn.
-        mounted.apply(readInspectorAddress("shade=clay"));
-        await host.run(32);
-        assert.deepEqual([report.refusals.length, renderer.renders], [2, 2]);
-        assert.deepEqual(report.errors, []);
-      } finally {
-        mounted.dispose();
-      }
-    }
-  });
-
   test("holds other seeks and drawing while a seek is pending, then seeks the newest second", async (): Promise<void> => {
     const { host, playhead, report, subject, mounted } = await mountRecorded(
       readInspectorAddress("marks=contact*&at=1"),

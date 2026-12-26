@@ -24,8 +24,7 @@ import { describeRenderPasses } from "../render-passes/describeRenderPasses";
  * second, such as a case that samples only its own instants.
  *
  * Named instants are the subject's own, copied. Views are the subject's own
- * names, then the inspection's named viewpoints, which a scene drawn only as
- * composed does not offer. Drawables are the inspection
+ * names, then the inspection's named viewpoints. Drawables are the inspection
  * paths of the drawn objects, one world box per distinct path, the union of the
  * boxes of every object sharing it; an object with an empty box is left out.
  * A drawable also lists the identity paths of its objects that differ from its
@@ -95,13 +94,10 @@ export function describeDrawScene(
     ...(scene.cut === undefined ? {} : { cut: scene.cut }),
     views: [...new Set<string>([
       ...Object.keys(scene.views ?? {}),
-      ...(scene.asComposed === true
-        ? []
-        : INSPECTION_NAMED_VIEWPOINTS.map(
-            (viewpoint: IAutoMovieRenderViewerViewpoint): string => viewpoint.id,
-          )),
+      ...INSPECTION_NAMED_VIEWPOINTS.map(
+        (viewpoint: IAutoMovieRenderViewerViewpoint): string => viewpoint.id,
+      ),
     ])],
-    ...(scene.asComposed === true ? { asComposed: true } : {}),
     drawables: [...boxes].map(
       ([path, box]: [string, THREE.Box3]): IAutoMovieInspectionDrawable => ({
         path,

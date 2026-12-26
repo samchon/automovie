@@ -2,7 +2,6 @@ import type {
   IAutoMovieAssertProductionVideoProfileProps,
   IAutoMovieAuditEncodedPresentationExpected,
   IAutoMovieAuditEncodedPresentationProbe,
-  IAutoMovieCaptureAdmissionError,
   IAutoMovieCapturePlanRequest,
   IAutoMovieCaptureSubject,
   IAutoMovieDeliveryContentAudit,
@@ -536,9 +535,7 @@ export namespace AutoMovieHostRender {
     /** Preview output or diagnostic findings. */
     result: IAutoMovieResult<
       IDraftOutput,
-      | IAutoMovieCaptureAdmissionError
-      | IAutoMovieInspectionViewError
-      | IAutoMovieVideoEncodingError,
+      IAutoMovieInspectionViewError | IAutoMovieVideoEncodingError,
       null
     >;
   }

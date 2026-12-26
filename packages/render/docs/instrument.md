@@ -44,8 +44,6 @@ A named direction may be orthographic for scale-true lengths, and may frame only
 
 A named direction uses one camera fitted across the planned times. A follow view fits each time separately. Use trails to track travel in follow views.
 
-A draw scene that states `asComposed` is drawn only through its delivery camera and its own `views`, and whole. The capture plan, the preview, the draw page and the inspector refuse every other view, and `parts`, `hide`, `surface=0`, `section`, `xray`, `sweep` and `stages`, before a picture is drawn. The inspector has no free camera for it. Passes, marks and labels stay as they are.
-
 Reuse each recorded camera's fixed request text in later [comparisons](../../../.agents/skills/visual-debugging/comparison.md#matched-cells).
 
 A pass combines shade and marks. It can hide or section surfaces or draw marks through them. Set mark width in output pixels. Keep the same camera across passes of a view.
@@ -63,7 +61,6 @@ Plan cells before drawing, ordered by selection, time, view and pass, with stabl
 The plan refuses, naming the cause:
 
 - a view the subject does not offer;
-- a view or a selection that recomposes a subject drawn only as composed;
 - a mark kind the subject does not supply;
 - a sweep that matches nothing;
 - a time outside the subject;

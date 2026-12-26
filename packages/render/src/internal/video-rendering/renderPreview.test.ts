@@ -23,7 +23,7 @@ test("feeds exactly the source interval through the selected diagnostic view and
     );
   const video = requireVideoValue(await renderPreview({
     session: {
-      subject: { name: "film", durationSeconds: 12, views: [] },
+      subject: { durationSeconds: 12 },
       draw: async (call: IAutoMovieDrawCall): Promise<Pick<IAutoMovieDrawnPicture, "picture">> => {
         const value: number = calls.push(call);
         const pixels: Uint8ClampedArray = new Uint8ClampedArray(16).fill(value);
@@ -66,7 +66,7 @@ test("returns the encoder's original failure and releases an interrupted stream"
   let aborted: number = 0;
   const result: Awaited<ReturnType<typeof renderPreview>> = await renderPreview({
     session: {
-      subject: { name: "film", durationSeconds: 3, views: [] },
+      subject: { durationSeconds: 3 },
       draw: async (): Promise<Pick<IAutoMovieDrawnPicture, "picture">> => {
         ++drawn;
         return { picture: { width: 2, height: 2, pixels: new Uint8ClampedArray(16) } };
@@ -100,7 +100,7 @@ function followPreview(
 ): IAutoMovieRenderPreviewProps {
   return {
     session: {
-      subject: { name: "film", durationSeconds: 5, views: ["door"] },
+      subject: { durationSeconds: 5 },
       async draw(
         call: IAutoMovieDrawCall,
       ): Promise<Pick<IAutoMovieDrawnPicture, "picture">> {
@@ -211,33 +211,6 @@ test("rejects invalid draft clocks, rasters and views before opening a stream or
   }
   assert.equal(opened, 0);
   assert.equal(calls.length, 0);
-});
-
-test("opens no stream for a subject drawn only as composed when asked for another view or a selection", async (): Promise<void> => {
-  const calls: IAutoMovieDrawCall[] = [];
-  const preview: IAutoMovieRenderPreviewProps = { ...followPreview(calls, []), view: "door" };
-  preview.session.subject = { ...preview.session.subject, asComposed: true };
-  const begin: IAutoMovieRenderPreviewProps["streamEncode"]["begin"] = preview.streamEncode.begin;
-  let opened: number = 0;
-  preview.streamEncode.begin = (...given) => {
-    ++opened;
-    return begin(...given);
-  };
-  const cases: readonly [Partial<IAutoMovieRenderPreviewProps>, string][] = [
-    [{ view: "side" }, "request.views[0]"],
-    [{ request: { ...preview.request, hide: ["actor"] } }, "request.inspection.hide"],
-  ];
-  for (const [changes, path] of cases) {
-    const refused: Awaited<ReturnType<typeof renderPreview>> =
-      await renderPreview({ ...preview, ...changes });
-    assert.equal(refused.success, false);
-    assert.deepEqual(refused.errors.map((error) => [error.kind, error.path]), [["capture-admission", path]]);
-  }
-  assert.deepEqual([opened, calls.length], [0, 0]);
-
-  // Its own camera is drawn as before.
-  requireVideoValue(await renderPreview(preview));
-  assert.deepEqual([opened, calls.length], [1, 45]);
 });
 
 test("keeps the failing source time and both causes when drawing and aborting a slow draft fail", async (): Promise<void> => {

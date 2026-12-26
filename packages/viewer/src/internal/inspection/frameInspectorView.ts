@@ -8,7 +8,6 @@ import * as THREE from "three";
 
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
 import type { IInspectorLive } from "./IInspectorLive";
-import { COMPOSED_INSPECTOR_VIEW } from "./COMPOSED_INSPECTOR_VIEW";
 import { UNDRAWN_INSPECTOR_VIEW } from "./UNDRAWN_INSPECTOR_VIEW";
 import { findInspectorCamera } from "./findInspectorCamera";
 
@@ -32,7 +31,6 @@ export function frameInspectorView(
     view,
   );
   if (now === undefined || record === undefined) return UNDRAWN_INSPECTOR_VIEW;
-  if (now.instance.asComposed === true) return COMPOSED_INSPECTOR_VIEW;
   const { instance, inspection }: typeof now = now;
   const bounds: IBounds | null = inspection.bounds();
   if (bounds === null)

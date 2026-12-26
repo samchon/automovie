@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCaptureAdmissionError,
   IAutoMovieCapturePlanRequest,
   IAutoMovieDeliveryDecodeError,
   IAutoMovieInspectionViewError,
@@ -68,9 +67,7 @@ export async function runRenderCommand(
   if (outcome.type === "draft") {
     const draft: IAutoMovieResult<
       AutoMovieHostRender.IDraftOutput,
-      | IAutoMovieCaptureAdmissionError
-      | IAutoMovieInspectionViewError
-      | IAutoMovieVideoEncodingError,
+      IAutoMovieInspectionViewError | IAutoMovieVideoEncodingError,
       null
     > = outcome.result;
     for (const warning of draft.warnings ?? [])
