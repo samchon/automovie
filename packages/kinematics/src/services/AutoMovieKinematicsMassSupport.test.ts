@@ -18,6 +18,13 @@ const measure = (contacts: readonly AutoMovieKinematicsMassSupport.IContact[], m
     acceleration: zero, turning: zero, force: zero, moment: zero, contacts, tolerance: 1e-6, loads: true, ...more,
   });
 
+/** How far the region reaches ahead or back along x, by its edge there. */
+const reachAlong = (edges: AutoMovieKinematicsMassSupport.ISupport["edges"], way: 1 | -1): number => {
+  const edge = edges.find(({ normal }) => way * normal.x > 0.999);
+  assert.ok(edge, "The region has an edge that way.");
+  return edge.most;
+};
+
 describe("What contacts can bear", (): void => {
   describe("zero resultant with prescribed contact loads", (): void => {
     const fall: IAutoMovieVector3 = { x: 0, y: -10, z: 0 };
@@ -217,7 +224,7 @@ describe("What contacts can bear", (): void => {
     // The left one bears at most 0.3 of the weight, so the centre stays 0.7 of the span from it.
     const pair: readonly IAutoMovieResolvedContact[] = [pad(0, 0, { corners: point(-1), most: 30 }), pad(1, 0, { corners: point(1) })];
     const { edges } = acceptStaged(measure(pair, { loads: false }));
-    assert.ok(Math.abs((edges.find((edge) => edge.normal.x < -0.999)?.most ?? 0) + 0.4) < 1e-9);
+    assert.ok(Math.abs(reachAlong(edges, -1) + 0.4) < 1e-9);
     const { loads } = acceptStaged(measure(pair, { centre: { x: 0.4, y: 1, z: 0 } }));
     assert.ok(Math.abs((loads?.[0]?.force.y ?? 0) - 30) < 1e-6);
   });
@@ -236,7 +243,7 @@ describe("What contacts can bear", (): void => {
     ];
     for (const pull of [0, 20]) {
       const { edges } = acceptStaged(measure(pair(pull), { loads: false }));
-      assert.ok(Math.abs((edges.find((edge) => edge.normal.x > 0.999)?.most ?? Number.NaN) - 0.002 * pull) < 1e-6);
+      assert.ok(Math.abs(reachAlong(edges, 1) - 0.002 * pull) < 1e-6);
     }
   });
 
@@ -247,7 +254,7 @@ describe("What contacts can bear", (): void => {
     for (const [most, borne] of [[200, 600 / 7], [50, 50]] as const) {
       const { edges } = acceptStaged(measure([pad(0, 0, { most, friction: 0.1 }), pad(1, 0.3)], { acceleration: { x: 2, y: 0, z: 0 }, loads: false }));
       const back: number = (-0.1 * borne + 0.2 * (100 - borne)) / 100 + 0.2;
-      assert.ok(Math.abs((edges.find((edge) => edge.normal.x < -0.999)?.most ?? Number.NaN) + back) < 1e-5);
+      assert.ok(Math.abs(reachAlong(edges, -1) + back) < 1e-5);
     }
   });
 
@@ -255,7 +262,7 @@ describe("What contacts can bear", (): void => {
     // The front edge presses with 120 N and the rear one pulls with 20 N.
     const held = pad(0, 0, { pull: 20 });
     const { edges } = acceptStaged(measure([held], { loads: false }));
-    assert.ok(Math.abs((edges.find((edge) => edge.normal.x > 0.999)?.most ?? Number.NaN) - 0.14) < 1e-5);
+    assert.ok(Math.abs(reachAlong(edges, 1) - 0.14) < 1e-5);
     const { reserve, loads } = acceptStaged(measure([held], { centre: { x: 0.13, y: 1, z: 0 } }));
     assert.ok(Math.abs(reserve - 0.01) < 1e-5 && Math.abs((loads?.[0]?.force.y ?? 0) - 100) < 1e-4);
     assert.equal(acceptStaged(measure([held], { centre: { x: 0.15, y: 1, z: 0 } })).loads, null);
