@@ -166,6 +166,10 @@ test.each([
   assert.equal(asked, times);
   assert.deepEqual([...new Set(later.knot.parts.flatMap(({ answers }) => answers.map(({ statement }) => statement)))], [numberOf(timed, "reachesAgain")]);
   if (times === 1) assert.deepEqual(later.knot.pose.bodies[0]!.values, first.knot.pose.bodies[0]!.values);
+  // Without the pass before it the wish gets the same pose and the same answers.
+  const alone: IPosedTarget = ask(2, "reachesAgain", []);
+  assert.deepEqual(later.knot.pose, alone.knot.pose);
+  assert.deepEqual(later.knot.parts.map(({ answers }) => answers), alone.knot.parts.map(({ answers }) => answers));
 });
 
 test.each([

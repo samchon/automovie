@@ -8,6 +8,7 @@ import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
 import { baseOf } from "../test/trial/baseOf";
 import { createBlockRig } from "../test/trial/createBlockRig";
+import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
@@ -29,7 +30,8 @@ const HANGER: IAutoMovieRig = {
  * How many steps were finished whenever the end of the work was asked for, as three blocks stay where they are.
  *
  * @param rig The last block, with or without a cord.
- * @param isLifted Whether a force as great as its weight holds the last block. Otherwise it stands on a way of its own.
+ * @param isLifted Whether a force as great as its weight bears the last block to where it shall be at the end, so that its
+ *   mass leads it. Otherwise it stands on a way of its own.
  */
 function trace(rig: IAutoMovieRig, isLifted: boolean) {
   const ids = ["first", "second", "third"] as const;
@@ -41,14 +43,18 @@ function trace(rig: IAutoMovieRig, isLifted: boolean) {
     })),
     statements: [
       momentAt("begin", 0), momentAt("end", 1),
-      ...ids.map((id, index): IAutoMovieStagingStatement => (isLifted && id === "third"
-        ? {
-            type: "influence", id: "lifts", when: spanOf(atMoment("begin"), atMoment("end")),
-            law: { type: "force", at: onBody(id), in: TRIAL_WORLD, force: { x: 0, y: -2 * TRIAL_SETTING.gravity.y, z: 0 } },
-          }
-        : baseOf(`${id}-stays`, id, spanOf(atMoment("begin"), atMoment("end")), [], {
+      ...ids.flatMap((id, index): readonly IAutoMovieStagingStatement[] => (isLifted && id === "third"
+        ? [
+            {
+              type: "influence", id: "lifts", when: spanOf(atMoment("begin"), atMoment("end")),
+              law: { type: "force", at: onBody(id), in: TRIAL_WORLD, force: { x: 0, y: -2 * TRIAL_SETTING.gravity.y, z: 0 } },
+            },
+            // Without a place at the end the block would hang free, and one run would move it with its cord.
+            goalOnPlace("arrives", atMoment("end"), onBody(id), at(index).position),
+          ]
+        : [baseOf(`${id}-stays`, id, spanOf(atMoment("begin"), atMoment("end")), [], {
             root: { in: TRIAL_WORLD, keys: [{ at: atMoment("begin"), place: at(index) }] },
-          }))),
+          })])),
     ],
   }, (timed) => {
     const finished: number[] = [];

@@ -7,8 +7,9 @@ import type {
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
+import { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import { keepRests } from "../contact-resting/keepRests";
 import { listRests } from "../contact-resting/listRests";
 import { frameMotion } from "../frame-moving/frameMotion";
@@ -25,6 +26,7 @@ import { turnBy } from "../test/trial/turnBy";
 import { withTimed } from "../test/trial/withTimed";
 import type { ITimed } from "./ITimed";
 import type { IWorld } from "./IWorld";
+import { settleTurns } from "./settleTurns";
 
 const valueOf = <Value>(result: IAutoMovieStagingResult<Value, unknown>): Value => {
   assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors.map(({ segments, reason }) => ({ segments, reason }))));
@@ -89,6 +91,27 @@ describe("A site that fits at several turns", (): void => {
       near(chosen(world, 0), 0, angle, "half way between both");
       near(offAt(world, 3, 90), 0, angle, "the crate keeps its turn after a missed meeting");
     });
+  });
+
+  test("is measured at one place where it fits as it is drawn, and else at all of them", (): void => {
+    for (const [degrees, places] of [[0, 1], [160, 4]] as const) {
+      const staging: IAutoMovieStaging = drive(degrees, 4, [stands("stands", "half", "end")]);
+      // The cart has driven half of its way by then, and the crate stands where it meets its top.
+      const at = { position: { x: 0, y: 0.2, z: 2 }, rotation: turnBy("y", degrees) };
+      withTimed({
+        ...staging, bodies: staging.bodies.map((one) => (one.id === "crate" ? { ...one, start: { ...one.start!, place: at } } : one)),
+      }, (timed) => {
+        const { pieces } = valueOf(layBase(timed));
+        const measure = vi.spyOn(AutoMovieKinematicsStatementMeasuring, "measure");
+        try {
+          const settled: ITimed = valueOf(settleTurns(timed, pieces, [FIRST]));
+          assert.equal(measure.mock.calls.length, places, `${degrees} degrees`);
+          assert.equal(settled === timed, places === 1);
+        } finally {
+          measure.mockRestore();
+        }
+      });
+    }
   });
 
   test("stays as it is drawn where the turn is open", (): void => {
