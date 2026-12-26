@@ -207,7 +207,7 @@ export function settleStep(
             ? []
             : larger.length === 0
               ? lists.spans
-              : uniteSpans([...larger, ...lists.spans], targets),
+              : uniteSpans([...larger, ...lists.spans]),
           grown: isLedAnew ? 0 : lists.grown + grown,
           isLedAnew,
         },

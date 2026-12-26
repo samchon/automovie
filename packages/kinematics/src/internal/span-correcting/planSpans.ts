@@ -78,7 +78,7 @@ export function planSpans(
         violations: new Int32Array(0),
       }),
     );
-    const widens: boolean = uniteSpans([...own, ...older], targets).length <=
+    const widens: boolean = uniteSpans([...own, ...older]).length <=
       older.length;
     if (widens && !mayGrow) {
       ended.push({
@@ -112,7 +112,7 @@ export function planSpans(
     const span = { ...work.span, seconds: Float64Array.from([...work.span.seconds, ...required]).sort() };
     prepared.set(span, { work: { ...work, span, under: null }, ended: [] });
   }
-  const next: readonly ISpanWork[] = uniteSpans([...news, ...prepared.keys()], targets).map((
+  const next: readonly ISpanWork[] = uniteSpans([...news, ...prepared.keys()]).map((
     span,
   ): ISpanWork => {
     const halving: ReturnType<typeof halveSpan> | undefined = prepared.get(span);

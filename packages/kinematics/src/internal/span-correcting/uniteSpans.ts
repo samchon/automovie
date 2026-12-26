@@ -4,8 +4,6 @@ import type {
   IAutoMovieResolvedSpan,
 } from "@automovie/interface";
 
-import type { ITarget } from "../target-solving/ITarget";
-import { isUnstated } from "./isUnstated";
 import { sharesUnknown } from "./sharesUnknown";
 
 /**
@@ -15,17 +13,14 @@ import { sharesUnknown } from "./sharesUnknown";
  * would start from an answer in place of the base. Two that share nothing stay two, so
  * each keeps an answer of its own when the other one changes.
  *
- * Where a span was solved only because it missed most there, a newer one that touches it and misses
- * elsewhere takes that second over, unless a stated second lies between both. The correction that
- * follows is made anew, so an old worst second would only cut its time shorter.
+ * All solved seconds stay, also the worst one of an older span that nothing states. The correction
+ * that follows is made anew, so without a pose there the older miss would come back.
  *
  * @param spans New spans, then older ones. The numbers of violations belong to one check,
  *   so an older span comes without any.
- * @param targets Declared poses, whose seconds always stay.
  */
 export function uniteSpans(
   spans: readonly IAutoMovieResolvedSpan[],
-  targets: readonly Pick<ITarget, "second" | "statements">[],
 ): readonly IAutoMovieResolvedSpan[] {
   const links: [number, number][] = [];
   spans.forEach((one, a): void => {
@@ -39,28 +34,9 @@ export function uniteSpans(
   );
   return spans
     .flatMap((_, slot): readonly IAutoMovieResolvedSpan[] =>
-      group[slot] === slot ? [dropOvertaken(spans.filter((__, other) => group[other] === slot), targets).reduce(unite)] : [],
+      group[slot] === slot ? [spans.filter((__, other) => group[other] === slot).reduce(unite)] : [],
     )
     .sort((a, b) => a.interval.start - b.interval.start || a.interval.end - b.interval.end);
-}
-
-/** Take the solved second from each span whose worst second a newer one has overtaken. */
-function dropOvertaken(
-  spans: readonly IAutoMovieResolvedSpan[],
-  targets: readonly Pick<ITarget, "second" | "statements">[],
-): readonly IAutoMovieResolvedSpan[] {
-  if (spans.length === 1) return spans;
-  const loose: readonly boolean[] = spans.map((span) => isUnstated(span, targets));
-  const stated: readonly number[] = spans.flatMap(({ seconds }, index) => (loose[index] ? [] : Array.from(seconds)));
-  const kept: IAutoMovieResolvedSpan[] = [];
-  return spans.map((span, index): IAutoMovieResolvedSpan => {
-    if (!loose[index]) return span;
-    const isOvertaken: boolean = kept.some((newer) => touch(newer, span) &&
-      !stated.some((second) => Math.min(newer.worst, span.worst) <= second && second <= Math.max(newer.worst, span.worst)));
-    if (isOvertaken) return { ...span, seconds: new Float64Array(0) };
-    kept.push(span);
-    return span;
-  });
 }
 
 function touch(a: IAutoMovieResolvedSpan, b: IAutoMovieResolvedSpan): boolean {
