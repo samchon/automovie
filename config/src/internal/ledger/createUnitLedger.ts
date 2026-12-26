@@ -48,11 +48,27 @@ export function createUnitLedger(folder: string): Reporter {
     onTestCaseResult: (test: TestCase): void => record(createTestRow(test)),
     onTestModuleEnd: (module: TestModule): void => record(createModuleRow(module)),
     onTestRunEnd(modules: readonly TestModule[]): void {
-      for (const module of modules)
-        for (const test of module.children.allTests("pending"))
-          record(createTestRow(test));
-      for (const line of describeUnits(readJsonLines<IUnitRow>(ledger)))
-        log(line);
+      const rows: IUnitRow[] = readJsonLines<IUnitRow>(ledger);
+      // A stopped worker can leave Vitest a result without its finish event.
+      // Keep every streamed verdict even if the final module still says pending.
+      const recorded: Map<string, Set<string>> = new Map();
+      for (const { file, id, state } of rows) {
+        if (id === undefined || state === "not run") continue;
+        const ids: Set<string> | undefined = recorded.get(file);
+        if (ids === undefined) recorded.set(file, new Set([id]));
+        else ids.add(id);
+      }
+      for (const module of modules) {
+        const file: string = relativeFile(module.project.config.root, module.moduleId);
+        const ids: Set<string> | undefined = recorded.get(file);
+        for (const test of module.children.allTests()) {
+          if (ids?.has(test.id)) continue;
+          const row: IUnitRow = createTestRow(test);
+          record(row);
+          rows.push(row);
+        }
+      }
+      for (const line of describeUnits(rows)) log(line);
       for (const report of readFatalReports(folder).values())
         for (const line of describeFatalReport(report)) log(line);
     },
