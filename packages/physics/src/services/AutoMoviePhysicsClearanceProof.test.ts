@@ -201,18 +201,40 @@ describe("The distance of solids over time", (): void => {
     assert.ok(Math.abs((answer.spans[0]?.worst?.at[0] ?? 0) - landing) < 0.002);
   });
 
-  test("an arm that slides after it has turned", (): void => {
-    // The tip is 1 + 2 t metres from the axis at the angle 1.2 - t. A wall stands at x = 3.4.
-    let least: number = Infinity;
-    for (let index: number = 0; index <= 20000; index += 1)
-      least = Math.min(least, 3.4 - 0.05 - (1 + index / 10000) * Math.cos(1.2 - index / 20000));
-    for (const [gap, type] of [[least - 0.002, "clear"], [least + 0.002, "below"]] as const) {
-      const { answer } = film(
-        [link([sphere(0.05)]), link([block(0.1, 5, 1)])], gap, 1,
-        (time) => [[(1 + 2 * time) * Math.cos(1.2 - time), (1 + 2 * time) * Math.sin(1.2 - time), 1.2 - time], [3.5, 0, 0]],
-        (time) => [2 * time, time, 3, 0, 0, 0],
-      );
-      assert.equal(answer.type, type);
+  /** Where a rate that is positive at `from` and negative at `to`, with one change of sign between them, is 0. */
+  const turningPoint = (rate: (time: number) => number, from: number, to: number): number => {
+    assert.ok(rate(from) > 0 && rate(to) < 0);
+    let [low, high]: [number, number] = [from, to];
+    for (let round: number = 0; round < 60; ++round) {
+      const middle: number = (low + high) / 2;
+      if (rate(middle) > 0) low = middle;
+      else high = middle;
+    }
+    return low;
+  };
+
+  test("an arm that slides after it has turned is nearest at the end, or where its tip turns back", (): void => {
+    // The tip is r = 1 + 2 t metres from the axis at the angle u = 1.2 - t, so x = r cos u and x' = 2 cos u + r sin u.
+    const x = (time: number): number => (1 + 2 * time) * Math.cos(1.2 - time);
+    // Until t = 1 both terms are positive, so x is greatest at the end: 3 cos 0.2.
+    // From t = 1.2 on x'' = 4 sin u - r cos u is negative, so x' falls from 2 to 2 cos 0.8 - 5 sin 0.8 and x has one greatest value between.
+    const back: number = turningPoint((time) => 2 * Math.cos(1.2 - time) + (1 + 2 * time) * Math.sin(1.2 - time), 1.2, 2);
+    assert.ok(back > 1.2 && back < 2 && x(back) > Math.max(x(1), x(2)));
+    for (const [until, nearest, wall] of [[1, 1, 3.4], [2, back, 4]] as const) {
+      const least: number = wall - 0.05 - x(nearest);
+      const ask = (gap: number): AutoMoviePhysicsClearanceProof.IAnswer => film(
+        [link([sphere(0.05)]), link([block(0.1, 5, 1)])], gap, until,
+        (time) => [[x(time), (1 + 2 * time) * Math.sin(1.2 - time), 1.2 - time], [wall + 0.1, 0, 0]],
+        (time) => [2 * time, time, 1 + 2 * until, 0, 0, 0],
+      ).answer;
+      assert.equal(ask(least - 0.002).type, "clear");
+      const missed = ask(least + 0.002);
+      assert.equal(missed.type, "below");
+      const worst = missed.spans.flatMap((span) => span.worst === null ? [] : [span.worst]).reduce((a, b) => b.distance < a.distance ? b : a);
+      assert.ok(worst.distance >= least - 1e-9 && worst.distance <= least + 0.001, `read ${worst.distance} of ${least}`);
+      // The place that was read has the distance that the formula gives there.
+      assert.ok(Math.abs(worst.distance - (wall - 0.05 - x(worst.at[0]!))) < 1e-9);
+      assert.ok(missed.least <= least + 1e-9);
     }
   });
 
@@ -230,36 +252,52 @@ describe("The distance of solids over time", (): void => {
   );
 
   test("a bent chain past the edge of a block, with and without speeds", (): void => {
-    // The block fills x > 0.48 and y < -0.05, so its edge is one point of the plane.
-    const away = (x: number, y: number): number =>
-      x > 0.48 && y < -0.05 ? Math.max(0.48 - x, y + 0.05) : Math.hypot(Math.max(0.48 - x, 0), Math.max(y + 0.05, 0));
-    const least: [number, number] = [Infinity, Infinity];
-    for (let index: number = 0; index <= 1000; index += 1)
-      for (let step: number = 0; step <= 100; step += 1) {
-        const [time, share] = [index / 1000, step / 100];
-        const [x, y] = joint(time);
-        least[0] = Math.min(least[0], away(share * x, share * y) - 0.04);
-        least[1] = Math.min(least[1], away(x + 0.25 * share * Math.cos(second(time)), y + 0.25 * share * Math.sin(second(time))) - 0.03);
-      }
-    for (const [which, value] of least.entries())
-      for (const [gap, type] of [[value - 0.003, "clear"], [value + 0.003, "below"]] as const) {
+    // The block fills x > 0.48 and y < -0.05, so its edge is the point (0.48, -0.05) of the plane, 0.4826 metres from the axis at the angle
+    // atan(-0.05 / 0.48) = -0.104. The first rod is 0.3 long and passes that angle, so no point of it comes nearer than its tip does there.
+    const edge: number = Math.atan2(-0.05, 0.48);
+    assert.ok(first(0) < edge && first(1) > edge);
+    const lengthwise: number = Math.hypot(0.48, 0.05) - 0.3 - 0.04;
+
+    // No point of the second rod lies further along x than its joint or its tip, so it goes into the block by no more than the tip goes past 0.48.
+    // The tip goes on along x while 0.33 sin a + 0.25 b' sin b is negative. Where b is negative both terms are, and behind that both rise.
+    const back: number = turningPoint((time) => -0.33 * Math.sin(first(time)) - 0.25 * (1.1 + 2.6 * time) * Math.sin(second(time)), 0, 1);
+    const [x, y]: readonly number[] = [0, 1].map((axis) => joint(back)[axis]! + 0.25 * [Math.cos, Math.sin][axis]!(second(back)));
+    // Up, out over the edge, the way is longer than back along x.
+    assert.ok(x! > 0.48 && -0.05 - y! > x! - 0.48);
+    const across: number = 0.48 - x! - 0.03;
+
+    for (const [which, value, second] of [[0, lengthwise, (edge + 1.2) / 1.1], [1, across, back]] as const) {
+      const answers = (gap: number): readonly AutoMoviePhysicsClearanceProof.IAnswer[] => {
         const [plain, sharp] = [bent(which, gap, false), bent(which, gap, true)];
-        assert.equal(plain.answer.type, type);
-        assert.equal(sharp.answer.type, type);
         assert.ok(sharp.poses <= plain.poses);
-        assert.ok(plain.answer.least <= value + 1e-4 && sharp.answer.least <= value + 1e-4);
+        return [plain.answer, sharp.answer];
+      };
+      for (const { type, least } of [...answers(value - 0.003), ...answers(value)]) {
+        assert.equal(type, "clear");
+        assert.ok(least <= value + 1e-4);
       }
+      for (const { type, least, spans } of answers(value + 0.003)) {
+        assert.equal(type, "below");
+        assert.ok(least <= value + 1e-4);
+        const worst = spans.flatMap((span) => span.worst === null ? [] : [span.worst]).reduce((a, b) => b.distance < a.distance ? b : a);
+        assert.ok(worst.distance >= value - 1e-9 && worst.distance <= value + 0.001, `read ${worst.distance} of ${value}`);
+        assert.ok(Math.abs(worst.at[0]! - second) < 0.1, `at ${worst.at[0]} for ${second}`);
+      }
+    }
   });
 
   test("two flat sides that slide along each other need fewer poses when speeds are known", (): void => {
-    const slide = (rates: boolean): ReturnType<typeof film> => film(
-      [link([block(0.1, 0.1, 0.1)]), link([block(2, 0.1, 1)])], 0, 1, (time) => [[time - 0.5, 0.2, 0], [0, 0, 0]], (time) => [time, 0, 0, 0, 0, 0],
+    const slide = (rates: boolean, gap: number): ReturnType<typeof film> => film(
+      [link([block(0.1, 0.1, 0.1)]), link([block(2, 0.1, 1)])], gap, 1, (time) => [[time - 0.5, 0.2, 0], [0, 0, 0]], (time) => [time, 0, 0, 0, 0, 0],
       rates ? { bend: (_from, _to, out) => out.set([1, 0, 0, 0, 0, 0, 0, 0]) } : {},
     );
-    assert.equal(slide(false).answer.type, "clear");
-    assert.equal(slide(true).answer.type, "clear");
-    // Known speeds tell that both sides stay level, and a bound on the way alone does not.
-    assert.ok(slide(true).poses < slide(false).poses);
+    // The sides touch all the time.
+    for (const [gap, type] of [[0, "clear"], [-0.01, "clear"], [0.01, "below"]] as const) {
+      const [plain, sharp] = [slide(false, gap), slide(true, gap)];
+      assert.deepEqual([plain.answer.type, sharp.answer.type], [type, type]);
+      // Known speeds tell that both sides stay level, and a bound on the way alone does not.
+      if (gap === 0) assert.ok(sharp.poses < plain.poses);
+    }
   });
 
   test("when the poses are used up it is undecided and says where", (): void => {
