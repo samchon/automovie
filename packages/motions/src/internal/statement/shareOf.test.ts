@@ -18,6 +18,18 @@ test("a contact can cross a pass while a limb key stays in its own pass", (): vo
   assert.deepEqual(key.share, share);
 });
 
+test("a share states the total of which it is a part", (): void => {
+  const [share, of] = [sum(0.4, 0.2), sum(0.4, 0.2, 0.9)];
+  const moment = shareOf("step", share, undefined, of);
+  assert.ok(moment.type === "between");
+  assert.deepEqual([moment.share, moment.of, moment.passed], [share, of, undefined]);
+  // One second of two is the middle of the pass, and one share of a whole is its end.
+  const middle = shareOf("step", 1, undefined, 2);
+  assert.ok(middle.type === "between");
+  assert.deepEqual([middle.share, middle.of], [1, 2]);
+  assert.deepEqual(shareOf("step", 1), { type: "edge", statement: "step", side: "end" });
+});
+
 test("a joint key preserves the offset of the meeting it precedes", (): void => {
   const meeting = at("meets", 0.25);
   const [base] = based(during(at("begin"), meeting), meeting, [{

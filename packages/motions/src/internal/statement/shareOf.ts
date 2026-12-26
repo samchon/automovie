@@ -9,20 +9,23 @@ import { edge } from "./edge";
  * @param passed Id of the pass end for a contact that may run into the next pass.
  *   A calculated share uses the cycle itself. Without this option the share must
  *   stay within the present pass.
+ * @param of Total of which the share is a part, such as the seconds of the pass. Absent, 1.
  */
 export function shareOf(
   cycle: string,
   share: number | IAutoMovieNumberSum,
   passed?: string,
+  of?: number | IAutoMovieNumberSum,
 ): IAutoMovieInstantReference {
   if (share === 0) return edge(cycle, "begin");
-  if (share === 1) return edge(cycle, "end");
+  if (share === 1 && of === undefined) return edge(cycle, "end");
   return {
     type: "between",
     from: edge(cycle, "begin"),
     to: edge(cycle, "end"),
     share,
-    ...(passed === undefined ? {} : typeof share !== "number"
+    ...(of === undefined ? {} : { of }),
+    ...(passed === undefined ? {} : typeof share !== "number" || of !== undefined
       ? { passed: "cycle" as const }
       : share > 1 ? { passed: { type: "instant", id: passed } as const } : {}),
   };

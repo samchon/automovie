@@ -285,7 +285,7 @@ export namespace AutoMovieMotionPassage {
        * @exclusiveMinimum 0
        * @maximum 1
        */
-      readonly share: number;
+      readonly share: number | IAutoMovieNumberSum;
 
       /**
        * Share until which it stays so. Absent, it only passes.
@@ -293,7 +293,15 @@ export namespace AutoMovieMotionPassage {
        * @exclusiveMinimum 0
        * @maximum 1
        */
-      readonly until?: number;
+      readonly until?: number | IAutoMovieNumberSum;
+
+      /**
+       * Total of which both shares are parts, such as the seconds of the pass where they are
+       * seconds too. They are at most this then. Absent, 1.
+       *
+       * @exclusiveMinimum 0
+       */
+      readonly of?: number | IAutoMovieNumberSum;
 
       /** Joints whose values are meant there. Each gives way to those before it. */
       readonly bends: readonly IAutoMovieMotionBend[];
@@ -670,16 +678,12 @@ export namespace AutoMovieMotionPassage {
     { id, positions, contacts, joints }: Omit<IRepeat.IPart, "phase" | "symmetries">,
   ): readonly StatementDraft[] {
     const left = (index: number): string => `${id}Left${index}`;
-    const share = (value: number): IAutoMovieInstantReference => shareOf(
-      "pass",
-      value,
-      passedBy(id),
-    );
     return [
       ...positions.flatMap((
-        { name, share: from, until, root, named, bends }: IRepeat.IPosition,
+        { name, share: from, until, of, root, named, bends }: IRepeat.IPosition,
         index: number,
       ): readonly StatementDraft[] => {
+        const share = (value: number | IAutoMovieNumberSum): IAutoMovieInstantReference => shareOf("pass", value, passedBy(id), of);
         const when = until === undefined ? share(from) : during(share(from), share(until));
         // The first pass has none before it, and then this moment is the begin of the act.
         const sets: IAutoMovieInstantReference = index === 0 ? { type: "instant", id: left(positions.length - 1), later: -1 } : at(left(index - 1));
