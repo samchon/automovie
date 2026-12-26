@@ -231,6 +231,45 @@ describe("What a strike has to give", (): void => {
     }
   });
 
+  test("two speeds of one touch are a wish that the strike misses, and it is told once", (): void => {
+    const wished = (id: string, body: string, speed: number): IAutoMovieStagingGoal => ({
+      type: "goal", id, when: { type: "moment", at: atMoment("hit") },
+      aim: {
+        type: "frame", in: TRIAL_WORLD, frame: onBody(body),
+        hold: { x: { type: "open" }, y: { type: "open" }, z: { type: "open" } },
+        velocity: { linear: { x: 0, y: speed, z: 0 } }, speedTolerance: 0.05,
+      },
+    });
+    const more: readonly IAutoMovieStagingGoal[] = [wished("arrives", "hand", 3), wished("leaves", "block", 1)];
+    playBlow({ law: { type: "solid", rebound: 1 }, more }, (timed: ITimed, pieces: readonly IAutoMovieResolvedPieces[]): void => {
+      const answer: ReturnType<typeof impactsAt> = impactsAt(timed, pieces, strikesAt(timed).get(1)!);
+      assert.deepEqual(answer.value.met.map(({ speed }) => speed), [3]);
+      // It leaves as stated, although a full rebound of equal masses would give it the 3 m/s of the hand.
+      assert.equal(answer.value.gains.find(({ body }: IStop): boolean => body === 1)?.impulse.y, 2);
+      const told: readonly IPasses.IFinding[] = findingsOf(answer);
+      assert.deepEqual(told.map(({ kind, severity, segments }) => [kind, severity, segments]), [["missed", "warning", ["statements", 3]]]);
+      near(told[0]!.value as number, 2, 1e-9, "metres per second between the push and the wish");
+    });
+  });
+
+  test("a stated turning that the strike does not give is told, within the error that the turning allows", (): void => {
+    for (const [turnTolerance, told] of [[1, [["missed", "warning", 20]]], [20, []]] as const) {
+      const leaves: IAutoMovieStagingGoal = {
+        type: "goal", id: "spins", when: { type: "moment", at: atMoment("hit") },
+        aim: {
+          type: "frame", in: TRIAL_WORLD, frame: onBody("block"), turnTolerance, speedTolerance: 0.05,
+          velocity: { linear: { x: 0, y: 3, z: 0 }, angular: { x: 0, y: 0, z: 20 } },
+        },
+      };
+      // The hand meets the middle of the block, so the push turns nothing.
+      playBlow({ law: { type: "solid", rebound: 1 }, more: [leaves] }, (timed: ITimed, pieces: readonly IAutoMovieResolvedPieces[]): void => {
+        const answer: ReturnType<typeof impactsAt> = impactsAt(timed, pieces, strikesAt(timed).get(1)!);
+        assert.equal(answer.value.turnings.get(1)?.z, 20);
+        assert.deepEqual(findingsOf(answer).map(({ kind, severity, value }) => [kind, severity, value]), told);
+      });
+    }
+  });
+
   test("a requested departure supplies no impulse to a stationary or separating pair", (): void => {
     const leaves: IAutoMovieStagingGoal = {
       type: "goal", id: "launch", when: { type: "moment", at: atMoment("hit") },

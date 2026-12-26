@@ -31,7 +31,8 @@ import { writeImpact } from "./writeImpact";
  *
  * A strike whose end does not get to its target meets nothing. How far it misses is told where its
  * pose is judged. A struck body whose departure is stated gains what it needs for that, whatever the
- * strike gives. The difference is told as a warning, because nothing stated is missed.
+ * strike gives. The difference of its speed and of its turning is told as a warning, because nothing
+ * stated is missed.
  *
  * @param pieces The movement. What comes before the second counts.
  * @param strikes All that is declared for that second, at least one.
@@ -106,8 +107,9 @@ export function impactsAt(
         met.push(one);
         const asked: IPushed | undefined = wanted.get(strike);
         if (asked === undefined) continue;
-        compare(strike, asked, one.impulse);
         const { body }: IStrike.IStruck = strike.b;
+        const struck: number = bodies.findIndex(({ pose: { body: own } }) => own === body);
+        compare(strike, asked, one.impulse, impact.value.bodies[struck]?.angular ?? null);
         if (asked.angular !== null) turnings.set(body, asked.angular);
         departures.set(body, {
           statement: strike.statement,
@@ -204,15 +206,32 @@ export function impactsAt(
     };
   }
 
+  /**
+   * Tell how far a strike is from the stated departure.
+   *
+   * @param turning How the struck body turns behind the impact, degrees per second, or `null` when it goes on as it was.
+   */
   function compare(
     { statement, b }: IStrike,
-    { push, mass, tolerance: most }: IPushed,
+    { push, mass, tolerance: most, angular, turnTolerance }: IPushed,
     impulse: IAutoMovieVector3 | null,
+    turning: IAutoMovieVector3 | null,
   ): void {
+    const { id } = staging.bodies[b.body]!;
+    const turns: number = angular === null || turning === null ? 0 : AutoMovieGeometryVector3.distance(angular, turning);
+    if (turns > turnTolerance)
+      findings.push(placeFinding(staging, statement, stagingFinding({
+        kind: "missed",
+        severity: "warning",
+        segments: [],
+        value: turns,
+        expected: `A push that lets ${id} turn as it is stated, within ${turnTolerance} deg/s`,
+        reason: `The strike at ${second} s would let ${id} leave with a turning that is ${turns.toPrecision(3)} deg/s away from the stated one. It leaves as stated.`,
+        fix: "Let the strike meet it elsewhere or along another direction, or state another turning.",
+      })));
     const missed: number = AutoMovieGeometryVector3.distance(push, impulse ?? { x: 0, y: 0, z: 0 }) /
       mass;
     if (missed <= most) return;
-    const { id } = staging.bodies[b.body]!;
     findings.push(placeFinding(staging, statement, stagingFinding({
       kind: "missed",
       severity: "warning",

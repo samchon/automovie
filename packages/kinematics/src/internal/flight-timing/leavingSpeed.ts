@@ -71,7 +71,7 @@ export function leavingSpeed(
     if (linear !== undefined && (travel === undefined || order < travel.order))
       travel = { frames, order, value: linear, allowance: statement.aim.speedTolerance };
     if (angular !== undefined && (turn === undefined || order < turn.order))
-      turn = { frames, order, value: angular };
+      turn = { frames, order, value: angular, allowance: statement.aim.turnTolerance };
   }
   if (travel === undefined && turn === undefined)
     return { success: true, value: { linear: null, angular: null } };
@@ -93,8 +93,12 @@ export function leavingSpeed(
         read.value[axis]!.velocity.angular,
         AutoMovieGeometryQuaternion.rotateVector(read.value[axis]!.at.rotation, turn.value),
       );
+  const turned: Pick<ILeaving, "angular" | "turnTolerance"> = {
+    angular: turning,
+    ...(turn && { turnTolerance: turn.allowance ?? assumeError([turn.value], staging.staging.tolerance.angle) }),
+  };
   if (travel === undefined)
-    return { success: true, value: { linear: null, angular: turning } };
+    return { success: true, value: { linear: null, ...turned } };
   const [bearer, own]: [IMoving, IMoving] = read.value as [IMoving, IMoving];
   const carried: IAutoMovieVector3 = shift(
     bearer.velocity.linear,
@@ -112,7 +116,7 @@ export function leavingSpeed(
       linear: turning === null
         ? speed
         : shift(speed, turning, own.at.position, point),
-      angular: turning,
+      ...turned,
       speedTolerance: travel.allowance ?? assumeError([travel.value], staging.staging.tolerance.distance),
     },
   };
@@ -136,6 +140,9 @@ interface ILeaving {
 
   /** Degrees per second in the world, or `null` when it is open. */
   readonly angular: IAutoMovieVector3 | null;
+
+  /** Greatest error of the stated turning speed in degrees per second. */
+  readonly turnTolerance?: number;
 }
 
 /** The speed of another point of a thing that turns. */

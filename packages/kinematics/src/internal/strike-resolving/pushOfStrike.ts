@@ -57,11 +57,11 @@ export function pushOfStrike(
     mass,
   );
   const size: number = AutoMovieGeometryVector3.length(push);
-  const tolerance: number = leaves.value.speedTolerance;
+  const { speedTolerance: tolerance, turnTolerance } = leaves.value;
   // Even a wish to stay at rest can conflict with the actual impulse. It supplies no direction.
   if (size === 0)
     return answerWith(
-      { push, normal: null, at: centre, mass, angular, tolerance },
+      { push, normal: null, at: centre, mass, angular, tolerance, turnTolerance },
       findingsOf(leaves),
     );
   const along: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
@@ -73,7 +73,7 @@ export function pushOfStrike(
     ? straight
     : turned(straight, AutoMovieGeometryVector3.subtract(angular, turning));
   return answerWith(
-    { push, ...touched, mass, angular, tolerance },
+    { push, ...touched, mass, angular, tolerance, turnTolerance },
     findingsOf(leaves),
   );
 

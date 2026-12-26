@@ -19,4 +19,7 @@ export interface IPushed {
 
   /** Greatest error of the speed that it gives, metres per second. */
   readonly tolerance: number;
+
+  /** Greatest error of the turning speed that it gives, degrees per second. */
+  readonly turnTolerance: number;
 }
