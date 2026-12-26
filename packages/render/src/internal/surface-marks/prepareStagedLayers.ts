@@ -6,7 +6,6 @@ import type {
   IAutoMovieStagedSample,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderBodyMotion } from "../../scene/mesh/IAutoMovieRenderBodyMotion";
@@ -22,6 +21,7 @@ import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isMesh } from "../three-kinds/isMesh";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import type { ILinkSurfaceTriangle } from "./ILinkSurfaceTriangle";
+import type { IMotionRow } from "./IMotionRow";
 import type { IPassingSolid } from "./IPassingSolid";
 import { SURFACE_LAYER } from "./SURFACE_LAYER";
 import { anchorLayerVertices } from "./anchorLayerVertices";
@@ -29,6 +29,7 @@ import { frameOfLink } from "./frameOfLink";
 import { leastHalfOf } from "./leastHalfOf";
 import { listPassingSolids } from "./listPassingSolids";
 import { matrixOfLink } from "./matrixOfLink";
+import { prepareMotionRows } from "./prepareMotionRows";
 import { prepareRestReading } from "./prepareRestReading";
 import { readStagedRows } from "./readStagedRows";
 import { surfaceOfLink } from "./surfaceOfLink";
@@ -65,14 +66,20 @@ export function prepareStagedLayers(
   still: Float64Array,
   nodes: ReadonlyMap<string, readonly THREE.Object3D[]>,
   own: (resource: IOwnedResource) => void = (): void => undefined,
-): (motion: IAutoMovieRenderBodyMotion) => ((second: number, frames: Float64Array) => void) | null {
+): (
+  motion: IAutoMovieRenderBodyMotion,
+  rows?: ReturnType<typeof prepareMotionRows>,
+) => ((second: number, frames: Float64Array) => void) | null {
   const links: Map<THREE.Object3D, number> = new Map();
   for (const [number, { id }] of rig.links.entries())
     for (const node of nodes.get(id) ?? []) links.set(node, number);
   links.set(object, 0);
   const atRest: ReturnType<typeof prepareRestReading> = prepareRestReading(object);
 
-  return ({ motion, body, interval }): ((second: number, frames: Float64Array) => void) | null => {
+  return (
+    { motion, body, interval },
+    known = prepareMotionRows(motion),
+  ): ((second: number, frames: Float64Array) => void) | null => {
     for (const code of ["layer-coarse", "layer-bare", "layer-part-unknown", "layer-uneven"])
       clearDrawFaults(object, code);
     const stale: THREE.Mesh[] = [];
@@ -86,9 +93,8 @@ export function prepareStagedLayers(
     const layers: readonly IAutoMovieStagedLayer[] =
       motion.layers?.filter((layer): boolean => layer.body === body) ?? [];
     if (!layers.length) return null;
-    const { value: reader }: ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare> =
-      AutoMovieKinematicsMotionPlaying.prepare({ motion });
-    if (!reader) return null;
+    const read: IMotionRow | null = known();
+    if (!read) return null;
 
     const passing: readonly (readonly IPassingSolid[])[] = layers.map(({ by }): readonly IPassingSolid[] =>
       listPassingSolids(motion, (other, link): boolean => by
@@ -96,7 +102,7 @@ export function prepareStagedLayers(
         : other !== body));
     // What was done before the seconds that are played is still seen in them.
     const rows: readonly IAutoMovieStagedSample[] = readStagedRows(
-      (second): IAutoMovieStagedSample => reader.read({ second }),
+      read,
       { start: motion.interval.start, end: interval.end },
       Math.min(
         ...passing.flat().map(({ solid }): number => leastHalfOf(solid)),

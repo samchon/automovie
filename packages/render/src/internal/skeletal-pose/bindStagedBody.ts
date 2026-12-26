@@ -24,6 +24,7 @@ import type { ILooseParts } from "../loose-matter/ILooseParts";
 import { prepareLooseParts } from "../loose-matter/prepareLooseParts";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import { prepareStagedWaves } from "../staged-waves/prepareStagedWaves";
+import { prepareMotionRows } from "../surface-marks/prepareMotionRows";
 import { prepareStagedLayers } from "../surface-marks/prepareStagedLayers";
 import { prepareStagedMarks } from "../surface-marks/prepareStagedMarks";
 import type { IModelSkinDrawing } from "./IModelSkinDrawing";
@@ -167,9 +168,10 @@ export function bindStagedBody(
     write: (sample: IAutoMovieStagedSampleBody): void => write(sample, matter.write),
     prepare: (motion: IAutoMovieRenderBodyMotion): IAutoMovieRenderBodyPlayer => {
       const drawLoose: ILooseParts["write"] = matter.learn(motion.motion.bodies[motion.body]!.loose);
-      const mark: ((second: number) => void) | null = prepareStagedMarks(target, rig, motion, own);
+      const rows: ReturnType<typeof prepareMotionRows> = prepareMotionRows(motion.motion);
+      const mark: ((second: number) => void) | null = prepareStagedMarks(target, rig, motion, own, rows);
       const swell: ((second: number) => void) | null = wave(motion.motion, motion.body);
-      const lie: ((second: number, frames: Float64Array) => void) | null = cover(motion);
+      const lie: ((second: number, frames: Float64Array) => void) | null = cover(motion, rows);
       /** The solved intervals in the order of time. */
       let taken: readonly ISolvedInterval[] = [];
       return {

@@ -6,7 +6,6 @@ import type {
   IAutoMovieRigSolid,
   IAutoMovieStagedSample,
 } from "@automovie/interface";
-import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderBodyMotion } from "../../scene/mesh/IAutoMovieRenderBodyMotion";
@@ -18,11 +17,13 @@ import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isMesh } from "../three-kinds/isMesh";
 import type { IRedrawnShape } from "../vessel-drawing/IRedrawnShape";
 import { prepareRedrawnShape } from "../vessel-drawing/prepareRedrawnShape";
+import type { IMotionRow } from "./IMotionRow";
 import type { IPassingSolid } from "./IPassingSolid";
 import { frameOfLink } from "./frameOfLink";
 import { leastHalfOf } from "./leastHalfOf";
 import { listPassingSolids } from "./listPassingSolids";
 import { markShape } from "./markShape";
+import { prepareMotionRows } from "./prepareMotionRows";
 import { readStagedRows } from "./readStagedRows";
 import { transformOf } from "./transformOf";
 
@@ -43,6 +44,7 @@ export function prepareStagedMarks(
   rig: IAutoMovieResolvedRig,
   { motion, body, interval }: IAutoMovieRenderBodyMotion,
   own?: (resource: IOwnedResource) => void,
+  rows: ReturnType<typeof prepareMotionRows> = prepareMotionRows(motion),
 ): ((second: number) => void) | null {
   const soft: readonly ISoft[] = rig.rig.links.flatMap((link): readonly ISoft[] =>
     link.solids.flatMap((solid): readonly ISoft[] => {
@@ -57,14 +59,13 @@ export function prepareStagedMarks(
     }));
   clearDrawFaults(object, "marks-coarse");
   if (!soft.length) return null;
-  const { value: reader }: ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare> =
-    AutoMovieKinematicsMotionPlaying.prepare({ motion });
-  if (!reader) return null;
+  const read: IMotionRow | null = rows();
+  if (!read) return null;
 
   const others: readonly IPassingSolid[] = listPassingSolids(motion, (number): boolean => number !== body);
   // What was pressed before the seconds that are played is still seen in them.
   const samples: readonly IAutoMovieStagedSample[] = readStagedRows(
-    (second): IAutoMovieStagedSample => reader.read({ second }),
+    read,
     { start: motion.interval.start, end: interval.end },
     others.reduce((least, { solid }): number => Math.min(least, leastHalfOf(solid)), Infinity),
   );
