@@ -7,6 +7,7 @@ import { bringBack } from "./bringBack";
 import { closeIn } from "./closeIn";
 import { compareMisses } from "./compareMisses";
 import { comparePoses } from "./comparePoses";
+import { isMet } from "./isMet";
 import { movePose } from "./movePose";
 import { prepareSeries } from "./prepareSeries";
 import { readState } from "./readState";
@@ -71,16 +72,14 @@ export function solveSteps(
       if (promised !== null)
         stopped = compareMisses(promised, best.misses, gathered) > 0 ? "stalled" : "settled";
       // Without a step either nothing was missed, or there was no round or no answer left for one.
-      else if (best.misses.every(({ most }) => most <= 1)) stopped = "settled";
+      else if (best.misses.every(({ most }) => isMet(most))) stopped = "settled";
       return false;
     };
     // Wishes that are all within their tolerance have nothing left to gather.
     while (
       rounds < limit &&
       (gathered === 0 ||
-      best.misses.slice(0, wishes).some((
-      { most },
-    ) => most > 1))
+      best.misses.slice(0, wishes).some(({ most }) => !isMet(most)))
     ) {
       ++rounds;
       const asked = takeStaged(stepRanks(problem, now, radius, null), findings);
@@ -88,7 +87,7 @@ export function solveSteps(
         return { state: answer, rounds, stopped: "rounds", eased: false };
       const { promised } = asked;
       const gains: boolean = compareMisses(promised, best.misses, gathered) > 0;
-      const within: boolean = now.misses.every(({ most }) => most <= 1);
+      const within: boolean = now.misses.every(({ most }) => isMet(most));
       const factor: number = series(within ? asked.step : null);
       const { least, most: greatest } = now.box;
       const step: Float64Array = asked.step.map(
@@ -109,7 +108,8 @@ export function solveSteps(
         true,
       );
 
-      const back = bringBack(problem, best, trial, radius, limit - rounds, spared);
+      const agrees: boolean = promised.slice(0, wishes).every(({ most }) => isMet(most));
+      const back = bringBack(problem, best, trial, agrees, radius, limit - rounds, spared);
       rounds += back.rounds;
       trial = back.state;
       if (comparePoses(trial, answer, 0)) answer = trial;
@@ -117,7 +117,7 @@ export function solveSteps(
       const better: boolean = comparePoses(trial, best, gathered);
       const small: boolean = way <= SMALL && !gains;
       const misses: boolean = best.misses.slice(0, wishes).some(
-        ({ most }) => most > 1,
+        ({ most }) => !isMet(most),
       );
       if (!gains && !small && !better && misses && now === best) {
         // Nothing is promised here. By their order, a shorter step may still find something.
@@ -127,7 +127,7 @@ export function solveSteps(
         continue;
       }
       const shrinks: boolean = within &&
-        trial.misses.every(({ most }) => most <= 1) &&
+        trial.misses.every(({ most }) => isMet(most)) &&
         way < TOUCHES * before;
       before = within ? way : Infinity;
       if (better || shrinks) {
