@@ -19,6 +19,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { holdRest } from "../internal/contact-resting/holdRest";
 import { BALL_AND_SLIDE_RIG } from "../internal/test/BALL_AND_SLIDE_RIG";
 import { EXCAVATOR_DIGS_STAGING } from "../internal/test/EXCAVATOR_DIGS_STAGING";
 import { GROUND_RIG } from "../internal/test/GROUND_RIG";
@@ -391,6 +392,29 @@ describe("A statement on a pose", (): void => {
     const without = ask(stated, { pose, second: 0.4 });
     assert.deepEqual(refuseStaged(without).map(({ kind }) => kind), ["missing"]);
     assert.deepEqual(without.value.rows, measured.rows.filter(({ part }) => part !== "x" && part !== "z"));
+  });
+
+  test("surfaces that rest ask for their place where they begin to meet, and from then on for no slip", (): void => {
+    const read: stateBodies.IStated = stateBodies({
+      bodies: [{ rig: GROUND_RIG, fixed: true }, { rig: BLOCK, place: place(1.5, 0.1, -1) }],
+      statements: [relate(frame("ground", "top"), frame("block", "under"), { meet: "surfaces", hold: { x: { type: "rested" }, z: { type: "rested" } } })],
+    });
+    const statement: number = read.numbers.get("asked")!;
+    const staging: IAutoMovieResolvedStaging = {
+      ...read.staging,
+      statements: read.staging.statements.map((one, index) => (index === statement ? holdRest(one, Float64Array.of(2, 0, -1, 0, 0, 0)) : one)),
+    };
+    const stated: stateBodies.IStated = { ...read, staging };
+    const missed = (more: Partial<AutoMovieKinematicsStatementMeasuring.IProps>): readonly number[] => {
+      const { rows } = acceptStaged(ask(stated, more));
+      return ["x", "z"].map((part) => rows.find((row) => row.part === part)!).map(({ value, least }) => value - least);
+    };
+    missed({}).forEach((value, index) => near(value, [-0.5, 0][index]!, 1e-12, `at the begin ${index}`));
+    // Half a metre beside its place it stands as well as in it, as long as it stays there.
+    const kept = [{ moment: staging.statements[statement]!.from, pose: read.pose }];
+    missed({ second: 0.4, kept }).forEach((value, index) => near(value, 0, 1e-12, `later ${index}`));
+    const pose: IAutoMovieResolvedPose = nudgePose(read.pose, read.unknowns, [0.02, 0, -0.03, 0, 0, 0]);
+    missed({ second: 0.4, kept, pose }).forEach((value, index) => near(value, [0.02, -0.03][index]!, 1e-12, `slipped ${index}`));
   });
 
   test("a frame of another movement is read where that has it, at each second that counts", (): void => {

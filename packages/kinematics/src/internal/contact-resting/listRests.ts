@@ -25,11 +25,13 @@ export function listRests(
       { address, statement, frames },
       number,
     ): readonly (readonly [string, IRest])[] => {
-      const { statement: chosen, frames: after } = settled.statements[number]!;
+      const { statement: chosen, frames: after, rests } = settled.statements[number]!;
       if (statement.type !== "relation" || chosen.type !== "relation")
         return [];
       const rested = Reading.DIRECTION_NAMES.filter((name) => statement.hold?.[name]?.type === "rested");
       const values: Float64Array = Float64Array.from(Reading.DIRECTION_NAMES, (name) => {
+        const place: number | null = (name === "x" ? rests?.[0] : name === "z" ? rests?.[1] : null) ?? null;
+        if (place !== null) return place;
         const direction = chosen.hold?.[name];
         // A value that changes over the time is stated, so no rest has chosen it.
         return direction?.type === "held" && typeof direction.value === "number" ? direction.value : Number.NaN;
