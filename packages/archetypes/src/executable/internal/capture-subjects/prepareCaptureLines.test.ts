@@ -58,10 +58,14 @@ test("the posed line exception refuses rigid edits, physical cords and incomplet
     publication: { ...publication, model: { ...publication.model, spans } },
   }), error);
   const geometry = pose.parts.find(({ id }) => id === "run-lower")!.geometry;
-  for (const parts of [
-    pose.parts.slice(1),
-    [...pose.parts].reverse(),
-    pose.parts.map((part) => part.id === "bend-far" ? { ...part, geometry } : part),
-    pose.parts.map((part) => part.id === "run-lower" ? { ...part, id: "new" } : part),
-  ]) assert.throws(() => prepareCaptureLines({ ...member, pose: { ...pose, parts } }), error);
+  // A bend is published as several convex cells, each a part of its own.
+  const rigid = pose.parts.find(({ id }) => !publication.model.spans.some((span) => span.id === id))!;
+  const edits = {
+    "a missing part": pose.parts.slice(1),
+    "parts in another order": [...pose.parts].reverse(),
+    "a rigid part of another form": pose.parts.map((part) => part === rigid ? { ...part, geometry } : part),
+    "a line under another name": pose.parts.map((part) => part.id === "run-lower" ? { ...part, id: "new" } : part),
+  };
+  for (const [name, parts] of Object.entries(edits))
+    assert.throws(() => prepareCaptureLines({ ...member, pose: { ...pose, parts } }), error, name);
 });
