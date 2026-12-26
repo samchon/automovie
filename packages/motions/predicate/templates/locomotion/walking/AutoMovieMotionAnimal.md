@@ -14,7 +14,7 @@ One group declares the beats of the act with the way of the trunk, the feet that
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionAnimal.test.ts` checks structural declarations and plays `does` (`spin`) through the SDK on a horse with `mirrored: false` and `mirrored: true`, asserting beat order, opposite yaw mirroring, and trunk join continuity. Local Vitest was not yet run per PR #7530 rules.
+`AutoMovieMotionAnimal.test.ts` reads the declarations of `lie`, `sit`, `leap`, `rear` and `spin`, the spin also mirrored and with a small first and last turn. It plays an act of two feet that are planted on a moving platform until it is called off, and one whose support is absent.
 
 - satisfied: true
 

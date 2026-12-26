@@ -225,10 +225,11 @@ const SPIN: IAnimalAct = {
   over: HIND,
   stands: { leftFore: FIRST, rightHind: FIRST, rightFore: SECOND, leftHind: SECOND },
   beats: [
-    { name: "step1", arrives: 0.35, trunk: { yaw: 22.5, y: -0.04 } },
-    { name: "step2", arrives: 0.35, trunk: { yaw: 45, y: -0.04 } },
-    { name: "step3", arrives: 0.35, trunk: { yaw: 67.5, y: -0.04 } },
-    { name: "step4", arrives: 0.35, trunk: { yaw: 90, y: -0.04 } },
+    // From rest to rest, so the first and the last turn are half of those between.
+    { name: "step1", arrives: 0.35, trunk: { yaw: 11.25, y: -0.04 } },
+    { name: "step2", arrives: 0.35, trunk: { yaw: 33.75, y: -0.04 } },
+    { name: "step3", arrives: 0.35, trunk: { yaw: 56.25, y: -0.04 } },
+    { name: "step4", arrives: 0.35, trunk: { yaw: 78.75, y: -0.04 } },
     { name: "step5", arrives: 0.35, trunk: { yaw: 90, y: -0.04 } },
   ],
 };

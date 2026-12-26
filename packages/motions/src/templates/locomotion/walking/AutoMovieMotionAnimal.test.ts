@@ -202,6 +202,14 @@ test("AutoMovieMotionAnimal.does spin steps all four feet with positive contact 
   }
 });
 
+test("a spin begins and ends at rest, so its first and last turns are the smallest", (): void => {
+  const yaws = [0, ...AutoMovieMotionAnimal.ACTS.spin.beats.map(({ trunk }) => trunk?.yaw ?? 0)];
+  const turns = yaws.slice(1).map((yaw, index) => yaw - yaws[index]!);
+  assert.equal(turns.reduce((all, one) => all + one, 0), 90);
+  const between = Math.min(...turns.slice(1, -1));
+  for (const turn of [turns[0]!, turns.at(-1)!]) assert.ok(turn > 0 && turn <= between / 2, JSON.stringify(turns));
+});
+
 test("a mirrored spin turns the trunk the other way on the feet of the other side, by the same clock", (): void => {
   const spin = (mirrored: boolean) => {
     const group = AutoMovieMotionAnimal.does({
