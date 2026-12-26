@@ -30,10 +30,10 @@ import type { ISampled } from "./ISampled";
 import type { KeptPart } from "./KeptPart";
 import { bearingGroups } from "./bearingGroups";
 import { contactChanges } from "./contactChanges";
-import { heldReads } from "./heldReads";
 import type { keepAnswers } from "./keepAnswers";
 import { limitOf } from "./limitOf";
 import { movingBodies } from "./movingBodies";
+import type { prepareHeldReads } from "./prepareHeldReads";
 import { pushedIntervals } from "./pushedIntervals";
 import { searchFaults } from "./searchFaults";
 import { sizeRow } from "./sizeRow";
@@ -65,11 +65,13 @@ import { wholeBody } from "./wholeBody";
  * unless the forces from outside are given.
  *
  * @param keep Gives the answers of the last look that still stand.
+ * @param holding Adds the holders of the bodies that a balance reads.
  * @returns One answer for each group in each phase. Their order does not depend on the movement.
  */
 export function readSupports(
   props: AutoMovieKinematicsBaseChecking.IProps,
   keep: ReturnType<typeof keepAnswers>,
+  holding: ReturnType<typeof prepareHeldReads>,
 ): IAutoMovieStagingResult<readonly IFindings[]> {
   const { staging, interval, last }: AutoMovieKinematicsBaseChecking.IProps = props;
   // What a simulation holds is no contact. Its force is given like that of an influence.
@@ -147,7 +149,7 @@ export function readSupports(
           .filter((body: number): boolean => !bodies.includes(body));
         kept = keep("supports", asked.name, {
           ...asked, statement: -1,
-          reads: heldReads(props, [...own, ...others.map((body: number): IUnknown => wholeBody(staging, body))]),
+          reads: holding([...own, ...others.map((body: number): IUnknown => wholeBody(staging, body))]),
         });
       }
       answers.push(kept?.whole ?? { ...testGroup({ ...props, schedule }, group, phase, own, window, forces, kept), asked });

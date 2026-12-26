@@ -9,16 +9,16 @@ import type {
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { unknownNumbers } from "../solve-order/unknownNumbers";
 import { listUnknowns } from "../staging-reading/listUnknowns";
-import { numberUnknowns } from "../staging-reading/numberUnknowns";
 import type { IFinding } from "./IFinding";
 import type { IOpenSet } from "./IOpenSet";
 import type { IPlacedUnknown } from "./IPlacedUnknown";
+import type { IPreparedCheck } from "./IPreparedCheck";
 import type { ISpanDraft } from "./ISpanDraft";
 import { correctionTime } from "./correctionTime";
 import { growOpenSet } from "./growOpenSet";
 import { listBends } from "./listBends";
 import { meetsTime } from "./meetsTime";
-import { placedUnknowns } from "./placedUnknowns";
+import { prepareGraph } from "./prepareGraph";
 import { reachEdge } from "./reachEdge";
 import { targetSeconds } from "./targetSeconds";
 
@@ -38,21 +38,15 @@ export function chooseSpans(
   if (missed.length === 0) return { success: true, value: [] };
   const findings: readonly IFinding[] = missed.map((one) => reachEdge(props, one));
   const { staging } = props;
-  const roots: Int32Array = numberUnknowns(staging);
-  const found = placedUnknowns(props, roots);
-  if (!found.success) return found;
-  const placed: readonly IPlacedUnknown[] = found.value;
-  const graph: growOpenSet.IIndex = growOpenSet.prepare(props, roots);
-  const heldByAll: Map<number, { readonly relation: number; readonly interval: IAutoMovieMotionInterval }[]> = new Map();
-  for (const one of placed) {
-    if (one.holder === undefined) continue;
-    let list = heldByAll.get(one.unknown);
-    if (list === undefined) {
-      list = [];
-      heldByAll.set(one.unknown, list);
-    }
-    list.push({ relation: one.holder, interval: one.interval });
-  }
+  const { roots, index: graph, placed: declared, holders: heldByAll }: IPreparedCheck.IGraph =
+    props.prepared?.graph() ?? prepareGraph(props);
+  if (!declared.success) return declared;
+  // The movement of a common mass decides the roots of its bodies.
+  const placed: readonly IPlacedUnknown[] = [
+    ...declared.value,
+    ...props.masses.flatMap(({ bodies, interval }): readonly IPlacedUnknown[] =>
+      Array.from(bodies, (body: number): IPlacedUnknown => ({ unknown: roots[body]!, interval }))),
+  ];
 
   let drafts: readonly ISpanDraft[] = findings
     .map((_, index: number): ISpanDraft => settle([index]))

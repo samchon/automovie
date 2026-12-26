@@ -15,7 +15,9 @@ import type {
 } from "@automovie/interface";
 
 import type { IPartFaults } from "../internal/least-work/IPartFaults";
+import type { IPreparedCheck } from "../internal/least-work/IPreparedCheck";
 import { checkMovement } from "../internal/least-work/checkMovement";
+import { prepareCheck } from "../internal/least-work/prepareCheck";
 import type { AutoMovieKinematicsFrameReading } from "./AutoMovieKinematicsFrameReading";
 import type { AutoMovieKinematicsMassMovement } from "./AutoMovieKinematicsMassMovement";
 
@@ -91,7 +93,16 @@ export namespace AutoMovieKinematicsBaseChecking {
      * behind the end of this look and had a miss is tested again, because its numbers belong to its whole time.
      */
     readonly last: ILast | null;
+
+    /**
+     * What `prepare` has made of this staging, its reads and its seconds, for whoever tests several
+     * movements of it. Absent, it is made here. The answer is the same.
+     */
+    readonly prepared?: IPrepared;
   }
+
+  /** What every movement of one staging is asked at one set of seconds. */
+  export type IPrepared = IPreparedCheck;
 
   /** What was handed at a look, with what it found. */
   export interface ILast extends Pick<
@@ -301,5 +312,14 @@ export namespace AutoMovieKinematicsBaseChecking {
    */
   export function check(props: IProps): IAutoMovieStagingResult<IChecked> {
     return checkMovement(props);
+  }
+
+  /**
+   * List what the rigs of a staging and its statements ask at one set of seconds, whatever moves.
+   *
+   * It holds functions, so it enters no record.
+   */
+  export function prepare(props: Pick<IProps, "staging" | "schedule" | "reads">): IPrepared {
+    return prepareCheck(props);
   }
 }

@@ -13,11 +13,12 @@ import type { IPlacedUnknown } from "./IPlacedUnknown";
 import { statementInterval } from "./statementInterval";
 
 /**
- * List every root and coordinate that something decides, so that no correction moves it.
+ * List every root and coordinate that the declarations decide, so that no correction moves it.
  *
  * A root is decided on a fixed body, by a base that states it, by a path of a frame on its
- * link, by the movement of its mass, and by a relation that gives its own link the whole
- * place. A contact at the end of open joints decides no root. A coordinate is decided when
+ * link, and by a relation that gives its own link the whole place. The movement of its mass decides
+ * it too, but only a movement tells when there is one. A contact at the end of open joints decides no
+ * root. A coordinate is decided when
  * its bounds are equal, while it is locked, while a path gives its rate, and while a base
  * does not let it go. A base lets go what its correction names, or all without a list, and
  * its stated root only where the correction says so.
@@ -25,7 +26,7 @@ import { statementInterval } from "./statementInterval";
  * @param roots Number of the root of each body.
  */
 export function placedUnknowns(
-  { staging, schedule, masses }: AutoMovieKinematicsBaseChecking.IProps,
+  { staging, schedule }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule">,
   roots: Int32Array,
 ): IAutoMovieStagingResult<readonly IPlacedUnknown[]> {
   const always: IAutoMovieMotionInterval = { start: -Infinity, end: Infinity };
@@ -49,8 +50,6 @@ export function placedUnknowns(
     )
       add(coordinate(body, number), always);
   }
-  for (const { bodies, interval } of masses)
-    for (const body of bodies) add(roots[body]!, interval);
 
   const bases: IBaseRights[] = [];
   for (const [number, one] of staging.statements.entries()) {

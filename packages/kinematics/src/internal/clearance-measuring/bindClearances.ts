@@ -1,7 +1,6 @@
-import type { IAutoMovieResolvedStaging } from "@automovie/interface";
-
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { IPasses } from "../leg-solving/IPasses";
+import { isSameStage } from "../staged-motion/isSameStage";
 import type { IMovementGround } from "./IMovementGround";
 import { prepareMovementGround } from "./prepareMovementGround";
 
@@ -24,7 +23,7 @@ export function bindClearances(
       known === null ||
       known.rules !== prepared.rules ||
       known.ground.schedule !== schedule ||
-      !isSame(known.ground.staging, staging)
+      !isSameStage(known.ground.staging, staging)
     )
       known = { ground: prepareMovementGround(props), rules: prepared.rules };
     return { ...props, ground: known.ground };
@@ -41,22 +40,4 @@ export function bindClearances(
     measureClearances: (unit, props) => measureClearances(unit, on(props)),
     readClearances: read,
   };
-}
-
-/** Whether two stagings differ in nothing that a distance reads beside the movement. */
-function isSame(
-  one: IAutoMovieResolvedStaging,
-  other: IAutoMovieResolvedStaging,
-): boolean {
-  return one === other || (
-    one.staging === other.staging &&
-    one.statements === other.statements &&
-    one.moments === other.moments &&
-    one.bodies.length === other.bodies.length &&
-    one.bodies.every((body, number) => {
-      const { fixed, from, layers, rig, start, to } = other.bodies[number]!;
-      return body.rig === rig && body.fixed === fixed && body.from === from &&
-        body.to === to && body.start === start && body.layers === layers;
-    })
-  );
 }

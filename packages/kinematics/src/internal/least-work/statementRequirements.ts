@@ -11,26 +11,23 @@ import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKi
 import type { IMeasureBounds } from "../motion-measuring/IMeasureBounds";
 import { StatementWalk } from "../motion-measuring/StatementWalk";
 import { walkBounds } from "../motion-measuring/walkBounds";
-import type { ITieGround } from "../stated-ties/ITieGround";
 import { followTie } from "../stated-ties/followTie";
-import { prepareTieGround } from "../stated-ties/prepareTieGround";
 import { remembersTie } from "../stated-ties/remembersTie";
 import { tieBegin } from "../stated-ties/tieBegin";
 import { tieFaults } from "../stated-ties/tieFaults";
 import type { IFault } from "./IFault";
 import type { IFaults } from "./IFaults";
+import type { IPreparedCheck } from "./IPreparedCheck";
 import type { IRequirement } from "./IRequirement";
 import { coordinateFaults } from "./coordinateFaults";
 import { freeSince } from "./freeSince";
-import { heldReads } from "./heldReads";
 import { keyFaults } from "./keyFaults";
 import { lockFaults } from "./lockFaults";
 import { measureFaults } from "./measureFaults";
+import type { prepareHeldReads } from "./prepareHeldReads";
 import { rateFaults } from "./rateFaults";
 import { statementBounds } from "./statementBounds";
 import { statementFaults } from "./statementFaults";
-import { statementInterval } from "./statementInterval";
-import { statementMoments } from "./statementMoments";
 import { touchFaults } from "./touchFaults";
 import { turnCountFaults } from "./turnCountFaults";
 import { velocityFaults } from "./velocityFaults";
@@ -44,31 +41,22 @@ import { wantedPlace } from "./wantedPlace";
  * asked for behind them alone. What cannot be tested is named and never counts as met.
  * The distances of a clearance come with the request and are read elsewhere.
  *
+ * @param prepared When the statement holds and what it reads, whatever moves.
+ * @param holding Adds the holders of the bodies that it reads.
  * @param draft Writes the movement as a finished motion, once for all statements.
  */
 export function statementRequirements(
   props: AutoMovieKinematicsBaseChecking.IProps,
   number: number,
+  { interval: whole, bodies, kept, ground }: IPreparedCheck.IStatement,
+  holding: ReturnType<typeof prepareHeldReads>,
   draft: () => IAutoMovieStagedMotion,
 ): readonly IRequirement[] {
   const { staging, schedule, reads, masses } = props;
   const one: IAutoMovieResolvedStatement = staging.statements[number]!;
   const { statement } = one;
-  const found: IAutoMovieMotionInterval | null = statementInterval(
-    one,
-    schedule,
-  );
-  if (found === null) return [];
-  const whole: IAutoMovieMotionInterval = found;
   const list: IRequirement[] = [];
-  const bodies: readonly number[] = [...new Set(reads.statements[number]!.unknowns.map((
-    { body },
-  ): number => body))].sort(
-    (a: number, b: number): number => a - b,
-  );
-  const kept: readonly IAutoMovieMotionInterval[] = statementMoments(one, reads.statements[number]!).map(
-    (moment: number): IAutoMovieMotionInterval => at(schedule.seconds[moment]!),
-  );
+  let read: IRequirement["reads"] | undefined;
   const add = (
     test: IRequirement["test"], interval: IAutoMovieMotionInterval = whole, anchors: readonly IAutoMovieMotionInterval[] = kept,
     more: Pick<IRequirement, "target" | "flights" | "part"> = {},
@@ -77,7 +65,7 @@ export function statementRequirements(
       of: { type: "statement", statement: one.address },
       statement: number,
       bodies,
-      reads: heldReads(props, reads.statements[number]!.unknowns),
+      reads: read ??= holding(reads.statements[number]!.unknowns),
       interval,
       anchors,
       test,
@@ -192,7 +180,6 @@ export function statementRequirements(
       }
       break;
     case "coupling": {
-      const ground: ITieGround | null = prepareTieGround(staging, number);
       const remembers: boolean = ground !== null && remembersTie(ground);
       // What it remembers can change with every second since it began.
       add(

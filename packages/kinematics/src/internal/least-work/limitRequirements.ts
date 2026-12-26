@@ -6,7 +6,7 @@ import type {
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { IFault } from "./IFault";
-import type { IRequirement } from "./IRequirement";
+import type { IRigRequirement } from "./IRigRequirement";
 import { certainExcess } from "./certainExcess";
 import { coordinateAllowance } from "./coordinateAllowance";
 import { coordinateFreedom } from "./coordinateFreedom";
@@ -15,7 +15,6 @@ import { coordinateTolerance } from "./coordinateTolerance";
 import { cubicDerivative } from "./cubicDerivative";
 import { cubicFaults } from "./cubicFaults";
 import { limitOf } from "./limitOf";
-import type { prepareJoints } from "./prepareJoints";
 import { rateAllowance } from "./rateAllowance";
 import { tableFaults } from "./tableFaults";
 import { testJoints } from "./testJoints";
@@ -28,15 +27,12 @@ import { testJoints } from "./testJoints";
  * correction. A range has the allowance of its coordinate. A speed or an acceleration may
  * pass its limit by what the tolerance of time takes away. Beside such a miss stands what every
  * way through the same poses passes, which tells whether more time or another knot mends it.
- *
- * @param joints Cuts the coordinates of the body.
  */
 export function limitRequirements(
-  { staging, schedule }: AutoMovieKinematicsBaseChecking.IProps,
+  { staging, schedule }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule">,
   body: number,
   interval: IAutoMovieMotionInterval,
-  joints: ReturnType<typeof prepareJoints>,
-): IRequirement[] {
+): IRigRequirement[] {
   const { id, rig } = staging.bodies[body]!;
   // Keep rate-limit faults separate across phase and scheduled-moment boundaries so a
   // certain excess in a short handoff phase never bleeds into an adjacent movement phase.
@@ -47,14 +43,14 @@ export function limitRequirements(
   return rig.coordinates.flatMap((
     { least, most, unit, of, link, by },
     number,
-  ): IRequirement[] => {
+  ): IRigRequirement[] => {
     const tolerance: number = coordinateTolerance(rig, number, staging.staging.tolerance);
     const past: number = coordinateAllowance(rig, number, staging.staging.tolerance);
     const freedom: IAutoMovieRigFreedom | null = coordinateFreedom(rig, number);
     const speed: number | undefined = freedom?.speed ?? (link < 0 ? rig.rig.channels?.find((
       one,
     ) => one.id === of)?.speed : undefined);
-    const list: IRequirement[] = [];
+    const list: IRigRequirement[] = [];
     const add = (
       field: string,
       limit: number,
@@ -69,7 +65,7 @@ export function limitRequirements(
         reads: [{ body, root: false, coordinates: Int32Array.of(number) }],
         interval,
         anchors: [],
-        test: (asked, kept) => testJoints(joints([number], asked), kept, ({ start, seconds, curves }) => {
+        test: ({ joints }, asked, kept) => testJoints(joints([number], asked), kept, ({ start, seconds, curves }) => {
           const own: Float64Array = cubicDerivative(curves[0]!, order);
           const allowed: number = order === 0 ? past
             : rateAllowance(schedule.phases, { start, end: start + seconds }, high, order, staging.staging.tolerance.time);
@@ -99,7 +95,7 @@ export function limitRequirements(
         ) => a - b) }],
         interval,
         anchors: [],
-        test: (asked, kept) => testJoints(joints([number, by.coordinate], asked), kept, (stretch) =>
+        test: ({ joints }, asked, kept) => testJoints(joints([number, by.coordinate], asked), kept, (stretch) =>
           tableFaults(stretch, by.rows, 3, side, {
             least: side === 1 ? 0 : -Infinity,
             most: side === 1 ? Infinity : 0,

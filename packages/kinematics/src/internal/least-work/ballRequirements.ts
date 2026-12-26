@@ -9,12 +9,11 @@ import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKi
 import type { IFault } from "./IFault";
 import type { IFaults } from "./IFaults";
 import type { IJointStretch } from "./IJointStretch";
-import type { IRequirement } from "./IRequirement";
+import type { IRigRequirement } from "./IRigRequirement";
 import { borderFaults } from "./borderFaults";
 import { coordinateAllowance } from "./coordinateAllowance";
 import { coordinateName } from "./coordinateName";
 import { limitOf } from "./limitOf";
-import type { prepareJoints } from "./prepareJoints";
 import { swingFaults } from "./swingFaults";
 import { testJoints } from "./testJoints";
 import { twistFaults } from "./twistFaults";
@@ -28,24 +27,21 @@ import { twistFaults } from "./twistFaults";
  * and opens that swing alone, and the ellipse is neither met nor missed. A measured border is
  * drawn beside the ranges, so each of them names its own miss. These bounds have the allowance
  * of the ranges.
- *
- * @param joints Cuts the coordinates of the body.
  */
 export function ballRequirements(
-  { staging }: AutoMovieKinematicsBaseChecking.IProps,
+  { staging }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging">,
   body: number,
   interval: IAutoMovieMotionInterval,
-  joints: ReturnType<typeof prepareJoints>,
-): IRequirement[] {
+): IRigRequirement[] {
   const { id, rig } = staging.bodies[body]!;
   const { time } = staging.staging.tolerance;
   return rig.links.flatMap((
     { first, joint }: IAutoMovieResolvedLink,
-  ): IRequirement[] => {
+  ): IRigRequirement[] => {
     if (joint < 0) return [];
     const { id: name, motion } = rig.rig.joints![joint]!;
     if (motion.type !== "ball") return [];
-    const list: IRequirement[] = [];
+    const list: IRigRequirement[] = [];
     const add = (
       part: string,
       field: string,
@@ -57,7 +53,7 @@ export function ballRequirements(
       list.push({
         of: limitOf(id, part, field, limit, unit), statement: -1, bodies: [body], interval, anchors: [],
         reads: [{ body, root: false, coordinates: Int32Array.from(order) }],
-        test: (asked, kept): IFaults => testJoints(joints(order, asked), kept, test),
+        test: ({ joints }, asked, kept): IFaults => testJoints(joints(order, asked), kept, test),
       });
     };
     const past = (coordinate: number): number => coordinateAllowance(rig, coordinate, staging.staging.tolerance);

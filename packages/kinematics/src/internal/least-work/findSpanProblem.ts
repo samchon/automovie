@@ -16,7 +16,7 @@ import type { ISpanProblem } from "./ISpanProblem";
 import { asksForForces } from "./asksForForces";
 import { couplingCoordinates } from "./couplingCoordinates";
 import { frameUnknowns } from "./frameUnknowns";
-import { heldReads } from "./heldReads";
+import { prepareHeldReads } from "./prepareHeldReads";
 import { statementInterval } from "./statementInterval";
 
 /** Statements that ask something of a pose. What the others do is in the curves already. */
@@ -115,7 +115,7 @@ export function findSpanProblem(
   }
 
   const numbers: Set<number> = new Set(
-    heldReads(props, unknowns).flatMap((unknown) =>
+    prepareHeldReads(props)(unknowns).flatMap((unknown) =>
       unknownNumbers(roots, unknown),
     ),
   );

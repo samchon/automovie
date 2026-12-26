@@ -6,6 +6,7 @@ import type {
 
 import type { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
 import { bindClearances } from "../clearance-measuring/bindClearances";
+import { bindSurfaces } from "../contact-resting/bindSurfaces";
 import { holdSunk } from "../contact-resting/holdSunk";
 import { keepRests } from "../contact-resting/keepRests";
 import { listRests } from "../contact-resting/listRests";
@@ -22,6 +23,7 @@ import { findingsOf } from "../finding-placing/findingsOf";
 import { tellAt } from "../finding-placing/tellAt";
 import { timeFlights } from "../flight-timing/timeFlights";
 import { groundTracks } from "../frame-moving/groundTracks";
+import { bindChecks } from "../least-work/bindChecks";
 import type { ILooseLeg } from "../loose-running/ILooseLeg";
 import { bodiesOfRequest } from "../loose-running/bodiesOfRequest";
 import { findLoaded } from "../loose-running/findLoaded";
@@ -118,7 +120,8 @@ export function playSteps(
   let timed: ITimed = {
     ...declared,
     passes: {
-      ...declared.passes, ...bindClearances(declared.passes), ...bindPoses(declared.passes), orderSolve: bindOrder(),
+      ...declared.passes, ...bindClearances(declared.passes), ...bindPoses(declared.passes), ...bindChecks(declared.passes),
+      ...bindSurfaces(declared.passes), orderSolve: bindOrder(),
     },
   };
   timed = { ...timed, tracks: groundTracks(timed) };

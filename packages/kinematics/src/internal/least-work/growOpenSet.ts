@@ -64,6 +64,10 @@ export function growOpenSet(
     unknownQueue.push(number);
   };
 
+  /** An addition on frames asks nothing before somebody asks a place for one of them. */
+  const asks = ({ number, frames }: growOpenSet.IStatement): boolean =>
+    frames === null || frames.some((target: number): boolean => wantedPlace(props, number, target) !== null);
+
   let uCursor: number = 0;
   let sCursor: number = 0;
   while (uCursor < unknownQueue.length || sCursor < statementQueue.length) {
@@ -87,7 +91,7 @@ export function growOpenSet(
           const stIdx: number = stIds[i]!;
           if (visitedStatements.has(stIdx)) continue;
           const entry = graph.statements[stIdx]!;
-          if (!meetsTime(entry.interval, time)) continue;
+          if (!meetsTime(entry.interval, time) || !asks(entry)) continue;
           visitedStatements.add(stIdx);
           statements.add(entry.number);
           for (let j: number = 0; j < entry.may.length; ++j)
@@ -100,7 +104,7 @@ export function growOpenSet(
       const stIdx: number | undefined = graph.statementSlot.get(number);
       if (stIdx === undefined || visitedStatements.has(stIdx)) continue;
       const entry = graph.statements[stIdx]!;
-      if (!meetsTime(entry.interval, time)) continue;
+      if (!meetsTime(entry.interval, time) || !asks(entry)) continue;
       visitedStatements.add(stIdx);
       for (let j: number = 0; j < entry.may.length; ++j)
         enqueueUnknown(entry.may[j]!);
@@ -110,25 +114,35 @@ export function growOpenSet(
 }
 
 export namespace growOpenSet {
-  /** Pre-indexed coupling and temporal statement adjacency reused across spans of one check. */
+  /** Pre-indexed coupling and temporal statement adjacency, the same for every movement of a staging. */
   export interface IIndex {
     readonly ties: readonly (readonly number[])[];
     readonly tiesByUnknown: ReadonlyMap<number, readonly number[]>;
-    readonly statements: readonly {
-      readonly number: number;
-      readonly interval: IAutoMovieMotionInterval;
-      readonly may: readonly number[];
-    }[];
+    readonly statements: readonly IStatement[];
     readonly statementSlot: ReadonlyMap<number, number>;
     readonly statementsByUnknown: ReadonlyMap<number, readonly number[]>;
   }
 
-  /** Build coupling and statement adjacency once for a check. */
+  /** A statement that lets something move. */
+  export interface IStatement {
+    /** Its number. */
+    readonly number: number;
+
+    /** Seconds in which it holds. */
+    readonly interval: IAutoMovieMotionInterval;
+
+    /** Numbers of the unknowns that it lets move. */
+    readonly may: readonly number[];
+
+    /** Numbers of the frames that an addition moves, or `null` for every other statement. */
+    readonly frames: readonly number[] | null;
+  }
+
+  /** Build coupling and statement adjacency once for a staging and its seconds. */
   export function prepare(
-    props: AutoMovieKinematicsBaseChecking.IProps,
+    { staging, schedule, reads }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule" | "reads">,
     roots: Int32Array,
   ): IIndex {
-    const { staging, schedule, reads } = props;
     const ties: (readonly number[])[] = [];
     const tiesByUnknown: Map<number, number[]> = new Map();
     for (let body: number = 0; body < staging.bodies.length; ++body) {
@@ -150,11 +164,7 @@ export namespace growOpenSet {
         }
       }
     }
-    const statements: {
-      readonly number: number;
-      readonly interval: IAutoMovieMotionInterval;
-      readonly may: readonly number[];
-    }[] = [];
+    const statements: IStatement[] = [];
     const statementSlot: Map<number, number> = new Map();
     const statementsByUnknown: Map<number, number[]> = new Map();
     for (let number: number = 0; number < staging.statements.length; ++number) {
@@ -169,15 +179,12 @@ export namespace growOpenSet {
       );
       if (may.length === 0) continue;
       const { statement } = one;
-      const asks: boolean =
-        statement.type !== "addition" ||
-        statement.on.some(
-          ({ type }, target: number): boolean =>
-            type === "frame" && wantedPlace(props, number, target) !== null,
-        );
-      if (!asks) continue;
+      const frames: readonly number[] | null = statement.type === "addition"
+        ? statement.on.flatMap(({ type }, target: number): readonly number[] => (type === "frame" ? [target] : []))
+        : null;
+      if (frames?.length === 0) continue;
       const stIdx: number = statements.length;
-      statements.push({ number, interval, may });
+      statements.push({ number, interval, may, frames });
       statementSlot.set(number, stIdx);
       for (let i: number = 0; i < may.length; ++i) {
         const u: number = may[i]!;

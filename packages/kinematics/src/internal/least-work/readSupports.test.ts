@@ -20,6 +20,7 @@ import { onBody } from "../test/trial/onBody";
 import { spanOf } from "../test/trial/spanOf";
 import type { IFindings } from "./IFindings";
 import { keepAnswers } from "./keepAnswers";
+import { prepareHeldReads } from "./prepareHeldReads";
 import { readSupports } from "./readSupports";
 
 function checkInput(count: number, statements: readonly IAutoMovieStagingStatement[]): Checking.IProps {
@@ -81,7 +82,7 @@ test("a second look reads each contact once for all bodies that stand", (): void
     ...input, last: { ...input, checked },
     reads: { ...input.reads, statements: input.reads.statements.map((one) => ({ ...one, get values() { ++visits; return one.values; } })) },
   };
-  const found: readonly IFindings[] = acceptStaged(readSupports(again, keepAnswers(again)));
+  const found: readonly IFindings[] = acceptStaged(readSupports(again, keepAnswers(again), prepareHeldReads(again)));
   assert.deepEqual(found, checked.answers.supports);
   // A phase without a contact asks nothing, so it has nothing to keep.
   const kept: readonly IFindings[] = found.filter((one: IFindings, i: number): boolean => one === checked.answers.supports[i]);
@@ -169,7 +170,7 @@ function misses(rig: IAutoMovieRig, from: number, acceleration: number, weightle
     reads: acceptStaged(AutoMovieKinematicsStatementReads.find({ staging })),
     clearances: [], masses: [], wanted: [], interval: motion.interval, last: null,
   };
-  const [found, ...rest] = acceptStaged(readSupports(props, keepAnswers(props)));
+  const [found, ...rest] = acceptStaged(readSupports(props, keepAnswers(props), prepareHeldReads(props)));
   assert.deepEqual([rest, found?.untested ?? []], [[], []]);
   const violations: IFindings["violations"] = found?.violations ?? [];
   // Whoever checks the whole movement hears the same limits.
@@ -197,7 +198,7 @@ test("support answers retain empty slots without reading joint coordinates for u
       }),
     );
     const props: Checking.IProps = { ...input, staging: { ...input.staging, bodies } };
-    return acceptStaged(readSupports(props, keepAnswers(props)));
+    return acceptStaged(readSupports(props, keepAnswers(props), prepareHeldReads(props)));
   }
   const empty: IFindings = { violations: [], untested: [] };
   const grounded: Checking.IProps = checkInput(1, [seat]);

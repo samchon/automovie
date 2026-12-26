@@ -20,6 +20,7 @@ import { timeStaging } from "../test/trial/timeStaging";
 import { turnBy } from "../test/trial/turnBy";
 import { findRequirements } from "./findRequirements";
 import { keepAnswers } from "./keepAnswers";
+import { prepareHeldReads } from "./prepareHeldReads";
 
 test("work at a held boundary follows the side that the contact reads", () => {
   const rig = createBlockRig({
@@ -60,7 +61,7 @@ test("work at a held boundary follows the side that the contact reads", () => {
         ...one, get ends() { ++probes; return one.ends; },
       })) },
     };
-    const answers = findRequirements(props, keepAnswers(props));
+    const answers = findRequirements(props, keepAnswers(props), prepareHeldReads(props));
     return { answers, probes };
   };
   const counts = [];

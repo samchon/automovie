@@ -6,20 +6,27 @@ import type { IFindings } from "./IFindings";
 import { chooseSpans } from "./chooseSpans";
 import { findRequirements } from "./findRequirements";
 import { keepAnswers } from "./keepAnswers";
+import { prepareCheck } from "./prepareCheck";
+import { prepareHeldReads } from "./prepareHeldReads";
 import { readClearances } from "./readClearances";
 import { readSupports } from "./readSupports";
 
 /** Find what a movement does not meet, and choose what is solved to mend it. */
 export function checkMovement(
-  props: AutoMovieKinematicsBaseChecking.IProps,
+  given: AutoMovieKinematicsBaseChecking.IProps,
 ): IAutoMovieStagingResult<AutoMovieKinematicsBaseChecking.IChecked> {
+  const props: AutoMovieKinematicsBaseChecking.IProps = given.prepared === undefined
+    ? { ...given, prepared: prepareCheck(given) }
+    : given;
   const keep = keepAnswers(props);
+  const held: ReturnType<typeof prepareHeldReads> = prepareHeldReads(props);
   const supports: IAutoMovieStagingResult<readonly IFindings[]> = readSupports(
     props,
     keep,
+    held,
   );
   if (!supports.success) return supports;
-  const requirements: readonly IFindings[] = findRequirements(props, keep);
+  const requirements: readonly IFindings[] = findRequirements(props, keep, held);
   const clearances: readonly IFindings[] = [readClearances(props)];
   const found: readonly IFindings[] = [
     ...clearances,
