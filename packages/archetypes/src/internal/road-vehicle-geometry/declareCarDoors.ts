@@ -17,6 +17,7 @@ import { cutCarRearDoor } from "./cutCarRearDoor";
 import { declareCarDoorLatch } from "./declareCarDoorLatch";
 import { declareCarDoorMirror } from "./declareCarDoorMirror";
 import { declareCarPanel } from "./declareCarPanel";
+import { grooveCarSide } from "./grooveCarSide";
 import { shiftCarAnchor } from "./shiftCarAnchor";
 
 type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
@@ -41,6 +42,7 @@ export function declareCarDoors(l: ICarLayout, cockpit: boolean): ICarGroup {
     connections: groups.flatMap((group) => group.connections ?? []),
     joints: groups.flatMap((group) => group.joints ?? []),
     sites: groups.flatMap((group) => group.sites ?? []),
+    couplings: groups.flatMap((group) => group.couplings ?? []),
   };
 }
 
@@ -343,8 +345,8 @@ function sill(l: ICarLayout, role: "rearLeft" | "rearRight", sign: -1 | 1) {
 }
 
 /**
- * A load room's side door runs back outside its opening on a straight track, whose
- * lower face carries the leaf over the full stroke.
+ * A load room's side door, flush with the side while shut. It comes out of its opening and
+ * runs back outside the wall, and an arm on its rear edge runs in the wall's groove.
  */
 function sliding(l: ICarLayout): ICarGroup {
   const { half, top, at } = l;
@@ -353,28 +355,41 @@ function sliding(l: ICarLayout): ICarGroup {
   const inner = kerb > 0 ? "min" : "max";
   const width: Bind<number> = l.d.sideDoorWidth;
   const height: Bind<number> = l.d.sideDoorHeight;
-  // Thin returns reach the leaf's inner plane.
-  const { panel, stand, trim } = l.build.sliding;
+  const { gap } = l.build.door;
+  const { panel, seal, release, arm } = l.build.sliding;
+  const { lap } = seal;
   const side = scaled(kerb, half);
-  // A return at the opening's front edge, or at its rear edge `width` behind.
-  const jamb = (id: string, edge: "min" | "max", z: Bind<number>) => ({
-    id,
-    size: [stand, height, trim] as const,
-    on: shiftCarAnchor(at.cab, { x: side, z }),
-    by: { x: inner, y: "min", z: edge } as const,
+  const groove = grooveCarSide(l);
+  const out: number = panel + gap;
+  // A strip of the seal, from a height over the floor and a way behind the opening's front edge.
+  const strip = (
+    id: string,
+    y: Bind<number>,
+    high: Bind<number>,
+    aft: Bind<number>,
+    long: Bind<number>,
+  ) => ({
+    id: `sliding-seal-${id}`,
+    size: [seal.thickness, high, long] as const,
+    on: shiftCarAnchor(at.cab, {
+      x: scaled(kerb, difference(half, l.build.sheet.wall)),
+      y,
+      z: scaled(-1, aft),
+    }),
+    by: { x: inner, y: "min", z: "max" } as const,
     ...l.looks.door,
   });
+  const foot = difference(groove.foot, l.floor);
+  const head = difference(groove.head, l.floor);
+  const rear = difference(width, lap);
   return {
     ...declareBoxes<CarDimension>([
-      jamb("sliding-jamb-front", "min", 0),
-      jamb("sliding-jamb-rear", "max", scaled(-1, width)),
-      {
-        id: "sliding-sill",
-        size: [stand, panel, width],
-        on: shiftCarAnchor(at.cab, { x: side }),
-        by: { x: inner, y: "max", z: "max" },
-        ...l.looks.door,
-      },
+      strip("front", 0, height, 0, lap),
+      strip("top", difference(height, lap), lap, lap, rear),
+      strip("bottom", 0, lap, lap, difference(width, 2 * lap)),
+      // The arm leaves the opening between the two at its rear edge.
+      strip("rear-low", 0, foot, rear, lap),
+      strip("rear-high", head, difference(difference(height, lap), head), rear, lap),
       {
         id: "sliding-header",
         size: [
@@ -387,18 +402,38 @@ function sliding(l: ICarLayout): ICarGroup {
         ...l.looks.door,
       },
       {
-        id: "sliding-track",
-        size: [stand + panel, panel, scaled(2, width)],
-        on: { part: "sliding-header", align: { x: outer, y: "min", z: "max" } },
-        by: { x: inner, y: "min", z: "max" },
-        ...l.looks.door,
+        // The groove's bottom, on the wall's inner face.
+        id: "sliding-rail",
+        size: [
+          seal.thickness,
+          l.build.sliding.groove + 2 * seal.thickness,
+          sum(groove.length, lap),
+        ],
+        on: shiftCarAnchor(at.cab, {
+          x: scaled(kerb, difference(half, l.build.sheet.wall)),
+          y: difference(foot, seal.thickness),
+          z: scaled(-1, width),
+        }),
+        by: { x: outer, y: "min", z: "max" },
+        ...l.looks.metal,
       },
       {
         id: "door-sliding",
-        size: [panel, height, width],
-        on: { part: "sliding-sill", align: { x: outer, y: "max", z: "max" } },
-        by: { x: inner, y: "min", z: "max" },
+        size: [panel, difference(height, gap), difference(width, 2 * gap)],
+        on: shiftCarAnchor(at.cab, { x: side, z: -gap }),
+        by: { x: outer, y: "min", z: "max" },
         ...l.looks.door,
+      },
+      {
+        id: "sliding-arm",
+        size: [arm.depth, arm.height, arm.length],
+        on: shiftCarAnchor(at.cab, {
+          x: side,
+          y: scaled(0.5, sum(foot, head)),
+          z: difference(gap, width),
+        }),
+        by: { x: outer, z: "max" },
+        ...l.looks.metal,
       },
     ]),
     joints: [
@@ -406,12 +441,40 @@ function sliding(l: ICarLayout): ICarGroup {
         id: "slidingDoor",
         kind: "slider",
         at: {
-          part: "door-sliding",
+          ...shiftCarAnchor(at.cab, {
+            x: side,
+            y: scaled(0.5, height),
+            z: scaled(-0.5, width),
+          }),
           facing: { out: { x: kerb, y: 0, z: 0 }, along: AFT },
         },
-        carries: ["door-sliding"],
+        carries: [],
         rides: null,
         travel: width,
+      },
+      {
+        id: "slidingDoorOut",
+        kind: "slider",
+        at: {
+          part: "door-sliding",
+          facing: { out: UP, along: { x: kerb, y: 0, z: 0 } },
+        },
+        carries: ["door-sliding", "sliding-arm"],
+        rides: "slidingDoor",
+        travel: out,
+      },
+    ],
+    couplings: [
+      {
+        type: "table",
+        id: "slidingDoorTrack",
+        leader: { of: "slidingDoor" },
+        follower: { of: "slidingDoorOut" },
+        rows: [
+          { leader: 0, follower: 0 },
+          { leader: release, follower: out },
+          { leader: width, follower: out },
+        ],
       },
     ],
     sites: [

@@ -152,5 +152,19 @@ export function listCarConstraints(
           },
         ]
       : []),
+    ...(sliding
+      ? [
+          {
+            terms: { loadLength: 1, sideDoorWidth: -2 },
+            minimum: build.sliding.arm.length + build.sliding.seal.lap,
+            reason: "The sliding door's groove ends ahead of the rear doors.",
+          },
+          {
+            terms: { sideStep: 1, sideDoorHeight: 1, beltHeight: -1 },
+            minimum: build.sliding.groove + build.sliding.seal.lap,
+            reason: "The sliding door's groove lies under the head of its opening.",
+          },
+        ]
+      : []),
   ];
 }

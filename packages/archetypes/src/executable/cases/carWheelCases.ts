@@ -47,7 +47,7 @@ const REAR_DOORS = [
 const REAR: Readonly<Record<AutoMovieArchetypeCar.Kind, readonly string[]>> = {
   sedan: [...REAR_DOORS, "boot", "boot-back", "boot-lid", "boot-left", "boot-right"],
   hatchback: [...REAR_DOORS, "boot", "boot-roof", "boot-lid", "boot-left", "boot-right"],
-  van: ["bulkhead", "cargo-floor", "side-driver", "side-kerb-rear", "door-sliding", "sliding-jamb-rear"],
+  van: ["bulkhead", "cargo-floor", "side-driver", "side-kerb-rear", "door-sliding", "sliding-rail"],
   pickup: [...REAR_DOORS, "bed-floor", "bed-left", "bed-right", "cab-back"],
 };
 
@@ -313,6 +313,16 @@ export const carWheelCases: Readonly<Record<string, IArchetypeCase>> = {
     "pickup",
     { bedDepth: 0.02 },
     "The bed's rail lies over the wheel arch.",
+  ),
+  "car-van-door-longer-than-the-wall-behind-it": faulty(
+    "van",
+    { sideDoorWidth: 1.25 },
+    "The sliding door's groove ends ahead of the rear doors.",
+  ),
+  "car-van-door-lower-than-its-groove": faulty(
+    "van",
+    { sideDoorHeight: 0.5 },
+    "The sliding door's groove lies under the head of its opening.",
   ),
   "car-window-deeper-than-its-door": faulty(
     "sedan",

@@ -227,6 +227,45 @@ describe("a car", (): void => {
       }
     });
 
+  test("a van's sliding door is flush while shut, comes out of its opening and clears it, its arm in the groove", (): void => {
+    const { sliding } = AutoMovieArchetypeCar.BUILD;
+    /** The least clearances over the whole way of a leaf that is guided so. */
+    const slide = (guide: Pick<typeof sliding, "release" | "arm">) => {
+      const car = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeCar.create({
+        ...CAR_INPUTS.van, kind: "van", drive: "left", build: { sliding: { ...sliding, ...guide } },
+      }, 7)));
+      const reader = requireArchetypeFixture(compiler.model.prepare(car, { tables: ["extent", "gap"], sites: [] }));
+      const way: number = siteOf(car, "slidingDoor").travel!;
+      const read = (part: string, axis: "x" | "z", at = 0) => archetypeExtent(reader, axis, [part], { slidingDoor: [at] });
+      const gap = (from: string, to: string[]) => (at: number): number =>
+        requireArchetypeFixture(reader.read({ type: "gap", state: { slidingDoor: [at] }, from: [from], to })).metres;
+      const least = (measure: (at: number) => number): number => Math.min(
+        ...[0, 0.001, 0.002, 0.003, 0.0034, 0.0035, 0.004, 0.01, 0.25 * way, 0.5 * way, way].map(measure));
+      return {
+        body: least(gap("door-sliding", ["side-kerb-rear", "sliding-header", "bulkhead"])),
+        arm: least(gap("sliding-arm", ["side-kerb-rear"])),
+        // Driven from the left, its kerb side is the right, at -X.
+        reached: least((at) => read("sliding-arm", "x", at).high - read("side-kerb-rear", "x").low),
+        proud: read("side-kerb-rear", "x").low - read("door-sliding", "x").low,
+        // The opening lies behind the bulkhead.
+        left: read("door-sliding", "z", way).high - read("bulkhead", "z").low + siteOf(car, "slidingAperture").width!,
+      };
+    };
+    // Over the first 4 mm of its way back it comes out by its own 30 mm and the shut line's 5 mm. At 30 mm it
+    // has gone 3.43 mm back, so 1.57 mm are left of the shut line behind it. The arm, 30 mm high, runs in the
+    // middle of a groove of 50 mm and reaches 38 mm in, 35 mm less with the leaf out.
+    const stock = slide(sliding);
+    near(stock.proud, 0, "flush with the wall");
+    assert.ok(stock.body >= 0.0015, `the leaf is ${stock.body} off the body`);
+    assert.ok(stock.arm >= 0.005 - 1e-9, `the arm is ${stock.arm} off the wall`);
+    assert.ok(stock.reached >= 0.003 - 1e-9, `the arm reaches ${stock.reached} into the groove`);
+    assert.ok(stock.left <= 0, `${stock.left} of the leaf is left in the opening`);
+    // Out over 20 mm of the way, the leaf meets the wall behind it, and an arm of 30 mm leaves the groove.
+    const late = slide({ release: 0.02, arm: { ...sliding.arm, depth: 0.03 } });
+    assert.equal(late.body, 0);
+    assert.ok(late.reached < 0, `the arm reaches ${late.reached} into the groove`);
+  });
+
   test("runs a leaf without a rebate into the body, and shows a shallow pocket that holds no finger", (): void => {
     // The contrast to the stock doors. A square corner 60 mm deep swings 8.8 mm past an edge 0.2 m from the
     // hinge, over a shut line of 5 mm. A pocket 44 mm high leaves 12 mm on each side of a rod of 20 mm.

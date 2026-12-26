@@ -61,7 +61,15 @@ export const CAR_BUILD: Readonly<ICarBuild> = {
     pocket: { depth: 0.045, height: 0.064 },
   },
   handle: { drop: 0.08, aft: 0.14, length: 0.12 },
-  sliding: { panel: 0.04, stand: 0.04, trim: 0.01 },
+  sliding: {
+    panel: 0.03,
+    seal: { thickness: 0.01, lap: 0.02 },
+    // Less than the shut line behind the leaf, whose rear edge is still in its opening.
+    release: 0.004,
+    groove: 0.05,
+    // It still reaches 3 mm into the groove once the leaf has come out by its thickness and a gap.
+    arm: { depth: 0.038, height: 0.03, length: 0.06 },
+  },
   cargoHandle: { mount: 0.02, depth: 0.04, standoff: 0.03 },
   opening: { cargoDoors: 180, tailgate: 90 },
   boot: { sedanLid: 0.03, hatchLid: 0.04, inset: 0.02, load: 0.1 },

@@ -135,8 +135,23 @@ export interface ICarBuild {
   /** An outside handle's drop below the belt, its place ahead of the door's edge and its length. */
   handle: ICarRecipeHandle;
 
-  /** A van's sliding leaf, how far it stands off the body's side, and the returns of its opening. */
-  sliding: { panel: number; stand: number; trim: number };
+  /** A van's sliding leaf, flush with the body's side, and what guides it. */
+  sliding: {
+    /** The leaf's thickness, less than the wall's by the seal's. */
+    panel: number;
+
+    /** The seal behind the leaf's edges: its thickness and how far it laps over the opening. */
+    seal: { thickness: number; lap: number };
+
+    /** The first way back, over which the leaf comes out of its opening. */
+    release: number;
+
+    /** The height of the groove in the wall behind the opening. */
+    groove: number;
+
+    /** The arm on the leaf's rear edge that runs in the groove. */
+    arm: { depth: number; height: number; length: number };
+  };
 
   /** A van's rear door handles: their mounts' width and depth, and the rod off the leaf. */
   cargoHandle: { mount: number; depth: number; standoff: number };
