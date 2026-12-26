@@ -15,12 +15,14 @@ import type { ITimed } from "../leg-solving/ITimed";
 import { checkMovement } from "../leg-solving/checkMovement";
 import { playMovement } from "../leg-solving/playMovement";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
+import type { ISpanReach } from "./ISpanReach";
 import type { ISpanWork } from "./ISpanWork";
 import { askBefore } from "./askBefore";
 import { coversSpan } from "./coversSpan";
 import { cutSpans } from "./cutSpans";
 import { mendableSpans } from "./mendableSpans";
 import { planSpans } from "./planSpans";
+import { readSpanReach } from "./readSpanReach";
 import { relevantCorrections } from "./relevantCorrections";
 import { sharedSolves } from "./sharedSolves";
 import { solveSpan } from "./solveSpan";
@@ -55,6 +57,8 @@ export function correctSpans(
 ): IAutoMovieStagingResult<ICorrected> {
   const ids: readonly string[] = timed.staging.bodies.map(({ id }) => id);
   const larger: IAutoMovieResolvedSpan[] = [];
+  // A correction changes no mass, no run and no gap of the start, so each span reads the same in every round.
+  const reaches: Map<IAutoMovieResolvedSpan, ISpanReach> = new Map();
   let works: readonly ISpanWork[] = [];
   let movement: IMovement = start;
   let last: ILook | null = previous;
@@ -142,16 +146,19 @@ export function correctSpans(
         next[index] = taken;
         continue;
       }
-      const otherCorrections: readonly IAutoMovieResolvedPieces[] = correctionsOf(
+      const { span } = work;
+      const reachOf = (): ISpanReach => {
+        const known: ISpanReach = reaches.get(span) ?? readSpanReach(timed, span, start);
+        reaches.set(span, known);
+        return known;
+      };
+      const otherCorrections:readonly IAutoMovieResolvedPieces[] = correctionsOf(
         next.filter((one) => one !== work),
       );
       const relevantOther: readonly IAutoMovieResolvedPieces[] = relevantCorrections(
-        timed,
-        work.span,
-        work.between,
         otherCorrections,
-        start.gaps ?? [],
-        start,
+        work.between,
+        reachOf,
       );
       const below: IAutoMovieStagingResult<IMovement> = relevantOther.length === 0
         ? { success: true, value: start }
@@ -165,6 +172,7 @@ export function correctSpans(
         below.value,
         { ...work, copied: false },
         targets,
+        reachOf,
       );
       if (!solved.success) return stop(solved, work);
       next[index] = solved.value;

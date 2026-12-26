@@ -33,6 +33,7 @@ import { solidsAt } from "../target-solving/solidsAt";
 import { solveSecond } from "../target-solving/solveSecond";
 import type { IHeldSource } from "./IHeldSource";
 import type { ISolvedKnot } from "./ISolvedKnot";
+import type { ISpanReach } from "./ISpanReach";
 import type { ISpanWork } from "./ISpanWork";
 import { carryDifference } from "./carryDifference";
 import { easeInteriorNear } from "./easeInteriorNear";
@@ -40,6 +41,7 @@ import { findHeldSources } from "./findHeldSources";
 import { groupLockedSeconds } from "./groupLockedSeconds";
 import { joinSpan } from "./joinSpan";
 import { matchesContactRate } from "./matchesContactRate";
+import { readSpanReach } from "./readSpanReach";
 import { relevantCorrections } from "./relevantCorrections";
 import { withContactRates } from "./withContactRates";
 
@@ -73,24 +75,19 @@ import { withContactRates } from "./withContactRates";
  *
  * @param below The movement with every other correction and without this one.
  * @param targets The poses that were solved to lead the movement.
+ * @param reachOf What the span can read, where a caller has it already.
  */
 export function solveSpan(
   timed: ITimed,
   below: IMovement,
   work: ISpanWork,
   targets: readonly IPosedTarget[],
-): IAutoMovieStagingResult<ISpanWork> {
+  reachOf: () => ISpanReach = () => readSpanReach(timed, work.span, below),
+):IAutoMovieStagingResult<ISpanWork> {
   const { passes, staging, schedule } = timed;
   const { span } = work;
   const plan = prepareSolvePlan((asked) => passes.orderSolve(asked));
-  const relevantUnder: readonly IAutoMovieResolvedPieces[] = relevantCorrections(
-    timed,
-    span,
-    work.between,
-    below.corrections,
-    below.gaps ?? [],
-    below,
-  );
+  const relevantUnder: readonly IAutoMovieResolvedPieces[] = relevantCorrections(below.corrections, work.between, reachOf);
   const isSame: boolean =
     work.under !== null &&
     work.under.length === relevantUnder.length &&
