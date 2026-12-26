@@ -11,6 +11,7 @@ import { beforeAll, describe, test } from "vitest";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { IPlayed } from "../leg-solving/IPlayed";
 import { playSteps } from "../leg-solving/playSteps";
+import { isUnborne } from "../span-correcting/isUnborne";
 import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
 import { FOUR_LEGGED_RIG } from "../test/FOUR_LEGGED_RIG";
 import { supportRig } from "../test/support/supportRig";
@@ -115,13 +116,35 @@ describe.each(STANDING)("A standing body whose root is stated all along: $name",
       )),
       violations: played.checked.violations.map(({ of, interval, remains }) => [of, interval, String(remains.value)]),
     }));
+    assert.deepEqual(count(calls), count(weightless.calls), "a mass that moves nothing asks for no more passes");
   });
 });
 
-/** Play a body that goes 5 cm aside and back within three seconds, and note each call of a pass by its name. */
+// Both would reach what is asked. The soles end 0.175 m aside, and 4 of 10 kg at 0.15 m press 0.06 m aside on
+// a foot of 0.05 m.
+test.each<IStanding>([
+  { ...STANDING[0]!, aside: { x: 0.22, y: -0.05, z: 0 } },
+  { ...STANDING[4]!, rig: createCarriage(0.05), aside: { x: 0.15, y: 0, z: 0 } },
+])("a stated way that the contacts do not bear gives way to the balance: $name", (standing): void => {
+  const { played: { movement, checked }, calls } = playCounted(standing);
+  const missed = checked.violations.filter(({ of }) => of.type === "statement" && of.statement.path.includes("goes"));
+  const told: string = JSON.stringify({
+    moves: calls.moveMass.length,
+    violations: checked.violations.map(({ of, interval, remains }) => [of, interval, String(remains.value)]),
+  });
+  assert.deepEqual(movement.masses.map(({ interval, leads }) => [interval, leads]), [[{ start: 0, end: 3 }, true]], told);
+  assert.equal(missed.length, 1, told);
+});
+
+test("the contacts bear the way that the mass finds instead of a stated one", (): void => {
+  const { played: { checked } } = playCounted({ ...STANDING[4]!, rig: createCarriage(0.05), aside: { x: 0.15, y: 0, z: 0 } });
+  assert.deepEqual(checked.violations.filter(isUnborne), []);
+});
+
+/** Play a body that goes aside and back within three seconds, and note each call of a pass by its name. */
 function playCounted({ rig, height, above = 0, bent, aside, soles, yaw }: IStanding): { readonly played: IPlayed; readonly calls: ICalls } {
   const { id } = rig;
-  const placed = (share: number): IAutoMovieVector3 => ({ x: share * aside.x, y: height, z: share * aside.z });
+  const placed = (share: number): IAutoMovieVector3 => ({ x: share * aside.x, y: height + share * aside.y, z: share * aside.z });
   const statements: readonly IAutoMovieStagingStatement[] = [
     momentAt("begin", 0), momentAt("ready", 1), momentAt("aside", 2), momentAt("end", 3),
     ...soles.map(([site, x, z]) =>
@@ -154,8 +177,12 @@ function playCounted({ rig, height, above = 0, bent, aside, soles, yaw }: IStand
   return { played, calls };
 }
 
-/** A machine: a carriage of 4 kg on a rail across a foot of 6 kg. */
-function createCarriage(): IAutoMovieRig {
+/**
+ * A machine: a carriage of 4 kg on a rail across a foot of 6 kg.
+ *
+ * @param half Half the width of the foot, metres.
+ */
+function createCarriage(half: number = 0.2): IAutoMovieRig {
   const link = (id: string, mass: number): IAutoMovieRigLink => ({
     id,
     mass: { mass, centre: TRIAL_ORIGIN.position, moments: { x: 0.1, y: 0.1, z: 0.1 }, products: { x: 0, y: 0, z: 0 } },
@@ -171,7 +198,7 @@ function createCarriage(): IAutoMovieRig {
     }],
     sites: [{
       id: "base", material: "steel", on: { type: "link", id: "foot", frame: { ...TRIAL_ORIGIN, rotation: turnBy("z", 180) } },
-      surface: { type: "patch", outline: [{ x: -0.2, z: -0.2 }, { x: 0.2, z: -0.2 }, { x: 0.2, z: 0.2 }, { x: -0.2, z: 0.2 }] },
+      surface: { type: "patch", outline: [{ x: -half, z: -half }, { x: half, z: -half }, { x: half, z: half }, { x: -half, z: half }] },
     }],
   };
 }

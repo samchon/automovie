@@ -100,8 +100,12 @@ export function settleStep(
     best: IStepRound | null,
   ): IAutoMovieStagingResult<IStepRound | IRetimed> {
     const lists: ILists = best?.lists ??
-      { masses: [], gaps: led.gaps ?? [], spans: [], grown: 0 };
-    const read: IMovement = best?.corrected.movement ?? led;
+      { masses: [], gaps: led.gaps ?? [], spans: [], grown: 0, isLedAnew: false };
+    // What was corrected under a root that goals led does not fit the way of its mass.
+    const known: IMovement | null = best === null || lists.isLedAnew
+      ? null
+      : best.corrected.movement;
+    const read: IMovement = known ?? led;
     const { timed, release } = holdFindings(declared);
     // An influence is measured along the way that the bodies have now, so each round measures it again.
     const outside: IMovement["outside"] = measureOutside(
@@ -126,7 +130,7 @@ export function settleStep(
         targets,
         lists.masses,
         `/${played++}`,
-        best?.corrected.movement.corrections,
+        known?.corrections,
       ),
       { movement: begin, held: [] },
     );
@@ -172,6 +176,9 @@ export function settleStep(
       checked,
       lists.masses,
     );
+    const isLedAnew: boolean = tipped.asked.some(
+      (one) => one.isLed && !lists.masses.includes(one),
+    );
     const isMoved: boolean = tipped.violations.some(({ bodies }) =>
       movement.masses.some((mass) =>
         mass.bodies.some((body) => bodies.includes(body)),
@@ -194,15 +201,19 @@ export function settleStep(
         lists: {
           masses: tipped.asked,
           gaps: pairs.gaps,
-          spans: larger.length === 0
-            ? lists.spans
-            : uniteSpans([...larger, ...lists.spans]),
-          grown: lists.grown + grown,
+          spans: isLedAnew
+            ? []
+            : larger.length === 0
+              ? lists.spans
+              : uniteSpans([...larger, ...lists.spans]),
+          grown: isLedAnew ? 0 : lists.grown + grown,
+          isLedAnew,
         },
         open: [
           ...(isMoved || isAsked ? ["momentum" as const] : []),
           ...(pairs.grown ? ["clearance" as const] : []),
         ],
+        isRenewed: isLedAnew,
         corrected: corrected.value,
         held: moved.held,
         tipped: tipped.violations,
@@ -237,6 +248,12 @@ interface ILists {
 
   /** How often spans have grown in all rounds together. */
   readonly grown: number;
+
+  /**
+   * Whether the mass of a body leads its root from the next round on, instead of the goals that settled its
+   * way. That round begins as the first one does.
+   */
+  readonly isLedAnew: boolean;
 }
 
 /** One round with its movement. */

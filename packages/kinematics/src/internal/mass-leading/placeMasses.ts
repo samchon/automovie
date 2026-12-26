@@ -16,8 +16,6 @@ import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinem
 import { AutoMovieKinematicsStagingReading } from "../../services/AutoMovieKinematicsStagingReading";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
-import { overlapInTime } from "../schedule-setting/overlapInTime";
-import { findLed } from "./findLed";
 import { readMass } from "./readMass";
 
 const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -58,7 +56,6 @@ export function placeMasses(
     Math.max(balance, ...staging.statements.map((
     { rank },
   ) => rank ?? 0));
-  const led: readonly IMovement.ILed[] | null = isRootOpen ? null : findLed(timed);
   const placed: AutoMovieKinematicsPoseSolve.IMassPlace[] = [];
   for (const record of now) {
     const { bodies, phase, mass, load } = record;
@@ -66,9 +63,7 @@ export function placeMasses(
       ? "right"
       : "left";
     const { value: centre, rate: velocity } = readMass(record, second, side);
-    const isCarried: boolean = led !== null && led.some(
-      ({ body, interval }) => bodies.includes(body) && overlapInTime(interval, record.interval),
-    );
+    const isCarried: boolean = !isRootOpen && record.leads === true;
     // Of two records that meet, the later one tells the place.
     if (
       !isCarried &&

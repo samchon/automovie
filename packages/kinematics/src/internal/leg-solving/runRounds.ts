@@ -16,7 +16,8 @@ const REPAIRS: number = 2;
  *
  * Each repair begins at the movement before it and knows everything that this one has shown. All
  * that is missed counts together, so a repair that breaks something stronger is not taken and ends
- * the work. What is still open then is told.
+ * the work. What is still open then is told. A movement that shows that the work has to begin in another
+ * way is no repair and counts none.
  *
  * @template Round What one time of work has made.
  * @param props.play Works the movement out from the best one, or from its begin when there is
@@ -35,7 +36,7 @@ export function runRounds<Round extends IRound>(props: {
   let best: Round = first.value;
   let rounds: number = 0;
   while (rounds < REPAIRS && best.score.length > 0 && best.open.length > 0) {
-    ++rounds;
+    if (best.isRenewed !== true) ++rounds;
     const next: IAutoMovieStagingResult<Round | IRetimed> = props.play(best);
     if (!next.success) {
       next.errors.forEach((finding) => props.tell(finding));

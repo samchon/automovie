@@ -18,6 +18,18 @@ For a free contact, `playSteps` calls `meetContacts`. The target branch in `cont
 
 `playSteps` can skip finished steps and return early when the schedule needs revision. The contact search still takes its step from the picture rate. Bound the probes by the changes in the contact path and check the probe count independently of playback rate.
 
+`mass-leading/isRootSettled.ts` finds the bodies whose goals state the place of the root at both ends of an interval while the same contacts bear it. The mass of such a body follows from its declared way, so it asks for no solve of its own. Each case of `mass-leading/moveMasses.test.ts` moves a root 5 cm aside and back. Counted as pose solves / mass movements / checks:
+
+| Body | Before | After |
+| --- | --- | --- |
+| Two feet, knees bent | 26 / 1 / 8 | 6 / 0 / 4 |
+| Two feet, knees straight | 21 / 1 / 6 | 6 / 0 / 4 |
+| Four legs, knees bent | 41 / 1 / 8 | 15 / 0 / 9 |
+| Four legs, knees straight | 20 / 1 / 7 | 7 / 0 / 4 |
+| Carriage without joints | 6 / 1 / 5 | 4 / 0 / 3 |
+
+A stated way that the contacts do not bear costs more. `findTipped` sees the body tip over in the first check and lets the mass lead from the next round on, which begins like a first one. The carriage asked 0.15 m aside takes 28 solves instead of 27. Two feet asked 0.3 m aside take about 62 instead of about 40. Without that round the support stayed missed by 0.0227 m and 0.455 m.
+
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-rigs

@@ -76,6 +76,11 @@ describe("The rounds of one step", (): void => {
     assert.deepEqual(ended, [{ kind: "momentum", rounds: 2 }, { kind: "clearance", rounds: 2 }]);
   });
 
+  test("a round that begins in another way takes no repair away", (): void => {
+    const { kept, from, ended } = run((round) => ({ score: [{ rank: 300, misses: [9 - round] }], open: ["momentum"], isRenewed: round === 0 }));
+    assert.deepEqual([kept, from, ended], ["3", [null, "0", "1", "2"], [{ kind: "momentum", rounds: 2 }]]);
+  });
+
   test("a later round without a movement is told and leaves the best one", (): void => {
     const { kept, told } = run((round) => (round === 0 ? { score: TIPS, open: ["momentum"] } : null));
     assert.deepEqual([kept, told], ["0", 1]);

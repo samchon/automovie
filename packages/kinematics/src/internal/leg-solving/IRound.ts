@@ -9,6 +9,9 @@ export interface IRound {
 
   /** Kinds that a further round could mend. */
   readonly open: readonly IRound.Kind[];
+
+  /** Whether the next round begins in another way instead of repairing this one. Absent, it repairs it. */
+  readonly isRenewed?: boolean;
 }
 export namespace IRound {
   /** Why a movement is worked out again, by its name in a report. */

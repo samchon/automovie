@@ -7,10 +7,16 @@ import { findLed } from "./findLed";
  *
  * What an earlier step has finished is left out, so the mass goes on from the state there.
  * What an event decides later is in none of them, as nobody prepares for what is not known.
+ *
+ * @param times The times that count. Absent, those in which the mass leads the root.
  */
-export function ledInStep(timed: ITimed, step: number): readonly ILedNow[] {
+export function ledInStep(
+  timed: ITimed,
+  step: number,
+  times: readonly IMovement.ILed[] = findLed(timed),
+): readonly ILedNow[] {
   const { schedule, steps } = timed;
-  return findLed(timed).flatMap(({ body, interval }) => {
+  return times.flatMap(({ body, interval }) => {
     const own: readonly { readonly from: number; readonly to: number }[] = steps[step]!.stretches
       .filter((one) => one.body === body)
       .map(({ from, to }) => ({ from: schedule.seconds[from]!, to: schedule.seconds[to]! }))

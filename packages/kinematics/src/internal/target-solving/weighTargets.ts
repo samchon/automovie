@@ -11,13 +11,14 @@ import type { IMassAsked } from "../mass-leading/IMassAsked";
 import type { IMassGroup } from "../mass-leading/IMassGroup";
 import { askLed } from "../mass-leading/askLed";
 import { findMassGroups } from "../mass-leading/findMassGroups";
+import { findOpenRoots } from "../mass-leading/findOpenRoots";
 import { moveMasses } from "../mass-leading/moveMasses";
 import { placeMasses } from "../mass-leading/placeMasses";
 import { supportAtRest } from "../mass-leading/supportAtRest";
 import { supportFlights } from "../mass-leading/supportFlights";
 
 /**
- * Tell the poses of some targets what bears the bodies whose root their mass carries.
+ * Tell the poses of some targets what bears the bodies to whose root nothing gives a place.
  *
  * While the same contacts bear a group before and behind the second, the pose comes first. It hears
  * the borders of a mass at rest, and the centre that it finds is a wish of the mass later.
@@ -47,7 +48,8 @@ export function weighTargets(
 ): IAutoMovieStagingResult<ReadonlyMap<number, readonly IPlace[]>> {
   const { staging, schedule } = timed;
   const places: Map<number, readonly IPlace[]> = new Map();
-  const asked: readonly IMassAsked[] = askLed(timed, step);
+  // A way that goals settle asks for no mass, but its poses must not tip over either.
+  const asked: readonly IMassAsked[] = askLed(timed, step, findOpenRoots(timed));
   if (asked.length === 0) return { success: true, value: places };
   const { timed: silent } = holdFindings(timed);
   const found: ReturnType<typeof findMassGroups> = findMassGroups(

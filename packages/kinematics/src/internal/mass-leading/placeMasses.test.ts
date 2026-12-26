@@ -44,7 +44,7 @@ import { readMass } from "./readMass";
 const POST: number = 1;
 
 describe("What a solve hears of a common mass", (): void => {
-  test("only an active mass with a settled root needs the plan of which roots follow their mass", (): void => {
+  test("the record of a mass tells whether its root follows it, so no plan of the roots is read", (): void => {
     onFirstWay(standing(1.2, 60, false, true), (timed, first, step) => {
       const { movement } = valueOf(moveMasses(timed, first, first.pieces, step, [], [], ""));
       const before: readonly IMovement.IMass[] = movement.masses.filter(({ interval }) => interval.end <= 0.5);
@@ -64,9 +64,8 @@ describe("What a solve hears of a common mass", (): void => {
 
       // Both contacts apply at the handover. Only the later record supplies a centre.
       const preview = valueOf(placeMasses(counted, movement, 0.5, true));
-      const open: number = plans - empty - inactive;
       const settled = valueOf(placeMasses(counted, movement, 0.5));
-      assert.ok(plans > empty + inactive + open);
+      const active: number = plans - empty - inactive;
       assert.deepEqual(preview.map(({ edges }) => edges.length), [4, 0, 4]);
       assert.deepEqual(preview.filter(({ edges }) => edges.length > 0), settled);
       const next = massDuring(movement.masses, POST)(0.5, "right")!;
@@ -78,7 +77,7 @@ describe("What a solve hears of a common mass", (): void => {
       const failed: ITimed = { ...timed, passes: { ...timed.passes, measureSupport: () => missing } };
       for (const isOpen of [true, false])
         assert.equal(placeMasses(failed, movement, 0.5, isOpen), missing);
-      assert.deepEqual({ empty, inactive, open, unused }, { empty: 0, inactive: 0, open: 0, unused: 0 });
+      assert.deepEqual({ empty, inactive, active, unused }, { empty: 0, inactive: 0, active: 0, unused: 0 });
     });
   });
 

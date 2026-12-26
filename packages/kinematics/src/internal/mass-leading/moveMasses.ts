@@ -186,7 +186,7 @@ export function moveMasses(
           for (const { a, b, interval, relation } of holds)
             if ((a === index || b === index) && overlapInTime(interval, record.interval))
               bearing.push(relation);
-          return { ...record, bodies: Int32Array.from(bodies), bearing: Int32Array.from(bearing) };
+          return { ...record, bodies: Int32Array.from(bodies), bearing: Int32Array.from(bearing), leads: group.isLed };
         });
       // Without a movement of its mass a body stays on its first way.
       const root: IAutoMovieStagingResult<IRootCurves | null> = group.isLed && own.length > 0

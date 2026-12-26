@@ -117,7 +117,10 @@ export namespace IMovement {
   export type IMass = IAutoMovieResolvedMass & (
     | { readonly load: null }
     | { readonly bearing: Int32Array }
-  );
+  ) & {
+    /** Whether the root goes as this mass does. Absent, something else leads the root. */
+    readonly leads?: boolean;
+  };
 
   /** A time in which the root of one body follows its own curves. */
   export interface ILed {
