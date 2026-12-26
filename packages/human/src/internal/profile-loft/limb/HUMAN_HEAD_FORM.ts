@@ -56,7 +56,6 @@ export const HUMAN_HEAD_FORM: IHumanLimbForm = {
     // Vermilion red is sculpted as a separate part by `drawHumanLips` and sunk behind it by `drawHumanHead`;
     // keeping a base-tube vermilion mound between `labraleInferius` and `labraleSuperius` causes TPS overhang
     // folds across the lower lip border whenever a person's vermilion height is smaller than the reference.
-    mentolabialSulcus: { place: 1.65, direction: 90, height: -0.061, above: 0.086, below: 0.038, width: 12.6 },
     chin: { place: 1.467, direction: 90, height: 0.062, above: 0.104, below: 0.11, width: 8.5 },
     // The cheek and the border of the jaw have no swelling. `measureHumanHead` holds their places by published depths and breadths.
     temple: { place: 2.191, direction: 24.6, height: -0.022, above: 0.126, below: 0.084, width: 26.8, paired: true },

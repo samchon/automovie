@@ -10,22 +10,13 @@ import type { IHumanHeadLandmarks } from "../../head/IHumanHeadLandmarks";
 import type { IHumanSkeletonLaw } from "../../head/IHumanSkeletonLaw";
 import { humanBitragionBreadth } from "../../head/head-landmarks/humanBitragionBreadth";
 import type { IHumanNeck } from "../limb/IHumanNeck";
+import type { IHumanChinFloor } from "./IHumanChinFloor";
 import type { IHumanHead } from "./IHumanHead";
 import { besideHumanNeck } from "./besideHumanNeck";
+import { floorHumanChin } from "./floorHumanChin";
 
 type ISites = Omit<IHumanHead["landmarks"], "pronasale" | "alare">;
 
-/** Submental inclination in degrees where the person states none, as the contract declares it. */
-const SUBMENTAL: number = 20;
-/**
- * Shortest floor under the chin that is drawn, as a share of the depth of the jaw from the
- * menton back to the tragion.
- *
- * ESTIMATE: a third of the 0.59 of women and men alike, 44 and 50 mm (Arnett 1999, without the
- * part before the menton) over 75.9 and 83.5 mm (Gordon et al. 1989). A throat farther ahead
- * leaves no chin before it.
- */
-const SHORTEST: number = 0.2;
 /** Places of the neck above its middle, between which its front runs straight. */
 const THROAT: readonly [number, number] = [1, 1.5];
 
@@ -106,7 +97,7 @@ export function measureHumanHead(
     [0, height + up - landmarks.nasion[1], ahead + forward - landmarks.nasion[0]];
   const glabella: AutoMovieVector3Tuple = put(landmarks.glabella);
   const subnasale: AutoMovieVector3Tuple = put(landmarks.subnasale);
-  const menton: AutoMovieVector3Tuple = put(landmarks.menton);
+  const { menton, way, shortest }: IHumanChinFloor = floorHumanChin(eye, measures, head, joints, landmarks);
   /** The own heights and those of the person, from below. */
   const levels: (readonly [own: number, person: number])[] = [
     [own.menton[1], menton[1]], [own.subnasale[1], subnasale[1]], [own.nasion[1], height], [own.vertex[1], menton[1] + head.height],
@@ -136,19 +127,16 @@ export function measureHumanHead(
     labraleInferius[2] + 0.48 * slDz + slDepth * (slDy / slLen),
   ];
   const [, up, forward] = put(landmarks.tragion);
-  // The floor under the chin leaves the menton at the stated angle and ends where it meets the front of the neck.
-  const fall: number = (head.submentalInclination ?? SUBMENTAL) * Math.PI / 180;
-  const [sin, cos]: [number, number] = [AutoMovieGeometryMath.sin(fall), AutoMovieGeometryMath.cos(fall)];
+  // The floor under the chin ends where it meets the front of the neck.
   const [low, high]: AutoMovieVector3Tuple[] = THROAT.map((place) => neck.at(place, 90)) as [AutoMovieVector3Tuple, AutoMovieVector3Tuple];
   const [rise, lean]: [number, number] = [high[1] - low[1], high[2] - low[2]];
-  const meet: number = ((low[1] - menton[1]) * lean - (low[2] - menton[2]) * rise) / (cos * rise - sin * lean);
-  const shortest: number = SHORTEST * (menton[2] - forward);
+  const meet: number = ((low[1] - menton[1]) * lean - (low[2] - menton[2]) * rise) / (way[1] * lean - way[2] * rise);
   const floor: number = Math.max(meet, shortest);
   if (meet < shortest) notes.push({
     node: "head", contract: "a chin before the throat",
     detail: `The front of the neck meets the floor under the chin ${meet.toFixed(1)} mm behind the menton. The head is drawn with ${shortest.toFixed(1)} mm.`,
   });
-  const cervical: AutoMovieVector3Tuple = [0, menton[1] - floor * sin, menton[2] - floor * cos];
+  const cervical: AutoMovieVector3Tuple = V.add(menton, V.scale(way, floor));
   // The angle of the jaw lies before the first vertebra, also under a long vault or much fat, so that the throat has its room.
   const atlasAhead: number = ahead + Math.max(joints.atlas[0], joints.skull[0]) - landmarks.nasion[0];
   const [, angle, corner] = put(landmarks.gonion);
@@ -200,6 +188,15 @@ export function measureHumanHead(
   const zygion: AutoMovieVector3Tuple = [head.faceWidth / 2, zygionUp, zygionAhead];
   const power: number = taped(head.bitragionMentonArc, 0.5, TAPE.chin, (part) => [border(3, part), border(4, part), menton]);
   const mouthSide: AutoMovieVector3Tuple = [mouth.width / 2, stomionPoint[1], subnasale[2] - MOUTH[sex] * (subnasale[2] - forward)];
+  const lipSide = (flat: number): AutoMovieVector3Tuple => between(alarBase(flat), mouthSide);
+  /**
+   * Halfway aside to it the upper lip lies on the arch of the teeth, a parabola seen from below, whose top is the midline of the lip.
+   * ESTIMATE: the skin follows the teeth at one depth.
+   */
+  const lipFront = ([left, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
+    const top: number = subnasale[2] + (labraleSuperius[2] - subnasale[2]) * (y - subnasale[1]) / (labraleSuperius[1] - subnasale[1]);
+    return [left / 2, y, top + (z - top) / 4];
+  };
   const [jaw, jawSide, jawBack, jawMiddle, jawFront] = [border(0, power), border(1, power), border(2, power), border(3, power), border(4, power)] as const;
   /** How high a place lies over the plane through the subnasale and both ears, in which the tape under the nose lies. */
   const over = ([, y, z]: AutoMovieVector3Tuple): number => y - subnasale[1] - (up - subnasale[1]) * (subnasale[2] - z) / (subnasale[2] - forward);
@@ -220,8 +217,10 @@ export function measureHumanHead(
     zygion,
     frontotemporale: beside(head.minimumFrontalWidth / 2, own.frontotemporale),
     orbitale: cheek(eye[0], BESIDE.orbitale, 1), subpupil: cheek(eye[0], BESIDE.subpupil, flat), cheekbone: cheekbone(flat), alarBase: alarBase(flat),
-    lipSide: between(alarBase(flat), mouthSide), jowl: between(mouthSide, jawMiddle),
+    lipSide: lipSide(flat), lipFront: lipFront(lipSide(flat)), jowl: between(mouthSide, jawMiddle),
     buccal: between(cheekbone(flat), jawMiddle), masseter: between(cheekbone(flat), jawBack),
+    // The hollow under the lower lip has run out beside the chin. ESTIMATE: the skin is straight there.
+    chinSide: V.scale(V.add(mouthSide, jawFront), 0.5),
     mouthSide, jawFront, jawMiddle, jawBack, jawSide, gonion: jaw,
   } };
 }
