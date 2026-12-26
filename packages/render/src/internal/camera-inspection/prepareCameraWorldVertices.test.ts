@@ -97,9 +97,16 @@ describe("prepareCameraWorldVertices", (): void => {
       return createCameraWorldVertexCache(vertexCount);
     };
     try {
-      const index: THREE.BufferAttribute | null = geometry.getIndex();
-      prepareCameraWorldVertices(mesh, index, open);
-      prepareCameraWorldVertices(mesh, null, open);
+      const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute = geometry.attributes.position;
+      for (const index of [geometry.getIndex(), null]) {
+        const read = prepareCameraWorldVertices(mesh, index, open);
+        const [before, after]: THREE.Vector3[] = [new THREE.Vector3(), new THREE.Vector3()];
+        read(0, before!);
+        // The placement turns and shifts, so a metre stays a metre.
+        position.setX(0, position.getX(0) + 1);
+        read(0, after!);
+        assert.ok(Math.abs(after!.distanceTo(before!) - 1) < 1e-6);
+      }
       assert.equal(opens, 0);
     } finally {
       geometry.dispose();
