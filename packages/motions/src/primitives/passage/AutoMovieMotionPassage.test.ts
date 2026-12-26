@@ -492,7 +492,8 @@ describe("A body that goes from place to place", (): void => {
         id: "taps", from: STAGE_START, period: { least: 1, most: 1 }, count: 2, balanced: [], shift: null, beside: [], carrier: null,
         ends: [
           { id: "left", phase: 0, limb: null, hangs: true, contacts: [stand] },
-          { id: "right", phase: 0.5, symmetries: [{ body: "twin", symmetry: "mirror" }], limb: null, hangs: true, contacts: [stand] },
+          // A symmetry names the other part of the body. A place in the world is not mirrored with it.
+          { id: "right", phase: 0.5, symmetries: [{ body: "twin", symmetry: "mirror" }], limb: null, hangs: true, contacts: [{ ...stand, a: spot(0.1, 0) }] },
         ],
       })],
     });
