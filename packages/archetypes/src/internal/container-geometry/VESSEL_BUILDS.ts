@@ -1,8 +1,8 @@
+import { SURFACE_ROUGHNESS } from "../authored-measures/SURFACE_ROUGHNESS";
 import type { IVesselInputs } from "./IVesselInputs";
 
-
 const WELL = { wall: 0.005, floor: 0.005 } as const;
-const POT = { foot: 1, grip: 0.025 } as const;
+const POT = { foot: 1, grip: 0.025, roughness: SURFACE_ROUGHNESS.brushedSteel } as const;
 const LID = {
   plate: 0.003,
   lip: 0.01,
@@ -20,10 +20,12 @@ export const VESSEL_BUILDS: IVesselInputs.IBuilds = {
     ...WELL,
     foot: 0.5,
     material: "ceramic",
+    roughness: SURFACE_ROUGHNESS.glazedCeramic,
   },
   ashtray: {
     ...WELL,
     material: "glass",
+    roughness: SURFACE_ROUGHNESS.glass,
     foot: 1,
     notches: { count: 4, turn: 12, depth: 0.25 },
   },
@@ -39,5 +41,5 @@ export const VESSEL_BUILDS: IVesselInputs.IBuilds = {
     sides: { bar: 0.1, stand: 0.03 },
     lid: LID,
   },
-  vase: { ...WELL, foot: 1 },
+  vase: { ...WELL, foot: 1, roughness: SURFACE_ROUGHNESS.glass },
 };

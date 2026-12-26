@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFoodPortion } from "../../models/props/household/AutoMovieArchetypeFoodPortion";
+import { SURFACE_ROUGHNESS } from "../authored-measures/SURFACE_ROUGHNESS";
 import { quantity } from "../authored-measures/quantity";
 import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
@@ -48,6 +49,7 @@ export function createFoodPortionArchetype(
         id: "portion",
         shape: { type: "box", width, height, depth },
         color,
+        roughness: SURFACE_ROUGHNESS.cookedFood,
         ...(squeeze === undefined ? {} : { yields: squeeze }),
       },
     ],

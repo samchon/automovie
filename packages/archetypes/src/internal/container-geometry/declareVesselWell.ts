@@ -22,7 +22,7 @@ export function declareVesselWell(
   },
   color: string,
 ): IVesselWell {
-  const { wall, floor, foot } = build;
+  const { wall, floor, foot, roughness } = build;
   const radius = scaled<Dimension>(0.5, quantity<Dimension>("diameter"));
   const height = quantity<Dimension>("height");
   const tall = difference<Dimension>(height, floor);
@@ -47,6 +47,7 @@ export function declareVesselWell(
         id: "floor",
         shape: { type: "cylinder", radius: scaled(foot, radius), height: floor },
         color,
+        roughness,
       },
       {
         id: "wall",
@@ -56,6 +57,7 @@ export function declareVesselWell(
           stations: [station(0, 0), station(1 - cut, scaled(1 - cut, tall))],
         },
         color,
+        roughness,
       },
       ...rims.map(
         ({
@@ -75,6 +77,7 @@ export function declareVesselWell(
             arc: { from, to },
           },
           color,
+          roughness,
         }),
       ),
     ],

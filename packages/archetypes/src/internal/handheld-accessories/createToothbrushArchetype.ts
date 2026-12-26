@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeToothbrush } from "../../models/props/equipment/AutoMovieArchetypeToothbrush";
+import { SURFACE_ROUGHNESS } from "../authored-measures/SURFACE_ROUGHNESS";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -57,6 +58,7 @@ export function createToothbrushArchetype(
           to: { part: null, offset: { y: radius, z: neck } },
         },
         color: colors.handle,
+        roughness: SURFACE_ROUGHNESS.mouldedPlastic,
       },
       {
         id: "head",
@@ -67,6 +69,7 @@ export function createToothbrushArchetype(
           depth: headLength,
         },
         color: colors.head,
+        roughness: SURFACE_ROUGHNESS.mouldedPlastic,
       },
       ...rows.map(({ id }) => ({
         id,
@@ -76,6 +79,7 @@ export function createToothbrushArchetype(
           height: bristleHeight,
         },
         color: colors.tufts,
+        roughness: SURFACE_ROUGHNESS.bristles,
         ...(squeeze === undefined ? {} : { yields: squeeze }),
       })),
     ],

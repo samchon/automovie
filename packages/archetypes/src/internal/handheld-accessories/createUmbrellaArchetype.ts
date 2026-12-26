@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeUmbrella } from "../../models/props/household/AutoMovieArchetypeUmbrella";
+import { SURFACE_ROUGHNESS } from "../authored-measures/SURFACE_ROUGHNESS";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { inclined } from "../authored-measures/inclined";
 import { modelChoice } from "../authored-measures/modelChoice";
@@ -45,6 +46,7 @@ export function createUmbrellaArchetype(
     ...params.build,
   };
   const colors = { ...UMBRELLA_COLORS, ...params.colors };
+  const metal = { color: colors.metal, roughness: SURFACE_ROUGHNESS.brushedSteel };
   const { ribThickness: thickness, runnerRadius: hub } = build;
   const order: number[] = Array.from({ length: build.ribs }, (_, k) => k);
 
@@ -132,6 +134,7 @@ export function createUmbrellaArchetype(
           height: build.handle,
         },
         color: colors.handle,
+        roughness: SURFACE_ROUGHNESS.smoothWood,
       },
       {
         id: "shaft",
@@ -144,7 +147,7 @@ export function createUmbrellaArchetype(
             right: build.ferrule,
           },
         },
-        color: colors.metal,
+        ...metal,
       },
       ...(build.ferrule > 0
         ? [
@@ -155,26 +158,26 @@ export function createUmbrellaArchetype(
                 radius: build.ferruleRadius,
                 height: build.ferrule,
               },
-              color: colors.metal,
+              ...metal,
             },
           ]
         : []),
       {
         id: "runner",
         shape: { type: "cylinder", radius: hub, height: build.runner },
-        color: colors.metal,
+        ...metal,
       },
       // The spokes of the notch, which hold the ribs' hinges off the shaft.
       {
         id: "socket",
         shape: { type: "box", width: thickness, height: thickness, depth: hub },
-        color: colors.metal,
+        ...metal,
       },
       // The lugs of the runner, which hold the stretchers' lower ends.
       {
         id: "lug",
         shape: { type: "box", width: thickness, height: thickness, depth: thickness },
-        color: colors.metal,
+        ...metal,
       },
       {
         id: "rib",
@@ -195,6 +198,7 @@ export function createUmbrellaArchetype(
           },
         },
         color: colors.rib,
+        roughness: SURFACE_ROUGHNESS.brushedSteel,
       },
       {
         id: "canopy",
@@ -206,6 +210,7 @@ export function createUmbrellaArchetype(
           }),
         },
         color: colors.canopy,
+        roughness: SURFACE_ROUGHNESS.tautNylon,
       },
     ],
     repeats: [
@@ -265,7 +270,7 @@ export function createUmbrellaArchetype(
       from: joined(`rib-${k}`),
       to: { part: `lug-${k}` },
       radius: build.stretcherRadius,
-      color: colors.metal,
+      ...metal,
     })),
     joints: [
       {

@@ -114,6 +114,9 @@ export namespace IVesselInputs {
 
     /** The floor's diameter as a share of the rim's. */
     foot: number;
+
+    /** Roughness of the wall's and the floor's surface, 0 to 1. */
+    roughness: number;
   }
 
   /** The notches a cigarette lies in. */
