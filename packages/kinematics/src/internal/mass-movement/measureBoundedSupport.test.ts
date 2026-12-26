@@ -344,15 +344,17 @@ describe("measureBoundedSupport optimization and certification guards", (): void
       assert.equal(outlineCalls, 0);
       assert.equal(outline.mock.calls.length, 0);
 
-      // 4. Outside full multilevel support (x = 1.2): falls back to exact negative reserve without witness extraction!
+      // 4. Outside the support of all levels (x = 1.2): the nearest place alone tells the miss, without any outline.
       const outSign = reader.read(weight, { x: 1.2, y: 0.8, z: 0 }, false);
+      assert.equal(outline.mock.calls.length, 0);
       const freshReader = prepareBearingReader([floorContact, chairContact], gravity, 1e-3);
       const outExact = freshReader.read(weight, { x: 1.2, y: 0.8, z: 0 }, true);
       assert.equal(outSign.success, true);
       assert.equal(outExact.success, true);
       assert.ok(outSign.value < -0.4);
-      assert.ok(Math.abs(outSign.value - outExact.value) <= 1e-12);
-      assert.equal(outline.mock.calls.length, 2);
+      // Each tells the distance to within the tolerance of the question, by its own method.
+      assert.ok(Math.abs(outSign.value - outExact.value) <= 1e-3);
+      assert.equal(outline.mock.calls.length, 1);
       assert.equal(outlineCalls, 0);
       assert.equal(witnessCalls, 0, "prepareBearingReader must never extract unused corner witnesses");
 

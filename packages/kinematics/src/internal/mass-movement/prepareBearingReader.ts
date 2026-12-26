@@ -6,6 +6,7 @@ import type {
   IAutoMovieStagingResult,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
+import { AutoMoviePhysicsBalance as Balance } from "@automovie/physics";
 
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import type { IBearingQuestion } from "./IBearingQuestion";
@@ -22,6 +23,7 @@ import type { IRegionReserve } from "./IRegionReserve";
 import { boundLoadPlaces } from "./boundLoadPlaces";
 import { certifyMultiLevelSupport } from "./certifyMultiLevelSupport";
 import { isLimitedContact } from "./isLimitedContact";
+import { listRoundContacts } from "./listRoundContacts";
 import { measureBoundedSupport } from "./measureBoundedSupport";
 import { measureFlatSupport } from "./measureFlatSupport";
 import { measureMassSupport } from "./measureMassSupport";
@@ -247,6 +249,23 @@ export function prepareBearingReader(
     fixedRound ??= prepareRoundSupport(fixed, tolerance, false);
     return fixedRound(question);
   }
+  let lastAway: {
+    readonly force: Vector;
+    readonly twist: number;
+    readonly line: Vector;
+    readonly away: ReturnType<typeof nearestOf>;
+  } | null = null;
+  let fixedDistance: ReturnType<typeof Balance.prepareSupportDistance> | undefined;
+  /** How far the line of a load runs outside of what the contacts bear, metres. */
+  function nearestOf(
+    { contacts: turned, force, twist }: IBearingQuestion,
+    line: Vector,
+  ): ReturnType<ReturnType<typeof Balance.prepareSupportDistance>> {
+    if (turned !== fixed)
+      return Balance.prepareSupportDistance({ contacts: listRoundContacts(turned), tolerance })(force, twist, line);
+    fixedDistance ??= Balance.prepareSupportDistance({ contacts: listRoundContacts(fixed), tolerance });
+    return fixedDistance(force, twist, line);
+  }
   /** The greatest turns of the regions, prepared where a load first turns. */
   const spreads: Map<ILoadRegion, ReturnType<typeof prepareWeightSpread>> = new Map();
   let cachedAsk: {
@@ -357,6 +376,19 @@ export function prepareBearingReader(
         )
       )
         return { success: true, value: 0 };
+      // A sign or a miss needs the nearest place alone. Only a region without an end has to be outlined for it.
+      if (!exact && !limited) {
+        // Both sides of a second often ask the same.
+        if (
+          lastAway === null || !Object.is(lastAway.twist, twist) ||
+          !isSameVector(lastAway.force, force) || !isSameVector(lastAway.line, line)
+        )
+          lastAway = { force, twist, line, away: nearestOf(question, line) };
+        const { away } = lastAway;
+        if (!away.success) return { success: true, value: -Infinity };
+        if (away.distance !== null)
+          return { success: true, value: away.distance <= askNear ? 0 : -away.distance };
+      }
       const computed: ILoadRegion | undefined = limited
         ? measureBoundedSupport(
             question,
@@ -506,6 +538,11 @@ export function prepareBearingReader(
     return spread(place);
   }
   return { read };
+}
+
+/** Whether two vectors have the same bits. */
+function isSameVector(a: Vector, b: Vector): boolean {
+  return Object.is(a.x, b.x) && Object.is(a.y, b.y) && Object.is(a.z, b.z);
 }
 
 type BearingFeasibility = ((...args: Parameters<IBoundedSupportSolver>) => boolean) & {

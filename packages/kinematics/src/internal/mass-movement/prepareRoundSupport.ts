@@ -4,6 +4,7 @@ import { AutoMoviePhysicsBalance as Balance } from "@automovie/physics";
 
 import type { IBearingQuestion } from "./IBearingQuestion";
 import type { ILoadRegion } from "./ILoadRegion";
+import { listRoundContacts } from "./listRoundContacts";
 
 type Load = Pick<IBearingQuestion, "force" | "twist" | "height">;
 
@@ -20,21 +21,8 @@ export function prepareRoundSupport(
   tolerance: number,
   witnesses: boolean,
 ): (load: Load) => ILoadRegion {
-  const owners: number[] = [];
-  const props: Balance.ISupportRegionProps = {
-    contacts: contacts.flatMap(({ corners, normal, friction, pull }, index) =>
-      corners.map((point) => {
-        if (witnesses) owners.push(index);
-        return {
-          point,
-          normal: normal ?? { x: 0, y: 1, z: 0 },
-          friction: normal && friction !== null ? friction : Infinity,
-          pull: normal ? (pull ?? 0) : Infinity,
-        };
-      }),
-    ),
-    tolerance,
-  };
+  const corners: ReturnType<typeof listRoundContacts> = listRoundContacts(contacts);
+  const props: Balance.ISupportRegionProps = { contacts: corners, tolerance };
   const read = witnesses ? Balance.prepareSupportRegion(props) : Balance.prepareSupportOutline(props);
   let last: Balance.ISupportOutline | Balance.IUnbalancedSupport | undefined;
   let x: number;
@@ -74,7 +62,7 @@ export function prepareRoundSupport(
           z: point.z + rise * force.z,
           bearers: loads === null ? [] : contacts.flatMap((_, owner) =>
             loads.some(
-              (load, corner) => owners[corner] === owner && V.length(load) > least,
+              (load, corner) => corners[corner]!.owner === owner && V.length(load) > least,
             )
               ? [owner]
               : [],
