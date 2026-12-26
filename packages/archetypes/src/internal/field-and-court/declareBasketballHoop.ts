@@ -164,6 +164,8 @@ export function declareBasketballHoop(
               // One flat panel, narrowing down from the ring.
               id: "net",
               color: colors.net,
+              // The undrawn stop has the mass of a measured net.
+              ...(mesh === undefined ? {} : { drawn: true as const }),
               shape: squareNet<AutoMovieArchetypeBasketballHoop.Dimension>({
                 corners: [
                   { x: ({ operator: "*", left: around, right: -edge(1) } as const), y: 0 },

@@ -150,6 +150,7 @@ export function declareTennisNet(
         {
           id: `net-twine-${name}`,
           color: colors.net,
+          drawn: true,
           shape: squareNet<AutoMovieArchetypeTennisNet.Dimension>({
             corners: [
               { x: 0, y: foot },

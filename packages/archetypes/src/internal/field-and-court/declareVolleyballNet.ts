@@ -110,6 +110,7 @@ export function declareVolleyballNet(
       {
         id: "net-twine",
         color: colors.net,
+        drawn: true,
         shape: squareNet<AutoMovieArchetypeVolleyballNet.Dimension>({
           corners: [
             { x: end(-1), y: foot },
