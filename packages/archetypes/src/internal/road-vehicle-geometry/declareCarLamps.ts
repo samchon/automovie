@@ -20,9 +20,10 @@ export function declareCarLamps(l: ICarLayout): ICarGroup {
   const { margin, proud, head, front, rear } = l.build.lamps;
   const { bumperTop, bonnetDrop } = l.d;
   const room = difference(difference(belt, bonnetDrop), bumperTop);
+  // A lens's outer face lies over the bumper's.
   const nose = {
     y: sum(bumperTop, scaled(0.5, room)),
-    z: z.front,
+    z: z.nose,
   };
   const height = scaled(head.height, room);
   // Beside a tailgate the lens lies on the end of the bed's side.

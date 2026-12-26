@@ -10,6 +10,7 @@ import type { CarDimension } from "./CarDimension";
 import type { ICarBuild } from "./ICarBuild";
 import type { ICarLayout } from "./ICarLayout";
 import type { ICarTraits } from "./ICarTraits";
+import { reachCarRear } from "./reachCarRear";
 import { shiftCarAnchor } from "./shiftCarAnchor";
 
 /** The references that a car's dimensions fix, and its stations as places. */
@@ -39,7 +40,9 @@ export function layoutCar(
     : d.beltHeight;
 
   const front = sum(axle, d.frontOverhang);
-  const rear = difference(front, d.length);
+  // The lenses and the handles lie inside the length.
+  const nose = difference(front, build.lamps.proud);
+  const rear = difference(front, difference(d.length, reachCarRear(behind, build)));
   const hinge = difference(axle, d.doorAxle);
   // A load floor's clear length lies inside the rear panel.
   const inner = sum(rear, build.sheet.rear);
@@ -109,7 +112,7 @@ export function layoutCar(
         rear: difference(half, d.rearWheelhouse),
       },
     },
-    z: { front, rear, hinge, pillar, cab, back, doorEnd },
+    z: { front, nose, rear,hinge, pillar, cab, back, doorEnd },
     at: {
       rear: station(rear),
       hinge: station(hinge),

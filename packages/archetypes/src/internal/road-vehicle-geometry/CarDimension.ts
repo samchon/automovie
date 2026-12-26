@@ -2,7 +2,10 @@
  * The free dimensions of a car `AutoMovieArchetypeCar` builds, metres unless
  * stated; a class lacks those of the parts it does not have:
  *
- * - `length`, `width`, `height`, `wheelbase`: the car's overall sizes.
+ * - `length`, `width`, `height`, `wheelbase`: the car's overall sizes. The length holds
+ *   every part that projects to the front or the rear, so the lenses and a van's rear door
+ *   handles too. The width is the body's; the doors, their handles and the mirrors stand
+ *   out beyond it.
  * - `wheelDiameter`: a road wheel with its tyre; `tyreWidth`: the tyre's section
  *   width; `wheelInset`: the hub cap inside the body's side.
  * - `frontWheelhouse`, `rearWheelhouse`: a wheelhouse's depth from the body's
@@ -53,6 +56,11 @@
  * - `hipAboveSeat`: the occupant's seating reference point above the cushion,
  *   less than `seatHeight`; it places the cushion of every row.
  * - `mass`: kerb mass, kilograms.
+ *
+ * @reference [ISO/R 612:1967](https://cdn.standards.iteh.ai/samples/936/2063ba0927184d0daab4ea72670ece6b/ISO-R-612-1967.pdf):
+ *   definition 11, the length between two planes that contain "any parts projecting to
+ *   front or rear". Of the devices that Regulation (EU) 1230/2012, Annex I, Appendix 1,
+ *   Table I leaves out of it, no car here has any but its mirrors.
  */
 export type CarDimension =
   | "length"

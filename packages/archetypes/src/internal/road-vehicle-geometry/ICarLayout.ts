@@ -78,7 +78,10 @@ export interface ICarLayout {
     /** The front bumper: the front axle's and the front overhang. */
     front: Bind<number>;
 
-    /** The rear bumper. */
+    /** The panel over the bumper, behind its front by what the lenses stand out. */
+    nose: Bind<number>;
+
+    /** The rear panel's outer face, ahead of the car's end by what stands out from it. */
     rear: Bind<number>;
 
     /** The front doors' hinges. */
@@ -99,7 +102,7 @@ export interface ICarLayout {
 
   /** The stations along the car. */
   at: {
-    /** The rear bumper. */
+    /** The rear panel's outer face. */
     rear: Bind<IAutoMovieModelAnchor>;
 
     /** The front doors' hinges, behind the front axle by a measured distance. */

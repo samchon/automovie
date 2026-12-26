@@ -3,6 +3,7 @@ import type { IAutoMovieModelConstraint } from "@automovie/interface";
 import type { CarDimension } from "./CarDimension";
 import type { ICarBuild } from "./ICarBuild";
 import type { ICarTraits } from "./ICarTraits";
+import { reachCarRear } from "./reachCarRear";
 
 type Row = IAutoMovieModelConstraint<CarDimension>;
 
@@ -29,6 +30,8 @@ export function listCarConstraints(
   /** The windows' lower edge above the ground, which a bed's rail is for its cab. */
   const belt: Row["terms"] =
     rear === "bed" ? { bedFloor: 1, bedDepth: 1 } : { beltHeight: 1 };
+  /** What stands out behind the rear panel, inside the length. */
+  const reach: number = reachCarRear(rear, build);
   const wheelhouse = (
     id: "frontWheelhouse" | "rearWheelhouse",
     end: string,
@@ -45,7 +48,7 @@ export function listCarConstraints(
     },
     {
       terms: { length: 1, wheelbase: -1, frontOverhang: -1, ...ARCH },
-      minimum: build.sheet.rear + build.sheet.liner,
+      minimum: reach + build.sheet.rear + build.sheet.liner,
       reason: "The rear wheel arch ends ahead of the rear panel.",
     },
     {
@@ -142,7 +145,7 @@ export function listCarConstraints(
               ...(sliding ? { sideDoorWidth: -1 } : {}),
               ...ARCH,
             },
-            minimum: build.sheet.liner - build.sheet.rear,
+            minimum: build.sheet.liner - build.sheet.rear - reach,
             reason: sliding
               ? "The sliding door's opening ends ahead of the rear wheelhouse."
               : "The cab ends ahead of the rear wheelhouse.",
