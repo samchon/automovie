@@ -15,7 +15,7 @@ export function bendSeatedLeg(stature: number, drop: number, ahead: number): {
 } {
   const thigh: number = 0.245 * stature;
   const shank: number = 0.246 * stature;
-  const fold: number = GeometryMath.acos((drop ** 2 + ahead ** 2 - thigh ** 2 - shank ** 2) / (2 * thigh * shank));
+  const fold: number = GeometryMath.acos((drop * drop + ahead * ahead - thigh * thigh - shank * shank) / (2 * thigh * shank));
   const raise: number = GeometryMath.atan2(ahead, drop) +
     GeometryMath.atan2(shank * GeometryMath.sin(fold), thigh + shank * GeometryMath.cos(fold));
   return { hip: GeometryMath.degrees(raise), knee: GeometryMath.degrees(fold), ankle: GeometryMath.degrees(fold - raise) };
