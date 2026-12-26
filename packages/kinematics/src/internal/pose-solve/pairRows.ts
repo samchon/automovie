@@ -129,23 +129,8 @@ export function pairRows(
     const qy: number = swept.frames[frameOff + 4]!;
     const qz: number = swept.frames[frameOff + 5]!;
     const qw: number = swept.frames[frameOff + 6]!;
-    const q2: number = qx * qx + qy * qy + qz * qz + qw * qw;
-    const validBall: boolean =
-      isFiniteNumber(lx) &&
-      isFiniteNumber(ly) &&
-      isFiniteNumber(lz) &&
-      radius >= 0 &&
-      radius < Infinity &&
-      isFiniteNumber(px) &&
-      isFiniteNumber(py) &&
-      isFiniteNumber(pz) &&
-      isFiniteNumber(qx) &&
-      isFiniteNumber(qy) &&
-      isFiniteNumber(qz) &&
-      isFiniteNumber(qw) &&
-      q2 >= 0.999999 &&
-      q2 <= 1.000001;
-    if (!validBall) {
+    // A solid without an end has no ball around it.
+    if (radius === Infinity) {
       ballCache.set(solid, null);
       return null;
     }
@@ -155,19 +140,12 @@ export function pairRows(
     const dcx: number = lx + qw * tx + qy * tz - qz * ty;
     const dcy: number = ly + qw * ty + qz * tx - qx * tz;
     const dcz: number = lz + qw * tz + qx * ty - qy * tx;
-    const wx: number = px + dcx;
-    const wy: number = py + dcy;
-    const wz: number = pz + dcz;
-    if (!isFiniteNumber(wx) || !isFiniteNumber(wy) || !isFiniteNumber(wz)) {
-      ballCache.set(solid, null);
-      return null;
-    }
     const world: IWorldBall = {
       body,
       local,
-      x: wx,
-      y: wy,
-      z: wz,
+      x: px + dcx,
+      y: py + dcy,
+      z: pz + dcz,
       dcx,
       dcy,
       dcz,
@@ -226,20 +204,9 @@ export function pairRows(
           ? DIRECT_SHIFT_FACTOR
           : DIRECT_TURN_FACTOR;
       const maxDelta: number = freedom.scale * freedom.step * stepFactor;
-      if (
-        speed >= 0 &&
-        speed < Infinity &&
-        maxDelta >= 0 &&
-        maxDelta < Infinity
-      ) {
-        total += speed * maxDelta;
-      } else {
-        moveBoundCache.set(solid, Infinity);
-        return Infinity;
-      }
+      total += speed * maxDelta;
     }
-    const bound: number =
-      total >= 0 && total < Infinity ? total * (1 + FP_EPSILON) : Infinity;
+    const bound: number = total * (1 + FP_EPSILON);
     moveBoundCache.set(solid, bound);
     return bound;
   };
@@ -279,11 +246,6 @@ export function pairRows(
     let own: readonly number[] = rawOwn;
     if (
       prunedOut !== undefined &&
-      tolerance > 0 &&
-      tolerance < Infinity &&
-      slack >= 0 &&
-      slack < Infinity &&
-      asked.least < Infinity &&
       (rawOwn.length > 1 || asked.most === Infinity)
     ) {
       const lbs: Float64Array = new Float64Array(rawOwn.length);
@@ -303,18 +265,14 @@ export function pairRows(
         const dist: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
         const rSum: number = bA.r + bB.r;
         const fpMargin: number = FP_EPSILON * (1 + dist + rSum);
-        const lb: number = dist - rSum - fpMargin;
-        const ub: number = dist + rSum + fpMargin;
-        if (isFiniteNumber(lb) && isFiniteNumber(ub)) {
-          lbs[i] = lb;
-          provable[i] = 1;
-          ballsA[i] = bA;
-          ballsB[i] = bB;
-          if (ub < minUB) minUB = ub;
-        }
+        lbs[i] = dist - rSum - fpMargin;
+        provable[i] = 1;
+        ballsA[i] = bA;
+        ballsB[i] = bB;
+        minUB = Math.min(minUB, dist + rSum + fpMargin);
       }
       const needsNearest: boolean = asked.most < Infinity;
-      const canPrune: boolean = !needsNearest || isFiniteNumber(minUB);
+      const canPrune: boolean = !needsNearest || minUB < Infinity;
       if (canPrune) {
         const hasLower: boolean = asked.least > -Infinity;
         const baseLower: number = hasLower
@@ -335,13 +293,8 @@ export function pairRows(
             }
             if (lbs[i]! > baseLower) {
               const pair = pairs[pairIdx]!.pair;
-              const moveBound: number =
-                moveBoundOf(pair.a, ballsA[i]!) +
-                moveBoundOf(pair.b, ballsB[i]!);
               if (
-                moveBound >= 0 &&
-                moveBound < Infinity &&
-                lbs[i]! > baseLower + moveBound
+                lbs[i]! > baseLower + moveBoundOf(pair.a, ballsA[i]!) + moveBoundOf(pair.b, ballsB[i]!)
               ) {
                 prunedOut.push({
                   rank: pairs[pairIdx]!.rank,
@@ -412,12 +365,12 @@ export function pairRows(
   ): number => Math.max(most, reach), 0);
   if (kept.length > 0) {
     let keptQuery: readonly number[] = kept;
-    if (prunedOut !== undefined && near >= 0 && near < Infinity) {
+    if (prunedOut !== undefined) {
       const filtered: number[] = [];
       for (let i: number = 0; i < kept.length; ++i) {
         const pairIdx: number = kept[i]!;
         const pair = pairs[pairIdx]!.pair;
-        if (pair.type === "apart" && isFiniteNumber(pair.gap)) {
+        if (pair.type === "apart") {
           const bA: IWorldBall | null = ballOf(pair.a);
           const bB: IWorldBall | null = ballOf(pair.b);
           if (bA !== null && bB !== null) {
@@ -539,11 +492,6 @@ export function pairRows(
     }
     return out;
   }
-}
-
-/** Positive finite number guard (rejects NaN and ±Infinity). */
-function isFiniteNumber(value: number): boolean {
-  return value > -Infinity && value < Infinity;
 }
 
 const RADIAN: number = Math.PI / 180;
