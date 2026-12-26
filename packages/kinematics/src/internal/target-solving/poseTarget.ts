@@ -69,7 +69,7 @@ export function poseTarget(
   );
   const written: IStated = statedUntil(timed, second);
   const wishes: readonly IAutoMovieResolvedStatement[] = wishesAt(staging, schedule.seconds, second);
-  const preferred: ReadonlyMap<number, ReadonlyMap<number, number>> = heldPosture(
+  const { values: preferred, stood }: IHeldPosture = heldPosture(
     timed, pieces, target, written, wishes, solved,
   );
   const known: IStated = (body, freedom) => written(body, freedom) ||
@@ -172,7 +172,7 @@ export function poseTarget(
     return found.success
       ? {
           success: true,
-          value: { knot: found.value, near: seed, stated: known },
+          value: { knot: found.value, near: seed, stated: known, stood },
         }
       : found;
   };
@@ -272,7 +272,16 @@ export function poseTarget(
 }
 
 /** A solved pose with what its departure was counted from. */
-type ICounted = Pick<IPosedTarget, "knot" | "near" | "stated">;
+type ICounted = Pick<IPosedTarget, "knot" | "near" | "stated" | "stood">;
+
+/** Where coordinates begin instead of at their rest. */
+interface IHeldPosture {
+  /** The value of each such coordinate, by its body. */
+  readonly values: ReadonlyMap<number, ReadonlyMap<number, number>>;
+
+  /** Which of them begin where the movement stands. A declaration or a hold gave each other one. */
+  readonly stood: IStated;
+}
 
 /**
  * Continue a held chain from its last solved posture when no other relation shared it.
@@ -289,10 +298,11 @@ function heldPosture(
   written: IStated,
   here: readonly IAutoMovieResolvedStatement[],
   solved: readonly ISolvedKnot[],
-): ReadonlyMap<number, ReadonlyMap<number, number>> {
+): IHeldPosture {
   const { staging, schedule: { seconds }, reads } = timed;
   const { second, open } = target;
   const result: Map<number, Map<number, number>> = new Map();
+  const stood: Map<number, Set<number>> = new Map();
   let there: ReturnType<typeof nearTarget> | undefined;
   let asking: readonly number[] | undefined;
   const held: Map<number, boolean> = new Map();
@@ -366,11 +376,17 @@ function heldPosture(
         !solved.some((knot: ISolvedKnot): boolean => knot.second < second && knot.asked.some((part: IAutoMovieResolvedPart): boolean =>
           part.unknowns.some((one: IAutoMovieResolvedPart.IUnknown): boolean => one.body === body && one.coordinates.includes(coordinate)))))
         hint = initial.values[coordinate]!;
-      hint ??= standing(body, coordinate, rest);
+      if (hint === null) {
+        hint = standing(body, coordinate, rest);
+        if (hint !== null) stood.set(body, (stood.get(body) ?? new Set<number>()).add(coordinate));
+      }
       if (hint !== null) prefer(body, coordinate, hint);
     }
   }
-  return result;
+  return {
+    values: result,
+    stood: (body, freedom) => freedom !== "root" && stood.get(body)?.has(freedom) === true,
+  };
 
   function prefer(body: number, coordinate: number, value: number): void {
     const own: Map<number, number> = result.get(body) ?? new Map<number, number>();

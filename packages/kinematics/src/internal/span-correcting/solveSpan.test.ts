@@ -305,6 +305,24 @@ describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
       ];
       assert.deepEqual(readings, [...expected, ...expected], facts);
     }
+    if (stoppedAngle !== null) return;
+    // Below this span the arm stands at its rest, so the second is solved again. Both pads already
+    // touch at 180 degrees, so the solve begins there while the opening stands, and at the rest of 0
+    // degrees once it is another one.
+    const starts = [freeAngle, null].map((turn) => {
+      const begun: (number | undefined)[] = [];
+      const again = acceptStaged(solveSpan({
+        ...timed, passes: { ...timed.passes, solvePose: (...args) => {
+          begun.push(args[1].near.bodies.find(({ body }) => body === 0)!.values[1]);
+          return timed.passes.solvePose(...args);
+        } },
+      }, initial, {
+        span: turn === null ? { ...span, seconds: Float64Array.of(1) } : span,
+        between: [], knots: turn === null ? [] : [from(turn)], corrections: [], swings: [], findings: [], halved: [], under: [],
+      }, [clear]));
+      return { begun, bend: again.knots.at(-1)!.pose.bodies[0]!.values[1] };
+    });
+    assert.deepEqual(starts, [{ begun: [180], bend: 180 }, { begun: [0], bend: 0 }], facts);
   });
 
   test("later splits keep a repaired joint path only through the same uninterrupted hold", (): void => {

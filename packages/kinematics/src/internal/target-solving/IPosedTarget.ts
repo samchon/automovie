@@ -23,4 +23,10 @@ export interface IPosedTarget extends ITarget {
 
   /** Which freedoms had a value of their own in `near`. The comfort of the rig decided any other. */
   readonly stated: IStated;
+
+  /**
+   * Which of them began where the movement stood, because everything that is wished of them held there
+   * already. That was seen with one opening, so after another one they begin at their rest. Absent, none did.
+   */
+  readonly stood?: IStated;
 }

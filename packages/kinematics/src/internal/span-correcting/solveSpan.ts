@@ -12,6 +12,7 @@ import { isEdge } from "../frame-moving/isEdge";
 import { readPose } from "../frame-moving/readPose";
 import type { ILocked } from "../joint-keeping/ILocked";
 import { holdLocks } from "../joint-keeping/holdLocks";
+import { restNear } from "../joint-keeping/restNear";
 import { statementInterval as activeInterval } from "../least-work/statementInterval";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -137,7 +138,12 @@ export function solveSpan(
       );
       let near: IAutoMovieResolvedPose | null = null;
       let guess: IAutoMovieResolvedPose | undefined;
-      if (target !== undefined) {
+      // A different opening invalidates the old solution as a starting
+      // guess. It could meet the endpoint without clearing the new path.
+      // So does a start that the movement gave with the old opening.
+      const isSameOpening: boolean = target !== undefined && sameSources(target.knot);
+      const origin: IPosedTarget | undefined = target === undefined || isSameOpening ? target : fromRest(staging, target);
+      if (target !== undefined && origin !== undefined) {
         const side: AutoMovieCompilerSide = second === schedule.seconds[1]
           ? "left"
           : "right";
@@ -168,9 +174,7 @@ export function solveSpan(
                 ),
               )),
         );
-        // A different opening invalidates the old solution as a starting
-        // guess too. It could meet the endpoint without clearing the new path.
-        if (sameSources(target.knot)) guess = target.knot.pose;
+        if (isSameOpening) guess = target.knot.pose;
         const replay: IAutoMovieResolvedPose | null =
           isHeard && isAnswered &&
           guess !== undefined && isSamePose(staging, guess, there.value)
@@ -211,7 +215,7 @@ export function solveSpan(
           if (!taken.success) return taken;
           continue;
         }
-        near = nearAgain(target, there.value);
+        near = nearAgain(origin, there.value);
       }
       const openAtSecond = (at: number): typeof span.unknowns => {
         if (at >= span.violated.start && at <= span.violated.end)
@@ -249,7 +253,7 @@ export function solveSpan(
         pieces,
         plan,
         open: openNow,
-        stated: (body, freedom) => target === undefined || !isLaid(target, body, freedom) || target.stated(body, freedom),
+        stated: (body, freedom) => origin === undefined || !isLaid(origin, body, freedom) || origin.stated(body, freedom),
         solved: firsts ?? [...before, ...knots],
         masses: masses.value,
         solids,
@@ -497,6 +501,23 @@ function takeJoints(
     bodies[index] = { ...current, values: solved.values };
   }
   return bodies === undefined ? there : { bodies };
+}
+
+/** The target with every coordinate at its rest that began where the movement stood. */
+function fromRest(staging: ITimed["staging"], target: IPosedTarget): IPosedTarget {
+  const { near, stated, stood } = target;
+  if (stood === undefined) return target;
+  return {
+    ...target,
+    stated: (body, freedom) => stated(body, freedom) && !stood(body, freedom),
+    near: {
+      bodies: near.bodies.map((one): IAutoMovieResolvedPose.IBody => ({
+        ...one,
+        values: one.values.map((value, coordinate) =>
+          stood(one.body, coordinate) ? restNear(staging.bodies[one.body]!.rig, coordinate, value) : value),
+      })),
+    },
+  };
 }
 
 /** The movement with what the target gave a value put back to where that solve counted from. */
