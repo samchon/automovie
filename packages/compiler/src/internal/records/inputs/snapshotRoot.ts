@@ -20,6 +20,7 @@ import { excludes } from "./excludes";
 import { isArrayBuffer } from "./isArrayBuffer";
 import { isDetached } from "./isDetached";
 import { isMap } from "./isMap";
+import { isPlainShape } from "./isPlainShape";
 import { isSet } from "./isSet";
 import { ownerOf } from "./ownerOf";
 import { readView } from "./readView";
@@ -107,7 +108,9 @@ export function snapshotRoot(
       return refuse("unsupported", String(value), "Declarative data", "A symbol has no portable identity.",
         "Supply a string identifier.");
     if (value === null || typeof value !== "object") return value;
-    if (ArrayBuffer.isView(value) || isArrayBuffer(value))
+    // Nearly every value is a list or a record, so its shape is asked once for all brands.
+    const plain: boolean = isPlainShape(value);
+    if (!plain && (ArrayBuffer.isView(value) || isArrayBuffer(value)))
       return copyBinary(value);
     if (active.has(value))
       return refuse("cycle", null, "Finite inline containment", "An inline child contains an ancestor.",
@@ -115,8 +118,8 @@ export function snapshotRoot(
     active.add(value);
     try {
       if (Array.isArray(value)) return copyList(value, held);
-      if (isMap(value)) return copyMap(value);
-      if (isSet(value) || isUnsupportedObject(value))
+      if (!plain && isMap(value)) return copyMap(value);
+      if (!plain && (isSet(value) || isUnsupportedObject(value)))
         return refuse(
           "unsupported",
           null,

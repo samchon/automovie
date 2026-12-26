@@ -1,4 +1,5 @@
 import { isMap } from "./isMap";
+import { isPlainShape } from "./isPlainShape";
 import { sameBinary } from "./sameBinary";
 
 /**
@@ -20,20 +21,11 @@ export function samePlainValue(a: unknown, b: unknown, equal: Map<object, object
 }
 
 function isSame(a: object, b: object, equal: Map<object, object>): boolean {
-  const binary: boolean | null = sameBinary(a, b);
-  if (binary !== null) return binary;
-  if (isMap(a) || isMap(b)) {
-    if (!isMap(a) || !isMap(b)) return false;
-    const [itA, itB] = [ENTRIES.call(a), ENTRIES.call(b)];
-    for (;;) {
-      const [one, two] = [itA.next(), itB.next()];
-      if (one.done || two.done) return one.done === two.done;
-      if (
-        !samePlainValue(one.value[0], two.value[0], equal) ||
-        !samePlainValue(one.value[1], two.value[1], equal)
-      )
-        return false;
-    }
+  // Nearly every pair is two lists or two records, so their shape is asked once for all brands.
+  if (!isPlainShape(a) || !isPlainShape(b)) {
+    const binary: boolean | null = sameBinary(a, b);
+    if (binary !== null) return binary;
+    if (isMap(a) || isMap(b)) return isSameMap(a, b, equal);
   }
   if (Array.isArray(a) || Array.isArray(b)) {
     if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length)
@@ -50,6 +42,20 @@ function isSame(a: object, b: object, equal: Map<object, object>): boolean {
   const recA = a as Readonly<Record<string, unknown>>;
   const recB = b as Readonly<Record<string, unknown>>;
   return keysA.every((key) => Object.hasOwn(recB, key) && samePlainValue(recA[key], recB[key], equal));
+}
+
+function isSameMap(a: object, b: object, equal: Map<object, object>): boolean {
+  if (!isMap(a) || !isMap(b)) return false;
+  const [itA, itB] = [ENTRIES.call(a), ENTRIES.call(b)];
+  for (;;) {
+    const [one, two] = [itA.next(), itB.next()];
+    if (one.done || two.done) return one.done === two.done;
+    if (
+      !samePlainValue(one.value[0], two.value[0], equal) ||
+      !samePlainValue(one.value[1], two.value[1], equal)
+    )
+      return false;
+  }
 }
 
 const ENTRIES: (this: Map<unknown, unknown>) => IterableIterator<[unknown, unknown]> = Map.prototype.entries;

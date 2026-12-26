@@ -5,6 +5,7 @@ import type {
 
 import type { IRoot } from "./IRoot";
 import { isMap } from "./isMap";
+import { isPlainShape } from "./isPlainShape";
 import { isSet } from "./isSet";
 import { sameBinary } from "./sameBinary";
 
@@ -50,27 +51,12 @@ export function matchesRoot(
   }
 
   function isSame(raw: object, saved: object, isTop: boolean): boolean {
-    const binary: boolean | null = sameBinary(raw, saved);
-    if (binary !== null) return binary;
-    if (isMap(raw) || isMap(saved)) {
-      if (!isMap(raw) || !isMap(saved) || existing.reorderedMap) return false;
-      const [itRaw, itSaved] = [ENTRIES.call(raw), ENTRIES.call(saved)];
-      for (;;) {
-        const [nextRaw, nextSaved] = [itRaw.next(), itSaved.next()];
-        if (nextRaw.done || nextSaved.done) return nextRaw.done === nextSaved.done;
-        const [rawKey, rawValue] = nextRaw.value;
-        const [savedKey, savedValue] = nextSaved.value;
-        // Non-scalar keys (including path arrays) and -0 fall back to `snapshotRoot`
-        // for exact comparability, duplicate-path, and signed-zero validation.
-        if (
-          (rawKey !== null && typeof rawKey === "object") ||
-          typeof rawKey === "function" ||
-          typeof rawKey === "symbol" ||
-          Object.is(rawKey, -0)
-        )
-          return false;
-        if (!Object.is(rawKey, savedKey) || !match(rawValue, savedValue, false)) return false;
-      }
+    // Nearly every pair is two lists or two records, so their shape is asked once for all brands.
+    if (!isPlainShape(raw) || !isPlainShape(saved)) {
+      const binary: boolean | null = sameBinary(raw, saved);
+      if (binary !== null) return binary;
+      if (isMap(raw) || isMap(saved)) return isSameMap(raw, saved);
+      if (isSet(raw)) return false;
     }
     if (Array.isArray(raw) || Array.isArray(saved)) {
       if (!Array.isArray(raw) || !Array.isArray(saved) || raw.length !== saved.length)
@@ -83,7 +69,7 @@ export function matchesRoot(
       return true;
     }
     const proto: unknown = Object.getPrototypeOf(raw);
-    if ((proto !== null && proto !== Object.prototype) || isSet(raw)) return false;
+    if (proto !== null && proto !== Object.prototype) return false;
     const rawRec = raw as Readonly<Record<string, unknown>>;
     const savedRec = saved as Readonly<Record<string, unknown>>;
     const savedLoc: IAutoMovieCompilerLocation | undefined = locations.get(saved);
@@ -114,6 +100,27 @@ export function matchesRoot(
     return rawKeys.every((key) =>
       (key === "location" && skipLocation) ||
       (Object.hasOwn(savedRec, key) && match(rawRec[key], savedRec[key], false)));
+  }
+
+  function isSameMap(raw: object, saved: object): boolean {
+    if (!isMap(raw) || !isMap(saved) || existing.reorderedMap) return false;
+    const [itRaw, itSaved] = [ENTRIES.call(raw), ENTRIES.call(saved)];
+    for (;;) {
+      const [nextRaw, nextSaved] = [itRaw.next(), itSaved.next()];
+      if (nextRaw.done || nextSaved.done) return nextRaw.done === nextSaved.done;
+      const [rawKey, rawValue] = nextRaw.value;
+      const [savedKey, savedValue] = nextSaved.value;
+      // Non-scalar keys (including path arrays) and -0 fall back to `snapshotRoot`
+      // for exact comparability, duplicate-path, and signed-zero validation.
+      if (
+        (rawKey !== null && typeof rawKey === "object") ||
+        typeof rawKey === "function" ||
+        typeof rawKey === "symbol" ||
+        Object.is(rawKey, -0)
+      )
+        return false;
+      if (!Object.is(rawKey, savedKey) || !match(rawValue, savedValue, false)) return false;
+    }
   }
 
   return match(candidate, existing.node.data, true);
