@@ -12,7 +12,8 @@ export function movedCase(name: string, rows: readonly movedCase.IRow[], beside:
       const made = rows.map(({ make, ...move }) => ({ thing: make(), ...move }));
       const placed: readonly IPlacedModel[] = [...made.map(({ thing }) => thing), ...beside()];
       return {
-        seconds: Math.max(...rows.map(({ lasts, marks }) => lasts ?? marks.at(-1)!.at)) + 0.2,
+        // What turns without a stop still turns when the picture ends, so nothing comes behind it.
+        seconds: Math.max(...rows.map(({ lasts, marks, turns, ramp }) => (lasts ?? marks.at(-1)!.at) + (turns === undefined || ramp !== undefined ? 0.2 : 0))),
         bodies: [GROUND, ...placed.map(({ body }) => body)], declarations: placed.map(({ declaration }) => declaration), statements: made.flatMap(thingMoves),
       };
     },

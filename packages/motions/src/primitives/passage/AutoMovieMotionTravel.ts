@@ -105,6 +105,15 @@ export namespace AutoMovieMotionTravel {
 
     /** Degrees or metres in a second. */
     readonly rate: number;
+
+    /**
+     * Seconds in which it takes up the rate, and in which it comes to rest again at the end of the act.
+     * Absent, it has the rate from the first second to the last, as a propeller that already turned
+     * and still turns when the staging or the next act takes over.
+     *
+     * @minimum 0
+     */
+    readonly ramp?: number;
   }
 
   /** A joint with its values. */
@@ -174,8 +183,8 @@ export namespace AutoMovieMotionTravel {
             },
           })]),
           ...(rolls === undefined ? [] : rolling(location, rolls)),
-          ...turns.map(({ joint, rate }: ITurn, index: number): StatementDraft => ({
-            type: "path", id: `turns${index}`, during: all, pace: { type: "keyed" }, course: { type: "rate", coordinate: { body, ...joint }, rate },
+          ...turns.map(({ joint, rate, ramp }: ITurn, index: number): StatementDraft => ({
+            type: "path", id: `turns${index}`, during: all, pace: ramp === undefined ? { type: "keyed" } : { type: "even", ramp }, course: { type: "rate", coordinate: { body, ...joint }, rate },
           })),
           ...keys.map(({ joint, pace, values }: IKeys, index: number): StatementDraft => ({
             type: "keys", id: `keys${index}`, body, pace,

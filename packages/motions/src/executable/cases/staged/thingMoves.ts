@@ -18,7 +18,7 @@ import { promised } from "./promised";
  * `AutoMovieMotionTravel` for a thing or an animal that was placed facing ahead: the act
  * `<thing> goes`, and the promise that it arrives. Joints are named by `joint` or `joint.axis`.
  */
-export function thingMoves({ thing, marks, faces = "keyed", turns = {}, rolls = [], beats = [], keys = {}, lasts }: thingMoves.IMove): readonly IAutoMovieStagingStatement[] {
+export function thingMoves({ thing, marks, faces = "keyed", turns = {}, ramp, rolls = [], beats = [], keys = {}, lasts }: thingMoves.IMove): readonly IAutoMovieStagingStatement[] {
   const { id } = thing.body;
   const frame: IAutoMovieFrameReference = levelOf(thing);
   const [first, ...others] = marks;
@@ -53,7 +53,7 @@ export function thingMoves({ thing, marks, faces = "keyed", turns = {}, rolls = 
     AutoMovieMotionTravel.go({
       id: `${id} goes`, location: here(), from: STAGE_START, body: id, frame, marks: [first!, ...others], faces, lasts: lasts ?? null,
       ...(rolls.length === 0 ? {} : { rolls: { on: GROUND_TOP, treads: rolls.map((wheel) => onPart(id, `${wheel}#tread`)) } }),
-      turns: Object.entries(turns).map(([joint, rate]) => ({ joint: jointOf(joint), rate })),
+      turns: Object.entries(turns).map(([joint, rate]) => ({ joint: jointOf(joint), rate, ...(ramp === undefined ? {} : { ramp }) })),
       keys: Object.entries(keys).map(([joint, values]) => ({ joint: jointOf(joint), pace: { type: "eased" as const }, values })),
       beats: beats.map(({ joints, stops, ramp, ...beat }) => ({ ...beat, ramp: ramp ?? beat.period / 2, ...(stops === undefined ? {} : { to: stops }), joints: Object.entries(joints).map(([joint, size]) => ({ ...jointOf(joint), size })) })),
     }),
@@ -77,6 +77,9 @@ export namespace thingMoves {
 
     /** Degrees or metres per second of joints that go on turning, by `joint` or `joint.axis`. */
     readonly turns?: Readonly<Record<string, number>>;
+
+    /** Seconds in which those joints come to their rate, and to rest again. Absent, they turn all the time. */
+    readonly ramp?: number;
 
     /** Joints of wheels that roll on the ground, so that they turn with the way. */
     readonly rolls?: readonly string[];

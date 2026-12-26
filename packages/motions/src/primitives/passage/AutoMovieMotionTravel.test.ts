@@ -80,7 +80,7 @@ describe("Bodies that travel, follow and are towed", (): void => {
         marks: [{ at: 0 }, { at: 1, z: 1 }, { at: 2, z: 2 }],
         faces: "along",
         tolerance: { distance: 0.01, angle: 1 },
-        turns: [{ joint: { of: "rotor" }, rate: 90 }],
+        turns: [{ joint: { of: "rotor" }, rate: 90, ramp: 0.5 }],
         keys: [{ joint: { of: "flap" }, pace: { type: "eased" }, values: [[0, 0], [1, 30], [2, 0]] }],
         beats: [{ joints: [{ of: "wingA", size: 20 }, { of: "wingB", size: 20 }], period: 0.4, trails: 0.1, ahead: 0.25, ramp: 0.1, from: 0.2, to: 1.8 }],
         lasts: null,
@@ -88,7 +88,10 @@ describe("Bodies that travel, follow and are towed", (): void => {
     });
     assertNear(played.second("flies/end"), 2, "lasts: null ends at last mark");
     assertNear(distanceOf(played.frame("craft", null, 2).position, { x: 0, y: 1, z: 2 }), 0, "arrives at final mark", 0.011);
-    assertNear(played.value("craft", "rotor", 2), 180, "rotor turned at rate", 1.5);
+    // Half of each ramp is lost on 2 s at 90 degrees per second, and at full speed there is none to lose.
+    assertNear(played.value("craft", "rotor", 2), 135, "rotor turned and came to rest", 1.5);
+    assertNear(played.value("craft", "rotor", 1.4) - played.value("craft", "rotor", 0.6), 72, "rotor at its rate", 1.5);
+    assertNear(played.value("craft", "rotor", 2.2), 135, "rotor stays at rest", 1.5);
     assertNear(played.value("craft", "flap", 1), 30, "keyed flap reached peak", 1);
     // With trails = 0.1 s (quarter period of 0.4 s) and ahead = 0.25, wingA and wingB are shifted in phase inside [0.2, 1.8].
     assert.ok(Math.abs(played.value("craft", "wingA", 0.5) - played.value("craft", "wingB", 0.5)) > 5, "trails offsets wing beats");
