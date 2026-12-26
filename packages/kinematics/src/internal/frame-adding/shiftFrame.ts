@@ -51,7 +51,7 @@ export function shiftFrame(
   };
   // A rotation vector that changes its direction turns otherwise than its rate says.
   const speeds: Float64Array = new Float64Array(9);
-  AutoMovieGeometryRotationVectorOperations.leftJacobian(x, y, z, speeds, 0);
+  AutoMovieGeometryRotationVectorOperations.leftJacobianOfTurn(x, y, z, numbers, 0, speeds, 0);
   const about = (row: number): number =>
     speeds[3 *
       row]! * turn.rate.x +
