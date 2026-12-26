@@ -12,6 +12,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { answersOf } from "../internal/test/trial/answersOf";
+import { checkCoordinateRanges } from "../internal/test/trial/checkCoordinateRanges";
 import { createExcavatorGrade } from "../internal/test/trial/createExcavatorGrade";
 import { createExcavatorHold } from "../internal/test/trial/createExcavatorHold";
 import { createExcavatorPipe } from "../internal/test/trial/createExcavatorPipe";
@@ -169,26 +170,23 @@ describe("Trial of the core", (): void => {
   });
 
   test("every contact, way and demand is met, and no field stays unread", (): void => {
-    for (const staging of ALL) {
+    for (const [index, staging] of ALL.entries()) {
+      const label: string = `${staging.id} [${index + 1}/${ALL.length}]`;
       const reader = open(staging);
-      assert.deepEqual(reader.findings, [], staging.id);
+      assert.deepEqual(reader.findings, [], label);
       for (const [id, statement] of reader.statements)
-        if (statement.type === "relation" || statement.type === "path" || (statement.type === "goal" && statement.rank === 100))
-          assert.ok(answersOf(reader, id).every((outcome) => outcome === "met"), `${id} of ${staging.id}`);
+        if (statement.type === "relation" || statement.type === "path" || (statement.type === "goal" && statement.rank === 100)) {
+          const answers = answersOf(reader, id);
+          assert.ok(answers.every((outcome) => outcome === "met"), `${id} of ${label}: ${answers.join(", ")}`);
+        }
       for (const { statement, unread } of reader.compiled.report.statements)
-        assert.deepEqual(unread, [], `${statement.path.join("/")} of ${staging.id}`);
+        assert.deepEqual(unread, [], `${statement.path.join("/")} of ${label}`);
     }
   });
 
   test("no coordinate leaves its range on the way", (): void => {
-    for (const staging of ALL) {
-      const reader = open(staging);
-      for (const { id, rig } of reader.compiled.motion.bodies) for (const { of, axis, least, most } of rig.coordinates)
-        for (const second of [0, ...within(0, reader.end, 100), reader.end]) {
-          const value: number = reader.value(id, `${of}.${axis}`, second);
-          assert.ok(value >= least - 1e-6 && value <= most + 1e-6, `${of}.${axis} of ${staging.id} at ${second}: ${value}`);
-        }
-    }
+    for (const [index, staging] of ALL.entries())
+      checkCoordinateRanges(open(staging), `${staging.id} [${index + 1}/${ALL.length}]`);
   });
 });
 
