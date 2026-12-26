@@ -29,6 +29,8 @@ import { measureRegionReserve } from "./measureRegionReserve";
 import { measureSupportRegion } from "./measureSupportRegion";
 import { prepareBoundedSupportSolver } from "./prepareBoundedSupportSolver";
 import { prepareLevelFrame } from "./prepareLevelFrame";
+import { preparePyramidSeparation } from "./preparePyramidSeparation";
+import { prepareRoundSupport } from "./prepareRoundSupport";
 
 /** Rounding of a place that comes from a few products. */
 const ROUNDING: number = 64 * Number.EPSILON;
@@ -52,9 +54,9 @@ export function prepareBearingReader(
   testFeasible?: BearingFeasibility,
 ): IBearingReader {
   const fall: number = V.length(gravity);
-  const level: ILevelFrame = prepareLevelFrame(
-    fall > 0 ? V.scale(gravity, -1 / fall) : { x: 0, y: 1, z: 0 },
-  );
+  const up: Vector = fall > 0 ? V.scale(gravity, -1 / fall) : { x: 0, y: 1, z: 0 };
+  const level: ILevelFrame = prepareLevelFrame(up);
+  const fixed: IBearingQuestion["contacts"] = turnContacts(level);
   const isPlainContact = ({
     normal,
     share,
@@ -76,7 +78,7 @@ export function prepareBearingReader(
       friction === null
     )
       return false;
-    const n: Vector = level.enter(normal);
+    const n: Vector = normal;
     if (!(n.y >= 1 - ROUNDING)) return false;
     const transverse: number = AutoMovieGeometryMath.hypot(n.x, n.z);
     // Check transverse components directly: second-order `1 - n.y` hides first-order tilts
@@ -93,14 +95,14 @@ export function prepareBearingReader(
     share === null &&
     force === null &&
     (!passes || (passes.least <= 0 && passes.most >= 0));
-  const places: readonly (ILoadPlace & { readonly y: number })[] = contacts.flatMap(
+  const places: readonly (ILoadPlace & { readonly y: number })[] = fixed.flatMap(
     ({ corners }, index) =>
-      corners.map((corner) => ({ ...level.enter(corner), bearers: [index] })),
+      corners.map((corner) => ({ ...corner, bearers: [index] })),
   );
   const near: number = ROUNDING * Math.max(...places.map(V.length));
   const height: number = places[0]!.y;
   const plain: boolean = fall > 0 && places.every(({ y }) => Math.abs(y - height) <= near) &&
-    contacts.every(isPlainContact);
+    fixed.every(isPlainContact);
   const region: ILoadRegion | null = plain
     ? boundLoadPlaces(places, near)
     : null;
@@ -138,7 +140,7 @@ export function prepareBearingReader(
       readonly places: (ILoadPlace & { readonly y: number })[];
     }[] = [];
     let othersAllowZero: boolean = true;
-    for (const contact of contacts) {
+    for (const contact of fixed) {
       if (!isPlainContact(contact)) {
         if (!allowsZeroForce(contact)) {
           othersAllowZero = false;
@@ -146,7 +148,7 @@ export function prepareBearingReader(
         }
         continue;
       }
-      const pts: readonly Vector[] = contact.corners.map(level.enter);
+      const pts: readonly Vector[] = contact.corners;
       if (pts.length === 0) continue;
       const cMaxLen: number = Math.max(...pts.map(V.length));
       const cNear: number = ROUNDING * cMaxLen;
@@ -172,7 +174,7 @@ export function prepareBearingReader(
       group.contacts.push(contact);
       group.levelContacts.push({
         corners: pts,
-        normal: level.enter(contact.normal!),
+        normal: contact.normal!,
         friction: contact.friction!,
       });
       for (const pt of pts)
@@ -212,7 +214,6 @@ export function prepareBearingReader(
     }
   }
 
-  // Closure-owned 1-entry cache for non-plain resting contacts when (force, twist, height) repeat.
   const limited: boolean = contacts.some(isLimitedContact);
   let ownedSolver: IBoundedSupportSolver | null = isBoundedSupportSolver(
     testFeasible,
@@ -223,9 +224,27 @@ export function prepareBearingReader(
     if (ownedSolver === null) ownedSolver = prepareBoundedSupportSolver();
     return ownedSolver;
   };
-  const up: Vector = fall > 0
-    ? V.scale(gravity, -1 / fall)
-    : { x: 0, y: 1, z: 0 };
+  function turnContacts(frame: ILevelFrame): IBearingQuestion["contacts"] {
+    return contacts.map((contact) => ({
+      ...contact,
+      corners: contact.corners.map(frame.enter),
+      normal: contact.normal && frame.enter(contact.normal),
+      ...(contact.slides ? { slides: { ...contact.slides, against: frame.enter(contact.slides.against) } } : {}),
+      ...(contact.passes ? { passes: { ...contact.passes, along: frame.enter(contact.passes.along) } } : {}),
+    }));
+  }
+  let fixedSeparation: ReturnType<typeof preparePyramidSeparation> | undefined;
+  function separation(turned: IBearingQuestion["contacts"]): ReturnType<typeof preparePyramidSeparation> {
+    if (turned !== fixed) return preparePyramidSeparation(turned);
+    if (fixedSeparation === undefined) fixedSeparation = preparePyramidSeparation(fixed);
+    return fixedSeparation;
+  }
+  let fixedRound: ReturnType<typeof prepareRoundSupport> | undefined;
+  function round(question: IBearingQuestion): ILoadRegion {
+    if (question.contacts !== fixed) return measureSupportRegion(question, tolerance, false);
+    fixedRound ??= prepareRoundSupport(fixed, tolerance, false);
+    return fixedRound(question);
+  }
   let cachedAsk: {
     readonly fx: number;
     readonly fy: number;
@@ -235,7 +254,6 @@ export function prepareBearingReader(
     readonly near: number;
     readonly exact: boolean;
     readonly fromFlat: boolean;
-    readonly frame: ILevelFrame;
     readonly region: ILoadRegion;
   } | null = null;
 
@@ -249,19 +267,17 @@ export function prepareBearingReader(
       const along: Vector = V.scale(force, 1 / length);
       const twist: number = V.dot(moment, along);
       const shift: Vector = V.scale(V.cross(force, moment), 1 / (length * length));
-      const frame: ILevelFrame = prepareLevelFrame(
-        V.dot(force, up) <= ROUNDING * length ? along : up,
-      );
+      const frame: ILevelFrame = V.dot(force, up) <= ROUNDING * length
+        ? prepareLevelFrame(along)
+        : level;
+      const turned: IBearingQuestion["contacts"] = frame === level ? fixed : turnContacts(frame);
       const line: Vector = frame.enter(V.add(about, shift));
       const centre: Vector = frame.enter(about);
       const askNear: number = ROUNDING *
         Math.max(
           V.length(centre),
-          ...contacts.flatMap(({ corners }) =>
-            corners.map((corner) => {
-              const c: Vector = frame.enter(corner);
-              return V.length(c) + V.distance(c, centre);
-            }),
+          ...turned.flatMap(({ corners }) =>
+            corners.map((c) => V.length(c) + V.distance(c, centre)),
           ),
         );
       if (
@@ -281,15 +297,6 @@ export function prepareBearingReader(
         };
       }
       // Compute the region directly and cache it for identical subsequent (force, twist, height, near) queries.
-      const turned: readonly AutoMovieKinematicsMassSupport.IContact[] = contacts.map(
-        (contact) => ({
-          ...contact,
-          corners: contact.corners.map(frame.enter),
-          normal: contact.normal && frame.enter(contact.normal),
-          ...(contact.slides ? { slides: { ...contact.slides, against: frame.enter(contact.slides.against) } } : {}),
-          ...(contact.passes ? { passes: { ...contact.passes, along: frame.enter(contact.passes.along) } } : {}),
-        }),
-      );
       const question: IBearingQuestion = {
         contacts: turned,
         force: frame.enter(force),
@@ -308,7 +315,6 @@ export function prepareBearingReader(
           near: askNear,
           exact,
           fromFlat: true,
-          frame,
           region: flat,
         };
         if (!flat.bears) return { success: true, value: -Infinity };
@@ -338,7 +344,9 @@ export function prepareBearingReader(
         !exact &&
         !limited &&
         testFeasible !== undefined &&
-        testFeasible(question, line)
+        testFeasible(question, line, (matrix, bounds): boolean =>
+          separation(turned)?.(matrix, bounds) ?? false,
+        )
       )
         return { success: true, value: 0 };
       const computed: ILoadRegion | undefined = limited
@@ -348,7 +356,7 @@ export function prepareBearingReader(
             false,
             getSolver().search,
           )
-        : measureSupportRegion(question, tolerance, false);
+        : round(question);
       if (computed !== undefined) {
         cachedAsk = {
           fx: force.x,
@@ -359,7 +367,6 @@ export function prepareBearingReader(
           near: askNear,
           exact,
           fromFlat: false,
-          frame,
           region: computed,
         };
         if (!computed.bears) return { success: true, value: -Infinity };
@@ -496,10 +503,7 @@ export function prepareBearingReader(
   return { read };
 }
 
-type BearingFeasibility = ((
-  question: IBearingQuestion,
-  line: ILevelPoint,
-) => boolean) & {
+type BearingFeasibility = ((...args: Parameters<IBoundedSupportSolver>) => boolean) & {
   readonly project?: IBoundedSupportSolver["project"];
   readonly search?: IBoundedSupportSolver["search"];
 };
