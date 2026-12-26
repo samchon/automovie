@@ -94,6 +94,7 @@ export function prepareHumanSkinSurface(
     return {
       success: true,
       value: registerHumanSurface({
+        ...(input.parameters.design?.parts?.tusks && { tusks: input.parameters.design.parts.tusks }),
         surface: {
           ...surface,
           notes: [

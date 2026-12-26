@@ -4,6 +4,7 @@ import type {
   IAutoMovieHumanExtremityDimensions,
   IAutoMovieHumanPair,
   IAutoMovieHumanSharedSkeleton,
+  IAutoMovieHumanTusk,
 } from "@automovie/interface";
 
 import { buildHumanMouthPieces } from "../head/mouth-construction/buildHumanMouthPieces";
@@ -30,6 +31,8 @@ import { settleHumanOpenings } from "./settleHumanOpenings";
  */
 export function registerHumanSurface(input: {
   readonly surface: IHumanSurface;
+  /** Requested teeth on this person's measured arches. */
+  readonly tusks?: readonly IAutoMovieHumanTusk[];
   /** Landmarks and mouth of the person whom the surface shows. */
   readonly face: ReturnType<typeof registerHumanSkinFace>;
   readonly skeleton: IAutoMovieHumanSharedSkeleton;
@@ -97,7 +100,8 @@ export function registerHumanSurface(input: {
       ...face,
       eyePieces,
       diagnostics: notes,
-      mouthPieces: buildHumanMouthPieces(face.mouth, accuracy),
+      mouthPieces: buildHumanMouthPieces(face.mouth, accuracy,
+        input.tusks?.length ? { tusks: input.tusks, surface, notes } : undefined),
     },
   };
 }
