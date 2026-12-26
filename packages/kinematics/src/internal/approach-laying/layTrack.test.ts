@@ -57,6 +57,24 @@ test.each([10, -10, 0.1, -0.1])("a single step of %d from rest to rest stays at 
   assert.deepEqual(failures, []);
 });
 
+test.each([1e-9, 1e-4, 0.01])("a target that is met at %d times the mean speed against the way is met almost as one at rest", (against) => {
+  const step = prepareUnitStep(0.5);
+  const laid = (rate: number): readonly number[] => {
+    const { curve } = layTrack({
+      name: "slide", kind: "scalar", start: 0, value: Float64Array.of(0), rate: Float64Array.of(0), over: [], tolerance: 1e-3,
+      targets: [{
+        number: 0, second: 1, value: Float64Array.of(1), rate: Float64Array.of(rate),
+        time: { begin: 0, peak: step.peak, share: null, stop: null }, step, through: [], bows: false, beside: [],
+      }],
+    }, new Set(), []);
+    assert.ok(curve);
+    return Array.from({ length: 21 }, (_, at) => evaluateStagedCurve(curve, at / 20, 0)[0]!);
+  };
+  const rest = laid(0);
+  const apart = Math.max(...laid(-against).map((value, at) => Math.abs(value - rest[at]!)));
+  assert.ok(apart <= against, `${apart} of the way apart`);
+});
+
 test.each([1, -1])("clock scaling preserves a rest target and its stationary tail in direction %d", (sign) => {
   const failures: string[] = [];
   const step = prepareUnitStep(0.5);
