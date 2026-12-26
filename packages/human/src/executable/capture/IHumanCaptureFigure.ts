@@ -34,6 +34,9 @@ export interface IHumanCaptureFigure {
   /** Gives the pose in which one place of this person lies on another. */
   readonly touch: (touch: IHumanCaptureTouch) => readonly IAutoMovieRigPose.IValue[];
 
+  /** Degrees from the plumb line at which the arms hang beside the trunk. */
+  readonly hang: number;
+
   /** Let the lamps cast shadows within a sphere about the centre, metres. */
   readonly light?: (radius: number) => void;
   readonly dispose: () => void;

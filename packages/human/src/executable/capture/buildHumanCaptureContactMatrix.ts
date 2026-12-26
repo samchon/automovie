@@ -65,7 +65,7 @@ export function buildHumanCaptureContactMatrix(figure: IHumanCaptureFigure, { re
 } = {}): IHumanCaptureSurveyScene {
   const { person, prepared, instance }: IHumanCaptureFigure = figure;
   const poses: ReadonlyMap<IHumanCaptureAction, IHumanCaptureContactPose> = new Map(
-    listHumanCaptureContactPoses({ prepared, pose: prepareHumanCapturePoses(prepared, figure.touch) })
+    listHumanCaptureContactPoses({ prepared, pose: prepareHumanCapturePoses(prepared, figure.touch, figure.hang) })
       .map((pose): [IHumanCaptureAction, IHumanCaptureContactPose] => [pose.action, pose]),
   );
   const stood: IHumanCaptureAction[] = [];

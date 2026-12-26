@@ -1,3 +1,4 @@
+import { HUMAN_CAPTURE_HANGING_ELBOW } from "./HUMAN_CAPTURE_HANGING_ELBOW";
 import { HUMAN_CAPTURE_SEATED_FLEXION } from "./HUMAN_CAPTURE_SEATED_FLEXION";
 import type { HumanCaptureStance } from "./HumanCaptureStance";
 import { gradeHumanCaptureJoint } from "./gradeHumanCaptureJoint";
@@ -25,6 +26,13 @@ const [HIP, KNEE]: readonly [number, number] = [HUMAN_CAPTURE_SEATED_FLEXION / 1
  */
 export const HUMAN_CAPTURE_STANCES = {
   neutral: {},
+
+  // A relaxed person. `neutral` is the pose in which the skin is bound, with open armpits and fingers.
+  standing: {
+    UpperArm: [0, "hanging", 0], LowerArm: [HUMAN_CAPTURE_HANGING_ELBOW / 150, null, null],
+    // Every finger points along the hand, so they lie side by side.
+    IndexProximal: [null, 0], MiddleProximal: [null, 0], RingProximal: [null, 0], LittleProximal: [null, 0],
+  },
 
   // Both sides, for the shape of the whole figure.
   "t-pose": { UpperArm: [0, 0.5, 0], LowerArm: [0, null, 0] },

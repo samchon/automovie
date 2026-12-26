@@ -49,6 +49,14 @@ test("a share of a stance is a share of the range of each person and side", (): 
   assert.deepEqual(read({ spine: [1], rightHand: [1] }), []);
 });
 
+test("a hanging arm stands at the angle of the person inside of its range", (): void => {
+  const skin: IAutoMovieSkinRig = createHumanClinicalRig({ leftUpperArm: { abduction: [-30, 180] }, rightUpperArm: { abduction: [10, 180] } });
+  const read = (degrees: number): number[] =>
+    prepareHumanCaptureStance(skin, degrees)({ UpperArm: [null, "hanging"] }).map(({ value }) => value);
+  assert.deepEqual(read(32), [32, 32]);
+  assert.deepEqual(read(3), [3, 10]);
+});
+
 test("the names of the bent ankles say how the toes turn", (): void => {
   const toes = Object.entries(HUMAN_CAPTURE_STANCES).filter(([name]) => name.startsWith("ankle-"))
     .map(([name, stance]: [string, HumanCaptureStance]) => [name.split("-").at(-1), Math.sign(stance.rightToes![0]!)]);

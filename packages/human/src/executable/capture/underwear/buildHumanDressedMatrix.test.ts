@@ -144,7 +144,7 @@ function scene(subject: IFigure, release: () => void): IHumanCaptureFigure {
     scene: new THREE.Scene().add(subject.root),
     camera: new THREE.PerspectiveCamera(35, 1, 0.05, 20),
     raster: 128, centre: subject.centre, size: subject.size,
-    touch: prepareHumanCaptureTouch(HUMAN_TEST_PEOPLE.averageMan.params),
+    touch: prepareHumanCaptureTouch(HUMAN_TEST_PEOPLE.averageMan.params), hang: 0,
     dispose: release,
   };
 }
@@ -413,6 +413,61 @@ test.each([
     }
   },
 );
+
+test.each([
+  ["a finished", AUTHOR, false], ["an unfinished", {}, false], ["an already painted", {}, true],
+] as const)("%s person mounts each layer over the one before and gets the skin back as it was", async (
+  _: string, author: typeof AUTHOR, painted: boolean,
+): Promise<void> => {
+  const subject: IFigure = figure(bindHumanTube(false).skin);
+  const { instance, root, prepared }: IFigure = subject;
+  const record: IRecord = blank();
+  const before: ITemplateState = capture(instance);
+  const sources: Int32Array = Int32Array.from(
+    { length: prepared.bodyMesh.positions.length / 3 }, (_vertex: unknown, index: number): number => index,
+  );
+  const first: readonly string[] = painted ? [] : ["paint"];
+  let matrix: IHumanCaptureActionScene | undefined;
+  try {
+    matrix = buildHumanDressedMatrix(scene(subject, (): void => {}), shots(subject), {
+      ...mounts(record, root),
+      garment: (): IHumanUnderwearMount => {
+        record.mounted.push("garment");
+        return wear(record, instance);
+      },
+      ...(painted && { textured: { sources } }),
+    }, author);
+    assert.deepEqual(record.mounted, [...first, "appearance", "lashes", "garment"]);
+    assert.deepEqual(record.lashes, [author.appearance?.lashPair, "card"]);
+    assert.deepEqual(record.updates, []);
+    const { color, roughness }: THREE.MeshStandardMaterial = skin(instance);
+    if (author.pigmentation) {
+      const { base, roughness: gloss, eyes }: IHumanSkinPaint = record.paint!;
+      assert.deepEqual([color.r, color.g, color.b], [...base!]);
+      assert.equal(roughness, gloss);
+      const { factors } = eyes.find(({ name }) => name === "eye.globe")!;
+      assert.deepEqual(Array.from(colors(instance.model.parts.get("eye.globe")).array), Array.from(factors));
+      assert.ok(record.choice?.hair && record.choice.browPair);
+    } else {
+      assert.equal(record.paint, undefined);
+      assert.equal(record.choice, undefined);
+      assert.ok(color.equals(before.color));
+      assert.equal(roughness, before.roughness);
+    }
+    await matrix.seek(0);
+    assert.equal(root.visible, true);
+    assert.deepEqual(record.updates, [["appearance", true], ["lashes", true]]);
+    assert.equal(record.hair!.material.color.getHex(), HAIR);
+    matrix.dispose();
+    matrix = undefined;
+    assert.deepEqual(record.disposed, ["garment", "lashes", "appearance", ...first]);
+    restored(instance, before);
+  } finally {
+    matrix?.dispose();
+    instance.dispose();
+    subject.template.dispose();
+  }
+});
 
 test("a missing garment and a failed required finish name the wearer, pose and layer and release the other mounts", (): void => {
   const tube: IAutoMovieHumanPreparedSkin = bindHumanTube(false).skin;

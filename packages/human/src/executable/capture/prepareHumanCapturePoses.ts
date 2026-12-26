@@ -18,12 +18,14 @@ export type HumanCapturePoseName = keyof typeof HUMAN_CAPTURE_STANCES | keyof ty
  * A named pose is found once, so every group that shows it shares one placement.
  *
  * @param touching Gives the pose in which one place of this person lies on another.
+ * @param hang Degrees from the plumb line at which the arms hang beside the trunk.
  */
 export function prepareHumanCapturePoses(
   { model }: Pick<IAutoMovieHumanPreparedSkin, "model">,
   touching: (touch: IHumanCaptureTouch) => readonly IAutoMovieRigPose.IValue[],
+  hang: number = 0,
 ): (pose: string | { readonly name: string; readonly stance: HumanCaptureStance } | IHumanCapturePoseEntry) => IHumanCaptureAction {
-  const stand: ReturnType<typeof prepareHumanCaptureStance> = prepareHumanCaptureStance(model.rig!);
+  const stand: ReturnType<typeof prepareHumanCaptureStance> = prepareHumanCaptureStance(model.rig!, hang);
   const actionOf = (name: string, values: readonly IAutoMovieRigPose.IValue[]): IHumanCaptureAction =>
     ({ name, pose: { root: null, values } });
   const found: Map<string, IHumanCaptureAction> = new Map();

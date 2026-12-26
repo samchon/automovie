@@ -5,6 +5,7 @@ import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanUnderwear,
   IAutoMoviePreparationHost,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import {
   AutoMovieRenderPreparedModel,
@@ -36,6 +37,7 @@ import { buildHumanCaptureLashMatrix } from "./capture/eyelashes/buildHumanCaptu
 import { prepareHumanLashMount } from "./capture/eyelashes/prepareHumanLashMount";
 import { buildHumanCaptureHairMatrix } from "./capture/hair/buildHumanCaptureHairMatrix";
 import { prepareHumanAppearanceMount } from "./capture/hair/prepareHumanAppearanceMount";
+import { hangHumanArm } from "./capture/hangHumanArm";
 import { listHumanHeadShots } from "./capture/head/listHumanHeadShots";
 import { listHumanCaptureShots } from "./capture/listHumanCaptureShots";
 import { mountHumanCaptureFinish } from "./capture/mountHumanCaptureFinish";
@@ -104,10 +106,10 @@ export function buildPreparedPoseMatrix(
 
   try {
     phase("bounds");
-    const measures: IAutoMovieHumanBodyMeasures | undefined =
-      pose === "portrait" ? humanBodyAnatomyResolve(author) : undefined;
+    const measures: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(author);
+    const { y, z }: IAutoMovieVector3 = prepared.restBones.find(({ bone }) => bone === "rightUpperArm")!.worldPosition;
     const studio: IHumanCaptureStudio | undefined =
-      measures && prepareHumanPortraitStudio(measures.stature);
+      pose === "portrait" ? prepareHumanPortraitStudio(measures.stature) : undefined;
     const form: boolean = author.appearance === undefined && author.pigmentation === undefined;
     if (form) paintHumanCaptureClay(instance.model.object);
     // Measure the bare figure, so a finished person keeps the shape's cameras.
@@ -122,6 +124,7 @@ export function buildPreparedPoseMatrix(
     const figure: IHumanCaptureFigure = {
       person, prepared, instance, root, scene, camera, centre, size, light, dispose,
       raster: RASTER, touch: prepareHumanCaptureTouch(author),
+      hang: hangHumanArm(measures, { height: 1000 * y, aside: 1000 * Math.abs(z) }),
       ...(studio && {
         studio,
         follow(): void {
@@ -143,7 +146,7 @@ export function buildPreparedPoseMatrix(
         build: (): IAutoMovieRenderDrawScene => buildHumanOutfitMatrix(
           figure,
           studio ? studio.shots(surveyedOf(figure).pose) : shots("outfit"),
-          measures ?? humanBodyAnatomyResolve(author),
+          measures,
           worn,
           author.head.circumference,
           readSource,
@@ -186,7 +189,7 @@ export function buildPreparedPoseMatrix(
       head: {
         build: () => buildHumanCaptureSurvey(
           figure,
-          listHumanHeadShots(humanBodyAnatomyResolve(author), surveyedOf(figure).pose),
+          listHumanHeadShots(measures, surveyedOf(figure).pose),
           { onPoseFaults: (found): void => console.error("The head follows an adjusted pose:", found) },
         ),
       },
@@ -245,8 +248,8 @@ interface IMatrix {
   readonly build: () => IAutoMovieRenderDrawScene;
 }
 
-function surveyedOf({ prepared, touch }: IHumanCaptureFigure): IHumanCaptureSurveyed {
-  return { prepared, pose: prepareHumanCapturePoses(prepared, touch) };
+function surveyedOf({ prepared, touch, hang }: IHumanCaptureFigure): IHumanCaptureSurveyed {
+  return { prepared, pose: prepareHumanCapturePoses(prepared, touch, hang) };
 }
 
 /**

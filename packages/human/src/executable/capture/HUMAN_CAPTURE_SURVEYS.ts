@@ -22,7 +22,7 @@ const FACE_VIEWS: readonly string[] = ["front", "front-right", "right", "left", 
 const ROUND: readonly string[] = ["front", "front-right", "right", "back-right", "back", "back-left", "left", "front-left"];
 
 const FIGURE: readonly HumanCapturePoseName[] = [
-  "neutral", "t-pose", "arms-overhead", "arms-behind-back", "arms-forward-twisted", "elbows-flexed", "forearms-twisted",
+  "neutral", "standing", "t-pose", "arms-overhead", "arms-behind-back", "arms-forward-twisted", "elbows-flexed", "forearms-twisted",
   "deep-squat", "seated", "wide-split", "lunge", "spine-bent-twisted", "spine-arched", "fist-and-spread",
   "head-turned-jaw-open", "sprint",
 ];
@@ -74,7 +74,7 @@ const PHRASE: ReturnType<typeof prepareHumanCapturePhrase> = prepareHumanCapture
  * which knows no pose, no view and no person of its own.
  */
 export const HUMAN_CAPTURE_SURVEYS = {
-  mannequin: { list: (person) => [group(person, ["neutral"], ["figure"], ROUND)] },
+  mannequin: { list: (person) => [group(person, ["standing"], ["figure"], ROUND)] },
   "pose-matrix": { list: (person) => [group(person, FIGURE, ["body"], ["front-left"])] },
   "pose-closeups": {
     list: (person) => [

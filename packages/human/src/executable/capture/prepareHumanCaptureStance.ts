@@ -12,9 +12,11 @@ import { listHumanClinicalJoints } from "./listHumanClinicalJoints";
  * A row that names both sides reads the range of each side. A joint that the
  * body lacks or that has no range stays out, and an axis without a range at rest. Where one angle
  * narrows the range of another one, the stance stops at what is left.
+ *
+ * @param hang Degrees from the plumb line at which the upper arms hang beside the trunk.
  */
 export function prepareHumanCaptureStance(
-  skin: Pick<IAutoMovieSkinRig, "rig" | "readings">,
+  skin: Pick<IAutoMovieSkinRig, "rig" | "readings">, hang: number = 0,
 ): (stance: HumanCaptureStance) => readonly IAutoMovieRigPose.IValue[] {
   const joints: ReadonlyMap<string, IHumanClinicalJoint> = new Map(
     listHumanClinicalJoints(skin).map((joint) => [joint.bone, joint]),
@@ -26,7 +28,8 @@ export function prepareHumanCaptureStance(
         const joint: IHumanClinicalJoint | undefined = joints.get(bone);
         const shares = { flexion, abduction, twist };
         const angles = (joint?.axes ?? []).flatMap((axis): readonly (readonly [string, number])[] => {
-          const share: number | null = shares[axis.id];
+          const share: number | "hanging" | null = shares[axis.id];
+          if (share === "hanging") return [[axis.id, Math.min(axis.most, Math.max(axis.least, hang))]];
           return share === null ? [] : [[axis.id, angleOf(axis, share)]];
         });
         return joint && angles.length > 0 ? joint.state(Object.fromEntries(angles)) : [];
