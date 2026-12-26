@@ -107,8 +107,10 @@ export function impactBody(
     for (let at: number = start; at <= end; ++at) {
       const own: IImpactBody.ILink = links[at]!;
       if ((own.mass ?? 0) > 0) return true;
-      for (let k: number = 0; k < own.inertia.length; ++k)
-        if (own.inertia[k]! !== 0) return true;
+      for (let k: number = 0; k < own.inertia.length; ++k) {
+        const entry: number = own.inertia[k]!;
+        if (entry !== 0) return true;
+      }
     }
     return false;
   };
