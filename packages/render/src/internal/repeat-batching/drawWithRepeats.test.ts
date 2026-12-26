@@ -137,7 +137,7 @@ describe("repeated meshes of a beauty picture", (): void => {
     }
     const first = drawn(6);
     assert.equal(drawn(4), first);
-    assert.deepEqual(released, []);
+    assert.equal(released.length, 0);
     const larger = drawn(7);
     assert.notEqual(larger, first);
     assert.ok(released.includes(first));
