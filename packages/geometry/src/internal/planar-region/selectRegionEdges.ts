@@ -1,11 +1,11 @@
 import {
   addMotionKeyFractions,
-  compareMotionKeyFractions,
   scaleMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 import type { IRegionEdge } from "./IRegionEdge";
-import type { IRegionPoint } from "./IRegionPoint";
-import { regionPoint } from "./regionPoint";
+import type { IRegionPlace } from "./IRegionPlace";
+import { compareRegionPlaces } from "./compareRegionPlaces";
+import { regionPlace } from "./regionPlace";
 import { regionTurn } from "./regionTurn";
 
 /**
@@ -33,15 +33,15 @@ export function selectRegionEdges(
   const kept: IRegionEdge[] = [];
   for (const group of groups.values()) {
     const { from, to } = group[0]!;
-    const middle: IRegionPoint = regionPoint(
+    const middle: IRegionPlace = regionPlace(
       scaleMotionKeyFraction(addMotionKeyFractions(from.x, to.x), 1n, 2n),
       scaleMotionKeyFraction(addMotionKeyFractions(from.y, to.y), 1n, 2n),
     );
     // The ray runs towards positive x, or towards positive y from a level edge.
-    const level: boolean = compareMotionKeyFractions(from.y, to.y) === 0;
+    const level: boolean = compareRegionPlaces(from, to, "y") === 0;
     const across: "x" | "y" = level ? "x" : "y";
-    const isAbove = (point: IRegionPoint): boolean =>
-      compareMotionKeyFractions(point[across], middle[across]) > 0;
+    const isAbove = (point: IRegionPlace): boolean =>
+      compareRegionPlaces(point, middle, across) > 0;
     const near: number[] = new Array<number>(regions).fill(0);
     for (const edge of edges) {
       const above: boolean = isAbove(edge.from);
@@ -59,8 +59,8 @@ export function selectRegionEdges(
     // The near side is on the left of an edge that falls in y, or that runs
     // towards positive x when the ray leaves upwards.
     const nearLeft: boolean = level
-      ? compareMotionKeyFractions(to.x, from.x) > 0
-      : compareMotionKeyFractions(to.y, from.y) < 0;
+      ? compareRegionPlaces(to, from, "x") > 0
+      : compareRegionPlaces(to, from, "y") < 0;
     kept.push(
       nearLeft === nearSide
         ? { from, to, region: 0 }
