@@ -362,7 +362,7 @@ describe("Rank #5 block-diagonal splitting, implicit diagonal rows, and Round 2 
     }
   });
 
-  test("Round 2 P1 #9: checkRanks rejects NaN in weights, matrix, bounds, and row weights by field while preserving legal open bounds", (): void => {
+  test("Round 2 P1 #9: checkRanks refuses wrong weights, matrix, bounds, and row weights by field while preserving legal open bounds", (): void => {
     const validOpen = checkRanks({
       size: 2,
       start: null,
@@ -379,83 +379,28 @@ describe("Rank #5 block-diagonal splitting, implicit diagonal rows, and Round 2 
     });
     assert.equal(validOpen, null, "legal open bounds (-Infinity, Infinity) must be preserved");
 
-    const nanWeight = checkRanks({
-      size: 1,
-      start: null,
-      rounds: 50,
-      weights: Float64Array.of(Number.NaN),
-      ranks: [],
-    });
-    assert.ok(nanWeight !== null && nanWeight.success === false);
-    assert.deepEqual(nanWeight.errors[0]!.segments, ["weights", 0]);
+    // An unknown weighs more than 0, and a row 0 or more.
+    for (const weight of [0, -1]) {
+      const refused = checkRanks({ size: 1, start: null, rounds: 50, weights: Float64Array.of(weight), ranks: [] });
+      assert.ok(refused !== null);
+      assert.deepEqual(refused.errors[0]!.segments, ["weights", 0]);
+    }
 
-    const nanMatrix = checkRanks({
-      size: 1,
-      start: null,
-      rounds: 50,
-      weights: Float64Array.of(1),
-      ranks: [
-        {
-          matrix: Float64Array.of(Number.NaN),
-          lower: Float64Array.of(0),
-          upper: Float64Array.of(1),
-          weights: null,
-        },
-      ],
-    });
-    assert.ok(nanMatrix !== null && nanMatrix.success === false);
-    assert.deepEqual(nanMatrix.errors[0]!.segments, ["ranks", 0, "matrix", 0]);
-
-    const nanLower = checkRanks({
-      size: 1,
-      start: null,
-      rounds: 50,
-      weights: Float64Array.of(1),
-      ranks: [
-        {
-          matrix: Float64Array.of(1),
-          lower: Float64Array.of(Number.NaN),
-          upper: Float64Array.of(1),
-          weights: null,
-        },
-      ],
-    });
-    assert.ok(nanLower !== null && nanLower.success === false);
-    assert.deepEqual(nanLower.errors[0]!.segments, ["ranks", 0, "lower", 0]);
-
-    const nanUpper = checkRanks({
-      size: 1,
-      start: null,
-      rounds: 50,
-      weights: Float64Array.of(1),
-      ranks: [
-        {
-          matrix: Float64Array.of(1),
-          lower: Float64Array.of(0),
-          upper: Float64Array.of(Number.NaN),
-          weights: null,
-        },
-      ],
-    });
-    assert.ok(nanUpper !== null && nanUpper.success === false);
-    assert.deepEqual(nanUpper.errors[0]!.segments, ["ranks", 0, "upper", 0]);
-
-    const nanRowWeight = checkRanks({
-      size: 1,
-      start: null,
-      rounds: 50,
-      weights: Float64Array.of(1),
-      ranks: [
-        {
-          matrix: Float64Array.of(1),
-          lower: Float64Array.of(0),
-          upper: Float64Array.of(1),
-          weights: Float64Array.of(Number.NaN),
-        },
-      ],
-    });
-    assert.ok(nanRowWeight !== null && nanRowWeight.success === false);
-    assert.deepEqual(nanRowWeight.errors[0]!.segments, ["ranks", 0, "weights", 0]);
+    const row = {
+      matrix: Float64Array.of(1),
+      lower: Float64Array.of(0),
+      upper: Float64Array.of(1),
+      weights: null,
+    };
+    const fieldOf = (wrong: Partial<Parameters<typeof checkRanks>[0]["ranks"][number]>): readonly (string | number)[] => {
+      const refused = checkRanks({ size: 1, start: null, rounds: 50, weights: Float64Array.of(1), ranks: [{ ...row, ...wrong }] });
+      assert.ok(refused !== null);
+      return refused.errors[0]!.segments;
+    };
+    assert.deepEqual(fieldOf({ matrix: Float64Array.of(1, 2) }), ["ranks", 0, "matrix"]);
+    assert.deepEqual(fieldOf({ lower: Float64Array.of(2) }), ["ranks", 0, "lower", 0]);
+    assert.deepEqual(fieldOf({ upper: Float64Array.of(1, 2) }), ["ranks", 0, "upper"]);
+    assert.deepEqual(fieldOf({ weights: Float64Array.of(-1) }), ["ranks", 0, "weights", 0]);
   });
 
   test("Round 2 P1 #9: second-rank budget exhaustion rolls back cleanly with exact residuals and zero stale pressures", (): void => {

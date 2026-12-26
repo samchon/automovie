@@ -25,8 +25,8 @@ describe("leastDistance in-place boundsScratch reuse guard", (): void => {
       },
       true,
     );
-    // Poison unused scratch tail before solve to catch stale tail reads.
-    state.boundsScratch.fill(Number.NaN);
+    // Fill the scratch with a bound far from every row, so a stale entry that is read moves the optimum.
+    state.boundsScratch.fill(1e6);
 
     let solveCalls: number = 0;
     const origSolve = state.factor.solve.bind(state.factor);
