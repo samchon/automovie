@@ -32,7 +32,7 @@ test("reads one depth for each cut of the segment", () => {
     return distance(from, to);
   };
   assert.ok(convexDeepest(counted, new THREE.Vector3(0, 0, 0), new THREE.Vector3(3, 0, 0), 0, 1e-5));
-  // 0.618 ^ 27 of 3 m is the first below 1e-5 m. Beside the 27 cuts come the whole segment, the first reading and the answer.
+  // 0.618 ^ 27 of 3 m is the first below 1e-5 m. The first cut compares two depths, each later one reads one more, and the whole segment and the answer are read once.
   assert.equal(reads, 30);
 });
 

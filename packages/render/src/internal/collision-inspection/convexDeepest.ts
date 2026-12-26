@@ -37,16 +37,20 @@ export function convexDeepest(
   let left: number = 1 - GOLDEN;
   let right: number = GOLDEN;
   let [near, far]: [number, number] = [value(left), value(right)];
-  while ((high - low) * span > resolution)
-    if (near <= far) {
-      [high, right, far] = [right, left, near];
+  while ((high - low) * span > resolution) {
+    const shallow: boolean = near <= far;
+    if (shallow) [high, right, far] = [right, left, near];
+    else [low, left, near] = [left, right, far];
+    // Nothing compares the depths of the last piece.
+    if ((high - low) * span <= resolution) break;
+    if (shallow) {
       left = high - GOLDEN * (high - low);
       near = value(left);
     } else {
-      [low, left, near] = [left, right, far];
       right = low + GOLDEN * (high - low);
       far = value(right);
     }
+  }
   const point: THREE.Vector3 = at((low + high) / 2);
   return { point, separation: distance(point, point) };
 }
