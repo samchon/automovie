@@ -89,6 +89,27 @@ function reported(
   }) as unknown as TestModule;
 }
 
+test("integration coverage compares collected IDs with streamed and recovered verdicts", async (): Promise<void> => {
+  const folder: string = fs.mkdtempSync(path.join(os.tmpdir(), "integration-ledger-"));
+  try {
+    const log: string[] = [];
+    const ledger: Reporter = createUnitLedger(folder, ["src/effect.integration.test.ts"]);
+    ledger.onInit?.({ logger: { log: (line: string): number => log.push(line) } } as unknown as Vitest);
+    const file: TestModule = reported("effect.integration.test.ts", "passed", {
+      recovered: "passed", skipped: "skipped",
+    });
+    await ledger.onTestRunStart?.([file as unknown as TestSpecification]);
+    await ledger.onTestModuleCollected?.(file);
+    await ledger.onTestModuleEnd?.(file);
+    await assert.rejects(async (): Promise<void> => {
+      await ledger.onTestRunEnd?.([file], [], "passed");
+    }, /skipped/u);
+    assert.ok(log.includes("Integration: 1 files, 1 of 2 collected tests passed."));
+  } finally {
+    fs.rmSync(folder, { recursive: true });
+  }
+});
+
 test("lists what passed, failed and never ran after a worker died, and what filled its heap", async (): Promise<void> => {
   const folder: string = fs.mkdtempSync(path.join(os.tmpdir(), "unit-ledger-"));
   try {

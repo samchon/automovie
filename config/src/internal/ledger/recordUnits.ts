@@ -19,6 +19,7 @@ import { relativeFile } from "./relativeFile.ts";
  */
 export function recordUnits(
   folder: string,
+  integrations: readonly string[],
 ): NonNullable<ViteUserConfig["test"]> {
   return {
     pool: {
@@ -43,7 +44,7 @@ export function recordUnits(
           },
         }),
     },
-    reporters: ["default", "github-actions", createUnitLedger(folder)],
+    reporters: ["default", "github-actions", createUnitLedger(folder, integrations)],
     setupFiles: [path.join(__dirname, "setupHeapUse.ts")],
     execArgv: fatalReportFlags(folder),
   };

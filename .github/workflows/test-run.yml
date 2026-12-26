@@ -4,6 +4,7 @@ on:
     paths:
       - ".agents/skills/**"
       - ".github/workflows/test-run.yml"
+      - "scripts/test-integrations.ts"
       - "config/**"
       - "packages/*/src/**"
       - "packages/*/tsconfig*.json"
@@ -50,11 +51,12 @@ jobs:
           cache: pnpm
       - id: dependencies
         run: pnpm install
-      - name: Run the unit suites
+      - name: Run unit and integration suites in each package
         # A suite that hangs fails here, and the steps below still save its ledger.
         timeout-minutes: 60
         env:
           UNIT_LEDGER: ${{ runner.temp }}/unit-ledger
+          CHECK_INTEGRATION_LEDGER: "1"
         run: |
           if ('${{ matrix.suite }}' -eq 'engine') {
             pnpm --filter=@automovie/geometry --filter=@automovie/kinematics `
@@ -71,7 +73,7 @@ jobs:
             }
             pnpm --filter=@automovie/${{ matrix.suite }} --fail-if-no-match test
           }
-      - name: Save every unit verdict and worker death
+      - name: Save every unit and integration verdict and worker death
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
