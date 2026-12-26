@@ -17,3 +17,16 @@ test("names what a skin does not meet, and takes it back when it does", (): void
   nameSkinMiss(mesh, undefined);
   assert.deepEqual(readDrawFaults(mesh), []);
 });
+
+test("passes on what the fit of a garment found wrong", (): void => {
+  const mesh: THREE.Mesh = new THREE.Mesh();
+  mesh.name = "layer.shirt";
+  nameSkinMiss(mesh, {
+    load: 0, stretched: false, leaned: false, flat: 0, faults: ["The hem stands in the hip.", "The cuff is too tight."],
+  });
+  assert.deepEqual(readDrawFaults(mesh).map(({ message }) => message), [
+    "The garment \"layer.shirt\" does not fit as it should: The hem stands in the hip. The cuff is too tight.",
+  ]);
+  nameSkinMiss(mesh, { load: 0, stretched: false, leaned: false, flat: 0, faults: [] });
+  assert.deepEqual(readDrawFaults(mesh), []);
+});
