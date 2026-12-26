@@ -1,9 +1,13 @@
 import type * as THREE from "three";
 
+/** The longest side of the canvas into which the browser draws an image. */
+const SIDE: number = 64;
+
 /**
  * The texels of a texture's smallest level of detail, or null when there are
  * none to read: a texture still loading, in a compressed format, from another
- * origin, or on the graphics device alone.
+ * origin, or on the graphics device alone. An image of the browser is drawn
+ * small for this, since only its mean is asked for.
  */
 export function readInspectorTexturePixels(
   texture: THREE.Texture,
@@ -13,15 +17,17 @@ export function readInspectorTexturePixels(
   if (!isSized(image) || image.width * image.height === 0) return null;
   if ("data" in image) return readData(image.data, image.width * image.height);
   if (typeof OffscreenCanvas === "undefined") return null;
+  const width: number = Math.min(image.width, SIDE);
+  const height: number = Math.min(image.height, SIDE);
   try {
     const context: OffscreenCanvasRenderingContext2D | null =
-      new OffscreenCanvas(image.width, image.height).getContext("2d", {
+      new OffscreenCanvas(width, height).getContext("2d", {
         willReadFrequently: true,
       });
     if (context === null) return null;
-    context.drawImage(image as CanvasImageSource, 0, 0);
+    context.drawImage(image as CanvasImageSource, 0, 0, width, height);
     return {
-      data: context.getImageData(0, 0, image.width, image.height).data,
+      data: context.getImageData(0, 0, width, height).data,
       channels: 4,
     };
   } catch {

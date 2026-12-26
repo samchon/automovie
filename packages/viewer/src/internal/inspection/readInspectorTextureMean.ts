@@ -2,9 +2,15 @@ import * as THREE from "three";
 
 import { readInspectorTexturePixels } from "./readInspectorTexturePixels";
 
+/** Texels that are enough for the colour of a field of some pixels. */
+const MOST: number = 4096;
+
+/** Steps of this share of a whole fall between all earlier ones, so no pattern of the texture meets them. */
+const GOLDEN: number = (Math.sqrt(5) - 1) / 2;
+
 /**
  * The mean of a texture's texels in linear light, or null for a texture whose
- * texels cannot be read.
+ * texels cannot be read. A large texture is read at some texels spread over it.
  *
  * @param texture The base colour texture.
  * @param cutout Whether alpha hides texels, so that each counts by its alpha.
@@ -36,7 +42,11 @@ export function readInspectorTextureMean(
         });
   const sums: [number, number, number] = [0, 0, 0];
   let weight: number = 0;
-  for (let at: number = 0; at < data.length; at += channels) {
+  const texels: number = data.length / channels;
+  const count: number = Math.min(texels, MOST);
+  for (let sample: number = 0; sample < count; ++sample) {
+    const texel: number = count === texels ? sample : Math.floor(((sample * GOLDEN) % 1) * texels);
+    const at: number = channels * texel;
     const alpha: number =
       cutout && channels === 4 ? data[at + 3]! / whole : 1;
     weight += alpha;

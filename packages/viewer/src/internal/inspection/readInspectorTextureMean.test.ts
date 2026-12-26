@@ -20,6 +20,27 @@ describe("readInspectorTextureMean", (): void => {
     assert.ok(nclose(mean.b, 0.5, 1e-6));
   });
 
+  test("reads a large texture at some texels all over it", (): void => {
+    // Every second column is white, and the lower half has blue as well.
+    const [width, height]: readonly [number, number] = [256, 256];
+    const texels: Uint8Array = Uint8Array.from({ length: 4 * width * height }, (_: unknown, at: number): number => {
+      const texel: number = at >> 2;
+      if ((at & 3) === 2) return texel < (width * height) / 2 ? 255 : 0;
+      return (at & 3) === 3 || texel % 2 === 0 ? 255 : 0;
+    });
+    let reads: number = 0;
+    const counted: Uint8Array = new Proxy(texels, {
+      get: (target: Uint8Array, key: string | symbol): unknown => {
+        if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+        return Reflect.get(target, key, target);
+      },
+    });
+    const mean: THREE.Color = readInspectorTextureMean(new THREE.DataTexture(counted, width, height), false)!;
+    assert.equal(reads, 3 * 4096);
+    // A field shows 256 steps, so a hundredth is not seen.
+    assert.ok(nclose(mean.r, 0.5, 0.01) && nclose(mean.g, 0.5, 0.01) && nclose(mean.b, 0.5, 0.01), mean.toArray().join(" "));
+  });
+
   test("leaves out what a cutout hides", (): void => {
     const leaf: THREE.DataTexture = new THREE.DataTexture(
       new Uint8Array([0, 255, 0, 255, 0, 0, 0, 0]),
