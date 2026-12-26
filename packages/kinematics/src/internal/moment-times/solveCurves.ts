@@ -5,10 +5,13 @@ import type {
 
 import type { AutoMovieKinematicsMomentTimes } from "../../services/AutoMovieKinematicsMomentTimes";
 import type { ICurveWish } from "./ICurveWish";
+import type { IMomentAsking } from "./IMomentAsking";
+import type { IMomentGround } from "./IMomentGround";
 import type { IMomentPlan } from "./IMomentPlan";
 import type { IMomentSolution } from "./IMomentSolution";
 import type { SettledSeconds } from "./SettledSeconds";
 import { curveFinding } from "./curveFinding";
+import { prepareAsking } from "./prepareAsking";
 import { readCurveWishes } from "./readCurveWishes";
 import { relaxCurves } from "./relaxCurves";
 import { settleSeconds } from "./settleSeconds";
@@ -30,9 +33,12 @@ const REST_SHARE = 1 / 8;
  * that hold without them.
  *
  * What the best solve still misses is told.
+ *
+ * @param ground What the staging says, by `prepareGround`.
  */
 export function solveCurves(
   props: AutoMovieKinematicsMomentTimes.IProps,
+  ground: IMomentGround,
   plan: IMomentPlan,
 ): IMomentSolution {
   const { moments, durations, wanted, tolerance }: AutoMovieKinematicsMomentTimes.IProps = props;
@@ -45,7 +51,9 @@ export function solveCurves(
         ? []
         : [{ ...duration, index, curve: prefers }],
   );
-  if (curves.length === 0) return solvePlan(props, plan);
+  // Every solve below asks for the same things, and only the wishes differ.
+  const asking: IMomentAsking = prepareAsking(props, ground, plan);
+  if (curves.length === 0) return solvePlan(props, ground, plan, asking);
 
   const isMoved: boolean = moments.some(
     ({ shift }: IAutoMovieResolvedMoment): boolean => shift !== 0,
@@ -69,12 +77,14 @@ export function solveCurves(
       { ...asked, wanted: [...wanted, ...Array.from(wishes, (
         [duration, seconds],
       ): AutoMovieKinematicsMomentTimes.IWanted => ({ duration, seconds }))] },
+      ground,
       plan,
+      asking,
     ),
     wishes,
   });
 
-  const laid: Float64Array = relaxCurves(still, plan, curves);
+  const laid: Float64Array = relaxCurves(still, ground, plan, asking, curves);
   // The wishes depend on these moments alone. One that is known or does not come is no unknown.
   const read: readonly number[] = [...new Set(curves.flatMap((
     { from, curve }: ICurveWish,

@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMomentTimes } from "../../services/AutoMovieKinematicsMomentTimes";
+import type { IMomentGround } from "./IMomentGround";
 import type { IMomentPlan } from "./IMomentPlan";
 import type { IMomentSolution } from "./IMomentSolution";
 import { answerTimes } from "./answerTimes";
@@ -14,6 +15,7 @@ import { endsAny } from "./endsAny";
 import { hasPassed } from "./hasPassed";
 import { nextCut } from "./nextCut";
 import { passEvent } from "./passEvent";
+import { prepareGround } from "./prepareGround";
 import { solveCurves } from "./solveCurves";
 
 /**
@@ -34,11 +36,12 @@ export function solveMoments(
   const events: { readonly moment: number; readonly second: number }[] = props.events
     .flatMap(({ moment, second }) => second === null || hasPassed(props.past, moment) ? [] : [{ moment, second }])
     .sort((a, b): number => a.second === b.second ? a.moment - b.moment : a.second - b.second);
-  let plan: IMomentPlan = beginPlan(props);
+  const ground: IMomentGround = prepareGround(props);
+  let plan: IMomentPlan = beginPlan(props, ground);
   let come: number = 0;
   let before: AutoMovieKinematicsMomentTimes.IBefore | null = null;
   for (;;) {
-    const solution: IMomentSolution = solveCurves(props, plan);
+    const solution: IMomentSolution = solveCurves(props, ground, plan);
     const cut: number | null = nextCut(plan.cuts, solution.seconds);
     if (
       come < events.length &&
@@ -53,7 +56,7 @@ export function solveMoments(
         endsAny(plan.cuts, solution.seconds, cut, props.tolerance)
       )
         before = { ...answerTimes(props, plan, solution), moment: cut };
-      plan = callOff(props, plan, solution, cut);
+      plan = callOff(props, ground, plan, solution, cut);
     } else {
       const errors: readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [
         ...solution.given.map(({ finding }) => finding),

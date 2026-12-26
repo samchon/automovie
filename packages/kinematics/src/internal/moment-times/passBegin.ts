@@ -1,10 +1,10 @@
 import type { IAutoMovieResolvedDuration } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMomentTimes } from "../../services/AutoMovieKinematicsMomentTimes";
+import type { IMomentGround } from "./IMomentGround";
 import type { IMomentPlan } from "./IMomentPlan";
 import { callOff } from "./callOff";
 import { hasPassed } from "./hasPassed";
-import { isOwnDuration } from "./isOwnDuration";
 
 /**
  * The first plan behind what has passed.
@@ -15,13 +15,16 @@ import { isOwnDuration } from "./isOwnDuration";
  *
  * A duration between two moments that have passed asks nothing. One that would have brought
  * its moment before an event is still late.
+ *
+ * @param ground What the staging says, by `prepareGround`.
  */
 export function passBegin(
   props: AutoMovieKinematicsMomentTimes.IProps,
+  ground: IMomentGround,
   first: IMomentPlan,
   past: AutoMovieKinematicsMomentTimes.IPast,
 ): IMomentPlan {
-  const { moments, durations, cuts, tolerance }: AutoMovieKinematicsMomentTimes.IProps = props;
+  const { durations, cuts, tolerance }: AutoMovieKinematicsMomentTimes.IProps = props;
   const isPassed = (moment: number): boolean => hasPassed(past, moment);
   const seconds: Float64Array = past.seconds.map(
     (second: number, moment: number): number =>
@@ -51,7 +54,7 @@ export function passBegin(
     const ended: ReadonlySet<number> = new Set(cuts
       .filter(({ moment, to }): boolean => moment === cut && !(seconds[to] < seconds[cut]))
       .map(({ to }): number => to));
-    plan = callOff(props, plan, {
+    plan = callOff(props, ground, plan, {
       seconds: seconds.map((second: number, moment: number): number => ended.has(moment) ? Infinity : second),
       rows: [], late: plan.late, wishes: plan.wishes, given: [], told: [],
     }, cut);
@@ -68,10 +71,7 @@ export function passBegin(
     )
       return;
     passed.add(index);
-    if (
-      duration.most < 0 && to - from > duration.most + tolerance && isOwnDuration(moments, duration)
-    )
-      late.add(index);
+    if (duration.most < 0 && to - from > duration.most + tolerance && ground.own[index]) late.add(index);
   });
   return { ...plan, passed, late, before: seconds };
 }
