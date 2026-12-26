@@ -22,17 +22,17 @@ export function readCurl(
   attitudes: Float64Array,
 ): ICurled {
   const { points: [a, b, c], pieces, bend, twist, flat } = curl;
-  const [first, second] = [readWay(places, a, b), readWay(places, b, c)];
-  const middle: readonly number[] = first.unit.map(
-    (value, axis) => value + second.unit[axis],
-  );
-  const size: number = Math.sqrt(
-    middle[0] ** 2 + middle[1] ** 2 + middle[2] ** 2,
-  );
+  const first: ReturnType<typeof readWay> = readWay(places, a, b);
+  const second: ReturnType<typeof readWay> = readWay(places, b, c);
+  const line: [number, number, number] = [
+    first.unit[0] + second.unit[0],
+    first.unit[1] + second.unit[1],
+    first.unit[2] + second.unit[2],
+  ];
+  const size: number = Math.sqrt(line[0] ** 2 + line[1] ** 2 + line[2] ** 2);
   // Folded flat back it has no line, and only the bend counts.
-  const line: readonly number[] = size > 0
-    ? middle.map((value) => value / size)
-    : [0, 0, 0];
+  for (let axis: number = 0; axis < 3; ++axis)
+    line[axis] = size > 0 ? line[axis] / size : 0;
   /** Out of the flat side, square to the line. Where both sides cancel, the cord bends as over its flat side. */
   let out: readonly number[] = [0, 0, 0];
   if (flat) {
@@ -63,19 +63,26 @@ export function readCurl(
     );
     if (wide > 0) out = across.map((value) => value / wide);
   }
-  const [near, far]: readonly (readonly number[])[] = [first, second].map(
-    ({ unit: [i, j, k], length }) =>
-      [0, -k, j, k, 0, -i, -j, i, 0].map((value) => value / length),
-  );
+  const near: readonly number[] = turnOfWay(first);
+  const far: readonly number[] = turnOfWay(second);
+  const stiffness: number[] = [];
+  for (let row: number = 0; row < 3; ++row)
+    for (let column: number = 0; column < 3; ++column)
+      stiffness.push((row === column ? bend : 0) + (twist - bend) * line[row] * line[column] + (flat ? (flat.bend - bend) * out[row] * out[column] : 0));
   return {
     turn: readCurlTurn(curl, attitudes),
     lines: [first.unit, second.unit],
     moves: [near, near.map((value, k) => -value - far[k]), far],
-    stiffness: Array.from({ length: 9 }, (_, k) => {
-      const [row, column]: [number, number] = [Math.floor(k / 3), k % 3];
-      return (row === column ? bend : 0) + (twist - bend) * line[row] * line[column] + (flat ? (flat.bend - bend) * out[row] * out[column] : 0);
-    }),
+    stiffness,
   };
+}
+
+/** How a piece turns when its second point moves against its first one, row by row. */
+function turnOfWay(
+  { unit: [i, j, k], length }: ReturnType<typeof readWay>,
+): readonly number[] {
+  const [x, y, z]: [number, number, number] = [i / length, j / length, k / length];
+  return [0, -z, y, z, 0, -x, -y, x, 0];
 }
 
 /** How two pieces are bent and twisted against each other beyond their rest shape. */

@@ -7,10 +7,12 @@ export function readCurlTurn(
   { pieces: [p, q] }: Pick<ILooseCurl, "pieces">,
   attitudes: Float64Array,
 ): [number, number, number] {
-  const [x, y, z, w]: readonly number[] = [
-    ...attitudes.subarray(4 * p, 4 * p + 4),
-  ];
   return readTurn(
-    multiplyTurns(attitudes.subarray(4 * q, 4 * q + 4), [-x, -y, -z, w]),
+    multiplyTurns(attitudes.subarray(4 * q, 4 * q + 4), [
+      -attitudes[4 * p],
+      -attitudes[4 * p + 1],
+      -attitudes[4 * p + 2],
+      attitudes[4 * p + 3],
+    ]),
   );
 }

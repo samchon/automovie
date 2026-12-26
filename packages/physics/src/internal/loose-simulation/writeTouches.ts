@@ -15,6 +15,7 @@ import { addForce } from "./addForce";
 import { addGripBlocks } from "./addGripBlocks";
 import { addGrips } from "./addGrips";
 import { areaOfContact } from "./areaOfContact";
+import { blendAxis } from "./blendAxis";
 import { countsSliding } from "./countsSliding";
 import { easePress } from "./easePress";
 import { isSoft } from "./isSoft";
@@ -132,9 +133,8 @@ export function writeTouches(
         pieces[2 * (item - masses.length)],
         pieces[2 * (item - masses.length) + 1],
       ];
-      const [first, other]: readonly number[] = [a, b].map(
-        (point) => depths.get(point * carriers.length + solid) ?? 0,
-      );
+      const first: number = depths.get(a * carriers.length + solid) ?? 0;
+      const other: number = depths.get(b * carriers.length + solid) ?? 0;
       if (Math.max(first, other) > 0) deeper = first >= other ? a : b;
       depth -= Math.max(0, first, other);
       let [along, whole]: [number, number] = [0, 0];
@@ -153,18 +153,16 @@ export function writeTouches(
     if (depth <= 0 && !sticks) continue;
 
     // With which speed both meet, where the step begins. Of what sticks every direction counts.
-    const [u, v]: readonly (readonly number[])[] = [
-      [0, 1, 2].map((axis) =>
-        points.reduce(
-          (sum, point, k) => sum + shares[k] * from.speeds[3 * point + axis],
-          0,
-        ),
-      ),
-      readSpeed(before, at),
+    const u: readonly [number, number, number] = [
+      blendAxis(from.speeds, points, shares, 0),
+      blendAxis(from.speeds, points, shares, 1),
+      blendAxis(from.speeds, points, shares, 2),
     ];
+    const v: readonly number[] = readSpeed(before, at);
+    const slip: readonly [number, number, number] = [u[0] - v[0], u[1] - v[1], u[2] - v[2]];
     const meets: number = weight * length + (sticks
-      ? Math.sqrt((u[0] - v[0]) ** 2 + (u[1] - v[1]) ** 2 + (u[2] - v[2]) ** 2)
-      : up.reduce((sum, value, axis) => sum + value * (v[axis] - u[axis]), 0));
+      ? Math.sqrt(slip[0] ** 2 + slip[1] ** 2 + slip[2] ** 2)
+      : up[0] * (v[0] - u[0]) + up[1] * (v[1] - u[1]) + up[2] * (v[2] - u[2]));
     const strikes: boolean = mark === 0 &&
       !middle &&
       !isSoft(rule) &&
@@ -230,13 +228,14 @@ export function writeTouches(
         ? { force: 0, give, first: 0 }
         : pressMatter(rule, from.give, { area: lies.area, part: 1 }, depth);
       const speed: readonly number[] = readSpeed(after, at);
-      const goes: readonly number[] = [0, 1, 2].map((axis) =>
-        points.reduce((own, point, k) => own + (shares[k] * (places[3 * point + axis] - old[3 * point + axis])) / reach, 0) - speed[axis]);
-      const rate: number = [0, 1, 2].reduce(
-        (sum, axis) => sum - up[axis] * goes[axis],
-        0,
-      );
-      const slip: readonly number[] = u.map((value, axis) => value - v[axis]);
+      const goes: [number, number, number] = [0, 0, 0];
+      for (let axis: number = 0; axis < 3; ++axis) {
+        let own: number = 0;
+        for (const [k, point] of points.entries())
+          own += (shares[k] * (places[3 * point + axis] - old[3 * point + axis])) / reach;
+        goes[axis] = own - speed[axis];
+      }
+      const rate: number = -up[0] * goes[0] - up[1] * goes[1] - up[2] * goes[2];
       slides =
         !middle && countsSliding(rule, mark === 0 ? null : mark === 5, slip, up, 2 * weight * RISES * tolerance);
       const friction: number = slides ? rule.sliding : rule.friction;
@@ -267,15 +266,12 @@ export function writeTouches(
         ? (rule.resists * masses[item]) / inside.get(cord * carriers.length + solid)!
         : friction * push;
       // Where this place of the cord was at the begin of the step.
-      const start: readonly number[] = [0, 1, 2].map(
-        (axis) => points.reduce((sum, point, k) => sum + shares[k] * from.places[3 * point + axis], -radius * up[axis]) - before[axis],
-      );
       const begun: [number, number, number] = turnInto(
         before,
         0,
-        start[0],
-        start[1],
-        start[2],
+        blendAxis(from.places, points, shares, 0, -radius * up[0]) - before[0],
+        blendAxis(from.places, points, shares, 1, -radius * up[1]) - before[1],
+        blendAxis(from.places, points, shares, 2, -radius * up[2]) - before[2],
       );
       const drawn: [number, number, number] = [
         from.anchors[3 * slot],
@@ -321,17 +317,23 @@ export function writeTouches(
             column] -= friction * spring.along[row] * up[column] * climb;
         }
       }
-      eased =
-        up.map((value, axis) => deepen * (value - (spring.slips ? friction * spring.along[axis] : 0)));
+      if (deeper >= 0)
+        eased =
+          up.map((value, axis) => deepen * (value - (spring.slips ? friction * spring.along[axis] : 0)));
       stays =
         !middle && staysSliding(rule, slides, spring.slips, slip, goes, up, 2 * weight * RISES * tolerance);
-      const [p, q, r]: readonly number[] = points.length > 1
-        ? spring.force.map((value) => -give * value)
-        : [0, 1, 2].map(
-            (axis) => at[axis] + give * spring.force[axis] - after[axis],
-          );
-      anchor =
-        points.length > 1 || spring.slips ? turnInto(after, 0, p, q, r) : kept;
+      const [p, q, r]: readonly number[] = spring.force;
+      anchor = points.length > 1
+        ? turnInto(after, 0, -give * p, -give * q, -give * r)
+        : spring.slips
+          ? turnInto(
+              after,
+              0,
+              at[0] + give * p - after[0],
+              at[1] + give * q - after[1],
+              at[2] + give * r - after[2],
+            )
+          : kept;
     }
 
     const { rigid } = solids[solid];
@@ -363,11 +365,14 @@ export function writeTouches(
             },
           ];
     }
-    const grips: readonly ILooseGrip[] = gripsAt(
-      points,
-      shares,
-      [0, 1, 2].map((axis) => at[axis] + below * up[axis]),
-    );
+    // A single point on a solid that is led needs no list of what moves it.
+    const grips: readonly ILooseGrip[] = rigid >= 0 || deeper >= 0
+      ? gripsAt(points, shares, [
+          at[0] + below * up[0],
+          at[1] + below * up[1],
+          at[2] + below * up[2],
+        ])
+      : [];
     const pushed: readonly ILooseGrip[] = listAnswering(grips, rule.still);
     if (rigid >= 0)
       // The body behind the solid takes the opposite force and moves the place of the touch.
@@ -401,7 +406,7 @@ export function writeTouches(
       slides: stays,
       turns: stays !== slides,
       normal: [-up[0], -up[1], -up[2]],
-      approach: [u[0] - v[0], u[1] - v[1], u[2] - v[2]],
+      approach: slip,
       load: {
         statement: rule.statement,
         mover: rule.still === 1 ? -1 : carriers[solid],
