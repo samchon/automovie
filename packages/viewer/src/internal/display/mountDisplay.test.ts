@@ -3,26 +3,21 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { test, vi } from "vitest";
 
-import { AutoMovieViewer } from "../../index";
+import type { AutoMovieViewer } from "../../mount/AutoMovieViewer";
+import { mountDisplay } from "./mountDisplay";
 
-// Only the browser's drawing device is absent. Keep the scene, material,
-// camera, viewport, clock, publication and style operations in the mount.
-vi.mock("three", async (original) => ({
-  ...await original<typeof import("three")>(),
-  WebGLRenderer: class {
-    public getPixelRatio(): number { return 1; }
-    public getSize(out: THREE.Vector2): THREE.Vector2 { return out.set(320, 240); }
-    public getCurrentViewport(out: THREE.Vector4): THREE.Vector4 {
-      return out.set(0, 0, 320, 240);
-    }
-    public setDrawingBufferSize(): void {}
-    public setTransparentSort(): void {}
-    public getRenderTarget(): null { return null; }
-    public dispose(): void {}
-  },
-}));
+/** Only the browser's drawing device is absent. All else of the mount is what a viewer runs. */
+const createDevice = (): THREE.WebGLRenderer => ({
+  getPixelRatio: (): number => 1,
+  getSize: (out: THREE.Vector2): THREE.Vector2 => out.set(320, 240),
+  getCurrentViewport: (out: THREE.Vector4): THREE.Vector4 => out.set(0, 0, 320, 240),
+  setDrawingBufferSize: (): void => {},
+  setTransparentSort: (): void => {},
+  getRenderTarget: (): null => null,
+  dispose: (): void => {},
+}) as unknown as THREE.WebGLRenderer;
 
-test("the native mount follows style edits and leaves explicit producer draws alone", (): void => {
+test("a mounted display follows style edits and leaves explicit producer draws alone", (): void => {
   let frame: FrameRequestCallback;
   vi.stubGlobal("requestAnimationFrame", (next: FrameRequestCallback): number => {
     frame = next;
@@ -45,8 +40,8 @@ test("the native mount follows style edits and leaves explicit producer draws al
       const worn: THREE.Material[] = [];
       const finished: number[] = [];
       let explicit: boolean = false;
-      const handle: AutoMovieViewer.IHandle = AutoMovieViewer.mount(
-        canvas, scene, camera, (): boolean => explicit,
+      const handle: AutoMovieViewer.IHandle = mountDisplay(
+        createDevice(), canvas, scene, camera, (): boolean => explicit,
         { pixelRatio: 1, onDrawn: ({ index }): void => { finished.push(index); } },
       );
       const gl: THREE.WebGLRenderer = handle.renderer;
