@@ -6,7 +6,10 @@ import type {
 
 import { INFANT_COLORS } from "../../../internal/handheld-accessories/INFANT_COLORS";
 import { INFANT_UNITS } from "../../../internal/handheld-accessories/INFANT_UNITS";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { INFANT_DRESS } from "../../../internal/handheld-accessories/INFANT_DRESS";
 import { createInfantArchetype } from "../../../internal/handheld-accessories/createInfantArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a swaddled infant that is carried. */
 export namespace AutoMovieArchetypeInfant {
@@ -17,6 +20,9 @@ export namespace AutoMovieArchetypeInfant {
    * bundle from below; `nape` and `back` are the support sites behind the neck
    * and the back, facing `-Z`; `mouth` is the teat's place, facing `+Z`; `head`
    * the head's centre. The head falls back by `neck`.
+   *
+   * Use `detail: "high"` to show the wrapped cloth round and drawn in at both ends. The
+   * head stays as it is.
    *
    * @param params Measured prop, including the head in the total mass.
    * @param seed Optional draw identity. All measurements are supplied.
@@ -29,7 +35,8 @@ export namespace AutoMovieArchetypeInfant {
     AutoMovieArchetypeInfant.Affordance,
     AutoMovieArchetypeInfant.Dimension
   > {
-    return createInfantArchetype(params, seed);
+    const { detail, ...infant } = params;
+    return dressModel(createInfantArchetype(infant, seed), detail, INFANT_DRESS);
   }
 
   /* The infant's dimensions and sites. */
@@ -81,7 +88,8 @@ export namespace AutoMovieArchetypeInfant {
   export interface IParams
     extends
       Record<Exclude<Dimension, "back" | "neck">, number>,
-      Partial<Record<"back" | "neck", number>> {
+      Partial<Record<"back" | "neck", number>>,
+      AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     /** Scene subject id. */
     id?: string;

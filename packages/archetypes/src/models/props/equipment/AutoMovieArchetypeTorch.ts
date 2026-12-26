@@ -8,7 +8,11 @@ import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { LIGHT_COLORS } from "../../../internal/practical-lighting/LIGHT_COLORS";
 import { TORCH_MODELS } from "../../../internal/practical-lighting/TORCH_MODELS";
 import { TORCH_UNITS } from "../../../internal/practical-lighting/TORCH_UNITS";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { HAND_LIGHT_DRESSES } from "../../../internal/practical-lighting/HAND_LIGHT_DRESSES";
 import { createTorchArchetype } from "../../../internal/practical-lighting/createTorchArchetype";
+import { drawTorchHead } from "../../../internal/practical-lighting/drawTorchHead";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
  * Declares a handheld electric flashlight with lens and momentary switch
@@ -21,7 +25,8 @@ export namespace AutoMovieArchetypeTorch {
    *
    * The barrel grip faces `-Z`, the lens follows the upward beam axis, and the
    * switch on the `+Z` side stands out of the barrel by `switchTravel` metres
-   * and presses inward until it is flush.
+   * and presses inward until it is flush. Use `detail: "high"` to show the
+   * knurled grip, the tail cap, and the bezel round the sunk lens.
    *
    * @param params Source location, optional scene ID, explicit head length,
    *   switch offset and switch travel, and Maglite model selection (or supply
@@ -37,7 +42,8 @@ export namespace AutoMovieArchetypeTorch {
     AutoMovieArchetypeTorch.Affordance,
     AutoMovieArchetypeTorch.Dimension
   > {
-    return createTorchArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createTorchArchetype(own, seed), detail, HAND_LIGHT_DRESSES.torch, drawTorchHead);
   }
 
   /** Barrel `grip`, axial `lens` and inward-moving side `switch`. */
@@ -83,7 +89,7 @@ export namespace AutoMovieArchetypeTorch {
    */
   export interface IParams extends Partial<
     Record<"length" | "diameter" | "headDiameter" | "mass", number>
-  > {
+  >, AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

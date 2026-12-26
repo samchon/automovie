@@ -8,7 +8,10 @@ import type {
 import { AXILLARY_CRUTCH_BANDS } from "../../../internal/handheld-accessories/AXILLARY_CRUTCH_BANDS";
 import { AXILLARY_CRUTCH_COLORS } from "../../../internal/handheld-accessories/AXILLARY_CRUTCH_COLORS";
 import { AXILLARY_CRUTCH_UNITS } from "../../../internal/handheld-accessories/AXILLARY_CRUTCH_UNITS";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { AXILLARY_CRUTCH_DRESS } from "../../../internal/handheld-accessories/AXILLARY_CRUTCH_DRESS";
 import { createAxillaryCrutchArchetype } from "../../../internal/handheld-accessories/createAxillaryCrutchArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a crutch that bears under the arm. */
 export namespace AutoMovieArchetypeAxillaryCrutch {
@@ -22,6 +25,8 @@ export namespace AutoMovieArchetypeAxillaryCrutch {
    * `grip` the handgrip the hand closes on, and `pad` the underarm pad's top,
    * measured independently of the grip height.
    *
+   * Use `detail: "high"` to show the ferrule, the contoured grip and the saddle of the pad.
+   *
    * @param params Source and measured support geometry in metres and kilograms.
    * @param seed Stream for an adjustable setting.
    * @returns A support declaration with its grip and floor contacts.
@@ -33,7 +38,8 @@ export namespace AutoMovieArchetypeAxillaryCrutch {
     AutoMovieArchetypeAxillaryCrutch.Affordance,
     AutoMovieArchetypeAxillaryCrutch.Dimension
   > {
-    return createAxillaryCrutchArchetype(params, seed);
+    const { detail, ...crutch } = params;
+    return dressModel(createAxillaryCrutchArchetype(crutch, seed), detail, AXILLARY_CRUTCH_DRESS);
   }
 
   /**
@@ -62,7 +68,7 @@ export namespace AutoMovieArchetypeAxillaryCrutch {
   export const COLORS: Readonly<Record<Colored, string>> = AXILLARY_CRUTCH_COLORS;
 
   /** Source and independent measurements. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     length?: number;

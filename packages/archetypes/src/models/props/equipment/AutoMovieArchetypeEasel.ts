@@ -4,7 +4,10 @@ import type {
 } from "@automovie/interface";
 
 import { EASEL_COLORS } from "../../../internal/handheld-accessories/EASEL_COLORS";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { EASEL_DRESS } from "../../../internal/handheld-accessories/EASEL_DRESS";
 import { createEaselArchetype } from "../../../internal/handheld-accessories/createEaselArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares an easel with a canvas on it. */
 export namespace AutoMovieArchetypeEasel {
@@ -18,6 +21,9 @@ export namespace AutoMovieArchetypeEasel {
    * the third leg, hinged at the crossbar between their tops, stands behind:
    * `fold` turns it in against them for carrying.
    *
+   * Use `detail: "high"` to show the planed bars, the groove of the ledge and the open
+   * back of the canvas on its stretcher.
+   *
    * @param params Source, scene identity and specimen inputs.
    * @returns A model declaration with handling sites.
    */
@@ -27,7 +33,8 @@ export namespace AutoMovieArchetypeEasel {
     AutoMovieArchetypeEasel.Affordance,
     AutoMovieArchetypeEasel.Dimension
   > {
-    return createEaselArchetype(params);
+    const { detail, ...easel } = params;
+    return dressModel(createEaselArchetype(easel), detail, EASEL_DRESS);
   }
 
   /**
@@ -54,7 +61,7 @@ export namespace AutoMovieArchetypeEasel {
   export const COLORS: Readonly<Record<Colored, string>> = EASEL_COLORS;
 
   /** The scene id. */
-  export interface IParams extends ISize {
+  export interface IParams extends ISize, AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `easel` when absent. */
     id?: string;

@@ -4,7 +4,10 @@ import type {
 } from "@automovie/interface";
 
 import { LIGHT_COLORS } from "../../../internal/practical-lighting/LIGHT_COLORS";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { HAND_LIGHT_DRESSES } from "../../../internal/practical-lighting/HAND_LIGHT_DRESSES";
 import { createFireTorchArchetype } from "../../../internal/practical-lighting/createFireTorchArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import type { AutoMovieArchetypeLight } from "../household/AutoMovieArchetypeLight";
 
 /** Declares a period scene torch with a shaft hold and an upward tip socket. */
@@ -14,6 +17,7 @@ export namespace AutoMovieArchetypeFireTorch {
    *
    * The power grip faces `-Z` at mid-shaft below the burning head. An upward
    * `light` socket at the top of the head supports a separate staged emitter.
+   * Use `detail: "high"` to show the tapered stave and the windings of the head.
    *
    * @param params Source location, optional scene ID and authored length,
    *   shaft diameter, head diameter and mass. The ID defaults to `light`.
@@ -27,7 +31,8 @@ export namespace AutoMovieArchetypeFireTorch {
     AutoMovieArchetypeFireTorch.Affordance,
     AutoMovieArchetypeFireTorch.Dimension
   > {
-    return createFireTorchArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createFireTorchArchetype(own, seed), detail, HAND_LIGHT_DRESSES.fireTorch);
   }
 
   /** Dimensions resolved in the shared practical-light draw. */
@@ -40,7 +45,7 @@ export namespace AutoMovieArchetypeFireTorch {
    * Source location, optional scene ID, authored length and shaft and head
    * diameters in metres, and mass in kilograms.
    */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

@@ -6,6 +6,9 @@ import type {
 
 import { INHALER_BUILD } from "../../../internal/inhaler/INHALER_BUILD";
 import { INHALER_COLORS } from "../../../internal/inhaler/INHALER_COLORS";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { INHALER_DRESS } from "../../../internal/inhaler/INHALER_DRESS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { INHALER_REFERENCE } from "../../../internal/inhaler/INHALER_REFERENCE";
 import { INHALER_UNITS } from "../../../internal/inhaler/INHALER_UNITS";
 import { createInhalerArchetype } from "../../../internal/inhaler/createInhalerArchetype";
@@ -17,7 +20,8 @@ export namespace AutoMovieArchetypeInhaler {
    *
    * It stands on its foot at the origin, its mouthpiece toward `+Z`. A finger
    * presses the `canister` down while the thumb holds against the `rest` and the
-   * lips close on the `mouthpiece`.
+   * lips close on the `mouthpiece`. Use `detail: "high"` to show the lips of its
+   * sleeve and mouthpiece and the crimp and sunk base of its can.
    *
    * @param params The mass, and any size, build or color the author states.
    * @param seed No dimension is drawn; kept for a caller that seeds every model.
@@ -30,7 +34,8 @@ export namespace AutoMovieArchetypeInhaler {
     AutoMovieArchetypeInhaler.Affordance,
     AutoMovieArchetypeInhaler.Dimension
   > {
-    return createInhalerArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createInhalerArchetype(own, seed), detail, INHALER_DRESS);
   }
 
   /**
@@ -92,7 +97,8 @@ export namespace AutoMovieArchetypeInhaler {
   export const COLORS: Readonly<Record<Colored, string>> = INHALER_COLORS;
 
   /** The parameters: the mass, and what the author states beside it. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     /** Kilograms, with what the canister holds. */
     mass: number;
 

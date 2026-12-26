@@ -6,12 +6,15 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { HAIR_CLIP_DRESS } from "../../../internal/hair-clip/HAIR_CLIP_DRESS";
 import { HAIR_CLIP_UNITS } from "../../../internal/hair-clip/HAIR_CLIP_UNITS";
 import { createBobbyPin } from "../../../internal/hair-clip/createBobbyPin";
 import { createClawClip } from "../../../internal/hair-clip/createClawClip";
 import { createHeadband } from "../../../internal/hair-clip/createHeadband";
 import { HAIR_CLIP_BUILDS } from "../../../internal/hair-clip/HAIR_CLIP_BUILDS";
 import { HAIR_CLIP_COLORS } from "../../../internal/hair-clip/HAIR_CLIP_COLORS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a claw clip, a bobby pin and a headband. */
 export namespace AutoMovieArchetypeHairClip {
@@ -20,7 +23,8 @@ export namespace AutoMovieArchetypeHairClip {
    *
    * Squeezing the claw clip's wings together opens the teeth under them, each
    * jaw by `jawAngle`. The bobby pin lies flat with its bend at the origin and
-   * its prongs along `+Z`. The headband stands on its two tips.
+   * its prongs along `+Z`. The headband stands on its two tips. With `detail: "high"`
+   * a claw clip shows its coiled spring and its pierced wings.
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions.
@@ -34,7 +38,10 @@ export namespace AutoMovieArchetypeHairClip {
     AutoMovieArchetypeHairClip.Affordance,
     AutoMovieArchetypeHairClip.Dimension
   > {
-    if (params.kind === "clawClip") return createClawClip(params, seed);
+    if (params.kind === "clawClip") {
+      const { detail, ...own } = params;
+      return dressModel(createClawClip(own, seed), detail, HAIR_CLIP_DRESS);
+    }
     if (params.kind === "bobbyPin") return createBobbyPin(params, seed);
     return createHeadband(params, seed);
   }
@@ -162,7 +169,8 @@ export namespace AutoMovieArchetypeHairClip {
       Record<
         "width" | "height" | "depth" | "thickness" | "jawAngle" | "mass",
         number
-      > {
+      >,
+      AutoMovieArchetypeDetail.IOptions {
     /** Selects the claw clip. */
     kind: "clawClip";
 

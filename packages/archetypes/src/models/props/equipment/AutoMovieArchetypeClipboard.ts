@@ -11,7 +11,11 @@ import { STATIONERY_DRAW_UNITS } from "../../../internal/handheld-accessories/ST
 import type { StationeryDrawDimension } from "../../../internal/handheld-accessories/StationeryDrawDimension";
 import type { StationeryDrawFigures } from "../../../internal/handheld-accessories/StationeryDrawFigures";
 import type { StationeryDrawModel } from "../../../internal/handheld-accessories/StationeryDrawModel";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { CLIPBOARD_DRESS } from "../../../internal/handheld-accessories/CLIPBOARD_DRESS";
 import { createClipboardArchetype } from "../../../internal/handheld-accessories/createClipboardArchetype";
+import { drawClipboardClip } from "../../../internal/handheld-accessories/drawClipboardClip";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /**
  * Constructs a clipboard with a writing face, a near-edge pinch and a lever clip
@@ -26,6 +30,9 @@ export namespace AutoMovieArchetypeClipboard {
    * as its head direction. The joint `clip` starts closed on the board and turns
    * until the clip's tail lies on it.
    *
+   * Use `detail: "high"` to show the board's round corners and the bead rolled into the
+   * clip's tail.
+   *
    * @param params The source, variant and physical measurements.
    * @param seed Selects unspecified catalogue values.
    * @returns A stationery declaration for the model compiler.
@@ -37,7 +44,8 @@ export namespace AutoMovieArchetypeClipboard {
     AutoMovieArchetypeClipboard.Affordance,
     StationeryDrawDimension
   > {
-    return createClipboardArchetype(params, seed);
+    const { detail, ...board } = params;
+    return dressModel(createClipboardArchetype(board, seed), detail, CLIPBOARD_DRESS, drawClipboardClip);
   }
 
   /* The contacts and dimensions of {@link AutoMovieArchetypeClipboard}. */
@@ -48,7 +56,7 @@ export namespace AutoMovieArchetypeClipboard {
   export const COLORS: Readonly<Record<Colored, string>> = CLIPBOARD_COLORS;
 
   /** Optional scene ID and a recorded Esselte clipboard model or an own size. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     /** Scene object ID, defaulting to `stationery`. */
     id?: string;

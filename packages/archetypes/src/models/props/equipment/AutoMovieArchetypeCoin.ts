@@ -8,12 +8,17 @@ import type {
 import { COIN_BUILD } from "../../../internal/coin/COIN_BUILD";
 import { COIN_COLORS } from "../../../internal/coin/COIN_COLORS";
 import { COIN_UNITS } from "../../../internal/coin/COIN_UNITS";
+import { COIN_DRESS } from "../../../internal/coin/COIN_DRESS";
 import { createCoinArchetype } from "../../../internal/coin/createCoinArchetype";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a coin that is flipped, palmed or paid. */
 export namespace AutoMovieArchetypeCoin {
   /**
    * Declare a coin lying flat on height zero, obverse up.
+   *
+   * Use `detail: "high"` to show the reeds round its edge.
    *
    * @param params Source location, optional scene ID and every dimension.
    * @param seed Decides nothing here, since no size is drawn.
@@ -23,7 +28,8 @@ export namespace AutoMovieArchetypeCoin {
     params: IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-    return createCoinArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(createCoinArchetype(own, seed), detail, COIN_DRESS);
   }
 
   /**
@@ -71,7 +77,7 @@ export namespace AutoMovieArchetypeCoin {
   export const COLORS: Readonly<Record<Colored, string>> = COIN_COLORS;
 
   /** Source location, optional scene ID, every dimension and the build. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams extends Record<Dimension, number>, AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
 

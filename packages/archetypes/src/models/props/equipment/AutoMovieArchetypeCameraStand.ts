@@ -9,12 +9,19 @@ import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { CAMERA_STAND_BUILD } from "../../../internal/camera-stand/CAMERA_STAND_BUILD";
 import { CAMERA_STAND_COLORS } from "../../../internal/camera-stand/CAMERA_STAND_COLORS";
 import { CAMERA_STAND_UNITS } from "../../../internal/camera-stand/CAMERA_STAND_UNITS";
+import { CAMERA_STAND_DRESS } from "../../../internal/camera-stand/CAMERA_STAND_DRESS";
 import { createCameraStandArchetype } from "../../../internal/camera-stand/createCameraStandArchetype";
+import { drawCameraStand } from "../../../internal/camera-stand/drawCameraStand";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a phone or camera tripod, plain or with a ring light. */
 export namespace AutoMovieArchetypeCameraStand {
   /**
    * Declare a tripod resting at height zero, its clamp facing `+Z`.
+   *
+   * Use `detail: "high"` to show the locks of its legs and column, its rubber feet, the
+   * ribbed jaws and the sunk diffuser of a ring light.
    *
    * @param params Source location, optional scene ID, the kind and every
    *   dimension of that kind.
@@ -25,7 +32,9 @@ export namespace AutoMovieArchetypeCameraStand {
     params: IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-    return createCameraStandArchetype(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(
+      createCameraStandArchetype(own, seed), detail, CAMERA_STAND_DRESS, () => drawCameraStand(own));
   }
 
   /** The plain tripod, or the one with a ring light round the clamp. */
@@ -148,7 +157,8 @@ export namespace AutoMovieArchetypeCameraStand {
   export const COLORS: Readonly<Record<Colored, string>> = CAMERA_STAND_COLORS;
 
   /** Source location, optional scene ID, the kind, its dimensions and build. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     kind: Kind;

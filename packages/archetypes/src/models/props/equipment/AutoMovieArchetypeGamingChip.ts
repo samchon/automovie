@@ -5,7 +5,10 @@ import type {
 
 import { GAMING_CHIP_COLORS } from "../../../internal/handheld-accessories/GAMING_CHIP_COLORS";
 import type { TabletopStackContact } from "../../../internal/handheld-accessories/TabletopStackContact";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { GAMING_CHIP_DRESS } from "../../../internal/handheld-accessories/GAMING_CHIP_DRESS";
 import { createGamingChipArchetype } from "../../../internal/handheld-accessories/createGamingChipArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a flat plastic gaming chip with centered stacking sockets. */
 export namespace AutoMovieArchetypeGamingChip {
@@ -14,6 +17,8 @@ export namespace AutoMovieArchetypeGamingChip {
    *
    * The measured diameter sets
    * the upper precision pinch aperture.
+   *
+   * Use `detail: "high"` to show the raised rim round both faces.
    *
    * @param params Source, scene identity and specimen inputs.
    * @returns A model declaration with handling sites.
@@ -24,7 +29,8 @@ export namespace AutoMovieArchetypeGamingChip {
     AutoMovieArchetypeGamingChip.Affordance,
     AutoMovieArchetypeGamingChip.Dimension
   > {
-    return createGamingChipArchetype(params);
+    const { detail, ...chip } = params;
+    return dressModel(createGamingChipArchetype(chip), detail, GAMING_CHIP_DRESS);
   }
 
   /**
@@ -50,7 +56,7 @@ export namespace AutoMovieArchetypeGamingChip {
   export const COLORS: Readonly<Record<Colored, string>> = GAMING_CHIP_COLORS;
 
   /** Measurements and source for the chip. */
-  export interface IParams extends IChip {
+  export interface IParams extends IChip, AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     /** Scene object ID, defaulting to `gamingChip`. */
     id?: string;

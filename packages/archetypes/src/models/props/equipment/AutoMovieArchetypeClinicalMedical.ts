@@ -10,13 +10,21 @@ import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { CLINICAL_BUILDS } from "../../../internal/clinical-medical/CLINICAL_BUILDS";
 import { CLINICAL_COLORS } from "../../../internal/clinical-medical/CLINICAL_COLORS";
 import { CLINICAL_UNITS } from "../../../internal/clinical-medical/CLINICAL_UNITS";
+import { clinicalDress } from "../../../internal/clinical-medical/clinicalDress";
 import { createClinicalMedicalArchetype } from "../../../internal/clinical-medical/createClinicalMedicalArchetype";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { easedOutlines } from "../../../internal/prop-detail/easedOutlines";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares the equipment of a clinical examination and first aid. */
 export namespace AutoMovieArchetypeClinicalMedical {
   /**
    * Declare a stethoscope, syringe, needle cap, thermometer, bandage roll or
    * stretcher lying on height zero.
+   *
+   * Use `detail: "high"` to show the bell and ear tips of a stethoscope, the finned hub
+   * and lipped stopper of a syringe, the flutes of a needle cap, the domed probe and
+   * key of a thermometer, or the grips and rubber feet of a stretcher.
    *
    * @param params Source location, optional scene ID, the kind and every
    *   dimension of that kind.
@@ -27,7 +35,11 @@ export namespace AutoMovieArchetypeClinicalMedical {
     params: IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-    return createClinicalMedicalArchetype(params, seed);
+    const { detail, ...own } = params;
+    const model = createClinicalMedicalArchetype(own, seed);
+    // The thermometer's cover looks out along its own -Z.
+    return dressModel(model, detail, clinicalDress(own), () =>
+      easedOutlines(model.parts, /^cover$/, [[0, 0.985], [0.3, 1], [1, 1]]));
   }
 
   /** The kind of equipment. A syringe comes without its needle cap. */
@@ -129,7 +141,8 @@ export namespace AutoMovieArchetypeClinicalMedical {
     | IStretcherParams;
 
   /** Source location, optional scene ID and the dimensions of a kind. */
-  export interface IShared extends Partial<Record<Dimension, number>> {
+  export interface IShared
+    extends Partial<Record<Dimension, number>>, AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
   }

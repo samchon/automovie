@@ -4,7 +4,10 @@ import type {
 } from "@automovie/interface";
 
 import { CHESS_BOARD_COLORS } from "../../../internal/handheld-accessories/CHESS_BOARD_COLORS";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { createChessBoardArchetype } from "../../../internal/handheld-accessories/createChessBoardArchetype";
+import { drawChessBoard } from "../../../internal/handheld-accessories/drawChessBoard";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a wooden chessboard with a printable top and named square sockets. */
 export namespace AutoMovieArchetypeChessBoard {
@@ -12,6 +15,8 @@ export namespace AutoMovieArchetypeChessBoard {
    * White plays from -Z toward +Z. The files run from a at White's left hand, +X,
    * to h at -X, and the ranks from 1 to 8 along +Z, on the upper surface. The
    * 32 dark squares are painted on the light board, a1 and h8 among them.
+   *
+   * Use `detail: "high"` to show the moulded edge round the board.
    *
    * @param params Source, scene identity and specimen inputs.
    * @returns A model declaration with handling sites.
@@ -22,7 +27,8 @@ export namespace AutoMovieArchetypeChessBoard {
     AutoMovieArchetypeChessBoard.Affordance,
     AutoMovieArchetypeChessBoard.Dimension
   > {
-    return createChessBoardArchetype(params);
+    const { detail, ...board } = params;
+    return dressModel(createChessBoardArchetype(board), detail, [], drawChessBoard);
   }
 
   /** Column coordinate `a` through `h` from White's left to right, in order of decreasing model X. */
@@ -47,7 +53,7 @@ export namespace AutoMovieArchetypeChessBoard {
   export const COLORS: Readonly<Record<Colored, string>> = CHESS_BOARD_COLORS;
 
   /** Measurements and source for the board. */
-  export interface IParams extends IBoard {
+  export interface IParams extends IBoard, AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     /** Scene object ID, defaulting to `chessBoard`. */
     id?: string;

@@ -8,7 +8,10 @@ import type {
 import { LONG_CANE_BANDS } from "../../../internal/handheld-accessories/LONG_CANE_BANDS";
 import { LONG_CANE_COLORS } from "../../../internal/handheld-accessories/LONG_CANE_COLORS";
 import { LONG_CANE_UNITS } from "../../../internal/handheld-accessories/LONG_CANE_UNITS";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { LONG_CANE_DRESS } from "../../../internal/handheld-accessories/LONG_CANE_DRESS";
 import { createLongCaneArchetype } from "../../../internal/handheld-accessories/createLongCaneArchetype";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a blind traveller's long white cane. */
 export namespace AutoMovieArchetypeLongCane {
@@ -22,6 +25,8 @@ export namespace AutoMovieArchetypeLongCane {
    * along the shaft, where the hand holds it as a pencil-like extension of the
    * index finger.
    *
+   * Use `detail: "high"` to show the thick rolling tip and the ringed rubber grip.
+   *
    * @param params Source and measured support geometry in metres and kilograms.
    * @param seed Stream for an adjustable setting.
    * @returns A support declaration with its grip and floor contacts.
@@ -33,7 +38,8 @@ export namespace AutoMovieArchetypeLongCane {
     AutoMovieArchetypeLongCane.Affordance,
     AutoMovieArchetypeLongCane.Dimension
   > {
-    return createLongCaneArchetype(params, seed);
+    const { detail, ...cane } = params;
+    return dressModel(createLongCaneArchetype(cane, seed), detail, LONG_CANE_DRESS);
   }
 
   /**
@@ -64,7 +70,7 @@ export namespace AutoMovieArchetypeLongCane {
   export const COLORS: Readonly<Record<Colored, string>> = LONG_CANE_COLORS;
 
   /** Source and independent measurements. */
-  export interface IParams {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions {
     location?: IAutoMovieCompilerLocation;
     id?: string;
     length: number;

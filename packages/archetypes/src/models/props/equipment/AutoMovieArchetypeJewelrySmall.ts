@@ -11,11 +11,17 @@ import { createBracelet } from "../../../internal/jewelry-small/createBracelet";
 import { createDecorativeHairpin } from "../../../internal/jewelry-small/createDecorativeHairpin";
 import { createEarring } from "../../../internal/jewelry-small/createEarring";
 import { JEWELRY_COLORS } from "../../../internal/jewelry-small/JEWELRY_COLORS";
+import { JEWELRY_DRESS } from "../../../internal/jewelry-small/JEWELRY_DRESS";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares an earring, a bracelet and an ornamental hairpin. */
 export namespace AutoMovieArchetypeJewelrySmall {
   /**
    * Declare one small piece of jewelry, standing or lying on Y zero.
+   *
+   * With `detail: "high"` an earring shows its cut stone, and a hairpin its lobed bead
+   * and tapered prongs.
    *
    * @param params The required kind, source location, optional scene ID and
    *   that kind's authored dimensions.
@@ -29,9 +35,13 @@ export namespace AutoMovieArchetypeJewelrySmall {
     AutoMovieArchetypeJewelrySmall.Affordance,
     AutoMovieArchetypeJewelrySmall.Dimension
   > {
-    if (params.kind === "earring") return createEarring(params, seed);
     if (params.kind === "bracelet") return createBracelet(params, seed);
-    return createDecorativeHairpin(params, seed);
+    const { detail, ...own } = params;
+    return dressModel(
+      own.kind === "earring" ? createEarring(own, seed) : createDecorativeHairpin(own, seed),
+      detail,
+      JEWELRY_DRESS,
+    );
   }
 
   /** The three pieces. */
@@ -87,7 +97,8 @@ export namespace AutoMovieArchetypeJewelrySmall {
       Record<
         "hoopDiameter" | "dropLength" | "stoneDiameter" | "wire" | "mass",
         number
-      > {
+      >,
+      AutoMovieArchetypeDetail.IOptions {
     /** Selects the earring. */
     kind: "earring";
 
@@ -108,7 +119,8 @@ export namespace AutoMovieArchetypeJewelrySmall {
   export interface IHairpinParams
     extends
       IBase,
-      Record<"length" | "wire" | "ornamentDiameter" | "mass", number> {
+      Record<"length" | "wire" | "ornamentDiameter" | "mass", number>,
+      AutoMovieArchetypeDetail.IOptions {
     /** Selects the hairpin. */
     kind: "decorativeHairpin";
     /** Between the prongs; half of `ornamentDiameter` when left out. */
