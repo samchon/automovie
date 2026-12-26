@@ -1,0 +1,15 @@
+/** What the mass over a load is asked for along one level direction. */
+export interface ILoadAsk {
+  /** The direction, a unit. */
+  readonly x: number;
+  readonly z: number;
+
+  /** How far the mass goes along with each node, for a way of 1. */
+  readonly gains: readonly number[];
+
+  /** How far it still has to go, metres. */
+  readonly miss: number;
+
+  /** What the square of a miss costs beside that of a way of all nodes. */
+  readonly weight: number;
+}

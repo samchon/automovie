@@ -107,6 +107,73 @@ test("a mass that goes from one support to the next outlines each of them once a
   assert.deepEqual([...asked].sort(), [...new Set(asked)].sort());
 });
 
+test.each([
+  { name: "rest", rate: 0, half: 0.2 },
+  { name: "rest on a short foot", rate: 0, half: 0.045 },
+  { name: "a speed that carries it beyond its place", rate: 0.5, half: 0.2 },
+])("a mass sets off from $name as it stands there, gets to its place and keeps the load on its support", ({ rate, half }): void => {
+  const course: IMassCourse = makeCourse({
+    kind: "place", width: 3, times: Float64Array.of(0, 1), coefficients: new Float64Array(12),
+  });
+  const world: IMassWorld = makeWorld();
+  const [place, wished]: readonly [number, number] = [0.1, 1];
+  const [lean]: readonly (IMassLean | null)[] = leanMass({
+    ...course,
+    stretches: course.stretches.map((stretch) => ({
+      ...stretch, end: 2,
+      source: {
+        ...stretch.source, interval: { start: 0, end: 2 }, inner: null,
+        // The support reaches as far beyond the place that is wanted as it does behind the begin.
+        contacts: stretch.source.contacts.map((contact) => ({
+          ...contact, at: { ...contact.at, corners: contact.at.corners.map(({ x, y, z }) => ({ x, y, z: z < 0 ? -half : place + half })) },
+        })),
+      },
+    })),
+    start: { ...course.start, rate: { ...ZERO, z: rate } },
+    end: null,
+    wants: [{ second: wished, rank: 1, weight: 1, along: [{ direction: { ...ZERO, z: 1 }, place }] }],
+  }, world, (): [] => []);
+  assert.ok(lean);
+  const begun: IMassPoint = lean.read(0, "right");
+  assert.ok(Math.abs(begun.rate.z - rate) < world.tolerance, `it begins with ${begun.rate.z} m/s`);
+  assert.ok(Math.abs(lean.read(wished, "left").place.z - place) < world.tolerance, `it gets to ${lean.read(wished, "left").place.z} m`);
+  const beside: number = 1e-5;
+  const loads: readonly number[] = Array.from({ length: 80 }, (_, index) => {
+    const second: number = (index + 0.5) / 40;
+    const bend: number = (lean.read(second + beside, "left").rate.z - lean.read(second - beside, "right").rate.z) / (2 * beside);
+    return lean.read(second, "left").place.z - bend / world.fall;
+  });
+  assert.ok(loads.every((load) => load > -half - world.tolerance && load < place + half + world.tolerance), JSON.stringify(loads));
+});
+
+test("a mass gets to each place where it is wanted, though its way slows down there", (): void => {
+  const course: IMassCourse = makeCourse({
+    kind: "place", width: 3, times: Float64Array.of(0, 1), coefficients: new Float64Array(12),
+  });
+  const world: IMassWorld = makeWorld();
+  const height: number = 0.52;
+  // Straight ways between these places would cut the corner at 3 s by 0.02 m.
+  const places: readonly (readonly [second: number, place: number])[] = [[3, 0.96], [3.555, 1.04]];
+  const [lean]: readonly (IMassLean | null)[] = leanMass({
+    ...course,
+    stretches: course.stretches.map((stretch) => ({
+      ...stretch, end: 5,
+      source: {
+        ...stretch.source, interval: { start: 0, end: 5 }, inner: null,
+        contacts: stretch.source.contacts.map((contact) => ({
+          ...contact, at: { ...contact.at, corners: contact.at.corners.map(({ x, y, z }) => ({ x, y, z: z < 0 ? -0.2 : 1.3 })) },
+        })),
+      },
+    })),
+    start: { place: { x: 0, y: height, z: 0 }, rate: { ...ZERO, z: 0.32 } },
+    end: null,
+    wants: places.map(([second, place]) => ({ second, rank: 1, weight: 1, along: [{ direction: { ...ZERO, z: 1 }, place }] })),
+  }, world, (): [] => []);
+  assert.ok(lean);
+  for (const [second, place] of places)
+    assert.ok(Math.abs(lean.read(second, "left").place.z - place) <= world.tolerance, `it is at ${lean.read(second, "left").place.z} m at ${second} s`);
+});
+
 describe("leanMass analytical load parabola", (): void => {
   test("a terminal rate leaves the other axis and a known successor alone", (): void => {
     const source: IMassCourse = makeCourse({

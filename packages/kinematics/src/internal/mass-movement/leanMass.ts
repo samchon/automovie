@@ -7,6 +7,8 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
+import type { ILevelSide } from "./ILevelSide";
+import type { ILoadAsk } from "./ILoadAsk";
 import type { IMassBurden } from "./IMassBurden";
 import type { IMassCourse } from "./IMassCourse";
 import type { IMassLean } from "./IMassLean";
@@ -20,6 +22,7 @@ import { listCurveKnots } from "./listCurveKnots";
 import { measureRegionReserve } from "./measureRegionReserve";
 import { outlineMassRegion } from "./outlineMassRegion";
 import { pullMassPlace } from "./pullMassPlace";
+import { shiftLoads } from "./shiftLoads";
 import { solveMassLean } from "./solveMassLean";
 import { sortSeconds } from "./sortSeconds";
 
@@ -31,6 +34,28 @@ const FINE: number = 0.25;
 /** Times of a pendulum in which a mass gets to where its next supports ask for it. */
 const TAKEN: number = 3;
 
+/** Times of a pendulum for which the load is aimed at the begin of a run. What comes later moves the begin by less than `exp(-6)` of itself. */
+const AHEAD: number = 6;
+
+/** Times of a pendulum over which a load is felt. Farther off the mass moves by less than `exp(-12)` of it. */
+const FELT: number = 12;
+
+/** Part of its way by which a node moves the mass somewhere, below which it is left out there. */
+const FAINT: number = 1e-6;
+
+/** Times of a pendulum between two nodes of a load that is aimed. */
+const STEP: number = 0.5;
+
+/** What a miss of the first speed and of a wished place cost, beside a load that moves as far. Both are met wherever the supports allow it, the first one before the other. */
+const [BEGUN, MET]: readonly [number, number] = [1e8, 1e6];
+
+/** Part of a direction by which two still count as one. */
+const SAME: number = 1e-6;
+
+/** The two level axes, and all three of them. */
+const LEVEL: readonly Vector[] = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }];
+const AXES: readonly Vector[] = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }];
+
 /**
  * Lead a mass over its supports so that the load stays where the supports are.
  *
@@ -40,6 +65,9 @@ const TAKEN: number = 3;
  * steps from one to the other. What the limbs turn against each other is added to it. The mass over that load
  * is the closed form of an upside-down pendulum. So a walk goes on over its feet, where a mass over
  * the middle of each foot would stop on it.
+ *
+ * As far as the supports allow, the load gives the mass the speed that it has at the begin, and brings it
+ * to each place where it is wanted.
  *
  * It holds where all supports of a stretch stay at rest, push upward and lie below the mass. The
  * pendulum stands on their mean height. Where they lie apart in height by `d` under a mass at a
@@ -131,7 +159,30 @@ export function leanMass(
   function leadRun(first: number, after: number, number: number): void {
     const own: readonly number[] = Array.from({ length: after - first }, (_, index) => first + index);
     const cycle: IMassCourse.IRepeat | null = repeats && first === 0 && after === stretches.length ? repeats : null;
-    const nodes: ReadonlyMap<number, readonly (readonly [number, Vector])[]> = placeLoads(own, cycle);
+    const laid: ILoads = placeLoads(own, cycle);
+    let way: IWay = followLoads(own, laid, cycle);
+    const aimed: ILoads | null = repeats ? null : aimLoads(own, laid, way);
+    if (aimed) way = followLoads(own, aimed, cycle);
+    for (const index of own) {
+      const mine: IWay = way.filter(({ stretch }) => stretch === index);
+      const { end: until } = stretches[index]!;
+      const step: number = FINE / speedOf(index);
+      found[index] = {
+        run: number,
+        // A bend of the load is a knot already, so the ones between are counted from there.
+        seconds: mine.flatMap(({ begin }, piece) => {
+          const over: number = mine[piece + 1]?.begin ?? until;
+          const count: number = heights[index] ? Math.ceil((over - begin) / step) : 1;
+          return Array.from({ length: count }, (_, part) => begin + ((over - begin) * part) / count).slice(piece ? 0 : 1);
+        }),
+        read: (second, side) => readWay(mine, second, side),
+      };
+    }
+  }
+
+  /** How the mass goes over a load in a run. */
+  function followLoads(own: readonly number[], nodes: ILoads, cycle: IMassCourse.IRepeat | null): IWay {
+    const [first, after]: readonly [number, number] = [own[0]!, own[own.length - 1]! + 1];
     const pieces: Parameters<typeof solveMassLean>[0][number][] = [];
     const owners: { readonly stretch: number; readonly begin: number }[] = [];
     for (const index of own) {
@@ -216,6 +267,7 @@ export function leanMass(
       cycle,
       close,
     );
+    return owners.map((owner, piece) => ({ ...owner, read: written[piece]! }));
 
     /**
      * A support at rest supplies the closing divergent component only where
@@ -246,30 +298,143 @@ export function leanMass(
         })),
       }))));
     }
+  }
 
-    for (const index of own) {
-      const mine = owners.flatMap(({ stretch, begin }, piece) =>
-        (stretch === index ? [{ begin, read: written[piece]! }] : []),
-      );
-      const { begin, end: until } = stretches[index]!;
-      const step: number = FINE / speedOf(index);
-      const count: number = heights[index] ? Math.ceil((until - begin) / step) : 1;
-      found[index] = {
-        run: number,
-        seconds: [
-          ...mine.slice(1).map((one) => one.begin),
-          ...Array.from({ length: count - 1 }, (_, part) => begin + ((until - begin) * (part + 1)) / count),
-        ],
-        read: (second, side) => {
-          let piece: number = 0;
-          while (
-            piece + 1 < mine.length &&
-            (side === "left" ? mine[piece + 1]!.begin < second : mine[piece + 1]!.begin <= second)
-          ) ++piece;
-          return mine[piece]!.read(second - mine[piece]!.begin);
-        },
-      };
+  /**
+   * Move the load so that the mass has its first speed at the begin and gets to each place where it
+   * is wanted.
+   *
+   * Over a load that goes straight between those places the mass begins with a speed of its own, and
+   * cuts each corner of the load by `dv / 2w` for a change `dv` of its speed. What leads it back
+   * from there beside its load would ask the contacts for more than they bear.
+   *
+   * @returns The nodes, or `null` where they give all of it already.
+   */
+  function aimLoads(own: readonly number[], laid: ILoads, way: IWay): ILoads | null {
+    const [first, final]: readonly [number, number] = [own[0]!, own[own.length - 1]!];
+    const pace: number = speedOf(first);
+    // The load moves only as long as something later may be wrong by it.
+    let until: number = first === 0 ? from + AHEAD / pace : -Infinity;
+    /** What the mass has to go along each direction, at a second or, without one, by its first speed. */
+    const wished: (Pick<ILoadAsk, "x" | "z" | "miss"> & { readonly second: number | null })[] = [];
+    const ask = (missing: Vector, second: number | null, along: readonly Vector[]): void => {
+      for (const { x, z } of along)
+        wished.push({ x, z, second, miss: missing.x * x + missing.z * z });
+    };
+    if (first === 0) ask(V.scale(V.subtract(level(start.rate), way[0]!.read(0).rate), 1 / pace), null, LEVEL);
+    for (const [second, place] of lines.slice(1)) {
+      const index: number | undefined = own.find((one) => heights[one] && second <= stretches[one]!.end + near);
+      if (index === undefined || stretches[index]!.begin >= second) continue;
+      const there: Vector = readWay(way.filter(({ stretch }) => stretch === index), second, "left").place;
+      if (end && Math.abs(second - to) <= near) {
+        ask(V.subtract(level(end.place), there), second, LEVEL);
+        continue;
+      }
+      const along: readonly Vector[] = directionsAt(second);
+      const missing: Vector = V.subtract(place, there);
+      const pulled: Vector = along.reduce((sum, one) => V.addScaled(sum, one, V.dot(missing, one)), there);
+      const next: number = index + 1;
+      const changes: boolean = next <= final && heights[next]! > 0 && !stretches[next]!.joins.length && Math.abs(stretches[index]!.end - second) <= near;
+      const regions: readonly (Region | null)[] = [regionOf(index, second, "left"), changes ? regionOf(next, second, "right") : null];
+      // Along one direction alone the supports may bear it anywhere aside of its way.
+      const borne: Vector = along.length > 1 ? clampBy(pulled, regions, "wished") : clampAlong(pulled, along[0]!, regions);
+      // A wish that nothing bears asks for no more than its supports give.
+      if (V.distance(there, pulled) > V.distance(borne, pulled))
+        ask(V.subtract(borne, there), second, along);
     }
+    if (wished.every(({ miss }) => Math.abs(miss) <= world.tolerance)) return null;
+    for (const { miss, second } of wished)
+      if (second !== null && Math.abs(miss) > world.tolerance) until = Math.max(until, second + TAKEN / pace);
+
+    // Between two nodes that are far from each other more of them may move.
+    const moving: { readonly sides: ILevelSide[]; readonly phase: number; time: number }[] = [];
+    const spans: ISpan[] = [];
+    const parted: Map<number, IParted[]> = new Map();
+    /** Times of a pendulum since the begin. Nothing fades in the air. */
+    let phase: number = 0;
+    for (const index of own) {
+      const { begin, end: over, joins } = stretches[index]!;
+      if (!heights[index]) {
+        spans.push({ stretch: index, begin, seconds: over - begin, nodes: [-1, -1], from: phase, to: phase });
+        continue;
+      }
+      const nodes: IParted[] = [];
+      for (const [second, place] of partLoads(laid.get(index)!, until, STEP / speedOf(index))) {
+        const before: IParted | undefined = nodes.length ? undefined : parted.get(index - 1)?.slice(-1)[0];
+        const goesOn: boolean = !joins.length && before !== undefined && before.node >= 0 && V.distance(before.place, place) <= close;
+        // The end of a run is read from its last node, and the begin of a later one from its first.
+        const fixed: boolean = second > until || (index === final && second === over) || (index === first && first > 0 && second === begin);
+        const last: IParted | undefined = nodes[nodes.length - 1];
+        const passed: number = phase;
+        if (last) phase += (second - last.second) * speedOf(index);
+        const node: number = fixed ? -1 : goesOn ? before!.node : moving.push({ sides: [], phase, time: 0 }) - 1;
+        if (node >= 0)
+          for (const { x, z, most } of regionOf(index, second, second === over ? "left" : "right")?.whole.sides ?? [])
+            moving[node]!.sides.push({ x, z, most: most - x * place.x - z * place.z });
+        if (last) {
+          const seconds: number = second - last.second;
+          spans.push({ stretch: index, begin: last.second, seconds, nodes: [last.node, node], from: passed, to: phase });
+          for (const one of [last.node, node]) if (one >= 0) moving[one]!.time += seconds / 2;
+        }
+        nodes.push({ second, place, node });
+      }
+      parted.set(index, nodes);
+    }
+    if (!moving.length) return null;
+
+    const gains: readonly number[][] = wished.map(() => []);
+    // The mass follows each axis alone and all of them alike, so one way shows what three nodes do.
+    for (let node: number = 0; node < moving.length; node += AXES.length) {
+      const unit = (one: number): Vector => (one < node ? NONE : AXES[one - node] ?? NONE);
+      const farthest: number = moving[Math.min(node + AXES.length, moving.length) - 1]!.phase;
+      const felt: readonly ISpan[] = spans.filter((one) => one.to >= moving[node]!.phase - FELT && one.from <= farthest + FELT);
+      const [begins, ends]: readonly [number, number] = [felt[0]!.begin, felt[felt.length - 1]!.begin + felt[felt.length - 1]!.seconds];
+      const written = solveMassLean(felt.map(({ stretch, begin, seconds, nodes: [one, other] }) => {
+        const { joins, source: { mass }, begin: begun } = stretches[stretch]!;
+        const joined: number = begin === begun ? joins.reduce((sum, { mass }) => sum + mass, 0) : 0;
+        return {
+          seconds,
+          speed: speedOf(stretch),
+          load: heights[stretch] ? [unit(one), V.scale(V.subtract(unit(other), unit(one)), 1 / seconds), NONE] : null,
+          kept: 1 - joined / mass,
+          shift: NONE,
+        };
+      }), NONE, NONE, null, close);
+      const led: IWay = written.map((read, span) => ({ stretch: felt[span]!.stretch, begin: felt[span]!.begin, read }));
+      for (const [row, { second }] of wished.entries()) {
+        const at: number = second ?? from;
+        const { x, y, z }: Vector = at < begins || at > ends + near
+          ? NONE
+          : second === null
+            ? V.scale(led[0]!.read(0).rate, 1 / pace)
+            : readWay(led, second, "left").place;
+        gains[row]!.push(...[x, y, z].slice(0, moving.length - node).map((gain) => (Math.abs(gain) < FAINT ? 0 : gain)));
+      }
+    }
+    const whole: number = moving.reduce((sum, { time }) => sum + time, 0);
+    const shifts = shiftLoads(
+      moving.map(({ sides, time }) => ({ sides, share: time / whole })),
+      wished.map(({ x, z, miss, second }, row) => ({ x, z, miss, gains: gains[row]!, weight: second === null ? BEGUN : MET })),
+      close,
+    );
+    return shifts && new Map([...parted].map(([index, nodes]) => [
+      index,
+      nodes.map(({ second, place, node }) => {
+        const { x, z } = shifts[node] ?? NONE;
+        return [second, { x: place.x + x, y: 0, z: place.z + z }] as const;
+      }),
+    ]));
+  }
+
+  /** The level directions along which the mass is wanted somewhere at a second. Two that differ leave no place open. */
+  function directionsAt(second: number): readonly Vector[] {
+    const [along, ...others]: readonly Vector[] = wants
+      .filter((one) => Math.abs(one.second - second) <= near)
+      .flatMap((one) => one.along)
+      .map(({ direction }) => level(direction))
+      .filter((one) => V.length(one) > 0)
+      .map((one) => V.scale(one, 1 / V.length(one)));
+    return !along || others.some((one) => Math.abs(V.dot(one, along)) < 1 - SAME) ? LEVEL : [along];
   }
 
   /**
@@ -481,6 +646,80 @@ export function leanMass(
 }
 
 type Region = Parameters<typeof clampMassPlace>[1][number];
+
+/** The nodes of the load in each stretch that has supports. It goes straight between them. */
+type ILoads = ReadonlyMap<number, readonly (readonly [second: number, place: Vector])[]>;
+
+/** The movement over a run, piece by piece. */
+type IWay = readonly {
+  readonly stretch: number;
+  readonly begin: number;
+
+  /** Where the mass is at some seconds since the begin of the piece. */
+  readonly read: (seconds: number) => IMassPoint;
+}[];
+
+/** A node of a load, and which one of those that move it is, or -1. */
+interface IParted {
+  readonly second: number;
+  readonly place: Vector;
+  readonly node: number;
+}
+
+/** A time in which the load goes straight between two nodes, or a flight. */
+interface ISpan {
+  readonly stretch: number;
+  readonly begin: number;
+  readonly seconds: number;
+
+  /** Which of the nodes that move it lie at both ends, or -1. */
+  readonly nodes: readonly [number, number];
+
+  /** Times of a pendulum at both ends. */
+  readonly from: number;
+  readonly to: number;
+}
+
+/** Where the mass is on its way at a second. */
+function readWay(way: IWay, second: number, side: AutoMovieCompilerSide): IMassPoint {
+  let piece: number = 0;
+  while (
+    piece + 1 < way.length &&
+    (side === "left" ? way[piece + 1]!.begin < second : way[piece + 1]!.begin <= second)
+  ) ++piece;
+  return way[piece]!.read(second - way[piece]!.begin);
+}
+
+/** The nodes of a load, with more of them on its straight ways as far as a second. */
+function partLoads(
+  nodes: readonly (readonly [second: number, place: Vector])[],
+  until: number,
+  step: number,
+): readonly (readonly [second: number, place: Vector])[] {
+  return nodes.flatMap(([second, place], index) => {
+    const [ahead, next] = nodes[index + 1] ?? [second, place];
+    const most: number = Math.min(ahead, until);
+    const count: number = Math.max(0, Math.ceil((most - second) / step));
+    const inner = Array.from({ length: count }, (_, part): readonly [number, Vector] => {
+      const share: number = ((most - second) * (part + 1)) / (count * (ahead - second));
+      return [second + share * (ahead - second), V.addScaled(place, V.subtract(next, place), share)];
+    });
+    // The last one is the next node itself, or stands where nothing behind it moves any more.
+    return [[second, place] as const, ...(ahead > until ? inner : inner.slice(0, -1))];
+  });
+}
+
+/** Bring a place along a direction to where regions reach in it, or, where they share nothing, to the middle between them. */
+function clampAlong(place: Vector, along: Vector, regions: readonly (Region | null)[]): Vector {
+  const reaches: readonly (readonly number[])[] = regions
+    .map((region) => (region?.whole.corners ?? []).map(({ x, z }) => x * along.x + z * along.z))
+    .filter((own) => own.length > 0);
+  const least: number = Math.max(...reaches.map((own) => Math.min(...own)));
+  const most: number = Math.min(...reaches.map((own) => Math.max(...own)));
+  const at: number = V.dot(place, along);
+  const to: number = least > most ? (least + most) / 2 : Math.min(Math.max(at, least), most);
+  return V.addScaled(place, along, to - at);
+}
 
 /** Where a load that goes straight between its nodes is at a second. */
 function readNode(
