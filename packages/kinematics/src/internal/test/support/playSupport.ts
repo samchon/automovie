@@ -38,7 +38,7 @@ export function playSupport(props: playSupport.IProps): playSupport.IResult {
   const tolerance = { ...TRIAL_SETTING.tolerance, distance: 0.001 };
   const timed = timeStaging({
     ...TRIAL_SETTING, id: "bear", tolerance, end: atMoment("end"),
-    bodies: [{ ...body, exists: spanOf(atMoment("start")) }, ...extra],
+    bodies: [{ ...body, exists: spanOf(atMoment("start")) }, ...extra, placeFloor()],
     statements: [
       momentAt("start", start), momentAt("end", end),
       ...Array.from(times, (time) => momentAt(stamp(time), time)),
@@ -98,6 +98,28 @@ export function playSupport(props: playSupport.IProps): playSupport.IResult {
       held: played.held, rounds: played.rounds, untested: played.checked.untested,
       violations: played.checked.violations, assumed: played.assumed, reads: played.timed.reads,
     })),
+  };
+}
+
+/**
+ * The floor `floor`, whose site `face` has the frame of the world. The world states no surface, so
+ * a sole that meets it bears at one point, and one that meets this face bears on its whole patch.
+ */
+function placeFloor(): IAutoMovieStagingBody {
+  const half: number = 20;
+  return {
+    ...placeBody("floor", {
+      type: "rig", id: "floor", links: [{ id: "slab", mass: null, solids: [] }], joints: [],
+      sites: [{
+        id: "face", material: "rubber", on: { type: "link", id: "slab", frame: TRIAL_ORIGIN },
+        surface: {
+          type: "patch",
+          outline: [{ x: -half, z: -half }, { x: half, z: -half }, { x: half, z: half }, { x: -half, z: half }],
+        },
+      }],
+      materials: [{ id: "rubber", friction: 0.8, restitution: 0, compliance: 0, damping: 0 }],
+    }, {}, true),
+    exists: spanOf(atMoment("start")),
   };
 }
 
