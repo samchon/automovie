@@ -23,20 +23,16 @@ export function decodeSrgbTexels(texture: THREE.Texture): void {
     height: number;
   };
   let linear: Uint16Array | Float32Array;
-  if (data instanceof Uint16Array && texture.type === THREE.HalfFloatType)
-    linear = decode(
-      data,
-      data.length / (width * height),
-      THREE.DataUtils.fromHalfFloat,
-      THREE.DataUtils.toHalfFloat,
-    );
-  else if (data instanceof Float32Array && texture.type === THREE.FloatType)
-    linear = decode(
-      data,
-      data.length / (width * height),
-      (value: number): number => value,
-      (value: number): number => value,
-    );
+  if (data instanceof Uint16Array && texture.type === THREE.HalfFloatType) {
+    // A picture holds each of the 65,536 half floats many times, so each is decoded once.
+    const known: Int32Array = new Int32Array(65_536).fill(-1);
+    linear = decode(data, data.length / (width * height), (half: number): number => {
+      if (known[half]! < 0)
+        known[half] = THREE.DataUtils.toHalfFloat(light(THREE.DataUtils.fromHalfFloat(half)));
+      return known[half]!;
+    });
+  } else if (data instanceof Float32Array && texture.type === THREE.FloatType)
+    linear = decode(data, data.length / (width * height), light);
   else
     throw new Error(
       `The sRGB values of the environment image "${texture.name}" are neither bytes nor floats in memory.`,
@@ -50,15 +46,17 @@ export function decodeSrgbTexels(texture: THREE.Texture): void {
 function decode<T extends Uint16Array | Float32Array>(
   data: T,
   channels: number,
-  read: (sample: number) => number,
-  write: (value: number) => number,
+  linear: (sample: number) => number,
 ): T {
   const decoded: T = data.slice() as T;
   for (let i: number = 0; i < decoded.length; ++i)
-    if (i % channels !== 3)
-      decoded[i] =
-        write(THREE.MathUtils.clamp(decodeSrgb(read(data[i]!)), 0, 65504));
+    if (i % channels !== 3) decoded[i] = linear(data[i]!);
   return decoded;
+}
+
+/** The light of an sRGB value, within what a half float holds. */
+function light(value: number): number {
+  return THREE.MathUtils.clamp(decodeSrgb(value), 0, 65504);
 }
 
 /** Marker on decoded texture sources, whatever their scene states of the file. */
