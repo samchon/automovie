@@ -9,7 +9,7 @@ import type {
 
 import type { ISweptLinks } from "./ISweptLinks";
 
-const { leftJacobian, turnOfVector }: typeof AutoMovieGeometryRotationVectorOperations =
+const { leftJacobianOfTurn, turnOfVector }: typeof AutoMovieGeometryRotationVectorOperations =
   AutoMovieGeometryRotationVectorOperations;
 const RADIAN: number = Math.PI / 180;
 
@@ -260,6 +260,7 @@ export function sweepFrames(
       const swy: number = bxVal * sy + byVal * cry;
       const swz: number = bxVal * sz + byVal * crz;
       const hasSwing: boolean = swx !== 0 || swy !== 0 || swz !== 0;
+      if (hasSwing) turnOfVector(swx, swy, swz, turn, 0);
 
       if (needColumns) {
         const rx: number = px - originX;
@@ -273,7 +274,7 @@ export function sweepFrames(
         let v1z: number;
         if (hasSwing) {
           if (matrix === null) matrix = new Float64Array(9);
-          leftJacobian(swx, swy, swz, matrix, 0);
+          leftJacobianOfTurn(swx, swy, swz, turn, 0, matrix, 0);
           v0x = matrix[0]! * sx + matrix[1]! * sy + matrix[2]! * sz;
           v0y = matrix[3]! * sx + matrix[4]! * sy + matrix[5]! * sz;
           v0z = matrix[6]! * sx + matrix[7]! * sy + matrix[8]! * sz;
@@ -319,7 +320,6 @@ export function sweepFrames(
       }
 
       if (hasSwing) {
-        turnOfVector(swx, swy, swz, turn, 0);
         const bx: number = turn[0]!;
         const by: number = turn[1]!;
         const bz: number = turn[2]!;

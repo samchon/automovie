@@ -3,6 +3,7 @@ import { describe, test, vi } from "vitest";
 
 import { inverseLeftJacobian } from "./inverseLeftJacobian";
 import { leftJacobian } from "./leftJacobian";
+import { leftJacobianOfTurn } from "./leftJacobianOfTurn";
 import { turnOfVector } from "./turnOfVector";
 import { vectorOfTurn } from "./vectorOfTurn";
 
@@ -40,6 +41,17 @@ describe("Turns as rotation vectors", (): void => {
     turn(2, -3, 6);
     assert.equal(REDUCED.length, 2);
     assert.equal(REDUCED[1], 3.5);
+  });
+
+  test("the matrix is read from the turn without another angle", (): void => {
+    const [made, matrix]: Float64Array[] = [turn(2, -3, 6), new Float64Array(9)];
+    REDUCED.length = 0;
+    leftJacobianOfTurn(2, -3, 6, made!, 0, matrix!, 0);
+    assert.equal(REDUCED.length, 0);
+    // The turn about the vector leaves the vector as it is, and so does the matrix.
+    near([0, 3, 6].map((row) => 2 * matrix![row]! - 3 * matrix![row + 1]! + 6 * matrix![row + 2]!), [2, -3, 6], 1e-14);
+    leftJacobian(2, -3, 6, matrix!, 0);
+    assert.equal(REDUCED.length, 1);
   });
 
   test("a vector comes back from its turn up to half a turn, and from its other sign", (): void => {

@@ -515,6 +515,7 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
   AutoMovieGeometryRotationVectorOperations: [
     "inverseLeftJacobian",
     "leftJacobian",
+    "leftJacobianOfTurn",
     "multiplyTurns",
     "turnOfVector",
     "turnVector",
