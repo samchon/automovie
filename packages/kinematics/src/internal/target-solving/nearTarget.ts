@@ -12,6 +12,7 @@ import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import type { IStated } from "../joint-keeping/IStated";
 import { restNear } from "../joint-keeping/restNear";
 import type { ITimed } from "../leg-solving/ITimed";
+import { findPieces } from "../piece-joining/findPieces";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import type { ITarget } from "./ITarget";
 import { wishedValue } from "./wishedValue";
@@ -70,6 +71,19 @@ export function nearTarget(
       const values: Float64Array = one.values.slice();
       const { rig } = staging.bodies[one.body]!;
       const before: Float64Array = last?.pose.bodies.find(({ body }) => body === one.body)?.values ?? one.values;
+      // Earlier targets of this pass have a pose but no curves yet. Where this target
+      // leaves a joint alone it keeps that pose until a curve takes over.
+      if (before !== one.values) {
+        const curves = findPieces(pieces, one.body, second, side)?.coordinates;
+        for (let index: number = 0; index < values.length; ++index)
+          if (
+            before[index] !== values[index] &&
+            curves?.[index] === null &&
+            !known(one.body, index) &&
+            !open.some(({ body, coordinates }) => body === one.body && coordinates.includes(index))
+          )
+            values[index] = before[index]!;
+      }
       for (const { body, coordinates } of open)
         if (body === one.body)
           for (const coordinate of coordinates)

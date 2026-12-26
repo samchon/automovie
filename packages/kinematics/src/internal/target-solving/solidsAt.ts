@@ -11,6 +11,7 @@ import type { IKeptGap } from "../edge-passing/IKeptGap";
 import { needsSolids } from "../edge-passing/needsSolids";
 import { prepareSolids } from "../edge-passing/prepareSolids";
 import { activeAt } from "../frame-moving/activeAt";
+import { bodyOfLink } from "../frame-owners/bodyOfLink";
 import { linksOfPart } from "../frame-owners/linksOfPart";
 import type { ITimed } from "../leg-solving/ITimed";
 import { laterStretches } from "../leg-solving/laterStretches";
@@ -91,11 +92,6 @@ export function solidsAt(
           ),
     );
     const { first, reader, explicitPairs } = bound;
-    const base: AutoMovieKinematicsStatementMeasuring.ISolids = reader.at({
-      second,
-      side,
-      named: gaps.filter(isNow),
-    });
     const extra: AutoMovieKinematicsStatementMeasuring.ISolidPair[] = [];
     const required: Set<number> = new Set();
     if (hasExplicit) {
@@ -107,6 +103,17 @@ export function solidsAt(
         required.add(number);
       }
     }
+    // A goal can close an initially distant pair. Keep its existing clearance law
+    // throughout that approach, even when the broad phase sees only the starting pose.
+    // The goal names the pair without adding any lower bound of its own.
+    const linkOf = (global: number): AutoMovieKinematicsClearanceMeasuring.INamed["a"] => {
+      const body: number = bodyOfLink(first, global);
+      return { body, link: global - first[body]! };
+    };
+    const named: AutoMovieKinematicsClearanceMeasuring.INamed[] = gaps.filter(isNow);
+    for (const { pair } of extra)
+      named.push({ a: linkOf(pair.a), b: linkOf(pair.b), gap: -Infinity });
+    const base: AutoMovieKinematicsStatementMeasuring.ISolids = reader.at({ second, side, named });
     const merged: AutoMovieKinematicsStatementMeasuring.ISolids =
       extra.length === 0 ? base : { ...base, pairs: [...base.pairs, ...extra] };
     const solids = solidsOf(merged, first, moves, later, required);
