@@ -94,7 +94,6 @@ describe("motion trails", (): void => {
           label: "Phase",
           unit: "cycle",
           values: [null, 0.375, null],
-          invalid: [1.75],
         },
         {
           type: "frame",

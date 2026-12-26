@@ -112,10 +112,7 @@ export async function sampleInspectionTrails(
         ...(reads.length === 0
           ? {}
           : { samples: reads.map(({ sample }) => sample) }),
-        channels: collectTrailChannels(
-          reads.map(({ channels }) => channels),
-          times,
-        ),
+        channels: collectTrailChannels(reads.map(({ channels }) => channels)),
       };
       for (let k: number = 3; k < positions.length; k += 3)
         if (

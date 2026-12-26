@@ -27,14 +27,7 @@ export function isTrailChannels(
         !(typeof channel.resolution === "number" && channel.resolution > 0)) ||
       (channel.type === "vector" &&
         channel.space !== "world" &&
-        channel.space !== "local") ||
-      (channel.invalid !== undefined &&
-        !(
-          Array.isArray(channel.invalid) &&
-          channel.invalid.every((second: unknown): boolean =>
-            times.includes(second),
-          )
-        ))
+        channel.space !== "local")
     )
       return false;
     ids.add(channel.id);

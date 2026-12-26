@@ -7,9 +7,6 @@ export interface ITrailChannelRead {
   /** The channel read. */
   readonly channel: IAutoMovieRenderTrailChannel;
 
-  /** The value, or null when the owner has none or it was not finite. */
+  /** The value, or null when the owner has none. */
   readonly value: IAutoMovieInspectionTrailChannel["values"][number];
-
-  /** Whether the reading held a number that is not finite. */
-  readonly invalid: boolean;
 }

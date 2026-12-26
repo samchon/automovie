@@ -57,7 +57,7 @@ export function InspectorMotionTrailPanel(
         {trail.channels.map(
           (channel: IAutoMovieInspectionTrailChannel): JSX.Element => (
             <div key={channel.id}>
-              {channel.label} {describeTrailChannel(channel, at, trail.times[at]!)}
+              {channel.label} {describeTrailChannel(channel, at)}
             </div>
           ),
         )}
