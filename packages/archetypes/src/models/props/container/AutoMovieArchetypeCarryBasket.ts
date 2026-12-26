@@ -6,6 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { TRAY_DRESS } from "../../../internal/tableware-geometry/TRAY_DRESS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { BASKET_COLOR } from "../../../internal/tableware-geometry/BASKET_COLOR";
 import { BASKET_MODELS } from "../../../internal/tableware-geometry/BASKET_MODELS";
 import { BASKET_UNITS } from "../../../internal/tableware-geometry/BASKET_UNITS";
@@ -30,13 +33,13 @@ export namespace AutoMovieArchetypeCarryBasket {
    * @returns The carry basket model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeCarryBasket.IParams,
+    { detail, ...params }: AutoMovieArchetypeCarryBasket.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCarryBasket.Affordance,
     AutoMovieArchetypeCarryBasket.Dimension
   > {
-    return createCarryBasketArchetype(params, seed);
+    return dressModel(createCarryBasketArchetype(params, seed), detail, TRAY_DRESS);
   }
 
   /**
@@ -71,7 +74,7 @@ export namespace AutoMovieArchetypeCarryBasket {
   export const COLOR: string = BASKET_COLOR;
 
   /** Source location, model and authored sizes. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;
 

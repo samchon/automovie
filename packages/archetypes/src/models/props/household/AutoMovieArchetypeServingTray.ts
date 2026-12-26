@@ -6,6 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { TRAY_DRESS } from "../../../internal/tableware-geometry/TRAY_DRESS";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { TRAY_COLOR } from "../../../internal/tableware-geometry/TRAY_COLOR";
 import { TRAY_MODELS } from "../../../internal/tableware-geometry/TRAY_MODELS";
 import { TRAY_UNITS } from "../../../internal/tableware-geometry/TRAY_UNITS";
@@ -23,13 +26,13 @@ export namespace AutoMovieArchetypeServingTray {
    * @returns The serving tray model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeServingTray.IParams,
+    { detail, ...params }: AutoMovieArchetypeServingTray.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeServingTray.Affordance,
     AutoMovieArchetypeServingTray.Dimension
   > {
-    return createServingTrayArchetype(params, seed);
+    return dressModel(createServingTrayArchetype(params, seed), detail, TRAY_DRESS);
   }
 
   /**
@@ -66,7 +69,7 @@ export namespace AutoMovieArchetypeServingTray {
   export const COLOR: string = TRAY_COLOR;
 
   /** Source location, model and authored sizes. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends AutoMovieArchetypeDetail.IOptions, Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
     location?: IAutoMovieCompilerLocation;
 

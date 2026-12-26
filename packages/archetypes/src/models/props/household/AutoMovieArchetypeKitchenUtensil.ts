@@ -6,6 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { KITCHEN_UTENSIL_DRESSES } from "../../../internal/kitchen-utensil/KITCHEN_UTENSIL_DRESSES";
+import { detailKitchenUtensil } from "../../../internal/kitchen-utensil/detailKitchenUtensil";
+import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { KITCHEN_UTENSIL_REFERENCE } from "../../../internal/kitchen-utensil/KITCHEN_UTENSIL_REFERENCE";
 import { KITCHEN_UTENSIL_UNITS } from "../../../internal/kitchen-utensil/KITCHEN_UTENSIL_UNITS";
 import { createGrater } from "../../../internal/kitchen-utensil/createGrater";
@@ -33,6 +37,19 @@ export namespace AutoMovieArchetypeKitchenUtensil {
    * @returns A model declaration for the compiler.
    */
   export function create(
+    { detail, ...params }: AutoMovieArchetypeKitchenUtensil.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeKitchenUtensil.Affordance,
+    AutoMovieArchetypeKitchenUtensil.Dimension
+  > {
+    const { kind } = params;
+    // A handle whose author states its turning keeps that outline.
+    const rows = KITCHEN_UTENSIL_DRESSES[params.kind === "rollingPin" && params.handle ? "turnedPin" : kind];
+    return dressModel(createKind(params, seed), detail, rows, () => detailKitchenUtensil(kind));
+  }
+
+  function createKind(
     params: AutoMovieArchetypeKitchenUtensil.IParams,
     seed?: number,
   ): IAutoMovieModelDeclaration<
@@ -424,13 +441,14 @@ export namespace AutoMovieArchetypeKitchenUtensil {
   }
 
   /** Any kind's parameters. */
-  export type IParams =
+  export type IParams = AutoMovieArchetypeDetail.IOptions & (
     | IPeelerParams
     | IGraterParams
     | IRollingPinParams
     | ISpatulaParams
     | IWhiskParams
-    | ITongsParams;
+    | ITongsParams
+  );
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = {

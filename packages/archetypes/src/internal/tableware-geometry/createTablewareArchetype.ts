@@ -10,6 +10,7 @@ import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { TABLEWARE_FORMS } from "./TABLEWARE_FORMS";
 import { TABLEWARE_REFERENCE } from "./TABLEWARE_REFERENCE";
+import { TABLEWARE_WALL } from "./TABLEWARE_WALL";
 import { drawTableware } from "./drawTableware";
 
 type Dimension = AutoMovieArchetypeTableware.Dimension;
@@ -17,8 +18,8 @@ type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 /** Half of a level outline along X and along Z. */
 interface IHalf {
-  x: Length;
-  z: Length;
+  readonly x: Length;
+  readonly z: Length;
 }
 
 const RIMS = [
@@ -48,33 +49,10 @@ export function createTablewareArchetype(
   const thickness = dim("thickness");
   const footLength = dim(rectangular ? "footLength" : "foot");
   const footWidth = dim(rectangular ? "footWidth" : "foot");
-  const foot: IHalf = {
-    x: scaled(0.5, footLength),
-    z: scaled(0.5, footWidth),
-  };
-  const rim: IHalf = {
-    x: scaled(0.5, dim(rectangular ? "length" : "diameter")),
-    z: scaled(0.5, dim(rectangular ? "width" : "diameter")),
-  };
-  /** How far the wall leans out while it rises by the floor's thickness. */
-  const lean = (axis: "x" | "z"): Length => ({
-    operator: "/",
-    left: {
-      operator: "*",
-      left: difference(rim[axis], foot[axis]),
-      right: thickness,
-    },
-    right: height,
-  });
-  /** The wall seen from above; a steep one is still as thick as the floor. */
-  const wall = (axis: "x" | "z"): Length => ({
-    operator: "max",
-    left: lean(axis),
-    right: thickness,
-  });
+  const { foot, rim, lean, wall } = TABLEWARE_WALL[form.outline];
   const within = (outer: IHalf): IHalf => ({
-    x: difference(outer.x, wall("x")),
-    z: difference(outer.z, wall("z")),
+    x: difference(outer.x, wall.x),
+    z: difference(outer.z, wall.z),
   });
   const inside: IHalf = within(foot);
   const section = (y: Length, half: IHalf) =>
@@ -100,8 +78,8 @@ export function createTablewareArchetype(
           outer: [
             section(0, inside),
             section(thickness, {
-              x: sum(inside.x, lean("x")),
-              z: sum(inside.z, lean("z")),
+              x: sum(inside.x, lean.x),
+              z: sum(inside.z, lean.z),
             }),
           ],
         },
