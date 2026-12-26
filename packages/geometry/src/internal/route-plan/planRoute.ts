@@ -37,9 +37,9 @@ import { turnRouteCurves } from "./turnRouteCurves";
  * one input has one answer. A search that ends at its greatest number of
  * placements gives the cheapest way straight to the goal from those that it reached.
  *
- * Where no way exists, the same search is repeated with every limit open and in
- * the order of the greatest excess so far. It ends with the way whose worst place
- * needs the least change, and that place is the answer.
+ * Where no way exists, the search goes on from every place that it reached, with each
+ * limit open and in the order of the greatest excess so far. It ends with the way whose
+ * worst place needs the least change, and that place is the answer.
  *
  * A refusal also holds the way to the placement nearest to the goal that the strict
  * search reached, with every limit held along it.
@@ -142,7 +142,7 @@ export function planRoute(
     ? null
     : buildHeuristic2D(scene, props.body, start, arrival, spacing, clearance, rounding);
 
-  const strict = search(false);
+  const strict: ISearch = search(null);
   if (strict.end !== null) {
     const value: IAutoMovieRoutePlan.IRoute = routeOf(strict.end, strict.nodes, goal);
     return told.length > 0 ? { success: false, value, errors: told } : { success: true, value };
@@ -156,7 +156,7 @@ export function planRoute(
   if (ended === null) return { success: false, value: reached, errors: told };
   if (!strict.whole)
     return refuse("unfinished", strict.nearest.stand, null, reached);
-  const open = search(true);
+  const open: ISearch = search(strict);
   if (open.end !== null)
     return refuse("blocked", open.end.stand, narrowest(open.end, open.nodes), reached);
   return refuse(
@@ -175,68 +175,63 @@ export function planRoute(
     reached,
   );
 
-  function search(relaxed: boolean): {
-    readonly end: INode | null; readonly nodes: readonly INode[]; readonly nearest: INode; readonly whole: boolean;
-  } {
-    const root: INode = {
-      stand: start,
-      from: -1,
-      pieces: [],
-      cost: 0,
-      breach: null,
-      goal: false,
-    };
-    const nodes: INode[] = [root];
+  /**
+   * @param exhausted The strict search that found no way and ended by itself. The open
+   *   search goes on from its places. Nothing on them is over a limit, so an open search
+   *   from the start would close the same cells first. What is left there are the moves
+   *   that a limit stopped and the ways straight to the goal.
+   */
+  function search(exhausted: ISearch | null): ISearch {
+    const relaxed: boolean = exhausted !== null;
+    const nodes: INode[] = exhausted === null
+      ? [{ stand: start, from: -1, pieces: [], cost: 0, breach: null, goal: false }]
+      : [...exhausted.nodes];
     const strictQueue: IIndexMinHeap | null = relaxed ? null : createIndexMinHeap();
     const relaxedQueue: IPairMinHeap | null = relaxed ? createPairMinHeap() : null;
-    const closedNum: Set<number> = new Set();
-    let closedStr: Set<string> | null = null;
-    let closedCount: number = 0;
-    let nearest: INode = root;
-    let shortest: number = off(start);
+    const closed: Set<number | string> = new Set(exhausted?.closed);
+    const walked: IWalked[] = [];
+    let nearest: INode = exhausted === null ? nodes[0]! : exhausted.nearest;
+    let shortest: number = off(nearest.stand);
     /** A later way must beat the first queued goal, which wins ties by index. */
     let limit: number | undefined = relaxed ? Infinity : undefined;
     /** Whether the search goes on from no further placement. */
     let full: boolean = false;
-    if (relaxed) relaxedQueue!.push(0, 0, 0);
-    else strictQueue!.push(0, 0);
+    if (exhausted === null) strictQueue!.push(0, 0);
+    else {
+      // A way straight to the goal sets the excess that every other move has to beat.
+      for (const { index } of exhausted.walked) {
+        const node: INode = nodes[index]!;
+        extend(node, index, aim(node.stand.pose, goal), true);
+      }
+      for (const { index, stopped } of exhausted.walked)
+        for (const m of stopped) extend(nodes[index]!, index, singleMoves[m]!, false);
+    }
     while ((relaxed ? relaxedQueue!.size() : strictQueue!.size()) > 0) {
       const index: number = relaxed ? relaxedQueue!.pop() : strictQueue!.pop();
       const node: INode = nodes[index]!;
       if (node.goal === "untried") {
         const stand: IRouteStand | null = arrive(node);
         if (stand !== null)
-          return { end: { ...node, stand }, nodes, nearest, whole: !full };
+          return { end: { ...node, stand }, nodes, nearest, whole: !full, closed, walked };
         continue;
       }
-      if (node.goal) return { end: node, nodes, nearest, whole: true };
+      if (node.goal) return { end: node, nodes, nearest, whole: true, closed, walked };
       if (full) continue;
       if (
         relaxed &&
         (node.breach === null ? 0 : node.breach.excess) >= (limit ?? Infinity)
       )
         continue;
-      const { pose, feet } = node.stand;
-      const under: number = feet[0]!.ground;
-      const keyNum: number = packCell(pose, under);
-      if (keyNum >= 0) {
-        if (closedNum.has(keyNum)) continue;
-      } else {
-        const keyStr: string = cellString(pose, under);
-        if (closedStr !== null && closedStr.has(keyStr)) continue;
-      }
+      const { pose } = node.stand;
+      const cell: number | string = cellOf(node.stand);
+      if (closed.has(cell)) continue;
       // An open search promises the least change, which only its order proves.
-      if (closedCount === most) {
-        if (relaxed) return { end: null, nodes, nearest, whole: false };
+      if (closed.size === most) {
+        if (relaxed) return { end: null, nodes, nearest, whole: false, closed, walked };
         full = true;
         continue;
       }
-      if (keyNum >= 0) closedNum.add(keyNum);
-      else {
-        closedStr ??= new Set();
-        closedStr.add(cellString(pose, under));
-      }
-      ++closedCount;
+      closed.add(cell);
       const distOff: number = off(node.stand);
       if (distOff < shortest) {
         nearest = node;
@@ -261,10 +256,12 @@ export function planRoute(
           strictQueue!.push(cost, nodes.length - 1);
         }
       }
+      const stopped: number[] = [];
       for (let m: number = 0; m < moves.length; ++m)
-        extend(node, index, singleMoves[m]!, false);
+        if (!extend(node, index, singleMoves[m]!, false)) stopped.push(m);
+      if (!relaxed) walked.push({ index, stopped });
     }
-    return { end: null, nodes, nearest, whole: !full };
+    return { end: null, nodes, nearest, whole: !full, closed, walked };
 
     /** Go an untried way to the goal, or null where it is closed. */
     function arrive({ stand: from, pieces }: INode): IRouteStand | null {
@@ -277,17 +274,18 @@ export function planRoute(
       return level(stand, arrival) ? stand : null;
     }
 
+    /** Queue what pieces reach from a node, and tell whether every piece could be gone. */
     function extend(
       node: INode,
       index: number,
       pieces: readonly IRoutePiece[],
       arrives: boolean,
-    ): void {
+    ): boolean {
       let { stand, breach } = node;
       for (const piece of pieces) {
         const floor: number = relaxed && breach !== null ? breach.excess : 0;
         const leg: IRouteLeg | null = legs(stand, piece, limit, true, floor);
-        if (leg === null) return;
+        if (leg === null) return false;
         stand = leg.to;
         if (
           leg.breach !== null &&
@@ -297,17 +295,10 @@ export function planRoute(
           breach = leg.breach;
       }
       if (arrives) {
-        if (!level(stand, arrival)) return;
-      } else {
-        const under: number = stand.feet[0]!.ground;
-        const keyNum: number = packCell(stand.pose, under);
-        if (keyNum >= 0) {
-          if (closedNum.has(keyNum)) return;
-        } else if (closedStr !== null && closedStr.has(cellString(stand.pose, under)))
-          return;
-      }
+        if (!level(stand, arrival)) return true;
+      } else if (closed.has(cellOf(stand))) return true;
       const excess: number = breach === null ? 0 : breach.excess;
-      if (relaxed && excess >= (limit ?? Infinity)) return;
+      if (relaxed && excess >= (limit ?? Infinity)) return true;
       const cost: number = node.cost + costOf(pieces);
       if (arrives && relaxed) limit = excess;
       nodes.push({ stand, from: index, pieces, cost, breach, goal: arrives });
@@ -323,6 +314,7 @@ export function planRoute(
           nodes.length - 1,
         );
       }
+      return true;
     }
   }
 
@@ -360,26 +352,21 @@ export function planRoute(
     return way + body.girth * Math.abs(near(heading - stand.pose.heading));
   }
 
-  function packCell({ x, z, heading }: IRoutePose, under: number): number {
+  /** Name the cell of a stand by a whole number, or by text where a number has no room for it. */
+  function cellOf({ pose: { x, z, heading }, feet }: IRouteStand): number | string {
+    const under: number = feet[0]!.ground;
     const column: number = Math.round((x - start.pose.x) / spacing);
     const row: number = Math.round((z - start.pose.z) / spacing);
+    const turnedRaw: number = Math.round((heading - start.pose.heading) / bin) % bins;
+    const turned: number = turnedRaw < 0 ? turnedRaw + bins : turnedRaw;
     if (
       column < -32768 || column > 32767 ||
       row < -32768 || row > 32767 ||
       bins > 4096 ||
       under < -1 || under > 510
     )
-      return -1;
-    const turnedRaw: number = Math.round((heading - start.pose.heading) / bin) % bins;
-    const turned: number = turnedRaw < 0 ? turnedRaw + bins : turnedRaw;
+      return `${column},${row},${turned},${under}`;
     return ((((under + 1) * 4096 + turned) * 65536 + (row + 32768)) * 65536) + (column + 32768);
-  }
-
-  function cellString({ x, z, heading }: IRoutePose, under: number): string {
-    const column: number = Math.round((x - start.pose.x) / spacing), row: number = Math.round((z - start.pose.z) / spacing);
-    const turned: number = Math.round((heading - start.pose.heading) / bin) %
-      bins;
-    return `${column},${row},${turned < 0 ? turned + bins : turned},${under}`;
   }
 
   /** Find the cheapest way from a pose to another without looking at the scene. */
@@ -675,6 +662,23 @@ interface INode {
   readonly breach: IRouteBreach | null;
   /** Whether it arrives, or is a way to the goal that nobody has tried yet. */
   readonly goal: boolean | "untried";
+}
+
+interface ISearch {
+  readonly end: INode | null;
+  readonly nodes: readonly INode[];
+  readonly nearest: INode;
+  /** Whether it ended by itself, and not at its greatest number of places. */
+  readonly whole: boolean;
+  readonly closed: ReadonlySet<number | string>;
+  /** The nodes from which a strict search went on, in its order. */
+  readonly walked: readonly IWalked[];
+}
+
+interface IWalked {
+  readonly index: number;
+  /** Ordinals of the moves that a limit stopped. */
+  readonly stopped: readonly number[];
 }
 
 interface ITried {
