@@ -13,7 +13,7 @@ export const HUMAN_HEAD_SITES = {
   neckMiddle: { up: -0.9845, ahead: -0.6614 },
   sella: { up: -0.1355, ahead: -0.4814 },
   crown: { up: 0.945, ahead: -0.6892 },
-  eye: { left: 0.1642, up: 0, ahead: -0.1872 },
+  eye: { left: 0.1642, up: 0, ahead: -0.1442 },
   landmarks: {
     // The highest, the hindmost and the widest point of the vault's ellipsoid.
     vertex: { place: 2.945, direction: 90 },

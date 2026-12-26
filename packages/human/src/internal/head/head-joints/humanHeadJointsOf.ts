@@ -13,6 +13,7 @@ import { resolveHumanEyeGlobe } from "../eye-globe/resolveHumanEyeGlobe";
 import { humanHeadArcsTragionDrop } from "../head-arcs/humanHeadArcsTragionDrop";
 import { humanHeadMidlineOf } from "../head-landmarks/humanHeadMidlineOf";
 import { humanHeadNasionDepth } from "../head-landmarks/humanHeadNasionDepth";
+import { humanNasalBridgeLength } from "../head-landmarks/humanNasalBridgeLength";
 import { HUMAN_HEADBOARD_MEANS } from "../head-prior/HUMAN_HEADBOARD_MEANS";
 import { humanSuprasternaleForward } from "./humanSuprasternaleForward";
 
@@ -60,13 +61,13 @@ const JAW_FORWARD: number = 13;
 const JAW_CENTRE: readonly [forward: number, up: number] = [-0.2, -32.4];
 
 /**
- * The globe's front ahead of the outer orbital rim, women then men, mm at the mean
- * head length (Migliori and Gladstone 1984, Ophthalmology 91:1-5). ESTIMATE: the
- * outer corner of the eye stands for that bony rim, since no relation between
- * the two is published. A corner that lies ahead of the rim places the globe too
- * far forward by that distance.
+ * The front of the cornea behind the root of the nose, as a share of the length of the
+ * nose. The root stands 9 to 14 mm before it on adults.
+ *
+ * @reference Byrd and Hobar (1993), "Rhinoplasty: a practical guide for surgical planning",
+ *   Plast Reconstr Surg 91(4):642-654: 0.28 of the length of the nose
  */
-const GLOBE_PROTRUSION: readonly [number, number] = [15.4, 16.5];
+const CORNEA_SHARE: number = 0.28;
 
 /**
  * Place the neck's and head's joints from a person's body and head measures,
@@ -116,8 +117,8 @@ export function humanHeadJointsOf(
     0,
   ];
   const hinge: number = JAW_FORWARD * size / Math.hypot(canthus[0], canthus[1]);
-  const front: number = tragion[0] + (head.corneaBehindNasion === undefined ? canthus[0] + GLOBE_PROTRUSION[own] * size
-    : humanHeadNasionDepth(measures.sex, head, nasion) - head.corneaBehindNasion);
+  const front: number = tragion[0] + humanHeadNasionDepth(measures.sex, head, nasion)
+    - (head.corneaBehindNasion ?? CORNEA_SHARE * humanNasalBridgeLength(measures.sex, head));
 
   function eye(side: "left" | "right"): IHumanSkeletonLaw.IEye {
     const height: number = tragion[1] + canthus[1];

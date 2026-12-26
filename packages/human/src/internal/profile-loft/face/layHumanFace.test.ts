@@ -69,6 +69,53 @@ test.for([...Object.keys(HUMAN_TEST_PEOPLE), "eli", "alex"] as (keyof typeof HUM
     `reach ${reach.toFixed(0)} mm; left, up and forward: ${ways.map(({ site, way }) => `${site} ${way.map((part) => part.toFixed(1)).join(",")}`).join("; ")}`);
 });
 
+/** The survey's mean of the lowest point of the bony socket's edge, behind the sellion on women and on men (Gordon et al. 1989, NATICK/TR-89/044). */
+const SOCKET = { averageWoman: 12.9, averageMan: 16.2 } as const;
+
+test.for(["averageWoman", "averageMan"] as const)("the eyes of %s stand as far behind the root of the nose as surgeons measure it", async (name, { annotate }): Promise<void> => {
+  const { head, lids: [{ eye, margin, cornea, radius }], landmarks: { nasion, tragion, exocanthion } } = lay(person(name));
+  const deep: number = nasion[2] - eye[2] - cornea(radius, 0, 0);
+  const skin = (left: number, up: number): string => (nasion[2] - head.front(left, up)).toFixed(1);
+  await annotate(`behind the nasion: cornea ${deep.toFixed(1)}, corners ${[0, 1].map((share) => (nasion[2] - eye[2] - margin(share, "upper")[2]).toFixed(1)).join(" and ")}; `
+    + `the head's skin before the pupil ${skin(eye[0], eye[1])}, at the height of the tragion ${skin(eye[0], tragion[1])} (survey ${SOCKET[name]}), beside the outer corner ${skin(exocanthion[0] + 8, exocanthion[1])}; `
+    + `eye ${(eye[1] - tragion[1]).toFixed(1)} over the tragion and ${(nasion[1] - eye[1]).toFixed(1)} under the nasion; outer corner to tragion ${apart(exocanthion, tragion).toFixed(1)}`);
+  // The root of the nose stands 9 to 14 mm before the plane of the cornea (Byrd and Hobar 1993, Plast Reconstr Surg 91(4):642-654).
+  assert.ok(deep >= 9 && deep <= 14, `${deep.toFixed(1)} mm`);
+});
+
+/**
+ * Degrees by which the underside of the nose rises forward from the subnasale, women and men, with twice the spread of the angle
+ * between it and the upper lip (Arnett et al. 1999, Am J Orthod Dentofacial Orthop 116:239-253). That angle is 103.5 and 106.4. The
+ * border of the lip stands 3.7 and 3.3 mm before the subnasale, and 13.6 and 16.9 under it, the lip's length less its red. The heads
+ * of that survey are held 3.5 degrees higher than level.
+ */
+const UNDERSIDE = { averageWoman: { rise: 25.2, spread: 13.6 }, averageMan: { rise: 23.9, spread: 15.4 } } as const;
+
+test.for(["averageWoman", "averageMan"] as const)("the nose of %s has an underside with the nostrils in it, between two wings", async (name, { annotate }): Promise<void> => {
+  const params: IAutoMovieHumanParameters = person(name);
+  const { head } = lay(params);
+  const { alare, subnasale, pronasale } = head.landmarks;
+  const degrees = (up: number, ahead: number): number => AutoMovieGeometryMath.atan2(up, ahead) * 180 / Math.PI;
+  const { rows: [, rim] } = drawHumanNostril(head, humanHeadAnatomyResolve(params).face.nose);
+  // The way round the opening gives the square to its plane.
+  const square: AutoMovieVector3Tuple = V.unit(rim!.reduce<AutoMovieVector3Tuple>((sum, point, i) => V.add(sum, V.cross(point, rim![(i + 1) % rim!.length]!)), [0, 0, 0]))!;
+  const slope: number = degrees(Math.abs(square[2]), Math.abs(square[1]));
+  const { rise: stated, spread } = UNDERSIDE[name];
+  // The skin at the widest place of the wing, by its two ways there.
+  const { place, direction } = HUMAN_HEAD_SITES.landmarks.alare;
+  const near = (p: number, turn: number): AutoMovieVector3Tuple => V.sub(head.carry(head.tube.at(place + p, direction + turn)), alare);
+  const faces: AutoMovieVector3Tuple = V.unit(V.cross(near(0.001, 0), near(0, 0.1)))!;
+  const aside: number = AutoMovieGeometryMath.acos(Math.min(1, Math.abs(faces[0]))) * 180 / Math.PI;
+  const grid: string = Array.from({ length: 11 }, (_, i): number => 16 - 2 * i).map((up) => `${up}: ${[0, 3, 6, 9, 12, 15, 18, 21, 25, 30].map((left) =>
+    (head.front(left, subnasale[1] + up) - subnasale[2]).toFixed(1)).join(" ")}`).join("\n");
+  const span = (axis: 0 | 1 | 2): string => [Math.min, Math.max].map((most) => (most(...rim!.map((point) => point[axis])) - (axis === 0 ? 0 : subnasale[axis])).toFixed(1)).join(" to ");
+  await annotate(`from the subnasale: tip ${(pronasale[1] - subnasale[1]).toFixed(1)} up, ${(pronasale[2] - subnasale[2]).toFixed(1)} ahead; wing ${alare.map((part, axis) => (part - (axis ? subnasale[axis]! : 0)).toFixed(1)).join(", ")}, faces ${aside.toFixed(0)} degrees off aside; `
+    + `opening rises ${slope.toFixed(0)} degrees, the underside of the survey ${stated.toFixed(0)}; it lies ${span(0)} aside, ${span(1)} up, ${span(2)} ahead\nskin ahead of the subnasale at 0 3 6 9 12 15 18 21 25 30 aside, by height\n${grid}`);
+  assert.ok(Math.abs(slope - stated) < spread,`the opening rises ${slope.toFixed(1)} degrees, the underside of the nose ${stated.toFixed(1)}`);
+  // The wing is widest where its skin faces aside; an eighth of a turn is the least that tells a side from a front.
+  assert.ok(aside < 45, `the skin at the wing faces ${aside.toFixed(1)} degrees off aside`);
+});
+
 /** Place of the form well inside the neck, where the head shows nothing of its own any more. */
 const NECK: number = 0.5;
 /** People whose heads differ most in size, sex, age and fat. */
@@ -127,7 +174,7 @@ test.each(["averageWoman", "heavyMan", "eli"] as const)("a glabella that stands 
   const moves = before!.map(({ place, turn, form, skin }, i) =>
     ({ place, turn, form: V.sub(after![i]!.form, form), skin: V.sub(after![i]!.skin, skin) })).sort((a, b) => V.norm(b.skin) - V.norm(a.skin));
   // A calliper reads a tenth of a millimetre.
-  assert.ok(V.norm(moves[0]!.skin) < 1.1, `the vault moves by ${V.norm(moves[0]!.skin).toFixed(2)} mm\n${[90, 45, 0, 270].map((turn) => {
+  assert.ok(V.norm(moves[0]!.skin) < 1.1, `the vault moves by ${V.norm(moves[0]!.skin).toFixed(4)} mm\n${[90, 45, 0, 270].map((turn) => {
     const { place, form, skin } = moves.find((move) => move.turn === turn)!;
     return `at ${place.toFixed(2)}/${turn} the form by ${form.map((part) => part.toFixed(2)).join(",")}, the skin by ${skin.map((part) => part.toFixed(2)).join(",")}`;
   }).join("\n")}`);

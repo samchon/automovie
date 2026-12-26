@@ -116,14 +116,17 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanHeadJointsOf %s", (_name,
   });
 
   test("seats the cornea behind the person's own nasion and leaves the ear and the skull", () => {
-    for (const change of [
-      { corneaBehindNasion: 14 },
-      { tragionNasionDepth: 0.73 * head.length, bitragionBreadth: 0.757 * head.length, corneaBehindNasion: 8.5 },
-    ]) {
+    const people: readonly (readonly [cornea: number, change: Partial<IAutoMovieHumanHeadIdentity>])[] = [
+      [14, { corneaBehindNasion: 14 }],
+      // Where nobody measured it, the root of the nose stands 0.28 of the nose's length before the cornea (Byrd and Hobar 1993).
+      [14, { nasalBridgeLength: 50 }],
+      [8.5, { tragionNasionDepth: 0.73 * head.length, bitragionBreadth: 0.757 * head.length, corneaBehindNasion: 8.5 }],
+    ];
+    for (const [cornea, change] of people) {
       const own: IHumanSkeletonLaw.IHead = place(change);
       const [nasion] = humanHeadLandmarksOf(measures, { ...head, ...change }, own).nasion;
       for (const { front } of [own.eyes.left, own.eyes.right])
-        near(nasion - front[0], change.corneaBehindNasion, "cornea");
+        near(nasion - front[0], cornea, "cornea");
       assert.deepEqual(own.tragion, joints.tragion);
       assert.deepEqual(own.skull, joints.skull);
       assert.deepEqual(own.jaw, joints.jaw);

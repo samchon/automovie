@@ -42,6 +42,8 @@ const REACH: number = 1.5;
 /** Where the skin follows the neck, as shares of the way from its joint up to the head, and in which directions. */
 const HELD: readonly number[] = [0, 0.35, 0.7];
 const ROUND: readonly number[] = [-30, 30, 90];
+/** Directions in which the forehead stays on the vault, the last one halfway to the eurion. */
+const FOREHEAD: readonly number[] = [90, 45];
 /** Places of the neck above its middle, between which its front runs straight. */
 const THROAT: readonly [number, number] = [1, 1.5];
 /** Shares of the way from the menton to the throat at which the floor under the chin is held on its line. */
@@ -113,11 +115,13 @@ export function layHumanHead(
     return [own[name as keyof ISites], goal, along(place, direction)];
   });
   pairs.push([inside(HUMAN_HEAD_SITES.eye), eye]);
-  // The nasion lies close under the glabella, and a smooth map runs on with the slope between the two. The forehead
-  // stands on the person's vault already, so it stays there.
+  // The nasion and the eyes lie close under the forehead, and a smooth map runs on with the slope between them and the
+  // brow. The forehead stands on the person's vault already, so it stays there from the midline to the temples.
   const { eurion }: typeof HUMAN_HEAD_SITES.landmarks = HUMAN_HEAD_SITES.landmarks;
-  const forehead: AutoMovieVector3Tuple = tube.at(eurion.place, 90);
-  pairs.push([forehead, forehead, along(eurion.place, 90)]);
+  for (const turn of FOREHEAD) {
+    const at: AutoMovieVector3Tuple = tube.at(eurion.place, turn);
+    pairs.push([at, at, along(eurion.place, turn)]);
+  }
   // The floor under the chin runs straight between its ends, so the line of its inclination touches it all along.
   const { menton, cervical } = HUMAN_HEAD_SITES.landmarks;
   const under: number[] = [0, ...FLOOR, 1].map((share) => menton.place + share * (cervical.place - menton.place));

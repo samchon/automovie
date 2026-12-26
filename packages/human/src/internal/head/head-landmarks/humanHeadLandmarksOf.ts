@@ -8,6 +8,7 @@ import { shareHumanHeadboard } from "../head-prior/shareHumanHeadboard";
 import type { IHumanHeadMidline } from "./IHumanHeadMidline";
 import { humanHeadMidlineOf } from "./humanHeadMidlineOf";
 import { humanHeadNasionDepth } from "./humanHeadNasionDepth";
+import { humanNasalBridgeLength } from "./humanNasalBridgeLength";
 
 /**
  * Place a person's face landmarks from their own head measures.
@@ -40,8 +41,7 @@ export function humanHeadLandmarksOf(
   const protrusion: number = head.face.nose.protrusion;
 
   // The pronasale closes the nasal triangle ahead of the nose's height.
-  const bridge: number = head.nasalBridgeLength ??
-    shareHumanHeadMean(measures.sex, "nasalBridgeLength", "noseHeight") * nose;
+  const bridge: number = humanNasalBridgeLength(measures.sex, head);
   if (bridge <= Math.abs(nose - protrusion) || bridge >= nose + protrusion)
     throw new Error("The nasal bridge cannot form a nondegenerate nasal triangle");
   // Rounding may carry the cosine of a nearly flat triangle past one.
