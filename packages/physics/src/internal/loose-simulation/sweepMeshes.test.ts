@@ -153,7 +153,7 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
     assert.deepEqual(rebuilt.step.state.speeds, fresh.step.state.speeds);
   });
 
-  test("distinguishes the closed hold from the thickness kept between unjoined corners", (): void => {
+  test("corners held as one point keep no thickness between them, and corners that are held later do", (): void => {
     const dt: number = 1 / 960;
     for (const sign of [1, -1]) {
       // The two equal panels meet at their tips. No edge or face is shared.
@@ -168,10 +168,14 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
       };
       const props = requestGarment(sheet, sheet.thickness, [], [], [[0, 3]], zero, 0.25);
       const start: number = props.holds[0]!.closes!;
-      for (const contact of [false, true]) {
+      for (const [contact, stays] of [[false, true], [true, true], [false, false], [true, false]] as const) {
         const one = prepareLoose(createFindingReport("tips"), {
-          ...props, contacts: contact ? props.contacts : [],
+          ...props,
+          contacts: contact ? props.contacts : [],
+          // A hold that begins within the request is as closed at `start`, but it does not make one point for all of it.
+          holds: props.holds.map((hold) => stays ? hold : { ...hold, during: { ...hold.during, start: dt }, closes: start - dt }),
         });
+        const apart: boolean = contact && !stays;
         const state = createState(one, layStart(one, 0), 0, one.rest);
         const span = prepareSpan(one, 0, start + dt, state);
         const swept = sweepMeshes(
@@ -180,10 +184,11 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
         const places: Float64Array = swept.step.state.places;
         const gap: number = sign * (places[9]! - places[0]!);
         assert.ok(Math.abs(places[9]! + places[0]!) < 1e-12);
-        assert.equal(swept.step.laps.length, contact ? 1 : 0);
-        // A hold acts at coincident points. The later contact acts on the
-        // facing tips, including the 0.5 mm allowance on the whole sheet.
-        assert.ok(Math.abs(gap - (contact ? 0.0025 : 0)) < 1e-12, String([contact, sign, gap]));
+        assert.equal(swept.step.laps.length, apart ? 1 : 0);
+        // A hold acts at coincident points. Only between two different points
+        // does the later contact keep the thickness, including the 0.5 mm
+        // allowance on the whole sheet.
+        assert.ok(Math.abs(gap - (apart ? 0.0025 : 0)) < 1e-12, String([contact, stays, sign, gap]));
       }
     }
   });

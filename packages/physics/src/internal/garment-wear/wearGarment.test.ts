@@ -161,16 +161,15 @@ test("two separated panels close before the joined sheet settles under gravity",
     assert.ok(Math.abs(result.value.positions[i]! - support.clearance) <= fabric.thickness);
 
   // A single frame cannot cover the required rest interval. The weight stage
-  // still finishes, so only the open panels can account for these findings.
+  // still finishes, so only the open panels can account for this finding. The
+  // sewn copies are one point, so no thickness between them opposes the stitch
+  // and every place on the way is known within the tolerance.
   const brief = wearGarment(cut, { ...support, moves: { stitches: 1 / 60 } }, left);
   assert.ok(brief.success, JSON.stringify(brief));
   assert.deepEqual(wearGarment(cut, { ...given, moves: { stitches: 1 / 60 } }, left), brief);
   assert.equal(reads, 4);
-  assert.deepEqual(brief.warnings?.map(({ severity, axis }) => [severity, axis]), [
-    ["warning", "at"], ["warning", "at"],
-  ]);
-  assert.match(brief.warnings![0]!.reason, /1 of 1 stretches of time/u);
-  assert.match(brief.warnings![1]!.reason, /still moves with/u);
+  assert.deepEqual(brief.warnings?.map(({ severity, axis }) => [severity, axis]), [["warning", "at"]], JSON.stringify(brief.warnings));
+  assert.match(brief.warnings[0]!.reason, /still moves with/u);
   for (let i: number = 1; i < brief.value.positions.length; i += 3)
     assert.ok(Math.abs(brief.value.positions[i]! - support.clearance) <= fabric.thickness);
 
