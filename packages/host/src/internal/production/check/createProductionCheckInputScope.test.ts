@@ -69,6 +69,10 @@ describe("createProductionCheckInputScope", () => {
         scope.hashInputs([]),
         /Declare the scoped input files to establish result currentness\./u,
       );
+      await assert.rejects(
+        scope.hashInputs(["../../shared"]),
+        new Error("Verification input is no file: ../../shared."),
+      );
     });
   });
 
