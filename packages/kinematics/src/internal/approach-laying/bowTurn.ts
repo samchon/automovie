@@ -1,6 +1,5 @@
 import {
   AutoMovieGeometryCubicPieceOperations,
-  AutoMovieGeometryDenseLinearAlgebraOperations,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
 
@@ -52,10 +51,6 @@ export function bowTurn(
     const { values } = sumTerms(terms, from.length, second, "right");
     return values.reduce((sum, value, c) => sum + (value - base[c]!) * way[c]!, 0) / square;
   });
-  const inner: readonly number[] = Array.from(
-    { length: PIECES - 1 },
-    (_, index) => index + 1,
-  );
   return ([[(x) => 1 - x, from], [(x) => x, to]] as readonly (readonly [(
     x: number,
   ) => number, Float64Array])[]).map((
@@ -63,10 +58,11 @@ export function bowTurn(
   ) => {
     const values: readonly number[] = done.map((x, index) => (index === 0 || index === PIECES ? 0 : AutoMovieGeometryMath.sin(part(x) * angle) / sine - part(x)));
     // Equal accelerations on both sides of each inner second.
-    const rates: readonly number[] = [0, ...AutoMovieGeometryDenseLinearAlgebraOperations.solveDenseSystem(
-      inner.map((row) => inner.map((column) => (row === column ? 4 : Math.abs(row - column) === 1 ? 1 : 0))),
-      inner.map((row) => (3 * (values[row + 1]! - values[row - 1]!)) / step),
-    )!, 0];
+    const rates: Float64Array = new Float64Array(PIECES + 1);
+    for (let row: number = 1; row < PIECES; ++row)
+      rates[row] = ((3 * (values[row + 1]! - values[row - 1]!)) / step - rates[row - 1]!) / PIVOTS[row]!;
+    for (let row: number = PIECES - 1; row > 0; --row)
+      rates[row] = rates[row]! - rates[row + 1]! / PIVOTS[row]!;
     const coefficients: Float64Array = new Float64Array(4 * PIECES);
     for (let piece: number = 0; piece < PIECES; ++piece)
       AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
@@ -81,3 +77,12 @@ export function bowTurn(
  * hundredths of a degree here for half a turn.
  */
 const PIECES: number = 12;
+
+/**
+ * Pivots of the rows of a cubic with equal pieces, which have 4 on the diagonal and 1 beside it.
+ * Entry `i` belongs to the inner second `i`.
+ */
+const PIVOTS: readonly number[] = Array.from({ length: PIECES }).reduce<readonly number[]>(
+  (found) => [...found, 4 - 1 / found.at(-1)!],
+  [Infinity],
+);

@@ -41,6 +41,7 @@ export function followMeasures(
   const { passes, staging, schedule, tracks } = timed;
   const findings: IPasses.IFinding[] = [];
   const follows: AutoMovieKinematicsMotionAddition.IFollowed[] = [];
+  let surfaced: ITimed["staging"] | undefined;
   let written: IAutoMovieStagedMotion | null | undefined;
   let tolerances: readonly AutoMovieKinematicsMotionAddition.IFactorTolerance[] | undefined;
   for (const number of numbers) {
@@ -63,7 +64,10 @@ export function followMeasures(
       findLed(timed).length > 0
     )
       continue;
-    if (written === undefined) written = write();
+    if (written === undefined) {
+      const motion: IAutoMovieStagedMotion | null = write();
+      written = motion && passes.prepareSurfaces(motion);
+    }
     if (written === null) break;
     const interval: IAutoMovieMotionInterval = {
       start: Math.max(schedule.seconds[from]!, written.interval.start),
@@ -79,9 +83,9 @@ export function followMeasures(
     )!.factor;
     const traced: ReturnType<typeof AutoMovieKinematicsMotionMeasuring.trace> = AutoMovieKinematicsMotionMeasuring.trace(
       {
-        staging: passes.prepareSurfaces(staging),
+        staging: (surfaced ??= passes.prepareSurfaces(staging)),
         schedule,
-        motion: passes.prepareSurfaces(written),
+        motion: written,
         tracks,
         statement: number,
         measure: 0,
