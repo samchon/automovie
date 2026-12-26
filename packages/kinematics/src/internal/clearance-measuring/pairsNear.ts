@@ -1,6 +1,7 @@
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import { AutoMovieKinematicsStagingReading } from "../../services/AutoMovieKinematicsStagingReading";
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
+import { bodyOfLink } from "../frame-owners/bodyOfLink";
 import type { ITravelSlice } from "./ITravelSlice";
 
 /**
@@ -17,8 +18,9 @@ export function pairsNear(
   const { bodies, first } = prepared;
   const { clearance, tolerance } = staging.staging;
   const slack: number = (clearance?.tolerance ?? tolerance.distance) / 2;
+  const none: Int32Array = first.map((): number => -1);
   if (slice === undefined || slice.pairs.length === 0)
-    return { bodies, first: first.map((): number => -1), pairs: [], slack, findings: slice?.findings ?? [] };
+    return { bodies, first: none, pairs: [], slack, findings: slice?.findings ?? [] };
 
   const { travel, findings, interval } = slice;
   const places: Float64Array = new Float64Array(7 * travel.count);
@@ -27,87 +29,77 @@ export function pairsNear(
     second === interval.start ? "right" : second === interval.end ? "left" : side,
     places,
   );
-  /** Centre and radius of the ball of each link in the world, or `null` where its body has no place. */
-  const balls: readonly (readonly [x: number, y: number, z: number, radius: number] | null)[] = staging.bodies.flatMap(
-    ({ rig }, body) =>
-      rig.links.map((_, link) => (travel.first[body]! < 0
-        ? null
-        : ballOf(first[body]! + link, travel.first[body]! + link))),
-  );
-
-  // Index `named` pairs by canonical link-pair key for O(1) lookup.
-  const namedMap: Map<string, number> = new Map();
+  const count: number = bodies.links.length;
+  /** Centre and radius of the ball of each link in the world, as far as a pair has asked for it. */
+  const balls: Float64Array = new Float64Array(4 * count);
+  const states: Uint8Array = new Uint8Array(count);
+  const asked: Map<number, number> = new Map();
   for (const { a, b, gap } of named) {
-    const from: number = first[a.body]! + a.link;
-    const to: number = first[b.body]! + b.link;
-    const key: string = from <= to ? `${from}:${to}` : `${to}:${from}`;
-    const prev: number | undefined = namedMap.get(key);
-    if (prev === undefined || gap > prev) namedMap.set(key, gap);
+    const pair: number = numberPair(first[a.body]! + a.link, first[b.body]! + b.link);
+    const known: number | undefined = asked.get(pair);
+    if (known === undefined || gap > known) asked.set(pair, gap);
   }
 
-  const pairs = slice.pairs.flatMap(
-    (
-      { pair, statement },
-    ): readonly AutoMovieKinematicsStatementMeasuring.ISolidPair[] => {
-      const [one, other] = [balls[pair.a]!, balls[pair.b]!];
-      if (one === null || other === null) return [];
-      const key: string = pair.a <= pair.b ? `${pair.a}:${pair.b}` : `${pair.b}:${pair.a}`;
-      const ownGap: number | undefined = namedMap.get(key);
-      const dx: number = one[0] - other[0];
-      const dy: number = one[1] - other[1];
-      const dz: number = one[2] - other[2];
+  const pairs: AutoMovieKinematicsStatementMeasuring.ISolidPair[] = [];
+  const read: Int32Array = none;
+  for (const { pair, statement } of slice.pairs) {
+    const { a, b, gap } = pair;
+    if (!placeBall(a) || !placeBall(b)) continue;
+    const own: number | undefined = asked.size === 0 ? undefined : asked.get(numberPair(a, b));
+    if (own === undefined) {
+      const dx: number = balls[4 * a]! - balls[4 * b]!;
+      const dy: number = balls[4 * a + 1]! - balls[4 * b + 1]!;
+      const dz: number = balls[4 * a + 2]! - balls[4 * b + 2]!;
       const apart: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      if (ownGap === undefined && apart - pair.gap > 2 * (one[3] + other[3]))
-        return [];
-      return [
-        {
-          pair: { ...pair, gap: Math.max(pair.gap, ownGap ?? pair.gap) },
-          statement: statement < 0 ? null : statement,
-          rank: staging.statements[statement]?.rank ??
-            AutoMovieKinematicsStagingReading.defaultRank({ of: "clearance" }),
-        },
-      ];
-    },
-  );
-  const read: ReadonlySet<number> = new Set(
-    pairs.flatMap(({ pair }) => [pair.a, pair.b]),
-  );
-  return {
-    bodies,
-    pairs,
-    findings,
-    slack,
-    first: first.map(
-      (begin, body) => (staging.bodies[body]!.rig.links.some((_, link) =>
-        read.has(begin + link),
-      )
-        ? begin
-        : -1),
-    ),
-  };
+      if (apart - gap > 2 * (balls[4 * a + 3]! + balls[4 * b + 3]!)) continue;
+    }
+    pairs.push({
+      pair: { ...pair, gap: Math.max(gap, own ?? gap) },
+      statement: statement < 0 ? null : statement,
+      rank: staging.statements[statement]?.rank ??
+        AutoMovieKinematicsStagingReading.defaultRank({ of: "clearance" }),
+    });
+    for (const link of [a, b]) {
+      const body: number = bodyOfLink(first, link);
+      read[body] = first[body]!;
+    }
+  }
+  return { bodies, pairs, findings, slack, first: read };
 
-  function ballOf(
-    link: number,
-    placed: number,
-  ): readonly [number, number, number, number] {
-    const [x, y, z, radius] = bodies.balls.subarray(
-      4 * link,
-      4 * link + 4,
-    ) as unknown as readonly [number, number, number, number];
-    const [px, py, pz, qx, qy, qz, qw] = places.subarray(
-      7 * placed,
-      7 * placed + 7,
-    ) as unknown as readonly [number, number, number, number, number, number, number];
-    const [tx, ty, tz] = [
-      2 * (qy * z - qz * y),
-      2 * (qz * x - qx * z),
-      2 * (qx * y - qy * x),
-    ];
-    return [
-      px + x + qw * tx + qy * tz - qz * ty,
-      py + y + qw * ty + qz * tx - qx * tz,
-      pz + z + qw * tz + qx * ty - qy * tx,
-      radius,
-    ];
+  /** The same number for both orders of a pair. */
+  function numberPair(one: number, other: number): number {
+    return one <= other ? one * count + other : other * count + one;
+  }
+
+  /** Bring the ball of a link into the world. It is `false` where the body has no place. */
+  function placeBall(link: number): boolean {
+    if (states[link] !== UNASKED) return states[link] === PLACED;
+    const body: number = bodyOfLink(first, link);
+    if (travel.first[body]! < 0) {
+      states[link] = NOWHERE;
+      return false;
+    }
+    states[link] = PLACED;
+    const own: number = 4 * link;
+    const at: number = 7 * (travel.first[body]! + link - first[body]!);
+    const x: number = bodies.balls[own]!;
+    const y: number = bodies.balls[own + 1]!;
+    const z: number = bodies.balls[own + 2]!;
+    const qx: number = places[at + 3]!;
+    const qy: number = places[at + 4]!;
+    const qz: number = places[at + 5]!;
+    const qw: number = places[at + 6]!;
+    const tx: number = 2 * (qy * z - qz * y);
+    const ty: number = 2 * (qz * x - qx * z);
+    const tz: number = 2 * (qx * y - qy * x);
+    balls[own] = places[at]! + x + qw * tx + qy * tz - qz * ty;
+    balls[own + 1] = places[at + 1]! + y + qw * ty + qz * tx - qx * tz;
+    balls[own + 2] = places[at + 2]! + z + qw * tz + qx * ty - qy * tx;
+    balls[own + 3] = bodies.balls[own + 3]!;
+    return true;
   }
 }
+
+const UNASKED: number = 0;
+const PLACED: number = 1;
+const NOWHERE: number = 2;

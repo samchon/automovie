@@ -15,7 +15,7 @@ import type { IPairTable } from "./IPairTable";
 import type { IProvenPair } from "./IProvenPair";
 import { boundApartLinks } from "./boundApartLinks";
 import { joinMeasured } from "./joinMeasured";
-import { movedLinks } from "./movedLinks";
+import { movedPairs } from "./movedPairs";
 import { openContext } from "./openContext";
 import { preparePairTable } from "./preparePairTable";
 import { provePlaced } from "./provePlaced";
@@ -23,14 +23,14 @@ import { provePlaced } from "./provePlaced";
 /**
  * Prove each pair of the bodies that are looked at, over each time in which its gap stays the same.
  *
- * A pair of which neither link has moved since the last look takes its answer from there. One
- * whose boxes stay apart by more than its gap is clear by them.
+ * A pair whose links have not moved to each other since the last look takes its answer from there.
+ * One whose boxes stay apart by more than its gap is clear by them.
  */
 export function measureClearances(
-  { last, later, moving, pieces, prepared, schedule, staging }: AutoMovieKinematicsClearanceMeasuring.IProps,
+  { ground, last, later, moving, pieces, prepared, schedule, staging }: AutoMovieKinematicsClearanceMeasuring.IProps,
   bound: typeof boundApartLinks = boundApartLinks,
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[], readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[]> {
-  const context: IMeasureContext = openContext({ staging, schedule, pieces });
+  const context: IMeasureContext = ground?.open(pieces) ?? openContext({ staging, schedule, pieces });
   const { motion } = context;
   const { during, times }: IPairTable = preparePairTable(
     context,
@@ -39,12 +39,16 @@ export function measureClearances(
       interval.start,
       interval.end,
     ]),
+    ground?.pairs,
   );
-  const isMoved: ReturnType<typeof movedLinks> = movedLinks(
+  const isMoved: ReturnType<typeof movedPairs> = movedPairs(
     staging,
     last?.pieces ?? null,
     pieces,
   );
+  let lookedAt: IAutoMovieMotionInterval | undefined;
+  let looked: ReadonlySet<number> = new Set();
+  let waited: ReadonlySet<number> = new Set();
   const knownNumeric: Map<number, AutoMovieKinematicsClearanceMeasuring.IMeasured[]> = new Map();
   const knownFallback: Map<string, AutoMovieKinematicsClearanceMeasuring.IMeasured[]> = new Map();
   for (const one of last?.measured ?? []) {
@@ -116,26 +120,33 @@ export function measureClearances(
         }
     )[] = [];
     const apartBodies: Set<number> = new Set();
-    const nUnits: number = units.length;
-    for (let i: number = 0; i < nUnits; ++i) {
+    // Units that wait for their movement are asked by nobody here, and two of others by nobody at all.
+    const seen: number[] = [];
+    const ownSeen: number[] = [];
+    for (let i: number = 0; i < units.length; ++i) {
+      const { body } = units[i]!;
+      if (open.has(body)) continue;
+      seen.push(i);
+      if (own.has(body)) ownSeen.push(i);
+    }
+    // Both lists rise, so what lies behind a unit begins farther on for each one.
+    let nextSeen: number = 0;
+    let nextOwn: number = 0;
+    for (const i of seen) {
+      ++nextSeen;
       const a: ISolidUnit = units[i]!;
-      if (open.has(a.body)) continue;
       const aOwn: boolean = own.has(a.body);
-      const aUnmoved: boolean = !isMoved(a.body, a.link);
-      const row: readonly number[] | undefined = others?.(i);
-      for (let k: number = row === undefined ? i + 1 : 0; k < (row?.length ?? nUnits); ++k) {
-        const j: number = row === undefined ? k : row[k]!;
+      if (aOwn) ++nextOwn;
+      const row: readonly number[] = others?.(i) ?? (aOwn ? seen : ownSeen);
+      for (let k: number = others !== undefined ? 0 : aOwn ? nextSeen : nextOwn; k < row.length; ++k) {
+        const j: number = row[k]!;
         if (j <= i) continue;
         const b: ISolidUnit = units[j]!;
         if ((!aOwn && !own.has(b.body)) || open.has(b.body)) continue;
         const law: IPairLaw | string | null = lawOf(a, b);
         // Where nobody states a distance the report says so. There is nothing to keep here.
         if (law === null || typeof law === "string") continue;
-        if (
-          aUnmoved &&
-          !isMoved(b.body, b.link) &&
-          wasAsked(a.body, b.body, interval)
-        ) {
+        if (wasAsked(a.body, b.body, interval) && !isMoved(a, b)) {
           const packed: number = packPair(a.body, a.link, b.body, b.link);
           let entries: readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[] | undefined;
           let fallbackKey: string = "";
@@ -253,20 +264,15 @@ export function measureClearances(
   return { success: true, value: joinMeasured(measured) };
 
   /** Whether the last look has seen two bodies over this whole time. */
-  function wasAsked(
-    a: number,
-    b: number,
-    { start, end }: IAutoMovieMotionInterval,
-  ): boolean {
+  function wasAsked(a: number, b: number, time: IAutoMovieMotionInterval): boolean {
     if (last === null) return false;
-    const isOf = (
-      { body }: AutoMovieKinematicsClearanceMeasuring.ISpan,
-    ): boolean => body === a ||
-      body === b;
-    return (
-      last.moving.some((one) => isOf(one) && one.interval.start <= start && end <= one.interval.end) &&
-      !last.later.some((one) => isOf(one) && one.interval.start < end && start < one.interval.end)
-    );
+    if (time !== lookedAt) {
+      lookedAt = time;
+      const { start, end } = time;
+      looked = new Set(last.moving.filter((one) => one.interval.start <= start && end <= one.interval.end).map(({ body }) => body));
+      waited = new Set(last.later.filter((one) => one.interval.start < end && start < one.interval.end).map(({ body }) => body));
+    }
+    return (looked.has(a) || looked.has(b)) && !waited.has(a) && !waited.has(b);
   }
 }
 

@@ -1,0 +1,245 @@
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedRelation,
+} from "@automovie/interface";
+
+import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
+import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
+import { existenceEdges } from "../motion-measuring/existenceEdges";
+import { isStill } from "../staged-motion/isStill";
+import type { IPairLaw } from "../staging-reporting/IPairLaw";
+import type { IPairMeeting } from "../staging-reporting/IPairMeeting";
+import type { IPairRules } from "../staging-reporting/IPairRules";
+import type { ISolidUnit } from "../staging-reporting/ISolidUnit";
+import type { ITouch } from "../staging-reporting/ITouch";
+import { findMeetings } from "../staging-reporting/findMeetings";
+import { groupBodies } from "../staging-reporting/groupBodies";
+import { pairLaw } from "../staging-reporting/pairLaw";
+import { prepareTouches } from "../staging-reporting/prepareTouches";
+import { splitSolids } from "../staging-reporting/splitSolids";
+import type { IPairGround } from "./IPairGround";
+import type { IPairTable } from "./IPairTable";
+import { indexMeetings } from "./indexMeetings";
+import { pairLinks } from "./pairLinks";
+
+/**
+ * Prepare what the pairs of every movement of one staging at its seconds have in common.
+ *
+ * The staging and its seconds say which solids are told apart, which meetings hold and what a relation
+ * brings together. A movement decides only which goals end in a touch. So the law of a pair is decided
+ * once for each set of bodies, meetings and touches, however many times and movements ask for it.
+ *
+ * @param context Any motion of the staging at its seconds.
+ * @param rigs What the rig of each body states between its own solids.
+ */
+export function preparePairGround(
+  context: IMeasureContext,
+  rigs: readonly (readonly AutoMovieKinematicsClearanceMeasuring.IRule[])[],
+): IPairGround {
+  const { motion, staging } = context;
+  const meetings: readonly IPairMeeting[] = findMeetings(context);
+  const onlyMeetings: boolean = staging.staging.clearance === null && rigs.every(
+    (rules: readonly AutoMovieKinematicsClearanceMeasuring.IRule[]): boolean => rules.length === 0,
+  );
+  const all: readonly ISolidUnit[] = staging.bodies.flatMap(({ rig }, body) => {
+    const sets = meetings.flatMap(({ a, b }) => [...a.parts, ...b.parts]).filter((
+      part,
+    ) => part.body === body).map(
+      ({ solids }) => [...solids],
+    );
+    const rules = rigs[body]!.flatMap(({ a, b }) => [a.solids, b.solids]);
+    return splitSolids(
+      body,
+      rig,
+      [...sets, ...rules].filter(({ length }) => length > 0),
+    );
+  });
+  const numbers: ReadonlyMap<ISolidUnit, number> = new Map(all.map((unit, number) => [unit, number]));
+  const cuts: readonly number[] = [...new Set([
+    ...motion.bodies.flatMap(existenceEdges),
+    ...meetings.flatMap(({ interval }) => endsOf(interval)),
+    // What a body carries belongs to its group, and changes with the relations.
+    ...(meetings.length > 0 ? motion.relations.flatMap(({ interval }) => endsOf(interval)) : []),
+  ])].sort((a, b) => a - b);
+  // A share that goes over within a relation changes what is carried between two of these seconds.
+  const isSteady: boolean = meetings.every(({ a, b }) => !a.carried && !b.carried) ||
+    motion.relations.every(({ lead }: IAutoMovieStagedRelation): boolean => lead < 0 || isStill(motion.curves[lead]!.coefficients, 1));
+  const stages: (IStage | undefined)[] = [];
+  const named: Map<ITouch, number> = new Map();
+  const listed: Map<IPairTable.IDuring, Map<string, readonly AutoMovieKinematicsClearanceMeasuring.IStagePair[]>> = new Map();
+  let first: Int32Array | undefined;
+
+  return {
+    all,
+    meetings,
+    cuts,
+    touchesOf: prepareTouches(context),
+    during: (second, touches) => {
+      const near: readonly ITouch[] = touches.filter(({ interval }) => holds(interval, second));
+      const { known, meetings: active, present, units }: IStage = stageAt(second);
+      const key: string = near.map((touch) => `${numberOf(touch)}${placeOf(touch, second)}`).join();
+      let found: IPairTable.IDuring | undefined = known.get(key);
+      if (found === undefined) {
+        found = prepare({ staging, rigs, second, touches: near, meetings: active }, present, units);
+        known.set(key, found);
+      }
+      return found;
+    },
+    pairsOf: (during, moves) => {
+      let known: Map<string, readonly AutoMovieKinematicsClearanceMeasuring.IStagePair[]> | undefined = listed.get(during);
+      if (known === undefined) {
+        known = new Map();
+        listed.set(during, known);
+      }
+      const key: string = moves.map((one): string => (one ? "1" : "0")).join("");
+      let pairs: readonly AutoMovieKinematicsClearanceMeasuring.IStagePair[] | undefined = known.get(key);
+      if (pairs === undefined) {
+        first ??= firstLinks();
+        pairs = pairLinks(during, moves, first);
+        known.set(key, pairs);
+      }
+      return pairs;
+    },
+  };
+
+  /** Number of the first link of each body among all links. */
+  function firstLinks(): Int32Array {
+    let count: number = 0;
+    return Int32Array.from(staging.bodies, ({ rig }): number => {
+      const own: number = count;
+      count += rig.links.length;
+      return own;
+    });
+  }
+
+  function numberOf(touch: ITouch): number {
+    const known: number | undefined = named.get(touch);
+    if (known !== undefined) return known;
+    named.set(touch, named.size);
+    return named.size - 1;
+  }
+
+  /** What exists and which meetings hold around a second. On a cut itself both sides count, so nothing is kept there. */
+  function stageAt(second: number): IStage {
+    let low: number = 0;
+    let high: number = cuts.length;
+    while (low < high) {
+      const middle: number = (low + high) >>> 1;
+      if (cuts[middle]! < second) low = middle + 1;
+      else high = middle;
+    }
+    if (!isSteady || cuts[low] === second) return stand(second);
+    const known: IStage | undefined = stages[low];
+    if (known !== undefined) return known;
+    const stage: IStage = stand(second);
+    stages[low] = stage;
+    return stage;
+  }
+
+  function stand(second: number): IStage {
+    const present: readonly number[] = [...motion.bodies.keys()].filter(
+      (body) => motion.bodies[body]!.exists.some((one) => holds(one, second)),
+    );
+    return {
+      present,
+      units: all.filter(({ body }) => present.includes(body)),
+      meetings: meetings.filter(({ interval }) => holds(interval, second)).map(
+        (one) => ({
+          ...one,
+          bodiesA: groupBodies(context, one.a, second, "right"),
+          bodiesB: groupBodies(context, one.b, second, "right"),
+        }),
+      ),
+      known: new Map(),
+    };
+  }
+
+  function prepare(
+    rules: IPairRules,
+    present: readonly number[],
+    units: readonly ISolidUnit[],
+  ): IPairTable.IDuring {
+    const laws: Map<number, IPairLaw | string | null> = new Map();
+    let partners: ((unit: number) => readonly number[]) | undefined;
+    return {
+      present,
+      units,
+      ...(onlyMeetings
+        ? {
+            candidates: (): ((unit: number) => readonly number[]) => {
+              partners ??= indexMeetings(units, rules.meetings);
+              return partners;
+            },
+          }
+        : {}),
+      lawOf: (a, b) => {
+        const one: number | undefined = numbers.get(a);
+        const other: number | undefined = numbers.get(b);
+        if (one === undefined || other === undefined) return decide(rules, a, b);
+        const pair: number = one * all.length + other;
+        let law: IPairLaw | string | null | undefined = laws.get(pair);
+        if (law === undefined) {
+          law = decide(rules, a, b);
+          laws.set(pair, law);
+        }
+        return law;
+      },
+    };
+  }
+
+  function decide(rules: IPairRules, a: ISolidUnit, b: ISolidUnit): IPairLaw | string | null {
+    const law: IPairLaw | string | null = pairLaw(rules, a, b);
+    if (
+      law !== null &&
+      typeof law !== "string" &&
+      law.statement === -1 &&
+      law.type === "solid" &&
+      staging.staging.clearance === null &&
+      !hasRigRule(rigs, a, b)
+    )
+      return a.body === b.body ? null : "clearance";
+    return law;
+  }
+}
+
+/** What exists and which meetings hold between two cuts, with what was decided there. */
+interface IStage extends Pick<IPairTable.IDuring, "present" | "units">, Pick<IPairRules, "meetings"> {
+  /** What was prepared for each set of touches. */
+  readonly known: Map<string, IPairTable.IDuring>;
+}
+
+/** Whether a second lies before, in or behind the touch itself. Its law reads nothing else of the time. */
+function placeOf({ core }: ITouch, second: number): string {
+  if (second < core.start) return "b";
+  return second > core.end ? "a" : "c";
+}
+
+function holds({ start, end }: IAutoMovieMotionInterval, second: number): boolean {
+  return start <= second && second <= end;
+}
+
+function endsOf({ start, end }: IAutoMovieMotionInterval): readonly number[] {
+  return [start, end];
+}
+
+/** Whether a same-body pair has a declared rig relation covering both units. */
+function hasRigRule(
+  rigs: readonly (readonly AutoMovieKinematicsClearanceMeasuring.IRule[])[],
+  a: ISolidUnit,
+  b: ISolidUnit,
+): boolean {
+  if (a.body !== b.body) return false;
+  const covers = (
+    parts: AutoMovieKinematicsClearanceMeasuring.IParts,
+    unit: ISolidUnit,
+  ): boolean =>
+    parts.links.includes(unit.link) ||
+    unit.numbers.every((number) => parts.solids.includes(number));
+  for (const rule of rigs[a.body]!)
+    if (
+      (covers(rule.a, a) && covers(rule.b, b)) ||
+      (covers(rule.a, b) && covers(rule.b, a))
+    )
+      return true;
+  return false;
+}

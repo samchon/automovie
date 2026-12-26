@@ -20,15 +20,20 @@ import { askedTime } from "./askedTime";
 import { statementBodies } from "./statementBodies";
 
 /**
- * Find which links may touch each other and when.
+ * Prepare to tell which links may touch each other and when, in any movement at the same seconds.
  *
  * A relation joins the links of its frames and a goal brings its frame to another one.
  * Their approaches and departures extend to the next decision about either body.
  * A passage permits overlap only during its declared meeting. The pair law handles it.
  *
- * A goal whose links keep the distance at its moment means no touch.
+ * A goal whose links keep the distance at its moment means no touch. That is all that a movement
+ * decides, so the touches themselves are found once and every movement gets the same ones.
+ *
+ * @param context Any motion of the staging at its seconds.
  */
-export function findTouches(context: IMeasureContext): readonly ITouch[] {
+export function prepareTouches(
+  context: IMeasureContext,
+): (context: IMeasureContext) => readonly ITouch[] {
   const { motion, staging } = context;
   const decisions: readonly IDecision[] = staging.statements.flatMap(
     (resolved) => findDecisions(context, resolved),
@@ -62,16 +67,19 @@ export function findTouches(context: IMeasureContext): readonly ITouch[] {
       ? [{ a, b, interval: widen(core, [...a, ...b]), core, by, depth }]
       : [];
 
-  return [
-    ...motion.relations.flatMap(({ a, b, interval }) => join("relation", linksOf(a), linksOf(b), interval, depthOf(context, a) + depthOf(context, b))),
-    ...staging.statements.flatMap((resolved) => {
-      if (resolved.statement.type !== "goal") return [];
-      const { aim } = resolved.statement as AutoMovieResolvedNumbers<IAutoMovieStagingGoal>;
-      const time = askedTime(context, resolved);
-      if (aim.type !== "frame" || typeof time === "string") return [];
-      const [a, b] = resolved.frames.map(linksOf);
-      return meet(context, a!, b!, time.interval.start) ? join("goal", a!, b!, time.interval, 0) : [];
-    }),
+  const relations: readonly ITouch[] = motion.relations.flatMap(({ a, b, interval }) =>
+    join("relation", linksOf(a), linksOf(b), interval, depthOf(context, a) + depthOf(context, b)));
+  const goals: readonly ITouch[] = staging.statements.flatMap((resolved) => {
+    if (resolved.statement.type !== "goal") return [];
+    const { aim } = resolved.statement as AutoMovieResolvedNumbers<IAutoMovieStagingGoal>;
+    const time = askedTime(context, resolved);
+    if (aim.type !== "frame" || typeof time === "string") return [];
+    const [a, b] = resolved.frames.map(linksOf);
+    return join("goal", a!, b!, time.interval, 0);
+  });
+  return (movement) => [
+    ...relations,
+    ...goals.filter(({ a, b, core }) => meet(movement, a, b, core.start)),
   ];
 }
 
@@ -140,7 +148,6 @@ function meet(
   b: readonly ITouchLink[],
   second: number,
 ): boolean {
-  if (a.length === 0 || b.length === 0) return false;
   const { clearance, tolerance } = context.staging.staging;
   const set = (links: readonly ITouchLink[]): IAutoMovieResolvedSet => ({
     parts: links.map(({ body, link }) => ({

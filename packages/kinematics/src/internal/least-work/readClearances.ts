@@ -35,7 +35,7 @@ export function readClearances(
     if (time.start > time.end) continue;
     const of: IAutoMovieStagingOpponent = opponentOf(pair);
     if (pair.answer === "clear")
-      holds.push({ of, interval: time, by: "samples" });
+      holds.push({ of, interval: time, by: "proof" });
     else if (pair.answer === "untested")
       untested.push({ of, interval: time, missing: pair.missing ?? "The distance was not read." });
     else {

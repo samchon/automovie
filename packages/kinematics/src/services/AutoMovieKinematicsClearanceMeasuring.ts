@@ -15,6 +15,7 @@ import type {
   AutoMoviePhysicsClearanceProof,
 } from "@automovie/physics";
 
+import type { IMovementGround } from "../internal/clearance-measuring/IMovementGround";
 import { joinSolids } from "../internal/clearance-measuring/joinSolids";
 import { measureClearances } from "../internal/clearance-measuring/measureClearances";
 import { prepareReader } from "../internal/clearance-measuring/prepareReader";
@@ -41,6 +42,12 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
 
     /** What `prepare` has found for the rigs of its bodies. */
     readonly prepared: IPrepared;
+
+    /**
+     * What all movements of this staging at these seconds have in common, where somebody measures
+     * several of them. Absent, it is found for this one.
+     */
+    readonly ground?: IMovementGround;
   }
 
   /** What follows from the rigs of all bodies alone. */
@@ -95,7 +102,7 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
 
     /**
      * An earlier look at the same staging and seconds, or `null`. A pair that was looked at there
-     * and of which neither link has moved since then keeps its answer.
+     * and whose links have not moved to each other since then keeps its answer.
      */
     readonly last: ILast | null;
   }
