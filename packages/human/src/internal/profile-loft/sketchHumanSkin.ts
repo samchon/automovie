@@ -50,8 +50,8 @@ export function sketchHumanSkin(
     ? prepareHumanSections(joints, measures, forms, parts.sections, factories, accuracyMm, notes)
     : undefined;
   // The head and the trunk meet on one neck, whose throat leaves the chin its floor.
-  const { end } = floorHumanChin(readHumanJoint(joints, "leftEye"), measures, head);
-  const trunk: IHumanTrunk = layHumanTrunk(joints, measures, notes, (body?.left ?? forms)?.trunk, end);
+  const floor: ReturnType<typeof floorHumanChin> = floorHumanChin(readHumanJoint(joints, "leftEye"), measures, head);
+  const trunk: IHumanTrunk = layHumanTrunk(joints, measures, notes, (body?.left ?? forms)?.trunk, floor);
   const face: IHumanFace = drawHumanFace(joints, measures, head, trunk.neck, notes, forms, parts?.ears, factories, accuracy, features);
   return {
     ...(features && { features }),

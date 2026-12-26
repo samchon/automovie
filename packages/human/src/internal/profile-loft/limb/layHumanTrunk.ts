@@ -1,5 +1,6 @@
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 
+import type { IHumanChinFloor } from "../face/IHumanChinFloor";
 import { noteHumanGirths } from "../noteHumanGirths";
 import { readHumanJoint } from "../readHumanJoint";
 import { HUMAN_TRUNK_FORM } from "./HUMAN_TRUNK_FORM";
@@ -33,11 +34,11 @@ type IMeasures = IHumanGirths
  *
  * @param joints Joints of the person, in millimetres: left, up and forward.
  * @param notes Takes what the trunk does not reach.
- * @param throatEnd Foremost place at which the throat may meet the floor under the person's chin, in millimetres.
+ * @param floor Floor under the person's chin, before whose end the throat may not meet it.
  */
 export function layHumanTrunk(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, body: IMeasures,
-  notes: IAutoMovieConstructionDiagnostic[] = [], form: IHumanLimbForm = HUMAN_TRUNK_FORM, throatEnd?: AutoMovieVector3Tuple,
+  notes: IAutoMovieConstructionDiagnostic[] = [], form: IHumanLimbForm = HUMAN_TRUNK_FORM, floor?: Pick<IHumanChinFloor, "way" | "end">,
 ): IHumanTrunk {
   const [hips, root, atlas, foot] = ["hips", "neck", "atlas", "leftFoot"].map((name) => readHumanJoint(joints, name)) as
     [AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple];
@@ -46,7 +47,7 @@ export function layHumanTrunk(
   let busted: IHumanLimbForm = hip;
   for (let round: number = 1; ; ++round) {
     // The neck needs the chest under it, and the tape down to the bust starts at the neck.
-    const necked: IHumanLimbForm = layHumanNeckBase(busted, way, body, undefined, throatEnd);
+    const necked: IHumanLimbForm = layHumanNeckBase(busted, way, body, undefined, floor);
     const waist: number = necked.stations.findIndex(({ section }) => section === "waist");
     const told: IAutoMovieConstructionDiagnostic[] = [];
     const next: IHumanLimbForm = layHumanBust(busted, way, {
@@ -58,7 +59,7 @@ export function layHumanTrunk(
     notes.push(...told);
     break;
   }
-  const laid: IHumanLimbForm = layHumanNeckBase(busted, way, body, noteHumanGirths(notes, "trunk"), throatEnd);
+  const laid: IHumanLimbForm = layHumanNeckBase(busted, way, body, noteHumanGirths(notes, "trunk"), floor);
   const joint: number = way.length - 2;
   // The nape runs freely from the chest up to cervicale, so only the fit of the whole trunk gives the trunk's own neck.
   const tube: IHumanLimbTube = prepareHumanLimbTube(laid, way, AHEAD, body, noteHumanGirths(notes, "trunk"), undefined, true);

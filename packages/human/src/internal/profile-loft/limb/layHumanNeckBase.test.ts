@@ -76,6 +76,16 @@ describe("layHumanNeckBase", (): void => {
     assert.ok(Math.abs(before - front) < CALLIPER, `${before} for ${front}`);
   });
 
+  test("falls back from the chest to the notch all the way and without a corner", (): void => {
+    const { form, tube } = lay();
+    const [from, to]: [number, number] = [form.stations.find(({ section }) => section === "chest")!.place, placeOf(form, "suprasternale")];
+    const line: AutoMovieVector3Tuple[] = Array.from({ length: 11 }, (_, i) => tube.at(from + (to - from) * i / 10, 90));
+    const leans: number[] = line.slice(1).map(([, y, z], i) => Math.atan2(line[i]![2] - z, y - line[i]![1]) * 180 / Math.PI);
+    assert.ok(leans.every((lean) => lean > 0), leans.join(" "));
+    // Own: 5 degrees within a tenth of the way, some 15 mm. The breast wanes and the notch begins on it, and neither is a corner.
+    assert.ok(leans.slice(1).every((lean, i) => Math.abs(lean - leans[i]!) <= 5), leans.join(" "));
+  });
+
   test.each([
     ["throat straight from the notch", "suprasternale", 90], ["nape straight from the back point", "cervicale", -90],
   ] as const)("runs the %s through the neck's own section", (_, level, direction): void => {
@@ -137,7 +147,10 @@ describe("layHumanNeckBase", (): void => {
     const { body, form, tube } = lay();
     const place: number = neckOf(form);
     const [, y, z]: AutoMovieVector3Tuple = tube.at(place, 90);
-    const under = (end: number): IHumanLimbForm => layHumanNeckBase(HUMAN_TRUNK_FORM, WAY, body, undefined, [0, y, end]);
+    const [, low, notch]: AutoMovieVector3Tuple = tube.at(placeOf(form, "suprasternale"), 90);
+    // The throat runs on from the section to a level floor, so its end lies well over the tape.
+    const under = (end: number): IHumanLimbForm => layHumanNeckBase(HUMAN_TRUNK_FORM, WAY, body, undefined,
+      { way: [0, 0, -1], end: [0, y + 0.5 * (y - low), end + 0.5 * (end - notch)] });
     assert.deepEqual(under(z + 1), form);
     const { at }: IHumanLimbTube = prepareHumanLimbTube(under(z - 6), WAY, AHEAD, body, undefined, undefined, true);
     const throat: number = at(place, 90)[2];
@@ -145,6 +158,20 @@ describe("layHumanNeckBase", (): void => {
     const ring: AutoMovieVector3Tuple[] = Array.from({ length: 73 }, (_, i) => at(place, 5 * i));
     const girth: number = ring.slice(1).reduce((sum, [x, , ahead], i) => sum + Math.hypot(x - ring[i]![0], ahead - ring[i]![2]), 0);
     assert.ok(Math.abs(girth - body.neckCircumference) <= BUDGET, `${girth} for ${body.neckCircumference}`);
+  });
+
+  test("has the neck's own section under the end of the throat, and over cervicale however low the chin hangs", (): void => {
+    const { body, form, tube } = lay();
+    const [, , z]: AutoMovieVector3Tuple = tube.at(neckOf(form), 90);
+    // On an upright neck the section is level. The floor starts at the chin and falls back to the throat, which is nearly upright.
+    for (const [chin, meets] of [[1425 + 8, 1425], [1400 + 8, 1400]] as const) {
+      const laid: IHumanLimbForm = layHumanNeckBase(HUMAN_TRUNK_FORM, WAY, body, undefined, { way: [0, -0.2, -0.98], end: [0, chin, z + 8 * 0.98 / 0.2] });
+      const { at }: IHumanLimbTube = prepareHumanLimbTube(laid, WAY, AHEAD, body, undefined, undefined, true);
+      const own: number = at(neckOf(laid), 90)[1];
+      // ESTIMATE: 10 mm under the end of the throat the round of the chin has run out.
+      if (meets - 10 > body.cervicaleHeight) assert.ok(Math.abs(own - (meets - 10)) < BUDGET, `${own} for ${meets - 10}`);
+      assert.ok(own > body.cervicaleHeight, `${own} over ${body.cervicaleHeight}`);
+    }
   });
 
   test("tells of a tape that no breadth reaches and draws the nearest one", (): void => {

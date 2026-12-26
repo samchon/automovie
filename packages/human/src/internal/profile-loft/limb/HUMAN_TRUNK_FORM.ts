@@ -43,16 +43,20 @@ export const HUMAN_TRUNK_FORM: IHumanLimbForm = {
     inguinalCrease: { place: 0.007, direction: 61.4, tissue: "fold", height: 0.12, above: 0.22, below: 0.24, width: 18, paired: true },
     buttock: { place: 0.196, direction: 306, tissue: "muscle", height: 0.20, above: 0.612, below: 0.999, width: 28, paired: true, sex: { female: 1, male: 0.90 } },
     glutealCleft: { place: 0.145, direction: 270, tissue: "fold", height: 0.86, above: 1.233, below: 0.277, width: 10 },
-    iliacCrest: { place: 1.07, direction: 31.7, tissue: "bone", bone: "bicristalBreadth", height: 0.078, above: 0.282, below: 0.4, width: 50.3, paired: true },
     belly: { place: 0.67, direction: 90, tissue: "fat", height: 0.30, above: 0.45, below: 0.7, width: 45 },
     navel: { place: 1.057, direction: 90, tissue: "fold", height: 0.724, above: 0.089, below: 0.1, width: 8.6 },
     rectus: { place: 1.42, direction: 68.4, tissue: "muscle", height: 0.096, above: 0.251, below: 0.999, width: 17, paired: true },
-    costalArch: { place: 1.56, direction: 41.5, tissue: "bone", bone: "biacromialBreadth", height: 0.067, above: 0.495, below: 0.213, width: 48, paired: true },
-    // The furrow ends below the seventh cervical vertebra, whose spine stands out under the skin.
-    spinalFurrow: { place: 1.607, direction: 270, tissue: "fold", height: 0.999, above: 1.107, below: 1, width: 18.7 },
+    // The margin of the ribs ends over the hollow of the belly, and upwards the ribs run on to the chest. The angle between both margins stays free.
+    costalArch: { place: 1.56, direction: 41.5, tissue: "bone", bone: "biacromialBreadth", height: 0.03, above: 0.213, below: 0.495, width: 25, paired: true },
+    // The furrow ends below the seventh cervical vertebra, whose spine stands out under the skin. ESTIMATE: 4 to 7 mm deep
+    // between the blades and 6 to 9 at the last ribs of an average woman, 1 to 3 more on a man.
+    spinalFurrow: { place: 1.607, direction: 270, tissue: "fold", height: 0.65, above: 1.107, below: 1, width: 18.7 },
     latissimus: { place: 1.98, direction: 343, tissue: "muscle", height: 0.16, above: 0.374, below: 0.362, width: 18.5, paired: true },
-    scapula: { place: 2.286, direction: 320.1, tissue: "bone", bone: "biacromialBreadth", height: 0.037, above: 0.6, below: 0.309, width: 17.7, paired: true },
-    trapezius: { place: 2.853, direction: 313.7, tissue: "muscle", height: 0.152, above: 0.304, below: 0.196, width: 19, paired: true },
+    // ESTIMATE: the skin over the blade lies 8 to 13 mm behind that over the spine on a woman and 9 to 15 on a man, farthest
+    // 70 to 90 mm beside it, and falls by 5 to 9 under the lower angle. The angles lie 151 and 186 mm apart (PMC8557038, PMC6078251).
+    scapula: { place: 2.25, direction: 308, tissue: "bone", bone: "biacromialBreadth", height: 0.038, above: 0.22, below: 0.35, width: 14, paired: true },
+    // ESTIMATE: the muscle is thickest between the spine and the blade. On the edge of the shoulder it would bend the back in one corner.
+    trapezius: { place: 2.703, direction: 302, tissue: "muscle", height: 0.08, above: 0.4, below: 0.35, width: 22, paired: true },
     // `layHumanNeckBase` lays the sides over the acromion and the edge of the trapezius from the person's own points.
     pectoral: { place: 2.425, direction: 20, tissue: "muscle", height: 0.105, above: 0.24, below: 0.36, width: 41.6, paired: true },
     // The muscle is 11.9 mm thick in untrained young men (https://intjexersci.com/files/ijes/vol13/iss6/12.pdf), and it lifts the skin by no more.

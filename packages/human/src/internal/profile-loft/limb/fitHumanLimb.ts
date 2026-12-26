@@ -26,6 +26,10 @@ const LEAST: number = 0.25;
 const TIGHTEST: readonly number[] = [0.25, 0.5, 0.75, 1];
 /** Degrees beside an axis at which the farthest point of a section is looked for. Between two of them a round of 90 mm hides 0.03 mm at most. */
 const ASIDE: readonly number[] = Array.from({ length: 31 }, (_, i) => 3 * i - 45);
+/** Way to both sides of the waist, in bones, over which its girth must not fall. */
+const LEVEL: number = 0.02;
+/** Millimetres of girth for a bone beside the waist that pass for level. The flattest waist, 5 mm less than the ribs, then lies within 1 mm of its height. */
+const LEAN: number = 1;
 const SPANS: readonly [string, string] = ["Breadth", "Depth"];
 const CHEST: readonly [string, string] = ["chestBreadth", "chestDepth"];
 
@@ -82,7 +86,10 @@ function interpolateIntermediateSections(stations: IHumanLimbForm.IStation[]): v
   const [low, high]: (IHumanLimbForm.IStation | undefined)[] = [stations[chest!], stations[notch!]];
   for (let j: number = chest! + 1; j < notch!; ++j) {
     const t: number = (stations[j]!.place - low!.place) / (high!.place - low!.place);
-    stations[j] = { ...stations[j]!, square: (1 - t) * low!.square + t * high!.square };
+    stations[j] = {
+      ...stations[j]!, square: (1 - t) * low!.square + t * high!.square,
+      ...(high!.squareAhead !== undefined && { squareAhead: (1 - t) * low!.square + t * high!.squareAhead }),
+    };
   }
 }
 
@@ -97,6 +104,9 @@ function interpolateIntermediateSections(stations: IHumanLimbForm.IStation[]): v
  * the two is known, the tape sets the radius and that one the ratio. The tape over the
  * bust sets the projection of the breasts, which is never negative, and their
  * points stand on the section as far apart as the person's do.
+ *
+ * The waist is taken where the trunk is narrowest. Where its tape is shorter than those beside it, the sides pass it
+ * with the slope that makes it the least one, whatever the marks beside it add.
  *
  * The breadth and the depth of the chest are taken over the breasts. With the tape over
  * the bust they set its section as those of the waist do, and the breasts stand out by
@@ -151,7 +161,7 @@ export function fitHumanLimb(
         inner = beside - drawn;
       }
       if (outside !== undefined) {
-        const drawn: number = (beside === undefined ? whole.radius(place, 180) : reachSection(whole, place, 180)) - whole.middle(place)[0];
+        const drawn: number = reachSection(whole, place, 180) - whole.middle(place)[0];
         misses.push(weigh("the outer side", place, outside, drawn, CALLIPER));
         outer = outside - drawn;
       }
@@ -181,6 +191,7 @@ export function fitHumanLimb(
         // Between two sides that the median sets, a tape has nothing left to size.
         if (median.front !== undefined && median.behind !== undefined) return;
       }
+      if (alone) return;
       // The breadth and the depth over the breasts size this one below.
       if (i === ribs && !held[i]) return;
       const own: readonly (number | undefined)[] | undefined = sections[i];
@@ -188,6 +199,13 @@ export function fitHumanLimb(
       const drawn: number = Math.min(tapeHumanSkin(sampled), ...(least ? TIGHTEST.map((share) => tapeHumanSkin(sampleSection(cut, place + share * least))) : []));
       const error: number = girths[i]! - drawn;
       misses.push(weigh(owns[i] ?? Object.keys(girth).join(" with "), place, girths[i]!, drawn, TOLERANCE));
+      // The waist is the least section between the crest and the ribs. The marks beside it would take that to another height, so its sides lean against them.
+      if (section === "waist" && girths[i]! < Math.min(girths[i - 1] ?? 0, girths[i + 1] ?? 0)) {
+        const [below, above]: [number, number] = [tapeHumanSkin(sampleSection(cut, place - LEVEL)), tapeHumanSkin(sampleSection(cut, place + LEVEL))];
+        const rise: number = (above - below) / (2 * LEVEL);
+        misses.push({ measure: owns[i] ?? Object.keys(girth).join(" with "), place, asked: girths[i]!, drawn: Math.min(below, above), off: Math.abs(rise) / LEAN, yields: false });
+        next.stations[i] = { ...next.stations[i]!, lean: (stations[i]!.lean ?? 0) - rise / Math.PI };
+      }
       if (!own) {
         next.radii[i] = radii[i]! + error / (2 * Math.PI);
         return;

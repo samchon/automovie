@@ -79,8 +79,8 @@ export function humanJawJoint(
     const trunk: IHumanLimbForm | undefined = sections.length
       ? prepareHumanSections(joints, measures, undefined, sections, factories, 1000 * construction.accuracy, []).left.trunk
       : undefined;
-    const { end } = floorHumanChin(readHumanJoint(joints, "leftEye"), measures, head);
-    const laid: IHumanHead = layHumanHead(joints, measures, head, layHumanTrunk(joints, measures, [], trunk, end).neck, notes, prepareHumanHeadForm(features));
+    const floor: ReturnType<typeof floorHumanChin> = floorHumanChin(readHumanJoint(joints, "leftEye"), measures, head);
+    const laid: IHumanHead = layHumanHead(joints, measures, head, layHumanTrunk(joints, measures, [], trunk, floor).neck, notes, prepareHumanHeadForm(features));
     const { stomion, landmarks: { labraleSuperius } } = laid;
     const accuracy: number = humanMouthAccuracy(construction.accuracy);
     const sex: number = humanBodyAnatomySexOf(parameters) === "female" ? 1 : -1;

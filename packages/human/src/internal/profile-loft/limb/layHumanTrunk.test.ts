@@ -194,12 +194,14 @@ describe.each(PEOPLE)("layHumanTrunk of %s", (_, params): void => {
     assert.ok(slopes.every((slope, i) => slope - least[i]! <= 0.1), `leans by ${slopes.map((slope) => slope.toFixed(2)).join(" ")}`);
   });
 
-  test("has one waist between the crest of the pelvis and the chest", (): void => {
+  test("has one waist between the high hip and the chest, or one belly and one hollow at the ribs", (): void => {
     const { trunk: { form }, whole } = lay();
-    const [crest, chest]: [number, number] = [form.swellings.iliacCrest!.place, form.stations.find(({ section }) => section === "chest")!.place];
+    const [hip, chest]: [number, number] = [form.hip!.highHip, form.stations.find(({ section }) => section === "chest")!.place];
     const half = (place: number): number => Math.max(...Array.from({ length: 19 }, (__, i) => whole.at(place, 45 - 5 * i)[0]));
-    const turns: number[] = turnsOf(crest, chest, half);
-    assert.ok(turns.length <= 1, `turns at ${turns.map((place) => `${place.toFixed(2)}: ${half(place).toFixed(1)}`).join(", ")}`);
+    const turns: number[] = turnsOf(hip, chest, half);
+    // Whose waist is stated longer than the ribs under the breast is broadest at the belly and narrowest at the ribs.
+    const most: number = body.waistCircumference < body.underbustCircumference ? 1 : 2;
+    assert.ok(turns.length <= most, `turns at ${turns.map((place) => `${place.toFixed(2)}: ${half(place).toFixed(1)}`).join(", ")}`);
   });
 
   test("carries the outer side of the arm in one arc from the acromion to the middle of the humerus", (): void => {

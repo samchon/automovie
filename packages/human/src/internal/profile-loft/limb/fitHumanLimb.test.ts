@@ -140,6 +140,35 @@ describe("the skin of a trunk", (): void => {
     assert.ok(inside[45]! < 89, `${inside[45]}`);
   });
 
+  test.each([0.7, 1.3])("is narrowest at the waist, though a muscle at %s leans on one side of it", (place): void => {
+    const form: IHumanLimbForm = { ...FORM, swellings: { muscle: { ...FORM.swellings.muscle!, place } } };
+    const { skin, told } = fit({ swellings: { muscle: 12 } }, form);
+    assert.deepEqual(told, []);
+    near(tapeHumanSkin(at(skin, 1)), 672, 0.01);
+    // Between both neighbours no level is narrower by more than a tape reads.
+    for (let level: number = 0.5; level <= 1.5; level += 0.02) {
+      const girth: number = tapeHumanSkin(at(skin, level));
+      assert.ok(girth >= 672 - 0.1, `${girth} at ${level}`);
+    }
+  });
+
+  test("has no second waist beside one that is hardly narrower than its neighbours", (): void => {
+    const form: IHumanLimbForm = { ...FORM, swellings: { muscle: { ...FORM.swellings.muscle!, place: 0.5, below: 0.15 } } };
+    const { skin, told } = fit({ girths: [677, 672, 676], swellings: { muscle: 6 }, breast: undefined }, form);
+    assert.deepEqual(told, []);
+    // Own: 2 mm, the budget of a tape.
+    for (let level: number = 0.1; level <= 1.9; level += 0.05) {
+      const girth: number = tapeHumanSkin(at(skin, level));
+      assert.ok(girth >= 672 - 2, `${girth} at ${level}`);
+    }
+  });
+
+  test("leaves a trunk whose ribs are narrower than its waist without a turn there", (): void => {
+    const { skin, told } = fit({ girths: [900, 772, 750], sections: undefined, breast: undefined });
+    assert.deepEqual(told, []);
+    assert.ok(tapeHumanSkin(at(skin, 0.9)) > 772 && tapeHumanSkin(at(skin, 1.1)) < 772);
+  });
+
   test("has a least tape where the limb is least and not at the level that starts it", (): void => {
     // The back goes in all the way while the front turns at the middle station, so the limb is least beyond it.
     const taped = (more: Partial<IHumanLimbForm.IStation>): number[] => {
