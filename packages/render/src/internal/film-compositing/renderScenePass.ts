@@ -97,6 +97,7 @@ export function renderScenePass(
     if (camera instanceof PanoramaCamera)
       drawPanorama(
         renderer as IAutoMovieRenderScenePassRenderer & Pick<THREE.WebGLRenderer, "autoClear">,
+        scene,
         camera,
         lit,
         draw,

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { keepShadows } from "../environment-lighting/keepShadows";
 import { createFullFrame } from "../raster-processing/createFullFrame";
 import type { IFullFrame } from "../raster-processing/IFullFrame";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
@@ -14,8 +15,10 @@ import { createBeautyDisplayTarget } from "./createBeautyDisplayTarget";
  * as a picture of its own, with as many pixels at its middle as the panorama has
  * there, and its part of the sphere is copied. What a pass takes from the whole
  * picture, such as a glare or an exposure, therefore ends at the edge of a view, and a
- * depth or a normal is that of its view.
+ * depth or a normal is that of its view. The views show one instant, so the first draws
+ * the shadow maps for all.
  *
+ * @param scene What the views show.
  * @param smooth Whether the values of neighbours may be mixed; false for a mask.
  * @param draw Draws one view into the renderer's current target of that size.
  */
@@ -24,6 +27,7 @@ export function drawPanorama(
     THREE.WebGLRenderer,
     "autoClear" | "getCurrentViewport" | "getRenderTarget" | "render" | "setRenderTarget"
   >,
+  scene: THREE.Object3D,
   camera: PanoramaCamera,
   smooth: boolean,
   draw: (camera: THREE.Camera, width: number, height: number) => void,
@@ -61,10 +65,11 @@ export function drawPanorama(
     () => full.quad.material.dispose(),
   ];
   try {
-    for (const { camera: view, turn } of camera.views()) {
+    for (const [index, { camera: view, turn }] of camera.views().entries()) {
       renderer.autoClear = true;
       renderer.setRenderTarget(target);
       draw(view, width, height);
+      if (index === 0) release.push(keepShadows(scene));
       full.quad.material.uniforms.uTurn!.value = turn;
       renderer.setRenderTarget(prior);
       renderer.autoClear = false;
