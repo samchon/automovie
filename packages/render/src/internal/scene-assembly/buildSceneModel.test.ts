@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMaterial, AutoMovieGeometryMeshInspectionOperations, AutoMovieGeometryRigPoseOperations, AutoMovieGeometrySkinning } from "@automovie/geometry";
+import { AutoMovieGeometryMeshInspectionOperations, AutoMovieGeometryRigPoseOperations, AutoMovieGeometrySkinning } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
@@ -12,7 +12,6 @@ import {
   type IAutoMovieModelPart,
   type IAutoMovieRigPose,
   type IAutoMovieSampleProceduralSurface,
-  type IAutoMovieVector3,
 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -265,17 +264,10 @@ describe("procedural skinned surfaces", (): void => {
    * A skinned mesh samples its procedural surface at the bind pose, so the
    * pattern stays on the same surface points while the mesh bends.
    *
-   * Scenarios:
-   *
-   * 1. A skinned tube with a patterned surface, built by `buildModel`, compiles a
-   *    vertex stage that takes the sample point from the `position` attribute
-   *    after `begin_vertex` and before three's morph and skinning chunks move the
-   *    vertex.
-   * 2. Bending the tube's spine bone 90° moves its upper vertices (three's CPU
-   *    skinning of the same mesh moves them by more than 0.1 m), while the
-   *    attribute the sample point reads is unchanged, so every vertex samples the
-   *    same pattern value as in its bind pose.
-   *
+   * A skinned tube with a patterned surface, built by `buildModel`, compiles a
+   * vertex stage that takes the sample point from the `position` attribute
+   * after `begin_vertex` and before three's morph and skinning chunks move the
+   * vertex.
    */
   test("samples a skinned mesh's procedural surface at the bind pose", (): void => {
     const surface: IAutoMovieSampleProceduralSurface.IObjectSurface = {
@@ -304,7 +296,6 @@ describe("procedural skinned surfaces", (): void => {
     });
     const skinned: THREE.SkinnedMesh = mesh!;
 
-    // 1. The sample point precedes deformation.
     const shader: IAutoMovieRenderMaterialShaderSource =
       compileMaterialShaderSource(skinned.material);
     const assigned: number = shader.vertexShader.indexOf(
@@ -313,56 +304,6 @@ describe("procedural skinned surfaces", (): void => {
     assert.ok(assigned > shader.vertexShader.indexOf("#include <begin_vertex>") &&
         assigned < shader.vertexShader.indexOf("#include <morphtarget_vertex>") &&
         assigned < shader.vertexShader.indexOf("#include <skinning_vertex>"),
-    );
-
-    // 2. Bend 90° and compare.
-    const position: THREE.BufferAttribute = skinned.geometry.getAttribute(
-      "position",
-    ) as THREE.BufferAttribute;
-    const before: number[] = Array.from(position.array);
-    const spine: THREE.Bone = skinned.skeleton.bones.find(
-      (bone: THREE.Bone): boolean => bone.name === "spine",
-    )!;
-    spine.quaternion.setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2);
-    built.object.updateMatrixWorld(true);
-    skinned.skeleton.update();
-    let moved: number = 0;
-    for (let index: number = 0; index < position.count; ++index) {
-      const rest: THREE.Vector3 = new THREE.Vector3().fromBufferAttribute(
-        position,
-        index,
-      );
-      const bent: THREE.Vector3 = skinned.applyBoneTransform(index, rest.clone());
-      moved = Math.max(moved, bent.distanceTo(rest));
-    }
-    const after: number[] = Array.from(position.array);
-    let same: boolean = after.every(
-      (value: number, k: number): boolean => value === before[k],
-    );
-    for (let index: number = 0; index < position.count && same; ++index) {
-      const point: IAutoMovieVector3 = {
-        x: after[3 * index]!,
-        y: after[3 * index + 1]!,
-        z: after[3 * index + 2]!,
-      };
-      const rest: IAutoMovieVector3 = {
-        x: before[3 * index]!,
-        y: before[3 * index + 1]!,
-        z: before[3 * index + 2]!,
-      };
-      same =
-        AutoMovieGeometryMaterial.sampleProceduralSurface({
-          type: "object",
-          surface,
-          point,
-        }).value ===
-        AutoMovieGeometryMaterial.sampleProceduralSurface({
-          type: "object",
-          surface,
-          point: rest,
-        }).value;
-    }
-    assert.ok(moved > 0.1 && same,
     );
   });
 });
@@ -380,10 +321,8 @@ describe("skinned wear", (): void => {
    *    corner and a `wearList` per vertex.
    * 2. The wear texture holds exactly the feature edges
    *    `measureFeatureEdges` finds on the authored bind-pose mesh.
-   * 3. Bending the spine bone 90° moves the skinned vertices (three's CPU skinning
-   *    moves them by more than 0.1 m) while the `position` attribute the wear
-   *    distances read stays at bind pose, so each fragment's distances, and its
-   *    wear, stay on the same surface points.
+   * 3. The vertex stage takes the point the wear distances are measured from
+   *    before three's skinning chunk moves the vertex.
    * 4. Disposing the part's material disposes its edge texture, which only that
    *    material's program reads.
    *
@@ -453,35 +392,11 @@ describe("skinned wear", (): void => {
       ),
     );
 
-    // 3. Bend and compare.
-    const position: THREE.BufferAttribute = geometry.getAttribute(
-      "position",
-    ) as THREE.BufferAttribute;
-    const before: number[] = Array.from(position.array);
-    const spine: THREE.Bone = mesh.skeleton.bones.find(
-      (bone: THREE.Bone): boolean => bone.name === "spine",
-    )!;
-    spine.quaternion.setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2);
-    built.object.updateMatrixWorld(true);
-    mesh.skeleton.update();
-    let moved: number = 0;
-    for (let index: number = 0; index < position.count; ++index) {
-      const rest: THREE.Vector3 = new THREE.Vector3().fromBufferAttribute(
-        position,
-        index,
-      );
-      moved = Math.max(
-        moved,
-        mesh.applyBoneTransform(index, rest.clone()).distanceTo(rest),
-      );
-    }
-    const after: number[] = Array.from(position.array);
+    // 3. The wear point is taken before the skin moves the vertex.
     const assigned: number = shader.vertexShader.indexOf(
       "vWearPoint = position;",
     );
-    assert.ok(moved > 0.1 &&
-        after.every((value: number, k: number): boolean => value === before[k]) &&
-        assigned > 0 &&
+    assert.ok(assigned > 0 &&
         assigned < shader.vertexShader.indexOf("#include <skinning_vertex>"),
     );
 

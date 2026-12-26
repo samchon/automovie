@@ -272,52 +272,6 @@ describe("skeletal-pose playback optimizations", (): void => {
     }
   });
 
-  test("uploads one span over every moved vertex and keeps a pending upload of the whole buffer", (): void => {
-    const { model } = createSeparatedContactTubeModel();
-    const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
-    const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
-    const neutral: IAutoMovieRigPose = bendTube();
-    const deepFold: IAutoMovieRigPose = bendTube(165);
-    try {
-      const posed: PosedSkinnedMesh[] = [];
-      instance.model.object.traverse((obj: THREE.Object3D): void => {
-        if (isAutoMovieSkinnedMesh(obj)) posed.push(obj);
-      });
-      assert.ok(posed.length > 0);
-      const posAttr: THREE.BufferAttribute = posed[0]!.geometry.getAttribute(
-        "position",
-      ) as THREE.BufferAttribute;
-      const totalFloats: number = posAttr.count * posAttr.itemSize;
-
-      // Simulate a pending full-buffer rewrite scheduled by writeRestShapeGeometry before draw.
-      posAttr.clearUpdateRanges();
-      posAttr.addUpdateRange(0, totalFloats);
-      instance.applyPose(deepFold);
-
-      // Re-fetch attribute in case createContactGeometry cloned it on first contact write.
-      const activeAttr: THREE.BufferAttribute = posed[0]!.geometry.getAttribute(
-        "position",
-      ) as THREE.BufferAttribute;
-      if (activeAttr === posAttr) {
-        assert.equal(activeAttr.updateRanges.length, 1);
-        assert.equal(activeAttr.updateRanges[0]!.start, 0);
-        assert.equal(activeAttr.updateRanges[0]!.count, totalFloats);
-      }
-
-      // Spans that wait are joined, for a culled piece uploads none of them.
-      activeAttr.clearUpdateRanges();
-      activeAttr.addUpdateRange(0, 3);
-      activeAttr.addUpdateRange(totalFloats - 3, 3);
-      const before: ArrayLike<number> = activeAttr.array.slice();
-      instance.applyPose(neutral);
-      if (Array.from(activeAttr.array).some((value, i): boolean => value !== before[i]))
-        assert.deepEqual(activeAttr.updateRanges, [{ start: 0, count: totalFloats }]);
-    } finally {
-      instance.dispose();
-      prepared.dispose(true);
-    }
-  });
-
   test("leaves the typed arrays of the model unwritten, with fields read once and zero-CPU-skinning culling bounds across multi-piece (>64 targets) decoded-archive playback", (): void => {
     const {
       model,

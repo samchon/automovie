@@ -91,4 +91,15 @@ describe("prepareSkinWriter", (): void => {
     write(REST, Int32Array.of(1), [{ surface: PRESSED, weight: 1 }]);
     assert.deepEqual(position.updateRanges, [{ start: 0, count: 6 }]);
   });
+
+  test("keeps a waiting upload of the whole buffer", (): void => {
+    const { drawn, write } = prepare([]);
+    write(REST, Int32Array.of(1), [{ surface: FOLDED, weight: 1 }]);
+    // The first piece has three vertices, and the fold moves the last two of them.
+    const position = drawn[0]!.mesh.geometry.getAttribute("position") as THREE.BufferAttribute;
+    position.clearUpdateRanges();
+    position.addUpdateRange(0, 9);
+    write(REST, Int32Array.of(1), [{ surface: FOLDED, weight: 0.5 }]);
+    assert.deepEqual(position.updateRanges, [{ start: 0, count: 9 }]);
+  });
 });

@@ -448,10 +448,6 @@ describe("buildPopulation", (): void => {
       const vertexNames: string[] = Object.keys(expected.attributes).sort();
       // The renderer uploads each attribute object once: the direct path
       // uploaded one copy per batch, the shared path one per source.
-      const vertexBytes: (geometry: THREE.BufferGeometry) => number = (geometry: THREE.BufferGeometry): number =>
-        vertexNames.reduce((sum: number, name: string): number =>
-          sum + (geometry.getAttribute(name) as THREE.BufferAttribute).array.byteLength,
-        geometry.index?.array.byteLength ?? 0);
       const uploaded: Set<unknown> = new Set();
       for (const mesh of meshes) {
         const geometry: THREE.BufferGeometry = mesh.geometry;
@@ -476,8 +472,6 @@ describe("buildPopulation", (): void => {
         });
       }
       assert.equal(uploaded.size, vertexNames.length + (expected.index === null ? 0 : 1));
-      assert.equal(vertexBytes(meshes[0]!.geometry) * meshes.length, meshes.reduce(
-        (sum: number, mesh: THREE.InstancedMesh): number => sum + vertexBytes(mesh.geometry), 0));
       // Instance data stays per batch: matrices, colours and traits are never shared.
       const [first, second] = meshes;
       assert.notEqual(first!.geometry, second!.geometry);

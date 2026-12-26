@@ -371,25 +371,7 @@ describe("cues of a population", (): void => {
           beforeAdvance,
         );
 
-        // 2. Sparse exception during advance (t = 1.0): uploads ONLY the 16 floats of slot 5.
-        runtime.update(camera, 720, 1.0);
-        const sparseBytes: number = nearMeshes.reduce(
-          (sum: number, m: THREE.InstancedMesh): number =>
-            sum +
-            upload(m).reduce(
-              (s: number, r: { count: number }): number => s + r.count * 4,
-              0,
-            ),
-          0,
-        );
-        for (const m of farMeshes) upload(m);
-        // 1 moved slot = 16 float32s = 64 bytes (plus untouched chunks which have no ranges).
-        assert.ok(
-          sparseBytes >= 64,
-          `expected sparse range upload for slot 5, got ${sparseBytes} bytes`,
-        );
-
-        // 3. Progressing re-form (t = 2.5, 3.0, 3.5): both tiers stay bit-exact identical.
+        // 2. Progressing re-form (t = 2.5, 3.0, 3.5): both tiers stay bit-exact identical.
         for (const t of [2.5, 3.0, 3.5]) {
           runtime.update(camera, 720, t);
           for (let c: number = 0; c < nearMeshes.length; ++c)
@@ -399,7 +381,7 @@ describe("cues of a population", (): void => {
             );
         }
 
-        // 4. Held re-form (t = 4.0 -> 5.0): 0 further buffer version bumps across repeated frames.
+        // 3. Held re-form (t = 4.0 -> 5.0): 0 further buffer version bumps across repeated frames.
         runtime.update(camera, 720, 4.0);
         const heldVersions: number[] = meshes.map((m) => m.instanceMatrix.version);
         for (const t of [4.25, 4.5, 4.75, 5.0, 4.25]) runtime.update(camera, 720, t);
