@@ -141,23 +141,21 @@ export function deriveConstructionSplitCompose(
 
   // The host's end ring against the composed outline, in the end plane: a band spans what stands between them, so a ring farther
   // from the outline than the shortest band is long is refused; beyond that the band's columns would run more across the children
-  // than along them.
-  let most: number = 0;
-  let sum: number = 0;
-  for (const point of sampledRing) {
-    const distance = composition.outline.distance(point);
-    if (!distance.success) return distance;
-    most = Math.max(most, distance.value);
-    sum += distance.value;
-  }
+  // than along them. The exact distance is read only where no sample of the outline is that near.
   const least: number = Math.min(
     ...children.map(
       (child: IAutoMovieConstructionSplitCompose.IChild): number =>
         child.rail,
     ),
   );
+  let most: number = 0;
+  for (const point of sampledRing) {
+    const distance = composition.outline.distance(point, least);
+    if (!distance.success) return distance;
+    most = Math.max(most, distance.value);
+  }
   if (most > least)
-    return refuseGeometry("construction", `the host's end ring stands up to ${most} mm (mean ${sum / m} mm) from the composed outline in the end plane, more than the band's length ${least} mm`);
+    return refuseGeometry("construction", `the host's end ring stands up to ${most} mm from the composed outline in the end plane, more than the band's length ${least} mm`);
 
   // Each child's boundary in the composition: its skin cut by the end plane and its seam planes where they stand.
   function wedge(
@@ -377,7 +375,6 @@ export function deriveConstructionSplitCompose(
       (seam: IAutoMovieConstructionComposedEnd.ISeam): AutoMovieVector3Tuple => seam.heading,
     ),
     valleys,
-    host: { max: most, mean: sum / m },
     cuts,
     composition,
   };

@@ -405,6 +405,7 @@ export function createConstructionComposedEnd(
       },
       distance(
         point: AutoMovieVector3Tuple,
+        enough: number = 0,
       ): ReturnType<IAutoMovieConstructionComposedEnd.IOutline["distance"]> {
         const q: CreateConstructionComposedEndV2 = flat(point);
         // Each piece's nearest sample; then, on the two pieces whose samples stand nearest, the foot on the section itself, to
@@ -429,6 +430,7 @@ export function createConstructionComposedEnd(
           )
           .sort((a, b): number => a.d - b.d);
         let best: number = nearest[0]!.d;
+        if (best <= enough) return { success: true, value: best };
         for (const start of nearest.slice(0, 2)) {
           const piece: IAutoMovieConstructionComposedEnd.IPiece =
             pieces[start.piece]!;

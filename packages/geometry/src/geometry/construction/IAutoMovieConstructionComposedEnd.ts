@@ -85,9 +85,14 @@ export namespace IAutoMovieConstructionComposedEnd {
      * The distance in the end plane from a point's foot on the plane to the
      * outline, mm: the least over the pieces, each solved on its section's own
      * curve from its nearest sample.
+     *
+     * @param enough Distance in mm below which the exact one is not needed, 0 by
+     *   default. Where a sample lies no farther than this, its distance is
+     *   returned, which is never less than the exact one.
      */
     distance(
       point: AutoMovieVector3Tuple,
+      enough?: number,
     ): IAutoMovieResult<number, IAutoMovieGeometryError, null>;
   }
 

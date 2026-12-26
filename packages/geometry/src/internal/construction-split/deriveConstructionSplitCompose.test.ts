@@ -108,7 +108,6 @@ describe("deriveConstructionSplitCompose", (): void => {
     const deep: number = (9 - 7.5 * Math.cos(B)) / Math.sin(B);
     assert.ok(Math.abs(middle[1] - deep) <= 1e-6, `depth ${middle[1]} vs ${deep}`);
     assert.ok(derived.valleys[0]!.every(([along]: [number, number]): boolean => along > 0 && along < 2 * FORK_Y));
-    assert.ok(derived.host.mean <= derived.host.max && derived.host.max <= RAIL, `host ${JSON.stringify(derived.host)}`);
   });
 
   test("finds each fork on the host's ring in a few readings", (): void => {
@@ -144,6 +143,10 @@ describe("deriveConstructionSplitCompose", (): void => {
       readGeometryRefusal(derive(host(17, FORK_Y), { frame: "tree", plane: { point: [0, 0, -0.03], normal: [0, 0, 0] } })),
       "the composed end's plane has no normal",
     );
-    assert.match(readGeometryRefusal(derive(host(34, 16))),/from the composed outline in the end plane, more than the band's length 6 mm/);
+    const refusal: string = readGeometryRefusal(derive(host(34, 16)));
+    assert.match(refusal, /from the composed outline in the end plane, more than the band's length 6 mm/);
+    // A leaning cylinder's section reaches 9 / cos b from its middle, so the ring's end at x = 34 is the farthest place.
+    const far: number = Number(/up to ([\d.]+) mm/.exec(refusal)![1]);
+    assert.ok(Math.abs(far - (34 - 7.5 - 9 / Math.cos(B))) <= 1e-9, `${far}`);
   });
 });

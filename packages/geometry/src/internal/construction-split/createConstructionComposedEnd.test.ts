@@ -130,8 +130,14 @@ describe("createConstructionComposedEnd", () => {
       // Half a metre from the middle of the round end at -14.
       [[-14.4, 0.3, 0], 8.5],
     ];
-    for (const [point, expected] of samples)
+    for (const [point, expected] of samples) {
       assert.ok(Math.abs(requireGeometryValue(distance(point)) - expected) <= 1e-9);
+      // A rougher answer is never less than the exact one and never more than what was called enough.
+      for (const spare of [0.01, 1, 10]) {
+        const rough: number = requireGeometryValue(distance(point, expected + spare));
+        assert.ok(rough >= expected - 1e-9 && rough <= expected + spare, `${rough} for ${expected} and ${spare}`);
+      }
+    }
   });
 
   test("refuses missing, disjoint, nonadjacent and chord-aligned sections", () => {
