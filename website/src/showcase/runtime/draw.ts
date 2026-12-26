@@ -22,7 +22,6 @@ import type { Drawing, ILoads, IPerformance, IReview } from "./types";
 
 export interface IInspection extends IReview {
   readonly relations: readonly { name: string; interval: IAutoMovieMotionInterval }[];
-  current(): IAutoMovieStagedSample | undefined;
   active(): Int32Array;
   measured(): ILoads | undefined;
 }
@@ -70,7 +69,6 @@ export function draw(
   let measured: (() => ILoads | undefined) | undefined;
   const inspection: IInspection = {
     findings, events, checks, audit, notes, relations, roles, props,
-    current: () => current,
     active: () => current?.relations ?? new Int32Array(),
     measured: () => measured?.(),
   };
