@@ -129,7 +129,7 @@ export function bindDressingFit(
   /** Writes a layer for a posed skin over the layers beneath it. */
   type Binding = (
     skin: ArrayLike<number>, output: Float32Array, under: readonly Float64Array[],
-    report: (face: number) => void,
+    report: (face: number) => void, pierced: (face: number, other: number) => void,
   ) => boolean;
   const bindings: (Binding | undefined)[] = [];
   function bind(index: number): Binding | undefined {
@@ -170,8 +170,8 @@ export function bindDressingFit(
       bindingErrors[index] = bound.errors.map(({ reason }) => reason);
       return undefined;
     }
-    const apply: Binding = (_, output, under, report) => {
-      const settled: Float64Array = bound.value(under, report);
+    const apply: Binding = (_, output, under, report, pierced) => {
+      const settled: Float64Array = bound.value(under, report, pierced);
       for (const [row, id] of particles.entries())
         for (let axis: number = 0; axis < 3; ++axis)
           output[3 * row + axis] = settled[3 * id + axis]!;
@@ -418,10 +418,13 @@ export function bindDressingFit(
             beneath.push(positions);
           }
         }
+        const pairs: string[] = [];
         if (!binding?.(skin, buffer, beneath, (face) => {
           findings.push(`${topology[index]!.name}: collapsed skin triangle ${face} has no surviving neighbour to orient its offset.`);
-        }))
+        }, (face, other) => pairs.push(`${face} and ${other}`)))
           return refuse(...bindingErrors[index] ?? [topology[index]!.name + ": cannot follow the skin."]);
+        if (pairs.length)
+          findings.push(`${topology[index]!.name}: ${pairs.length} pairs of its own triangles still pierce each other, first ${pairs[0]}.`);
       }
       const limit = limits[index]!;
       if (!garmentStretchAdmitted(limit.flat, buffer, limit.stretch)) {
