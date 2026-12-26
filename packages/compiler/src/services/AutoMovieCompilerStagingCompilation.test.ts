@@ -1,9 +1,10 @@
 import type {
   IAutoMovieRig,
+  IAutoMovieStagedSampleBody,
   IAutoMovieStaging,
   IAutoMovieStagingCompilation,
 } from "@automovie/interface";
-import { AutoMovieKinematicsLoadReading } from "@automovie/kinematics";
+import { AutoMovieKinematicsLoadReading, AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test, vi } from "vitest";
 
@@ -12,6 +13,10 @@ import { createDatabase } from "../internal/records/createDatabase";
 import { createBarrierStaging } from "../internal/test/createBarrierStaging";
 import { createStorage } from "../internal/test/createStorage";
 import { read } from "../internal/test/read";
+import { TRIAL_SETTING } from "../internal/test/trial/TRIAL_SETTING";
+import { createReachRig } from "../internal/test/trial/createReachRig";
+import { goalOnPlace } from "../internal/test/trial/goalOnPlace";
+import { placeBody } from "../internal/test/trial/placeBody";
 import { AutoMovieCompilerRecording } from "./AutoMovieCompilerRecording";
 import { AutoMovieCompilerStagingCompilation } from "./AutoMovieCompilerStagingCompilation";
 
@@ -99,6 +104,29 @@ describe("Compilation of a staging", (): void => {
     const [other] = compile({ ...carries, statements: [...carries.statements].sort((one, two) => Number(one.type === "instant") - Number(two.type === "instant")) });
     assert.equal(first?.motion.digest, second?.motion.digest);
     assert.equal(first?.motion.digest, other?.motion.digest);
+  });
+
+  test("two equal bodies with equal statements move alike", (): void => {
+    const names = ["left", "right"] as const;
+    const reaches: IAutoMovieStaging = {
+      ...TRIAL_SETTING, id: "alike", end: at("stop"),
+      bodies: names.map((name) => placeBody(name, createReachRig(name, ["y", "x", "x"], 0.3, 20), {}, true)),
+      statements: [
+        { type: "instant", id: "start", at: { type: "second", second: 0 } },
+        { type: "instant", id: "reached", at: { type: "second", second: 1 } },
+        { type: "instant", id: "stop", at: { type: "second", second: 2 } },
+        ...names.map((name) => goalOnPlace(name, at("reached"), { type: "body", body: name, frame: "tip" }, { x: 0.3, y: 0.2, z: 0.6 })),
+      ],
+    };
+    const [compiled] = compile(reaches);
+    const player = AutoMovieKinematicsMotionPlaying.prepare({ motion: compiled!.motion });
+    assert.ok(player.success);
+    for (let step: number = 0; step <= 48; ++step) {
+      const [left, right]: readonly IAutoMovieStagedSampleBody[] = player.value.read({ second: step / 24, side: "right", rates: true }).bodies;
+      assert.ok(left?.type === "present" && right?.type === "present");
+      assert.deepEqual([left.values, left.rates], [right.values, right.rates]);
+      if (step === 24) assert.ok(left.values.some((value) => Math.abs(value - 20) > 1));
+    }
   });
 
   test("a report before archival and a restored archive give one located answer across sessions", async (): Promise<void> => {
